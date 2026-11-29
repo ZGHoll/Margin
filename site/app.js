@@ -69,6 +69,7 @@
         tierLabel: multiTier ? (recipe.tier || "") : "",
         skill: recipe.skill || 0,
         skillNote: recipe.skill_note || "",
+        src: recipe.src || null,
         qty: recipe.qty || 1,
         sell: sellFound ? sellFound.price : null,
         sellSource: sellFound ? sellFound.source : null,
@@ -110,6 +111,31 @@
 
   function skillText(r) {
     return r.skill ? "Skill " + r.skill + (r.skillNote ? "?" : "") : "";
+  }
+
+  // "Where to get it" for a recipe: src is the compact record from update_data.py
+  // t trainers, v {n names, c count}, f Merchant's Favor price, g gold price (copper), q quests, c containers,
+  // d creatures that drop it, a learned with the profession, o Forever's own vendor data, b borrowed (unconfirmed)
+  function sourceText(src, goldFormatter) {
+    if (!src) return "";
+    var fmt = goldFormatter || formatGold;
+    var parts = [];
+    if (src.a) parts.push("Learned with the profession");
+    if (src.t) parts.push("Trainer");
+    if (src.v) {
+      var names = src.v.n || [];
+      var text = names.length ? "Vendor: " + names.join(", ") + (src.v.c > names.length ? " +" + (src.v.c - names.length) + " more" : "")
+        : (src.f ? "Merchant's Favor vendor" : "Vendor");
+      var price = [];
+      if (src.f) price.push(src.f + " Merchant's Favor");
+      if (src.g) price.push(fmt(src.g / 10000));
+      if (price.length) text += " (" + price.join(" or ") + ")";
+      parts.push(text);
+    }
+    if (src.q) parts.push("Quest reward");
+    if (src.c) parts.push("Found in containers");
+    if (src.d) parts.push("Drops from " + src.d + (src.d === 1 ? " creature" : " creatures"));
+    return parts.join(" \u00b7 ") + (parts.length && src.b ? " ?" : "");
   }
 
   function formatGold(g) {
@@ -252,7 +278,7 @@
   if (typeof module !== "undefined" && module.exports) {
     module.exports = { computeRows: computeRows, priceFor: priceFor, formatGold: formatGold, recipesFor: recipesFor,
       findHouses: findHouses, shoppingTotals: shoppingTotals, craftVsBuyRows: craftVsBuyRows,
-      consumableRows: consumableRows, consumableTotals: consumableTotals, levelingRows: levelingRows, trendFor: trendFor };
+      sourceText: sourceText, consumableRows: consumableRows, consumableTotals: consumableTotals, levelingRows: levelingRows, trendFor: trendFor };
   }
   if (typeof document === "undefined") return;
 
@@ -708,6 +734,14 @@
       });
       if (r.qty > 1) wrap.appendChild(el("span", "Makes " + r.qty + " per craft"));
       dcell.appendChild(wrap);
+      var where = sourceText(r.src);
+      if (where) {
+        var wline = el("div", null, "where");
+        wline.appendChild(el("b", "Where to get it: "));
+        wline.appendChild(document.createTextNode(where));
+        if (r.src.b) wline.title = "Taken from Vanilla data, so it is unconfirmed for Forever.";
+        dcell.appendChild(wline);
+      }
       var historyBox = null;
       detail.appendChild(dcell);
 
