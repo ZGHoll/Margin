@@ -1,0 +1,30 @@
+# Margin changelog
+
+Margin (formerly Crafter's Ledger) is a free WoW: Forever crafting-profit site by Suln, live at https://suln.live.
+Newest changes first. Nothing here is ever deleted; later entries note when something changed again.
+
+## 29 Nov 2026
+- NPC names in "Where to get it" now link to Wowhead's WoW Forever database (opens in a new tab). Trainers are shown by name when there are 12 or fewer.
+- Recipes that drop from creatures now name them, with zones: "Drops from X (Zone)". Recipes that drop from huge numbers of creatures say "Random drop from many creatures".
+- Zone names added next to trainers and vendors (taken from QuestieDB; credited in THIRD_PARTY_NOTICES.md).
+- "Where to get it" added to each recipe: trainers, vendors (with Merchant's Favor or gold prices), quests, containers, drops. A "?" means the data is borrowed from Vanilla and unconfirmed for Forever.
+- Alerts: a Discord ping if an update fails, and a watchdog that restarts the update if data gets more than 2 hours old.
+- Fixes and polish: thin-market pill, clicking a top-3 card opens its recipe, the shopping list uses the selected house's prices, a five-item house finder with exact/close/far readout, coin box layout.
+
+## 27 Nov 2026
+- Skill requirement shown on crafts ("Skill 150"), plus a "My skill" filter. Data comes from LibProfessionDB (MIT licence, credited). A "?" marks borrowed Vanilla numbers.
+- Hand-confirmed skill numbers for Tailoring (56 of 57 checked were 20-45 lower than the borrowed numbers). Other professions still to be checked.
+- Rankings show the top 50 with a "Show 50 more" button; search and favorites ignore the limit.
+- Link preview card (Open Graph) so shared links show a title and image.
+- About section: "Made by Suln" card and a support link.
+
+## 25 Nov 2026
+- Renamed from Crafter's Ledger to Margin ("Crafting profits for WoW Forever").
+- Realm types: Normal, PvP, Roleplay and Roleplay PvP are all available, with a realm type picker. House choice is remembered per realm type.
+- Update schedule made self-restarting after GitHub skipped scheduled runs.
+
+## 24 Nov 2026
+- Page redesign: custom profession menu with icons, house confirmation prompt, price settings behind one button, house finder.
+
+## Earlier
+- First version: hourly auction data from Blizzard, crafting profit rankings for Tailoring, then more professions, plus shopping list, craft vs buy, raid consumables planner, leveling helper, favorites, price history charts, light/dark mode, shareable links and mobile layout.
