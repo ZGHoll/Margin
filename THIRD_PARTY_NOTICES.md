@@ -28,3 +28,12 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## QuestieDB (NPC zone names)
+
+The zone names shown next to trainers and vendors (for example "Stormwind City") come from the
+NPC data in [QuestieDB](https://github.com/Questie/QuestieDB), the database behind the
+[Questie](https://github.com/Questie/Questie) addon. Only the zone name for about 350 NPCs was
+used, looked up once and stored in `npc_zones.json`. The Questie team describes this data's
+licensing as unsettled and welcomes copying under GPLv3 terms; credit goes to the Questie
+contributors. If you maintain that data and want it removed, please open an issue and it will be taken out.
