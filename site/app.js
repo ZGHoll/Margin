@@ -577,7 +577,27 @@
     card.appendChild(el("div", [r.tierLabel, skillText(r)].filter(Boolean).join(" · ") || " ", "tier"));
     card.appendChild(el("div", formatGold(r.profit), "big"));
     card.appendChild(el("div", "profit per craft" + (r.roi === null ? "" : " - " + Math.round(r.roi * 100) + "% return"), "sub"));
+    card.appendChild(el("div", "Tap to see reagents \u2193", "go"));
+    card.tabIndex = 0;
+    card.setAttribute("role", "button");
+    card.setAttribute("aria-label", "Show reagents for " + r.name + " in the list below");
+    card.addEventListener("click", function () { showRecipe(r.key); });
+    card.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showRecipe(r.key); }
+    });
     return card;
+  }
+
+  // Row handles, rebuilt on every render, so a podium card can open its recipe in the list.
+  var rowHandles = {};
+  function showRecipe(key) {
+    if (!rowHandles[key]) { rankLimit = 1000000; render(); }
+    var h = rowHandles[key];
+    if (!h) return;
+    h.open();
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    h.tr.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    try { h.tr.focus({ preventScroll: true }); } catch (e) { h.tr.focus(); }
   }
 
   var RANK_PAGE = 50, rankLimit = RANK_PAGE, rankSig = "";
@@ -587,6 +607,7 @@
     rows.forEach(function (r, i) { r.rank = i + 1; r.key = s.profession + ":" + r.id; });
     var body = $("rows");
     body.textContent = "";
+    rowHandles = {};
 
     var incomplete = computeRows(data, Object.assign({}, s, { hideIncomplete: false, search: "", tier: "", minListings: 0, maxSkill: 0, hideScarce: false }))
       .filter(function (r) { return r.status !== "ok"; }).length;
@@ -698,6 +719,7 @@
         tr.setAttribute("aria-expanded", String(!detail.hidden));
         if (!detail.hidden && !historyBox) { historyBox = historyBlock(r, s); dcell.appendChild(historyBox); }
       }
+      rowHandles[r.key] = { tr: tr, open: function () { if (detail.hidden) toggle(); } };
       tr.addEventListener("click", toggle);
       tr.addEventListener("keydown", function (e) {
         if (e.target === tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggle(); }
@@ -727,7 +749,6 @@
     stats.appendChild(stat("Reagent cost", formatGold(t.cost)));
     stats.appendChild(stat("Expected sales (after cut)", formatGold(t.revenue)));
     stats.appendChild(stat("Expected profit", formatGold(t.profit), t.profit >= 0 ? "pos" : "neg"));
-    if (t.saving > 0) stats.appendChild(stat("Possible saving at the cheapest houses", formatGold(t.saving), "pos"));
     box.appendChild(stats);
     if (t.unpriced.length) box.appendChild(note("No price found for: " + t.unpriced.join(", ") + ". The cost is lower than it really is.", "warn"));
 
@@ -748,14 +769,9 @@
     box.appendChild(ct.wrap);
 
     box.appendChild(el("h3", "Reagents to buy", "sub-h"));
-    var rt = makeTable([{ label: "Reagent" }, { label: "Needed", num: true }, { label: "Each", num: true, hideSm: true }, { label: "Total", num: true }, { label: "Cheapest house" }]);
+    var rt = makeTable([{ label: "Reagent" }, { label: "Needed", num: true }, { label: "Each", num: true, hideSm: true }, { label: "Total", num: true }]);
     t.reagents.forEach(function (g) {
-      var cheapest = "-";
-      if (g.best) {
-        cheapest = String(g.best.house) === String(s.house) ? "Your house is cheapest" :
-          houseName(g.best.house) + " at " + formatGold(g.best.price) + (g.saving > 0 ? " (save " + formatGold(g.saving) + ")" : "");
-      }
-      addRow(rt, [g.name + (g.source === "vendor" ? " (vendor)" : ""), g.qty, formatGold(g.unit), formatGold(g.total), cheapest]);
+      addRow(rt, [g.name + (g.source === "vendor" ? " (vendor)" : ""), g.qty, formatGold(g.unit), formatGold(g.total)]);
     });
     box.appendChild(rt.wrap);
 
@@ -769,7 +785,7 @@
     bar.appendChild(copy);
     bar.appendChild(button("Clear list", "navbtn", function () { list = {}; saveObj("forever-list", list); updateListCount(); render(); }));
     box.appendChild(bar);
-    box.appendChild(note("Prices use your selected auction house and the \"Buy reagents at\" setting. Cheapest house compares all houses in the data; you would need to travel there to buy."));
+    box.appendChild(note("Prices use your selected auction house and the \"Buy reagents at\" setting."));
   }
 
   // ---- tab: craft vs buy
