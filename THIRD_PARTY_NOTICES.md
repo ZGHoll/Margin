@@ -1,6 +1,9 @@
 # Third-party notices
 
-`skill_requirements.json` is derived from the WoW Forever data in **LibProfessionDB** (https://www.curseforge.com/wow/addons/libprofessiondb), version 1.10.1, by Pimptasty. It is used under the MIT licence below.
+`skill_requirements.json` (skill requirements and where-to-get-it information for recipes) is derived from the WoW Forever data in **LibProfessionDB** (https://www.curseforge.com/wow/addons/libprofessiondb), version 1.10.1, by Pimptasty. It is used under the MIT licence below.
+
+
+Per LibProfessionDB, its recipe source data (trainers, vendors, quests, containers, drops and NPC names) is compiled from the TrinityCore and AzerothCore world databases, and Forever's own vendor data was captured in game with TOGTools by the library's author. It is borrowed from Vanilla where Forever has none, and Margin marks those entries with a ?.
 
 ```
 MIT License
