@@ -1,0 +1,58 @@
+name: Watchdog
+
+# Checks every 30 minutes that the live site's data is fresh.
+# If the data is more than 2 hours old it (1) pings Discord once and (2) restarts the update chain.
+# This runs on its own, so it still works if the hourly chain in update.yml has stopped.
+
+on:
+  schedule:
+    - cron: 22,52 * * * *
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check how old the site data is
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REF: ${{ github.ref_name }}
+          HOOK: ${{ secrets.DISCORD_ALERT_WEBHOOK_URL }}
+          SITE: https://suln.live
+        run: |
+          json=$(curl -sS -m 30 "$SITE/data.json?v=$(date +%s)" || true)
+          updated=$(printf '%s' "$json" | python3 -c "import sys,json; print(json.load(sys.stdin)['updated'])" 2>/dev/null || true)
+          if [ -z "$updated" ]; then
+            age=9999
+            echo "Could not read the site data."
+          else
+            age=$(( ( $(date -u +%s) - $(date -u -d "$updated" +%s) ) / 60 ))
+            echo "Site data was updated $age minutes ago ($updated)."
+          fi
+
+          if [ "$age" -le 120 ]; then
+            echo "Fresh enough. Nothing to do."
+            exit 0
+          fi
+
+          # Ping Discord once per outage (only while the data is 2 to 2.5 hours old, or unreadable on its first miss).
+          if [ -n "$HOOK" ] && { [ "$age" -le 150 ] || [ "$age" = "9999" ]; }; then
+            curl -sS -m 30 -H "Content-Type: application/json" \
+              -d "{\"username\":\"Margin alerts\",\"content\":\"Margin data looks stale ($age min old). Restarting the update now.\"}" "$HOOK" || true
+          fi
+
+          # Restart, unless a run was already started in the last 45 minutes.
+          since=$(date -u -d '45 minutes ago' +%Y-%m-%dT%H:%M:%SZ)
+          recent=$(gh run list --repo "$REPO" --workflow update.yml --limit 20 --json createdAt \
+            --jq "[.[] | select(.createdAt > \"$since\")] | length")
+          echo "Update runs started in the last 45 minutes: $recent"
+          if [ "$recent" = "0" ]; then
+            gh workflow run update.yml --repo "$REPO" --ref "$REF"
+            echo "Restarted the update."
+          fi

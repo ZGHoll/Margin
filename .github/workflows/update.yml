@@ -54,6 +54,23 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
 
+  # Failure ping. If the build or deploy fails, post a short message to Discord with a link to the run.
+  # Does nothing if the DISCORD_ALERT_WEBHOOK_URL secret has not been added.
+  alert:
+    needs: [build, deploy]
+    if: ${{ failure() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Tell Discord the update failed
+        env:
+          HOOK: ${{ secrets.DISCORD_ALERT_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "No alert webhook set, skipping."; exit 0; fi
+          curl -sS -m 30 -H "Content-Type: application/json" \
+            -d "{\"username\":\"Margin alerts\",\"content\":\"Margin update FAILED. Details: $RUN_URL\"}" "$HOOK" || true
+
   # Backup timer. After every run (even a failed one) wait about 55 minutes, then start the next run.
   # If another run already started in the last 30 minutes (for example from GitHub's own schedule),
   # it does nothing, so you never get a pile of duplicate runs.
