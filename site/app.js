@@ -134,16 +134,6 @@
 
 
   // ---- tools: pure functions so they can be tested without a browser
-  function cheapestHouse(data, itemId, basis) {
-    var best = null;
-    Object.keys(data.prices).forEach(function (h) {
-      var row = data.prices[h][String(itemId)];
-      var v = row && row[BASIS[basis]];
-      if (v > 0 && (!best || v < best.price)) best = { house: h, price: v, listings: row[3] };
-    });
-    return best;
-  }
-
   function shoppingTotals(data, s, list) {
     var base = Object.assign({}, s, { hideIncomplete: false, hideScarce: false, search: "", tier: "", minListings: 0, maxSkill: 0 });
     var cache = {}, lines = [], need = {}, revenue = 0;
@@ -163,21 +153,15 @@
       });
       if (row.status === "ok") revenue += qty * row.qty * row.sell * (1 - s.cut);
     });
-    var cost = 0, saving = 0, unpriced = [];
+    var cost = 0, unpriced = [];
     var reagents = Object.keys(need).map(function (id) {
       var n = need[id];
       var found = priceFor(data, s.house, id, s.buyBasis, true);
-      var best = cheapestHouse(data, id, s.buyBasis);
       var total = found ? found.price * n.qty : null;
       if (total === null) unpriced.push(n.name); else cost += total;
-      var save = 0;
-      if (found && found.source === "auction" && best && String(best.house) !== String(s.house) && best.price < found.price) {
-        save = (found.price - best.price) * n.qty;
-      }
-      saving += save;
-      return { id: id, name: n.name, qty: n.qty, unit: found ? found.price : null, source: found ? found.source : "missing", total: total, best: best, saving: save };
+      return { id: id, name: n.name, qty: n.qty, unit: found ? found.price : null, source: found ? found.source : "missing", total: total };
     }).sort(function (a, b) { return a.name.localeCompare(b.name); });
-    return { lines: lines, reagents: reagents, cost: cost, revenue: revenue, profit: revenue - cost, saving: saving, unpriced: unpriced };
+    return { lines: lines, reagents: reagents, cost: cost, revenue: revenue, profit: revenue - cost, unpriced: unpriced };
   }
 
   // Which house is mine? entries: [{ itemId, price }] with the lowest price seen in game, in gold.
@@ -257,7 +241,7 @@
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports = { computeRows: computeRows, priceFor: priceFor, formatGold: formatGold, recipesFor: recipesFor,
-      cheapestHouse: cheapestHouse, findHouses: findHouses, shoppingTotals: shoppingTotals, craftVsBuyRows: craftVsBuyRows,
+      findHouses: findHouses, shoppingTotals: shoppingTotals, craftVsBuyRows: craftVsBuyRows,
       consumableRows: consumableRows, consumableTotals: consumableTotals, levelingRows: levelingRows, trendFor: trendFor };
   }
   if (typeof document === "undefined") return;
@@ -546,7 +530,10 @@
         box.appendChild(note("History is only recorded for " + rulesetName(histRuleset) + " realms, so there are no charts for " + rulesetName(activeRuleset) + " yet."));
         return;
       }
-      if (String(h.house) !== String(s.house)) box.appendChild(note("History is only recorded for " + houseName(h.house) + ", so these charts show that house."));
+      if (String(h.house) !== String(s.house)) {
+        box.appendChild(note("Price history is only recorded for " + houseName(h.house) + ". Choose that house to see these charts."));
+        return;
+      }
       var shown = 0;
       items.forEach(function (it) {
         var t = trendFor(h, it.id);
