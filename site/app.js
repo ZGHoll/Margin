@@ -121,10 +121,12 @@
     var fmt = goldFormatter || formatGold;
     var parts = [];
     if (src.a) parts.push("Learned with the profession");
-    if (src.t) parts.push("Trainer");
+    if (src.t) parts.push("Trainer" + (src.tz && src.tz.length ? " (" + src.tz.join(", ") + ")" : ""));
     if (src.v) {
       var names = src.v.n || [];
-      var text = names.length ? "Vendor: " + names.join(", ") + (src.v.c > names.length ? " +" + (src.v.c - names.length) + " more" : "")
+      var zs = src.v.z || [];
+      var shown = names.map(function (n, i) { return zs[i] ? n + " (" + zs[i] + ")" : n; });
+      var text = names.length ? "Vendor: " + shown.join(", ") + (src.v.c > names.length ? " +" + (src.v.c - names.length) + " more" : "")
         : (src.f ? "Merchant's Favor vendor" : "Vendor");
       var price = [];
       if (src.f) price.push(src.f + " Merchant's Favor");
