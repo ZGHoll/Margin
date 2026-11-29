@@ -169,12 +169,22 @@
     var used = entries.filter(function (e) { return e.itemId && e.price > 0; });
     if (!used.length) return [];
     return data.houses.map(function (h) {
-      var score = 0, matched = 0;
+      var score = 0, matched = 0, exact = 0, details = [];
       used.forEach(function (e) {
         var row = data.prices[String(h.id)] && data.prices[String(h.id)][String(e.itemId)];
-        if (row && row[0] > 0) { score += Math.abs(Math.log(row[0] / e.price)); matched++; } else { score += 3; }
+        var seen = row && row[0] > 0 ? row[0] : null;
+        var kind = "missing";
+        if (seen !== null) {
+          score += Math.abs(Math.log(seen / e.price));
+          matched++;
+          var ratio = Math.abs(seen - e.price) / e.price;
+          if (Math.round(seen * 10000) === Math.round(e.price * 10000)) { kind = "exact"; exact++; }
+          else if (ratio <= 0.05) kind = "close";
+          else kind = "far";
+        } else { score += 3; }
+        details.push({ itemId: e.itemId, entered: e.price, seen: seen, kind: kind });
       });
-      return { house: h, score: score, matched: matched, entries: used.length };
+      return { house: h, score: score, matched: matched, exact: exact, entries: used.length, details: details };
     }).sort(function (a, b) { return a.score - b.score; });
   }
 
@@ -1016,7 +1026,7 @@
     $("houseLinkBtn").addEventListener("click", openFinder);
     $("closeFinder").addEventListener("click", function () { $("houseHelp").open = false; $("houseLinkBtn").focus(); });
     buildFinder();
-    [1, 2, 3].forEach(function (n) {
+    [1, 2, 3, 4, 5].forEach(function (n) {
       var box = $("findItem" + n);
       box.addEventListener("click", function () {
         try { if (box.showPicker) box.showPicker(); } catch (e) { /* list opens by typing or the arrow keys instead */ }
@@ -1024,7 +1034,7 @@
     });
     $("findBtn").addEventListener("click", function () {
       var entries = [];
-      [1, 2, 3].forEach(function (n) {
+      [1, 2, 3, 4, 5].forEach(function (n) {
         var id = finderNames[$("findItem" + n).value.trim().toLowerCase()];
         var price = (parseFloat($("findG" + n).value) || 0) + (parseFloat($("findS" + n).value) || 0) / 100 + (parseFloat($("findC" + n).value) || 0) / 10000;
         if (id && price > 0) entries.push({ itemId: id, price: price });
@@ -1033,14 +1043,28 @@
       out.textContent = "";
       if (!entries.length) { out.appendChild(note("Pick at least one item from the list and enter its lowest price in gold, silver and copper.", "warn")); return; }
       var found = findHouses(data, entries).slice(0, 3);
-      var clear = found.length > 1 && found[0].score < found[1].score * 0.6;
-      out.appendChild(note(clear ? "Best match:" : "Closest matches (not a clear winner - add another item to be sure):", "hint"));
-      found.forEach(function (f) {
-        var row = el("div", null, "hrow");
-        row.appendChild(el("span", houseLabel(f.house), "hname"));
-        row.appendChild(el("span", f.matched + " of " + f.entries + " items matched", "htext"));
-        row.appendChild(button("Use this house", "navbtn", function () { $("house").value = String(f.house.id); houseConfirmed = true; render(); }));
-        out.appendChild(row);
+      var clear = found.length > 1 && (found[0].score < found[1].score * 0.6 || (found[0].exact > found[1].exact && found[0].exact >= 2));
+      var tie = found.length > 1 && !clear && found[0].exact === found[1].exact && found[0].exact === found[0].entries;
+      var msg = clear ? "Best match:" : (tie ? "These houses look identical on the items you entered. Add an item with a rarer, pricier listing to tell them apart:" :
+        "Closest matches (not a clear winner - add another item to be sure):");
+      out.appendChild(note(msg, "hint"));
+      found.forEach(function (f, i) {
+        var card = el("div", null, "fmatch" + (clear && i === 0 ? " best" : ""));
+        var head = el("div", null, "fhead");
+        head.appendChild(el("span", houseLabel(f.house), "hname"));
+        if (clear && i === 0) head.appendChild(el("span", "Best match", "ftag"));
+        head.appendChild(button("Use this house", "navbtn", function () { $("house").value = String(f.house.id); houseConfirmed = true; render(); }));
+        card.appendChild(head);
+        card.appendChild(el("div", f.exact + " of " + f.entries + " exact", "htext"));
+        f.details.forEach(function (d) {
+          var nm = (data.names && data.names[String(d.itemId)]) || "Item " + d.itemId;
+          var txt;
+          if (d.kind === "missing") txt = "not listed here";
+          else if (d.kind === "exact") txt = "exact";
+          else txt = "page is " + formatGold(Math.abs(d.seen - d.entered)) + (d.seen > d.entered ? " higher" : " lower");
+          card.appendChild(el("div", nm + ": " + txt, "fitem f-" + d.kind));
+        });
+        out.appendChild(card);
       });
     });
     if (data.repo) {

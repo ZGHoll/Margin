@@ -124,6 +124,15 @@
   .help-body { padding: 4px 2px 6px; max-width: 760px; }
   .help-body p { color: var(--body2); font-size: 0.9rem; margin: 6px 0; }
   .help-steps { color: var(--body2); font-size: 0.9rem; padding-left: 20px; }
+  .fmatch { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+  .fmatch.best { border-color: var(--gold); background: rgba(214, 178, 106, 0.1); box-shadow: 0 0 18px rgba(214, 178, 106, 0.12); }
+  .fhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+  .fhead .navbtn { margin-left: auto; }
+  .ftag { font: 700 0.7rem var(--serif); letter-spacing: 0.12em; text-transform: uppercase; color: #1a1405; background: linear-gradient(180deg, var(--gold-hi), var(--gold)); border-radius: 999px; padding: 2px 10px; }
+  .fitem { font-size: 0.84rem; color: var(--muted); }
+  .fitem.f-exact { color: var(--pos); }
+  .fitem.f-close { color: var(--warn); }
+  .fitem.f-far, .fitem.f-missing { color: var(--neg); }
   .find-grid { display: grid; grid-template-columns: 1fr 74px 74px 74px; gap: 6px; margin: 10px 0; }
   @media (max-width: 520px) { .find-grid { grid-template-columns: 1fr 1fr 1fr; } .find-grid input[list] { grid-column: 1 / -1; margin-top: 6px; } }
   .coin { position: relative; display: block; }
@@ -401,7 +410,7 @@
         <p id="rulesetLine"></p>
         <ol class="help-steps">
           <li>In game, open the auction house you use and find an item that is listed. Note its <b>lowest price for one item</b>.</li>
-          <li><b>Click the item box</b> to open a list of items (or start typing to search it), pick one, then enter its lowest price in gold, silver and copper. Leave a box empty if it is zero. Adding two or three items makes the answer more reliable.</li>
+          <li><b>Click the item box</b> to open a list of items (or start typing to search it), pick one, then enter its lowest price in gold, silver and copper. Leave a box empty if it is zero. Use three to five items. Cheap items look alike on every house, so pricier or rarely listed ones tell houses apart best.</li>
           <li>Press <b>Find my house</b>, then <b>Use this house</b> on the best match.</li>
         </ol>
         <datalist id="findItems"></datalist>
@@ -409,6 +418,8 @@
           <input id="findItem1" list="findItems" placeholder="Click for a list, or type to search" aria-label="Item 1 name"><label class="coin"><input id="findG1" type="number" min="0" step="1" placeholder="0" aria-label="Item 1 gold"><span class="cg">g</span></label><label class="coin"><input id="findS1" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 1 silver"><span class="cs">s</span></label><label class="coin"><input id="findC1" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 1 copper"><span class="cc">c</span></label>
           <input id="findItem2" list="findItems" placeholder="Optional: click for a list or type" aria-label="Item 2 name"><label class="coin"><input id="findG2" type="number" min="0" step="1" placeholder="0" aria-label="Item 2 gold"><span class="cg">g</span></label><label class="coin"><input id="findS2" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 2 silver"><span class="cs">s</span></label><label class="coin"><input id="findC2" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 2 copper"><span class="cc">c</span></label>
           <input id="findItem3" list="findItems" placeholder="Optional: click for a list or type" aria-label="Item 3 name"><label class="coin"><input id="findG3" type="number" min="0" step="1" placeholder="0" aria-label="Item 3 gold"><span class="cg">g</span></label><label class="coin"><input id="findS3" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 3 silver"><span class="cs">s</span></label><label class="coin"><input id="findC3" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 3 copper"><span class="cc">c</span></label>
+          <input id="findItem4" list="findItems" placeholder="Optional: click for a list or type" aria-label="Item 4 name"><label class="coin"><input id="findG4" type="number" min="0" step="1" placeholder="0" aria-label="Item 4 gold"><span class="cg">g</span></label><label class="coin"><input id="findS4" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 4 silver"><span class="cs">s</span></label><label class="coin"><input id="findC4" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 4 copper"><span class="cc">c</span></label>
+          <input id="findItem5" list="findItems" placeholder="Optional: click for a list or type" aria-label="Item 5 name"><label class="coin"><input id="findG5" type="number" min="0" step="1" placeholder="0" aria-label="Item 5 gold"><span class="cg">g</span></label><label class="coin"><input id="findS5" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 5 silver"><span class="cs">s</span></label><label class="coin"><input id="findC5" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 5 copper"><span class="cc">c</span></label>
         </div>
         <div class="btnrow"><button type="button" class="navbtn" id="findBtn">Find my house</button></div>
         <div id="findResults"></div>
