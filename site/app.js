@@ -115,37 +115,65 @@
 
   // "Where to get it" for a recipe: src is the compact record from update_data.py
   // t trainers, v {n names, c count}, f Merchant's Favor price, g gold price (copper), q quests, c containers,
-  // d creature count, dl [name, zone] for up to 3 when the full list is known, a learned with the profession, o Forever's own vendor data, b borrowed (unconfirmed)
-  function sourceText(src, goldFormatter) {
-    if (!src) return "";
+  // tl [name, zone, id] trainers, v.i vendor ids, d creature count, dl [name, zone, id] for up to 3 when the full list is known, a learned with the profession, o Forever's own vendor data, b borrowed (unconfirmed)
+  // Builds the line as segments: plain strings, or {n: name, z: zone, i: NPC id} for a creature/NPC that can be linked.
+  function sourceSegments(src, goldFormatter) {
+    if (!src) return [];
     var fmt = goldFormatter || formatGold;
     var parts = [];
-    if (src.a) parts.push("Learned with the profession");
-    if (src.t) parts.push("Trainer" + (src.tz && src.tz.length ? " (" + src.tz.join(", ") + ")" : ""));
+    function npcList(items) {   // items: [name, zone, id]
+      var out = [];
+      items.forEach(function (x, i) {
+        if (i) out.push(", ");
+        out.push({ n: x[0], z: x[1] || "", i: x[2] || 0 });
+      });
+      return out;
+    }
+    if (src.a) parts.push(["Learned with the profession"]);
+    if (src.t) {
+      if (src.tl && src.tl.length) {
+        parts.push(["Trainer: "].concat(npcList(src.tl), src.t > src.tl.length ? [" +" + (src.t - src.tl.length) + " more"] : []));
+      } else parts.push(["Trainer" + (src.tz && src.tz.length ? " (" + src.tz.join(", ") + ")" : "")]);
+    }
     if (src.v) {
       var names = src.v.n || [];
       var zs = src.v.z || [];
-      var shown = names.map(function (n, i) { return zs[i] ? n + " (" + zs[i] + ")" : n; });
-      var text = names.length ? "Vendor: " + shown.join(", ") + (src.v.c > names.length ? " +" + (src.v.c - names.length) + " more" : "")
-        : (src.f ? "Merchant's Favor vendor" : "Vendor");
+      var ids = src.v.i || [];
+      var seg = names.length ? ["Vendor: "].concat(npcList(names.map(function (n, i) { return [n, zs[i], ids[i]]; })),
+        src.v.c > names.length ? [" +" + (src.v.c - names.length) + " more"] : [])
+        : [src.f ? "Merchant's Favor vendor" : "Vendor"];
       var price = [];
       if (src.f) price.push(src.f + " Merchant's Favor");
       if (src.g) price.push(fmt(src.g / 10000));
-      if (price.length) text += " (" + price.join(" or ") + ")";
-      parts.push(text);
+      if (price.length) seg.push(" (" + price.join(" or ") + ")");
+      parts.push(seg);
     }
-    if (src.q) parts.push("Quest reward");
-    if (src.c) parts.push("Found in containers");
+    if (src.q) parts.push(["Quest reward"]);
+    if (src.c) parts.push(["Found in containers"]);
     if (src.d) {
       var dl = src.dl || [];
       if (dl.length) {
-        var dn = dl.map(function (x) { return x[1] ? x[0] + " (" + x[1] + ")" : x[0]; });
-        parts.push("Drops from " + dn.join(", ") + (src.d > dl.length ? " +" + (src.d - dl.length) + " more" : ""));
-      } else if (src.d > 12) parts.push("Random drop from many creatures (" + src.d + "+)");
-      else parts.push("Drops from " + src.d + (src.d === 1 ? " creature" : " creatures"));
+        parts.push(["Drops from "].concat(npcList(dl), src.d > dl.length ? [" +" + (src.d - dl.length) + " more"] : []));
+      } else if (src.d > 12) parts.push(["Random drop from many creatures (" + src.d + "+)"]);
+      else parts.push(["Drops from " + src.d + (src.d === 1 ? " creature" : " creatures")]);
     }
-    return parts.join(" \u00b7 ") + (parts.length && src.b ? " ?" : "");
+    var joined = [];
+    parts.forEach(function (p, k) {
+      if (k) joined.push(" \u00b7 ");
+      joined = joined.concat(p);
+    });
+    if (parts.length && src.b) joined.push(" ?");
+    return joined;
   }
+
+  function sourceText(src, goldFormatter) {
+    return sourceSegments(src, goldFormatter).map(function (x) {
+      return typeof x === "string" ? x : (x.z ? x.n + " (" + x.z + ")" : x.n);
+    }).join("");
+  }
+
+  // Wowhead's WoW Forever database page for an NPC
+  function npcUrl(id) { return "https://www.wowhead.com/forever/npc=" + id; }
 
   function formatGold(g) {
     if (g === null || g === undefined) return "-";
@@ -287,7 +315,7 @@
   if (typeof module !== "undefined" && module.exports) {
     module.exports = { computeRows: computeRows, priceFor: priceFor, formatGold: formatGold, recipesFor: recipesFor,
       findHouses: findHouses, shoppingTotals: shoppingTotals, craftVsBuyRows: craftVsBuyRows,
-      sourceText: sourceText, consumableRows: consumableRows, consumableTotals: consumableTotals, levelingRows: levelingRows, trendFor: trendFor };
+      sourceText: sourceText, sourceSegments: sourceSegments, npcUrl: npcUrl, consumableRows: consumableRows, consumableTotals: consumableTotals, levelingRows: levelingRows, trendFor: trendFor };
   }
   if (typeof document === "undefined") return;
 
@@ -743,11 +771,20 @@
       });
       if (r.qty > 1) wrap.appendChild(el("span", "Makes " + r.qty + " per craft"));
       dcell.appendChild(wrap);
-      var where = sourceText(r.src);
-      if (where) {
+      var wsegs = sourceSegments(r.src);
+      if (wsegs.length) {
         var wline = el("div", null, "where");
         wline.appendChild(el("b", "Where to get it: "));
-        wline.appendChild(document.createTextNode(where));
+        wsegs.forEach(function (x) {
+          if (typeof x === "string") { wline.appendChild(document.createTextNode(x)); return; }
+          if (x.i) {
+            var a = document.createElement("a");
+            a.href = npcUrl(x.i); a.target = "_blank"; a.rel = "noopener noreferrer";
+            a.textContent = x.n; a.title = "Open on Wowhead";
+            wline.appendChild(a);
+          } else wline.appendChild(document.createTextNode(x.n));
+          if (x.z) wline.appendChild(document.createTextNode(" (" + x.z + ")"));
+        });
         if (r.src.b) wline.title = "Taken from Vanilla data, so it is unconfirmed for Forever.";
         dcell.appendChild(wline);
       }

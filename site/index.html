@@ -270,6 +270,8 @@
   .warn { color: var(--warn); font-size: 0.78rem; }
   tr.detail td { background: var(--bg1); }
   .where { margin-top: 8px; font-size: 0.86rem; color: var(--body2); }
+  .where a { color: var(--gold-hi); text-decoration: underline dotted; text-underline-offset: 3px; }
+  .where a:hover { text-decoration: underline; }
   .where b { color: var(--gold-hi); font-weight: 600; }
   .reag { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0; }
   .reag span { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; font-size: 0.82rem; }
@@ -548,6 +550,7 @@
         <ul>
           <li>Prices are hourly snapshots and can lag what you see in game.</li>
           <li>Skill requirements and where recipes are learned come from the open-source LibProfessionDB by Pimptasty. A ? means the information is borrowed from Vanilla and unconfirmed for Forever, so check in game.</li>
+          <li>NPC names in "Where to get it" link to Wowhead's WoW Forever database and open in a new tab. Margin is not affiliated with Wowhead.</li>
           <li>Deposits are not included. The cut is 5% at faction houses and 15% at neutral ones; pick yours in the filters.</li>
           <li>Blizzard has not published official documentation for WoW: Forever's data, so some items or recipes may be missing or change without notice.</li>
           <li>Treat every number as an estimate and check the in-game auction house before you commit a lot of gold.</li>
