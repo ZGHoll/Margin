@@ -39,3 +39,7 @@ licensing as unsettled and welcomes copying under GPLv3 terms; credit goes to th
 contributors. If you maintain that data and want it removed, please open an issue and it will be taken out.
 
 Creature names and zones for "Drops from" entries come from the same sources above (LibProfessionDB names, QuestieDB zones).
+
+## Wowhead (links only)
+
+NPC names in "Where to get it" link to the matching page in Wowhead's WoW Forever database (wowhead.com/forever). Margin only links to those pages; it does not copy or fetch any Wowhead content. Margin is not affiliated with or endorsed by Wowhead.
