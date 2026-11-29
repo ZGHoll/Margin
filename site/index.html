@@ -137,7 +137,8 @@
   @media (max-width: 520px) { .find-grid { grid-template-columns: 1fr 1fr 1fr; } .find-grid input[list] { grid-column: 1 / -1; margin-top: 6px; } }
   .coin { position: relative; display: block; }
   .coin span { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); font-weight: 700; font-size: 0.82rem; pointer-events: none; }
-  .coin input { padding-right: 24px; }
+  .find-grid .coin input { padding-right: 26px; text-align: right; -moz-appearance: textfield; appearance: textfield; }
+  .find-grid .coin input::-webkit-outer-spin-button, .find-grid .coin input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   .cg { color: #e8c35a; } .cs { color: #b8c0d0; } .cc { color: #d9814a; }
   :root[data-theme="light"] .cg { color: #9a7420; } :root[data-theme="light"] .cs { color: #6b7385; } :root[data-theme="light"] .cc { color: #a4561f; }
   .find-grid input[list]::-webkit-calendar-picker-indicator { display: none !important; }
