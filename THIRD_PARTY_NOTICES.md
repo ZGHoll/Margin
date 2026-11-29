@@ -37,3 +37,5 @@ NPC data in [QuestieDB](https://github.com/Questie/QuestieDB), the database behi
 used, looked up once and stored in `npc_zones.json`. The Questie team describes this data's
 licensing as unsettled and welcomes copying under GPLv3 terms; credit goes to the Questie
 contributors. If you maintain that data and want it removed, please open an issue and it will be taken out.
+
+Creature names and zones for "Drops from" entries come from the same sources above (LibProfessionDB names, QuestieDB zones).
