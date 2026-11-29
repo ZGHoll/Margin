@@ -115,7 +115,7 @@
 
   // "Where to get it" for a recipe: src is the compact record from update_data.py
   // t trainers, v {n names, c count}, f Merchant's Favor price, g gold price (copper), q quests, c containers,
-  // d creatures that drop it, a learned with the profession, o Forever's own vendor data, b borrowed (unconfirmed)
+  // d creature count, dl [name, zone] for up to 3 when the full list is known, a learned with the profession, o Forever's own vendor data, b borrowed (unconfirmed)
   function sourceText(src, goldFormatter) {
     if (!src) return "";
     var fmt = goldFormatter || formatGold;
@@ -136,7 +136,14 @@
     }
     if (src.q) parts.push("Quest reward");
     if (src.c) parts.push("Found in containers");
-    if (src.d) parts.push("Drops from " + src.d + (src.d === 1 ? " creature" : " creatures"));
+    if (src.d) {
+      var dl = src.dl || [];
+      if (dl.length) {
+        var dn = dl.map(function (x) { return x[1] ? x[0] + " (" + x[1] + ")" : x[0]; });
+        parts.push("Drops from " + dn.join(", ") + (src.d > dl.length ? " +" + (src.d - dl.length) + " more" : ""));
+      } else if (src.d > 12) parts.push("Random drop from many creatures (" + src.d + "+)");
+      else parts.push("Drops from " + src.d + (src.d === 1 ? " creature" : " creatures"));
+    }
     return parts.join(" \u00b7 ") + (parts.length && src.b ? " ?" : "");
   }
 
