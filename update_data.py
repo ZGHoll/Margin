@@ -706,10 +706,12 @@ def build_flips(token, region, config, listings, updated):
     flips = find_flips(listings, merged, dict(settings, _confirmed_only=confirmed_only))
     flips.update({"updated": updated, "known": known + confirmed_count, "seen": len(item_ids), "left": left,
                   "game": {"items": len(game), "confirmed": confirmed_count, "scanned": game_scanned,
-                           "confirmed_only": confirmed_only}})
+                           "confirmed_only": confirmed_only, "missing": len(item_ids) - confirmed_count}})
     if game:
         print(f"Game scan: in-game vendor prices for {confirmed_count} of {len(item_ids)} items on the auction houses. "
-              + ("Vendor flips only use in-game prices." if confirmed_only else "Unconfirmed prices are still shown."))
+              + ("Vendor flips only use in-game prices." if confirmed_only else "Unconfirmed prices are still shown.")
+              + f" {len(item_ids) - confirmed_count} items on the auction houses are not in the game scan"
+              + (" (time for a fresh /margin scan)." if len(item_ids) - confirmed_count > 200 else "."))
     items = merged
     try:
         market_houses, market_status = market_flips(listings, items, config, config.get("market") or {})
