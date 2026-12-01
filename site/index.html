@@ -343,6 +343,10 @@
   .q0 { color: #9d9d9d; } .q1 { color: var(--text); } .q2 { color: #1eff00; } .q3 { color: #3d9bff; } .q4 { color: #b660f5; } .q5 { color: #ff8000; }
   :root[data-theme="light"] .q2 { color: #1a7f12; } :root[data-theme="light"] .q3 { color: #0058b8; } :root[data-theme="light"] .q4 { color: #7a2bb8; } :root[data-theme="light"] .q5 { color: #b35a00; }
   #flipsBody a { font-weight: 600; text-decoration: none; }
+  .group-h { font: 700 1.05rem var(--serif); letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold-hi); margin: 30px 0 4px; padding-bottom: 6px; border-bottom: 1px solid var(--line2); }
+  .learning { margin: 12px 0; padding: 14px 16px; border: 1px dashed var(--gold-lo); border-radius: 10px; background: rgba(214, 178, 106, 0.06); }
+  .learning b { color: var(--gold-hi); }
+  .learning p { margin: 6px 0 0; color: var(--body2); font-size: 0.9rem; }
   #flipsBody a:hover, #flipsBody a:focus-visible { text-decoration: underline; }
   .soon { max-width: 720px; margin: 22px auto 0; text-align: center; }
   .soon p { color: var(--body2); margin: 0 0 10px; }
@@ -603,7 +607,7 @@
         <select id="fMin"><option value="0">Any</option><option value="1000">10 silver</option><option value="5000">50 silver</option><option value="10000">1 gold</option><option value="50000">5 gold</option></select>
       </label>
     </div>
-    <p class="lead">Buy the listing at the auction house, then sell the item to any vendor. Profit is what the vendor pays minus the buyout; there is no auction house cut when you sell to a vendor. Item names link to Wowhead.</p>
+    <p class="lead">Two kinds of flips at the auction house chosen above. <b>Vendor flips</b>: buy the listing, then sell the item to any vendor (no auction house cut). <b>Market flips</b>: buy a listing far below its normal price, then list it again. Item names link to Wowhead.</p>
     <div id="flipsBody"></div>
     <p class="hint">Prices are hourly snapshots of the auction house chosen above. Listings without a buyout are left out.</p>
   </div>
@@ -617,7 +621,7 @@
         <h2>What this is</h2>
         <p>Margin ranks crafting recipes in WoW: Forever by how much gold each craft is expected to earn. It reads auction house prices every hour, works out what a craft costs to make and what the result sells for, and lists the best ones first.</p>
         <p>Choose a profession and your auction house at the top of the page. Everything else updates on its own.</p>
-        <p><b>Flips</b> lists auction listings priced below what a vendor pays, so you can buy them and sell them to any NPC.</p>
+        <p><b>Flips</b> lists auction listings priced below what a vendor pays, and listings far below their normal auction price, so you can buy low and sell to a vendor or list them again.</p>
         <p>The <b>Gathering</b> section shows what herbs, ore, leather and cloth are worth, whether refining them pays, and a gold-per-hour calculator for farming sessions.</p>
         <p>It's a free community tool, built and kept running by Suln.</p>
       </div>
@@ -643,6 +647,7 @@
         <h2>Good to know</h2>
         <ul>
           <li>Prices are hourly snapshots and can lag what you see in game.</li>
+          <li>Price history and normal prices are still being built: Margin started recording them on 30 Nov 2026. Charts, trend arrows and market flips fill in over the first few days.</li>
           <li>Skill requirements and where recipes are learned come from the open-source LibProfessionDB by Pimptasty. A ? means the information is borrowed from Vanilla and unconfirmed for Forever, so check in game.</li>
           <li>NPC names in "Where to get it" link to Wowhead's WoW Forever database and open in a new tab. Margin is not affiliated with Wowhead.</li>
           <li>Deposits are not included. The cut is 5% at faction houses and 15% at neutral ones; pick yours in the filters.</li>

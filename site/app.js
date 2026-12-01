@@ -437,11 +437,16 @@
 
   // ---- Vendor Flips (flips.json from update_data.py)
   // flips.houses["ruleset:house"] = { now: [[itemId, qty, buyout copper, vendor pays each copper, first seen]], repeat: [[itemId, times, last seen, best profit copper]] }
-  function flipRows(flips, key, minProfitCopper, search) {
+  // flips.market = { houses: { "ruleset:house": [[itemId, qty, buyout copper, normal price each copper, usual listings]] }, status }
+  // fallbackNames: item names from data.json for items Blizzard's item data has no name for.
+  function flipRows(flips, key, minProfitCopper, search, cut, fallbackNames) {
     var house = (flips && flips.houses && flips.houses[key]) || {};
     var items = (flips && flips.items) || {};
     var q = (search || "").trim().toLowerCase();
-    function info(id) { var x = items[String(id)] || []; return { name: x[0] || "Item " + id, quality: x[1] === undefined ? 1 : x[1] }; }
+    function info(id) {
+      var x = items[String(id)] || [];
+      return { name: x[0] || (fallbackNames || {})[String(id)] || "Item " + id, quality: x[1] === undefined ? 1 : x[1] };
+    }
     function keep(row) { return !q || row.name.toLowerCase().indexOf(q) !== -1; }
     var now = (house.now || []).map(function (r) {
       var i = info(r[0]);
@@ -453,7 +458,15 @@
       var i = info(r[0]);
       return { id: r[0], name: i.name, quality: i.quality, times: r[1], lastSeen: r[2], best: r[3] / 10000 };
     }).filter(function (r) { return r.best * 10000 >= (minProfitCopper || 0) && keep(r); });
-    return { now: now, repeat: repeat };
+    var marketHouse = (flips && flips.market && flips.market.houses && flips.market.houses[key]) || [];
+    var market = marketHouse.map(function (r) {
+      var i = info(r[0]);
+      var normal = r[3] / 10000, buyout = r[2] / 10000;
+      return { id: r[0], name: i.name, quality: i.quality, qty: r[1], buyout: buyout, normal: normal, listings: r[4],
+               below: 1 - buyout / r[1] / normal, profit: r[1] * normal * (1 - (cut || 0)) - buyout };
+    }).filter(function (r) { return r.profit * 10000 >= (minProfitCopper || 0) && keep(r); });
+    market.sort(function (a, b) { return b.profit - a.profit; });
+    return { now: now, repeat: repeat, market: market };
   }
 
   if (typeof module !== "undefined" && module.exports) {
@@ -484,7 +497,7 @@
     disenchant: { title: "Disenchant or sell",
       text: "Coming soon: compare an item's vendor price, auction price and disenchant value, and spot items listed for less than they disenchant into." },
     flips: { title: "Vendor flips in WoW: Forever",
-      text: "Auction listings priced below what a vendor pays for them. Buy them, sell them to any NPC and keep the difference." }
+      text: "Listings priced below what a vendor pays, and listings far below their normal auction price. Buy low, then sell to a vendor or list them again." }
   };
 
   var ICONS = {
@@ -1322,12 +1335,16 @@
         return;
       }
       var key = activeRuleset + ":" + s.house;
-      var res = flipRows(flips, key, s.fMin, s.fSearch);
+      var houseInfo = data.houses.filter(function (h) { return String(h.id) === String(s.house); })[0] || {};
+      var cut = /blackwater|neutral|goblin/i.test(houseInfo.name || "") ? 0.15 : (data.ah_cut || 0.05);
+      var res = flipRows(flips, key, s.fMin, s.fSearch, cut, data.names);
       var when = new Date(flips.updated);
       var info = "Snapshot from " + agoText(Date.now() - when.getTime()) + " at " + houseName(s.house) + ". Cheap listings sell fast, so some may already be gone.";
       if (flips.left > 0) info += " Vendor prices are known for " + flips.known + " of " + flips.seen + " items seen on the auction houses so far; more are looked up every hour, so this list will grow.";
       box.appendChild(note(info));
 
+      box.appendChild(el("h2", "Vendor flips", "group-h"));
+      box.appendChild(note("Buy the listing, then sell the item to any vendor. A vendor always pays the same, so these are safe."));
       box.appendChild(el("h3", "Right now", "sub-h"));
       if (!res.now.length) {
         box.appendChild(note("No listings below vendor price at this house in the last snapshot" + (s.fMin || s.fSearch ? " with these filters." : "."), "empty"));
@@ -1355,6 +1372,40 @@
         });
         box.appendChild(rt.wrap);
         box.appendChild(note("Worth checking at the auction house even when they are not on the list right now."));
+      }
+
+      // ---- market flips: far below the item's normal price, to resell at the auction house
+      box.appendChild(el("h2", "Market flips", "group-h"));
+      var m = flips.market || {};
+      var st = m.status || {};
+      box.appendChild(note("Listings at least " + (st.min_discount || 40) + "% below what the item normally sells for at this house, to buy and list again. " +
+        "Riskier than vendor flips: the profit assumes it sells at its normal price, after the " + Math.round(cut * 100) + "% auction house cut. Deposits are not included."));
+      if (!m.status) {
+        box.appendChild(note("Margin is starting to learn each item's normal price. Market flips appear here after a few days of price history.", "empty"));
+      } else if (!res.market.length) {
+        var learningDays = (Date.now() / 1000 - st.started) / 86400;
+        var readyAt = new Date((st.started + (st.min_days || 2) * 86400) * 1000);
+        var learning = learningDays < (st.min_days || 2) + 0.5;
+        var box2 = el("div", null, "learning");
+        box2.appendChild(el("b", learning ? "Learning normal prices" : "No market flips at this house right now"));
+        box2.appendChild(el("p", learning
+          ? "Margin is building price history for every item at every auction house (" + st.tracked.toLocaleString() + " item prices so far). An item needs about " + (st.min_days || 2) +
+            " days of history before Margin knows its normal price, so market flips start showing up around " + readyAt.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }) + "."
+          : "Nothing at this house is " + (st.min_discount || 40) + "% or more below its normal price in the last snapshot" + (s.fMin || s.fSearch ? " with these filters" : "") +
+            ". Normal prices are known for " + st.ready.toLocaleString() + " items so far."));
+        box.appendChild(box2);
+      } else {
+        var mt = makeTable([{ label: "Item" }, { label: "Est. profit", num: true }, { label: "Below normal", num: true, hideSm: true },
+          { label: "Buyout", num: true, hideSm: true }, { label: "Normally each", num: true, hideSm: true }]);
+        res.market.forEach(function (r) {
+          var name = el("div");
+          name.appendChild(itemLink(r));
+          name.appendChild(el("div", (r.qty > 1 ? r.qty + " x, " : "") + "buy for " + formatGold(r.buyout) + ", normally " + formatGold(r.normal) + " each, " +
+            Math.round(r.below * 100) + "% below · usually " + Math.round(r.listings) + " listed", "rtier"));
+          addRow(mt, [name, el("span", formatGold(r.profit), "pos"), Math.round(r.below * 100) + "%", formatGold(r.buyout), formatGold(r.normal)]);
+        });
+        box.appendChild(mt.wrap);
+        box.appendChild(note("\"Normally\" is a rolling average of the item's typical listing price at this house over the last few days. Check the auction house before you buy a lot."));
       }
     });
   }
