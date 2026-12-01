@@ -4,7 +4,9 @@ Margin (formerly Crafter's Ledger) is a free WoW: Forever crafting-profit site b
 Newest changes first. Nothing here is ever deleted; later entries note when something changed again.
 
 ## 1 Dec 2026
+- Upload page (suln.live/upload.html): players can upload their Margin Scanner scan, with an optional name for the contributors list. A value from players' scans is used once two players agree on it.
 - Margin Scanner: a small WoW addon that reads vendor prices, item levels and quality straight from the game. Once a scan is uploaded, Vendor flips only list items whose vendor price was checked in game.
+- Margin Scanner 1.2 also records recipe skill levels from trainers and recipe tooltips, replacing the borrowed Vanilla numbers (the ones marked "?").
 - Every table can be sorted by clicking a column heading.
 - Once your auction house is confirmed, the realm type and house pickers fold into one line with a Change button.
 
