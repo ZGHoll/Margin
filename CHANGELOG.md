@@ -5,6 +5,7 @@ Newest changes first. Nothing here is ever deleted; later entries note when some
 
 ## 30 Nov 2026
 - Flips is live: auction listings priced below what a vendor pays for them, best profit first, with how long each has been listed. A second list shows items that keep showing up cheap at your house. Item names link to Wowhead. Vendor prices are looked up a batch at a time, so the list grows over the first few hours.
+- About section: support for the project now sits on the Made by Suln card, and a new Special thanks card.
 - New buttons at the top of the page: Crafting, Gathering, Disenchant and Flips. Crafting is the Margin you know. Disenchant and Flips are coming soon.
 - Gathering: what herbs, ore, stone, bars, gems, leather, cloth and elemental items are worth at your auction house, with a 7-day trend arrow and how many Margin recipes use each one.
 - "Best use" tells you whether smelting (or a simple recipe that only adds vendor items) pays more than selling the item raw, after the auction house cut. Smelting skill numbers are from Vanilla and marked with a ?.
