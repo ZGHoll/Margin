@@ -19,12 +19,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -58,6 +55,7 @@ jobs:
               if ruleset.get("id") != data.get("ruleset"):
                   copy(f"prices-{ruleset['id']}.json", False)
           copy("history.json", False)
+          copy("flips.json", False)
           EOF
 
       - uses: actions/configure-pages@v5
@@ -66,5 +64,14 @@ jobs:
         with:
           path: site
 
+  # Publishing is its own job, like in update.yml, so it always finds the files the build job uploaded.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
