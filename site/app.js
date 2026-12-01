@@ -504,6 +504,8 @@
   var houseConfirmed = false;
   var rulesetData = {}, activeRuleset = null, baseRuleset = null, confirmedMap = {}, houseMap = {}, finderNames = {};
   var houseSnoozed = false;
+  var pickerOpen = false;   // the realm type / house picker is shown in full even though a house is confirmed
+  var rsMulti = false;      // more than one realm type to choose from
   var TABS = ["rank", "list", "cvb", "cons", "lvl"];
   // Top-level switch. "crafting" is the original Margin page.
   var SECTIONS = ["crafting", "gathering", "disenchant", "flips"];
@@ -640,12 +642,90 @@
   function pct(v) { return v === null || v === undefined ? "-" : Math.round(v * 100) + "%"; }
 
   // Builds a table; returns { wrap, tbody }. cols: [{label, num, hideSm}]
+  // ---- sortable tables: click a column heading to sort by it, click it again to flip the order.
+  // The choice is remembered per table (by its headings) until the page is reloaded.
+  var tableSorts = {};
+  function parseSortText(text) {
+    var t = String(text || "").trim();
+    if (!t || t === "-") return null;
+    var m;
+    if ((m = t.match(/^\u25B2\s*(\d+)%/))) return +m[1];
+    if ((m = t.match(/^\u25BC\s*(\d+)%/))) return -m[1];
+    if (/^\u2192/.test(t)) return 0;
+    if (/^(new this hour|just now)$/i.test(t)) return 0;
+    if ((m = t.match(/^(\d+)\s*(min|minutes?)\b/i))) return +m[1];
+    if ((m = t.match(/^(\d+)\s*hours?\b/i))) return m[1] * 60;
+    if ((m = t.match(/^(\d+)\s*days?\b/i))) return m[1] * 1440;
+    if ((m = t.match(/^(-?\d+(?:\.\d+)?)%$/))) return +m[1];
+    if ((m = t.match(/^(-)?(?:([\d,]+(?:\.\d+)?)g)?\s*(?:(\d+)s)?\s*(?:(\d+)c)?(?=\s|$)/)) && (m[2] || m[3] || m[4])) {
+      var copper = (m[2] ? parseFloat(m[2].replace(/,/g, "")) * 10000 : 0) + (m[3] ? m[3] * 100 : 0) + (m[4] ? +m[4] : 0);
+      return m[1] ? -copper : copper;
+    }
+    if (/^-?[\d,]+(\.\d+)?$/.test(t)) return parseFloat(t.replace(/,/g, ""));
+    if (/^\d{1,4}[\/.-]\d{1,2}[\/.-]\d{1,4}$/.test(t) && !isNaN(Date.parse(t))) return Date.parse(t);
+    return t.toLowerCase();
+  }
+  function cellSortValue(td) {
+    var input = td.querySelector("input");
+    if (input) return parseFloat(input.value) || 0;
+    var first = td.firstElementChild || td;
+    if (first.firstElementChild && first.tagName === "DIV") first = first.firstElementChild;
+    return parseSortText(first.textContent);
+  }
+  function compareSort(a, b, dir) {
+    if (a === null && b === null) return 0;
+    if (a === null) return 1;
+    if (b === null) return -1;
+    if (typeof a === "number" && typeof b === "number") return (a - b) * dir;
+    if (typeof a === "number") return -1;
+    if (typeof b === "number") return 1;
+    return a.localeCompare(b) * dir;
+  }
+  function showSortArrows(ths, state) {
+    ths.forEach(function (th, i) {
+      var arrow = th.querySelector(".sort-arrow");
+      if (!arrow) return;
+      var on = state && state.col === i;
+      arrow.textContent = on ? (state.dir > 0 ? "\u25B2" : "\u25BC") : "";
+      th.setAttribute("aria-sort", on ? (state.dir > 0 ? "ascending" : "descending") : "none");
+    });
+  }
+  // Makes an existing header row sortable. onSort(col, dir) is called on a click; returns nothing.
+  function bindSortHeaders(ths, isNum, getState, onSort) {
+    ths.forEach(function (th, i) {
+      if (!th.textContent.trim() || th.dataset.nosort) return;
+      th.classList.add("sortable");
+      th.tabIndex = 0;
+      th.title = "Sort by " + th.textContent.trim().toLowerCase();
+      th.appendChild(el("span", "", "sort-arrow"));
+      function go() {
+        var cur = getState();
+        var dir = cur && cur.col === i ? -cur.dir : (isNum(i) ? -1 : 1);
+        onSort(i, dir);
+        showSortArrows(ths, getState());
+      }
+      th.addEventListener("click", go);
+      th.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+    });
+    showSortArrows(ths, getState());
+  }
+  function sortTbody(tbody, state) {
+    if (!state) return;
+    var rows = Array.prototype.slice.call(tbody.rows).map(function (tr, i) { return { tr: tr, i: i, v: tr.cells[state.col] ? cellSortValue(tr.cells[state.col]) : null }; });
+    rows.sort(function (a, b) { return compareSort(a.v, b.v, state.dir) || a.i - b.i; });
+    rows.forEach(function (r) { tbody.appendChild(r.tr); });
+  }
+
+  // Builds a table; returns { wrap, tbody }. cols: [{label, num, hideSm}]. Every table can be sorted by its headings.
   function makeTable(cols) {
     var wrap = el("div", null, "tablewrap");
     var table = el("table");
     var head = el("tr");
+    var ths = [];
     cols.forEach(function (c) {
-      head.appendChild(el("th", c.label, (c.num ? "num " : "") + (c.hideSm ? "hide-sm" : "")));
+      var th = el("th", c.label, (c.num ? "num " : "") + (c.hideSm ? "hide-sm" : ""));
+      ths.push(th);
+      head.appendChild(th);
     });
     var thead = el("thead");
     thead.appendChild(head);
@@ -653,7 +733,13 @@
     var tbody = el("tbody");
     table.appendChild(tbody);
     wrap.appendChild(table);
-    return { wrap: wrap, tbody: tbody, cols: cols };
+    var key = cols.map(function (c) { return c.label; }).join("|");
+    var t = { wrap: wrap, tbody: tbody, cols: cols, key: key };
+    bindSortHeaders(ths, function (i) { return !!cols[i].num; }, function () { return tableSorts[key]; }, function (col, dir) {
+      tableSorts[key] = { col: col, dir: dir };
+      sortTbody(tbody, tableSorts[key]);
+    });
+    return t;
   }
   function addRow(t, cells) {
     var tr = el("tr");
@@ -663,7 +749,16 @@
       if (cell instanceof Node) td.appendChild(cell); else td.textContent = cell === null || cell === undefined ? "-" : String(cell);
       tr.appendChild(td);
     });
-    t.tbody.appendChild(tr);
+    // Keep a chosen sort when a table is rebuilt: slot each new row into place.
+    var state = t.key && tableSorts[t.key];
+    var before = null;
+    if (state && tr.cells[state.col]) {
+      var v = cellSortValue(tr.cells[state.col]);
+      before = Array.prototype.slice.call(t.tbody.rows).filter(function (row) {
+        return row.cells[state.col] && compareSort(v, cellSortValue(row.cells[state.col]), state.dir) < 0;
+      })[0] || null;
+    }
+    t.tbody.insertBefore(tr, before);
     return tr;
   }
   function note(text, cls) { return el("p", text, cls || "hint"); }
@@ -860,6 +955,8 @@
   }
 
   var RANK_PAGE = 50, rankLimit = RANK_PAGE, rankSig = "";
+  var rankSort = null; // { col, dir } from clicking the rankings headings
+  var RANK_KEYS = ["rank", "name", "profit", "roi", "sell", "listings", "cost"];
 
   function renderRank(s) {
     var rows = computeRows(data, s);
@@ -877,9 +974,17 @@
     best.forEach(function (r, i) { podium.appendChild(podiumCard(r, i + 1)); });
     $("podiumSection").hidden = best.length === 0;
 
+    if (rankSort && RANK_KEYS[rankSort.col]) {
+      var rk = RANK_KEYS[rankSort.col];
+      rows = rows.map(function (r, i) { return { r: r, i: i }; }).sort(function (a, b) {
+        var av = a.r[rk], bv = b.r[rk];
+        if (rk === "name") { av = String(av).toLowerCase(); bv = String(bv).toLowerCase(); }
+        return compareSort(av === undefined ? null : av, bv === undefined ? null : bv, rankSort.dir) || a.i - b.i;
+      }).map(function (x) { return x.r; });
+    }
     if (s.favOnly) rows = rows.filter(function (r) { return favs[r.key]; });
     rows = rows.filter(function (r) { return favs[r.key]; }).concat(rows.filter(function (r) { return !favs[r.key]; }));
-    var sig = JSON.stringify(s);
+    var sig = JSON.stringify(s) + JSON.stringify(rankSort);
     if (sig !== rankSig) { rankSig = sig; rankLimit = RANK_PAGE; }
     var pinned = rows.filter(function (r) { return favs[r.key]; });
     var others = rows.filter(function (r) { return !favs[r.key]; });
@@ -1446,13 +1551,22 @@
       b.classList.toggle("on", name === activeSection);
       b.setAttribute("aria-pressed", String(name === activeSection));
     });
-    var multiRs = !$("rulesetBlock").hidden;
+    // Once a house is confirmed, the realm type and house pickers fold into one slim line with a Change button.
+    var collapsed = houseConfirmed && !pickerOpen;
     var row = document.querySelector(".picker-row");
     $("profBlock").hidden = !crafting;
-    row.classList.toggle("three", crafting && multiRs);
-    row.classList.toggle("one", !crafting && !multiRs);
+    $("rulesetBlock").hidden = !rsMulti || collapsed;
+    $("houseBlock").hidden = collapsed;
+    var shown = (crafting ? 1 : 0) + (rsMulti && !collapsed ? 1 : 0) + (collapsed ? 0 : 1);
+    row.hidden = shown === 0;
+    row.classList.toggle("three", shown === 3);
+    row.classList.toggle("one", shown === 1);
     $("rulesetStep").textContent = crafting ? "2" : "1";
-    $("houseStep").textContent = String(1 + (crafting ? 1 : 0) + (multiRs ? 1 : 0));
+    $("houseStep").textContent = String(1 + (crafting ? 1 : 0) + (rsMulti ? 1 : 0));
+    $("houseBar").hidden = !collapsed;
+    $("houseBarName").textContent = (rsMulti ? rulesetName(activeRuleset) + " \u00b7 " : "") + houseName(s.house);
+    $("houseDone").hidden = !houseConfirmed || collapsed;
+    document.querySelector(".picker").classList.toggle("compact", collapsed && !crafting);
     if (!crafting) {
       var info = SECTION_INFO[activeSection];
       document.title = "Margin - " + info.title;
@@ -1549,7 +1663,7 @@
         $("ruleset").appendChild(option);
       });
       $("ruleset").value = String(activeRuleset);
-      $("rulesetBlock").hidden = false;
+      rsMulti = true;
       $("ruleset").addEventListener("change", function () {
         var sel = $("ruleset"), id = parseInt(sel.value, 10);
         houseMap[activeRuleset] = $("house").value;
@@ -1637,9 +1751,20 @@
     TABS.forEach(function (t) {
       document.querySelector('[data-tab="' + t + '"]').addEventListener("click", function () { activeTab = t; render(); });
     });
+    var rankThs = Array.prototype.slice.call(document.querySelectorAll("#tab-rank thead th"));
+    bindSortHeaders(rankThs, function (i) { return i > 1; }, function () { return rankSort; }, function (col, dir) {
+      rankSort = { col: col, dir: dir };
+      render();
+    });
     $("cvbOnly").addEventListener("change", render);
     $("house").addEventListener("change", function () { houseConfirmed = true; });
-    $("confirmHouse").addEventListener("click", function () { houseConfirmed = true; render(); });
+    $("confirmHouse").addEventListener("click", function () { houseConfirmed = true; pickerOpen = false; render(); });
+    $("houseChange").addEventListener("click", function () {
+      pickerOpen = true;
+      render();
+      try { $("house").focus({ preventScroll: true }); } catch (e) { $("house").focus(); }
+    });
+    $("houseDone").addEventListener("click", function () { pickerOpen = false; $("houseHelp").open = false; render(); });
     $("laterHouse").addEventListener("click", function () {
       houseSnoozed = true;
       try { sessionStorage.setItem("forever-house-later", "1"); } catch (e) { /* ignore */ }
@@ -1682,7 +1807,7 @@
         var head = el("div", null, "fhead");
         head.appendChild(el("span", houseLabel(f.house), "hname"));
         if (clear && i === 0) head.appendChild(el("span", "Best match", "ftag"));
-        head.appendChild(button("Use this house", "navbtn", function () { $("house").value = String(f.house.id); houseConfirmed = true; render(); }));
+        head.appendChild(button("Use this house", "navbtn", function () { $("house").value = String(f.house.id); houseConfirmed = true; pickerOpen = false; $("houseHelp").open = false; render(); }));
         card.appendChild(head);
         card.appendChild(el("div", f.exact + " of " + f.entries + " exact", "htext"));
         f.details.forEach(function (d) {
