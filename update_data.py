@@ -86,6 +86,9 @@ def get_token(client_id, client_secret):
                           "BLIZZARD_CLIENT_ID and BLIZZARD_CLIENT_SECRET.")
 
 
+AUCTION_HEADERS = {}  # path -> Last-Modified header of each auction download (for the snapshot timing log)
+
+
 def api_get(path, token, region, namespace):
     """Fetch one address. Returns parsed JSON, or None if Blizzard answers 404."""
     query = urllib.parse.urlencode({"namespace": namespace, "locale": "en_US"})
@@ -94,6 +97,8 @@ def api_get(path, token, region, namespace):
     for attempt in range(4):
         try:
             with urllib.request.urlopen(request, timeout=180) as response:
+                if "/auctions/" in path:
+                    AUCTION_HEADERS[path] = response.headers.get("Last-Modified") or ""
                 return json.load(response)
         except urllib.error.HTTPError as err:
             if err.code == 404:
@@ -405,6 +410,8 @@ def collect_listings(house_data, commodity_data):
 
 
 HOUSE_NAMES = {}  # "ruleset:house" -> house name, used to pick the auction house cut for market flips
+SNAPSHOT_SIGS = {}  # ruleset -> fingerprints of each house's listings, to spot when Blizzard's data changed
+SNAPSHOT_STAMPS = {}  # ruleset -> Last-Modified headers of each house's download
 
 
 def get_auction_prices(token, region, ruleset, wanted_ids, listings=None):
@@ -422,6 +429,12 @@ def get_auction_prices(token, region, ruleset, wanted_ids, listings=None):
         house_data = api_get(f"/data/wow/ruleset/{ruleset}/auctions/{house_id}", token, region, dynamic)
         commodity_data = api_get(f"/data/wow/ruleset/{ruleset}/auctions/{house_id}/commodities", token, region, dynamic)
         summary = summarize_house(house_data, commodity_data, wanted_ids)
+        auctions = (house_data or {}).get("auctions")
+        ids = [a.get("id") or 0 for a in auctions] if isinstance(auctions, list) else []
+        SNAPSHOT_SIGS.setdefault(ruleset, []).append(f"{house_id}:{len(ids)}:{sum(ids) % 1000000007}")
+        stamp = AUCTION_HEADERS.get(f"/data/wow/ruleset/{ruleset}/auctions/{house_id}")
+        if stamp:
+            SNAPSHOT_STAMPS.setdefault(ruleset, []).append(stamp)
         if listings is not None:
             listings[f"{ruleset}:{house_id}"] = collect_listings(house_data, commodity_data)
             HOUSE_NAMES[f"{ruleset}:{house_id}"] = house.get("name", "")
@@ -649,6 +662,64 @@ def build_flips(token, region, config, listings, updated):
 
 
 # ----------------------------------------------------------------------------
+# Snapshot timing log: when does Blizzard publish new auction data?
+# ----------------------------------------------------------------------------
+SNAPSHOT_LOG = CACHE_DIR / "snapshot_log.json"
+
+
+def parse_http_date(text):
+    try:
+        from email.utils import parsedate_to_datetime
+        return int(parsedate_to_datetime(text).timestamp())
+    except Exception:
+        return None
+
+
+def log_snapshot_timing(started):
+    """Records, for each realm type, Blizzard's Last-Modified time and whether the listings changed since the last run.
+    Writes site/snapshot-times.json (last 14 days) so the best minute for our schedule can be worked out."""
+    now = int(time.time())
+    log = load_json(SNAPSHOT_LOG, {}) or {}
+    runs = log.get("runs") if isinstance(log.get("runs"), list) else []
+    last_sigs = log.get("sigs") if isinstance(log.get("sigs"), dict) else {}
+    entry = {"run": started, "done": now, "rs": {}}
+    lines = []
+    for rid, sigs in SNAPSHOT_SIGS.items():
+        sig = str(hash_text("|".join(sorted(sigs))))
+        stamps = [parse_http_date(x) for x in SNAPSHOT_STAMPS.get(rid, [])]
+        stamps = [x for x in stamps if x]
+        newest = max(stamps) if stamps else None
+        changed = last_sigs.get(str(rid)) != sig
+        entry["rs"][str(rid)] = {"lm": newest, "changed": changed}
+        last_sigs[str(rid)] = sig
+        age = f"{(started - newest) // 60} min old when downloaded" if newest else "no Last-Modified time sent"
+        made = datetime.fromtimestamp(newest, timezone.utc).strftime("%H:%M UTC") if newest else "unknown"
+        lines.append(f"{RULESET_NAMES.get(rid, rid)}: data made {made} ({age}), {'NEW since last run' if changed else 'same as last run'}")
+    runs.append(entry)
+    runs = [r for r in runs if now - r.get("run", now) <= 14 * 86400]
+    save_json(SNAPSHOT_LOG, {"runs": runs, "sigs": last_sigs})
+    # Summary: at which minute past the hour Blizzard's data is stamped, and how long after that we picked it up.
+    minutes, lags = {}, []
+    for r in runs:
+        for info in r.get("rs", {}).values():
+            if info.get("changed") and info.get("lm"):
+                m = datetime.fromtimestamp(info["lm"], timezone.utc).minute
+                minutes[m] = minutes.get(m, 0) + 1
+                lags.append((r["run"] - info["lm"]) // 60)
+    save_json(SITE_DIR / "snapshot-times.json", {
+        "updated": now, "runs": runs[-400:],
+        "stamp_minute_counts": dict(sorted(minutes.items())),
+        "pickup_delay_minutes": {"count": len(lags), "median": sorted(lags)[len(lags) // 2] if lags else None},
+    })
+    print("Snapshot timing: " + "; ".join(lines))
+
+
+def hash_text(text):
+    import hashlib
+    return hashlib.sha1(text.encode()).hexdigest()[:12]
+
+
+# ----------------------------------------------------------------------------
 # Price history (for the little charts on the page)
 # ----------------------------------------------------------------------------
 HISTORY_FILE = CACHE_DIR / "history.json"
@@ -797,6 +868,7 @@ def professions_from_config(config):
 
 
 def main():
+    run_started = int(time.time())
     config = load_json(ROOT / "config.json", {})
     overrides = (load_json(ROOT / "overrides.json", {}) or {}).get("items", {})
     region = str(config.get("region", "us")).lower()
@@ -934,6 +1006,10 @@ def main():
         build_flips(token, region, config, listings, data["updated"])
     except Exception as err:  # Vendor Flips are an extra, never worth stopping the update for
         print(f"WARNING: Vendor Flips skipped: {err}", file=sys.stderr)
+    try:
+        log_snapshot_timing(run_started)
+    except Exception as err:  # the timing log is only for planning the schedule
+        print(f"WARNING: snapshot timing log skipped: {err}", file=sys.stderr)
     for step in (update_history, maybe_post_discord):
         try:
             step(config, data)
