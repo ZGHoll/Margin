@@ -1,0 +1,70 @@
+name: Publish page changes
+
+# Runs by itself when anything in the site folder changes (for example a new index.html or app.js).
+# It copies the current prices from the live site, so it does not need to download anything from Blizzard,
+# and it does not touch the hourly "Update prices and publish site" workflow or its timer.
+on:
+  push:
+    paths:
+      - 'site/**'
+  workflow_dispatch:           # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copy the current prices from the live site
+        run: |
+          python3 - <<'EOF'
+          import json, pathlib, time, urllib.request
+          config = json.load(open("config.json", encoding="utf-8"))
+          base = (config.get("site_url") or "https://suln.live").rstrip("/")
+          site = pathlib.Path("site")
+
+          def copy(name, required):
+              url = f"{base}/{name}?v={int(time.time())}"
+              try:
+                  request = urllib.request.Request(url, headers={"User-Agent": "margin-publish"})
+                  with urllib.request.urlopen(request, timeout=60) as response:
+                      body = response.read()
+                  parsed = json.loads(body)
+                  (site / name).write_bytes(body)
+                  print(f"Copied {name} ({len(body) // 1024} KB)")
+                  return parsed
+              except Exception as err:
+                  if required:
+                      raise SystemExit(f"ERROR: could not copy {name} from {base}: {err}. Nothing was published. "
+                                       "Run 'Update prices and publish site' instead.")
+                  print(f"Skipped {name}: {err}")
+                  return None
+
+          data = copy("data.json", True)
+          for ruleset in data.get("rulesets") or []:
+              if ruleset.get("id") != data.get("ruleset"):
+                  copy(f"prices-{ruleset['id']}.json", False)
+          copy("history.json", False)
+          EOF
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
