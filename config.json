@@ -64,12 +64,11 @@
     "hours_between_posts": 24
   },
   "house_labels": {},
-"uploads": {
-  "url": "https://margin-upload.zach-diaz36.workers.dev",
-  "min_agree": 2,
-  "allow_names": ["Suln"],
-  "block_words": ["nigger, faggot, bitch, nigga, fag, jew, kike,"],
-  "hide_names": ["SomeName"]
-}
+  "uploads": {
+    "url": "https://margin-upload.zach-diaz36.workers.dev",
+    "min_agree": 2,
+    "allow_names": ["Suln"],
+    "block_words": [],
+    "hide_names": []
   }
 }
