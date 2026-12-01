@@ -485,6 +485,39 @@ def get_item_info(token, region, item_ids, limit, recheck_days=7):
     return items, known, left
 
 
+GAME_DATA_DIR = ROOT / "game-data"
+
+
+def load_game_items():
+    """Item details recorded in the game by the Margin Scanner addon (game-data/*.lua, the addon's SavedVariables file).
+    Several files can be uploaded (for example from friends); the newest scan wins for each item.
+    Returns ({item id (str): [vendor pays copper, quality, item level, class id, subclass id, equip slot, name]}, newest scan time)."""
+    import re
+    items, stamps, newest = {}, {}, 0
+    pattern = re.compile(r'\[(\d+)\]\s*=\s*"((?:[^"\\]|\\.)*)"')
+    for path in sorted(GAME_DATA_DIR.glob("*.lua")) if GAME_DATA_DIR.exists() else []:
+        text = path.read_text(encoding="utf-8", errors="replace")
+        found = re.search(r'\["scanned"\]\s*=\s*(\d+)', text)
+        scanned = int(found.group(1)) if found else 0
+        newest = max(newest, scanned)
+        count = 0
+        for item_id, value in pattern.findall(text):
+            value = value.replace('\\"', '"').replace("\\\\", "\\")
+            parts = value.split(",", 6)
+            if len(parts) < 7:
+                continue
+            try:
+                row = [int(parts[0]), int(parts[1]), int(parts[2]), int(parts[3]), int(parts[4]), parts[5], parts[6]]
+            except ValueError:
+                continue
+            if scanned >= stamps.get(item_id, -1):
+                items[item_id], stamps[item_id] = row, scanned
+                count += 1
+        when = datetime.fromtimestamp(scanned, timezone.utc).strftime("%Y-%m-%d") if scanned else "unknown date"
+        print(f"Game scan: read {count} items from game-data/{path.name} (scanned {when}).")
+    return items, newest
+
+
 def find_flips(listings, items, settings):
     """Builds site/flips.json: the best flips per house right now, plus items that keep showing up below vendor price."""
     min_profit = int(settings.get("min_profit_copper", 100))
@@ -501,13 +534,16 @@ def find_flips(listings, items, settings):
             info = items.get(str(item_id))
             if not info or not info[0]:
                 continue
+            confirmed = len(info) > 4 and bool(info[4])
+            if settings.get("_confirmed_only") and not confirmed:
+                continue
             profit = info[0] * quantity - buyout
             if profit < min_profit:
                 continue
             seen_key = f"{key}:{auction_id}:{item_id}"
             seen = first_seen.get(seen_key, now)
             new_first_seen[seen_key] = seen
-            found.append([item_id, quantity, buyout, info[0], seen])
+            found.append([item_id, quantity, buyout, info[0], seen, 1 if confirmed else 0])
             best_by_item[item_id] = max(best_by_item.get(item_id, 0), profit)
         total += len(found)
         found.sort(key=lambda r: -(r[3] * r[1] - r[2]))
@@ -528,6 +564,9 @@ def find_flips(listings, items, settings):
         if len(entries) < 3:
             continue
         rid, house, item_id = skey.split(":")
+        info = items.get(item_id)
+        if settings.get("_confirmed_only") and not (info and len(info) > 4 and info[4] and info[0]):
+            continue  # seen cheap before the game scan, but its vendor price is not checked in game
         repeat.setdefault(f"{rid}:{house}", []).append(
             [int(item_id), len(entries), entries[-1][0], max(p for _, p in entries)])
     for key, rows in repeat.items():
@@ -645,9 +684,33 @@ def build_flips(token, region, config, listings, updated):
             counts[item_id] = counts.get(item_id, 0) + 1
     # Most-listed items are looked up first; the rest follow over the next runs.
     item_ids = sorted(counts, key=lambda i: -counts[i])
-    items, known, left = get_item_info(token, region, item_ids, settings.get("lookups_per_run", 1500))
-    flips = find_flips(listings, items, settings)
-    flips.update({"updated": updated, "known": known, "seen": len(item_ids), "left": left})
+    try:
+        game, game_scanned = load_game_items()
+    except Exception as err:  # a damaged upload must not stop the update
+        print(f"WARNING: game-data files skipped: {err}", file=sys.stderr)
+        game, game_scanned = {}, 0
+    # Items the game already told us about do not need Blizzard's (sometimes wrong) web data.
+    items, known, left = get_item_info(token, region, [i for i in item_ids if str(i) not in game],
+                                       settings.get("lookups_per_run", 1500))
+    # One view: [vendor pays, quality, name, checked, confirmed in game]. The game wins over the web data.
+    merged = {}
+    for item_id in item_ids:
+        key = str(item_id)
+        if key in game:
+            g = game[key]
+            merged[key] = [g[0] or None, g[1], g[6], 0, True]
+        elif key in items:
+            merged[key] = list(items[key][:4]) + [False]
+    confirmed_count = sum(1 for i in item_ids if str(i) in game)
+    confirmed_only = settings.get("confirmed_only", bool(game))
+    flips = find_flips(listings, merged, dict(settings, _confirmed_only=confirmed_only))
+    flips.update({"updated": updated, "known": known + confirmed_count, "seen": len(item_ids), "left": left,
+                  "game": {"items": len(game), "confirmed": confirmed_count, "scanned": game_scanned,
+                           "confirmed_only": confirmed_only}})
+    if game:
+        print(f"Game scan: in-game vendor prices for {confirmed_count} of {len(item_ids)} items on the auction houses. "
+              + ("Vendor flips only use in-game prices." if confirmed_only else "Unconfirmed prices are still shown."))
+    items = merged
     try:
         market_houses, market_status = market_flips(listings, items, config, config.get("market") or {})
         for rows in market_houses.values():

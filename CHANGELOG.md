@@ -3,6 +3,11 @@
 Margin (formerly Crafter's Ledger) is a free WoW: Forever crafting-profit site by Suln, live at https://suln.live.
 Newest changes first. Nothing here is ever deleted; later entries note when something changed again.
 
+## 1 Dec 2026
+- Margin Scanner: a small WoW addon that reads vendor prices, item levels and quality straight from the game. Once a scan is uploaded, Vendor flips only list items whose vendor price was checked in game.
+- Every table can be sorted by clicking a column heading.
+- Once your auction house is confirmed, the realm type and house pickers fold into one line with a Change button.
+
 ## 30 Nov 2026
 - Flips is live: auction listings priced below what a vendor pays for them, best profit first, with how long each has been listed. A second list shows items that keep showing up cheap at your house. Item names link to Wowhead. Vendor prices are looked up a batch at a time, so the list grows over the first few hours.
 - Market flips (in Flips): listings far below an item's normal price at your house, to buy and list again. Margin started learning normal prices today, so these begin to appear after about two days.
