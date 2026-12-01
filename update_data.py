@@ -385,7 +385,27 @@ def summarize_house(house_data, commodity_data, wanted_ids):
     return result
 
 
-def get_auction_prices(token, region, ruleset, wanted_ids):
+def collect_listings(house_data, commodity_data):
+    """Every listing with a buyout, as compact rows: (auction id, item id, quantity, total buyout in copper)."""
+    rows = []
+    auctions = (house_data or {}).get("auctions")
+    for auction in auctions if isinstance(auctions, list) else []:
+        item_id = (auction.get("item") or {}).get("id")
+        buyout = auction.get("buyout")
+        if item_id and buyout:
+            rows.append((auction.get("id") or 0, item_id, auction.get("quantity") or 1, int(buyout)))
+    commodities = (commodity_data or {}).get("auctions")
+    for auction in commodities if isinstance(commodities, list) else []:
+        item_id = (auction.get("item") or {}).get("id")
+        unit_price = auction.get("unit_price")
+        quantity = auction.get("quantity") or 1
+        if item_id and unit_price:
+            rows.append((auction.get("id") or 0, item_id, quantity, int(unit_price) * quantity))
+    return rows
+
+
+def get_auction_prices(token, region, ruleset, wanted_ids, listings=None):
+    """listings: optional dict that receives every buyout listing per house, keyed "ruleset:house" (for Vendor Flips)."""
     dynamic = f"dynamic-forever-{region}"
     index = api_get(f"/data/wow/ruleset/{ruleset}/auctions/", token, region, dynamic)  # trailing slash matters
     houses = (index or {}).get("auctions") or []
@@ -399,6 +419,8 @@ def get_auction_prices(token, region, ruleset, wanted_ids):
         house_data = api_get(f"/data/wow/ruleset/{ruleset}/auctions/{house_id}", token, region, dynamic)
         commodity_data = api_get(f"/data/wow/ruleset/{ruleset}/auctions/{house_id}/commodities", token, region, dynamic)
         summary = summarize_house(house_data, commodity_data, wanted_ids)
+        if listings is not None:
+            listings[f"{ruleset}:{house_id}"] = collect_listings(house_data, commodity_data)
         if summary:
             prices[str(house_id)] = summary
             house_list.append({"id": house_id, "name": house.get("name", f"House {house_id}"), "items": len(summary)})
@@ -406,6 +428,116 @@ def get_auction_prices(token, region, ruleset, wanted_ids):
         raise UpdateError("Auction data was downloaded but none of it matched your recipes' items.")
     return prices, house_list
 
+
+
+# ----------------------------------------------------------------------------
+# Vendor Flips: listings priced below what a vendor pays for the item
+# ----------------------------------------------------------------------------
+ITEM_CACHE = CACHE_DIR / "items.json"
+FLIPS_STATE = CACHE_DIR / "flips_state.json"
+QUALITY_CODES = {"POOR": 0, "COMMON": 1, "UNCOMMON": 2, "RARE": 3, "EPIC": 4, "LEGENDARY": 5, "ARTIFACT": 6, "HEIRLOOM": 7}
+
+
+def get_item_info(token, region, item_ids, limit, recheck_days=7):
+    """What a vendor pays for each item (copper), its quality and name. Saved in the cache and looked up
+    a limited number per run, so the first few runs fill it in bit by bit.
+    Returns {item id (str): [vendor pays in copper or None, quality code, name, last checked]}."""
+    cache = load_json(ITEM_CACHE, {}) or {}
+    items = cache.get("items") if isinstance(cache.get("items"), dict) else {}
+    now = int(time.time())
+    todo = [i for i in item_ids
+            if str(i) not in items or (items[str(i)][0] is None and now - items[str(i)][3] > recheck_days * 86400)]
+    namespace = f"static-forever-{region}"
+    done = 0
+    for item_id in todo[:max(0, int(limit))]:
+        data = api_get(f"/data/wow/item/{item_id}", token, region, namespace)
+        sell = name = None
+        quality = 1
+        if isinstance(data, dict):
+            sell = data.get("sell_price") if isinstance(data.get("sell_price"), int) else None
+            quality = QUALITY_CODES.get(((data.get("quality") or {}).get("type") or "").upper(), 1)
+            name = text_of(data.get("name")) or None
+        items[str(item_id)] = [sell, quality, name or "", now]
+        done += 1
+        time.sleep(DELAY)
+    save_json(ITEM_CACHE, {"items": items})
+    known = sum(1 for i in item_ids if str(i) in items and items[str(i)][0] is not None)
+    left = max(0, len(todo) - done)
+    print(f"Item info: looked up {done} items this run. Vendor prices known for {known} of {len(item_ids)} items "
+          f"seen on the auction houses" + (f"; {left} still to look up (up to {limit} per run)." if left else "."))
+    return items, known, left
+
+
+def find_flips(listings, items, settings):
+    """Builds site/flips.json: the best flips per house right now, plus items that keep showing up below vendor price."""
+    min_profit = int(settings.get("min_profit_copper", 100))
+    per_house = int(settings.get("per_house", 75))
+    repeat_days = float(settings.get("repeat_days", 7))
+    now = int(time.time())
+    state = load_json(FLIPS_STATE, {}) or {}
+    first_seen = state.get("first_seen") if isinstance(state.get("first_seen"), dict) else {}
+    sightings = state.get("sightings") if isinstance(state.get("sightings"), dict) else {}
+    new_first_seen, houses, used_items, total = {}, {}, set(), 0
+    for key, rows in listings.items():
+        found, best_by_item = [], {}
+        for auction_id, item_id, quantity, buyout in rows:
+            info = items.get(str(item_id))
+            if not info or not info[0]:
+                continue
+            profit = info[0] * quantity - buyout
+            if profit < min_profit:
+                continue
+            seen_key = f"{key}:{auction_id}:{item_id}"
+            seen = first_seen.get(seen_key, now)
+            new_first_seen[seen_key] = seen
+            found.append([item_id, quantity, buyout, info[0], seen])
+            best_by_item[item_id] = max(best_by_item.get(item_id, 0), profit)
+        total += len(found)
+        found.sort(key=lambda r: -(r[3] * r[1] - r[2]))
+        for item_id, profit in best_by_item.items():
+            entry = sightings.setdefault(f"{key}:{item_id}", [])
+            if not entry or now - entry[-1][0] > 1800:  # one sighting per hourly run
+                entry.append([now, profit])
+        houses[key] = {"now": found[:per_house]}
+        used_items.update(r[0] for r in found[:per_house])
+    # Items that keep showing up cheap at a house (seen in several runs over the last few days).
+    cutoff = now - repeat_days * 86400
+    for skey in list(sightings):
+        sightings[skey] = [s for s in sightings[skey] if s[0] >= cutoff]
+        if not sightings[skey]:
+            del sightings[skey]
+    repeat = {}
+    for skey, entries in sightings.items():
+        if len(entries) < 3:
+            continue
+        rid, house, item_id = skey.split(":")
+        repeat.setdefault(f"{rid}:{house}", []).append(
+            [int(item_id), len(entries), entries[-1][0], max(p for _, p in entries)])
+    for key, rows in repeat.items():
+        rows.sort(key=lambda r: (-r[1], -r[3]))
+        houses.setdefault(key, {"now": []})["repeat"] = rows[:per_house]
+        used_items.update(r[0] for r in rows[:per_house])
+    save_json(FLIPS_STATE, {"first_seen": new_first_seen, "sightings": sightings})
+    names = {str(i): [items[str(i)][2], items[str(i)][1]] for i in used_items if str(i) in items}
+    print(f"Vendor Flips: {total} listings below vendor price (at least {min_profit} copper profit) "
+          f"across {len(listings)} auction houses.")
+    return {"min_profit": min_profit, "repeat_days": repeat_days, "houses": houses, "items": names}
+
+
+def build_flips(token, region, config, listings, updated):
+    settings = config.get("flips") or {}
+    if settings.get("enabled", True) is False or not listings:
+        return
+    counts = {}
+    for rows in listings.values():
+        for _, item_id, _, _ in rows:
+            counts[item_id] = counts.get(item_id, 0) + 1
+    # Most-listed items are looked up first; the rest follow over the next runs.
+    item_ids = sorted(counts, key=lambda i: -counts[i])
+    items, known, left = get_item_info(token, region, item_ids, settings.get("lookups_per_run", 1500))
+    flips = find_flips(listings, items, settings)
+    flips.update({"updated": updated, "known": known, "seen": len(item_ids), "left": left})
+    save_json(SITE_DIR / "flips.json", flips)
 
 
 # ----------------------------------------------------------------------------
@@ -597,12 +729,12 @@ def main():
         print(f"WARNING: skill requirements skipped: {err}", file=sys.stderr)
     wanted = reagent_ids | output_ids | gather_ids
     ruleset_list = config.get("rulesets") or [{"id": ruleset, "name": RULESET_NAMES.get(ruleset, f"Ruleset {ruleset}")}]
-    results, ruleset_names = {}, {}
+    results, ruleset_names, listings = {}, {}, {}
     for entry in ruleset_list:
         rid = int(entry["id"] if isinstance(entry, dict) else entry)
         rname = (entry.get("name") if isinstance(entry, dict) else None) or RULESET_NAMES.get(rid, f"Ruleset {rid}")
         try:
-            results[rid] = get_auction_prices(token, region, rid, wanted)
+            results[rid] = get_auction_prices(token, region, rid, wanted, listings)
             ruleset_names[rid] = rname
         except UpdateError as err:  # a ruleset that has no data must not stop the others
             print(f"WARNING: {rname} (ruleset {rid}) skipped: {err}", file=sys.stderr)
@@ -690,6 +822,10 @@ def main():
             "houses": rs_houses,
             "prices": rs_prices,
         })
+    try:
+        build_flips(token, region, config, listings, data["updated"])
+    except Exception as err:  # Vendor Flips are an extra, never worth stopping the update for
+        print(f"WARNING: Vendor Flips skipped: {err}", file=sys.stderr)
     for step in (update_history, maybe_post_discord):
         try:
             step(config, data)
