@@ -1362,7 +1362,7 @@
       box.appendChild(note(info));
 
       box.appendChild(el("h2", "Vendor flips", "group-h"));
-      box.appendChild(note("Buy the listing, then sell the item to any vendor. A vendor always pays the same, so these are safe."));
+      box.appendChild(note("Buy the listing, then sell the item to any vendor. Vendor prices come from Blizzard's data for WoW Forever, which is wrong for some items, so check what a vendor pays in game (hover the item at a vendor) before buying.", "warn"));
       box.appendChild(el("h3", "Right now", "sub-h"));
       if (!res.now.length) {
         box.appendChild(note("No listings below vendor price at this house in the last snapshot" + (s.fMin || s.fSearch ? " with these filters." : "."), "empty"));
