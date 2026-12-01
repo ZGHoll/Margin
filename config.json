@@ -1,6 +1,6 @@
 {
   "region": "us",
-  "ruleset": 2,
+  "ruleset": 1,
   "rulesets": [
     {
       "id": 2,
@@ -50,7 +50,7 @@
     }
   ],
   "ah_cut": 0.05,
-  "default_house": null,
+  "default_house": 113,
   "refresh_recipes_hours": 24,
   "site_url": "https://suln.live",
   "history": {
