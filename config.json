@@ -63,5 +63,10 @@
     "top_n": 5,
     "hours_between_posts": 24
   },
-  "house_labels": {}
+  "house_labels": {},
+  "uploads": {
+  "url": "https://margin-upload.zach-diaz36.workers.dev",
+  "min_agree": 2,
+    "allow_names": ["Suln"]
+  }
 }
