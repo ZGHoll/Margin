@@ -435,11 +435,33 @@
     return { lines: lines, total: total, perHour: minutes ? total / minutes * 60 : null, unpriced: unpriced };
   }
 
+  // ---- Vendor Flips (flips.json from update_data.py)
+  // flips.houses["ruleset:house"] = { now: [[itemId, qty, buyout copper, vendor pays each copper, first seen]], repeat: [[itemId, times, last seen, best profit copper]] }
+  function flipRows(flips, key, minProfitCopper, search) {
+    var house = (flips && flips.houses && flips.houses[key]) || {};
+    var items = (flips && flips.items) || {};
+    var q = (search || "").trim().toLowerCase();
+    function info(id) { var x = items[String(id)] || []; return { name: x[0] || "Item " + id, quality: x[1] === undefined ? 1 : x[1] }; }
+    function keep(row) { return !q || row.name.toLowerCase().indexOf(q) !== -1; }
+    var now = (house.now || []).map(function (r) {
+      var i = info(r[0]);
+      return { id: r[0], name: i.name, quality: i.quality, qty: r[1], buyout: r[2] / 10000, vendorEach: r[3] / 10000,
+               vendor: r[3] * r[1] / 10000, profit: (r[3] * r[1] - r[2]) / 10000, firstSeen: r[4] };
+    }).filter(function (r) { return r.profit * 10000 >= (minProfitCopper || 0) && keep(r); });
+    now.sort(function (a, b) { return b.profit - a.profit; });
+    var repeat = (house.repeat || []).map(function (r) {
+      var i = info(r[0]);
+      return { id: r[0], name: i.name, quality: i.quality, times: r[1], lastSeen: r[2], best: r[3] / 10000 };
+    }).filter(function (r) { return r.best * 10000 >= (minProfitCopper || 0) && keep(r); });
+    return { now: now, repeat: repeat };
+  }
+
   if (typeof module !== "undefined" && module.exports) {
     module.exports = { computeRows: computeRows, priceFor: priceFor, formatGold: formatGold, recipesFor: recipesFor,
       findHouses: findHouses, shoppingTotals: shoppingTotals, craftVsBuyRows: craftVsBuyRows,
       sourceText: sourceText, sourceSegments: sourceSegments, npcUrl: npcUrl, consumableRows: consumableRows, consumableTotals: consumableTotals, levelingRows: levelingRows, trendFor: trendFor,
-      recentTrend: recentTrend, usageIndex: usageIndex, refineOptions: refineOptions, gatherRows: gatherRows, sessionTotals: sessionTotals };
+      recentTrend: recentTrend, usageIndex: usageIndex, refineOptions: refineOptions, gatherRows: gatherRows, sessionTotals: sessionTotals,
+      flipRows: flipRows };
   }
   if (typeof document === "undefined") return;
 
@@ -461,8 +483,8 @@
       text: "What herbs, ore, leather and cloth are worth right now, whether to sell them raw or refine them first, and what your farming session earned per hour." },
     disenchant: { title: "Disenchant or sell",
       text: "Coming soon: compare an item's vendor price, auction price and disenchant value, and spot items listed for less than they disenchant into." },
-    flips: { title: "Vendor flips",
-      text: "Coming soon: auction listings priced below what a vendor pays for them. Buy, sell to any NPC, keep the difference." }
+    flips: { title: "Vendor flips in WoW: Forever",
+      text: "Auction listings priced below what a vendor pays for them. Buy them, sell them to any NPC and keep the difference." }
   };
 
   var ICONS = {
@@ -513,6 +535,8 @@
       gSection: $("gSection").value,
       gBasis: $("gBasis").value,
       gCut: (parseFloat($("gAh").value) || 5) / 100,
+      fMin: parseInt($("fMin").value, 10) || 0,
+      fSearch: $("fSearch").value,
       houseConfirmed: houseConfirmed,
       ruleset: activeRuleset,
       houses: (houseMap[activeRuleset] = $("house").value, houseMap),
@@ -1269,6 +1293,72 @@
     $("gSearch").addEventListener("input", render);
   }
 
+  // ---- section: Vendor Flips
+  var flipsPromise = null, flipsToken = 0;
+  function loadFlips() {
+    if (!flipsPromise) {
+      flipsPromise = fetch("flips.json?v=" + Date.now())
+        .then(function (r) { if (!r.ok) throw new Error("none"); return r.json(); })
+        .catch(function () { return null; });
+    }
+    return flipsPromise;
+  }
+  function itemLink(r) {
+    var a = document.createElement("a");
+    a.href = "https://www.wowhead.com/forever/item=" + r.id;
+    a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = "Open on Wowhead";
+    a.textContent = r.name;
+    a.className = "q" + Math.max(0, Math.min(5, r.quality));
+    return a;
+  }
+  function renderFlips(s) {
+    var box = $("flipsBody");
+    var token = ++flipsToken;
+    loadFlips().then(function (flips) {
+      if (token !== flipsToken) return;
+      box.textContent = "";
+      if (!flips || !flips.houses) {
+        box.appendChild(note("Vendor flips fill in after the next hourly update. Check back soon.", "empty"));
+        return;
+      }
+      var key = activeRuleset + ":" + s.house;
+      var res = flipRows(flips, key, s.fMin, s.fSearch);
+      var when = new Date(flips.updated);
+      var info = "Snapshot from " + agoText(Date.now() - when.getTime()) + " at " + houseName(s.house) + ". Cheap listings sell fast, so some may already be gone.";
+      if (flips.left > 0) info += " Vendor prices are known for " + flips.known + " of " + flips.seen + " items seen on the auction houses so far; more are looked up every hour, so this list will grow.";
+      box.appendChild(note(info));
+
+      box.appendChild(el("h3", "Right now", "sub-h"));
+      if (!res.now.length) {
+        box.appendChild(note("No listings below vendor price at this house in the last snapshot" + (s.fMin || s.fSearch ? " with these filters." : "."), "empty"));
+      } else {
+        var t = makeTable([{ label: "Item" }, { label: "Profit", num: true }, { label: "Buyout", num: true, hideSm: true },
+          { label: "Vendor pays", num: true, hideSm: true }, { label: "Listed", hideSm: true }]);
+        res.now.forEach(function (r) {
+          var name = el("div");
+          name.appendChild(itemLink(r));
+          name.appendChild(el("div", (r.qty > 1 ? r.qty + " x, " : "") + "buy for " + formatGold(r.buyout) + ", vendor pays " + formatGold(r.vendor), "rtier"));
+          var age = Date.now() / 1000 - r.firstSeen;
+          addRow(t, [name, el("span", formatGold(r.profit), "pos"), formatGold(r.buyout), formatGold(r.vendor),
+            age < 1800 ? "New this hour" : "For " + agoText(age * 1000).replace(" ago", "")]);
+        });
+        box.appendChild(t.wrap);
+      }
+
+      box.appendChild(el("h3", "Keeps showing up cheap", "sub-h"));
+      if (!res.repeat.length) {
+        box.appendChild(note("Items seen below vendor price in at least 3 hourly snapshots over the last " + (flips.repeat_days || 7) + " days show here. This list builds up over a few days.", "empty"));
+      } else {
+        var rt = makeTable([{ label: "Item" }, { label: "Times seen", num: true }, { label: "Best profit", num: true }, { label: "Last seen", hideSm: true }]);
+        res.repeat.forEach(function (r) {
+          addRow(rt, [itemLink(r), r.times, el("span", formatGold(r.best), "pos"), agoText(Date.now() - r.lastSeen * 1000)]);
+        });
+        box.appendChild(rt.wrap);
+        box.appendChild(note("Worth checking at the auction house even when they are not on the list right now."));
+      }
+    });
+  }
+
   // ---- main render
   function render() {
     var s = currentSettings();
@@ -1298,6 +1388,7 @@
       $("title").textContent = info.title;
       $("heroText").textContent = info.text;
       if (activeSection === "gathering") renderGather(s);
+      if (activeSection === "flips") renderFlips(s);
       return;
     }
     if (heroCraftHtml) $("heroText").innerHTML = heroCraftHtml;
@@ -1441,6 +1532,10 @@
       });
     });
     setupGather(saved);
+    $("fMin").value = String(saved.fMin || 0);
+    if ($("fMin").value === "") $("fMin").value = "0";
+    $("fMin").addEventListener("change", render);
+    $("fSearch").addEventListener("input", render);
 
     $("buyBasis").value = saved.buyBasis || "p25";
     $("sellBasis").value = saved.sellBasis || "p25";
