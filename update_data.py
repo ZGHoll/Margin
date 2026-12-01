@@ -239,6 +239,44 @@ def get_vendor_prices(token, region, config, item_ids):
 
 
 # ----------------------------------------------------------------------------
+# Gatherer's Board (gatherables.json)
+# ----------------------------------------------------------------------------
+def load_gatherables():
+    """Reads gatherables.json. Returns (board, item ids to price, extra vendor ids).
+    board = {"sections": [{"name", "items": [{"id", "name"}]}], "smelting": [{"name", "out", "qty", "skill", "reagents"}]}"""
+    raw = load_json(ROOT / "gatherables.json", {}) or {}
+    sections, ids, vendor_ids = [], set(), set()
+    for section in raw.get("sections") or []:
+        items = []
+        for item in section.get("items") or []:
+            try:
+                item_id = int(item["id"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            items.append({"id": item_id, "name": str(item.get("name") or "")})
+            ids.add(item_id)
+        if items:
+            sections.append({"name": str(section.get("name") or "Other"), "items": items})
+    smelting = []
+    for smelt in raw.get("smelting") or []:
+        try:
+            out = int(smelt["out"])
+            reagents = [{"id": int(r["id"]), "qty": int(r.get("qty") or 1), "name": str(r.get("name") or "")}
+                        for r in smelt.get("reagents") or []]
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not reagents:
+            continue
+        smelting.append({"name": str(smelt.get("name") or ""), "out": out, "qty": int(smelt.get("qty") or 1),
+                         "skill": int(smelt.get("skill") or 0), "reagents": reagents})
+        ids.add(out)
+        for r in reagents:
+            ids.add(r["id"])
+            vendor_ids.add(r["id"])  # e.g. Coal for Steel Bars is bought from a vendor
+    return {"sections": sections, "smelting": smelting}, ids, vendor_ids
+
+
+# ----------------------------------------------------------------------------
 # Skill needed to craft each recipe (from skill_requirements.json)
 # ----------------------------------------------------------------------------
 def normalize_name(name):
@@ -547,12 +585,17 @@ def main():
     all_recipes = [r for p in profession_data for r in p["recipes"]]
     reagent_ids = {r["id"] for recipe in all_recipes for r in recipe["reagents"]}
     output_ids = {recipe["item_id"] for recipe in all_recipes if recipe["item_id"]}
-    vendor = get_vendor_prices(token, region, config, sorted(reagent_ids))
+    try:
+        gather, gather_ids, gather_vendor_ids = load_gatherables()
+    except Exception as err:  # the Gatherer's Board is an extra, never worth stopping the update for
+        print(f"WARNING: gatherables.json skipped: {err}", file=sys.stderr)
+        gather, gather_ids, gather_vendor_ids = {"sections": [], "smelting": []}, set(), set()
+    vendor = get_vendor_prices(token, region, config, sorted(reagent_ids | gather_vendor_ids))
     try:
         apply_skill_requirements(profession_data, config)
     except Exception as err:  # skill requirements are a bonus, never worth stopping the update for
         print(f"WARNING: skill requirements skipped: {err}", file=sys.stderr)
-    wanted = reagent_ids | output_ids
+    wanted = reagent_ids | output_ids | gather_ids
     ruleset_list = config.get("rulesets") or [{"id": ruleset, "name": RULESET_NAMES.get(ruleset, f"Ruleset {ruleset}")}]
     results, ruleset_names = {}, {}
     for entry in ruleset_list:
@@ -578,6 +621,27 @@ def main():
         if recipe["item_id"] and recipe["item"]:
             names[str(recipe["item_id"])] = recipe["item"]
 
+    # Gatherer's Board: Blizzard's names win. A different name usually means a wrong ID in gatherables.json.
+    board_items = [item for section in gather["sections"] for item in section["items"]]
+    mismatched = []
+    for item in board_items:
+        known = names.get(str(item["id"]))
+        if known and item["name"] and normalize_name(known) != normalize_name(item["name"]):
+            mismatched.append(f"{item['id']} is '{known}', not '{item['name']}'")
+        elif not known and item["name"]:
+            names[str(item["id"])] = item["name"]
+    for smelt in gather["smelting"]:
+        for r in smelt["reagents"]:
+            if str(r["id"]) not in names and r.get("name"):
+                names[str(r["id"])] = r["name"]
+        for item_id in [smelt["out"]] + [r["id"] for r in smelt["reagents"]]:
+            if str(item_id) not in names:
+                print(f"WARNING: gatherables.json smelting uses item {item_id}, which has no name. Add it to a section.",
+                      file=sys.stderr)
+    if mismatched:
+        print("WARNING: gatherables.json names differ from Blizzard's (check these IDs): " + "; ".join(mismatched),
+              file=sys.stderr)
+
     labels = config.get("house_labels") or {}
 
     def apply_labels(rid, house_list):
@@ -591,6 +655,10 @@ def main():
     default_house = config.get("default_house") or max(houses, key=lambda h: h["items"])["id"]
     if not any(h["id"] == default_house for h in houses):
         default_house = max(houses, key=lambda h: h["items"])["id"]
+    if board_items:
+        listed = sum(1 for item in board_items if str(item["id"]) in prices.get(str(default_house), {}))
+        print(f"Gatherer's Board: {len(board_items)} items in {len(gather['sections'])} sections, "
+              f"{listed} listed at the default house, {len(gather['smelting'])} smelting recipes.")
     data = {
         "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "region": region,
@@ -607,6 +675,7 @@ def main():
         "prices": prices,
         "vendor": {str(k): v for k, v in vendor.items() if v > 0},
         "overrides": {str(k): v for k, v in overrides.items() if isinstance(v, (int, float)) and v > 0},
+        "gather": gather,
     }
     SITE_DIR.mkdir(exist_ok=True)
     save_json(SITE_DIR / "data.json", data)

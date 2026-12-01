@@ -1,0 +1,158 @@
+{
+  "_about": "Items shown on Margin's Gatherer's Board, by section. Names are only a fallback: the data job checks them against Blizzard's names and prints a WARNING in the log when an ID looks wrong. 'smelting' lists Mining smelts (Mining is not one of the tracked professions); numbers are from Vanilla and unconfirmed for Forever. To add an item, copy a line and change the id and name. A smelting reagent that is not on the board (Coal) carries its own name.",
+  "sections": [
+    {
+      "name": "Herbs",
+      "items": [
+        {"id": 2447, "name": "Peacebloom"},
+        {"id": 765, "name": "Silverleaf"},
+        {"id": 2449, "name": "Earthroot"},
+        {"id": 785, "name": "Mageroyal"},
+        {"id": 2450, "name": "Briarthorn"},
+        {"id": 2452, "name": "Swiftthistle"},
+        {"id": 3820, "name": "Stranglekelp"},
+        {"id": 2453, "name": "Bruiseweed"},
+        {"id": 3355, "name": "Wild Steelbloom"},
+        {"id": 3369, "name": "Grave Moss"},
+        {"id": 3356, "name": "Kingsblood"},
+        {"id": 3357, "name": "Liferoot"},
+        {"id": 3818, "name": "Fadeleaf"},
+        {"id": 3821, "name": "Goldthorn"},
+        {"id": 3358, "name": "Khadgar's Whisker"},
+        {"id": 3819, "name": "Wintersbite"},
+        {"id": 4625, "name": "Firebloom"},
+        {"id": 8831, "name": "Purple Lotus"},
+        {"id": 8836, "name": "Arthas' Tears"},
+        {"id": 8838, "name": "Sungrass"},
+        {"id": 8839, "name": "Blindweed"},
+        {"id": 8845, "name": "Ghost Mushroom"},
+        {"id": 8846, "name": "Gromsblood"},
+        {"id": 13464, "name": "Golden Sansam"},
+        {"id": 13463, "name": "Dreamfoil"},
+        {"id": 13465, "name": "Mountain Silversage"},
+        {"id": 13466, "name": "Plaguebloom"},
+        {"id": 13467, "name": "Icecap"},
+        {"id": 13468, "name": "Black Lotus"}
+      ]
+    },
+    {
+      "name": "Ore and stone",
+      "items": [
+        {"id": 2770, "name": "Copper Ore"},
+        {"id": 2771, "name": "Tin Ore"},
+        {"id": 2775, "name": "Silver Ore"},
+        {"id": 2772, "name": "Iron Ore"},
+        {"id": 2776, "name": "Gold Ore"},
+        {"id": 3858, "name": "Mithril Ore"},
+        {"id": 7911, "name": "Truesilver Ore"},
+        {"id": 10620, "name": "Thorium Ore"},
+        {"id": 11370, "name": "Dark Iron Ore"},
+        {"id": 2835, "name": "Rough Stone"},
+        {"id": 2836, "name": "Coarse Stone"},
+        {"id": 2838, "name": "Heavy Stone"},
+        {"id": 7912, "name": "Solid Stone"},
+        {"id": 12365, "name": "Dense Stone"}
+      ]
+    },
+    {
+      "name": "Bars",
+      "items": [
+        {"id": 2840, "name": "Copper Bar"},
+        {"id": 3576, "name": "Tin Bar"},
+        {"id": 2841, "name": "Bronze Bar"},
+        {"id": 2842, "name": "Silver Bar"},
+        {"id": 3575, "name": "Iron Bar"},
+        {"id": 3577, "name": "Gold Bar"},
+        {"id": 3859, "name": "Steel Bar"},
+        {"id": 3860, "name": "Mithril Bar"},
+        {"id": 6037, "name": "Truesilver Bar"},
+        {"id": 12359, "name": "Thorium Bar"},
+        {"id": 11371, "name": "Dark Iron Bar"}
+      ]
+    },
+    {
+      "name": "Gems",
+      "items": [
+        {"id": 774, "name": "Malachite"},
+        {"id": 818, "name": "Tigerseye"},
+        {"id": 1210, "name": "Shadowgem"},
+        {"id": 1206, "name": "Moss Agate"},
+        {"id": 1705, "name": "Lesser Moonstone"},
+        {"id": 1529, "name": "Jade"},
+        {"id": 3864, "name": "Citrine"},
+        {"id": 7909, "name": "Aquamarine"},
+        {"id": 7910, "name": "Star Ruby"},
+        {"id": 12799, "name": "Large Opal"},
+        {"id": 12361, "name": "Blue Sapphire"},
+        {"id": 12800, "name": "Azerothian Diamond"},
+        {"id": 12364, "name": "Huge Emerald"},
+        {"id": 12363, "name": "Arcane Crystal"}
+      ]
+    },
+    {
+      "name": "Leather and hides",
+      "items": [
+        {"id": 2934, "name": "Ruined Leather Scraps"},
+        {"id": 2318, "name": "Light Leather"},
+        {"id": 2319, "name": "Medium Leather"},
+        {"id": 4234, "name": "Heavy Leather"},
+        {"id": 4304, "name": "Thick Leather"},
+        {"id": 8170, "name": "Rugged Leather"},
+        {"id": 783, "name": "Light Hide"},
+        {"id": 4232, "name": "Medium Hide"},
+        {"id": 4235, "name": "Heavy Hide"},
+        {"id": 8169, "name": "Thick Hide"},
+        {"id": 8171, "name": "Rugged Hide"},
+        {"id": 8154, "name": "Scorpid Scale"},
+        {"id": 8167, "name": "Turtle Scale"},
+        {"id": 15417, "name": "Devilsaur Leather"},
+        {"id": 17012, "name": "Core Leather"}
+      ]
+    },
+    {
+      "name": "Cloth",
+      "items": [
+        {"id": 2589, "name": "Linen Cloth"},
+        {"id": 2592, "name": "Wool Cloth"},
+        {"id": 4306, "name": "Silk Cloth"},
+        {"id": 4338, "name": "Mageweave Cloth"},
+        {"id": 14047, "name": "Runecloth"},
+        {"id": 14256, "name": "Felcloth"}
+      ]
+    },
+    {
+      "name": "Elemental",
+      "items": [
+        {"id": 7067, "name": "Elemental Earth"},
+        {"id": 7068, "name": "Elemental Fire"},
+        {"id": 7069, "name": "Elemental Air"},
+        {"id": 7070, "name": "Elemental Water"},
+        {"id": 7075, "name": "Core of Earth"},
+        {"id": 7077, "name": "Heart of Fire"},
+        {"id": 7079, "name": "Globe of Water"},
+        {"id": 7081, "name": "Breath of Wind"},
+        {"id": 7076, "name": "Essence of Earth"},
+        {"id": 7078, "name": "Essence of Fire"},
+        {"id": 7080, "name": "Essence of Water"},
+        {"id": 7082, "name": "Essence of Air"},
+        {"id": 7972, "name": "Ichor of Undeath"},
+        {"id": 12808, "name": "Essence of Undeath"},
+        {"id": 12803, "name": "Living Essence"},
+        {"id": 10286, "name": "Heart of the Wild"}
+      ]
+    }
+  ],
+  "smelting": [
+    {"name": "Smelt Copper", "out": 2840, "qty": 1, "skill": 1, "reagents": [{"id": 2770, "qty": 1}]},
+    {"name": "Smelt Tin", "out": 3576, "qty": 1, "skill": 65, "reagents": [{"id": 2771, "qty": 1}]},
+    {"name": "Smelt Bronze", "out": 2841, "qty": 2, "skill": 65, "reagents": [{"id": 2840, "qty": 1}, {"id": 3576, "qty": 1}]},
+    {"name": "Smelt Silver", "out": 2842, "qty": 1, "skill": 75, "reagents": [{"id": 2775, "qty": 1}]},
+    {"name": "Smelt Iron", "out": 3575, "qty": 1, "skill": 125, "reagents": [{"id": 2772, "qty": 1}]},
+    {"name": "Smelt Gold", "out": 3577, "qty": 1, "skill": 155, "reagents": [{"id": 2776, "qty": 1}]},
+    {"name": "Smelt Steel", "out": 3859, "qty": 1, "skill": 165, "reagents": [{"id": 3575, "qty": 1}, {"id": 3857, "qty": 1, "name": "Coal"}]},
+    {"name": "Smelt Mithril", "out": 3860, "qty": 1, "skill": 175, "reagents": [{"id": 3858, "qty": 1}]},
+    {"name": "Smelt Truesilver", "out": 6037, "qty": 1, "skill": 230, "reagents": [{"id": 7911, "qty": 1}]},
+    {"name": "Smelt Thorium", "out": 12359, "qty": 1, "skill": 250, "reagents": [{"id": 10620, "qty": 1}]},
+    {"name": "Smelt Dark Iron", "out": 11371, "qty": 1, "skill": 230, "reagents": [{"id": 11370, "qty": 8}]}
+  ]
+}

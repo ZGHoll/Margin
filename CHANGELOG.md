@@ -3,6 +3,13 @@
 Margin (formerly Crafter's Ledger) is a free WoW: Forever crafting-profit site by Suln, live at https://suln.live.
 Newest changes first. Nothing here is ever deleted; later entries note when something changed again.
 
+## 30 Nov 2026
+- New buttons at the top of the page: Crafting, Gathering, Disenchant and Flips. Crafting is the Margin you know. Disenchant and Flips are coming soon.
+- Gathering: what herbs, ore, stone, bars, gems, leather, cloth and elemental items are worth at your auction house, with a 7-day trend arrow and how many Margin recipes use each one.
+- "Best use" tells you whether smelting (or a simple recipe that only adds vendor items) pays more than selling the item raw, after the auction house cut. Smelting skill numbers are from Vanilla and marked with a ?.
+- Farming session calculator: add what you gathered and how long it took to see your gold per hour, then save sessions to compare farming spots.
+- Short links: suln.live/#gathering opens the Gathering section.
+
 ## 29 Nov 2026
 - NPC names in "Where to get it" now link to Wowhead's WoW Forever database (opens in a new tab). Trainers are shown by name when there are 12 or fewer.
 - Recipes that drop from creatures now name them, with zones: "Drops from X (Zone)". Recipes that drop from huge numbers of creatures say "Random drop from many creatures".
