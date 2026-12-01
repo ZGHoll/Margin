@@ -442,11 +442,11 @@
     </div>
     <div id="errors" hidden></div>
     <div class="promo" id="addonPromo" hidden>
-      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 27 19 13"/><path d="M22 3l1.6 4.4L28 9l-4.4 1.6L22 15l-1.6-4.4L16 9l4.4-1.6z"/><path d="M8 7v4M6 9h4"/></svg>
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="19" r="10"/><circle cx="13" cy="19" r="5.5"/><circle cx="13" cy="19" r="1.6" fill="currentColor" stroke="none"/><path d="M13 19 27 5"/><path d="M22.5 2.5v7h7"/></svg>
       <p><b>New: Margin Scanner addon.</b> Help keep Margin's prices accurate by scanning item data straight from your game.</p>
       <div class="promo-actions">
         <a class="navbtn primary" href="https://www.curseforge.com/wow/addons/marginscanner" target="_blank" rel="noopener noreferrer">Get it on CurseForge</a>
-        <a class="linkish" href="#addon">About the addon</a>
+        <a class="linkish" href="upload.html">Upload a scan</a>
       </div>
       <button type="button" class="promo-x" id="addonPromoClose" aria-label="Hide this message">&times;</button>
     </div>
@@ -685,13 +685,15 @@
         <div class="addon-cols">
           <div>
             <p>Blizzard's web data gets some vendor prices wrong for WoW Forever. <b>Margin Scanner</b> is a small free addon that reads item details straight from your game, the same numbers your tooltips show, so Margin's flips match what vendors really pay.</p>
-            <p><b>Coming soon:</b> upload your scan right here to help keep prices accurate for everyone.</p>
+            <p>Then <b>upload your scan</b> so everyone gets the accurate numbers. <span id="contribCount"></span></p>
+            <p><a class="navbtn primary" href="upload.html" style="text-decoration:none">Upload your scan</a></p>
           </div>
           <div>
             <ol class="addon-steps">
               <li>Install <a href="https://www.curseforge.com/wow/addons/marginscanner" target="_blank" rel="noopener noreferrer">Margin Scanner from CurseForge</a>.</li>
               <li>In game, type <b>/margin scan</b>. It takes a few minutes, and you can keep playing.</li>
               <li>When it says "Scan finished", type <b>/reload</b>.</li>
+              <li><a href="upload.html">Upload MarginScanner.lua</a> from your SavedVariables folder.</li>
             </ol>
             <p class="hint">It has no internet access and sends nothing anywhere: it only saves a file on your PC. After a Forever patch it scans again by itself.</p>
           </div>
