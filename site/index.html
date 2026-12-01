@@ -294,6 +294,10 @@
   .about-grid p { margin: 0 0 8px; }
   .about-grid ul { margin: 0; padding-left: 18px; }
   .about-grid li { margin-bottom: 5px; }
+  .about-grid .panel.wide { grid-column: 1 / -1; border-color: var(--gold-lo); }
+  .addon-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 6px 28px; }
+  .addon-steps { color: var(--body2); font-size: 0.92rem; padding-left: 20px; margin: 0 0 8px; }
+  .addon-steps li { margin-bottom: 5px; }
   .socials { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
   .social { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.03); color: var(--body2); text-decoration: none; font-size: .92rem; transition: border-color .15s, color .15s, background .15s; }
   .social:hover, .social:focus-visible { border-color: var(--gold-hi); color: var(--gold-hi); background: rgba(255,255,255,.06); }
@@ -613,7 +617,7 @@
   </div>
 
   <div id="sec-flips" class="section" hidden>
-    <p class="lead" style="margin-top:22px">Two kinds of flips at the auction house chosen above. <b>Vendor flips</b>: buy the listing, then sell the item to any vendor (no auction house cut). <b>Market flips</b>: buy a listing far below its normal price, then list it again. Item names link to Wowhead.</p>
+    <p class="lead" style="margin-top:22px">Two kinds of flips at the auction house chosen above. <b>Vendor flips</b>: buy the listing, then sell the item to any vendor (no auction house cut). <b>Market flips</b>: buy a listing far below its normal price, then list it again. Item names link to Wowhead. Vendor prices come from the game itself, thanks to the free <a href="#addon">Margin Scanner addon</a>.</p>
     <div id="flipsBody"></div>
     <h3 class="sub-h" style="margin-top:28px">Filter these lists</h3>
     <div class="toolbar">
@@ -655,6 +659,23 @@
           <li>Click any recipe to see each reagent and whether its price is from the auction house, a vendor or a hand-set value.</li>
           <li>Untick "Hide recipes missing a price" to see recipes the data could not fully price.</li>
         </ul>
+      </div>
+      <div class="panel wide" id="addon">
+        <h2>Help keep Margin accurate</h2>
+        <div class="addon-cols">
+          <div>
+            <p>Blizzard's web data gets some vendor prices wrong for WoW Forever. <b>Margin Scanner</b> is a small free addon that reads item details straight from your game, the same numbers your tooltips show, so Margin's flips match what vendors really pay.</p>
+            <p><b>Coming soon:</b> upload your scan right here to help keep prices accurate for everyone.</p>
+          </div>
+          <div>
+            <ol class="addon-steps">
+              <li>Install <a href="https://www.curseforge.com/wow/addons/marginscanner" target="_blank" rel="noopener noreferrer">Margin Scanner from CurseForge</a>.</li>
+              <li>In game, type <b>/margin scan</b>. It takes a few minutes, and you can keep playing.</li>
+              <li>When it says "Scan finished", type <b>/reload</b>.</li>
+            </ol>
+            <p class="hint">It has no internet access and sends nothing anywhere: it only saves a file on your PC. After a Forever patch it scans again by itself.</p>
+          </div>
+        </div>
       </div>
       <div class="panel">
         <h2>Good to know</h2>
