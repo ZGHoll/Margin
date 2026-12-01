@@ -1368,7 +1368,7 @@
         box.appendChild(note("No listings below vendor price at this house in the last snapshot" + (s.fMin || s.fSearch ? " with these filters." : "."), "empty"));
       } else {
         var t = makeTable([{ label: "Item" }, { label: "Profit", num: true }, { label: "Cost", num: true, hideSm: true },
-          { label: "Vendor pays", num: true, hideSm: true }, { label: "Listed", hideSm: true }]);
+          { label: "Vendor pays", num: true, hideSm: true }, { label: "On the AH for", hideSm: true }]);
         res.now.forEach(function (r) {
           var name = el("div");
           name.appendChild(itemLink(r));
@@ -1376,7 +1376,7 @@
             formatGold(r.buyout) + ", vendor pays " + formatGold(r.vendor), "rtier"));
           var age = Date.now() / 1000 - r.firstSeen;
           addRow(t, [name, el("span", formatGold(r.profit), "pos"), formatGold(r.buyout), formatGold(r.vendor),
-            age < 1800 ? "New this hour" : "For " + agoText(age * 1000).replace(" ago", "")]);
+            age < 1800 ? "New this hour" : agoText(age * 1000).replace(" ago", "").replace(" minutes", " min")]);
         });
         box.appendChild(t.wrap);
       }
