@@ -334,6 +334,7 @@ def apply_skill_requirements(profession_data, config):
                 overridden += 1
                 methods[how] += 1
                 recipe["skill"] = int(fixed["skill"])  # confirmed in game: no "unconfirmed" note
+                recipe["_hand"] = True  # hand-checked numbers are never replaced by apply_game_skills
                 continue
             if rec is None or not rec.get("s"):
                 continue
@@ -486,6 +487,142 @@ def get_item_info(token, region, item_ids, limit, recheck_days=7):
 
 
 GAME_DATA_DIR = ROOT / "game-data"
+UPLOADS_DIR = CACHE_DIR / "uploads"
+UPLOADED = {"scans": [], "items": {}, "skills": {}, "stats": {}}  # filled by pull_uploads()
+
+
+def pull_uploads(config):
+    """Fetches players' scans from the upload service (Cloudflare Worker) and keeps them in cache/uploads/.
+    Needs config.json "uploads": {"url": ...} and the GitHub secret MARGIN_PULL_KEY. Returns all stored scans."""
+    settings = config.get("uploads") or {}
+    url = str(settings.get("url") or "").rstrip("/")
+    key = os.environ.get("MARGIN_PULL_KEY", "").strip()
+    UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+    state = load_json(UPLOADS_DIR / "_state.json", {}) or {}
+    since, new = state.get("since", ""), 0
+    if url and key:
+        try:
+            for _ in range(40):
+                request = urllib.request.Request(f"{url}/pull?since={urllib.parse.quote(since)}",
+                                                 headers={"Authorization": f"Bearer {key}", "User-Agent": "margin-update"})
+                with urllib.request.urlopen(request, timeout=60) as response:
+                    page = json.load(response)
+                for scan in page.get("scans") or []:
+                    save_json(UPLOADS_DIR / (scan["key"].replace(":", "_") + ".json"), scan)
+                    since = max(since, scan["key"])
+                    new += 1
+                save_json(UPLOADS_DIR / "_state.json", {"since": since})
+                if not page.get("more"):
+                    break
+        except Exception as err:  # the upload service being down must never stop the update
+            print(f"WARNING: could not fetch uploaded scans: {err}", file=sys.stderr)
+    elif url or key:
+        print("WARNING: uploads need both config.json uploads.url and the MARGIN_PULL_KEY secret.", file=sys.stderr)
+    scans = []
+    for path in sorted(UPLOADS_DIR.glob("scan_*.json")):
+        scan = load_json(path)
+        if isinstance(scan, dict) and isinstance(scan.get("items"), dict):
+            scans.append(scan)
+    if scans:
+        print(f"Uploads: {len(scans)} player scans stored ({new} new this run).")
+    return scans
+
+
+def crowd_data(scans, own_items, own_skills, min_agree):
+    """Trust rules for players' uploads. Only each player's newest scan counts. A value is used only where
+    min_agree different players agree on it, and only for items and recipes missing from your own scan.
+    Values that disagree with your own scan are reported in the log, not used."""
+    latest = {}
+    for scan in scans:
+        who = scan.get("who") or scan.get("key")
+        if who not in latest or scan.get("key", "") > latest[who].get("key", ""):
+            latest[who] = scan
+    item_votes, skill_votes, names = {}, {}, {}
+    for who, scan in latest.items():
+        for item_id, row in (scan.get("items") or {}).items():
+            if len(row) < 7:
+                continue
+            value = tuple(row[:6])
+            item_votes.setdefault(item_id, {}).setdefault(value, set()).add(who)
+            names.setdefault((item_id, value), row[6])
+        for key, row in (scan.get("skills") or {}).items():
+            if len(row) < 2 or ":" not in key:
+                continue
+            kind, rest = key.split(":", 1)
+            skill_key = (kind, rest if kind == "i" else normalize_name(rest))
+            skill_votes.setdefault(skill_key, {}).setdefault((row[0], int(row[1])), set()).add(who)
+    items, skills, disagree = {}, {}, []
+    for item_id, options in item_votes.items():
+        value, voters = max(options.items(), key=lambda kv: len(kv[1]))
+        if len(voters) < min_agree:
+            continue
+        if item_id in own_items:
+            if list(value) != own_items[item_id][:6]:
+                disagree.append(item_id)
+            continue
+        items[item_id] = list(value) + [names[(item_id, value)]]
+    for skill_key, options in skill_votes.items():
+        (profession, rank), voters = max(options.items(), key=lambda kv: len(kv[1]))
+        if len(voters) >= min_agree and skill_key not in own_skills:
+            skills[skill_key] = (profession, rank, "players")
+    return items, skills, {"players": len(latest), "disagree": disagree}
+
+
+# Contributor names: blocked words (vulgarity, slurs), links and reserved names. Source list: name_rules.json in the
+# Project. Look-alike characters are undone first (0->o, 1->i, 3->e, 4->a, 5->s, 7->t, @->a, $->s).
+NAME_RULES = {"anywhere": ["fuck", "fuk", "shit", "cunt", "bitch", "nigg", "niga", "nigr", "fagg", "faggot", "retard", "whore", "slut", "penis", "vagina", "pussy", "dildo", "porn", "nazi", "hitler", "kike", "chink", "wetback", "tranny", "gook", "beaner", "raghead", "towelhead", "kkk", "jizz", "twat", "wank", "bollock", "motherf", "asshole", "arsehole", "bastard", "dickhead", "cocksuck", "blowjob", "handjob", "molest", "pedophile", "paedophile", "incest", "killyourself", "spastic", "cumslut", "rimjob"], "whole": ["ass", "arse", "cum", "anal", "anus", "tit", "tits", "spic", "dyke", "coon", "paki", "fag", "fags", "kys", "sex", "nig", "jap", "homo", "dick", "cock", "piss", "rape", "raped", "rapist", "pedo", "paedo", "heil", "spaz", "nonce", "skank"], "reserved": ["suln", "margin", "blizzard", "admin", "administrator", "moderator", "mod", "official", "staff", "gamemaster", "gm", "support"], "links": ["http", "www", ".com", ".net", ".org", ".gg", ".io", ".tv", "discordgg"]}
+_LEET = str.maketrans("013457@$!|", "oieastasii")
+
+
+def _squeeze(text):
+    import re
+    return re.sub(r"(.)\1+", r"\1", text)
+
+
+def name_problem(name, allow=(), extra_blocked=()):
+    """None when a contributor name can be shown, otherwise a short reason ("word", "link" or "reserved")."""
+    import re
+    import unicodedata
+    raw = str(name or "").strip().lower()
+    if not raw or raw in {str(a).strip().lower() for a in allow or []}:
+        return None
+    if any(link in raw.replace(" ", "") for link in NAME_RULES["links"]):
+        return "link"
+    base = "".join(ch for ch in unicodedata.normalize("NFKD", raw) if not unicodedata.combining(ch)).translate(_LEET)
+    letters = re.sub(r"[^a-z]", "", base)
+    squeezed = _squeeze(letters)
+    tokens = re.findall(r"[a-z]+", base)
+    anywhere = list(NAME_RULES["anywhere"]) + [str(w).lower() for w in extra_blocked or []]
+    for word in anywhere:
+        if word in letters or (len(_squeeze(word)) >= 4 and _squeeze(word) in squeezed):
+            return "word"
+    for token in tokens:
+        if token in NAME_RULES["whole"] or _squeeze(token) in NAME_RULES["whole"]:
+            return "word"
+    for word in NAME_RULES["reserved"]:
+        if (len(word) >= 4 and word in letters) or word in tokens:
+            return "reserved"
+    return None
+
+
+def contributors(scans, hidden, allow=(), extra_blocked=()):
+    """Names players chose to be credited with (newest name per player), and the number of players who uploaded.
+    Names with blocked words, links or reserved names (Suln, Margin, Blizzard, admin...) are left off, as are names
+    listed in config "hide_names". config "allow_names" lets a reserved name through (for example your own)."""
+    hidden = {str(n).lower() for n in hidden or []}
+    latest = {}
+    for scan in sorted(scans, key=lambda x: x.get("key", "")):
+        latest[scan.get("who") or scan.get("key")] = scan
+    names = []
+    for scan in sorted(latest.values(), key=lambda x: x.get("key", ""), reverse=True):
+        name = str(scan.get("name") or "").strip()
+        if name and name.lower() not in hidden and name not in names:
+            problem = name_problem(name, allow, extra_blocked)
+            if problem:
+                print(f"Contributors: left off a name ({problem}).")
+                continue
+            names.append(name)
+    return {"players": len(latest), "scans": len(scans), "names": names[:200]}
 
 
 def load_game_items():
@@ -515,7 +652,62 @@ def load_game_items():
                 count += 1
         when = datetime.fromtimestamp(scanned, timezone.utc).strftime("%Y-%m-%d") if scanned else "unknown date"
         print(f"Game scan: read {count} items from game-data/{path.name} (scanned {when}).")
+    for item_id, row in UPLOADED["items"].items():
+        items.setdefault(item_id, row)
     return items, newest
+
+
+def load_game_skills():
+    """Recipe skill levels recorded by the Margin Scanner addon: from trainer windows and recipe item tooltips.
+    Returns {("i", crafted item id) or ("n", normalized recipe name): (profession, skill, source)}. Trainer numbers win."""
+    import re
+    skills = {}
+    pattern = re.compile(r'\["([in]):((?:[^"\\]|\\.)*)"\]\s*=\s*"((?:[^"\\]|\\.)*)"')
+    for path in sorted(GAME_DATA_DIR.glob("*.lua")) if GAME_DATA_DIR.exists() else []:
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for kind, key, value in pattern.findall(text):
+            parts = value.replace('\\"', '"').split(",", 3)
+            if len(parts) < 3:
+                continue
+            try:
+                rank = int(parts[1])
+            except ValueError:
+                continue
+            k = (kind, key if kind == "i" else normalize_name(key.replace('\\"', '"')))
+            old = skills.get(k)
+            if old is None or (parts[2] == "trainer" and old[2] != "trainer"):
+                skills[k] = (parts[0], rank, parts[2])
+    for k, value in UPLOADED["skills"].items():
+        skills.setdefault(k, value)
+    return skills
+
+
+def apply_game_skills(profession_data):
+    """In-game skill levels replace the borrowed library numbers (and clear the "?"). Hand-checked numbers stay."""
+    skills = load_game_skills()
+    total = matched = trainer = players = 0
+    for profession in profession_data:
+        for recipe in profession["recipes"]:
+            hand = recipe.pop("_hand", False)
+            total += 1
+            if not skills or hand:
+                continue
+            found = None
+            if recipe.get("item_id"):
+                found = skills.get(("i", str(recipe["item_id"])))
+            if found is None or found[0] != profession["name"]:
+                found = skills.get(("n", normalize_name(recipe["name"])))
+            if found is None or found[0] != profession["name"]:
+                continue
+            recipe["skill"] = found[1]
+            recipe.pop("skill_note", None)
+            matched += 1
+            trainer += found[2] == "trainer"
+            players += found[2] == "players"
+    if skills:
+        print(f"Game scan: skill levels from the game for {matched} of {total} recipes "
+              f"({trainer} from trainers, {players} from players' uploads, {matched - trainer - players} from recipe items). "
+              f"{len(skills)} recipe skills in the scan files.")
 
 
 def find_flips(listings, items, settings):
@@ -972,6 +1164,27 @@ def main():
         apply_skill_requirements(profession_data, config)
     except Exception as err:  # skill requirements are a bonus, never worth stopping the update for
         print(f"WARNING: skill requirements skipped: {err}", file=sys.stderr)
+    try:
+        scans = pull_uploads(config)
+        if scans:
+            own_items, _ = load_game_items()
+            own_skills = load_game_skills()
+            min_agree = int((config.get("uploads") or {}).get("min_agree", 2))
+            items_ok, skills_ok, stats = crowd_data(scans, own_items, own_skills, min_agree)
+            UPLOADED.update({"scans": scans, "items": items_ok, "skills": skills_ok, "stats": stats})
+            print(f"Uploads: {stats['players']} players. Using {len(items_ok)} item details and {len(skills_ok)} recipe skills "
+                  f"that {min_agree}+ players agree on and your own scan lacks."
+                  + (f" {len(stats['disagree'])} items disagree with your scan (not used): {', '.join(stats['disagree'][:15])}"
+                     if stats["disagree"] else ""))
+    except Exception as err:  # players' uploads are an extra
+        print(f"WARNING: uploaded scans skipped: {err}", file=sys.stderr)
+    try:
+        apply_game_skills(profession_data)
+    except Exception as err:
+        print(f"WARNING: in-game skill levels skipped: {err}", file=sys.stderr)
+        for profession in profession_data:
+            for recipe in profession["recipes"]:
+                recipe.pop("_hand", None)
     wanted = reagent_ids | output_ids | gather_ids
     ruleset_list = config.get("rulesets") or [{"id": ruleset, "name": RULESET_NAMES.get(ruleset, f"Ruleset {ruleset}")}]
     results, ruleset_names, listings = {}, {}, {}
@@ -1053,6 +1266,10 @@ def main():
         "vendor": {str(k): v for k, v in vendor.items() if v > 0},
         "overrides": {str(k): v for k, v in overrides.items() if isinstance(v, (int, float)) and v > 0},
         "gather": gather,
+        "contributors": contributors(UPLOADED["scans"], (config.get("uploads") or {}).get("hide_names"),
+                                     (config.get("uploads") or {}).get("allow_names"),
+                                     (config.get("uploads") or {}).get("block_words")),
+        "upload_url": str((config.get("uploads") or {}).get("url") or "").rstrip("/"),
     }
     SITE_DIR.mkdir(exist_ok=True)
     save_json(SITE_DIR / "data.json", data)
