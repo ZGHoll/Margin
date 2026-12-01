@@ -451,14 +451,14 @@
     var now = (house.now || []).map(function (r) {
       var i = info(r[0]);
       return { id: r[0], name: i.name, quality: i.quality, qty: r[1], buyout: r[2] / 10000, vendorEach: r[3] / 10000,
-               vendor: r[3] * r[1] / 10000, profit: (r[3] * r[1] - r[2]) / 10000, firstSeen: r[4], confirmed: r[5] === 1 };
+               vendor: r[3] * r[1] / 10000, profit: (r[3] * r[1] - r[2]) / 10000, firstSeen: r[4] };
     }).filter(function (r) { return r.profit * 10000 >= (minProfitCopper || 0) && keep(r); });
     now.sort(function (a, b) { return b.profit - a.profit; });
     var repeat = (house.repeat || []).map(function (r) {
       var i = info(r[0]);
       return { id: r[0], name: i.name, quality: i.quality, times: r[1], lastSeen: r[2], best: r[3] / 10000 };
     }).filter(function (r) { return r.best * 10000 >= (minProfitCopper || 0) && keep(r); });
-    now = groupListings(now, function (g, r) { g.vendor += r.vendor; g.firstSeen = Math.min(g.firstSeen, r.firstSeen); g.confirmed = g.confirmed && r.confirmed; });
+    now = groupListings(now, function (g, r) { g.vendor += r.vendor; g.firstSeen = Math.min(g.firstSeen, r.firstSeen); });
     var marketHouse = (flips && flips.market && flips.market.houses && flips.market.houses[key]) || [];
     var market = marketHouse.map(function (r) {
       var i = info(r[0]);
@@ -1467,14 +1467,7 @@
       box.appendChild(note(info));
 
       box.appendChild(el("h2", "Vendor flips", "group-h"));
-      var game = flips.game || {};
-      if (game.items > 0) {
-        box.appendChild(note("Buy the listing, then sell the item to any vendor. Vendor prices are read from the game itself for " + game.confirmed.toLocaleString() +
-          " items" + (game.scanned ? " (game scan from " + new Date(game.scanned * 1000).toLocaleDateString() + ")" : "") + "." +
-          (game.confirmed_only ? " Only items with a checked price are listed." : " Items marked \"not checked in game\" use Blizzard's web data, which is wrong for some items.")));
-      } else {
-        box.appendChild(note("Buy the listing, then sell the item to any vendor. Vendor prices come from Blizzard's data for WoW Forever, which is wrong for some items, so check what a vendor pays in game (hover the item at a vendor) before buying.", "warn"));
-      }
+      box.appendChild(note("Buy the listing, then sell the item to any vendor. Vendor prices come from Blizzard's data for WoW Forever, which is wrong for some items, so check what a vendor pays in game (hover the item at a vendor) before buying.", "warn"));
       box.appendChild(el("h3", "Right now", "sub-h"));
       if (!res.now.length) {
         box.appendChild(note("No listings below vendor price at this house in the last snapshot" + (s.fMin || s.fSearch ? " with these filters." : "."), "empty"));
@@ -1485,7 +1478,7 @@
           var name = el("div");
           name.appendChild(itemLink(r));
           name.appendChild(el("div", (r.count > 1 ? r.count + " listings (" + r.qty + " items), buy all for " : (r.qty > 1 ? r.qty + " x, buy for " : "buy for ")) +
-            formatGold(r.buyout) + ", vendor pays " + formatGold(r.vendor) + (r.confirmed ? "" : " (not checked in game)"), "rtier"));
+            formatGold(r.buyout) + ", vendor pays " + formatGold(r.vendor), "rtier"));
           var age = Date.now() / 1000 - r.firstSeen;
           addRow(t, [name, el("span", formatGold(r.profit), "pos"), formatGold(r.buyout), formatGold(r.vendor),
             age < 1800 ? "New this hour" : agoText(age * 1000).replace(" ago", "").replace(" minutes", " min")]);
