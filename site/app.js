@@ -1728,10 +1728,11 @@
     // "New: Margin Scanner addon" banner near the top, until the visitor closes it.
     var promoHidden = false;
     try { promoHidden = localStorage.getItem("margin-hide-addon-promo") === "1"; } catch (e) { /* ignore */ }
-    $("addonPromo").hidden = promoHidden;
+    // These extras are optional: if the page is an older copy without them, skip quietly.
+    if ($("addonPromo")) $("addonPromo").hidden = promoHidden;
     var contrib = (data.contributors && data.contributors.players) || 0;
-    $("contribCount").textContent = contrib ? contrib.toLocaleString() + (contrib === 1 ? " player has" : " players have") + " uploaded scans so far." : "";
-    $("addonPromoClose").addEventListener("click", function () {
+    if ($("contribCount")) $("contribCount").textContent = contrib ? contrib.toLocaleString() + (contrib === 1 ? " player has" : " players have") + " uploaded scans so far." : "";
+    if ($("addonPromoClose")) $("addonPromoClose").addEventListener("click", function () {
       $("addonPromo").hidden = true;
       try { localStorage.setItem("margin-hide-addon-promo", "1"); } catch (e) { /* ignore */ }
     });
