@@ -1863,6 +1863,19 @@
       errBox.hidden = false;
     }
     render();
+    if (anchorTarget) anchorTarget.scrollIntoView(); else window.scrollTo(0, 0);
+  }
+
+  // Reloading should start at the top, not wherever the browser last was. A link to a real
+  // spot on the page (#about, #addon) still jumps there; settings links (#p=..., #s=...) do not.
+  var anchorTarget = null;
+  try {
+    var bareHash = decodeURIComponent(String(location.hash || "").replace(/^#/, ""));
+    if (/^[A-Za-z][\w-]*$/.test(bareHash)) anchorTarget = document.getElementById(bareHash);
+  } catch (e) { /* ignore */ }
+  if (!anchorTarget) {
+    try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) { /* ignore */ }
+    window.scrollTo(0, 0);
   }
 
   var startTheme = "dark";
