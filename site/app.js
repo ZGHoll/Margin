@@ -458,6 +458,7 @@
       var i = info(r[0]);
       return { id: r[0], name: i.name, quality: i.quality, times: r[1], lastSeen: r[2], best: r[3] / 10000 };
     }).filter(function (r) { return r.best * 10000 >= (minProfitCopper || 0) && keep(r); });
+    now = groupListings(now, function (g, r) { g.vendor += r.vendor; g.firstSeen = Math.min(g.firstSeen, r.firstSeen); });
     var marketHouse = (flips && flips.market && flips.market.houses && flips.market.houses[key]) || [];
     var market = marketHouse.map(function (r) {
       var i = info(r[0]);
@@ -465,8 +466,25 @@
       return { id: r[0], name: i.name, quality: i.quality, qty: r[1], buyout: buyout, normal: normal, listings: r[4],
                below: 1 - buyout / r[1] / normal, profit: r[1] * normal * (1 - (cut || 0)) - buyout };
     }).filter(function (r) { return r.profit * 10000 >= (minProfitCopper || 0) && keep(r); });
-    market.sort(function (a, b) { return b.profit - a.profit; });
+    market = groupListings(market, function (g, r) { g.below = Math.max(g.below, r.below); });
     return { now: now, repeat: repeat, market: market };
+  }
+
+  // Several listings of the same item become one row: listings counted, quantities, costs and profits added up.
+  function groupListings(rows, merge) {
+    var byId = {}, out = [];
+    rows.forEach(function (r) {
+      var g = byId[r.id];
+      if (!g) {
+        g = byId[r.id] = Object.assign({}, r, { count: 1 });
+        out.push(g);
+        return;
+      }
+      g.count += 1; g.qty += r.qty; g.buyout += r.buyout; g.profit += r.profit;
+      merge(g, r);
+    });
+    out.sort(function (a, b) { return b.profit - a.profit; });
+    return out;
   }
 
   if (typeof module !== "undefined" && module.exports) {
@@ -1349,12 +1367,13 @@
       if (!res.now.length) {
         box.appendChild(note("No listings below vendor price at this house in the last snapshot" + (s.fMin || s.fSearch ? " with these filters." : "."), "empty"));
       } else {
-        var t = makeTable([{ label: "Item" }, { label: "Profit", num: true }, { label: "Buyout", num: true, hideSm: true },
+        var t = makeTable([{ label: "Item" }, { label: "Profit", num: true }, { label: "Cost", num: true, hideSm: true },
           { label: "Vendor pays", num: true, hideSm: true }, { label: "Listed", hideSm: true }]);
         res.now.forEach(function (r) {
           var name = el("div");
           name.appendChild(itemLink(r));
-          name.appendChild(el("div", (r.qty > 1 ? r.qty + " x, " : "") + "buy for " + formatGold(r.buyout) + ", vendor pays " + formatGold(r.vendor), "rtier"));
+          name.appendChild(el("div", (r.count > 1 ? r.count + " listings (" + r.qty + " items), buy all for " : (r.qty > 1 ? r.qty + " x, buy for " : "buy for ")) +
+            formatGold(r.buyout) + ", vendor pays " + formatGold(r.vendor), "rtier"));
           var age = Date.now() / 1000 - r.firstSeen;
           addRow(t, [name, el("span", formatGold(r.profit), "pos"), formatGold(r.buyout), formatGold(r.vendor),
             age < 1800 ? "New this hour" : "For " + agoText(age * 1000).replace(" ago", "")]);
@@ -1396,11 +1415,12 @@
         box.appendChild(box2);
       } else {
         var mt = makeTable([{ label: "Item" }, { label: "Est. profit", num: true }, { label: "Below normal", num: true, hideSm: true },
-          { label: "Buyout", num: true, hideSm: true }, { label: "Normally each", num: true, hideSm: true }]);
+          { label: "Cost", num: true, hideSm: true }, { label: "Normally each", num: true, hideSm: true }]);
         res.market.forEach(function (r) {
           var name = el("div");
           name.appendChild(itemLink(r));
-          name.appendChild(el("div", (r.qty > 1 ? r.qty + " x, " : "") + "buy for " + formatGold(r.buyout) + ", normally " + formatGold(r.normal) + " each, " +
+          name.appendChild(el("div", (r.count > 1 ? r.count + " listings (" + r.qty + " items), buy all for " : (r.qty > 1 ? r.qty + " x, buy for " : "buy for ")) +
+            formatGold(r.buyout) + ", normally " + formatGold(r.normal) + " each, " +
             Math.round(r.below * 100) + "% below · usually " + Math.round(r.listings) + " listed", "rtier"));
           addRow(mt, [name, el("span", formatGold(r.profit), "pos"), Math.round(r.below * 100) + "%", formatGold(r.buyout), formatGold(r.normal)]);
         });
