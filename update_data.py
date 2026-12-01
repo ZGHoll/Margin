@@ -404,6 +404,9 @@ def collect_listings(house_data, commodity_data):
     return rows
 
 
+HOUSE_NAMES = {}  # "ruleset:house" -> house name, used to pick the auction house cut for market flips
+
+
 def get_auction_prices(token, region, ruleset, wanted_ids, listings=None):
     """listings: optional dict that receives every buyout listing per house, keyed "ruleset:house" (for Vendor Flips)."""
     dynamic = f"dynamic-forever-{region}"
@@ -421,6 +424,7 @@ def get_auction_prices(token, region, ruleset, wanted_ids, listings=None):
         summary = summarize_house(house_data, commodity_data, wanted_ids)
         if listings is not None:
             listings[f"{ruleset}:{house_id}"] = collect_listings(house_data, commodity_data)
+            HOUSE_NAMES[f"{ruleset}:{house_id}"] = house.get("name", "")
         if summary:
             prices[str(house_id)] = summary
             house_list.append({"id": house_id, "name": house.get("name", f"House {house_id}"), "items": len(summary)})
@@ -524,6 +528,100 @@ def find_flips(listings, items, settings):
     return {"min_profit": min_profit, "repeat_days": repeat_days, "houses": houses, "items": names}
 
 
+MARKET_FILE = CACHE_DIR / "market.json"
+
+
+def house_cut(key, default_cut):
+    """Neutral (goblin) houses take 15%, faction houses the configured cut."""
+    name = HOUSE_NAMES.get(key, "").lower()
+    return 0.15 if any(word in name for word in ("blackwater", "neutral", "goblin")) else default_cut
+
+
+def market_snapshot(rows):
+    """Per item in one house: (median unit price of its listings in copper, number of listings).
+    The median counts each listing once, so one big cheap stack cannot drag the normal price down."""
+    per_item = {}
+    for _, item_id, quantity, buyout in rows:
+        per_item.setdefault(item_id, []).append(buyout / max(quantity, 1))
+    out = {}
+    for item_id, units in per_item.items():
+        units.sort()
+        out[item_id] = (units[(len(units) - 1) // 2], len(units))
+    return out
+
+
+def market_flips(listings, items, config, settings):
+    """Listings far below an item's normal price at that house, to buy and resell at the auction house.
+    The normal price is a rolling average of each hour's median listing price (cache/market.json).
+    Returns (houses, status); the normal prices are updated after the deals are found, so a crash or
+    an odd listing in this run never counts toward the price it is compared with."""
+    now = int(time.time())
+    discount = float(settings.get("min_discount", 40)) / 100
+    min_listings = float(settings.get("min_listings", 3))
+    min_days = float(settings.get("min_days", 2))
+    min_profit = int(settings.get("min_profit_copper", 5000))
+    per_house = int(settings.get("per_house", 75))
+    half_life = float(settings.get("half_life_hours", 72))
+    alpha_floor = 1 - 0.5 ** (1 / max(half_life, 1))
+    cache = load_json(MARKET_FILE, {}) or {}
+    known = cache.get("items") if isinstance(cache.get("items"), dict) else {}
+    started = int(cache.get("started") or now)
+    last_run = int(cache.get("last") or 0)
+    default_cut = float(config.get("ah_cut", 0.05))
+    houses, deals_total = {}, 0
+    snapshots = {key: market_snapshot(rows) for key, rows in listings.items()}
+
+    for key, rows in listings.items():
+        cut = house_cut(key, default_cut)
+        found = []
+        for auction_id, item_id, quantity, buyout in rows:
+            entry = known.get(f"{key}:{item_id}")
+            if not entry:
+                continue
+            typical, count, first, avg_listings = entry[0], entry[1], entry[2], entry[3]
+            if count < 24 or now - first < min_days * 86400 or avg_listings < min_listings or typical <= 0:
+                continue
+            unit = buyout / max(quantity, 1)
+            if unit > typical * (1 - discount):
+                continue
+            profit = quantity * typical * (1 - cut) - buyout
+            if profit < min_profit:
+                continue
+            found.append([item_id, quantity, buyout, int(round(typical)), round(avg_listings, 1), int(profit)])
+        found.sort(key=lambda r: -r[5])
+        deals_total += len(found)
+        if found:
+            houses[key] = [r[:5] for r in found[:per_house]]
+
+    # Learn from this run: at most once per half hour, so hand-started runs do not count twice.
+    if now - last_run >= 1800:
+        for key, snapshot in snapshots.items():
+            for item_id, (p25, listed) in snapshot.items():
+                skey = f"{key}:{item_id}"
+                entry = known.get(skey)
+                if not entry:
+                    known[skey] = [p25, 1, now, float(listed), now]
+                    continue
+                count = entry[1] + 1
+                alpha = max(1 / count, alpha_floor)
+                entry[0] = entry[0] + alpha * (p25 - entry[0])
+                entry[3] = entry[3] + alpha * (listed - entry[3])
+                entry[1], entry[4] = count, now
+                # Rounding keeps the saved file small.
+                entry[0], entry[3] = round(entry[0], 1), round(entry[3], 2)
+        # Items unseen for 14 days are forgotten.
+        for skey in [k for k, v in known.items() if now - v[4] > 14 * 86400]:
+            del known[skey]
+        last_run = now
+    save_json(MARKET_FILE, {"started": started, "last": last_run, "items": known})
+    ready = sum(1 for v in known.values() if v[1] >= 24 and now - v[2] >= min_days * 86400 and v[3] >= min_listings)
+    status = {"tracked": len(known), "ready": ready, "started": started, "min_days": min_days,
+              "min_discount": int(round(discount * 100)), "min_listings": min_listings, "min_profit": min_profit}
+    print(f"Market flips: {deals_total} listings at least {status['min_discount']}% below their normal price. "
+          f"Normal prices tracked for {len(known)} item/house pairs, {ready} with enough history.")
+    return houses, status
+
+
 def build_flips(token, region, config, listings, updated):
     settings = config.get("flips") or {}
     if settings.get("enabled", True) is False or not listings:
@@ -537,6 +635,16 @@ def build_flips(token, region, config, listings, updated):
     items, known, left = get_item_info(token, region, item_ids, settings.get("lookups_per_run", 1500))
     flips = find_flips(listings, items, settings)
     flips.update({"updated": updated, "known": known, "seen": len(item_ids), "left": left})
+    try:
+        market_houses, market_status = market_flips(listings, items, config, config.get("market") or {})
+        for rows in market_houses.values():
+            for r in rows:
+                info = items.get(str(r[0]))
+                if info:
+                    flips["items"].setdefault(str(r[0]), [info[2], info[1]])
+        flips["market"] = {"houses": market_houses, "status": market_status}
+    except Exception as err:  # market flips are an extra on top of an extra
+        print(f"WARNING: Market flips skipped: {err}", file=sys.stderr)
     save_json(SITE_DIR / "flips.json", flips)
 
 
