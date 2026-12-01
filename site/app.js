@@ -159,7 +159,7 @@
     }
     var joined = [];
     parts.forEach(function (p, k) {
-      if (k) joined.push(" \u00b7 ");
+      if (k) joined.push(" · ");
       joined = joined.concat(p);
     });
     if (parts.length && src.b) joined.push(" ?");
@@ -312,10 +312,134 @@
     return { series: series, current: current, median: median, tag: ratio <= 0.85 ? "cheap" : (ratio >= 1.15 ? "expensive" : null) };
   }
 
+  // ---- Gatherer's Board (data.gather comes from gatherables.json via update_data.py)
+  // Recent trend: the latest price against the median of the last `days` days. null when there is too little history.
+  function recentTrend(hist, itemId, days, nowMs) {
+    var series = hist && hist.items && hist.items[String(itemId)];
+    if (!series || !hist.times) return null;
+    var since = nowMs / 1000 - days * 86400;
+    var vals = [], current = null;
+    for (var i = 0; i < series.length; i++) {
+      if (hist.times[i] >= since && series[i] > 0) { vals.push(series[i]); current = series[i]; }
+    }
+    if (vals.length < 4 || !current) return null;
+    var sorted = vals.slice().sort(function (a, b) { return a - b; });
+    var median = sorted[Math.floor(sorted.length / 2)];
+    var change = current / median - 1;
+    return { change: change, dir: change >= 0.05 ? "up" : (change <= -0.05 ? "down" : "flat") };
+  }
+
+  // How many recipes (any tracked profession) use each item: { itemId: [{ prof, recipe }] }
+  function usageIndex(data) {
+    var out = {};
+    (data.professions || []).forEach(function (p) {
+      p.recipes.forEach(function (recipe) {
+        recipe.reagents.forEach(function (r) {
+          (out[r.id] || (out[r.id] = [])).push({ prof: p.name, recipe: recipe });
+        });
+      });
+    });
+    return out;
+  }
+
+  // Ways to turn one gathered item into something else, worth per gathered item after the cut.
+  // Smelting (from gatherables.json) and any tracked recipe that needs this item plus vendor-bought extras only.
+  function refineOptions(data, s, itemId, usage) {
+    var id = Number(itemId), out = [];
+    function sellValue(outId, qty) {
+      var found = priceFor(data, s.house, outId, s.gBasis, false);
+      return found ? qty * found.price * (1 - s.gCut) : null;
+    }
+    ((data.gather && data.gather.smelting) || []).forEach(function (sm) {
+      var mine = sm.reagents.filter(function (r) { return Number(r.id) === id; })[0];
+      if (!mine) return;
+      var value = sellValue(sm.out, sm.qty);
+      if (value === null) return;
+      var extra = 0, ok = true;
+      sm.reagents.forEach(function (r) {
+        if (Number(r.id) === id) return;
+        var found = priceFor(data, s.house, r.id, s.gBasis, true);
+        if (!found) ok = false; else extra += found.price * r.qty;
+      });
+      if (!ok) return;
+      out.push({ kind: "smelt", label: "Smelt into " + ((data.names || {})[String(sm.out)] || "item " + sm.out),
+        note: "Mining" + (sm.skill ? " " + sm.skill + "?" : ""), perUnit: (value - extra) / mine.qty });
+    });
+    ((usage || {})[id] || []).forEach(function (u) {
+      var recipe = u.recipe;
+      if (!recipe.item_id || recipe.reagents.length > 3) return;
+      var mine = recipe.reagents.filter(function (r) { return Number(r.id) === id; })[0];
+      var extra = 0, ok = true;
+      recipe.reagents.forEach(function (r) {
+        if (Number(r.id) === id) return;
+        var vendor = data.vendor[String(r.id)];
+        if (!(vendor > 0)) ok = false; else extra += vendor * r.qty;
+      });
+      if (!ok || !mine) return;
+      var value = sellValue(recipe.item_id, recipe.qty || 1);
+      if (value === null) return;
+      out.push({ kind: "craft", label: "Make " + (recipe.item || recipe.name), note: u.prof + (recipe.skill ? " " + recipe.skill + (recipe.skill_note ? "?" : "") : ""),
+        perUnit: (value - extra) / mine.qty });
+    });
+    out.sort(function (a, b) { return b.perUnit - a.perUnit; });
+    return out;
+  }
+
+  // Rows for the board, grouped by section. hist is only passed when it belongs to the chosen house.
+  function gatherRows(data, s, hist, nowMs) {
+    var usage = usageIndex(data);
+    var q = (s.gSearch || "").trim().toLowerCase();
+    var sections = ((data.gather && data.gather.sections) || []).filter(function (sec) {
+      return !s.gSection || sec.name === s.gSection;
+    }).map(function (sec) {
+      var rows = sec.items.map(function (item) {
+        var name = (data.names || {})[String(item.id)] || item.name || "Item " + item.id;
+        var found = priceFor(data, s.house, item.id, s.gBasis, false);
+        var row = data.prices[String(s.house)] && data.prices[String(s.house)][String(item.id)];
+        var price = found ? found.price : null;
+        var raw = price === null ? 0 : price * (1 - s.gCut);
+        var options = refineOptions(data, s, item.id, usage);
+        var best = options[0] && options[0].perUnit > raw ? options[0] : null;
+        return {
+          id: item.id, name: name, section: sec.name, price: price, listings: row ? row[3] : 0,
+          used: (usage[item.id] || []).length, trend: hist ? recentTrend(hist, item.id, 7, nowMs) : null,
+          options: options, best: best, gain: best ? best.perUnit - raw : 0
+        };
+      }).filter(function (r) { return !q || r.name.toLowerCase().indexOf(q) !== -1; });
+      rows.sort(function (a, b) {
+        if (a.price === null && b.price === null) return a.name.localeCompare(b.name);
+        if (a.price === null) return 1;
+        if (b.price === null) return -1;
+        return b.price - a.price;
+      });
+      return { name: sec.name, rows: rows };
+    });
+    return { sections: sections };
+  }
+
+  // Farming session: session = { items: { itemId: count }, minutes }
+  function sessionTotals(data, s, session) {
+    var lines = [], total = 0, unpriced = [];
+    var items = (session && session.items) || {};
+    Object.keys(items).forEach(function (id) {
+      var count = items[id];
+      if (!(count > 0)) return;
+      var name = (data.names || {})[id] || "Item " + id;
+      var found = priceFor(data, s.house, id, s.gBasis, false);
+      var each = found ? found.price * (1 - s.gCut) : null;
+      if (each === null) unpriced.push(name); else total += each * count;
+      lines.push({ id: id, name: name, count: count, each: each, total: each === null ? null : each * count });
+    });
+    lines.sort(function (a, b) { return (b.total || 0) - (a.total || 0); });
+    var minutes = session && session.minutes > 0 ? session.minutes : 0;
+    return { lines: lines, total: total, perHour: minutes ? total / minutes * 60 : null, unpriced: unpriced };
+  }
+
   if (typeof module !== "undefined" && module.exports) {
     module.exports = { computeRows: computeRows, priceFor: priceFor, formatGold: formatGold, recipesFor: recipesFor,
       findHouses: findHouses, shoppingTotals: shoppingTotals, craftVsBuyRows: craftVsBuyRows,
-      sourceText: sourceText, sourceSegments: sourceSegments, npcUrl: npcUrl, consumableRows: consumableRows, consumableTotals: consumableTotals, levelingRows: levelingRows, trendFor: trendFor };
+      sourceText: sourceText, sourceSegments: sourceSegments, npcUrl: npcUrl, consumableRows: consumableRows, consumableTotals: consumableTotals, levelingRows: levelingRows, trendFor: trendFor,
+      recentTrend: recentTrend, usageIndex: usageIndex, refineOptions: refineOptions, gatherRows: gatherRows, sessionTotals: sessionTotals };
   }
   if (typeof document === "undefined") return;
 
@@ -328,6 +452,18 @@
   var rulesetData = {}, activeRuleset = null, baseRuleset = null, confirmedMap = {}, houseMap = {}, finderNames = {};
   var houseSnoozed = false;
   var TABS = ["rank", "list", "cvb", "cons", "lvl"];
+  // Top-level switch. "crafting" is the original Margin page.
+  var SECTIONS = ["crafting", "gathering", "disenchant", "flips"];
+  var activeSection = "crafting";
+  var heroCraftHtml = "";
+  var SECTION_INFO = {
+    gathering: { title: "Gathering prices in WoW: Forever",
+      text: "What herbs, ore, leather and cloth are worth right now, whether to sell them raw or refine them first, and what your farming session earned per hour." },
+    disenchant: { title: "Disenchant or sell",
+      text: "Coming soon: compare an item's vendor price, auction price and disenchant value, and spot items listed for less than they disenchant into." },
+    flips: { title: "Vendor flips",
+      text: "Coming soon: auction listings priced below what a vendor pays for them. Buy, sell to any NPC, keep the difference." }
+  };
 
   var ICONS = {
     Tailoring: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 26 24 6"/><ellipse cx="25" cy="5" rx="1.6" ry="2.6" transform="rotate(40 25 5)"/><path d="M9 10c6-4 9 4 14 0M7 16c6-4 9 4 14 0M11 22c4-2 7 2 11 0" opacity=".8"/></svg>',
@@ -350,6 +486,9 @@
   var favs = loadObj("forever-favs");
   var list = loadObj("forever-list");
   var raid = loadObj("forever-raid");
+  var session = loadObj("margin-gather-session");
+  var savedSessions = loadObj("margin-gather-saved");
+  if (!Array.isArray(savedSessions.list)) savedSessions = { list: [] };
   function loadSettings() { return loadObj("forever-settings"); }
   function saveSettings(s) { saveObj("forever-settings", s); }
 
@@ -369,6 +508,11 @@
       hideScarce: $("hideScarce").checked,
       favOnly: $("favOnly").checked,
       tab: activeTab,
+      section: activeSection,
+      gSearch: $("gSearch").value,
+      gSection: $("gSection").value,
+      gBasis: $("gBasis").value,
+      gCut: (parseFloat($("gAh").value) || 5) / 100,
       houseConfirmed: houseConfirmed,
       ruleset: activeRuleset,
       houses: (houseMap[activeRuleset] = $("house").value, houseMap),
@@ -637,7 +781,7 @@
     card.appendChild(el("div", [r.tierLabel, skillText(r)].filter(Boolean).join(" · ") || " ", "tier"));
     card.appendChild(el("div", formatGold(r.profit), "big"));
     card.appendChild(el("div", "profit per craft" + (r.roi === null ? "" : " - " + Math.round(r.roi * 100) + "% return"), "sub"));
-    card.appendChild(el("div", "Tap to see reagents \u2193", "go"));
+    card.appendChild(el("div", "Tap to see reagents ↓", "go"));
     card.tabIndex = 0;
     card.setAttribute("role", "button");
     card.setAttribute("aria-label", "Show reagents for " + r.name + " in the list below");
@@ -933,9 +1077,231 @@
     box.appendChild(t.wrap);
   }
 
+  // ---- section: Gathering
+  var gatherToken = 0;
+  var gatherNames = {};
+  function renderGather(s) {
+    var box = $("gatherBody");
+    if (!data.gather || !(data.gather.sections || []).length) {
+      box.textContent = "";
+      box.appendChild(note("The Gathering board fills in after the next hourly update. Check back soon.", "empty"));
+      $("sessionBody").textContent = "";
+      return;
+    }
+    var token = ++gatherToken;
+    loadHistory().then(function (h) {
+      if (token !== gatherToken) return;
+      var histRuleset = h && h.ruleset !== undefined ? Number(h.ruleset) : baseRuleset;
+      var ok = h && h.times && h.times.length > 1 && String(h.house) === String(s.house) && histRuleset === activeRuleset;
+      drawGather(s, ok ? h : null, h);
+    });
+    renderSession(s);
+  }
+
+  function drawGather(s, hist, anyHist) {
+    var box = $("gatherBody");
+    box.textContent = "";
+    var res = gatherRows(data, s, hist, Date.now());
+    if (!hist) {
+      box.appendChild(note(anyHist && anyHist.house && anyHist.times && anyHist.times.length > 1
+        ? "Trend arrows only show for " + houseName(anyHist.house) + " (" + rulesetName(anyHist.ruleset !== undefined ? anyHist.ruleset : baseRuleset) + "), the house with price history."
+        : "Trend arrows appear after a few days of price history."));
+    }
+    var shown = 0;
+    res.sections.forEach(function (sec) {
+      if (!sec.rows.length) return;
+      shown += sec.rows.length;
+      box.appendChild(el("h3", sec.name, "sub-h"));
+      var t = makeTable([{ label: "Item" }, { label: "Price each", num: true }, { label: "Listed", num: true, hideSm: true },
+        { label: "7-day trend", hideSm: true }, { label: "Best use" }]);
+      sec.rows.forEach(function (r) {
+        var name = el("div");
+        name.appendChild(el("div", r.name, "rname"));
+        if (r.used) name.appendChild(el("div", "Used in " + r.used + (r.used === 1 ? " recipe" : " recipes") + " on Margin", "rtier"));
+        if (r.price !== null && r.listings < SCARCE) name.appendChild(el("span", "Thin market (" + r.listings + " listed)", "badge"));
+        var trend = "-";
+        if (r.trend) {
+          var pctText = Math.abs(Math.round(r.trend.change * 100)) + "%";
+          trend = el("span", r.trend.dir === "up" ? "▲ " + pctText : (r.trend.dir === "down" ? "▼ " + pctText : "→ steady"), "trend-" + r.trend.dir);
+        }
+        var best = el("div", null, "bestuse");
+        if (r.best) {
+          best.appendChild(el("div", r.best.label));
+          best.appendChild(el("small", "+" + formatGold(r.gain) + " each vs selling raw · needs " + r.best.note, "pos"));
+        } else {
+          best.appendChild(el("div", r.price === null ? "-" : "Sell raw"));
+          if (r.price !== null && r.options.length) best.appendChild(el("small", "Pays more than: " + r.options[0].label));
+        }
+        addRow(t, [name, r.price === null ? "Not listed" : formatGold(r.price), r.price === null ? 0 : r.listings, trend, best]);
+      });
+      box.appendChild(t.wrap);
+    });
+    if (!shown) box.appendChild(note("Nothing matches. Try clearing the search or choosing All types.", "empty"));
+  }
+
+  function saveSession() { saveObj("margin-gather-session", session); }
+  function renderSession(s) {
+    var box = $("sessionBody");
+    box.textContent = "";
+    if (!session.items || typeof session.items !== "object") session.items = {};
+
+    var add = el("div", null, "session-add");
+    var pickLabel = el("label", "Item you gathered", "field grow");
+    var pick = el("input");
+    pick.type = "text"; pick.setAttribute("list", "gatherItems"); pick.placeholder = "Click for a list, or type";
+    pickLabel.appendChild(pick);
+    var countLabel = el("label", "How many", "field");
+    var count = el("input");
+    count.type = "number"; count.min = "1"; count.step = "1"; count.placeholder = "0";
+    countLabel.appendChild(count);
+    var addBtn = button("Add", "navbtn primary", function () {
+      var id = gatherNames[pick.value.trim().toLowerCase()];
+      var n = Math.floor(parseFloat(count.value) || 0);
+      if (!id || n <= 0) { msg.textContent = "Pick an item from the list and enter how many you gathered."; return; }
+      session.items[id] = (session.items[id] || 0) + n;
+      saveSession();
+      render();
+    });
+    add.appendChild(pickLabel);
+    add.appendChild(countLabel);
+    add.appendChild(addBtn);
+    box.appendChild(add);
+    var msg = el("p", "", "hint");
+    box.appendChild(msg);
+    pick.addEventListener("click", function () { try { if (pick.showPicker) pick.showPicker(); } catch (e) { /* typing works too */ } });
+
+    var t = sessionTotals(data, s, session);
+    var minutesLabel = el("label", "Minutes spent farming", "field");
+    var minutes = el("input");
+    minutes.type = "number"; minutes.min = "0"; minutes.step = "1"; minutes.placeholder = "e.g. 45";
+    minutes.value = session.minutes > 0 ? String(session.minutes) : "";
+    minutes.addEventListener("change", function () {
+      session.minutes = Math.max(0, Math.floor(parseFloat(minutes.value) || 0));
+      saveSession();
+      render();
+    });
+    minutesLabel.appendChild(minutes);
+    box.appendChild(minutesLabel);
+
+    if (t.lines.length) {
+      var stats = el("div", null, "stats");
+      stats.style.marginTop = "14px";
+      stats.appendChild(stat("Worth (after the cut)", formatGold(t.total)));
+      stats.appendChild(stat("Gold per hour", t.perHour === null ? "Add minutes" : formatGold(t.perHour), t.perHour === null ? "" : "pos"));
+      box.appendChild(stats);
+      if (t.unpriced.length) box.appendChild(note("Not listed at this house, so counted as 0: " + t.unpriced.join(", ") + ".", "warn"));
+      var table = makeTable([{ label: "Item" }, { label: "How many", num: true }, { label: "Each", num: true, hideSm: true }, { label: "Total", num: true }, { label: "" }]);
+      t.lines.forEach(function (l) {
+        var qty = el("input", null, "qty");
+        qty.type = "number"; qty.min = "0"; qty.step = "1"; qty.value = String(l.count);
+        qty.setAttribute("aria-label", "Number of " + l.name);
+        qty.addEventListener("change", function () {
+          var n = Math.max(0, Math.floor(parseFloat(qty.value) || 0));
+          if (n > 0) session.items[l.id] = n; else delete session.items[l.id];
+          saveSession();
+          render();
+        });
+        var rm = button("Remove", "link-btn", function () { delete session.items[l.id]; saveSession(); render(); });
+        addRow(table, [l.name, qty, formatGold(l.each), formatGold(l.total), rm]);
+      });
+      box.appendChild(table.wrap);
+
+      var saveRow = el("div", null, "session-add save");
+      var nameLabel = el("label", "Name this session to compare it later", "field grow");
+      var label = el("input");
+      label.type = "text"; label.placeholder = "e.g. Felwood herbs"; label.maxLength = 60;
+      nameLabel.appendChild(label);
+      saveRow.appendChild(nameLabel);
+      saveRow.appendChild(button("Save session", "navbtn", function () {
+        if (t.perHour === null) { msg.textContent = "Enter the minutes you spent first, so the session has a gold per hour."; return; }
+        savedSessions.list.unshift({ name: label.value.trim() || "Session", perHour: t.perHour, total: t.total, minutes: session.minutes, at: Date.now() });
+        savedSessions.list = savedSessions.list.slice(0, 30);
+        saveObj("margin-gather-saved", savedSessions);
+        render();
+      }));
+      saveRow.appendChild(button("Clear", "navbtn", function () { session = { items: {}, minutes: 0 }; saveSession(); render(); }));
+      box.appendChild(saveRow);
+    } else {
+      box.appendChild(note("Add what you gathered and how long it took to see what the session was worth per hour at this house's prices."));
+    }
+
+    if (savedSessions.list.length) {
+      box.appendChild(el("h3", "Saved sessions", "sub-h"));
+      var st = makeTable([{ label: "Session" }, { label: "Gold per hour", num: true }, { label: "Worth", num: true, hideSm: true }, { label: "Saved", hideSm: true }, { label: "" }]);
+      savedSessions.list.forEach(function (x, i) {
+        var rm = button("Remove", "link-btn", function () {
+          savedSessions.list.splice(i, 1);
+          saveObj("margin-gather-saved", savedSessions);
+          render();
+        });
+        addRow(st, [x.name, el("span", formatGold(x.perHour), "pos"), formatGold(x.total) + " in " + x.minutes + " min", new Date(x.at).toLocaleDateString(), rm]);
+      });
+      box.appendChild(st.wrap);
+      box.appendChild(note("Saved sessions keep the prices from when you saved them, so older ones may be out of date."));
+    }
+  }
+
+  function setupGather(saved) {
+    var gsel = $("gSection");
+    ((data.gather && data.gather.sections) || []).forEach(function (sec) {
+      var o = el("option", sec.name);
+      o.value = sec.name;
+      gsel.appendChild(o);
+    });
+    gsel.value = saved.gSection && Array.prototype.some.call(gsel.options, function (o) { return o.value === saved.gSection; }) ? saved.gSection : "";
+    $("gBasis").value = saved.gBasis || "p25";
+    var cutPct = saved.gCut !== undefined ? Math.round(saved.gCut * 100) : Math.round((data.ah_cut || 0.05) * 100);
+    $("gAh").value = cutPct === 15 ? "15" : "5";
+    var datalist = $("gatherItems");
+    datalist.textContent = "";
+    gatherNames = {};
+    ((data.gather && data.gather.sections) || []).forEach(function (sec) {
+      sec.items.forEach(function (item) {
+        var name = (data.names || {})[String(item.id)] || item.name;
+        if (!name || gatherNames[name.toLowerCase()]) return;
+        gatherNames[name.toLowerCase()] = String(item.id);
+        var o = document.createElement("option");
+        o.value = name;
+        datalist.appendChild(o);
+      });
+    });
+    ["gSection", "gBasis", "gAh"].forEach(function (id) { $(id).addEventListener("change", render); });
+    $("gSearch").addEventListener("input", render);
+  }
+
   // ---- main render
   function render() {
     var s = currentSettings();
+    saveSettings(s);
+    syncUrl(s);
+    updateListCount();
+    $("houseNotice").hidden = houseConfirmed || houseSnoozed;
+    $("houseNoticeName").textContent = houseName(s.house) + ((data.rulesets || []).length > 1 ? " (" + rulesetName(activeRuleset) + ")" : "");
+
+    var crafting = activeSection === "crafting";
+    SECTIONS.forEach(function (name) {
+      $("sec-" + name).hidden = name !== activeSection;
+      var b = document.querySelector('[data-section="' + name + '"]');
+      b.classList.toggle("on", name === activeSection);
+      b.setAttribute("aria-pressed", String(name === activeSection));
+    });
+    var multiRs = !$("rulesetBlock").hidden;
+    var row = document.querySelector(".picker-row");
+    $("profBlock").hidden = !crafting;
+    row.classList.toggle("three", crafting && multiRs);
+    row.classList.toggle("one", !crafting && !multiRs);
+    $("rulesetStep").textContent = crafting ? "2" : "1";
+    $("houseStep").textContent = String(1 + (crafting ? 1 : 0) + (multiRs ? 1 : 0));
+    if (!crafting) {
+      var info = SECTION_INFO[activeSection];
+      document.title = "Margin - " + info.title;
+      $("title").textContent = info.title;
+      $("heroText").textContent = info.text;
+      if (activeSection === "gathering") renderGather(s);
+      return;
+    }
+    if (heroCraftHtml) $("heroText").innerHTML = heroCraftHtml;
+
     document.title = "Margin - " + s.profession + " profits in WoW: Forever";
     $("title").textContent = s.profession + " profits in WoW: Forever";
     $("profIcon").innerHTML = iconFor(s.profession);
@@ -944,11 +1310,6 @@
     Array.prototype.forEach.call($("profMenu").children, function (li) { li.setAttribute("aria-selected", String(li.dataset.value === s.profession)); });
     $("toolbar").hidden = activeTab === "list" || activeTab === "cons";
     $("rankField").hidden = activeTab !== "rank";
-    saveSettings(s);
-    syncUrl(s);
-    updateListCount();
-    $("houseNotice").hidden = houseConfirmed || houseSnoozed;
-    $("houseNoticeName").textContent = houseName(s.house) + ((data.rulesets || []).length > 1 ? " (" + rulesetName(activeRuleset) + ")" : "");
     TABS.forEach(function (t) {
       $("tab-" + t).hidden = t !== activeTab;
       var b = document.querySelector('[data-tab="' + t + '"]');
@@ -963,7 +1324,21 @@
   }
 
   function syncUrl(s) {
-    try { history.replaceState(null, "", "#p=" + encodeURIComponent(s.profession) + "&r=" + encodeURIComponent(activeRuleset) + "&h=" + encodeURIComponent(s.house) + "&t=" + activeTab); } catch (e) { /* ignore */ }
+    var place = "&r=" + encodeURIComponent(activeRuleset) + "&h=" + encodeURIComponent(s.house);
+    var hash = activeSection === "crafting"
+      ? "#p=" + encodeURIComponent(s.profession) + place + "&t=" + activeTab
+      : "#s=" + activeSection + place;
+    try { history.replaceState(null, "", hash); } catch (e) { /* ignore */ }
+  }
+  // Which section a link asks for: #s=gathering&..., a short link like #gathering, or a crafting link (#p=...).
+  function sectionFromHash(hash) {
+    if (SECTIONS.indexOf(hash.s) !== -1) return hash.s;
+    var bare = String(location.hash || "").replace(/^#/, "").toLowerCase();
+    if (bare === "gather") bare = "gathering";
+    if (bare === "craft") bare = "crafting";
+    if (SECTIONS.indexOf(bare) !== -1) return bare;
+    if (hash.p || hash.t) return "crafting";
+    return null;
   }
   function readHash() {
     var out = {};
@@ -1013,8 +1388,6 @@
       });
       $("ruleset").value = String(activeRuleset);
       $("rulesetBlock").hidden = false;
-      document.querySelector(".picker-row").classList.add("three");
-      $("houseStep").textContent = "3";
       $("ruleset").addEventListener("change", function () {
         var sel = $("ruleset"), id = parseInt(sel.value, 10);
         houseMap[activeRuleset] = $("house").value;
@@ -1058,6 +1431,16 @@
     try { houseSnoozed = sessionStorage.getItem("forever-house-later") === "1"; } catch (e) { /* ignore */ }
     var wantTab = hash.t || saved.tab;
     activeTab = TABS.indexOf(wantTab) !== -1 ? wantTab : "rank";
+    var wantSection = sectionFromHash(hash) || saved.section;
+    activeSection = SECTIONS.indexOf(wantSection) !== -1 ? wantSection : "crafting";
+    heroCraftHtml = $("heroText").innerHTML;
+    SECTIONS.forEach(function (name) {
+      document.querySelector('[data-section="' + name + '"]').addEventListener("click", function () {
+        activeSection = name;
+        render();
+      });
+    });
+    setupGather(saved);
 
     $("buyBasis").value = saved.buyBasis || "p25";
     $("sellBasis").value = saved.sellBasis || "p25";
