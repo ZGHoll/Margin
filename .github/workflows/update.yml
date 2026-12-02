@@ -91,7 +91,27 @@ jobs:
           REF: ${{ github.ref_name }}
           THIS_RUN: ${{ github.run_id }}
         run: |
-          sleep 3300
+          # Start the next run about 3 minutes after Blizzard's next auction update. Blizzard publishes
+          # new data roughly every 60 minutes (the snapshot timing log on the site records each time).
+          # If that can't be worked out, fall back to waiting 55 minutes as before.
+          wait=$(python3 - <<'PY'
+          import json, time, urllib.request
+          try:
+              with urllib.request.urlopen("https://suln.live/snapshot-times.json", timeout=30) as r:
+                  runs = json.load(r).get("runs") or []
+              stamps = [info.get("lm") for run in runs[-6:] for info in (run.get("rs") or {}).values() if info.get("lm")]
+              last = max(stamps)
+              now = time.time()
+              target = last + 3600 + 180
+              while target < now + 300:      # at least 5 minutes from now
+                  target += 3600
+              print(int(min(max(target - now, 300), 3540)))
+          except Exception:
+              print(3300)
+          PY
+          )
+          echo "Waiting $wait seconds (until about 3 minutes after Blizzard's next update)."
+          sleep "$wait"
           since=$(date -u -d '30 minutes ago' +%Y-%m-%dT%H:%M:%SZ)
           recent=$(gh run list --repo "$REPO" --workflow update.yml --limit 20 --json databaseId,createdAt \
             --jq "[.[] | select(.databaseId != $THIS_RUN and .createdAt > \"$since\")] | length")
