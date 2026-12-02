@@ -175,25 +175,20 @@
   // Wowhead's WoW Forever database page for an NPC
   function npcUrl(id) { return "https://www.wowhead.com/forever/npc=" + id; }
 
+  // Money as WoW writes it: 1g 15s 85c. Copper is dropped from 10g up and silver from 1,000g up, to keep tables readable.
   function formatGold(g) {
     if (g === null || g === undefined) return "-";
     var negative = g < 0;
-    var copper = Math.round(Math.abs(g) * 10000);
-    var out;
-    if (copper >= 10000 * 100) {
-      out = Math.round(copper / 10000).toLocaleString() + "g";
-    } else if (copper >= 10000) {
-      out = (copper / 10000).toFixed(2) + "g";
-    } else {
-      var silver = Math.floor(copper / 100);
-      var rest = copper % 100;
-      var parts = [];
-      if (silver) parts.push(silver + "s");
-      if (rest || !silver) parts.push(rest + "c");
-      out = parts.join(" ");
-    }
-    return (negative ? "-" : "") + out;
+    var c = Math.round(Math.abs(g) * 10000);
+    var gold = Math.floor(c / 10000), silver = Math.floor(c % 10000 / 100), copper = c % 100;
+    var parts = [];
+    if (gold) parts.push(gold.toLocaleString("en-US") + "g");
+    if (silver && gold < 1000) parts.push(silver + "s");
+    if (copper && gold < 10) parts.push(copper + "c");
+    if (!parts.length) parts.push(gold ? gold.toLocaleString("en-US") + "g" : "0c");
+    return (negative ? "-" : "") + parts.join(" ");
   }
+
 
 
   // ---- tools: pure functions so they can be tested without a browser
@@ -258,7 +253,7 @@
       var buy = r.itemId ? priceFor(data, s.house, r.itemId, s.buyBasis, false) : null;
       if (!buy || r.rawCost === null) return;
       var worth = buy.price * r.qty;
-      out.push({ id: r.id, name: r.name, tier: r.tier, tierLabel: r.tierLabel, skill: r.skill, skillNote: r.skillNote, qty: r.qty, craft: r.rawCost, buy: worth, save: worth - r.rawCost,
+      out.push({ id: r.id, itemId: r.itemId, name: r.name, tier: r.tier, tierLabel: r.tierLabel, skill: r.skill, skillNote: r.skillNote, qty: r.qty, craft: r.rawCost, buy: worth, save: worth - r.rawCost,
                  pct: r.rawCost > 0 ? (worth - r.rawCost) / r.rawCost : null, listings: r.listings });
     });
     out.sort(function (a, b) { return b.save - a.save; });
@@ -294,7 +289,7 @@
     var rows = computeRows(data, Object.assign({}, s, { hideIncomplete: false, hideScarce: false, minListings: 0 }));
     return rows.filter(function (r) { return r.rawCost !== null; }).map(function (r) {
       var resale = r.sell !== null ? r.qty * r.sell * (1 - s.cut) : 0;
-      return { id: r.id, name: r.name, tier: r.tier, tierLabel: r.tierLabel, skill: r.skill, skillNote: r.skillNote, cost: r.rawCost, resale: resale, net: r.rawCost - resale, sellable: r.sell !== null };
+      return { id: r.id, itemId: r.itemId, name: r.name, tier: r.tier, tierLabel: r.tierLabel, skill: r.skill, skillNote: r.skillNote, cost: r.rawCost, resale: resale, net: r.rawCost - resale, sellable: r.sell !== null };
     }).sort(function (a, b) { return a.net - b.net; });
   }
 
@@ -699,6 +694,8 @@
   function cellSortValue(td) {
     var input = td.querySelector("input");
     if (input) return parseFloat(input.value) || 0;
+    var named = td.querySelector("[data-sort-text]");
+    if (named) return parseSortText(named.getAttribute("data-sort-text"));
     var first = td.firstElementChild || td;
     if (first.firstElementChild && first.tagName === "DIV") first = first.firstElementChild;
     return parseSortText(first.textContent);
@@ -1056,12 +1053,13 @@
       tr.appendChild(el("td", String(r.rank), "rk"));
 
       var nameCell = el("td");
-      nameCell.appendChild(el("div", r.name, "rname"));
+      var nameInfo = nameBlock(r.name, r.itemId);
+      nameCell.appendChild(withIcon(r.itemId, qualityOf(r.itemId), nameInfo, r.name));
       var sub = [r.tierLabel, skillText(r)].filter(Boolean).join(" · ");
-      if (sub) nameCell.appendChild(el("div", sub, "rtier"));
-      if (r.status !== "ok") nameCell.appendChild(el("div", r.status, "warn"));
-      if (r.scarce.length) nameCell.appendChild(el("span", "Scarce reagent: " + r.scarce.join(", "), "badge"));
-      if (r.status === "ok" && r.listings < 3) nameCell.appendChild(el("span", "Thin market (" + r.listings + " listed)", "badge"));
+      if (sub) nameInfo.appendChild(el("div", sub, "rtier"));
+      if (r.status !== "ok") nameInfo.appendChild(el("div", r.status, "warn"));
+      if (r.scarce.length) nameInfo.appendChild(el("span", "Scarce reagent: " + r.scarce.join(", "), "badge"));
+      if (r.status === "ok" && r.listings < 3) nameInfo.appendChild(el("span", "Thin market (" + r.listings + " listed)", "badge"));
       tr.appendChild(nameCell);
 
       var profit = el("td", null, "num");
@@ -1209,11 +1207,10 @@
     if (!rows.length) { box.appendChild(note("Nothing to show for " + s.profession + " here. Crafting is not cheaper than buying for any priced recipe, or prices are missing.", "empty")); return; }
     var t = makeTable([{ label: "Recipe" }, { label: "Craft cost", num: true }, { label: "Buy it for", num: true }, { label: "You save", num: true }, { label: "Saving", num: true, hideSm: true }]);
     rows.slice(0, 200).forEach(function (r) {
-      var name = el("div");
-      name.appendChild(el("div", r.name, "rname"));
+      var name = nameBlock(r.name, r.itemId);
       var cvbSub = [r.tierLabel, skillText(r)].filter(Boolean).join(" · ");
       if (cvbSub) name.appendChild(el("div", cvbSub, "rtier"));
-      addRow(t, [name, formatGold(r.craft), formatGold(r.buy), el("span", formatGold(r.save), r.save >= 0 ? "pos" : "neg"), pct(r.pct)]);
+      addRow(t, [withIcon(r.itemId, qualityOf(r.itemId), name, r.name), formatGold(r.craft), formatGold(r.buy), el("span", formatGold(r.save), r.save >= 0 ? "pos" : "neg"), pct(r.pct)]);
     });
     box.appendChild(t.wrap);
   }
@@ -1259,11 +1256,10 @@
     if (!rows.length) { box.appendChild(note("No priced recipes found. Try clearing the filters.", "empty")); return; }
     var t = makeTable([{ label: "Recipe" }, { label: "Reagent cost", num: true }, { label: "Resale value", num: true, hideSm: true }, { label: "Net cost", num: true }]);
     rows.slice(0, 200).forEach(function (r) {
-      var name = el("div");
-      name.appendChild(el("div", r.name, "rname"));
+      var name = nameBlock(r.name, r.itemId);
       var sub = [r.tierLabel, skillText(r)].filter(Boolean).join(" · ") + (r.sellable ? "" : ((r.tierLabel || r.skill) ? " - " : "") + "no auction price, counted as not resellable");
       if (sub) name.appendChild(el("div", sub, "rtier"));
-      addRow(t, [name, formatGold(r.cost), r.sellable ? formatGold(r.resale) : "-", el("span", formatGold(r.net), r.net <= 0 ? "pos" : "")]);
+      addRow(t, [withIcon(r.itemId, qualityOf(r.itemId), name, r.name), formatGold(r.cost), r.sellable ? formatGold(r.resale) : "-", el("span", formatGold(r.net), r.net <= 0 ? "pos" : "")]);
     });
     box.appendChild(t.wrap);
   }
@@ -1306,8 +1302,7 @@
       var t = makeTable([{ label: "Item" }, { label: "Price each", num: true }, { label: "Listed", num: true, hideSm: true },
         { label: "7-day trend", hideSm: true }, { label: "Best use" }]);
       sec.rows.forEach(function (r) {
-        var name = el("div");
-        name.appendChild(el("div", r.name, "rname"));
+        var name = nameBlock(r.name, r.id);
         if (r.used) name.appendChild(el("div", "Used in " + r.used + (r.used === 1 ? " recipe" : " recipes") + " on Margin", "rtier"));
         if (r.price !== null && r.listings < SCARCE) name.appendChild(el("span", "Thin market (" + r.listings + " listed)", "badge"));
         var trend = "-";
@@ -1323,7 +1318,7 @@
           best.appendChild(el("div", r.price === null ? "-" : "Sell raw"));
           if (r.price !== null && r.options.length) best.appendChild(el("small", "Pays more than: " + r.options[0].label));
         }
-        addRow(t, [name, r.price === null ? "Not listed" : formatGold(r.price), r.price === null ? 0 : r.listings, trend, best]);
+        addRow(t, [withIcon(r.id, qualityOf(r.id), name, r.name), r.price === null ? "Not listed" : formatGold(r.price), r.price === null ? 0 : r.listings, trend, best]);
       });
       box.appendChild(t.wrap);
     });
@@ -1470,6 +1465,84 @@
     }
     return flipsPromise;
   }
+  // ---- item icons and quality colours (icons.json, written by the hourly job)
+  var iconData = { host: "", icons: {}, q: {} };
+  function loadIcons() {
+    return fetch("icons.json?v=" + Date.now())
+      .then(function (r) { if (!r.ok) throw new Error("none"); return r.json(); })
+      .then(function (j) { if (j && j.icons) iconData = { host: j.host || "", icons: j.icons || {}, q: j.q || {} }; })
+      .catch(function () { /* the page works without icons */ });
+  }
+  function qualityOf(id, fallback) {
+    var q = iconData.q[String(id)];
+    return q === undefined ? (fallback === undefined ? 1 : fallback) : q;
+  }
+  // Icon square with a border in the item's quality colour, then the given content. Sorting uses the name.
+  function withIcon(id, quality, content, sortName) {
+    var wrap = el("div", null, "nm");
+    if (sortName) wrap.setAttribute("data-sort-text", sortName);
+    var box = el("span", null, "ii q" + Math.max(0, Math.min(5, quality)) + "b");
+    var path = id ? iconData.icons[String(id)] : null;
+    if (path && /^https:\/\/render\.worldofwarcraft\.com\//.test(iconData.host)) {
+      var img = document.createElement("img");
+      img.src = iconData.host + path; img.alt = ""; img.loading = "lazy"; img.decoding = "async";
+      img.addEventListener("error", function () { img.remove(); });
+      box.appendChild(img);
+    }
+    wrap.appendChild(box);
+    wrap.appendChild(content);
+    return wrap;
+  }
+  function nameBlock(name, id, extraClass) {
+    var block = el("div");
+    block.appendChild(el("div", name, "rname q" + Math.max(0, Math.min(5, qualityOf(id))) + (extraClass ? " " + extraClass : "")));
+    return block;
+  }
+
+  // Coins: "1g 15s 85c" in the page becomes 1 [gold] 15 [silver] 85 [copper]. The letters stay in the page text
+  // (hidden behind the coin), so sorting, copying and screen readers still get "1g 15s 85c".
+  var COIN_RE = /(\d[\d,]*)([gsc])(?![A-Za-z])/g;
+  var NO_COINS = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, OPTION: 1, SELECT: 1, CODE: 1, TITLE: 1 };
+  function coinify(root) {
+    if (!root || root.nodeType !== 1 && root.nodeType !== 3) return;
+    var walker = document.createTreeWalker(root.nodeType === 3 ? root.parentNode : root, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (n) {
+        for (var p = n.parentNode; p && p !== document.body; p = p.parentNode) {
+          if (NO_COINS[p.nodeName] || (p.classList && (p.classList.contains("cn") || p.classList.contains("no-coins")))) return NodeFilter.FILTER_REJECT;
+        }
+        COIN_RE.lastIndex = 0;
+        return COIN_RE.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+      }
+    });
+    var nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function (n) {
+      var text = n.nodeValue, frag = document.createDocumentFragment(), last = 0, m;
+      COIN_RE.lastIndex = 0;
+      while ((m = COIN_RE.exec(text))) {
+        frag.appendChild(document.createTextNode(text.slice(last, m.index) + m[1]));
+        var coin = document.createElement("i");
+        coin.className = "cn " + m[2];
+        coin.textContent = m[2];
+        frag.appendChild(coin);
+        last = m.index + m[0].length;
+      }
+      frag.appendChild(document.createTextNode(text.slice(last)));
+      n.parentNode.replaceChild(frag, n);
+    });
+  }
+  function watchCoins() {
+    var main = document.getElementById("top");
+    if (!main || !window.MutationObserver) return;
+    coinify(main);
+    new MutationObserver(function (list) {
+      list.forEach(function (m) {
+        if (m.type === "characterData") coinify(m.target);
+        else m.addedNodes.forEach(function (n) { coinify(n); });
+      });
+    }).observe(main, { childList: true, subtree: true, characterData: true });
+  }
+
   function itemLink(r) {
     var a = document.createElement("a");
     a.href = "https://www.wowhead.com/forever/item=" + r.id;
@@ -1520,7 +1593,7 @@
           name.appendChild(el("div", d.head + " · vendor pays " + formatCoins(r.vendorEach) + " each" + (r.count > 1 || r.qty > 1 ? " · buy all for " + formatGold(r.buyout) : "") +
             d.versions + (r.confirmed ? "" : " (vendor price not checked in game)"), "rtier"));
           var age = Date.now() / 1000 - r.firstSeen;
-          addRow(t, [name, el("span", formatGold(r.profit), "pos"), formatGold(r.buyout), formatGold(r.vendor),
+          addRow(t, [withIcon(r.id, r.quality, name, r.name), el("span", formatGold(r.profit), "pos"), formatGold(r.buyout), formatGold(r.vendor),
             age < 1800 ? "New this hour" : agoText(age * 1000).replace(" ago", "").replace(" minutes", " min")]);
         });
         box.appendChild(t.wrap);
@@ -1532,7 +1605,7 @@
       } else {
         var rt = makeTable([{ label: "Item" }, { label: "Times seen", num: true }, { label: "Best profit", num: true }, { label: "Last seen", hideSm: true }]);
         res.repeat.forEach(function (r) {
-          addRow(rt, [itemLink(r), r.times, el("span", formatGold(r.best), "pos"), agoText(Date.now() - r.lastSeen * 1000)]);
+          addRow(rt, [withIcon(r.id, r.quality, itemLink(r), r.name), r.times, el("span", formatGold(r.best), "pos"), agoText(Date.now() - r.lastSeen * 1000)]);
         });
         box.appendChild(rt.wrap);
         box.appendChild(note("Worth checking at the auction house even when they are not on the list right now."));
@@ -1567,7 +1640,7 @@
           var md = listingDetail(r);
           name.appendChild(el("div", md.head + " · normally " + formatCoins(r.normal) + " each, " +
             Math.round(r.below * 100) + "% below · usually " + Math.round(r.listings) + " listed" + md.versions, "rtier"));
-          addRow(mt, [name, el("span", formatGold(r.profit), "pos"), Math.round(r.below * 100) + "%", formatGold(r.buyout), formatGold(r.normal)]);
+          addRow(mt, [withIcon(r.id, r.quality, name, r.name), el("span", formatGold(r.profit), "pos"), Math.round(r.below * 100) + "%", formatGold(r.buyout), formatGold(r.normal)]);
         });
         box.appendChild(mt.wrap);
         box.appendChild(note("\"Normally\" is a rolling average of the item's typical listing price at this house over the last few days. Check the auction house before you buy a lot."));
@@ -1929,7 +2002,8 @@
         return loadRuleset(want).then(applyRuleset).catch(function () { /* stay on the default realm type */ });
       }
     })
-    .then(function () { init(); })
+    .then(function () { return loadIcons(); })
+    .then(function () { init(); watchCoins(); })
     .catch(function (err) {
       $("updated").textContent = "Could not load the price data (" + err.message + "). If this page was just set up, wait for the first update to finish.";
       $("updatedBox").className = "status stale";

@@ -1007,6 +1007,79 @@ def build_flips(token, region, config, listings, updated):
 
 
 # ----------------------------------------------------------------------------
+# Item icons and quality colours for the page (site/icons.json)
+# ----------------------------------------------------------------------------
+ICON_CACHE = CACHE_DIR / "icons.json"
+ICON_HOST = "https://render.worldofwarcraft.com/"  # the page's security settings allow images from here only
+
+
+def build_icons(token, region, config, data):
+    """Writes site/icons.json: {"icons": {item id: icon address}, "q": {item id: quality 0-5}} for every item the page
+    can show. Icon addresses come from Blizzard's item media (looked up a batch per run and kept in cache/icons.json);
+    quality comes from the game scan, then from the item cache."""
+    settings = config.get("icons") or {}
+    if settings.get("enabled", True) is False:
+        return
+    ids = set()
+    for profession in data["professions"]:
+        for recipe in profession["recipes"]:
+            if recipe.get("item_id"):
+                ids.add(int(recipe["item_id"]))
+            ids.update(int(r["id"]) for r in recipe["reagents"])
+    for section in (data.get("gather") or {}).get("sections") or []:
+        ids.update(int(item["id"]) for item in section["items"])
+    flips = load_json(SITE_DIR / "flips.json", {}) or {}
+    ids.update(int(i) for i in (flips.get("items") or {}))
+
+    cache = load_json(ICON_CACHE, {}) or {}
+    icons = cache.get("icons") if isinstance(cache.get("icons"), dict) else {}
+    now = int(time.time())
+    todo = [i for i in sorted(ids) if str(i) not in icons
+            or (icons[str(i)][0] == "" and now - icons[str(i)][1] > 7 * 86400)]  # retry missing ones weekly
+    namespace = f"static-forever-{region}"
+    limit = int(settings.get("lookups_per_run", 600))
+    done, odd_hosts = 0, set()
+    for item_id in todo[:max(0, limit)]:
+        found = ""
+        try:
+            media = api_get(f"/data/wow/media/item/{item_id}", token, region, namespace)
+        except UpdateError as err:
+            print(f"WARNING: icon lookup stopped: {err}", file=sys.stderr)
+            break
+        for asset in (media or {}).get("assets") or []:
+            if asset.get("key") == "icon" and isinstance(asset.get("value"), str):
+                found = asset["value"]
+        if found and not found.startswith(ICON_HOST):
+            odd_hosts.add(found.split("/")[2] if "//" in found else found[:40])
+            found = ""
+        icons[str(item_id)] = [found, now]
+        done += 1
+        time.sleep(DELAY)
+    save_json(ICON_CACHE, {"icons": icons})
+    if odd_hosts:
+        print(f"WARNING: some icons are on another server ({', '.join(sorted(odd_hosts))}); the page cannot load those yet.",
+              file=sys.stderr)
+
+    try:
+        game, _ = load_game_items()
+    except Exception:
+        game = {}
+    item_cache = (load_json(ITEM_CACHE, {}) or {}).get("items") or {}
+    quality = {}
+    for item_id in ids:
+        key = str(item_id)
+        if key in game:
+            quality[key] = game[key][1]
+        elif key in item_cache and len(item_cache[key]) > 1:
+            quality[key] = item_cache[key][1]
+    out = {str(i): icons[str(i)][0][len(ICON_HOST):] for i in ids if str(i) in icons and icons[str(i)][0]}
+    save_json(SITE_DIR / "icons.json", {"host": ICON_HOST, "icons": out, "q": quality})
+    left = sum(1 for i in ids if str(i) not in icons)
+    print(f"Icons: {len(out)} of {len(ids)} items have an icon ({done} looked up this run"
+          + (f", {left} still to look up" if left else "") + f"). Quality known for {len(quality)}.")
+
+
+# ----------------------------------------------------------------------------
 # Snapshot timing log: when does Blizzard publish new auction data?
 # ----------------------------------------------------------------------------
 SNAPSHOT_LOG = CACHE_DIR / "snapshot_log.json"
@@ -1376,6 +1449,10 @@ def main():
         build_flips(token, region, config, listings, data["updated"])
     except Exception as err:  # Vendor Flips are an extra, never worth stopping the update for
         print(f"WARNING: Vendor Flips skipped: {err}", file=sys.stderr)
+    try:
+        build_icons(token, region, config, data)
+    except Exception as err:  # icons are decoration, never worth stopping the update for
+        print(f"WARNING: icons skipped: {err}", file=sys.stderr)
     try:
         log_snapshot_timing(run_started)
     except Exception as err:  # the timing log is only for planning the schedule

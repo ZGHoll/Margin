@@ -56,6 +56,8 @@ jobs:
                   copy(f"prices-{ruleset['id']}.json", False)
           copy("history.json", False)
           copy("flips.json", False)
+          copy("icons.json", False)
+          copy("snapshot-times.json", False)
           EOF
 
       - uses: actions/configure-pages@v5
