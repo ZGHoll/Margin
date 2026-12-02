@@ -413,6 +413,21 @@
     return { sections: sections };
   }
 
+  // Session code from the Margin Tools addon: "MT1:<zone>:<minutes>:<id>*<qty>,<id>*<qty>,..."
+  // Returns { zone, minutes, items: { id: qty } } or null when the text isn't a session code.
+  function parseSessionCode(text) {
+    var m = /MT1:([^:]*):(\d+):([\d*,\s]*)/.exec(String(text || ""));
+    if (!m) return null;
+    var items = {}, any = false;
+    m[3].split(",").forEach(function (part) {
+      var bits = part.trim().split("*");
+      var id = parseInt(bits[0], 10), qty = parseInt(bits[1], 10);
+      if (id > 0 && qty > 0 && qty < 1000000) { items[String(id)] = (items[String(id)] || 0) + qty; any = true; }
+    });
+    if (!any) return null;
+    return { zone: m[1].trim().slice(0, 40), minutes: Math.min(parseInt(m[2], 10) || 0, 100000), items: items };
+  }
+
   // Farming session: session = { items: { itemId: count }, minutes }
   function sessionTotals(data, s, session) {
     var lines = [], total = 0, unpriced = [];
@@ -518,7 +533,7 @@
     module.exports = { computeRows: computeRows, priceFor: priceFor, formatGold: formatGold, recipesFor: recipesFor,
       findHouses: findHouses, shoppingTotals: shoppingTotals, craftVsBuyRows: craftVsBuyRows,
       sourceText: sourceText, sourceSegments: sourceSegments, npcUrl: npcUrl, consumableRows: consumableRows, consumableTotals: consumableTotals, levelingRows: levelingRows, trendFor: trendFor,
-      recentTrend: recentTrend, usageIndex: usageIndex, refineOptions: refineOptions, gatherRows: gatherRows, sessionTotals: sessionTotals,
+      recentTrend: recentTrend, usageIndex: usageIndex, refineOptions: refineOptions, gatherRows: gatherRows, sessionTotals: sessionTotals, parseSessionCode: parseSessionCode,
       flipRows: flipRows };
   }
   if (typeof document === "undefined") return;
@@ -1356,6 +1371,22 @@
     box.textContent = "";
     if (!session.items || typeof session.items !== "object") session.items = {};
 
+    // Paste a session code from the Margin Tools addon (it replaces the session below).
+    var paste = el("div", null, "session-add save");
+    var codeLabel = el("label", "Session code from the Margin Tools addon (optional)", "field grow");
+    var code = el("input");
+    code.type = "text"; code.placeholder = "MT1:Felwood:42:3358*38,3821*21"; code.spellcheck = false;
+    codeLabel.appendChild(code);
+    paste.appendChild(codeLabel);
+    paste.appendChild(button("Load code", "navbtn", function () {
+      var parsed = parseSessionCode(code.value);
+      if (!parsed) { msg.textContent = "That doesn't look like a session code. In game, open the gold window, click +, then Copy session code."; return; }
+      session = { items: parsed.items, minutes: parsed.minutes, zone: parsed.zone };
+      saveSession();
+      render();
+    }));
+    box.appendChild(paste);
+
     var add = el("div", null, "session-add");
     var pickLabel = el("label", "Item you gathered", "field grow");
     var pick = el("input");
@@ -1421,6 +1452,7 @@
       var nameLabel = el("label", "Name this session to compare it later", "field grow");
       var label = el("input");
       label.type = "text"; label.placeholder = "e.g. Felwood herbs"; label.maxLength = 60;
+      if (session.zone) label.value = session.zone;
       nameLabel.appendChild(label);
       saveRow.appendChild(nameLabel);
       saveRow.appendChild(button("Save session", "navbtn", function () {
