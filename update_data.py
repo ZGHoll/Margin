@@ -395,15 +395,14 @@ AUCTION_ITEM_FIELDS = {}  # field name -> how many listings had it (to learn how
 
 
 def listing_variant(item):
-    """Which version of an item a listing is: random bonus ("rand"), bonus lists or modifiers. "" for a plain item."""
+    """Which version of an item a listing is, from its bonus lists ("" when it has none). Forever's auction data
+    has bonus_lists and modifiers (no "rand"); modifiers are on most listings and say nothing about the version,
+    so only bonus lists are used. The page only mentions versions when one item is listed in several."""
     parts = []
     if item.get("rand"):
         parts.append(f"r{item['rand']}")
     if item.get("bonus_lists"):
-        parts.append("b" + ".".join(str(b) for b in item["bonus_lists"]))
-    for mod in item.get("modifiers") or []:
-        if isinstance(mod, dict) and mod.get("type") in (9, 10, 24, 28):  # level/version modifiers only
-            parts.append(f"m{mod.get('type')}={mod.get('value')}")
+        parts.append("b" + ".".join(str(b) for b in sorted(item["bonus_lists"])))
     return "|".join(parts)
 
 

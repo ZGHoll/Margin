@@ -492,7 +492,7 @@
     var head = r.count > 1 ? r.count + " listings (" + r.qty + " items) at " + each + " each"
       : (r.qty > 1 ? r.qty + " for " + each + " each" : "listed for " + each);
     var n = Object.keys(r.versions || {}).length;
-    var versions = n ? " · random-bonus item: in game it shows as \"" + r.name + " of …\"" + (n > 1 ? " (" + n + " different versions)" : "") : "";
+    var versions = n > 1 ? " · " + n + " different versions listed (for example \"" + r.name + " of …\"); search the name in game" : "";
     return { head: head, versions: versions };
   }
 
