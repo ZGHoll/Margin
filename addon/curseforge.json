@@ -1,6 +1,6 @@
 {
   "_about": "Settings for publishing Margin Scanner to CurseForge (used by .github/workflows/release-scanner.yml). project_id is the number shown as 'Project ID' on the CurseForge project page. game_version_name is the WoW Forever version the addon is for; game_version_id can be filled in by hand if the name lookup ever picks the wrong one.",
-  "project_id": 0,
+  "project_id": 1845574,
   "game_version_name": "1.60.1",
   "game_version_id": 0,
   "release_type": "release"
