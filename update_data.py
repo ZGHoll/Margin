@@ -16,6 +16,7 @@ with an error, and the website keeps showing the last good data.
 """
 
 import base64
+import http.client
 import json
 import os
 import sys
@@ -116,6 +117,13 @@ def api_get(path, token, region, namespace):
             if attempt == 3:
                 raise UpdateError(f"Could not reach Blizzard: {err.reason}")
             time.sleep(3)
+        except (http.client.IncompleteRead, http.client.HTTPException, ConnectionError, TimeoutError, ValueError) as err:
+            # Blizzard sometimes drops the connection partway through a big download (1 Dec, 9:13 pm run):
+            # wait a little and download it again instead of failing the whole update.
+            if attempt == 3:
+                raise UpdateError(f"Blizzard kept cutting off the download of {path} ({type(err).__name__}).")
+            print(f"Download of {path} was cut off ({type(err).__name__}); trying again.", file=sys.stderr)
+            time.sleep(5 * (attempt + 1))
     raise UpdateError(f"Gave up after repeated errors for {path}.")
 
 
