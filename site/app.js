@@ -1607,6 +1607,7 @@
     $("houseBarName").textContent = (rsMulti ? rulesetName(activeRuleset) + " \u00b7 " : "") + houseName(s.house);
     $("houseDone").hidden = !houseConfirmed || collapsed;
     document.querySelector(".picker").classList.toggle("compact", collapsed && !crafting);
+    document.querySelector(".picker").classList.toggle("two-up", collapsed && crafting);
     if (!crafting) {
       var info = SECTION_INFO[activeSection];
       document.title = "Margin - " + info.title;
