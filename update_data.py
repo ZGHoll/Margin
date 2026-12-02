@@ -508,6 +508,9 @@ def pull_uploads(config):
                 with urllib.request.urlopen(request, timeout=60) as response:
                     page = json.load(response)
                 for scan in page.get("scans") or []:
+                    raw = scan.pop("raw", None)
+                    if isinstance(raw, str):   # the Worker stores the whole file; read it here
+                        scan.update(parse_scan_text(raw))
                     save_json(UPLOADS_DIR / (scan["key"].replace(":", "_") + ".json"), scan)
                     since = max(since, scan["key"])
                     new += 1
@@ -625,27 +628,89 @@ def contributors(scans, hidden, allow=(), extra_blocked=()):
     return {"players": len(latest), "scans": len(scans), "names": names[:200]}
 
 
+_LUA_ENTRY = None
+
+
+def lua_items_table(text):
+    """The addon's items table as {item id (str): value string}.
+    WoW saves a table whose keys run 1, 2, 3... as a plain list (nil for gaps, no [id] keys), and only
+    switches to [id] = "..." after the list ends, so both forms are read here."""
+    import re
+    global _LUA_ENTRY
+    if _LUA_ENTRY is None:
+        _LUA_ENTRY = re.compile(r'\s*(?:--[^\n]*\s*)*(?:\[(\d+)\]\s*=\s*)?(nil|"((?:[^"\\]|\\.)*)")\s*,?[ \t]*(?:--[^\n]*)?')
+    start = re.search(r'\["items"\]\s*=\s*\{', text)
+    out = {}
+    if not start:
+        return out
+    pos, index = start.end(), 0
+    while True:
+        m = _LUA_ENTRY.match(text, pos)
+        if not m or m.end() == pos:
+            break
+        key, raw, value = m.group(1), m.group(2), m.group(3)
+        if key is None:
+            index += 1
+            key = str(index)
+        if raw != "nil":
+            out[key] = value.replace('\\"', '"').replace("\\\\", "\\")
+        pos = m.end()
+    return out
+
+
+def game_item_row(value):
+    """One addon item line ("sell,quality,ilvl,class,subclass,slot,name") as a list, or None."""
+    parts = value.split(",", 6)
+    if len(parts) < 7:
+        return None
+    try:
+        return [int(parts[0]), int(parts[1]), int(parts[2]), int(parts[3]), int(parts[4]), parts[5], parts[6]]
+    except ValueError:
+        return None
+
+
+_SKILL_ENTRY = None
+
+
+def parse_scan_text(text):
+    """A player's uploaded MarginScanner.lua: {"items": {id: row}, "skills": {"i:..."/"n:...": [profession, skill, source]}}."""
+    import re
+    global _SKILL_ENTRY
+    if _SKILL_ENTRY is None:
+        _SKILL_ENTRY = re.compile(r'\["([in]:(?:[^"\\]|\\.)*)"\]\s*=\s*"((?:[^"\\]|\\.)*)"')
+    items = {}
+    for item_id, value in lua_items_table(text).items():
+        row = game_item_row(value)
+        if row:
+            row[6] = row[6][:100]
+            items[item_id] = row
+    skills = {}
+    for key, value in _SKILL_ENTRY.findall(text):
+        parts = value.replace('\\"', '"').split(",", 3)
+        try:
+            rank = int(parts[1])
+        except (IndexError, ValueError):
+            continue
+        if len(parts) >= 3:
+            skills[key.replace('\\"', '"')[:120]] = [parts[0][:30], rank, parts[2][:10]]
+    return {"items": items, "skills": skills}
+
+
 def load_game_items():
     """Item details recorded in the game by the Margin Scanner addon (game-data/*.lua, the addon's SavedVariables file).
     Several files can be uploaded (for example from friends); the newest scan wins for each item.
     Returns ({item id (str): [vendor pays copper, quality, item level, class id, subclass id, equip slot, name]}, newest scan time)."""
     import re
     items, stamps, newest = {}, {}, 0
-    pattern = re.compile(r'\[(\d+)\]\s*=\s*"((?:[^"\\]|\\.)*)"')
     for path in sorted(GAME_DATA_DIR.glob("*.lua")) if GAME_DATA_DIR.exists() else []:
         text = path.read_text(encoding="utf-8", errors="replace")
         found = re.search(r'\["scanned"\]\s*=\s*(\d+)', text)
         scanned = int(found.group(1)) if found else 0
         newest = max(newest, scanned)
         count = 0
-        for item_id, value in pattern.findall(text):
-            value = value.replace('\\"', '"').replace("\\\\", "\\")
-            parts = value.split(",", 6)
-            if len(parts) < 7:
-                continue
-            try:
-                row = [int(parts[0]), int(parts[1]), int(parts[2]), int(parts[3]), int(parts[4]), parts[5], parts[6]]
-            except ValueError:
+        for item_id, value in lua_items_table(text).items():
+            row = game_item_row(value)
+            if row is None:
                 continue
             if scanned >= stamps.get(item_id, -1):
                 items[item_id], stamps[item_id] = row, scanned
