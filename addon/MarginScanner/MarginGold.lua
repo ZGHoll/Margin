@@ -643,6 +643,7 @@ end
 local function onOff(word) if word == "on" then return true elseif word == "off" then return false end end
 
 function MT.command(cmd, rest)
+  if cmd == "mapdump" then setup() MT.mapDump() return true end
   if cmd ~= "gold" and cmd ~= "house" then return false end
   setup()
   local a, b = (rest or ""):match("^(%S*)%s*(.-)$")
@@ -745,3 +746,85 @@ ev:SetScript("OnEvent", function(_, event, a1, _, a3)
     end
   end
 end)
+
+-- ---------------------------------------------------------------- map dump (one-off, for Margin's farm routes)
+-- /margin mapdump: records where each zone sits on its continent, and which zone each spot on the continent
+-- map belongs to (a 300 x 300 grid, read with the same function the world map uses for its zone highlights),
+-- so Margin can sort herb and ore spawn points into zones. Runs in small steps so the game doesn't freeze.
+-- Saved in MarginScannerDB.mapdump; /reload, then send the file to Margin.
+local DUMP_SIZE = 300
+local DUMP_PER_TICK = 2000
+
+local function vec(x, y)
+  if CreateVector2D then return CreateVector2D(x, y) end
+  return { x = x, y = y }
+end
+
+local function zoneAt(cont, u, v)
+  if C_Map.GetMapInfoAtPosition then
+    local info = C_Map.GetMapInfoAtPosition(cont, u, v)
+    if info and info.mapID and info.mapID ~= cont then return info.mapID end
+    return 0
+  end
+  return 0
+end
+
+function MT.mapDump()
+  if not (C_Map and C_Map.GetWorldPosFromMapPos and C_Map.GetMapChildrenInfo) then
+    say("this game version doesn't have the map functions needed.")
+    return
+  end
+  local out = { made = time(), size = DUMP_SIZE, zones = {}, grids = {},
+    shapes = C_Map.GetMapInfoAtPosition and true or false }
+  MarginScannerDB.mapdump = out
+  local jobs = {}
+  for _, cont in ipairs({ 1414, 1415 }) do   -- Kalimdor, Eastern Kingdoms
+    local info = C_Map.GetMapInfo(cont)
+    local inst, a = C_Map.GetWorldPosFromMapPos(cont, vec(0, 0))
+    local _, b = C_Map.GetWorldPosFromMapPos(cont, vec(1, 1))
+    if inst and a and b then
+      out.grids[cont] = { name = info and info.name, instance = inst, ax = a.x, ay = a.y, bx = b.x, by = b.y, rows = {} }
+      jobs[#jobs + 1] = cont
+      local zoneType = (Enum and Enum.UIMapType and Enum.UIMapType.Zone) or 3
+      for _, z in ipairs(C_Map.GetMapChildrenInfo(cont, zoneType, false) or {}) do
+        local _, p = C_Map.GetWorldPosFromMapPos(z.mapID, vec(0, 0))
+        local _, q = C_Map.GetWorldPosFromMapPos(z.mapID, vec(1, 1))
+        if p and q then out.zones[z.mapID] = { name = z.name, cont = cont, ax = p.x, ay = p.y, bx = q.x, by = q.y } end
+      end
+    end
+  end
+  if #jobs == 0 then say("could not read the continents.") return end
+  if not out.shapes then say("note: zone shapes aren't available, so only zone rectangles are saved.") end
+  say("mapping zones in the background (under a minute)...")
+  local ji, row, col, cur = 1, 0, 0, {}
+  local ticker
+  ticker = C_Timer.NewTicker(0.02, function()
+    local done = 0
+    while done < DUMP_PER_TICK do
+      local cont = jobs[ji]
+      if not cont or not out.shapes then
+        ticker:Cancel()
+        local n = 0
+        for _ in pairs(out.zones) do n = n + 1 end
+        say(string.format("map dump finished: %d zones. Type /reload, then send Margin your MarginScanner.lua.", n))
+        return
+      end
+      local g = out.grids[cont]
+      if row >= DUMP_SIZE then
+        ji, row, col = ji + 1, 0, 0
+      elseif col >= DUMP_SIZE then
+        g.rows[row + 1] = table.concat(cur, ",")
+        wipe(cur)
+        row, col = row + 1, 0
+      else
+        local z = zoneAt(cont, (col + 0.5) / DUMP_SIZE, (row + 0.5) / DUMP_SIZE)
+        local last = cur[#cur]
+        local lz, ln = nil, nil
+        if last then lz, ln = last:match("^(%d+)%*(%d+)$") end
+        if lz and tonumber(lz) == z then cur[#cur] = z .. "*" .. (tonumber(ln) + 1) else cur[#cur + 1] = z .. "*1" end
+        col = col + 1
+      end
+      done = done + 1
+    end
+  end)
+end

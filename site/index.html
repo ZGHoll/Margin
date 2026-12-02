@@ -394,6 +394,15 @@
   .bestuse small { display: block; font-weight: 400; font-size: 0.76rem; color: var(--faint); }
   .bestuse small.pos { color: var(--pos); }
   .field input[type=text] { font: inherit; font-size: 0.92rem; color: var(--text); background: var(--bg1); border: 1px solid var(--line2); border-radius: 8px; padding: 8px 10px; width: 100%; min-height: 38px; }
+  .route-row { cursor: pointer; }
+  .route-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding: 12px 4px 16px; }
+  .route-map { width: 100%; aspect-ratio: 3 / 2; background: var(--bg1); border: 1px solid var(--line); border-radius: 10px; }
+  .route-map .land { fill: var(--panel2); }
+  .route-map .path { fill: none; stroke: var(--gold); stroke-width: 0.5; stroke-linejoin: round; }
+  .route-map .wp { fill: var(--bg0); stroke: var(--gold); stroke-width: 0.35; }
+  .route-map .wpn { fill: var(--text); font: 1.6px var(--sans); text-anchor: middle; dominant-baseline: central; }
+  .route-detail textarea { width: 100%; min-height: 150px; background: var(--bg1); color: var(--text); border: 1px solid var(--line); border-radius: 8px; font: 0.78rem ui-monospace, monospace; padding: 8px; }
+  @media (max-width: 720px) { .route-detail { grid-template-columns: 1fr; } }
   .session-add { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto auto; gap: 10px; align-items: end; margin: 8px 0 4px; }
   .session-add .navbtn { min-height: 38px; }
   .session-add.save { grid-template-columns: minmax(0, 2fr) auto auto; }
@@ -680,6 +689,17 @@
     <p class="lead">Prices are for the auction house chosen above, most valuable first. "Best use" checks whether smelting or a simple recipe (the item plus vendor-bought extras) pays more than selling the item raw, after the auction house cut.</p>
     <div id="gatherBody"></div>
     <p class="hint">"Thin market" means fewer than 3 are listed, so the price may not hold. Smelting skill numbers come from Vanilla and are unconfirmed for Forever (shown with a ?). The trend compares today's price with the last 7 days.</p>
+
+    <div id="routesWrap" hidden>
+      <h2 class="sub-h" style="margin-top:30px">Farm routes</h2>
+      <p class="lead">A gathering loop for each zone, valued at the auction house chosen above. Click a route for its map and waypoints (with TomTom commands to paste in game).</p>
+      <div class="toolbar four gtools">
+        <label class="field">Profession <select id="rProf"><option value="">Both</option><option>Herbalism</option><option>Mining</option></select></label>
+        <label class="field">Your skill <input id="rSkill" type="number" min="1" max="300" placeholder="Any"></label>
+      </div>
+      <div id="routesBody"></div>
+      <p class="hint">Estimates: a normal mount, 4 seconds per node, and a share of nodes taken by other players. Your own numbers will differ; Margin Tools measures them. Spawn points come from CMaNGOS classic-db (GPL-3.0); the zone map was recorded in WoW Forever.</p>
+    </div>
 
     <h2 class="sub-h" style="margin-top:30px">Farming session calculator</h2>
     <p class="lead">Add up what you gathered and how long it took to see what your session was worth per hour. Save sessions to compare farming spots.</p>

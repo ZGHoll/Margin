@@ -413,6 +413,34 @@
     return { sections: sections };
   }
 
+  // Farm routes (routes.json from routes/build_routes.py): value each route at the chosen house.
+  // Returns [{ route, perNode (copper after the cut), perHour, unpriced: [names] }], best gold per hour first.
+  function routeRows(routesData, data, s, prof, skill) {
+    var out = [];
+    ((routesData && routesData.routes) || []).forEach(function (r) {
+      if (prof && r.profession !== prof) return;
+      if (skill > 0 && r.skill > skill) return;
+      var perNode = 0, unpriced = [];
+      Object.keys(r.mix || {}).forEach(function (nodeName) {
+        var info = routesData.nodes[nodeName];
+        if (!info) return;
+        var found = priceFor(data, s.house, info.item, s.gBasis, false);
+        if (!found) { unpriced.push(nodeName); return; }
+        perNode += r.mix[nodeName] * info.yield * found.price * (1 - s.gCut);
+      });
+      out.push({ route: r, perNode: perNode, perHour: perNode * r.nodes_per_hour, unpriced: unpriced });
+    });
+    out.sort(function (a, b) { return b.perHour - a.perHour; });
+    return out;
+  }
+
+  // TomTom commands for a route's waypoints.
+  function tomtomLines(r) {
+    return r.waypoints.map(function (w, i) {
+      return "/way " + r.zone + " " + w[0].toFixed(1) + " " + w[1].toFixed(1) + " Margin " + (i + 1);
+    }).join("\n");
+  }
+
   // Session code from the Margin Tools addon: "MT1:<zone>:<minutes>:<id>*<qty>,<id>*<qty>,..."
   // Returns { zone, minutes, items: { id: qty } } or null when the text isn't a session code.
   function parseSessionCode(text) {
@@ -533,7 +561,7 @@
     module.exports = { computeRows: computeRows, priceFor: priceFor, formatGold: formatGold, recipesFor: recipesFor,
       findHouses: findHouses, shoppingTotals: shoppingTotals, craftVsBuyRows: craftVsBuyRows,
       sourceText: sourceText, sourceSegments: sourceSegments, npcUrl: npcUrl, consumableRows: consumableRows, consumableTotals: consumableTotals, levelingRows: levelingRows, trendFor: trendFor,
-      recentTrend: recentTrend, usageIndex: usageIndex, refineOptions: refineOptions, gatherRows: gatherRows, sessionTotals: sessionTotals, parseSessionCode: parseSessionCode,
+      recentTrend: recentTrend, usageIndex: usageIndex, refineOptions: refineOptions, gatherRows: gatherRows, sessionTotals: sessionTotals, parseSessionCode: parseSessionCode, routeRows: routeRows, tomtomLines: tomtomLines,
       flipRows: flipRows };
   }
   if (typeof document === "undefined") return;
@@ -1323,6 +1351,98 @@
       drawGather(s, ok ? h : null, h);
     });
     renderSession(s);
+    renderRoutes(s);
+  }
+
+  var routesPromise = null, routesOpen = null;
+  function loadRoutes() {
+    if (!routesPromise) {
+      routesPromise = fetch("routes.json?v=" + (data.updated || ""))
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; });
+    }
+    return routesPromise;
+  }
+
+  function routeMap(rd, r) {
+    var NS = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 100 100");
+    svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+    svg.setAttribute("class", "route-map");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "Map of the " + r.zone + " route");
+    var land = document.createElementNS(NS, "path");
+    land.setAttribute("class", "land");
+    land.setAttribute("d", ((rd.shapes || {})[String(r.zone_id)] || []).map(function (c) {
+      return "M" + c[0] + " " + c[1] + "h" + c[2] + "v" + c[3] + "h" + (-c[2]) + "z";
+    }).join(""));
+    svg.appendChild(land);
+    var path = document.createElementNS(NS, "path");
+    path.setAttribute("class", "path");
+    path.setAttribute("d", r.waypoints.map(function (w, i) { return (i ? "L" : "M") + w[0] + " " + w[1]; }).join("") + "Z");
+    svg.appendChild(path);
+    r.waypoints.forEach(function (w, i) {
+      var c = document.createElementNS(NS, "circle");
+      c.setAttribute("cx", w[0]); c.setAttribute("cy", w[1]); c.setAttribute("r", 1.4); c.setAttribute("class", "wp");
+      svg.appendChild(c);
+      var t = document.createElementNS(NS, "text");
+      t.setAttribute("x", w[0]); t.setAttribute("y", w[1]); t.setAttribute("class", "wpn");
+      t.textContent = String(i + 1);
+      svg.appendChild(t);
+    });
+    return svg;
+  }
+
+  function renderRoutes(s) {
+    loadRoutes().then(function (rd) {
+      var wrap = $("routesWrap"), box = $("routesBody");
+      if (!wrap || !box) return;
+      if (!rd || !(rd.routes || []).length) { wrap.hidden = true; return; }
+      wrap.hidden = false;
+      box.textContent = "";
+      var rows = routeRows(rd, data, s, $("rProf").value, parseInt($("rSkill").value, 10) || 0);
+      if (!rows.length) { box.appendChild(note("No routes match. Try Both professions or a higher skill.", "empty")); return; }
+      var t = makeTable([{ label: "Zone" }, { label: "Profession", hideSm: true }, { label: "Skill", num: true },
+        { label: "Est. gold per hour", num: true }, { label: "Nodes per hour", num: true, hideSm: true }, { label: "Main nodes", hideSm: true }]);
+      rows.slice(0, 12).forEach(function (x) {
+        var r = x.route;
+        var main = Object.keys(r.mix).slice(0, 3).map(function (n) { return n + " " + Math.round(r.mix[n] * 100) + "%"; }).join(", ");
+        var tr = addRow(t, [r.zone, r.profession, r.skill, el("span", formatGold(x.perHour), "pos"), r.nodes_per_hour, main]);
+        tr.className = "route-row";
+        tr.title = "Click for the map and waypoints";
+        tr.addEventListener("click", function () {
+          var next = tr.nextSibling;
+          if (next && next.classList && next.classList.contains("route-detail-row")) { next.remove(); routesOpen = null; return; }
+          routesOpen = r.id;
+          var dtr = el("tr", null, "route-detail-row");
+          var td = el("td");
+          td.colSpan = 6;
+          var d = el("div", null, "route-detail");
+          d.appendChild(routeMap(rd, r));
+          var side = el("div");
+          side.appendChild(el("p", r.waypoints.length + " waypoints, a " + Math.round(r.length) + "-yard loop (about " + r.loop_minutes +
+            " minutes). Worth about " + formatGold(x.perNode) + " per node here." +
+            (r.skill_all > r.skill ? " Some nodes need skill " + r.skill_all + "." : ""), "hint"));
+          if (x.unpriced.length) side.appendChild(note("Not listed at this house, counted as 0: " + x.unpriced.join(", ") + ".", "warn"));
+          var ta = el("textarea");
+          ta.readOnly = true;
+          ta.value = tomtomLines(r);
+          ta.setAttribute("aria-label", "TomTom waypoint commands");
+          side.appendChild(el("label", "TomTom waypoints (paste the lines in game chat one at a time, or use a macro)", "field"));
+          side.appendChild(ta);
+          side.appendChild(button("Copy waypoints", "navbtn", function (e) {
+            ta.select();
+            try { navigator.clipboard.writeText(ta.value); e.target.textContent = "Copied"; } catch (err) { document.execCommand("copy"); }
+          }));
+          d.appendChild(side);
+          td.appendChild(d);
+          dtr.appendChild(td);
+          tr.parentNode.insertBefore(dtr, tr.nextSibling);
+        });
+      });
+      box.appendChild(t.wrap);
+    });
   }
 
   function drawGather(s, hist, anyHist) {
@@ -1510,6 +1630,8 @@
     });
     ["gSection", "gBasis", "gAh"].forEach(function (id) { $(id).addEventListener("change", render); });
     $("gSearch").addEventListener("input", render);
+    $("rProf").addEventListener("change", render);
+    $("rSkill").addEventListener("input", render);
   }
 
   // ---- section: Vendor Flips

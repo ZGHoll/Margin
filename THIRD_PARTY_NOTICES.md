@@ -43,3 +43,12 @@ Creature names and zones for "Drops from" entries come from the same sources abo
 ## Wowhead (links only)
 
 NPC names in "Where to get it" link to the matching page in Wowhead's WoW Forever database (wowhead.com/forever). Margin only links to those pages; it does not copy or fetch any Wowhead content. Margin is not affiliated with or endorsed by Wowhead.
+
+## CMaNGOS classic-db (herb and ore spawn points for Farm routes)
+
+`routes/node_spawns.json` (where herb and ore nodes can appear, and how often a spot has a node) is derived
+from the gameobject and pool tables of [CMaNGOS classic-db](https://github.com/cmangos/classic-db)
+(`ClassicDB_1_12_1_z2815`), licensed under the GNU GPL v3.0. The routes on the site and in Margin Tools are
+built from it, so they are shared under the same licence. Credit goes to the CMaNGOS contributors.
+World of Warcraft names and game data belong to Blizzard Entertainment. The zone map used to sort spawn points
+into zones was recorded in WoW Forever with Margin Tools (`/margin mapdump`).
