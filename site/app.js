@@ -1054,7 +1054,7 @@
 
       var nameCell = el("td");
       var nameInfo = nameBlock(r.name, r.itemId);
-      nameCell.appendChild(withIcon(r.itemId, qualityOf(r.itemId), nameInfo, r.name));
+      nameCell.appendChild(withIcon(r.itemId, qualityOf(r.itemId), nameInfo, r.name, iconFor(s.profession)));
       var sub = [r.tierLabel, skillText(r)].filter(Boolean).join(" · ");
       if (sub) nameInfo.appendChild(el("div", sub, "rtier"));
       if (r.status !== "ok") nameInfo.appendChild(el("div", r.status, "warn"));
@@ -1210,7 +1210,7 @@
       var name = nameBlock(r.name, r.itemId);
       var cvbSub = [r.tierLabel, skillText(r)].filter(Boolean).join(" · ");
       if (cvbSub) name.appendChild(el("div", cvbSub, "rtier"));
-      addRow(t, [withIcon(r.itemId, qualityOf(r.itemId), name, r.name), formatGold(r.craft), formatGold(r.buy), el("span", formatGold(r.save), r.save >= 0 ? "pos" : "neg"), pct(r.pct)]);
+      addRow(t, [withIcon(r.itemId, qualityOf(r.itemId), name, r.name, iconFor(s.profession)), formatGold(r.craft), formatGold(r.buy), el("span", formatGold(r.save), r.save >= 0 ? "pos" : "neg"), pct(r.pct)]);
     });
     box.appendChild(t.wrap);
   }
@@ -1259,7 +1259,7 @@
       var name = nameBlock(r.name, r.itemId);
       var sub = [r.tierLabel, skillText(r)].filter(Boolean).join(" · ") + (r.sellable ? "" : ((r.tierLabel || r.skill) ? " - " : "") + "no auction price, counted as not resellable");
       if (sub) name.appendChild(el("div", sub, "rtier"));
-      addRow(t, [withIcon(r.itemId, qualityOf(r.itemId), name, r.name), formatGold(r.cost), r.sellable ? formatGold(r.resale) : "-", el("span", formatGold(r.net), r.net <= 0 ? "pos" : "")]);
+      addRow(t, [withIcon(r.itemId, qualityOf(r.itemId), name, r.name, iconFor(s.profession)), formatGold(r.cost), r.sellable ? formatGold(r.resale) : "-", el("span", formatGold(r.net), r.net <= 0 ? "pos" : "")]);
     });
     box.appendChild(t.wrap);
   }
@@ -1478,17 +1478,23 @@
     return q === undefined ? (fallback === undefined ? 1 : fallback) : q;
   }
   // Icon square with a border in the item's quality colour, then the given content. Sorting uses the name.
-  function withIcon(id, quality, content, sortName) {
+  // fallbackSvg: shown when the item has no icon yet (recipes use their profession's icon).
+  function withIcon(id, quality, content, sortName, fallbackSvg) {
     var wrap = el("div", null, "nm");
     if (sortName) wrap.setAttribute("data-sort-text", sortName);
     var box = el("span", null, "ii q" + Math.max(0, Math.min(5, quality)) + "b");
     var path = id ? iconData.icons[String(id)] : null;
+    function fallback() {
+      if (!fallbackSvg) return;
+      box.innerHTML = fallbackSvg;   // our own SVG from ICONS, never data from elsewhere
+      box.classList.add("ii-prof");
+    }
     if (path && /^https:\/\/render\.worldofwarcraft\.com\//.test(iconData.host)) {
       var img = document.createElement("img");
       img.src = iconData.host + path; img.alt = ""; img.loading = "lazy"; img.decoding = "async";
-      img.addEventListener("error", function () { img.remove(); });
+      img.addEventListener("error", function () { img.remove(); fallback(); });
       box.appendChild(img);
-    }
+    } else fallback();
     wrap.appendChild(box);
     wrap.appendChild(content);
     return wrap;
