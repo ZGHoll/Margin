@@ -1901,20 +1901,21 @@
       if (flips.left > 0) info += " Vendor prices are known for " + flips.known + " of " + flips.seen + " items seen on the auction houses so far; more are looked up every hour, so this list will grow.";
       box.appendChild(note(info));
 
-      box.appendChild(el("h2", "Vendor flips", "group-h"));
+      var vendorBox = el("div"), marketBox = el("div");
+      vendorBox.appendChild(el("h2", "Vendor flips", "group-h"));
       var game = flips.game || {};
       if (game.items > 0) {
-        box.appendChild(note("Buy the listing, then sell the item to any vendor. Vendor prices are read from the game itself for " + game.confirmed.toLocaleString() +
+        vendorBox.appendChild(note("Buy the listing, then sell the item to any vendor. Vendor prices are read from the game itself for " + game.confirmed.toLocaleString() +
           " items" + (game.scanned ? " (game scan from " + new Date(game.scanned * 1000).toLocaleDateString() + ")" : "") + "." +
           (game.confirmed_only ? " Only items with a checked price are listed." : " Items marked \"not checked in game\" use Blizzard's web data, which is wrong for some items.") +
           (game.missing > 0 ? " " + game.missing.toLocaleString() + " items on the auction houses aren't in the game scan yet." : "")));
       } else {
-        box.appendChild(note("Buy the listing, then sell the item to any vendor. Vendor prices come from Blizzard's data for WoW Forever, which is wrong for some items, so check what a vendor pays in game (hover the item at a vendor) before buying.", "warn"));
+        vendorBox.appendChild(note("Buy the listing, then sell the item to any vendor. Vendor prices come from Blizzard's data for WoW Forever, which is wrong for some items, so check what a vendor pays in game (hover the item at a vendor) before buying.", "warn"));
       }
-      (flips.no_vendor || []).forEach(function (text) { box.appendChild(note("Left out: " + text)); });
-      box.appendChild(el("h3", "Right now", "sub-h"));
+      (flips.no_vendor || []).forEach(function (text) { vendorBox.appendChild(note("Left out: " + text)); });
+      vendorBox.appendChild(el("h3", "Right now", "sub-h"));
       if (!res.now.length) {
-        box.appendChild(note("No listings below vendor price at this house in the last snapshot" + (s.fMin || s.fSearch ? " with these filters." : "."), "empty"));
+        vendorBox.appendChild(note("No listings below vendor price at this house in the last snapshot" + (s.fMin || s.fSearch ? " with these filters." : "."), "empty"));
       } else {
         var t = makeTable([{ label: "Item" }, { label: "Profit", num: true }, { label: "Cost", num: true, hideSm: true },
           { label: "Vendor pays", num: true, hideSm: true }, { label: "On the AH for", hideSm: true }]);
@@ -1928,29 +1929,29 @@
           addRow(t, [withIcon(r.id, r.quality, name, r.name, KIND_ICONS.coin), el("span", formatGold(r.profit), "pos"), formatGold(r.buyout), formatGold(r.vendor),
             age < 1800 ? "New this hour" : agoText(age * 1000).replace(" ago", "").replace(" minutes", " min")]);
         });
-        box.appendChild(t.wrap);
+        vendorBox.appendChild(t.wrap);
       }
 
-      box.appendChild(el("h3", "Keeps showing up cheap", "sub-h"));
+      vendorBox.appendChild(el("h3", "Keeps showing up cheap", "sub-h"));
       if (!res.repeat.length) {
-        box.appendChild(note("Items seen below vendor price in at least 3 hourly snapshots over the last " + (flips.repeat_days || 7) + " days show here. This list builds up over a few days.", "empty"));
+        vendorBox.appendChild(note("Items seen below vendor price in at least 3 hourly snapshots over the last " + (flips.repeat_days || 7) + " days show here. This list builds up over a few days.", "empty"));
       } else {
         var rt = makeTable([{ label: "Item" }, { label: "Times seen", num: true }, { label: "Best profit", num: true }, { label: "Last seen", hideSm: true }]);
         res.repeat.forEach(function (r) {
           addRow(rt, [withIcon(r.id, r.quality, itemLink(r), r.name, KIND_ICONS.coin), r.times, el("span", formatGold(r.best), "pos"), agoText(Date.now() - r.lastSeen * 1000)]);
         });
-        box.appendChild(rt.wrap);
-        box.appendChild(note("Worth checking at the auction house even when they are not on the list right now."));
+        vendorBox.appendChild(rt.wrap);
+        vendorBox.appendChild(note("Worth checking at the auction house even when they are not on the list right now."));
       }
 
       // ---- market flips: far below the item's normal price, to resell at the auction house
-      box.appendChild(el("h2", "Market flips", "group-h"));
+      marketBox.appendChild(el("h2", "Market flips", "group-h"));
       var m = flips.market || {};
       var st = m.status || {};
-      box.appendChild(note("Listings at least " + (st.min_discount || 40) + "% below what the item normally sells for at this house, to buy and list again. " +
+      marketBox.appendChild(note("Listings at least " + (st.min_discount || 40) + "% below what the item normally sells for at this house, to buy and list again. " +
         "Riskier than vendor flips: the profit assumes it sells at its normal price, after the " + Math.round(cut * 100) + "% auction house cut. Deposits are not included."));
       if (!m.status) {
-        box.appendChild(note("Margin is starting to learn each item's normal price. Market flips appear here after a few days of price history.", "empty"));
+        marketBox.appendChild(note("Margin is starting to learn each item's normal price. Market flips appear here after a few days of price history.", "empty"));
       } else if (!res.market.length) {
         var learningDays = (Date.now() / 1000 - st.started) / 86400;
         var readyAt = new Date((st.started + (st.min_days || 2) * 86400) * 1000);
@@ -1962,7 +1963,7 @@
             " days of history before Margin knows its normal price, so market flips start showing up around " + readyAt.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }) + "."
           : "Nothing at this house is " + (st.min_discount || 40) + "% or more below its normal price in the last snapshot" + (s.fMin || s.fSearch ? " with these filters" : "") +
             ". Normal prices are known for " + st.ready.toLocaleString() + " items so far."));
-        box.appendChild(box2);
+        marketBox.appendChild(box2);
       } else {
         var mt = makeTable([{ label: "Item" }, { label: "Est. profit", num: true }, { label: "Below normal", num: true, hideSm: true },
           { label: "Cost", num: true, hideSm: true }, { label: "Normally each", num: true, hideSm: true }]);
@@ -1974,9 +1975,12 @@
             Math.round(r.below * 100) + "% below · usually " + Math.round(r.listings) + " listed" + md.versions, "rtier"));
           addRow(mt, [withIcon(r.id, r.quality, name, r.name, KIND_ICONS.coin), el("span", formatGold(r.profit), "pos"), Math.round(r.below * 100) + "%", formatGold(r.buyout), formatGold(r.normal)]);
         });
-        box.appendChild(mt.wrap);
-        box.appendChild(note("\"Normally\" is a rolling average of the item's typical listing price at this house over the last few days. Check the auction house before you buy a lot."));
+        marketBox.appendChild(mt.wrap);
+        marketBox.appendChild(note("\"Normally\" is the item's usual market price at this house over the last few days: the price at which its cheapest fifth of listings sell, so listings asking far more don't count. Check the auction house before you buy a lot."));
       }
+      // Market flips come first when this house has some; otherwise vendor flips lead.
+      if (res.market.length) { box.appendChild(marketBox); box.appendChild(vendorBox); }
+      else { box.appendChild(vendorBox); box.appendChild(marketBox); }
     });
   }
 
