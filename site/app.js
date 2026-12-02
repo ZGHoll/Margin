@@ -450,24 +450,55 @@
     function keep(row) { return !q || row.name.toLowerCase().indexOf(q) !== -1; }
     var now = (house.now || []).map(function (r) {
       var i = info(r[0]);
+      var each = r[2] / Math.max(r[1], 1) / 10000;
       return { id: r[0], name: i.name, quality: i.quality, qty: r[1], buyout: r[2] / 10000, vendorEach: r[3] / 10000,
-               vendor: r[3] * r[1] / 10000, profit: (r[3] * r[1] - r[2]) / 10000, firstSeen: r[4], confirmed: r[5] === 1 };
+               vendor: r[3] * r[1] / 10000, profit: (r[3] * r[1] - r[2]) / 10000, firstSeen: r[4], confirmed: r[5] === 1,
+               minEach: each, maxEach: each, versions: versionSet(r[6]) };
     }).filter(function (r) { return r.profit * 10000 >= (minProfitCopper || 0) && keep(r); });
     now.sort(function (a, b) { return b.profit - a.profit; });
     var repeat = (house.repeat || []).map(function (r) {
       var i = info(r[0]);
       return { id: r[0], name: i.name, quality: i.quality, times: r[1], lastSeen: r[2], best: r[3] / 10000 };
     }).filter(function (r) { return r.best * 10000 >= (minProfitCopper || 0) && keep(r); });
-    now = groupListings(now, function (g, r) { g.vendor += r.vendor; g.firstSeen = Math.min(g.firstSeen, r.firstSeen); g.confirmed = g.confirmed && r.confirmed; });
+    now = groupListings(now, function (g, r) { g.vendor += r.vendor; g.firstSeen = Math.min(g.firstSeen, r.firstSeen); g.confirmed = g.confirmed && r.confirmed; mergeEach(g, r); });
     var marketHouse = (flips && flips.market && flips.market.houses && flips.market.houses[key]) || [];
     var market = marketHouse.map(function (r) {
       var i = info(r[0]);
       var normal = r[3] / 10000, buyout = r[2] / 10000;
+      var each = buyout / Math.max(r[1], 1);
       return { id: r[0], name: i.name, quality: i.quality, qty: r[1], buyout: buyout, normal: normal, listings: r[4],
-               below: 1 - buyout / r[1] / normal, profit: r[1] * normal * (1 - (cut || 0)) - buyout };
+               below: 1 - buyout / r[1] / normal, profit: r[1] * normal * (1 - (cut || 0)) - buyout,
+               minEach: each, maxEach: each, versions: versionSet(r[5]) };
     }).filter(function (r) { return r.profit * 10000 >= (minProfitCopper || 0) && keep(r); });
-    market = groupListings(market, function (g, r) { g.below = Math.max(g.below, r.below); });
+    market = groupListings(market, function (g, r) { g.below = Math.max(g.below, r.below); mergeEach(g, r); });
     return { now: now, repeat: repeat, market: market };
+  }
+
+  // A listing's version (random bonus such as "of the Monkey"), as a set so grouped rows can count them.
+  function versionSet(v) { var o = {}; if (v) o[v] = 1; return o; }
+  function mergeEach(g, r) {
+    g.minEach = Math.min(g.minEach, r.minEach);
+    g.maxEach = Math.max(g.maxEach, r.maxEach);
+    g.versions = Object.assign({}, g.versions, r.versions);
+  }
+  // Exact coins: 1g 15s 85c (formatGold rounds to two decimals of gold, which hides silver and copper).
+  function formatCoins(g) {
+    if (g === null || g === undefined) return "-";
+    var c = Math.round(Math.abs(g) * 10000), out = [];
+    if (c >= 10000) out.push(Math.floor(c / 10000).toLocaleString() + "g");
+    if (c % 10000 >= 100) out.push(Math.floor(c % 10000 / 100) + "s");
+    if (c % 100 || !out.length) out.push(c % 100 + "c");
+    return (g < 0 ? "-" : "") + out.join(" ");
+  }
+  // "at 1g 03s each" or "at 1g 03s to 1g 07s each", plus a note for random-bonus items.
+  function listingDetail(r) {
+    var each = r.minEach === r.maxEach || Math.round(r.minEach * 10000) === Math.round(r.maxEach * 10000)
+      ? formatCoins(r.minEach) : formatCoins(r.minEach) + " to " + formatCoins(r.maxEach);
+    var head = r.count > 1 ? r.count + " listings (" + r.qty + " items) at " + each + " each"
+      : (r.qty > 1 ? r.qty + " for " + each + " each" : "listed for " + each);
+    var n = Object.keys(r.versions || {}).length;
+    var versions = n ? " · random-bonus item: in game it shows as \"" + r.name + " of …\"" + (n > 1 ? " (" + n + " different versions)" : "") : "";
+    return { head: head, versions: versions };
   }
 
   // Several listings of the same item become one row: listings counted, quantities, costs and profits added up.
@@ -1485,8 +1516,9 @@
         res.now.forEach(function (r) {
           var name = el("div");
           name.appendChild(itemLink(r));
-          name.appendChild(el("div", (r.count > 1 ? r.count + " listings (" + r.qty + " items), buy all for " : (r.qty > 1 ? r.qty + " x, buy for " : "buy for ")) +
-            formatGold(r.buyout) + ", vendor pays " + formatGold(r.vendor) + (r.confirmed ? "" : " (not checked in game)"), "rtier"));
+          var d = listingDetail(r);
+          name.appendChild(el("div", d.head + " · vendor pays " + formatCoins(r.vendorEach) + " each" + (r.count > 1 || r.qty > 1 ? " · buy all for " + formatGold(r.buyout) : "") +
+            d.versions + (r.confirmed ? "" : " (vendor price not checked in game)"), "rtier"));
           var age = Date.now() / 1000 - r.firstSeen;
           addRow(t, [name, el("span", formatGold(r.profit), "pos"), formatGold(r.buyout), formatGold(r.vendor),
             age < 1800 ? "New this hour" : agoText(age * 1000).replace(" ago", "").replace(" minutes", " min")]);
@@ -1532,9 +1564,9 @@
         res.market.forEach(function (r) {
           var name = el("div");
           name.appendChild(itemLink(r));
-          name.appendChild(el("div", (r.count > 1 ? r.count + " listings (" + r.qty + " items), buy all for " : (r.qty > 1 ? r.qty + " x, buy for " : "buy for ")) +
-            formatGold(r.buyout) + ", normally " + formatGold(r.normal) + " each, " +
-            Math.round(r.below * 100) + "% below · usually " + Math.round(r.listings) + " listed", "rtier"));
+          var md = listingDetail(r);
+          name.appendChild(el("div", md.head + " · normally " + formatCoins(r.normal) + " each, " +
+            Math.round(r.below * 100) + "% below · usually " + Math.round(r.listings) + " listed" + md.versions, "rtier"));
           addRow(mt, [name, el("span", formatGold(r.profit), "pos"), Math.round(r.below * 100) + "%", formatGold(r.buyout), formatGold(r.normal)]);
         });
         box.appendChild(mt.wrap);

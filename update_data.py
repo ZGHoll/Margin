@@ -391,22 +391,41 @@ def summarize_house(house_data, commodity_data, wanted_ids):
     return result
 
 
+AUCTION_ITEM_FIELDS = {}  # field name -> how many listings had it (to learn how Forever marks random-bonus items)
+
+
+def listing_variant(item):
+    """Which version of an item a listing is: random bonus ("rand"), bonus lists or modifiers. "" for a plain item."""
+    parts = []
+    if item.get("rand"):
+        parts.append(f"r{item['rand']}")
+    if item.get("bonus_lists"):
+        parts.append("b" + ".".join(str(b) for b in item["bonus_lists"]))
+    for mod in item.get("modifiers") or []:
+        if isinstance(mod, dict) and mod.get("type") in (9, 10, 24, 28):  # level/version modifiers only
+            parts.append(f"m{mod.get('type')}={mod.get('value')}")
+    return "|".join(parts)
+
+
 def collect_listings(house_data, commodity_data):
-    """Every listing with a buyout, as compact rows: (auction id, item id, quantity, total buyout in copper)."""
+    """Every listing with a buyout, as compact rows: (auction id, item id, quantity, total buyout in copper, version)."""
     rows = []
     auctions = (house_data or {}).get("auctions")
     for auction in auctions if isinstance(auctions, list) else []:
-        item_id = (auction.get("item") or {}).get("id")
+        item = auction.get("item") or {}
+        for field in item:
+            AUCTION_ITEM_FIELDS[field] = AUCTION_ITEM_FIELDS.get(field, 0) + 1
+        item_id = item.get("id")
         buyout = auction.get("buyout")
         if item_id and buyout:
-            rows.append((auction.get("id") or 0, item_id, auction.get("quantity") or 1, int(buyout)))
+            rows.append((auction.get("id") or 0, item_id, auction.get("quantity") or 1, int(buyout), listing_variant(item)))
     commodities = (commodity_data or {}).get("auctions")
     for auction in commodities if isinstance(commodities, list) else []:
         item_id = (auction.get("item") or {}).get("id")
         unit_price = auction.get("unit_price")
         quantity = auction.get("quantity") or 1
         if item_id and unit_price:
-            rows.append((auction.get("id") or 0, item_id, quantity, int(unit_price) * quantity))
+            rows.append((auction.get("id") or 0, item_id, quantity, int(unit_price) * quantity, ""))
     return rows
 
 
@@ -787,7 +806,7 @@ def find_flips(listings, items, settings):
     new_first_seen, houses, used_items, total = {}, {}, set(), 0
     for key, rows in listings.items():
         found, best_by_item = [], {}
-        for auction_id, item_id, quantity, buyout in rows:
+        for auction_id, item_id, quantity, buyout, variant in rows:
             info = items.get(str(item_id))
             if not info or not info[0]:
                 continue
@@ -800,7 +819,7 @@ def find_flips(listings, items, settings):
             seen_key = f"{key}:{auction_id}:{item_id}"
             seen = first_seen.get(seen_key, now)
             new_first_seen[seen_key] = seen
-            found.append([item_id, quantity, buyout, info[0], seen, 1 if confirmed else 0])
+            found.append([item_id, quantity, buyout, info[0], seen, 1 if confirmed else 0, variant])
             best_by_item[item_id] = max(best_by_item.get(item_id, 0), profit)
         total += len(found)
         found.sort(key=lambda r: -(r[3] * r[1] - r[2]))
@@ -850,7 +869,7 @@ def market_snapshot(rows):
     """Per item in one house: (median unit price of its listings in copper, number of listings).
     The median counts each listing once, so one big cheap stack cannot drag the normal price down."""
     per_item = {}
-    for _, item_id, quantity, buyout in rows:
+    for _, item_id, quantity, buyout, *_ in rows:
         per_item.setdefault(item_id, []).append(buyout / max(quantity, 1))
     out = {}
     for item_id, units in per_item.items():
@@ -883,7 +902,7 @@ def market_flips(listings, items, config, settings):
     for key, rows in listings.items():
         cut = house_cut(key, default_cut)
         found = []
-        for auction_id, item_id, quantity, buyout in rows:
+        for auction_id, item_id, quantity, buyout, variant in rows:
             entry = known.get(f"{key}:{item_id}")
             if not entry:
                 continue
@@ -896,11 +915,11 @@ def market_flips(listings, items, config, settings):
             profit = quantity * typical * (1 - cut) - buyout
             if profit < min_profit:
                 continue
-            found.append([item_id, quantity, buyout, int(round(typical)), round(avg_listings, 1), int(profit)])
+            found.append([item_id, quantity, buyout, int(round(typical)), round(avg_listings, 1), int(profit), variant])
         found.sort(key=lambda r: -r[5])
         deals_total += len(found)
         if found:
-            houses[key] = [r[:5] for r in found[:per_house]]
+            houses[key] = [r[:5] + [r[6]] for r in found[:per_house]]
 
     # Learn from this run: at most once per half hour, so hand-started runs do not count twice.
     if now - last_run >= 1800:
@@ -937,8 +956,12 @@ def build_flips(token, region, config, listings, updated):
         return
     counts = {}
     for rows in listings.values():
-        for _, item_id, _, _ in rows:
-            counts[item_id] = counts.get(item_id, 0) + 1
+        for row in rows:
+            counts[row[1]] = counts.get(row[1], 0) + 1
+    if AUCTION_ITEM_FIELDS:
+        varied = sum(1 for rows in listings.values() for row in rows if row[4])
+        print("Auction data: item fields seen: " + ", ".join(f"{k} ({v})" for k, v in sorted(AUCTION_ITEM_FIELDS.items()))
+              + f". {varied} listings are a specific version of an item (random bonus or similar).")
     # Most-listed items are looked up first; the rest follow over the next runs.
     item_ids = sorted(counts, key=lambda i: -counts[i])
     try:
