@@ -321,12 +321,11 @@
   .support p { text-align: left; }
   .support h2 { text-align: center; margin: 2px 0 10px; }
   .thanks-card { display: flex; flex-direction: column; }
-  .thanks { list-style: none; padding: 0 !important; margin: 0; flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; text-align: center; }
-  .about-grid .thanks li { margin: 0; padding: 12px 4px; font-size: 1rem; border-bottom: 1px solid var(--line); }
-  .thanks li:last-child { border-bottom: 0; }
-  .thanks b { color: var(--gold-hi); }
-  .thanks b.who { display: block; font-size: 1.1rem; }
-  .thanks span { display: block; margin-top: 2px; color: var(--muted); font-size: 0.86rem; }
+  .thanks { list-style: none; padding: 0 !important; margin: 10px 0 0; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .about-grid .thanks li { margin: 0; padding: 9px 12px; font-size: .92rem; color: var(--body2); border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.03); }
+  .about-grid .thanks li.first { border-color: var(--gold-lo); background: rgba(214, 178, 106, 0.08); }
+  .thanks b { color: var(--gold-hi); font-weight: 600; }
+  .thanks span { display: block; margin-top: 1px; color: var(--faint); font-size: .78rem; }
   .more-wrap { text-align: center; margin: 16px 0 6px; }
   .more-wrap p { margin: 0 0 10px; color: var(--muted); font-size: .88rem; }
   .more-btn { padding: 9px 18px; border-radius: 8px; border: 1px solid var(--gold-hi); background: rgba(255,255,255,.04); color: var(--gold-hi); font: inherit; font-weight: 600; cursor: pointer; }
@@ -735,8 +734,9 @@
       </div>
       <div class="panel thanks-card">
         <h2>Special thanks</h2>
+        <p>Margin wouldn't exist without these folks.</p>
         <ul class="thanks" id="thanksList">
-          <li><b class="who">Steffanie</b><span>My fiancée and lifelong gaming partner</span></li>
+          <li class="first"><b class="who">Steffanie</b><span>My fiancée and lifelong gaming partner</span></li>
           <li>My friends at <b>&lt;Aggressive Lusting&gt;</b></li>
           <li>My friends at <b>&lt;Casual at Best&gt;</b></li>
           <li>All the random PUGs I've had before</li>
