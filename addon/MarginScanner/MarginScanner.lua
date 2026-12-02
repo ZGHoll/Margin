@@ -65,26 +65,109 @@ local function saveSkill(key, profession, rank, source, name)
   return true
 end
 
--- Recipe items say "Requires Tailoring (150)" in their tooltip. A tooltip that is still loading
--- ("Retrieving item information") may not have that line yet, so try again a couple of times.
-local function scanRecipeTooltip(id, itemName, tries)
+-- Recipe items say "Requires Tailoring (150)" in their tooltip. Reading them in the middle of the item scan
+-- did not work (the tooltips were still loading), so recipe items are queued during the scan and read
+-- afterwards in a slower pass, a few at a time, retrying the ones that are still loading.
+local recipeQueue, recipeRunning = {}, false
+local recipeStats = { found = 0, none = 0, pending = 0, total = 0 }
+
+local function clean(text)
+  return text and text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") or nil
+end
+
+-- The tooltip's lines for an item: from C_TooltipInfo when the game has it, otherwise from the hidden tooltip.
+local function tooltipLines(id)
+  local lines = {}
+  if C_TooltipInfo and C_TooltipInfo.GetItemByID then
+    local data = C_TooltipInfo.GetItemByID(id)
+    if data and data.lines then
+      for _, line in ipairs(data.lines) do
+        if TooltipUtil and TooltipUtil.SurfaceArgs then pcall(TooltipUtil.SurfaceArgs, line) end
+        lines[#lines + 1] = clean(line.leftText)
+      end
+      if #lines > 0 then return lines end
+    end
+  end
   tip:ClearLines()
   tip:SetOwner(WorldFrame, "ANCHOR_NONE")
   tip:SetItemByID(id)
-  for i = 2, tip:NumLines() do
+  for i = 1, tip:NumLines() do
     local line = _G["MarginScannerTooltipTextLeft" .. i]
-    local text = line and line:GetText()
-    local profession, rank = text and text:match("^Requires (.+) %((%d+)%)$")
-    if profession and PROFESSIONS[profession] then
-      -- "Pattern: Brown Linen Robe" -> "Brown Linen Robe" (the site matches on the recipe name)
-      local recipe = (itemName or ""):gsub("^[^:]+:%s*", "")
-      saveSkill("n:" .. recipe:lower(), profession, tonumber(rank), "item", recipe)
-      return
+    lines[#lines + 1] = clean(line and line:GetText())
+  end
+  return lines
+end
+
+-- "found" (saved), "none" (loaded, but no profession line) or "pending" (still loading).
+local function readRecipe(id, itemName)
+  local lines, loading = tooltipLines(id), false
+  for i = 2, #lines do
+    local text = lines[i]
+    if text then
+      if text:find("Retrieving item information", 1, true) then loading = true end
+      local profession, rank = text:match("^Requires (.+) %((%d+)%)$")
+      if profession and PROFESSIONS[profession] then
+        -- "Pattern: Brown Linen Robe" -> "Brown Linen Robe" (the site matches on the recipe name)
+        local recipe = (itemName or ""):gsub("^[^:]+:%s*", "")
+        saveSkill("n:" .. recipe:lower(), profession, tonumber(rank), "item", recipe)
+        return "found"
+      end
     end
   end
-  if (tries or 0) < 2 then
-    C_Timer.After(2, function() pcall(scanRecipeTooltip, id, itemName, (tries or 0) + 1) end)
+  if #lines < 3 or loading then return "pending" end
+  return "none"
+end
+
+local function queueRecipe(id, name)
+  recipeQueue[#recipeQueue + 1] = { id, name, 0 }
+end
+
+local RECIPES_PER_STEP, RECIPE_TRIES = 8, 5
+local function recipeStep()
+  local done = 0
+  while #recipeQueue > 0 and done < RECIPES_PER_STEP do
+    local entry = table.remove(recipeQueue, 1)
+    done = done + 1
+    local ok, result = pcall(readRecipe, entry[1], entry[2])
+    if ok and result == "found" then
+      recipeStats.found = recipeStats.found + 1
+    elseif ok and result == "pending" and entry[3] < RECIPE_TRIES then
+      entry[3] = entry[3] + 1
+      recipeQueue[#recipeQueue + 1] = entry   -- try again at the end of the line, by then it has usually loaded
+    elseif ok and result == "pending" then
+      recipeStats.pending = recipeStats.pending + 1
+    else
+      recipeStats.none = recipeStats.none + 1
+    end
   end
+  if #recipeQueue > 0 then
+    C_Timer.After(0.25, recipeStep)
+  else
+    recipeRunning = false
+    local skills = 0
+    for _ in pairs(MarginScannerDB.skills) do skills = skills + 1 end
+    say(string.format("recipe items read: skill levels found for %d of %d%s. %d recipe skill levels saved in total. Type |cffffd100/reload|r to save them.",
+      recipeStats.found, recipeStats.total,
+      recipeStats.pending > 0 and string.format(" (%d still loading; run /margin recipes again to retry them)", recipeStats.pending) or "",
+      skills))
+  end
+end
+
+local function startRecipePass(fromSaved)
+  if recipeRunning then return end
+  if fromSaved then
+    -- /margin recipes: every recipe item already in the saved scan
+    wipe(recipeQueue)
+    for id, row in pairs(MarginScannerDB.items) do
+      local _, _, _, classID, _, _, name = strsplit(",", row, 7)
+      if tonumber(classID) == RECIPE_CLASS then queueRecipe(tonumber(id), name) end
+    end
+  end
+  if #recipeQueue == 0 then return end
+  recipeStats = { found = 0, none = 0, pending = 0, total = #recipeQueue }
+  recipeRunning = true
+  say(string.format("reading the skill level from %d recipe items. This takes a minute or two.", #recipeQueue))
+  C_Timer.After(1, recipeStep)
 end
 
 -- Trainers list every recipe with the skill needed. Record them whenever a trainer window opens.
@@ -283,7 +366,7 @@ local function record(id)
   MarginScannerDB.items[id] = string.format("%d,%d,%d,%d,%d,%s,%s",
     sellPrice or 0, quality or 0, itemLevel or 0, classID or -1, subclassID or -1, equipLoc or "", name)
   if isNew then newCount = newCount + 1 end
-  if classID == RECIPE_CLASS then pcall(scanRecipeTooltip, id, name) end
+  if classID == RECIPE_CLASS and scanning then queueRecipe(id, name) end
   return true
 end
 
@@ -298,7 +381,11 @@ local function finish(reason)
   quiet = false
   say(string.format("Scan finished%s. %d items saved (%d new). %s", reason or "", countItems(), newCount,
     missed > 0 and (missed .. " items did not answer; run /margin scan again later to try them.") or ""))
-  say("Now type |cffffd100/reload|r (or log out) so WoW writes the file, then upload it to Margin.")
+  if #recipeQueue > 0 then
+    startRecipePass(false)   -- it says when to /reload once the recipe items are read
+  else
+    say("Now type |cffffd100/reload|r (or log out) so WoW writes the file, then upload it to Margin.")
+  end
 end
 
 local function step()
@@ -534,6 +621,7 @@ startScan = function(limit, auto)
   quiet = auto and true or false
   maxId = tonumber(limit) or MAX_ID_DEFAULT
   nextId, lastProgress, newCount, skipped = 1, 0, 0, 0
+  if not recipeRunning then wipe(recipeQueue) end
   wipe(waiting)
   waitingCount = 0
   lastAnswerAt = GetTime()
@@ -563,6 +651,12 @@ SlashCmdList.MARGINSCANNER = function(msg)
     setupDB()
     if rest == "on" or rest == "off" then MarginScannerDB.auto = rest == "on" end
     say("automatic scan after game patches is " .. (MarginScannerDB.auto and "ON" or "OFF") .. ". (/margin auto on or /margin auto off)")
+  elseif cmd == "recipes" then
+    setupDB()
+    if scanning then say("wait for the item scan to finish first.") return end
+    if recipeRunning then say("already reading recipe items.") return end
+    startRecipePass(true)
+    if not recipeRunning then say("no recipe items saved yet. Type /margin scan first.") end
   elseif cmd == "about" then
     local ok, err = pcall(showWelcome)
     if not ok then say("could not open the window (" .. tostring(err) .. ").") end
@@ -610,6 +704,6 @@ SlashCmdList.MARGINSCANNER = function(msg)
     setupDB()
     say("saved items cleared.")
   else
-    say("commands: |cffffd100/margin scan|r, /margin status, /margin stop, /margin auto on|off, /margin clear, /margin about, /margin trainer (at a trainer), /margin debug on|off")
+    say("commands: |cffffd100/margin scan|r, /margin status, /margin stop, /margin auto on|off, /margin clear, /margin about, /margin recipes, /margin trainer (at a trainer), /margin debug on|off")
   end
 end
