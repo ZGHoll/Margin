@@ -4,6 +4,7 @@
 ## Author: Suln
 ## Version: 1.3.0
 ## SavedVariables: MarginScannerDB
+## OptionalDeps: TomTom
 ## X-Website: https://suln.live
 ## X-License: GPL-3.0-or-later
 ## X-Category: Auction & Economy
