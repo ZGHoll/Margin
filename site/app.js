@@ -434,6 +434,26 @@
     return out;
   }
 
+  // Dungeons (dungeons.json from update_data.py). Returns rows, best gold per hour per player first.
+  // split: players sharing the loot (0 = the dungeon's usual group); level: hide dungeons above it (0 = all).
+  function dungeonRows(dj, key, split, level) {
+    var per = dj && dj.houses && dj.houses[key];
+    if (!per) return null;
+    var rows = [];
+    dj.dungeons.forEach(function (d, i) {
+      var v = per[i];
+      if (!v) return;
+      var minLevel = parseInt(String(d.levels).split("-")[0], 10) || 0;
+      if (level > 0 && minLevel > level) return;
+      var players = split > 0 ? split : d.players;
+      var hours = Math.max(d.minutes, 5) / 60;
+      rows.push({ d: d, total: v[0], ah: v[1], vendor: v[2], gold: v[3], top: v[4], players: players,
+        each: v[0] / players, perHour: v[0] / players / hours });
+    });
+    rows.sort(function (a, b) { return b.perHour - a.perHour; });
+    return rows;
+  }
+
   // TomTom commands for a route's waypoints.
   function tomtomLines(r) {
     return r.waypoints.map(function (w, i) {
@@ -561,7 +581,7 @@
     module.exports = { computeRows: computeRows, priceFor: priceFor, formatGold: formatGold, recipesFor: recipesFor,
       findHouses: findHouses, shoppingTotals: shoppingTotals, craftVsBuyRows: craftVsBuyRows,
       sourceText: sourceText, sourceSegments: sourceSegments, npcUrl: npcUrl, consumableRows: consumableRows, consumableTotals: consumableTotals, levelingRows: levelingRows, trendFor: trendFor,
-      recentTrend: recentTrend, usageIndex: usageIndex, refineOptions: refineOptions, gatherRows: gatherRows, sessionTotals: sessionTotals, parseSessionCode: parseSessionCode, routeRows: routeRows, tomtomLines: tomtomLines,
+      recentTrend: recentTrend, usageIndex: usageIndex, refineOptions: refineOptions, gatherRows: gatherRows, sessionTotals: sessionTotals, parseSessionCode: parseSessionCode, routeRows: routeRows, tomtomLines: tomtomLines, dungeonRows: dungeonRows,
       flipRows: flipRows };
   }
   if (typeof document === "undefined") return;
@@ -578,7 +598,7 @@
   var rsMulti = false;      // more than one realm type to choose from
   var TABS = ["rank", "list", "cvb", "cons", "lvl"];
   // Top-level switch. "crafting" is the original Margin page.
-  var SECTIONS = ["crafting", "gathering", "disenchant", "flips"];
+  var SECTIONS = ["crafting", "gathering", "disenchant", "flips", "dungeons"];
   var activeSection = "crafting";
   var heroCraftHtml = "";
   var SECTION_INFO = {
@@ -586,6 +606,8 @@
       text: "What herbs, ore, leather and cloth are worth right now, whether to sell them raw or refine them first, and what your farming session earned per hour." },
     disenchant: { title: "Disenchant or sell",
       text: "Coming soon: compare an item's vendor price, auction price and disenchant value, and spot items listed for less than they disenchant into." },
+    dungeons: { title: "Most profitable dungeons in WoW: Forever",
+      text: "What a full clear of each dungeon is worth at your auction house, and roughly how much gold per hour that makes for each player." },
     flips: { title: "Vendor flips in WoW: Forever",
       text: "Listings priced below what a vendor pays, and listings far below their normal auction price. Buy low, then sell to a vendor or list them again." }
   };
@@ -1631,6 +1653,8 @@
     ["gSection", "gBasis", "gAh"].forEach(function (id) { $(id).addEventListener("change", render); });
     $("gSearch").addEventListener("input", render);
     $("rProf").addEventListener("change", render);
+    $("dSplit").addEventListener("change", render);
+    $("dLevel").addEventListener("input", render);
     $("rSkill").addEventListener("input", render);
   }
 
@@ -1644,6 +1668,59 @@
     }
     return flipsPromise;
   }
+  var dungeonsPromise = null;
+  function loadDungeons() {
+    if (!dungeonsPromise) {
+      dungeonsPromise = fetch("dungeons.json?v=" + Date.now())
+        .then(function (r) { if (!r.ok) throw new Error("none"); return r.json(); })
+        .catch(function () { return null; });
+    }
+    return dungeonsPromise;
+  }
+  function renderDungeons(s) {
+    loadDungeons().then(function (dj) {
+      var box = $("dungeonsBody");
+      box.textContent = "";
+      if (!dj) { box.appendChild(note("The dungeon table fills in after the next hourly update. Check back soon.", "empty")); return; }
+      var rows = dungeonRows(dj, activeRuleset + ":" + s.house, parseInt($("dSplit").value, 10) || 0, parseInt($("dLevel").value, 10) || 0);
+      if (!rows) { box.appendChild(note("No dungeon values for this auction house yet. They appear after the next hourly update.", "empty")); return; }
+      if (!rows.length) { box.appendChild(note("No dungeons at or below that level.", "empty")); return; }
+      var t = makeTable([{ label: "Dungeon" }, { label: "Level", hideSm: true }, { label: "Est. clear time", num: true },
+        { label: "Worth per clear", num: true, hideSm: true }, { label: "Each player", num: true, hideSm: true }, { label: "Gold per hour (each)", num: true }]);
+      rows.forEach(function (r) {
+        var name = el("div");
+        name.appendChild(el("div", r.d.name, "rname"));
+        name.appendChild(el("div", r.d.mobs + " mobs · split " + r.players + (r.players === 1 ? " way (solo)" : " ways"), "rtier"));
+        var mins = r.d.minutes >= 60 ? Math.floor(r.d.minutes / 60) + "h " + (r.d.minutes % 60) + "m" : r.d.minutes + "m";
+        var timeCell = el("span", "~" + mins);
+        timeCell.setAttribute("data-sort-text", String(r.d.minutes).padStart(5, "0"));
+        var tr = addRow(t, [name, r.d.levels, timeCell, formatGold(r.total / 10000), formatGold(r.each / 10000), el("span", formatGold(r.perHour / 10000), "pos")]);
+        tr.className = "route-row";
+        tr.title = "Click for the most valuable drops";
+        tr.addEventListener("click", function () {
+          var next = tr.nextSibling;
+          if (next && next.classList && next.classList.contains("route-detail-row")) { next.remove(); return; }
+          var dtr = el("tr", null, "route-detail-row");
+          var td = el("td");
+          td.colSpan = 6;
+          td.appendChild(el("p", "Per clear: drops sold at auction " + formatGold(r.ah / 10000) + " · vendor and soulbound items " +
+            formatGold(r.vendor / 10000) + " · gold from mobs " + formatGold(r.gold / 10000) + ".", "hint"));
+          var dt = makeTable([{ label: "Most valuable drops" }, { label: "Per clear", num: true }, { label: "Worth", num: true }]);
+          r.top.forEach(function (x) {
+            var meta = (dj.items || {})[String(x[0])] || ["Item " + x[0], 1];
+            var nm = el("div");
+            nm.appendChild(el("div", meta[0], "rname q" + Math.max(0, Math.min(5, meta[1]))));
+            addRow(dt, [withIcon(x[0], meta[1], nm, meta[0], kindIcon("Gems")), x[1] >= 1 ? x[1].toFixed(1) : Math.round(x[1] * 100) + "% chance", formatGold(x[2] / 10000)]);
+          });
+          td.appendChild(dt.wrap);
+          dtr.appendChild(td);
+          tr.parentNode.insertBefore(dtr, tr.nextSibling);
+        });
+      });
+      box.appendChild(t.wrap);
+    });
+  }
+
   // ---- item icons and quality colours (icons.json, written by the hourly job)
   var iconData = { host: "", icons: {}, q: {} };
   function loadIcons() {
@@ -1944,6 +2021,7 @@
       $("heroText").textContent = info.text;
       if (activeSection === "gathering") renderGather(s);
       if (activeSection === "flips") renderFlips(s);
+      if (activeSection === "dungeons") renderDungeons(s);
       return;
     }
     if (heroCraftHtml) $("heroText").innerHTML = heroCraftHtml;

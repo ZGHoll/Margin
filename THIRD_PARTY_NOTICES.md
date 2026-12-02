@@ -52,3 +52,6 @@ from the gameobject and pool tables of [CMaNGOS classic-db](https://github.com/c
 built from it, so they are shared under the same licence. Credit goes to the CMaNGOS contributors.
 World of Warcraft names and game data belong to Blizzard Entertainment. The zone map used to sort spawn points
 into zones was recorded in WoW Forever with Margin Tools (`/margin mapdump`).
+
+`dungeons/dungeon_loot.json` (what each dungeon's mobs and chests drop, with drop chances and looted gold) is
+derived from the same CMaNGOS classic-db (creature, loot and item tables) under the GPL v3.0.

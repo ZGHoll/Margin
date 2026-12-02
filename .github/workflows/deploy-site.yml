@@ -59,6 +59,7 @@ jobs:
           copy("icons.json", False)
           copy("snapshot-times.json", False)
           copy("addon-prices.json", False)
+          copy("dungeons.json", False)
           EOF
 
       - uses: actions/configure-pages@v5

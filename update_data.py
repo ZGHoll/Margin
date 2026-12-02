@@ -1048,6 +1048,8 @@ def build_icons(token, region, config, data):
         ids.update(int(item["id"]) for item in section["items"])
     flips = load_json(SITE_DIR / "flips.json", {}) or {}
     ids.update(int(i) for i in (flips.get("items") or {}))
+    dungeons = load_json(SITE_DIR / "dungeons.json", {}) or {}
+    ids.update(int(i) for i in (dungeons.get("items") or {}))
 
     cache = load_json(ICON_CACHE, {}) or {}
     icons = cache.get("icons") if isinstance(cache.get("icons"), dict) else {}
@@ -1126,6 +1128,65 @@ def build_addon_prices(results, ruleset_names, gather, updated):
     save_json(SITE_DIR / "addon-prices.json", {"updated": updated, "houses": houses, "prices": prices,
                                                  "smelting": smelting})
     print(f"Addon price file: {len(ids)} items at {len(houses)} houses.")
+
+
+# ----------------------------------------------------------------------------
+# Dungeons: gold per clear and per hour (site/dungeons.json)
+# ----------------------------------------------------------------------------
+DUNGEON_PLAYERS = {"Blackrock Spire: Upper": 10}
+DUNGEON_DOWNTIME = 3.0        # pulling, drinking, wipes: pure damage time x this
+
+
+def dungeon_minutes(d):
+    """Rough full-clear time: the mobs' total health / the group's damage, plus downtime and travel.
+    Replaced by real clear times once Margin Tools records dungeon runs."""
+    players = min(DUNGEON_PLAYERS.get(d["name"], 5), 7)   # big groups lose time to events and waiting
+    dps_each = 300 * (max(d["level"], 10) / 60) ** 1.2
+    travel = 5 + d["mobs"] / 100                         # walking in, between packs and out
+    return round(d["hp"] / (players * dps_each) / 60 * DUNGEON_DOWNTIME + travel)
+
+
+def build_dungeons(listings, config, updated):
+    """Values an average full clear of each dungeon at every house: tradeable drops at the auction house's
+    median listing price after the cut (half price when fewer than 3 are listed), soulbound and gray items
+    at vendor price, plus looted gold."""
+    src = load_json(ROOT / "dungeons" / "dungeon_loot.json", None)
+    if not src:
+        return
+    items = src["items"]
+    cut_default = float(config.get("ah_cut", 0.05))
+    meta = []
+    for d in src["dungeons"]:
+        meta.append({"name": d["name"], "levels": d["levels"], "players": DUNGEON_PLAYERS.get(d["name"], 5),
+                     "mobs": d["mobs"], "bosses": len(d["bosses"]), "minutes": dungeon_minutes(d)})
+    houses, names = {}, {}
+    for key, rows in listings.items():
+        prices = market_snapshot(rows)
+        cut = house_cut(key, cut_default)
+        per = []
+        for d in src["dungeons"]:
+            ah = vendor = 0.0
+            values = []
+            for item_id, count in d["drops"].items():
+                name, quality, bind, sell = items[item_id]
+                listed = prices.get(int(item_id))
+                if quality > 0 and bind != 1 and listed:
+                    each = listed[0] * (1 - cut) * (1 if listed[1] >= 3 else 0.5)
+                    each = max(each, sell)
+                    ah += each * count
+                else:
+                    each = sell
+                    vendor += each * count
+                values.append((each * count, item_id, count))
+            values.sort(reverse=True)
+            top = [[int(i), round(c, 2), int(v)] for v, i, c in values[:6] if v > 0]
+            for i, _c, _v in top:
+                names[str(i)] = items[str(i)][:2]
+            per.append([int(ah + vendor + d["gold"]), int(ah), int(vendor), int(d["gold"]), top])
+        houses[key] = per
+    save_json(SITE_DIR / "dungeons.json", {"updated": updated, "source": src["source"], "dungeons": meta,
+                                           "houses": houses, "items": names})
+    print(f"Dungeons: {len(meta)} dungeons and wings valued at {len(houses)} houses.")
 
 
 SNAPSHOT_LOG = CACHE_DIR / "snapshot_log.json"
@@ -1499,6 +1560,10 @@ def main():
         build_icons(token, region, config, data)
     except Exception as err:  # icons are decoration, never worth stopping the update for
         print(f"WARNING: icons skipped: {err}", file=sys.stderr)
+    try:
+        build_dungeons(listings, config, data["updated"])
+    except Exception as err:  # the dungeon table is an extra
+        print(f"WARNING: dungeons skipped: {err}", file=sys.stderr)
     try:
         build_addon_prices(results, ruleset_names, gather, data["updated"])
     except Exception as err:  # the addon's price file is an extra
