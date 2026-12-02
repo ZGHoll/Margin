@@ -1,0 +1,72 @@
+"""
+Turns Margin's addon price file (https://suln.live/addon-prices.json, written by update_data.py every run)
+into MarginScanner/Prices.lua for Margin Tools. release.py runs this before packaging, so each release carries
+that day's prices.
+
+Run by hand:  python addon/prices_lua.py [path or URL of addon-prices.json]
+"""
+
+import json
+import sys
+import urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+OUT = HERE / "MarginScanner" / "Prices.lua"
+DEFAULT_SOURCE = "https://suln.live/addon-prices.json"
+
+
+def lua_string(text):
+    return '"' + str(text).replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ") + '"'
+
+
+def to_lua(data):
+    date = str(data.get("updated") or "")[:10]
+    lines = ["-- Margin Tools price file, made by Margin (suln.live). Do not edit: each release replaces it.",
+             "-- Prices are auction house prices (25th percentile, in copper) on the date below.",
+             "MarginPrices = {",
+             f"  date = {lua_string(date)},",
+             "  houses = {"]
+    for house in data.get("houses") or []:
+        lines.append(f"    {{ key = {lua_string(house['key'])}, name = {lua_string(house['name'])}, "
+                     f"ruleset = {lua_string(house.get('ruleset', ''))} }},")
+    lines.append("  },")
+    lines.append("  prices = {")
+    for key, row in (data.get("prices") or {}).items():
+        cells = ",".join(f"[{int(i)}]={int(v)}" for i, v in sorted(row.items(), key=lambda kv: int(kv[0])))
+        lines.append(f"    [{lua_string(key)}] = {{{cells}}},")
+    lines.append("  },")
+    lines.append("  smelting = {")
+    for s in data.get("smelting") or []:
+        reagents = ",".join(f"{{{int(a)},{int(b)}}}" for a, b in s.get("reagents") or [])
+        lines.append(f"    {{ out = {int(s['out'])}, qty = {int(s.get('qty') or 1)}, reagents = {{{reagents}}} }},")
+    lines.append("  },")
+    lines.append("}")
+    return "\n".join(lines) + "\n"
+
+
+def load(source):
+    if source.startswith("http"):
+        request = urllib.request.Request(source, headers={"User-Agent": "margin-release"})
+        with urllib.request.urlopen(request, timeout=60) as response:
+            return json.load(response)
+    return json.loads(Path(source).read_text(encoding="utf-8"))
+
+
+def write_prices(source=DEFAULT_SOURCE):
+    """Writes Prices.lua. Returns True when it worked; on failure the existing file is kept."""
+    try:
+        data = load(source)
+        if not data.get("prices"):
+            raise ValueError("the price file has no prices")
+    except Exception as err:
+        print(f"WARNING: could not update Prices.lua from {source}: {err}. Keeping the existing file.")
+        return False
+    OUT.write_text(to_lua(data), encoding="utf-8")
+    print(f"Prices.lua: {len(data.get('houses') or [])} houses, dated {str(data.get('updated'))[:10]} "
+          f"({OUT.stat().st_size // 1024} KB).")
+    return True
+
+
+if __name__ == "__main__":
+    sys.exit(0 if write_prices(sys.argv[1] if len(sys.argv) > 1 else DEFAULT_SOURCE) else 1)

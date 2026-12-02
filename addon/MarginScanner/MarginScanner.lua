@@ -24,7 +24,7 @@ local newCount, lastProgress, lastAnswerAt, skipped = 0, 0, 0, 0
 local quiet = false   -- automatic scans after a patch only report when they finish
 
 local function say(msg)
-  DEFAULT_CHAT_FRAME:AddMessage("|cffd6b26aMargin Scanner|r: " .. msg)
+  DEFAULT_CHAT_FRAME:AddMessage("|cffd6b26aMargin Tools|r: " .. msg)
 end
 
 local function setupDB()
@@ -445,10 +445,13 @@ local function readTrainerSoon()
 end
 
 -- ---- welcome window: what the addon does, how and why. Shown at login once per version, or with /margin about.
-local WELCOME_VERSION = "1.2.0"
+local WELCOME_VERSION = "1.3.0"
 local GOLD = "|cffd6b26a"
 local WELCOME_TEXT = table.concat({
-  GOLD .. "What it does|r",
+  GOLD .. "New: gold per hour|r",
+  "A small window opens the first time you gather, skin or fish, and shows what you're earning per hour at auction prices. Pick your auction house with /margin house. Type /margin gold to show or hide it.",
+  "",
+  GOLD .. "What the scanner does|r",
   "Records each item's vendor price, item level and quality, the skill level each recipe needs, and what your disenchants give.",
   "",
   GOLD .. "How it works|r",
@@ -485,7 +488,7 @@ local function buildWelcome()
 
   local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
   title:SetPoint("TOP", 0, -22)
-  title:SetText("Margin Scanner")
+  title:SetText("Margin Tools")
   local sub = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   sub:SetPoint("TOP", title, "BOTTOM", 0, -4)
   sub:SetText("for Margin, free gold-making tools for WoW Forever")
@@ -633,6 +636,7 @@ end
 SLASH_MARGINSCANNER1 = "/margin"
 SlashCmdList.MARGINSCANNER = function(msg)
   local cmd, rest = (msg or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
+  if MarginGold and MarginGold.command(cmd, rest) then return end   -- /margin gold, /margin house (MarginGold.lua)
   if cmd == "scan" then
     startScan(rest ~= "" and rest or nil)
   elseif cmd == "stop" then
@@ -700,10 +704,12 @@ SlashCmdList.MARGINSCANNER = function(msg)
     end
   elseif cmd == "clear" then
     if scanning then say("stop the scan first (/margin stop).") return end
+    local gold = MarginScannerDB and MarginScannerDB.gold   -- gold sessions are kept
     MarginScannerDB = nil
     setupDB()
+    MarginScannerDB.gold = gold
     say("saved items cleared.")
   else
-    say("commands: |cffffd100/margin scan|r, /margin status, /margin stop, /margin auto on|off, /margin clear, /margin about, /margin recipes, /margin trainer (at a trainer), /margin debug on|off")
+    say("commands: |cffffd100/margin gold|r (gold per hour window), /margin house, |cffffd100/margin scan|r, /margin status, /margin stop, /margin auto on|off, /margin clear, /margin about, /margin recipes, /margin trainer (at a trainer), /margin debug on|off")
   end
 end

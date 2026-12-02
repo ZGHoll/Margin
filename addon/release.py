@@ -102,6 +102,8 @@ def main():
     tag = os.environ.get("RELEASE_TAG", "")
     if tag and tag != f"scanner-v{version}":
         fail(f"The tag is {tag}, but MarginScanner.toc says version {version} (expected tag scanner-v{version}).")
+    from prices_lua import write_prices
+    write_prices()  # today's prices for Margin Tools; keeps the old Prices.lua if the site can't be reached
     zip_path = build_zip(version)
     token = os.environ.get("CURSEFORGE_API_TOKEN", "").strip()
     if not token:

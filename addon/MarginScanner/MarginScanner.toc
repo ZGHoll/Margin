@@ -1,11 +1,13 @@
 ## Interface: 16001
-## Title: Margin Scanner
-## Notes: Records vendor prices, item levels, quality, recipe skill levels and disenchant results from the game for Margin (suln.live). Type /margin scan.
+## Title: Margin Tools
+## Notes: Gold per hour while you gather, at real auction prices, plus the scanner that feeds Margin (suln.live). Type /margin.
 ## Author: Suln
-## Version: 1.2.0
+## Version: 1.3.0
 ## SavedVariables: MarginScannerDB
 ## X-Website: https://suln.live
 ## X-License: MIT
 ## X-Category: Auction & Economy
 
 MarginScanner.lua
+Prices.lua
+MarginGold.lua

@@ -1,9 +1,11 @@
-## Margin Scanner 1.2.0
+## Margin Tools 1.3.0 (formerly Margin Scanner)
 
-- Records the skill level each recipe needs, from profession trainers and recipe tooltips. After a scan, recipe items are read in a short second pass (about a minute).
-- Records what your disenchants give, for Margin's upcoming Disenchant tool. Works with fast-loot addons.
-- A welcome window explains what the addon does (shown once per version; /margin about opens it again).
-- New commands: /margin recipes (read recipe skill levels again), /margin about, /margin trainer, /margin debug on|off, /margin tip <item id>.
-- Errors are reported in chat instead of failing silently.
+- **New: gold per hour.** A small window opens the first time you gather, skin or fish, and shows what you're earning per hour at real auction prices from Margin.
+  - Counts herbs, ore, stone, gems, skinning and fishing. Mob loot (and looted gold) can be switched on with /margin gold mobs on.
+  - The clock only runs while you're farming: it stops after 5 quiet minutes, and a new session starts after 15.
+  - Click + for the item list, smelting tips (when smelting pays more than selling the ore) and a session code to paste into suln.live's calculator.
+  - Pick your auction house with /margin house. Prices are from the date shown in the window.
+- The addon is now called Margin Tools. Your saved data and the scanner work exactly as before.
+- New commands: /margin gold (show or hide), /margin gold reset, /margin gold history, /margin gold off (don't open by itself), /margin house.
 
 Upload your MarginScanner.lua at suln.live/upload.html to help keep Margin accurate.

@@ -1100,6 +1100,34 @@ def build_icons(token, region, config, data):
 # ----------------------------------------------------------------------------
 # Snapshot timing log: when does Blizzard publish new auction data?
 # ----------------------------------------------------------------------------
+# ----------------------------------------------------------------------------
+# Price file for the Margin Tools addon (site/addon-prices.json; release.py turns it into Prices.lua)
+# ----------------------------------------------------------------------------
+def build_addon_prices(results, ruleset_names, gather, updated):
+    """Auction prices (25th percentile, in copper) of the Gatherer's Board items at every house, plus the smelting
+    recipes, so the addon can value loot and suggest smelting. Small: about 100 items per house."""
+    ids = sorted({int(item["id"]) for section in gather.get("sections") or [] for item in section["items"]}
+                 | {int(s["out"]) for s in gather.get("smelting") or []})
+    houses, prices = [], {}
+    for rid, (rs_prices, rs_houses) in sorted(results.items()):
+        for house in rs_houses:
+            key = f"{rid}:{house['id']}"
+            row = {}
+            for item_id in ids:
+                entry = rs_prices.get(str(house["id"]), {}).get(str(item_id))
+                if entry and entry[1] > 0:
+                    row[str(item_id)] = int(round(entry[1] * COPPER_PER_GOLD))
+            if row:
+                houses.append({"key": key, "name": house.get("label") or house["name"],
+                               "ruleset": ruleset_names.get(rid, str(rid))})
+                prices[key] = row
+    smelting = [{"out": s["out"], "qty": s["qty"], "reagents": [[r["id"], r["qty"]] for r in s["reagents"]]}
+                for s in gather.get("smelting") or []]
+    save_json(SITE_DIR / "addon-prices.json", {"updated": updated, "houses": houses, "prices": prices,
+                                                 "smelting": smelting})
+    print(f"Addon price file: {len(ids)} items at {len(houses)} houses.")
+
+
 SNAPSHOT_LOG = CACHE_DIR / "snapshot_log.json"
 
 
@@ -1471,6 +1499,10 @@ def main():
         build_icons(token, region, config, data)
     except Exception as err:  # icons are decoration, never worth stopping the update for
         print(f"WARNING: icons skipped: {err}", file=sys.stderr)
+    try:
+        build_addon_prices(results, ruleset_names, gather, data["updated"])
+    except Exception as err:  # the addon's price file is an extra
+        print(f"WARNING: addon price file skipped: {err}", file=sys.stderr)
     try:
         log_snapshot_timing(run_started)
     except Exception as err:  # the timing log is only for planning the schedule
