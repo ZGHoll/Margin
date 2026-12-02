@@ -198,7 +198,84 @@ local function newSession()
 end
 
 -- Called once per counted loot window, before its items arrive.
+-- ---------------------------------------------------------------- "Track gold per hour?" prompt
+-- Asked once per login, on the first gather. Not now = nothing is counted or shown until the next login
+-- (or /reload). Never = the window stops opening by itself (same as /margin gold off).
+local asked, snoozed = false, false
+local askFrame, askTimer
+
+local function answer(choice)
+  if askTimer then askTimer:Cancel() askTimer = nil end
+  if askFrame then askFrame:Hide() end
+  local s = db.current
+  if choice == "start" then
+    if s then s.pending = nil end
+    MT.show()
+  elseif choice == "never" then
+    if s then s.pending = nil end
+    db.autoshow = false
+    say("the gold window won't open by itself any more. Type /margin gold to bring it back.")
+  else
+    if s and s.pending then db.current = nil end   -- the loot so far isn't kept
+    snoozed = true
+    say("not tracking gold this session. Type /margin gold if you change your mind.")
+  end
+end
+
+local function promptButton(parent, label, width, choice)
+  local b = CreateFrame("Button", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  b:SetSize(width, 20)
+  if b.SetBackdrop then
+    b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    b:SetBackdropColor(0.10, 0.14, 0.22, 1)
+    b:SetBackdropBorderColor(0.84, 0.70, 0.42, 0.6)
+  end
+  local fs = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  fs:SetPoint("CENTER")
+  fs:SetText(label)
+  b:SetScript("OnClick", function() answer(choice) end)
+  return b
+end
+
+local function buildAsk()
+  local f = CreateFrame("Frame", "MarginToolsAsk", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  f:SetSize(250, 62)
+  f:SetFrameStrata("DIALOG")
+  f:SetClampedToScreen(true)
+  local p = db.point
+  if p then f:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else f:SetPoint("TOPRIGHT", -220, -200) end
+  if f.SetBackdrop then
+    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    f:SetBackdropColor(0.055, 0.082, 0.137, 0.96)
+    f:SetBackdropBorderColor(0.84, 0.70, 0.42, 0.9)
+  end
+  local t = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  t:SetPoint("TOP", 0, -9)
+  t:SetText("Track gold per hour?")
+  local start = promptButton(f, "Start", 70, "start")
+  start:SetPoint("BOTTOMLEFT", 10, 9)
+  local later = promptButton(f, "Not now", 76, "later")
+  later:SetPoint("LEFT", start, "RIGHT", 7, 0)
+  local never = promptButton(f, "Never", 70, "never")
+  never:SetPoint("LEFT", later, "RIGHT", 7, 0)
+  f:Hide()
+  return f
+end
+
+local function showAsk()
+  if not (db.current and db.current.pending) then return end
+  if InCombatLockdown and InCombatLockdown() then
+    C_Timer.After(2, showAsk)   -- never in the middle of a fight
+    return
+  end
+  askFrame = askFrame or buildAsk()
+  askFrame:Show()
+  if askTimer then askTimer:Cancel() end
+  askTimer = C_Timer.NewTimer(15, function() askTimer = nil answer("later") end)
+end
+
 local function touchSession(src)
+  if snoozed then return nil end
   local s = db.current
   local now = time()
   if s and s.lastAt and now - s.lastAt > IDLE_NEW_SESSION then
@@ -207,7 +284,15 @@ local function touchSession(src)
   end
   if not s then
     s = newSession()
-    if db.autoshow ~= false then MT.show() end
+    if db.autoshow ~= false then
+      if asked then
+        MT.show()
+      else
+        asked = true
+        s.pending = true    -- counts while the question is up; dropped if the answer is Not now
+        showAsk()
+      end
+    end
   end
   if s.paused then return nil end
   if s.lastAt then s.active = (s.active or 0) + math.min(now - s.lastAt, IDLE_PAUSE) end
@@ -668,7 +753,12 @@ function MT.command(cmd, rest)
     return true
   end
   if a == "" then
-    if window and window:IsShown() then window:Hide() else db.autoshow = nil MT.show() end
+    if window and window:IsShown() then window:Hide() else
+      db.autoshow, snoozed, asked = nil, false, true
+      if db.current then db.current.pending = nil end
+      if askFrame then askFrame:Hide() end
+      MT.show()
+    end
   elseif a == "test" then
     db.test = not db.test or nil
     say("loot test messages are " .. (db.test and "ON. Loot herbs, ore, a skinned beast and a fish; each loot prints how it was counted." or "OFF") ..
@@ -715,6 +805,7 @@ ev:SetScript("OnEvent", function(_, event, a1, _, a3)
     setup()
     learnCastNames()
     buildAverages()
+    if db.current and db.current.pending then db.current = nil end   -- a question left unanswered last time
     if db.current and db.current.lastAt and time() - db.current.lastAt > IDLE_NEW_SESSION then
       endSession(" (idle since last time)")
     end
