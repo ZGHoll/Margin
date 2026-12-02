@@ -885,15 +885,24 @@ def house_cut(key, default_cut):
 
 
 def market_snapshot(rows):
-    """Per item in one house: (median unit price of its listings in copper, number of listings).
-    The median counts each listing once, so one big cheap stack cannot drag the normal price down."""
+    """Per item in one house: (market price in copper, number of listings). The market price is the unit price
+    at which the cheapest 20% of the units for sale are available (quantity-weighted), like the price you could
+    actually sell at. Listings asking far more than that (often never sold) don't pull it up."""
     per_item = {}
     for _, item_id, quantity, buyout, *_ in rows:
-        per_item.setdefault(item_id, []).append(buyout / max(quantity, 1))
+        q = max(quantity, 1)
+        per_item.setdefault(item_id, []).append((buyout / q, q))
     out = {}
     for item_id, units in per_item.items():
         units.sort()
-        out[item_id] = (units[(len(units) - 1) // 2], len(units))
+        total = sum(q for _, q in units)
+        target, acc, price = total * 0.2, 0, units[0][0]
+        for unit, q in units:
+            acc += q
+            price = unit
+            if acc >= target:
+                break
+        out[item_id] = (price, len(units))
     return out
 
 
@@ -915,11 +924,20 @@ def market_flips(listings, items, config, settings):
     alpha_floor = 1 - 0.5 ** (1 / max(half_life, 1))
     cache = load_json(MARKET_FILE, {}) or {}
     known = cache.get("items") if isinstance(cache.get("items"), dict) else {}
+    snapshots = {key: market_snapshot(rows) for key, rows in listings.items()}
+    # 2 Dec 2026: the normal price switched from the median listing to the cheapest-20% market price. Restart each
+    # known item's normal price from today's market price, keeping its history count and first-seen date.
+    if cache.get("basis") != "p20":
+        for key, snapshot in snapshots.items():
+            for item_id, (price, _n) in snapshot.items():
+                entry = known.get(f"{key}:{item_id}")
+                if entry:
+                    entry[0] = price
+        cache["basis"] = "p20"
     started = int(cache.get("started") or now)
     last_run = int(cache.get("last") or 0)
     default_cut = float(config.get("ah_cut", 0.05))
     houses, deals_total = {}, 0
-    snapshots = {key: market_snapshot(rows) for key, rows in listings.items()}
 
     for key, rows in listings.items():
         cut = house_cut(key, default_cut)
@@ -928,11 +946,14 @@ def market_flips(listings, items, config, settings):
             entry = known.get(f"{key}:{item_id}")
             if not entry:
                 continue
+            info = items.get(str(item_id)) if items else None
+            if info and info[1] == 0:
+                continue      # gray items only sell to vendors
             typical, count, first, avg_listings = entry[0], entry[1], entry[2], entry[3]
             if count < 24 or now - first < min_days * 86400 or avg_listings < min_listings or typical <= 0:
                 continue
-            # A real flip is cheap against the normal price AND against today's market. If today's median is
-            # itself far below "normal", the market has moved (or the normal price is off): not a flip.
+            # A real flip is cheap against the normal price AND against today's market price. If today's price
+            # is itself far below "normal", the market has moved (or the normal price is off): not a flip.
             now_median = (snapshots[key].get(item_id) or (0, 0))[0]
             if now_median < typical * MARKET_MIN_TODAY:
                 continue
@@ -975,7 +996,7 @@ def market_flips(listings, items, config, settings):
         for skey in [k for k, v in known.items() if now - v[4] > 14 * 86400]:
             del known[skey]
         last_run = now
-    save_json(MARKET_FILE, {"started": started, "last": last_run, "items": known})
+    save_json(MARKET_FILE, {"started": started, "last": last_run, "basis": "p20", "items": known})
     ready = sum(1 for v in known.values() if v[1] >= 24 and now - v[2] >= min_days * 86400 and v[3] >= min_listings)
     status = {"tracked": len(known), "ready": ready, "started": started, "min_days": min_days,
               "min_discount": int(round(discount * 100)), "min_listings": min_listings, "min_profit": min_profit}

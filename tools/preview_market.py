@@ -27,8 +27,8 @@ def main():
     print(f"Diagnostics: {same} houses have identical listings in realm types 1 and 2 "
           f"({len([k for k in listings if k.startswith('1:')])} houses in realm type 1).")
     settings = dict(config.get("market") or {}, min_days=float(os.environ.get("MIN_DAYS", "1.5")))
-    houses, status = u.market_flips(listings, {}, config, settings)
     names = (u.load_json(u.ITEM_CACHE, {}) or {}).get("items") or {}
+    houses, status = u.market_flips(listings, names, config, settings)
     items = {}
     for rows in houses.values():
         for r in rows:
@@ -51,12 +51,12 @@ def main():
         ratios.sort()
         if ratios:
             q = lambda f: round(ratios[int(f * (len(ratios) - 1))], 2)
-            print(f"{key}: {len(ratios)} items; current median / normal: 10% {q(.1)}, 25% {q(.25)}, 50% {q(.5)}, 75% {q(.75)}, 90% {q(.9)}")
+            print(f"{key}: {len(ratios)} items; current market price / normal: 10% {q(.1)}, 25% {q(.25)}, 50% {q(.5)}, 75% {q(.75)}, 90% {q(.9)}")
         for r in (houses.get(key) or [])[:12]:
             e = known.get(f"{key}:{r[0]}")
             nm = (names.get(str(r[0])) or [None, None, "?"])[2]
             print(f"  {nm} ({r[0]}): {r[1]} for {r[2]/10000:.2f}g = {r[2]/max(r[1],1)/10000:.4f}g each; normal {r[3]/10000:.4f}g; "
-                  f"usual listings {r[4]}; runs {e and e[1]}; median now {snap.get(r[0], (0,0))[0]/10000:.4f}g")
+                  f"usual listings {r[4]}; runs {e and e[1]}; market now {snap.get(r[0], (0,0))[0]/10000:.4f}g")
 
 
 if __name__ == "__main__":
