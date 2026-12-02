@@ -597,8 +597,8 @@ def crowd_data(scans, own_items, own_skills, min_agree):
     return items, skills, {"players": len(latest), "disagree": disagree}
 
 
-# Contributor names: blocked words (vulgarity, slurs), links and reserved names. Source list: name_rules.json in the
-# Project. Look-alike characters are undone first (0->o, 1->i, 3->e, 4->a, 5->s, 7->t, @->a, $->s).
+# Contributor names: blocked words (vulgarity, slurs), links and reserved names. Source list: cloudflare/name_rules.json
+# (copied in here and in cloudflare/worker.js). Look-alike characters are undone first (0->o, 1->i, 3->e, 4->a, 5->s, 7->t, @->a, $->s).
 NAME_RULES = {"anywhere": ["fuck", "fuk", "shit", "cunt", "bitch", "nigg", "niga", "nigr", "fagg", "faggot", "retard", "whore", "slut", "penis", "vagina", "pussy", "dildo", "porn", "nazi", "hitler", "kike", "chink", "wetback", "tranny", "gook", "beaner", "raghead", "towelhead", "kkk", "jizz", "twat", "wank", "bollock", "motherf", "asshole", "arsehole", "bastard", "dickhead", "cocksuck", "blowjob", "handjob", "molest", "pedophile", "paedophile", "incest", "killyourself", "spastic", "cumslut", "rimjob"], "whole": ["ass", "arse", "cum", "anal", "anus", "tit", "tits", "spic", "dyke", "coon", "paki", "fag", "fags", "kys", "sex", "nig", "jap", "homo", "dick", "cock", "piss", "rape", "raped", "rapist", "pedo", "paedo", "heil", "spaz", "nonce", "skank"], "reserved": ["suln", "margin", "blizzard", "admin", "administrator", "moderator", "mod", "official", "staff", "gamemaster", "gm", "support"], "links": ["http", "www", ".com", ".net", ".org", ".gg", ".io", ".tv", "discordgg"]}
 _LEET = str.maketrans("013457@$!|", "oieastasii")
 

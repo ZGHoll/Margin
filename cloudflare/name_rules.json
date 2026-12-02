@@ -1,0 +1,11 @@
+{
+  "_about": "Words blocked in contributor names. 'anywhere' words are blocked even inside other words; 'whole' words only when they stand alone (so 'Cassandra' or 'Hancock' are fine). Names are checked after lowercasing, removing accents and undoing look-alike characters (0->o, 1->i, 3->e, 4->a, 5->s, 7->t, @->a, $->s), with repeated letters squeezed.",
+  "anywhere": ["fuck", "fuk", "shit", "cunt", "bitch", "nigg", "niga", "nigr", "fagg", "faggot", "retard", "whore", "slut",
+    "penis", "vagina", "pussy", "dildo", "porn", "nazi", "hitler", "kike", "chink", "wetback", "tranny", "gook", "beaner",
+    "raghead", "towelhead", "kkk", "jizz", "twat", "wank", "bollock", "motherf", "asshole", "arsehole", "bastard", "dickhead",
+    "cocksuck", "blowjob", "handjob", "molest", "pedophile", "paedophile", "incest", "killyourself", "spastic", "cumslut", "rimjob"],
+  "whole": ["ass", "arse", "cum", "anal", "anus", "tit", "tits", "spic", "dyke", "coon", "paki", "fag", "fags", "kys", "sex",
+    "nig", "jap", "homo", "dick", "cock", "piss", "rape", "raped", "rapist", "pedo", "paedo", "heil", "spaz", "nonce", "skank"],
+  "reserved": ["suln", "margin", "blizzard", "admin", "administrator", "moderator", "mod", "official", "staff", "gamemaster", "gm", "support"],
+  "links": ["http", "www", ".com", ".net", ".org", ".gg", ".io", ".tv", "discordgg"]
+}

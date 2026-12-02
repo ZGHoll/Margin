@@ -1,0 +1,182 @@
+// Margin uploads: a small Cloudflare Worker that receives Margin Scanner files from suln.live.
+//
+// POST /upload      A player's MarginScanner.lua as plain text. Optional header X-Contributor: a name to credit.
+//                   It is checked and stored in KV as it is; the hourly job reads it. Answers with a short summary.
+// GET  /pull        For the hourly GitHub job only (header Authorization: Bearer <PULL_KEY>).
+//                   ?since=<key> returns the stored uploads newer than that key, oldest first.
+// GET  /health      Says the service is up.
+//
+// Needs: a KV namespace bound as SCANS, and a secret PULL_KEY (the same value as the GitHub secret MARGIN_PULL_KEY).
+
+const ALLOWED_ORIGINS = ["https://suln.live", "https://www.suln.live", "https://zgholl.github.io"];
+const MAX_BYTES = 8 * 1024 * 1024;     // a full scan is about 1-2 MB
+const MIN_ITEMS = 500;                  // fewer than this is not a real scan
+const MAX_AGE_DAYS = 60;                // scans older than this are refused
+const RATE_LIMIT_SECONDS = 600;         // one upload per person every 10 minutes
+const PULL_PAGE = 4;                     // uploads returned per /pull call (each is a whole file, about 1 MB)
+
+function cors(request) {
+  const origin = request.headers.get("Origin") || "";
+  return {
+    "Access-Control-Allow-Origin": ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0],
+    "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, X-Contributor",
+    "Access-Control-Max-Age": "86400",
+    "Vary": "Origin",
+  };
+}
+
+function reply(request, status, body) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json", ...cors(request) },
+  });
+}
+
+async function sha256(text) {
+  const data = new TextEncoder().encode(text);
+  const hash = await crypto.subtle.digest("SHA-256", data);
+  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function unescapeLua(s) {
+  return s.replace(/\\(["\\])/g, "$1");
+}
+
+// Reads the addon's SavedVariables file. Keeps vendor price, quality, item level, class, subclass, slot and name
+// for each item, and the recipe skill levels.
+// Quick checks on the addon's SavedVariables file. Cloudflare's free plan allows only a few milliseconds of work
+// per request, so the Worker just counts and stores the file; the hourly GitHub job reads it properly.
+// WoW saves most items as a plain list (one per line, nil for gaps) and the rest as [id] = "...".
+function countLines(text, from, to, prefix) {
+  let n = 0, i = text.indexOf(prefix, from);
+  while (i !== -1 && i < to) { n++; i = text.indexOf(prefix, i + prefix.length); }
+  return n;
+}
+
+function parseScan(text) {
+  const start = text.indexOf('["items"] = {');
+  let items = 0;
+  if (start !== -1) {
+    let end = text.indexOf("\n}", start);
+    if (end === -1) end = text.length;
+    items = countLines(text, start, end, '\n"') + countLines(text, start, end, "\n[");
+  }
+  const skills = countLines(text, 0, text.length, '["i:') + countLines(text, 0, text.length, '["n:');
+  const tail = text.slice(Math.max(0, text.lastIndexOf('["scanned"]')));
+  const scanned = parseInt((tail.match(/^\["scanned"\]\s*=\s*(\d+)/) || [])[1] || "0", 10);
+  const bAt = text.lastIndexOf('["build"]');
+  const build = bAt === -1 ? "" : ((text.slice(bAt, bAt + 80).match(/^\["build"\]\s*=\s*"((?:[^"\\]|\\.)*)"/) || [])[1] || "").slice(0, 40);
+  return { items, skills, scanned, build };
+}
+
+// Contributor names: blocked words (vulgarity, slurs) and links. The hourly job checks names again (and also
+// keeps reserved names such as Suln, Margin or Blizzard off the list). Source list: cloudflare/name_rules.json in the repo.
+const NAME_RULES = {"anywhere": ["fuck", "fuk", "shit", "cunt", "bitch", "nigg", "niga", "nigr", "fagg", "faggot", "retard", "whore", "slut", "penis", "vagina", "pussy", "dildo", "porn", "nazi", "hitler", "kike", "chink", "wetback", "tranny", "gook", "beaner", "raghead", "towelhead", "kkk", "jizz", "twat", "wank", "bollock", "motherf", "asshole", "arsehole", "bastard", "dickhead", "cocksuck", "blowjob", "handjob", "molest", "pedophile", "paedophile", "incest", "killyourself", "spastic", "cumslut", "rimjob"], "whole": ["ass", "arse", "cum", "anal", "anus", "tit", "tits", "spic", "dyke", "coon", "paki", "fag", "fags", "kys", "sex", "nig", "jap", "homo", "dick", "cock", "piss", "rape", "raped", "rapist", "pedo", "paedo", "heil", "spaz", "nonce", "skank"], "links": ["http", "www", ".com", ".net", ".org", ".gg", ".io", ".tv", "discordgg"]};
+const LEET = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s", "!": "i", "|": "i" };
+const squeeze = (t) => t.replace(/(.)\1+/g, "$1");
+
+function nameBlocked(name) {
+  const raw = (name || "").trim().toLowerCase();
+  if (!raw) return false;
+  if (NAME_RULES.links.some((l) => raw.replace(/ /g, "").includes(l))) return true;
+  const base = raw.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[0-9@$!|]/g, (c) => LEET[c] || c);
+  const letters = base.replace(/[^a-z]/g, "");
+  const squeezed = squeeze(letters);
+  if (NAME_RULES.anywhere.some((w) => letters.includes(w) || (squeeze(w).length >= 4 && squeezed.includes(squeeze(w))))) return true;
+  const tokens = base.match(/[a-z]+/g) || [];
+  return tokens.some((t) => NAME_RULES.whole.includes(t) || NAME_RULES.whole.includes(squeeze(t)));
+}
+
+function cleanName(raw) {
+  return (raw || "").normalize("NFKC").replace(/[^\p{L}\p{N} '\-_.]/gu, "").replace(/\s+/g, " ").trim().slice(0, 24);
+}
+
+async function handleUpload(request, env) {
+  const length = parseInt(request.headers.get("Content-Length") || "0", 10);
+  if (length > MAX_BYTES) return reply(request, 413, { ok: false, error: "That file is too big to be a Margin Scanner file." });
+  const text = await request.text();
+  if (text.length > MAX_BYTES) return reply(request, 413, { ok: false, error: "That file is too big to be a Margin Scanner file." });
+  if (!/MarginScannerDB\s*=/.test(text)) {
+    return reply(request, 400, { ok: false, error: "This doesn't look like MarginScanner.lua. Check the file path and try again." });
+  }
+
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const who = (await sha256(ip + "|" + (env.PULL_KEY || ""))).slice(0, 16); // only a hash is kept, never the address
+  if (await env.SCANS.get("rl:" + who)) {
+    return reply(request, 429, { ok: false, error: "Thanks! You uploaded a scan a few minutes ago. Please wait 10 minutes before sending another." });
+  }
+
+  const scan = parseScan(text);
+  const itemCount = scan.items;
+  const skillCount = scan.skills;
+  const now = Math.floor(Date.now() / 1000);
+  if (itemCount < MIN_ITEMS && skillCount === 0) {
+    return reply(request, 400, { ok: false, error: `Only ${itemCount} items in this file. Run /margin scan in game, wait for "Scan finished", type /reload, then upload again.` });
+  }
+  if (!scan.scanned || scan.scanned > now + 86400 || now - scan.scanned > MAX_AGE_DAYS * 86400) {
+    return reply(request, 400, { ok: false, error: "This scan is too old or has no date. Run /margin scan again, then /reload, then upload." });
+  }
+
+  const digest = (await sha256(text)).slice(0, 24);
+  if (await env.SCANS.get("dup:" + digest)) {
+    return reply(request, 200, { ok: true, duplicate: true, items: itemCount, skills: skillCount,
+      message: "We already have this exact scan. Thanks anyway!" });
+  }
+
+  const key = "scan:" + Date.now().toString().padStart(14, "0") + "-" + digest.slice(0, 6);
+  const rawName = (request.headers.get("X-Contributor") || "").slice(0, 60);
+  let name = cleanName(rawName);
+  const nameRejected = !!name && (nameBlocked(rawName) || nameBlocked(name));
+  if (nameRejected) name = "";  // the scan still counts; the name is simply not kept
+  const record = {
+    key, at: now, who, name,
+    scanned: scan.scanned, build: scan.build, counts: { items: itemCount, skills: skillCount },
+    raw: text,  // the hourly job reads the items and skill levels from this
+  };
+  await env.SCANS.put(key, JSON.stringify(record));
+  await env.SCANS.put("dup:" + digest, key, { expirationTtl: 90 * 86400 });
+  await env.SCANS.put("rl:" + who, "1", { expirationTtl: RATE_LIMIT_SECONDS });
+  return reply(request, 200, { ok: true, items: itemCount, skills: skillCount, scanned: scan.scanned, nameRejected });
+}
+
+async function handlePull(request, env) {
+  const auth = request.headers.get("Authorization") || "";
+  if (!env.PULL_KEY || auth !== "Bearer " + env.PULL_KEY) return reply(request, 401, { ok: false, error: "Not allowed." });
+  const since = new URL(request.url).searchParams.get("since") || "";
+  const keys = [];
+  let cursor;
+  do {
+    const page = await env.SCANS.list({ prefix: "scan:", cursor });
+    for (const k of page.keys) if (k.name > since) keys.push(k.name);
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  keys.sort();
+  const chosen = keys.slice(0, PULL_PAGE);
+  // Stored scans are already JSON: join them as text instead of parsing (keeps the Worker well inside its time limit).
+  const parts = [];
+  for (const k of chosen) {
+    const value = await env.SCANS.get(k);
+    if (value) parts.push(value);
+  }
+  const body = '{"ok":true,"scans":[' + parts.join(",") + '],"more":' + (keys.length > chosen.length) + "}";
+  return new Response(body, { status: 200, headers: { "Content-Type": "application/json", ...cors(request) } });
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(request) });
+    try {
+      if (url.pathname === "/upload" && request.method === "POST") return await handleUpload(request, env);
+      if (url.pathname === "/pull" && request.method === "GET") return await handlePull(request, env);
+      if (url.pathname === "/health") return reply(request, 200, { ok: true, service: "margin-uploads" });
+      return reply(request, 404, { ok: false, error: "Not found." });
+    } catch (err) {
+      return reply(request, 500, { ok: false, error: "Something went wrong on our side. Please try again later." });
+    }
+  },
+};
+
+// For local testing only (ignored by Cloudflare).
+export { parseScan, cleanName, nameBlocked };
