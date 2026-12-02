@@ -110,7 +110,8 @@
   }
 
   function skillText(r) {
-    return r.skill ? "Skill " + r.skill + (r.skillNote ? "?" : "") : "";
+    // "Skill ?" when the level is not known yet (mostly recipes added in WoW Forever).
+    return r.skill ? "Skill " + r.skill + (r.skillNote ? "?" : "") : "Skill ?";
   }
 
   // "Where to get it" for a recipe: src is the compact record from update_data.py
@@ -1281,7 +1282,7 @@
     var t = makeTable([{ label: "Recipe" }, { label: "Reagent cost", num: true }, { label: "Resale value", num: true, hideSm: true }, { label: "Net cost", num: true }]);
     rows.slice(0, 200).forEach(function (r) {
       var name = nameBlock(r.name, r.itemId);
-      var sub = [r.tierLabel, skillText(r)].filter(Boolean).join(" · ") + (r.sellable ? "" : ((r.tierLabel || r.skill) ? " - " : "") + "no auction price, counted as not resellable");
+      var sub = [r.tierLabel, skillText(r)].filter(Boolean).join(" · ") + (r.sellable ? "" : " - " + "no auction price, counted as not resellable");
       if (sub) name.appendChild(el("div", sub, "rtier"));
       addRow(t, [withIcon(r.itemId, qualityOf(r.itemId), name, r.name, iconFor(s.profession)), formatGold(r.cost), r.sellable ? formatGold(r.resale) : "-", el("span", formatGold(r.net), r.net <= 0 ? "pos" : "")]);
     });
