@@ -36,6 +36,24 @@ def main():
     out.mkdir(exist_ok=True)
     (out / "market.json").write_text(json.dumps({"houses": houses, "status": status, "items": items}), encoding="utf-8")
     print(f"Preview: {sum(len(v) for v in houses.values())} market flips across {len(houses)} houses; status {status}")
+    # Diagnostics: how the current median compares with the learned normal price, and sample deals.
+    known = (u.load_json(u.MARKET_FILE, {}) or {}).get("items") or {}
+    for key in ("1:113", "2:113"):
+        snap = u.market_snapshot(listings.get(key, []))
+        ratios = []
+        for item_id, (med, n) in snap.items():
+            e = known.get(f"{key}:{item_id}")
+            if e and e[0] > 0 and e[1] >= 24:
+                ratios.append(med / e[0])
+        ratios.sort()
+        if ratios:
+            q = lambda f: round(ratios[int(f * (len(ratios) - 1))], 2)
+            print(f"{key}: {len(ratios)} items; current median / normal: 10% {q(.1)}, 25% {q(.25)}, 50% {q(.5)}, 75% {q(.75)}, 90% {q(.9)}")
+        for r in (houses.get(key) or [])[:12]:
+            e = known.get(f"{key}:{r[0]}")
+            nm = (names.get(str(r[0])) or [None, None, "?"])[2]
+            print(f"  {nm} ({r[0]}): {r[1]} for {r[2]/10000:.2f}g = {r[2]/max(r[1],1)/10000:.4f}g each; normal {r[3]/10000:.4f}g; "
+                  f"usual listings {r[4]}; runs {e and e[1]}; median now {snap.get(r[0], (0,0))[0]/10000:.4f}g")
 
 
 if __name__ == "__main__":
