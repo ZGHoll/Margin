@@ -127,84 +127,165 @@ def main(path):
                             "sell": int(r[icols["SellPrice"]]), "class": int(r[icols["class"]])}
     gtemplates = {int(r[0]): (int(r[1]), r[3], int(r[9])) for r in table_rows(sql, "gameobject_template")}  # type, name, data1
     maps = {d[1] for d in DUNGEONS}
-    spawns = defaultdict(list)
+    for r in table_rows(sql, "creature_template"):
+        templates[int(r[0])]["pickpocket"] = int(r[ci["PickpocketLootId"]])
+    tables["pickpocket"] = loot_table("pickpocketing_loot_template")
+    # Some spawn points pick their creature from a list (creature_spawn_entry); each gets an equal share.
+    spawn_entries = defaultdict(list)
+    for r in table_rows(sql, "creature_spawn_entry"):
+        spawn_entries[int(r[0])].append(int(r[1]))
+    spawns = defaultdict(list)    # map -> [(entry, x, y, z, weight)]
     for r in table_rows(sql, "creature"):
         if int(r[2]) in maps:
-            spawns[int(r[2])].append((int(r[1]), float(r[4]), float(r[5]), float(r[6])))
+            guid, entry = int(r[0]), int(r[1])
+            choices = spawn_entries.get(guid) or ([entry] if entry else [])
+            for e in choices:
+                spawns[int(r[2])].append((e, float(r[4]), float(r[5]), float(r[6]), 1 / len(choices)))
     chests = defaultdict(list)
     for r in table_rows(sql, "gameobject"):
         if int(r[2]) in maps:
             g = gtemplates.get(int(r[1]))
             if g and g[0] == 3 and g[2] and g[2] in tables["gameobject"]:
                 chests[int(r[2])].append((g[2], g[1], float(r[4]), float(r[5]), float(r[6])))
+    node_data = json.loads((HERE.parent / "routes" / "node_spawns.json").read_text(encoding="utf-8"))
+    node_info = {k: v for k, v in json.loads((HERE.parent / "routes" / "nodes.json").read_text(encoding="utf-8")).items()
+                 if not k.startswith("_")}
+    nodes = defaultdict(list)     # map -> [(x, y, z, {node name: share}, chance)]
+    for map_id, x, y, kinds, chance in node_data["spawns"]:
+        if map_id in maps:
+            names = [node_data["types"][k] for k in kinds]
+            nodes[map_id].append((x, y, 0.0, {n: 1 / len(names) for n in names}, chance))
     print("parsed tables")
 
-    out, used_items = [], set()
+    out, used_items, part_mobs, part_chests, part_nodes = [], set(), {}, {}, {}
     for name, map_id, levels, wings in DUNGEONS:
         mobs = []
-        for entry, x, y, z in spawns[map_id]:
+        for entry, x, y, z, w in spawns[map_id]:
             t = templates.get(entry)
             if not t or (t["npc"] & ~1) or t["type"] == 8 or t["civilian"] or t["hp"] <= 1:
                 continue       # vendors, quest givers, critters, friendly townsfolk
-            mobs.append((t, x, y, z))
+            mobs.append((t, x, y, z, w))
         parts = {name: mobs}
         chest_parts = {name: chests[map_id]}
+        node_parts = {name: nodes[map_id]}
         if wings:
             anchors = []
             for wing, bosses in wings.items():
-                for t, x, y, z in mobs:
+                for t, x, y, z, _w in mobs:
                     if t["name"] in bosses:
                         anchors.append((wing, x, y, z))
             parts = {f"{name}: {w}": [] for w in wings}
             chest_parts = {f"{name}: {w}": [] for w in wings}
+            node_parts = {f"{name}: {w}": [] for w in wings}
             for mob in mobs:
-                wing = min(anchors, key=lambda a: math.dist(a[1:], mob[1:]))[0]
+                wing = min(anchors, key=lambda a: math.dist(a[1:], mob[1:4]))[0]
                 parts[f"{name}: {wing}"].append(mob)
             for c in chests[map_id]:
                 wing = min(anchors, key=lambda a: math.dist(a[1:], c[2:]))[0]
                 chest_parts[f"{name}: {wing}"].append(c)
+            for n in nodes[map_id]:   # nodes have no height: nearest boss on the map
+                wing = min(anchors, key=lambda a: math.dist(a[1:3], n[:2]))[0]
+                node_parts[f"{name}: {wing}"].append(n)
         for pname, pmobs in parts.items():
+            part_mobs[pname], part_chests[pname], part_nodes[pname] = pmobs, chest_parts[pname], node_parts[pname]
             drops = defaultdict(float)
             gold = hp = 0.0
-            bosses, level = [], 0
-            for t, *_ in pmobs:
-                gold += t["gold"]
-                hp += t["hp"]
-                level = max(level, t["level"])
+            bosses = []
+            for t, x, y, z, w in pmobs:
+                gold += t["gold"] * w
+                hp += t["hp"] * w
                 if t["rank"] == 3 or (wings and any(t["name"] in b for b in wings.values())) or (
-                        not wings and t["rank"] >= 1 and sum(1 for u, *_ in pmobs if u is t) == 1 and t["loot"]):
+                        not wings and t["rank"] >= 1 and sum(1 for u, *_ in pmobs if u is t) == 1 and t["loot"] and w == 1):
                     bosses.append(t["name"])
                 if t["loot"]:
                     for k, v in loot_ev(tables, "creature", t["loot"]).items():
-                        drops[k] += v
+                        drops[k] += v * w
             for lid, cname, *_ in chest_parts[pname]:
                 for k, v in loot_ev(tables, "gameobject", lid).items():
                     drops[k] += v
-            keep = {}
-            for k, v in drops.items():
-                it = items.get(k)
-                if not it or v < 0.002 or it["class"] == 12 or it["bind"] == 4:
-                    continue                       # quest items
-                keep[str(k)] = round(v, 4)
-                used_items.add(k)
+            keep = keep_items(drops, items, used_items)
             # typical mob level: the health-weighted median, so one odd high-level mob doesn't skew it
-            by_level = sorted((t["level"], t["hp"]) for t, *_ in pmobs)
+            by_level = sorted((t["level"], t["hp"] * w) for t, x, y, z, w in pmobs)
             half, acc, level = hp / 2, 0, 0
             for lvl, h in by_level:
                 acc += h
                 if acc >= half:
                     level = lvl
                     break
-            out.append({"name": pname, "map": map_id, "levels": levels, "level": level, "mobs": len(pmobs),
+            out.append({"name": pname, "map": map_id, "levels": levels, "level": level,
+                        "mobs": int(round(sum(m[4] for m in pmobs))),
                         "bosses": sorted(set(bosses)), "hp": int(hp), "gold": int(gold), "drops": keep,
                         "chests": len(chest_parts[pname])})
             print(f"{pname}: {len(pmobs)} mobs, {len(set(bosses))} bosses, {int(gold) // 10000}g looted, {len(keep)} items")
+
+    # Solo farms (dungeons/solo_farms.json): only what each farm actually loots, per run.
+    farms_src = json.loads((HERE / "solo_farms.json").read_text(encoding="utf-8"))
+    farms = []
+    for f in farms_src["farms"]:
+        rec = {k: f.get(k) for k in ("id", "name", "class", "level", "minutes", "reported", "source", "note")}
+        part_names = f.get("parts") or []
+        if f.get("needs_data") or not all(p in part_mobs for p in part_names):
+            rec["needs_data"] = True
+            farms.append(rec)
+            print(f"Solo farm {f['name']}: needs run data")
+            continue
+        drops, gold, kills = defaultdict(float), 0.0, 0.0
+        want = set(f.get("mobs") or [])
+        counted = set()   # per_kill farms count each listed mob once
+        for pn in part_names:
+            for t, x, y, z, w in part_mobs[pn]:
+                rare = t["name"] in want and f.get("per_kill")
+                if want and t["name"] not in want:
+                    continue
+                if rare:
+                    if t["name"] in counted:
+                        continue
+                    counted.add(t["name"])
+                if f.get("mob_filter") == "trash" and t["rank"] >= 1 and w == 1 and sum(1 for u, *_ in part_mobs[pn] if u is t) == 1:
+                    continue      # skip bosses
+                weight = 1.0 if rare else w
+                if f.get("pickpocket"):
+                    if t.get("pickpocket"):
+                        for k, v in loot_ev(tables, "pickpocket", t["pickpocket"]).items():
+                            drops[k] += v * weight
+                        kills += weight
+                    continue
+                kills += weight
+                gold += t["gold"] * weight
+                if t["loot"]:
+                    for k, v in loot_ev(tables, "creature", t["loot"]).items():
+                        drops[k] += v * weight
+            if f.get("chests"):
+                for lid, cname, *_ in part_chests[pn]:
+                    for k, v in loot_ev(tables, "gameobject", lid).items():
+                        drops[k] += v
+            for prof in f.get("nodes") or []:
+                for x, y, z, share, chance in part_nodes[pn]:
+                    for node_name, part in share.items():
+                        info = node_info.get(node_name)
+                        if info and info[0] == prof:
+                            drops[info[2]] += chance * part * info[3]
+        rec.update({"drops": keep_items(drops, items, used_items), "gold": int(gold), "mobs": int(round(kills))})
+        farms.append(rec)
+        print(f"Solo farm {f['name']}: {int(round(kills))} mobs, {len(rec['drops'])} items")
+
     meta = {str(k): [items[k]["name"], items[k]["q"], items[k]["bind"], items[k]["sell"]] for k in sorted(used_items)}
     result = {"source": "CMaNGOS classic-db (GPL-3.0), " + Path(path).name,
               "columns_items": ["name", "quality", "binding (1 = soulbound on pickup, 2 = on equip)", "vendor pays (copper)"],
-              "dungeons": out, "items": meta}
+              "dungeons": out, "farms": farms, "items": meta}
     (HERE / "dungeon_loot.json").write_text(json.dumps(result, separators=(",", ":")), encoding="utf-8")
-    print(f"{len(out)} dungeons and wings, {len(meta)} items -> dungeons/dungeon_loot.json")
+    print(f"{len(out)} dungeons and wings, {len(farms)} solo farms, {len(meta)} items -> dungeons/dungeon_loot.json")
+
+
+def keep_items(drops, items, used_items):
+    keep = {}
+    for k, v in drops.items():
+        it = items.get(k)
+        if not it or v < 0.002 or it["class"] == 12 or it["bind"] == 4:
+            continue                       # quest items
+        keep[str(k)] = round(v, 4)
+        used_items.add(k)
+    return keep
 
 
 if __name__ == "__main__":

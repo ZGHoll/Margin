@@ -454,6 +454,21 @@
     return rows;
   }
 
+  // Solo farms from dungeons.json: value per run at the house, gold per hour when a run time is known (max 5 runs an hour).
+  function soloFarmRows(dj, key) {
+    var per = dj && dj.farm_houses && dj.farm_houses[key];
+    if (!dj || !dj.farms) return null;
+    var rows = dj.farms.map(function (f, i) {
+      var v = per ? per[i] : null;
+      var runs = f.minutes ? Math.min(60 / f.minutes, 5) : null;
+      return { f: f, v: v, total: v ? v[0] : null, perHour: v && runs ? v[0] * runs : null };
+    });
+    rows.sort(function (a, b) {
+      return (b.perHour || 0) - (a.perHour || 0) || (b.total || 0) - (a.total || 0);
+    });
+    return rows;
+  }
+
   // TomTom commands for a route's waypoints.
   function tomtomLines(r) {
     return r.waypoints.map(function (w, i) {
@@ -581,7 +596,7 @@
     module.exports = { computeRows: computeRows, priceFor: priceFor, formatGold: formatGold, recipesFor: recipesFor,
       findHouses: findHouses, shoppingTotals: shoppingTotals, craftVsBuyRows: craftVsBuyRows,
       sourceText: sourceText, sourceSegments: sourceSegments, npcUrl: npcUrl, consumableRows: consumableRows, consumableTotals: consumableTotals, levelingRows: levelingRows, trendFor: trendFor,
-      recentTrend: recentTrend, usageIndex: usageIndex, refineOptions: refineOptions, gatherRows: gatherRows, sessionTotals: sessionTotals, parseSessionCode: parseSessionCode, routeRows: routeRows, tomtomLines: tomtomLines, dungeonRows: dungeonRows,
+      recentTrend: recentTrend, usageIndex: usageIndex, refineOptions: refineOptions, gatherRows: gatherRows, sessionTotals: sessionTotals, parseSessionCode: parseSessionCode, routeRows: routeRows, tomtomLines: tomtomLines, dungeonRows: dungeonRows, soloFarmRows: soloFarmRows,
       flipRows: flipRows };
   }
   if (typeof document === "undefined") return;
@@ -1718,7 +1733,59 @@
         });
       });
       box.appendChild(t.wrap);
+      renderSoloFarms(dj, s);
     });
+  }
+
+  function dropsTable(dj, top) {
+    var dt = makeTable([{ label: "Most valuable drops" }, { label: "Per run", num: true }, { label: "Worth", num: true }]);
+    top.forEach(function (x) {
+      var meta = (dj.items || {})[String(x[0])] || ["Item " + x[0], 1];
+      var nm = el("div");
+      nm.appendChild(el("div", meta[0], "rname q" + Math.max(0, Math.min(5, meta[1]))));
+      addRow(dt, [withIcon(x[0], meta[1], nm, meta[0], kindIcon("Gems")), x[1] >= 1 ? x[1].toFixed(1) : Math.round(x[1] * 100) + "% chance", formatGold(x[2] / 10000)]);
+    });
+    return dt.wrap;
+  }
+
+  function renderSoloFarms(dj, s) {
+    var box = $("soloBody");
+    if (!box) return;
+    box.textContent = "";
+    var rows = soloFarmRows(dj, activeRuleset + ":" + s.house);
+    if (!rows || !rows.length) { box.appendChild(note("Solo farms appear after the next hourly update.", "empty")); return; }
+    var t = makeTable([{ label: "Farm" }, { label: "Worth per run", num: true }, { label: "Typical run", num: true, hideSm: true },
+      { label: "Gold per hour", num: true }, { label: "Guides report", hideSm: true }]);
+    rows.forEach(function (r) {
+      var f = r.f;
+      var name = el("div");
+      name.appendChild(el("div", f.name, "rname"));
+      name.appendChild(el("div", f["class"] + " · level " + f.level, "rtier"));
+      var run = el("span", f.minutes ? "~" + f.minutes + "m" : "?");
+      run.setAttribute("data-sort-text", String(f.minutes || 9999).padStart(5, "0"));
+      var worth = f.needs_data ? el("span", "Needs run data", "rtier") : formatGold(r.total / 10000);
+      var hour = r.perHour !== null ? el("span", formatGold(r.perHour / 10000), "pos") : el("span", "-");
+      var tr = addRow(t, [name, worth, run, hour, f.reported || "-"]);
+      tr.className = "route-row";
+      tr.title = "Click for details";
+      tr.addEventListener("click", function () {
+        var next = tr.nextSibling;
+        if (next && next.classList && next.classList.contains("route-detail-row")) { next.remove(); return; }
+        var dtr = el("tr", null, "route-detail-row");
+        var td = el("td");
+        td.colSpan = 5;
+        var bits = [];
+        if (f.note) bits.push(f.note);
+        if (f.reported) bits.push("Guides report: " + f.reported + " (" + f.source + ").");
+        if (r.v) bits.push("Per run: drops sold at auction " + formatGold(r.v[1] / 10000) + " · vendor and soulbound items " +
+          formatGold(r.v[2] / 10000) + " · gold from mobs " + formatGold(r.v[3] / 10000) + ".");
+        td.appendChild(el("p", bits.join(" "), "hint"));
+        if (r.v && r.v[4].length) td.appendChild(dropsTable(dj, r.v[4]));
+        dtr.appendChild(td);
+        tr.parentNode.insertBefore(dtr, tr.nextSibling);
+      });
+    });
+    box.appendChild(t.wrap);
   }
 
   // ---- item icons and quality colours (icons.json, written by the hourly job)

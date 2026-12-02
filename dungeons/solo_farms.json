@@ -1,0 +1,28 @@
+{
+  "_about": "Well-known solo dungeon farms. parts = dungeon or wing names from extract_dungeons.py; mobs = only these creature names (empty = all); mob_filter trash = skip bosses; per_kill = count each listed mob once per run (rares); chests/nodes = include chests or herb/ore nodes (by profession); pickpocket = value pick-pocket loot instead of kills. minutes = typical run from a source (null = unknown). Times and rates are what the named source reports, not Margin's numbers.",
+  "farms": [
+    {"id": "zf-aoe", "name": "Zul'Farrak AoE pulls", "class": "Frost Mage", "level": "40+", "parts": ["Zul'Farrak"], "mob_filter": "trash",
+     "minutes": null, "reported": "40-50 g/hr plus XP at level 40+", "source": "ConquestCapped (WoW Forever, Nov 2026)"},
+    {"id": "dme", "name": "Dire Maul East lashers and herbs", "class": "Mage, Rogue or Warlock", "level": "58+", "parts": ["Dire Maul: East"],
+     "mobs": ["Whip Lasher", "Death Lash", "Phase Lasher", "Fel Lash"], "nodes": ["Herbalism", "Mining"],
+     "minutes": 6.5, "reported": "5-8 min per run", "source": "NoobToBoss (Classic)", "note": "Herbs and ore need Herbalism or Mining."},
+    {"id": "mara", "name": "Maraudon mobs, ore and herbs", "class": "Rogue, Warlock or Mage", "level": "50+", "parts": ["Maraudon"],
+     "nodes": ["Herbalism", "Mining"], "minutes": null, "reported": "30-60 g/hr at level 60", "source": "Classic guides"},
+    {"id": "sm-gy-lib", "name": "Scarlet Monastery Graveyard and Library", "class": "Rogue or Warlock", "level": "30+",
+     "parts": ["Scarlet Monastery: Graveyard", "Scarlet Monastery: Library"], "chests": true, "nodes": ["Herbalism"],
+     "minutes": null, "reported": "About 8 g/hr (Warlock, level 30, beta)", "source": "ConquestCapped (WoW Forever)"},
+    {"id": "sm-rares", "name": "Scarlet Monastery Graveyard rares", "class": "Rogue", "level": "30+", "parts": ["Scarlet Monastery: Graveyard"],
+     "mobs": ["Fallen Champion", "Azshir the Sleepless", "Ironspine"], "per_kill": true, "minutes": null,
+     "reported": "About 10 g per item in beta, often less now", "source": "ConquestCapped (WoW Forever)",
+     "note": "Rares don't spawn every run; value assumes all three."},
+    {"id": "brd-pp", "name": "Blackrock Depths pick-pocketing", "class": "Rogue", "level": "52+", "parts": ["Blackrock Depths"], "pickpocket": true,
+     "minutes": null, "reported": "Heavy Junkboxes, Fiery Weapon formula, enchanting materials", "source": "Mobalytics (WoW Forever rogue guide)",
+     "note": "Value is pick-pocket loot only, from every humanoid once."},
+    {"id": "lbrs", "name": "Lower Blackrock Spire bosses and chests", "class": "Rogue (Lockpicking 250)", "level": "55+", "parts": ["Blackrock Spire: Lower"],
+     "mobs": ["Highlord Omokk", "Shadow Hunter Vosh'gajin", "War Master Voone", "Mother Smolderweb", "Urok Doomhowl", "Quartermaster Zigris", "Halycon", "Gizrul the Slavener", "Overlord Wyrmthalak"],
+     "chests": true, "minutes": null, "reported": "Recipes and Large Mithril Bound Chests", "source": "Mobalytics (WoW Forever rogue guide)"},
+    {"id": "ruins", "name": "Ruins of Lordaeron loop", "class": "Protection Warrior", "level": "30", "needs_data": true,
+     "minutes": 10, "reported": "11-20 g/hr (beta)", "source": "ConquestCapped (WoW Forever)",
+     "note": "A new Forever dungeon: Margin has no loot data for it until players upload runs."}
+  ]
+}

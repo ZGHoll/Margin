@@ -1169,35 +1169,40 @@ def build_dungeons(listings, config, updated):
     for d in src["dungeons"]:
         meta.append({"name": d["name"], "levels": d["levels"], "players": DUNGEON_PLAYERS.get(d["name"], 5),
                      "mobs": d["mobs"], "bosses": len(d["bosses"]), "minutes": dungeon_minutes(d)})
-    houses, names = {}, {}
+    farms = src.get("farms") or []
+    farm_meta = [{k: f.get(k) for k in ("id", "name", "class", "level", "minutes", "reported", "source", "note", "needs_data", "mobs")}
+                 for f in farms]
+    houses, farm_houses, names = {}, {}, {}
+
+    def value(drops, gold, prices, cut):
+        ah = vendor = 0.0
+        values = []
+        for item_id, count in drops.items():
+            name, quality, bind, sell = items[item_id]
+            sell = game_sell.get(item_id, sell)
+            listed = prices.get(int(item_id))
+            if quality > 0 and bind != 1 and listed:
+                each = max(listed[0] * (1 - cut) * (1 if listed[1] >= 3 else 0.5), sell)
+                ah += each * count
+            else:
+                each = sell
+                vendor += each * count
+            values.append((each * count, item_id, count))
+        values.sort(reverse=True)
+        top = [[int(i), round(c, 2), int(v)] for v, i, c in values[:6] if v > 0]
+        for i, _c, _v in top:
+            names[str(i)] = items[str(i)][:2]
+        return [int(ah + vendor + gold), int(ah), int(vendor), int(gold), top]
+
     for key, rows in listings.items():
         prices = market_snapshot(rows)
         cut = house_cut(key, cut_default)
-        per = []
-        for d in src["dungeons"]:
-            ah = vendor = 0.0
-            values = []
-            for item_id, count in d["drops"].items():
-                name, quality, bind, sell = items[item_id]
-                sell = game_sell.get(item_id, sell)
-                listed = prices.get(int(item_id))
-                if quality > 0 and bind != 1 and listed:
-                    each = listed[0] * (1 - cut) * (1 if listed[1] >= 3 else 0.5)
-                    each = max(each, sell)
-                    ah += each * count
-                else:
-                    each = sell
-                    vendor += each * count
-                values.append((each * count, item_id, count))
-            values.sort(reverse=True)
-            top = [[int(i), round(c, 2), int(v)] for v, i, c in values[:6] if v > 0]
-            for i, _c, _v in top:
-                names[str(i)] = items[str(i)][:2]
-            per.append([int(ah + vendor + d["gold"]), int(ah), int(vendor), int(d["gold"]), top])
-        houses[key] = per
+        houses[key] = [value(d["drops"], d["gold"], prices, cut) for d in src["dungeons"]]
+        farm_houses[key] = [None if f.get("needs_data") else value(f["drops"], f.get("gold", 0), prices, cut) for f in farms]
     save_json(SITE_DIR / "dungeons.json", {"updated": updated, "source": src["source"], "dungeons": meta,
-                                           "houses": houses, "items": names})
-    print(f"Dungeons: {len(meta)} dungeons and wings valued at {len(houses)} houses "
+                                           "houses": houses, "farms": farm_meta, "farm_houses": farm_houses,
+                                           "items": names})
+    print(f"Dungeons: {len(meta)} dungeons and wings and {len(farms)} solo farms valued at {len(houses)} houses "
           f"(in-game vendor prices for {len(game_sell)} of {len(items)} drop items).")
 
 
