@@ -558,6 +558,30 @@
   };
   function iconFor(name) { return ICONS[name] || ICONS._; }
 
+  // Stand-in icons for items whose real icon has not been looked up yet: by Gathering section, and a coin for the rest.
+  var SVG_OPEN = '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">';
+  var KIND_ICONS = {
+    herb: SVG_OPEN + '<path d="M6 27c0-11 7-19 21-21-1 13-9 20-19 20"/><path d="M6 27 18 15"/></svg>',
+    ore: SVG_OPEN + '<path d="M5 23l5-10 8-4 8 6 1 9-8 4H10z"/><path d="M10 13l6 5 10-3M16 18l2 10"/></svg>',
+    bar: SVG_OPEN + '<path d="M3 23l5-8h16l5 8z"/><path d="M8 15l3-5h10l3 5"/></svg>',
+    gem: SVG_OPEN + '<path d="M5 12l5-6h12l5 6-11 15z"/><path d="M5 12h22M10 6l6 21 6-21"/></svg>',
+    leather: ICONS.Leatherworking,
+    cloth: SVG_OPEN + '<path d="M4 12l12-6 12 6-12 6z"/><path d="M4 18l12 6 12-6M4 24l12 6 12-6" opacity=".85"/></svg>',
+    elemental: SVG_OPEN + '<path d="M16 4c4 6 9 9 9 15a9 9 0 0 1-18 0c0-4 2-7 4-10 1 3 3 4 5 4-2-4-2-6 0-9z"/></svg>',
+    coin: SVG_OPEN + '<circle cx="16" cy="16" r="11"/><circle cx="16" cy="16" r="6.5" opacity=".7"/></svg>'
+  };
+  function kindIcon(sectionName) {
+    var n = String(sectionName || "").toLowerCase();
+    if (/herb/.test(n)) return KIND_ICONS.herb;
+    if (/ore|stone/.test(n)) return KIND_ICONS.ore;
+    if (/bar/.test(n)) return KIND_ICONS.bar;
+    if (/gem/.test(n)) return KIND_ICONS.gem;
+    if (/leather|hide/.test(n)) return KIND_ICONS.leather;
+    if (/cloth/.test(n)) return KIND_ICONS.cloth;
+    if (/element|essence/.test(n)) return KIND_ICONS.elemental;
+    return KIND_ICONS.coin;
+  }
+
   function loadObj(key) {
     try { var o = JSON.parse(localStorage.getItem(key) || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; }
   }
@@ -1318,7 +1342,7 @@
           best.appendChild(el("div", r.price === null ? "-" : "Sell raw"));
           if (r.price !== null && r.options.length) best.appendChild(el("small", "Pays more than: " + r.options[0].label));
         }
-        addRow(t, [withIcon(r.id, qualityOf(r.id), name, r.name), r.price === null ? "Not listed" : formatGold(r.price), r.price === null ? 0 : r.listings, trend, best]);
+        addRow(t, [withIcon(r.id, qualityOf(r.id), name, r.name, kindIcon(sec.name)), r.price === null ? "Not listed" : formatGold(r.price), r.price === null ? 0 : r.listings, trend, best]);
       });
       box.appendChild(t.wrap);
     });
@@ -1599,7 +1623,7 @@
           name.appendChild(el("div", d.head + " · vendor pays " + formatCoins(r.vendorEach) + " each" + (r.count > 1 || r.qty > 1 ? " · buy all for " + formatGold(r.buyout) : "") +
             d.versions + (r.confirmed ? "" : " (vendor price not checked in game)"), "rtier"));
           var age = Date.now() / 1000 - r.firstSeen;
-          addRow(t, [withIcon(r.id, r.quality, name, r.name), el("span", formatGold(r.profit), "pos"), formatGold(r.buyout), formatGold(r.vendor),
+          addRow(t, [withIcon(r.id, r.quality, name, r.name, KIND_ICONS.coin), el("span", formatGold(r.profit), "pos"), formatGold(r.buyout), formatGold(r.vendor),
             age < 1800 ? "New this hour" : agoText(age * 1000).replace(" ago", "").replace(" minutes", " min")]);
         });
         box.appendChild(t.wrap);
@@ -1611,7 +1635,7 @@
       } else {
         var rt = makeTable([{ label: "Item" }, { label: "Times seen", num: true }, { label: "Best profit", num: true }, { label: "Last seen", hideSm: true }]);
         res.repeat.forEach(function (r) {
-          addRow(rt, [withIcon(r.id, r.quality, itemLink(r), r.name), r.times, el("span", formatGold(r.best), "pos"), agoText(Date.now() - r.lastSeen * 1000)]);
+          addRow(rt, [withIcon(r.id, r.quality, itemLink(r), r.name, KIND_ICONS.coin), r.times, el("span", formatGold(r.best), "pos"), agoText(Date.now() - r.lastSeen * 1000)]);
         });
         box.appendChild(rt.wrap);
         box.appendChild(note("Worth checking at the auction house even when they are not on the list right now."));
@@ -1646,7 +1670,7 @@
           var md = listingDetail(r);
           name.appendChild(el("div", md.head + " · normally " + formatCoins(r.normal) + " each, " +
             Math.round(r.below * 100) + "% below · usually " + Math.round(r.listings) + " listed" + md.versions, "rtier"));
-          addRow(mt, [withIcon(r.id, r.quality, name, r.name), el("span", formatGold(r.profit), "pos"), Math.round(r.below * 100) + "%", formatGold(r.buyout), formatGold(r.normal)]);
+          addRow(mt, [withIcon(r.id, r.quality, name, r.name, KIND_ICONS.coin), el("span", formatGold(r.profit), "pos"), Math.round(r.below * 100) + "%", formatGold(r.buyout), formatGold(r.normal)]);
         });
         box.appendChild(mt.wrap);
         box.appendChild(note("\"Normally\" is a rolling average of the item's typical listing price at this house over the last few days. Check the auction house before you buy a lot."));
