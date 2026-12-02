@@ -6,6 +6,23 @@
   var uploadUrl = "";
   var fileText = null;
 
+  // Counts the items in the addon's file. WoW saves most of them as a plain list (nil for gaps), not as [id] = "...".
+  function countItems(text) {
+    var start = /\["items"\]\s*=\s*\{/.exec(text);
+    if (!start) return 0;
+    var entry = /\s*(?:--[^\n]*\s*)*(?:\[\d+\]\s*=\s*)?(nil|"(?:[^"\\]|\\.)*")\s*,?[ \t]*(?:--[^\n]*)?/y;
+    var pos = start.index + start[0].length, n = 0, m;
+    for (;;) {
+      entry.lastIndex = pos;
+      m = entry.exec(text);
+      if (!m || entry.lastIndex === pos) break;
+      if (m[1] !== "nil") n += 1;
+      pos = entry.lastIndex;
+    }
+    return n;
+  }
+
+
   try {
     var theme = localStorage.getItem("forever-theme");
     if (theme === "light") document.documentElement.setAttribute("data-theme", "light");
@@ -34,7 +51,7 @@
         show("err", "This doesn't look like MarginScanner.lua. It should be in your account's SavedVariables folder.");
       } else {
         fileText = text;
-        var items = (text.match(/\[\d+\]\s*=\s*"/g) || []).length;
+        var items = countItems(text);
         $("chosen").textContent = file.name + " (" + Math.round(file.size / 1024) + " KB, about " + items.toLocaleString() + " items)";
       }
       ready();
