@@ -299,13 +299,15 @@
     var series = hist && hist.items && hist.items[String(itemId)];
     if (!series) return null;
     var vals = series.filter(function (v) { return v !== null && v > 0; });
-    if (vals.length < 8) return null;
+    if (vals.length < 4) return null;   // a chart from 4 snapshots (one day)
     var sorted = vals.slice().sort(function (a, b) { return a - b; });
     var median = sorted[Math.floor(sorted.length / 2)];
     var current = null;
     for (var i = series.length - 1; i >= 0; i--) { if (series[i] > 0) { current = series[i]; break; } }
     var ratio = current / median;
-    return { series: series, current: current, median: median, tag: ratio <= 0.85 ? "cheap" : (ratio >= 1.15 ? "expensive" : null) };
+    // "Cheap / expensive right now" needs 8 snapshots (two days) to mean anything.
+    var tag = vals.length < 8 ? null : (ratio <= 0.85 ? "cheap" : (ratio >= 1.15 ? "expensive" : null));
+    return { series: series, current: current, median: median, tag: tag };
   }
 
   // ---- Gatherer's Board (data.gather comes from gatherables.json via update_data.py)
