@@ -1,0 +1,237 @@
+{
+  "_about": "Skills confirmed in game. These replace the library numbers and remove the ? on the site. Key = recipe id from skill_requirements.json. Added from Suln's checks.",
+  "recipes": {
+    "3915": {
+      "name": "Brown Linen Shirt",
+      "skill": 30
+    },
+    "3845": {
+      "name": "Soft-soled Linen Boots",
+      "skill": 55
+    },
+    "3757": {
+      "name": "Woolen Bag",
+      "skill": 50
+    },
+    "2399": {
+      "name": "Green Woolen Vest",
+      "skill": 60
+    },
+    "3843": {
+      "name": "Heavy Woolen Gloves",
+      "skill": 60
+    },
+    "6521": {
+      "name": "Pearl-clasped Cloak",
+      "skill": 70
+    },
+    "2401": {
+      "name": "Woolen Boots",
+      "skill": 70
+    },
+    "2406": {
+      "name": "Gray Woolen Shirt",
+      "skill": 80
+    },
+    "3848": {
+      "name": "Double-stitched Woolen Shoulders",
+      "skill": 85
+    },
+    "3850": {
+      "name": "Heavy Woolen Pants",
+      "skill": 85
+    },
+    "3866": {
+      "name": "Stylish Red Shirt",
+      "skill": 85
+    },
+    "8467": {
+      "name": "White Woolen Dress",
+      "skill": 85
+    },
+    "3839": {
+      "name": "Bolt of Silk Cloth",
+      "skill": 100
+    },
+    "3855": {
+      "name": "Spidersilk Boots",
+      "skill": 100
+    },
+    "3852": {
+      "name": "Gloves of Meditation",
+      "skill": 105
+    },
+    "6690": {
+      "name": "Lesser Wizard's Robe",
+      "skill": 110
+    },
+    "8758": {
+      "name": "Azure Silk Pants",
+      "skill": 115
+    },
+    "8760": {
+      "name": "Azure Silk Hood",
+      "skill": 120
+    },
+    "3859": {
+      "name": "Azure Silk Vest",
+      "skill": 125
+    },
+    "3813": {
+      "name": "Small Silk Pack",
+      "skill": 125
+    },
+    "8762": {
+      "name": "Silk Headband",
+      "skill": 125
+    },
+    "8483": {
+      "name": "White Swashbuckler's Shirt",
+      "skill": 125
+    },
+    "8764": {
+      "name": "Earthen Vest",
+      "skill": 135
+    },
+    "3871": {
+      "name": "Formal White Shirt",
+      "skill": 135
+    },
+    "8766": {
+      "name": "Azure Silk Belt",
+      "skill": 140
+    },
+    "3865": {
+      "name": "Bolt of Mageweave",
+      "skill": 140
+    },
+    "8772": {
+      "name": "Crimson Silk Belt",
+      "skill": 140
+    },
+    "8489": {
+      "name": "Red Swashbuckler's Shirt",
+      "skill": 140
+    },
+    "8774": {
+      "name": "Green Silken Shoulders",
+      "skill": 145
+    },
+    "8791": {
+      "name": "Crimson Silk Vest",
+      "skill": 150
+    },
+    "3861": {
+      "name": "Long Silken Cloak",
+      "skill": 150
+    },
+    "8770": {
+      "name": "Robe of Power",
+      "skill": 155
+    },
+    "8799": {
+      "name": "Crimson Silk Pantaloons",
+      "skill": 160
+    },
+    "12049": {
+      "name": "Black Mageweave Leggings",
+      "skill": 170
+    },
+    "12048": {
+      "name": "Black Mageweave Vest",
+      "skill": 170
+    },
+    "12050": {
+      "name": "Black Mageweave Robe",
+      "skill": 175
+    },
+    "8804": {
+      "name": "Crimson Silk Gloves",
+      "skill": 175
+    },
+    "12052": {
+      "name": "Shadoweave Pants",
+      "skill": 175
+    },
+    "12053": {
+      "name": "Black Mageweave Gloves",
+      "skill": 180
+    },
+    "12061": {
+      "name": "Orange Mageweave Shirt",
+      "skill": 180
+    },
+    "12055": {
+      "name": "Shadoweave Robe",
+      "skill": 180
+    },
+    "12069": {
+      "name": "Cindercloth Robe",
+      "skill": 190
+    },
+    "12067": {
+      "name": "Dreamweave Gloves",
+      "skill": 190
+    },
+    "12070": {
+      "name": "Dreamweave Vest",
+      "skill": 190
+    },
+    "12065": {
+      "name": "Mageweave Bag",
+      "skill": 190
+    },
+    "12071": {
+      "name": "Shadoweave Gloves",
+      "skill": 190
+    },
+    "12073": {
+      "name": "Black Mageweave Boots",
+      "skill": 190
+    },
+    "12072": {
+      "name": "Black Mageweave Headband",
+      "skill": 190
+    },
+    "12074": {
+      "name": "Black Mageweave Shoulders",
+      "skill": 190
+    },
+    "12079": {
+      "name": "Red Mageweave Bag",
+      "skill": 195
+    },
+    "12076": {
+      "name": "Shadoweave Shoulders",
+      "skill": 195
+    },
+    "12077": {
+      "name": "Simple Black Dress",
+      "skill": 195
+    },
+    "12082": {
+      "name": "Shadoweave Boots",
+      "skill": 200
+    },
+    "12088": {
+      "name": "Cindercloth Boots",
+      "skill": 200
+    },
+    "18401": {
+      "name": "Bolt of Runecloth",
+      "skill": 205
+    },
+    "12092": {
+      "name": "Dreamweave Circlet",
+      "skill": 205
+    },
+    "18402": {
+      "name": "Runecloth Belt",
+      "skill": 210
+    },
+    "26086": {
+      "name": "Felcloth Bag",
+      "skill": 285
+    }
+  }
+}
