@@ -23,6 +23,9 @@ def main():
             u.get_auction_prices(token, region, rs["id"], set(), listings)
         except Exception as err:
             print(f"Ruleset {rs['id']}: {err}")
+    same = sum(1 for k, v in listings.items() if k.startswith("1:") and listings.get("2:" + k[2:]) == v)
+    print(f"Diagnostics: {same} houses have identical listings in realm types 1 and 2 "
+          f"({len([k for k in listings if k.startswith('1:')])} houses in realm type 1).")
     settings = dict(config.get("market") or {}, min_days=float(os.environ.get("MIN_DAYS", "1.5")))
     houses, status = u.market_flips(listings, {}, config, settings)
     names = (u.load_json(u.ITEM_CACHE, {}) or {}).get("items") or {}

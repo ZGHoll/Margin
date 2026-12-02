@@ -18,6 +18,7 @@ with an error, and the website keeps showing the last good data.
 import base64
 import http.client
 import json
+import math
 import os
 import sys
 import time
@@ -896,6 +897,9 @@ def market_snapshot(rows):
     return out
 
 
+MARKET_MIN_TODAY = 0.7   # today's median must be at least 70% of the normal price for a listing to count as a flip
+
+
 def market_flips(listings, items, config, settings):
     """Listings far below an item's normal price at that house, to buy and resell at the auction house.
     The normal price is a rolling average of each hour's median listing price (cache/market.json).
@@ -927,8 +931,13 @@ def market_flips(listings, items, config, settings):
             typical, count, first, avg_listings = entry[0], entry[1], entry[2], entry[3]
             if count < 24 or now - first < min_days * 86400 or avg_listings < min_listings or typical <= 0:
                 continue
+            # A real flip is cheap against the normal price AND against today's market. If today's median is
+            # itself far below "normal", the market has moved (or the normal price is off): not a flip.
+            now_median = (snapshots[key].get(item_id) or (0, 0))[0]
+            if now_median < typical * MARKET_MIN_TODAY:
+                continue
             unit = buyout / max(quantity, 1)
-            if unit > typical * (1 - discount):
+            if unit > min(typical, now_median) * (1 - discount):
                 continue
             profit = quantity * typical * (1 - cut) - buyout
             if profit < min_profit:
@@ -950,7 +959,14 @@ def market_flips(listings, items, config, settings):
                     continue
                 count = entry[1] + 1
                 alpha = max(1 / count, alpha_floor)
-                entry[0] = entry[0] + alpha * (p25 - entry[0])
+                # Learn in proportion (log scale) and ignore one-run spikes beyond 3x either way, so a few
+                # odd hours (a lone overpriced listing as the median) can't inflate the normal price.
+                if count > 6 and entry[0] > 0:
+                    p25 = min(max(p25, entry[0] / 3), entry[0] * 3)
+                if entry[0] > 0 and p25 > 0:
+                    entry[0] = math.exp(math.log(entry[0]) + alpha * (math.log(p25) - math.log(entry[0])))
+                else:
+                    entry[0] = entry[0] + alpha * (p25 - entry[0])
                 entry[3] = entry[3] + alpha * (listed - entry[3])
                 entry[1], entry[4] = count, now
                 # Rounding keeps the saved file small.
