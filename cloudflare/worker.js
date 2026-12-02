@@ -7,6 +7,8 @@
 // GET  /health      Says the service is up.
 //
 // Needs: a KV namespace bound as SCANS, and a secret PULL_KEY (the same value as the GitHub secret MARGIN_PULL_KEY).
+// Optional: a plain-text variable EXTRA_ORIGINS with more site addresses, comma separated (for a new domain),
+// for example "https://margintools.gg,https://www.margintools.gg". No code change needed for a domain move.
 
 const ALLOWED_ORIGINS = ["https://suln.live", "https://www.suln.live", "https://zgholl.github.io"];
 const MAX_BYTES = 8 * 1024 * 1024;     // a full scan is about 1-2 MB
@@ -15,10 +17,13 @@ const MAX_AGE_DAYS = 60;                // scans older than this are refused
 const RATE_LIMIT_SECONDS = 600;         // one upload per person every 10 minutes
 const PULL_PAGE = 4;                     // uploads returned per /pull call (each is a whole file, about 1 MB)
 
+let extraOrigins = [];
+
 function cors(request) {
   const origin = request.headers.get("Origin") || "";
+  const allowed = ALLOWED_ORIGINS.concat(extraOrigins);
   return {
-    "Access-Control-Allow-Origin": ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0],
+    "Access-Control-Allow-Origin": allowed.includes(origin) ? origin : allowed[0],
     "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, X-Contributor",
     "Access-Control-Max-Age": "86400",
@@ -165,6 +170,7 @@ async function handlePull(request, env) {
 
 export default {
   async fetch(request, env) {
+    extraOrigins = String(env.EXTRA_ORIGINS || "").split(",").map((o) => o.trim().replace(/\/$/, "")).filter(Boolean);
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(request) });
     try {

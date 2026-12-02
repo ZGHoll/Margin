@@ -13,7 +13,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "MarginScanner" / "Prices.lua"
-DEFAULT_SOURCE = "https://suln.live/addon-prices.json"
+try:  # the site address lives in config.json ("site_url")
+    _SITE = (json.loads((HERE.parent / "config.json").read_text(encoding="utf-8")).get("site_url") or "https://suln.live").rstrip("/")
+except (OSError, ValueError):
+    _SITE = "https://suln.live"
+DEFAULT_SOURCE = _SITE + "/addon-prices.json"
 
 
 def lua_string(text):

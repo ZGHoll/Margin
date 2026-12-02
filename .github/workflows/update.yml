@@ -29,7 +29,9 @@ jobs:
             recipe-cache-
 
       - name: Download recipes and prices
-        run: python3 update_data.py
+        run: |
+          python3 update_data.py
+          python3 tools/apply_site_url.py
         env:
           BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
           BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
@@ -97,7 +99,13 @@ jobs:
           wait=$(python3 - <<'PY'
           import json, time, urllib.request
           try:
-              with urllib.request.urlopen("https://suln.live/snapshot-times.json", timeout=30) as r:
+              site = "https://suln.live"
+              try:  # this job has no checkout; read the address from the repo if it can
+                  with urllib.request.urlopen("https://raw.githubusercontent.com/ZGHoll/Margin/main/config.json", timeout=20) as c:
+                      site = (json.load(c).get("site_url") or site).rstrip("/")
+              except Exception:
+                  pass
+              with urllib.request.urlopen(site + "/snapshot-times.json", timeout=30) as r:
                   runs = json.load(r).get("runs") or []
               stamps = [info.get("lm") for run in runs[-6:] for info in (run.get("rs") or {}).values() if info.get("lm")]
               last = max(stamps)

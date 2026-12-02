@@ -465,7 +465,8 @@ local WELCOME_TEXT = table.concat({
   "",
   "|cff9ba2b8Your file: World of Warcraft\\_forever_\\WTF\\Account\\<account>\\SavedVariables\\MarginScanner.lua|r",
 }, "\n")
-local UPLOAD_ADDRESS = "suln.live/upload.html"
+MARGIN_SITE = MARGIN_SITE or "suln.live"   -- the site address, in one place (also used by MarginGold.lua)
+local UPLOAD_ADDRESS = MARGIN_SITE .. "/upload.html"
 local welcomeFrame
 
 local function buildWelcome()
