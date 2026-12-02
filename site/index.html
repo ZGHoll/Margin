@@ -97,6 +97,8 @@
   .status.stale .dot { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
   #errors { max-width: 760px; margin: 12px auto 0; padding: 10px 14px; border: 1px solid rgba(232, 180, 90, 0.5); border-radius: 8px; color: var(--warn); background: rgba(232, 180, 90, 0.07); font-size: 0.88rem; }
 
+  .syncnote { display: inline-flex; align-items: center; gap: 5px; font-size: 0.76rem; color: var(--muted); margin-top: -4px; }
+  .syncnote[hidden] { display: none; }
   .hero-meta { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; margin-top: 18px; }
   .howlink { display: inline-flex; align-items: center; gap: 8px; font-size: 1rem; font-weight: 600; text-decoration: none; color: #1a1405;
     background: linear-gradient(180deg, var(--gold-hi), var(--gold)); border: 1px solid var(--gold); border-radius: 999px; padding: 9px 20px; box-shadow: 0 4px 16px rgba(214, 178, 106, 0.2); }
@@ -503,6 +505,7 @@
     <p id="heroText"><b>Margin</b> - crafting profits for WoW: Forever. Your hourly guide to the most profitable crafts. Pick a profession, realm type and auction house, and the best recipes rise to the top.</p>
     <div class="hero-meta">
       <div id="updatedBox" class="status"><span class="dot"></span><span id="updated">Loading prices...</span></div>
+      <span class="syncnote" id="syncNote" hidden title="Prices are fetched about 3 minutes after Blizzard publishes each hourly auction snapshot."><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Synced 3 min after Blizzard</span>
       <a class="howlink" href="#about">How it works <span aria-hidden="true">&darr;</span></a>
     </div>
     <p class="best" id="bestNow" hidden></p>

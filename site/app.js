@@ -2297,6 +2297,7 @@
     $("updated").textContent = "Last updated " + updated.toLocaleString() + " (" + agoText(Date.now() - updated.getTime()) + ")" +
       (ageHours > 4 ? " - this data is " + Math.round(ageHours) + " hours old, so the hourly update may have stopped." : "");
     if (ageHours > 4) $("updatedBox").className = "status stale";
+    else if ($("syncNote")) $("syncNote").hidden = false;   // only claim fresh data when it is
     if (data.errors && data.errors.length) {
       var errBox = $("errors");
       errBox.textContent = "Some data could not be loaded and is missing from this page: " + data.errors.join(" | ");
