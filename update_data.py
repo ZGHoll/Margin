@@ -1149,11 +1149,21 @@ def dungeon_minutes(d):
 def build_dungeons(listings, config, updated):
     """Values an average full clear of each dungeon at every house: tradeable drops at the auction house's
     median listing price after the cut (half price when fewer than 3 are listed), soulbound and gray items
-    at vendor price, plus looted gold."""
+    at vendor price (in-game price from Margin Tools scans when known), plus looted gold."""
     src = load_json(ROOT / "dungeons" / "dungeon_loot.json", None)
     if not src:
         return
     items = src["items"]
+    # Vendor prices measured in game (Margin Tools scans) beat the database's numbers, which can be off for Forever.
+    try:
+        game, _ = load_game_items()
+    except Exception:
+        game = {}
+    game_sell = {}
+    for item_id in items:
+        row = game.get(item_id)
+        if row and isinstance(row[0], (int, float)) and row[0] >= 0:
+            game_sell[item_id] = int(row[0])
     cut_default = float(config.get("ah_cut", 0.05))
     meta = []
     for d in src["dungeons"]:
@@ -1169,6 +1179,7 @@ def build_dungeons(listings, config, updated):
             values = []
             for item_id, count in d["drops"].items():
                 name, quality, bind, sell = items[item_id]
+                sell = game_sell.get(item_id, sell)
                 listed = prices.get(int(item_id))
                 if quality > 0 and bind != 1 and listed:
                     each = listed[0] * (1 - cut) * (1 if listed[1] >= 3 else 0.5)
@@ -1186,7 +1197,8 @@ def build_dungeons(listings, config, updated):
         houses[key] = per
     save_json(SITE_DIR / "dungeons.json", {"updated": updated, "source": src["source"], "dungeons": meta,
                                            "houses": houses, "items": names})
-    print(f"Dungeons: {len(meta)} dungeons and wings valued at {len(houses)} houses.")
+    print(f"Dungeons: {len(meta)} dungeons and wings valued at {len(houses)} houses "
+          f"(in-game vendor prices for {len(game_sell)} of {len(items)} drop items).")
 
 
 SNAPSHOT_LOG = CACHE_DIR / "snapshot_log.json"
