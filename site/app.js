@@ -1680,9 +1680,79 @@
     });
   }
 
+  // ---- "Best right now": the top vendor flip, market flip and craft at the chosen house, under the title.
+  var bestSig = "", bestToken = 0;
+  function houseCut(houseId) {
+    var h = data.houses.filter(function (x) { return String(x.id) === String(houseId); })[0] || {};
+    return /blackwater|neutral|goblin/i.test(h.name || "") ? 0.15 : (data.ah_cut || 0.05);
+  }
+  function bestCraft(s) {
+    var best = null;
+    professionNames().forEach(function (prof) {
+      var rows = computeRows(data, Object.assign({}, s, { profession: prof, rankBy: "profit", search: "", tier: "", maxSkill: 0,
+        hideIncomplete: true, hideScarce: false, minListings: 3 }));
+      var top = rows.filter(function (r) { return r.profit > 0; })[0];
+      if (top && (!best || top.profit > best.row.profit)) best = { prof: prof, row: top };
+    });
+    return best;
+  }
+  function renderBest(s) {
+    var sig = [activeRuleset, s.house, s.buyBasis, s.sellBasis, s.cut].join("|");
+    if (sig === bestSig) return;
+    bestSig = sig;
+    var token = ++bestToken;
+    var craft = bestCraft(s);
+    loadFlips().then(function (flips) {
+      if (token !== bestToken) return;
+      var box = $("bestNow");
+      if (!box) return;
+      var parts = [];
+      function link(text, go) {
+        var a = document.createElement("a");
+        a.href = "#"; a.textContent = text;
+        a.addEventListener("click", function (e) { e.preventDefault(); go(); });
+        return a;
+      }
+      function toFlips() {
+        activeSection = "flips";
+        render();
+        var target = $("sec-flips");
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      var res = flips && flips.houses ? flipRows(flips, activeRuleset + ":" + s.house, 0, "", houseCut(s.house), data.names) : null;
+      if (res && res.now[0]) parts.push(["flip ", link(res.now[0].name, toFlips), res.now[0].profit]);
+      if (res && res.market[0]) parts.push(["market flip ", link(res.market[0].name, toFlips), res.market[0].profit]);
+      if (craft) {
+        parts.push(["craft ", link(craft.row.name, function () {
+          activeSection = "crafting";
+          activeTab = "rank";
+          if ($("profession").value !== craft.prof) { $("profession").value = craft.prof; fillTiers(craft.prof, ""); }
+          render();
+          showRecipe(craft.prof + ":" + craft.row.id);
+        }), craft.row.profit]);
+      }
+      box.textContent = "";
+      if (!parts.length) { box.hidden = true; return; }
+      box.appendChild(el("span", "Best right now: ", "best-l"));
+      parts.forEach(function (p, i) {
+        if (i) box.appendChild(el("span", "\u00b7", "sep"));
+        box.appendChild(document.createTextNode(p[0]));
+        box.appendChild(p[1]);
+        box.appendChild(document.createTextNode(" "));
+        box.appendChild(el("span", "+" + formatGold(p[2]), "pos"));
+      });
+      if (flips && flips.updated) {
+        box.appendChild(el("span", "\u00b7", "sep"));
+        box.appendChild(document.createTextNode("updated " + agoText(Date.now() - new Date(flips.updated).getTime())));
+      }
+      box.hidden = false;
+    });
+  }
+
   // ---- main render
   function render() {
     var s = currentSettings();
+    try { renderBest(s); } catch (e) { /* the strip is an extra */ }
     saveSettings(s);
     syncUrl(s);
     updateListCount();

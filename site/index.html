@@ -69,6 +69,17 @@
   .badge { display: inline-block; max-width: 100%; margin: 4px 6px 0 0; padding: 2px 9px; border-radius: 12px; font-size: 0.72rem; line-height: 1.3; white-space: nowrap; color: var(--warn); border: 1px solid rgba(232, 180, 90, 0.45); background: rgba(232, 180, 90, 0.08); }
   nav a { color: var(--muted); text-decoration: none; padding: 6px 12px; border-radius: 6px; font-size: 0.9rem; }
   nav a:hover, nav a:focus-visible { color: var(--gold-hi); background: rgba(214, 178, 106, 0.1); outline: none; }
+  nav a.nav-upload, .promo-actions .navbtn { display: inline-flex; align-items: center; gap: 7px; }
+  nav a.nav-upload svg, .promo-actions .navbtn svg { width: 15px; height: 15px; flex: none; }
+  /* "Best right now" line under the hero */
+  .best { max-width: 1000px; margin: 16px auto 0 !important; padding: 8px 14px; text-align: center; font-size: 0.9rem; color: var(--body2) !important;
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .best[hidden] { display: none; }
+  .best .best-l { color: var(--gold); font-weight: 700; }
+  .best a { color: var(--gold-hi); font-weight: 600; text-decoration: none; }
+  .best a:hover, .best a:focus-visible { text-decoration: underline; outline: none; }
+  .best .pos { font-weight: 700; }
+  .best .sep { color: var(--faint); margin: 0 10px; }
   nav a.nav-upload { color: #1a1405; font-weight: 600; background: linear-gradient(180deg, var(--gold-hi), var(--gold)); border: 1px solid var(--gold);
     border-radius: 999px; padding: 5px 14px; box-shadow: 0 3px 12px rgba(214, 178, 106, 0.2); }
   nav a.nav-upload:hover, nav a.nav-upload:focus-visible { color: #1a1405; background: linear-gradient(180deg, var(--gold-hi), var(--gold)); filter: brightness(1.08); box-shadow: 0 3px 18px rgba(214, 178, 106, 0.35); }
@@ -461,7 +472,7 @@
       <span><b>MARGIN</b><small>A tool by Suln</small></span>
     </a>
     <nav aria-label="Main">
-      <a href="upload.html" class="nav-upload">Upload<span class="nav-long"> a scan</span></a>
+      <a href="upload.html" class="nav-upload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Upload<span class="nav-long"> a scan</span></a>
       <a href="#about">About</a>
       <button class="navbtn" id="shareBtn" type="button">Copy link</button>
       <button class="navbtn" id="themeBtn" type="button">Light mode</button>
@@ -484,13 +495,14 @@
       <div id="updatedBox" class="status"><span class="dot"></span><span id="updated">Loading prices...</span></div>
       <a class="howlink" href="#about">How it works <span aria-hidden="true">&darr;</span></a>
     </div>
+    <p class="best" id="bestNow" hidden></p>
     <div id="errors" hidden></div>
     <div class="promo" id="addonPromo" hidden>
       <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="19" r="10"/><circle cx="13" cy="19" r="5.5"/><circle cx="13" cy="19" r="1.6" fill="currentColor" stroke="none"/><path d="M13 19 27 5"/><path d="M22.5 2.5v7h7"/></svg>
       <p><b>New: Margin Scanner addon.</b> Help keep Margin's prices accurate by scanning item data straight from your game.</p>
       <div class="promo-actions">
-        <a class="navbtn primary" href="https://www.curseforge.com/wow/addons/marginscanner" target="_blank" rel="noopener noreferrer">Get it on CurseForge</a>
-        <a class="linkish" href="upload.html">Upload a scan</a>
+        <a class="navbtn primary" href="https://www.curseforge.com/wow/addons/marginscanner" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Get it on CurseForge</a>
+        <a class="navbtn" href="upload.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Upload a scan</a>
       </div>
       <button type="button" class="promo-x" id="addonPromoClose" aria-label="Hide this message">&times;</button>
     </div>
