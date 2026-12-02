@@ -8,6 +8,9 @@ on:
       min_days:
         description: "Days of history each item needs"
         default: "1.5"
+      find:
+        description: "Look for one listing instead: item id:total buyout in copper (e.g. 2589:777777)"
+        default: ""
 
 permissions:
   contents: read
@@ -31,6 +34,7 @@ jobs:
           BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
           BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
           MIN_DAYS: ${{ github.event.inputs.min_days }}
+          FIND: ${{ github.event.inputs.find }}
       - uses: actions/upload-artifact@v4
         with:
           name: market-preview

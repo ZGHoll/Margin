@@ -23,6 +23,14 @@ def main():
             u.get_auction_prices(token, region, rs["id"], set(), listings)
         except Exception as err:
             print(f"Ruleset {rs['id']}: {err}")
+    find = os.environ.get("FIND", "").strip()   # "item id:total buyout in copper", e.g. "2589:777777"
+    if find:
+        item_id, price = (int(x) for x in find.split(":"))
+        hits = sorted(key for key, rows in listings.items()
+                      for _a, i, _q, buyout, *_ in rows if i == item_id and buyout == price)
+        print(f"FIND {find}: found in {hits or 'no house'}")
+        if not os.environ.get("MARKET", ""):
+            return
     same = sum(1 for k, v in listings.items() if k.startswith("1:") and listings.get("2:" + k[2:]) == v)
     print(f"Diagnostics: {same} houses have identical listings in realm types 1 and 2 "
           f"({len([k for k in listings if k.startswith('1:')])} houses in realm type 1).")
