@@ -793,8 +793,16 @@ def apply_game_skills(profession_data):
               f"{len(skills)} recipe skills in the scan files.")
 
 
+def load_no_vendor():
+    """no_vendor.json: items vendors will not buy in Forever even though the game lists a price. {item id (str): note}"""
+    raw = load_json(ROOT / "no_vendor.json", {}) or {}
+    items = raw.get("items") if isinstance(raw.get("items"), dict) else {}
+    return {str(k): str(v) for k, v in items.items()}
+
+
 def find_flips(listings, items, settings):
     """Builds site/flips.json: the best flips per house right now, plus items that keep showing up below vendor price."""
+    no_vendor = load_no_vendor()
     min_profit = int(settings.get("min_profit_copper", 100))
     per_house = int(settings.get("per_house", 75))
     repeat_days = float(settings.get("repeat_days", 7))
@@ -807,7 +815,7 @@ def find_flips(listings, items, settings):
         found, best_by_item = [], {}
         for auction_id, item_id, quantity, buyout, variant in rows:
             info = items.get(str(item_id))
-            if not info or not info[0]:
+            if not info or not info[0] or str(item_id) in no_vendor:
                 continue
             confirmed = len(info) > 4 and bool(info[4])
             if settings.get("_confirmed_only") and not confirmed:
@@ -839,6 +847,8 @@ def find_flips(listings, items, settings):
         if len(entries) < 3:
             continue
         rid, house, item_id = skey.split(":")
+        if item_id in no_vendor:
+            continue
         info = items.get(item_id)
         if settings.get("_confirmed_only") and not (info and len(info) > 4 and info[4] and info[0]):
             continue  # seen cheap before the game scan, but its vendor price is not checked in game
@@ -852,7 +862,8 @@ def find_flips(listings, items, settings):
     names = {str(i): [items[str(i)][2], items[str(i)][1]] for i in used_items if str(i) in items}
     print(f"Vendor Flips: {total} listings below vendor price (at least {min_profit} copper profit) "
           f"across {len(listings)} auction houses.")
-    return {"min_profit": min_profit, "repeat_days": repeat_days, "houses": houses, "items": names}
+    return {"min_profit": min_profit, "repeat_days": repeat_days, "houses": houses, "items": names,
+            "no_vendor": [no_vendor[k] for k in sorted(no_vendor)]}
 
 
 MARKET_FILE = CACHE_DIR / "market.json"

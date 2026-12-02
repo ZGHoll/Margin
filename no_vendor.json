@@ -1,0 +1,6 @@
+{
+  "_about": "Items that vendors will not buy in WoW Forever, even though the game lists a vendor price. Vendor flips leave them out, and the Flips page notes them. Key = item id; the value is the note shown on the page.",
+  "items": {
+    "5530": "Blinding Powder: vendors won't buy it in WoW Forever, so it can only be sold on the auction house."
+  }
+}
