@@ -1972,10 +1972,6 @@
         box.appendChild(document.createTextNode(" "));
         box.appendChild(el("span", "+" + formatGold(p[2]), "pos"));
       });
-      if (flips && flips.updated) {
-        box.appendChild(el("span", "\u00b7", "sep"));
-        box.appendChild(document.createTextNode("updated " + agoText(Date.now() - new Date(flips.updated).getTime())));
-      }
       box.hidden = false;
     });
   }
