@@ -316,7 +316,8 @@
   .addon-steps li::before { content: counter(step); flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin-top: 1px;
     border-radius: 50%; background: var(--gold); color: #1a1405; font: 700 0.74rem var(--sans); }
   .addon-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 8px; padding-top: 16px; border-top: 1px dashed var(--line); }
-  .addon-actions .navbtn { padding: 9px 22px; font-size: 0.9rem; text-decoration: none; }
+  .addon-actions .navbtn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 22px 9px 18px; font-size: 0.9rem; text-decoration: none; }
+  .addon-actions .navbtn svg { width: 17px; height: 17px; flex: none; }
   .about-grid .addon-foot { margin: 10px 0 0; text-align: center; color: var(--muted); font-size: 0.84rem; }
   .addon-foot:empty { display: none; }
   .about-grid #addon p.hint { color: var(--muted); font-size: 0.86rem; }
@@ -710,8 +711,8 @@
           </div>
         </div>
         <div class="addon-actions">
-          <a class="navbtn primary" href="https://www.curseforge.com/wow/addons/marginscanner" target="_blank" rel="noopener noreferrer">Get it on CurseForge</a>
-          <a class="navbtn" href="upload.html">Upload your scan</a>
+          <a class="navbtn primary" href="https://www.curseforge.com/wow/addons/marginscanner" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Get it on CurseForge</a>
+          <a class="navbtn" href="upload.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Upload your scan</a>
         </div>
         <p class="addon-foot" id="contribCount"></p>
       </div>
