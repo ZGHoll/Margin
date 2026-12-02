@@ -206,6 +206,7 @@
     box-shadow: 0 0 0 1px rgba(214, 178, 106, 0.08), 0 10px 40px rgba(0, 0, 0, 0.35), 0 0 36px rgba(214, 178, 106, 0.08); }
   .picker-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
   .picker-label { font: 700 0.78rem var(--serif); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  .picker-label { min-height: 20px; }  /* same height with or without the step number, so side-by-side boxes line up */
   .picker-label .step { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--gold); color: #1a1405; font: 700 0.72rem var(--sans); letter-spacing: 0; }
   .select-wrap { position: relative; }
   .select-wrap select { appearance: none; -webkit-appearance: none; width: 100%; font: 600 1.15rem var(--sans); color: var(--text); cursor: pointer;
