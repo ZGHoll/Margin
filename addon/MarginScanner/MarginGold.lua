@@ -584,6 +584,9 @@ local function buildWindow()
   f.where = text(f, "GameFontHighlightSmall", nil, 0.61, 0.64, 0.72)
   f.where:SetPoint("TOPRIGHT", -9, -28)
   f.where:SetJustifyH("RIGHT")
+  f.age = text(f, "GameFontHighlightSmall", nil, 0.88, 0.63, 0.38)   -- "Prices are 5 days old" (own line, when shown)
+  f.age:SetPoint("TOPLEFT", 9, -64)
+  f.age:Hide()
   f.earned = text(f, "GameFontHighlightSmall")
   f.earned:SetPoint("TOPLEFT", 9, -50)
   f.earned:SetWidth(252)
@@ -658,11 +661,16 @@ local function buildWindow()
   return f
 end
 
+-- Height of the top part (gold per hour and the earned line, plus the old-prices line when it shows).
+function MT.headerHeight()
+  return 66 + ((window and window.age and window.age:IsShown()) and 14 or 0)
+end
+
 function MT.layout()
   if not window then return end
   local d = window.detail
   -- A running farm route adds its section under the gold per hour (MarginRoute.lua).
-  local top = 66 + (MarginRoute and MarginRoute.sectionHeight and MarginRoute.sectionHeight() or 0)
+  local top = MT.headerHeight() + (MarginRoute and MarginRoute.sectionHeight and MarginRoute.sectionHeight() or 0)
   d:ClearAllPoints()
   d:SetPoint("TOPLEFT", 0, -top)
   d:SetPoint("RIGHT")
@@ -699,7 +707,9 @@ MT.priceAgeDays = priceAgeDays
 function MT.update()
   if not (window and window:IsShown()) then return end
   local age = priceAgeDays()
-  window.rateLabel:SetText((age and age > 3) and string.format("per hour  |cffe0a060(prices %d days old: update Margin Tools)|r", age) or "per hour")
+  local old = age and age > 3 or false
+  if old then window.age:SetText(string.format("Prices are %d days old. Update Margin Tools for today's.", age)) end
+  if old ~= window.age:IsShown() then window.age:SetShown(old) MT.layout() end
   local s = db.current
   if not s then
     window.rate:SetText(coins(0))

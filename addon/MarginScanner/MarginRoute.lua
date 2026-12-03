@@ -218,7 +218,14 @@ local function buildSection(win)
 end
 
 function MR.sectionHeight()
-  return (route and section and section:IsShown()) and SECTION_HEIGHT or 0
+  if route and section and section:IsShown() then
+    -- Sits under the gold window's top part, which grows by a line when prices are old.
+    section:ClearAllPoints()
+    section:SetPoint("TOPLEFT", 0, -((MarginGold and MarginGold.headerHeight and MarginGold.headerHeight()) or 66))
+    section:SetPoint("RIGHT")
+    return SECTION_HEIGHT
+  end
+  return 0
 end
 
 -- ---------------------------------------------------------------- A: the floating arrow
