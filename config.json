@@ -36,6 +36,8 @@
   ],
   "ah_cut": 0.05,
   "default_house": 113,
+  "house_groups_note": "Auction houses come in server groups of three: Alliance, Horde, Blackwater (the order of Blizzard's house list). 112/115/118 are empty.",
+  "house_groups": [[110, 113, 116], [111, 114, 117], [112, 115, 118], [119, 120, 121], [123, 124, 125]],
   "refresh_recipes_hours": 24,
   "site_url": "https://margintools.app",
   "history": {

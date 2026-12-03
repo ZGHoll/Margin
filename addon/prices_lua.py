@@ -45,6 +45,10 @@ def to_lua(data):
         reagents = ",".join(f"{{{int(a)},{int(b)}}}" for a, b in s.get("reagents") or [])
         lines.append(f"    {{ out = {int(s['out'])}, qty = {int(s.get('qty') or 1)}, reagents = {{{reagents}}} }},")
     lines.append("  },")
+    lines.append("  realms = {")   # "Realm|Faction" -> house key, for picking the player's house by itself
+    for key, house in sorted((data.get("realms") or {}).items()):
+        lines.append(f"    [{lua_string(key)}] = {lua_string(house)},")
+    lines.append("  },")
     lines.append("}")
     return "\n".join(lines) + "\n"
 

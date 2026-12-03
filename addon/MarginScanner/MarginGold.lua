@@ -1007,6 +1007,14 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
     learnCastNames()
     buildAverages()
     fixChosenHouse()
+    -- No house chosen yet: use this server's house when Margin knows it (learned from players' uploads).
+    if not db.house and MarginHouse and MarginHouse.houseForMe then
+      local mine = MarginHouse.houseForMe()
+      if mine and houseInfo(mine) then
+        db.house = mine
+        say("prices are for your server's auction house, " .. houseLabel() .. ". /margin house to change it.")
+      end
+    end
     if db.current and db.current.pending then db.current = nil end   -- a question left unanswered last time
     if db.current and db.current.lastAt and time() - db.current.lastAt > IDLE_NEW_SESSION then
       endSession(" (idle since last time)")

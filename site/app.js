@@ -831,9 +831,50 @@
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (rd) { rd.ruleset = id; rulesetData[id] = rd; return rd; });
   }
+  // Servers Margin has matched to their houses (data.realms, learned from players' uploads): house id -> names.
+  function serversByHouse() {
+    var out = {};
+    Object.keys(data.realms || {}).forEach(function (realm) {
+      var g = data.realms[realm].group || [];
+      g.forEach(function (id) { (out[id] = out[id] || []).push(realm); });
+    });
+    Object.keys(out).forEach(function (id) { out[id].sort(); });
+    return out;
+  }
+  function serverNames(list) {
+    if (!list || !list.length) return "";
+    return list.slice(0, 2).join(", ") + (list.length > 2 ? " +" + (list.length - 2) : "");
+  }
+  // "Pick your server": one click instead of working out the house number.
+  function fillServers() {
+    var wrap = $("serverWrap"), sel = $("server");
+    if (!wrap || !sel) return;
+    var realms = Object.keys(data.realms || {}).sort();
+    wrap.hidden = !realms.length;
+    sel.textContent = "";
+    if (!realms.length) return;
+    var first = el("option", "Pick your server (fastest)");
+    first.value = "";
+    sel.appendChild(first);
+    realms.forEach(function (realm) {
+      var g = data.realms[realm].group;
+      if (!g) return;
+      var box = document.createElement("optgroup");
+      box.label = realm;
+      [["Alliance", g[0]], ["Horde", g[1]], ["Blackwater (neutral)", g[2]]].forEach(function (f) {
+        if (!data.prices[String(f[1])]) return;
+        var o = el("option", realm + " \u00b7 " + f[0]);
+        o.value = String(f[1]);
+        box.appendChild(o);
+      });
+      if (box.children.length) sel.appendChild(box);
+    });
+    sel.value = "";
+  }
   function fillHouses(preferred) {
     var sel = $("house");
     sel.textContent = "";
+    var servers = serversByHouse();
     // Grouped by faction (most players know theirs), busiest houses first.
     var groups = [["Alliance", "Alliance"], ["Horde", "Horde"], ["Blackwater", "Blackwater (neutral, 15% cut)"], ["", "Other"]];
     groups.forEach(function (g) {
@@ -844,7 +885,8 @@
       box.label = g[1];
       list.forEach(function (h) {
         var busy = houseBusy(h);
-        var short = (g[0] && !h.label ? "House " + h.id : houseLabel(h)) + (busy ? " \u00b7 " + busy : "");
+        var short = (g[0] && !h.label ? "House " + h.id : houseLabel(h)) + (busy ? " \u00b7 " + busy : "") +
+          (servers[h.id] ? " \u00b7 " + serverNames(servers[h.id]) : "");
         var option = el("option", short);
         option.value = String(h.id);
         option.setAttribute("data-short", short);
@@ -855,6 +897,7 @@
     });
     sel.value = preferred && data.prices[String(preferred)] ? String(preferred) : String(data.default_house);
     markChosenHouse();
+    fillServers();
   }
   // The closed box shows only the chosen option, so that one also names its faction ("Horde · House 113 · busy").
   function markChosenHouse() {
@@ -2282,7 +2325,9 @@
     $("rulesetStep").textContent = crafting ? "2" : "1";
     $("houseStep").textContent = String(1 + (crafting ? 1 : 0) + (rsMulti ? 1 : 0));
     $("houseBar").hidden = !collapsed;
-    $("houseBarName").textContent = (rsMulti ? rulesetName(activeRuleset) + " \u00b7 " : "") + houseName(s.house);
+    var onServers = serversByHouse()[s.house];
+    $("houseBarName").textContent = (rsMulti ? rulesetName(activeRuleset) + " \u00b7 " : "") + houseName(s.house) +
+      (onServers ? " \u00b7 " + serverNames(onServers) : "");
     $("houseDone").hidden = !houseConfirmed || collapsed;
     document.querySelector(".picker").classList.toggle("compact", collapsed && !crafting);
     document.querySelector(".picker").classList.toggle("two-up", collapsed && crafting);
@@ -2503,6 +2548,12 @@
     });
     $("cvbOnly").addEventListener("change", render);
     $("house").addEventListener("change", function () { houseConfirmed = true; markChosenHouse(); });
+    if ($("server")) $("server").addEventListener("change", function () {
+      var v = $("server").value;
+      if (!v) return;
+      $("house").value = v;
+      $("house").dispatchEvent(new Event("change"));
+    });
     $("confirmHouse").addEventListener("click", function () { houseConfirmed = true; pickerOpen = false; render(); });
     $("houseChange").addEventListener("click", function () {
       pickerOpen = true;

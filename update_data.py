@@ -723,7 +723,63 @@ def parse_scan_text(text):
             continue
         if len(parts) >= 3:
             skills[key.replace('\\"', '"')[:120]] = [parts[0][:30], rank, parts[2][:10]]
-    return {"items": items, "skills": skills}
+    seen = {}
+    start = text.find('["ahSeen"] = {')
+    if start != -1:
+        end = text.find("}", start + 14)
+        for key, when, ids in re.findall(r'\["((?:[^"\\]|\\.){1,80})"\]\s*=\s*"(\d+):([\d,]*)"', text[start:end]):
+            seen[key.replace('\\"', '"')] = [int(when), [int(i) for i in ids.split(",") if i][:30]]
+    return {"items": items, "skills": skills, "ah_seen": seen}
+
+
+REALMS_FILE = Path(__file__).resolve().parent / "cache" / "realm_houses.json"
+
+
+def learn_realms(scans, listings, config):
+    """Which auction house belongs to which server. Players' uploads (Margin Tools 1.4.1+) carry a few auction IDs
+    they saw in game with their server and faction ("Realm|Faction"); an ID found in this run's listings tells us
+    that server's house. Houses come in groups of three (Alliance, Horde, Blackwater; config.json house_groups), so
+    one match places the server's whole group. Kept in cache/realm_houses.json. Returns
+    {realm: {"group": [house ids], "Alliance"/"Horde": house id}}."""
+    known = load_json(REALMS_FILE, {}) or {}
+    where = {}
+    for key, rows in listings.items():
+        house = int(key.split(":")[1])
+        for row in rows:
+            where[row[0]] = house
+    learned = 0
+    for scan in scans:
+        for rf, (when, ids) in (scan.get("ah_seen") or {}).items():
+            if "|" not in rf:
+                continue
+            votes = {}
+            for i in ids:
+                if i in where:
+                    votes[where[i]] = votes.get(where[i], 0) + 1
+            if not votes:
+                continue
+            house = max(votes, key=votes.get)
+            entry = known.get(rf)
+            if not entry or entry.get("house") != house:
+                learned += 1
+            known[rf] = {"house": house, "matches": votes[house], "at": int(when)}
+    save_json(REALMS_FILE, known)
+    groups = [list(g) for g in (config.get("house_groups") or [])]
+    group_of = {h: g for g in groups for h in g}
+    realms = {}
+    for rf, entry in known.items():
+        realm, faction = rf.rsplit("|", 1)
+        house = entry["house"]
+        r = realms.setdefault(realm, {})
+        if house in group_of:
+            r["group"] = group_of[house]
+        if faction in ("Alliance", "Horde"):
+            # A faction's own house is the group's Alliance or Horde house, even if this match was at Blackwater.
+            g = group_of.get(house)
+            r[faction] = g[0 if faction == "Alliance" else 1] if g else house
+    if known:
+        print(f"Servers: {len(realms)} servers matched to their auction houses ({learned} new or changed this run).")
+    return realms
 
 
 def load_game_items():
@@ -1227,8 +1283,16 @@ def build_addon_prices(results, ruleset_names, gather, updated):
                 prices[key] = row
     smelting = [{"out": s["out"], "qty": s["qty"], "reagents": [[r["id"], r["qty"]] for r in s["reagents"]]}
                 for s in gather.get("smelting") or []]
+    # Servers Margin has matched to their houses (learn_realms): "Realm|Faction" -> house key, so the addon can pick
+    # the player's house by itself.
+    realm_map = {}
+    first_rid = sorted(results)[0] if results else 1
+    for realm, r in (load_json(SITE_DIR / "data.json", {}) or {}).get("realms", {}).items():
+        for faction in ("Alliance", "Horde"):
+            if r.get(faction):
+                realm_map[f"{realm}|{faction}"] = f"{first_rid}:{r[faction]}"
     save_json(SITE_DIR / "addon-prices.json", {"updated": updated, "houses": houses, "prices": prices,
-                                                 "smelting": smelting})
+                                                 "smelting": smelting, "realms": realm_map})
     print(f"Addon price file: {len(ids)} items at {len(houses)} houses.")
 
 
@@ -1671,6 +1735,13 @@ def main():
             "houses": rs_houses,
             "prices": rs_prices,
         })
+    try:
+        realms = learn_realms(UPLOADED["scans"], listings, config)
+        if realms:
+            data["realms"] = realms
+            save_json(SITE_DIR / "data.json", data)
+    except Exception as err:  # matching servers to houses is an extra
+        print(f"WARNING: server matching skipped: {err}", file=sys.stderr)
     try:
         build_flips(token, region, config, listings, data["updated"])
     except Exception as err:  # Vendor Flips are an extra, never worth stopping the update for
