@@ -36,6 +36,15 @@ def main():
     print(f"Diagnostics: {same} houses have identical listings in realm types 1 and 2 "
           f"({len([k for k in listings if k.startswith('1:')])} houses in realm type 1).")
     settings = dict(config.get("market") or {}, min_days=float(os.environ.get("MIN_DAYS", "1.5")))
+    for pct in (os.environ.get("DISCOUNTS") or "").split(","):   # e.g. "20,30,40": how many deals at each threshold
+        if pct.strip():
+            h, _st = u.market_flips(listings, names, config, dict(settings, min_discount=float(pct)))
+            rows = [r for v in h.values() for r in v]
+            profits = sorted(r[1] * r[3] * 0.95 - r[2] for r in rows)
+            mine = h.get("1:113") or []
+            print(f"DISCOUNT {pct}%: {len(rows)} deals across {len(h)} houses (house 113: {len(mine)}); "
+                  f"profit each: median {profits[len(profits)//2] / 10000 if rows else 0:.2f}g, "
+                  f"top {profits[-1] / 10000 if rows else 0:.2f}g")
     names = (u.load_json(u.ITEM_CACHE, {}) or {}).get("items") or {}
     houses, status = u.market_flips(listings, names, config, settings)
     items = {}

@@ -11,6 +11,9 @@ on:
       find:
         description: "Look for one listing instead: item id:total buyout in copper (e.g. 2589:777777)"
         default: ""
+      discounts:
+        description: "Compare deal counts at these discounts, e.g. 20,30,40"
+        default: ""
 
 permissions:
   contents: read
@@ -35,6 +38,7 @@ jobs:
           BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
           MIN_DAYS: ${{ github.event.inputs.min_days }}
           FIND: ${{ github.event.inputs.find }}
+          DISCOUNTS: ${{ github.event.inputs.discounts }}
       - uses: actions/upload-artifact@v4
         with:
           name: market-preview
