@@ -1,4 +1,4 @@
--- Margin Tools: the home screen. /mt opens it: one panel with a tile for each part of the addon (gold per hour,
+-- Margin Tools: the home screen. /margin opens it: one panel with a tile for each part of the addon (gold per hour,
 -- farm routes, dungeon runs, your auction house, helping Margin, settings), so nobody has to remember commands.
 -- It only does work while it's open (it refreshes once a second).
 
@@ -121,7 +121,7 @@ local function buildRoutes(parent)
   t.a = button(t, "Start herb route", function() end)
   t.b = button(t, "Start ore route", function() end)
   t.all = button(t, "All zones", function()
-    say("routes cover 36 zones: open Farm routes on " .. (MARGIN_SITE or "margintools.app") .. " to see them all, or type /mt route list in a zone.")
+    say("routes cover 36 zones: open Farm routes on " .. (MARGIN_SITE or "margintools.app") .. " to see them all, or type /margin route list in a zone.")
   end)
   return t
 end
@@ -244,7 +244,7 @@ local function refreshBest(t)
   if not best then
     t.note:SetText("")
     fill(cols[1], key and "Not in this price file" or "Pick your auction house", nil,
-      key and "Update Margin Tools for today's" or "/mt house, or Change house below")
+      key and "Update Margin Tools for today's" or "/margin house, or Change house below")
     for i = 2, 4 do fill(cols[i]) end
     t.start:Hide()
     return
@@ -292,7 +292,7 @@ local function bestChatLine()
   if best.route then bits[#bits + 1] = best.route[2] .. (best.route[3] == "Mining" and " ore" or " herbs") .. " ~" .. coins(best.route[4]) .. "/hr" end
   if #bits == 0 then return end
   local label = (G().houseLabel() or ""):gsub(" %(.-%)$", "")
-  say("today's best at " .. label .. ": " .. table.concat(bits, " · ") .. ". |cffffd100/mt|r for more.")
+  say("today's best at " .. label .. ": " .. table.concat(bits, " · ") .. ". |cffffd100/margin|r for more.")
 end
 
 local loginEv = CreateFrame("Frame")

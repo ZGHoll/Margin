@@ -445,14 +445,14 @@ local function readTrainerSoon()
 end
 
 -- ---- welcome window: what the addon does, how and why. Shown at login once per version, or with /margin about.
-local WELCOME_VERSION = "1.4.2"
+local WELCOME_VERSION = "1.4.3"
 local GOLD = "|cffd6b26a"
 local WELCOME_TEXT = table.concat({
   GOLD .. "Farm routes|r",
   "Type /margin route for a herb or ore route through the zone you're in. A gold arrow points to each node, the route shows on your minimap and world map, and the gold window compares your gold per hour with the route's. No other addons needed. /margin arrow off hides the floating arrow.",
   "",
   GOLD .. "Gold per hour|r",
-  "A small window opens the first time you gather, skin or fish, and shows what you're earning per hour at auction prices. Pick your auction house with /margin house. Type /mt gold to show or hide it, or /mt for the home screen with everything in one place. Dungeon loot and quest rewards can count too: /margin gold dungeons on, /margin gold quests on.",
+  "A small window opens the first time you gather, skin or fish, and shows what you're earning per hour at auction prices. Pick your auction house with /margin house. Type /margin gold to show or hide it, or /margin for the home screen with everything in one place. Dungeon loot and quest rewards can count too: /margin gold dungeons on, /margin gold quests on.",
   "",
   GOLD .. "Node positions|r",
   "When you gather a herb or ore node, Margin Tools notes where it was. Nothing leaves your computer unless you upload your file, and it helps Margin build routes for new zones like the Riverglades. /margin nodes off stops it.",
@@ -645,21 +645,13 @@ startScan = function(limit, auto)
   step()
 end
 
--- /mt: the short way in. On its own it opens (or hides) the home screen (MarginHome.lua); with a command it works
--- like /margin (/mt gold, /mt route, /mt house, /mt scan...).
-SLASH_MARGINTOOLS1 = "/mt"
-SlashCmdList.MARGINTOOLS = function(msg)
-  msg = msg or ""
-  if msg:match("^%s*$") then
-    if MarginHome then MarginHome.toggle() else SlashCmdList.MARGINSCANNER("gold") end
-    return
-  end
-  SlashCmdList.MARGINSCANNER(msg)
-end
-
 SLASH_MARGINSCANNER1 = "/margin"
 SlashCmdList.MARGINSCANNER = function(msg)
   local cmd, rest = (msg or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
+  if cmd == "" then   -- /margin on its own: the home screen (MarginHome.lua)
+    if MarginHome then MarginHome.toggle() else say("type /margin help for the commands.") end
+    return
+  end
   if MarginGold and MarginGold.command(cmd, rest) then return end   -- /margin gold, /margin house (MarginGold.lua)
   if cmd == "scan" then
     startScan(rest ~= "" and rest or nil)
@@ -734,6 +726,25 @@ SlashCmdList.MARGINSCANNER = function(msg)
     MarginScannerDB.gold = gold
     say("saved items cleared.")
   else
-    say("|cffffd100/mt|r opens the Margin Tools home screen, |cffffd100/mt gold|r the gold window; /mt works as a short /margin for every command. commands: |cffffd100/margin gold|r (gold per hour window), /margin house, |cffffd100/margin route|r (farm routes), /margin runs (dungeon runs), /margin nodes on|off, |cffffd100/margin scan|r, /margin status, /margin stop, /margin auto on|off, /margin clear, /margin about, /margin recipes, /margin trainer (at a trainer), /margin debug on|off")
+    -- /margin help: the everyday commands, one per line. /margin help all: the rest.
+    local C, G = "|cffffd100", "|cff9ba2b8"
+    local function line(c, what) DEFAULT_CHAT_FRAME:AddMessage("   " .. C .. c .. "|r  " .. G .. what .. "|r") end
+    say("commands:")
+    line("/margin", "home screen")
+    line("/margin gold", "gold per hour window")
+    line("/margin route", "farm route for this zone")
+    line("/margin house", "choose your auction house")
+    line("/margin runs", "your dungeon runs")
+    line("/margin scan", "scan items to help Margin")
+    if rest == "all" then
+      line("/margin arrow on|off", "floating route arrow")
+      line("/margin nodes on|off", "record where you gather")
+      line("/margin gold dungeons|quests|mobs on|off", "what counts")
+      line("/margin status · stop · auto on|off", "the item scan")
+      line("/margin about", "welcome window")
+      line("/margin clear · recipes · trainer · debug on|off", "troubleshooting")
+    else
+      DEFAULT_CHAT_FRAME:AddMessage("   " .. G .. "More: |r" .. C .. "/margin help all|r")
+    end
   end
 end
