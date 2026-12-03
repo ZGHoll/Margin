@@ -708,7 +708,7 @@ function MT.update()
   if not (window and window:IsShown()) then return end
   local age = priceAgeDays()
   local old = age and age > 3 or false
-  if old then window.age:SetText(string.format("Prices are %d days old. Update Margin Tools for today's.", age)) end
+  if old then window.age:SetText(string.format("Prices are %d days old: update Margin Tools.", age)) end
   if old ~= window.age:IsShown() then window.age:SetShown(old) MT.layout() end
   local s = db.current
   if not s then
