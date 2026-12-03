@@ -44,7 +44,7 @@
     $("result").hidden = true;
     fileText = null;
     if (!file) { ready(); return; }
-    if (file.size > MAX_BYTES) { $("chosen").textContent = ""; show("err", "That file is too big to be a Margin Scanner file."); ready(); return; }
+    if (file.size > MAX_BYTES) { $("chosen").textContent = ""; show("err", "That file is too big to be a Margin Tools file."); ready(); return; }
     file.text().then(function (text) {
       if (!/MarginScannerDB\s*=/.test(text)) {
         $("chosen").textContent = "";
