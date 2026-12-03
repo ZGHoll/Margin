@@ -1,5 +1,7 @@
--- Margin Tools: gold per hour while you gather (herbs, mining, skinning, fishing; mob loot optional).
--- Items are valued at auction prices from Prices.lua (made by Margin, suln.live), at the house you choose
+-- Margin Tools: gold per hour while you gather (herbs, mining, skinning, fishing; mobs, dungeons and quests optional).
+-- Also keeps a record of each dungeon run (time inside and loot) for Margin's Dungeons tab, and, only if the
+-- player turns it on, where gathering nodes were found.
+-- Items are valued at auction prices from Prices.lua (made by Margin, margintools.app), at the house you choose
 -- (/margin house). Items without a price, and gray items, count at the game's vendor price.
 -- Lightweight: it only works when you loot, and the window updates once a second while it is shown.
 
@@ -21,8 +23,12 @@ local GetInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 local GetInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
 local GetIcon = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
 
-local SOURCE_NAMES = { gather = "Gathering", skin = "Skinning", fish = "Fishing", mobs = "Mobs" }
-local SOURCE_ORDER = { "gather", "skin", "fish", "mobs" }
+local SOURCE_NAMES = { gather = "Gathering", skin = "Skinning", fish = "Fishing", mobs = "Mobs", dungeon = "Dungeons", quest = "Quests" }
+local SOURCE_ORDER = { "gather", "skin", "fish", "mobs", "dungeon", "quest" }
+local SOURCE_WORDS = { gathering = "gather", skinning = "skin", fishing = "fish", mob = "mobs", dungeons = "dungeon", quests = "quest" }
+local RUN_GAP = 10 * 60            -- a dungeon run ends after 10 minutes outside (or an instance reset)
+local RUNS_KEPT = 100
+local NODES_KEPT = 3000
 
 local db                 -- MarginScannerDB.gold
 local avgPrice = {}      -- item id -> average price over all houses (used when no house is chosen)
@@ -42,6 +48,10 @@ local function setup()
   if type(g) ~= "table" then g = {} MarginScannerDB.gold = g end
   if type(g.history) ~= "table" then g.history = {} end
   if type(g.sources) ~= "table" then g.sources = { gather = true, skin = true, fish = true, mobs = false } end
+  if g.sources.dungeon == nil then g.sources.dungeon = false end   -- 1.4: dungeon and quest loot, off until switched on
+  if g.sources.quest == nil then g.sources.quest = false end
+  if type(g.runs) ~= "table" then g.runs = {} end                 -- finished dungeon runs (for Margin's Dungeons tab)
+  if type(g.nodes) ~= "table" then g.nodes = {} end               -- node positions, only when g.nodeLog is on
   if g.compact == nil then g.compact = true end
   db = g
   return g
@@ -198,6 +208,8 @@ local function endSession(reason)
 end
 MT.endSession = endSession
 
+local finishRun   -- dungeon runs (below)
+
 local function newSession()
   db.current = {
     start = time(), active = 0, lastAt = nil, zone = zoneNow(), zones = {},
@@ -325,6 +337,10 @@ local function touchSession(src)
 end
 
 local function addItem(id, qty)
+  if loot and loot.run and db.run then   -- the dungeon run record counts everything looted inside
+    local r = db.run
+    r.items[id] = (r.items[id] or 0) + qty
+  end
   local s = db.current
   if not (s and loot and loot.counted) or s.paused then return end
   local value = valueOf(id) * qty
@@ -379,6 +395,12 @@ local function lootItemIds()
   return ids
 end
 
+local function inDungeon()
+  if not IsInInstance then return false end
+  local inside, kind = IsInInstance()   -- ("and" would keep only the first value)
+  return inside and (kind == "party" or kind == "raid") or false
+end
+
 local function classify()
   local now = GetTime()
   local recent = lastCast and lastCast.src
@@ -405,12 +427,12 @@ local function classify()
   elseif kind == "GameObject" then
     if recent == "gather" and age <= CAST_WINDOW then src, why = "gather", "node, after a gathering cast"
     elseif kinds.gather then src, why = "gather", "node with herbs/ore/gems"
+    elseif inDungeon() then src, why = "dungeon", "chest or object in a dungeon"
     else src, why = "mobs", "chest or other object" end
   elseif kind == "Creature" or kind == "Vehicle" then
-    local inInstance = IsInInstance and IsInInstance()
-    if kinds.skin and not kinds.gather and #ids > 0 and not inInstance then
+    if kinds.skin and not kinds.gather and #ids > 0 and not inDungeon() then
       src, why = "skin", "creature loot that is all leather"
-    elseif inInstance then src, why = nil, "mob in a dungeon (dungeons come in a later version)"
+    elseif inDungeon() then src, why = "dungeon", "mob in a dungeon"
     else src, why = "mobs", "mob loot" end
   elseif recent == "gather" and age <= CAST_WINDOW then
     src, why = "gather", "after a gathering cast"
@@ -436,10 +458,12 @@ end
 MT.toPattern = toPattern
 local LOOT_MULTI = toPattern(LOOT_ITEM_SELF_MULTIPLE or "You receive loot: %sx%d.")
 local LOOT_ONE = toPattern(LOOT_ITEM_SELF or "You receive loot: %s.")
+local PUSH_MULTI = toPattern(LOOT_ITEM_PUSHED_SELF_MULTIPLE or "You receive item: %sx%d.")   -- quest rewards
+local PUSH_ONE = toPattern(LOOT_ITEM_PUSHED_SELF or "You receive item: %s.")
 
-local function parseLootMessage(msg)
-  local link, qty = msg:match(LOOT_MULTI)
-  if not link then link = msg:match(LOOT_ONE) qty = 1 end
+local function parseLootMessage(msg, pushed)
+  local link, qty = msg:match(pushed and PUSH_MULTI or LOOT_MULTI)
+  if not link then link = msg:match(pushed and PUSH_ONE or LOOT_ONE) qty = 1 end
   local id = link and tonumber(link:match("item:(%d+)"))
   if id then return id, tonumber(qty) or 1 end
 end
@@ -458,6 +482,12 @@ local function onLootOpen()
   if src and db.sources[src] then
     loot.counted = touchSession(src) ~= nil
   end
+  if src and db.run and db.run.inAt then
+    loot.run = true
+    db.run.loots = (db.run.loots or 0) + 1
+    db.run.size = math.max(db.run.size or 1, GetNumGroupMembers and GetNumGroupMembers() or 1)
+  end
+  if src == "gather" and db.nodeLog then MT.recordNode() end
 end
 
 -- ---------------------------------------------------------------- the window
@@ -668,6 +698,7 @@ function MT.update()
   local bits = { "Earned " .. coins(totalOf(s), true) }
   if nodes > 0 then bits[#bits + 1] = string.format("%d nodes (%d/hr)", nodes, math.floor(nodes / mins + 0.5)) end
   if (s.n.fish or 0) > 0 then bits[#bits + 1] = string.format("%d catch%s", s.n.fish, s.n.fish == 1 and "" or "es") end
+  if (s.n.quest or 0) > 0 then bits[#bits + 1] = string.format("%d quest%s", s.n.quest, s.n.quest == 1 and "" or "s") end
   window.earned:SetText(table.concat(bits, " · "))
   window.pause.label:SetText(s.paused and ">" or "II")
 end
@@ -757,6 +788,16 @@ local function onOff(word) if word == "on" then return true elseif word == "off"
 
 function MT.command(cmd, rest)
   if cmd == "mapdump" then setup() MT.mapDump() return true end
+  if cmd == "runs" then setup() MT.runsCommand(rest) return true end
+  if cmd == "nodes" then
+    setup()
+    local v = onOff((rest or ""):match("^(%S*)"))
+    if v ~= nil then db.nodeLog = v or nil end
+    say("recording where you gather nodes is " .. (db.nodeLog and "ON" or "OFF") .. string.format(" (%d saved). ", #db.nodes) ..
+      "It helps Margin check its farm routes when you upload your file. /margin nodes on|off")
+    return true
+  end
+  if cmd == "route" then setup() if MarginRoute then MarginRoute.command(rest) end return true end
   if cmd ~= "gold" and cmd ~= "house" then return false end
   setup()
   local a, b = (rest or ""):match("^(%S*)%s*(.-)$")
@@ -799,8 +840,8 @@ function MT.command(cmd, rest)
     db.autoshow = false
     if window then window:Hide() end
     say("the gold window won't open by itself any more. Counting still happens; /margin gold shows it.")
-  elseif SOURCE_NAMES[a] or a == "gathering" or a == "skinning" or a == "fishing" then
-    local key = ({ gathering = "gather", skinning = "skin", fishing = "fish" })[a] or a
+  elseif SOURCE_NAMES[a] or SOURCE_WORDS[a] then
+    local key = SOURCE_WORDS[a] or a
     local v = onOff(b)
     if v ~= nil then db.sources[key] = v end
     say(SOURCE_NAMES[key] .. " counts toward gold per hour: " .. (db.sources[key] and "ON" or "OFF") ..
@@ -813,10 +854,117 @@ function MT.command(cmd, rest)
         coins(perHour(s), true), clock(s.active), coins(totalOf(s), true)))
     end
   else
-    say("gold commands: /margin gold (show/hide), /margin gold reset, /margin gold history, /margin gold mobs on|off, " ..
-      "/margin gold off (don't open by itself), /margin gold test, /margin house")
+    say("gold commands: /margin gold (show/hide), /margin gold reset, /margin gold history, /margin gold mobs|dungeons|quests on|off, " ..
+      "/margin gold off (don't open by itself), /margin gold test, /margin house, /margin runs, /margin route, /margin nodes on|off")
   end
   return true
+end
+
+-- ---------------------------------------------------------------- dungeon runs (1.4)
+-- Every visit to a dungeon or raid is kept as a run: the instance, minutes inside, everything looted inside
+-- (items and gold), group size, level and, unless switched off (/margin runs class off), your class. Margin uses
+-- uploaded runs to show real gold per hour for each dungeon. A run ends after 10 minutes outside, when the
+-- instance is reset, or when you enter a different instance. This works whether or not the gold window is used.
+local function runValue(r)
+  local v = r.money or 0
+  for id, q in pairs(r.items or {}) do v = v + valueOf(id) * q end
+  return v
+end
+
+finishRun = function(reason)
+  local r = db.run
+  if not r then return end
+  db.run = nil
+  if r.inAt then r.secs = (r.secs or 0) + (time() - r.inAt) r.inAt = nil end
+  r.outAt = nil
+  if (r.loots or 0) == 0 or (r.secs or 0) < 60 then return end
+  r.value = runValue(r)
+  r.house = db.house or "avg"
+  table.insert(db.runs, r)
+  while #db.runs > RUNS_KEPT do table.remove(db.runs, 1) end
+  say(string.format("dungeon run saved%s: %s, %s inside, %s (%s per hour).", reason or "", r.i or "?",
+    clock(r.secs), coins(r.value, true), coins(r.value * 3600 / math.max(r.secs, 60), true)))
+end
+
+function MT.checkInstance()
+  local r = db.run
+  if inDungeon() then
+    local name, _, difficulty, _, maxPlayers, _, _, mapID = GetInstanceInfo()
+    if r and (r.id ~= mapID or (r.outAt and time() - r.outAt > RUN_GAP)) then finishRun() r = nil end
+    if not r then
+      local _, classFile = UnitClass("player")
+      r = { i = name, id = mapID, diff = difficulty, max = maxPlayers, start = time(), secs = 0, items = {}, money = 0,
+            loots = 0, lvl = UnitLevel("player"), size = GetNumGroupMembers and math.max(GetNumGroupMembers(), 1) or 1,
+            cls = (db.recordClass ~= false) and classFile or nil }
+      db.run = r
+    end
+    if not r.inAt then r.inAt = time() end
+    r.outAt = nil
+  elseif r then
+    if r.inAt then r.secs = (r.secs or 0) + (time() - r.inAt) r.inAt = nil r.outAt = time() end
+    if r.outAt and time() - r.outAt > RUN_GAP then finishRun() end
+  end
+end
+
+local RESET_PATTERN = MT.toPattern(INSTANCE_RESET_SUCCESS or "%s has been reset.")
+function MT.onSystemMessage(msg)
+  if db.run and not db.run.inAt and RESET_PATTERN and type(msg) == "string" and msg:match(RESET_PATTERN) then
+    finishRun(" (instance reset)")
+  end
+end
+
+-- ---------------------------------------------------------------- quest rewards (1.4, off until switched on)
+function MT.onQuestTurnedIn(questID, money)
+  if not db.sources.quest then return end
+  local s = touchSession("quest")
+  if not s then return end
+  money = tonumber(money) or 0
+  if money > 0 then s.by.quest = (s.by.quest or 0) + money end
+  -- Reward items arrive as "You receive item" lines just after the turn-in.
+  loot = { src = "quest", counted = true, closedAt = GetTime(), money = GetMoney() }
+  test(string.format("quest %s turned in: %s reward money", tostring(questID), coins(money)))
+  if refreshItems then refreshItems() end
+  MT.update()
+end
+
+-- ---------------------------------------------------------------- node positions (1.4, only if turned on)
+-- /margin nodes on: each herb or ore node you gather is noted as "map,x,y,item,time" (zone map coordinates 0-100,
+-- the main item looted). Margin can use uploaded positions to check and improve its farm routes.
+function MT.recordNode()
+  local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+  local pos = map and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(map, "player")
+  if not pos then return end
+  local x, y = pos.x, pos.y
+  if not x and pos.GetXY then x, y = pos:GetXY() end
+  if not (x and y) or (x == 0 and y == 0) then return end
+  local best
+  for _, id in ipairs(lootItemIds()) do
+    if itemKind(id) == "gather" then best = id break end
+  end
+  table.insert(db.nodes, string.format("%d,%.1f,%.1f,%d,%d", map, x * 100, y * 100, best or 0, time()))
+  while #db.nodes > NODES_KEPT do table.remove(db.nodes, 1) end
+end
+
+function MT.runsCommand(rest)
+  local a, b = (rest or ""):match("^(%S*)%s*(.-)$")
+  if a == "class" then
+    local v = onOff(b)
+    if v ~= nil then db.recordClass = v end
+    say("dungeon runs record your class: " .. (db.recordClass ~= false and "ON" or "OFF") ..
+      ". Margin uses it to show which classes clear each dungeon fastest. /margin runs class on|off")
+    return
+  end
+  local r = db.run
+  if r then
+    local secs = (r.secs or 0) + (r.inAt and (time() - r.inAt) or 0)
+    say(string.format("current run: %s, %s inside, %s so far.", r.i or "?", clock(secs), coins(runValue(r), true)))
+  end
+  if #db.runs == 0 then say("no finished dungeon runs yet. Runs are saved after you leave a dungeon for 10 minutes or reset it.") return end
+  for i = #db.runs, math.max(1, #db.runs - 4), -1 do
+    local x = db.runs[i]
+    say(string.format("%s  %s  %s  %s  %s/hr", date("%b %d %H:%M", x.start), x.i or "?", clock(x.secs),
+      coins(x.value or 0, true), coins((x.value or 0) * 3600 / math.max(x.secs or 60, 60), true)))
+  end
 end
 
 -- ---------------------------------------------------------------- events
@@ -828,7 +976,12 @@ ev:RegisterEvent("LOOT_OPENED")
 ev:RegisterEvent("LOOT_CLOSED")
 ev:RegisterEvent("CHAT_MSG_LOOT")
 ev:RegisterEvent("PLAYER_MONEY")
-ev:SetScript("OnEvent", function(_, event, a1, _, a3)
+ev:RegisterEvent("PLAYER_ENTERING_WORLD")
+ev:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+ev:RegisterEvent("QUEST_TURNED_IN")
+ev:RegisterEvent("CHAT_MSG_SYSTEM")
+ev:RegisterEvent("PLAYER_LOGOUT")
+ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
   if event == "PLAYER_LOGIN" then
     setup()
     learnCastNames()
@@ -841,6 +994,20 @@ ev:SetScript("OnEvent", function(_, event, a1, _, a3)
     return
   end
   if not db then return end
+  if event == "PLAYER_LOGOUT" then   -- time logged out never counts as time inside a dungeon
+    local r = db.run
+    if r and r.inAt then r.secs = (r.secs or 0) + (time() - r.inAt) r.inAt = nil r.outAt = time() end
+    return
+  elseif event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
+    MT.checkInstance()
+    return
+  elseif event == "CHAT_MSG_SYSTEM" then
+    MT.onSystemMessage(a1)
+    return
+  elseif event == "QUEST_TURNED_IN" then
+    MT.onQuestTurnedIn(a1, a3)
+    return
+  end
   if event == "UNIT_SPELLCAST_SUCCEEDED" then
     if a1 ~= "player" then return end
     local name = spellName(a3)
@@ -852,15 +1019,17 @@ ev:SetScript("OnEvent", function(_, event, a1, _, a3)
   elseif event == "LOOT_CLOSED" then
     if loot then loot.closedAt = GetTime() end
   elseif event == "CHAT_MSG_LOOT" then
-    if not lootActive() or not loot.counted then return end
-    local id, qty = parseLootMessage(a1 or "")
+    if not lootActive() or not (loot.counted or loot.run) then return end
+    local id, qty = parseLootMessage(a1 or "", loot.src == "quest")
     if id then addItem(id, qty) end
   elseif event == "PLAYER_MONEY" then
-    if not lootActive() or not loot.counted then return end
+    if not lootActive() or not (loot.counted or loot.run) then return end
     local now = GetMoney()
     local gained = now - (loot.money or now)
     loot.money = now
-    if gained > 0 and db.current and loot.src == "mobs" then
+    if gained <= 0 or loot.src == "quest" then return end   -- quest money is counted from the turn-in itself
+    if loot.run and db.run then db.run.money = (db.run.money or 0) + gained end
+    if loot.counted and db.current and (loot.src == "mobs" or loot.src == "dungeon") then
       db.current.money = (db.current.money or 0) + gained
       test("counted looted money " .. coins(gained))
     end

@@ -104,6 +104,8 @@ def main():
         fail(f"The tag is {tag}, but MarginScanner.toc says version {version} (expected tag scanner-v{version}).")
     from prices_lua import write_prices
     write_prices()  # today's prices for Margin Tools; keeps the old Prices.lua if the site can't be reached
+    from routes_lua import write_routes
+    write_routes()  # farm routes for /margin route, from site/routes.json
     zip_path = build_zip(version)
     token = os.environ.get("CURSEFORGE_API_TOKEN", "").strip()
     if not token:

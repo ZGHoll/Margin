@@ -1151,7 +1151,13 @@ def build_addon_prices(results, ruleset_names, gather, updated):
     ids = sorted({int(item["id"]) for section in gather.get("sections") or [] for item in section["items"]}
                  | {int(s["out"]) for s in gather.get("smelting") or []})
     houses, prices = [], {}
+    single = len(results) == 1
+    faction_order = {"Alliance": 0, "Horde": 1, "Blackwater": 2}
     for rid, (rs_prices, rs_houses) in sorted(results.items()):
+        most = max([h.get("listings") or 0 for h in rs_houses] or [0])
+        if single:   # same order as the page: by faction, busiest first
+            rs_houses = sorted(rs_houses, key=lambda h: (faction_order.get(str(h.get("name", "")).split(" ")[0], 3),
+                                                        -(h.get("listings") or 0), h["id"]))
         for house in rs_houses:
             key = f"{rid}:{house['id']}"
             row = {}
@@ -1162,8 +1168,15 @@ def build_addon_prices(results, ruleset_names, gather, updated):
             if row:
                 # Realm types share their auction houses, so with one realm type listed the house ID tells
                 # same-named houses apart (shown in brackets by /margin house).
-                houses.append({"key": key, "name": house.get("label") or house["name"],
-                               "ruleset": ruleset_names.get(rid, str(rid)) if len(results) > 1 else f"ID {house['id']}"})
+                if single:   # "Horde · House 113" (busy), like the page
+                    faction = str(house.get("name", "")).split(" ")[0]
+                    name = house.get("label") or (f"{faction} \u00b7 House {house['id']}"
+                                                  if faction in faction_order else f"{house['name']} {house['id']}")
+                    share = (house.get("listings") or 0) / most if most else 0
+                    note = ("busy" if share >= 0.5 else "medium" if share >= 0.08 else "quiet") if most else f"ID {house['id']}"
+                else:
+                    name, note = house.get("label") or house["name"], ruleset_names.get(rid, str(rid))
+                houses.append({"key": key, "name": name, "ruleset": note})
                 prices[key] = row
     smelting = [{"out": s["out"], "qty": s["qty"], "reagents": [[r["id"], r["qty"]] for r in s["reagents"]]}
                 for s in gather.get("smelting") or []]

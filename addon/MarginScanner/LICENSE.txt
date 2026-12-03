@@ -5,6 +5,9 @@ This program is free software: you can redistribute it and/or modify it under th
 Public License as published by the Free Software Foundation, either version 3 of the License, or (at your
 option) any later version. Earlier versions (1.2.0 and before) were released under the MIT licence.
 
+Routes.lua (farm routes, from 1.4.0) is made from the CMaNGOS classic-db spawn data (https://github.com/cmangos/classic-db),
+GPL-3.0. The title font in Fonts/ is Cinzel, under the SIL Open Font License (Fonts/OFL.txt).
+
                     GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
 

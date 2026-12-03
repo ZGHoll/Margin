@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: Margin Tools
-## Notes: Gold per hour while you gather, at real auction prices, plus the scanner that feeds Margin (margintools.app). Type /margin.
+## Notes: Gold per hour while you farm, at real auction prices, farm routes with TomTom arrows, and the scanner that feeds Margin (margintools.app). Type /margin.
 ## Author: Suln
-## Version: 1.3.0
+## Version: 1.4.0
 ## SavedVariables: MarginScannerDB
 ## OptionalDeps: TomTom
 ## X-Website: https://margintools.app
@@ -11,4 +11,6 @@
 
 MarginScanner.lua
 Prices.lua
+Routes.lua
 MarginGold.lua
+MarginRoute.lua
