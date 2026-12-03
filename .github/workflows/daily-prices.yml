@@ -1,7 +1,7 @@
 name: Daily price release
 
 # Once a day: Margin Tools with today's auction house prices, uploaded to CurseForge as
-# "Margin Tools <version> (prices <day> <month>)". The addon code is the last approved release (git tag
+# "Margin Tools <version> (prices <day> <month>)". The addon code is the last approved release (branch
 # addon-live); only Prices.lua changes. Code changes still go out by hand through "Release Margin Scanner".
 # Runs at 22:23 UTC (2:23 pm Pacific in winter, 3:23 pm in summer), so CurseForge's review is usually done before
 # the US evening. Needs CURSEFORGE_API_TOKEN; pings Discord (DISCORD_ALERT_WEBHOOK_URL) if it fails.
@@ -27,9 +27,9 @@ jobs:
 
       - name: Use the code of the last approved release
         run: |
-          git fetch --depth=1 origin tag addon-live
-          git checkout addon-live -- addon/MarginScanner
-          echo "Addon code from addon-live: $(git rev-parse --short addon-live^{commit})"
+          git fetch --depth=1 origin addon-live
+          git checkout FETCH_HEAD -- addon/MarginScanner
+          echo "Addon code from the addon-live branch: $(git rev-parse --short FETCH_HEAD)"
           grep '^## Version' addon/MarginScanner/MarginScanner.toc
 
       - name: Build and upload

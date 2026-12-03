@@ -6,9 +6,9 @@ Settings live in addon/curseforge.json; the changelog shown on CurseForge is add
 
 DRY_RUN=1 builds the zip and looks up the game version, but uploads nothing.
 PRICES_ONLY=1 (the daily "Daily price release" workflow): the same addon code as the last approved release (the
-git tag addon-live, checked out by the workflow), with today's prices. Shown on CurseForge as
-"Margin Tools 1.4.1 (prices 4 Dec)". After each approved release, move the tag: git tag -f addon-live && git push -f
-origin addon-live.
+branch addon-live, checked out by the workflow), with today's prices. Shown on CurseForge as
+"Margin Tools 1.4.1 (prices 4 Dec)". After each approved release, move the branch to the released commit:
+git push -f origin <commit>:refs/heads/addon-live.
 """
 
 import json
