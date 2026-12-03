@@ -518,6 +518,7 @@
   function flipRows(flips, key, minProfitCopper, search, cut, fallbackNames) {
     var house = (flips && flips.houses && flips.houses[key]) || {};
     var items = (flips && flips.items) || {};
+    var vnames = (flips && flips.versions) || {};   // "b12740" -> "of the Eagle" (random suffixes, read from the game)
     var q = (search || "").trim().toLowerCase();
     function info(id) {
       var x = items[String(id)] || [];
@@ -529,7 +530,7 @@
       var each = r[2] / Math.max(r[1], 1) / 10000;
       return { id: r[0], name: i.name, quality: i.quality, qty: r[1], buyout: r[2] / 10000, vendorEach: r[3] / 10000,
                vendor: r[3] * r[1] / 10000, profit: (r[3] * r[1] - r[2]) / 10000, firstSeen: r[4], confirmed: r[5] === 1,
-               minEach: each, maxEach: each, versions: versionSet(r[6]) };
+               minEach: each, maxEach: each, versions: versionSet(r[6], vnames) };
     }).filter(function (r) { return r.profit * 10000 >= (minProfitCopper || 0) && keep(r); });
     now.sort(function (a, b) { return b.profit - a.profit; });
     var repeat = (house.repeat || []).map(function (r) {
@@ -542,16 +543,19 @@
       var i = info(r[0]);
       var normal = r[3] / 10000, buyout = r[2] / 10000;
       var each = buyout / Math.max(r[1], 1);
-      return { id: r[0], name: i.name, quality: i.quality, qty: r[1], buyout: buyout, normal: normal, listings: r[4],
+      // Each version of an item has its own normal price, so versions are separate rows, named when known.
+      var vname = r[5] ? (vnames[r[5]] || "") : "";
+      return { id: r[0], name: i.name + (vname ? " " + vname : ""), quality: i.quality, qty: r[1], buyout: buyout, normal: normal, listings: r[4],
                below: 1 - buyout / r[1] / normal, profit: r[1] * normal * (1 - (cut || 0)) - buyout,
-               minEach: each, maxEach: each, versions: versionSet(r[5]) };
+               minEach: each, maxEach: each, versions: versionSet(r[5], vnames), group: r[0] + "|" + (r[5] || ""),
+               unnamedVersion: !!r[5] && !vname };
     }).filter(function (r) { return r.profit * 10000 >= (minProfitCopper || 0) && keep(r); });
     market = groupListings(market, function (g, r) { g.below = Math.max(g.below, r.below); mergeEach(g, r); });
     return { now: now, repeat: repeat, market: market };
   }
 
   // A listing's version (random bonus such as "of the Monkey"), as a set so grouped rows can count them.
-  function versionSet(v) { var o = {}; if (v) o[v] = 1; return o; }
+  function versionSet(v, names) { var o = {}; if (v) o[v] = (names && names[v]) || 1; return o; }
   function mergeEach(g, r) {
     g.minEach = Math.min(g.minEach, r.minEach);
     g.maxEach = Math.max(g.maxEach, r.maxEach);
@@ -572,8 +576,12 @@
       ? formatCoins(r.minEach) : formatCoins(r.minEach) + " to " + formatCoins(r.maxEach);
     var head = r.count > 1 ? r.count + " listings (" + r.qty + " items) at " + each + " each"
       : (r.qty > 1 ? r.qty + " for " + each + " each" : "listed for " + each);
-    var n = Object.keys(r.versions || {}).length;
-    var versions = n > 1 ? " · " + n + " different versions listed (for example \"" + r.name + " of …\"); search the name in game" : "";
+    var keys = Object.keys(r.versions || {}), n = keys.length;
+    var named = keys.map(function (k) { return r.versions[k]; }).filter(function (x) { return typeof x === "string"; });
+    var versions = "";
+    if (r.unnamedVersion) versions = " · one version of this item (a random \"of the …\" suffix); check which in game";
+    else if (n > 1 && named.length === n) versions = " · " + n + " versions: " + named.join(", ");
+    else if (n > 1) versions = " · " + n + " different versions listed (for example \"" + r.name + " of …\"); search the name in game";
     return { head: head, versions: versions };
   }
 
@@ -581,9 +589,10 @@
   function groupListings(rows, merge) {
     var byId = {}, out = [];
     rows.forEach(function (r) {
-      var g = byId[r.id];
+      var k = r.group || r.id;
+      var g = byId[k];
       if (!g) {
-        g = byId[r.id] = Object.assign({}, r, { count: 1 });
+        g = byId[k] = Object.assign({}, r, { count: 1 });
         out.push(g);
         return;
       }

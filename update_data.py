@@ -887,14 +887,22 @@ def house_cut(key, default_cut):
     return 0.15 if any(word in name for word in ("blackwater", "neutral", "goblin")) else default_cut
 
 
-def market_snapshot(rows):
+def market_key(item_id, variant):
+    """Market flips keep a separate normal price for each version of an item (random suffixes such as
+    "of the Eagle" sell for very different prices), keyed "12031~b12740"; items with one version use the id."""
+    return f"{item_id}~{variant}" if variant else item_id
+
+
+def market_snapshot(rows, by_version=False):
     """Per item in one house: (market price in copper, number of listings). The market price is the unit price
     at which the cheapest 20% of the units for sale are available (quantity-weighted), like the price you could
-    actually sell at. Listings asking far more than that (often never sold) don't pull it up."""
+    actually sell at. Listings asking far more than that (often never sold) don't pull it up.
+    by_version: one entry per version of an item (see market_key) instead of per item."""
     per_item = {}
-    for _, item_id, quantity, buyout, *_ in rows:
+    for _, item_id, quantity, buyout, *rest in rows:
         q = max(quantity, 1)
-        per_item.setdefault(item_id, []).append((buyout / q, q))
+        k = market_key(item_id, rest[0] if rest else "") if by_version else item_id
+        per_item.setdefault(k, []).append((buyout / q, q))
     out = {}
     for item_id, units in per_item.items():
         units.sort()
@@ -927,16 +935,17 @@ def market_flips(listings, items, config, settings):
     alpha_floor = 1 - 0.5 ** (1 / max(half_life, 1))
     cache = load_json(MARKET_FILE, {}) or {}
     known = cache.get("items") if isinstance(cache.get("items"), dict) else {}
-    snapshots = {key: market_snapshot(rows) for key, rows in listings.items()}
+    snapshots = {key: market_snapshot(rows, by_version=True) for key, rows in listings.items()}
     # 2 Dec 2026: the normal price switched from the median listing to the cheapest-20% market price. Restart each
     # known item's normal price from today's market price, keeping its history count and first-seen date.
-    if cache.get("basis") != "p20":
+    # 3 Dec 2026: versions of an item (random suffixes) got their own normal prices; they start learning now.
+    if cache.get("basis") not in ("p20", "p20v"):
         for key, snapshot in snapshots.items():
             for item_id, (price, _n) in snapshot.items():
                 entry = known.get(f"{key}:{item_id}")
                 if entry:
                     entry[0] = price
-        cache["basis"] = "p20"
+        cache["basis"] = "p20v"
     started = int(cache.get("started") or now)
     last_run = int(cache.get("last") or 0)
     default_cut = float(config.get("ah_cut", 0.05))
@@ -946,7 +955,8 @@ def market_flips(listings, items, config, settings):
         cut = house_cut(key, default_cut)
         found = []
         for auction_id, item_id, quantity, buyout, variant in rows:
-            entry = known.get(f"{key}:{item_id}")
+            mkey = market_key(item_id, variant)
+            entry = known.get(f"{key}:{mkey}")
             if not entry:
                 continue
             info = items.get(str(item_id)) if items else None
@@ -957,7 +967,7 @@ def market_flips(listings, items, config, settings):
                 continue
             # A real flip is cheap against the normal price AND against today's market price. If today's price
             # is itself far below "normal", the market has moved (or the normal price is off): not a flip.
-            now_median = (snapshots[key].get(item_id) or (0, 0))[0]
+            now_median = (snapshots[key].get(mkey) or (0, 0))[0]
             if now_median < typical * MARKET_MIN_TODAY:
                 continue
             unit = buyout / max(quantity, 1)
@@ -999,13 +1009,32 @@ def market_flips(listings, items, config, settings):
         for skey in [k for k, v in known.items() if now - v[4] > 14 * 86400]:
             del known[skey]
         last_run = now
-    save_json(MARKET_FILE, {"started": started, "last": last_run, "basis": "p20", "items": known})
+    save_json(MARKET_FILE, {"started": started, "last": last_run, "basis": "p20v", "items": known})
     ready = sum(1 for v in known.values() if v[1] >= 24 and now - v[2] >= min_days * 86400 and v[3] >= min_listings)
     status = {"tracked": len(known), "ready": ready, "started": started, "min_days": min_days,
               "min_discount": int(round(discount * 100)), "min_listings": min_listings, "min_profit": min_profit}
     print(f"Market flips: {deals_total} listings at least {status['min_discount']}% below their normal price. "
           f"Normal prices tracked for {len(known)} item/house pairs, {ready} with enough history.")
     return houses, status
+
+
+BONUS_NAMES_FILE = ROOT / "bonus_names.json"   # bonus id -> suffix ("of the Eagle"), read from the game by Margin Tools
+
+
+def version_names(listings):
+    """Names for the versions listed today: {"b12740": "of the Eagle"}. The suffixes come from bonus_names.json
+    (filled from players' games); versions without a known name are left out and shown as "a version" on the page."""
+    names = load_json(BONUS_NAMES_FILE, {}) or {}
+    out = {}
+    for rows in listings.values():
+        for row in rows:
+            v = row[4]
+            if not v or v in out:
+                continue
+            parts = [names.get(b) for b in v.split("|")[-1].lstrip("b").split(".") if names.get(b)]
+            if parts:
+                out[v] = " ".join(parts)
+    return out
 
 
 def build_flips(token, region, config, listings, updated):
@@ -1059,6 +1088,7 @@ def build_flips(token, region, config, listings, updated):
                 if info:
                     flips["items"].setdefault(str(r[0]), [info[2], info[1]])
         flips["market"] = {"houses": market_houses, "status": market_status}
+        flips["versions"] = version_names(listings)
     except Exception as err:  # market flips are an extra on top of an extra
         print(f"WARNING: Market flips skipped: {err}", file=sys.stderr)
     save_json(SITE_DIR / "flips.json", flips)
