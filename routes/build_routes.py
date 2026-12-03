@@ -153,15 +153,20 @@ def loop_length(points, order):
     return sum(math.dist(points[order[i]], points[order[(i + 1) % len(order)]]) for i in range(len(order)))
 
 
-def build_route(pts, types, nodes):
+SNAP = True   # each waypoint sits on a real spawn point (the one nearest the middle of its area), not between them
+
+
+def build_route(pts, types, nodes, snap=None):
     """pts: [(x, y, kinds, chance)] for one zone and profession. Returns the route dict or None."""
+    snap = SNAP if snap is None else snap
     total = sum(p[3] for p in pts)
     if total < MIN_NODES:
         return None
     for cell in (120, 160, 220, 300, 400):
-        cells = defaultdict(lambda: [0.0, 0.0, 0.0, defaultdict(float)])
+        cells = defaultdict(lambda: [0.0, 0.0, 0.0, defaultdict(float), []])
         for x, y, kinds, chance in pts:
             c = cells[(int(x // cell), int(y // cell))]
+            c[4].append((x, y))
             c[0] += chance
             c[1] += x * chance
             c[2] += y * chance
@@ -178,6 +183,8 @@ def build_route(pts, types, nodes):
             break
     chosen = [c for c in chosen if c[0] > 0][:MAX_WAYPOINTS * 2]
     points = [(c[1] / c[0], c[2] / c[0]) for c in chosen]
+    if snap:   # move each waypoint onto the real spawn point nearest the middle of its area
+        points = [min(c[4], key=lambda q, m=m: (q[0] - m[0]) ** 2 + (q[1] - m[1]) ** 2) for c, m in zip(chosen, points)]
     order = tour(points)
     length = loop_length(points, order) * PATH_FACTOR
     nodes_up = got
