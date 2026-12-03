@@ -16,3 +16,4 @@ MarginGold.lua
 MarginRoute.lua
 MarginHouse.lua
 MarginHome.lua
+MarginMinimap.lua

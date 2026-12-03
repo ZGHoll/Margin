@@ -1,6 +1,7 @@
 ## Margin Tools 1.4.3
 
 - **New: a home screen.** /margin now opens Margin Tools' home screen: your gold per hour, the farm routes for the zone you're in (start one with a click), your last dungeon runs, your auction house, your scan and upload, and switches for every setting. /margin gold opens the gold window, and /margin help lists the commands.
+- **Minimap button.** Left-click opens the home screen, right-click the gold window, drag it round the minimap. /margin minimap off hides it (or the switch in Settings).
 - **Today's best.** The home screen opens with today's most profitable craft, market flip, dungeon and farm route at your auction house (start the route with one click), and you get it as one line in chat when you log in (switch it off in Settings).
 - **New route display, no TomTom needed.** /margin route now shows:
   - a **gold arrow** that turns to point at the next node, with its name and distance (drag it anywhere, right-click to skip a point, /margin arrow off to hide it);

@@ -6,7 +6,7 @@ Public License as published by the Free Software Foundation, either version 3 of
 option) any later version. Earlier versions (1.2.0 and before) were released under the MIT licence.
 
 Routes.lua (farm routes, from 1.4.0) is made from the CMaNGOS classic-db spawn data (https://github.com/cmangos/classic-db),
-GPL-3.0. The images in Media/ (arrow, ring, dot) are Margin's own, under the same licence. The title font in Fonts/ is Cinzel, under the SIL Open Font License (Fonts/OFL.txt).
+GPL-3.0. The images in Media/ (arrow, ring, dot, icon) are Margin's own, under the same licence. The title font in Fonts/ is Cinzel, under the SIL Open Font License (Fonts/OFL.txt).
 
                     GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007

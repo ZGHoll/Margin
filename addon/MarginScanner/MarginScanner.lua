@@ -737,6 +737,7 @@ SlashCmdList.MARGINSCANNER = function(msg)
     line("/margin runs", "your dungeon runs")
     line("/margin scan", "scan items to help Margin")
     if rest == "all" then
+      line("/margin minimap on|off", "minimap button")
       line("/margin arrow on|off", "floating route arrow")
       line("/margin nodes on|off", "record where you gather")
       line("/margin gold dungeons|quests|mobs on|off", "what counts")

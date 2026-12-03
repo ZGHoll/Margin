@@ -160,6 +160,7 @@ local SETTINGS = {
   { "Count quest rewards", function(d) return d.sources.quest end, function(d, v) d.sources.quest = v end },
   { "Class in dungeon runs", function(d) return d.recordClass ~= false end, function(d, v) d.recordClass = v end },
   { "Today's best in chat at login", function(d) return d.bestChat ~= false end, function(d, v) d.bestChat = v end },
+  { "Minimap button", function(d) return d.minimap ~= false end, function(d, v) d.minimap = v if MarginMinimap then MarginMinimap.refresh() end end },
 }
 
 local function buildSettings(parent)
@@ -168,7 +169,7 @@ local function buildSettings(parent)
   for i, s in ipairs(SETTINGS) do
     local b = CreateFrame("Button", nil, t)
     b:SetSize(TILE_W - 20, 16)
-    b:SetPoint("TOPLEFT", 10, -10 - i * 16)
+    b:SetPoint("TOPLEFT", 10, -12 - i * 15)
     b.name = fontString(b, "GameFontHighlightSmall", 11)
     b.name:SetPoint("LEFT")
     b.name:SetText(s[1])

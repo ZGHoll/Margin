@@ -860,6 +860,7 @@ function MT.command(cmd, rest)
   end
   if cmd == "route" then setup() if MarginRoute then MarginRoute.command(rest) end return true end
   if cmd == "arrow" then setup() if MarginRoute then MarginRoute.arrowCommand(rest) end return true end
+  if cmd == "minimap" then setup() if MarginMinimap then MarginMinimap.command(rest) end return true end
   if cmd ~= "gold" and cmd ~= "house" then return false end
   setup()
   local a, b = (rest or ""):match("^(%S*)%s*(.-)$")
