@@ -36,7 +36,7 @@ def toc_version():
 
 
 def build_zip(version):
-    out = HERE.parent / f"MarginScanner-{version}.zip"
+    out = HERE.parent / f"MarginTools-{version}.zip"
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for path in sorted(ADDON.rglob("*")):
             if path.is_file():
@@ -80,7 +80,7 @@ def upload(settings, token, zip_path, version, version_id):
     metadata = {
         "changelog": notes,
         "changelogType": "markdown",
-        "displayName": f"Margin Scanner {version}",
+        "displayName": f"Margin Tools {version}",
         "gameVersions": [version_id],
         "releaseType": settings.get("release_type") or "release",
     }
@@ -110,7 +110,7 @@ def main():
         fail("The GitHub secret CURSEFORGE_API_TOKEN is not set.")
     version_id = game_version_id(settings, token)
     if os.environ.get("DRY_RUN", "") in ("1", "true"):
-        print(f"Dry run: would upload {zip_path.name} as Margin Scanner {version} for game version id {version_id}. Nothing was uploaded.")
+        print(f"Dry run: would upload {zip_path.name} as Margin Tools {version} for game version id {version_id}. Nothing was uploaded.")
         return
     if not int(settings.get("project_id") or 0):
         fail("Fill in project_id in addon/curseforge.json (the 'Project ID' on the CurseForge project page).")
