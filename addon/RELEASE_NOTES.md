@@ -7,6 +7,7 @@
   - TomTom still works if you want its arrow too: /margin route tomtom on.
 - **Fresh prices every day.** Margin Tools now gets a new price file daily, so keep it updated with the CurseForge app. If your prices are more than 3 days old, the gold window says so.
 - **Your auction house, found for you.** While you look around the auction house, Margin Tools notes a few listing numbers with your server's name. Upload your file once and Margin learns which house is your server's, for everyone: the addon then picks it by itself, and the site gets a "Pick your server" list.
+- **/mt** opens the gold window. It also works as a short /margin for every command: /mt route, /mt house, /mt scan…
 - **More precise routes:** every waypoint now sits on a real herb or ore spawn point, and the window names the node there.
 - **Node positions are now on by default.** When you gather a herb or ore node, Margin Tools notes where it was. Nothing leaves your computer unless you upload your file at margintools.app/upload.html, and it helps Margin build routes for new zones like the Riverglades. /margin nodes off stops it.
 
