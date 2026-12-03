@@ -13,6 +13,8 @@ Newest changes first. Nothing here is ever deleted; later entries note when some
 - Price charts on crafts show from 4 snapshots; prices now update about 3 minutes after Blizzard's.
 - Polish: brighter coins, a note that prices are synced, Firefox no longer dims the page, rewritten About section.
 - New link-preview image with the new address.
+- Margin Tools 1.4.0 released on CurseForge: /margin route (64 herb and ore routes in 36 zones, with TomTom arrows), dungeon run records (/margin runs), Dungeons and Quests sources (off by default), opt-in node positions (/margin nodes on), and the grouped house list.
+- House list grouped by faction (Alliance, Horde, Blackwater), busiest first, labelled busy / medium / quiet.
 - Simpler house picker: no realm type step. Normal, PvP and Roleplay realms share the same auction houses (checked: every listing matches), so the page lists each house once and price history and market flips cover everyone. Saved houses and old shared links carry over.
 
 ## 1 Dec 2026
