@@ -131,7 +131,7 @@ def main():
         fail("The GitHub secret CURSEFORGE_API_TOKEN is not set.")
     version_id = game_version_id(settings, token)
     if os.environ.get("DRY_RUN", "") in ("1", "true"):
-        print(f"Dry run: would upload {zip_path.name} as Margin Tools {version} for game version id {version_id}. Nothing was uploaded.")
+        print(f"Dry run: would upload {zip_path.name} as {display or 'Margin Tools ' + version} for game version id {version_id}. Nothing was uploaded.")
         return
     if not int(settings.get("project_id") or 0):
         fail("Fill in project_id in addon/curseforge.json (the 'Project ID' on the CurseForge project page).")

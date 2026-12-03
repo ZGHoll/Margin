@@ -28,6 +28,7 @@ jobs:
       - name: Use the code of the last approved release
         run: |
           git fetch --depth=1 origin addon-live
+          rm -rf addon/MarginScanner
           git checkout FETCH_HEAD -- addon/MarginScanner
           echo "Addon code from the addon-live branch: $(git rev-parse --short FETCH_HEAD)"
           grep '^## Version' addon/MarginScanner/MarginScanner.toc
