@@ -687,8 +687,19 @@ function MT.layout()
   window:SetHeight(top + (-y) + 14 + 18 + (d.box:IsShown() and 24 or 0) + 8)
 end
 
+-- How old the prices in Prices.lua are, in days (nil if unknown). Margin Tools gets new prices every day.
+local function priceAgeDays()
+  local y, m, d = tostring(MarginPrices and MarginPrices.date or ""):match("^(%d+)-(%d+)-(%d+)")
+  if not y then return nil end
+  local made = time({ year = tonumber(y), month = tonumber(m), day = tonumber(d), hour = 12 })
+  return made and math.floor((time() - made) / 86400) or nil
+end
+MT.priceAgeDays = priceAgeDays
+
 function MT.update()
   if not (window and window:IsShown()) then return end
+  local age = priceAgeDays()
+  window.rateLabel:SetText((age and age > 3) and string.format("per hour  |cffe0a060(prices %d days old: update Margin Tools)|r", age) or "per hour")
   local s = db.current
   if not s then
     window.rate:SetText(coins(0))

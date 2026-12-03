@@ -5,9 +5,14 @@ Needs the GitHub secret CURSEFORGE_API_TOKEN (made on CurseForge: account settin
 Settings live in addon/curseforge.json; the changelog shown on CurseForge is addon/RELEASE_NOTES.md.
 
 DRY_RUN=1 builds the zip and looks up the game version, but uploads nothing.
+PRICES_ONLY=1 (the daily "Daily price release" workflow): the same addon code as the last approved release (the
+git tag addon-live, checked out by the workflow), with today's prices. Shown on CurseForge as
+"Margin Tools 1.4.1 (prices 4 Dec)". After each approved release, move the tag: git tag -f addon-live && git push -f
+origin addon-live.
 """
 
 import json
+from datetime import datetime, timezone
 import os
 import re
 import sys
@@ -35,8 +40,8 @@ def toc_version():
     return found.group(1)
 
 
-def build_zip(version):
-    out = HERE.parent / f"MarginTools-{version}.zip"
+def build_zip(version, suffix=""):
+    out = HERE.parent / f"MarginTools-{version}{suffix}.zip"
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for path in sorted(ADDON.rglob("*")):
             if path.is_file():
@@ -74,13 +79,14 @@ def game_version_id(settings, token):
     return int(matches[0]["id"])
 
 
-def upload(settings, token, zip_path, version, version_id):
+def upload(settings, token, zip_path, version, version_id, display=None, notes=None):
     notes_file = HERE / "RELEASE_NOTES.md"
-    notes = notes_file.read_text(encoding="utf-8") if notes_file.exists() else f"Margin Scanner {version}"
+    if notes is None:
+        notes = notes_file.read_text(encoding="utf-8") if notes_file.exists() else f"Margin Tools {version}"
     metadata = {
         "changelog": notes,
         "changelogType": "markdown",
-        "displayName": f"Margin Tools {version}",
+        "displayName": display or f"Margin Tools {version}",
         "gameVersions": [version_id],
         "releaseType": settings.get("release_type") or "release",
     }
@@ -102,11 +108,24 @@ def main():
     tag = os.environ.get("RELEASE_TAG", "")
     if tag and tag != f"scanner-v{version}":
         fail(f"The tag is {tag}, but MarginScanner.toc says version {version} (expected tag scanner-v{version}).")
+    prices_only = os.environ.get("PRICES_ONLY", "") in ("1", "true")
     from prices_lua import write_prices
-    write_prices()  # today's prices for Margin Tools; keeps the old Prices.lua if the site can't be reached
-    from routes_lua import write_routes
-    write_routes()  # farm routes for /margin route, from site/routes.json
-    zip_path = build_zip(version)
+    if not write_prices() and prices_only:   # today's prices for Margin Tools
+        fail("Could not get today's prices, so there is nothing new to release.")
+    if not prices_only:
+        from routes_lua import write_routes
+        write_routes()  # farm routes for /margin route, from site/routes.json
+    display, notes, suffix = None, None, ""
+    if prices_only:
+        today = datetime.now(timezone.utc)
+        day = f"{today.day} {today.strftime('%b')}"
+        display = f"Margin Tools {version} (prices {day})"
+        suffix = "-p" + today.strftime("%Y%m%d")
+        notes = (f"## Margin Tools {version}, prices of {day} {today.year}\n\nToday's auction house prices for the gold "
+                 "per hour window, route estimates and smelting tips. No other changes.\n\nMargin Tools gets new prices "
+                 "every day: keep it updated with the CurseForge app for current prices. Live prices any time: "
+                 "margintools.app.")
+    zip_path = build_zip(version, suffix)
     token = os.environ.get("CURSEFORGE_API_TOKEN", "").strip()
     if not token:
         fail("The GitHub secret CURSEFORGE_API_TOKEN is not set.")
@@ -116,7 +135,7 @@ def main():
         return
     if not int(settings.get("project_id") or 0):
         fail("Fill in project_id in addon/curseforge.json (the 'Project ID' on the CurseForge project page).")
-    upload(settings, token, zip_path, version, version_id)
+    upload(settings, token, zip_path, version, version_id, display, notes)
 
 
 if __name__ == "__main__":

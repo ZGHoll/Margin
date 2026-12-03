@@ -1,0 +1,55 @@
+name: Daily price release
+
+# Once a day: Margin Tools with today's auction house prices, uploaded to CurseForge as
+# "Margin Tools <version> (prices <day> <month>)". The addon code is the last approved release (git tag
+# addon-live); only Prices.lua changes. Code changes still go out by hand through "Release Margin Scanner".
+# Runs at 22:23 UTC (2:23 pm Pacific in winter, 3:23 pm in summer), so CurseForge's review is usually done before
+# the US evening. Needs CURSEFORGE_API_TOKEN; pings Discord (DISCORD_ALERT_WEBHOOK_URL) if it fails.
+on:
+  schedule:
+    - cron: '23 22 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (build and check only, upload nothing)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use the code of the last approved release
+        run: |
+          git fetch --depth=1 origin tag addon-live
+          git checkout addon-live -- addon/MarginScanner
+          echo "Addon code from addon-live: $(git rev-parse --short addon-live^{commit})"
+          grep '^## Version' addon/MarginScanner/MarginScanner.toc
+
+      - name: Build and upload
+        env:
+          CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
+          PRICES_ONLY: '1'
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '' }}
+        run: python3 addon/release.py
+
+  alert:
+    needs: [release]
+    if: ${{ failure() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Tell Discord the price release failed
+        env:
+          HOOK: ${{ secrets.DISCORD_ALERT_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "No alert webhook set, skipping."; exit 0; fi
+          curl -sS -m 30 -H "Content-Type: application/json" \
+            -d "{\"username\":\"Margin alerts\",\"content\":\"Margin Tools daily price release FAILED. Details: $RUN_URL\"}" "$HOOK" || true
