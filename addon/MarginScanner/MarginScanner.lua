@@ -445,7 +445,7 @@ local function readTrainerSoon()
 end
 
 -- ---- welcome window: what the addon does, how and why. Shown at login once per version, or with /margin about.
-local WELCOME_VERSION = "1.4.0"
+local WELCOME_VERSION = "1.4.1"
 local GOLD = "|cffd6b26a"
 local WELCOME_TEXT = table.concat({
   GOLD .. "New in 1.4: farm routes|r",
@@ -453,6 +453,9 @@ local WELCOME_TEXT = table.concat({
   "",
   GOLD .. "Gold per hour|r",
   "A small window opens the first time you gather, skin or fish, and shows what you're earning per hour at auction prices. Pick your auction house with /margin house. Type /margin gold to show or hide it. Dungeon loot and quest rewards can count too: /margin gold dungeons on, /margin gold quests on.",
+  "",
+  GOLD .. "Node positions|r",
+  "When you gather a herb or ore node, Margin Tools notes where it was. Nothing leaves your computer unless you upload your file, and it helps Margin build routes for new zones like the Riverglades. /margin nodes off stops it.",
   "",
   GOLD .. "Dungeon runs|r",
   "Each dungeon run is noted (time inside, loot, group size, level and class) so Margin can show real gold per hour for each dungeon once you upload your file. /margin runs lists yours; /margin runs class off leaves out your class.",

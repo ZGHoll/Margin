@@ -51,7 +51,8 @@ local function setup()
   if g.sources.dungeon == nil then g.sources.dungeon = false end   -- 1.4: dungeon and quest loot, off until switched on
   if g.sources.quest == nil then g.sources.quest = false end
   if type(g.runs) ~= "table" then g.runs = {} end                 -- finished dungeon runs (for Margin's Dungeons tab)
-  if type(g.nodes) ~= "table" then g.nodes = {} end               -- node positions, only when g.nodeLog is on
+  if type(g.nodes) ~= "table" then g.nodes = {} end               -- node positions (on unless /margin nodes off)
+  if g.nodeLog == nil then g.nodeLog = true end                    -- 1.4.1: on by default; stays in this file unless uploaded
   if g.compact == nil then g.compact = true end
   db = g
   return g
@@ -792,7 +793,7 @@ function MT.command(cmd, rest)
   if cmd == "nodes" then
     setup()
     local v = onOff((rest or ""):match("^(%S*)"))
-    if v ~= nil then db.nodeLog = v or nil end
+    if v ~= nil then db.nodeLog = v end
     say("recording where you gather nodes is " .. (db.nodeLog and "ON" or "OFF") .. string.format(" (%d saved). ", #db.nodes) ..
       "It helps Margin check its farm routes when you upload your file. /margin nodes on|off")
     return true
@@ -928,7 +929,7 @@ function MT.onQuestTurnedIn(questID, money)
 end
 
 -- ---------------------------------------------------------------- node positions (1.4, only if turned on)
--- /margin nodes on: each herb or ore node you gather is noted as "map,x,y,item,time" (zone map coordinates 0-100,
+-- On by default from 1.4.1 (/margin nodes off to stop): each herb or ore node you gather is noted as "map,x,y,item,time" (zone map coordinates 0-100,
 -- the main item looted). Margin can use uploaded positions to check and improve its farm routes.
 function MT.recordNode()
   local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
