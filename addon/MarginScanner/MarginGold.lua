@@ -324,7 +324,7 @@ local CAST_SPELLS = {
   skin = { 8613, 8617, 8618, 10768 },
   fish = { 7620, 7731, 7732, 18248 },
 }
-local CAST_FALLBACK = { ["Herb Gathering"] = "gather", ["Mining"] = "gather", ["Skinning"] = "skin", ["Fishing"] = "fish" }
+local CAST_FALLBACK = { ["Herb Gathering"] = "gather", ["Herbalism"] = "gather", ["Mining"] = "gather", ["Skinning"] = "skin", ["Fishing"] = "fish" }
 
 local function spellName(id)
   if C_Spell and C_Spell.GetSpellName then return C_Spell.GetSpellName(id) end
