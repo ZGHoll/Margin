@@ -23,6 +23,7 @@ def main():
             u.get_auction_prices(token, region, rs["id"], set(), listings)
         except Exception as err:
             print(f"Ruleset {rs['id']}: {err}")
+    compare_realm_types(listings)
     find = os.environ.get("FIND", "").strip()   # "item id:total buyout in copper", e.g. "2589:777777"
     if find:
         item_id, price = (int(x) for x in find.split(":"))
@@ -65,6 +66,28 @@ def main():
             nm = (names.get(str(r[0])) or [None, None, "?"])[2]
             print(f"  {nm} ({r[0]}): {r[1]} for {r[2]/10000:.2f}g = {r[2]/max(r[1],1)/10000:.4f}g each; normal {r[3]/10000:.4f}g; "
                   f"usual listings {r[4]}; runs {e and e[1]}; market now {snap.get(r[0], (0,0))[0]/10000:.4f}g")
+
+
+def compare_realm_types(listings):
+    """Do realm types share auction houses? Compares each house's auction ids with the same house in realm type 1,
+    and shows when Blizzard made each copy (a mismatch with different times is just a snapshot taken at another moment)."""
+    by_house = {}
+    for key, rows in listings.items():
+        rs, house = key.split(":")
+        by_house.setdefault(house, {})[int(rs)] = {r[0] for r in rows}
+    print("REALM TYPES: house | realm types | auction ids shared with realm type 1 | data times")
+    for house in sorted(by_house, key=int):
+        sets = by_house[house]
+        base = sets.get(1)
+        parts = []
+        for rs in sorted(sets):
+            if rs == 1 or base is None:
+                continue
+            both = len(base & sets[rs])
+            parts.append(f"{rs}: {both}/{max(len(base), len(sets[rs]))} ({100 * both / max(len(base | sets[rs]), 1):.1f}%)")
+        times = {rs: (u.AUCTION_HEADERS.get(f"/data/wow/ruleset/{rs}/auctions/{house}") or "?")[-12:] for rs in sorted(sets)}
+        print(f"  {house} ({u.HOUSE_NAMES.get('1:' + house) or u.HOUSE_NAMES.get(next(iter(f'{r}:{house}' for r in sets)), '')}): "
+              f"types {sorted(sets)} | {'; '.join(parts) or '-'} | {times}")
 
 
 if __name__ == "__main__":
