@@ -1512,16 +1512,39 @@
             " minutes). Worth about " + formatGold(x.perNode) + " per node here." +
             (r.skill_all > r.skill ? " Some nodes need skill " + r.skill_all + "." : ""), "hint"));
           if (x.unpriced.length) side.appendChild(note("Not listed at this house, counted as 0: " + x.unpriced.join(", ") + ".", "warn"));
+          // In game: Margin Tools runs the route itself (gold arrow, minimap and world map), no other addons needed.
+          var cmd = "/margin route " + r.id;
+          var play = el("div", null, "route-code");
+          play.appendChild(el("div", "Follow it in game with Margin Tools", "route-code-title"));
+          var line = el("div", null, "route-code-line");
+          line.appendChild(el("code", cmd));
+          line.appendChild(button("Copy", "navbtn", function (e) {
+            try { navigator.clipboard.writeText(cmd); e.target.textContent = "Copied"; } catch (err) { /* select it by hand */ }
+          }));
+          play.appendChild(line);
+          var how = el("p", null, "hint");
+          how.appendChild(document.createTextNode("Paste it in chat: a gold arrow points to each node, and the route shows on your minimap and world map. "));
+          var get = el("a", "Get Margin Tools");
+          get.href = "https://www.curseforge.com/wow/addons/margintools";
+          get.target = "_blank";
+          get.rel = "noopener";
+          how.appendChild(get);
+          how.appendChild(document.createTextNode(" (free)."));
+          play.appendChild(how);
+          side.appendChild(play);
+          var more = el("details", null, "route-tomtom");
+          more.appendChild(el("summary", "Using TomTom instead?"));
           var ta = el("textarea");
           ta.readOnly = true;
           ta.value = tomtomLines(r);
           ta.setAttribute("aria-label", "TomTom waypoint commands");
-          side.appendChild(el("label", "TomTom waypoints: needs the TomTom addon (paste the lines in game chat one at a time, or use a macro)", "field"));
-          side.appendChild(ta);
-          side.appendChild(button("Copy waypoints", "navbtn", function (e) {
+          more.appendChild(el("label", "TomTom waypoints: paste the lines in game chat one at a time, or use a macro.", "field"));
+          more.appendChild(ta);
+          more.appendChild(button("Copy waypoints", "navbtn", function (e) {
             ta.select();
             try { navigator.clipboard.writeText(ta.value); e.target.textContent = "Copied"; } catch (err) { document.execCommand("copy"); }
           }));
+          side.appendChild(more);
           d.appendChild(side);
           td.appendChild(d);
           dtr.appendChild(td);

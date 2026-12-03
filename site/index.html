@@ -406,6 +406,12 @@
   .route-map .wpn { fill: var(--text); font: 1.6px var(--sans); text-anchor: middle; dominant-baseline: central; }
   .route-detail textarea { width: 100%; min-height: 150px; background: var(--bg1); color: var(--text); border: 1px solid var(--line); border-radius: 8px; font: 0.78rem ui-monospace, monospace; padding: 8px; }
   @media (max-width: 720px) { .route-detail { grid-template-columns: 1fr; } }
+  .route-code { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 10px 0; background: var(--bg1); }
+  .route-code-title { font-family: var(--serif, Cinzel, Georgia, serif); color: var(--gold, #d6b26a); font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 6px; }
+  .route-code-line { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .route-code-line code { font: 0.95rem ui-monospace, monospace; color: var(--text); background: var(--bg2, rgba(255,255,255,.04)); border-radius: 6px; padding: 4px 8px; }
+  .route-code .hint { margin: 8px 0 0; }
+  .route-tomtom summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; margin: 6px 0; }
   .session-add { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto auto; gap: 10px; align-items: end; margin: 8px 0 4px; }
   .session-add .navbtn { min-height: 38px; }
   .session-add.save { grid-template-columns: minmax(0, 2fr) auto auto; }
@@ -697,7 +703,7 @@
 
     <div id="routesWrap" hidden>
       <h2 class="sub-h" style="margin-top:30px">Farm routes</h2>
-      <p class="lead">A gathering loop for each zone, valued at the auction house chosen above. Click a route for its map and waypoints. In-game waypoints need the free <b>TomTom</b> addon.</p>
+      <p class="lead">A gathering loop for each zone, valued at the auction house chosen above. Click a route for its map, then follow it in game with <b>Margin Tools</b> (<code>/margin route</code>): a gold arrow to each node, and the route on your minimap and world map.</p>
       <div class="toolbar four gtools">
         <label class="field">Profession <select id="rProf"><option value="">Both</option><option>Herbalism</option><option>Mining</option></select></label>
         <label class="field">Your skill <input id="rSkill" type="number" min="1" max="300" placeholder="Any"></label>
