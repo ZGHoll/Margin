@@ -1028,6 +1028,14 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
     learnCastNames()
     buildAverages()
     fixChosenHouse()
+    -- Once per login, a few seconds in (after the login spam): say so if the prices are more than 3 days old.
+    local age = priceAgeDays()
+    if age and age > 3 and C_Timer and C_Timer.After then
+      C_Timer.After(8, function()
+        say(string.format("your prices are %d days old. Update Margin Tools in the CurseForge app for today's, " ..
+          "or paste a session code on %s for live prices.", age, MARGIN_SITE or "margintools.app"))
+      end)
+    end
     -- No house chosen yet: use this server's house when Margin knows it (learned from players' uploads).
     if not db.house and MarginHouse and MarginHouse.houseForMe then
       local mine = MarginHouse.houseForMe()
