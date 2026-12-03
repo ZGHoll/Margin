@@ -60,6 +60,7 @@ jobs:
           copy("snapshot-times.json", False)
           copy("addon-prices.json", False)
           copy("dungeons.json", False)
+          copy("disenchant.json", False)
           EOF
 
       - uses: actions/configure-pages@v5

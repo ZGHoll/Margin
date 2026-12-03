@@ -603,12 +603,71 @@
     return out;
   }
 
+  // ---- Disenchant or sell (disenchant.json, built by disenchant.py) ----
+  // Expected value of an item's disenchant at a house, after the auction cut: sum of chance x average count x price.
+  function disenchantValue(dj, house, id, cut) {
+    var it = dj.items[String(id)];
+    if (!it) return null;
+    var total = 0, known = true;
+    (dj.bands[it[3]] || []).forEach(function (o) {
+      var price = house.mats[String(o[0])];
+      if (price === undefined) { known = false; return; }
+      total += o[1] * (o[2] + o[3]) / 2 * price;
+    });
+    return { value: total * (1 - cut), known: known };
+  }
+  function disenchantOdds(dj, id) {
+    var it = dj.items[String(id)];
+    return (dj.bands[it[3]] || []).map(function (o) {
+      var m = dj.mats[String(o[0])] || ["Item " + o[0]];
+      var count = o[2] === o[3] ? (o[2] > 1 ? " \u00d7" + o[2] : "") : " \u00d7" + o[2] + "\u2013" + o[3];
+      var pct = o[1] >= 0.995 ? "" : " (" + (o[1] < 0.01 ? (o[1] * 100).toFixed(1) : Math.round(o[1] * 100)) + "%)";
+      return m[0] + count + pct;
+    }).join(", ");
+  }
+  // Rows for the Disenchant section: material prices, gear listed below its disenchant value, and disenchant-or-sell.
+  function disenchantRows(dj, key, cut, search, mySkill) {
+    var house = dj && dj.houses && dj.houses[key];
+    if (!house) return null;
+    var q = (search || "").trim().toLowerCase();
+    var skill = mySkill === undefined ? 999 : mySkill;
+    function info(id) {
+      var it = dj.items[String(id)];
+      return { id: id, name: it[0], quality: it[1], level: it[2], vendor: it[4], skill: it[5], kind: it[6] === "w" ? "weapon" : "armor" };
+    }
+    var mats = Object.keys(dj.mats).filter(function (m) { return house.mats[m] !== undefined; })
+      .map(function (m) { return { id: +m, name: dj.mats[m][0], quality: dj.mats[m][1], price: house.mats[m] }; })
+      .sort(function (a, b) { return a.quality - b.quality || a.id - b.id; });   // dusts, essences, shards
+    var cheap = (house.cheap || []).map(function (r) {
+      var it = info(r[0]), ev = disenchantValue(dj, house, r[0], cut);
+      return Object.assign(it, { each: r[1], listings: r[2], value: ev.value, profit: ev.value - r[1], odds: disenchantOdds(dj, r[0]) });
+    }).filter(function (r) { return r.skill <= skill && (!q || r.name.toLowerCase().indexOf(q) !== -1) && r.profit > 0; });
+    cheap.sort(function (a, b) { return b.profit - a.profit; });
+    // Disenchant or sell: with a search, every matching item (listed or not); without, the listed items where
+    // disenchanting beats selling by the most.
+    var ids = q ? Object.keys(dj.items).filter(function (id) { return dj.items[id][0].toLowerCase().indexOf(q) !== -1; })
+      : Object.keys(house.ah);
+    var lookup = ids.map(function (id) {
+      var it = info(+id), ev = disenchantValue(dj, house, id, cut);
+      var ah = house.ah[id];
+      var opts = [{ k: "Sell to a vendor", v: it.vendor }];
+      if (ah !== undefined) opts.push({ k: "Sell at auction", v: ah * (1 - cut) });
+      if (ev && ev.known) opts.push({ k: "Disenchant", v: ev.value });
+      opts.sort(function (a, b) { return b.v - a.v; });
+      return Object.assign(it, { auction: ah, value: ev && ev.known ? ev.value : null, best: opts[0].k,
+        margin: opts.length > 1 ? opts[0].v - opts[1].v : 0, runnerUp: opts.length > 1 ? opts[1].k : null });
+    });
+    if (!q) lookup = lookup.filter(function (r) { return r.best === "Disenchant" && r.skill <= skill; });
+    lookup.sort(function (a, b) { return q ? a.name.localeCompare(b.name) : b.margin - a.margin; });
+    return { mats: mats, cheap: cheap.slice(0, 25), lookup: lookup.slice(0, q ? 60 : 25), searched: !!q };
+  }
+
   if (typeof module !== "undefined" && module.exports) {
     module.exports = { computeRows: computeRows, priceFor: priceFor, formatGold: formatGold, recipesFor: recipesFor,
       findHouses: findHouses, shoppingTotals: shoppingTotals, craftVsBuyRows: craftVsBuyRows,
       sourceText: sourceText, sourceSegments: sourceSegments, npcUrl: npcUrl, consumableRows: consumableRows, consumableTotals: consumableTotals, levelingRows: levelingRows, trendFor: trendFor,
       recentTrend: recentTrend, usageIndex: usageIndex, refineOptions: refineOptions, gatherRows: gatherRows, sessionTotals: sessionTotals, parseSessionCode: parseSessionCode, routeRows: routeRows, tomtomLines: tomtomLines, dungeonRows: dungeonRows, soloFarmRows: soloFarmRows,
-      flipRows: flipRows };
+      flipRows: flipRows, disenchantRows: disenchantRows };
   }
   if (typeof document === "undefined") return;
 
@@ -630,8 +689,8 @@
   var SECTION_INFO = {
     gathering: { title: "Gathering prices in WoW: Forever",
       text: "What herbs, ore, leather and cloth are worth right now, whether to sell them raw or refine them first, and what your farming session earned per hour." },
-    disenchant: { title: "Disenchant or sell",
-      text: "Coming soon: compare an item's vendor price, auction price and disenchant value, and spot items listed for less than they disenchant into." },
+    disenchant: { title: "Disenchant or sell in WoW: Forever",
+      text: "Compare an item's vendor price, auction price and disenchant value at your auction house, and spot gear listed for less than it disenchants into." },
     dungeons: { title: "Most profitable dungeons in WoW: Forever",
       text: "What a full clear of each dungeon is worth at your auction house, and roughly how much gold per hour that makes for each player." },
     flips: { title: "Vendor flips in WoW: Forever",
@@ -712,6 +771,8 @@
       gCut: (parseFloat($("gAh").value) || 5) / 100,
       fMin: parseInt($("fMin").value, 10) || 0,
       fSearch: $("fSearch").value,
+      dSearch: $("dSearch") ? $("dSearch").value : "",
+      dSkill: $("dSkill") ? parseInt($("dSkill").value, 10) : 999,
       houseConfirmed: houseConfirmed,
       ruleset: activeRuleset,
       houses: (houseMap[activeRuleset] = $("house").value, houseMap),
@@ -1945,6 +2006,77 @@
     }).observe(main, { childList: true, subtree: true, characterData: true });
   }
 
+  var disenchantPromise = null;
+  function loadDisenchant() {
+    if (!disenchantPromise) {
+      disenchantPromise = fetch("disenchant.json?v=" + Date.now())
+        .then(function (r) { if (!r.ok) throw new Error("none"); return r.json(); })
+        .catch(function () { return null; });
+    }
+    return disenchantPromise;
+  }
+  function renderDisenchant(s) {
+    var box = $("disenchantBody");
+    loadDisenchant().then(function (dj) {
+      box.textContent = "";
+      if (!dj) { box.appendChild(note("Disenchant values fill in after the next hourly update. Check back soon.", "empty")); return; }
+      var key = activeRuleset + ":" + s.house;
+      var houseInfo = data.houses.filter(function (h) { return String(h.id) === String(s.house); })[0] || {};
+      var cut = /blackwater|neutral|goblin/i.test(houseInfo.name || "") ? 0.15 : (data.ah_cut || 0.05);
+      var res = disenchantRows(dj, key, cut, s.dSearch, s.dSkill);
+      if (!res) { box.appendChild(note("No disenchant values for this auction house yet. They appear after the next hourly update.", "empty")); return; }
+      var strip = el("div", null, "panel de-mats");
+      strip.appendChild(el("div", "Enchanting materials at this house (cheapest 20% of listings)", "rtier"));
+      res.mats.forEach(function (m) {
+        var x = el("span", null, "de-mat");
+        x.appendChild(el("span", m.name, "q" + m.quality));
+        x.appendChild(document.createTextNode(" "));
+        x.appendChild(el("b", formatGold(m.price / 10000)));
+        strip.appendChild(x);
+      });
+      box.appendChild(strip);
+
+      box.appendChild(el("h2", "Cheaper than its disenchant", "group-h"));
+      box.appendChild(note("Gear listed below the value of what it disenchants into: buy it, disenchant it, sell the materials. " +
+        "Profit is after the " + Math.round(cut * 100) + "% auction house cut on the materials, and it's an average: each disenchant is a roll."));
+      if (!res.cheap.length) {
+        box.appendChild(note("Nothing at this house is listed below its disenchant value right now" + (s.dSearch ? " with this search." : "."), "empty"));
+      } else {
+        var t = makeTable([{ label: "Item" }, { label: "Buyout", num: true }, { label: "Disenchants into", hideSm: true },
+          { label: "Worth", num: true, hideSm: true }, { label: "Profit", num: true }]);
+        res.cheap.forEach(function (r) {
+          var name = el("div");
+          name.appendChild(itemLink(r));
+          name.appendChild(el("div", r.kind + " · level " + r.level + " · Enchanting " + r.skill + "+" +
+            (r.listings > 1 ? " · " + r.listings + " listings" : ""), "rtier"));
+          addRow(t, [name, formatGold(r.each / 10000), el("span", r.odds, "rtier"), formatGold(r.value / 10000),
+            el("span", "+" + formatGold(r.profit / 10000), "pos")]);
+        });
+        box.appendChild(t.wrap);
+      }
+
+      box.appendChild(el("h2", "Disenchant or sell", "group-h"));
+      box.appendChild(note(res.searched ? "Every item matching your search, listed here or not." :
+        "Items listed at this house that are worth more disenchanted than sold. Search below to look up any item."));
+      if (!res.lookup.length) {
+        box.appendChild(note(res.searched ? "No green, blue or purple gear matches that name in the game scans yet." : "Nothing here right now.", "empty"));
+        return;
+      }
+      var lt = makeTable([{ label: "Item" }, { label: "Vendor", num: true, hideSm: true }, { label: "Auction", num: true },
+        { label: "Disenchant", num: true }, { label: "Best" }]);
+      res.lookup.forEach(function (r) {
+        var name = el("div");
+        name.appendChild(itemLink(r));
+        name.appendChild(el("div", r.kind + " · level " + r.level + " · Enchanting " + r.skill + "+", "rtier"));
+        var best = el("div");
+        best.appendChild(el("b", r.best, r.best === "Disenchant" ? "pos" : ""));
+        if (r.runnerUp && r.margin > 0) best.appendChild(el("div", "+" + formatGold(r.margin / 10000) + " over " + r.runnerUp.toLowerCase(), "rtier"));
+        addRow(lt, [name, formatGold(r.vendor / 10000), r.auction === undefined ? el("span", "not listed", "rtier") : formatGold(r.auction / 10000),
+          r.value === null ? el("span", "-", "rtier") : formatGold(r.value / 10000), best]);
+      });
+      box.appendChild(lt.wrap);
+    });
+  }
   function itemLink(r) {
     var a = document.createElement("a");
     a.href = "https://www.wowhead.com/forever/item=" + r.id;
@@ -2161,6 +2293,7 @@
       $("heroText").textContent = info.text;
       if (activeSection === "gathering") renderGather(s);
       if (activeSection === "flips") renderFlips(s);
+      if (activeSection === "disenchant") renderDisenchant(s);
       if (activeSection === "dungeons") renderDungeons(s);
       return;
     }
@@ -2327,6 +2460,12 @@
     if ($("fMin").value === "") $("fMin").value = "0";
     $("fMin").addEventListener("change", render);
     $("fSearch").addEventListener("input", render);
+    if ($("dSkill")) {
+      $("dSkill").value = String(saved.dSkill === undefined ? 999 : saved.dSkill);
+      if ($("dSkill").value === "") $("dSkill").value = "999";
+      $("dSkill").addEventListener("change", render);
+      $("dSearch").addEventListener("input", render);
+    }
 
     $("buyBasis").value = saved.buyBasis || "p25";
     $("sellBasis").value = saved.sellBasis || "p25";

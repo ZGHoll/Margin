@@ -1037,6 +1037,23 @@ def version_names(listings):
     return out
 
 
+def build_disenchant(listings, config, updated):
+    """site/disenchant.json for the Disenchant section (see disenchant.py)."""
+    import disenchant
+    if not listings:
+        return
+    game, _scanned = load_game_items()
+    default_cut = float(config.get("ah_cut", 0.05))
+    settings = config.get("disenchant") or {}
+    out, cheap = disenchant.build(game, listings, market_snapshot, lambda key: house_cut(key, default_cut),
+                                  min_profit=int(settings.get("min_profit_copper", 2000)),
+                                  per_house=int(settings.get("per_house", 75)))
+    out["updated"] = updated
+    save_json(SITE_DIR / "disenchant.json", out)
+    print(f"Disenchant: {len(out['items'])} green, blue and purple items from the game scans, "
+          f"{cheap} listings below their disenchant value across {len(out['houses'])} houses.")
+
+
 def build_flips(token, region, config, listings, updated):
     settings = config.get("flips") or {}
     if settings.get("enabled", True) is False or not listings:
@@ -1666,6 +1683,10 @@ def main():
         build_dungeons(listings, config, data["updated"])
     except Exception as err:  # the dungeon table is an extra
         print(f"WARNING: dungeons skipped: {err}", file=sys.stderr)
+    try:
+        build_disenchant(listings, config, data["updated"])
+    except Exception as err:  # Disenchant or sell is an extra
+        print(f"WARNING: disenchant skipped: {err}", file=sys.stderr)
     try:
         build_addon_prices(results, ruleset_names, gather, data["updated"])
     except Exception as err:  # the addon's price file is an extra

@@ -411,6 +411,9 @@
   .route-code-line { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .route-code-line code { font: 0.95rem ui-monospace, monospace; color: var(--text); background: var(--bg2, rgba(255,255,255,.04)); border-radius: 6px; padding: 4px 8px; }
   .route-code .hint { margin: 8px 0 0; }
+  .de-mats { padding: 12px 16px; margin: 12px 0 6px; }
+  .de-mats .rtier { margin-bottom: 6px; }
+  .de-mat { display: inline-block; margin: 0 14px 6px 0; }
   .route-tomtom summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; margin: 6px 0; }
   .session-add { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto auto; gap: 10px; align-items: end; margin: 8px 0 4px; }
   .session-add .navbtn { min-height: 38px; }
@@ -504,7 +507,7 @@
     <button type="button" class="sec" data-section="gathering" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 27c0-11 7-19 21-21-1 13-9 20-19 20"/><path d="M6 27 18 15"/></svg>Gathering</button>
     <button type="button" class="sec" data-section="flips" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5l4.5-3.5h7.5a2.5 2.5 0 0 1 0 5h-4"/><path d="M9 26l2-2h7.5c1.4 0 2.5-.5 3.5-1.4l5.6-5.4a2.4 2.4 0 0 0-3.4-3.4l-4.4 4"/><path d="M2 22.5l5.5 5.5"/><ellipse cx="17" cy="11.5" rx="4.5" ry="1.6"/><ellipse cx="17" cy="8.3" rx="4.5" ry="1.6"/><ellipse cx="17" cy="5.1" rx="4.5" ry="1.6"/></svg>Flips</button>
     <button type="button" class="sec" data-section="dungeons" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 28V10l3-3 3 3v3h3V9l2-3 2 3v4h3v-3l3-3 3 3v18"/><path d="M5 28h22"/><path d="M13 28v-6a3 3 0 0 1 6 0v6"/></svg>Dungeons</button>
-    <button type="button" class="sec" data-section="disenchant" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 27 19 13"/><path d="M22 3l1.6 4.4L28 9l-4.4 1.6L22 15l-1.6-4.4L16 9l4.4-1.6z"/><path d="M8 7v4M6 9h4"/></svg>Disenchant <small>Soon</small></button>
+    <button type="button" class="sec" data-section="disenchant" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 27 19 13"/><path d="M22 3l1.6 4.4L28 9l-4.4 1.6L22 15l-1.6-4.4L16 9l4.4-1.6z"/><path d="M8 7v4M6 9h4"/></svg>Disenchant</button>
   </nav>
 
   <section class="hero">
@@ -733,11 +736,16 @@
   </div>
 
   <div id="sec-disenchant" class="section" hidden>
-    <div class="panel soon">
-      <h2>Coming soon</h2>
-      <p><b>Disenchant or sell</b> will compare what a vendor pays for an item, what it sells for at auction and what its enchanting materials are worth, and tell you which wins.</p>
-      <p>It will also list green and blue items on the auction house priced below what they disenchant into.</p>
+    <p class="lead" style="margin-top:22px"><b>Disenchant or sell?</b> For green, blue and purple gear: what a vendor pays, what it sells for at the auction house chosen above, and what its enchanting materials are worth there. The odds are Vanilla's <span class="rtier">(?)</span> until players' disenchants recorded by <a href="#addon">Margin Tools</a> confirm them for Forever.</p>
+    <div id="disenchantBody"></div>
+    <h3 class="sub-h" style="margin-top:28px">Filter these lists</h3>
+    <div class="toolbar">
+      <label class="field grow">Search items <input id="dSearch" type="search" placeholder="Item name, e.g. Thrash Blade"></label>
+      <label class="field">My Enchanting skill
+        <select id="dSkill"><option value="999">Any</option><option value="1">1</option><option value="25">25</option><option value="50">50</option><option value="75">75</option><option value="100">100</option><option value="125">125</option><option value="150">150</option><option value="175">175</option><option value="200">200</option><option value="225">225+</option></select>
+      </label>
     </div>
+    <p class="hint">Material prices are the cheapest 20% of listings at this house, hourly. Disenchant values are after the auction house cut. Item details come from players' game scans.</p>
   </div>
 
   <div id="sec-flips" class="section" hidden>
