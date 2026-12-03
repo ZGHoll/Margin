@@ -808,6 +808,27 @@ function MT.rate()
   return perHour(s), activeSeconds(s)
 end
 
+-- For the home screen (MarginHome.lua): the current session (or the last one), and a few helpers.
+function MT.summary()
+  setup()
+  local s, live = db.current, true
+  if not s then s, live = db.history[#db.history], false end
+  if not s then return nil end
+  local nodes = 0
+  for _, c in pairs(s.n or {}) do nodes = nodes + c end
+  return { rate = perHour(s), total = totalOf(s), secs = activeSeconds(s), zone = topZone(s), nodes = nodes, live = live }
+end
+MT.coins = function(c, short) return coins(c, short) end
+MT.clock = function(secs) return clock(secs) end
+MT.houseLabel = function() setup() return houseLabel() end
+function MT.copyCode()
+  MT.show()
+  db.compact = false
+  MT.layout()
+  MT.showCode()
+end
+function MT.db() setup() return db end
+
 function MT.togglePause()
   local s = db.current
   if not s then say("nothing to pause yet.") return end

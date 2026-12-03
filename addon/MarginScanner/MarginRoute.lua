@@ -573,6 +573,17 @@ local function routesFor(map)
   return list
 end
 
+-- For the home screen: the routes in the zone you're in (your professions first), with their estimates.
+function MR.routesHere()
+  local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+  local list = {}
+  for _, r in ipairs(routesFor(map)) do
+    list[#list + 1] = { route = r, points = math.floor(#r.pts / 2), est = estimate(r) }
+  end
+  return list
+end
+function MR.running() return route end
+
 function MR.other()
   if not route then return end
   local list = routesFor(route.map)
