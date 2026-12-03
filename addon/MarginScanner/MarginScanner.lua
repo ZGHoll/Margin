@@ -465,6 +465,7 @@ local WELCOME_TEXT = table.concat({
   "",
   "|cff9ba2b8Your file: World of Warcraft\\_forever_\\WTF\\Account\\<account>\\SavedVariables\\MarginScanner.lua|r",
 }, "\n")
+MARGIN_TITLE_FONT = "Interface\\AddOns\\MarginScanner\\Fonts\\Cinzel-Margin.ttf"   -- Cinzel (SIL OFL), trimmed; titles only
 MARGIN_SITE = MARGIN_SITE or "suln.live"   -- the site address, in one place (also used by MarginGold.lua)
 local UPLOAD_ADDRESS = MARGIN_SITE .. "/upload.html"
 local welcomeFrame
@@ -490,6 +491,7 @@ local function buildWelcome()
   local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
   title:SetPoint("TOP", 0, -22)
   title:SetText("Margin Tools")
+  title:SetFont(MARGIN_TITLE_FONT, 16, "")
   local sub = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   sub:SetPoint("TOP", title, "BOTTOM", 0, -4)
   sub:SetText("for Margin, free gold-making tools for WoW Forever")

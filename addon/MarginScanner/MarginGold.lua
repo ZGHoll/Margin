@@ -14,7 +14,7 @@ local CAST_WINDOW = 3              -- seconds between a gathering/skinning cast 
 local FISH_WINDOW = 30
 local AFTER_CLOSE = 2              -- loot messages can arrive just after the loot window closes
 local ITEM_ROWS = 8
-local TITLE_FONT = nil             -- set to the trimmed Cinzel file once it ships with the addon
+local TITLE_FONT = MARGIN_TITLE_FONT   -- trimmed Cinzel (Fonts/), titles and labels only
 
 local GOLDC = "|cffd6b26a"
 local GetInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
@@ -250,6 +250,8 @@ local function buildAsk()
     f:SetBackdropBorderColor(0.84, 0.70, 0.42, 0.9)
   end
   local t = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  if TITLE_FONT then t:SetFont(TITLE_FONT, 13, "") end
+  t:SetTextColor(0.84, 0.70, 0.42)
   t:SetPoint("TOP", 0, -9)
   t:SetText("Track gold per hour?")
   local start = promptButton(f, "Start", 70, "start")

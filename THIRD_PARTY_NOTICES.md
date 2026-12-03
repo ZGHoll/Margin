@@ -55,3 +55,9 @@ into zones was recorded in WoW Forever with Margin Tools (`/margin mapdump`).
 
 `dungeons/dungeon_loot.json` (what each dungeon's mobs and chests drop, with drop chances and looted gold) is
 derived from the same CMaNGOS classic-db (creature, loot and item tables) under the GPL v3.0.
+
+## Cinzel font (Margin Tools title font)
+
+`addon/MarginScanner/Fonts/Cinzel-Margin.ttf` is a trimmed copy (letters, digits and a few symbols) of Cinzel Bold,
+Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel), licensed under the SIL Open Font
+License 1.1. The licence is included next to it as `Fonts/OFL.txt`.
