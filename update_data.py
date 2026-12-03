@@ -1157,8 +1157,10 @@ def build_addon_prices(results, ruleset_names, gather, updated):
                 if entry and entry[1] > 0:
                     row[str(item_id)] = int(round(entry[1] * COPPER_PER_GOLD))
             if row:
+                # Realm types share their auction houses, so with one realm type listed the house ID tells
+                # same-named houses apart (shown in brackets by /margin house).
                 houses.append({"key": key, "name": house.get("label") or house["name"],
-                               "ruleset": ruleset_names.get(rid, str(rid))})
+                               "ruleset": ruleset_names.get(rid, str(rid)) if len(results) > 1 else f"ID {house['id']}"})
                 prices[key] = row
     smelting = [{"out": s["out"], "qty": s["qty"], "reagents": [[r["id"], r["qty"]] for r in s["reagents"]]}
                 for s in gather.get("smelting") or []]

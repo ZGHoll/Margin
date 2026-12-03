@@ -13,6 +13,7 @@ Newest changes first. Nothing here is ever deleted; later entries note when some
 - Price charts on crafts show from 4 snapshots; prices now update about 3 minutes after Blizzard's.
 - Polish: brighter coins, a note that prices are synced, Firefox no longer dims the page, rewritten About section.
 - New link-preview image with the new address.
+- Simpler house picker: no realm type step. Normal, PvP and Roleplay realms share the same auction houses (checked: every listing matches), so the page lists each house once and price history and market flips cover everyone. Saved houses and old shared links carry over.
 
 ## 1 Dec 2026
 - Fixed: Margin was only reading a few hundred items from Margin Scanner files, because WoW saves most of them as a plain list. It now reads all of them (about 16,700 in a full scan), so far more vendor prices come from the game, and full scans upload without an error.

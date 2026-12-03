@@ -757,8 +757,9 @@
     sel.value = preferred && data.prices[String(preferred)] ? String(preferred) : String(data.default_house);
   }
   function buildFinder() {
-    $("rulesetLine").textContent = "This page shows " + String(data.region || "us").toUpperCase() + " " + rulesetName(data.ruleset) +
-      " auction houses (" + data.houses.length + " of them).";
+    $("rulesetLine").textContent = (data.rulesets || []).length > 1
+      ? "This page shows " + String(data.region || "us").toUpperCase() + " " + rulesetName(data.ruleset) + " auction houses (" + data.houses.length + " of them)."
+      : "This page shows all " + data.houses.length + " " + String(data.region || "us").toUpperCase() + " auction houses. Every realm type (Normal, PvP, Roleplay) shares them.";
     finderNames = {};
     var datalist = $("findItems");
     datalist.textContent = "";
@@ -1490,7 +1491,7 @@
     var res = gatherRows(data, s, hist, Date.now());
     if (!hist) {
       box.appendChild(note(anyHist && anyHist.house && anyHist.times && anyHist.times.length > 1
-        ? "Trend arrows only show for " + houseName(anyHist.house) + " (" + rulesetName(anyHist.ruleset !== undefined ? anyHist.ruleset : baseRuleset) + "), the house with price history."
+        ? "Trend arrows only show for " + houseName(anyHist.house) + ((data.rulesets || []).length > 1 ? " (" + rulesetName(anyHist.ruleset !== undefined ? anyHist.ruleset : baseRuleset) + ")" : "") + ", the house with price history."
         : "Trend arrows appear after a few days of price history."));
     }
     var shown = 0;
@@ -2169,7 +2170,14 @@
     confirmedMap = Object.assign({}, saved.confirmed || {});
     if (!saved.houses && saved.house) houseMap[baseRuleset] = saved.house;
     if (saved.houseConfirmed && !saved.confirmed) confirmedMap[baseRuleset] = true;
-    if (hash.h && (!hash.r || String(hash.r) === String(activeRuleset)) && data.prices[hash.h]) houseMap[activeRuleset] = hash.h;
+    // Realm types share the same auction houses, so the site now lists one set of houses. A visitor who picked a house
+    // under another realm type (saved, or in an old shared link) keeps that house.
+    var oneSet = (data.rulesets || []).length <= 1;
+    if (oneSet && saved.ruleset !== undefined && String(saved.ruleset) !== String(activeRuleset) && houseMap[saved.ruleset] && !houseMap[activeRuleset]) {
+      houseMap[activeRuleset] = houseMap[saved.ruleset];
+      if (confirmedMap[saved.ruleset]) confirmedMap[activeRuleset] = true;
+    }
+    if (hash.h && (oneSet || !hash.r || String(hash.r) === String(activeRuleset)) && data.prices[hash.h]) houseMap[activeRuleset] = hash.h;
     fillHouses(houseMap[activeRuleset]);
 
     var rsList = data.rulesets || [];

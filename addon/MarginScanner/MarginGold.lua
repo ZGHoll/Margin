@@ -77,6 +77,16 @@ local function houseInfo(key)
   end
 end
 
+-- Realm types share their auction houses, so newer price files list each house once. A house chosen from an
+-- older file under another realm type ("2:113") moves to the same house in the new file ("1:113").
+local function fixChosenHouse()
+  if not (db and db.house) or houseInfo(db.house) then return end
+  local id = tostring(db.house):match(":(%d+)$")
+  for _, h in ipairs((MarginPrices and MarginPrices.houses) or {}) do
+    if id and tostring(h.key):match(":(%d+)$") == id then db.house = h.key return end
+  end
+end
+
 local function houseLabel()
   local h = db and db.house and houseInfo(db.house)
   if h then return h.name .. " (" .. h.ruleset .. ")" end
@@ -823,6 +833,7 @@ ev:SetScript("OnEvent", function(_, event, a1, _, a3)
     setup()
     learnCastNames()
     buildAverages()
+    fixChosenHouse()
     if db.current and db.current.pending then db.current = nil end   -- a question left unanswered last time
     if db.current and db.current.lastAt and time() - db.current.lastAt > IDLE_NEW_SESSION then
       endSession(" (idle since last time)")

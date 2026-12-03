@@ -2,22 +2,7 @@
   "region": "us",
   "ruleset": 1,
   "rulesets": [
-    {
-      "id": 2,
-      "name": "Normal"
-    },
-    {
-      "id": 1,
-      "name": "PvP"
-    },
-    {
-      "id": 3,
-      "name": "Roleplay"
-    },
-    {
-      "id": 15,
-      "name": "Roleplay PvP"
-    }
+    {"id": 1, "name": "All realms"}
   ],
   "professions": [
     {
