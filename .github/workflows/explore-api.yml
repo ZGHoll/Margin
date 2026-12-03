@@ -1,0 +1,24 @@
+name: Explore Blizzard API
+
+# Manual and read-only: prints a few Blizzard API answers in the log (never the token). Publishes nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      paths:
+        description: "Comma-separated kind:/path (kind = dynamic or static)"
+        default: "dynamic:/data/wow/ruleset/1/auctions/,dynamic:/data/wow/connected-realm/index,dynamic:/data/wow/realm/index"
+
+permissions:
+  contents: read
+
+jobs:
+  explore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/explore_api.py
+        env:
+          BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
+          BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
+          PATHS: ${{ github.event.inputs.paths }}
