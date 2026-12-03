@@ -1468,7 +1468,7 @@
           ta.readOnly = true;
           ta.value = tomtomLines(r);
           ta.setAttribute("aria-label", "TomTom waypoint commands");
-          side.appendChild(el("label", "TomTom waypoints (paste the lines in game chat one at a time, or use a macro)", "field"));
+          side.appendChild(el("label", "TomTom waypoints: needs the TomTom addon (paste the lines in game chat one at a time, or use a macro)", "field"));
           side.appendChild(ta);
           side.appendChild(button("Copy waypoints", "navbtn", function (e) {
             ta.select();

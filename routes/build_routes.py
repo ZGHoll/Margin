@@ -208,6 +208,14 @@ def main():
     grid = load("zone_grid.json")
     swap = pick_swap(grid, data["spawns"])
     zm = ZoneMap(grid)
+    # Plaguebloom and Black Lotus aren't in spawn pools in the database, so every point looks like it always has a
+    # node. Use a typical herb chance for Plaguebloom, and one Black Lotus up at a time per zone.
+    POOL_FIX = {"Plaguebloom": 0.2}
+    ONE_PER_ZONE = {"Black Lotus"}
+    lotus_points = defaultdict(int)
+    for map_id, x, y, kinds, chance in data["spawns"]:
+        if any(types[k] in ONE_PER_ZONE for k in kinds):
+            lotus_points[zm.zone_of(map_id, x, y)] += 1
     groups = defaultdict(list)
     unplaced = 0
     for map_id, x, y, kinds, chance in data["spawns"]:
@@ -215,6 +223,12 @@ def main():
         if not zone:
             unplaced += 1
             continue
+        names = [types[k] for k in kinds]
+        if chance >= 1:
+            if all(n in ONE_PER_ZONE for n in names):
+                chance = 1 / max(lotus_points[zone], 1)
+            elif all(n in POOL_FIX for n in names):
+                chance = POOL_FIX[names[0]]
         by_prof = defaultdict(list)
         for k in kinds:
             by_prof[nodes[types[k]][0]].append(k)
