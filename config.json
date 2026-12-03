@@ -52,7 +52,7 @@
   "ah_cut": 0.05,
   "default_house": 113,
   "refresh_recipes_hours": 24,
-  "site_url": "https://suln.live",
+  "site_url": "https://margintools.app",
   "history": {
     "enabled": true,
     "hours_between_points": 6,

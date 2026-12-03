@@ -24,7 +24,7 @@ jobs:
           REPO: ${{ github.repository }}
           REF: ${{ github.ref_name }}
           HOOK: ${{ secrets.DISCORD_ALERT_WEBHOOK_URL }}
-          SITE: https://suln.live
+          SITE: https://margintools.app
         run: |
           json=$(curl -sS -m 30 "$SITE/data.json?v=$(date +%s)" || true)
           updated=$(printf '%s' "$json" | python3 -c "import sys,json; print(json.load(sys.stdin)['updated'])" 2>/dev/null || true)
