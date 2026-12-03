@@ -3,7 +3,7 @@
 **Margin: crafting profits for WoW Forever.** A free website that ranks crafting recipes by profit and refreshes itself every hour.
 Pick a profession, realm type and auction house, and the best crafts rise to the top. (Formerly called Crafter's Ledger.)
 
-Live at **https://suln.live**. Built and run by Suln. It is an unofficial fan tool, not affiliated with or
+Live at **https://margintools.app** (suln.live forwards there). Questions or bugs: hello@margintools.app. Built and run by Suln. It is an unofficial fan tool, not affiliated with or
 endorsed by Blizzard Entertainment.
 
 ## What the site does

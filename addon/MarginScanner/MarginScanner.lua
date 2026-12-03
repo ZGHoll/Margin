@@ -1,4 +1,4 @@
--- Margin Scanner: records item details straight from the game for Margin (https://suln.live).
+-- Margin Scanner: records item details straight from the game for Margin (https://margintools.app).
 -- Type /margin scan, wait for "Scan finished", then /reload (or log out) so WoW writes the file:
 --   World of Warcraft\_forever_\WTF\Account\<ACCOUNT>\SavedVariables\MarginScanner.lua
 -- Upload that file to the Margin repository's game-data folder.
@@ -466,7 +466,7 @@ local WELCOME_TEXT = table.concat({
   "|cff9ba2b8Your file: World of Warcraft\\_forever_\\WTF\\Account\\<account>\\SavedVariables\\MarginScanner.lua|r",
 }, "\n")
 MARGIN_TITLE_FONT = "Interface\\AddOns\\MarginScanner\\Fonts\\Cinzel-Margin.ttf"   -- Cinzel (SIL OFL), trimmed; titles only
-MARGIN_SITE = MARGIN_SITE or "suln.live"   -- the site address, in one place (also used by MarginGold.lua)
+MARGIN_SITE = MARGIN_SITE or "margintools.app"   -- the site address, in one place (also used by MarginGold.lua)
 local UPLOAD_ADDRESS = MARGIN_SITE .. "/upload.html"
 local welcomeFrame
 

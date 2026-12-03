@@ -99,7 +99,7 @@ jobs:
           wait=$(python3 - <<'PY'
           import json, time, urllib.request
           try:
-              site = "https://suln.live"
+              site = "https://margintools.app"
               try:  # this job has no checkout; read the address from the repo if it can
                   with urllib.request.urlopen("https://raw.githubusercontent.com/ZGHoll/Margin/main/config.json", timeout=20) as c:
                       site = (json.load(c).get("site_url") or site).rstrip("/")

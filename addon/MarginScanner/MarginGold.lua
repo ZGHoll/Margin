@@ -717,7 +717,7 @@ function MT.showCode()
   MT.layout()
   box:SetFocus()
   box:HighlightText()
-  say("session code selected: press Ctrl+C, then paste it into the calculator on " .. (MARGIN_SITE or "suln.live") .. ".")
+  say("session code selected: press Ctrl+C, then paste it into the calculator on " .. (MARGIN_SITE or "margintools.app") .. ".")
 end
 
 function MT.show()

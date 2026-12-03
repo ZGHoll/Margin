@@ -30,7 +30,7 @@ jobs:
           python3 - <<'EOF'
           import json, pathlib, time, urllib.request
           config = json.load(open("config.json", encoding="utf-8"))
-          base = (config.get("site_url") or "https://suln.live").rstrip("/")
+          base = (config.get("site_url") or "https://margintools.app").rstrip("/")
           site = pathlib.Path("site")
 
           def copy(name, required):

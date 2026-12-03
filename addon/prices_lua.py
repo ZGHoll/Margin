@@ -1,5 +1,5 @@
 """
-Turns Margin's addon price file (https://suln.live/addon-prices.json, written by update_data.py every run)
+Turns Margin's addon price file (https://margintools.app/addon-prices.json, written by update_data.py every run)
 into MarginScanner/Prices.lua for Margin Tools. release.py runs this before packaging, so each release carries
 that day's prices.
 
@@ -14,9 +14,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "MarginScanner" / "Prices.lua"
 try:  # the site address lives in config.json ("site_url")
-    _SITE = (json.loads((HERE.parent / "config.json").read_text(encoding="utf-8")).get("site_url") or "https://suln.live").rstrip("/")
+    _SITE = (json.loads((HERE.parent / "config.json").read_text(encoding="utf-8")).get("site_url") or "https://margintools.app").rstrip("/")
 except (OSError, ValueError):
-    _SITE = "https://suln.live"
+    _SITE = "https://margintools.app"
 DEFAULT_SOURCE = _SITE + "/addon-prices.json"
 
 
@@ -26,7 +26,7 @@ def lua_string(text):
 
 def to_lua(data):
     date = str(data.get("updated") or "")[:10]
-    lines = ["-- Margin Tools price file, made by Margin (suln.live). Do not edit: each release replaces it.",
+    lines = ["-- Margin Tools price file, made by Margin (margintools.app). Do not edit: each release replaces it.",
              "-- Prices are auction house prices (25th percentile, in copper) on the date below.",
              "MarginPrices = {",
              f"  date = {lua_string(date)},",

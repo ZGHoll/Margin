@@ -1,14 +1,14 @@
 """
 Puts the site address from config.json ("site_url") into the page files before they are published.
 
-The pages are written with https://suln.live. If config.json names another address (after a domain move),
+The pages are written with https://margintools.app (suln.live until 2 Dec 2026). If config.json names another address (after a domain move),
 this swaps it in, so the link preview, canonical link and so on follow. Run by both publish workflows.
 """
 import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-WRITTEN_AS = "https://suln.live"
+WRITTEN_AS = "https://margintools.app"
 
 
 def main():

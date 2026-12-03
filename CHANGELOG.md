@@ -1,7 +1,18 @@
 # Margin changelog
 
-Margin (formerly Crafter's Ledger) is a free WoW: Forever crafting-profit site by Suln, live at https://suln.live.
+Margin (formerly Crafter's Ledger) is a free WoW: Forever crafting-profit site by Suln, live at https://margintools.app (suln.live until 2 Dec 2026, and it still forwards there).
 Newest changes first. Nothing here is ever deleted; later entries note when something changed again.
+
+## 2 Dec 2026
+- New address: **margintools.app**. suln.live forwards there, so old links keep working. Uploads work from both.
+- Contact email: hello@margintools.app, with an Email tile in the "Made by Suln" card.
+- Margin Tools 1.3.0 released on CurseForge (formerly Margin Scanner): a gold-per-hour tracker for gathering, skinning, fishing and mob farming, valued at Margin's prices. New CurseForge address: curseforge.com/wow/addons/margintools. The site now calls the addon Margin Tools everywhere.
+- Farm routes: herb and mining routes for 36 zones, with a map and TomTom waypoints (needs the TomTom addon).
+- Dungeons: dungeons ranked by estimated gold per hour at your house, plus solo farms for mages and rogues.
+- Market flips: items listed well below their normal price.
+- Price charts on crafts show from 4 snapshots; prices now update about 3 minutes after Blizzard's.
+- Polish: brighter coins, a note that prices are synced, Firefox no longer dims the page, rewritten About section.
+- New link-preview image with the new address.
 
 ## 1 Dec 2026
 - Fixed: Margin was only reading a few hundred items from Margin Scanner files, because WoW saves most of them as a plain list. It now reads all of them (about 16,700 in a full scan), so far more vendor prices come from the game, and full scans upload without an error.
