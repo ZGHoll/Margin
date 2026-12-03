@@ -184,5 +184,3 @@ export default {
   },
 };
 
-// For local testing only (ignored by Cloudflare).
-export { parseScan, cleanName, nameBlocked };
