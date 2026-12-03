@@ -215,6 +215,10 @@ local function answer(choice)
     if s then s.pending = nil end
     db.autoshow = false
     say("the gold window won't open by itself any more. Type /margin gold to bring it back.")
+  elseif choice == "timeout" then
+    -- No answer (busy fighting, didn't see it): keep the loot pending and ask again at the next counted loot.
+    asked = false
+    if s and s.pending then s.askAgain = true end
   else
     if s and s.pending then db.current = nil end   -- the loot so far isn't kept
     snoozed = true
@@ -273,7 +277,7 @@ local function showAsk()
   askFrame = askFrame or buildAsk()
   askFrame:Show()
   if askTimer then askTimer:Cancel() end
-  askTimer = C_Timer.NewTimer(15, function() askTimer = nil answer("later") end)
+  askTimer = C_Timer.NewTimer(20, function() askTimer = nil answer("timeout") end)
 end
 
 local function touchSession(src)
@@ -295,6 +299,10 @@ local function touchSession(src)
         showAsk()
       end
     end
+  end
+  if s.pending and not asked and db.autoshow ~= false then
+    asked = true
+    showAsk()
   end
   if s.paused then return nil end
   if s.lastAt then s.active = (s.active or 0) + math.min(now - s.lastAt, IDLE_PAUSE) end
@@ -366,7 +374,13 @@ local function classify()
   local recent = lastCast and lastCast.src
   local age = lastCast and now - lastCast.at or 999
   local fishing = IsFishingLoot and IsFishingLoot()
-  local guid = GetLootSourceInfo and GetLootSourceInfo(1)
+  local guid
+  if GetLootSourceInfo then   -- slot 1 can be the coins, so look through every slot for the source
+    for slot = 1, math.max(GetNumLootItems and GetNumLootItems() or 0, 1) do
+      guid = GetLootSourceInfo(slot)
+      if guid then break end
+    end
+  end
   local kind = type(guid) == "string" and guid:match("^(%a+)%-") or nil
   local ids = lootItemIds()
   local kinds = {}
@@ -390,6 +404,8 @@ local function classify()
     else src, why = "mobs", "mob loot" end
   elseif recent == "gather" and age <= CAST_WINDOW then
     src, why = "gather", "after a gathering cast"
+  elseif #ids == 0 then
+    src, why = nil, "nothing to loot and no source"
   else
     src, why = "mobs", "unknown source"
   end
