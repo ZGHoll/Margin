@@ -926,7 +926,7 @@ def market_flips(listings, items, config, settings):
     Returns (houses, status); the normal prices are updated after the deals are found, so a crash or
     an odd listing in this run never counts toward the price it is compared with."""
     now = int(time.time())
-    discount = float(settings.get("min_discount", 40)) / 100
+    discount = float(settings.get("min_discount", 25)) / 100
     min_listings = float(settings.get("min_listings", 3))
     min_days = float(settings.get("min_days", 2))
     min_profit = int(settings.get("min_profit_copper", 5000))

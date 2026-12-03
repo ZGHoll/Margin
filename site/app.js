@@ -1996,7 +1996,7 @@
       marketBox.appendChild(el("h2", "Market flips", "group-h"));
       var m = flips.market || {};
       var st = m.status || {};
-      marketBox.appendChild(note("Listings at least " + (st.min_discount || 40) + "% below what the item normally sells for at this house, to buy and list again. " +
+      marketBox.appendChild(note("Listings at least " + (st.min_discount || 25) + "% below what the item normally sells for at this house, to buy and list again. " +
         "Riskier than vendor flips: the profit assumes it sells at its normal price, after the " + Math.round(cut * 100) + "% auction house cut. Deposits are not included."));
       if (!m.status) {
         marketBox.appendChild(note("Margin is starting to learn each item's normal price. Market flips appear here after a few days of price history.", "empty"));
@@ -2009,7 +2009,7 @@
         box2.appendChild(el("p", learning
           ? "Margin is building price history for every item at every auction house (" + st.tracked.toLocaleString() + " item prices so far). An item needs about " + (st.min_days || 2) +
             " days of history before Margin knows its normal price, so market flips start showing up around " + readyAt.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }) + "."
-          : "Nothing at this house is " + (st.min_discount || 40) + "% or more below its normal price in the last snapshot" + (s.fMin || s.fSearch ? " with these filters" : "") +
+          : "Nothing at this house is " + (st.min_discount || 25) + "% or more below its normal price in the last snapshot" + (s.fMin || s.fSearch ? " with these filters" : "") +
             ". Normal prices are known for " + st.ready.toLocaleString() + " items so far."));
         marketBox.appendChild(box2);
       } else {

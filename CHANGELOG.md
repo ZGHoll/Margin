@@ -3,6 +3,9 @@
 Margin (formerly Crafter's Ledger) is a free WoW: Forever crafting-profit site by Suln, live at https://margintools.app (suln.live until 2 Dec 2026, and it still forwards there).
 Newest changes first. Nothing here is ever deleted; later entries note when something changed again.
 
+## 3 Dec 2026
+- Market flips: each version of a random-suffix item ("of the Eagle", "of the Monkey"...) has its own normal price and is shown by name; deals now start at 25% below normal (was 40%).
+
 ## 2 Dec 2026
 - New address: **margintools.app**. suln.live forwards there, so old links keep working. Uploads work from both.
 - Contact email: hello@margintools.app, with an Email tile in the "Made by Suln" card.
