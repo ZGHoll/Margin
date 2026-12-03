@@ -166,7 +166,7 @@ def build_route(pts, types, nodes, snap=None):
         cells = defaultdict(lambda: [0.0, 0.0, 0.0, defaultdict(float), []])
         for x, y, kinds, chance in pts:
             c = cells[(int(x // cell), int(y // cell))]
-            c[4].append((x, y))
+            c[4].append((x, y, kinds))
             c[0] += chance
             c[1] += x * chance
             c[2] += y * chance
@@ -183,8 +183,12 @@ def build_route(pts, types, nodes, snap=None):
             break
     chosen = [c for c in chosen if c[0] > 0][:MAX_WAYPOINTS * 2]
     points = [(c[1] / c[0], c[2] / c[0]) for c in chosen]
+    point_kinds = [None] * len(points)
     if snap:   # move each waypoint onto the real spawn point nearest the middle of its area
-        points = [min(c[4], key=lambda q, m=m: (q[0] - m[0]) ** 2 + (q[1] - m[1]) ** 2) for c, m in zip(chosen, points)]
+        spots = [min(c[4], key=lambda q, m=m: (q[0] - m[0]) ** 2 + (q[1] - m[1]) ** 2) for c, m in zip(chosen, points)]
+        points = [(q[0], q[1]) for q in spots]
+        # The node shown for each point: the one that needs the most skill there (usually the one worth going for).
+        point_kinds = [types[max(q[2], key=lambda k: nodes[types[k]][1])] for q in spots]
     order = tour(points)
     length = loop_length(points, order) * PATH_FACTOR
     nodes_up = got
@@ -199,6 +203,7 @@ def build_route(pts, types, nodes, snap=None):
     common = [n for n, s in share.items() if s >= 0.10] or list(share)[:1]
     return {
         "waypoints": [points[i] for i in order],
+        "point_nodes": [point_kinds[i] for i in order] if snap else None,
         "length": round(length),
         "loop_minutes": round(loop_seconds / 60, 1),
         "nodes_per_hour": round(per_hour),

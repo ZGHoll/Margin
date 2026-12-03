@@ -661,10 +661,15 @@ end
 function MT.layout()
   if not window then return end
   local d = window.detail
+  -- A running farm route adds its section under the gold per hour (MarginRoute.lua).
+  local top = 66 + (MarginRoute and MarginRoute.sectionHeight and MarginRoute.sectionHeight() or 0)
+  d:ClearAllPoints()
+  d:SetPoint("TOPLEFT", 0, -top)
+  d:SetPoint("RIGHT")
   window.more.label:SetText(db.compact and "+" or "-")
   if db.compact then
     d:Hide()
-    window:SetHeight(66)
+    window:SetHeight(top)
     return
   end
   d:Show()
@@ -679,7 +684,7 @@ function MT.layout()
   d.reset:SetPoint("LEFT", d.code, "RIGHT", 6, 0)
   d.box:ClearAllPoints()
   d.box:SetPoint("TOPLEFT", 14, y - 36)
-  window:SetHeight(66 + (-y) + 14 + 18 + (d.box:IsShown() and 24 or 0) + 8)
+  window:SetHeight(top + (-y) + 14 + 18 + (d.box:IsShown() and 24 or 0) + 8)
 end
 
 function MT.update()
@@ -769,6 +774,19 @@ function MT.show()
   MT.layout()
 end
 
+-- For MarginRoute.lua: the gold window (built if needed), item values, and the current gold per hour.
+function MT.window()
+  setup()
+  window = window or buildWindow()
+  return window
+end
+MT.valueOf = function(id) return valueOf(id) end
+function MT.rate()
+  local s = db and db.current
+  if not s then return nil, 0 end
+  return perHour(s), activeSeconds(s)
+end
+
 function MT.togglePause()
   local s = db.current
   if not s then say("nothing to pause yet.") return end
@@ -799,6 +817,7 @@ function MT.command(cmd, rest)
     return true
   end
   if cmd == "route" then setup() if MarginRoute then MarginRoute.command(rest) end return true end
+  if cmd == "arrow" then setup() if MarginRoute then MarginRoute.arrowCommand(rest) end return true end
   if cmd ~= "gold" and cmd ~= "house" then return false end
   setup()
   local a, b = (rest or ""):match("^(%S*)%s*(.-)$")

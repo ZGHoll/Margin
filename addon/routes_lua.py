@@ -19,8 +19,18 @@ def lua_string(text):
 
 def to_lua(data):
     lines = ["-- Margin Tools farm routes, made by Margin (margintools.app) from CMaNGOS spawn data (GPL-3.0).",
-             "-- Do not edit: each release replaces it. Points are zone map coordinates (0-100), in route order.",
-             "MarginRoutes = {"]
+             "-- Do not edit: each release replaces it. Points are zone map coordinates (0-100), in route order;",
+             "-- ni = the node at each point (index into MarginRouteNodes); mix = {item id, items per node gathered}."]
+    node_names, node_index = [], {}
+
+    def ni(name):
+        if name not in node_index:
+            node_names.append(name)
+            node_index[name] = len(node_names)
+        return node_index[name]
+
+    nodes = data.get("nodes") or {}
+    body = []
     count = 0
     for r in data.get("routes") or []:
         pts = r.get("waypoints") or []
@@ -29,11 +39,18 @@ def to_lua(data):
         mix = sorted((r.get("mix") or {}).items(), key=lambda kv: -kv[1])
         top = ", ".join(name for name, _ in mix[:3])
         flat = ",".join(f"{x:.1f},{y:.1f}" for x, y in pts)
-        lines.append(f"  {{ id = {lua_string(r['id'])}, zone = {lua_string(r['zone'])}, map = {int(r['zone_id'])}, "
-                     f"prof = {lua_string(r['profession'])}, skill = {int(r.get('skill') or 0)}, "
-                     f"mins = {float(r.get('loop_minutes') or 0):.1f}, nph = {int(r.get('nodes_per_hour') or 0)}, "
-                     f"top = {lua_string(top)}, pts = {{ {flat} }} }},")
+        names = r.get("point_nodes") or []
+        idx = ",".join(str(ni(n)) for n in names) if len(names) == len(pts) else ""
+        mix = ",".join(f"{{{int(nodes[n]['item'])},{share * float(nodes[n]['yield']):.3f}}}"
+                       for n, share in (r.get("mix") or {}).items() if n in nodes and nodes[n].get("item"))
+        body.append(f"  {{ id = {lua_string(r['id'])}, zone = {lua_string(r['zone'])}, map = {int(r['zone_id'])}, "
+                    f"prof = {lua_string(r['profession'])}, skill = {int(r.get('skill') or 0)}, "
+                    f"mins = {float(r.get('loop_minutes') or 0):.1f}, nph = {int(r.get('nodes_per_hour') or 0)}, "
+                    f"top = {lua_string(top)}, mix = {{ {mix} }}, ni = {{ {idx} }}, pts = {{ {flat} }} }},")
         count += 1
+    lines.append("MarginRouteNodes = { " + ", ".join(lua_string(n) for n in node_names) + " }")
+    lines.append("MarginRoutes = {")
+    lines.extend(body)
     lines.append("}")
     return "\n".join(lines) + "\n", count
 

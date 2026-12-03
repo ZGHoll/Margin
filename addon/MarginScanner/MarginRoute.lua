@@ -1,18 +1,30 @@
--- Margin Tools: farm routes (1.4). /margin route picks a herb or ore route for the zone you're in (from Routes.lua,
--- the same routes as the Farm routes section on margintools.app) and walks you round it: the next point, how far
--- and which way. With TomTom installed, the next point is also a TomTom arrow. Lightweight: the small window
--- updates four times a second only while a route is running.
+-- Margin Tools: farm routes. /margin route picks a herb or ore route for the zone you're in (Routes.lua, the same
+-- routes as Farm routes on margintools.app) and walks you round it, with no other addons needed:
+--   * a ROUTE section in the gold window: an arrow to the next point, its node, distance and direction, a progress
+--     bar round the loop, and the route's estimated gold per hour next to yours;
+--   * a floating gold arrow (drag it anywhere; /margin arrow off hides it);
+--   * the route on the minimap and the world map.
+-- TomTom's arrow can be added as well (/margin route tomtom on), but isn't needed.
+-- Updates ten times a second only while a route is running.
 
 local MR = {}
 MarginRoute = MR
 
 local ARRIVE_YARDS = 30            -- a point counts as reached within 30 yards
-local TICK = 0.25
+local TICK = 0.1
+local MEDIA = "Interface\\AddOns\\MarginScanner\\Media\\"
+local GOLD = { 0.84, 0.70, 0.42 }
+local GREY = { 0.61, 0.64, 0.72 }
 local GOLDC = "|cffd6b26a"
+local GREYC = "|cff9ba2b8"
+local SECTION_HEIGHT = 104
 local atan2 = math.atan2 or math.atan
+local TWO_PI = 2 * math.pi
 
-local route, idx, frame, tomtomUid
+local route, idx, loops, startedAt
+local section, floater, mini, worldLayer, tomtomUid
 local sizes = {}                   -- map id -> { width, height } in yards
+local worldDots, worldLines = {}, {}
 
 local function say(msg)
   DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. msg)
@@ -49,13 +61,11 @@ local function playerPos()
   return map, x, y
 end
 
-local function point(i)
-  local p = route.pts
-  return p[i * 2 - 1], p[i * 2]
-end
-
-local function count()
-  return math.floor(#route.pts / 2)
+local function count() return math.floor(#route.pts / 2) end
+local function point(i) return route.pts[i * 2 - 1], route.pts[i * 2] end
+local function nodeName(i)
+  local n = route.ni and route.ni[i]
+  return n and MarginRouteNodes and MarginRouteNodes[n] or nil
 end
 
 -- Which gathering professions the character has ("Herbalism", "Mining").
@@ -70,75 +80,151 @@ local function professions()
   return have
 end
 
-local COMPASS = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }
+-- The route's estimated gold per hour at your auction house: nodes per hour x the usual value of a node.
+local function estimate(r)
+  if not (r.mix and MarginGold and MarginGold.valueOf) then return nil end
+  local per = 0
+  for _, m in ipairs(r.mix) do per = per + MarginGold.valueOf(m[1]) * m[2] end
+  return per * (r.nph or 0)
+end
 
--- Distance (yards) and direction from the player to the next point; nil if not on the route's map.
+local function coins(c)
+  c = math.floor((c or 0) + 0.5)
+  local g, s = math.floor(c / 10000), math.floor(c % 10000 / 100)
+  if g > 0 then return g .. "g" .. (g < 100 and s > 0 and (" " .. s .. "s") or "") end
+  return s .. "s"
+end
+
+local COMPASS = { "north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest" }
+
+-- Where the next point is: yards away, compass word, angle to turn (radians, + = left), or nil off the map.
 local function guidance()
   local map, px, py = playerPos()
-  if not px or map ~= route.map then return nil, map end
+  if not px or map ~= route.map then return nil end
   local tx, ty = point(idx)
   local size = mapSize(route.map)
-  if not size then return nil, map end
+  if not size then return nil end
   local east = (tx / 100 - px) * size[1]
   local north = -(ty / 100 - py) * size[2]
   local dist = math.sqrt(east * east + north * north)
-  local bearing = atan2(east, north)                           -- clockwise from north
-  local compass = COMPASS[(math.floor((bearing / (2 * math.pi)) * 8 + 0.5) % 8) + 1]
-  local turn
+  local bearing = atan2(east, north)                                -- clockwise from north
+  local compass = COMPASS[(math.floor(bearing / TWO_PI * 8 + 0.5) % 8) + 1]
   local facing = GetPlayerFacing and GetPlayerFacing()
-  if facing then
-    local rel = (-bearing) - facing                              -- WoW facing runs counter-clockwise from north
-    rel = (rel + math.pi) % (2 * math.pi) - math.pi
-    if math.abs(rel) < math.pi / 8 then turn = "ahead"
-    elseif math.abs(rel) > math.pi * 7 / 8 then turn = "behind you"
-    elseif rel > 0 then turn = "to your left" else turn = "to your right" end
+  local rel
+  if facing then                                                      -- WoW facing runs counter-clockwise from north
+    rel = ((-bearing) - facing + math.pi) % TWO_PI - math.pi
   end
-  return dist, map, compass, turn
+  return dist, compass, rel
 end
 
--- ---------------------------------------------------------------- TomTom
-local function clearArrow()
-  if tomtomUid and TomTom and TomTom.RemoveWaypoint then pcall(TomTom.RemoveWaypoint, TomTom, tomtomUid) end
-  tomtomUid = nil
+local function turnWords(rel)
+  if not rel then return nil end
+  local a = math.abs(rel)
+  if a < math.pi / 12 then return "ahead"
+  elseif a > math.pi * 11 / 12 then return "behind you"
+  elseif a < math.pi / 3 then return rel > 0 and "slightly left" or "slightly right"
+  else return rel > 0 and "to your left" or "to your right" end
 end
 
-local function setArrow()
-  clearArrow()
-  if not (route and TomTom and TomTom.AddWaypoint) then return end
-  local x, y = point(idx)
-  local ok, uid = pcall(TomTom.AddWaypoint, TomTom, route.map, x / 100, y / 100, {
-    title = string.format("Margin route: point %d of %d", idx, count()),
-    persistent = false, minimap = true, world = true, crazy = true, from = "Margin Tools",
-  })
-  if ok then tomtomUid = uid end
-end
-
--- ---------------------------------------------------------------- the window
-local function label(parent, template, r, g, b)
+-- ---------------------------------------------------------------- shared pieces
+local function fontString(parent, template, size, color)
   local fs = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")
-  if r then fs:SetTextColor(r, g, b) end
+  if size then
+    local font, _, flags = fs:GetFont()
+    fs:SetFont(font, size, flags)
+  end
+  if color then fs:SetTextColor(color[1], color[2], color[3]) end
   fs:SetJustifyH("LEFT")
   return fs
 end
 
-local function button(parent, text, width, onClick)
-  local b = CreateFrame("Button", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  b:SetSize(width, 18)
-  if b.SetBackdrop then
-    b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    b:SetBackdropColor(0.10, 0.14, 0.22, 1)
-    b:SetBackdropBorderColor(0.84, 0.70, 0.42, 0.6)
-  end
-  local fs = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  fs:SetPoint("CENTER")
-  fs:SetText(text)
+local function titleFont(fs, size)
+  if MARGIN_TITLE_FONT then fs:SetFont(MARGIN_TITLE_FONT, size, "") end
+  fs:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+end
+
+-- A gold text link (white on hover), like the site's links.
+local function link(parent, label, onClick)
+  local b = CreateFrame("Button", nil, parent)
+  b.label = fontString(b, "GameFontHighlightSmall", nil, GOLD)
+  b.label:SetPoint("LEFT")
+  b.label:SetText(label)
+  b:SetSize(b.label:GetStringWidth() + 2, 14)
+  b:SetScript("OnEnter", function(self) self.label:SetTextColor(1, 1, 1) end)
+  b:SetScript("OnLeave", function(self) self.label:SetTextColor(GOLD[1], GOLD[2], GOLD[3]) end)
   b:SetScript("OnClick", onClick)
   return b
 end
 
-local function build()
-  local f = CreateFrame("Frame", "MarginToolsRoute", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  f:SetSize(270, 92)
+local function arrowTexture(parent, size)
+  local t = parent:CreateTexture(nil, "ARTWORK")
+  t:SetTexture(MEDIA .. "Arrow")
+  t:SetSize(size, size)
+  return t
+end
+
+-- ---------------------------------------------------------------- C: the ROUTE section in the gold window
+local function buildSection(win)
+  local s = CreateFrame("Frame", nil, win)
+  s:SetPoint("TOPLEFT", 0, -66)
+  s:SetPoint("RIGHT")
+  s:SetHeight(SECTION_HEIGHT)
+  s.line = s:CreateTexture(nil, "ARTWORK")
+  s.line:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.35)
+  s.line:SetPoint("TOPLEFT", 8, 0)
+  s.line:SetPoint("TOPRIGHT", -8, 0)
+  s.line:SetHeight(1)
+  s.title = fontString(s, "GameFontNormalSmall")
+  titleFont(s.title, 10)
+  s.title:SetPoint("TOPLEFT", 9, -7)
+  s.loop = fontString(s, "GameFontHighlightSmall", nil, GREY)
+  s.loop:SetPoint("TOPRIGHT", -9, -7)
+  s.loop:SetJustifyH("RIGHT")
+  s.ring = s:CreateTexture(nil, "BORDER")
+  s.ring:SetTexture(MEDIA .. "Ring")
+  s.ring:SetSize(44, 44)
+  s.ring:SetPoint("TOPLEFT", 9, -22)
+  s.arrow = arrowTexture(s, 26)
+  s.arrow:SetPoint("CENTER", s.ring, "CENTER")
+  s.next = fontString(s, "GameFontHighlight", 12)
+  s.next:SetPoint("TOPLEFT", s.ring, "TOPRIGHT", 10, -3)
+  s.next:SetWidth(196)
+  s.next:SetWordWrap(false)
+  s.where = fontString(s, "GameFontHighlightSmall", nil, GREY)
+  s.where:SetPoint("TOPLEFT", s.next, "BOTTOMLEFT", 0, -3)
+  s.where:SetWidth(196)
+  s.where:SetWordWrap(false)
+  s.barBg = s:CreateTexture(nil, "BORDER")
+  s.barBg:SetColorTexture(0.11, 0.15, 0.25, 1)
+  s.barBg:SetPoint("TOPLEFT", s.where, "BOTTOMLEFT", 0, -6)
+  s.barBg:SetSize(196, 4)
+  s.bar = s:CreateTexture(nil, "ARTWORK")
+  s.bar:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
+  s.bar:SetPoint("TOPLEFT", s.barBg, "TOPLEFT")
+  s.bar:SetHeight(4)
+  s.est = fontString(s, "GameFontHighlightSmall", nil, GREY)
+  s.est:SetPoint("TOPLEFT", 9, -72)
+  s.you = fontString(s, "GameFontHighlightSmall")
+  s.you:SetPoint("TOPRIGHT", -9, -72)
+  s.you:SetJustifyH("RIGHT")
+  s.skip = link(s, "Skip point", function() MR.advance(true) end)
+  s.skip:SetPoint("TOPLEFT", 9, -88)
+  s.other = link(s, "Other route", function() MR.other() end)
+  s.other:SetPoint("LEFT", s.skip, "RIGHT", 12, 0)
+  s.stop = link(s, "Stop", function() MR.stop() say("route stopped.") end)
+  s.stop:SetPoint("LEFT", s.other, "RIGHT", 12, 0)
+  s:Hide()
+  return s
+end
+
+function MR.sectionHeight()
+  return (route and section and section:IsShown()) and SECTION_HEIGHT or 0
+end
+
+-- ---------------------------------------------------------------- A: the floating arrow
+local function buildFloater()
+  local f = CreateFrame("Frame", "MarginToolsArrow", UIParent)
+  f:SetSize(170, 104)
   f:SetFrameStrata("MEDIUM")
   f:SetClampedToScreen(true)
   f:EnableMouse(true)
@@ -148,58 +234,263 @@ local function build()
   f:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
     local p, _, rel, x, y = self:GetPoint()
-    if db() then db().routePoint = { p, rel, x, y } end
+    if db() then db().arrowPoint = { p, rel, x, y } end
   end)
-  local p = db() and db().routePoint
-  if p then f:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else f:SetPoint("TOPRIGHT", -220, -300) end
-  if f.SetBackdrop then
-    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    f:SetBackdropColor(0.055, 0.082, 0.137, 0.96)
-    f:SetBackdropBorderColor(0.84, 0.70, 0.42, 0.9)
-  end
-  f.title = label(f, "GameFontNormalSmall", 0.84, 0.70, 0.42)
-  if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 11, "") end
-  f.title:SetPoint("TOPLEFT", 9, -7)
-  f.title:SetText("MARGIN TOOLS  |cff9ba2b8· ROUTE|r")
-  f.what = label(f, "GameFontHighlightSmall", 0.61, 0.64, 0.72)
-  f.what:SetPoint("TOPRIGHT", -9, -8)
-  f.what:SetJustifyH("RIGHT")
-  f.next = label(f, "GameFontNormal", 1, 1, 1)
-  f.next:SetPoint("TOPLEFT", 9, -24)
-  f.next:SetWidth(252)
-  f.info = label(f, "GameFontHighlightSmall", 0.61, 0.64, 0.72)
-  f.info:SetPoint("TOPLEFT", 9, -44)
-  f.info:SetWidth(252)
-  f.skip = button(f, "Skip point", 76, function() MR.advance(true) end)
-  f.skip:SetPoint("BOTTOMLEFT", 9, 8)
-  f.other = button(f, "Other route", 80, function() MR.other() end)
-  f.other:SetPoint("LEFT", f.skip, "RIGHT", 6, 0)
-  f.stop = button(f, "Stop", 50, function() MR.stop() end)
-  f.stop:SetPoint("LEFT", f.other, "RIGHT", 6, 0)
-  local elapsed = 0
-  f:SetScript("OnUpdate", function(_, dt)
-    elapsed = elapsed + dt
-    if elapsed >= TICK then elapsed = 0 MR.update() end
+  local p = db() and db().arrowPoint
+  if p then f:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else f:SetPoint("TOP", UIParent, "TOP", 0, -150) end
+  f.glow = f:CreateTexture(nil, "BACKGROUND")
+  f.glow:SetTexture(MEDIA .. "Dot")
+  f.glow:SetVertexColor(0.055, 0.082, 0.137, 0.45)
+  f.glow:SetSize(74, 74)
+  f.glow:SetPoint("TOP", 0, 2)
+  f.arrow = arrowTexture(f, 60)
+  f.arrow:SetPoint("CENTER", f.glow, "CENTER")
+  f.title = fontString(f, "GameFontNormal")
+  titleFont(f.title, 12)
+  f.title:SetPoint("TOP", f.glow, "BOTTOM", 0, -2)
+  f.title:SetJustifyH("CENTER")
+  f.title:SetShadowOffset(1, -1)
+  f.dist = fontString(f, "GameFontHighlight", 13)
+  f.dist:SetPoint("TOP", f.title, "BOTTOM", 0, -2)
+  f.dist:SetJustifyH("CENTER")
+  f.dist:SetShadowOffset(1, -1)
+  f:SetScript("OnMouseUp", function(_, button)
+    if button == "RightButton" then MR.advance(true) end
   end)
   f:Hide()
   return f
 end
 
-function MR.update()
-  if not (frame and route) then return end
-  local dist, map, compass, turn = guidance()
-  local x, y = point(idx)
-  frame.what:SetText(string.format("%s · %s", route.zone, route.prof))
-  if not dist then
-    frame.next:SetText("Go to " .. route.zone)
-    frame.info:SetText(string.format("Route starts at %.1f, %.1f. %s", x, y, map and "" or "(no map position here)"))
-    return
+-- ---------------------------------------------------------------- B: the route on the minimap
+-- Minimap sizes in yards across, by zoom level (indoor and outdoor), as the game draws them.
+local MINI_INDOOR = { [0] = 300, 240, 180, 120, 80, 50 }
+local MINI_OUTDOOR = { [0] = 466 + 2 / 3, 400, 333 + 1 / 3, 266 + 2 / 3, 200, 133 + 1 / 3 }
+local MINI_DOTS = 6                -- points drawn ahead of you (and the last one passed)
+
+local function minimapRadius()
+  local zoom = Minimap:GetZoom()
+  local indoors = GetCVar and tonumber(GetCVar("minimapZoom")) ~= zoom and tonumber(GetCVar("minimapInsideZoom")) == zoom
+  local across = (indoors and MINI_INDOOR or MINI_OUTDOOR)[zoom] or 466
+  return across / 2
+end
+
+local function buildMini()
+  if not Minimap then return nil end
+  local m = CreateFrame("Frame", nil, Minimap)
+  m:SetAllPoints()
+  m:SetFrameLevel(Minimap:GetFrameLevel() + 5)
+  local dots, lines = {}, {}
+  m.dots, m.lines = dots, lines
+  for i = 1, MINI_DOTS + 1 do
+    local d = m:CreateTexture(nil, "OVERLAY")
+    d:SetTexture(MEDIA .. "Dot")
+    m.dots[i] = d
+    if m.CreateLine then
+      local l = m:CreateLine(nil, "ARTWORK")
+      l:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.75)
+      l:SetThickness(2)
+      m.lines[i] = l
+    end
   end
-  if dist <= ARRIVE_YARDS then MR.advance() return end
-  frame.next:SetText(string.format("Next: %.1f, %.1f  ·  %s, %d yd%s", x, y, compass or "?", math.floor(dist + 0.5),
-    turn and (", " .. turn) or ""))
-  frame.info:SetText(string.format("Point %d of %d · loop about %d min · about %d nodes/hr%s", idx, count(),
-    math.floor((route.mins or 0) + 0.5), route.nph or 0, tomtomUid and " · TomTom arrow on" or ""))
+  m.ring = m:CreateTexture(nil, "OVERLAY")
+  m.ring:SetTexture(MEDIA .. "Ring")
+  m.ring:SetSize(16, 16)
+  return m
+end
+
+local function updateMini(px, py)
+  if not mini then return end
+  local size = mapSize(route.map)
+  local map = playerPos()
+  if not (size and px and map == route.map) then mini:Hide() return end
+  mini:Show()
+  local radius = minimapRadius()
+  local half = Minimap:GetWidth() / 2
+  local scale = half / radius
+  local rotate = GetCVar and GetCVar("rotateMinimap") == "1"
+  local facing = rotate and GetPlayerFacing and GetPlayerFacing() or 0
+  local cosF, sinF = math.cos(facing), math.sin(facing)
+  local n = count()
+  local spots = {}
+  for k = 0, MINI_DOTS do                     -- k = 0 is the last point passed, 1 the next, then the ones after
+    local i = ((idx - 1 + k - 1) % n) + 1
+    local x, y = point(i)
+    local east = (x / 100 - px) * size[1]
+    local south = (y / 100 - py) * size[2]
+    if rotate then east, south = east * cosF - south * sinF, east * sinF + south * cosF end
+    local ox, oy = east * scale, -south * scale
+    spots[k] = { ox, oy, math.sqrt(ox * ox + oy * oy) <= half - 4 }
+  end
+  for k = 0, MINI_DOTS do
+    local d, s = mini.dots[k + 1], spots[k]
+    if s[3] then
+      d:ClearAllPoints()
+      d:SetPoint("CENTER", Minimap, "CENTER", s[1], s[2])
+      local big = k == 1
+      d:SetSize(big and 9 or 7, big and 9 or 7)
+      if k == 0 then d:SetVertexColor(0.55, 0.57, 0.64, 0.9)
+      else d:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], big and 1 or 0.7) end
+      d:Show()
+    else
+      d:Hide()
+    end
+    local l = mini.lines[k + 1]
+    if l then
+      local nxt = spots[k + 1]
+      if nxt and s[3] and nxt[3] then
+        l:SetStartPoint("CENTER", Minimap, s[1], s[2])
+        l:SetEndPoint("CENTER", Minimap, nxt[1], nxt[2])
+        l:Show()
+      else
+        l:Hide()
+      end
+    end
+  end
+  local s = spots[1]
+  mini.ring:ClearAllPoints()
+  mini.ring:SetPoint("CENTER", Minimap, "CENTER", s[1], s[2])
+  mini.ring:SetShown(s[3])
+end
+
+-- ---------------------------------------------------------------- B: the route on the world map
+local function drawWorld()
+  if not (worldLayer and WorldMapFrame and WorldMapFrame.GetMapID) then return end
+  local show = route and WorldMapFrame:IsShown() and WorldMapFrame:GetMapID() == route.map
+  worldLayer:SetShown(show and true or false)
+  if not show then return end
+  local w, h = worldLayer:GetWidth(), worldLayer:GetHeight()
+  if w == 0 then return end
+  local n = count()
+  for i = 1, math.max(n, #worldDots) do
+    local d, l = worldDots[i], worldLines[i]
+    if i > n then
+      if d then d:Hide() end
+      if l then l:Hide() end
+    else
+      if not d then
+        d = worldLayer:CreateTexture(nil, "OVERLAY")
+        d:SetTexture(MEDIA .. "Dot")
+        worldDots[i] = d
+      end
+      if not l and worldLayer.CreateLine then
+        l = worldLayer:CreateLine(nil, "ARTWORK")
+        l:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.8)
+        worldLines[i] = l
+      end
+      local x, y = point(i)
+      local nx, ny = point(i % n + 1)
+      local size = math.max(w / 160, 6)
+      d:SetSize(i == idx and size * 1.6 or size, i == idx and size * 1.6 or size)
+      d:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 1)
+      d:ClearAllPoints()
+      d:SetPoint("CENTER", worldLayer, "TOPLEFT", x / 100 * w, -y / 100 * h)
+      d:Show()
+      if l then
+        l:SetThickness(math.max(w / 500, 2))
+        l:SetStartPoint("TOPLEFT", worldLayer, x / 100 * w, -y / 100 * h)
+        l:SetEndPoint("TOPLEFT", worldLayer, nx / 100 * w, -ny / 100 * h)
+        l:Show()
+      end
+    end
+  end
+end
+
+local function buildWorld()
+  if not (WorldMapFrame and WorldMapFrame.GetCanvas) then return nil end
+  local canvas = WorldMapFrame:GetCanvas()
+  local layer = CreateFrame("Frame", nil, canvas)
+  layer:SetAllPoints(canvas)
+  layer:SetFrameLevel(canvas:GetFrameLevel() + 20)
+  worldLayer = layer
+  if hooksecurefunc then
+    if WorldMapFrame.OnMapChanged then hooksecurefunc(WorldMapFrame, "OnMapChanged", drawWorld) end
+    WorldMapFrame:HookScript("OnShow", drawWorld)
+  end
+  return layer
+end
+
+-- ---------------------------------------------------------------- TomTom (optional, off unless switched on)
+local function clearTomTom()
+  if tomtomUid and TomTom and TomTom.RemoveWaypoint then pcall(TomTom.RemoveWaypoint, TomTom, tomtomUid) end
+  tomtomUid = nil
+end
+
+local function setTomTom()
+  clearTomTom()
+  if not (route and db() and db().tomtom and TomTom and TomTom.AddWaypoint) then return end
+  local x, y = point(idx)
+  local ok, uid = pcall(TomTom.AddWaypoint, TomTom, route.map, x / 100, y / 100, {
+    title = string.format("Margin route: point %d of %d", idx, count()),
+    persistent = false, minimap = false, world = false, crazy = true, from = "Margin Tools",
+  })
+  if ok then tomtomUid = uid end
+end
+
+-- ---------------------------------------------------------------- update
+local function showPieces()
+  local win = MarginGold and MarginGold.window and MarginGold.window()
+  if win then
+    section = section or buildSection(win)
+    section:Show()
+    if not win:IsShown() then MarginGold.show() end
+    MarginGold.layout()
+  end
+  floater = floater or buildFloater()
+  floater:SetShown(not (db() and db().arrow == false))
+  mini = mini or buildMini()
+  if not worldLayer then buildWorld() end
+  drawWorld()
+end
+
+function MR.update()
+  if not route then return end
+  local dist, compass, rel = guidance()
+  local map, px, py = playerPos()
+  local n = count()
+  local x, y = point(idx)
+  local node = nodeName(idx)
+  if dist and dist <= ARRIVE_YARDS then MR.advance() return end
+  local rot = rel or 0
+  if section and section:IsShown() then
+    local s = section
+    s.title:SetText("ROUTE " .. GREYC .. "·|r " .. string.upper(route.zone .. " " .. (route.prof == "Mining" and "ore" or "herbs")))
+    s.loop:SetText("loop " .. loops)
+    s.next:SetText(string.format("Next: |cffffffff%d of %d|r%s", idx, n, node and (GREYC .. " · " .. node .. "|r") or ""))
+    if dist then
+      local turn = turnWords(rel)
+      s.where:SetText(string.format("%d yd %s · %.1f, %.1f", math.floor(dist + 0.5), turn or compass, x, y))
+      s.arrow:SetRotation(rot)
+      s.arrow:SetVertexColor(1, 1, 1, 1)
+    else
+      s.where:SetText(string.format("Go to %s (starts at %.1f, %.1f)", route.zone, x, y))
+      s.arrow:SetRotation(0)
+      s.arrow:SetVertexColor(0.6, 0.6, 0.6, 0.6)
+    end
+    s.bar:SetWidth(math.max(196 * (idx - 1) / n, 1))
+    local est = estimate(route)
+    s.est:SetText(est and est > 0 and ("Route estimate |cffebe8df" .. coins(est) .. "/hr|r") or
+      string.format("About %d nodes/hr · loop %d min", route.nph or 0, math.floor((route.mins or 0) + 0.5)))
+    local mine, secs = MarginGold and MarginGold.rate and MarginGold.rate()
+    if est and est > 0 and mine and secs and secs >= 300 then
+      local pct = math.floor((mine / est - 1) * 100 + 0.5)
+      s.you:SetText(pct >= 0 and string.format("|cff6bd978You: %d%% above|r", pct) or string.format("|cffe0a060You: %d%% below|r", -pct))
+    else
+      s.you:SetText("")
+    end
+  end
+  if floater and floater:IsShown() then
+    floater.title:SetText(string.upper(string.format("Point %d of %d%s", idx, n, node and (" · " .. node) or "")))
+    if dist then
+      floater.dist:SetText(string.format("%d yd", math.floor(dist + 0.5)))
+      floater.arrow:SetRotation(rot)
+      floater.arrow:SetVertexColor(1, 1, 1, 1)
+    else
+      floater.dist:SetText("Go to " .. route.zone)
+      floater.arrow:SetRotation(0)
+      floater.arrow:SetVertexColor(0.6, 0.6, 0.6, 0.6)
+    end
+  end
+  updateMini(px, py)
 end
 
 -- ---------------------------------------------------------------- running a route
@@ -215,32 +506,50 @@ local function nearestPoint()
   return best
 end
 
-function MR.start(r)
+local ticker = CreateFrame("Frame")
+local elapsed = 0
+ticker:SetScript("OnUpdate", function(_, dt)
+  if not route then return end
+  elapsed = elapsed + dt
+  if elapsed >= TICK then elapsed = 0 MR.update() end
+end)
+
+function MR.start(r, quiet)
   route = r
   idx = nearestPoint()
-  frame = frame or build()
-  frame:Show()
+  loops = 1
+  startedAt = time()
   if db() then db().route = r.id end
-  setArrow()
+  showPieces()
+  setTomTom()
   MR.update()
-  say(string.format("%s route in %s: %d points, a loop of about %d minutes (%s). Starting at the nearest point.%s",
-    r.prof, r.zone, count(), math.floor((r.mins or 0) + 0.5), r.top or "", TomTom and "" or
-    " Install TomTom for an arrow to each point."))
+  if not quiet then
+    say(string.format("%s %s route: %d points, about %d minutes a loop. Starting at the nearest point.",
+      r.zone, r.prof == "Mining" and "ore" or "herb", count(), math.floor((r.mins or 0) + 0.5)))
+  end
 end
 
 function MR.advance(skipped)
   if not route then return end
   idx = idx % count() + 1
-  if idx == 1 and not skipped then say("loop finished, starting the next one.") end
-  setArrow()
+  if idx == 1 then
+    loops = loops + 1
+    if not skipped then say("loop finished, starting loop " .. loops .. ".") end
+  end
+  setTomTom()
+  drawWorld()
   MR.update()
 end
 
 function MR.stop()
-  clearArrow()
+  clearTomTom()
   route = nil
-  if frame then frame:Hide() end
+  if section then section:Hide() end
+  if floater then floater:Hide() end
+  if mini then mini:Hide() end
+  if worldLayer then worldLayer:Hide() end
   if db() then db().route = nil end
+  if MarginGold and MarginGold.layout then MarginGold.layout() end
 end
 
 -- Routes for a zone (map id), the player's gathering professions first.
@@ -268,10 +577,33 @@ end
 
 local WORDS = { herb = "Herbalism", herbs = "Herbalism", herbalism = "Herbalism", ore = "Mining", mining = "Mining", mine = "Mining" }
 
+local function onOff(v)
+  v = (v or ""):lower()
+  if v == "on" then return true elseif v == "off" then return false end
+end
+
+function MR.arrowCommand(rest)
+  local v = onOff((rest or ""):match("^(%S*)"))
+  if db() and v ~= nil then db().arrow = v end
+  local on = not (db() and db().arrow == false)
+  if floater and route then floater:SetShown(on) end
+  say("floating route arrow " .. (on and "ON" or "OFF") .. ". Drag it to move it; right-click it to skip a point. /margin arrow on|off")
+end
+
 function MR.command(rest)
-  local a = ((rest or ""):match("^(%S*)") or ""):lower()
+  local a, b = (rest or ""):match("^(%S*)%s*(.-)$")
+  a = (a or ""):lower()
   if a == "stop" then MR.stop() say("route stopped.") return end
   if a == "skip" then MR.advance(true) return end
+  if a == "arrow" then MR.arrowCommand(b) return end
+  if a == "tomtom" then
+    local v = onOff(b)
+    if db() and v ~= nil then db().tomtom = v or nil end
+    say("TomTom arrow for routes: " .. ((db() and db().tomtom) and "ON" or "OFF") ..
+      " (not needed: Margin Tools has its own arrow). /margin route tomtom on|off")
+    if route then setTomTom() end
+    return
+  end
   if not MarginRoutes or #MarginRoutes == 0 then say("this copy has no routes.") return end
   for _, r in ipairs(MarginRoutes) do      -- a route code from the site, like 1411-h
     if r.id:lower() == a then MR.start(r) return end
@@ -279,10 +611,12 @@ function MR.command(rest)
   local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
   local list = routesFor(map)
   if a == "list" or #list == 0 then
-    if #list == 0 then say("no route for this zone. Routes cover 36 zones; see Farm routes on " .. (MARGIN_SITE or "margintools.app") .. ".") end
+    if #list == 0 then say("no route for this zone yet. See Farm routes on " .. (MARGIN_SITE or "margintools.app") .. " for the zones with routes.") end
     for _, r in ipairs(list) do
-      say(string.format("  %s: %s, skill %d+, loop about %d min, about %d nodes/hr (%s)  /margin route %s",
-        r.zone, r.prof, r.skill or 0, math.floor((r.mins or 0) + 0.5), r.nph or 0, r.top or "", r.id))
+      local est = estimate(r)
+      say(string.format("  %s %s: skill %d+, about %d min a loop%s  " .. GREYC .. "/margin route %s|r",
+        r.zone, r.prof == "Mining" and "ore" or "herbs", r.skill or 0, math.floor((r.mins or 0) + 0.5),
+        est and est > 0 and (", about " .. coins(est) .. "/hr") or "", r.id))
     end
     return
   end
@@ -300,7 +634,7 @@ ev:SetScript("OnEvent", function()
   local id = db() and db().route
   if id and not route then
     for _, r in ipairs(MarginRoutes or {}) do
-      if r.id == id then MR.start(r) return end
+      if r.id == id then MR.start(r, true) return end
     end
   end
 end)
