@@ -445,7 +445,7 @@ local function readTrainerSoon()
 end
 
 -- ---- welcome window: what the addon does, how and why. Shown at login once per version, or with /margin about.
-local WELCOME_VERSION = "1.4.1"
+local WELCOME_VERSION = "1.4.2"
 local GOLD = "|cffd6b26a"
 local WELCOME_TEXT = table.concat({
   GOLD .. "Farm routes|r",
