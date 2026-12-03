@@ -1,0 +1,69 @@
+// "Today's best" for each auction house, for Margin Tools' home screen: the most profitable craft, market flip,
+// dungeon and farm route, worked out with the site's own functions (site/app.js) so the addon and the site agree.
+// Run by update_data.py (needs Node): node tools/best_of_day.js site  ->  site/best.json
+//   {"houses": {"1:113": {"craft": [name, profit copper, profession, skill, item quality],
+//                         "flip": [name, profit copper, % below normal, quality],
+//                         "dungeon": [name, gold per hour per player in copper, players, levels],
+//                         "route": [route id, zone, profession, gold per hour in copper, skill]}}}
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const m = require(path.resolve(__dirname, "../site/app.js"));
+
+const dir = process.argv[2] || "site";
+const read = (f) => { try { return JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); } catch (e) { return null; } };
+const data = read("data.json");
+if (!data) { console.log("Today's best: no data.json, skipped."); process.exit(0); }
+const flips = read("flips.json");
+const dungeons = read("dungeons.json");
+const routes = read("routes.json");
+const ruleset = data.ruleset;
+const MIN_LISTINGS = 3;           // crafts that actually sell: at least 3 listings of the item
+
+function cutFor(h) { return /blackwater|neutral|goblin/i.test(h.name || "") ? 0.15 : (data.ah_cut || 0.05); }
+function qualityOf(id) {
+  const it = flips && flips.items && flips.items[String(id)];
+  return it ? it[1] : 1;
+}
+
+const out = { updated: data.updated, houses: {} };
+for (const h of data.houses) {
+  const key = ruleset + ":" + h.id;
+  const cut = cutFor(h);
+  const s = { house: h.id, buyBasis: "p25", sellBasis: "p25", cut: cut, gBasis: "p25", gCut: cut,
+              rankBy: "profit", search: "", tier: "", maxSkill: 0, hideIncomplete: true, hideScarce: false,
+              minListings: MIN_LISTINGS };
+  const best = {};
+  // Craft: the best profit across every profession.
+  let craft = null;
+  for (const p of data.professions || []) {
+    const rows = m.computeRows(data, Object.assign({}, s, { profession: p.name }));
+    const top = rows.filter((r) => r.profit > 0)[0];
+    if (top && (!craft || top.profit > craft.row.profit)) craft = { prof: p.name, row: top };
+  }
+  if (craft) {
+    best.craft = [craft.row.name, Math.round(craft.row.profit), craft.prof, craft.row.skill || 0,
+                  craft.row.itemId ? qualityOf(craft.row.itemId) : 1];
+  }
+  // Flip: the best market flip right now.
+  if (flips) {
+    const f = m.flipRows(flips, key, 5000, "", cut, data.names).market;
+    f.sort((a, b) => b.profit - a.profit);
+    if (f[0]) best.flip = [f[0].name, Math.round(f[0].profit * 10000), Math.round(f[0].below * 100), f[0].quality || 1];
+  }
+  // Dungeon: the best gold per hour per player (usual group).
+  if (dungeons) {
+    const d = (m.dungeonRows(dungeons, key, 0, 0) || [])[0];
+    if (d) best.dungeon = [d.d.name, Math.round(d.perHour), d.players, String(d.d.levels || "")];
+  }
+  // Route: the best farm route at this house.
+  if (routes) {
+    const r = m.routeRows(routes, data, s, null, 0)[0];
+    if (r && r.perHour > 0) best.route = [r.route.id, r.route.zone, r.route.profession, Math.round(r.perHour), r.route.skill || 0];
+  }
+  out.houses[key] = best;
+}
+fs.writeFileSync(path.join(dir, "best.json"), JSON.stringify(out));
+const one = out.houses[ruleset + ":" + data.default_house] || {};
+console.log(`Today's best: ${Object.keys(out.houses).length} houses. House ${data.default_house}: ` +
+  `${one.craft ? one.craft[0] : "-"} / ${one.flip ? one.flip[0] : "-"} / ${one.dungeon ? one.dungeon[0] : "-"} / ${one.route ? one.route[1] + " " + one.route[2] : "-"}`);

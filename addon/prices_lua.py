@@ -45,6 +45,18 @@ def to_lua(data):
         reagents = ",".join(f"{{{int(a)},{int(b)}}}" for a, b in s.get("reagents") or [])
         lines.append(f"    {{ out = {int(s['out'])}, qty = {int(s.get('qty') or 1)}, reagents = {{{reagents}}} }},")
     lines.append("  },")
+    # Today's best per house, for the home screen: craft {name, profit, profession, skill, quality},
+    # flip {name, profit, % below normal, quality}, dungeon {name, gold/hr, players, levels},
+    # route {id, zone, profession, gold/hr, skill}.
+    lines.append("  best = {")
+    for key, b in sorted((data.get("best") or {}).items()):
+        parts = []
+        for kind in ("craft", "flip", "dungeon", "route"):
+            v = b.get(kind)
+            if v:
+                parts.append(f"{kind} = {{ " + ", ".join(lua_string(x) if isinstance(x, str) else str(int(x)) for x in v) + " }")
+        lines.append(f"    [{lua_string(key)}] = {{ " + ", ".join(parts) + " },")
+    lines.append("  },")
     lines.append("  realms = {")   # "Realm|Faction" -> house key, for picking the player's house by itself
     for key, house in sorted((data.get("realms") or {}).items()):
         lines.append(f"    [{lua_string(key)}] = {lua_string(house)},")

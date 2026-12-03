@@ -1291,8 +1291,10 @@ def build_addon_prices(results, ruleset_names, gather, updated):
         for faction in ("Alliance", "Horde"):
             if r.get(faction):
                 realm_map[f"{realm}|{faction}"] = f"{first_rid}:{r[faction]}"
+    best = (load_json(SITE_DIR / "best.json", {}) or {}).get("houses") or {}
     save_json(SITE_DIR / "addon-prices.json", {"updated": updated, "houses": houses, "prices": prices,
-                                                 "smelting": smelting, "realms": realm_map})
+                                                 "smelting": smelting, "realms": realm_map,
+                                                 "best": {k: v for k, v in best.items() if k in prices}})
     print(f"Addon price file: {len(ids)} items at {len(houses)} houses.")
 
 
@@ -1758,6 +1760,13 @@ def main():
         build_disenchant(listings, config, data["updated"])
     except Exception as err:  # Disenchant or sell is an extra
         print(f"WARNING: disenchant skipped: {err}", file=sys.stderr)
+    try:   # "Today's best" for the addon's home screen (tools/best_of_day.js, with the site's own functions)
+        import subprocess
+        done = subprocess.run(["node", str(Path(__file__).resolve().parent / "tools" / "best_of_day.js"), str(SITE_DIR)],
+                              capture_output=True, text=True, timeout=300)
+        print((done.stdout or "").strip() or f"WARNING: today's best: {(done.stderr or '').strip()[:300]}")
+    except Exception as err:
+        print(f"WARNING: today's best skipped: {err}", file=sys.stderr)
     try:
         build_addon_prices(results, ruleset_names, gather, data["updated"])
     except Exception as err:  # the addon's price file is an extra

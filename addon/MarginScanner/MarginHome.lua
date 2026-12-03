@@ -10,6 +10,9 @@ local GREY = { 0.61, 0.64, 0.72 }
 local GREEN = { 0.42, 0.85, 0.47 }
 local GOLDC, GREYC, WHITEC, GREENC = "|cffd6b26a", "|cff9ba2b8", "|cffffffff", "|cff6bd978"
 local W, TILE_W, TILE_H, PAD = 560, 268, 132, 8
+local BEST_H = 86                    -- the "Today's best" banner across the top
+local TOP = 44 + BEST_H + PAD        -- where the tiles start
+local QUALITY = { [0] = "|cff9d9d9d", "|cffffffff", "|cff1eff00", "|cff0070dd", "|cffa335ee", "|cffff8000" }
 
 local frame, tiles
 
@@ -78,7 +81,7 @@ end
 local function tile(parent, col, rowIndex, title)
   local t = CreateFrame("Frame", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   t:SetSize(TILE_W, TILE_H)
-  t:SetPoint("TOPLEFT", PAD + col * (TILE_W + PAD), -44 - rowIndex * (TILE_H + PAD))
+  t:SetPoint("TOPLEFT", PAD + col * (TILE_W + PAD), -TOP - rowIndex * (TILE_H + PAD))
   backdrop(t, { 1, 1, 1, 0.02 }, { GOLD[1], GOLD[2], GOLD[3], 0.35 })
   t.title = fontString(t, "GameFontNormalSmall")
   titleFont(t.title, 11)
@@ -156,6 +159,7 @@ local SETTINGS = {
   { "Count dungeon loot", function(d) return d.sources.dungeon end, function(d, v) d.sources.dungeon = v end },
   { "Count quest rewards", function(d) return d.sources.quest end, function(d, v) d.sources.quest = v end },
   { "Class in dungeon runs", function(d) return d.recordClass ~= false end, function(d, v) d.recordClass = v end },
+  { "Today's best in chat at login", function(d) return d.bestChat ~= false end, function(d, v) d.bestChat = v end },
 }
 
 local function buildSettings(parent)
@@ -164,7 +168,7 @@ local function buildSettings(parent)
   for i, s in ipairs(SETTINGS) do
     local b = CreateFrame("Button", nil, t)
     b:SetSize(TILE_W - 20, 16)
-    b:SetPoint("TOPLEFT", 10, -12 - i * 17)
+    b:SetPoint("TOPLEFT", 10, -10 - i * 16)
     b.name = fontString(b, "GameFontHighlightSmall", 11)
     b.name:SetPoint("LEFT")
     b.name:SetText(s[1])
@@ -180,6 +184,122 @@ local function buildSettings(parent)
   end
   return t
 end
+
+-- ---------------------------------------------------------------- today's best (from the daily price file)
+local function bestFor()
+  local d = gdb()
+  local key = d and d.house
+  if not key and MarginPrices and MarginPrices.houses and MarginPrices.houses[1] then return nil, nil end
+  return key and MarginPrices and MarginPrices.best and MarginPrices.best[key] or nil, key
+end
+
+local function buildBest(parent)
+  local t = CreateFrame("Frame", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  t:SetPoint("TOPLEFT", PAD, -44)
+  t:SetSize(W - 2 * PAD, BEST_H)
+  backdrop(t, { GOLD[1], GOLD[2], GOLD[3], 0.07 }, { GOLD[1], GOLD[2], GOLD[3], 0.6 })
+  t.title = fontString(t, "GameFontNormalSmall")
+  titleFont(t.title, 11)
+  t.title:SetPoint("TOPLEFT", 10, -9)
+  t.note = fontString(t, "GameFontHighlightSmall", 10, GREY)
+  t.note:SetPoint("TOPRIGHT", -10, -10)
+  t.note:SetJustifyH("RIGHT")
+  t.cols = {}
+  local colW = (W - 2 * PAD - 20) / 4
+  for i, label in ipairs({ "CRAFT", "FLIP", "DUNGEON", "ROUTE" }) do
+    local c = CreateFrame("Frame", nil, t)
+    c:SetSize(colW - 6, 60)
+    c:SetPoint("TOPLEFT", 10 + (i - 1) * colW, -24)
+    c.label = fontString(c, "GameFontHighlightSmall", 9, GREY)
+    c.label:SetPoint("TOPLEFT")
+    c.label:SetText(label)
+    c.name = fontString(c, "GameFontHighlightSmall", 11)
+    c.name:SetPoint("TOPLEFT", 0, -12)
+    c.name:SetWidth(colW - 8)
+    c.value = fontString(c, "GameFontNormalSmall", 11, GREEN)
+    c.value:SetPoint("TOPLEFT", 0, -26)
+    c.sub = fontString(c, "GameFontHighlightSmall", 9, GREY)
+    c.sub:SetPoint("TOPLEFT", 0, -40)
+    c.sub:SetWidth(colW - 8)
+    t.cols[i] = c
+  end
+  t.start = button(t.cols[4], "Start", function() end)
+  t.start:SetHeight(14)
+  t.start:SetPoint("TOPRIGHT", t.cols[4], "TOPRIGHT", 0, -10)
+  t.start:Hide()
+  return t
+end
+
+local function refreshBest(t)
+  local best, key = bestFor()
+  local label = G() and G().houseLabel and G().houseLabel() or ""
+  t.title:SetText("TODAY'S BEST" .. (key and (GREYC .. " · |r" .. string.upper(label:gsub(" %(.-%)$", ""))) or ""))
+  local coins = function(c) return G().coins(c, true) end
+  local cols = t.cols
+  local function fill(c, name, value, sub)
+    c.name:SetText(name or GREYC .. "-|r")
+    c.value:SetText(value or "")
+    c.sub:SetText(sub or "")
+  end
+  if not best then
+    t.note:SetText("")
+    fill(cols[1], key and "Not in this price file" or "Pick your auction house", nil,
+      key and "Update Margin Tools for today's" or "/mt house, or Change house below")
+    for i = 2, 4 do fill(cols[i]) end
+    t.start:Hide()
+    return
+  end
+  local date = G().priceAgeDays and G().priceAgeDays()
+  t.note:SetText("prices of " .. priceDate() .. (date and date > 0 and (" · " .. date .. (date == 1 and " day" or " days") .. " ago") or ""))
+  local c = best.craft
+  if c then fill(cols[1], (QUALITY[c[5]] or WHITEC) .. c[1] .. "|r", "+" .. coins(c[2]) .. " each", c[3] .. (c[4] > 0 and (" " .. c[4]) or ""))
+  else fill(cols[1]) end
+  local f = best.flip
+  if f then fill(cols[2], (QUALITY[f[4]] or WHITEC) .. f[1] .. "|r", "+" .. coins(f[2]), f[3] .. "% below normal · worth checking")
+  else fill(cols[2], nil, nil, "no good flip right now") end
+  local dn = best.dungeon
+  if dn then fill(cols[3], WHITEC .. dn[1] .. "|r", "~" .. coins(dn[2]) .. "/hr", dn[3] .. " players" .. (dn[4] ~= "" and (" · level " .. dn[4]) or ""))
+  else fill(cols[3]) end
+  local r = best.route
+  if r then
+    fill(cols[4], WHITEC .. r[2] .. (r[3] == "Mining" and " ore" or " herbs") .. "|r", "~" .. coins(r[4]) .. "/hr",
+      r[3] .. (r[5] > 0 and (" " .. r[5] .. "+") or ""))
+    local route
+    for _, x in ipairs(MarginRoutes or {}) do if x.id == r[1] then route = x break end end
+    if route and MarginRoute then
+      t.start:SetScript("OnClick", function() MarginRoute.start(route) HOME.refresh() end)
+      t.start:Show()
+    else
+      t.start:Hide()
+    end
+  else
+    fill(cols[4])
+    t.start:Hide()
+  end
+end
+
+-- One chat line at login (Settings: "Today's best in chat at login").
+local function bestChatLine()
+  local d = gdb()
+  if not d or d.bestChat == false then return end
+  local best = bestFor()
+  if not best then return end
+  local coins = function(c) return G().coins(c, true) end
+  local bits = {}
+  if best.craft then bits[#bits + 1] = best.craft[1] .. " +" .. coins(best.craft[2]) end
+  if best.flip then bits[#bits + 1] = best.flip[1] .. " flip +" .. coins(best.flip[2]) end
+  if best.dungeon then bits[#bits + 1] = best.dungeon[1] .. " ~" .. coins(best.dungeon[2]) .. "/hr" end
+  if best.route then bits[#bits + 1] = best.route[2] .. (best.route[3] == "Mining" and " ore" or " herbs") .. " ~" .. coins(best.route[4]) .. "/hr" end
+  if #bits == 0 then return end
+  local label = (G().houseLabel() or ""):gsub(" %(.-%)$", "")
+  say("today's best at " .. label .. ": " .. table.concat(bits, " · ") .. ". |cffffd100/mt|r for more.")
+end
+
+local loginEv = CreateFrame("Frame")
+loginEv:RegisterEvent("PLAYER_LOGIN")
+loginEv:SetScript("OnEvent", function()
+  if C_Timer and C_Timer.After then C_Timer.After(10, function() pcall(bestChatLine) end) end
+end)
 
 -- ---------------------------------------------------------------- refresh
 local function refreshGold(t)
@@ -292,6 +412,7 @@ function HOME.refresh()
   local d = gdb()
   frame.date:SetText(GREYC .. "Prices of " .. priceDate() .. " · |r" .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "|r")
   local ok, err = pcall(function()
+    refreshBest(tiles.best)
     refreshGold(tiles.gold)
     refreshRoutes(tiles.routes)
     refreshRuns(tiles.runs)
@@ -305,7 +426,7 @@ end
 -- ---------------------------------------------------------------- the panel
 local function build()
   local f = CreateFrame("Frame", "MarginToolsHome", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  f:SetSize(W, 44 + 3 * (TILE_H + PAD) + PAD)
+  f:SetSize(W, TOP + 3 * (TILE_H + PAD) + PAD)
   f:SetPoint("CENTER", 0, 60)
   f:SetFrameStrata("DIALOG")
   f:SetClampedToScreen(true)
@@ -334,6 +455,7 @@ local function build()
   f.line:SetPoint("TOPRIGHT", 0, -36)
   f.line:SetHeight(1)
   tiles = {
+    best = buildBest(f),
     gold = buildGold(f), routes = buildRoutes(f), runs = buildRuns(f),
     house = buildHouse(f), help = buildHelp(f), settings = buildSettings(f),
   }
