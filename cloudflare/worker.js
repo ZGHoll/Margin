@@ -1,4 +1,4 @@
-// Margin uploads: a small Cloudflare Worker that receives Margin Scanner files from suln.live.
+// Margin uploads: a small Cloudflare Worker that receives Margin Tools scan files from margintools.app (and suln.live).
 //
 // POST /upload      A player's MarginScanner.lua as plain text. Optional header X-Contributor: a name to credit.
 //                   It is checked and stored in KV as it is; the hourly job reads it. Answers with a short summary.
@@ -10,7 +10,7 @@
 // Optional: a plain-text variable EXTRA_ORIGINS with more site addresses, comma separated (for a new domain),
 // for example "https://margintools.gg,https://www.margintools.gg". No code change needed for a domain move.
 
-const ALLOWED_ORIGINS = ["https://suln.live", "https://www.suln.live", "https://zgholl.github.io"];
+const ALLOWED_ORIGINS = ["https://margintools.app", "https://www.margintools.app", "https://suln.live", "https://www.suln.live", "https://zgholl.github.io"];
 const MAX_BYTES = 8 * 1024 * 1024;     // a full scan is about 1-2 MB
 const MIN_ITEMS = 500;                  // fewer than this is not a real scan
 const MAX_AGE_DAYS = 60;                // scans older than this are refused
@@ -99,9 +99,9 @@ function cleanName(raw) {
 
 async function handleUpload(request, env) {
   const length = parseInt(request.headers.get("Content-Length") || "0", 10);
-  if (length > MAX_BYTES) return reply(request, 413, { ok: false, error: "That file is too big to be a Margin Scanner file." });
+  if (length > MAX_BYTES) return reply(request, 413, { ok: false, error: "That file is too big to be a Margin Tools scan file." });
   const text = await request.text();
-  if (text.length > MAX_BYTES) return reply(request, 413, { ok: false, error: "That file is too big to be a Margin Scanner file." });
+  if (text.length > MAX_BYTES) return reply(request, 413, { ok: false, error: "That file is too big to be a Margin Tools scan file." });
   if (!/MarginScannerDB\s*=/.test(text)) {
     return reply(request, 400, { ok: false, error: "This doesn't look like MarginScanner.lua. Check the file path and try again." });
   }
