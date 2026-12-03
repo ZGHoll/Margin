@@ -1,5 +1,5 @@
-## Margin Tools 1.4.1
+## Margin Tools 1.4.2
 
-- **New: /mt.** Type /mt to open or hide the gold window. It also works as a short /margin for every command: /mt route, /mt house, /mt scan…
+- **Removed /mt.** /mt is the game's own command for setting a main tank, and Margin Tools must not get in its way. Use /margin as before (/margin gold opens the gold window). Sorry about that!
 
 Upload your MarginScanner.lua at margintools.app/upload.html to help keep Margin accurate.

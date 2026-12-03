@@ -452,7 +452,7 @@ local WELCOME_TEXT = table.concat({
   "Type /margin route for a herb or ore route through the zone you're in, with the next point, distance and direction. With TomTom installed you also get an arrow to each point.",
   "",
   GOLD .. "Gold per hour|r",
-  "A small window opens the first time you gather, skin or fish, and shows what you're earning per hour at auction prices. Pick your auction house with /margin house. Type /mt to show or hide it. Dungeon loot and quest rewards can count too: /margin gold dungeons on, /margin gold quests on.",
+  "A small window opens the first time you gather, skin or fish, and shows what you're earning per hour at auction prices. Pick your auction house with /margin house. Type /margin gold to show or hide it. Dungeon loot and quest rewards can count too: /margin gold dungeons on, /margin gold quests on.",
   "",
   GOLD .. "Dungeon runs|r",
   "Each dungeon run is noted (time inside, loot, group size, level and class) so Margin can show real gold per hour for each dungeon once you upload your file. /margin runs lists yours; /margin runs class off leaves out your class.",
@@ -642,14 +642,6 @@ startScan = function(limit, auto)
   step()
 end
 
--- /mt: the short way in. On its own it opens (or hides) the gold window; with a command it works like /margin
--- (/mt route, /mt house, /mt scan...).
-SLASH_MARGINTOOLS1 = "/mt"
-SlashCmdList.MARGINTOOLS = function(msg)
-  msg = msg or ""
-  SlashCmdList.MARGINSCANNER(msg:match("^%s*$") and "gold" or msg)
-end
-
 SLASH_MARGINSCANNER1 = "/margin"
 SlashCmdList.MARGINSCANNER = function(msg)
   local cmd, rest = (msg or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
@@ -727,6 +719,6 @@ SlashCmdList.MARGINSCANNER = function(msg)
     MarginScannerDB.gold = gold
     say("saved items cleared.")
   else
-    say("|cffffd100/mt|r opens the gold window; /mt works as a short /margin for every command. commands: |cffffd100/margin gold|r (gold per hour window), /margin house, |cffffd100/margin route|r (farm routes), /margin runs (dungeon runs), /margin nodes on|off, |cffffd100/margin scan|r, /margin status, /margin stop, /margin auto on|off, /margin clear, /margin about, /margin recipes, /margin trainer (at a trainer), /margin debug on|off")
+    say("commands: |cffffd100/margin gold|r (gold per hour window), /margin house, |cffffd100/margin route|r (farm routes), /margin runs (dungeon runs), /margin nodes on|off, |cffffd100/margin scan|r, /margin status, /margin stop, /margin auto on|off, /margin clear, /margin about, /margin recipes, /margin trainer (at a trainer), /margin debug on|off")
   end
 end
