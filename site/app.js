@@ -723,7 +723,22 @@
     b.addEventListener("click", function (e) { e.stopPropagation(); onClick(e); });
     return b;
   }
-  function houseLabel(h) { return (h.label || h.name || "House " + h.id) + " (ID " + h.id + ")"; }
+  // Blizzard names every house "Alliance/Horde/Blackwater Auction House", so the ID is what tells them apart.
+  function houseFaction(h) {
+    var m = String(h.name || "").match(/^(Alliance|Horde|Blackwater)\b/i);
+    return m ? m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase() : "";
+  }
+  function houseLabel(h) {
+    if (h.label) return h.label + " (ID " + h.id + ")";
+    var f = houseFaction(h);
+    return f ? f + " \u00b7 House " + h.id : (h.name || "House") + " (ID " + h.id + ")";
+  }
+  function houseBusy(h) {   // busy / medium / quiet, from the number of listings compared with the busiest house
+    var most = Math.max.apply(null, data.houses.map(function (x) { return x.listings || 0; }));
+    if (!h.listings || !most) return "";
+    var share = h.listings / most;
+    return share >= 0.5 ? "busy" : share >= 0.08 ? "medium" : "quiet";
+  }
   function houseName(id) {
     var h = data.houses.filter(function (x) { return String(x.id) === String(id); })[0];
     return h ? houseLabel(h) : "house " + id;
@@ -749,12 +764,35 @@
   function fillHouses(preferred) {
     var sel = $("house");
     sel.textContent = "";
-    data.houses.forEach(function (h) {
-      var option = el("option", houseLabel(h));
-      option.value = String(h.id);
-      sel.appendChild(option);
+    // Grouped by faction (most players know theirs), busiest houses first.
+    var groups = [["Alliance", "Alliance"], ["Horde", "Horde"], ["Blackwater", "Blackwater (neutral, 15% cut)"], ["", "Other"]];
+    groups.forEach(function (g) {
+      var list = data.houses.filter(function (h) { return houseFaction(h) === g[0]; });
+      if (!list.length) return;
+      list.sort(function (a, b) { return (b.listings || 0) - (a.listings || 0) || a.id - b.id; });
+      var box = document.createElement("optgroup");
+      box.label = g[1];
+      list.forEach(function (h) {
+        var busy = houseBusy(h);
+        var short = (g[0] && !h.label ? "House " + h.id : houseLabel(h)) + (busy ? " \u00b7 " + busy : "");
+        var option = el("option", short);
+        option.value = String(h.id);
+        option.setAttribute("data-short", short);
+        option.setAttribute("data-full", (g[0] && !h.label ? g[0] + " \u00b7 " : "") + short);
+        box.appendChild(option);
+      });
+      sel.appendChild(box);
     });
     sel.value = preferred && data.prices[String(preferred)] ? String(preferred) : String(data.default_house);
+    markChosenHouse();
+  }
+  // The closed box shows only the chosen option, so that one also names its faction ("Horde · House 113 · busy").
+  function markChosenHouse() {
+    var sel = $("house");
+    Array.prototype.forEach.call(sel.options, function (o) {
+      var t = o.getAttribute(o.selected ? "data-full" : "data-short");
+      if (t && o.textContent !== t) o.textContent = t;
+    });
   }
   function buildFinder() {
     $("rulesetLine").textContent = (data.rulesets || []).length > 1
@@ -2293,7 +2331,7 @@
       render();
     });
     $("cvbOnly").addEventListener("change", render);
-    $("house").addEventListener("change", function () { houseConfirmed = true; });
+    $("house").addEventListener("change", function () { houseConfirmed = true; markChosenHouse(); });
     $("confirmHouse").addEventListener("click", function () { houseConfirmed = true; pickerOpen = false; render(); });
     $("houseChange").addEventListener("click", function () {
       pickerOpen = true;
@@ -2343,7 +2381,7 @@
         var head = el("div", null, "fhead");
         head.appendChild(el("span", houseLabel(f.house), "hname"));
         if (clear && i === 0) head.appendChild(el("span", "Best match", "ftag"));
-        head.appendChild(button("Use this house", "navbtn", function () { $("house").value = String(f.house.id); houseConfirmed = true; pickerOpen = false; $("houseHelp").open = false; render(); }));
+        head.appendChild(button("Use this house", "navbtn", function () { $("house").value = String(f.house.id); markChosenHouse(); houseConfirmed = true; pickerOpen = false; $("houseHelp").open = false; render(); }));
         card.appendChild(head);
         card.appendChild(el("div", f.exact + " of " + f.entries + " exact", "htext"));
         f.details.forEach(function (d) {

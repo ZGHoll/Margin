@@ -468,7 +468,10 @@ def get_auction_prices(token, region, ruleset, wanted_ids, listings=None):
             HOUSE_NAMES[f"{ruleset}:{house_id}"] = house.get("name", "")
         if summary:
             prices[str(house_id)] = summary
-            house_list.append({"id": house_id, "name": house.get("name", f"House {house_id}"), "items": len(summary)})
+            commodities = (commodity_data or {}).get("auctions")
+            count = len(ids) + (len(commodities) if isinstance(commodities, list) else 0)
+            house_list.append({"id": house_id, "name": house.get("name", f"House {house_id}"), "items": len(summary),
+                               "listings": count})  # how busy the house is (busy / medium / quiet on the page)
     if not prices:
         raise UpdateError("Auction data was downloaded but none of it matched your recipes' items.")
     return prices, house_list
