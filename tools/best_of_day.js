@@ -42,7 +42,7 @@ for (const h of data.houses) {
     if (top && (!craft || top.profit > craft.row.profit)) craft = { prof: p.name, row: top };
   }
   if (craft) {
-    best.craft = [craft.row.name, Math.round(craft.row.profit), craft.prof, craft.row.skill || 0,
+    best.craft = [craft.row.name, Math.round(craft.row.profit * 10000), craft.prof,   // the site works in gold craft.row.skill || 0,
                   craft.row.itemId ? qualityOf(craft.row.itemId) : 1];
   }
   // Flip: the best market flip right now.
@@ -54,12 +54,12 @@ for (const h of data.houses) {
   // Dungeon: the best gold per hour per player (usual group).
   if (dungeons) {
     const d = (m.dungeonRows(dungeons, key, 0, 0) || [])[0];
-    if (d) best.dungeon = [d.d.name, Math.round(d.perHour), d.players, String(d.d.levels || "")];
+    if (d) best.dungeon = [d.d.name, Math.round(d.perHour), d.players, String(d.d.levels || "")];   // already copper
   }
   // Route: the best farm route at this house.
   if (routes) {
     const r = m.routeRows(routes, data, s, null, 0)[0];
-    if (r && r.perHour > 0) best.route = [r.route.id, r.route.zone, r.route.profession, Math.round(r.perHour), r.route.skill || 0];
+    if (r && r.perHour > 0) best.route = [r.route.id, r.route.zone, r.route.profession, Math.round(r.perHour * 10000), r.route.skill || 0];   // gold -> copper
   }
   out.houses[key] = best;
 }
