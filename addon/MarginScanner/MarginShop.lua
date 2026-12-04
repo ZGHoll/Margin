@@ -108,7 +108,10 @@ function MS.search(id)
   local info = key and AH.GetItemKeyInfo and AH.GetItemKeyInfo(key)
   if info and A.SelectBrowseResult then
     local low = MarginHouse and MarginHouse.lowest and MarginHouse.lowest[id] or 0
-    if pcall(A.SelectBrowseResult, A, { itemKey = key, minPrice = low, totalQuantity = 0 }) then return end
+    if pcall(A.SelectBrowseResult, A, { itemKey = key, minPrice = low, totalQuantity = 0 }) then
+      if info.isCommodity then MS.fillQuantity(id) end
+      return
+    end
   end
   local bar = A.SearchBar
   if bar and bar.SearchBox then
@@ -119,6 +122,96 @@ function MS.search(id)
     end)
   end
 end
+
+-- How many of an item the list still needs (0 if it's not on the list or you have enough).
+function MS.missing(id)
+  local l = MS.list()
+  if not l then return 0 end
+  for _, e in ipairs(l.buy) do
+    if e[1] == id then return math.max(0, e[2] - MS.have(id)) end
+  end
+  return 0
+end
+
+-- Is it a commodity (cloth, ore, herbs...: bought by quantity, not listing by listing)? nil while the game looks it up.
+function MS.isCommodity(id)
+  local AH = C_AuctionHouse
+  local key = AH and AH.MakeItemKey and AH.MakeItemKey(id)
+  local info = key and AH.GetItemKeyInfo and AH.GetItemKeyInfo(key)
+  return info and info.isCommodity or (info and false) or nil
+end
+
+-- After Search opens a commodity, put how many you still need in Blizzard's Quantity box (it resets when the
+-- listings arrive, so set it again a moment later).
+function MS.fillQuantity(id)
+  local function set()
+    local n = MS.missing(id)
+    local bf = AuctionHouseFrame and AuctionHouseFrame.CommoditiesBuyFrame
+    local d = type(bf) == "table" and bf.BuyDisplay
+    if n <= 0 or type(d) ~= "table" or not (type(bf.GetItemID) == "function" and bf:GetItemID() == id) then return end
+    if type(d.SetQuantitySelected) == "function" and pcall(d.SetQuantitySelected, d, n) then return end
+    local q = d.QuantityInput
+    if type(q) == "table" and type(q.SetQuantity) == "function" then pcall(q.SetQuantity, q, n) end
+  end
+  if C_Timer and C_Timer.After then
+    C_Timer.After(0.2, set)
+    C_Timer.After(1.0, set)
+  else set() end
+end
+
+-- Buy: two clicks, like Blizzard's own. Buy asks the auction house for the price of what's still missing; the
+-- panel then shows the total and a Confirm button. Only commodities, only the missing amount.
+MS.pending = nil   -- { id, qty, state = "asking" | "ready" | "buying", unit, total }
+function MS.buy(id)
+  local AH = C_AuctionHouse
+  local n = MS.missing(id)
+  if n <= 0 or not (AH and AH.StartCommoditiesPurchase) then return end
+  if MS.pending and AH.CancelCommoditiesPurchase then pcall(AH.CancelCommoditiesPurchase) end
+  MS.lastSearch = id
+  MS.pending = { id = id, qty = n, state = "asking" }
+  local ok = pcall(AH.StartCommoditiesPurchase, id, n)
+  if not ok then MS.pending = nil say("couldn't ask the auction house for a price. Try Search and Blizzard's Buy button.") end
+  if MarginAuction and MarginAuction.refresh then pcall(MarginAuction.refresh) end
+end
+
+function MS.confirm()
+  local p, AH = MS.pending, C_AuctionHouse
+  if not (p and p.state == "ready" and AH and AH.ConfirmCommoditiesPurchase) then return end
+  p.state = "buying"
+  pcall(AH.ConfirmCommoditiesPurchase, p.id, p.qty)
+  if MarginAuction and MarginAuction.refresh then pcall(MarginAuction.refresh) end
+end
+
+function MS.cancel()
+  if MS.pending and C_AuctionHouse and C_AuctionHouse.CancelCommoditiesPurchase then pcall(C_AuctionHouse.CancelCommoditiesPurchase) end
+  MS.pending = nil
+  if MarginAuction and MarginAuction.refresh then pcall(MarginAuction.refresh) end
+end
+
+local buyEv = CreateFrame("Frame")
+for _, e in ipairs({ "COMMODITY_PRICE_UPDATED", "COMMODITY_PRICE_UNAVAILABLE", "COMMODITY_PURCHASE_SUCCEEDED",
+    "COMMODITY_PURCHASE_FAILED", "AUCTION_HOUSE_CLOSED" }) do
+  pcall(buyEv.RegisterEvent, buyEv, e)
+end
+buyEv:SetScript("OnEvent", function(_, event, a1, a2)
+  local p = MS.pending
+  if not p then return end
+  if event == "COMMODITY_PRICE_UPDATED" and p.state == "asking" then
+    p.unit, p.total, p.state = a1, a2, "ready"
+  elseif event == "COMMODITY_PRICE_UNAVAILABLE" then
+    MS.pending = nil
+    say("that price is gone: the listings changed. Click Buy again for the new price.")
+  elseif event == "COMMODITY_PURCHASE_SUCCEEDED" and p.state == "buying" then
+    MS.pending = nil
+    say("bought " .. p.qty .. " " .. MS.name(p.id) .. (p.total and (" for " .. ((MarginGold and MarginGold.coins and MarginGold.coins(p.total, true)) or p.total)) or "") .. ".")
+  elseif event == "COMMODITY_PURCHASE_FAILED" then
+    MS.pending = nil
+    say("the purchase didn't go through (listings may have sold). Click Buy to try again.")
+  elseif event == "AUCTION_HOUSE_CLOSED" then
+    MS.pending = nil
+  end
+  if MarginAuction and MarginAuction.refresh then pcall(MarginAuction.refresh) end
+end)
 
 -- ---------------------------------------------------------------- the paste window (/margin list)
 local box

@@ -163,9 +163,19 @@ local function buildStrip()
   s.shop.label:SetWidth(PANEL_W - 2 * PAD - 52)
   s.shop.label:SetJustifyH("LEFT")
   s.shop.label:SetWordWrap(false)
-  s.shopClear = goldButton(s.shop, "Clear", function() if MarginShop then MarginShop.clear() end end, true)
-  s.shopClear:SetHeight(16)
-  s.shopClear:SetPoint("TOPRIGHT", s.shop, "TOPRIGHT", -PAD, -5)
+  -- Clear: a small text link in the section's header line (a full button overlapped the first row).
+  s.shopClear = CreateFrame("Button", nil, s.shop)
+  s.shopClear.text = s.shopClear:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  s.shopClear.text:SetPoint("RIGHT", s.shopClear, "RIGHT", 0, 0)
+  s.shopClear.text:SetText("Clear")
+  s.shopClear.text:SetTextColor(0.73, 0.60, 0.36)
+  s.shopClear:SetSize(40, 14)
+  s.shopClear:SetPoint("TOPRIGHT", s.shop, "TOPRIGHT", -PAD, -7)
+  s.shopClear:SetScript("OnEnter", function(b) b.text:SetTextColor(0.95, 0.86, 0.6) end)
+  s.shopClear:SetScript("OnLeave", function(b) b.text:SetTextColor(0.73, 0.60, 0.36) end)
+  s.shopClear:SetScript("OnClick", function() if MarginShop then MarginShop.clear() end end)
+  s.confirm = goldButton(s.shop, "Confirm", function() if MarginShop then MarginShop.confirm() end end)
+  s.cancel = goldButton(s.shop, "Cancel", function() if MarginShop then MarginShop.cancel() end end, true)
   s.sell = section(s, "SELLING")
   s.use = goldButton(s.sell, "Use", function() MA.useSuggested() end)
   s.page = section(s, "ON THIS PAGE")
@@ -188,14 +198,17 @@ local function shopRow(sct, i)
   r.f:SetPoint("TOPLEFT", sct.label, "BOTTOMLEFT", 0, -4 - (i - 1) * ROW_H)
   r.name = r.f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   r.name:SetPoint("LEFT", r.f, "LEFT", 0, 0)
-  r.name:SetWidth(132)
+  r.name:SetWidth(104)
   r.name:SetJustifyH("LEFT")
   r.name:SetWordWrap(false)
   r.count = r.f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  r.count:SetPoint("RIGHT", r.f, "RIGHT", -64, 0)
+  r.count:SetPoint("RIGHT", r.f, "RIGHT", -112, 0)
+  r.buy = goldButton(r.f, "Buy", function() if r.id and MarginShop then MarginShop.buy(r.id) end end)
+  r.buy:SetHeight(18)
+  r.buy:SetPoint("RIGHT", r.f, "RIGHT", 0, 0)
   r.go = goldButton(r.f, "Search", function() if r.id and MarginShop then MarginShop.search(r.id) end end, true)
   r.go:SetHeight(18)
-  r.go:SetPoint("RIGHT", r.f, "RIGHT", 0, 0)
+  r.go:SetPoint("RIGHT", r.f, "RIGHT", -50, 0)
   shopRows[i] = r
   return r
 end
@@ -351,6 +364,7 @@ function MA.refresh()
           if done then r.name:SetTextColor(0.6, 0.62, 0.68) else r.name:SetTextColor(0.92, 0.91, 0.87) end
           r.count:SetText((done and GREENC or "") .. math.min(e[3], e[2]) .. " / " .. e[2] .. (done and "|r" or ""))
           r.go:SetShown(not done)
+          r.buy:SetShown(not done and MS.isCommodity(e[1]) == true)
           r.f:Show()
           sig[#sig + 1] = name .. e[3]
         end
@@ -363,7 +377,27 @@ function MA.refresh()
     local lines = {}
     if #list.buy > shown then lines[#lines + 1] = GREYC .. "+ " .. (#list.buy - shown) .. " more|r" end
     local last = MS.lastSearch
-    if last and #todo > 0 then
+    local p = MS.pending
+    sectionButtons[sh] = nil
+    s.confirm:Hide()
+    s.cancel:Hide()
+    if p then
+      local normal = MA.normal(p.id)
+      if p.state == "asking" then
+        lines[#lines + 1] = GREYC .. "Getting the price for " .. p.qty .. " " .. MS.name(p.id) .. "...|r"
+      elseif p.state == "buying" then
+        lines[#lines + 1] = GREYC .. "Buying...|r"
+      else
+        local over = normal and p.unit and p.unit > normal * 1.5
+        lines[#lines + 1] = "Buy " .. p.qty .. " " .. MS.name(p.id) .. " for " .. GOLDC .. coins(p.total or 0) .. "|r" ..
+          GREYC .. " (" .. coins(p.unit or 0) .. " each)|r" ..
+          (over and ("\n" .. ORANGEC .. math.floor(p.unit / normal * 100 + 0.5) .. "% of its normal price: the cheap listings may be gone.|r") or "")
+        s.confirm:SetLabel(over and "Confirm anyway" or "Confirm")
+        sectionButtons[sh] = { s.confirm, s.cancel }
+        s.confirm:Show()
+        s.cancel:Show()
+      end
+    elseif last and #todo > 0 then
       local normal, lowNow = MA.normal(last), MarginHouse and MarginHouse.lowest[last]
       local t = MS.name(last) .. ": "
       if normal then t = t .. "usually " .. coins(normal) end

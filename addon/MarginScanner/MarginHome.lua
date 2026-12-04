@@ -145,10 +145,12 @@ local function buildRuns(parent)
   return t
 end
 
-local function buildHouse(parent)
-  local t = tile(parent, 1, 1, "YOUR AUCTION HOUSE")
-  t.change = button(t, "Change house", function() HOME.pickHouse() end)
-  row({ t.change }, t)
+-- Shopping list from margintools.app (MarginShop.lua). Your auction house moved up into the title bar.
+local function buildShop(parent)
+  local t = tile(parent, 1, 1, "SHOPPING LIST")
+  t.paste = button(t, "Paste list", function() if MarginShop then MarginShop.open() end end)
+  t.clear = button(t, "Clear", function() if MarginShop then MarginShop.clear() end HOME.refresh() end)
+  row({ t.paste, t.clear }, t)
   return t
 end
 
@@ -441,19 +443,60 @@ local function refreshRuns(t)
   setLines(t, lines)
 end
 
-local function refreshHouse(t)
+local function refreshShop(t)
+  local MS = MarginShop
+  local l = MS and MS.list()
+  if not l then
+    t.note:SetText("")
+    setLines(t, { "Nothing on your list.", GREYC .. "On margintools.app, press Send to Margin|r",
+      GREYC .. "Tools on a craft, then paste it here.|r" })
+    t.clear:Hide()
+    row({ t.paste }, t)
+    return
+  end
+  local title = MS.title()
+  t.note:SetText(title and (#l.make == 1 and title or (#l.make .. " crafts")) or "")
+  local todo, cost = {}, 0
+  for _, e in ipairs(l.buy) do
+    local short = e[2] - MS.have(e[1])
+    if short > 0 then
+      todo[#todo + 1] = e
+      local each = MarginAuction and MarginAuction.normal and MarginAuction.normal(e[1])
+      if each then cost = cost + each * short end
+    end
+  end
+  local lines = {}
+  if #todo == 0 then
+    lines[1] = GREENC .. "Everything's bought.|r"
+    lines[2] = GREYC .. "It clears when you next close the auction house.|r"
+  else
+    lines[1] = #todo .. " of " .. #l.buy .. (#l.buy == 1 and " material" or " materials") .. " still to buy"
+    for i = 1, math.min(#todo, 2) do
+      local e = todo[i]
+      lines[#lines + 1] = GREYC .. MS.name(e[1]) .. "  " .. math.min(MS.have(e[1]), e[2]) .. " / " .. e[2] .. "|r"
+    end
+    if cost > 0 and #lines < 4 then lines[#lines + 1] = GREYC .. "About|r " .. G().coins(cost, true) .. GREYC .. " left to spend|r" end
+  end
+  setLines(t, lines)
+  t.clear:Show()
+  row({ t.paste, t.clear }, t)
+end
+
+-- Title bar: your auction house (click to change) and how old the prices are.
+local function refreshHeader(f)
   local d = gdb()
-  local mine = MarginHouse and MarginHouse.houseForMe and MarginHouse.houseForMe()
-  local label = G() and G().houseLabel and G().houseLabel() or "?"
-  t.note:SetText(d and d.house and mine == d.house and "found for you" or "")
-  local date = priceDate()
+  if d and d.house then
+    local label = (G() and G().houseLabel and G().houseLabel() or "?"):gsub(" %(.-%)$", "")
+    label = label:match("\194\183 (.+)$") or label
+    local known = (MarginHouse and MarginHouse.remembered and MarginHouse.remembered() == d.house)
+      or (MarginHouse and MarginHouse.detected == d.house)
+    f.chip:SetLabel((known and "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12:0:0|t " or "") .. label .. GOLDC .. "  \194\183 Change|r")
+    f.chip.label:SetTextColor(1, 1, 1)
+  else
+    f.chip:SetLabel("|cffe0a060Pick your auction house|r")
+  end
   local age = G() and G().priceAgeDays and G().priceAgeDays()
-  setLines(t, {
-    WHITEC .. label .. "|r",
-    d and d.house and (mine == d.house and GREYC .. "Recognised by Margin|r" or GREYC .. "Chosen by you|r")
-      or GREYC .. "No house chosen: average of all houses|r",
-    (age and age > 3) and ("|cffe0a060" .. priceWhen() .. ": update Margin Tools|r") or (GREYC .. priceWhen() .. "|r"),
-  })
+  f.date:SetText((age and age > 3) and ("|cffe0a060" .. priceWhen() .. ": update Margin Tools|r") or (GREYC .. priceWhen() .. "|r"))
 end
 
 local function refreshHelp(t)
@@ -482,13 +525,13 @@ end
 function HOME.refresh()
   if not (frame and frame:IsShown()) then return end
   local d = gdb()
-  frame.date:SetText(GREYC .. priceWhen() .. " · |r" .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "|r")
+  pcall(refreshHeader, frame)
   local ok, err = pcall(function()
     refreshBest(tiles.best)
     refreshGold(tiles.gold)
     refreshRoutes(tiles.routes)
     refreshRuns(tiles.runs)
-    refreshHouse(tiles.house)
+    refreshShop(tiles.shop)
     refreshHelp(tiles.help)
     refreshSettings(tiles.settings)
   end)
@@ -521,6 +564,17 @@ local function build()
   f.close:SetScript("OnClick", function() f:Hide() end)
   f.date = fontString(f, "GameFontHighlightSmall", 11)
   f.date:SetPoint("RIGHT", f.close, "LEFT", -8, 0)
+  -- Your auction house, next to the name: click it to change.
+  f.chip = button(f, "", function() HOME.pickHouse() end)
+  f.chip:SetPoint("LEFT", f.title, "RIGHT", 12, 0)
+  f.chip:SetScript("OnLeave", nil)
+  f.chip:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:SetText("Your auction house")
+    GameTooltip:AddLine("Margin Tools prices everything at this house. Click to change it.", 0.61, 0.64, 0.72, true)
+    GameTooltip:Show()
+  end)
+  f.chip:HookScript("OnLeave", function() GameTooltip:Hide() end)
   f:SetScale((G() and G().scale and G().scale()) or 1)
   if G() and G().sizeGrip then f.grip = G().sizeGrip(f) end   -- drag the bottom-right corner to resize
   f.line = f:CreateTexture(nil, "ARTWORK")
@@ -531,7 +585,7 @@ local function build()
   tiles = {
     best = buildBest(f),
     gold = buildGold(f), routes = buildRoutes(f), runs = buildRuns(f),
-    house = buildHouse(f), help = buildHelp(f), settings = buildSettings(f),
+    shop = buildShop(f), help = buildHelp(f), settings = buildSettings(f),
   }
   local elapsed = 0
   f:SetScript("OnUpdate", function(_, dt)
