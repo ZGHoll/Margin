@@ -1,6 +1,6 @@
 """
 Builds site/routes.json: a gathering route for each zone and profession, from the herb and ore spawn points
-in node_spawns.json (CMaNGOS classic-db, GPL-3.0) and the zone map from zone_grid.json (recorded in game with
+in node_spawns.json (VMaNGOS world database, GPL-2.0-or-later; see tools/vmangos_spawns.py) and the zone map from zone_grid.json (recorded in game with
 /margin mapdump, converted by mapdump_to_grid.py).
 
 Each route is a loop through the densest stretch of the zone's spawn points. The page values it at the chosen
@@ -282,7 +282,7 @@ def main():
         if zone not in shapes:
             shapes[zone] = zm.outline(zone)
     out = {
-        "source": "Node spawn points: CMaNGOS classic-db (GPL-3.0). Zone map: recorded in WoW Forever. Routes: Margin.",
+        "source": "Node spawn points: VMaNGOS world database (GPL-2.0-or-later). Zone map: recorded in WoW Forever. Routes: Margin.",
         "speed_yards_per_second": MOUNT_SPEED,
         "nodes": {n: {"profession": v[0], "skill": v[1], "item": v[2], "yield": v[3]} for n, v in nodes.items()},
         "routes": routes,

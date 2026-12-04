@@ -18,7 +18,7 @@ def lua_string(text):
 
 
 def to_lua(data):
-    lines = ["-- Margin Tools farm routes, made by Margin (margintools.app) from CMaNGOS spawn data (GPL-3.0).",
+    lines = ["-- Margin Tools farm routes, made by Margin (margintools.app) from VMaNGOS spawn data (GPL).",
              "-- Do not edit: each release replaces it. Points are zone map coordinates (0-100), in route order;",
              "-- ni = the node at each point (index into MarginRouteNodes); mix = {item id, items per node gathered}."]
     node_names, node_index = [], {}

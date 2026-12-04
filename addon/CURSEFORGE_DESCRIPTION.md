@@ -22,7 +22,7 @@ Gather, skin, fish or farm mobs, and a small window shows your **gold per hour**
 - **Dungeon runs** are timed and saved (`/margin runs`), so you can compare which runs pay best.
 
 ## Farm routes, no other addons needed
-`/margin route` gives you a herb or ore loop for the zone you're in (64 routes in 36 zones):
+`/margin route` gives you a herb or ore loop for the zone you're in (73 routes in 38 zones):
 - A **gold arrow** that points to the next area, with its distance. Drag it anywhere; right-click to skip an area.
 - The **route on your minimap and world map** (works with OpenMap's seamless map too).
 - A route section in the gold window comparing **your gold per hour with the route's estimate**.
@@ -66,4 +66,4 @@ Margin Tools gets a **new price file every day** through CurseForge, so keep it 
 
 ---
 
-*Free and open source (GPL-3.0). Made by Suln for [Margin](https://margintools.app). Herb and ore spawn points come from CMaNGOS classic-db (GPL-3.0). Not affiliated with Blizzard Entertainment.*
+*Free and open source (GPL-3.0). Made by Suln for [Margin](https://margintools.app). Herb and ore spawn points come from the VMaNGOS world database (GPL). Not affiliated with Blizzard Entertainment.*

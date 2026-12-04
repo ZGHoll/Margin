@@ -44,12 +44,20 @@ Creature names and zones for "Drops from" entries come from the same sources abo
 
 NPC names in "Where to get it" link to the matching page in Wowhead's WoW Forever database (wowhead.com/forever). Margin only links to those pages; it does not copy or fetch any Wowhead content. Margin is not affiliated with or endorsed by Wowhead.
 
-## CMaNGOS classic-db (herb and ore spawn points for Farm routes)
+## VMaNGOS world database (herb and ore spawn points for Farm routes)
 
-`routes/node_spawns.json` (where herb and ore nodes can appear, and how often a spot has a node) is derived
-from the gameobject and pool tables of [CMaNGOS classic-db](https://github.com/cmangos/classic-db)
-(`ClassicDB_1_12_1_z2815`), licensed under the GNU GPL v3.0. The routes on the site and in Margin Tools are
-built from it, so they are shared under the same licence. Credit goes to the CMaNGOS contributors.
+Since 3 Dec 2026, `routes/node_spawns.json` (where herb and ore nodes can appear, and how often a spot has a node)
+is derived from the gameobject and pool tables of the [VMaNGOS](https://github.com/vmangos/core) world database
+(release `db_latest`), licensed under the GNU GPL v2.0 or (at your option) any later version, used here under
+the GPL v3.0. It replaced CMaNGOS classic-db for spawn points because classic-db has almost no Thorium veins.
+The routes on the site and in Margin Tools are built from it, so they are shared under the GPL v3.0. Credit goes
+to the VMaNGOS contributors (and the MaNGOS, Nostalrius and Elysium projects before them).
+`tools/vmangos_spawns.py` and the "VMaNGOS spawn data" workflow extract it.
+
+## CMaNGOS classic-db (dungeon loot; formerly spawn points)
+
+Until 3 Dec 2026 the spawn points came from [CMaNGOS classic-db](https://github.com/cmangos/classic-db)
+(`ClassicDB_1_12_1_z2815`, GNU GPL v3.0, `routes/extract_spawns.py`). Credit goes to the CMaNGOS contributors.
 World of Warcraft names and game data belong to Blizzard Entertainment. The zone map used to sort spawn points
 into zones was recorded in WoW Forever with Margin Tools (`/margin mapdump`).
 
