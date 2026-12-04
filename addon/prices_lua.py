@@ -69,7 +69,8 @@ def to_lua(data):
     # house is yours.
     lines.append("  ids = {")
     for key, ids in sorted((data.get("ids") or {}).items()):
-        lines.append(f"    [{lua_string(key)}] = \"{','.join(str(int(i)) for i in ids)}\",")
+        sigs = [str(i) for i in ids if all(part.isdigit() for part in str(i).split(":"))]
+        lines.append(f"    [{lua_string(key)}] = \"{','.join(sigs)}\",")
     lines.append("  },")
     lines.append("  realms = {")   # "Realm|Faction" -> house key, for picking the player's house by itself
     for key, house in sorted((data.get("realms") or {}).items()):
