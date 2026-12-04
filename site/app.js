@@ -2011,8 +2011,43 @@
     }
     return dungeonsPromise;
   }
+  // "Verified on Forever": what players' uploads have confirmed (verified.json, from the hourly update).
+  // Shown only once there's enough of it to mean something.
+  var verifiedPromise = null;
+  function loadVerified() {
+    if (!verifiedPromise) {
+      verifiedPromise = fetch("verified.json?v=" + (data.updated || Date.now()))
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; });
+    }
+    return verifiedPromise;
+  }
+  var VERIFY = { players: 5, runs: 3, runPlayers: 2, disenchants: 50, dePlayers: 3 };
+  function showVerifiedLine() {
+    loadVerified().then(function (v) {
+      var box = $("verifiedLine");
+      if (!box || !v || (v.players || 0) < VERIFY.players) return;
+      var parts = [];
+      var de = (v.disenchant || {}).total || 0;
+      var runs = 0;
+      Object.keys(v.dungeons || {}).forEach(function (k) { runs += v.dungeons[k].runs || 0; });
+      var spots = (v.spawns || {}).spots || 0;
+      if (de) parts.push(de.toLocaleString() + " disenchants");
+      if (runs) parts.push(runs.toLocaleString() + " dungeon runs");
+      if (spots) parts.push(spots.toLocaleString() + " spawn spots");
+      box.textContent = "";
+      box.appendChild(document.createTextNode("\u2713 Built with "));
+      box.appendChild(el("b", v.players.toLocaleString() + " Forever players"));
+      box.appendChild(document.createTextNode("' uploads" + (parts.length ? ": " + parts.join(", ") : "") + ". "));
+      var a = document.createElement("a");
+      a.href = "upload.html"; a.textContent = "Add yours";
+      box.appendChild(a);
+      box.hidden = false;
+    });
+  }
   function renderDungeons(s) {
-    loadDungeons().then(function (dj) {
+    Promise.all([loadDungeons(), loadVerified()]).then(function (got) {
+      var dj = got[0], vd = (got[1] && got[1].dungeons) || {};
       var box = $("dungeonsBody");
       box.textContent = "";
       if (!dj) { box.appendChild(note("The dungeon table fills in after the next hourly update. Check back soon.", "empty")); return; }
@@ -2025,6 +2060,11 @@
         var name = el("div");
         name.appendChild(el("div", r.d.name, "rname"));
         name.appendChild(el("div", r.d.mobs + " mobs · split " + r.players + (r.players === 1 ? " way (solo)" : " ways"), "rtier"));
+        var vr = vd[r.d.name];
+        if (vr && vr.runs >= VERIFY.runs && vr.players >= VERIFY.runPlayers) {
+          name.appendChild(el("div", "\u2713 " + vr.runs + " runs by " + vr.players + " Forever players" +
+            (vr.mins ? " \u00b7 " + Math.round(vr.mins) + " min each" : ""), "rtier verified"));
+        }
         var mins = r.d.minutes >= 60 ? Math.floor(r.d.minutes / 60) + "h " + (r.d.minutes % 60) + "m" : r.d.minutes + "m";
         var timeCell = el("span", "~" + mins);
         timeCell.setAttribute("data-sort-text", String(r.d.minutes).padStart(5, "0"));
@@ -2254,7 +2294,8 @@
   }
   function renderDisenchant(s) {
     var box = $("disenchantBody");
-    loadDisenchant().then(function (dj) {
+    Promise.all([loadDisenchant(), loadVerified()]).then(function (got) {
+      var dj = got[0], vde = (got[1] && got[1].disenchant) || {};
       box.textContent = "";
       if (!dj) { box.appendChild(note("Disenchant values fill in after the next hourly update. Check back soon.", "empty")); return; }
       var key = activeRuleset + ":" + s.house;
@@ -2272,6 +2313,11 @@
         strip.appendChild(x);
       });
       box.appendChild(strip);
+      if ((vde.total || 0) >= VERIFY.disenchants && (vde.players || 0) >= VERIFY.dePlayers) {
+        box.appendChild(el("p", "\u2713 Checked against " + vde.total.toLocaleString() + " Forever disenchants by " + vde.players + " players.", "rtier verified"));
+      } else {
+        box.appendChild(el("p", "Disenchant chances are WoW Classic's until players' Forever disenchants confirm them: upload yours to help.", "rtier"));
+      }
 
       box.appendChild(el("h2", "Cheaper than its disenchant", "group-h"));
       box.appendChild(note("Gear listed below the value of what it disenchants into: buy it, disenchant it, sell the materials. " +
@@ -2744,6 +2790,7 @@
       try { localStorage.setItem("margin-hide-tools-promo", "1"); } catch (e) { /* ignore */ }
     });
     showMapStrip();
+    showVerifiedLine();
     if ($("routeJump")) $("routeJump").addEventListener("click", function (e) {
       var b = document.querySelector('[data-section="routes"]');
       if (b) { e.preventDefault(); b.click(); window.scrollTo({ top: 0, behavior: "smooth" }); }

@@ -304,6 +304,10 @@
   .wowhead-tooltip:has(b.q5) > table { --tq: 255, 128, 0; }
   .wowhead-tooltip .whtt-tooltip-icon ins, .wowhead-tooltip .whtt-tooltip-icon del { border-radius: 6px; }
   .rtier { color: var(--faint); font-size: 0.78rem; }
+  .verified { color: var(--pos); }
+  .verified-line { margin: 8px auto 0; font-size: 0.85rem; color: var(--muted); text-align: center; }
+  .verified-line b { color: var(--pos); font-weight: 600; }
+  .verified-line a { color: var(--gold-hi); }
   .pos { color: var(--pos); font-weight: 600; }
   .neg { color: var(--neg); font-weight: 600; }
   .bar { height: 4px; border-radius: 2px; background: rgba(114, 214, 143, 0.18); margin-top: 5px; min-width: 90px; }
@@ -581,6 +585,7 @@
     <p id="heroText"><b>Margin</b> - crafting profits for WoW: Forever. Your hourly guide to the most profitable crafts. Pick a profession and your auction house, and the best recipes rise to the top.</p>
     <div class="hero-meta">
       <div id="updatedBox" class="status"><span class="dot"></span><span id="updated">Loading prices...</span></div>
+      <p id="verifiedLine" class="verified-line" hidden></p>
       <span class="syncnote" id="syncNote" hidden title="Prices are fetched about 3 minutes after Blizzard publishes each hourly auction snapshot."><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Synced 3 min after Blizzard</span>
       <a class="howlink" href="#about">How it works <span aria-hidden="true">&darr;</span></a>
     </div>
