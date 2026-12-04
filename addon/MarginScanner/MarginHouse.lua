@@ -146,10 +146,19 @@ MH.detected, MH.how, MH.seen = nil, nil, 0
 local listeners = {}
 function MH.onDetect(f) listeners[#listeners + 1] = f end
 
--- Once recognised from listings, the house is remembered for this server and faction (MarginScannerDB.myHouse),
--- so it stays confirmed after a reload, and every character there knows it.
+-- Once recognised from listings, the house is remembered (MarginScannerDB.myHouse) so it stays confirmed after a
+-- reload. WoW Forever gives addons no server name (players pick a ruleset), so it's kept per character
+-- ("Name|Faction"), or per server and faction where the game does name the server.
+local function charKey()
+  local realm = GetRealmName and GetRealmName() or ""
+  local faction = UnitFactionGroup and UnitFactionGroup("player") or nil
+  if not faction then return nil end
+  if realm ~= "" then return realm .. "|" .. faction end
+  local name = UnitName and UnitName("player") or nil
+  return name and ("@" .. name .. "|" .. faction) or nil
+end
 local function remember(house)
-  local d, key = db(), realmKey()
+  local d, key = db(), charKey()
   if not (d and key and house) then return end
   if type(d.myHouse) ~= "table" then d.myHouse = {} end
   d.myHouse[key] = house
@@ -164,7 +173,7 @@ end
 
 function MH.check()
   if MH.detected then return end
-  local d, key = db(), realmKey()
+  local d, key = db(), charKey()
   local saved = d and key and type(d.myHouse) == "table" and d.myHouse[key]
   if saved then setDetected(saved, "saved") return end
   local mine = MH.houseForMe()
@@ -173,7 +182,7 @@ end
 
 -- The house remembered for this character's server and faction (nil if never recognised here).
 function MH.remembered()
-  local d, key = db(), realmKey()
+  local d, key = db(), charKey()
   return d and key and type(d.myHouse) == "table" and d.myHouse[key] or nil
 end
 
