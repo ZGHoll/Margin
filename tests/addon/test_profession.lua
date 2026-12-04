@@ -1,6 +1,8 @@
 -- The profession window panel: the newer window (WoW: Forever) and the classic one.
 dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
 MarginScannerDB.gold.house = "1:113"
+-- normal prices at Gold Market: the cloak sells for 1g 20s; silk 15s a bolt, mana potion 4s; thread from a vendor 4s 50c
+MarginPrices.normal["1:113"] = MarginPrices.normal["1:113"] .. ",4326:12000,4305:1500,3827:400,7048:20000"
 
 -- newer window (ProfessionsFrame + C_TradeSkillUI)
 ProfessionsFrame = CreateFrame("Frame"); ProfessionsFrame:Show()
@@ -18,6 +20,28 @@ check("panel shows", P.shown)
 check("recipe name", P.name.text == "Long Silken Cloak", P.name.text)
 check("first material", P.rows[1].l.text == "4 \195\151 Bolt of Silk Cloth", P.rows[1].l.text)
 check("vendor reagent marked", tostring(P.rows[3].v.text):find("vendor") ~= nil, P.rows[3].v.text)
+check("vendor reagent priced", tostring(P.rows[3].v.text):find("4") ~= nil, P.rows[3].v.text)
+-- 12000 * 0.95 = 11400 sell, minus 4*1500 + 400 + 450 = 6850 materials: +4550 (45s 50c)
+local profit = MarginProfession.profitOf({ made = 4326, qty = 1, reagents = {
+  { id = 4305, qty = 4 }, { id = 3827, qty = 1 }, { id = 4291, qty = 1, vendor = true } } })
+check("profit per craft", profit == 4550, profit)
+check("profit shown", tostring(P.profit.text):find("45") ~= nil and tostring(P.profit.text):find("+", 1, true) ~= nil, P.profit.text)
+check("sells-for line", tostring(P.sub.text):find("Sells for") ~= nil, P.sub.text)
+-- best you can make: two known recipes, the second pays more
+C_TradeSkillUI.GetAllRecipeIDs = function() return { 3862, 3863 } end
+C_TradeSkillUI.GetRecipeInfo = function(rid) return { recipeID = rid, name = rid == 3862 and "Long Silken Cloak" or "Azure Silk Hood", learned = true } end
+local origSch = C_TradeSkillUI.GetRecipeSchematic
+C_TradeSkillUI.GetRecipeSchematic = function(rid)
+  if rid == 3863 then return { outputItemID = 7048, reagentSlotSchematics = { { reagentType = 1, quantityRequired = 2, reagents = { { itemID = 4305 } } } } } end
+  return origSch(rid)
+end
+GT = GT + 20
+local opened
+C_TradeSkillUI.OpenRecipe = function(rid) opened = rid end
+MarginProfession.refresh("modern")
+check("best you can make here", P.best.shown and tostring(P.best.text):find("Azure Silk Hood") ~= nil, P.best.text)
+P.show.scripts.OnClick(P.show)
+check("Show opens it", opened == 3863, opened)
 P.make:SetText("2"); P.make.scripts.OnTextChanged(P.make)
 MarginProfession.refresh("modern")
 check("Make 2 doubles amounts", P.rows[1].l.text == "8 \195\151 Bolt of Silk Cloth", P.rows[1].l.text)
