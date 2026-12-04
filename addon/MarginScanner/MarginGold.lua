@@ -890,13 +890,13 @@ MT.coins = function(c, short) return coins(c, short) end
 MT.clock = function(secs) return clock(secs) end
 MT.houseLabel = function() setup() return houseLabel() end
 -- Window size (Settings -/+ on the home screen, /margin size): one scale for every Margin Tools window, for big
--- screens like 1440p and 4K. Stored as db.scale, 0.8 to 1.6.
+-- screens like 1440p and 4K. Stored as db.scale, 0.7 to 2.
 local SCALED = { "MarginToolsHome", "MarginToolsGold", "MarginToolsArrow" }
 MT.sizeGrip = function(f) return sizeGrip(f) end
 MT.scale = function() setup() return db.scale or 1 end
 MT.setScale = function(v)
   setup()
-  v = math.floor(math.max(0.8, math.min(1.6, v)) * 10 + 0.5) / 10
+  v = math.floor(math.max(0.7, math.min(2, v)) * 100 + 0.5) / 100   -- smooth: any size from 70% to 200%
   db.scale = v ~= 1 and v or nil
   for _, name in ipairs(SCALED) do
     local f = _G[name]
@@ -957,7 +957,7 @@ function MT.command(cmd, rest)
     local cur = db.scale or 1
     local v = a == "+" and cur + 0.1 or a == "-" and cur - 0.1 or (tonumber(a) and (tonumber(a) > 5 and tonumber(a) / 100 or tonumber(a)))
     if v then MT.setScale(v) end
-    say(string.format("window size %d%%. /margin size 120 (from 80 to 160), or drag the bottom-right corner of a window.",
+    say(string.format("window size %d%%. /margin size 120 (from 70 to 200), or drag the bottom-right corner of a window.",
       math.floor((db.scale or 1) * 100 + 0.5)))
     return true
   end
