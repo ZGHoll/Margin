@@ -189,7 +189,7 @@ end
 
 local sectionButtons = {}   -- section -> buttons shown under its text
 local shopRows, shopH, shopSig = {}, 0, ""   -- shopping list rows (plain tables: { f, name, count, go, id })
-local ROW_H, MAX_ROWS = 20, 10
+local ROW_H, MAX_ROWS = 25, 10   -- row buttons are 18 high plus a 1px edge: 25 leaves a clear gap
 local function shopRow(sct, i)
   if shopRows[i] then return shopRows[i] end
   local r = {}
@@ -204,8 +204,17 @@ local function shopRow(sct, i)
   r.buy = goldButton(r.f, "Buy", function() if r.id and MarginShop then MarginShop.buy(r.id) end end)
   r.buy:SetHeight(18)
   r.buy:SetPoint("RIGHT", r.f, "RIGHT", 0, 0)
+  r.buy.text:SetFontObject(GameFontNormalSmall)
+  r.buy.text:SetTextColor(0.06, 0.04, 0.01)
+  r.buy.text:SetShadowOffset(0, 0)
+  r.buy:SetLabel("Buy ")
+  r.buy:SetLabel("Buy")
   r.go = goldButton(r.f, "Search", function() if r.id and MarginShop then MarginShop.search(r.id) end end, true)
   r.go:SetHeight(18)
+  r.go.text:SetFontObject(GameFontNormalSmall)
+  r.go.text:SetTextColor(0.95, 0.86, 0.6)
+  r.go:SetLabel("Search ")
+  r.go:SetLabel("Search")
   -- the count sits left of the buttons with a clear gap, and the name takes what's left
   r.place = function(withBuy, withSearch)
     r.go:ClearAllPoints()
