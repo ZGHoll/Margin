@@ -1501,19 +1501,24 @@ def build_addon_prices(results, ruleset_names, gather, updated):
     for house, rows in per.items():
         rows.sort(reverse=True)
         normal[house] = {item: copper for _, item, copper in rows[:4000]}
-    # Auction ID fingerprints: an auction ID belongs to one house only, so recent listings of the busiest items let
-    # the addon recognise a player's house as soon as they look at one of those items at the auction house (WoW
-    # Forever has the modern auction house, which shows addons each listing's auction ID). The newest 12 of the 25
-    # busiest items per house.
+    # Auction ID fingerprints: an auction ID belongs to one house only, so listings of the busiest items let the
+    # addon recognise a player's house as soon as they look at one of those items at the auction house (WoW Forever
+    # has the modern auction house, which shows addons each listing's auction ID). The auction house lists the
+    # cheapest first, so per item: the 15 cheapest listings each (what a player sees at the top) and the 5 newest
+    # (still listed longest), for the 40 busiest items per house.
     fingerprints = {}
     for house, rows in (ADDON_LISTINGS or {}).items():
         if house not in prices:
             continue
         by_item = {}
         for row in rows:
-            by_item.setdefault(int(row[1]), []).append(int(row[0]))
-        busiest = sorted(by_item.items(), key=lambda kv: -len(kv[1]))[:25]
-        fingerprints[house] = sorted({a for _, auction_ids in busiest for a in sorted(auction_ids)[-12:] if a})
+            by_item.setdefault(int(row[1]), []).append((int(row[3]) / max(int(row[2]), 1), int(row[0])))
+        busiest = sorted(by_item.items(), key=lambda kv: -len(kv[1]))[:40]
+        picked = set()
+        for _, listed in busiest:
+            picked.update(a for _, a in sorted(listed)[:15])
+            picked.update(sorted(a for _, a in listed)[-5:])
+        fingerprints[house] = sorted(a for a in picked if a)
     save_json(SITE_DIR / "addon-prices.json", {"updated": updated, "houses": houses, "prices": prices,
                                                  "smelting": smelting, "realms": realm_map,
                                                  "best": {k: v for k, v in best.items() if k in prices},
