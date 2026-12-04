@@ -1,14 +1,14 @@
-## Margin Tools 1.4.6
+## Margin Tools 1.4.7
 
-- **New: Margin Tools at the auction house.** A navy panel to the right of the auction house window:
-  - **Your auction house, recognised.** Click **Copper Ore** or **Runecloth** in the panel once and Margin Tools checks the listings and confirms which auction house you're at (shown as "Horde · Gold Market"). It's remembered for that character after that.
-  - **Deal tags.** Listings well under their normal price at your house get a green row and a "-38%" tag, and the panel counts the deals on the page.
-  - **Pricing help when you sell.** What the item usually sells for at your house and the cheapest listed now. If your price is far under normal, it warns you and a one-click button fills in a fair price.
-  - **Normal prices on tooltips** while the auction house is open: "Margin: usually 1g 52s each at Gold Market".
-  - Resize it by dragging its corner (it follows your Margin Tools window size). /margin ah off hides it.
-- **Auction houses have names now:** Gold, Silver, Copper and Iron Market, the same on margintools.app ("Horde · Gold Market"). No more house numbers.
-- The daily price file now carries normal prices for the items that trade at each house, so deals and pricing help work everywhere.
+- **New: shopping lists from margintools.app.** Pick a craft on the site (open its details, choose how many) or build a Shopping list there, and press **Send to Margin Tools**. In game, paste it:
+  - **At the auction house:** a paste window sits under the Margin Tools panel. Paste and press Add.
+  - **Anywhere:** `/margin list`, or **Paste list** on the home screen.
+- **Shopping at the auction house.** The panel lists every material with how many you have (bags count) out of what you need:
+  - **Search** opens the item's listings and fills in the quantity you still need.
+  - **Buy** (cloth, ore, herbs and other materials): shows the total for what you still need, then **Confirm** buys it. If the price is far over normal, it warns you first.
+  - Clicks made while a search is still out wait their turn instead of getting lost.
+  - The list stays until everything's bought (it clears when you close the auction house) or you clear it.
+- **Home screen:** a Shopping list tile, and your auction house now sits in the title bar next to the name (click it to change).
+- The auction house panel now lines up with the top of the auction house window.
 
-Still here: disenchant values on tooltips (hold Shift), the home screen with Today's best, farm routes for 38 zones with the gold arrow, and gold per hour.
-
-Help map the Riverglades, Mount Hyjal and Shen'dralas: gather there, /reload, and upload your MarginScanner.lua at margintools.app/upload.html.
+Still here: deal tags and pricing help at the auction house, disenchant values on tooltips, Today's best, farm routes for 38 zones with the gold arrow, and gold per hour.

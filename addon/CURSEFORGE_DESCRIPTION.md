@@ -1,8 +1,8 @@
-# CurseForge page: Margin Tools (for 1.4.4)
+# CurseForge page: Margin Tools (for 1.4.7)
 
 **Summary line** (the short one under the name, max 128 characters):
 
-> Gold per hour at real prices, deals and pricing help at the auction house, farm routes with a gold arrow, and disenchant values.
+> Gold per hour at real prices, shopping lists and deals at the auction house, farm routes with a gold arrow, disenchant values.
 
 ---
 
@@ -11,7 +11,7 @@
 Type **/margin**, or click the minimap button.
 
 ## Home screen
-Everything in one place: your gold per hour, farm routes for the zone you're in, your dungeon runs, your auction house, and every setting as an on/off switch.
+Everything in one place: your auction house, your gold per hour, farm routes for the zone you're in, your dungeon runs, your shopping list, and every setting as an on/off switch.
 
 **Today's best** sits at the top: the most profitable **craft, market flip, dungeon and farm route** at your auction house today. You also get it as one line in chat when you log in. Start the route with one click.
 
@@ -43,6 +43,12 @@ A Margin Tools panel sits to the right of the auction house window:
 - **Pricing help when you sell:** what the item usually sells for and the cheapest listed now. Undercutting by a lot? It warns you, and one click fills in a fair price.
 - **Normal prices on tooltips:** "Margin: usually 1g 52s each at Gold Market".
 
+## Shopping lists from margintools.app
+Pick a craft on **[margintools.app](https://margintools.app)** (or fill its Shopping list) and press **Send to Margin Tools**. Paste it in the window under the auction house panel, or with `/margin list`, and Margin Tools lists every material with what you have and what you still need:
+- **Search** opens the item's listings with the quantity you need already filled in.
+- **Buy** shows the total for what's still missing, and **Confirm** buys it. It warns you first if the price is far over normal.
+- The list stays until everything's bought, and it's on the home screen too.
+
 ## Help map the new zones
 The **Riverglades, Mount Hyjal and Shen'dralas** have no farm routes yet, because no database has their herb and ore spawns. Margin Tools notes where you gather (on by default; `/margin nodes off` stops it). Gather there, `/reload`, and upload your file at **[margintools.app/upload.html](https://margintools.app/upload.html)**. Each zone gets a route for everyone once players record about 40 spawn spots. You can watch the progress on margintools.app.
 
@@ -63,6 +69,7 @@ Uploads also keep Margin's vendor prices, recipe skill levels and dungeon number
 | `/margin runs` | Your dungeon runs |
 | `/margin de on / off / full` | Disenchant value on tooltips |
 | `/margin ah on / off` | The auction house panel |
+| `/margin list` | Paste a shopping list from margintools.app |
 | `/margin size 120` | Window size (70 to 200) |
 | `/margin help` | All commands |
 

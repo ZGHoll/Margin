@@ -4,7 +4,10 @@ Margin (formerly Crafter's Ledger) is a free WoW: Forever crafting-profit site b
 Newest changes first. Nothing here is ever deleted; later entries note when something changed again.
 
 ## 4 Dec 2026
-- Margin Tools 1.4.6 (ready, waiting for the go-ahead): auction house panel (house recognised with one click, deal tags, pricing help when selling, normal prices on tooltips), market names, normal prices and auction ID fingerprints in the daily price file.
+- Margin Tools 1.4.7 (ready, waiting for the go-ahead): shopping lists from the site (Send to Margin Tools on craft details and the Shopping list tab; /margin list, paste window at the auction house), Search, Buy with Confirm, auto-filled quantity, home screen Shopping list tile, auction house in the home title bar.
+- Item tooltips like in game on the site (Wowhead's tooltip script): craft names and icons, reagents, shopping list and dungeon drops, in a rounded box with a quality-colour glow.
+- Margin Tools 1.4.6 released (CurseForge file 10042361).
+- Margin Tools 1.4.6: auction house panel (house recognised with one click, deal tags, pricing help when selling, normal prices on tooltips), market names, normal prices and auction ID fingerprints in the daily price file.
 - Auction houses are named by market on the site: Gold, Silver, Copper and Iron Market ("Horde · Gold Market"); the "pick your server" list is gone (Forever has no servers players know, and gives addons no server name).
 - Routes got their own tab; sell-speed tags on crafts; publish fixes (site deploys take prices from the newest hourly run; only main publishes).
 
