@@ -1490,9 +1490,13 @@ def build_addon_prices(results, ruleset_names, gather, updated):
     now_t = int(time.time())
     market = (load_json(MARKET_FILE, {}) or {}).get("items") or {}
     per = {}
+    # Gear with random suffixes ("of the Eagle") has a normal price per version; its plain item ID would mix them,
+    # so items with versions get no normal price at all (no misleading deal tags on suffixed gear).
+    versioned = {mkey.rpartition(":")[0] + ":" + mkey.rpartition(":")[2].split("~")[0]
+                 for mkey in market if "~" in mkey.rpartition(":")[2]}
     for mkey, entry in market.items():
         house, _, item = mkey.rpartition(":")
-        if "~" in item or house not in prices:
+        if "~" in item or house not in prices or f"{house}:{item}" in versioned:
             continue
         typical, count, first, avg = entry[0], entry[1], entry[2], entry[3]
         if count < 24 or now_t - first < 2 * 86400 or avg < 2 or typical < 100:

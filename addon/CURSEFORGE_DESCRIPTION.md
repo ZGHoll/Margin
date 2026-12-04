@@ -2,7 +2,7 @@
 
 **Summary line** (the short one under the name, max 128 characters):
 
-> Gold per hour at real auction prices, farm routes with a gold arrow, disenchant values on tooltips, and today's best gold.
+> Gold per hour at real prices, deals and pricing help at the auction house, farm routes with a gold arrow, and disenchant values.
 
 ---
 
@@ -36,8 +36,12 @@ Hover any green, blue or purple weapon or armour:
 
 Hold **Shift** for the full list: every material with its chance, disenchanting against the vendor price, and the Enchanting skill needed. *(Chances are WoW Classic's tables until players' recorded disenchants confirm them for Forever.)*
 
-## Your auction house
-Pick yours with **one click** on the home screen: just your faction's houses, busiest first. While you browse the auction house, Margin Tools notes a few listing numbers with your server's name. Once players upload them, Margin knows which house belongs to which server and **picks yours automatically** for everyone.
+## At the auction house
+A Margin Tools panel sits to the right of the auction house window:
+- **Your auction house, recognised.** Click **Copper Ore** or **Runecloth** once and Margin Tools checks the listings and confirms which auction house you're at, shown as a market name like **"Horde · Gold Market"** (the same names as margintools.app). Remembered after that.
+- **Deal tags:** listings well under their normal price at your house get a green row and a "-38%" tag.
+- **Pricing help when you sell:** what the item usually sells for and the cheapest listed now. Undercutting by a lot? It warns you, and one click fills in a fair price.
+- **Normal prices on tooltips:** "Margin: usually 1g 52s each at Gold Market".
 
 ## Help map the new zones
 The **Riverglades, Mount Hyjal and Shen'dralas** have no farm routes yet, because no database has their herb and ore spawns. Margin Tools notes where you gather (on by default; `/margin nodes off` stops it). Gather there, `/reload`, and upload your file at **[margintools.app/upload.html](https://margintools.app/upload.html)**. Each zone gets a route for everyone once players record about 40 spawn spots. You can watch the progress on margintools.app.
@@ -58,6 +62,7 @@ Uploads also keep Margin's vendor prices, recipe skill levels and dungeon number
 | `/margin house` | Choose your auction house |
 | `/margin runs` | Your dungeon runs |
 | `/margin de on / off / full` | Disenchant value on tooltips |
+| `/margin ah on / off` | The auction house panel |
 | `/margin size 120` | Window size (70 to 200) |
 | `/margin help` | All commands |
 

@@ -1,9 +1,14 @@
-## Margin Tools 1.4.5
+## Margin Tools 1.4.6
 
-- **9 new farm routes, 73 in all.** Ore routes for **Eastern Plaguelands, Western Plaguelands, Felwood, Un'Goro Crater, Burning Steppes and Silithus**, and herb routes for **Blasted Lands, Searing Gorge and Silithus**. Routes now use the VMaNGOS spawn database, which has the Thorium veins (including Ooze Covered ones) that the old data was missing. Route estimates are updated to match.
-- **New minimap button icon:** the gold target, matching margintools.app.
-- **Clearer price age:** the home screen now says "Prices updated today", "yesterday" or "3 days ago" instead of a date.
+- **New: Margin Tools at the auction house.** A navy panel to the right of the auction house window:
+  - **Your auction house, recognised.** Click **Copper Ore** or **Runecloth** in the panel once and Margin Tools checks the listings and confirms which auction house you're at (shown as "Horde · Gold Market"). It's remembered for that character after that.
+  - **Deal tags.** Listings well under their normal price at your house get a green row and a "-38%" tag, and the panel counts the deals on the page.
+  - **Pricing help when you sell.** What the item usually sells for at your house and the cheapest listed now. If your price is far under normal, it warns you and a one-click button fills in a fair price.
+  - **Normal prices on tooltips** while the auction house is open: "Margin: usually 1g 52s each at Gold Market".
+  - Resize it by dragging its corner (it follows your Margin Tools window size). /margin ah off hides it.
+- **Auction houses have names now:** Gold, Silver, Copper and Iron Market, the same on margintools.app ("Horde · Gold Market"). No more house numbers.
+- The daily price file now carries normal prices for the items that trade at each house, so deals and pricing help work everywhere.
 
-Still here from 1.4.4: disenchant value on item tooltips (hold Shift for the full list), the home screen with Today's best, one-click house picker, resizable windows, and farm routes by area with the gold arrow, minimap and world map.
+Still here: disenchant values on tooltips (hold Shift), the home screen with Today's best, farm routes for 38 zones with the gold arrow, and gold per hour.
 
 Help map the Riverglades, Mount Hyjal and Shen'dralas: gather there, /reload, and upload your MarginScanner.lua at margintools.app/upload.html.

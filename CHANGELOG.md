@@ -3,6 +3,11 @@
 Margin (formerly Crafter's Ledger) is a free WoW: Forever crafting-profit site by Suln, live at https://margintools.app (suln.live until 2 Dec 2026, and it still forwards there).
 Newest changes first. Nothing here is ever deleted; later entries note when something changed again.
 
+## 4 Dec 2026
+- Margin Tools 1.4.6 (ready, waiting for the go-ahead): auction house panel (house recognised with one click, deal tags, pricing help when selling, normal prices on tooltips), market names, normal prices and auction ID fingerprints in the daily price file.
+- Auction houses are named by market on the site: Gold, Silver, Copper and Iron Market ("Horde · Gold Market"); the "pick your server" list is gone (Forever has no servers players know, and gives addons no server name).
+- Routes got their own tab; sell-speed tags on crafts; publish fixes (site deploys take prices from the newest hourly run; only main publishes).
+
 ## 3 Dec 2026
 - Margin Tools 1.4.5: 9 new farm routes (73 in 38 zones) from the VMaNGOS spawn database, new minimap icon, "Prices updated today/yesterday/N days ago".
 - Farm routes now come from the VMaNGOS world database (GPL-2.0-or-later): CMaNGOS classic-db had almost no Thorium veins, so Eastern Plaguelands, Felwood, Un'Goro and other high-level zones had no ore routes.

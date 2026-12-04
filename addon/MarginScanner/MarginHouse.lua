@@ -4,10 +4,9 @@
 --   1. Listings you look at. Every auction ID belongs to one house only. The daily price file carries a few hundred
 --      recent auction IDs per house (MarginPrices.ids) for the busiest items (ore, herbs, cloth...); the first one
 --      you see when you click into an item tells Margin Tools your house.
---   2. Your server. It also notes a few auction IDs with your server's name and faction. When you upload your file,
---      Margin matches them with its hourly data and learns which house belongs to which server, for everyone
---      (MarginPrices.realms).
--- Nothing else about the listings is kept, and nothing leaves your computer unless you upload your file.
+--   2. A house recognised before is remembered per character (WoW Forever gives addons no server name, so houses
+--      can't be matched to servers).
+-- Nothing about the listings is kept.
 
 local MH = {}
 MarginHouse = MH
@@ -212,8 +211,5 @@ ev:SetScript("OnEvent", function(_, event, a1)
     elseif event == "COMMODITY_SEARCH_RESULTS_UPDATED" then return fromCommoditySearch(a1)
     else return fromOwned() end
   end)
-  if ok and ids then
-    note(ids)
-    match(ids)
-  end
+  if ok and ids then match(ids) end   -- (no server notes: WoW Forever gives addons no server name)
 end)
