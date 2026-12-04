@@ -25,6 +25,7 @@ local route, idx, loops, startedAt
 local section, floater, mini, worldLayer, tomtomUid
 local sizes = {}                   -- map id -> { width, height } in yards
 local worldDots, worldLines = {}, {}
+local drawWorld                    -- defined with the world map pieces below
 
 local function say(msg)
   DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. msg)
@@ -115,6 +116,35 @@ local function guidance()
     rel = ((-bearing) - facing + math.pi) % TWO_PI - math.pi
   end
   return dist, compass, rel
+end
+
+-- Yards from you to route point i (nil when you're not in the route's zone).
+local function yardsTo(i)
+  local map, px, py = playerPos()
+  local size = mapSize(route.map)
+  if not (px and size and map == route.map) then return nil end
+  local x, y = point(i)
+  local e, s = (x / 100 - px) * size[1], (y / 100 - py) * size[2]
+  return math.sqrt(e * e + s * s)
+end
+
+-- Grabbing herbs you see on the minimap pulls you off the route. If a point a little further along is now clearly
+-- closer than the one the arrow shows, jump ahead to it instead of sending you back.
+local LOOK_AHEAD = 8
+local function catchUp()
+  local here = yardsTo(idx)
+  if not here or here <= ARRIVE_YARDS then return end
+  local n, best, bestD = count(), nil, here - 40
+  for k = 1, math.min(LOOK_AHEAD, n - 1) do
+    local i = (idx - 1 + k) % n + 1
+    local d = yardsTo(i)
+    if d and d < bestD then best, bestD = i, d end
+  end
+  if best then
+    if best < idx then loops = loops + 1 end
+    idx = best
+    drawWorld()
+  end
 end
 
 local function turnWords(rel)
@@ -361,7 +391,7 @@ local function updateMini(px, py)
 end
 
 -- ---------------------------------------------------------------- B: the route on the world map
-local function drawWorld()
+function drawWorld()
   if not (worldLayer and WorldMapFrame and WorldMapFrame.GetMapID) then return end
   local show = route and WorldMapFrame:IsShown() and WorldMapFrame:GetMapID() == route.map
   worldLayer:SetShown(show and true or false)
@@ -452,6 +482,7 @@ end
 
 function MR.update()
   if not route then return end
+  catchUp()
   local dist, compass, rel = guidance()
   local map, px, py = playerPos()
   local n = count()
