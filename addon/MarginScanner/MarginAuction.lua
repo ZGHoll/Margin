@@ -137,6 +137,13 @@ local function buildStrip()
   s.title:SetText("MARGIN TOOLS")
   s.house = section(s, "YOUR AUCTION HOUSE")
   s.yes = goldButton(s.house, "Use it", function() MA.useIt() end)
+  -- One-click checks: search a busy item so Margin Tools can match its listings with this house.
+  s.checks = {}
+  for i, item in ipairs({ { 2770, "Copper Ore" }, { 14047, "Runecloth" } }) do
+    s.checks[i] = goldButton(s.house, item[2], function()
+      if MarginHouse and MarginHouse.searchFor then MarginHouse.searchFor(item[1]) end
+    end, true)
+  end
   s.no = goldButton(s.house, "Not mine", function() MA.notMine() end, true)
   s.sell = section(s, "SELLING")
   s.use = goldButton(s.sell, "Use", function() MA.useSuggested() end)
@@ -244,11 +251,13 @@ function MA.refresh()
     hs.body:SetText(GREENC .. "\226\156\147|r " .. GOLDC .. houseName(house) .. "|r\n" .. GREYC ..
       (MarginHouse.how == "server" and "Matched from your server." or "Recognised from its listings.") .. "|r")
   elseif state == "using" then
-    hs.body:SetText(GOLDC .. houseName(house) .. "|r\n" .. GREYC ..
-      "Click into something busy, like an ore or herb, to confirm it's this one.|r")
+    hs.body:SetText(GOLDC .. houseName(house) .. "|r\n" .. GREYC .. "Not confirmed yet. Check it with one click:|r")
+    sectionButtons[hs] = { s.checks[1], s.checks[2] }
   else
-    hs.body:SetText(GREYC .. "Click into something busy, like an ore or herb, and Margin Tools will recognise this auction house.|r")
+    hs.body:SetText(GREYC .. "Check which auction house this is with one click:|r")
+    sectionButtons[hs] = { s.checks[1], s.checks[2] }
   end
+  for _, b in ipairs(s.checks) do b:SetShown(sectionButtons[hs] ~= nil and sectionButtons[hs][1] == s.checks[1]) end
   hs:Show()
   -- selling
   local ss = s.sell
@@ -440,6 +449,9 @@ function MA.command(rest)
       tostring(strip ~= nil), tostring(strip and strip:IsShown()), tostring(mode)))
     say(string.format("house %s, recognised %s (%s), fingerprints %d, auction IDs seen %s, server %s",
       tostring(d.house), tostring(MH.detected), tostring(MH.how), n, tostring(MH.seen), tostring(MH.houseForMe and MH.houseForMe())))
+    local fp = MarginPrices and MarginPrices.ids and MarginPrices.ids[d.house or ""]
+    say("IDs seen here: " .. table.concat(MH.lastIds or {}, ", ") .. " · in the price file for this house: " ..
+      tostring(fp and fp:sub(1, 30)) .. "...")
     if MA.lastError then say("last error: " .. tostring(MA.lastError)) end
     return
   end

@@ -113,6 +113,15 @@ local function fromBrowse()
   end
 end
 
+-- One click "check": search the auction house for a busy item, so its listings can be matched.
+function MH.searchFor(itemID)
+  local AH = C_AuctionHouse
+  if not (AH and AH.SendSearchQuery and AH.MakeItemKey) then return false end
+  local sorts = { { sortOrder = (Enum and Enum.AuctionHouseSortOrder and Enum.AuctionHouseSortOrder.Price) or 0, reverseSort = false } }
+  AH.SendSearchQuery(AH.MakeItemKey(itemID), sorts, false)
+  return true
+end
+
 -- The house for this character from the price file's server list (MarginPrices.realms["Realm|Faction"] = "1:113").
 function MH.houseForMe()
   local key = realmKey()
@@ -140,6 +149,7 @@ end
 
 local function match(ids)
   MH.seen = MH.seen + #ids
+  if #ids > 0 then MH.lastIds = { ids[1], ids[2], ids[3] } end
   local map, votes = fingerprints(), {}
   for _, id in ipairs(ids) do
     local house = map[id]
