@@ -2023,6 +2023,15 @@
     return verifiedPromise;
   }
   var VERIFY = { players: 5, runs: 3, runPlayers: 2, disenchants: 50, dePlayers: 3 };
+  // A small green check with its details on hover (and on focus, for keyboards and taps).
+  function verifiedMark(text) {
+    var m = el("span", "\u2713", "vmark");
+    m.setAttribute("aria-label", text);
+    m.tabIndex = 0;
+    m.addEventListener("click", function (e) { e.stopPropagation(); m.classList.toggle("open"); });
+    m.appendChild(el("span", text, "vtip"));
+    return m;
+  }
   function showVerifiedLine() {
     loadVerified().then(function (v) {
       var box = $("verifiedLine");
@@ -2058,13 +2067,13 @@
         { label: "Worth per clear", num: true, hideSm: true }, { label: "Each player", num: true, hideSm: true }, { label: "Gold per hour (each)", num: true }]);
       rows.forEach(function (r) {
         var name = el("div");
-        name.appendChild(el("div", r.d.name, "rname"));
-        name.appendChild(el("div", r.d.mobs + " mobs · split " + r.players + (r.players === 1 ? " way (solo)" : " ways"), "rtier"));
         var vr = vd[r.d.name];
-        if (vr && vr.runs >= VERIFY.runs && vr.players >= VERIFY.runPlayers) {
-          name.appendChild(el("div", "\u2713 " + vr.runs + " runs by " + vr.players + " Forever players" +
-            (vr.mins ? " \u00b7 " + Math.round(vr.mins) + " min each" : ""), "rtier verified"));
-        }
+        var vtext = vr && vr.runs >= VERIFY.runs && vr.players >= VERIFY.runPlayers ?
+          vr.runs + " runs by " + vr.players + " Forever players" + (vr.mins ? " \u00b7 " + Math.round(vr.mins) + " min each" : "") : "";
+        var nameLine = el("div", r.d.name, "rname");
+        if (vtext) nameLine.appendChild(verifiedMark("Verified on Forever: " + vtext));
+        name.appendChild(nameLine);
+        name.appendChild(el("div", r.d.mobs + " mobs · split " + r.players + (r.players === 1 ? " way (solo)" : " ways"), "rtier"));
         var mins = r.d.minutes >= 60 ? Math.floor(r.d.minutes / 60) + "h " + (r.d.minutes % 60) + "m" : r.d.minutes + "m";
         var timeCell = el("span", "~" + mins);
         timeCell.setAttribute("data-sort-text", String(r.d.minutes).padStart(5, "0"));
@@ -2077,6 +2086,7 @@
           var dtr = el("tr", null, "route-detail-row");
           var td = el("td");
           td.colSpan = 6;
+          if (vtext) td.appendChild(el("p", "\u2713 Verified on Forever: " + vtext + ".", "hint verified"));
           td.appendChild(el("p", "Per clear: drops sold at auction " + formatGold(r.ah / 10000) + " · vendor and soulbound items " +
             formatGold(r.vendor / 10000) + " · gold from mobs " + formatGold(r.gold / 10000) + ".", "hint"));
           var dt = makeTable([{ label: "Most valuable drops" }, { label: "Per clear", num: true }, { label: "Worth", num: true }]);
@@ -2304,7 +2314,11 @@
       var res = disenchantRows(dj, key, cut, s.dSearch, s.dSkill);
       if (!res) { box.appendChild(note("No disenchant values for this auction house yet. They appear after the next hourly update.", "empty")); return; }
       var strip = el("div", null, "panel de-mats");
-      strip.appendChild(el("div", "Enchanting materials at this house (cheapest 20% of listings)", "rtier"));
+      var stripHead = el("div", "Enchanting materials at this house (cheapest 20% of listings)", "rtier");
+      if ((vde.total || 0) >= VERIFY.disenchants && (vde.players || 0) >= VERIFY.dePlayers) {
+        stripHead.appendChild(verifiedMark("Verified on Forever: checked against " + vde.total.toLocaleString() + " disenchants by " + vde.players + " players"));
+      }
+      strip.appendChild(stripHead);
       res.mats.forEach(function (m) {
         var x = el("span", null, "de-mat");
         x.appendChild(el("span", m.name, "q" + m.quality));
@@ -2313,11 +2327,6 @@
         strip.appendChild(x);
       });
       box.appendChild(strip);
-      if ((vde.total || 0) >= VERIFY.disenchants && (vde.players || 0) >= VERIFY.dePlayers) {
-        box.appendChild(el("p", "\u2713 Checked against " + vde.total.toLocaleString() + " Forever disenchants by " + vde.players + " players.", "rtier verified"));
-      } else {
-        box.appendChild(el("p", "Disenchant chances are WoW Classic's until players' Forever disenchants confirm them: upload yours to help.", "rtier"));
-      }
 
       box.appendChild(el("h2", "Cheaper than its disenchant", "group-h"));
       box.appendChild(note("Gear listed below the value of what it disenchants into: buy it, disenchant it, sell the materials. " +
@@ -2790,7 +2799,6 @@
       try { localStorage.setItem("margin-hide-tools-promo", "1"); } catch (e) { /* ignore */ }
     });
     showMapStrip();
-    showVerifiedLine();
     if ($("routeJump")) $("routeJump").addEventListener("click", function (e) {
       var b = document.querySelector('[data-section="routes"]');
       if (b) { e.preventDefault(); b.click(); window.scrollTo({ top: 0, behavior: "smooth" }); }

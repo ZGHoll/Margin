@@ -305,6 +305,11 @@
   .wowhead-tooltip .whtt-tooltip-icon ins, .wowhead-tooltip .whtt-tooltip-icon del { border-radius: 6px; }
   .rtier { color: var(--faint); font-size: 0.78rem; }
   .verified { color: var(--pos); }
+  .vmark { position: relative; display: inline-block; margin-left: 6px; color: var(--pos); font-size: 0.8em; font-weight: 700; cursor: help; }
+  .vmark .vtip { display: none; position: absolute; left: -10px; top: calc(100% + 6px); z-index: 20; width: max-content; max-width: 240px;
+    padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(114, 214, 143, 0.45); background: var(--panel); color: var(--text); font-size: 0.78rem; font-weight: 400; white-space: normal; }
+  .vmark:hover .vtip, .vmark:focus .vtip, .vmark.open .vtip { display: block; }
+  .vmark:focus { outline: none; }
   .verified-line { margin: 8px auto 0; font-size: 0.85rem; color: var(--muted); text-align: center; }
   .verified-line b { color: var(--pos); font-weight: 600; }
   .verified-line a { color: var(--gold-hi); }
