@@ -67,7 +67,10 @@ def to_lua(data):
 
 def load(source):
     if source.startswith("http"):
-        request = urllib.request.Request(source, headers={"User-Agent": "margin-release"})
+        # Ask past the site's cache for the newest file (GitHub Pages caches files for up to 10 minutes).
+        import time
+        url = source + ("&" if "?" in source else "?") + f"t={int(time.time())}"
+        request = urllib.request.Request(url, headers={"User-Agent": "margin-release", "Cache-Control": "no-cache"})
         with urllib.request.urlopen(request, timeout=60) as response:
             return json.load(response)
     return json.loads(Path(source).read_text(encoding="utf-8"))
