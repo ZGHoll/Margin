@@ -402,6 +402,12 @@
   .route-map { width: 100%; aspect-ratio: 3 / 2; background: var(--bg1); border: 1px solid var(--line); border-radius: 10px; }
   .route-map .land { fill: var(--panel2); }
   .route-map .path { fill: none; stroke: var(--gold); stroke-width: 0.5; stroke-linejoin: round; }
+  .routejump { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 22px; padding: 12px 16px; border: 1px solid rgba(214, 178, 106, 0.45); border-radius: 12px; background: linear-gradient(180deg, rgba(214, 178, 106, 0.1), rgba(214, 178, 106, 0.03)); color: var(--muted); text-decoration: none; font-size: 0.92rem; }
+  .routejump:hover { border-color: var(--gold); }
+  .routejump > svg { width: 24px; height: 24px; color: var(--gold); flex: none; }
+  .routejump > span:nth-of-type(1) { flex: 1; min-width: 200px; }
+  .routejump b { color: var(--text); }
+  .routejump .rj-go { font-weight: 700; color: var(--gold-hi); white-space: nowrap; }
   .mapstrip { max-width: 860px; margin: 14px auto 0; text-align: left; box-sizing: border-box; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 16px; border: 1px solid rgba(143, 214, 255, 0.35); border-radius: 12px; background: linear-gradient(180deg, rgba(143, 214, 255, 0.07), rgba(143, 214, 255, 0.02)); }
   .mapstrip[hidden] { display: none; }
   .mapstrip > svg { width: 26px; height: 26px; color: #8fd6ff; flex: none; }
@@ -733,7 +739,12 @@
   </div>
 
   <div id="sec-gathering" class="section" hidden>
-    <div class="toolbar four gtools" style="margin-top:22px">
+    <a class="routejump" href="#routesWrap" id="routeJump">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l8-3 10 3 8-3v19l-8 3-10-3-8 3z"/><path d="M11 5v19M21 8v19"/></svg>
+      <span><b>Looking to farm a zone?</b> Herb and ore routes with maps, ranked by gold per hour, are further down this page.</span>
+      <span class="rj-go">Find the routes <span aria-hidden="true">&darr;</span></span>
+    </a>
+    <div class="toolbar four gtools" style="margin-top:16px">
       <label class="field grow">Search items <input id="gSearch" type="search" placeholder="Herb, ore, leather, cloth..."></label>
       <label class="field">Show <select id="gSection"><option value="">All types</option></select></label>
       <label class="field">Price

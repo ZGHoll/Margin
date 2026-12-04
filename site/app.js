@@ -2626,6 +2626,10 @@
       try { localStorage.setItem("margin-hide-tools-promo", "1"); } catch (e) { /* ignore */ }
     });
     showMapStrip();
+    if ($("routeJump")) $("routeJump").addEventListener("click", function (e) {
+      var w = $("routesWrap");
+      if (w && !w.hidden) { e.preventDefault(); w.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    });
     $("fMin").value = String(saved.fMin || 0);
     if ($("fMin").value === "") $("fMin").value = "0";
     $("fMin").addEventListener("change", render);
