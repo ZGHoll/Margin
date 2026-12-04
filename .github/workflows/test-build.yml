@@ -29,7 +29,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan test-build
-          git rm -rq --cached .
+          git rm -rqf --cached .
           rm -rf MarginScanner && cp -r /tmp/MarginScanner MarginScanner
           git add MarginScanner
           git commit -qm "Margin Tools test copy from main ${GITHUB_SHA::7}, prices of $(date -u +%Y-%m-%d)"
