@@ -669,8 +669,31 @@ ticker:SetScript("OnUpdate", function(_, dt)
   if elapsed >= TICK then elapsed = 0 MR.update() end
 end)
 
+-- Routes keep their points as text ("56.6,41.3,...") until one is started: unpacking every route at login would
+-- take about 10 times the memory.
+local function unpackRoute(r)
+  if type(r.pts) == "string" then
+    local t = {}
+    for v in r.pts:gmatch("[^,]+") do t[#t + 1] = tonumber(v) end
+    r.pts = t
+  end
+  if type(r.ni) == "string" then
+    local t = {}
+    for v in r.ni:gmatch("[^,]+") do t[#t + 1] = tonumber(v) end
+    r.ni = t
+  end
+  return r
+end
+MR.unpackRoute = unpackRoute
+local function pointCount(r)
+  if type(r.pts) == "table" then return math.floor(#r.pts / 2) end
+  local commas = select(2, tostring(r.pts or ""):gsub(",", ","))
+  return math.floor((commas + 1) / 2)
+end
+MR.pointCount = pointCount
+
 function MR.start(r, quiet)
-  route = r
+  route = unpackRoute(r)
   idx = nearestPoint()
   loops = 1
   closest = nil
@@ -728,7 +751,7 @@ function MR.routesHere()
   local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
   local list = {}
   for _, r in ipairs(routesFor(map)) do
-    list[#list + 1] = { route = r, points = math.floor(#r.pts / 2), est = estimate(r) }
+    list[#list + 1] = { route = r, points = pointCount(r), est = estimate(r) }
   end
   return list
 end

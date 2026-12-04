@@ -20,7 +20,8 @@ def lua_string(text):
 def to_lua(data):
     lines = ["-- Margin Tools farm routes, made by Margin (margintools.app) from VMaNGOS spawn data (GPL).",
              "-- Do not edit: each release replaces it. Points are zone map coordinates (0-100), in route order;",
-             "-- ni = the node at each point (index into MarginRouteNodes); mix = {item id, items per node gathered}."]
+             "-- ni = the node at each point (index into MarginRouteNodes); mix = {item id, items per node gathered}.",
+             "-- pts and ni are text, unpacked only for the route you start (keeps memory low: every route loads at login)."]
     node_names, node_index = [], {}
 
     def ni(name):
@@ -46,7 +47,7 @@ def to_lua(data):
         body.append(f"  {{ id = {lua_string(r['id'])}, zone = {lua_string(r['zone'])}, map = {int(r['zone_id'])}, "
                     f"prof = {lua_string(r['profession'])}, skill = {int(r.get('skill') or 0)}, "
                     f"mins = {float(r.get('loop_minutes') or 0):.1f}, nph = {int(r.get('nodes_per_hour') or 0)}, "
-                    f"top = {lua_string(top)}, mix = {{ {mix} }}, ni = {{ {idx} }}, pts = {{ {flat} }} }},")
+                    f"top = {lua_string(top)}, mix = {{ {mix} }}, ni = \"{idx}\", pts = \"{flat}\" }},")
         count += 1
     lines.append("MarginRouteNodes = { " + ", ".join(lua_string(n) for n in node_names) + " }")
     lines.append("MarginRoutes = {")
