@@ -4,6 +4,9 @@ Margin (formerly Crafter's Ledger) is a free WoW: Forever crafting-profit site b
 Newest changes first. Nothing here is ever deleted; later entries note when something changed again.
 
 ## 3 Dec 2026
+- Margin Tools 1.4.5: 9 new farm routes (73 in 38 zones) from the VMaNGOS spawn database, new minimap icon, "Prices updated today/yesterday/N days ago".
+- Farm routes now come from the VMaNGOS world database (GPL-2.0-or-later): CMaNGOS classic-db had almost no Thorium veins, so Eastern Plaguelands, Felwood, Un'Goro and other high-level zones had no ore routes.
+- Crafting rankings: sell-speed tags (Sells fast / Steady / Slow), shown once an item has a day of listing history.
 - Margin Tools 1.4.4: disenchant value on item tooltips (one line; Shift for the full list), and enchanting materials in the daily price file.
 - Help us map these zones: a card under Farm routes and a strip on the homepage show how many spawn spots players have recorded in zones without routes (Riverglades, Mount Hyjal, Shen'dralas and gaps in older zones). A zone gets a community route once it has about 40 spots. Uploads with only gathered nodes or dungeon runs are now accepted.
 - Gathering opens with a "Looking to farm a zone?" bar that jumps to Farm routes.

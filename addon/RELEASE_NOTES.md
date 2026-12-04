@@ -1,11 +1,9 @@
-## Margin Tools 1.4.4
+## Margin Tools 1.4.5
 
-- **New: disenchant value on item tooltips.** Hover any green, blue or purple weapon or armour and Margin Tools adds one line: what it disenchants into and what that's worth at your auction house, for example "Margin: disenchant ~16s 33c (Soul Dust, Astral)".
-  - **Hold Shift** for the full list: each material with its chance, disenchanting against the vendor price (the better one in green), and the Enchanting skill needed.
-  - Switch it off in Settings on the home screen, or with /margin de off. /margin de full always shows the full list.
-  - The chances are WoW Classic's disenchanting tables, the same as margintools.app's Disenchant section, until players' recorded disenchants confirm them for Forever.
-- The daily price file now includes enchanting materials (dusts, essences and shards) at every auction house.
+- **9 new farm routes, 73 in all.** Ore routes for **Eastern Plaguelands, Western Plaguelands, Felwood, Un'Goro Crater, Burning Steppes and Silithus**, and herb routes for **Blasted Lands, Searing Gorge and Silithus**. Routes now use the VMaNGOS spawn database, which has the Thorium veins (including Ooze Covered ones) that the old data was missing. Route estimates are updated to match.
+- **New minimap button icon:** the gold target, matching margintools.app.
+- **Clearer price age:** the home screen now says "Prices updated today", "yesterday" or "3 days ago" instead of a date.
 
-Everything from 1.4.3 is still here: the home screen (/margin), Today's best, the minimap button, one-click house picker, resizable windows, and farm routes by area with the gold arrow, minimap and world map.
+Still here from 1.4.4: disenchant value on item tooltips (hold Shift for the full list), the home screen with Today's best, one-click house picker, resizable windows, and farm routes by area with the gold arrow, minimap and world map.
 
-Upload your MarginScanner.lua at margintools.app/upload.html to help keep Margin accurate, and to help map the Riverglades, Mount Hyjal and Shen'dralas.
+Help map the Riverglades, Mount Hyjal and Shen'dralas: gather there, /reload, and upload your MarginScanner.lua at margintools.app/upload.html.
