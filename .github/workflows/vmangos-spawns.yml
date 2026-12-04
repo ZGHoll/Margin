@@ -1,0 +1,54 @@
+name: VMaNGOS spawn data
+
+# Started by hand from the Actions tab. Downloads the VMaNGOS world database (GPL-2.0-or-later, release "db_latest"
+# of github.com/vmangos/core) and reports how many herb and ore spawns it has per zone ("explore"), or also saves
+# them as routes/node_spawns_vmangos.json in a download for review ("extract"). Changes nothing in the repo.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "explore (report only) or extract (also save the spawn file as a download)"
+        default: explore
+        type: choice
+        options: [explore, extract]
+
+permissions:
+  contents: read
+
+jobs:
+  spawns:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the VMaNGOS world database
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/vm && cd /tmp/vm
+          gh release view db_latest -R vmangos/core --json assets --jq '.assets[] | "\(.name) \(.size)"'
+          gh release download db_latest -R vmangos/core --pattern '*' --clobber
+          ls -la
+          for f in *; do
+            case "$f" in
+              *.7z) 7z x -y "$f" >/dev/null ;;
+              *.zip) unzip -o -q "$f" ;;
+              *.tar.gz|*.tgz) tar -xzf "$f" ;;
+              *.gz) gunzip -kf "$f" ;;
+            esac
+          done
+          find /tmp/vm -name '*.sql' -printf '%s %p\n' | sort -n | tail -5
+
+      - name: Read the herb and ore spawns
+        run: |
+          WORLD=$(find /tmp/vm -name '*.sql' -printf '%s %p\n' | sort -n | tail -1 | cut -d' ' -f2-)
+          echo "World database: $WORLD"
+          python3 tools/vmangos_spawns.py "${{ inputs.mode }}" "$WORLD"
+
+      - name: Keep the spawn file as a download
+        if: inputs.mode == 'extract'
+        uses: actions/upload-artifact@v4
+        with:
+          name: node-spawns-vmangos
+          path: routes/node_spawns_vmangos.json
