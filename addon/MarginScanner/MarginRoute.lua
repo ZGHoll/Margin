@@ -341,7 +341,28 @@ local function buildMini()
   m.ring = m:CreateTexture(nil, "OVERLAY")
   m.ring:SetTexture(MEDIA .. "Ring")
   m.ring:SetSize(16, 16)
+  if m.CreateLine then           -- a fainter line from you to the next area, so you always see which way to go
+    m.lead = m:CreateLine(nil, "ARTWORK")
+    m.lead:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.45)
+    m.lead:SetThickness(2)
+  end
   return m
+end
+
+-- The part of the line a -> b that lies inside a circle of radius r around the minimap's centre (nil if none),
+-- so a route line still shows when its far end is off the minimap.
+local function clip(ax, ay, bx, by, r)
+  local dx, dy = bx - ax, by - ay
+  local A = dx * dx + dy * dy
+  if A == 0 then return nil end
+  local B = 2 * (ax * dx + ay * dy)
+  local C = ax * ax + ay * ay - r * r
+  local disc = B * B - 4 * A * C
+  if disc <= 0 then return nil end
+  local sq = math.sqrt(disc)
+  local t1, t2 = math.max(0, (-B - sq) / (2 * A)), math.min(1, (-B + sq) / (2 * A))
+  if t1 >= t2 then return nil end
+  return ax + dx * t1, ay + dy * t1, ax + dx * t2, ay + dy * t2
 end
 
 local function updateMini(px, py)
@@ -383,9 +404,11 @@ local function updateMini(px, py)
     local l = mini.lines[k + 1]
     if l then
       local nxt = spots[k + 1]
-      if nxt and s[3] and nxt[3] then
-        l:SetStartPoint("CENTER", Minimap, s[1], s[2])
-        l:SetEndPoint("CENTER", Minimap, nxt[1], nxt[2])
+      local x1, y1, x2, y2
+      if nxt then x1, y1, x2, y2 = clip(s[1], s[2], nxt[1], nxt[2], half - 4) end
+      if x1 then
+        l:SetStartPoint("CENTER", Minimap, x1, y1)
+        l:SetEndPoint("CENTER", Minimap, x2, y2)
         l:Show()
       else
         l:Hide()
@@ -393,6 +416,29 @@ local function updateMini(px, py)
     end
   end
   local s = spots[1]
+  if mini.lead then
+    local x1, y1, x2, y2 = clip(0, 0, s[1], s[2], half - 4)
+    if x1 then
+      mini.lead:SetStartPoint("CENTER", Minimap, x1, y1)
+      mini.lead:SetEndPoint("CENTER", Minimap, x2, y2)
+      mini.lead:Show()
+    else
+      mini.lead:Hide()
+    end
+  end
+  -- The next area off the edge of the minimap: show its dot pinned to the edge, in the right direction.
+  local d1 = mini.dots[2]
+  if not s[3] then
+    local len = math.sqrt(s[1] * s[1] + s[2] * s[2])
+    if len > 0 then
+      local k = (half - 6) / len
+      d1:ClearAllPoints()
+      d1:SetPoint("CENTER", Minimap, "CENTER", s[1] * k, s[2] * k)
+      d1:SetSize(9, 9)
+      d1:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 1)
+      d1:Show()
+    end
+  end
   mini.ring:ClearAllPoints()
   mini.ring:SetPoint("CENTER", Minimap, "CENTER", s[1], s[2])
   local ring = math.max(16, AREA_RADIUS * 2 * scale)
