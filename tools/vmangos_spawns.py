@@ -146,6 +146,17 @@ def main(mode, path):
         print(f"  {zone}: {dict(per_zone.get(zone, {}))}")
 
     if mode == "extract":
+        # Spots where several node kinds can spawn are one row per kind here: merge them into one point.
+        merged = {}
+        for m, x, y, kinds, c in spawns:
+            key = (m, round(x), round(y))
+            if key in merged:
+                pt = merged[key]
+                pt[3] = sorted(set(pt[3]) | set(kinds))
+                pt[4] = round(min(1.0, pt[4] + c), 2)
+            else:
+                merged[key] = [m, x, y, list(kinds), c]
+        spawns = list(merged.values())
         out = {"source": "VMaNGOS world database (GPL-2.0-or-later), " + Path(path).name, "types": all_names,
                "columns": ["map", "x", "y", "node type indexes", "chance the point has a node at any time"],
                "spawns": spawns}
