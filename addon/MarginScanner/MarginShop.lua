@@ -101,6 +101,39 @@ end
 
 -- Search: open the item's listings in the auction house (Buy tab), or fall back to typing its name in the search bar.
 local gotResults = {}   -- item ID -> results arrived since our last search for it
+
+-- The auction house takes one search at a time: a click while the last search is still out would be dropped.
+-- So a click then waits its turn (MS.queued) and goes through as soon as the auction house is ready.
+MS.busy, MS.busyAt, MS.queued = nil, 0, nil
+local function now() return GetTime and GetTime() or time() end
+local function ready()
+  if MS.busy and now() - MS.busyAt < 5 then return false end
+  MS.busy = nil
+  local AH = C_AuctionHouse
+  if AH and AH.IsThrottledMessageSystemReady then
+    local ok, r = pcall(AH.IsThrottledMessageSystemReady)
+    if ok and r == false then return false end
+  end
+  return true
+end
+local function refreshPanel() if MarginAuction and MarginAuction.refresh then pcall(MarginAuction.refresh) end end
+local function run(kind, id)
+  if kind == "buy" then MS.buy(id) else MS.search(id) end
+end
+-- Search and Buy buttons call this.
+function MS.click(kind, id)
+  if ready() then MS.queued = nil run(kind, id)
+  else MS.queued = { kind = kind, id = id } end
+  refreshPanel()
+end
+function MS.tick()
+  local q = MS.queued
+  if q and ready() then
+    MS.queued = nil
+    run(q.kind, q.id)
+    refreshPanel()
+  end
+end
 function MS.search(id, retry)
   -- An open purchase (Buy without Confirm) holds up new searches: cancel it first, unless it's this item's own Buy.
   if MS.pending and not (MS.pending.id == id and MS.pending.state == "starting") then
@@ -109,6 +142,7 @@ function MS.search(id, retry)
   end
   MS.lastSearch = id
   gotResults[id] = nil
+  MS.busy, MS.busyAt = id, now()
   -- Searches sent close together can be held back by the auction house: if nothing comes back, ask once more.
   if not retry and C_Timer and C_Timer.After then
     C_Timer.After(3, function()
@@ -208,13 +242,19 @@ function MS.cancel()
 end
 
 local buyEv = CreateFrame("Frame")
-for _, e in ipairs({ "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED", "COMMODITY_PRICE_UPDATED", "COMMODITY_PRICE_UNAVAILABLE", "COMMODITY_PURCHASE_SUCCEEDED",
+for _, e in ipairs({ "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED", "AUCTION_HOUSE_THROTTLED_SYSTEM_READY", "COMMODITY_PRICE_UPDATED", "COMMODITY_PRICE_UNAVAILABLE", "COMMODITY_PURCHASE_SUCCEEDED",
     "COMMODITY_PURCHASE_FAILED", "AUCTION_HOUSE_CLOSED" }) do
   pcall(buyEv.RegisterEvent, buyEv, e)
 end
 buyEv:SetScript("OnEvent", function(_, event, a1, a2)
-  if event == "COMMODITY_SEARCH_RESULTS_UPDATED" then if a1 then gotResults[a1] = true end return end
-  if event == "ITEM_SEARCH_RESULTS_UPDATED" then if type(a1) == "table" and a1.itemID then gotResults[a1.itemID] = true end return end
+  if event == "COMMODITY_SEARCH_RESULTS_UPDATED" or event == "ITEM_SEARCH_RESULTS_UPDATED" or event == "AUCTION_HOUSE_THROTTLED_SYSTEM_READY" then
+    local id = (event == "COMMODITY_SEARCH_RESULTS_UPDATED" and a1) or (type(a1) == "table" and a1.itemID) or nil
+    if id then gotResults[id] = true end
+    if id and MS.busy == id then MS.busy = nil end
+    MS.tick()
+    refreshPanel()
+    return
+  end
   local p = MS.pending
   if not p then return end
   if event == "COMMODITY_PRICE_UPDATED" and p.state == "asking" then
