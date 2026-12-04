@@ -776,6 +776,7 @@
       dSearch: $("dSearch") ? $("dSearch").value : "",
       dSkill: $("dSkill") ? parseInt($("dSkill").value, 10) : 999,
       houseConfirmed: houseConfirmed,
+      mySkills: mySkills,   // from an upload code: { Tailoring: 175, ... } (kept as it is)
       ruleset: activeRuleset,
       houses: (houseMap[activeRuleset] = $("house").value, houseMap),
       confirmed: (confirmedMap[activeRuleset] = houseConfirmed, confirmedMap),
@@ -2601,8 +2602,15 @@
     return h < 48 ? h + " hours ago" : Math.round(h / 24) + " days ago";
   }
 
+  // Skill levels from your upload code (Margin Tools): picking a profession fills "My skill" for it.
+  var mySkills = {};
+  function applyMySkill(prof) {
+    var v = mySkills[prof];
+    if (v > 0) $("maxSkill").value = String(v);
+  }
   function onProfessionChange() {
     $("profWrap").className = "select-wrap touched";
+    applyMySkill($("profession").value);
     fillTiers($("profession").value, "");
     render();
   }
@@ -2713,6 +2721,11 @@
       option.value = n;
       professionSelect.appendChild(option);
     });
+    mySkills = saved.mySkills && typeof saved.mySkills === "object" ? saved.mySkills : {};
+    if (!saved.profession && !hash.p) {   // first visit after pasting a code: start on your best crafting profession
+      var best = names.filter(function (n) { return mySkills[n] > 0; }).sort(function (a, b) { return mySkills[b] - mySkills[a]; })[0];
+      if (best) saved.profession = best;
+    }
     if (hash.p && names.indexOf(hash.p) !== -1) saved.profession = hash.p;
     professionSelect.value = saved.profession && names.indexOf(saved.profession) !== -1 ? saved.profession : names[0];
     fillTiers(professionSelect.value, saved.tier);
@@ -2765,6 +2778,7 @@
     $("rankBy").value = saved.rankBy || "profit";
     $("minListings").value = saved.minListings || 0;
     $("maxSkill").value = saved.maxSkill || "";
+    applyMySkill(professionSelect.value);
     $("hideIncomplete").checked = saved.hideIncomplete !== false;
     $("hideScarce").checked = !!saved.hideScarce;
     $("favOnly").checked = !!saved.favOnly;

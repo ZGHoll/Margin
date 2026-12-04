@@ -164,10 +164,10 @@
   // hourly update read it like any other upload.
   var NODE = /^(\d{1,6}),(\d{1,3}(?:\.\d)?),(\d{1,3}(?:\.\d)?),(\d{1,8}),(\d{9,11})$/;
   function codeToFile(code) {
-    code = String(code || "").replace(/\s+/g, "");
+    code = String(code || "").replace(/[\r\n\t]+/g, "").trim();   // keep spaces: "First Aid"
     var m = /^MARGINUP1;(.*)$/i.exec(code);
     if (!m) return null;
-    var nodes = [], house = null;
+    var nodes = [], house = null, skills = null;
     m[1].split(";").forEach(function (part) {
       var kv = /^([a-z]+)=(.*)$/i.exec(part);
       if (kv && kv[1].toLowerCase() === "n") {
@@ -176,16 +176,25 @@
       // h=1:113: the auction house Margin Tools recognised in game (ruleset:house)
       var h = kv && kv[1].toLowerCase() === "h" && /^(\d{1,3}):(\d{1,6})$/.exec(kv[2]);
       if (h) house = { ruleset: h[1], house: h[2] };
+      // p=Tailoring:175,Enchanting:120: your crafting professions and skill levels
+      if (kv && kv[1].toLowerCase() === "p") {
+        kv[2].split(",").forEach(function (x) {
+          var pm = /^([A-Za-z][A-Za-z ]{1,30}):(\d{1,3})$/.exec(x);
+          if (pm) { skills = skills || {}; skills[pm[1]] = Math.min(450, parseInt(pm[2], 10)); }
+        });
+      }
     });
-    if (!nodes.length && !house) return null;
-    return { count: nodes.length, house: house, text: !nodes.length ? null : "MarginScannerDB = {\n[\"fromCode\"] = 1,\n[\"gold\"] = {\n[\"nodes\"] = {\n" +
+    if (!nodes.length && !house && !skills) return null;
+    return { count: nodes.length, house: house, skills: skills, text: !nodes.length ? null : "MarginScannerDB = {\n[\"fromCode\"] = 1,\n[\"gold\"] = {\n[\"nodes\"] = {\n" +
       nodes.map(function (n) { return "\"" + n + "\",\n"; }).join("") + "},\n},\n}\n" };
   }
   // The code's house becomes your auction house on margintools.app too (the same setting the site's picker saves).
-  function rememberHouse(h) {
-    if (!h) return false;
+  function rememberHouse(h, skills) {
+    if (!h && !skills) return false;
     try {
       var s = JSON.parse(localStorage.getItem("forever-settings") || "{}") || {};
+      if (skills) s.mySkills = Object.assign(s.mySkills || {}, skills);
+      if (!h) { localStorage.setItem("forever-settings", JSON.stringify(s)); return true; }
       s.houses = s.houses || {}; s.confirmed = s.confirmed || {};
       s.houses[h.ruleset] = h.house;
       s.confirmed[h.ruleset] = true;
@@ -198,14 +207,15 @@
     var c = codeToFile($("code").value);
     $("sendCode").disabled = !c || !uploadUrl;
     $("codeHint").textContent = !$("code").value.trim() ? "" : (c ? (c.count ? c.count.toLocaleString() + (c.count === 1 ? " gathered spot" : " gathered spots") : "No new gathered spots") +
-      (c.house ? ", and your auction house" : "") + " in this code." :
+      (c.house ? ", your auction house" : "") + (c.skills ? ", your professions" : "") + " in this code." :
       "That isn't a Margin Tools upload code. Copy it again in game with /margin upload.");
   }
   $("code").addEventListener("input", codeReady);
   $("sendCode").addEventListener("click", function () {
     var c = codeToFile($("code").value);
     if (!c) return;
-    var houseNote = rememberHouse(c.house) ? " Your auction house is set on margintools.app too." : "";
+    var houseNote = rememberHouse(c.house, c.skills) ? " margintools.app now uses your " +
+      [c.house ? "auction house" : "", c.skills ? "professions and skill levels" : ""].filter(Boolean).join(" and ") + "." : "";
     if (!c.text) {   // only a house, nothing to upload
       show("ok", "Saved." + houseNote, "quickResult");
       $("code").value = ""; codeReady();
