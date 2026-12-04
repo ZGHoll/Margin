@@ -291,6 +291,14 @@
   .wowhead-tooltip table { width: auto; min-width: 0; border-collapse: separate; }
   .wowhead-tooltip th, .wowhead-tooltip td { border-bottom: 0; vertical-align: top; }
   .wowhead-tooltip th { font: inherit; letter-spacing: normal; text-transform: none; color: inherit; background: none; position: static; }
+  /* Our own box for them: rounded, with a glow in the item's quality colour (like the item icons) */
+  .wowhead-tooltip > table { --tq: 185, 179, 163; background: rgba(8, 11, 22, 0.97); border: 1px solid rgba(var(--tq), 0.9); border-radius: 10px; overflow: hidden;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 22px 2px rgba(var(--tq), 0.55), 0 8px 22px rgba(0, 0, 0, 0.55); }
+  .wowhead-tooltip > table > tbody > tr > td, .wowhead-tooltip > table > tbody > tr > th { background: none !important; }
+  .wowhead-tooltip:has(b.q0) > table { --tq: 157, 157, 157; } .wowhead-tooltip:has(b.q2) > table { --tq: 30, 255, 0; }
+  .wowhead-tooltip:has(b.q3) > table { --tq: 61, 155, 255; } .wowhead-tooltip:has(b.q4) > table { --tq: 182, 96, 245; }
+  .wowhead-tooltip:has(b.q5) > table { --tq: 255, 128, 0; }
+  .wowhead-tooltip .whtt-tooltip-icon ins, .wowhead-tooltip .whtt-tooltip-icon del { border-radius: 6px; }
   .rtier { color: var(--faint); font-size: 0.78rem; }
   .pos { color: var(--pos); font-weight: 600; }
   .neg { color: var(--neg); font-weight: 600; }
