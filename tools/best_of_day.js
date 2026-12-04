@@ -47,7 +47,10 @@ for (const h of data.houses) {
   }
   // Flip: the best market flip right now.
   if (flips) {
-    const f = m.flipRows(flips, key, 5000, "", cut, data.names).market;
+    // Skip the doubtful ones: thin markets (under 5 listings usually) and "90% below" outliers, which are
+    // mostly odd one-off items (containers, quest drops) whose normal price can't be trusted.
+    const f = m.flipRows(flips, key, 5000, "", cut, data.names).market
+      .filter((r) => (r.listings || 0) >= 5 && r.below <= 0.75 && !/^Waylaid Crate/i.test(r.name));
     f.sort((a, b) => b.profit - a.profit);
     if (f[0]) best.flip = [f[0].name, Math.round(f[0].profit * 10000), Math.round(f[0].below * 100), f[0].quality || 1];
   }
