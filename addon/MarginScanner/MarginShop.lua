@@ -167,7 +167,7 @@ function MS.buy(id)
   local n = MS.missing(id)
   if n <= 0 or not (AH and AH.StartCommoditiesPurchase) then return end
   if MS.pending and AH.CancelCommoditiesPurchase then pcall(AH.CancelCommoditiesPurchase) end
-  MS.lastSearch = id
+  pcall(MS.search, id)   -- show the item's listings in the auction house window while you confirm
   MS.pending = { id = id, qty = n, state = "asking" }
   local ok = pcall(AH.StartCommoditiesPurchase, id, n)
   if not ok then MS.pending = nil say("couldn't ask the auction house for a price. Try Search and Blizzard's Buy button.") end
