@@ -1,0 +1,69 @@
+# CurseForge page: Margin Tools (for 1.4.4)
+
+**Summary line** (the short one under the name, max 128 characters):
+
+> Gold per hour at real auction prices, farm routes with a gold arrow, disenchant values on tooltips, and today's best gold.
+
+---
+
+**Margin Tools** shows what your time in WoW: Forever is really worth, at **real auction house prices** for your server. It comes from **[Margin](https://margintools.app)**, free gold-making tools for WoW: Forever, and gets fresh prices every day.
+
+Type **/margin**, or click the minimap button.
+
+## Home screen
+Everything in one place: your gold per hour, farm routes for the zone you're in, your dungeon runs, your auction house, and every setting as an on/off switch.
+
+**Today's best** sits at the top: the most profitable **craft, market flip, dungeon and farm route** at your auction house today. You also get it as one line in chat when you log in. Start the route with one click.
+
+## Gold per hour
+Gather, skin, fish or farm mobs, and a small window shows your **gold per hour**, valued at your auction house's prices after the auction cut.
+- Time farmed, gold earned and nodes per hour, with **smelting tips** when a bar sells for more than its ore.
+- Dungeon loot and quest rewards can count too (switches in Settings).
+- **Dungeon runs** are timed and saved (`/margin runs`), so you can compare which runs pay best.
+
+## Farm routes, no other addons needed
+`/margin route` gives you a herb or ore loop for the zone you're in (64 routes in 36 zones):
+- A **gold arrow** that points to the next area, with its distance. Drag it anywhere; right-click to skip an area.
+- The **route on your minimap and world map** (works with OpenMap's seamless map too).
+- A route section in the gold window comparing **your gold per hour with the route's estimate**.
+
+Routes go **area by area**: head for each patch, grab what your herb or ore tracking shows, and the route moves on once you pass. If you chase a node ahead, it catches up.
+
+## Disenchant value on tooltips
+Hover any green, blue or purple weapon or armour:
+
+> **Margin: disenchant ~16s 33c** (Soul Dust, Astral)
+
+Hold **Shift** for the full list: every material with its chance, disenchanting against the vendor price, and the Enchanting skill needed. *(Chances are WoW Classic's tables until players' recorded disenchants confirm them for Forever.)*
+
+## Your auction house
+Pick yours with **one click** on the home screen: just your faction's houses, busiest first. While you browse the auction house, Margin Tools notes a few listing numbers with your server's name. Once players upload them, Margin knows which house belongs to which server and **picks yours automatically** for everyone.
+
+## Help map the new zones
+The **Riverglades, Mount Hyjal and Shen'dralas** have no farm routes yet, because no database has their herb and ore spawns. Margin Tools notes where you gather (on by default; `/margin nodes off` stops it). Gather there, `/reload`, and upload your file at **[margintools.app/upload.html](https://margintools.app/upload.html)**. Each zone gets a route for everyone once players record about 40 spawn spots. You can watch the progress on margintools.app.
+
+Uploads also keep Margin's vendor prices, recipe skill levels and dungeon numbers accurate.
+
+## Lightweight and private
+- No libraries. It does nothing until you loot, gather or hover, and windows update only while they're open.
+- Resize any window by dragging its bottom-right corner (or `/margin size`).
+- **Nothing is sent anywhere.** Addons can't use the internet; your file only leaves your computer if you upload it yourself.
+
+## Commands
+| Command | What it does |
+|---|---|
+| `/margin` | Home screen |
+| `/margin gold` | Gold per hour window |
+| `/margin route` | Farm route for this zone |
+| `/margin house` | Choose your auction house |
+| `/margin runs` | Your dungeon runs |
+| `/margin de on / off / full` | Disenchant value on tooltips |
+| `/margin size 120` | Window size (70 to 200) |
+| `/margin help` | All commands |
+
+## Prices
+Margin Tools gets a **new price file every day** through CurseForge, so keep it updated in the CurseForge app. The home screen tells you how old your prices are.
+
+---
+
+*Free and open source (GPL-3.0). Made by Suln for [Margin](https://margintools.app). Herb and ore spawn points come from CMaNGOS classic-db (GPL-3.0). Not affiliated with Blizzard Entertainment.*
