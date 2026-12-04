@@ -340,10 +340,18 @@ local function rowPrice(data)
   return itemID, each
 end
 
+MA.rows, MA.rowsPriced = 0, 0
 local function decorateRow(row)
-  local data = (row.GetElementData and row:GetElementData()) or row.rowData
+  -- The lists' scroll boxes hold row numbers; each row keeps its result in rowData.
+  local data = row.rowData
+  if type(data) ~= "table" and row.GetElementData then
+    local ok, e = pcall(row.GetElementData, row)
+    if ok and type(e) == "table" then data = e.rowData or e end
+  end
+  MA.rows = MA.rows + 1
   local itemID, each = rowPrice(data)
   local normal = itemID and MA.normal(itemID)
+  if normal and each then MA.rowsPriced = MA.rowsPriced + 1 end
   local t = tags[row]
   if not t then
     local tag = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -354,7 +362,7 @@ local function decorateRow(row)
     t = { tag = tag, glow = glow }
     tags[row] = t
   end
-  if on() and normal and each and each > 0 and each <= normal * (MA.preview and 1.0 or DEAL) then
+  if on() and normal and each and each > 0 and each <= normal * (MA.preview and 1.5 or DEAL) then
     t.tag:SetText(GREENC .. "-" .. math.floor((1 - each / normal) * 100 + 0.5) .. "% deal|r" ..
       GREYC .. "  normal " .. coins(normal) .. "|r")
     t.tag:Show()
@@ -453,12 +461,13 @@ function MA.command(rest)
     local fp = MarginPrices and MarginPrices.ids and MarginPrices.ids[d.house or ""]
     say("IDs seen here: " .. table.concat(MH.lastIds or {}, ", ") .. " · in the price file for this house: " ..
       tostring(fp and fp:sub(1, 30)) .. "...")
+    say(string.format("list rows checked %d, with a normal price %d, preview %s", MA.rows, MA.rowsPriced, tostring(MA.preview)))
     if MA.lastError then say("last error: " .. tostring(MA.lastError)) end
     return
   end
   if a == "preview" then   -- tag every listing at or under normal, to see how deal tags look (until /reload)
     MA.preview = not MA.preview
-    DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: deal tag preview " .. (MA.preview and "ON: anything at or under its normal price is tagged. Search something to see it." or "OFF.") )
+    DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: deal tag preview " .. (MA.preview and "ON: anything up to 50% over its normal price is tagged, just to show where tags go. Search something to see it." or "OFF.") )
     return
   end
   if a == "on" then d.ahHelp = nil elseif a == "off" then d.ahHelp = false end
