@@ -1315,7 +1315,13 @@
       var nameInfo = nameBlock(r.name, r.itemId);
       nameCell.appendChild(withIcon(r.itemId, qualityOf(r.itemId), nameInfo, r.name, iconFor(s.profession)));
       var sub = [r.tierLabel, skillText(r)].filter(Boolean).join(" · ");
-      if (sub) nameInfo.appendChild(el("div", sub, "rtier"));
+      var speed = speedTag(r.itemId, s.house);
+      if (speed) nameInfo.firstChild.appendChild(speed.cloneNode(true)).classList.add("spd-wide");   // beside the name
+      if (sub || speed) {
+        var tierLine = el("div", sub, "rtier");
+        if (speed) { speed.classList.add("spd-narrow"); tierLine.appendChild(speed); }   // on the skill line (phones)
+        nameInfo.appendChild(tierLine);
+      }
       if (r.status !== "ok") nameInfo.appendChild(el("div", r.status, "warn"));
       if (r.scarce.length) nameInfo.appendChild(el("span", "Scarce reagent: " + r.scarce.join(", "), "badge"));
       if (r.status === "ok" && r.listings < 3) nameInfo.appendChild(el("span", "Thin market (" + r.listings + " listed)", "badge"));
@@ -2077,6 +2083,26 @@
     wrap.appendChild(content);
     return wrap;
   }
+
+  // Sell speed (turnover.json, from the hourly job): how quickly this item's listings usually disappear at a house.
+  var turnover = null;
+  fetch("turnover.json?v=" + Date.now()).then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (t) { turnover = t && t.houses; if (turnover && typeof render === "function") render(); })
+    .catch(function () { /* no sell speed yet */ });
+
+  function speedTag(itemId, house) {
+    if (!turnover || !itemId) return null;
+    var h = turnover[(data.ruleset || 1) + ":" + house];
+    var hours = h && h[String(itemId)];
+    if (hours === undefined || hours === null) return null;
+    var kind = hours <= 6 ? "fast" : hours <= 24 ? "steady" : "slow";
+    var tag = el("span", kind === "fast" ? "Sells fast" : kind === "steady" ? "Steady" : "Slow", "spd " + kind);
+    tag.title = hours >= 999 ? "Listings rarely sell" : hours < 1.5 ? "Listings usually sell within an hour or so" :
+      hours <= 48 ? "Listings usually sell within about " + Math.round(hours) + " hours" :
+      "Listings usually take about " + Math.round(hours / 24) + " days to sell";
+    return tag;
+  }
+
   function nameBlock(name, id, extraClass) {
     var block = el("div");
     block.appendChild(el("div", name, "rname q" + Math.max(0, Math.min(5, qualityOf(id))) + (extraClass ? " " + extraClass : "")));
