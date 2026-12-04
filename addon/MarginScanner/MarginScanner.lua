@@ -737,6 +737,7 @@ SlashCmdList.MARGINSCANNER = function(msg)
     line("/margin runs", "your dungeon runs")
     line("/margin list", "paste a shopping list from margintools.app")
     line("/margin scan", "scan items to help Margin")
+    line("/margin upload", "a code with your gathered spots, to paste on margintools.app/upload")
     if rest == "all" then
       line("/margin size 70-200", "window size (or drag the bottom-right corner)")
       line("/margin minimap on|off", "minimap button")

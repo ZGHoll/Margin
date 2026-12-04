@@ -158,11 +158,12 @@ local function buildHelp(parent)
   local t = tile(parent, 0, 2, "HELP MARGIN")
   t.note:SetText("thank you")
   t.scan = button(t, "Scan now", function() SlashCmdList.MARGINSCANNER("scan") end)
+  t.code = button(t, "Upload code", function() HOME.uploadCode() end)
   t.how = button(t, "How to upload", function()
     say("after /reload or logging out, upload WTF\\Account\\<your account>\\SavedVariables\\MarginScanner.lua at " ..
       (MARGIN_SITE or "margintools.app") .. "/upload.html. It keeps Margin's prices, routes and dungeon numbers accurate for everyone.")
   end)
-  row({ t.scan, t.how }, t)
+  row({ t.code, t.scan, t.how }, t)
   return t
 end
 
@@ -597,6 +598,96 @@ local function build()
   f:Hide()
   return f
 end
+
+-- ---------------------------------------------------------------- upload code (/margin upload)
+-- The herb and ore spots gathered since the last code, as text to paste on margintools.app/upload: no file to find.
+-- MARGINUP1;n=map,x,y,item,time/map,x,y,item,time/...
+local codeWin
+local function buildCode(all)
+  local d = gdb()
+  local nodes = d and d.nodes or {}
+  local since = (not all) and d and d.upCodeAt or 0
+  local parts, newest = {}, since
+  for _, n in ipairs(nodes) do
+    local when = tonumber(tostring(n):match(",(%d+)$") or "0") or 0
+    if when > since then
+      parts[#parts + 1] = n
+      if when > newest then newest = when end
+    end
+  end
+  return parts, newest, #nodes
+end
+
+local function showCode(all)
+  local d = gdb()
+  if not d then return end
+  if not codeWin then
+    local f = CreateFrame("Frame", "MarginToolsUploadCode", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    f:SetSize(360, 150)
+    f:SetPoint("CENTER", 0, 140)
+    f:SetFrameStrata("DIALOG")
+    f:SetClampedToScreen(true)
+    f:EnableMouse(true)
+    f:SetMovable(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", f.StartMoving)
+    f:SetScript("OnDragStop", f.StopMovingOrSizing)
+    backdrop(f, { 0.055, 0.082, 0.137, 0.97 }, { GOLD[1], GOLD[2], GOLD[3], 0.95 })
+    f.title = fontString(f, "GameFontNormalSmall")
+    titleFont(f.title, 11)
+    f.title:SetPoint("TOPLEFT", 10, -9)
+    f.title:SetText("MARGIN TOOLS  " .. GREYC .. "\194\183 UPLOAD CODE|r")
+    f.close = button(f, "x", function() f:Hide() end)
+    f.close:SetPoint("TOPRIGHT", -6, -6)
+    f.text = fontString(f, "GameFontHighlightSmall", 11)
+    f.text:SetPoint("TOPLEFT", 10, -30)
+    f.text:SetWidth(340)
+    f.text:SetWordWrap(true)
+    f.box = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
+    f.box:SetSize(326, 22)
+    f.box:SetPoint("BOTTOMLEFT", 18, 42)
+    f.box:SetAutoFocus(false)
+    f.box:SetMaxLetters(0)
+    f.box:SetScript("OnEscapePressed", function() f:Hide() end)
+    f.box:SetScript("OnTextChanged", function(b, user) if user then b:SetText(f.code or "") b:HighlightText() end end)
+    f.box:SetScript("OnEditFocusGained", function(b) b:HighlightText() end)
+    f.box:SetScript("OnMouseUp", function(b) b:SetFocus() b:HighlightText() end)
+    f.all = button(f, "Include all saved spots", function() showCode(true) end)
+    f.all:SetPoint("BOTTOMLEFT", 12, 12)
+    f.hint = fontString(f, "GameFontHighlightSmall", 10, GREY)
+    f.hint:SetPoint("BOTTOMRIGHT", -12, 16)
+    f.hint:SetJustifyH("RIGHT")
+    f.hint:SetText((MARGIN_SITE or "margintools.app") .. "/upload")
+    if UISpecialFrames then table.insert(UISpecialFrames, "MarginToolsUploadCode") end
+    if G() and G().scale then f:SetScale(G().scale()) end
+    codeWin = f
+  end
+  local f = codeWin
+  local parts, newest, total = buildCode(all)
+  if #parts == 0 then
+    f.code = ""
+    f.text:SetText(total == 0 and ("No gathered spots saved yet. Gather herbs or ore (in the Riverglades, Mount Hyjal or " ..
+      "Shen'dralas they help most), then come back here.") or
+      ("No new gathered spots since your last code (" .. total .. " saved in all). Gather some more, or include them all."))
+    f.box:SetText("")
+    f.box:Hide()
+    f.all:SetShown(total > 0)
+  else
+    f.code = "MARGINUP1;v=" .. tostring(((C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata or function() return "" end)("MarginScanner", "Version") or "") .. ";n=" .. table.concat(parts, "/")
+    f.text:SetText(WHITEC .. #parts .. (#parts == 1 and " gathered spot" or " gathered spots") .. "|r" ..
+      (all and " (all saved)" or " since your last code") .. ". Press " .. GOLDC .. "Ctrl+C|r to copy, then paste it at " ..
+      GOLDC .. (MARGIN_SITE or "margintools.app") .. "/upload|r under Quick upload.")
+    f.box:Show()
+    f.box:SetText(f.code)
+    f.box:SetCursorPosition(0)
+    f.box:SetFocus()
+    f.box:HighlightText()
+    f.all:SetShown(not all)
+    d.upCodeAt = newest   -- the next code starts after these
+  end
+  f:Show()
+end
+function HOME.uploadCode(all) showCode(all) end
 
 function HOME.tiles() return tiles end   -- for tests
 
