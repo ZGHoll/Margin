@@ -449,7 +449,7 @@ local WELCOME_VERSION = "1.4.3"
 local GOLD = "|cffd6b26a"
 local WELCOME_TEXT = table.concat({
   GOLD .. "Farm routes|r",
-  "Type /margin route for a herb or ore route through the zone you're in. A gold arrow points to each node, the route shows on your minimap and world map, and the gold window compares your gold per hour with the route's. No other addons needed. /margin arrow off hides the floating arrow.",
+  "Type /margin route for a herb or ore route through the zone you're in. A gold arrow leads you from one patch of nodes to the next, the route shows on your minimap and world map, and the gold window compares your gold per hour with the route's. No other addons needed. /margin arrow off hides the floating arrow.",
   "",
   GOLD .. "Gold per hour|r",
   "A small window opens the first time you gather, skin or fish, and shows what you're earning per hour at auction prices. Pick your auction house with /margin house. Type /margin gold to show or hide it, or /margin for the home screen with everything in one place. Dungeon loot and quest rewards can count too: /margin gold dungeons on, /margin gold quests on.",

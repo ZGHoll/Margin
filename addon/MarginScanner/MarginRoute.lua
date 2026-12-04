@@ -10,7 +10,14 @@
 local MR = {}
 MarginRoute = MR
 
-local ARRIVE_YARDS = 30            -- a point counts as reached within 30 yards
+local ARRIVE_YARDS = 45            -- an area counts as reached within 45 yards of its middle (your tracking shows the rest)
+local AREA_RADIUS = 50             -- how big the ring around the next area is drawn on the minimap
+-- Your herb and ore tracking shows a node well before you reach it, so you can tell a spot is empty from a distance.
+-- Once you've come within SEEN_YARDS of the point and then head away from it (PASSED_YARDS further than your
+-- closest), Margin takes it as checked and moves on, so you never have to drive onto an empty spot.
+local SEEN_YARDS = 90
+local PASSED_YARDS = 20
+local closest                      -- your closest distance so far to the current point
 local TICK = 0.1
 local MEDIA = "Interface\\AddOns\\MarginScanner\\Media\\"
 local GOLD = { 0.84, 0.70, 0.42 }
@@ -143,6 +150,7 @@ local function catchUp()
   if best then
     if best < idx then loops = loops + 1 end
     idx = best
+    closest = nil
     drawWorld()
   end
 end
@@ -237,7 +245,7 @@ local function buildSection(win)
   s.you = fontString(s, "GameFontHighlightSmall")
   s.you:SetPoint("TOPRIGHT", -9, -72)
   s.you:SetJustifyH("RIGHT")
-  s.skip = link(s, "Skip point", function() MR.advance(true) end)
+  s.skip = link(s, "Skip area", function() MR.advance(true) end)
   s.skip:SetPoint("TOPLEFT", 9, -88)
   s.other = link(s, "Other route", function() MR.other() end)
   s.other:SetPoint("LEFT", s.skip, "RIGHT", 12, 0)
@@ -387,6 +395,8 @@ local function updateMini(px, py)
   local s = spots[1]
   mini.ring:ClearAllPoints()
   mini.ring:SetPoint("CENTER", Minimap, "CENTER", s[1], s[2])
+  local ring = math.max(16, AREA_RADIUS * 2 * scale)
+  mini.ring:SetSize(ring, ring)
   mini.ring:SetShown(s[3])
 end
 
@@ -513,7 +523,7 @@ local function setTomTom()
   if not (route and db() and db().tomtom and TomTom and TomTom.AddWaypoint) then return end
   local x, y = point(idx)
   local ok, uid = pcall(TomTom.AddWaypoint, TomTom, route.map, x / 100, y / 100, {
-    title = string.format("Margin route: point %d of %d", idx, count()),
+    title = string.format("Margin route: area %d of %d", idx, count()),
     persistent = false, minimap = false, world = false, crazy = true, from = "Margin Tools",
   })
   if ok then tomtomUid = uid end
@@ -544,12 +554,16 @@ function MR.update()
   local x, y = point(idx)
   local node = nodeName(idx)
   if dist and dist <= ARRIVE_YARDS then MR.advance() return end
+  if dist then
+    closest = math.min(closest or dist, dist)
+    if closest <= SEEN_YARDS and dist >= closest + PASSED_YARDS then MR.advance() return end
+  end
   local rot = rel or 0
   if section and section:IsShown() then
     local s = section
     s.title:SetText("ROUTE " .. GREYC .. "·|r " .. string.upper(route.zone .. " " .. (route.prof == "Mining" and "ore" or "herbs")))
     s.loop:SetText("loop " .. loops)
-    s.next:SetText(string.format("Next: |cffffffff%d of %d|r%s", idx, n, node and (GREYC .. " · " .. node .. "|r") or ""))
+    s.next:SetText(string.format("Next area: |cffffffff%d of %d|r%s", idx, n, node and (GREYC .. " · " .. node .. "|r") or ""))
     if dist then
       local turn = turnWords(rel)
       s.where:SetText(string.format("%d yd %s · %.1f, %.1f", math.floor(dist + 0.5), turn or compass, x, y))
@@ -573,7 +587,7 @@ function MR.update()
     end
   end
   if floater and floater:IsShown() then
-    floater.title:SetText(string.upper(string.format("Point %d of %d%s", idx, n, node and (" · " .. node) or "")))
+    floater.title:SetText(string.upper(string.format("Area %d of %d%s", idx, n, node and (" · " .. node) or "")))
     if dist then
       floater.dist:SetText(string.format("%d yd", math.floor(dist + 0.5)))
       floater.arrow:SetRotation(rot)
@@ -613,19 +627,21 @@ function MR.start(r, quiet)
   route = r
   idx = nearestPoint()
   loops = 1
+  closest = nil
   startedAt = time()
   if db() then db().route = r.id end
   showPieces()
   setTomTom()
   MR.update()
   if not quiet then
-    say(string.format("%s %s route: %d points, about %d minutes a loop. Starting at the nearest point.",
+    say(string.format("%s %s route: %d areas, about %d minutes a loop. Starting at the nearest one. Head for each area and grab what your tracking shows; it moves on once you pass.",
       r.zone, r.prof == "Mining" and "ore" or "herb", count(), math.floor((r.mins or 0) + 0.5)))
   end
 end
 
 function MR.advance(skipped)
   if not route then return end
+  closest = nil
   idx = idx % count() + 1
   if idx == 1 then
     loops = loops + 1
@@ -693,7 +709,7 @@ function MR.arrowCommand(rest)
   if db() and v ~= nil then db().arrow = v end
   local on = not (db() and db().arrow == false)
   if floater and route then floater:SetShown(on) end
-  say("floating route arrow " .. (on and "ON" or "OFF") .. ". Drag it to move it; right-click it to skip a point. /margin arrow on|off")
+  say("floating route arrow " .. (on and "ON" or "OFF") .. ". Drag it to move it; right-click it to skip an area. /margin arrow on|off")
 end
 
 function MR.command(rest)

@@ -395,7 +395,7 @@ local function refreshRoutes(t)
   local lines = {}
   for i = 1, math.min(#list, 2) do
     local x = list[i]
-    lines[i] = string.format("%s · %d points · %d min loop%s", x.route.prof == "Mining" and "Ore" or "Herbs", x.points,
+    lines[i] = string.format("%s · %d areas · %d min loop%s", x.route.prof == "Mining" and "Ore" or "Herbs", x.points,
       math.floor((x.route.mins or 0) + 0.5), x.est and x.est > 0 and (" · " .. WHITEC .. "~" .. G().coins(x.est, true) .. "/hr|r") or "")
   end
   if running then lines[3] = GREENC .. "Running: " .. running.zone .. (running.prof == "Mining" and " ore" or " herbs") .. "|r" end

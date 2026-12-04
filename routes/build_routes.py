@@ -153,22 +153,25 @@ def loop_length(points, order):
     return sum(math.dist(points[order[i]], points[order[(i + 1) % len(order)]]) for i in range(len(order)))
 
 
-# Dense routes (3 Dec 2026): the route goes through every spawn point in its areas, not one point per area, so the
-# arrow leads from one possible node to the next nearby one instead of jumping hundreds of yards when a spot is
-# empty. Spawn points closer than MERGE_YARDS count as one stop.
+# Area routes (3 Dec 2026): the route goes through every patch of spawn points in its areas. Spawn points within
+# AREA_YARDS of each other form one stop, placed at their middle, so the arrow leads to the next patch where nodes
+# can be and you sweep it with your tracking, instead of jumping hundreds of yards or insisting on one exact spot.
 DENSE = True
-MERGE_YARDS = 25
+AREA_YARDS = 70
 
 
 def merge_close(spots, limit):
-    out = []
+    groups = []
     for q in spots:
-        for o in out:
-            if (o[0] - q[0]) ** 2 + (o[1] - q[1]) ** 2 <= limit * limit:
+        for g in groups:
+            if (g[0] - q[0]) ** 2 + (g[1] - q[1]) ** 2 <= limit * limit:
+                g[3].append(q)
+                g[0] = sum(p[0] for p in g[3]) / len(g[3])
+                g[1] = sum(p[1] for p in g[3]) / len(g[3])
                 break
         else:
-            out.append(q)
-    return out
+            groups.append([q[0], q[1], None, [q]])
+    return [(g[0], g[1], [k for p in g[3] for k in p[2]]) for g in groups]
 
 
 SNAP = True   # each waypoint sits on a real spawn point (the one nearest the middle of its area), not between them
@@ -203,7 +206,7 @@ def build_route(pts, types, nodes, snap=None):
     points = [(c[1] / c[0], c[2] / c[0]) for c in chosen]
     point_kinds = [None] * len(points)
     if DENSE:   # every spawn point in the chosen areas, so the route passes each place a node can be
-        spots = merge_close([q for c in chosen for q in c[4]], MERGE_YARDS)
+        spots = merge_close([q for c in chosen for q in c[4]], AREA_YARDS)
         points = [(q[0], q[1]) for q in spots]
         point_kinds = [types[max(q[2], key=lambda k: nodes[types[k]][1])] for q in spots]
     elif snap:   # move each waypoint onto the real spawn point nearest the middle of its area
