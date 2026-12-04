@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <meta name="darkreader-lock">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://render.worldofwarcraft.com; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://wow.zamimg.com; style-src 'self' 'unsafe-inline' https://wow.zamimg.com; img-src 'self' data: https://render.worldofwarcraft.com https://wow.zamimg.com; font-src https://wow.zamimg.com; connect-src 'self' https://nether.wowhead.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="description" content="Margin: gold-making tools for WoW Forever. Crafting profits, gathering prices and auction flips for every auction house, updated hourly. A free tool by Suln.">
 <link rel="canonical" href="https://margintools.app/">
@@ -284,6 +284,9 @@
   tr.main:hover { background: rgba(135, 152, 255, 0.07); }
   tr.main:focus-visible { outline: 2px solid var(--arcane); outline-offset: -2px; }
   .rname { font-weight: 600; }
+  a.tip { text-decoration: none; }
+  a.tip:not(.rname) { color: inherit; }
+  a.tip:hover { text-decoration: underline; text-decoration-color: rgba(214, 178, 106, 0.5); }
   .rtier { color: var(--faint); font-size: 0.78rem; }
   .pos { color: var(--pos); font-weight: 600; }
   .neg { color: var(--neg); font-weight: 600; }

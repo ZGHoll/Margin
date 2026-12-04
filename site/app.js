@@ -1376,7 +1376,9 @@
       dcell.colSpan = 8;
       var wrap = el("div", null, "reag");
       r.reagents.forEach(function (g) {
-        var chip = el("span", g.qty + " x " + g.name + (g.price === null ? "" : "  " + formatGold(g.price) + " each = " + formatGold(g.price * g.qty) + (g.source === "auction" ? " (" + g.listings + " listed)" : "")));
+        var chip = el("span", g.qty + " x ");
+        chip.appendChild(tipName(g.name, g.id));
+        chip.appendChild(document.createTextNode(g.price === null ? "" : "  " + formatGold(g.price) + " each = " + formatGold(g.price * g.qty) + (g.source === "auction" ? " (" + g.listings + " listed)" : "")));
         chip.appendChild(el("em", g.source === "missing" ? "no price" : g.source, "src-" + g.source));
         wrap.appendChild(chip);
       });
@@ -1459,7 +1461,10 @@
     box.appendChild(el("h3", "Reagents to buy", "sub-h"));
     var rt = makeTable([{ label: "Reagent" }, { label: "Needed", num: true }, { label: "Each", num: true, hideSm: true }, { label: "Total", num: true }]);
     t.reagents.forEach(function (g) {
-      addRow(rt, [g.name + (g.source === "vendor" ? " (vendor)" : ""), g.qty, formatGold(g.unit), formatGold(g.total)]);
+      var gn = el("span");
+      gn.appendChild(tipName(g.name, g.id));
+      if (g.source === "vendor") gn.appendChild(document.createTextNode(" (vendor)"));
+      addRow(rt, [gn, g.qty, formatGold(g.unit), formatGold(g.total)]);
     });
     box.appendChild(rt.wrap);
 
@@ -1997,7 +2002,7 @@
           r.top.forEach(function (x) {
             var meta = (dj.items || {})[String(x[0])] || ["Item " + x[0], 1];
             var nm = el("div");
-            nm.appendChild(el("div", meta[0], "rname q" + Math.max(0, Math.min(5, meta[1]))));
+            nm.appendChild(tipName(meta[0], x[0], "rname q" + Math.max(0, Math.min(5, meta[1]))));
             addRow(dt, [withIcon(x[0], meta[1], nm, meta[0], kindIcon("Gems")), x[1] >= 1 ? x[1].toFixed(1) : Math.round(x[1] * 100) + "% chance", formatGold(x[2] / 10000)]);
           });
           td.appendChild(dt.wrap);
@@ -2015,7 +2020,7 @@
     top.forEach(function (x) {
       var meta = (dj.items || {})[String(x[0])] || ["Item " + x[0], 1];
       var nm = el("div");
-      nm.appendChild(el("div", meta[0], "rname q" + Math.max(0, Math.min(5, meta[1]))));
+      nm.appendChild(tipName(meta[0], x[0], "rname q" + Math.max(0, Math.min(5, meta[1]))));
       addRow(dt, [withIcon(x[0], meta[1], nm, meta[0], kindIcon("Gems")), x[1] >= 1 ? x[1].toFixed(1) : Math.round(x[1] * 100) + "% chance", formatGold(x[2] / 10000)]);
     });
     return dt.wrap;
@@ -2117,9 +2122,34 @@
 
   function nameBlock(name, id, extraClass) {
     var block = el("div");
-    block.appendChild(el("div", name, "rname q" + Math.max(0, Math.min(5, qualityOf(id))) + (extraClass ? " " + extraClass : "")));
+    var cls = "rname q" + Math.max(0, Math.min(5, qualityOf(id))) + (extraClass ? " " + extraClass : "");
+    var n = id ? tipName(name, id, cls) : el("div", name, cls);
+    if (id) {
+      // A click still does what the row does (open its details); the link is only there for the hover tooltip.
+      n.addEventListener("click", function (e) { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) e.preventDefault(); });
+      n.style.display = "block";
+    }
+    block.appendChild(n);
     return block;
   }
+  // Item tooltips like in game, from Wowhead's free tooltip script (as on most WoW fan sites). It shows a tooltip
+  // when you hover a link to an item's Wowhead page, so item names are links to their Forever page.
+  function wowheadItem(id) { return "https://www.wowhead.com/forever/item=" + id; }
+  function tipName(name, id, cls) {
+    var a = document.createElement("a");
+    a.href = wowheadItem(id);
+    a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.className = "tip" + (cls ? " " + cls : "");
+    a.textContent = name;
+    return a;
+  }
+  window.whTooltips = { colorLinks: false, iconizeLinks: false, renameLinks: false };
+  (function () {
+    var s = document.createElement("script");
+    s.src = "https://wow.zamimg.com/js/tooltips.js";
+    s.async = true;
+    document.head.appendChild(s);
+  })();
 
   // Coins: "1g 15s 85c" in the page becomes 1 [gold] 15 [silver] 85 [copper]. The letters stay in the page text
   // (hidden behind the coin), so sorting, copying and screen readers still get "1g 15s 85c".
@@ -2239,7 +2269,7 @@
   function itemLink(r) {
     var a = document.createElement("a");
     a.href = "https://www.wowhead.com/forever/item=" + r.id;
-    a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = "Open on Wowhead";
+    a.target = "_blank"; a.rel = "noopener noreferrer";
     a.textContent = r.name;
     a.className = "q" + Math.max(0, Math.min(5, r.quality));
     return a;
