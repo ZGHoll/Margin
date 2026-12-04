@@ -107,7 +107,7 @@ local gotResults = {}   -- item ID -> results arrived since our last search for 
 MS.busy, MS.busyAt, MS.queued = nil, 0, nil
 local function now() return GetTime and GetTime() or time() end
 local function ready()
-  if MS.busy and now() - MS.busyAt < 5 then return false end
+  if MS.busy and now() - MS.busyAt < 2 then return false end
   MS.busy = nil
   local AH = C_AuctionHouse
   if AH and AH.IsThrottledMessageSystemReady then
@@ -141,6 +141,12 @@ function MS.search(id, retry)
     MS.pending = nil
   end
   MS.lastSearch = id
+  -- Already showing this item's listings: no new search (the auction house wouldn't send one), just the quantity.
+  local bf = AuctionHouseFrame and AuctionHouseFrame.CommoditiesBuyFrame
+  if type(bf) == "table" and bf.IsShown and bf:IsShown() and type(bf.GetItemID) == "function" and bf:GetItemID() == id then
+    MS.fillQuantity(id)
+    return
+  end
   gotResults[id] = nil
   MS.busy, MS.busyAt = id, now()
   -- Searches sent close together can be held back by the auction house: if nothing comes back, ask once more.
@@ -205,10 +211,19 @@ function MS.fillQuantity(id)
     local q = d.QuantityInput
     if type(q) == "table" and type(q.SetQuantity) == "function" then pcall(q.SetQuantity, q, n) end
   end
+  MS.wantFill = id
   if C_Timer and C_Timer.After then
     C_Timer.After(0.2, set)
     C_Timer.After(1.0, set)
   else set() end
+end
+-- When the listings arrive Blizzard resets the box to 1: fill it again right after.
+local function fillAfterResults(id)
+  if not id or MS.wantFill ~= id then return end
+  if C_Timer and C_Timer.After then
+    C_Timer.After(0.05, function() MS.fillQuantity(id) end)
+    C_Timer.After(0.5, function() MS.fillQuantity(id) MS.wantFill = nil end)
+  end
 end
 
 -- Buy: two clicks, like Blizzard's own. Buy asks the auction house for the price of what's still missing; the
@@ -251,6 +266,7 @@ buyEv:SetScript("OnEvent", function(_, event, a1, a2)
     local id = (event == "COMMODITY_SEARCH_RESULTS_UPDATED" and a1) or (type(a1) == "table" and a1.itemID) or nil
     if id then gotResults[id] = true end
     if id and MS.busy == id then MS.busy = nil end
+    if event == "COMMODITY_SEARCH_RESULTS_UPDATED" then fillAfterResults(id) end
     MS.tick()
     refreshPanel()
     return
