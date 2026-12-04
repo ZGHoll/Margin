@@ -1,0 +1,60 @@
+name: Update the upload service
+
+# Puts cloudflare/worker.js live on Cloudflare whenever it changes (or when started by hand from the Actions tab).
+# Only the code is replaced: the worker's storage (SCANS) and its PULL_KEY secret stay as they are on Cloudflare.
+# Needs the GitHub secrets CLOUDFLARE_API_TOKEN ("Edit Cloudflare Workers" token) and CLOUDFLARE_ACCOUNT_ID.
+# The worker's name comes from config.json uploads.url (https://NAME.<subdomain>.workers.dev).
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'cloudflare/worker.js'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: worker-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Upload the new code
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -e
+          if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT" ]; then
+            echo "ERROR: add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets first."; exit 1
+          fi
+          URL=$(python3 -c "import json;print(json.load(open('config.json'))['uploads']['url'])")
+          NAME=$(echo "$URL" | sed -E 's#https?://([^.]+)\..*#\1#')
+          echo "Worker: $NAME ($URL)"
+          cp cloudflare/worker.js /tmp/w.mjs && node --check /tmp/w.mjs   # a syntax error stops here, before anything changes
+          # The worker must already exist: this only replaces its code, never creates or renames one.
+          code=$(curl -s -o /tmp/settings.json -w "%{http_code}" -H "Authorization: Bearer $CF_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/$NAME/settings")
+          if [ "$code" != "200" ]; then echo "ERROR: worker '$NAME' not found or token not allowed (HTTP $code)."; cat /tmp/settings.json; exit 1; fi
+          echo "Bindings kept: $(python3 -c "import json;print(', '.join(b['type']+' '+b['name'] for b in json.load(open('/tmp/settings.json'))['result'].get('bindings',[])))")"
+          curl -sf -X PUT -H "Authorization: Bearer $CF_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/$NAME/content" \
+            -F 'metadata={"main_module":"worker.js"};type=application/json' \
+            -F "worker.js=@cloudflare/worker.js;type=application/javascript+module" -o /tmp/put.json \
+            || { echo "ERROR: upload failed"; cat /tmp/put.json 2>/dev/null; exit 1; }
+          python3 -c "import json,sys;r=json.load(open('/tmp/put.json'));print('Cloudflare:', 'ok' if r.get('success') else r.get('errors'));sys.exit(0 if r.get('success') else 1)"
+
+      - name: Check it answers
+        run: |
+          URL=$(python3 -c "import json;print(json.load(open('config.json'))['uploads']['url'])")
+          sleep 5
+          # Something that isn't a Margin Tools file: the worker should refuse it politely (nothing is stored).
+          body=$(curl -s -X POST "$URL/upload" -H "Origin: https://margintools.app" --data "hello")
+          echo "Upload service answered: $body"
+          echo "$body" | grep -q "MarginScanner.lua" || { echo "ERROR: unexpected answer"; exit 1; }
