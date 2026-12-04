@@ -394,7 +394,8 @@ function MA.refresh()
   hs:Show()
   -- shopping list
   local sh = s.shop
-  for _, r in ipairs(shopRows) do r.f:Hide() end
+  -- (rows are never hidden and re-shown on every refresh: that could swallow a click between mouse-down and up)
+  local shownRows = 0
   if MarginShop and MarginShop.tick then MarginShop.tick() end   -- a click waiting for the auction house
   local list = MarginShop and MarginShop.list()
   if list then
@@ -438,11 +439,12 @@ function MA.refresh()
             r.placed = tostring(canBuy) .. tostring(done)
             r.place(canBuy, not done)
           end
-          r.f:Show()
+          if not r.f:IsShown() then r.f:Show() end
           sig[#sig + 1] = name .. e[3]
         end
       end
     end
+    shownRows = shown
     shopH = shown * ROW_H + 4
     shopSig = table.concat(sig, ",")
     sh.body:ClearAllPoints()
@@ -493,6 +495,7 @@ function MA.refresh()
     shopH, shopSig = 0, ""
     sh:Hide()
   end
+  for i, r in ipairs(shopRows) do if i > shownRows and r.f:IsShown() then r.f:Hide() end end
   -- the paste window under the panel
   local pw = s.pasteWin
   if pw then
