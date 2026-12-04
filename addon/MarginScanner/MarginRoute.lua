@@ -499,6 +499,7 @@ function MR.update()
     end
   end
   updateMini(px, py)
+  if WorldMapFrame and WorldMapFrame:IsShown() then drawWorld() end
 end
 
 -- ---------------------------------------------------------------- running a route
@@ -614,6 +615,21 @@ function MR.command(rest)
   a = (a or ""):lower()
   if a == "stop" then MR.stop() say("route stopped.") return end
   if a == "skip" then MR.advance(true) return end
+  if a == "debug" then
+    local map, px, py = playerPos()
+    local function shown(list) local n = 0 for _, x in pairs(list or {}) do if x:IsShown() then n = n + 1 end end return n end
+    say(string.format("route %s · you on map %s at %s · CreateLine %s · rotate %s",
+      route and route.id or "none", tostring(map), px and string.format("%.3f,%.3f", px, py) or "?",
+      tostring(Minimap and Minimap.CreateLine ~= nil), tostring(GetCVar and GetCVar("rotateMinimap"))))
+    say(string.format("minimap: layer %s, dots %d, lines %d/%d, radius %s",
+      tostring(mini and mini:IsShown()), mini and shown(mini.dots) or 0, mini and shown(mini.lines) or 0,
+      mini and #mini.lines or 0, tostring(Minimap and minimapRadius())))
+    local wm = WorldMapFrame
+    say(string.format("world map: open %s, map %s, layer %s, size %s, dots %d, lines %d",
+      tostring(wm and wm:IsShown()), tostring(wm and wm.GetMapID and wm:GetMapID()), tostring(worldLayer and worldLayer:IsShown()),
+      worldLayer and string.format("%dx%d", worldLayer:GetWidth(), worldLayer:GetHeight()) or "-", shown(worldDots), shown(worldLines)))
+    return
+  end
   if a == "arrow" then MR.arrowCommand(b) return end
   if a == "tomtom" then
     local v = onOff(b)
