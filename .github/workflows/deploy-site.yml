@@ -1,8 +1,9 @@
 name: Publish page changes
 
 # Runs by itself when anything in the site folder changes (for example a new index.html or app.js).
-# It copies the current prices from the live site, so it does not need to download anything from Blizzard,
-# and it does not touch the hourly "Update prices and publish site" workflow or its timer.
+# It takes the current prices from the newest hourly "Update prices and publish site" run (waiting for one that is
+# still building), so it never puts older prices back over newer ones. If that fails it copies them from the live
+# site instead. It does not download anything from Blizzard or touch the hourly workflow or its timer.
 on:
   push:
     paths:
@@ -11,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -25,7 +27,48 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Copy the current prices from the live site
+      - name: Take the current prices from the newest hourly run
+        id: fromrun
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          # Wait (up to 10 minutes) while an hourly run is still building, so its newer prices are the ones used.
+          for i in $(seq 1 40); do
+            busy=$(gh api "repos/${{ github.repository }}/actions/workflows/update.yml/runs?status=in_progress&per_page=5" \
+              --jq '[.workflow_runs[].id] | map(tostring) | join(" ")')
+            building=""
+            for id in $busy; do
+              st=$(gh api "repos/${{ github.repository }}/actions/runs/$id/jobs" --jq '.jobs[] | select(.name=="build") | .status')
+              if [ "$st" != "completed" ]; then building=1; fi
+            done
+            [ -z "$building" ] && break
+            echo "An hourly run is still building; waiting..."
+            sleep 15
+          done
+          # The newest Pages artifact made by the hourly workflow.
+          art=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=github-pages&per_page=30" \
+            --jq '.artifacts[] | select(.expired == false) | "\(.id) \(.workflow_run.id)"' | while read aid rid; do
+              wf=$(gh api "repos/${{ github.repository }}/actions/runs/$rid" --jq '.path')
+              case "$wf" in *update.yml*) echo "$aid"; break;; esac
+            done)
+          [ -n "$art" ] || { echo "No hourly artifact found"; exit 1; }
+          mkdir -p /tmp/hourly && cd /tmp/hourly
+          gh api "repos/${{ github.repository }}/actions/artifacts/$art/zip" > a.zip
+          unzip -o -q a.zip && tar -xf artifact.tar
+          cd "$GITHUB_WORKSPACE"
+          n=0
+          for f in /tmp/hourly/*.json; do
+            name=$(basename "$f")
+            case "$name" in routes.json) continue;; esac   # routes.json is built from the repo, keep the committed one
+            cp "$f" "site/$name"; n=$((n+1))
+          done
+          [ -f site/data.json ] || { echo "Hourly artifact had no data.json"; exit 1; }
+          echo "Took $n price files from hourly artifact $art."
+
+      - name: Copy the current prices from the live site (only if the step above failed)
+        if: steps.fromrun.outcome != 'success'
         run: |
           python3 - <<'EOF'
           import json, pathlib, time, urllib.request
