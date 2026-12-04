@@ -42,7 +42,7 @@ for (const h of data.houses) {
     if (top && (!craft || top.profit > craft.row.profit)) craft = { prof: p.name, row: top };
   }
   if (craft) {
-    best.craft = [craft.row.name, Math.round(craft.row.profit * 10000), craft.prof,   // the site works in gold craft.row.skill || 0,
+    best.craft = [craft.row.name, Math.round(craft.row.profit * 10000), craft.prof, craft.row.skill || 0,   // profit: the site works in gold
                   craft.row.itemId ? qualityOf(craft.row.itemId) : 1];
   }
   // Flip: the best market flip right now.
