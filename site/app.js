@@ -2084,6 +2084,13 @@
     var wrap = el("div", null, "nm");
     if (sortName) wrap.setAttribute("data-sort-text", sortName);
     var box = el("span", null, "ii q" + Math.max(0, Math.min(5, quality)) + "b");
+    if (id) {
+      // The icon shows the item's tooltip too (Wowhead's script needs a link); a click does what the row does.
+      box = tipName("", id, box.className);
+      box.setAttribute("aria-hidden", "true");
+      box.tabIndex = -1;
+      box.addEventListener("click", function (e) { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) e.preventDefault(); });
+    }
     var path = id ? iconData.icons[String(id)] : null;
     function fallback() {
       if (!fallbackSvg) return;
