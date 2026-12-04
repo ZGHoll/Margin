@@ -683,12 +683,14 @@
   var rsMulti = false;      // more than one realm type to choose from
   var TABS = ["rank", "list", "cvb", "cons", "lvl"];
   // Top-level switch. "crafting" is the original Margin page.
-  var SECTIONS = ["crafting", "gathering", "disenchant", "flips", "dungeons"];
+  var SECTIONS = ["crafting", "gathering", "routes", "disenchant", "flips", "dungeons"];
   var activeSection = "crafting";
   var heroCraftHtml = "";
   var SECTION_INFO = {
     gathering: { title: "Gathering prices in WoW: Forever",
       text: "What herbs, ore, leather and cloth are worth right now, whether to sell them raw or refine them first, and what your farming session earned per hour." },
+    routes: { title: "Farm routes in WoW: Forever",
+      text: "Herb and ore loops for 38 zones, ranked by gold per hour at your auction house. Follow them in game with Margin Tools: a gold arrow from area to area, on your minimap and world map." },
     disenchant: { title: "Disenchant or sell in WoW: Forever",
       text: "Compare an item's vendor price, auction price and disenchant value at your auction house, and spot gear listed for less than it disenchants into." },
     dungeons: { title: "Most profitable dungeons in WoW: Forever",
@@ -1548,7 +1550,6 @@
       drawGather(s, ok ? h : null, h);
     });
     renderSession(s);
-    renderRoutes(s);
   }
 
   var routesPromise = null, routesOpen = null;
@@ -2085,9 +2086,9 @@
   }
 
   // Sell speed (turnover.json, from the hourly job): how quickly this item's listings usually disappear at a house.
-  var turnover = null;
+  var turnover = null, pageReady = false;   // render only after init(): an early render would rewrite the link's hash
   fetch("turnover.json?v=" + Date.now()).then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (t) { turnover = t && t.houses; if (turnover && typeof render === "function") render(); })
+    .then(function (t) { turnover = t && t.houses; if (turnover && pageReady) render(); })
     .catch(function () { /* no sell speed yet */ });
 
   function speedTag(itemId, house) {
@@ -2441,6 +2442,7 @@
       $("title").textContent = info.title;
       $("heroText").textContent = info.text;
       if (activeSection === "gathering") renderGather(s);
+      if (activeSection === "routes") renderRoutes(s);
       if (activeSection === "flips") renderFlips(s);
       if (activeSection === "disenchant") renderDisenchant(s);
       if (activeSection === "dungeons") renderDungeons(s);
@@ -2481,6 +2483,7 @@
     if (SECTIONS.indexOf(hash.s) !== -1) return hash.s;
     var bare = String(location.hash || "").replace(/^#/, "").toLowerCase();
     if (bare === "gather") bare = "gathering";
+    if (bare === "route" || bare === "farm") bare = "routes";
     if (bare === "craft") bare = "crafting";
     if (SECTIONS.indexOf(bare) !== -1) return bare;
     if (hash.p || hash.t) return "crafting";
@@ -2548,7 +2551,7 @@
           .replace(/, ([^,]*)$/, " and $1");
         $("mapStripAll").onclick = function (e) {
           e.preventDefault();
-          var g = document.querySelector('[data-section="gathering"]');
+          var g = document.querySelector('[data-section="routes"]');
           if (g) g.click();
           var tries = 0;
           (function scroll() {
@@ -2653,8 +2656,8 @@
     });
     showMapStrip();
     if ($("routeJump")) $("routeJump").addEventListener("click", function (e) {
-      var w = $("routesWrap");
-      if (w && !w.hidden) { e.preventDefault(); w.scrollIntoView({ behavior: "smooth", block: "start" }); }
+      var b = document.querySelector('[data-section="routes"]');
+      if (b) { e.preventDefault(); b.click(); window.scrollTo({ top: 0, behavior: "smooth" }); }
     });
     $("fMin").value = String(saved.fMin || 0);
     if ($("fMin").value === "") $("fMin").value = "0";
@@ -2830,7 +2833,7 @@
       }
     })
     .then(function () { return loadIcons(); })
-    .then(function () { init(); watchCoins(); })
+    .then(function () { init(); pageReady = true; watchCoins(); })
     .catch(function (err) {
       $("updated").textContent = "Could not load the price data (" + err.message + "). If this page was just set up, wait for the first update to finish.";
       $("updatedBox").className = "status stale";

@@ -362,7 +362,8 @@
   footer .wrap { border-top: 1px solid var(--line); padding-top: 18px; }
 
   /* ---------- section switch (Crafting / Gathering / Disenchant / Flips) ---------- */
-  .sections { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 18px 0 0; }
+  .sections { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin: 18px 0 0; }
+  @media (max-width: 1000px) { .sections { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   .sec { display: flex; align-items: center; justify-content: center; gap: 8px; font: 700 0.95rem var(--sans); color: var(--muted); background: var(--panel); border: 1px solid var(--line2); border-radius: 10px; padding: 10px; min-height: 50px; cursor: pointer; }
   .sec svg { width: 20px; height: 20px; flex: none; color: var(--gold); }
   .sec small { font: 700 0.6rem var(--sans); letter-spacing: 0.08em; text-transform: uppercase; padding: 1px 6px; border-radius: 999px; border: 1px solid currentColor; opacity: 0.75; }
@@ -550,6 +551,7 @@
   <nav class="sections" aria-label="Margin sections">
     <button type="button" class="sec on" data-section="crafting" aria-pressed="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h17c0 4-3 6-7 6v3h5v4H9v-4h5v-3C9 15 6 13 4 9z"/><path d="M21 9h6c-1 3-3 4-6 4"/><path d="M8 27h16"/></svg>Crafting</button>
     <button type="button" class="sec" data-section="gathering" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 27c0-11 7-19 21-21-1 13-9 20-19 20"/><path d="M6 27 18 15"/></svg>Gathering</button>
+    <button type="button" class="sec" data-section="routes" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l8-3 10 3 8-3v19l-8 3-10-3-8 3z"/><path d="M11 5v19M21 8v19"/></svg>Routes</button>
     <button type="button" class="sec" data-section="flips" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5l4.5-3.5h7.5a2.5 2.5 0 0 1 0 5h-4"/><path d="M9 26l2-2h7.5c1.4 0 2.5-.5 3.5-1.4l5.6-5.4a2.4 2.4 0 0 0-3.4-3.4l-4.4 4"/><path d="M2 22.5l5.5 5.5"/><ellipse cx="17" cy="11.5" rx="4.5" ry="1.6"/><ellipse cx="17" cy="8.3" rx="4.5" ry="1.6"/><ellipse cx="17" cy="5.1" rx="4.5" ry="1.6"/></svg>Flips</button>
     <button type="button" class="sec" data-section="dungeons" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 28V10l3-3 3 3v3h3V9l2-3 2 3v4h3v-3l3-3 3 3v18"/><path d="M5 28h22"/><path d="M13 28v-6a3 3 0 0 1 6 0v6"/></svg>Dungeons</button>
     <button type="button" class="sec" data-section="disenchant" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 27 19 13"/><path d="M22 3l1.6 4.4L28 9l-4.4 1.6L22 15l-1.6-4.4L16 9l4.4-1.6z"/><path d="M8 7v4M6 9h4"/></svg>Disenchant</button>
@@ -744,11 +746,24 @@
   </div>
   </div>
 
+  <div id="sec-routes" class="section" hidden>
+    <div id="routesWrap" hidden>
+      <h2 class="sub-h" style="margin-top:22px">Farm routes</h2>
+      <p class="lead">A gathering loop for each zone, valued at the auction house chosen above. Click a route for its map, then follow it in game with <b>Margin Tools</b> (<code>/margin route</code>): a gold arrow from area to area, and the route on your minimap and world map.</p>
+      <div class="toolbar four gtools">
+        <label class="field">Profession <select id="rProf"><option value="">Both</option><option>Herbalism</option><option>Mining</option></select></label>
+        <label class="field">Your skill <input id="rSkill" type="number" min="1" max="300" placeholder="Any"></label>
+      </div>
+      <div id="routesBody"></div>
+      <p class="hint">Estimates: a normal mount, 4 seconds per node, and a share of nodes taken by other players. Your own numbers will differ; Margin Tools measures them. Spawn points come from the VMaNGOS world database (GPL); the zone map was recorded in WoW Forever.</p>
+    </div>
+  </div>
+
   <div id="sec-gathering" class="section" hidden>
-    <a class="routejump" href="#routesWrap" id="routeJump">
+    <a class="routejump" href="#s=routes" id="routeJump">
       <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l8-3 10 3 8-3v19l-8 3-10-3-8 3z"/><path d="M11 5v19M21 8v19"/></svg>
-      <span><b>Looking to farm a zone?</b> Herb and ore routes with maps, ranked by gold per hour, are further down this page.</span>
-      <span class="rj-go">Find the routes <span aria-hidden="true">&darr;</span></span>
+      <span><b>Looking to farm a zone?</b> Herb and ore routes with maps, ranked by gold per hour, are on the Routes tab.</span>
+      <span class="rj-go">Open Routes <span aria-hidden="true">&rarr;</span></span>
     </a>
     <div class="toolbar four gtools" style="margin-top:16px">
       <label class="field grow">Search items <input id="gSearch" type="search" placeholder="Herb, ore, leather, cloth..."></label>
@@ -764,16 +779,6 @@
     <div id="gatherBody"></div>
     <p class="hint">"Thin market" means fewer than 3 are listed, so the price may not hold. Smelting skill numbers come from Vanilla and are unconfirmed for Forever (shown with a ?). The trend compares today's price with the last 7 days.</p>
 
-    <div id="routesWrap" hidden>
-      <h2 class="sub-h" style="margin-top:30px">Farm routes</h2>
-      <p class="lead">A gathering loop for each zone, valued at the auction house chosen above. Click a route for its map, then follow it in game with <b>Margin Tools</b> (<code>/margin route</code>): a gold arrow from area to area, and the route on your minimap and world map.</p>
-      <div class="toolbar four gtools">
-        <label class="field">Profession <select id="rProf"><option value="">Both</option><option>Herbalism</option><option>Mining</option></select></label>
-        <label class="field">Your skill <input id="rSkill" type="number" min="1" max="300" placeholder="Any"></label>
-      </div>
-      <div id="routesBody"></div>
-      <p class="hint">Estimates: a normal mount, 4 seconds per node, and a share of nodes taken by other players. Your own numbers will differ; Margin Tools measures them. Spawn points come from the VMaNGOS world database (GPL); the zone map was recorded in WoW Forever.</p>
-    </div>
 
     <h2 class="sub-h" style="margin-top:30px">Farming session calculator</h2>
     <p class="lead">Add up what you gathered and how long it took to see what your session was worth per hour. Save sessions to compare farming spots.</p>
