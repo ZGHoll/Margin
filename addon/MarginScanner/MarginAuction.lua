@@ -19,6 +19,14 @@ local function G() return MarginGold end
 local function gdb() return G() and G().db and G().db() end
 local function on() local d = gdb() return not (d and d.ahHelp == false) end
 local function coins(c) return G() and G().coins and G().coins(math.floor(c + 0.5), true) or tostring(c) end
+-- Plain "37s 99c" (no coin colours), for text on gold buttons where coloured letters wash out.
+local function plainCoins(c)
+  c = math.floor(c + 0.5)
+  local g, sv, cp = math.floor(c / 10000), math.floor(c / 100) % 100, c % 100
+  if g > 0 then return g .. "g " .. sv .. "s" end
+  if sv > 0 then return sv .. "s " .. cp .. "c" end
+  return cp .. "c"
+end
 
 local function houseName(key)
   for _, h in ipairs((MarginPrices and MarginPrices.houses) or {}) do
@@ -77,12 +85,12 @@ local function goldButton(parent, label, onClick, outline)
   else
     bg:SetColorTexture(1, 1, 1, 1)
     -- light gold at the top to deep gold at the bottom, like the site's buttons
-    local ok = pcall(function() bg:SetGradient("VERTICAL", CreateColor(0.85, 0.70, 0.37, 1), CreateColor(0.96, 0.89, 0.64, 1)) end)
-    if not ok then bg:SetColorTexture(0.93, 0.80, 0.50, 1) end
+    local ok = pcall(function() bg:SetGradient("VERTICAL", CreateColor(0.78, 0.60, 0.28, 1), CreateColor(0.95, 0.83, 0.52, 1)) end)
+    if not ok then bg:SetColorTexture(0.88, 0.72, 0.40, 1) end
   end
   b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   b.text:SetPoint("CENTER", 0, 0)
-  if outline then b.text:SetTextColor(0.95, 0.86, 0.6) else b.text:SetTextColor(0.10, 0.07, 0.02) b.text:SetShadowOffset(0, 0) end
+  if outline then b.text:SetTextColor(0.95, 0.86, 0.6) else b.text:SetTextColor(0.06, 0.04, 0.01) b.text:SetShadowOffset(0, 0) end
   b.SetLabel = function(self, t) self.text:SetText(t) self:SetWidth(self.text:GetStringWidth() + 24) end
   b:SetLabel(label)
   local hi = b:CreateTexture(nil, "HIGHLIGHT")
@@ -288,7 +296,7 @@ function MA.refresh()
         text = text .. "\n" .. ORANGEC .. "Your price is " .. math.floor((1 - each / normal) * 100 + 0.5) ..
           "% under normal: about " .. coins((normal - each) * qty) .. " left on the table.|r"
         suggest = fair
-        s.use:SetLabel("Use " .. coins(fair))
+        s.use:SetLabel("Use " .. plainCoins(fair))
         sectionButtons[ss] = { s.use }
         s.use:Show()
       end
