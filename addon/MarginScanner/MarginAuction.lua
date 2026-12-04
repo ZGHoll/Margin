@@ -198,17 +198,24 @@ local function shopRow(sct, i)
   r.f:SetPoint("TOPLEFT", sct.label, "BOTTOMLEFT", 0, -4 - (i - 1) * ROW_H)
   r.name = r.f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   r.name:SetPoint("LEFT", r.f, "LEFT", 0, 0)
-  r.name:SetWidth(104)
   r.name:SetJustifyH("LEFT")
   r.name:SetWordWrap(false)
   r.count = r.f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  r.count:SetPoint("RIGHT", r.f, "RIGHT", -112, 0)
   r.buy = goldButton(r.f, "Buy", function() if r.id and MarginShop then MarginShop.buy(r.id) end end)
   r.buy:SetHeight(18)
   r.buy:SetPoint("RIGHT", r.f, "RIGHT", 0, 0)
   r.go = goldButton(r.f, "Search", function() if r.id and MarginShop then MarginShop.search(r.id) end end, true)
   r.go:SetHeight(18)
-  r.go:SetPoint("RIGHT", r.f, "RIGHT", -50, 0)
+  -- the count sits left of the buttons with a clear gap, and the name takes what's left
+  r.place = function(withBuy, withSearch)
+    r.go:ClearAllPoints()
+    if withBuy then r.go:SetPoint("RIGHT", r.buy, "LEFT", -6, 0) else r.go:SetPoint("RIGHT", r.f, "RIGHT", 0, 0) end
+    r.count:ClearAllPoints()
+    if withSearch then r.count:SetPoint("RIGHT", r.go, "LEFT", -14, 0) else r.count:SetPoint("RIGHT", r.f, "RIGHT", 0, 0) end
+    r.name:ClearAllPoints()
+    r.name:SetPoint("LEFT", r.f, "LEFT", 0, 0)
+    r.name:SetPoint("RIGHT", r.count, "LEFT", -8, 0)
+  end
   shopRows[i] = r
   return r
 end
@@ -363,8 +370,13 @@ function MA.refresh()
           r.name:SetText((done and "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12:0:0|t " or "") .. name)
           if done then r.name:SetTextColor(0.6, 0.62, 0.68) else r.name:SetTextColor(0.92, 0.91, 0.87) end
           r.count:SetText((done and GREENC or "") .. math.min(e[3], e[2]) .. " / " .. e[2] .. (done and "|r" or ""))
+          local canBuy = not done and MS.isCommodity(e[1]) == true
           r.go:SetShown(not done)
-          r.buy:SetShown(not done and MS.isCommodity(e[1]) == true)
+          r.buy:SetShown(canBuy)
+          if r.placed ~= tostring(canBuy) .. tostring(done) then
+            r.placed = tostring(canBuy) .. tostring(done)
+            r.place(canBuy, not done)
+          end
           r.f:Show()
           sig[#sig + 1] = name .. e[3]
         end
