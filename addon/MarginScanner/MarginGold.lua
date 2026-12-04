@@ -896,7 +896,7 @@ MT.clock = function(secs) return clock(secs) end
 MT.houseLabel = function() setup() return houseLabel() end
 -- Window size (Settings -/+ on the home screen, /margin size): one scale for every Margin Tools window, for big
 -- screens like 1440p and 4K. Stored as db.scale, 0.7 to 2.
-local SCALED = { "MarginToolsHome", "MarginToolsGold", "MarginToolsArrow", "MarginToolsAuctionStrip", "MarginToolsShopPaste" }
+local SCALED = { "MarginToolsHome", "MarginToolsGold", "MarginToolsArrow", "MarginToolsAuctionStrip", "MarginToolsShopPaste", "MarginToolsProfessiontrade", "MarginToolsProfessioncraft" }
 MT.sizeGrip = function(f, pinned) return sizeGrip(f, pinned) end
 MT.scale = function() setup() return db.scale or 1 end
 MT.setScale = function(v)
@@ -957,6 +957,7 @@ function MT.command(cmd, rest)
   if cmd == "arrow" then setup() if MarginRoute then MarginRoute.arrowCommand(rest) end return true end
   if cmd == "minimap" then setup() if MarginMinimap then MarginMinimap.command(rest) end return true end
   if cmd == "ah" then setup() if MarginAuction then MarginAuction.command(rest) end return true end
+  if cmd == "prof" or cmd == "profession" then setup() if MarginProfession then MarginProfession.command(rest) end return true end
   if cmd == "list" or cmd == "shop" then setup() if MarginShop then MarginShop.command(rest) end return true end
   if cmd == "de" or cmd == "disenchant" then setup() if MarginDisenchant then MarginDisenchant.command(rest) end return true end
   if cmd == "size" then

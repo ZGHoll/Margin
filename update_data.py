@@ -1120,6 +1120,7 @@ def find_flips(listings, items, settings):
 
 MARKET_FILE = CACHE_DIR / "market.json"
 ADDON_LISTINGS = None   # this run's listings per house, for the addon's auction ID fingerprints
+ADDON_VENDOR = []       # reagents a vendor sells: the addon's shopping list leaves them off when the auction house has none
 
 
 def house_cut(key, default_cut):
@@ -1529,7 +1530,7 @@ def build_addon_prices(results, ruleset_names, gather, updated):
     save_json(SITE_DIR / "addon-prices.json", {"updated": updated, "houses": houses, "prices": prices,
                                                  "smelting": smelting, "realms": realm_map,
                                                  "best": {k: v for k, v in best.items() if k in prices},
-                                                 "normal": normal, "ids": fingerprints})
+                                                 "normal": normal, "ids": fingerprints, "vendor": ADDON_VENDOR})
     print(f"Addon price file: {len(ids)} items at {len(houses)} houses; normal prices for "
           f"{sum(len(v) for v in normal.values())} item/house pairs; {sum(len(v) for v in fingerprints.values())} auction ID fingerprints.")
 
@@ -1984,8 +1985,9 @@ def main():
         build_mapping(UPLOADED["scans"], load_game_items()[0], data["updated"])
     except Exception as err:  # mapping help is an extra
         print(f"WARNING: zone mapping skipped: {err}", file=sys.stderr)
-    global ADDON_LISTINGS
+    global ADDON_LISTINGS, ADDON_VENDOR
     ADDON_LISTINGS = listings
+    ADDON_VENDOR = sorted(int(k) for k, v in vendor.items() if v and v > 0)
     try:
         track_turnover(listings, data, data["updated"])
     except Exception as err:  # sell speed is an extra

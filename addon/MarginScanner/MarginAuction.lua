@@ -224,6 +224,7 @@ local function buildStrip()
   s.cancel = goldButton(s.shop, "Cancel", function() if MarginShop then MarginShop.cancel() end end, true)
   s.sell = section(s, "SELLING")
   s.use = goldButton(s.sell, "Use", function() MA.useSuggested() end)
+  s.post = goldButton(s.sell, "Post", function() MA.post() end)
   s.page = section(s, "ON THIS PAGE")
   -- Same size as the other Margin Tools windows; drag the corner to resize (it stays pinned to the auction house).
   if G() and G().scale then s:SetScale(G().scale()) end
@@ -508,6 +509,7 @@ function MA.refresh()
   local ss = s.sell
   sectionButtons[ss] = nil
   s.use:Hide()
+  s.post:Hide()
   suggest = nil
   local itemId, each, qty, name = nil, nil, 1, nil
   if sellFrame() then itemId, each, qty, name = sellInfo() end
@@ -535,6 +537,13 @@ function MA.refresh()
       end
       ss.body:SetText(text)
     end
+    -- Post: posts it here, exactly like Blizzard's Post button, at the price in the box.
+    if itemId and each then
+      s.post:SetLabel("Post " .. qty)
+      sectionButtons[ss] = sectionButtons[ss] or {}
+      table.insert(sectionButtons[ss], s.post)
+      s.post:Show()
+    end
     ss:Show()
   else
     ss:Hide()
@@ -559,6 +568,16 @@ function MA.useSuggested()
     for _, m in ipairs({ "UpdateTotalPrice", "UpdatePostState" }) do
       if f[m] then pcall(f[m], f) end
     end
+  end
+end
+
+function MA.post()
+  local f = sellFrame()
+  if not f then return end
+  if type(f.PostItem) == "function" then
+    f:PostItem()
+  elseif type(f.PostButton) == "table" and f.PostButton.Click then
+    f.PostButton:Click()
   end
 end
 

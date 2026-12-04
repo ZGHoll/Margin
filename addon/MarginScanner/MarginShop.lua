@@ -42,15 +42,19 @@ local function merge(into, from)
   for _, e in ipairs(from) do
     local found = false
     for _, x in ipairs(into) do
-      if x[1] == e[1] then x[2] = x[2] + e[2] found = true break end
+      if x[1] == e[1] and x[3] == e[3] then x[2] = x[2] + e[2] found = true break end
     end
-    if not found then into[#into + 1] = { e[1], e[2] } end
+    if not found then into[#into + 1] = { e[1], e[2], e[3] } end   -- e[3]: a name, for crafts with no item (enchants)
   end
 end
 
 -- Adds a pasted code to the list. Returns the number of materials added, or nil if the code isn't a Margin list.
 function MS.add(text)
-  local p = MS.parse(text)
+  return MS.addTable(MS.parse(text))
+end
+
+-- Adds { make = { {id, n, name?}, ... }, buy = { {id, n}, ... } } (a pasted code, or a recipe from the profession window).
+function MS.addTable(p)
   local d = db()
   if not (p and d) then return nil end
   local l = MS.list() or { make = {}, buy = {} }
@@ -95,7 +99,7 @@ function MS.title()
   if #l.make == 0 then return nil end
   if #l.make > 2 then return #l.make .. " crafts" end
   local parts = {}
-  for _, e in ipairs(l.make) do parts[#parts + 1] = MS.name(e[1]) .. " \195\151" .. e[2] end
+  for _, e in ipairs(l.make) do parts[#parts + 1] = (e[3] or MS.name(e[1])) .. " \195\151" .. e[2] end
   return table.concat(parts, ", ")
 end
 

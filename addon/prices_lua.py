@@ -71,6 +71,9 @@ def to_lua(data):
         sigs = [str(i) for i in ids if all(part.isdigit() for part in str(i).split(":"))]
         lines.append(f"    [{lua_string(key)}] = \"{','.join(sigs)}\",")
     lines.append("  },")
+    # Reagents a vendor sells (one string): the profession window's shopping list leaves them off unless the
+    # auction house has them, like the site does.
+    lines.append("  vendor = \"" + ",".join(str(int(i)) for i in (data.get("vendor") or []) if str(i).isdigit()) + "\",")
     lines.append("  realms = {")   # "Realm|Faction" -> house key, for picking the player's house by itself
     for key, house in sorted((data.get("realms") or {}).items()):
         lines.append(f"    [{lua_string(key)}] = {lua_string(house)},")
