@@ -47,12 +47,15 @@ jobs:
             echo "An hourly run is still building; waiting..."
             sleep 15
           done
-          # The newest Pages artifact made by the hourly workflow.
-          art=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=github-pages&per_page=30" \
-            --jq '.artifacts[] | select(.expired == false) | "\(.id) \(.workflow_run.id)"' | while read aid rid; do
-              wf=$(gh api "repos/${{ github.repository }}/actions/runs/$rid" --jq '.path')
-              case "$wf" in *update.yml*) echo "$aid"; break;; esac
-            done)
+          # The newest hourly run whose build finished, and its Pages artifact. (Artifact lists aren't in date order,
+          # so go by the runs, newest first.)
+          art=""
+          for rid in $(gh api "repos/${{ github.repository }}/actions/workflows/update.yml/runs?per_page=15" --jq '.workflow_runs[].id'); do
+            ok=$(gh api "repos/${{ github.repository }}/actions/runs/$rid/jobs" --jq '.jobs[] | select(.name=="build") | .conclusion')
+            [ "$ok" = "success" ] || continue
+            art=$(gh api "repos/${{ github.repository }}/actions/runs/$rid/artifacts" --jq '.artifacts[] | select(.name=="github-pages" and .expired==false) | .id' | head -1)
+            [ -n "$art" ] && { echo "Newest hourly run with prices: $rid"; break; }
+          done
           [ -n "$art" ] || { echo "No hourly artifact found"; exit 1; }
           mkdir -p /tmp/hourly && cd /tmp/hourly
           gh api "repos/${{ github.repository }}/actions/artifacts/$art/zip" > a.zip
