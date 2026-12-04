@@ -29,6 +29,36 @@ local posted = false
 SELL.PostItem = function() posted = true end
 PANEL.post.scripts.OnClick(PANEL.post)
 check("Post posts like Blizzard's button", posted)
+-- Sell your bags: 20 Thorium Ore and 6 Linen Cloth worth posting, a soulbound item left out, 2 Copper Ore too cheap
+BAGS = { [0] = { { itemID = 10620, stackCount = 20 }, { itemID = 2589, stackCount = 6 }, { itemID = 2447, stackCount = 1, isBound = true } },
+  [1] = { { itemID = 2770, stackCount = 2 } } }
+C_Container = { GetContainerNumSlots = function(b) return #(BAGS[b] or {}) end,
+  GetContainerItemInfo = function(b, sl) return (BAGS[b] or {})[sl] end }
+ItemLocation = { CreateFromBagAndSlot = function(_, b, sl) return { bag = b, slot = sl } end }
+local loaded
+AuctionHouseFrame.SetPostItem = function(_, loc) loaded = loc end
+SELL_PRICE = 0
+MarginAuction.refresh()
+check("bags section shows on the Sell tab", PANEL.bags.shown)
+check("counts what's worth posting", tostring(PANEL.bags.label.text):find("2 WORTH POSTING") ~= nil, PANEL.bags.label.text)
+check("soulbound left out", not tostring(PANEL.bags.body.text):find("2447"))
+check("cheap lot marked", tostring(PANEL.bags.body.text):find("skip?", 1, true) ~= nil, PANEL.bags.body.text)
+check("most valuable first", MarginAuction.bags.current and MarginAuction.bags.current.id == 10620)
+-- the sell box already holds Thorium Ore (the fake sell box always does): the button posts
+SELL_PRICE = 15000
+MarginAuction.refresh()
+check("button posts what's loaded", PANEL.bagGo.text.text:find("^Post 20") ~= nil, PANEL.bagGo.text.text)
+posted = false
+PANEL.bagGo.scripts.OnClick(PANEL.bagGo)
+check("Post posts it", posted)
+fireAll("AUCTION_HOUSE_AUCTION_CREATED")
+MarginAuction.refresh()
+check("then the next item comes up", MarginAuction.bags.current and MarginAuction.bags.current.id == 2589)
+check("its button loads it", PANEL.bagGo.text.text == "Next: Linen Cloth", PANEL.bagGo.text.text)
+PANEL.bagGo.scripts.OnClick(PANEL.bagGo)
+check("Next puts it in the sell box", loaded and loaded.bag == 0 and loaded.slot == 2)
+PANEL.bagSkip.scripts.OnClick(PANEL.bagSkip)
+check("Skip moves past it", MarginAuction.bags.current == nil and tostring(PANEL.bags.body.text):find("everything worth posting") ~= nil, PANEL.bags.body.text)
 SELL:Hide()
 check("no errors", MarginAuction.lastError == nil, MarginAuction.lastError)
 done()
