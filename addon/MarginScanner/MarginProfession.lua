@@ -18,6 +18,8 @@ local function idOf(link) return link and tonumber(link:match("item:(%d+)")) end
 
 -- The two windows and their functions (Classic's names).
 local APIS = {
+  -- The newer profession window (WoW: Forever uses this one): recipes come from C_TradeSkillUI.
+  modern = { frame = "ProfessionsFrame", modern = true, offsetX = 70 },
   trade = { frame = "TradeSkillFrame", sel = "GetTradeSkillSelectionIndex", info = "GetTradeSkillInfo",
     num = "GetTradeSkillNumReagents", reagent = "GetTradeSkillReagentInfo", rlink = "GetTradeSkillReagentItemLink",
     link = "GetTradeSkillItemLink" },
@@ -38,7 +40,39 @@ end
 local function normal(id) return MarginAuction and MarginAuction.normal and MarginAuction.normal(id) end
 
 -- The selected recipe: { name, made = item ID or nil, reagents = { {id, qty, name, have, vendor}, ... } }
+local function modernRecipe()
+  local PF = ProfessionsFrame
+  local page = PF and PF.CraftingPage
+  local form = type(page) == "table" and page.SchematicForm
+  local info = type(form) == "table" and type(form.GetRecipeInfo) == "function" and form:GetRecipeInfo()
+  local rid = type(info) == "table" and info.recipeID
+  local T = C_TradeSkillUI
+  if not (rid and T and T.GetRecipeSchematic) then return nil end
+  local ok, sch = pcall(T.GetRecipeSchematic, rid, false)
+  if not ok or type(sch) ~= "table" then return nil end
+  local made = sch.outputItemID
+  if not made and T.GetRecipeOutputItemData then
+    local ok2, out = pcall(T.GetRecipeOutputItemData, rid)
+    made = ok2 and type(out) == "table" and out.itemID or nil
+  end
+  local r = { name = info.name or sch.name or "?", made = made, reagents = {} }
+  local BASIC = (Enum and Enum.CraftingReagentType and Enum.CraftingReagentType.Basic) or 1
+  for _, slot in ipairs(sch.reagentSlotSchematics or {}) do
+    local first = slot.reagents and slot.reagents[1]
+    local id = first and first.itemID
+    if id and (slot.reagentType == BASIC or slot.required) and (slot.quantityRequired or 0) > 0 then
+      local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)
+      if not name and C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
+      local have = (C_Item and C_Item.GetItemCount and C_Item.GetItemCount(id)) or (GetItemCount and GetItemCount(id)) or 0
+      r.reagents[#r.reagents + 1] = { id = id, qty = slot.quantityRequired, name = name or ("Item " .. id), have = have,
+        vendor = soldByVendor(id) and not normal(id) }
+    end
+  end
+  return r
+end
+
 local function recipe(api)
+  if api.modern then return modernRecipe() end
   local g = function(n) return _G[api[n]] end
   if not (g("sel") and g("info") and g("num") and g("reagent")) then return nil end
   local i = g("sel")()
@@ -59,7 +93,7 @@ end
 
 -- ---------------------------------------------------------------- the panel
 local panels = {}
-local state = { trade = {}, craft = {} }   -- per window: added (message after Add), sig (what's drawn)
+local state = { trade = {}, craft = {}, modern = {} }   -- per window: added (message after Add), sig (what's drawn)
 
 local function build(which)
   local api = APIS[which]
@@ -68,7 +102,7 @@ local function build(which)
   local MA = MarginAuction
   local p = CreateFrame("Frame", "MarginToolsProfession" .. which, host)
   p:SetWidth(PANEL_W)
-  p:SetPoint("TOPLEFT", host, "TOPRIGHT", 6, -12)
+  p:SetPoint("TOPLEFT", host, "TOPRIGHT", api.offsetX or 6, -12)   -- the newer window has profession tabs on its right edge
   local edge = p:CreateTexture(nil, "BACKGROUND")
   edge:SetAllPoints()
   edge:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
@@ -211,9 +245,9 @@ end
 
 -- ---------------------------------------------------------------- wiring
 local ev = CreateFrame("Frame")
-for _, e in ipairs({ "ADDON_LOADED", "TRADE_SKILL_SHOW", "CRAFT_SHOW" }) do pcall(ev.RegisterEvent, ev, e) end
+for _, e in ipairs({ "ADDON_LOADED", "TRADE_SKILL_SHOW", "CRAFT_SHOW", "TRADE_SKILL_LIST_UPDATE" }) do pcall(ev.RegisterEvent, ev, e) end
 ev:SetScript("OnEvent", function(_, event, name)
-  if event == "ADDON_LOADED" and name ~= "Blizzard_TradeSkillUI" and name ~= "Blizzard_CraftUI" then return end
+  if event == "ADDON_LOADED" and name ~= "Blizzard_TradeSkillUI" and name ~= "Blizzard_CraftUI" and name ~= "Blizzard_Professions" then return end
   for which in pairs(APIS) do
     local ok, err = pcall(build, which)
     if not ok then MP.lastError = err end
@@ -230,9 +264,11 @@ function MP.command(rest)
   if not d then return end
   local a = ((rest or ""):match("^(%S*)") or ""):lower()
   if a == "debug" then
-    say(string.format("profession window %s (shown %s), Enchanting window %s, modern professions window %s, panels: %s / %s",
+    say(string.format("profession window %s (shown %s), Enchanting window %s, modern professions window %s, panels: %s / %s / %s",
       tostring(TradeSkillFrame ~= nil), tostring(TradeSkillFrame and TradeSkillFrame:IsShown()), tostring(CraftFrame ~= nil),
-      tostring(ProfessionsFrame ~= nil), tostring(panels.trade ~= nil), tostring(panels.craft ~= nil)))
+      tostring(ProfessionsFrame ~= nil), tostring(panels.trade ~= nil), tostring(panels.craft ~= nil), tostring(panels.modern ~= nil)))
+    local r = modernRecipe()
+    say("selected recipe (newer window): " .. tostring(r and r.name) .. ", " .. tostring(r and #r.reagents) .. " materials")
     if MP.lastError then say("last error: " .. tostring(MP.lastError)) end
     return
   end
