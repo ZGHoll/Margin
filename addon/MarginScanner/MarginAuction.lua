@@ -360,16 +360,17 @@ local function decorateRow(row)
   local t = tags[row]
   if not t then
     local tag = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    tag:SetPoint("RIGHT", row, "RIGHT", -110, 0)
+    tag:SetPoint("LEFT", row, "LEFT", 8, 0)   -- in the empty left part of the Price column (prices sit on its right)
     local glow = row:CreateTexture(nil, "BACKGROUND", nil, 1)
     glow:SetAllPoints()
     glow:SetColorTexture(0.42, 0.85, 0.47, 0.10)
     t = { tag = tag, glow = glow }
     tags[row] = t
   end
-  if on() and normal and each and each > 0 and each <= normal * (MA.preview and 1.5 or DEAL) then
-    t.tag:SetText(GREENC .. "-" .. math.floor((1 - each / normal) * 100 + 0.5) .. "% deal|r" ..
-      GREYC .. "  normal " .. coins(normal) .. "|r")
+  -- More than 90% under normal is almost always junk or bait, not a deal (the site's flips skip those too).
+  if on() and normal and each and each >= normal * 0.1 and each <= normal * (MA.preview and 1.5 or DEAL) then
+    local pct = math.floor((1 - each / normal) * 100 + 0.5)
+    t.tag:SetText(GREENC .. (pct >= 0 and ("-" .. pct) or ("+" .. -pct)) .. "%|r")
     t.tag:Show()
     t.glow:Show()
   else
