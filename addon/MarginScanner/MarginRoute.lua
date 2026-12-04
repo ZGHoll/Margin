@@ -391,14 +391,56 @@ local function updateMini(px, py)
 end
 
 -- ---------------------------------------------------------------- B: the route on the world map
+-- OpenMap (seamless world map addon) support, from its documented API (OpenMapAPI, docs/api.md): while its stitched
+-- map shows, the canvas no longer matches the route's zone, so each point is placed with OM.CanvasFromWorldPos
+-- and drawn above OpenMap's art (OM.ArtTopLevel).
+local function openMap()
+  local OM = OpenMapAPI
+  if OM and OM.major == 1 and (OM.version or 0) >= 2 and OM.IsStitched and OM.IsStitched() then return OM end
+end
+
+local swapAxes                     -- does GetWorldPosFromMapPos give x and y the other way round from UnitPosition?
+local function worldOrder()
+  if swapAxes ~= nil then return swapAxes end
+  if not UnitPosition then return false end
+  local a, b = UnitPosition("player")
+  local map, px, py = playerPos()
+  if not (a and px and C_Map and C_Map.GetWorldPosFromMapPos) then return false end
+  local _, w = C_Map.GetWorldPosFromMapPos(map, vec(px, py))
+  if not w then return false end
+  swapAxes = math.abs(w.x - a) + math.abs(w.y - b) > math.abs(w.y - a) + math.abs(w.x - b)
+  return swapAxes
+end
+
+-- Where route point i goes on the canvas: x, y in 0..1 from the canvas's top left (nil if unknown).
+local function canvasSpot(i, OM)
+  local x, y = point(i)
+  if not OM then return x / 100, y / 100 end
+  local cont, w = C_Map.GetWorldPosFromMapPos(route.map, vec(x / 100, y / 100))
+  if not (cont and w) then return nil end
+  if worldOrder() then return OM.CanvasFromWorldPos(cont, w.y, w.x) end
+  return OM.CanvasFromWorldPos(cont, w.x, w.y)
+end
+
 function drawWorld()
   if not (worldLayer and WorldMapFrame and WorldMapFrame.GetMapID) then return end
-  local show = route and WorldMapFrame:IsShown() and WorldMapFrame:GetMapID() == route.map
+  local OM = openMap()
+  local show = route and WorldMapFrame:IsShown() and (OM or WorldMapFrame:GetMapID() == route.map)
   worldLayer:SetShown(show and true or false)
   if not show then return end
+  if OM and OM.ArtTopLevel then
+    local top = OM.ArtTopLevel()
+    if top and worldLayer:GetFrameLevel() <= top then worldLayer:SetFrameLevel(top + 1) end
+  end
   local w, h = worldLayer:GetWidth(), worldLayer:GetHeight()
   if w == 0 then return end
   local n = count()
+  local spots = {}
+  for i = 1, n do
+    local sx, sy = canvasSpot(i, OM)
+    spots[i] = sx and { sx * w, -sy * h } or false
+  end
+  local size = OM and 8 or math.max(w / 160, 6)
   for i = 1, math.max(n, #worldDots) do
     local d, l = worldDots[i], worldLines[i]
     if i > n then
@@ -415,19 +457,25 @@ function drawWorld()
         l:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.8)
         worldLines[i] = l
       end
-      local x, y = point(i)
-      local nx, ny = point(i % n + 1)
-      local size = math.max(w / 160, 6)
-      d:SetSize(i == idx and size * 1.6 or size, i == idx and size * 1.6 or size)
-      d:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 1)
-      d:ClearAllPoints()
-      d:SetPoint("CENTER", worldLayer, "TOPLEFT", x / 100 * w, -y / 100 * h)
-      d:Show()
+      local a, b = spots[i], spots[i % n + 1]
+      if a then
+        d:SetSize(i == idx and size * 1.6 or size, i == idx and size * 1.6 or size)
+        d:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 1)
+        d:ClearAllPoints()
+        d:SetPoint("CENTER", worldLayer, "TOPLEFT", a[1], a[2])
+        d:Show()
+      else
+        d:Hide()
+      end
       if l then
-        l:SetThickness(math.max(w / 500, 2))
-        l:SetStartPoint("TOPLEFT", worldLayer, x / 100 * w, -y / 100 * h)
-        l:SetEndPoint("TOPLEFT", worldLayer, nx / 100 * w, -ny / 100 * h)
-        l:Show()
+        if a and b then
+          l:SetThickness(OM and 2 or math.max(w / 500, 2))
+          l:SetStartPoint("TOPLEFT", worldLayer, a[1], a[2])
+          l:SetEndPoint("TOPLEFT", worldLayer, b[1], b[2])
+          l:Show()
+        else
+          l:Hide()
+        end
       end
     end
   end
@@ -443,6 +491,13 @@ local function buildWorld()
   if hooksecurefunc then
     if WorldMapFrame.OnMapChanged then hooksecurefunc(WorldMapFrame, "OnMapChanged", drawWorld) end
     WorldMapFrame:HookScript("OnShow", drawWorld)
+  end
+  local OM = OpenMapAPI
+  if OM and OM.major == 1 and OM.RegisterCallback then   -- redraw when OpenMap pans, zooms or switches maps
+    local hook = {}
+    function hook.redraw() drawWorld() end
+    pcall(OM.RegisterCallback, hook, "OpenMap_ViewChanged", "redraw")
+    pcall(OM.RegisterCallback, hook, "OpenMap_StitchedChanged", "redraw")
   end
   return layer
 end
@@ -656,6 +711,8 @@ function MR.command(rest)
       tostring(mini and mini:IsShown()), mini and shown(mini.dots) or 0, mini and shown(mini.lines) or 0,
       mini and #mini.lines or 0, tostring(Minimap and minimapRadius())))
     local wm = WorldMapFrame
+    say("OpenMap: " .. (OpenMapAPI and ("v" .. tostring(OpenMapAPI.version) .. (openMap() and ", stitched" or ", not stitched")) or "not loaded") ..
+      " · axes swapped " .. tostring(swapAxes))
     say(string.format("world map: open %s, map %s, layer %s, size %s, dots %d, lines %d",
       tostring(wm and wm:IsShown()), tostring(wm and wm.GetMapID and wm:GetMapID()), tostring(worldLayer and worldLayer:IsShown()),
       worldLayer and string.format("%dx%d", worldLayer:GetWidth(), worldLayer:GetHeight()) or "-", shown(worldDots), shown(worldLines)))
