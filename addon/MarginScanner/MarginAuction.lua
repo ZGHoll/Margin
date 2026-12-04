@@ -61,36 +61,64 @@ end
 
 -- ---------------------------------------------------------------- the Margin strip above the auction house
 local strip, dismissed = nil, {}
+local tags = {}   -- Buy list row -> { tag, glow } (deal tags)
 
 local function goldButton(parent, label, onClick, outline)
   local b = CreateFrame("Button", nil, parent)
-  b:SetHeight(20)
-  local bg = b:CreateTexture(nil, "BACKGROUND")
-  bg:SetAllPoints()
-  if outline then bg:SetColorTexture(0.05, 0.08, 0.14, 1) else bg:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1) end
+  b:SetHeight(22)
   local edge = b:CreateTexture(nil, "BORDER")
   edge:SetPoint("TOPLEFT", -1, 1)
   edge:SetPoint("BOTTOMRIGHT", 1, -1)
-  edge:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], outline and 0.7 or 1)
-  bg:SetDrawLayer("ARTWORK")
-  b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  b.text:SetPoint("CENTER")
-  b.text:SetTextColor(outline and 0.95 or 0.1, outline and 0.86 or 0.08, outline and 0.6 or 0.03)
-  b.SetLabel = function(self, t) self.text:SetText(t) self:SetWidth(self.text:GetStringWidth() + 20) end
+  edge:SetColorTexture(outline and GOLD[1] or 0.95, outline and GOLD[2] or 0.86, outline and GOLD[3] or 0.6, outline and 0.7 or 1)
+  local bg = b:CreateTexture(nil, "ARTWORK")
+  bg:SetAllPoints()
+  if outline then
+    bg:SetColorTexture(0.05, 0.08, 0.14, 1)
+  else
+    bg:SetColorTexture(1, 1, 1, 1)
+    -- light gold at the top to deep gold at the bottom, like the site's buttons
+    local ok = pcall(function() bg:SetGradient("VERTICAL", CreateColor(0.85, 0.70, 0.37, 1), CreateColor(0.96, 0.89, 0.64, 1)) end)
+    if not ok then bg:SetColorTexture(0.93, 0.80, 0.50, 1) end
+  end
+  b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  b.text:SetPoint("CENTER", 0, 0)
+  if outline then b.text:SetTextColor(0.95, 0.86, 0.6) else b.text:SetTextColor(0.10, 0.07, 0.02) b.text:SetShadowOffset(0, 0) end
+  b.SetLabel = function(self, t) self.text:SetText(t) self:SetWidth(self.text:GetStringWidth() + 24) end
   b:SetLabel(label)
   local hi = b:CreateTexture(nil, "HIGHLIGHT")
   hi:SetAllPoints()
-  hi:SetColorTexture(1, 1, 1, 0.12)
+  hi:SetColorTexture(1, 1, 1, 0.15)
   b:SetScript("OnClick", onClick)
   return b
+end
+
+-- The Margin Tools panel, pinned to the right of the auction house: your house, selling help, deals on this page.
+local PANEL_W, PAD = 270, 12
+local function section(parent, label)
+  local sct = CreateFrame("Frame", nil, parent)
+  sct.label = sct:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  sct.label:SetPoint("TOPLEFT", PAD, -9)
+  if MARGIN_TITLE_FONT then sct.label:SetFont(MARGIN_TITLE_FONT, 9, "") end
+  sct.label:SetTextColor(0.73, 0.60, 0.36)
+  sct.label:SetText(label)
+  sct.body = sct:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  sct.body:SetPoint("TOPLEFT", sct.label, "BOTTOMLEFT", 0, -4)
+  sct.body:SetWidth(PANEL_W - 2 * PAD)
+  sct.body:SetJustifyH("LEFT")
+  sct.body:SetSpacing(2)
+  sct.line = sct:CreateTexture(nil, "ARTWORK")
+  sct.line:SetPoint("TOPLEFT", 1, 0)
+  sct.line:SetPoint("TOPRIGHT", -1, 0)
+  sct.line:SetHeight(1)
+  sct.line:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.25)
+  return sct
 end
 
 local function buildStrip()
   if strip or not AuctionHouseFrame then return strip end
   local s = CreateFrame("Frame", "MarginToolsAuctionStrip", AuctionHouseFrame)
-  s:SetHeight(34)
-  s:SetPoint("BOTTOMLEFT", AuctionHouseFrame, "TOPLEFT", 0, 4)
-  s:SetPoint("BOTTOMRIGHT", AuctionHouseFrame, "TOPRIGHT", 0, 4)
+  s:SetWidth(PANEL_W)
+  s:SetPoint("TOPLEFT", AuctionHouseFrame, "TOPRIGHT", 6, -24)
   local edge = s:CreateTexture(nil, "BACKGROUND")
   edge:SetAllPoints()
   edge:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
@@ -101,29 +129,52 @@ local function buildStrip()
   local icon = s:CreateTexture(nil, "ARTWORK")
   icon:SetTexture(MEDIA .. "Icon")
   icon:SetSize(24, 24)
-  icon:SetPoint("LEFT", 6, 0)
+  icon:SetPoint("TOPLEFT", PAD - 2, -8)
   s.title = s:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  s.title:SetPoint("LEFT", icon, "RIGHT", 6, 0)
-  if MARGIN_TITLE_FONT then s.title:SetFont(MARGIN_TITLE_FONT, 12, "") end
+  s.title:SetPoint("LEFT", icon, "RIGHT", 8, 0)
+  if MARGIN_TITLE_FONT then s.title:SetFont(MARGIN_TITLE_FONT, 13, "") end
   s.title:SetTextColor(0.95, 0.86, 0.6)
   s.title:SetText("MARGIN TOOLS")
-  s.no = goldButton(s, "Not mine", function() MA.notMine() end, true)
-  s.no:SetPoint("RIGHT", -8, 0)
-  s.yes = goldButton(s, "Use it", function() MA.useIt() end)
-  s.yes:SetPoint("RIGHT", s.no, "LEFT", -8, 0)
-  s.text = s:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  s.text:SetPoint("LEFT", s.title, "RIGHT", 10, 0)
-  s.text:SetPoint("RIGHT", s.yes, "LEFT", -10, 0)
-  s.text:SetJustifyH("LEFT")
-  s.text:SetWordWrap(false)
+  s.house = section(s, "YOUR AUCTION HOUSE")
+  s.yes = goldButton(s.house, "Use it", function() MA.useIt() end)
+  s.no = goldButton(s.house, "Not mine", function() MA.notMine() end, true)
+  s.sell = section(s, "SELLING")
+  s.use = goldButton(s.sell, "Use", function() MA.useSuggested() end)
+  s.page = section(s, "ON THIS PAGE")
   s:Hide()
   strip = s
   return s
 end
 
+local sectionButtons = {}   -- section -> buttons shown under its text
+-- Stack the shown sections under the title and size the panel to fit.
+local function layout(s)
+  local y = 40
+  for _, sct in ipairs({ s.house, s.sell, s.page }) do
+    if sct:IsShown() then
+      local h = 9 + sct.label:GetStringHeight() + 4 + sct.body:GetStringHeight() + 10
+      local btn = sectionButtons[sct]
+      if btn then
+        for i, b in ipairs(btn) do
+          b:ClearAllPoints()
+          if i == 1 then b:SetPoint("TOPLEFT", sct.body, "BOTTOMLEFT", 0, -8)
+          else b:SetPoint("LEFT", btn[i - 1], "RIGHT", 8, 0) end
+        end
+        if #btn > 0 then h = h + 30 end
+      end
+      sct:ClearAllPoints()
+      sct:SetPoint("TOPLEFT", s, "TOPLEFT", 0, -y)
+      sct:SetPoint("TOPRIGHT", s, "TOPRIGHT", 0, -y)
+      sct:SetHeight(h)
+      y = y + h
+    end
+  end
+  s:SetHeight(y + 2)
+end
+
 local mode, offer, suggest = nil, nil, nil
 
--- The Sell tab's frame that's showing (commodities or items), with the item, your price each and the quantity.
+-- The Sell tab's frame that's showing (commodities or items).
 local function sellFrame()
   local A = AuctionHouseFrame
   if not A then return nil end
@@ -133,20 +184,17 @@ local function sellFrame()
   end
 end
 
--- What the strip should say right now: the house first, then the pricing helper on the Auctions tab.
-local function stripState()
+-- Which house message to show: a new house to set, one that differs from yours, confirmed, assumed, or a hint.
+local function houseState()
   local d = gdb()
   local found = MarginHouse and MarginHouse.detected
   if found and not dismissed[found] and (not d or d.house ~= found) then
     if d and not d.house then return "set", found end
     return "differs", found
   end
-  if found and d and d.house == found and not dismissed["ok:" .. found] then return "ok", found end
-  if not (d and d.house) and not found then return "hint" end
-  if sellFrame() then return "sell" end
-  if d and d.house and not found then return "using", d.house end
   if found and d and d.house == found then return "confirmed", found end
-  return nil
+  if d and d.house then return "using", d.house end
+  return "hint"
 end
 
 local function sellInfo()
@@ -157,94 +205,120 @@ local function sellInfo()
   if not itemID then return nil end
   local each = f.PriceInput and f.PriceInput.GetAmount and f.PriceInput:GetAmount() or 0
   local qty = f.GetQuantity and f:GetQuantity() or 1
-  return itemID, (each > 0) and each or nil, math.max(qty or 1, 1), true, f
+  local name = C_Item.GetItemNameByID and C_Item.GetItemNameByID(itemID)
+  return itemID, (each > 0) and each or nil, math.max(qty or 1, 1), name
+end
+
+local function dealsOnPage()
+  local n = 0
+  for row, t in pairs(tags) do
+    if t.tag:IsShown() and row:IsVisible() then n = n + 1 end
+  end
+  return n
 end
 
 function MA.refresh()
   local s = strip
   if not s then return end
   if not on() or not (AuctionHouseFrame and AuctionHouseFrame:IsShown()) then s:Hide() return end
-  local state, house = stripState()
-  mode, offer, suggest = state, house, nil
+  local state, house = houseState()
+  if state == "set" then
+    offer = house
+    MA.useIt(true)
+    state, house = houseState()
+  end
+  mode, offer = state, house
+  -- your auction house
+  local hs = s.house
+  sectionButtons[hs] = nil
   s.yes:Hide()
   s.no:Hide()
-  if state == "set" then
-    MA.useIt(true)
-    return MA.refresh()
-  elseif state == "differs" then
+  if state == "differs" then
     local d = gdb()
-    s.text:SetText("This auction house looks like " .. GOLDC .. houseName(house) .. "|r, but Margin uses " ..
-      houseName(d.house) .. ".")
-    s.yes:SetLabel("Use it")
+    hs.body:SetText("This looks like " .. GOLDC .. houseName(house) .. "|r.\n" .. GREYC .. "Margin is using " ..
+      houseName(d.house) .. ".|r")
+    sectionButtons[hs] = { s.yes, s.no }
     s.yes:Show()
     s.no:Show()
-  elseif state == "ok" then
-    s.text:SetText(GREENC .. "This is your auction house:|r " .. GOLDC .. houseName(house) .. "|r. Prices and deals use it." ..
-      (MarginHouse.how == "listings" and (GREYC .. " (recognised from its listings)|r") or ""))
-    s.no:Show()
-  elseif state == "using" then
-    s.text:SetText("Prices and deals use " .. GOLDC .. houseName(house) .. "|r." .. GREYC ..
-      " Click into something busy, like an ore or herb, to confirm it's this auction house.|r")
   elseif state == "confirmed" then
-    s.text:SetText(GREENC .. "Your auction house:|r " .. GOLDC .. houseName(house) .. "|r. Deals are tagged in Buy; Sell shows fair prices.")
-  elseif state == "hint" then
-    s.text:SetText("Click into something busy, like an ore or herb, and Margin Tools will recognise this auction house.")
-  elseif state == "sell" then
-    local itemId, each, stack, perUnit, sf = sellInfo()
+    hs.body:SetText(GREENC .. "\226\156\147|r " .. GOLDC .. houseName(house) .. "|r\n" .. GREYC ..
+      (MarginHouse.how == "server" and "Matched from your server." or "Recognised from its listings.") .. "|r")
+  elseif state == "using" then
+    hs.body:SetText(GOLDC .. houseName(house) .. "|r\n" .. GREYC ..
+      "Click into something busy, like an ore or herb, to confirm it's this one.|r")
+  else
+    hs.body:SetText(GREYC .. "Click into something busy, like an ore or herb, and Margin Tools will recognise this auction house.|r")
+  end
+  hs:Show()
+  -- selling
+  local ss = s.sell
+  sectionButtons[ss] = nil
+  s.use:Hide()
+  suggest = nil
+  local itemId, each, qty, name = nil, nil, 1, nil
+  if sellFrame() then itemId, each, qty, name = sellInfo() end
+  if sellFrame() then
+    ss.label:SetText(name and ("SELLING \194\183 " .. string.upper(name)) or "SELLING")
     local normal = itemId and MA.normal(itemId)
-    if not normal then
-      s.text:SetText(itemId and (GREYC .. "No normal price for this item at " .. houseName(myHouse()) .. " yet.|r")
-        or (GREYC .. "Pick an item to sell to see what it usually goes for at " .. houseName(myHouse()) .. ".|r"))
+    if not itemId then
+      ss.body:SetText(GREYC .. "Pick an item to see what it usually sells for here.|r")
+    elseif not normal then
+      ss.body:SetText(GREYC .. "No normal price for this item at this house yet.|r")
     else
       local low = MarginHouse and MarginHouse.lowest[itemId]
-      local line = "Usually sells for " .. GOLDC .. coins(normal) .. "|r each at " .. houseName(myHouse()) ..
-        (low and (GREYC .. " · cheapest listed: " .. coins(low) .. "|r") or "")
+      local text = "Usually sells for " .. GOLDC .. coins(normal) .. "|r each." ..
+        (low and ("\n" .. GREYC .. "Cheapest listed: " .. coins(low) .. "|r") or "")
       local fair = (low and low >= normal * 0.8 and low < normal * 1.5) and math.max(1, math.floor(low) - 1) or normal
       if each and each < normal * LOW then
-        local lost = (normal - each) * stack
-        line = line .. "  " .. ORANGEC .. math.floor((1 - each / normal) * 100 + 0.5) .. "% under normal: about " ..
-          coins(lost) .. " left on the table.|r"
+        text = text .. "\n" .. ORANGEC .. "Your price is " .. math.floor((1 - each / normal) * 100 + 0.5) ..
+          "% under normal: about " .. coins((normal - each) * qty) .. " left on the table.|r"
         suggest = fair
-        s.yes:SetLabel("Use " .. coins(suggest))
-        s.yes:Show()
+        s.use:SetLabel("Use " .. coins(fair))
+        sectionButtons[ss] = { s.use }
+        s.use:Show()
       end
-      s.text:SetText(line)
+      ss.body:SetText(text)
     end
+    ss:Show()
   else
-    s:Hide()
-    return
+    ss:Hide()
   end
+  -- deals on this page
+  local ps = s.page
+  local n = dealsOnPage()
+  if not sellFrame() and n > 0 then
+    ps.body:SetText(GREENC .. n .. (n == 1 and " deal" or " deals") .. "|r" .. GREYC .. " (tagged green in the list)|r")
+    ps:Show()
+  else
+    ps:Hide()
+  end
+  layout(s)
   s:Show()
 end
 
-function MA.useIt(quiet)
-  if mode == "sell" and suggest then
-    local f = sellFrame()
-    if f and f.PriceInput and f.PriceInput.SetAmount then
-      f.PriceInput:SetAmount(math.floor(suggest))
-      for _, m in ipairs({ "UpdateTotalPrice", "UpdatePostState" }) do
-        if f[m] then pcall(f[m], f) end
-      end
+function MA.useSuggested()
+  local f = sellFrame()
+  if suggest and f and f.PriceInput and f.PriceInput.SetAmount then
+    f.PriceInput:SetAmount(math.floor(suggest))
+    for _, m in ipairs({ "UpdateTotalPrice", "UpdatePostState" }) do
+      if f[m] then pcall(f[m], f) end
     end
-    return
   end
+end
+
+function MA.useIt(quiet)
   if offer and G() and G().setHouse then
     G().setHouse(offer)
-    dismissed["ok:" .. offer] = nil
   end
   if not quiet then MA.refresh() end
 end
 
 function MA.notMine()
-  if offer then
-    dismissed[offer] = true
-    dismissed["ok:" .. offer] = true
-  end
+  if offer then dismissed[offer] = true end
   MA.refresh()
 end
 
 -- ---------------------------------------------------------------- deal tags on Buy results
-local tags = {}   -- row frame -> { tag, glow }
 MA.tags = tags
 
 -- Price each of a row in any of the Buy lists (browse results, commodity listings, item listings).
