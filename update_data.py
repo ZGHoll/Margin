@@ -729,8 +729,9 @@ def parse_scan_text(text):
     start = text.find('["ahSeen"] = {')
     if start != -1:
         end = text.find("}", start + 14)
-        for key, when, ids in re.findall(r'\["((?:[^"\\]|\\.){1,80})"\]\s*=\s*"(\d+):([\d,]*)"', text[start:end]):
-            seen[key.replace('\\"', '"')] = [int(when), [int(i) for i in ids.split(",") if i][:30]]
+        # Entries are auction IDs (modern auction house) or "item.stack.buyout" listings (WoW Forever's classic one).
+        for key, when, ids in re.findall(r'\["((?:[^"\\]|\\.){1,80})"\]\s*=\s*"(\d+):([\d,.]*)"', text[start:end]):
+            seen[key.replace('\\"', '"')] = [int(when), [(i.replace(".", ":") if "." in i else int(i)) for i in ids.split(",") if i][:30]]
     # Gathering node positions (Margin Tools 1.4+, ["nodes"] = { "map,x,y,item,time", ... }): help map new zones.
     nodes = []
     start = text.find('["nodes"] = {')
@@ -754,10 +755,15 @@ def learn_realms(scans, listings, config):
     {realm: {"group": [house ids], "Alliance"/"Horde": house id}}."""
     known = load_json(REALMS_FILE, {}) or {}
     where = {}
+    sig_houses = {}
     for key, rows in listings.items():
         house = int(key.split(":")[1])
         for row in rows:
             where[row[0]] = house
+            sig_houses.setdefault(f"{int(row[1])}:{int(row[2])}:{int(row[3])}", set()).add(house)
+    for sig, hs in sig_houses.items():   # a listing seen in game (item, stack, buyout) that exists at one house only
+        if len(hs) == 1:
+            where[sig] = next(iter(hs))
     learned = 0
     for scan in scans:
         for rf, (when, ids) in (scan.get("ah_seen") or {}).items():
@@ -1113,6 +1119,7 @@ def find_flips(listings, items, settings):
 
 
 MARKET_FILE = CACHE_DIR / "market.json"
+ADDON_LISTINGS = None   # this run's listings per house, for the addon's auction ID fingerprints
 
 
 def house_cut(key, default_cut):
@@ -1476,10 +1483,50 @@ def build_addon_prices(results, ruleset_names, gather, updated):
             if r.get(faction):
                 realm_map[f"{realm}|{faction}"] = f"{first_rid}:{r[faction]}"
     best = (load_json(SITE_DIR / "best.json", {}) or {}).get("houses") or {}
+    # Normal prices (the market flips' rolling price, in copper) of items that trade, for the addon's deal highlights
+    # and pricing helper: base items with 2+ days of history and 2+ listings, worth 20s or more, the 4000 busiest
+    # per house.
+    normal = {}
+    now_t = int(time.time())
+    market = (load_json(MARKET_FILE, {}) or {}).get("items") or {}
+    per = {}
+    for mkey, entry in market.items():
+        house, _, item = mkey.rpartition(":")
+        if "~" in item or house not in prices:
+            continue
+        typical, count, first, avg = entry[0], entry[1], entry[2], entry[3]
+        if count < 24 or now_t - first < 2 * 86400 or avg < 2 or typical < 2000:
+            continue
+        per.setdefault(house, []).append((avg * typical, item, int(round(typical))))
+    for house, rows in per.items():
+        rows.sort(reverse=True)
+        normal[house] = {item: copper for _, item, copper in rows[:4000]}
+    # Listing fingerprints: an exact listing (item, stack size, buyout) almost always exists at one house only, so
+    # recent listings of the busiest items let the addon recognise a player's house as soon as they browse one of
+    # them (WoW Forever's classic auction house shows addons no auction IDs). The newest 12 of the 25 busiest items;
+    # fingerprints found at more than one house are left out.
+    fingerprints, owners = {}, {}
+    for house, rows in (ADDON_LISTINGS or {}).items():
+        if house not in prices:
+            continue
+        by_item = {}
+        for row in rows:
+            by_item.setdefault(int(row[1]), []).append(row)
+        busiest = sorted(by_item.items(), key=lambda kv: -len(kv[1]))[:25]
+        sigs = set()
+        for _, item_rows in busiest:
+            for row in sorted(item_rows, key=lambda r: r[0])[-12:]:
+                sigs.add(f"{int(row[1])}:{int(row[2])}:{int(row[3])}")
+        fingerprints[house] = sigs
+        for sig in sigs:
+            owners[sig] = owners.get(sig, 0) + 1
+    fingerprints = {house: sorted(sig for sig in sigs if owners[sig] == 1) for house, sigs in fingerprints.items()}
     save_json(SITE_DIR / "addon-prices.json", {"updated": updated, "houses": houses, "prices": prices,
                                                  "smelting": smelting, "realms": realm_map,
-                                                 "best": {k: v for k, v in best.items() if k in prices}})
-    print(f"Addon price file: {len(ids)} items at {len(houses)} houses.")
+                                                 "best": {k: v for k, v in best.items() if k in prices},
+                                                 "normal": normal, "ids": fingerprints})
+    print(f"Addon price file: {len(ids)} items at {len(houses)} houses; normal prices for "
+          f"{sum(len(v) for v in normal.values())} item/house pairs; {sum(len(v) for v in fingerprints.values())} auction IDs.")
 
 
 # ----------------------------------------------------------------------------
@@ -1932,6 +1979,8 @@ def main():
         build_mapping(UPLOADED["scans"], load_game_items()[0], data["updated"])
     except Exception as err:  # mapping help is an extra
         print(f"WARNING: zone mapping skipped: {err}", file=sys.stderr)
+    global ADDON_LISTINGS
+    ADDON_LISTINGS = listings
     try:
         track_turnover(listings, data, data["updated"])
     except Exception as err:  # sell speed is an extra

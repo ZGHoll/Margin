@@ -951,6 +951,7 @@ function MT.command(cmd, rest)
   if cmd == "route" then setup() if MarginRoute then MarginRoute.command(rest) end return true end
   if cmd == "arrow" then setup() if MarginRoute then MarginRoute.arrowCommand(rest) end return true end
   if cmd == "minimap" then setup() if MarginMinimap then MarginMinimap.command(rest) end return true end
+  if cmd == "ah" then setup() if MarginAuction then MarginAuction.command(rest) end return true end
   if cmd == "de" or cmd == "disenchant" then setup() if MarginDisenchant then MarginDisenchant.command(rest) end return true end
   if cmd == "size" then
     setup()

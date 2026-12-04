@@ -57,6 +57,20 @@ def to_lua(data):
                 parts.append(f"{kind} = {{ " + ", ".join(lua_string(x) if isinstance(x, str) else str(int(x)) for x in v) + " }")
         lines.append(f"    [{lua_string(key)}] = {{ " + ", ".join(parts) + " },")
     lines.append("  },")
+    # Normal prices per house (copper) for deal highlights and the pricing helper at the auction house.
+    # Kept as one string per house ("item:copper,item:copper"), read only when needed: thousands of separate
+    # numbers would make the file slower to load and could hit Lua's limit on constants in one file.
+    lines.append("  normal = {")
+    for key, row in sorted((data.get("normal") or {}).items()):
+        cells = ",".join(f"{int(i)}:{int(v)}" for i, v in sorted(row.items(), key=lambda kv: int(kv[0])))
+        lines.append(f"    [{lua_string(key)}] = \"{cells}\",")
+    lines.append("  },")
+    # Listing fingerprints per house ("item:stack:buyout"): seeing one at the auction house tells the addon which
+    # house is yours.
+    lines.append("  ids = {")
+    for key, ids in sorted((data.get("ids") or {}).items()):
+        lines.append(f"    [{lua_string(key)}] = \"{','.join(str(int(i)) for i in ids)}\",")
+    lines.append("  },")
     lines.append("  realms = {")   # "Realm|Faction" -> house key, for picking the player's house by itself
     for key, house in sorted((data.get("realms") or {}).items()):
         lines.append(f"    [{lua_string(key)}] = {lua_string(house)},")
