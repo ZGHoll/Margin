@@ -5,8 +5,10 @@ name: Daily price release
 # addon-live); only Prices.lua changes. Code changes still go out by hand through "Release Margin Scanner".
 # Runs at 22:23 UTC (2:23 pm Pacific in winter, 3:23 pm in summer), so CurseForge's review is usually done before
 # the US evening. Needs CURSEFORGE_API_TOKEN; pings Discord (DISCORD_ALERT_WEBHOOK_URL) if it fails.
-# Backup: GitHub sometimes delays or skips scheduled runs, so a second run at 23:41 UTC checks whether today's
-# scheduled release already went out (or is still running) and only releases if it didn't.
+# Backups: GitHub delays or skips scheduled runs (on 4 Dec it ran the 3 Dec release 13 hours late), so the hourly
+# update (update.yml, "next" job) also starts this between 22:00 and 06:00 UTC, and a second schedule runs at 23:41.
+# Every automatic start first checks whether a release already went out (or is going out) since the last 22:00 UTC,
+# so there is one release a day however many starts arrive. Starting it by hand always releases.
 on:
   schedule:
     - cron: '23 22 * * *'
@@ -17,31 +19,44 @@ on:
         description: 'Dry run (build and check only, upload nothing)'
         type: boolean
         default: true
+      auto:
+        description: 'Started by the hourly update: only release if today''s release hasn''t gone out yet'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
   actions: read   # the backup run looks at today's earlier runs
+
+concurrency:   # starts that arrive together wait in line, so they can't both release (or both skip)
+  group: daily-prices
+  cancel-in-progress: false
 
 jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Backup run, skip if today's release already went out
+      - name: Automatic start, skip if today's release already went out
         id: gate
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "${{ github.event.schedule }}" != "41 23 * * *" ]; then echo "Main run."; exit 0; fi
-          today=$(date -u +%Y-%m-%d)
-          n=$(gh run list -R "$GITHUB_REPOSITORY" --workflow daily-prices.yml --event schedule --created ">=$today" \
-                --json databaseId,status,conclusion \
-                -q "[.[] | select(.databaseId != ${{ github.run_id }}) | select(.conclusion == \"success\" or .status != \"completed\")] | length")
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.auto }}" != "true" ]; then
+            echo "Started by hand: releasing."; exit 0
+          fi
+          # Today's release window starts at the last 22:00 UTC.
+          if [ "$(date -u +%H)" -ge 22 ]; then since=$(date -u +%Y-%m-%dT22:00:00Z); else since=$(date -u -d yesterday +%Y-%m-%dT22:00:00Z); fi
+          mine=$(gh run view ${{ github.run_id }} -R "$GITHUB_REPOSITORY" --json createdAt -q .createdAt)
+          # Runs started before this one in the window that released (succeeded) or are still going.
+          n=$(gh run list -R "$GITHUB_REPOSITORY" --workflow daily-prices.yml --created ">=$since" -L 50 \
+                --json databaseId,status,conclusion,createdAt \
+                -q "[.[] | select(.databaseId != ${{ github.run_id }}) | select(.createdAt < \"$mine\") | select(.conclusion == \"success\" or .status != \"completed\")] | length")
           if [ "${n:-0}" -gt 0 ]; then
             echo "skip=1" >> "$GITHUB_OUTPUT"
-            echo "Today's scheduled release already went out (or is still running): nothing to do."
+            echo "Today's release already went out (or is going out) since $since: nothing to do."
           else
-            echo "No scheduled release today yet: releasing now."
+            echo "No release since $since yet: releasing now."
           fi
 
       - uses: actions/checkout@v4
