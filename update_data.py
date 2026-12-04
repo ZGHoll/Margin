@@ -1120,7 +1120,7 @@ def find_flips(listings, items, settings):
 
 MARKET_FILE = CACHE_DIR / "market.json"
 ADDON_LISTINGS = None   # this run's listings per house, for the addon's auction ID fingerprints
-ADDON_VENDOR = []       # reagents a vendor sells: the addon's shopping list leaves them off when the auction house has none
+ADDON_VENDOR = {}       # reagents a vendor sells -> its price (copper each): the addon's profit and shopping list use it
 
 
 def house_cut(key, default_cut):
@@ -1987,7 +1987,7 @@ def main():
         print(f"WARNING: zone mapping skipped: {err}", file=sys.stderr)
     global ADDON_LISTINGS, ADDON_VENDOR
     ADDON_LISTINGS = listings
-    ADDON_VENDOR = sorted(int(k) for k, v in vendor.items() if v and v > 0)
+    ADDON_VENDOR = {int(k): max(1, round(v * COPPER_PER_GOLD)) for k, v in vendor.items() if v and v > 0}   # copper each
     try:
         track_turnover(listings, data, data["updated"])
     except Exception as err:  # sell speed is an extra

@@ -29,14 +29,18 @@ local APIS = {
 }
 
 -- Reagents a vendor sells (from the price file): left off the list unless your auction house has them too.
+-- MarginPrices.vendor: "item:copper,..." (or just "item,..." in older files). vendorPrice(id) -> copper, or 0 if
+-- the price isn't known, or nil if no vendor sells it.
 local vendorSet
-local function soldByVendor(id)
+local function vendorPrice(id)
   if not vendorSet then
     vendorSet = {}
-    for i in tostring((MarginPrices and MarginPrices.vendor) or ""):gmatch("%d+") do vendorSet[tonumber(i)] = true end
+    for i, c in tostring((MarginPrices and MarginPrices.vendor) or ""):gmatch("(%d+):?(%d*)") do vendorSet[tonumber(i)] = tonumber(c) or 0 end
   end
   return vendorSet[id]
 end
+local function soldByVendor(id) return vendorPrice(id) ~= nil end
+MP.vendorPrice = vendorPrice
 local function normal(id) return MarginAuction and MarginAuction.normal and MarginAuction.normal(id) end
 
 -- The selected recipe: { name, made = item ID or nil, reagents = { {id, qty, name, have, vendor}, ... } }
