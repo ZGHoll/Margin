@@ -26,6 +26,17 @@ end
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. msg) end
 local function G() return MarginGold end
 local function gdb() return G() and G().db and G().db() end
+
+-- "Prices updated today" / "yesterday" / "3 days ago". The price file's date is in UTC, so a file made this evening
+-- (Pacific) can carry tomorrow's date: anything not older than a day reads as today.
+local function priceWhen()
+  local age = G() and G().priceAgeDays and G().priceAgeDays()
+  if not age then return "Prices: vendor only" end
+  if age <= 0 then return "Prices updated today" end
+  if age == 1 then return "Prices updated yesterday" end
+  return "Prices updated " .. age .. " days ago"
+end
+
 local function sdb() return MarginScannerDB end
 
 local function fontString(parent, template, size, color)
@@ -307,7 +318,7 @@ local function refreshBest(t)
     return
   end
   local date = G().priceAgeDays and G().priceAgeDays()
-  t.note:SetText("prices of " .. priceDate() .. (date and date > 0 and (" · " .. date .. (date == 1 and " day" or " days") .. " ago") or ""))
+  t.note:SetText((priceWhen():gsub("^Prices", "prices")))
   local c = best.craft
   if c then fill(cols[1], (QUALITY[c[5]] or WHITEC) .. c[1] .. "|r", "+" .. coins(c[2]) .. " each", c[3] .. (c[4] > 0 and (" " .. c[4]) or ""))
   else fill(cols[1]) end
@@ -441,7 +452,7 @@ local function refreshHouse(t)
     WHITEC .. label .. "|r",
     d and d.house and (mine == d.house and GREYC .. "Your server's house|r" or GREYC .. "Chosen by you|r")
       or GREYC .. "No house chosen: average of all houses|r",
-    (age and age > 3) and ("|cffe0a060Prices of " .. date .. ": update Margin Tools|r") or (GREYC .. "Prices of " .. date .. "|r"),
+    (age and age > 3) and ("|cffe0a060" .. priceWhen() .. ": update Margin Tools|r") or (GREYC .. priceWhen() .. "|r"),
   })
 end
 
@@ -471,7 +482,7 @@ end
 function HOME.refresh()
   if not (frame and frame:IsShown()) then return end
   local d = gdb()
-  frame.date:SetText(GREYC .. "Prices of " .. priceDate() .. " · |r" .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "|r")
+  frame.date:SetText(GREYC .. priceWhen() .. " · |r" .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "|r")
   local ok, err = pcall(function()
     refreshBest(tiles.best)
     refreshGold(tiles.gold)
