@@ -530,7 +530,7 @@ def pull_uploads(config):
     UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
     state = load_json(UPLOADS_DIR / "_state.json", {}) or {}
     since, new = state.get("since", ""), 0
-    if state.get("v", 1) < 2:   # files from before node positions were read: fetch them all once more
+    if state.get("v", 1) < 3:   # files from before node positions (v2) / disenchants and dungeon runs (v3) were read: fetch them all once more
         since = ""
     if url and key:
         try:
@@ -546,7 +546,7 @@ def pull_uploads(config):
                     save_json(UPLOADS_DIR / (scan["key"].replace(":", "_") + ".json"), scan)
                     since = max(since, scan["key"])
                     new += 1
-                save_json(UPLOADS_DIR / "_state.json", {"since": since, "v": 2})
+                save_json(UPLOADS_DIR / "_state.json", {"since": since, "v": 3})
                 if not page.get("more"):
                     break
         except Exception as err:  # the upload service being down must never stop the update
@@ -741,7 +741,124 @@ def parse_scan_text(text):
             nodes.append([int(m), float(x), float(y), int(item), int(when)])
             if len(nodes) >= 5000:
                 break
-    return {"items": items, "skills": skills, "ah_seen": seen, "nodes": nodes}
+    # Disenchants (["d:<item>"] = "times;mat:total:hits,..."): what Forever really gives, for the Disenchant tool.
+    de = {}
+    for item, times, mats in re.findall(r'\["d:(\d+)"\]\s*=\s*"(\d+);([\d:,]*)"', text):
+        got = {}
+        for mat, total, hits in re.findall(r"(\d+):(\d+):(\d+)", mats):
+            got[mat] = [int(total), int(hits)]
+        de[item] = [int(times), got]
+        if len(de) >= 3000:
+            break
+    return {"items": items, "skills": skills, "ah_seen": seen, "nodes": nodes, "de": de, "runs": parse_runs(text)}
+
+
+def parse_runs(text):
+    """Dungeon runs from a saved file (["runs"] = { { ["i"] = "Ragefire Chasm", ["secs"] = 69, ["items"] = {...}, ...}, ...}):
+    [{"i": name, "id": instance id, "secs", "size", "lvl", "money", "loots", "start", "items": {item: count}}]."""
+    import re
+    at = text.find('["runs"] = {')
+    if at == -1:
+        return []
+    runs, depth, block, i = [], 0, None, at + len('["runs"] = {')
+    for line in text[i:].split("\n"):
+        stripped = line.strip()
+        if depth == 0 and stripped.startswith("}"):
+            break   # end of the runs list
+        if depth == 0 and stripped.startswith("{"):
+            block = []
+        if block is not None:
+            block.append(stripped)
+        depth += stripped.count("{") - stripped.count("}")
+        if depth == 0 and block is not None:
+            body = "\n".join(block)
+            run = {}
+            for key in ("secs", "size", "lvl", "money", "loots", "start", "id"):
+                m = re.search(r'\["' + key + r'"\]\s*=\s*(\d+)', body)
+                if m:
+                    run[key] = int(m.group(1))
+            m = re.search(r'\["i"\]\s*=\s*"((?:[^"\\]|\\.){1,60})"', body)
+            if m:
+                run["i"] = m.group(1)
+            ib = re.search(r'\["items"\]\s*=\s*\{(.*?)\}', body, re.S)
+            run["items"] = {k: int(v) for k, v in re.findall(r"\[(\d+)\]\s*=\s*(\d+)", ib.group(1))} if ib else {}
+            if run.get("i") and run.get("secs"):
+                runs.append(run)
+            block = None
+            if len(runs) >= 500:
+                break
+    return runs
+
+
+def build_verified(scans, updated):
+    """site/verified.json: what players' uploads have confirmed for WoW: Forever, for "Verified on Forever" on the site.
+    Each player counts once (their newest file for running totals such as disenchants; every distinct run for dungeons).
+    {"players", "scans": {"players"}, "spawns": {"spots", "players", "zones"},
+     "disenchant": {"total", "players", "items": {item: {"n", "players", "mats": {mat: [total, hits]}}}},
+     "dungeons": {name: {"id", "runs", "players", "mins": median, "size": median, "drops": {item: per-run}}}}"""
+    latest, everyone = {}, set()
+    for scan in scans:
+        who = scan.get("who") or scan.get("key")
+        everyone.add(who)
+        if who not in latest or scan.get("key", "") > latest[who].get("key", ""):
+            latest[who] = scan
+    scanners = {w for w, sc in latest.items() if len(sc.get("items") or {}) >= 500}
+    spots, spot_players, zones = set(), set(), set()
+    for scan in scans:
+        who = scan.get("who") or scan.get("key")
+        for node in scan.get("nodes") or []:
+            spots.add((node[0], round(node[1], 0), round(node[2], 0), node[3]))
+            spot_players.add(who)
+            zones.add(node[0])
+    de_items, de_players, de_total = {}, set(), 0
+    for who, scan in latest.items():
+        for item, (times, mats) in (scan.get("de") or {}).items():
+            row = de_items.setdefault(item, {"n": 0, "players": set(), "mats": {}})
+            row["n"] += times
+            row["players"].add(who)
+            de_players.add(who)
+            de_total += times
+            for mat, (total, hits) in mats.items():
+                m = row["mats"].setdefault(mat, [0, 0])
+                m[0] += total
+                m[1] += hits
+    runs_seen, by_dungeon = set(), {}
+    for scan in scans:
+        who = scan.get("who") or scan.get("key")
+        for run in scan.get("runs") or []:
+            key = (who, run.get("start"), run.get("id"), run.get("i"))
+            if key in runs_seen:
+                continue
+            runs_seen.add(key)
+            d = by_dungeon.setdefault(run["i"], {"id": run.get("id"), "runs": [], "players": set()})
+            d["runs"].append(run)
+            d["players"].add(who)
+
+    def median(values):
+        values = sorted(v for v in values if v is not None)
+        return values[len(values) // 2] if values else None
+
+    dungeons = {}
+    for name, d in by_dungeon.items():
+        runs = d["runs"]
+        drops = {}
+        for run in runs:
+            for item, count in (run.get("items") or {}).items():
+                drops[item] = drops.get(item, 0) + count
+        dungeons[name] = {"id": d["id"], "runs": len(runs), "players": len(d["players"]),
+                          "mins": round((median([r.get("secs") for r in runs]) or 0) / 60, 1),
+                          "size": median([r.get("size") for r in runs]),
+                          "drops": {k: round(v / len(runs), 3) for k, v in sorted(drops.items(), key=lambda kv: -kv[1])[:40]}}
+    out = {"updated": updated, "players": len(everyone),
+           "scans": {"players": len(scanners)},
+           "spawns": {"spots": len(spots), "players": len(spot_players), "zones": len(zones)},
+           "disenchant": {"total": de_total, "players": len(de_players),
+                          "items": {k: {"n": v["n"], "players": len(v["players"]), "mats": v["mats"]} for k, v in de_items.items()}},
+           "dungeons": dungeons}
+    save_json(SITE_DIR / "verified.json", out)
+    print(f"Verified on Forever: {len(everyone)} players; {de_total} disenchants by {len(de_players)}; "
+          f"{sum(d['runs'] for d in dungeons.values())} dungeon runs in {len(dungeons)} dungeons; {len(spots)} spawn spots.")
+    return out
 
 
 REALMS_FILE = Path(__file__).resolve().parent / "cache" / "realm_houses.json"
@@ -1985,6 +2102,10 @@ def main():
         build_mapping(UPLOADED["scans"], load_game_items()[0], data["updated"])
     except Exception as err:  # mapping help is an extra
         print(f"WARNING: zone mapping skipped: {err}", file=sys.stderr)
+    try:
+        build_verified(UPLOADED["scans"], data["updated"])
+    except Exception as err:  # "Verified on Forever" is an extra
+        print(f"WARNING: verified data skipped: {err}", file=sys.stderr)
     global ADDON_LISTINGS, ADDON_VENDOR
     ADDON_LISTINGS = listings
     ADDON_VENDOR = {int(k): max(1, round(v * COPPER_PER_GOLD)) for k, v in vendor.items() if v and v > 0}   # copper each
