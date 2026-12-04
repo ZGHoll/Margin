@@ -104,6 +104,8 @@ jobs:
           copy("addon-prices.json", False)
           copy("dungeons.json", False)
           copy("disenchant.json", False)
+          copy("mapping.json", False)
+          copy("community-routes.json", False)
           EOF
 
       - uses: actions/configure-pages@v5

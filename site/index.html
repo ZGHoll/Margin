@@ -402,6 +402,23 @@
   .route-map { width: 100%; aspect-ratio: 3 / 2; background: var(--bg1); border: 1px solid var(--line); border-radius: 10px; }
   .route-map .land { fill: var(--panel2); }
   .route-map .path { fill: none; stroke: var(--gold); stroke-width: 0.5; stroke-linejoin: round; }
+  .helpmap { margin-top: 18px; }
+  .helpmap h3 { margin: 0 0 4px; font: 700 1.05rem var(--serif); letter-spacing: 0.06em; color: var(--gold-hi); }
+  .helpmap .lead { margin: 0 0 14px; }
+  .hm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+  .hm-zone { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: rgba(255, 255, 255, 0.02); }
+  .hm-zone b { display: block; color: var(--text); font-size: 0.95rem; }
+  .hm-zone .kind { font-size: 0.78rem; color: var(--muted); margin: 2px 0 8px; }
+  .hm-label { font-size: 0.72rem; color: var(--muted); margin: 6px 0 3px; }
+  .hm-new { font-size: 0.68rem; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: #8fd6ff; border: 1px solid rgba(143, 214, 255, 0.4); border-radius: 10px; padding: 1px 7px; margin-left: 6px; vertical-align: 2px; }
+  .hm-bar { height: 6px; border-radius: 4px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
+  .hm-bar i { display: block; height: 100%; background: linear-gradient(90deg, #b8893a, #f3dc9a); }
+  .hm-count { font-size: 0.75rem; color: var(--muted); margin-top: 5px; }
+  .hm-small { margin-top: 14px; font-size: 0.85rem; color: var(--muted); }
+  .hm-small span { display: inline-block; border: 1px solid var(--line); border-radius: 14px; padding: 2px 10px; margin: 4px 6px 0 0; color: var(--text); }
+  .hm-how { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .hm-how p { margin: 0; flex: 1; min-width: 220px; font-size: 0.9rem; }
+  .hm-btn { display: inline-flex; align-items: center; padding: 9px 16px; border-radius: 20px; background: linear-gradient(180deg, #f3dc9a, #d6b26a); color: #1a1408; font-weight: 700; text-decoration: none; font-size: 0.9rem; }
   .route-map .wp { fill: var(--bg0); stroke: var(--gold); stroke-width: 0.35; }
   .route-map .wpn { fill: var(--text); font: 1.6px var(--sans); text-anchor: middle; dominant-baseline: central; }
   .route-detail textarea { width: 100%; min-height: 150px; background: var(--bg1); color: var(--text); border: 1px solid var(--line); border-radius: 8px; font: 0.78rem ui-monospace, monospace; padding: 8px; }
@@ -715,7 +732,7 @@
 
     <div id="routesWrap" hidden>
       <h2 class="sub-h" style="margin-top:30px">Farm routes</h2>
-      <p class="lead">A gathering loop for each zone, valued at the auction house chosen above. Click a route for its map, then follow it in game with <b>Margin Tools</b> (<code>/margin route</code>): a gold arrow to each node, and the route on your minimap and world map.</p>
+      <p class="lead">A gathering loop for each zone, valued at the auction house chosen above. Click a route for its map, then follow it in game with <b>Margin Tools</b> (<code>/margin route</code>): a gold arrow from area to area, and the route on your minimap and world map.</p>
       <div class="toolbar four gtools">
         <label class="field">Profession <select id="rProf"><option value="">Both</option><option>Herbalism</option><option>Mining</option></select></label>
         <label class="field">Your skill <input id="rSkill" type="number" min="1" max="300" placeholder="Any"></label>

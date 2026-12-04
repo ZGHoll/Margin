@@ -90,8 +90,13 @@
       .then(function (res) {
         if (res.ok) {
           var credited = name && !res.nameRejected;
-          show("ok", res.message || ("Thanks" + (credited ? ", " + name : "") + "! " + Number(res.items || 0).toLocaleString() + " items and " +
-            Number(res.skills || 0).toLocaleString() + " recipe skill levels received. They'll be checked and used in the next hourly update." +
+          var got = [];
+          if (res.items) got.push(Number(res.items).toLocaleString() + " items");
+          if (res.skills) got.push(Number(res.skills).toLocaleString() + " recipe skill levels");
+          if (res.nodes) got.push(Number(res.nodes).toLocaleString() + " gathered node positions");
+          if (res.runs) got.push(Number(res.runs).toLocaleString() + " dungeon runs");
+          show("ok", res.message || ("Thanks" + (credited ? ", " + name : "") + "! " + (got.length ? got.join(", ") : "Your file was") +
+            " received. They'll be checked and used in the next hourly update." +
             (res.nameRejected ? " Your scan counts, but that name can't be shown on the contributors list, so it was left off. You can use a different name next time." : "")));
         } else {
           show("err", res.error || "The upload didn't work. Please try again later.");

@@ -55,12 +55,37 @@ def to_lua(data):
     return "\n".join(lines) + "\n", count
 
 
+def add_community(data):
+    """Adds community routes (built every hour from players' recorded node positions, for zones the spawn database
+    doesn't cover) from the live site. Skipped quietly when the site can't be reached."""
+    import time
+    import urllib.request
+    try:
+        config = json.loads((HERE.parent / "config.json").read_text(encoding="utf-8"))
+        site = (config.get("site_url") or "https://margintools.app").rstrip("/")
+        request = urllib.request.Request(f"{site}/community-routes.json?t={int(time.time())}",
+                                         headers={"User-Agent": "margin-release", "Cache-Control": "no-cache"})
+        with urllib.request.urlopen(request, timeout=60) as response:
+            extra = json.load(response)
+    except Exception as err:
+        print(f"Routes: no community routes added ({err}).")
+        return
+    ids = {r.get("id") for r in data.get("routes") or []}
+    added = [r for r in extra.get("routes") or [] if r.get("id") not in ids]
+    data.setdefault("routes", []).extend(added)
+    for name, node in (extra.get("nodes") or {}).items():
+        data.setdefault("nodes", {}).setdefault(name, node)
+    if added:
+        print(f"Routes: added {len(added)} community routes from players' node positions.")
+
+
 def write_routes(source=SOURCE):
     try:
         data = json.loads(Path(source).read_text(encoding="utf-8"))
     except (OSError, ValueError) as err:
         print(f"Routes: could not read {source} ({err}); keeping the old Routes.lua.")
         return False
+    add_community(data)
     text, count = to_lua(data)
     OUT.write_text(text, encoding="utf-8")
     print(f"Routes: wrote {OUT.name} with {count} routes ({len(text) // 1024} KB).")

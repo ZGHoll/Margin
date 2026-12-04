@@ -1546,13 +1546,83 @@
   }
 
   var routesPromise = null, routesOpen = null;
+  // Routes: Margin's own (routes.json, from the spawn database) plus community routes (community-routes.json, built
+  // every hour from players' recorded node positions, for zones the database doesn't cover), and the zones that
+  // still need data (mapping.json).
   function loadRoutes() {
     if (!routesPromise) {
-      routesPromise = fetch("routes.json?v=" + (data.updated || ""))
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .catch(function () { return null; });
+      var get = function (name) {
+        return fetch(name + "?v=" + (data.updated || "")).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+      };
+      routesPromise = Promise.all([get("routes.json"), get("community-routes.json"), get("mapping.json")]).then(function (all) {
+        var rd = all[0], cr = all[1];
+        if (rd && cr && (cr.routes || []).length) {
+          var ids = {};
+          rd.routes.forEach(function (r) { ids[r.id] = true; });
+          cr.routes.forEach(function (r) { if (!ids[r.id]) rd.routes.push(r); });
+          Object.keys(cr.nodes || {}).forEach(function (n) { if (!rd.nodes[n]) rd.nodes[n] = cr.nodes[n]; });
+          Object.keys(cr.shapes || {}).forEach(function (z) { if (!rd.shapes[z]) rd.shapes[z] = cr.shapes[z]; });
+        }
+        if (rd) rd.mapping = all[2];
+        return rd;
+      });
     }
     return routesPromise;
+  }
+
+  // "Help us map these zones": zones with no route yet, and how close players' uploads have brought each one.
+  function mappingCard(m) {
+    if (!m || !(m.zones || []).length) return null;
+    var need = m.need || 40;
+    var card = el("div", null, "panel helpmap");
+    card.appendChild(el("h3", "Help us map these zones"));
+    card.appendChild(el("p", "These zones have no farm route yet, because nobody has recorded where their herbs and ore spawn. " +
+      "Every node you gather there with Margin Tools brings a route closer, for everyone.", "lead"));
+    var grid = el("div", null, "hm-grid"), small = [];
+    var both = function (z) { return Object.keys(z.needs).length === 2; };
+    m.zones.forEach(function (z) {
+      var profs = Object.keys(z.needs);
+      var spots = profs.reduce(function (a, p) { return a + z.needs[p].spots; }, 0);
+      if (!z["new"] && !spots) {
+        small.push(z.name + " · " + (both(z) ? "both" : (profs[0] === "Mining" ? "ore" : "herbs")));
+        return;
+      }
+      var box = el("div", null, "hm-zone");
+      var title = el("b", z.name);
+      if (z["new"]) title.appendChild(el("span", "New zone", "hm-new"));
+      box.appendChild(title);
+      box.appendChild(el("div", both(z) ? "Herbs and ore" : (profs[0] === "Mining" ? "Ore" : "Herbs"), "kind"));
+      profs.forEach(function (p) {
+        var n = z.needs[p].spots;
+        if (both(z)) box.appendChild(el("div", p === "Mining" ? "Ore" : "Herbs", "hm-label"));
+        var bar = el("div", null, "hm-bar"), fill = el("i");
+        fill.style.width = Math.min(100, n / need * 100) + "%";
+        bar.appendChild(fill);
+        box.appendChild(bar);
+        box.appendChild(el("div", z.needs[p].route ? "Route ready, thanks to " + z.needs[p].players + (z.needs[p].players === 1 ? " player" : " players") +
+          ": " + n + " spawn spots (/margin route " + z.needs[p].route + ")" :
+          n + " of about " + need + " spawn spots recorded" +
+          (z.needs[p].players ? " by " + z.needs[p].players + (z.needs[p].players === 1 ? " player" : " players") : ""), "hm-count"));
+      });
+      grid.appendChild(box);
+    });
+    card.appendChild(grid);
+    if (small.length) {
+      var line = el("div", "Also missing: ", "hm-small");
+      small.forEach(function (t) { line.appendChild(el("span", t)); });
+      card.appendChild(line);
+    }
+    var how = el("div", null, "hm-how");
+    var p = el("p");
+    p.appendChild(el("b", "How to help: "));
+    p.appendChild(document.createTextNode("gather in these zones with Margin Tools (it notes where each node was), then upload your file. " +
+      "Counts update every hour, and a zone gets its route once it has about " + need + " spots."));
+    how.appendChild(p);
+    var up = el("a", "Upload a scan", "hm-btn");
+    up.href = "upload.html";
+    how.appendChild(up);
+    card.appendChild(how);
+    return card;
   }
 
   function routeMap(rd, r) {
@@ -1597,13 +1667,15 @@
       wrap.hidden = false;
       box.textContent = "";
       var rows = routeRows(rd, data, s, $("rProf").value, parseInt($("rSkill").value, 10) || 0);
-      if (!rows.length) { box.appendChild(note("No routes match. Try Both professions or a higher skill.", "empty")); return; }
+      var help = mappingCard(rd.mapping);
+      if (!rows.length) { box.appendChild(note("No routes match. Try Both professions or a higher skill.", "empty")); if (help) box.appendChild(help); return; }
       var t = makeTable([{ label: "Zone" }, { label: "Profession", hideSm: true }, { label: "Skill", num: true },
         { label: "Est. gold per hour", num: true }, { label: "Nodes per hour", num: true, hideSm: true }, { label: "Main nodes", hideSm: true }]);
       rows.slice(0, 12).forEach(function (x) {
         var r = x.route;
         var main = Object.keys(r.mix).slice(0, 3).map(function (n) { return n + " " + Math.round(r.mix[n] * 100) + "%"; }).join(", ");
-        var tr = addRow(t, [r.zone, r.profession, r.skill, el("span", formatGold(x.perHour), "pos"), r.nodes_per_hour, main]);
+        var zoneCell = r.community ? (function () { var c = el("span", r.zone); c.appendChild(el("span", "Players", "hm-new")); return c; })() : r.zone;
+        var tr = addRow(t, [zoneCell, r.profession, r.skill, el("span", formatGold(x.perHour), "pos"), r.nodes_per_hour, main]);
         tr.className = "route-row";
         tr.title = "Click for the map and waypoints";
         tr.addEventListener("click", function () {
@@ -1630,8 +1702,9 @@
             try { navigator.clipboard.writeText(cmd); e.target.textContent = "Copied"; } catch (err) { /* select it by hand */ }
           }));
           play.appendChild(line);
+          if (r.community) play.appendChild(el("p", "Built from " + r.spots + " spawn spots players recorded. It arrives in Margin Tools with its next update.", "hint"));
           var how = el("p", null, "hint");
-          how.appendChild(document.createTextNode("Paste it in chat: a gold arrow points to each node, and the route shows on your minimap and world map. "));
+          how.appendChild(document.createTextNode("Paste it in chat: a gold arrow leads you from area to area, and the route shows on your minimap and world map. "));
           var get = el("a", "Get Margin Tools");
           get.href = "https://www.curseforge.com/wow/addons/margintools";
           get.target = "_blank";
@@ -1660,6 +1733,7 @@
         });
       });
       box.appendChild(t.wrap);
+      if (help) box.appendChild(help);
     });
   }
 

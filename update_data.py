@@ -530,6 +530,8 @@ def pull_uploads(config):
     UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
     state = load_json(UPLOADS_DIR / "_state.json", {}) or {}
     since, new = state.get("since", ""), 0
+    if state.get("v", 1) < 2:   # files from before node positions were read: fetch them all once more
+        since = ""
     if url and key:
         try:
             for _ in range(40):
@@ -544,7 +546,7 @@ def pull_uploads(config):
                     save_json(UPLOADS_DIR / (scan["key"].replace(":", "_") + ".json"), scan)
                     since = max(since, scan["key"])
                     new += 1
-                save_json(UPLOADS_DIR / "_state.json", {"since": since})
+                save_json(UPLOADS_DIR / "_state.json", {"since": since, "v": 2})
                 if not page.get("more"):
                     break
         except Exception as err:  # the upload service being down must never stop the update
@@ -729,7 +731,16 @@ def parse_scan_text(text):
         end = text.find("}", start + 14)
         for key, when, ids in re.findall(r'\["((?:[^"\\]|\\.){1,80})"\]\s*=\s*"(\d+):([\d,]*)"', text[start:end]):
             seen[key.replace('\\"', '"')] = [int(when), [int(i) for i in ids.split(",") if i][:30]]
-    return {"items": items, "skills": skills, "ah_seen": seen}
+    # Gathering node positions (Margin Tools 1.4+, ["nodes"] = { "map,x,y,item,time", ... }): help map new zones.
+    nodes = []
+    start = text.find('["nodes"] = {')
+    if start != -1:
+        end = text.find("}", start + 13)
+        for m, x, y, item, when in re.findall(r'"(\d+),([\d.]+),([\d.]+),(\d+),(\d+)"', text[start:end]):
+            nodes.append([int(m), float(x), float(y), int(item), int(when)])
+            if len(nodes) >= 5000:
+                break
+    return {"items": items, "skills": skills, "ah_seen": seen, "nodes": nodes}
 
 
 REALMS_FILE = Path(__file__).resolve().parent / "cache" / "realm_houses.json"
@@ -780,6 +791,119 @@ def learn_realms(scans, listings, config):
     if known:
         print(f"Servers: {len(realms)} servers matched to their auction houses ({learned} new or changed this run).")
     return realms
+
+
+# ---------------------------------------------------------------- mapping zones from players' node positions
+MAPPING_NEED = 40                       # distinct spawn spots a zone needs (per profession) before it gets a route
+NEW_ZONES = {2548, 2482, 2652}          # Forever's new zones: Riverglades, Mount Hyjal, Shen'dralas
+NO_HELP_ZONES = {1453, 1454, 1455, 1456, 1457, 1458, 1450}   # capital cities and Moonglade: almost no nodes
+NO_HELP = {(1438, "Mining")}            # Teldrassil has no ore
+SPOT_MERGE = 0.8                        # node positions closer than this (zone map %) count as one spawn spot
+
+
+def build_mapping(scans, game_items, updated):
+    """Players' node positions (uploads) -> site/mapping.json (zones that need data, with progress) and
+    site/community-routes.json (routes for zones that reached MAPPING_NEED spawn spots)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "routes"))
+    import build_routes as br
+    routes = (load_json(SITE_DIR / "routes.json", {}) or {}).get("routes") or []
+    have = {(r["zone_id"], r["profession"]) for r in routes}
+    grid = br.load("zone_grid.json")
+    spawns = br.load("node_spawns.json")
+    br.pick_swap(grid, spawns["spawns"])
+    zm = br.ZoneMap(grid)
+    known = {k: v for k, v in br.load("nodes.json").items() if not k.startswith("_")}
+    by_item = {int(v[2]): (name, v) for name, v in known.items()}
+
+    def profession(item):
+        if item in by_item:
+            return by_item[item][1][0]
+        row = game_items.get(str(item))
+        if row and len(row) > 4 and int(row[3] or 0) == 7:
+            return {9: "Herbalism", 7: "Mining"}.get(int(row[4] or 0))
+        return None
+
+    wanted = []
+    for zid, z in zm.zones.items():
+        if zid in NO_HELP_ZONES:
+            continue
+        for prof in ("Herbalism", "Mining"):
+            if (zid, prof) not in have and (zid, prof) not in NO_HELP:
+                wanted.append((zid, prof))
+    wanted_set = set(wanted)
+
+    # Each player's newest file only (older files hold the same positions again).
+    latest = {}
+    for scan in scans:
+        who = scan.get("who") or scan.get("key")
+        if who not in latest or scan.get("key", "") > latest[who].get("key", ""):
+            latest[who] = scan
+    spots = {}      # (zone, prof) -> [[x, y, {items}, {players}]]
+    for who, scan in latest.items():
+        for m, x, y, item, _when in scan.get("nodes") or []:
+            prof = profession(item)
+            if not prof or (m, prof) not in wanted_set:
+                continue
+            group = spots.setdefault((m, prof), [])
+            for sp in group:
+                if abs(sp[0] - x) <= SPOT_MERGE and abs(sp[1] - y) <= SPOT_MERGE:
+                    sp[2].add(item)
+                    sp[3].add(who)
+                    break
+            else:
+                group.append([x, y, {item}, {who}])
+
+    zones_out = {}
+    for zid, prof in wanted:
+        z = zones_out.setdefault(zid, {"id": zid, "name": zm.zones[zid]["name"], "new": zid in NEW_ZONES, "needs": {}})
+        group = spots.get((zid, prof), [])
+        players = set().union(*[sp[3] for sp in group]) if group else set()
+        z["needs"][prof] = {"spots": len(group), "players": len(players)}
+
+    # Community routes: zones that reached MAPPING_NEED spots.
+    community, names, shapes = [], {}, {}
+    zr = None
+    for (zid, prof), group in spots.items():
+        if len(group) < MAPPING_NEED:
+            continue
+        rect = zm.zones[zid]
+        types, nodes = [], dict(known)
+        pts = []
+        for x, y, items, _who in group:
+            kinds = []
+            for item in items:
+                if item in by_item:
+                    name = by_item[item][0]
+                else:
+                    row = game_items.get(str(item))
+                    name = (row[6] if row and len(row) > 6 and row[6] else f"Item {item}")
+                    nodes.setdefault(name, [prof, 1, item, 1.5])
+                if name not in types:
+                    types.append(name)
+                kinds.append(types.index(name))
+            py = rect["ay"] + x / 100 * (rect["by"] - rect["ay"])
+            px = rect["ax"] + y / 100 * (rect["bx"] - rect["ax"])
+            wx, wy = (py, px) if zm.swap else (px, py)
+            pts.append((wx, wy, kinds, 0.35))
+        r = br.build_route(pts, types, nodes)
+        if not r:
+            continue
+        r["waypoints"] = [list(zm.zone_pct(zid, wx, wy)) for wx, wy in r["waypoints"]]
+        r.update({"id": f"{zid}-{prof[0].lower()}", "zone": rect["name"], "zone_id": zid, "profession": prof,
+                  "community": True, "spots": len(group)})
+        community.append(r)
+        for t in types:
+            names[t] = {"profession": nodes[t][0], "skill": nodes[t][1], "item": nodes[t][2], "yield": nodes[t][3]}
+        shapes[str(zid)] = zm.outline(zid)
+
+    for r in community:   # zones that just got their route show it as done
+        zones_out[r["zone_id"]]["needs"][r["profession"]]["route"] = r["id"]
+    order = sorted(zones_out.values(), key=lambda z: (not z["new"], -sum(n["spots"] for n in z["needs"].values()), z["name"]))
+    save_json(SITE_DIR / "mapping.json", {"updated": updated, "need": MAPPING_NEED, "zones": order})
+    save_json(SITE_DIR / "community-routes.json", {"updated": updated, "routes": community, "nodes": names, "shapes": shapes})
+    total = sum(len(g) for g in spots.values())
+    print(f"Mapping: {total} spawn spots recorded by players in {len(spots)} zone/profession pairs that need data; "
+          f"{len(community)} community routes.")
 
 
 def load_game_items():
@@ -1744,6 +1868,10 @@ def main():
             save_json(SITE_DIR / "data.json", data)
     except Exception as err:  # matching servers to houses is an extra
         print(f"WARNING: server matching skipped: {err}", file=sys.stderr)
+    try:
+        build_mapping(UPLOADED["scans"], load_game_items()[0], data["updated"])
+    except Exception as err:  # mapping help is an extra
+        print(f"WARNING: zone mapping skipped: {err}", file=sys.stderr)
     try:
         build_flips(token, region, config, listings, data["updated"])
     except Exception as err:  # Vendor Flips are an extra, never worth stopping the update for

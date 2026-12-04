@@ -72,7 +72,17 @@ function parseScan(text) {
   const scanned = parseInt((tail.match(/^\["scanned"\]\s*=\s*(\d+)/) || [])[1] || "0", 10);
   const bAt = text.lastIndexOf('["build"]');
   const build = bAt === -1 ? "" : ((text.slice(bAt, bAt + 80).match(/^\["build"\]\s*=\s*"((?:[^"\\]|\\.)*)"/) || [])[1] || "").slice(0, 40);
-  return { items, skills, scanned, build };
+  // Gathering node positions and dungeon runs (Margin Tools 1.4+): a file with these counts even without a scan.
+  const block = (name) => {
+    const at = text.indexOf('["' + name + '"] = {');
+    if (at === -1) return 0;
+    let end = text.indexOf("\n}", at);
+    if (end === -1) end = text.length;
+    return countLines(text, at, end, '\n"') + countLines(text, at, end, "\n{");
+  };
+  const nodes = block("nodes");
+  const runs = block("runs");
+  return { items, skills, scanned, build, nodes, runs };
 }
 
 // Contributor names: blocked words (vulgarity, slurs) and links. The hourly job checks names again (and also
@@ -116,10 +126,12 @@ async function handleUpload(request, env) {
   const itemCount = scan.items;
   const skillCount = scan.skills;
   const now = Math.floor(Date.now() / 1000);
-  if (itemCount < MIN_ITEMS && skillCount === 0) {
-    return reply(request, 400, { ok: false, error: `Only ${itemCount} items in this file. Run /margin scan in game, wait for "Scan finished", type /reload, then upload again.` });
+  const hasScan = itemCount >= MIN_ITEMS || skillCount > 0;
+  const hasPlay = scan.nodes > 0 || scan.runs > 0;   // node positions or dungeon runs, even without an item scan
+  if (!hasScan && !hasPlay) {
+    return reply(request, 400, { ok: false, error: `Nothing to send yet: only ${itemCount} items, and no gathered nodes or dungeon runs. Gather some herbs or ore, or run /margin scan, then /reload and upload again.` });
   }
-  if (!scan.scanned || scan.scanned > now + 86400 || now - scan.scanned > MAX_AGE_DAYS * 86400) {
+  if (hasScan && !hasPlay && (!scan.scanned || scan.scanned > now + 86400 || now - scan.scanned > MAX_AGE_DAYS * 86400)) {
     return reply(request, 400, { ok: false, error: "This scan is too old or has no date. Run /margin scan again, then /reload, then upload." });
   }
 
@@ -136,13 +148,13 @@ async function handleUpload(request, env) {
   if (nameRejected) name = "";  // the scan still counts; the name is simply not kept
   const record = {
     key, at: now, who, name,
-    scanned: scan.scanned, build: scan.build, counts: { items: itemCount, skills: skillCount },
+    scanned: scan.scanned, build: scan.build, counts: { items: itemCount, skills: skillCount, nodes: scan.nodes, runs: scan.runs },
     raw: text,  // the hourly job reads the items and skill levels from this
   };
   await env.SCANS.put(key, JSON.stringify(record));
   await env.SCANS.put("dup:" + digest, key, { expirationTtl: 90 * 86400 });
   await env.SCANS.put("rl:" + who, "1", { expirationTtl: RATE_LIMIT_SECONDS });
-  return reply(request, 200, { ok: true, items: itemCount, skills: skillCount, scanned: scan.scanned, nameRejected });
+  return reply(request, 200, { ok: true, items: itemCount, skills: skillCount, nodes: scan.nodes, runs: scan.runs, scanned: scan.scanned, nameRejected });
 }
 
 async function handlePull(request, env) {
