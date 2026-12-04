@@ -6,7 +6,7 @@
 
 ---
 
-**Margin Tools** shows what your time in WoW: Forever is really worth, at **real auction house prices** for your server. It comes from **[Margin](https://margintools.app)**, free gold-making tools for WoW: Forever, and gets fresh prices every day.
+**Margin Tools** shows what your time in WoW: Forever is really worth, at **real auction house prices** for your auction house. It comes from **[Margin](https://margintools.app)**, free gold-making tools for WoW: Forever, and gets fresh prices every day.
 
 Type **/margin**, or click the minimap button.
 
