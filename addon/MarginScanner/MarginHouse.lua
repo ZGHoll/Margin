@@ -1,18 +1,18 @@
 -- Margin Tools: which auction house is yours, with no guessing.
 -- Blizzard names every Forever auction house just "Alliance/Horde/Blackwater Auction House", so players can't tell
 -- which house number is theirs. Two ways Margin Tools finds out:
---   1. Listings you browse. WoW Forever has the classic auction house, where an exact listing (item, stack size and
---      buyout) almost always exists at one house only. The daily price file carries a few hundred recent listings
---      per house (MarginPrices.ids); the first one you see tells Margin Tools your house.
---   2. Your server. Each browse also notes a few listings with your server's name and faction. When you upload your
---      file, Margin matches them with its hourly data and learns which house belongs to which server, for everyone
+--   1. Listings you look at. Every auction ID belongs to one house only. The daily price file carries a few hundred
+--      recent auction IDs per house (MarginPrices.ids) for the busiest items (ore, herbs, cloth...); the first one
+--      you see when you click into an item tells Margin Tools your house.
+--   2. Your server. It also notes a few auction IDs with your server's name and faction. When you upload your file,
+--      Margin matches them with its hourly data and learns which house belongs to which server, for everyone
 --      (MarginPrices.realms).
 -- Nothing else about the listings is kept, and nothing leaves your computer unless you upload your file.
 
 local MH = {}
 MarginHouse = MH
 
-local KEEP = 30                      -- listings kept per server and faction (the newest)
+local KEEP = 30                      -- auction IDs kept per server and faction (the newest)
 
 local function db()
   return MarginScannerDB
@@ -25,57 +25,92 @@ local function realmKey()
   return realm .. "|" .. faction
 end
 
--- Saved as ["Realm|Faction"] = "time:item.stack.buyout,..." (newest first).
-local function note(sigs)
+-- Saved as ["Realm|Faction"] = "time:id,id,id" (newest first).
+local function note(ids)
   local d = db()
   local key = realmKey()
-  if not (d and key) or #sigs == 0 then return end
+  if not (d and key) or #ids == 0 then return end
   if type(d.ahSeen) ~= "table" then d.ahSeen = {} end
   local old = d.ahSeen[key]
   local list, seen = {}, {}
-  for _, sig in ipairs(sigs) do
-    local s = sig:gsub(":", ".")
-    if not seen[s] then seen[s] = true list[#list + 1] = s end
+  for _, id in ipairs(ids) do
+    if not seen[id] then seen[id] = true list[#list + 1] = id end
   end
   if type(old) == "string" then
-    for s in (old:match("^%d+:(.*)$") or ""):gmatch("[^,]+") do
+    for id in (old:match("^%d+:(.*)$") or ""):gmatch("%d+") do
+      id = tonumber(id)
       if #list >= KEEP then break end
-      if s:find(".", 1, true) and not seen[s] then seen[s] = true list[#list + 1] = s end
+      if id and not seen[id] then seen[id] = true list[#list + 1] = id end
     end
   end
   while #list > KEEP do table.remove(list) end
   d.ahSeen[key] = time() .. ":" .. table.concat(list, ",")
 end
 
--- "item:stack:buyout" -> house key, from the price file (read once, when first needed).
-local sigHouse
+-- auction ID -> house key, from the price file (read once, when first needed).
+local idHouse
 local function fingerprints()
-  if sigHouse then return sigHouse end
-  sigHouse = {}
+  if idHouse then return idHouse end
+  idHouse = {}
   for house, text in pairs((MarginPrices and MarginPrices.ids) or {}) do
     if type(text) == "string" then
-      for sig in text:gmatch("[^,]+") do sigHouse[sig] = house end
+      for id in text:gmatch("%d+") do idHouse[tonumber(id)] = house end
     end
   end
-  return sigHouse
+  return idHouse
 end
 
--- Listings on the current Browse page as "item:stack:buyout", and the cheapest buyout per item seen this session
--- (for the pricing helper).
+-- Cheapest price each seen this session, per item (for the pricing helper).
 MH.lowest = {}
-local function pageListings()
+local function low(itemID, each)
+  if itemID and each and each > 0 and (not MH.lowest[itemID] or each < MH.lowest[itemID]) then MH.lowest[itemID] = each end
+end
+
+local function fromItemSearch(itemKey)
   local out = {}
-  if not (GetNumAuctionItems and GetAuctionItemInfo) then return out end
-  local n = GetNumAuctionItems("list") or 0
-  for i = 1, math.min(n, 50) do
-    local _, _, count, _, _, _, _, _, _, buyout, _, _, _, _, _, _, itemId = GetAuctionItemInfo("list", i)
-    if itemId and buyout and buyout > 0 and count and count > 0 then
-      out[#out + 1] = itemId .. ":" .. count .. ":" .. buyout
-      local each = buyout / count
-      if not MH.lowest[itemId] or each < MH.lowest[itemId] then MH.lowest[itemId] = each end
+  local AH = C_AuctionHouse
+  if not (AH and AH.GetNumItemSearchResults and AH.GetItemSearchResultInfo and itemKey) then return out end
+  for i = 1, math.min(AH.GetNumItemSearchResults(itemKey) or 0, 50) do
+    local info = AH.GetItemSearchResultInfo(itemKey, i)
+    if info then
+      if info.auctionID then out[#out + 1] = info.auctionID end
+      if info.buyoutAmount then low(itemKey.itemID, info.buyoutAmount / math.max(info.quantity or 1, 1)) end
     end
   end
   return out
+end
+
+local function fromCommoditySearch(itemID)
+  local out = {}
+  local AH = C_AuctionHouse
+  if not (AH and AH.GetNumCommoditySearchResults and AH.GetCommoditySearchResultInfo and itemID) then return out end
+  for i = 1, math.min(AH.GetNumCommoditySearchResults(itemID) or 0, 50) do
+    local info = AH.GetCommoditySearchResultInfo(itemID, i)
+    if info then
+      if info.auctionID then out[#out + 1] = info.auctionID end
+      low(itemID, info.unitPrice)
+    end
+  end
+  return out
+end
+
+local function fromOwned()
+  local out = {}
+  local AH = C_AuctionHouse
+  if not (AH and AH.GetNumOwnedAuctions and AH.GetOwnedAuctionInfo) then return out end
+  for i = 1, math.min(AH.GetNumOwnedAuctions() or 0, 20) do
+    local info = AH.GetOwnedAuctionInfo(i)
+    if info and info.auctionID then out[#out + 1] = info.auctionID end
+  end
+  return out
+end
+
+local function fromBrowse()
+  local AH = C_AuctionHouse
+  if not (AH and AH.GetBrowseResults) then return end
+  for _, r in ipairs(AH.GetBrowseResults() or {}) do
+    if r.itemKey and r.minPrice then low(r.itemKey.itemID, r.minPrice) end
+  end
 end
 
 -- The house for this character from the price file's server list (MarginPrices.realms["Realm|Faction"] = "1:113").
@@ -85,8 +120,8 @@ function MH.houseForMe()
   return key and map and map[key] or nil
 end
 
--- The house recognised at the auction house this session (nil until a fingerprint matches), and how.
-MH.detected, MH.how = nil, nil
+-- The house recognised at the auction house this session (nil until something matches), and how.
+MH.detected, MH.how, MH.seen = nil, nil, 0
 local listeners = {}
 function MH.onDetect(f) listeners[#listeners + 1] = f end
 
@@ -103,20 +138,33 @@ function MH.check()
   end
 end
 
-local ev = CreateFrame("Frame")
-pcall(ev.RegisterEvent, ev, "AUCTION_ITEM_LIST_UPDATE")
-pcall(ev.RegisterEvent, ev, "AUCTION_HOUSE_SHOW")
-ev:SetScript("OnEvent", function(_, event)
-  if event == "AUCTION_HOUSE_SHOW" then MH.check() return end
-  local ok, sigs = pcall(pageListings)
-  if not ok or not sigs then return end
-  note(sigs)
+local function match(ids)
+  MH.seen = MH.seen + #ids
   local map, votes = fingerprints(), {}
-  for _, sig in ipairs(sigs) do
-    local house = map[sig]
+  for _, id in ipairs(ids) do
+    local house = map[id]
     if house then votes[house] = (votes[house] or 0) + 1 end
   end
   local best, n = nil, 0
   for house, v in pairs(votes) do if v > n then best, n = house, v end end
   if best then setDetected(best, "listings") else MH.check() end
+end
+
+local ev = CreateFrame("Frame")
+for _, e in ipairs({ "ITEM_SEARCH_RESULTS_UPDATED", "COMMODITY_SEARCH_RESULTS_UPDATED", "OWNED_AUCTIONS_UPDATED",
+    "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", "AUCTION_HOUSE_SHOW" }) do
+  pcall(ev.RegisterEvent, ev, e)   -- older clients may not have every event
+end
+ev:SetScript("OnEvent", function(_, event, a1)
+  if event == "AUCTION_HOUSE_SHOW" then MH.check() return end
+  if event == "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" then pcall(fromBrowse) return end
+  local ok, ids = pcall(function()
+    if event == "ITEM_SEARCH_RESULTS_UPDATED" then return fromItemSearch(a1)
+    elseif event == "COMMODITY_SEARCH_RESULTS_UPDATED" then return fromCommoditySearch(a1)
+    else return fromOwned() end
+  end)
+  if ok and ids then
+    note(ids)
+    match(ids)
+  end
 end)

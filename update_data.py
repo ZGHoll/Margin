@@ -1501,32 +1501,25 @@ def build_addon_prices(results, ruleset_names, gather, updated):
     for house, rows in per.items():
         rows.sort(reverse=True)
         normal[house] = {item: copper for _, item, copper in rows[:4000]}
-    # Listing fingerprints: an exact listing (item, stack size, buyout) almost always exists at one house only, so
-    # recent listings of the busiest items let the addon recognise a player's house as soon as they browse one of
-    # them (WoW Forever's classic auction house shows addons no auction IDs). The newest 12 of the 25 busiest items;
-    # fingerprints found at more than one house are left out.
-    fingerprints, owners = {}, {}
+    # Auction ID fingerprints: an auction ID belongs to one house only, so recent listings of the busiest items let
+    # the addon recognise a player's house as soon as they look at one of those items at the auction house (WoW
+    # Forever has the modern auction house, which shows addons each listing's auction ID). The newest 12 of the 25
+    # busiest items per house.
+    fingerprints = {}
     for house, rows in (ADDON_LISTINGS or {}).items():
         if house not in prices:
             continue
         by_item = {}
         for row in rows:
-            by_item.setdefault(int(row[1]), []).append(row)
+            by_item.setdefault(int(row[1]), []).append(int(row[0]))
         busiest = sorted(by_item.items(), key=lambda kv: -len(kv[1]))[:25]
-        sigs = set()
-        for _, item_rows in busiest:
-            for row in sorted(item_rows, key=lambda r: r[0])[-12:]:
-                sigs.add(f"{int(row[1])}:{int(row[2])}:{int(row[3])}")
-        fingerprints[house] = sigs
-        for sig in sigs:
-            owners[sig] = owners.get(sig, 0) + 1
-    fingerprints = {house: sorted(sig for sig in sigs if owners[sig] == 1) for house, sigs in fingerprints.items()}
+        fingerprints[house] = sorted({a for _, auction_ids in busiest for a in sorted(auction_ids)[-12:] if a})
     save_json(SITE_DIR / "addon-prices.json", {"updated": updated, "houses": houses, "prices": prices,
                                                  "smelting": smelting, "realms": realm_map,
                                                  "best": {k: v for k, v in best.items() if k in prices},
                                                  "normal": normal, "ids": fingerprints})
     print(f"Addon price file: {len(ids)} items at {len(houses)} houses; normal prices for "
-          f"{sum(len(v) for v in normal.values())} item/house pairs; {sum(len(v) for v in fingerprints.values())} listing fingerprints.")
+          f"{sum(len(v) for v in normal.values())} item/house pairs; {sum(len(v) for v in fingerprints.values())} auction ID fingerprints.")
 
 
 # ----------------------------------------------------------------------------

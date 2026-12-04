@@ -65,8 +65,7 @@ def to_lua(data):
         cells = ",".join(f"{int(i)}:{int(v)}" for i, v in sorted(row.items(), key=lambda kv: int(kv[0])))
         lines.append(f"    [{lua_string(key)}] = \"{cells}\",")
     lines.append("  },")
-    # Listing fingerprints per house ("item:stack:buyout"): seeing one at the auction house tells the addon which
-    # house is yours.
+    # Recent auction IDs per house: seeing one of them at the auction house tells the addon which house is yours.
     lines.append("  ids = {")
     for key, ids in sorted((data.get("ids") or {}).items()):
         sigs = [str(i) for i in ids if all(part.isdigit() for part in str(i).split(":"))]
