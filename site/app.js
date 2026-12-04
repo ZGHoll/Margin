@@ -1401,6 +1401,20 @@
         if (r.src.b) wline.title = "Taken from Vanilla data, so it is unconfirmed for Forever.";
         dcell.appendChild(wline);
       }
+      if (r.reagents.some(function (g) { return g.source !== "vendor"; })) {
+        var srow = el("div", null, "sendrow");
+        srow.appendChild(el("span", "Make", "muted"));
+        var makeN = el("input", null, "qty");
+        makeN.type = "number"; makeN.min = "1"; makeN.step = "1"; makeN.value = "1";
+        makeN.setAttribute("aria-label", "How many " + r.name + " to make");
+        srow.appendChild(makeN);
+        srow.appendChild(sendButton(function () {
+          var n = Math.max(1, Math.floor(parseFloat(makeN.value) || 1));
+          return marginCode(s.house, [{ itemId: r.itemId, qty: n }],
+            r.reagents.map(function (g) { return { id: g.id, qty: g.qty * n, source: g.source }; }));
+        }));
+        dcell.appendChild(srow);
+      }
       var historyBox = null;
       detail.appendChild(dcell);
 
@@ -1417,6 +1431,30 @@
       body.appendChild(tr);
       body.appendChild(detail);
     });
+  }
+
+  // ---- Send to Margin Tools: a short code the addon reads (in game: /margin list, then paste). Only materials
+  // bought at the auction house go in; vendor ones are left out. Format:
+  //   MARGIN1;house=113;make=<crafted item>x<crafts>,...;buy=<item>x<qty>,...
+  function marginCode(house, makes, reagents) {
+    var make = makes.filter(function (m) { return m.itemId && m.qty > 0; }).map(function (m) { return m.itemId + "x" + m.qty; });
+    var buy = reagents.filter(function (g) { return g.source !== "vendor" && g.qty > 0; }).map(function (g) { return g.id + "x" + g.qty; });
+    if (!buy.length) return null;
+    return "MARGIN1;house=" + house + (make.length ? ";make=" + make.join(",") : "") + ";buy=" + buy.join(",");
+  }
+  function sendButton(getCode) {
+    var label = "Send to Margin Tools";
+    var b = button(label, "navbtn primary", function () {
+      var code = getCode();
+      if (!code) { done("Nothing to buy at the auction house"); return; }
+      function done(m) { b.textContent = m; setTimeout(function () { b.textContent = label; }, 4000); }
+      function fallback() { window.prompt("Copy this, then in game type /margin list and paste it:", code); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(function () { done("Copied: /margin list in game, then paste"); }, fallback);
+      } else fallback();
+    });
+    b.title = "Copies the materials for the Margin Tools addon. In game, type /margin list and paste (Ctrl+V).";
+    return b;
   }
 
   // ---- tab: shopping list
@@ -1468,7 +1506,10 @@
     });
     box.appendChild(rt.wrap);
 
-    var bar = el("div", null, "btnrow");
+    var bar = el("div", null, "btnrow wrap");
+    bar.appendChild(sendButton(function () {
+      return marginCode(s.house, t.lines.map(function (l) { return { itemId: l.row.itemId, qty: l.qty }; }), t.reagents);
+    }));
     var copy = button("Copy list", "navbtn", function () {
       var text = listText(t);
       var done = function (m) { copy.textContent = m; setTimeout(function () { copy.textContent = "Copy list"; }, 2000); };
@@ -1478,7 +1519,7 @@
     bar.appendChild(copy);
     bar.appendChild(button("Clear list", "navbtn", function () { list = {}; saveObj("forever-list", list); updateListCount(); render(); }));
     box.appendChild(bar);
-    box.appendChild(note("Prices use your selected auction house and the \"Buy reagents at\" setting."));
+    box.appendChild(note("Prices use your selected auction house and the \"Buy reagents at\" setting. Send to Margin Tools copies the auction house materials for the addon: in game, type /margin list and paste."));
   }
 
   // ---- tab: craft vs buy

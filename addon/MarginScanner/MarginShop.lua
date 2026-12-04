@@ -1,0 +1,237 @@
+-- Margin Tools shopping list. On margintools.app, "Send to Margin Tools" copies a short code with a craft's
+-- auction house materials; in game, /margin list opens a box to paste it. The list shows in the auction house
+-- panel (MarginAuction.lua) with a Search button per material, and counts what's in your bags. It stays until
+-- everything's bought (cleared when you close the auction house) or you clear it.
+-- Code: MARGIN1;house=113;make=<crafted item>x<crafts>,...;buy=<item>x<qty>,...
+
+local MS = {}
+MarginShop = MS
+
+local GOLDC, GREYC = "|cffd6b26a", "|cff9d9d9d"
+local function say(t) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. t) end
+local function db() return MarginGold and MarginGold.db and MarginGold.db() end
+
+-- The list: { make = { {id, n}, ... }, buy = { {id, n}, ... } } (kept in the order it was pasted).
+function MS.list()
+  local d = db()
+  local l = d and d.shop
+  if type(l) == "table" and type(l.buy) == "table" and #l.buy > 0 then return l end
+  return nil
+end
+
+function MS.parse(text)
+  text = tostring(text or ""):gsub("%s", "")
+  local body = text:match("MARGIN1;(.+)$") or text:match("margin1;(.+)$")
+  if not body then return nil end
+  local out = { make = {}, buy = {} }
+  for part in body:gmatch("[^;]+") do
+    local key, val = part:match("^(%a+)=(.*)$")
+    key = key and key:lower()
+    if key == "make" or key == "buy" then
+      for id, n in val:gmatch("(%d+)[xX](%d+)") do
+        id, n = tonumber(id), tonumber(n)
+        if id and n and n > 0 then out[key][#out[key] + 1] = { id, n } end
+      end
+    end
+  end
+  if #out.buy == 0 then return nil end
+  return out
+end
+
+local function merge(into, from)
+  for _, e in ipairs(from) do
+    local found = false
+    for _, x in ipairs(into) do
+      if x[1] == e[1] then x[2] = x[2] + e[2] found = true break end
+    end
+    if not found then into[#into + 1] = { e[1], e[2] } end
+  end
+end
+
+-- Adds a pasted code to the list. Returns the number of materials added, or nil if the code isn't a Margin list.
+function MS.add(text)
+  local p = MS.parse(text)
+  local d = db()
+  if not (p and d) then return nil end
+  local l = MS.list() or { make = {}, buy = {} }
+  merge(l.make, p.make)
+  merge(l.buy, p.buy)
+  d.shop = l
+  if MarginAuction and MarginAuction.refresh then pcall(MarginAuction.refresh) end
+  return #p.buy
+end
+
+function MS.clear()
+  local d = db()
+  if d then d.shop = nil end
+  MS.lastSearch = nil
+  if MarginAuction and MarginAuction.refresh then pcall(MarginAuction.refresh) end
+end
+
+function MS.name(id)
+  local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)
+  if not name and GetItemInfo then name = GetItemInfo(id) end
+  if not name and C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
+  return name or ("Item " .. id)
+end
+
+-- How many you carry (bags only).
+function MS.have(id)
+  local n = (C_Item and C_Item.GetItemCount and C_Item.GetItemCount(id)) or (GetItemCount and GetItemCount(id)) or 0
+  return n or 0
+end
+
+function MS.done()
+  local l = MS.list()
+  if not l then return false end
+  for _, e in ipairs(l.buy) do if MS.have(e[1]) < e[2] then return false end end
+  return true
+end
+
+-- "Runecloth Bag ×5", or "Runecloth Bag ×5, Mooncloth Robe ×2", or "3 crafts".
+function MS.title()
+  local l = MS.list()
+  if not l then return nil end
+  if #l.make == 0 then return nil end
+  if #l.make > 2 then return #l.make .. " crafts" end
+  local parts = {}
+  for _, e in ipairs(l.make) do parts[#parts + 1] = MS.name(e[1]) .. " \195\151" .. e[2] end
+  return table.concat(parts, ", ")
+end
+
+-- Search: open the item's listings in the auction house (Buy tab), or fall back to typing its name in the search bar.
+function MS.search(id)
+  MS.lastSearch = id
+  local A, AH = AuctionHouseFrame, C_AuctionHouse
+  if not (A and AH) then return end
+  local key = AH.MakeItemKey and AH.MakeItemKey(id)
+  local info = key and AH.GetItemKeyInfo and AH.GetItemKeyInfo(key)
+  if info and A.SelectBrowseResult then
+    local low = MarginHouse and MarginHouse.lowest and MarginHouse.lowest[id] or 0
+    if pcall(A.SelectBrowseResult, A, { itemKey = key, minPrice = low, totalQuantity = 0 }) then return end
+  end
+  local bar = A.SearchBar
+  if bar and bar.SearchBox then
+    pcall(function()
+      if A.SetDisplayMode and AuctionHouseFrameDisplayMode then A:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy) end
+      bar.SearchBox:SetText(MS.name(id))
+      if bar.StartSearch then bar:StartSearch() end
+    end)
+  end
+end
+
+-- ---------------------------------------------------------------- the paste window (/margin list)
+local box
+local function build()
+  local MA = MarginAuction
+  local f = CreateFrame("Frame", "MarginToolsShopPaste", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  f:SetSize(320, 150)
+  f:SetPoint("CENTER", 0, 120)
+  f:SetFrameStrata("DIALOG")
+  f:SetClampedToScreen(true)
+  f:EnableMouse(true)
+  f:SetMovable(true)
+  f:RegisterForDrag("LeftButton")
+  f:SetScript("OnDragStart", f.StartMoving)
+  f:SetScript("OnDragStop", f.StopMovingOrSizing)
+  if f.SetBackdrop then
+    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    f:SetBackdropColor(0.055, 0.082, 0.137, 0.97)
+    f:SetBackdropBorderColor(0.84, 0.70, 0.42, 0.9)
+  end
+  f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 11, "") end
+  f.title:SetPoint("TOPLEFT", 10, -8)
+  f.title:SetTextColor(0.84, 0.70, 0.42)
+  f.title:SetText("MARGIN TOOLS  |cff9ba2b8\194\183 SHOPPING LIST|r")
+  local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+  close:SetPoint("TOPRIGHT", 2, 2)
+  close:SetScale(0.8)
+  f.help = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  f.help:SetPoint("TOPLEFT", 10, -28)
+  f.help:SetWidth(300)
+  f.help:SetJustifyH("LEFT")
+  f.help:SetText("On margintools.app, press " .. GOLDC .. "Send to Margin Tools|r on a craft or your shopping list. Then paste it here (Ctrl+V).")
+  local e = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
+  e:SetSize(206, 22)
+  e:SetPoint("TOPLEFT", 16, -64)
+  e:SetAutoFocus(true)
+  e:SetMaxLetters(0)
+  e:SetScript("OnEscapePressed", function() f:Hide() end)
+  e:SetScript("OnTextChanged", function() f.err:SetText("") end)
+  f.add = MA and MA.goldButton and MA.goldButton(f, "Add", function() MS.addFromBox() end) or CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+  if not (MA and MA.goldButton) then f.add:SetSize(70, 22) f.add:SetText("Add") f.add:SetScript("OnClick", function() MS.addFromBox() end) end
+  f.add:SetPoint("LEFT", e, "RIGHT", 10, 0)
+  e:SetScript("OnEnterPressed", function() MS.addFromBox() end)
+  f.edit = e
+  f.err = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  f.err:SetPoint("TOPLEFT", 10, -92)
+  f.err:SetWidth(300)
+  f.err:SetJustifyH("LEFT")
+  f.err:SetTextColor(1, 0.55, 0.35)
+  f.status = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  f.status:SetPoint("BOTTOMLEFT", 10, 12)
+  f.status:SetWidth(230)
+  f.status:SetJustifyH("LEFT")
+  f.clear = MA and MA.goldButton and MA.goldButton(f, "Clear list", function() MS.clear() say("shopping list cleared.") MS.updateBox() end, true)
+  if f.clear then f.clear:SetPoint("BOTTOMRIGHT", -10, 8) end
+  if MarginGold and MarginGold.scale then f:SetScale(MarginGold.scale()) end
+  tinsert(UISpecialFrames, "MarginToolsShopPaste")
+  f:Hide()
+  return f
+end
+
+function MS.updateBox()
+  if not box then return end
+  local l = MS.list()
+  if l then
+    local left = 0
+    for _, e in ipairs(l.buy) do if MS.have(e[1]) < e[2] then left = left + 1 end end
+    local t = MS.title()
+    box.status:SetText(GREYC .. "On your list: " .. #l.buy .. (#l.buy == 1 and " material" or " materials") ..
+      (t and (" for " .. t) or "") .. ", " .. left .. " still to buy. Pasting another adds to it.|r")
+    if box.clear then box.clear:Show() end
+  else
+    box.status:SetText(GREYC .. "Your list is empty.|r")
+    if box.clear then box.clear:Hide() end
+  end
+end
+
+function MS.addFromBox()
+  if not box then return end
+  local n = MS.add(box.edit:GetText())
+  if not n then
+    box.err:SetText("That isn't a Margin list. Copy it again with Send to Margin Tools, then paste it here.")
+    return
+  end
+  box.edit:SetText("")
+  box:Hide()
+  say("added " .. n .. (n == 1 and " material" or " materials") .. " to your shopping list. Open the auction house: " ..
+    "it's in the Margin Tools panel, with a Search button for each.")
+end
+
+function MS.open()
+  box = box or build()
+  box.edit:SetText("")
+  box.err:SetText("")
+  MS.updateBox()
+  box:Show()
+  box.edit:SetFocus()
+end
+
+-- /margin list, /margin list clear
+function MS.command(rest)
+  local a = ((rest or ""):match("^(%S*)") or ""):lower()
+  if a == "clear" then MS.clear() say("shopping list cleared.") return end
+  MS.open()
+end
+
+-- Finished lists clear when you close the auction house.
+local ev = CreateFrame("Frame")
+pcall(ev.RegisterEvent, ev, "AUCTION_HOUSE_CLOSED")
+ev:SetScript("OnEvent", function()
+  if MS.done() then
+    MS.clear()
+    say("everything on your shopping list is bought, so it's cleared.")
+  end
+end)

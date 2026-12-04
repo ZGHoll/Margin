@@ -103,6 +103,7 @@ local function goldButton(parent, label, onClick, outline)
   b:SetScript("OnClick", onClick)
   return b
 end
+MA.goldButton = goldButton
 
 -- The Margin Tools panel, pinned to the right of the auction house: your house, selling help, deals on this page.
 local PANEL_W, PAD = 270, 12
@@ -157,6 +158,14 @@ local function buildStrip()
     end, true)
   end
   s.no = goldButton(s.house, "Not mine", function() MA.notMine() end, true)
+  -- Shopping list from margintools.app (MarginShop.lua): one row per material, with a Search button.
+  s.shop = section(s, "SHOPPING")
+  s.shop.label:SetWidth(PANEL_W - 2 * PAD - 52)
+  s.shop.label:SetJustifyH("LEFT")
+  s.shop.label:SetWordWrap(false)
+  s.shopClear = goldButton(s.shop, "Clear", function() if MarginShop then MarginShop.clear() end end, true)
+  s.shopClear:SetHeight(16)
+  s.shopClear:SetPoint("TOPRIGHT", s.shop, "TOPRIGHT", -PAD, -5)
   s.sell = section(s, "SELLING")
   s.use = goldButton(s.sell, "Use", function() MA.useSuggested() end)
   s.page = section(s, "ON THIS PAGE")
@@ -169,23 +178,45 @@ local function buildStrip()
 end
 
 local sectionButtons = {}   -- section -> buttons shown under its text
+local shopRows, shopH, shopSig = {}, 0, ""   -- shopping list rows (plain tables: { f, name, count, go, id })
+local ROW_H, MAX_ROWS = 20, 10
+local function shopRow(sct, i)
+  if shopRows[i] then return shopRows[i] end
+  local r = {}
+  r.f = CreateFrame("Frame", nil, sct)
+  r.f:SetSize(PANEL_W - 2 * PAD, ROW_H)
+  r.f:SetPoint("TOPLEFT", sct.label, "BOTTOMLEFT", 0, -4 - (i - 1) * ROW_H)
+  r.name = r.f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  r.name:SetPoint("LEFT", r.f, "LEFT", 0, 0)
+  r.name:SetWidth(132)
+  r.name:SetJustifyH("LEFT")
+  r.name:SetWordWrap(false)
+  r.count = r.f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  r.count:SetPoint("RIGHT", r.f, "RIGHT", -64, 0)
+  r.go = goldButton(r.f, "Search", function() if r.id and MarginShop then MarginShop.search(r.id) end end, true)
+  r.go:SetHeight(18)
+  r.go:SetPoint("RIGHT", r.f, "RIGHT", 0, 0)
+  shopRows[i] = r
+  return r
+end
 -- Stack the shown sections under the title and size the panel to fit.
 local lastLayout
 local function layout(s)
   -- Only re-arrange when something changed: re-anchoring the buttons four times a second could swallow a click
   -- that landed between mouse-down and mouse-up.
   local sig = {}
-  for _, sct in ipairs({ s.house, s.sell, s.page }) do
-    sig[#sig + 1] = tostring(sct:IsShown()) .. (sct.body:GetText() or "") .. (sct.label:GetText() or "")
+  for _, sct in ipairs({ s.house, s.shop, s.sell, s.page }) do
+    sig[#sig + 1] = tostring(sct:IsShown()) .. (sct.body:GetText() or "") .. (sct.label:GetText() or "") ..
+      (sct == s.shop and shopSig or "")
     for _, b in ipairs(sectionButtons[sct] or {}) do sig[#sig + 1] = b.text:GetText() or "" end
   end
   sig = table.concat(sig, "|")
   if sig == lastLayout then return end
   lastLayout = sig
   local y = 40
-  for _, sct in ipairs({ s.house, s.sell, s.page }) do
+  for _, sct in ipairs({ s.house, s.shop, s.sell, s.page }) do
     if sct:IsShown() then
-      local h = 9 + sct.label:GetStringHeight() + 4 + sct.body:GetStringHeight() + 10
+      local h = 9 + sct.label:GetStringHeight() + 4 + sct.body:GetStringHeight() + 10 + (sct == s.shop and shopH or 0)
       local btn = sectionButtons[sct]
       if btn then
         for i, b in ipairs(btn) do
@@ -286,6 +317,75 @@ function MA.refresh()
   end
   for _, b in ipairs(s.checks) do b:SetShown(sectionButtons[hs] ~= nil and sectionButtons[hs][1] == s.checks[1]) end
   hs:Show()
+  -- shopping list
+  local sh = s.shop
+  for _, r in ipairs(shopRows) do r.f:Hide() end
+  local list = MarginShop and MarginShop.list()
+  if list then
+    local MS = MarginShop
+    local title = MS.title()
+    sh.label:SetText(title and ("SHOPPING \194\183 " .. string.upper(title)) or "SHOPPING")
+    -- materials still to buy first, then the ones you have
+    local todo, got, cost, unpriced = {}, {}, 0, false
+    for _, e in ipairs(list.buy) do
+      local have = MS.have(e[1])
+      local short = math.max(0, e[2] - have)
+      if short > 0 then
+        todo[#todo + 1] = { e[1], e[2], have }
+        local each = MA.normal(e[1]) or (MarginHouse and MarginHouse.lowest[e[1]])
+        if each then cost = cost + each * short else unpriced = true end
+      else
+        got[#got + 1] = { e[1], e[2], have }
+      end
+    end
+    local shown, sig = 0, {}
+    for _, group in ipairs({ todo, got }) do
+      for _, e in ipairs(group) do
+        if shown < MAX_ROWS then
+          shown = shown + 1
+          local r = shopRow(sh, shown)
+          r.id = e[1]
+          local done = e[3] >= e[2]
+          local name = MS.name(e[1])
+          r.name:SetText((done and "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12:0:0|t " or "") .. name)
+          if done then r.name:SetTextColor(0.6, 0.62, 0.68) else r.name:SetTextColor(0.92, 0.91, 0.87) end
+          r.count:SetText((done and GREENC or "") .. math.min(e[3], e[2]) .. " / " .. e[2] .. (done and "|r" or ""))
+          r.go:SetShown(not done)
+          r.f:Show()
+          sig[#sig + 1] = name .. e[3]
+        end
+      end
+    end
+    shopH = shown * ROW_H + 4
+    shopSig = table.concat(sig, ",")
+    sh.body:ClearAllPoints()
+    sh.body:SetPoint("TOPLEFT", sh.label, "BOTTOMLEFT", 0, -4 - shopH)
+    local lines = {}
+    if #list.buy > shown then lines[#lines + 1] = GREYC .. "+ " .. (#list.buy - shown) .. " more|r" end
+    local last = MS.lastSearch
+    if last and #todo > 0 then
+      local normal, lowNow = MA.normal(last), MarginHouse and MarginHouse.lowest[last]
+      local t = MS.name(last) .. ": "
+      if normal then t = t .. "usually " .. coins(normal) end
+      if lowNow then
+        t = t .. (normal and " \194\183 " or "") .. "cheapest now " .. coins(lowNow)
+        if normal and lowNow <= normal * DEAL then t = t .. GREENC .. " (-" .. math.floor((1 - lowNow / normal) * 100 + 0.5) .. "%)|r" end
+      end
+      if normal or lowNow then lines[#lines + 1] = t end
+    end
+    if #todo == 0 then
+      lines[#lines + 1] = GREENC .. "Everything's bought.|r " .. GREYC .. "The list clears when you close the auction house.|r"
+    elseif cost > 0 then
+      lines[#lines + 1] = GREYC .. "Still to buy: about|r " .. GOLDC .. coins(cost) .. "|r" .. (unpriced and (GREYC .. " + items with no price yet|r") or "")
+    else
+      lines[#lines + 1] = GREYC .. #todo .. (#todo == 1 and " material" or " materials") .. " still to buy.|r"
+    end
+    sh.body:SetText(table.concat(lines, "\n"))
+    sh:Show()
+  else
+    shopH, shopSig = 0, ""
+    sh:Hide()
+  end
   -- selling
   local ss = s.sell
   sectionButtons[ss] = nil

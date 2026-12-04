@@ -16,6 +16,7 @@ MarginGold.lua
 MarginRoute.lua
 MarginHouse.lua
 MarginAuction.lua
+MarginShop.lua
 MarginHome.lua
 MarginMinimap.lua
 MarginDisenchant.lua
