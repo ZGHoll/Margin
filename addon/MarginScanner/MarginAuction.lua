@@ -353,7 +353,7 @@ local function decorateRow(row)
     t = { tag = tag, glow = glow }
     tags[row] = t
   end
-  if on() and normal and each and each > 0 and each <= normal * DEAL then
+  if on() and normal and each and each > 0 and each <= normal * (MA.preview and 1.0 or DEAL) then
     t.tag:SetText(GREENC .. "-" .. math.floor((1 - each / normal) * 100 + 0.5) .. "% deal|r" ..
       GREYC .. "  normal " .. coins(normal) .. "|r")
     t.tag:Show()
@@ -453,6 +453,11 @@ function MA.command(rest)
     say("IDs seen here: " .. table.concat(MH.lastIds or {}, ", ") .. " · in the price file for this house: " ..
       tostring(fp and fp:sub(1, 30)) .. "...")
     if MA.lastError then say("last error: " .. tostring(MA.lastError)) end
+    return
+  end
+  if a == "preview" then   -- tag every listing at or under normal, to see how deal tags look (until /reload)
+    MA.preview = not MA.preview
+    DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: deal tag preview " .. (MA.preview and "ON: anything at or under its normal price is tagged. Search something to see it." or "OFF.") )
     return
   end
   if a == "on" then d.ahHelp = nil elseif a == "off" then d.ahHelp = false end
