@@ -109,6 +109,7 @@ jobs:
           copy("disenchant.json", False)
           copy("mapping.json", False)
           copy("community-routes.json", False)
+          copy("turnover.json", False)
           EOF
 
       - uses: actions/configure-pages@v5

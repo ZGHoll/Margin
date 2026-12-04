@@ -906,6 +906,60 @@ def build_mapping(scans, game_items, updated):
           f"{len(community)} community routes.")
 
 
+# ---------------------------------------------------------------- how fast crafted items sell ("Sells fast")
+TURNOVER_FILE = CACHE_DIR / "turnover.json"
+
+
+def track_turnover(listings, data, updated):
+    """How quickly crafted items' listings disappear, per house. Each run compares the auction IDs listed now with
+    the last run's: an ID that's gone was bought (or cancelled or expired, which this can't tell apart). Keeps a
+    slow-moving average of listings up and listings gone per hour, so turnover hours = listings / gone per hour.
+    Writes site/turnover.json {"ruleset:house": {item id: hours}} for items with at least a day of history."""
+    import time as _time
+    crafted = {int(r["item_id"]) for p in data.get("professions") or [] for r in p.get("recipes") or [] if r.get("item_id")}
+    state = load_json(TURNOVER_FILE, {}) or {}
+    now = _time.time()
+    hours = (now - state.get("at", 0)) / 3600
+    prev = state.get("prev") or {}
+    stats = state.get("stats") or {}
+    if hours < 0.5:   # hand-started runs right after an hourly one: nothing to compare yet
+        return
+    usable = hours <= 3   # after a long gap, start comparing afresh
+    alpha = 0.08
+    cur = {}
+    for key, rows in listings.items():
+        by_item = {}
+        for row in rows:
+            if int(row[1]) in crafted:
+                by_item.setdefault(str(row[1]), set()).add(int(row[0]))
+        cur[key] = {item: sorted(ids) for item, ids in by_item.items()}
+        if not usable:
+            continue
+        before = prev.get(key) or {}
+        hs = stats.setdefault(key, {})
+        for item in set(before) | set(by_item):
+            was, now_ids = set(before.get(item) or []), by_item.get(item, set())
+            gone_per_hour = len(was - now_ids) / hours
+            up = len(now_ids)
+            st = hs.get(item)
+            if st is None:
+                hs[item] = [up, gone_per_hour, 1]
+            else:
+                st[0] += alpha * (up - st[0])
+                st[1] += alpha * (gone_per_hour - st[1])
+                st[2] += 1
+    save_json(TURNOVER_FILE, {"at": now, "prev": cur, "stats": stats})
+    out = {}
+    for key, hs in stats.items():
+        for item, (up, gone, runs) in hs.items():
+            if runs < 24 or up < 0.3:
+                continue
+            out.setdefault(key, {})[item] = round(min(up / gone, 999), 1) if gone > 0.01 else 999
+    save_json(SITE_DIR / "turnover.json", {"updated": updated, "houses": out})
+    print(f"Sell speed: tracking {sum(len(h) for h in stats.values())} crafted item/house pairs; "
+          f"{sum(len(h) for h in out.values())} with a day of history.")
+
+
 def load_game_items():
     """Item details recorded in the game by the Margin Scanner addon (game-data/*.lua, the addon's SavedVariables file).
     Several files can be uploaded (for example from friends); the newest scan wins for each item.
@@ -1878,6 +1932,10 @@ def main():
         build_mapping(UPLOADED["scans"], load_game_items()[0], data["updated"])
     except Exception as err:  # mapping help is an extra
         print(f"WARNING: zone mapping skipped: {err}", file=sys.stderr)
+    try:
+        track_turnover(listings, data, data["updated"])
+    except Exception as err:  # sell speed is an extra
+        print(f"WARNING: sell speed skipped: {err}", file=sys.stderr)
     try:
         build_flips(token, region, config, listings, data["updated"])
     except Exception as err:  # Vendor Flips are an extra, never worth stopping the update for
