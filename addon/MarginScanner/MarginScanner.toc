@@ -18,6 +18,7 @@ MarginHouse.lua
 MarginAuction.lua
 MarginShop.lua
 MarginProfession.lua
+MarginSparkle.lua
 MarginHome.lua
 MarginMinimap.lua
 MarginDisenchant.lua

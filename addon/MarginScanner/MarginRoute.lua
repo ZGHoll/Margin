@@ -591,6 +591,7 @@ local function showPieces()
   drawWorld()
 end
 
+local GOLDC_HERE = "|cfff3dc9a"   -- the arrow's "Here" text
 function MR.update()
   if not route then return end
   catchUp()
@@ -633,8 +634,13 @@ function MR.update()
     end
   end
   if floater and floater:IsShown() then
+    local here = MarginSparkle and MarginSparkle.here
     floater.title:SetText(string.upper(string.format("Area %d of %d%s", idx, n, node and (" · " .. node) or "")))
-    if dist then
+    if here then   -- the game has picked out a route node near you: you're there
+      floater.dist:SetText(GOLDC_HERE .. "Here: " .. here .. "|r")
+      floater.arrow:SetRotation(0)
+      floater.arrow:SetVertexColor(1, 0.86, 0.45, 1)
+    elseif dist then
       floater.dist:SetText(string.format("%d yd", math.floor(dist + 0.5)))
       floater.arrow:SetRotation(rot)
       floater.arrow:SetVertexColor(1, 1, 1, 1)
@@ -694,6 +700,7 @@ MR.pointCount = pointCount
 
 function MR.start(r, quiet)
   route = unpackRoute(r)
+  if MarginSparkle and MarginSparkle.onRoute then pcall(MarginSparkle.onRoute, true) end
   idx = nearestPoint()
   loops = 1
   closest = nil
@@ -724,6 +731,7 @@ end
 function MR.stop()
   clearTomTom()
   route = nil
+  if MarginSparkle and MarginSparkle.onRoute then pcall(MarginSparkle.onRoute, false) end
   if section then section:Hide() end
   if floater then floater:Hide() end
   if mini then mini:Hide() end

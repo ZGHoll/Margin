@@ -1,0 +1,149 @@
+-- Margin Tools route sparkle: while a farm route is running, the herb or ore node the game picks out near you (its
+-- "soft target") gets a Margin gold sparkle, and the route arrow says "Here: Peacebloom". WoW: Forever has retail's
+-- soft-target system; Margin only turns on the parts it needs while a route runs and puts them back afterwards.
+-- Settings can't change in combat, so that waits until the fight ends. /margin sparkle on|off.
+
+local SP = {}
+MarginSparkle = SP
+
+local GOLDC = "|cffd6b26a"
+local function say(t) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. t) end
+local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
+local function on() local d = gdb() return not (d and d.sparkle == false) end
+
+-- The game settings the sparkle needs: interact soft-targeting on, and a nameplate on the soft target to hang the
+-- sparkle from. Only changed if they're off; the old values are kept and put back when the route stops.
+local CVARS = { SoftTargetInteract = "3", SoftTargetNameplateInteract = "1" }
+local function getCVar(n)
+  if C_CVar and C_CVar.GetCVar then return C_CVar.GetCVar(n) end
+  return GetCVar and GetCVar(n)
+end
+local function setCVar(n, v)
+  if C_CVar and C_CVar.SetCVar then return pcall(C_CVar.SetCVar, n, v) end
+  if SetCVar then return pcall(SetCVar, n, v) end
+end
+
+local pending   -- "on" / "off" waiting for combat to end
+local function apply(want)
+  local d = gdb()
+  if not d then return end
+  if InCombatLockdown and InCombatLockdown() then pending = want return end
+  pending = nil
+  if want == "on" then
+    d.sparkleOld = d.sparkleOld or {}
+    for n, v in pairs(CVARS) do
+      local cur = getCVar(n)
+      if cur ~= nil and cur ~= v then
+        if d.sparkleOld[n] == nil then d.sparkleOld[n] = cur end
+        setCVar(n, v)
+      end
+    end
+  else
+    for n, v in pairs(d.sparkleOld or {}) do setCVar(n, v) end
+    d.sparkleOld = nil
+  end
+end
+
+-- Herb and ore names Margin's routes use (from Routes.lua).
+local nodeNames
+local function isNode(name)
+  if not nodeNames then
+    nodeNames = {}
+    for _, n in ipairs(MarginRouteNodes or {}) do nodeNames[n] = true end
+  end
+  return name and nodeNames[name]
+end
+
+-- ---------------------------------------------------------------- the sparkle
+local spark
+local function build()
+  local f = CreateFrame("Frame", "MarginToolsSparkle", UIParent)
+  f:SetSize(72, 72)
+  f:SetFrameStrata("BACKGROUND")
+  f.glow = f:CreateTexture(nil, "ARTWORK")
+  f.glow:SetAllPoints()
+  f.glow:SetTexture("Interface\\Cooldown\\star4")
+  f.glow:SetBlendMode("ADD")
+  f.glow:SetVertexColor(0.95, 0.80, 0.42, 0.9)
+  f.ring = f:CreateTexture(nil, "OVERLAY")
+  f.ring:SetPoint("CENTER")
+  f.ring:SetSize(46, 46)
+  f.ring:SetTexture("Interface\\Cooldown\\starburst")
+  f.ring:SetBlendMode("ADD")
+  f.ring:SetVertexColor(0.84, 0.70, 0.42, 0.7)
+  f.label = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  f.label:SetPoint("BOTTOM", f, "TOP", 0, 2)
+  f.label:SetTextColor(0.95, 0.86, 0.6)
+  -- a slow turn and a gentle pulse
+  local spin = f.glow.CreateAnimationGroup and f.glow:CreateAnimationGroup()
+  if spin and spin.CreateAnimation then
+    local r = spin:CreateAnimation("Rotation")
+    if r then r:SetDegrees(-360) r:SetDuration(6) end
+    spin:SetLooping("REPEAT")
+    spin:Play()
+  end
+  local pulse = f.ring.CreateAnimationGroup and f.ring:CreateAnimationGroup()
+  if pulse and pulse.CreateAnimation then
+    local a = pulse:CreateAnimation("Alpha")
+    if a then a:SetFromAlpha(0.35) a:SetToAlpha(0.9) a:SetDuration(0.9) end
+    pulse:SetLooping("BOUNCE")
+    pulse:Play()
+  end
+  f:Hide()
+  return f
+end
+
+SP.here = nil   -- the route node the game has picked out near you (its name), or nil
+
+local function update()
+  local running = MarginRoute and MarginRoute.running and MarginRoute.running()
+  local name = running and UnitExists and UnitExists("softinteract") and UnitName("softinteract") or nil
+  if not isNode(name) then name = nil end
+  SP.here = name
+  if not (name and on()) then
+    if spark then spark:Hide() end
+    return
+  end
+  local plate = C_NamePlate and C_NamePlate.GetNamePlateForUnit and C_NamePlate.GetNamePlateForUnit("softinteract")
+  if not plate then
+    if spark then spark:Hide() end
+    return
+  end
+  spark = spark or build()
+  spark:ClearAllPoints()
+  spark:SetPoint("CENTER", plate, "CENTER", 0, 10)
+  spark.label:SetText("\226\156\166 " .. name)
+  spark:Show()
+end
+SP.update = update
+
+-- MarginRoute calls this when a route starts or stops.
+function SP.onRoute(running)
+  if running and on() then apply("on") else apply("off") end
+  update()
+end
+
+local ev = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_SOFT_INTERACT_CHANGED", "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED",
+    "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT" }) do
+  pcall(ev.RegisterEvent, ev, e)
+end
+ev:SetScript("OnEvent", function(_, event)
+  if event == "PLAYER_REGEN_ENABLED" then
+    if pending then apply(pending) end
+    return
+  end
+  if event == "PLAYER_LOGOUT" then apply("off") return end   -- never leave the settings changed
+  pcall(update)
+end)
+
+-- /margin sparkle on|off
+function SP.command(rest)
+  local d = gdb()
+  if not d then return end
+  local a = ((rest or ""):match("^(%S*)") or ""):lower()
+  if a == "on" then d.sparkle = nil elseif a == "off" then d.sparkle = false end
+  local running = MarginRoute and MarginRoute.running and MarginRoute.running()
+  SP.onRoute(running ~= nil)
+  say("the gold sparkle on route nodes near you is " .. (d.sparkle == false and "OFF" or "ON") .. ". /margin sparkle on|off")
+end
