@@ -241,7 +241,7 @@ local function buildBest(parent)
   end
   t.start = button(t.cols[4], "Start", function() end)
   t.start:SetHeight(14)
-  t.start:SetPoint("TOPRIGHT", t.cols[4], "TOPRIGHT", 0, -10)
+  t.start:SetPoint("LEFT", t.cols[4].value, "RIGHT", 8, 0)   -- beside the gold per hour (long route names ran under it)
   t.start:Hide()
   -- House picker: shown in place of the columns until a house is chosen, or after "Change house".
   t.picks = {}
