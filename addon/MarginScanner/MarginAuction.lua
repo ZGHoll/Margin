@@ -276,7 +276,9 @@ function MA.refresh()
     if not itemId then
       ss.body:SetText(GREYC .. "Pick an item to see what it usually sells for here.|r")
     elseif not normal then
-      ss.body:SetText(GREYC .. "No normal price for this item at this house yet.|r")
+      local low = MarginHouse and MarginHouse.lowest[itemId]
+      ss.body:SetText((low and ("Cheapest listed: " .. GOLDC .. coins(low) .. "|r each.\n") or "") .. GREYC ..
+        "No normal price for this item yet: Margin learns one after a couple of days of listings.|r")
     else
       local low = MarginHouse and MarginHouse.lowest[itemId]
       local text = "Usually sells for " .. GOLDC .. coins(normal) .. "|r each." ..

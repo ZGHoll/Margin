@@ -1484,7 +1484,7 @@ def build_addon_prices(results, ruleset_names, gather, updated):
                 realm_map[f"{realm}|{faction}"] = f"{first_rid}:{r[faction]}"
     best = (load_json(SITE_DIR / "best.json", {}) or {}).get("houses") or {}
     # Normal prices (the market flips' rolling price, in copper) of items that trade, for the addon's deal highlights
-    # and pricing helper: base items with 2+ days of history and 2+ listings, worth 20s or more, the 4000 busiest
+    # and pricing helper: base items with 2+ days of history and 2+ listings, worth 1s or more, the 6000 busiest
     # per house.
     normal = {}
     now_t = int(time.time())
@@ -1495,12 +1495,12 @@ def build_addon_prices(results, ruleset_names, gather, updated):
         if "~" in item or house not in prices:
             continue
         typical, count, first, avg = entry[0], entry[1], entry[2], entry[3]
-        if count < 24 or now_t - first < 2 * 86400 or avg < 2 or typical < 2000:
+        if count < 24 or now_t - first < 2 * 86400 or avg < 2 or typical < 100:
             continue
         per.setdefault(house, []).append((avg * typical, item, int(round(typical))))
     for house, rows in per.items():
         rows.sort(reverse=True)
-        normal[house] = {item: copper for _, item, copper in rows[:4000]}
+        normal[house] = {item: copper for _, item, copper in rows[:6000]}
     # Auction ID fingerprints: an auction ID belongs to one house only, so listings of busy items let the addon
     # recognise a player's house when they look at those items at the auction house (WoW Forever has the modern
     # auction house, which shows addons each listing's auction ID). Cheap listings are bought or undercut within the
