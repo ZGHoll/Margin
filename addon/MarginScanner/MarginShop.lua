@@ -66,6 +66,7 @@ function MS.addTable(p)
 end
 
 function MS.clear()
+  MS.justBought = nil
   local d = db()
   if d then d.shop = nil end
   MS.lastSearch = nil
@@ -246,6 +247,16 @@ function MS.buy(id)
   if MarginAuction and MarginAuction.refresh then pcall(MarginAuction.refresh) end
 end
 
+-- The next material still to buy that can be bought by quantity (for "Buy next").
+function MS.nextToBuy()
+  local l = MS.list()
+  if not l then return nil end
+  for _, e in ipairs(l.buy) do
+    if MS.missing(e[1]) > 0 and MS.isCommodity(e[1]) == true then return e[1] end
+  end
+  return nil
+end
+
 function MS.confirm()
   local p, AH = MS.pending, C_AuctionHouse
   if not (p and p.state == "ready" and AH and AH.ConfirmCommoditiesPurchase) then return end
@@ -266,6 +277,7 @@ for _, e in ipairs({ "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UP
   pcall(buyEv.RegisterEvent, buyEv, e)
 end
 buyEv:SetScript("OnEvent", function(_, event, a1, a2)
+  if event == "AUCTION_HOUSE_CLOSED" then MS.justBought = nil end
   if event == "COMMODITY_SEARCH_RESULTS_UPDATED" or event == "ITEM_SEARCH_RESULTS_UPDATED" or event == "AUCTION_HOUSE_THROTTLED_SYSTEM_READY" then
     local id = (event == "COMMODITY_SEARCH_RESULTS_UPDATED" and a1) or (type(a1) == "table" and a1.itemID) or nil
     if id then gotResults[id] = true end
@@ -284,12 +296,14 @@ buyEv:SetScript("OnEvent", function(_, event, a1, a2)
     say("that price is gone: the listings changed. Click Buy again for the new price.")
   elseif event == "COMMODITY_PURCHASE_SUCCEEDED" and p.state == "buying" then
     MS.pending = nil
+    MS.justBought = { id = p.id, qty = p.qty }
     say("bought " .. p.qty .. " " .. MS.name(p.id) .. (p.total and (" for " .. ((MarginGold and MarginGold.coins and MarginGold.coins(p.total, true)) or p.total)) or "") .. ".")
   elseif event == "COMMODITY_PURCHASE_FAILED" then
     MS.pending = nil
     say("the purchase didn't go through (listings may have sold). Click Buy to try again.")
   elseif event == "AUCTION_HOUSE_CLOSED" then
     MS.pending = nil
+    MS.justBought = nil
   end
   if MarginAuction and MarginAuction.refresh then pcall(MarginAuction.refresh) end
 end)

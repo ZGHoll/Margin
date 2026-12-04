@@ -222,6 +222,9 @@ local function buildStrip()
   s.pasteWin = pw
   s.confirm = goldButton(s.shop, "Confirm", function() if MarginShop then MarginShop.confirm() end end)
   s.cancel = goldButton(s.shop, "Cancel", function() if MarginShop then MarginShop.cancel() end end, true)
+  -- Buy next: after a purchase, the next material on the list, in the same spot as Confirm (so buying a whole list
+  -- is clicking the same place: Buy next, Confirm, Buy next, Confirm...).
+  s.nextBuy = goldButton(s.shop, "Buy next", function() local n = MarginShop and MarginShop.nextToBuy() if n then MarginShop.click("buy", n) end end)
   s.sell = section(s, "SELLING")
   s.use = goldButton(s.sell, "Use", function() MA.useSuggested() end)
   s.post = goldButton(s.sell, "Post", function() MA.post() end)
@@ -314,6 +317,29 @@ end
 
 local mode, offer, suggest = nil, nil, nil
 
+-- Recognise the house without a click: the first time the auction house opens without a known house, check Copper
+-- Ore by itself (Runecloth a few seconds later if Copper Ore's listings don't match). Once per login.
+local autoCheck = { tried = false, checking = false }
+local function startAutoCheck()
+  if autoCheck.tried or not (MarginHouse and MarginHouse.searchFor) then return end
+  autoCheck.tried, autoCheck.checking = true, true
+  local function try(itemID, after)
+    if not (C_Timer and C_Timer.After) then
+      if not MarginHouse.detected then MarginHouse.searchFor(itemID) end
+      return
+    end
+    C_Timer.After(after, function()
+      if MarginHouse.detected or not (AuctionHouseFrame and AuctionHouseFrame:IsShown()) then return end
+      MarginHouse.searchFor(itemID)
+    end)
+  end
+  try(2770, 1)
+  try(14047, 5)
+  if C_Timer and C_Timer.After then C_Timer.After(9, function() autoCheck.checking = false if MA.refresh then pcall(MA.refresh) end end)
+  else autoCheck.checking = false end
+end
+MA.autoCheck = autoCheck
+
 -- The Sell tab's frame that's showing (commodities or items).
 local function sellFrame()
   local A = AuctionHouseFrame
@@ -369,6 +395,7 @@ function MA.refresh()
     state, house = houseState()
   end
   mode, offer = state, house
+  if (state == "hint" or state == "using") and (MarginHouse and MarginHouse.how ~= "listings") then startAutoCheck() end
   -- your auction house
   local hs = s.house
   sectionButtons[hs] = nil
@@ -385,10 +412,10 @@ function MA.refresh()
     hs.body:SetText("|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14:0:-1|t " .. GOLDC .. houseName(house) .. "|r\n" .. GREYC ..
       (MarginHouse.how == "server" and "Recognised from uploads." or MarginHouse.how == "saved" and "Recognised on an earlier visit." or "Recognised from its listings.") .. "|r")
   elseif state == "using" then
-    hs.body:SetText(GOLDC .. houseName(house) .. "|r\n" .. GREYC .. "Not confirmed yet. Check it with one click:|r")
+    hs.body:SetText(GOLDC .. houseName(house) .. "|r\n" .. GREYC .. (autoCheck.checking and "Checking it against the listings..." or "Not confirmed yet. Check it with one click:") .. "|r")
     sectionButtons[hs] = { s.checks[1], s.checks[2] }
   else
-    hs.body:SetText(GREYC .. "Check which auction house this is with one click:|r")
+    hs.body:SetText(GREYC .. (autoCheck.checking and "Checking which auction house this is..." or "Check which auction house this is with one click:") .. "|r")
     sectionButtons[hs] = { s.checks[1], s.checks[2] }
   end
   for _, b in ipairs(s.checks) do b:SetShown(sectionButtons[hs] ~= nil and sectionButtons[hs][1] == s.checks[1]) end
@@ -457,6 +484,16 @@ function MA.refresh()
     sectionButtons[sh] = nil
     s.confirm:Hide()
     s.cancel:Hide()
+    s.nextBuy:Hide()
+    local nextId = (not p) and MS.justBought and MS.nextToBuy() or nil
+    if nextId then
+      local jb = MS.justBought
+      lines[#lines + 1] = GREENC .. "Bought " .. jb.qty .. " " .. MS.name(jb.id) .. ".|r " .. GREYC .. "Next: " .. MS.name(nextId) ..
+        " \195\151" .. MS.missing(nextId) .. "|r"
+      s.nextBuy:SetLabel("Buy next")
+      sectionButtons[sh] = { s.nextBuy }
+      s.nextBuy:Show()
+    end
     if p then
       local normal = MA.normal(p.id)
       if p.state == "asking" then

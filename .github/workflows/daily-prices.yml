@@ -5,9 +5,12 @@ name: Daily price release
 # addon-live); only Prices.lua changes. Code changes still go out by hand through "Release Margin Scanner".
 # Runs at 22:23 UTC (2:23 pm Pacific in winter, 3:23 pm in summer), so CurseForge's review is usually done before
 # the US evening. Needs CURSEFORGE_API_TOKEN; pings Discord (DISCORD_ALERT_WEBHOOK_URL) if it fails.
+# Backup: GitHub sometimes delays or skips scheduled runs, so a second run at 23:41 UTC checks whether today's
+# scheduled release already went out (or is still running) and only releases if it didn't.
 on:
   schedule:
     - cron: '23 22 * * *'
+    - cron: '41 23 * * *'   # backup, see above
   workflow_dispatch:
     inputs:
       dry_run:
@@ -17,15 +20,35 @@ on:
 
 permissions:
   contents: read
+  actions: read   # the backup run looks at today's earlier runs
 
 jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Backup run, skip if today's release already went out
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event.schedule }}" != "41 23 * * *" ]; then echo "Main run."; exit 0; fi
+          today=$(date -u +%Y-%m-%d)
+          n=$(gh run list -R "$GITHUB_REPOSITORY" --workflow daily-prices.yml --event schedule --created ">=$today" \
+                --json databaseId,status,conclusion \
+                -q "[.[] | select(.databaseId != ${{ github.run_id }}) | select(.conclusion == \"success\" or .status != \"completed\")] | length")
+          if [ "${n:-0}" -gt 0 ]; then
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+            echo "Today's scheduled release already went out (or is still running): nothing to do."
+          else
+            echo "No scheduled release today yet: releasing now."
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.gate.outputs.skip != '1'
 
       - name: Use the code of the last approved release
+        if: steps.gate.outputs.skip != '1'
         run: |
           git fetch --depth=1 origin addon-live
           rm -rf addon/MarginScanner
@@ -34,6 +57,7 @@ jobs:
           grep '^## Version' addon/MarginScanner/MarginScanner.toc
 
       - name: Build and upload
+        if: steps.gate.outputs.skip != '1'
         env:
           CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
           PRICES_ONLY: '1'

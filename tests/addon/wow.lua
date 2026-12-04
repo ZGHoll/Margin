@@ -1,0 +1,58 @@
+-- Minimal stand-ins for the WoW API, so Margin Tools' Lua files can run outside the game (tests only).
+-- Frames: any method the stand-in doesn't know returns a do-nothing function, so the addon's code must not read
+-- its own fields back from frames (keep state in plain tables), which is also good practice in the real game.
+local T = 1000
+function GetTime() return T end
+local EPOCH = 1800000000
+time = function(t) if t then return os.time(t) end return EPOCH end
+local realdate = os.date
+date = function(f, t) return realdate(f, t or EPOCH) end
+wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
+tinsert = table.insert
+unpack = table.unpack
+CHAT = {}
+DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) CHAT[#CHAT+1] = m print("CHAT: " .. m) end }
+local function obj()
+  local o = { shown = false, text = "" }
+  return setmetatable(o, { __index = function(t, k)
+    if k == "Show" then return function(s) s.shown = true local sc = rawget(s, "scripts") if sc and sc.OnShow then sc.OnShow(s) end end end
+    if k == "Hide" then return function(s) s.shown = false end end
+    if k == "IsShown" then return function(s) return s.shown end end
+    if k == "SetText" then return function(s, x) s.text = x end end
+    if k == "GetText" then return function(s) return s.text end end
+    if k == "GetFont" then return function() return "Fonts\\FRIZQT__.TTF", 12, "" end end
+    if k == "SetScript" then return function(s, n, f) local sc = rawget(s, "scripts") or {} rawset(s, "scripts", sc) sc[n] = f end end
+    if k == "CreateFontString" or k == "CreateTexture" then return function() return obj() end end
+    if k == "GetPoint" then return function() return "TOPRIGHT", nil, "TOPRIGHT", -1, -2 end end
+    if k == "GetStringHeight" then return function() return 10 end end
+    if k == "GetStringWidth" or k == "GetWidth" or k == "GetHeight" then return function() return 140 end end
+    if k == "SetShown" then return function(s, v) s.shown = v and true or false end end
+    if k == "SetRotation" then return function(s, r) s.rotation = r end end
+    if k == "SetVertexColor" then return function(s, r, g, b, a) s.color = {r, g, b, a} end end
+    if k == "SetPoint" then return function(s, ...) s.point = {...} end end
+    if k == "CreateLine" then return function() return obj() end end
+    if k == "GetFrameLevel" then return function() return 1 end end
+    return function() end
+  end })
+end
+FRAMES = {}
+function CreateFrame(kind, name) local f = obj() FRAMES[#FRAMES+1] = f if name then _G[name] = f end return f end
+UIParent = obj(); GameTooltip = obj()
+ITEM_QUALITY_COLORS = { [0]={r=.6,g=.6,b=.6}, [1]={r=1,g=1,b=1}, [2]={r=0,g=1,b=0} }
+LOOT_ITEM_SELF = "You receive loot: %s."
+LOOT_ITEM_SELF_MULTIPLE = "You receive loot: %sx%d."
+local ITEMS = { [3358] = {"Khadgar's Whisker",1,30,7,9}, [2770] = {"Copper Ore",1,5,7,7}, [2840] = {"Copper Bar",1,10,7,7},
+  [2318] = {"Light Leather",1,15,7,6}, [6303] = {"Raw Slitherskin Mackerel",1,1,0,0}, [3300] = {"Rabbit's Foot",0,40,15,0} }
+function GetItemInfo(id) local i = ITEMS[id] if not i then return end return i[1], nil, i[2], nil, nil, nil, nil, nil, nil, nil, i[3] end
+function GetItemInfoInstant(id) local i = ITEMS[id] if not i then return end return id, nil, nil, nil, nil, i[4], i[5] end
+function GetItemIcon() return 1 end
+SPELLS = { [2366] = "Herb Gathering", [2575] = "Mining", [8613] = "Skinning", [7620] = "Fishing" }
+function GetSpellInfo(id) return SPELLS[id] end
+LOOT = {}; SOURCE = nil; FISH = false; MONEY = 0; ZONE = "Felwood"; INST = false
+function GetNumLootItems() return #LOOT end
+function GetLootSlotLink(i) return "|cffffffff|Hitem:" .. LOOT[i] .. "::|h[x]|h|r" end
+function GetLootSourceInfo() return SOURCE end
+function IsFishingLoot() return FISH end
+function GetMoney() return MONEY end
+function GetRealZoneText() return ZONE end
+function IsInInstance() return INST end

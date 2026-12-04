@@ -1,0 +1,29 @@
+name: Tests
+
+# Runs the Margin Tools tests (the addon's Lua files with a stand-in WoW API) and the site's code checks on every
+# push and pull request that touches the addon, the site or the tests. Nothing is published; it only says pass or fail.
+on:
+  push:
+    paths: ["addon/**", "site/**", "tests/**", ".github/workflows/tests.yml"]
+  pull_request:
+    paths: ["addon/**", "site/**", "tests/**", ".github/workflows/tests.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Lua
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lua5.3
+
+      - name: Addon tests
+        run: sh tests/addon/run.sh
+
+      - name: Site code checks
+        run: node tests/site/test_codes.js

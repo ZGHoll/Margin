@@ -1,0 +1,82 @@
+-- The shopping list: pasting codes, the Shopping section, Search, Buy and Confirm, clicks that wait their turn.
+dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
+MarginScannerDB.gold.house = "1:113"
+MS = MarginShop
+
+check("rejects text that isn't a code", MS.add("hello") == nil)
+check("adds a code", MS.add("MARGIN1;house=113;make=2996x3;buy=2589x6,2592x6") == 2)
+check("pasting again adds to the list", MS.add("MARGIN1;house=113;make=2996x1;buy=2589x2") == 1)
+local l = MS.list()
+check("amounts merge", l.buy[1][1] == 2589 and l.buy[1][2] == 8, l.buy[1][2])
+check("crafts merge", l.make[1][2] == 4, l.make[1][2])
+check("title names the craft", MS.title() == "Bolt of Linen Cloth \195\151" .. "4", MS.title())
+
+MarginAuction.refresh()
+check("Shopping section shows", PANEL.shop.shown)
+check("label has the craft", tostring(PANEL.shop.label.text):find("BOLT OF LINEN CLOTH") ~= nil, PANEL.shop.label.text)
+check("paste window is there", MarginToolsPasteStrip ~= nil)
+
+-- bags count toward the list
+BAG[2589] = 2
+check("missing counts bags", MS.missing(2589) == 6, MS.missing(2589))
+
+-- Search opens the listings and fills in the quantity still needed
+local filled
+AuctionHouseFrame.CommoditiesBuyFrame = { IsShown = function() return false end, GetItemID = function() return 2589 end,
+  BuyDisplay = { SetQuantitySelected = function(_, n) filled = n end } }
+MS.busy, MS.queued = nil, nil
+MS.click("search", 2589)
+check("Search opens the item", OPENED[#OPENED] == 2589, OPENED[#OPENED])
+check("Search fills the quantity", filled == 6, filled)
+
+-- a second click while the first search is out waits its turn, then goes
+MS.click("search", 2592)
+check("second search waits", MS.queued and MS.queued.id == 2592)
+fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 2589)
+check("then goes when results arrive", OPENED[#OPENED] == 2592 and MS.queued == nil, OPENED[#OPENED])
+fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 2592)
+
+-- Buy: ask the price, show Confirm, buy, chat
+local started, confirmed
+C_AuctionHouse.StartCommoditiesPurchase = function(id, n) started = id .. "x" .. n end
+C_AuctionHouse.ConfirmCommoditiesPurchase = function(id, n) confirmed = id .. "x" .. n end
+C_AuctionHouse.CancelCommoditiesPurchase = function() end
+MS.busy, MS.queued = nil, nil
+MS.click("buy", 2589)
+check("Buy asks for the missing amount", started == "2589x6", started)
+fireAll("COMMODITY_PRICE_UPDATED", 30, 180)
+MarginAuction.refresh()
+check("Confirm shows with the total", PANEL.confirm.shown and tostring(PANEL.shop.body.text):find("Buy 6 Linen Cloth") ~= nil, PANEL.shop.body.text)
+PANEL.confirm.scripts.OnClick(PANEL.confirm)
+check("Confirm buys", confirmed == "2589x6", confirmed)
+fireAll("COMMODITY_PURCHASE_SUCCEEDED")
+check("purchase done", MS.pending == nil)
+check("chat says what was bought", lastChat():find("bought 6 Linen Cloth") ~= nil, lastChat())
+BAG[2589] = 8
+MarginAuction.refresh()
+check("offers Buy next", PANEL.nextBuy.shown and tostring(PANEL.shop.body.text):find("Next: Wool Cloth") ~= nil, PANEL.shop.body.text)
+started = nil
+PANEL.nextBuy.scripts.OnClick(PANEL.nextBuy)
+fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 2589)   -- the last purchase's search comes back, so the click goes through
+check("Buy next asks for the next material", started == "2592x6", started)
+MS.cancel()
+
+-- a price far over normal (30c) warns
+MS.busy = nil
+MS.click("buy", 2592)
+fireAll("COMMODITY_PRICE_UPDATED", 500, 3000)
+MarginAuction.refresh()
+check("over-normal price warns", PANEL.confirm.text.text == "Confirm anyway", PANEL.confirm.text.text)
+MS.cancel()
+
+-- paste window: bad paste, good paste
+PANEL.shopBox:SetText("junk")
+PANEL.shopBox.scripts.OnEnterPressed(PANEL.shopBox)
+check("bad paste explains", tostring(MarginToolsPasteStrip.hint.text):find("isn't a Margin list") ~= nil)
+
+-- finished list clears when the auction house closes
+BAG[2589], BAG[2592] = 99, 99
+fireAll("AUCTION_HOUSE_CLOSED")
+check("finished list clears on close", MS.list() == nil)
+check("no errors", MarginAuction.lastError == nil, MarginAuction.lastError)
+done()

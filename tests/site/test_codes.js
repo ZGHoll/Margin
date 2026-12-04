@@ -1,0 +1,35 @@
+// Checks the codes that move between the site and Margin Tools: Send to Margin Tools (site -> game) and upload codes
+// (game -> site). Run with: node tests/site/test_codes.js (from the repo root).
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const root = path.resolve(__dirname, "../..");
+let fails = 0, passes = 0;
+function check(name, ok, detail) { if (ok) passes++; else { fails++; console.log("FAIL: " + name + (detail !== undefined ? "  (" + detail + ")" : "")); } }
+function grab(file, from, to) {
+  const src = fs.readFileSync(path.join(root, file), "utf8");
+  const a = src.indexOf(from), b = src.indexOf(to, a);
+  if (a < 0 || b < 0) throw new Error("couldn't find " + from + " in " + file);
+  return src.slice(a, b);
+}
+
+// Send to Margin Tools (site/app.js)
+const appSrc = grab("site/app.js", "function marginCode", "function sendButton");
+const marginCode = new Function(appSrc + "; return marginCode;")();
+const code = marginCode(113, [{ itemId: 14342, qty: 5 }, { itemId: null, qty: 1 }],
+  [{ id: 14047, qty: 25, source: "auction" }, { id: 14341, qty: 5, source: "vendor" }, { id: 4291, qty: 5, source: "missing" }]);
+check("site code format", code === "MARGIN1;house=113;make=14342x5;buy=14047x25,4291x5", code);
+check("only vendor materials: no code", marginCode(113, [], [{ id: 1, qty: 2, source: "vendor" }]) === null);
+
+// Upload codes (site/upload.js), only once the upload page has them
+const upSrc = fs.readFileSync(path.join(root, "site/upload.js"), "utf8");
+if (upSrc.includes("function codeToFile")) {
+  const codeToFile = new Function(grab("site/upload.js", "var NODE =", "function codeReady") + "; return codeToFile;")();
+  const c = codeToFile("MARGINUP1;v=1.4.8;n=1411,52.1,70.2,2447,1800000000/2548,10.5,20.0,2770,1800000100/bad");
+  check("upload code: good spots kept, bad dropped", c && c.count === 2, c && c.count);
+  check("upload code: becomes a file the service reads", c && c.text.startsWith("MarginScannerDB = {") &&
+    c.text.includes('["nodes"] = {\n"1411,52.1,70.2,2447,1800000000",\n'), c && c.text);
+  check("not a code", codeToFile("hello") === null);
+}
+console.log("test_codes.js: " + passes + " passed, " + fails + " failed");
+process.exit(fails ? 1 : 0);
