@@ -167,32 +167,61 @@
     code = String(code || "").replace(/\s+/g, "");
     var m = /^MARGINUP1;(.*)$/i.exec(code);
     if (!m) return null;
-    var nodes = [];
+    var nodes = [], house = null;
     m[1].split(";").forEach(function (part) {
       var kv = /^([a-z]+)=(.*)$/i.exec(part);
       if (kv && kv[1].toLowerCase() === "n") {
         kv[2].split("/").forEach(function (n) { if (NODE.test(n) && nodes.length < 5000) nodes.push(n); });
       }
+      // h=1:113: the auction house Margin Tools recognised in game (ruleset:house)
+      var h = kv && kv[1].toLowerCase() === "h" && /^(\d{1,3}):(\d{1,6})$/.exec(kv[2]);
+      if (h) house = { ruleset: h[1], house: h[2] };
     });
-    if (!nodes.length) return null;
-    return { count: nodes.length, text: "MarginScannerDB = {\n[\"fromCode\"] = 1,\n[\"gold\"] = {\n[\"nodes\"] = {\n" +
+    if (!nodes.length && !house) return null;
+    return { count: nodes.length, house: house, text: !nodes.length ? null : "MarginScannerDB = {\n[\"fromCode\"] = 1,\n[\"gold\"] = {\n[\"nodes\"] = {\n" +
       nodes.map(function (n) { return "\"" + n + "\",\n"; }).join("") + "},\n},\n}\n" };
+  }
+  // The code's house becomes your auction house on margintools.app too (the same setting the site's picker saves).
+  function rememberHouse(h) {
+    if (!h) return false;
+    try {
+      var s = JSON.parse(localStorage.getItem("forever-settings") || "{}") || {};
+      s.houses = s.houses || {}; s.confirmed = s.confirmed || {};
+      s.houses[h.ruleset] = h.house;
+      s.confirmed[h.ruleset] = true;
+      if (s.ruleset === undefined) s.ruleset = parseInt(h.ruleset, 10);
+      localStorage.setItem("forever-settings", JSON.stringify(s));
+      return true;
+    } catch (e) { return false; }
   }
   function codeReady() {
     var c = codeToFile($("code").value);
     $("sendCode").disabled = !c || !uploadUrl;
-    $("codeHint").textContent = !$("code").value.trim() ? "" : (c ? c.count.toLocaleString() + (c.count === 1 ? " gathered spot" : " gathered spots") + " in this code." :
+    $("codeHint").textContent = !$("code").value.trim() ? "" : (c ? (c.count ? c.count.toLocaleString() + (c.count === 1 ? " gathered spot" : " gathered spots") : "No new gathered spots") +
+      (c.house ? ", and your auction house" : "") + " in this code." :
       "That isn't a Margin Tools upload code. Copy it again in game with /margin upload.");
   }
   $("code").addEventListener("input", codeReady);
   $("sendCode").addEventListener("click", function () {
     var c = codeToFile($("code").value);
-    if (c) sendText(c.text, "quickResult", $("sendCode")).then(function () { $("code").value = ""; codeReady(); });
+    if (!c) return;
+    var houseNote = rememberHouse(c.house) ? " Your auction house is set on margintools.app too." : "";
+    if (!c.text) {   // only a house, nothing to upload
+      show("ok", "Saved." + houseNote, "quickResult");
+      $("code").value = ""; codeReady();
+      return;
+    }
+    sendText(c.text, "quickResult", $("sendCode")).then(function () {
+      var box = $("quickResult");
+      if (houseNote && /\bok\b/.test(box.className)) box.textContent += houseNote;
+      $("code").value = ""; codeReady();
+    });
   });
 
   // ---- Upload again: the remembered file, read fresh and sent in one click.
   rememberedHandle().then(function (h) {
     if (!h) return;
+    $("fullUpload").open = false;   // the full upload steps fold away once the file is remembered
     $("againCard").hidden = false;
     $("quick").classList.add("two");
     $("again").addEventListener("click", function () {

@@ -82,6 +82,12 @@
   .qcard p { margin: 0 0 10px; font-size: 0.88rem; color: var(--muted); }
   .qcard textarea { width: 100%; box-sizing: border-box; min-height: 70px; font: 0.8rem ui-monospace, Consolas, monospace; color: var(--text); background: var(--bg1); border: 1px solid var(--line2); border-radius: 8px; padding: 8px 10px; resize: vertical; margin-bottom: 10px; }
   .qcard[hidden] { display: none; }
+  details.full > summary { cursor: pointer; font: 700 1.05rem var(--serif, serif); color: var(--gold-hi); letter-spacing: 0.04em; list-style: none; }
+  details.full > summary::-webkit-details-marker { display: none; }
+  details.full > summary::before { content: "\25B8"; display: inline-block; margin-right: 8px; color: var(--gold); transition: transform .15s; }
+  details.full[open] > summary::before { transform: rotate(90deg); }
+  section.sub { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+  section.sub h2 { font-size: 1rem; }
   footer { margin: 30px 0; text-align: center; color: var(--faint); font-size: 0.78rem; }
 </style>
 </head>
@@ -132,9 +138,16 @@
       </div>
     </div>
     <div class="result" id="quickResult" hidden></div>
+    <label class="field">Your name for the contributors list (optional)
+      <input type="text" id="name" maxlength="24" placeholder="Leave empty to stay anonymous">
+    </label>
   </section>
 
-  <section class="panel">
+  <details class="panel full" id="fullUpload" open>
+    <summary>First time? Full upload</summary>
+    <p class="muted" style="margin:8px 0 0">Send your whole <code>MarginScanner.lua</code>: item scans (after game patches) and everything Margin Tools recorded. Chrome and Edge remember the file, so after this it's one click at the top.</p>
+
+  <section class="sub">
     <h2>1. Scan in game</h2>
     <ol>
       <li>Install <a href="https://www.curseforge.com/wow/addons/margintools" target="_blank" rel="noopener noreferrer">Margin Tools from CurseForge</a>.</li>
@@ -143,7 +156,7 @@
     </ol>
   </section>
 
-  <section class="panel">
+  <section class="sub">
     <h2>2. Find the file</h2>
     <p class="muted" style="margin:0">It's called <code>MarginScanner.lua</code>, in your account's SavedVariables folder (not a character folder):</p>
     <div class="path">
@@ -153,7 +166,7 @@
     <p class="muted" style="margin:6px 0 0;font-size:0.85rem">The button copies the folder up to Account: paste it into File Explorer's address bar, open your account's folder, then SavedVariables. If WoW is installed somewhere else, start from your own World of Warcraft folder.</p>
   </section>
 
-  <section class="panel">
+  <section class="sub">
     <h2>3. Upload it</h2>
     <label class="drop" id="drop">
       <b>Drop MarginScanner.lua here</b>
@@ -162,15 +175,13 @@
     </label>
     <div class="chosen" id="chosen"></div>
     <p class="muted" id="rememberNote" style="margin:6px 0 0;font-size:0.85rem;text-align:center" hidden>This browser will remember the file, so next time it's one click: Upload again, at the top.</p>
-    <label class="field">Your name for the contributors list (optional)
-      <input type="text" id="name" maxlength="24" placeholder="Leave empty to stay anonymous">
-    </label>
     <div class="actions">
       <button type="button" class="btn primary" id="send" disabled>Upload scan</button>
       <span class="muted" id="sendHint">Choose your file first.</span>
     </div>
     <div class="result" id="result" hidden></div>
   </section>
+  </details>
 
   <section class="panel">
     <h2>Contributors</h2>
