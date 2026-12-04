@@ -75,6 +75,13 @@
   .muted { color: var(--muted); }
   ul.small { margin: 0; padding-left: 18px; color: var(--body2); font-size: 0.9rem; }
   ul.small li { margin-bottom: 6px; }
+  .quick { display: grid; gap: 14px; grid-template-columns: 1fr; }
+  @media (min-width: 760px) { .quick.two { grid-template-columns: 1fr 1fr; } }
+  .qcard { border: 1px solid var(--line2); border-radius: 12px; padding: 14px 16px; background: rgba(214, 178, 106, 0.04); }
+  .qcard h3 { margin: 0 0 4px; font-size: 1rem; color: var(--gold-hi); }
+  .qcard p { margin: 0 0 10px; font-size: 0.88rem; color: var(--muted); }
+  .qcard textarea { width: 100%; box-sizing: border-box; min-height: 70px; font: 0.8rem ui-monospace, Consolas, monospace; color: var(--text); background: var(--bg1); border: 1px solid var(--line2); border-radius: 8px; padding: 8px 10px; resize: vertical; margin-bottom: 10px; }
+  .qcard[hidden] { display: none; }
   footer { margin: 30px 0; text-align: center; color: var(--faint); font-size: 0.78rem; }
 </style>
 </head>
@@ -104,6 +111,30 @@
   <p class="lead">Your Margin Tools scan helps keep Margin's vendor prices and recipe skill levels accurate for every WoW Forever player. It takes a minute.</p>
 
   <section class="panel">
+    <h2>Quick upload</h2>
+    <div class="quick" id="quick">
+      <div class="qcard">
+        <h3>Just gathered? Paste a code</h3>
+        <p>In game, type <code>/margin upload</code> (or click <b>Upload code</b> on the home screen), copy the code, and paste it here. No file needed. It sends the herb and ore spots you've gathered since your last code, which help map new zones.</p>
+        <textarea id="code" spellcheck="false" placeholder="MARGINUP1;..."></textarea>
+        <div class="actions">
+          <button type="button" class="btn primary" id="sendCode" disabled>Send code</button>
+          <span class="muted" id="codeHint"></span>
+        </div>
+      </div>
+      <div class="qcard" id="againCard" hidden>
+        <h3>Upload your file again</h3>
+        <p>This browser remembers your <code>MarginScanner.lua</code>. <code>/reload</code> or log out in game first, so WoW saves it, then:</p>
+        <div class="actions">
+          <button type="button" class="btn primary" id="again">Upload again</button>
+          <button type="button" class="btn" id="forget">Forget file</button>
+        </div>
+      </div>
+    </div>
+    <div class="result" id="quickResult" hidden></div>
+  </section>
+
+  <section class="panel">
     <h2>1. Scan in game</h2>
     <ol>
       <li>Install <a href="https://www.curseforge.com/wow/addons/margintools" target="_blank" rel="noopener noreferrer">Margin Tools from CurseForge</a>.</li>
@@ -130,6 +161,7 @@
       <input type="file" id="file" accept=".lua,text/plain">
     </label>
     <div class="chosen" id="chosen"></div>
+    <p class="muted" id="rememberNote" style="margin:6px 0 0;font-size:0.85rem;text-align:center" hidden>This browser will remember the file, so next time it's one click: Upload again, at the top.</p>
     <label class="field">Your name for the contributors list (optional)
       <input type="text" id="name" maxlength="24" placeholder="Leave empty to stay anonymous">
     </label>
