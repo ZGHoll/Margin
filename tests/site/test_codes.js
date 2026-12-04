@@ -30,6 +30,12 @@ if (upSrc.includes("function codeToFile")) {
   check("upload code: becomes a file the service reads", c && c.text.startsWith("MarginScannerDB = {") &&
     c.text.includes('["nodes"] = {\n"1411,52.1,70.2,2447,1800000000",\n'), c && c.text);
   check("not a code", codeToFile("hello") === null);
+  if (upSrc.includes("rememberHouse")) {
+    const h = codeToFile("MARGINUP1;v=1.4.8;h=1:113;n=1411,52.1,70.2,2447,1800000000");
+    check("upload code: carries the house", h && h.house && h.house.ruleset === "1" && h.house.house === "113", JSON.stringify(h && h.house));
+    const only = codeToFile("MARGINUP1;v=1.4.8;h=1:113");
+    check("upload code: house only, nothing to upload", only && only.text === null && only.house.house === "113");
+  }
 }
 console.log("test_codes.js: " + passes + " passed, " + fails + " failed");
 process.exit(fails ? 1 : 0);

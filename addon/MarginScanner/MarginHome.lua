@@ -664,7 +664,20 @@ local function showCode(all)
   end
   local f = codeWin
   local parts, newest, total = buildCode(all)
-  if #parts == 0 then
+  -- The code also carries your auction house, so pasting it sets your market on margintools.app too.
+  local house = d.house and tostring(d.house):match("^%d+:%d+$") and d.house or nil
+  local version = tostring(((C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata or function() return "" end)("MarginScanner", "Version") or "")
+  if #parts == 0 and house then
+    f.code = "MARGINUP1;v=" .. version .. ";h=" .. house
+    f.text:SetText((total == 0 and "No gathered spots saved yet" or ("No new gathered spots since your last code (" .. total .. " saved in all)")) ..
+      ". This code sets your auction house on " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "|r: press " .. GOLDC .. "Ctrl+C|r and paste it under Quick upload.")
+    f.box:Show()
+    f.box:SetText(f.code)
+    f.box:SetCursorPosition(0)
+    f.box:SetFocus()
+    f.box:HighlightText()
+    f.all:SetShown(total > 0)
+  elseif #parts == 0 then
     f.code = ""
     f.text:SetText(total == 0 and ("No gathered spots saved yet. Gather herbs or ore (in the Riverglades, Mount Hyjal or " ..
       "Shen'dralas they help most), then come back here.") or
@@ -673,9 +686,9 @@ local function showCode(all)
     f.box:Hide()
     f.all:SetShown(total > 0)
   else
-    f.code = "MARGINUP1;v=" .. tostring(((C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata or function() return "" end)("MarginScanner", "Version") or "") .. ";n=" .. table.concat(parts, "/")
+    f.code = "MARGINUP1;v=" .. version .. (house and (";h=" .. house) or "") .. ";n=" .. table.concat(parts, "/")
     f.text:SetText(WHITEC .. #parts .. (#parts == 1 and " gathered spot" or " gathered spots") .. "|r" ..
-      (all and " (all saved)" or " since your last code") .. ". Press " .. GOLDC .. "Ctrl+C|r to copy, then paste it at " ..
+      (all and " (all saved)" or " since your last code") .. (house and ", and your auction house" or "") .. ". Press " .. GOLDC .. "Ctrl+C|r to copy, then paste it at " ..
       GOLDC .. (MARGIN_SITE or "margintools.app") .. "/upload|r under Quick upload.")
     f.box:Show()
     f.box:SetText(f.code)

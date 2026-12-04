@@ -4,7 +4,11 @@ Margin (formerly Crafter's Ledger) is a free WoW: Forever crafting-profit site b
 Newest changes first. Nothing here is ever deleted; later entries note when something changed again.
 
 ## 4 Dec 2026
-- Margin Tools 1.4.7 (ready, waiting for the go-ahead): shopping lists from the site (Send to Margin Tools on craft details and the Shopping list tab; /margin list, paste window at the auction house), Search, Buy with Confirm, auto-filled quantity, home screen Shopping list tile, auction house in the home title bar.
+- Margin Tools 1.4.8 (ready, waiting for an in-game test and the go-ahead): shopping list from the profession window, house recognised without a click, Buy next, Post button, upload codes (/margin upload) that also set your house on the site; the upload page gets Quick upload (paste a code, Upload again).
+- Daily price release has a backup run at 23:41 UTC that only releases if the 22:23 run didn't go out.
+- Tests: Margin Tools Lua tests and site code checks run on every push (tests/).
+- Margin Tools 1.4.7 released (CurseForge file 10043834).
+- Margin Tools 1.4.7: shopping lists from the site (Send to Margin Tools on craft details and the Shopping list tab; /margin list, paste window at the auction house), Search, Buy with Confirm, auto-filled quantity, home screen Shopping list tile, auction house in the home title bar.
 - Item tooltips like in game on the site (Wowhead's tooltip script): craft names and icons, reagents, shopping list and dungeon drops, in a rounded box with a quality-colour glow.
 - Margin Tools 1.4.6 released (CurseForge file 10042361).
 - Margin Tools 1.4.6: auction house panel (house recognised with one click, deal tags, pricing help when selling, normal prices on tooltips), market names, normal prices and auction ID fingerprints in the daily price file.
