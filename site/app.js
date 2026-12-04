@@ -2489,6 +2489,52 @@
     render();
   }
 
+
+  // Homepage strip: "Help us map the new zones", with each new zone's progress (mapping.json). Hidden once every
+  // new zone has its routes, or when there's no mapping data.
+  function showMapStrip() {
+    var box = $("mapStrip");
+    if (!box) return;
+    fetch("mapping.json?v=" + (data.updated || "")).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      .then(function (m) {
+        if (!m) return;
+        var need = m.need || 40;
+        var zones = (m.zones || []).filter(function (z) {
+          return z["new"] && Object.keys(z.needs).some(function (p) { return !z.needs[p].route; });
+        });
+        if (!zones.length) return;
+        var list = $("mapStripZones");
+        list.textContent = "";
+        zones.forEach(function (z) {
+          var profs = Object.keys(z.needs);
+          var spots = profs.reduce(function (a, p) { return a + z.needs[p].spots; }, 0);
+          var goal = need * profs.length;
+          var item = el("div", null, "ms-z");
+          item.appendChild(document.createTextNode(z.name + " "));
+          item.appendChild(el("small", Math.min(spots, goal) + "/" + goal));
+          var bar = el("div", null, "hm-bar"), fill = el("i");
+          fill.style.width = Math.min(100, spots / goal * 100) + "%";
+          bar.appendChild(fill);
+          item.appendChild(bar);
+          list.appendChild(item);
+        });
+        $("mapStripNames").textContent = zones.map(function (z) { return z.name; }).join(zones.length === 2 ? " and " : ", ")
+          .replace(/, ([^,]*)$/, " and $1");
+        $("mapStripAll").onclick = function (e) {
+          e.preventDefault();
+          var g = document.querySelector('[data-section="gathering"]');
+          if (g) g.click();
+          var tries = 0;
+          (function scroll() {
+            var card = document.querySelector(".helpmap");
+            if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
+            else if (tries++ < 20) setTimeout(scroll, 150);
+          })();
+        };
+        box.hidden = false;
+      });
+  }
+
   function init() {
     var saved = loadSettings();
     var hash = readHash();
@@ -2579,6 +2625,7 @@
       $("addonPromo").hidden = true;
       try { localStorage.setItem("margin-hide-tools-promo", "1"); } catch (e) { /* ignore */ }
     });
+    showMapStrip();
     $("fMin").value = String(saved.fMin || 0);
     if ($("fMin").value === "") $("fMin").value = "0";
     $("fMin").addEventListener("change", render);
