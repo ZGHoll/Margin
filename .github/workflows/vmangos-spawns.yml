@@ -2,7 +2,7 @@ name: VMaNGOS spawn data
 
 # Started by hand from the Actions tab. Downloads the VMaNGOS world database (GPL-2.0-or-later, release "db_latest"
 # of github.com/vmangos/core) and reports how many herb and ore spawns it has per zone ("explore"), or also saves
-# them as routes/node_spawns_vmangos.json in a download for review ("extract"). Changes nothing in the repo.
+# them as routes/node_spawns_vmangos.json on the separate "vmangos-data" branch for review ("extract"). Never touches main.
 on:
   workflow_dispatch:
     inputs:
@@ -13,7 +13,7 @@ on:
         options: [explore, extract]
 
 permissions:
-  contents: read
+  contents: write   # extract: puts the spawn file on the separate "vmangos-data" branch for review (never main)
 
 jobs:
   spawns:
@@ -46,9 +46,15 @@ jobs:
           echo "World database: $WORLD"
           python3 tools/vmangos_spawns.py "${{ inputs.mode }}" "$WORLD"
 
-      - name: Keep the spawn file as a download
+      - name: Put the spawn file on the vmangos-data branch
         if: inputs.mode == 'extract'
-        uses: actions/upload-artifact@v4
-        with:
-          name: node-spawns-vmangos
-          path: routes/node_spawns_vmangos.json
+        run: |
+          cp routes/node_spawns_vmangos.json /tmp/node_spawns_vmangos.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan vmangos-data
+          git rm -rq --cached .
+          mkdir -p routes && cp /tmp/node_spawns_vmangos.json routes/node_spawns_vmangos.json
+          git add routes/node_spawns_vmangos.json
+          git commit -qm "VMaNGOS herb and ore spawn points (GPL-2.0-or-later), for review"
+          git push -f origin vmangos-data
