@@ -146,17 +146,35 @@ MH.detected, MH.how, MH.seen = nil, nil, 0
 local listeners = {}
 function MH.onDetect(f) listeners[#listeners + 1] = f end
 
+-- Once recognised from listings, the house is remembered for this server and faction (MarginScannerDB.myHouse),
+-- so it stays confirmed after a reload, and every character there knows it.
+local function remember(house)
+  local d, key = db(), realmKey()
+  if not (d and key and house) then return end
+  if type(d.myHouse) ~= "table" then d.myHouse = {} end
+  d.myHouse[key] = house
+end
+
 local function setDetected(house, how)
   if not house or MH.detected == house then return end
   MH.detected, MH.how = house, how
+  if how == "listings" then remember(house) end
   for _, f in ipairs(listeners) do pcall(f, house, how) end
 end
 
 function MH.check()
-  if not MH.detected then
-    local mine = MH.houseForMe()
-    if mine then setDetected(mine, "server") end
-  end
+  if MH.detected then return end
+  local d, key = db(), realmKey()
+  local saved = d and key and type(d.myHouse) == "table" and d.myHouse[key]
+  if saved then setDetected(saved, "saved") return end
+  local mine = MH.houseForMe()
+  if mine then setDetected(mine, "server") end
+end
+
+-- The house remembered for this character's server and faction (nil if never recognised here).
+function MH.remembered()
+  local d, key = db(), realmKey()
+  return d and key and type(d.myHouse) == "table" and d.myHouse[key] or nil
 end
 
 local function match(ids)

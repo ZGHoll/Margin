@@ -228,6 +228,7 @@ function MA.refresh()
   local s = strip
   if not s then return end
   if not on() or not (AuctionHouseFrame and AuctionHouseFrame:IsShown()) then s:Hide() return end
+  if MarginHouse and not MarginHouse.detected and MarginHouse.check then MarginHouse.check() end
   local state, house = houseState()
   if state == "set" then
     offer = house
@@ -249,7 +250,7 @@ function MA.refresh()
     s.no:Show()
   elseif state == "confirmed" then
     hs.body:SetText(GREENC .. "\226\156\147|r " .. GOLDC .. houseName(house) .. "|r\n" .. GREYC ..
-      (MarginHouse.how == "server" and "Recognised from uploads." or "Recognised from its listings.") .. "|r")
+      (MarginHouse.how == "server" and "Recognised from uploads." or MarginHouse.how == "saved" and "Recognised on an earlier visit." or "Recognised from its listings.") .. "|r")
   elseif state == "using" then
     hs.body:SetText(GOLDC .. houseName(house) .. "|r\n" .. GREYC .. "Not confirmed yet. Check it with one click:|r")
     sectionButtons[hs] = { s.checks[1], s.checks[2] }
