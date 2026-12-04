@@ -1526,7 +1526,7 @@ def build_addon_prices(results, ruleset_names, gather, updated):
                                                  "best": {k: v for k, v in best.items() if k in prices},
                                                  "normal": normal, "ids": fingerprints})
     print(f"Addon price file: {len(ids)} items at {len(houses)} houses; normal prices for "
-          f"{sum(len(v) for v in normal.values())} item/house pairs; {sum(len(v) for v in fingerprints.values())} auction IDs.")
+          f"{sum(len(v) for v in normal.values())} item/house pairs; {sum(len(v) for v in fingerprints.values())} listing fingerprints.")
 
 
 # ----------------------------------------------------------------------------
