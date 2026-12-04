@@ -1501,11 +1501,12 @@ def build_addon_prices(results, ruleset_names, gather, updated):
     for house, rows in per.items():
         rows.sort(reverse=True)
         normal[house] = {item: copper for _, item, copper in rows[:4000]}
-    # Auction ID fingerprints: an auction ID belongs to one house only, so listings of the busiest items let the
-    # addon recognise a player's house as soon as they look at one of those items at the auction house (WoW Forever
-    # has the modern auction house, which shows addons each listing's auction ID). The auction house lists the
-    # cheapest first, so per item: the 15 cheapest listings each (what a player sees at the top) and the 5 newest
-    # (still listed longest), for the 40 busiest items per house.
+    # Auction ID fingerprints: an auction ID belongs to one house only, so listings of busy items let the addon
+    # recognise a player's house when they look at those items at the auction house (WoW Forever has the modern
+    # auction house, which shows addons each listing's auction ID). Cheap listings are bought or undercut within the
+    # hour, so this keeps the ones that stay: per busy item the 15 most expensive and the 5 newest, for the 40 busiest
+    # items per house, plus every listing (up to 150) of the items behind the addon's one-click checks.
+    CHECK_ITEMS = (2770, 14047)          # Copper Ore, Runecloth
     fingerprints = {}
     for house, rows in (ADDON_LISTINGS or {}).items():
         if house not in prices:
@@ -1516,8 +1517,10 @@ def build_addon_prices(results, ruleset_names, gather, updated):
         busiest = sorted(by_item.items(), key=lambda kv: -len(kv[1]))[:40]
         picked = set()
         for _, listed in busiest:
-            picked.update(a for _, a in sorted(listed)[:15])
+            picked.update(a for _, a in sorted(listed)[-15:])
             picked.update(sorted(a for _, a in listed)[-5:])
+        for item in CHECK_ITEMS:
+            picked.update(a for _, a in sorted(by_item.get(item, []))[-150:])
         fingerprints[house] = sorted(a for a in picked if a)
     save_json(SITE_DIR / "addon-prices.json", {"updated": updated, "houses": houses, "prices": prices,
                                                  "smelting": smelting, "realms": realm_map,

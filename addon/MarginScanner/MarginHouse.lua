@@ -80,16 +80,27 @@ local function fromItemSearch(itemKey)
   return out
 end
 
+-- Commodity listings come in pages, cheapest first. Normal browsing reads the first 50; a one-click check reads the
+-- whole list (asking the game for more until it has it all), because the listings that last are the pricey ones.
+local checking = nil   -- item ID of a one-click check in progress
 local function fromCommoditySearch(itemID)
   local out = {}
   local AH = C_AuctionHouse
   if not (AH and AH.GetNumCommoditySearchResults and AH.GetCommoditySearchResultInfo and itemID) then return out end
-  for i = 1, math.min(AH.GetNumCommoditySearchResults(itemID) or 0, 50) do
+  local all = checking == itemID
+  local n = AH.GetNumCommoditySearchResults(itemID) or 0
+  for i = 1, all and math.min(n, 2000) or math.min(n, 50) do
     local info = AH.GetCommoditySearchResultInfo(itemID, i)
     if info then
       if info.auctionID then out[#out + 1] = info.auctionID end
       low(itemID, info.unitPrice)
     end
+  end
+  if all and AH.HasFullCommoditySearchResults and not AH.HasFullCommoditySearchResults(itemID)
+      and AH.RequestMoreCommoditySearchResults then
+    AH.RequestMoreCommoditySearchResults(itemID)
+  elseif all then
+    checking = nil
   end
   return out
 end
@@ -118,6 +129,7 @@ function MH.searchFor(itemID)
   local AH = C_AuctionHouse
   if not (AH and AH.SendSearchQuery and AH.MakeItemKey) then return false end
   local sorts = { { sortOrder = (Enum and Enum.AuctionHouseSortOrder and Enum.AuctionHouseSortOrder.Price) or 0, reverseSort = false } }
+  checking = itemID
   AH.SendSearchQuery(AH.MakeItemKey(itemID), sorts, false)
   return true
 end
