@@ -1,0 +1,37 @@
+name: Build test copy
+
+# Started by hand (by Claude, for in-game tests before a release). Builds the Margin Tools folder from main with
+# today's prices and puts it on the separate "test-build" branch, to be copied into a tester's AddOns folder.
+# Nothing goes to CurseForge, and main is never touched.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # only to push the "test-build" branch
+
+concurrency:
+  group: test-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Today's prices into Prices.lua
+        run: python3 addon/prices_lua.py
+
+      - name: Put the folder on the test-build branch
+        run: |
+          rm -rf /tmp/MarginScanner && cp -r addon/MarginScanner /tmp/MarginScanner
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan test-build
+          git rm -rq --cached .
+          rm -rf MarginScanner && cp -r /tmp/MarginScanner MarginScanner
+          git add MarginScanner
+          git commit -qm "Margin Tools test copy from main ${GITHUB_SHA::7}, prices of $(date -u +%Y-%m-%d)"
+          git push -f origin test-build
+          ls -la MarginScanner
