@@ -91,7 +91,11 @@ local function goldButton(parent, label, onClick, outline)
   b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   b.text:SetPoint("CENTER", 0, 0)
   if outline then b.text:SetTextColor(0.95, 0.86, 0.6) else b.text:SetTextColor(0.06, 0.04, 0.01) b.text:SetShadowOffset(0, 0) end
-  b.SetLabel = function(self, t) self.text:SetText(t) self:SetWidth(self.text:GetStringWidth() + 24) end
+  b.SetLabel = function(self, t)
+    if self.text:GetText() == t then return end
+    self.text:SetText(t)
+    self:SetWidth(self.text:GetStringWidth() + 24)
+  end
   b:SetLabel(label)
   local hi = b:CreateTexture(nil, "HIGHLIGHT")
   hi:SetAllPoints()
@@ -166,7 +170,18 @@ end
 
 local sectionButtons = {}   -- section -> buttons shown under its text
 -- Stack the shown sections under the title and size the panel to fit.
+local lastLayout
 local function layout(s)
+  -- Only re-arrange when something changed: re-anchoring the buttons four times a second could swallow a click
+  -- that landed between mouse-down and mouse-up.
+  local sig = {}
+  for _, sct in ipairs({ s.house, s.sell, s.page }) do
+    sig[#sig + 1] = tostring(sct:IsShown()) .. (sct.body:GetText() or "") .. (sct.label:GetText() or "")
+    for _, b in ipairs(sectionButtons[sct] or {}) do sig[#sig + 1] = b.text:GetText() or "" end
+  end
+  sig = table.concat(sig, "|")
+  if sig == lastLayout then return end
+  lastLayout = sig
   local y = 40
   for _, sct in ipairs({ s.house, s.sell, s.page }) do
     if sct:IsShown() then
