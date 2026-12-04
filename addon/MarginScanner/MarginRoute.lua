@@ -264,6 +264,7 @@ local function buildFloater()
   f:SetScript("OnMouseUp", function(_, button)
     if button == "RightButton" then MR.advance(true) end
   end)
+  f:SetScale(MarginGold and MarginGold.scale and MarginGold.scale() or 1)
   f:Hide()
   return f
 end

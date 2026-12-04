@@ -98,10 +98,44 @@ local function fixChosenHouse()
   end
 end
 
+local ACTIVITY = { busy = true, medium = true, quiet = true }
+
+-- "Horde · House 113", also for older price files that named every house "Horde Auction House".
+local function houseName(h)
+  local id = tostring(h.key):match(":(%d+)$") or "?"
+  local name = tostring(h.name or "")
+  if name:find(id, 1, true) then return name end
+  local faction = name:match("^(%a+)") or "House"
+  return faction .. " \194\183 House " .. id
+end
+
 local function houseLabel()
   local h = db and db.house and houseInfo(db.house)
-  if h then return h.name .. " (" .. h.ruleset .. ")" end
+  if h then return houseName(h) .. (ACTIVITY[h.ruleset] and (" (" .. h.ruleset .. ")") or "") end
   return "average of all houses"
+end
+
+-- The houses a player can pick from: their own faction's houses that have prices, each house once (realm types
+-- share auction houses, so older files listed the same house four times). Usually four buttons.
+local function houseChoices()
+  local houses = (MarginPrices and MarginPrices.houses) or {}
+  local P = (MarginPrices and MarginPrices.prices) or {}
+  local faction = UnitFactionGroup and UnitFactionGroup("player")
+  local function collect(useFaction)
+    local out, seen = {}, {}
+    for _, h in ipairs(houses) do
+      local id = tostring(h.key):match(":(%d+)$")
+      if id and not seen[id] and P[h.key] and next(P[h.key]) ~= nil
+        and (not useFaction or tostring(h.name or ""):find(useFaction, 1, true)) then
+        seen[id] = true
+        out[#out + 1] = { key = h.key, id = id, name = houseName(h), note = ACTIVITY[h.ruleset] and h.ruleset or nil }
+      end
+    end
+    return out
+  end
+  local out = faction and collect(faction) or {}
+  if #out == 0 then out = collect(nil) end
+  return out
 end
 
 -- Value of one item in copper, and where the value came from ("ah" or "vendor").
@@ -538,6 +572,38 @@ local function textButton(parent, label, width, onClick)
   return b
 end
 
+-- Bottom-right grip that resizes the window by dragging, like most addons. Margin's windows have fixed layouts,
+-- so dragging changes the size (scale) of every Margin Tools window at once, keeping this window's top-left corner put.
+local function sizeGrip(f)
+  local g = CreateFrame("Button", nil, f)
+  g:SetSize(16, 16)
+  g:SetPoint("BOTTOMRIGHT", -2, 2)
+  g:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+  g:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+  g:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+  local left, top
+  g:SetScript("OnMouseDown", function()
+    local eff = f:GetEffectiveScale()
+    left, top = f:GetLeft() * eff, f:GetTop() * eff
+    g:SetScript("OnUpdate", function()
+      local cx = GetCursorPosition()
+      local parent = UIParent:GetEffectiveScale()
+      local v = MT.setScale((cx - left) / f:GetWidth() / parent)
+      f:ClearAllPoints()
+      f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left / (v * parent), top / (v * parent))
+    end)
+  end)
+  g:SetScript("OnMouseUp", function() g:SetScript("OnUpdate", nil) end)
+  g:SetScript("OnEnter", function()
+    GameTooltip:SetOwner(g, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Drag to resize")
+    GameTooltip:AddLine(string.format("Size %d%% (also /margin size)", math.floor(MT.scale() * 100 + 0.5)), 0.61, 0.64, 0.72)
+    GameTooltip:Show()
+  end)
+  g:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  return g
+end
+
 local function buildWindow()
   local f = CreateFrame("Frame", "MarginToolsGold", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   f:SetSize(270, 74)
@@ -657,6 +723,8 @@ local function buildWindow()
     if elapsed >= 1 then elapsed = 0 MT.update() end
   end)
   f:SetScript("OnShow", function() MT.update() refreshItems() end)
+  f:SetScale((db and db.scale) or 1)
+  f.grip = sizeGrip(f)
   f:Hide()
   return f
 end
@@ -821,6 +889,28 @@ end
 MT.coins = function(c, short) return coins(c, short) end
 MT.clock = function(secs) return clock(secs) end
 MT.houseLabel = function() setup() return houseLabel() end
+-- Window size (Settings -/+ on the home screen, /margin size): one scale for every Margin Tools window, for big
+-- screens like 1440p and 4K. Stored as db.scale, 0.8 to 1.6.
+local SCALED = { "MarginToolsHome", "MarginToolsGold", "MarginToolsArrow" }
+MT.sizeGrip = function(f) return sizeGrip(f) end
+MT.scale = function() setup() return db.scale or 1 end
+MT.setScale = function(v)
+  setup()
+  v = math.floor(math.max(0.8, math.min(1.6, v)) * 10 + 0.5) / 10
+  db.scale = v ~= 1 and v or nil
+  for _, name in ipairs(SCALED) do
+    local f = _G[name]
+    if f and f.SetScale then f:SetScale(v) end
+  end
+  return v
+end
+MT.houseChoices = function() setup() return houseChoices() end
+MT.setHouse = function(key)
+  setup()
+  db.house = key
+  say("prices now from: " .. houseLabel() .. ". New loot uses these prices.")
+  if refreshItems then refreshItems() end
+end
 function MT.copyCode()
   MT.show()
   db.compact = false
@@ -861,23 +951,38 @@ function MT.command(cmd, rest)
   if cmd == "route" then setup() if MarginRoute then MarginRoute.command(rest) end return true end
   if cmd == "arrow" then setup() if MarginRoute then MarginRoute.arrowCommand(rest) end return true end
   if cmd == "minimap" then setup() if MarginMinimap then MarginMinimap.command(rest) end return true end
+  if cmd == "size" then
+    setup()
+    local a = (rest or ""):match("^(%S*)")
+    local cur = db.scale or 1
+    local v = a == "+" and cur + 0.1 or a == "-" and cur - 0.1 or (tonumber(a) and (tonumber(a) > 5 and tonumber(a) / 100 or tonumber(a)))
+    if v then MT.setScale(v) end
+    say(string.format("window size %d%%. /margin size 120 (from 80 to 160), or drag the bottom-right corner of a window.",
+      math.floor((db.scale or 1) * 100 + 0.5)))
+    return true
+  end
   if cmd ~= "gold" and cmd ~= "house" then return false end
   setup()
   local a, b = (rest or ""):match("^(%S*)%s*(.-)$")
   if cmd == "house" then
-    local houses = (MarginPrices and MarginPrices.houses) or {}
-    if #houses == 0 then say("this copy has no auction prices yet, so items count at vendor prices.") return true end
+    local choices = houseChoices()
+    if #choices == 0 then say("this copy has no auction prices yet, so items count at vendor prices.") return true end
     local n = tonumber(a)
     if a == "avg" or a == "average" or a == "auto" then
       db.house = nil
-    elseif n and houses[n] then
-      db.house = houses[n].key
+    elseif n and choices[n] then
+      db.house = choices[n].key
     else
-      say("auction prices from " .. (MarginPrices.date or "?") .. ". Pick your house with /margin house <number>:")
-      for i, h in ipairs(houses) do
-        say(string.format("  %d. %s (%s)%s", i, h.name, h.ruleset, db.house == h.key and "  |cff6bd978<- chosen|r" or ""))
+      if MarginHome and MarginHome.pickHouse then
+        MarginHome.pickHouse()
+        say("click your auction house at the top of the Margin Tools window.")
+      else
+        say("pick your auction house: type /margin house and the number.")
+        for i, h in ipairs(choices) do
+          say(string.format("  %d. %s%s%s", i, h.name, h.note and (" (" .. h.note .. ")") or "",
+            db.house == h.key and "  |cff6bd978<- chosen|r" or ""))
+        end
       end
-      say("  /margin house avg uses the average of all houses" .. (db.house and "" or "  |cff6bd978<- chosen|r"))
       return true
     end
     say("prices now from: " .. houseLabel() .. ". New loot uses these prices.")

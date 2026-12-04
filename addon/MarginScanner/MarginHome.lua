@@ -3,6 +3,7 @@
 -- It only does work while it's open (it refreshes once a second).
 
 local HOME = {}
+local picking = false        -- the banner shows the house picker (after "Change house" or /margin house)
 MarginHome = HOME
 
 local GOLD = { 0.84, 0.70, 0.42 }
@@ -135,7 +136,7 @@ end
 
 local function buildHouse(parent)
   local t = tile(parent, 1, 1, "YOUR AUCTION HOUSE")
-  t.change = button(t, "Change house", function() if G() then G().command("house", "") end end)
+  t.change = button(t, "Change house", function() HOME.pickHouse() end)
   row({ t.change }, t)
   return t
 end
@@ -228,10 +229,65 @@ local function buildBest(parent)
   t.start:SetHeight(14)
   t.start:SetPoint("TOPRIGHT", t.cols[4], "TOPRIGHT", 0, -10)
   t.start:Hide()
+  -- House picker: shown in place of the columns until a house is chosen, or after "Change house".
+  t.picks = {}
+  t.hint = fontString(t, "GameFontHighlightSmall", 10, GREY)
+  t.hint:SetPoint("BOTTOMLEFT", 10, 9)
+  t.hint:SetWidth(W - 2 * PAD - 20)
+  t.hint:SetJustifyH("LEFT")
+  t.keep = button(t, "Keep current", function() picking = false HOME.refresh() end)
+  t.keep:SetPoint("TOPRIGHT", -10, -8)
   return t
 end
 
+local function showColumns(t, on)
+  for _, c in ipairs(t.cols) do if on then c:Show() else c:Hide() end end
+  for _, b in ipairs(t.picks) do b:Hide() end
+  t.hint:SetText("")
+  t.keep:Hide()
+  if on then t.note:Show() else t.note:Hide() end
+end
+
+local function refreshPicker(t)
+  showColumns(t, false)
+  local d = gdb()
+  local choices = G() and G().houseChoices and G().houseChoices() or {}
+  local mine = MarginHouse and MarginHouse.houseForMe and MarginHouse.houseForMe()
+  local faction = UnitFactionGroup and UnitFactionGroup("player")
+  t.title:SetText("PICK YOUR AUCTION HOUSE" .. (faction and (GREYC .. " · " .. string.upper(faction) .. "|r") or ""))
+  if #choices == 0 then
+    t.hint:SetText("This copy has no auction prices yet. Update Margin Tools to get them.")
+    return
+  end
+  local x = 10
+  for i, h in ipairs(choices) do
+    local b = t.picks[i]
+    if not b then
+      b = button(t, "", function(self) picking = false G().setHouse(self.key) HOME.refresh() end)
+      b:SetHeight(30)
+      t.picks[i] = b
+    end
+    b.key = h.key
+    local label = "House " .. h.id .. (h.note and (GREYC .. "  " .. h.note .. "|r") or "")
+    if mine == h.key then label = label .. GREENC .. "  your server|r" end
+    if d and d.house == h.key then label = GREENC .. "> |r" .. label end
+    b:SetLabel(label)
+    b:SetWidth(math.max(b:GetWidth() + 8, 110))
+    b:ClearAllPoints()
+    b:SetPoint("TOPLEFT", x, -28)
+    x = x + b:GetWidth() + 8
+    b:Show()
+  end
+  if d and d.house then t.keep:Show() end
+  t.hint:SetText(mine and "Margin matched your server: pick the green one." or
+    (choices[1].note and "Not sure? Pick the first one: it's the busiest. You can change it any time."
+      or "Not sure? Pick any for now. You can change it any time."))
+end
+
 local function refreshBest(t)
+  local d0 = gdb()
+  if picking or not (d0 and d0.house) then refreshPicker(t) return end
+  showColumns(t, true)
   local best, key = bestFor()
   local label = G() and G().houseLabel and G().houseLabel() or ""
   t.title:SetText("TODAY'S BEST" .. (key and (GREYC .. " · |r" .. string.upper(label:gsub(" %(.-%)$", ""))) or ""))
@@ -244,8 +300,7 @@ local function refreshBest(t)
   end
   if not best then
     t.note:SetText("")
-    fill(cols[1], key and "Not in this price file" or "Pick your auction house", nil,
-      key and "Update Margin Tools for today's" or "/margin house, or Change house below")
+    fill(cols[1], "Not in this price file", nil, "Update Margin Tools for today's")
     for i = 2, 4 do fill(cols[i]) end
     t.start:Hide()
     return
@@ -283,6 +338,10 @@ end
 local function bestChatLine()
   local d = gdb()
   if not d or d.bestChat == false then return end
+  if not d.house then
+    say("pick your auction house so prices match yours: type |cffffd100/margin|r and click it at the top.")
+    return
+  end
   local best = bestFor()
   if not best then return end
   local coins = function(c) return G().coins(c, true) end
@@ -427,7 +486,7 @@ end
 -- ---------------------------------------------------------------- the panel
 local function build()
   local f = CreateFrame("Frame", "MarginToolsHome", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  f:SetSize(W, TOP + 3 * (TILE_H + PAD) + PAD)
+  f:SetSize(W, TOP + 3 * (TILE_H + PAD) + PAD + 10)   -- +10: room for the resize grip
   f:SetPoint("CENTER", 0, 60)
   f:SetFrameStrata("DIALOG")
   f:SetClampedToScreen(true)
@@ -450,6 +509,8 @@ local function build()
   f.close:SetScript("OnClick", function() f:Hide() end)
   f.date = fontString(f, "GameFontHighlightSmall", 11)
   f.date:SetPoint("RIGHT", f.close, "LEFT", -8, 0)
+  f:SetScale((G() and G().scale and G().scale()) or 1)
+  if G() and G().sizeGrip then f.grip = G().sizeGrip(f) end   -- drag the bottom-right corner to resize
   f.line = f:CreateTexture(nil, "ARTWORK")
   f.line:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.35)
   f.line:SetPoint("TOPLEFT", 0, -36)
@@ -472,6 +533,13 @@ local function build()
 end
 
 function HOME.tiles() return tiles end   -- for tests
+
+function HOME.pickHouse()
+  picking = true
+  frame = frame or build()
+  if not frame:IsShown() then frame:Show() end
+  HOME.refresh()
+end
 
 function HOME.toggle()
   frame = frame or build()
