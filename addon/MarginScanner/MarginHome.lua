@@ -125,6 +125,11 @@ local function buildGold(parent)
   t.hist = button(t, "History", function() if G() then G().command("gold", "history") end end)
   t.code = button(t, "Session code", function() if G() then G().copyCode() end end)
   row({ t.open, t.hist, t.code }, t)
+  -- The ledger's one line (line 4): click it for the ledger window.
+  t.ledgerHit = CreateFrame("Button", nil, t)
+  t.ledgerHit:SetPoint("TOPLEFT", t.lines[4], "TOPLEFT", 0, 2)
+  t.ledgerHit:SetSize(TILE_W - 20, 16)
+  t.ledgerHit:SetScript("OnClick", function() if MarginLedger then MarginLedger.toggle() end end)
   return t
 end
 
@@ -382,12 +387,17 @@ local function refreshGold(t)
   if not s then
     t.big:SetText("")
     t.note:SetText("")
-    setLines(t, { "", "", "No farming yet. Gather, skin or fish and", "the gold per hour starts by itself." })
+    local ledger = MarginLedger and MarginLedger.homeLine and MarginLedger.homeLine()
+    setLines(t, { "", "", ledger and "No farming yet: gather, skin or fish." or "No farming yet. Gather, skin or fish and",
+      ledger or "the gold per hour starts by itself." })
+    t.ledgerHit:SetShown(ledger ~= nil)
     return
   end
   t.note:SetText(string.format("%s · %s%s", s.zone or "?", G().clock(s.secs), s.live and "" or " · last"))
   t.big:SetText(G().coins(s.rate, true) .. GREYC .. "  per hour|r")
-  setLines(t, { "", "", string.format("Earned %s%s", G().coins(s.total, true), s.nodes > 0 and (" · " .. s.nodes .. " nodes") or "") })
+  local ledger = MarginLedger and MarginLedger.homeLine and MarginLedger.homeLine()
+  setLines(t, { "", "", string.format("Earned %s%s", G().coins(s.total, true), s.nodes > 0 and (" · " .. s.nodes .. " nodes") or ""), ledger })
+  t.ledgerHit:SetShown(ledger ~= nil)
 end
 
 local function startButton(b, item)

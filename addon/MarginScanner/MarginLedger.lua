@@ -1,0 +1,268 @@
+-- Margin Tools gold ledger: what you actually made, sorted by where it came from, across your characters.
+-- Kept light on purpose: it only adds each change in your gold to today's total for its source (one small row per
+-- character per day, kept 30 days). No items, no names, no list of sales, never uploaded. Nothing pops up: one line
+-- on the home screen, a small window when you click it. /margin ledger, /margin ledger off (stops it and clears it).
+
+local LG = {}
+MarginLedger = LG
+
+local GOLDC, GREYC, GREENC, REDC = "|cffd6b26a", "|cff9ba2b8", "|cff6bd978", "|cffff8a8a"
+local KEEP_DAYS = 30
+-- Sources, in the order the window lists them.
+local SOURCES = {
+  { "ah", "Auction sales" }, { "loot", "Looted gold" }, { "vendor", "Vendor sales" }, { "quest", "Quests" },
+  { "mail", "Mail" }, { "ahbuy", "Auction buys and fees" }, { "spent", "Vendors, repairs and training" },
+  { "other", "Other" },
+}
+
+local function say(t) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. t) end
+local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
+local function on() local d = gdb() return d and d.ledgerOn ~= false end
+local function coins(c) return MarginGold and MarginGold.coins and MarginGold.coins(math.floor(math.abs(c) + 0.5), true) or tostring(c) end
+local function today() return date("%Y-%m-%d", time()) end   -- the same clock as the 7/30-day cutoffs
+local function charKey()
+  local name = UnitName and UnitName("player") or "?"
+  local faction = UnitFactionGroup and UnitFactionGroup("player") or ""
+  return name .. "-" .. faction
+end
+
+-- ---------------------------------------------------------------- tracking
+-- What's open decides where a change in gold came from. A few things the game tells us just before the gold arrives
+-- (looted money, a quest reward, taking an auction sale from the mail) set a "next change is from" hint.
+local open = { merchant = false, ah = false, mail = false, loot = false }
+local hint, hintAt = nil, 0
+local lastMoney
+
+local function setHint(src) hint, hintAt = src, (GetTime and GetTime() or 0) end
+local function sourceFor(delta)
+  local now = GetTime and GetTime() or 0
+  if hint and now - hintAt < 5 then
+    local h = hint
+    hint = nil
+    return h
+  end
+  if open.loot then return "loot" end
+  if open.ah then return delta < 0 and "ahbuy" or "ah" end
+  if open.merchant then return delta > 0 and "vendor" or "spent" end
+  if open.mail then return delta > 0 and "mail" or "other" end
+  return "other"
+end
+
+local function add(src, delta)
+  local d = gdb()
+  if not d or delta == 0 then return end
+  d.ledger = type(d.ledger) == "table" and d.ledger or {}
+  local day = d.ledger[today()] or {}
+  d.ledger[today()] = day
+  local row = day[charKey()] or {}
+  day[charKey()] = row
+  row[src] = (row[src] or 0) + delta
+end
+
+-- Drop days older than KEEP_DAYS (dates sort as text).
+local function prune()
+  local d = gdb()
+  if not (d and type(d.ledger) == "table") then return end
+  local cutoff = date("%Y-%m-%d", time() - KEEP_DAYS * 86400)
+  for day in pairs(d.ledger) do if day < cutoff then d.ledger[day] = nil end end
+end
+
+local function onMoney()
+  local now = GetMoney and GetMoney() or 0
+  if lastMoney and on() then
+    local delta = now - lastMoney
+    if delta ~= 0 then add(sourceFor(delta), delta) end
+  end
+  lastMoney = now
+end
+LG.onMoney = onMoney
+
+-- Taking an auction sale (or other mail gold) out of the mailbox.
+local function mailHint(index)
+  local kind = GetInboxInvoiceInfo and GetInboxInvoiceInfo(index)
+  setHint(kind == "seller" and "ah" or "mail")
+end
+LG.mailHint = mailHint
+if hooksecurefunc then
+  pcall(hooksecurefunc, "TakeInboxMoney", mailHint)
+  pcall(hooksecurefunc, "AutoLootMailItem", mailHint)
+end
+
+local ev = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_MONEY", "MERCHANT_SHOW", "MERCHANT_CLOSED", "AUCTION_HOUSE_SHOW",
+    "AUCTION_HOUSE_CLOSED", "MAIL_SHOW", "MAIL_CLOSED", "LOOT_OPENED", "LOOT_CLOSED", "CHAT_MSG_MONEY", "QUEST_TURNED_IN" }) do
+  pcall(ev.RegisterEvent, ev, e)
+end
+ev:SetScript("OnEvent", function(_, event)
+  if event == "PLAYER_LOGIN" then lastMoney = GetMoney and GetMoney() or 0 prune() return end
+  if event == "PLAYER_MONEY" then pcall(onMoney) return end
+  if event == "MERCHANT_SHOW" then open.merchant = true elseif event == "MERCHANT_CLOSED" then open.merchant = false
+  elseif event == "AUCTION_HOUSE_SHOW" then open.ah = true elseif event == "AUCTION_HOUSE_CLOSED" then open.ah = false
+  elseif event == "MAIL_SHOW" then open.mail = true elseif event == "MAIL_CLOSED" then open.mail = false
+  elseif event == "LOOT_OPENED" then open.loot = true elseif event == "LOOT_CLOSED" then open.loot = false
+  elseif event == "CHAT_MSG_MONEY" then setHint("loot")
+  elseif event == "QUEST_TURNED_IN" then setHint("quest") end
+end)
+
+-- ---------------------------------------------------------------- totals
+-- Totals for the last n days: { total, bySource = {src = copper}, byChar = {name = copper}, chars = count }
+function LG.totals(days)
+  local d = gdb()
+  local out = { total = 0, bySource = {}, byChar = {}, chars = 0 }
+  if not (d and type(d.ledger) == "table") then return out end
+  local cutoff = date("%Y-%m-%d", time() - (days - 1) * 86400)
+  local seen = {}
+  for day, chars in pairs(d.ledger) do
+    if day >= cutoff then
+      for who, row in pairs(chars) do
+        local name = tostring(who):match("^(.-)%-") or who
+        for src, c in pairs(row) do
+          out.total = out.total + c
+          out.bySource[src] = (out.bySource[src] or 0) + c
+          out.byChar[name] = (out.byChar[name] or 0) + c
+        end
+        if not seen[name] then seen[name] = true out.chars = out.chars + 1 end
+      end
+    end
+  end
+  return out
+end
+
+local function signed(c) return (c >= 0 and (GREENC .. "+") or (REDC .. "-")) .. coins(c) .. "|r" end
+LG.signed = signed
+
+-- The home screen's one line: "This week +412g".
+function LG.homeLine()
+  if not on() then return nil end
+  local t = LG.totals(7)
+  if t.chars == 0 then return GREYC .. "This week: nothing yet|r  " .. GOLDC .. "Ledger \226\128\186|r" end
+  return "This week " .. signed(t.total) .. "  " .. GOLDC .. "Ledger \226\128\186|r"
+end
+
+-- ---------------------------------------------------------------- the window
+local win, span = nil, 7
+local function build()
+  local f = CreateFrame("Frame", "MarginToolsLedger", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  f:SetSize(260, 200)
+  f:SetPoint("CENTER", 0, 80)
+  f:SetFrameStrata("DIALOG")
+  f:SetClampedToScreen(true)
+  f:EnableMouse(true)
+  f:SetMovable(true)
+  f:RegisterForDrag("LeftButton")
+  f:SetScript("OnDragStart", f.StartMoving)
+  f:SetScript("OnDragStop", f.StopMovingOrSizing)
+  if f.SetBackdrop then
+    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    f:SetBackdropColor(0.055, 0.082, 0.137, 0.97)
+    f:SetBackdropBorderColor(0.84, 0.70, 0.42, 0.95)
+  end
+  local function fs(template, size)
+    local s = f:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")
+    if size then local font, _, flags = s:GetFont() s:SetFont(font, size, flags) end
+    s:SetJustifyH("LEFT")
+    return s
+  end
+  f.title = fs("GameFontNormalSmall")
+  if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 11, "") end
+  f.title:SetPoint("TOPLEFT", 10, -9)
+  f.title:SetTextColor(0.84, 0.70, 0.42)
+  f.title:SetText("LEDGER")
+  -- Week · Month switch, top right
+  f.switch = CreateFrame("Button", nil, f)
+  f.switch:SetSize(90, 14)
+  f.switch:SetPoint("TOPRIGHT", -26, -8)
+  f.switch.text = f.switch:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  f.switch.text:SetPoint("RIGHT")
+  f.switch:SetScript("OnClick", function() span = span == 7 and 30 or 7 LG.refresh() end)
+  f.close = CreateFrame("Button", nil, f)
+  f.close:SetSize(14, 14)
+  f.close:SetPoint("TOPRIGHT", -8, -8)
+  f.close.text = f.close:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  f.close.text:SetPoint("CENTER")
+  f.close.text:SetText("x")
+  f.close:SetScript("OnClick", function() f:Hide() end)
+  f.total = fs("GameFontNormalLarge", 18)
+  f.total:SetPoint("TOPLEFT", 10, -28)
+  f.sub = fs(nil, 11)
+  f.sub:SetPoint("TOPLEFT", f.total, "BOTTOMLEFT", 0, -2)
+  f.lines = {}
+  for i = 1, #SOURCES do
+    local l, v = fs(nil, 11), fs(nil, 11)
+    l:SetPoint("TOPLEFT", 10, -70 - (i - 1) * 15)
+    v:SetPoint("TOPRIGHT", -10, -70 - (i - 1) * 15)
+    v:SetJustifyH("RIGHT")
+    f.lines[i] = { l = l, v = v }
+  end
+  f.chars = fs(nil, 10)
+  f.chars:SetWidth(240)
+  f.chars:SetWordWrap(true)
+  f.off = CreateFrame("Button", nil, f)
+  f.off:SetSize(160, 12)
+  f.off.text = f.off:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  f.off.text:SetPoint("LEFT")
+  f.off.text:SetText(GREYC .. "Turn off and clear|r")
+  f.off:SetScript("OnClick", function() LG.command("off") end)
+  if MarginGold and MarginGold.scale then f:SetScale(MarginGold.scale()) end
+  if UISpecialFrames then table.insert(UISpecialFrames, "MarginToolsLedger") end   -- Esc closes it
+  f:Hide()
+  return f
+end
+
+function LG.refresh()
+  if not win then return end
+  local t = LG.totals(span)
+  win.switch.text:SetText(span == 7 and ("Week " .. GREYC .. "\194\183|r " .. GOLDC .. "Month|r") or (GOLDC .. "Week|r " .. GREYC .. "\194\183|r Month"))
+  win.total:SetText(t.chars > 0 and signed(t.total) or (GREYC .. "Nothing yet|r"))
+  win.sub:SetText(GREYC .. (t.chars > 0 and (t.chars .. (t.chars == 1 and " character" or " characters") .. " \194\183 ") or "") ..
+    "last " .. span .. " days|r")
+  local shown = 0
+  for _, s in ipairs(SOURCES) do
+    local c = t.bySource[s[1]]
+    if c and c ~= 0 then
+      shown = shown + 1
+      local line = win.lines[shown]
+      line.l:SetText(s[2])
+      line.v:SetText(signed(c))
+      line.l:Show() line.v:Show()
+    end
+  end
+  for i = shown + 1, #win.lines do win.lines[i].l:Hide() win.lines[i].v:Hide() end
+  local chars = {}
+  for name, c in pairs(t.byChar) do chars[#chars + 1] = { name, c } end
+  table.sort(chars, function(a, b) return a[2] > b[2] end)
+  local parts = {}
+  for _, x in ipairs(chars) do parts[#parts + 1] = x[1] .. " " .. signed(x[2]) end
+  win.chars:ClearAllPoints()
+  win.chars:SetPoint("TOPLEFT", 10, -70 - shown * 15 - 6)
+  win.chars:SetText(#parts > 1 and table.concat(parts, GREYC .. " \194\183 |r") or "")
+  win.off:ClearAllPoints()
+  win.off:SetPoint("TOPLEFT", win.chars, "BOTTOMLEFT", 0, -8)
+  win:SetHeight(70 + shown * 15 + 6 + (#parts > 1 and win.chars:GetStringHeight() or 0) + 8 + 12 + 10)
+end
+
+function LG.toggle()
+  win = win or build()
+  if win:IsShown() then win:Hide() else LG.refresh() win:Show() end
+end
+
+-- /margin ledger [on|off]
+function LG.command(rest)
+  local d = gdb()
+  if not d then return end
+  local a = ((rest or ""):match("^(%S*)") or ""):lower()
+  if a == "off" then
+    d.ledgerOn = false
+    d.ledger = nil
+    if win then win:Hide() end
+    say("the gold ledger is OFF and what it saved is cleared. /margin ledger on starts it again.")
+  elseif a == "on" then
+    d.ledgerOn = nil
+    lastMoney = GetMoney and GetMoney() or 0
+    say("the gold ledger is ON: it adds up your gold by where it came from (kept 30 days, never uploaded).")
+  else
+    if not on() then say("the gold ledger is off. /margin ledger on to start it.") return end
+    LG.toggle()
+  end
+  if MarginHome and MarginHome.refresh then pcall(MarginHome.refresh) end
+end
