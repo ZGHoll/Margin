@@ -6,6 +6,7 @@ name: Publish page changes
 # site instead. It does not download anything from Blizzard or touch the hourly workflow or its timer.
 on:
   push:
+    branches: [main]   # not addon-live: moving that branch to a release would try to publish from it (and fail)
     paths:
       - 'site/**'
   workflow_dispatch:           # lets you run it by hand from the Actions tab
