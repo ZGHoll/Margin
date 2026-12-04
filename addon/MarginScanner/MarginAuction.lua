@@ -148,6 +148,9 @@ local function buildStrip()
   s.sell = section(s, "SELLING")
   s.use = goldButton(s.sell, "Use", function() MA.useSuggested() end)
   s.page = section(s, "ON THIS PAGE")
+  -- Same size as the other Margin Tools windows; drag the corner to resize (it stays pinned to the auction house).
+  if G() and G().scale then s:SetScale(G().scale()) end
+  if G() and G().sizeGrip then s.grip = G().sizeGrip(s, true) end
   s:Hide()
   strip = s
   return s
@@ -249,7 +252,7 @@ function MA.refresh()
     s.yes:Show()
     s.no:Show()
   elseif state == "confirmed" then
-    hs.body:SetText(GREENC .. "\226\156\147|r " .. GOLDC .. houseName(house) .. "|r\n" .. GREYC ..
+    hs.body:SetText("|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14:0:-1|t " .. GOLDC .. houseName(house) .. "|r\n" .. GREYC ..
       (MarginHouse.how == "server" and "Recognised from uploads." or MarginHouse.how == "saved" and "Recognised on an earlier visit." or "Recognised from its listings.") .. "|r")
   elseif state == "using" then
     hs.body:SetText(GOLDC .. houseName(house) .. "|r\n" .. GREYC .. "Not confirmed yet. Check it with one click:|r")

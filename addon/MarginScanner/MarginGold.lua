@@ -575,7 +575,9 @@ end
 
 -- Bottom-right grip that resizes the window by dragging, like most addons. Margin's windows have fixed layouts,
 -- so dragging changes the size (scale) of every Margin Tools window at once, keeping this window's top-left corner put.
-local function sizeGrip(f)
+local keepAnchor = {}
+local function sizeGrip(f, pinned)
+  if pinned then keepAnchor[f] = true end
   local g = CreateFrame("Button", nil, f)
   g:SetSize(16, 16)
   g:SetPoint("BOTTOMRIGHT", -2, 2)
@@ -590,8 +592,10 @@ local function sizeGrip(f)
       local cx = GetCursorPosition()
       local parent = UIParent:GetEffectiveScale()
       local v = MT.setScale((cx - left) / f:GetWidth() / parent)
-      f:ClearAllPoints()
-      f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left / (v * parent), top / (v * parent))
+      if not keepAnchor[f] then   -- windows pinned to another frame (the auction house panel) keep their anchor
+        f:ClearAllPoints()
+        f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left / (v * parent), top / (v * parent))
+      end
     end)
   end)
   g:SetScript("OnMouseUp", function() g:SetScript("OnUpdate", nil) end)
@@ -892,8 +896,8 @@ MT.clock = function(secs) return clock(secs) end
 MT.houseLabel = function() setup() return houseLabel() end
 -- Window size (Settings -/+ on the home screen, /margin size): one scale for every Margin Tools window, for big
 -- screens like 1440p and 4K. Stored as db.scale, 0.7 to 2.
-local SCALED = { "MarginToolsHome", "MarginToolsGold", "MarginToolsArrow" }
-MT.sizeGrip = function(f) return sizeGrip(f) end
+local SCALED = { "MarginToolsHome", "MarginToolsGold", "MarginToolsArrow", "MarginToolsAuctionStrip" }
+MT.sizeGrip = function(f, pinned) return sizeGrip(f, pinned) end
 MT.scale = function() setup() return db.scale or 1 end
 MT.setScale = function(v)
   setup()
