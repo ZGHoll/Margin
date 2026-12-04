@@ -100,8 +100,26 @@ function MS.title()
 end
 
 -- Search: open the item's listings in the auction house (Buy tab), or fall back to typing its name in the search bar.
-function MS.search(id)
+local gotResults = {}   -- item ID -> results arrived since our last search for it
+function MS.search(id, retry)
+  -- An open purchase (Buy without Confirm) holds up new searches: cancel it first, unless it's this item's own Buy.
+  if MS.pending and not (MS.pending.id == id and MS.pending.state == "starting") then
+    if C_AuctionHouse and C_AuctionHouse.CancelCommoditiesPurchase then pcall(C_AuctionHouse.CancelCommoditiesPurchase) end
+    MS.pending = nil
+  end
   MS.lastSearch = id
+  gotResults[id] = nil
+  -- Searches sent close together can be held back by the auction house: if nothing comes back, ask once more.
+  if not retry and C_Timer and C_Timer.After then
+    C_Timer.After(3, function()
+      local AH = C_AuctionHouse
+      if gotResults[id] or MS.lastSearch ~= id or not (AuctionHouseFrame and AuctionHouseFrame:IsShown()) then return end
+      if AH and AH.SendSearchQuery and AH.MakeItemKey then
+        local sorts = { { sortOrder = (Enum and Enum.AuctionHouseSortOrder and Enum.AuctionHouseSortOrder.Price) or 0, reverseSort = false } }
+        pcall(AH.SendSearchQuery, AH.MakeItemKey(id), sorts, false)
+      end
+    end)
+  end
   local A, AH = AuctionHouseFrame, C_AuctionHouse
   if not (A and AH) then return end
   local key = AH.MakeItemKey and AH.MakeItemKey(id)
@@ -167,6 +185,7 @@ function MS.buy(id)
   local n = MS.missing(id)
   if n <= 0 or not (AH and AH.StartCommoditiesPurchase) then return end
   if MS.pending and AH.CancelCommoditiesPurchase then pcall(AH.CancelCommoditiesPurchase) end
+  MS.pending = { id = id, qty = n, state = "starting" }
   pcall(MS.search, id)   -- show the item's listings in the auction house window while you confirm
   MS.pending = { id = id, qty = n, state = "asking" }
   local ok = pcall(AH.StartCommoditiesPurchase, id, n)
@@ -189,11 +208,13 @@ function MS.cancel()
 end
 
 local buyEv = CreateFrame("Frame")
-for _, e in ipairs({ "COMMODITY_PRICE_UPDATED", "COMMODITY_PRICE_UNAVAILABLE", "COMMODITY_PURCHASE_SUCCEEDED",
+for _, e in ipairs({ "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED", "COMMODITY_PRICE_UPDATED", "COMMODITY_PRICE_UNAVAILABLE", "COMMODITY_PURCHASE_SUCCEEDED",
     "COMMODITY_PURCHASE_FAILED", "AUCTION_HOUSE_CLOSED" }) do
   pcall(buyEv.RegisterEvent, buyEv, e)
 end
 buyEv:SetScript("OnEvent", function(_, event, a1, a2)
+  if event == "COMMODITY_SEARCH_RESULTS_UPDATED" then if a1 then gotResults[a1] = true end return end
+  if event == "ITEM_SEARCH_RESULTS_UPDATED" then if type(a1) == "table" and a1.itemID then gotResults[a1.itemID] = true end return end
   local p = MS.pending
   if not p then return end
   if event == "COMMODITY_PRICE_UPDATED" and p.state == "asking" then
