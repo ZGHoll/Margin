@@ -287,6 +287,10 @@
   a.tip { text-decoration: none; }
   a.tip:not(.rname) { color: inherit; }
   a.tip:hover { text-decoration: underline; text-decoration-color: rgba(214, 178, 106, 0.5); }
+  /* Wowhead's item tooltips are tables: keep the site's table styles out of them */
+  .wowhead-tooltip table { width: auto; min-width: 0; border-collapse: separate; }
+  .wowhead-tooltip th, .wowhead-tooltip td { border-bottom: 0; vertical-align: top; }
+  .wowhead-tooltip th { font: inherit; letter-spacing: normal; text-transform: none; color: inherit; background: none; position: static; }
   .rtier { color: var(--faint); font-size: 0.78rem; }
   .pos { color: var(--pos); font-weight: 600; }
   .neg { color: var(--neg); font-weight: 600; }
