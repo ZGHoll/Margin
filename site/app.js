@@ -800,10 +800,12 @@
     var m = String(h.name || "").match(/^(Alliance|Horde|Blackwater)\b/i);
     return m ? m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase() : "";
   }
+  // Houses are named by market (config.json house_labels: Gold, Silver, Copper and Iron Market), with the faction:
+  // "Horde · Gold Market". The house ID only shows for a house without a market name.
   function houseLabel(h) {
-    if (h.label) return h.label + " (ID " + h.id + ")";
     var f = houseFaction(h);
-    return f ? f + " \u00b7 House " + h.id : (h.name || "House") + " (ID " + h.id + ")";
+    var base = h.label || ("House " + h.id);
+    return f ? f + " \u00b7 " + base : (h.name || "House") + " \u00b7 " + base;
   }
   function houseBusy(h) {   // busy / medium / quiet, from the number of listings compared with the busiest house
     var most = Math.max.apply(null, data.houses.map(function (x) { return x.listings || 0; }));
@@ -834,7 +836,13 @@
       .then(function (rd) { rd.ruleset = id; rulesetData[id] = rd; return rd; });
   }
   // Servers Margin has matched to their houses (data.realms, learned from players' uploads): house id -> names.
+  // Forever players pick a ruleset, not a server, so server names mean nothing to them: houses go by market name
+  // instead (Gold, Silver, Copper, Iron), and the "pick your server" list stays hidden (4 Dec 2026). The addon
+  // still learns servers from uploads, to recognise a player's house by itself.
   function serversByHouse() {
+    return {};
+  }
+  function serversByHouseUnused() {
     var out = {};
     Object.keys(data.realms || {}).forEach(function (realm) {
       var g = data.realms[realm].group || [];
@@ -851,8 +859,8 @@
   function fillServers() {
     var wrap = $("serverWrap"), sel = $("server");
     if (!wrap || !sel) return;
-    var realms = Object.keys(data.realms || {}).sort();
-    wrap.hidden = !realms.length;
+    var realms = [];   // hidden: see serversByHouse
+    wrap.hidden = true;
     sel.textContent = "";
     if (!realms.length) return;
     var first = el("option", "Pick your server (fastest)");
@@ -882,17 +890,20 @@
     groups.forEach(function (g) {
       var list = data.houses.filter(function (h) { return houseFaction(h) === g[0]; });
       if (!list.length) return;
-      list.sort(function (a, b) { return (b.listings || 0) - (a.listings || 0) || a.id - b.id; });
+      // Markets in their fixed order (Gold, Silver, Copper, Iron), so every faction's list reads the same.
+      var order = ["Gold", "Silver", "Copper", "Iron"];
+      var rank = function (h) { var i = order.indexOf(String(h.label || "").split(" ")[0]); return i === -1 ? 9 : i; };
+      list.sort(function (a, b) { return rank(a) - rank(b) || (b.listings || 0) - (a.listings || 0) || a.id - b.id; });
       var box = document.createElement("optgroup");
       box.label = g[1];
       list.forEach(function (h) {
         var busy = houseBusy(h);
-        var short = (g[0] && !h.label ? "House " + h.id : houseLabel(h)) + (busy ? " \u00b7 " + busy : "") +
+        var short = (g[0] ? (h.label || "House " + h.id) : houseLabel(h)) + (busy ? " \u00b7 " + busy : "") +
           (servers[h.id] ? " \u00b7 " + serverNames(servers[h.id]) : "");
         var option = el("option", short);
         option.value = String(h.id);
         option.setAttribute("data-short", short);
-        option.setAttribute("data-full", (g[0] && !h.label ? g[0] + " \u00b7 " : "") + short);
+        option.setAttribute("data-full", (g[0] ? g[0] + " \u00b7 " : "") + short);
         box.appendChild(option);
       });
       sel.appendChild(box);
@@ -901,7 +912,7 @@
     markChosenHouse();
     fillServers();
   }
-  // The closed box shows only the chosen option, so that one also names its faction ("Horde · House 113 · busy").
+  // The closed box shows only the chosen option, so that one also names its faction ("Horde · Gold Market · busy").
   function markChosenHouse() {
     var sel = $("house");
     Array.prototype.forEach.call(sel.options, function (o) {

@@ -25,7 +25,7 @@ local function houseName(key)
     if h.key == key then
       local id = tostring(key):match(":(%d+)$") or "?"
       local name = tostring(h.name or "")
-      if name:find(id, 1, true) then return name end
+      if name:find("\194\183", 1, true) then return name end   -- "Horde · Gold Market"
       return (name:match("^(%a+)") or "House") .. " \194\183 House " .. id
     end
   end
@@ -249,7 +249,7 @@ function MA.refresh()
     s.no:Show()
   elseif state == "confirmed" then
     hs.body:SetText(GREENC .. "\226\156\147|r " .. GOLDC .. houseName(house) .. "|r\n" .. GREYC ..
-      (MarginHouse.how == "server" and "Matched from your server." or "Recognised from its listings.") .. "|r")
+      (MarginHouse.how == "server" and "Recognised from uploads." or "Recognised from its listings.") .. "|r")
   elseif state == "using" then
     hs.body:SetText(GOLDC .. houseName(house) .. "|r\n" .. GREYC .. "Not confirmed yet. Check it with one click:|r")
     sectionButtons[hs] = { s.checks[1], s.checks[2] }
@@ -388,7 +388,7 @@ local function tooltipLine(tooltip)
   local normal = itemId and MA.normal(itemId)
   if normal then
     tooltip:AddDoubleLine(GOLDC .. "Margin: usually|r", coins(normal) .. GREYC .. " each at " ..
-      (houseName(myHouse()):match("House %d+") or "your house") .. "|r")
+      (houseName(myHouse()):match("\194\183 (.+)$") or "your house") .. "|r")
     tooltip:Show()
   end
 end

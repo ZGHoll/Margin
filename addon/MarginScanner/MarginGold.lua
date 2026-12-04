@@ -100,11 +100,12 @@ end
 
 local ACTIVITY = { busy = true, medium = true, quiet = true }
 
--- "Horde · House 113", also for older price files that named every house "Horde Auction House".
+-- "Horde · Gold Market" (price files from 4 Dec 2026), "Horde · House 113" (older ones), or for the oldest files,
+-- which named every house "Horde Auction House", the faction and the house number.
 local function houseName(h)
   local id = tostring(h.key):match(":(%d+)$") or "?"
   local name = tostring(h.name or "")
-  if name:find(id, 1, true) then return name end
+  if name:find("\194\183", 1, true) then return name end
   local faction = name:match("^(%a+)") or "House"
   return faction .. " \194\183 House " .. id
 end
@@ -1170,7 +1171,7 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
       local mine = MarginHouse.houseForMe()
       if mine and houseInfo(mine) then
         db.house = mine
-        say("prices are for your server's auction house, " .. houseLabel() .. ". /margin house to change it.")
+        say("prices are for your auction house, " .. houseLabel() .. ". /margin house to change it.")
       end
     end
     if db.current and db.current.pending then db.current = nil end   -- a question left unanswered last time

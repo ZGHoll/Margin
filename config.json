@@ -2,7 +2,10 @@
   "region": "us",
   "ruleset": 1,
   "rulesets": [
-    {"id": 1, "name": "All realms"}
+    {
+      "id": 1,
+      "name": "All realms"
+    }
   ],
   "professions": [
     {
@@ -37,7 +40,33 @@
   "ah_cut": 0.05,
   "default_house": 113,
   "house_groups_note": "Auction houses come in server groups of three: Alliance, Horde, Blackwater (the order of Blizzard's house list). 112/115/118 are empty.",
-  "house_groups": [[110, 113, 116], [111, 114, 117], [112, 115, 118], [119, 120, 121], [123, 124, 125]],
+  "house_groups": [
+    [
+      110,
+      113,
+      116
+    ],
+    [
+      111,
+      114,
+      117
+    ],
+    [
+      112,
+      115,
+      118
+    ],
+    [
+      119,
+      120,
+      121
+    ],
+    [
+      123,
+      124,
+      125
+    ]
+  ],
   "refresh_recipes_hours": 24,
   "site_url": "https://margintools.app",
   "history": {
@@ -50,12 +79,28 @@
     "top_n": 5,
     "hours_between_posts": 24
   },
-  "house_labels": {},
+  "house_labels": {
+    "110": "Gold Market",
+    "113": "Gold Market",
+    "116": "Gold Market",
+    "111": "Silver Market",
+    "114": "Silver Market",
+    "117": "Silver Market",
+    "119": "Copper Market",
+    "120": "Copper Market",
+    "121": "Copper Market",
+    "123": "Iron Market",
+    "124": "Iron Market",
+    "125": "Iron Market"
+  },
   "uploads": {
     "url": "https://margin-upload.zach-diaz36.workers.dev",
     "min_agree": 2,
-    "allow_names": ["Suln"],
+    "allow_names": [
+      "Suln"
+    ],
     "block_words": [],
     "hide_names": []
-  }
+  },
+  "_house_labels_note": "Friendly names for the auction houses (3 Dec 2026): each set of three (Alliance, Horde, Blackwater) is one market, named after a metal. Busiest first: Gold, Silver, Copper, Iron. Shown as 'Horde · Gold Market'; house IDs stay in links and data files only."
 }

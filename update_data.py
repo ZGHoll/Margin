@@ -1462,10 +1462,10 @@ def build_addon_prices(results, ruleset_names, gather, updated):
             if row:
                 # Realm types share their auction houses, so with one realm type listed the house ID tells
                 # same-named houses apart (shown in brackets by /margin house).
-                if single:   # "Horde · House 113" (busy), like the page
+                if single:   # "Horde · Gold Market" (busy), like the page
                     faction = str(house.get("name", "")).split(" ")[0]
-                    name = house.get("label") or (f"{faction} \u00b7 House {house['id']}"
-                                                  if faction in faction_order else f"{house['name']} {house['id']}")
+                    base = house.get("label") or f"House {house['id']}"
+                    name = f"{faction} \u00b7 {base}" if faction in faction_order else f"{house['name']} {house['id']}"
                     share = (house.get("listings") or 0) / most if most else 0
                     note = ("busy" if share >= 0.5 else "medium" if share >= 0.08 else "quiet") if most else f"ID {house['id']}"
                 else:

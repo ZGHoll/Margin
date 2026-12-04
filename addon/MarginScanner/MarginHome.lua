@@ -280,8 +280,8 @@ local function refreshPicker(t)
       t.picks[i] = b
     end
     b.key = h.key
-    local label = "House " .. h.id .. (h.note and (GREYC .. "  " .. h.note .. "|r") or "")
-    if mine == h.key then label = label .. GREENC .. "  your server|r" end
+    local label = (tostring(h.name):match("\194\183 (.+)$") or ("House " .. h.id)) .. (h.note and (GREYC .. "  " .. h.note .. "|r") or "")
+    if mine == h.key then label = label .. GREENC .. "  yours|r" end
     if d and d.house == h.key then label = GREENC .. "> |r" .. label end
     b:SetLabel(label)
     b:SetWidth(math.max(b:GetWidth() + 8, 110))
@@ -291,7 +291,7 @@ local function refreshPicker(t)
     b:Show()
   end
   if d and d.house then t.keep:Show() end
-  t.hint:SetText(mine and "Margin matched your server: pick the green one." or
+  t.hint:SetText(mine and "Margin recognised yours: pick the green one." or
     (choices[1].note and "Not sure? Pick the first one: it's the busiest. You can change it any time."
       or "Not sure? Pick any for now. You can change it any time."))
 end
@@ -450,7 +450,7 @@ local function refreshHouse(t)
   local age = G() and G().priceAgeDays and G().priceAgeDays()
   setLines(t, {
     WHITEC .. label .. "|r",
-    d and d.house and (mine == d.house and GREYC .. "Your server's house|r" or GREYC .. "Chosen by you|r")
+    d and d.house and (mine == d.house and GREYC .. "Recognised by Margin|r" or GREYC .. "Chosen by you|r")
       or GREYC .. "No house chosen: average of all houses|r",
     (age and age > 3) and ("|cffe0a060" .. priceWhen() .. ": update Margin Tools|r") or (GREYC .. priceWhen() .. "|r"),
   })
