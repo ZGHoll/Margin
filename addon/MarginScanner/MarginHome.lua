@@ -162,6 +162,7 @@ local SETTINGS = {
   { "Class in dungeon runs", function(d) return d.recordClass ~= false end, function(d, v) d.recordClass = v end },
   { "Today's best in chat at login", function(d) return d.bestChat ~= false end, function(d, v) d.bestChat = v end },
   { "Minimap button", function(d) return d.minimap ~= false end, function(d, v) d.minimap = v if MarginMinimap then MarginMinimap.refresh() end end },
+  { "Disenchant value on tooltips", function(d) return d.deTooltip ~= false end, function(d, v) d.deTooltip = v end },
 }
 
 local function buildSettings(parent)
@@ -169,8 +170,8 @@ local function buildSettings(parent)
   t.switches = {}
   for i, s in ipairs(SETTINGS) do
     local b = CreateFrame("Button", nil, t)
-    b:SetSize(TILE_W - 20, 16)
-    b:SetPoint("TOPLEFT", 10, -12 - i * 15)
+    b:SetSize(TILE_W - 20, 13)
+    b:SetPoint("TOPLEFT", 10, -14 - i * 13)   -- 8 switches fit the tile
     b.name = fontString(b, "GameFontHighlightSmall", 11)
     b.name:SetPoint("LEFT")
     b.name:SetText(s[1])

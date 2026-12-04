@@ -739,6 +739,7 @@ SlashCmdList.MARGINSCANNER = function(msg)
     if rest == "all" then
       line("/margin size 70-200", "window size (or drag the bottom-right corner)")
       line("/margin minimap on|off", "minimap button")
+      line("/margin de on|off|full", "disenchant value on item tooltips (Shift: full list)")
       line("/margin arrow on|off", "floating route arrow")
       line("/margin nodes on|off", "record where you gather")
       line("/margin gold dungeons|quests|mobs on|off", "what counts")

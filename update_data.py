@@ -1377,6 +1377,9 @@ def build_addon_prices(results, ruleset_names, gather, updated):
     recipes, so the addon can value loot and suggest smelting. Small: about 100 items per house."""
     ids = sorted({int(item["id"]) for section in gather.get("sections") or [] for item in section["items"]}
                  | {int(s["out"]) for s in gather.get("smelting") or []})
+    # Enchanting materials (dusts, essences, shards) from the Disenchant section, already in copper, for the addon's
+    # disenchant value on item tooltips.
+    de_mats = {k: v.get("mats") or {} for k, v in ((load_json(SITE_DIR / "disenchant.json", {}) or {}).get("houses") or {}).items()}
     houses, prices = [], {}
     single = len(results) == 1
     faction_order = {"Alliance": 0, "Horde": 1, "Blackwater": 2}
@@ -1392,6 +1395,9 @@ def build_addon_prices(results, ruleset_names, gather, updated):
                 entry = rs_prices.get(str(house["id"]), {}).get(str(item_id))
                 if entry and entry[1] > 0:
                     row[str(item_id)] = int(round(entry[1] * COPPER_PER_GOLD))
+            for mat, copper in de_mats.get(key, {}).items():
+                if copper and str(mat) not in row:
+                    row[str(mat)] = int(copper)
             if row:
                 # Realm types share their auction houses, so with one realm type listed the house ID tells
                 # same-named houses apart (shown in brackets by /margin house).
