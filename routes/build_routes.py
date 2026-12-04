@@ -153,6 +153,24 @@ def loop_length(points, order):
     return sum(math.dist(points[order[i]], points[order[(i + 1) % len(order)]]) for i in range(len(order)))
 
 
+# Dense routes (3 Dec 2026): the route goes through every spawn point in its areas, not one point per area, so the
+# arrow leads from one possible node to the next nearby one instead of jumping hundreds of yards when a spot is
+# empty. Spawn points closer than MERGE_YARDS count as one stop.
+DENSE = True
+MERGE_YARDS = 25
+
+
+def merge_close(spots, limit):
+    out = []
+    for q in spots:
+        for o in out:
+            if (o[0] - q[0]) ** 2 + (o[1] - q[1]) ** 2 <= limit * limit:
+                break
+        else:
+            out.append(q)
+    return out
+
+
 SNAP = True   # each waypoint sits on a real spawn point (the one nearest the middle of its area), not between them
 
 
@@ -184,7 +202,11 @@ def build_route(pts, types, nodes, snap=None):
     chosen = [c for c in chosen if c[0] > 0][:MAX_WAYPOINTS * 2]
     points = [(c[1] / c[0], c[2] / c[0]) for c in chosen]
     point_kinds = [None] * len(points)
-    if snap:   # move each waypoint onto the real spawn point nearest the middle of its area
+    if DENSE:   # every spawn point in the chosen areas, so the route passes each place a node can be
+        spots = merge_close([q for c in chosen for q in c[4]], MERGE_YARDS)
+        points = [(q[0], q[1]) for q in spots]
+        point_kinds = [types[max(q[2], key=lambda k: nodes[types[k]][1])] for q in spots]
+    elif snap:   # move each waypoint onto the real spawn point nearest the middle of its area
         spots = [min(c[4], key=lambda q, m=m: (q[0] - m[0]) ** 2 + (q[1] - m[1]) ** 2) for c, m in zip(chosen, points)]
         points = [(q[0], q[1]) for q in spots]
         # The node shown for each point: the one that needs the most skill there (usually the one worth going for).
@@ -203,7 +225,7 @@ def build_route(pts, types, nodes, snap=None):
     common = [n for n, s in share.items() if s >= 0.10] or list(share)[:1]
     return {
         "waypoints": [points[i] for i in order],
-        "point_nodes": [point_kinds[i] for i in order] if snap else None,
+        "point_nodes": [point_kinds[i] for i in order] if (snap or DENSE) else None,
         "length": round(length),
         "loop_minutes": round(loop_seconds / 60, 1),
         "nodes_per_hour": round(per_hour),

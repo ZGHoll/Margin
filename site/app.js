@@ -1573,10 +1573,14 @@
     path.setAttribute("class", "path");
     path.setAttribute("d", r.waypoints.map(function (w, i) { return (i ? "L" : "M") + w[0] + " " + w[1]; }).join("") + "Z");
     svg.appendChild(path);
+    // Routes go through every spawn point (since 3 Dec 2026), so long routes get smaller dots and a number on
+    // every 10th point only.
+    var dense = r.waypoints.length > 40;
     r.waypoints.forEach(function (w, i) {
       var c = document.createElementNS(NS, "circle");
-      c.setAttribute("cx", w[0]); c.setAttribute("cy", w[1]); c.setAttribute("r", 1.4); c.setAttribute("class", "wp");
+      c.setAttribute("cx", w[0]); c.setAttribute("cy", w[1]); c.setAttribute("r", dense ? 0.8 : 1.4); c.setAttribute("class", "wp");
       svg.appendChild(c);
+      if (dense && i % 10 !== 0) return;
       var t = document.createElementNS(NS, "text");
       t.setAttribute("x", w[0]); t.setAttribute("y", w[1]); t.setAttribute("class", "wpn");
       t.textContent = String(i + 1);
