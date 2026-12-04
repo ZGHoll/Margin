@@ -4,6 +4,9 @@ Margin (formerly Crafter's Ledger) is a free WoW: Forever crafting-profit site b
 Newest changes first. Nothing here is ever deleted; later entries note when something changed again.
 
 ## 3 Dec 2026
+- Margin Tools 1.4.3 released on CurseForge: home screen (/margin) with Today's best, minimap button, one-click house picker (your faction's houses), drag-to-resize windows, and the route arrow, minimap and world map display (no TomTom needed; works with OpenMap).
+- Farm routes now go area by area: spawn points within about 70 yards form one stop, so routes pass every patch where nodes can be. Estimates now include the travel between them, so nodes per hour are lower and more realistic (Durotar herbs: 57 → 41).
+- New site icon: the addon's target and arrow (header, browser tab and link preview).
 - Margin Tools 1.4.1 added /mt; 1.4.2 removed it again the same afternoon (/mt is the game's main tank command). Daily price releases start today.
 - New: **Disenchant**. Enchanting material prices at your house, gear listed below what it disenchants into, and a disenchant-or-sell lookup for any green, blue or purple item (Vanilla odds, marked "?", until players' recorded disenchants confirm them).
 - Farm routes show each route's `/margin route` code.
