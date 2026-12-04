@@ -127,11 +127,12 @@ local function section(parent, label)
   return sct
 end
 
+local shopAdding, shopErr = false, nil   -- the paste box is open (always when the list is empty); last paste error
 local function buildStrip()
   if strip or not AuctionHouseFrame then return strip end
   local s = CreateFrame("Frame", "MarginToolsAuctionStrip", AuctionHouseFrame)
   s:SetWidth(PANEL_W)
-  s:SetPoint("TOPLEFT", AuctionHouseFrame, "TOPRIGHT", 6, -24)
+  s:SetPoint("TOPLEFT", AuctionHouseFrame, "TOPRIGHT", 6, 0)   -- top edge lined up with the auction house
   local edge = s:CreateTexture(nil, "BACKGROUND")
   edge:SetAllPoints()
   edge:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
@@ -160,7 +161,7 @@ local function buildStrip()
   s.no = goldButton(s.house, "Not mine", function() MA.notMine() end, true)
   -- Shopping list from margintools.app (MarginShop.lua): one row per material, with a Search button.
   s.shop = section(s, "SHOPPING")
-  s.shop.label:SetWidth(PANEL_W - 2 * PAD - 52)
+  s.shop.label:SetWidth(PANEL_W - 2 * PAD - 100)
   s.shop.label:SetJustifyH("LEFT")
   s.shop.label:SetWordWrap(false)
   -- Clear: a small text link in the section's header line (a full button overlapped the first row).
@@ -174,6 +175,41 @@ local function buildStrip()
   s.shopClear:SetScript("OnEnter", function(b) b.text:SetTextColor(0.95, 0.86, 0.6) end)
   s.shopClear:SetScript("OnLeave", function(b) b.text:SetTextColor(0.73, 0.60, 0.36) end)
   s.shopClear:SetScript("OnClick", function() if MarginShop then MarginShop.clear() end end)
+  -- "Add list": opens the paste box to add another list (the box shows by itself when the list is empty).
+  s.shopMore = CreateFrame("Button", nil, s.shop)
+  s.shopMore.text = s.shopMore:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  s.shopMore.text:SetPoint("RIGHT", s.shopMore, "RIGHT", 0, 0)
+  s.shopMore.text:SetText("Add list")
+  s.shopMore.text:SetTextColor(0.73, 0.60, 0.36)
+  s.shopMore:SetSize(50, 14)
+  s.shopMore:SetPoint("RIGHT", s.shopClear, "LEFT", -10, 0)
+  s.shopMore:SetScript("OnEnter", function(b) b.text:SetTextColor(0.95, 0.86, 0.6) end)
+  s.shopMore:SetScript("OnLeave", function(b) b.text:SetTextColor(0.73, 0.60, 0.36) end)
+  s.shopMore:SetScript("OnClick", function() shopAdding = not shopAdding shopErr = nil MA.refresh() end)
+  -- The paste box, right in the panel: paste a list from margintools.app (Send to Margin Tools) and press Add.
+  local function addPasted()
+    local text = s.shopBox:GetText()
+    local n = MarginShop and MarginShop.add(text)
+    if n then
+      s.shopBox:SetText("")
+      s.shopBox:ClearFocus()
+      shopAdding, shopErr = false, nil
+    elseif text ~= "" then
+      shopErr = "That isn't a Margin list. Copy it again with Send to Margin Tools."
+    end
+    MA.refresh()
+  end
+  s.shopBox = CreateFrame("EditBox", nil, s.shop, "InputBoxTemplate")
+  s.shopBox:SetSize(PANEL_W - 2 * PAD - 66, 20)
+  s.shopBox:SetAutoFocus(false)
+  s.shopBox:SetMaxLetters(0)
+  s.shopBox:SetScript("OnEnterPressed", addPasted)
+  s.shopBox:SetScript("OnEscapePressed", function(b) b:ClearFocus() end)
+  s.shopAdd = goldButton(s.shop, "Add", addPasted)
+  s.shopAdd:SetHeight(20)
+  s.shopAdd:SetPoint("LEFT", s.shopBox, "RIGHT", 8, 0)
+  s.shopBox:Hide()
+  s.shopAdd:Hide()
   s.confirm = goldButton(s.shop, "Confirm", function() if MarginShop then MarginShop.confirm() end end)
   s.cancel = goldButton(s.shop, "Cancel", function() if MarginShop then MarginShop.cancel() end end, true)
   s.sell = section(s, "SELLING")
@@ -245,7 +281,7 @@ local function layout(s)
   local y = 40
   for _, sct in ipairs({ s.house, s.shop, s.sell, s.page }) do
     if sct:IsShown() then
-      local h = 9 + sct.label:GetStringHeight() + 4 + sct.body:GetStringHeight() + 10 + (sct == s.shop and shopH or 0)
+      local h = 9 + sct.label:GetStringHeight() + 4 + sct.body:GetStringHeight() + 10 + (sct == s.shop and (shopH + (s.shopBox:IsShown() and 30 or 0)) or 0)
       local btn = sectionButtons[sct]
       if btn then
         for i, b in ipairs(btn) do
@@ -350,6 +386,7 @@ function MA.refresh()
   local sh = s.shop
   for _, r in ipairs(shopRows) do r.f:Hide() end
   local list = MarginShop and MarginShop.list()
+  local boxShown = MarginShop ~= nil and (not list or shopAdding) and not (MarginShop.pending)
   if list then
     local MS = MarginShop
     local title = MS.title()
@@ -435,12 +472,37 @@ function MA.refresh()
     else
       lines[#lines + 1] = GREYC .. #todo .. (#todo == 1 and " material" or " materials") .. " still to buy.|r"
     end
+    if boxShown then lines[#lines + 1] = GREYC .. "Paste another list to add it:|r" end
+    if shopErr and boxShown then lines[#lines + 1] = ORANGEC .. shopErr .. "|r" end
     sh.body:SetText(table.concat(lines, "\n"))
+    s.shopClear:Show()
+    s.shopMore:Show()
+    sh:Show()
+  elseif MarginShop then
+    -- No list yet: the section is just the paste box.
+    shopH, shopSig = 0, ""
+    sectionButtons[sh] = nil
+    s.confirm:Hide()
+    s.cancel:Hide()
+    sh.label:SetText("SHOPPING LIST")
+    sh.body:ClearAllPoints()
+    sh.body:SetPoint("TOPLEFT", sh.label, "BOTTOMLEFT", 0, -4)
+    sh.body:SetText(GREYC .. "On margintools.app, press Send to Margin Tools on a craft, then paste it here.|r" ..
+      (shopErr and ("\n" .. ORANGEC .. shopErr .. "|r") or ""))
+    s.shopClear:Hide()
+    s.shopMore:Hide()
     sh:Show()
   else
     shopH, shopSig = 0, ""
     sh:Hide()
   end
+  s.shopBox:SetShown(boxShown)
+  s.shopAdd:SetShown(boxShown)
+  if boxShown then
+    s.shopBox:ClearAllPoints()
+    s.shopBox:SetPoint("TOPLEFT", sh.body, "BOTTOMLEFT", 6, -6)
+  end
+  shopSig = shopSig .. tostring(boxShown)
   -- selling
   local ss = s.sell
   sectionButtons[ss] = nil
