@@ -52,6 +52,14 @@ check("Confirm buys", confirmed == "2589x6", confirmed)
 fireAll("COMMODITY_PURCHASE_SUCCEEDED")
 check("purchase done", MS.pending == nil)
 check("chat says what was bought", lastChat():find("bought 6 Linen Cloth") ~= nil, lastChat())
+BAG[2589] = 8
+MarginAuction.refresh()
+check("offers Buy next", PANEL.nextBuy.shown and tostring(PANEL.shop.body.text):find("Next: Wool Cloth") ~= nil, PANEL.shop.body.text)
+started = nil
+PANEL.nextBuy.scripts.OnClick(PANEL.nextBuy)
+fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 2589)   -- the last purchase's search comes back, so the click goes through
+check("Buy next asks for the next material", started == "2592x6", started)
+MS.cancel()
 
 -- a price far over normal (30c) warns
 MS.busy = nil

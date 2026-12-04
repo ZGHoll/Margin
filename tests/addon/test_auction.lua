@@ -5,6 +5,7 @@ SELL:Hide()
 MarginAuction.refresh()
 check("panel shows at the auction house", PANEL.shown)
 check("no house yet: offers the one-click checks", PANEL.checks[1].shown and PANEL.checks[2].shown)
+check("checks Copper Ore by itself on first open", SEARCHES[1] == 2770, SEARCHES[1])
 
 -- A Copper Ore check: one of its listings is in the price file's fingerprints for 1:113.
 fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 2770)
