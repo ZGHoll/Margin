@@ -7,6 +7,9 @@ on:
       paths:
         description: "Comma-separated kind:/path (kind = dynamic or static)"
         default: "dynamic:/data/wow/ruleset/1/auctions/,dynamic:/data/wow/connected-realm/index,dynamic:/data/wow/realm/index"
+      idranges:
+        description: "Also print auction ID ranges per house (yes/no)"
+        default: "no"
 
 permissions:
   contents: read
@@ -22,3 +25,4 @@ jobs:
           BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
           BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
           PATHS: ${{ github.event.inputs.paths }}
+          IDRANGES: ${{ github.event.inputs.idranges == 'yes' && '1' || '' }}
