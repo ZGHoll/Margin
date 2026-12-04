@@ -133,7 +133,7 @@ local function buildRoutes(parent)
   t.a = button(t, "Start herb route", function() end)
   t.b = button(t, "Start ore route", function() end)
   t.all = button(t, "All zones", function()
-    say("routes cover 36 zones: open Farm routes on " .. (MARGIN_SITE or "margintools.app") .. " to see them all, or type /margin route list in a zone.")
+    say("routes cover 38 zones: open Farm routes on " .. (MARGIN_SITE or "margintools.app") .. " to see them all, or type /margin route list in a zone.")
   end)
   return t
 end
@@ -399,7 +399,7 @@ local function refreshRoutes(t)
   local running = MarginRoute and MarginRoute.running and MarginRoute.running()
   t.note:SetText(list[1] and list[1].route.zone or (GetZoneText and GetZoneText() or ""))
   if #list == 0 then
-    setLines(t, { "No route for this zone yet.", GREYC .. "Routes cover 36 zones, and new zones fill in|r", GREYC .. "from players' uploads.|r" })
+    setLines(t, { "No route for this zone yet.", GREYC .. "Routes cover 38 zones, and new zones fill in|r", GREYC .. "from players' uploads.|r" })
     t.a:Hide() t.b:Hide()
     row({ t.all }, t)
     return
