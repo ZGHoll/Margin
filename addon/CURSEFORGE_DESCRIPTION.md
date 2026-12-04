@@ -1,4 +1,4 @@
-# CurseForge page: Margin Tools (for 1.4.7)
+# CurseForge page: Margin Tools (for 1.4.8)
 
 **Summary line** (the short one under the name, max 128 characters):
 
@@ -38,19 +38,23 @@ Hold **Shift** for the full list: every material with its chance, disenchanting 
 
 ## At the auction house
 A Margin Tools panel sits to the right of the auction house window:
-- **Your auction house, recognised.** Click **Copper Ore** or **Runecloth** once and Margin Tools checks the listings and confirms which auction house you're at, shown as a market name like **"Horde · Gold Market"** (the same names as margintools.app). Remembered after that.
+- **Your auction house, recognised.** The first time you open the auction house, Margin Tools checks the listings by itself and shows which auction house you're at as a market name like **"Horde · Gold Market"** (the same names as margintools.app). Remembered after that.
 - **Deal tags:** listings well under their normal price at your house get a green row and a "-38%" tag.
-- **Pricing help when you sell:** what the item usually sells for and the cheapest listed now. Undercutting by a lot? It warns you, and one click fills in a fair price.
+- **Pricing help when you sell:** what the item usually sells for and the cheapest listed now. Undercutting by a lot? It warns you, one click fills in a fair price, and **Post** posts it right from the panel.
 - **Normal prices on tooltips:** "Margin: usually 1g 52s each at Gold Market".
 
-## Shopping lists from margintools.app
-Pick a craft on **[margintools.app](https://margintools.app)** (or fill its Shopping list) and press **Send to Margin Tools**. Paste it in the window under the auction house panel, or with `/margin list`, and Margin Tools lists every material with what you have and what you still need:
+## Shopping lists
+Build a list two ways:
+- **In the profession window:** pick a recipe, choose how many to **Make**, and press **Add to shopping list**. The panel shows each material's cost at your auction house.
+- **On [margintools.app](https://margintools.app):** press **Send to Margin Tools** on a craft (or your Shopping list) and paste it in the window under the auction house panel, or with `/margin list`.
+
+At the auction house, Margin Tools lists every material with what you have and what you still need:
 - **Search** opens the item's listings with the quantity you need already filled in.
-- **Buy** shows the total for what's still missing, and **Confirm** buys it. It warns you first if the price is far over normal.
-- The list stays until everything's bought, and it's on the home screen too.
+- **Buy** shows the total for what's still missing, and **Confirm** buys it. It warns you first if the price is far over normal. Then **Buy next** moves on to the next material.
+- The list is shared by every character on your account, so a **bank alt can do the buying**. It stays until everything's bought, and it's on the home screen too.
 
 ## Help map the new zones
-The **Riverglades, Mount Hyjal and Shen'dralas** have no farm routes yet, because no database has their herb and ore spawns. Margin Tools notes where you gather (on by default; `/margin nodes off` stops it). Gather there, `/reload`, and upload your file at **[margintools.app/upload.html](https://margintools.app/upload.html)**. Each zone gets a route for everyone once players record about 40 spawn spots. You can watch the progress on margintools.app.
+The **Riverglades, Mount Hyjal and Shen'dralas** have no farm routes yet, because no database has their herb and ore spawns. Margin Tools notes where you gather (on by default; `/margin nodes off` stops it). Gather there, then type `/margin upload` and paste the code at **[margintools.app/upload.html](https://margintools.app/upload.html)**: no file to find. Each zone gets a route for everyone once players record about 40 spawn spots. You can watch the progress on margintools.app.
 
 Uploads also keep Margin's vendor prices, recipe skill levels and dungeon numbers accurate.
 
@@ -70,6 +74,8 @@ Uploads also keep Margin's vendor prices, recipe skill levels and dungeon number
 | `/margin de on / off / full` | Disenchant value on tooltips |
 | `/margin ah on / off` | The auction house panel |
 | `/margin list` | Paste a shopping list from margintools.app |
+| `/margin upload` | A code with your gathered spots, for margintools.app/upload |
+| `/margin prof on / off` | The shopping list panel in the profession window |
 | `/margin size 120` | Window size (70 to 200) |
 | `/margin help` | All commands |
 
