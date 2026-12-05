@@ -172,25 +172,25 @@ local function buildToast()
   f.close = MarginUI.close(f)
   f.close:SetPoint("TOPRIGHT", -6, -6)
   f.close:HookScript("OnClick", function() f:Hide() end)
-  -- The pop: over 0.3 s it slides down 14 px, fades in and swells a touch past full size before settling;
-  -- at the end it fades out over half a second instead of vanishing.
-  local IN, OUT, DROP = 0.3, 0.5, 14
+  -- The pop: over 0.4 s it slides down 14 px, fades in and grows from 95% to full size, all on one ease that
+  -- slows to a stop (no overshoot, so it settles without a jolt); at the end it fades out over half a second.
+  local IN, OUT, DROP = 0.4, 0.5, 14
   f:SetScript("OnUpdate", function(self, dt)
     if not (self.hover and (self.age or 0) >= IN) then self.age = (self.age or 0) + dt end   -- paused while hovered
     local t = self.age
     if t < IN then
       local p = t / IN
-      local ease = 1 - (1 - p) ^ 3                       -- quick start, soft landing
-      local swell = 1 + 0.06 * math.sin(p * math.pi)     -- up to 6% bigger mid-way, back to 100%
+      local ease = 1 - (1 - p) ^ 4                       -- fast at first, then glides in to rest
       self:SetAlpha(ease)
-      self:SetScale(baseScale * (0.94 + 0.06 * ease) * swell / (1 + 0.06 * math.sin(math.pi)))
+      self:SetScale(baseScale * (0.95 + 0.05 * ease))
       self:SetPoint("TOP", UIParent, "TOP", 0, -140 + DROP * (1 - ease))
     elseif t < TOAST_SECONDS - OUT then
       self:SetAlpha(1)
       self:SetScale(baseScale)
       self:SetPoint("TOP", UIParent, "TOP", 0, -140)
     elseif t < TOAST_SECONDS then
-      self:SetAlpha((TOAST_SECONDS - t) / OUT)
+      local x = (TOAST_SECONDS - t) / OUT
+      self:SetAlpha(x * x * (3 - 2 * x))                 -- eases out too, no sudden start or end
     else
       self:Hide()
     end
