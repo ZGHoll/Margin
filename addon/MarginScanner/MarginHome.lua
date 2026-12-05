@@ -610,13 +610,14 @@ local function build()
 end
 
 -- ---------------------------------------------------------------- upload code (/margin upload)
--- The herb and ore spots gathered since the last code, as text to paste on margintools.app/upload: no file to find.
+-- All your saved herb and ore spots, as text to paste on margintools.app/upload: no file to find. Always all of
+-- them: the hourly update uses each player's latest upload, so a code with only new spots would drop the older ones.
 -- MARGINUP1;n=map,x,y,item,time/map,x,y,item,time/...
 local codeWin
 local function buildCode(all)
   local d = gdb()
   local nodes = d and d.nodes or {}
-  local since = (not all) and d and d.upCodeAt or 0
+  local since = 0
   local parts, newest = {}, since
   for _, n in ipairs(nodes) do
     local when = tonumber(tostring(n):match(",(%d+)$") or "0") or 0
@@ -706,34 +707,33 @@ local function showCode(all)
   local version = tostring(((C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata or function() return "" end)("MarginScanner", "Version") or "")
   if #parts == 0 and house then
     f.code = "MARGINUP1;v=" .. version .. extra
-    f.text:SetText((total == 0 and "No gathered spots saved yet" or ("No new gathered spots since your last code (" .. total .. " saved in all)")) ..
+    f.text:SetText("No gathered spots saved yet" ..
       ". This code sets your auction house" .. (profs ~= "" and " and professions" or "") .. " on " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "|r: press " .. GOLDC .. "Ctrl+C|r and paste it under Quick upload.")
     f.box:Show()
     f.box:SetText(f.code)
     f.box:SetCursorPosition(0)
     f.box:SetFocus()
     f.box:HighlightText()
-    f.all:SetShown(total > 0)
+    f.all:Hide()
   elseif #parts == 0 then
     f.code = ""
     f.text:SetText(total == 0 and ("No gathered spots saved yet. Gather herbs or ore (in the Riverglades, Mount Hyjal or " ..
       "Shen'dralas they help most), then come back here.") or
-      ("No new gathered spots since your last code (" .. total .. " saved in all). Gather some more, or include them all."))
+      "No gathered spots saved.")
     f.box:SetText("")
     f.box:Hide()
-    f.all:SetShown(total > 0)
+    f.all:Hide()
   else
     f.code = "MARGINUP1;v=" .. version .. extra .. ";n=" .. table.concat(parts, "/")
     f.text:SetText(WHITEC .. #parts .. (#parts == 1 and " gathered spot" or " gathered spots") .. "|r" ..
-      (all and " (all saved)" or " since your last code") .. (house and ", your auction house" or "") .. (profs ~= "" and ", your professions" or "") .. ". Press " .. GOLDC .. "Ctrl+C|r to copy, then paste it at " ..
+      (house and ", your auction house" or "") .. (profs ~= "" and ", your professions" or "") .. ". Press " .. GOLDC .. "Ctrl+C|r to copy, then paste it at " ..
       GOLDC .. (MARGIN_SITE or "margintools.app") .. "/upload|r under Quick upload.")
     f.box:Show()
     f.box:SetText(f.code)
     f.box:SetCursorPosition(0)
     f.box:SetFocus()
     f.box:HighlightText()
-    f.all:SetShown(not all)
-    d.upCodeAt = newest   -- the next code starts after these
+    f.all:Hide()
   end
   f:Show()
   f:Raise()

@@ -8,6 +8,6 @@
 - **Your auction house is recognised by itself.** The first time you open the auction house on a character, Margin Tools checks the listings on its own: no button to press.
 - **Buy a whole list in a row.** After a purchase, **Buy next** appears where Confirm was, so it's one spot to click: Buy next, Confirm, Buy next, Confirm.
 - **Post from the Margin panel.** The Selling section has a **Post** button next to **Use**, so a fair price and posting are two clicks.
-- **Upload codes, no file needed.** `/margin upload` (or **Upload code** on the home screen) gives you a code with the herb and ore spots you've gathered since your last one, plus your auction house. Paste it at margintools.app/upload and your market is set on the site too.
+- **Upload codes, no file needed.** `/margin upload` (or **Upload code** on the home screen) gives you a code with your gathered herb and ore spots, your auction house and your professions. Paste it at margintools.app/upload: your spots help map new zones, and your market and professions are set on the site too.
 - Lighter: farm routes now take about a quarter of the memory and load in a millisecond.
 - Fixed: on the home screen, a long farm route name no longer runs under the Start button.
