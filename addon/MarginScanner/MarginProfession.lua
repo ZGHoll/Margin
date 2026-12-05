@@ -8,7 +8,7 @@ MarginProfession = MP
 
 local GOLD = { 0.84, 0.70, 0.42 }
 local GOLDC, GREYC, GREENC = "|cffd6b26a", "|cff9d9d9d", "|cff6bd978"
-local PANEL_W, PAD, ROW_H, MAX_ROWS = 250, 12, 16, 8
+local PANEL_W, PAD, ROW_H, MAX_ROWS = 290, 12, 16, 8
 
 local function say(t) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. t) end
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
@@ -195,9 +195,9 @@ local function build(which)
   p.sub:SetWidth(PANEL_W - 2 * PAD)
   p.sub:SetJustifyH("LEFT")
   p.best = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  p.best:SetWidth(PANEL_W - 2 * PAD - 40)
+  p.best:SetWidth(PANEL_W - 2 * PAD - 44)
   p.best:SetJustifyH("LEFT")
-  p.best:SetWordWrap(false)
+  p.best:SetWordWrap(true)   -- long recipe names wrap to a second line instead of being cut off
   p.show = CreateFrame("Button", nil, p)
   p.show:SetSize(36, 14)
   p.show.text = p.show:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -239,6 +239,8 @@ local function build(which)
     p.add:SetPoint("LEFT", p.make, "RIGHT", 10, 0)
   end
   if MarginGold and MarginGold.scale then p:SetScale(MarginGold.scale()) end
+  -- drag the corner to resize (it sizes all Margin Tools windows together, like the others); stays pinned to the window
+  if MarginGold and MarginGold.sizeGrip then MarginGold.sizeGrip(p, true) end
   local elapsed = 0
   p:SetScript("OnUpdate", function(_, dt)
     elapsed = elapsed + dt
@@ -315,7 +317,7 @@ function MP.refresh(which)
   if st.added then lines[2] = GREENC .. st.added .. "|r" end
   p.foot:SetText(table.concat(lines, "\n"))
   p.foot:ClearAllPoints()
-  p.foot:SetPoint("TOPLEFT", p.name, "BOTTOMLEFT", 0, -6 - shown * ROW_H - 4)
+  p.foot:SetPoint("TOPLEFT", p.sub, "BOTTOMLEFT", 0, -6 - shown * ROW_H - 4)   -- under the materials list
   local bestH = 0
   p.best:ClearAllPoints()
   p.best:SetPoint("TOPLEFT", p.foot, "BOTTOMLEFT", 0, -8)
