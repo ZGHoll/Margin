@@ -1,3 +1,9 @@
+## Margin Tools 1.6.1
+
+- **Your auctions** on the home screen: how many auctions this character has listed, how many were undercut at your last look, and the gold from sales waiting in the mail, with when Margin last saw them (it can only see your auctions at the auction house and mailbox).
+- Settings moved to a **Settings** button in the home screen's title bar; it opens the settings window beside the home screen.
+- Your auction house in the title bar now lines up with the Margin Tools title.
+
 ## Margin Tools 1.6.0
 
 Buy, craft, sell, collect: the whole loop in one addon.

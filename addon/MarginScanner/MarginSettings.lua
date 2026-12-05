@@ -1,5 +1,5 @@
 -- Margin Tools: the settings window. Every on/off in one place, grouped by where you use it; each switch works at once
--- (no save button) and the slash commands keep working. Opens from "ALL SETTINGS" on the home screen's Settings tile,
+-- (no save button) and the slash commands keep working. Opens from the Settings button in the home screen's title bar,
 -- /margin settings, or the game's Options > AddOns > Margin Tools.
 MarginSettings = MarginSettings or {}
 local MS = MarginSettings
@@ -8,7 +8,7 @@ local GOLD = { 0.84, 0.70, 0.42 }
 local GREY = { 0.61, 0.64, 0.72 }
 local NAVY = { 0.055, 0.082, 0.137 }
 local LINE = { 0.17, 0.23, 0.36 }
-local W, PAD = 300, 12
+local W, PAD = 316, 14
 
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
 local function running() return MarginRoute and MarginRoute.running and MarginRoute.running() end
@@ -246,16 +246,16 @@ local function build()
     if MARGIN_TITLE_FONT then head:SetFont(MARGIN_TITLE_FONT, 10, "") end
     head:SetPoint("TOPLEFT", PAD, y)
     head:SetText(group[1])
-    y = y - 16
+    y = y - 19
     for _, spec in ipairs(group[2]) do
       local r = { spec = spec }
-      local h = spec.hint and 26 or 18
+      local h = spec.hint and 29 or 21   -- a little air between rows
       r.label = fs(f, 11)
       r.label:SetPoint("TOPLEFT", PAD, y - 2)
       r.label:SetText(spec.label)
       if spec.hint then
         r.hint = fs(f, 9.5, GREY)
-        r.hint:SetPoint("TOPLEFT", r.label, "BOTTOMLEFT", 0, -1)
+        r.hint:SetPoint("TOPLEFT", r.label, "BOTTOMLEFT", 0, -2)
         r.hint:SetText(spec.hint)
       end
       local function changed() local d = gdb() if d then MS.refresh() end end
@@ -298,7 +298,7 @@ local function build()
       f.rows[#f.rows + 1] = r
       y = y - h
     end
-    y = y - 6
+    y = y - 9
   end
   local foot = tex(f, LINE, 1)
   foot:SetHeight(1)

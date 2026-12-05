@@ -30,4 +30,16 @@ check("code carries crafting professions only", W.box.text:find(";p=Tailoring:17
 d.nodes = {}
 MarginHome.uploadCode()
 check("no spots: code still sets the house", W.box.text:find(";h=1:113", 1, true) ~= nil and not W.box.text:find(";n=", 1, true) and W.box.shown, W.box.text)
+-- Your auctions tile (replaces the settings list; settings are behind the title bar's Settings button)
+check("settings button in the title bar", MarginToolsHome.cog ~= nil)
+check("no visits yet: tile explains", tostring(T.auctions.lines[1].text):find("Nothing seen yet") ~= nil, T.auctions.lines[1].text)
+local who = (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "")
+d.myAuctions = { [who] = { listed = 12, under = 3, checked = 5, items = 5, sold = 0, at = time() - 600, mail = 26700, mailAt = time() - 60 } }
+MarginHome.refresh()
+check("listed and undercut", tostring(T.auctions.lines[1].text):find("12 listed") and tostring(T.auctions.lines[1].text):find("3 undercut") ~= nil, T.auctions.lines[1].text)
+check("gold waiting in the mail", tostring(T.auctions.lines[2].text):find("waiting in the mail") ~= nil, T.auctions.lines[2].text)
+check("when it was seen", tostring(T.auctions.lines[3].text):find("10 min ago") ~= nil, T.auctions.lines[3].text)
+d.myAuctions[who].under, d.myAuctions[who].mail = 0, 0
+MarginHome.refresh()
+check("all checked, none undercut", tostring(T.auctions.lines[1].text):find("none undercut") ~= nil, T.auctions.lines[1].text)
 done()

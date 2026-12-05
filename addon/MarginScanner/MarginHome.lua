@@ -187,49 +187,10 @@ local function buildHelp(parent)
   return t
 end
 
--- Settings: each line is a clickable ON/OFF switch.
-local SETTINGS = {
-  { "Floating route arrow", function(d) return d.arrow ~= false end, function(d, v) d.arrow = v if MarginRoute and MarginRoute.running() then MarginRoute.arrowCommand(v and "on" or "off") end end },
-  { "Record node positions", function(d) return d.nodeLog ~= false end, function(d, v) d.nodeLog = v end },
-  { "Count dungeon loot", function(d) return d.sources.dungeon end, function(d, v) d.sources.dungeon = v end },
-  { "Count quest rewards", function(d) return d.sources.quest end, function(d, v) d.sources.quest = v end },
-  { "Class in dungeon runs", function(d) return d.recordClass ~= false end, function(d, v) d.recordClass = v end },
-  { "Today's best in chat at login", function(d) return d.bestChat ~= false end, function(d, v) d.bestChat = v end },
-  { "Minimap button", function(d) return d.minimap ~= false end, function(d, v) d.minimap = v if MarginMinimap then MarginMinimap.refresh() end end },
-  { "Disenchant value on tooltips", function(d) return d.deTooltip ~= false end, function(d, v) d.deTooltip = v end },
-}
-
-local function buildSettings(parent)
-  local t = tile(parent, 1, 2, "SETTINGS")
-  -- Everything else (tooltips, auction house, professions, sparkle, window size...) is in the settings window.
-  t.all = CreateFrame("Button", nil, t)
-  t.all:SetSize(90, 14)
-  t.all:SetPoint("TOPRIGHT", -10, -8)
-  t.all.text = fontString(t.all, "GameFontHighlightSmall", 10, GOLD)
-  t.all.text:SetPoint("RIGHT")
-  t.all.text:SetJustifyH("RIGHT")
-  t.all.text:SetText("ALL SETTINGS >")
-  t.all:SetScript("OnClick", function() if MarginSettings then MarginSettings.open(frame) end end)
-  t.all:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 1, 1) end)
-  t.all:SetScript("OnLeave", function(self) self.text:SetTextColor(GOLD[1], GOLD[2], GOLD[3]) end)
-  t.switches = {}
-  for i, s in ipairs(SETTINGS) do
-    local b = CreateFrame("Button", nil, t)
-    b:SetSize(TILE_W - 20, 13)
-    b:SetPoint("TOPLEFT", 10, -14 - i * 13)   -- 8 switches fit the tile
-    b.name = fontString(b, "GameFontHighlightSmall", 11)
-    b.name:SetPoint("LEFT")
-    b.name:SetText(s[1])
-    b.state = fontString(b, "GameFontNormalSmall", 11)
-    b.state:SetPoint("RIGHT")
-    b:SetScript("OnClick", function()
-      local d = gdb()
-      if d then s[3](d, not s[2](d)) HOME.refresh() if MarginSettings then MarginSettings.refresh() end end
-    end)
-    b:SetScript("OnEnter", function(self) self.name:SetTextColor(1, 1, 1) end)
-    b:SetScript("OnLeave", function(self) self.name:SetTextColor(0.92, 0.91, 0.87) end)
-    t.switches[i] = b
-  end
+-- Your auctions: this character's listings, undercuts and sales waiting in the mail, from the last visit to the
+-- auction house and mailbox (MarginUndercut.snapshot). Settings moved to the cog in the title bar.
+local function buildAuctions(parent)
+  local t = tile(parent, 1, 2, "YOUR AUCTIONS")
   return t
 end
 
@@ -563,15 +524,44 @@ local function refreshHelp(t)
   })
 end
 
-local function refreshSettings(t)
-  local d = gdb()
-  if not d then return end
-  for i, s in ipairs(SETTINGS) do
-    local on = s[2](d) and true or false
-    t.switches[i].state:SetText(on and "ON" or "OFF")
-    if on then t.switches[i].state:SetTextColor(GREEN[1], GREEN[2], GREEN[3])
-    else t.switches[i].state:SetTextColor(GREY[1], GREY[2], GREY[3]) end
+local function ago(at)
+  local m = math.floor((time() - (at or 0)) / 60)
+  if m < 2 then return "just now" elseif m < 60 then return m .. " min ago"
+  elseif m < 1440 then return math.floor(m / 60) .. " h ago" else return math.floor(m / 1440) .. " d ago" end
+end
+local function refreshAuctions(t)
+  local s = MarginUndercut and MarginUndercut.snapshot and MarginUndercut.snapshot()
+  local coins = G() and G().coins
+  local function money(c) return coins and coins(c, true) or tostring(c) end
+  if not (s and (s.at or s.mailAt)) then
+    setLines(t, {
+      "Nothing seen yet on this character.",
+      GREYC .. "Open the Auctions tab to check for undercuts.|r",
+      GREYC .. "Visit a mailbox to add up your sales.|r",
+    })
+    t.note:SetText("")
+    return
   end
+  local lines = {}
+  if s.at then
+    if (s.listed or 0) == 0 then
+      lines[#lines + 1] = "No auctions listed."
+    else
+      local under = (s.under or 0) > 0 and (" \194\183 |cffe57b6b" .. s.under .. " undercut|r")
+        or ((s.checked or 0) >= (s.items or 0) and (" \194\183 " .. GREENC .. "none undercut|r") or "")
+      lines[#lines + 1] = s.listed .. " listed" .. under
+    end
+  end
+  local mail = (s.mail or 0) > 0 and (GREENC .. "+" .. money(s.mail) .. "|r waiting in the mail")
+    or ((s.sold or 0) > 0 and (s.sold .. (s.sold == 1 and " sale" or " sales") .. " on the way to your mail")) or nil
+  lines[#lines + 1] = mail or (GREYC .. "No sales waiting in the mail.|r")
+  local seen = {}
+  if s.at then seen[#seen + 1] = "auction house " .. ago(s.at) end
+  if s.mailAt then seen[#seen + 1] = "mailbox " .. ago(s.mailAt) end
+  lines[#lines + 1] = GREYC .. "Seen at the " .. table.concat(seen, ", ") .. "|r"
+  if (s.under or 0) > 0 then lines[#lines + 1] = GREYC .. "Cancel and relist them on the Auctions tab.|r" end
+  setLines(t, lines)
+  t.note:SetText("")
 end
 
 -- Once a second only the gold numbers change; the other tiles redraw when their data does (shown, a click, zone,
@@ -595,7 +585,7 @@ local function fullRefresh()
     refreshRuns(tiles.runs)
     refreshShop(tiles.shop)
     refreshHelp(tiles.help)
-    refreshSettings(tiles.settings)
+    refreshAuctions(tiles.auctions)
   end)
   if not ok and d and d.debug then say("home screen: " .. tostring(err)) end
 end
@@ -622,11 +612,16 @@ local function build()
   f.title:SetText("MARGIN TOOLS")
   f.close = MarginUI.close(f)
   f.close:SetPoint("TOPRIGHT", -8, -10)
+  -- Settings live behind this button (the settings window opens beside the home screen).
+  f.cog = button(f, "|TInterface\\Buttons\\UI-OptionsButton:12:12:0:0|t Settings", function()
+    if MarginSettings then MarginSettings.open(f) end
+  end)
+  f.cog:SetPoint("RIGHT", f.close, "LEFT", -8, 0)
   f.date = fontString(f, "GameFontHighlightSmall", 11)
-  f.date:SetPoint("RIGHT", f.close, "LEFT", -8, 0)
+  f.date:SetPoint("RIGHT", f.cog, "LEFT", -10, 0)
   -- Your auction house, next to the name: click it to change.
   f.chip = button(f, "", function() HOME.pickHouse() end)
-  f.chip:SetPoint("LEFT", f.title, "RIGHT", 12, 0)
+  f.chip:SetPoint("LEFT", f.title, "RIGHT", 12, 2)   -- +2: level with the capitals (the title font has room below for descenders)
   f.chip:SetScript("OnLeave", nil)
   f.chip:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
@@ -645,7 +640,7 @@ local function build()
   tiles = {
     best = buildBest(f),
     gold = buildGold(f), routes = buildRoutes(f), runs = buildRuns(f),
-    shop = buildShop(f), help = buildHelp(f), settings = buildSettings(f),
+    shop = buildShop(f), help = buildHelp(f), auctions = buildAuctions(f),
   }
   local elapsed, full = 0, 0
   f:SetScript("OnUpdate", function(_, dt)
