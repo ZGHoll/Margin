@@ -690,7 +690,7 @@
     gathering: { title: "Gathering prices in WoW: Forever",
       text: "What herbs, ore, leather and cloth are worth right now, whether to sell them raw or refine them first, and what your farming session earned per hour." },
     routes: { title: "Farm routes in WoW: Forever",
-      text: "Herb and ore loops for 38 zones, ranked by gold per hour at your auction house. Follow them in game with Margin Tools: a gold arrow from area to area, on your minimap and world map." },
+      text: "Herb and ore loops for each zone, ranked by gold per hour at your auction house. Follow them in game with Margin Tools: a gold arrow from area to area, on your minimap and world map." },
     disenchant: { title: "Disenchant or sell in WoW: Forever",
       text: "Compare an item's vendor price, auction price and disenchant value at your auction house, and spot gear listed for less than it disenchants into." },
     dungeons: { title: "Most profitable dungeons in WoW: Forever",
@@ -2658,6 +2658,15 @@
       document.title = "Margin - " + info.title;
       $("title").textContent = info.title;
       $("heroText").textContent = info.text;
+      if (activeSection === "routes") {
+        // The real number of zones with a route (Margin's own plus players'), not a number written into the page.
+        loadRoutes().then(function (rd) {
+          var zones = {};
+          ((rd && rd.routes) || []).forEach(function (r) { zones[r.zone] = true; });
+          var n = Object.keys(zones).length;
+          if (n && activeSection === "routes") $("heroText").textContent = info.text.replace("each zone", n + " zones");
+        });
+      }
       if (activeSection === "gathering") renderGather(s);
       if (activeSection === "routes") renderRoutes(s);
       if (activeSection === "flips") renderFlips(s);
