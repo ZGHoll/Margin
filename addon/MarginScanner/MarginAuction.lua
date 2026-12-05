@@ -606,13 +606,13 @@ function MA.refresh()
     local worth, n = 0, 0
     for _, e in ipairs(list) do if not e.cheap and not MA.bags.skipped[e.id] then worth = worth + e.value n = n + 1 end end
     if #list > 0 then
-      bs.label:SetText("SELL YOUR BAGS \194\183 " .. n .. " WORTH POSTING" .. (worth > 0 and (" \194\183 ~" .. plainCoins(worth * 0.95):upper()) or ""))
+      bs.label:SetText("SELL YOUR BAGS \194\183 " .. n .. " WORTH POSTING" .. (worth > 0 and (" \194\183 ABOUT " .. plainCoins(worth * 0.95):upper()) or ""))   -- (no ~ in the heading font)
       local lines = {}
       for i, e in ipairs(list) do
         if i > 6 then lines[#lines + 1] = GREYC .. "+ " .. (#list - 6) .. " more|r" break end
         local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(e.id) or ("Item " .. e.id)
         local line = name .. " \195\151" .. e.count .. "  " .. coins(e.each) .. " each"
-        if e == cur then line = GOLDC .. "\226\150\182|r " .. line
+        if e == cur then line = GOLDC .. ">|r " .. line   -- (the game font has no arrow symbol)
         elseif MA.bags.skipped[e.id] then line = GREYC .. line .. " (skipped)|r"
         elseif e.cheap then line = GREYC .. line .. " \194\183 skip?|r" end
         lines[#lines + 1] = line
