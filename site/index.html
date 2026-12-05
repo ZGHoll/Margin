@@ -98,13 +98,9 @@
   .status.stale .dot { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
   #errors { max-width: 760px; margin: 12px auto 0; padding: 10px 14px; border: 1px solid rgba(232, 180, 90, 0.5); border-radius: 8px; color: var(--warn); background: rgba(232, 180, 90, 0.07); font-size: 0.88rem; }
 
-  .syncnote { display: inline-flex; align-items: center; gap: 5px; font-size: 0.76rem; color: var(--muted); margin-top: -4px; }
-  .syncnote[hidden] { display: none; }
-  .hero-meta { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; margin-top: 18px; }
-  .howlink { display: inline-flex; align-items: center; gap: 8px; font-size: 1rem; font-weight: 600; text-decoration: none; color: #1a1405;
-    background: linear-gradient(180deg, var(--gold-hi), var(--gold)); border: 1px solid var(--gold); border-radius: 999px; padding: 9px 20px; box-shadow: 0 4px 16px rgba(214, 178, 106, 0.2); }
-  .howlink:hover, .howlink:focus-visible { filter: brightness(1.08); outline: none; box-shadow: 0 4px 22px rgba(214, 178, 106, 0.35); }
-  :root[data-theme="light"] .howlink { color: #fffdf6; background: var(--gold); }
+  .hero-meta { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 16px; margin-top: 16px; }
+  .howlink { font-size: 0.9rem; color: var(--gold-hi); text-decoration: underline; text-underline-offset: 3px; }
+  .howlink:hover, .howlink:focus-visible { color: var(--gold); outline: none; }
 
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; border-bottom: 1px solid var(--line); margin-bottom: 16px; scrollbar-width: thin; }
@@ -339,15 +335,14 @@
   .about-grid p { margin: 0 0 8px; }
   .about-grid ul { margin: 0; padding-left: 18px; }
   .about-grid li { margin-bottom: 5px; }
-  .promo { position: relative; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; max-width: 860px; margin: 18px auto 0; padding: 12px 44px 12px 16px;
+  .promo { position: relative; display: flex; align-items: center; gap: 14px; max-width: 880px; margin: 14px auto 0; padding: 8px 44px 8px 14px;
     text-align: left; border: 1px solid var(--gold); border-radius: 12px; background: linear-gradient(90deg, rgba(214, 178, 106, 0.14), rgba(135, 152, 255, 0.08)); }
   .promo[hidden] { display: none; }
-  .promo > svg { width: 28px; height: 28px; color: var(--gold-hi); flex: none; }
-  .hero .promo p { margin: 0; flex: 1 1 280px; max-width: none; color: var(--body2); font-size: 0.92rem; }
+  .hero .promo p { margin: 0; flex: 1 1 auto; max-width: none; color: var(--muted); font-size: 0.86rem; }
+  .promo-get { flex: none; font-size: 0.88rem; font-weight: 600; color: var(--gold-hi); text-decoration: underline; text-underline-offset: 3px; }
   .promo b { color: var(--gold-hi); }
   .promo-actions { display: flex; align-items: center; gap: 14px; }
   .promo .navbtn { text-decoration: none; }
-  @media (max-width: 760px) { .promo > svg { display: none; } }
   .promo-x { position: absolute; top: 6px; right: 8px; width: 30px; height: 30px; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 1.3rem; line-height: 1; cursor: pointer; }
   .promo-x:hover, .promo-x:focus-visible { color: var(--gold-hi); background: rgba(214, 178, 106, 0.12); outline: none; }
   .about-grid .panel.wide { grid-column: 1 / -1; border-color: var(--gold-lo); }
@@ -430,17 +425,6 @@
   .routejump > span:nth-of-type(1) { flex: 1; min-width: 200px; }
   .routejump b { color: var(--text); }
   .routejump .rj-go { font-weight: 700; color: var(--gold-hi); white-space: nowrap; }
-  .mapstrip { max-width: 860px; margin: 14px auto 0; text-align: left; box-sizing: border-box; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 16px; border: 1px solid rgba(143, 214, 255, 0.35); border-radius: 12px; background: linear-gradient(180deg, rgba(143, 214, 255, 0.07), rgba(143, 214, 255, 0.02)); }
-  .mapstrip[hidden] { display: none; }
-  .mapstrip > svg { width: 26px; height: 26px; color: #8fd6ff; flex: none; }
-  .mapstrip .ms-text { flex: 1; min-width: 240px; }
-  .mapstrip .ms-text b { color: var(--text); }
-  .mapstrip .ms-text p { margin: 0; font-size: 0.9rem; color: var(--muted); }
-  .ms-zones { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; }
-  .ms-z { font-size: 0.78rem; color: var(--text); min-width: 120px; }
-  .ms-z .hm-bar { margin-top: 4px; width: 120px; }
-  .ms-z small { color: var(--muted); }
-  @media (max-width: 560px) { .mapstrip > svg { display: none; } }
   .helpmap { margin-top: 18px; }
   .helpmap h3 { margin: 0 0 4px; font: 700 1.05rem var(--serif); letter-spacing: 0.06em; color: var(--gold-hi); }
   .helpmap .lead { margin: 0 0 14px; }
@@ -580,25 +564,14 @@
     <p id="heroText"><b>Margin</b> - crafting profits for WoW: Forever. Your hourly guide to the most profitable crafts. Pick a profession and your auction house, and the best recipes rise to the top.</p>
     <div class="hero-meta">
       <div id="updatedBox" class="status"><span class="dot"></span><span id="updated">Loading prices...</span></div>
-      <span class="syncnote" id="syncNote" hidden title="Prices are fetched about 3 minutes after Blizzard publishes each hourly auction snapshot."><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Synced 3 min after Blizzard</span>
-      <a class="howlink" href="#about">How it works <span aria-hidden="true">&darr;</span></a>
+      <a class="howlink" href="#about">How it works</a>
     </div>
     <p class="best" id="bestNow" hidden></p>
     <div id="errors" hidden></div>
     <div class="promo" id="addonPromo" hidden>
-      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="19" r="10"/><circle cx="13" cy="19" r="5.5"/><circle cx="13" cy="19" r="1.6" fill="currentColor" stroke="none"/><path d="M13 19 27 5"/><path d="M22.5 2.5v7h7"/></svg>
-      <p><b>Margin Tools addon.</b> Shopping lists at the auction house, profit in your profession window, farm routes and gold per hour, all at Margin's prices.</p>
-      <div class="promo-actions">
-        <a class="navbtn primary" href="https://www.curseforge.com/wow/addons/margintools" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Get it on CurseForge</a>
-        <a class="navbtn" href="upload.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Upload a scan</a>
-      </div>
+      <p><b>Margin Tools</b> brings Margin into the game: shopping lists, profit per craft, farm routes and gold per hour.</p>
+      <a class="promo-get" href="https://www.curseforge.com/wow/addons/margintools" target="_blank" rel="noopener noreferrer">Get it</a>
       <button type="button" class="promo-x" id="addonPromoClose" aria-label="Hide this message">&times;</button>
-    </div>
-    <div class="mapstrip" id="mapStrip" hidden>
-      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l8-3 10 3 8-3v19l-8 3-10-3-8 3z"/><path d="M11 5v19M21 8v19"/></svg>
-      <div class="ms-text"><p><b>Help us map the new zones.</b> <span id="mapStripNames">Riverglades, Mount Hyjal and Shen'dralas</span> have no farm routes yet. Gather there with Margin Tools and upload your file: each zone gets a route once players record about 40 spawn spots.</p>
-        <div class="ms-zones" id="mapStripZones"></div></div>
-      <a class="navbtn" href="#routesWrap" id="mapStripAll">See all zones</a>
     </div>
   </section>
 

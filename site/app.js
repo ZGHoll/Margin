@@ -690,7 +690,7 @@
     gathering: { title: "Gathering prices in WoW: Forever",
       text: "What herbs, ore, leather and cloth are worth right now, whether to sell them raw or refine them first, and what your farming session earned per hour." },
     routes: { title: "Farm routes in WoW: Forever",
-      text: "Herb and ore loops for each zone, ranked by gold per hour at your auction house. Follow them in game with Margin Tools: a gold arrow from area to area, on your minimap and world map." },
+      text: "Herb and ore loops for each zone, ranked by gold per hour at your auction house. Follow them in game with Margin Tools." },
     disenchant: { title: "Disenchant or sell in WoW: Forever",
       text: "Compare an item's vendor price, auction price and disenchant value at your auction house, and spot gear listed for less than it disenchants into." },
     dungeons: { title: "Most profitable dungeons in WoW: Forever",
@@ -2685,51 +2685,6 @@
   }
 
 
-  // Homepage strip: "Help us map the new zones", with each new zone's progress (mapping.json). Hidden once every
-  // new zone has its routes, or when there's no mapping data.
-  function showMapStrip() {
-    var box = $("mapStrip");
-    if (!box) return;
-    freshJson("mapping.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
-      .then(function (m) {
-        if (!m) return;
-        var need = m.need || 40;
-        var zones = (m.zones || []).filter(function (z) {
-          return z["new"] && Object.keys(z.needs).some(function (p) { return !z.needs[p].route; });
-        });
-        if (!zones.length) return;
-        var list = $("mapStripZones");
-        list.textContent = "";
-        zones.forEach(function (z) {
-          var profs = Object.keys(z.needs);
-          var spots = profs.reduce(function (a, p) { return a + z.needs[p].spots; }, 0);
-          var goal = need * profs.length;
-          var item = el("div", null, "ms-z");
-          item.appendChild(document.createTextNode(z.name + " "));
-          item.appendChild(el("small", Math.min(spots, goal) + "/" + goal));
-          var bar = el("div", null, "hm-bar"), fill = el("i");
-          fill.style.width = Math.min(100, spots / goal * 100) + "%";
-          bar.appendChild(fill);
-          item.appendChild(bar);
-          list.appendChild(item);
-        });
-        $("mapStripNames").textContent = zones.map(function (z) { return z.name; }).join(zones.length === 2 ? " and " : ", ")
-          .replace(/, ([^,]*)$/, " and $1");
-        $("mapStripAll").onclick = function (e) {
-          e.preventDefault();
-          var g = document.querySelector('[data-section="routes"]');
-          if (g) g.click();
-          var tries = 0;
-          (function scroll() {
-            var card = document.querySelector(".helpmap");
-            if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
-            else if (tries++ < 20) setTimeout(scroll, 150);
-          })();
-        };
-        box.hidden = false;
-      });
-  }
-
   function init() {
     var saved = loadSettings();
     var hash = readHash();
@@ -2826,7 +2781,6 @@
       $("addonPromo").hidden = true;
       try { localStorage.setItem("margin-hide-tools-promo", "1"); } catch (e) { /* ignore */ }
     });
-    showMapStrip();
     if ($("routeJump")) $("routeJump").addEventListener("click", function (e) {
       var b = document.querySelector('[data-section="routes"]');
       if (b) { e.preventDefault(); b.click(); window.scrollTo({ top: 0, behavior: "smooth" }); }
@@ -2957,10 +2911,12 @@
 
     var updated = new Date(data.updated);
     var ageHours = (Date.now() - updated.getTime()) / 3600000;
-    $("updated").textContent = "Last updated " + updated.toLocaleString() + " (" + agoText(Date.now() - updated.getTime()) + ")" +
+    var sameDay = updated.toDateString() === new Date().toDateString();
+    $("updated").textContent = "Updated " + (sameDay ? "" : updated.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + ", ") +
+      updated.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) + " \u00b7 " + agoText(Date.now() - updated.getTime()) +
       (ageHours > 4 ? " - this data is " + Math.round(ageHours) + " hours old, so the hourly update may have stopped." : "");
     if (ageHours > 4) $("updatedBox").className = "status stale";
-    else if ($("syncNote")) $("syncNote").hidden = false;   // only claim fresh data when it is
+    else $("updatedBox").title = "Synced about 3 minutes after Blizzard publishes each hourly auction snapshot.";   // only claim fresh data when it is
     if (data.errors && data.errors.length) {
       var errBox = $("errors");
       errBox.textContent = "Some data could not be loaded and is missing from this page: " + data.errors.join(" | ");
