@@ -591,7 +591,7 @@
     <div id="errors" hidden></div>
     <div class="promo" id="addonPromo" hidden>
       <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="19" r="10"/><circle cx="13" cy="19" r="5.5"/><circle cx="13" cy="19" r="1.6" fill="currentColor" stroke="none"/><path d="M13 19 27 5"/><path d="M22.5 2.5v7h7"/></svg>
-      <p><b>New: Margin Tools addon.</b> Track your gold per hour while you farm, valued at Margin's prices, and help keep those prices accurate.</p>
+      <p><b>Margin Tools addon.</b> Shopping lists at the auction house, profit in your profession window, farm routes and gold per hour, all at Margin's prices.</p>
       <div class="promo-actions">
         <a class="navbtn primary" href="https://www.curseforge.com/wow/addons/margintools" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Get it on CurseForge</a>
         <a class="navbtn" href="upload.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Upload a scan</a>
@@ -852,9 +852,11 @@
         <ul>
           <li><b>Crafting:</b> every recipe ranked by profit, with the skill it needs and where to learn it, plus a shopping list, craft vs buy, raid consumables and a leveling helper.</li>
           <li><b>Gathering:</b> what herbs, ore, leather and cloth are worth, whether refining pays, and a gold-per-hour calculator for your farming sessions.</li>
+          <li><b>Routes:</b> herb and ore loops for each zone, ranked by gold per hour, with maps. Margin Tools follows them in game with a gold arrow.</li>
           <li><b>Flips:</b> listings priced below what a vendor pays, and listings far below their normal price, to buy low and sell again.</li>
           <li><b>Dungeons:</b> what a full clear of each dungeon is worth at your auction house, roughly how much gold per hour that makes, and the best solo farms.</li>
-          <li><b>Margin Tools:</b> a free addon that tracks your gold per hour while you gather, skin, fish or farm mobs. Its scans also keep Margin's prices accurate for everyone.</li>
+          <li><b>Disenchant:</b> whether an item is worth more sold or disenchanted, and gear listed for less than it disenchants into.</li>
+          <li><b>Margin Tools:</b> the free addon that brings Margin into the game: shopping lists at the auction house, profit in your profession window, farm routes, and your gold per hour and gold ledger. Its uploads also keep Margin's prices accurate for everyone.</li>
         </ul>
         <p>Pick your auction house at the top of the page. Everything else updates on its own.</p>
         <p>It's a free community tool, built and kept running by Suln.</p>
@@ -881,17 +883,17 @@
         <h2>Help keep Margin accurate</h2>
         <div class="addon-cols">
           <div>
-            <p>Blizzard's web data gets some vendor prices wrong for WoW Forever. <b>Margin Tools</b> is a small free addon that reads item details straight from your game, the same numbers your tooltips show. It also tracks your gold per hour while you farm.</p>
-            <p>It also records the skill level each recipe needs (from profession trainers) and what your disenchants give. <b>Upload your scan</b> and Margin's crafting and flip lists use real in-game numbers, for you and everyone else.</p>
+            <p><b>Margin Tools</b> is Margin's free addon. Buy a whole shopping list at the auction house, see profit per craft in your profession window, sell your bags at fair prices, follow farm routes with a gold arrow, and track your gold per hour and where your gold comes from.</p>
+            <p>It also records where you gather, your dungeon runs and disenchants, and real in-game prices. <b>Upload it</b> and Margin's routes, dungeons and price lists get more accurate, for you and everyone else.</p>
             <p class="hint">No internet access, nothing sent anywhere: it only saves a file on your PC. After a Forever patch it scans again by itself.</p>
           </div>
           <div>
             <ol class="addon-steps">
               <li><span>Install <a href="https://www.curseforge.com/wow/addons/margintools" target="_blank" rel="noopener noreferrer">Margin Tools from CurseForge</a>.</span></li>
-              <li><span>In game, type <b>/margin scan</b>. It takes a few minutes, and you can keep playing.</span></li>
-              <li><span>When it says "Scan finished", type <b>/reload</b>.</span></li>
-              <li><span><a href="upload.html">Upload MarginScanner.lua</a> from your SavedVariables folder.</span></li>
+              <li><span>In game, type <b>/margin upload</b> and press <b>Ctrl+C</b> to copy the code.</span></li>
+              <li><span>Paste it on the <a href="upload.html">upload page</a>. That's it.</span></li>
             </ol>
+            <p class="hint">After a Forever patch, a full scan helps most: <b>/margin scan</b>, then <b>/reload</b>, then upload MarginScanner.lua on the same page.</p>
           </div>
         </div>
         <div class="addon-actions">
