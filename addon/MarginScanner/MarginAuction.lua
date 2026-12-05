@@ -91,6 +91,8 @@ end
 local strip, dismissed = nil, {}
 local tags = {}   -- Buy list row -> { tag, glow } (deal tags)
 
+-- set text only when it changes (MarginUI.setText)
+local function setT(fs, t) if MarginUI then MarginUI.setText(fs, t) else fs:SetText(t) end end
 local function goldButton(parent, label, onClick, outline)
   local b = CreateFrame("Button", nil, parent)
   b:SetHeight(22)
@@ -108,6 +110,16 @@ local function goldButton(parent, label, onClick, outline)
     local ok = pcall(function() bg:SetGradient("VERTICAL", CreateColor(0.78, 0.60, 0.28, 1), CreateColor(0.95, 0.83, 0.52, 1)) end)
     if not ok then bg:SetColorTexture(0.88, 0.72, 0.40, 1) end
   end
+  -- slightly rounded corners (MarginUI): the same colours and gradient on a rounded shape
+  if MarginUI and MarginUI.roundTexture(edge, 4) then
+    if outline then edge:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 0.7) else edge:SetVertexColor(0.95, 0.86, 0.6, 1) end
+    MarginUI.roundTexture(bg, 4)
+    if outline then bg:SetVertexColor(0.05, 0.08, 0.14, 1)
+    else
+      local ok = pcall(function() bg:SetGradient("VERTICAL", CreateColor(0.78, 0.60, 0.28, 1), CreateColor(0.95, 0.83, 0.52, 1)) end)
+      if not ok then bg:SetVertexColor(0.88, 0.72, 0.40, 1) end
+    end
+  end
   b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   b.text:SetPoint("CENTER", 0, 0)
   if outline then b.text:SetTextColor(0.95, 0.86, 0.6) else b.text:SetTextColor(0.06, 0.04, 0.01) b.text:SetShadowOffset(0, 0) end
@@ -120,7 +132,10 @@ local function goldButton(parent, label, onClick, outline)
   local hi = b:CreateTexture(nil, "HIGHLIGHT")
   hi:SetAllPoints()
   hi:SetColorTexture(1, 1, 1, 0.15)
-  b:SetScript("OnClick", onClick)
+  if MarginUI then MarginUI.roundTexture(hi, 4, 1, 1, 1, 0.15) end
+  -- every click redraws the panel at once, so the button's result shows on the next frame, not the next tick
+  b:SetScript("OnClick", function(...) onClick(...) if MA.redraw then MA.redraw() end end)
+  if MarginUI then MarginUI.press(b, b.text, bg) end
   return b
 end
 MA.goldButton = goldButton
@@ -160,6 +175,7 @@ local function buildStrip()
   bg:SetPoint("TOPLEFT", 1, -1)
   bg:SetPoint("BOTTOMRIGHT", -1, 1)
   bg:SetColorTexture(0.06, 0.09, 0.16, 0.97)
+  if MarginUI and MarginUI.roundTexture(edge, 6, GOLD[1], GOLD[2], GOLD[3], 1) then MarginUI.roundTexture(bg, 6, 0.06, 0.09, 0.16, 0.97) end
   local icon = s:CreateTexture(nil, "ARTWORK")
   icon:SetTexture(MEDIA .. "Icon")
   icon:SetSize(24, 24)
@@ -207,6 +223,7 @@ local function buildStrip()
   pbg:SetPoint("TOPLEFT", 1, -1)
   pbg:SetPoint("BOTTOMRIGHT", -1, 1)
   pbg:SetColorTexture(0.06, 0.09, 0.16, 0.97)
+  if MarginUI and MarginUI.roundTexture(pedge, 6, GOLD[1], GOLD[2], GOLD[3], 1) then MarginUI.roundTexture(pbg, 6, 0.06, 0.09, 0.16, 0.97) end
   pw.label = pw:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   pw.label:SetPoint("TOPLEFT", PAD, -9)
   if MARGIN_TITLE_FONT then pw.label:SetFont(MARGIN_TITLE_FONT, 9, "") end
@@ -226,7 +243,7 @@ local function buildStrip()
     elseif text ~= "" then
       shopErr = "That isn't a Margin list. Copy it again with Send to Margin Tools."
     end
-    MA.refresh()
+    MA.redraw()
   end
   s.shopBox = CreateFrame("EditBox", nil, pw, "InputBoxTemplate")
   s.shopBox:SetSize(PANEL_W - 2 * PAD - 66, 20)
@@ -235,7 +252,7 @@ local function buildStrip()
   s.shopBox:SetMaxLetters(0)
   s.shopBox:SetScript("OnEnterPressed", addPasted)
   s.shopBox:SetScript("OnEscapePressed", function(b) b:ClearFocus() end)
-  s.shopBox:SetScript("OnTextChanged", function(_, user) if user and shopErr then shopErr = nil MA.refresh() end end)
+  s.shopBox:SetScript("OnTextChanged", function(_, user) if user and shopErr then shopErr = nil MA.redraw() end end)
   s.shopAdd = goldButton(pw, "Add", addPasted)
   s.shopAdd:SetHeight(20)
   s.shopAdd:SetPoint("LEFT", s.shopBox, "RIGHT", 8, 0)
@@ -426,18 +443,18 @@ function MA.refresh()
   local houseWant = {}
   if state == "differs" then
     local d = gdb()
-    hs.body:SetText("This looks like " .. GOLDC .. houseName(house) .. "|r.\n" .. GREYC .. "Margin is using " ..
+    setT(hs.body, "This looks like " .. GOLDC .. houseName(house) .. "|r.\n" .. GREYC .. "Margin is using " ..
       houseName(d.house) .. ".|r")
     sectionButtons[hs] = { s.yes, s.no }
     houseWant[s.yes], houseWant[s.no] = true, true
   elseif state == "confirmed" then
-    hs.body:SetText("|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14:0:-1|t " .. GOLDC .. houseName(house) .. "|r\n" .. GREYC ..
+    setT(hs.body, "|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14:0:-1|t " .. GOLDC .. houseName(house) .. "|r\n" .. GREYC ..
       (MarginHouse.how == "server" and "Recognised from uploads." or MarginHouse.how == "saved" and "Recognised on an earlier visit." or "Recognised from its listings.") .. "|r")
   elseif state == "using" then
-    hs.body:SetText(GOLDC .. houseName(house) .. "|r\n" .. GREYC .. (autoCheck.checking and "Checking it against the listings..." or "Not confirmed yet. Check it with one click:") .. "|r")
+    setT(hs.body, GOLDC .. houseName(house) .. "|r\n" .. GREYC .. (autoCheck.checking and "Checking it against the listings..." or "Not confirmed yet. Check it with one click:") .. "|r")
     sectionButtons[hs] = { s.checks[1], s.checks[2] }
   else
-    hs.body:SetText(GREYC .. (autoCheck.checking and "Checking which auction house this is..." or "Check which auction house this is with one click:") .. "|r")
+    setT(hs.body, GREYC .. (autoCheck.checking and "Checking which auction house this is..." or "Check which auction house this is with one click:") .. "|r")
     sectionButtons[hs] = { s.checks[1], s.checks[2] }
   end
   for _, b in ipairs(s.checks) do
@@ -459,7 +476,7 @@ function MA.refresh()
     local MS = MarginShop
     local title = MS.title()
     -- (the heading font has no "×", so headings use a plain x)
-    sh.label:SetText(title and ("SHOPPING \194\183 " .. string.upper(title):gsub("\195\151", "x")) or "SHOPPING")
+    setT(sh.label, title and ("SHOPPING \194\183 " .. string.upper(title):gsub("\195\151", "x")) or "SHOPPING")
     -- materials still to buy first, then the ones you have
     local todo, got, cost, unpriced = {}, {}, 0, false
     for _, e in ipairs(list.buy) do
@@ -482,9 +499,9 @@ function MA.refresh()
           r.id = e[1]
           local done = e[3] >= e[2]
           local name = MS.name(e[1])
-          r.name:SetText((done and "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12:0:0|t " or "") .. name)
+          setT(r.name, (done and "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12:0:0|t " or "") .. name)
           if done then r.name:SetTextColor(0.6, 0.62, 0.68) else r.name:SetTextColor(0.92, 0.91, 0.87) end
-          r.count:SetText((done and GREENC or "") .. math.min(e[3], e[2]) .. " / " .. e[2] .. (done and "|r" or ""))
+          setT(r.count, (done and GREENC or "") .. math.min(e[3], e[2]) .. " / " .. e[2] .. (done and "|r" or ""))
           local canBuy = not done and MS.isCommodity(e[1]) == true
           r.go:SetShown(not done)
           r.buy:SetShown(canBuy)
@@ -554,7 +571,7 @@ function MA.refresh()
     else
       lines[#lines + 1] = GREYC .. #todo .. (#todo == 1 and " material" or " materials") .. " still to buy.|r"
     end
-    sh.body:SetText(table.concat(lines, "\n"))
+    setT(sh.body, table.concat(lines, "\n"))
     for _, b in ipairs({ s.confirm, s.cancel, s.nextBuy }) do
       local w = want[b] == true
       if b:IsShown() ~= w then b:SetShown(w) end
@@ -569,7 +586,7 @@ function MA.refresh()
   -- the paste window under the panel
   local pw = s.pasteWin
   if pw then
-    pw.hint:SetText(shopErr and (ORANGEC .. shopErr .. "|r") or (GREYC .. (list and "Paste another list to add it to yours." or
+    setT(pw.hint, shopErr and (ORANGEC .. shopErr .. "|r") or (GREYC .. (list and "Paste another list to add it to yours." or
       "On margintools.app, press Send to Margin Tools on a craft, then paste it here.") .. "|r"))
     pw:SetHeight(9 + pw.label:GetStringHeight() + 4 + pw.hint:GetStringHeight() + 6 + 20 + 10)
   end
@@ -582,13 +599,13 @@ function MA.refresh()
   local itemId, each, qty, name = nil, nil, 1, nil
   if sellFrame() then itemId, each, qty, name = sellInfo() end
   if sellFrame() then
-    ss.label:SetText(name and ("SELLING \194\183 " .. string.upper(name)) or "SELLING")
+    setT(ss.label, name and ("SELLING \194\183 " .. string.upper(name)) or "SELLING")
     local normal = itemId and MA.normal(itemId)
     if not itemId then
-      ss.body:SetText(GREYC .. "Pick an item to see what it usually sells for here.|r")
+      setT(ss.body, GREYC .. "Pick an item to see what it usually sells for here.|r")
     elseif not normal then
       local low = MarginHouse and MarginHouse.lowest[itemId]
-      ss.body:SetText((low and ("Cheapest listed: " .. GOLDC .. coins(low) .. "|r each.\n") or "") .. GREYC ..
+      setT(ss.body, (low and ("Cheapest listed: " .. GOLDC .. coins(low) .. "|r each.\n") or "") .. GREYC ..
         "No normal price for this item yet: Margin learns one after a couple of days of listings.|r")
     else
       local low = MarginHouse and MarginHouse.lowest[itemId]
@@ -606,7 +623,7 @@ function MA.refresh()
         sectionButtons[ss] = { s.use }
         sellWant[s.use] = true
       end
-      ss.body:SetText(text)
+      setT(ss.body, text)
     end
     -- Post: posts it here, exactly like Blizzard's Post button, at the price in the box.
     if itemId and each then
@@ -623,13 +640,13 @@ function MA.refresh()
   local bs = s.bags
   sectionButtons[bs] = nil
   if sellFrame() then
-    local list = MA.bagItems()
+    local list = MA.bagList()
     local cur = MA.currentBagItem()
     MA.bags.current = cur
     local worth, n = 0, 0
     for _, e in ipairs(list) do if not e.cheap and not MA.bags.skipped[e.id] then worth = worth + e.value n = n + 1 end end
     if #list > 0 then
-      bs.label:SetText("SELL YOUR BAGS \194\183 " .. n .. " WORTH POSTING" .. (worth > 0 and (" \194\183 ABOUT " .. plainCoins(worth * 0.95):upper()) or ""))   -- (no ~ in the heading font)
+      setT(bs.label, "SELL YOUR BAGS \194\183 " .. n .. " WORTH POSTING" .. (worth > 0 and (" \194\183 ABOUT " .. plainCoins(worth * 0.95):upper()) or ""))   -- (no ~ in the heading font)
       local lines = {}
       for i, e in ipairs(list) do
         if i > 6 then lines[#lines + 1] = GREYC .. "+ " .. (#list - 6) .. " more|r" break end
@@ -653,7 +670,7 @@ function MA.refresh()
       else
         lines[#lines + 1] = GREENC .. "That's everything worth posting.|r"
       end
-      bs.body:SetText(table.concat(lines, "\n"))
+      setT(bs.body, table.concat(lines, "\n"))
       bs:Show()
     else
       bs:Hide()
@@ -669,7 +686,7 @@ function MA.refresh()
   local ps = s.page
   local n = dealsOnPage()
   if not sellFrame() and n > 0 then
-    ps.body:SetText(GREENC .. n .. (n == 1 and " deal" or " deals") .. "|r" .. GREYC .. " (tagged green in the list)|r")
+    setT(ps.body, GREENC .. n .. (n == 1 and " deal" or " deals") .. "|r" .. GREYC .. " (tagged green in the list)|r")
     ps:Show()
   else
     ps:Hide()
@@ -736,6 +753,14 @@ function MA.bagItems()
   bags.list = list
   return list
 end
+-- The panel's copy of the bag list: rebuilt only when the bags change (or something was posted or skipped), not on
+-- every redraw.
+local bagsDirty = true
+function MA.bagList()
+  if bagsDirty or not bags.list then bagsDirty = false return MA.bagItems() end
+  return bags.list
+end
+function MA.bagsChanged() bagsDirty = true end
 local function currentBagItem()
   for _, e in ipairs(bags.list) do
     if not bags.skipped[e.id] and not e.cheap then return e end
@@ -774,15 +799,21 @@ function MA.bagsGo()
 end
 function MA.bagsSkip()
   if bags.current then bags.skipped[bags.current.id] = true end
-  MA.refresh()
+  MA.redraw()
 end
 local bagEv = CreateFrame("Frame")
-for _, e in ipairs({ "AUCTION_HOUSE_AUCTION_CREATED", "AUCTION_HOUSE_CLOSED" }) do pcall(bagEv.RegisterEvent, bagEv, e) end
+for _, e in ipairs({ "AUCTION_HOUSE_AUCTION_CREATED", "AUCTION_HOUSE_CLOSED", "AUCTION_HOUSE_SHOW", "BAG_UPDATE_DELAYED" }) do
+  pcall(bagEv.RegisterEvent, bagEv, e)
+end
 bagEv:SetScript("OnEvent", function(_, event)
+  bagsDirty = true
   if event == "AUCTION_HOUSE_CLOSED" then bags.skipped, bags.posted = {}, {} return end
-  local c = bags.current
-  if c then bags.posted[c.id] = true end
-  pcall(MA.refresh)
+  if event == "AUCTION_HOUSE_SHOW" then return end
+  if event == "AUCTION_HOUSE_AUCTION_CREATED" then
+    local c = bags.current
+    if c then bags.posted[c.id] = true end
+  end
+  if AuctionHouseFrame and AuctionHouseFrame:IsShown() then MA.redraw() end
 end)
 
 function MA.useSuggested()
@@ -809,12 +840,12 @@ function MA.useIt(quiet)
   if offer and G() and G().setHouse then
     G().setHouse(offer)
   end
-  if not quiet then MA.refresh() end
+  if not quiet then MA.redraw() end
 end
 
 function MA.notMine()
   if offer then dismissed[offer] = true end
-  MA.refresh()
+  MA.redraw()
 end
 
 -- ---------------------------------------------------------------- deal tags on Buy results
@@ -880,7 +911,7 @@ local function hookList(list)
 end
 
 -- ---------------------------------------------------------------- normal price on item tooltips (anywhere: bags, loot, links)
-local function tooltipLine(tooltip)
+local function tooltipLine(tooltip, noShow)
   if not on() or not tooltip.GetItem then return end
   local gd = gdb()
   if gd and gd.priceTip == false then return end   -- "Normal price on items" off in the settings window
@@ -896,16 +927,10 @@ local function tooltipLine(tooltip)
     if SURE[sure] then tooltip:AddLine(SURE[sure]) end
   end
   if seen then tooltip:AddDoubleLine(GREYC .. "Cheapest you just saw|r", coins(seen)) end
-  tooltip:Show()
+  if not noShow then tooltip:Show() end
+  return true
 end
-MA.tooltipLine = tooltipLine   -- for tests
-if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
-  TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tt)
-    if tt == GameTooltip then pcall(tooltipLine, tt) end
-  end)
-elseif GameTooltip and GameTooltip.HookScript then
-  GameTooltip:HookScript("OnTooltipSetItem", function(tt) pcall(tooltipLine, tt) end)
-end
+MA.tooltipLine = tooltipLine   -- one tooltip hook for all of Margin's lines: MarginUI.lua
 
 -- ---------------------------------------------------------------- wiring
 local hooked = false
@@ -918,15 +943,30 @@ local function hookAuctionUI()
     local ok, list = pcall(function() return A[name].ItemList end)
     if ok and type(list) == "table" then pcall(hookList, list) end
   end
+  -- Redraws come from events and clicks (MA.redraw); this is only a once-a-second safety net, e.g. for the
+  -- auction house switching tabs without an event.
   local elapsed = 0
   local ticker = CreateFrame("Frame", nil, A)
   ticker:SetScript("OnUpdate", function(_, dt)
     elapsed = elapsed + dt
-    if elapsed < 0.25 then return end
+    if elapsed < 1 then return end
     elapsed = 0
-    local ok, err = pcall(MA.refresh)
-    if not ok then MA.lastError = err if MarginErrors then pcall(MarginErrors.note, err) end end
+    MA.redraw()
   end)
+  -- switching between Buy, Sell and Auctions redraws at once
+  for _, name in ipairs({ "BuyTab", "SellTab", "AuctionsTab" }) do
+    local tab = rawget(A, name)
+    if type(tab) == "table" and tab.HookScript then pcall(tab.HookScript, tab, "OnClick", function() MA.redraw() end) end
+  end
+  if type(A.SetDisplayMode) == "function" and hooksecurefunc then pcall(hooksecurefunc, A, "SetDisplayMode", function() MA.redraw() end) end
+end
+
+-- One redraw, timed for /margin perf, errors noted quietly.
+function MA.redraw()
+  local ok, err = pcall(function()
+    if MarginUI then MarginUI.timed("auction house panel", MA.refresh) else MA.refresh() end
+  end)
+  if not ok then MA.lastError = err if MarginErrors then pcall(MarginErrors.note, err) end end
 end
 
 local ev = CreateFrame("Frame")

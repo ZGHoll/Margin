@@ -1,3 +1,18 @@
+## Margin Tools 1.5.1
+
+Faster and snappier everywhere, same features:
+- **Auction house panel** redraws the moment something happens (a click, search results, a purchase, switching tabs) instead of four times a second, and only rescans your bags when they change.
+- **Profession window**: "Best you can make here" is worked out when the window opens or your recipes change, in small steps, so the window never stutters.
+- **Home screen** only updates what changed (gold once a second, the rest when its data changes).
+- **Route arrow** turns smoothly every frame; the world map route is drawn only when it changes.
+- Buttons react the moment you press them, small controls are easier to hit, and every window has the same close button.
+- Slightly rounded corners on Margin's windows, tiles, buttons, chips and switches, to match margintools.app.
+- Windows remember where you put them, open instantly (built quietly after login) and fade in quickly (Settings > General).
+- Margin's price line now shows on items linked in chat too, and both Margin lines share one tooltip pass.
+- One login message instead of up to three.
+- Optional soft click sound (Settings > General, off by default).
+- `/margin perf`: how much time and memory Margin Tools uses, part by part.
+
 ## Margin Tools 1.5.0
 
 - **Settings window.** Every on/off in one place, grouped by where you use it: tooltips, auction house, professions, routes and gathering, gold per hour, and general (minimap, window size and more). Open it with **ALL SETTINGS** on the home screen's Settings tile, `/margin settings`, or the game's Options > AddOns > Margin Tools. Switches work at once; the slash commands still work too.

@@ -534,8 +534,7 @@ local function buildWelcome()
   ok:SetPoint("BOTTOM", 0, 20)
   ok:SetText("Got it")
   ok:SetScript("OnClick", function() f:Hide() end)
-  local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-  close:SetPoint("TOPRIGHT", -6, -6)
+  if MarginUI then MarginUI.close(f) end
 
   local foot = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   foot:SetPoint("BOTTOM", ok, "TOP", 0, 8)
@@ -565,10 +564,10 @@ frame:RegisterEvent("PLAYER_LOGIN")
 frame:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 frame:RegisterEvent("TRAINER_SHOW")
 frame:RegisterEvent("TRAINER_UPDATE")
-frame:RegisterEvent("UNIT_SPELLCAST_START")
-frame:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
-frame:RegisterEvent("UNIT_SPELLCAST_FAILED")
-frame:RegisterEvent("UNIT_SPELLCAST_INTERRUPTED")
+-- your own casts only (the game's "player" version of these events: no calls for everyone else's spells)
+for _, e in ipairs({ "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED" }) do
+  if frame.RegisterUnitEvent then frame:RegisterUnitEvent(e, "player") else frame:RegisterEvent(e) end
+end
 frame:RegisterEvent("LOOT_OPENED")
 frame:RegisterEvent("LOOT_READY")
 frame:RegisterEvent("LOOT_CLOSED")
@@ -754,6 +753,7 @@ SlashCmdList.MARGINSCANNER = function(msg)
       line("/margin ledger on|off", "the gold ledger")
       line("/margin about", "welcome window")
       line("/margin errors · errors clear", "Margin Tools errors noted for your next upload")
+      line("/margin perf · perf reset", "how much time and memory Margin Tools uses")
       line("/margin clear · recipes · trainer · debug on|off", "troubleshooting")
     else
       DEFAULT_CHAT_FRAME:AddMessage("   " .. G .. "More: |r" .. C .. "/margin help all|r")

@@ -153,11 +153,13 @@ local function build()
   f:RegisterForDrag("LeftButton")
   f:SetScript("OnDragStart", f.StartMoving)
   f:SetScript("OnDragStop", f.StopMovingOrSizing)
+  if MarginUI then MarginUI.place(f, "ledger") MarginUI.fade(f) end
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
     f:SetBackdropColor(0.055, 0.082, 0.137, 0.97)
     f:SetBackdropBorderColor(0.84, 0.70, 0.42, 0.95)
   end
+  if MarginUI then MarginUI.round(f, 6) end
   local function fs(template, size)
     local s = f:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")
     if size then local font, _, flags = s:GetFont() s:SetFont(font, size, flags) end
@@ -176,13 +178,8 @@ local function build()
   f.switch.text = f.switch:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   f.switch.text:SetPoint("RIGHT")
   f.switch:SetScript("OnClick", function() span = span == 7 and 30 or 7 LG.refresh() end)
-  f.close = CreateFrame("Button", nil, f)
-  f.close:SetSize(14, 14)
-  f.close:SetPoint("TOPRIGHT", -8, -8)
-  f.close.text = f.close:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  f.close.text:SetPoint("CENTER")
-  f.close.text:SetText("x")
-  f.close:SetScript("OnClick", function() f:Hide() end)
+  if MarginUI then MarginUI.press(f.switch, f.switch.text) MarginUI.pad(f.switch, 4) end
+  f.close = MarginUI.close(f)
   f.total = fs("GameFontNormalLarge", 18)
   f.total:SetPoint("TOPLEFT", 10, -28)
   f.sub = fs(nil, 11)
@@ -204,6 +201,7 @@ local function build()
   f.off.text:SetPoint("LEFT")
   f.off.text:SetText(GREYC .. "Turn off and clear|r")
   f.off:SetScript("OnClick", function() LG.command("off") end)
+  if MarginUI then MarginUI.press(f.off, f.off.text) MarginUI.pad(f.off, 3) end
   if MarginGold and MarginGold.scale then f:SetScale(MarginGold.scale()) end
   if UISpecialFrames then table.insert(UISpecialFrames, "MarginToolsLedger") end   -- Esc closes it
   f:Hide()
@@ -242,6 +240,7 @@ function LG.refresh()
   win:SetHeight(70 + shown * 15 + 6 + (#parts > 1 and win.chars:GetStringHeight() or 0) + 8 + 12 + 10)
 end
 
+function LG.prebuild() win = win or build() win:Hide() end
 function LG.toggle()
   win = win or build()
   if win:IsShown() then win:Hide() else LG.refresh() win:Show() win:Raise() end

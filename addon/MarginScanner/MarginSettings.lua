@@ -30,7 +30,7 @@ MS.GROUPS = {
   { "AUCTION HOUSE", {
     { kind = "switch", label = "Margin panel at the auction house", hint = "Shopping list, deal tags, Sell your bags",
       get = function(d) return d.ahHelp ~= false end,
-      set = function(d, v) d.ahHelp = onOrFalse(v) quiet(MarginAuction and MarginAuction.refresh) end },
+      set = function(d, v) d.ahHelp = onOrFalse(v) quiet(MarginAuction and MarginAuction.redraw) end },
   } },
   { "PROFESSIONS", {
     { kind = "switch", label = "Profit panel in the profession window",
@@ -77,6 +77,12 @@ MS.GROUPS = {
     { kind = "switch", label = "Rescan items after a game patch",
       get = function() return MarginScannerDB and MarginScannerDB.auto ~= false end,
       set = function(_, v) if MarginScannerDB then MarginScannerDB.auto = v end end },
+    { kind = "switch", label = "Quick fade when windows open",
+      get = function(d) return d.fade ~= false end,
+      set = function(d, v) d.fade = v end },
+    { kind = "switch", label = "Soft click sound on Margin buttons",
+      get = function(d) return d.clickSound == true end,
+      set = function(d, v) d.clickSound = v or nil end },
     { kind = "slider", label = "Window size", min = 70, max = 200, step = 10, unit = "%",
       get = function(d) return math.floor((d.scale or 1) * 100 + 0.5) end,
       set = function(_, v) quiet(MarginGold and MarginGold.setScale, v / 100) end },
@@ -104,9 +110,17 @@ local function makeSwitch(parent)
   b.bg:SetAllPoints()
   b.knob = tex(b, NAVY, 1, "ARTWORK")
   b.knob:SetSize(12, 12)
+  b.round = MarginUI and MarginUI.roundTexture(b.bg, 4, GOLD[1], GOLD[2], GOLD[3], 1) and MarginUI.roundTexture(b.knob, 4, NAVY[1], NAVY[2], NAVY[3], 1)
+  if MarginUI then MarginUI.pad(b, 4) MarginUI.press(b, nil, b.bg) end
   function b:Show_(on)
-    self.bg:SetColorTexture((on and GOLD or LINE)[1], (on and GOLD or LINE)[2], (on and GOLD or LINE)[3], 1)
-    self.knob:SetColorTexture((on and NAVY or GREY)[1], (on and NAVY or GREY)[2], (on and NAVY or GREY)[3], 1)
+    local c, k = on and GOLD or LINE, on and NAVY or GREY
+    if self.round then   -- rounded textures are tinted, not recoloured
+      self.bg:SetVertexColor(c[1], c[2], c[3], 1)
+      self.knob:SetVertexColor(k[1], k[2], k[3], 1)
+    else
+      self.bg:SetColorTexture(c[1], c[2], c[3], 1)
+      self.knob:SetColorTexture(k[1], k[2], k[3], 1)
+    end
     self.knob:ClearAllPoints()
     self.knob:SetPoint(on and "RIGHT" or "LEFT", on and -2 or 2, 0)
   end
@@ -119,10 +133,12 @@ local function makeChip(parent, text)
     b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
     b:SetBackdropColor(NAVY[1], NAVY[2], NAVY[3], 1)
   end
+  if MarginUI then MarginUI.round(b, 4) end
   b.text = fs(b, 10)
   b.text:SetPoint("CENTER")
   b.text:SetText(text)
   b:SetSize(math.max(34, (b.text:GetStringWidth() or 30) + 14), 16)
+  if MarginUI then MarginUI.pad(b, 3) MarginUI.press(b, b.text) end
   function b:Show_(on)
     if self.SetBackdropBorderColor then
       local c = on and GOLD or LINE
@@ -156,12 +172,16 @@ local function makeSlider(parent, spec, onChange)
     local v = spec.min + math.floor(f * (spec.max - spec.min) / spec.step + 0.5) * spec.step
     return v
   end
-  s:SetScript("OnMouseDown", function() s.dragging = true s.last = nil end)
-  s:SetScript("OnMouseUp", function() s.dragging = false if s.last then onChange(s.last, true) end end)
-  s:SetScript("OnUpdate", function()
-    if not s.dragging then return end
+  -- follows the mouse only while dragging (no per-frame work otherwise)
+  local function follow()
     local v = fromCursor()
     if v ~= s.last then s.last = v onChange(v, false) end
+  end
+  s:SetScript("OnMouseDown", function() s.dragging = true s.last = nil follow() s:SetScript("OnUpdate", follow) end)
+  s:SetScript("OnMouseUp", function()
+    s.dragging = false
+    s:SetScript("OnUpdate", nil)
+    if s.last then onChange(s.last, true) end
   end)
   return s
 end
@@ -187,24 +207,21 @@ local function build()
   f:RegisterForDrag("LeftButton")
   f:SetScript("OnDragStart", f.StartMoving)
   f:SetScript("OnDragStop", f.StopMovingOrSizing)
+  if MarginUI then MarginUI.fade(f) end
   f:SetPoint("CENTER", 0, 40)
+  if MarginUI then MarginUI.place(f, "settings") end
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
     f:SetBackdropColor(NAVY[1], NAVY[2], NAVY[3], 0.97)
     f:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 0.95)
   end
+  if MarginUI then MarginUI.round(f, 6) end
   if UISpecialFrames then table.insert(UISpecialFrames, "MarginToolsSettings") end   -- Escape closes it
   f.title = fs(f, nil, GOLD, "GameFontNormalSmall")
   if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 12, "") end
   f.title:SetPoint("TOPLEFT", PAD, -10)
   f.title:SetText("MARGIN TOOLS \194\183 SETTINGS")
-  f.close = CreateFrame("Button", nil, f)
-  f.close:SetSize(16, 16)
-  f.close:SetPoint("TOPRIGHT", -8, -8)
-  f.close.text = fs(f.close, 12, GOLD, "GameFontNormalSmall")
-  f.close.text:SetPoint("CENTER")
-  f.close.text:SetText("x")
-  f.close:SetScript("OnClick", function() f:Hide() end)
+  f.close = MarginUI.close(f)
   local top = tex(f, GOLD, 0.35)
   top:SetHeight(1)
   top:SetPoint("TOPLEFT", 0, -30)
@@ -311,14 +328,21 @@ function MS.refresh()
   if MarginHome and MarginHome.refresh then quiet(MarginHome.refresh) end
 end
 
-function MS.open()
+-- anchor (optional): a window to open beside, top edges level (the home window's ALL SETTINGS does this).
+function MS.open(anchor)
   if not gdb() then return end
   win = win or build()
+  if anchor and anchor.IsShown and anchor:IsShown() then
+    win:ClearAllPoints()
+    win:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 10, 0)
+    if win.SetClampedToScreen then win:SetClampedToScreen(true) end
+  end
   win:Show()
   if win.Raise then win:Raise() end
   MS.refresh()
 end
 
+function MS.prebuild() if not gdb() then return end win = win or build() win:Hide() end
 function MS.toggle()
   if win and win:IsShown() then win:Hide() else MS.open() end
 end

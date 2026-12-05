@@ -39,6 +39,18 @@ end
 
 local function sdb() return MarginScannerDB end
 
+-- set text only when it changes (MarginUI.setText)
+-- How many zones have a route (counted once from Routes.lua, not written into the text).
+local zoneCount
+local function routeZones()
+  if not zoneCount then
+    local seen, n = {}, 0
+    for _, r in ipairs(MarginRoutes or {}) do if r.map and not seen[r.map] then seen[r.map] = true n = n + 1 end end
+    zoneCount = n
+  end
+  return zoneCount
+end
+local function setT(fs, t) if MarginUI then MarginUI.setText(fs, t) else fs:SetText(t) end end
 local function fontString(parent, template, size, color)
   local fs = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")
   if size then
@@ -56,17 +68,19 @@ local function titleFont(fs, size)
   fs:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
 end
 
-local function backdrop(f, bg, edge)
+-- radius: 6 for windows and tiles (default), 4 for buttons (MarginUI.round: slightly rounded corners)
+local function backdrop(f, bg, edge, radius)
   if not f.SetBackdrop then return end
   f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
   f:SetBackdropColor(bg[1], bg[2], bg[3], bg[4])
   f:SetBackdropBorderColor(edge[1], edge[2], edge[3], edge[4])
+  if MarginUI then MarginUI.round(f, radius or 6) end
 end
 
 -- A small bordered button with gold text (white on hover).
 local function button(parent, label, onClick)
   local b = CreateFrame("Button", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  backdrop(b, { 0.08, 0.11, 0.18, 1 }, { GOLD[1], GOLD[2], GOLD[3], 0.7 })
+  backdrop(b, { 0.08, 0.11, 0.18, 1 }, { GOLD[1], GOLD[2], GOLD[3], 0.7 }, 4)
   b.label = fontString(b, "GameFontHighlightSmall", nil, GOLD)
   b.label:SetPoint("CENTER")
   b.label:SetText(label)
@@ -74,6 +88,7 @@ local function button(parent, label, onClick)
   b:SetScript("OnEnter", function(self) self.label:SetTextColor(1, 1, 1) end)
   b:SetScript("OnLeave", function(self) self.label:SetTextColor(GOLD[1], GOLD[2], GOLD[3]) end)
   b:SetScript("OnClick", onClick)
+  if MarginUI then MarginUI.press(b, b.label) MarginUI.pad(b, 2) end
   function b:SetLabel(text)
     self.label:SetText(text)
     self:SetWidth(self.label:GetStringWidth() + 16)
@@ -138,7 +153,7 @@ local function buildRoutes(parent)
   t.a = button(t, "Start herb route", function() end)
   t.b = button(t, "Start ore route", function() end)
   t.all = button(t, "All zones", function()
-    say("routes cover 38 zones: open Farm routes on " .. (MARGIN_SITE or "margintools.app") .. " to see them all, or type /margin route list in a zone.")
+    say("routes cover " .. routeZones() .. " zones: open Farm routes on " .. (MARGIN_SITE or "margintools.app") .. " to see them all, or type /margin route list in a zone.")
   end)
   return t
 end
@@ -194,7 +209,7 @@ local function buildSettings(parent)
   t.all.text:SetPoint("RIGHT")
   t.all.text:SetJustifyH("RIGHT")
   t.all.text:SetText("ALL SETTINGS >")
-  t.all:SetScript("OnClick", function() if MarginSettings then MarginSettings.open() end end)
+  t.all:SetScript("OnClick", function() if MarginSettings then MarginSettings.open(frame) end end)
   t.all:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 1, 1) end)
   t.all:SetScript("OnLeave", function(self) self.text:SetTextColor(GOLD[1], GOLD[2], GOLD[3]) end)
   t.switches = {}
@@ -374,7 +389,11 @@ local function bestChatLine()
     return
   end
   local best = bestFor()
-  if not best then return end
+  if not best then
+    local age = G().priceAgeDays and G().priceAgeDays()
+    if age and age > 3 then say("your prices are " .. age .. " days old. Update Margin Tools in the CurseForge app for today's.") end
+    return
+  end
   local coins = function(c) return G().coins(c, true) end
   local bits = {}
   if best.craft then bits[#bits + 1] = best.craft[1] .. " +" .. coins(best.craft[2]) end
@@ -383,29 +402,40 @@ local function bestChatLine()
   if best.route then bits[#bits + 1] = best.route[2] .. (best.route[3] == "Mining" and " ore" or " herbs") .. " ~" .. coins(best.route[4]) .. "/hr" end
   if #bits == 0 then return end
   local label = (G().houseLabel() or ""):gsub(" %(.-%)$", "")
-  say("today's best at " .. label .. ": " .. table.concat(bits, " · ") .. ". |cffd6b26a/margin|r for more.")
+  local age = G().priceAgeDays and G().priceAgeDays()
+  local old = age and age > 3 and (" |cffe0a060Prices are " .. age .. " days old: update Margin Tools in CurseForge.|r") or ""
+  say("today's best at " .. label .. ": " .. table.concat(bits, " · ") .. ". |cffd6b26a/margin|r for more." .. old)
 end
 
 local loginEv = CreateFrame("Frame")
 loginEv:RegisterEvent("PLAYER_LOGIN")
-loginEv:SetScript("OnEvent", function()
-  if C_Timer and C_Timer.After then C_Timer.After(10, function() pcall(bestChatLine) end) end
+loginEv:SetScript("OnEvent", function(_, event)
+  if event ~= "PLAYER_LOGIN" or not (C_Timer and C_Timer.After) then return end
+  C_Timer.After(10, function() pcall(bestChatLine) end)
+  -- Build Margin's windows quietly a little after login, so the first open is instant (never during a fight).
+  local function prebuild()
+    if InCombatLockdown and InCombatLockdown() then C_Timer.After(5, prebuild) return end
+    if HOME.prebuild then pcall(HOME.prebuild) end
+    if MarginSettings and MarginSettings.prebuild then pcall(MarginSettings.prebuild) end
+    if MarginLedger and MarginLedger.prebuild then pcall(MarginLedger.prebuild) end
+  end
+  C_Timer.After(14, prebuild)
 end)
 
 -- ---------------------------------------------------------------- refresh
 local function refreshGold(t)
   local s = G() and G().summary and G().summary()
   if not s then
-    t.big:SetText("")
-    t.note:SetText("")
+    setT(t.big, "")
+    setT(t.note, "")
     local ledger = MarginLedger and MarginLedger.homeLine and MarginLedger.homeLine()
     setLines(t, { "", "", ledger and "No farming yet: gather, skin or fish." or "No farming yet. Gather, skin or fish and",
       ledger or "the gold per hour starts by itself." })
     t.ledgerHit:SetShown(ledger ~= nil)
     return
   end
-  t.note:SetText(string.format("%s · %s%s", s.zone or "?", G().clock(s.secs), s.live and "" or " · last"))
-  t.big:SetText(G().coins(s.rate, true) .. GREYC .. "  per hour|r")
+  setT(t.note, string.format("%s · %s%s", s.zone or "?", G().clock(s.secs), s.live and "" or " · last"))
+  setT(t.big, G().coins(s.rate, true) .. GREYC .. "  per hour|r")
   local ledger = MarginLedger and MarginLedger.homeLine and MarginLedger.homeLine()
   setLines(t, { "", "", string.format("Earned %s%s", G().coins(s.total, true), s.nodes > 0 and (" · " .. s.nodes .. " nodes") or ""), ledger })
   t.ledgerHit:SetShown(ledger ~= nil)
@@ -423,7 +453,7 @@ local function refreshRoutes(t)
   local running = MarginRoute and MarginRoute.running and MarginRoute.running()
   t.note:SetText(list[1] and list[1].route.zone or (GetZoneText and GetZoneText() or ""))
   if #list == 0 then
-    setLines(t, { "No route for this zone yet.", GREYC .. "Routes cover 38 zones, and new zones fill in|r", GREYC .. "from players' uploads.|r" })
+    setLines(t, { "No route for this zone yet.", GREYC .. "Routes cover " .. routeZones() .. " zones, and new zones fill in|r", GREYC .. "from players' uploads.|r" })
     t.a:Hide() t.b:Hide()
     row({ t.all }, t)
     return
@@ -518,7 +548,7 @@ local function refreshHeader(f)
     f.chip:SetLabel("|cffe0a060Pick your auction house|r")
   end
   local age = G() and G().priceAgeDays and G().priceAgeDays()
-  f.date:SetText((age and age > 3) and ("|cffe0a060" .. priceWhen() .. ": update Margin Tools|r") or (GREYC .. priceWhen() .. "|r"))
+  setT(f.date, (age and age > 3) and ("|cffe0a060" .. priceWhen() .. ": update Margin Tools|r") or (GREYC .. priceWhen() .. "|r"))
 end
 
 local function refreshHelp(t)
@@ -544,7 +574,17 @@ local function refreshSettings(t)
   end
 end
 
-function HOME.refresh()
+-- Once a second only the gold numbers change; the other tiles redraw when their data does (shown, a click, zone,
+-- bags, money, a run saved) and every 10 seconds as a safety net.
+function HOME.tick()
+  if not (frame and frame:IsShown()) then return end
+  local ok, err = pcall(function()
+    if MarginUI then MarginUI.timed("home screen (gold, each second)", refreshGold, tiles.gold) else refreshGold(tiles.gold) end
+  end)
+  local d = gdb()
+  if not ok and d and d.debug then say("home screen: " .. tostring(err)) end
+end
+local function fullRefresh()
   if not (frame and frame:IsShown()) then return end
   local d = gdb()
   pcall(refreshHeader, frame)
@@ -558,6 +598,9 @@ function HOME.refresh()
     refreshSettings(tiles.settings)
   end)
   if not ok and d and d.debug then say("home screen: " .. tostring(err)) end
+end
+function HOME.refresh()
+  if MarginUI then MarginUI.timed("home screen", fullRefresh) else fullRefresh() end
 end
 
 -- ---------------------------------------------------------------- the panel
@@ -577,13 +620,8 @@ local function build()
   titleFont(f.title, 16)
   f.title:SetPoint("TOPLEFT", 12, -12)
   f.title:SetText("MARGIN TOOLS")
-  f.close = CreateFrame("Button", nil, f)
-  f.close:SetSize(18, 18)
+  f.close = MarginUI.close(f)
   f.close:SetPoint("TOPRIGHT", -8, -10)
-  f.close.x = fontString(f.close, "GameFontNormal", 13, GOLD)
-  f.close.x:SetPoint("CENTER")
-  f.close.x:SetText("x")
-  f.close:SetScript("OnClick", function() f:Hide() end)
   f.date = fontString(f, "GameFontHighlightSmall", 11)
   f.date:SetPoint("RIGHT", f.close, "LEFT", -8, 0)
   -- Your auction house, next to the name: click it to change.
@@ -609,13 +647,15 @@ local function build()
     gold = buildGold(f), routes = buildRoutes(f), runs = buildRuns(f),
     shop = buildShop(f), help = buildHelp(f), settings = buildSettings(f),
   }
-  local elapsed = 0
+  local elapsed, full = 0, 0
   f:SetScript("OnUpdate", function(_, dt)
-    elapsed = elapsed + dt
-    if elapsed >= 1 then elapsed = 0 HOME.refresh() end
+    elapsed, full = elapsed + dt, full + dt
+    if full >= 10 then full, elapsed = 0, 0 HOME.refresh()
+    elseif elapsed >= 1 then elapsed = 0 HOME.tick() end
   end)
   f:SetScript("OnShow", function() HOME.refresh() end)
   if UISpecialFrames then table.insert(UISpecialFrames, "MarginToolsHome") end   -- Escape closes it
+  if MarginUI then MarginUI.place(f, "home") MarginUI.fade(f) end
   f:Hide()
   return f
 end
@@ -671,6 +711,7 @@ local function showCode(all)
     local f = CreateFrame("Frame", "MarginToolsUploadCode", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
     f:SetSize(360, 164)
     f:SetPoint("CENTER", 0, 140)
+    if MarginUI then MarginUI.fade(f) end
     f:SetFrameStrata("FULLSCREEN_DIALOG")   -- above the home screen it opens from
     f:SetToplevel(true)
     f:SetClampedToScreen(true)
@@ -679,13 +720,13 @@ local function showCode(all)
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", f.StartMoving)
     f:SetScript("OnDragStop", f.StopMovingOrSizing)
+    if MarginUI then MarginUI.place(f, "upload") end
     backdrop(f, { 0.055, 0.082, 0.137, 0.97 }, { GOLD[1], GOLD[2], GOLD[3], 0.95 })
     f.title = fontString(f, "GameFontNormalSmall")
     titleFont(f.title, 11)
     f.title:SetPoint("TOPLEFT", 10, -9)
     f.title:SetText("MARGIN TOOLS  " .. GREYC .. "\194\183 UPLOAD CODE|r")
-    f.close = button(f, "x", function() f:Hide() end)
-    f.close:SetPoint("TOPRIGHT", -6, -6)
+    f.close = MarginUI.close(f)
     f.text = fontString(f, "GameFontHighlightSmall", 11)
     f.text:SetPoint("TOPLEFT", 10, -30)
     f.text:SetWidth(340)
@@ -763,7 +804,21 @@ function HOME.pickHouse()
   HOME.refresh()
 end
 
+function HOME.prebuild() frame = frame or build() end
 function HOME.toggle()
   frame = frame or build()
   if frame:IsShown() then frame:Hide() else frame:Show() HOME.refresh() end
 end
+
+-- Data the tiles show changed: redraw once (several events in a row make one redraw, a tenth of a second later).
+local homeEv, pending = CreateFrame("Frame"), false
+for _, e in ipairs({ "ZONE_CHANGED_NEW_AREA", "BAG_UPDATE_DELAYED", "PLAYER_MONEY" }) do pcall(homeEv.RegisterEvent, homeEv, e) end
+homeEv:SetScript("OnEvent", function()
+  if pending or not (frame and frame:IsShown()) then return end
+  if C_Timer and C_Timer.After then
+    pending = true
+    C_Timer.After(0.1, function() pending = false HOME.refresh() end)
+  else
+    HOME.refresh()
+  end
+end)

@@ -65,6 +65,7 @@ MarginPrices = { date = "2026-12-03", houses = { { key = "1:113", name = "Horde 
 dofile(ADDON .. "Routes.lua")
 dofile(ADDON .. "MarginScanner.lua")
 dofile(ADDON .. "MarginErrors.lua")
+dofile(ADDON .. "MarginUI.lua")
 dofile(ADDON .. "MarginGold.lua")
 EV_GOLD = FRAMES[#FRAMES]
 Minimap = CreateFrame("Frame"); Minimap.GetZoom = function() return 0 end; Minimap.GetWidth = function() return 140 end
