@@ -20,6 +20,7 @@ Gather, skin, fish or farm mobs, and a small window shows your **gold per hour**
 - Time farmed, gold earned and nodes per hour, with **smelting tips** when a bar sells for more than its ore.
 - Dungeon loot and quest rewards can count too (switches in Settings).
 - **Dungeon runs** are timed and saved (`/margin runs`), so you can compare which runs pay best.
+- **Your gold ledger:** "This week +412g" on the home screen; click it for what you made by source (auction sales, looted gold, vendor sales, quests) across your characters. Kept 30 days, never uploaded.
 
 ## Farm routes, no other addons needed
 `/margin route` gives you a herb or ore loop for the zone you're in (73 routes in 38 zones):
@@ -43,7 +44,7 @@ A Margin Tools panel sits to the right of the auction house window:
 - **Deal tags:** listings well under their normal price at your house get a green row and a "-38%" tag.
 - **Pricing help when you sell:** what the item usually sells for and the cheapest listed now. Undercutting by a lot? It warns you, one click fills in a fair price, and **Post** posts it right from the panel.
 - **Sell your bags in a row:** on the Sell tab, what in your bags is worth posting, most valuable first. **Next** loads it at a fair price, **Post** posts it, and the next one comes up in the same spot.
-- **Normal prices on tooltips:** "Margin: usually 1g 52s each at Gold Market".
+- **Normal prices on every item tooltip** (bags, loot, links): "Margin: usually 1g 52s each at Gold Market".
 
 ## Shopping lists
 Build a list two ways:
@@ -73,6 +74,7 @@ Uploads also keep Margin's vendor prices, recipe skill levels and dungeon number
 | `/margin route` | Farm route for this zone |
 | `/margin house` | Choose your auction house |
 | `/margin runs` | Your dungeon runs |
+| `/margin ledger` | Your gold this week, by where it came from |
 | `/margin de on / off / full` | Disenchant value on tooltips |
 | `/margin ah on / off` | The auction house panel |
 | `/margin list` | Paste a shopping list from margintools.app |

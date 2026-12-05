@@ -3,7 +3,9 @@
 - **New: profit in the profession window.** Pick a recipe and a panel next to the window shows its **profit per craft** at your auction house, what it sells for, and each material's cost (vendor ones too). **Best you can make here** points at your most profitable recipe; **Show** opens it.
 - **Shopping lists from the profession window.** Choose how many to **Make** and press **Add to shopping list**. Materials only sold by vendors are left off.
 - **Sell your bags in a row.** On the auction house's Sell tab, Margin Tools lists what in your bags is worth posting, most valuable first. **Next** puts it in the sell box at a fair price with the whole stack, **Post** posts it, then the next one comes up in the same spot.
-- **Route sparkle.** While a farm route runs, the herb or ore node near you gets a gold sparkle and the arrow says "Here: Peacebloom". `/margin sparkle off` turns it off.
+- **Route sparkle.** While a farm route runs, the herb or ore node near you (up to about 40 yards) gets a gold sparkle and the arrow says "Here: Silverleaf". If you gather away from the arrow, inside another area of the route, the route moves on from there. `/margin sparkle off` turns it off.
+- **Your gold ledger.** One line in the Gold per hour tile, "This week +412g": click it for what you actually made, sorted by where it came from (auction sales, looted gold, vendor sales, quests...), across your characters. Kept 30 days, never uploaded; `/margin ledger off` turns it off and clears it.
+- **Normal prices on every item tooltip,** not only at the auction house: "Margin: usually 1s 92c each at Gold Market" in your bags, on loot and on links.
 - **Bank alts can do the buying.** The shopping list is shared by every character on your account.
 - **Your auction house is recognised by itself.** The first time you open the auction house on a character, Margin Tools checks the listings on its own: no button to press.
 - **Buy a whole list in a row.** After a purchase, **Buy next** appears where Confirm was, so it's one spot to click: Buy next, Confirm, Buy next, Confirm.
