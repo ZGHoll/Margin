@@ -2763,6 +2763,23 @@
           body.appendChild(legend);
           body.appendChild(readout);
         }
+        // Sold per day (sales.json): estimated from listings disappearing between hourly runs, for crafting items.
+        var sd = soldFor(Number(id), s.house);
+        if (sd) {
+          var sold = el("div", null, "hist psold");
+          sold.appendChild(el("div", "Sold per day (estimated), last 14 days", "hist-title"));
+          var srow = el("div", null, "hrow");
+          var bars = soldBars(sd);
+          bars.setAttribute("preserveAspectRatio", "none");   // fill the width
+          srow.appendChild(bars);
+          var lastS = sd.series[sd.series.length - 1] || 0, prevS = sd.series.length > 1 ? sd.series[sd.series.length - 2] || 0 : null;
+          srow.appendChild(el("span", "~" + formatCount(sd.avg) + " a day \u00b7 today " + lastS + (prevS === null ? "" : ", yesterday " + prevS), "htext"));
+          sold.appendChild(srow);
+          sold.appendChild(note("Counted from listings that disappear between hourly updates (expired ones left out), so it's an estimate. Faded bars: part of that day wasn't tracked."));
+          body.appendChild(sold);
+        } else if (sales && mine) {
+          body.appendChild(note("Sales per day are tracked for crafting items: what recipes make, their materials, and gathered herbs, ore, leather and cloth."));
+        }
         var rows = Object.keys(all).map(function (k) {
           var inf = seriesInfo(all[k], idx.today);
           return { key: k, now: inf.now ? inf.now.price : null, listed: inf.now ? inf.now.listed : 0 };

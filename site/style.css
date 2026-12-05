@@ -534,3 +534,6 @@
   .plegend i { display: inline-block; width: 14px; height: 3px; margin-right: 6px; vertical-align: middle; }
   .lg-line { background: var(--gold); } .lg-normal { border-top: 2px dashed var(--faint); height: 0 !important; } .lg-bar { background: var(--line2); height: 8px !important; }
   .preadout { min-height: 1.4em; }
+  .psold { margin-top: 18px; }
+  .psold .sold-bars { width: 100%; max-width: 520px; height: 56px; }
+  .psold .hrow { flex-direction: column; align-items: flex-start; gap: 6px; }
