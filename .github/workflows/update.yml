@@ -102,7 +102,7 @@ jobs:
             -d "{\"username\":\"Margin alerts\",\"content\":\"Margin update FAILED. Details: $RUN_URL\"}" "$HOOK" || true
 
   # Backup timer. After every run (even a failed one) wait about 55 minutes, then start the next run.
-  # If another run already started in the last 30 minutes (for example from GitHub's own schedule),
+  # If a newer run has already started (for example from GitHub's own schedule),
   # it does nothing, so you never get a pile of duplicate runs.
   next:
     needs: [build, deploy]
@@ -163,10 +163,12 @@ jobs:
           )
           echo "Waiting $wait seconds (until about 3 minutes after Blizzard's next update)."
           sleep "$wait"
-          since=$(date -u -d '30 minutes ago' +%Y-%m-%dT%H:%M:%SZ)
+          # Only stand down if a run started after this one (that run carries the chain on).
+          # Older runs, such as manual ones started just before this, don't count.
+          mine=$(gh run view "$THIS_RUN" --repo "$REPO" --json createdAt --jq .createdAt)
           recent=$(gh run list --repo "$REPO" --workflow update.yml --limit 20 --json databaseId,createdAt \
-            --jq "[.[] | select(.databaseId != $THIS_RUN and .createdAt > \"$since\")] | length")
-          echo "Runs started in the last 30 minutes: $recent"
+            --jq "[.[] | select(.databaseId != $THIS_RUN and .createdAt > \"$mine\")] | length")
+          echo "Runs started after this one: $recent"
           if [ "$recent" = "0" ]; then
             gh workflow run update.yml --repo "$REPO" --ref "$REF"
             echo "Started the next run."
