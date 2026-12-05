@@ -89,8 +89,12 @@ function UI.place(f, key)
   f:HookScript("OnDragStop", function(self)
     local dd = gdb()
     if not dd then return end
-    local point, _, rel, x, y = self:GetPoint()
+    local point, relTo, rel, x, y = self:GetPoint()
     if not point then return end
+    if relTo and relTo ~= UIParent and self.GetLeft and self:GetLeft() then
+      -- Opened beside another window (settings next to home): save where it is on screen, not the link.
+      point, rel, x, y = "TOPLEFT", "BOTTOMLEFT", self:GetLeft(), self:GetTop()
+    end
     dd.pos = type(dd.pos) == "table" and dd.pos or {}
     dd.pos[key] = { point, rel, math.floor((x or 0) + 0.5), math.floor((y or 0) + 0.5) }
   end)
