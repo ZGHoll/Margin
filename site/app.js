@@ -2650,8 +2650,9 @@
     $("houseBarName").textContent = (rsMulti ? rulesetName(activeRuleset) + " \u00b7 " : "") + houseName(s.house) +
       (onServers ? " \u00b7 " + serverNames(onServers) : "");
     $("houseDone").hidden = !houseConfirmed || collapsed;
-    document.querySelector(".picker").classList.toggle("compact", collapsed && !crafting);
-    document.querySelector(".picker").classList.toggle("two-up", collapsed && crafting);
+    // Only the profession picker is left once the house is set (the house is the thin bar under the tabs).
+    document.querySelector(".picker").hidden = collapsed && !crafting;
+    $("pickerDivider").hidden = collapsed && !crafting;
     if (!crafting) {
       var info = SECTION_INFO[activeSection];
       document.title = "Margin - " + info.title;
@@ -2945,6 +2946,7 @@
     $("houseChange").addEventListener("click", function () {
       pickerOpen = true;
       render();
+      try { document.querySelector(".picker").scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) { /* ignore */ }
       try { $("house").focus({ preventScroll: true }); } catch (e) { $("house").focus(); }
     });
     $("houseDone").addEventListener("click", function () { pickerOpen = false; $("houseHelp").open = false; render(); });

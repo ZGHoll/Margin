@@ -74,9 +74,9 @@ function MA.normal(itemId, house)
 end
 
 local SURE = {
-  solid = "|cff4caf50Solid:|r |cff8f96a8a week or more of prices, often listed|r",
-  fair = "|cffe0a526Fair:|r |cff8f96a8little history or few listed|r",
-  rough = "|cffd9534fRough:|r |cff8f96a8rarely listed, check the auction house|r",
+  solid = "|cff8cc084Solid:|r |cffaaa48fa week or more of prices, often listed|r",
+  fair = "|cffe3a35aFair:|r |cffaaa48flittle history or few listed|r",
+  rough = "|cffd9776bRough:|r |cffaaa48frarely listed, check the auction house|r",
 }
 MA.SURE = SURE
 

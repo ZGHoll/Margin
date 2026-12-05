@@ -402,23 +402,12 @@
   :root[data-theme="light"] .sec.on, :root[data-theme="light"] .sec.on svg { color: #fffdf6; }
   :root[data-theme="light"] .sec.on { background: var(--gold); }
   .section[hidden] { display: none; }
-  .housebar { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; text-align: center; font-size: 0.95rem; color: var(--body2); }
-  .picker-row:not([hidden]) + .housebar { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line2); }
-  .housebar[hidden], .picker-row[hidden] { display: none; }
-  .housebar b { color: var(--gold-hi); }
-  /* Once a house is confirmed: the profession picker and a matching "Your auction house" box side by side. */
-  .housebar { display: block; text-align: left; }
-  .housebox { display: flex; gap: 10px; }
-  .housebox b { flex: 1; min-width: 0; display: flex; align-items: center; min-height: 58px; padding: 0 16px; font-weight: 600;
-    border: 1px solid var(--line2); border-radius: 10px; background: var(--bg1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .housebox .navbtn { min-height: 58px; padding: 0 18px; border-radius: 10px; }
-  .picker.two-up { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-  .picker.two-up > :not(.picker-row):not(.housebar) { grid-column: 1 / -1; }
-  .picker.two-up .picker-row.one { max-width: none; margin: 0; }
-  .picker.two-up #profHint { text-align: left; }
-  .picker.two-up .picker-row:not([hidden]) + .housebar { margin: 0; padding: 0; border-top: 0; }
-  .picker.compact .housebar { max-width: 560px; margin: 0 auto; }
-  .picker.compact { padding: 12px 16px; }
+  .housebar[hidden], .picker-row[hidden], .picker[hidden], .divider[hidden] { display: none; }
+  /* Once a house is confirmed: one thin line under the section tabs ("Prices for Horde · Gold Market  Change"). */
+  .housebar { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; padding: 7px 12px; font-size: 0.86rem; color: var(--muted);
+    border-top: 1px solid var(--line2); border-bottom: 1px solid var(--line2); }
+  .housebar b { color: var(--gold-hi); font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .housebar .linkish { margin-left: auto; font-size: 0.86rem; }
   .picker-row.one { grid-template-columns: minmax(0, 1fr); max-width: 560px; margin: 0 auto; }
   .trend-up { color: var(--pos); font-weight: 600; white-space: nowrap; }
   .trend-down { color: var(--neg); font-weight: 600; white-space: nowrap; }
@@ -524,7 +513,6 @@
     .toolbar.four { grid-template-columns: 1fr 1fr; }
     .gtools > :nth-child(2) { grid-column: 1 / -1; }
     .picker-row, .picker-row.three { grid-template-columns: 1fr; }
-    .picker.two-up { grid-template-columns: 1fr; }
     .picker-row.three > :last-child { grid-column: auto; }
     .toolbar { grid-template-columns: 1fr 1fr; }
     .toolbar .grow { grid-column: 1 / -1; }
@@ -585,6 +573,10 @@
     <button type="button" class="sec" data-section="dungeons" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 28V10l3-3 3 3v3h3V9l2-3 2 3v4h3v-3l3-3 3 3v18"/><path d="M5 28h22"/><path d="M13 28v-6a3 3 0 0 1 6 0v6"/></svg>Dungeons</button>
     <button type="button" class="sec" data-section="disenchant" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 27 19 13"/><path d="M22 3l1.6 4.4L28 9l-4.4 1.6L22 15l-1.6-4.4L16 9l4.4-1.6z"/><path d="M8 7v4M6 9h4"/></svg>Disenchant</button>
   </nav>
+  <div class="housebar" id="houseBar" hidden>
+    <span class="hb-label">Prices for</span> <b id="houseBarName"></b>
+    <button type="button" class="linkish" id="houseChange">Change</button>
+  </div>
 
   <section class="hero">
     <h1 id="title">WoW: Forever crafting profits</h1>
@@ -614,7 +606,7 @@
     </div>
   </section>
 
-  <div class="divider" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M9 1l2.600 6.400L18 9l-6.400 2.600L9 18l-2.600-6.400L0 9l6.400-1.600z" fill="currentColor"/></svg></div>
+  <div class="divider" id="pickerDivider" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M9 1l2.600 6.400L18 9l-6.400 2.600L9 18l-2.600-6.400L0 9l6.400-1.600z" fill="currentColor"/></svg></div>
 
   <section class="panel picker" aria-label="Choose profession and auction house">
     <div class="picker-row">
@@ -648,13 +640,6 @@
           <span class="caret" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M3 6l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         </div>
         <p class="picker-hint">Not sure which is yours? Open the auction house with <b>Margin Tools</b> and it tells you, or <button type="button" class="linkish" id="houseLinkBtn">find it</button> by typing a few prices you see in game.<span id="houseDone" hidden> · <button type="button" class="linkish">Done</button></span></p>
-      </div>
-    </div>
-    <div class="housebar" id="houseBar" hidden>
-      <div class="picker-label">Your auction house</div>
-      <div class="housebox">
-        <b id="houseBarName"></b>
-        <button type="button" class="navbtn" id="houseChange">Change</button>
       </div>
     </div>
     <div class="notice" id="houseNotice" hidden>
