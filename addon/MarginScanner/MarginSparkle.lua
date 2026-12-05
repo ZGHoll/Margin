@@ -142,6 +142,18 @@ function SP.command(rest)
   local d = gdb()
   if not d then return end
   local a = ((rest or ""):match("^(%S*)") or ""):lower()
+  if a == "debug" then
+    local running = MarginRoute and MarginRoute.running and MarginRoute.running()
+    local exists = UnitExists and UnitExists("softinteract")
+    local name = exists and UnitName("softinteract") or nil
+    local plate = C_NamePlate and C_NamePlate.GetNamePlateForUnit and C_NamePlate.GetNamePlateForUnit("softinteract")
+    say(string.format("sparkle %s, route running %s, in combat %s", on() and "ON" or "OFF", tostring(running ~= nil),
+      tostring(InCombatLockdown and InCombatLockdown() or false)))
+    for n in pairs(CVARS) do say(n .. " = " .. tostring(getCVar(n))) end
+    say(string.format("game's soft target: %s; a route node: %s; nameplate: %s", tostring(name), tostring(isNode(name) and true or false),
+      tostring(plate ~= nil)))
+    return
+  end
   if a == "on" then d.sparkle = nil elseif a == "off" then d.sparkle = false end
   local running = MarginRoute and MarginRoute.running and MarginRoute.running()
   SP.onRoute(running ~= nil)
