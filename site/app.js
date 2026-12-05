@@ -70,6 +70,7 @@
         skill: recipe.skill || 0,
         skillNote: recipe.skill_note || "",
         src: recipe.src || null,
+        pattern: recipe.pattern || null,
         qty: recipe.qty || 1,
         sell: sellFound ? sellFound.price : null,
         sellSource: sellFound ? sellFound.source : null,
@@ -686,7 +687,7 @@
   var houseSnoozed = false;
   var pickerOpen = false;   // the realm type / house picker is shown in full even though a house is confirmed
   var rsMulti = false;      // more than one realm type to choose from
-  var TABS = ["rank", "list", "cvb", "cons", "lvl"];
+  var TABS = ["rank", "list", "cvb", "hunt", "cons", "lvl"];
   // Top-level switch. "crafting" is the original Margin page.
   var SECTIONS = ["crafting", "gathering", "routes", "flips", "dungeons", "disenchant", "crates"];   // same order as the tabs
   var activeSection = "crafting";
@@ -1500,6 +1501,66 @@
       var cvbSub = [r.tierLabel, skillText(r)].filter(Boolean).join(" · ");
       if (cvbSub) name.appendChild(el("div", cvbSub, "rtier"));
       addRow(t, [withIcon(r.itemId, qualityOf(r.itemId), name, r.name, iconFor(s.profession)), formatGold(r.craft), formatGold(r.buy), el("span", formatGold(r.save), r.save >= 0 ? "pos" : "neg"), pct(r.pct)]);
+    });
+    box.appendChild(t.wrap);
+  }
+
+
+  // ---- tab: recipes to hunt (pattern items listed at this house, and how many crafts pay one back)
+  var havePatterns = {};
+  try { havePatterns = JSON.parse(localStorage.getItem("margin-have-patterns") || "{}") || {}; } catch (e) { havePatterns = {}; }
+  function saveHave() { try { localStorage.setItem("margin-have-patterns", JSON.stringify(havePatterns)); } catch (e) { /* ignore */ } }
+  function huntRows(data, s, showHave) {
+    var house = data.prices[String(s.house)] || {};
+    var rows = [];
+    computeRows(data, s).forEach(function (r) {
+      if (!r.pattern || !(r.profit > 0)) return;
+      if (havePatterns[r.pattern] && !showHave) return;
+      var listed = house[String(r.pattern)];
+      var price = listed && listed[BASIS[s.buyBasis]];
+      if (!(price > 0)) return;
+      rows.push({ r: r, price: price, listings: listed[3] || 0, payback: Math.max(1, Math.ceil(price / r.profit)) });
+    });
+    rows.sort(function (a, b) { return (a.payback - b.payback) || (b.r.profit - a.r.profit); });
+    return rows;
+  }
+  function renderHunt(s) {
+    var box = $("huntBody");
+    box.textContent = "";
+    var showHave = $("huntHave").checked;
+    var rows = huntRows(data, s, showHave);
+    if (!rows.length) {
+      box.appendChild(note("No profitable " + s.profession + " recipes have their pattern listed at this house right now" +
+        (showHave ? "." : ", apart from ones you've marked as known."), "empty"));
+      return;
+    }
+    var t = makeTable([{ label: "Recipe" }, { label: "Pattern", num: true }, { label: "Profit per craft", num: true, hideSm: true },
+      { label: "Pays back", num: true }]);
+    rows.slice(0, 150).forEach(function (h) {
+      var r = h.r;
+      var name = nameBlock(r.name, r.itemId);
+      name.appendChild(el("div", [skillText(r), h.listings + (h.listings === 1 ? " pattern listed" : " patterns listed")].join(" · "), "rtier"));
+      var pay = el("div");
+      pay.appendChild(el("b", h.payback + (h.payback === 1 ? " craft" : " crafts")));
+      pay.appendChild(el("div", "+" + formatGold(r.profit) + " each", "rtier show-sm"));
+      var haveLabel = el("label", null, "have");
+      var have = document.createElement("input");
+      have.type = "checkbox"; have.checked = !!havePatterns[r.pattern];
+      have.setAttribute("aria-label", "I know " + r.name);
+      have.addEventListener("change", function () {
+        if (have.checked) havePatterns[r.pattern] = 1; else delete havePatterns[r.pattern];
+        saveHave();
+        if (!showHave) render();
+      });
+      haveLabel.appendChild(have);
+      haveLabel.appendChild(document.createTextNode(" Have it"));
+      pay.appendChild(haveLabel);
+      var pat = document.createElement("a");
+      pat.href = "https://www.wowhead.com/forever/item=" + r.pattern;
+      pat.target = "_blank"; pat.rel = "noopener noreferrer";
+      pat.textContent = formatGold(h.price);
+      addRow(t, [withIcon(r.itemId, qualityOf(r.itemId), name, r.name, iconFor(s.profession)), pat,
+        el("span", "+" + formatGold(r.profit), "pos"), pay]);
     });
     box.appendChild(t.wrap);
   }
@@ -2712,6 +2773,7 @@
     if (activeTab === "rank") renderRank(s);
     else if (activeTab === "list") renderList(s);
     else if (activeTab === "cvb") renderCvb(s);
+    else if (activeTab === "hunt") renderHunt(s);
     else if (activeTab === "cons") renderCons(s);
     else if (activeTab === "lvl") renderLvl(s);
   }
@@ -2919,6 +2981,7 @@
       render();
     });
     $("cvbOnly").addEventListener("change", render);
+    $("huntHave").addEventListener("change", render);
     $("house").addEventListener("change", function () { houseConfirmed = true; markChosenHouse(); });
     $("confirmHouse").addEventListener("click", function () { houseConfirmed = true; pickerOpen = false; render(); });
     $("houseChange").addEventListener("click", function () {

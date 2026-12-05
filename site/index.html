@@ -157,6 +157,7 @@
     <button type="button" role="tab" class="tab on" data-tab="rank">Crafting rankings</button>
     <button type="button" role="tab" class="tab" data-tab="list">Shopping list <span class="count" id="listCount">0</span></button>
     <button type="button" role="tab" class="tab" data-tab="cvb">Craft vs buy</button>
+    <button type="button" role="tab" class="tab" data-tab="hunt">Recipes to hunt</button>
     <button type="button" role="tab" class="tab" data-tab="cons">Raid consumables</button>
     <button type="button" role="tab" class="tab" data-tab="lvl">Leveling helper</button>
   </div>
@@ -223,6 +224,12 @@
     <p class="lead">Crafting for yourself? This compares what a recipe costs to make with what the finished item costs to buy, for the profession and auction house chosen above.</p>
     <label class="field check inline"><input id="cvbOnly" type="checkbox" checked> Only show recipes where crafting is cheaper</label>
     <div id="cvbBody"></div>
+  </div>
+
+  <div id="tab-hunt" class="tabpanel" hidden>
+    <p class="lead">Patterns, plans and formulas for sale at the auction house chosen above, for profitable recipes. <b>Pays back</b> is how many crafts it takes for the profit to cover the pattern. Tick the ones you already know to hide them; that's saved on this device.</p>
+    <label class="field check inline"><input id="huntHave" type="checkbox"> Show recipes I already know</label>
+    <div id="huntBody"></div>
   </div>
 
   <div id="tab-cons" class="tabpanel" hidden>

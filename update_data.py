@@ -1872,6 +1872,31 @@ def dungeon_minutes(d):
     return round(d["hp"] / (players * dps_each) / 60 * DUNGEON_DOWNTIME + travel)
 
 
+PATTERN_PREFIX = {"tailoring": "pattern: ", "leatherworking": "pattern: ", "blacksmithing": "plans: ", "alchemy": "recipe: ",
+                  "cooking": "recipe: ", "enchanting": "formula: ", "engineering": "schematic: ", "jewelcrafting": "design: "}
+
+
+def attach_patterns(profession_data):
+    """Recipes to hunt: link each recipe to the item that teaches it ("Pattern: Bolt of Silk Cloth"), found by name in
+    the game scans, so its auction price is tracked hourly. Returns the set of pattern item ids."""
+    items, _ = load_game_items()
+    by_name = {}
+    for item_id, row in items.items():
+        by_name.setdefault(normalize_name(row[6]), int(item_id))
+    found = set()
+    for profession in profession_data:
+        prefix = PATTERN_PREFIX.get(profession["name"].lower())
+        if not prefix:
+            continue
+        for recipe in profession["recipes"]:
+            item_id = by_name.get(normalize_name(prefix + recipe["name"]))
+            if item_id:
+                recipe["pattern"] = item_id
+                found.add(item_id)
+    print(f"Recipes to hunt: matched {len(found)} recipes to the pattern items that teach them.")
+    return found
+
+
 def build_crates(listings, all_recipes, gather, vendor, updated):
     """Waylaid crates (data/crates.json): for each house and crate, what each bundle costs to buy at the market
     price (cheapest 20% of units, like the dungeon table) and, when Margin knows a recipe or smelt for it,
@@ -2256,7 +2281,12 @@ def main():
         for profession in profession_data:
             for recipe in profession["recipes"]:
                 recipe.pop("_hand", None)
-    wanted = reagent_ids | output_ids | gather_ids
+    try:
+        pattern_ids = attach_patterns(profession_data)
+    except Exception as err:  # Recipes to hunt is an extra
+        print(f"WARNING: recipe patterns skipped: {err}", file=sys.stderr)
+        pattern_ids = set()
+    wanted = reagent_ids | output_ids | gather_ids | pattern_ids
     ruleset_list = config.get("rulesets") or [{"id": ruleset, "name": RULESET_NAMES.get(ruleset, f"Ruleset {ruleset}")}]
     results, ruleset_names, listings = {}, {}, {}
     for entry in ruleset_list:
