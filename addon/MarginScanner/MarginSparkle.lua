@@ -97,17 +97,43 @@ end
 
 SP.here = nil   -- the route node the game has picked out near you (its name), or nil
 
+-- The node the game has soft-targeted. WoW: Forever doesn't give addons a soft-targeted game object's name, but its
+-- GUID ("GameObject-0-...-<object ID>-...") has the object ID, which Routes.lua maps to the node's name.
+local function softNode()
+  local guid = UnitGUID and UnitGUID("softinteract")
+  local kind, id
+  if guid then kind, id = guid:match("^(%a+)%-%d+%-%d+%-%d+%-%d+%-(%d+)") end
+  local name = kind == "GameObject" and MarginRouteNodeIDs and MarginRouteNodeIDs[tonumber(id)] or nil
+  if not name and UnitExists and UnitExists("softinteract") then name = UnitName("softinteract") end
+  return name, guid
+end
+SP.softNode = softNode
+
+-- The nameplate the game gave the soft target (to hang the sparkle on): by unit token, or by matching its GUID.
+local function plateFor(guid)
+  local NP = C_NamePlate
+  if not NP then return nil end
+  local plate = NP.GetNamePlateForUnit and NP.GetNamePlateForUnit("softinteract")
+  if plate or not (guid and NP.GetNamePlates) then return plate end
+  for _, p in ipairs(NP.GetNamePlates() or {}) do
+    local token = p.namePlateUnitToken or (p.UnitFrame and p.UnitFrame.unit)
+    if token and UnitGUID(token) == guid then return p end
+  end
+  return nil
+end
+
 local function update()
   local running = MarginRoute and MarginRoute.running and MarginRoute.running()
-  local name = running and UnitExists and UnitExists("softinteract") and UnitName("softinteract") or nil
+  local name, guid
+  if running then name, guid = softNode() end
   if not isNode(name) then name = nil end
   SP.here = name
   if not (name and on()) then
     if spark then spark:Hide() end
     return
   end
-  local plate = C_NamePlate and C_NamePlate.GetNamePlateForUnit and C_NamePlate.GetNamePlateForUnit("softinteract")
-  if not plate then
+  local plate = plateFor(guid)
+  if not plate then   -- no nameplate to hang it on: the arrow still says "Here"
     if spark then spark:Hide() end
     return
   end
@@ -156,14 +182,14 @@ function SP.command(rest)
   local a = ((rest or ""):match("^(%S*)") or ""):lower()
   if a == "debug" then
     local running = MarginRoute and MarginRoute.running and MarginRoute.running()
-    local exists = UnitExists and UnitExists("softinteract")
-    local name = exists and UnitName("softinteract") or nil
-    local plate = C_NamePlate and C_NamePlate.GetNamePlateForUnit and C_NamePlate.GetNamePlateForUnit("softinteract")
+    local name, guid = softNode()
+    local plate = plateFor(guid)
+    local plates = C_NamePlate and C_NamePlate.GetNamePlates and #(C_NamePlate.GetNamePlates() or {}) or 0
     say(string.format("sparkle %s, route running %s, in combat %s", on() and "ON" or "OFF", tostring(running ~= nil),
       tostring(InCombatLockdown and InCombatLockdown() or false)))
     for n in pairs(CVARS) do say(n .. " = " .. tostring(getCVar(n))) end
     say(string.format("game's soft target: %s (%s); a route node: %s; nameplate: %s", tostring(name),
-      tostring(UnitGUID and UnitGUID("softinteract") or "no guid"), tostring(isNode(name) and true or false), tostring(plate ~= nil)))
+      tostring(UnitGUID and UnitGUID("softinteract") or "no guid"), tostring(isNode(name) and true or false), tostring(plate ~= nil) .. " (" .. plates .. " nameplates shown)"))
     say("your target: " .. tostring(UnitName and UnitName("target") or "none") .. " (a target of your own can take the soft target's place)")
     return
   end

@@ -50,6 +50,12 @@ def to_lua(data):
                     f"top = {lua_string(top)}, mix = {{ {mix} }}, ni = \"{idx}\", pts = \"{flat}\" }},")
         count += 1
     lines.append("MarginRouteNodes = { " + ", ".join(lua_string(n) for n in node_names) + " }")
+    # Game object ID -> node name (VMaNGOS): the route sparkle recognises the node the game soft-targets by its ID,
+    # since WoW: Forever doesn't give addons the name of a soft-targeted game object.
+    entries_file = HERE.parent / "routes" / "node_entries.json"
+    if entries_file.exists():
+        entries = json.loads(entries_file.read_text(encoding="utf-8")).get("entries", {})
+        lines.append("MarginRouteNodeIDs = { " + ", ".join(f"[{int(k)}] = {lua_string(v)}" for k, v in sorted(entries.items(), key=lambda kv: int(kv[0]))) + " }")
     lines.append("MarginRoutes = {")
     lines.extend(body)
     lines.append("}")

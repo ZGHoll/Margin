@@ -18,6 +18,19 @@ SOFT = "Peacebloom"
 fireAll("PLAYER_SOFT_INTERACT_CHANGED")
 check("route node near you is noticed", MarginSparkle.here == "Peacebloom", MarginSparkle.here)
 check("sparkle shows on it", MarginToolsSparkle and MarginToolsSparkle.shown)
+-- WoW: Forever: no name for a soft-targeted game object, only its GUID (object 1617 = Silverleaf)
+SOFT = nil
+UnitGUID = function(u) if u == "softinteract" then return SOFTGUID end end
+SOFTGUID = "GameObject-0-34806-1-11332127-1617-BC1324A54B"
+PLATES = { { namePlateUnitToken = "nameplate3" } }
+C_NamePlate.GetNamePlateForUnit = function() return nil end
+C_NamePlate.GetNamePlates = function() return PLATES end
+local ug = UnitGUID
+UnitGUID = function(u) if u == "nameplate3" then return SOFTGUID end return ug(u) end
+fireAll("PLAYER_SOFT_INTERACT_CHANGED")
+check("node recognised from its GUID", MarginSparkle.here == "Silverleaf", MarginSparkle.here)
+check("sparkle on its nameplate (found by GUID)", MarginToolsSparkle.shown)
+SOFTGUID = nil
 SOFT = "Mailbox"
 fireAll("PLAYER_SOFT_INTERACT_CHANGED")
 check("not a node: no sparkle", MarginSparkle.here == nil and not MarginToolsSparkle.shown)
