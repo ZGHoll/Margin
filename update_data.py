@@ -8,7 +8,7 @@ Run by GitHub Actions every hour (or by hand). It:
   4. writes site/data.json, which the web page (site/index.html) reads.
 
 It needs two environment variables: BLIZZARD_CLIENT_ID and BLIZZARD_CLIENT_SECRET.
-Settings live in config.json. Hand-set prices live in overrides.json.
+Settings live in config.json. Hand-set prices live in data/overrides.json.
 
 The Forever API is not officially documented yet, so this follows the layout
 community testers found. If it stops working the script says why and exits
@@ -29,6 +29,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+DATA_DIR = ROOT / "data"   # hand-kept data files (overrides, skill requirements, gatherables, ...)
 CACHE_DIR = ROOT / "cache"
 SITE_DIR = ROOT / "site"
 COPPER_PER_GOLD = 10000
@@ -258,7 +259,7 @@ def get_vendor_prices(token, region, config, item_ids):
 def load_gatherables():
     """Reads gatherables.json. Returns (board, item ids to price, extra vendor ids).
     board = {"sections": [{"name", "items": [{"id", "name"}]}], "smelting": [{"name", "out", "qty", "skill", "reagents"}]}"""
-    raw = load_json(ROOT / "gatherables.json", {}) or {}
+    raw = load_json(DATA_DIR / "gatherables.json", {}) or {}
     sections, ids, vendor_ids = [], set(), set()
     for section in raw.get("sections") or []:
         items = []
@@ -301,8 +302,8 @@ def apply_skill_requirements(profession_data, config):
     """Adds recipe['skill'] (profession skill needed), recipe['skill_note'] ('unconfirmed' when the
     value was borrowed from Vanilla) and recipe['src'] (where the recipe is learned). Data: LibProfessionDB
     (MIT licence), see skill_requirements.json."""
-    table = load_json(ROOT / "skill_requirements.json", {}) or {}
-    confirmed = ((load_json(ROOT / "skill_overrides.json", {}) or {}).get("recipes")) or {}
+    table = load_json(DATA_DIR / "skill_requirements.json", {}) or {}
+    confirmed = ((load_json(DATA_DIR / "skill_overrides.json", {}) or {}).get("recipes")) or {}
     by_profession = table.get("professions") or {}
     ids = {p["name"].lower(): p.get("fallback_id") for p in professions_from_config(config)}
     total = matched = overridden = with_sources = 0
@@ -1333,7 +1334,7 @@ def apply_game_skills(profession_data):
 
 def load_no_vendor():
     """no_vendor.json: items vendors will not buy in Forever even though the game lists a price. {item id (str): note}"""
-    raw = load_json(ROOT / "no_vendor.json", {}) or {}
+    raw = load_json(DATA_DIR / "no_vendor.json", {}) or {}
     items = raw.get("items") if isinstance(raw.get("items"), dict) else {}
     return {str(k): str(v) for k, v in items.items()}
 
@@ -1546,7 +1547,7 @@ def market_flips(listings, items, config, settings):
     return houses, status
 
 
-BONUS_NAMES_FILE = ROOT / "bonus_names.json"   # bonus id -> suffix ("of the Eagle"), read from the game by Margin Tools
+BONUS_NAMES_FILE = DATA_DIR / "bonus_names.json"   # bonus id -> suffix ("of the Eagle"), read from the game by Margin Tools
 
 
 def version_names(listings):
@@ -2106,7 +2107,7 @@ def professions_from_config(config):
 def main():
     run_started = int(time.time())
     config = load_json(ROOT / "config.json", {})
-    overrides = (load_json(ROOT / "overrides.json", {}) or {}).get("items", {})
+    overrides = (load_json(DATA_DIR / "overrides.json", {}) or {}).get("items", {})
     region = str(config.get("region", "us")).lower()
     ruleset = config.get("ruleset", 2)
 

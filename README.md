@@ -35,7 +35,7 @@ players' uploads ──> Cloudflare Worker (cloudflare/worker.js) ──pulled h
 |---|---|
 | `site/` | The website: `index.html` + `app.js`, `upload.html` + `upload.js`, `whats-new.html`. Data JSON is written by the hourly run, not committed. |
 | `update_data.py`, `config.json` | The hourly data job and its settings (houses, uploads, site address). |
-| `*.json` in the root, `disenchant.py` | Hand-kept data: overrides, skill requirements, gatherables, disenchant odds. |
+| `data/`, `disenchant.py` | Hand-kept data (price overrides, skill requirements, gatherables, item suffix names, no-vendor list) and the disenchant odds. |
 | `addon/MarginScanner/` | Margin Tools (folder and saved-file names kept from "Margin Scanner" so players keep their data). |
 | `addon/*.py`, `addon/curseforge.json` | Building `Prices.lua` / `Routes.lua` and publishing to CurseForge. Release notes: `addon/RELEASE_NOTES.md`. |
 | `routes/`, `dungeons/` | Route building from spawn data, dungeon loot. |

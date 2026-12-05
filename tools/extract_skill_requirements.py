@@ -141,5 +141,5 @@ for f in sorted(SRC.glob("*.lua")):
                   sum(1 for r in recs.values() if r["k"] == "approx"), sum(1 for r in recs.values() if r["k"] == "none"))
 print("profession: total, confirmed, borrowed, approx, none")
 for k, v in stats.items(): print(k, v)
-json.dump(out, open("skill_requirements.json", "w"), separators=(",", ":"))
-print(pathlib.Path("skill_requirements.json").stat().st_size, "bytes")
+json.dump(out, open("data/skill_requirements.json", "w"), separators=(",", ":"))
+print(pathlib.Path("data/skill_requirements.json").stat().st_size, "bytes")
