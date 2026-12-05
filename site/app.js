@@ -1236,6 +1236,7 @@
     var best = rows.filter(function (r) { return r.profit !== null; }).slice(0, 3);
     best.forEach(function (r, i) { podium.appendChild(podiumCard(r, i + 1)); });
     $("podiumSection").hidden = best.length === 0;
+    if ($("podiumHead")) $("podiumHead").hidden = best.length === 0;
 
     if (rankSort && RANK_KEYS[rankSort.col]) {
       var rk = RANK_KEYS[rankSort.col];
@@ -1446,7 +1447,7 @@
     box.appendChild(stats);
     if (t.unpriced.length) box.appendChild(note("No price found for: " + t.unpriced.join(", ") + ". The cost is lower than it really is.", "warn"));
 
-    box.appendChild(el("h3", "Crafts", "sub-h"));
+    box.appendChild(el("h3", "Crafts", "sub-h fold"));
     var ct = makeTable([{ label: "Recipe" }, { label: "Profession", hideSm: true }, { label: "How many", num: true }, { label: "" }]);
     t.lines.forEach(function (l) {
       var qty = el("input", null, "qty");
@@ -1462,7 +1463,7 @@
     });
     box.appendChild(ct.wrap);
 
-    box.appendChild(el("h3", "Reagents to buy", "sub-h"));
+    box.appendChild(el("h3", "Reagents to buy", "sub-h fold"));
     var rt = makeTable([{ label: "Reagent" }, { label: "Needed", num: true }, { label: "Each", num: true, hideSm: true }, { label: "Total", num: true }]);
     t.reagents.forEach(function (g) {
       var gn = el("span");
@@ -1971,7 +1972,7 @@
     }
 
     if (savedSessions.list.length) {
-      box.appendChild(el("h3", "Saved sessions", "sub-h"));
+      box.appendChild(el("h3", "Saved sessions", "sub-h fold"));
       var st = makeTable([{ label: "Session" }, { label: "Gold per hour", num: true }, { label: "Worth", num: true, hideSm: true }, { label: "Saved", hideSm: true }, { label: "" }]);
       savedSessions.list.forEach(function (x, i) {
         var rm = button("Remove", "link-btn", function () {
@@ -2550,29 +2551,34 @@
       var opts = { tier: $("crTier").value, kind: $("crKind").value, craft: $("crCraft").checked };
       var rows = crateRows(cj, activeRuleset + ":" + s.house, opts);
       if (!rows) { box.appendChild(note("No crate prices for this auction house yet. They appear after the next hourly update.", "empty")); return; }
-      var t = makeTable([{ label: "Crate" }, { label: "Favor", num: true, hideSm: true }, { label: "Cheapest fill" },
-        { label: "Cost", num: true, hideSm: true }, { label: "Per Favor", num: true }]);
-      rows.forEach(function (r) {
-        var c = r.crate;
-        var name = el("div");
-        name.appendChild(el("b", c.name));
-        name.appendChild(el("div", "Level " + c.level + (c.kind === "crafted" ? " · crafted goods" : " · raw materials") + " \u00b7 " + c.favor + " Favor", "rtier"));
-        if (!r.best) { addRow(t, [name, String(c.favor), el("span", "nothing listed", "rtier"), null, null]); return; }
-        var fill = el("div");
-        fill.appendChild(itemLink({ id: r.best.id, name: r.best.qty + " " + r.best.name, quality: 1 }));
-        if (r.best.how === "craft") fill.appendChild(el("span", "craft", "hm-new"));
-        if (r.best.short) fill.appendChild(el("div", "only " + r.best.listed + " listed", "neg"));
-        if (r.others.length) {
-          fill.appendChild(el("div", r.others.map(function (o) {
-            return "or " + (o.how === "craft" ? "craft " : "") + o.qty + " " + o.name + " " + formatGold(o.cost / 10000);
-          }).join(" · "), "rtier hide-sm"));
-        }
-        var per = el("div");
-        per.appendChild(el("b", formatGold(r.perFavor / 10000)));
-        per.appendChild(el("div", formatGold(r.best.cost / 10000), "rtier show-sm"));
-        addRow(t, [name, String(c.favor), fill, formatGold(r.best.cost / 10000), per]);
+      [["raw", "Raw materials crates"], ["crafted", "Crafted goods crates (double Favor)"]].forEach(function (group) {
+        var mine = rows.filter(function (r) { return r.crate.kind === group[0]; });
+        if (!mine.length) return;
+        box.appendChild(el("h2", group[1], "group-h"));
+        var t = makeTable([{ label: "Crate" }, { label: "Favor", num: true, hideSm: true }, { label: "Cheapest fill" },
+          { label: "Cost", num: true, hideSm: true }, { label: "Per Favor", num: true }]);
+        mine.forEach(function (r) {
+          var c = r.crate;
+          var name = el("div");
+          name.appendChild(el("b", c.name));
+          name.appendChild(el("div", "Level " + c.level + " \u00b7 " + c.favor + " Favor", "rtier"));
+          if (!r.best) { addRow(t, [name, String(c.favor), el("span", "nothing listed", "rtier"), null, null]); return; }
+          var fill = el("div");
+          fill.appendChild(itemLink({ id: r.best.id, name: r.best.qty + " " + r.best.name, quality: 1 }));
+          if (r.best.how === "craft") fill.appendChild(el("span", "craft", "hm-new"));
+          if (r.best.short) fill.appendChild(el("div", "only " + r.best.listed + " listed", "neg"));
+          if (r.others.length) {
+            fill.appendChild(el("div", r.others.map(function (o) {
+              return "or " + (o.how === "craft" ? "craft " : "") + o.qty + " " + o.name + " " + formatGold(o.cost / 10000);
+            }).join(" · "), "rtier hide-sm"));
+          }
+          var per = el("div");
+          per.appendChild(el("b", formatGold(r.perFavor / 10000)));
+          per.appendChild(el("div", formatGold(r.best.cost / 10000), "rtier show-sm"));
+          addRow(t, [name, String(c.favor), fill, formatGold(r.best.cost / 10000), per]);
+        });
+        box.appendChild(t.wrap);
       });
-      box.appendChild(t.wrap);
     });
   }
   function itemLink(r) {
