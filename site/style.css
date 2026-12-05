@@ -375,7 +375,7 @@
   .foldable.folded::after { transform: rotate(-45deg); }
   .foldable:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 4px; }
   label.have { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 0.78rem; color: var(--muted); cursor: pointer; white-space: nowrap; }
-  .sections { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin: 18px 0 0; }
+  .sections { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; margin: 18px 0 0; }
   @media (max-width: 1000px) { .sections { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   .sec { display: flex; align-items: center; justify-content: center; gap: 8px; font: 700 0.95rem var(--sans); color: var(--muted); background: var(--panel); border: 1px solid var(--line2); border-radius: 10px; padding: 10px; min-height: 50px; cursor: pointer; }
   .sec svg { width: 20px; height: 20px; flex: none; color: var(--gold); }
@@ -511,3 +511,26 @@
     .status { font-size: 0.92rem; padding: 8px 14px; border-radius: 16px; text-align: center; }
     .howlink { font-size: 0.92rem; padding: 8px 14px; }
   }
+
+  /* ---------- Prices (item price history) ---------- */
+  .psearch { position: relative; margin-top: 22px; }
+  .presults { position: absolute; left: 0; right: 0; top: 100%; z-index: 5; margin-top: 4px; background: var(--panel); border: 1px solid var(--line2); border-radius: 10px; padding: 4px; max-height: 340px; overflow: auto; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+  .presult { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 8px 10px; border-radius: 6px; font: inherit; cursor: pointer; }
+  .presult:hover, .presult:focus-visible { background: rgba(var(--gold-rgb), 0.1); outline: none; }
+  .phead { margin: 18px 0 10px; font-size: 1.1rem; }
+  .pstats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pstats .stat { padding: 10px 12px; }
+  .pstats .stat-v { font-size: 1.15rem; white-space: nowrap; }
+  @media (max-width: 520px) { .pstats { gap: 8px; } .pstats .stat { padding: 8px 9px; } .pstats .stat-v { font-size: 0.98rem; } }
+  .pchart { width: 100%; max-width: 760px; display: block; touch-action: pan-y; }
+  .pc-grid { stroke: var(--line); stroke-width: 1; }
+  .pc-axis { fill: var(--faint); font: 9px var(--sans); }
+  .pc-bar { fill: var(--line2); }
+  .pc-normal { stroke: var(--faint); stroke-dasharray: 4 4; stroke-width: 1; }
+  .pc-line { fill: none; stroke: var(--gold); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .pc-dot { fill: var(--gold-hi); }
+  .pc-mark { stroke: var(--gold-hi); stroke-width: 1; opacity: 0.6; }
+  .plegend { display: flex; gap: 16px; font-size: 0.8rem; color: var(--muted); margin: 4px 0; }
+  .plegend i { display: inline-block; width: 14px; height: 3px; margin-right: 6px; vertical-align: middle; }
+  .lg-line { background: var(--gold); } .lg-normal { border-top: 2px dashed var(--faint); height: 0 !important; } .lg-bar { background: var(--line2); height: 8px !important; }
+  .preadout { min-height: 1.4em; }

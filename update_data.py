@@ -2221,7 +2221,7 @@ def seed_price_history(shards, config):
     return seeded
 
 
-def build_price_history(listings, config, updated, now=None):
+def build_price_history(listings, config, updated, now=None, extra_names=None):
     """Keeps a daily point (average market price and listings over the day's hourly runs) for every item at every house,
     for the last `price_history.days` days (30), in cache/price_history/ (kept between runs). Today's point is updated in
     place each run. Publishes site/history/<shard>.json ({"items": {id: {house: [first day, [price copper], [listings]]}}},
@@ -2297,6 +2297,24 @@ def build_price_history(listings, config, updated, now=None):
         for by_house in items.values():
             houses.update(by_house)
             series_count += len(by_house)
+    # The search index: name and quality of every item with history (game scans, then Blizzard's names).
+    try:
+        game, _ = load_game_items()
+    except Exception:
+        game = {}
+    ids = set()
+    for n in range(PRICE_HISTORY_SHARDS):
+        ids.update(shards[n].get("items", {}).keys())
+    names, unnamed = {}, 0
+    for item_id in ids:
+        row = game.get(item_id)
+        if row and row[6]:
+            names[item_id] = [row[6], row[1] if isinstance(row[1], int) else 1]
+        elif extra_names and extra_names.get(item_id):
+            names[item_id] = [extra_names[item_id], 1]
+        else:
+            unnamed += 1
+    save_json(site_dir / "names.json", {"items": names})
     if count_this_run:
         meta["last"] = now
     meta["day"] = today
@@ -2308,7 +2326,8 @@ def build_price_history(listings, config, updated, now=None):
                                                   "[listings per day]]}}, 0 = not listed; day = Unix time / 86400"})
     print(f"Price history: {series_count} item/house series in {PRICE_HISTORY_SHARDS} files ({size / 1e6:.1f} MB), "
           f"{len(houses)} houses, {keep} days kept" + (f", {seeded} items seeded from the default house's history" if seeded else "")
-          + ("" if count_this_run else " (this run not counted: another ran under 30 minutes ago)") + ".")
+          + ("" if count_this_run else " (this run not counted: another ran under 30 minutes ago)")
+          + f". Search index: {len(names)} names" + (f" ({unnamed} items without a name yet)" if unnamed else "") + ".")
 
 
 def update_history(config, data):
@@ -2660,7 +2679,7 @@ def main():
     except Exception as err:  # icons are decoration, never worth stopping the update for
         print(f"WARNING: icons skipped: {err}", file=sys.stderr)
     try:
-        build_price_history(listings, config, data["updated"])
+        build_price_history(listings, config, data["updated"], extra_names=data.get("names"))
     except Exception as err:  # price history is an extra
         print(f"WARNING: price history skipped: {err}", file=sys.stderr)
     try:

@@ -689,7 +689,7 @@
   var rsMulti = false;      // more than one realm type to choose from
   var TABS = ["rank", "list", "cvb", "hunt", "cons", "lvl"];
   // Top-level switch. "crafting" is the original Margin page.
-  var SECTIONS = ["crafting", "gathering", "routes", "flips", "dungeons", "disenchant", "crates"];   // same order as the tabs
+  var SECTIONS = ["crafting", "gathering", "routes", "flips", "dungeons", "disenchant", "crates", "prices"];   // same order as the tabs
   var activeSection = "crafting";
   var heroCraftHtml = "";
   var SECTION_INFO = {
@@ -701,6 +701,8 @@
       text: "Compare an item's vendor price, auction price and disenchant value at your auction house, and spot gear listed for less than it disenchants into." },
     dungeons: { title: "Most profitable dungeons in WoW: Forever",
       text: "What a full clear of each dungeon is worth at your auction house, and roughly how much gold per hour that makes for each player." },
+    prices: { title: "Price history in WoW: Forever",
+      text: "Look up any item: its price at your auction house over the last 30 days, how many are listed, and what it costs at the other houses today." },
     crates: { title: "Cheapest Waylaid crates in WoW: Forever",
       text: "The cheapest way to fill each Waylaid crate at your auction house, buying or crafting the bundle, ranked by gold per Merchant's Favor." },
     flips: { title: "Vendor flips in WoW: Forever",
@@ -2581,6 +2583,204 @@
       });
     });
   }
+
+  // ---- Prices: any item's last 30 days at your house, from site/history (one small file per lookup, built hourly).
+  // history/<n>.json: items: {id: {"ruleset:house": [first day, [market price copper per day], [listings per day]]}},
+  // 0 = not listed that day. history/names.json: {id: [name, quality]} for the search.
+  var histIndex = null, histNames = null, histNameList = null, histShards = {}, pricesItem = null, pricesToken = 0;
+  function loadHistIndex() {
+    if (!histIndex) {
+      histIndex = Promise.all([freshJson("history/index.json"), freshJson("history/names.json")])
+        .then(function (r) { return Promise.all(r.map(function (x) { return x.ok ? x.json() : null; })); })
+        .then(function (got) {
+          if (!got[0] || !got[1]) return null;
+          histNames = got[1].items || {};
+          histNameList = Object.keys(histNames).map(function (id) { return [id, histNames[id][0], histNames[id][0].toLowerCase(), histNames[id][1]]; });
+          return got[0];
+        })
+        .catch(function () { return null; });
+    }
+    return histIndex;
+  }
+  function loadShard(n) {
+    if (!histShards[n]) {
+      histShards[n] = freshJson("history/" + n + ".json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    }
+    return histShards[n];
+  }
+  // A series as days: [{day, price (copper), listed}], plus now, normal (median of the last 14 days before today)
+  // and how sure that is (Solid / Fair / Rough, like the addon).
+  function seriesInfo(ser, today) {
+    var days = [];
+    ser[1].forEach(function (p, i) { days.push({ day: ser[0] + i, price: p, listed: ser[2][i] || 0 }); });
+    var priced = days.filter(function (d) { return d.price > 0; });
+    var last = priced[priced.length - 1];
+    var now = last && last.day >= today - 1 ? last : null;
+    var past = priced.filter(function (d) { return d.day < today && d.day >= today - 14; });
+    if (past.length < 2) past = priced;
+    var sorted = past.map(function (d) { return d.price; }).sort(function (a, b) { return a - b; });
+    var normal = sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)] : null;
+    var withCounts = priced.filter(function (d) { return d.listed > 0; });
+    var avgListed = withCounts.length ? withCounts.reduce(function (a, d) { return a + d.listed; }, 0) / withCounts.length : 0;
+    var sure = priced.length >= 4 && (avgListed >= 5 || !withCounts.length) ? "Solid" : (priced.length >= 2 ? "Fair" : "Rough");
+    return { days: days, now: now, normal: normal, sure: sure, avgListed: avgListed };
+  }
+  function dayLabel(day) {
+    return new Date(day * 86400000).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  }
+  function svgEl(tag, attrs) {
+    var n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    return n;
+  }
+  // The chart: price line (gaps where nothing was listed), normal price dashed, listings as bars underneath.
+  // Tap or hover a day for its numbers.
+  function priceChart(info, today, readout) {
+    var W = 340, H = 170, L = 40, R = 6, T = 10, PB = 112, BB = 160;
+    var first = today - 29;
+    var days = info.days.filter(function (d) { return d.day >= first; });
+    var prices = days.filter(function (d) { return d.price > 0; }).map(function (d) { return d.price; });
+    var svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, "class": "pchart no-coins", role: "img" });   // coin icons can't go inside SVG text
+    var title = svgEl("title");
+    title.textContent = "Market price over the last 30 days";
+    svg.appendChild(title);
+    if (!prices.length) return svg;
+    var lo = Math.min.apply(null, prices.concat(info.normal || prices[0])), hi = Math.max.apply(null, prices.concat(info.normal || prices[0]));
+    var pad = (hi - lo) * 0.12 || hi * 0.1 || 1;
+    lo = Math.max(0, lo - pad); hi = hi + pad;
+    var maxL = Math.max.apply(null, days.map(function (d) { return d.listed; }).concat(1));
+    function x(day) { return L + (day - first + 0.5) * (W - L - R) / 30; }
+    function y(p) { return PB - (p - lo) / (hi - lo) * (PB - T); }
+    [0, 0.5, 1].forEach(function (f) {
+      var v = lo + (hi - lo) * f, yy = y(v);
+      svg.appendChild(svgEl("line", { x1: L, x2: W - R, y1: yy, y2: yy, "class": "pc-grid" }));
+      var t = svgEl("text", { x: L - 4, y: yy + 3.5, "class": "pc-axis", "text-anchor": "end" });
+      t.textContent = formatGold(v / 10000).replace(/ \d+c$/, "");
+      svg.appendChild(t);
+    });
+    var bw = (W - L - R) / 30 * 0.7;
+    days.forEach(function (d) {
+      if (!d.listed) return;
+      var h = d.listed / maxL * (BB - PB - 12);
+      svg.appendChild(svgEl("rect", { x: x(d.day) - bw / 2, y: BB - h, width: bw, height: h, "class": "pc-bar" }));
+    });
+    if (info.normal) svg.appendChild(svgEl("line", { x1: L, x2: W - R, y1: y(info.normal), y2: y(info.normal), "class": "pc-normal" }));
+    var path = "", pen = false;
+    days.forEach(function (d) {
+      if (d.price > 0) { path += (pen ? "L" : "M") + x(d.day).toFixed(1) + " " + y(d.price).toFixed(1); pen = true; }
+      else pen = false;
+    });
+    svg.appendChild(svgEl("path", { d: path, "class": "pc-line" }));
+    var lastP = days.filter(function (d) { return d.price > 0; }).pop();
+    if (lastP) svg.appendChild(svgEl("circle", { cx: x(lastP.day), cy: y(lastP.price), r: 3.5, "class": "pc-dot" }));
+    var mark = svgEl("line", { y1: T, y2: BB, "class": "pc-mark" });
+    mark.style.display = "none";
+    svg.appendChild(mark);
+    function show(evt) {
+      var box = svg.getBoundingClientRect();
+      var px = (evt.clientX - box.left) / box.width * W;
+      var day = Math.round(first + (px - L) / ((W - L - R) / 30) - 0.5);
+      day = Math.max(first, Math.min(today, day));
+      var d = days.filter(function (z) { return z.day === day; })[0];
+      mark.setAttribute("x1", x(day)); mark.setAttribute("x2", x(day)); mark.style.display = "";
+      readout.textContent = dayLabel(day) + ": " + (d && d.price ? formatGold(d.price / 10000) + (d.listed ? " · " + d.listed + " listed" : "") : "not listed");
+    }
+    svg.addEventListener("pointermove", show);
+    svg.addEventListener("pointerdown", show);
+    return svg;
+  }
+  function houseLabelFor(key) {
+    var parts = String(key).split(":");
+    if (String(parts[0]) === String(activeRuleset)) return houseName(parts[1]);
+    return "House " + parts[1] + " (" + rulesetName(parts[0]) + ")";
+  }
+  function pricesResults(q) {
+    var box = $("pResults");
+    box.textContent = "";
+    q = (q || "").trim().toLowerCase();
+    if (!q || !histNameList) { box.hidden = true; return; }
+    var starts = [], has = [];
+    histNameList.forEach(function (it) {
+      var i = it[2].indexOf(q);
+      if (i === 0) starts.push(it); else if (i > 0) has.push(it);
+    });
+    var list = starts.sort(function (a, b) { return a[1].length - b[1].length; }).concat(has).slice(0, 12);
+    if (!list.length) { box.appendChild(el("p", "No item by that name has price history yet.", "hint")); box.hidden = false; return; }
+    list.forEach(function (it) {
+      var b = button("", "presult", function () {
+        pricesItem = it[0];
+        $("pSearch").value = it[1];
+        box.hidden = true;
+        render();
+      });
+      b.appendChild(el("span", it[1], "q" + Math.max(0, Math.min(5, it[3]))));
+      box.appendChild(b);
+    });
+    box.hidden = false;
+  }
+  function renderPrices(s) {
+    var body = $("pricesBody");
+    var token = ++pricesToken;
+    loadHistIndex().then(function (idx) {
+      if (token !== pricesToken) return;
+      body.textContent = "";
+      if (!idx) { body.appendChild(note("Price history fills in after the next hourly update. Check back soon.", "empty")); return; }
+      if (!pricesItem) {
+        var started = new Date(idx.started * 1000);
+        body.appendChild(note("Search for any item above. Margin has price history for " + Object.keys(histNames).length.toLocaleString() +
+          " items, recorded every hour since " + started.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " (Gold Market from mid-November)."));
+        return;
+      }
+      var id = String(pricesItem);
+      loadShard(Number(id) % idx.shards).then(function (sh) {
+        if (token !== pricesToken) return;
+        body.textContent = "";
+        var name = histNames[id] ? histNames[id][0] : "Item " + id;
+        var quality = histNames[id] ? histNames[id][1] : 1;
+        if ($("pSearch").value === "") $("pSearch").value = name;
+        var head = el("div", null, "phead");
+        head.appendChild(withIcon(Number(id), quality, itemLink({ id: Number(id), name: name, quality: quality }), name));
+        body.appendChild(head);
+        var all = (sh && sh.items && sh.items[id]) || {};
+        var key = activeRuleset + ":" + s.house;
+        var mine = all[key];
+        if (!mine) {
+          body.appendChild(note("No price history for " + name + " at " + houseName(s.house) + " yet: it hasn't been listed there in the last 30 days.", "empty"));
+        } else {
+          var info = seriesInfo(mine, idx.today);
+          head.appendChild(el("div", houseName(s.house) + " · 30 days · " + info.sure, "rtier"));
+          var stats = el("div", null, "stats pstats");
+          stats.appendChild(stat("Now", info.now ? formatGold(info.now.price / 10000) : "not listed"));
+          stats.appendChild(stat("Normal", info.normal ? formatGold(info.normal / 10000) : "-"));
+          var diff = info.now && info.normal ? Math.round((info.now.price / info.normal - 1) * 100) : null;
+          stats.appendChild(stat("vs normal", diff === null ? "-" : (diff > 0 ? "+" : "") + diff + "%", diff === null ? "" : (diff <= -10 ? "pos" : (diff >= 10 ? "neg" : ""))));
+          body.appendChild(stats);
+          var readout = el("p", "Tap or hover the chart for a day's numbers.", "hint preadout");
+          body.appendChild(priceChart(info, idx.today, readout));
+          var legend = el("div", null, "plegend");
+          legend.innerHTML = '<span><i class="lg-line"></i>price</span><span><i class="lg-normal"></i>normal</span><span><i class="lg-bar"></i>listings</span>';
+          body.appendChild(legend);
+          body.appendChild(readout);
+        }
+        var rows = Object.keys(all).map(function (k) {
+          var inf = seriesInfo(all[k], idx.today);
+          return { key: k, now: inf.now ? inf.now.price : null, listed: inf.now ? inf.now.listed : 0 };
+        }).filter(function (r) { return r.now; }).sort(function (a, b) { return a.now - b.now; });
+        if (rows.length > 1 || (rows.length === 1 && rows[0].key !== key)) {
+          body.appendChild(el("h2", "Other houses today", "group-h"));
+          var mineNow = (rows.filter(function (r) { return r.key === key; })[0] || {}).now;
+          var t = makeTable([{ label: "Auction house" }, { label: "Price", num: true }, { label: "Listed", num: true, hideSm: true }, { label: "" }]);
+          rows.forEach(function (r, i) {
+            var tag = r.key === key ? el("span", "yours", "rtier") : (i === 0 ? el("span", "cheapest", "pos") :
+              (mineNow ? el("span", (r.now >= mineNow ? "+" : "") + Math.round((r.now / mineNow - 1) * 100) + "%", "rtier") : el("span", "")));
+            addRow(t, [houseLabelFor(r.key), formatGold(r.now / 10000), r.listed ? String(r.listed) : "-", tag]);
+          });
+          body.appendChild(t.wrap);
+          body.appendChild(note("Today's market price at each house (the cheapest 20% of what's listed). Neutral houses take a 15% cut, faction houses 5%."));
+        }
+      });
+    });
+  }
   function itemLink(r) {
     var a = document.createElement("a");
     a.href = "https://www.wowhead.com/forever/item=" + r.id;
@@ -2860,6 +3060,7 @@
       if (activeSection === "disenchant") renderDisenchant(s);
       if (activeSection === "dungeons") renderDungeons(s);
       if (activeSection === "crates") renderCrates(s);
+      if (activeSection === "prices") renderPrices(s);
       return;
     }
     if (heroCraftHtml) $("heroText").innerHTML = heroCraftHtml;
@@ -2890,7 +3091,7 @@
     var place = "&r=" + encodeURIComponent(activeRuleset) + "&h=" + encodeURIComponent(s.house);
     var hash = activeSection === "crafting"
       ? "#p=" + encodeURIComponent(s.profession) + place + "&t=" + activeTab
-      : "#s=" + activeSection + place;
+      : "#s=" + activeSection + place + (activeSection === "prices" && pricesItem ? "&i=" + pricesItem : "");
     try { history.replaceState(null, "", hash); } catch (e) { /* ignore */ }
   }
   // Which section a link asks for: #s=gathering&..., a short link like #gathering, or a crafting link (#p=...).
@@ -3059,6 +3260,19 @@
       $("dSearch").addEventListener("input", render);
     }
     if ($("crTier")) ["crTier", "crKind", "crCraft"].forEach(function (id) { $(id).addEventListener("change", render); });
+    if ($("pSearch")) {
+      var pTimer = null;
+      $("pSearch").addEventListener("input", function () {
+        clearTimeout(pTimer);
+        pTimer = setTimeout(function () { loadHistIndex().then(function () { pricesResults($("pSearch").value); }); }, 120);
+      });
+      $("pSearch").addEventListener("focus", function () { loadHistIndex(); });
+      $("pSearch").addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { var first = $("pResults").querySelector("button"); if (first) first.click(); }
+        if (e.key === "Escape") $("pResults").hidden = true;
+      });
+    }
+    if (hash.i && /^\d+$/.test(hash.i)) pricesItem = hash.i;
 
     $("buyBasis").value = saved.buyBasis || "p25";
     $("sellBasis").value = saved.sellBasis || "p25";

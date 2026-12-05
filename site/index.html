@@ -63,6 +63,7 @@
     <button type="button" class="sec" data-section="dungeons" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 28V10l3-3 3 3v3h3V9l2-3 2 3v4h3v-3l3-3 3 3v18"/><path d="M5 28h22"/><path d="M13 28v-6a3 3 0 0 1 6 0v6"/></svg>Dungeons</button>
     <button type="button" class="sec" data-section="disenchant" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 27 19 13"/><path d="M22 3l1.6 4.4L28 9l-4.4 1.6L22 15l-1.6-4.4L16 9l4.4-1.6z"/><path d="M8 7v4M6 9h4"/></svg>Disenchant</button>
     <button type="button" class="sec" data-section="crates" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10l12-5 12 5v13l-12 5-12-5z"/><path d="M4 10l12 5 12-5"/><path d="M16 15v13"/><path d="M10 7.5l12 5v4"/></svg>Crates</button>
+    <button type="button" class="sec" data-section="prices" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 26h24"/><path d="M5 21l6-7 6 4 9-11"/><path d="M21 7h5v5"/></svg>Prices</button>
   </nav>
   <div class="housebar" id="houseBar" hidden>
     <span class="hb-label">Prices for</span> <b id="houseBarName"></b>
@@ -298,6 +299,15 @@
     <div id="soloBody"></div>
     <p class="hint">Run times and "reported" rates come from the guides named; Margin hasn't measured them. Forever made solo mage AoE weaker than in Classic, so treat mage numbers with care. Margin Tools will record real runs by class and replace these.</p>
     <p class="hint"><b>Clear times marked REAL</b> are the median of runs recorded with Margin Tools (once a dungeon has 3 runs by 2 players). The rest are estimates from how much health the dungeon's mobs have, so treat their gold per hour as a guide. Drop chances come from Vanilla data (CMaNGOS classic-db, GPL-3.0) and may differ in Forever. Items listed fewer than 3 times count at half price.</p>
+  </div>
+
+  <div id="sec-prices" class="section" hidden>
+    <div class="psearch">
+      <label class="field grow">Look up an item <input id="pSearch" type="search" autocomplete="off" placeholder="Item name, e.g. Runecloth"></label>
+      <div id="pResults" class="presults" hidden></div>
+    </div>
+    <div id="pricesBody"></div>
+    <p class="hint">Prices are the market price at the auction house chosen above (the cheapest 20% of what's listed), averaged over each day's hourly updates. Gaps are days nobody listed it. "Normal" is the middle price of the last 14 days.</p>
   </div>
 
   <div id="sec-crates" class="section" hidden>
