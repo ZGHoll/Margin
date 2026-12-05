@@ -4,6 +4,7 @@ Margin (formerly Crafter's Ledger) is a free WoW: Forever crafting-profit site b
 Newest changes first. Nothing here is ever deleted; later entries note when something changed again.
 
 ## 4 Dec 2026
+- Sold per day: every hourly run now counts how many of each crafted item, reagent and gathered item sold at each auction house, and keeps a day-by-day record (28 days, days midnight to midnight Pacific). Crafting rankings get a sortable **Sold/day** column (7-day average), and a recipe's details show a bar for each of the last 14 days for what it makes and its auction reagents. It's an estimate: a listing counts as sold if it left before running out of time, or a stack that shrank sold the difference; cancelled listings can't be told apart. The record is kept in the job's cache and published as sales.json; if the cache is ever lost, the next run takes the history back from the live site.
 - Margin Tools 1.4.8 (ready, waiting for an in-game test and the go-ahead): shopping list from the profession window, house recognised without a click, Buy next, Post button, upload codes (/margin upload) that also set your house on the site; the upload page gets Quick upload (paste a code, Upload again).
 - Daily price release has a backup run at 23:41 UTC that only releases if the 22:23 run didn't go out.
 - Tests: Margin Tools Lua tests and site code checks run on every push (tests/).

@@ -125,6 +125,11 @@ local function buildGold(parent)
   t.hist = button(t, "History", function() if G() then G().command("gold", "history") end end)
   t.code = button(t, "Session code", function() if G() then G().copyCode() end end)
   row({ t.open, t.hist, t.code }, t)
+  -- The ledger's one line (line 4): click it for the ledger window.
+  t.ledgerHit = CreateFrame("Button", nil, t)
+  t.ledgerHit:SetPoint("TOPLEFT", t.lines[4], "TOPLEFT", 0, 2)
+  t.ledgerHit:SetSize(TILE_W - 20, 16)
+  t.ledgerHit:SetScript("OnClick", function() if MarginLedger then MarginLedger.toggle() end end)
   return t
 end
 
@@ -382,12 +387,17 @@ local function refreshGold(t)
   if not s then
     t.big:SetText("")
     t.note:SetText("")
-    setLines(t, { "", "", "No farming yet. Gather, skin or fish and", "the gold per hour starts by itself." })
+    local ledger = MarginLedger and MarginLedger.homeLine and MarginLedger.homeLine()
+    setLines(t, { "", "", ledger and "No farming yet: gather, skin or fish." or "No farming yet. Gather, skin or fish and",
+      ledger or "the gold per hour starts by itself." })
+    t.ledgerHit:SetShown(ledger ~= nil)
     return
   end
   t.note:SetText(string.format("%s · %s%s", s.zone or "?", G().clock(s.secs), s.live and "" or " · last"))
   t.big:SetText(G().coins(s.rate, true) .. GREYC .. "  per hour|r")
-  setLines(t, { "", "", string.format("Earned %s%s", G().coins(s.total, true), s.nodes > 0 and (" · " .. s.nodes .. " nodes") or "") })
+  local ledger = MarginLedger and MarginLedger.homeLine and MarginLedger.homeLine()
+  setLines(t, { "", "", string.format("Earned %s%s", G().coins(s.total, true), s.nodes > 0 and (" · " .. s.nodes .. " nodes") or ""), ledger })
+  t.ledgerHit:SetShown(ledger ~= nil)
 end
 
 local function startButton(b, item)
@@ -459,7 +469,7 @@ local function refreshShop(t)
   t.note:SetText(title and (#l.make == 1 and title or (#l.make .. " crafts")) or "")
   local todo, cost = {}, 0
   for _, e in ipairs(l.buy) do
-    local short = e[2] - MS.have(e[1])
+    local short = e[2] - MS.owned(e[1])
     if short > 0 then
       todo[#todo + 1] = e
       local each = MarginAuction and MarginAuction.normal and MarginAuction.normal(e[1])
@@ -474,7 +484,7 @@ local function refreshShop(t)
     lines[1] = #todo .. " of " .. #l.buy .. (#l.buy == 1 and " material" or " materials") .. " still to buy"
     for i = 1, math.min(#todo, 2) do
       local e = todo[i]
-      lines[#lines + 1] = GREYC .. MS.name(e[1]) .. "  " .. math.min(MS.have(e[1]), e[2]) .. " / " .. e[2] .. "|r"
+      lines[#lines + 1] = GREYC .. MS.name(e[1]) .. "  " .. math.min(MS.owned(e[1]), e[2]) .. " / " .. e[2] .. "|r"
     end
     if cost > 0 and #lines < 4 then lines[#lines + 1] = GREYC .. "About|r " .. G().coins(cost, true) .. GREYC .. " left to spend|r" end
   end
@@ -600,13 +610,14 @@ local function build()
 end
 
 -- ---------------------------------------------------------------- upload code (/margin upload)
--- The herb and ore spots gathered since the last code, as text to paste on margintools.app/upload: no file to find.
+-- All your saved herb and ore spots, as text to paste on margintools.app/upload: no file to find. Always all of
+-- them: the hourly update uses each player's latest upload, so a code with only new spots would drop the older ones.
 -- MARGINUP1;n=map,x,y,item,time/map,x,y,item,time/...
 local codeWin
 local function buildCode(all)
   local d = gdb()
   local nodes = d and d.nodes or {}
-  local since = (not all) and d and d.upCodeAt or 0
+  local since = 0
   local parts, newest = {}, since
   for _, n in ipairs(nodes) do
     local when = tonumber(tostring(n):match(",(%d+)$") or "0") or 0
@@ -649,7 +660,8 @@ local function showCode(all)
     local f = CreateFrame("Frame", "MarginToolsUploadCode", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
     f:SetSize(360, 150)
     f:SetPoint("CENTER", 0, 140)
-    f:SetFrameStrata("DIALOG")
+    f:SetFrameStrata("FULLSCREEN_DIALOG")   -- above the home screen it opens from
+    f:SetToplevel(true)
     f:SetClampedToScreen(true)
     f:EnableMouse(true)
     f:SetMovable(true)
@@ -695,36 +707,36 @@ local function showCode(all)
   local version = tostring(((C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata or function() return "" end)("MarginScanner", "Version") or "")
   if #parts == 0 and house then
     f.code = "MARGINUP1;v=" .. version .. extra
-    f.text:SetText((total == 0 and "No gathered spots saved yet" or ("No new gathered spots since your last code (" .. total .. " saved in all)")) ..
+    f.text:SetText("No gathered spots saved yet" ..
       ". This code sets your auction house" .. (profs ~= "" and " and professions" or "") .. " on " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "|r: press " .. GOLDC .. "Ctrl+C|r and paste it under Quick upload.")
     f.box:Show()
     f.box:SetText(f.code)
     f.box:SetCursorPosition(0)
     f.box:SetFocus()
     f.box:HighlightText()
-    f.all:SetShown(total > 0)
+    f.all:Hide()
   elseif #parts == 0 then
     f.code = ""
     f.text:SetText(total == 0 and ("No gathered spots saved yet. Gather herbs or ore (in the Riverglades, Mount Hyjal or " ..
       "Shen'dralas they help most), then come back here.") or
-      ("No new gathered spots since your last code (" .. total .. " saved in all). Gather some more, or include them all."))
+      "No gathered spots saved.")
     f.box:SetText("")
     f.box:Hide()
-    f.all:SetShown(total > 0)
+    f.all:Hide()
   else
     f.code = "MARGINUP1;v=" .. version .. extra .. ";n=" .. table.concat(parts, "/")
     f.text:SetText(WHITEC .. #parts .. (#parts == 1 and " gathered spot" or " gathered spots") .. "|r" ..
-      (all and " (all saved)" or " since your last code") .. (house and ", your auction house" or "") .. (profs ~= "" and ", your professions" or "") .. ". Press " .. GOLDC .. "Ctrl+C|r to copy, then paste it at " ..
+      (house and ", your auction house" or "") .. (profs ~= "" and ", your professions" or "") .. ". Press " .. GOLDC .. "Ctrl+C|r to copy, then paste it at " ..
       GOLDC .. (MARGIN_SITE or "margintools.app") .. "/upload|r under Quick upload.")
     f.box:Show()
     f.box:SetText(f.code)
     f.box:SetCursorPosition(0)
     f.box:SetFocus()
     f.box:HighlightText()
-    f.all:SetShown(not all)
-    d.upCodeAt = newest   -- the next code starts after these
+    f.all:Hide()
   end
   f:Show()
+  f:Raise()
 end
 function HOME.uploadCode(all) showCode(all) end
 

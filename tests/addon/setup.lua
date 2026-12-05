@@ -57,9 +57,9 @@ C_Item = { GetItemID = function() return 10620 end, GetItemCount = function(id) 
   GetItemNameByID = function(id) return NAMES[id] end }
 MarginPrices = { date = "2026-12-03", houses = { { key = "1:113", name = "Horde \194\183 Gold Market", ruleset = "busy" } },
   prices = { ["1:113"] = { [2447] = 1500, [765] = 900 } },
-  normal = { ["1:113"] = "10620:15200,2447:1600,2589:30,2592:60" },
+  normal = { ["1:113"] = "10620:15200,2447:1600,2589:30,2592:60,2770:20" },
   ids = { ["1:113"] = "349250960,349250961", ["1:114"] = "349111111" },
-  smelting = {}, realms = {}, vendor = "14341,4291", best = {} }
+  smelting = {}, realms = {}, vendor = "4291:450,14341:5000", best = {} }
 
 -- ---- load the addon (same order as the .toc)
 dofile(ADDON .. "Routes.lua")
@@ -73,6 +73,8 @@ dofile(ADDON .. "MarginHouse.lua")
 dofile(ADDON .. "MarginAuction.lua")
 dofile(ADDON .. "MarginShop.lua")
 dofile(ADDON .. "MarginProfession.lua")
+dofile(ADDON .. "MarginSparkle.lua")
+dofile(ADDON .. "MarginLedger.lua")
 dofile(ADDON .. "MarginHome.lua")
 GameTooltip = CreateFrame("Frame")
 dofile(ADDON .. "MarginMinimap.lua")

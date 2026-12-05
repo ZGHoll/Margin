@@ -437,6 +437,20 @@ def collect_listings(house_data, commodity_data):
     return rows
 
 
+LISTING_TIME_LEFT = {}  # "ruleset:house" -> {auction id: "SHORT" / "MEDIUM" / "LONG" / "VERY_LONG"}, for sales tracking
+
+
+def time_left_of(house_data, commodity_data):
+    """How long each listing has left, by auction ID (Blizzard's time_left buckets). Empty if the API leaves it out."""
+    out = {}
+    for data in (house_data, commodity_data):
+        auctions = (data or {}).get("auctions")
+        for auction in auctions if isinstance(auctions, list) else []:
+            if auction.get("id") and auction.get("time_left"):
+                out[int(auction["id"])] = str(auction["time_left"])
+    return out
+
+
 HOUSE_NAMES = {}  # "ruleset:house" -> house name, used to pick the auction house cut for market flips
 SNAPSHOT_SIGS = {}  # ruleset -> fingerprints of each house's listings, to spot when Blizzard's data changed
 SNAPSHOT_STAMPS = {}  # ruleset -> Last-Modified headers of each house's download
@@ -465,6 +479,7 @@ def get_auction_prices(token, region, ruleset, wanted_ids, listings=None):
             SNAPSHOT_STAMPS.setdefault(ruleset, []).append(stamp)
         if listings is not None:
             listings[f"{ruleset}:{house_id}"] = collect_listings(house_data, commodity_data)
+            LISTING_TIME_LEFT[f"{ruleset}:{house_id}"] = time_left_of(house_data, commodity_data)
             HOUSE_NAMES[f"{ruleset}:{house_id}"] = house.get("name", "")
         if summary:
             prices[str(house_id)] = summary
@@ -530,7 +545,7 @@ def pull_uploads(config):
     UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
     state = load_json(UPLOADS_DIR / "_state.json", {}) or {}
     since, new = state.get("since", ""), 0
-    if state.get("v", 1) < 2:   # files from before node positions were read: fetch them all once more
+    if state.get("v", 1) < 3:   # files from before node positions (v2) / disenchants and dungeon runs (v3) were read: fetch them all once more
         since = ""
     if url and key:
         try:
@@ -546,7 +561,7 @@ def pull_uploads(config):
                     save_json(UPLOADS_DIR / (scan["key"].replace(":", "_") + ".json"), scan)
                     since = max(since, scan["key"])
                     new += 1
-                save_json(UPLOADS_DIR / "_state.json", {"since": since, "v": 2})
+                save_json(UPLOADS_DIR / "_state.json", {"since": since, "v": 3})
                 if not page.get("more"):
                     break
         except Exception as err:  # the upload service being down must never stop the update
@@ -741,7 +756,124 @@ def parse_scan_text(text):
             nodes.append([int(m), float(x), float(y), int(item), int(when)])
             if len(nodes) >= 5000:
                 break
-    return {"items": items, "skills": skills, "ah_seen": seen, "nodes": nodes}
+    # Disenchants (["d:<item>"] = "times;mat:total:hits,..."): what Forever really gives, for the Disenchant tool.
+    de = {}
+    for item, times, mats in re.findall(r'\["d:(\d+)"\]\s*=\s*"(\d+);([\d:,]*)"', text):
+        got = {}
+        for mat, total, hits in re.findall(r"(\d+):(\d+):(\d+)", mats):
+            got[mat] = [int(total), int(hits)]
+        de[item] = [int(times), got]
+        if len(de) >= 3000:
+            break
+    return {"items": items, "skills": skills, "ah_seen": seen, "nodes": nodes, "de": de, "runs": parse_runs(text)}
+
+
+def parse_runs(text):
+    """Dungeon runs from a saved file (["runs"] = { { ["i"] = "Ragefire Chasm", ["secs"] = 69, ["items"] = {...}, ...}, ...}):
+    [{"i": name, "id": instance id, "secs", "size", "lvl", "money", "loots", "start", "items": {item: count}}]."""
+    import re
+    at = text.find('["runs"] = {')
+    if at == -1:
+        return []
+    runs, depth, block, i = [], 0, None, at + len('["runs"] = {')
+    for line in text[i:].split("\n"):
+        stripped = line.strip()
+        if depth == 0 and stripped.startswith("}"):
+            break   # end of the runs list
+        if depth == 0 and stripped.startswith("{"):
+            block = []
+        if block is not None:
+            block.append(stripped)
+        depth += stripped.count("{") - stripped.count("}")
+        if depth == 0 and block is not None:
+            body = "\n".join(block)
+            run = {}
+            for key in ("secs", "size", "lvl", "money", "loots", "start", "id"):
+                m = re.search(r'\["' + key + r'"\]\s*=\s*(\d+)', body)
+                if m:
+                    run[key] = int(m.group(1))
+            m = re.search(r'\["i"\]\s*=\s*"((?:[^"\\]|\\.){1,60})"', body)
+            if m:
+                run["i"] = m.group(1)
+            ib = re.search(r'\["items"\]\s*=\s*\{(.*?)\}', body, re.S)
+            run["items"] = {k: int(v) for k, v in re.findall(r"\[(\d+)\]\s*=\s*(\d+)", ib.group(1))} if ib else {}
+            if run.get("i") and run.get("secs"):
+                runs.append(run)
+            block = None
+            if len(runs) >= 500:
+                break
+    return runs
+
+
+def build_verified(scans, updated):
+    """site/verified.json: what players' uploads have confirmed for WoW: Forever, for "Verified on Forever" on the site.
+    Each player counts once (their newest file for running totals such as disenchants; every distinct run for dungeons).
+    {"players", "scans": {"players"}, "spawns": {"spots", "players", "zones"},
+     "disenchant": {"total", "players", "items": {item: {"n", "players", "mats": {mat: [total, hits]}}}},
+     "dungeons": {name: {"id", "runs", "players", "mins": median, "size": median, "drops": {item: per-run}}}}"""
+    latest, everyone = {}, set()
+    for scan in scans:
+        who = scan.get("who") or scan.get("key")
+        everyone.add(who)
+        if who not in latest or scan.get("key", "") > latest[who].get("key", ""):
+            latest[who] = scan
+    scanners = {w for w, sc in latest.items() if len(sc.get("items") or {}) >= 500}
+    spots, spot_players, zones = set(), set(), set()
+    for scan in scans:
+        who = scan.get("who") or scan.get("key")
+        for node in scan.get("nodes") or []:
+            spots.add((node[0], round(node[1], 0), round(node[2], 0), node[3]))
+            spot_players.add(who)
+            zones.add(node[0])
+    de_items, de_players, de_total = {}, set(), 0
+    for who, scan in latest.items():
+        for item, (times, mats) in (scan.get("de") or {}).items():
+            row = de_items.setdefault(item, {"n": 0, "players": set(), "mats": {}})
+            row["n"] += times
+            row["players"].add(who)
+            de_players.add(who)
+            de_total += times
+            for mat, (total, hits) in mats.items():
+                m = row["mats"].setdefault(mat, [0, 0])
+                m[0] += total
+                m[1] += hits
+    runs_seen, by_dungeon = set(), {}
+    for scan in scans:
+        who = scan.get("who") or scan.get("key")
+        for run in scan.get("runs") or []:
+            key = (who, run.get("start"), run.get("id"), run.get("i"))
+            if key in runs_seen:
+                continue
+            runs_seen.add(key)
+            d = by_dungeon.setdefault(run["i"], {"id": run.get("id"), "runs": [], "players": set()})
+            d["runs"].append(run)
+            d["players"].add(who)
+
+    def median(values):
+        values = sorted(v for v in values if v is not None)
+        return values[len(values) // 2] if values else None
+
+    dungeons = {}
+    for name, d in by_dungeon.items():
+        runs = d["runs"]
+        drops = {}
+        for run in runs:
+            for item, count in (run.get("items") or {}).items():
+                drops[item] = drops.get(item, 0) + count
+        dungeons[name] = {"id": d["id"], "runs": len(runs), "players": len(d["players"]),
+                          "mins": round((median([r.get("secs") for r in runs]) or 0) / 60, 1),
+                          "size": median([r.get("size") for r in runs]),
+                          "drops": {k: round(v / len(runs), 3) for k, v in sorted(drops.items(), key=lambda kv: -kv[1])[:40]}}
+    out = {"updated": updated, "players": len(everyone),
+           "scans": {"players": len(scanners)},
+           "spawns": {"spots": len(spots), "players": len(spot_players), "zones": len(zones)},
+           "disenchant": {"total": de_total, "players": len(de_players),
+                          "items": {k: {"n": v["n"], "players": len(v["players"]), "mats": v["mats"]} for k, v in de_items.items()}},
+           "dungeons": dungeons}
+    save_json(SITE_DIR / "verified.json", out)
+    print(f"Verified on Forever: {len(everyone)} players; {de_total} disenchants by {len(de_players)}; "
+          f"{sum(d['runs'] for d in dungeons.values())} dungeon runs in {len(dungeons)} dungeons; {len(spots)} spawn spots.")
+    return out
 
 
 REALMS_FILE = Path(__file__).resolve().parent / "cache" / "realm_houses.json"
@@ -966,6 +1098,121 @@ def track_turnover(listings, data, updated):
           f"{sum(len(h) for h in out.values())} with a day of history.")
 
 
+# ---------------------------------------------------------------- how many of each item sell per day ("Sold per day")
+SALES_STATE = CACHE_DIR / "sales_state.json"   # last run's listings, to compare with
+SALES_FILE = CACHE_DIR / "sales.json"          # the daily history (also published as site/sales.json)
+SALES_DAYS = 28
+SALES_TZ = "America/Los_Angeles"   # days run midnight to midnight Pacific (US server time)
+
+
+def sales_day(ts):
+    try:
+        from zoneinfo import ZoneInfo
+        return datetime.fromtimestamp(ts, ZoneInfo(SALES_TZ)).strftime("%Y-%m-%d")
+    except Exception:
+        return datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%d")
+
+
+def count_sold(before, now_qty):
+    """Units sold between two runs for one item at one house. before: {auction id: [quantity, time left]},
+    now_qty: {auction id: quantity}. A listing that's gone counts as sold unless it was about to run out
+    (time left "SHORT", so it most likely expired). A commodity listing whose quantity went down sold the difference.
+    Cancelled listings can't be told apart from sold ones, so the result is an estimate."""
+    sold = 0
+    for aid, (qty, left) in before.items():
+        if aid in now_qty:
+            sold += max(0, qty - now_qty[aid])
+        elif left != "SHORT":
+            sold += qty
+    return sold
+
+
+def recover_sales_history(config):
+    """If the cache was lost (GitHub drops caches unused for 7 days), take the history back from the live site."""
+    site = (config.get("site_url") or "").rstrip("/")
+    if not site:
+        return None
+    try:
+        with urllib.request.urlopen(site + "/sales.json?v=" + str(int(time.time())), timeout=30) as resp:
+            hist = json.loads(resp.read().decode("utf-8"))
+        if isinstance(hist.get("days"), list) and isinstance(hist.get("houses"), dict):
+            print(f"Sales: cache was empty, recovered {len(hist['days'])} days of history from the live site.")
+            return hist
+    except Exception as err:
+        print(f"Sales: no saved history to recover ({err}); starting fresh.")
+    return None
+
+
+def track_sales(listings, item_ids, config, updated, now=None):
+    """Estimated units sold per item, per auction house, per day. Each run compares the listings with the last run's
+    (see count_sold) and adds what sold to today's total. Keeps SALES_DAYS days. Writes site/sales.json:
+    {"days": [dates], "hours": [hours of data each day], "houses": {"ruleset:house": {item id: [sold each day]}}}.
+    "hours" says how much of each day was watched (24 = the whole day), so a day with gaps reads as a low count."""
+    now = time.time() if now is None else now
+    wanted = {int(i) for i in item_ids}
+    state = load_json(SALES_STATE, {}) or {}
+    hist = load_json(SALES_FILE, None) if SALES_FILE.exists() else None
+    if not isinstance(hist, dict) or not isinstance(hist.get("days"), list):
+        hist = recover_sales_history(config) or {"days": [], "hours": [], "houses": {}}
+    hours = (now - state.get("at", 0)) / 3600
+    if hours < 0.5 and state.get("prev"):   # hand-started run right after an hourly one: compare with the older run later
+        save_json(SITE_DIR / "sales.json", hist)
+        return
+    usable = hours <= 3 and bool(state.get("prev"))   # after a long gap, start comparing afresh
+
+    cur = {}
+    for key, rows in listings.items():
+        lefts = LISTING_TIME_LEFT.get(key) or {}
+        by_item = {}
+        for row in rows:
+            item = int(row[1])
+            if item in wanted and row[0]:
+                by_item.setdefault(str(item), {})[str(row[0])] = [int(row[2]), lefts.get(int(row[0]), "")]
+        cur[key] = by_item
+
+    if usable:
+        today = sales_day(now)
+        days, hrs = hist["days"], hist.setdefault("hours", [0] * len(hist["days"]))
+        if not days or days[-1] != today:
+            days.append(today)
+            hrs.append(0)
+            for items in hist["houses"].values():
+                for series in items.values():
+                    series.append(0)
+        hrs[-1] = round(min(24, hrs[-1] + hours), 2)
+        n = len(days)
+        for key, items_now in cur.items():
+            before_items = state["prev"].get(key)
+            if before_items is None:
+                continue   # a house that wasn't downloaded last run
+            house = hist["houses"].setdefault(key, {})
+            for item in set(before_items) | set(items_now):
+                before = {aid: v for aid, v in (before_items.get(item) or {}).items()}
+                now_qty = {aid: v[0] for aid, v in (items_now.get(item) or {}).items()}
+                sold = count_sold(before, now_qty)
+                if sold:
+                    series = house.setdefault(item, [0] * n)
+                    series[-1] += sold
+        extra = len(days) - SALES_DAYS
+        if extra > 0:
+            del days[:extra]
+            del hrs[:extra]
+            for key in list(hist["houses"]):
+                items = hist["houses"][key]
+                for item in list(items):
+                    items[item] = items[item][extra:]
+                    if not any(items[item]):
+                        del items[item]
+    hist["updated"] = updated
+    hist["timezone"] = SALES_TZ
+    save_json(SALES_STATE, {"at": now, "prev": cur})
+    save_json(SALES_FILE, hist)
+    save_json(SITE_DIR / "sales.json", hist)
+    tracked = sum(len(h) for h in hist["houses"].values())
+    print(f"Sales: {len(hist['days'])} days recorded; {tracked} item/house pairs have sold something"
+          + ("" if usable else " (this run starts a new comparison)") + ".")
+
+
 def load_game_items():
     """Item details recorded in the game by the Margin Scanner addon (game-data/*.lua, the addon's SavedVariables file).
     Several files can be uploaded (for example from friends); the newest scan wins for each item.
@@ -1120,7 +1367,7 @@ def find_flips(listings, items, settings):
 
 MARKET_FILE = CACHE_DIR / "market.json"
 ADDON_LISTINGS = None   # this run's listings per house, for the addon's auction ID fingerprints
-ADDON_VENDOR = []       # reagents a vendor sells: the addon's shopping list leaves them off when the auction house has none
+ADDON_VENDOR = {}       # reagents a vendor sells -> its price (copper each): the addon's profit and shopping list use it
 
 
 def house_cut(key, default_cut):
@@ -1985,13 +2232,21 @@ def main():
         build_mapping(UPLOADED["scans"], load_game_items()[0], data["updated"])
     except Exception as err:  # mapping help is an extra
         print(f"WARNING: zone mapping skipped: {err}", file=sys.stderr)
+    try:
+        build_verified(UPLOADED["scans"], data["updated"])
+    except Exception as err:  # "Verified on Forever" is an extra
+        print(f"WARNING: verified data skipped: {err}", file=sys.stderr)
     global ADDON_LISTINGS, ADDON_VENDOR
     ADDON_LISTINGS = listings
-    ADDON_VENDOR = sorted(int(k) for k, v in vendor.items() if v and v > 0)
+    ADDON_VENDOR = {int(k): max(1, round(v * COPPER_PER_GOLD)) for k, v in vendor.items() if v and v > 0}   # copper each
     try:
         track_turnover(listings, data, data["updated"])
     except Exception as err:  # sell speed is an extra
         print(f"WARNING: sell speed skipped: {err}", file=sys.stderr)
+    try:
+        track_sales(listings, wanted, config, data["updated"])
+    except Exception as err:  # sales per day are an extra
+        print(f"WARNING: sales per day skipped: {err}", file=sys.stderr)
     try:
         build_flips(token, region, config, listings, data["updated"])
     except Exception as err:  # Vendor Flips are an extra, never worth stopping the update for

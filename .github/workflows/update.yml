@@ -86,6 +86,22 @@ jobs:
       actions: write
       contents: read
     steps:
+      - name: Start the daily price release if it's due
+        # Backup for daily-prices.yml's own schedule, which GitHub delays or skips. Between 22:00 and 06:00 UTC each
+        # hourly run starts it; it checks for itself whether today's release already went out, so it releases once.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          hour=$(date -u +%H)
+          if [ "$hour" -ge 22 ] || [ "$hour" -lt 6 ]; then
+            gh workflow run daily-prices.yml -R "$REPO" --ref main -f dry_run=false -f auto=true \
+              && echo "Started the daily price release (it skips itself if today's already went out)." \
+              || echo "Couldn't start the daily price release (it has its own schedule too)."
+          else
+            echo "Not release time (22:00-06:00 UTC)."
+          fi
+
       - name: Wait, then start the next update
         env:
           GH_TOKEN: ${{ github.token }}

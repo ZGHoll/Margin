@@ -158,6 +158,8 @@ def main(mode, path):
                 merged[key] = [m, x, y, list(kinds), c]
         spawns = list(merged.values())
         out = {"source": "VMaNGOS world database (GPL-2.0-or-later), " + Path(path).name, "types": all_names,
+               # game object ID -> node name, so the addon can recognise a node from its soft-target GUID
+               "entries": {str(e): n for e, n in sorted(wanted.items())},
                "columns": ["map", "x", "y", "node type indexes", "chance the point has a node at any time"],
                "spawns": spawns}
         (ROOT / "routes" / "node_spawns_vmangos.json").write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")

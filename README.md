@@ -13,6 +13,7 @@ endorsed by Blizzard Entertainment.
   Click a recipe to see its reagents, where each price came from, and price history charts.
   Flags show recipes that need a scarce reagent or make an item with a thin market (fewer than 3 listed).
 - **Skill requirements:** each recipe shows the profession skill needed to craft it (for example "Skill 150"), and a "My skill" filter hides crafts above your skill. It also applies to Craft vs buy and the Leveling helper. A ? means the number is unconfirmed.
+- **Sold per day:** an estimate of how many of each item sell at your auction house each day, worked out hourly from listings that disappear before they expire. Shown as a Sold/day column (7-day average) and a 14-day bar chart in each recipe's details; 28 days are kept.
 - **Shopping list:** press **+** on any recipe. The list totals every reagent, the cost, the expected sales after the auction
   house cut and the expected profit, and shows the cheapest auction house for each reagent. It can be copied as text.
 - **Craft vs buy:** compares the cost to make an item with the price to buy it.

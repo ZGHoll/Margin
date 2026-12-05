@@ -229,6 +229,10 @@ local function buildStrip()
   s.use = goldButton(s.sell, "Use", function() MA.useSuggested() end)
   s.post = goldButton(s.sell, "Post", function() MA.post() end)
   s.page = section(s, "ON THIS PAGE")
+  -- Sell your bags: what's worth posting, one item at a time in the same spot (Next, then Post).
+  s.bags = section(s, "SELL YOUR BAGS")
+  s.bagGo = goldButton(s.bags, "Next", function() MA.bagsGo() end)
+  s.bagSkip = goldButton(s.bags, "Skip", function() MA.bagsSkip() end, true)
   -- Same size as the other Margin Tools windows; drag the corner to resize (it stays pinned to the auction house).
   if G() and G().scale then s:SetScale(G().scale()) end
   if G() and G().sizeGrip then s.grip = G().sizeGrip(s, true) end
@@ -284,7 +288,7 @@ local function layout(s)
   -- Only re-arrange when something changed: re-anchoring the buttons four times a second could swallow a click
   -- that landed between mouse-down and mouse-up.
   local sig = {}
-  for _, sct in ipairs({ s.house, s.shop, s.sell, s.page }) do
+  for _, sct in ipairs({ s.house, s.shop, s.sell, s.bags, s.page }) do
     sig[#sig + 1] = tostring(sct:IsShown()) .. (sct.body:GetText() or "") .. (sct.label:GetText() or "") ..
       (sct == s.shop and shopSig or "")
     for _, b in ipairs(sectionButtons[sct] or {}) do sig[#sig + 1] = b.text:GetText() or "" end
@@ -293,7 +297,7 @@ local function layout(s)
   if sig == lastLayout then return end
   lastLayout = sig
   local y = 40
-  for _, sct in ipairs({ s.house, s.shop, s.sell, s.page }) do
+  for _, sct in ipairs({ s.house, s.shop, s.sell, s.bags, s.page }) do
     if sct:IsShown() then
       local h = 9 + sct.label:GetStringHeight() + 4 + sct.body:GetStringHeight() + 10 + (sct == s.shop and shopH or 0)
       local btn = sectionButtons[sct]
@@ -399,15 +403,13 @@ function MA.refresh()
   -- your auction house
   local hs = s.house
   sectionButtons[hs] = nil
-  s.yes:Hide()
-  s.no:Hide()
+  local houseWant = {}
   if state == "differs" then
     local d = gdb()
     hs.body:SetText("This looks like " .. GOLDC .. houseName(house) .. "|r.\n" .. GREYC .. "Margin is using " ..
       houseName(d.house) .. ".|r")
     sectionButtons[hs] = { s.yes, s.no }
-    s.yes:Show()
-    s.no:Show()
+    houseWant[s.yes], houseWant[s.no] = true, true
   elseif state == "confirmed" then
     hs.body:SetText("|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14:0:-1|t " .. GOLDC .. houseName(house) .. "|r\n" .. GREYC ..
       (MarginHouse.how == "server" and "Recognised from uploads." or MarginHouse.how == "saved" and "Recognised on an earlier visit." or "Recognised from its listings.") .. "|r")
@@ -418,7 +420,14 @@ function MA.refresh()
     hs.body:SetText(GREYC .. (autoCheck.checking and "Checking which auction house this is..." or "Check which auction house this is with one click:") .. "|r")
     sectionButtons[hs] = { s.checks[1], s.checks[2] }
   end
-  for _, b in ipairs(s.checks) do b:SetShown(sectionButtons[hs] ~= nil and sectionButtons[hs][1] == s.checks[1]) end
+  for _, b in ipairs(s.checks) do
+    local w = sectionButtons[hs] ~= nil and sectionButtons[hs][1] == s.checks[1]
+    if b:IsShown() ~= w then b:SetShown(w) end
+  end
+  for _, b in ipairs({ s.yes, s.no }) do
+    local w = houseWant[b] == true
+    if b:IsShown() ~= w then b:SetShown(w) end
+  end
   hs:Show()
   -- shopping list
   local sh = s.shop
@@ -429,11 +438,12 @@ function MA.refresh()
   if list then
     local MS = MarginShop
     local title = MS.title()
-    sh.label:SetText(title and ("SHOPPING \194\183 " .. string.upper(title)) or "SHOPPING")
+    -- (the heading font has no "×", so headings use a plain x)
+    sh.label:SetText(title and ("SHOPPING \194\183 " .. string.upper(title):gsub("\195\151", "x")) or "SHOPPING")
     -- materials still to buy first, then the ones you have
     local todo, got, cost, unpriced = {}, {}, 0, false
     for _, e in ipairs(list.buy) do
-      local have = MS.have(e[1])
+      local have = MS.owned(e[1])   -- bags plus auction purchases still in the mail
       local short = math.max(0, e[2] - have)
       if short > 0 then
         todo[#todo + 1] = { e[1], e[2], have }
@@ -482,9 +492,7 @@ function MA.refresh()
     local last = MS.lastSearch
     local p = MS.pending
     sectionButtons[sh] = nil
-    s.confirm:Hide()
-    s.cancel:Hide()
-    s.nextBuy:Hide()
+    local want = {}   -- buttons to show; only buttons whose state changes are touched (see below)
     local nextId = (not p) and MS.justBought and MS.nextToBuy() or nil
     if nextId then
       local jb = MS.justBought
@@ -492,7 +500,7 @@ function MA.refresh()
         " \195\151" .. MS.missing(nextId) .. "|r"
       s.nextBuy:SetLabel("Buy next")
       sectionButtons[sh] = { s.nextBuy }
-      s.nextBuy:Show()
+      want[s.nextBuy] = true
     end
     if p then
       local normal = MA.normal(p.id)
@@ -507,8 +515,7 @@ function MA.refresh()
           (over and ("\n" .. ORANGEC .. math.floor(p.unit / normal * 100 + 0.5) .. "% of its normal price: the cheap listings may be gone.|r") or "")
         s.confirm:SetLabel(over and "Confirm anyway" or "Confirm")
         sectionButtons[sh] = { s.confirm, s.cancel }
-        s.confirm:Show()
-        s.cancel:Show()
+        want[s.confirm], want[s.cancel] = true, true
       end
     elseif last and #todo > 0 then
       local normal, lowNow = MA.normal(last), MarginHouse and MarginHouse.lowest[last]
@@ -528,9 +535,14 @@ function MA.refresh()
       lines[#lines + 1] = GREYC .. #todo .. (#todo == 1 and " material" or " materials") .. " still to buy.|r"
     end
     sh.body:SetText(table.concat(lines, "\n"))
+    for _, b in ipairs({ s.confirm, s.cancel, s.nextBuy }) do
+      local w = want[b] == true
+      if b:IsShown() ~= w then b:SetShown(w) end
+    end
     sh:Show()
   else
     shopH, shopSig = 0, ""
+    for _, b in ipairs({ s.confirm, s.cancel, s.nextBuy }) do if b:IsShown() then b:Hide() end end
     sh:Hide()
   end
   for i, r in ipairs(shopRows) do if i > shownRows and r.f:IsShown() then r.f:Hide() end end
@@ -545,8 +557,7 @@ function MA.refresh()
   -- selling
   local ss = s.sell
   sectionButtons[ss] = nil
-  s.use:Hide()
-  s.post:Hide()
+  local sellWant = {}   -- Use / Post / Next / Skip to show; applied below, changing only what differs (no flicker, no lost clicks)
   suggest = nil
   local itemId, each, qty, name = nil, nil, 1, nil
   if sellFrame() then itemId, each, qty, name = sellInfo() end
@@ -570,7 +581,7 @@ function MA.refresh()
         suggest = fair
         s.use:SetLabel("Use " .. plainCoins(fair))
         sectionButtons[ss] = { s.use }
-        s.use:Show()
+        sellWant[s.use] = true
       end
       ss.body:SetText(text)
     end
@@ -579,11 +590,57 @@ function MA.refresh()
       s.post:SetLabel("Post " .. qty)
       sectionButtons[ss] = sectionButtons[ss] or {}
       table.insert(sectionButtons[ss], s.post)
-      s.post:Show()
+      sellWant[s.post] = true
     end
     ss:Show()
   else
     ss:Hide()
+  end
+  -- sell your bags (on the Sell tab)
+  local bs = s.bags
+  sectionButtons[bs] = nil
+  if sellFrame() then
+    local list = MA.bagItems()
+    local cur = MA.currentBagItem()
+    MA.bags.current = cur
+    local worth, n = 0, 0
+    for _, e in ipairs(list) do if not e.cheap and not MA.bags.skipped[e.id] then worth = worth + e.value n = n + 1 end end
+    if #list > 0 then
+      bs.label:SetText("SELL YOUR BAGS \194\183 " .. n .. " WORTH POSTING" .. (worth > 0 and (" \194\183 ~" .. plainCoins(worth * 0.95):upper()) or ""))
+      local lines = {}
+      for i, e in ipairs(list) do
+        if i > 6 then lines[#lines + 1] = GREYC .. "+ " .. (#list - 6) .. " more|r" break end
+        local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(e.id) or ("Item " .. e.id)
+        local line = name .. " \195\151" .. e.count .. "  " .. coins(e.each) .. " each"
+        if e == cur then line = GOLDC .. "\226\150\182|r " .. line
+        elseif MA.bags.skipped[e.id] then line = GREYC .. line .. " (skipped)|r"
+        elseif e.cheap then line = GREYC .. line .. " \194\183 skip?|r" end
+        lines[#lines + 1] = line
+      end
+      if cur then
+        local loadedId, each, qty = sellInfo()
+        if loadedId == cur.id then
+          s.bagGo:SetLabel("Post " .. (qty or cur.count) .. (each and (" at " .. plainCoins(each)) or ""))
+        else
+          local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(cur.id) or "it"
+          s.bagGo:SetLabel("Next: " .. name)
+        end
+        sectionButtons[bs] = { s.bagGo, s.bagSkip }
+        sellWant[s.bagGo], sellWant[s.bagSkip] = true, true
+      else
+        lines[#lines + 1] = GREENC .. "That's everything worth posting.|r"
+      end
+      bs.body:SetText(table.concat(lines, "\n"))
+      bs:Show()
+    else
+      bs:Hide()
+    end
+  else
+    bs:Hide()
+  end
+  for _, b in ipairs({ s.use, s.post, s.bagGo, s.bagSkip }) do
+    local w = sellWant[b] == true
+    if b:IsShown() ~= w then b:SetShown(w) end
   end
   -- deals on this page
   local ps = s.page
@@ -597,6 +654,113 @@ function MA.refresh()
   layout(s)
   s:Show()
 end
+
+-- ---------------------------------------------------------------- sell your bags
+-- Items in your bags worth posting at your house (not soulbound, with a normal price), most valuable first. Each
+-- one: Next puts it in Blizzard's sell box at a fair price and the whole stack; Post posts it; then the next one.
+local bags = { skipped = {}, posted = {}, current = nil, list = {} }
+MA.bags = bags
+local function slotInfo(bag, slot)
+  local C = C_Container
+  if C and C.GetContainerItemInfo then
+    local i = C.GetContainerItemInfo(bag, slot)
+    if type(i) == "table" then return i.itemID, i.stackCount or 1, i.isBound end
+    return nil
+  end
+  if GetContainerItemInfo then
+    local _, count, _, _, _, _, _, _, _, id, bound = GetContainerItemInfo(bag, slot)
+    return id, count or 1, bound
+  end
+end
+local function numSlots(bag)
+  local C = C_Container
+  if C and C.GetContainerNumSlots then return C.GetContainerNumSlots(bag) or 0 end
+  return GetContainerNumSlots and GetContainerNumSlots(bag) or 0
+end
+local function fairPrice(id)
+  local normal = MA.normal(id)
+  if not normal then return nil end
+  local low = MarginHouse and MarginHouse.lowest[id]
+  return (low and low >= normal * 0.8 and low < normal * 1.5) and math.max(1, math.floor(low) - 1) or normal
+end
+MA.fairPrice = fairPrice
+function MA.bagItems()
+  local by, order = {}, {}
+  for bag = 0, 4 do
+    for slot = 1, numSlots(bag) do
+      local id, count, bound = slotInfo(bag, slot)
+      if id and not bound then
+        local e = by[id]
+        if not e then
+          e = { id = id, count = 0, bag = bag, slot = slot }
+          by[id] = e
+          order[#order + 1] = e
+        end
+        e.count = e.count + count
+      end
+    end
+  end
+  local list = {}
+  for _, e in ipairs(order) do
+    local each = MA.normal(e.id)
+    if each and not bags.posted[e.id] then
+      e.each, e.value = each, each * e.count
+      e.cheap = e.value < 100   -- under 1 silver for the lot: probably not worth a slot
+      list[#list + 1] = e
+    end
+  end
+  table.sort(list, function(a, b) return a.value > b.value end)
+  bags.list = list
+  return list
+end
+local function currentBagItem()
+  for _, e in ipairs(bags.list) do
+    if not bags.skipped[e.id] and not e.cheap then return e end
+  end
+end
+MA.currentBagItem = currentBagItem
+function MA.bagsGo()
+  local e = bags.current
+  if not e then return end
+  local f = sellFrame()
+  local loadedId = f and select(1, sellInfo())
+  if loadedId == e.id then MA.post() return end
+  -- put it in Blizzard's sell box, then set a fair price and the whole stack
+  local A = AuctionHouseFrame
+  local ok = false
+  if A and type(A.SetPostItem) == "function" and ItemLocation and ItemLocation.CreateFromBagAndSlot then
+    ok = pcall(A.SetPostItem, A, ItemLocation:CreateFromBagAndSlot(e.bag, e.slot))
+  end
+  if not ok and C_Container and C_Container.PickupContainerItem then
+    pcall(C_Container.PickupContainerItem, e.bag, e.slot)
+    local sf = A and (rawget(A, "CommoditiesSellFrame") or A.CommoditiesSellFrame)
+    if type(sf) == "table" and sf.ItemDisplay and sf.ItemDisplay.ItemButton and sf.ItemDisplay.ItemButton.Click then
+      pcall(sf.ItemDisplay.ItemButton.Click, sf.ItemDisplay.ItemButton)
+    end
+  end
+  local function setUp()
+    local sf = sellFrame()
+    if not sf then return end
+    local price = fairPrice(e.id)
+    if price and sf.PriceInput and sf.PriceInput.SetAmount then pcall(sf.PriceInput.SetAmount, sf.PriceInput, price) end
+    local q = sf.QuantityInput
+    if type(q) == "table" and type(q.SetQuantity) == "function" then pcall(q.SetQuantity, q, e.count) end
+    for _, m in ipairs({ "UpdateTotalPrice", "UpdatePostState" }) do if type(sf[m]) == "function" then pcall(sf[m], sf) end end
+  end
+  if C_Timer and C_Timer.After then C_Timer.After(0.2, setUp) C_Timer.After(0.8, setUp) else setUp() end
+end
+function MA.bagsSkip()
+  if bags.current then bags.skipped[bags.current.id] = true end
+  MA.refresh()
+end
+local bagEv = CreateFrame("Frame")
+for _, e in ipairs({ "AUCTION_HOUSE_AUCTION_CREATED", "AUCTION_HOUSE_CLOSED" }) do pcall(bagEv.RegisterEvent, bagEv, e) end
+bagEv:SetScript("OnEvent", function(_, event)
+  if event == "AUCTION_HOUSE_CLOSED" then bags.skipped, bags.posted = {}, {} return end
+  local c = bags.current
+  if c then bags.posted[c.id] = true end
+  pcall(MA.refresh)
+end)
 
 function MA.useSuggested()
   local f = sellFrame()

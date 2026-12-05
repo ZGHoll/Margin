@@ -8,7 +8,7 @@ MarginProfession = MP
 
 local GOLD = { 0.84, 0.70, 0.42 }
 local GOLDC, GREYC, GREENC = "|cffd6b26a", "|cff9d9d9d", "|cff6bd978"
-local PANEL_W, PAD, ROW_H, MAX_ROWS = 250, 12, 16, 8
+local PANEL_W, PAD, ROW_H, MAX_ROWS = 290, 12, 16, 8
 
 local function say(t) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. t) end
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
@@ -29,23 +29,31 @@ local APIS = {
 }
 
 -- Reagents a vendor sells (from the price file): left off the list unless your auction house has them too.
+-- MarginPrices.vendor: "item:copper,..." (or just "item,..." in older files). vendorPrice(id) -> copper, or 0 if
+-- the price isn't known, or nil if no vendor sells it.
 local vendorSet
-local function soldByVendor(id)
+local function vendorPrice(id)
   if not vendorSet then
     vendorSet = {}
-    for i in tostring((MarginPrices and MarginPrices.vendor) or ""):gmatch("%d+") do vendorSet[tonumber(i)] = true end
+    for i, c in tostring((MarginPrices and MarginPrices.vendor) or ""):gmatch("(%d+):?(%d*)") do vendorSet[tonumber(i)] = tonumber(c) or 0 end
   end
   return vendorSet[id]
 end
+local function soldByVendor(id) return vendorPrice(id) ~= nil end
+MP.vendorPrice = vendorPrice
 local function normal(id) return MarginAuction and MarginAuction.normal and MarginAuction.normal(id) end
 
 -- The selected recipe: { name, made = item ID or nil, reagents = { {id, qty, name, have, vendor}, ... } }
-local function modernRecipe()
-  local PF = ProfessionsFrame
-  local page = PF and PF.CraftingPage
-  local form = type(page) == "table" and page.SchematicForm
-  local info = type(form) == "table" and type(form.GetRecipeInfo) == "function" and form:GetRecipeInfo()
-  local rid = type(info) == "table" and info.recipeID
+-- A recipe of the newer window: the selected one, or recipe rid (for "best you can make").
+local function modernRecipe(rid, info)
+  if not rid then
+    local PF = ProfessionsFrame
+    local page = PF and PF.CraftingPage
+    local form = type(page) == "table" and page.SchematicForm
+    info = type(form) == "table" and type(form.GetRecipeInfo) == "function" and form:GetRecipeInfo()
+    rid = type(info) == "table" and info.recipeID
+  end
+  info = type(info) == "table" and info or {}
   local T = C_TradeSkillUI
   if not (rid and T and T.GetRecipeSchematic) then return nil end
   local ok, sch = pcall(T.GetRecipeSchematic, rid, false)
@@ -55,7 +63,8 @@ local function modernRecipe()
     local ok2, out = pcall(T.GetRecipeOutputItemData, rid)
     made = ok2 and type(out) == "table" and out.itemID or nil
   end
-  local r = { name = info.name or sch.name or "?", made = made, reagents = {} }
+  local r = { name = info.name or sch.name or "?", made = made, reagents = {}, rid = rid,
+    qty = math.max(1, tonumber(sch.quantityMin) or 1) }
   local BASIC = (Enum and Enum.CraftingReagentType and Enum.CraftingReagentType.Basic) or 1
   for _, slot in ipairs(sch.reagentSlotSchematics or {}) do
     local first = slot.reagents and slot.reagents[1]
@@ -71,15 +80,17 @@ local function modernRecipe()
   return r
 end
 
-local function recipe(api)
+local recipe   -- (below)
+function recipe(api, i)
   if api.modern then return modernRecipe() end
   local g = function(n) return _G[api[n]] end
   if not (g("sel") and g("info") and g("num") and g("reagent")) then return nil end
-  local i = g("sel")()
+  i = i or g("sel")()
   if not i or i == 0 then return nil end
   local name, kind = g("info")(i)
   if not name or kind == "header" then return nil end
-  local r = { name = name, made = g("link") and idOf(g("link")(i)), reagents = {} }
+  local made = _G.GetTradeSkillNumMade and api.frame == "TradeSkillFrame" and GetTradeSkillNumMade(i) or 1
+  local r = { name = name, made = g("link") and idOf(g("link")(i)), reagents = {}, index = i, qty = math.max(1, tonumber(made) or 1) }
   for k = 1, (g("num")(i) or 0) do
     local rname, _, count, have = g("reagent")(i, k)
     local id = g("rlink") and idOf(g("rlink")(i, k))
@@ -89,6 +100,87 @@ local function recipe(api)
     end
   end
   return r
+end
+
+-- Profit per craft at your house: what it makes sells for (normal price, after the 5% auction cut) minus the
+-- materials (auction price, or the vendor's for vendor reagents). nil if the item it makes has no price.
+local AH_CUT = 0.05
+local function profitOf(r)
+  local sell = r and r.made and normal(r.made)
+  if not sell then return nil end
+  local cost, unpriced = 0, false
+  for _, g in ipairs(r.reagents) do
+    local each = (not g.vendor) and normal(g.id) or vendorPrice(g.id)
+    if each and each > 0 then cost = cost + each * g.qty else unpriced = true end
+  end
+  return math.floor(sell * r.qty * (1 - AH_CUT) - cost), sell, unpriced
+end
+MP.profitOf = profitOf
+
+-- "Best you can make here": the most profitable recipe you know in the open profession (looked at every 15 s at most).
+local bestCache = {}
+local function bestHere(which)
+  local c = bestCache[which]
+  local now = GetTime and GetTime() or 0
+  if c and now - c.at < 15 then return c.best end
+  local best
+  local function consider(r)
+    if not r then return end
+    local p, _, unpriced = profitOf(r)
+    if p and not unpriced and (not best or p > best.profit) then best = { profit = p, name = r.name, rid = r.rid, index = r.index } end
+  end
+  local api = APIS[which]
+  if api.modern then
+    local T = C_TradeSkillUI
+    if T and T.GetAllRecipeIDs and T.GetRecipeInfo then
+      local ok, ids = pcall(T.GetAllRecipeIDs)
+      for _, rid in ipairs(ok and ids or {}) do
+        local ok2, info = pcall(T.GetRecipeInfo, rid)
+        if ok2 and type(info) == "table" and info.learned ~= false then consider(modernRecipe(rid, info)) end
+      end
+    end
+  elseif _G.GetNumTradeSkills and api.frame == "TradeSkillFrame" then
+    for i = 1, GetNumTradeSkills() or 0 do consider(recipe(api, i)) end
+  end
+  bestCache[which] = { at = now, best = best }
+  return best
+end
+
+-- The recipe the newer window has selected right now (its recipeID), if any.
+local function selectedRid()
+  local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
+  local form = type(page) == "table" and page.SchematicForm
+  local info = type(form) == "table" and type(form.GetRecipeInfo) == "function" and form:GetRecipeInfo()
+  return type(info) == "table" and info.recipeID or nil
+end
+MP.selectedRid = selectedRid
+
+local function showRecipe(which, b)
+  if not b then return end
+  if APIS[which].modern then
+    local T = C_TradeSkillUI
+    local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
+    local list = type(page) == "table" and page.RecipeList
+    local info = b.rid and T and T.GetRecipeInfo and select(2, pcall(T.GetRecipeInfo, b.rid))
+    -- 1. select it in the recipe list (scrolls to it), 2. the game's own "open recipe"
+    if type(list) == "table" and type(list.SelectRecipe) == "function" and type(info) == "table" then
+      pcall(list.SelectRecipe, list, info, true)
+    end
+    if selectedRid() ~= b.rid and b.rid and T and T.OpenRecipe then pcall(T.OpenRecipe, b.rid) end
+    -- 3. still not showing: search for it by name, so it's the only one listed
+    local function fallback()
+      if selectedRid() == b.rid then return end
+      local box = type(list) == "table" and list.SearchBox
+      if type(box) == "table" and box.SetText and b.name then
+        box:SetText(b.name)
+        if box.GetScript and box:GetScript("OnTextChanged") then pcall(box:GetScript("OnTextChanged"), box, true) end
+      end
+    end
+    if C_Timer and C_Timer.After then C_Timer.After(0.2, fallback) else fallback() end
+  elseif b.index then
+    if TradeSkillFrame_SetSelection then pcall(TradeSkillFrame_SetSelection, b.index) end
+    if TradeSkillFrame_Update then pcall(TradeSkillFrame_Update) end
+  end
 end
 
 -- ---------------------------------------------------------------- the panel
@@ -117,13 +209,34 @@ local function build(which)
   p.title:SetText("MARGIN TOOLS \194\183 SHOPPING LIST")
   p.name = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   p.name:SetPoint("TOPLEFT", p.title, "BOTTOMLEFT", 0, -6)
-  p.name:SetWidth(PANEL_W - 2 * PAD)
+  p.name:SetWidth(PANEL_W - 2 * PAD - 84)
   p.name:SetJustifyH("LEFT")
   p.name:SetWordWrap(false)
+  p.profit = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  p.profit:SetPoint("TOPRIGHT", p, "TOPRIGHT", -PAD, 0)
+  p.profit:SetPoint("TOP", p.name, "TOP", 0, 0)
+  p.profit:SetJustifyH("RIGHT")
+  p.sub = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  p.sub:SetPoint("TOPLEFT", p.name, "BOTTOMLEFT", 0, -3)
+  p.sub:SetWidth(PANEL_W - 2 * PAD)
+  p.sub:SetJustifyH("LEFT")
+  p.best = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  p.best:SetWidth(PANEL_W - 2 * PAD - 44)
+  p.best:SetJustifyH("LEFT")
+  p.best:SetWordWrap(true)   -- long recipe names wrap to a second line instead of being cut off
+  p.show = CreateFrame("Button", nil, p)
+  p.show:SetSize(36, 14)
+  p.show.text = p.show:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  p.show.text:SetPoint("RIGHT", p.show, "RIGHT", 0, 0)
+  p.show.text:SetText("Show")
+  p.show.text:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+  p.show:SetPoint("TOPRIGHT", p, "TOPRIGHT", -PAD, 0)
+  p.show:SetPoint("TOP", p.best, "TOP", 0, 0)
+  p.show:SetScript("OnClick", function() showRecipe(which, state[which].best) end)
   p.rows = {}
   for k = 1, MAX_ROWS do
     local l = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    l:SetPoint("TOPLEFT", p.name, "BOTTOMLEFT", 0, -6 - (k - 1) * ROW_H)
+    l:SetPoint("TOPLEFT", p.sub, "BOTTOMLEFT", 0, -6 - (k - 1) * ROW_H)
     l:SetJustifyH("LEFT")
     local v = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     v:SetPoint("TOPRIGHT", p, "TOPRIGHT", -PAD, 0)
@@ -152,6 +265,8 @@ local function build(which)
     p.add:SetPoint("LEFT", p.make, "RIGHT", 10, 0)
   end
   if MarginGold and MarginGold.scale then p:SetScale(MarginGold.scale()) end
+  -- drag the corner to resize (it sizes all Margin Tools windows together, like the others); stays pinned to the window
+  if MarginGold and MarginGold.sizeGrip then MarginGold.sizeGrip(p, true) end
   local elapsed = 0
   p:SetScript("OnUpdate", function(_, dt)
     elapsed = elapsed + dt
@@ -175,12 +290,24 @@ function MP.refresh(which)
   local n = makeCount(p)
   -- Only re-draw when something changed (keeps clicks on Add from being swallowed by a redraw).
   local st = state[which]
-  local sig = { r.name, n, st.added or "" }
+  local profit, sell, unpriced = profitOf(r)
+  local best = bestHere(which)
+  st.best = best
+  local sig = { r.name, n, st.added or "", tostring(profit), best and (best.name .. best.profit) or "" }
   for _, g in ipairs(r.reagents) do sig[#sig + 1] = g.id .. ":" .. g.have end
   sig = table.concat(sig, "|")
   if sig == st.sig and p:IsShown() then return end
   st.sig = sig
   p.name:SetText(r.name .. (n > 1 and (GREYC .. "  \195\151" .. n .. "|r") or ""))
+  if profit then
+    p.profit:SetText((profit >= 0 and GREENC .. "+" or "|cffff6b6b-") .. coins(math.abs(profit)) .. "|r" .. GREYC .. " each|r")
+  else
+    p.profit:SetText("")
+  end
+  local marketName = MarginGold and MarginGold.houseLabel and (MarginGold.houseLabel():gsub(" %(.-%)$", ""):match("\194\183 (.+)$")) or nil
+  p.sub:SetText(sell and (GREYC .. "Sells for ~" .. coins(sell * r.qty) .. (marketName and (" at " .. marketName) or "") ..
+    (r.qty > 1 and (" (" .. r.qty .. " per craft)") or "") .. (unpriced and " \194\183 some materials have no price" or "") .. "|r")
+    or (GREYC .. (r.made and "No auction price for what it makes yet." or "Makes no item to sell.") .. "|r"))
   local total, unpriced, shown = 0, false, 0
   for k, g in ipairs(r.reagents) do
     local row = p.rows[k]
@@ -190,7 +317,9 @@ function MP.refresh(which)
       local each = normal(g.id)
       row.l:SetText((g.vendor and GREYC or "") .. need .. " \195\151 " .. g.name .. (g.vendor and "|r" or ""))
       if g.vendor then
-        row.v:SetText(GREYC .. "vendor|r")
+        local vp = vendorPrice(g.id) or 0
+        row.v:SetText(GREYC .. (vp > 0 and (coins(vp * need) .. " ") or "") .. "vendor|r")
+        total = total + vp * need
       elseif each then
         row.v:SetText(coins(each * need))
         total = total + each * need
@@ -214,10 +343,23 @@ function MP.refresh(which)
   if st.added then lines[2] = GREENC .. st.added .. "|r" end
   p.foot:SetText(table.concat(lines, "\n"))
   p.foot:ClearAllPoints()
-  p.foot:SetPoint("TOPLEFT", p.name, "BOTTOMLEFT", 0, -6 - shown * ROW_H - 4)
+  p.foot:SetPoint("TOPLEFT", p.sub, "BOTTOMLEFT", 0, -6 - shown * ROW_H - 4)   -- under the materials list
+  local bestH = 0
+  p.best:ClearAllPoints()
+  p.best:SetPoint("TOPLEFT", p.foot, "BOTTOMLEFT", 0, -8)
+  if best and best.name ~= r.name then
+    p.best:SetText(GREYC .. "Best you can make here:|r " .. best.name .. " " .. GREENC .. "+" .. coins(best.profit) .. "|r")
+    p.best:Show()
+    p.show:Show()
+    bestH = 8 + p.best:GetStringHeight()
+  else
+    p.best:Hide()
+    p.show:Hide()
+  end
   p.makeLabel:ClearAllPoints()
-  p.makeLabel:SetPoint("TOPLEFT", p.foot, "BOTTOMLEFT", 0, -12)
-  p:SetHeight(9 + 10 + 6 + p.name:GetStringHeight() + 6 + shown * ROW_H + 4 + p.foot:GetStringHeight() + 12 + 20 + 12)
+  p.makeLabel:SetPoint("TOPLEFT", p.foot, "BOTTOMLEFT", 0, -12 - bestH)
+  p:SetHeight(9 + 10 + 6 + p.name:GetStringHeight() + 3 + p.sub:GetStringHeight() + 6 + shown * ROW_H + 4 +
+    p.foot:GetStringHeight() + bestH + 12 + 20 + 12)
   p:Show()
 end
 

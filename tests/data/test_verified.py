@@ -1,0 +1,62 @@
+"""Reading disenchants and dungeon runs from uploads, and combining them into site/verified.json.
+Run with: python3 tests/data/test_verified.py (from the repo root)."""
+import pathlib, sys, tempfile
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+import update_data as u
+
+FILE = '''MarginScannerDB = {
+["disenchant"] = {
+["d:15287"] = "3;11174:5:3,11083:2:1",
+},
+["gold"] = {
+["nodes"] = {
+"1411,52.1,70.2,2447,1800000000",
+},
+["runs"] = {
+{
+["size"] = 5,
+["items"] = {
+[4306] = 22,
+[10661] = 1,
+},
+["i"] = "Zul'Farrak",
+["secs"] = 3900,
+["start"] = 1800000000,
+["id"] = 209,
+},
+{
+["i"] = "Ragefire Chasm",
+["secs"] = 600,
+["items"] = {
+},
+["start"] = 1800001000,
+},
+},
+},
+}
+'''
+fails = 0
+def check(name, ok, detail=None):
+    global fails
+    if not ok:
+        fails += 1
+        print(f"FAIL: {name}" + (f"  ({detail})" if detail is not None else ""))
+
+r = u.parse_scan_text(FILE)
+check("disenchant read", r["de"].get("15287") == [3, {"11174": [5, 3], "11083": [2, 1]}], r["de"])
+check("two runs read", len(r["runs"]) == 2, r["runs"])
+check("run loot", r["runs"][0]["items"] == {"4306": 22, "10661": 1} and r["runs"][0]["i"] == "Zul'Farrak", r["runs"][0])
+u.SITE_DIR = pathlib.Path(tempfile.mkdtemp())
+a = dict(r, who="p1", key="scan:1")
+b = dict(r, who="p1", key="scan:2")   # the same player again: counted once
+c = dict(u.parse_scan_text(FILE.replace("1800000000,\n[\"id\"]", "1800005000,\n[\"id\"]")), who="p2", key="scan:3")
+out = u.build_verified([a, b, c], "now")
+check("players", out["players"] == 2, out["players"])
+check("disenchants once per player", out["disenchant"]["total"] == 6, out["disenchant"]["total"])
+zf = out["dungeons"].get("Zul'Farrak") or {}
+check("runs not double-counted", zf.get("runs") == 2 and zf.get("players") == 2, zf)
+check("minutes", zf.get("mins") == 65.0, zf.get("mins"))
+check("drops per run", zf.get("drops", {}).get("4306") == 22.0, zf.get("drops"))
+print(f"test_verified.py: {'all passed' if not fails else str(fails) + ' failed'}")
+sys.exit(1 if fails else 0)

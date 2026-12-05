@@ -1257,11 +1257,11 @@
 
   var RANK_PAGE = 50, rankLimit = RANK_PAGE, rankSig = "";
   var rankSort = null; // { col, dir } from clicking the rankings headings
-  var RANK_KEYS = ["rank", "name", "profit", "roi", "sell", "listings", "cost"];
+  var RANK_KEYS = ["rank", "name", "profit", "roi", "sell", "listings", "sold", "cost"];
 
   function renderRank(s) {
     var rows = computeRows(data, s);
-    rows.forEach(function (r, i) { r.rank = i + 1; r.key = s.profession + ":" + r.id; });
+    rows.forEach(function (r, i) { r.rank = i + 1; r.key = s.profession + ":" + r.id; var sd = soldFor(r.itemId, s.house); r.sold = sd ? sd.avg : null; });
     var body = $("rows");
     body.textContent = "";
     rowHandles = {};
@@ -1303,7 +1303,7 @@
     if (!rows.length) {
       var emptyRow = el("tr");
       var emptyCell = el("td", "No recipes match. Try clearing the search, or untick \"Hide recipes missing a price\" in the filters.", "empty");
-      emptyCell.colSpan = 8;
+      emptyCell.colSpan = 9;
       emptyRow.appendChild(emptyCell);
       body.appendChild(emptyRow);
     }
@@ -1354,6 +1354,9 @@
       tr.appendChild(el("td", r.roi === null ? "-" : Math.round(r.roi * 100) + "%", "num"));
       tr.appendChild(el("td", formatGold(r.sell), "num hide-sm"));
       tr.appendChild(el("td", String(r.listings), "num hide-sm"));
+      var soldCell = el("td", r.sold === null ? "-" : formatCount(r.sold), "num hide-sm");
+      soldCell.title = r.sold === null ? "Not enough sales data yet" : "Estimated sold per day at this auction house (average of the last 7 days)";
+      tr.appendChild(soldCell);
       tr.appendChild(el("td", formatGold(r.cost), "num"));
 
       var actions = el("td", null, "acts");
@@ -1374,7 +1377,7 @@
       var detail = el("tr", null, "detail");
       detail.hidden = true;
       var dcell = el("td");
-      dcell.colSpan = 8;
+      dcell.colSpan = 9;
       var wrap = el("div", null, "reag");
       r.reagents.forEach(function (g) {
         var chip = el("span", g.qty + " x ");
@@ -1422,7 +1425,7 @@
       function toggle() {
         detail.hidden = !detail.hidden;
         tr.setAttribute("aria-expanded", String(!detail.hidden));
-        if (!detail.hidden && !historyBox) { historyBox = historyBlock(r, s); dcell.appendChild(historyBox); }
+        if (!detail.hidden && !historyBox) { historyBox = historyBlock(r, s); dcell.appendChild(salesBlock(r, s)); dcell.appendChild(historyBox); }
       }
       rowHandles[r.key] = { tr: tr, open: function () { if (detail.hidden) toggle(); } };
       tr.addEventListener("click", toggle);
@@ -2012,8 +2015,52 @@
     }
     return dungeonsPromise;
   }
+  // "Verified on Forever": what players' uploads have confirmed (verified.json, from the hourly update).
+  // Shown only once there's enough of it to mean something.
+  var verifiedPromise = null;
+  function loadVerified() {
+    if (!verifiedPromise) {
+      verifiedPromise = fetch("verified.json?v=" + (data.updated || Date.now()))
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; });
+    }
+    return verifiedPromise;
+  }
+  var VERIFY = { players: 5, runs: 3, runPlayers: 2, disenchants: 50, dePlayers: 3 };
+  // A small green check with its details on hover (and on focus, for keyboards and taps).
+  function verifiedMark(text) {
+    var m = el("span", "\u2713", "vmark");
+    m.setAttribute("aria-label", text);
+    m.tabIndex = 0;
+    m.addEventListener("click", function (e) { e.stopPropagation(); m.classList.toggle("open"); });
+    m.appendChild(el("span", text, "vtip"));
+    return m;
+  }
+  function showVerifiedLine() {
+    loadVerified().then(function (v) {
+      var box = $("verifiedLine");
+      if (!box || !v || (v.players || 0) < VERIFY.players) return;
+      var parts = [];
+      var de = (v.disenchant || {}).total || 0;
+      var runs = 0;
+      Object.keys(v.dungeons || {}).forEach(function (k) { runs += v.dungeons[k].runs || 0; });
+      var spots = (v.spawns || {}).spots || 0;
+      if (de) parts.push(de.toLocaleString() + " disenchants");
+      if (runs) parts.push(runs.toLocaleString() + " dungeon runs");
+      if (spots) parts.push(spots.toLocaleString() + " spawn spots");
+      box.textContent = "";
+      box.appendChild(document.createTextNode("\u2713 Built with "));
+      box.appendChild(el("b", v.players.toLocaleString() + " Forever players"));
+      box.appendChild(document.createTextNode("' uploads" + (parts.length ? ": " + parts.join(", ") : "") + ". "));
+      var a = document.createElement("a");
+      a.href = "upload.html"; a.textContent = "Add yours";
+      box.appendChild(a);
+      box.hidden = false;
+    });
+  }
   function renderDungeons(s) {
-    loadDungeons().then(function (dj) {
+    Promise.all([loadDungeons(), loadVerified()]).then(function (got) {
+      var dj = got[0], vd = (got[1] && got[1].dungeons) || {};
       var box = $("dungeonsBody");
       box.textContent = "";
       if (!dj) { box.appendChild(note("The dungeon table fills in after the next hourly update. Check back soon.", "empty")); return; }
@@ -2024,7 +2071,12 @@
         { label: "Worth per clear", num: true, hideSm: true }, { label: "Each player", num: true, hideSm: true }, { label: "Gold per hour (each)", num: true }]);
       rows.forEach(function (r) {
         var name = el("div");
-        name.appendChild(el("div", r.d.name, "rname"));
+        var vr = vd[r.d.name];
+        var vtext = vr && vr.runs >= VERIFY.runs && vr.players >= VERIFY.runPlayers ?
+          vr.runs + " runs by " + vr.players + " Forever players" + (vr.mins ? " \u00b7 " + Math.round(vr.mins) + " min each" : "") : "";
+        var nameLine = el("div", r.d.name, "rname");
+        if (vtext) nameLine.appendChild(verifiedMark("Verified on Forever: " + vtext));
+        name.appendChild(nameLine);
         name.appendChild(el("div", r.d.mobs + " mobs · split " + r.players + (r.players === 1 ? " way (solo)" : " ways"), "rtier"));
         var mins = r.d.minutes >= 60 ? Math.floor(r.d.minutes / 60) + "h " + (r.d.minutes % 60) + "m" : r.d.minutes + "m";
         var timeCell = el("span", "~" + mins);
@@ -2038,6 +2090,7 @@
           var dtr = el("tr", null, "route-detail-row");
           var td = el("td");
           td.colSpan = 6;
+          if (vtext) td.appendChild(el("p", "\u2713 Verified on Forever: " + vtext + ".", "hint verified"));
           td.appendChild(el("p", "Per clear: drops sold at auction " + formatGold(r.ah / 10000) + " · vendor and soulbound items " +
             formatGold(r.vendor / 10000) + " · gold from mobs " + formatGold(r.gold / 10000) + ".", "hint"));
           var dt = makeTable([{ label: "Most valuable drops" }, { label: "Per clear", num: true }, { label: "Worth", num: true }]);
@@ -2169,6 +2222,74 @@
     return tag;
   }
 
+  // Sold per day (sales.json, from the hourly job): estimated units sold each day, per item and auction house.
+  var sales = null;
+  fetch("sales.json?v=" + Date.now()).then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (t) { sales = t && t.days && t.days.length ? t : null; if (sales && pageReady) render(); })
+    .catch(function () { /* no sales data yet */ });
+
+  // {days, hours, series, avg} for one item at one house, or null. avg = sold per day over the last 7 days,
+  // counting only the hours that were watched (a day with gaps would otherwise read low).
+  function soldFor(itemId, house) {
+    if (!sales || !itemId) return null;
+    var h = sales.houses[(data.ruleset || 1) + ":" + house] || {};
+    var series = h[String(itemId)] || null;
+    var hours = sales.hours || [];
+    var n = sales.days.length, from = Math.max(0, n - 7), units = 0, watched = 0;
+    for (var i = from; i < n; i++) { units += series ? series[i] || 0 : 0; watched += hours[i] || 0; }
+    if (watched < 12) return null;   // under half a day of data: too early to say
+    return { days: sales.days, hours: hours, series: series || sales.days.map(function () { return 0; }), avg: units / watched * 24 };
+  }
+  function formatCount(v) { return v >= 100 ? String(Math.round(v)) : v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v > 0 ? "<1" : "0"; }
+  function shortDay(d) {
+    var p = d.split("-");
+    return ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(p[1]) - 1] + " " + Number(p[2]);
+  }
+  function soldBars(sd) {
+    var NS = "http://www.w3.org/2000/svg", n = Math.min(14, sd.days.length), start = sd.days.length - n;
+    var vals = sd.series.slice(start), hi = Math.max.apply(null, vals.concat([1]));
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 " + (n * 10) + " 30");
+    svg.setAttribute("class", "spark sold-bars");
+    svg.setAttribute("aria-hidden", "true");
+    vals.forEach(function (v, i) {
+      var hgt = Math.max(v > 0 ? 2 : 0.6, v / hi * 28);
+      var rect = document.createElementNS(NS, "rect");
+      rect.setAttribute("x", String(i * 10 + 1.5)); rect.setAttribute("width", "7");
+      rect.setAttribute("y", String(30 - hgt)); rect.setAttribute("height", String(hgt)); rect.setAttribute("rx", "1.2");
+      rect.setAttribute("fill", "currentColor");
+      if ((sd.hours[start + i] || 0) < 20) rect.setAttribute("opacity", "0.45");   // part of the day not watched
+      var t = document.createElementNS(NS, "title");
+      t.textContent = shortDay(sd.days[start + i]) + ": " + v + " sold" + ((sd.hours[start + i] || 0) < 20 ? " (partly tracked)" : "");
+      rect.appendChild(t);
+      svg.appendChild(rect);
+    });
+    return svg;
+  }
+  function salesBlock(r, s) {
+    var box = el("div", null, "hist");
+    box.appendChild(el("div", "Sold per day (estimated)", "hist-title"));
+    var items = [];
+    if (r.itemId) items.push({ id: r.itemId, name: r.name + " (what it makes)" });
+    r.reagents.forEach(function (g) { if (g.source === "auction") items.push({ id: g.id, name: g.name }); });
+    if (!sales) { box.appendChild(note("Sales tracking is just starting. Daily counts appear here after about half a day.")); return box; }
+    var shown = 0;
+    items.forEach(function (it) {
+      var sd = soldFor(it.id, s.house);
+      if (!sd) return;
+      shown++;
+      var row = el("div", null, "hrow");
+      row.appendChild(el("span", it.name, "hname"));
+      row.appendChild(soldBars(sd));
+      var last = sd.series[sd.series.length - 1] || 0, prev = sd.series.length > 1 ? sd.series[sd.series.length - 2] || 0 : null;
+      row.appendChild(el("span", "~" + formatCount(sd.avg) + " a day · today " + last + (prev === null ? "" : ", yesterday " + prev), "htext"));
+      box.appendChild(row);
+    });
+    if (!shown) box.appendChild(note("Not enough sales data for these items yet."));
+    else box.appendChild(note("Listings that left the auction house before running out of time, counted each hour. Cancelled listings look the same as sales, so treat these as a guide. Days run midnight to midnight Pacific; faded bars are days with gaps in the data."));
+    return box;
+  }
+
   function nameBlock(name, id, extraClass) {
     var block = el("div");
     var cls = "rname q" + Math.max(0, Math.min(5, qualityOf(id))) + (extraClass ? " " + extraClass : "");
@@ -2255,7 +2376,8 @@
   }
   function renderDisenchant(s) {
     var box = $("disenchantBody");
-    loadDisenchant().then(function (dj) {
+    Promise.all([loadDisenchant(), loadVerified()]).then(function (got) {
+      var dj = got[0], vde = (got[1] && got[1].disenchant) || {};
       box.textContent = "";
       if (!dj) { box.appendChild(note("Disenchant values fill in after the next hourly update. Check back soon.", "empty")); return; }
       var key = activeRuleset + ":" + s.house;
@@ -2264,7 +2386,11 @@
       var res = disenchantRows(dj, key, cut, s.dSearch, s.dSkill);
       if (!res) { box.appendChild(note("No disenchant values for this auction house yet. They appear after the next hourly update.", "empty")); return; }
       var strip = el("div", null, "panel de-mats");
-      strip.appendChild(el("div", "Enchanting materials at this house (cheapest 20% of listings)", "rtier"));
+      var stripHead = el("div", "Enchanting materials at this house (cheapest 20% of listings)", "rtier");
+      if ((vde.total || 0) >= VERIFY.disenchants && (vde.players || 0) >= VERIFY.dePlayers) {
+        stripHead.appendChild(verifiedMark("Verified on Forever: checked against " + vde.total.toLocaleString() + " disenchants by " + vde.players + " players"));
+      }
+      strip.appendChild(stripHead);
       res.mats.forEach(function (m) {
         var x = el("span", null, "de-mat");
         x.appendChild(el("span", m.name, "q" + m.quality));

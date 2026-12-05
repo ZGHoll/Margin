@@ -26,6 +26,7 @@ Gather, skin, fish or farm mobs, and a small window shows your **gold per hour**
 - A **gold arrow** that points to the next area, with its distance. Drag it anywhere; right-click to skip an area.
 - The **route on your minimap and world map** (works with OpenMap's seamless map too).
 - A route section in the gold window comparing **your gold per hour with the route's estimate**.
+- A **gold sparkle** on the herb or ore node near you, and the arrow says **"Here: Peacebloom"** (`/margin sparkle off` to turn it off).
 
 Routes go **area by area**: head for each patch, grab what your herb or ore tracking shows, and the route moves on once you pass. If you chase a node ahead, it catches up.
 
@@ -41,11 +42,12 @@ A Margin Tools panel sits to the right of the auction house window:
 - **Your auction house, recognised.** The first time you open the auction house, Margin Tools checks the listings by itself and shows which auction house you're at as a market name like **"Horde · Gold Market"** (the same names as margintools.app). Remembered after that.
 - **Deal tags:** listings well under their normal price at your house get a green row and a "-38%" tag.
 - **Pricing help when you sell:** what the item usually sells for and the cheapest listed now. Undercutting by a lot? It warns you, one click fills in a fair price, and **Post** posts it right from the panel.
+- **Sell your bags in a row:** on the Sell tab, what in your bags is worth posting, most valuable first. **Next** loads it at a fair price, **Post** posts it, and the next one comes up in the same spot.
 - **Normal prices on tooltips:** "Margin: usually 1g 52s each at Gold Market".
 
 ## Shopping lists
 Build a list two ways:
-- **In the profession window:** pick a recipe, choose how many to **Make**, and press **Add to shopping list**. The panel shows each material's cost at your auction house.
+- **In the profession window:** pick a recipe and see its **profit per craft** at your auction house, plus the **best recipe you can make** there. Choose how many to **Make** and press **Add to shopping list**.
 - **On [margintools.app](https://margintools.app):** press **Send to Margin Tools** on a craft (or your Shopping list) and paste it in the window under the auction house panel, or with `/margin list`.
 
 At the auction house, Margin Tools lists every material with what you have and what you still need:
@@ -75,7 +77,8 @@ Uploads also keep Margin's vendor prices, recipe skill levels and dungeon number
 | `/margin ah on / off` | The auction house panel |
 | `/margin list` | Paste a shopping list from margintools.app |
 | `/margin upload` | A code with your gathered spots, for margintools.app/upload |
-| `/margin prof on / off` | The shopping list panel in the profession window |
+| `/margin prof on / off` | The profit and shopping list panel in the profession window |
+| `/margin sparkle on / off` | The gold sparkle on route nodes |
 | `/margin size 120` | Window size (70 to 200) |
 | `/margin help` | All commands |
 

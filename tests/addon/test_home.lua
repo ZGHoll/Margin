@@ -23,9 +23,8 @@ MarginHome.uploadCode()
 local W = MarginToolsUploadCode
 check("code has both spots", W.box.text:find("^MARGINUP1;") and W.box.text:find("1411,52.1,70.2,2447,1800000000/2548", 1, true) ~= nil, W.box.text)
 MarginHome.uploadCode()
-check("second code: nothing new", tostring(W.text.text):find("No new gathered spots") ~= nil)
-MarginHome.uploadCode(true)
-check("include all", W.box.text:find("2548,10.5", 1, true) ~= nil)
+check("every code carries all saved spots (the update uses each player's latest upload)",
+  W.box.text:find("1411,52.1,70.2,2447,1800000000/2548", 1, true) ~= nil, W.box.text)
 check("code carries the house", W.box.text:find(";h=1:113;", 1, true) ~= nil, W.box.text)
 check("code carries crafting professions only", W.box.text:find(";p=Tailoring:175;", 1, true) ~= nil and not W.box.text:find("Herbalism"), W.box.text)
 d.nodes = {}

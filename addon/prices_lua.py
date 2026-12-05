@@ -71,9 +71,14 @@ def to_lua(data):
         sigs = [str(i) for i in ids if all(part.isdigit() for part in str(i).split(":"))]
         lines.append(f"    [{lua_string(key)}] = \"{','.join(sigs)}\",")
     lines.append("  },")
-    # Reagents a vendor sells (one string): the profession window's shopping list leaves them off unless the
-    # auction house has them, like the site does.
-    lines.append("  vendor = \"" + ",".join(str(int(i)) for i in (data.get("vendor") or []) if str(i).isdigit()) + "\",")
+    # Reagents a vendor sells, with their price ("item:copper,..."): the profession window counts them in the
+    # material cost and leaves them off the shopping list unless the auction house has them, like the site does.
+    vend = data.get("vendor") or {}
+    if isinstance(vend, dict):   # item -> copper each
+        cells = ",".join(f"{int(k)}:{int(v)}" for k, v in sorted(vend.items(), key=lambda kv: int(kv[0])) if str(k).isdigit())
+    else:                        # older files: just the item IDs
+        cells = ",".join(str(int(i)) for i in vend if str(i).isdigit())
+    lines.append("  vendor = \"" + cells + "\",")
     lines.append("  realms = {")   # "Realm|Faction" -> house key, for picking the player's house by itself
     for key, house in sorted((data.get("realms") or {}).items()):
         lines.append(f"    [{lua_string(key)}] = {lua_string(house)},")

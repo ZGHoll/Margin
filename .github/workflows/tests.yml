@@ -4,9 +4,9 @@ name: Tests
 # push and pull request that touches the addon, the site or the tests. Nothing is published; it only says pass or fail.
 on:
   push:
-    paths: ["addon/**", "site/**", "tests/**", ".github/workflows/tests.yml"]
+    paths: ["addon/**", "site/**", "tests/**", "update_data.py", ".github/workflows/tests.yml"]
   pull_request:
-    paths: ["addon/**", "site/**", "tests/**", ".github/workflows/tests.yml"]
+    paths: ["addon/**", "site/**", "tests/**", "update_data.py", ".github/workflows/tests.yml"]
   workflow_dispatch:
 
 permissions:
@@ -27,3 +27,8 @@ jobs:
 
       - name: Site code checks
         run: node tests/site/test_codes.js
+
+      - name: Upload data checks
+        run: |
+          python3 tests/data/test_verified.py
+          python3 tests/data/test_sales.py

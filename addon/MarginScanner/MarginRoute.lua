@@ -138,10 +138,38 @@ end
 -- Grabbing herbs you see on the minimap pulls you off the route. If a point a little further along is now clearly
 -- closer than the one the arrow shows, jump ahead to it instead of sending you back.
 local LOOK_AHEAD = 8
+local recent = {}   -- areas just reached (the last 3): you're still standing in them, so they don't count again
+local function noteReached(i)
+  table.insert(recent, 1, i)
+  recent[4] = nil
+end
+local function wasRecent(i)
+  for _, r in ipairs(recent) do if r == i then return true end end
+  return false
+end
 local function catchUp()
   local here = yardsTo(idx)
   if not here or here <= ARRIVE_YARDS then return end
-  local n, best, bestD = count(), nil, here - 40
+  local n = count()
+  -- Standing in another area of the route (gathering away from the arrow): that area counts as reached, and the
+  -- arrow moves on from there.
+  local inside, insideD = nil, ARRIVE_YARDS
+  for i = 1, n do
+    if i ~= idx and not wasRecent(i) then
+      local d = yardsTo(i)
+      if d and d <= insideD then inside, insideD = i, d end
+    end
+  end
+  if inside then   -- reached: point at the area after it (once per update, no chain reaction)
+    noteReached(inside)
+    if inside < idx then loops = loops + 1 end
+    idx = inside % n + 1
+    closest = nil
+    if MR.retarget then MR.retarget() end
+    drawWorld()
+    return
+  end
+  local best, bestD = nil, here - 40
   for k = 1, math.min(LOOK_AHEAD, n - 1) do
     local i = (idx - 1 + k) % n + 1
     local d = yardsTo(i)
@@ -591,7 +619,9 @@ local function showPieces()
   drawWorld()
 end
 
-function MR.update()
+local GOLDC_HERE = "|cfff3dc9a"   -- the arrow's "Here" text
+local updating = false   -- MR.update can be reached again from inside itself (advance -> update): once at a time
+local function updateBody()
   if not route then return end
   catchUp()
   local dist, compass, rel = guidance()
@@ -633,8 +663,13 @@ function MR.update()
     end
   end
   if floater and floater:IsShown() then
+    local here = MarginSparkle and MarginSparkle.here
     floater.title:SetText(string.upper(string.format("Area %d of %d%s", idx, n, node and (" · " .. node) or "")))
-    if dist then
+    if here then   -- the game has picked out a route node near you: you're there
+      floater.dist:SetText(GOLDC_HERE .. "Here: " .. here .. "|r")
+      floater.arrow:SetRotation(0)
+      floater.arrow:SetVertexColor(1, 0.86, 0.45, 1)
+    elseif dist then
       floater.dist:SetText(string.format("%d yd", math.floor(dist + 0.5)))
       floater.arrow:SetRotation(rot)
       floater.arrow:SetVertexColor(1, 1, 1, 1)
@@ -646,6 +681,13 @@ function MR.update()
   end
   updateMini(px, py)
   if WorldMapFrame and WorldMapFrame:IsShown() then drawWorld() end
+end
+function MR.update()
+  if updating then return end
+  updating = true
+  local ok, err = pcall(updateBody)
+  updating = false
+  if not ok then error(err, 0) end
 end
 
 -- ---------------------------------------------------------------- running a route
@@ -669,8 +711,33 @@ ticker:SetScript("OnUpdate", function(_, dt)
   if elapsed >= TICK then elapsed = 0 MR.update() end
 end)
 
+-- Routes keep their points as text ("56.6,41.3,...") until one is started: unpacking every route at login would
+-- take about 10 times the memory.
+local function unpackRoute(r)
+  if type(r.pts) == "string" then
+    local t = {}
+    for v in r.pts:gmatch("[^,]+") do t[#t + 1] = tonumber(v) end
+    r.pts = t
+  end
+  if type(r.ni) == "string" then
+    local t = {}
+    for v in r.ni:gmatch("[^,]+") do t[#t + 1] = tonumber(v) end
+    r.ni = t
+  end
+  return r
+end
+MR.unpackRoute = unpackRoute
+local function pointCount(r)
+  if type(r.pts) == "table" then return math.floor(#r.pts / 2) end
+  local commas = select(2, tostring(r.pts or ""):gsub(",", ","))
+  return math.floor((commas + 1) / 2)
+end
+MR.pointCount = pointCount
+
 function MR.start(r, quiet)
-  route = r
+  route = unpackRoute(r)
+  recent = {}
+  if MarginSparkle and MarginSparkle.onRoute then pcall(MarginSparkle.onRoute, true) end
   idx = nearestPoint()
   loops = 1
   closest = nil
@@ -685,8 +752,12 @@ function MR.start(r, quiet)
   end
 end
 
+MR.retarget = setTomTom   -- (used by catchUp, which sits above setTomTom)
+function MR.index() return idx end   -- for tests and debug
+
 function MR.advance(skipped)
   if not route then return end
+  noteReached(idx)
   closest = nil
   idx = idx % count() + 1
   if idx == 1 then
@@ -701,6 +772,7 @@ end
 function MR.stop()
   clearTomTom()
   route = nil
+  if MarginSparkle and MarginSparkle.onRoute then pcall(MarginSparkle.onRoute, false) end
   if section then section:Hide() end
   if floater then floater:Hide() end
   if mini then mini:Hide() end
@@ -728,7 +800,7 @@ function MR.routesHere()
   local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
   local list = {}
   for _, r in ipairs(routesFor(map)) do
-    list[#list + 1] = { route = r, points = math.floor(#r.pts / 2), est = estimate(r) }
+    list[#list + 1] = { route = r, points = pointCount(r), est = estimate(r) }
   end
   return list
 end

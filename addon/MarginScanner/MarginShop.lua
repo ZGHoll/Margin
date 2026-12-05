@@ -86,10 +86,29 @@ function MS.have(id)
   return n or 0
 end
 
+-- What you own of an item for the list: your bags, plus what you bought at the auction house that is still in
+-- the mail (WoW sends auction purchases to the mailbox). When you collect it, your bags catch up and that counts.
+function MS.owned(id)
+  local have = MS.have(id)
+  local l = MS.list()
+  local b = l and type(l.bought) == "table" and l.bought[id]
+  if type(b) == "table" then return math.max(have, (b.base or 0) + (b.qty or 0)) end
+  return have
+end
+local function noteBought(id, qty)
+  local l = MS.list()
+  if not l then return end
+  l.bought = type(l.bought) == "table" and l.bought or {}
+  local b = l.bought[id]
+  if type(b) ~= "table" then b = { base = MS.have(id), qty = 0 } l.bought[id] = b end
+  b.qty = b.qty + qty
+end
+MS.noteBought = noteBought
+
 function MS.done()
   local l = MS.list()
   if not l then return false end
-  for _, e in ipairs(l.buy) do if MS.have(e[1]) < e[2] then return false end end
+  for _, e in ipairs(l.buy) do if MS.owned(e[1]) < e[2] then return false end end
   return true
 end
 
@@ -191,7 +210,7 @@ function MS.missing(id)
   local l = MS.list()
   if not l then return 0 end
   for _, e in ipairs(l.buy) do
-    if e[1] == id then return math.max(0, e[2] - MS.have(id)) end
+    if e[1] == id then return math.max(0, e[2] - MS.owned(id)) end
   end
   return 0
 end
@@ -296,6 +315,7 @@ buyEv:SetScript("OnEvent", function(_, event, a1, a2)
     say("that price is gone: the listings changed. Click Buy again for the new price.")
   elseif event == "COMMODITY_PURCHASE_SUCCEEDED" and p.state == "buying" then
     MS.pending = nil
+    noteBought(p.id, p.qty)
     MS.justBought = { id = p.id, qty = p.qty }
     say("bought " .. p.qty .. " " .. MS.name(p.id) .. (p.total and (" for " .. ((MarginGold and MarginGold.coins and MarginGold.coins(p.total, true)) or p.total)) or "") .. ".")
   elseif event == "COMMODITY_PURCHASE_FAILED" then
@@ -315,7 +335,8 @@ local function build()
   local f = CreateFrame("Frame", "MarginToolsShopPaste", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   f:SetSize(320, 150)
   f:SetPoint("CENTER", 0, 120)
-  f:SetFrameStrata("DIALOG")
+  f:SetFrameStrata("FULLSCREEN_DIALOG")   -- above the home screen it opens from
+  f:SetToplevel(true)
   f:SetClampedToScreen(true)
   f:EnableMouse(true)
   f:SetMovable(true)
@@ -374,7 +395,7 @@ function MS.updateBox()
   local l = MS.list()
   if l then
     local left = 0
-    for _, e in ipairs(l.buy) do if MS.have(e[1]) < e[2] then left = left + 1 end end
+    for _, e in ipairs(l.buy) do if MS.owned(e[1]) < e[2] then left = left + 1 end end
     local t = MS.title()
     box.status:SetText(GREYC .. "On your list: " .. #l.buy .. (#l.buy == 1 and " material" or " materials") ..
       (t and (" for " .. t) or "") .. ", " .. left .. " still to buy. Pasting another adds to it.|r")
@@ -404,6 +425,7 @@ function MS.open()
   box.err:SetText("")
   MS.updateBox()
   box:Show()
+  box:Raise()
   box.edit:SetFocus()
 end
 
