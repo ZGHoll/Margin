@@ -311,9 +311,6 @@
     padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(114, 214, 143, 0.45); background: var(--panel); color: var(--text); font-size: 0.78rem; font-weight: 400; white-space: normal; }
   .vmark:hover .vtip, .vmark:focus .vtip, .vmark.open .vtip { display: block; }
   .vmark:focus { outline: none; }
-  .verified-line { margin: 8px auto 0; font-size: 0.85rem; color: var(--muted); text-align: center; }
-  .verified-line b { color: var(--pos); font-weight: 600; }
-  .verified-line a { color: var(--gold-hi); }
   .pos { color: var(--pos); font-weight: 600; }
   .neg { color: var(--neg); font-weight: 600; }
   .bar { height: 4px; border-radius: 2px; background: rgba(114, 214, 143, 0.18); margin-top: 5px; min-width: 90px; }
@@ -583,7 +580,6 @@
     <p id="heroText"><b>Margin</b> - crafting profits for WoW: Forever. Your hourly guide to the most profitable crafts. Pick a profession and your auction house, and the best recipes rise to the top.</p>
     <div class="hero-meta">
       <div id="updatedBox" class="status"><span class="dot"></span><span id="updated">Loading prices...</span></div>
-      <p id="verifiedLine" class="verified-line" hidden></p>
       <span class="syncnote" id="syncNote" hidden title="Prices are fetched about 3 minutes after Blizzard publishes each hourly auction snapshot."><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Synced 3 min after Blizzard</span>
       <a class="howlink" href="#about">How it works <span aria-hidden="true">&darr;</span></a>
     </div>
@@ -631,10 +627,6 @@
         </div>
       <div id="houseBlock">
         <div class="picker-label" id="houseLabelRow"><span class="step" id="houseStep">2</span> Choose your auction house</div>
-        <div class="select-wrap house-select" id="serverWrap" hidden style="margin-bottom:8px">
-          <select id="server" aria-label="Your server"></select>
-          <span class="caret" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M3 6l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        </div>
         <div class="select-wrap house-select">
           <select id="house" aria-label="Auction house"></select>
           <span class="caret" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M3 6l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>

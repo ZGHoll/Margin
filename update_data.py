@@ -2252,6 +2252,9 @@ def main():
     }
     SITE_DIR.mkdir(exist_ok=True)
     save_json(SITE_DIR / "data.json", data)
+    # The upload page only needs these two, not the whole (large) data.json.
+    save_json(SITE_DIR / "contributors.json", {"updated": data["updated"], "contributors": data["contributors"],
+                                               "upload_url": data["upload_url"]})
     for rid, (rs_prices, rs_houses) in results.items():
         if rid == default_rs:
             continue

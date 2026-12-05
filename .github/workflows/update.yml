@@ -38,6 +38,12 @@ jobs:
           MARGIN_PULL_KEY: ${{ secrets.MARGIN_PULL_KEY }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
 
+      - name: Version the script links (a normal refresh then picks up new code, no Ctrl+F5)
+        run: |
+          v=$(git rev-parse --short HEAD)
+          sed -i -E "s#src=\"([a-z-]+)\.js\"#src=\"\1.js?v=$v\"#g" site/*.html
+          grep -ho 'src="[a-z-]*\.js?v=[0-9a-f]*"' site/*.html
+
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3

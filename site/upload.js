@@ -263,8 +263,10 @@
     });
   });
 
-  fetch("data.json?v=" + Date.now())
-    .then(function (r) { return r.json(); })
+  // contributors.json is tiny (written each hour next to data.json); data.json is the fallback until it exists.
+  fetch("contributors.json", { cache: "no-cache" })
+    .then(function (r) { if (!r.ok) throw new Error("none"); return r.json(); })
+    .catch(function () { return fetch("data.json", { cache: "no-cache" }).then(function (r) { return r.json(); }); })
     .then(function (data) {
       uploadUrl = String(data.upload_url || "").replace(/\/+$/, "");
       var c = data.contributors || {};

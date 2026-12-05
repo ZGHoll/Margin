@@ -832,60 +832,16 @@
   }
   function loadRuleset(id) {
     if (rulesetData[id]) return Promise.resolve(rulesetData[id]);
-    return fetch("prices-" + id + ".json?v=" + Date.now())
+    return freshJson("prices-" + id + ".json")
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (rd) { rd.ruleset = id; rulesetData[id] = rd; return rd; });
   }
   // Servers Margin has matched to their houses (data.realms, learned from players' uploads): house id -> names.
-  // Forever players pick a ruleset, not a server, so server names mean nothing to them: houses go by market name
-  // instead (Gold, Silver, Copper, Iron), and the "pick your server" list stays hidden (4 Dec 2026). The addon
-  // still learns servers from uploads, to recognise a player's house by itself.
-  function serversByHouse() {
-    return {};
-  }
-  function serversByHouseUnused() {
-    var out = {};
-    Object.keys(data.realms || {}).forEach(function (realm) {
-      var g = data.realms[realm].group || [];
-      g.forEach(function (id) { (out[id] = out[id] || []).push(realm); });
-    });
-    Object.keys(out).forEach(function (id) { out[id].sort(); });
-    return out;
-  }
-  function serverNames(list) {
-    if (!list || !list.length) return "";
-    return list.slice(0, 2).join(", ") + (list.length > 2 ? " +" + (list.length - 2) : "");
-  }
-  // "Pick your server": one click instead of working out the house number.
-  function fillServers() {
-    var wrap = $("serverWrap"), sel = $("server");
-    if (!wrap || !sel) return;
-    var realms = [];   // hidden: see serversByHouse
-    wrap.hidden = true;
-    sel.textContent = "";
-    if (!realms.length) return;
-    var first = el("option", "Pick your server (fastest)");
-    first.value = "";
-    sel.appendChild(first);
-    realms.forEach(function (realm) {
-      var g = data.realms[realm].group;
-      if (!g) return;
-      var box = document.createElement("optgroup");
-      box.label = realm;
-      [["Alliance", g[0]], ["Horde", g[1]], ["Blackwater (neutral)", g[2]]].forEach(function (f) {
-        if (!data.prices[String(f[1])]) return;
-        var o = el("option", realm + " \u00b7 " + f[0]);
-        o.value = String(f[1]);
-        box.appendChild(o);
-      });
-      if (box.children.length) sel.appendChild(box);
-    });
-    sel.value = "";
-  }
+  // Forever players pick a ruleset, not a server, so houses go by market name (Gold, Silver, Copper, Iron). The
+  // "pick your server" list was removed on 5 Dec 2026; the addon still learns servers from uploads.
   function fillHouses(preferred) {
     var sel = $("house");
     sel.textContent = "";
-    var servers = serversByHouse();
     // Grouped by faction (most players know theirs), busiest houses first.
     var groups = [["Alliance", "Alliance"], ["Horde", "Horde"], ["Blackwater", "Blackwater (neutral, 15% cut)"], ["", "Other"]];
     groups.forEach(function (g) {
@@ -899,8 +855,7 @@
       box.label = g[1];
       list.forEach(function (h) {
         var busy = houseBusy(h);
-        var short = (g[0] ? (h.label || "House " + h.id) : houseLabel(h)) + (busy ? " \u00b7 " + busy : "") +
-          (servers[h.id] ? " \u00b7 " + serverNames(servers[h.id]) : "");
+        var short = (g[0] ? (h.label || "House " + h.id) : houseLabel(h)) + (busy ? " \u00b7 " + busy : "");
         var option = el("option", short);
         option.value = String(h.id);
         option.setAttribute("data-short", short);
@@ -911,7 +866,6 @@
     });
     sel.value = preferred && data.prices[String(preferred)] ? String(preferred) : String(data.default_house);
     markChosenHouse();
-    fillServers();
   }
   // The closed box shows only the chosen option, so that one also names its faction ("Horde · Gold Market · busy").
   function markChosenHouse() {
@@ -1150,7 +1104,7 @@
   // ---- history charts
   function loadHistory() {
     if (!historyPromise) {
-      historyPromise = fetch("history.json?v=" + Date.now())
+      historyPromise = freshJson("history.json")
         .then(function (r) { if (!r.ok) throw new Error("none"); return r.json(); })
         .catch(function () { return null; });
     }
@@ -1620,7 +1574,7 @@
   function loadRoutes() {
     if (!routesPromise) {
       var get = function (name) {
-        return fetch(name + "?v=" + (data.updated || "")).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+        return freshJson(name).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
       };
       routesPromise = Promise.all([get("routes.json"), get("community-routes.json"), get("mapping.json")]).then(function (all) {
         var rd = all[0], cr = all[1];
@@ -2000,7 +1954,7 @@
   var flipsPromise = null, flipsToken = 0;
   function loadFlips() {
     if (!flipsPromise) {
-      flipsPromise = fetch("flips.json?v=" + Date.now())
+      flipsPromise = freshJson("flips.json")
         .then(function (r) { if (!r.ok) throw new Error("none"); return r.json(); })
         .catch(function () { return null; });
     }
@@ -2009,7 +1963,7 @@
   var dungeonsPromise = null;
   function loadDungeons() {
     if (!dungeonsPromise) {
-      dungeonsPromise = fetch("dungeons.json?v=" + Date.now())
+      dungeonsPromise = freshJson("dungeons.json")
         .then(function (r) { if (!r.ok) throw new Error("none"); return r.json(); })
         .catch(function () { return null; });
     }
@@ -2020,7 +1974,7 @@
   var verifiedPromise = null;
   function loadVerified() {
     if (!verifiedPromise) {
-      verifiedPromise = fetch("verified.json?v=" + (data.updated || Date.now()))
+      verifiedPromise = freshJson("verified.json")
         .then(function (r) { return r.ok ? r.json() : null; })
         .catch(function () { return null; });
     }
@@ -2035,28 +1989,6 @@
     m.addEventListener("click", function (e) { e.stopPropagation(); m.classList.toggle("open"); });
     m.appendChild(el("span", text, "vtip"));
     return m;
-  }
-  function showVerifiedLine() {
-    loadVerified().then(function (v) {
-      var box = $("verifiedLine");
-      if (!box || !v || (v.players || 0) < VERIFY.players) return;
-      var parts = [];
-      var de = (v.disenchant || {}).total || 0;
-      var runs = 0;
-      Object.keys(v.dungeons || {}).forEach(function (k) { runs += v.dungeons[k].runs || 0; });
-      var spots = (v.spawns || {}).spots || 0;
-      if (de) parts.push(de.toLocaleString() + " disenchants");
-      if (runs) parts.push(runs.toLocaleString() + " dungeon runs");
-      if (spots) parts.push(spots.toLocaleString() + " spawn spots");
-      box.textContent = "";
-      box.appendChild(document.createTextNode("\u2713 Built with "));
-      box.appendChild(el("b", v.players.toLocaleString() + " Forever players"));
-      box.appendChild(document.createTextNode("' uploads" + (parts.length ? ": " + parts.join(", ") : "") + ". "));
-      var a = document.createElement("a");
-      a.href = "upload.html"; a.textContent = "Add yours";
-      box.appendChild(a);
-      box.hidden = false;
-    });
   }
   function renderDungeons(s) {
     Promise.all([loadDungeons(), loadVerified()]).then(function (got) {
@@ -2163,8 +2095,11 @@
 
   // ---- item icons and quality colours (icons.json, written by the hourly job)
   var iconData = { host: "", icons: {}, q: {} };
+  // Data files: always the newest copy, but the browser asks "changed?" first, so an unchanged file costs a few bytes
+  // instead of a full download (GitHub Pages answers with "not modified").
+  function freshJson(name) { return fetch(name, { cache: "no-cache" }); }
   function loadIcons() {
-    return fetch("icons.json?v=" + Date.now())
+    return freshJson("icons.json")
       .then(function (r) { if (!r.ok) throw new Error("none"); return r.json(); })
       .then(function (j) { if (j && j.icons) iconData = { host: j.host || "", icons: j.icons || {}, q: j.q || {} }; })
       .catch(function () { /* the page works without icons */ });
@@ -2205,7 +2140,7 @@
 
   // Sell speed (turnover.json, from the hourly job): how quickly this item's listings usually disappear at a house.
   var turnover = null, pageReady = false;   // render only after init(): an early render would rewrite the link's hash
-  fetch("turnover.json?v=" + Date.now()).then(function (r) { return r.ok ? r.json() : null; })
+  freshJson("turnover.json").then(function (r) { return r.ok ? r.json() : null; })
     .then(function (t) { turnover = t && t.houses; if (turnover && pageReady) render(); })
     .catch(function () { /* no sell speed yet */ });
 
@@ -2224,7 +2159,7 @@
 
   // Sold per day (sales.json, from the hourly job): estimated units sold each day, per item and auction house.
   var sales = null;
-  fetch("sales.json?v=" + Date.now()).then(function (r) { return r.ok ? r.json() : null; })
+  freshJson("sales.json").then(function (r) { return r.ok ? r.json() : null; })
     .then(function (t) { sales = t && t.days && t.days.length ? t : null; if (sales && pageReady) render(); })
     .catch(function () { /* no sales data yet */ });
 
@@ -2368,7 +2303,7 @@
   var disenchantPromise = null;
   function loadDisenchant() {
     if (!disenchantPromise) {
-      disenchantPromise = fetch("disenchant.json?v=" + Date.now())
+      disenchantPromise = freshJson("disenchant.json")
         .then(function (r) { if (!r.ok) throw new Error("none"); return r.json(); })
         .catch(function () { return null; });
     }
@@ -2646,9 +2581,7 @@
     $("rulesetStep").textContent = crafting ? "2" : "1";
     $("houseStep").textContent = String(1 + (crafting ? 1 : 0) + (rsMulti ? 1 : 0));
     $("houseBar").hidden = !collapsed;
-    var onServers = serversByHouse()[s.house];
-    $("houseBarName").textContent = (rsMulti ? rulesetName(activeRuleset) + " \u00b7 " : "") + houseName(s.house) +
-      (onServers ? " \u00b7 " + serverNames(onServers) : "");
+    $("houseBarName").textContent = (rsMulti ? rulesetName(activeRuleset) + " \u00b7 " : "") + houseName(s.house);
     $("houseDone").hidden = !houseConfirmed || collapsed;
     // Only the profession picker is left once the house is set (the house is the thin bar under the tabs).
     document.querySelector(".picker").hidden = collapsed && !crafting;
@@ -2757,7 +2690,7 @@
   function showMapStrip() {
     var box = $("mapStrip");
     if (!box) return;
-    fetch("mapping.json?v=" + (data.updated || "")).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+    freshJson("mapping.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
       .then(function (m) {
         if (!m) return;
         var need = m.need || 40;
@@ -2946,12 +2879,6 @@
     });
     $("cvbOnly").addEventListener("change", render);
     $("house").addEventListener("change", function () { houseConfirmed = true; markChosenHouse(); });
-    if ($("server")) $("server").addEventListener("change", function () {
-      var v = $("server").value;
-      if (!v) return;
-      $("house").value = v;
-      $("house").dispatchEvent(new Event("change"));
-    });
     $("confirmHouse").addEventListener("click", function () { houseConfirmed = true; pickerOpen = false; render(); });
     $("houseChange").addEventListener("click", function () {
       pickerOpen = true;
@@ -3059,7 +2986,8 @@
   try { startTheme = localStorage.getItem("forever-theme") || "dark"; } catch (e) { /* ignore */ }
   applyTheme(startTheme === "light" ? "light" : "dark");
 
-  fetch("data.json?v=" + Date.now())
+  var iconsReady = loadIcons();   // icons fill in when they arrive; the page doesn't wait for them
+  freshJson("data.json")
     .then(function (response) { if (!response.ok) throw new Error("HTTP " + response.status); return response.json(); })
     .then(function (json) {
       data = json;
@@ -3073,8 +3001,10 @@
         return loadRuleset(want).then(applyRuleset).catch(function () { /* stay on the default realm type */ });
       }
     })
-    .then(function () { return loadIcons(); })
-    .then(function () { init(); pageReady = true; watchCoins(); })
+    .then(function () {
+      init(); pageReady = true; watchCoins();
+      iconsReady.then(function () { if (Object.keys(iconData.icons).length) render(); });
+    })
     .catch(function (err) {
       $("updated").textContent = "Could not load the price data (" + err.message + "). If this page was just set up, wait for the first update to finish.";
       $("updatedBox").className = "status stale";
