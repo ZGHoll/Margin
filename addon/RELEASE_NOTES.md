@@ -5,6 +5,8 @@ Buy, craft, sell, collect: the whole loop in one addon.
 - **Collect all at the mailbox.** A slim bar shows what your sales brought in and what's waiting (bought items, auctions back from the auction house). One click collects auction mail only, one at a time, and stops if your bags are full. Personal mail is left alone; the gold ledger counts the gold as auction sales.
 - **Ready to craft.** After buying a shopping list, the profession window shows what you can now craft from it ("Long Silken Cloak ×3 · +45s each") with **Show**. It clears as you craft, or click Done.
 - Each has a switch in Settings (and `/margin undercut`, `/margin mail`, `/margin craftnext` on|off).
+- The profession panel keeps its size while "Best you can make here" updates, and Buy no longer gets stuck on "Getting the price": it waits for the listings, asks again if needed, and tells you if no price comes back.
+- **ALL SETTINGS** opens the settings window right beside the home screen.
 
 ## Margin Tools 1.5.1
 
