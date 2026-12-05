@@ -806,6 +806,9 @@ def parse_runs(text):
             m = re.search(r'\["i"\]\s*=\s*"((?:[^"\\]|\\.){1,60})"', body)
             if m:
                 run["i"] = m.group(1)
+            bb = re.search(r'\["b"\]\s*=\s*\{(.*?)\}', body, re.S)   # bosses killed (Margin Tools 1.5.0+)
+            if bb:
+                run["b"] = re.findall(r'"((?:[^"\\]|\\.){1,60})"', bb.group(1))[:20]
             ib = re.search(r'\["items"\]\s*=\s*\{(.*?)\}', body, re.S)
             run["items"] = {k: int(v) for k, v in re.findall(r"\[(\d+)\]\s*=\s*(\d+)", ib.group(1))} if ib else {}
             if run.get("i") and run.get("secs"):
@@ -883,6 +886,24 @@ def build_verified(scans, updated):
                 m = row["mats"].setdefault(mat, [0, 0])
                 m[0] += total
                 m[1] += hits
+    # Dungeons split into wings in Margin's table (Stratholme: Live / Undead, Dire Maul: East / West / North): a run is
+    # counted for a wing when every boss it killed belongs to that one wing.
+    wings = {}
+    try:
+        for dd in (load_json(ROOT / "dungeons" / "dungeon_loot.json", {}) or {}).get("dungeons") or []:
+            if ": " in dd.get("name", ""):
+                wings.setdefault(dd["name"].split(": ")[0], []).append((dd["name"], set(dd.get("bosses") or [])))
+    except Exception:
+        wings = {}
+
+    def dungeon_of(run):
+        name = run["i"]
+        if name in wings and run.get("b"):
+            hit = {w for w, bosses in wings[name] if bosses & set(run["b"])}
+            if len(hit) == 1:
+                return hit.pop()
+        return name
+
     runs_seen, by_dungeon = set(), {}
     for scan in scans:
         who = scan.get("who") or scan.get("key")
@@ -891,7 +912,7 @@ def build_verified(scans, updated):
             if key in runs_seen:
                 continue
             runs_seen.add(key)
-            d = by_dungeon.setdefault(run["i"], {"id": run.get("id"), "runs": [], "players": set()})
+            d = by_dungeon.setdefault(dungeon_of(run), {"id": run.get("id"), "runs": [], "players": set()})
             d["runs"].append(run)
             d["players"].add(who)
 

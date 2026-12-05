@@ -1101,6 +1101,16 @@ function MT.checkInstance()
   end
 end
 
+-- Bosses killed during the current run (names, each once): tells Stratholme Live from Undead, Dire Maul East from
+-- West or North, so each wing gets its own real clear time on the site.
+function MT.noteBoss(name)
+  local r = db and db.run
+  if not (r and type(name) == "string" and name ~= "") then return end
+  r.b = r.b or {}
+  for _, n in ipairs(r.b) do if n == name then return end end
+  if #r.b < 20 then r.b[#r.b + 1] = name end
+end
+
 local RESET_PATTERN = MT.toPattern(INSTANCE_RESET_SUCCESS or "%s has been reset.")
 function MT.onSystemMessage(msg)
   if db.run and not db.run.inAt and RESET_PATTERN and type(msg) == "string" and msg:match(RESET_PATTERN) then
@@ -1175,8 +1185,10 @@ ev:RegisterEvent("PLAYER_ENTERING_WORLD")
 ev:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 ev:RegisterEvent("QUEST_TURNED_IN")
 ev:RegisterEvent("CHAT_MSG_SYSTEM")
+ev:RegisterEvent("ENCOUNTER_END")   -- bosses killed in a run, so Margin can tell a dungeon's wings apart
+ev:RegisterEvent("BOSS_KILL")
 ev:RegisterEvent("PLAYER_LOGOUT")
-ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
+ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
   if event == "PLAYER_LOGIN" then
     setup()
     learnCastNames()
@@ -1211,6 +1223,10 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
     return
   elseif event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
     MT.checkInstance()
+    return
+  elseif event == "ENCOUNTER_END" or event == "BOSS_KILL" then
+    -- ENCOUNTER_END: id, name, difficulty, group size, success (1); BOSS_KILL: id, name
+    if event == "BOSS_KILL" or a5 == 1 then MT.noteBoss(a2) end
     return
   elseif event == "CHAT_MSG_SYSTEM" then
     MT.onSystemMessage(a1)

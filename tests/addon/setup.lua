@@ -13,10 +13,10 @@ function done()
   print(string.format("%s: %d passed, %d failed", (arg and arg[0] or "test"):match("([^/]+)$"), PASSES, FAILS))
   os.exit(FAILS == 0 and 0 or 1)
 end
-function fireAll(ev, a1, a2)
+function fireAll(ev, ...)
   for _, f in ipairs(FRAMES) do
     local sc = rawget(f, "scripts")
-    if sc and sc.OnEvent then pcall(sc.OnEvent, f, ev, a1, a2) end
+    if sc and sc.OnEvent then pcall(sc.OnEvent, f, ev, ...) end
   end
 end
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) CHAT[#CHAT + 1] = m end }   -- quiet

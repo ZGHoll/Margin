@@ -76,5 +76,13 @@ RUNS = [{"who": "p1", "key": "r1", "runs": [{"i": "Stratholme", "id": 329, "star
 u.build_verified(RUNS, "now")
 check("real clear time from 3 runs by 2 players", u.REAL_DUNGEON_MINUTES.get("Stratholme") == 45, u.REAL_DUNGEON_MINUTES)
 check("one run isn't enough", "Dire Maul" not in u.REAL_DUNGEON_MINUTES)
+# wings: a run counts for a wing when every boss it killed is from that wing
+u.REAL_DUNGEON_MINUTES.clear()
+mk = lambda who, st, secs, b: {"who": who, "key": who + str(st), "runs": [{"i": "Stratholme", "id": 329, "start": st, "secs": secs, "size": 5, "items": {}, "b": b}]}
+out = u.build_verified([mk("a", 1, 2400, ["Baron Rivendare"]), mk("a", 2, 3000, ["Maleki the Pallid"]), mk("b", 3, 2700, ["Baron Rivendare"]),
+                        mk("b", 4, 3600, ["The Unforgiven", "Baron Rivendare"])], "now")
+check("Undead wing gets its real time", u.REAL_DUNGEON_MINUTES.get("Stratholme: Undead") == 45, u.REAL_DUNGEON_MINUTES)
+check("a run through both wings isn't given to one", "Stratholme: Live" not in u.REAL_DUNGEON_MINUTES)
+check("bosses read from the saved file", u.parse_runs('["runs"] = {\n{\n["i"] = "Stratholme",\n["secs"] = 60,\n["b"] = {\n"Baron Rivendare", -- [1]\n},\n["items"] = {\n},\n},\n}\n')[0]["b"] == ["Baron Rivendare"])
 print(f"test_verified.py: {'all passed' if not fails else str(fails) + ' failed'}")
 sys.exit(1 if fails else 0)
