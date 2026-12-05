@@ -37,5 +37,18 @@ check("unlisted bundle has no price", ingots[1] == [None, None, 0], ingots[1])
 ore_row = out["houses"]["2:1"][names.index("Apprentice Ore")]
 check("ore bought", ore_row[0][0] == 20 * 500 and ore_row[0][2] == 25, ore_row[0])
 
+# Market movers and out of stock (flips.json "movers")
+import time
+now = int(time.time())
+old = now - 5 * 86400
+known = {"1:113:100": [10000, 30, old, 6, now], "1:113:200": [10000, 30, old, 6, now], "1:113:300": [50000, 30, old, 8, now - 3600],
+         "1:113:400": [10000, 30, old, 6, now], "1:113:500~b1": [10000, 30, old, 6, now], "1:113:600": [1000, 30, old, 6, now],
+         "1:113:700": [10000, 30, old, 6, now - 5 * 86400], "1:113:800": [10000, 5, old, 6, now]}
+snap = {"1:113": {100: (20000, 4), 200: (5000, 3), 400: (11000, 5), 600: (5000, 4), 800: (30000, 5)}}
+m = u.market_movers(snap, known, {"100": [1, 2, "A"]}, now, 2)["1:113"]
+check("price up 100%", m["up"] == [[100, 10000, 20000, 4]], m["up"])
+check("price down 50%", m["down"] == [[200, 10000, 5000, 3]], m["down"])
+check("out of stock: recently seen only", m["out"] == [[300, 50000, 8]], m["out"])
+
 print("crates tests: " + ("all passed" if not fails else f"{fails} failed"))
 sys.exit(1 if fails else 0)

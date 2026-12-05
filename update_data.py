@@ -1478,6 +1478,49 @@ def market_snapshot(rows, by_version=False):
 MARKET_MIN_TODAY = 0.7   # today's median must be at least 70% of the normal price for a listing to count as a flip
 
 
+MARKET_MOVERS = {}       # house key -> {"up": [...], "down": [...], "out": [...]}, filled by market_flips
+MOVER_MIN_PRICE = 2000   # copper: ignore items normally worth under 20 silver
+MOVER_MIN_CHANGE = 0.3   # 30% above or below the normal price
+
+
+def market_movers(snapshots, known, items, now, min_days):
+    """Per house: items whose market price today is far above or below their normal price ("up"/"down": item id,
+    normal, today, listed now), and items normally listed often that have none listed right now ("out": item id,
+    normal, usual listings). Only items with enough history (same rules as market flips), no item versions or grays."""
+    out = {}
+    for skey, entry in known.items():
+        key, _, mkey = skey.rpartition(":")
+        if "~" in mkey or key not in snapshots:
+            continue
+        typical, count, first, avg_listings, last_seen = entry
+        if count < 24 or now - first < min_days * 86400 or avg_listings < 3 or typical < MOVER_MIN_PRICE:
+            continue
+        info = items.get(mkey) if items else None
+        if info and info[1] == 0:
+            continue
+        house = out.setdefault(key, {"up": [], "down": [], "out": []})
+        today = snapshots[key].get(int(mkey)) if mkey.isdigit() else None
+        if today is None:
+            if avg_listings >= 5 and now - last_seen <= 2 * 86400:
+                house["out"].append([int(mkey), int(typical), round(avg_listings, 1)])
+            continue
+        price, listed = today
+        if listed < 2:
+            continue
+        change = price / typical - 1
+        if change >= MOVER_MIN_CHANGE:
+            house["up"].append([int(mkey), int(typical), int(price), listed])
+        elif change <= -MOVER_MIN_CHANGE:
+            house["down"].append([int(mkey), int(typical), int(price), listed])
+    for house in out.values():
+        house["up"].sort(key=lambda r: -(r[2] / r[1]))
+        house["down"].sort(key=lambda r: r[2] / r[1])
+        house["out"].sort(key=lambda r: -(r[1] * r[2]))
+        for k in house:
+            house[k] = house[k][:20]
+    return out
+
+
 def market_flips(listings, items, config, settings):
     """Listings far below an item's normal price at that house, to buy and resell at the auction house.
     The normal price is a rolling average of each hour's median listing price (cache/market.json).
@@ -1539,6 +1582,9 @@ def market_flips(listings, items, config, settings):
         deals_total += len(found)
         if found:
             houses[key] = [r[:5] + [r[6]] for r in found[:per_house]]
+
+    MARKET_MOVERS.clear()
+    MARKET_MOVERS.update(market_movers(snapshots, known, items, now, min_days))
 
     # Learn from this run: at most once per half hour, so hand-started runs do not count twice.
     if now - last_run >= 1800:
@@ -1663,6 +1709,13 @@ def build_flips(token, region, config, listings, updated):
                 if info:
                     flips["items"].setdefault(str(r[0]), [info[2], info[1]])
         flips["market"] = {"houses": market_houses, "status": market_status}
+        for lists in MARKET_MOVERS.values():
+            for rows in lists.values():
+                for r in rows:
+                    info = items.get(str(r[0]))
+                    if info:
+                        flips["items"].setdefault(str(r[0]), [info[2], info[1]])
+        flips["movers"] = MARKET_MOVERS
         flips["versions"] = version_names(listings)
     except Exception as err:  # market flips are an extra on top of an extra
         print(f"WARNING: Market flips skipped: {err}", file=sys.stderr)

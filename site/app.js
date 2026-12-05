@@ -704,7 +704,7 @@
     crates: { title: "Cheapest Waylaid crates in WoW: Forever",
       text: "The cheapest way to fill each Waylaid crate at your auction house, buying or crafting the bundle, ranked by gold per Merchant's Favor." },
     flips: { title: "Vendor flips in WoW: Forever",
-      text: "Listings priced below what a vendor pays, and listings far below their normal auction price. Buy low, then sell to a vendor or list them again." }
+      text: "Listings priced below what a vendor pays or far below their normal auction price, plus prices on the move and items nobody has listed." }
   };
 
   var ICONS = {
@@ -2629,7 +2629,56 @@
       // Market flips come first when this house has some; otherwise vendor flips lead.
       if (res.market.length) { box.appendChild(marketBox); box.appendChild(vendorBox); }
       else { box.appendChild(vendorBox); box.appendChild(marketBox); }
+      box.appendChild(moversBox(flips, key, s.fSearch));
     });
+  }
+
+  // Market movers and out of stock (flips.json "movers", copper): prices far from normal, and usually-listed items with none up.
+  function moverItem(flips, id) {
+    var it = (flips.items && flips.items[id]) || [];
+    return { id: id, name: it[0] || data.names[String(id)] || "Item " + id, quality: it[1] === undefined ? 1 : it[1] };
+  }
+  function moversBox(flips, key, search) {
+    var wrap = el("div");
+    var mv = flips.movers && flips.movers[key];
+    wrap.appendChild(el("h2", "Market movers", "group-h"));
+    if (!mv) {
+      wrap.appendChild(note(flips.movers ? "Nothing at this house has moved 30% or more from its normal price right now." :
+        "Market movers fill in after the next hourly update.", "empty"));
+      return wrap;
+    }
+    var q = (search || "").trim().toLowerCase();
+    function keep(r) { return !q || moverItem(flips, r[0]).name.toLowerCase().indexOf(q) !== -1; }
+    wrap.appendChild(note("Items whose market price right now is at least 30% above or below their normal price at this house. " +
+      "Up means a chance to sell what you have; down means a chance to stock up."));
+    var t = makeTable([{ label: "Item" }, { label: "Now", num: true }, { label: "Normally", num: true, hideSm: true }, { label: "Change", num: true }]);
+    var rows = mv.up.filter(keep).map(function (r) { return [r, true]; }).concat(mv.down.filter(keep).map(function (r) { return [r, false]; }));
+    rows.forEach(function (x) {
+      var r = x[0], it = moverItem(flips, r[0]);
+      var name = el("div");
+      name.appendChild(itemLink(it));
+      name.appendChild(el("div", r[3] + " listed now \u00b7 normally " + formatGold(r[1] / 10000), "rtier"));
+      var pct = Math.round((r[2] / r[1] - 1) * 100);
+      addRow(t, [withIcon(it.id, it.quality, name, it.name, KIND_ICONS.coin), formatGold(r[2] / 10000), formatGold(r[1] / 10000),
+        el("span", (pct > 0 ? "\u25b2 +" : "\u25bc ") + pct + "%", pct > 0 ? "pos" : "neg")]);
+    });
+    if (rows.length) wrap.appendChild(t.wrap);
+    else wrap.appendChild(note("Nothing has moved 30% or more" + (q ? " with this search." : " right now."), "empty"));
+
+    wrap.appendChild(el("h2", "Out of stock", "group-h"));
+    var out = mv.out.filter(keep);
+    if (!out.length) { wrap.appendChild(note("Everything usually listed at this house has at least one listing up" + (q ? " (with this search)." : "."), "empty")); return wrap; }
+    wrap.appendChild(note("Usually listed here, but nobody has any up right now. If you have some, you set the price."));
+    var ot = makeTable([{ label: "Item" }, { label: "Normally", num: true }, { label: "Usually listed", num: true, hideSm: true }]);
+    out.forEach(function (r) {
+      var it = moverItem(flips, r[0]);
+      var name = el("div");
+      name.appendChild(itemLink(it));
+      name.appendChild(el("div", "usually " + Math.round(r[2]) + " listed", "rtier show-sm"));
+      addRow(ot, [withIcon(it.id, it.quality, name, it.name, KIND_ICONS.coin), formatGold(r[1] / 10000), String(Math.round(r[2]))]);
+    });
+    wrap.appendChild(ot.wrap);
+    return wrap;
   }
 
   // ---- "Best right now": the top vendor flip, market flip and craft at the chosen house, under the title.
