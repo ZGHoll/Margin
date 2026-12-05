@@ -71,6 +71,7 @@ Reagents come from the auction house, then vendors; hand-set prices override bot
 ```
 sh tests/addon/run.sh
 node tests/site/test_codes.js
+node tests/worker/test_worker.mjs
 python3 tests/data/test_verified.py && python3 tests/data/test_sales.py
 ```
 

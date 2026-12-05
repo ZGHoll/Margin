@@ -14,7 +14,7 @@ const ALLOWED_ORIGINS = ["https://margintools.app", "https://www.margintools.app
 const MAX_BYTES = 8 * 1024 * 1024;     // a full scan is about 1-2 MB
 const MIN_ITEMS = 500;                  // fewer than this is not a real scan
 const MAX_AGE_DAYS = 60;                // scans older than this are refused
-const RATE_LIMIT_SECONDS = 600;         // one upload per person every 10 minutes
+const RATE_LIMIT_SECONDS = 600;         // one code and one file per person every 10 minutes
 const PULL_PAGE = 4;                     // uploads returned per /pull call (each is a whole file, about 1 MB)
 
 let extraOrigins = [];
@@ -119,8 +119,14 @@ async function handleUpload(request, env) {
 
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const who = (await sha256(ip + "|" + (env.PULL_KEY || ""))).slice(0, 16); // only a hash is kept, never the address
-  if (await env.SCANS.get("rl:" + who)) {
-    return reply(request, 429, { ok: false, error: "Thanks! You uploaded a scan a few minutes ago. Please wait 10 minutes before sending another." });
+  // Codes (from /margin upload) and full files each have their own 10-minute limit, so pasting a code and then
+  // uploading the file right after both go through.
+  const fromCode = /\["fromCode"\]\s*=\s*1/.test(text);
+  const rlKey = (fromCode ? "rl:c:" : "rl:f:") + who;
+  if (await env.SCANS.get(rlKey)) {
+    return reply(request, 429, { ok: false, error: fromCode
+      ? "Thanks! You sent a code a few minutes ago. Please wait 10 minutes before sending another."
+      : "Thanks! You uploaded a file a few minutes ago. Please wait 10 minutes before sending another." });
   }
 
   const scan = parseScan(text);
@@ -154,7 +160,7 @@ async function handleUpload(request, env) {
   };
   await env.SCANS.put(key, JSON.stringify(record));
   await env.SCANS.put("dup:" + digest, key, { expirationTtl: 90 * 86400 });
-  await env.SCANS.put("rl:" + who, "1", { expirationTtl: RATE_LIMIT_SECONDS });
+  await env.SCANS.put(rlKey, "1", { expirationTtl: RATE_LIMIT_SECONDS });
   return reply(request, 200, { ok: true, items: itemCount, skills: skillCount, nodes: scan.nodes, runs: scan.runs, scanned: scan.scanned, nameRejected });
 }
 
