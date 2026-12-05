@@ -241,6 +241,7 @@ local function build(which)
   bg:SetPoint("TOPLEFT", 1, -1)
   bg:SetPoint("BOTTOMRIGHT", -1, 1)
   bg:SetColorTexture(0.06, 0.09, 0.16, 0.97)
+  if MarginUI and MarginUI.roundTexture(edge, 6, GOLD[1], GOLD[2], GOLD[3], 1) then MarginUI.roundTexture(bg, 6, 0.06, 0.09, 0.16, 0.97) end
   p.title = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   if MARGIN_TITLE_FONT then p.title:SetFont(MARGIN_TITLE_FONT, 9, "") end
   p.title:SetPoint("TOPLEFT", PAD, -9)

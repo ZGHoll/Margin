@@ -292,6 +292,7 @@ local function promptButton(parent, label, width, choice)
     b:SetBackdropColor(0.10, 0.14, 0.22, 1)
     b:SetBackdropBorderColor(0.84, 0.70, 0.42, 0.6)
   end
+  if MarginUI then MarginUI.round(b, 4) end
   local fs = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   fs:SetPoint("CENTER")
   fs:SetText(label)
@@ -311,6 +312,7 @@ local function buildAsk()
     f:SetBackdropColor(0.055, 0.082, 0.137, 0.96)
     f:SetBackdropBorderColor(0.84, 0.70, 0.42, 0.9)
   end
+  if MarginUI then MarginUI.round(f, 6) end
   local t = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   if TITLE_FONT then t:SetFont(TITLE_FONT, 13, "") end
   t:SetTextColor(0.84, 0.70, 0.42)
@@ -567,6 +569,7 @@ local function textButton(parent, label, width, onClick)
     b:SetBackdropColor(0.10, 0.14, 0.22, 1)
     b:SetBackdropBorderColor(0.84, 0.70, 0.42, 0.6)
   end
+  if MarginUI then MarginUI.round(b, 4) end
   b.label = text(b, "GameFontNormalSmall")
   b.label:SetPoint("CENTER")
   b.label:SetText(label)
@@ -632,6 +635,7 @@ local function buildWindow()
     f:SetBackdropColor(unpack(NAVY))
     f:SetBackdropBorderColor(unpack(EDGE))
   end
+  if MarginUI then MarginUI.round(f, 6) end
 
   f.title = text(f, "GameFontNormalSmall")
   if TITLE_FONT then f.title:SetFont(TITLE_FONT, 11, "") end

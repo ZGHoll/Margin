@@ -110,6 +110,16 @@ local function goldButton(parent, label, onClick, outline)
     local ok = pcall(function() bg:SetGradient("VERTICAL", CreateColor(0.78, 0.60, 0.28, 1), CreateColor(0.95, 0.83, 0.52, 1)) end)
     if not ok then bg:SetColorTexture(0.88, 0.72, 0.40, 1) end
   end
+  -- slightly rounded corners (MarginUI): the same colours and gradient on a rounded shape
+  if MarginUI and MarginUI.roundTexture(edge, 4) then
+    if outline then edge:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 0.7) else edge:SetVertexColor(0.95, 0.86, 0.6, 1) end
+    MarginUI.roundTexture(bg, 4)
+    if outline then bg:SetVertexColor(0.05, 0.08, 0.14, 1)
+    else
+      local ok = pcall(function() bg:SetGradient("VERTICAL", CreateColor(0.78, 0.60, 0.28, 1), CreateColor(0.95, 0.83, 0.52, 1)) end)
+      if not ok then bg:SetVertexColor(0.88, 0.72, 0.40, 1) end
+    end
+  end
   b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   b.text:SetPoint("CENTER", 0, 0)
   if outline then b.text:SetTextColor(0.95, 0.86, 0.6) else b.text:SetTextColor(0.06, 0.04, 0.01) b.text:SetShadowOffset(0, 0) end
@@ -122,6 +132,7 @@ local function goldButton(parent, label, onClick, outline)
   local hi = b:CreateTexture(nil, "HIGHLIGHT")
   hi:SetAllPoints()
   hi:SetColorTexture(1, 1, 1, 0.15)
+  if MarginUI then MarginUI.roundTexture(hi, 4, 1, 1, 1, 0.15) end
   -- every click redraws the panel at once, so the button's result shows on the next frame, not the next tick
   b:SetScript("OnClick", function(...) onClick(...) if MA.redraw then MA.redraw() end end)
   if MarginUI then MarginUI.press(b, b.text, bg) end
@@ -164,6 +175,7 @@ local function buildStrip()
   bg:SetPoint("TOPLEFT", 1, -1)
   bg:SetPoint("BOTTOMRIGHT", -1, 1)
   bg:SetColorTexture(0.06, 0.09, 0.16, 0.97)
+  if MarginUI and MarginUI.roundTexture(edge, 6, GOLD[1], GOLD[2], GOLD[3], 1) then MarginUI.roundTexture(bg, 6, 0.06, 0.09, 0.16, 0.97) end
   local icon = s:CreateTexture(nil, "ARTWORK")
   icon:SetTexture(MEDIA .. "Icon")
   icon:SetSize(24, 24)
@@ -211,6 +223,7 @@ local function buildStrip()
   pbg:SetPoint("TOPLEFT", 1, -1)
   pbg:SetPoint("BOTTOMRIGHT", -1, 1)
   pbg:SetColorTexture(0.06, 0.09, 0.16, 0.97)
+  if MarginUI and MarginUI.roundTexture(pedge, 6, GOLD[1], GOLD[2], GOLD[3], 1) then MarginUI.roundTexture(pbg, 6, 0.06, 0.09, 0.16, 0.97) end
   pw.label = pw:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   pw.label:SetPoint("TOPLEFT", PAD, -9)
   if MARGIN_TITLE_FONT then pw.label:SetFont(MARGIN_TITLE_FONT, 9, "") end

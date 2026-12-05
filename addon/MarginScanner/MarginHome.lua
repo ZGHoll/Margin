@@ -68,17 +68,19 @@ local function titleFont(fs, size)
   fs:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
 end
 
-local function backdrop(f, bg, edge)
+-- radius: 6 for windows and tiles (default), 4 for buttons (MarginUI.round: slightly rounded corners)
+local function backdrop(f, bg, edge, radius)
   if not f.SetBackdrop then return end
   f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
   f:SetBackdropColor(bg[1], bg[2], bg[3], bg[4])
   f:SetBackdropBorderColor(edge[1], edge[2], edge[3], edge[4])
+  if MarginUI then MarginUI.round(f, radius or 6) end
 end
 
 -- A small bordered button with gold text (white on hover).
 local function button(parent, label, onClick)
   local b = CreateFrame("Button", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  backdrop(b, { 0.08, 0.11, 0.18, 1 }, { GOLD[1], GOLD[2], GOLD[3], 0.7 })
+  backdrop(b, { 0.08, 0.11, 0.18, 1 }, { GOLD[1], GOLD[2], GOLD[3], 0.7 }, 4)
   b.label = fontString(b, "GameFontHighlightSmall", nil, GOLD)
   b.label:SetPoint("CENTER")
   b.label:SetText(label)

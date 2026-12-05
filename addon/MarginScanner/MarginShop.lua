@@ -362,6 +362,7 @@ local function build()
     f:SetBackdropColor(0.055, 0.082, 0.137, 0.97)
     f:SetBackdropBorderColor(0.84, 0.70, 0.42, 0.9)
   end
+  if MarginUI then MarginUI.round(f, 6) end
   f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 11, "") end
   f.title:SetPoint("TOPLEFT", 10, -8)

@@ -159,6 +159,7 @@ local function build()
     f:SetBackdropColor(0.055, 0.082, 0.137, 0.97)
     f:SetBackdropBorderColor(0.84, 0.70, 0.42, 0.95)
   end
+  if MarginUI then MarginUI.round(f, 6) end
   local function fs(template, size)
     local s = f:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")
     if size then local font, _, flags = s:GetFont() s:SetFont(font, size, flags) end

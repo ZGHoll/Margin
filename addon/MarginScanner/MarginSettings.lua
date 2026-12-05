@@ -110,10 +110,17 @@ local function makeSwitch(parent)
   b.bg:SetAllPoints()
   b.knob = tex(b, NAVY, 1, "ARTWORK")
   b.knob:SetSize(12, 12)
+  b.round = MarginUI and MarginUI.roundTexture(b.bg, 4, GOLD[1], GOLD[2], GOLD[3], 1) and MarginUI.roundTexture(b.knob, 4, NAVY[1], NAVY[2], NAVY[3], 1)
   if MarginUI then MarginUI.pad(b, 4) MarginUI.press(b, nil, b.bg) end
   function b:Show_(on)
-    self.bg:SetColorTexture((on and GOLD or LINE)[1], (on and GOLD or LINE)[2], (on and GOLD or LINE)[3], 1)
-    self.knob:SetColorTexture((on and NAVY or GREY)[1], (on and NAVY or GREY)[2], (on and NAVY or GREY)[3], 1)
+    local c, k = on and GOLD or LINE, on and NAVY or GREY
+    if self.round then   -- rounded textures are tinted, not recoloured
+      self.bg:SetVertexColor(c[1], c[2], c[3], 1)
+      self.knob:SetVertexColor(k[1], k[2], k[3], 1)
+    else
+      self.bg:SetColorTexture(c[1], c[2], c[3], 1)
+      self.knob:SetColorTexture(k[1], k[2], k[3], 1)
+    end
     self.knob:ClearAllPoints()
     self.knob:SetPoint(on and "RIGHT" or "LEFT", on and -2 or 2, 0)
   end
@@ -126,6 +133,7 @@ local function makeChip(parent, text)
     b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
     b:SetBackdropColor(NAVY[1], NAVY[2], NAVY[3], 1)
   end
+  if MarginUI then MarginUI.round(b, 4) end
   b.text = fs(b, 10)
   b.text:SetPoint("CENTER")
   b.text:SetText(text)
@@ -207,6 +215,7 @@ local function build()
     f:SetBackdropColor(NAVY[1], NAVY[2], NAVY[3], 0.97)
     f:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 0.95)
   end
+  if MarginUI then MarginUI.round(f, 6) end
   if UISpecialFrames then table.insert(UISpecialFrames, "MarginToolsSettings") end   -- Escape closes it
   f.title = fs(f, nil, GOLD, "GameFontNormalSmall")
   if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 12, "") end

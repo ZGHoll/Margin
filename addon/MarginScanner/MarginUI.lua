@@ -186,3 +186,50 @@ else
     if tt and tt.HookScript then tt:HookScript("OnTooltipSetItem", timedTooltip) end
   end
 end
+
+-- ---------------------------------------------------------------- rounded corners (1.5.1)
+-- Margin's windows and buttons get slightly rounded corners, like the site: 6 px on windows and tiles, 4 px on
+-- buttons, chips and switches. One small white rounded image (Media/Round4, Round6) is stretched with the game's
+-- texture slicing and tinted, so colours and gold edges stay exactly as they were. Without texture slicing (older
+-- game clients) nothing changes: corners stay square.
+local MEDIA = "Interface\\AddOns\\MarginScanner\\Media\\"
+-- filled shape and its 1 px edge, per radius: { fill image, edge image, slice margin }
+local ROUND = { [4] = { MEDIA .. "Round4", MEDIA .. "RoundEdge4", 6 }, [6] = { MEDIA .. "Round6", MEDIA .. "RoundEdge6", 12 } }
+local function sliceable(t) return t and t.SetTextureSliceMargins ~= nil end
+UI.rounded = setmetatable({}, { __mode = "k" })
+
+-- Turns any texture into a rounded, tinted one. Returns false (and leaves it alone) if the client can't slice.
+-- edge: the 1 px outline instead of the filled shape.
+function UI.roundTexture(t, radius, r, g, b, a, edge)
+  if not sliceable(t) then return false end
+  local spec = ROUND[radius] or ROUND[4]
+  t:SetTexture(edge and spec[2] or spec[1])
+  t:SetTextureSliceMargins(spec[3], spec[3], spec[3], spec[3])
+  if t.SetTextureSliceMode and Enum and Enum.UITextureSliceMode then t:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched) end
+  if r then t:SetVertexColor(r, g, b, a or 1) end
+  return true
+end
+
+-- A frame drawn with SetBackdrop (plain colour + 1 px edge): the same look with rounded corners. Colour changes
+-- made later through SetBackdropColor / SetBackdropBorderColor keep working.
+function UI.round(f, radius)
+  if not f or UI.rounded[f] then return end
+  local probe = f:CreateTexture(nil, "BACKGROUND", nil, -8)
+  if not sliceable(probe) then probe:Hide() return end
+  radius = radius or (((f:GetHeight() or 0) > 0 and (f:GetHeight() or 0) <= 26) and 4 or 6)
+  local br, bg_, bb, ba = 0.055, 0.082, 0.137, 0.97
+  local er, eg, eb, ea = 0.84, 0.70, 0.42, 0.95
+  if f.GetBackdropColor then local r, g, b, a = f:GetBackdropColor() if r then br, bg_, bb, ba = r, g, b, a end end
+  if f.GetBackdropBorderColor then local r, g, b, a = f:GetBackdropBorderColor() if r then er, eg, eb, ea = r, g, b, a end end
+  if f.SetBackdrop then f:SetBackdrop(nil) end
+  local fill, edge = probe, f:CreateTexture(nil, "BACKGROUND", nil, -7)
+  UI.roundTexture(fill, radius, br, bg_, bb, ba)
+  fill:SetAllPoints()
+  UI.roundTexture(edge, radius, er, eg, eb, ea, true)
+  edge:SetAllPoints()
+  UI.rounded[f] = { edge = edge, fill = fill }
+  f.SetBackdropColor = function(_, r, g, b, a) fill:SetVertexColor(r, g, b, a or 1) end
+  f.SetBackdropBorderColor = function(_, r, g, b, a) edge:SetVertexColor(r, g, b, a or 1) end
+  f.GetBackdropColor = function() return fill:GetVertexColor() end
+  f.GetBackdropBorderColor = function() return edge:GetVertexColor() end
+end

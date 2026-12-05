@@ -6,6 +6,7 @@ Faster and snappier everywhere, same features:
 - **Home screen** only updates what changed (gold once a second, the rest when its data changes).
 - **Route arrow** turns smoothly every frame; the world map route is drawn only when it changes.
 - Buttons react the moment you press them, small controls are easier to hit, and every window has the same close button.
+- Slightly rounded corners on Margin's windows, tiles, buttons, chips and switches, to match margintools.app.
 - Windows remember where you put them, open instantly (built quietly after login) and fade in quickly (Settings > General).
 - Margin's price line now shows on items linked in chat too, and both Margin lines share one tooltip pass.
 - One login message instead of up to three.
