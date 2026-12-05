@@ -845,6 +845,12 @@ def build_error_report(scans, updated):
     print(f"Addon error reports: {len(report)} different errors from {len(latest)} players.")
 
 
+# Real clear times from players' recorded runs (filled by build_verified, used by build_dungeons): a dungeon with
+# 3+ runs by 2+ players gets its median clear time instead of the estimate from mob health. Same rule as the site.
+REAL_RUNS, REAL_RUN_PLAYERS = 3, 2
+REAL_DUNGEON_MINUTES = {}
+
+
 def build_verified(scans, updated):
     """site/verified.json: what players' uploads have confirmed for WoW: Forever, for "Verified on Forever" on the site.
     Each player counts once (their newest file for running totals such as disenchants; every distinct run for dungeons).
@@ -904,6 +910,8 @@ def build_verified(scans, updated):
                           "mins": round((median([r.get("secs") for r in runs]) or 0) / 60, 1),
                           "size": median([r.get("size") for r in runs]),
                           "drops": {k: round(v / len(runs), 3) for k, v in sorted(drops.items(), key=lambda kv: -kv[1])[:40]}}
+        if len(runs) >= REAL_RUNS and len(d["players"]) >= REAL_RUN_PLAYERS and dungeons[name]["mins"] > 0:
+            REAL_DUNGEON_MINUTES[name] = max(5, round(dungeons[name]["mins"]))
     out = {"updated": updated, "players": len(everyone),
            "scans": {"players": len(scanners)},
            "spawns": {"spots": len(spots), "players": len(spot_players), "zones": len(zones)},
@@ -1863,7 +1871,9 @@ def build_dungeons(listings, config, updated):
     meta = []
     for d in src["dungeons"]:
         meta.append({"name": d["name"], "levels": d["levels"], "players": DUNGEON_PLAYERS.get(d["name"], 5),
-                     "mobs": d["mobs"], "bosses": len(d["bosses"]), "minutes": dungeon_minutes(d)})
+                     "mobs": d["mobs"], "bosses": len(d["bosses"]),
+                     "minutes": REAL_DUNGEON_MINUTES.get(d["name"]) or dungeon_minutes(d),
+                     "real": d["name"] in REAL_DUNGEON_MINUTES})
     farms = src.get("farms") or []
     farm_meta = [{k: f.get(k) for k in ("id", "name", "class", "level", "minutes", "reported", "source", "note", "needs_data", "mobs")}
                  for f in farms]

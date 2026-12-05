@@ -438,7 +438,9 @@
 
   // Dungeons (dungeons.json from update_data.py). Returns rows, best gold per hour per player first.
   // split: players sharing the loot (0 = the dungeon's usual group); level: hide dungeons above it (0 = all).
-  function dungeonRows(dj, key, split, level) {
+  // vd (verified.json "dungeons"): once a dungeon has 3+ recorded runs by 2+ players, its real median clear time
+  // replaces the estimate from mob health.
+  function dungeonRows(dj, key, split, level, vd) {
     var per = dj && dj.houses && dj.houses[key];
     if (!per) return null;
     var rows = [];
@@ -448,8 +450,11 @@
       var minLevel = parseInt(String(d.levels).split("-")[0], 10) || 0;
       if (level > 0 && minLevel > level) return;
       var players = split > 0 ? split : d.players;
-      var hours = Math.max(d.minutes, 5) / 60;
-      rows.push({ d: d, total: v[0], ah: v[1], vendor: v[2], gold: v[3], top: v[4], players: players,
+      var vr = vd && vd[d.name];
+      var real = vr && vr.runs >= VERIFY.runs && vr.players >= VERIFY.runPlayers && vr.mins > 0 ? vr : null;
+      var minutes = real ? Math.round(real.mins) : d.minutes;
+      var hours = Math.max(minutes, 5) / 60;
+      rows.push({ d: d, total: v[0], ah: v[1], vendor: v[2], gold: v[3], top: v[4], players: players, minutes: minutes, real: real,
         each: v[0] / players, perHour: v[0] / players / hours });
     });
     rows.sort(function (a, b) { return b.perHour - a.perHour; });
@@ -1996,10 +2001,10 @@
       var box = $("dungeonsBody");
       box.textContent = "";
       if (!dj) { box.appendChild(note("The dungeon table fills in after the next hourly update. Check back soon.", "empty")); return; }
-      var rows = dungeonRows(dj, activeRuleset + ":" + s.house, parseInt($("dSplit").value, 10) || 0, parseInt($("dLevel").value, 10) || 0);
+      var rows = dungeonRows(dj, activeRuleset + ":" + s.house, parseInt($("dSplit").value, 10) || 0, parseInt($("dLevel").value, 10) || 0, vd);
       if (!rows) { box.appendChild(note("No dungeon values for this auction house yet. They appear after the next hourly update.", "empty")); return; }
       if (!rows.length) { box.appendChild(note("No dungeons at or below that level.", "empty")); return; }
-      var t = makeTable([{ label: "Dungeon" }, { label: "Level", hideSm: true }, { label: "Est. clear time", num: true },
+      var t = makeTable([{ label: "Dungeon" }, { label: "Level", hideSm: true }, { label: "Clear time", num: true },
         { label: "Worth per clear", num: true, hideSm: true }, { label: "Each player", num: true, hideSm: true }, { label: "Gold per hour (each)", num: true }]);
       rows.forEach(function (r) {
         var name = el("div");
@@ -2010,9 +2015,15 @@
         if (vtext) nameLine.appendChild(verifiedMark("Verified on Forever: " + vtext));
         name.appendChild(nameLine);
         name.appendChild(el("div", r.d.mobs + " mobs · split " + r.players + (r.players === 1 ? " way (solo)" : " ways"), "rtier"));
-        var mins = r.d.minutes >= 60 ? Math.floor(r.d.minutes / 60) + "h " + (r.d.minutes % 60) + "m" : r.d.minutes + "m";
-        var timeCell = el("span", "~" + mins);
-        timeCell.setAttribute("data-sort-text", String(r.d.minutes).padStart(5, "0"));
+        var mins = r.minutes >= 60 ? Math.floor(r.minutes / 60) + "h " + (r.minutes % 60) + "m" : r.minutes + "m";
+        var timeCell = el("span", r.real ? mins : "~" + mins);
+        if (r.real) {
+          timeCell.appendChild(el("span", "real", "hm-new"));
+          timeCell.title = "Median of " + r.real.runs + " runs recorded by " + r.real.players + " Forever players with Margin Tools";
+        } else {
+          timeCell.title = "Estimate from the dungeon's mobs; replaced by real runs once players record 3";
+        }
+        timeCell.setAttribute("data-sort-text", String(r.minutes).padStart(5, "0"));
         var tr = addRow(t, [name, r.d.levels, timeCell, formatGold(r.total / 10000), formatGold(r.each / 10000), el("span", formatGold(r.perHour / 10000), "pos")]);
         tr.className = "route-row";
         tr.title = "Click for the most valuable drops";

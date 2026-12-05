@@ -67,5 +67,14 @@ u.ERRORS_FILE = pathlib.Path(tempfile.mkdtemp()) / "addon_errors.json"
 u.build_error_report([dict(e, who="p1", key="s:1"), dict(e, who="p1", key="s:2"), dict(e, who="p2", key="s:3")], "now")
 rep = json.loads(u.ERRORS_FILE.read_text())["errors"]
 check("error report per player", rep[0]["players"] == 2 and rep[0]["count"] == 4 and "who" not in rep[0], rep)
+# real clear times: 3 runs by 2 players replace the estimate (REAL_DUNGEON_MINUTES feeds dungeons.json)
+u.REAL_DUNGEON_MINUTES.clear()
+RUNS = [{"who": "p1", "key": "r1", "runs": [{"i": "Stratholme", "id": 329, "start": 1, "secs": 2400, "size": 5, "items": {}},
+                                            {"i": "Stratholme", "id": 329, "start": 2, "secs": 3000, "size": 5, "items": {}}]},
+        {"who": "p2", "key": "r2", "runs": [{"i": "Stratholme", "id": 329, "start": 3, "secs": 2700, "size": 5, "items": {}},
+                                            {"i": "Dire Maul", "id": 429, "start": 4, "secs": 1800, "size": 5, "items": {}}]}]
+u.build_verified(RUNS, "now")
+check("real clear time from 3 runs by 2 players", u.REAL_DUNGEON_MINUTES.get("Stratholme") == 45, u.REAL_DUNGEON_MINUTES)
+check("one run isn't enough", "Dire Maul" not in u.REAL_DUNGEON_MINUTES)
 print(f"test_verified.py: {'all passed' if not fails else str(fails) + ' failed'}")
 sys.exit(1 if fails else 0)
