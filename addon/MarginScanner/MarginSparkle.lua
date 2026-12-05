@@ -13,7 +13,9 @@ local function on() local d = gdb() return not (d and d.sparkle == false) end
 
 -- The game settings the sparkle needs: interact soft-targeting on, and a nameplate on the soft target to hang the
 -- sparkle from. Only changed if they're off; the old values are kept and put back when the route stops.
-local CVARS = { SoftTargetInteract = "3", SoftTargetNameplateInteract = "1" }
+-- Range and arc: pick nodes up to 40 yards away, all around you (not only straight ahead).
+local CVARS = { SoftTargetInteract = "3", SoftTargetNameplateInteract = "1", SoftTargetInteractRange = "40",
+  SoftTargetInteractArc = "2" }
 local function getCVar(n)
   if C_CVar and C_CVar.GetCVar then return C_CVar.GetCVar(n) end
   return GetCVar and GetCVar(n)
@@ -123,6 +125,16 @@ function SP.onRoute(running)
   update()
 end
 
+-- Also look four times a second while a route runs (the game doesn't always announce a new soft target).
+local poll = CreateFrame("Frame")
+local since = 0
+poll:SetScript("OnUpdate", function(_, dt)
+  since = since + dt
+  if since < 0.25 then return end
+  since = 0
+  if MarginRoute and MarginRoute.running and MarginRoute.running() then pcall(update) end
+end)
+
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_SOFT_INTERACT_CHANGED", "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED",
     "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT" }) do
@@ -150,8 +162,9 @@ function SP.command(rest)
     say(string.format("sparkle %s, route running %s, in combat %s", on() and "ON" or "OFF", tostring(running ~= nil),
       tostring(InCombatLockdown and InCombatLockdown() or false)))
     for n in pairs(CVARS) do say(n .. " = " .. tostring(getCVar(n))) end
-    say(string.format("game's soft target: %s; a route node: %s; nameplate: %s", tostring(name), tostring(isNode(name) and true or false),
-      tostring(plate ~= nil)))
+    say(string.format("game's soft target: %s (%s); a route node: %s; nameplate: %s", tostring(name),
+      tostring(UnitGUID and UnitGUID("softinteract") or "no guid"), tostring(isNode(name) and true or false), tostring(plate ~= nil)))
+    say("your target: " .. tostring(UnitName and UnitName("target") or "none") .. " (a target of your own can take the soft target's place)")
     return
   end
   if a == "on" then d.sparkle = nil elseif a == "off" then d.sparkle = false end
