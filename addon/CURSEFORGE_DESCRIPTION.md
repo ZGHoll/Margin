@@ -1,14 +1,14 @@
-# CurseForge page: Margin Tools (for 1.4.8)
+# CurseForge page: Margin Tools (for 1.6.0)
 
 **Summary line** (the short one under the name, max 128 characters):
 
-> Gold per hour at real prices, shopping lists and deals at the auction house, farm routes with a gold arrow, disenchant values.
+> Gold making in one addon: auction house help, undercut checks, shopping lists, profit per craft, farm routes, gold per hour.
 
 ---
 
 **Margin Tools** shows what your time in WoW: Forever is really worth, at **real auction house prices** for your auction house. It comes from **[Margin](https://margintools.app)**, free gold-making tools for WoW: Forever, and gets fresh prices every day.
 
-Type **/margin**, or click the minimap button.
+Type **/margin**, or click the minimap button. Every option is a switch in **Settings** (`/margin settings`).
 
 ## Home screen
 Everything in one place: your auction house, your gold per hour, farm routes for the zone you're in, your dungeon runs, your shopping list, and every setting as an on/off switch.
@@ -44,7 +44,11 @@ A Margin Tools panel sits to the right of the auction house window:
 - **Deal tags:** listings well under their normal price at your house get a green row and a "-38%" tag.
 - **Pricing help when you sell:** what the item usually sells for and the cheapest listed now. Undercutting by a lot? It warns you, one click fills in a fair price, and **Post** posts it right from the panel.
 - **Sell your bags in a row:** on the Sell tab, what in your bags is worth posting, most valuable first. **Next** loads it at a fair price, **Post** posts it, and the next one comes up in the same spot.
-- **Normal prices on every item tooltip** (bags, loot, links): "Margin: usually 1g 52s each at Gold Market".
+- **Undercut check:** on the Auctions tab, Margin looks up everything you have listed and shows what's been undercut and the price that puts you back on top. **Cancel** steps through them (cancelled auctions come back by mail; Sell your bags posts them again).
+- **Normal prices on every item tooltip** (bags, loot, chat links): "Margin: usually 1g 52s each at Gold Market", with how solid that price is (**Solid**, **Fair** or **Rough**) and the cheapest listing you just saw.
+
+## At the mailbox
+A slim bar shows what your auction sales brought in and what's waiting. **Collect all** opens auction mail only (sales, purchases, auctions back from the auction house), one at a time, and stops if your bags are full. Personal mail is left alone.
 
 ## Shopping lists
 Build a list two ways:
@@ -55,6 +59,7 @@ At the auction house, Margin Tools lists every material with what you have and w
 - **Search** opens the item's listings with the quantity you need already filled in.
 - **Buy** shows the total for what's still missing, and **Confirm** buys it. It warns you first if the price is far over normal. Then **Buy next** moves on to the next material.
 - The list is shared by every character on your account, so a **bank alt can do the buying**. It stays until everything's bought, and it's on the home screen too.
+- **Ready to craft:** once you have the materials, the profession window shows what you bought them for ("Long Silken Cloak ×3 · +45s each") with **Show**.
 
 ## Help map the new zones
 The **Riverglades, Mount Hyjal and Shen'dralas** have no farm routes yet, because no database has their herb and ore spawns. Margin Tools notes where you gather (on by default; `/margin nodes off` stops it). Gather there, then type `/margin upload` and paste the code at **[margintools.app/upload.html](https://margintools.app/upload.html)**: no file to find. Each zone gets a route for everyone once players record about 40 spawn spots. You can watch the progress on margintools.app.
@@ -62,14 +67,16 @@ The **Riverglades, Mount Hyjal and Shen'dralas** have no farm routes yet, becaus
 Uploads also keep Margin's vendor prices, recipe skill levels and dungeon numbers accurate.
 
 ## Lightweight and private
-- No libraries. It does nothing until you loot, gather or hover, and windows update only while they're open.
+- No libraries. It does nothing until you loot, gather or hover, and windows update only when something changes. `/margin perf` shows how little it uses.
+- Windows remember where you put them.
 - Resize any window by dragging its bottom-right corner (or `/margin size`).
-- **Nothing is sent anywhere.** Addons can't use the internet; your file only leaves your computer if you upload it yourself.
+- **Nothing is sent anywhere.** Addons can't use the internet; your file only leaves your computer if you upload it yourself. If Margin Tools ever hits an error, it notes it quietly and it goes along with your next upload, so it gets fixed.
 
 ## Commands
 | Command | What it does |
 |---|---|
 | `/margin` | Home screen |
+| `/margin settings` | All settings in one window |
 | `/margin gold` | Gold per hour window |
 | `/margin route` | Farm route for this zone |
 | `/margin house` | Choose your auction house |
@@ -81,6 +88,9 @@ Uploads also keep Margin's vendor prices, recipe skill levels and dungeon number
 | `/margin upload` | A code with your gathered spots, for margintools.app/upload |
 | `/margin prof on / off` | The profit and shopping list panel in the profession window |
 | `/margin sparkle on / off` | The gold sparkle on route nodes |
+| `/margin undercut on / off` | The undercut check on the Auctions tab |
+| `/margin mail on / off` | Collect all at the mailbox |
+| `/margin craftnext on / off` | Ready to craft in the profession window |
 | `/margin size 120` | Window size (70 to 200) |
 | `/margin help` | All commands |
 
