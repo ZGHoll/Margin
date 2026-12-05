@@ -536,8 +536,8 @@ local function refreshAuctions(t)
   if not (s and (s.at or s.mailAt)) then
     setLines(t, {
       "Nothing seen yet on this character.",
-      GREYC .. "Open the auction house's Auctions tab: Margin checks what's been undercut.|r",
-      GREYC .. "At a mailbox it adds up what your sales made.|r",
+      GREYC .. "Open the Auctions tab to check for undercuts.|r",
+      GREYC .. "Visit a mailbox to add up your sales.|r",
     })
     t.note:SetText("")
     return
