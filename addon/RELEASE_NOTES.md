@@ -1,6 +1,7 @@
 ## Margin Tools 1.7.0
 
 - **Themes.** Prefer black and gray to navy and gold? Settings > General > Theme: **Graphite** (or `/margin theme graphite`), then `/reload`. Every Margin window changes; profit and loss stay green and red, item qualities keep their colors, and the sparkle on herb and ore nodes stays gold. margintools.app has the same Graphite look (the Theme button at the top).
+- **Counts on your characters.** Item tooltips say how many you have across your characters: "You have 34: Suln 30 (bank 10) · Zachalt 4". Margin counts each character's bags, and their bank when you open it (log in on each once). Kept on your PC only. Settings > Tooltips, or `/margin alts` (`forget <name>`, `on|off`).
 
 ## Margin Tools 1.6.1
 

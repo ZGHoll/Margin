@@ -226,7 +226,7 @@ function UI.perfReset()
 end
 
 -- ---------------------------------------------------------------- one tooltip hook
--- Margin's price line and disenchant line go on item tooltips (and items linked in chat) in one pass with one redraw.
+-- Margin's price line, disenchant line and counts on your characters go on item tooltips (and items linked in chat) in one pass with one redraw.
 local function itemTooltip(tt)
   if not (tt and tt.GetItem) then return end
   local added = false
@@ -240,6 +240,10 @@ local function itemTooltip(tt)
       local ok, r = pcall(MarginDisenchant.addLines, tt, link, true)
       added = added or (ok and r)
     end
+  end
+  if MarginBags and MarginBags.tooltipLine then   -- how many your characters have (1.7.0)
+    local ok, r = pcall(MarginBags.tooltipLine, tt, true)
+    added = added or (ok and r)
   end
   if added then tt:Show() end
 end

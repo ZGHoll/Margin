@@ -25,6 +25,7 @@ MarginMail.lua
 MarginProfession.lua
 MarginSparkle.lua
 MarginLedger.lua
+MarginBags.lua
 MarginHome.lua
 MarginSettings.lua
 MarginMinimap.lua

@@ -994,6 +994,7 @@ function MT.command(cmd, rest)
     return true
   end
   if cmd == "settings" or cmd == "options" or cmd == "config" then setup() if MarginSettings then MarginSettings.toggle() end return true end
+  if cmd == "alts" then setup() if MarginBags then MarginBags.command(rest) end return true end
   if cmd == "theme" then
     setup()
     local want = ((rest or ""):match("^(%S*)") or ""):lower()
