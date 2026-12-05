@@ -60,6 +60,7 @@ function MU.readOwned()
     end
   end
   S.items, S.order, S.sold = items, order, sold
+  pcall(MU.saveSnapshot)
 end
 
 -- The next item to look up, one search at a time.
@@ -106,6 +107,7 @@ local function noteResult(id, cheapest, mineFirst, commodity)
   end
   e.cheapest, e.mineFirst = cheapest, mineFirst
   if S.checking and S.checking.id == id then S.checking = nil end
+  pcall(MU.saveSnapshot)
 end
 function MU.onCommodity(id)
   local A = AH()
@@ -139,6 +141,35 @@ function MU.counts()
   local checked, under = 0, #MU.undercuts()
   for _, e in ipairs(S.order) do if e.cheapest then checked = checked + 1 end end
   return #S.order, checked, under, S.sold, #S.queue + (S.checking and 1 or 0)
+end
+
+-- What the home screen's "Your auctions" tile shows away from the auction house: the numbers from this
+-- character's last visit (Margin can only see your auctions while the auction house is open).
+local function who() return (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "") end
+function MU.saveSnapshot()
+  local d = gdb()
+  if not d then return end
+  local listed = 0
+  for _, e in ipairs(S.order) do listed = listed + #e.auctions end
+  d.myAuctions = type(d.myAuctions) == "table" and d.myAuctions or {}
+  local old = d.myAuctions[who()] or {}
+  local checked, under = 0, 0
+  for _, e in ipairs(S.order) do if e.cheapest then checked = checked + 1 end end
+  under = #MU.undercuts()
+  d.myAuctions[who()] = { listed = listed, sold = S.sold or 0, under = under, checked = checked, items = #S.order,
+                          at = time(), mail = old.mail, mailAt = old.mailAt, mailCount = old.mailCount }
+end
+function MU.saveMail(gold, count)
+  local d = gdb()
+  if not d then return end
+  d.myAuctions = type(d.myAuctions) == "table" and d.myAuctions or {}
+  local e = d.myAuctions[who()] or {}
+  e.mail, e.mailCount, e.mailAt = gold or 0, count or 0, time()
+  d.myAuctions[who()] = e
+end
+function MU.snapshot()
+  local d = gdb()
+  return d and type(d.myAuctions) == "table" and d.myAuctions[who()] or nil
 end
 
 -- Cancel the auctions of the first undercut item (a click: the game needs one per cancel).

@@ -147,8 +147,9 @@ function MM.refresh()
   if not (MailFrame and MailFrame:IsShown()) then return end
   local b = build()
   if not b then return end
-  if not MM.on() then b:Hide() return end
   local s = MM.summary()
+  if MarginUndercut and MarginUndercut.saveMail then pcall(MarginUndercut.saveMail, s.gold, s.sold) end   -- for the home screen
+  if not MM.on() then b:Hide() return end
   if s.total == 0 and not run then b:Hide() return end
   local set = function(fs, t) if MarginUI then MarginUI.setText(fs, t) else fs:SetText(t) end end
   set(b.title, "MAILBOX \194\183 " .. s.total .. (s.total == 1 and " AUCTION MAIL" or " AUCTION MAILS"))

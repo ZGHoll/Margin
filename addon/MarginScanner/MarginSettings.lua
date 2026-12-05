@@ -1,5 +1,5 @@
 -- Margin Tools: the settings window. Every on/off in one place, grouped by where you use it; each switch works at once
--- (no save button) and the slash commands keep working. Opens from "ALL SETTINGS" on the home screen's Settings tile,
+-- (no save button) and the slash commands keep working. Opens from the Settings button in the home screen's title bar,
 -- /margin settings, or the game's Options > AddOns > Margin Tools.
 MarginSettings = MarginSettings or {}
 local MS = MarginSettings
