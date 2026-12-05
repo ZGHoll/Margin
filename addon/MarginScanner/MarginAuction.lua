@@ -433,7 +433,8 @@ function MA.refresh()
   if list then
     local MS = MarginShop
     local title = MS.title()
-    sh.label:SetText(title and ("SHOPPING \194\183 " .. string.upper(title)) or "SHOPPING")
+    -- (the heading font has no "×", so headings use a plain x)
+    sh.label:SetText(title and ("SHOPPING \194\183 " .. string.upper(title):gsub("\195\151", "x")) or "SHOPPING")
     -- materials still to buy first, then the ones you have
     local todo, got, cost, unpriced = {}, {}, 0, false
     for _, e in ipairs(list.buy) do
