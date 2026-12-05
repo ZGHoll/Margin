@@ -2878,6 +2878,7 @@
     // These extras are optional: if the page is an older copy without them, skip quietly.
     if ($("addonPromo")) $("addonPromo").hidden = promoHidden;
     var contrib = (data.contributors && data.contributors.players) || 0;
+    if ($("thanksUploaders") && contrib) $("thanksUploaders").textContent = contrib.toLocaleString() + (contrib === 1 ? " uploader" : " uploaders");
     if ($("contribCount")) $("contribCount").textContent = contrib ? contrib.toLocaleString() + (contrib === 1 ? " player has" : " players have") + " uploaded scans so far." : "";
     if ($("addonPromoClose")) $("addonPromoClose").addEventListener("click", function () {
       $("addonPromo").hidden = true;
