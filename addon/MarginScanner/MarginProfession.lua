@@ -362,7 +362,7 @@ local function readyBox(which)
   local G = MarginAuction and MarginAuction.goldButton
   b.show = G and G(b, "Show", function() if b.recipe then showRecipe(which, b.recipe) end end, true) or CreateFrame("Button", nil, b)
   b.show:SetHeight(18)
-  b.show:SetPoint("TOPRIGHT", b.name, "TOPRIGHT", 70 - PAD, 1)
+  b.show:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -PAD, 8)   -- low on the right, clear of Done above it
   b.done = CreateFrame("Button", nil, b)
   b.done:SetSize(30, 12)
   b.done:SetPoint("TOPRIGHT", b, "TOPRIGHT", -PAD, -6)
