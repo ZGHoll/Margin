@@ -56,7 +56,7 @@ players' uploads ──> Cloudflare Worker (cloudflare/worker.js) ──pulled h
 | Tests (`tests.yml`) | On pushes | Addon, site and data tests. |
 | Build test copy (`test-build.yml`) | By hand | Addon test copy on the `test-build` branch. |
 | Watchdog (`watchdog.yml`) | Every 30 min | Pings Discord and restarts the update if data is over 2 hours old. |
-| VMaNGOS spawn data, explore-api, preview-market | By hand | Data exploration; publish nothing to the site. |
+| VMaNGOS spawn data (`vmangos-spawns.yml`) | By hand | Spawn data for routes, on the `vmangos-data` branch. |
 
 **Secrets** (GitHub/Cloudflare only, never in files): Blizzard client ID and secret, `PULL_KEY` / `MARGIN_PULL_KEY`, `CURSEFORGE_API_TOKEN`, `DISCORD_ALERT_WEBHOOK_URL`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
 

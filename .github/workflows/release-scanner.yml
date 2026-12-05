@@ -1,9 +1,12 @@
 name: Release Margin Scanner
 
-# Publishes the addon in addon/MarginScanner to CurseForge.
-# - Pushing a tag like scanner-v1.2.1 builds the zip and uploads it (the tag must match ## Version in the .toc).
-# - Running it by hand from the Actions tab is a dry run unless you untick "dry run": it builds the zip,
-#   checks the CurseForge token and game version, and keeps the zip as a download, but uploads nothing.
+# Publishes the addon in addon/MarginScanner to CurseForge (a new code version; daily price files go out through
+# daily-prices.yml instead).
+# - Usual way: Actions tab > "Release Margin Scanner" > Run workflow, with "dry run" UNticked: builds the zip from main
+#   and uploads it as the version in the .toc's ## Version. (Ticked, the default, it only builds and checks the
+#   CurseForge token and game version, keeping the zip as a download.) Claude starts it the same way.
+#   After a release, move the addon-live branch to that commit so the daily price files use the new code.
+# - Also works: pushing a tag like scanner-v1.5.0 (must match ## Version). Claude's sessions can't push tags.
 # Needs the repository secret CURSEFORGE_API_TOKEN. Settings: addon/curseforge.json.
 on:
   push:

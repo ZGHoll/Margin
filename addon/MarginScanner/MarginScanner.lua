@@ -146,7 +146,7 @@ local function recipeStep()
     recipeRunning = false
     local skills = 0
     for _ in pairs(MarginScannerDB.skills) do skills = skills + 1 end
-    say(string.format("recipe items read: skill levels found for %d of %d%s. %d recipe skill levels saved in total. Type |cffffd100/reload|r to save them.",
+    say(string.format("recipe items read: skill levels found for %d of %d%s. %d recipe skill levels saved in total. Type |cffd6b26a/reload|r to save them.",
       recipeStats.found, recipeStats.total,
       recipeStats.pending > 0 and string.format(" (%d still loading; run /margin recipes again to retry them)", recipeStats.pending) or "",
       skills))
@@ -208,9 +208,9 @@ local function recordTrainer()
     end
   end
   if profession then
-    say(string.format("recorded %d %s recipes from this trainer. Type |cffffd100/reload|r later to save them.", saved, profession))
+    say(string.format("recorded %d %s recipes from this trainer. Type |cffd6b26a/reload|r later to save them.", saved, profession))
   elseif MarginScannerDB.debug then
-    say(string.format("debug: this trainer lists %d entries, none with a profession skill requirement. Type |cffffd100/margin trainer|r for details.", GetNumTrainerServices() or 0))
+    say(string.format("debug: this trainer lists %d entries, none with a profession skill requirement. Type |cffd6b26a/margin trainer|r for details.", GetNumTrainerServices() or 0))
   end
 end
 
@@ -384,7 +384,7 @@ local function finish(reason)
   if #recipeQueue > 0 then
     startRecipePass(false)   -- it says when to /reload once the recipe items are read
   else
-    say("Now type |cffffd100/reload|r (or log out) so WoW writes the file, then upload it to Margin.")
+    say("Now type |cffd6b26a/reload|r (or log out) so WoW writes the file, then upload it to Margin.")
   end
 end
 
@@ -727,7 +727,7 @@ SlashCmdList.MARGINSCANNER = function(msg)
     say("saved items cleared.")
   else
     -- /margin help: the everyday commands, one per line. /margin help all: the rest.
-    local C, G = "|cffffd100", "|cff9ba2b8"
+    local C, G = "|cffd6b26a", "|cffaaa48f"
     local function line(c, what) DEFAULT_CHAT_FRAME:AddMessage("   " .. C .. c .. "|r  " .. G .. what .. "|r") end
     say("commands:")
     line("/margin", "home screen")
@@ -736,22 +736,23 @@ SlashCmdList.MARGINSCANNER = function(msg)
     line("/margin house", "choose your auction house")
     line("/margin runs", "your dungeon runs")
     line("/margin ledger", "your gold this week, by where it came from")
-    line("/margin errors", "Margin Tools errors noted for the next upload")
     line("/margin list", "paste a shopping list from margintools.app")
     line("/margin scan", "scan items to help Margin")
-    line("/margin upload", "a code with your gathered spots, to paste on margintools.app/upload")
+    line("/margin upload", "a code for margintools.app/upload: your spots, house and professions")
     if rest == "all" then
       line("/margin size 70-200", "window size (or drag the bottom-right corner)")
       line("/margin minimap on|off", "minimap button")
       line("/margin de on|off|full", "disenchant value on item tooltips (Shift: full list)")
       line("/margin ah on|off", "auction house helpers: your house, deal tags, pricing help")
-      line("/margin prof on|off", "shopping list in the profession window")
+      line("/margin prof on|off", "profit and shopping list panel in the profession window")
       line("/margin arrow on|off", "floating route arrow")
       line("/margin sparkle on|off", "gold sparkle on route nodes near you")
       line("/margin nodes on|off", "record where you gather")
       line("/margin gold dungeons|quests|mobs on|off", "what counts")
       line("/margin status · stop · auto on|off", "the item scan")
+      line("/margin ledger on|off", "the gold ledger")
       line("/margin about", "welcome window")
+      line("/margin errors · errors clear", "Margin Tools errors noted for your next upload")
       line("/margin clear · recipes · trainer · debug on|off", "troubleshooting")
     else
       DEFAULT_CHAT_FRAME:AddMessage("   " .. G .. "More: |r" .. C .. "/margin help all|r")

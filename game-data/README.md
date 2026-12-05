@@ -1,9 +1,9 @@
 # game-data
 
-Upload the Margin Scanner addon's saved file here: `MarginScanner.lua`.
+Optional: a Margin Tools saved file (`MarginScanner.lua`) committed here is read by every hourly update and trusted
+directly (Suln's own scan). Players' scans don't go here: they upload on margintools.app/upload.html, and a value from
+uploads is used once two players agree on it.
 
-It is written by WoW to:
-`C:\World of Warcraft\_forever_\WTF\Account\<ACCOUNT>\SavedVariables\MarginScanner.lua`
-
-The hourly update reads every `.lua` file in this folder. Vendor prices from the game replace Blizzard's web data.
-Friends can scan too: upload their file with a different name (for example `MarginScanner-friend.lua`). The newest scan wins for each item.
+Only worth refreshing after a Forever patch (in game: `/margin scan`, then `/reload`). The file is written by WoW to
+`C:\World of Warcraft\_forever_\WTF\Account\<ACCOUNT>\SavedVariables\MarginScanner.lua`.
+Uploading the same file on the upload page does the same job without a commit.

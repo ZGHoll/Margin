@@ -683,7 +683,7 @@
   var rsMulti = false;      // more than one realm type to choose from
   var TABS = ["rank", "list", "cvb", "cons", "lvl"];
   // Top-level switch. "crafting" is the original Margin page.
-  var SECTIONS = ["crafting", "gathering", "routes", "disenchant", "flips", "dungeons"];
+  var SECTIONS = ["crafting", "gathering", "routes", "flips", "dungeons", "disenchant"];   // same order as the tabs
   var activeSection = "crafting";
   var heroCraftHtml = "";
   var SECTION_INFO = {

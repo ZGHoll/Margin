@@ -359,7 +359,7 @@ local function bestChatLine()
   local d = gdb()
   if not d or d.bestChat == false then return end
   if not d.house then
-    say("pick your auction house so prices match yours: type |cffffd100/margin|r and click it at the top.")
+    say("pick your auction house so prices match yours: type |cffd6b26a/margin|r and click it at the top.")
     return
   end
   local best = bestFor()
@@ -372,7 +372,7 @@ local function bestChatLine()
   if best.route then bits[#bits + 1] = best.route[2] .. (best.route[3] == "Mining" and " ore" or " herbs") .. " ~" .. coins(best.route[4]) .. "/hr" end
   if #bits == 0 then return end
   local label = (G().houseLabel() or ""):gsub(" %(.-%)$", "")
-  say("today's best at " .. label .. ": " .. table.concat(bits, " · ") .. ". |cffffd100/margin|r for more.")
+  say("today's best at " .. label .. ": " .. table.concat(bits, " · ") .. ". |cffd6b26a/margin|r for more.")
 end
 
 local loginEv = CreateFrame("Frame")

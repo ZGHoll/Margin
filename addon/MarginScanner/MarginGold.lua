@@ -170,7 +170,7 @@ local function coins(copper, short)
   copper = math.floor(copper or 0)
   local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
   local parts = {}
-  if g > 0 then parts[#parts + 1] = g .. "|cffffd100g|r" end
+  if g > 0 then parts[#parts + 1] = g .. "|cffd6b26ag|r" end
   if s > 0 and g < 1000 and not (short and g >= 100) then parts[#parts + 1] = s .. "|cffc7c7cfs|r" end
   if c > 0 and g < 10 and not (short and g > 0) then parts[#parts + 1] = c .. "|cffeda55fc|r" end
   if #parts == 0 then return "0|cffc7c7cfs|r" end
