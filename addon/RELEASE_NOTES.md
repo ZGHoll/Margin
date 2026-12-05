@@ -1,5 +1,8 @@
 ## Margin Tools 1.5.0
 
+- **Settings window.** Every on/off in one place, grouped by where you use it: tooltips, auction house, professions, routes and gathering, gold per hour, and general (minimap, window size and more). Open it with **ALL SETTINGS** on the home screen's Settings tile, `/margin settings`, or the game's Options > AddOns > Margin Tools. Switches work at once; the slash commands still work too.
+- Margin's price line on tooltips can now be turned off on its own (Settings > Tooltips).
+- `/margin help` and Margin's chat messages use Margin gold; the AddOns list shows Margin's icon and an up-to-date description.
 - **How solid is that price?** Item tooltips now say **Solid** (a week or more of prices, often listed), **Fair** (little history or few listed) or **Rough** (rarely listed: "around" a price, check the auction house).
 - **Cheapest you just saw.** For 15 minutes after you look at an item at the auction house, its tooltip shows the cheapest listing you saw. On the Sell tab, the fair price now says when it comes from the listings you just saw.
 - **Quiet error reports.** If Margin Tools hits an error, it notes it quietly (only Margin's own, the last 20, never other addons'). They go along with your next upload code so bugs get fixed without screenshots. `/margin errors` lists them; `/margin errors clear` clears them.

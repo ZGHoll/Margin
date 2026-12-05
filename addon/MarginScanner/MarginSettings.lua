@@ -1,0 +1,346 @@
+-- Margin Tools: the settings window. Every on/off in one place, grouped by where you use it; each switch works at once
+-- (no save button) and the slash commands keep working. Opens from "ALL SETTINGS" on the home screen's Settings tile,
+-- /margin settings, or the game's Options > AddOns > Margin Tools.
+MarginSettings = MarginSettings or {}
+local MS = MarginSettings
+
+local GOLD = { 0.84, 0.70, 0.42 }
+local GREY = { 0.61, 0.64, 0.72 }
+local NAVY = { 0.055, 0.082, 0.137 }
+local LINE = { 0.17, 0.23, 0.36 }
+local W, PAD = 300, 12
+
+local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
+local function running() return MarginRoute and MarginRoute.running and MarginRoute.running() end
+local function quiet(f, ...) if f then pcall(f, ...) end end
+-- Saved as nil when on (the default) and false when off, like the slash commands do.
+local function onOrFalse(v) if v then return nil end return false end
+
+-- What the window shows. Kinds: "switch" (get/set a true/false), "chips" (pick one), "multi" (each chip on/off),
+-- "slider" (min, max, step, unit). get/set receive MarginScannerDB.gold.
+MS.GROUPS = {
+  { "TOOLTIPS", {
+    { kind = "switch", label = "Normal price on items", hint = "With Solid, Fair or Rough",
+      get = function(d) return d.priceTip ~= false end,
+      set = function(d, v) d.priceTip = onOrFalse(v) end },
+    { kind = "chips", label = "Disenchant value", options = { { "off", "Off" }, { "line", "One line" }, { "full", "Full" } },
+      get = function(d) return d.deTooltip == false and "off" or (d.deFull and "full" or "line") end,
+      set = function(d, v) d.deTooltip = onOrFalse(v ~= "off") d.deFull = v == "full" or nil end },
+  } },
+  { "AUCTION HOUSE", {
+    { kind = "switch", label = "Margin panel at the auction house", hint = "Shopping list, deal tags, Sell your bags",
+      get = function(d) return d.ahHelp ~= false end,
+      set = function(d, v) d.ahHelp = onOrFalse(v) quiet(MarginAuction and MarginAuction.refresh) end },
+  } },
+  { "PROFESSIONS", {
+    { kind = "switch", label = "Profit panel in the profession window",
+      get = function(d) return d.profHelp ~= false end,
+      set = function(d, v)
+        d.profHelp = onOrFalse(v)
+        for _, w in ipairs({ "modern", "trade", "craft" }) do quiet(MarginProfession and MarginProfession.refresh, w) end
+      end },
+  } },
+  { "ROUTES AND GATHERING", {
+    { kind = "switch", label = "Floating route arrow",
+      get = function(d) return d.arrow ~= false end,
+      set = function(d, v) d.arrow = v if running() and MarginRoute.arrowCommand then quiet(MarginRoute.arrowCommand, v and "on" or "off") end end },
+    { kind = "switch", label = "Gold sparkle on nodes",
+      get = function(d) return d.sparkle ~= false end,
+      set = function(d, v) d.sparkle = onOrFalse(v) quiet(MarginSparkle and MarginSparkle.onRoute, running() ~= nil) end },
+    { kind = "slider", label = "Sparkle range", min = 10, max = 100, step = 5, unit = " yd",
+      get = function(d) return tonumber(d.sparkleRange) or 40 end,
+      set = function(d, v) d.sparkleRange = v if running() then quiet(MarginSparkle and MarginSparkle.onRoute, true) end end },
+    { kind = "switch", label = "Record where I gather", hint = "Helps map new zones when you upload",
+      get = function(d) return d.nodeLog ~= false end,
+      set = function(d, v) d.nodeLog = v end },
+  } },
+  { "GOLD PER HOUR", {
+    { kind = "multi", label = "Count", options = { { "mobs", "Mobs" }, { "dungeon", "Dungeons" }, { "quest", "Quests" } },
+      get = function(d, k) return d.sources and d.sources[k] and true or false end,
+      set = function(d, k, v) d.sources = d.sources or {} d.sources[k] = v end },
+    { kind = "switch", label = "Your class in dungeon runs",
+      get = function(d) return d.recordClass ~= false end,
+      set = function(d, v) d.recordClass = v end },
+    { kind = "switch", label = "Gold ledger", hint = "Turning it off clears what it saved",
+      get = function(d) return d.ledgerOn ~= false end,
+      set = function(d, v)
+        if v then d.ledgerOn = nil elseif MarginLedger and MarginLedger.command then quiet(MarginLedger.command, "off") else d.ledgerOn = false end
+      end },
+  } },
+  { "GENERAL", {
+    { kind = "switch", label = "Minimap button",
+      get = function(d) return d.minimap ~= false end,
+      set = function(d, v) d.minimap = v quiet(MarginMinimap and MarginMinimap.refresh) end },
+    { kind = "switch", label = "Today's best in chat at login",
+      get = function(d) return d.bestChat ~= false end,
+      set = function(d, v) d.bestChat = v end },
+    { kind = "switch", label = "Rescan items after a game patch",
+      get = function() return MarginScannerDB and MarginScannerDB.auto ~= false end,
+      set = function(_, v) if MarginScannerDB then MarginScannerDB.auto = v end end },
+    { kind = "slider", label = "Window size", min = 70, max = 200, step = 10, unit = "%",
+      get = function(d) return math.floor((d.scale or 1) * 100 + 0.5) end,
+      set = function(_, v) quiet(MarginGold and MarginGold.setScale, v / 100) end },
+  } },
+}
+
+-- ---------------------------------------------------------------- building blocks
+local function fs(parent, size, color, template)
+  local s = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")
+  if size then local font, _, flags = s:GetFont() s:SetFont(font, size, flags) end
+  if color then s:SetTextColor(color[1], color[2], color[3]) end
+  s:SetJustifyH("LEFT")
+  return s
+end
+local function tex(parent, c, a, layer)
+  local t = parent:CreateTexture(nil, layer or "ARTWORK")
+  t:SetColorTexture(c[1], c[2], c[3], a or 1)
+  return t
+end
+
+local function makeSwitch(parent)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetSize(30, 16)
+  b.bg = tex(b, GOLD, 1, "BACKGROUND")
+  b.bg:SetAllPoints()
+  b.knob = tex(b, NAVY, 1, "ARTWORK")
+  b.knob:SetSize(12, 12)
+  function b:Show_(on)
+    self.bg:SetColorTexture((on and GOLD or LINE)[1], (on and GOLD or LINE)[2], (on and GOLD or LINE)[3], 1)
+    self.knob:SetColorTexture((on and NAVY or GREY)[1], (on and NAVY or GREY)[2], (on and NAVY or GREY)[3], 1)
+    self.knob:ClearAllPoints()
+    self.knob:SetPoint(on and "RIGHT" or "LEFT", on and -2 or 2, 0)
+  end
+  return b
+end
+
+local function makeChip(parent, text)
+  local b = CreateFrame("Button", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  if b.SetBackdrop then
+    b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    b:SetBackdropColor(NAVY[1], NAVY[2], NAVY[3], 1)
+  end
+  b.text = fs(b, 10)
+  b.text:SetPoint("CENTER")
+  b.text:SetText(text)
+  b:SetSize(math.max(34, (b.text:GetStringWidth() or 30) + 14), 16)
+  function b:Show_(on)
+    if self.SetBackdropBorderColor then
+      local c = on and GOLD or LINE
+      self:SetBackdropBorderColor(c[1], c[2], c[3], 1)
+    end
+    local c = on and GOLD or GREY
+    self.text:SetTextColor(c[1], c[2], c[3])
+  end
+  return b
+end
+
+local function makeSlider(parent, spec, onChange)
+  local s = CreateFrame("Frame", nil, parent)
+  s:SetSize(90, 14)
+  s:EnableMouse(true)
+  s.track = tex(s, LINE, 1)
+  s.track:SetHeight(4)
+  s.track:SetPoint("LEFT")
+  s.track:SetPoint("RIGHT")
+  s.fill = tex(s, GOLD, 1, "OVERLAY")
+  s.fill:SetHeight(4)
+  s.fill:SetPoint("LEFT")
+  function s:Show_(v)
+    local f = (v - spec.min) / (spec.max - spec.min)
+    self.fill:SetWidth(math.max(1, 90 * math.max(0, math.min(1, f))))
+  end
+  local function fromCursor()
+    local x = GetCursorPosition() / (s:GetEffectiveScale() or 1)
+    local f = (x - (s:GetLeft() or 0)) / 90
+    f = math.max(0, math.min(1, f))
+    local v = spec.min + math.floor(f * (spec.max - spec.min) / spec.step + 0.5) * spec.step
+    return v
+  end
+  s:SetScript("OnMouseDown", function() s.dragging = true s.last = nil end)
+  s:SetScript("OnMouseUp", function() s.dragging = false if s.last then onChange(s.last, true) end end)
+  s:SetScript("OnUpdate", function()
+    if not s.dragging then return end
+    local v = fromCursor()
+    if v ~= s.last then s.last = v onChange(v, false) end
+  end)
+  return s
+end
+
+-- ---------------------------------------------------------------- the window
+local win
+local function houseText()
+  local d = gdb()
+  local key = d and d.house
+  for _, h in ipairs((MarginPrices and MarginPrices.houses) or {}) do
+    if h.key == key then return tostring(h.name or key) end
+  end
+  return key and tostring(key) or "Not chosen yet"
+end
+
+local function build()
+  local f = CreateFrame("Frame", "MarginToolsSettings", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  f:SetFrameStrata("FULLSCREEN_DIALOG")   -- above the home screen it opens from
+  f:SetToplevel(true)
+  f:SetClampedToScreen(true)
+  f:EnableMouse(true)
+  f:SetMovable(true)
+  f:RegisterForDrag("LeftButton")
+  f:SetScript("OnDragStart", f.StartMoving)
+  f:SetScript("OnDragStop", f.StopMovingOrSizing)
+  f:SetPoint("CENTER", 0, 40)
+  if f.SetBackdrop then
+    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    f:SetBackdropColor(NAVY[1], NAVY[2], NAVY[3], 0.97)
+    f:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 0.95)
+  end
+  if UISpecialFrames then table.insert(UISpecialFrames, "MarginToolsSettings") end   -- Escape closes it
+  f.title = fs(f, nil, GOLD, "GameFontNormalSmall")
+  if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 12, "") end
+  f.title:SetPoint("TOPLEFT", PAD, -10)
+  f.title:SetText("MARGIN TOOLS \194\183 SETTINGS")
+  f.close = CreateFrame("Button", nil, f)
+  f.close:SetSize(16, 16)
+  f.close:SetPoint("TOPRIGHT", -8, -8)
+  f.close.text = fs(f.close, 12, GOLD, "GameFontNormalSmall")
+  f.close.text:SetPoint("CENTER")
+  f.close.text:SetText("x")
+  f.close:SetScript("OnClick", function() f:Hide() end)
+  local top = tex(f, GOLD, 0.35)
+  top:SetHeight(1)
+  top:SetPoint("TOPLEFT", 0, -30)
+  top:SetPoint("TOPRIGHT", 0, -30)
+
+  f.rows = {}
+  local y = -38
+  for _, group in ipairs(MS.GROUPS) do
+    local head = fs(f, 10, GOLD, "GameFontNormalSmall")
+    if MARGIN_TITLE_FONT then head:SetFont(MARGIN_TITLE_FONT, 10, "") end
+    head:SetPoint("TOPLEFT", PAD, y)
+    head:SetText(group[1])
+    y = y - 16
+    for _, spec in ipairs(group[2]) do
+      local r = { spec = spec }
+      local h = spec.hint and 26 or 18
+      r.label = fs(f, 11)
+      r.label:SetPoint("TOPLEFT", PAD, y - 2)
+      r.label:SetText(spec.label)
+      if spec.hint then
+        r.hint = fs(f, 9.5, GREY)
+        r.hint:SetPoint("TOPLEFT", r.label, "BOTTOMLEFT", 0, -1)
+        r.hint:SetText(spec.hint)
+      end
+      local function changed() local d = gdb() if d then MS.refresh() end end
+      if spec.kind == "switch" then
+        r.ctl = makeSwitch(f)
+        r.ctl:SetPoint("TOPRIGHT", -PAD, y)
+        r.ctl:SetScript("OnClick", function()
+          local d = gdb()
+          if d then spec.set(d, not spec.get(d)) changed() end
+        end)
+      elseif spec.kind == "chips" or spec.kind == "multi" then
+        r.chips = {}
+        local right = -PAD
+        for i = #spec.options, 1, -1 do
+          local o = spec.options[i]
+          local c = makeChip(f, o[2])
+          c:SetPoint("TOPRIGHT", right, y)
+          right = right - (c:GetWidth() or 40) - 4
+          c:SetScript("OnClick", function()
+            local d = gdb()
+            if not d then return end
+            if spec.kind == "chips" then spec.set(d, o[1]) else spec.set(d, o[1], not spec.get(d, o[1])) end
+            changed()
+          end)
+          r.chips[o[1]] = c
+        end
+      elseif spec.kind == "slider" then
+        r.value = fs(f, 11, GOLD)
+        r.value:SetPoint("TOPRIGHT", -PAD, y - 1)
+        r.value:SetJustifyH("RIGHT")
+        r.value:SetWidth(40)
+        r.ctl = makeSlider(f, spec, function(v, final)
+          r.value:SetText(v .. spec.unit)
+          r.ctl:Show_(v)
+          -- the window size only changes on release (the windows would move under the cursor while dragging)
+          if final or spec.unit ~= "%" then local d = gdb() if d then spec.set(d, v) end end
+        end)
+        r.ctl:SetPoint("TOPRIGHT", -PAD - 44, y - 1)
+      end
+      f.rows[#f.rows + 1] = r
+      y = y - h
+    end
+    y = y - 6
+  end
+  local foot = tex(f, LINE, 1)
+  foot:SetHeight(1)
+  foot:SetPoint("TOPLEFT", 0, y)
+  foot:SetPoint("TOPRIGHT", 0, y)
+  f.house = fs(f, 10, GREY)
+  f.house:SetPoint("TOPLEFT", PAD, y - 9)
+  f.change = CreateFrame("Button", nil, f)
+  f.change:SetSize(50, 14)
+  f.change:SetPoint("TOPRIGHT", -PAD, y - 8)
+  f.change.text = fs(f.change, 10, GOLD)
+  f.change.text:SetPoint("RIGHT")
+  f.change.text:SetText("Change")
+  f.change:SetScript("OnClick", function() if MarginHome and MarginHome.pickHouse then quiet(MarginHome.pickHouse) end end)
+  f:SetSize(W, -y + 30)
+  f:SetScript("OnShow", function() MS.refresh() end)
+  return f
+end
+
+function MS.refresh()
+  if not win then return end
+  local d = gdb()
+  if not d then return end
+  for _, r in ipairs(win.rows) do
+    local s = r.spec
+    if s.kind == "switch" then r.ctl:Show_(s.get(d))
+    elseif s.kind == "chips" then
+      local cur = s.get(d)
+      for k, c in pairs(r.chips) do c:Show_(k == cur) end
+    elseif s.kind == "multi" then
+      for k, c in pairs(r.chips) do c:Show_(s.get(d, k)) end
+    elseif s.kind == "slider" and not r.ctl.dragging then
+      local v = s.get(d)
+      r.value:SetText(v .. s.unit)
+      r.ctl:Show_(v)
+    end
+  end
+  win.house:SetText("Auction house: |cffd6b26a" .. houseText() .. "|r")
+  if MarginHome and MarginHome.refresh then quiet(MarginHome.refresh) end
+end
+
+function MS.open()
+  if not gdb() then return end
+  win = win or build()
+  win:Show()
+  if win.Raise then win:Raise() end
+  MS.refresh()
+end
+
+function MS.toggle()
+  if win and win:IsShown() then win:Hide() else MS.open() end
+end
+
+-- The game's Options > AddOns list: a small page with a button that opens this window.
+local function registerOptions()
+  if not (Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory) then return end
+  local p = CreateFrame("Frame")
+  p.text = fs(p, 12)
+  p.text:SetPoint("TOPLEFT", 16, -16)
+  p.text:SetText("Margin Tools keeps its settings in its own window.")
+  p.button = CreateFrame("Button", nil, p, "UIPanelButtonTemplate")
+  p.button:SetSize(200, 24)
+  p.button:SetPoint("TOPLEFT", 16, -40)
+  p.button:SetText("Open Margin Tools settings")
+  p.button:SetScript("OnClick", function()
+    if SettingsPanel and SettingsPanel.Hide then SettingsPanel:Hide() end
+    MS.open()
+  end)
+  local ok, cat = pcall(Settings.RegisterCanvasLayoutCategory, p, "Margin Tools")
+  if ok and cat then pcall(Settings.RegisterAddOnCategory, cat) end
+end
+local ev = CreateFrame("Frame")
+ev:RegisterEvent("PLAYER_LOGIN")
+ev:SetScript("OnEvent", function() pcall(registerOptions) end)

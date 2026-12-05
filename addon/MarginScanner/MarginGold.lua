@@ -972,6 +972,7 @@ function MT.command(cmd, rest)
     end
     return true
   end
+  if cmd == "settings" or cmd == "options" or cmd == "config" then setup() if MarginSettings then MarginSettings.toggle() end return true end
   if cmd == "sparkle" then setup() if MarginSparkle then MarginSparkle.command(rest) end return true end
   if cmd == "prof" or cmd == "profession" then setup() if MarginProfession then MarginProfession.command(rest) end return true end
   if cmd == "upload" or cmd == "code" then setup() if MarginHome and MarginHome.uploadCode then MarginHome.uploadCode(rest == "all") end return true end

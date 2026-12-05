@@ -882,6 +882,8 @@ end
 -- ---------------------------------------------------------------- normal price on item tooltips (anywhere: bags, loot, links)
 local function tooltipLine(tooltip)
   if not on() or not tooltip.GetItem then return end
+  local gd = gdb()
+  if gd and gd.priceTip == false then return end   -- "Normal price on items" off in the settings window
   local _, link = tooltip:GetItem()
   local itemId = link and tonumber(link:match("item:(%d+)"))
   if not itemId then return end

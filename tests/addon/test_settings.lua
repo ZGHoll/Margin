@@ -1,0 +1,52 @@
+-- Settings window: every switch reads and writes the same saved setting the slash commands use.
+dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
+fireAll("PLAYER_LOGIN")
+local d = MarginGold.db()
+d.house = "1:113"
+local S = MarginSettings
+S.open()
+check("window opens", MarginToolsSettings ~= nil and MarginToolsSettings:IsShown())
+
+local function spec(label)
+  for _, g in ipairs(S.GROUPS) do for _, s in ipairs(g[2]) do if s.label == label then return s end end end
+end
+local function flip(label) local s = spec(label) s.set(d, not s.get(d)) S.refresh() return s.get(d) end
+
+check("price tooltip on by default", spec("Normal price on items").get(d) == true)
+check("price tooltip off", flip("Normal price on items") == false and d.priceTip == false)
+local lines = {}
+local tip = { GetItem = function() return "x", "|Hitem:10620::|h" end, AddDoubleLine = function(_, l) lines[#lines + 1] = l end,
+  AddLine = function(_, l) lines[#lines + 1] = l end, Show = function() end }
+MarginAuction.tooltipLine(tip)
+check("no price line when off", #lines == 0, #lines)
+flip("Normal price on items")
+MarginAuction.tooltipLine(tip)
+check("price line back when on", #lines > 0, #lines)
+
+local de = spec("Disenchant value")
+de.set(d, "full") check("disenchant full", d.deFull == true and d.deTooltip == nil)
+de.set(d, "off") check("disenchant off", d.deTooltip == false and de.get(d) == "off")
+de.set(d, "line") check("disenchant one line", d.deTooltip == nil and not d.deFull and de.get(d) == "line")
+
+check("auction panel off", flip("Margin panel at the auction house") == false and d.ahHelp == false)
+check("profession panel off", flip("Profit panel in the profession window") == false and d.profHelp == false)
+check("sparkle off", flip("Gold sparkle on nodes") == false and d.sparkle == false)
+spec("Sparkle range").set(d, 60) check("sparkle range", d.sparkleRange == 60 and spec("Sparkle range").get(d) == 60)
+
+local count = spec("Count")
+count.set(d, "dungeon", true) check("count dungeons", d.sources.dungeon == true and count.get(d, "dungeon"))
+count.set(d, "dungeon", false) check("stop counting dungeons", d.sources.dungeon == false)
+
+d.ledger = { x = 1 }
+check("ledger off clears it", flip("Gold ledger") == false and d.ledger == nil)
+check("ledger back on", flip("Gold ledger") == true and d.ledgerOn == nil)
+
+check("minimap off", flip("Minimap button") == false and d.minimap == false)
+check("rescan after patch off", flip("Rescan items after a game patch") == false and MarginScannerDB.auto == false)
+spec("Window size").set(d, 120) check("window size", spec("Window size").get(d) == 120, d.scale)
+
+SlashCmdList.MARGINSCANNER("settings")
+check("/margin settings toggles it closed", not MarginToolsSettings:IsShown())
+SlashCmdList.MARGINSCANNER("settings")
+check("and open again", MarginToolsSettings:IsShown())
+done()

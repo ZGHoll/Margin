@@ -23,5 +23,6 @@ MarginProfession.lua
 MarginSparkle.lua
 MarginLedger.lua
 MarginHome.lua
+MarginSettings.lua
 MarginMinimap.lua
 MarginDisenchant.lua

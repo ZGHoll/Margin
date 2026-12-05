@@ -186,6 +186,17 @@ local SETTINGS = {
 
 local function buildSettings(parent)
   local t = tile(parent, 1, 2, "SETTINGS")
+  -- Everything else (tooltips, auction house, professions, sparkle, window size...) is in the settings window.
+  t.all = CreateFrame("Button", nil, t)
+  t.all:SetSize(90, 14)
+  t.all:SetPoint("TOPRIGHT", -10, -8)
+  t.all.text = fontString(t.all, "GameFontHighlightSmall", 10, GOLD)
+  t.all.text:SetPoint("RIGHT")
+  t.all.text:SetJustifyH("RIGHT")
+  t.all.text:SetText("ALL SETTINGS >")
+  t.all:SetScript("OnClick", function() if MarginSettings then MarginSettings.open() end end)
+  t.all:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 1, 1) end)
+  t.all:SetScript("OnLeave", function(self) self.text:SetTextColor(GOLD[1], GOLD[2], GOLD[3]) end)
   t.switches = {}
   for i, s in ipairs(SETTINGS) do
     local b = CreateFrame("Button", nil, t)
@@ -198,7 +209,7 @@ local function buildSettings(parent)
     b.state:SetPoint("RIGHT")
     b:SetScript("OnClick", function()
       local d = gdb()
-      if d then s[3](d, not s[2](d)) HOME.refresh() end
+      if d then s[3](d, not s[2](d)) HOME.refresh() if MarginSettings then MarginSettings.refresh() end end
     end)
     b:SetScript("OnEnter", function(self) self.name:SetTextColor(1, 1, 1) end)
     b:SetScript("OnLeave", function(self) self.name:SetTextColor(0.92, 0.91, 0.87) end)
