@@ -1,3 +1,7 @@
+## Margin Tools 1.4.9
+
+- Fixed: two symbols in **Sell your bags** showed as empty boxes in the game's fonts. The heading now reads "about" and the current item is marked with ">".
+
 ## Margin Tools 1.4.8
 
 - **New: profit in the profession window.** Pick a recipe and a panel next to the window shows its **profit per craft** at your auction house, what it sells for, and each material's cost (vendor ones too). **Best you can make here** points at your most profitable recipe; **Show** opens it.
