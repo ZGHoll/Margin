@@ -10,7 +10,7 @@
 // Optional: a plain-text variable EXTRA_ORIGINS with more site addresses, comma separated (for a new domain),
 // for example "https://margintools.gg,https://www.margintools.gg". No code change needed for a domain move.
 
-const ALLOWED_ORIGINS = ["https://margintools.app", "https://www.margintools.app", "https://suln.live", "https://www.suln.live", "https://zgholl.github.io"];
+const ALLOWED_ORIGINS = ["https://margintools.app", "https://www.margintools.app"];
 const MAX_BYTES = 8 * 1024 * 1024;     // a full scan is about 1-2 MB
 const MIN_ITEMS = 500;                  // fewer than this is not a real scan
 const MAX_AGE_DAYS = 60;                // scans older than this are refused

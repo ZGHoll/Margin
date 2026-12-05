@@ -94,7 +94,7 @@
     "125": "Iron Market"
   },
   "uploads": {
-    "url": "https://margin-upload.zach-diaz36.workers.dev",
+    "url": "https://margin-upload.margintoolsapp.workers.dev",
     "min_agree": 2,
     "allow_names": [
       "Suln"
