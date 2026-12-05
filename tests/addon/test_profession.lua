@@ -40,8 +40,14 @@ local opened
 C_TradeSkillUI.OpenRecipe = function(rid) opened = rid end
 MarginProfession.refresh("modern")
 check("best you can make here", P.best.shown and tostring(P.best.text):find("Azure Silk Hood") ~= nil, P.best.text)
+-- Show: the recipe list's SelectRecipe first; if the window still shows the old one, search for it by name
+local selected
+ProfessionsFrame.CraftingPage.RecipeList = { SelectRecipe = function(_, info) selected = info.recipeID end,
+  SearchBox = { text = "", SetText = function(self, t) self.text = t end, GetScript = function() return nil end } }
 P.show.scripts.OnClick(P.show)
-check("Show opens it", opened == 3863, opened)
+check("Show selects it in the recipe list", selected == 3863, selected)
+check("then searches for it if the window didn't switch", ProfessionsFrame.CraftingPage.RecipeList.SearchBox.text == "Azure Silk Hood",
+  ProfessionsFrame.CraftingPage.RecipeList.SearchBox.text)
 P.make:SetText("2"); P.make.scripts.OnTextChanged(P.make)
 MarginProfession.refresh("modern")
 check("Make 2 doubles amounts", P.rows[1].l.text == "8 \195\151 Bolt of Silk Cloth", P.rows[1].l.text)

@@ -146,11 +146,37 @@ local function bestHere(which)
   return best
 end
 
+-- The recipe the newer window has selected right now (its recipeID), if any.
+local function selectedRid()
+  local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
+  local form = type(page) == "table" and page.SchematicForm
+  local info = type(form) == "table" and type(form.GetRecipeInfo) == "function" and form:GetRecipeInfo()
+  return type(info) == "table" and info.recipeID or nil
+end
+MP.selectedRid = selectedRid
+
 local function showRecipe(which, b)
   if not b then return end
   if APIS[which].modern then
     local T = C_TradeSkillUI
-    if b.rid and T and T.OpenRecipe then pcall(T.OpenRecipe, b.rid) end
+    local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
+    local list = type(page) == "table" and page.RecipeList
+    local info = b.rid and T and T.GetRecipeInfo and select(2, pcall(T.GetRecipeInfo, b.rid))
+    -- 1. select it in the recipe list (scrolls to it), 2. the game's own "open recipe"
+    if type(list) == "table" and type(list.SelectRecipe) == "function" and type(info) == "table" then
+      pcall(list.SelectRecipe, list, info, true)
+    end
+    if selectedRid() ~= b.rid and b.rid and T and T.OpenRecipe then pcall(T.OpenRecipe, b.rid) end
+    -- 3. still not showing: search for it by name, so it's the only one listed
+    local function fallback()
+      if selectedRid() == b.rid then return end
+      local box = type(list) == "table" and list.SearchBox
+      if type(box) == "table" and box.SetText and b.name then
+        box:SetText(b.name)
+        if box.GetScript and box:GetScript("OnTextChanged") then pcall(box:GetScript("OnTextChanged"), box, true) end
+      end
+    end
+    if C_Timer and C_Timer.After then C_Timer.After(0.2, fallback) else fallback() end
   elseif b.index then
     if TradeSkillFrame_SetSelection then pcall(TradeSkillFrame_SetSelection, b.index) end
     if TradeSkillFrame_Update then pcall(TradeSkillFrame_Update) end
