@@ -105,12 +105,22 @@ end
 
 -- ---------------------------------------------------------------- the bar
 local bar
+-- Under the mailbox, just below its Inbox and Send Mail tabs (which hang below the window). Worked out each time
+-- the bar shows, since the tabs' height can differ between game versions and UI addons.
+local function placeBar(b)
+  local tab, gap = _G.MailFrameTab1, 34
+  if tab and tab.GetBottom and tab:GetBottom() and MailFrame:GetBottom() then
+    gap = math.max(0, MailFrame:GetBottom() - tab:GetBottom()) + 4
+  end
+  b:ClearAllPoints()
+  b:SetPoint("TOPLEFT", MailFrame, "BOTTOMLEFT", 0, -gap)
+  b:SetPoint("TOPRIGHT", MailFrame, "BOTTOMRIGHT", 0, -gap)
+end
 local function build()
   if bar or not MailFrame then return bar end
   local b = CreateFrame("Frame", "MarginToolsMailBar", MailFrame, BackdropTemplateMixin and "BackdropTemplate" or nil)
   b:SetHeight(46)
-  b:SetPoint("BOTTOMLEFT", MailFrame, "TOPLEFT", 0, 4)
-  b:SetPoint("BOTTOMRIGHT", MailFrame, "TOPRIGHT", 0, 4)
+  -- Placed under the mailbox, just below its Inbox and Send Mail tabs (see placeBar).
   if b.SetBackdrop then
     b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
     b:SetBackdropColor(0.06, 0.09, 0.16, 0.97)
@@ -149,6 +159,7 @@ function MM.refresh()
   if run then parts = { GREYC .. "Collecting... " .. run.mails .. " done|r" } end
   set(b.text, #parts > 0 and table.concat(parts, GREYC .. " \194\183 |r") or (GREYC .. "All collected.|r"))
   if b.go.SetLabel then b.go:SetLabel(run and "Collecting" or "Collect all") end
+  if not b:IsShown() then placeBar(b) end
   b:Show()
 end
 

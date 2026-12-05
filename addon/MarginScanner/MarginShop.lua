@@ -303,17 +303,44 @@ end
 -- Buy: two clicks, like Blizzard's own. Buy asks the auction house for the price of what's still missing; the
 -- panel then shows the total and a Confirm button. Only commodities, only the missing amount.
 MS.pending = nil   -- { id, qty, state = "asking" | "ready" | "buying", unit, total }
+-- The price is asked for once the item's listings have arrived (asking while the search is still out can be
+-- dropped by the auction house, leaving "Getting the price..." forever). No listings after 1.5 s: ask anyway.
+-- No price after 4 s: ask once more; after 8 s: give up and say so.
+local function askPrice(p)
+  local AH = C_AuctionHouse
+  if MS.pending ~= p or p.state ~= "starting" then return end
+  p.state, p.askedAt = "asking", now()
+  local ok = pcall(AH.StartCommoditiesPurchase, p.id, p.qty)
+  if not ok then MS.pending = nil say("couldn't ask the auction house for a price. Try Search and Blizzard's Buy button.") end
+  if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
+  if not (ok and C_Timer and C_Timer.After) then return end
+  C_Timer.After(4, function()
+    if MS.pending ~= p or p.state ~= "asking" or now() - p.askedAt < 3.5 then return end
+    pcall(AH.StartCommoditiesPurchase, p.id, p.qty)
+    C_Timer.After(4, function()
+      if MS.pending ~= p or p.state ~= "asking" or now() - p.askedAt < 7.5 then return end
+      MS.pending = nil
+      say("no price came back from the auction house. Click Buy again.")
+      if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
+    end)
+  end)
+end
+MS.askPrice = askPrice
+
 function MS.buy(id)
   local AH = C_AuctionHouse
   local n = MS.missing(id)
   if n <= 0 or not (AH and AH.StartCommoditiesPurchase) then return end
   if MS.pending and AH.CancelCommoditiesPurchase then pcall(AH.CancelCommoditiesPurchase) end
-  MS.pending = { id = id, qty = n, state = "starting" }
+  local p = { id = id, qty = n, state = "starting", at = now() }
+  MS.pending = p
   pcall(MS.search, id)   -- show the item's listings in the auction house window while you confirm
-  MS.pending = { id = id, qty = n, state = "asking" }
-  local ok = pcall(AH.StartCommoditiesPurchase, id, n)
-  if not ok then MS.pending = nil say("couldn't ask the auction house for a price. Try Search and Blizzard's Buy button.") end
   if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
+  if C_Timer and C_Timer.After then
+    C_Timer.After(1.5, function() askPrice(p) end)
+  else
+    askPrice(p)
+  end
 end
 
 -- The next material still to buy that can be bought by quantity (for "Buy next").
@@ -352,6 +379,8 @@ buyEv:SetScript("OnEvent", function(_, event, a1, a2)
     if id then gotResults[id] = true end
     if id and MS.busy == id then MS.busy = nil end
     if event == "COMMODITY_SEARCH_RESULTS_UPDATED" then fillAfterResults(id) end
+    local p = MS.pending
+    if p and p.state == "starting" and id == p.id then askPrice(p) end
     MS.tick()
     refreshPanel()
     return

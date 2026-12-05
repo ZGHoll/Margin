@@ -545,7 +545,7 @@ function MA.refresh()
     end
     if p then
       local normal = MA.normal(p.id)
-      if p.state == "asking" then
+      if p.state == "asking" or p.state == "starting" then
         lines[#lines + 1] = GREYC .. "Getting the price for " .. p.qty .. " " .. MS.name(p.id) .. "...|r"
       elseif p.state == "buying" then
         lines[#lines + 1] = GREYC .. "Buying...|r"

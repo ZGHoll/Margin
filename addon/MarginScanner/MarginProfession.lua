@@ -182,7 +182,7 @@ function MP.findBest(which)
 end
 local function bestHere(which)
   local c = bestCache[which]
-  if (not c or c.key ~= bestKey()) and not bestJob[which] then MP.findBest(which) c = bestCache[which] end
+  if (not c or c.stale or c.key ~= bestKey()) and not bestJob[which] then MP.findBest(which) c = bestCache[which] end
   return c and c.best
 end
 
@@ -362,10 +362,10 @@ local function readyBox(which)
   local G = MarginAuction and MarginAuction.goldButton
   b.show = G and G(b, "Show", function() if b.recipe then showRecipe(which, b.recipe) end end, true) or CreateFrame("Button", nil, b)
   b.show:SetHeight(18)
-  b.show:SetPoint("RIGHT", b, "RIGHT", -PAD, 0)
+  b.show:SetPoint("TOPRIGHT", b.name, "TOPRIGHT", 70 - PAD, 1)
   b.done = CreateFrame("Button", nil, b)
   b.done:SetSize(30, 12)
-  b.done:SetPoint("TOPRIGHT", b, "TOPRIGHT", -PAD, -7)
+  b.done:SetPoint("TOPRIGHT", b, "TOPRIGHT", -PAD, -6)
   b.done.text = b.done:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   b.done.text:SetPoint("RIGHT")
   b.done.text:SetText(GREYC .. "Done|r")
@@ -417,9 +417,17 @@ function MP.refreshReady(which)
   b.recipe = { rid = first.r.rid, name = first.r.name, index = first.r.index }
   b.craftId = first.c.id
   local p = panels[which]
+  -- Same window size as the profession panel, and as wide as it, right under it.
+  if MarginGold and MarginGold.scale then b:SetScale(MarginGold.scale()) end
   b:ClearAllPoints()
-  if p and p:IsShown() then b:SetPoint("TOPLEFT", p, "BOTTOMLEFT", 0, -6)
-  else b:SetPoint("TOPLEFT", host, "TOPRIGHT", APIS[which].offsetX or 6, -12) end
+  if p and p:IsShown() then
+    b:SetPoint("TOPLEFT", p, "BOTTOMLEFT", 0, -6)
+    b:SetPoint("TOPRIGHT", p, "BOTTOMRIGHT", 0, -6)
+  else
+    b:SetWidth(PANEL_W)
+    b:SetPoint("TOPLEFT", host, "TOPRIGHT", APIS[which].offsetX or 6, -12)
+  end
+  b:SetHeight(8 + math.max(b.title:GetStringHeight(), 12) + 4 + b.name:GetStringHeight() + 2 + b.sub:GetStringHeight() + 9)
   b:Show()
 end
 
@@ -489,7 +497,13 @@ function MP.refresh(which)
   local bestH = 0
   p.best:ClearAllPoints()
   p.best:SetPoint("TOPLEFT", p.foot, "BOTTOMLEFT", 0, -8)
-  if best and best.name ~= r.name then
+  if best and best.name == r.name then
+    -- The selected recipe is the best: say so in the same spot, so the panel keeps its size.
+    p.best:SetText(GREENC .. "This is the best you can make here.|r")
+    p.best:Show()
+    p.show:Hide()
+    bestH = 8 + p.best:GetStringHeight()
+  elseif best then
     p.best:SetText(GREYC .. "Best you can make here:|r " .. best.name .. " " .. GREENC .. "+" .. coins(best.profit) .. "|r")
     p.best:Show()
     p.show:Show()
@@ -552,7 +566,9 @@ ev:SetScript("OnEvent", function(_, event, name)
     return
   end
   if event == "TRADE_SKILL_LIST_UPDATE" or event == "TRADE_SKILL_SHOW" or event == "CRAFT_SHOW" then
-    for which in pairs(APIS) do bestCache[which] = nil end   -- recipes may have changed: find the best again
+    -- Recipes may have changed: find the best again, but keep showing the last answer until it's done
+    -- (clearing it made the panel shrink and grow back).
+    for which in pairs(APIS) do if bestCache[which] then bestCache[which].stale = true end end
   end
   if event == "ADDON_LOADED" and name ~= "Blizzard_TradeSkillUI" and name ~= "Blizzard_CraftUI" and name ~= "Blizzard_Professions" then return end
   for which in pairs(APIS) do
