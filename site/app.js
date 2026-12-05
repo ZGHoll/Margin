@@ -1840,7 +1840,7 @@
     res.sections.forEach(function (sec) {
       if (!sec.rows.length) return;
       shown += sec.rows.length;
-      box.appendChild(el("h3", sec.name, "sub-h"));
+      box.appendChild(el("h3", sec.name, "sub-h fold"));
       var t = makeTable([{ label: "Item" }, { label: "Price each", num: true }, { label: "Listed", num: true, hideSm: true },
         { label: "7-day trend", hideSm: true }, { label: "Best use" }]);
       sec.rows.forEach(function (r) {
@@ -2361,6 +2361,59 @@
       frag.appendChild(document.createTextNode(text.slice(last)));
       n.parentNode.replaceChild(frag, n);
     });
+  }
+
+  // Fold-away headings: tap a section heading (Vendor flips, Market movers, Solo farms, ...) to hide what's under it,
+  // up to the next heading of the same level. Remembered per device. Works for headings drawn later too.
+  var FOLD_SEL = ".group-h, h2.sub-h, h3.fold";
+  var folded = {};
+  try { folded = JSON.parse(localStorage.getItem("margin-folded") || "{}") || {}; } catch (e) { folded = {}; }
+  function foldKey(h) {
+    if (!h.dataset.fold) h.dataset.fold = h.textContent.trim();
+    var sec = h.closest(".section");
+    return (sec ? sec.id : "") + ":" + h.dataset.fold;
+  }
+  function applyFold(h) {
+    var shut = !!folded[foldKey(h)];
+    h.classList.add("foldable");
+    h.classList.toggle("folded", shut);
+    if (!h.hasAttribute("tabindex")) { h.tabIndex = 0; h.setAttribute("role", "button"); }
+    h.setAttribute("aria-expanded", String(!shut));
+    var level = h.tagName;
+    for (var n = h.nextElementSibling; n; n = n.nextElementSibling) {
+      if (n.matches(FOLD_SEL) && (n.tagName === level || n.tagName === "H2")) break;
+      n.classList.toggle("fold-hidden", shut);
+    }
+  }
+  var foldQueued = false;
+  function applyFolds() {
+    foldQueued = false;
+    Array.prototype.forEach.call(document.querySelectorAll("#top " + FOLD_SEL.split(", ").join(", #top ")), applyFold);
+  }
+  function toggleFold(h) {
+    var key = foldKey(h);
+    if (folded[key]) delete folded[key]; else folded[key] = 1;
+    try { localStorage.setItem("margin-folded", JSON.stringify(folded)); } catch (e) { /* ignore */ }
+    applyFold(h);
+  }
+  function watchFolds() {
+    var main = document.getElementById("top");
+    if (!main) return;
+    main.addEventListener("click", function (e) {
+      var h = e.target.closest && e.target.closest(FOLD_SEL);
+      if (h && main.contains(h) && !e.target.closest("a, button, input, select, label")) toggleFold(h);
+    });
+    main.addEventListener("keydown", function (e) {
+      if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(FOLD_SEL)) { e.preventDefault(); toggleFold(e.target); }
+    });
+    applyFolds();
+    if (window.MutationObserver) {
+      new MutationObserver(function () {
+        if (foldQueued) return;
+        foldQueued = true;
+        Promise.resolve().then(applyFolds);
+      }).observe(main, { childList: true, subtree: true });
+    }
   }
   function watchCoins() {
     var main = document.getElementById("top");
@@ -3157,7 +3210,7 @@
       }
     })
     .then(function () {
-      init(); pageReady = true; watchCoins();
+      init(); pageReady = true; watchCoins(); watchFolds();
       iconsReady.then(function () { if (Object.keys(iconData.icons).length) render(); });
     })
     .catch(function (err) {

@@ -357,6 +357,11 @@
 
   /* ---------- section switch (Crafting / Gathering / Disenchant / Flips) ---------- */
   .show-sm { display: none; }
+  .fold-hidden { display: none !important; }
+  .foldable { cursor: pointer; display: flex; align-items: center; gap: 8px; user-select: none; }
+  .foldable::after { content: ""; margin-left: auto; width: 8px; height: 8px; flex: none; border-right: 2px solid var(--gold); border-bottom: 2px solid var(--gold); transform: rotate(45deg) translate(-2px, -2px); transition: transform 0.15s; }
+  .foldable.folded::after { transform: rotate(-45deg); }
+  .foldable:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 4px; }
   label.have { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 0.78rem; color: var(--muted); cursor: pointer; white-space: nowrap; }
   .sections { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin: 18px 0 0; }
   @media (max-width: 1000px) { .sections { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
