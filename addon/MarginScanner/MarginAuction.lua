@@ -856,9 +856,9 @@ local function hookList(list)
   end
 end
 
--- ---------------------------------------------------------------- normal price on item tooltips at the auction house
+-- ---------------------------------------------------------------- normal price on item tooltips (anywhere: bags, loot, links)
 local function tooltipLine(tooltip)
-  if not on() or not (AuctionHouseFrame and AuctionHouseFrame:IsShown()) or not tooltip.GetItem then return end
+  if not on() or not tooltip.GetItem then return end
   local _, link = tooltip:GetItem()
   local itemId = link and tonumber(link:match("item:(%d+)"))
   local normal = itemId and MA.normal(itemId)
@@ -868,6 +868,7 @@ local function tooltipLine(tooltip)
     tooltip:Show()
   end
 end
+MA.tooltipLine = tooltipLine   -- for tests
 if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
   TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tt)
     if tt == GameTooltip then pcall(tooltipLine, tt) end

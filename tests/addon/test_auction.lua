@@ -60,5 +60,13 @@ check("Next puts it in the sell box", loaded and loaded.bag == 0 and loaded.slot
 PANEL.bagSkip.scripts.OnClick(PANEL.bagSkip)
 check("Skip moves past it", MarginAuction.bags.current == nil and tostring(PANEL.bags.body.text):find("everything worth posting") ~= nil, PANEL.bags.body.text)
 SELL:Hide()
+-- the "usually" line shows on item tooltips anywhere, not only at the auction house
+AuctionHouseFrame:Hide()
+local lines = {}
+local tip = { GetItem = function() return "Thorium Ore", "|Hitem:10620::|h" end,
+  AddDoubleLine = function(_, l, r) lines[#lines + 1] = l .. " " .. r end, Show = function() end }
+MarginAuction.tooltipLine(tip)
+check("tooltip line away from the auction house", lines[1] and lines[1]:find("usually") ~= nil, lines[1])
+AuctionHouseFrame:Show()
 check("no errors", MarginAuction.lastError == nil, MarginAuction.lastError)
 done()
