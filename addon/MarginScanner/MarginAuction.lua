@@ -46,7 +46,7 @@ local function myHouse()
 end
 
 -- Normal price (copper, each) of an item at a house, from the price file (read per house when first needed),
--- and how solid it is: "solid" (5+ days of prices, often listed), "fair" (marked "f" in the file: little
+-- and how solid it is: "solid" (several days of prices and often listed; the days are set in update_data.py), "fair" (marked "f" in the file: little
 -- history or few listed) or "rough" (no normal price, only today's price).
 local normals, fairs = {}, {}
 function MA.normal(itemId, house)
@@ -74,7 +74,7 @@ function MA.normal(itemId, house)
 end
 
 local SURE = {
-  solid = "|cff8cc084Solid:|r |cffaaa48f5+ days of prices, often listed|r",
+  solid = "|cff8cc084Solid:|r |cffaaa48fa steady price history, often listed|r",
   fair = "|cffe3a35aFair:|r |cffaaa48flittle history or few listed|r",
   rough = "|cffd9776bRough:|r |cffaaa48frarely listed, check the auction house|r",
 }
