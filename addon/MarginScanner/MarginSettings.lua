@@ -328,9 +328,15 @@ function MS.refresh()
   if MarginHome and MarginHome.refresh then quiet(MarginHome.refresh) end
 end
 
-function MS.open()
+-- anchor (optional): a window to open beside, top edges level (the home window's ALL SETTINGS does this).
+function MS.open(anchor)
   if not gdb() then return end
   win = win or build()
+  if anchor and anchor.IsShown and anchor:IsShown() then
+    win:ClearAllPoints()
+    win:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 10, 0)
+    if win.SetClampedToScreen then win:SetClampedToScreen(true) end
+  end
   win:Show()
   if win.Raise then win:Raise() end
   MS.refresh()

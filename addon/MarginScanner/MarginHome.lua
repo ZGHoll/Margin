@@ -209,7 +209,7 @@ local function buildSettings(parent)
   t.all.text:SetPoint("RIGHT")
   t.all.text:SetJustifyH("RIGHT")
   t.all.text:SetText("ALL SETTINGS >")
-  t.all:SetScript("OnClick", function() if MarginSettings then MarginSettings.open() end end)
+  t.all:SetScript("OnClick", function() if MarginSettings then MarginSettings.open(frame) end end)
   t.all:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 1, 1) end)
   t.all:SetScript("OnLeave", function(self) self.text:SetTextColor(GOLD[1], GOLD[2], GOLD[3]) end)
   t.switches = {}
