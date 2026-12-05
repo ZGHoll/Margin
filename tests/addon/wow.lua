@@ -12,8 +12,12 @@ tinsert = table.insert
 unpack = table.unpack
 CHAT = {}
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) CHAT[#CHAT+1] = m print("CHAT: " .. m) end }
+ALLOBJS = {}
+COLOR_LOG = nil   -- a test sets this to a table to record every colour the addon sets: { method, r, g, b }
+local COLOR_METHODS = { SetBackdropColor = true, SetBackdropBorderColor = true, SetColorTexture = true, SetTextColor = true }
 local function obj()
   local o = { shown = false, text = "" }
+  ALLOBJS[#ALLOBJS + 1] = o
   return setmetatable(o, { __index = function(t, k)
     if k == "Show" then return function(s) s.shown = true local sc = rawget(s, "scripts") if sc and sc.OnShow then sc.OnShow(s) end end end
     if k == "Hide" then return function(s) s.shown = false end end
@@ -28,7 +32,8 @@ local function obj()
     if k == "GetStringWidth" or k == "GetWidth" or k == "GetHeight" then return function() return 140 end end
     if k == "SetShown" then return function(s, v) s.shown = v and true or false end end
     if k == "SetRotation" then return function(s, r) s.rotation = r end end
-    if k == "SetVertexColor" then return function(s, r, g, b, a) s.color = {r, g, b, a} end end
+    if k == "SetVertexColor" then return function(s, r, g, b, a) s.color = {r, g, b, a} if COLOR_LOG then COLOR_LOG[#COLOR_LOG + 1] = { k, r, g, b } end end end
+    if COLOR_METHODS[k] then return function(s, r, g, b) if COLOR_LOG then COLOR_LOG[#COLOR_LOG + 1] = { k, r, g, b } end end end
     if k == "SetPoint" then return function(s, ...) s.point = {...} end end
     if k == "CreateLine" then return function() return obj() end end
     if k == "GetFrameLevel" then return function() return 1 end end

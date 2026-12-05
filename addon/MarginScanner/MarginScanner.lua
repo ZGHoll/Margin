@@ -24,7 +24,7 @@ local newCount, lastProgress, lastAnswerAt, skipped = 0, 0, 0, 0
 local quiet = false   -- automatic scans after a patch only report when they finish
 
 local function say(msg)
-  DEFAULT_CHAT_FRAME:AddMessage("|cffd6b26aMargin Tools|r: " .. msg)
+  DEFAULT_CHAT_FRAME:AddMessage((MarginUI.S.gold .. "Margin Tools|r: ") .. msg)
 end
 
 local function setupDB()
@@ -146,7 +146,7 @@ local function recipeStep()
     recipeRunning = false
     local skills = 0
     for _ in pairs(MarginScannerDB.skills) do skills = skills + 1 end
-    say(string.format("recipe items read: skill levels found for %d of %d%s. %d recipe skill levels saved in total. Type |cffd6b26a/reload|r to save them.",
+    say(string.format(("recipe items read: skill levels found for %d of %d%s. %d recipe skill levels saved in total. Type " .. MarginUI.S.gold .. "/reload|r to save them."),
       recipeStats.found, recipeStats.total,
       recipeStats.pending > 0 and string.format(" (%d still loading; run /margin recipes again to retry them)", recipeStats.pending) or "",
       skills))
@@ -208,9 +208,9 @@ local function recordTrainer()
     end
   end
   if profession then
-    say(string.format("recorded %d %s recipes from this trainer. Type |cffd6b26a/reload|r later to save them.", saved, profession))
+    say(string.format(("recorded %d %s recipes from this trainer. Type " .. MarginUI.S.gold .. "/reload|r later to save them."), saved, profession))
   elseif MarginScannerDB.debug then
-    say(string.format("debug: this trainer lists %d entries, none with a profession skill requirement. Type |cffd6b26a/margin trainer|r for details.", GetNumTrainerServices() or 0))
+    say(string.format(("debug: this trainer lists %d entries, none with a profession skill requirement. Type " .. MarginUI.S.gold .. "/margin trainer|r for details."), GetNumTrainerServices() or 0))
   end
 end
 
@@ -384,7 +384,7 @@ local function finish(reason)
   if #recipeQueue > 0 then
     startRecipePass(false)   -- it says when to /reload once the recipe items are read
   else
-    say("Now type |cffd6b26a/reload|r (or log out) so WoW writes the file, then upload it to Margin.")
+    say(("Now type " .. MarginUI.S.gold .. "/reload|r (or log out) so WoW writes the file, then upload it to Margin."))
   end
 end
 
@@ -447,7 +447,8 @@ end
 -- ---- welcome window: what the addon does, how and why. Shown at login once per version, or with /margin about.
 local WELCOME_VERSION = "1.4.3"
 local GOLD = "|cffd6b26a"
-local WELCOME_TEXT = table.concat({
+MarginUI.onTheme(function(S) GOLD = S.gold end)   -- colour theme
+local function welcomeText() return table.concat({
   GOLD .. "Farm routes|r",
   "Type /margin route for a herb or ore route through the zone you're in. A gold arrow leads you from one patch of nodes to the next, the route shows on your minimap and world map, and the gold window compares your gold per hour with the route's. No other addons needed. /margin arrow off hides the floating arrow.",
   "",
@@ -472,8 +473,8 @@ local WELCOME_TEXT = table.concat({
   GOLD .. "Why it helps|r",
   "Blizzard's web data gets some vendor prices wrong for WoW Forever. Upload your file and Margin's crafting and flip lists use real in-game numbers, for you and everyone else.",
   "",
-  "|cff9ba2b8Your file: World of Warcraft\\_forever_\\WTF\\Account\\<account>\\SavedVariables\\MarginScanner.lua|r",
-}, "\n")
+  (MarginUI.S.grey .. "Your file: World of Warcraft\\_forever_\\WTF\\Account\\<account>\\SavedVariables\\MarginScanner.lua|r"),
+}, "\n") end   -- built when shown, so it uses your colour theme
 MARGIN_TITLE_FONT = "Interface\\AddOns\\MarginScanner\\Fonts\\Cinzel-Margin.ttf"   -- Cinzel (SIL OFL), trimmed; titles only
 MARGIN_SITE = MARGIN_SITE or "margintools.app"   -- the site address, in one place (also used by MarginGold.lua)
 local UPLOAD_ADDRESS = MARGIN_SITE .. "/upload.html"
@@ -511,7 +512,7 @@ local function buildWelcome()
   body:SetJustifyH("LEFT")
   body:SetJustifyV("TOP")
   if body.SetSpacing then body:SetSpacing(2) end
-  body:SetText(WELCOME_TEXT)
+  body:SetText(welcomeText())
 
   local label = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   label:SetPoint("TOPLEFT", body, "BOTTOMLEFT", 0, -16)
@@ -726,7 +727,7 @@ SlashCmdList.MARGINSCANNER = function(msg)
     say("saved items cleared.")
   else
     -- /margin help: the everyday commands, one per line. /margin help all: the rest.
-    local C, G = "|cffd6b26a", "|cffaaa48f"
+    local C, G = (MarginUI.S.gold), (MarginUI.S.warm)
     local function line(c, what) DEFAULT_CHAT_FRAME:AddMessage("   " .. C .. c .. "|r  " .. G .. what .. "|r") end
     say("commands:")
     line("/margin", "home screen")
@@ -734,6 +735,7 @@ SlashCmdList.MARGINSCANNER = function(msg)
     line("/margin route", "farm route for this zone")
     line("/margin house", "choose your auction house")
     line("/margin settings", "all settings in one window")
+    line("/margin theme margin|graphite", "color theme (after /reload)")
     line("/margin runs", "your dungeon runs")
     line("/margin ledger", "your gold this week, by where it came from")
     line("/margin list", "paste a shopping list from margintools.app")

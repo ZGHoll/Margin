@@ -63,10 +63,10 @@ local function build()
   b:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
   b:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-    GameTooltip:AddLine("Margin Tools", 0.84, 0.70, 0.42)
+    GameTooltip:AddLine("Margin Tools", MarginUI.rgb("gold"))
     GameTooltip:AddLine("Left-click: home screen", 1, 1, 1)
     GameTooltip:AddLine("Right-click: gold per hour window", 1, 1, 1)
-    GameTooltip:AddLine("Drag to move · /margin minimap off to hide", 0.61, 0.64, 0.72)
+    GameTooltip:AddLine("Drag to move · /margin minimap off to hide", MarginUI.rgb("grey"))
     GameTooltip:Show()
   end)
   b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -91,7 +91,7 @@ function MM.command(rest)
   local d = db()
   if d and (v == "on" or v == "off") then d.minimap = v == "on" end
   MM.refresh()
-  DEFAULT_CHAT_FRAME:AddMessage("|cffd6b26aMargin Tools|r: minimap button " ..
+  DEFAULT_CHAT_FRAME:AddMessage((MarginUI.S.gold .. "Margin Tools|r: minimap button ") ..
     ((d and d.minimap == false) and "OFF" or "ON") .. ". /margin minimap on|off")
 end
 

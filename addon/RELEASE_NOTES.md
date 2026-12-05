@@ -1,3 +1,7 @@
+## Margin Tools 1.7.0
+
+- **Themes.** Prefer black and gray to navy and gold? Settings > General > Theme: **Graphite** (or `/margin theme graphite`), then `/reload`. Every Margin window changes; profit and loss stay green and red, item qualities keep their colors, and the sparkle on herb and ore nodes stays gold. margintools.app has the same Graphite look (the Theme button at the top).
+
 ## Margin Tools 1.6.1
 
 - **Your auctions** on the home screen: how many auctions this character has listed, how many were undercut at your last look, and the gold from sales waiting in the mail, with when Margin last saw them (it can only see your auctions at the auction house and mailbox).

@@ -6,8 +6,9 @@
 local MP = {}
 MarginProfession = MP
 
-local GOLD = { 0.84, 0.70, 0.42 }
+local GOLD = MarginUI.C.gold
 local GOLDC, GREYC, GREENC = "|cffd6b26a", "|cff9d9d9d", "|cff6bd978"
+MarginUI.onTheme(function(S) GOLDC = S.gold end)   -- colour theme
 local PANEL_W, PAD, ROW_H, MAX_ROWS = 290, 12, 16, 8
 
 local function say(t) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. t) end
@@ -241,12 +242,12 @@ local function build(which)
   local bg = p:CreateTexture(nil, "BORDER")
   bg:SetPoint("TOPLEFT", 1, -1)
   bg:SetPoint("BOTTOMRIGHT", -1, 1)
-  bg:SetColorTexture(0.06, 0.09, 0.16, 0.97)
-  if MarginUI and MarginUI.roundTexture(edge, 6, GOLD[1], GOLD[2], GOLD[3], 1) then MarginUI.roundTexture(bg, 6, 0.06, 0.09, 0.16, 0.97) end
+  bg:SetColorTexture(MarginUI.rgb("navy2", 0.97))
+  if MarginUI and MarginUI.roundTexture(edge, 6, GOLD[1], GOLD[2], GOLD[3], 1) then MarginUI.roundTexture(bg, 6, MarginUI.rgb("navy2", 0.97)) end
   p.title = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   if MARGIN_TITLE_FONT then p.title:SetFont(MARGIN_TITLE_FONT, 9, "") end
   p.title:SetPoint("TOPLEFT", PAD, -9)
-  p.title:SetTextColor(0.73, 0.60, 0.36)
+  p.title:SetTextColor(MarginUI.rgb("goldDim"))
   p.title:SetText("MARGIN TOOLS \194\183 SHOPPING LIST")
   p.name = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   p.name:SetPoint("TOPLEFT", p.title, "BOTTOMLEFT", 0, -6)
@@ -341,13 +342,13 @@ local function readyBox(which)
   b:SetHeight(50)
   if b.SetBackdrop then
     b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    b:SetBackdropColor(0.06, 0.09, 0.16, 0.97)
+    b:SetBackdropColor(MarginUI.rgb("navy2", 0.97))
     b:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 0.95)
   end
   if MarginUI then MarginUI.round(b, 6) end
   b.title = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   if MARGIN_TITLE_FONT then b.title:SetFont(MARGIN_TITLE_FONT, 9, "") end
-  b.title:SetTextColor(0.73, 0.60, 0.36)
+  b.title:SetTextColor(MarginUI.rgb("goldDim"))
   b.title:SetPoint("TOPLEFT", PAD, -8)
   b.name = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   b.name:SetPoint("TOPLEFT", b.title, "BOTTOMLEFT", 0, -4)

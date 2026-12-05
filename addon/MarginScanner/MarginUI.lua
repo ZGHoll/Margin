@@ -6,9 +6,73 @@
 --   MarginUI.place(frame, key)    windows remember where you put them
 --   MarginUI.fade(frame)          a 0.1 s fade-in when a window opens (Settings > General)
 --   MarginUI.timed(name, fn, ...) runs fn and adds its time to /margin perf
+--   MarginUI.C / MarginUI.S       the colour theme (Margin navy and gold, or Graphite); see "themes" below
 MarginUI = MarginUI or {}
 local UI = MarginUI
-local GOLD = { 0.84, 0.70, 0.42 }
+
+-- ---------------------------------------------------------------- themes
+-- Every Margin colour comes from here (the gold sparkle on herb and ore nodes stays gold in every theme). The tables in UI.C are shared: other files keep a reference
+-- (local GOLD = MarginUI.C.gold) and the theme is copied into them in place when your settings load, before any
+-- window is built. Colour codes for text (UI.S) are strings, so files that use them register with UI.onTheme.
+-- A theme change takes a /reload. Green and red (profit, loss) and item quality colours never change.
+UI.THEMES = {
+  margin = {
+    name = "Margin",
+    gold = { 0.84, 0.70, 0.42 }, goldHi = { 0.95, 0.86, 0.60 }, goldDim = { 0.73, 0.60, 0.36 }, goldFill = { 0.88, 0.72, 0.40 },
+    navy = { 0.055, 0.082, 0.137 }, navy2 = { 0.06, 0.09, 0.16 }, navy3 = { 0.05, 0.08, 0.14 },
+    line = { 0.17, 0.23, 0.36 }, grey = { 0.61, 0.64, 0.72 }, onGold = { 0.06, 0.04, 0.01 },
+    gradTop = { 0.95, 0.83, 0.52 }, gradBottom = { 0.78, 0.60, 0.28 }, btn = { 0.10, 0.14, 0.22 }, bar = { 0.11, 0.15, 0.25 },
+    S = { gold = "|cffd6b26a", goldHi = "|cfff3dc9a", grey = "|cff9ba2b8", warm = "|cffaaa48f", text = "|cffebe8df", soft = "|cffc7c7cf" },
+  },
+  graphite = {
+    name = "Graphite",
+    gold = { 0.80, 0.80, 0.80 }, goldHi = { 0.94, 0.94, 0.94 }, goldDim = { 0.66, 0.66, 0.66 }, goldFill = { 0.82, 0.82, 0.82 },
+    navy = { 0.078, 0.078, 0.078 }, navy2 = { 0.09, 0.09, 0.09 }, navy3 = { 0.07, 0.07, 0.07 },
+    line = { 0.22, 0.22, 0.22 }, grey = { 0.63, 0.63, 0.63 }, onGold = { 0.07, 0.07, 0.07 },
+    gradTop = { 0.92, 0.92, 0.92 }, gradBottom = { 0.68, 0.68, 0.68 }, btn = { 0.15, 0.15, 0.15 }, bar = { 0.18, 0.18, 0.18 },
+    S = { gold = "|cffd0d0d0", goldHi = "|cfff0f0f0", grey = "|cffa2a2a2", warm = "|cffb0b0b0", text = "|cffe8e8e8", soft = "|cffc8c8c8" },
+  },
+}
+UI.THEME_ORDER = { "margin", "graphite" }
+UI.C, UI.S = {}, {}
+local themeName, themeFns = "margin", {}
+local function copyTheme(name)
+  local t = UI.THEMES[name] or UI.THEMES.margin
+  for k, v in pairs(t) do
+    if type(v) == "table" and k ~= "S" then
+      UI.C[k] = UI.C[k] or {}
+      UI.C[k][1], UI.C[k][2], UI.C[k][3] = v[1], v[2], v[3]
+    end
+  end
+  for k, v in pairs(t.S) do UI.S[k] = v end
+end
+copyTheme("margin")
+-- r, g, b (and a, when given) of a theme colour, for SetBackdropColor(MarginUI.rgb("navy", 0.97)) and the like.
+function UI.rgb(key, a)
+  local c = UI.C[key] or UI.C.gold
+  return c[1], c[2], c[3], a
+end
+-- fn(S) runs now and again whenever the theme is applied: for files that keep colour codes in locals.
+function UI.onTheme(fn)
+  themeFns[#themeFns + 1] = fn
+  pcall(fn, UI.S)
+end
+function UI.applyTheme(name)
+  themeName = UI.THEMES[name] and name or "margin"
+  copyTheme(themeName)
+  for _, fn in ipairs(themeFns) do pcall(fn, UI.S) end
+end
+function UI.themeName() return themeName end
+-- The theme saved in your settings, applied as soon as they load (before Margin builds any window).
+local themeEv = CreateFrame("Frame")
+themeEv:RegisterEvent("ADDON_LOADED")
+themeEv:SetScript("OnEvent", function(self, _, addon)
+  if addon ~= "MarginScanner" then return end
+  self:UnregisterEvent("ADDON_LOADED")
+  local g = type(MarginScannerDB) == "table" and type(MarginScannerDB.gold) == "table" and MarginScannerDB.gold
+  if g and g.theme and g.theme ~= "margin" then UI.applyTheme(g.theme) end
+end)
+local GOLD = UI.C.gold
 
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
 
@@ -221,8 +285,8 @@ function UI.round(f, radius)
   local probe = f:CreateTexture(nil, "BACKGROUND", nil, -8)
   if not sliceable(probe) then probe:Hide() return end
   radius = radius or (((f:GetHeight() or 0) > 0 and (f:GetHeight() or 0) <= 26) and 4 or 6)
-  local br, bg_, bb, ba = 0.055, 0.082, 0.137, 0.97
-  local er, eg, eb, ea = 0.84, 0.70, 0.42, 0.95
+  local br, bg_, bb, ba = UI.rgb("navy", 0.97)
+  local er, eg, eb, ea = UI.rgb("gold", 0.95)
   if f.GetBackdropColor then local r, g, b, a = f:GetBackdropColor() if r then br, bg_, bb, ba = r, g, b, a end end
   if f.GetBackdropBorderColor then local r, g, b, a = f:GetBackdropBorderColor() if r then er, eg, eb, ea = r, g, b, a end end
   if f.SetBackdrop then f:SetBackdrop(nil) end

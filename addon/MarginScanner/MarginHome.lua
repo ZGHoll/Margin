@@ -6,10 +6,11 @@ local HOME = {}
 local picking = false        -- the banner shows the house picker (after "Change house" or /margin house)
 MarginHome = HOME
 
-local GOLD = { 0.84, 0.70, 0.42 }
-local GREY = { 0.61, 0.64, 0.72 }
+local GOLD = MarginUI.C.gold
+local GREY = MarginUI.C.grey
 local GREEN = { 0.42, 0.85, 0.47 }
 local GOLDC, GREYC, WHITEC, GREENC = "|cffd6b26a", "|cff9ba2b8", "|cffffffff", "|cff6bd978"
+MarginUI.onTheme(function(S) GOLDC = S.gold GREYC = S.grey end)   -- colour theme
 local W, TILE_W, TILE_H, PAD = 560, 268, 132, 8
 local BEST_H = 86                    -- the "Today's best" banner across the top
 local TOP = 44 + BEST_H + PAD        -- where the tiles start
@@ -346,7 +347,7 @@ local function bestChatLine()
   local d = gdb()
   if not d or d.bestChat == false then return end
   if not d.house then
-    say("pick your auction house so prices match yours: type |cffd6b26a/margin|r and click it at the top.")
+    say(("pick your auction house so prices match yours: type " .. MarginUI.S.gold .. "/margin|r and click it at the top."))
     return
   end
   local best = bestFor()
@@ -365,7 +366,7 @@ local function bestChatLine()
   local label = (G().houseLabel() or ""):gsub(" %(.-%)$", "")
   local age = G().priceAgeDays and G().priceAgeDays()
   local old = age and age > 3 and (" |cffe0a060Prices are " .. age .. " days old: update Margin Tools in CurseForge.|r") or ""
-  say("today's best at " .. label .. ": " .. table.concat(bits, " · ") .. ". |cffd6b26a/margin|r for more." .. old)
+  say("today's best at " .. label .. ": " .. table.concat(bits, " · ") .. (". " .. MarginUI.S.gold .. "/margin|r for more.") .. old)
 end
 
 local loginEv = CreateFrame("Frame")
@@ -605,7 +606,7 @@ local function build()
   f:RegisterForDrag("LeftButton")
   f:SetScript("OnDragStart", f.StartMoving)
   f:SetScript("OnDragStop", f.StopMovingOrSizing)
-  backdrop(f, { 0.055, 0.082, 0.137, 0.97 }, { GOLD[1], GOLD[2], GOLD[3], 0.95 })
+  backdrop(f, { MarginUI.C.navy[1], MarginUI.C.navy[2], MarginUI.C.navy[3], 0.97 }, { GOLD[1], GOLD[2], GOLD[3], 0.95 })
   f.title = fontString(f, "GameFontNormalLarge")
   titleFont(f.title, 16)
   f.title:SetPoint("TOPLEFT", 12, -12)
@@ -626,7 +627,7 @@ local function build()
   f.chip:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
     GameTooltip:SetText("Your auction house")
-    GameTooltip:AddLine("Margin Tools prices everything at this house. Click to change it.", 0.61, 0.64, 0.72, true)
+    GameTooltip:AddLine("Margin Tools prices everything at this house. Click to change it.", MarginUI.C.grey[1], MarginUI.C.grey[2], MarginUI.C.grey[3], true)
     GameTooltip:Show()
   end)
   f.chip:HookScript("OnLeave", function() GameTooltip:Hide() end)
@@ -716,7 +717,7 @@ local function showCode(all)
     f:SetScript("OnDragStart", f.StartMoving)
     f:SetScript("OnDragStop", f.StopMovingOrSizing)
     if MarginUI then MarginUI.place(f, "upload") end
-    backdrop(f, { 0.055, 0.082, 0.137, 0.97 }, { GOLD[1], GOLD[2], GOLD[3], 0.95 })
+    backdrop(f, { MarginUI.C.navy[1], MarginUI.C.navy[2], MarginUI.C.navy[3], 0.97 }, { GOLD[1], GOLD[2], GOLD[3], 0.95 })
     f.title = fontString(f, "GameFontNormalSmall")
     titleFont(f.title, 11)
     f.title:SetPoint("TOPLEFT", 10, -9)

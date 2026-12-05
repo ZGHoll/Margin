@@ -10,8 +10,9 @@ local MA = {}
 MarginAuction = MA
 
 local MEDIA = "Interface\\AddOns\\MarginScanner\\Media\\"
-local GOLD = { 0.84, 0.70, 0.42 }
+local GOLD = MarginUI.C.gold
 local GOLDC, GREYC, GREENC, ORANGEC = "|cffd6b26a", "|cff9d9d9d", "|cff6bd978", "|cffe0a060"
+MarginUI.onTheme(function(S) GOLDC = S.gold end)   -- colour theme
 local DEAL = 0.75                    -- a listing at or under 75% of normal is a deal (the site's market flips use 25% too)
 local LOW = 0.75                     -- warn when your buyout is under 75% of normal
 
@@ -74,9 +75,9 @@ function MA.normal(itemId, house)
 end
 
 local SURE = {
-  solid = "|cff8cc084Solid:|r |cffaaa48fa steady price history, often listed|r",
-  fair = "|cffe3a35aFair:|r |cffaaa48flittle history or few listed|r",
-  rough = "|cffd9776bRough:|r |cffaaa48frarely listed, check the auction house|r",
+  solid = ("|cff8cc084Solid:|r " .. MarginUI.S.warm .. "a steady price history, often listed|r"),
+  fair = ("|cffe3a35aFair:|r " .. MarginUI.S.warm .. "little history or few listed|r"),
+  rough = ("|cffd9776bRough:|r " .. MarginUI.S.warm .. "rarely listed, check the auction house|r"),
 }
 MA.SURE = SURE
 
@@ -99,30 +100,31 @@ local function goldButton(parent, label, onClick, outline)
   local edge = b:CreateTexture(nil, "BORDER")
   edge:SetPoint("TOPLEFT", -1, 1)
   edge:SetPoint("BOTTOMRIGHT", 1, -1)
-  edge:SetColorTexture(outline and GOLD[1] or 0.95, outline and GOLD[2] or 0.86, outline and GOLD[3] or 0.6, outline and 0.7 or 1)
+  local HI = MarginUI.C.goldHi
+  edge:SetColorTexture(outline and GOLD[1] or HI[1], outline and GOLD[2] or HI[2], outline and GOLD[3] or HI[3], outline and 0.7 or 1)
   local bg = b:CreateTexture(nil, "ARTWORK")
   bg:SetAllPoints()
   if outline then
-    bg:SetColorTexture(0.05, 0.08, 0.14, 1)
+    bg:SetColorTexture(MarginUI.rgb("navy3", 1))
   else
     bg:SetColorTexture(1, 1, 1, 1)
     -- light gold at the top to deep gold at the bottom, like the site's buttons
-    local ok = pcall(function() bg:SetGradient("VERTICAL", CreateColor(0.78, 0.60, 0.28, 1), CreateColor(0.95, 0.83, 0.52, 1)) end)
-    if not ok then bg:SetColorTexture(0.88, 0.72, 0.40, 1) end
+    local ok = pcall(function() bg:SetGradient("VERTICAL", CreateColor(MarginUI.rgb("gradBottom", 1)), CreateColor(MarginUI.rgb("gradTop", 1))) end)
+    if not ok then bg:SetColorTexture(MarginUI.rgb("goldFill", 1)) end
   end
   -- slightly rounded corners (MarginUI): the same colours and gradient on a rounded shape
   if MarginUI and MarginUI.roundTexture(edge, 4) then
-    if outline then edge:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 0.7) else edge:SetVertexColor(0.95, 0.86, 0.6, 1) end
+    if outline then edge:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 0.7) else edge:SetVertexColor(MarginUI.rgb("goldHi", 1)) end
     MarginUI.roundTexture(bg, 4)
-    if outline then bg:SetVertexColor(0.05, 0.08, 0.14, 1)
+    if outline then bg:SetVertexColor(MarginUI.rgb("navy3", 1))
     else
-      local ok = pcall(function() bg:SetGradient("VERTICAL", CreateColor(0.78, 0.60, 0.28, 1), CreateColor(0.95, 0.83, 0.52, 1)) end)
-      if not ok then bg:SetVertexColor(0.88, 0.72, 0.40, 1) end
+      local ok = pcall(function() bg:SetGradient("VERTICAL", CreateColor(MarginUI.rgb("gradBottom", 1)), CreateColor(MarginUI.rgb("gradTop", 1))) end)
+      if not ok then bg:SetVertexColor(MarginUI.rgb("goldFill", 1)) end
     end
   end
   b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   b.text:SetPoint("CENTER", 0, 0)
-  if outline then b.text:SetTextColor(0.95, 0.86, 0.6) else b.text:SetTextColor(0.06, 0.04, 0.01) b.text:SetShadowOffset(0, 0) end
+  if outline then b.text:SetTextColor(MarginUI.rgb("goldHi")) else b.text:SetTextColor(MarginUI.rgb("onGold")) b.text:SetShadowOffset(0, 0) end
   b.SetLabel = function(self, t)
     if self.text:GetText() == t then return end
     self.text:SetText(t)
@@ -147,7 +149,7 @@ local function section(parent, label)
   sct.label = sct:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   sct.label:SetPoint("TOPLEFT", PAD, -9)
   if MARGIN_TITLE_FONT then sct.label:SetFont(MARGIN_TITLE_FONT, 9, "") end
-  sct.label:SetTextColor(0.73, 0.60, 0.36)
+  sct.label:SetTextColor(MarginUI.rgb("goldDim"))
   sct.label:SetText(label)
   sct.body = sct:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   sct.body:SetPoint("TOPLEFT", sct.label, "BOTTOMLEFT", 0, -4)
@@ -174,8 +176,8 @@ local function buildStrip()
   local bg = s:CreateTexture(nil, "BORDER")
   bg:SetPoint("TOPLEFT", 1, -1)
   bg:SetPoint("BOTTOMRIGHT", -1, 1)
-  bg:SetColorTexture(0.06, 0.09, 0.16, 0.97)
-  if MarginUI and MarginUI.roundTexture(edge, 6, GOLD[1], GOLD[2], GOLD[3], 1) then MarginUI.roundTexture(bg, 6, 0.06, 0.09, 0.16, 0.97) end
+  bg:SetColorTexture(MarginUI.rgb("navy2", 0.97))
+  if MarginUI and MarginUI.roundTexture(edge, 6, GOLD[1], GOLD[2], GOLD[3], 1) then MarginUI.roundTexture(bg, 6, MarginUI.rgb("navy2", 0.97)) end
   local icon = s:CreateTexture(nil, "ARTWORK")
   icon:SetTexture(MEDIA .. "Icon")
   icon:SetSize(24, 24)
@@ -183,7 +185,7 @@ local function buildStrip()
   s.title = s:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   s.title:SetPoint("LEFT", icon, "RIGHT", 8, 0)
   if MARGIN_TITLE_FONT then s.title:SetFont(MARGIN_TITLE_FONT, 13, "") end
-  s.title:SetTextColor(0.95, 0.86, 0.6)
+  s.title:SetTextColor(MarginUI.rgb("goldHi"))
   s.title:SetText("MARGIN TOOLS")
   s.house = section(s, "YOUR AUCTION HOUSE")
   s.yes = goldButton(s.house, "Use it", function() MA.useIt() end)
@@ -205,11 +207,11 @@ local function buildStrip()
   s.shopClear.text = s.shopClear:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   s.shopClear.text:SetPoint("RIGHT", s.shopClear, "RIGHT", 0, 0)
   s.shopClear.text:SetText("Clear")
-  s.shopClear.text:SetTextColor(0.73, 0.60, 0.36)
+  s.shopClear.text:SetTextColor(MarginUI.rgb("goldDim"))
   s.shopClear:SetSize(40, 14)
   s.shopClear:SetPoint("TOPRIGHT", s.shop, "TOPRIGHT", -PAD, -7)
-  s.shopClear:SetScript("OnEnter", function(b) b.text:SetTextColor(0.95, 0.86, 0.6) end)
-  s.shopClear:SetScript("OnLeave", function(b) b.text:SetTextColor(0.73, 0.60, 0.36) end)
+  s.shopClear:SetScript("OnEnter", function(b) b.text:SetTextColor(MarginUI.rgb("goldHi")) end)
+  s.shopClear:SetScript("OnLeave", function(b) b.text:SetTextColor(MarginUI.rgb("goldDim")) end)
   s.shopClear:SetScript("OnClick", function() if MarginShop then MarginShop.clear() end end)
   -- The paste window: its own small window pinned under the panel, always there while the auction house is open,
   -- so it's always clear where a list from margintools.app (Send to Margin Tools) goes.
@@ -222,12 +224,12 @@ local function buildStrip()
   local pbg = pw:CreateTexture(nil, "BORDER")
   pbg:SetPoint("TOPLEFT", 1, -1)
   pbg:SetPoint("BOTTOMRIGHT", -1, 1)
-  pbg:SetColorTexture(0.06, 0.09, 0.16, 0.97)
-  if MarginUI and MarginUI.roundTexture(pedge, 6, GOLD[1], GOLD[2], GOLD[3], 1) then MarginUI.roundTexture(pbg, 6, 0.06, 0.09, 0.16, 0.97) end
+  pbg:SetColorTexture(MarginUI.rgb("navy2", 0.97))
+  if MarginUI and MarginUI.roundTexture(pedge, 6, GOLD[1], GOLD[2], GOLD[3], 1) then MarginUI.roundTexture(pbg, 6, MarginUI.rgb("navy2", 0.97)) end
   pw.label = pw:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   pw.label:SetPoint("TOPLEFT", PAD, -9)
   if MARGIN_TITLE_FONT then pw.label:SetFont(MARGIN_TITLE_FONT, 9, "") end
-  pw.label:SetTextColor(0.73, 0.60, 0.36)
+  pw.label:SetTextColor(MarginUI.rgb("goldDim"))
   pw.label:SetText("PASTE A SHOPPING LIST")
   pw.hint = pw:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   pw.hint:SetPoint("TOPLEFT", pw.label, "BOTTOMLEFT", 0, -4)
@@ -300,14 +302,14 @@ local function shopRow(sct, i)
   r.buy:SetHeight(18)
   r.buy:SetPoint("RIGHT", r.f, "RIGHT", 0, 0)
   r.buy.text:SetFontObject(GameFontNormalSmall)
-  r.buy.text:SetTextColor(0.06, 0.04, 0.01)
+  r.buy.text:SetTextColor(MarginUI.rgb("onGold"))
   r.buy.text:SetShadowOffset(0, 0)
   r.buy:SetLabel("Buy ")
   r.buy:SetLabel("Buy")
   r.go = goldButton(r.f, "Search", function() if r.id and MarginShop then MarginShop.click("search", r.id) end end, true)
   r.go:SetHeight(18)
   r.go.text:SetFontObject(GameFontNormalSmall)
-  r.go.text:SetTextColor(0.95, 0.86, 0.6)
+  r.go.text:SetTextColor(MarginUI.rgb("goldHi"))
   r.go:SetLabel("Search ")
   r.go:SetLabel("Search")
   -- the count sits left of the buttons with a clear gap, and the name takes what's left

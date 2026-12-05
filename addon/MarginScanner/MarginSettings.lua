@@ -4,10 +4,10 @@
 MarginSettings = MarginSettings or {}
 local MS = MarginSettings
 
-local GOLD = { 0.84, 0.70, 0.42 }
-local GREY = { 0.61, 0.64, 0.72 }
-local NAVY = { 0.055, 0.082, 0.137 }
-local LINE = { 0.17, 0.23, 0.36 }
+local GOLD = MarginUI.C.gold
+local GREY = MarginUI.C.grey
+local NAVY = MarginUI.C.navy
+local LINE = MarginUI.C.line
 local W, PAD = 316, 14
 
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
@@ -80,6 +80,15 @@ MS.GROUPS = {
       end },
   } },
   { "GENERAL", {
+    { kind = "chips", label = "Theme", hint = "Applies after /reload", options = { { "margin", "Margin" }, { "graphite", "Graphite" } },
+      get = function(d) return d.theme == "graphite" and "graphite" or "margin" end,
+      set = function(d, v)
+        d.theme = v ~= "margin" and v or nil
+        if MarginUI and MarginUI.themeName() ~= v and DEFAULT_CHAT_FRAME then
+          DEFAULT_CHAT_FRAME:AddMessage(MarginUI.S.gold .. "Margin Tools|r: " .. ((MarginUI.THEMES[v] or {}).name or v) ..
+            " theme chosen. Type " .. MarginUI.S.gold .. "/reload|r to see it.")
+        end
+      end },
     { kind = "switch", label = "Minimap button",
       get = function(d) return d.minimap ~= false end,
       set = function(d, v) d.minimap = v quiet(MarginMinimap and MarginMinimap.refresh) end },
@@ -336,7 +345,7 @@ function MS.refresh()
       r.ctl:Show_(v)
     end
   end
-  win.house:SetText("Auction house: |cffd6b26a" .. houseText() .. "|r")
+  win.house:SetText(("Auction house: " .. MarginUI.S.gold) .. houseText() .. "|r")
   if MarginHome and MarginHome.refresh then quiet(MarginHome.refresh) end
 end
 

@@ -20,10 +20,12 @@ local PASSED_YARDS = 20
 local closest                      -- your closest distance so far to the current point
 local TICK = 0.1
 local MEDIA = "Interface\\AddOns\\MarginScanner\\Media\\"
-local GOLD = { 0.84, 0.70, 0.42 }
-local GREY = { 0.61, 0.64, 0.72 }
+local GOLD = MarginUI.C.gold
+local GREY = MarginUI.C.grey
 local GOLDC = "|cffd6b26a"
+MarginUI.onTheme(function(S) GOLDC = S.gold end)   -- colour theme
 local GREYC = "|cff9ba2b8"
+MarginUI.onTheme(function(S) GREYC = S.grey end)   -- colour theme
 local SECTION_HEIGHT = 104
 local atan2 = math.atan2 or math.atan
 local TWO_PI = 2 * math.pi
@@ -266,7 +268,7 @@ local function buildSection(win)
   s.where:SetWidth(196)
   s.where:SetWordWrap(false)
   s.barBg = s:CreateTexture(nil, "BORDER")
-  s.barBg:SetColorTexture(0.11, 0.15, 0.25, 1)
+  s.barBg:SetColorTexture(MarginUI.rgb("bar", 1))
   s.barBg:SetPoint("TOPLEFT", s.where, "BOTTOMLEFT", 0, -6)
   s.barBg:SetSize(196, 4)
   s.bar = s:CreateTexture(nil, "ARTWORK")
@@ -318,7 +320,7 @@ local function buildFloater()
   if p then f:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else f:SetPoint("TOP", UIParent, "TOP", 0, -150) end
   f.glow = f:CreateTexture(nil, "BACKGROUND")
   f.glow:SetTexture(MEDIA .. "Dot")
-  f.glow:SetVertexColor(0.055, 0.082, 0.137, 0.45)
+  f.glow:SetVertexColor(MarginUI.rgb("navy", 0.45))
   f.glow:SetSize(74, 74)
   f.glow:SetPoint("TOP", 0, 2)
   f.arrow = arrowTexture(f, 60)
@@ -624,7 +626,8 @@ local function showPieces()
   drawWorld()
 end
 
-local GOLDC_HERE = "|cfff3dc9a"   -- the arrow's "Here" text
+local GOLDC_HERE = MarginUI.S.goldHi   -- the arrow's "Here" text
+MarginUI.onTheme(function(S) GOLDC_HERE = S.goldHi end)   -- colour theme
 local updating = false   -- MR.update can be reached again from inside itself (advance -> update): once at a time
 local function setT(fs, t) if MarginUI then MarginUI.setText(fs, t) else fs:SetText(t) end end
 local function updateBody()
@@ -660,7 +663,7 @@ local function updateBody()
     end
     s.bar:SetWidth(math.max(196 * (idx - 1) / n, 1))
     local est = estimate(route)
-    setT(s.est, est and est > 0 and ("Route estimate |cffebe8df" .. coins(est) .. "/hr|r") or
+    setT(s.est, est and est > 0 and (("Route estimate " .. MarginUI.S.text) .. coins(est) .. "/hr|r") or
       string.format("About %d nodes/hr · loop %d min", route.nph or 0, math.floor((route.mins or 0) + 0.5)))
     local mine, secs = MarginGold and MarginGold.rate and MarginGold.rate()
     if est and est > 0 and mine and secs and secs >= 300 then
