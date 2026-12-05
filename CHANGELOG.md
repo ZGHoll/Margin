@@ -4,6 +4,8 @@ Margin (formerly Crafter's Ledger) is a free WoW: Forever crafting-profit site b
 Newest changes first. Nothing here is ever deleted; later entries note when something changed again.
 
 ## 4 Dec 2026
+- Margin Tools 1.5.0 (in testing): price accuracy on tooltips (Solid/Fair/Rough, from days of prices and how often listed; the daily price file marks fair prices with "f"), "Cheapest you just saw", and quiet error reports (upload codes carry `e=`; the hourly update keeps addon_errors.json on the addon-errors branch, no names).
+- Margin Tools 1.4.9 released (CurseForge file 10051036).
 - Margin Tools 1.4.9: Sell your bags shows "ABOUT" and ">" instead of two symbols the game fonts don't have.
 - Margin Tools 1.4.8 released (CurseForge file 10050979).
 - Sold per day: every hourly run now counts how many of each crafted item, reagent and gathered item sold at each auction house, and keeps a day-by-day record (28 days, days midnight to midnight Pacific). Crafting rankings get a sortable **Sold/day** column (7-day average), and a recipe's details show a bar for each of the last 14 days for what it makes and its auction reagents. It's an estimate: a listing counts as sold if it left before running out of time, or a stack that shrank sold the difference; cancelled listings can't be told apart. The record is kept in the job's cache and published as sales.json; if the cache is ever lost, the next run takes the history back from the live site.

@@ -35,6 +35,8 @@ if (upSrc.includes("function codeToFile")) {
     check("upload code: carries the house", h && h.house && h.house.ruleset === "1" && h.house.house === "113", JSON.stringify(h && h.house));
     const only = codeToFile("MARGINUP1;v=1.4.8;h=1:113");
     check("upload code: house only, nothing to upload", only && only.text === null && only.house.house === "113");
+    const er = codeToFile("MARGINUP1;v=1.5.0;h=1:113;e=2*1.5.0*1800000000*MarginShop.lua:9: oops~bad*x~1*1.5.0*1800000001*a\"b");
+    check("upload code: errors read, junk dropped", er && er.errors === 1 && er.text.includes('["errors"] = {\n"2|1.5.0|1800000000|MarginShop.lua:9: oops",\n'), er && er.text);
     if (upSrc.includes("skills")) {
       const sk = codeToFile("MARGINUP1;v=1.4.8;h=1:113;p=Tailoring:175,First Aid:225,<b>:1");
       check("upload code: professions read, junk ignored", sk && sk.skills && sk.skills.Tailoring === 175 && sk.skills["First Aid"] === 225 && Object.keys(sk.skills).length === 2, JSON.stringify(sk && sk.skills));

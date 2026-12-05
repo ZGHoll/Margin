@@ -765,7 +765,17 @@ def parse_scan_text(text):
         de[item] = [int(times), got]
         if len(de) >= 3000:
             break
-    return {"items": items, "skills": skills, "ah_seen": seen, "nodes": nodes, "de": de, "runs": parse_runs(text)}
+    # Margin Tools error notes (["errors"] = { "count|version|time|message", ... }): quiet error reports.
+    errors = []
+    start = text.find('["errors"] = {')
+    if start != -1:
+        end = text.find("}", start + 14)
+        for n, ver, when, msg in re.findall(r'"(\d{1,6})\|([\d.]{1,12})\|(\d{1,11})\|([^"|\\]{1,160})"', text[start:end]):
+            errors.append([int(n), ver, int(when), msg.strip()])
+            if len(errors) >= 20:
+                break
+    return {"items": items, "skills": skills, "ah_seen": seen, "nodes": nodes, "de": de, "runs": parse_runs(text),
+            "errors": errors}
 
 
 def parse_runs(text):
@@ -803,6 +813,35 @@ def parse_runs(text):
             if len(runs) >= 500:
                 break
     return runs
+
+
+ERRORS_FILE = CACHE_DIR / "addon_errors.json"   # also kept on the repo's "addon-errors" branch by the hourly workflow
+
+
+def build_error_report(scans, updated):
+    """Margin Tools errors players' uploads carried (quiet error reports), merged into cache/addon_errors.json:
+    {"updated", "errors": [{"msg", "version", "count", "players", "first", "last"}]}, newest first, 200 at most.
+    Each player counts once per error (their newest upload's count); no player names or IDs are kept."""
+    latest = {}
+    for scan in scans:
+        who = scan.get("who") or scan.get("key")
+        if not scan.get("errors"):
+            continue
+        if who not in latest or scan.get("key", "") > latest[who].get("key", ""):
+            latest[who] = scan
+    found = {}
+    for scan in latest.values():
+        for n, ver, when, msg in scan.get("errors") or []:
+            e = found.setdefault((ver, msg), {"msg": msg, "version": ver, "count": 0, "players": 0, "first": when, "last": when})
+            e["count"] += int(n)
+            e["players"] += 1
+            e["first"], e["last"] = min(e["first"], when), max(e["last"], when)
+    report = sorted(found.values(), key=lambda e: e["last"], reverse=True)[:200]
+    old = load_json(ERRORS_FILE, {}) or {}
+    if report == old.get("errors"):
+        return
+    save_json(ERRORS_FILE, {"updated": updated, "errors": report})
+    print(f"Addon error reports: {len(report)} different errors from {len(latest)} players.")
 
 
 def build_verified(scans, updated):
@@ -1749,10 +1788,13 @@ def build_addon_prices(results, ruleset_names, gather, updated):
         typical, count, first, avg = entry[0], entry[1], entry[2], entry[3]
         if count < 24 or now_t - first < 2 * 86400 or avg < 2 or typical < 100:
             continue
-        per.setdefault(house, []).append((avg * typical, item, int(round(typical))))
+        # How solid the price is, shown on the addon's tooltips: a week or more of prices with 5+ listings on average
+        # is solid; less is fair (written as "copper" + "f"). Items with no normal price at all are rough.
+        solid = now_t - first >= 7 * 86400 and avg >= 5
+        per.setdefault(house, []).append((avg * typical, item, int(round(typical)), solid))
     for house, rows in per.items():
         rows.sort(reverse=True)
-        normal[house] = {item: copper for _, item, copper in rows[:6000]}
+        normal[house] = {item: (copper if solid else f"{copper}f") for _, item, copper, solid in rows[:6000]}
     # Auction ID fingerprints: an auction ID belongs to one house only, so listings of busy items let the addon
     # recognise a player's house when they look at those items at the auction house (WoW Forever has the modern
     # auction house, which shows addons each listing's auction ID). Cheap listings are bought or undercut within the
@@ -2236,6 +2278,10 @@ def main():
         build_verified(UPLOADED["scans"], data["updated"])
     except Exception as err:  # "Verified on Forever" is an extra
         print(f"WARNING: verified data skipped: {err}", file=sys.stderr)
+    try:
+        build_error_report(UPLOADED["scans"], data["updated"])
+    except Exception as err:  # error reports are an extra
+        print(f"WARNING: addon error reports skipped: {err}", file=sys.stderr)
     global ADDON_LISTINGS, ADDON_VENDOR
     ADDON_LISTINGS = listings
     ADDON_VENDOR = {int(k): max(1, round(v * COPPER_PER_GOLD)) for k, v in vendor.items() if v and v > 0}   # copper each

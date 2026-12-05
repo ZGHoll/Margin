@@ -24,6 +24,12 @@ def lua_string(text):
     return '"' + str(text).replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ") + '"'
 
 
+def normal_cell(v):
+    """A normal price in copper; "123f" marks a fair (thinner) price, plain numbers are solid."""
+    text = str(v)
+    return f"{int(text[:-1])}f" if text.endswith("f") else str(int(float(text)))
+
+
 def to_lua(data):
     date = str(data.get("updated") or "")[:10]
     lines = ["-- Margin Tools price file, made by Margin (margintools.app). Do not edit: each release replaces it.",
@@ -62,7 +68,7 @@ def to_lua(data):
     # numbers would make the file slower to load and could hit Lua's limit on constants in one file.
     lines.append("  normal = {")
     for key, row in sorted((data.get("normal") or {}).items()):
-        cells = ",".join(f"{int(i)}:{int(v)}" for i, v in sorted(row.items(), key=lambda kv: int(kv[0])))
+        cells = ",".join(f"{int(i)}:{normal_cell(v)}" for i, v in sorted(row.items(), key=lambda kv: int(kv[0])))
         lines.append(f"    [{lua_string(key)}] = \"{cells}\",")
     lines.append("  },")
     # Recent auction IDs per house: seeing one of them at the auction house tells the addon which house is yours.

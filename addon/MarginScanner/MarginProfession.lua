@@ -41,7 +41,7 @@ local function vendorPrice(id)
 end
 local function soldByVendor(id) return vendorPrice(id) ~= nil end
 MP.vendorPrice = vendorPrice
-local function normal(id) return MarginAuction and MarginAuction.normal and MarginAuction.normal(id) end
+local function normal(id) return MarginAuction and MarginAuction.normal and (MarginAuction.normal(id)) end
 
 -- The selected recipe: { name, made = item ID or nil, reagents = { {id, qty, name, have, vendor}, ... } }
 -- A recipe of the newer window: the selected one, or recipe rid (for "best you can make").
@@ -273,7 +273,7 @@ local function build(which)
     if elapsed < 0.25 then return end
     elapsed = 0
     local ok, err = pcall(MP.refresh, which)
-    if not ok then MP.lastError = err end
+    if not ok then MP.lastError = err if MarginErrors then pcall(MarginErrors.note, err) end end
   end)
   panels[which] = p
   return p
@@ -392,7 +392,7 @@ ev:SetScript("OnEvent", function(_, event, name)
   if event == "ADDON_LOADED" and name ~= "Blizzard_TradeSkillUI" and name ~= "Blizzard_CraftUI" and name ~= "Blizzard_Professions" then return end
   for which in pairs(APIS) do
     local ok, err = pcall(build, which)
-    if not ok then MP.lastError = err end
+    if not ok then MP.lastError = err if MarginErrors then pcall(MarginErrors.note, err) end end
     if panels[which] then
       state[which].added, state[which].sig = nil, nil
       pcall(MP.refresh, which)

@@ -2,7 +2,7 @@
 ## Title: Margin Tools
 ## Notes: Gold per hour while you farm, at real auction prices, farm routes with a gold arrow, disenchant values on tooltips, and the scanner that feeds Margin (margintools.app). Type /margin.
 ## Author: Suln
-## Version: 1.4.9
+## Version: 1.5.0
 ## SavedVariables: MarginScannerDB
 ## OptionalDeps: TomTom
 ## X-Website: https://margintools.app
@@ -10,6 +10,7 @@
 ## X-Category: Auction & Economy
 
 MarginScanner.lua
+MarginErrors.lua
 Prices.lua
 Routes.lua
 MarginGold.lua

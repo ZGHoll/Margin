@@ -6,7 +6,7 @@ on:
   workflow_dispatch:           # lets you run it by hand from the Actions tab
 
 permissions:
-  contents: read
+  contents: write   # only to keep addon error reports on the "addon-errors" branch (never main)
   pages: write
   id-token: write
 
@@ -43,6 +43,27 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+
+      # Quiet error reports: Margin Tools errors from players' uploads (no names), kept as addon_errors.json on the
+      # separate "addon-errors" branch whenever they change. Last step, so switching branches can't touch the site.
+      - name: Keep addon error reports (addon-errors branch)
+        if: ${{ hashFiles('cache/addon_errors.json') != '' }}
+        continue-on-error: true
+        run: |
+          cp cache/addon_errors.json /tmp/addon_errors.json
+          if git fetch -q origin addon-errors 2>/dev/null; then
+            if git show FETCH_HEAD:addon_errors.json 2>/dev/null | cmp -s - /tmp/addon_errors.json; then echo "No new error reports."; exit 0; fi
+            git checkout -q -B addon-errors FETCH_HEAD
+          else
+            git checkout -q --orphan addon-errors
+            git rm -rqf --cached .
+          fi
+          cp /tmp/addon_errors.json addon_errors.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add addon_errors.json
+          git commit -qm "Addon error reports"
+          git push -q origin addon-errors
 
   deploy:
     needs: build

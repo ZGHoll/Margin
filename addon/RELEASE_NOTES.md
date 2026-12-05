@@ -1,3 +1,9 @@
+## Margin Tools 1.5.0
+
+- **How solid is that price?** Item tooltips now say **Solid** (a week or more of prices, often listed), **Fair** (little history or few listed) or **Rough** (rarely listed: "around" a price, check the auction house).
+- **Cheapest you just saw.** For 15 minutes after you look at an item at the auction house, its tooltip shows the cheapest listing you saw. On the Sell tab, the fair price now says when it comes from the listings you just saw.
+- **Quiet error reports.** If Margin Tools hits an error, it notes it quietly (only Margin's own, the last 20, never other addons'). They go along with your next upload code so bugs get fixed without screenshots. `/margin errors` lists them; `/margin errors clear` clears them.
+
 ## Margin Tools 1.4.9
 
 - Fixed: two symbols in **Sell your bags** showed as empty boxes in the game's fonts. The heading now reads "about" and the current item is marked with ">".

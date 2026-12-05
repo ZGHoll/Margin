@@ -45,26 +45,46 @@ local function myHouse()
   return (d and d.house) or (MarginHouse and MarginHouse.detected)
 end
 
--- Normal price (copper, each) of an item at a house, from the price file (read per house when first needed).
-local normals = {}
+-- Normal price (copper, each) of an item at a house, from the price file (read per house when first needed),
+-- and how solid it is: "solid" (a week or more of prices, often listed), "fair" (marked "f" in the file: little
+-- history or few listed) or "rough" (no normal price, only today's price).
+local normals, fairs = {}, {}
 function MA.normal(itemId, house)
   house = house or myHouse()
   if not (itemId and house) then return nil end
   local t = normals[house]
   if not t then
-    t = {}
+    t, fairs[house] = {}, {}
     local text = MarginPrices and MarginPrices.normal and MarginPrices.normal[house]
     if type(text) == "string" then
-      for id, c in text:gmatch("(%d+):(%d+)") do t[tonumber(id)] = tonumber(c) end
+      for id, c, f in text:gmatch("(%d+):(%d+)(f?)") do
+        id = tonumber(id)
+        t[id] = tonumber(c)
+        if f == "f" then fairs[house][id] = true end
+      end
     end
     normals[house] = t
   end
   local v = t[itemId]
-  if not v then
-    local row = MarginPrices and MarginPrices.prices and MarginPrices.prices[house]
-    v = row and row[itemId]
-  end
-  return v
+  if v then return v, fairs[house][itemId] and "fair" or "solid" end
+  local row = MarginPrices and MarginPrices.prices and MarginPrices.prices[house]
+  v = row and row[itemId]
+  if v then return v, "rough" end
+  return nil
+end
+
+local SURE = {
+  solid = "|cff4caf50Solid:|r |cff8f96a8a week or more of prices, often listed|r",
+  fair = "|cffe0a526Fair:|r |cff8f96a8little history or few listed|r",
+  rough = "|cffd9534fRough:|r |cff8f96a8rarely listed, check the auction house|r",
+}
+MA.SURE = SURE
+
+-- The cheapest listing seen at the auction house in the last 15 minutes, if any.
+function MA.seenLow(itemId)
+  local MH = MarginHouse
+  local at = MH and MH.seenAt and MH.seenAt[itemId]
+  if at and time() - at <= 900 then return MH.lowest[itemId] end
 end
 
 -- ---------------------------------------------------------------- the Margin strip above the auction house
@@ -572,9 +592,12 @@ function MA.refresh()
         "No normal price for this item yet: Margin learns one after a couple of days of listings.|r")
     else
       local low = MarginHouse and MarginHouse.lowest[itemId]
-      local text = "Usually sells for " .. GOLDC .. coins(normal) .. "|r each." ..
-        (low and ("\n" .. GREYC .. "Cheapest listed: " .. coins(low) .. "|r") or "")
       local fair = (low and low >= normal * 0.8 and low < normal * 1.5) and math.max(1, math.floor(low) - 1) or normal
+      local _, sure = MA.normal(itemId)
+      local text = "Usually sells for " .. GOLDC .. coins(normal) .. "|r each." ..
+        (low and ("\n" .. GREYC .. "Cheapest listed: " .. coins(low) .. "|r") or "") ..
+        (fair ~= normal and ("\n" .. GOLDC .. "Fair price " .. coins(fair) .. "|r" .. GREYC .. " \194\183 from the listings you just saw|r") or "") ..
+        (SURE[sure] and ("\n" .. SURE[sure]) or "")
       if each and each < normal * LOW then
         text = text .. "\n" .. ORANGEC .. "Your price is " .. math.floor((1 - each / normal) * 100 + 0.5) ..
           "% under normal: about " .. coins((normal - each) * qty) .. " left on the table.|r"
@@ -861,12 +884,17 @@ local function tooltipLine(tooltip)
   if not on() or not tooltip.GetItem then return end
   local _, link = tooltip:GetItem()
   local itemId = link and tonumber(link:match("item:(%d+)"))
-  local normal = itemId and MA.normal(itemId)
+  if not itemId then return end
+  local normal, sure = MA.normal(itemId)
+  local seen = MA.seenLow(itemId)
+  if not (normal or seen) then return end
   if normal then
-    tooltip:AddDoubleLine(GOLDC .. "Margin: usually|r", coins(normal) .. GREYC .. " each at " ..
-      (houseName(myHouse()):match("\194\183 (.+)$") or "your house") .. "|r")
-    tooltip:Show()
+    tooltip:AddDoubleLine(GOLDC .. (sure == "rough" and "Margin: around|r" or "Margin: usually|r"), coins(normal) ..
+      GREYC .. (sure == "rough" and " at " or " each at ") .. (houseName(myHouse()):match("\194\183 (.+)$") or "your house") .. "|r")
+    if SURE[sure] then tooltip:AddLine(SURE[sure]) end
   end
+  if seen then tooltip:AddDoubleLine(GREYC .. "Cheapest you just saw|r", coins(seen)) end
+  tooltip:Show()
 end
 MA.tooltipLine = tooltipLine   -- for tests
 if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
@@ -895,7 +923,7 @@ local function hookAuctionUI()
     if elapsed < 0.25 then return end
     elapsed = 0
     local ok, err = pcall(MA.refresh)
-    if not ok then MA.lastError = err end
+    if not ok then MA.lastError = err if MarginErrors then pcall(MarginErrors.note, err) end end
   end)
 end
 
@@ -905,9 +933,9 @@ pcall(ev.RegisterEvent, ev, "AUCTION_HOUSE_SHOW")
 ev:SetScript("OnEvent", function(_, event, name)
   if event == "ADDON_LOADED" and name ~= "Blizzard_AuctionHouseUI" then return end
   local ok, err = pcall(hookAuctionUI)
-  if not ok then MA.lastError = err end
+  if not ok then MA.lastError = err if MarginErrors then pcall(MarginErrors.note, err) end end
   ok, err = pcall(MA.refresh)
-  if not ok then MA.lastError = err end
+  if not ok then MA.lastError = err if MarginErrors then pcall(MarginErrors.note, err) end end
 end)
 if MarginHouse and MarginHouse.onDetect then MarginHouse.onDetect(function() pcall(MA.refresh) end) end
 

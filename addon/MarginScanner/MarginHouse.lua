@@ -60,9 +60,12 @@ local function fingerprints()
 end
 
 -- Cheapest price each seen this session, per item (for the pricing helper).
-MH.lowest = {}
+MH.lowest, MH.seenAt = {}, {}
 local function low(itemID, each)
-  if itemID and each and each > 0 and (not MH.lowest[itemID] or each < MH.lowest[itemID]) then MH.lowest[itemID] = each end
+  if itemID and each and each > 0 then
+    MH.seenAt[itemID] = time()
+    if not MH.lowest[itemID] or each < MH.lowest[itemID] then MH.lowest[itemID] = each end
+  end
 end
 
 local function fromItemSearch(itemKey)

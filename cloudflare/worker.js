@@ -82,7 +82,8 @@ function parseScan(text) {
   };
   const nodes = block("nodes");
   const runs = block("runs");
-  return { items, skills, scanned, build, nodes, runs };
+  const errors = block("errors");   // Margin Tools error notes (quiet error reports)
+  return { items, skills, scanned, build, nodes, runs, errors };
 }
 
 // Contributor names: blocked words (vulgarity, slurs) and links. The hourly job checks names again (and also
@@ -127,7 +128,7 @@ async function handleUpload(request, env) {
   const skillCount = scan.skills;
   const now = Math.floor(Date.now() / 1000);
   const hasScan = itemCount >= MIN_ITEMS || skillCount > 0;
-  const hasPlay = scan.nodes > 0 || scan.runs > 0;   // node positions or dungeon runs, even without an item scan
+  const hasPlay = scan.nodes > 0 || scan.runs > 0 || scan.errors > 0;   // node positions, dungeon runs or error notes, even without an item scan
   if (!hasScan && !hasPlay) {
     return reply(request, 400, { ok: false, error: `Nothing to send yet: only ${itemCount} items, and no gathered nodes or dungeon runs. Gather some herbs or ore, or run /margin scan, then /reload and upload again.` });
   }

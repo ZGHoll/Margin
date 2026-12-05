@@ -167,7 +167,7 @@
     code = String(code || "").replace(/[\r\n\t]+/g, "").trim();   // keep spaces: "First Aid"
     var m = /^MARGINUP1;(.*)$/i.exec(code);
     if (!m) return null;
-    var nodes = [], house = null, skills = null;
+    var nodes = [], house = null, skills = null, errors = [];
     m[1].split(";").forEach(function (part) {
       var kv = /^([a-z]+)=(.*)$/i.exec(part);
       if (kv && kv[1].toLowerCase() === "n") {
@@ -176,6 +176,13 @@
       // h=1:113: the auction house Margin Tools recognised in game (ruleset:house)
       var h = kv && kv[1].toLowerCase() === "h" && /^(\d{1,3}):(\d{1,6})$/.exec(kv[2]);
       if (h) house = { ruleset: h[1], house: h[2] };
+      // e=count*version*time*message~...: Margin Tools errors from this week (quiet error reports)
+      if (kv && kv[1].toLowerCase() === "e") {
+        kv[2].split("~").forEach(function (x) {
+          var em = /^(\d{1,6})\*([\d.]{1,12})\*(\d{1,11})\*([^~*"\\|]{1,160})$/.exec(x);
+          if (em && errors.length < 20) errors.push(em[1] + "|" + em[2] + "|" + em[3] + "|" + em[4]);
+        });
+      }
       // p=Tailoring:175,Enchanting:120: your crafting professions and skill levels
       if (kv && kv[1].toLowerCase() === "p") {
         kv[2].split(",").forEach(function (x) {
@@ -184,8 +191,11 @@
         });
       }
     });
-    if (!nodes.length && !house && !skills) return null;
-    return { count: nodes.length, house: house, skills: skills, text: !nodes.length ? null : "MarginScannerDB = {\n[\"fromCode\"] = 1,\n[\"gold\"] = {\n[\"nodes\"] = {\n" +
+    if (!nodes.length && !house && !skills && !errors.length) return null;
+    var send = nodes.length || errors.length;
+    return { count: nodes.length, errors: errors.length, house: house, skills: skills, text: !send ? null : "MarginScannerDB = {\n[\"fromCode\"] = 1,\n" +
+      (errors.length ? "[\"errors\"] = {\n" + errors.map(function (e) { return "\"" + e + "\",\n"; }).join("") + "},\n" : "") +
+      "[\"gold\"] = {\n[\"nodes\"] = {\n" +
       nodes.map(function (n) { return "\"" + n + "\",\n"; }).join("") + "},\n},\n}\n" };
   }
   // The code's house becomes your auction house on margintools.app too (the same setting the site's picker saves).

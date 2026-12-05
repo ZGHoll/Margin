@@ -958,6 +958,20 @@ function MT.command(cmd, rest)
   if cmd == "minimap" then setup() if MarginMinimap then MarginMinimap.command(rest) end return true end
   if cmd == "ah" then setup() if MarginAuction then MarginAuction.command(rest) end return true end
   if cmd == "ledger" then setup() if MarginLedger then MarginLedger.command(rest) end return true end
+  if cmd == "errors" then
+    setup()
+    local E = MarginErrors
+    if not E then return true end
+    if (rest or ""):match("^clear") then E.clear() say("error notes cleared.") return true end
+    local list = E.list()
+    if #list == 0 then say("no Margin Tools errors noted. Thanks for playing bug-free.") return true end
+    say(#list .. " Margin Tools error" .. (#list == 1 and "" or "s") .. " noted (they go with your next upload code to help fix them). /margin errors clear")
+    for i = #list, math.max(1, #list - 4), -1 do
+      local e = list[i]
+      say(string.format("%dx in %s: %s", e.n, e.v, e.msg))
+    end
+    return true
+  end
   if cmd == "sparkle" then setup() if MarginSparkle then MarginSparkle.command(rest) end return true end
   if cmd == "prof" or cmd == "profession" then setup() if MarginProfession then MarginProfession.command(rest) end return true end
   if cmd == "upload" or cmd == "code" then setup() if MarginHome and MarginHome.uploadCode then MarginHome.uploadCode(rest == "all") end return true end

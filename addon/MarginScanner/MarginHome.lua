@@ -658,7 +658,7 @@ local function showCode(all)
   if not d then return end
   if not codeWin then
     local f = CreateFrame("Frame", "MarginToolsUploadCode", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-    f:SetSize(360, 150)
+    f:SetSize(360, 164)
     f:SetPoint("CENTER", 0, 140)
     f:SetFrameStrata("FULLSCREEN_DIALOG")   -- above the home screen it opens from
     f:SetToplevel(true)
@@ -703,12 +703,15 @@ local function showCode(all)
   -- The code also carries your auction house, so pasting it sets your market on margintools.app too.
   local house = d.house and tostring(d.house):match("^%d+:%d+$") and d.house or nil
   local profs = professions()
-  local extra = (house and (";h=" .. house) or "") .. (profs ~= "" and (";p=" .. profs) or "")
+  local errs, nerrs = "", 0
+  if MarginErrors and MarginErrors.code then errs, nerrs = MarginErrors.code() end
+  local extra = (house and (";h=" .. house) or "") .. (profs ~= "" and (";p=" .. profs) or "") .. (nerrs > 0 and (";e=" .. errs) or "")
+  local errNote = nerrs > 0 and ("\n" .. GREYC .. "Includes " .. nerrs .. " Margin error" .. (nerrs == 1 and "" or "s") .. " from this week to help fix bugs.|r") or ""
   local version = tostring(((C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata or function() return "" end)("MarginScanner", "Version") or "")
-  if #parts == 0 and house then
+  if #parts == 0 and (house or nerrs > 0) then
     f.code = "MARGINUP1;v=" .. version .. extra
     f.text:SetText("No gathered spots saved yet" ..
-      ". This code sets your auction house" .. (profs ~= "" and " and professions" or "") .. " on " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "|r: press " .. GOLDC .. "Ctrl+C|r and paste it under Quick upload.")
+      (house and (". This code sets your auction house" .. (profs ~= "" and " and professions" or "")) or ". This code sends your notes") .. " on " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "|r: press " .. GOLDC .. "Ctrl+C|r and paste it under Quick upload." .. errNote)
     f.box:Show()
     f.box:SetText(f.code)
     f.box:SetCursorPosition(0)
@@ -727,7 +730,7 @@ local function showCode(all)
     f.code = "MARGINUP1;v=" .. version .. extra .. ";n=" .. table.concat(parts, "/")
     f.text:SetText(WHITEC .. #parts .. (#parts == 1 and " gathered spot" or " gathered spots") .. "|r" ..
       (house and ", your auction house" or "") .. (profs ~= "" and ", your professions" or "") .. ". Press " .. GOLDC .. "Ctrl+C|r to copy, then paste it at " ..
-      GOLDC .. (MARGIN_SITE or "margintools.app") .. "/upload|r under Quick upload.")
+      GOLDC .. (MARGIN_SITE or "margintools.app") .. "/upload|r under Quick upload." .. errNote)
     f.box:Show()
     f.box:SetText(f.code)
     f.box:SetCursorPosition(0)

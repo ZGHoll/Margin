@@ -1,5 +1,6 @@
 """Reading disenchants and dungeon runs from uploads, and combining them into site/verified.json.
 Run with: python3 tests/data/test_verified.py (from the repo root)."""
+import json
 import pathlib, sys, tempfile
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -58,5 +59,13 @@ zf = out["dungeons"].get("Zul'Farrak") or {}
 check("runs not double-counted", zf.get("runs") == 2 and zf.get("players") == 2, zf)
 check("minutes", zf.get("mins") == 65.0, zf.get("mins"))
 check("drops per run", zf.get("drops", {}).get("4306") == 22.0, zf.get("drops"))
+# quiet error reports: read from a code upload, each player once, no names kept
+ERR = 'MarginScannerDB = {\n["fromCode"] = 1,\n["errors"] = {\n"2|1.5.0|1800000000|MarginShop.lua:9: oops",\n"bad|x",\n},\n}\n'
+e = u.parse_scan_text(ERR)
+check("errors read, junk skipped", e["errors"] == [[2, "1.5.0", 1800000000, "MarginShop.lua:9: oops"]], e["errors"])
+u.ERRORS_FILE = pathlib.Path(tempfile.mkdtemp()) / "addon_errors.json"
+u.build_error_report([dict(e, who="p1", key="s:1"), dict(e, who="p1", key="s:2"), dict(e, who="p2", key="s:3")], "now")
+rep = json.loads(u.ERRORS_FILE.read_text())["errors"]
+check("error report per player", rep[0]["players"] == 2 and rep[0]["count"] == 4 and "who" not in rep[0], rep)
 print(f"test_verified.py: {'all passed' if not fails else str(fails) + ' failed'}")
 sys.exit(1 if fails else 0)

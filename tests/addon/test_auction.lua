@@ -62,11 +62,28 @@ check("Skip moves past it", MarginAuction.bags.current == nil and tostring(PANEL
 SELL:Hide()
 -- the "usually" line shows on item tooltips anywhere, not only at the auction house
 AuctionHouseFrame:Hide()
-local lines = {}
-local tip = { GetItem = function() return "Thorium Ore", "|Hitem:10620::|h" end,
-  AddDoubleLine = function(_, l, r) lines[#lines + 1] = l .. " " .. r end, Show = function() end }
+local lines, tipItem = {}, 10620
+local tip = { GetItem = function() return "Item", "|Hitem:" .. tipItem .. "::|h" end,
+  AddDoubleLine = function(_, l, r) lines[#lines + 1] = l .. " " .. r end,
+  AddLine = function(_, l) lines[#lines + 1] = l end, Show = function() end }
 MarginAuction.tooltipLine(tip)
 check("tooltip line away from the auction house", lines[1] and lines[1]:find("usually") ~= nil, lines[1])
+check("busy item says Solid", lines[2] and lines[2]:find("Solid") ~= nil, lines[2])
+lines, tipItem = {}, 2589
+MarginAuction.tooltipLine(tip)
+check("thin item says Fair", lines[2] and lines[2]:find("Fair") ~= nil, lines[2])
+check("fair price still read right", select(1, MarginAuction.normal(2589)) == 30)
+lines, tipItem = {}, 765
+MarginAuction.tooltipLine(tip)
+check("no normal price says around and Rough", lines[1] and lines[1]:find("around") ~= nil and lines[2] and lines[2]:find("Rough") ~= nil, lines[1])
+MarginHouse.lowest[2592], MarginHouse.seenAt[2592] = 55, time()
+lines, tipItem = {}, 2592
+MarginAuction.tooltipLine(tip)
+check("cheapest you just saw", lines[3] and lines[3]:find("just saw") ~= nil, lines[3])
+MarginHouse.seenAt[2592] = time() - 3600
+lines = {}
+MarginAuction.tooltipLine(tip)
+check("old sighting not shown", #lines == 2, #lines)
 AuctionHouseFrame:Show()
 check("no errors", MarginAuction.lastError == nil, MarginAuction.lastError)
 done()
