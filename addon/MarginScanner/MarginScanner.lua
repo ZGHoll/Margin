@@ -456,7 +456,7 @@ local NEW_IN = {
 }
 local STEPS = {
   "Open any auction house once: Margin recognizes which one is yours.",
-  "Type /margin any time for the home screen.",
+  "Click the Margin button on your minimap, or type /margin, for the home screen.",
   "Upload now and then to keep Margin accurate for everyone.",
 }
 local CARDS = {
