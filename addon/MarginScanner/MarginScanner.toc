@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Margin Tools
-## Notes: Gold per hour while you farm, at real auction prices, farm routes with a gold arrow, disenchant values on tooltips, and the scanner that feeds Margin (margintools.app). Type /margin.
+## Notes: Margin (margintools.app) in game: shopping lists and deal help at the auction house, profit in your profession window, farm routes with a gold arrow, gold per hour and a gold ledger, prices on every tooltip. Type /margin.
 ## Author: Suln
 ## Version: 1.5.0
 ## SavedVariables: MarginScannerDB
