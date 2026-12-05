@@ -38,6 +38,7 @@ ItemLocation = { CreateFromBagAndSlot = function(_, b, sl) return { bag = b, slo
 local loaded
 AuctionHouseFrame.SetPostItem = function(_, loc) loaded = loc end
 SELL_PRICE = 0
+fireAll("BAG_UPDATE_DELAYED")   -- the game says the bags changed (the panel only rescans them then)
 MarginAuction.refresh()
 check("bags section shows on the Sell tab", PANEL.bags.shown)
 check("counts what's worth posting", tostring(PANEL.bags.label.text):find("2 WORTH POSTING") ~= nil, PANEL.bags.label.text)

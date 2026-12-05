@@ -119,31 +119,70 @@ MP.profitOf = profitOf
 
 -- "Best you can make here": the most profitable recipe you know in the open profession (looked at every 15 s at most).
 local bestCache = {}
-local function bestHere(which)
-  local c = bestCache[which]
-  local now = GetTime and GetTime() or 0
-  if c and now - c.at < 15 then return c.best end
-  local best
-  local function consider(r)
-    if not r then return end
-    local p, _, unpriced = profitOf(r)
-    if p and not unpriced and (not best or p > best.profit) then best = { profit = p, name = r.name, rid = r.rid, index = r.index } end
-  end
+-- "Best you can make here": worked out when the window opens and when your recipes or auction house change, never
+-- on a timer, and in small steps (40 recipes a frame) so the window never stutters. Until it's done the panel keeps
+-- the last answer.
+local BEST_STEP = 40
+local bestJob = {}
+local function bestKey()
+  local d = gdb()
+  return tostring(d and d.house or "")
+end
+local function bestIds(which)
   local api = APIS[which]
   if api.modern then
     local T = C_TradeSkillUI
     if T and T.GetAllRecipeIDs and T.GetRecipeInfo then
       local ok, ids = pcall(T.GetAllRecipeIDs)
-      for _, rid in ipairs(ok and ids or {}) do
-        local ok2, info = pcall(T.GetRecipeInfo, rid)
-        if ok2 and type(info) == "table" and info.learned ~= false then consider(modernRecipe(rid, info)) end
-      end
+      return ok and type(ids) == "table" and ids or {}
     end
+    return {}
   elseif _G.GetNumTradeSkills and api.frame == "TradeSkillFrame" then
-    for i = 1, GetNumTradeSkills() or 0 do consider(recipe(api, i)) end
+    local ids = {}
+    for i = 1, GetNumTradeSkills() or 0 do ids[i] = i end
+    return ids
   end
-  bestCache[which] = { at = now, best = best }
-  return best
+  return {}
+end
+local function bestStep(which, job)
+  if bestJob[which] ~= job then return end   -- replaced by a newer one
+  local api, n = APIS[which], 0
+  while job.i <= #job.ids and n < BEST_STEP do
+    local id = job.ids[job.i]
+    job.i, n = job.i + 1, n + 1
+    local r
+    if api.modern then
+      local ok2, info = pcall(C_TradeSkillUI.GetRecipeInfo, id)
+      if ok2 and type(info) == "table" and info.learned ~= false then r = modernRecipe(id, info) end
+    else
+      r = recipe(api, id)
+    end
+    if r then
+      local p, _, unpriced = profitOf(r)
+      if p and not unpriced and (not job.best or p > job.best.profit) then job.best = { profit = p, name = r.name, rid = r.rid, index = r.index } end
+    end
+  end
+  if job.i <= #job.ids then
+    if C_Timer and C_Timer.After then
+      C_Timer.After(0, function()
+        if MarginUI then MarginUI.timed("profession best craft", bestStep, which, job) else bestStep(which, job) end
+      end)
+    end
+    return
+  end
+  bestJob[which] = nil
+  bestCache[which] = { key = job.key, best = job.best }
+  if MP.redraw then MP.redraw(which) end
+end
+function MP.findBest(which)
+  local job = { ids = bestIds(which), i = 1, key = bestKey() }
+  bestJob[which] = job
+  if MarginUI then MarginUI.timed("profession best craft", bestStep, which, job) else bestStep(which, job) end
+end
+local function bestHere(which)
+  local c = bestCache[which]
+  if (not c or c.key ~= bestKey()) and not bestJob[which] then MP.findBest(which) c = bestCache[which] end
+  return c and c.best
 end
 
 -- The recipe the newer window has selected right now (its recipeID), if any.
@@ -233,6 +272,7 @@ local function build(which)
   p.show:SetPoint("TOPRIGHT", p, "TOPRIGHT", -PAD, 0)
   p.show:SetPoint("TOP", p.best, "TOP", 0, 0)
   p.show:SetScript("OnClick", function() showRecipe(which, state[which].best) end)
+  if MarginUI then MarginUI.press(p.show, p.show.text) MarginUI.pad(p.show, 4) end
   p.rows = {}
   for k = 1, MAX_ROWS do
     local l = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -267,14 +307,17 @@ local function build(which)
   if MarginGold and MarginGold.scale then p:SetScale(MarginGold.scale()) end
   -- drag the corner to resize (it sizes all Margin Tools windows together, like the others); stays pinned to the window
   if MarginGold and MarginGold.sizeGrip then MarginGold.sizeGrip(p, true) end
-  local elapsed = 0
+  -- Redraws come from events (recipe list, bags) and from picking another recipe; this only looks, 4 times a
+  -- second, whether the selected recipe changed (one cheap call) and redraws at once when it did.
+  local elapsed, lastSel = 0, nil
   p:SetScript("OnUpdate", function(_, dt)
     elapsed = elapsed + dt
     if elapsed < 0.25 then return end
     elapsed = 0
-    local ok, err = pcall(MP.refresh, which)
-    if not ok then MP.lastError = err if MarginErrors then pcall(MarginErrors.note, err) end end
+    local sel = MP.selectionKey(which)
+    if sel ~= lastSel then lastSel = sel MP.redraw(which) end
   end)
+  p.make:HookScript("OnTextChanged", function() MP.redraw(which) end)
   panels[which] = p
   return p
 end
@@ -385,10 +428,32 @@ function MP.add(which)
   if MarginHome and MarginHome.refresh then pcall(MarginHome.refresh) end
 end
 
+-- What's selected right now, cheaply (no recipe details): the panel redraws only when this changes.
+function MP.selectionKey(which)
+  local api = APIS[which]
+  if api.modern then return selectedRid() end
+  local f = api.sel and _G[api.sel]
+  return f and f() or nil
+end
+-- One redraw, timed for /margin perf, errors noted quietly.
+function MP.redraw(which)
+  local ok, err = pcall(function()
+    if MarginUI then MarginUI.timed("profession panel", MP.refresh, which) else MP.refresh(which) end
+  end)
+  if not ok then MP.lastError = err if MarginErrors then pcall(MarginErrors.note, err) end end
+end
+
 -- ---------------------------------------------------------------- wiring
 local ev = CreateFrame("Frame")
-for _, e in ipairs({ "ADDON_LOADED", "TRADE_SKILL_SHOW", "CRAFT_SHOW", "TRADE_SKILL_LIST_UPDATE" }) do pcall(ev.RegisterEvent, ev, e) end
+for _, e in ipairs({ "ADDON_LOADED", "TRADE_SKILL_SHOW", "CRAFT_SHOW", "TRADE_SKILL_LIST_UPDATE", "BAG_UPDATE_DELAYED" }) do pcall(ev.RegisterEvent, ev, e) end
 ev:SetScript("OnEvent", function(_, event, name)
+  if event == "BAG_UPDATE_DELAYED" then   -- "have" counts changed
+    for which, p in pairs(panels) do if p:IsShown() then MP.redraw(which) end end
+    return
+  end
+  if event == "TRADE_SKILL_LIST_UPDATE" or event == "TRADE_SKILL_SHOW" or event == "CRAFT_SHOW" then
+    for which in pairs(APIS) do bestCache[which] = nil end   -- recipes may have changed: find the best again
+  end
   if event == "ADDON_LOADED" and name ~= "Blizzard_TradeSkillUI" and name ~= "Blizzard_CraftUI" and name ~= "Blizzard_Professions" then return end
   for which in pairs(APIS) do
     local ok, err = pcall(build, which)

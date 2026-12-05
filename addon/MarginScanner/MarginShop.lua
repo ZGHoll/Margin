@@ -61,7 +61,7 @@ function MS.addTable(p)
   merge(l.make, p.make)
   merge(l.buy, p.buy)
   d.shop = l
-  if MarginAuction and MarginAuction.refresh then pcall(MarginAuction.refresh) end
+  if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
   return #p.buy
 end
 
@@ -70,7 +70,7 @@ function MS.clear()
   local d = db()
   if d then d.shop = nil end
   MS.lastSearch = nil
-  if MarginAuction and MarginAuction.refresh then pcall(MarginAuction.refresh) end
+  if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
 end
 
 function MS.name(id)
@@ -140,14 +140,26 @@ local function ready()
   end
   return true
 end
-local function refreshPanel() if MarginAuction and MarginAuction.refresh then pcall(MarginAuction.refresh) end end
+local function refreshPanel() if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end end
 local function run(kind, id)
   if kind == "buy" then MS.buy(id) else MS.search(id) end
 end
 -- Search and Buy buttons call this.
+-- A queued click goes out the moment the auction house is ready: on its "ready" event, or at the latest when
+-- this short retry sees it ready (the busy wait can end without an event).
+local retrying, tries = false, 0
+local function retry()
+  tries = tries + 1
+  if not MS.queued or tries > 30 then retrying = false return end   -- 3 s at most; the safety net covers the rest
+  MS.tick()
+  if MS.queued and C_Timer and C_Timer.After then C_Timer.After(0.1, retry) else retrying = false end
+end
 function MS.click(kind, id)
   if ready() then MS.queued = nil run(kind, id)
-  else MS.queued = { kind = kind, id = id } end
+  else
+    MS.queued = { kind = kind, id = id }
+    if not retrying and C_Timer and C_Timer.After then retrying, tries = true, 0 C_Timer.After(0.1, retry) end
+  end
   refreshPanel()
 end
 function MS.tick()
@@ -263,7 +275,7 @@ function MS.buy(id)
   MS.pending = { id = id, qty = n, state = "asking" }
   local ok = pcall(AH.StartCommoditiesPurchase, id, n)
   if not ok then MS.pending = nil say("couldn't ask the auction house for a price. Try Search and Blizzard's Buy button.") end
-  if MarginAuction and MarginAuction.refresh then pcall(MarginAuction.refresh) end
+  if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
 end
 
 -- The next material still to buy that can be bought by quantity (for "Buy next").
@@ -281,13 +293,13 @@ function MS.confirm()
   if not (p and p.state == "ready" and AH and AH.ConfirmCommoditiesPurchase) then return end
   p.state = "buying"
   pcall(AH.ConfirmCommoditiesPurchase, p.id, p.qty)
-  if MarginAuction and MarginAuction.refresh then pcall(MarginAuction.refresh) end
+  if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
 end
 
 function MS.cancel()
   if MS.pending and C_AuctionHouse and C_AuctionHouse.CancelCommoditiesPurchase then pcall(C_AuctionHouse.CancelCommoditiesPurchase) end
   MS.pending = nil
-  if MarginAuction and MarginAuction.refresh then pcall(MarginAuction.refresh) end
+  if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
 end
 
 local buyEv = CreateFrame("Frame")
@@ -325,7 +337,7 @@ buyEv:SetScript("OnEvent", function(_, event, a1, a2)
     MS.pending = nil
     MS.justBought = nil
   end
-  if MarginAuction and MarginAuction.refresh then pcall(MarginAuction.refresh) end
+  if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
 end)
 
 -- ---------------------------------------------------------------- the paste window (/margin list)
@@ -353,9 +365,7 @@ local function build()
   f.title:SetPoint("TOPLEFT", 10, -8)
   f.title:SetTextColor(0.84, 0.70, 0.42)
   f.title:SetText("MARGIN TOOLS  |cff9ba2b8\194\183 SHOPPING LIST|r")
-  local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-  close:SetPoint("TOPRIGHT", 2, 2)
-  close:SetScale(0.8)
+  MarginUI.close(f)
   f.help = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   f.help:SetPoint("TOPLEFT", 10, -28)
   f.help:SetWidth(300)

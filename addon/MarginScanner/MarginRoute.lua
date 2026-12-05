@@ -30,6 +30,7 @@ local TWO_PI = 2 * math.pi
 
 local route, idx, loops, startedAt
 local section, floater, mini, worldLayer, tomtomUid
+local arrowLive = { section = false, floater = false }   -- which arrows point somewhere (they turn every frame)
 local sizes = {}                   -- map id -> { width, height } in yards
 local worldDots, worldLines = {}, {}
 local drawWorld                    -- defined with the world map pieces below
@@ -106,7 +107,9 @@ end
 local COMPASS = { "north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest" }
 
 -- Where the next point is: yards away, compass word, angle to turn (radians, + = left), or nil off the map.
+local lastBearing = nil   -- toward the next area, from the last full update (the arrow turns every frame from it)
 local function guidance()
+  lastBearing = nil
   local map, px, py = playerPos()
   if not px or map ~= route.map then return nil end
   local tx, ty = point(idx)
@@ -116,6 +119,7 @@ local function guidance()
   local north = -(ty / 100 - py) * size[2]
   local dist = math.sqrt(east * east + north * north)
   local bearing = atan2(east, north)                                -- clockwise from north
+  lastBearing = bearing
   local compass = COMPASS[(math.floor(bearing / TWO_PI * 8 + 0.5) % 8) + 1]
   local facing = GetPlayerFacing and GetPlayerFacing()
   local rel
@@ -219,6 +223,7 @@ local function link(parent, label, onClick)
   b:SetScript("OnEnter", function(self) self.label:SetTextColor(1, 1, 1) end)
   b:SetScript("OnLeave", function(self) self.label:SetTextColor(GOLD[1], GOLD[2], GOLD[3]) end)
   b:SetScript("OnClick", onClick)
+  if MarginUI then MarginUI.press(b, b.label) MarginUI.pad(b, 4) end
   return b
 end
 
@@ -621,6 +626,7 @@ end
 
 local GOLDC_HERE = "|cfff3dc9a"   -- the arrow's "Here" text
 local updating = false   -- MR.update can be reached again from inside itself (advance -> update): once at a time
+local function setT(fs, t) if MarginUI then MarginUI.setText(fs, t) else fs:SetText(t) end end
 local function updateBody()
   if not route then return end
   catchUp()
@@ -637,50 +643,55 @@ local function updateBody()
   local rot = rel or 0
   if section and section:IsShown() then
     local s = section
-    s.title:SetText("ROUTE " .. GREYC .. "·|r " .. string.upper(route.zone .. " " .. (route.prof == "Mining" and "ore" or "herbs")))
-    s.loop:SetText("loop " .. loops)
-    s.next:SetText(string.format("Next area: |cffffffff%d of %d|r%s", idx, n, node and (GREYC .. " · " .. node .. "|r") or ""))
+    setT(s.title, "ROUTE " .. GREYC .. "·|r " .. string.upper(route.zone .. " " .. (route.prof == "Mining" and "ore" or "herbs")))
+    setT(s.loop, "loop " .. loops)
+    setT(s.next, string.format("Next area: |cffffffff%d of %d|r%s", idx, n, node and (GREYC .. " · " .. node .. "|r") or ""))
     if dist then
       local turn = turnWords(rel)
-      s.where:SetText(string.format("%d yd %s · %.1f, %.1f", math.floor(dist + 0.5), turn or compass, x, y))
+      setT(s.where, string.format("%d yd %s · %.1f, %.1f", math.floor(dist + 0.5), turn or compass, x, y))
       s.arrow:SetRotation(rot)
       s.arrow:SetVertexColor(1, 1, 1, 1)
+      arrowLive.section = true
     else
-      s.where:SetText(string.format("Go to %s (starts at %.1f, %.1f)", route.zone, x, y))
+      arrowLive.section = false
+      setT(s.where, string.format("Go to %s (starts at %.1f, %.1f)", route.zone, x, y))
       s.arrow:SetRotation(0)
       s.arrow:SetVertexColor(0.6, 0.6, 0.6, 0.6)
     end
     s.bar:SetWidth(math.max(196 * (idx - 1) / n, 1))
     local est = estimate(route)
-    s.est:SetText(est and est > 0 and ("Route estimate |cffebe8df" .. coins(est) .. "/hr|r") or
+    setT(s.est, est and est > 0 and ("Route estimate |cffebe8df" .. coins(est) .. "/hr|r") or
       string.format("About %d nodes/hr · loop %d min", route.nph or 0, math.floor((route.mins or 0) + 0.5)))
     local mine, secs = MarginGold and MarginGold.rate and MarginGold.rate()
     if est and est > 0 and mine and secs and secs >= 300 then
       local pct = math.floor((mine / est - 1) * 100 + 0.5)
-      s.you:SetText(pct >= 0 and string.format("|cff6bd978You: %d%% above|r", pct) or string.format("|cffe0a060You: %d%% below|r", -pct))
+      setT(s.you, pct >= 0 and string.format("|cff6bd978You: %d%% above|r", pct) or string.format("|cffe0a060You: %d%% below|r", -pct))
     else
-      s.you:SetText("")
+      setT(s.you, "")
     end
   end
   if floater and floater:IsShown() then
     local here = MarginSparkle and MarginSparkle.here
-    floater.title:SetText(string.upper(string.format("Area %d of %d%s", idx, n, node and (" · " .. node) or "")))
+    setT(floater.title, string.upper(string.format("Area %d of %d%s", idx, n, node and (" · " .. node) or "")))
+    arrowLive.floater = (not here) and dist ~= nil
     if here then   -- the game has picked out a route node near you: you're there
-      floater.dist:SetText(GOLDC_HERE .. "Here: " .. here .. "|r")
+      setT(floater.dist, GOLDC_HERE .. "Here: " .. here .. "|r")
       floater.arrow:SetRotation(0)
       floater.arrow:SetVertexColor(1, 0.86, 0.45, 1)
     elseif dist then
-      floater.dist:SetText(string.format("%d yd", math.floor(dist + 0.5)))
+      setT(floater.dist, string.format("%d yd", math.floor(dist + 0.5)))
       floater.arrow:SetRotation(rot)
       floater.arrow:SetVertexColor(1, 1, 1, 1)
     else
-      floater.dist:SetText("Go to " .. route.zone)
+      setT(floater.dist, "Go to " .. route.zone)
       floater.arrow:SetRotation(0)
       floater.arrow:SetVertexColor(0.6, 0.6, 0.6, 0.6)
     end
   end
   updateMini(px, py)
-  if WorldMapFrame and WorldMapFrame:IsShown() then drawWorld() end
+  -- The world map is drawn when it opens or changes map (hooks below); here only when the next area changes.
+  local drawKey = tostring(route.id) .. ":" .. idx
+  if WorldMapFrame and WorldMapFrame:IsShown() and drawKey ~= MR.drawnKey then MR.drawnKey = drawKey drawWorld() end
 end
 function MR.update()
   if updating then return end
@@ -703,12 +714,27 @@ local function nearestPoint()
   return best
 end
 
+-- Every frame: only the arrows turn (your facing changes fastest; one cheap call). Ten times a second: everything
+-- else (distance, area, minimap dots), as before.
+local function turnArrows()
+  if not (lastBearing and GetPlayerFacing) then return end
+  local facing = GetPlayerFacing()
+  if not facing then return end
+  local rot = ((-lastBearing) - facing + math.pi) % TWO_PI - math.pi
+  if arrowLive.section and section and section:IsShown() then section.arrow:SetRotation(rot) end
+  if arrowLive.floater and floater and floater:IsShown() then floater.arrow:SetRotation(rot) end
+end
 local ticker = CreateFrame("Frame")
 local elapsed = 0
 ticker:SetScript("OnUpdate", function(_, dt)
   if not route then return end
   elapsed = elapsed + dt
-  if elapsed >= TICK then elapsed = 0 MR.update() end
+  if elapsed >= TICK then
+    elapsed = 0
+    if MarginUI then MarginUI.timed("route (10 a second)", MR.update) else MR.update() end
+  else
+    turnArrows()
+  end
 end)
 
 -- Routes keep their points as text ("56.6,41.3,...") until one is started: unpacking every route at login would
@@ -727,10 +753,13 @@ local function unpackRoute(r)
   return r
 end
 MR.unpackRoute = unpackRoute
+local counted = setmetatable({}, { __mode = "k" })   -- counted once per route (the home screen asks every redraw)
 local function pointCount(r)
   if type(r.pts) == "table" then return math.floor(#r.pts / 2) end
+  if counted[r] then return counted[r] end
   local commas = select(2, tostring(r.pts or ""):gsub(",", ","))
-  return math.floor((commas + 1) / 2)
+  counted[r] = math.floor((commas + 1) / 2)
+  return counted[r]
 end
 MR.pointCount = pointCount
 

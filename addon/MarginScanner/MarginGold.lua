@@ -555,6 +555,7 @@ local function smallButton(parent, label, tipText, onClick)
   end)
   b:SetScript("OnLeave", function(self) self.label:SetTextColor(0.84, 0.70, 0.42) GameTooltip:Hide() end)
   b:SetScript("OnClick", onClick)
+  if MarginUI then MarginUI.press(b, b.label) MarginUI.pad(b, 5) end
   return b
 end
 
@@ -570,6 +571,7 @@ local function textButton(parent, label, width, onClick)
   b.label:SetPoint("CENTER")
   b.label:SetText(label)
   b:SetScript("OnClick", onClick)
+  if MarginUI then MarginUI.press(b, b.label) MarginUI.pad(b, 2) end
   return b
 end
 
@@ -972,6 +974,13 @@ function MT.command(cmd, rest)
     end
     return true
   end
+  if cmd == "perf" then
+    setup()
+    if MarginUI then
+      if (rest or ""):match("^reset") then MarginUI.perfReset() say("perf count reset.") else MarginUI.perfReport(say) end
+    end
+    return true
+  end
   if cmd == "settings" or cmd == "options" or cmd == "config" then setup() if MarginSettings then MarginSettings.toggle() end return true end
   if cmd == "sparkle" then setup() if MarginSparkle then MarginSparkle.command(rest) end return true end
   if cmd == "prof" or cmd == "profession" then setup() if MarginProfession then MarginProfession.command(rest) end return true end
@@ -1175,7 +1184,8 @@ end
 -- ---------------------------------------------------------------- events
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_LOGIN")
-ev:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+-- your own casts only (the game's "player" version of the event: no calls for everyone else's spells)
+if ev.RegisterUnitEvent then ev:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player") else ev:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED") end
 ev:RegisterEvent("LOOT_READY")
 ev:RegisterEvent("LOOT_OPENED")
 ev:RegisterEvent("LOOT_CLOSED")

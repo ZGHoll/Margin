@@ -39,6 +39,8 @@ end
 
 local function sdb() return MarginScannerDB end
 
+-- set text only when it changes (MarginUI.setText)
+local function setT(fs, t) if MarginUI then MarginUI.setText(fs, t) else fs:SetText(t) end end
 local function fontString(parent, template, size, color)
   local fs = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")
   if size then
@@ -74,6 +76,7 @@ local function button(parent, label, onClick)
   b:SetScript("OnEnter", function(self) self.label:SetTextColor(1, 1, 1) end)
   b:SetScript("OnLeave", function(self) self.label:SetTextColor(GOLD[1], GOLD[2], GOLD[3]) end)
   b:SetScript("OnClick", onClick)
+  if MarginUI then MarginUI.press(b, b.label) MarginUI.pad(b, 2) end
   function b:SetLabel(text)
     self.label:SetText(text)
     self:SetWidth(self.label:GetStringWidth() + 16)
@@ -396,16 +399,16 @@ end)
 local function refreshGold(t)
   local s = G() and G().summary and G().summary()
   if not s then
-    t.big:SetText("")
-    t.note:SetText("")
+    setT(t.big, "")
+    setT(t.note, "")
     local ledger = MarginLedger and MarginLedger.homeLine and MarginLedger.homeLine()
     setLines(t, { "", "", ledger and "No farming yet: gather, skin or fish." or "No farming yet. Gather, skin or fish and",
       ledger or "the gold per hour starts by itself." })
     t.ledgerHit:SetShown(ledger ~= nil)
     return
   end
-  t.note:SetText(string.format("%s · %s%s", s.zone or "?", G().clock(s.secs), s.live and "" or " · last"))
-  t.big:SetText(G().coins(s.rate, true) .. GREYC .. "  per hour|r")
+  setT(t.note, string.format("%s · %s%s", s.zone or "?", G().clock(s.secs), s.live and "" or " · last"))
+  setT(t.big, G().coins(s.rate, true) .. GREYC .. "  per hour|r")
   local ledger = MarginLedger and MarginLedger.homeLine and MarginLedger.homeLine()
   setLines(t, { "", "", string.format("Earned %s%s", G().coins(s.total, true), s.nodes > 0 and (" · " .. s.nodes .. " nodes") or ""), ledger })
   t.ledgerHit:SetShown(ledger ~= nil)
@@ -518,7 +521,7 @@ local function refreshHeader(f)
     f.chip:SetLabel("|cffe0a060Pick your auction house|r")
   end
   local age = G() and G().priceAgeDays and G().priceAgeDays()
-  f.date:SetText((age and age > 3) and ("|cffe0a060" .. priceWhen() .. ": update Margin Tools|r") or (GREYC .. priceWhen() .. "|r"))
+  setT(f.date, (age and age > 3) and ("|cffe0a060" .. priceWhen() .. ": update Margin Tools|r") or (GREYC .. priceWhen() .. "|r"))
 end
 
 local function refreshHelp(t)
@@ -544,7 +547,17 @@ local function refreshSettings(t)
   end
 end
 
-function HOME.refresh()
+-- Once a second only the gold numbers change; the other tiles redraw when their data does (shown, a click, zone,
+-- bags, money, a run saved) and every 10 seconds as a safety net.
+function HOME.tick()
+  if not (frame and frame:IsShown()) then return end
+  local ok, err = pcall(function()
+    if MarginUI then MarginUI.timed("home screen (gold, each second)", refreshGold, tiles.gold) else refreshGold(tiles.gold) end
+  end)
+  local d = gdb()
+  if not ok and d and d.debug then say("home screen: " .. tostring(err)) end
+end
+local function fullRefresh()
   if not (frame and frame:IsShown()) then return end
   local d = gdb()
   pcall(refreshHeader, frame)
@@ -558,6 +571,9 @@ function HOME.refresh()
     refreshSettings(tiles.settings)
   end)
   if not ok and d and d.debug then say("home screen: " .. tostring(err)) end
+end
+function HOME.refresh()
+  if MarginUI then MarginUI.timed("home screen", fullRefresh) else fullRefresh() end
 end
 
 -- ---------------------------------------------------------------- the panel
@@ -577,13 +593,8 @@ local function build()
   titleFont(f.title, 16)
   f.title:SetPoint("TOPLEFT", 12, -12)
   f.title:SetText("MARGIN TOOLS")
-  f.close = CreateFrame("Button", nil, f)
-  f.close:SetSize(18, 18)
+  f.close = MarginUI.close(f)
   f.close:SetPoint("TOPRIGHT", -8, -10)
-  f.close.x = fontString(f.close, "GameFontNormal", 13, GOLD)
-  f.close.x:SetPoint("CENTER")
-  f.close.x:SetText("x")
-  f.close:SetScript("OnClick", function() f:Hide() end)
   f.date = fontString(f, "GameFontHighlightSmall", 11)
   f.date:SetPoint("RIGHT", f.close, "LEFT", -8, 0)
   -- Your auction house, next to the name: click it to change.
@@ -609,10 +620,11 @@ local function build()
     gold = buildGold(f), routes = buildRoutes(f), runs = buildRuns(f),
     shop = buildShop(f), help = buildHelp(f), settings = buildSettings(f),
   }
-  local elapsed = 0
+  local elapsed, full = 0, 0
   f:SetScript("OnUpdate", function(_, dt)
-    elapsed = elapsed + dt
-    if elapsed >= 1 then elapsed = 0 HOME.refresh() end
+    elapsed, full = elapsed + dt, full + dt
+    if full >= 10 then full, elapsed = 0, 0 HOME.refresh()
+    elseif elapsed >= 1 then elapsed = 0 HOME.tick() end
   end)
   f:SetScript("OnShow", function() HOME.refresh() end)
   if UISpecialFrames then table.insert(UISpecialFrames, "MarginToolsHome") end   -- Escape closes it
@@ -684,8 +696,7 @@ local function showCode(all)
     titleFont(f.title, 11)
     f.title:SetPoint("TOPLEFT", 10, -9)
     f.title:SetText("MARGIN TOOLS  " .. GREYC .. "\194\183 UPLOAD CODE|r")
-    f.close = button(f, "x", function() f:Hide() end)
-    f.close:SetPoint("TOPRIGHT", -6, -6)
+    f.close = MarginUI.close(f)
     f.text = fontString(f, "GameFontHighlightSmall", 11)
     f.text:SetPoint("TOPLEFT", 10, -30)
     f.text:SetWidth(340)
@@ -767,3 +778,16 @@ function HOME.toggle()
   frame = frame or build()
   if frame:IsShown() then frame:Hide() else frame:Show() HOME.refresh() end
 end
+
+-- Data the tiles show changed: redraw once (several events in a row make one redraw, a tenth of a second later).
+local homeEv, pending = CreateFrame("Frame"), false
+for _, e in ipairs({ "ZONE_CHANGED_NEW_AREA", "BAG_UPDATE_DELAYED", "PLAYER_MONEY" }) do pcall(homeEv.RegisterEvent, homeEv, e) end
+homeEv:SetScript("OnEvent", function()
+  if pending or not (frame and frame:IsShown()) then return end
+  if C_Timer and C_Timer.After then
+    pending = true
+    C_Timer.After(0.1, function() pending = false HOME.refresh() end)
+  else
+    HOME.refresh()
+  end
+end)

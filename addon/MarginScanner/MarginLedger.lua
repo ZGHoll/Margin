@@ -176,13 +176,8 @@ local function build()
   f.switch.text = f.switch:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   f.switch.text:SetPoint("RIGHT")
   f.switch:SetScript("OnClick", function() span = span == 7 and 30 or 7 LG.refresh() end)
-  f.close = CreateFrame("Button", nil, f)
-  f.close:SetSize(14, 14)
-  f.close:SetPoint("TOPRIGHT", -8, -8)
-  f.close.text = f.close:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  f.close.text:SetPoint("CENTER")
-  f.close.text:SetText("x")
-  f.close:SetScript("OnClick", function() f:Hide() end)
+  if MarginUI then MarginUI.press(f.switch, f.switch.text) MarginUI.pad(f.switch, 4) end
+  f.close = MarginUI.close(f)
   f.total = fs("GameFontNormalLarge", 18)
   f.total:SetPoint("TOPLEFT", 10, -28)
   f.sub = fs(nil, 11)
@@ -204,6 +199,7 @@ local function build()
   f.off.text:SetPoint("LEFT")
   f.off.text:SetText(GREYC .. "Turn off and clear|r")
   f.off:SetScript("OnClick", function() LG.command("off") end)
+  if MarginUI then MarginUI.press(f.off, f.off.text) MarginUI.pad(f.off, 3) end
   if MarginGold and MarginGold.scale then f:SetScale(MarginGold.scale()) end
   if UISpecialFrames then table.insert(UISpecialFrames, "MarginToolsLedger") end   -- Esc closes it
   f:Hide()

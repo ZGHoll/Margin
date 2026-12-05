@@ -127,7 +127,7 @@ local function shortNames(out)
   return table.concat(names, ", ")
 end
 
-function DE.addLines(tooltip, link)
+function DE.addLines(tooltip, link, noShow)
   local d = db()
   if not link or (d and d.deTooltip == false) then return end
   local value, out, skill, sell = DE.value(link)
@@ -135,8 +135,8 @@ function DE.addLines(tooltip, link)
   local full = (d and d.deFull) or (IsShiftKeyDown and IsShiftKeyDown())
   if not full then
     tooltip:AddDoubleLine(GOLDC .. "Margin: disenchant|r", GREENC .. "~" .. coins(value) .. "|r " .. GREYC .. "(" .. shortNames(out) .. ")|r")
-    tooltip:Show()
-    return
+    if not noShow then tooltip:Show() end
+    return true
   end
   tooltip:AddLine(" ")
   tooltip:AddLine(GOLDC .. "Margin Tools · disenchants into|r")
@@ -150,7 +150,8 @@ function DE.addLines(tooltip, link)
   tooltip:AddDoubleLine((better and GREENC or "|cffffffff") .. "Disenchant ~" .. coins(value) .. "|r",
     (better and GREYC or GREENC) .. "vendor " .. coins(sell) .. "|r")
   tooltip:AddLine(GREYC .. "Enchanting " .. skill .. " · Classic odds, not yet confirmed for Forever|r")
-  tooltip:Show()
+  if not noShow then tooltip:Show() end
+  return true
 end
 
 local function fromTooltip(tooltip)
@@ -159,16 +160,7 @@ local function fromTooltip(tooltip)
   if link then pcall(DE.addLines, tooltip, link) end
 end
 
--- Modern clients: TooltipDataProcessor; older ones: OnTooltipSetItem.
-if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
-  TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip)
-    if tooltip == GameTooltip or tooltip == ItemRefTooltip then fromTooltip(tooltip) end
-  end)
-else
-  for _, tt in ipairs({ GameTooltip, ItemRefTooltip }) do
-    if tt and tt.HookScript then tt:HookScript("OnTooltipSetItem", fromTooltip) end
-  end
-end
+DE.fromTooltip = fromTooltip   -- (the one tooltip hook for all of Margin's lines is in MarginUI.lua)
 
 -- Pressing or releasing Shift redraws the tooltip with the full list (or back to one line).
 local ev = CreateFrame("Frame")

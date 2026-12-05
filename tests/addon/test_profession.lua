@@ -35,7 +35,7 @@ C_TradeSkillUI.GetRecipeSchematic = function(rid)
   if rid == 3863 then return { outputItemID = 7048, reagentSlotSchematics = { { reagentType = 1, quantityRequired = 2, reagents = { { itemID = 4305 } } } } } end
   return origSch(rid)
 end
-GT = GT + 20
+fireAll("TRADE_SKILL_LIST_UPDATE")   -- the game says the recipe list changed: Margin finds the best again
 local opened
 C_TradeSkillUI.OpenRecipe = function(rid) opened = rid end
 MarginProfession.refresh("modern")
