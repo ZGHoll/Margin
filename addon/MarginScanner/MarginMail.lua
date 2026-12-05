@@ -76,6 +76,9 @@ end
 local function step()
   if not run then return end
   if not (MailFrame and MailFrame:IsShown()) then finish() return end
+  -- a safety stop: if the server keeps refusing a mail (it can, when busy), don't try forever
+  run.steps = (run.steps or 0) + 1
+  if run.steps > (run.limit or 60) then finish(" The mailbox stopped answering: click Collect all again in a moment.") return end
   for i = (GetInboxNumItems() or 0), 1, -1 do
     local kind, money, items = MM.kind(i)
     if kind and ((money or 0) > 0 or (items or 0) > 0) then
@@ -96,7 +99,7 @@ local function step()
 end
 function MM.collect()
   if run then return end
-  run = { gold = 0, mails = 0 }
+  run = { gold = 0, mails = 0, limit = MM.summary().total * 3 + 10 }
   step()
 end
 

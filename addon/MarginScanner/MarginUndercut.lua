@@ -37,7 +37,13 @@ function MU.readOwned()
       elseif (a.buyoutAmount or 0) > 0 then
         local id = a.itemKey.itemID
         local qty = math.max(a.quantity or 1, 1)
-        local commodity = MarginShop and MarginShop.isCommodity and MarginShop.isCommodity(id) == true
+        -- Commodities (cloth, ore, herbs) list a price each; other items the price of the whole listing.
+        local commodity
+        if A.GetItemKeyInfo then
+          local okK, info = pcall(A.GetItemKeyInfo, a.itemKey)
+          if okK and type(info) == "table" and info.isCommodity ~= nil then commodity = info.isCommodity == true end
+        end
+        if commodity == nil and MarginShop and MarginShop.isCommodity then commodity = MarginShop.isCommodity(id) == true end
         local each = commodity and a.buyoutAmount or math.floor(a.buyoutAmount / qty)
         local e = items[id]
         if not e then
@@ -46,7 +52,7 @@ function MU.readOwned()
           order[#order + 1] = e
         end
         e.qty = e.qty + qty
-        e.auctions[#e.auctions + 1] = { id = a.auctionID, each = each, qty = qty }
+        e.auctions[#e.auctions + 1] = { id = a.auctionID, each = each, qty = qty, buyout = a.buyoutAmount }
         if each < e.mine then e.mine = each end
         local old = S.items[id]
         if old then e.cheapest, e.mineFirst = old.cheapest, old.mineFirst end
@@ -87,9 +93,17 @@ function MU.check(force)
 end
 
 -- The cheapest listing for an item, from the search that just came back.
-local function noteResult(id, cheapest, mineFirst)
+local function noteResult(id, cheapest, mineFirst, commodity)
   local e = S.items[id]
   if not e then return end
+  if commodity ~= nil and commodity ~= e.commodity then   -- the search told us what kind it is: redo your price each
+    e.commodity = commodity
+    e.mine = nil
+    for _, a in ipairs(e.auctions) do
+      a.each = commodity and a.buyout or math.floor(a.buyout / math.max(a.qty, 1))
+      if not e.mine or a.each < e.mine then e.mine = a.each end
+    end
+  end
   e.cheapest, e.mineFirst = cheapest, mineFirst
   if S.checking and S.checking.id == id then S.checking = nil end
 end
@@ -97,7 +111,7 @@ function MU.onCommodity(id)
   local A = AH()
   if not (A and A.GetCommoditySearchResultInfo and S.items[id]) then return end
   local ok, r = pcall(A.GetCommoditySearchResultInfo, id, 1)
-  if ok and type(r) == "table" then noteResult(id, r.unitPrice, (r.numOwnerItems or 0) > 0) end
+  if ok and type(r) == "table" then noteResult(id, r.unitPrice, (r.numOwnerItems or 0) > 0, true) end
 end
 function MU.onItem(key)
   local A = AH()
@@ -105,7 +119,7 @@ function MU.onItem(key)
   if not (A and A.GetItemSearchResultInfo and id and S.items[id]) then return end
   local ok, r = pcall(A.GetItemSearchResultInfo, key, 1)
   if ok and type(r) == "table" and (r.buyoutAmount or 0) > 0 then
-    noteResult(id, math.floor(r.buyoutAmount / math.max(r.quantity or 1, 1)), r.containsOwnerItem == true)
+    noteResult(id, math.floor(r.buyoutAmount / math.max(r.quantity or 1, 1)), r.containsOwnerItem == true, false)
   end
 end
 
