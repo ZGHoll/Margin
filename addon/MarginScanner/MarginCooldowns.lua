@@ -148,6 +148,7 @@ end
 
 -- ---------------------------------------------------------------- the toast
 local toast
+local baseScale = 1
 local function buildToast()
   local f = CreateFrame("Frame", "MarginToolsCooldownToast", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   f:SetSize(260, 52)
@@ -171,11 +172,33 @@ local function buildToast()
   f.close = MarginUI.close(f)
   f.close:SetPoint("TOPRIGHT", -6, -6)
   f.close:HookScript("OnClick", function() f:Hide() end)
+  -- The pop: over 0.3 s it slides down 14 px, fades in and swells a touch past full size before settling;
+  -- at the end it fades out over half a second instead of vanishing.
+  local IN, OUT, DROP = 0.3, 0.5, 14
   f:SetScript("OnUpdate", function(self, dt)
-    self.left = (self.left or 0) - dt
-    if self.left <= 0 then self:Hide() end
+    if not (self.hover and (self.age or 0) >= IN) then self.age = (self.age or 0) + dt end   -- paused while hovered
+    local t = self.age
+    if t < IN then
+      local p = t / IN
+      local ease = 1 - (1 - p) ^ 3                       -- quick start, soft landing
+      local swell = 1 + 0.06 * math.sin(p * math.pi)     -- up to 6% bigger mid-way, back to 100%
+      self:SetAlpha(ease)
+      self:SetScale(baseScale * (0.94 + 0.06 * ease) * swell / (1 + 0.06 * math.sin(math.pi)))
+      self:SetPoint("TOP", UIParent, "TOP", 0, -140 + DROP * (1 - ease))
+    elseif t < TOAST_SECONDS - OUT then
+      self:SetAlpha(1)
+      self:SetScale(baseScale)
+      self:SetPoint("TOP", UIParent, "TOP", 0, -140)
+    elseif t < TOAST_SECONDS then
+      self:SetAlpha((TOAST_SECONDS - t) / OUT)
+    else
+      self:Hide()
+    end
   end)
-  if MarginUI.fade then MarginUI.fade(f) end
+  -- Hovering keeps it up (and brings it back if it was fading); leaving gives it the full time again.
+  f:SetScript("OnEnter", function(self) self.hover = true if (self.age or 0) > IN then self.age = IN end end)
+  f:SetScript("OnLeave", function(self) self.hover = false self.age = IN end)
+  f:EnableMouse(true)
   f:Hide()
   return f
 end
@@ -188,7 +211,9 @@ function CD.toast(lines)
   if #lines > 4 then shown[5] = GREYC .. "+" .. (#lines - 4) .. " more on the home screen|r" end
   toast.text:SetText(table.concat(shown, "\n"))
   toast:SetHeight(30 + #shown * 14)
-  toast.left = TOAST_SECONDS
+  baseScale = (MarginGold and MarginGold.scale and MarginGold.scale()) or 1
+  toast.age = 0
+  toast:SetAlpha(0)
   toast:Show()
 end
 
