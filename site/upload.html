@@ -13,7 +13,7 @@
 <style>
   :root {
     --bg0: #07090f; --bg1: #0d1018; --panel: #131724; --panel2: #1a2033; --line: #2a3250; --line2: #3a4468;
-    --gold: #d6b26a; --gold-hi: #f3dc9a; --gold-lo: #8c6d2e;
+    --gold: #d6b26a; --gold-hi: #f3dc9a; --gold-lo: #8c6d2e; --gold-rgb: 214, 178, 106;
     --text: #ebe8df; --muted: #9ba2b8; --faint: #6d748b; --body2: #c9ccd8;
     --pos: #72d68f; --neg: #ff7b7b; --warn: #e8b45a; --arcane: #8798ff;
     --topbar: rgba(9, 11, 18, 0.82); color-scheme: dark;
@@ -27,6 +27,13 @@
     --pos: #1d7a3c; --neg: #b3261e; --warn: #8a5a00; --arcane: #3f51b5;
     --topbar: rgba(248, 243, 230, 0.88); color-scheme: light;
   }
+  :root[data-theme="graphite"] {
+    --bg0: #0a0a0a; --bg1: #121212; --panel: #181818; --panel2: #202020; --line: #2e2e2e; --line2: #474747;
+    --gold: #c4c4c4; --gold-hi: #f0f0f0; --gold-lo: #6e6e6e; --gold-rgb: 196, 196, 196;
+    --text: #e8e8e8; --muted: #a2a2a2; --faint: #727272; --body2: #cfcfcf;
+    --topbar: rgba(14, 14, 14, 0.86); color-scheme: dark;
+  }
+  :root[data-theme="graphite"] body { background: linear-gradient(180deg, var(--bg1), var(--bg0) 480px); }
   * { box-sizing: border-box; }
   body { margin: 0; color: var(--text); font: 15px/1.55 var(--sans); min-height: 100vh;
     background: radial-gradient(1200px 520px at 50% -140px, rgba(135, 152, 255, 0.16), transparent 70%), linear-gradient(180deg, var(--bg1), var(--bg0) 480px);
@@ -52,12 +59,12 @@
   .path { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0 2px; }
   .path code { flex: 1 1 320px; display: block; background: var(--bg1); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; word-break: break-all; }
   .btn { font: inherit; font-size: 0.88rem; font-weight: 600; color: var(--gold-hi); background: transparent; border: 1px solid var(--line2); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
-  .btn:hover, .btn:focus-visible { border-color: var(--gold); background: rgba(214, 178, 106, 0.12); outline: none; }
+  .btn:hover, .btn:focus-visible { border-color: var(--gold); background: rgba(var(--gold-rgb), 0.12); outline: none; }
   .btn.primary { color: #1a1405; background: linear-gradient(180deg, var(--gold-hi), var(--gold)); border-color: var(--gold); padding: 10px 22px; font-size: 1rem; }
   :root[data-theme="light"] .btn.primary { color: #fffdf6; background: var(--gold); }
   .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-  .drop { display: block; text-align: center; border: 2px dashed var(--gold-lo); border-radius: 12px; padding: 30px 16px; cursor: pointer; background: rgba(214, 178, 106, 0.04); transition: background .15s, border-color .15s; }
-  .drop:hover, .drop.over, .drop:focus-within { border-color: var(--gold); background: rgba(214, 178, 106, 0.1); }
+  .drop { display: block; text-align: center; border: 2px dashed var(--gold-lo); border-radius: 12px; padding: 30px 16px; cursor: pointer; background: rgba(var(--gold-rgb), 0.04); transition: background .15s, border-color .15s; }
+  .drop:hover, .drop.over, .drop:focus-within { border-color: var(--gold); background: rgba(var(--gold-rgb), 0.1); }
   .drop b { display: block; color: var(--gold-hi); font-size: 1.05rem; margin-bottom: 4px; }
   .drop span { color: var(--muted); font-size: 0.88rem; }
   .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
@@ -77,7 +84,7 @@
   ul.small li { margin-bottom: 6px; }
   .quick { display: grid; gap: 14px; grid-template-columns: 1fr; }
   @media (min-width: 760px) { .quick.two { grid-template-columns: 1fr 1fr; } }
-  .qcard { border: 1px solid var(--line2); border-radius: 12px; padding: 14px 16px; background: rgba(214, 178, 106, 0.04); }
+  .qcard { border: 1px solid var(--line2); border-radius: 12px; padding: 14px 16px; background: rgba(var(--gold-rgb), 0.04); }
   .qcard h3 { margin: 0 0 4px; font-size: 1rem; color: var(--gold-hi); }
   .qcard p { margin: 0 0 10px; font-size: 0.88rem; color: var(--muted); }
   .qcard textarea { width: 100%; box-sizing: border-box; min-height: 70px; font: 0.8rem ui-monospace, Consolas, monospace; color: var(--text); background: var(--bg1); border: 1px solid var(--line2); border-radius: 8px; padding: 8px 10px; resize: vertical; margin-bottom: 10px; }

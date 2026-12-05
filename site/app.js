@@ -2912,10 +2912,17 @@
     });
     return out;
   }
+  var THEMES = ["dark", "graphite", "light"];
+  var THEME_NAMES = { dark: "Margin", graphite: "Graphite", light: "Light" };
   function applyTheme(theme) {
+    if (THEMES.indexOf(theme) === -1) theme = "dark";
     document.documentElement.setAttribute("data-theme", theme);
     var btn = $("themeBtn");
-    if (btn) btn.textContent = theme === "light" ? "Dark mode" : "Light mode";
+    // Three looks: Margin (navy and gold), Graphite (black and gray) and Light. The button names the one showing.
+    if (btn) {
+      btn.textContent = "Theme: " + (THEME_NAMES[theme] || "Margin");
+      btn.title = "Change the colours (Margin, Graphite, Light)";
+    }
     try { localStorage.setItem("forever-theme", theme); } catch (e) { /* ignore */ }
   }
   function ahTypeFromCut(p) { return p === 5 ? "faction" : (p === 15 ? "neutral" : "custom"); }
@@ -3071,7 +3078,8 @@
     });
     $("cut").addEventListener("input", function () { $("ahType").value = ahTypeFromCut(parseFloat($("cut").value)); });
     $("themeBtn").addEventListener("click", function () {
-      applyTheme(document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light");
+      var now = THEMES.indexOf(document.documentElement.getAttribute("data-theme"));
+      applyTheme(THEMES[(now + 1) % THEMES.length]);
     });
     $("shareBtn").addEventListener("click", function () {
       var btn = $("shareBtn");
@@ -3198,7 +3206,7 @@
 
   var startTheme = "dark";
   try { startTheme = localStorage.getItem("forever-theme") || "dark"; } catch (e) { /* ignore */ }
-  applyTheme(startTheme === "light" ? "light" : "dark");
+  applyTheme(startTheme);
 
   var iconsReady = loadIcons();   // icons fill in when they arrive; the page doesn't wait for them
   freshJson("data.json")

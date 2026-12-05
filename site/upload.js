@@ -25,7 +25,7 @@
 
   try {
     var theme = localStorage.getItem("forever-theme");
-    if (theme === "light") document.documentElement.setAttribute("data-theme", "light");
+    if (theme === "light" || theme === "graphite") document.documentElement.setAttribute("data-theme", theme);
   } catch (e) { /* ignore */ }
 
   function show(kind, text, where) {
