@@ -1818,9 +1818,10 @@ def build_addon_prices(results, ruleset_names, gather, updated):
         typical, count, first, avg = entry[0], entry[1], entry[2], entry[3]
         if count < 24 or now_t - first < 2 * 86400 or avg < 2 or typical < 100:
             continue
-        # How solid the price is, shown on the addon's tooltips: a week or more of prices with 5+ listings on average
-        # is solid; less is fair (written as "copper" + "f"). Items with no normal price at all are rough.
-        solid = now_t - first >= 7 * 86400 and avg >= 5
+        # How solid the price is, shown on the addon's tooltips: 5+ days of prices with 5+ listings on average is solid
+        # (lowered from 7 days on 5 Dec, while price history is young; revisit around 12 Dec); less is fair (written
+        # as "copper" + "f"). Items with no normal price at all are rough.
+        solid = now_t - first >= 5 * 86400 and avg >= 5
         per.setdefault(house, []).append((avg * typical, item, int(round(typical)), solid))
     for house, rows in per.items():
         rows.sort(reverse=True)
