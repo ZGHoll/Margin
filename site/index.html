@@ -132,6 +132,7 @@
   .sendrow .muted { color: var(--muted, #8d93a8); }
   .sendrow input.qty { width: 70px; }
   .hist { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+  .sold-bars { color: var(--gold, #d4a74a); }
   .hist-title { font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
   .hrow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 0; font-size: 0.84rem; }
   .hname { min-width: 150px; font-weight: 600; }
@@ -743,7 +744,7 @@
   <div class="tablewrap">
     <table>
       <thead>
-        <tr><th class="num">#</th><th>Recipe</th><th class="num">Profit</th><th class="num">Return</th><th class="num hide-sm">Sells for</th><th class="num hide-sm">Listed</th><th class="num">Reagent cost</th><th data-nosort="1"><span class="sr">Favorite and add to list</span></th></tr>
+        <tr><th class="num">#</th><th>Recipe</th><th class="num">Profit</th><th class="num">Return</th><th class="num hide-sm">Sells for</th><th class="num hide-sm">Listed</th><th class="num hide-sm" title="Estimated sold per day at this auction house (last 7 days)">Sold/day</th><th class="num">Reagent cost</th><th data-nosort="1"><span class="sr">Favorite and add to list</span></th></tr>
       </thead>
       <tbody id="rows"></tbody>
     </table>

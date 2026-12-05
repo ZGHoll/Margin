@@ -29,4 +29,6 @@ jobs:
         run: node tests/site/test_codes.js
 
       - name: Upload data checks
-        run: python3 tests/data/test_verified.py
+        run: |
+          python3 tests/data/test_verified.py
+          python3 tests/data/test_sales.py
