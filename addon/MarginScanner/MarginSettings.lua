@@ -54,6 +54,9 @@ MS.GROUPS = {
         d.craftNext = onOrFalse(v)
         for _, w in ipairs({ "modern", "trade", "craft" }) do quiet(MarginProfession and MarginProfession.refreshReady, w) end
       end },
+    { kind = "switch", label = "Cooldown alerts", hint = "A toast when one is ready, on any of your characters",
+      get = function(d) return d.cdAlerts ~= false end,
+      set = function(d, v) d.cdAlerts = onOrFalse(v) end },
   } },
   { "ROUTES AND GATHERING", {
     { kind = "switch", label = "Floating route arrow",

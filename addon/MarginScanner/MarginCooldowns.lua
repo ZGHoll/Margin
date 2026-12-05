@@ -1,0 +1,254 @@
+-- Margin Tools: profession cooldowns (1.7.0). Mooncloth, transmutes, the Salt Shaker, and any other crafting
+-- cooldown the profession window shows (so cooldowns Forever adds are found too). Margin asks the game, never guesses
+-- a duration, and saves when each one comes back as a clock time, per character, in your account's saved data, so
+-- your main sees your alts' cooldowns and gets a toast when one is ready ("Mooncloth ready on Zachalt").
+-- Home screen tile, Settings > Professions > Cooldown alerts, /margin cd.
+MarginCooldowns = MarginCooldowns or {}
+local CD = MarginCooldowns
+local GOLDC, GREYC, GREENC = MarginUI.S.gold, MarginUI.S.grey, "|cff6bd978"
+MarginUI.onTheme(function(S) GOLDC = S.gold GREYC = S.grey end)   -- colour theme
+local CHECK_EVERY = 30   -- seconds between checks for a cooldown coming back
+local TOAST_SECONDS = 8
+
+local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
+local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. msg) end
+local function who() return (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "") end
+local function shortName(key) return (key:match("^(.-)%-") or key) end
+function CD.alertsOn() local d = gdb() return not (d and d.cdAlerts == false) end
+
+-- Known cooldowns. Transmutes share one cooldown, so they count as one ("Transmute").
+local SPELLS = {
+  { key = "mooncloth", name = "Mooncloth", ids = { 18560 } },
+  { key = "transmute", name = "Transmute", ids = { 17187, 11479, 11480, 17564, 17563, 17560, 17561, 17566, 17565, 17559, 17562, 25146 } },
+}
+local ITEMS = {
+  { key = "saltshaker", name = "Salt Shaker", id = 15846 },
+}
+
+-- ---------------------------------------------------------------- reading the game
+local function spellLeft(id)
+  local start, duration
+  if C_Spell and C_Spell.GetSpellCooldown then
+    local info = C_Spell.GetSpellCooldown(id)
+    if type(info) == "table" then start, duration = info.startTime, info.duration end
+  elseif GetSpellCooldown then
+    start, duration = GetSpellCooldown(id)
+  end
+  if not (start and duration) or duration <= 1.5 then return 0 end   -- 1.5 s or less: the global cooldown
+  return math.max(0, start + duration - GetTime())
+end
+local function knows(id)
+  if IsPlayerSpell then local ok, r = pcall(IsPlayerSpell, id) if ok and r then return true end end
+  if IsSpellKnown then local ok, r = pcall(IsSpellKnown, id) if ok and r then return true end end
+  return false
+end
+local function itemLeft(id)
+  local f = (C_Container and C_Container.GetItemCooldown) or GetItemCooldown
+  if not f then return 0 end
+  local start, duration = f(id)
+  if not (start and duration) or duration <= 1.5 then return 0 end
+  return math.max(0, start + duration - GetTime())
+end
+local function hasItem(id)
+  local n = (C_Item and C_Item.GetItemCount and C_Item.GetItemCount(id, true)) or (GetItemCount and GetItemCount(id, true)) or 0
+  return n > 0
+end
+
+local function mine()
+  local d = gdb()
+  if not d then return nil end
+  d.cds = type(d.cds) == "table" and d.cds or {}
+  local key = who()
+  d.cds[key] = type(d.cds[key]) == "table" and d.cds[key] or {}
+  return d.cds[key]
+end
+local function note(e, key, name, left)
+  local readyAt = time() + math.floor(left + 0.5)
+  local old = e[key]
+  -- keep the time steady (a second either way is the same cooldown, not a new one)
+  if old and math.abs((old.readyAt or 0) - readyAt) <= 2 then readyAt = old.readyAt end
+  e[key] = { name = name, readyAt = readyAt }
+end
+
+-- This character's known cooldowns: spells and items any time, plus whatever the open profession window lists.
+function CD.scan()
+  local e = mine()
+  if not e then return end
+  for _, s in ipairs(SPELLS) do
+    local known, left = false, 0
+    for _, id in ipairs(s.ids) do
+      if knows(id) then known = true left = math.max(left, spellLeft(id)) end
+    end
+    if known then note(e, s.key, s.name, left) end
+  end
+  for _, it in ipairs(ITEMS) do
+    if hasItem(it.id) then note(e, it.key, it.name, itemLeft(it.id)) end
+  end
+end
+local function groupOf(name)
+  if name:find("^Transmute") then return "transmute", "Transmute" end
+  if name == "Mooncloth" then return "mooncloth", "Mooncloth" end
+  return "r:" .. name, name
+end
+function CD.scanProfession()
+  local e = mine()
+  if not e then return end
+  local T = C_TradeSkillUI
+  if T and T.GetAllRecipeIDs and T.GetRecipeCooldown then
+    local ok, ids = pcall(T.GetAllRecipeIDs)
+    for _, rid in ipairs(ok and type(ids) == "table" and ids or {}) do
+      local okC, left = pcall(T.GetRecipeCooldown, rid)
+      local okI, info = pcall(T.GetRecipeInfo, rid)
+      if okI and type(info) == "table" and info.learned ~= false and info.name and okC and type(left) == "number" then
+        local key, name = groupOf(info.name)
+        if left > 0 or e[key] then note(e, key, name, left) end
+      end
+    end
+  elseif GetNumTradeSkills and GetTradeSkillCooldown and GetTradeSkillInfo then
+    for i = 1, GetNumTradeSkills() or 0 do
+      local name, kind = GetTradeSkillInfo(i)
+      if name and kind ~= "header" then
+        local left = GetTradeSkillCooldown(i)
+        if left and left > 0 then
+          local key, label = groupOf(name)
+          note(e, key, label, left)
+        end
+      end
+    end
+  end
+end
+
+-- ---------------------------------------------------------------- reading what's saved
+-- Every character's cooldowns, ready ones first, then soonest. { name, char, readyAt, ready, me }
+function CD.list()
+  local d = gdb()
+  local out, now, me = {}, time(), who()
+  for charKey, e in pairs(d and type(d.cds) == "table" and d.cds or {}) do
+    for key, c in pairs(e) do
+      if type(c) == "table" and c.readyAt then
+        out[#out + 1] = { key = key, name = c.name or key, charKey = charKey, char = shortName(charKey),
+                          readyAt = c.readyAt, ready = c.readyAt <= now, me = charKey == me }
+      end
+    end
+  end
+  table.sort(out, function(a, b)
+    if a.ready ~= b.ready then return a.ready end
+    if a.readyAt ~= b.readyAt then return a.readyAt < b.readyAt end
+    return a.char < b.char
+  end)
+  return out
+end
+function CD.left(secs)
+  secs = math.max(0, secs or 0)
+  local d, h, m = math.floor(secs / 86400), math.floor(secs % 86400 / 3600), math.floor(secs % 3600 / 60)
+  if d > 0 then return d .. "d " .. h .. "h" end
+  if h > 0 then return h .. "h " .. m .. "m" end
+  return math.max(m, 1) .. "m"
+end
+
+-- ---------------------------------------------------------------- the toast
+local toast
+local function buildToast()
+  local f = CreateFrame("Frame", "MarginToolsCooldownToast", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  f:SetSize(260, 52)
+  f:SetPoint("TOP", UIParent, "TOP", 0, -140)
+  f:SetFrameStrata("HIGH")
+  if f.SetBackdrop then
+    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    f:SetBackdropColor(MarginUI.rgb("navy", 0.97))
+    f:SetBackdropBorderColor(MarginUI.rgb("gold", 0.95))
+  end
+  MarginUI.round(f, 6)
+  f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 10, "") end
+  f.title:SetTextColor(MarginUI.rgb("gold"))
+  f.title:SetPoint("TOPLEFT", 12, -9)
+  f.title:SetText("COOLDOWN READY")
+  f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  f.text:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -4)
+  f.text:SetPoint("RIGHT", f, "RIGHT", -28, 0)
+  f.text:SetJustifyH("LEFT")
+  f.close = MarginUI.close(f)
+  f.close:SetPoint("TOPRIGHT", -6, -6)
+  f.close:HookScript("OnClick", function() f:Hide() end)
+  f:SetScript("OnUpdate", function(self, dt)
+    self.left = (self.left or 0) - dt
+    if self.left <= 0 then self:Hide() end
+  end)
+  if MarginUI.fade then MarginUI.fade(f) end
+  f:Hide()
+  return f
+end
+function CD.toast(lines)
+  if not lines or #lines == 0 then return end
+  toast = toast or buildToast()
+  toast.title:SetText(#lines > 1 and "COOLDOWNS READY" or "COOLDOWN READY")
+  local shown = {}
+  for i = 1, math.min(#lines, 4) do shown[i] = lines[i] end
+  if #lines > 4 then shown[5] = GREYC .. "+" .. (#lines - 4) .. " more on the home screen|r" end
+  toast.text:SetText(table.concat(shown, "\n"))
+  toast:SetHeight(30 + #shown * 14)
+  toast.left = TOAST_SECONDS
+  toast:Show()
+end
+
+-- Cooldowns that came back since Margin last said so: one toast and one chat line each time, never twice.
+function CD.check()
+  local d = gdb()
+  if not d then return end
+  d.cdSaid = type(d.cdSaid) == "table" and d.cdSaid or {}
+  local lines = {}
+  for _, c in ipairs(CD.list()) do
+    local id = c.charKey .. "|" .. c.key
+    if c.ready and d.cdSaid[id] ~= c.readyAt then
+      d.cdSaid[id] = c.readyAt
+      lines[#lines + 1] = c.name .. GREYC .. " on |r" .. c.char
+    end
+  end
+  if #lines == 0 or not CD.alertsOn() then return end
+  CD.toast(lines)
+  say((#lines == 1 and "cooldown ready: " or "cooldowns ready: ") .. table.concat(lines, ", ") .. ".")
+end
+
+function CD.command(rest)
+  local d = gdb()
+  if not d then return end
+  local a = ((rest or ""):match("^(%S*)") or ""):lower()
+  if a == "off" then d.cdAlerts = false say("cooldown alerts are OFF. /margin cd on") return end
+  if a == "on" then d.cdAlerts = nil say("cooldown alerts are ON.") return end
+  CD.scan()
+  local list = CD.list()
+  if #list == 0 then say("no profession cooldowns seen yet. Log in on each crafter once.") return end
+  for _, c in ipairs(list) do
+    say(c.name .. " (" .. c.char .. "): " .. (c.ready and (GREENC .. "ready|r") or ("in " .. CD.left(c.readyAt - time()))))
+  end
+  say("/margin cd on|off: the ready toast and chat line")
+end
+
+-- ---------------------------------------------------------------- wiring
+local ev = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_LOGIN", "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "TRADE_SKILL_LIST_UPDATE", "SPELL_UPDATE_COOLDOWN", "BAG_UPDATE_COOLDOWN" }) do
+  pcall(ev.RegisterEvent, ev, e)
+end
+local pending = false
+local function soon()
+  if pending then return end
+  pending = true
+  local run = function()
+    pending = false
+    pcall(CD.scan)
+    pcall(CD.check)
+    if MarginHome and MarginHome.refresh then pcall(MarginHome.refresh) end
+  end
+  if C_Timer and C_Timer.After then C_Timer.After(1, run) else run() end
+end
+ev:SetScript("OnEvent", function(_, event)
+  if event == "TRADE_SKILL_SHOW" or event == "TRADE_SKILL_UPDATE" or event == "TRADE_SKILL_LIST_UPDATE" then pcall(CD.scanProfession) end
+  if event == "PLAYER_LOGIN" then
+    -- a few seconds in, so the toast isn't lost in the login rush
+    if C_Timer and C_Timer.After then C_Timer.After(6, function() pcall(CD.scan) pcall(CD.check) end) else pcall(CD.scan) pcall(CD.check) end
+    if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(CHECK_EVERY, function() pcall(CD.check) end) end
+    return
+  end
+  soon()
+end)

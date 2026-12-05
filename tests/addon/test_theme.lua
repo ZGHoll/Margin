@@ -11,7 +11,7 @@ check("text colour codes too", UI.S.gold == "|cffd0d0d0", UI.S.gold)
 
 local MARGIN = UI.THEMES.margin
 local function isMargin(r, g, b)
-  for _, key in ipairs({ "gold", "goldHi", "goldDim", "goldFill", "navy", "navy2", "navy3", "line", "grey" }) do
+  for _, key in ipairs({ "gold", "goldHi", "goldDim", "goldFill", "navy", "navy2", "navy3", "line", "grey", "btn", "btn2", "bar", "gradTop", "gradBottom" }) do
     local c = MARGIN[key]
     if r and math.abs(r - c[1]) < 0.002 and math.abs(g - c[2]) < 0.002 and math.abs(b - c[3]) < 0.002 then return key end
   end
@@ -46,6 +46,7 @@ pcall(fireAll, "MAIL_SHOW")
 local r = MarginRoutes and MarginRoutes[1]
 if r then pcall(MarginRoute.start, r, true) end
 pcall(MarginGold.command, "ledger", "")
+pcall(MarginCooldowns.toast, { "Mooncloth on Suln" })
 local bad = {}
 for _, c in ipairs(COLOR_LOG) do
   local key = isMargin(c[2], c[3], c[4])
