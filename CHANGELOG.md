@@ -3,6 +3,10 @@
 Margin (formerly Crafter's Ledger) is a free WoW: Forever crafting-profit site by Suln, live at https://margintools.app (suln.live until 2 Dec 2026, and it still forwards there).
 Newest changes first. Nothing here is ever deleted; later entries note when something changed again.
 
+## 5 Dec 2026
+- Site: About lists all six tools and Margin Tools as it is now, upload by code first; Special thanks card tidied; titles and link previews cover every tool; Routes intro counts the real zones.
+- What's new page for players (whats-new.html), linked from the footer; this CHANGELOG stays the detailed record.
+
 ## 4 Dec 2026
 - Margin Tools 1.5.0 (in testing): price accuracy on tooltips (Solid/Fair/Rough, from days of prices and how often listed; the daily price file marks fair prices with "f"), "Cheapest you just saw", and quiet error reports (upload codes carry `e=`; the hourly update keeps addon_errors.json on the addon-errors branch, no names).
 - Margin Tools 1.4.9 released (CurseForge file 10051036).

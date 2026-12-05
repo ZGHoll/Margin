@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="darkreader-lock">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="description" content="What's new on Margin (margintools.app) and in the Margin Tools addon for WoW Forever.">
+<link rel="icon" href="favicon.svg?v=3" type="image/svg+xml">
+<title>What's new - Margin</title>
+<style>
+  :root {
+    --bg0: #07090f; --bg1: #0d1018; --panel: #131724; --panel2: #1a2033; --line: #2a3250; --line2: #3a4468;
+    --gold: #d6b26a; --gold-hi: #f3dc9a; --gold-lo: #8c6d2e;
+    --text: #ebe8df; --muted: #9ba2b8; --faint: #6d748b; --body2: #c9ccd8;
+    --pos: #72d68f; --neg: #ff7b7b; --warn: #e8b45a; --arcane: #8798ff;
+    --topbar: rgba(9, 11, 18, 0.82); color-scheme: dark;
+    --serif: "Cinzel", "Trajan Pro", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  :root[data-theme="light"] {
+    --bg0: #ece4d0; --bg1: #f8f3e6; --panel: #fffdf6; --panel2: #f4ecd8; --line: #d8ccae; --line2: #bfae84;
+    --gold: #9a7420; --gold-hi: #6f4f0e; --gold-lo: #b89a54;
+    --text: #2a2418; --muted: #5d5442; --faint: #807559; --body2: #3d3626;
+    --pos: #1d7a3c; --neg: #b3261e; --warn: #8a5a00; --arcane: #3f51b5;
+    --topbar: rgba(248, 243, 230, 0.88); color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--text); font: 15px/1.55 var(--sans); min-height: 100vh;
+    background: radial-gradient(1200px 520px at 50% -140px, rgba(135, 152, 255, 0.16), transparent 70%), linear-gradient(180deg, var(--bg1), var(--bg0) 480px);
+    background-attachment: fixed; }
+  a { color: var(--gold-hi); }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 18px; }
+  .topbar { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(10px); background: var(--topbar); border-bottom: 1px solid var(--line); }
+  .topbar .wrap { display: flex; align-items: center; gap: 14px; height: 58px; max-width: 1120px; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); }
+  .brand svg { width: 34px; height: 34px; flex: none; }
+  .brand b { font: 700 1.05rem var(--serif); letter-spacing: 0.12em; color: var(--gold-hi); }
+  .brand small { display: block; font: 0.62rem var(--sans); letter-spacing: 0.22em; color: var(--muted); text-transform: uppercase; margin-top: -2px; }
+  .topbar nav { margin-left: auto; }
+  .topbar nav a { color: var(--muted); text-decoration: none; font-size: 0.9rem; }
+  .topbar nav a:hover { color: var(--gold-hi); }
+  h1 { font: 700 clamp(1.5rem, 4.2vw, 2.1rem)/1.2 var(--serif); letter-spacing: 0.04em; color: var(--gold-hi); text-align: center; margin: 34px 0 8px; }
+  .lead { text-align: center; color: var(--muted); max-width: 640px; margin: 0 auto 24px; }
+  .panel { background: linear-gradient(180deg, var(--panel2), var(--panel)); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
+  .panel h2 { font: 700 0.9rem var(--serif); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); margin: 0 0 12px; }
+  ol { margin: 0; padding-left: 20px; color: var(--body2); }
+  li { margin-bottom: 8px; }
+  code { font: 0.86rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--gold-hi); }
+  .path { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0 2px; }
+  .path code { flex: 1 1 320px; display: block; background: var(--bg1); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; word-break: break-all; }
+  .btn { font: inherit; font-size: 0.88rem; font-weight: 600; color: var(--gold-hi); background: transparent; border: 1px solid var(--line2); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+  .btn:hover, .btn:focus-visible { border-color: var(--gold); background: rgba(214, 178, 106, 0.12); outline: none; }
+  .btn.primary { color: #1a1405; background: linear-gradient(180deg, var(--gold-hi), var(--gold)); border-color: var(--gold); padding: 10px 22px; font-size: 1rem; }
+  :root[data-theme="light"] .btn.primary { color: #fffdf6; background: var(--gold); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .drop { display: block; text-align: center; border: 2px dashed var(--gold-lo); border-radius: 12px; padding: 30px 16px; cursor: pointer; background: rgba(214, 178, 106, 0.04); transition: background .15s, border-color .15s; }
+  .drop:hover, .drop.over, .drop:focus-within { border-color: var(--gold); background: rgba(214, 178, 106, 0.1); }
+  .drop b { display: block; color: var(--gold-hi); font-size: 1.05rem; margin-bottom: 4px; }
+  .drop span { color: var(--muted); font-size: 0.88rem; }
+  .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .chosen { margin-top: 10px; color: var(--body2); font-size: 0.9rem; text-align: center; }
+  label.field { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--muted); margin: 16px 0; }
+  label.field input { font: inherit; font-size: 0.95rem; color: var(--text); background: var(--bg1); border: 1px solid var(--line2); border-radius: 8px; padding: 9px 12px; max-width: 320px; }
+  .actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .result { margin-top: 14px; padding: 12px 14px; border-radius: 10px; font-size: 0.95rem; }
+  .result[hidden] { display: none; }
+  .result.ok { border: 1px solid rgba(114, 214, 143, 0.5); background: rgba(114, 214, 143, 0.08); color: var(--pos); }
+  .result.err { border: 1px solid rgba(255, 123, 123, 0.5); background: rgba(255, 123, 123, 0.08); color: var(--neg); }
+  .result.wait { border: 1px solid var(--line2); color: var(--body2); }
+  .names { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .names span { padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line2); background: var(--panel); color: var(--gold-hi); font-size: 0.88rem; }
+  .muted { color: var(--muted); }
+  ul.small { margin: 0; padding-left: 18px; color: var(--body2); font-size: 0.9rem; }
+  ul.small li { margin-bottom: 6px; }
+  .quick { display: grid; gap: 14px; grid-template-columns: 1fr; }
+  @media (min-width: 760px) { .quick.two { grid-template-columns: 1fr 1fr; } }
+  .qcard { border: 1px solid var(--line2); border-radius: 12px; padding: 14px 16px; background: rgba(214, 178, 106, 0.04); }
+  .qcard h3 { margin: 0 0 4px; font-size: 1rem; color: var(--gold-hi); }
+  .qcard p { margin: 0 0 10px; font-size: 0.88rem; color: var(--muted); }
+  .qcard textarea { width: 100%; box-sizing: border-box; min-height: 70px; font: 0.8rem ui-monospace, Consolas, monospace; color: var(--text); background: var(--bg1); border: 1px solid var(--line2); border-radius: 8px; padding: 8px 10px; resize: vertical; margin-bottom: 10px; }
+  .qcard[hidden] { display: none; }
+  details.full > summary { cursor: pointer; font: 700 1.05rem var(--serif, serif); color: var(--gold-hi); letter-spacing: 0.04em; list-style: none; }
+  details.full > summary::-webkit-details-marker { display: none; }
+  details.full > summary::before { content: "\25B8"; display: inline-block; margin-right: 8px; color: var(--gold); transition: transform .15s; }
+  details.full[open] > summary::before { transform: rotate(90deg); }
+  section.sub { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+  section.sub h2 { font-size: 1rem; }
+  footer { margin: 30px 0; text-align: center; color: var(--faint); font-size: 0.78rem; }
+  .news { border: 1px solid var(--line2); border-radius: 12px; padding: 14px 18px; margin: 0 0 14px; background: var(--panel); }
+  .news h2 { margin: 0 0 8px; font: 700 0.82rem var(--serif, serif); letter-spacing: 0.12em; color: var(--gold); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .news .tag { font: 600 0.7rem var(--sans); letter-spacing: 0; color: var(--body2); border: 1px solid var(--line2); border-radius: 999px; padding: 1px 8px; }
+  .news ul { margin: 0; padding-left: 18px; color: var(--body2); font-size: 0.93rem; line-height: 1.55; }
+  .news li { margin-bottom: 3px; }
+  .news li b { color: var(--gold-hi); font-weight: 600; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="Margin home">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+  <defs><linearGradient id="mtgold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e2a4"/><stop offset="0.55" stop-color="#d9b25e"/><stop offset="1" stop-color="#b8893a"/></linearGradient></defs>
+  <g fill="none" stroke="url(#mtgold)" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="26" cy="38" r="21" stroke-width="4.4"/>
+    <circle cx="26" cy="38" r="11.5" stroke-width="4.4"/>
+    <path d="M32.4 31.6 L50.7 13.3" stroke-width="3.6"/>
+    <path d="M43.3 20.7 L50.7 20.3 M43.3 20.7 L43.7 13.3 M46.9 17.1 L54.3 16.8 M46.9 17.1 L47.2 9.7 " stroke-width="2.6"/>
+  </g>
+  <circle cx="26" cy="38" r="5" fill="url(#mtgold)"/>
+  <path d="M26.0 38.0 L36.6 34.5 L29.5 27.4 Z" fill="url(#mtgold)" stroke="url(#mtgold)" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>
+      <span><b>MARGIN</b><small>A tool by Suln</small></span>
+    </a>
+    <nav><a href="./">Back to Margin</a></nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>What's new</h1>
+  <p class="lead">The latest on margintools.app and the Margin Tools addon.</p>
+  <section class="news">
+    <h2>5 DEC 2026 <span class="tag">Site</span></h2>
+    <ul>
+      <li>Once your auction house is chosen it shows as one thin line under the tabs, with <b>Change</b>.</li>
+      <li>About section brought up to date, and a new Special thanks card.</li>
+      <li>This page.</li>
+    </ul>
+  </section>
+  <section class="news">
+    <h2>4 DEC 2026 <span class="tag">Margin Tools 1.4.8 &amp; 1.4.9</span> <span class="tag">Site</span></h2>
+    <ul>
+      <li><b>Shopping lists</b>: send a craft's materials from the site to the game, then Search, Buy and Buy next at the auction house.</li>
+      <li><b>Profit in your profession window</b>: profit per craft, what it sells for, and the best thing you can make right now.</li>
+      <li><b>Sell your bags</b> at fair prices, one item after another, on the Sell tab.</li>
+      <li><b>Gold sparkle</b> over the route node you're near, and a light <b>gold ledger</b> of where your gold came from.</li>
+      <li>Margin's normal price on every item tooltip, and your auction house recognised on its own.</li>
+      <li>On the site: item tooltips like in game, one-paste uploads (<b>/margin upload</b>), and a green ✓ on numbers backed by Forever players' data.</li>
+    </ul>
+  </section>
+  <section class="news">
+    <h2>3 DEC 2026 <span class="tag">Margin Tools 1.4.3 – 1.4.5</span> <span class="tag">Site</span></h2>
+    <ul>
+      <li>Margin Tools home screen (<b>/margin</b>), minimap button, and the route arrow on your minimap and world map, no TomTom needed.</li>
+      <li>Disenchant value on item tooltips.</li>
+      <li>73 farm routes in 38 zones, going area by area past every spawn point.</li>
+      <li>New <b>Disenchant</b> tab: disenchant or sell, and gear listed below what it disenchants into.</li>
+      <li>Sell-speed tags on crafts, and a "Help us map these zones" card for zones without routes.</li>
+    </ul>
+  </section>
+  <section class="news">
+    <h2>2 DEC 2026 <span class="tag">Margin Tools 1.3 &amp; 1.4</span> <span class="tag">Site</span></h2>
+    <ul>
+      <li>Margin moved to <b>margintools.app</b> (suln.live still forwards).</li>
+      <li>Margin Tools: gold per hour while you gather, skin, fish or farm, farm routes (<b>/margin route</b>) and dungeon run records.</li>
+      <li>New <b>Routes</b> and <b>Dungeons</b> tabs, and market flips: items listed well below their normal price.</li>
+    </ul>
+  </section>
+  <section class="news">
+    <h2>1 DEC 2026 <span class="tag">Site</span></h2>
+    <ul>
+      <li>Upload page: share your scan to make Margin's prices and skill levels more accurate.</li>
+      <li>The first version of the addon (then called Margin Scanner), and sortable tables everywhere.</li>
+    </ul>
+  </section>
+  <section class="news">
+    <h2>30 NOV 2026 <span class="tag">Site</span></h2>
+    <ul>
+      <li>New <b>Gathering</b> and <b>Flips</b> tabs, with a farming session calculator and whether smelting pays.</li>
+    </ul>
+  </section>
+  <section class="news">
+    <h2>29 NOV 2026 <span class="tag">Site</span></h2>
+    <ul>
+      <li>"Where to get it" for every recipe: trainers, vendors, quests and drops, with zones.</li>
+    </ul>
+  </section>
+  <section class="news">
+    <h2>27 NOV 2026 <span class="tag">Site</span></h2>
+    <ul>
+      <li>Skill needed for each craft, and a <b>My skill</b> filter.</li>
+    </ul>
+  </section>
+  <section class="news">
+    <h2>25 NOV 2026 <span class="tag">Site</span></h2>
+    <ul>
+      <li>Crafter's Ledger became <b>Margin</b>.</li>
+    </ul>
+  </section>
+  <section class="news">
+    <h2>EARLIER</h2>
+    <ul>
+      <li>The first version: hourly auction prices and crafting profit rankings, shopping list, craft vs buy, price charts and light mode.</li>
+    </ul>
+  </section>
+  <p class="muted" style="text-align:center;font-size:.85rem">Found a problem or have an idea? Email <a href="mailto:hello@margintools.app">hello@margintools.app</a>.</p>
+</main>
+
+<footer>Margin, a free tool by Suln, is an unofficial fan-made tool. It is not affiliated with or endorsed by Blizzard Entertainment.</footer>
+<script src="whats-new.js"></script>
+</body>
+</html>
