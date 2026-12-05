@@ -27,6 +27,12 @@ local function setCVar(n, v)
   if SetCVar then return pcall(SetCVar, n, v) end
 end
 
+-- /margin sparkle range 60: try a longer reach (the game may cap it; other addons quote about 40 yards).
+local function rangeWanted()
+  local d = gdb()
+  return tostring(d and tonumber(d.sparkleRange) or 40)
+end
+
 local pending   -- "on" / "off" waiting for combat to end
 local function apply(want)
   local d = gdb()
@@ -36,6 +42,7 @@ local function apply(want)
   if want == "on" then
     d.sparkleOld = d.sparkleOld or {}
     for n, v in pairs(CVARS) do
+      if n == "SoftTargetInteractRange" then v = rangeWanted() end
       local cur = getCVar(n)
       if cur ~= nil and cur ~= v then
         if d.sparkleOld[n] == nil then d.sparkleOld[n] = cur end
@@ -142,7 +149,7 @@ local function update()
   spark = spark or build()
   spark:ClearAllPoints()
   spark:SetPoint("CENTER", plate, "CENTER", 0, 10)
-  spark.label:SetText("\226\156\166 " .. name)
+  spark.label:SetText(name)   -- (the game's font has no star symbol)
   spark:Show()
 end
 SP.update = update
@@ -193,6 +200,19 @@ function SP.command(rest)
     say(string.format("game's soft target: %s (%s); a route node: %s; nameplate: %s", tostring(name),
       tostring(UnitGUID and UnitGUID("softinteract") or "no guid"), tostring(isNode(name) and true or false), tostring(plate ~= nil) .. " (" .. plates .. " nameplates shown)"))
     say("your target: " .. tostring(UnitName and UnitName("target") or "none") .. " (a target of your own can take the soft target's place)")
+    return
+  end
+  if a == "range" then
+    local yards = tonumber((rest or ""):match("range%s+(%d+)"))
+    if yards and yards >= 5 and yards <= 100 then
+      d.sparkleRange = yards
+      local running = MarginRoute and MarginRoute.running and MarginRoute.running()
+      if running then apply("on") setCVar("SoftTargetInteractRange", tostring(yards)) end
+      say("the sparkle now reaches up to " .. yards .. " yards" .. (running and "" or " (from your next route)") ..
+        ". The game may not go that far: walk away from a herb and see where the sparkle stops.")
+    else
+      say("the sparkle reaches up to " .. rangeWanted() .. " yards. /margin sparkle range 60 to try further (5 to 100).")
+    end
     return
   end
   if a == "on" then d.sparkle = nil elseif a == "off" then d.sparkle = false end
