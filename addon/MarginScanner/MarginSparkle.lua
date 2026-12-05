@@ -14,8 +14,10 @@ local function on() local d = gdb() return not (d and d.sparkle == false) end
 -- The game settings the sparkle needs: interact soft-targeting on, and a nameplate on the soft target to hang the
 -- sparkle from. Only changed if they're off; the old values are kept and put back when the route stops.
 -- Range and arc: pick nodes up to 40 yards away, all around you (not only straight ahead).
+-- Icons: the game's own marker above the object it picked out (shows without nameplates, which WoW: Forever doesn't
+-- give game objects here).
 local CVARS = { SoftTargetInteract = "3", SoftTargetNameplateInteract = "1", SoftTargetInteractRange = "40",
-  SoftTargetInteractArc = "2" }
+  SoftTargetInteractArc = "2", SoftTargetIconGameObject = "1", SoftTargetIconInteract = "1" }
 local function getCVar(n)
   if C_CVar and C_CVar.GetCVar then return C_CVar.GetCVar(n) end
   return GetCVar and GetCVar(n)
