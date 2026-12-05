@@ -2921,7 +2921,7 @@
     // Three looks: Margin (navy and gold), Graphite (black and gray) and Light. The button names the one showing.
     if (btn) {
       btn.textContent = "Theme: " + (THEME_NAMES[theme] || "Margin");
-      btn.title = "Change the colours (Margin, Graphite, Light)";
+      btn.title = "Change the colors (Margin, Graphite, Light)";
     }
     try { localStorage.setItem("forever-theme", theme); } catch (e) { /* ignore */ }
   }
