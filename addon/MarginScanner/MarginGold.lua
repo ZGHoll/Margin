@@ -978,6 +978,15 @@ function MT.command(cmd, rest)
     end
     return true
   end
+  if cmd == "undercut" then setup() if MarginUndercut then MarginUndercut.command(rest) end return true end
+  if cmd == "mail" then setup() if MarginMail then MarginMail.command(rest) end return true end
+  if cmd == "craftnext" then
+    setup()
+    local v = onOff((rest or ""):match("^(%S*)"))
+    if v == true then db.craftNext = nil elseif v == false then db.craftNext = false end
+    say("Ready to craft in the profession window is " .. (db.craftNext == false and "OFF" or "ON") .. ". /margin craftnext on|off")
+    return true
+  end
   if cmd == "perf" then
     setup()
     if MarginUI then

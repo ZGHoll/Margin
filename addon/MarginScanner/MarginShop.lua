@@ -61,16 +61,54 @@ function MS.addTable(p)
   merge(l.make, p.make)
   merge(l.buy, p.buy)
   d.shop = l
+  MS.addCrafts(p.make)
   if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
   return #p.buy
 end
 
-function MS.clear()
+-- keepCrafts: the list cleared itself because everything was bought, so what you meant to craft stays queued.
+function MS.clear(keepCrafts)
   MS.justBought = nil
   local d = db()
-  if d then d.shop = nil end
+  if d then d.shop = nil if not keepCrafts then d.crafts = nil end end
   MS.lastSearch = nil
   if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
+end
+
+-- ---------------------------------------------------------------- crafts to make (1.6.0, "Ready to craft")
+-- What the shopping list was for: { {id = crafted item, n = crafts, name?, base = how many you had, at = time}, ... }.
+-- Kept after the list itself is bought and cleared; an entry goes when you've crafted it (your bags show the items),
+-- when you dismiss it, or after 7 days. Shared by your characters like the list.
+function MS.crafts()
+  local d = db()
+  if not d then return {} end
+  d.crafts = type(d.crafts) == "table" and d.crafts or {}
+  local now = time()
+  for i = #d.crafts, 1, -1 do
+    if now - (d.crafts[i].at or now) > 7 * 86400 then table.remove(d.crafts, i) end
+  end
+  return d.crafts
+end
+function MS.addCrafts(make)
+  local list = MS.crafts()
+  for _, e in ipairs(make or {}) do
+    local id, n = tonumber(e[1]), tonumber(e[2]) or 1
+    if id and id > 0 then
+      local found
+      for _, c in ipairs(list) do if c.id == id then found = c break end end
+      if found then found.n, found.at = found.n + n, time()
+      else list[#list + 1] = { id = id, n = n, name = e[3], base = MS.have(id), at = time() } end
+    end
+  end
+end
+-- Crafts still to make of an entry, given how many the recipe makes each time.
+function MS.craftsLeft(c, perCraft)
+  local made = math.max(0, MS.have(c.id) - (c.base or 0))
+  return math.max(0, c.n - math.floor(made / math.max(perCraft or 1, 1)))
+end
+function MS.dropCraft(id)
+  local list = MS.crafts()
+  for i = #list, 1, -1 do if list[i].id == id then table.remove(list, i) end end
 end
 
 function MS.name(id)
@@ -265,17 +303,44 @@ end
 -- Buy: two clicks, like Blizzard's own. Buy asks the auction house for the price of what's still missing; the
 -- panel then shows the total and a Confirm button. Only commodities, only the missing amount.
 MS.pending = nil   -- { id, qty, state = "asking" | "ready" | "buying", unit, total }
+-- The price is asked for once the item's listings have arrived (asking while the search is still out can be
+-- dropped by the auction house, leaving "Getting the price..." forever). No listings after 1.5 s: ask anyway.
+-- No price after 4 s: ask once more; after 8 s: give up and say so.
+local function askPrice(p)
+  local AH = C_AuctionHouse
+  if MS.pending ~= p or p.state ~= "starting" then return end
+  p.state, p.askedAt = "asking", now()
+  local ok = pcall(AH.StartCommoditiesPurchase, p.id, p.qty)
+  if not ok then MS.pending = nil say("couldn't ask the auction house for a price. Try Search and Blizzard's Buy button.") end
+  if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
+  if not (ok and C_Timer and C_Timer.After) then return end
+  C_Timer.After(4, function()
+    if MS.pending ~= p or p.state ~= "asking" or now() - p.askedAt < 3.5 then return end
+    pcall(AH.StartCommoditiesPurchase, p.id, p.qty)
+    C_Timer.After(4, function()
+      if MS.pending ~= p or p.state ~= "asking" or now() - p.askedAt < 7.5 then return end
+      MS.pending = nil
+      say("no price came back from the auction house. Click Buy again.")
+      if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
+    end)
+  end)
+end
+MS.askPrice = askPrice
+
 function MS.buy(id)
   local AH = C_AuctionHouse
   local n = MS.missing(id)
   if n <= 0 or not (AH and AH.StartCommoditiesPurchase) then return end
   if MS.pending and AH.CancelCommoditiesPurchase then pcall(AH.CancelCommoditiesPurchase) end
-  MS.pending = { id = id, qty = n, state = "starting" }
+  local p = { id = id, qty = n, state = "starting", at = now() }
+  MS.pending = p
   pcall(MS.search, id)   -- show the item's listings in the auction house window while you confirm
-  MS.pending = { id = id, qty = n, state = "asking" }
-  local ok = pcall(AH.StartCommoditiesPurchase, id, n)
-  if not ok then MS.pending = nil say("couldn't ask the auction house for a price. Try Search and Blizzard's Buy button.") end
   if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
+  if C_Timer and C_Timer.After then
+    C_Timer.After(1.5, function() askPrice(p) end)
+  else
+    askPrice(p)
+  end
 end
 
 -- The next material still to buy that can be bought by quantity (for "Buy next").
@@ -314,6 +379,8 @@ buyEv:SetScript("OnEvent", function(_, event, a1, a2)
     if id then gotResults[id] = true end
     if id and MS.busy == id then MS.busy = nil end
     if event == "COMMODITY_SEARCH_RESULTS_UPDATED" then fillAfterResults(id) end
+    local p = MS.pending
+    if p and p.state == "starting" and id == p.id then askPrice(p) end
     MS.tick()
     refreshPanel()
     return
@@ -454,7 +521,7 @@ local ev = CreateFrame("Frame")
 pcall(ev.RegisterEvent, ev, "AUCTION_HOUSE_CLOSED")
 ev:SetScript("OnEvent", function()
   if MS.done() then
-    MS.clear()
+    MS.clear(true)
     say("everything on your shopping list is bought, so it's cleared.")
   end
 end)

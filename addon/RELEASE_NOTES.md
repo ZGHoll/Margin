@@ -1,3 +1,11 @@
+## Margin Tools 1.6.0
+
+Buy, craft, sell, collect: the whole loop in one addon.
+- **Undercut check.** On the auction house's Auctions tab, Margin looks up everything you have listed and shows what someone has undercut, with the price that would put you back on top. **Cancel** steps through them one click at a time (**Keep** skips one). Cancelled auctions come back by mail, and Sell your bags posts them again at a fair price.
+- **Collect all at the mailbox.** A slim bar shows what your sales brought in and what's waiting (bought items, auctions back from the auction house). One click collects auction mail only, one at a time, and stops if your bags are full. Personal mail is left alone; the gold ledger counts the gold as auction sales.
+- **Ready to craft.** After buying a shopping list, the profession window shows what you can now craft from it ("Long Silken Cloak ×3 · +45s each") with **Show**. It clears as you craft, or click Done.
+- Each has a switch in Settings (and `/margin undercut`, `/margin mail`, `/margin craftnext` on|off).
+
 ## Margin Tools 1.5.1
 
 Faster and snappier everywhere, same features:
