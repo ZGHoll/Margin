@@ -270,6 +270,10 @@ local function buildStrip()
   s.bags = section(s, "SELL YOUR BAGS")
   s.bagGo = goldButton(s.bags, "Next", function() MA.bagsGo() end)
   s.bagSkip = goldButton(s.bags, "Skip", function() MA.bagsSkip() end, true)
+  -- Undercut check (Auctions tab, MarginUndercut.lua): one Cancel button that steps through the undercut items.
+  s.under = section(s, "YOUR AUCTIONS")
+  s.underGo = goldButton(s.under, "Cancel", function() if MarginUndercut then MarginUndercut.cancelNext() end end)
+  s.underSkip = goldButton(s.under, "Keep", function() if MarginUndercut then MarginUndercut.skipNext() end end, true)
   -- Same size as the other Margin Tools windows; drag the corner to resize (it stays pinned to the auction house).
   if G() and G().scale then s:SetScale(G().scale()) end
   if G() and G().sizeGrip then s.grip = G().sizeGrip(s, true) end
@@ -325,7 +329,7 @@ local function layout(s)
   -- Only re-arrange when something changed: re-anchoring the buttons four times a second could swallow a click
   -- that landed between mouse-down and mouse-up.
   local sig = {}
-  for _, sct in ipairs({ s.house, s.shop, s.sell, s.bags, s.page }) do
+  for _, sct in ipairs({ s.house, s.shop, s.sell, s.bags, s.under, s.page }) do
     sig[#sig + 1] = tostring(sct:IsShown()) .. (sct.body:GetText() or "") .. (sct.label:GetText() or "") ..
       (sct == s.shop and shopSig or "")
     for _, b in ipairs(sectionButtons[sct] or {}) do sig[#sig + 1] = b.text:GetText() or "" end
@@ -334,7 +338,7 @@ local function layout(s)
   if sig == lastLayout then return end
   lastLayout = sig
   local y = 40
-  for _, sct in ipairs({ s.house, s.shop, s.sell, s.bags, s.page }) do
+  for _, sct in ipairs({ s.house, s.shop, s.sell, s.bags, s.under, s.page }) do
     if sct:IsShown() then
       local h = 9 + sct.label:GetStringHeight() + 4 + sct.body:GetStringHeight() + 10 + (sct == s.shop and shopH or 0)
       local btn = sectionButtons[sct]
@@ -680,6 +684,45 @@ function MA.refresh()
   end
   for _, b in ipairs({ s.use, s.post, s.bagGo, s.bagSkip }) do
     local w = sellWant[b] == true
+    if b:IsShown() ~= w then b:SetShown(w) end
+  end
+  -- your auctions: undercut check (Auctions tab)
+  local us = s.under
+  sectionButtons[us] = nil
+  local underWant = {}
+  local MU = MarginUndercut
+  if MU and MU.on() and MU.tabShown() then
+    MU.check()
+    local listed, checked, nUnder, sold, left = MU.counts()
+    local list = MU.undercuts()
+    if listed == 0 and left == 0 then
+      setT(us.label, "YOUR AUCTIONS")
+      setT(us.body, GREYC .. (sold > 0 and (sold .. " sold, waiting in your mail. ") or "") .. "Nothing listed right now.|r")
+    else
+      setT(us.label, "YOUR AUCTIONS \194\183 " .. (nUnder > 0 and (nUnder .. " OF " .. listed .. " UNDERCUT") or (listed .. " LISTED")))
+      local lines = {}
+      for i, e in ipairs(list) do
+        if i > 5 then lines[#lines + 1] = GREYC .. "+ " .. (#list - 5) .. " more|r" break end
+        lines[#lines + 1] = (i == 1 and (GOLDC .. ">|r ") or "") .. e.name .. " \195\151" .. e.qty .. "\n   " .. GREYC .. "yours " ..
+          coins(e.mine) .. " \194\183 |r|cffe0806bcheapest " .. coins(e.cheapest) .. "|r" .. GREYC .. " \194\183 new price " .. coins(e.newPrice) .. "|r"
+      end
+      if left > 0 then lines[#lines + 1] = GREYC .. "Checking " .. (checked + 1) .. " of " .. listed .. "...|r"
+      elseif nUnder == 0 then lines[#lines + 1] = GREENC .. "You're the cheapest on everything you listed.|r" end
+      if sold > 0 then lines[#lines + 1] = GREYC .. sold .. " sold since you last collected your mail.|r" end
+      if nUnder > 0 then lines[#lines + 1] = GREYC .. "Cancelled auctions come back by mail (you lose the deposit); Sell your bags posts them again.|r" end
+      setT(us.body, table.concat(lines, "\n"))
+      if list[1] then
+        s.underGo:SetLabel("Cancel " .. list[1].name)
+        sectionButtons[us] = { s.underGo, s.underSkip }
+        underWant[s.underGo], underWant[s.underSkip] = true, true
+      end
+    end
+    us:Show()
+  else
+    us:Hide()
+  end
+  for _, b in ipairs({ s.underGo, s.underSkip }) do
+    local w = underWant[b] == true
     if b:IsShown() ~= w then b:SetShown(w) end
   end
   -- deals on this page

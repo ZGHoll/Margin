@@ -31,6 +31,12 @@ MS.GROUPS = {
     { kind = "switch", label = "Margin panel at the auction house", hint = "Shopping list, deal tags, Sell your bags",
       get = function(d) return d.ahHelp ~= false end,
       set = function(d, v) d.ahHelp = onOrFalse(v) quiet(MarginAuction and MarginAuction.redraw) end },
+    { kind = "switch", label = "Undercut check on the Auctions tab",
+      get = function(d) return d.undercut ~= false end,
+      set = function(d, v) d.undercut = onOrFalse(v) quiet(MarginAuction and MarginAuction.redraw) end },
+    { kind = "switch", label = "Collect all at the mailbox", hint = "Auction mail only",
+      get = function(d) return d.mailCollect ~= false end,
+      set = function(d, v) d.mailCollect = onOrFalse(v) quiet(MarginMail and MarginMail.refresh) end },
   } },
   { "PROFESSIONS", {
     { kind = "switch", label = "Profit panel in the profession window",
@@ -38,6 +44,12 @@ MS.GROUPS = {
       set = function(d, v)
         d.profHelp = onOrFalse(v)
         for _, w in ipairs({ "modern", "trade", "craft" }) do quiet(MarginProfession and MarginProfession.refresh, w) end
+      end },
+    { kind = "switch", label = "Ready to craft", hint = "Crafts from your shopping list you have materials for",
+      get = function(d) return d.craftNext ~= false end,
+      set = function(d, v)
+        d.craftNext = onOrFalse(v)
+        for _, w in ipairs({ "modern", "trade", "craft" }) do quiet(MarginProfession and MarginProfession.refreshReady, w) end
       end },
   } },
   { "ROUTES AND GATHERING", {

@@ -158,6 +158,7 @@ local function bestStep(which, job)
       r = recipe(api, id)
     end
     if r then
+      if r.made then job.byMade[r.made] = r end   -- for "Ready to craft"
       local p, _, unpriced = profitOf(r)
       if p and not unpriced and (not job.best or p > job.best.profit) then job.best = { profit = p, name = r.name, rid = r.rid, index = r.index } end
     end
@@ -171,11 +172,11 @@ local function bestStep(which, job)
     return
   end
   bestJob[which] = nil
-  bestCache[which] = { key = job.key, best = job.best }
+  bestCache[which] = { key = job.key, best = job.best, byMade = job.byMade }
   if MP.redraw then MP.redraw(which) end
 end
 function MP.findBest(which)
-  local job = { ids = bestIds(which), i = 1, key = bestKey() }
+  local job = { ids = bestIds(which), i = 1, key = bestKey(), byMade = {} }
   bestJob[which] = job
   if MarginUI then MarginUI.timed("profession best craft", bestStep, which, job) else bestStep(which, job) end
 end
@@ -325,6 +326,103 @@ end
 
 local function makeCount(p) return math.max(1, math.min(999, tonumber(p.make:GetText()) or 1)) end
 
+-- ---------------------------------------------------------------- ready to craft (1.6.0)
+-- What your shopping list was for (MarginShop.crafts), when this profession knows the recipe and your bags hold the
+-- materials: "Long Silken Cloak x3 · +45s each", with Show. Under the panel, only when something is ready.
+-- Settings > Professions, or /margin craftnext on|off.
+local readyBoxes = {}
+local function readyOn() local d = gdb() return not (d and d.craftNext == false) end
+local function readyBox(which)
+  if readyBoxes[which] then return readyBoxes[which] end
+  local host = _G[APIS[which].frame]
+  if not host then return nil end
+  local b = CreateFrame("Frame", nil, host, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  b:SetWidth(PANEL_W)
+  b:SetHeight(50)
+  if b.SetBackdrop then
+    b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    b:SetBackdropColor(0.06, 0.09, 0.16, 0.97)
+    b:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 0.95)
+  end
+  if MarginUI then MarginUI.round(b, 6) end
+  b.title = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  if MARGIN_TITLE_FONT then b.title:SetFont(MARGIN_TITLE_FONT, 9, "") end
+  b.title:SetTextColor(0.73, 0.60, 0.36)
+  b.title:SetPoint("TOPLEFT", PAD, -8)
+  b.name = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  b.name:SetPoint("TOPLEFT", b.title, "BOTTOMLEFT", 0, -4)
+  b.name:SetPoint("RIGHT", b, "RIGHT", -70, 0)
+  b.name:SetJustifyH("LEFT")
+  b.name:SetWordWrap(false)
+  b.sub = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  b.sub:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -2)
+  b.sub:SetPoint("RIGHT", b, "RIGHT", -70, 0)
+  b.sub:SetJustifyH("LEFT")
+  b.sub:SetWordWrap(false)
+  local G = MarginAuction and MarginAuction.goldButton
+  b.show = G and G(b, "Show", function() if b.recipe then showRecipe(which, b.recipe) end end, true) or CreateFrame("Button", nil, b)
+  b.show:SetHeight(18)
+  b.show:SetPoint("RIGHT", b, "RIGHT", -PAD, 0)
+  b.done = CreateFrame("Button", nil, b)
+  b.done:SetSize(30, 12)
+  b.done:SetPoint("TOPRIGHT", b, "TOPRIGHT", -PAD, -7)
+  b.done.text = b.done:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  b.done.text:SetPoint("RIGHT")
+  b.done.text:SetText(GREYC .. "Done|r")
+  b.done:SetScript("OnClick", function() if b.craftId and MarginShop then MarginShop.dropCraft(b.craftId) MP.refreshReady(which) end end)
+  if MarginUI then MarginUI.pad(b.done, 4) MarginUI.press(b.done, b.done.text) end
+  b:Hide()
+  readyBoxes[which] = b
+  return b
+end
+
+-- How many crafts your bags hold the materials for.
+local function craftable(r)
+  local can = math.huge
+  for _, g in ipairs(r.reagents or {}) do
+    local have = MarginShop and MarginShop.have and MarginShop.have(g.id) or 0
+    can = math.min(can, math.floor(have / math.max(g.qty or 1, 1)))
+  end
+  return can == math.huge and 0 or can
+end
+
+function MP.refreshReady(which)
+  local b = readyBox(which)
+  if not b then return end
+  local host = _G[APIS[which].frame]
+  if not (readyOn() and on() and host and host:IsShown() and MarginShop and MarginShop.crafts) then b:Hide() return end
+  local cache = bestCache[which]
+  local byMade = cache and cache.byMade or {}
+  local first, more = nil, 0
+  for _, c in ipairs(MarginShop.crafts()) do
+    local r = byMade[c.id]
+    if r then
+      local left = MarginShop.craftsLeft(c, r.qty)
+      if left <= 0 then
+        MarginShop.dropCraft(c.id)   -- crafted: done
+      else
+        local can = math.min(left, craftable(r))
+        if can > 0 then
+          if not first then first = { c = c, r = r, can = can } else more = more + 1 end
+        end
+      end
+    end
+  end
+  if not first then b:Hide() return end
+  local set = function(fs, t) if MarginUI then MarginUI.setText(fs, t) else fs:SetText(t) end end
+  set(b.title, "READY TO CRAFT" .. (more > 0 and (GREYC .. " \194\183 +" .. more .. " MORE|r") or ""))
+  set(b.name, first.r.name .. " \195\151" .. first.can)
+  local profit = profitOf(first.r)
+  set(b.sub, GREYC .. "You have the materials" .. (profit and ((profit >= 0 and (" \194\183 " .. GREENC .. "+") or " \194\183 |cffff6b6b-") .. coins(math.abs(profit)) .. "|r" .. GREYC .. " each") or "") .. "|r")
+  b.recipe = { rid = first.r.rid, name = first.r.name, index = first.r.index }
+  b.craftId = first.c.id
+  local p = panels[which]
+  b:ClearAllPoints()
+  if p and p:IsShown() then b:SetPoint("TOPLEFT", p, "BOTTOMLEFT", 0, -6)
+  else b:SetPoint("TOPLEFT", host, "TOPRIGHT", APIS[which].offsetX or 6, -12) end
+  b:Show()
+end
+
 function MP.refresh(which)
   local p = panels[which]
   if not p then return end
@@ -440,6 +538,7 @@ end
 function MP.redraw(which)
   local ok, err = pcall(function()
     if MarginUI then MarginUI.timed("profession panel", MP.refresh, which) else MP.refresh(which) end
+    MP.refreshReady(which)
   end)
   if not ok then MP.lastError = err if MarginErrors then pcall(MarginErrors.note, err) end end
 end

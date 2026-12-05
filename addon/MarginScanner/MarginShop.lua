@@ -61,16 +61,54 @@ function MS.addTable(p)
   merge(l.make, p.make)
   merge(l.buy, p.buy)
   d.shop = l
+  MS.addCrafts(p.make)
   if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
   return #p.buy
 end
 
-function MS.clear()
+-- keepCrafts: the list cleared itself because everything was bought, so what you meant to craft stays queued.
+function MS.clear(keepCrafts)
   MS.justBought = nil
   local d = db()
-  if d then d.shop = nil end
+  if d then d.shop = nil if not keepCrafts then d.crafts = nil end end
   MS.lastSearch = nil
   if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
+end
+
+-- ---------------------------------------------------------------- crafts to make (1.6.0, "Ready to craft")
+-- What the shopping list was for: { {id = crafted item, n = crafts, name?, base = how many you had, at = time}, ... }.
+-- Kept after the list itself is bought and cleared; an entry goes when you've crafted it (your bags show the items),
+-- when you dismiss it, or after 7 days. Shared by your characters like the list.
+function MS.crafts()
+  local d = db()
+  if not d then return {} end
+  d.crafts = type(d.crafts) == "table" and d.crafts or {}
+  local now = time()
+  for i = #d.crafts, 1, -1 do
+    if now - (d.crafts[i].at or now) > 7 * 86400 then table.remove(d.crafts, i) end
+  end
+  return d.crafts
+end
+function MS.addCrafts(make)
+  local list = MS.crafts()
+  for _, e in ipairs(make or {}) do
+    local id, n = tonumber(e[1]), tonumber(e[2]) or 1
+    if id and id > 0 then
+      local found
+      for _, c in ipairs(list) do if c.id == id then found = c break end end
+      if found then found.n, found.at = found.n + n, time()
+      else list[#list + 1] = { id = id, n = n, name = e[3], base = MS.have(id), at = time() } end
+    end
+  end
+end
+-- Crafts still to make of an entry, given how many the recipe makes each time.
+function MS.craftsLeft(c, perCraft)
+  local made = math.max(0, MS.have(c.id) - (c.base or 0))
+  return math.max(0, c.n - math.floor(made / math.max(perCraft or 1, 1)))
+end
+function MS.dropCraft(id)
+  local list = MS.crafts()
+  for i = #list, 1, -1 do if list[i].id == id then table.remove(list, i) end end
 end
 
 function MS.name(id)
@@ -454,7 +492,7 @@ local ev = CreateFrame("Frame")
 pcall(ev.RegisterEvent, ev, "AUCTION_HOUSE_CLOSED")
 ev:SetScript("OnEvent", function()
   if MS.done() then
-    MS.clear()
+    MS.clear(true)
     say("everything on your shopping list is bought, so it's cleared.")
   end
 end)
