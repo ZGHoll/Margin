@@ -33,6 +33,7 @@ jobs:
           python3 tests/data/test_verified.py
           python3 tests/data/test_sales.py
           python3 tests/data/test_crates.py
+          python3 tests/data/test_price_history.py
 
       - name: Upload service checks
         run: node tests/worker/test_worker.mjs

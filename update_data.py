@@ -2131,6 +2131,186 @@ def hash_text(text):
 HISTORY_FILE = CACHE_DIR / "history.json"
 
 
+# ----------------------------------------------------------------------------
+# Price history: one point per item, per auction house, per day (site/history/)
+# ----------------------------------------------------------------------------
+PRICE_HISTORY_DIR = CACHE_DIR / "price_history"
+PRICE_HISTORY_SHARDS = 256          # items are split by id into this many files, so a lookup loads one small file
+PRICE_HISTORY_MIN_GAP = 1800        # hand-started runs within 30 minutes don't count twice in the day's average
+
+
+def day_number(ts):
+    return int(ts // 86400)
+
+
+def market_points(rows):
+    """Per item in one house (random-suffix versions left out): (market price in copper, listings), where the market
+    price is the cheapest 20% of units for sale, as everywhere else on Margin."""
+    per = {}
+    for _, item_id, quantity, buyout, *rest in rows:
+        if rest and rest[0]:
+            continue
+        q = max(quantity, 1)
+        per.setdefault(item_id, []).append((buyout / q, q))
+    out = {}
+    for item_id, units in per.items():
+        units.sort()
+        total, acc, price = sum(q for _, q in units), 0, units[0][0]
+        for unit, q in units:
+            acc += q
+            price = unit
+            if acc >= total * 0.2:
+                break
+        out[item_id] = (int(round(price)), len(units))
+    return out
+
+
+def _series_set(series, day, price, listed):
+    """series = [first day, [market price per day], [listings per day]], one entry per day (0 = not listed that day)."""
+    start, prices, counts = series
+    i = day - start
+    while len(prices) < i:
+        prices.append(0)
+        counts.append(0)
+    if i == len(prices):
+        prices.append(price)
+        counts.append(listed)
+    else:
+        prices[i], counts[i] = price, listed
+
+
+def _load_shard(path):
+    try:
+        data = load_json(path, None)
+        return data if isinstance(data, dict) else None
+    except Exception as err:   # a damaged file costs that file's history, never the update
+        print(f"WARNING: price history file {path.name} unreadable, starting it again: {err}", file=sys.stderr)
+        return None
+
+
+def _save_atomic(path, data):
+    tmp = path.with_suffix(".tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, path)   # a run cut off mid-save leaves the old file, not half a file
+
+
+def seed_price_history(shards, config):
+    """First run only: the default house's existing history (cache/history.json, a price every 6 hours, about 28 days)
+    becomes daily points, so its charts aren't empty on day one. Listings are unknown for those days (0)."""
+    old = load_json(HISTORY_FILE, None)
+    if not old or not isinstance(old.get("times"), list) or not isinstance(old.get("items"), dict):
+        return 0
+    house = f"{int(old.get('ruleset', config.get('ruleset', 2)))}:{old.get('house')}"
+    days = [day_number(t) for t in old["times"]]
+    seeded = 0
+    for item_id, series in old["items"].items():
+        by_day = {}
+        for d, v in zip(days, series):
+            if v:
+                by_day.setdefault(d, []).append(v)
+        if not by_day:
+            continue
+        shard = shards.setdefault(int(item_id) % PRICE_HISTORY_SHARDS, {"items": {}, "acc": {}})
+        first = min(by_day)
+        ser = [first, [], []]
+        for d in sorted(by_day):
+            _series_set(ser, d, int(sum(by_day[d]) / len(by_day[d])), 0)
+        shard["items"].setdefault(str(item_id), {})[house] = ser
+        seeded += 1
+    return seeded
+
+
+def build_price_history(listings, config, updated, now=None):
+    """Keeps a daily point (average market price and listings over the day's hourly runs) for every item at every house,
+    for the last `price_history.days` days (30), in cache/price_history/ (kept between runs). Today's point is updated in
+    place each run. Publishes site/history/<shard>.json ({"items": {id: {house: [first day, [price copper], [listings]]}}},
+    0 = not listed that day) and site/history/index.json."""
+    settings = config.get("price_history") or {}
+    if settings.get("enabled", True) is False or not listings:
+        return
+    keep = int(settings.get("days", 30))
+    now = int(now if now is not None else time.time())
+    today = day_number(now)
+    oldest = today - keep + 1
+    PRICE_HISTORY_DIR.mkdir(parents=True, exist_ok=True)
+    meta_path = PRICE_HISTORY_DIR / "meta.json"
+    meta = _load_shard(meta_path) or {}
+    fresh = not meta
+    count_this_run = now - int(meta.get("last") or 0) >= PRICE_HISTORY_MIN_GAP
+    new_day = meta.get("day") != today
+
+    shards = {}
+    for n in range(PRICE_HISTORY_SHARDS):
+        data = _load_shard(PRICE_HISTORY_DIR / f"{n}.json")
+        if data and isinstance(data.get("items"), dict):
+            shards[n] = data
+    seeded = seed_price_history(shards, config) if fresh else 0
+
+    current = {}
+    if count_this_run:
+        for key, rows in listings.items():
+            for item_id, (price, listed) in market_points(rows).items():
+                current.setdefault(item_id % PRICE_HISTORY_SHARDS, []).append((str(item_id), key, price, listed))
+
+    houses, series_count, size = set(), 0, 0
+    site_dir = SITE_DIR / "history"
+    site_dir.mkdir(parents=True, exist_ok=True)
+    for n in range(PRICE_HISTORY_SHARDS):
+        shard = shards.setdefault(n, {"items": {}, "acc": {}})
+        items = shard.setdefault("items", {})
+        acc = shard.get("acc") if isinstance(shard.get("acc"), dict) else {}
+        if acc.get("day") != today:
+            acc = {"day": today, "sums": {}}   # a new day: yesterday's average is already in the series
+        sums = acc.setdefault("sums", {})
+        for item_id, house, price, listed in current.get(n, ()):
+            k = item_id + "|" + house
+            a = sums.get(k)
+            if a:
+                a[0] += price
+                a[1] += listed
+                a[2] += 1
+            else:
+                a = sums[k] = [price, listed, 1]
+            by_house = items.setdefault(item_id, {})
+            ser = by_house.get(house)
+            if not ser or ser[0] + len(ser[1]) - 1 < oldest:   # nothing recent: start it again
+                ser = by_house[house] = [today, [], []]
+            _series_set(ser, today, int(a[0] / a[2]), round(a[1] / a[2]))
+        shard["acc"] = acc
+        if new_day or fresh:   # once a day: drop days older than `keep`, and series with nothing left
+            for item_id in list(items):
+                by_house = items[item_id]
+                for house in list(by_house):
+                    start, prices, counts = by_house[house]
+                    if start < oldest:
+                        cut = oldest - start
+                        prices, counts, start = prices[cut:], counts[cut:], oldest
+                        by_house[house] = [start, prices, counts]
+                    if not any(prices):
+                        del by_house[house]
+                if not by_house:
+                    del items[item_id]
+        _save_atomic(PRICE_HISTORY_DIR / f"{n}.json", shard)
+        _save_atomic(site_dir / f"{n}.json", {"items": items})
+        size += (site_dir / f"{n}.json").stat().st_size
+        for by_house in items.values():
+            houses.update(by_house)
+            series_count += len(by_house)
+    if count_this_run:
+        meta["last"] = now
+    meta["day"] = today
+    meta.setdefault("started", now)
+    _save_atomic(meta_path, meta)
+    save_json(site_dir / "index.json", {"updated": updated, "today": today, "days": keep, "shards": PRICE_HISTORY_SHARDS,
+                                        "started": meta["started"], "houses": sorted(houses),
+                                        "format": "items: {item id: {house: [first day, [market price copper per day], "
+                                                  "[listings per day]]}}, 0 = not listed; day = Unix time / 86400"})
+    print(f"Price history: {series_count} item/house series in {PRICE_HISTORY_SHARDS} files ({size / 1e6:.1f} MB), "
+          f"{len(houses)} houses, {keep} days kept" + (f", {seeded} items seeded from the default house's history" if seeded else "")
+          + ("" if count_this_run else " (this run not counted: another ran under 30 minutes ago)") + ".")
+
+
 def update_history(config, data):
     """Adds one snapshot (25th percentile price, in copper) for the default house every few hours."""
     settings = config.get("history") or {}
@@ -2479,6 +2659,10 @@ def main():
         build_icons(token, region, config, data)
     except Exception as err:  # icons are decoration, never worth stopping the update for
         print(f"WARNING: icons skipped: {err}", file=sys.stderr)
+    try:
+        build_price_history(listings, config, data["updated"])
+    except Exception as err:  # price history is an extra
+        print(f"WARNING: price history skipped: {err}", file=sys.stderr)
     try:
         build_crates(listings, all_recipes, gather, vendor, data["updated"])
     except Exception as err:  # the Crates page is an extra

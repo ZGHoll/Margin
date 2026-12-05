@@ -68,6 +68,7 @@ jobs:
             case "$name" in routes.json) continue;; esac   # routes.json is built from the repo, keep the committed one
             cp "$f" "site/$name"; n=$((n+1))
           done
+          if [ -d /tmp/hourly/history ]; then cp -r /tmp/hourly/history site/ && echo "Took the price history files."; fi
           [ -f site/data.json ] || { echo "Hourly artifact had no data.json"; exit 1; }
           echo "Took $n price files from hourly artifact $art."
 
@@ -109,6 +110,10 @@ jobs:
           copy("dungeons.json", False)
           copy("disenchant.json", False)
           copy("crates.json", False)
+          (site / "history").mkdir(exist_ok=True)
+          index = copy("history/index.json", False)
+          for n in range((index or {}).get("shards", 0)):
+              copy(f"history/{n}.json", False)
           copy("mapping.json", False)
           copy("community-routes.json", False)
           copy("turnover.json", False)
