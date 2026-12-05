@@ -1,0 +1,1346 @@
+-- Margin Tools: gold per hour while you gather (herbs, mining, skinning, fishing; mobs, dungeons and quests optional).
+-- Also keeps a record of each dungeon run (time inside and loot) for Margin's Dungeons tab, and, only if the
+-- player turns it on, where gathering nodes were found.
+-- Items are valued at auction prices from Prices.lua (made by Margin, margintools.app), at the house you choose
+-- (/margin house). Items without a price, and gray items, count at the game's vendor price.
+-- Lightweight: it only works when you loot, and the window updates once a second while it is shown.
+
+local MT = {}
+MarginGold = MT
+
+local IDLE_PAUSE = 5 * 60          -- the clock stops after 5 minutes with nothing counted
+local IDLE_NEW_SESSION = 15 * 60   -- after 15 idle minutes the next loot starts a new session
+local HISTORY = 50                 -- sessions kept
+local AH_CUT = 0.05                -- auction house cut taken off auction-valued items
+local CAST_WINDOW = 3              -- seconds between a gathering/skinning cast and its loot
+local FISH_WINDOW = 30
+local AFTER_CLOSE = 2              -- loot messages can arrive just after the loot window closes
+local ITEM_ROWS = 8
+local TITLE_FONT = MARGIN_TITLE_FONT   -- trimmed Cinzel (Fonts/), titles and labels only
+
+local GOLDC = "|cffd6b26a"
+local GetInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+local GetInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+local GetIcon = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
+
+local SOURCE_NAMES = { gather = "Gathering", skin = "Skinning", fish = "Fishing", mobs = "Mobs", dungeon = "Dungeons", quest = "Quests" }
+local SOURCE_ORDER = { "gather", "skin", "fish", "mobs", "dungeon", "quest" }
+local SOURCE_WORDS = { gathering = "gather", skinning = "skin", fishing = "fish", mob = "mobs", dungeons = "dungeon", quests = "quest" }
+local RUN_GAP = 10 * 60            -- a dungeon run ends after 10 minutes outside (or an instance reset)
+local RUNS_KEPT = 100
+local NODES_KEPT = 3000
+
+local db                 -- MarginScannerDB.gold
+local avgPrice = {}      -- item id -> average price over all houses (used when no house is chosen)
+local castNames = {}     -- spell name -> source
+local lastCast           -- { src, at }
+local loot = nil         -- the open loot window: { src, closedAt, money }
+local window, refreshItems
+
+local function say(msg)
+  DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. msg)
+end
+
+-- ---------------------------------------------------------------- saved data
+local function setup()
+  if type(MarginScannerDB) ~= "table" then MarginScannerDB = {} end
+  local g = MarginScannerDB.gold
+  if type(g) ~= "table" then g = {} MarginScannerDB.gold = g end
+  if type(g.history) ~= "table" then g.history = {} end
+  if type(g.sources) ~= "table" then g.sources = { gather = true, skin = true, fish = true, mobs = false } end
+  if g.sources.dungeon == nil then g.sources.dungeon = false end   -- 1.4: dungeon and quest loot, off until switched on
+  if g.sources.quest == nil then g.sources.quest = false end
+  if type(g.runs) ~= "table" then g.runs = {} end                 -- finished dungeon runs (for Margin's Dungeons tab)
+  if type(g.nodes) ~= "table" then g.nodes = {} end               -- node positions (on unless /margin nodes off)
+  if g.nodeLog == nil then g.nodeLog = true end                    -- 1.4.1: on by default; stays in this file unless uploaded
+  if g.compact == nil then g.compact = true end
+  db = g
+  return g
+end
+MT.setup = setup
+
+local function test(msg)
+  if not (db and db.test) then return end
+  say("|cff9ba2b8test:|r " .. msg)
+  db.testlog = db.testlog or {}
+  table.insert(db.testlog, date("%H:%M:%S ") .. msg:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+  while #db.testlog > 60 do table.remove(db.testlog, 1) end
+end
+
+-- ---------------------------------------------------------------- prices
+local function buildAverages()
+  wipe(avgPrice)
+  local P = MarginPrices and MarginPrices.prices
+  if type(P) ~= "table" then return end
+  local sum, n = {}, {}
+  for _, row in pairs(P) do
+    for id, v in pairs(row) do
+      sum[id] = (sum[id] or 0) + v
+      n[id] = (n[id] or 0) + 1
+    end
+  end
+  for id, v in pairs(sum) do avgPrice[id] = math.floor(v / n[id]) end
+end
+
+local function houseInfo(key)
+  for i, h in ipairs((MarginPrices and MarginPrices.houses) or {}) do
+    if h.key == key then return h, i end
+  end
+end
+
+-- Realm types share their auction houses, so newer price files list each house once. A house chosen from an
+-- older file under another realm type ("2:113") moves to the same house in the new file ("1:113").
+local function fixChosenHouse()
+  if not (db and db.house) or houseInfo(db.house) then return end
+  local id = tostring(db.house):match(":(%d+)$")
+  for _, h in ipairs((MarginPrices and MarginPrices.houses) or {}) do
+    if id and tostring(h.key):match(":(%d+)$") == id then db.house = h.key return end
+  end
+end
+
+local ACTIVITY = { busy = true, medium = true, quiet = true }
+
+-- "Horde · Gold Market" (price files from 4 Dec 2026), "Horde · House 113" (older ones), or for the oldest files,
+-- which named every house "Horde Auction House", the faction and the house number.
+local function houseName(h)
+  local id = tostring(h.key):match(":(%d+)$") or "?"
+  local name = tostring(h.name or "")
+  if name:find("\194\183", 1, true) then return name end
+  local faction = name:match("^(%a+)") or "House"
+  return faction .. " \194\183 House " .. id
+end
+
+local function houseLabel()
+  local h = db and db.house and houseInfo(db.house)
+  if h then return houseName(h) .. (ACTIVITY[h.ruleset] and (" (" .. h.ruleset .. ")") or "") end
+  return "average of all houses"
+end
+
+-- The houses a player can pick from: their own faction's houses that have prices, each house once (realm types
+-- share auction houses, so older files listed the same house four times). Usually four buttons.
+local function houseChoices()
+  local houses = (MarginPrices and MarginPrices.houses) or {}
+  local P = (MarginPrices and MarginPrices.prices) or {}
+  local faction = UnitFactionGroup and UnitFactionGroup("player")
+  local function collect(useFaction)
+    local out, seen = {}, {}
+    for _, h in ipairs(houses) do
+      local id = tostring(h.key):match(":(%d+)$")
+      if id and not seen[id] and P[h.key] and next(P[h.key]) ~= nil
+        and (not useFaction or tostring(h.name or ""):find(useFaction, 1, true)) then
+        seen[id] = true
+        out[#out + 1] = { key = h.key, id = id, name = houseName(h), note = ACTIVITY[h.ruleset] and h.ruleset or nil }
+      end
+    end
+    return out
+  end
+  local out = faction and collect(faction) or {}
+  if #out == 0 then out = collect(nil) end
+  return out
+end
+
+-- Value of one item in copper, and where the value came from ("ah" or "vendor").
+local function valueOf(id)
+  local _, _, quality, _, _, _, _, _, _, _, sell = GetInfo(id)
+  if quality == 0 then return sell or 0, "vendor" end
+  local P = MarginPrices and MarginPrices.prices
+  local p = db.house and P and P[db.house] and P[db.house][id] or (not db.house and avgPrice[id])
+  if p and p > 0 then return math.floor(p * (1 - AH_CUT)), "ah" end
+  return sell or 0, "vendor"
+end
+MT.valueOf = valueOf
+
+-- Smelting hint: extra copper from smelting `qty` of an ore instead of selling it (single-ore bars only).
+local function smeltGain(id, qty)
+  local S = MarginPrices and MarginPrices.smelting
+  if type(S) ~= "table" then return nil end
+  for _, s in ipairs(S) do
+    local r = s.reagents
+    if r and #r == 1 and r[1][1] == id then
+      local ore = valueOf(id)
+      local bar = valueOf(s.out)
+      local perOre = bar * (s.qty or 1) / r[1][2]
+      if ore > 0 and perOre > ore * 1.1 then return math.floor((perOre - ore) * qty), s.out end
+    end
+  end
+end
+
+-- ---------------------------------------------------------------- formatting
+local function coins(copper, short)
+  copper = math.floor(copper or 0)
+  local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+  local parts = {}
+  if g > 0 then parts[#parts + 1] = g .. "|cffd6b26ag|r" end
+  if s > 0 and g < 1000 and not (short and g >= 100) then parts[#parts + 1] = s .. "|cffc7c7cfs|r" end
+  if c > 0 and g < 10 and not (short and g > 0) then parts[#parts + 1] = c .. "|cffeda55fc|r" end
+  if #parts == 0 then return "0|cffc7c7cfs|r" end
+  return table.concat(parts, " ")
+end
+MT.coins = coins
+
+local function clock(seconds)
+  seconds = math.floor(seconds or 0)
+  local h, m = math.floor(seconds / 3600), math.floor(seconds / 60) % 60
+  if h > 0 then return string.format("%d:%02d:%02d", h, m, seconds % 60) end
+  return string.format("%d:%02d", m, seconds % 60)
+end
+
+-- ---------------------------------------------------------------- sessions
+local function zoneNow()
+  local name = (GetRealZoneText and GetRealZoneText()) or (GetZoneText and GetZoneText()) or "?"
+  return (name ~= "" and name) or "?"
+end
+
+local function activeSeconds(s)
+  if not s then return 0 end
+  local extra = 0
+  if s.lastAt and not s.paused then extra = math.min(time() - s.lastAt, IDLE_PAUSE) end
+  return (s.active or 0) + math.max(extra, 0)
+end
+
+local function totalOf(s)
+  local t = 0
+  for _, v in pairs(s.by or {}) do t = t + v end
+  return t + (s.money or 0)
+end
+
+local function topZone(s)
+  local best, n = s.zone or "?", 0
+  for z, c in pairs(s.zones or {}) do if c > n then best, n = z, c end end
+  return best
+end
+
+local function perHour(s)
+  local secs = activeSeconds(s)
+  if secs < 60 then secs = 60 end
+  return totalOf(s) * 3600 / secs
+end
+
+-- Session code for the site's calculator: MT1:<zone>:<minutes>:<id>*<qty>,...
+local function sessionCode(s)
+  local parts = {}
+  for id, q in pairs(s.items or {}) do parts[#parts + 1] = id .. "*" .. q end
+  table.sort(parts)
+  local zone = topZone(s):gsub("[:,*]", " ")
+  return string.format("MT1:%s:%d:%s", zone, math.floor(activeSeconds(s) / 60 + 0.5), table.concat(parts, ","))
+end
+MT.sessionCode = sessionCode
+
+local function endSession(reason)
+  local s = db.current
+  if not s then return end
+  db.current = nil
+  if (s.loots or 0) == 0 then return end
+  -- Time since the last loot only counts if the player was still at it (under 5 minutes ago).
+  local trailing = (s.lastAt and not s.paused) and (time() - s.lastAt) or 0
+  s.active = (s.active or 0) + ((trailing > 0 and trailing < IDLE_PAUSE) and trailing or 0)
+  s.lastAt, s.paused = nil, nil
+  s.zone = topZone(s)
+  s.zones = nil
+  table.insert(db.history, s)
+  while #db.history > HISTORY do table.remove(db.history, 1) end
+  say(string.format("session ended%s: %s in %s, %s per hour (%s). Session code: %s", reason or "",
+    coins(totalOf(s)), clock(s.active), coins(perHour(s), true), s.zone, sessionCode(s)))
+end
+MT.endSession = endSession
+
+local finishRun   -- dungeon runs (below)
+
+local function newSession()
+  db.current = {
+    start = time(), active = 0, lastAt = nil, zone = zoneNow(), zones = {},
+    items = {}, itemSrc = {}, by = {}, loots = 0, n = {}, money = 0,
+    house = db.house or "avg", priceDate = MarginPrices and MarginPrices.date or "",
+  }
+  return db.current
+end
+
+-- Called once per counted loot window, before its items arrive.
+-- ---------------------------------------------------------------- "Track gold per hour?" prompt
+-- Asked once per login, on the first gather. Not now = nothing is counted or shown until the next login
+-- (or /reload). Never = the window stops opening by itself (same as /margin gold off).
+local asked, snoozed = false, false
+local askFrame, askTimer
+
+local function answer(choice)
+  if askTimer then askTimer:Cancel() askTimer = nil end
+  if askFrame then askFrame:Hide() end
+  local s = db.current
+  if choice == "start" then
+    if s then s.pending = nil end
+    MT.show()
+  elseif choice == "never" then
+    if s then s.pending = nil end
+    db.autoshow = false
+    say("the gold window won't open by itself any more. Type /margin gold to bring it back.")
+  elseif choice == "timeout" then
+    -- No answer (busy fighting, didn't see it): keep the loot pending and ask again at the next counted loot.
+    asked = false
+    if s and s.pending then s.askAgain = true end
+  else
+    if s and s.pending then db.current = nil end   -- the loot so far isn't kept
+    snoozed = true
+    say("not tracking gold this session. Type /margin gold if you change your mind.")
+  end
+end
+
+local function promptButton(parent, label, width, choice)
+  local b = CreateFrame("Button", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  b:SetSize(width, 20)
+  if b.SetBackdrop then
+    b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    b:SetBackdropColor(0.10, 0.14, 0.22, 1)
+    b:SetBackdropBorderColor(0.84, 0.70, 0.42, 0.6)
+  end
+  local fs = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  fs:SetPoint("CENTER")
+  fs:SetText(label)
+  b:SetScript("OnClick", function() answer(choice) end)
+  return b
+end
+
+local function buildAsk()
+  local f = CreateFrame("Frame", "MarginToolsAsk", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  f:SetSize(250, 62)
+  f:SetFrameStrata("DIALOG")
+  f:SetClampedToScreen(true)
+  local p = db.point
+  if p then f:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else f:SetPoint("TOPRIGHT", -220, -200) end
+  if f.SetBackdrop then
+    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    f:SetBackdropColor(0.055, 0.082, 0.137, 0.96)
+    f:SetBackdropBorderColor(0.84, 0.70, 0.42, 0.9)
+  end
+  local t = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  if TITLE_FONT then t:SetFont(TITLE_FONT, 13, "") end
+  t:SetTextColor(0.84, 0.70, 0.42)
+  t:SetPoint("TOP", 0, -9)
+  t:SetText("Track gold per hour?")
+  local start = promptButton(f, "Start", 70, "start")
+  start:SetPoint("BOTTOMLEFT", 10, 9)
+  local later = promptButton(f, "Not now", 76, "later")
+  later:SetPoint("LEFT", start, "RIGHT", 7, 0)
+  local never = promptButton(f, "Never", 70, "never")
+  never:SetPoint("LEFT", later, "RIGHT", 7, 0)
+  f:Hide()
+  return f
+end
+
+local function showAsk()
+  if not (db.current and db.current.pending) then return end
+  if InCombatLockdown and InCombatLockdown() then
+    C_Timer.After(2, showAsk)   -- never in the middle of a fight
+    return
+  end
+  askFrame = askFrame or buildAsk()
+  askFrame:Show()
+  if askTimer then askTimer:Cancel() end
+  askTimer = C_Timer.NewTimer(20, function() askTimer = nil answer("timeout") end)
+end
+
+local function touchSession(src)
+  if snoozed then return nil end
+  local s = db.current
+  local now = time()
+  if s and s.lastAt and now - s.lastAt > IDLE_NEW_SESSION then
+    endSession(" (idle for 15 minutes)")
+    s = nil
+  end
+  if not s then
+    s = newSession()
+    if db.autoshow ~= false then
+      if asked then
+        MT.show()
+      else
+        asked = true
+        s.pending = true    -- counts while the question is up; dropped if the answer is Not now
+        showAsk()
+      end
+    end
+  end
+  if s.pending and not asked and db.autoshow ~= false then
+    asked = true
+    showAsk()
+  end
+  if s.paused then return nil end
+  if s.lastAt then s.active = (s.active or 0) + math.min(now - s.lastAt, IDLE_PAUSE) end
+  s.lastAt = now
+  s.loots = (s.loots or 0) + 1
+  s.n[src] = (s.n[src] or 0) + 1
+  local z = zoneNow()
+  s.zones[z] = (s.zones[z] or 0) + 1
+  return s
+end
+
+local function addItem(id, qty)
+  if loot and loot.run and db.run then   -- the dungeon run record counts everything looted inside
+    local r = db.run
+    r.items[id] = (r.items[id] or 0) + qty
+  end
+  local s = db.current
+  if not (s and loot and loot.counted) or s.paused then return end
+  local value = valueOf(id) * qty
+  s.items[id] = (s.items[id] or 0) + qty
+  s.itemSrc[id] = loot.src
+  s.by[loot.src] = (s.by[loot.src] or 0) + value
+  test(string.format("counted %dx item %d as %s, worth %s", qty, id, SOURCE_NAMES[loot.src] or loot.src, coins(value)))
+  if refreshItems then refreshItems() end
+  MT.update()
+end
+
+-- ---------------------------------------------------------------- spotting where loot came from
+local CAST_SPELLS = {
+  gather = { 2366, 2368, 3570, 11993, 2575, 2576, 3564, 10248 },  -- Herb Gathering, Mining (all ranks)
+  skin = { 8613, 8617, 8618, 10768 },
+  fish = { 7620, 7731, 7732, 18248 },
+}
+local CAST_FALLBACK = { ["Herb Gathering"] = "gather", ["Herbalism"] = "gather", ["Mining"] = "gather", ["Skinning"] = "skin", ["Fishing"] = "fish" }
+
+local function spellName(id)
+  if C_Spell and C_Spell.GetSpellName then return C_Spell.GetSpellName(id) end
+  if GetSpellInfo then return (GetSpellInfo(id)) end
+end
+
+local function learnCastNames()
+  for src, ids in pairs(CAST_SPELLS) do
+    for _, id in ipairs(ids) do
+      local ok, name = pcall(spellName, id)
+      if ok and name then castNames[name] = src end
+    end
+  end
+  for name, src in pairs(CAST_FALLBACK) do castNames[name] = castNames[name] or src end
+end
+
+-- What kind of trade good an item is: "gather" for herbs, ore, stone, gems and elementals; "skin" for leather.
+local function itemKind(id)
+  local _, _, _, _, _, classID, subclassID = GetInstant(id)
+  if classID == 3 then return "gather" end
+  if classID == 7 then
+    if subclassID == 9 or subclassID == 7 or subclassID == 10 then return "gather" end
+    if subclassID == 6 then return "skin" end
+  end
+end
+
+local function lootItemIds()
+  local ids = {}
+  for i = 1, (GetNumLootItems and GetNumLootItems() or 0) do
+    local link = GetLootSlotLink and GetLootSlotLink(i)
+    local id = link and tonumber(link:match("item:(%d+)"))
+    if id then ids[#ids + 1] = id end
+  end
+  return ids
+end
+
+local function inDungeon()
+  if not IsInInstance then return false end
+  local inside, kind = IsInInstance()   -- ("and" would keep only the first value)
+  return inside and (kind == "party" or kind == "raid") or false
+end
+
+local function classify()
+  local now = GetTime()
+  local recent = lastCast and lastCast.src
+  local age = lastCast and now - lastCast.at or 999
+  local fishing = IsFishingLoot and IsFishingLoot()
+  local guid
+  if GetLootSourceInfo then   -- slot 1 can be the coins, so look through every slot for the source
+    for slot = 1, math.max(GetNumLootItems and GetNumLootItems() or 0, 1) do
+      guid = GetLootSourceInfo(slot)
+      if guid then break end
+    end
+  end
+  local kind = type(guid) == "string" and guid:match("^(%a+)%-") or nil
+  local ids = lootItemIds()
+  local kinds = {}
+  for _, id in ipairs(ids) do local k = itemKind(id) if k then kinds[k] = true end end
+  local src, why
+  if fishing or (recent == "fish" and age <= FISH_WINDOW) then
+    src, why = "fish", fishing and "fishing loot" or "after a Fishing cast"
+  elseif kind == "Item" then
+    src, why = nil, "opened from an item (disenchant, lockbox, clam)"
+  elseif recent == "skin" and age <= CAST_WINDOW then
+    src, why = "skin", "after a Skinning cast"
+  elseif kind == "GameObject" then
+    if recent == "gather" and age <= CAST_WINDOW then src, why = "gather", "node, after a gathering cast"
+    elseif kinds.gather then src, why = "gather", "node with herbs/ore/gems"
+    elseif inDungeon() then src, why = "dungeon", "chest or object in a dungeon"
+    else src, why = "mobs", "chest or other object" end
+  elseif kind == "Creature" or kind == "Vehicle" then
+    if kinds.skin and not kinds.gather and #ids > 0 and not inDungeon() then
+      src, why = "skin", "creature loot that is all leather"
+    elseif inDungeon() then src, why = "dungeon", "mob in a dungeon"
+    else src, why = "mobs", "mob loot" end
+  elseif recent == "gather" and age <= CAST_WINDOW then
+    src, why = "gather", "after a gathering cast"
+  elseif #ids == 0 then
+    src, why = nil, "nothing to loot and no source"
+  else
+    src, why = "mobs", "unknown source"
+  end
+  test(string.format("loot: source %s, fishing %s, last cast %s (%.1fs ago), %d items -> %s (%s)%s",
+    tostring(guid), tostring(fishing and true or false), tostring(lastCast and lastCast.name), age, #ids,
+    src and SOURCE_NAMES[src] or "not counted", why, (src and not db.sources[src]) and ", but that source is OFF" or ""))
+  return src
+end
+
+-- "You receive loot: %sx%d." -> a Lua pattern
+local function toPattern(fmt)
+  if type(fmt) ~= "string" then return nil end
+  local p = fmt:gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1")
+  p = p:gsub("%%%%s", "(.+)")
+  p = p:gsub("%%%%d", "(%%d+)")
+  return "^" .. p .. "$"
+end
+MT.toPattern = toPattern
+local LOOT_MULTI = toPattern(LOOT_ITEM_SELF_MULTIPLE or "You receive loot: %sx%d.")
+local LOOT_ONE = toPattern(LOOT_ITEM_SELF or "You receive loot: %s.")
+local PUSH_MULTI = toPattern(LOOT_ITEM_PUSHED_SELF_MULTIPLE or "You receive item: %sx%d.")   -- quest rewards
+local PUSH_ONE = toPattern(LOOT_ITEM_PUSHED_SELF or "You receive item: %s.")
+
+local function parseLootMessage(msg, pushed)
+  local link, qty = msg:match(pushed and PUSH_MULTI or LOOT_MULTI)
+  if not link then link = msg:match(pushed and PUSH_ONE or LOOT_ONE) qty = 1 end
+  local id = link and tonumber(link:match("item:(%d+)"))
+  if id then return id, tonumber(qty) or 1 end
+end
+MT.parseLootMessage = parseLootMessage
+
+local function lootActive()
+  if not loot then return false end
+  if loot.closedAt and GetTime() - loot.closedAt > AFTER_CLOSE then loot = nil return false end
+  return true
+end
+
+local function onLootOpen()
+  if loot and not loot.closedAt then return end   -- LOOT_READY and LOOT_OPENED both fire
+  local src = classify()
+  loot = { src = src, money = GetMoney() }
+  if src and db.sources[src] then
+    loot.counted = touchSession(src) ~= nil
+  end
+  if src and db.run and db.run.inAt then
+    loot.run = true
+    db.run.loots = (db.run.loots or 0) + 1
+    db.run.size = math.max(db.run.size or 1, GetNumGroupMembers and GetNumGroupMembers() or 1)
+  end
+  if src == "gather" and db.nodeLog then MT.recordNode() end
+end
+
+-- ---------------------------------------------------------------- the window
+local NAVY = { 0.055, 0.082, 0.137, 0.96 }
+local EDGE = { 0.84, 0.70, 0.42, 0.9 }
+
+local function text(parent, template, size, r, g, b)
+  local fs = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlight")
+  if size then
+    local font, _, flags = fs:GetFont()
+    fs:SetFont(font, size, flags)
+  end
+  if r then fs:SetTextColor(r, g, b) end
+  return fs
+end
+
+local function smallButton(parent, label, tipText, onClick)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetSize(16, 16)
+  b.label = text(b, "GameFontNormalSmall")
+  b.label:SetPoint("CENTER")
+  b.label:SetText(label)
+  b.label:SetTextColor(0.84, 0.70, 0.42)
+  b:SetScript("OnEnter", function(self)
+    self.label:SetTextColor(1, 1, 1)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(tipText)
+    GameTooltip:Show()
+  end)
+  b:SetScript("OnLeave", function(self) self.label:SetTextColor(0.84, 0.70, 0.42) GameTooltip:Hide() end)
+  b:SetScript("OnClick", onClick)
+  return b
+end
+
+local function textButton(parent, label, width, onClick)
+  local b = CreateFrame("Button", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  b:SetSize(width, 18)
+  if b.SetBackdrop then
+    b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    b:SetBackdropColor(0.10, 0.14, 0.22, 1)
+    b:SetBackdropBorderColor(0.84, 0.70, 0.42, 0.6)
+  end
+  b.label = text(b, "GameFontNormalSmall")
+  b.label:SetPoint("CENTER")
+  b.label:SetText(label)
+  b:SetScript("OnClick", onClick)
+  return b
+end
+
+-- Bottom-right grip that resizes the window by dragging, like most addons. Margin's windows have fixed layouts,
+-- so dragging changes the size (scale) of every Margin Tools window at once, keeping this window's top-left corner put.
+local keepAnchor = {}
+local function sizeGrip(f, pinned)
+  if pinned then keepAnchor[f] = true end
+  local g = CreateFrame("Button", nil, f)
+  g:SetSize(16, 16)
+  g:SetPoint("BOTTOMRIGHT", -2, 2)
+  g:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+  g:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+  g:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+  local left, top
+  g:SetScript("OnMouseDown", function()
+    local eff = f:GetEffectiveScale()
+    left, top = f:GetLeft() * eff, f:GetTop() * eff
+    g:SetScript("OnUpdate", function()
+      local cx = GetCursorPosition()
+      local parent = UIParent:GetEffectiveScale()
+      local v = MT.setScale((cx - left) / f:GetWidth() / parent)
+      if not keepAnchor[f] then   -- windows pinned to another frame (the auction house panel) keep their anchor
+        f:ClearAllPoints()
+        f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left / (v * parent), top / (v * parent))
+      end
+    end)
+  end)
+  g:SetScript("OnMouseUp", function() g:SetScript("OnUpdate", nil) end)
+  g:SetScript("OnEnter", function()
+    GameTooltip:SetOwner(g, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Drag to resize")
+    GameTooltip:AddLine(string.format("Size %d%% (also /margin size)", math.floor(MT.scale() * 100 + 0.5)), 0.61, 0.64, 0.72)
+    GameTooltip:Show()
+  end)
+  g:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  return g
+end
+
+local function buildWindow()
+  local f = CreateFrame("Frame", "MarginToolsGold", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  f:SetSize(270, 74)
+  f:SetFrameStrata("MEDIUM")
+  f:SetClampedToScreen(true)
+  f:EnableMouse(true)
+  f:SetMovable(true)
+  f:RegisterForDrag("LeftButton")
+  f:SetScript("OnDragStart", f.StartMoving)
+  f:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    local point, _, rel, x, y = self:GetPoint()
+    db.point = { point, rel, x, y }
+  end)
+  local p = db.point
+  if p then f:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else f:SetPoint("TOPRIGHT", -220, -200) end
+  if f.SetBackdrop then
+    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    f:SetBackdropColor(unpack(NAVY))
+    f:SetBackdropBorderColor(unpack(EDGE))
+  end
+
+  f.title = text(f, "GameFontNormalSmall")
+  if TITLE_FONT then f.title:SetFont(TITLE_FONT, 11, "") end
+  f.title:SetPoint("TOPLEFT", 9, -7)
+  f.title:SetText("MARGIN TOOLS  |cff9ba2b8· GOLD|r")
+  f.title:SetTextColor(0.84, 0.70, 0.42)
+
+  f.close = smallButton(f, "x", "Hide (comes back next session; /margin gold)", function() f:Hide() end)
+  f.close:SetPoint("TOPRIGHT", -4, -3)
+  f.pause = smallButton(f, "II", "Pause or resume counting", function() MT.togglePause() end)
+  f.pause:SetPoint("RIGHT", f.close, "LEFT", -2, 0)
+  f.more = smallButton(f, "+", "Show or hide the items", function()
+    db.compact = not db.compact
+    MT.layout()
+  end)
+  f.more:SetPoint("RIGHT", f.pause, "LEFT", -2, 0)
+
+  f.rate = text(f, "GameFontNormalLarge", 18, 0.42, 0.85, 0.47)
+  f.rate:SetPoint("TOPLEFT", 9, -24)
+  f.rateLabel = text(f, "GameFontHighlightSmall", nil, 0.61, 0.64, 0.72)
+  f.rateLabel:SetPoint("BOTTOMLEFT", f.rate, "BOTTOMRIGHT", 5, 2)
+  f.rateLabel:SetText("per hour")
+  f.where = text(f, "GameFontHighlightSmall", nil, 0.61, 0.64, 0.72)
+  f.where:SetPoint("TOPRIGHT", -9, -28)
+  f.where:SetJustifyH("RIGHT")
+  f.age = text(f, "GameFontHighlightSmall", nil, 0.88, 0.63, 0.38)   -- "Prices are 5 days old" (own line, when shown)
+  f.age:SetPoint("TOPLEFT", 9, -64)
+  f.age:Hide()
+  f.earned = text(f, "GameFontHighlightSmall")
+  f.earned:SetPoint("TOPLEFT", 9, -50)
+  f.earned:SetWidth(252)
+  f.earned:SetJustifyH("LEFT")
+
+  -- expanded part
+  f.detail = CreateFrame("Frame", nil, f)
+  f.detail:SetPoint("TOPLEFT", 0, -66)
+  f.detail:SetPoint("RIGHT")
+  f.detail:SetHeight(10)
+  local d = f.detail
+  d.line = d:CreateTexture(nil, "ARTWORK")
+  d.line:SetColorTexture(0.84, 0.70, 0.42, 0.35)
+  d.line:SetPoint("TOPLEFT", 8, 0)
+  d.line:SetPoint("TOPRIGHT", -8, 0)
+  d.line:SetHeight(1)
+  d.sources = text(d, "GameFontHighlightSmall", nil, 0.61, 0.64, 0.72)
+  d.sources:SetPoint("TOPLEFT", 9, -6)
+  d.sources:SetWidth(252)
+  d.sources:SetJustifyH("LEFT")
+  d.rows = {}
+  for i = 1, ITEM_ROWS do
+    local r = CreateFrame("Frame", nil, d)
+    r:SetSize(252, 16)
+    r:SetPoint("TOPLEFT", 9, -22 - (i - 1) * 17)
+    r.icon = r:CreateTexture(nil, "ARTWORK")
+    r.icon:SetSize(14, 14)
+    r.icon:SetPoint("LEFT")
+    r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    r.name = text(r, "GameFontHighlightSmall")
+    r.name:SetPoint("LEFT", r.icon, "RIGHT", 5, 0)
+    r.name:SetWidth(108)
+    r.name:SetJustifyH("LEFT")
+    r.name:SetWordWrap(false)
+    r.qty = text(r, "GameFontHighlightSmall", nil, 0.61, 0.64, 0.72)
+    r.qty:SetPoint("LEFT", r.name, "RIGHT", 2, 0)
+    r.qty:SetWidth(32)
+    r.qty:SetJustifyH("RIGHT")
+    r.value = text(r, "GameFontHighlightSmall")
+    r.value:SetPoint("RIGHT")
+    r.value:SetJustifyH("RIGHT")
+    r.hint = text(r, "GameFontHighlightSmall", 9, 0.42, 0.85, 0.47)
+    r:EnableMouse(true)
+    r:SetScript("OnEnter", function(self)
+      if not self.id then return end
+      GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+      GameTooltip:SetItemByID(self.id)
+      if self.tip then GameTooltip:AddLine(self.tip, 0.42, 0.85, 0.47, true) end
+      GameTooltip:Show()
+    end)
+    r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    d.rows[i] = r
+  end
+  d.footer = text(d, "GameFontDisableSmall")
+  d.footer:SetJustifyH("LEFT")
+  d.code = textButton(d, "Copy session code", 118, function() MT.showCode() end)
+  d.reset = textButton(d, "New session", 84, function() endSession(" (new session started)") MT.update() refreshItems() end)
+  d.box = CreateFrame("EditBox", nil, d, "InputBoxTemplate")
+  d.box:SetSize(240, 18)
+  d.box:SetAutoFocus(false)
+  d.box:SetScript("OnEscapePressed", function(self) self:ClearFocus() self:Hide() end)
+  d.box:SetScript("OnEditFocusLost", function(self) self:Hide() end)
+  d.box:Hide()
+
+  local elapsed = 0
+  f:SetScript("OnUpdate", function(_, dt)
+    elapsed = elapsed + dt
+    if elapsed >= 1 then elapsed = 0 MT.update() end
+  end)
+  f:SetScript("OnShow", function() MT.update() refreshItems() end)
+  f:SetScale((db and db.scale) or 1)
+  f.grip = sizeGrip(f)
+  f:Hide()
+  return f
+end
+
+-- Height of the top part (gold per hour and the earned line, plus the old-prices line when it shows).
+function MT.headerHeight()
+  return 66 + ((window and window.age and window.age:IsShown()) and 14 or 0)
+end
+
+function MT.layout()
+  if not window then return end
+  local d = window.detail
+  -- A running farm route adds its section under the gold per hour (MarginRoute.lua).
+  local top = MT.headerHeight() + (MarginRoute and MarginRoute.sectionHeight and MarginRoute.sectionHeight() or 0)
+  d:ClearAllPoints()
+  d:SetPoint("TOPLEFT", 0, -top)
+  d:SetPoint("RIGHT")
+  window.more.label:SetText(db.compact and "+" or "-")
+  if db.compact then
+    d:Hide()
+    window:SetHeight(top)
+    return
+  end
+  d:Show()
+  local shown = 0
+  for _, r in ipairs(d.rows) do if r:IsShown() then shown = shown + 1 end end
+  local y = -22 - shown * 17 - 4
+  d.footer:ClearAllPoints()
+  d.footer:SetPoint("TOPLEFT", 9, y)
+  d.code:ClearAllPoints()
+  d.code:SetPoint("TOPLEFT", 9, y - 14)
+  d.reset:ClearAllPoints()
+  d.reset:SetPoint("LEFT", d.code, "RIGHT", 6, 0)
+  d.box:ClearAllPoints()
+  d.box:SetPoint("TOPLEFT", 14, y - 36)
+  window:SetHeight(top + (-y) + 14 + 18 + (d.box:IsShown() and 24 or 0) + 8)
+end
+
+-- How old the prices in Prices.lua are, in days (nil if unknown). Margin Tools gets new prices every day.
+local function priceAgeDays()
+  local y, m, d = tostring(MarginPrices and MarginPrices.date or ""):match("^(%d+)-(%d+)-(%d+)")
+  if not y then return nil end
+  local made = time({ year = tonumber(y), month = tonumber(m), day = tonumber(d), hour = 12 })
+  return made and math.floor((time() - made) / 86400) or nil
+end
+MT.priceAgeDays = priceAgeDays
+
+function MT.update()
+  if not (window and window:IsShown()) then return end
+  local age = priceAgeDays()
+  local old = age and age > 3 or false
+  if old then window.age:SetText(string.format("Prices are %d days old: update Margin Tools.", age)) end
+  if old ~= window.age:IsShown() then window.age:SetShown(old) MT.layout() end
+  local s = db.current
+  if not s then
+    window.rate:SetText(coins(0))
+    window.where:SetText(zoneNow())
+    window.earned:SetText("Starts when you gather, skin or fish.")
+    window.pause.label:SetText("II")
+    return
+  end
+  window.rate:SetText(coins(perHour(s), true))
+  window.where:SetText(topZone(s) .. " · " .. clock(activeSeconds(s)) .. (s.paused and " |cffff6060paused|r" or ""))
+  local nodes = (s.n.gather or 0) + (s.n.skin or 0)
+  local mins = math.max(activeSeconds(s), 60) / 3600
+  local bits = { "Earned " .. coins(totalOf(s), true) }
+  if nodes > 0 then bits[#bits + 1] = string.format("%d nodes (%d/hr)", nodes, math.floor(nodes / mins + 0.5)) end
+  if (s.n.fish or 0) > 0 then bits[#bits + 1] = string.format("%d catch%s", s.n.fish, s.n.fish == 1 and "" or "es") end
+  if (s.n.quest or 0) > 0 then bits[#bits + 1] = string.format("%d quest%s", s.n.quest, s.n.quest == 1 and "" or "s") end
+  window.earned:SetText(table.concat(bits, " · "))
+  window.pause.label:SetText(s.paused and ">" or "II")
+end
+
+refreshItems = function()
+  if not (window and window:IsShown()) then return end
+  local d, s = window.detail, db.current
+  local list = {}
+  if s then
+    for id, q in pairs(s.items) do list[#list + 1] = { id = id, qty = q, value = valueOf(id) * q } end
+    table.sort(list, function(a, b) return a.value > b.value end)
+    local by = {}
+    for _, src in ipairs(SOURCE_ORDER) do
+      if (s.by[src] or 0) > 0 then by[#by + 1] = SOURCE_NAMES[src] .. " " .. coins(s.by[src], true) end
+    end
+    if (s.money or 0) > 0 then by[#by + 1] = "Looted gold " .. coins(s.money, true) end
+    d.sources:SetText(#by > 0 and table.concat(by, " · ") or "Nothing counted yet.")
+  else
+    d.sources:SetText("Nothing counted yet.")
+  end
+  for i, r in ipairs(d.rows) do
+    local it = list[i]
+    if it then
+      local name, _, quality = GetInfo(it.id)
+      r.id = it.id
+      r.icon:SetTexture(GetIcon(it.id) or 134400)
+      local color = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
+      r.name:SetText(name or ("item " .. it.id))
+      if color then r.name:SetTextColor(color.r, color.g, color.b) else r.name:SetTextColor(1, 1, 1) end
+      r.qty:SetText("x" .. it.qty)
+      r.value:SetText(coins(it.value, true))
+      local gain, bar = smeltGain(it.id, it.qty)
+      if gain and gain > 0 then
+        local barName = GetInfo(bar) or "bars"
+        r.tip = "Smelt into " .. barName .. ": about " .. coins(gain) .. " more than selling the ore."
+        r.qty:SetText("|cff6bd978smelt|r x" .. it.qty)
+      else
+        r.tip = nil
+      end
+      r:Show()
+    else
+      r.id = nil
+      r:Hide()
+    end
+  end
+  local date = MarginPrices and MarginPrices.date
+  d.footer:SetText("Prices: " .. houseLabel() .. (date and date ~= "" and (" · " .. date) or " · vendor only"))
+  MT.layout()
+end
+
+function MT.showCode()
+  local s = db.current or db.history[#db.history]
+  if not s then say("no session yet.") return end
+  local box = window.detail.box
+  box:SetText(sessionCode(s))
+  box:Show()
+  MT.layout()
+  box:SetFocus()
+  box:HighlightText()
+  say("session code selected: press Ctrl+C, then paste it into the calculator on " .. (MARGIN_SITE or "margintools.app") .. ".")
+end
+
+function MT.show()
+  setup()
+  window = window or buildWindow()
+  window:Show()
+  MT.layout()
+end
+
+-- For MarginRoute.lua: the gold window (built if needed), item values, and the current gold per hour.
+function MT.window()
+  setup()
+  window = window or buildWindow()
+  return window
+end
+MT.valueOf = function(id) return valueOf(id) end
+function MT.rate()
+  local s = db and db.current
+  if not s then return nil, 0 end
+  return perHour(s), activeSeconds(s)
+end
+
+-- For the home screen (MarginHome.lua): the current session (or the last one), and a few helpers.
+function MT.summary()
+  setup()
+  local s, live = db.current, true
+  if not s then s, live = db.history[#db.history], false end
+  if not s then return nil end
+  local nodes = 0
+  for _, c in pairs(s.n or {}) do nodes = nodes + c end
+  return { rate = perHour(s), total = totalOf(s), secs = activeSeconds(s), zone = topZone(s), nodes = nodes, live = live }
+end
+MT.coins = function(c, short) return coins(c, short) end
+MT.clock = function(secs) return clock(secs) end
+MT.houseLabel = function() setup() return houseLabel() end
+-- Window size (Settings -/+ on the home screen, /margin size): one scale for every Margin Tools window, for big
+-- screens like 1440p and 4K. Stored as db.scale, 0.7 to 2.
+local SCALED = { "MarginToolsHome", "MarginToolsGold", "MarginToolsArrow", "MarginToolsAuctionStrip", "MarginToolsShopPaste", "MarginToolsProfessiontrade", "MarginToolsProfessioncraft", "MarginToolsProfessionmodern", "MarginToolsUploadCode", "MarginToolsLedger" }
+MT.sizeGrip = function(f, pinned) return sizeGrip(f, pinned) end
+MT.scale = function() setup() return db.scale or 1 end
+MT.setScale = function(v)
+  setup()
+  v = math.floor(math.max(0.7, math.min(2, v)) * 100 + 0.5) / 100   -- smooth: any size from 70% to 200%
+  db.scale = v ~= 1 and v or nil
+  for _, name in ipairs(SCALED) do
+    local f = _G[name]
+    if f and f.SetScale then f:SetScale(v) end
+  end
+  return v
+end
+MT.houseChoices = function() setup() return houseChoices() end
+MT.setHouse = function(key)
+  setup()
+  db.house = key
+  say("prices now from: " .. houseLabel() .. ". New loot uses these prices.")
+  if refreshItems then refreshItems() end
+end
+function MT.copyCode()
+  MT.show()
+  db.compact = false
+  MT.layout()
+  MT.showCode()
+end
+function MT.db() setup() return db end
+
+function MT.togglePause()
+  local s = db.current
+  if not s then say("nothing to pause yet.") return end
+  if s.paused then
+    s.paused = nil
+    s.lastAt = time()
+    say("counting again.")
+  else
+    s.active = activeSeconds(s)
+    s.paused = true
+    say("paused. The clock is stopped and nothing is counted until you resume.")
+  end
+  MT.update()
+end
+
+-- ---------------------------------------------------------------- commands (/margin gold, /margin house)
+local function onOff(word) if word == "on" then return true elseif word == "off" then return false end end
+
+function MT.command(cmd, rest)
+  if cmd == "mapdump" then setup() MT.mapDump() return true end
+  if cmd == "runs" then setup() MT.runsCommand(rest) return true end
+  if cmd == "nodes" then
+    setup()
+    local v = onOff((rest or ""):match("^(%S*)"))
+    if v ~= nil then db.nodeLog = v end
+    say("recording where you gather nodes is " .. (db.nodeLog and "ON" or "OFF") .. string.format(" (%d saved). ", #db.nodes) ..
+      "It helps Margin check its farm routes when you upload your file. /margin nodes on|off")
+    return true
+  end
+  if cmd == "route" then setup() if MarginRoute then MarginRoute.command(rest) end return true end
+  if cmd == "arrow" then setup() if MarginRoute then MarginRoute.arrowCommand(rest) end return true end
+  if cmd == "minimap" then setup() if MarginMinimap then MarginMinimap.command(rest) end return true end
+  if cmd == "ah" then setup() if MarginAuction then MarginAuction.command(rest) end return true end
+  if cmd == "ledger" then setup() if MarginLedger then MarginLedger.command(rest) end return true end
+  if cmd == "errors" then
+    setup()
+    local E = MarginErrors
+    if not E then return true end
+    if (rest or ""):match("^clear") then E.clear() say("error notes cleared.") return true end
+    local list = E.list()
+    if #list == 0 then say("no Margin Tools errors noted. Thanks for playing bug-free.") return true end
+    say(#list .. " Margin Tools error" .. (#list == 1 and "" or "s") .. " noted (they go with your next upload code to help fix them). /margin errors clear")
+    for i = #list, math.max(1, #list - 4), -1 do
+      local e = list[i]
+      say(string.format("%dx in %s: %s", e.n, e.v, e.msg))
+    end
+    return true
+  end
+  if cmd == "settings" or cmd == "options" or cmd == "config" then setup() if MarginSettings then MarginSettings.toggle() end return true end
+  if cmd == "sparkle" then setup() if MarginSparkle then MarginSparkle.command(rest) end return true end
+  if cmd == "prof" or cmd == "profession" then setup() if MarginProfession then MarginProfession.command(rest) end return true end
+  if cmd == "upload" or cmd == "code" then setup() if MarginHome and MarginHome.uploadCode then MarginHome.uploadCode(rest == "all") end return true end
+  if cmd == "list" or cmd == "shop" then setup() if MarginShop then MarginShop.command(rest) end return true end
+  if cmd == "de" or cmd == "disenchant" then setup() if MarginDisenchant then MarginDisenchant.command(rest) end return true end
+  if cmd == "size" then
+    setup()
+    local a = (rest or ""):match("^(%S*)")
+    local cur = db.scale or 1
+    local v = a == "+" and cur + 0.1 or a == "-" and cur - 0.1 or (tonumber(a) and (tonumber(a) > 5 and tonumber(a) / 100 or tonumber(a)))
+    if v then MT.setScale(v) end
+    say(string.format("window size %d%%. /margin size 120 (from 70 to 200), or drag the bottom-right corner of a window.",
+      math.floor((db.scale or 1) * 100 + 0.5)))
+    return true
+  end
+  if cmd ~= "gold" and cmd ~= "house" then return false end
+  setup()
+  local a, b = (rest or ""):match("^(%S*)%s*(.-)$")
+  if cmd == "house" then
+    local choices = houseChoices()
+    if #choices == 0 then say("this copy has no auction prices yet, so items count at vendor prices.") return true end
+    local n = tonumber(a)
+    if a == "avg" or a == "average" or a == "auto" then
+      db.house = nil
+    elseif n and choices[n] then
+      db.house = choices[n].key
+    else
+      if MarginHome and MarginHome.pickHouse then
+        MarginHome.pickHouse()
+        say("click your auction house at the top of the Margin Tools window.")
+      else
+        say("pick your auction house: type /margin house and the number.")
+        for i, h in ipairs(choices) do
+          say(string.format("  %d. %s%s%s", i, h.name, h.note and (" (" .. h.note .. ")") or "",
+            db.house == h.key and "  |cff6bd978<- chosen|r" or ""))
+        end
+      end
+      return true
+    end
+    say("prices now from: " .. houseLabel() .. ". New loot uses these prices.")
+    if refreshItems then refreshItems() end
+    return true
+  end
+  if a == "" then
+    if window and window:IsShown() then window:Hide() else
+      db.autoshow, snoozed, asked = nil, false, true
+      if db.current then db.current.pending = nil end
+      if askFrame then askFrame:Hide() end
+      MT.show()
+    end
+  elseif a == "test" then
+    db.test = not db.test or nil
+    say("loot test messages are " .. (db.test and "ON. Loot herbs, ore, a skinned beast and a fish; each loot prints how it was counted." or "OFF") ..
+      " (/margin gold test)")
+  elseif a == "reset" then
+    endSession(" (reset)")
+    MT.update()
+    if refreshItems then refreshItems() end
+  elseif a == "off" then
+    db.autoshow = false
+    if window then window:Hide() end
+    say("the gold window won't open by itself any more. Counting still happens; /margin gold shows it.")
+  elseif SOURCE_NAMES[a] or SOURCE_WORDS[a] then
+    local key = SOURCE_WORDS[a] or a
+    local v = onOff(b)
+    if v ~= nil then db.sources[key] = v end
+    say(SOURCE_NAMES[key] .. " counts toward gold per hour: " .. (db.sources[key] and "ON" or "OFF") ..
+      " (/margin gold " .. key .. " on|off)")
+  elseif a == "history" then
+    if #db.history == 0 then say("no finished sessions yet.") return true end
+    for i = #db.history, math.max(1, #db.history - 4), -1 do
+      local s = db.history[i]
+      say(string.format("%s  %s  %s/hr  %s  %s", date("%b %d %H:%M", s.start), s.zone or "?",
+        coins(perHour(s), true), clock(s.active), coins(totalOf(s), true)))
+    end
+  else
+    say("gold commands: /margin gold (show/hide), /margin gold reset, /margin gold history, /margin gold mobs|dungeons|quests on|off, " ..
+      "/margin gold off (don't open by itself), /margin gold test, /margin house, /margin runs, /margin route, /margin nodes on|off")
+  end
+  return true
+end
+
+-- ---------------------------------------------------------------- dungeon runs (1.4)
+-- Every visit to a dungeon or raid is kept as a run: the instance, minutes inside, everything looted inside
+-- (items and gold), group size, level and, unless switched off (/margin runs class off), your class. Margin uses
+-- uploaded runs to show real gold per hour for each dungeon. A run ends after 10 minutes outside, when the
+-- instance is reset, or when you enter a different instance. This works whether or not the gold window is used.
+local function runValue(r)
+  local v = r.money or 0
+  for id, q in pairs(r.items or {}) do v = v + valueOf(id) * q end
+  return v
+end
+
+finishRun = function(reason)
+  local r = db.run
+  if not r then return end
+  db.run = nil
+  if r.inAt then r.secs = (r.secs or 0) + (time() - r.inAt) r.inAt = nil end
+  r.outAt = nil
+  if (r.loots or 0) == 0 or (r.secs or 0) < 60 then return end
+  r.value = runValue(r)
+  r.house = db.house or "avg"
+  table.insert(db.runs, r)
+  while #db.runs > RUNS_KEPT do table.remove(db.runs, 1) end
+  say(string.format("dungeon run saved%s: %s, %s inside, %s (%s per hour).", reason or "", r.i or "?",
+    clock(r.secs), coins(r.value, true), coins(r.value * 3600 / math.max(r.secs, 60), true)))
+end
+
+function MT.checkInstance()
+  local r = db.run
+  if inDungeon() then
+    local name, _, difficulty, _, maxPlayers, _, _, mapID = GetInstanceInfo()
+    if r and (r.id ~= mapID or (r.outAt and time() - r.outAt > RUN_GAP)) then finishRun() r = nil end
+    if not r then
+      local _, classFile = UnitClass("player")
+      r = { i = name, id = mapID, diff = difficulty, max = maxPlayers, start = time(), secs = 0, items = {}, money = 0,
+            loots = 0, lvl = UnitLevel("player"), size = GetNumGroupMembers and math.max(GetNumGroupMembers(), 1) or 1,
+            cls = (db.recordClass ~= false) and classFile or nil }
+      db.run = r
+    end
+    if not r.inAt then r.inAt = time() end
+    r.outAt = nil
+  elseif r then
+    if r.inAt then r.secs = (r.secs or 0) + (time() - r.inAt) r.inAt = nil r.outAt = time() end
+    if r.outAt and time() - r.outAt > RUN_GAP then finishRun() end
+  end
+end
+
+-- Bosses killed during the current run (names, each once): tells Stratholme Live from Undead, Dire Maul East from
+-- West or North, so each wing gets its own real clear time on the site.
+function MT.noteBoss(name)
+  local r = db and db.run
+  if not (r and type(name) == "string" and name ~= "") then return end
+  r.b = r.b or {}
+  for _, n in ipairs(r.b) do if n == name then return end end
+  if #r.b < 20 then r.b[#r.b + 1] = name end
+end
+
+local RESET_PATTERN = MT.toPattern(INSTANCE_RESET_SUCCESS or "%s has been reset.")
+function MT.onSystemMessage(msg)
+  if db.run and not db.run.inAt and RESET_PATTERN and type(msg) == "string" and msg:match(RESET_PATTERN) then
+    finishRun(" (instance reset)")
+  end
+end
+
+-- ---------------------------------------------------------------- quest rewards (1.4, off until switched on)
+function MT.onQuestTurnedIn(questID, money)
+  if not db.sources.quest then return end
+  local s = touchSession("quest")
+  if not s then return end
+  money = tonumber(money) or 0
+  if money > 0 then s.by.quest = (s.by.quest or 0) + money end
+  -- Reward items arrive as "You receive item" lines just after the turn-in.
+  loot = { src = "quest", counted = true, closedAt = GetTime(), money = GetMoney() }
+  test(string.format("quest %s turned in: %s reward money", tostring(questID), coins(money)))
+  if refreshItems then refreshItems() end
+  MT.update()
+end
+
+-- ---------------------------------------------------------------- node positions (1.4, only if turned on)
+-- On by default from 1.4.1 (/margin nodes off to stop): each herb or ore node you gather is noted as "map,x,y,item,time" (zone map coordinates 0-100,
+-- the main item looted). Margin can use uploaded positions to check and improve its farm routes.
+function MT.recordNode()
+  local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+  local pos = map and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(map, "player")
+  if not pos then return end
+  local x, y = pos.x, pos.y
+  if not x and pos.GetXY then x, y = pos:GetXY() end
+  if not (x and y) or (x == 0 and y == 0) then return end
+  local best
+  for _, id in ipairs(lootItemIds()) do
+    if itemKind(id) == "gather" then best = id break end
+  end
+  table.insert(db.nodes, string.format("%d,%.1f,%.1f,%d,%d", map, x * 100, y * 100, best or 0, time()))
+  while #db.nodes > NODES_KEPT do table.remove(db.nodes, 1) end
+end
+
+function MT.runsCommand(rest)
+  local a, b = (rest or ""):match("^(%S*)%s*(.-)$")
+  if a == "class" then
+    local v = onOff(b)
+    if v ~= nil then db.recordClass = v end
+    say("dungeon runs record your class: " .. (db.recordClass ~= false and "ON" or "OFF") ..
+      ". Margin uses it to show which classes clear each dungeon fastest. /margin runs class on|off")
+    return
+  end
+  local r = db.run
+  if r then
+    local secs = (r.secs or 0) + (r.inAt and (time() - r.inAt) or 0)
+    say(string.format("current run: %s, %s inside, %s so far.", r.i or "?", clock(secs), coins(runValue(r), true)))
+  end
+  if #db.runs == 0 then say("no finished dungeon runs yet. Runs are saved after you leave a dungeon for 10 minutes or reset it.") return end
+  for i = #db.runs, math.max(1, #db.runs - 4), -1 do
+    local x = db.runs[i]
+    say(string.format("%s  %s  %s  %s  %s/hr", date("%b %d %H:%M", x.start), x.i or "?", clock(x.secs),
+      coins(x.value or 0, true), coins((x.value or 0) * 3600 / math.max(x.secs or 60, 60), true)))
+  end
+end
+
+-- ---------------------------------------------------------------- events
+local ev = CreateFrame("Frame")
+ev:RegisterEvent("PLAYER_LOGIN")
+ev:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+ev:RegisterEvent("LOOT_READY")
+ev:RegisterEvent("LOOT_OPENED")
+ev:RegisterEvent("LOOT_CLOSED")
+ev:RegisterEvent("CHAT_MSG_LOOT")
+ev:RegisterEvent("PLAYER_MONEY")
+ev:RegisterEvent("PLAYER_ENTERING_WORLD")
+ev:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+ev:RegisterEvent("QUEST_TURNED_IN")
+ev:RegisterEvent("CHAT_MSG_SYSTEM")
+ev:RegisterEvent("ENCOUNTER_END")   -- bosses killed in a run, so Margin can tell a dungeon's wings apart
+ev:RegisterEvent("BOSS_KILL")
+ev:RegisterEvent("PLAYER_LOGOUT")
+ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
+  if event == "PLAYER_LOGIN" then
+    setup()
+    learnCastNames()
+    buildAverages()
+    fixChosenHouse()
+    -- Once per login, a few seconds in (after the login spam): say so if the prices are more than 3 days old.
+    local age = priceAgeDays()
+    if age and age > 3 and C_Timer and C_Timer.After then
+      C_Timer.After(8, function()
+        say(string.format("your prices are %d days old. Update Margin Tools in the CurseForge app for today's, " ..
+          "or paste a session code on %s for live prices.", age, MARGIN_SITE or "margintools.app"))
+      end)
+    end
+    -- No house chosen yet: use this server's house when Margin knows it (learned from players' uploads).
+    if not db.house and MarginHouse and MarginHouse.houseForMe then
+      local mine = MarginHouse.houseForMe()
+      if mine and houseInfo(mine) then
+        db.house = mine
+        say("prices are for your auction house, " .. houseLabel() .. ". /margin house to change it.")
+      end
+    end
+    if db.current and db.current.pending then db.current = nil end   -- a question left unanswered last time
+    if db.current and db.current.lastAt and time() - db.current.lastAt > IDLE_NEW_SESSION then
+      endSession(" (idle since last time)")
+    end
+    return
+  end
+  if not db then return end
+  if event == "PLAYER_LOGOUT" then   -- time logged out never counts as time inside a dungeon
+    local r = db.run
+    if r and r.inAt then r.secs = (r.secs or 0) + (time() - r.inAt) r.inAt = nil r.outAt = time() end
+    return
+  elseif event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
+    MT.checkInstance()
+    return
+  elseif event == "ENCOUNTER_END" or event == "BOSS_KILL" then
+    -- ENCOUNTER_END: id, name, difficulty, group size, success (1); BOSS_KILL: id, name
+    if event == "BOSS_KILL" or a5 == 1 then MT.noteBoss(a2) end
+    return
+  elseif event == "CHAT_MSG_SYSTEM" then
+    MT.onSystemMessage(a1)
+    return
+  elseif event == "QUEST_TURNED_IN" then
+    MT.onQuestTurnedIn(a1, a3)
+    return
+  end
+  if event == "UNIT_SPELLCAST_SUCCEEDED" then
+    if a1 ~= "player" then return end
+    local name = spellName(a3)
+    local src = name and castNames[name]
+    if src then lastCast = { src = src, at = GetTime(), name = name } end
+  elseif event == "LOOT_READY" or event == "LOOT_OPENED" then
+    local ok, err = pcall(onLootOpen)
+    if not ok and db.test then test("error: " .. tostring(err)) end
+  elseif event == "LOOT_CLOSED" then
+    if loot then loot.closedAt = GetTime() end
+  elseif event == "CHAT_MSG_LOOT" then
+    if not lootActive() or not (loot.counted or loot.run) then return end
+    local id, qty = parseLootMessage(a1 or "", loot.src == "quest")
+    if id then addItem(id, qty) end
+  elseif event == "PLAYER_MONEY" then
+    if not lootActive() or not (loot.counted or loot.run) then return end
+    local now = GetMoney()
+    local gained = now - (loot.money or now)
+    loot.money = now
+    if gained <= 0 or loot.src == "quest" then return end   -- quest money is counted from the turn-in itself
+    if loot.run and db.run then db.run.money = (db.run.money or 0) + gained end
+    if loot.counted and db.current and (loot.src == "mobs" or loot.src == "dungeon") then
+      db.current.money = (db.current.money or 0) + gained
+      test("counted looted money " .. coins(gained))
+    end
+  end
+end)
+
+-- ---------------------------------------------------------------- map dump (one-off, for Margin's farm routes)
+-- /margin mapdump: records where each zone sits on its continent, and which zone each spot on the continent
+-- map belongs to (a 300 x 300 grid, read with the same function the world map uses for its zone highlights),
+-- so Margin can sort herb and ore spawn points into zones. Runs in small steps so the game doesn't freeze.
+-- Saved in MarginScannerDB.mapdump; /reload, then send the file to Margin.
+local DUMP_SIZE = 300
+local DUMP_PER_TICK = 2000
+
+local function vec(x, y)
+  if CreateVector2D then return CreateVector2D(x, y) end
+  return { x = x, y = y }
+end
+
+local function zoneAt(cont, u, v)
+  if C_Map.GetMapInfoAtPosition then
+    local info = C_Map.GetMapInfoAtPosition(cont, u, v)
+    if info and info.mapID and info.mapID ~= cont then return info.mapID end
+    return 0
+  end
+  return 0
+end
+
+function MT.mapDump()
+  if not (C_Map and C_Map.GetWorldPosFromMapPos and C_Map.GetMapChildrenInfo) then
+    say("this game version doesn't have the map functions needed.")
+    return
+  end
+  local out = { made = time(), size = DUMP_SIZE, zones = {}, grids = {},
+    shapes = C_Map.GetMapInfoAtPosition and true or false }
+  MarginScannerDB.mapdump = out
+  local jobs = {}
+  for _, cont in ipairs({ 1414, 1415 }) do   -- Kalimdor, Eastern Kingdoms
+    local info = C_Map.GetMapInfo(cont)
+    local inst, a = C_Map.GetWorldPosFromMapPos(cont, vec(0, 0))
+    local _, b = C_Map.GetWorldPosFromMapPos(cont, vec(1, 1))
+    if inst and a and b then
+      out.grids[cont] = { name = info and info.name, instance = inst, ax = a.x, ay = a.y, bx = b.x, by = b.y, rows = {} }
+      jobs[#jobs + 1] = cont
+      local zoneType = (Enum and Enum.UIMapType and Enum.UIMapType.Zone) or 3
+      for _, z in ipairs(C_Map.GetMapChildrenInfo(cont, zoneType, false) or {}) do
+        local _, p = C_Map.GetWorldPosFromMapPos(z.mapID, vec(0, 0))
+        local _, q = C_Map.GetWorldPosFromMapPos(z.mapID, vec(1, 1))
+        if p and q then out.zones[z.mapID] = { name = z.name, cont = cont, ax = p.x, ay = p.y, bx = q.x, by = q.y } end
+      end
+    end
+  end
+  if #jobs == 0 then say("could not read the continents.") return end
+  if not out.shapes then say("note: zone shapes aren't available, so only zone rectangles are saved.") end
+  say("mapping zones in the background (under a minute)...")
+  local ji, row, col, cur = 1, 0, 0, {}
+  local ticker
+  ticker = C_Timer.NewTicker(0.02, function()
+    local done = 0
+    while done < DUMP_PER_TICK do
+      local cont = jobs[ji]
+      if not cont or not out.shapes then
+        ticker:Cancel()
+        local n = 0
+        for _ in pairs(out.zones) do n = n + 1 end
+        say(string.format("map dump finished: %d zones. Type /reload, then send Margin your MarginScanner.lua.", n))
+        return
+      end
+      local g = out.grids[cont]
+      if row >= DUMP_SIZE then
+        ji, row, col = ji + 1, 0, 0
+      elseif col >= DUMP_SIZE then
+        g.rows[row + 1] = table.concat(cur, ",")
+        wipe(cur)
+        row, col = row + 1, 0
+      else
+        local z = zoneAt(cont, (col + 0.5) / DUMP_SIZE, (row + 0.5) / DUMP_SIZE)
+        local last = cur[#cur]
+        local lz, ln = nil, nil
+        if last then lz, ln = last:match("^(%d+)%*(%d+)$") end
+        if lz and tonumber(lz) == z then cur[#cur] = z .. "*" .. (tonumber(ln) + 1) else cur[#cur + 1] = z .. "*1" end
+        col = col + 1
+      end
+      done = done + 1
+    end
+  end)
+end

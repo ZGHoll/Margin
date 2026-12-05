@@ -1,0 +1,769 @@
+-- Margin Tools: the home screen. /margin opens it: one panel with a tile for each part of the addon (gold per hour,
+-- farm routes, dungeon runs, your auction house, helping Margin, settings), so nobody has to remember commands.
+-- It only does work while it's open (it refreshes once a second).
+
+local HOME = {}
+local picking = false        -- the banner shows the house picker (after "Change house" or /margin house)
+MarginHome = HOME
+
+local GOLD = { 0.84, 0.70, 0.42 }
+local GREY = { 0.61, 0.64, 0.72 }
+local GREEN = { 0.42, 0.85, 0.47 }
+local GOLDC, GREYC, WHITEC, GREENC = "|cffd6b26a", "|cff9ba2b8", "|cffffffff", "|cff6bd978"
+local W, TILE_W, TILE_H, PAD = 560, 268, 132, 8
+local BEST_H = 86                    -- the "Today's best" banner across the top
+local TOP = 44 + BEST_H + PAD        -- where the tiles start
+local QUALITY = { [0] = "|cff9d9d9d", "|cffffffff", "|cff1eff00", "|cff0070dd", "|cffa335ee", "|cffff8000" }
+
+local frame, tiles
+
+local MONTHS = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }
+local function priceDate()   -- "2026-12-03" -> "3 Dec"
+  local y, m, d = tostring(MarginPrices and MarginPrices.date or ""):match("^(%d+)-(%d+)-(%d+)")
+  return y and (tonumber(d) .. " " .. (MONTHS[tonumber(m)] or m)) or "?"
+end
+
+local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. msg) end
+local function G() return MarginGold end
+local function gdb() return G() and G().db and G().db() end
+
+-- "Prices updated today" / "yesterday" / "3 days ago". The price file's date is in UTC, so a file made this evening
+-- (Pacific) can carry tomorrow's date: anything not older than a day reads as today.
+local function priceWhen()
+  local age = G() and G().priceAgeDays and G().priceAgeDays()
+  if not age then return "Prices: vendor only" end
+  if age <= 0 then return "Prices updated today" end
+  if age == 1 then return "Prices updated yesterday" end
+  return "Prices updated " .. age .. " days ago"
+end
+
+local function sdb() return MarginScannerDB end
+
+local function fontString(parent, template, size, color)
+  local fs = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")
+  if size then
+    local font, _, flags = fs:GetFont()
+    fs:SetFont(font, size, flags)
+  end
+  if color then fs:SetTextColor(color[1], color[2], color[3]) end
+  fs:SetJustifyH("LEFT")
+  fs:SetWordWrap(false)
+  return fs
+end
+
+local function titleFont(fs, size)
+  if MARGIN_TITLE_FONT then fs:SetFont(MARGIN_TITLE_FONT, size, "") end
+  fs:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+end
+
+local function backdrop(f, bg, edge)
+  if not f.SetBackdrop then return end
+  f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+  f:SetBackdropColor(bg[1], bg[2], bg[3], bg[4])
+  f:SetBackdropBorderColor(edge[1], edge[2], edge[3], edge[4])
+end
+
+-- A small bordered button with gold text (white on hover).
+local function button(parent, label, onClick)
+  local b = CreateFrame("Button", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  backdrop(b, { 0.08, 0.11, 0.18, 1 }, { GOLD[1], GOLD[2], GOLD[3], 0.7 })
+  b.label = fontString(b, "GameFontHighlightSmall", nil, GOLD)
+  b.label:SetPoint("CENTER")
+  b.label:SetText(label)
+  b:SetSize(b.label:GetStringWidth() + 16, 18)
+  b:SetScript("OnEnter", function(self) self.label:SetTextColor(1, 1, 1) end)
+  b:SetScript("OnLeave", function(self) self.label:SetTextColor(GOLD[1], GOLD[2], GOLD[3]) end)
+  b:SetScript("OnClick", onClick)
+  function b:SetLabel(text)
+    self.label:SetText(text)
+    self:SetWidth(self.label:GetStringWidth() + 16)
+  end
+  return b
+end
+
+local function row(buttons, parent, y)
+  local x = 10
+  for _, b in ipairs(buttons) do
+    b:ClearAllPoints()
+    b:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", x, y or 10)
+    x = x + b:GetWidth() + 6
+  end
+end
+
+local function tile(parent, col, rowIndex, title)
+  local t = CreateFrame("Frame", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  t:SetSize(TILE_W, TILE_H)
+  t:SetPoint("TOPLEFT", PAD + col * (TILE_W + PAD), -TOP - rowIndex * (TILE_H + PAD))
+  backdrop(t, { 1, 1, 1, 0.02 }, { GOLD[1], GOLD[2], GOLD[3], 0.35 })
+  t.title = fontString(t, "GameFontNormalSmall")
+  titleFont(t.title, 11)
+  t.title:SetPoint("TOPLEFT", 10, -9)
+  t.title:SetText(title)
+  t.note = fontString(t, "GameFontHighlightSmall", 10, GREY)
+  t.note:SetPoint("TOPRIGHT", -10, -10)
+  t.note:SetJustifyH("RIGHT")
+  t.lines = {}
+  for i = 1, 4 do
+    local l = fontString(t, "GameFontHighlightSmall", 11)
+    l:SetPoint("TOPLEFT", 10, -12 - i * 16)
+    l:SetWidth(TILE_W - 20)
+    t.lines[i] = l
+  end
+  return t
+end
+
+local function setLines(t, list)
+  for i = 1, 4 do t.lines[i]:SetText(list[i] or "") end
+end
+
+-- ---------------------------------------------------------------- the tiles
+local function buildGold(parent)
+  local t = tile(parent, 0, 0, "GOLD PER HOUR")
+  t.big = fontString(t, "GameFontNormalLarge", 20, GREEN)
+  t.big:SetPoint("TOPLEFT", 10, -28)
+  t.open = button(t, "Open window", function() if G() then G().show() end end)
+  t.hist = button(t, "History", function() if G() then G().command("gold", "history") end end)
+  t.code = button(t, "Session code", function() if G() then G().copyCode() end end)
+  row({ t.open, t.hist, t.code }, t)
+  -- The ledger's one line (line 4): click it for the ledger window.
+  t.ledgerHit = CreateFrame("Button", nil, t)
+  t.ledgerHit:SetPoint("TOPLEFT", t.lines[4], "TOPLEFT", 0, 2)
+  t.ledgerHit:SetSize(TILE_W - 20, 16)
+  t.ledgerHit:SetScript("OnClick", function() if MarginLedger then MarginLedger.toggle() end end)
+  return t
+end
+
+local function buildRoutes(parent)
+  local t = tile(parent, 1, 0, "FARM ROUTES")
+  t.a = button(t, "Start herb route", function() end)
+  t.b = button(t, "Start ore route", function() end)
+  t.all = button(t, "All zones", function()
+    say("routes cover 38 zones: open Farm routes on " .. (MARGIN_SITE or "margintools.app") .. " to see them all, or type /margin route list in a zone.")
+  end)
+  return t
+end
+
+local function buildRuns(parent)
+  local t = tile(parent, 0, 1, "DUNGEON RUNS")
+  t.all = button(t, "All runs", function() if G() then G().command("runs", "") end end)
+  row({ t.all }, t)
+  return t
+end
+
+-- Shopping list from margintools.app (MarginShop.lua). Your auction house moved up into the title bar.
+local function buildShop(parent)
+  local t = tile(parent, 1, 1, "SHOPPING LIST")
+  t.paste = button(t, "Paste list", function() if MarginShop then MarginShop.open() end end)
+  t.clear = button(t, "Clear", function() if MarginShop then MarginShop.clear() end HOME.refresh() end)
+  row({ t.paste, t.clear }, t)
+  return t
+end
+
+local function buildHelp(parent)
+  local t = tile(parent, 0, 2, "HELP MARGIN")
+  t.note:SetText("thank you")
+  t.scan = button(t, "Scan now", function() SlashCmdList.MARGINSCANNER("scan") end)
+  t.code = button(t, "Upload code", function() HOME.uploadCode() end)
+  t.how = button(t, "How to upload", function()
+    say("after /reload or logging out, upload WTF\\Account\\<your account>\\SavedVariables\\MarginScanner.lua at " ..
+      (MARGIN_SITE or "margintools.app") .. "/upload.html. It keeps Margin's prices, routes and dungeon numbers accurate for everyone.")
+  end)
+  row({ t.code, t.scan, t.how }, t)
+  return t
+end
+
+-- Settings: each line is a clickable ON/OFF switch.
+local SETTINGS = {
+  { "Floating route arrow", function(d) return d.arrow ~= false end, function(d, v) d.arrow = v if MarginRoute and MarginRoute.running() then MarginRoute.arrowCommand(v and "on" or "off") end end },
+  { "Record node positions", function(d) return d.nodeLog ~= false end, function(d, v) d.nodeLog = v end },
+  { "Count dungeon loot", function(d) return d.sources.dungeon end, function(d, v) d.sources.dungeon = v end },
+  { "Count quest rewards", function(d) return d.sources.quest end, function(d, v) d.sources.quest = v end },
+  { "Class in dungeon runs", function(d) return d.recordClass ~= false end, function(d, v) d.recordClass = v end },
+  { "Today's best in chat at login", function(d) return d.bestChat ~= false end, function(d, v) d.bestChat = v end },
+  { "Minimap button", function(d) return d.minimap ~= false end, function(d, v) d.minimap = v if MarginMinimap then MarginMinimap.refresh() end end },
+  { "Disenchant value on tooltips", function(d) return d.deTooltip ~= false end, function(d, v) d.deTooltip = v end },
+}
+
+local function buildSettings(parent)
+  local t = tile(parent, 1, 2, "SETTINGS")
+  -- Everything else (tooltips, auction house, professions, sparkle, window size...) is in the settings window.
+  t.all = CreateFrame("Button", nil, t)
+  t.all:SetSize(90, 14)
+  t.all:SetPoint("TOPRIGHT", -10, -8)
+  t.all.text = fontString(t.all, "GameFontHighlightSmall", 10, GOLD)
+  t.all.text:SetPoint("RIGHT")
+  t.all.text:SetJustifyH("RIGHT")
+  t.all.text:SetText("ALL SETTINGS >")
+  t.all:SetScript("OnClick", function() if MarginSettings then MarginSettings.open() end end)
+  t.all:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 1, 1) end)
+  t.all:SetScript("OnLeave", function(self) self.text:SetTextColor(GOLD[1], GOLD[2], GOLD[3]) end)
+  t.switches = {}
+  for i, s in ipairs(SETTINGS) do
+    local b = CreateFrame("Button", nil, t)
+    b:SetSize(TILE_W - 20, 13)
+    b:SetPoint("TOPLEFT", 10, -14 - i * 13)   -- 8 switches fit the tile
+    b.name = fontString(b, "GameFontHighlightSmall", 11)
+    b.name:SetPoint("LEFT")
+    b.name:SetText(s[1])
+    b.state = fontString(b, "GameFontNormalSmall", 11)
+    b.state:SetPoint("RIGHT")
+    b:SetScript("OnClick", function()
+      local d = gdb()
+      if d then s[3](d, not s[2](d)) HOME.refresh() if MarginSettings then MarginSettings.refresh() end end
+    end)
+    b:SetScript("OnEnter", function(self) self.name:SetTextColor(1, 1, 1) end)
+    b:SetScript("OnLeave", function(self) self.name:SetTextColor(0.92, 0.91, 0.87) end)
+    t.switches[i] = b
+  end
+  return t
+end
+
+-- ---------------------------------------------------------------- today's best (from the daily price file)
+local function bestFor()
+  local d = gdb()
+  local key = d and d.house
+  if not key and MarginPrices and MarginPrices.houses and MarginPrices.houses[1] then return nil, nil end
+  return key and MarginPrices and MarginPrices.best and MarginPrices.best[key] or nil, key
+end
+
+local function buildBest(parent)
+  local t = CreateFrame("Frame", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  t:SetPoint("TOPLEFT", PAD, -44)
+  t:SetSize(W - 2 * PAD, BEST_H)
+  backdrop(t, { GOLD[1], GOLD[2], GOLD[3], 0.07 }, { GOLD[1], GOLD[2], GOLD[3], 0.6 })
+  t.title = fontString(t, "GameFontNormalSmall")
+  titleFont(t.title, 11)
+  t.title:SetPoint("TOPLEFT", 10, -9)
+  t.note = fontString(t, "GameFontHighlightSmall", 10, GREY)
+  t.note:SetPoint("TOPRIGHT", -10, -10)
+  t.note:SetJustifyH("RIGHT")
+  t.cols = {}
+  local colW = (W - 2 * PAD - 20) / 4
+  for i, label in ipairs({ "CRAFT", "FLIP", "DUNGEON", "ROUTE" }) do
+    local c = CreateFrame("Frame", nil, t)
+    c:SetSize(colW - 6, 60)
+    c:SetPoint("TOPLEFT", 10 + (i - 1) * colW, -24)
+    c.label = fontString(c, "GameFontHighlightSmall", 9, GREY)
+    c.label:SetPoint("TOPLEFT")
+    c.label:SetText(label)
+    c.name = fontString(c, "GameFontHighlightSmall", 11)
+    c.name:SetPoint("TOPLEFT", 0, -12)
+    c.name:SetWidth(colW - 8)
+    c.value = fontString(c, "GameFontNormalSmall", 11, GREEN)
+    c.value:SetPoint("TOPLEFT", 0, -26)
+    c.sub = fontString(c, "GameFontHighlightSmall", 9, GREY)
+    c.sub:SetPoint("TOPLEFT", 0, -40)
+    c.sub:SetWidth(colW - 8)
+    t.cols[i] = c
+  end
+  t.start = button(t.cols[4], "Start", function() end)
+  t.start:SetHeight(14)
+  t.start:SetPoint("LEFT", t.cols[4].value, "RIGHT", 8, 0)   -- beside the gold per hour (long route names ran under it)
+  t.start:Hide()
+  -- House picker: shown in place of the columns until a house is chosen, or after "Change house".
+  t.picks = {}
+  t.hint = fontString(t, "GameFontHighlightSmall", 10, GREY)
+  t.hint:SetPoint("BOTTOMLEFT", 10, 9)
+  t.hint:SetWidth(W - 2 * PAD - 20)
+  t.hint:SetJustifyH("LEFT")
+  t.keep = button(t, "Keep current", function() picking = false HOME.refresh() end)
+  t.keep:SetPoint("TOPRIGHT", -10, -8)
+  return t
+end
+
+local function showColumns(t, on)
+  for _, c in ipairs(t.cols) do if on then c:Show() else c:Hide() end end
+  for _, b in ipairs(t.picks) do b:Hide() end
+  t.hint:SetText("")
+  t.keep:Hide()
+  if on then t.note:Show() else t.note:Hide() end
+end
+
+local function refreshPicker(t)
+  showColumns(t, false)
+  local d = gdb()
+  local choices = G() and G().houseChoices and G().houseChoices() or {}
+  local mine = MarginHouse and MarginHouse.houseForMe and MarginHouse.houseForMe()
+  local faction = UnitFactionGroup and UnitFactionGroup("player")
+  t.title:SetText("PICK YOUR AUCTION HOUSE" .. (faction and (GREYC .. " · " .. string.upper(faction) .. "|r") or ""))
+  if #choices == 0 then
+    t.hint:SetText("This copy has no auction prices yet. Update Margin Tools to get them.")
+    return
+  end
+  local x = 10
+  for i, h in ipairs(choices) do
+    local b = t.picks[i]
+    if not b then
+      b = button(t, "", function(self) picking = false G().setHouse(self.key) HOME.refresh() end)
+      b:SetHeight(30)
+      t.picks[i] = b
+    end
+    b.key = h.key
+    local label = (tostring(h.name):match("\194\183 (.+)$") or ("House " .. h.id)) .. (h.note and (GREYC .. "  " .. h.note .. "|r") or "")
+    if mine == h.key then label = label .. GREENC .. "  yours|r" end
+    if d and d.house == h.key then label = GREENC .. "> |r" .. label end
+    b:SetLabel(label)
+    b:SetWidth(math.max(b:GetWidth() + 8, 110))
+    b:ClearAllPoints()
+    b:SetPoint("TOPLEFT", x, -28)
+    x = x + b:GetWidth() + 8
+    b:Show()
+  end
+  if d and d.house then t.keep:Show() end
+  t.hint:SetText(mine and "Margin recognised yours: pick the green one." or
+    (choices[1].note and "Not sure? Pick the first one: it's the busiest. You can change it any time."
+      or "Not sure? Pick any for now. You can change it any time."))
+end
+
+local function refreshBest(t)
+  local d0 = gdb()
+  if picking or not (d0 and d0.house) then refreshPicker(t) return end
+  showColumns(t, true)
+  local best, key = bestFor()
+  local label = G() and G().houseLabel and G().houseLabel() or ""
+  t.title:SetText("TODAY'S BEST" .. (key and (GREYC .. " · |r" .. string.upper(label:gsub(" %(.-%)$", ""))) or ""))
+  local coins = function(c) return G().coins(c, true) end
+  local cols = t.cols
+  local function fill(c, name, value, sub)
+    c.name:SetText(name or GREYC .. "-|r")
+    c.value:SetText(value or "")
+    c.sub:SetText(sub or "")
+  end
+  if not best then
+    t.note:SetText("")
+    fill(cols[1], "Not in this price file", nil, "Update Margin Tools for today's")
+    for i = 2, 4 do fill(cols[i]) end
+    t.start:Hide()
+    return
+  end
+  local date = G().priceAgeDays and G().priceAgeDays()
+  t.note:SetText((priceWhen():gsub("^Prices", "prices")))
+  local c = best.craft
+  if c then fill(cols[1], (QUALITY[c[5]] or WHITEC) .. c[1] .. "|r", "+" .. coins(c[2]) .. " each", c[3] .. (c[4] > 0 and (" " .. c[4]) or ""))
+  else fill(cols[1]) end
+  local f = best.flip
+  if f then fill(cols[2], (QUALITY[f[4]] or WHITEC) .. f[1] .. "|r", "+" .. coins(f[2]), f[3] .. "% below normal · worth checking")
+  else fill(cols[2], nil, nil, "no good flip right now") end
+  local dn = best.dungeon
+  if dn then fill(cols[3], WHITEC .. dn[1] .. "|r", "~" .. coins(dn[2]) .. "/hr", dn[3] .. " players" .. (dn[4] ~= "" and (" · level " .. dn[4]) or ""))
+  else fill(cols[3]) end
+  local r = best.route
+  if r then
+    fill(cols[4], WHITEC .. r[2] .. (r[3] == "Mining" and " ore" or " herbs") .. "|r", "~" .. coins(r[4]) .. "/hr",
+      r[3] .. (r[5] > 0 and (" " .. r[5] .. "+") or ""))
+    local route
+    for _, x in ipairs(MarginRoutes or {}) do if x.id == r[1] then route = x break end end
+    if route and MarginRoute then
+      t.start:SetScript("OnClick", function() MarginRoute.start(route) HOME.refresh() end)
+      t.start:Show()
+    else
+      t.start:Hide()
+    end
+  else
+    fill(cols[4])
+    t.start:Hide()
+  end
+end
+
+-- One chat line at login (Settings: "Today's best in chat at login").
+local function bestChatLine()
+  local d = gdb()
+  if not d or d.bestChat == false then return end
+  if not d.house then
+    say("pick your auction house so prices match yours: type |cffd6b26a/margin|r and click it at the top.")
+    return
+  end
+  local best = bestFor()
+  if not best then return end
+  local coins = function(c) return G().coins(c, true) end
+  local bits = {}
+  if best.craft then bits[#bits + 1] = best.craft[1] .. " +" .. coins(best.craft[2]) end
+  if best.flip then bits[#bits + 1] = best.flip[1] .. " flip +" .. coins(best.flip[2]) end
+  if best.dungeon then bits[#bits + 1] = best.dungeon[1] .. " ~" .. coins(best.dungeon[2]) .. "/hr" end
+  if best.route then bits[#bits + 1] = best.route[2] .. (best.route[3] == "Mining" and " ore" or " herbs") .. " ~" .. coins(best.route[4]) .. "/hr" end
+  if #bits == 0 then return end
+  local label = (G().houseLabel() or ""):gsub(" %(.-%)$", "")
+  say("today's best at " .. label .. ": " .. table.concat(bits, " · ") .. ". |cffd6b26a/margin|r for more.")
+end
+
+local loginEv = CreateFrame("Frame")
+loginEv:RegisterEvent("PLAYER_LOGIN")
+loginEv:SetScript("OnEvent", function()
+  if C_Timer and C_Timer.After then C_Timer.After(10, function() pcall(bestChatLine) end) end
+end)
+
+-- ---------------------------------------------------------------- refresh
+local function refreshGold(t)
+  local s = G() and G().summary and G().summary()
+  if not s then
+    t.big:SetText("")
+    t.note:SetText("")
+    local ledger = MarginLedger and MarginLedger.homeLine and MarginLedger.homeLine()
+    setLines(t, { "", "", ledger and "No farming yet: gather, skin or fish." or "No farming yet. Gather, skin or fish and",
+      ledger or "the gold per hour starts by itself." })
+    t.ledgerHit:SetShown(ledger ~= nil)
+    return
+  end
+  t.note:SetText(string.format("%s · %s%s", s.zone or "?", G().clock(s.secs), s.live and "" or " · last"))
+  t.big:SetText(G().coins(s.rate, true) .. GREYC .. "  per hour|r")
+  local ledger = MarginLedger and MarginLedger.homeLine and MarginLedger.homeLine()
+  setLines(t, { "", "", string.format("Earned %s%s", G().coins(s.total, true), s.nodes > 0 and (" · " .. s.nodes .. " nodes") or ""), ledger })
+  t.ledgerHit:SetShown(ledger ~= nil)
+end
+
+local function startButton(b, item)
+  if not item then b:Hide() return end
+  b:SetLabel(item.route.prof == "Mining" and "Start ore route" or "Start herb route")
+  b:SetScript("OnClick", function() if MarginRoute then MarginRoute.start(item.route) end HOME.refresh() end)
+  b:Show()
+end
+
+local function refreshRoutes(t)
+  local list = MarginRoute and MarginRoute.routesHere and MarginRoute.routesHere() or {}
+  local running = MarginRoute and MarginRoute.running and MarginRoute.running()
+  t.note:SetText(list[1] and list[1].route.zone or (GetZoneText and GetZoneText() or ""))
+  if #list == 0 then
+    setLines(t, { "No route for this zone yet.", GREYC .. "Routes cover 38 zones, and new zones fill in|r", GREYC .. "from players' uploads.|r" })
+    t.a:Hide() t.b:Hide()
+    row({ t.all }, t)
+    return
+  end
+  local lines = {}
+  for i = 1, math.min(#list, 2) do
+    local x = list[i]
+    lines[i] = string.format("%s · %d areas · %d min loop%s", x.route.prof == "Mining" and "Ore" or "Herbs", x.points,
+      math.floor((x.route.mins or 0) + 0.5), x.est and x.est > 0 and (" · " .. WHITEC .. "~" .. G().coins(x.est, true) .. "/hr|r") or "")
+  end
+  if running then lines[3] = GREENC .. "Running: " .. running.zone .. (running.prof == "Mining" and " ore" or " herbs") .. "|r" end
+  setLines(t, lines)
+  startButton(t.a, list[1])
+  startButton(t.b, list[2])
+  local shown = {}
+  for _, b in ipairs({ t.a, t.b, t.all }) do if b:IsShown() then shown[#shown + 1] = b end end
+  row(shown, t)
+end
+
+local function refreshRuns(t)
+  local d = gdb()
+  local runs = d and d.runs or {}
+  local current = d and d.run
+  t.note:SetText(#runs > 0 and ("last " .. math.min(#runs, 3)) or "")
+  local lines = {}
+  if current then
+    local secs = (current.secs or 0) + (current.inAt and (time() - current.inAt) or 0)
+    lines[#lines + 1] = GREENC .. "Now: " .. (current.i or "?") .. " · " .. G().clock(secs) .. "|r"
+  end
+  for i = #runs, math.max(1, #runs - 2), -1 do
+    local r = runs[i]
+    if #lines >= 3 then break end
+    lines[#lines + 1] = string.format("%s · %s · %s%s %s(%s/hr)|r", r.i or "?", G().clock(r.secs or 0), WHITEC,
+      G().coins(r.value or 0, true), GREYC, G().coins((r.value or 0) * 3600 / math.max(r.secs or 60, 60), true))
+  end
+  if #lines == 0 then
+    lines = { "No dungeon runs yet. Each dungeon visit is", "saved by itself: time inside and the loot." }
+  end
+  setLines(t, lines)
+end
+
+local function refreshShop(t)
+  local MS = MarginShop
+  local l = MS and MS.list()
+  if not l then
+    t.note:SetText("")
+    setLines(t, { "Nothing on your list.", GREYC .. "On margintools.app, press Send to Margin|r",
+      GREYC .. "Tools on a craft, then paste it here.|r" })
+    t.clear:Hide()
+    row({ t.paste }, t)
+    return
+  end
+  local title = MS.title()
+  t.note:SetText(title and (#l.make == 1 and title or (#l.make .. " crafts")) or "")
+  local todo, cost = {}, 0
+  for _, e in ipairs(l.buy) do
+    local short = e[2] - MS.owned(e[1])
+    if short > 0 then
+      todo[#todo + 1] = e
+      local each = MarginAuction and MarginAuction.normal and MarginAuction.normal(e[1])
+      if each then cost = cost + each * short end
+    end
+  end
+  local lines = {}
+  if #todo == 0 then
+    lines[1] = GREENC .. "Everything's bought.|r"
+    lines[2] = GREYC .. "It clears when you next close the auction house.|r"
+  else
+    lines[1] = #todo .. " of " .. #l.buy .. (#l.buy == 1 and " material" or " materials") .. " still to buy"
+    for i = 1, math.min(#todo, 2) do
+      local e = todo[i]
+      lines[#lines + 1] = GREYC .. MS.name(e[1]) .. "  " .. math.min(MS.owned(e[1]), e[2]) .. " / " .. e[2] .. "|r"
+    end
+    if cost > 0 and #lines < 4 then lines[#lines + 1] = GREYC .. "About|r " .. G().coins(cost, true) .. GREYC .. " left to spend|r" end
+  end
+  setLines(t, lines)
+  t.clear:Show()
+  row({ t.paste, t.clear }, t)
+end
+
+-- Title bar: your auction house (click to change) and how old the prices are.
+local function refreshHeader(f)
+  local d = gdb()
+  if d and d.house then
+    local label = (G() and G().houseLabel and G().houseLabel() or "?"):gsub(" %(.-%)$", "")
+    label = label:match("\194\183 (.+)$") or label
+    local known = (MarginHouse and MarginHouse.remembered and MarginHouse.remembered() == d.house)
+      or (MarginHouse and MarginHouse.detected == d.house)
+    f.chip:SetLabel((known and "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12:0:0|t " or "") .. label .. GOLDC .. "  \194\183 Change|r")
+    f.chip.label:SetTextColor(1, 1, 1)
+  else
+    f.chip:SetLabel("|cffe0a060Pick your auction house|r")
+  end
+  local age = G() and G().priceAgeDays and G().priceAgeDays()
+  f.date:SetText((age and age > 3) and ("|cffe0a060" .. priceWhen() .. ": update Margin Tools|r") or (GREYC .. priceWhen() .. "|r"))
+end
+
+local function refreshHelp(t)
+  local d, g = sdb(), gdb()
+  local items = 0
+  if d and d.items then for _ in pairs(d.items) do items = items + 1 end end
+  local scanned = d and d.scanned and date("%d %b", d.scanned) or "never"
+  setLines(t, {
+    string.format("Last scan: %s · %d items", scanned, items),
+    string.format("%d nodes · %d dungeon runs saved", g and #g.nodes or 0, g and #g.runs or 0),
+    GREYC .. "Upload your file at " .. (MARGIN_SITE or "margintools.app") .. "/upload|r",
+  })
+end
+
+local function refreshSettings(t)
+  local d = gdb()
+  if not d then return end
+  for i, s in ipairs(SETTINGS) do
+    local on = s[2](d) and true or false
+    t.switches[i].state:SetText(on and "ON" or "OFF")
+    if on then t.switches[i].state:SetTextColor(GREEN[1], GREEN[2], GREEN[3])
+    else t.switches[i].state:SetTextColor(GREY[1], GREY[2], GREY[3]) end
+  end
+end
+
+function HOME.refresh()
+  if not (frame and frame:IsShown()) then return end
+  local d = gdb()
+  pcall(refreshHeader, frame)
+  local ok, err = pcall(function()
+    refreshBest(tiles.best)
+    refreshGold(tiles.gold)
+    refreshRoutes(tiles.routes)
+    refreshRuns(tiles.runs)
+    refreshShop(tiles.shop)
+    refreshHelp(tiles.help)
+    refreshSettings(tiles.settings)
+  end)
+  if not ok and d and d.debug then say("home screen: " .. tostring(err)) end
+end
+
+-- ---------------------------------------------------------------- the panel
+local function build()
+  local f = CreateFrame("Frame", "MarginToolsHome", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  f:SetSize(W, TOP + 3 * (TILE_H + PAD) + PAD + 10)   -- +10: room for the resize grip
+  f:SetPoint("CENTER", 0, 60)
+  f:SetFrameStrata("DIALOG")
+  f:SetClampedToScreen(true)
+  f:EnableMouse(true)
+  f:SetMovable(true)
+  f:RegisterForDrag("LeftButton")
+  f:SetScript("OnDragStart", f.StartMoving)
+  f:SetScript("OnDragStop", f.StopMovingOrSizing)
+  backdrop(f, { 0.055, 0.082, 0.137, 0.97 }, { GOLD[1], GOLD[2], GOLD[3], 0.95 })
+  f.title = fontString(f, "GameFontNormalLarge")
+  titleFont(f.title, 16)
+  f.title:SetPoint("TOPLEFT", 12, -12)
+  f.title:SetText("MARGIN TOOLS")
+  f.close = CreateFrame("Button", nil, f)
+  f.close:SetSize(18, 18)
+  f.close:SetPoint("TOPRIGHT", -8, -10)
+  f.close.x = fontString(f.close, "GameFontNormal", 13, GOLD)
+  f.close.x:SetPoint("CENTER")
+  f.close.x:SetText("x")
+  f.close:SetScript("OnClick", function() f:Hide() end)
+  f.date = fontString(f, "GameFontHighlightSmall", 11)
+  f.date:SetPoint("RIGHT", f.close, "LEFT", -8, 0)
+  -- Your auction house, next to the name: click it to change.
+  f.chip = button(f, "", function() HOME.pickHouse() end)
+  f.chip:SetPoint("LEFT", f.title, "RIGHT", 12, 0)
+  f.chip:SetScript("OnLeave", nil)
+  f.chip:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:SetText("Your auction house")
+    GameTooltip:AddLine("Margin Tools prices everything at this house. Click to change it.", 0.61, 0.64, 0.72, true)
+    GameTooltip:Show()
+  end)
+  f.chip:HookScript("OnLeave", function() GameTooltip:Hide() end)
+  f:SetScale((G() and G().scale and G().scale()) or 1)
+  if G() and G().sizeGrip then f.grip = G().sizeGrip(f) end   -- drag the bottom-right corner to resize
+  f.line = f:CreateTexture(nil, "ARTWORK")
+  f.line:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.35)
+  f.line:SetPoint("TOPLEFT", 0, -36)
+  f.line:SetPoint("TOPRIGHT", 0, -36)
+  f.line:SetHeight(1)
+  tiles = {
+    best = buildBest(f),
+    gold = buildGold(f), routes = buildRoutes(f), runs = buildRuns(f),
+    shop = buildShop(f), help = buildHelp(f), settings = buildSettings(f),
+  }
+  local elapsed = 0
+  f:SetScript("OnUpdate", function(_, dt)
+    elapsed = elapsed + dt
+    if elapsed >= 1 then elapsed = 0 HOME.refresh() end
+  end)
+  f:SetScript("OnShow", function() HOME.refresh() end)
+  if UISpecialFrames then table.insert(UISpecialFrames, "MarginToolsHome") end   -- Escape closes it
+  f:Hide()
+  return f
+end
+
+-- ---------------------------------------------------------------- upload code (/margin upload)
+-- All your saved herb and ore spots, as text to paste on margintools.app/upload: no file to find. Always all of
+-- them: the hourly update uses each player's latest upload, so a code with only new spots would drop the older ones.
+-- MARGINUP1;n=map,x,y,item,time/map,x,y,item,time/...
+local codeWin
+local function buildCode(all)
+  local d = gdb()
+  local nodes = d and d.nodes or {}
+  local since = 0
+  local parts, newest = {}, since
+  for _, n in ipairs(nodes) do
+    local when = tonumber(tostring(n):match(",(%d+)$") or "0") or 0
+    if when > since then
+      parts[#parts + 1] = n
+      if when > newest then newest = when end
+    end
+  end
+  return parts, newest, #nodes
+end
+
+-- Your crafting professions and skill levels ("Tailoring:175,Enchanting:120"), so the site can rank what you can make.
+local CRAFTS = { Alchemy = 1, Blacksmithing = 1, Cooking = 1, Enchanting = 1, Engineering = 1, Leatherworking = 1,
+  Tailoring = 1, ["First Aid"] = 1, Jewelcrafting = 1, Inscription = 1 }
+local function professions()
+  local out, seen = {}, {}
+  local function add(name, rank)
+    if name and CRAFTS[name] and not seen[name] and (rank or 0) > 0 then seen[name] = true out[#out + 1] = name .. ":" .. math.floor(rank) end
+  end
+  if GetProfessions and GetProfessionInfo then
+    local list = { GetProfessions() }
+    for i = 1, 6 do
+      local idx = list[i]
+      if idx then local name, _, rank = GetProfessionInfo(idx) add(name, rank) end
+    end
+  end
+  if GetNumSkillLines and GetSkillLineInfo then
+    for i = 1, GetNumSkillLines() or 0 do
+      local name, header, _, rank = GetSkillLineInfo(i)
+      if not header then add(name, rank) end
+    end
+  end
+  return table.concat(out, ",")
+end
+
+local function showCode(all)
+  local d = gdb()
+  if not d then return end
+  if not codeWin then
+    local f = CreateFrame("Frame", "MarginToolsUploadCode", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    f:SetSize(360, 164)
+    f:SetPoint("CENTER", 0, 140)
+    f:SetFrameStrata("FULLSCREEN_DIALOG")   -- above the home screen it opens from
+    f:SetToplevel(true)
+    f:SetClampedToScreen(true)
+    f:EnableMouse(true)
+    f:SetMovable(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", f.StartMoving)
+    f:SetScript("OnDragStop", f.StopMovingOrSizing)
+    backdrop(f, { 0.055, 0.082, 0.137, 0.97 }, { GOLD[1], GOLD[2], GOLD[3], 0.95 })
+    f.title = fontString(f, "GameFontNormalSmall")
+    titleFont(f.title, 11)
+    f.title:SetPoint("TOPLEFT", 10, -9)
+    f.title:SetText("MARGIN TOOLS  " .. GREYC .. "\194\183 UPLOAD CODE|r")
+    f.close = button(f, "x", function() f:Hide() end)
+    f.close:SetPoint("TOPRIGHT", -6, -6)
+    f.text = fontString(f, "GameFontHighlightSmall", 11)
+    f.text:SetPoint("TOPLEFT", 10, -30)
+    f.text:SetWidth(340)
+    f.text:SetWordWrap(true)
+    f.box = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
+    f.box:SetSize(326, 22)
+    f.box:SetPoint("BOTTOMLEFT", 18, 42)
+    f.box:SetAutoFocus(false)
+    f.box:SetMaxLetters(0)
+    f.box:SetScript("OnEscapePressed", function() f:Hide() end)
+    f.box:SetScript("OnTextChanged", function(b, user) if user then b:SetText(f.code or "") b:HighlightText() end end)
+    f.box:SetScript("OnEditFocusGained", function(b) b:HighlightText() end)
+    f.box:SetScript("OnMouseUp", function(b) b:SetFocus() b:HighlightText() end)
+    f.all = button(f, "Include all saved spots", function() showCode(true) end)
+    f.all:SetPoint("BOTTOMLEFT", 12, 12)
+    f.hint = fontString(f, "GameFontHighlightSmall", 10, GREY)
+    f.hint:SetPoint("BOTTOMRIGHT", -12, 16)
+    f.hint:SetJustifyH("RIGHT")
+    f.hint:SetText((MARGIN_SITE or "margintools.app") .. "/upload")
+    if UISpecialFrames then table.insert(UISpecialFrames, "MarginToolsUploadCode") end
+    if G() and G().scale then f:SetScale(G().scale()) end
+    codeWin = f
+  end
+  local f = codeWin
+  local parts, newest, total = buildCode(all)
+  -- The code also carries your auction house, so pasting it sets your market on margintools.app too.
+  local house = d.house and tostring(d.house):match("^%d+:%d+$") and d.house or nil
+  local profs = professions()
+  local errs, nerrs = "", 0
+  if MarginErrors and MarginErrors.code then errs, nerrs = MarginErrors.code() end
+  local extra = (house and (";h=" .. house) or "") .. (profs ~= "" and (";p=" .. profs) or "") .. (nerrs > 0 and (";e=" .. errs) or "")
+  local errNote = nerrs > 0 and ("\n" .. GREYC .. "Includes " .. nerrs .. " Margin error" .. (nerrs == 1 and "" or "s") .. " from this week to help fix bugs.|r") or ""
+  local version = tostring(((C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata or function() return "" end)("MarginScanner", "Version") or "")
+  if #parts == 0 and (house or nerrs > 0) then
+    f.code = "MARGINUP1;v=" .. version .. extra
+    f.text:SetText("No gathered spots saved yet" ..
+      (house and (". This code sets your auction house" .. (profs ~= "" and " and professions" or "")) or ". This code sends your notes") .. " on " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "|r: press " .. GOLDC .. "Ctrl+C|r and paste it under Quick upload." .. errNote)
+    f.box:Show()
+    f.box:SetText(f.code)
+    f.box:SetCursorPosition(0)
+    f.box:SetFocus()
+    f.box:HighlightText()
+    f.all:Hide()
+  elseif #parts == 0 then
+    f.code = ""
+    f.text:SetText(total == 0 and ("No gathered spots saved yet. Gather herbs or ore (in the Riverglades, Mount Hyjal or " ..
+      "Shen'dralas they help most), then come back here.") or
+      "No gathered spots saved.")
+    f.box:SetText("")
+    f.box:Hide()
+    f.all:Hide()
+  else
+    f.code = "MARGINUP1;v=" .. version .. extra .. ";n=" .. table.concat(parts, "/")
+    f.text:SetText(WHITEC .. #parts .. (#parts == 1 and " gathered spot" or " gathered spots") .. "|r" ..
+      (house and ", your auction house" or "") .. (profs ~= "" and ", your professions" or "") .. ". Press " .. GOLDC .. "Ctrl+C|r to copy, then paste it at " ..
+      GOLDC .. (MARGIN_SITE or "margintools.app") .. "/upload|r under Quick upload." .. errNote)
+    f.box:Show()
+    f.box:SetText(f.code)
+    f.box:SetCursorPosition(0)
+    f.box:SetFocus()
+    f.box:HighlightText()
+    f.all:Hide()
+  end
+  f:Show()
+  f:Raise()
+end
+function HOME.uploadCode(all) showCode(all) end
+
+function HOME.tiles() return tiles end   -- for tests
+
+function HOME.pickHouse()
+  picking = true
+  frame = frame or build()
+  if not frame:IsShown() then frame:Show() end
+  HOME.refresh()
+end
+
+function HOME.toggle()
+  frame = frame or build()
+  if frame:IsShown() then frame:Hide() else frame:Show() HOME.refresh() end
+end
