@@ -52,7 +52,19 @@ check("Confirm buys", confirmed == "2589x6", confirmed)
 fireAll("COMMODITY_PURCHASE_SUCCEEDED")
 check("purchase done", MS.pending == nil)
 check("chat says what was bought", lastChat():find("bought 6 Linen Cloth") ~= nil, lastChat())
-BAG[2589] = 8
+-- WoW mails auction purchases: the bags still hold 2, but the 6 bought count as owned
+check("bought items in the mail count", MS.owned(2589) == 8 and MS.missing(2589) == 0, MS.owned(2589))
+MarginAuction.refresh()
+check("Buy next moves on although the bags haven't changed", tostring(PANEL.shop.body.text):find("Next: Wool Cloth") ~= nil, PANEL.shop.body.text)
+-- buttons that stay shown aren't hidden and shown again on every refresh (that swallowed clicks)
+local flicker = 0
+local h, sh = PANEL.nextBuy.Hide, PANEL.nextBuy.SetShown
+PANEL.nextBuy.Hide = function(self) flicker = flicker + 1 return h(self) end
+PANEL.nextBuy.SetShown = function(self, v) if not v then flicker = flicker + 1 end return sh(self, v) end
+MarginAuction.refresh() MarginAuction.refresh()
+check("Buy next doesn't flicker", flicker == 0 and PANEL.nextBuy.shown, flicker)
+PANEL.nextBuy.Hide, PANEL.nextBuy.SetShown = h, sh
+BAG[2589] = 8   -- collected from the mail: still counted once
 MarginAuction.refresh()
 check("offers Buy next", PANEL.nextBuy.shown and tostring(PANEL.shop.body.text):find("Next: Wool Cloth") ~= nil, PANEL.shop.body.text)
 started = nil

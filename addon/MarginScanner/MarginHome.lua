@@ -469,7 +469,7 @@ local function refreshShop(t)
   t.note:SetText(title and (#l.make == 1 and title or (#l.make .. " crafts")) or "")
   local todo, cost = {}, 0
   for _, e in ipairs(l.buy) do
-    local short = e[2] - MS.have(e[1])
+    local short = e[2] - MS.owned(e[1])
     if short > 0 then
       todo[#todo + 1] = e
       local each = MarginAuction and MarginAuction.normal and MarginAuction.normal(e[1])
@@ -484,7 +484,7 @@ local function refreshShop(t)
     lines[1] = #todo .. " of " .. #l.buy .. (#l.buy == 1 and " material" or " materials") .. " still to buy"
     for i = 1, math.min(#todo, 2) do
       local e = todo[i]
-      lines[#lines + 1] = GREYC .. MS.name(e[1]) .. "  " .. math.min(MS.have(e[1]), e[2]) .. " / " .. e[2] .. "|r"
+      lines[#lines + 1] = GREYC .. MS.name(e[1]) .. "  " .. math.min(MS.owned(e[1]), e[2]) .. " / " .. e[2] .. "|r"
     end
     if cost > 0 and #lines < 4 then lines[#lines + 1] = GREYC .. "About|r " .. G().coins(cost, true) .. GREYC .. " left to spend|r" end
   end
