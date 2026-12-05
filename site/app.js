@@ -688,7 +688,7 @@
   var rsMulti = false;      // more than one realm type to choose from
   var TABS = ["rank", "list", "cvb", "cons", "lvl"];
   // Top-level switch. "crafting" is the original Margin page.
-  var SECTIONS = ["crafting", "gathering", "routes", "flips", "dungeons", "disenchant"];   // same order as the tabs
+  var SECTIONS = ["crafting", "gathering", "routes", "flips", "dungeons", "disenchant", "crates"];   // same order as the tabs
   var activeSection = "crafting";
   var heroCraftHtml = "";
   var SECTION_INFO = {
@@ -700,6 +700,8 @@
       text: "Compare an item's vendor price, auction price and disenchant value at your auction house, and spot gear listed for less than it disenchants into." },
     dungeons: { title: "Most profitable dungeons in WoW: Forever",
       text: "What a full clear of each dungeon is worth at your auction house, and roughly how much gold per hour that makes for each player." },
+    crates: { title: "Cheapest Waylaid crates in WoW: Forever",
+      text: "The cheapest way to fill each Waylaid crate at your auction house, buying or crafting the bundle, ranked by gold per Merchant's Favor." },
     flips: { title: "Vendor flips in WoW: Forever",
       text: "Listings priced below what a vendor pays, and listings far below their normal auction price. Buy low, then sell to a vendor or list them again." }
   };
@@ -2387,6 +2389,78 @@
       box.appendChild(lt.wrap);
     });
   }
+
+  // Waylaid crates (crates.json from update_data.py): each crate takes one bundle; pick the cheapest way to fill it.
+  var cratesPromise = null;
+  function loadCrates() {
+    if (!cratesPromise) {
+      cratesPromise = freshJson("crates.json")
+        .then(function (r) { if (!r.ok) throw new Error("none"); return r.json(); })
+        .catch(function () { return null; });
+    }
+    return cratesPromise;
+  }
+  var CRATE_TIERS = ["Apprentice", "Journeyman", "Expert", "Artisan"];
+  // Rows for one house: the cheapest bundle per crate (bought, or crafted when that's cheaper and allowed).
+  // A bundle with fewer units listed than it needs only counts if nothing else can fill the crate.
+  function crateRows(cj, key, opts) {
+    var house = cj && cj.houses && cj.houses[key];
+    if (!house) return null;
+    var rows = [];
+    cj.crates.forEach(function (c, i) {
+      if (opts.tier && c.tier !== opts.tier) return;
+      if (opts.kind && c.kind !== opts.kind) return;
+      var options = [];
+      c.bundles.forEach(function (b, j) {
+        var got = house[i][j] || [];
+        var name = (cj.items[b[0]] || "Item " + b[0]);
+        if (got[0]) options.push({ id: b[0], qty: b[1], name: name, cost: got[0], how: "buy", short: got[2] < b[1], listed: got[2] });
+        if (opts.craft && got[1]) options.push({ id: b[0], qty: b[1], name: name, cost: got[1], how: "craft", short: false });
+      });
+      if (!options.length) { rows.push({ crate: c, best: null, others: [] }); return; }
+      options.sort(function (a, b) { return (a.short - b.short) || (a.cost - b.cost); });
+      rows.push({ crate: c, best: options[0], perFavor: options[0].cost / c.favor,
+        others: options.slice(1).filter(function (o) { return o.how === "buy" || o.id !== options[0].id; }).slice(0, 2) });
+    });
+    rows.sort(function (a, b) {
+      if (!a.best || !b.best) return (a.best ? 0 : 1) - (b.best ? 0 : 1);
+      return a.perFavor - b.perFavor;
+    });
+    return rows;
+  }
+  function renderCrates(s) {
+    var box = $("cratesBody");
+    loadCrates().then(function (cj) {
+      box.textContent = "";
+      if (!cj) { box.appendChild(note("Crate prices fill in after the next hourly update. Check back soon.", "empty")); return; }
+      var opts = { tier: $("crTier").value, kind: $("crKind").value, craft: $("crCraft").checked };
+      var rows = crateRows(cj, activeRuleset + ":" + s.house, opts);
+      if (!rows) { box.appendChild(note("No crate prices for this auction house yet. They appear after the next hourly update.", "empty")); return; }
+      var t = makeTable([{ label: "Crate" }, { label: "Favor", num: true, hideSm: true }, { label: "Cheapest fill" },
+        { label: "Cost", num: true, hideSm: true }, { label: "Per Favor", num: true }]);
+      rows.forEach(function (r) {
+        var c = r.crate;
+        var name = el("div");
+        name.appendChild(el("b", c.name));
+        name.appendChild(el("div", "Level " + c.level + (c.kind === "crafted" ? " · crafted goods" : " · raw materials") + " \u00b7 " + c.favor + " Favor", "rtier"));
+        if (!r.best) { addRow(t, [name, String(c.favor), el("span", "nothing listed", "rtier"), null, null]); return; }
+        var fill = el("div");
+        fill.appendChild(itemLink({ id: r.best.id, name: r.best.qty + " " + r.best.name, quality: 1 }));
+        if (r.best.how === "craft") fill.appendChild(el("span", "craft", "hm-new"));
+        if (r.best.short) fill.appendChild(el("div", "only " + r.best.listed + " listed", "neg"));
+        if (r.others.length) {
+          fill.appendChild(el("div", r.others.map(function (o) {
+            return "or " + (o.how === "craft" ? "craft " : "") + o.qty + " " + o.name + " " + formatGold(o.cost / 10000);
+          }).join(" · "), "rtier hide-sm"));
+        }
+        var per = el("div");
+        per.appendChild(el("b", formatGold(r.perFavor / 10000)));
+        per.appendChild(el("div", formatGold(r.best.cost / 10000), "rtier show-sm"));
+        addRow(t, [name, String(c.favor), fill, formatGold(r.best.cost / 10000), per]);
+      });
+      box.appendChild(t.wrap);
+    });
+  }
   function itemLink(r) {
     var a = document.createElement("a");
     a.href = "https://www.wowhead.com/forever/item=" + r.id;
@@ -2616,6 +2690,7 @@
       if (activeSection === "flips") renderFlips(s);
       if (activeSection === "disenchant") renderDisenchant(s);
       if (activeSection === "dungeons") renderDungeons(s);
+      if (activeSection === "crates") renderCrates(s);
       return;
     }
     if (heroCraftHtml) $("heroText").innerHTML = heroCraftHtml;
@@ -2806,6 +2881,7 @@
       $("dSkill").addEventListener("change", render);
       $("dSearch").addEventListener("input", render);
     }
+    if ($("crTier")) ["crTier", "crKind", "crCraft"].forEach(function (id) { $(id).addEventListener("change", render); });
 
     $("buyBasis").value = saved.buyBasis || "p25";
     $("sellBasis").value = saved.sellBasis || "p25";

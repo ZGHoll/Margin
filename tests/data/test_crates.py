@@ -1,0 +1,41 @@
+"""Waylaid crates: data/crates.json is complete and build_crates prices buying and crafting (site/crates.json).
+Run with: python3 tests/data/test_crates.py (from the repo root)."""
+import json, pathlib, sys, tempfile
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+import update_data as u
+
+fails = 0
+def check(name, ok, detail=None):
+    global fails
+    if not ok:
+        fails += 1
+        print("FAIL: " + name + ("" if detail is None else f"  ({detail})"))
+
+src = json.load(open(ROOT / "data" / "crates.json"))
+crates = src["crates"]
+check("30 crates", len(crates) == 30, len(crates))
+check("names unique", len({c["name"] for c in crates}) == 30)
+favor = {"Apprentice": 5, "Journeyman": 10, "Expert": 15, "Artisan": 20}
+for c in crates:
+    want = favor[c["tier"]] * (2 if c["kind"] == "crafted" else 1)
+    check(c["name"] + " favor", c["favor"] == want, c["favor"])
+    check(c["name"] + " bundles have ids", all(isinstance(b[0], int) and b[0] > 0 and b[1] > 0 for b in c["bundles"]))
+
+u.SITE_DIR = pathlib.Path(tempfile.mkdtemp())
+ore, bar = 2770, 2840   # Copper Ore, Copper Bar
+listings = {"2:1": [(1, ore, 20, 20 * 500, ""), (2, ore, 5, 5 * 900, ""), (3, bar, 10, 10 * 3000, "")]}
+gather = {"smelting": [{"out": bar, "qty": 1, "reagents": [{"id": ore, "qty": 1}]}]}
+u.build_crates(listings, [], gather, {}, "now")
+out = json.load(open(u.SITE_DIR / "crates.json"))
+names = [c["name"] for c in out["crates"]]
+ingots = out["houses"]["2:1"][names.index("Apprentice Ingots")]
+check("bars bought: 20 at the market price", ingots[0][0] == 20 * 3000, ingots[0])
+check("bars crafted from ore: 20 x 500", ingots[0][1] == 20 * 500, ingots[0])
+check("units listed counted", ingots[0][2] == 10, ingots[0])
+check("unlisted bundle has no price", ingots[1] == [None, None, 0], ingots[1])
+ore_row = out["houses"]["2:1"][names.index("Apprentice Ore")]
+check("ore bought", ore_row[0][0] == 20 * 500 and ore_row[0][2] == 25, ore_row[0])
+
+print("crates tests: " + ("all passed" if not fails else f"{fails} failed"))
+sys.exit(1 if fails else 0)

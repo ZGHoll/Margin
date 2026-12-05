@@ -62,6 +62,7 @@
     <button type="button" class="sec" data-section="flips" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5l4.5-3.5h7.5a2.5 2.5 0 0 1 0 5h-4"/><path d="M9 26l2-2h7.5c1.4 0 2.5-.5 3.5-1.4l5.6-5.4a2.4 2.4 0 0 0-3.4-3.4l-4.4 4"/><path d="M2 22.5l5.5 5.5"/><ellipse cx="17" cy="11.5" rx="4.5" ry="1.6"/><ellipse cx="17" cy="8.3" rx="4.5" ry="1.6"/><ellipse cx="17" cy="5.1" rx="4.5" ry="1.6"/></svg>Flips</button>
     <button type="button" class="sec" data-section="dungeons" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 28V10l3-3 3 3v3h3V9l2-3 2 3v4h3v-3l3-3 3 3v18"/><path d="M5 28h22"/><path d="M13 28v-6a3 3 0 0 1 6 0v6"/></svg>Dungeons</button>
     <button type="button" class="sec" data-section="disenchant" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 27 19 13"/><path d="M22 3l1.6 4.4L28 9l-4.4 1.6L22 15l-1.6-4.4L16 9l4.4-1.6z"/><path d="M8 7v4M6 9h4"/></svg>Disenchant</button>
+    <button type="button" class="sec" data-section="crates" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10l12-5 12 5v13l-12 5-12-5z"/><path d="M4 10l12 5 12-5"/><path d="M16 15v13"/><path d="M10 7.5l12 5v4"/></svg>Crates</button>
   </nav>
   <div class="housebar" id="houseBar" hidden>
     <span class="hb-label">Prices for</span> <b id="houseBarName"></b>
@@ -287,6 +288,21 @@
     <div id="soloBody"></div>
     <p class="hint">Run times and "reported" rates come from the guides named; Margin hasn't measured them. Forever made solo mage AoE weaker than in Classic, so treat mage numbers with care. Margin Tools will record real runs by class and replace these.</p>
     <p class="hint"><b>Clear times marked REAL</b> are the median of runs recorded with Margin Tools (once a dungeon has 3 runs by 2 players). The rest are estimates from how much health the dungeon's mobs have, so treat their gold per hour as a guide. Drop chances come from Vanilla data (CMaNGOS classic-db, GPL-3.0) and may differ in Forever. Items listed fewer than 3 times count at half price.</p>
+  </div>
+
+  <div id="sec-crates" class="section" hidden>
+    <p class="lead" style="margin-top:22px"><b>Fill Waylaid crates for less.</b> Each crate takes one bundle. Here is the cheapest one at the auction house chosen above, bought or crafted, ranked by what each Merchant's Favor costs you. Turn them in at Three Corners in Redridge Mountains (Alliance) or the camp west of the Crossroads in the Barrens (Horde). Your first crate also gives a one-time 50 Favor bonus.</p>
+    <div class="toolbar">
+      <label class="field">Tier
+        <select id="crTier"><option value="">All</option><option>Apprentice</option><option>Journeyman</option><option>Expert</option><option>Artisan</option></select>
+      </label>
+      <label class="field">Crates
+        <select id="crKind"><option value="">All</option><option value="raw">Raw materials</option><option value="crafted">Crafted goods (double Favor)</option></select>
+      </label>
+      <label class="field check"><input id="crCraft" type="checkbox" checked> Count crafting it myself</label>
+    </div>
+    <div id="cratesBody"></div>
+    <p class="hint">Bundle costs use the cheapest 20% of listings at this house, hourly. Crafting costs use bought or vendor materials for recipes Margin tracks. Crafted-goods crates give twice the Favor of raw ones. Apprentice and Journeyman crates need level 10, Expert 20, Artisan 35.</p>
   </div>
 
   <div id="sec-disenchant" class="section" hidden>

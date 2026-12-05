@@ -32,6 +32,7 @@ jobs:
         run: |
           python3 tests/data/test_verified.py
           python3 tests/data/test_sales.py
+          python3 tests/data/test_crates.py
 
       - name: Upload service checks
         run: node tests/worker/test_worker.mjs

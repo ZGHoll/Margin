@@ -1872,6 +1872,64 @@ def dungeon_minutes(d):
     return round(d["hp"] / (players * dps_each) / 60 * DUNGEON_DOWNTIME + travel)
 
 
+def build_crates(listings, all_recipes, gather, vendor, updated):
+    """Waylaid crates (data/crates.json): for each house and crate, what each bundle costs to buy at the market
+    price (cheapest 20% of units, like the dungeon table) and, when Margin knows a recipe or smelt for it,
+    to craft from bought or vendor reagents. The site picks the cheapest and shows gold per Merchant's Favor."""
+    src = load_json(DATA_DIR / "crates.json", None)
+    if not src:
+        return
+    makes = {}   # item id -> list of (output qty, [(reagent id, qty)])
+    for recipe in all_recipes:
+        if recipe.get("item_id"):
+            makes.setdefault(int(recipe["item_id"]), []).append(
+                (recipe.get("qty") or 1, [(int(r["id"]), r["qty"]) for r in recipe["reagents"]]))
+    for smelt in gather.get("smelting") or []:
+        makes.setdefault(int(smelt["out"]), []).append(
+            (smelt.get("qty") or 1, [(int(r["id"]), r["qty"]) for r in smelt["reagents"]]))
+    vendor_cp = {int(k): v * COPPER_PER_GOLD for k, v in vendor.items() if v and v > 0}
+    ids = {b[0] for c in src["crates"] for b in c["bundles"]}
+    houses = {}
+    for key, rows in listings.items():
+        units = {}
+        for _, item_id, quantity, *_rest in rows:
+            if item_id in ids:
+                units[item_id] = units.get(item_id, 0) + max(quantity, 1)
+        prices = market_snapshot(rows)
+
+        def each(item_id):
+            listed = prices.get(item_id)
+            options = [v for v in (listed[0] if listed else None, vendor_cp.get(item_id)) if v]
+            return min(options) if options else None
+
+        def craft(item_id):
+            best = None
+            for out_qty, reagents in makes.get(item_id, []):
+                parts = [each(r) for r, _ in reagents]
+                if any(p is None for p in parts):
+                    continue
+                cost = sum(p * q for p, (_, q) in zip(parts, reagents)) / out_qty
+                best = cost if best is None else min(best, cost)
+            return best
+
+        out = []
+        for crate in src["crates"]:
+            row = []
+            for item_id, qty, _name in crate["bundles"]:
+                listed = prices.get(item_id)
+                buy = int(listed[0] * qty) if listed else None
+                made = craft(item_id)
+                row.append([buy, int(made * qty) if made else None, units.get(item_id, 0)])
+            out.append(row)
+        houses[key] = out
+    meta = [{k: c[k] for k in ("name", "tier", "level", "kind", "favor")} | {"bundles": [[b[0], b[1]] for b in c["bundles"]]}
+            for c in src["crates"]]
+    names = {str(b[0]): b[2] for c in src["crates"] for b in c["bundles"]}
+    save_json(SITE_DIR / "crates.json", {"updated": updated, "turn_in": src.get("turn_in", ""), "crates": meta,
+                                         "items": names, "houses": houses})
+    print(f"Crates: {len(meta)} Waylaid crates priced at {len(houses)} houses.")
+
+
 def build_dungeons(listings, config, updated):
     """Values an average full clear of each dungeon at every house: tradeable drops at the auction house's
     median listing price after the cut (half price when fewer than 3 are listed), soulbound and gray items
@@ -2338,6 +2396,10 @@ def main():
         build_icons(token, region, config, data)
     except Exception as err:  # icons are decoration, never worth stopping the update for
         print(f"WARNING: icons skipped: {err}", file=sys.stderr)
+    try:
+        build_crates(listings, all_recipes, gather, vendor, data["updated"])
+    except Exception as err:  # the Crates page is an extra
+        print(f"WARNING: crates skipped: {err}", file=sys.stderr)
     try:
         build_dungeons(listings, config, data["updated"])
     except Exception as err:  # the dungeon table is an extra
