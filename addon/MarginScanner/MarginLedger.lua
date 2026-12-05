@@ -153,6 +153,7 @@ local function build()
   f:RegisterForDrag("LeftButton")
   f:SetScript("OnDragStart", f.StartMoving)
   f:SetScript("OnDragStop", f.StopMovingOrSizing)
+  if MarginUI then MarginUI.place(f, "ledger") MarginUI.fade(f) end
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
     f:SetBackdropColor(0.055, 0.082, 0.137, 0.97)
@@ -238,6 +239,7 @@ function LG.refresh()
   win:SetHeight(70 + shown * 15 + 6 + (#parts > 1 and win.chars:GetStringHeight() or 0) + 8 + 12 + 10)
 end
 
+function LG.prebuild() win = win or build() win:Hide() end
 function LG.toggle()
   win = win or build()
   if win:IsShown() then win:Hide() else LG.refresh() win:Show() win:Raise() end

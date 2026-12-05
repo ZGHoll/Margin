@@ -121,10 +121,10 @@ end
 
 -- ---------------------------------------------------------------- /margin perf
 -- Time per part over the last minute (milliseconds), plus Margin's memory. Costs nothing measurable: two clock reads.
-local clock = debugprofilestop
 local perf, window = {}, { start = GetTime and GetTime() or 0 }
 UI.perf = perf
 function UI.timed(name, fn, ...)
+  local clock = debugprofilestop
   if not clock then return fn(...) end
   local t0 = clock()
   local r1, r2, r3 = fn(...)

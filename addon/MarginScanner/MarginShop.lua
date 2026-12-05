@@ -347,6 +347,7 @@ local function build()
   local f = CreateFrame("Frame", "MarginToolsShopPaste", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   f:SetSize(320, 150)
   f:SetPoint("CENTER", 0, 120)
+  if MarginUI then MarginUI.fade(f) end
   f:SetFrameStrata("FULLSCREEN_DIALOG")   -- above the home screen it opens from
   f:SetToplevel(true)
   f:SetClampedToScreen(true)
@@ -355,6 +356,7 @@ local function build()
   f:RegisterForDrag("LeftButton")
   f:SetScript("OnDragStart", f.StartMoving)
   f:SetScript("OnDragStop", f.StopMovingOrSizing)
+  if MarginUI then MarginUI.place(f, "paste") end
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
     f:SetBackdropColor(0.055, 0.082, 0.137, 0.97)

@@ -40,6 +40,16 @@ end
 local function sdb() return MarginScannerDB end
 
 -- set text only when it changes (MarginUI.setText)
+-- How many zones have a route (counted once from Routes.lua, not written into the text).
+local zoneCount
+local function routeZones()
+  if not zoneCount then
+    local seen, n = {}, 0
+    for _, r in ipairs(MarginRoutes or {}) do if r.map and not seen[r.map] then seen[r.map] = true n = n + 1 end end
+    zoneCount = n
+  end
+  return zoneCount
+end
 local function setT(fs, t) if MarginUI then MarginUI.setText(fs, t) else fs:SetText(t) end end
 local function fontString(parent, template, size, color)
   local fs = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")
@@ -141,7 +151,7 @@ local function buildRoutes(parent)
   t.a = button(t, "Start herb route", function() end)
   t.b = button(t, "Start ore route", function() end)
   t.all = button(t, "All zones", function()
-    say("routes cover 38 zones: open Farm routes on " .. (MARGIN_SITE or "margintools.app") .. " to see them all, or type /margin route list in a zone.")
+    say("routes cover " .. routeZones() .. " zones: open Farm routes on " .. (MARGIN_SITE or "margintools.app") .. " to see them all, or type /margin route list in a zone.")
   end)
   return t
 end
@@ -377,7 +387,11 @@ local function bestChatLine()
     return
   end
   local best = bestFor()
-  if not best then return end
+  if not best then
+    local age = G().priceAgeDays and G().priceAgeDays()
+    if age and age > 3 then say("your prices are " .. age .. " days old. Update Margin Tools in the CurseForge app for today's.") end
+    return
+  end
   local coins = function(c) return G().coins(c, true) end
   local bits = {}
   if best.craft then bits[#bits + 1] = best.craft[1] .. " +" .. coins(best.craft[2]) end
@@ -386,13 +400,24 @@ local function bestChatLine()
   if best.route then bits[#bits + 1] = best.route[2] .. (best.route[3] == "Mining" and " ore" or " herbs") .. " ~" .. coins(best.route[4]) .. "/hr" end
   if #bits == 0 then return end
   local label = (G().houseLabel() or ""):gsub(" %(.-%)$", "")
-  say("today's best at " .. label .. ": " .. table.concat(bits, " · ") .. ". |cffd6b26a/margin|r for more.")
+  local age = G().priceAgeDays and G().priceAgeDays()
+  local old = age and age > 3 and (" |cffe0a060Prices are " .. age .. " days old: update Margin Tools in CurseForge.|r") or ""
+  say("today's best at " .. label .. ": " .. table.concat(bits, " · ") .. ". |cffd6b26a/margin|r for more." .. old)
 end
 
 local loginEv = CreateFrame("Frame")
 loginEv:RegisterEvent("PLAYER_LOGIN")
-loginEv:SetScript("OnEvent", function()
-  if C_Timer and C_Timer.After then C_Timer.After(10, function() pcall(bestChatLine) end) end
+loginEv:SetScript("OnEvent", function(_, event)
+  if event ~= "PLAYER_LOGIN" or not (C_Timer and C_Timer.After) then return end
+  C_Timer.After(10, function() pcall(bestChatLine) end)
+  -- Build Margin's windows quietly a little after login, so the first open is instant (never during a fight).
+  local function prebuild()
+    if InCombatLockdown and InCombatLockdown() then C_Timer.After(5, prebuild) return end
+    if HOME.prebuild then pcall(HOME.prebuild) end
+    if MarginSettings and MarginSettings.prebuild then pcall(MarginSettings.prebuild) end
+    if MarginLedger and MarginLedger.prebuild then pcall(MarginLedger.prebuild) end
+  end
+  C_Timer.After(14, prebuild)
 end)
 
 -- ---------------------------------------------------------------- refresh
@@ -426,7 +451,7 @@ local function refreshRoutes(t)
   local running = MarginRoute and MarginRoute.running and MarginRoute.running()
   t.note:SetText(list[1] and list[1].route.zone or (GetZoneText and GetZoneText() or ""))
   if #list == 0 then
-    setLines(t, { "No route for this zone yet.", GREYC .. "Routes cover 38 zones, and new zones fill in|r", GREYC .. "from players' uploads.|r" })
+    setLines(t, { "No route for this zone yet.", GREYC .. "Routes cover " .. routeZones() .. " zones, and new zones fill in|r", GREYC .. "from players' uploads.|r" })
     t.a:Hide() t.b:Hide()
     row({ t.all }, t)
     return
@@ -628,6 +653,7 @@ local function build()
   end)
   f:SetScript("OnShow", function() HOME.refresh() end)
   if UISpecialFrames then table.insert(UISpecialFrames, "MarginToolsHome") end   -- Escape closes it
+  if MarginUI then MarginUI.place(f, "home") MarginUI.fade(f) end
   f:Hide()
   return f
 end
@@ -683,6 +709,7 @@ local function showCode(all)
     local f = CreateFrame("Frame", "MarginToolsUploadCode", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
     f:SetSize(360, 164)
     f:SetPoint("CENTER", 0, 140)
+    if MarginUI then MarginUI.fade(f) end
     f:SetFrameStrata("FULLSCREEN_DIALOG")   -- above the home screen it opens from
     f:SetToplevel(true)
     f:SetClampedToScreen(true)
@@ -691,6 +718,7 @@ local function showCode(all)
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", f.StartMoving)
     f:SetScript("OnDragStop", f.StopMovingOrSizing)
+    if MarginUI then MarginUI.place(f, "upload") end
     backdrop(f, { 0.055, 0.082, 0.137, 0.97 }, { GOLD[1], GOLD[2], GOLD[3], 0.95 })
     f.title = fontString(f, "GameFontNormalSmall")
     titleFont(f.title, 11)
@@ -774,6 +802,7 @@ function HOME.pickHouse()
   HOME.refresh()
 end
 
+function HOME.prebuild() frame = frame or build() end
 function HOME.toggle()
   frame = frame or build()
   if frame:IsShown() then frame:Hide() else frame:Show() HOME.refresh() end

@@ -199,7 +199,9 @@ local function build()
   f:RegisterForDrag("LeftButton")
   f:SetScript("OnDragStart", f.StartMoving)
   f:SetScript("OnDragStop", f.StopMovingOrSizing)
+  if MarginUI then MarginUI.fade(f) end
   f:SetPoint("CENTER", 0, 40)
+  if MarginUI then MarginUI.place(f, "settings") end
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
     f:SetBackdropColor(NAVY[1], NAVY[2], NAVY[3], 0.97)
@@ -325,6 +327,7 @@ function MS.open()
   MS.refresh()
 end
 
+function MS.prebuild() if not gdb() then return end win = win or build() win:Hide() end
 function MS.toggle()
   if win and win:IsShown() then win:Hide() else MS.open() end
 end
