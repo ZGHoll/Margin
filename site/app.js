@@ -2728,7 +2728,8 @@
       if (!pricesItem) {
         var started = new Date(idx.started * 1000);
         body.appendChild(note("Search for any item above. Margin has price history for " + Object.keys(histNames).length.toLocaleString() +
-          " items, recorded every hour since " + started.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " (Gold Market from mid-November)."));
+          " items at every auction house, recorded every hour since " + started.toLocaleDateString(undefined, { month: "short", day: "numeric" }) +
+          " (Gold Market has older history too). Each item keeps 30 days."));
         return;
       }
       var id = String(pricesItem);
