@@ -138,10 +138,38 @@ end
 -- Grabbing herbs you see on the minimap pulls you off the route. If a point a little further along is now clearly
 -- closer than the one the arrow shows, jump ahead to it instead of sending you back.
 local LOOK_AHEAD = 8
+local recent = {}   -- areas just reached (the last 3): you're still standing in them, so they don't count again
+local function noteReached(i)
+  table.insert(recent, 1, i)
+  recent[4] = nil
+end
+local function wasRecent(i)
+  for _, r in ipairs(recent) do if r == i then return true end end
+  return false
+end
 local function catchUp()
   local here = yardsTo(idx)
   if not here or here <= ARRIVE_YARDS then return end
-  local n, best, bestD = count(), nil, here - 40
+  local n = count()
+  -- Standing in another area of the route (gathering away from the arrow): that area counts as reached, and the
+  -- arrow moves on from there.
+  local inside, insideD = nil, ARRIVE_YARDS
+  for i = 1, n do
+    if i ~= idx and not wasRecent(i) then
+      local d = yardsTo(i)
+      if d and d <= insideD then inside, insideD = i, d end
+    end
+  end
+  if inside then   -- reached: point at the area after it (once per update, no chain reaction)
+    noteReached(inside)
+    if inside < idx then loops = loops + 1 end
+    idx = inside % n + 1
+    closest = nil
+    if MR.retarget then MR.retarget() end
+    drawWorld()
+    return
+  end
+  local best, bestD = nil, here - 40
   for k = 1, math.min(LOOK_AHEAD, n - 1) do
     local i = (idx - 1 + k) % n + 1
     local d = yardsTo(i)
@@ -592,7 +620,8 @@ local function showPieces()
 end
 
 local GOLDC_HERE = "|cfff3dc9a"   -- the arrow's "Here" text
-function MR.update()
+local updating = false   -- MR.update can be reached again from inside itself (advance -> update): once at a time
+local function updateBody()
   if not route then return end
   catchUp()
   local dist, compass, rel = guidance()
@@ -653,6 +682,13 @@ function MR.update()
   updateMini(px, py)
   if WorldMapFrame and WorldMapFrame:IsShown() then drawWorld() end
 end
+function MR.update()
+  if updating then return end
+  updating = true
+  local ok, err = pcall(updateBody)
+  updating = false
+  if not ok then error(err, 0) end
+end
 
 -- ---------------------------------------------------------------- running a route
 local function nearestPoint()
@@ -700,6 +736,7 @@ MR.pointCount = pointCount
 
 function MR.start(r, quiet)
   route = unpackRoute(r)
+  recent = {}
   if MarginSparkle and MarginSparkle.onRoute then pcall(MarginSparkle.onRoute, true) end
   idx = nearestPoint()
   loops = 1
@@ -715,8 +752,12 @@ function MR.start(r, quiet)
   end
 end
 
+MR.retarget = setTomTom   -- (used by catchUp, which sits above setTomTom)
+function MR.index() return idx end   -- for tests and debug
+
 function MR.advance(skipped)
   if not route then return end
+  noteReached(idx)
   closest = nil
   idx = idx % count() + 1
   if idx == 1 then
