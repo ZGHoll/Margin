@@ -145,7 +145,8 @@ local function build()
   local f = CreateFrame("Frame", "MarginToolsLedger", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   f:SetSize(260, 200)
   f:SetPoint("CENTER", 0, 80)
-  f:SetFrameStrata("DIALOG")
+  f:SetFrameStrata("FULLSCREEN_DIALOG")   -- above the home screen it opens from
+  f:SetToplevel(true)
   f:SetClampedToScreen(true)
   f:EnableMouse(true)
   f:SetMovable(true)
@@ -243,7 +244,7 @@ end
 
 function LG.toggle()
   win = win or build()
-  if win:IsShown() then win:Hide() else LG.refresh() win:Show() end
+  if win:IsShown() then win:Hide() else LG.refresh() win:Show() win:Raise() end
 end
 
 -- /margin ledger [on|off]

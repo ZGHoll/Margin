@@ -315,7 +315,8 @@ local function build()
   local f = CreateFrame("Frame", "MarginToolsShopPaste", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   f:SetSize(320, 150)
   f:SetPoint("CENTER", 0, 120)
-  f:SetFrameStrata("DIALOG")
+  f:SetFrameStrata("FULLSCREEN_DIALOG")   -- above the home screen it opens from
+  f:SetToplevel(true)
   f:SetClampedToScreen(true)
   f:EnableMouse(true)
   f:SetMovable(true)
@@ -404,6 +405,7 @@ function MS.open()
   box.err:SetText("")
   MS.updateBox()
   box:Show()
+  box:Raise()
   box.edit:SetFocus()
 end
 

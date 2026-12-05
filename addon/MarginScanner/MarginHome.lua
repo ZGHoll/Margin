@@ -659,7 +659,8 @@ local function showCode(all)
     local f = CreateFrame("Frame", "MarginToolsUploadCode", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
     f:SetSize(360, 150)
     f:SetPoint("CENTER", 0, 140)
-    f:SetFrameStrata("DIALOG")
+    f:SetFrameStrata("FULLSCREEN_DIALOG")   -- above the home screen it opens from
+    f:SetToplevel(true)
     f:SetClampedToScreen(true)
     f:EnableMouse(true)
     f:SetMovable(true)
@@ -735,6 +736,7 @@ local function showCode(all)
     d.upCodeAt = newest   -- the next code starts after these
   end
   f:Show()
+  f:Raise()
 end
 function HOME.uploadCode(all) showCode(all) end
 
