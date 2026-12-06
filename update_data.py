@@ -1748,6 +1748,8 @@ def build_icons(token, region, config, data):
     ids.update(int(i) for i in (flips.get("items") or {}))
     dungeons = load_json(SITE_DIR / "dungeons.json", {}) or {}
     ids.update(int(i) for i in (dungeons.get("items") or {}))
+    crates = load_json(SITE_DIR / "crates.json", {}) or {}
+    ids.update(int(i) for i in (crates.get("items") or {}) if str(i).isdigit())
 
     cache = load_json(ICON_CACHE, {}) or {}
     icons = cache.get("icons") if isinstance(cache.get("icons"), dict) else {}
@@ -2909,10 +2911,6 @@ def main():
     except Exception as err:  # Vendor Flips are an extra, never worth stopping the update for
         print(f"WARNING: Vendor Flips skipped: {err}", file=sys.stderr)
     try:
-        build_icons(token, region, config, data)
-    except Exception as err:  # icons are decoration, never worth stopping the update for
-        print(f"WARNING: icons skipped: {err}", file=sys.stderr)
-    try:
         build_price_history(listings, config, data["updated"], extra_names=data.get("names"))
     except Exception as err:  # price history is an extra
         print(f"WARNING: price history skipped: {err}", file=sys.stderr)
@@ -2933,6 +2931,12 @@ def main():
         build_disenchant(listings, config, data["updated"])
     except Exception as err:  # Disenchant or sell is an extra
         print(f"WARNING: disenchant skipped: {err}", file=sys.stderr)
+    # Icons last: they cover items from the files written above (dungeon drops, crates), which a fresh checkout
+    # doesn't have until those have run.
+    try:
+        build_icons(token, region, config, data)
+    except Exception as err:  # icons are decoration, never worth stopping the update for
+        print(f"WARNING: icons skipped: {err}", file=sys.stderr)
     try:   # "Today's best" for the addon's home screen (tools/best_of_day.js, with the site's own functions)
         import subprocess
         done = subprocess.run(["node", str(Path(__file__).resolve().parent / "tools" / "best_of_day.js"), str(SITE_DIR)],
