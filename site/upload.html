@@ -93,6 +93,7 @@
   .qcard { border: 1px solid var(--line2); border-radius: 12px; padding: 14px 16px; background: rgba(var(--gold-rgb), 0.04); }
   .qcard h3 { margin: 0 0 4px; font-size: 1rem; color: var(--gold-hi); }
   .qcard p { margin: 0 0 10px; font-size: 0.88rem; color: var(--muted); }
+  .linkbtn { background: none; border: 0; padding: 0; color: var(--gold-hi, #e8c872); text-decoration: underline; cursor: pointer; font: inherit; }
   .qcard textarea { width: 100%; box-sizing: border-box; min-height: 70px; font: 0.8rem ui-monospace, Consolas, monospace; color: var(--text); background: var(--bg1); border: 1px solid var(--line2); border-radius: 8px; padding: 8px 10px; resize: vertical; margin-bottom: 10px; }
   .qcard[hidden] { display: none; }
   details.full > summary { cursor: pointer; font: 700 1.05rem var(--serif, serif); color: var(--gold-hi); letter-spacing: 0.04em; list-style: none; }
@@ -137,6 +138,7 @@
         <p>In game, type <code>/margin upload</code> (or click <b>Upload code</b> on the home screen), copy the code, and paste it here. No file needed. It sends your gathered herb and ore spots (they help map new zones), your auction house and your professions.</p>
         <textarea id="code" spellcheck="false" placeholder="MARGINUP1;..."></textarea>
         <div class="actions">
+          <button type="button" class="btn" id="pasteCode" hidden>Paste</button>
           <button type="button" class="btn primary" id="sendCode" disabled>Send code</button>
           <span class="muted" id="codeHint"></span>
         </div>

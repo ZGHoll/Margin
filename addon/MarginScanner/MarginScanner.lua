@@ -734,6 +734,46 @@ startScan = function(limit, auto)
   step()
 end
 
+-- A mistyped command (/margin fnd rune) gets "Did you mean /margin find?" instead of the whole help list;
+-- anything else that isn't a command is searched for (/margin runecloth = /margin find runecloth).
+local KNOWN = { "find", "gold", "route", "arrow", "minimap", "ah", "ledger", "undercut", "mail", "settings", "cd",
+  "alts", "dock", "theme", "sparkle", "prof", "upload", "list", "de", "house", "runs", "nodes", "scan", "stop",
+  "status", "auto", "recipes", "about", "trainer", "tip", "errors", "size", "craftnext", "help" }
+local function editDistance(a, b)
+  local prev = {}
+  for j = 0, #b do prev[j] = j end
+  for i = 1, #a do
+    local cur = { [0] = i }
+    for j = 1, #b do
+      local cost = (a:sub(i, i) == b:sub(j, j)) and 0 or 1
+      cur[j] = math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost)
+    end
+    prev = cur
+  end
+  return prev[#b]
+end
+local function MS_closest(cmd)
+  local best, bestD
+  for _, k in ipairs(KNOWN) do
+    local d = editDistance(cmd, k)
+    if not bestD or d < bestD then best, bestD = k, d end
+  end
+  if #cmd >= 3 and bestD and bestD <= (#cmd >= 5 and 2 or 1) then return best end
+end
+local function MS_unknown(cmd, rest)
+  local near = MS_closest(cmd)
+  local C = MarginUI and MarginUI.S and MarginUI.S.gold or "|cffe8c872"
+  if near then
+    say("did you mean " .. C .. "/margin " .. near .. (rest ~= "" and (" " .. rest) or "") .. "|r? (/margin help lists them all)")
+    return true
+  end
+  if MarginHome and MarginHome.find then
+    MarginHome.find(cmd .. (rest ~= "" and (" " .. rest) or ""))
+    return true
+  end
+  return false
+end
+
 SLASH_MARGINSCANNER1 = "/margin"
 SlashCmdList.MARGINSCANNER = function(msg)
   local cmd, rest = (msg or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
@@ -814,6 +854,8 @@ SlashCmdList.MARGINSCANNER = function(msg)
     setupDB()
     MarginScannerDB.gold = gold
     say("saved items cleared.")
+  elseif cmd ~= "help" and cmd ~= "?" and MS_unknown(cmd, rest) then
+    return
   else
     -- /margin help: the everyday commands, one per line. /margin help all: the rest.
     local C, G = (MarginUI.S.gold), (MarginUI.S.warm)

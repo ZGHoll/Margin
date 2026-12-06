@@ -3051,7 +3051,10 @@
   // Typing in a number box updates the plan once you pause (not on every key, and not only when you leave the box).
   var planTimer = null;
   function planSoon(fn) { clearTimeout(planTimer); planTimer = setTimeout(fn, 350); }
-  function savePlan(p) { try { localStorage.setItem(PLAN_KEY, JSON.stringify(p)); } catch (e) { /* ignore */ } }
+  function savePlan(p) {
+    try { localStorage.setItem(PLAN_KEY, JSON.stringify(p)); } catch (e) { /* ignore */ }
+    if (!(mySkills[$("profession").value] > 0)) applyMySkill($("profession").value);   // Crafting's "My skill" follows Plan
+  }
   function planOptions(s, p, got) {
     var routesData = got[0], dj = got[1], flips = got[2], vd = (got[3] && got[3].dungeons) || {};
     var key = activeRuleset + ":" + s.house;
@@ -3740,8 +3743,28 @@
 
   // Skill levels from your upload code (Margin Tools): picking a profession fills "My skill" for it.
   var mySkills = {};
+  // Your skill for a profession: from your upload code, or else what you typed in Plan.
+  function skillFor(prof) {
+    if (mySkills[prof] > 0) return mySkills[prof];
+    var ps = savedPlan().skills || {};
+    return ps[prof] > 0 ? ps[prof] : 0;
+  }
+  function savedPlan() {   // only what you actually saved in Plan, not its defaults
+    try { return JSON.parse(localStorage.getItem("margin-plan") || "null") || {}; } catch (e) { return {}; }
+  }
+  // Plan's professions, level and group start the other sections, so you never type them twice.
+  function seedFromPlan() {
+    var p = savedPlan(), sk = p.skills || {};
+    var gath = ["Herbalism", "Mining"].filter(function (n) { return sk[n] > 0; });
+    if ($("rProf") && !$("rProf").value && !$("rSkill").value && gath.length) {
+      if (gath.length === 1) $("rProf").value = gath[0];
+      $("rSkill").value = String(Math.max.apply(null, gath.map(function (n) { return skillFor(n); })));
+    }
+    if ($("dLevel") && !$("dLevel").value && p.level > 0) $("dLevel").value = String(p.level);
+    if ($("dSplit") && !$("dSplit").value && p.group === "solo") $("dSplit").value = "1";
+  }
   function applyMySkill(prof) {
-    var v = mySkills[prof];
+    var v = skillFor(prof);
     if (v > 0) $("maxSkill").value = String(v);
   }
   function onProfessionChange() {
@@ -3814,9 +3837,10 @@
     });
     mySkills = saved.mySkills && typeof saved.mySkills === "object" ? saved.mySkills : {};
     if (!saved.profession && !hash.p) {   // first visit after pasting a code: start on your best crafting profession
-      var best = names.filter(function (n) { return mySkills[n] > 0; }).sort(function (a, b) { return mySkills[b] - mySkills[a]; })[0];
+      var best = names.filter(function (n) { return skillFor(n) > 0; }).sort(function (a, b) { return skillFor(b) - skillFor(a); })[0];
       if (best) saved.profession = best;
     }
+    seedFromPlan();
     if (hash.p && names.indexOf(hash.p) !== -1) saved.profession = hash.p;
     professionSelect.value = saved.profession && names.indexOf(saved.profession) !== -1 ? saved.profession : names[0];
     fillTiers(professionSelect.value, saved.tier);

@@ -229,7 +229,37 @@
       (c.house ? ", your auction house" : "") + (c.skills ? ", your professions" : "") + (c.legs ? ", your route legs" : "") + " in this code." :
       "That isn't a Margin Tools upload code. Copy it again in game with /margin upload.");
   }
-  $("code").addEventListener("input", codeReady);
+  $("code").addEventListener("input", function () { cancelAuto(); codeReady(); });
+  // A pasted code sends itself after a moment (with a Cancel), so pasting is the whole job.
+  var autoTimer = null;
+  function cancelAuto() {
+    if (!autoTimer) return;
+    clearTimeout(autoTimer); autoTimer = null;
+    codeReady();
+  }
+  function autoSend() {
+    if (!codeToFile($("code").value) || !uploadUrl) return;
+    var hint = $("codeHint");
+    hint.textContent = "Sending in a moment... ";
+    var stop = document.createElement("button");
+    stop.type = "button"; stop.className = "linkbtn"; stop.textContent = "Cancel";
+    stop.addEventListener("click", cancelAuto);
+    hint.appendChild(stop);
+    autoTimer = setTimeout(function () { autoTimer = null; $("sendCode").click(); }, 1800);
+  }
+  $("code").addEventListener("paste", function () { setTimeout(function () { codeReady(); autoSend(); }, 0); });
+  // Phones: one tap pastes, no long-press.
+  if (navigator.clipboard && navigator.clipboard.readText) {
+    var pb = $("pasteCode");
+    if (pb) {
+      pb.hidden = false;
+      pb.addEventListener("click", function () {
+        navigator.clipboard.readText().then(function (t) {
+          $("code").value = (t || "").trim(); codeReady(); autoSend();
+        }, function () { $("code").focus(); });
+      });
+    }
+  }
   $("sendCode").addEventListener("click", function () {
     var c = codeToFile($("code").value);
     if (!c) return;

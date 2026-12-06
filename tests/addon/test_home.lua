@@ -92,3 +92,20 @@ check("then the ledger fits", MarginHome.setTile("ledger", true) and MarginHome.
 local T = MarginHome.tiles()
 check("hidden tile hides", not T.runs.shown and T.ledger.shown)
 done()
+
+-- a mistyped command suggests the right one; a word that isn't a command searches for it
+CHAT = {}
+local found
+local realFind = MarginHome.find
+MarginHome.find = function(t) found = t end
+SlashCmdList.MARGINSCANNER("fnd runecloth")
+check("typo: did you mean", (CHAT[#CHAT] or ""):find("did you mean") and (CHAT[#CHAT] or ""):find("/margin find runecloth") ~= nil, CHAT[#CHAT])
+check("typo: no help list", #CHAT == 1, #CHAT)
+SlashCmdList.MARGINSCANNER("setings")
+check("typo: settings", (CHAT[#CHAT] or ""):find("/margin settings") ~= nil, CHAT[#CHAT])
+SlashCmdList.MARGINSCANNER("runecloth bag")
+check("not a command: searched for", found == "runecloth bag", found)
+CHAT = {}
+SlashCmdList.MARGINSCANNER("help")
+check("help still lists commands", #CHAT > 5, #CHAT)
+MarginHome.find = realFind

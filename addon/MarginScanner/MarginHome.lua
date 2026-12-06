@@ -417,6 +417,11 @@ loginEv:RegisterEvent("PLAYER_LOGIN")
 loginEv:SetScript("OnEvent", function(_, event)
   if event ~= "PLAYER_LOGIN" or not (C_Timer and C_Timer.After) then return end
   C_Timer.After(10, function() pcall(bestChatLine) end)
+  -- Old prices: say so once at login, so nobody prices crafts from a week-old file without knowing.
+  C_Timer.After(12, function()
+    local age = G() and G().priceAgeDays and G().priceAgeDays()
+    if age and age >= 3 then say("your prices are " .. age .. " days old. Update Margin Tools in CurseForge for this week's.") end
+  end)
   -- Build Margin's windows quietly a little after login, so the first open is instant (never during a fight).
   local function prebuild()
     if InCombatLockdown and InCombatLockdown() then C_Timer.After(5, prebuild) return end
@@ -553,7 +558,7 @@ local function refreshHeader(f)
     f.chip:SetLabel("|cffe0a060Pick your auction house|r")
   end
   local age = G() and G().priceAgeDays and G().priceAgeDays()
-  setT(f.date, (age and age > 3) and ("|cffe0a060" .. priceWhen() .. ": update Margin Tools|r") or (GREYC .. priceWhen() .. "|r"))
+  setT(f.date, (age and age >= 3) and ("|cffe0a060" .. priceWhen() .. ": update Margin Tools|r") or (GREYC .. priceWhen() .. "|r"))
 end
 
 local function refreshHelp(t)
