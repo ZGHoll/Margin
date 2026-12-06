@@ -599,6 +599,15 @@ function drawWorld()
   if OM and OM.ArtTopLevel then
     local top = OM.ArtTopLevel()
     if top and worldLayer:GetFrameLevel() <= top then worldLayer:SetFrameLevel(top + 1) end
+  elseif WorldMapFrame.GetCanvas then
+    -- Stay above everything else on the map (zone art overlays, explored areas, other addons' layers): some maps
+    -- put their art on frames higher than ours, which hid the route under the map.
+    local canvas, top = WorldMapFrame:GetCanvas(), 0
+    local kids = { canvas:GetChildren() }
+    for _, k in ipairs(kids) do
+      if k ~= worldLayer and k.GetFrameLevel then local lv = k:GetFrameLevel() if lv > top then top = lv end end
+    end
+    if worldLayer:GetFrameLevel() <= top then worldLayer:SetFrameLevel(math.min(top + 1, 9000)) end
   end
   local w, h = worldLayer:GetWidth(), worldLayer:GetHeight()
   if w == 0 then return end
