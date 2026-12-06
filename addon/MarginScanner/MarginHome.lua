@@ -793,6 +793,13 @@ local function showCode(all)
     f.box:SetScript("OnTextChanged", function(b, user) if user then b:SetText(f.code or "") b:HighlightText() end end)
     f.box:SetScript("OnEditFocusGained", function(b) b:HighlightText() end)
     f.box:SetScript("OnMouseUp", function(b) b:SetFocus() b:HighlightText() end)
+    -- Addons can't use the clipboard themselves, so Ctrl+C is yours; this just says it worked.
+    f.box:HookScript("OnKeyDown", function(b, key)
+      if (key == "C" or key == "c") and IsControlKeyDown and IsControlKeyDown() and (f.code or "") ~= "" then
+        f.copied = true
+        f.text:SetText(GREENC .. "Copied.|r Now paste it at " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "/upload|r under Quick upload.")
+      end
+    end)
     f.all = button(f, "Include all saved spots", function() showCode(true) end)
     f.all:SetPoint("BOTTOMLEFT", 12, 12)
     f.hint = fontString(f, "GameFontHighlightSmall", 10, GREY)
