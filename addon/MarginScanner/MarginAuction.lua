@@ -151,6 +151,14 @@ local function section(parent, label)
   if MARGIN_TITLE_FONT then sct.label:SetFont(MARGIN_TITLE_FONT, 9, "") end
   sct.label:SetTextColor(MarginUI.rgb("goldDim"))
   sct.label:SetText(label)
+  -- a short note on the right of the heading (e.g. what your bags are worth); the heading never runs under it
+  sct.note = sct:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  sct.note:SetPoint("TOPRIGHT", -PAD, -8)
+  sct.note:SetJustifyH("RIGHT")
+  sct.note:SetTextColor(MarginUI.rgb("grey"))
+  sct.label:SetPoint("RIGHT", sct.note, "LEFT", -6, 0)
+  sct.label:SetJustifyH("LEFT")
+  sct.label:SetWordWrap(false)
   sct.body = sct:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   sct.body:SetPoint("TOPLEFT", sct.label, "BOTTOMLEFT", 0, -4)
   sct.body:SetWidth(PANEL_W - 2 * PAD)
@@ -652,7 +660,8 @@ function MA.refresh()
     local worth, n = 0, 0
     for _, e in ipairs(list) do if not e.cheap and not MA.bags.skipped[e.id] then worth = worth + e.value n = n + 1 end end
     if #list > 0 then
-      setT(bs.label, "SELL YOUR BAGS \194\183 " .. n .. " WORTH POSTING" .. (worth > 0 and (" \194\183 ABOUT " .. plainCoins(worth * 0.95):upper()) or ""))   -- (no ~ in the heading font)
+      setT(bs.label, "SELL YOUR BAGS \194\183 " .. n .. " TO POST")
+      setT(bs.note, worth > 0 and ("about " .. plainCoins(worth * 0.95)) or "")
       local lines = {}
       for i, e in ipairs(list) do
         if i > 6 then lines[#lines + 1] = GREYC .. "+ " .. (#list - 6) .. " more|r" break end
