@@ -169,6 +169,7 @@ end
 -- One stand-in frame sits in the game's Esc list while any Margin window is open; when Esc hides it, it closes the
 -- top window and comes back if more are open, so the next Esc closes the next one, then the game menu as usual.
 local escStack, escProxy, escKnown, escClosing = {}, nil, {}, {}
+local STRATA = { BACKGROUND = 1, LOW = 2, MEDIUM = 3, HIGH = 4, DIALOG = 5, FULLSCREEN = 6, FULLSCREEN_DIALOG = 7, TOOLTIP = 8 }
 local function escSync()
   if not escProxy then return end
   if #escStack > 0 then escProxy:Show() else escProxy:Hide() end
@@ -180,7 +181,17 @@ function UI.escapable(f)
     escProxy = CreateFrame("Frame", "MarginToolsEscape")   -- no parent: hiding the interface (Alt+Z) mustn't count as Esc
     escProxy:Hide()
     escProxy:SetScript("OnHide", function()
-      local top = table.remove(escStack)
+      -- The window on top on screen goes first (Settings sits above the home screen), then the newest.
+      local best, bestRank
+      for i = #escStack, 1, -1 do
+        local w = escStack[i]
+        if w:IsShown() then
+          local ok, strata = pcall(w.GetFrameStrata, w)
+          local rank = (STRATA[ok and strata or ""] or 0) * 100000 + i
+          if not bestRank or rank > bestRank then best, bestRank = i, rank end
+        end
+      end
+      local top = best and table.remove(escStack, best) or table.remove(escStack)
       if top and top:IsShown() then
         escClosing[top] = true
         local dismiss = rawget(top, "dismiss")   -- a window with its own way out (the cooldown toast fades)

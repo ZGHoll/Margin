@@ -54,6 +54,8 @@ local function obj()
     if k == "SetPoint" then return function(s, ...) s.point = {...} end end
     if k == "CreateLine" then return function() return obj() end end
     if k == "GetFrameLevel" then return function() return 1 end end
+    if k == "SetFrameStrata" then return function(s, v) rawset(s, "_strata", v) end end
+    if k == "GetFrameStrata" then return function(s) return rawget(s, "_strata") or "MEDIUM" end end
     return function() end
   end })
 end

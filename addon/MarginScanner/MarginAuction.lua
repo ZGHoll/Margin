@@ -208,7 +208,6 @@ local function buildStrip()
   s.no = goldButton(s.house, "Not mine", function() MA.notMine() end, true)
   -- Shopping list from margintools.app (MarginShop.lua): one row per material, with a Search button.
   s.shop = section(s, "SHOPPING")
-  s.shop.label:SetWidth(PANEL_W - 2 * PAD - 52)
   s.shop.label:SetJustifyH("LEFT")
   s.shop.label:SetWordWrap(false)
   -- Clear: a small text link in the section's header line (a full button overlapped the first row).
@@ -222,6 +221,7 @@ local function buildStrip()
   s.shopClear:SetScript("OnEnter", function(b) b.text:SetTextColor(MarginUI.rgb("goldHi")) end)
   s.shopClear:SetScript("OnLeave", function(b) b.text:SetTextColor(MarginUI.rgb("goldDim")) end)
   s.shopClear:SetScript("OnClick", function() if MarginShop then MarginShop.clear() end end)
+  s.shop.label:SetPoint("RIGHT", s.shopClear, "LEFT", -10, 0)   -- a long list title stops before Clear (cut short with "...")
   -- The paste window: its own small window pinned under the panel, always there while the auction house is open,
   -- so it's always clear where a list from margintools.app (Send to Margin Tools) goes.
   local pw = CreateFrame("Frame", "MarginToolsPasteStrip", s)
@@ -301,12 +301,20 @@ local function shopRow(sct, i)
   local r = {}
   r.f = CreateFrame("Frame", nil, sct)
   r.f:SetSize(PANEL_W - 2 * PAD, ROW_H)
-  r.f:SetPoint("TOPLEFT", sct.label, "BOTTOMLEFT", 0, -4 - (i - 1) * ROW_H)
+  r.f:SetPoint("TOPLEFT", sct.label, "BOTTOMLEFT", 0, -4 - (i - 1) * ROW_H)   -- moved down per row as it's drawn (rows with a "where" line are taller)
+  r.sct = sct
   r.name = r.f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   r.name:SetPoint("LEFT", r.f, "LEFT", 0, 0)
   r.name:SetJustifyH("LEFT")
   r.name:SetWordWrap(false)
   r.count = r.f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  -- under the name: where the counted ones are, when they're on another character or in the bank
+  r.sub = r.f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  r.sub:SetFont(r.sub:GetFont(), 9.5, "")
+  r.sub:SetTextColor(MarginUI.C.grey[1], MarginUI.C.grey[2], MarginUI.C.grey[3])
+  r.sub:SetJustifyH("LEFT")
+  r.sub:SetWordWrap(false)
+  r.sub:Hide()
   -- hover: what's counted from your bank or other characters (they still need mailing over before you craft)
   r.f:EnableMouse(true)
   r.f:SetScript("OnEnter", function(self)
@@ -338,8 +346,11 @@ local function shopRow(sct, i)
     r.count:ClearAllPoints()
     if withSearch then r.count:SetPoint("RIGHT", r.go, "LEFT", -14, 0) else r.count:SetPoint("RIGHT", r.f, "RIGHT", 0, 0) end
     r.name:ClearAllPoints()
-    r.name:SetPoint("LEFT", r.f, "LEFT", 0, 0)
+    if r.sub:IsShown() then r.name:SetPoint("TOPLEFT", r.f, "TOPLEFT", 0, -3) else r.name:SetPoint("LEFT", r.f, "LEFT", 0, 0) end
     r.name:SetPoint("RIGHT", r.count, "LEFT", -8, 0)
+    r.sub:ClearAllPoints()
+    r.sub:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 14, -2)
+    r.sub:SetPoint("RIGHT", r.count, "LEFT", -8, 0)
   end
   shopRows[i] = r
   return r
@@ -516,6 +527,7 @@ function MA.refresh()
       end
     end
     local shown, sig = 0, {}
+    local rowsY = 0
     for _, group in ipairs({ todo, got }) do
       for _, e in ipairs(group) do
         if shown < MAX_ROWS then
@@ -527,7 +539,15 @@ function MA.refresh()
           setT(r.name, (done and "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12:0:0|t " or "") .. name)
           if done then r.name:SetTextColor(0.6, 0.62, 0.68) else r.name:SetTextColor(0.92, 0.91, 0.87) end
           setT(r.count, (done and GREENC or "") .. math.min(e[3], e[2]) .. " / " .. e[2] .. (done and "|r" or ""))
-          r.where = MS.whereText and MS.whereText(e[1])   -- counted from your bank or alts: say where (row tooltip)
+          r.where = MS.whereText and MS.whereText(e[1])   -- counted from your bank or alts: say where (under the name, and the tooltip)
+          local subTxt = r.where and (r.where .. " \194\183 mail before buying") or nil
+          local hadSub = r.sub:IsShown()
+          if subTxt then setT(r.sub, subTxt) r.sub:Show() else r.sub:Hide() end
+          r.f:SetHeight(subTxt and ROW_H + 10 or ROW_H)
+          r.f:ClearAllPoints()
+          r.f:SetPoint("TOPLEFT", sh.label, "BOTTOMLEFT", 0, -4 - rowsY)
+          rowsY = rowsY + (subTxt and ROW_H + 10 or ROW_H)
+          if hadSub ~= (subTxt ~= nil) then r.placed = nil end
           local canBuy = not done and MS.isCommodity(e[1]) == true
           r.go:SetShown(not done)
           r.buy:SetShown(canBuy)
@@ -546,7 +566,7 @@ function MA.refresh()
       end
     end
     shownRows = shown
-    shopH = shown * ROW_H + 4
+    shopH = rowsY + 4
     shopSig = table.concat(sig, ",")
     sh.body:ClearAllPoints()
     sh.body:SetPoint("TOPLEFT", sh.label, "BOTTOMLEFT", 0, -4 - shopH)

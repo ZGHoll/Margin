@@ -91,7 +91,6 @@ check("turn one off", not MarginHome.tileOn("runs"))
 check("then the ledger fits", MarginHome.setTile("ledger", true) and MarginHome.tileOn("ledger"))
 local T = MarginHome.tiles()
 check("hidden tile hides", not T.runs.shown and T.ledger.shown)
-done()
 
 -- a mistyped command suggests the right one; a word that isn't a command searches for it
 CHAT = {}
@@ -109,3 +108,16 @@ CHAT = {}
 SlashCmdList.MARGINSCANNER("help")
 check("help still lists commands", #CHAT > 5, #CHAT)
 MarginHome.find = realFind
+
+-- Esc: Settings sits above the home screen, so it closes first even if the home screen was shown again after it
+MarginToolsHome:Hide() if MarginToolsSettings then MarginToolsSettings:Hide() end
+MarginHome.toggle()
+MarginSettings.toggle()
+MarginToolsHome:Hide() MarginToolsHome:Show()   -- the home screen comes back after Settings opened
+MarginToolsEscape:Hide()
+check("Esc closes Settings first (on top)", not MarginToolsSettings:IsShown() and MarginToolsHome:IsShown())
+-- a typo in the search still finds it, marked "Did you mean"
+local r = MarginHome.search("ledgr")
+check("typo: close match found", r[1] and r[1].name:lower():find("ledger") and r[1].kind == "Did you mean", r[1] and r[1].name)
+check("exact search unchanged", (MarginHome.search("ledger")[1] or {}).kind ~= "Did you mean")
+done()

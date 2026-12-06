@@ -119,14 +119,14 @@ MS.GROUPS = {
       get = function(d) return math.floor((d.scale or 1) * 100 + 0.5) end,
       set = function(_, v) quiet(MarginGold and MarginGold.setScale, v / 100) end },
     { kind = "multi", label = "Home screen tiles", hint = "Up to six",
-      options = { { "gold", "Gold/hr" }, { "routes", "Routes" }, { "runs", "Runs" }, { "shop", "Shopping" } },
+      options = { { "gold", "Gold/hr" }, { "routes", "Routes" }, { "runs", "Runs" } },
       get = function(_, k) return MarginHome and MarginHome.tileOn and MarginHome.tileOn(k) end,
       set = function(_, k, v) if MarginHome and MarginHome.setTile then MarginHome.setTile(k, v) end end },
     { kind = "multi", label = " ",
-      options = { { "cds", "Cooldowns" }, { "auctions", "Auctions" }, { "ledger", "Ledger" } },
+      options = { { "shop", "Shopping" }, { "cds", "Cooldowns" }, { "auctions", "Auctions" }, { "ledger", "Ledger" } },
       get = function(_, k) return MarginHome and MarginHome.tileOn and MarginHome.tileOn(k) end,
       set = function(_, k, v) if MarginHome and MarginHome.setTile then MarginHome.setTile(k, v) end end },
-    { kind = "button", label = "Panels you moved", hint = "Back beside the auction house and profession window", text = "Dock",
+    { kind = "button", gapBefore = 8, label = "Panels you moved", hint = "Back beside the auction house and profession window", text = "Dock",
       run = function() if MarginUI and MarginUI.dock then MarginUI.dock() end end },
   } },
 }
@@ -279,6 +279,7 @@ local function build()
     y = y - 19
     for _, spec in ipairs(group[2]) do
       local r = { spec = spec }
+      y = y - (spec.gapBefore or 0)       -- extra air before a row that starts something new
       local h = spec.hint and 29 or 21   -- a little air between rows
       r.label = fs(f, 11)
       r.label:SetPoint("TOPLEFT", PAD, y - 2)

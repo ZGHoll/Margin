@@ -791,6 +791,18 @@ function HOME.itemPick(id, name)
     (total > 0 and (", you have " .. total .. " across your characters") or "") .. ".")
 end
 local KIND_RANK = { Window = 0, Item = 1, Route = 2, Setting = 3 }
+local function editDistance(a, b)   -- letters to change to turn a into b (typo matching)
+  local prev = {}
+  for j = 0, #b do prev[j] = j end
+  for i = 1, #a do
+    local cur = { [0] = i }
+    for j = 1, #b do
+      cur[j] = math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + ((a:byte(i) == b:byte(j)) and 0 or 1))
+    end
+    prev = cur
+  end
+  return prev[#b]
+end
 function HOME.search(text)
   local q = (text or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
   if q == "" then return {} end
@@ -806,6 +818,23 @@ function HOME.search(text)
       local at = x.low:find(words[1], 1, true)
       local tier = x.low == q and 0 or at == 1 and 1 or at and 2 or 3
       hits[#hits + 1] = { x = x, score = tier * 10 + (KIND_RANK[x.kind] or 5) }
+    end
+  end
+  if #hits == 0 and #q >= 3 then   -- nothing matched: a typo? close spellings, marked "Did you mean"
+    for _, x in ipairs(searchIndex) do
+      local total, ok = 0, true
+      for _, w in ipairs(words) do
+        local best = 99
+        for nw in x.low:gmatch("[%w']+") do
+          if math.abs(#nw - #w) <= 2 then
+            local d = editDistance(w, nw:sub(1, #w + 2))
+            if d < best then best = d end
+          end
+        end
+        if best > (#w >= 5 and 2 or 1) then ok = false break end
+        total = total + best
+      end
+      if ok then hits[#hits + 1] = { x = setmetatable({ kind = "Did you mean" }, { __index = x }), score = total * 10 + (KIND_RANK[x.kind] or 5) } end
     end
   end
   table.sort(hits, function(a, b) if a.score ~= b.score then return a.score < b.score end return #a.x.name < #b.x.name end)
@@ -1016,18 +1045,39 @@ local function professions()
   return table.concat(out, ",")
 end
 
--- The two steps, numbered, under what the code carries.
-local function codeSteps()
-  return "\n\n" .. GOLDC .. "1|r  Press " .. GOLDC .. "Ctrl+C|r (the code is already selected)\n" ..
-    GOLDC .. "2|r  Paste it at " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "/upload|r. It sends by itself."
+-- The two steps under what the code carries, each with a gold numbered circle like the site's.
+local function stepRow(parent, n)
+  local row = CreateFrame("Frame", nil, parent)
+  row:SetSize(330, 18)
+  row.dot = row:CreateTexture(nil, "ARTWORK")
+  row.dot:SetTexture("Interface\\AddOns\\MarginScanner\\Media\\Dot")
+  row.dot:SetSize(16, 16)
+  row.dot:SetPoint("LEFT", 0, 0)
+  row.dot:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 1)
+  row.num = fontString(row, "GameFontNormalSmall", 10, { 0.06, 0.08, 0.14 })
+  row.num:SetPoint("CENTER", row.dot, "CENTER", 0, 0)
+  row.num:SetText(tostring(n))
+  row.text = fontString(row, "GameFontHighlightSmall", 11)
+  row.text:SetPoint("LEFT", row.dot, "RIGHT", 7, 0)
+  return row
 end
-
+local function showSteps(f, on)
+  if not f.step1 then
+    f.step1 = stepRow(f, 1)
+    f.step1:SetPoint("TOPLEFT", f.text, "BOTTOMLEFT", 0, -8)
+    f.step2 = stepRow(f, 2)
+    f.step2:SetPoint("TOPLEFT", f.step1, "BOTTOMLEFT", 0, -3)
+  end
+  f.step1.text:SetText("Press " .. GOLDC .. "Ctrl+C|r (the code is already selected)")
+  f.step2.text:SetText("Paste it at " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "/upload|r. It sends by itself.")
+  f.step1:SetShown(on) f.step2:SetShown(on)
+end
 local function showCode(all)
   local d = gdb()
   if not d then return end
   if not codeWin then
     local f = CreateFrame("Frame", "MarginToolsUploadCode", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-    f:SetSize(360, 184)
+    f:SetSize(360, 196)
     f:SetPoint("CENTER", 0, 140)
     if MarginUI then MarginUI.fade(f) end
     f:SetFrameStrata("FULLSCREEN_DIALOG")   -- above the home screen it opens from
@@ -1108,7 +1158,8 @@ local function showCode(all)
   if #parts == 0 and (house or nerrs > 0 or #legs > 0) then
     f.code = "MARGINUP1;v=" .. version .. extra
     f.text:SetText("No gathered spots saved yet" ..
-      (house and (". This code sets your auction house" .. (profs ~= "" and " and professions" or "")) or ". This code sends your notes") .. " on " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "|r." .. codeSteps() .. errNote)
+      (house and (". This code sets your auction house" .. (profs ~= "" and " and professions" or "")) or ". This code sends your notes") .. " on " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "|r." .. errNote)
+    showSteps(f, true)
     f.box:Show()
     f.box:SetText(f.code)
     f.box:SetCursorPosition(0)
@@ -1122,11 +1173,13 @@ local function showCode(all)
       "No gathered spots saved.")
     f.box:SetText("")
     f.box:Hide()
+    showSteps(f, false)
     f.all:Hide()
   else
     f.code = "MARGINUP1;v=" .. version .. extra .. ";n=" .. table.concat(parts, "/")
     f.text:SetText(WHITEC .. #parts .. (#parts == 1 and " gathered spot" or " gathered spots") .. "|r" ..
-      (house and ", your auction house" or "") .. (profs ~= "" and ", your professions" or "") .. "." .. codeSteps() .. errNote)
+      (house and ", your auction house" or "") .. (profs ~= "" and ", your professions" or "") .. "." .. errNote)
+    showSteps(f, true)
     f.box:Show()
     f.box:SetText(f.code)
     f.box:SetCursorPosition(0)
