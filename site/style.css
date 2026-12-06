@@ -710,3 +710,8 @@ html, body { overflow-x: clip; }
 .best .best-k { flex: none; width: 54px; font-size: .78rem; color: var(--muted); }
 .best .best-n { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .best .best-v { flex: none; text-align: right; }
+/* Plan: the whole card is the link (its "Open in ..." link stretches over the card) */
+.plan-card { position: relative; transition: border-color .15s, background .15s; }
+.plan-card .plan-go::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+.plan-card:hover { border-color: var(--gold); }
+.plan-card:active { background: rgba(var(--gold-rgb), 0.06); }
