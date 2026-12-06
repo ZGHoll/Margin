@@ -178,6 +178,7 @@ local function buildStrip()
   local s = CreateFrame("Frame", "MarginToolsAuctionStrip", AuctionHouseFrame)
   s:SetWidth(PANEL_W)
   s:SetPoint("TOPLEFT", AuctionHouseFrame, "TOPRIGHT", 6, 0)   -- top edge lined up with the auction house
+  if MarginUI and MarginUI.movable then MarginUI.movable(s, "auction") end   -- drag it anywhere; it remembers
   local edge = s:CreateTexture(nil, "BACKGROUND")
   edge:SetAllPoints()
   edge:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)

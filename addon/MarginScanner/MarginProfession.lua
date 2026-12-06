@@ -236,6 +236,7 @@ local function build(which)
   local p = CreateFrame("Frame", "MarginToolsProfession" .. which, host)
   p:SetWidth(PANEL_W)
   p:SetPoint("TOPLEFT", host, "TOPRIGHT", api.offsetX or 6, -12)   -- the newer window has profession tabs on its right edge
+  if MarginUI and MarginUI.movable then MarginUI.movable(p, "profession") end   -- drag it anywhere; it remembers
   local edge = p:CreateTexture(nil, "BACKGROUND")
   edge:SetAllPoints()
   edge:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)

@@ -30,6 +30,29 @@ g.SetPoint = function(_, p, _, rp, x, y) placed = { p, rp, x, y } end
 UI.place(g, "test")
 check("position restored", placed and placed[1] == "TOPLEFT" and placed[3] == 120 and placed[4] == -81)
 
+-- windows beside the auction house and profession window: start on their anchor, drag anywhere, remembered
+d.pos.auction = nil
+local a = CreateFrame("Frame")
+local anchoredTo
+a.SetPoint = function(_, p, rel) anchoredTo = rel end
+a.SetPoint(a, "TOPLEFT", "AH")
+UI.movable(a, "auction")
+check("first time: stays on its anchor", anchoredTo == "AH", anchoredTo)
+check("can be dragged", a.scripts.OnDragStart ~= nil and a.scripts.OnDragStop ~= nil)
+a.GetPoint = function() return "TOPLEFT", nil, "BOTTOMLEFT", 600, 700 end
+a.scripts.OnDragStop(a)
+a.hooks.OnDragStop(a)
+check("drag saves where it is", d.pos.auction and d.pos.auction[3] == 600 and d.pos.auction[4] == 700, d.pos.auction)
+local a2 = CreateFrame("Frame")
+local at
+a2.SetPoint = function(_, p, rel, rp, x, y) at = { p, x, y } end
+UI.movable(a2, "auction")
+check("opens where you left it", at and at[2] == 600 and at[3] == 700)
+for _, file in ipairs({ "MarginAuction.lua", "MarginProfession.lua" }) do
+  local src = io.open("addon/MarginScanner/" .. file):read("*a")
+  check(file .. " panel is movable", src:find("MarginUI.movable%(") ~= nil)
+end
+
 -- /margin perf
 local n = 0
 debugprofilestop = debugprofilestop or function() n = n + 1 return n end

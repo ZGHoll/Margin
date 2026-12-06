@@ -4,6 +4,7 @@
 --   MarginUI.pad(frame, px)       a bigger click area around small controls, without changing how they look
 --   MarginUI.close(parent)        the one close button every Margin window uses
 --   MarginUI.place(frame, key)    windows remember where you put them
+--   MarginUI.movable(frame, key)  a window beside a game window can be dragged away, and remembers it
 --   MarginUI.fade(frame)          a 0.1 s fade-in when a window opens (Settings > General)
 --   MarginUI.timed(name, fn, ...) runs fn and adds its time to /margin perf
 --   MarginUI.C / MarginUI.S       the colour theme (Margin navy and gold, or Graphite); see "themes" below
@@ -162,6 +163,19 @@ function UI.place(f, key)
     dd.pos = type(dd.pos) == "table" and dd.pos or {}
     dd.pos[key] = { point, rel, math.floor((x or 0) + 0.5), math.floor((y or 0) + 0.5) }
   end)
+end
+
+-- A window that opens beside a game window (auction house, profession): starts on its anchor there, can be
+-- dragged anywhere by its background, and from then on opens where you left it.
+function UI.movable(f, key)
+  if not (f and key) then return end
+  f:SetMovable(true)
+  f:EnableMouse(true)
+  f:SetClampedToScreen(true)
+  f:RegisterForDrag("LeftButton")
+  f:SetScript("OnDragStart", function(self) self:StartMoving() end)
+  f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
+  UI.place(f, key)
 end
 
 -- ---------------------------------------------------------------- fade-in
