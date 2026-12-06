@@ -1,3 +1,10 @@
+## Margin Tools 1.7.5
+
+- Waylaid crates: the crate's tooltip shows the cheapest way to fill it at your auction house (Cheapest fill).
+- Farm routes learn from your runs: Margin notes legs between two areas that make you go a long way round (a ridge or cliff). Upload your code now and then, and the routes are reordered around them for everyone.
+- Eastern Plaguelands herbs: the route no longer cuts north through the ridge south of Plaguewood.
+- The route sparkle only lights up nodes for the route you're running (no thorium veins on a herb route).
+
 ## Margin Tools 1.7.4
 
 - The Margin panels beside the auction house and the profession window can be moved: drag one by its background and it opens there from then on. They start in their usual spot.

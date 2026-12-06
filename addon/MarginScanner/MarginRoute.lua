@@ -141,7 +141,7 @@ local function yardsTo(i)
   return math.sqrt(e * e + s * s)
 end
 
--- ---------------------------------------------------------------- leg timing (1.7.6)
+-- ---------------------------------------------------------------- leg timing (1.7.5)
 -- Routes are ordered by straight-line distance, which can't see ridges or cliffs. While you follow a route, Margin
 -- measures how far you really travel between two areas next to each other on the loop. A leg you had to go a long
 -- way round for counts as slow; uploads carry the counts (gold.legs), and the hourly update reorders a route around

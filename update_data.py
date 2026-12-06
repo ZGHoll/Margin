@@ -775,7 +775,7 @@ def parse_scan_text(text):
             errors.append([int(n), ver, int(when), msg.strip()])
             if len(errors) >= 20:
                 break
-    # Route legs followed in game (Margin Tools 1.7.6, ["legs"] = { ["route,ax,ay,bx,by"] = "slow,ok" }): legs that
+    # Route legs followed in game (Margin Tools 1.7.5, ["legs"] = { ["route,ax,ay,bx,by"] = "slow,ok" }): legs that
     # took a long way round, for reordering routes around ridges and cliffs.
     legs = {}
     start = text.find('["legs"] = {')
@@ -1017,7 +1017,7 @@ LEG_PER_PLAYER = 5      # one player's runs count at most this many times each w
 
 
 def build_route_legs(scans, updated):
-    """Players' route legs (Margin Tools 1.7.6 times each leg between two areas next to each other on a loop) ->
+    """Players' route legs (Margin Tools 1.7.5 times each leg between two areas next to each other on a loop) ->
     site/blocked-legs.json: legs that runs keep finding a long way round (a ridge or cliff in between), plus any
     marked by hand in routes/blocked_legs.json. Then rebuilds site/routes.json so the loops go round them.
     A leg is blocked once it has LEG_MIN_SLOW slow runs and at least twice as many slow runs as clear ones."""

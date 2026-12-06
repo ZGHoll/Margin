@@ -1,4 +1,4 @@
-"""Route legs (Margin Tools 1.7.6): uploads carry legs players found slow or clear; the hourly update marks a leg
+"""Route legs (Margin Tools 1.7.5): uploads carry legs players found slow or clear; the hourly update marks a leg
 blocked once runs keep finding it slow, and rebuilds the routes so the loop goes round it.
 Run with: python3 tests/data/test_route_legs.py (from the repo root)."""
 import json, pathlib, shutil, sys, tempfile
