@@ -821,6 +821,7 @@ function HOME.search(text)
     end
   end
   if #hits == 0 and #q >= 3 then   -- nothing matched: a typo? close spellings, marked "Did you mean"
+    local seenName = {}
     for _, x in ipairs(searchIndex) do
       local total, ok = 0, true
       for _, w in ipairs(words) do
@@ -834,6 +835,8 @@ function HOME.search(text)
         if best > (#w >= 5 and 2 or 1) then ok = false break end
         total = total + best
       end
+      if ok and seenName[x.low] then ok = false end   -- one row per name
+      if ok then seenName[x.low] = true end
       if ok then hits[#hits + 1] = { x = setmetatable({ kind = "Did you mean" }, { __index = x }), score = total * 10 + (KIND_RANK[x.kind] or 5) } end
     end
   end

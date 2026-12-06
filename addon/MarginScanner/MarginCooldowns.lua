@@ -90,6 +90,17 @@ function CD.scan()
     for _, id in ipairs(s.ids) do
       if knows(id) then known = true left = math.max(left, spellLeft(id)) end
     end
+    -- Forever doesn't always report profession recipes as known spells by id: look the recipe up by name too
+    -- (the game only answers a name lookup for spells this character knows), then read its cooldown by that id.
+    if not known and GetSpellInfo then
+      for _, id in ipairs(s.ids) do
+        local okN, nm = pcall(GetSpellInfo, id)
+        if okN and nm then
+          local okK, _, _, _, _, _, _, kid = pcall(GetSpellInfo, nm)
+          if okK and kid then known = true left = math.max(left, spellLeft(kid)) end
+        end
+      end
+    end
     if known then note(e, s.key, s.name, left) end
   end
   for _, it in ipairs(ITEMS) do

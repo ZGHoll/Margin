@@ -1001,6 +1001,18 @@ function MT.command(cmd, rest)
     if MarginHome and MarginHome.find then MarginHome.find(rest or "") end
     return true
   end
+  if cmd == "esc" then   -- which Margin windows Esc will close, in order (for checking Esc in game)
+    local st = MarginUI and MarginUI.escStack and MarginUI.escStack() or {}
+    if #st == 0 then say("Esc: no Margin windows open.") return true end
+    for i = #st, 1, -1 do
+      local w = st[i]
+      local ok, strata = pcall(w.GetFrameStrata, w)
+      say(string.format("Esc %d: %s (%s, %s)", #st - i + 1, (w.GetName and w:GetName()) or "window", ok and strata or "?", w:IsShown() and "open" or "closed"))
+    end
+    local p = _G.MarginToolsEscape
+    say("Esc helper is " .. ((p and p:IsShown()) and "ready" or "NOT ready"))
+    return true
+  end
   if cmd == "dock" then
     setup()
     if MarginUI and MarginUI.dock then MarginUI.dock() end
