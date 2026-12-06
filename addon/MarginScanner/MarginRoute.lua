@@ -556,7 +556,15 @@ end
 -- and drawn above OpenMap's art (OM.ArtTopLevel).
 local function openMap()
   local OM = OpenMapAPI
-  if OM and OM.major == 1 and (OM.version or 0) >= 2 and OM.IsStitched and OM.IsStitched() then return OM end
+  if not (OM and OM.major == 1 and OM.CanvasFromWorldPos) then return nil end
+  -- stitched (several zones on one map): place points by world position. Older OpenMap builds have no IsStitched:
+  -- then go by what the map shows: anything but the route's own zone counts as stitched.
+  if OM.IsStitched then
+    local ok, st = pcall(OM.IsStitched)
+    if ok and st then return OM end
+    if ok then return nil end
+  end
+  if WorldMapFrame and WorldMapFrame.GetMapID and route and WorldMapFrame:GetMapID() ~= route.map then return OM end
 end
 
 local swapAxes                     -- does GetWorldPosFromMapPos give x and y the other way round from UnitPosition?

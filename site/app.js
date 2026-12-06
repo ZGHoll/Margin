@@ -3276,9 +3276,12 @@
         var card = el("div", null, "pcard");
         var head = el("div", null, "phead");
         var titleCol = el("div", null, "ptitle");
-        titleCol.appendChild(withIcon(Number(id), quality, itemLink({ id: Number(id), name: name, quality: quality }), name));
+        // name with the house line right under it, both beside the icon (so they line up exactly)
+        var nameCol = el("div", null, "pname");
+        nameCol.appendChild(itemLink({ id: Number(id), name: name, quality: quality }));
         var meta = el("div", houseName(s.house), "pmeta");
-        titleCol.appendChild(meta);
+        nameCol.appendChild(meta);
+        titleCol.appendChild(withIcon(Number(id), quality, nameCol, name));
         head.appendChild(titleCol);
         var slug = histNames[id] && histNames[id][2];
         if (slug) {   // its own page (for sharing and search engines)
