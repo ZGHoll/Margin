@@ -685,7 +685,9 @@ html, body { overflow-x: clip; }
 .hero.compact h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .hero.compact #heroText, .hero.compact .promo { display: none; }
 .hero.compact .hero-meta { margin-top: 0; }
-.hero .addon-line { margin: 14px auto -12px; font-size: .85rem; text-align: center; }
+.hero .addon-line { max-width: 1000px; margin: 0 auto; padding: 0 14px 9px; border-bottom: 1px solid var(--line); font-size: .85rem; text-align: center; }
+/* The addon line sits inside the Best right now band (one top line, one bottom line), not floating under it */
+.best:has(+ .addon-line:not([hidden])) { border-bottom: 0; padding-bottom: 6px; }
 .addon-line a { color: var(--muted); text-decoration: none; }
 .addon-line a b { color: var(--gold-hi); font-weight: 600; }
 .addon-line a:hover b { text-decoration: underline; }
