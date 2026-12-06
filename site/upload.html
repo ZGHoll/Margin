@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <meta name="darkreader-lock">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.workers.dev; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.workers.dev https://cloudflareinsights.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="description" content="Upload your Margin Tools scan to help keep Margin's WoW Forever prices and skill levels accurate.">
 <link rel="icon" href="favicon.svg?v=3" type="image/svg+xml">
@@ -218,5 +218,7 @@
 
 <footer>Margin, a free tool by Suln, is an unofficial fan-made tool. It is not affiliated with or endorsed by Blizzard Entertainment.</footer>
 <script src="upload.js"></script>
+<!-- Cloudflare Web Analytics: page views only, no cookies -->
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "d7aa9e2cabc744f288494bd0410a7e96"}'></script>
 </body>
 </html>

@@ -2680,6 +2680,8 @@ ITEM_PAGE = """<!doctype html>
 <a class="cta" href="../#s=prices&amp;i={id}">Open in Margin for the full chart</a>
 <p class="hint" style="margin-top:28px">Margin: free gold-making tools for WoW Forever. Crafting profits, flips, farm routes and price history for every auction house. <a href="../">margintools.app</a></p>
 </main>
+<!-- Cloudflare Web Analytics: page views only, no cookies -->
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{{"token": "d7aa9e2cabc744f288494bd0410a7e96"}}'></script>
 </body>
 </html>
 """
