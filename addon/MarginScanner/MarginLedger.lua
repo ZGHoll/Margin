@@ -7,6 +7,7 @@ local LG = {}
 MarginLedger = LG
 
 local GOLDC, GREYC, GREENC, REDC = "|cffd6b26a", "|cff9ba2b8", "|cff6bd978", "|cffff8a8a"
+MarginUI.onTheme(function(S) GOLDC = S.gold GREYC = S.grey end)   -- colour theme
 local KEEP_DAYS = 30
 -- Sources, in the order the window lists them.
 local SOURCES = {
@@ -156,8 +157,8 @@ local function build()
   if MarginUI then MarginUI.place(f, "ledger") MarginUI.fade(f) end
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    f:SetBackdropColor(0.055, 0.082, 0.137, 0.97)
-    f:SetBackdropBorderColor(0.84, 0.70, 0.42, 0.95)
+    f:SetBackdropColor(MarginUI.rgb("navy", 0.97))
+    f:SetBackdropBorderColor(MarginUI.rgb("gold", 0.95))
   end
   if MarginUI then MarginUI.round(f, 6) end
   local function fs(template, size)
@@ -169,7 +170,7 @@ local function build()
   f.title = fs("GameFontNormalSmall")
   if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 11, "") end
   f.title:SetPoint("TOPLEFT", 10, -9)
-  f.title:SetTextColor(0.84, 0.70, 0.42)
+  f.title:SetTextColor(MarginUI.rgb("gold"))
   f.title:SetText("LEDGER")
   -- Week · Month switch, top right
   f.switch = CreateFrame("Button", nil, f)

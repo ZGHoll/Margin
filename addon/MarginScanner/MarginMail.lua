@@ -5,8 +5,9 @@
 MarginMail = MarginMail or {}
 local MM = MarginMail
 
-local GOLD = { 0.84, 0.70, 0.42 }
+local GOLD = MarginUI.C.gold
 local GOLDC, GREYC, GREENC = "|cffd6b26a", "|cff9d9d9d", "|cff6bd978"
+MarginUI.onTheme(function(S) GOLDC = S.gold end)   -- colour theme
 local STEP = 0.35   -- seconds between mails (the server needs a moment for each)
 
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
@@ -123,13 +124,13 @@ local function build()
   -- Placed under the mailbox, just below its Inbox and Send Mail tabs (see placeBar).
   if b.SetBackdrop then
     b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    b:SetBackdropColor(0.06, 0.09, 0.16, 0.97)
+    b:SetBackdropColor(MarginUI.rgb("navy2", 0.97))
     b:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 0.95)
   end
   if MarginUI then MarginUI.round(b, 6) end
   b.title = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   if MARGIN_TITLE_FONT then b.title:SetFont(MARGIN_TITLE_FONT, 9, "") end
-  b.title:SetTextColor(0.73, 0.60, 0.36)
+  b.title:SetTextColor(MarginUI.rgb("goldDim"))
   b.title:SetPoint("TOPLEFT", 10, -8)
   b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   b.text:SetPoint("TOPLEFT", b.title, "BOTTOMLEFT", 0, -4)

@@ -6,10 +6,11 @@ local HOME = {}
 local picking = false        -- the banner shows the house picker (after "Change house" or /margin house)
 MarginHome = HOME
 
-local GOLD = { 0.84, 0.70, 0.42 }
-local GREY = { 0.61, 0.64, 0.72 }
+local GOLD = MarginUI.C.gold
+local GREY = MarginUI.C.grey
 local GREEN = { 0.42, 0.85, 0.47 }
 local GOLDC, GREYC, WHITEC, GREENC = "|cffd6b26a", "|cff9ba2b8", "|cffffffff", "|cff6bd978"
+MarginUI.onTheme(function(S) GOLDC = S.gold GREYC = S.grey end)   -- colour theme
 local W, TILE_W, TILE_H, PAD = 560, 268, 132, 8
 local BEST_H = 86                    -- the "Today's best" banner across the top
 local TOP = 44 + BEST_H + PAD        -- where the tiles start
@@ -80,7 +81,7 @@ end
 -- A small bordered button with gold text (white on hover).
 local function button(parent, label, onClick)
   local b = CreateFrame("Button", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  backdrop(b, { 0.08, 0.11, 0.18, 1 }, { GOLD[1], GOLD[2], GOLD[3], 0.7 }, 4)
+  backdrop(b, { MarginUI.C.btn2[1], MarginUI.C.btn2[2], MarginUI.C.btn2[3], 1 }, { GOLD[1], GOLD[2], GOLD[3], 0.7 }, 4)
   b.label = fontString(b, "GameFontHighlightSmall", nil, GOLD)
   b.label:SetPoint("CENTER")
   b.label:SetText(label)
@@ -174,16 +175,48 @@ local function buildShop(parent)
   return t
 end
 
+-- Help Margin: a slim bar under the tiles (scan, saved spots and runs, upload code).
+local BAR_H = 26
 local function buildHelp(parent)
-  local t = tile(parent, 0, 2, "HELP MARGIN")
-  t.note:SetText("thank you")
+  local t = CreateFrame("Frame", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  t:SetPoint("TOPLEFT", PAD, -TOP - 3 * (TILE_H + PAD))
+  t:SetSize(W - 2 * PAD, BAR_H)
+  backdrop(t, { 1, 1, 1, 0.02 }, { GOLD[1], GOLD[2], GOLD[3], 0.35 })
+  t.title = fontString(t, "GameFontNormalSmall")
+  titleFont(t.title, 10)
+  t.title:SetPoint("LEFT", 10, 0)
+  t.title:SetText("HELP MARGIN")
+  t.text = fontString(t, "GameFontHighlightSmall", 10, GREY)
+  t.text:SetPoint("LEFT", t.title, "RIGHT", 8, 0)
   t.scan = button(t, "Scan now", function() SlashCmdList.MARGINSCANNER("scan") end)
   t.code = button(t, "Upload code", function() HOME.uploadCode() end)
-  t.how = button(t, "How to upload", function()
-    say("after /reload or logging out, upload WTF\\Account\\<your account>\\SavedVariables\\MarginScanner.lua at " ..
-      (MARGIN_SITE or "margintools.app") .. "/upload.html. It keeps Margin's prices, routes and dungeon numbers accurate for everyone.")
+  t.scan:SetPoint("RIGHT", t, "RIGHT", -6, 0)
+  t.code:SetPoint("RIGHT", t.scan, "LEFT", -6, 0)
+  t.code:HookScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText("Help Margin")
+    GameTooltip:AddLine("Paste the code at " .. (MARGIN_SITE or "margintools.app") .. "/upload, or upload your whole " ..
+      "SavedVariables\\MarginScanner.lua there after a /reload. It keeps prices, routes and dungeon numbers accurate for everyone.",
+      GREY[1], GREY[2], GREY[3], true)
+    GameTooltip:Show()
   end)
-  row({ t.code, t.scan, t.how }, t)
+  t.code:HookScript("OnLeave", function() GameTooltip:Hide() end)
+  return t
+end
+
+-- Profession cooldowns (MarginCooldowns): every character's, ready first. Each line: name and character, then
+-- "Ready" or how long.
+local CD_ROWS = 4
+local function buildCooldowns(parent)
+  local t = tile(parent, 0, 2, "PROFESSION COOLDOWNS")
+  t.right = {}
+  for i = 1, CD_ROWS do
+    local r = fontString(t, "GameFontHighlightSmall", 11)
+    r:SetPoint("TOPRIGHT", -10, -12 - i * 16)
+    r:SetJustifyH("RIGHT")
+    t.right[i] = r
+    t.lines[i]:SetWidth(TILE_W - 100)
+  end
   return t
 end
 
@@ -346,7 +379,7 @@ local function bestChatLine()
   local d = gdb()
   if not d or d.bestChat == false then return end
   if not d.house then
-    say("pick your auction house so prices match yours: type |cffd6b26a/margin|r and click it at the top.")
+    say(("pick your auction house so prices match yours: type " .. MarginUI.S.gold .. "/margin|r and click it at the top."))
     return
   end
   local best = bestFor()
@@ -365,7 +398,7 @@ local function bestChatLine()
   local label = (G().houseLabel() or ""):gsub(" %(.-%)$", "")
   local age = G().priceAgeDays and G().priceAgeDays()
   local old = age and age > 3 and (" |cffe0a060Prices are " .. age .. " days old: update Margin Tools in CurseForge.|r") or ""
-  say("today's best at " .. label .. ": " .. table.concat(bits, " · ") .. ". |cffd6b26a/margin|r for more." .. old)
+  say("today's best at " .. label .. ": " .. table.concat(bits, " · ") .. (". " .. MarginUI.S.gold .. "/margin|r for more.") .. old)
 end
 
 local loginEv = CreateFrame("Frame")
@@ -514,14 +547,38 @@ end
 
 local function refreshHelp(t)
   local d, g = sdb(), gdb()
-  local items = 0
-  if d and d.items then for _ in pairs(d.items) do items = items + 1 end end
   local scanned = d and d.scanned and date("%d %b", d.scanned) or "never"
-  setLines(t, {
-    string.format("Last scan: %s · %d items", scanned, items),
-    string.format("%d nodes · %d dungeon runs saved", g and #g.nodes or 0, g and #g.runs or 0),
-    GREYC .. "Upload your file at " .. (MARGIN_SITE or "margintools.app") .. "/upload|r",
-  })
+  setT(t.text, string.format("scan %s \194\183 %d nodes \194\183 %d runs saved", scanned, g and #g.nodes or 0, g and #g.runs or 0))
+end
+
+local function refreshCooldowns(t)
+  local CDm = MarginCooldowns
+  local list = CDm and CDm.list and CDm.list() or {}
+  local chars = {}
+  for _, c in ipairs(list) do chars[c.char] = true end
+  local n = 0
+  for _ in pairs(chars) do n = n + 1 end
+  t.note:SetText(n > 0 and (n .. (n == 1 and " character" or " characters")) or "")
+  if #list == 0 then
+    setLines(t, { "No cooldowns seen yet.", GREYC .. "Mooncloth, transmutes, the Salt Shaker and the like|r",
+      GREYC .. "show here once each crafter logs in.|r" })
+    for i = 1, CD_ROWS do t.right[i]:SetText("") end
+    return
+  end
+  local now = time()
+  for i = 1, CD_ROWS do
+    local c = list[i]
+    if i == CD_ROWS and #list > CD_ROWS then
+      setT(t.lines[i], GREYC .. "+" .. (#list - CD_ROWS + 1) .. " more \194\183 /margin cd|r")
+      setT(t.right[i], "")
+    elseif c then
+      setT(t.lines[i], c.name .. GREYC .. " \194\183 " .. c.char .. "|r")
+      setT(t.right[i], c.ready and (GREENC .. "Ready|r") or (GREYC .. "in " .. CDm.left(c.readyAt - now) .. "|r"))
+    else
+      setT(t.lines[i], "")
+      setT(t.right[i], "")
+    end
+  end
 end
 
 local function ago(at)
@@ -585,6 +642,7 @@ local function fullRefresh()
     refreshRuns(tiles.runs)
     refreshShop(tiles.shop)
     refreshHelp(tiles.help)
+    refreshCooldowns(tiles.cds)
     refreshAuctions(tiles.auctions)
   end)
   if not ok and d and d.debug then say("home screen: " .. tostring(err)) end
@@ -596,7 +654,7 @@ end
 -- ---------------------------------------------------------------- the panel
 local function build()
   local f = CreateFrame("Frame", "MarginToolsHome", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  f:SetSize(W, TOP + 3 * (TILE_H + PAD) + PAD + 10)   -- +10: room for the resize grip
+  f:SetSize(W, TOP + 3 * (TILE_H + PAD) + BAR_H + PAD + 10)   -- the Help Margin bar, +10: room for the resize grip
   f:SetPoint("CENTER", 0, 60)
   f:SetFrameStrata("DIALOG")
   f:SetClampedToScreen(true)
@@ -605,7 +663,7 @@ local function build()
   f:RegisterForDrag("LeftButton")
   f:SetScript("OnDragStart", f.StartMoving)
   f:SetScript("OnDragStop", f.StopMovingOrSizing)
-  backdrop(f, { 0.055, 0.082, 0.137, 0.97 }, { GOLD[1], GOLD[2], GOLD[3], 0.95 })
+  backdrop(f, { MarginUI.C.navy[1], MarginUI.C.navy[2], MarginUI.C.navy[3], 0.97 }, { GOLD[1], GOLD[2], GOLD[3], 0.95 })
   f.title = fontString(f, "GameFontNormalLarge")
   titleFont(f.title, 16)
   f.title:SetPoint("TOPLEFT", 12, -12)
@@ -614,7 +672,7 @@ local function build()
   f.close:SetPoint("TOPRIGHT", -8, -10)
   -- Settings live behind this button (the settings window opens beside the home screen).
   f.cog = button(f, "|TInterface\\Buttons\\UI-OptionsButton:12:12:0:0|t Settings", function()
-    if MarginSettings then MarginSettings.open(f) end
+    if MarginSettings then MarginSettings.toggle(f) end   -- a second click closes it
   end)
   f.cog:SetPoint("RIGHT", f.close, "LEFT", -8, 0)
   f.date = fontString(f, "GameFontHighlightSmall", 11)
@@ -626,7 +684,7 @@ local function build()
   f.chip:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
     GameTooltip:SetText("Your auction house")
-    GameTooltip:AddLine("Margin Tools prices everything at this house. Click to change it.", 0.61, 0.64, 0.72, true)
+    GameTooltip:AddLine("Margin Tools prices everything at this house. Click to change it.", MarginUI.C.grey[1], MarginUI.C.grey[2], MarginUI.C.grey[3], true)
     GameTooltip:Show()
   end)
   f.chip:HookScript("OnLeave", function() GameTooltip:Hide() end)
@@ -640,7 +698,7 @@ local function build()
   tiles = {
     best = buildBest(f),
     gold = buildGold(f), routes = buildRoutes(f), runs = buildRuns(f),
-    shop = buildShop(f), help = buildHelp(f), auctions = buildAuctions(f),
+    shop = buildShop(f), help = buildHelp(f), auctions = buildAuctions(f), cds = buildCooldowns(f),
   }
   local elapsed, full = 0, 0
   f:SetScript("OnUpdate", function(_, dt)
@@ -716,7 +774,7 @@ local function showCode(all)
     f:SetScript("OnDragStart", f.StartMoving)
     f:SetScript("OnDragStop", f.StopMovingOrSizing)
     if MarginUI then MarginUI.place(f, "upload") end
-    backdrop(f, { 0.055, 0.082, 0.137, 0.97 }, { GOLD[1], GOLD[2], GOLD[3], 0.95 })
+    backdrop(f, { MarginUI.C.navy[1], MarginUI.C.navy[2], MarginUI.C.navy[3], 0.97 }, { GOLD[1], GOLD[2], GOLD[3], 0.95 })
     f.title = fontString(f, "GameFontNormalSmall")
     titleFont(f.title, 11)
     f.title:SetPoint("TOPLEFT", 10, -9)
@@ -735,6 +793,13 @@ local function showCode(all)
     f.box:SetScript("OnTextChanged", function(b, user) if user then b:SetText(f.code or "") b:HighlightText() end end)
     f.box:SetScript("OnEditFocusGained", function(b) b:HighlightText() end)
     f.box:SetScript("OnMouseUp", function(b) b:SetFocus() b:HighlightText() end)
+    -- Addons can't use the clipboard themselves, so Ctrl+C is yours; this just says it worked.
+    f.box:HookScript("OnKeyDown", function(b, key)
+      if (key == "C" or key == "c") and IsControlKeyDown and IsControlKeyDown() and (f.code or "") ~= "" then
+        f.copied = true
+        f.text:SetText(GREENC .. "Copied.|r Now paste it at " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "/upload|r under Quick upload.")
+      end
+    end)
     f.all = button(f, "Include all saved spots", function() showCode(true) end)
     f.all:SetPoint("BOTTOMLEFT", 12, 12)
     f.hint = fontString(f, "GameFontHighlightSmall", 10, GREY)

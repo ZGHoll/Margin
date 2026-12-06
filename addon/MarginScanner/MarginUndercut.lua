@@ -228,7 +228,7 @@ function MU.command(rest)
   if not d then return end
   local a = ((rest or ""):match("^(%S*)") or ""):lower()
   if a == "on" then d.undercut = nil elseif a == "off" then d.undercut = false end
-  DEFAULT_CHAT_FRAME:AddMessage("|cffd6b26aMargin Tools|r: undercut check on the Auctions tab is " ..
+  DEFAULT_CHAT_FRAME:AddMessage((MarginUI.S.gold .. "Margin Tools|r: undercut check on the Auctions tab is ") ..
     (d.undercut == false and "OFF" or "ON") .. ". /margin undercut on|off")
   redraw()
 end

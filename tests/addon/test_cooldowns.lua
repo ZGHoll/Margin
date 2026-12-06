@@ -1,0 +1,55 @@
+-- Profession cooldowns: read from the game, saved per character as a clock time, shown for every character,
+-- one toast and chat line when one comes back (yours or an alt's), and the home screen tile.
+dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
+local CD = MarginCooldowns
+local d = MarginGold.db()
+-- this character knows Mooncloth, used 1 hour into a 4-day cooldown
+KNOWN = { [18560] = true }
+IsPlayerSpell = function(id) return KNOWN[id] == true end
+local CDS = { [18560] = { GT - 3600, 4 * 86400 } }
+GetSpellCooldown = function(id) local c = CDS[id] if c then return c[1], c[2], 1 end return 0, 0, 1 end
+CD.scan()
+local me = d.cds["Suln-"]
+check("Mooncloth saved with a clock time", me and me.mooncloth and me.mooncloth.readyAt == NOW + 4 * 86400 - 3600, me and me.mooncloth and me.mooncloth.readyAt)
+check("unknown spells not listed", me.transmute == nil)
+-- an alt's transmute, saved earlier, came back 5 minutes ago
+d.cds["Zachalt-"] = { transmute = { name = "Transmute", readyAt = NOW - 300 } }
+local list = CD.list()
+check("ready ones first", list[1].name == "Transmute" and list[1].ready and list[1].char == "Zachalt", list[1].name)
+check("then the rest, with time left", list[2].name == "Mooncloth" and not list[2].ready)
+check("time left reads well", CD.left(4 * 86400 - 3600) == "3d 23h", CD.left(4 * 86400 - 3600))
+CHAT = {}
+CD.check()
+check("toast shown for the alt's cooldown", MarginToolsCooldownToast and MarginToolsCooldownToast.shown and
+  tostring(MarginToolsCooldownToast.text.text):find("Transmute") ~= nil, MarginToolsCooldownToast and MarginToolsCooldownToast.text.text)
+check("chat line too", lastChat():find("Transmute") and lastChat():find("Zachalt"), lastChat())
+CHAT = {}
+MarginToolsCooldownToast:Hide()
+CD.check()
+check("said once, not again", #CHAT == 0 and not MarginToolsCooldownToast.shown, #CHAT)
+-- Mooncloth comes back mid-session
+NOW = NOW + 4 * 86400
+CD.check()
+check("mid-session: toast when it comes back", tostring(MarginToolsCooldownToast.text.text):find("Mooncloth") ~= nil, MarginToolsCooldownToast.text.text)
+-- alerts off: no toast
+d.cds["Zachalt-"].transmute.readyAt = NOW - 10
+MarginToolsCooldownToast:Hide()
+MarginGold.command("cd", "off")
+CD.check()
+check("alerts off: no toast", not MarginToolsCooldownToast.shown)
+MarginGold.command("cd", "on")
+-- the profession window lists a cooldown Margin didn't know about (classic API)
+GetNumTradeSkills = function() return 1 end
+GetTradeSkillInfo = function() return "Gnomish Battle Goggles", "optimal" end
+GetTradeSkillCooldown = function() return 7200 end
+CD.scanProfession()
+check("other crafting cooldowns found in the profession window", d.cds["Suln-"]["r:Gnomish Battle Goggles"] ~= nil)
+-- home screen: the tile and the Help Margin bar
+MarginHome.toggle()
+MarginHome.refresh()
+local T = MarginHome.tiles()
+check("cooldowns tile lists them", tostring(T.cds.lines[1].text):find("Mooncloth") ~= nil or tostring(T.cds.lines[1].text):find("Transmute") ~= nil, T.cds.lines[1].text)
+check("ready shown on the right", tostring(T.cds.right[1].text):find("Ready") ~= nil, T.cds.right[1].text)
+check("characters counted", T.cds.note.text == "2 characters", T.cds.note.text)
+check("Help Margin is a bar with the scan date", tostring(T.help.text.text):find("scan") ~= nil, T.help.text.text)
+done()

@@ -8,6 +8,7 @@ local MS = {}
 MarginShop = MS
 
 local GOLDC, GREYC = "|cffd6b26a", "|cff9d9d9d"
+MarginUI.onTheme(function(S) GOLDC = S.gold end)   -- colour theme
 local function say(t) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. t) end
 local function db() return MarginGold and MarginGold.db and MarginGold.db() end
 
@@ -426,15 +427,15 @@ local function build()
   if MarginUI then MarginUI.place(f, "paste") end
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    f:SetBackdropColor(0.055, 0.082, 0.137, 0.97)
-    f:SetBackdropBorderColor(0.84, 0.70, 0.42, 0.9)
+    f:SetBackdropColor(MarginUI.rgb("navy", 0.97))
+    f:SetBackdropBorderColor(MarginUI.rgb("gold", 0.9))
   end
   if MarginUI then MarginUI.round(f, 6) end
   f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 11, "") end
   f.title:SetPoint("TOPLEFT", 10, -8)
-  f.title:SetTextColor(0.84, 0.70, 0.42)
-  f.title:SetText("MARGIN TOOLS  |cff9ba2b8\194\183 SHOPPING LIST|r")
+  f.title:SetTextColor(MarginUI.rgb("gold"))
+  f.title:SetText(("MARGIN TOOLS  " .. MarginUI.S.grey .. "\194\183 SHOPPING LIST|r"))
   MarginUI.close(f)
   f.help = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   f.help:SetPoint("TOPLEFT", 10, -28)

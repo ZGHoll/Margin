@@ -4,10 +4,10 @@
 MarginSettings = MarginSettings or {}
 local MS = MarginSettings
 
-local GOLD = { 0.84, 0.70, 0.42 }
-local GREY = { 0.61, 0.64, 0.72 }
-local NAVY = { 0.055, 0.082, 0.137 }
-local LINE = { 0.17, 0.23, 0.36 }
+local GOLD = MarginUI.C.gold
+local GREY = MarginUI.C.grey
+local NAVY = MarginUI.C.navy
+local LINE = MarginUI.C.line
 local W, PAD = 316, 14
 
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
@@ -23,6 +23,9 @@ MS.GROUPS = {
     { kind = "switch", label = "Normal price on items", hint = "With Solid, Fair or Rough",
       get = function(d) return d.priceTip ~= false end,
       set = function(d, v) d.priceTip = onOrFalse(v) end },
+    { kind = "switch", label = "Counts on your characters", hint = "How many each character has, bags and bank",
+      get = function(d) return d.altCounts ~= false end,
+      set = function(d, v) d.altCounts = onOrFalse(v) if not v then d.inv = nil elseif MarginBags then quiet(MarginBags.scanBags) end end },
     { kind = "chips", label = "Disenchant value", options = { { "off", "Off" }, { "line", "One line" }, { "full", "Full" } },
       get = function(d) return d.deTooltip == false and "off" or (d.deFull and "full" or "line") end,
       set = function(d, v) d.deTooltip = onOrFalse(v ~= "off") d.deFull = v == "full" or nil end },
@@ -51,6 +54,9 @@ MS.GROUPS = {
         d.craftNext = onOrFalse(v)
         for _, w in ipairs({ "modern", "trade", "craft" }) do quiet(MarginProfession and MarginProfession.refreshReady, w) end
       end },
+    { kind = "switch", label = "Cooldown alerts", hint = "A toast when one is ready, on any of your characters",
+      get = function(d) return d.cdAlerts ~= false end,
+      set = function(d, v) d.cdAlerts = onOrFalse(v) end },
   } },
   { "ROUTES AND GATHERING", {
     { kind = "switch", label = "Floating route arrow",
@@ -80,6 +86,16 @@ MS.GROUPS = {
       end },
   } },
   { "GENERAL", {
+    { kind = "chips", label = "Theme", hint = "Applies after /reload", options = { { "margin", "Margin" }, { "graphite", "Graphite" } },
+      get = function(d) return d.theme == "graphite" and "graphite" or "margin" end,
+      set = function(d, v)
+        d.theme = v ~= "margin" and v or nil
+        if MarginUI and MarginUI.themeName() ~= v then
+          MarginUI.reloadPrompt(string.upper((MarginUI.THEMES[v] or {}).name or v) .. " THEME", "Reload your interface to see it.")
+        elseif MarginUI then
+          MarginUI.reloadPromptHide()
+        end
+      end },
     { kind = "switch", label = "Minimap button",
       get = function(d) return d.minimap ~= false end,
       set = function(d, v) d.minimap = v quiet(MarginMinimap and MarginMinimap.refresh) end },
@@ -122,10 +138,10 @@ local function makeSwitch(parent)
   b.bg:SetAllPoints()
   b.knob = tex(b, NAVY, 1, "ARTWORK")
   b.knob:SetSize(12, 12)
-  b.round = MarginUI and MarginUI.roundTexture(b.bg, 4, GOLD[1], GOLD[2], GOLD[3], 1) and MarginUI.roundTexture(b.knob, 4, NAVY[1], NAVY[2], NAVY[3], 1)
+  b.round = MarginUI and MarginUI.roundTexture(b.bg, 4, MarginUI.rgb("switchOn", 1)) and MarginUI.roundTexture(b.knob, 4, NAVY[1], NAVY[2], NAVY[3], 1)
   if MarginUI then MarginUI.pad(b, 4) MarginUI.press(b, nil, b.bg) end
   function b:Show_(on)
-    local c, k = on and GOLD or LINE, on and NAVY or GREY
+    local c, k = on and MarginUI.C.switchOn or LINE, on and NAVY or GREY   -- switchOn: brighter than gray text in Graphite
     if self.round then   -- rounded textures are tinted, not recoloured
       self.bg:SetVertexColor(c[1], c[2], c[3], 1)
       self.knob:SetVertexColor(k[1], k[2], k[3], 1)
@@ -336,7 +352,7 @@ function MS.refresh()
       r.ctl:Show_(v)
     end
   end
-  win.house:SetText("Auction house: |cffd6b26a" .. houseText() .. "|r")
+  win.house:SetText(("Auction house: " .. MarginUI.S.gold) .. houseText() .. "|r")
   if MarginHome and MarginHome.refresh then quiet(MarginHome.refresh) end
 end
 
@@ -355,8 +371,8 @@ function MS.open(anchor)
 end
 
 function MS.prebuild() if not gdb() then return end win = win or build() win:Hide() end
-function MS.toggle()
-  if win and win:IsShown() then win:Hide() else MS.open() end
+function MS.toggle(anchor)
+  if win and win:IsShown() then win:Hide() else MS.open(anchor) end
 end
 
 -- The game's Options > AddOns list: a small page with a button that opens this window.

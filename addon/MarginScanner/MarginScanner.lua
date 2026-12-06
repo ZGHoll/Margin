@@ -24,7 +24,7 @@ local newCount, lastProgress, lastAnswerAt, skipped = 0, 0, 0, 0
 local quiet = false   -- automatic scans after a patch only report when they finish
 
 local function say(msg)
-  DEFAULT_CHAT_FRAME:AddMessage("|cffd6b26aMargin Tools|r: " .. msg)
+  DEFAULT_CHAT_FRAME:AddMessage((MarginUI.S.gold .. "Margin Tools|r: ") .. msg)
 end
 
 local function setupDB()
@@ -146,7 +146,7 @@ local function recipeStep()
     recipeRunning = false
     local skills = 0
     for _ in pairs(MarginScannerDB.skills) do skills = skills + 1 end
-    say(string.format("recipe items read: skill levels found for %d of %d%s. %d recipe skill levels saved in total. Type |cffd6b26a/reload|r to save them.",
+    say(string.format(("recipe items read: skill levels found for %d of %d%s. %d recipe skill levels saved in total. Type " .. MarginUI.S.gold .. "/reload|r to save them."),
       recipeStats.found, recipeStats.total,
       recipeStats.pending > 0 and string.format(" (%d still loading; run /margin recipes again to retry them)", recipeStats.pending) or "",
       skills))
@@ -208,9 +208,9 @@ local function recordTrainer()
     end
   end
   if profession then
-    say(string.format("recorded %d %s recipes from this trainer. Type |cffd6b26a/reload|r later to save them.", saved, profession))
+    say(string.format(("recorded %d %s recipes from this trainer. Type " .. MarginUI.S.gold .. "/reload|r later to save them."), saved, profession))
   elseif MarginScannerDB.debug then
-    say(string.format("debug: this trainer lists %d entries, none with a profession skill requirement. Type |cffd6b26a/margin trainer|r for details.", GetNumTrainerServices() or 0))
+    say(string.format(("debug: this trainer lists %d entries, none with a profession skill requirement. Type " .. MarginUI.S.gold .. "/margin trainer|r for details."), GetNumTrainerServices() or 0))
   end
 end
 
@@ -384,7 +384,7 @@ local function finish(reason)
   if #recipeQueue > 0 then
     startRecipePass(false)   -- it says when to /reload once the recipe items are read
   else
-    say("Now type |cffd6b26a/reload|r (or log out) so WoW writes the file, then upload it to Margin.")
+    say(("Now type " .. MarginUI.S.gold .. "/reload|r (or log out) so WoW writes the file, then upload it to Margin."))
   end
 end
 
@@ -444,44 +444,38 @@ local function readTrainerSoon()
   end)
 end
 
--- ---- welcome window: what the addon does, how and why. Shown at login once per version, or with /margin about.
-local WELCOME_VERSION = "1.4.3"
-local GOLD = "|cffd6b26a"
-local WELCOME_TEXT = table.concat({
-  GOLD .. "Farm routes|r",
-  "Type /margin route for a herb or ore route through the zone you're in. A gold arrow leads you from one patch of nodes to the next, the route shows on your minimap and world map, and the gold window compares your gold per hour with the route's. No other addons needed. /margin arrow off hides the floating arrow.",
-  "",
-  GOLD .. "Gold per hour|r",
-  "A small window opens the first time you gather, skin or fish, and shows what you're earning per hour at auction prices. Pick your auction house with /margin house. Type /margin gold to show or hide it, or /margin for the home screen with everything in one place. Dungeon loot and quest rewards can count too: /margin gold dungeons on, /margin gold quests on.",
-  "",
-  GOLD .. "Node positions|r",
-  "When you gather a herb or ore node, Margin Tools notes where it was. Nothing leaves your computer unless you upload your file, and it helps Margin build routes for new zones like the Riverglades. /margin nodes off stops it.",
-  "",
-  GOLD .. "Dungeon runs|r",
-  "Each dungeon run is noted (time inside, loot, group size, level and class) so Margin can show real gold per hour for each dungeon once you upload your file. /margin runs lists yours; /margin runs class off leaves out your class.",
-  "",
-  GOLD .. "What the scanner does|r",
-  "Records each item's vendor price, item level and quality, the skill level each recipe needs, and what your disenchants give.",
-  "",
-  GOLD .. "How it works|r",
-  "- After you log in, and again after each game patch, it reads the game's own item data in the background. It takes a few minutes and you can keep playing.",
-  "- Opening a profession trainer records that trainer's recipes.",
-  "- Disenchanting notes which materials you got.",
-  "Nothing is sent anywhere: addons can't use the internet. WoW saves everything to a file when you log out or type /reload.",
-  "",
-  GOLD .. "Why it helps|r",
-  "Blizzard's web data gets some vendor prices wrong for WoW Forever. Upload your file and Margin's crafting and flip lists use real in-game numbers, for you and everyone else.",
-  "",
-  "|cff9ba2b8Your file: World of Warcraft\\_forever_\\WTF\\Account\\<account>\\SavedVariables\\MarginScanner.lua|r",
-}, "\n")
+-- ---- welcome window (1.7.0): in Margin's style and your colour theme. New players get "Get started" and what Margin
+-- does; after an update, players who've seen it before get a short "New in" list instead. Once per version, or
+-- /margin about for the full one.
+local WELCOME_VERSION = "1.7.0"
+local NEW_IN = {
+  "Themes: Graphite (black and gray) in Settings > General",
+  "Profession cooldowns on all your characters, with a ready toast",
+  "Item counts on your characters, bags and bank, on tooltips",
+  "Help Margin is a slim bar under the home screen's tiles",
+}
+local STEPS = {
+  "Open any auction house once: Margin recognizes which one is yours.",
+  "Click the Margin button on your minimap, or type /margin, for the home screen.",
+  "Upload now and then to keep Margin accurate for everyone.",
+}
+local CARDS = {
+  { "INV_Misc_Coin_01", "Prices everywhere", "Normal price on every tooltip" },
+  { "INV_Misc_Bag_08", "Auction house", "Shopping lists, undercuts, selling your bags" },
+  { "Trade_BlackSmithing", "Crafting", "Profit per craft and the best one to make" },
+  { "INV_Misc_Map_01", "Farm routes", "Herb and ore loops, gold per hour" },
+  { "INV_Misc_PocketWatch_01", "Cooldowns and alts", "Ready alerts and item counts on your alts" },
+  { "INV_Misc_Key_10", "Dungeon runs", "Real gold per hour per dungeon" },
+}
 MARGIN_TITLE_FONT = "Interface\\AddOns\\MarginScanner\\Fonts\\Cinzel-Margin.ttf"   -- Cinzel (SIL OFL), trimmed; titles only
 MARGIN_SITE = MARGIN_SITE or "margintools.app"   -- the site address, in one place (also used by MarginGold.lua)
-local UPLOAD_ADDRESS = MARGIN_SITE .. "/upload.html"
 local welcomeFrame
+local WW, WPAD = 440, 16
 
 local function buildWelcome()
+  local UI = MarginUI
   local f = CreateFrame("Frame", "MarginScannerWelcome", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  f:SetSize(480, 400)
+  f:SetSize(WW, 400)
   f:SetPoint("CENTER", 0, 60)
   f:SetFrameStrata("DIALOG")
   f:SetClampedToScreen(true)
@@ -491,69 +485,165 @@ local function buildWelcome()
   f:SetScript("OnDragStart", f.StartMoving)
   f:SetScript("OnDragStop", f.StopMovingOrSizing)
   if f.SetBackdrop then
-    f:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
-      edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Gold-Border", tile = true, tileSize = 32, edgeSize = 32,
-      insets = { left = 11, right = 12, top = 12, bottom = 11 } })
+    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    f:SetBackdropColor(UI.rgb("navy", 0.97))
+    f:SetBackdropBorderColor(UI.rgb("gold", 0.95))
   end
+  UI.round(f, 6)
+  if MarginGold and MarginGold.scale then f:SetScale(MarginGold.scale()) end
   tinsert(UISpecialFrames, "MarginScannerWelcome")  -- Esc closes it
+  UI.fade(f)
+  f.close = UI.close(f)
+  f.close:SetPoint("TOPRIGHT", -8, -8)
 
-  local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  title:SetPoint("TOP", 0, -22)
-  title:SetText("Margin Tools")
-  title:SetFont(MARGIN_TITLE_FONT, 16, "")
-  local sub = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  sub:SetPoint("TOP", title, "BOTTOM", 0, -4)
-  sub:SetText("for Margin, free gold-making tools for WoW Forever")
+  local function text(parent, size, color, template)
+    local fs = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlight")
+    local font, _, flags = fs:GetFont()
+    fs:SetFont(font, size, flags)
+    if color then fs:SetTextColor(UI.rgb(color)) end
+    return fs
+  end
+  local function head(label, y)
+    local h = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    h:SetFont(MARGIN_TITLE_FONT, 11, "")
+    h:SetTextColor(UI.rgb("gold"))
+    h:SetPoint("TOPLEFT", WPAD, y)
+    h:SetText(label)
+    return h
+  end
+  local function rule(y)
+    local l = f:CreateTexture(nil, "ARTWORK")
+    l:SetColorTexture(UI.rgb("gold", 0.3))
+    l:SetPoint("TOPLEFT", WPAD, y)
+    l:SetPoint("TOPRIGHT", -WPAD, y)
+    l:SetHeight(1)
+    return l
+  end
 
-  local body = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  body:SetPoint("TOPLEFT", 26, -64)
-  body:SetWidth(428)
-  body:SetJustifyH("LEFT")
-  body:SetJustifyV("TOP")
-  if body.SetSpacing then body:SetSpacing(2) end
-  body:SetText(WELCOME_TEXT)
+  f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  f.title:SetFont(MARGIN_TITLE_FONT, 18, "")
+  f.title:SetTextColor(UI.rgb("gold"))
+  f.title:SetPoint("TOP", 0, -16)
+  f.title:SetText("MARGIN TOOLS")
+  f.sub = text(f, 11, "grey", "GameFontHighlightSmall")
+  f.sub:SetPoint("TOP", f.title, "BOTTOM", 0, -4)
+  f.sub:SetText("Free gold-making tools for WoW Forever \194\183 " .. MARGIN_SITE)
 
-  local label = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  label:SetPoint("TOPLEFT", body, "BOTTOMLEFT", 0, -16)
-  label:SetText("Upload it at:")
-  local box = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
-  box:SetSize(200, 22)
-  box:SetPoint("LEFT", label, "RIGHT", 12, 0)
-  box:SetAutoFocus(false)
-  box:SetText(UPLOAD_ADDRESS)
-  box:SetCursorPosition(0)
-  box:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
-  box:SetScript("OnTextChanged", function(self, userInput) if userInput then self:SetText(UPLOAD_ADDRESS) self:HighlightText() end end)
-  box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
-  local hint = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  hint:SetPoint("LEFT", box, "RIGHT", 8, 0)
-  hint:SetText("click, then Ctrl+C")
+  -- full: Get started + What it does
+  f.full = {}
+  local y = -58
+  f.full[#f.full + 1] = rule(y)
+  y = y - 12
+  f.full[#f.full + 1] = head("GET STARTED", y)
+  y = y - 20
+  for i, step in ipairs(STEPS) do
+    local dot = f:CreateTexture(nil, "ARTWORK")
+    dot:SetSize(16, 16)
+    dot:SetPoint("TOPLEFT", WPAD, y + 1)
+    if not UI.roundTexture(dot, 4, UI.rgb("gold", 1)) then dot:SetColorTexture(UI.rgb("gold", 1)) end
+    local num = text(f, 10, "onGold", "GameFontNormalSmall")
+    num:SetPoint("CENTER", dot, "CENTER", 0, 0)
+    num:SetText(tostring(i))
+    local line = text(f, 12)
+    line:SetPoint("TOPLEFT", WPAD + 24, y)
+    line:SetWidth(WW - 2 * WPAD - 24)
+    line:SetJustifyH("LEFT")
+    line:SetText(step)
+    f.full[#f.full + 1], f.full[#f.full + 2], f.full[#f.full + 3] = dot, num, line
+    y = y - math.max(16, line:GetStringHeight()) - 6
+  end
+  y = y - 6
+  f.full[#f.full + 1] = rule(y)
+  y = y - 12
+  f.full[#f.full + 1] = head("WHAT IT DOES", y)
+  y = y - 20
+  local CW, CH, GAP = (WW - 2 * WPAD - 8) / 2, 52, 8   -- room for a two-line description
+  for i, c in ipairs(CARDS) do
+    local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
+    local card = CreateFrame("Frame", nil, f, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    card:SetSize(CW, CH)
+    card:SetPoint("TOPLEFT", WPAD + col * (CW + GAP), y - row * (CH + 6))
+    if card.SetBackdrop then
+      card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+      card:SetBackdropColor(1, 1, 1, 0.02)
+      card:SetBackdropBorderColor(UI.rgb("line", 1))
+    end
+    UI.round(card, 6)
+    local icon = card:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(26, 26)
+    icon:SetPoint("LEFT", 8, 0)
+    icon:SetTexture("Interface\\Icons\\" .. c[1])
+    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    local t1 = text(card, 12, "goldHi")
+    t1:SetPoint("TOPLEFT", card, "TOPLEFT", 42, -8)
+    t1:SetText(c[2])
+    local t2 = text(card, 10, "grey", "GameFontHighlightSmall")
+    t2:SetPoint("TOPLEFT", t1, "BOTTOMLEFT", 0, -3)
+    t2:SetWidth(CW - 50)
+    t2:SetJustifyH("LEFT")
+    t2:SetWordWrap(true)   -- up to two lines, never cut off
+    if t2.SetMaxLines then t2:SetMaxLines(2) end
+    t2:SetText(c[3])
+    f.full[#f.full + 1] = card
+  end
+  f.fullH = -(y - 3 * (CH + 6)) + 8
 
-  local ok = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-  ok:SetSize(120, 24)
-  ok:SetPoint("BOTTOM", 0, 20)
-  ok:SetText("Got it")
-  ok:SetScript("OnClick", function() f:Hide() end)
-  if MarginUI then MarginUI.close(f) end
+  -- after an update: New in this version
+  f.news = {}
+  local ny = -58
+  f.news[#f.news + 1] = rule(ny)
+  ny = ny - 12
+  f.news[#f.news + 1] = head("NEW IN " .. WELCOME_VERSION, ny)
+  ny = ny - 20
+  for _, item in ipairs(NEW_IN) do
+    local line = text(f, 12)
+    line:SetPoint("TOPLEFT", WPAD, ny)
+    line:SetWidth(WW - 2 * WPAD)
+    line:SetJustifyH("LEFT")
+    line:SetText(MarginUI.S.gold .. "\194\183|r " .. item)
+    f.news[#f.news + 1] = line
+    ny = ny - math.max(14, line:GetStringHeight()) - 6   -- a line that wraps pushes the next one down
+  end
+  f.newsH = -ny + 6
 
-  local foot = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  foot:SetPoint("BOTTOM", ok, "TOP", 0, 8)
-  foot:SetText("Type /margin for commands, or /margin about to see this again.")
+  f.foot = text(f, 10, "grey", "GameFontHighlightSmall")
+  f.foot:SetText("Nothing leaves your PC unless you upload it \194\183 /margin about shows this again")
+  local G = MarginAuction and MarginAuction.goldButton
+  f.open = G and G(f, "Open Margin", function()
+    f:Hide()
+    if MarginHome and MarginHome.toggle and not (MarginToolsHome and MarginToolsHome:IsShown()) then MarginHome.toggle() end
+  end) or CreateFrame("Button", nil, f)
+  f.ok = G and G(f, "Got it", function() f:Hide() end, true) or CreateFrame("Button", nil, f)
+  f.open:SetWidth(120)
+  f.ok:SetWidth(90)
 
   f:SetScript("OnHide", function()
     if MarginScannerDB then MarginScannerDB.welcomed = WELCOME_VERSION end
   end)
-  -- Fit the window to the text.
-  f:SetHeight(64 + body:GetStringHeight() + 16 + 22 + 90)
+  function f:ShowMode(full)
+    for _, r in ipairs(self.full) do if full then r:Show() else r:Hide() end end
+    for _, r in ipairs(self.news) do if full then r:Hide() else r:Show() end end
+    local h = full and self.fullH or self.newsH
+    self.foot:ClearAllPoints()
+    self.foot:SetPoint("TOP", self, "TOP", 0, -h - 6)
+    self.open:ClearAllPoints()
+    self.open:SetPoint("TOPRIGHT", self, "TOP", -4, -h - 26)
+    self.ok:ClearAllPoints()
+    self.ok:SetPoint("TOPLEFT", self, "TOP", 4, -h - 26)
+    self:SetHeight(h + 26 + 22 + 16)
+  end
   return f
 end
 
-local function showWelcome()
+-- full: the whole welcome (first time, /margin about); otherwise "New in" for players who've seen an older one.
+local function showWelcome(full)
   if InCombatLockdown and InCombatLockdown() then
-    C_Timer.After(10, showWelcome)  -- never pop up in the middle of a fight
+    C_Timer.After(10, function() showWelcome(full) end)  -- never pop up in the middle of a fight
     return
   end
   welcomeFrame = welcomeFrame or buildWelcome()
+  if full == nil then full = not (MarginScannerDB and MarginScannerDB.welcomed) end
+  welcomeFrame:ShowMode(full)
   welcomeFrame:Show()
 end
 
@@ -677,7 +767,7 @@ SlashCmdList.MARGINSCANNER = function(msg)
     startRecipePass(true)
     if not recipeRunning then say("no recipe items saved yet. Type /margin scan first.") end
   elseif cmd == "about" then
-    local ok, err = pcall(showWelcome)
+    local ok, err = pcall(showWelcome, true)
     if not ok then say("could not open the window (" .. tostring(err) .. ").") end
   elseif cmd == "debug" then
     setupDB()
@@ -726,7 +816,7 @@ SlashCmdList.MARGINSCANNER = function(msg)
     say("saved items cleared.")
   else
     -- /margin help: the everyday commands, one per line. /margin help all: the rest.
-    local C, G = "|cffd6b26a", "|cffaaa48f"
+    local C, G = (MarginUI.S.gold), (MarginUI.S.warm)
     local function line(c, what) DEFAULT_CHAT_FRAME:AddMessage("   " .. C .. c .. "|r  " .. G .. what .. "|r") end
     say("commands:")
     line("/margin", "home screen")
@@ -734,6 +824,9 @@ SlashCmdList.MARGINSCANNER = function(msg)
     line("/margin route", "farm route for this zone")
     line("/margin house", "choose your auction house")
     line("/margin settings", "all settings in one window")
+    line("/margin theme margin|graphite", "color theme (after /reload)")
+    line("/margin alts", "item counts on your characters (forget <name>, on|off)")
+    line("/margin cd", "profession cooldowns on all your characters (on|off: the ready toast)")
     line("/margin runs", "your dungeon runs")
     line("/margin ledger", "your gold this week, by where it came from")
     line("/margin list", "paste a shopping list from margintools.app")

@@ -41,7 +41,7 @@ SELL_PRICE = 0
 fireAll("BAG_UPDATE_DELAYED")   -- the game says the bags changed (the panel only rescans them then)
 MarginAuction.refresh()
 check("bags section shows on the Sell tab", PANEL.bags.shown)
-check("counts what's worth posting", tostring(PANEL.bags.label.text):find("2 WORTH POSTING") ~= nil, PANEL.bags.label.text)
+check("counts what's worth posting", tostring(PANEL.bags.label.text):find("2 TO POST") ~= nil and tostring(PANEL.bags.note.text):find("^about") ~= nil, PANEL.bags.label.text)
 check("soulbound left out", not tostring(PANEL.bags.body.text):find("2447"))
 check("cheap lot marked", tostring(PANEL.bags.body.text):find("skip?", 1, true) ~= nil, PANEL.bags.body.text)
 check("most valuable first", MarginAuction.bags.current and MarginAuction.bags.current.id == 10620)

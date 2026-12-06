@@ -19,6 +19,7 @@ local ITEM_ROWS = 8
 local TITLE_FONT = MARGIN_TITLE_FONT   -- trimmed Cinzel (Fonts/), titles and labels only
 
 local GOLDC = "|cffd6b26a"
+MarginUI.onTheme(function(S) GOLDC = S.gold end)   -- colour theme
 local GetInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 local GetInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
 local GetIcon = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
@@ -61,7 +62,7 @@ MT.setup = setup
 
 local function test(msg)
   if not (db and db.test) then return end
-  say("|cff9ba2b8test:|r " .. msg)
+  say((MarginUI.S.grey .. "test:|r ") .. msg)
   db.testlog = db.testlog or {}
   table.insert(db.testlog, date("%H:%M:%S ") .. msg:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
   while #db.testlog > 60 do table.remove(db.testlog, 1) end
@@ -170,10 +171,10 @@ local function coins(copper, short)
   copper = math.floor(copper or 0)
   local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
   local parts = {}
-  if g > 0 then parts[#parts + 1] = g .. "|cffd6b26ag|r" end
-  if s > 0 and g < 1000 and not (short and g >= 100) then parts[#parts + 1] = s .. "|cffc7c7cfs|r" end
+  if g > 0 then parts[#parts + 1] = g .. (MarginUI.S.gold .. "g|r") end
+  if s > 0 and g < 1000 and not (short and g >= 100) then parts[#parts + 1] = s .. (MarginUI.S.soft .. "s|r") end
   if c > 0 and g < 10 and not (short and g > 0) then parts[#parts + 1] = c .. "|cffeda55fc|r" end
-  if #parts == 0 then return "0|cffc7c7cfs|r" end
+  if #parts == 0 then return ("0" .. MarginUI.S.soft .. "s|r") end
   return table.concat(parts, " ")
 end
 MT.coins = coins
@@ -289,8 +290,8 @@ local function promptButton(parent, label, width, choice)
   b:SetSize(width, 20)
   if b.SetBackdrop then
     b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    b:SetBackdropColor(0.10, 0.14, 0.22, 1)
-    b:SetBackdropBorderColor(0.84, 0.70, 0.42, 0.6)
+    b:SetBackdropColor(MarginUI.rgb("btn", 1))
+    b:SetBackdropBorderColor(MarginUI.rgb("gold", 0.6))
   end
   if MarginUI then MarginUI.round(b, 4) end
   local fs = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -309,13 +310,13 @@ local function buildAsk()
   if p then f:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else f:SetPoint("TOPRIGHT", -220, -200) end
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    f:SetBackdropColor(0.055, 0.082, 0.137, 0.96)
-    f:SetBackdropBorderColor(0.84, 0.70, 0.42, 0.9)
+    f:SetBackdropColor(MarginUI.rgb("navy", 0.96))
+    f:SetBackdropBorderColor(MarginUI.rgb("gold", 0.9))
   end
   if MarginUI then MarginUI.round(f, 6) end
   local t = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   if TITLE_FONT then t:SetFont(TITLE_FONT, 13, "") end
-  t:SetTextColor(0.84, 0.70, 0.42)
+  t:SetTextColor(MarginUI.rgb("gold"))
   t:SetPoint("TOP", 0, -9)
   t:SetText("Track gold per hour?")
   local start = promptButton(f, "Start", 70, "start")
@@ -529,8 +530,6 @@ local function onLootOpen()
 end
 
 -- ---------------------------------------------------------------- the window
-local NAVY = { 0.055, 0.082, 0.137, 0.96 }
-local EDGE = { 0.84, 0.70, 0.42, 0.9 }
 
 local function text(parent, template, size, r, g, b)
   local fs = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlight")
@@ -548,14 +547,14 @@ local function smallButton(parent, label, tipText, onClick)
   b.label = text(b, "GameFontNormalSmall")
   b.label:SetPoint("CENTER")
   b.label:SetText(label)
-  b.label:SetTextColor(0.84, 0.70, 0.42)
+  b.label:SetTextColor(MarginUI.rgb("gold"))
   b:SetScript("OnEnter", function(self)
     self.label:SetTextColor(1, 1, 1)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:SetText(tipText)
     GameTooltip:Show()
   end)
-  b:SetScript("OnLeave", function(self) self.label:SetTextColor(0.84, 0.70, 0.42) GameTooltip:Hide() end)
+  b:SetScript("OnLeave", function(self) self.label:SetTextColor(MarginUI.rgb("gold")) GameTooltip:Hide() end)
   b:SetScript("OnClick", onClick)
   if MarginUI then MarginUI.press(b, b.label) MarginUI.pad(b, 5) end
   return b
@@ -566,8 +565,8 @@ local function textButton(parent, label, width, onClick)
   b:SetSize(width, 18)
   if b.SetBackdrop then
     b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    b:SetBackdropColor(0.10, 0.14, 0.22, 1)
-    b:SetBackdropBorderColor(0.84, 0.70, 0.42, 0.6)
+    b:SetBackdropColor(MarginUI.rgb("btn", 1))
+    b:SetBackdropBorderColor(MarginUI.rgb("gold", 0.6))
   end
   if MarginUI then MarginUI.round(b, 4) end
   b.label = text(b, "GameFontNormalSmall")
@@ -607,7 +606,7 @@ local function sizeGrip(f, pinned)
   g:SetScript("OnEnter", function()
     GameTooltip:SetOwner(g, "ANCHOR_RIGHT")
     GameTooltip:SetText("Drag to resize")
-    GameTooltip:AddLine(string.format("Size %d%% (also /margin size)", math.floor(MT.scale() * 100 + 0.5)), 0.61, 0.64, 0.72)
+    GameTooltip:AddLine(string.format("Size %d%% (also /margin size)", math.floor(MT.scale() * 100 + 0.5)), MarginUI.rgb("grey"))
     GameTooltip:Show()
   end)
   g:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -632,16 +631,16 @@ local function buildWindow()
   if p then f:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else f:SetPoint("TOPRIGHT", -220, -200) end
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    f:SetBackdropColor(unpack(NAVY))
-    f:SetBackdropBorderColor(unpack(EDGE))
+    f:SetBackdropColor(MarginUI.rgb("navy", 0.96))
+    f:SetBackdropBorderColor(MarginUI.rgb("gold", 0.9))
   end
   if MarginUI then MarginUI.round(f, 6) end
 
   f.title = text(f, "GameFontNormalSmall")
   if TITLE_FONT then f.title:SetFont(TITLE_FONT, 11, "") end
   f.title:SetPoint("TOPLEFT", 9, -7)
-  f.title:SetText("MARGIN TOOLS  |cff9ba2b8· GOLD|r")
-  f.title:SetTextColor(0.84, 0.70, 0.42)
+  f.title:SetText(("MARGIN TOOLS  " .. MarginUI.S.grey .. "· GOLD|r"))
+  f.title:SetTextColor(MarginUI.rgb("gold"))
 
   f.close = smallButton(f, "x", "Hide (comes back next session; /margin gold)", function() f:Hide() end)
   f.close:SetPoint("TOPRIGHT", -4, -3)
@@ -655,10 +654,10 @@ local function buildWindow()
 
   f.rate = text(f, "GameFontNormalLarge", 18, 0.42, 0.85, 0.47)
   f.rate:SetPoint("TOPLEFT", 9, -24)
-  f.rateLabel = text(f, "GameFontHighlightSmall", nil, 0.61, 0.64, 0.72)
+  f.rateLabel = text(f, "GameFontHighlightSmall", nil, MarginUI.rgb("grey"))
   f.rateLabel:SetPoint("BOTTOMLEFT", f.rate, "BOTTOMRIGHT", 5, 2)
   f.rateLabel:SetText("per hour")
-  f.where = text(f, "GameFontHighlightSmall", nil, 0.61, 0.64, 0.72)
+  f.where = text(f, "GameFontHighlightSmall", nil, MarginUI.rgb("grey"))
   f.where:SetPoint("TOPRIGHT", -9, -28)
   f.where:SetJustifyH("RIGHT")
   f.age = text(f, "GameFontHighlightSmall", nil, 0.88, 0.63, 0.38)   -- "Prices are 5 days old" (own line, when shown)
@@ -676,11 +675,11 @@ local function buildWindow()
   f.detail:SetHeight(10)
   local d = f.detail
   d.line = d:CreateTexture(nil, "ARTWORK")
-  d.line:SetColorTexture(0.84, 0.70, 0.42, 0.35)
+  d.line:SetColorTexture(MarginUI.rgb("gold", 0.35))
   d.line:SetPoint("TOPLEFT", 8, 0)
   d.line:SetPoint("TOPRIGHT", -8, 0)
   d.line:SetHeight(1)
-  d.sources = text(d, "GameFontHighlightSmall", nil, 0.61, 0.64, 0.72)
+  d.sources = text(d, "GameFontHighlightSmall", nil, MarginUI.rgb("grey"))
   d.sources:SetPoint("TOPLEFT", 9, -6)
   d.sources:SetWidth(252)
   d.sources:SetJustifyH("LEFT")
@@ -698,7 +697,7 @@ local function buildWindow()
     r.name:SetWidth(108)
     r.name:SetJustifyH("LEFT")
     r.name:SetWordWrap(false)
-    r.qty = text(r, "GameFontHighlightSmall", nil, 0.61, 0.64, 0.72)
+    r.qty = text(r, "GameFontHighlightSmall", nil, MarginUI.rgb("grey"))
     r.qty:SetPoint("LEFT", r.name, "RIGHT", 2, 0)
     r.qty:SetWidth(32)
     r.qty:SetJustifyH("RIGHT")
@@ -995,6 +994,23 @@ function MT.command(cmd, rest)
     return true
   end
   if cmd == "settings" or cmd == "options" or cmd == "config" then setup() if MarginSettings then MarginSettings.toggle() end return true end
+  if cmd == "cd" or cmd == "cooldowns" then setup() if MarginCooldowns then MarginCooldowns.command(rest) end return true end
+  if cmd == "alts" then setup() if MarginBags then MarginBags.command(rest) end return true end
+  if cmd == "theme" then
+    setup()
+    local want = ((rest or ""):match("^(%S*)") or ""):lower()
+    if MarginUI and MarginUI.THEMES[want] then
+      db.theme = want ~= "margin" and want or nil
+      if MarginUI.themeName() ~= want then
+        MarginUI.reloadPrompt(string.upper(MarginUI.THEMES[want].name) .. " THEME", "Reload your interface to see it.")
+      else
+        say(MarginUI.THEMES[want].name .. " is already your theme.")
+      end
+    else
+      say("theme: " .. ((MarginUI and MarginUI.THEMES[MarginUI.themeName()] or {}).name or "Margin") .. ". /margin theme margin|graphite")
+    end
+    return true
+  end
   if cmd == "sparkle" then setup() if MarginSparkle then MarginSparkle.command(rest) end return true end
   if cmd == "prof" or cmd == "profession" then setup() if MarginProfession then MarginProfession.command(rest) end return true end
   if cmd == "upload" or cmd == "code" then setup() if MarginHome and MarginHome.uploadCode then MarginHome.uploadCode(rest == "all") end return true end

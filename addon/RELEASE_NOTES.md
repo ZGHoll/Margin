@@ -1,3 +1,11 @@
+## Margin Tools 1.7.0
+
+- **Themes.** Prefer black and gray to navy and gold? Settings > General > Theme: **Graphite** (or `/margin theme graphite`), then `/reload`. Every Margin window changes; profit and loss stay green and red, item qualities keep their colors, and the sparkle on herb and ore nodes stays gold. margintools.app has the same Graphite look (the Theme button at the top).
+- **Profession cooldowns.** Mooncloth, transmutes, the Salt Shaker and any other crafting cooldown, for all your characters, on the home screen (ready first, then how long). When one comes back, yours or an alt's, a small toast and a chat line say so, once. Margin reads each cooldown from the game when that character logs in, so log in on each crafter once. Settings > Professions > Cooldown alerts, `/margin cd`.
+- A new welcome window in Margin's style (and your theme): what Margin does and how to start for new players, and a short "New in" list after updates. `/margin about` shows it any time.
+- Help Margin is now a slim bar under the home screen's tiles (Upload code, Scan now).
+- **Counts on your characters.** Item tooltips say how many you have across your characters: "You have 34: Suln 30 (bank 10) · Zachalt 4". Margin counts each character's bags, and their bank when you open it (log in on each once). Kept on your PC only. Settings > Tooltips, or `/margin alts` (`forget <name>`, `on|off`).
+
 ## Margin Tools 1.6.1
 
 - **Your auctions** on the home screen: how many auctions this character has listed, how many were undercut at your last look, and the gold from sales waiting in the mail, with when Margin last saw them (it can only see your auctions at the auction house and mailbox).
