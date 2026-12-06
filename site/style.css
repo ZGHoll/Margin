@@ -703,3 +703,10 @@ html, body { overflow-x: clip; }
 /* Returning visitors: the band's line under Best right now is the break; no second, starred one under it (same as every other section) */
 .hero.compact + #pickerDivider { display: none; }
 .hero.compact + #pickerDivider + .picker { margin-top: 18px; }
+
+/* Best right now: a small heading, then one row per pick */
+.best .best-l { display: block; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 4px; }
+.best .best-r { display: flex; align-items: baseline; gap: 10px; max-width: 520px; margin: 0 auto; padding: 3px 0; text-align: left; }
+.best .best-k { flex: none; width: 54px; font-size: .78rem; color: var(--muted); }
+.best .best-n { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.best .best-v { flex: none; text-align: right; }

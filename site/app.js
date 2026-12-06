@@ -3581,10 +3581,10 @@
         if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
       }
       var res = flips && flips.houses ? flipRows(flips, activeRuleset + ":" + s.house, 0, "", houseCut(s.house), data.names) : null;
-      if (res && res.now[0]) parts.push(["flip ", link(res.now[0].name, toFlips), res.now[0].profit]);
-      if (res && res.market[0]) parts.push(["market flip ", link(res.market[0].name, toFlips), res.market[0].profit]);
+      if (res && res.now[0]) parts.push(["Flip", link(res.now[0].name, toFlips), res.now[0].profit]);
+      if (res && res.market[0]) parts.push(["Market", link(res.market[0].name, toFlips), res.market[0].profit]);
       if (craft) {
-        parts.push(["craft ", link(craft.row.name, function () {
+        parts.push(["Craft", link(craft.row.name, function () {
           activeSection = "crafting";
           activeTab = "rank";
           if ($("profession").value !== craft.prof) { $("profession").value = craft.prof; fillTiers(craft.prof, ""); }
@@ -3594,13 +3594,15 @@
       }
       box.textContent = "";
       if (!parts.length) { box.hidden = true; return; }
-      box.appendChild(el("span", "Best right now: ", "best-l"));
-      parts.forEach(function (p, i) {
-        if (i) box.appendChild(el("span", "\u00b7", "sep"));
-        box.appendChild(document.createTextNode(p[0]));
-        box.appendChild(p[1]);
-        box.appendChild(document.createTextNode(" "));
-        box.appendChild(el("span", "+" + formatGold(p[2]), "pos"));
+      // One row per pick: what kind, the item, the profit lined up on the right.
+      box.appendChild(el("span", "Best right now", "best-l"));
+      parts.forEach(function (p) {
+        var row = el("span", "", "best-r");
+        row.appendChild(el("span", p[0], "best-k"));
+        p[1].className = "best-n";
+        row.appendChild(p[1]);
+        row.appendChild(el("span", "+" + formatGold(p[2]), "pos best-v"));
+        box.appendChild(row);
       });
       box.hidden = false;
     });
