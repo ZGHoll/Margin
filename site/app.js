@@ -3082,6 +3082,7 @@
     out.sort(function (a, b) { return b.value - a.value; });
     return out;
   }
+  var planOpen = null;   // the picker: open (choosing) or folded into one line; null until the first draw
   function renderPlan(s) {
     var box = $("planBody");
     var p = planPrefs();
@@ -3096,8 +3097,10 @@
         cb.type = "checkbox"; cb.checked = p.skills[prof] > 0;
         var num = document.createElement("input");
         num.type = "number"; num.min = "1"; num.max = "300"; num.value = String(p.skills[prof] || 300);
+        num.inputMode = "numeric";
         num.setAttribute("aria-label", prof + " skill");
         num.hidden = !cb.checked;
+        num.addEventListener("click", function (e) { e.preventDefault(); });   // typing a skill mustn't untick it
         function sync() {
           var q = planPrefs();
           if (cb.checked) q.skills[prof] = Math.max(1, Math.min(300, parseInt(num.value, 10) || 300)); else delete q.skills[prof];
@@ -3111,7 +3114,9 @@
         num.addEventListener("input", function () { planSoon(sync); });   // as you type, not only when you leave the box
         wrap.classList.toggle("on", cb.checked);
         wrap.appendChild(cb);
-        wrap.appendChild(document.createTextNode(" " + prof + " "));
+        var nm = el("span", prof, "pp-name");
+        nm.title = prof;
+        wrap.appendChild(nm);
         wrap.appendChild(num);
         chips.appendChild(wrap);
       });
@@ -3132,8 +3137,24 @@
       gs.addEventListener("change", function () { var q = planPrefs(); q.group = gs.value; savePlan(q); render(); });
       grp.appendChild(gs);
       row.appendChild(grp);
+      row.appendChild(button("Done", "navbtn primary plan-done", function () { planOpen = false; render(); window.scrollTo(0, 0); }));
       form.appendChild(row);
+      // folded: one line with your choices, and Edit to open the picker again
+      var sum = el("div", null, "plan-sum");
+      sum.id = "planSum";
+      form.parentNode.insertBefore(sum, form);
     }
+    var hasSkills = Object.keys(p.skills).length > 0;
+    if (planOpen === null) planOpen = !hasSkills;   // first visit: open; afterwards folded
+    var panel = form.parentNode;
+    panel.classList.toggle("folded", !planOpen);
+    var sumEl = $("planSum");
+    sumEl.textContent = "";
+    sumEl.appendChild(el("span", "You:", "plan-sum-l"));
+    var bits = Object.keys(p.skills).sort().map(function (k) { return k + " " + p.skills[k]; });
+    bits.push("level " + p.level, p.group === "group" ? "with a group" : "solo");
+    sumEl.appendChild(el("span", bits.join(" \u00b7 "), "plan-sum-t"));
+    sumEl.appendChild(button("Edit", "linkish plan-edit", function () { planOpen = true; render(); }));
     Promise.all([loadRoutes(), loadDungeons(), loadFlips(), loadVerified()]).then(function (got) {
       box.textContent = "";
       var any = Object.keys(p.skills).length > 0;

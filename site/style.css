@@ -560,12 +560,34 @@
   /* ---------- Gold plan ---------- */
   .plan-panel { max-width: 760px; margin: 22px auto 0; }
   .plan-panel .picker-label { justify-content: center; }
-  .plan-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-  .plan-prof { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line2); border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: 0.92rem; }
+  /* the picker: an even grid of chips; a ticked one shows its skill box inside it, sized so nothing overlaps */
+  .plan-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 8px; }
+  .plan-prof { display: flex; align-items: center; gap: 8px; min-width: 0; height: 42px; border: 1px solid var(--line2);
+    border-radius: 10px; padding: 0 8px 0 10px; cursor: pointer; font-size: 0.92rem; }
   .plan-prof.on { border-color: var(--gold); background: rgba(var(--gold-rgb), 0.1); }
-  .plan-prof input[type=number] { width: 58px; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--line2); background: var(--bg1); color: var(--text); font: inherit; }
-  .plan-row { display: flex; gap: 16px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+  .plan-prof input[type=checkbox] { flex: none; margin: 0; width: 16px; height: 16px; }
+  .pp-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .plan-prof input[type=number] { flex: none; width: 58px; height: 30px; box-sizing: border-box; padding: 0 6px; border-radius: 6px;
+    border: 1px solid var(--line2); background: var(--bg1); color: var(--text); font: inherit; text-align: right; }
+  .plan-row { display: flex; gap: 10px; justify-content: center; align-items: flex-end; margin-top: 12px; flex-wrap: wrap; }
   .plan-row input { width: 64px; }
+  .plan-row .field { margin: 0; }
+  .plan-done { min-height: 40px; }
+  .plan-sum { display: none; align-items: center; gap: 10px; }
+  .plan-sum-l { color: var(--muted); flex: none; }
+  .plan-sum-t { flex: 1; min-width: 0; }
+  .plan-edit { flex: none; font-size: 0.92rem; }
+  .plan-panel.folded { padding-top: 12px; padding-bottom: 12px; }
+  .plan-panel.folded .plan-sum { display: flex; }
+  .plan-panel.folded .picker-label, .plan-panel.folded #planForm { display: none; }
+  @media (max-width: 520px) {
+    .plan-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; grid-auto-flow: dense; }
+    .plan-prof.on { grid-column: 1 / -1; }   /* a ticked one takes the row: its full name and skill box side by side */
+    .plan-prof { height: 40px; font-size: 0.88rem; gap: 6px; padding: 0 6px 0 8px; }
+    .plan-prof input[type=number] { width: 52px; font-size: 16px; }   /* 16px: no zoom when tapped */
+    .plan-row .field { flex: 1; min-width: 0; }
+    .plan-row .field select { width: 100%; }
+  }
   .plan-list { display: flex; flex-direction: column; gap: 10px; max-width: 760px; margin: 18px auto 0; }
   .plan-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--panel); }
   .plan-card.top { border-color: var(--gold); }
@@ -657,3 +679,6 @@
    sideways, and it stays there. clip (not hidden) keeps the pinned section row working. */
 html, body { overflow-x: clip; }
 @media (max-width: 430px) { .topbar nav a[href="#about"] { display: none; } }
+/* the plan's skill boxes are small: no spinner arrows over the number */
+.plan-prof input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+.plan-prof input[type=number]::-webkit-inner-spin-button, .plan-prof input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
