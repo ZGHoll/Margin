@@ -163,6 +163,9 @@ jobs:
           )
           echo "Waiting $wait seconds (until about 3 minutes after Blizzard's next update)."
           sleep "$wait"
+          # Two chains alive at once (for example one started by GitHub's own timer) wake at the same second; a random
+          # pause of up to 30 seconds means one always sees the other's new run and stands down.
+          sleep $((RANDOM % 30))
           # Only stand down if a run started after this one (that run carries the chain on).
           # Older runs, such as manual ones started just before this, don't count.
           mine=$(gh run view "$THIS_RUN" --repo "$REPO" --json createdAt --jq .createdAt)
