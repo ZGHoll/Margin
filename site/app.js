@@ -2473,7 +2473,9 @@
   var NO_COINS = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, OPTION: 1, SELECT: 1, CODE: 1, TITLE: 1 };
   function coinify(root) {
     if (!root || root.nodeType !== 1 && root.nodeType !== 3) return;
-    var walker = document.createTreeWalker(root.nodeType === 3 ? root.parentNode : root, NodeFilter.SHOW_TEXT, {
+    var base = root.nodeType === 3 ? root.parentNode : root;
+    if (!base || !base.isConnected) return;   // already taken off the page (a redraw beat us to it): nothing to do
+    var walker = document.createTreeWalker(base, NodeFilter.SHOW_TEXT, {
       acceptNode: function (n) {
         for (var p = n.parentNode; p && p !== document.body; p = p.parentNode) {
           if (NO_COINS[p.nodeName] || (p.classList && (p.classList.contains("cn") || p.classList.contains("no-coins")))) return NodeFilter.FILTER_REJECT;
@@ -2485,6 +2487,7 @@
     var nodes = [];
     while (walker.nextNode()) nodes.push(walker.currentNode);
     nodes.forEach(function (n) {
+      if (!n.parentNode) return;
       var text = n.nodeValue, frag = document.createDocumentFragment(), last = 0, m;
       COIN_RE.lastIndex = 0;
       while ((m = COIN_RE.exec(text))) {
