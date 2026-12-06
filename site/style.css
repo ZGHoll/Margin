@@ -695,5 +695,5 @@ html, body { overflow-x: clip; }
 .notice.house-line .btnrow { margin: 0; flex-wrap: nowrap; }
 .notice.house-line .navbtn { padding: 6px 14px; min-height: 34px; }
 /* About lives behind the footer links */
-.foot-links { text-align: center; margin: 0 auto 14px; padding: 0 14px; line-height: 2; font-size: .95rem; color: var(--muted); }
-.foot-links a { color: var(--gold-hi); white-space: nowrap; }
+.foot-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; max-width: 100%; box-sizing: border-box; margin: 0 auto 14px; padding: 0 14px; font-size: .95rem; }
+.foot-links a { color: var(--gold-hi); white-space: nowrap; padding: 4px 0; }
