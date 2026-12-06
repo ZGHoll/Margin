@@ -1,3 +1,7 @@
+## Margin Tools 1.7.1
+
+- The upload code window takes Ctrl+X as well as Ctrl+C: the code goes to your clipboard and stays in the box.
+
 ## Margin Tools 1.7.0
 
 - **Themes.** Prefer black and gray to navy and gold? Settings > General > Theme: **Graphite** (or `/margin theme graphite`), then `/reload`. Every Margin window changes; profit and loss stay green and red, item qualities keep their colors, and the sparkle on herb and ore nodes stays gold. margintools.app has the same Graphite look (the Theme button at the top).
