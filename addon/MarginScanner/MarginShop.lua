@@ -466,7 +466,7 @@ local function build()
   f.clear = MA and MA.goldButton and MA.goldButton(f, "Clear list", function() MS.clear() say("shopping list cleared.") MS.updateBox() end, true)
   if f.clear then f.clear:SetPoint("BOTTOMRIGHT", -10, 8) end
   if MarginGold and MarginGold.scale then f:SetScale(MarginGold.scale()) end
-  tinsert(UISpecialFrames, "MarginToolsShopPaste")
+  if MarginUI and MarginUI.escapable then MarginUI.escapable(f) else tinsert(UISpecialFrames, "MarginToolsShopPaste") end
   f:Hide()
   return f
 end

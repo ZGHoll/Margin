@@ -134,6 +134,9 @@ jobs:
       - name: Use the site address from config.json
         run: python3 tools/apply_site_url.py
 
+      - name: Shrink the page scripts (smaller downloads; the repo keeps the readable versions)
+        run: sh tools/shrink_site.sh
+
       - name: Version the script links (a normal refresh then picks up new code, no Ctrl+F5)
         run: |
           v=$(git rev-parse --short HEAD)

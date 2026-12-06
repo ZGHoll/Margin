@@ -176,6 +176,7 @@ local function buildToast()
   f.close:SetScript("OnClick", dismiss)
   f:SetScript("OnMouseUp", dismiss)
   f.dismiss = dismiss
+  if MarginUI.escapable then MarginUI.escapable(f) end   -- Esc dismisses it too
   -- The pop: over 0.4 s it slides down 14 px, fades in and grows from 95% to full size, all on one ease that
   -- slows to a stop (no overshoot, so it settles without a jolt).
   local IN, OUT, DROP = 0.4, 0.5, 14

@@ -66,4 +66,29 @@ check("when it was seen", tostring(T.auctions.lines[3].text):find("10 min ago") 
 d.myAuctions[who].under, d.myAuctions[who].mail = 0, 0
 MarginHome.refresh()
 check("all checked, none undercut", tostring(T.auctions.lines[1].text):find("none undercut") ~= nil, T.auctions.lines[1].text)
+-- the search box: windows, settings, routes and your items
+local hits = MarginHome.search("gold ledger")
+check("search: Gold ledger window first", hits[1] and hits[1].name == "Gold ledger" and hits[1].kind == "Window", hits[1] and hits[1].name)
+hits = MarginHome.search("cooldown alerts")
+check("search finds settings", hits[1] and hits[1].kind == "Setting", hits[1] and hits[1].name)
+d.inv = { ["Me-Horde"] = { bags = { [2770] = 12 } } }
+MarginHome.find("copper ore")
+hits = MarginHome.search("copper ore")
+check("search finds your items", hits[1] and hits[1].kind == "Item" and hits[1].name == "Copper Ore", hits[1] and hits[1].name)
+check("/margin find opens home with the text", MarginToolsHome and MarginToolsHome:IsShown())
+CHAT = {}
+local ahf = AuctionHouseFrame
+AuctionHouseFrame = nil   -- away from the auction house: picking an item says its price
+hits[1].go()
+AuctionHouseFrame = ahf
+check("picking an item says its price and your count", tostring(CHAT[#CHAT]):find("Copper Ore", 1, true) and tostring(CHAT[#CHAT]):find("12", 1, true), CHAT[#CHAT])
+check("nothing for nonsense", #MarginHome.search("zzqqxx") == 0)
+-- which tiles
+check("six tiles by default, ledger off", MarginHome.tileOn("gold") and not MarginHome.tileOn("ledger"))
+check("a seventh tile is refused", MarginHome.setTile("ledger", true) == false and not MarginHome.tileOn("ledger"))
+MarginHome.setTile("runs", false)
+check("turn one off", not MarginHome.tileOn("runs"))
+check("then the ledger fits", MarginHome.setTile("ledger", true) and MarginHome.tileOn("ledger"))
+local T = MarginHome.tiles()
+check("hidden tile hides", not T.runs.shown and T.ledger.shown)
 done()

@@ -19,14 +19,30 @@ local function obj()
   local o = { shown = false, text = "" }
   ALLOBJS[#ALLOBJS + 1] = o
   return setmetatable(o, { __index = function(t, k)
-    if k == "Show" then return function(s) s.shown = true local sc = rawget(s, "scripts") if sc and sc.OnShow then sc.OnShow(s) end end end
-    if k == "Hide" then return function(s) s.shown = false end end
+    if k == "Show" then return function(s)
+      local was = s.shown
+      s.shown = true
+      local sc = rawget(s, "scripts") if sc and sc.OnShow then sc.OnShow(s) end
+      local h = rawget(s, "hooks") if not was and h and h.OnShow then h.OnShow(s) end
+    end end
+    if k == "Hide" then return function(s)
+      local was = s.shown
+      s.shown = false
+      if was then
+        local sc = rawget(s, "scripts") if sc and sc.OnHide then sc.OnHide(s) end
+        local h = rawget(s, "hooks") if h and h.OnHide then h.OnHide(s) end
+      end
+    end end
     if k == "IsShown" then return function(s) return s.shown end end
     if k == "SetText" then return function(s, x) s.text = x end end
     if k == "GetText" then return function(s) return s.text end end
     if k == "GetFont" then return function() return "Fonts\\FRIZQT__.TTF", 12, "" end end
     if k == "SetScript" then return function(s, n, f) local sc = rawget(s, "scripts") or {} rawset(s, "scripts", sc) sc[n] = f end end
-    if k == "HookScript" then return function(s, n, f) local h = rawget(s, "hooks") or {} rawset(s, "hooks", h) h[n] = f end end
+    if k == "HookScript" then return function(s, n, f)
+      local h = rawget(s, "hooks") or {} rawset(s, "hooks", h)
+      local prev = h[n]
+      h[n] = prev and function(...) prev(...) return f(...) end or f
+    end end
     if k == "CreateFontString" or k == "CreateTexture" then return function() return obj() end end
     if k == "GetPoint" then return function() return "TOPRIGHT", nil, "TOPRIGHT", -1, -2 end end
     if k == "GetStringHeight" then return function() return 10 end end

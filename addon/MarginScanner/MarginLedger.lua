@@ -204,7 +204,7 @@ local function build()
   f.off:SetScript("OnClick", function() LG.command("off") end)
   if MarginUI then MarginUI.press(f.off, f.off.text) MarginUI.pad(f.off, 3) end
   if MarginGold and MarginGold.scale then f:SetScale(MarginGold.scale()) end
-  if UISpecialFrames then table.insert(UISpecialFrames, "MarginToolsLedger") end   -- Esc closes it
+  if MarginUI.escapable then MarginUI.escapable(f) end   -- Esc closes it
   f:Hide()
   return f
 end

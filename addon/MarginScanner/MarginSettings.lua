@@ -115,6 +115,14 @@ MS.GROUPS = {
     { kind = "slider", label = "Window size", min = 70, max = 200, step = 10, unit = "%",
       get = function(d) return math.floor((d.scale or 1) * 100 + 0.5) end,
       set = function(_, v) quiet(MarginGold and MarginGold.setScale, v / 100) end },
+    { kind = "multi", label = "Home screen tiles", hint = "Up to six",
+      options = { { "gold", "Gold/hr" }, { "routes", "Routes" }, { "runs", "Runs" }, { "shop", "Shopping" } },
+      get = function(_, k) return MarginHome and MarginHome.tileOn and MarginHome.tileOn(k) end,
+      set = function(_, k, v) if MarginHome and MarginHome.setTile then MarginHome.setTile(k, v) end end },
+    { kind = "multi", label = " ",
+      options = { { "cds", "Cooldowns" }, { "auctions", "Auctions" }, { "ledger", "Ledger" } },
+      get = function(_, k) return MarginHome and MarginHome.tileOn and MarginHome.tileOn(k) end,
+      set = function(_, k, v) if MarginHome and MarginHome.setTile then MarginHome.setTile(k, v) end end },
     { kind = "button", label = "Panels you moved", hint = "Back beside the auction house and profession window", text = "Dock",
       run = function() if MarginUI and MarginUI.dock then MarginUI.dock() end end },
   } },
@@ -247,7 +255,7 @@ local function build()
     f:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 0.95)
   end
   if MarginUI then MarginUI.round(f, 6) end
-  if UISpecialFrames then table.insert(UISpecialFrames, "MarginToolsSettings") end   -- Escape closes it
+  if MarginUI.escapable then MarginUI.escapable(f) end   -- Esc closes it
   f.title = fs(f, nil, GOLD, "GameFontNormalSmall")
   if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 12, "") end
   f.title:SetPoint("TOPLEFT", PAD, -10)

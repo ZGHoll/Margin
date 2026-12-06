@@ -94,4 +94,15 @@ check("no sound by default", played == 0)
 d.clickSound = true
 UI.click()
 check("sound when on", played == 1)
+-- Esc: closes the Margin window opened last, one per press
+local w1, w2 = CreateFrame("Frame"), CreateFrame("Frame")
+UI.escapable(w1) UI.escapable(w2)
+w1:Show() w2:Show()
+local proxy = _G.MarginToolsEscape
+check("Esc stand-in is in the game's Esc list", proxy ~= nil and (function() for _, n in ipairs(UISpecialFrames or {}) do if n == "MarginToolsEscape" then return true end end end)())
+check("stand-in shown while a window is open", proxy and proxy:IsShown())
+proxy:Hide()
+check("first Esc closes the last-opened window only", not w2:IsShown() and w1:IsShown())
+proxy:Show() proxy:Hide()
+check("next Esc closes the other", not w1:IsShown())
 done()

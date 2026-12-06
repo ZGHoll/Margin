@@ -632,3 +632,24 @@
 @media (max-width: 760px) {
   input, select, textarea, .site-search input, .shop-drawer input, .padd input, input.qty { font-size: 16px; }
 }
+
+/* ---- loading placeholders: grey outlines of a table until a section's data arrives */
+.skeleton { border: 1px solid var(--line); border-radius: 12px; padding: 6px 14px; margin: 6px 0 16px; }
+.sk-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.sk-row:last-child { border-bottom: 0; }
+.sk-ic, .sk-bar, .sk-num { display: block; border-radius: 6px; background: var(--panel2); animation: skPulse 1.4s ease-in-out infinite; }
+.sk-ic { width: 28px; height: 28px; flex: none; }
+.sk-bar { height: 12px; flex: 1; max-width: 46%; }
+.sk-num { height: 12px; width: 70px; margin-left: auto; }
+.sk-row:nth-child(2n) .sk-bar { max-width: 34%; }
+.sk-row:nth-child(3n) .sk-bar { max-width: 40%; }
+@keyframes skPulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sk-ic, .sk-bar, .sk-num { animation: none; } }
+
+/* ---- "In game": a Margin Tools command, copied with one click */
+.gamecmd { display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 0.85rem; color: var(--muted);
+  background: none; border: 1px dashed var(--line2); border-radius: 999px; padding: 5px 12px; cursor: pointer; min-width: 0; }
+.gamecmd:hover, .gamecmd:focus-visible { border-color: var(--gold); color: var(--text); outline: none; }
+.gamecmd .gc-l { font-weight: 700; color: rgb(var(--gold-hi-rgb)); }
+.gamecmd code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.padd { flex-wrap: wrap; }

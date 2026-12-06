@@ -13,10 +13,13 @@ local GOLDC, GREYC, WHITEC, GREENC = "|cffd6b26a", "|cff9ba2b8", "|cffffffff", "
 MarginUI.onTheme(function(S) GOLDC = S.gold GREYC = S.grey end)   -- colour theme
 local W, TILE_W, TILE_H, PAD = 560, 268, 132, 8
 local BEST_H = 86                    -- the "Today's best" banner across the top
-local TOP = 44 + BEST_H + PAD        -- where the tiles start
+local SEARCH_H = 24                  -- the search box under the title (1.7.6)
+local BEST_Y = 44 + SEARCH_H + PAD   -- where the banner starts
+local TOP = BEST_Y + BEST_H + PAD    -- where the tiles start
 local QUALITY = { [0] = "|cff9d9d9d", "|cffffffff", "|cff1eff00", "|cff0070dd", "|cffa335ee", "|cffff8000" }
 
 local frame, tiles
+local build   -- the panel (below); declared here for the search's /margin find
 
 local MONTHS = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }
 local function priceDate()   -- "2026-12-03" -> "3 Dec"
@@ -227,6 +230,14 @@ local function buildAuctions(parent)
   return t
 end
 
+-- Gold ledger (MarginLedger): this week, then where it came from. One of the tiles you can pick (Settings).
+local function buildLedger(parent)
+  local t = tile(parent, 0, 0, "GOLD LEDGER")
+  t.open = button(t, "Open ledger", function() if MarginLedger then MarginLedger.toggle() end end)
+  row({ t.open }, t)
+  return t
+end
+
 -- ---------------------------------------------------------------- today's best (from the daily price file)
 local function bestFor()
   local d = gdb()
@@ -237,7 +248,7 @@ end
 
 local function buildBest(parent)
   local t = CreateFrame("Frame", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  t:SetPoint("TOPLEFT", PAD, -44)
+  t:SetPoint("TOPLEFT", PAD, -BEST_Y)
   t:SetSize(W - 2 * PAD, BEST_H)
   backdrop(t, { GOLD[1], GOLD[2], GOLD[3], 0.07 }, { GOLD[1], GOLD[2], GOLD[3], 0.6 })
   t.title = fontString(t, "GameFontNormalSmall")
@@ -586,6 +597,25 @@ local function ago(at)
   if m < 2 then return "just now" elseif m < 60 then return m .. " min ago"
   elseif m < 1440 then return math.floor(m / 60) .. " h ago" else return math.floor(m / 1440) .. " d ago" end
 end
+local LEDGER_NAMES = { ah = "Auction sales", loot = "Looted gold", vendor = "Vendor sales", quest = "Quests", mail = "Mail",
+  ahbuy = "Auction buys and fees", spent = "Vendors, repairs and training", other = "Other" }
+local function refreshLedger(t)
+  if not t then return end
+  local LG = MarginLedger
+  if not (LG and LG.totals) then setLines(t, { GREYC .. "The ledger isn't on.|r" }) return end
+  local w = LG.totals(7)
+  if w.chars == 0 then setLines(t, { GREYC .. "Nothing this week yet: it fills in as your gold changes.|r" }) t.note:SetText("") return end
+  t.note:SetText("this week")
+  local list = { "Total " .. (LG.signed and LG.signed(w.total) or tostring(w.total)) }
+  local src = {}
+  for k, v in pairs(w.bySource) do src[#src + 1] = { k, v } end
+  table.sort(src, function(a, b) return math.abs(a[2]) > math.abs(b[2]) end)
+  for i = 1, math.min(3, #src) do
+    list[#list + 1] = GREYC .. (LEDGER_NAMES[src[i][1]] or src[i][1]) .. "|r " .. (LG.signed and LG.signed(src[i][2]) or tostring(src[i][2]))
+  end
+  setLines(t, list)
+end
+
 local function refreshAuctions(t)
   local s = MarginUndercut and MarginUndercut.snapshot and MarginUndercut.snapshot()
   local coins = G() and G().coins
@@ -644,6 +674,7 @@ local function fullRefresh()
     refreshHelp(tiles.help)
     refreshCooldowns(tiles.cds)
     refreshAuctions(tiles.auctions)
+    refreshLedger(tiles.ledger)
   end)
   if not ok and d and d.debug then say("home screen: " .. tostring(err)) end
 end
@@ -651,10 +682,229 @@ function HOME.refresh()
   if MarginUI then MarginUI.timed("home screen", fullRefresh) else fullRefresh() end
 end
 
+-- ---------------------------------------------------------------- which tiles (Settings > Home screen tiles)
+-- Six places; pick any of the seven tiles (fewer is fine: the window gets shorter). Kept in the order below.
+HOME.TILES = { { "gold", "Gold per hour" }, { "routes", "Farm routes" }, { "runs", "Dungeon runs" }, { "shop", "Shopping list" },
+  { "cds", "Cooldowns" }, { "auctions", "Your auctions" }, { "ledger", "Gold ledger" } }
+local DEFAULT_TILES = { gold = true, routes = true, runs = true, shop = true, cds = true, auctions = true }
+function HOME.tileOn(kind)
+  local d = gdb()
+  local pick = d and type(d.homeTiles) == "table" and d.homeTiles or DEFAULT_TILES
+  return pick[kind] and true or false
+end
+function HOME.setTile(kind, on)
+  local d = gdb()
+  if not d then return false end
+  local pick = {}
+  for k, v in pairs(type(d.homeTiles) == "table" and d.homeTiles or DEFAULT_TILES) do pick[k] = v end
+  if on then
+    local n = 0
+    for _ in pairs(pick) do n = n + 1 end
+    if not pick[kind] and n >= 6 then return false end   -- six places: turn one off first
+    pick[kind] = true
+  else
+    pick[kind] = nil
+  end
+  d.homeTiles = pick
+  HOME.layout()
+  return true
+end
+function HOME.layout()
+  if not (frame and tiles) then return end
+  local n = 0
+  for _, k in ipairs(HOME.TILES) do
+    local t = tiles[k[1]]
+    if t then
+      if HOME.tileOn(k[1]) then
+        t:ClearAllPoints()
+        t:SetPoint("TOPLEFT", PAD + (n % 2) * (TILE_W + PAD), -TOP - math.floor(n / 2) * (TILE_H + PAD))
+        t:Show()
+        n = n + 1
+      else
+        t:Hide()
+      end
+    end
+  end
+  local rows = math.ceil(n / 2)
+  tiles.help:ClearAllPoints()
+  tiles.help:SetPoint("TOPLEFT", PAD, -TOP - rows * (TILE_H + PAD))
+  frame:SetHeight(TOP + rows * (TILE_H + PAD) + BAR_H + PAD + 10)
+  HOME.refresh()
+end
+
+-- ---------------------------------------------------------------- search (the box under the title)
+-- Type part of a name: Margin's windows and settings, farm routes, and items on any of your characters (with their
+-- normal price at your house; at the auction house, picking one searches it). /margin find <text> opens it filled in.
+local searchIndex
+local function searchList()
+  local out = {}
+  local function add(kind, name, go, sub) out[#out + 1] = { kind = kind, name = name, low = name:lower(), go = go, sub = sub } end
+  local function cmd(c) return function() SlashCmdList.MARGINSCANNER(c) end end
+  add("Window", "Gold per hour", function() if G() then G().show() end end)
+  add("Window", "Gold per hour history", function() if G() then G().command("gold", "history") end end)
+  add("Window", "Gold ledger", function() if MarginLedger then MarginLedger.toggle() end end)
+  add("Window", "Dungeon runs", function() if G() then G().command("runs", "") end end)
+  add("Window", "Profession cooldowns", cmd("cd"))
+  add("Window", "Counts on your characters (alts)", cmd("alts"))
+  add("Window", "Shopping list: paste from margintools.app", function() if MarginShop then MarginShop.open() end end)
+  add("Window", "Upload code", function() HOME.uploadCode() end)
+  add("Window", "Scan items for Margin", cmd("scan"))
+  add("Window", "Pick your auction house", function() HOME.pickHouse() end)
+  add("Window", "Settings", function() if MarginSettings then MarginSettings.toggle(frame) end end)
+  add("Window", "Dock panels back in place", cmd("dock"))
+  add("Window", "Welcome window", cmd("about"))
+  add("Window", "Farm route for this zone", cmd("route"))
+  for _, g in ipairs((MarginSettings and MarginSettings.GROUPS) or {}) do
+    for _, spec in ipairs(g[2] or {}) do
+      if spec.label then add("Setting", spec.label, function() if MarginSettings then MarginSettings.toggle(frame) end end, g[1] and g[1]:lower()) end
+    end
+  end
+  for _, r in ipairs(MarginRoutes or {}) do
+    add("Route", r.zone .. (r.prof == "Mining" and " ore" or " herbs"), function() if MarginRoute and MarginRoute.start then MarginRoute.start(r) end end,
+      "skill " .. (r.skill or 0))
+  end
+  -- items on any character (names the game already knows), and on the shopping list
+  local ids = {}
+  local d = gdb()
+  for _, e in pairs((d and type(d.inv) == "table" and d.inv) or {}) do
+    for id in pairs(e.bags or {}) do ids[id] = true end
+    for id in pairs(e.bank or {}) do ids[id] = true end
+  end
+  if MarginShop and MarginShop.list then for _, l in ipairs((MarginShop.list() or {}).buy or {}) do if l[1] then ids[l[1]] = true end end end
+  for id in pairs(ids) do
+    local name = GetItemInfo and GetItemInfo(id)
+    if type(name) == "string" then add("Item", name, function() HOME.itemPick(id, name) end) end
+  end
+  return out
+end
+function HOME.itemPick(id, name)
+  if AuctionHouseFrame and AuctionHouseFrame:IsShown() and MarginShop and MarginShop.search then MarginShop.search(id) return end
+  local normal = MarginAuction and MarginAuction.normal and MarginAuction.normal(id)
+  local total = MarginBags and MarginBags.counts and MarginBags.counts(id) or 0
+  local coins = G() and G().coins
+  say(name .. ": " .. (normal and ("normal price " .. (coins and coins(normal, true) or normal) .. " at your auction house") or "no normal price at your house yet") ..
+    (total > 0 and (", you have " .. total .. " across your characters") or "") .. ".")
+end
+local KIND_RANK = { Window = 0, Item = 1, Route = 2, Setting = 3 }
+function HOME.search(text)
+  local q = (text or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+  if q == "" then return {} end
+  searchIndex = searchIndex or searchList()
+  local words = {}
+  for w in q:gmatch("%S+") do words[#words + 1] = w end
+  local hits = {}
+  for _, x in ipairs(searchIndex) do
+    local hay = x.low .. " " .. (x.sub or ""):lower()
+    local all = true
+    for _, w in ipairs(words) do if not hay:find(w, 1, true) then all = false break end end
+    if all then
+      local at = x.low:find(words[1], 1, true)
+      local tier = x.low == q and 0 or at == 1 and 1 or at and 2 or 3
+      hits[#hits + 1] = { x = x, score = tier * 10 + (KIND_RANK[x.kind] or 5) }
+    end
+  end
+  table.sort(hits, function(a, b) if a.score ~= b.score then return a.score < b.score end return #a.x.name < #b.x.name end)
+  local out = {}
+  for i = 1, math.min(7, #hits) do out[i] = hits[i].x end
+  return out
+end
+local SEARCH_ROWS = 7
+local function buildSearch(f)
+  local box = CreateFrame("EditBox", nil, f, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  box:SetPoint("TOPLEFT", PAD, -44)
+  box:SetSize(W - 2 * PAD, SEARCH_H)
+  box:SetAutoFocus(false)
+  box:SetFontObject(ChatFontNormal or GameFontHighlight)
+  box:SetTextInsets(26, 8, 0, 0)
+  backdrop(box, { 0, 0, 0, 0.35 }, { GOLD[1], GOLD[2], GOLD[3], 0.35 })
+  box.icon = box:CreateTexture(nil, "OVERLAY")
+  box.icon:SetTexture("Interface\\Common\\UI-Searchbox-Icon")
+  box.icon:SetSize(14, 14)
+  box.icon:SetPoint("LEFT", 8, -1)
+  box.hint = fontString(box, "GameFontHighlightSmall", 11, GREY)
+  box.hint:SetPoint("LEFT", 26, 0)
+  box.hint:SetText("Search windows, settings, routes and your items")
+  local list = CreateFrame("Frame", nil, f, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  list:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 0, -2)
+  list:SetPoint("TOPRIGHT", box, "BOTTOMRIGHT", 0, -2)
+  list:SetFrameLevel((f:GetFrameLevel() or 1) + 20)
+  backdrop(list, { MarginUI.C.navy[1], MarginUI.C.navy[2], MarginUI.C.navy[3], 0.99 }, { GOLD[1], GOLD[2], GOLD[3], 0.6 })
+  list:Hide()
+  list.rows, list.hits, list.sel = {}, {}, 1
+  local function pick(i)
+    local x = list.hits[i]
+    if not x then return end
+    box:SetText("")
+    box:ClearFocus()
+    list:Hide()
+    pcall(x.go)
+  end
+  for i = 1, SEARCH_ROWS do
+    local b = CreateFrame("Button", nil, list)
+    b:SetHeight(20)
+    b:SetPoint("TOPLEFT", 4, -4 - (i - 1) * 20)
+    b:SetPoint("TOPRIGHT", -4, -4 - (i - 1) * 20)
+    b.bg = b:CreateTexture(nil, "BACKGROUND")
+    b.bg:SetAllPoints()
+    b.bg:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.14)
+    b.bg:Hide()
+    b.name = fontString(b, "GameFontHighlightSmall", 11)
+    b.name:SetPoint("LEFT", 6, 0)
+    b.kind = fontString(b, "GameFontHighlightSmall", 9, GOLD)
+    b.kind:SetPoint("RIGHT", -6, 0)
+    b:SetScript("OnClick", function() pick(i) end)
+    b:SetScript("OnEnter", function() list.sel = i HOME.searchMark() end)
+    list.rows[i] = b
+  end
+  function HOME.searchMark()
+    for i, b in ipairs(list.rows) do if i == list.sel then b.bg:Show() else b.bg:Hide() end end
+  end
+  local function update()
+    local text = box:GetText() or ""
+    box.hint:SetShown(text == "" and not box:HasFocus())
+    list.hits = HOME.search(text)
+    if #list.hits == 0 then list:Hide() return end
+    list.sel = 1
+    for i, b in ipairs(list.rows) do
+      local x = list.hits[i]
+      if x then
+        b.name:SetText(x.name .. (x.sub and (GREYC .. "  " .. x.sub .. "|r") or ""))
+        b.kind:SetText(string.upper(x.kind))
+        b:Show()
+      else
+        b:Hide()
+      end
+    end
+    list:SetHeight(8 + #list.hits * 20)
+    list:Show()
+    HOME.searchMark()
+  end
+  box:SetScript("OnTextChanged", update)
+  box:SetScript("OnEditFocusGained", function() searchIndex = nil box.hint:Hide() update() end)   -- fresh each time
+  box:SetScript("OnEditFocusLost", function() box.hint:SetShown((box:GetText() or "") == "") end)
+  box:SetScript("OnEscapePressed", function(self) self:SetText("") self:ClearFocus() list:Hide() end)
+  box:SetScript("OnEnterPressed", function() pick(list.sel) end)
+  box:SetScript("OnKeyDown", function(_, key)
+    if not list:IsShown() then return end
+    if key == "DOWN" then list.sel = math.min(#list.hits, list.sel + 1) HOME.searchMark()
+    elseif key == "UP" then list.sel = math.max(1, list.sel - 1) HOME.searchMark() end
+  end)
+  if box.SetPropagateKeyboardInput then box:SetPropagateKeyboardInput(false) end
+  f.search, f.results = box, list
+  return box
+end
+function HOME.find(text)
+  searchIndex = nil   -- fresh: bags and settings may have changed
+  frame = frame or build()
+  if not frame:IsShown() then frame:Show() HOME.refresh() end
+  frame.search:SetText(text or "")
+  frame.search:SetFocus()
+end
+
 -- ---------------------------------------------------------------- the panel
-local function build()
+build = function()
   local f = CreateFrame("Frame", "MarginToolsHome", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  f:SetSize(W, TOP + 3 * (TILE_H + PAD) + BAR_H + PAD + 10)   -- the Help Margin bar, +10: room for the resize grip
+  f:SetSize(W, TOP + 3 * (TILE_H + PAD) + BAR_H + PAD + 10)   -- the Help Margin bar, +10: room for the resize grip (HOME.layout)
   f:SetPoint("CENTER", 0, 60)
   f:SetFrameStrata("DIALOG")
   f:SetClampedToScreen(true)
@@ -699,7 +949,9 @@ local function build()
     best = buildBest(f),
     gold = buildGold(f), routes = buildRoutes(f), runs = buildRuns(f),
     shop = buildShop(f), help = buildHelp(f), auctions = buildAuctions(f), cds = buildCooldowns(f),
+    ledger = buildLedger(f),
   }
+  buildSearch(f)
   local elapsed, full = 0, 0
   f:SetScript("OnUpdate", function(_, dt)
     elapsed, full = elapsed + dt, full + dt
@@ -707,9 +959,11 @@ local function build()
     elseif elapsed >= 1 then elapsed = 0 HOME.tick() end
   end)
   f:SetScript("OnShow", function() HOME.refresh() end)
-  if UISpecialFrames then table.insert(UISpecialFrames, "MarginToolsHome") end   -- Escape closes it
+  if MarginUI.escapable then MarginUI.escapable(f) end   -- Esc closes it (the last-opened Margin window first)
   if MarginUI then MarginUI.place(f, "home") MarginUI.fade(f) end
   f:Hide()
+  frame = f
+  HOME.layout()
   return f
 end
 
@@ -819,7 +1073,7 @@ local function showCode(all)
     f.hint:SetPoint("BOTTOMRIGHT", -12, 16)
     f.hint:SetJustifyH("RIGHT")
     f.hint:SetText((MARGIN_SITE or "margintools.app") .. "/upload")
-    if UISpecialFrames then table.insert(UISpecialFrames, "MarginToolsUploadCode") end
+    if MarginUI.escapable then MarginUI.escapable(f) end
     if G() and G().scale then f:SetScale(G().scale()) end
     codeWin = f
   end

@@ -165,6 +165,41 @@ function UI.place(f, key)
   end)
 end
 
+-- Esc closes the Margin window opened last, one per press (the game's own list would close them all at once).
+-- One stand-in frame sits in the game's Esc list while any Margin window is open; when Esc hides it, it closes the
+-- top window and comes back if more are open, so the next Esc closes the next one, then the game menu as usual.
+local escStack, escProxy, escKnown, escClosing = {}, nil, {}, {}
+local function escSync()
+  if not escProxy then return end
+  if #escStack > 0 then escProxy:Show() else escProxy:Hide() end
+end
+function UI.escapable(f)
+  if not f or escKnown[f] then return end
+  escKnown[f] = true
+  if not escProxy and CreateFrame then
+    escProxy = CreateFrame("Frame", "MarginToolsEscape")   -- no parent: hiding the interface (Alt+Z) mustn't count as Esc
+    escProxy:Hide()
+    escProxy:SetScript("OnHide", function()
+      local top = table.remove(escStack)
+      if top and top:IsShown() then
+        escClosing[top] = true
+        local dismiss = rawget(top, "dismiss")   -- a window with its own way out (the cooldown toast fades)
+        if type(dismiss) == "function" then dismiss() else top:Hide() end
+        escClosing[top] = nil
+      end
+      if C_Timer and C_Timer.After then C_Timer.After(0, escSync) else escSync() end
+    end)
+    if UISpecialFrames then table.insert(UISpecialFrames, "MarginToolsEscape") end
+  end
+  local function drop()
+    for i = #escStack, 1, -1 do if escStack[i] == f then table.remove(escStack, i) end end
+  end
+  f:HookScript("OnShow", function() drop() escStack[#escStack + 1] = f escSync() end)
+  f:HookScript("OnHide", function() drop() if not escClosing[f] then escSync() end end)
+  if f:IsShown() then escStack[#escStack + 1] = f escSync() end
+end
+UI.escStack = function() return escStack end   -- for tests
+
 -- A window that opens beside a game window (auction house, profession): starts on its anchor there, can be
 -- dragged anywhere by its background, and from then on opens where you left it.
 local docked = {}   -- key -> { frame, its usual anchor }

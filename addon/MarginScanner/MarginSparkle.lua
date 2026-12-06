@@ -160,13 +160,16 @@ end
 SP.update = update
 
 -- MarginRoute calls this when a route starts or stops.
+local poll   -- the four-times-a-second look, below
 function SP.onRoute(running)
   if running and on() then apply("on") else apply("off") end
+  if poll then if running then poll:Show() else poll:Hide() end end
   update()
 end
 
 -- Also look four times a second while a route runs (the game doesn't always announce a new soft target).
-local poll = CreateFrame("Frame")
+poll = CreateFrame("Frame")
+poll:Hide()   -- shown only while a route runs (SP.onRoute): no work every frame otherwise
 local since = 0
 poll:SetScript("OnUpdate", function(_, dt)
   since = since + dt

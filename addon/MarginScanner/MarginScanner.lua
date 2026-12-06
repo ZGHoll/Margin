@@ -491,7 +491,7 @@ local function buildWelcome()
   end
   UI.round(f, 6)
   if MarginGold and MarginGold.scale then f:SetScale(MarginGold.scale()) end
-  tinsert(UISpecialFrames, "MarginScannerWelcome")  -- Esc closes it
+  if MarginUI and MarginUI.escapable then MarginUI.escapable(f) else tinsert(UISpecialFrames, "MarginScannerWelcome") end  -- Esc closes it
   UI.fade(f)
   f.close = UI.close(f)
   f.close:SetPoint("TOPRIGHT", -8, -8)
@@ -820,6 +820,7 @@ SlashCmdList.MARGINSCANNER = function(msg)
     local function line(c, what) DEFAULT_CHAT_FRAME:AddMessage("   " .. C .. c .. "|r  " .. G .. what .. "|r") end
     say("commands:")
     line("/margin", "home screen")
+    line("/margin find <name>", "search windows, settings, routes and your items")
     line("/margin gold", "gold per hour window")
     line("/margin route", "farm route for this zone")
     line("/margin house", "choose your auction house")

@@ -38,6 +38,9 @@ jobs:
           MARGIN_PULL_KEY: ${{ secrets.MARGIN_PULL_KEY }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
 
+      - name: Shrink the page scripts (smaller downloads; the repo keeps the readable versions)
+        run: sh tools/shrink_site.sh
+
       - name: Version the script links (a normal refresh then picks up new code, no Ctrl+F5)
         run: |
           v=$(git rev-parse --short HEAD)

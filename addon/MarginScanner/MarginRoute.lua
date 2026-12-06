@@ -797,10 +797,13 @@ local function turnArrows()
   if arrowLive.section and section and section:IsShown() then section.arrow:SetRotation(rot) end
   if arrowLive.floater and floater and floater:IsShown() then floater.arrow:SetRotation(rot) end
 end
+-- The ticker only runs while a route does (a hidden frame gets no OnUpdate): nothing every frame otherwise.
 local ticker = CreateFrame("Frame")
+ticker:Hide()
+MR.ticker = ticker
 local elapsed = 0
 ticker:SetScript("OnUpdate", function(_, dt)
-  if not route then return end
+  if not route then ticker:Hide() return end
   elapsed = elapsed + dt
   if elapsed >= TICK then
     elapsed = 0
@@ -838,6 +841,7 @@ MR.pointCount = pointCount
 
 function MR.start(r, quiet)
   route = unpackRoute(r)
+  ticker:Show()
   recent = {}
   if MarginSparkle and MarginSparkle.onRoute then pcall(MarginSparkle.onRoute, true) end
   idx = nearestPoint()

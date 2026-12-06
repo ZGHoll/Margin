@@ -1572,6 +1572,9 @@
     bar.appendChild(copy);
     bar.appendChild(button("Clear list", "navbtn", function () { list = {}; buyItems = {}; saveObj("forever-list", list); saveBuyItems(); updateListCount(); render(); }));
     box.appendChild(bar);
+    var gc = el("div", null, "btnrow wrap");
+    gc.appendChild(gameCmd("/margin list", "Then in game"));
+    box.appendChild(gc);
     box.appendChild(note("Prices use " + houseName(s.house) + " and the \"Buy reagents at\" setting. Send to Margin Tools copies everything to buy at the auction house for the addon: in game, type /margin list and paste."));
   }
 
@@ -1837,6 +1840,7 @@
   }
 
   function renderRoutes(s) {
+    placeholder($("routesBody"));
     loadRoutes().then(function (rd) {
       var wrap = $("routesWrap"), box = $("routesBody");
       if (!wrap || !box) return;
@@ -2151,6 +2155,7 @@
     return m;
   }
   function renderDungeons(s) {
+    placeholder($("dungeonsBody"));
     Promise.all([loadDungeons(), loadVerified()]).then(function (got) {
       var dj = got[0], vd = (got[1] && got[1].dungeons) || {};
       var box = $("dungeonsBody");
@@ -2307,9 +2312,19 @@
 
   // Sell speed (turnover.json, from the hourly job): how quickly this item's listings usually disappear at a house.
   var turnover = null, pageReady = false;   // render only after init(): an early render would rewrite the link's hash
-  freshJson("turnover.json").then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (t) { turnover = t && t.houses; if (turnover && pageReady) render(); })
-    .catch(function () { /* no sell speed yet */ });
+  // Sell speed and sold per day are extras on top of the prices: they load once the page has drawn, so they don't
+  // hold up the first screen (most of all on phones), and the page redraws when they arrive.
+  var sideStarted = false;
+  function loadSideData() {
+    if (sideStarted) return;
+    sideStarted = true;
+    freshJson("turnover.json").then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (t) { turnover = t && t.houses; if (turnover && pageReady) render(); })
+      .catch(function () { /* no sell speed yet */ });
+    freshJson("sales.json").then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (t) { sales = t && t.days && t.days.length ? t : null; if (sales && pageReady) render(); })
+      .catch(function () { /* no sales data yet */ });
+  }
 
   function speedTag(itemId, house) {
     if (!turnover || !itemId) return null;
@@ -2325,10 +2340,7 @@
   }
 
   // Sold per day (sales.json, from the hourly job): estimated units sold each day, per item and auction house.
-  var sales = null;
-  freshJson("sales.json").then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (t) { sales = t && t.days && t.days.length ? t : null; if (sales && pageReady) render(); })
-    .catch(function () { /* no sales data yet */ });
+  var sales = null;   // loaded by loadSideData()
 
   // {days, hours, series, avg} for one item at one house, or null. avg = sold per day over the last 7 days,
   // counting only the hours that were watched (a day with gaps would otherwise read low).
@@ -2531,6 +2543,7 @@
   }
   function renderDisenchant(s) {
     var box = $("disenchantBody");
+    placeholder(box);
     Promise.all([loadDisenchant(), loadVerified()]).then(function (got) {
       var dj = got[0], vde = (got[1] && got[1].disenchant) || {};
       box.textContent = "";
@@ -2637,6 +2650,7 @@
   }
   function renderCrates(s) {
     var box = $("cratesBody");
+    placeholder(box);
     loadCrates().then(function (cj) {
       box.textContent = "";
       if (!cj) { box.appendChild(note("Crate prices fill in after the next hourly update. Check back soon.", "empty")); return; }
@@ -3168,6 +3182,7 @@
     var body = $("pricesBody");
     var token = ++pricesToken;
     renderTopTraded(s);
+    placeholder(body, 4);
     loadHistIndex().then(function (idx) {
       if (token !== pricesToken) return;
       body.textContent = "";
@@ -3213,6 +3228,7 @@
         });
         addRow2.appendChild(aq);
         addRow2.appendChild(addBtn);
+        addRow2.appendChild(gameCmd("/margin find " + name.toLowerCase(), "In game"));
         body.appendChild(addRow2);
         if (!mine) {
           body.appendChild(note("No price history for " + name + " at " + houseName(s.house) + " yet: it hasn't been listed there in the last 30 days.", "empty"));
@@ -3276,9 +3292,36 @@
     a.className = "q" + Math.max(0, Math.min(5, r.quality));
     return a;
   }
+  // "Open in game": the Margin Tools command for this, copied with one click (type it in WoW's chat).
+  function gameCmd(cmd, label) {
+    var b = button("", "gamecmd", function () {
+      var done = function (m) { b.lastChild.textContent = m; setTimeout(function () { b.lastChild.textContent = cmd; }, 1600); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(cmd).then(function () { done("Copied: paste in game chat"); }, function () { window.prompt("Copy this, then paste it in game:", cmd); });
+      else window.prompt("Copy this, then paste it in game:", cmd);
+    }, "Copy " + cmd + " for Margin Tools in game");
+    b.appendChild(el("span", label || "In game", "gc-l"));
+    b.appendChild(el("code", cmd));
+    return b;
+  }
+  // Grey outlines of a table while a section's data is on its way (only into an empty box: an update in place keeps
+  // what's there until the new rows are ready).
+  function placeholder(box, rows) {
+    if (!box || box.firstChild) return;
+    var sk = el("div", null, "skeleton");
+    sk.setAttribute("aria-hidden", "true");
+    for (var i = 0; i < (rows || 6); i++) {
+      var r = el("div", null, "sk-row");
+      r.appendChild(el("span", null, "sk-ic"));
+      r.appendChild(el("span", null, "sk-bar"));
+      r.appendChild(el("span", null, "sk-num"));
+      sk.appendChild(r);
+    }
+    box.appendChild(sk);
+  }
   function renderFlips(s) {
     var box = $("flipsBody");
     var token = ++flipsToken;
+    placeholder(box);
     loadFlips().then(function (flips) {
       if (token !== flipsToken) return;
       box.textContent = "";
@@ -3948,7 +3991,7 @@
       }
     })
     .then(function () {
-      init(); pageReady = true; watchCoins(); watchFolds();
+      init(); pageReady = true; watchCoins(); watchFolds(); setTimeout(loadSideData, 0);
       iconsReady.then(function () { if (Object.keys(iconData.icons).length) render(); });
     })
     .catch(function (err) {
