@@ -113,6 +113,23 @@ jobs:
       actions: write
       contents: read
     steps:
+      - name: Republish site code that changed during this run
+        # This run published the site code it checked out at the start. If new site code reached main while it
+        # was building, its publish just replaced that newer code, so publish main's code again (the site deploy
+        # keeps this run's fresh data).
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          changed=$(gh api "repos/$REPO/compare/$SHA...main" --jq '.files[].filename' 2>/dev/null | grep -E '^site/' || true)
+          if [ -n "$changed" ]; then
+            echo "Site code changed during this run:"; echo "$changed"
+            gh workflow run deploy-site.yml -R "$REPO" --ref main || echo "Couldn't start the site deploy."
+          else
+            echo "No site code changed during this run."
+          fi
+
       - name: Start the daily price release if it's due
         # Backup for daily-prices.yml's own schedule, which GitHub delays or skips. Between 22:00 and 06:00 UTC each
         # hourly run starts it; it checks for itself whether today's release already went out, so it releases once.
