@@ -3508,6 +3508,13 @@
       b.classList.toggle("on", name === activeSection);
       b.setAttribute("aria-pressed", String(name === activeSection));
     });
+    // phones: the section row scrolls sideways; keep the open section in view
+    (function () {
+      var nav = document.querySelector(".sections"), on = document.querySelector('.sec[data-section="' + activeSection + '"]');
+      if (!nav || !on || nav.scrollWidth <= nav.clientWidth + 1) return;
+      var left = nav.scrollLeft + on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
+      try { nav.scrollTo({ left: Math.max(0, left), behavior: "smooth" }); } catch (e) { nav.scrollLeft = Math.max(0, left); }
+    })();
     // Once a house is confirmed, the realm type and house pickers fold into one slim line with a Change button.
     var collapsed = houseConfirmed && !pickerOpen;
     var row = document.querySelector(".picker-row");

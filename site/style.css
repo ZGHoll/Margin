@@ -481,8 +481,14 @@
   .soon p { color: var(--body2); margin: 0 0 10px; }
 
   @media (max-width: 760px) {
-    .sections { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .sec:last-child:nth-child(odd) { grid-column: span 2; }
+    /* phones: the sections as one slim row that scrolls sideways and stays pinned under the top bar */
+    .sections { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+      position: sticky; top: 59px; z-index: 9; margin: 10px -18px 0;
+      padding: 8px 18px; background: var(--topbar); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+    .sections::-webkit-scrollbar { display: none; }
+    .sec { flex: none; min-height: 36px; padding: 6px 13px; border-radius: 999px; font-size: 0.88rem; gap: 6px; }
+    .sec svg { width: 16px; height: 16px; }
+    .sec.on { box-shadow: none; }
     .session-add { grid-template-columns: 1fr 1fr; }
     .session-add .grow { grid-column: 1 / -1; }
     .toolbar.four { grid-template-columns: 1fr 1fr; }
