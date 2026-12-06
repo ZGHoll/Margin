@@ -692,6 +692,7 @@ html, body { overflow-x: clip; }
 .addon-line a b { color: var(--gold-hi); font-weight: 600; }
 .addon-line a:hover b { text-decoration: underline; }
 /* The auction house check: one line */
+.notice.house-line[hidden] { display: none; }
 .notice.house-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 14px; }
 .notice.house-line p { margin: 0; }
 .notice.house-line .btnrow { margin: 0; flex-wrap: nowrap; }
