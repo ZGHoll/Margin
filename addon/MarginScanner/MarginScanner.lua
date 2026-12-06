@@ -450,7 +450,7 @@ end
 local WELCOME_VERSION = "1.7.0"
 local NEW_IN = {
   "Themes: Graphite (black and gray) in Settings > General",
-  "Profession cooldowns for all your characters, with a toast when one is ready",
+  "Profession cooldowns on all your characters, with a ready toast",
   "Item counts on your characters, bags and bank, on tooltips",
   "Help Margin is a slim bar under the home screen's tiles",
 }
@@ -550,7 +550,7 @@ local function buildWelcome()
     line:SetJustifyH("LEFT")
     line:SetText(step)
     f.full[#f.full + 1], f.full[#f.full + 2], f.full[#f.full + 3] = dot, num, line
-    y = y - 22
+    y = y - math.max(16, line:GetStringHeight()) - 6
   end
   y = y - 6
   f.full[#f.full + 1] = rule(y)
@@ -601,7 +601,7 @@ local function buildWelcome()
     line:SetJustifyH("LEFT")
     line:SetText(MarginUI.S.gold .. "\194\183|r " .. item)
     f.news[#f.news + 1] = line
-    ny = ny - 20
+    ny = ny - math.max(14, line:GetStringHeight()) - 6   -- a line that wraps pushes the next one down
   end
   f.newsH = -ny + 6
 
