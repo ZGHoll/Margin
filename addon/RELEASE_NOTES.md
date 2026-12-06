@@ -1,3 +1,8 @@
+## Margin Tools 1.7.2
+
+- Ctrl+X in the upload code window now empties the box, so you can see the code went to your clipboard. Ctrl+C still leaves it in place.
+- The cooldown ready toast stays on screen until you dismiss it (the X, or click it).
+
 ## Margin Tools 1.7.1
 
 - The upload code window takes Ctrl+X as well as Ctrl+C: the code goes to your clipboard and stays in the box.

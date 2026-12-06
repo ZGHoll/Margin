@@ -8,7 +8,6 @@ local CD = MarginCooldowns
 local GOLDC, GREYC, GREENC = MarginUI.S.gold, MarginUI.S.grey, "|cff6bd978"
 MarginUI.onTheme(function(S) GOLDC = S.gold GREYC = S.grey end)   -- colour theme
 local CHECK_EVERY = 30   -- seconds between checks for a cooldown coming back
-local TOAST_SECONDS = 8
 
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. msg) end
@@ -171,33 +170,32 @@ local function buildToast()
   f.text:SetJustifyH("LEFT")
   f.close = MarginUI.close(f)
   f.close:SetPoint("TOPRIGHT", -6, -6)
-  f.close:HookScript("OnClick", function() f:Hide() end)
+  -- It stays up until you dismiss it (the X, or a click anywhere on it), then fades out over half a second.
+  f.st = {}   -- leaving: seconds since dismissed (nil while it is up)
+  local function dismiss() if f:IsShown() and not f.st.leaving then f.st.leaving = 0 end end
+  f.close:SetScript("OnClick", dismiss)
+  f:SetScript("OnMouseUp", dismiss)
+  f.dismiss = dismiss
   -- The pop: over 0.4 s it slides down 14 px, fades in and grows from 95% to full size, all on one ease that
-  -- slows to a stop (no overshoot, so it settles without a jolt); at the end it fades out over half a second.
+  -- slows to a stop (no overshoot, so it settles without a jolt).
   local IN, OUT, DROP = 0.4, 0.5, 14
   f:SetScript("OnUpdate", function(self, dt)
-    if not (self.hover and (self.age or 0) >= IN) then self.age = (self.age or 0) + dt end   -- paused while hovered
-    local t = self.age
-    if t < IN then
-      local p = t / IN
-      local ease = 1 - (1 - p) ^ 4                       -- fast at first, then glides in to rest
-      self:SetAlpha(ease)
-      self:SetScale(baseScale * (0.95 + 0.05 * ease))
-      self:SetPoint("TOP", UIParent, "TOP", 0, -140 + DROP * (1 - ease))
-    elseif t < TOAST_SECONDS - OUT then
-      self:SetAlpha(1)
-      self:SetScale(baseScale)
-      self:SetPoint("TOP", UIParent, "TOP", 0, -140)
-    elseif t < TOAST_SECONDS then
-      local x = (TOAST_SECONDS - t) / OUT
+    local st = self.st
+    if st.leaving then
+      st.leaving = st.leaving + dt
+      local x = 1 - st.leaving / OUT
+      if x <= 0 then st.leaving = nil self:Hide() return end
       self:SetAlpha(x * x * (3 - 2 * x))                 -- eases out too, no sudden start or end
-    else
-      self:Hide()
+      return
     end
+    if (self.age or 0) >= IN then return end             -- settled: holds still until dismissed
+    self.age = (self.age or 0) + dt
+    local p = math.min(1, self.age / IN)
+    local ease = 1 - (1 - p) ^ 4                         -- fast at first, then glides in to rest
+    self:SetAlpha(ease)
+    self:SetScale(baseScale * (0.95 + 0.05 * ease))
+    self:SetPoint("TOP", UIParent, "TOP", 0, -140 + DROP * (1 - ease))
   end)
-  -- Hovering keeps it up (and brings it back if it was fading); leaving gives it the full time again.
-  f:SetScript("OnEnter", function(self) self.hover = true if (self.age or 0) > IN then self.age = IN end end)
-  f:SetScript("OnLeave", function(self) self.hover = false self.age = IN end)
   f:EnableMouse(true)
   f:Hide()
   return f
@@ -213,6 +211,7 @@ function CD.toast(lines)
   toast:SetHeight(30 + #shown * 14)
   baseScale = (MarginGold and MarginGold.scale and MarginGold.scale()) or 1
   toast.age = 0
+  toast.st.leaving = nil
   toast:SetAlpha(0)
   toast:Show()
 end

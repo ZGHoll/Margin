@@ -31,6 +31,13 @@ check("said once, not again", #CHAT == 0 and not MarginToolsCooldownToast.shown,
 NOW = NOW + 4 * 86400
 CD.check()
 check("mid-session: toast when it comes back", tostring(MarginToolsCooldownToast.text.text):find("Mooncloth") ~= nil, MarginToolsCooldownToast.text.text)
+-- it stays until dismissed, however long it's been up
+local TT = MarginToolsCooldownToast
+for _ = 1, 60 do TT.scripts.OnUpdate(TT, 1) end
+check("toast stays up until dismissed", TT.shown)
+TT.close.scripts.OnClick(TT.close)
+for _ = 1, 10 do TT.scripts.OnUpdate(TT, 0.1) end
+check("the X dismisses it (fades out)", not TT.shown)
 -- alerts off: no toast
 d.cds["Zachalt-"].transmute.readyAt = NOW - 10
 MarginToolsCooldownToast:Hide()
