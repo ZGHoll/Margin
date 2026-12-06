@@ -79,5 +79,19 @@ check("crafts into listed", "Copper Bar" in txt)
 check("in the sitemap", "https://margintools.app/item/copper-ore" in (u.SITE_DIR / "sitemap.xml").read_text())
 check("search index knows the page", json.load(open(u.SITE_DIR / "history" / "names.json"))["items"]["2770"][2] == "copper-ore")
 
+# pages link to each other: the ore's "Used to craft" links the bar's page, the bar's page says what it's made from
+u.build_price_history({"1:113": [(1, 2770, 10, 500, ""), (2, 2840, 5, 900, "")]}, config, "x", now=(D + 40) * 86400 + 3600)
+json.dump({"items": {"2770": ["Copper Ore", 1], "2840": ["Copper Bar", 1]}}, open(u.SITE_DIR / "history" / "names.json", "w"))
+u.build_item_pages(data, {1: [{"id": 113, "name": "Horde Auction House", "label": "Gold Market"}]}, [],
+                   [{"name": "Mining", "recipes": [{"name": "Smelt Copper", "item": "Copper Bar", "item_id": 2840, "qty": 1, "reagents": [{"id": 2770, "name": "Copper Ore", "qty": 1}]}]}],
+                   {"site_url": "https://margintools.app"}, now=(D + 40) * 86400 + 3600)
+ore = (u.SITE_DIR / "item" / "copper-ore.html").read_text()
+bar = (u.SITE_DIR / "item" / "copper-bar.html").read_text()
+check("ore page links the bar's page", 'href="copper-bar"' in ore, ore[-1500:])
+check("bar page: made from the ore, linked", "Made from" in bar and 'href="copper-ore"' in bar)
+import re as _re
+ld = _re.search(r'<script type="application/ld\+json">(.*?)</script>', bar)
+check("breadcrumb data is valid", ld and json.loads(ld.group(1))["itemListElement"][2]["name"] == "Copper Bar")
+
 print("price history tests: " + ("all passed" if not fails else f"{fails} failed"))
 sys.exit(1 if fails else 0)

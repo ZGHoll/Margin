@@ -172,6 +172,53 @@ async function handleUpload(request, env) {
   return reply(request, 200, { ok: true, items: itemCount, skills: skillCount, nodes: scan.nodes, runs: scan.runs, scanned: scan.scanned, nameRejected });
 }
 
+// Site error reports: when margintools.app hits a script error on someone's device, the page sends a short note
+// (the message, where in the code, the page and browser, no personal data). The same error from many people is one
+// entry with a count. Kept 30 days. The hourly update reads them (GET /errors) and tells Discord about new ones.
+const ERROR_MAX_BYTES = 4096, ERRORS_PER_DAY = 40;
+async function handleError(request, env) {
+  const text = (await request.text()).slice(0, ERROR_MAX_BYTES + 1);
+  if (text.length > ERROR_MAX_BYTES) return reply(request, 413, { ok: false });
+  let e;
+  try { e = JSON.parse(text); } catch (err) { return reply(request, 400, { ok: false }); }
+  const clip = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f]/g, " ").slice(0, n);
+  const report = {
+    msg: clip(e.msg, 300), src: clip(e.src, 200).replace(/\?.*$/, ""), line: parseInt(e.line, 10) || 0,
+    col: parseInt(e.col, 10) || 0, stack: clip(e.stack, 800), page: clip(e.page, 80), ua: clip(e.ua, 140), v: clip(e.v, 20),
+  };
+  if (!report.msg) return reply(request, 400, { ok: false });
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const who = (await sha256(ip + "|" + (env.PULL_KEY || ""))).slice(0, 16);
+  const day = new Date().toISOString().slice(0, 10);
+  const rl = "erl:" + who + ":" + day;
+  const sent = parseInt((await env.SCANS.get(rl)) || "0", 10);
+  if (sent >= ERRORS_PER_DAY) return reply(request, 429, { ok: false });
+  await env.SCANS.put(rl, String(sent + 1), { expirationTtl: 2 * 86400 });
+  const sig = (await sha256(report.msg + "|" + report.src + "|" + report.line)).slice(0, 16);
+  const key = "err:" + sig;
+  const now = Math.floor(Date.now() / 1000);
+  let old = null;
+  try { old = JSON.parse((await env.SCANS.get(key)) || "null"); } catch (err) { old = null; }
+  const rec = old ? { ...old, last: now, count: (old.count || 1) + 1, v: report.v || old.v } : { ...report, sig, first: now, last: now, count: 1 };
+  await env.SCANS.put(key, JSON.stringify(rec), { expirationTtl: 30 * 86400 });
+  return reply(request, 200, { ok: true });
+}
+
+async function handleErrors(request, env) {
+  const auth = request.headers.get("Authorization") || "";
+  if (!env.PULL_KEY || auth !== "Bearer " + env.PULL_KEY) return reply(request, 401, { ok: false, error: "Not allowed." });
+  const out = [];
+  let cursor;
+  do {
+    const page = await env.SCANS.list({ prefix: "err:", cursor });
+    for (const k of page.keys) {
+      try { const v = JSON.parse((await env.SCANS.get(k.name)) || "null"); if (v) out.push(v); } catch (err) { /* skip */ }
+    }
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor && out.length < 500);
+  return reply(request, 200, { ok: true, errors: out });
+}
+
 async function handlePull(request, env) {
   const auth = request.headers.get("Authorization") || "";
   if (!env.PULL_KEY || auth !== "Bearer " + env.PULL_KEY) return reply(request, 401, { ok: false, error: "Not allowed." });
@@ -203,6 +250,8 @@ export default {
     try {
       if (url.pathname === "/upload" && request.method === "POST") return await handleUpload(request, env);
       if (url.pathname === "/pull" && request.method === "GET") return await handlePull(request, env);
+      if (url.pathname === "/error" && request.method === "POST") return await handleError(request, env);
+      if (url.pathname === "/errors" && request.method === "GET") return await handleErrors(request, env);
       if (url.pathname === "/health") return reply(request, 200, { ok: true, service: "margin-uploads" });
       return reply(request, 404, { ok: false, error: "Not found." });
     } catch (err) {

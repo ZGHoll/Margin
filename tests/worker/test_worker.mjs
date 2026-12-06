@@ -49,5 +49,22 @@ check("health check", r.status === 200);
 r = await worker.fetch(new Request("https://w.test/pull?since="), env);
 check("pull needs the key", r.status === 401 || r.status === 403, r.status);
 
+// site error reports: stored once per kind of error with a count; read back only with the key
+async function err(body, ip = "5.5.5.5") {
+  const r = await worker.fetch(new Request("https://w.test/error", { method: "POST", body: JSON.stringify(body),
+    headers: { Origin: "https://margintools.app", "CF-Connecting-IP": ip } }), env);
+  return r.status;
+}
+check("error report accepted", (await err({ msg: "TypeError: x is null", src: "https://margintools.app/app.js?v=abc", line: 12, col: 3 })) === 200);
+await err({ msg: "TypeError: x is null", src: "https://margintools.app/app.js?v=def", line: 12, col: 3 }, "6.6.6.7");
+check("empty report refused", (await err({ msg: "" })) === 400);
+const er = await worker.fetch(new Request("https://w.test/errors", { headers: { Authorization: "Bearer test" } }), env);
+const ej = await er.json();
+check("same error counted, not duplicated", ej.errors.length === 1 && ej.errors[0].count === 2 && ej.errors[0].src === "https://margintools.app/app.js", ej);
+const enot = await worker.fetch(new Request("https://w.test/errors"), env);
+check("error list needs the key", enot.status === 401);
+let limited = 0;
+for (let i = 0; i < 45; i++) if ((await err({ msg: "spam " + i }, "9.9.9.1")) === 429) limited++;
+check("one visitor's reports are capped per day", limited === 5, limited);
 console.log(`test_worker.mjs: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

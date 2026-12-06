@@ -37,6 +37,7 @@ jobs:
           BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
           MARGIN_PULL_KEY: ${{ secrets.MARGIN_PULL_KEY }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_ALERT_WEBHOOK_URL: ${{ secrets.DISCORD_ALERT_WEBHOOK_URL }}
 
       - name: Shrink the page scripts (smaller downloads; the repo keeps the readable versions)
         run: sh tools/shrink_site.sh

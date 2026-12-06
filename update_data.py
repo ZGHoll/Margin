@@ -2471,7 +2471,7 @@ def build_item_pages(data, house_lists, all_recipes, profession_data, config, no
             return row[1]
         return vendor.get(str(item_id)) if allow_vendor else None
 
-    crafts_into = {}
+    crafts_into, made_from, together, by_prof = {}, {}, {}, {}
     for prof in profession_data:
         for r in prof["recipes"]:
             if not r.get("item_id"):
@@ -2482,7 +2482,14 @@ def build_item_pages(data, house_lists, all_recipes, profession_data, config, no
             if sell and all(c for c in costs):
                 profit = ((r.get("qty") or 1) * sell * (1 - cut) - sum(c * g["qty"] for c, g in zip(costs, r["reagents"]))) * COPPER_PER_GOLD
             for g in r["reagents"]:
-                crafts_into.setdefault(str(g["id"]), []).append((r.get("item") or r["name"], prof["name"], r.get("skill") or 0, profit))
+                crafts_into.setdefault(str(g["id"]), []).append((r.get("item") or r["name"], prof["name"], r.get("skill") or 0, profit, str(r["item_id"])))
+            made_from.setdefault(str(r["item_id"]), []).append((r, prof["name"], costs, sell))
+            ids = [str(g["id"]) for g in r["reagents"]]
+            for a in ids:   # materials used together in recipes are related
+                for b in ids:
+                    if a != b:
+                        together.setdefault(a, {})[b] = together.setdefault(a, {}).get(b, 0) + 1
+            by_prof.setdefault(prof["name"], []).append((r.get("skill") or 0, str(r["item_id"])))
     dungeon_drops = {}
     loot = load_json(ROOT / "dungeons" / "dungeon_loot.json", None) or {}
     for d in loot.get("dungeons") or []:
@@ -2494,13 +2501,13 @@ def build_item_pages(data, house_lists, all_recipes, profession_data, config, no
         for old in out_dir.glob("*.html"):
             old.unlink()
     out_dir.mkdir(parents=True, exist_ok=True)
-    used, urls, written = {}, [], 0
+    # first: which items get a page, and their addresses (so pages can link to each other)
+    used, urls, written, pages, slug_of = {}, [], 0, [], {}
     for n in range(PRICE_HISTORY_SHARDS):
         shard = _load_shard(PRICE_HISTORY_DIR / f"{n}.json") or {}
         for item_id, by_house in (shard.get("items") or {}).items():
             if item_id not in names:
                 continue
-            name, quality = names[item_id][0], names[item_id][1]
             now_rows = []
             for key, (start, ps, ls) in by_house.items():
                 last = len(ps) - 1
@@ -2511,73 +2518,110 @@ def build_item_pages(data, house_lists, all_recipes, profession_data, config, no
             if not now_rows:
                 continue   # nothing listed anywhere lately: no page
             now_rows.sort()
-            slug = _slug(name)
+            slug = _slug(names[item_id][0])
             if slug in used and used[slug] != item_id:
                 slug = f"{slug}-{item_id}"
             used[slug] = item_id
-            mine = by_house.get(default_key)
-            chart, normal, now_mine = "", None, None
-            if mine:
-                start, ps, ls = mine
-                days = [(start + i, p) for i, p in enumerate(ps) if start + i >= today - 29]
-                past = sorted(p for d, p in days if p and today - 14 <= d < today) or sorted(p for d, p in days if p)
-                normal = past[(len(past) - 1) // 2] if past else None
-                now_mine = next((p for d, p in reversed(days) if p and d >= today - 1), None)
-                vals = [p for _, p in days if p] + ([normal] if normal else [])
-                if len(vals) >= 2:
-                    lo, hi = min(vals), max(vals)
-                    pad = (hi - lo) * 0.12 or hi * 0.1 or 1
-                    lo, hi = max(0, lo - pad), hi + pad
-                    def X(d): return 10 + (d - (today - 29)) * (580 / 29)
-                    def Y(p): return 150 - (p - lo) / (hi - lo) * 135
-                    path, pen = [], False
-                    for d, p in days:
-                        if p:
-                            path.append(("L" if pen else "M") + f"{X(d):.1f} {Y(p):.1f}")
-                            pen = True
-                        else:
-                            pen = False
-                    chart = (f'<svg class="ichart" viewBox="0 0 600 160" role="img" aria-label="{H.escape(name)} market price at '
-                             f'{H.escape(default_label)}, last 30 days">'
-                             + (f'<line x1="10" x2="590" y1="{Y(normal):.1f}" y2="{Y(normal):.1f}" class="n"/>' if normal else "")
-                             + f'<path d="{"".join(path)}" class="p"/></svg>'
-                             f'<p class="hint">Last 30 days at {H.escape(default_label)}: from {_copper_text(min(v for v in vals))} '
-                             f'to {_copper_text(max(v for v in vals))}. Dashed line: normal price.</p>')
-            sold = None
-            series = sold_default.get(item_id)
-            if series and sold_hours:
-                k = len(series)
-                watched = sum(sold_hours[max(0, k - 7):k]) or 0
-                units = sum(series[max(0, k - 7):k])
-                sold = units / watched * 24 if watched >= 12 else None
-            cheapest = now_rows[0]
-            desc = (f"{name} sells for {_copper_text(now_mine or cheapest[0])} at "
-                    f"{default_label if now_mine else labels.get(cheapest[2], 'the auction house')} in WoW Forever"
-                    + (f", normally {_copper_text(normal)}" if normal else "")
-                    + ". Today's price at every auction house, 30-day price history and what it crafts into, updated hourly.")
-            rows = "".join(f'<tr><td>{H.escape(labels.get(k, k))}{" <b>(cheapest)</b>" if i == 0 and len(now_rows) > 1 else ""}</td>'
-                           f'<td class="num">{_copper_text(p)}</td><td class="num">{l or "-"}</td></tr>'
-                           for i, (p, l, k) in enumerate(now_rows[:12]))
-            crafts = sorted(crafts_into.get(item_id, []), key=lambda c: -(c[3] if c[3] is not None else -1e12))[:8]
-            craft_html = "".join(f'<li>{H.escape(c[0])} <span>· {H.escape(c[1])}{" " + str(c[2]) if c[2] else ""}</span>'
-                                 + (f' <b class="{"pos" if c[3] >= 0 else "neg"}">{"+" if c[3] >= 0 else "-"}{_copper_text(abs(c[3]))} profit</b>' if c[3] is not None else "")
-                                 + '</li>' for c in crafts)
-            drops = sorted(dungeon_drops.get(item_id, []), reverse=True)[:4]
-            def per_clear(c):
-                return f"{round(c):,}" if c >= 10 else (f"{c:.1f}" if c >= 1 else f"{c:.2f}")
-            drop_html = "".join(f'<li>{H.escape(dname)} <span>· about {per_clear(cnt)} a full clear</span></li>' for cnt, dname in drops)
-            stats = (f'<div class="stat"><div class="stat-l">{H.escape(default_label)} now</div><div class="stat-v">{_copper_text(now_mine) if now_mine else "not listed"}</div></div>'
-                     + (f'<div class="stat"><div class="stat-l">Normal</div><div class="stat-v">{_copper_text(normal)}</div></div>' if normal else "")
-                     + (f'<div class="stat"><div class="stat-l">Sold a day</div><div class="stat-v">~{round(sold) if sold >= 10 else round(sold, 1)}</div></div>' if sold else ""))
-            page = ITEM_PAGE.format(
-                name=H.escape(name), q=max(0, min(5, int(quality or 1))), desc=H.escape(desc), url=f"{site_url}/item/{slug}",
-                id=item_id, stats=stats, chart=chart, rows=rows,
-                crafts=(f'<h2 class="group-h">Crafts into</h2><ul class="ilist">{craft_html}</ul>' if craft_html else ""),
-                drops=(f'<h2 class="group-h">Dungeons that drop it</h2><ul class="ilist">{drop_html}</ul>' if drop_html else ""),
-                updated=datetime.fromtimestamp(now, timezone.utc).strftime("%d %b %Y, %H:%M UTC"))
-            (out_dir / f"{slug}.html").write_text(page, encoding="utf-8")
-            urls.append(f"{site_url}/item/{slug}")
-            written += 1
+            slug_of[item_id] = slug
+            pages.append((item_id, by_house, now_rows, slug))
+
+    def link(iid, text):
+        sl = slug_of.get(str(iid))
+        q = names.get(str(iid), [None, 1])[1] if str(iid) in names else 1
+        return (f'<a class="q{max(0, min(5, int(q or 1)))}" href="{sl}">{H.escape(text)}</a>' if sl else H.escape(text))
+
+    def item_name(iid):
+        return (names.get(str(iid)) or [None])[0] or (data.get("names") or {}).get(str(iid)) or f"Item {iid}"
+
+    for item_id, by_house, now_rows, slug in pages:
+        name, quality = names[item_id][0], names[item_id][1]
+        mine = by_house.get(default_key)
+        chart, normal, now_mine = "", None, None
+        if mine:
+            start, ps, ls = mine
+            days = [(start + i, p) for i, p in enumerate(ps) if start + i >= today - 29]
+            past = sorted(p for d, p in days if p and today - 14 <= d < today) or sorted(p for d, p in days if p)
+            normal = past[(len(past) - 1) // 2] if past else None
+            now_mine = next((p for d, p in reversed(days) if p and d >= today - 1), None)
+            vals = [p for _, p in days if p] + ([normal] if normal else [])
+            if len(vals) >= 2:
+                lo, hi = min(vals), max(vals)
+                pad = (hi - lo) * 0.12 or hi * 0.1 or 1
+                lo, hi = max(0, lo - pad), hi + pad
+                def X(d): return 10 + (d - (today - 29)) * (580 / 29)
+                def Y(p): return 150 - (p - lo) / (hi - lo) * 135
+                path, pen = [], False
+                for d, p in days:
+                    if p:
+                        path.append(("L" if pen else "M") + f"{X(d):.1f} {Y(p):.1f}")
+                        pen = True
+                    else:
+                        pen = False
+                chart = (f'<svg class="ichart" viewBox="0 0 600 160" role="img" aria-label="{H.escape(name)} market price at '
+                         f'{H.escape(default_label)}, last 30 days">'
+                         + (f'<line x1="10" x2="590" y1="{Y(normal):.1f}" y2="{Y(normal):.1f}" class="n"/>' if normal else "")
+                         + f'<path d="{"".join(path)}" class="p"/></svg>'
+                         f'<p class="hint">Last 30 days at {H.escape(default_label)}: from {_copper_text(min(v for v in vals))} '
+                         f'to {_copper_text(max(v for v in vals))}. Dashed line: normal price.</p>')
+        sold = None
+        series = sold_default.get(item_id)
+        if series and sold_hours:
+            k = len(series)
+            watched = sum(sold_hours[max(0, k - 7):k]) or 0
+            units = sum(series[max(0, k - 7):k])
+            sold = units / watched * 24 if watched >= 12 else None
+        cheapest = now_rows[0]
+        desc = (f"{name} sells for {_copper_text(now_mine or cheapest[0])} at "
+                f"{default_label if now_mine else labels.get(cheapest[2], 'the auction house')} in WoW Forever"
+                + (f", normally {_copper_text(normal)}" if normal else "")
+                + ". Today's price at every auction house, 30-day price history and what it crafts into, updated hourly.")
+        rows = "".join(f'<tr><td>{H.escape(labels.get(k, k))}{" <b>(cheapest)</b>" if i == 0 and len(now_rows) > 1 else ""}</td>'
+                       f'<td class="num">{_copper_text(p)}</td><td class="num">{l or "-"}</td></tr>'
+                       for i, (p, l, k) in enumerate(now_rows[:12]))
+        crafts = sorted(crafts_into.get(item_id, []), key=lambda c: -(c[3] if c[3] is not None else -1e12))[:8]
+        craft_html = "".join(f'<li>{link(c[4], c[0])} <span>· {H.escape(c[1])}{" " + str(c[2]) if c[2] else ""}</span>'
+                             + (f' <b class="{"pos" if c[3] >= 0 else "neg"}">{"+" if c[3] >= 0 else "-"}{_copper_text(abs(c[3]))} profit</b>' if c[3] is not None else "")
+                             + '</li>' for c in crafts)
+        # Made from: the recipe that makes it, its materials (linked) and what crafting it costs here
+        made_html = ""
+        for r, pname, costs, sell in (made_from.get(item_id) or [])[:2]:
+            mats = ", ".join(f'{g["qty"]} {link(g["id"], g.get("name") or item_name(g["id"]))}' for g in r["reagents"])
+            cost = sum(c * g["qty"] for c, g in zip(costs, r["reagents"])) / (r.get("qty") or 1) if all(costs) else None
+            made_html += (f'<li>{mats} <span>· {H.escape(pname)}{" " + str(r.get("skill")) if r.get("skill") else ""}</span>'
+                          + (f' <b>about {_copper_text(cost * COPPER_PER_GOLD)} to craft each</b>' if cost else "") + '</li>')
+        # Related: materials used alongside it, or other crafts of its profession at a similar skill
+        rel, seen_rel = [], {item_id}
+        for other, _n in sorted((together.get(item_id) or {}).items(), key=lambda kv: -kv[1]):
+            if other in slug_of and other not in seen_rel:
+                rel.append(other)
+                seen_rel.add(other)
+        for r, pname, _c, _s in (made_from.get(item_id) or [])[:1]:
+            sk = r.get("skill") or 0
+            for osk, oid in sorted(by_prof.get(pname, []), key=lambda t: abs(t[0] - sk)):
+                if len(rel) >= 8:
+                    break
+                if oid in slug_of and oid not in seen_rel:
+                    rel.append(oid)
+                    seen_rel.add(oid)
+        rel_html = " · ".join(link(o, item_name(o)) for o in rel[:8])
+        drops = sorted(dungeon_drops.get(item_id, []), reverse=True)[:4]
+        def per_clear(c):
+            return f"{round(c):,}" if c >= 10 else (f"{c:.1f}" if c >= 1 else f"{c:.2f}")
+        drop_html = "".join(f'<li>{H.escape(dname)} <span>· about {per_clear(cnt)} a full clear</span></li>' for cnt, dname in drops)
+        stats = (f'<div class="stat"><div class="stat-l">{H.escape(default_label)} now</div><div class="stat-v">{_copper_text(now_mine) if now_mine else "not listed"}</div></div>'
+                 + (f'<div class="stat"><div class="stat-l">Normal</div><div class="stat-v">{_copper_text(normal)}</div></div>' if normal else "")
+                 + (f'<div class="stat"><div class="stat-l">Sold a day</div><div class="stat-v">~{round(sold) if sold >= 10 else round(sold, 1)}</div></div>' if sold else ""))
+        page = ITEM_PAGE.format(
+            name=H.escape(name), name_json=json.dumps(name)[1:-1].replace("<", "\\u003c"), home=site_url, q=max(0, min(5, int(quality or 1))), desc=H.escape(desc), url=f"{site_url}/item/{slug}",
+            id=item_id, stats=stats, chart=chart, rows=rows,
+            crafts=(f'<h2 class="group-h">Made from</h2><ul class="ilist">{made_html}</ul>' if made_html else "")
+            + (f'<h2 class="group-h">Used to craft</h2><ul class="ilist">{craft_html}</ul>' if craft_html else ""),
+            related=(f'<h2 class="group-h">Related items</h2><p class="irel">{rel_html}</p>' if rel_html else ""),
+            drops=(f'<h2 class="group-h">Dungeons that drop it</h2><ul class="ilist">{drop_html}</ul>' if drop_html else ""),
+            updated=datetime.fromtimestamp(now, timezone.utc).strftime("%d %b %Y, %H:%M UTC"))
+        (out_dir / f"{slug}.html").write_text(page, encoding="utf-8")
+        urls.append(f"{site_url}/item/{slug}")
+        written += 1
     # The search index learns each item's page, so the Prices tab can link to it.
     slug_of = {iid: sl for sl, iid in used.items() if (out_dir / f"{sl}.html").exists()}
     for iid, row in names.items():
@@ -2603,6 +2647,7 @@ ITEM_PAGE = """<!doctype html>
 <meta property="og:title" content="{name} price in WoW Forever">
 <meta property="og:description" content="{desc}">
 <meta property="og:image" content="https://margintools.app/og-image.png">
+<script type="application/ld+json">{{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{{"@type":"ListItem","position":1,"name":"Margin","item":"{home}/"}},{{"@type":"ListItem","position":2,"name":"Prices","item":"{home}/#s=prices"}},{{"@type":"ListItem","position":3,"name":"{name_json}","item":"{url}"}}]}}</script>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
 <script>try{{var t=localStorage.getItem("forever-theme");if(t==="light"||t==="graphite")document.documentElement.setAttribute("data-theme",t)}}catch(e){{}}</script>
@@ -2613,12 +2658,15 @@ ITEM_PAGE = """<!doctype html>
 .ichart{{width:100%;display:block;margin-top:6px}}.ichart .p{{fill:none;stroke:var(--gold);stroke-width:2.5;stroke-linejoin:round}}.ichart .n{{stroke:var(--faint);stroke-dasharray:5 5}}
 .itable{{width:100%;border-collapse:collapse}}.itable td,.itable th{{padding:8px 10px;border-bottom:1px solid var(--rowline);text-align:left}}.itable .num{{text-align:right}}
 .ilist{{padding-left:18px;line-height:1.8}}.ilist span{{color:var(--muted)}}
+.ipage a[class^=q]{{text-decoration:none;border-bottom:1px dotted currentColor}}.irel{{line-height:2}}
+.crumbs{{font-size:.85rem;color:var(--muted);margin:0 0 10px}}.crumbs a{{color:var(--muted)}}
 .cta{{display:inline-block;margin-top:22px;padding:11px 22px;border-radius:999px;background:linear-gradient(180deg,var(--gold-hi),var(--gold));color:var(--on-gold);font-weight:700;text-decoration:none}}
 </style>
 </head>
 <body>
 <header class="topbar"><div class="wrap"><a class="brand" href="../"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="mtgold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e2a4"/><stop offset="0.55" stop-color="#d9b25e"/><stop offset="1" stop-color="#b8893a"/></linearGradient></defs><g fill="none" stroke="url(#mtgold)" stroke-linecap="round" stroke-linejoin="round"><circle cx="26" cy="38" r="21" stroke-width="4.4"/><circle cx="26" cy="38" r="11.5" stroke-width="4.4"/><path d="M32.4 31.6 L50.7 13.3" stroke-width="3.6"/><path d="M43.3 20.7 L50.7 20.3 M43.3 20.7 L43.7 13.3 M46.9 17.1 L54.3 16.8 M46.9 17.1 L47.2 9.7" stroke-width="2.6"/></g><circle cx="26" cy="38" r="5" fill="url(#mtgold)"/><path d="M26 38 L36.6 34.5 L29.5 27.4 Z" fill="url(#mtgold)"/></svg><span><b>MARGIN</b><small>Gold-making tools for WoW Forever</small></span></a></div></header>
 <main class="ipage">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Margin</a> › <a href="../#s=prices">Prices</a> › {name}</nav>
 <h1 class="q{q}">{name}</h1>
 <p class="sub">Price in WoW Forever · updated {updated}</p>
 <div class="stats">{stats}</div>
@@ -2628,6 +2676,7 @@ ITEM_PAGE = """<!doctype html>
 <p class="hint">Market price: the cheapest 20% of what's listed. Neutral houses take a 15% cut, faction houses 5%.</p>
 {crafts}
 {drops}
+{related}
 <a class="cta" href="../#s=prices&amp;i={id}">Open in Margin for the full chart</a>
 <p class="hint" style="margin-top:28px">Margin: free gold-making tools for WoW Forever. Crafting profits, flips, farm routes and price history for every auction house. <a href="../">margintools.app</a></p>
 </main>
@@ -2726,6 +2775,49 @@ def top_crafts(data, house, per_profession, min_listings=3):
 
 def fmt_gold(value):
     return f"{value:,.0f}g" if abs(value) >= 100 else f"{value:.2f}g"
+
+
+def check_site_errors(config):
+    """Site error reports (the page sends script errors to the upload service): tells the alerts channel on Discord
+    about each new kind of error once, and again if one keeps happening (every 25 more). Needs the MARGIN_PULL_KEY
+    and DISCORD_ALERT_WEBHOOK_URL secrets. Never stops the update."""
+    url = str((config.get("uploads") or {}).get("url") or "").rstrip("/")
+    key = os.environ.get("MARGIN_PULL_KEY", "").strip()
+    hook = os.environ.get("DISCORD_ALERT_WEBHOOK_URL", "").strip()
+    if not (url and key):
+        return
+    try:
+        request = urllib.request.Request(f"{url}/errors", headers={"Authorization": f"Bearer {key}", "User-Agent": "margin-update"})
+        with urllib.request.urlopen(request, timeout=30) as response:
+            errors = json.load(response).get("errors") or []
+    except Exception as err:
+        print(f"WARNING: could not read site error reports: {err}", file=sys.stderr)
+        return
+    seen_file = CACHE_DIR / "site_errors_seen.json"
+    seen = load_json(seen_file, {}) or {}
+    news = []
+    for e in sorted(errors, key=lambda x: -int(x.get("count") or 0)):
+        sig, count = str(e.get("sig") or ""), int(e.get("count") or 1)
+        if not sig:
+            continue
+        told = int(seen.get(sig) or 0)
+        if told == 0 or count >= told + 25:
+            news.append(e)
+            seen[sig] = count
+    print(f"Site error reports: {len(errors)} kinds in the last 30 days, {len(news)} to tell Discord about.")
+    if news and hook:
+        lines = []
+        for e in news[:8]:
+            where = (str(e.get("src") or "").rsplit("/", 1)[-1] or "page") + ":" + str(e.get("line") or 0)
+            device = "iPhone" if "iPhone" in str(e.get("ua")) else "Android" if "Android" in str(e.get("ua")) else "desktop"
+            lines.append(f"- `{str(e.get('msg'))[:180]}` at {where} on {e.get('page') or '/'} ({e.get('count')}x, last on {device}, site {e.get('v') or '?'})")
+        body = json.dumps({"username": "Margin alerts", "content": ("Site errors seen on margintools.app:\n" + "\n".join(lines))[:1900]}).encode()
+        try:
+            urllib.request.urlopen(urllib.request.Request(hook, data=body, headers={"Content-Type": "application/json", "User-Agent": "margin-wow"}), timeout=30)
+        except Exception as err:
+            print(f"WARNING: could not post site errors to Discord: {err}", file=sys.stderr)
+            return
+    save_json(seen_file, seen)
 
 
 def maybe_post_discord(config, data):
@@ -3031,6 +3123,10 @@ def main():
             step(config, data)
         except Exception as err:  # extras must never stop the site from updating
             print(f"WARNING: {step.__name__} failed: {err}", file=sys.stderr)
+    try:
+        check_site_errors(config)
+    except Exception as err:  # error reports are an extra
+        print(f"WARNING: site error check skipped: {err}", file=sys.stderr)
     summary = ", ".join(f"{p['name']} {len(p['recipes'])}" for p in profession_data)
     realm = ", ".join(f"{ruleset_names[rid]} {len(results[rid][1])}" for rid in results)
     print(f"Done: {summary} recipes. Auction houses with data: {realm}. Wrote site/data.json")

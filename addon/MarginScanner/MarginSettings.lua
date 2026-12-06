@@ -32,6 +32,9 @@ MS.GROUPS = {
       set = function(d, v) d.deTooltip = onOrFalse(v ~= "off") d.deFull = v == "full" or nil end },
   } },
   { "AUCTION HOUSE", {
+    { kind = "switch", label = "Count your bank and alts", hint = "Shopping lists buy only what no character has",
+      get = function(d) return d.shopAlts ~= false end,
+      set = function(d, v) if v then d.shopAlts = nil else d.shopAlts = false end end },
     { kind = "switch", label = "Margin panel at the auction house", hint = "Shopping list, deal tags, Sell your bags",
       get = function(d) return d.ahHelp ~= false end,
       set = function(d, v) d.ahHelp = onOrFalse(v) quiet(MarginAuction and MarginAuction.redraw) end },

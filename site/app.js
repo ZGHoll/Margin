@@ -3,6 +3,38 @@
 (function () {
   "use strict";
 
+  // Error reports: when this page hits a script error on someone's device, send a short note to Margin's upload
+  // service (the message and where in the code, the page, the browser; nothing personal) so problems get fixed without
+  // anyone having to report them. At most 5 a visit, each error once. Errors from browser add-ons are left out.
+  var errorUrl = "https://margin-upload.margintoolsapp.workers.dev";   // data.json's upload_url replaces it
+  var siteVersion = "";
+  if (typeof window !== "undefined" && window.addEventListener) {
+    try { siteVersion = ((document.currentScript && document.currentScript.src) || "").split("v=")[1] || ""; } catch (e) { /* ignore */ }
+    var errSent = {}, errCount = 0;
+    var sendError = function (msg, src, line, col, stack) {
+      try {
+        msg = String(msg || "").slice(0, 300);
+        if (!msg || errCount >= 5 || errSent[msg]) return;
+        src = String(src || "");
+        if (src && src.indexOf(location.origin) !== 0) return;   // a browser add-on's script, not ours
+        if (/^Script error\.?$/.test(msg)) return;               // no details to go on
+        errSent[msg] = 1; errCount++;
+        var body = JSON.stringify({ msg: msg, src: src, line: line || 0, col: col || 0, stack: String(stack || "").slice(0, 800),
+          page: location.pathname + (location.hash || "").split("&")[0], ua: navigator.userAgent.slice(0, 140), v: siteVersion });
+        var url = errorUrl + "/error";
+        if (navigator.sendBeacon) navigator.sendBeacon(url, new Blob([body], { type: "text/plain" }));
+        else fetch(url, { method: "POST", body: body, headers: { "Content-Type": "text/plain" }, keepalive: true }).catch(function () {});
+      } catch (e) { /* never let reporting cause trouble */ }
+    };
+    window.addEventListener("error", function (e) { sendError(e.message, e.filename, e.lineno, e.colno, e.error && e.error.stack); });
+    window.addEventListener("unhandledrejection", function (e) {
+      var r = e.reason || {}, stack = String(r.stack || "");
+      if (stack.indexOf(location.origin) === -1) return;                            // not from our code
+      if (/Failed to fetch|Load failed|NetworkError/i.test(r.message || "")) return;   // offline, not a bug
+      sendError("Unhandled: " + (r.message || String(r)), location.origin + "/app.js", 0, 0, stack);
+    });
+  }
+
   var BASIS = { lowest: 0, p25: 1, median: 2 };
   var SCARCE = 3; // fewer listings than this = scarce reagent / thin market
 
@@ -4013,6 +4045,7 @@
     .then(function (response) { if (!response.ok) throw new Error("HTTP " + response.status); return response.json(); })
     .then(function (json) {
       data = json;
+      if (data.upload_url) errorUrl = String(data.upload_url).replace(/\/+$/, "");
       baseRuleset = data.ruleset;
       activeRuleset = data.ruleset;
       rulesetData[data.ruleset] = { ruleset: data.ruleset, houses: data.houses, prices: data.prices, default_house: data.default_house };

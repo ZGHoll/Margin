@@ -127,12 +127,34 @@ end
 
 -- What you own of an item for the list: your bags, plus what you bought at the auction house that is still in
 -- the mail (WoW sends auction purchases to the mailbox). When you collect it, your bags catch up and that counts.
+-- What you have elsewhere (1.7.6): this character's bank and every other character's bags and bank, from Margin's
+-- counts (MarginBags). The list asks you to buy only what's left. Settings: "Count your bank and alts".
+function MS.elsewhere(id)
+  local d = db()
+  if d and d.shopAlts == false then return 0, {} end
+  if not (MarginBags and MarginBags.counts and MarginBags.on and MarginBags.on()) then return 0, {} end
+  local _, rows = MarginBags.counts(id)
+  local n, where = 0, {}
+  for _, r in ipairs(rows or {}) do
+    local extra = r.me and (r.bank or 0) or ((r.bags or 0) + (r.bank or 0))
+    if extra > 0 then n = n + extra where[#where + 1] = { name = r.me and "your bank" or r.name, n = extra } end
+  end
+  return n, where
+end
 function MS.owned(id)
   local have = MS.have(id)
   local l = MS.list()
   local b = l and type(l.bought) == "table" and l.bought[id]
-  if type(b) == "table" then return math.max(have, (b.base or 0) + (b.qty or 0)) end
-  return have
+  if type(b) == "table" then have = math.max(have, (b.base or 0) + (b.qty or 0)) end
+  return have + (MS.elsewhere(id))
+end
+-- "12 on Zachalt, 3 in your bank" for a row's tooltip, or nil.
+function MS.whereText(id)
+  local n, where = MS.elsewhere(id)
+  if n == 0 then return nil end
+  local parts = {}
+  for _, w in ipairs(where) do parts[#parts + 1] = w.n .. (w.name == "your bank" and " in your bank" or (" on " .. w.name)) end
+  return table.concat(parts, ", ")
 end
 local function noteBought(id, qty)
   local l = MS.list()
