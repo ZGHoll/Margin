@@ -597,3 +597,4 @@
 .shop-drawer .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .shop-drawer .stats .stat { min-width: 0; }
 @media (max-width: 640px) { .shop-drawer .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.shop-pill[hidden], .shop-drawer[hidden] { display: none; }   /* display: inline-flex above would show it anyway */
