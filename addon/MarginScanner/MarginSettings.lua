@@ -90,9 +90,10 @@ MS.GROUPS = {
       get = function(d) return d.theme == "graphite" and "graphite" or "margin" end,
       set = function(d, v)
         d.theme = v ~= "margin" and v or nil
-        if MarginUI and MarginUI.themeName() ~= v and DEFAULT_CHAT_FRAME then
-          DEFAULT_CHAT_FRAME:AddMessage(MarginUI.S.gold .. "Margin Tools|r: " .. ((MarginUI.THEMES[v] or {}).name or v) ..
-            " theme chosen. Type " .. MarginUI.S.gold .. "/reload|r to see it.")
+        if MarginUI and MarginUI.themeName() ~= v then
+          MarginUI.reloadPrompt(string.upper((MarginUI.THEMES[v] or {}).name or v) .. " THEME", "Reload your interface to see it.")
+        elseif MarginUI then
+          MarginUI.reloadPromptHide()
         end
       end },
     { kind = "switch", label = "Minimap button",

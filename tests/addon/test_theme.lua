@@ -65,4 +65,7 @@ MarginGold.command("theme", "margin")
 check("/margin theme margin saves the default", MarginScannerDB.gold.theme == nil)
 MarginGold.command("theme", "graphite")
 check("/margin theme graphite saves it", MarginScannerDB.gold.theme == "graphite")
+MarginGold.command("theme", "margin")
+check("a theme change asks to reload in a window", MarginToolsReloadPrompt and MarginToolsReloadPrompt.shown and
+  tostring(MarginToolsReloadPrompt.title.text):find("MARGIN THEME") ~= nil, MarginToolsReloadPrompt and MarginToolsReloadPrompt.title.text)
 done()

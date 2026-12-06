@@ -1001,7 +1001,11 @@ function MT.command(cmd, rest)
     local want = ((rest or ""):match("^(%S*)") or ""):lower()
     if MarginUI and MarginUI.THEMES[want] then
       db.theme = want ~= "margin" and want or nil
-      say((MarginUI.THEMES[want].name) .. " theme chosen. Type " .. MarginUI.S.gold .. "/reload|r to see it.")
+      if MarginUI.themeName() ~= want then
+        MarginUI.reloadPrompt(string.upper(MarginUI.THEMES[want].name) .. " THEME", "Reload your interface to see it.")
+      else
+        say(MarginUI.THEMES[want].name .. " is already your theme.")
+      end
     else
       say("theme: " .. ((MarginUI and MarginUI.THEMES[MarginUI.themeName()] or {}).name or "Margin") .. ". /margin theme margin|graphite")
     end

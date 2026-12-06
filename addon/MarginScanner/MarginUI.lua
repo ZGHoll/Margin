@@ -225,6 +225,50 @@ function UI.perfReset()
   window.start = GetTime and GetTime() or 0
 end
 
+-- ---------------------------------------------------------------- "reload now?" prompt
+-- A small Margin window for changes that take a /reload (the colour theme): Reload now, or Later.
+local reloadBox
+function UI.reloadPrompt(title, text)
+  if not reloadBox then
+    local f = CreateFrame("Frame", "MarginToolsReloadPrompt", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    f:SetSize(300, 112)
+    f:SetPoint("CENTER", 0, 120)
+    f:SetFrameStrata("FULLSCREEN_DIALOG")
+    f:SetToplevel(true)
+    f:EnableMouse(true)
+    if f.SetBackdrop then
+      f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+      f:SetBackdropColor(UI.rgb("navy", 0.97))
+      f:SetBackdropBorderColor(UI.rgb("gold", 0.95))
+    end
+    UI.round(f, 6)
+    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 12, "") end
+    f.title:SetTextColor(UI.rgb("gold"))
+    f.title:SetPoint("TOP", 0, -14)
+    f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    f.text:SetPoint("TOP", f.title, "BOTTOM", 0, -8)
+    f.text:SetWidth(270)
+    local G = MarginAuction and MarginAuction.goldButton
+    f.now = G and G(f, "Reload now", function() if ReloadUI then ReloadUI() end end) or CreateFrame("Button", nil, f)
+    f.later = G and G(f, "Later", function() f:Hide() end, true) or CreateFrame("Button", nil, f)
+    f.now:SetWidth(110)
+    f.later:SetWidth(80)
+    f.now:SetPoint("BOTTOMRIGHT", f, "BOTTOM", -4, 14)
+    f.later:SetPoint("BOTTOMLEFT", f, "BOTTOM", 4, 14)
+    if UISpecialFrames then table.insert(UISpecialFrames, "MarginToolsReloadPrompt") end   -- Escape: later
+    UI.fade(f)
+    f:Hide()
+    reloadBox = f
+  end
+  reloadBox.title:SetText(title or "RELOAD TO APPLY")
+  reloadBox.text:SetText(text or "This change shows after a reload.")
+  reloadBox:Show()
+  if reloadBox.Raise then reloadBox:Raise() end
+end
+-- Picked the theme you already see again: nothing to reload, so the prompt goes away.
+function UI.reloadPromptHide() if reloadBox then reloadBox:Hide() end end
+
 -- ---------------------------------------------------------------- one tooltip hook
 -- Margin's price line, disenchant line and counts on your characters go on item tooltips (and items linked in chat) in one pass with one redraw.
 local function itemTooltip(tt)
