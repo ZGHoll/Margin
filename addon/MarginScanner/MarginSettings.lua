@@ -138,10 +138,10 @@ local function makeSwitch(parent)
   b.bg:SetAllPoints()
   b.knob = tex(b, NAVY, 1, "ARTWORK")
   b.knob:SetSize(12, 12)
-  b.round = MarginUI and MarginUI.roundTexture(b.bg, 4, GOLD[1], GOLD[2], GOLD[3], 1) and MarginUI.roundTexture(b.knob, 4, NAVY[1], NAVY[2], NAVY[3], 1)
+  b.round = MarginUI and MarginUI.roundTexture(b.bg, 4, MarginUI.rgb("switchOn", 1)) and MarginUI.roundTexture(b.knob, 4, NAVY[1], NAVY[2], NAVY[3], 1)
   if MarginUI then MarginUI.pad(b, 4) MarginUI.press(b, nil, b.bg) end
   function b:Show_(on)
-    local c, k = on and GOLD or LINE, on and NAVY or GREY
+    local c, k = on and MarginUI.C.switchOn or LINE, on and NAVY or GREY   -- switchOn: brighter than gray text in Graphite
     if self.round then   -- rounded textures are tinted, not recoloured
       self.bg:SetVertexColor(c[1], c[2], c[3], 1)
       self.knob:SetVertexColor(k[1], k[2], k[3], 1)
