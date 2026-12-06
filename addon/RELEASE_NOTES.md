@@ -1,3 +1,17 @@
+## Margin Tools 1.7.7
+
+- Fix: the Auctions tab no longer slowly drags your frame rate down when everything has sold.
+- Fix: farm routes show on the world map again where the map's own art covered them (Winterspring and others).
+- Search on the home screen (or `/margin find`): windows, settings, routes and your items. A typo still finds it ("Did you mean").
+- A mistyped `/margin` command suggests the right one instead of printing the whole help list.
+- Pick which tiles the home screen shows: Settings > General > Home screen tiles.
+- Esc closes the Margin window on top first (Settings before the home screen).
+- Shopping lists count your bank and your other characters' bags, with a line under the item saying where they are.
+- The upload code window shows two numbered steps; a pasted code on the site sends by itself.
+- Cooldowns like Mooncloth are picked up for the character you're on without opening the profession window.
+- A note at login when your prices are 3 or more days old.
+- Route timers and the sparkle rest when no route is running.
+
 ## Margin Tools 1.7.6
 
 - Fix: profession cooldowns like Mooncloth could show about 51 days left. They now show the real time, and wrong saved times are cleared.
