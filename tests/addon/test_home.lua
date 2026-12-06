@@ -110,12 +110,17 @@ check("help still lists commands", #CHAT > 5, #CHAT)
 MarginHome.find = realFind
 
 -- Esc: Settings sits above the home screen, so it closes first even if the home screen was shown again after it
-MarginToolsHome:Hide() if MarginToolsSettings then MarginToolsSettings:Hide() end
+for _, w in ipairs({ unpack(MarginUI.escStack()) }) do w:Hide() end   -- start with no Margin windows open
 MarginHome.toggle()
-MarginSettings.toggle()
+MarginSettings.open()
+local inStack = {}
+for _, w in ipairs(MarginUI.escStack()) do inStack[w] = true end
+check("Settings is on Esc's list once open (its own OnShow mustn't wipe the hook)", inStack[MarginToolsSettings] and inStack[MarginToolsHome])
 MarginToolsHome:Hide() MarginToolsHome:Show()   -- the home screen comes back after Settings opened
 MarginToolsEscape:Hide()
 check("Esc closes Settings first (on top)", not MarginToolsSettings:IsShown() and MarginToolsHome:IsShown())
+MarginToolsEscape:Show() MarginToolsEscape:Hide()
+check("next Esc closes the home screen", not MarginToolsHome:IsShown())
 -- a typo in the search still finds it, marked "Did you mean"
 local r = MarginHome.search("ledgr")
 check("typo: close match found", r[1] and r[1].name:lower():find("ledger") and r[1].kind == "Did you mean", r[1] and r[1].name)

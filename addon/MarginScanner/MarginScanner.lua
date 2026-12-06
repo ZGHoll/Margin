@@ -617,7 +617,7 @@ local function buildWelcome()
   f.open:SetWidth(120)
   f.ok:SetWidth(90)
 
-  f:SetScript("OnHide", function()
+  f:HookScript("OnHide", function()
     if MarginScannerDB then MarginScannerDB.welcomed = WELCOME_VERSION end
   end)
   function f:ShowMode(full)

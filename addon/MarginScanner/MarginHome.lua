@@ -995,7 +995,7 @@ build = function()
     if full >= 10 then full, elapsed = 0, 0 HOME.refresh()
     elseif elapsed >= 1 then elapsed = 0 HOME.tick() end
   end)
-  f:SetScript("OnShow", function() HOME.refresh() end)
+  f:HookScript("OnShow", function() HOME.refresh() end)   -- HookScript: SetScript would wipe the Esc hook added above
   if MarginUI.escapable then MarginUI.escapable(f) end   -- Esc closes it (the last-opened Margin window first)
   if MarginUI then MarginUI.place(f, "home") MarginUI.fade(f) end
   f:Hide()
@@ -1051,7 +1051,7 @@ end
 -- The two steps under what the code carries, each with a gold numbered circle like the site's.
 local function stepRow(parent, n)
   local row = CreateFrame("Frame", nil, parent)
-  row:SetSize(330, 18)
+  row:SetSize(330, 18)   -- (row.dot / row.num / row.text are set once, right below)
   row.dot = row:CreateTexture(nil, "ARTWORK")
   row.dot:SetTexture("Interface\\AddOns\\MarginScanner\\Media\\Dot")
   row.dot:SetSize(16, 16)
@@ -1065,15 +1065,17 @@ local function stepRow(parent, n)
   return row
 end
 local function showSteps(f, on)
-  if not f.step1 then
-    f.step1 = stepRow(f, 1)
-    f.step1:SetPoint("TOPLEFT", f.text, "BOTTOMLEFT", 0, -8)
-    f.step2 = stepRow(f, 2)
-    f.step2:SetPoint("TOPLEFT", f.step1, "BOTTOMLEFT", 0, -3)
+  local s1, s2 = rawget(f, "step1"), rawget(f, "step2")   -- rawget: plain fields, not frame methods
+  if not s1 then
+    s1 = stepRow(f, 1)
+    s1:SetPoint("TOPLEFT", f.text, "BOTTOMLEFT", 0, -8)
+    s2 = stepRow(f, 2)
+    s2:SetPoint("TOPLEFT", s1, "BOTTOMLEFT", 0, -3)
+    rawset(f, "step1", s1) rawset(f, "step2", s2)
   end
-  f.step1.text:SetText("Press " .. GOLDC .. "Ctrl+C|r (the code is already selected)")
-  f.step2.text:SetText("Paste it at " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "/upload|r. It sends by itself.")
-  f.step1:SetShown(on) f.step2:SetShown(on)
+  s1.text:SetText("Press " .. GOLDC .. "Ctrl+C|r (the code is already selected)")
+  s2.text:SetText("Paste it at " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "/upload|r. It sends by itself.")
+  s1:SetShown(on) s2:SetShown(on)
 end
 local function showCode(all)
   local d = gdb()

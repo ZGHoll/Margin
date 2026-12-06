@@ -37,7 +37,9 @@ local function obj()
     if k == "SetText" then return function(s, x) s.text = x end end
     if k == "GetText" then return function(s) return s.text end end
     if k == "GetFont" then return function() return "Fonts\\FRIZQT__.TTF", 12, "" end end
-    if k == "SetScript" then return function(s, n, f) local sc = rawget(s, "scripts") or {} rawset(s, "scripts", sc) sc[n] = f end end
+    -- like the game: SetScript replaces the script and drops any HookScript hooks on it
+    if k == "SetScript" then return function(s, n, f) local sc = rawget(s, "scripts") or {} rawset(s, "scripts", sc) sc[n] = f
+      local h = rawget(s, "hooks") if h then h[n] = nil end end end
     if k == "HookScript" then return function(s, n, f)
       local h = rawget(s, "hooks") or {} rawset(s, "hooks", h)
       local prev = h[n]

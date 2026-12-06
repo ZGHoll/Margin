@@ -354,7 +354,7 @@ local function build()
   f.change.text:SetText("Change")
   f.change:SetScript("OnClick", function() if MarginHome and MarginHome.pickHouse then quiet(MarginHome.pickHouse) end end)
   f:SetSize(W, -y + 30)
-  f:SetScript("OnShow", function() MS.refresh() end)
+  f:HookScript("OnShow", function() MS.refresh() end)   -- HookScript: SetScript would wipe the Esc hook added above
   return f
 end
 

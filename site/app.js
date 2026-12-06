@@ -3272,16 +3272,22 @@
         var name = histNames[id] ? histNames[id][0] : "Item " + id;
         var quality = histNames[id] ? histNames[id][1] : 1;
         if ($("pSearch").value === "") $("pSearch").value = name;
+        // One card: name with where and how sure under it (Item page on the right), then Add, then the numbers.
+        var card = el("div", null, "pcard");
         var head = el("div", null, "phead");
-        head.appendChild(withIcon(Number(id), quality, itemLink({ id: Number(id), name: name, quality: quality }), name));
+        var titleCol = el("div", null, "ptitle");
+        titleCol.appendChild(withIcon(Number(id), quality, itemLink({ id: Number(id), name: name, quality: quality }), name));
+        var meta = el("div", houseName(s.house), "pmeta");
+        titleCol.appendChild(meta);
+        head.appendChild(titleCol);
         var slug = histNames[id] && histNames[id][2];
         if (slug) {   // its own page (for sharing and search engines)
-          var pageLink = el("a", "Item page", "rtier");
+          var pageLink = el("a", "Item page \u2192", "ppage");
           pageLink.href = "item/" + slug;
-          pageLink.style.marginLeft = "10px";
           head.appendChild(pageLink);
         }
-        body.appendChild(head);
+        card.appendChild(head);
+        body.appendChild(card);
         var all = (sh && sh.items && sh.items[id]) || {};
         var key = activeRuleset + ":" + s.house;
         var mine = all[key];
@@ -3300,18 +3306,18 @@
         addRow2.appendChild(aq);
         addRow2.appendChild(addBtn);
         addRow2.appendChild(gameCmd("/margin find " + name.toLowerCase(), "In game"));
-        body.appendChild(addRow2);
+        card.appendChild(addRow2);
         if (!mine) {
           body.appendChild(note("No price history for " + name + " at " + houseName(s.house) + " yet: it hasn't been listed there in the last 30 days.", "empty"));
         } else {
           var info = seriesInfo(mine, idx.today);
-          head.appendChild(el("div", houseName(s.house) + " · 30 days · " + info.sure, "rtier"));
+          meta.textContent = houseName(s.house) + " · 30 days · " + info.sure;
           var stats = el("div", null, "stats pstats");
           stats.appendChild(stat("Now", info.now ? formatGold(info.now.price / 10000) : "not listed"));
           stats.appendChild(stat("Normal", info.normal ? formatGold(info.normal / 10000) : "-"));
           var diff = info.now && info.normal ? Math.round((info.now.price / info.normal - 1) * 100) : null;
           stats.appendChild(stat("vs normal", diff === null ? "-" : (diff > 0 ? "+" : "") + diff + "%", diff === null ? "" : (diff <= -10 ? "pos" : (diff >= 10 ? "neg" : ""))));
-          body.appendChild(stats);
+          card.appendChild(stats);
           var readout = el("p", "Tap or hover the chart for a day's numbers.", "hint preadout");
           body.appendChild(priceChart(info, idx.today, readout));
           var legend = el("div", null, "plegend");

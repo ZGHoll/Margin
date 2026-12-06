@@ -741,3 +741,14 @@ html, body { overflow-x: clip; }
 .about-end .kofi { margin-top: 6px; }
 .about-end .thanks-line { margin: 14px 0 0 !important; padding-top: 12px; border-top: 1px dashed var(--line); color: var(--muted) !important; font-size: .88rem !important; }
 .about-end .thanks-line b { color: var(--body2); }
+
+/* Prices: the item lookup as one card */
+.pcard { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 14px 16px; margin: 16px 0 14px; }
+.pcard .phead { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 1.1rem; }
+.pcard .ptitle { flex: 1; min-width: 0; }
+.pcard .pmeta { font-size: .82rem; color: var(--muted); margin: 2px 0 0 44px; }
+.pcard .ppage { flex: none; font-size: .85rem; color: var(--gold-hi); white-space: nowrap; }
+.pcard .padd { margin: 12px 0 0; flex-wrap: wrap; }
+.pcard .padd .gamecmd { margin-left: auto; border-color: transparent; background: none; }
+.pcard .pstats { margin-top: 12px; }
+@media (max-width: 560px) { .pcard { padding: 12px; } .pcard .padd .gamecmd { margin-left: 0; flex-basis: 100%; justify-content: flex-start; padding-left: 0; } }
