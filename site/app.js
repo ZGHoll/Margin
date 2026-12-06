@@ -4078,17 +4078,23 @@
   document.addEventListener("click", function (e) {
     var link = e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
     if (!link) return;
+    if (link.dataset.go) {   // About's tiles open their section
+      var sb = document.querySelector('.sec[data-section="' + link.dataset.go + '"]');
+      if (sb) { e.preventDefault(); sb.click(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+      return;
+    }
     var t = document.getElementById(link.getAttribute("href").slice(1));
     if (!inAbout(t)) return;
     e.preventDefault();
     showAbout();
+    if (t.tagName === "DETAILS") t.open = true;
     t.scrollIntoView({ behavior: "smooth", block: "start" });
     try { history.replaceState(null, "", link.getAttribute("href")); } catch (err) { /* ignore */ }
   });
   try {
     var bareHash = decodeURIComponent(String(location.hash || "").replace(/^#/, ""));
     if (/^[A-Za-z][\w-]*$/.test(bareHash)) anchorTarget = document.getElementById(bareHash);
-    if (inAbout(anchorTarget)) showAbout();
+    if (inAbout(anchorTarget)) { showAbout(); if (anchorTarget.tagName === "DETAILS") anchorTarget.open = true; }
   } catch (e) { /* ignore */ }
   if (!anchorTarget) {
     try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) { /* ignore */ }

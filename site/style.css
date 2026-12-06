@@ -715,3 +715,28 @@ html, body { overflow-x: clip; }
 .plan-card .plan-go::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
 .plan-card:hover { border-color: var(--gold); }
 .plan-card:active { background: rgba(var(--gold-rgb), 0.06); }
+
+/* About, condensed: intro, tiles, folded explainers, one closing card */
+.about-flow { display: block; max-width: 860px; margin: 0 auto; }
+.about-flow .about-intro { text-align: center; color: var(--body2); margin: 0 auto 14px; max-width: 640px; }
+.about-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.about-tile { display: block; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; background: var(--panel); text-decoration: none; color: var(--body2); font-size: .85rem; line-height: 1.35; transition: border-color .15s; }
+.about-tile b { display: block; color: var(--gold-hi); font-size: .95rem; margin-bottom: 2px; }
+.about-tile.wide { grid-column: 1 / -1; border-color: var(--gold-lo); }
+.about-tile:hover, .about-tile:focus-visible { border-color: var(--gold); }
+@media (max-width: 640px) { .about-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.fold { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); margin-bottom: 8px; }
+.fold > summary { list-style: none; cursor: pointer; padding: 12px 14px; color: var(--gold-hi); font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: "+"; color: var(--muted); font-weight: 400; font-size: 1.2rem; line-height: 1; }
+.fold[open] > summary::after { content: "\2212"; }
+.fold .fold-body { padding: 0 14px 12px; }
+.about-end { margin-top: 14px; }
+.about-end .end-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+.about-end h2 { text-align: left !important; margin: 0 0 6px; }
+.about-end .socials { flex-direction: row; flex-wrap: wrap; }
+.about-end .social { padding: 7px 10px; }
+.about-end .social small { display: none; }
+.about-end .kofi { margin-top: 6px; }
+.about-end .thanks-line { margin: 14px 0 0 !important; padding-top: 12px; border-top: 1px dashed var(--line); color: var(--muted) !important; font-size: .88rem !important; }
+.about-end .thanks-line b { color: var(--body2); }
