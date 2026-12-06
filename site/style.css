@@ -569,3 +569,31 @@
   .plan-v { white-space: nowrap; font-weight: 700; }
   .plan-go { display: inline-block; margin-top: 8px; font-size: 0.88rem; }
   #sec-plan > .hint { max-width: 760px; margin-left: auto; margin-right: auto; }
+
+/* ---- the shopping list: a button in the corner on every tab, opening the list (crafts and Prices items) */
+.shop-pill { position: fixed; right: 20px; bottom: 20px; z-index: 60; display: inline-flex; align-items: center; gap: 8px;
+  font: inherit; font-weight: 700; color: rgb(var(--gold-hi-rgb)); background: var(--panel); border: 1.5px solid var(--gold);
+  border-radius: 999px; padding: 10px 16px; cursor: pointer; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
+.shop-pill:hover { background: var(--panel2); }
+.shop-pill .count { margin-left: 0; }
+.shop-pill.pop { animation: shopPop 0.35s ease-out; }
+@keyframes shopPop { 0% { transform: scale(0.9); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
+.shop-drawer { position: fixed; right: 20px; bottom: 78px; z-index: 61; width: min(560px, calc(100vw - 40px));
+  max-height: calc(100vh - 120px); overflow: auto; background: var(--panel); border: 1.5px solid var(--gold); border-radius: 14px;
+  padding: 14px 16px 16px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); }
+.shop-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.shop-head h2 { margin: 0; font-size: 1.05rem; color: rgb(var(--gold-hi-rgb)); }
+.shop-x { font: inherit; font-size: 1.6rem; line-height: 1; color: var(--muted); background: none; border: 0; cursor: pointer; padding: 2px 8px; }
+.shop-drawer .stats { margin-top: 4px; }
+.shop-drawer .sub-h { margin: 14px 0 6px; }
+.padd { display: flex; align-items: center; gap: 8px; margin: 8px 0 14px; }
+.padd input.qty { width: 70px; }
+@media (max-width: 640px) {
+  .shop-pill { right: 12px; bottom: 12px; }
+  .shop-drawer { left: 0; right: 0; bottom: 0; width: auto; max-height: 80vh; border-radius: 16px 16px 0 0; border-bottom: 0; }
+}
+.shop-drawer table { min-width: 0; width: 100%; }
+.shop-drawer .hide-sm { display: none; }
+.shop-drawer .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.shop-drawer .stats .stat { min-width: 0; }
+@media (max-width: 640px) { .shop-drawer .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

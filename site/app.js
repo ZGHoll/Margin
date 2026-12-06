@@ -687,7 +687,7 @@
   var houseSnoozed = false;
   var pickerOpen = false;   // the realm type / house picker is shown in full even though a house is confirmed
   var rsMulti = false;      // more than one realm type to choose from
-  var TABS = ["rank", "list", "cvb", "hunt", "cons", "lvl"];
+  var TABS = ["rank", "cvb", "hunt", "cons", "lvl"];   // the shopping list moved to the corner drawer (shopPill)
   // Top-level switch. "crafting" is the original Margin page.
   var SECTIONS = ["plan", "crafting", "gathering", "routes", "flips", "dungeons", "disenchant", "crates", "prices"];   // same order as the tabs
   var activeSection = "crafting";
@@ -1186,9 +1186,40 @@
   }
 
   // ---- list helpers
-  function listCount() { return Object.keys(list).filter(function (k) { return list[k] > 0; }).length; }
-  function updateListCount() { $("listCount").textContent = String(listCount()); }
-  function addToList(key) { list[key] = (list[key] || 0) + 1; saveObj("forever-list", list); updateListCount(); }
+  // Loose items added from the Prices tab: { item id: { q: how many, n: name, p: last price seen (gold) } }.
+  var buyItems = {};
+  try { buyItems = JSON.parse(localStorage.getItem("margin-buy-items") || "{}") || {}; } catch (e) { buyItems = {}; }
+  function saveBuyItems() { try { localStorage.setItem("margin-buy-items", JSON.stringify(buyItems)); } catch (e) { /* ignore */ } }
+  function listCount() {
+    return Object.keys(list).filter(function (k) { return list[k] > 0; }).length +
+      Object.keys(buyItems).filter(function (k) { return buyItems[k] && buyItems[k].q > 0; }).length;
+  }
+  var shopOpen = false;
+  function updateListCount() {
+    var n = listCount();
+    $("listCount").textContent = String(n);
+    var pill = $("shopPill");
+    var was = pill.hidden;
+    pill.hidden = n === 0 && !shopOpen;
+    if (was && !pill.hidden) { pill.classList.remove("pop"); void pill.offsetWidth; pill.classList.add("pop"); }
+  }
+  function bumpPill() { var pill = $("shopPill"); pill.classList.remove("pop"); void pill.offsetWidth; pill.classList.add("pop"); }
+  function addToList(key) { list[key] = (list[key] || 0) + 1; saveObj("forever-list", list); updateListCount(); bumpPill(); }
+  function addItemToList(id, name, qty, price) {
+    var it = buyItems[id] || (buyItems[id] = { q: 0 });
+    it.q = (it.q || 0) + Math.max(1, qty || 1);
+    it.n = name;
+    if (price > 0) it.p = price;
+    saveBuyItems(); updateListCount(); bumpPill();
+    if (shopOpen) render();
+  }
+  function setShop(open) {
+    shopOpen = open;
+    $("shopDrawer").hidden = !open;
+    $("shopPill").setAttribute("aria-expanded", String(open));
+    updateListCount();
+    if (open) { render(); $("shopClose").focus(); }
+  }
 
   // ---- tab: rankings
   function podiumCard(r, place) {
@@ -1429,29 +1460,52 @@
   }
 
   // ---- tab: shopping list
-  function listText(t) {
-    var out = ["Crafts:"];
-    t.lines.forEach(function (l) { out.push(l.qty + " x " + l.name + " (" + l.prof + ")"); });
-    out.push("", "Buy these:");
-    t.reagents.forEach(function (g) { out.push(g.qty + " x " + g.name + (g.total !== null ? " (~" + formatGold(g.total) + ")" : "")); });
+  // The loose items with this house's price (or the last one seen on the Prices tab).
+  function itemLines(s) {
+    return Object.keys(buyItems).filter(function (id) { return buyItems[id] && buyItems[id].q > 0; }).map(function (id) {
+      var it = buyItems[id];
+      var found = priceFor(data, s.house, id, s.buyBasis, true);
+      var unit = found ? found.price : (it.p > 0 ? it.p : null);
+      return { id: id, name: data.names[id] || it.n || ("Item " + id), qty: it.q, unit: unit,
+        source: found ? found.source : "ah", total: unit === null ? null : unit * it.q };
+    }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+  }
+  function listText(t, items) {
+    var out = [];
+    if (t.lines.length) {
+      out.push("Crafts:");
+      t.lines.forEach(function (l) { out.push(l.qty + " x " + l.name + " (" + l.prof + ")"); });
+      out.push("", "Materials to buy:");
+      t.reagents.forEach(function (g) { out.push(g.qty + " x " + g.name + (g.total !== null ? " (~" + formatGold(g.total) + ")" : "")); });
+    }
+    if (items.length) {
+      if (out.length) out.push("");
+      out.push("Items:");
+      items.forEach(function (g) { out.push(g.qty + " x " + g.name + (g.total !== null ? " (~" + formatGold(g.total) + ")" : "")); });
+    }
     return out.join("\n");
   }
   function renderList(s) {
     var box = $("listBody");
     box.textContent = "";
     var t = shoppingTotals(data, s, list);
-    if (!t.lines.length) {
-      box.appendChild(note("Your list is empty. In Crafting rankings, press + on any recipe to add it here.", "empty"));
+    var items = itemLines(s);
+    if (!t.lines.length && !items.length) {
+      box.appendChild(note("Your list is empty. Press + on a recipe in Crafting rankings, or search an item on the Prices tab and add it.", "empty"));
       return;
     }
+    var itemCost = items.reduce(function (a, g) { return a + (g.total || 0); }, 0);
     var stats = el("div", null, "stats");
-    stats.appendChild(stat("Reagent cost", formatGold(t.cost)));
-    stats.appendChild(stat("Expected sales (after cut)", formatGold(t.revenue)));
-    stats.appendChild(stat("Expected profit", formatGold(t.profit), t.profit >= 0 ? "pos" : "neg"));
+    stats.appendChild(stat("To buy, about", formatGold(t.cost + itemCost)));
+    if (t.lines.length) {
+      stats.appendChild(stat("Crafts sell for (after cut)", formatGold(t.revenue)));
+      stats.appendChild(stat("Crafting profit", formatGold(t.profit), t.profit >= 0 ? "pos" : "neg"));
+    }
     box.appendChild(stats);
-    if (t.unpriced.length) box.appendChild(note("No price found for: " + t.unpriced.join(", ") + ". The cost is lower than it really is.", "warn"));
+    var unpriced = t.unpriced.concat(items.filter(function (g) { return g.total === null; }).map(function (g) { return g.name; }));
+    if (unpriced.length) box.appendChild(note("No price found for: " + unpriced.join(", ") + ". The cost is lower than it really is.", "warn"));
 
-    box.appendChild(el("h3", "Crafts", "sub-h fold"));
+    if (t.lines.length) box.appendChild(el("h3", "Crafts", "sub-h"));
     var ct = makeTable([{ label: "Recipe" }, { label: "Profession", hideSm: true }, { label: "How many", num: true }, { label: "" }]);
     t.lines.forEach(function (l) {
       var qty = el("input", null, "qty");
@@ -1465,32 +1519,60 @@
       var rm = button("Remove", "link-btn", function () { delete list[l.key]; saveObj("forever-list", list); updateListCount(); render(); });
       addRow(ct, [l.name, l.prof, qty, rm]);
     });
-    box.appendChild(ct.wrap);
+    if (t.lines.length) box.appendChild(ct.wrap);
 
-    box.appendChild(el("h3", "Reagents to buy", "sub-h fold"));
-    var rt = makeTable([{ label: "Reagent" }, { label: "Needed", num: true }, { label: "Each", num: true, hideSm: true }, { label: "Total", num: true }]);
-    t.reagents.forEach(function (g) {
-      var gn = el("span");
-      gn.appendChild(tipName(g.name, g.id));
-      if (g.source === "vendor") gn.appendChild(document.createTextNode(" (vendor)"));
-      addRow(rt, [gn, g.qty, formatGold(g.unit), formatGold(g.total)]);
-    });
-    box.appendChild(rt.wrap);
+    if (items.length) {
+      box.appendChild(el("h3", "Items", "sub-h"));
+      var it = makeTable([{ label: "Item" }, { label: "How many", num: true }, { label: "Each", num: true, hideSm: true }, { label: "Total", num: true }, { label: "" }]);
+      items.forEach(function (g) {
+        var q = el("input", null, "qty");
+        q.type = "number"; q.min = "1"; q.step = "1"; q.value = String(g.qty);
+        q.setAttribute("aria-label", "Number of " + g.name);
+        q.addEventListener("change", function () {
+          var n = Math.max(0, Math.floor(parseFloat(q.value) || 0));
+          if (n > 0) buyItems[g.id].q = n; else delete buyItems[g.id];
+          saveBuyItems(); updateListCount(); render();
+        });
+        var rm = button("Remove", "link-btn", function () { delete buyItems[g.id]; saveBuyItems(); updateListCount(); render(); });
+        addRow(it, [tipName(g.name, g.id), q, formatGold(g.unit), formatGold(g.total), rm]);
+      });
+      box.appendChild(it.wrap);
+    }
+
+    if (t.reagents.length) {
+      box.appendChild(el("h3", "Materials for the crafts", "sub-h"));
+      var rt = makeTable([{ label: "Reagent" }, { label: "Needed", num: true }, { label: "Each", num: true, hideSm: true }, { label: "Total", num: true }]);
+      t.reagents.forEach(function (g) {
+        var gn = el("span");
+        gn.appendChild(tipName(g.name, g.id));
+        if (g.source === "vendor") gn.appendChild(document.createTextNode(" (vendor)"));
+        addRow(rt, [gn, g.qty, formatGold(g.unit), formatGold(g.total)]);
+      });
+      box.appendChild(rt.wrap);
+    }
 
     var bar = el("div", null, "btnrow wrap");
     bar.appendChild(sendButton(function () {
-      return marginCode(s.house, t.lines.map(function (l) { return { itemId: l.row.itemId, qty: l.qty }; }), t.reagents);
+      // one code for the addon: the crafts, their materials and the loose items (same item twice: added up)
+      var buy = {};
+      t.reagents.concat(items).forEach(function (g) {
+        if (g.source === "vendor") return;
+        var b = buy[g.id] || (buy[g.id] = { id: g.id, qty: 0, source: "ah" });
+        b.qty += g.qty;
+      });
+      return marginCode(s.house, t.lines.map(function (l) { return { itemId: l.row.itemId, qty: l.qty }; }),
+        Object.keys(buy).map(function (k) { return buy[k]; }));
     }));
     var copy = button("Copy list", "navbtn", function () {
-      var text = listText(t);
+      var text = listText(t, items);
       var done = function (m) { copy.textContent = m; setTimeout(function () { copy.textContent = "Copy list"; }, 2000); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done("Copied!"); }, function () { done("Copy failed"); });
       else done("Copy not supported");
     });
     bar.appendChild(copy);
-    bar.appendChild(button("Clear list", "navbtn", function () { list = {}; saveObj("forever-list", list); updateListCount(); render(); }));
+    bar.appendChild(button("Clear list", "navbtn", function () { list = {}; buyItems = {}; saveObj("forever-list", list); saveBuyItems(); updateListCount(); render(); }));
     box.appendChild(bar);
-    box.appendChild(note("Prices use your selected auction house and the \"Buy reagents at\" setting. Send to Margin Tools copies the auction house materials for the addon: in game, type /margin list and paste."));
+    box.appendChild(note("Prices use " + houseName(s.house) + " and the \"Buy reagents at\" setting. Send to Margin Tools copies everything to buy at the auction house for the addon: in game, type /margin list and paste."));
   }
 
   // ---- tab: craft vs buy
@@ -2971,6 +3053,21 @@
         var all = (sh && sh.items && sh.items[id]) || {};
         var key = activeRuleset + ":" + s.house;
         var mine = all[key];
+        // Add it to the shopping list (the corner button): how many, then Add.
+        var nowInfo = mine ? seriesInfo(mine, idx.today) : null;
+        var addRow2 = el("div", null, "padd");
+        var aq = el("input", null, "qty");
+        aq.type = "number"; aq.min = "1"; aq.step = "1"; aq.value = "1";
+        aq.setAttribute("aria-label", "How many " + name + " to add");
+        var addBtn = button("Add to shopping list", "navbtn primary", function () {
+          var n = Math.max(1, Math.floor(parseFloat(aq.value) || 1));
+          addItemToList(id, name, n, nowInfo && nowInfo.now ? nowInfo.now.price / 10000 : null);
+          addBtn.textContent = "Added " + n;
+          setTimeout(function () { addBtn.textContent = "Add to shopping list"; }, 1500);
+        });
+        addRow2.appendChild(aq);
+        addRow2.appendChild(addBtn);
+        body.appendChild(addRow2);
         if (!mine) {
           body.appendChild(note("No price history for " + name + " at " + houseName(s.house) + " yet: it hasn't been listed there in the last 30 days.", "empty"));
         } else {
@@ -3256,6 +3353,7 @@
     saveSettings(s);
     syncUrl(s);
     updateListCount();
+    if (shopOpen) try { renderList(s); } catch (e) { /* the list is an extra */ }
     $("houseNotice").hidden = houseConfirmed || houseSnoozed;
     $("houseNoticeName").textContent = houseName(s.house) + ((data.rulesets || []).length > 1 ? " (" + rulesetName(activeRuleset) + ")" : "");
 
@@ -3316,7 +3414,7 @@
     renderHint();
     $("profBtnLabel").textContent = s.profession;
     Array.prototype.forEach.call($("profMenu").children, function (li) { li.setAttribute("aria-selected", String(li.dataset.value === s.profession)); });
-    $("toolbar").hidden = activeTab === "list" || activeTab === "cons";
+    $("toolbar").hidden = activeTab === "cons";
     $("rankField").hidden = activeTab !== "rank";
     TABS.forEach(function (t) {
       $("tab-" + t).hidden = t !== activeTab;
@@ -3325,7 +3423,6 @@
       b.setAttribute("aria-selected", String(t === activeTab));
     });
     if (activeTab === "rank") renderRank(s);
-    else if (activeTab === "list") renderList(s);
     else if (activeTab === "cvb") renderCvb(s);
     else if (activeTab === "hunt") renderHunt(s);
     else if (activeTab === "cons") renderCons(s);
@@ -3467,6 +3564,7 @@
     houseConfirmed = !!confirmedMap[activeRuleset];
     try { houseSnoozed = sessionStorage.getItem("forever-house-later") === "1"; } catch (e) { /* ignore */ }
     var wantTab = hash.t || saved.tab;
+    if (wantTab === "list") setTimeout(function () { setShop(true); }, 0);   // old links to the Shopping list tab
     activeTab = TABS.indexOf(wantTab) !== -1 ? wantTab : "rank";
     var wantSection = sectionFromHash(hash) || saved.section;
     activeSection = SECTIONS.indexOf(wantSection) !== -1 ? wantSection : "plan";   // new visitors start with the gold plan
@@ -3554,6 +3652,14 @@
     });
     TABS.forEach(function (t) {
       document.querySelector('[data-tab="' + t + '"]').addEventListener("click", function () { activeTab = t; render(); });
+    });
+    $("shopPill").addEventListener("click", function () { setShop(!shopOpen); });
+    $("shopClose").addEventListener("click", function () { setShop(false); $("shopPill").focus(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && shopOpen) { setShop(false); $("shopPill").focus(); } });
+    document.addEventListener("click", function (e) {   // a click outside closes it (not one that changed the list)
+      if (!shopOpen || $("shopDrawer").contains(e.target) || $("shopPill").contains(e.target) || !document.contains(e.target)) return;
+      if (e.target.closest && e.target.closest(".icon-btn, .padd")) return;
+      setShop(false);
     });
     var rankThs = Array.prototype.slice.call(document.querySelectorAll("#tab-rank thead th"));
     bindSortHeaders(rankThs, function (i) { return i > 1; }, function () { return rankSort; }, function (col, dir) {
