@@ -790,12 +790,14 @@ local function showCode(all)
     f.box:SetAutoFocus(false)
     f.box:SetMaxLetters(0)
     f.box:SetScript("OnEscapePressed", function() f:Hide() end)
-    f.box:SetScript("OnTextChanged", function(b, user) if user then b:SetText(f.code or "") b:HighlightText() end end)
+    f.box:SetScript("OnTextChanged", function(b, user) if user and b:GetText() ~= (f.code or "") then b:SetText(f.code or "") b:SetCursorPosition(0) b:HighlightText() end end)
     f.box:SetScript("OnEditFocusGained", function(b) b:HighlightText() end)
     f.box:SetScript("OnMouseUp", function(b) b:SetFocus() b:HighlightText() end)
-    -- Addons can't use the clipboard themselves, so Ctrl+C is yours; this just says it worked.
+    -- Addons can't use the clipboard themselves, so Ctrl+C (or Ctrl+X) is yours; this just says it worked.
+    -- Ctrl+X cuts the code to the clipboard, then OnTextChanged puts it straight back in the box.
     f.box:HookScript("OnKeyDown", function(b, key)
-      if (key == "C" or key == "c") and IsControlKeyDown and IsControlKeyDown() and (f.code or "") ~= "" then
+      local k = key and key:upper()
+      if (k == "C" or k == "X") and IsControlKeyDown and IsControlKeyDown() and (f.code or "") ~= "" then
         f.copied = true
         f.text:SetText(GREENC .. "Copied.|r Now paste it at " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "/upload|r under Quick upload.")
       end

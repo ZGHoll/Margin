@@ -26,6 +26,7 @@ local function obj()
     if k == "GetText" then return function(s) return s.text end end
     if k == "GetFont" then return function() return "Fonts\\FRIZQT__.TTF", 12, "" end end
     if k == "SetScript" then return function(s, n, f) local sc = rawget(s, "scripts") or {} rawset(s, "scripts", sc) sc[n] = f end end
+    if k == "HookScript" then return function(s, n, f) local h = rawget(s, "hooks") or {} rawset(s, "hooks", h) h[n] = f end end
     if k == "CreateFontString" or k == "CreateTexture" then return function() return obj() end end
     if k == "GetPoint" then return function() return "TOPRIGHT", nil, "TOPRIGHT", -1, -2 end end
     if k == "GetStringHeight" then return function() return 10 end end
