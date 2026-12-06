@@ -3082,6 +3082,21 @@
     out.sort(function (a, b) { return b.value - a.value; });
     return out;
   }
+  // A number box that puts the cursor after the number when tapped (a number-type box on phones puts it in front,
+  // and the cursor can't be moved by code there), with the phone's number pad, and digits only.
+  function caretToEnd(box) {
+    box.focus();
+    setTimeout(function () { try { var n = box.value.length; box.setSelectionRange(n, n); } catch (e) { /* ignore */ } }, 0);
+  }
+  function numBox(value, digits) {
+    var box = document.createElement("input");
+    box.type = "text"; box.inputMode = "numeric"; box.pattern = "[0-9]*"; box.maxLength = digits; box.autocomplete = "off";
+    box.className = "numbox";
+    box.value = value;
+    box.addEventListener("focus", function () { caretToEnd(box); });
+    box.addEventListener("input", function () { var v = box.value.replace(/[^0-9]/g, ""); if (v !== box.value) box.value = v; });
+    return box;
+  }
   var planOpen = null;   // the picker: open (choosing) or folded into one line; null until the first draw
   function renderPlan(s) {
     var box = $("planBody");
@@ -3095,12 +3110,10 @@
         var wrap = el("label", null, "plan-prof");
         var cb = document.createElement("input");
         cb.type = "checkbox"; cb.checked = p.skills[prof] > 0;
-        var num = document.createElement("input");
-        num.type = "number"; num.min = "1"; num.max = "300"; num.value = String(p.skills[prof] || 300);
-        num.inputMode = "numeric";
+        var num = numBox(String(p.skills[prof] || 300), 3);
         num.setAttribute("aria-label", prof + " skill");
         num.hidden = !cb.checked;
-        num.addEventListener("click", function (e) { e.preventDefault(); });   // typing a skill mustn't untick it
+        num.addEventListener("click", function (e) { e.preventDefault(); caretToEnd(num); });   // typing a skill mustn't untick it
         function sync() {
           var q = planPrefs();
           if (cb.checked) q.skills[prof] = Math.max(1, Math.min(300, parseInt(num.value, 10) || 300)); else delete q.skills[prof];
@@ -3123,8 +3136,7 @@
       form.appendChild(chips);
       var row = el("div", null, "plan-row");
       var lv = el("label", "Level ", "field");
-      var lvi = document.createElement("input");
-      lvi.type = "number"; lvi.min = "1"; lvi.max = "60"; lvi.value = String(p.level);
+      var lvi = numBox(String(p.level), 2);
       function syncLevel() { var q = planPrefs(); q.level = Math.max(1, Math.min(60, parseInt(lvi.value, 10) || 60)); savePlan(q); render(); }
       lvi.addEventListener("change", syncLevel);
       lvi.addEventListener("input", function () { planSoon(syncLevel); });
