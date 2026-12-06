@@ -26,11 +26,11 @@ UI.THEMES = {
   },
   graphite = {
     name = "Graphite",
-    gold = { 0.80, 0.80, 0.80 }, goldHi = { 0.94, 0.94, 0.94 }, goldDim = { 0.66, 0.66, 0.66 }, goldFill = { 0.82, 0.82, 0.82 },
+    gold = { 0.90, 0.90, 0.90 }, goldHi = { 0.97, 0.97, 0.97 }, goldDim = { 0.74, 0.74, 0.74 }, goldFill = { 0.88, 0.88, 0.88 },
     navy = { 0.078, 0.078, 0.078 }, navy2 = { 0.09, 0.09, 0.09 }, navy3 = { 0.07, 0.07, 0.07 },
-    line = { 0.22, 0.22, 0.22 }, grey = { 0.63, 0.63, 0.63 }, onGold = { 0.07, 0.07, 0.07 },
-    gradTop = { 0.92, 0.92, 0.92 }, gradBottom = { 0.68, 0.68, 0.68 }, btn = { 0.15, 0.15, 0.15 }, btn2 = { 0.13, 0.13, 0.13 }, bar = { 0.18, 0.18, 0.18 }, switchOn = { 1, 1, 1 },
-    S = { gold = "|cffd0d0d0", goldHi = "|cfff0f0f0", grey = "|cffa2a2a2", warm = "|cffb0b0b0", text = "|cffe8e8e8", soft = "|cffc8c8c8" },
+    line = { 0.26, 0.26, 0.26 }, grey = { 0.63, 0.63, 0.63 }, onGold = { 0.07, 0.07, 0.07 },
+    gradTop = { 0.96, 0.96, 0.96 }, gradBottom = { 0.76, 0.76, 0.76 }, btn = { 0.15, 0.15, 0.15 }, btn2 = { 0.13, 0.13, 0.13 }, bar = { 0.18, 0.18, 0.18 }, switchOn = { 1, 1, 1 },
+    S = { gold = "|cffe6e6e6", goldHi = "|cfff7f7f7", grey = "|cffa2a2a2", warm = "|cffb0b0b0", text = "|cffe8e8e8", soft = "|cffc8c8c8" },
   },
 }
 UI.THEME_ORDER = { "margin", "graphite" }
