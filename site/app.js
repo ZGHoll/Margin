@@ -689,7 +689,7 @@
   var rsMulti = false;      // more than one realm type to choose from
   var TABS = ["rank", "list", "cvb", "hunt", "cons", "lvl"];
   // Top-level switch. "crafting" is the original Margin page.
-  var SECTIONS = ["crafting", "gathering", "routes", "flips", "dungeons", "disenchant", "crates", "prices"];   // same order as the tabs
+  var SECTIONS = ["plan", "crafting", "gathering", "routes", "flips", "dungeons", "disenchant", "crates", "prices"];   // same order as the tabs
   var activeSection = "crafting";
   var heroCraftHtml = "";
   var SECTION_INFO = {
@@ -701,6 +701,8 @@
       text: "Compare an item's vendor price, auction price and disenchant value at your auction house, and spot gear listed for less than it disenchants into." },
     dungeons: { title: "Most profitable dungeons in WoW: Forever",
       text: "What a full clear of each dungeon is worth at your auction house, and roughly how much gold per hour that makes for each player." },
+    plan: { title: "What should I do with my next hour?",
+      text: "Every way to make gold in WoW: Forever, ranked for you: crafting, farm routes, flips and dungeons, with your auction house's prices this hour." },
     prices: { title: "Price history in WoW: Forever",
       text: "Look up any item: its price at your auction house over the last 30 days, how many are listed, and what it costs at the other houses today." },
     crates: { title: "Cheapest Waylaid crates in WoW: Forever",
@@ -2755,6 +2757,179 @@
     });
     box.appendChild(list);
   }
+
+  // ---- Gold plan: "What should I do with my next hour?" Every way to make gold, ranked for this player with this
+  // house's prices this hour. Estimates, labelled as such:
+  //  crafting: profit per craft x how many you could make in an hour (up to 60) AND sell within about a day
+  //            (a quarter of what sells there a day); flips: what the listings up right now would make (once);
+  //  routes: the route's gold per hour at this house; dungeons: gold per hour per player (real clear times when known);
+  //  solo farms: per hour at up to 5 runs an hour.
+  var PLAN_KEY = "margin-plan";
+  var GATHERING = ["Herbalism", "Mining"];
+  function planPrefs() {
+    var p = {};
+    try { p = JSON.parse(localStorage.getItem(PLAN_KEY) || "{}") || {}; } catch (e) { p = {}; }
+    if (!p.skills) p.skills = {};
+    if (!p.level) p.level = 60;
+    if (!p.group) p.group = "solo";
+    return p;
+  }
+  function savePlan(p) { try { localStorage.setItem(PLAN_KEY, JSON.stringify(p)); } catch (e) { /* ignore */ } }
+  function planOptions(s, p, got) {
+    var routesData = got[0], dj = got[1], flips = got[2], vd = (got[3] && got[3].dungeons) || {};
+    var key = activeRuleset + ":" + s.house;
+    var cut = houseCut(s.house);
+    var out = [];
+    // crafting
+    professionNames().forEach(function (prof) {
+      var skill = p.skills[prof];
+      if (!(skill > 0)) return;
+      var rows = computeRows(data, Object.assign({}, s, { profession: prof, rankBy: "profit", search: "", tier: "",
+        maxSkill: skill, hideIncomplete: true, hideScarce: false, minListings: 0 }));
+      rows.filter(function (r) { return r.profit > 0; }).slice(0, 40).forEach(function (r) {
+        var sd = soldFor(r.itemId, s.house);
+        if (!sd || sd.avg < 1) return;
+        var n = Math.min(60, Math.floor(sd.avg / 4 / (r.qty || 1)));
+        if (n < 1) return;
+        out.push({ kind: "craft", title: "Craft and sell: " + r.name + " ×" + n, value: r.profit * n * 10000, per: "",
+          sub: prof + " " + (r.skill || "") + " · +" + formatGold(r.profit) + " each · about " + formatCount(sd.avg) + " sell a day there",
+          go: "Open in Crafting", href: "#p=" + encodeURIComponent(prof) + "&r=" + activeRuleset + "&h=" + s.house + "&t=rank", search: r.name });
+      });
+    });
+    // farm routes
+    GATHERING.forEach(function (prof) {
+      var skill = p.skills[prof];
+      if (!(skill > 0) || !routesData) return;
+      routeRows(routesData, data, Object.assign({}, s, { gBasis: "p25", gCut: cut }), prof, skill).slice(0, 2).forEach(function (r) {
+        if (!(r.perHour > 0)) return;
+        out.push({ kind: "route", title: "Farm route: " + r.route.zone + (prof === "Mining" ? " ore" : " herbs"), value: r.perHour * 10000, per: "/hr",
+          sub: prof + " " + r.route.skill + "+ · about " + r.route.nodes_per_hour + " nodes an hour · follow it in game with Margin Tools",
+          go: "See the route", href: "#s=routes&r=" + activeRuleset + "&h=" + s.house });
+      });
+    });
+    // dungeons and solo farms
+    if (dj) {
+      var drows = dungeonRows(dj, key, p.group === "solo" ? 1 : 0, p.level, vd) || [];
+      if (p.group !== "solo") {
+        drows.slice(0, 2).forEach(function (r) {
+          out.push({ kind: "dungeon", title: "Dungeon: " + r.d.name, value: r.perHour, per: "/hr",
+            sub: "Group of " + r.players + " · " + (r.real ? "real clear time " : "about ") + r.minutes + " min · gold per hour each",
+            go: "See dungeons", href: "#s=dungeons&r=" + activeRuleset + "&h=" + s.house });
+        });
+      }
+      (soloFarmRows(dj, key) || []).filter(function (r) { return r.perHour > 0 && (!r.f.level || r.f.level <= p.level); }).slice(0, 1).forEach(function (r) {
+        out.push({ kind: "farm", title: "Solo farm: " + r.f.name, value: r.perHour, per: "/hr",
+          sub: (r.f["class"] ? r.f["class"] + " · " : "") + "up to 5 runs an hour · from guides, not yet measured",
+          go: "See solo farms", href: "#s=dungeons&r=" + activeRuleset + "&h=" + s.house });
+      });
+    }
+    // flips (once, not per hour)
+    if (flips) {
+      var res = flipRows(flips, key, 0, "", cut, data.names);
+      var good = (res.market || []).concat(res.now || []).filter(function (r) { return r.profit > 0; });
+      var total = good.slice(0, 12).reduce(function (a, r) { return a + r.profit; }, 0);
+      if (total > 0) {
+        out.push({ kind: "flips", title: "Flips at " + houseName(s.house), value: total * 10000, per: "",
+          sub: good.length + (good.length === 1 ? " listing" : " listings") + " below what it sells for, right now · a few minutes of work, once",
+          go: "See flips", href: "#s=flips&r=" + activeRuleset + "&h=" + s.house });
+      }
+    }
+    out.sort(function (a, b) { return b.value - a.value; });
+    return out;
+  }
+  function renderPlan(s) {
+    var box = $("planBody");
+    var p = planPrefs();
+    // the form: professions (with skill), level, solo or group
+    var form = $("planForm");
+    if (!form.dataset.built) {
+      form.dataset.built = "1";
+      var chips = el("div", null, "plan-chips");
+      professionNames().concat(GATHERING).forEach(function (prof) {
+        var wrap = el("label", null, "plan-prof");
+        var cb = document.createElement("input");
+        cb.type = "checkbox"; cb.checked = p.skills[prof] > 0;
+        var num = document.createElement("input");
+        num.type = "number"; num.min = "1"; num.max = "300"; num.value = String(p.skills[prof] || 300);
+        num.setAttribute("aria-label", prof + " skill");
+        num.hidden = !cb.checked;
+        function sync() {
+          var q = planPrefs();
+          if (cb.checked) q.skills[prof] = Math.max(1, Math.min(300, parseInt(num.value, 10) || 300)); else delete q.skills[prof];
+          num.hidden = !cb.checked;
+          wrap.classList.toggle("on", cb.checked);
+          savePlan(q);
+          render();
+        }
+        cb.addEventListener("change", sync);
+        num.addEventListener("change", sync);
+        wrap.classList.toggle("on", cb.checked);
+        wrap.appendChild(cb);
+        wrap.appendChild(document.createTextNode(" " + prof + " "));
+        wrap.appendChild(num);
+        chips.appendChild(wrap);
+      });
+      form.appendChild(chips);
+      var row = el("div", null, "plan-row");
+      var lv = el("label", "Level ", "field");
+      var lvi = document.createElement("input");
+      lvi.type = "number"; lvi.min = "1"; lvi.max = "60"; lvi.value = String(p.level);
+      lvi.addEventListener("change", function () { var q = planPrefs(); q.level = Math.max(1, Math.min(60, parseInt(lvi.value, 10) || 60)); savePlan(q); render(); });
+      lv.appendChild(lvi);
+      row.appendChild(lv);
+      var grp = el("label", "Playing ", "field");
+      var gs = document.createElement("select");
+      [["solo", "Solo"], ["group", "With a group"]].forEach(function (o) { var op = el("option", o[1]); op.value = o[0]; gs.appendChild(op); });
+      gs.value = p.group;
+      gs.addEventListener("change", function () { var q = planPrefs(); q.group = gs.value; savePlan(q); render(); });
+      grp.appendChild(gs);
+      row.appendChild(grp);
+      form.appendChild(row);
+    }
+    Promise.all([loadRoutes(), loadDungeons(), loadFlips(), loadVerified()]).then(function (got) {
+      box.textContent = "";
+      var any = Object.keys(p.skills).length > 0;
+      var list = planOptions(s, p, got).slice(0, 8);
+      if (!list.length) {
+        box.appendChild(note(any ? "Nothing to suggest with these choices at this house yet. Try another profession or a higher skill." :
+          "Tick your professions above (and your skill in each) to see what's worth doing.", "empty"));
+        return;
+      }
+      var wrap = el("div", null, "plan-list");
+      list.forEach(function (o, i) {
+        var card = el("div", null, "plan-card" + (i === 0 ? " top" : ""));
+        var head = el("div", null, "plan-head");
+        head.appendChild(el("span", String(i + 1), "plan-n"));
+        head.appendChild(el("span", o.title, "plan-t"));
+        var g = o.value / 10000;   // estimates: whole gold (silver under 1g)
+        head.appendChild(el("span", "~" + (g >= 1 ? Math.round(g).toLocaleString("en-US") + "g" : Math.max(1, Math.round(g * 100)) + "s") + o.per,
+          o.per ? "pos plan-v" : "pos plan-v once"));
+        card.appendChild(head);
+        card.appendChild(el("div", o.sub, "rtier"));
+        var go = el("a", o.go + " →", "plan-go");
+        go.href = o.href;
+        go.addEventListener("click", function (e) {
+          e.preventDefault();
+          var h = {};
+          o.href.slice(1).split("&").forEach(function (part) { var kv = part.split("="); h[kv[0]] = decodeURIComponent(kv[1] || ""); });
+          if (h.p) {   // a crafting link picks the profession too: the page reads it from the address
+            try { sessionStorage.setItem("margin-plan-search", o.search || ""); } catch (err) { /* ignore */ }
+            location.hash = o.href.slice(1);
+            location.reload();
+            return;
+          }
+          activeSection = sectionFromHash(h) || activeSection;
+          render();
+          window.scrollTo(0, 0);
+        });
+        card.appendChild(go);
+        wrap.appendChild(card);
+      });
+      box.appendChild(wrap);
+      box.appendChild(note("Estimates with " + houseName(s.house) + "'s prices this hour. Crafting counts only what you could sell within about a day; " +
+        "flips are a one-off, not per hour. Routes and dungeons use players' real runs where Margin has them."));
+    });
+  }
   function renderPrices(s) {
     var body = $("pricesBody");
     var token = ++pricesToken;
@@ -3124,6 +3299,7 @@
       if (activeSection === "dungeons") renderDungeons(s);
       if (activeSection === "crates") renderCrates(s);
       if (activeSection === "prices") renderPrices(s);
+      if (activeSection === "plan") renderPlan(s);
       return;
     }
     if (heroCraftHtml) $("heroText").innerHTML = heroCraftHtml;
@@ -3287,7 +3463,7 @@
     var wantTab = hash.t || saved.tab;
     activeTab = TABS.indexOf(wantTab) !== -1 ? wantTab : "rank";
     var wantSection = sectionFromHash(hash) || saved.section;
-    activeSection = SECTIONS.indexOf(wantSection) !== -1 ? wantSection : "crafting";
+    activeSection = SECTIONS.indexOf(wantSection) !== -1 ? wantSection : "plan";   // new visitors start with the gold plan
     heroCraftHtml = $("heroText").innerHTML;
     SECTIONS.forEach(function (name) {
       document.querySelector('[data-section="' + name + '"]').addEventListener("click", function () {
@@ -3337,6 +3513,10 @@
       });
     }
     if (hash.i && /^\d+$/.test(hash.i)) pricesItem = hash.i;
+    try {   // arrived from the gold plan's "Open in Crafting": search for that recipe
+      var planSearch = sessionStorage.getItem("margin-plan-search");
+      if (planSearch && $("search")) { $("search").value = planSearch; sessionStorage.removeItem("margin-plan-search"); }
+    } catch (e) { /* ignore */ }
 
     $("buyBasis").value = saved.buyBasis || "p25";
     $("sellBasis").value = saved.sellBasis || "p25";
