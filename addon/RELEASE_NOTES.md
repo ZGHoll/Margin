@@ -1,3 +1,7 @@
+## Margin Tools 1.7.6
+
+- Fix: profession cooldowns like Mooncloth could show about 51 days left. They now show the real time, and wrong saved times are cleared.
+
 ## Margin Tools 1.7.5
 
 - Waylaid crates: the crate's tooltip shows the cheapest way to fill it at your auction house (Cheapest fill).
