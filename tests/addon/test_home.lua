@@ -27,15 +27,20 @@ check("every code carries all saved spots (the update uses each player's latest 
   W.box.text:find("1411,52.1,70.2,2447,1800000000/2548", 1, true) ~= nil, W.box.text)
 check("code carries the house", W.box.text:find(";h=1:113;", 1, true) ~= nil, W.box.text)
 check("code carries crafting professions only", W.box.text:find(";p=Tailoring:175;", 1, true) ~= nil and not W.box.text:find("Herbalism"), W.box.text)
--- Ctrl+X cuts the code to the clipboard; the box puts it straight back and says it was copied
+-- Ctrl+X cuts the code to the clipboard: the box stays empty and says it was copied
 local full = W.box.text
 _G.IsControlKeyDown = function() return true end
+W.box.hooks.OnKeyDown(W.box, "X")
 W.box.text = ""
 W.box.scripts.OnTextChanged(W.box, true)
-W.box.hooks.OnKeyDown(W.box, "X")
-_G.IsControlKeyDown = nil
-check("Ctrl+X: code comes back after the cut", W.box.text == full, W.box.text)
+check("Ctrl+X: the box is left empty", W.box.text == "", W.box.text)
 check("Ctrl+X: says it was copied", tostring(W.text.text):find("Copied.", 1, true) ~= nil, W.text.text)
+_G.IsControlKeyDown = nil
+W.box.text = "z"
+W.box.scripts.OnTextChanged(W.box, true)
+check("typing anything else puts the code back", W.box.text == full, W.box.text)
+MarginHome.uploadCode()
+check("reopening fills the box again", W.box.text == full, W.box.text)
 d.nodes = {}
 MarginHome.uploadCode()
 check("no spots: code still sets the house", W.box.text:find(";h=1:113", 1, true) ~= nil and not W.box.text:find(";n=", 1, true) and W.box.shown, W.box.text)

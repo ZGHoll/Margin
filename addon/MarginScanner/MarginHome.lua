@@ -790,14 +790,25 @@ local function showCode(all)
     f.box:SetAutoFocus(false)
     f.box:SetMaxLetters(0)
     f.box:SetScript("OnEscapePressed", function() f:Hide() end)
-    f.box:SetScript("OnTextChanged", function(b, user) if user and b:GetText() ~= (f.code or "") then b:SetText(f.code or "") b:SetCursorPosition(0) b:HighlightText() end end)
+    f.box:SetScript("OnTextChanged", function(b, user)
+      if not user or b:GetText() == (f.code or "") then return end
+      -- Ctrl+X: the cut leaves the box empty, so you can see the code has gone to your clipboard.
+      if b:GetText() == "" and (f.cutting or (IsControlKeyDown and IsControlKeyDown())) then
+        f.cutting = nil
+        f.copied = true
+        f.text:SetText(GREENC .. "Copied.|r Now paste it at " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "/upload|r under Quick upload.")
+        return
+      end
+      b:SetText(f.code or "") b:SetCursorPosition(0) b:HighlightText()   -- anything else typed: the code comes back
+    end)
     f.box:SetScript("OnEditFocusGained", function(b) b:HighlightText() end)
     f.box:SetScript("OnMouseUp", function(b) b:SetFocus() b:HighlightText() end)
     -- Addons can't use the clipboard themselves, so Ctrl+C (or Ctrl+X) is yours; this just says it worked.
-    -- Ctrl+X cuts the code to the clipboard, then OnTextChanged puts it straight back in the box.
+    -- Ctrl+X cuts the code to the clipboard and leaves the box empty (see OnTextChanged).
     f.box:HookScript("OnKeyDown", function(b, key)
       local k = key and key:upper()
-      if (k == "C" or k == "X") and IsControlKeyDown and IsControlKeyDown() and (f.code or "") ~= "" then
+      if k == "X" and IsControlKeyDown and IsControlKeyDown() and (f.code or "") ~= "" then f.cutting = true end
+      if ((k == "C" and b:GetText() ~= "") or (k == "X" and f.cutting)) and IsControlKeyDown and IsControlKeyDown() and (f.code or "") ~= "" then
         f.copied = true
         f.text:SetText(GREENC .. "Copied.|r Now paste it at " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "/upload|r under Quick upload.")
       end
