@@ -1,3 +1,7 @@
+## Margin Tools 1.7.3
+
+- `/margin cd test` shows the cooldown ready toast, so you can see how it looks.
+
 ## Margin Tools 1.7.2
 
 - Ctrl+X in the upload code window now empties the box, so you can see the code went to your clipboard. Ctrl+C still leaves it in place.

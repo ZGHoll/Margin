@@ -240,13 +240,14 @@ function CD.command(rest)
   local a = ((rest or ""):match("^(%S*)") or ""):lower()
   if a == "off" then d.cdAlerts = false say("cooldown alerts are OFF. /margin cd on") return end
   if a == "on" then d.cdAlerts = nil say("cooldown alerts are ON.") return end
+  if a == "test" then CD.toast({ "Mooncloth ready on " .. ((UnitName and UnitName("player")) or "you") .. GREYC .. " (test)|r" }) return end
   CD.scan()
   local list = CD.list()
   if #list == 0 then say("no profession cooldowns seen yet. Log in on each crafter once.") return end
   for _, c in ipairs(list) do
     say(c.name .. " (" .. c.char .. "): " .. (c.ready and (GREENC .. "ready|r") or ("in " .. CD.left(c.readyAt - time()))))
   end
-  say("/margin cd on|off: the ready toast and chat line")
+  say("/margin cd on|off: the ready toast and chat line · /margin cd test: show the toast")
 end
 
 -- ---------------------------------------------------------------- wiring

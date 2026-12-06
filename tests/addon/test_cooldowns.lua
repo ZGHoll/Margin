@@ -59,4 +59,9 @@ check("cooldowns tile lists them", tostring(T.cds.lines[1].text):find("Mooncloth
 check("ready shown on the right", tostring(T.cds.right[1].text):find("Ready") ~= nil, T.cds.right[1].text)
 check("characters counted", T.cds.note.text == "2 characters", T.cds.note.text)
 check("Help Margin is a bar with the scan date", tostring(T.help.text.text):find("scan") ~= nil, T.help.text.text)
+-- /margin cd test shows the toast without touching saved cooldowns
+MarginToolsCooldownToast:Hide()
+CHAT = {}
+CD.command("test")
+check("cd test shows the toast", MarginToolsCooldownToast.shown and tostring(MarginToolsCooldownToast.text.text):find("(test)", 1, true) ~= nil, MarginToolsCooldownToast.text.text)
 done()
