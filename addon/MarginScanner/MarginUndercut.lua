@@ -87,7 +87,9 @@ function MU.step()
 end
 function MU.check(force)
   if not MU.on() then return end
-  if not force and now() - S.checkedAt < RECHECK and #S.order > 0 then return end
+  -- Once per RECHECK, even when nothing is listed: asking the game again on every redraw (the panel redraws each
+  -- second and on each answer) made a loop of queries and answers that slowly dragged the frame rate down.
+  if not force and S.checkedAt > 0 and now() - S.checkedAt < RECHECK then return end
   S.checkedAt = now()
   local A = AH()
   if A and A.QueryOwnedAuctions then pcall(A.QueryOwnedAuctions, {}) end
@@ -204,7 +206,7 @@ for _, e in ipairs({ "OWNED_AUCTIONS_UPDATED", "COMMODITY_SEARCH_RESULTS_UPDATED
   pcall(ev.RegisterEvent, ev, e)
 end
 ev:SetScript("OnEvent", function(_, event, a1)
-  if event == "AUCTION_HOUSE_CLOSED" then S.queue, S.checking, S.skipped = {}, nil, {} return end
+  if event == "AUCTION_HOUSE_CLOSED" then S.queue, S.checking, S.skipped, S.checkedAt = {}, nil, {}, 0 return end   -- a fresh look next visit
   if not MU.on() then return end
   if event == "OWNED_AUCTIONS_UPDATED" then
     MU.readOwned()

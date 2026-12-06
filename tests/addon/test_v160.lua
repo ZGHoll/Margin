@@ -96,4 +96,13 @@ MarginProfession.redraw("modern")
 check("clears once crafted", #MS.crafts() == 0 and not box.shown)
 MS.clear()
 check("Clear list drops the crafts too", #MS.crafts() == 0)
+-- nothing listed (all sold): the panel's redraws mustn't ask the game for your auctions again and again
+local asked = 0
+C_AuctionHouse.QueryOwnedAuctions = function() asked = asked + 1 end
+MarginUndercut.state.checkedAt = 0
+MarginUndercut.state.order = {}
+for _ = 1, 30 do MarginUndercut.check() end
+check("owned auctions asked once, not on every redraw", asked == 1, asked)
+MarginUndercut.check(true)
+check("a cancel still asks again at once", asked == 2, asked)
 done()
