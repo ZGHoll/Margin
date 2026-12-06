@@ -302,9 +302,13 @@
   </div>
 
   <div id="sec-prices" class="section" hidden>
-    <div class="psearch">
-      <label class="field grow">Look up an item <input id="pSearch" type="search" autocomplete="off" placeholder="Item name, e.g. Runecloth"></label>
-      <div id="pResults" class="presults" hidden></div>
+    <div class="panel psearch-panel">
+      <label class="picker-label" for="pSearch">Look up an item</label>
+      <div class="psearch">
+        <input id="pSearch" type="search" autocomplete="off" placeholder="Item name, e.g. Runecloth">
+        <div id="pResults" class="presults" hidden></div>
+      </div>
+      <div id="pTop"></div>
     </div>
     <div id="pricesBody"></div>
     <p class="hint">Prices are the market price at the auction house chosen above (the cheapest 20% of what's listed), averaged over each day's hourly updates. Gaps are days nobody listed it. "Normal" is the middle price of the last 14 days.</p>

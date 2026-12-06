@@ -513,7 +513,19 @@
   }
 
   /* ---------- Prices (item price history) ---------- */
-  .psearch { position: relative; margin-top: 22px; }
+  .psearch-panel { max-width: 680px; margin: 22px auto 0; }
+  .psearch-panel .picker-label { justify-content: center; }
+  .psearch { position: relative; }
+  .psearch input { width: 100%; font: 1.08rem var(--sans); padding: 13px 16px; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg1); color: var(--text); }
+  .psearch input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(var(--gold-rgb), 0.15); }
+  .ptop { margin-top: 14px; }
+  .ptop-h { font-size: 0.8rem; color: var(--muted); margin: 0 0 6px; text-align: center; }
+  .ptop-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .ptop-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; background: rgba(var(--gold-rgb), 0.04); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; color: var(--text); cursor: pointer; min-width: 0; }
+  .ptop-item:hover, .ptop-item:focus-visible { border-color: var(--gold); outline: none; }
+  .ptop-item .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ptop-item small { color: var(--muted); white-space: nowrap; font-size: 0.78rem; }
+  @media (max-width: 520px) { .ptop-list { grid-template-columns: 1fr; } }
   .presults { position: absolute; left: 0; right: 0; top: 100%; z-index: 5; margin-top: 4px; background: var(--panel); border: 1px solid var(--line2); border-radius: 10px; padding: 4px; max-height: 340px; overflow: auto; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
   .presult { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 8px 10px; border-radius: 6px; font: inherit; cursor: pointer; }
   .presult:hover, .presult:focus-visible { background: rgba(var(--gold-rgb), 0.1); outline: none; }

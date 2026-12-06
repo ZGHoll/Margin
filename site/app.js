@@ -2718,16 +2718,54 @@
     });
     box.hidden = false;
   }
+
+  // Most traded at your house: gold changing hands a day (estimated sold per day x market price), top 10, for the
+  // Prices tab before anything is searched.
+  function topTraded(s, n) {
+    if (!sales) return [];
+    var h = sales.houses[(data.ruleset || 1) + ":" + s.house] || {};
+    var prices = data.prices[String(s.house)] || {};
+    var out = [];
+    Object.keys(h).forEach(function (id) {
+      var sd = soldFor(Number(id), s.house);
+      var row = prices[id];
+      var price = row && row[BASIS.p25] > 0 ? row[BASIS.p25] : null;
+      if (!sd || !price || sd.avg < 1) return;
+      out.push({ id: id, sold: sd.avg, price: price, gold: sd.avg * price });
+    });
+    out.sort(function (a, b) { return b.gold - a.gold; });
+    return out.slice(0, n || 10);
+  }
+  function renderTopTraded(s) {
+    var box = $("pTop");
+    box.textContent = "";
+    if (pricesItem) return;
+    var top = topTraded(s, 10);
+    if (!top.length) return;
+    box.className = "ptop";
+    box.appendChild(el("p", "Most traded at " + houseName(s.house) + ", by gold a day", "ptop-h"));
+    var list = el("div", null, "ptop-list");
+    top.forEach(function (t) {
+      var name = data.names[t.id] || (histNames && histNames[t.id] && histNames[t.id][0]) || ("Item " + t.id);
+      var q = histNames && histNames[t.id] ? histNames[t.id][1] : qualityOf(Number(t.id));
+      var b = button("", "ptop-item", function () { pricesItem = t.id; $("pSearch").value = name; render(); });
+      b.appendChild(el("span", name, "nm q" + Math.max(0, Math.min(5, q))));
+      b.appendChild(el("small", "~" + formatCount(t.sold) + " a day · " + formatGold(t.price)));
+      list.appendChild(b);
+    });
+    box.appendChild(list);
+  }
   function renderPrices(s) {
     var body = $("pricesBody");
     var token = ++pricesToken;
+    renderTopTraded(s);
     loadHistIndex().then(function (idx) {
       if (token !== pricesToken) return;
       body.textContent = "";
       if (!idx) { body.appendChild(note("Price history fills in after the next hourly update. Check back soon.", "empty")); return; }
       if (!pricesItem) {
         var started = new Date(idx.started * 1000);
-        body.appendChild(note("Search for any item above. Margin has price history for " + Object.keys(histNames).length.toLocaleString() +
+        body.appendChild(note("Margin has price history for " + Object.keys(histNames).length.toLocaleString() +
           " items at every auction house, recorded every hour since " + started.toLocaleDateString(undefined, { month: "short", day: "numeric" }) +
           " (Gold Market has older history too). Each item keeps 30 days."));
         return;
@@ -3282,6 +3320,7 @@
       var pTimer = null;
       $("pSearch").addEventListener("input", function () {
         clearTimeout(pTimer);
+        if ($("pSearch").value === "" && pricesItem) { pricesItem = null; $("pResults").hidden = true; render(); return; }   // cleared: back to the list
         pTimer = setTimeout(function () { loadHistIndex().then(function () { pricesResults($("pSearch").value); }); }, 120);
       });
       $("pSearch").addEventListener("focus", function () { loadHistIndex(); });
