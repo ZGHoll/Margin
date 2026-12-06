@@ -1,3 +1,8 @@
+## Margin Tools 1.7.4
+
+- The Margin panels beside the auction house and the profession window can be moved: drag one by its background and it opens there from then on. They start in their usual spot.
+- **Dock** in Settings > General (or `/margin dock`) puts them back.
+
 ## Margin Tools 1.7.3
 
 - `/margin cd test` shows the cooldown ready toast, so you can see how it looks.
