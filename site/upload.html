@@ -62,7 +62,13 @@
   .btn:hover, .btn:focus-visible { border-color: var(--gold); background: rgba(var(--gold-rgb), 0.12); outline: none; }
   .btn.primary { color: #1a1405; background: linear-gradient(180deg, var(--gold-hi), var(--gold)); border-color: var(--gold); padding: 10px 22px; font-size: 1rem; }
   :root[data-theme="light"] .btn.primary { color: #fffdf6; background: var(--gold); }
-  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  /* a main button waits dim until there's something to send, then lights up in the theme's accent */
+  .btn.primary:disabled, :root[data-theme="light"] .btn.primary:disabled { opacity: 1; color: var(--faint); background: var(--panel2); border-color: var(--line2); }
+  .panel h2 .num { display: inline-flex; align-items: center; justify-content: center; width: 1.6em; height: 1.6em; margin-right: 0.55em;
+    border-radius: 50%; background: var(--gold); color: var(--on-gold, #1a1405); font: 700 0.8rem var(--sans, inherit); letter-spacing: 0; vertical-align: 0.05em; }
+  :root[data-theme="light"] .panel h2 .num { color: #fffdf6; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .drop { display: block; text-align: center; border: 2px dashed var(--gold-lo); border-radius: 12px; padding: 30px 16px; cursor: pointer; background: rgba(var(--gold-rgb), 0.04); transition: background .15s, border-color .15s; }
   .drop:hover, .drop.over, .drop:focus-within { border-color: var(--gold); background: rgba(var(--gold-rgb), 0.1); }
   .drop b { display: block; color: var(--gold-hi); font-size: 1.05rem; margin-bottom: 4px; }
@@ -155,7 +161,7 @@
     <p class="muted" style="margin:8px 0 0">Send your whole <code>MarginScanner.lua</code>: item scans (after game patches) and everything Margin Tools recorded. Chrome and Edge remember the file, so after this it's one click at the top.</p>
 
   <section class="sub">
-    <h2>1. Scan in game</h2>
+    <h2><span class="num" aria-hidden="true">1</span><span class="sr-only">1. </span>Scan in game</h2>
     <ol>
       <li>Install <a href="https://www.curseforge.com/wow/addons/margintools" target="_blank" rel="noopener noreferrer">Margin Tools from CurseForge</a>.</li>
       <li>In game, type <code>/margin scan</code> and wait for "Scan finished". Opening a profession trainer also records its recipes.</li>
@@ -164,7 +170,7 @@
   </section>
 
   <section class="sub">
-    <h2>2. Find the file</h2>
+    <h2><span class="num" aria-hidden="true">2</span><span class="sr-only">2. </span>Find the file</h2>
     <p class="muted" style="margin:0">It's called <code>MarginScanner.lua</code>, in your account's SavedVariables folder (not a character folder):</p>
     <div class="path">
       <code id="filePath">C:\World of Warcraft\_forever_\WTF\Account\YOUR ACCOUNT\SavedVariables\MarginScanner.lua</code>
@@ -174,7 +180,7 @@
   </section>
 
   <section class="sub">
-    <h2>3. Upload it</h2>
+    <h2><span class="num" aria-hidden="true">3</span><span class="sr-only">3. </span>Upload it</h2>
     <label class="drop" id="drop">
       <b>Drop MarginScanner.lua here</b>
       <span>or click to choose the file</span>
