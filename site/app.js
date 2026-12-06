@@ -1722,7 +1722,7 @@
     renderSession(s);
   }
 
-  var routesPromise = null, routesOpen = null;
+  var routesPromise = null, routesOpen = null, routeFocus = null;
   // Routes: Margin's own (routes.json, from the spawn database) plus community routes (community-routes.json, built
   // every hour from players' recorded node positions, for zones the database doesn't cover), and the zones that
   // still need data (mapping.json).
@@ -1848,12 +1848,17 @@
       if (!rows.length) { box.appendChild(note("No routes match. Try Both professions or a higher skill.", "empty")); if (help) box.appendChild(help); return; }
       var t = makeTable([{ label: "Zone" }, { label: "Profession", hideSm: true }, { label: "Skill", num: true },
         { label: "Est. gold per hour", num: true }, { label: "Nodes per hour", num: true, hideSm: true }, { label: "Main nodes", hideSm: true }]);
-      rows.slice(0, 12).forEach(function (x) {
+      var shown = rows.slice(0, 12);
+      if (routeFocus && !shown.some(function (x) { return x.route.id === routeFocus; })) {   // picked in the search box
+        shown = shown.concat(rows.filter(function (x) { return x.route.id === routeFocus; }));
+      }
+      shown.forEach(function (x) {
         var r = x.route;
         var main = Object.keys(r.mix).slice(0, 3).map(function (n) { return n + " " + Math.round(r.mix[n] * 100) + "%"; }).join(", ");
         var zoneCell = r.community ? (function () { var c = el("span", r.zone); c.appendChild(el("span", "Players", "hm-new")); return c; })() : r.zone;
         var tr = addRow(t, [zoneCell, r.profession, r.skill, el("span", formatGold(x.perHour), "pos"), r.nodes_per_hour, main]);
         tr.className = "route-row";
+        tr.dataset.route = r.id;
         tr.title = "Click for the map and waypoints";
         tr.addEventListener("click", function () {
           var next = tr.nextSibling;
@@ -2175,6 +2180,7 @@
         }
         timeCell.setAttribute("data-sort-text", String(r.minutes).padStart(5, "0"));
         var tr = addRow(t, [name, r.d.levels, timeCell, formatGold(r.total / 10000), formatGold(r.each / 10000), el("span", formatGold(r.perHour / 10000), "pos")]);
+        tr.dataset.dungeon = r.d.name;
         tr.className = "route-row";
         tr.title = "Click for the most valuable drops";
         tr.addEventListener("click", function () {
@@ -2838,6 +2844,144 @@
       list.appendChild(b);
     });
     box.appendChild(list);
+  }
+
+  // ---- Search everything (the box under the sections): items (price history), recipes, farm routes, dungeons and
+  // the sections themselves. Its lists load the first time the box is used; picking a result opens the right place.
+  var siteIndex = null, siteSel = -1;
+  var SECTION_LABELS = { plan: "Plan", crafting: "Crafting", gathering: "Gathering", routes: "Farm routes", flips: "Flips",
+    dungeons: "Dungeons", disenchant: "Disenchant", crates: "Crates", prices: "Prices" };
+  function loadSiteIndex() {
+    if (siteIndex) return siteIndex;
+    var out = [];
+    SECTIONS.forEach(function (n) { out.push({ kind: "Section", name: SECTION_LABELS[n] || n, go: function () { openSection(n); } }); });
+    (data.professions || []).forEach(function (p) {
+      (p.recipes || []).forEach(function (r) {
+        out.push({ kind: "Recipe", name: r.name, sub: p.name, id: r.item_id, go: function () { openRecipe(p.name, r.name); } });
+      });
+    });
+    siteIndex = Promise.all([
+      loadHistIndex().then(function () {
+        Object.keys(histNames || {}).forEach(function (id) {
+          var h = histNames[id];
+          out.push({ kind: "Item", name: h[0], sub: "Price history", id: Number(id), q: h[1], go: function () { openItem(id, h[0]); } });
+        });
+      }).catch(function () {}),
+      loadRoutes().then(function (rd) {
+        ((rd && rd.routes) || []).forEach(function (r) {
+          out.push({ kind: "Route", name: r.zone + " " + (r.profession === "Mining" ? "ore" : "herbs"), sub: "Farm route", go: function () {
+            routeFocus = r.id;
+            if ($("rProf")) $("rProf").value = r.profession;
+            if ($("rSkill")) $("rSkill").value = "";
+            openRow("routes", "route", r.id);
+          } });
+        });
+      }).catch(function () {}),
+      loadDungeons().then(function (dj) {
+        ((dj && dj.dungeons) || []).forEach(function (d) {
+          out.push({ kind: "Dungeon", name: d.name, sub: d.levels ? "Levels " + d.levels : "", go: function () { openRow("dungeons", "dungeon", d.name); } });
+        });
+      }).catch(function () {})
+    ]).then(function () {
+      var seen = {};
+      return out.filter(function (x) {   // the same name twice (an item that is also a recipe's result): keep both kinds
+        var k = x.kind + "|" + x.name + "|" + (x.sub || "");
+        if (seen[k]) return false;
+        seen[k] = 1;
+        x.low = x.name.toLowerCase();
+        return true;
+      });
+    });
+    return siteIndex;
+  }
+  var KIND_ORDER = { Section: 0, Recipe: 1, Item: 2, Route: 3, Dungeon: 4 };
+  function siteMatches(list, q) {
+    var words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    var hits = [];
+    list.forEach(function (x) {
+      var hay = x.low + " " + (x.sub || "").toLowerCase();
+      if (!words.every(function (w) { return hay.indexOf(w) !== -1; })) return;
+      var at = x.low.indexOf(words[0]);
+      hits.push({ x: x, score: (at === 0 ? 0 : at > 0 ? 1 : 2) * 10 + KIND_ORDER[x.kind] });
+    });
+    hits.sort(function (a, b) { return a.score - b.score || a.x.name.length - b.x.name.length; });
+    return hits.slice(0, 12).map(function (h) { return h.x; });
+  }
+  function siteClose() { $("siteResults").hidden = true; $("siteSearch").setAttribute("aria-expanded", "false"); siteSel = -1; }
+  function siteRender() {
+    var q = $("siteSearch").value.trim(), box = $("siteResults");
+    if (!q) { siteClose(); return; }
+    loadSiteIndex().then(function (list) {
+      if ($("siteSearch").value.trim() !== q) return;
+      var hits = siteMatches(list, q);
+      box.textContent = "";
+      siteSel = hits.length ? 0 : -1;
+      if (!hits.length) box.appendChild(el("p", "Nothing found for \u201c" + q + "\u201d.", "hint ss-none"));
+      hits.forEach(function (x, i) {
+        var b = button("", "ss-hit" + (i === 0 ? " on" : ""), function () { pick(x); });
+        b.setAttribute("role", "option");
+        var nm = el("span", null, "ss-name");
+        nm.appendChild(el("span", x.name, x.q !== undefined ? "q" + Math.max(0, Math.min(5, x.q)) : ""));
+        if (x.sub) nm.appendChild(el("small", x.sub));
+        b.appendChild(nm);
+        b.appendChild(el("span", x.kind, "ss-kind"));
+        box.appendChild(b);
+      });
+      box.hidden = false;
+      $("siteSearch").setAttribute("aria-expanded", "true");
+    });
+    function pick(x) { siteClose(); $("siteSearch").value = ""; $("siteSearch").blur(); x.go(); }
+  }
+  function openSection(n) { activeSection = n; render(); window.scrollTo(0, 0); }
+  function openItem(id, name) {
+    pricesItem = String(id);
+    if ($("pSearch")) $("pSearch").value = name;
+    openSection("prices");
+  }
+  function openRecipe(prof, name) {
+    if ($("profession").value !== prof) { $("profession").value = prof; onProfessionChange(); }
+    activeTab = "rank";
+    if ($("search")) $("search").value = name;
+    openSection("crafting");
+  }
+  // A route or dungeon: open its section, then find its row (they draw once their data is in) and open or show it.
+  function openRow(section, kind, key) {
+    openSection(section);
+    var tries = 0;
+    (function look() {
+      var row = Array.prototype.filter.call(document.querySelectorAll("[data-" + kind + "]"), function (r) { return r.dataset[kind] === key; })[0];
+      if (!row) { if (++tries < 40) setTimeout(look, 100); return; }
+      if (kind === "route" && !(row.nextSibling && row.nextSibling.classList && row.nextSibling.classList.contains("route-detail-row"))) row.click();
+      row.scrollIntoView({ block: "center", behavior: "smooth" });
+      row.classList.add("ss-flash");
+      setTimeout(function () { row.classList.remove("ss-flash"); }, 1800);
+    })();
+  }
+  function setupSiteSearch() {
+    var input = $("siteSearch"), box = $("siteResults");
+    if (!input) return;
+    var timer = null;
+    input.addEventListener("focus", function () { loadSiteIndex(); if (input.value.trim()) siteRender(); });
+    input.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(siteRender, 120); });
+    input.addEventListener("keydown", function (e) {
+      var hits = box.querySelectorAll(".ss-hit");
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        if (!hits.length) return;
+        e.preventDefault();
+        siteSel = (siteSel + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length;
+        Array.prototype.forEach.call(hits, function (h, i) { h.classList.toggle("on", i === siteSel); });
+        hits[siteSel].scrollIntoView({ block: "nearest" });
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        if (hits[siteSel] || hits[0]) (hits[siteSel] || hits[0]).click();
+      } else if (e.key === "Escape") { siteClose(); input.blur(); }
+    });
+    document.addEventListener("keydown", function (e) {   // "/" anywhere jumps to the search box
+      var t = e.target, typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
+      if (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); input.focus(); }
+    });
+    document.addEventListener("click", function (e) { if (!e.target.closest || !e.target.closest(".site-search")) siteClose(); });
   }
 
   // ---- Gold plan: "What should I do with my next hour?" Every way to make gold, ranked for this player with this
@@ -3576,6 +3720,7 @@
       });
     });
     setupGather(saved);
+    setupSiteSearch();
     // "New: Margin Tools addon" banner near the top, until the visitor closes it.
     var promoHidden = false;
     try { promoHidden = localStorage.getItem("margin-hide-tools-promo") === "1"; } catch (e) { /* ignore */ }
