@@ -17,6 +17,7 @@ local function quiet(f, ...) if f then pcall(f, ...) end end
 local function onOrFalse(v) if v then return nil end return false end
 
 -- What the window shows. Kinds: "switch" (get/set a true/false), "chips" (pick one), "multi" (each chip on/off),
+-- "button" (text, run: does something once),
 -- "slider" (min, max, step, unit). get/set receive MarginScannerDB.gold.
 MS.GROUPS = {
   { "TOOLTIPS", {
@@ -114,6 +115,8 @@ MS.GROUPS = {
     { kind = "slider", label = "Window size", min = 70, max = 200, step = 10, unit = "%",
       get = function(d) return math.floor((d.scale or 1) * 100 + 0.5) end,
       set = function(_, v) quiet(MarginGold and MarginGold.setScale, v / 100) end },
+    { kind = "button", label = "Panels you moved", hint = "Back beside the auction house and profession window", text = "Dock",
+      run = function() if MarginUI and MarginUI.dock then MarginUI.dock() end end },
   } },
 }
 
@@ -298,6 +301,15 @@ local function build()
           end)
           r.chips[o[1]] = c
         end
+      elseif spec.kind == "button" then
+        r.ctl = makeChip(f, spec.text)
+        r.ctl:Show_(true)
+        r.ctl:SetPoint("TOPRIGHT", -PAD, y)
+        r.ctl:SetScript("OnClick", function()
+          spec.run()
+          r.ctl.text:SetText("Done")
+          if C_Timer and C_Timer.After then C_Timer.After(1.5, function() r.ctl.text:SetText(spec.text) end) end
+        end)
       elseif spec.kind == "slider" then
         r.value = fs(f, 11, GOLD)
         r.value:SetPoint("TOPRIGHT", -PAD, y - 1)

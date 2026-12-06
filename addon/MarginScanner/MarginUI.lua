@@ -167,8 +167,11 @@ end
 
 -- A window that opens beside a game window (auction house, profession): starts on its anchor there, can be
 -- dragged anywhere by its background, and from then on opens where you left it.
+local docked = {}   -- key -> { frame, its usual anchor }
 function UI.movable(f, key)
   if not (f and key) then return end
+  local point, rel, relPoint, x, y = f:GetPoint()
+  docked[key] = { f, { point, rel, relPoint, x, y } }
   f:SetMovable(true)
   f:EnableMouse(true)
   f:SetClampedToScreen(true)
@@ -176,6 +179,18 @@ function UI.movable(f, key)
   f:SetScript("OnDragStart", function(self) self:StartMoving() end)
   f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
   UI.place(f, key)
+end
+-- /margin dock and the Settings button: every movable window back to its usual spot, now and next time.
+function UI.dock()
+  local d = gdb()
+  if d and type(d.pos) == "table" then
+    d.pos.auction, d.pos.profession = nil, nil   -- even if this session hasn't opened them yet
+    for key in pairs(docked) do d.pos[key] = nil end
+  end
+  for _, v in pairs(docked) do
+    local f, a = v[1], v[2]
+    if a[1] then f:ClearAllPoints() f:SetPoint(a[1], a[2], a[3], a[4] or 0, a[5] or 0) end
+  end
 end
 
 -- ---------------------------------------------------------------- fade-in

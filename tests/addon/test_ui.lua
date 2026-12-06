@@ -48,6 +48,22 @@ local at
 a2.SetPoint = function(_, p, rel, rp, x, y) at = { p, x, y } end
 UI.movable(a2, "auction")
 check("opens where you left it", at and at[2] == 600 and at[3] == 700)
+-- Dock (the Settings button and /margin dock): back on the anchor, now and next time
+local back
+a2.ClearAllPoints = function() end
+a2.SetPoint = function(_, p, rel) back = rel end
+UI.dock()
+check("dock forgets the saved spot", d.pos.auction == nil and d.pos.profession == nil)
+d.pos.profession = { "TOPLEFT", "BOTTOMLEFT", 1, 2 }
+SlashCmdList.MARGINSCANNER("dock")
+check("/margin dock works too", d.pos.profession == nil and tostring(CHAT[#CHAT]):find("usual spot") ~= nil, CHAT[#CHAT])
+local S = MarginSettings
+local dockRow
+for _, g in ipairs(S.GROUPS) do for _, sp in ipairs(g[2]) do if sp.kind == "button" and sp.text == "Dock" then dockRow = sp end end end
+check("Settings has a Dock button", dockRow ~= nil)
+d.pos.auction = { "TOPLEFT", "BOTTOMLEFT", 5, 5 }
+dockRow.run()
+check("the Dock button docks", d.pos.auction == nil)
 for _, file in ipairs({ "MarginAuction.lua", "MarginProfession.lua" }) do
   local src = io.open("addon/MarginScanner/" .. file):read("*a")
   check(file .. " panel is movable", src:find("MarginUI.movable%(") ~= nil)

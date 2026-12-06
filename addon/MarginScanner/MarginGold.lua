@@ -996,6 +996,12 @@ function MT.command(cmd, rest)
   if cmd == "settings" or cmd == "options" or cmd == "config" then setup() if MarginSettings then MarginSettings.toggle() end return true end
   if cmd == "cd" or cmd == "cooldowns" then setup() if MarginCooldowns then MarginCooldowns.command(rest) end return true end
   if cmd == "alts" then setup() if MarginBags then MarginBags.command(rest) end return true end
+  if cmd == "dock" then
+    setup()
+    if MarginUI and MarginUI.dock then MarginUI.dock() end
+    say("the auction house and profession panels are back in their usual spot.")
+    return true
+  end
   if cmd == "theme" then
     setup()
     local want = ((rest or ""):match("^(%S*)") or ""):lower()
