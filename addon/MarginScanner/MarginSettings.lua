@@ -371,8 +371,8 @@ function MS.open(anchor)
 end
 
 function MS.prebuild() if not gdb() then return end win = win or build() win:Hide() end
-function MS.toggle()
-  if win and win:IsShown() then win:Hide() else MS.open() end
+function MS.toggle(anchor)
+  if win and win:IsShown() then win:Hide() else MS.open(anchor) end
 end
 
 -- The game's Options > AddOns list: a small page with a button that opens this window.

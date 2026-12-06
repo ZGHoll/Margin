@@ -672,7 +672,7 @@ local function build()
   f.close:SetPoint("TOPRIGHT", -8, -10)
   -- Settings live behind this button (the settings window opens beside the home screen).
   f.cog = button(f, "|TInterface\\Buttons\\UI-OptionsButton:12:12:0:0|t Settings", function()
-    if MarginSettings then MarginSettings.open(f) end
+    if MarginSettings then MarginSettings.toggle(f) end   -- a second click closes it
   end)
   f.cog:SetPoint("RIGHT", f.close, "LEFT", -8, 0)
   f.date = fontString(f, "GameFontHighlightSmall", 11)
