@@ -62,5 +62,22 @@ u.build_price_history({"1:113": [(1, 2770, 10, 500, "")]}, config, "x", now=(D +
 h = shard(2770)
 check("only recent days kept", h["1:113"][0] >= D + 40 - 29, h)
 check("house with nothing recent dropped", "1:114" not in h, h)
+# item pages: one per item with recent prices, in the sitemap, linked from the search index
+data = {"ruleset": 1, "default_house": 113, "ah_cut": 0.05, "prices": {"113": {"2770": [0.002, 0.0025, 0.003, 10]}}, "vendor": {}}
+u.build_item_pages(data, {1: [{"id": 113, "name": "Horde Auction House", "label": "Gold Market"}]}, [],
+                   [{"name": "Mining", "recipes": [{"name": "Smelt Copper", "item": "Copper Bar", "item_id": 2840, "qty": 1, "reagents": [{"id": 2770, "qty": 1}]}]}],
+                   {"site_url": "https://margintools.app"}, now=(D + 40) * 86400)
+json.dump({"items": {"2770": ["Copper Ore", 1]}}, open(u.SITE_DIR / "history" / "names.json", "w"))
+u.build_item_pages(data, {1: [{"id": 113, "name": "Horde Auction House", "label": "Gold Market"}]}, [],
+                   [{"name": "Mining", "recipes": [{"name": "Smelt Copper", "item": "Copper Bar", "item_id": 2840, "qty": 1, "reagents": [{"id": 2770, "qty": 1}]}]}],
+                   {"site_url": "https://margintools.app"}, now=(D + 40) * 86400)
+page = (u.SITE_DIR / "item" / "copper-ore.html")
+check("item page written", page.exists())
+txt = page.read_text() if page.exists() else ""
+check("page title for search", "<title>Copper Ore price in WoW Forever | Margin</title>" in txt)
+check("crafts into listed", "Copper Bar" in txt)
+check("in the sitemap", "https://margintools.app/item/copper-ore" in (u.SITE_DIR / "sitemap.xml").read_text())
+check("search index knows the page", json.load(open(u.SITE_DIR / "history" / "names.json"))["items"]["2770"][2] == "copper-ore")
+
 print("price history tests: " + ("all passed" if not fails else f"{fails} failed"))
 sys.exit(1 if fails else 0)

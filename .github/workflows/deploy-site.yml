@@ -69,6 +69,8 @@ jobs:
             cp "$f" "site/$name"; n=$((n+1))
           done
           if [ -d /tmp/hourly/history ]; then cp -r /tmp/hourly/history site/ && echo "Took the price history files."; fi
+          if [ -d /tmp/hourly/item ]; then cp -r /tmp/hourly/item site/ && echo "Took the item pages."; fi
+          if [ -f /tmp/hourly/sitemap.xml ]; then cp /tmp/hourly/sitemap.xml site/; fi
           [ -f site/data.json ] || { echo "Hourly artifact had no data.json"; exit 1; }
           echo "Took $n price files from hourly artifact $art."
 

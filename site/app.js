@@ -2779,6 +2779,13 @@
         if ($("pSearch").value === "") $("pSearch").value = name;
         var head = el("div", null, "phead");
         head.appendChild(withIcon(Number(id), quality, itemLink({ id: Number(id), name: name, quality: quality }), name));
+        var slug = histNames[id] && histNames[id][2];
+        if (slug) {   // its own page (for sharing and search engines)
+          var pageLink = el("a", "Item page", "rtier");
+          pageLink.href = "item/" + slug;
+          pageLink.style.marginLeft = "10px";
+          head.appendChild(pageLink);
+        }
         body.appendChild(head);
         var all = (sh && sh.items && sh.items[id]) || {};
         var key = activeRuleset + ":" + s.house;

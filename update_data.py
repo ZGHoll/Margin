@@ -2334,6 +2334,236 @@ def build_price_history(listings, config, updated, now=None, extra_names=None):
           + f". Search index: {len(names)} names" + (f" ({unnamed} items without a name yet)" if unnamed else "") + ".")
 
 
+# ----------------------------------------------------------------------------
+# Item pages for search engines: site/item/<name>.html, one per item with price history
+# ----------------------------------------------------------------------------
+def _slug(name):
+    out = "".join(ch.lower() if ch.isalnum() else "-" for ch in name)
+    while "--" in out:
+        out = out.replace("--", "-")
+    return out.strip("-") or "item"
+
+
+def _house_label(h):
+    """Like the site: "Horde · Gold Market" (faction from Blizzard's name, market from config house_labels)."""
+    name = str(h.get("name") or "")
+    faction = next((f for f in ("Alliance", "Horde", "Blackwater") if name.lower().startswith(f.lower())), "")
+    base = h.get("label") or f"House {h.get('id')}"
+    return f"{faction} · {base}" if faction else f"{name or 'House'} · {base}"
+
+
+def _copper_text(c):
+    c = int(round(c))
+    g, s_, cp = c // 10000, c % 10000 // 100, c % 100
+    parts = []
+    if g:
+        parts.append(f"{g:,}g")
+    if s_ and g < 1000:
+        parts.append(f"{s_}s")
+    if cp and g < 10:
+        parts.append(f"{cp}c")
+    return " ".join(parts) or "0c"
+
+
+def build_item_pages(data, house_lists, all_recipes, profession_data, config, now=None):
+    """One small static page per item with price history (title "<item> price in WoW Forever"): today's price at every
+    house, the default house's 30-day chart and normal price, sold per day, what it crafts into, which dungeons drop it.
+    Plus site/sitemap.xml so search engines find them. Pages link to the live Prices tab for the full, interactive view."""
+    import html as H
+    settings = config.get("item_pages") or {}
+    if settings.get("enabled", True) is False:
+        return
+    now = int(now if now is not None else time.time())
+    today = day_number(now)
+    site_url = str(config.get("site_url") or "https://margintools.app").rstrip("/")
+    names = ((load_json(SITE_DIR / "history" / "names.json", {}) or {}).get("items")) or {}
+    if not names:
+        return
+    labels = {}
+    for rid, houses in house_lists.items():
+        for h in houses:
+            labels[f"{rid}:{h['id']}"] = _house_label(h)
+    default_key = f"{data.get('ruleset')}:{data.get('default_house')}"
+    default_label = labels.get(default_key, "your auction house")
+    sales = load_json(SITE_DIR / "sales.json", None) or {}
+    sold_default = ((sales.get("houses") or {}).get(default_key)) or {}
+    sold_hours = sales.get("hours") or []
+    # what each item crafts into (default house prices, 25th percentile, 5% cut) and which profession
+    prices = (data.get("prices") or {}).get(str(data.get("default_house"))) or {}
+    vendor = data.get("vendor") or {}
+    cut = float(data.get("ah_cut", 0.05))
+
+    def each(item_id, allow_vendor=True):
+        row = prices.get(str(item_id))
+        if row and len(row) > 1 and row[1] > 0:
+            return row[1]
+        return vendor.get(str(item_id)) if allow_vendor else None
+
+    crafts_into = {}
+    for prof in profession_data:
+        for r in prof["recipes"]:
+            if not r.get("item_id"):
+                continue
+            costs = [each(g["id"]) for g in r["reagents"]]
+            sell = each(r["item_id"], False)
+            profit = None
+            if sell and all(c for c in costs):
+                profit = ((r.get("qty") or 1) * sell * (1 - cut) - sum(c * g["qty"] for c, g in zip(costs, r["reagents"]))) * COPPER_PER_GOLD
+            for g in r["reagents"]:
+                crafts_into.setdefault(str(g["id"]), []).append((r.get("item") or r["name"], prof["name"], r.get("skill") or 0, profit))
+    dungeon_drops = {}
+    loot = load_json(ROOT / "dungeons" / "dungeon_loot.json", None) or {}
+    for d in loot.get("dungeons") or []:
+        for item_id, count in (d.get("drops") or {}).items():
+            dungeon_drops.setdefault(str(item_id), []).append((count, d["name"]))
+
+    out_dir = SITE_DIR / "item"
+    if out_dir.exists():
+        for old in out_dir.glob("*.html"):
+            old.unlink()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    used, urls, written = {}, [], 0
+    for n in range(PRICE_HISTORY_SHARDS):
+        shard = _load_shard(PRICE_HISTORY_DIR / f"{n}.json") or {}
+        for item_id, by_house in (shard.get("items") or {}).items():
+            if item_id not in names:
+                continue
+            name, quality = names[item_id][0], names[item_id][1]
+            now_rows = []
+            for key, (start, ps, ls) in by_house.items():
+                last = len(ps) - 1
+                while last >= 0 and not ps[last]:
+                    last -= 1
+                if last >= 0 and start + last >= today - 1:
+                    now_rows.append((ps[last], ls[last], key))
+            if not now_rows:
+                continue   # nothing listed anywhere lately: no page
+            now_rows.sort()
+            slug = _slug(name)
+            if slug in used and used[slug] != item_id:
+                slug = f"{slug}-{item_id}"
+            used[slug] = item_id
+            mine = by_house.get(default_key)
+            chart, normal, now_mine = "", None, None
+            if mine:
+                start, ps, ls = mine
+                days = [(start + i, p) for i, p in enumerate(ps) if start + i >= today - 29]
+                past = sorted(p for d, p in days if p and today - 14 <= d < today) or sorted(p for d, p in days if p)
+                normal = past[(len(past) - 1) // 2] if past else None
+                now_mine = next((p for d, p in reversed(days) if p and d >= today - 1), None)
+                vals = [p for _, p in days if p] + ([normal] if normal else [])
+                if len(vals) >= 2:
+                    lo, hi = min(vals), max(vals)
+                    pad = (hi - lo) * 0.12 or hi * 0.1 or 1
+                    lo, hi = max(0, lo - pad), hi + pad
+                    def X(d): return 10 + (d - (today - 29)) * (580 / 29)
+                    def Y(p): return 150 - (p - lo) / (hi - lo) * 135
+                    path, pen = [], False
+                    for d, p in days:
+                        if p:
+                            path.append(("L" if pen else "M") + f"{X(d):.1f} {Y(p):.1f}")
+                            pen = True
+                        else:
+                            pen = False
+                    chart = (f'<svg class="ichart" viewBox="0 0 600 160" role="img" aria-label="{H.escape(name)} market price at '
+                             f'{H.escape(default_label)}, last 30 days">'
+                             + (f'<line x1="10" x2="590" y1="{Y(normal):.1f}" y2="{Y(normal):.1f}" class="n"/>' if normal else "")
+                             + f'<path d="{"".join(path)}" class="p"/></svg>'
+                             f'<p class="hint">Last 30 days at {H.escape(default_label)}: from {_copper_text(min(v for v in vals))} '
+                             f'to {_copper_text(max(v for v in vals))}. Dashed line: normal price.</p>')
+            sold = None
+            series = sold_default.get(item_id)
+            if series and sold_hours:
+                k = len(series)
+                watched = sum(sold_hours[max(0, k - 7):k]) or 0
+                units = sum(series[max(0, k - 7):k])
+                sold = units / watched * 24 if watched >= 12 else None
+            cheapest = now_rows[0]
+            desc = (f"{name} sells for {_copper_text(now_mine or cheapest[0])} at "
+                    f"{default_label if now_mine else labels.get(cheapest[2], 'the auction house')} in WoW Forever"
+                    + (f", normally {_copper_text(normal)}" if normal else "")
+                    + ". Today's price at every auction house, 30-day price history and what it crafts into, updated hourly.")
+            rows = "".join(f'<tr><td>{H.escape(labels.get(k, k))}{" <b>(cheapest)</b>" if i == 0 and len(now_rows) > 1 else ""}</td>'
+                           f'<td class="num">{_copper_text(p)}</td><td class="num">{l or "-"}</td></tr>'
+                           for i, (p, l, k) in enumerate(now_rows[:12]))
+            crafts = sorted(crafts_into.get(item_id, []), key=lambda c: -(c[3] if c[3] is not None else -1e12))[:8]
+            craft_html = "".join(f'<li>{H.escape(c[0])} <span>· {H.escape(c[1])}{" " + str(c[2]) if c[2] else ""}</span>'
+                                 + (f' <b class="{"pos" if c[3] >= 0 else "neg"}">{"+" if c[3] >= 0 else "-"}{_copper_text(abs(c[3]))} profit</b>' if c[3] is not None else "")
+                                 + '</li>' for c in crafts)
+            drops = sorted(dungeon_drops.get(item_id, []), reverse=True)[:4]
+            def per_clear(c):
+                return f"{round(c):,}" if c >= 10 else (f"{c:.1f}" if c >= 1 else f"{c:.2f}")
+            drop_html = "".join(f'<li>{H.escape(dname)} <span>· about {per_clear(cnt)} a full clear</span></li>' for cnt, dname in drops)
+            stats = (f'<div class="stat"><div class="stat-l">{H.escape(default_label)} now</div><div class="stat-v">{_copper_text(now_mine) if now_mine else "not listed"}</div></div>'
+                     + (f'<div class="stat"><div class="stat-l">Normal</div><div class="stat-v">{_copper_text(normal)}</div></div>' if normal else "")
+                     + (f'<div class="stat"><div class="stat-l">Sold a day</div><div class="stat-v">~{round(sold) if sold >= 10 else round(sold, 1)}</div></div>' if sold else ""))
+            page = ITEM_PAGE.format(
+                name=H.escape(name), q=max(0, min(5, int(quality or 1))), desc=H.escape(desc), url=f"{site_url}/item/{slug}",
+                id=item_id, stats=stats, chart=chart, rows=rows,
+                crafts=(f'<h2 class="group-h">Crafts into</h2><ul class="ilist">{craft_html}</ul>' if craft_html else ""),
+                drops=(f'<h2 class="group-h">Dungeons that drop it</h2><ul class="ilist">{drop_html}</ul>' if drop_html else ""),
+                updated=datetime.fromtimestamp(now, timezone.utc).strftime("%d %b %Y, %H:%M UTC"))
+            (out_dir / f"{slug}.html").write_text(page, encoding="utf-8")
+            urls.append(f"{site_url}/item/{slug}")
+            written += 1
+    # The search index learns each item's page, so the Prices tab can link to it.
+    slug_of = {iid: sl for sl, iid in used.items() if (out_dir / f"{sl}.html").exists()}
+    for iid, row in names.items():
+        if iid in slug_of:
+            names[iid] = [row[0], row[1], slug_of[iid]]
+    save_json(SITE_DIR / "history" / "names.json", {"items": names})
+    sitemap = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for u in [site_url + "/", site_url + "/whats-new.html", site_url + "/upload.html"] + sorted(urls):
+        sitemap.append(f"<url><loc>{H.escape(u)}</loc></url>")
+    sitemap.append("</urlset>")
+    (SITE_DIR / "sitemap.xml").write_text("\n".join(sitemap), encoding="utf-8")
+    print(f"Item pages: {written} written to site/item/, listed in sitemap.xml.")
+
+
+ITEM_PAGE = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{name} price in WoW Forever | Margin</title>
+<meta name="description" content="{desc}">
+<link rel="canonical" href="{url}">
+<meta property="og:title" content="{name} price in WoW Forever">
+<meta property="og:description" content="{desc}">
+<meta property="og:image" content="https://margintools.app/og-image.png">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<script>try{{var t=localStorage.getItem("forever-theme");if(t==="light"||t==="graphite")document.documentElement.setAttribute("data-theme",t)}}catch(e){{}}</script>
+<style>
+.ipage{{max-width:860px;margin:0 auto;padding:28px 18px 60px}}
+.ipage h1{{font:700 2rem var(--serif);letter-spacing:.02em;color:var(--gold-hi);margin:0 0 6px}}
+.ipage .sub{{color:var(--muted);margin:0 0 18px}}
+.ichart{{width:100%;display:block;margin-top:6px}}.ichart .p{{fill:none;stroke:var(--gold);stroke-width:2.5;stroke-linejoin:round}}.ichart .n{{stroke:var(--faint);stroke-dasharray:5 5}}
+.itable{{width:100%;border-collapse:collapse}}.itable td,.itable th{{padding:8px 10px;border-bottom:1px solid var(--rowline);text-align:left}}.itable .num{{text-align:right}}
+.ilist{{padding-left:18px;line-height:1.8}}.ilist span{{color:var(--muted)}}
+.cta{{display:inline-block;margin-top:22px;padding:11px 22px;border-radius:999px;background:linear-gradient(180deg,var(--gold-hi),var(--gold));color:var(--on-gold);font-weight:700;text-decoration:none}}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="wrap"><a class="brand" href="../"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="mtgold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e2a4"/><stop offset="0.55" stop-color="#d9b25e"/><stop offset="1" stop-color="#b8893a"/></linearGradient></defs><g fill="none" stroke="url(#mtgold)" stroke-linecap="round" stroke-linejoin="round"><circle cx="26" cy="38" r="21" stroke-width="4.4"/><circle cx="26" cy="38" r="11.5" stroke-width="4.4"/><path d="M32.4 31.6 L50.7 13.3" stroke-width="3.6"/><path d="M43.3 20.7 L50.7 20.3 M43.3 20.7 L43.7 13.3 M46.9 17.1 L54.3 16.8 M46.9 17.1 L47.2 9.7" stroke-width="2.6"/></g><circle cx="26" cy="38" r="5" fill="url(#mtgold)"/><path d="M26 38 L36.6 34.5 L29.5 27.4 Z" fill="url(#mtgold)"/></svg><span><b>MARGIN</b><small>Gold-making tools for WoW Forever</small></span></a></div></header>
+<main class="ipage">
+<h1 class="q{q}">{name}</h1>
+<p class="sub">Price in WoW Forever · updated {updated}</p>
+<div class="stats">{stats}</div>
+{chart}
+<h2 class="group-h">Every auction house today</h2>
+<table class="itable"><thead><tr><th>Auction house</th><th class="num">Price</th><th class="num">Listed</th></tr></thead><tbody>{rows}</tbody></table>
+<p class="hint">Market price: the cheapest 20% of what's listed. Neutral houses take a 15% cut, faction houses 5%.</p>
+{crafts}
+{drops}
+<a class="cta" href="../#s=prices&amp;i={id}">Open in Margin for the full chart</a>
+<p class="hint" style="margin-top:28px">Margin: free gold-making tools for WoW Forever. Crafting profits, flips, farm routes and price history for every auction house. <a href="../">margintools.app</a></p>
+</main>
+</body>
+</html>
+"""
+
+
 def update_history(config, data):
     """Adds one snapshot (25th percentile price, in copper) for the default house every few hours."""
     settings = config.get("history") or {}
@@ -2686,6 +2916,11 @@ def main():
         build_price_history(listings, config, data["updated"], extra_names=data.get("names"))
     except Exception as err:  # price history is an extra
         print(f"WARNING: price history skipped: {err}", file=sys.stderr)
+    try:
+        house_lists = {rid: rs_houses for rid, (_p, rs_houses) in results.items()}
+        build_item_pages(data, house_lists, all_recipes, profession_data, config)
+    except Exception as err:  # item pages are an extra
+        print(f"WARNING: item pages skipped: {err}", file=sys.stderr)
     try:
         build_crates(listings, all_recipes, gather, vendor, data["updated"])
     except Exception as err:  # the Crates page is an extra
