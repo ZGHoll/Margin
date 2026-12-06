@@ -699,3 +699,6 @@ html, body { overflow-x: clip; }
 /* About lives behind the footer links */
 .foot-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; max-width: 100%; box-sizing: border-box; margin: 0 auto 14px; padding: 0 14px; font-size: .95rem; }
 .foot-links a { color: var(--gold-hi); white-space: nowrap; padding: 4px 0; }
+/* Returning visitors: the band's line under Best right now is the break; no second, starred one under it (same as every other section) */
+.hero.compact + #pickerDivider { display: none; }
+.hero.compact + #pickerDivider + .picker { margin-top: 18px; }
