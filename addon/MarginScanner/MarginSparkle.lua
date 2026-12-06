@@ -65,6 +65,9 @@ local function isNode(name)
   return name and nodeNames[name]
 end
 
+-- Ore nodes are veins and deposits (Copper Vein, Truesilver Deposit, Ooze Covered Thorium Vein); the rest are herbs.
+function SP.isOre(name) return name:find("Vein", 1, true) ~= nil or name:find("Deposit", 1, true) ~= nil end
+
 -- ---------------------------------------------------------------- the sparkle
 local spark
 local function build()
@@ -136,6 +139,8 @@ local function update()
   local name, guid
   if running then name, guid = softNode() end
   if not isNode(name) then name = nil end
+  -- only nodes for the route you're running: no thorium vein sparkle on a herb route
+  if name and running and running.prof and SP.isOre(name) ~= (running.prof == "Mining") then name = nil end
   SP.here = name
   if not (name and on()) then
     if spark then spark:Hide() end

@@ -18,6 +18,12 @@ SOFT = "Peacebloom"
 fireAll("PLAYER_SOFT_INTERACT_CHANGED")
 check("route node near you is noticed", MarginSparkle.here == "Peacebloom", MarginSparkle.here)
 check("sparkle shows on it", MarginToolsSparkle and MarginToolsSparkle.shown)
+-- a vein on a herb route doesn't count (and a herb on an ore route)
+SOFT = r.prof == "Mining" and "Peacebloom" or "Small Thorium Vein"
+fireAll("PLAYER_SOFT_INTERACT_CHANGED")
+check("other profession's node: no sparkle", MarginSparkle.here == nil and not MarginToolsSparkle.shown, MarginSparkle.here)
+SOFT = "Peacebloom"
+fireAll("PLAYER_SOFT_INTERACT_CHANGED")
 -- WoW: Forever: no name for a soft-targeted game object, only its GUID (object 1617 = Silverleaf)
 SOFT = nil
 UnitGUID = function(u) if u == "softinteract" then return SOFTGUID end end
