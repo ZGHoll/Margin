@@ -678,7 +678,7 @@
 /* Nothing may make the page wider than a phone screen: a few pixels too wide and tapping a box pans and zooms the page
    sideways, and it stays there. clip (not hidden) keeps the pinned section row working. */
 html, body { overflow-x: clip; }
-@media (max-width: 430px) { .topbar nav a[href="#about"] { display: none; } }
+@media (max-width: 600px) { .topbar nav a[href="#about"] { display: none; } }   /* phones and small tablets: About is in the footer */
 
 /* Returning visitors: a short header (title kept for search engines and screen readers), the tool on the first screen */
 .hero.compact { padding-top: 10px; padding-bottom: 4px; }
