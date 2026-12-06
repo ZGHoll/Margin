@@ -2894,7 +2894,7 @@
     });
     return siteIndex;
   }
-  var KIND_ORDER = { Section: 0, Recipe: 1, Item: 2, Route: 3, Dungeon: 4 };
+  var KIND_ORDER = { Section: 0, Item: 1, Recipe: 2, Route: 3, Dungeon: 4 };
   function siteMatches(list, q) {
     var words = q.toLowerCase().split(/\s+/).filter(Boolean);
     if (!words.length) return [];
@@ -2902,8 +2902,10 @@
     list.forEach(function (x) {
       var hay = x.low + " " + (x.sub || "").toLowerCase();
       if (!words.every(function (w) { return hay.indexOf(w) !== -1; })) return;
+      // the exact name first (Runecloth before Runecloth Bag), then names starting with it, then the rest
       var at = x.low.indexOf(words[0]);
-      hits.push({ x: x, score: (at === 0 ? 0 : at > 0 ? 1 : 2) * 10 + KIND_ORDER[x.kind] });
+      var tier = x.low === q.toLowerCase().trim() ? 0 : at === 0 ? 1 : at > 0 ? 2 : 3;
+      hits.push({ x: x, score: tier * 10 + KIND_ORDER[x.kind] });
     });
     hits.sort(function (a, b) { return a.score - b.score || a.x.name.length - b.x.name.length; });
     return hits.slice(0, 12).map(function (h) { return h.x; });
