@@ -2302,6 +2302,7 @@ def build_price_history(listings, config, updated, now=None, extra_names=None):
         game, _ = load_game_items()
     except Exception:
         game = {}
+    blizzard = (load_json(ITEM_CACHE, {}) or {}).get("items") or {}
     ids = set()
     for n in range(PRICE_HISTORY_SHARDS):
         ids.update(shards[n].get("items", {}).keys())
@@ -2312,6 +2313,9 @@ def build_price_history(listings, config, updated, now=None, extra_names=None):
             names[item_id] = [row[6], row[1] if isinstance(row[1], int) else 1]
         elif extra_names and extra_names.get(item_id):
             names[item_id] = [extra_names[item_id], 1]
+        elif blizzard.get(item_id) and blizzard[item_id][2]:   # Blizzard's item lookups (made for the flips)
+            q = blizzard[item_id][1]
+            names[item_id] = [blizzard[item_id][2], q if isinstance(q, int) else 1]
         else:
             unnamed += 1
     save_json(site_dir / "names.json", {"items": names})
