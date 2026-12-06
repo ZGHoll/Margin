@@ -83,9 +83,10 @@
     <p id="heroText"><b>Margin</b> - crafting profits for WoW: Forever. Your hourly guide to the most profitable crafts. Pick a profession and your auction house, and the best recipes rise to the top.</p>
     <div class="hero-meta">
       <div id="updatedBox" class="status"><span class="dot"></span><span id="updated">Loading prices...</span></div>
-      <a class="howlink" href="#about"><span class="q" aria-hidden="true">?</span>How it works</a>
+      <a class="howlink" href="#how"><span class="q" aria-hidden="true">?</span>How it works</a>
     </div>
     <p class="best" id="bestNow" hidden></p>
+    <p class="addon-line" id="addonLine" hidden><a href="https://www.curseforge.com/wow/addons/margintools" target="_blank" rel="noopener noreferrer"><span id="addonLineText">See this in game with</span> <b>Margin Tools</b> &rarr;</a></p>
     <div id="errors" hidden></div>
     <div class="promo" id="addonPromo" hidden>
       <p><b>Margin Tools</b> brings Margin into the game: shopping lists, profit per craft, farm routes and gold per hour.</p>
@@ -126,13 +127,11 @@
         <p class="picker-hint">Not sure which is yours? Open the auction house with <b>Margin Tools</b> and it tells you, or <button type="button" class="linkish" id="houseLinkBtn">find it</button> by typing a few prices you see in game.<span id="houseDone" hidden> · <button type="button" class="linkish">Done</button></span></p>
       </div>
     </div>
-    <div class="notice" id="houseNotice" hidden>
-      <p><b>Check your auction house.</b> Prices change a lot between houses, so rankings are only right for yours. You are looking at <b id="houseNoticeName"></b>. Is that where you play?</p>
-      <p class="notice-sub">This is a one-time step. Your choice is remembered on this device and browser, so you will not be asked again.</p>
+    <div class="notice house-line" id="houseNotice" hidden>
+      <p>Showing <b id="houseNoticeName"></b>. Yours?</p>
       <div class="btnrow">
-        <button type="button" class="navbtn primary" id="findHouseBtn">Find my house</button>
-        <button type="button" class="navbtn" id="confirmHouse">Yes, this is mine</button>
-        <button type="button" class="navbtn" id="laterHouse">Maybe later</button>
+        <button type="button" class="navbtn primary" id="confirmHouse">Yes</button>
+        <button type="button" class="navbtn" id="findHouseBtn">Change</button>
       </div>
     </div>
     <details class="finder" id="houseHelp">
@@ -365,9 +364,9 @@
     <p class="hint">Prices are hourly snapshots of the auction house chosen above. Listings without a buyout are left out.</p>
   </div>
 
-  <div class="divider" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M9 1l2.600 6.400L18 9l-6.400 2.600L9 18l-2.600-6.400L0 9l6.400-1.600z" fill="currentColor"/></svg></div>
+  <div class="divider" id="aboutDivider" hidden aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M9 1l2.600 6.400L18 9l-6.400 2.600L9 18l-2.600-6.400L0 9l6.400-1.600z" fill="currentColor"/></svg></div>
 
-  <section id="about" aria-labelledby="aboutTitle">
+  <section id="about" aria-labelledby="aboutTitle" hidden>
     <h2 id="aboutTitle" style="font:700 1.3rem var(--serif);letter-spacing:.12em;color:var(--gold-hi);text-align:center;margin:0 0 16px">About Margin</h2>
     <div class="about-grid">
       <div class="panel">
@@ -385,7 +384,7 @@
         <p>Pick your auction house at the top of the page. Everything else updates on its own.</p>
         <p>It's a free community tool, built and kept running by Suln.</p>
       </div>
-      <div class="panel">
+      <div class="panel" id="how">
         <h2>How profit is worked out</h2>
         <code class="eq">profit = items made x sell price x (1 - auction house cut) - reagent cost</code>
         <ul>
@@ -447,7 +446,7 @@
           <a class="social" href="https://www.instagram.com/zgholl/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.3A4.7 4.7 0 1 0 12 16.7 4.7 4.7 0 0 0 12 7.3zm0 7.7a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM17.2 5.5a1.1 1.1 0 1 0 0 2.200 1.100 1.100 0 0 0 0-2.200z"/><path d="M16 2H8a6 6 0 0 0-6 6v8a6 6 0 0 0 6 6h8a6 6 0 0 0 6-6V8a6 6 0 0 0-6-6zm4 14a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4z"/></svg><span>Instagram</span><small>@zgholl</small></a>
           <a class="social" href="mailto:hello@margintools.app"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M3.5 5h17A1.5 1.5 0 0 1 22 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 17.5v-11A1.5 1.5 0 0 1 3.5 5zM4 7.6V17h16V7.6l-8 5.6zM5.6 7l6.4 4.5L18.4 7z"/></svg><span>Email</span><small>hello@margintools.app</small></a>
         </div>
-        <div class="support">
+        <div class="support" id="support">
           <h2>Support the tool</h2>
           <p>Margin is a passion project, built out of love for the World of Warcraft community. I wanted tools that help every player without hiding them behind a paywall, so Margin is free, and it always will be.</p>
           <p>That said, if it saves you some gold (or even makes you some), feel free to spend a little on me. It won't grow my hair back, but it'll make me feel good. You can support the project by buying me a Ko-fi below.</p>
@@ -472,6 +471,7 @@
 </main>
 
 <footer>
+  <nav class="foot-links" aria-label="About Margin"><a href="#about">About Margin</a> · <a href="#how">How profit is worked out</a> · <a href="#addon">Margin Tools</a> · <a href="#support">Support</a></nav>
   <div class="wrap">Margin, a free tool by Suln, is an unofficial fan-made tool. It is not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft and related names are trademarks of their owners. <a href="whats-new.html">What's new</a> <a id="feedbackLink" href="#" hidden>Report a bug or suggest an idea</a></div>
 </footer>
 

@@ -209,6 +209,7 @@
   }
   // The code's house becomes your auction house on margintools.app too (the same setting the site's picker saves).
   function rememberHouse(h, skills) {
+    try { localStorage.setItem("margin-used-code", "1"); } catch (e) { /* ignore */ }   // they use Margin Tools: no addon nudge on the site
     if (!h && !skills) return false;
     try {
       var s = JSON.parse(localStorage.getItem("forever-settings") || "{}") || {};

@@ -1016,12 +1016,18 @@ local function professions()
   return table.concat(out, ",")
 end
 
+-- The two steps, numbered, under what the code carries.
+local function codeSteps()
+  return "\n\n" .. GOLDC .. "1|r  Press " .. GOLDC .. "Ctrl+C|r (the code is already selected)\n" ..
+    GOLDC .. "2|r  Paste it at " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "/upload|r. It sends by itself."
+end
+
 local function showCode(all)
   local d = gdb()
   if not d then return end
   if not codeWin then
     local f = CreateFrame("Frame", "MarginToolsUploadCode", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-    f:SetSize(360, 164)
+    f:SetSize(360, 184)
     f:SetPoint("CENTER", 0, 140)
     if MarginUI then MarginUI.fade(f) end
     f:SetFrameStrata("FULLSCREEN_DIALOG")   -- above the home screen it opens from
@@ -1055,7 +1061,7 @@ local function showCode(all)
       if b:GetText() == "" and (f.cutting or (IsControlKeyDown and IsControlKeyDown())) then
         f.cutting = nil
         f.copied = true
-        f.text:SetText(GREENC .. "Copied.|r Now paste it at " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "/upload|r under Quick upload.")
+        f.text:SetText(GREENC .. "Copied.|r Now paste it at " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "/upload|r. It sends by itself.")
         return
       end
       b:SetText(f.code or "") b:SetCursorPosition(0) b:HighlightText()   -- anything else typed: the code comes back
@@ -1069,7 +1075,7 @@ local function showCode(all)
       if k == "X" and IsControlKeyDown and IsControlKeyDown() and (f.code or "") ~= "" then f.cutting = true end
       if ((k == "C" and b:GetText() ~= "") or (k == "X" and f.cutting)) and IsControlKeyDown and IsControlKeyDown() and (f.code or "") ~= "" then
         f.copied = true
-        f.text:SetText(GREENC .. "Copied.|r Now paste it at " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "/upload|r under Quick upload.")
+        f.text:SetText(GREENC .. "Copied.|r Now paste it at " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "/upload|r. It sends by itself.")
       end
     end)
     f.all = button(f, "Include all saved spots", function() showCode(true) end)
@@ -1077,7 +1083,7 @@ local function showCode(all)
     f.hint = fontString(f, "GameFontHighlightSmall", 10, GREY)
     f.hint:SetPoint("BOTTOMRIGHT", -12, 16)
     f.hint:SetJustifyH("RIGHT")
-    f.hint:SetText((MARGIN_SITE or "margintools.app") .. "/upload")
+    f.hint:SetText("Ctrl+X: copy and clear")
     if MarginUI.escapable then MarginUI.escapable(f) end
     if G() and G().scale then f:SetScale(G().scale()) end
     codeWin = f
@@ -1102,7 +1108,7 @@ local function showCode(all)
   if #parts == 0 and (house or nerrs > 0 or #legs > 0) then
     f.code = "MARGINUP1;v=" .. version .. extra
     f.text:SetText("No gathered spots saved yet" ..
-      (house and (". This code sets your auction house" .. (profs ~= "" and " and professions" or "")) or ". This code sends your notes") .. " on " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "|r: press " .. GOLDC .. "Ctrl+C|r and paste it under Quick upload." .. errNote)
+      (house and (". This code sets your auction house" .. (profs ~= "" and " and professions" or "")) or ". This code sends your notes") .. " on " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "|r." .. codeSteps() .. errNote)
     f.box:Show()
     f.box:SetText(f.code)
     f.box:SetCursorPosition(0)
@@ -1120,8 +1126,7 @@ local function showCode(all)
   else
     f.code = "MARGINUP1;v=" .. version .. extra .. ";n=" .. table.concat(parts, "/")
     f.text:SetText(WHITEC .. #parts .. (#parts == 1 and " gathered spot" or " gathered spots") .. "|r" ..
-      (house and ", your auction house" or "") .. (profs ~= "" and ", your professions" or "") .. ". Press " .. GOLDC .. "Ctrl+C|r to copy, then paste it at " ..
-      GOLDC .. (MARGIN_SITE or "margintools.app") .. "/upload|r under Quick upload." .. errNote)
+      (house and ", your auction house" or "") .. (profs ~= "" and ", your professions" or "") .. "." .. codeSteps() .. errNote)
     f.box:Show()
     f.box:SetText(f.code)
     f.box:SetCursorPosition(0)

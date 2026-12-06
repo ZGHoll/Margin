@@ -3605,6 +3605,7 @@
 
   // ---- main render
   function render() {
+    addonLineFor(activeSection);
     var s = currentSettings();
     try { renderBest(s); } catch (e) { /* the strip is an extra */ }
     saveSettings(s);
@@ -3767,6 +3768,10 @@
     var v = skillFor(prof);
     if (v > 0) $("maxSkill").value = String(v);
   }
+  var ADDON_LINE = { plan: "Take your plan in game with", crafting: "See profit per craft in game with", gathering: "Count your gold per hour in game with",
+    routes: "Follow these routes in game with", flips: "Spot these flips at the auction house with", dungeons: "Track your dungeon gold in game with",
+    disenchant: "See disenchant values in your bags with", crates: "See the cheapest crate fill in game with", prices: "See these prices in your tooltips with" };
+  function addonLineFor(sec) { if ($("addonLineText")) $("addonLineText").textContent = ADDON_LINE[sec] || "See this in game with"; }
   function onProfessionChange() {
     $("profWrap").className = "select-wrap touched";
     applyMySkill($("profession").value);
@@ -3870,6 +3875,14 @@
     var contrib = (data.contributors && data.contributors.players) || 0;
     if ($("thanksUploaders") && contrib) $("thanksUploaders").textContent = contrib.toLocaleString() + (contrib === 1 ? " uploader" : " uploaders");
     if ($("contribCount")) $("contribCount").textContent = contrib ? contrib.toLocaleString() + (contrib === 1 ? " player has" : " players have") + " uploaded scans so far." : "";
+    // Returning visitors get a short header so the tool is on the first screen. First visits keep the full one.
+    var returning = false;
+    try { returning = localStorage.getItem("margin-visited") === "1"; localStorage.setItem("margin-visited", "1"); } catch (e) { /* ignore */ }
+    if (returning) document.querySelector(".hero").classList.add("compact");
+    // One small line about the addon, for anyone not already using it (an upload code means they are).
+    var usesAddon = Object.keys(mySkills || {}).length > 0;
+    try { usesAddon = usesAddon || localStorage.getItem("margin-used-code") === "1"; } catch (e) { /* ignore */ }
+    if ($("addonLine")) $("addonLine").hidden = !returning || usesAddon;
     if ($("addonPromoClose")) $("addonPromoClose").addEventListener("click", function () {
       $("addonPromo").hidden = true;
       try { localStorage.setItem("margin-hide-tools-promo", "1"); } catch (e) { /* ignore */ }
@@ -3963,18 +3976,18 @@
       try { $("house").focus({ preventScroll: true }); } catch (e) { $("house").focus(); }
     });
     $("houseDone").addEventListener("click", function () { pickerOpen = false; $("houseHelp").open = false; render(); });
-    $("laterHouse").addEventListener("click", function () {
-      houseSnoozed = true;
-      try { sessionStorage.setItem("forever-house-later", "1"); } catch (e) { /* ignore */ }
-      render();
-    });
+
     function openFinder() {
       var panel = $("houseHelp");
       panel.open = true;
       panel.scrollIntoView({ behavior: "smooth", block: "start" });
       setTimeout(function () { $("findItem1").focus({ preventScroll: true }); }, 350);
     }
-    $("findHouseBtn").addEventListener("click", openFinder);
+    $("findHouseBtn").addEventListener("click", function () {   // "Change": straight to the house list (with "find it" under it)
+      try { document.querySelector(".picker").scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) { /* ignore */ }
+      try { $("house").focus({ preventScroll: true }); } catch (e) { $("house").focus(); }
+      try { if ($("house").showPicker) $("house").showPicker(); } catch (e) { /* not allowed here: focus is enough */ }
+    });
     $("houseLinkBtn").addEventListener("click", openFinder);
     $("closeFinder").addEventListener("click", function () { $("houseHelp").open = false; $("houseLinkBtn").focus(); });
     buildFinder();
@@ -4051,9 +4064,26 @@
   // Reloading should start at the top, not wherever the browser last was. A link to a real
   // spot on the page (#about, #addon) still jumps there; settings links (#p=..., #s=...) do not.
   var anchorTarget = null;
+  // About Margin sits folded away; the footer links (and any link into it, like #addon) open it there and jump.
+  function showAbout() {
+    var a = document.getElementById("about");
+    if (a && a.hidden) { a.hidden = false; if (document.getElementById("aboutDivider")) document.getElementById("aboutDivider").hidden = false; }
+  }
+  function inAbout(t) { var a = document.getElementById("about"); return !!(a && t && (t === a || a.contains(t))); }
+  document.addEventListener("click", function (e) {
+    var link = e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
+    if (!link) return;
+    var t = document.getElementById(link.getAttribute("href").slice(1));
+    if (!inAbout(t)) return;
+    e.preventDefault();
+    showAbout();
+    t.scrollIntoView({ behavior: "smooth", block: "start" });
+    try { history.replaceState(null, "", link.getAttribute("href")); } catch (err) { /* ignore */ }
+  });
   try {
     var bareHash = decodeURIComponent(String(location.hash || "").replace(/^#/, ""));
     if (/^[A-Za-z][\w-]*$/.test(bareHash)) anchorTarget = document.getElementById(bareHash);
+    if (inAbout(anchorTarget)) showAbout();
   } catch (e) { /* ignore */ }
   if (!anchorTarget) {
     try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) { /* ignore */ }
