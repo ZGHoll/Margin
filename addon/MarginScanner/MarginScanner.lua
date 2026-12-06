@@ -461,10 +461,10 @@ local STEPS = {
 }
 local CARDS = {
   { "INV_Misc_Coin_01", "Prices everywhere", "Normal price on every tooltip" },
-  { "INV_Misc_Bag_08", "Auction house", "Shopping lists, undercuts, sell your bags" },
-  { "Trade_BlackSmithing", "Crafting", "Profit per craft, best you can make" },
+  { "INV_Misc_Bag_08", "Auction house", "Shopping lists, undercuts, selling your bags" },
+  { "Trade_BlackSmithing", "Crafting", "Profit per craft and the best one to make" },
   { "INV_Misc_Map_01", "Farm routes", "Herb and ore loops, gold per hour" },
-  { "INV_Misc_PocketWatch_01", "Cooldowns and alts", "Ready alerts, counts on your alts" },
+  { "INV_Misc_PocketWatch_01", "Cooldowns and alts", "Ready alerts and item counts on your alts" },
   { "INV_Misc_Key_10", "Dungeon runs", "Real gold per hour per dungeon" },
 }
 MARGIN_TITLE_FONT = "Interface\\AddOns\\MarginScanner\\Fonts\\Cinzel-Margin.ttf"   -- Cinzel (SIL OFL), trimmed; titles only
@@ -557,7 +557,7 @@ local function buildWelcome()
   y = y - 12
   f.full[#f.full + 1] = head("WHAT IT DOES", y)
   y = y - 20
-  local CW, CH, GAP = (WW - 2 * WPAD - 8) / 2, 42, 8
+  local CW, CH, GAP = (WW - 2 * WPAD - 8) / 2, 52, 8   -- room for a two-line description
   for i, c in ipairs(CARDS) do
     local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
     local card = CreateFrame("Frame", nil, f, BackdropTemplateMixin and "BackdropTemplate" or nil)
@@ -575,13 +575,14 @@ local function buildWelcome()
     icon:SetTexture("Interface\\Icons\\" .. c[1])
     icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     local t1 = text(card, 12, "goldHi")
-    t1:SetPoint("TOPLEFT", icon, "TOPRIGHT", 8, 0)
+    t1:SetPoint("TOPLEFT", card, "TOPLEFT", 42, -8)
     t1:SetText(c[2])
     local t2 = text(card, 10, "grey", "GameFontHighlightSmall")
     t2:SetPoint("TOPLEFT", t1, "BOTTOMLEFT", 0, -3)
     t2:SetWidth(CW - 50)
     t2:SetJustifyH("LEFT")
-    t2:SetWordWrap(false)
+    t2:SetWordWrap(true)   -- up to two lines, never cut off
+    if t2.SetMaxLines then t2:SetMaxLines(2) end
     t2:SetText(c[3])
     f.full[#f.full + 1] = card
   end
