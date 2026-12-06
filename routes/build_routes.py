@@ -121,20 +121,46 @@ def pick_swap(grid, spawns):
     return best[0]
 
 
-def tour(points):
-    """A short closed loop through the points: nearest neighbour, then 2-opt."""
+# Legs players found blocked (a ridge or cliff between two points next to each other on the loop; see
+# blocked_legs()) cost this many times their straight-line length, so the loop goes round another way when it can.
+BLOCKED_FACTOR = 25.0
+
+
+def tour(points, blocked=None):
+    """A short closed loop through the points: nearest neighbour, then 2-opt. blocked(i, j) -> True makes the leg
+    between points i and j cost BLOCKED_FACTOR times its length."""
     if len(points) < 3:
         return list(range(len(points)))
-    left = set(range(1, len(points)))
-    order = [0]
+
+    def cost(a, b):
+        dist = math.dist(points[a], points[b])
+        return dist * BLOCKED_FACTOR if blocked and blocked(a, b) else dist
+
+    if blocked:   # a loop round a blocked leg can hide from 2-opt: try several starts, keep the cheapest
+        best = None
+        for start in range(0, len(points), max(1, len(points) // 12)):
+            order = _two_opt(points, cost, start)
+            total = sum(cost(order[i], order[(i + 1) % len(order)]) for i in range(len(order)))
+            if best is None or total < best[0] - 1e-9:
+                best = (total, order)
+        order = best[1]
+        while order[0] != 0:   # same starting point as before, whatever start won
+            order = order[1:] + order[:1]
+        return order
+    return _two_opt(points, cost, 0)
+
+
+def _two_opt(points, cost, start):
+    left = set(range(len(points))) - {start}
+    order = [start]
     while left:
-        last = points[order[-1]]
-        nxt = min(left, key=lambda i: (points[i][0] - last[0]) ** 2 + (points[i][1] - last[1]) ** 2)
+        last = order[-1]
+        nxt = min(left, key=lambda i: cost(last, i))
         order.append(nxt)
         left.remove(nxt)
 
     def d(i, j):
-        return math.dist(points[order[i % len(order)]], points[order[j % len(order)]])
+        return cost(order[i % len(order)], order[j % len(order)])
 
     improved = True
     while improved:
@@ -177,8 +203,9 @@ def merge_close(spots, limit):
 SNAP = True   # each waypoint sits on a real spawn point (the one nearest the middle of its area), not between them
 
 
-def build_route(pts, types, nodes, snap=None):
-    """pts: [(x, y, kinds, chance)] for one zone and profession. Returns the route dict or None."""
+def build_route(pts, types, nodes, snap=None, blocked=None):
+    """pts: [(x, y, kinds, chance)] for one zone and profession. blocked((x1, y1), (x2, y2)) -> True for legs to go
+    round. Returns the route dict or None."""
     snap = SNAP if snap is None else snap
     total = sum(p[3] for p in pts)
     if total < MIN_NODES:
@@ -214,7 +241,7 @@ def build_route(pts, types, nodes, snap=None):
         points = [(q[0], q[1]) for q in spots]
         # The node shown for each point: the one that needs the most skill there (usually the one worth going for).
         point_kinds = [types[max(q[2], key=lambda k: nodes[types[k]][1])] for q in spots]
-    order = tour(points)
+    order = tour(points, (lambda i, j: blocked(points[i], points[j])) if blocked else None)
     length = loop_length(points, order) * PATH_FACTOR
     nodes_up = got
     loop_seconds = length / MOUNT_SPEED + nodes_up * GATHER_SECONDS
@@ -238,7 +265,44 @@ def build_route(pts, types, nodes, snap=None):
     }
 
 
-def main():
+def blocked_legs():
+    """Legs to go round: the ones marked by hand (routes/blocked_legs.json) and the ones learned from players' runs
+    (site/blocked-legs.json, written by the hourly update). Keys: "route,ax,ay,bx,by" in zone map percent."""
+    keys = set()
+    for path in (HERE / "blocked_legs.json", SITE / "blocked-legs.json"):
+        try:
+            keys.update(str(k) for k in (json.loads(path.read_text(encoding="utf-8")).get("legs") or []))
+        except (OSError, ValueError):
+            pass
+    return keys
+
+
+def walls():
+    """Ridges and cliffs drawn by hand (routes/blocked_legs.json "walls"): {zone id: [[x1, y1, x2, y2, ...], ...]}
+    in zone map percent. Any leg crossing one is blocked."""
+    out = defaultdict(list)
+    try:
+        for w in json.loads((HERE / "blocked_legs.json").read_text(encoding="utf-8")).get("walls") or []:
+            pts = [float(v) for v in w["line"]]
+            out[int(w["zone"])].append(list(zip(pts[0::2], pts[1::2])))
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return out
+
+
+def crosses(a, b, line):
+    """Does the leg a-b cross the polyline?"""
+    def side(p, q, r):
+        return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+    for c, d in zip(line, line[1:]):
+        if side(a, b, c) * side(a, b, d) < 0 and side(c, d, a) * side(c, d, b) < 0:
+            return True
+    return False
+
+
+def main(blocked=None):
+    blocked = blocked_legs() if blocked is None else set(blocked)
+    drawn = walls()
     nodes = {k: v for k, v in load("nodes.json").items() if not k.startswith("_")}
     data = load("node_spawns.json")
     types = data["types"]
@@ -273,11 +337,22 @@ def main():
             groups[(zone, prof)].append((x, y, ks, chance))
     routes, shapes = [], {}
     for (zone, prof), pts in sorted(groups.items()):
-        r = build_route(pts, types, nodes)
+        rid = f"{zone}-{prof[0].lower()}"
+        mine = {k.split(",", 1)[1] for k in blocked if k.startswith(rid + ",")}
+        lines = drawn.get(zone) or []
+
+        def is_blocked(p, q, zone=zone, mine=mine, lines=lines):
+            a, b = zm.zone_pct(zone, *p), zm.zone_pct(zone, *q)
+            if any(crosses(a, b, line) for line in lines):
+                return True
+            ka, kb = f"{a[0]:.1f},{a[1]:.1f}", f"{b[0]:.1f},{b[1]:.1f}"
+            return f"{ka},{kb}" in mine or f"{kb},{ka}" in mine
+
+        r = build_route(pts, types, nodes, blocked=is_blocked if (mine or lines) else None)
         if not r:
             continue
         r["waypoints"] = [list(zm.zone_pct(zone, x, y)) for x, y in r["waypoints"]]
-        r.update({"id": f"{zone}-{prof[0].lower()}", "zone": zm.zones[zone]["name"], "zone_id": zone, "profession": prof})
+        r.update({"id": rid, "zone": zm.zones[zone]["name"], "zone_id": zone, "profession": prof})
         routes.append(r)
         if zone not in shapes:
             shapes[zone] = zm.outline(zone)
@@ -289,6 +364,8 @@ def main():
         "shapes": {str(k): v for k, v in shapes.items()},
     }
     (SITE / "routes.json").write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
+    if blocked or drawn:
+        print(f"Routes go round {len(blocked)} blocked legs and {sum(len(v) for v in drawn.values())} drawn walls.")
     print(f"{len(routes)} routes in {len(shapes)} zones written to site/routes.json "
           f"(axis swap: {swap}; {unplaced} of {len(data['spawns'])} spawn points outside the mapped zones).")
 

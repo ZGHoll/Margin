@@ -112,9 +112,8 @@ def main():
     from prices_lua import write_prices
     if not write_prices() and prices_only:   # today's prices for Margin Tools
         fail("Could not get today's prices, so there is nothing new to release.")
-    if not prices_only:
-        from routes_lua import write_routes
-        write_routes()  # farm routes for /margin route, from site/routes.json
+    from routes_lua import write_routes
+    write_routes()  # farm routes for /margin route, from site/routes.json, reordered round legs players found blocked
     display, notes, suffix = None, None, ""
     if prices_only:
         today = datetime.now(timezone.utc)
@@ -122,7 +121,8 @@ def main():
         display = f"Margin Tools {version} (prices {day})"
         suffix = "-p" + today.strftime("%Y%m%d")
         notes = (f"## Margin Tools {version}, prices of {day} {today.year}\n\nToday's auction house prices for the gold "
-                 "per hour window, route estimates and smelting tips. No other changes.\n\nMargin Tools gets new prices "
+                 "per hour window, route estimates and smelting tips, and farm routes reordered round ridges players ran into. "
+                 "No other changes.\n\nMargin Tools gets new prices "
                  "every day: keep it updated with the CurseForge app for current prices. Live prices any time: "
                  "margintools.app.")
     zip_path = build_zip(version, suffix)

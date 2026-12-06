@@ -40,6 +40,8 @@ if (upSrc.includes("function codeToFile")) {
     if (upSrc.includes("skills")) {
       const sk = codeToFile("MARGINUP1;v=1.4.8;h=1:113;p=Tailoring:175,First Aid:225,<b>:1");
       check("upload code: professions read, junk ignored", sk && sk.skills && sk.skills.Tailoring === 175 && sk.skills["First Aid"] === 225 && Object.keys(sk.skills).length === 2, JSON.stringify(sk && sk.skills));
+      const lg = codeToFile("MARGINUP1;v=1.7.6;l=1423-h,52.1,70.2,55.0,71.3,2,0/x\"],1,1/1423-m,1.0,2.0,3.0,4.0,0,3");
+      check("upload code: route legs read, junk dropped", lg && lg.legs === 2 && lg.text.includes('["legs"] = {\n["1423-h,52.1,70.2,55.0,71.3"] = "2,0",\n["1423-m,1.0,2.0,3.0,4.0"] = "0,3",\n},'), lg && lg.text);
     }
   }
 }

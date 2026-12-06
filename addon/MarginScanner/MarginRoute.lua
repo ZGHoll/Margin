@@ -141,6 +141,73 @@ local function yardsTo(i)
   return math.sqrt(e * e + s * s)
 end
 
+-- ---------------------------------------------------------------- leg timing (1.7.6)
+-- Routes are ordered by straight-line distance, which can't see ridges or cliffs. While you follow a route, Margin
+-- measures how far you really travel between two areas next to each other on the loop. A leg you had to go a long
+-- way round for counts as slow; uploads carry the counts (gold.legs), and the hourly update reorders a route around
+-- legs that several runs found slow. Stored per leg as "slow,ok" under "route,ax,ay,bx,by" (map %, one decimal).
+local LEG_MIN_YARDS = 40           -- shorter legs say nothing (you wander that much grabbing herbs)
+local LEG_SLOW, LEG_OK = 2.0, 1.5  -- travelled / straight: 2x or more is a detour; 1.5x or less is a clear path
+local LEG_MAX_SECONDS = 600        -- longer than this: you stopped for something else
+local LEG_STEP_MAX = 60            -- one tick moving further than this: a teleport or flight path, not travel
+local LEG_KEEP = 300               -- legs kept in your saved file
+local leg                          -- the leg in progress: { from, to, t, travelled, x, y, spoiled }
+local function legKey(a, b)
+  local ax, ay = point(a)
+  local bx, by = point(b)
+  return string.format("%s,%.1f,%.1f,%.1f,%.1f", route.id, ax, ay, bx, by)
+end
+local function legYards(a, b)
+  local size = mapSize(route.map)
+  if not size then return nil end
+  local ax, ay = point(a)
+  local bx, by = point(b)
+  local e, s = (bx - ax) / 100 * size[1], (by - ay) / 100 * size[2]
+  return math.sqrt(e * e + s * s)
+end
+local function legStart(from, to)
+  leg = { from = from, to = to, t = GetTime and GetTime() or 0, travelled = 0 }
+end
+local function legTrack(map, px, py)
+  if not leg then return end
+  if map ~= route.map or not px then leg.spoiled = true return end
+  if (UnitOnTaxi and UnitOnTaxi("player")) or (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) then leg.spoiled = true end
+  local size = mapSize(route.map)
+  if not size then return end
+  if leg.x then
+    local e, s = (px - leg.x) * size[1], (py - leg.y) * size[2]
+    local step = math.sqrt(e * e + s * s)
+    if step > LEG_STEP_MAX then leg.spoiled = true else leg.travelled = leg.travelled + step end
+  end
+  leg.x, leg.y = px, py
+end
+-- The leg ends at the area it was heading for: note it as slow or ok.
+local function legFinish(reached)
+  local l = leg
+  leg = nil
+  local d = db()
+  if not (l and d and not l.spoiled and l.to == reached) then return end
+  local straight = legYards(l.from, l.to)
+  local secs = (GetTime and GetTime() or 0) - l.t
+  if not straight or straight < LEG_MIN_YARDS or secs > LEG_MAX_SECONDS then return end
+  local ratio = l.travelled / straight
+  local slow = ratio >= LEG_SLOW
+  if not slow and ratio > LEG_OK then return end   -- in between: says nothing either way
+  d.legs = d.legs or {}
+  local key = legKey(l.from, l.to)
+  local a, b = tostring(d.legs[key] or "0,0"):match("^(%d+),(%d+)$")
+  a, b = tonumber(a) or 0, tonumber(b) or 0
+  if slow then a = a + 1 else b = b + 1 end
+  if not d.legs[key] then
+    local n = 0
+    for _ in pairs(d.legs) do n = n + 1 end
+    if n >= LEG_KEEP then return end
+  end
+  d.legs[key] = math.min(a, 99) .. "," .. math.min(b, 99)
+end
+MR.legTrack = function(...) return legTrack(...) end   -- for tests
+MR.leg = function() return leg end
+
 -- Grabbing herbs you see on the minimap pulls you off the route. If a point a little further along is now clearly
 -- closer than the one the arrow shows, jump ahead to it instead of sending you back.
 local LOOK_AHEAD = 8
@@ -170,6 +237,7 @@ local function catchUp()
     noteReached(inside)
     if inside < idx then loops = loops + 1 end
     idx = inside % n + 1
+    legStart(inside, idx)
     closest = nil
     if MR.retarget then MR.retarget() end
     drawWorld()
@@ -184,6 +252,7 @@ local function catchUp()
   if best then
     if best < idx then loops = loops + 1 end
     idx = best
+    leg = nil   -- skipped ahead: this leg isn't the one between two neighbours any more
     closest = nil
     drawWorld()
   end
@@ -632,6 +701,7 @@ local updating = false   -- MR.update can be reached again from inside itself (a
 local function setT(fs, t) if MarginUI then MarginUI.setText(fs, t) else fs:SetText(t) end end
 local function updateBody()
   if not route then return end
+  do local m, x, y = playerPos() legTrack(m, x, y) end
   catchUp()
   local dist, compass, rel = guidance()
   local map, px, py = playerPos()
@@ -641,7 +711,7 @@ local function updateBody()
   if dist and dist <= ARRIVE_YARDS then MR.advance() return end
   if dist then
     closest = math.min(closest or dist, dist)
-    if closest <= SEEN_YARDS and dist >= closest + PASSED_YARDS then MR.advance() return end
+    if closest <= SEEN_YARDS and dist >= closest + PASSED_YARDS then MR.advance(false, true) return end
   end
   local rot = rel or 0
   if section and section:IsShown() then
@@ -771,6 +841,7 @@ function MR.start(r, quiet)
   recent = {}
   if MarginSparkle and MarginSparkle.onRoute then pcall(MarginSparkle.onRoute, true) end
   idx = nearestPoint()
+  leg = nil
   loops = 1
   closest = nil
   startedAt = time()
@@ -787,11 +858,15 @@ end
 MR.retarget = setTomTom   -- (used by catchUp, which sits above setTomTom)
 function MR.index() return idx end   -- for tests and debug
 
-function MR.advance(skipped)
+-- passed: checked from a distance (your tracking showed it empty), not reached, so it ends no timed leg.
+function MR.advance(skipped, passed)
   if not route then return end
   noteReached(idx)
   closest = nil
+  local reached = idx
+  if skipped or passed then leg = nil else legFinish(reached) end
   idx = idx % count() + 1
+  if not (skipped or passed) then legStart(reached, idx) end
   if idx == 1 then
     loops = loops + 1
     if not skipped then say("loop finished, starting loop " .. loops .. ".") end
@@ -804,6 +879,7 @@ end
 function MR.stop()
   clearTomTom()
   route = nil
+  leg = nil
   if MarginSparkle and MarginSparkle.onRoute then pcall(MarginSparkle.onRoute, false) end
   if section then section:Hide() end
   if floater then floater:Hide() end

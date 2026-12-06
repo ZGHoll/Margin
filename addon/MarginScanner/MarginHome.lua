@@ -716,7 +716,7 @@ end
 -- ---------------------------------------------------------------- upload code (/margin upload)
 -- All your saved herb and ore spots, as text to paste on margintools.app/upload: no file to find. Always all of
 -- them: the hourly update uses each player's latest upload, so a code with only new spots would drop the older ones.
--- MARGINUP1;n=map,x,y,item,time/map,x,y,item,time/...
+-- MARGINUP1;n=map,x,y,item,time/map,x,y,item,time/...;l=route,ax,ay,bx,by,slow,ok/...
 local codeWin
 local function buildCode(all)
   local d = gdb()
@@ -830,10 +830,17 @@ local function showCode(all)
   local profs = professions()
   local errs, nerrs = "", 0
   if MarginErrors and MarginErrors.code then errs, nerrs = MarginErrors.code() end
-  local extra = (house and (";h=" .. house) or "") .. (profs ~= "" and (";p=" .. profs) or "") .. (nerrs > 0 and (";e=" .. errs) or "")
+  -- Route legs you've followed (l=route,ax,ay,bx,by,slow,ok/...): slow ones help reorder routes around ridges.
+  local legs = {}
+  for key, v in pairs(d.legs or {}) do
+    if tostring(key):match("^[%w%-]+,[%d.]+,[%d.]+,[%d.]+,[%d.]+$") and tostring(v):match("^%d+,%d+$") then legs[#legs + 1] = key .. "," .. v end
+  end
+  table.sort(legs)
+  local extra = (house and (";h=" .. house) or "") .. (profs ~= "" and (";p=" .. profs) or "") .. (nerrs > 0 and (";e=" .. errs) or "") ..
+    (#legs > 0 and (";l=" .. table.concat(legs, "/")) or "")
   local errNote = nerrs > 0 and ("\n" .. GREYC .. "Includes " .. nerrs .. " Margin error" .. (nerrs == 1 and "" or "s") .. " from this week to help fix bugs.|r") or ""
   local version = tostring(((C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata or function() return "" end)("MarginScanner", "Version") or "")
-  if #parts == 0 and (house or nerrs > 0) then
+  if #parts == 0 and (house or nerrs > 0 or #legs > 0) then
     f.code = "MARGINUP1;v=" .. version .. extra
     f.text:SetText("No gathered spots saved yet" ..
       (house and (". This code sets your auction house" .. (profs ~= "" and " and professions" or "")) or ". This code sends your notes") .. " on " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "|r: press " .. GOLDC .. "Ctrl+C|r and paste it under Quick upload." .. errNote)

@@ -86,7 +86,32 @@ def add_community(data):
         print(f"Routes: added {len(added)} community routes from players' node positions.")
 
 
-def write_routes(source=SOURCE):
+def learn_blocked_legs():
+    """Legs players found blocked (the site's blocked-legs.json, from the hourly update): fetch them and rebuild
+    site/routes.json round them, so the release's routes match the site. Keeps the repo's routes if anything fails."""
+    import time
+    import urllib.request
+    try:
+        site = (json.loads((HERE.parent / "config.json").read_text(encoding="utf-8")).get("site_url") or "https://margintools.app").rstrip("/")
+        request = urllib.request.Request(f"{site}/blocked-legs.json?t={int(time.time())}", headers={"User-Agent": "margin-release"})
+        with urllib.request.urlopen(request, timeout=30) as response:
+            body = response.read()
+        json.loads(body)
+        (HERE.parent / "site" / "blocked-legs.json").write_bytes(body)
+    except Exception as err:   # the drawn walls in the repo still apply
+        print(f"Routes: no learned blocked legs ({err}).")
+    try:
+        import sys
+        sys.path.insert(0, str(HERE.parent / "routes"))
+        import build_routes
+        build_routes.main()
+    except Exception as err:
+        print(f"Routes: could not rebuild round blocked legs ({err}); using the repo's routes.")
+
+
+def write_routes(source=SOURCE, learn=True):
+    if learn and source == SOURCE:
+        learn_blocked_legs()
     try:
         data = json.loads(Path(source).read_text(encoding="utf-8"))
     except (OSError, ValueError) as err:

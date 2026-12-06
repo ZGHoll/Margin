@@ -775,8 +775,19 @@ def parse_scan_text(text):
             errors.append([int(n), ver, int(when), msg.strip()])
             if len(errors) >= 20:
                 break
+    # Route legs followed in game (Margin Tools 1.7.6, ["legs"] = { ["route,ax,ay,bx,by"] = "slow,ok" }): legs that
+    # took a long way round, for reordering routes around ridges and cliffs.
+    legs = {}
+    start = text.find('["legs"] = {')
+    if start != -1:
+        end = text.find("}", start + 12)
+        for key, slow, ok in re.findall(r'\["([a-z0-9-]{1,12},\d{1,3}\.\d,\d{1,3}\.\d,\d{1,3}\.\d,\d{1,3}\.\d)"\]\s*=\s*"(\d{1,2}),(\d{1,2})"',
+                                        text[start:end]):
+            legs[key] = [int(slow), int(ok)]
+            if len(legs) >= 300:
+                break
     return {"items": items, "skills": skills, "ah_seen": seen, "nodes": nodes, "de": de, "runs": parse_runs(text),
-            "errors": errors}
+            "errors": errors, "legs": legs}
 
 
 def parse_runs(text):
@@ -998,6 +1009,41 @@ def learn_realms(scans, listings, config):
     if known:
         print(f"Servers: {len(realms)} servers matched to their auction houses ({learned} new or changed this run).")
     return realms
+
+
+# ---------------------------------------------------------------- route legs players found blocked
+LEG_MIN_SLOW = 2        # a leg needs at least this many slow runs (all players together) to count as blocked
+LEG_PER_PLAYER = 5      # one player's runs count at most this many times each way
+
+
+def build_route_legs(scans, updated):
+    """Players' route legs (Margin Tools 1.7.6 times each leg between two areas next to each other on a loop) ->
+    site/blocked-legs.json: legs that runs keep finding a long way round (a ridge or cliff in between), plus any
+    marked by hand in routes/blocked_legs.json. Then rebuilds site/routes.json so the loops go round them.
+    A leg is blocked once it has LEG_MIN_SLOW slow runs and at least twice as many slow runs as clear ones."""
+    latest = {}
+    for scan in sorted(scans, key=lambda x: x.get("key", "")):
+        if scan.get("legs"):
+            latest[scan.get("who") or scan.get("key")] = scan   # each upload carries that player's running totals
+    totals = {}
+    for scan in latest.values():
+        for key, (slow, ok) in (scan.get("legs") or {}).items():
+            t = totals.setdefault(key, [0, 0, 0])
+            t[0] += min(int(slow), LEG_PER_PLAYER)
+            t[1] += min(int(ok), LEG_PER_PLAYER)
+            t[2] += 1
+    learned = sorted(k for k, (slow, ok, _p) in totals.items() if slow >= LEG_MIN_SLOW and slow >= 2 * ok)
+    manual = (load_json(Path(__file__).resolve().parent / "routes" / "blocked_legs.json", {}) or {}).get("legs") or []
+    legs = sorted(set(learned) | {str(k) for k in manual})
+    save_json(SITE_DIR / "blocked-legs.json", {"updated": updated, "legs": legs, "learned": len(learned),
+                                                "manual": len(manual), "reports": totals})
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "routes"))
+    import build_routes as br
+    if legs:
+        br.SITE = SITE_DIR
+        br.main(set(legs))
+    print(f"Route legs: {len(totals)} legs reported by {len(latest)} players; {len(learned)} learned as blocked, "
+          f"{len(manual)} marked by hand.")
 
 
 # ---------------------------------------------------------------- mapping zones from players' node positions
@@ -2911,6 +2957,10 @@ def main():
         build_mapping(UPLOADED["scans"], load_game_items()[0], data["updated"])
     except Exception as err:  # mapping help is an extra
         print(f"WARNING: zone mapping skipped: {err}", file=sys.stderr)
+    try:
+        build_route_legs(UPLOADED["scans"], data["updated"])
+    except Exception as err:  # route reordering is an extra
+        print(f"WARNING: route legs skipped: {err}", file=sys.stderr)
     try:
         build_verified(UPLOADED["scans"], data["updated"])
     except Exception as err:  # "Verified on Forever" is an extra

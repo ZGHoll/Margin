@@ -167,7 +167,7 @@
     code = String(code || "").replace(/[\r\n\t]+/g, "").trim();   // keep spaces: "First Aid"
     var m = /^MARGINUP1;(.*)$/i.exec(code);
     if (!m) return null;
-    var nodes = [], house = null, skills = null, errors = [];
+    var nodes = [], house = null, skills = null, errors = [], legs = [];
     m[1].split(";").forEach(function (part) {
       var kv = /^([a-z]+)=(.*)$/i.exec(part);
       if (kv && kv[1].toLowerCase() === "n") {
@@ -183,6 +183,13 @@
           if (em && errors.length < 20) errors.push(em[1] + "|" + em[2] + "|" + em[3] + "|" + em[4]);
         });
       }
+      // l=route,ax,ay,bx,by,slow,ok/...: route legs followed in game (slow ones help reorder routes around ridges)
+      if (kv && kv[1].toLowerCase() === "l") {
+        kv[2].split("/").forEach(function (x) {
+          var lm = /^([a-z0-9-]{1,12},\d{1,3}\.\d,\d{1,3}\.\d,\d{1,3}\.\d,\d{1,3}\.\d),(\d{1,2}),(\d{1,2})$/i.exec(x);
+          if (lm && legs.length < 300) legs.push([lm[1], lm[2] + "," + lm[3]]);
+        });
+      }
       // p=Tailoring:175,Enchanting:120: your crafting professions and skill levels
       if (kv && kv[1].toLowerCase() === "p") {
         kv[2].split(",").forEach(function (x) {
@@ -191,11 +198,13 @@
         });
       }
     });
-    if (!nodes.length && !house && !skills && !errors.length) return null;
-    var send = nodes.length || errors.length;
-    return { count: nodes.length, errors: errors.length, house: house, skills: skills, text: !send ? null : "MarginScannerDB = {\n[\"fromCode\"] = 1,\n" +
+    if (!nodes.length && !house && !skills && !errors.length && !legs.length) return null;
+    var send = nodes.length || errors.length || legs.length;
+    return { count: nodes.length, errors: errors.length, legs: legs.length, house: house, skills: skills, text: !send ? null : "MarginScannerDB = {\n[\"fromCode\"] = 1,\n" +
       (errors.length ? "[\"errors\"] = {\n" + errors.map(function (e) { return "\"" + e + "\",\n"; }).join("") + "},\n" : "") +
-      "[\"gold\"] = {\n[\"nodes\"] = {\n" +
+      "[\"gold\"] = {\n" +
+      (legs.length ? "[\"legs\"] = {\n" + legs.map(function (l) { return "[\"" + l[0] + "\"] = \"" + l[1] + "\",\n"; }).join("") + "},\n" : "") +
+      "[\"nodes\"] = {\n" +
       nodes.map(function (n) { return "\"" + n + "\",\n"; }).join("") + "},\n},\n}\n" };
   }
   // The code's house becomes your auction house on margintools.app too (the same setting the site's picker saves).
@@ -217,7 +226,7 @@
     var c = codeToFile($("code").value);
     $("sendCode").disabled = !c || !uploadUrl;
     $("codeHint").textContent = !$("code").value.trim() ? "" : (c ? (c.count ? c.count.toLocaleString() + (c.count === 1 ? " gathered spot" : " gathered spots") : "No new gathered spots") +
-      (c.house ? ", your auction house" : "") + (c.skills ? ", your professions" : "") + " in this code." :
+      (c.house ? ", your auction house" : "") + (c.skills ? ", your professions" : "") + (c.legs ? ", your route legs" : "") + " in this code." :
       "That isn't a Margin Tools upload code. Copy it again in game with /margin upload.");
   }
   $("code").addEventListener("input", codeReady);

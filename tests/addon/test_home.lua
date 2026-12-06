@@ -22,6 +22,11 @@ d.upCodeAt = nil
 MarginHome.uploadCode()
 local W = MarginToolsUploadCode
 check("code has both spots", W.box.text:find("^MARGINUP1;") and W.box.text:find("1411,52.1,70.2,2447,1800000000/2548", 1, true) ~= nil, W.box.text)
+d.legs = { ["1423-h,52.1,70.2,55.0,71.3"] = "2,0", ["bad key"] = "1,1" }
+MarginHome.uploadCode()
+check("code carries route legs", W.box.text:find(";l=1423-h,52.1,70.2,55.0,71.3,2,0", 1, true) ~= nil and not W.box.text:find("bad key", 1, true), W.box.text)
+d.legs = nil
+MarginHome.uploadCode()
 MarginHome.uploadCode()
 check("every code carries all saved spots (the update uses each player's latest upload)",
   W.box.text:find("1411,52.1,70.2,2447,1800000000/2548", 1, true) ~= nil, W.box.text)

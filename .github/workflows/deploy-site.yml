@@ -122,7 +122,12 @@ jobs:
           copy("verified.json", False)
           copy("sales.json", False)
           copy("contributors.json", False)
+          copy("blocked-legs.json", False)
           EOF
+
+      - name: Rebuild the farm routes round blocked legs
+        # routes.json comes from the repo; legs players found blocked (blocked-legs.json, copied above) reorder it.
+        run: python3 routes/build_routes.py
 
       - uses: actions/configure-pages@v5
 
