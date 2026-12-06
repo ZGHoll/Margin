@@ -64,4 +64,16 @@ MarginToolsCooldownToast:Hide()
 CHAT = {}
 CD.command("test")
 check("cd test shows the toast", MarginToolsCooldownToast.shown and tostring(MarginToolsCooldownToast.text.text):find("(test)", 1, true) ~= nil, MarginToolsCooldownToast.text.text)
+
+-- the game's clock wrap: a cooldown started before it reports a start 2^32 ms ahead ("51 days" before the fix)
+d.cds["Suln-"] = {}
+CDS[18560] = { GT - 3600 + 4294967.296, 4 * 86400 }
+CD.scan()
+check("clock wrap: real time left, not 51 days", d.cds["Suln-"].mooncloth and d.cds["Suln-"].mooncloth.readyAt == NOW + 4 * 86400 - 3600, d.cds["Suln-"].mooncloth and d.cds["Suln-"].mooncloth.readyAt)
+-- a wrong time saved by an older version is dropped
+d.cds["Zachalt-"] = { mooncloth = { name = "Mooncloth", readyAt = NOW + 51 * 86400 } }
+local bad = false
+for _, c in ipairs(CD.list()) do if c.charKey == "Zachalt-" and c.key == "mooncloth" then bad = true end end
+check("51-day time from before is dropped", not bad and d.cds["Zachalt-"].mooncloth == nil)
+
 done()

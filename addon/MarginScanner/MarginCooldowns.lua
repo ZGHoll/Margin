@@ -25,6 +25,16 @@ local ITEMS = {
 }
 
 -- ---------------------------------------------------------------- reading the game
+-- Seconds left from the game's start + duration. After a while the game's clock wraps for long cooldowns: a
+-- cooldown started before the wrap reports a start later than now (2^32 ms ahead), which read as "51 days".
+local WRAP = 4294967.296
+local function leftFrom(start, duration)
+  local now = GetTime()
+  if start > now then start = start - WRAP end
+  local left = start + duration - now
+  if left > duration then left = duration end   -- never more than the cooldown itself
+  return math.max(0, left)
+end
 local function spellLeft(id)
   local start, duration
   if C_Spell and C_Spell.GetSpellCooldown then
@@ -34,7 +44,7 @@ local function spellLeft(id)
     start, duration = GetSpellCooldown(id)
   end
   if not (start and duration) or duration <= 1.5 then return 0 end   -- 1.5 s or less: the global cooldown
-  return math.max(0, start + duration - GetTime())
+  return leftFrom(start, duration)
 end
 local function knows(id)
   if IsPlayerSpell then local ok, r = pcall(IsPlayerSpell, id) if ok and r then return true end end
@@ -46,7 +56,7 @@ local function itemLeft(id)
   if not f then return 0 end
   local start, duration = f(id)
   if not (start and duration) or duration <= 1.5 then return 0 end
-  return math.max(0, start + duration - GetTime())
+  return leftFrom(start, duration)
 end
 local function hasItem(id)
   local n = (C_Item and C_Item.GetItemCount and C_Item.GetItemCount(id, true)) or (GetItemCount and GetItemCount(id, true)) or 0
@@ -62,6 +72,8 @@ local function mine()
   return d.cds[key]
 end
 local function note(e, key, name, left)
+  if left > WRAP then left = left - WRAP end   -- the profession window's figure can carry the same clock wrap
+  if left > 14 * 86400 then return end          -- still impossible: skip rather than save a wrong time
   local readyAt = time() + math.floor(left + 0.5)
   local old = e[key]
   -- keep the time steady (a second either way is the same cooldown, not a new one)
@@ -124,7 +136,9 @@ function CD.list()
   local out, now, me = {}, time(), who()
   for charKey, e in pairs(d and type(d.cds) == "table" and d.cds or {}) do
     for key, c in pairs(e) do
-      if type(c) == "table" and c.readyAt then
+      if type(c) == "table" and c.readyAt and c.readyAt - now > 14 * 86400 then
+        e[key] = nil   -- saved from the clock wrap above ("51 days"): wrong, dropped until the next scan
+      elseif type(c) == "table" and c.readyAt then
         out[#out + 1] = { key = key, name = c.name or key, charKey = charKey, char = shortName(charKey),
                           readyAt = c.readyAt, ready = c.readyAt <= now, me = charKey == me }
       end
