@@ -2774,6 +2774,9 @@
     if (!p.group) p.group = "solo";
     return p;
   }
+  // Typing in a number box updates the plan once you pause (not on every key, and not only when you leave the box).
+  var planTimer = null;
+  function planSoon(fn) { clearTimeout(planTimer); planTimer = setTimeout(fn, 350); }
   function savePlan(p) { try { localStorage.setItem(PLAN_KEY, JSON.stringify(p)); } catch (e) { /* ignore */ } }
   function planOptions(s, p, got) {
     var routesData = got[0], dj = got[1], flips = got[2], vd = (got[3] && got[3].dungeons) || {};
@@ -2863,6 +2866,7 @@
         }
         cb.addEventListener("change", sync);
         num.addEventListener("change", sync);
+        num.addEventListener("input", function () { planSoon(sync); });   // as you type, not only when you leave the box
         wrap.classList.toggle("on", cb.checked);
         wrap.appendChild(cb);
         wrap.appendChild(document.createTextNode(" " + prof + " "));
@@ -2874,7 +2878,9 @@
       var lv = el("label", "Level ", "field");
       var lvi = document.createElement("input");
       lvi.type = "number"; lvi.min = "1"; lvi.max = "60"; lvi.value = String(p.level);
-      lvi.addEventListener("change", function () { var q = planPrefs(); q.level = Math.max(1, Math.min(60, parseInt(lvi.value, 10) || 60)); savePlan(q); render(); });
+      function syncLevel() { var q = planPrefs(); q.level = Math.max(1, Math.min(60, parseInt(lvi.value, 10) || 60)); savePlan(q); render(); }
+      lvi.addEventListener("change", syncLevel);
+      lvi.addEventListener("input", function () { planSoon(syncLevel); });
       lv.appendChild(lvi);
       row.appendChild(lv);
       var grp = el("label", "Playing ", "field");
