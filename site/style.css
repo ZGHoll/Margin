@@ -685,7 +685,7 @@ html, body { overflow-x: clip; }
 .hero.compact h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .hero.compact #heroText, .hero.compact .promo { display: none; }
 .hero.compact .hero-meta { margin-top: 0; }
-.hero .addon-line { margin: 16px auto 2px; font-size: .85rem; text-align: center; }
+.hero .addon-line { margin: 22px auto -4px; font-size: .85rem; text-align: center; }
 .addon-line a { color: var(--muted); text-decoration: none; }
 .addon-line a b { color: var(--gold-hi); font-weight: 600; }
 .addon-line a:hover b { text-decoration: underline; }
