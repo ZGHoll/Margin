@@ -610,6 +610,10 @@ function drawWorld()
     if worldLayer:GetFrameLevel() <= top then worldLayer:SetFrameLevel(math.min(top + 1, 9000)) end
   end
   local w, h = worldLayer:GetWidth(), worldLayer:GetHeight()
+  -- for /margin route debug (typing it can close the map, so keep what we saw while it was open)
+  MR.lastMap = { at = time and time() or 0, map = WorldMapFrame:GetMapID(), w = w, h = h, level = worldLayer:GetFrameLevel(),
+    stitched = OM and true or false, alpha = worldLayer.GetEffectiveAlpha and worldLayer:GetEffectiveAlpha() or 1,
+    visible = worldLayer.IsVisible and worldLayer:IsVisible() or false }
   if w == 0 then return end
   local n = count()
   local spots = {}
@@ -979,6 +983,13 @@ function MR.command(rest)
     say(string.format("world map: open %s, map %s, layer %s, size %s, dots %d, lines %d",
       tostring(wm and wm:IsShown()), tostring(wm and wm.GetMapID and wm:GetMapID()), tostring(worldLayer and worldLayer:IsShown()),
       worldLayer and string.format("%dx%d", worldLayer:GetWidth(), worldLayer:GetHeight()) or "-", shown(worldDots), shown(worldLines)))
+    local lm = MR.lastMap
+    if lm then
+      say(string.format("last time the world map showed this route (%ds ago): map %s, size %dx%d, layer level %d, visible %s, alpha %.2f",
+        (time and time() or 0) - lm.at, tostring(lm.map), lm.w, lm.h, lm.level, tostring(lm.visible), lm.alpha))
+    else
+      say("the world map hasn't shown this route yet this session (open the map on the route's zone, then run this again)")
+    end
     return
   end
   if a == "arrow" then MR.arrowCommand(b) return end
