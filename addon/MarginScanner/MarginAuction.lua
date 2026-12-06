@@ -987,6 +987,22 @@ local function tooltipLine(tooltip, noShow)
 end
 MA.tooltipLine = tooltipLine   -- one tooltip hook for all of Margin's lines: MarginUI.lua
 
+-- Waylaid crates: one line on the crate's tooltip, the cheapest bundle to fill it at your house (from the daily
+-- price file, picked like the site's Crates tab).
+function MA.crateLine(tooltip, noShow)
+  if not tooltip.GetItem then return end
+  local name = tooltip:GetItem()
+  local crate = name and name:match("^Waylaid Crate: (.+)$")
+  local all = crate and MarginPrices and MarginPrices.crates and MarginPrices.crates[myHouse() or ""]
+  local fill = all and all[crate]
+  if not fill then return end
+  local id, qty, cost, how = fill[1], fill[2], fill[3], fill[4]
+  local item = (GetItemInfo and GetItemInfo(id)) or (MarginPrices.crateItems and MarginPrices.crateItems[id]) or ("item " .. id)
+  tooltip:AddDoubleLine(GOLDC .. "Cheapest fill|r", (how == "c" and "craft " or "") .. qty .. " " .. item .. GREYC .. " \194\183 |r" .. coins(cost))
+  if not noShow then tooltip:Show() end
+  return true
+end
+
 -- ---------------------------------------------------------------- wiring
 local hooked = false
 local function hookAuctionUI()

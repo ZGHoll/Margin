@@ -89,6 +89,16 @@ def to_lua(data):
     for key, house in sorted((data.get("realms") or {}).items()):
         lines.append(f"    [{lua_string(key)}] = {lua_string(house)},")
     lines.append("  },")
+    # Waylaid crates: the cheapest way to fill each one at each house (crate tooltips):
+    # [house] = { ["Crate name"] = {item id, qty, copper, "b" bought or "c" crafted} }, and the bundle items' names.
+    lines.append("  crates = {")
+    for key, crates in sorted((data.get("crates") or {}).items()):
+        cells = ",".join(f"[{lua_string(name)}]={{{int(v[0])},{int(v[1])},{int(v[2])},{lua_string(v[3])}}}"
+                         for name, v in sorted(crates.items()))
+        lines.append(f"    [{lua_string(key)}] = {{{cells}}},")
+    lines.append("  },")
+    names = ",".join(f"[{int(i)}]={lua_string(n)}" for i, n in sorted((data.get("crate_items") or {}).items(), key=lambda kv: int(kv[0])))
+    lines.append(f"  crateItems = {{{names}}},")
     lines.append("}")
     return "\n".join(lines) + "\n"
 

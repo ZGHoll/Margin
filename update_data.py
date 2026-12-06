@@ -1903,10 +1903,34 @@ def build_addon_prices(results, ruleset_names, gather, updated):
         for item in CHECK_ITEMS:
             picked.update(a for _, a in sorted(by_item.get(item, []))[-150:])
         fingerprints[house] = sorted(a for a in picked if a)
+    # Waylaid crates: the cheapest way to fill each crate at each house, picked like the site's Crates tab (bought or
+    # crafted, whichever costs less; a bundle with too few listed only if nothing else fills it), for the crate's
+    # item tooltip in the addon: {house: {crate name: [item id, qty, copper, "b" bought | "c" crafted]}}.
+    crate_fill, crate_items = {}, {}
+    cj = load_json(SITE_DIR / "crates.json", {}) or {}
+    for key, rows in (cj.get("houses") or {}).items():
+        if key not in prices:
+            continue
+        best_by_crate = {}
+        for crate, got in zip(cj.get("crates") or [], rows):
+            options = []
+            for (item_id, qty), cell in zip(crate["bundles"], got):
+                buy, made, listed = (list(cell) + [None, None, 0])[:3]
+                if buy:
+                    options.append(((listed or 0) < qty, buy, item_id, qty, "b"))
+                if made:
+                    options.append((False, made, item_id, qty, "c"))
+            if options:
+                short, cost, item_id, qty, how = min(options, key=lambda o: (o[0], o[1]))
+                best_by_crate[crate["name"]] = [int(item_id), int(qty), int(cost), how]
+                crate_items[str(item_id)] = (cj.get("items") or {}).get(str(item_id), "")
+        if best_by_crate:
+            crate_fill[key] = best_by_crate
     save_json(SITE_DIR / "addon-prices.json", {"updated": updated, "houses": houses, "prices": prices,
                                                  "smelting": smelting, "realms": realm_map,
                                                  "best": {k: v for k, v in best.items() if k in prices},
-                                                 "normal": normal, "ids": fingerprints, "vendor": ADDON_VENDOR})
+                                                 "normal": normal, "ids": fingerprints, "vendor": ADDON_VENDOR,
+                                                 "crates": crate_fill, "crate_items": crate_items})
     print(f"Addon price file: {len(ids)} items at {len(houses)} houses; normal prices for "
           f"{sum(len(v) for v in normal.values())} item/house pairs; {sum(len(v) for v in fingerprints.values())} auction ID fingerprints.")
 

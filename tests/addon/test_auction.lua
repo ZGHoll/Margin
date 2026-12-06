@@ -85,6 +85,21 @@ MarginHouse.seenAt[2592] = time() - 3600
 lines = {}
 MarginAuction.tooltipLine(tip)
 check("old sighting not shown", #lines == 2, #lines)
+-- Waylaid crates: the cheapest fill on the crate's tooltip
+MarginPrices.crates = { ["1:113"] = { ["Earthly Artisan Herbs"] = { 8839, 10, 42000, "b" }, ["Artisan Bandages"] = { 14530, 20, 90000, "c" } } }
+MarginPrices.crateItems = { [8839] = "Blindweed", [14530] = "Heavy Runecloth Bandage" }
+local tipName = "Waylaid Crate: Earthly Artisan Herbs"
+local ctip = { GetItem = function() return tipName, "|Hitem:1::|h" end,
+  AddDoubleLine = function(_, l, r) lines[#lines + 1] = l .. " " .. r end, AddLine = function() end, Show = function() end }
+lines = {}
+MarginAuction.crateLine(ctip)
+check("crate: cheapest fill line", lines[1] and lines[1]:find("Cheapest fill") and lines[1]:find("10 Blindweed"), lines[1])
+tipName, lines = "Waylaid Crate: Artisan Bandages", {}
+MarginAuction.crateLine(ctip)
+check("crate: crafted fill says craft", lines[1] and lines[1]:find("craft 20 Heavy Runecloth Bandage"), lines[1])
+tipName, lines = "Linen Cloth", {}
+MarginAuction.crateLine(ctip)
+check("crate: nothing on other items", #lines == 0)
 AuctionHouseFrame:Show()
 check("no errors", MarginAuction.lastError == nil, MarginAuction.lastError)
 done()

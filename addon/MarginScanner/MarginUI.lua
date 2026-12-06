@@ -307,6 +307,10 @@ local function itemTooltip(tt)
     local ok, r = pcall(MarginAuction.tooltipLine, tt, true)
     added = added or (ok and r)
   end
+  if MarginAuction and MarginAuction.crateLine then   -- Waylaid crates: cheapest bundle to fill it (1.7.5)
+    local ok, r = pcall(MarginAuction.crateLine, tt, true)
+    added = added or (ok and r)
+  end
   if MarginDisenchant and MarginDisenchant.addLines then
     local _, link = tt:GetItem()
     if link then
