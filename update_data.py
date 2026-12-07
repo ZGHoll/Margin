@@ -2682,7 +2682,7 @@ ITEM_PAGE = """<!doctype html>
 <link rel="canonical" href="{url}">
 <meta property="og:title" content="{name} price in WoW Forever">
 <meta property="og:description" content="{desc}">
-<meta property="og:image" content="https://margintools.app/og-image.png?v=6">
+<meta property="og:image" content="https://margintools.app/og-image.png?v=7">
 <script type="application/ld+json">{{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{{"@type":"ListItem","position":1,"name":"Margin","item":"{home}/"}},{{"@type":"ListItem","position":2,"name":"Prices","item":"{home}/#s=prices"}},{{"@type":"ListItem","position":3,"name":"{name_json}","item":"{url}"}}]}}</script>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
