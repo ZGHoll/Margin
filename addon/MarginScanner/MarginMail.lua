@@ -76,8 +76,9 @@ end
 
 -- Collect all, the way the game's own Open All works: from the bottom of the list up (so taking one doesn't move the
 -- ones still to come), one mail every GAP seconds, without waiting for the server to confirm each. When a pass is
--- done it waits a moment and looks again: anything still there gets one more try, then is left alone (a unique item
--- you already carry, or bags full). What was collected is worked out at the end by comparing the inbox before and
+-- done it waits a moment and looks again. Mail that looks alike (three "Auction won: Bolt of Mageweave") is counted
+-- together: as long as a pass takes at least one of them it keeps going; after TRIES passes in a row that take none,
+-- they're left alone (a unique item you already carry, or bags full). What was collected is worked out at the end by comparing the inbox before and
 -- after, so a slow server can never make a mail count twice.
 local run = nil
 local GAP = 0.15     -- between mails (the game's Open All uses the same)
@@ -156,10 +157,10 @@ local function walk(me, i)
       local sg = sigOf(i)
       local tries = run.tries[sg] or 0
       if tries < TRIES and not run.skip[sg] then
+        run.tried[sg] = true
         if (money or 0) == 0 and (items or 0) > 0 and freeSlots() == 0 then
           run.skip[sg], run.full = true, true
         else
-          run.tries[sg] = tries + 1
           run.taken = run.taken + 1
           if (money or 0) > 0 and TakeInboxMoney then TakeInboxMoney(i) else takeItem(i) end
           MM.refresh()
@@ -178,6 +179,16 @@ pass = function()
   if not run then return end
   if not (MailFrame and MailFrame:IsShown()) then finish() return end
   run.passes = run.passes + 1
+  -- a pass that took some of a kind of mail starts that kind's tries over; one that took none counts as a try
+  local now = snapshot()
+  for sg in pairs(run.tried) do
+    local was = run.seen[sg] or 0
+    local left = now[sg] and now[sg].n or 0
+    if left < was then run.tries[sg] = 0 else run.tries[sg] = (run.tries[sg] or 0) + 1 end
+  end
+  run.tried = {}
+  run.seen = {}
+  for sg, e in pairs(now) do run.seen[sg] = e.n end
   -- mail that arrived since the start counts too (the inbox shows more as older mail is taken)
   for sg, e in pairs(snapshot()) do
     local b = run.before[sg]
@@ -187,7 +198,7 @@ pass = function()
   for sg in pairs(snapshot()) do
     if not run.skip[sg] and (run.tries[sg] or 0) < TRIES then left = true break end
   end
-  if not left or run.passes > 20 then
+  if not left or run.passes > 40 then
     local stuck = false
     for sg in pairs(snapshot()) do if not run.skip[sg] then stuck = true end end
     finish(run.full and " Some items stayed in the mail: your bags are full." or
@@ -199,7 +210,7 @@ pass = function()
 end
 function MM.collect()
   if run then return end
-  run = { before = snapshot(), tries = {}, skip = {}, taken = 0, passes = 0, id = 0 }
+  run = { before = snapshot(), tries = {}, skip = {}, tried = {}, seen = {}, taken = 0, passes = 0, id = 0 }
   pass()
 end
 

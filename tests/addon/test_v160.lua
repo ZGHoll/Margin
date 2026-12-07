@@ -176,6 +176,18 @@ MarginMail.collect()
 runQueue(1)
 check("bought items come out on Forever", #MAIL == 0 and #tookFrom == 2 and tookFrom[1] == "2:1", table.concat(tookFrom, " "))
 check("and the line says so", tostring(CHAT[#CHAT]):find("collected 2 auction mails") ~= nil, CHAT[#CHAT])
+-- three look-alike mails (three buys of Bolt of Mageweave) while the server takes only one at a time: all come out
+-- in one Collect all, not one per press
+MAIL = {}
+for k = 1, 3 do MAIL[k] = { sender = "Horde Auction House", subject = "Auction won: Bolt of Mageweave", money = 0, items = 1 } end
+local busy = false
+TakeInboxItem = function(i, a) if not busy then busy = true table.remove(MAIL, i) end end
+C_Timer.After = function(d, f) queue[#queue + 1] = { d = d, f = d >= 0.5 and function() busy = false f() end or f } end
+CHAT, queue = {}, {}
+MarginMail.collect()
+runQueue(1)
+check("look-alike mails all come out in one go", #MAIL == 0, #MAIL)
+check("and are all counted", tostring(CHAT[#CHAT]):find("collected 3 auction mails") ~= nil, CHAT[#CHAT])
 TakeInboxItem, GetInboxItem = nil, nil
 C_Timer.After = realAfter
 done()
