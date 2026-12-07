@@ -2551,8 +2551,22 @@
     }
   }
   var foldQueued = false;
+  // Section intros show their first line; a tap opens the rest.
+  function clampLeads() {
+    Array.prototype.forEach.call(document.querySelectorAll("#top .section p.lead:not([data-clamp])"), function (p) {
+      p.dataset.clamp = "1";
+      p.classList.add("clamp");
+      p.title = "Show more";
+      p.addEventListener("click", function (e) {
+        if (e.target.closest("a, button")) return;
+        p.classList.remove("clamp");
+        p.removeAttribute("title");
+      });
+    });
+  }
   function applyFolds() {
     foldQueued = false;
+    clampLeads();
     Array.prototype.forEach.call(document.querySelectorAll("#top " + FOLD_SEL.split(", ").join(", #top ")), applyFold);
   }
   function toggleFold(h) {
