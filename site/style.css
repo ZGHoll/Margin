@@ -895,3 +895,4 @@ footer .foot-links .navbtn { margin: 0 4px; }
   .hero h1 { font-size: 1.15rem; }
 }
 :root[data-theme="light"] .sections .sec.on { background: none; color: var(--gold-hi); }
+.sections .sec[hidden] { display: none; }
