@@ -8,6 +8,11 @@ local MR = {}
 MarginRun = MR
 
 local S = MarginUI.S
+-- Forever has only C_Item.GetItemInfo (the old global is gone); older clients only the global.
+local function GetInfo(id)
+  local f = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+  if f then return f(id) end
+end
 local MAX_ITEMS = 4
 local W = 236
 
@@ -66,7 +71,7 @@ function MR.worth(r)
   local items, itemsTotal, greys, greyQty = {}, 0, 0, 0
   for id, q in pairs((r and r.items) or {}) do
     local each, how = MarginGold.valueOf(id)
-    local _, _, quality = GetItemInfo(id)
+    local _, _, quality = GetInfo(id)
     local v = (each or 0) * q
     itemsTotal = itemsTotal + v
     if quality == 0 then greys, greyQty = greys + v, greyQty + q
@@ -210,7 +215,7 @@ local function hideRow(r) r.l:Hide() r.v:Hide() end
 local function rule(t, y) t:ClearAllPoints() t:SetPoint("TOPLEFT", 1, y) t:SetPoint("TOPRIGHT", -1, y) t:Show() end
 
 local function itemName(id)
-  local name, _, quality = GetItemInfo(id)
+  local name, _, quality = GetInfo(id)
   local hex = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality] and ITEM_QUALITY_COLORS[quality].hex
   return (hex or S.text) .. (name or ("Item " .. id)) .. "|r"
 end
@@ -356,7 +361,7 @@ function MR.summary(r)
     " in items) \194\183 " .. coins(w.total * 3600 / secs) .. "/hr."
   local best = w.items[1]
   if best and best.value > 0 then
-    local _, link = GetItemInfo(best.id)
+    local _, link = GetInfo(best.id)
     text = text .. " Best drop: " .. (link or itemName(best.id)) .. " " .. coins(best.value) .. "."
   end
   return text

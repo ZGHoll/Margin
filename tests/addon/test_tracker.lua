@@ -2,6 +2,10 @@
 -- shows the bosses, can be closed for the run, and ends with a chat line.
 dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
 fireAll("PLAYER_LOGIN")
+-- Forever: only C_Item.GetItemInfo exists (the old global is gone)
+C_Item = C_Item or {}
+C_Item.GetItemInfo = C_Item.GetItemInfo or GetItemInfo
+GetItemInfo = nil
 local d = MarginGold.db()
 d.house = "1:113"
 -- the game's journal knows this dungeon's bosses
