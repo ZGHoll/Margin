@@ -3029,7 +3029,7 @@
       mid.appendChild(el("span", "~" + formatCount(t.sold) + " sold a day \u00b7 " + formatGold(t.price) + " each", "plan-s"));
       row.appendChild(mid);
       var g = t.gold;
-      row.appendChild(el("span", "~" + (g >= 1000 ? (Math.round(g / 100) / 10).toLocaleString("en-US") + "k" : Math.round(g).toLocaleString("en-US")) + "g a day", "plan-v mkt-v"));
+      row.appendChild(el("span", "~" + Math.round(g >= 1000 ? g / 100 : g).toLocaleString("en-US").replace(/$/, g >= 1000 ? "00" : "") + "g a day", "plan-v mkt-v"));
       row.appendChild(el("span", "\u203a", "plan-ch"));
       list.appendChild(row);
     });
@@ -3044,6 +3044,12 @@
         if (!rows.length) return;
         var c = el("div", null, "side-card");
         c.appendChild(el("div", title, "side-l"));
+        // named items, real listings, and a believable move (not +3,700% from one odd listing)
+        rows = rows.filter(function (r) {
+          var it = moverItem(flips, r[0]), pct = (r[2] / r[1] - 1) * 100;
+          return it.name && !/^Item \d+$/.test(it.name) && (r[3] || 0) >= 2 && Math.abs(pct) <= 400 && pct > -95;
+        });
+        if (!rows.length) return;
         rows.slice(0, 6).forEach(function (r) {
           var it = moverItem(flips, r[0]);
           var pct = Math.round((r[2] / r[1] - 1) * 100);
