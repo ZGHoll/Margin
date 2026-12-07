@@ -14,6 +14,13 @@ const dir = process.argv[2] || "site";
 const read = (f) => { try { return JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); } catch (e) { return null; } };
 const data = read("data.json");
 if (!data) { console.log("Today's best: no data.json, skipped."); process.exit(0); }
+if (!data.professions) {   // the recipes live in recipes.json since 6 Dec (data.json says which version)
+  const rec = read("recipes.json");
+  data.professions = (rec && rec.professions) || [];
+  if (!data.professions.length) console.log("Today's best: WARNING no recipes found (recipes.json missing?): no craft picks.");
+}
+const sales = read("sales.json");
+const turnover = read("turnover.json");
 const flips = read("flips.json");
 const dungeons = read("dungeons.json");
 const routes = read("routes.json");
@@ -26,6 +33,28 @@ function qualityOf(id) {
   return it ? it[1] : 1;
 }
 
+// Units sold a day at a house, from sales.json (as the site works it out), or null under half a day of data.
+function soldPerDay(itemId, key) {
+  if (!sales || !sales.days || !itemId) return null;
+  const series = ((sales.houses || {})[key] || {})[String(itemId)] || null;
+  const hours = sales.hours || [];
+  const n = sales.days.length, from = Math.max(0, n - 7);
+  let units = 0, watched = 0;
+  for (let i = from; i < n; i++) { units += series ? series[i] || 0 : 0; watched += hours[i] || 0; }
+  return watched < 12 ? null : units / watched * 24;
+}
+// How good a headline craft is (gold), or null when it shouldn't headline.
+const QUICK_HOURS = 8;   // without sales data: listings must usually sell within 8 hours
+function craftScore(r, key) {
+  const avg = soldPerDay(r.itemId, key);
+  if (avg !== null) {
+    const n = Math.min(20, Math.floor(avg / 4 / (r.qty || 1)));
+    return n >= 1 ? r.profit * n : null;
+  }
+  const hrs = turnover && turnover.houses && turnover.houses[key] && turnover.houses[key][String(r.itemId)];
+  return (hrs !== undefined && hrs !== null && hrs <= QUICK_HOURS) ? r.profit : null;
+}
+
 const out = { updated: data.updated, houses: {} };
 for (const h of data.houses) {
   const key = ruleset + ":" + h.id;
@@ -34,12 +63,15 @@ for (const h of data.houses) {
               rankBy: "profit", search: "", tier: "", maxSkill: 0, hideIncomplete: true, hideScarce: false,
               minListings: MIN_LISTINGS };
   const best = {};
-  // Craft: the best profit across every profession.
+  // Craft: the same pick as the site's "Best right now" (site/app.js bestCraft): named items only, profit times
+  // how many sell in a few hours (sales data), or, without enough sales data, only quick sellers.
   let craft = null;
   for (const p of data.professions || []) {
     const rows = m.computeRows(data, Object.assign({}, s, { profession: p.name }));
-    const top = rows.filter((r) => r.profit > 0)[0];
-    if (top && (!craft || top.profit > craft.row.profit)) craft = { prof: p.name, row: top };
+    for (const r of rows.filter((x) => x.profit > 0 && x.name && !/^Item \d+$/.test(x.name)).slice(0, 40)) {
+      const score = craftScore(r, key);
+      if (score !== null && (!craft || score > craft.score)) craft = { prof: p.name, row: r, score: score };
+    }
   }
   if (craft) {
     best.craft = [craft.row.name, Math.round(craft.row.profit * 10000), craft.prof, craft.row.skill || 0,   // profit: the site works in gold

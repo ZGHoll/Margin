@@ -1,0 +1,36 @@
+// Today's best (tools/best_of_day.js): reads the recipes from recipes.json (split from data.json on 6 Dec) and picks
+// crafts the same way as the site's Best right now: named items that actually sell, not slow 700g items.
+"use strict";
+const fs = require("fs"), os = require("os"), path = require("path"), cp = require("child_process");
+let pass = 0, fail = 0;
+function check(name, ok, detail) { if (ok) pass++; else { fail++; console.log("FAIL: " + name + (detail ? "  (" + detail + ")" : "")); } }
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "best-"));
+const w = (f, o) => fs.writeFileSync(path.join(dir, f), JSON.stringify(o));
+const recipe = (id, name, item, sell) => ({ id, name, item: name, item_id: item, qty: 1, skill: 250,
+  reagents: [{ id: 2, name: "Cloth", qty: 1 }] });
+w("data.json", {
+  updated: "2026-12-07T00:00:00Z", ruleset: 1, ah_cut: 0.05, default_house: 113, recipes_v: "x",
+  houses: [{ id: 113, name: "Horde Auction House", label: "Gold Market", items: 10, listings: 10 }],
+  names: {}, vendor: {}, overrides: {},
+  prices: { "113": { "2": [1, 1, 1, 100], "10": [700, 700, 700, 6], "11": [10, 10, 10, 50] } },
+});
+w("recipes.json", { professions: [{ name: "Blacksmithing", recipes: [recipe(1, "Stalwart Helm", 10), recipe(2, "Mooncloth Bag", 11)] }] });
+// the helm sells about twice a day, the bag 200 a day
+w("sales.json", { days: ["2026-12-06"], hours: [24], houses: { "1:113": { "10": [2], "11": [200] } } });
+w("turnover.json", { houses: { "1:113": { "10": 40, "11": 2 } } });
+cp.execFileSync("node", [path.resolve(__dirname, "../../tools/best_of_day.js"), dir], { stdio: "pipe" });
+const best = JSON.parse(fs.readFileSync(path.join(dir, "best.json"), "utf8"));
+const craft = best.houses["1:113"] && best.houses["1:113"].craft;
+check("recipes read from recipes.json: there is a craft pick", !!craft, JSON.stringify(best.houses));
+check("the pick sells (Mooncloth Bag), not the slow 700g helm", craft && craft[0] === "Mooncloth Bag", craft && craft[0]);
+
+// without sales data: only quick sellers (turnover under 8 hours)
+w("sales.json", { days: [], hours: [], houses: {} });
+w("turnover.json", { houses: { "1:113": { "10": 20, "11": 3 } } });
+cp.execFileSync("node", [path.resolve(__dirname, "../../tools/best_of_day.js"), dir], { stdio: "pipe" });
+const b2 = JSON.parse(fs.readFileSync(path.join(dir, "best.json"), "utf8")).houses["1:113"].craft;
+check("no sales data: a slow seller (20 h) can't headline", b2 && b2[0] === "Mooncloth Bag", b2 && b2[0]);
+
+console.log(`test_best.js: ${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

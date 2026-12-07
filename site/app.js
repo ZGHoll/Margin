@@ -3616,10 +3616,12 @@
           var n = Math.min(20, Math.floor(sd.avg / 4 / (r.qty || 1)));
           if (n < 1) return;
           score = r.profit * n;
-        } else if (turnover) {
-          var h = turnover[(data.ruleset || 1) + ":" + s.house];
+        } else {
+          // without enough sales data, only quick sellers can headline (listings usually gone within 8 hours);
+          // the addon's "Today's best" uses the same rule (tools/best_of_day.js)
+          var h = turnover && turnover[(data.ruleset || 1) + ":" + s.house];
           var hrs = h && h[String(r.itemId)];
-          if (hrs === undefined || hrs === null || hrs > 24) return;
+          if (hrs === undefined || hrs === null || hrs > 8) return;
         }
         if (!best || score > best.score) best = { prof: prof, row: r, score: score };
       });
