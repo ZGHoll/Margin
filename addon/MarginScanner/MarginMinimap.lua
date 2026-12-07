@@ -100,12 +100,6 @@ local function build()
     GameTooltip:Show()
   end)
   b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  -- auction mail waiting: a small envelope on the button
-  b.mail = b:CreateTexture(nil, "OVERLAY", nil, 7)
-  b.mail:SetSize(14, 14)
-  b.mail:SetPoint("TOPRIGHT", b, "TOPRIGHT", 2, 2)
-  b.mail:SetTexture("Interface\\Minimap\\Tracking\\Mailbox")
-  b.mail:Hide()
   return b
 end
 -- "3 auction mails waiting (2 won, 1 sold)"
