@@ -2666,7 +2666,7 @@
       strip.appendChild(stripHead);
       res.mats.forEach(function (m) {
         var x = el("span", null, "de-mat");
-        x.appendChild(el("span", m.name, "q" + m.quality));
+        x.appendChild(itemLink(m));   // a Wowhead link: its tooltip on hover, its page on click
         x.appendChild(document.createTextNode(" "));
         x.appendChild(el("b", formatGold(m.price / 10000)));
         strip.appendChild(x);
