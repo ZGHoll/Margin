@@ -360,7 +360,9 @@ local function refreshBest(t)
     return
   end
   local date = G().priceAgeDays and G().priceAgeDays()
-  t.note:SetText((priceWhen():gsub("^Prices", "prices")))
+  -- old prices say so here too (the title bar's date makes way for the Disenchant button)
+  t.note:SetText((date and date >= 3) and ("|cffe0a060" .. priceWhen():gsub("^Prices", "prices") .. ": update Margin Tools|r")
+    or (priceWhen():gsub("^Prices", "prices")))
   local c = best.craft
   if c then fill(cols[1], (QUALITY[c[5]] or WHITEC) .. c[1] .. "|r", "+" .. coins(c[2]) .. " each", c[3] .. (c[4] > 0 and (" " .. c[4]) or ""))
   else fill(cols[1]) end
@@ -692,8 +694,9 @@ local function placeDE(f)
   if can == (f.de:IsShown() and true or false) and f.deSet then return end
   f.deSet = true
   f.date:ClearAllPoints()
-  if can then f.de:Show() f.date:SetPoint("RIGHT", f.de, "LEFT", -10, 0)
-  else f.de:Hide() f.date:SetPoint("RIGHT", f.cog, "LEFT", -10, 0) end
+  -- No room for both: with the Disenchant button, the price date goes (Today's best below still shows it).
+  f.date:SetPoint("RIGHT", f.cog, "LEFT", -10, 0)
+  if can then f.de:Show() f.date:Hide() else f.de:Hide() f.date:Show() end
 end
 function HOME.refresh()
   if frame then pcall(placeDE, frame) end
