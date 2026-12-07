@@ -178,6 +178,10 @@ function DE.command(rest)
   local d = db()
   if not d then return end
   local a = ((rest or ""):match("^(%S*)") or ""):lower()
+  if a == "" or a == "queue" then   -- /margin de: the disenchant queue
+    if MarginDEQueue then MarginDEQueue.toggle() end
+    return
+  end
   if a == "on" then d.deTooltip = nil elseif a == "off" then d.deTooltip = false
   elseif a == "full" then d.deFull = true elseif a == "short" then d.deFull = nil end
   DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: disenchant value on item tooltips is " ..

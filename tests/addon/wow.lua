@@ -55,6 +55,8 @@ local function obj()
       local t = tostring(rawget(s, "text") or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
       return rawget(s, "text") and #t * 6 or 140 end end
     if k == "GetHeight" then return function() return 140 end end
+    if k == "SetAttribute" then return function(s, a, v) local t = rawget(s, "_attr") or {} rawset(s, "_attr", t) t[a] = v end end
+    if k == "GetAttribute" then return function(s, a) local t = rawget(s, "_attr") return t and t[a] end end
     if k == "SetShown" then return function(s, v) s.shown = v and true or false end end
     if k == "SetRotation" then return function(s, r) s.rotation = r end end
     if k == "SetVertexColor" then return function(s, r, g, b, a) s.color = {r, g, b, a} if COLOR_LOG then COLOR_LOG[#COLOR_LOG + 1] = { k, r, g, b } end end end

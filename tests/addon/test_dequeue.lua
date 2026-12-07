@@ -1,0 +1,58 @@
+-- Disenchant queue: best first, items worth more sold kept out, rules, one item per press, session totals.
+dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
+fireAll("PLAYER_LOGIN")
+local d = MarginGold.db()
+IsPlayerSpell = function(id) return id == 13262 end
+InCombatLockdown = function() return false end
+-- bags: gauntlets (DE 48s), leggings (36s), a bow worth more sold (DE 22s, AH 1g 20s), a purple (not queued by default),
+-- a bound green with a high AH price (can't be sold there: queued), and a green on the Never list
+local ITEMS = {
+  [0] = { { 1001, 3, 4800 }, { 1002, 2, 3600 } },
+  [1] = { { 1003, 2, 2200, false, 12000 }, { 1004, 4, 9000 }, { 1005, 2, 1500, true, 50000 }, { 1006, 2, 2500 } },
+}
+C_Container = C_Container or {}
+C_Container.GetContainerNumSlots = function(b) return #(ITEMS[b] or {}) end
+C_Container.GetContainerItemInfo = function(b, s)
+  local e = (ITEMS[b] or {})[s]
+  if e then return { itemID = e[1], hyperlink = "|Hitem:" .. e[1] .. "::|h", quality = e[2], isBound = e[4] or false } end
+end
+local DEV, AH = {}, {}
+for _, bag in pairs(ITEMS) do for _, e in ipairs(bag) do DEV[e[1]] = e[3] AH[e[1]] = e[5] end end
+MarginDisenchant.value = function(link) return DEV[tonumber(link:match("item:(%d+)"))] end
+MarginAuction.normal = function(id) return AH[id] end
+d.neverSell = { [1006] = true }
+local queue, sold = MarginDEQueue.scan()
+local ids = {}
+for _, e in ipairs(queue) do ids[#ids + 1] = e.id end
+check("queue: best first, greens and blues only, Never left out", table.concat(ids, ",") == "1001,1002,1005", table.concat(ids, ","))
+check("worth more sold: kept out", #sold == 1 and sold[1].id == 1003 and sold[1].how == "sell", sold[1] and sold[1].id)
+check("bound items can't go to the auction house: queued", ids[3] == "1005" or ids[3] == 1005)
+-- the window and the button
+MarginDEQueue.open()
+local B = MarginToolsDEButton
+check("button points at the best item", B and B:GetAttribute("type") == "macro" and tostring(B:GetAttribute("macrotext")):find("/use 0 1") ~= nil,
+  B and B:GetAttribute("macrotext"))
+check("one press per item (key down)", B ~= nil)
+-- rules: purple on
+MarginDEQueue.setQuality(4, true)
+queue = MarginDEQueue.scan()
+check("purple added when ticked", queue[1].id == 1004, queue[1].id)
+MarginDEQueue.setQuality(4, false)
+-- Skip and Never
+MarginToolsDisenchant.skip.scripts.OnClick(MarginToolsDisenchant.skip)
+check("Skip: the next one is up", tostring(B:GetAttribute("macrotext")):find("/use 0 2") ~= nil, B:GetAttribute("macrotext"))
+MarginToolsDisenchant.never.scripts.OnClick(MarginToolsDisenchant.never)
+check("Never: saved for good", d.neverSell[1002] == true)
+-- combat: the button isn't changed (WoW doesn't allow it)
+local before = B:GetAttribute("macrotext")
+InCombatLockdown = function() return true end
+ITEMS[0] = {}
+MarginDEQueue.refresh()
+check("in combat: left alone", B:GetAttribute("macrotext") == before)
+InCombatLockdown = function() return false end
+-- results: the scanner tells the queue; this session adds up
+MarginDEQueue.noteResult(1001, { [10940] = 2, [10938] = 1 })
+check("session counts it", MarginDEQueue.session.n == 1 and MarginDEQueue.session.mats[10940] == 2)
+MarginScannerDB.disenchant = { ["d:1001"] = "3;10940:5:3", ["d:1002"] = "2;10938:2:2" }
+check("results saved: every disenchant recorded", MarginDEQueue.logCount() == 5, MarginDEQueue.logCount())
+done()

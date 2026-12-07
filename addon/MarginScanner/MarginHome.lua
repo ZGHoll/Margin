@@ -756,6 +756,7 @@ local function searchList()
   add("Window", "Counts on your characters (alts)", cmd("alts"))
   add("Window", "Shopping list: paste from margintools.app", function() if MarginShop then MarginShop.open() end end)
   add("Window", "Upload code", function() HOME.uploadCode() end)
+  add("Window", "Disenchant queue", function() if MarginDEQueue then MarginDEQueue.toggle() end end)
   add("Window", "Scan items for Margin", cmd("scan"))
   add("Window", "Pick your auction house", function() HOME.pickHouse() end)
   add("Window", "Settings", function() if MarginSettings then MarginSettings.toggle(frame) end end)
@@ -1158,11 +1159,19 @@ local function showCode(all)
     if tostring(key):match("^[%w%-]+,[%d.]+,[%d.]+,[%d.]+,[%d.]+$") and tostring(v):match("^%d+,%d+$") then legs[#legs + 1] = key .. "," .. v end
   end
   table.sort(legs)
+  -- Disenchant results (x=item.times.mat:total:hits,mat:total:hits/...): what Forever really gives.
+  local dex = {}
+  for key, v in pairs(MarginScannerDB and type(MarginScannerDB.disenchant) == "table" and MarginScannerDB.disenchant or {}) do
+    local item = tostring(key):match("^d:(%d+)$")
+    local times, mats = tostring(v):match("^(%d+);([%d:,]+)$")
+    if item and times and #dex < 400 then dex[#dex + 1] = item .. "." .. times .. "." .. mats end
+  end
+  table.sort(dex)
   local extra = (house and (";h=" .. house) or "") .. (profs ~= "" and (";p=" .. profs) or "") .. (nerrs > 0 and (";e=" .. errs) or "") ..
-    (#legs > 0 and (";l=" .. table.concat(legs, "/")) or "")
+    (#legs > 0 and (";l=" .. table.concat(legs, "/")) or "") .. (#dex > 0 and (";x=" .. table.concat(dex, "/")) or "")
   local errNote = nerrs > 0 and ("\n" .. GREYC .. "Includes " .. nerrs .. " Margin error" .. (nerrs == 1 and "" or "s") .. " from this week to help fix bugs.|r") or ""
   local version = tostring(((C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata or function() return "" end)("MarginScanner", "Version") or "")
-  if #parts == 0 and (house or nerrs > 0 or #legs > 0) then
+  if #parts == 0 and (house or nerrs > 0 or #legs > 0 or #dex > 0) then
     f.code = "MARGINUP1;v=" .. version .. extra
     f.text:SetText("No gathered spots saved yet" ..
       (house and (". This code sets your auction house" .. (profs ~= "" and " and professions" or "")) or ". This code sends your notes") .. " on " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "|r." .. errNote)

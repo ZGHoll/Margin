@@ -298,6 +298,7 @@ local function saveDisenchant(itemId, mats)
   for mat, total in pairs(totals) do parts[#parts + 1] = mat .. ":" .. total .. ":" .. seen[mat] end
   table.sort(parts)
   MarginScannerDB.disenchant[key] = times .. ";" .. table.concat(parts, ",")
+  if MarginDEQueue and MarginDEQueue.noteResult then pcall(MarginDEQueue.noteResult, itemId, mats) end
   if not deToldThisSession then
     deToldThisSession = true
     say("recording what your disenchants give, to help Margin's Disenchant tool. Thanks!")
@@ -882,6 +883,7 @@ SlashCmdList.MARGINSCANNER = function(msg)
     if rest == "all" then
       line("/margin size 70-200", "window size (or drag the bottom-right corner)")
       line("/margin minimap on|off", "minimap button")
+      line("/margin de", "the disenchant queue: one click or key press per item")
       line("/margin de on|off|full", "disenchant value on item tooltips (Shift: full list)")
       line("/margin ah on|off", "auction house helpers: your house, deal tags, pricing help")
       line("/margin prof on|off", "profit and shopping list panel in the profession window")

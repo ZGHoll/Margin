@@ -93,7 +93,8 @@ function parseScan(text) {
     if (end === -1) end = text.length;
     legs = countLines(text, lAt, end, '\n["');
   }
-  return { items, skills, scanned, build, nodes, runs, errors, legs };
+  const disenchants = countLines(text, 0, text.length, '["d:');   // what disenchants gave (checks Forever's odds)
+  return { items, skills, scanned, build, nodes, runs, errors, legs, disenchants };
 }
 
 // Contributor names: blocked words (vulgarity, slurs) and links. The hourly job checks names again (and also
@@ -144,7 +145,7 @@ async function handleUpload(request, env) {
   const skillCount = scan.skills;
   const now = Math.floor(Date.now() / 1000);
   const hasScan = itemCount >= MIN_ITEMS || skillCount > 0;
-  const hasPlay = scan.nodes > 0 || scan.runs > 0 || scan.errors > 0 || scan.legs > 0;   // node positions, dungeon runs or error notes, even without an item scan
+  const hasPlay = scan.nodes > 0 || scan.runs > 0 || scan.errors > 0 || scan.legs > 0 || scan.disenchants > 0;   // node positions, dungeon runs or error notes, even without an item scan
   if (!hasScan && !hasPlay) {
     return reply(request, 400, { ok: false, error: `Nothing to send yet: only ${itemCount} items, and no gathered nodes or dungeon runs. Gather some herbs or ore, or run /margin scan, then /reload and upload again.` });
   }

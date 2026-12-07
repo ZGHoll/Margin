@@ -31,6 +31,9 @@ for (const need of ["function codeToFile", "rememberHouse", "skills"]) check("up
   check("upload code: becomes a file the service reads", c && c.text.startsWith("MarginScannerDB = {") &&
     c.text.includes('["nodes"] = {\n"1411,52.1,70.2,2447,1800000000",\n'), c && c.text);
   check("not a code", codeToFile("hello") === null);
+  // x=: what disenchants gave (to check Forever's odds), as the saved file's disenchant record
+  const x = codeToFile("MARGINUP1;v=1.7.13;x=10123.3.10940:5:3,10938:1:1/bad.1");
+  check("disenchant results read from a code", x && x.dex === 1 && x.text.indexOf('["d:10123"] = "3;10940:5:3,10938:1:1"') !== -1, x && x.text);
   {
     const h = codeToFile("MARGINUP1;v=1.4.8;h=1:113;n=1411,52.1,70.2,2447,1800000000");
     check("upload code: carries the house", h && h.house && h.house.ruleset === "1" && h.house.house === "113", JSON.stringify(h && h.house));

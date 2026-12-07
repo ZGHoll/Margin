@@ -167,7 +167,7 @@
     code = String(code || "").replace(/[\r\n\t]+/g, "").trim();   // keep spaces: "First Aid"
     var m = /^MARGINUP1;(.*)$/i.exec(code);
     if (!m) return null;
-    var nodes = [], house = null, skills = null, errors = [], legs = [];
+    var nodes = [], house = null, skills = null, errors = [], legs = [], dex = [];
     m[1].split(";").forEach(function (part) {
       var kv = /^([a-z]+)=(.*)$/i.exec(part);
       if (kv && kv[1].toLowerCase() === "n") {
@@ -190,6 +190,13 @@
           if (lm && legs.length < 300) legs.push([lm[1], lm[2] + "," + lm[3]]);
         });
       }
+      // x=item.times.mat:total:hits,mat:total:hits/...: what disenchants really gave on Forever (to check the odds)
+      if (kv && kv[1].toLowerCase() === "x") {
+        kv[2].split("/").forEach(function (x) {
+          var dm = /^(\d{1,6})\.(\d{1,5})\.(\d{1,6}:\d{1,6}:\d{1,5}(?:,\d{1,6}:\d{1,6}:\d{1,5}){0,7})$/.exec(x);
+          if (dm && dex.length < 400) dex.push(dm);
+        });
+      }
       // p=Tailoring:175,Enchanting:120: your crafting professions and skill levels
       if (kv && kv[1].toLowerCase() === "p") {
         kv[2].split(",").forEach(function (x) {
@@ -198,12 +205,14 @@
         });
       }
     });
-    if (!nodes.length && !house && !skills && !errors.length && !legs.length) return null;
-    var send = nodes.length || errors.length || legs.length;
-    return { count: nodes.length, errors: errors.length, legs: legs.length, house: house, skills: skills, text: !send ? null : "MarginScannerDB = {\n[\"fromCode\"] = 1,\n" +
+    if (!nodes.length && !house && !skills && !errors.length && !legs.length && !dex.length) return null;
+    var send = nodes.length || errors.length || legs.length || dex.length;
+    return { count: nodes.length, errors: errors.length, legs: legs.length, dex: dex.length, house: house, skills: skills, text: !send ? null : "MarginScannerDB = {\n[\"fromCode\"] = 1,\n" +
+      (dex.length ? "[\"disenchant\"] = {\n" + dex.map(function (m) { return "[\"d:" + m[1] + "\"] = \"" + m[2] + ";" + m[3] + "\",\n"; }).join("") + "},\n" : "") +
       (errors.length ? "[\"errors\"] = {\n" + errors.map(function (e) { return "\"" + e + "\",\n"; }).join("") + "},\n" : "") +
       "[\"gold\"] = {\n" +
       (legs.length ? "[\"legs\"] = {\n" + legs.map(function (l) { return "[\"" + l[0] + "\"] = \"" + l[1] + "\",\n"; }).join("") + "},\n" : "") +
+
       "[\"nodes\"] = {\n" +
       nodes.map(function (n) { return "\"" + n + "\",\n"; }).join("") + "},\n},\n}\n" };
   }
@@ -227,7 +236,7 @@
     var c = codeToFile($("code").value);
     $("sendCode").disabled = !c || !uploadUrl;
     $("codeHint").textContent = !$("code").value.trim() ? "" : (c ? (c.count ? c.count.toLocaleString() + (c.count === 1 ? " gathered spot" : " gathered spots") : "No new gathered spots") +
-      (c.house ? ", your auction house" : "") + (c.skills ? ", your professions" : "") + (c.legs ? ", your route legs" : "") + " in this code." :
+      (c.house ? ", your auction house" : "") + (c.skills ? ", your professions" : "") + (c.legs ? ", your route legs" : "") + (c.dex ? ", your disenchant results" : "") + " in this code." :
       "That isn't a Margin Tools upload code. Copy it again in game with /margin upload.");
   }
   $("code").addEventListener("input", function () { cancelAuto(); codeReady(); });
