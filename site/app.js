@@ -302,7 +302,7 @@
       computeRows(data, base).forEach(function (r) {
         if (p.name !== "Cooking" && !CONSUMABLE_RE.test(r.name)) return;
         var buy = r.itemId ? priceFor(data, s.house, r.itemId, s.buyBasis, false) : null;
-        out.push({ key: p.name + ":" + r.id, prof: p.name, name: r.name, qty: r.qty, craft: r.rawCost, buy: buy ? buy.price : null });
+        out.push({ key: p.name + ":" + r.id, prof: p.name, name: r.name, itemId: r.itemId || null, qty: r.qty, craft: r.rawCost, buy: buy ? buy.price : null });
       });
     });
     out.sort(function (a, b) { return a.name.localeCompare(b.name); });
@@ -1713,7 +1713,8 @@
         if (n > 0) raid[r.key] = n; else delete raid[r.key];
         saveObj("forever-raid", raid); refresh();
       });
-      addRow(t, [r.name, r.prof, r.craft === null ? "no price" : formatGold(r.craft / r.qty), r.buy === null ? "none listed" : formatGold(r.buy), qty]);
+      var nm = r.itemId ? tipName(r.name, r.itemId, "rname q" + Math.max(0, Math.min(5, qualityOf(r.itemId)))) : el("div", r.name, "rname");
+      addRow(t, [r.itemId ? withIcon(r.itemId, qualityOf(r.itemId), nm, r.name, iconFor(r.prof)) : nm, r.prof, r.craft === null ? "no price" : formatGold(r.craft / r.qty), r.buy === null ? "none listed" : formatGold(r.buy), qty]);
     });
     box.appendChild(t.wrap);
     refresh();
