@@ -114,4 +114,43 @@ MAIL = {
 local fs = MarginMail.summary()
 check("Forever house mail counts: 1 sold, 1 back", fs.sold == 1 and fs.gold == 1980 and fs.returned == 1 and fs.total == 2,
   fs.sold .. "/" .. fs.gold .. "/" .. fs.returned .. "/" .. fs.total)
+-- Forever subjects: outbid refunds and expired auctions are back, not sales
+MAIL = {
+  { sender = "Horde Auction House", subject = "Auction successful: Runecloth (4)", money = 1980, items = 0 },
+  { sender = "Horde Auction House", subject = "Outbid on Black Lotus", money = 5000, items = 0 },
+  { sender = "Horde Auction House", subject = "Auction won: Mooncloth", money = 0, items = 1 },
+}
+GetInboxHeaderInfo = function(i) local m = MAIL[i] return nil, nil, m.sender, m.subject or "", m.money, 0, 30, m.items end
+GetInboxInvoiceInfo = function() return nil end
+local fs2 = MarginMail.summary()
+check("outbid refund isn't a sale; won is bought", fs2.sold == 1 and fs2.gold == 1980 and fs2.returned == 1 and fs2.bought == 1,
+  fs2.sold .. "/" .. fs2.gold .. "/" .. fs2.returned .. "/" .. fs2.bought)
+
+-- a slow server: the mail only goes once the game says so; its gold is counted once
+local realAfter = C_Timer.After
+local later = {}
+C_Timer.After = function(_, f) later[#later + 1] = f end
+MAIL = { { sender = "Horde Auction House", subject = "Auction successful: Runecloth (4)", money = 1980, items = 0 } }
+local taken = 0
+TakeInboxMoney = function() taken = taken + 1 end   -- the server hasn't answered yet
+CHAT = {}
+MarginMail.collect()
+GT = GT + 1 fireAll("MAIL_INBOX_UPDATE")             -- an update that isn't the answer yet
+check("doesn't take the same mail again while waiting", taken == 1, taken)
+table.remove(MAIL, 1)                               -- the server answers
+GT = GT + 1 fireAll("MAIL_INBOX_UPDATE")
+local line = tostring(CHAT[#CHAT])
+check("gold counted once", line:find("collected 1 auction mail") ~= nil and line:find("19") ~= nil, line)
+
+-- a mail that won't come out (a unique item you already carry): two tries, then left alone
+MAIL = { { sender = "Horde Auction House", subject = "Auction won: Unique Thing", money = 0, items = 1 } }
+local loots = 0
+C_Container.GetContainerNumFreeSlots = function() return 10, 0 end
+AutoLootMailItem = function() loots = loots + 1 end   -- refused every time
+later = {}
+MarginMail.collect()
+for _ = 1, 6 do GT = GT + 3 local f = table.remove(later, 1) if f then f() end end
+check("stuck mail: tried twice, then skipped", loots == 2, loots)
+check("and the run ends", not MarginMail.collecting())
+C_Timer.After = realAfter
 done()

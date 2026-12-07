@@ -78,6 +78,9 @@ local function note(e, key, name, left)
   local old = e[key]
   -- keep the time steady (a second either way is the same cooldown, not a new one)
   if old and math.abs((old.readyAt or 0) - readyAt) <= 2 then readyAt = old.readyAt end
+  -- ready now and already ready before: the same "ready", not a new one (otherwise every scan, up to once a
+  -- second, saved "ready at now" and the toast and chat line came back each time)
+  if left <= 0 and old and old.readyAt and old.readyAt <= time() then readyAt = old.readyAt end
   e[key] = { name = name, readyAt = readyAt }
 end
 

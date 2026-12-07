@@ -76,4 +76,13 @@ local bad = false
 for _, c in ipairs(CD.list()) do if c.charKey == "Zachalt-" and c.key == "mooncloth" then bad = true end end
 check("51-day time from before is dropped", not bad and d.cds["Zachalt-"].mooncloth == nil)
 
+-- a ready cooldown scanned again and again: one toast and one chat line, not one per scan
+d.cds = {} d.cdSaid = {}
+CDS[18560] = { 0, 0 }   -- ready
+CD.scan() CD.check()
+CHAT = {}
+for _ = 1, 3 do NOW = NOW + 5 CD.scan() CD.check() end
+local said = 0
+for _, l in ipairs(CHAT) do if tostring(l):find("ready") then said = said + 1 end end
+check("ready cooldown: no repeat lines on later scans", said == 0, said)
 done()

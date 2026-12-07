@@ -135,9 +135,18 @@ function MS.elsewhere(id)
   if not (MarginBags and MarginBags.counts and MarginBags.on and MarginBags.on()) then return 0, {} end
   local _, rows = MarginBags.counts(id)
   local n, where = 0, {}
+  -- only characters who can bring it to this auction house: same faction and same server (a character whose
+  -- faction isn't known yet still counts, until they log in once with this version)
+  local myFaction = MarginBags.myFaction and MarginBags.myFaction()
+  local myRealm = (GetRealmName and GetRealmName()) or ""
   for _, r in ipairs(rows or {}) do
-    local extra = r.me and (r.bank or 0) or ((r.bags or 0) + (r.bank or 0))
-    if extra > 0 then n = n + extra where[#where + 1] = { name = r.me and "your bank" or r.name, n = extra } end
+    if not r.me and ((myFaction and r.faction and r.faction ~= myFaction) or (r.realm and r.realm ~= myRealm)) then
+      r = nil
+    end
+    if r then
+      local extra = r.me and (r.bank or 0) or ((r.bags or 0) + (r.bank or 0))
+      if extra > 0 then n = n + extra where[#where + 1] = { name = r.me and "your bank" or r.name, n = extra } end
+    end
   end
   return n, where
 end

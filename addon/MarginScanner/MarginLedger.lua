@@ -80,8 +80,14 @@ LG.onMoney = onMoney
 
 -- Taking an auction sale (or other mail gold) out of the mailbox.
 local function mailHint(index)
-  local kind = GetInboxInvoiceInfo and GetInboxInvoiceInfo(index)
-  setHint(kind == "seller" and "ah" or "mail")
+  -- MarginMail knows Forever's auction mail (its invoice is empty until the mail's been looked at)
+  local kind
+  if MarginMail and MarginMail.kind then
+    local ok, k = pcall(MarginMail.kind, index)
+    if ok then kind = k end
+  end
+  if kind == nil and GetInboxInvoiceInfo and GetInboxInvoiceInfo(index) == "seller" then kind = "sold" end
+  setHint(kind == "sold" and "ah" or "mail")
 end
 LG.mailHint = mailHint
 if hooksecurefunc then

@@ -2849,7 +2849,9 @@ def check_site_errors(config):
             where = (str(e.get("src") or "").rsplit("/", 1)[-1] or "page") + ":" + str(e.get("line") or 0)
             device = "iPhone" if "iPhone" in str(e.get("ua")) else "Android" if "Android" in str(e.get("ua")) else "desktop"
             lines.append(f"- `{str(e.get('msg'))[:180]}` at {where} on {e.get('page') or '/'} ({e.get('count')}x, last on {device}, site {e.get('v') or '?'})")
-        body = json.dumps({"username": "Margin alerts", "content": ("Site errors seen on margintools.app:\n" + "\n".join(lines))[:1900]}).encode()
+        # allowed_mentions: report text comes from visitors' browsers, so it must never ping @everyone or anyone
+        body = json.dumps({"username": "Margin alerts", "allowed_mentions": {"parse": []},
+                           "content": ("Site errors seen on margintools.app:\n" + "\n".join(lines))[:1900]}).encode()
         try:
             urllib.request.urlopen(urllib.request.Request(hook, data=body, headers={"Content-Type": "application/json", "User-Agent": "margin-wow"}), timeout=30)
         except Exception as err:

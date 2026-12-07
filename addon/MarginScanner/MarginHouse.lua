@@ -64,10 +64,10 @@ end
 -- don't count (the helper would undercut you).
 MH.lowest, MH.seenAt = {}, {}
 local function setLow(itemID, each)
-  if itemID and each and each > 0 then
-    MH.seenAt[itemID] = time()
-    MH.lowest[itemID] = each
-  end
+  if not itemID then return end
+  MH.seenAt[itemID] = time()
+  -- nothing but your own listings (or none): there's no one else's price to beat, so forget the old one
+  MH.lowest[itemID] = (each and each > 0) and each or nil
 end
 MH.setLow = setLow
 
@@ -132,7 +132,7 @@ local function fromBrowse()
   local AH = C_AuctionHouse
   if not (AH and AH.GetBrowseResults) then return end
   for _, r in ipairs(AH.GetBrowseResults() or {}) do
-    if r.itemKey and r.minPrice and not r.containsOwnerItem then setLow(r.itemKey.itemID, r.minPrice) end
+    if r.itemKey and r.minPrice and not r.containsOwnerItem then setLow(r.itemKey.itemID, r.minPrice) end   -- (browse rows with yours in them: wait for that item's own search)
   end
 end
 

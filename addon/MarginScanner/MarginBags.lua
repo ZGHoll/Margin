@@ -59,8 +59,12 @@ local function mine()
   d.inv = type(d.inv) == "table" and d.inv or {}
   local key = who()
   d.inv[key] = type(d.inv[key]) == "table" and d.inv[key] or {}
+  -- the faction, so shopping lists only count characters who can reach the same auction house
+  local f = UnitFactionGroup and UnitFactionGroup("player")
+  if f then d.inv[key].faction = f end
   return d.inv[key]
 end
+function MB.myFaction() return UnitFactionGroup and UnitFactionGroup("player") or nil end
 local bankOpen = false
 function MB.scanBags()
   if not MB.on() then return end
@@ -87,7 +91,8 @@ function MB.counts(id)
     local bank = e.bank and e.bank[id] or 0
     if bags + bank > 0 then
       total = total + bags + bank
-      rows[#rows + 1] = { key = key, name = shortName(key), bags = bags, bank = bank, me = key == me }
+      rows[#rows + 1] = { key = key, name = shortName(key), bags = bags, bank = bank, me = key == me, faction = e.faction,
+                          realm = key:match("%-(.*)$") or "" }
     end
   end
   table.sort(rows, function(a, b)

@@ -22,9 +22,13 @@ check("missing counts bags", MS.missing(2589) == 6, MS.missing(2589))
 -- your bank and other characters count too (Margin's counts), and say where
 local d0 = MarginGold.db()
 local me = (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "")
-d0.inv = { [me] = { bags = { [2589] = 2 }, bank = { [2589] = 1 } }, ["Zachalt-Realm"] = { bags = { [2589] = 3 } } }
+d0.inv = { [me] = { bags = { [2589] = 2 }, bank = { [2589] = 1 } }, ["Zachalt-"] = { bags = { [2589] = 3 }, faction = "Horde" },
+  ["Allyalt-"] = { bags = { [2589] = 50 }, faction = "Alliance" },          -- other faction: can't mail it over
+  ["Farawayalt-Elsewhere"] = { bags = { [2589] = 40 }, faction = "Horde" } } -- another server: can't either
 check("bank and alts lower what's missing", MS.missing(2589) == 2, MS.missing(2589))
 check("and say where", tostring(MS.whereText(2589)):find("3 on Zachalt", 1, true) and tostring(MS.whereText(2589)):find("1 in your bank", 1, true), MS.whereText(2589))
+check("other faction and other server don't count", not tostring(MS.whereText(2589)):find("Allyalt", 1, true)
+  and not tostring(MS.whereText(2589)):find("Farawayalt", 1, true), MS.whereText(2589))
 d0.shopAlts = false
 check("switch off: bags only", MS.missing(2589) == 6, MS.missing(2589))
 d0.shopAlts, d0.inv = nil, nil

@@ -520,7 +520,7 @@ function MA.refresh()
       local short = math.max(0, e[2] - have)
       if short > 0 then
         todo[#todo + 1] = { e[1], e[2], have }
-        local each = MA.normal(e[1]) or (MarginHouse and MarginHouse.lowest[e[1]])
+        local each = MA.normal(e[1]) or MA.seenLow(e[1])
         if each then cost = cost + each * short else unpriced = true end
       else
         got[#got + 1] = { e[1], e[2], have }
@@ -601,7 +601,7 @@ function MA.refresh()
         want[s.confirm], want[s.cancel] = true, true
       end
     elseif last and #todo > 0 then
-      local normal, lowNow = MA.normal(last), MarginHouse and MarginHouse.lowest[last]
+      local normal, lowNow = MA.normal(last), MA.seenLow(last)
       local t = MS.name(last) .. ": "
       if normal then t = t .. "usually " .. coins(normal) end
       if lowNow then
@@ -650,11 +650,11 @@ function MA.refresh()
     if not itemId then
       setT(ss.body, GREYC .. "Pick an item to see what it usually sells for here.|r")
     elseif not normal then
-      local low = MarginHouse and MarginHouse.lowest[itemId]
+      local low = MA.seenLow(itemId)
       setT(ss.body, (low and ("Cheapest listed: " .. GOLDC .. coins(low) .. "|r each.\n") or "") .. GREYC ..
         "No normal price for this item yet: Margin learns one after a couple of days of listings.|r")
     else
-      local low = MarginHouse and MarginHouse.lowest[itemId]
+      local low = MA.seenLow(itemId)
       local fair = (low and low >= normal * 0.8 and low < normal * 1.5) and math.max(1, math.floor(low) - 1) or normal
       local _, sure = MA.normal(itemId)
       local text = "Usually sells for " .. GOLDC .. coins(normal) .. "|r each." ..
@@ -806,7 +806,7 @@ end
 local function fairPrice(id)
   local normal = MA.normal(id)
   if not normal then return nil end
-  local low = MarginHouse and MarginHouse.lowest[id]
+  local low = MA.seenLow(id)
   return (low and low >= normal * 0.8 and low < normal * 1.5) and math.max(1, math.floor(low) - 1) or normal
 end
 MA.fairPrice = fairPrice

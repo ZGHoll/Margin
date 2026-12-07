@@ -177,6 +177,9 @@ async function handleUpload(request, env) {
 // entry with a count. Kept 30 days. The hourly update reads them (GET /errors) and tells Discord about new ones.
 const ERROR_MAX_BYTES = 4096, ERRORS_PER_DAY = 40;
 async function handleError(request, env) {
+  // only from the site itself (other pages can't spend the store's daily writes, or post text to the alerts)
+  const origin = request.headers.get("Origin") || "";
+  if (!ALLOWED_ORIGINS.concat(extraOrigins).includes(origin)) return reply(request, 403, { ok: false });
   const text = (await request.text()).slice(0, ERROR_MAX_BYTES + 1);
   if (text.length > ERROR_MAX_BYTES) return reply(request, 413, { ok: false });
   let e;
@@ -187,18 +190,22 @@ async function handleError(request, env) {
     col: parseInt(e.col, 10) || 0, stack: clip(e.stack, 800), page: clip(e.page, 80), ua: clip(e.ua, 140), v: clip(e.v, 20),
   };
   if (!report.msg) return reply(request, 400, { ok: false });
-  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-  const who = (await sha256(ip + "|" + (env.PULL_KEY || ""))).slice(0, 16);
-  const day = new Date().toISOString().slice(0, 10);
-  const rl = "erl:" + who + ":" + day;
-  const sent = parseInt((await env.SCANS.get(rl)) || "0", 10);
-  if (sent >= ERRORS_PER_DAY) return reply(request, 429, { ok: false });
-  await env.SCANS.put(rl, String(sent + 1), { expirationTtl: 2 * 86400 });
   const sig = (await sha256(report.msg + "|" + report.src + "|" + report.line)).slice(0, 16);
   const key = "err:" + sig;
   const now = Math.floor(Date.now() / 1000);
   let old = null;
   try { old = JSON.parse((await env.SCANS.get(key)) || "null"); } catch (err) { old = null; }
+  // The free plan allows 1,000 writes a day, shared with uploads. A known error is written at most once an hour
+  // ("count" is then the hours it was seen in), so a bug hitting hundreds of visitors can't use them all up.
+  if (old && now - (old.last || 0) < 3600) return reply(request, 200, { ok: true, seen: true });
+  if (!old) {   // a new kind of error: at most ERRORS_PER_DAY new ones a day from one visitor
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    const who = (await sha256(ip + "|" + (env.PULL_KEY || ""))).slice(0, 16);
+    const rl = "erl:" + who + ":" + new Date().toISOString().slice(0, 10);
+    const sent = parseInt((await env.SCANS.get(rl)) || "0", 10);
+    if (sent >= ERRORS_PER_DAY) return reply(request, 429, { ok: false });
+    await env.SCANS.put(rl, String(sent + 1), { expirationTtl: 2 * 86400 });
+  }
   const rec = old ? { ...old, last: now, count: (old.count || 1) + 1, v: report.v || old.v } : { ...report, sig, first: now, last: now, count: 1 };
   await env.SCANS.put(key, JSON.stringify(rec), { expirationTtl: 30 * 86400 });
   return reply(request, 200, { ok: true });

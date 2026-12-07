@@ -60,7 +60,9 @@ await err({ msg: "TypeError: x is null", src: "https://margintools.app/app.js?v=
 check("empty report refused", (await err({ msg: "" })) === 400);
 const er = await worker.fetch(new Request("https://w.test/errors", { headers: { Authorization: "Bearer test" } }), env);
 const ej = await er.json();
-check("same error counted, not duplicated", ej.errors.length === 1 && ej.errors[0].count === 2 && ej.errors[0].src === "https://margintools.app/app.js", ej);
+check("same error: one entry, repeats within the hour not written again", ej.errors.length === 1 && ej.errors[0].count === 1 && ej.errors[0].src === "https://margintools.app/app.js", ej);
+check("reports from other sites refused", (await worker.fetch(new Request("https://w.test/error", { method: "POST",
+  body: JSON.stringify({ msg: "hi @everyone" }), headers: { Origin: "https://evil.example" } }), env)).status === 403);
 const enot = await worker.fetch(new Request("https://w.test/errors"), env);
 check("error list needs the key", enot.status === 401);
 let limited = 0;
