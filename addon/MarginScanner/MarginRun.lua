@@ -217,12 +217,9 @@ local function build()
   f.title = fs(f, 13, "GameFontNormal")
   if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 12, "") end
   f.title:SetPoint("TOPLEFT", 10, -8)
-  f.title:SetWidth(W - 90)
+  f.title:SetWidth(W - 60)
   f.title:SetWordWrap(false)
   f.title:SetTextColor(MarginUI.rgb("gold"))
-  f.clock = fs(f, 11)
-  f.clock:SetPoint("TOPRIGHT", -46, -9)
-  f.clock:SetJustifyH("RIGHT")
   f.close = MarginUI.close(f, function()
     local r = run()
     if r then r.hideTracker = true end   -- closed for this run; the next dungeon opens it again
@@ -238,19 +235,21 @@ local function build()
   f.fill = f:CreateTexture(nil, "OVERLAY")
   f.fill:SetColorTexture(MarginUI.rgb("gold", 1))
   f.fill:SetHeight(4)
-  f.raw, f.itm, f.tot, f.time = row(f), row(f), row(f), row(f)
+  f.raw, f.itm, f.tot, f.time, f.rate = row(f), row(f), row(f), row(f), row(f)
   f.tot.v:SetFontObject(GameFontNormalLarge)
   local font, _, flags = f.tot.v:GetFont()
   if font then f.tot.v:SetFont(font, 17, flags) end
   f.per = fs(f, 10)
   f.per:SetJustifyH("RIGHT")
+  f.per:SetWordWrap(false)
   -- the clock ticks once a second, only while the window is shown
-  local acc = 0
+  -- (and the gold per hour every 10 seconds, as time passes between loots)
+  local acc, ticks = 0, 0
   f:SetScript("OnUpdate", function(_, dt)
     acc = acc + dt
     if acc < 1 then return end
-    acc = 0
-    MarginUI.setText(f.clock, S.grey .. MR.timeText() .. "|r")
+    acc, ticks = 0, ticks + 1
+    if ticks % 10 == 0 then MR.refresh() return end
     if f.time.v:IsShown() then MarginUI.setText(f.time.v, MR.timeText() .. MR.bestText()) end
   end)
   f.grip = MR.grip(f)
@@ -286,7 +285,6 @@ function MR.refresh()
   for _, b in ipairs(bosses) do if b.killed then dead = dead + 1 end end
   win.title:SetText(r.i or "Dungeon")
   MR.checkClear(r, dead, total)
-  win.clock:SetText(S.grey .. MR.timeText(r) .. "|r")
   local y = -30
   rule(win.top, -26)
   for _, b in ipairs(win.bossRows) do hideRow(b) end
@@ -307,12 +305,18 @@ function MR.refresh()
     end
     place(win.tot, y - 2, S.grey .. "Gold earned|r", coins(w.total))
     hideRow(win.raw) hideRow(win.itm)
-    y = y - 24
-    win.per:ClearAllPoints() win.per:SetPoint("TOPLEFT", 10, y) win.per:SetPoint("TOPRIGHT", -10, y)
+    y = y - 22
+    if per ~= "" then
+      place(win.rate, y, S.grey .. "Per hour|r", coins(w.total * 3600 / secs))
+      y = y - 14
+    else
+      hideRow(win.rate)
+    end
+    -- one line, never wrapped: where the gold came from
+    win.per:ClearAllPoints() win.per:SetPoint("TOPLEFT", 10, y - 2) win.per:SetPoint("TOPRIGHT", -10, y - 2)
     win.per:SetJustifyH("LEFT")
-    win.per:SetText(S.grey .. coins(w.money) .. " raw gold " .. "\194\183 " .. coins(w.itemsTotal) .. " in items" ..
-      (per ~= "" and ("  \194\183 " .. per) or "") .. "|r")
-    win:SetHeight(-y + 32)   -- room for the resize corner
+    win.per:SetText(S.grey .. coins(w.money) .. " raw gold \194\183 " .. coins(w.itemsTotal) .. " in items|r")
+    win:SetHeight(-y + 28)   -- room for the resize corner
     return
   end
   -- bosses
@@ -363,6 +367,7 @@ function MR.refresh()
   y = y - 4
   rule(win.low, y)
   y = y - 6
+  hideRow(win.rate)
   place(win.time, y, timeLabel, MR.timeText(r) .. MR.bestText(r))
   y = y - 14
   place(win.raw, y, S.grey .. "Raw gold looted|r", coins(w.money))
