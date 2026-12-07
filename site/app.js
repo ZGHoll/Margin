@@ -3164,6 +3164,12 @@
     var p = {};
     try { p = JSON.parse(localStorage.getItem(PLAN_KEY) || "{}") || {}; } catch (e) { p = {}; }
     if (!p.skills) p.skills = {};
+    // Your professions from Margin Tools (an upload code): ticked for you, and a synced skill only ever raises yours.
+    var fresh = Object.keys(p.skills).length === 0;
+    Object.keys(mySkills || {}).forEach(function (n) {
+      var v = Math.min(300, mySkills[n] || 0);
+      if (v > 0 && (fresh || (p.skills[n] > 0 && v > p.skills[n]))) p.skills[n] = v;
+    });
     if (!p.level) p.level = 60;
     if (!p.group) p.group = "solo";
     return p;

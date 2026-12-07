@@ -1,3 +1,7 @@
+## Margin Tools 1.7.16
+
+- Your upload code now carries your class with your professions, so margintools.app can show it in its header after you sync. It stays on your device, like your professions.
+
 ## Margin Tools 1.7.15
 
 - Disenchant queue: disenchant "Better sold" items anyway. Click **Disenchant anyway** on the Better sold header, or pick **Disenchant** under Rules > Better sold (**Keep out** puts it back). Remembered on every character.

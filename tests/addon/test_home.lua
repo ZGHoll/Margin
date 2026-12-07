@@ -31,6 +31,7 @@ MarginHome.uploadCode()
 check("every code carries all saved spots (the update uses each player's latest upload)",
   W.box.text:find("1411,52.1,70.2,2447,1800000000/2548", 1, true) ~= nil, W.box.text)
 check("code carries the house", W.box.text:find(";h=1:113;", 1, true) ~= nil, W.box.text)
+check("code carries your class with your professions", W.box.text:find(";k=MAGE", 1, true) ~= nil, W.box.text)
 check("code carries crafting professions only", W.box.text:find(";p=Tailoring:175;", 1, true) ~= nil and not W.box.text:find("Herbalism"), W.box.text)
 -- Ctrl+X cuts the code to the clipboard: the box stays empty and says it was copied
 local full = W.box.text

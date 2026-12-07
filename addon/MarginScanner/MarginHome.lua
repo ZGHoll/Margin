@@ -1184,7 +1184,11 @@ local function showCode(all)
     if item and times and #dex < 400 then dex[#dex + 1] = item .. "." .. times .. "." .. mats end
   end
   table.sort(dex)
-  local extra = (house and (";h=" .. house) or "") .. (profs ~= "" and (";p=" .. profs) or "") .. (nerrs > 0 and (";e=" .. errs) or "") ..
+  -- your class with your professions: margintools.app shows it as a coloured letter in its header (kept on that device)
+  local classToken
+  if UnitClass then classToken = select(2, UnitClass("player")) end
+  local klass = (profs ~= "" and type(classToken) == "string" and classToken:match("^%u+$")) and (";k=" .. classToken) or ""
+  local extra = (house and (";h=" .. house) or "") .. (profs ~= "" and (";p=" .. profs) or "") .. klass .. (nerrs > 0 and (";e=" .. errs) or "") ..
     (#legs > 0 and (";l=" .. table.concat(legs, "/")) or "") .. (#dex > 0 and (";x=" .. table.concat(dex, "/")) or "")
   local errNote = nerrs > 0 and ("\n" .. GREYC .. "Includes " .. nerrs .. " Margin error" .. (nerrs == 1 and "" or "s") .. " from this week to help fix bugs.|r") or ""
   local version = tostring(((C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata or function() return "" end)("MarginScanner", "Version") or "")
