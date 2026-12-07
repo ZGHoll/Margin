@@ -631,6 +631,12 @@ local function refreshAuctions(t)
   local coins = G() and G().coins
   local function money(c) return coins and coins(c, true) or tostring(c) end
   if not (s and (s.at or s.mailAt)) then
+    local wn, ww = MarginMail and MarginMail.waiting and MarginMail.waiting()
+    if wn and wn > 0 and MarginMinimap and MarginMinimap.mailText then
+      setLines(t, { MarginMinimap.mailText(wn, ww), GREYC .. "Open the Auctions tab to check for undercuts.|r" })
+      t.note:SetText("")
+      return
+    end
     setLines(t, {
       "Nothing seen yet on this character.",
       GREYC .. "Open the Auctions tab to check for undercuts.|r",
@@ -652,6 +658,8 @@ local function refreshAuctions(t)
   local mail = (s.mail or 0) > 0 and (GREENC .. "+" .. money(s.mail) .. "|r waiting in the mail")
     or ((s.sold or 0) > 0 and (s.sold .. (s.sold == 1 and " sale" or " sales") .. " on the way to your mail")) or nil
   lines[#lines + 1] = mail or (GREYC .. "No sales waiting in the mail.|r")
+  local waitN, waitW = MarginMail and MarginMail.waiting and MarginMail.waiting()
+  if waitN and waitN > 0 and MarginMinimap and MarginMinimap.mailText then table.insert(lines, 1, MarginMinimap.mailText(waitN, waitW)) end
   local seen = {}
   if s.at then seen[#seen + 1] = "auction house " .. ago(s.at) end
   if s.mailAt then seen[#seen + 1] = "mailbox " .. ago(s.mailAt) end

@@ -94,11 +94,35 @@ local function build()
     GameTooltip:AddLine("Left-click: home screen", 1, 1, 1)
     local r = MM.rightChoice()
     GameTooltip:AddLine("Right-click: " .. (r[1] == "none" and "nothing (Settings > Minimap right-click)" or r[2]:lower()), 1, 1, 1)
+    local n, w = MarginMail and MarginMail.waiting and MarginMail.waiting()
+    if n and n > 0 then GameTooltip:AddLine(MM.mailText(n, w), 1, 1, 1) end
     GameTooltip:AddLine("Drag to move · /margin minimap off to hide", MarginUI.rgb("grey"))
     GameTooltip:Show()
   end)
   b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  -- auction mail waiting: a small envelope on the button
+  b.mail = b:CreateTexture(nil, "OVERLAY", nil, 7)
+  b.mail:SetSize(14, 14)
+  b.mail:SetPoint("TOPRIGHT", b, "TOPRIGHT", 2, 2)
+  b.mail:SetTexture("Interface\\Minimap\\Tracking\\Mailbox")
+  b.mail:Hide()
   return b
+end
+-- "3 auction mails waiting (2 won, 1 sold)"
+function MM.mailText(n, w)
+  local parts = {}
+  if w then
+    if (w.won or 0) > 0 then parts[#parts + 1] = w.won .. " won" end
+    if (w.sold or 0) > 0 then parts[#parts + 1] = w.sold .. " sold" end
+    if (w.back or 0) > 0 then parts[#parts + 1] = w.back .. " back" end
+  end
+  return "|TInterface\\Minimap\\Tracking\\Mailbox:14:14|t " .. n .. (n == 1 and " auction mail waiting" or " auction mails waiting") ..
+    (#parts > 0 and (" (" .. table.concat(parts, ", ") .. ")") or "")
+end
+function MM.mailBadge()
+  if not (button and button.mail) then return end
+  local n = MarginMail and MarginMail.waiting and MarginMail.waiting() or 0
+  if n > 0 then button.mail:Show() else button.mail:Hide() end
 end
 
 function MM.refresh()
@@ -109,6 +133,7 @@ function MM.refresh()
     button = button or build()
     place()
     button:Show()
+    MM.mailBadge()
   elseif button then
     button:Hide()
   end

@@ -338,3 +338,78 @@ function MM.command(rest)
   say("Collect all at the mailbox is " .. (d.mailCollect == false and "OFF" or "ON") .. ". /margin mail on|off")
   MM.refresh()
 end
+
+-- ---------------------------------------------------------------- auction mail on its way (1.7.17)
+-- Forever's own "new mail" icon can vanish a moment after an auction mail arrives, so Margin keeps its own count:
+-- every "You won an auction for ...", sale, expired auction and outbid adds one; opening the mailbox sets it to the
+-- auction mail actually there. Per character (each has its own mailbox). Shown on the home screen and the
+-- minimap button.
+local function me() return (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "") end
+local function waitDb()
+  local d = gdb()
+  if not d then return nil end
+  d.mailWaiting = type(d.mailWaiting) == "table" and d.mailWaiting or {}
+  local w = d.mailWaiting[me()]
+  if type(w) ~= "table" then w = { won = 0, sold = 0, back = 0 } d.mailWaiting[me()] = w end
+  return w
+end
+local function pattern(fmt)
+  if type(fmt) ~= "string" or fmt == "" then return nil end
+  return "^" .. fmt:gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%%%s", ".+"):gsub("%%%%d", "%%d+") .. "$"
+end
+local PATTERNS
+local function patterns()
+  if PATTERNS then return PATTERNS end
+  PATTERNS = {}
+  for _, p in ipairs({ { "ERR_AUCTION_WON_S", "won" }, { "ERR_AUCTION_SOLD_S", "sold" }, { "ERR_AUCTION_EXPIRED_S", "back" },
+      { "ERR_AUCTION_OUTBID_S", "back" }, { "ERR_AUCTION_REMOVED_S", "back" } }) do
+    local pat = pattern(_G[p[1]])
+    if pat then PATTERNS[#PATTERNS + 1] = { pat, p[2] } end
+  end
+  return PATTERNS
+end
+function MM.waiting()
+  local w = waitDb()
+  if not w then return 0, nil end
+  return (w.won or 0) + (w.sold or 0) + (w.back or 0), w
+end
+function MM.noteMail(kind)
+  local w = waitDb()
+  if not w then return end
+  w[kind] = (w[kind] or 0) + 1
+  w.at = time()
+  if MarginMinimap and MarginMinimap.mailBadge then pcall(MarginMinimap.mailBadge) end
+  if MarginHome and MarginHome.refresh then pcall(MarginHome.refresh) end
+end
+-- At the mailbox: what's really there.
+function MM.syncWaiting()
+  local w = waitDb()
+  if not w then return end
+  local s = MM.summary()
+  w.won, w.sold, w.back, w.at = s.bought, s.sold, s.returned, time()
+  if MarginMinimap and MarginMinimap.mailBadge then pcall(MarginMinimap.mailBadge) end
+end
+local lastWon = -100
+local wev = CreateFrame("Frame")
+for _, e in ipairs({ "CHAT_MSG_SYSTEM", "COMMODITY_PURCHASE_SUCCEEDED", "AUCTION_HOUSE_PURCHASE_COMPLETED", "MAIL_INBOX_UPDATE", "MAIL_CLOSED" }) do
+  pcall(wev.RegisterEvent, wev, e)
+end
+wev:SetScript("OnEvent", function(_, event, msg)
+  if event == "CHAT_MSG_SYSTEM" then
+    if type(msg) ~= "string" then return end
+    for _, p in ipairs(patterns()) do
+      if msg:find(p[1]) then
+        if p[2] == "won" then lastWon = GetTime() end
+        MM.noteMail(p[2])
+        return
+      end
+    end
+  elseif event == "COMMODITY_PURCHASE_SUCCEEDED" or event == "AUCTION_HOUSE_PURCHASE_COMPLETED" then
+    -- a purchase the game may not announce in chat: counted unless "You won an auction" comes with it
+    local at = GetTime()
+    local function check() if lastWon < at - 0.5 then lastWon = GetTime() MM.noteMail("won") end end
+    if C_Timer and C_Timer.After then C_Timer.After(2, check) else check() end
+  elseif MailFrame and MailFrame:IsShown() then
+    MM.syncWaiting()
+  end
+end)
