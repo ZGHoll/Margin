@@ -13,13 +13,23 @@ local UI = MarginUI
 
 -- Section header band (1.7.13): a slightly lighter strip across the top of a tile or section, behind its title,
 -- so headers stand out from the text under them. inset: the frame's border (1 for tiles with an edge).
-function UI.band(parent, height, inset, top)
+function UI.band(parent, height, inset, top, square)
   inset = inset or 1
+  top = top or inset
   local t = parent:CreateTexture(nil, "BORDER")
-  t:SetPoint("TOPLEFT", inset, -(top or inset))
-  t:SetPoint("TOPRIGHT", -inset, -(top or inset))
+  t:SetPoint("TOPLEFT", inset, -top)
+  t:SetPoint("TOPRIGHT", -inset, -top)
   t:SetHeight(height)
   t:SetColorTexture(UI.rgb("band", 1))
+  -- At the very top of a rounded window the band follows its rounded corners (a square band covered them and
+  -- the corners looked washed out): the top is a rounded shape, and a plain strip squares off its bottom.
+  if top <= 1 and not square and UI.roundTexture(t, 6, UI.rgb("band", 1)) then
+    local sq = parent:CreateTexture(nil, "BORDER")
+    sq:SetPoint("TOPLEFT", t, "TOPLEFT", 0, -12)
+    sq:SetPoint("BOTTOMRIGHT", t, "BOTTOMRIGHT", 0, 0)
+    sq:SetColorTexture(UI.rgb("band", 1))
+    t.square = sq
+  end
   return t
 end
 

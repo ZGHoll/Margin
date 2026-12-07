@@ -43,6 +43,26 @@ end
 local function soldByVendor(id) return vendorPrice(id) ~= nil end
 MP.vendorPrice = vendorPrice
 local function normal(id) return MarginAuction and MarginAuction.normal and (MarginAuction.normal(id)) end
+-- Any auction house price for it at your house (its normal price, or just the latest one). A reagent counts as
+-- "from a vendor" (left off the shopping list) only when no auction house price is known at all: some reagents
+-- the game lists with a vendor price are really bought at the auction house on Forever (Red Dye, for one).
+local function onAH(id)
+  if normal(id) then return true end
+  local d = gdb()
+  local P = MarginPrices and MarginPrices.prices
+  local p = d and d.house and P and P[d.house] and P[d.house][id]
+  if p and p > 0 then return true end
+  return MarginAuction and MarginAuction.seenLow and MarginAuction.seenLow(id) ~= nil or false
+end
+-- Its auction house price each: the normal price, else the latest one at your house.
+local function ahEach(id)
+  local n = normal(id)
+  if n then return n end
+  local d = gdb()
+  local P = MarginPrices and MarginPrices.prices
+  local p = d and d.house and P and P[d.house] and P[d.house][id]
+  return (p and p > 0) and p or nil
+end
 
 -- The selected recipe: { name, made = item ID or nil, reagents = { {id, qty, name, have, vendor}, ... } }
 -- A recipe of the newer window: the selected one, or recipe rid (for "best you can make").
@@ -75,7 +95,7 @@ local function modernRecipe(rid, info)
       if not name and C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
       local have = (C_Item and C_Item.GetItemCount and C_Item.GetItemCount(id)) or (GetItemCount and GetItemCount(id)) or 0
       r.reagents[#r.reagents + 1] = { id = id, qty = slot.quantityRequired, name = name or ("Item " .. id), have = have,
-        vendor = soldByVendor(id) and not normal(id) }
+        vendor = soldByVendor(id) and not onAH(id) }
     end
   end
   return r
@@ -97,7 +117,7 @@ function recipe(api, i)
     local id = g("rlink") and idOf(g("rlink")(i, k))
     if id and count then
       r.reagents[#r.reagents + 1] = { id = id, qty = count, name = rname or ("Item " .. id), have = have or 0,
-        vendor = soldByVendor(id) and not normal(id) }
+        vendor = soldByVendor(id) and not onAH(id) }
     end
   end
   return r
@@ -111,7 +131,7 @@ local function profitOf(r)
   if not sell then return nil end
   local cost, unpriced = 0, false
   for _, g in ipairs(r.reagents) do
-    local each = (not g.vendor) and normal(g.id) or vendorPrice(g.id)
+    local each = (not g.vendor) and ahEach(g.id) or vendorPrice(g.id)
     if each and each > 0 then cost = cost + each * g.qty else unpriced = true end
   end
   return math.floor(sell * r.qty * (1 - AH_CUT) - cost), sell, unpriced
@@ -474,7 +494,7 @@ function MP.refresh(which)
     if row then
       shown = k
       local need = g.qty * n
-      local each = normal(g.id)
+      local each = ahEach(g.id)
       row.l:SetText((g.vendor and GREYC or "") .. need .. " \195\151 " .. g.name .. (g.vendor and "|r" or ""))
       if g.vendor then
         local vp = vendorPrice(g.id) or 0

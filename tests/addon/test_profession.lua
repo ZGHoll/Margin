@@ -73,6 +73,22 @@ check("classic panel shows", C and C.shown)
 C.add.scripts.OnClick(C.add)
 l = MarginShop.list()
 check("classic: added without the vendor thread", l and #l.buy == 1 and l.buy[1][1] == 14047)
+-- a reagent the game lists with a vendor price but that's bought at the auction house (Red Dye): on the list
+MarginPrices.prices = MarginPrices.prices or {}
+MarginPrices.prices["1:113"] = MarginPrices.prices["1:113"] or {}
+MarginGold.db().house = "1:113"
+local realVendor = MarginPrices.vendor
+MarginPrices.vendor = (MarginPrices.vendor or "") .. ",14341:50"
+MarginPrices.prices["1:113"][14341] = 900
+MarginShop.clear()
+C.add.scripts.OnClick(C.add)
+l = MarginShop.list()
+local hasThread = false
+for _, e in ipairs(l and l.buy or {}) do if e[1] == 14341 then hasThread = true end end
+check("vendor-priced reagent with an auction price: on the list", hasThread)
+MarginPrices.prices["1:113"][14341] = nil
+MarginPrices.vendor = realVendor
+MarginShop.clear()
 -- opening the window before the game has the recipe: the panel appears as soon as it's there, with no new event
 GetTradeSkillInfo = function() return nil end
 MarginProfession.refresh("trade")
