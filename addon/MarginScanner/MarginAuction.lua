@@ -281,6 +281,15 @@ local function buildStrip()
   s.bags = section(s, "SELL YOUR BAGS")
   s.bagGo = goldButton(s.bags, "Next", function() MA.bagsGo() end)
   s.bagSkip = goldButton(s.bags, "Skip", function() MA.bagsSkip() end, true)
+  s.bagNever = goldButton(s.bags, "Never", function() MA.bagsNever() end, true)
+  -- "2 items never sold · Show them again": a text link under the buttons, only once Never has been used
+  s.bagUnhide = CreateFrame("Button", nil, s.bags)
+  s.bagUnhide:SetHeight(14)
+  s.bagUnhide.text = s.bagUnhide:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  s.bagUnhide.text:SetPoint("LEFT")
+  s.bagUnhide:SetScript("OnClick", function() MA.bagsUnhide() MA.redraw() end)
+  if MarginUI then MarginUI.press(s.bagUnhide, s.bagUnhide.text) MarginUI.pad(s.bagUnhide, 3) end
+  s.bagUnhide:Hide()
   -- Undercut check (Auctions tab, MarginUndercut.lua): one Cancel button that steps through the undercut items.
   s.under = section(s, "YOUR AUCTIONS")
   s.underGo = goldButton(s.under, "Cancel", function() if MarginUndercut then MarginUndercut.cancelNext() end end)
@@ -365,6 +374,7 @@ local function layout(s)
     sig[#sig + 1] = tostring(sct:IsShown()) .. (sct.body:GetText() or "") .. (sct.label:GetText() or "") ..
       (sct == s.shop and shopSig or "")
     for _, b in ipairs(sectionButtons[sct] or {}) do sig[#sig + 1] = b.text:GetText() or "" end
+    if sct == s.bags then sig[#sig + 1] = s.bagUnhide:IsShown() and (s.bagUnhide.text:GetText() or "") or "" end
   end
   sig = table.concat(sig, "|")
   if sig == lastLayout then return end
@@ -381,6 +391,12 @@ local function layout(s)
           else b:SetPoint("LEFT", btn[i - 1], "RIGHT", 8, 0) end
         end
         if #btn > 0 then h = h + 30 end
+      end
+      if sct == s.bags and s.bagUnhide:IsShown() then
+        s.bagUnhide:ClearAllPoints()
+        if btn and btn[1] then s.bagUnhide:SetPoint("TOPLEFT", btn[1], "BOTTOMLEFT", 0, -8)
+        else s.bagUnhide:SetPoint("TOPLEFT", sct.body, "BOTTOMLEFT", 0, -8) end
+        h = h + 20
       end
       sct:ClearAllPoints()
       sct:SetPoint("TOPLEFT", s, "TOPLEFT", 0, -y)
@@ -712,12 +728,25 @@ function MA.refresh()
           local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(cur.id) or "it"
           s.bagGo:SetLabel("Next: " .. name)
         end
-        sectionButtons[bs] = { s.bagGo, s.bagSkip }
-        sellWant[s.bagGo], sellWant[s.bagSkip] = true, true
+        -- three buttons must fit the panel: a long "Next: <name>" becomes just "Next"
+        local room = PANEL_W - 2 * PAD - 16 - s.bagSkip:GetWidth() - s.bagNever:GetWidth()
+        if s.bagGo:GetWidth() > room then
+          s.bagGo:SetLabel(loadedId == cur.id and ("Post " .. (qty or cur.count)) or "Next")
+        end
+        sectionButtons[bs] = { s.bagGo, s.bagSkip, s.bagNever }
+        sellWant[s.bagGo], sellWant[s.bagSkip], sellWant[s.bagNever] = true, true, true
       else
         lines[#lines + 1] = GREENC .. "That's everything worth posting.|r"
       end
       setT(bs.body, table.concat(lines, "\n"))
+      local hidden = MA.neverCount()
+      if hidden > 0 then
+        s.bagUnhide.text:SetText(GREYC .. hidden .. (hidden == 1 and " item" or " items") .. " never sold \194\183 |r" .. GOLDC .. "Show them again|r")
+        s.bagUnhide:SetWidth(s.bagUnhide.text:GetStringWidth())
+        s.bagUnhide:Show()
+      else
+        s.bagUnhide:Hide()
+      end
       bs:Show()
     else
       bs:Hide()
@@ -725,7 +754,7 @@ function MA.refresh()
   else
     bs:Hide()
   end
-  for _, b in ipairs({ s.use, s.post, s.bagGo, s.bagSkip }) do
+  for _, b in ipairs({ s.use, s.post, s.bagGo, s.bagSkip, s.bagNever }) do
     local w = sellWant[b] == true
     if b:IsShown() ~= w then b:SetShown(w) end
   end
@@ -810,6 +839,12 @@ local function fairPrice(id)
   return (low and low >= normal * 0.8 and low < normal * 1.5) and math.max(1, math.floor(low) - 1) or normal
 end
 MA.fairPrice = fairPrice
+local function neverList()
+  local d = G() and G().db and G().db()
+  if not d then return {} end
+  d.neverSell = type(d.neverSell) == "table" and d.neverSell or {}
+  return d.neverSell
+end
 function MA.bagItems()
   local by, order = {}, {}
   for _, bag in ipairs(MarginUI.carriedBags()) do
@@ -826,10 +861,10 @@ function MA.bagItems()
       end
     end
   end
-  local list = {}
+  local list, never = {}, neverList()
   for _, e in ipairs(order) do
     local each = MA.normal(e.id)
-    if each and not bags.posted[e.id] then
+    if each and not bags.posted[e.id] and not never[e.id] then
       e.each, e.value = each, each * e.count
       e.cheap = e.value < 100   -- under 1 silver for the lot: probably not worth a slot
       list[#list + 1] = e
@@ -882,6 +917,22 @@ function MA.bagsGo()
     for _, m in ipairs({ "UpdateTotalPrice", "UpdatePostState" }) do if type(sf[m]) == "function" then pcall(sf[m], sf) end end
   end
   if C_Timer and C_Timer.After then C_Timer.After(0.2, setUp) C_Timer.After(0.8, setUp) else setUp() end
+end
+-- Never: items you don't want to sell are left out of "Sell your bags" for good, on every character
+-- (MarginScannerDB.gold.neverSell = { [item id] = true }), until "Show them again".
+function MA.neverCount()
+  local n = 0
+  for _ in pairs(neverList()) do n = n + 1 end
+  return n
+end
+function MA.bagsNever()
+  if bags.current then neverList()[bags.current.id] = true bagsDirty = true end
+  MA.redraw()
+end
+function MA.bagsUnhide()
+  local d = G() and G().db and G().db()
+  if d then d.neverSell = nil end
+  bagsDirty = true
 end
 function MA.bagsSkip()
   if bags.current then bags.skipped[bags.current.id] = true end

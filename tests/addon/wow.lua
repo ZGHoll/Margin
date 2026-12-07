@@ -48,7 +48,13 @@ local function obj()
     if k == "CreateFontString" or k == "CreateTexture" then return function() return obj() end end
     if k == "GetPoint" then return function() return "TOPRIGHT", nil, "TOPRIGHT", -1, -2 end end
     if k == "GetStringHeight" then return function() return 10 end end
-    if k == "GetStringWidth" or k == "GetWidth" or k == "GetHeight" then return function() return 140 end end
+    -- a button's width follows SetWidth when it's been set (so layouts that add widths up can be checked)
+    if k == "SetWidth" then return function(s, w) rawset(s, "_w", w) end end
+    if k == "GetWidth" then return function(s) return rawget(s, "_w") or 140 end end
+    if k == "GetStringWidth" then return function(s)   -- about 6 px a letter, colour codes not counted
+      local t = tostring(rawget(s, "text") or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+      return rawget(s, "text") and #t * 6 or 140 end end
+    if k == "GetHeight" then return function() return 140 end end
     if k == "SetShown" then return function(s, v) s.shown = v and true or false end end
     if k == "SetRotation" then return function(s, r) s.rotation = r end end
     if k == "SetVertexColor" then return function(s, r, g, b, a) s.color = {r, g, b, a} if COLOR_LOG then COLOR_LOG[#COLOR_LOG + 1] = { k, r, g, b } end end end

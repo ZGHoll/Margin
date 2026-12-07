@@ -1,3 +1,7 @@
+## Margin Tools 1.7.12
+
+- Sell your bags: a new "Never" button next to Skip leaves an item out of the list for good, on every character. "Show them again" under the buttons brings them all back.
+
 ## Margin Tools 1.7.11
 
 - New: dungeon tracker. Opens by itself when you enter a dungeon or raid: every boss, ticked off as it dies; a clear timer that stops at the last boss, with your best time for each dungeon; and gold earned, which is the raw gold you looted plus your loot at auction house prices (greys and soulbound items at vendor price). Your most valuable drops are listed first.
