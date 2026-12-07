@@ -899,3 +899,4 @@ footer .foot-links .navbtn { margin: 0 4px; }
 .section p.lead.clamp { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
 .section p.lead.clamp:hover { color: var(--body2); }
 .tabs[hidden] { display: none; }
+#sec-crafting .toolbar { margin-top: 18px; }
