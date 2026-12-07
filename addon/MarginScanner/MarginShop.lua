@@ -368,6 +368,12 @@ function MS.buy(id)
   MS.pending = p
   pcall(MS.search, id)   -- show the item's listings in the auction house window while you confirm
   if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
+  -- Its listings are already showing (after Search, or Blizzard's own window is on it): ask for the price right
+  -- now, inside your click. No new search goes out in that case, so there'd be no "results arrived" to wait for,
+  -- and an ask from a timer later can go unanswered on Forever.
+  local bf = AuctionHouseFrame and AuctionHouseFrame.CommoditiesBuyFrame
+  local showing = type(bf) == "table" and bf.IsShown and bf:IsShown() and type(bf.GetItemID) == "function" and bf:GetItemID() == id
+  if showing or (gotResults[id] and MS.lastSearch == id and MS.busy ~= id) then askPrice(p) return end
   if C_Timer and C_Timer.After then
     C_Timer.After(1.5, function() askPrice(p) end)
   else

@@ -86,6 +86,17 @@ fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 2589)   -- the last purchase's searc
 check("Buy next asks for the next material", started == "2592x6", started)
 MS.cancel()
 
+-- Its listings already showing (Search was clicked first): Buy asks for the price inside the click, not later
+local realAfter = C_Timer.After
+C_Timer.After = function() end   -- nothing later runs: only what happens in the click counts
+AuctionHouseFrame.CommoditiesBuyFrame.IsShown = function() return true end
+AuctionHouseFrame.CommoditiesBuyFrame.GetItemID = function() return 2592 end
+started, MS.busy, MS.queued = nil, nil, nil
+MS.click("buy", 2592)
+check("listings showing: price asked in the click", started == "2592x6", started)
+MS.cancel()
+AuctionHouseFrame.CommoditiesBuyFrame.IsShown = function() return false end
+C_Timer.After = realAfter
 -- a price far over normal (30c) warns
 MS.busy = nil
 MS.click("buy", 2592)
