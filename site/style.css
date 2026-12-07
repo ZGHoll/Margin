@@ -795,7 +795,8 @@ tr.more-hidden { display: none; }
 }
 
 /* Disenchant: material prices folded under the deals' header */
-.de-mats-fold { margin: 12px 0 6px; }
+.de-mats-fold { margin: 22px 0 0; }
+.de-mats-fold + .group-h { margin-top: 22px; }   /* the same air above and below the folded line */
 .de-mats-fold > summary { font-weight: 600; }
 .de-mats-fold > summary .rtier { font-weight: 400; margin-left: 2px; }
 .de-mats-fold .fold-body.de-mats { padding: 2px 14px 8px; margin: 0; }
