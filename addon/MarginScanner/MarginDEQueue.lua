@@ -182,6 +182,16 @@ function Q.setQuality(q, on)
   Q.refresh()
 end
 
+-- Better sold: items worth more sold than disenchanted stay out of the queue, unless you choose to disenchant
+-- them anyway (Disenchant anyway on the Better sold header, or Rules > Better sold).
+function Q.ignoreSold() local d = gdb() return d and d.deIgnoreSold == true or false end
+function Q.setIgnoreSold(on)
+  local d = gdb()
+  if not d then return end
+  d.deIgnoreSold = on and true or nil
+  Q.refresh()
+end
+
 -- Item IDs in any equipment set (never queued).
 local function setItems()
   local out = {}
@@ -215,7 +225,7 @@ function Q.scan()
   local queue, sold = {}, {}
   if not (MarginDisenchant and MarginDisenchant.value and MarginUI.carriedBags) then return queue, sold end
   local never = d and type(d.neverSell) == "table" and d.neverSell or {}
-  local quals, sets = Q.qualities(), setItems()
+  local quals, sets, anyway = Q.qualities(), setItems(), Q.ignoreSold()
   for _, bag in ipairs(MarginUI.carriedBags()) do
     for slot = 1, numSlots(bag) do
       local id, link, quality, bound = slotInfo(bag, slot)
@@ -226,7 +236,7 @@ function Q.scan()
           if de and de > 0 then
             local sell, how = sellValue(id, bound)
             local e = { id = id, link = link, bag = bag, slot = slot, quality = quality, de = de, sell = sell, how = how }
-            if sell > de then sold[#sold + 1] = e else queue[#queue + 1] = e end
+            if sell > de and not anyway then sold[#sold + 1] = e else queue[#queue + 1] = e end
           end
         end
       end
@@ -445,6 +455,26 @@ local function build()
     c.q = q
     f.chips[i] = c
   end
+  -- rules: Better sold, kept out or disenchanted too
+  local function chip(label, w, onClick)
+    local c = CreateFrame("Button", nil, f, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    c:SetSize(w, 16)
+    if c.SetBackdrop then
+      c:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+      c:SetBackdropColor(MarginUI.rgb("navy", 1))
+    end
+    MarginUI.round(c, 4)
+    if MarginUI.pad then MarginUI.pad(c, 3) end
+    c.text = fs(c, 10)
+    c.text:SetPoint("CENTER")
+    c.text:SetText(label)
+    c:SetScript("OnClick", onClick)
+    return c
+  end
+  f.soldChips = { chip("Keep out", 78, function() Q.setIgnoreSold(false) end),
+    chip("Disenchant", 78, function() Q.setIgnoreSold(true) end) }
+  f.soldLabel = fs(f, 11)
+  f.soldAnyway = textButton(f, "Disenchant anyway", function() Q.setIgnoreSold(true) end)
   f.rulesLabel = fs(f, 11)
   f.rulesNote = fs(f, 10)
   f.rulesNote:SetText(S.grey .. "Skips equipped items, equipment sets and your Never list|r")
@@ -560,8 +590,11 @@ function Q.refresh()
   local B = win.bands.sold
   if #sold > 0 then
     B.title:SetText("BETTER SOLD \194\183 " .. #sold)
-    B.note:SetText(S.grey .. "kept out of the queue|r")
     y = placeBand("sold", y - 6)
+    B.note:SetText("")
+    win.soldAnyway:ClearAllPoints()
+    win.soldAnyway:SetPoint("RIGHT", B.band, "RIGHT", -PAD + 1, 0)
+    win.soldAnyway:Show()
     for i = 1, math.min(#sold, MAX_SOLD) do
       local e = sold[i]
       placeRow(win.soldRows[i], y, qualityText(e.quality, nameOf(e)),
@@ -571,6 +604,7 @@ function Q.refresh()
     y = placeText(win.soldNote, y)
   else
     B.band:Hide() B.title:Hide() B.note:Hide()
+    win.soldAnyway:Hide()
   end
   -- rules
   y = placeBand("rules", y - 6)
@@ -590,6 +624,22 @@ function Q.refresh()
   win.rulesLabel:ClearAllPoints()
   win.rulesLabel:SetPoint("TOPLEFT", PAD, y)
   win.rulesLabel:SetText("Qualities")
+  y = y - 21
+  -- Better sold: Keep out / Disenchant
+  local anyway = Q.ignoreSold()
+  win.soldLabel:ClearAllPoints()
+  win.soldLabel:SetPoint("TOPLEFT", PAD, y)
+  win.soldLabel:SetText("Better sold")
+  x = -PAD
+  for i = #win.soldChips, 1, -1 do
+    local c = win.soldChips[i]
+    c:ClearAllPoints()
+    c:SetPoint("TOPRIGHT", x, y + 2)
+    x = x - 84
+    local on = (i == 2) == anyway
+    if c.SetBackdropBorderColor then c:SetBackdropBorderColor(MarginUI.rgb(on and "gold" or "line", 1)) end
+    c.text:SetTextColor(MarginUI.rgb(on and "gold" or "grey"))
+  end
   y = y - 21
   y = placeText(win.rulesNote, y)
   -- this session

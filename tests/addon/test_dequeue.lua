@@ -55,6 +55,15 @@ InCombatLockdown = function() return false end
 MarginToolsDisenchant:Hide()
 ITEMS[0] = { { 1001, 3, 4800 } }
 MarginDEQueue.closedAt = nil
+-- Disenchant anyway: better-sold items join the queue (by disenchant value), and Keep out puts them back
+MarginDEQueue.setIgnoreSold(true)
+local qa, sa = MarginDEQueue.scan()
+local hasBow = false
+for _, e in ipairs(qa) do if e.id == 1003 then hasBow = true end end
+check("disenchant anyway: the bow joins the queue", hasBow and #sa == 0, #sa)
+MarginDEQueue.setIgnoreSold(false)
+qa, sa = MarginDEQueue.scan()
+check("keep out again: back in Better sold", #sa == 1 and sa[1].id == 1003, #sa)
 MarginDEQueue.noteResult(1001, { [10940] = 1 })
 check("disenchant by hand: queue opens (more to do)", MarginToolsDisenchant:IsShown())
 local cl = MarginToolsDisenchant.close
