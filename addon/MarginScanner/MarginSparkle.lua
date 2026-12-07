@@ -10,9 +10,12 @@ local GOLDC = "|cffd6b26a"
 local function say(t) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. t) end
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
 local function on() local d = gdb() return not (d and d.sparkle == false) end
--- Every node, always (1.7.17): a sparkle on any herb or ore node near you, route or no route, whatever your
--- professions (handy for a druid's Cultivate, or to spot nodes for a friend). Settings > Routes and gathering.
-local function allOn() local d = gdb() return d and d.sparkleAll == true and on() or false end
+-- Cultivate (1.7.17): druids on Forever can gather herbs with Cultivate. While it's off cooldown, herbs near you
+-- sparkle (route or not, Herbalism or not) until you use it. Settings > Routes and gathering, or
+-- /margin sparkle cultivate on|off.
+local cultReady = false
+local function cultOn() local d = gdb() return not (d and d.cultivateSparkle == false) end
+local function allOn() return cultReady and cultOn() and on() end
 SP.allOn = allOn
 
 -- The game settings the sparkle needs: interact soft-targeting on, and a nameplate on the soft target to hang the
@@ -145,7 +148,10 @@ local function update()
   if running or all then name, guid = softNode() end
   if not isNode(name) then name = nil end
   -- only nodes for the route you're running: no thorium vein sparkle on a herb route (unless every node is on)
-  if name and running and running.prof and not all and SP.isOre(name) ~= (running.prof == "Mining") then name = nil end
+  if name and running and running.prof and SP.isOre(name) ~= (running.prof == "Mining") then
+    if not (all and not SP.isOre(name)) then name = nil end   -- Cultivate ready: herbs count on an ore route too
+  end
+  if name and not running and all and SP.isOre(name) then name = nil end   -- Cultivate is herbs only
   SP.here = name
   if not (name and on()) then
     if spark then spark:Hide() end
@@ -173,11 +179,45 @@ function SP.onRoute(running)
   update()
 end
 local function routeNow() return MarginRoute and MarginRoute.running and MarginRoute.running() end
-function SP.setAll(v)
+-- Is Cultivate known and off cooldown? (Looked up by name: Forever's own spell.)
+local cultID
+local function cultivateID()
+  if cultID ~= nil then return cultID or nil end
+  local id
+  if C_Spell and C_Spell.GetSpellInfo then
+    local ok, info = pcall(C_Spell.GetSpellInfo, "Cultivate")
+    if ok and type(info) == "table" then id = info.spellID end
+  end
+  if not id and GetSpellInfo then id = select(7, GetSpellInfo("Cultivate")) end
+  cultID = id or false
+  return id
+end
+local function cultivateReady()
+  local id = cultivateID()
+  if not id then return false end
+  local known = (IsPlayerSpell and IsPlayerSpell(id)) or (IsSpellKnown and IsSpellKnown(id))
+  if not known then return false end
+  local start, dur
+  if C_Spell and C_Spell.GetSpellCooldown then
+    local ok, cd = pcall(C_Spell.GetSpellCooldown, id)
+    if ok and type(cd) == "table" then start, dur = cd.startTime, cd.duration end
+  elseif GetSpellCooldown then
+    start, dur = GetSpellCooldown(id)
+  end
+  return (start or 0) == 0 or (dur or 0) <= 1.5   -- (1.5 s: only the global cooldown)
+end
+function SP.checkCultivate()
+  local was = cultReady
+  cultReady = cultOn() and on() and cultivateReady() or false
+  if cultReady == was then return end
+  if cultReady then say("Margin sees Cultivate off CD. Turning on node sparkles until used.") end
+  SP.onRoute(routeNow())
+end
+function SP.setCultivate(v)
   local d = gdb()
   if not d then return end
-  d.sparkleAll = v and true or nil
-  SP.onRoute(routeNow())
+  d.cultivateSparkle = (v == false) and false or nil
+  SP.checkCultivate()
 end
 
 -- Also look four times a second while a route runs (the game doesn't always announce a new soft target).
@@ -202,7 +242,7 @@ ev:SetScript("OnEvent", function(_, event)
     return
   end
   if event == "PLAYER_LOGOUT" then apply("off") return end   -- never leave the settings changed
-  if event == "PLAYER_ENTERING_WORLD" then if allOn() then SP.onRoute(routeNow()) end return end
+  if event == "PLAYER_ENTERING_WORLD" then cultID = nil pcall(SP.checkCultivate) return end
   pcall(update)
 end)
 
@@ -237,10 +277,10 @@ function SP.command(rest)
     end
     return
   end
-  if a == "all" then
+  if a == "cultivate" then
     local b = ((rest or ""):match("^%S+%s+(%S+)") or ""):lower()
-    SP.setAll(b ~= "off")
-    say("sparkle on every herb and ore node, route or not: " .. (allOn() and "ON" or "OFF") .. ". /margin sparkle all on|off")
+    SP.setCultivate(b ~= "off")
+    say("herb sparkle while Cultivate is ready: " .. (cultOn() and "ON" or "OFF") .. ". /margin sparkle cultivate on|off")
     return
   end
   if a == "on" then d.sparkle = nil elseif a == "off" then d.sparkle = false end
@@ -248,3 +288,18 @@ function SP.command(rest)
   SP.onRoute(running ~= nil)
   say("the gold sparkle on route nodes near you is " .. (d.sparkle == false and "OFF" or "ON") .. ". /margin sparkle on|off")
 end
+
+-- Cultivate: look when cooldowns change or you cast, and every few seconds (a cooldown ending has no event of its
+-- own). Only for druids.
+local cev = CreateFrame("Frame")
+for _, e in ipairs({ "SPELL_UPDATE_COOLDOWN", "UNIT_SPELLCAST_SUCCEEDED", "SPELLS_CHANGED", "PLAYER_LOGIN" }) do pcall(cev.RegisterEvent, cev, e) end
+local function isDruid() return UnitClass and select(2, UnitClass("player")) == "DRUID" end
+cev:SetScript("OnEvent", function(_, event, unit)
+  if not isDruid() then return end
+  if event == "UNIT_SPELLCAST_SUCCEEDED" and unit ~= "player" then return end
+  if event == "SPELLS_CHANGED" then cultID = nil end
+  pcall(SP.checkCultivate)
+  if event == "PLAYER_LOGIN" and C_Timer and C_Timer.NewTicker then
+    C_Timer.NewTicker(5, function() pcall(SP.checkCultivate) end)
+  end
+end)

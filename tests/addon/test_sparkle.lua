@@ -55,22 +55,37 @@ check("after combat: turned on", CV.SoftTargetInteract == "3")
 fireAll("PLAYER_LOGOUT")
 check("logging out puts settings back", CV.SoftTargetInteract == "0")
 MarginRoute.stop()
--- every node, always (1.7.17): no route, any profession
+-- Cultivate (1.7.17): a druid with Cultivate off cooldown gets herb sparkles with no route, until it's used
 UnitGUID = ug
 C_NamePlate.GetNamePlateForUnit = function(u) return u == "softinteract" and SOFT and PLATE or nil end
+UnitClass = function() return "Druid", "DRUID" end
+CD = 0
+C_Spell = { GetSpellInfo = function(n) if n == "Cultivate" then return { spellID = 999001 } end end,
+  GetSpellCooldown = function() return { startTime = CD > 0 and 1 or 0, duration = CD } end }
+IsPlayerSpell = function(id) return id == 999001 end
+SOFT = "Peacebloom"
+CHAT = {}
+fireAll("SPELL_UPDATE_COOLDOWN")
+check("Cultivate ready: the message", tostring(CHAT[#CHAT]):find("Margin sees Cultivate off CD. Turning on node sparkles until used.", 1, true) ~= nil, CHAT[#CHAT])
+check("Cultivate ready: soft targeting on with no route", CV.SoftTargetInteract == "3")
+fireAll("PLAYER_SOFT_INTERACT_CHANGED")
+check("Cultivate ready: a herb sparkles with no route", MarginSparkle.here == "Peacebloom" and MarginToolsSparkle.shown, MarginSparkle.here)
 SOFT = "Small Thorium Vein"
 fireAll("PLAYER_SOFT_INTERACT_CHANGED")
-check("no route: no sparkle by default", MarginSparkle.here == nil)
-MarginSparkle.setAll(true)
-check("every node on: soft targeting turned on with no route", CV.SoftTargetInteract == "3")
+check("Cultivate is herbs only: no vein sparkle", MarginSparkle.here == nil)
+local n = #CHAT
+fireAll("SPELL_UPDATE_COOLDOWN")
+check("the message once, not every look", #CHAT == n)
+-- used: on cooldown, sparkles off and settings back
+CD = 600
+fireAll("UNIT_SPELLCAST_SUCCEEDED", "player")
+check("Cultivate used: settings put back", CV.SoftTargetInteract == "0")
+SOFT = "Peacebloom"
 fireAll("PLAYER_SOFT_INTERACT_CHANGED")
-check("every node on: a vein sparkles with no route", MarginSparkle.here == "Small Thorium Vein" and MarginToolsSparkle.shown, MarginSparkle.here)
-MarginRoute.start(r, true)
-SOFT = r.prof == "Mining" and "Peacebloom" or "Small Thorium Vein"
-fireAll("PLAYER_SOFT_INTERACT_CHANGED")
-check("every node on: the other profession's node sparkles on a route too", MarginSparkle.here == SOFT, MarginSparkle.here)
-MarginRoute.stop()
-check("route stops: still on (every node)", CV.SoftTargetInteract == "3")
-MarginSparkle.setAll(false)
-check("every node off: settings put back", CV.SoftTargetInteract == "0")
+check("Cultivate used: no sparkle", MarginSparkle.here == nil)
+-- turned off in Settings
+CD = 0
+MarginGold.db().cultivateSparkle = false
+fireAll("SPELL_UPDATE_COOLDOWN")
+check("setting off: nothing", CV.SoftTargetInteract == "0")
 done()
