@@ -276,24 +276,37 @@ local function build()
   top:SetPoint("TOPRIGHT", 0, -30)
 
   f.rows = {}
-  local y = -38
-  for _, group in ipairs(MS.GROUPS) do
-    local head = fs(f, 10, GOLD, "GameFontNormalSmall")
-    if MARGIN_TITLE_FONT then head:SetFont(MARGIN_TITLE_FONT, 10, "") end
-    head:SetPoint("TOPLEFT", PAD, y)
+  local y = -31
+  for gi, group in ipairs(MS.GROUPS) do
+    -- each group's header on a band across the window (1.7.13), so the sections stand apart
+    local band = MarginUI.band(f, 20, 1, -y + (gi == 1 and 0 or 2))
+    local head = fs(f, 11, GOLD, "GameFontNormalSmall")
+    if MARGIN_TITLE_FONT then head:SetFont(MARGIN_TITLE_FONT, 11, "") end
+    head:SetPoint("LEFT", band, "LEFT", PAD - 1, 0)
     head:SetText(group[1])
-    y = y - 19
+    y = y - 26
     for _, spec in ipairs(group[2]) do
       local r = { spec = spec }
       y = y - (spec.gapBefore or 0)       -- extra air before a row that starts something new
-      local h = spec.hint and 29 or 21   -- a little air between rows
+      local h = 20
       r.label = fs(f, 11)
       r.label:SetPoint("TOPLEFT", PAD, y - 2)
       r.label:SetText(spec.label)
       if spec.hint then
-        r.hint = fs(f, 9.5, GREY)
-        r.hint:SetPoint("TOPLEFT", r.label, "BOTTOMLEFT", 0, -2)
-        r.hint:SetText(spec.hint)
+        -- the explanation moved from a second line into a hover "?" beside the name: a shorter window
+        r.hint = CreateFrame("Button", nil, f)
+        r.hint:SetSize(14, 14)
+        r.hint:SetPoint("LEFT", r.label, "RIGHT", 4, 0)
+        r.hint.text = fs(r.hint, 9, GREY)
+        r.hint.text:SetPoint("CENTER", 0, 0)
+        r.hint.text:SetText("(?)")
+        r.hint:SetScript("OnEnter", function(self)
+          GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+          GameTooltip:SetText(spec.label, 1, 1, 1)
+          GameTooltip:AddLine(spec.hint, GREY[1], GREY[2], GREY[3], true)
+          GameTooltip:Show()
+        end)
+        r.hint:SetScript("OnLeave", function() GameTooltip:Hide() end)
       end
       local function changed() local d = gdb() if d then MS.refresh() end end
       if spec.kind == "switch" then
@@ -344,7 +357,7 @@ local function build()
       f.rows[#f.rows + 1] = r
       y = y - h
     end
-    y = y - 9
+    y = y - 4
   end
   local foot = tex(f, LINE, 1)
   foot:SetHeight(1)

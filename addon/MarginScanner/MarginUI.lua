@@ -11,6 +11,18 @@
 MarginUI = MarginUI or {}
 local UI = MarginUI
 
+-- Section header band (1.7.13): a slightly lighter strip across the top of a tile or section, behind its title,
+-- so headers stand out from the text under them. inset: the frame's border (1 for tiles with an edge).
+function UI.band(parent, height, inset, top)
+  inset = inset or 1
+  local t = parent:CreateTexture(nil, "BORDER")
+  t:SetPoint("TOPLEFT", inset, -(top or inset))
+  t:SetPoint("TOPRIGHT", -inset, -(top or inset))
+  t:SetHeight(height)
+  t:SetColorTexture(UI.rgb("band", 1))
+  return t
+end
+
 -- Bag numbers. Your bags are 0 to 4, plus the reagent bag where the game has one (slot 5 on newer clients, which
 -- then also moves the bank's bags up by one). Every module that walks bags uses these, so none skips a bag.
 local function bagIndex() return Enum and Enum.BagIndex end
@@ -40,6 +52,7 @@ UI.THEMES = {
     gold = { 0.84, 0.70, 0.42 }, goldHi = { 0.95, 0.86, 0.60 }, goldDim = { 0.73, 0.60, 0.36 }, goldFill = { 0.88, 0.72, 0.40 },
     navy = { 0.055, 0.082, 0.137 }, navy2 = { 0.06, 0.09, 0.16 }, navy3 = { 0.05, 0.08, 0.14 },
     line = { 0.17, 0.23, 0.36 }, grey = { 0.61, 0.64, 0.72 }, onGold = { 0.06, 0.04, 0.01 },
+    band = { 0.09, 0.13, 0.22 },   -- behind section headers
     gradTop = { 0.95, 0.83, 0.52 }, gradBottom = { 0.78, 0.60, 0.28 }, btn = { 0.10, 0.14, 0.22 }, btn2 = { 0.08, 0.11, 0.18 }, bar = { 0.11, 0.15, 0.25 }, switchOn = { 0.84, 0.70, 0.42 },
     S = { gold = "|cffd6b26a", goldHi = "|cfff3dc9a", grey = "|cff9ba2b8", warm = "|cffaaa48f", text = "|cffebe8df", soft = "|cffc7c7cf" },
   },
@@ -48,6 +61,7 @@ UI.THEMES = {
     gold = { 0.90, 0.90, 0.90 }, goldHi = { 0.97, 0.97, 0.97 }, goldDim = { 0.74, 0.74, 0.74 }, goldFill = { 0.88, 0.88, 0.88 },
     navy = { 0.078, 0.078, 0.078 }, navy2 = { 0.09, 0.09, 0.09 }, navy3 = { 0.07, 0.07, 0.07 },
     line = { 0.26, 0.26, 0.26 }, grey = { 0.63, 0.63, 0.63 }, onGold = { 0.07, 0.07, 0.07 },
+    band = { 0.155, 0.155, 0.155 },
     gradTop = { 0.96, 0.96, 0.96 }, gradBottom = { 0.76, 0.76, 0.76 }, btn = { 0.15, 0.15, 0.15 }, btn2 = { 0.13, 0.13, 0.13 }, bar = { 0.18, 0.18, 0.18 }, switchOn = { 1, 1, 1 },
     S = { gold = "|cffe6e6e6", goldHi = "|cfff7f7f7", grey = "|cffa2a2a2", warm = "|cffb0b0b0", text = "|cffe8e8e8", soft = "|cffc8c8c8" },
   },

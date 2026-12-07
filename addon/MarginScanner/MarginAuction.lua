@@ -146,21 +146,22 @@ MA.goldButton = goldButton
 local PANEL_W, PAD = 270, 12
 local function section(parent, label)
   local sct = CreateFrame("Frame", nil, parent)
+  sct.band = MarginUI.band(sct, 22, 1, 1)   -- header band (1.7.13)
   sct.label = sct:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  sct.label:SetPoint("TOPLEFT", PAD, -9)
-  if MARGIN_TITLE_FONT then sct.label:SetFont(MARGIN_TITLE_FONT, 9, "") end
-  sct.label:SetTextColor(MarginUI.rgb("goldDim"))
+  sct.label:SetPoint("TOPLEFT", PAD, -7)
+  if MARGIN_TITLE_FONT then sct.label:SetFont(MARGIN_TITLE_FONT, 10, "") end
+  sct.label:SetTextColor(MarginUI.rgb("gold"))
   sct.label:SetText(label)
   -- a short note on the right of the heading (e.g. what your bags are worth); the heading never runs under it
   sct.note = sct:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  sct.note:SetPoint("TOPRIGHT", -PAD, -8)
+  sct.note:SetPoint("TOPRIGHT", -PAD, -7)
   sct.note:SetJustifyH("RIGHT")
   sct.note:SetTextColor(MarginUI.rgb("grey"))
   sct.label:SetPoint("RIGHT", sct.note, "LEFT", -6, 0)
   sct.label:SetJustifyH("LEFT")
   sct.label:SetWordWrap(false)
   sct.body = sct:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  sct.body:SetPoint("TOPLEFT", sct.label, "BOTTOMLEFT", 0, -4)
+  sct.body:SetPoint("TOPLEFT", sct.label, "BOTTOMLEFT", 0, -10)
   sct.body:SetWidth(PANEL_W - 2 * PAD)
   sct.body:SetJustifyH("LEFT")
   sct.body:SetSpacing(2)
@@ -382,7 +383,7 @@ local function layout(s)
   local y = 40
   for _, sct in ipairs({ s.house, s.shop, s.sell, s.bags, s.under, s.page }) do
     if sct:IsShown() then
-      local h = 9 + sct.label:GetStringHeight() + 4 + sct.body:GetStringHeight() + 10 + (sct == s.shop and shopH or 0)
+      local h = 7 + sct.label:GetStringHeight() + 10 + sct.body:GetStringHeight() + 10 + (sct == s.shop and shopH or 0)
       local btn = sectionButtons[sct]
       if btn then
         for i, b in ipairs(btn) do

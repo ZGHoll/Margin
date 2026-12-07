@@ -12,7 +12,8 @@ local GREEN = { 0.42, 0.85, 0.47 }
 local GOLDC, GREYC, WHITEC, GREENC = "|cffd6b26a", "|cff9ba2b8", "|cffffffff", "|cff6bd978"
 MarginUI.onTheme(function(S) GOLDC = S.gold GREYC = S.grey end)   -- colour theme
 local W, TILE_W, TILE_H, PAD = 560, 268, 132, 8
-local BEST_H = 86                    -- the "Today's best" banner across the top
+local BAND_H = 22                    -- the header band across the top of each tile (1.7.13)
+local BEST_H = 90                    -- the "Today's best" banner across the top
 local SEARCH_H = 24                  -- the search box under the title (1.7.6)
 local BEST_Y = 44 + SEARCH_H + PAD   -- where the banner starts
 local TOP = BEST_Y + BEST_H + PAD    -- where the tiles start
@@ -114,17 +115,18 @@ local function tile(parent, col, rowIndex, title)
   t:SetSize(TILE_W, TILE_H)
   t:SetPoint("TOPLEFT", PAD + col * (TILE_W + PAD), -TOP - rowIndex * (TILE_H + PAD))
   backdrop(t, { 1, 1, 1, 0.02 }, { GOLD[1], GOLD[2], GOLD[3], 0.35 })
+  t.band = MarginUI.band(t, BAND_H)
   t.title = fontString(t, "GameFontNormalSmall")
-  titleFont(t.title, 11)
-  t.title:SetPoint("TOPLEFT", 10, -9)
+  titleFont(t.title, 12)
+  t.title:SetPoint("LEFT", t.band, "LEFT", 9, 0)
   t.title:SetText(title)
   t.note = fontString(t, "GameFontHighlightSmall", 10, GREY)
-  t.note:SetPoint("TOPRIGHT", -10, -10)
+  t.note:SetPoint("RIGHT", t.band, "RIGHT", -9, 0)
   t.note:SetJustifyH("RIGHT")
   t.lines = {}
   for i = 1, 4 do
     local l = fontString(t, "GameFontHighlightSmall", 11)
-    l:SetPoint("TOPLEFT", 10, -12 - i * 16)
+    l:SetPoint("TOPLEFT", 10, -16 - i * 16)
     l:SetWidth(TILE_W - 20)
     t.lines[i] = l
   end
@@ -139,7 +141,7 @@ end
 local function buildGold(parent)
   local t = tile(parent, 0, 0, "GOLD PER HOUR")
   t.big = fontString(t, "GameFontNormalLarge", 20, GREEN)
-  t.big:SetPoint("TOPLEFT", 10, -28)
+  t.big:SetPoint("TOPLEFT", 10, -32)
   t.open = button(t, "Open window", function() if G() then G().show() end end)
   t.hist = button(t, "History", function() if G() then G().command("gold", "history") end end)
   t.code = button(t, "Session code", function() if G() then G().copyCode() end end)
@@ -251,18 +253,19 @@ local function buildBest(parent)
   t:SetPoint("TOPLEFT", PAD, -BEST_Y)
   t:SetSize(W - 2 * PAD, BEST_H)
   backdrop(t, { GOLD[1], GOLD[2], GOLD[3], 0.07 }, { GOLD[1], GOLD[2], GOLD[3], 0.6 })
+  t.band = MarginUI.band(t, BAND_H)
   t.title = fontString(t, "GameFontNormalSmall")
-  titleFont(t.title, 11)
-  t.title:SetPoint("TOPLEFT", 10, -9)
+  titleFont(t.title, 12)
+  t.title:SetPoint("LEFT", t.band, "LEFT", 9, 0)
   t.note = fontString(t, "GameFontHighlightSmall", 10, GREY)
-  t.note:SetPoint("TOPRIGHT", -10, -10)
+  t.note:SetPoint("RIGHT", t.band, "RIGHT", -9, 0)
   t.note:SetJustifyH("RIGHT")
   t.cols = {}
   local colW = (W - 2 * PAD - 20) / 4
   for i, label in ipairs({ "CRAFT", "FLIP", "DUNGEON", "ROUTE" }) do
     local c = CreateFrame("Frame", nil, t)
     c:SetSize(colW - 6, 60)
-    c:SetPoint("TOPLEFT", 10 + (i - 1) * colW, -24)
+    c:SetPoint("TOPLEFT", 10 + (i - 1) * colW, -28)
     c.label = fontString(c, "GameFontHighlightSmall", 9, GREY)
     c.label:SetPoint("TOPLEFT")
     c.label:SetText(label)
@@ -325,7 +328,7 @@ local function refreshPicker(t)
     b:SetLabel(label)
     b:SetWidth(math.max(b:GetWidth() + 8, 110))
     b:ClearAllPoints()
-    b:SetPoint("TOPLEFT", x, -28)
+    b:SetPoint("TOPLEFT", x, -32)
     x = x + b:GetWidth() + 8
     b:Show()
   end
