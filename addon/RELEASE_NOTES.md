@@ -1,3 +1,9 @@
+## Margin Tools 1.7.8
+
+- Fix: Collect all at the mailbox shows again on Forever (it was hidden below the mailbox).
+- Fix: the selling helper prices from your latest auction house search, not the cheapest it saw all session, so it no longer undercuts listings that already sold.
+- Your own listings no longer count as the price to beat, so the helper won't undercut you.
+
 ## Margin Tools 1.7.7
 
 - Fix: the Auctions tab no longer slowly drags your frame rate down when everything has sold.
