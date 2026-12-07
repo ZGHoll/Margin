@@ -55,4 +55,22 @@ check("after combat: turned on", CV.SoftTargetInteract == "3")
 fireAll("PLAYER_LOGOUT")
 check("logging out puts settings back", CV.SoftTargetInteract == "0")
 MarginRoute.stop()
+-- every node, always (1.7.17): no route, any profession
+UnitGUID = ug
+C_NamePlate.GetNamePlateForUnit = function(u) return u == "softinteract" and SOFT and PLATE or nil end
+SOFT = "Small Thorium Vein"
+fireAll("PLAYER_SOFT_INTERACT_CHANGED")
+check("no route: no sparkle by default", MarginSparkle.here == nil)
+MarginSparkle.setAll(true)
+check("every node on: soft targeting turned on with no route", CV.SoftTargetInteract == "3")
+fireAll("PLAYER_SOFT_INTERACT_CHANGED")
+check("every node on: a vein sparkles with no route", MarginSparkle.here == "Small Thorium Vein" and MarginToolsSparkle.shown, MarginSparkle.here)
+MarginRoute.start(r, true)
+SOFT = r.prof == "Mining" and "Peacebloom" or "Small Thorium Vein"
+fireAll("PLAYER_SOFT_INTERACT_CHANGED")
+check("every node on: the other profession's node sparkles on a route too", MarginSparkle.here == SOFT, MarginSparkle.here)
+MarginRoute.stop()
+check("route stops: still on (every node)", CV.SoftTargetInteract == "3")
+MarginSparkle.setAll(false)
+check("every node off: settings put back", CV.SoftTargetInteract == "0")
 done()

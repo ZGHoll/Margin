@@ -10,6 +10,10 @@ local GOLDC = "|cffd6b26a"
 local function say(t) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. t) end
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
 local function on() local d = gdb() return not (d and d.sparkle == false) end
+-- Every node, always (1.7.17): a sparkle on any herb or ore node near you, route or no route, whatever your
+-- professions (handy for a druid's Cultivate, or to spot nodes for a friend). Settings > Routes and gathering.
+local function allOn() local d = gdb() return d and d.sparkleAll == true and on() or false end
+SP.allOn = allOn
 
 -- The game settings the sparkle needs: interact soft-targeting on, and a nameplate on the soft target to hang the
 -- sparkle from. Only changed if they're off; the old values are kept and put back when the route stops.
@@ -136,11 +140,12 @@ end
 
 local function update()
   local running = MarginRoute and MarginRoute.running and MarginRoute.running()
+  local all = allOn()
   local name, guid
-  if running then name, guid = softNode() end
+  if running or all then name, guid = softNode() end
   if not isNode(name) then name = nil end
-  -- only nodes for the route you're running: no thorium vein sparkle on a herb route
-  if name and running and running.prof and SP.isOre(name) ~= (running.prof == "Mining") then name = nil end
+  -- only nodes for the route you're running: no thorium vein sparkle on a herb route (unless every node is on)
+  if name and running and running.prof and not all and SP.isOre(name) ~= (running.prof == "Mining") then name = nil end
   SP.here = name
   if not (name and on()) then
     if spark then spark:Hide() end
@@ -162,9 +167,17 @@ SP.update = update
 -- MarginRoute calls this when a route starts or stops.
 local poll   -- the four-times-a-second look, below
 function SP.onRoute(running)
-  if running and on() then apply("on") else apply("off") end
-  if poll then if running then poll:Show() else poll:Hide() end end
+  local want = (running or allOn()) and on()
+  if want then apply("on") else apply("off") end
+  if poll then if want then poll:Show() else poll:Hide() end end
   update()
+end
+local function routeNow() return MarginRoute and MarginRoute.running and MarginRoute.running() end
+function SP.setAll(v)
+  local d = gdb()
+  if not d then return end
+  d.sparkleAll = v and true or nil
+  SP.onRoute(routeNow())
 end
 
 -- Also look four times a second while a route runs (the game doesn't always announce a new soft target).
@@ -175,12 +188,12 @@ poll:SetScript("OnUpdate", function(_, dt)
   since = since + dt
   if since < 0.25 then return end
   since = 0
-  if MarginRoute and MarginRoute.running and MarginRoute.running() then pcall(update) end
+  if routeNow() or allOn() then pcall(update) end
 end)
 
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_SOFT_INTERACT_CHANGED", "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED",
-    "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT" }) do
+    "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT", "PLAYER_ENTERING_WORLD" }) do
   pcall(ev.RegisterEvent, ev, e)
 end
 ev:SetScript("OnEvent", function(_, event)
@@ -189,6 +202,7 @@ ev:SetScript("OnEvent", function(_, event)
     return
   end
   if event == "PLAYER_LOGOUT" then apply("off") return end   -- never leave the settings changed
+  if event == "PLAYER_ENTERING_WORLD" then if allOn() then SP.onRoute(routeNow()) end return end
   pcall(update)
 end)
 
@@ -221,6 +235,12 @@ function SP.command(rest)
     else
       say("the sparkle reaches up to " .. rangeWanted() .. " yards. /margin sparkle range 60 to try further (5 to 100).")
     end
+    return
+  end
+  if a == "all" then
+    local b = ((rest or ""):match("^%S+%s+(%S+)") or ""):lower()
+    SP.setAll(b ~= "off")
+    say("sparkle on every herb and ore node, route or not: " .. (allOn() and "ON" or "OFF") .. ". /margin sparkle all on|off")
     return
   end
   if a == "on" then d.sparkle = nil elseif a == "off" then d.sparkle = false end
