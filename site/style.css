@@ -901,8 +901,8 @@ footer .foot-links .navbtn { margin: 0 4px; }
 .tabs[hidden] { display: none; }
 #sec-crafting .toolbar { margin-top: 18px; }
 /* Plan: one column for your plan, a side column for Margin Tools (below it on phones) */
-body[data-section="plan"] .hero h1, body[data-section="plan"] #heroText, body[data-section="plan"] #inGame { display: none; }
-body[data-section="plan"] .hero { padding-top: 6px; }
+body[data-page="plan"] .hero h1, body[data-page="plan"] #heroText, body[data-page="plan"] #inGame { display: none; }
+body[data-page="plan"] .hero { padding-top: 6px; }
 .plan-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; align-items: start; margin-top: 8px; }
 @media (max-width: 900px) { .plan-grid { grid-template-columns: 1fr; gap: 18px; } }
 .plan-title { font: 700 1.3rem var(--serif); letter-spacing: 0.06em; color: var(--gold-hi); margin: 6px 0 2px; }
@@ -944,7 +944,7 @@ h3.sub-h.fold { border: 0; border-radius: 0; background: none; padding: 0 0 6px;
 body.show-intro .hero .hero-q { color: var(--gold-hi); border-color: var(--gold); }
 .section p.lead.intro { display: none; }
 body.show-intro .section p.lead.intro { display: block; margin: 0 0 14px; padding: 10px 14px; border-left: 3px solid var(--line2); background: var(--panel); border-radius: 0 8px 8px 0; font-size: 0.9rem; }
-body[data-section="plan"] .hero .hero-q { display: none; }
+body[data-page="plan"] .hero .hero-q { display: none; }
 /* Crafting: the profession as the first box in the filter row */
 #toolbar { grid-template-columns: minmax(0, 1.3fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); }
 #toolbar #profBlock .picker-label { font: inherit; font-size: 0.8rem; letter-spacing: 0; text-transform: none; color: var(--muted); margin-bottom: 6px; min-height: 0; }

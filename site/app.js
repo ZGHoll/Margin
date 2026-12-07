@@ -3810,7 +3810,7 @@
   function render() {
     addonLineFor(activeSection);
     var s = currentSettings();
-    document.body.setAttribute("data-section", activeSection);
+    document.body.setAttribute("data-page", activeSection);
     // Best right now is for people Plan doesn't know yet; once you've set professions, your ranked list is the answer.
     var planKnowsYou = Object.keys(planPrefs().skills).length > 0;
     if (activeSection === "plan" && !planKnowsYou) try { renderBest(s); } catch (e) { /* the strip is an extra */ }
