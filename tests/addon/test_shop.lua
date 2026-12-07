@@ -97,6 +97,28 @@ check("listings showing: price asked in the click", started == "2592x6", started
 MS.cancel()
 AuctionHouseFrame.CommoditiesBuyFrame.IsShown = function() return false end
 C_Timer.After = realAfter
+-- no price comes back (Forever can drop an ask that didn't come from a click): Buy becomes "Get price", and that
+-- click asks again from the click itself
+local later2 = {}
+C_Timer.After = function(_, f) later2[#later2 + 1] = f end
+started, MS.busy, MS.queued = nil, nil, nil
+MS.click("buy", 2592)
+fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 2592)   -- listings in: asks from the event...
+check("asked once the listings came", started == "2592x6", started)
+GT = (GT or 0) + 3
+for _, f in ipairs(later2) do f() end                 -- ...but nothing came back
+MarginAuction.refresh()
+check("says no price came, offers Get price", MS.pending and MS.pending.state == "click"
+  and tostring(PANEL.shop.body.text):find("didn't send a price") ~= nil, PANEL.shop.body.text)
+started, later2 = nil, {}
+MS.busy, MS.queued = 2589, nil                        -- even with the auction house busy, the click goes straight out
+MS.click("buy", 2592)
+check("Get price asks inside the click", started == "2592x6" and MS.pending.state == "asking", started)
+fireAll("COMMODITY_PRICE_UPDATED", 30, 180)
+check("and the price arrives", MS.pending and MS.pending.state == "ready")
+MS.cancel()
+MS.busy = nil
+C_Timer.After = realAfter
 -- a price far over normal (30c) warns
 MS.busy = nil
 MS.click("buy", 2592)

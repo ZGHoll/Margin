@@ -225,6 +225,13 @@ local function retry()
   if MS.queued and C_Timer and C_Timer.After then C_Timer.After(0.1, retry) else retrying = false end
 end
 function MS.click(kind, id)
+  -- "Get price" must ask inside the click, so it never waits in the queue
+  if kind == "buy" and MS.pending and MS.pending.id == id and MS.pending.state == "click" then
+    MS.queued = nil
+    run(kind, id)
+    refreshPanel()
+    return
+  end
   if ready() then MS.queued = nil run(kind, id)
   else
     MS.queued = { kind = kind, id = id }
@@ -346,15 +353,13 @@ local function askPrice(p)
   if not ok then MS.pending = nil say("couldn't ask the auction house for a price. Try Search and Blizzard's Buy button.") end
   if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
   if not (ok and C_Timer and C_Timer.After) then return end
-  C_Timer.After(4, function()
-    if MS.pending ~= p or p.state ~= "asking" or now() - p.askedAt < 3.5 then return end
-    pcall(AH.StartCommoditiesPurchase, p.id, p.qty)
-    C_Timer.After(4, function()
-      if MS.pending ~= p or p.state ~= "asking" or now() - p.askedAt < 7.5 then return end
-      MS.pending = nil
-      say("no price came back from the auction house. Click Buy again.")
-      if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
-    end)
+  -- No answer in 2.5 s: on Forever an ask that didn't come straight from a click can go unanswered. Say so, and
+  -- turn Buy into "Get price": that click asks again from the click itself, which the auction house answers.
+  C_Timer.After(2.5, function()
+    if MS.pending ~= p or p.state ~= "asking" or now() - p.askedAt < 2.4 then return end
+    if AH.CancelCommoditiesPurchase then pcall(AH.CancelCommoditiesPurchase) end
+    p.state = "click"
+    if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
   end)
 end
 MS.askPrice = askPrice
@@ -363,6 +368,13 @@ function MS.buy(id)
   local AH = C_AuctionHouse
   local n = MS.missing(id)
   if n <= 0 or not (AH and AH.StartCommoditiesPurchase) then return end
+  -- "Get price" (the last ask went unanswered): ask again, now, from this click
+  local q = MS.pending
+  if q and q.id == id and q.state == "click" then
+    q.qty, q.state = n, "starting"
+    askPrice(q)
+    return
+  end
   if MS.pending and AH.CancelCommoditiesPurchase then pcall(AH.CancelCommoditiesPurchase) end
   local p = { id = id, qty = n, state = "starting", at = now() }
   MS.pending = p

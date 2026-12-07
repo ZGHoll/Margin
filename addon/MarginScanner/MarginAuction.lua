@@ -572,7 +572,9 @@ function MA.refresh()
           local q = MS.queued
           local searching = MS.busy == e[1] or (q and q.kind == "search" and q.id == e[1])
           r.go:SetLabel(searching and "Searching\226\128\166" or "Search")
-          r.buy:SetLabel((q and q.kind == "buy" and q.id == e[1]) and "Wait\226\128\166" or "Buy")
+          local pend = MS.pending
+          r.buy:SetLabel((pend and pend.id == e[1] and pend.state == "click") and "Get price"
+            or ((q and q.kind == "buy" and q.id == e[1]) and "Wait\226\128\166" or "Buy"))
           if r.placed ~= tostring(canBuy) .. tostring(done) then
             r.placed = tostring(canBuy) .. tostring(done)
             r.place(canBuy, not done)
@@ -606,6 +608,8 @@ function MA.refresh()
       local normal = MA.normal(p.id)
       if p.state == "asking" or p.state == "starting" then
         lines[#lines + 1] = GREYC .. "Getting the price for " .. p.qty .. " " .. MS.name(p.id) .. "...|r"
+      elseif p.state == "click" then
+        lines[#lines + 1] = ORANGEC .. "The auction house didn't send a price.|r " .. GREYC .. "Click Get price for " .. MS.name(p.id) .. ".|r"
       elseif p.state == "buying" then
         lines[#lines + 1] = GREYC .. "Buying...|r"
       else
