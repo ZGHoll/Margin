@@ -86,7 +86,13 @@ local DW = MarginToolsDisenchant
 check("no key yet: says Set a key binding", tostring(DW.key.text):find("Set a key binding") ~= nil, DW.key.text)
 DW.keyBtn.scripts.OnClick(DW.keyBtn)
 local KP = MarginToolsKeyPrompt
-check("a small window asks for the key", KP and KP:IsShown() and tostring(KP.text.text):find("Press the key") ~= nil)
+check("a small window opens, not yet listening", KP and KP:IsShown() and not KP.listening and KP.change.text.text == "Bind a key")
+KP.scripts.OnKeyDown(KP, "F6")
+check("a key before Bind a key is ignored", next(BINDS) == nil)
+KP.change.scripts.OnClick(KP.change)
+check("Bind a key: now it asks", KP.listening and tostring(KP.text.text):find("Press the key") ~= nil)
+KP.scripts.OnKeyDown(KP, "ENTER")
+check("Enter is refused (it opens the chat)", next(BINDS) == nil)
 KP.scripts.OnKeyDown(KP, "LSHIFT")
 check("Shift alone isn't a key", next(BINDS) == nil)
 KP.scripts.OnKeyDown(KP, "F7")
@@ -100,12 +106,17 @@ local keyRow
 for _, r in ipairs(MarginToolsSettings.rows) do if r.spec.kind == "key" then keyRow = r end end
 check("Settings shows the key", keyRow and keyRow.ctl.text.text == "F7", keyRow and keyRow.ctl.text.text)
 keyRow.ctl.scripts.OnClick(keyRow.ctl)
-check("Settings' row opens the window", KP:IsShown())
+check("Settings' row opens the window", KP:IsShown() and KP.change.text.text == "Change key")
+KP.change.scripts.OnClick(KP.change)
 KP.scripts.OnKeyDown(KP, "F8")
 check("changed: the old key is cleared", BINDS.F8 == "CLICK MarginToolsDEButton:LeftButton" and BINDS.F7 == nil)
 KP.done.scripts.OnClick(KP.done)
 check("Settings shows the new key", keyRow.ctl.text.text == "F8", keyRow.ctl.text.text)
-check("the queue says Or press F8", tostring(DW.key.text):find("F8") ~= nil, DW.key.text)
+check("under the button it still says Set a key binding", tostring(DW.key.text):find("Set a key binding") ~= nil, DW.key.text)
+-- Enter taken by an earlier test copy: given back to the chat at login
+BINDS = { ENTER = "CLICK MarginToolsDEButton:LeftButton" }
+fireAll("PLAYER_LOGIN")
+check("Enter opens the chat again", BINDS.ENTER == "OPENCHAT", BINDS.ENTER)
 -- results: the scanner tells the queue; this session adds up
 MarginDEQueue.noteResult(1001, { [10940] = 2, [10938] = 1 })
 check("session counts it", MarginDEQueue.session.n == 1 and MarginDEQueue.session.mats[10940] == 2)

@@ -63,12 +63,25 @@ function Q.key() return GetBindingKey and GetBindingKey(BIND) or nil end
 -- Shift, Ctrl and Alt can be held with it. Esc cancels. Saved like any key binding (also under Key Bindings).
 local prompt
 local MODS = { LSHIFT = 1, RSHIFT = 1, LCTRL = 1, RCTRL = 1, LALT = 1, RALT = 1, LMETA = 1, RMETA = 1 }
+-- The window opens idle: nothing is taken until you click "Bind a key" (so Enter from the chat can't land on it).
+local function idle(f)
+  f.listening = false
+  f:EnableKeyboard(false)
+  local had = Q.key()
+  f.text:SetText(had and ("Your disenchant key is " .. S.gold .. had .. "|r. Click Change key, then press the new one.")
+    or "Click Bind a key, then press the key you want to use to disenchant the next item in the queue.")
+  f.big:SetText(had and (S.gold .. had .. "|r") or "")
+  f.change:SetLabel(had and "Change key" or "Bind a key")
+  f.change:Show()
+  f.done:SetLabel("Close")
+end
 local function listen(f)
   f.listening = true
   f.text:SetText("Press the key you want to use to disenchant the next item.\n" .. S.grey .. "Hold Shift, Ctrl or Alt with it if you like. Esc cancels.|r")
   f.big:SetText(S.grey .. "waiting for a key...|r")
   f.change:Hide()
   f.done:SetLabel("Cancel")
+  f.listenAt = GetTime and GetTime() or 0
   f:EnableKeyboard(true)
   if f.SetPropagateKeyboardInput then pcall(f.SetPropagateKeyboardInput, f, false) end
 end
@@ -78,6 +91,7 @@ local function bound(f, combo, before)
   f.big:SetText(S.gold .. combo .. "|r")
   f.text:SetText("Set. Press " .. S.gold .. combo .. "|r to disenchant the next item in the queue." ..
     ((before and before ~= "" and before ~= BIND) and ("\n" .. S.grey .. "It no longer does: " .. before .. "|r") or ""))
+  f.change:SetLabel("Change key")
   f.change:Show()
   f.done:SetLabel("Done")
 end
@@ -104,15 +118,16 @@ local function buildPrompt()
   f.big = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
   f.big:SetPoint("TOP", 0, -76)
   local G = MarginAuction and MarginAuction.goldButton
-  f.done = G(f, "Cancel", function() f:Hide() end)
-  f.change = G(f, "Change", function() listen(f) end, true)
+  f.done = G(f, "Close", function() if f.listening then idle(f) else f:Hide() end end, true)
+  f.change = G(f, "Bind a key", function() listen(f) end)
   f.done:SetPoint("BOTTOMRIGHT", -12, 12)
   f.change:SetPoint("RIGHT", f.done, "LEFT", -8, 0)
   f:SetScript("OnKeyDown", function(self, key)
     if not self.listening or MODS[key] then return end
-    if key == "ESCAPE" then
-      local had = Q.key()
-      if had then bound(self, had) else self:Hide() end
+    if key == "ESCAPE" then idle(self) return end
+    -- Enter opens the chat: never take it (nor the mouse buttons)
+    if key == "ENTER" or key == "NUMPADENTER" or tostring(key):match("BUTTON") then
+      self.big:SetText("|cffe0a060" .. key .. " can't be used: pick another key|r")
       return
     end
     if inCombat() then
@@ -147,7 +162,7 @@ function Q.captureKey(onDone)
   prompt.onDone = onDone
   prompt:Show()
   if prompt.Raise then prompt:Raise() end
-  listen(prompt)
+  idle(prompt)
   return true
 end
 
@@ -465,11 +480,7 @@ local function placeText(t, y, w)
   return y - math.max(12, t:GetStringHeight() or 12) - 4
 end
 
-local function bindingText()
-  local key = Q.key()
-  if key then return S.grey .. "Or press |r" .. S.gold .. key .. "|r" .. S.grey .. " \194\183 change|r" end
-  return S.gold .. "Set a key binding|r"
-end
+local function bindingText() return S.gold .. "Set a key binding|r" end
 -- Opens Margin's Settings at the key row, ready for the key
 function Q.openKeySetting() Q.captureKey() end
 
@@ -602,6 +613,19 @@ function Q.toggle()
 end
 function Q.shown() return win ~= nil and win:IsShown() end
 
+-- A test copy could take Enter for this; Enter belongs to the chat: give it back.
+function Q.giveBackEnter()
+  if not (GetBindingKey and SetBinding) or inCombat() then return end
+  local fixed = false
+  for _, k in ipairs({ GetBindingKey(BIND) }) do
+    if k == "ENTER" or k == "NUMPADENTER" then SetBinding(k, "OPENCHAT") fixed = true end
+  end
+  if fixed then
+    if SaveBindings then SaveBindings((GetCurrentBindingSet and GetCurrentBindingSet()) or 1) end
+    say("Enter opens the chat again (it had been set as the disenchant key). Pick a key with Set a key binding under the Disenchant button.")
+  end
+end
+
 -- ---------------------------------------------------------------- events
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "BAG_UPDATE_DELAYED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
@@ -612,6 +636,7 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
   if event == "PLAYER_LOGIN" then
     -- built now, out of combat, so a key bound to "Disenchant next item" works from the start
     if gdb() and not win then win = build() end
+    Q.giveBackEnter()
     return
   end
   if event == "PLAYER_REGEN_ENABLED" or event == "UPDATE_BINDINGS" then

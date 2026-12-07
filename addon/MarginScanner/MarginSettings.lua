@@ -417,9 +417,6 @@ end
 function MS.captureRow(r)
   if not (r and MarginDEQueue and MarginDEQueue.captureKey) then return end
   r.listening = true
-  r.ctl.text:SetText("Press a key...")
-  r.ctl:SetWidth(math.max(54, (r.ctl.text:GetStringWidth() or 60) + 14))
-  r.ctl:Show_(true)
   local ok = MarginDEQueue.captureKey(function() r.listening = nil MS.refresh() end)
   if not ok then r.listening = nil MS.refresh() end
 end
