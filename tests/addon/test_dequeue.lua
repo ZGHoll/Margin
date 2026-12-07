@@ -50,6 +50,29 @@ ITEMS[0] = {}
 MarginDEQueue.refresh()
 check("in combat: left alone", B:GetAttribute("macrotext") == before)
 InCombatLockdown = function() return false end
+-- a disenchant by hand opens the queue, but only when there's more to disenchant
+MarginToolsDisenchant:Hide()
+ITEMS[0] = { { 1001, 3, 4800 } }
+MarginDEQueue.closedAt = nil
+MarginDEQueue.noteResult(1001, { [10940] = 1 })
+check("disenchant by hand: queue opens (more to do)", MarginToolsDisenchant:IsShown())
+local cl = MarginToolsDisenchant.close
+if cl.scripts and cl.scripts.OnClick then cl.scripts.OnClick(cl) end
+if cl.hooks and cl.hooks.OnClick then cl.hooks.OnClick(cl) end
+MarginToolsDisenchant:Hide()
+MarginDEQueue.noteResult(1001, { [10940] = 1 })
+check("closed: not again for a while", not MarginToolsDisenchant:IsShown())
+MarginDEQueue.closedAt = nil
+local saved = ITEMS
+ITEMS = { [0] = {}, [1] = {} }
+MarginDEQueue.noteResult(1001, { [10940] = 1 })
+check("nothing left: stays closed", not MarginToolsDisenchant:IsShown())
+ITEMS = saved
+MarginDEQueue.session = { n = 0, value = 0, mats = {} }
+-- the home screen has a Disenchant button for characters who can
+MarginHome.toggle()
+MarginHome.refresh()
+check("home: Disenchant button shown", MarginToolsHome.de and MarginToolsHome.de:IsShown())
 -- results: the scanner tells the queue; this session adds up
 MarginDEQueue.noteResult(1001, { [10940] = 2, [10938] = 1 })
 check("session counts it", MarginDEQueue.session.n == 1 and MarginDEQueue.session.mats[10940] == 2)

@@ -686,7 +686,17 @@ local function fullRefresh()
   end)
   if not ok and d and d.debug then say("home screen: " .. tostring(err)) end
 end
+local function placeDE(f)
+  if not (f and f.de) then return end
+  local can = MarginDEQueue and MarginDEQueue.knowsDE and MarginDEQueue.knowsDE()
+  if can == (f.de:IsShown() and true or false) and f.deSet then return end
+  f.deSet = true
+  f.date:ClearAllPoints()
+  if can then f.de:Show() f.date:SetPoint("RIGHT", f.de, "LEFT", -10, 0)
+  else f.de:Hide() f.date:SetPoint("RIGHT", f.cog, "LEFT", -10, 0) end
+end
 function HOME.refresh()
+  if frame then pcall(placeDE, frame) end
   if MarginUI then MarginUI.timed("home screen", fullRefresh) else fullRefresh() end
 end
 
@@ -966,6 +976,10 @@ build = function()
     if MarginSettings then MarginSettings.toggle(f) end   -- a second click closes it
   end)
   f.cog:SetPoint("RIGHT", f.close, "LEFT", -8, 0)
+  -- The disenchant queue, for characters who can disenchant (shown by HOME.refresh)
+  f.de = button(f, "Disenchant", function() if MarginDEQueue then MarginDEQueue.toggle() end end)
+  f.de:SetPoint("RIGHT", f.cog, "LEFT", -6, 0)
+  f.de:Hide()
   f.date = fontString(f, "GameFontHighlightSmall", 11)
   f.date:SetPoint("RIGHT", f.cog, "LEFT", -10, 0)
   -- Your auction house, next to the name: click it to change.

@@ -52,6 +52,7 @@ local function knowsDE()
   if IsSpellKnown then return IsSpellKnown(DE_SPELL) and true or false end
   return true
 end
+Q.knowsDE = function() return knowsDE() end
 local function inCombat() return InCombatLockdown and InCombatLockdown() end
 
 -- Which qualities go in the queue (2 green, 3 blue, 4 purple). Default: green and blue.
@@ -140,7 +141,14 @@ function Q.noteResult(itemId, mats)
   end
   Q.session.n = Q.session.n + 1
   Q.session.value = Q.session.value + worth
-  if win and win:IsShown() then Q.refresh() end
+  if win and win:IsShown() then Q.refresh() return end
+  -- You disenchanted something by hand: open the queue, but only if there's more to disenchant (and not again for
+  -- 10 minutes after you close it, so it doesn't keep popping up).
+  local d = gdb()
+  if not win or inCombat() or (d and d.deAutoOpen == false) then return end
+  if Q.closedAt and (GetTime and GetTime() or 0) - Q.closedAt < 600 then return end
+  local q = Q.scan()
+  if #q > 0 then Q.open() end
 end
 function Q.logCount()
   local n = 0
@@ -250,18 +258,36 @@ local function build()
 
   -- The button: a secure one, so a click (or its key) can cast Disenchant on the item it points at.
   local b = CreateFrame("Button", "MarginToolsDEButton", f, "SecureActionButtonTemplate")
-  b:SetHeight(28)
+  b:SetHeight(24)
   b:RegisterForClicks("AnyDown")   -- once per press, mouse or key
-  b.bg = b:CreateTexture(nil, "BACKGROUND")
+  -- the same look as every other Margin gold button: light edge, gold gradient, slightly rounded corners
+  local edge = b:CreateTexture(nil, "BORDER")
+  edge:SetPoint("TOPLEFT", -1, 1)
+  edge:SetPoint("BOTTOMRIGHT", 1, -1)
+  edge:SetColorTexture(MarginUI.rgb("goldHi", 1))
+  b.bg = b:CreateTexture(nil, "ARTWORK")
   b.bg:SetAllPoints()
-  b.bg:SetColorTexture(MarginUI.rgb("goldFill", 1))
-  if MarginUI.roundTexture then MarginUI.roundTexture(b.bg, 4, MarginUI.rgb("goldFill", 1)) end
-  b.text = fs(b, 12, "GameFontNormal")
-  b.text:SetPoint("CENTER")
+  local function gradient(t)
+    local ok = pcall(function() t:SetGradient("VERTICAL", CreateColor(MarginUI.rgb("gradBottom", 1)), CreateColor(MarginUI.rgb("gradTop", 1))) end)
+    if not ok then t:SetColorTexture(MarginUI.rgb("goldFill", 1)) end
+  end
+  b.bg:SetColorTexture(1, 1, 1, 1)
+  gradient(b.bg)
+  if MarginUI.roundTexture and MarginUI.roundTexture(edge, 4) then
+    edge:SetVertexColor(MarginUI.rgb("goldHi", 1))
+    MarginUI.roundTexture(b.bg, 4)
+    gradient(b.bg)
+  end
+  local hi = b:CreateTexture(nil, "HIGHLIGHT")
+  hi:SetAllPoints()
+  hi:SetColorTexture(1, 1, 1, 0.15)
+  if MarginUI.roundTexture then MarginUI.roundTexture(hi, 4, 1, 1, 1, 0.15) end
+  b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  b.text:SetPoint("LEFT", 10, 0)
+  b.text:SetPoint("RIGHT", -10, 0)
   b.text:SetTextColor(MarginUI.rgb("onGold"))
+  b.text:SetShadowOffset(0, 0)
   b.text:SetWordWrap(false)
-  b:HookScript("OnEnter", function() b.bg:SetAlpha(0.85) end)
-  b:HookScript("OnLeave", function() b.bg:SetAlpha(1) end)
   f.go = b
   f.key = fs(f, 10)
   f.key:SetJustifyH("CENTER")
@@ -283,7 +309,12 @@ local function build()
   for i, q in ipairs({ 2, 3, 4 }) do
     local c = CreateFrame("Button", nil, f, BackdropTemplateMixin and "BackdropTemplate" or nil)
     c:SetSize(52, 16)
-    if c.SetBackdrop then c:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 }) end
+    if c.SetBackdrop then
+      c:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+      c:SetBackdropColor(MarginUI.rgb("navy", 1))
+    end
+    MarginUI.round(c, 4)   -- rounded like the Settings chips
+    if MarginUI.pad then MarginUI.pad(c, 3) end
     c.text = fs(c, 10)
     c.text:SetPoint("CENTER")
     c.text:SetText(({ "", "Green", "Blue", "Purple" })[q])
@@ -303,6 +334,7 @@ local function build()
   f.oddsNote:SetText(S.grey .. "Sent with your next upload, so the odds on margintools.app come from what players really get.|r")
   if MarginGold and MarginGold.scale then f:SetScale(MarginGold.scale()) end
   f:HookScript("OnShow", function() Q.refresh() end)
+  f.close:HookScript("OnClick", function() Q.closedAt = GetTime and GetTime() or 0 end)
   f:Hide()
   return f
 end
@@ -382,7 +414,7 @@ function Q.refresh()
       b:Show()
     end
     b.text:SetText(inCombat() and "Paused in combat" or ("Disenchant: " .. nameOf(cur)))
-    y = y - 32
+    y = y - 30
     win.key:ClearAllPoints()
     win.key:SetPoint("TOPLEFT", PAD, y)
     win.key:SetText(bindingText())
