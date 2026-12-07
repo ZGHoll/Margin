@@ -28,12 +28,14 @@ end
 function MU.readOwned()
   local A = AH()
   if not (A and A.GetNumOwnedAuctions and A.GetOwnedAuctionInfo) then return end
-  local items, order, sold = {}, {}, 0
+  local items, order, sold, soldList = {}, {}, 0, {}
   for i = 1, A.GetNumOwnedAuctions() or 0 do
     local ok, a = pcall(A.GetOwnedAuctionInfo, i)
     if ok and type(a) == "table" and a.itemKey and a.itemKey.itemID then
       if a.status == 1 then
         sold = sold + 1   -- sold, waiting in the mail
+        soldList[#soldList + 1] = { id = a.auctionID, item = a.itemKey.itemID, name = itemName(a.itemKey.itemID),
+          qty = math.max(a.quantity or 1, 1), buyout = a.buyoutAmount or a.bidAmount }
       elseif (a.buyoutAmount or 0) > 0 then
         local id = a.itemKey.itemID
         local qty = math.max(a.quantity or 1, 1)
@@ -61,6 +63,7 @@ function MU.readOwned()
   end
   S.items, S.order, S.sold = items, order, sold
   pcall(MU.saveSnapshot)
+  if MarginMail and MarginMail.noteOwned then pcall(MarginMail.noteOwned, order, soldList) end
 end
 
 -- The next item to look up, one search at a time.

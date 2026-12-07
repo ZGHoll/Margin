@@ -34,4 +34,30 @@ check("mailbox sets the real count", n == 1 and w.won == 1 and w.sold == 0, n)
 MAIL = {}
 fireAll("MAIL_INBOX_UPDATE")
 check("collected: nothing waiting", (MM.waiting()) == 0)
+-- gold on the way: a sale of something Margin saw you list, its price after the 5% cut, cleared once it has arrived
+MailFrame:Hide()
+MarginGold.db().mailWaiting = nil   -- start clean (the sale above was noted too)
+MM.noteOwned({ { name = "Lionheart Helm", commodity = false, auctions = { { id = 7, each = 5000000, qty = 1 } } },
+  { name = "Runecloth", commodity = true, auctions = { { id = 8, each = 9000, qty = 20 } } } }, {})
+fireAll("CHAT_MSG_SYSTEM", "A buyer has been found for your auction of Lionheart Helm.")
+local gold, n, unknown, nextIn = MM.onWay()
+check("helm: 500g less 5%", gold == 4750000 and n == 1 and unknown == 0, gold)
+check("due in about an hour", nextIn and nextIn > 3500 and nextIn <= 3600, nextIn)
+fireAll("CHAT_MSG_SYSTEM", "A buyer has been found for your auction of Runecloth.")
+gold, n, unknown = MM.onWay()
+check("cloth: part of a stack may sell, so no guess", gold == 4750000 and n == 2 and unknown == 1, unknown)
+-- the auction house lists the sold cloth with its amount: exact now
+MM.noteOwned({}, { { id = 8, item = 14047, name = "Runecloth", qty = 5, buyout = 45000 } })
+gold, n, unknown = MM.onWay()
+check("sold auction listed: exact amount", unknown == 0 and gold == 4750000 + math.floor(45000 * 0.95), gold)
+-- on the home screen
+MarginHome.toggle()
+local T = MarginHome.tiles()
+local seen = false
+for i = 1, 4 do if tostring(T.auctions.lines[i].text):find("on the way") then seen = T.auctions.lines[i].text end end
+check("home tile: gold on the way", seen and seen:find("next due in") ~= nil, seen)
+-- an hour later, at the mailbox: arrived, cleared
+NOW = NOW + 3700
+fireAll("MAIL_SHOW")
+check("arrived: nothing on the way", select(2, MM.onWay()) == 0)
 done()

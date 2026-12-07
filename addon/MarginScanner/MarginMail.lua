@@ -413,3 +413,88 @@ wev:SetScript("OnEvent", function(_, event, msg)
     MM.syncWaiting()
   end
 end)
+
+-- ---------------------------------------------------------------- gold on the way (1.7.17)
+-- Sale gold reaches the mailbox about an hour after something sells. Margin remembers your listings (each time it
+-- sees your Auctions tab), and when "A buyer has been found for your auction of X" comes in it notes that listing's
+-- price, after the auction house cut, as gold on the way. Sold auctions the auction house still lists give the
+-- exact amount. Opening the mailbox clears what has arrived. Per character.
+local DELAY = 3600   -- seconds from a sale to its mail
+local CUT = 0.05
+local function wayDb()
+  local w = waitDb()
+  if not w then return nil end
+  w.onway = type(w.onway) == "table" and w.onway or {}
+  w.listed = type(w.listed) == "table" and w.listed or {}   -- name -> { { each, qty, commodity, auction }, ... }
+  return w
+end
+-- From the Auctions tab (MarginUndercut.readOwned): what you have listed, and sold auctions waiting to be mailed.
+function MM.noteOwned(order, soldList)
+  local w = wayDb()
+  if not w then return end
+  local listed = {}
+  for _, e in ipairs(order or {}) do
+    local t = {}
+    for _, a in ipairs(e.auctions or {}) do t[#t + 1] = { each = a.each, qty = a.qty, commodity = e.commodity, auction = a.id } end
+    if e.name then listed[e.name] = t end
+  end
+  w.listed = listed
+  for _, sd in ipairs(soldList or {}) do
+    local gold = sd.buyout and math.floor(sd.buyout * (1 - CUT)) or nil
+    local found
+    for _, o in ipairs(w.onway) do
+      if (o.auction and o.auction == sd.id) or (not o.exact and o.name == sd.name and not o.auction) then found = o break end
+    end
+    if found then
+      if gold then found.gold, found.exact = gold, true end
+      found.auction = sd.id
+    else
+      w.onway[#w.onway + 1] = { name = sd.name, qty = sd.qty, gold = gold, exact = gold ~= nil, auction = sd.id, due = time() + DELAY }
+    end
+  end
+end
+-- "A buyer has been found for your auction of X": the first matching listing's price (gear: the whole listing;
+-- cloth, ore and the like may sell only part of a stack, so their amount isn't guessed).
+function MM.noteSale(name)
+  local w = wayDb()
+  if not w or not name then return end
+  local list = w.listed[name]
+  local l = list and table.remove(list, 1)
+  local gold
+  if l and not l.commodity then gold = math.floor((l.each or 0) * (l.qty or 1) * (1 - CUT)) end
+  w.onway[#w.onway + 1] = { name = name, qty = l and l.qty or nil, gold = gold, due = time() + DELAY, auction = l and l.auction or nil }
+end
+-- The mailbox opened: what was due has arrived (it's in "waiting in the mail" now).
+function MM.clearArrived()
+  local w = wayDb()
+  if not w then return end
+  local keep = {}
+  for _, o in ipairs(w.onway) do if (o.due or 0) > time() + 60 then keep[#keep + 1] = o end end
+  w.onway = keep
+end
+-- Total known gold, how many sales, how many with no amount, seconds to the next one due (or nil), and the list.
+function MM.onWay()
+  local w = wayDb()
+  if not w or #w.onway == 0 then return 0, 0, 0, nil, {} end
+  local gold, unknown, nextDue = 0, 0, nil
+  for _, o in ipairs(w.onway) do
+    if o.gold then gold = gold + o.gold else unknown = unknown + 1 end
+    if not nextDue or (o.due or 0) < nextDue then nextDue = o.due end
+  end
+  return gold, #w.onway, unknown, nextDue and (nextDue - time()) or nil, w.onway
+end
+local SOLD_PAT
+local sev = CreateFrame("Frame")
+pcall(sev.RegisterEvent, sev, "CHAT_MSG_SYSTEM")
+pcall(sev.RegisterEvent, sev, "MAIL_SHOW")
+sev:SetScript("OnEvent", function(_, event, msg)
+  if event == "MAIL_SHOW" then MM.clearArrived() return end
+  if event ~= "CHAT_MSG_SYSTEM" or type(msg) ~= "string" then return end
+  if not SOLD_PAT then
+    local f = _G.ERR_AUCTION_SOLD_S
+    SOLD_PAT = type(f) == "string" and ("^" .. f:gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%%%s", "(.+)") .. "$") or nil
+  end
+  if not SOLD_PAT then return end
+  local name = msg:match(SOLD_PAT)
+  if name then MM.noteSale(name) end
+end)

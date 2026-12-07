@@ -61,12 +61,12 @@ check("no visits yet: tile explains", tostring(T.auctions.lines[1].text):find("N
 local who = (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "")
 d.myAuctions = { [who] = { listed = 12, under = 3, checked = 5, items = 5, sold = 0, at = time() - 600, mail = 26700, mailAt = time() - 60 } }
 MarginHome.refresh()
-check("listed and undercut", tostring(T.auctions.lines[1].text):find("12 listed") and tostring(T.auctions.lines[1].text):find("3 undercut") ~= nil, T.auctions.lines[1].text)
-check("gold waiting in the mail", tostring(T.auctions.lines[2].text):find("waiting in the mail") ~= nil, T.auctions.lines[2].text)
+check("gold waiting in the mail", tostring(T.auctions.lines[1].text):find("waiting in the mail") ~= nil, T.auctions.lines[1].text)
+check("listed and undercut", tostring(T.auctions.lines[2].text):find("12 listed") and tostring(T.auctions.lines[2].text):find("3 undercut") ~= nil, T.auctions.lines[2].text)
 check("when it was seen", tostring(T.auctions.lines[3].text):find("10 min ago") ~= nil, T.auctions.lines[3].text)
 d.myAuctions[who].under, d.myAuctions[who].mail = 0, 0
 MarginHome.refresh()
-check("all checked, none undercut", tostring(T.auctions.lines[1].text):find("none undercut") ~= nil, T.auctions.lines[1].text)
+check("all checked, none undercut", tostring(T.auctions.lines[2].text):find("none undercut") ~= nil, T.auctions.lines[2].text)
 -- the search box: windows, settings, routes and your items
 local hits = MarginHome.search("gold ledger")
 check("search: Gold ledger window first", hits[1] and hits[1].name == "Gold ledger" and hits[1].kind == "Window", hits[1] and hits[1].name)

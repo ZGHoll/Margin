@@ -626,26 +626,64 @@ local function refreshLedger(t)
   setLines(t, list)
 end
 
+-- "+38g 40s on the way · next due in ~35 min" (MarginMail.onWay), or nil when nothing's on the way.
+local function onWayLine(money)
+  local gold, n, unknown, nextIn = 0, 0, 0, nil
+  if MarginMail and MarginMail.onWay then gold, n, unknown, nextIn = MarginMail.onWay() end
+  if (n or 0) == 0 then return nil end
+  local amount = gold > 0 and (GREENC .. "+" .. money(gold) .. "|r") or (n .. (n == 1 and " sale" or " sales"))
+  if gold > 0 and unknown > 0 then amount = amount .. GREYC .. " +" .. unknown .. " more|r" end
+  local when
+  if nextIn and nextIn > 60 then when = "next due in ~" .. math.ceil(nextIn / 60) .. " min"
+  else when = "should be in your mail now" end
+  return amount .. " on the way " .. GREYC .. "\194\183 " .. when .. "|r"
+end
+-- Hover: each sale on the way, its amount and when it's due.
+local function onWayTooltip(owner, money)
+  local _, n, _, _, list = 0, 0, 0, nil, {}
+  if MarginMail and MarginMail.onWay then _, n, _, _, list = MarginMail.onWay() end
+  if (n or 0) == 0 then return end
+  GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+  GameTooltip:AddLine("Gold on the way", GOLD[1], GOLD[2], GOLD[3])
+  for _, o in ipairs(list) do
+    local left = (o.name or "?") .. ((o.qty and o.qty > 1) and (" \195\151" .. o.qty) or "")
+    local secs = (o.due or 0) - time()
+    local when = secs > 60 and ("~" .. math.ceil(secs / 60) .. " min") or "in your mail"
+    local right = o.gold and (GREENC .. "+" .. money(o.gold) .. "|r " .. GREYC .. when .. "|r") or (GREYC .. "amount unknown \194\183 " .. when .. "|r")
+    GameTooltip:AddDoubleLine(left, right, 1, 1, 1, 1, 1, 1)
+  end
+  GameTooltip:AddLine("After the 5% auction house cut. Sale gold reaches your mailbox about an hour after it sells.", 0.6, 0.6, 0.6, true)
+  GameTooltip:Show()
+end
 local function refreshAuctions(t)
   local s = MarginUndercut and MarginUndercut.snapshot and MarginUndercut.snapshot()
   local coins = G() and G().coins
   local function money(c) return coins and coins(c, true) or tostring(c) end
+  if not t.hoverSet and t.SetScript then
+    t.hoverSet = true
+    t:EnableMouse(true)
+    t:SetScript("OnEnter", function(self) pcall(onWayTooltip, self, money) end)
+    t:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  end
+  -- most useful first; the tile has four lines
+  local lines = {}
+  local waitN, waitW = MarginMail and MarginMail.waiting and MarginMail.waiting()
+  if waitN and waitN > 0 and MarginMinimap and MarginMinimap.mailText then lines[#lines + 1] = MarginMinimap.mailText(waitN, waitW) end
+  local way = onWayLine(money)
+  if way then lines[#lines + 1] = way end
   if not (s and (s.at or s.mailAt)) then
-    local wn, ww = MarginMail and MarginMail.waiting and MarginMail.waiting()
-    if wn and wn > 0 and MarginMinimap and MarginMinimap.mailText then
-      setLines(t, { MarginMinimap.mailText(wn, ww), GREYC .. "Open the Auctions tab to check for undercuts.|r" })
-      t.note:SetText("")
-      return
-    end
-    setLines(t, {
-      "Nothing seen yet on this character.",
-      GREYC .. "Open the Auctions tab to check for undercuts.|r",
-      GREYC .. "Visit a mailbox to add up your sales.|r",
-    })
+    if #lines == 0 then lines[#lines + 1] = "Nothing seen yet on this character." end
+    lines[#lines + 1] = GREYC .. "Open the Auctions tab to check for undercuts.|r"
+    if #lines < 4 then lines[#lines + 1] = GREYC .. "Visit a mailbox to add up your sales.|r" end
+    setLines(t, lines)
     t.note:SetText("")
     return
   end
-  local lines = {}
+  if (s.mail or 0) > 0 then lines[#lines + 1] = GREENC .. "+" .. money(s.mail) .. "|r waiting in the mail"
+  elseif not way then
+    lines[#lines + 1] = (s.sold or 0) > 0 and (s.sold .. (s.sold == 1 and " sale" or " sales") .. " on the way to your mail")
+      or (GREYC .. "No sales waiting in the mail.|r")
+  end
   if s.at then
     if (s.listed or 0) == 0 then
       lines[#lines + 1] = "No auctions listed."
@@ -655,16 +693,12 @@ local function refreshAuctions(t)
       lines[#lines + 1] = s.listed .. " listed" .. under
     end
   end
-  local mail = (s.mail or 0) > 0 and (GREENC .. "+" .. money(s.mail) .. "|r waiting in the mail")
-    or ((s.sold or 0) > 0 and (s.sold .. (s.sold == 1 and " sale" or " sales") .. " on the way to your mail")) or nil
-  lines[#lines + 1] = mail or (GREYC .. "No sales waiting in the mail.|r")
-  local waitN, waitW = MarginMail and MarginMail.waiting and MarginMail.waiting()
-  if waitN and waitN > 0 and MarginMinimap and MarginMinimap.mailText then table.insert(lines, 1, MarginMinimap.mailText(waitN, waitW)) end
-  local seen = {}
-  if s.at then seen[#seen + 1] = "auction house " .. ago(s.at) end
-  if s.mailAt then seen[#seen + 1] = "mailbox " .. ago(s.mailAt) end
-  lines[#lines + 1] = GREYC .. "Seen at the " .. table.concat(seen, ", ") .. "|r"
-  if (s.under or 0) > 0 then lines[#lines + 1] = GREYC .. "Cancel and relist them on the Auctions tab.|r" end
+  if #lines < 4 then
+    local seen = {}
+    if s.at then seen[#seen + 1] = "auction house " .. ago(s.at) end
+    if s.mailAt then seen[#seen + 1] = "mailbox " .. ago(s.mailAt) end
+    lines[#lines + 1] = GREYC .. "Seen at the " .. table.concat(seen, ", ") .. "|r"
+  end
   setLines(t, lines)
   t.note:SetText("")
 end
