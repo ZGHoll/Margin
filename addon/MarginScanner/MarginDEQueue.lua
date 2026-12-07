@@ -468,7 +468,7 @@ local function placeBand(key, y)
   B.band:SetPoint("TOPLEFT", 1, y)
   B.band:SetPoint("TOPRIGHT", -1, y)
   B.band:Show() B.title:Show() B.note:Show()
-  return y - 24
+  return y - 27   -- the band, then 7 px of air before its first line
 end
 local function placeRow(r, y, l, v)
   r.l:ClearAllPoints() r.v:ClearAllPoints()
@@ -561,7 +561,7 @@ function Q.refresh()
   if #sold > 0 then
     B.title:SetText("BETTER SOLD \194\183 " .. #sold)
     B.note:SetText(S.grey .. "kept out of the queue|r")
-    y = placeBand("sold", y - 2)
+    y = placeBand("sold", y - 6)
     for i = 1, math.min(#sold, MAX_SOLD) do
       local e = sold[i]
       placeRow(win.soldRows[i], y, qualityText(e.quality, nameOf(e)),
@@ -573,14 +573,14 @@ function Q.refresh()
     B.band:Hide() B.title:Hide() B.note:Hide()
   end
   -- rules
-  y = placeBand("rules", y - 2)
+  y = placeBand("rules", y - 6)
   local quals = Q.qualities()
   local x = -PAD
   for i = #win.chips, 1, -1 do
     local c = win.chips[i]
     c:ClearAllPoints()
-    c:SetPoint("TOPRIGHT", x, y + 1)
-    x = x - 56
+    c:SetPoint("TOPRIGHT", x, y + 2)   -- level with "Qualities"
+    x = x - 58
     local on = quals[c.q]
     if c.SetBackdropBorderColor then
       if on then c:SetBackdropBorderColor(MarginUI.rgb("gold", 1)) else c:SetBackdropBorderColor(MarginUI.rgb("line", 1)) end
@@ -590,10 +590,10 @@ function Q.refresh()
   win.rulesLabel:ClearAllPoints()
   win.rulesLabel:SetPoint("TOPLEFT", PAD, y)
   win.rulesLabel:SetText("Qualities")
-  y = y - 20
+  y = y - 21
   y = placeText(win.rulesNote, y)
   -- this session
-  y = placeBand("session", y - 2)
+  y = placeBand("session", y - 6)
   local s = Q.session
   win.sessLine.l:ClearAllPoints() win.sessLine.v:ClearAllPoints()
   placeRow(win.sessLine, y, "Disenchanted " .. s.n .. (s.n == 1 and " item" or " items"),
@@ -607,11 +607,11 @@ function Q.refresh()
   win.sessMats:SetText(S.grey .. (#list > 0 and table.concat(list, " \194\183 ") or "What you get shows here.") .. "|r")
   y = placeText(win.sessMats, y)
   -- odds
-  y = placeBand("odds", y - 2)
+  y = placeBand("odds", y - 6)
   placeRow(win.oddsLine, y, "Results saved", Q.logCount() .. (Q.logCount() == 1 and " disenchant" or " disenchants"))
   y = y - 15
   y = placeText(win.oddsNote, y)
-  win:SetHeight(-y + 8)
+  win:SetHeight(-y + 10)
 end
 
 function Q.open()
