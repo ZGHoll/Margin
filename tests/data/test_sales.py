@@ -26,6 +26,12 @@ check("the cheapest bought out: a sale", u.count_sold(b, {"b": 20, "c": 20}) == 
 check("cheapest partly bought, a pricier one cancelled: only the buy counts",
       u.count_sold(b, {"a": 5, "b": 20}) == 15, u.count_sold(b, {"a": 5, "b": 20}))
 check("everything touched: all of it counts", u.count_sold(b, {"a": 10}) == 10 + 20 + 20)
+# gear (every listing a single piece, random suffixes share one ID): a pricier piece gone is still a sale
+g = {"m": [1, "LONG", 500], "t": [1, "LONG", 9000]}
+check("gear: pricier piece of another suffix gone counts as sold", u.count_sold(g, {"m": 1}) == 1, u.count_sold(g, {"m": 1}))
+# a listing priced exactly at the cheapest untouched one counts as a sale
+tie = {"a": [20, "LONG", 100], "b": [20, "LONG", 100]}
+check("tie at the cutoff counts as sold", u.count_sold(tie, {"a": 20}) == 20, u.count_sold(tie, {"a": 20}))
 
 tmp = pathlib.Path(tempfile.mkdtemp())
 u.SALES_STATE, u.SALES_FILE, u.SITE_DIR = tmp / "state.json", tmp / "sales.json", tmp / "site"

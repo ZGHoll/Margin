@@ -60,7 +60,26 @@ def page_for(src, name, title, desc):
             out = re.sub(r'(<meta ' + tag + r' content=")[^"]*(")', lambda m: m.group(1) + d + m.group(2), out, count=1)
     return out
 
+def stamp_recipes_version():
+    """Write the recipes' version into index.html (<meta name="recipes-v">), so the page can ask for recipes.json at
+    the same time as data.json instead of waiting for data.json to say which version to fetch."""
+    try:
+        v = json.loads((SITE / "data.json").read_text(encoding="utf-8")).get("recipes_v") or ""
+    except Exception:
+        v = ""
+    p = SITE / "index.html"
+    src = p.read_text(encoding="utf-8")
+    tag = f'<meta name="recipes-v" content="{html.escape(str(v), quote=True)}">'
+    if re.search(r'<meta name="recipes-v" content="[^"]*">', src):
+        src = re.sub(r'<meta name="recipes-v" content="[^"]*">', lambda m: tag, src, count=1)
+    else:
+        src = src.replace("</head>", tag + "\n</head>", 1)
+    p.write_text(src, encoding="utf-8")
+    return v
+
 def main():
+    v = stamp_recipes_version()
+    print(f"Recipes version in the page: {v or '(none)'}")
     src = (SITE / "index.html").read_text(encoding="utf-8")
     for name, (title, desc) in SECTIONS.items():
         (SITE / f"{name}.html").write_text(page_for(src, name, title, desc), encoding="utf-8")

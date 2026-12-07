@@ -666,6 +666,8 @@ frame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
   if event == "ADDON_LOADED" and arg1 == "MarginScanner" then
     setupDB()
   elseif event == "PLAYER_LOGIN" then
+    -- Debug messages last one session: a forgotten "/margin debug on" doesn't keep printing (or stay saved).
+    if MarginScannerDB then MarginScannerDB.debug = nil end
     maybeAutoScan()
     if MarginScannerDB and MarginScannerDB.welcomed ~= WELCOME_VERSION then
       C_Timer.After(5, function() pcall(showWelcome) end)
@@ -812,7 +814,7 @@ SlashCmdList.MARGINSCANNER = function(msg)
   elseif cmd == "debug" then
     setupDB()
     if rest == "on" or rest == "off" then MarginScannerDB.debug = rest == "on" or nil end
-    say("debug messages are " .. (MarginScannerDB.debug and "ON" or "OFF") .. ". (/margin debug on or /margin debug off)")
+    say("debug messages are " .. (MarginScannerDB.debug and "ON until you log out" or "OFF") .. ". (/margin debug on or /margin debug off)")
   elseif cmd == "trainer" then
     -- Prints what the open trainer window reports, to see why recipes are not recorded.
     if not GetNumTrainerServices then say("this game version has no trainer functions.") return end

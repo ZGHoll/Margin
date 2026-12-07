@@ -48,8 +48,8 @@ jobs:
       - name: Version the script links (a normal refresh then picks up new code, no Ctrl+F5)
         run: |
           v=$(git rev-parse --short HEAD)
-          sed -i -E "s#src=\"([a-z-]+)\.js\"#src=\"\1.js?v=$v\"#g; s#href=\"([a-z-]+)\.css\"#href=\"\1.css?v=$v\"#g" site/*.html
-          grep -hoE '(src|href)="[a-z-]*\.(js|css)\?v=[0-9a-f]*"' site/*.html
+          sed -i -E "s#src=\"(/?[a-z-]+)\.js\"#src=\"\1.js?v=$v\"#g; s#href=\"(/?[a-z-]+)\.css\"#href=\"\1.css?v=$v\"#g" site/*.html
+          grep -hoE '(src|href)="/?[a-z-]*\.(js|css)\?v=[0-9a-f]*"' site/*.html
 
       - uses: actions/configure-pages@v5
 

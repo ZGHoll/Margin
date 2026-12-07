@@ -15,6 +15,8 @@ const MAX_BYTES = 8 * 1024 * 1024;     // a full scan is about 1-2 MB
 const MIN_ITEMS = 500;                  // fewer than this is not a real scan
 const MAX_AGE_DAYS = 60;                // scans older than this are refused
 const RATE_LIMIT_SECONDS = 600;         // one code and one file per person every 10 minutes
+const SCAN_KEEP_DAYS = 30;               // stored scans expire after this (the hourly job has long since copied them)
+const OLD_DELETES = 5;                   // older scans (stored before they expired) removed per /pull, once copied
 const PULL_PAGE = 4;                     // uploads returned per /pull call (each is a whole file, about 1 MB)
 
 let extraOrigins = [];
@@ -166,7 +168,8 @@ async function handleUpload(request, env) {
     scanned: scan.scanned, build: scan.build, counts: { items: itemCount, skills: skillCount, nodes: scan.nodes, runs: scan.runs },
     raw: text,  // the hourly job reads the items and skill levels from this
   };
-  await env.SCANS.put(key, JSON.stringify(record));
+  // Kept 30 days: the hourly job copies each scan within the hour, so the store doesn't grow forever.
+  await env.SCANS.put(key, JSON.stringify(record), { expirationTtl: SCAN_KEEP_DAYS * 86400 });
   await env.SCANS.put("dup:" + digest, key, { expirationTtl: 90 * 86400 });
   await env.SCANS.put(rlKey, "1", { expirationTtl: RATE_LIMIT_SECONDS });
   return reply(request, 200, { ok: true, items: itemCount, skills: skillCount, nodes: scan.nodes, runs: scan.runs, scanned: scan.scanned, nameRejected });
@@ -230,15 +233,22 @@ async function handlePull(request, env) {
   const auth = request.headers.get("Authorization") || "";
   if (!env.PULL_KEY || auth !== "Bearer " + env.PULL_KEY) return reply(request, 401, { ok: false, error: "Not allowed." });
   const since = new URL(request.url).searchParams.get("since") || "";
-  const keys = [];
+  // Scans stored before they had an expiry are deleted a few per call, once copied (at or before "since") and
+  // over 30 days old. Deletes count as writes on the free plan, hence only a few at a time.
+  const cutoff = "scan:" + String(Date.now() - SCAN_KEEP_DAYS * 86400000).padStart(14, "0");
+  const keys = [], old = [];
   let cursor;
   do {
     const page = await env.SCANS.list({ prefix: "scan:", cursor });
-    for (const k of page.keys) if (k.name > since) keys.push(k.name);
+    for (const k of page.keys) {
+      if (k.name > since) keys.push(k.name);
+      else if (since && k.name < cutoff && !k.expiration) old.push(k.name);
+    }
     cursor = page.list_complete ? undefined : page.cursor;
   } while (cursor);
   keys.sort();
   const chosen = keys.slice(0, PULL_PAGE);
+  for (const k of old.slice(0, OLD_DELETES)) await env.SCANS.delete(k);
   // Stored scans are already JSON: join them as text instead of parsing (keeps the Worker well inside its time limit).
   const parts = [];
   for (const k of chosen) {
@@ -265,5 +275,44 @@ export default {
       return reply(request, 500, { ok: false, error: "Something went wrong on our side. Please try again later." });
     }
   },
+  // Every 30 minutes (Cloudflare cron, set by the deploy workflow): is the site's data fresh? GitHub's own watchdog
+  // only gets to run every 5-10 hours, so this one catches a stopped hourly update far sooner.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(watchdog(env).catch(() => {}));
+  },
 };
+
+// The watchdog. Data over 2 hours old: restart the update on GitHub (needs the GH_DISPATCH_TOKEN secret) and tell
+// the alerts channel (needs DISCORD_ALERT_WEBHOOK_URL). At most once per 45 minutes, remembered in SCANS.
+export async function watchdog(env, now = Date.now(), fetchFn = fetch) {
+  let updated = null;
+  try {
+    const r = await fetchFn("https://margintools.app/data.json?v=" + now, { cf: { cacheTtl: 0 } });
+    if (r.ok) updated = Date.parse((await r.json()).updated);
+  } catch (e) { /* unreadable: treated as stale */ }
+  const age = updated ? Math.round((now - updated) / 60000) : null;
+  if (age !== null && age <= 120) return { ok: true, age };
+  const last = Number(await env.SCANS.get("wd:last")) || 0;
+  if (now - last < 45 * 60000) return { ok: false, age, waiting: true };
+  await env.SCANS.put("wd:last", String(now), { expirationTtl: 86400 });
+  let restarted = false;
+  if (env.GH_DISPATCH_TOKEN) {
+    const repo = env.GH_REPO || "ZGHoll/Margin";
+    const r = await fetchFn(`https://api.github.com/repos/${repo}/actions/workflows/update.yml/dispatches`, {
+      method: "POST",
+      headers: { Authorization: "Bearer " + env.GH_DISPATCH_TOKEN, Accept: "application/vnd.github+json",
+        "User-Agent": "margin-watchdog", "Content-Type": "application/json" },
+      body: JSON.stringify({ ref: "main" }),
+    });
+    restarted = r.status === 204;
+  }
+  if (env.DISCORD_ALERT_WEBHOOK_URL) {
+    const what = age === null ? "couldn't be read" : `is ${age} min old`;
+    const act = restarted ? "Restarted the update." : env.GH_DISPATCH_TOKEN ? "Couldn't restart the update: check GitHub." : "Start the update on GitHub.";
+    await fetchFn(env.DISCORD_ALERT_WEBHOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: "Margin alerts", allowed_mentions: { parse: [] },
+        content: `Margin data ${what} (Cloudflare check). ${act}` }) });
+  }
+  return { ok: false, age, restarted };
+}
 

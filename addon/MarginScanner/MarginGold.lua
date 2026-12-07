@@ -949,7 +949,16 @@ end
 local function onOff(word) if word == "on" then return true elseif word == "off" then return false end end
 
 function MT.command(cmd, rest)
-  if cmd == "mapdump" then setup() MT.mapDump() return true end
+  if cmd == "mapdump" then
+    setup()
+    if rest == "clear" then   -- the grids are large: remove them once they've been sent
+      MarginScannerDB.mapdump = nil
+      say("map dump cleared from your saved data.")
+    else
+      MT.mapDump()
+    end
+    return true
+  end
   if cmd == "runs" then setup() MT.runsCommand(rest) return true end
   if cmd == "nodes" then
     setup()
@@ -1331,7 +1340,7 @@ end)
 -- /margin mapdump: records where each zone sits on its continent, and which zone each spot on the continent
 -- map belongs to (a 300 x 300 grid, read with the same function the world map uses for its zone highlights),
 -- so Margin can sort herb and ore spawn points into zones. Runs in small steps so the game doesn't freeze.
--- Saved in MarginScannerDB.mapdump; /reload, then send the file to Margin.
+-- Saved in MarginScannerDB.mapdump; /reload, then send the file to Margin. /margin mapdump clear removes it again.
 local DUMP_SIZE = 300
 local DUMP_PER_TICK = 2000
 
@@ -1386,7 +1395,7 @@ function MT.mapDump()
         ticker:Cancel()
         local n = 0
         for _ in pairs(out.zones) do n = n + 1 end
-        say(string.format("map dump finished: %d zones. Type /reload, then send Margin your MarginScanner.lua.", n))
+        say(string.format("map dump finished: %d zones. Type /reload, then send Margin your MarginScanner.lua (/margin mapdump clear removes it after).", n))
         return
       end
       local g = out.grids[cont]

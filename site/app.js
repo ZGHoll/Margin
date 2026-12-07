@@ -2540,6 +2540,30 @@
   // Long lists (Gathering's groups, Flips, Disenchant) show their first rows and a "Show all" button, so a phone
   // isn't 18,000 px tall. Opening one stays open while the page is open.
   var LIST_LIMIT = { gathering: 10, flips: 20, disenchant: 20 }, listOpen = {}, listBusy = false;
+  // Tab titles: the same as the section pages' own (tools/section_pages.py), so a link preview and the tab match.
+  // tests/site/test_titles.js checks the two stay the same.
+  var PAGE_TITLES = {
+    plan: "What to do with your next hour in WoW Forever | Margin",
+    crafting: "WoW Forever crafting profits | Margin",
+    gathering: "WoW Forever herb, ore, leather and cloth prices | Margin",
+    routes: "WoW Forever farm routes: herbs and ore by gold per hour | Margin",
+    flips: "WoW Forever auction house flips | Margin",
+    dungeons: "WoW Forever dungeon gold per hour | Margin",
+    disenchant: "WoW Forever: disenchant or sell? | Margin",
+    crates: "WoW Forever Waylaid crates: cheapest fill | Margin",
+    prices: "WoW Forever price history for every item | Margin"
+  };
+  // A list is remembered by the heading above it (not its position), so after a house or filter change the
+  // "Show all" you opened stays with that list and doesn't jump to another one.
+  function listTitle(wrap, i) {
+    for (var n = wrap.previousElementSibling, k = 0; n && k < 6; n = n.previousElementSibling, k++) {
+      var h = /^H[1-6]$/.test(n.tagName) ? n : n.querySelector && n.querySelector("h2, h3, h4, summary");
+      if (h && h.textContent.trim()) return h.textContent.trim().replace(/\s+/g, " ").slice(0, 80);
+    }
+    var sum = wrap.closest && wrap.closest("details");
+    if (sum && sum.querySelector("summary")) return sum.querySelector("summary").textContent.trim().slice(0, 80);
+    return "#" + i;
+  }
   function foldLongLists() {
     if (listBusy) return;
     listBusy = true;
@@ -2548,7 +2572,7 @@
         var box = document.getElementById("sec-" + sec);
         if (!box || box.hidden) return;
         Array.prototype.forEach.call(box.querySelectorAll(".tablewrap"), function (wrap, i) {
-          var key = sec + ":" + i, limit = LIST_LIMIT[sec];
+          var key = sec + ":" + listTitle(wrap, i), limit = LIST_LIMIT[sec];
           var rows = Array.prototype.filter.call(wrap.querySelectorAll("tbody > tr"), function (r) { return !/detail/.test(r.className); });
           var btn = wrap.nextElementSibling && wrap.nextElementSibling.classList.contains("showall") ? wrap.nextElementSibling : null;
           if (rows.length <= limit + 3 || listOpen[key]) {   // short lists (or opened ones) show everything
@@ -2631,8 +2655,7 @@
       box.textContent = "";
       if (!dj) { box.appendChild(note("Disenchant values fill in after the next hourly update. Check back soon.", "empty")); return; }
       var key = activeRuleset + ":" + s.house;
-      var houseInfo = data.houses.filter(function (h) { return String(h.id) === String(s.house); })[0] || {};
-      var cut = /blackwater|neutral|goblin/i.test(houseInfo.name || "") ? 0.15 : (data.ah_cut || 0.05);
+      var cut = houseCut(s.house);
       var res = disenchantRows(dj, key, cut, s.dSearch, s.dSkill);
       if (!res) { box.appendChild(note("No disenchant values for this auction house yet. They appear after the next hourly update.", "empty")); return; }
       var strip = el("div", null, "panel de-mats");
@@ -3457,8 +3480,7 @@
         return;
       }
       var key = activeRuleset + ":" + s.house;
-      var houseInfo = data.houses.filter(function (h) { return String(h.id) === String(s.house); })[0] || {};
-      var cut = /blackwater|neutral|goblin/i.test(houseInfo.name || "") ? 0.15 : (data.ah_cut || 0.05);
+      var cut = houseCut(s.house);
       var res = flipRows(flips, key, s.fMin, s.fSearch, cut, data.names);
       var when = new Date(flips.updated);
       var info = "Snapshot from " + agoText(Date.now() - when.getTime()) + " at " + houseName(s.house) + ". Cheap listings sell fast, so some may already be gone.";
@@ -3729,7 +3751,7 @@
     $("pickerDivider").hidden = collapsed && !crafting;
     if (!crafting) {
       var info = SECTION_INFO[activeSection];
-      document.title = "Margin - " + info.title;
+      document.title = PAGE_TITLES[activeSection] || ("Margin - " + info.title);
       $("title").textContent = info.title;
       $("heroText").textContent = info.text;
       if (activeSection === "routes") {
@@ -3753,7 +3775,7 @@
     }
     if (heroCraftHtml) $("heroText").innerHTML = heroCraftHtml;
 
-    document.title = "Margin - " + s.profession + " profits in WoW: Forever";
+    document.title = "WoW Forever " + s.profession + " profits | Margin";
     $("title").textContent = s.profession + " profits in WoW: Forever";
     $("profIcon").innerHTML = iconFor(s.profession);
     renderHint();
@@ -4203,13 +4225,23 @@
   applyTheme(startTheme);
 
   var iconsReady = loadIcons();   // icons fill in when they arrive; the page doesn't wait for them
+  // The page carries the recipes' version (written at publish), so recipes.json starts loading with data.json.
+  var earlyV = "", earlyRecipes = null;
+  try { earlyV = (document.querySelector('meta[name="recipes-v"]') || {}).content || ""; } catch (e) { /* ignore */ }
+  function getRecipes(v) {
+    return fetch("recipes.json?v=" + encodeURIComponent(v))
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status + " (recipes)"); return r.json(); });
+  }
+  if (earlyV) { earlyRecipes = getRecipes(earlyV); earlyRecipes.catch(function () { /* used (or retried) below */ }); }
   freshJson("data.json")
     .then(function (response) { if (!response.ok) throw new Error("HTTP " + response.status); return response.json(); })
     .then(function (json) {
       // the recipes live in recipes.json (they rarely change, so the browser keeps them between hourly updates)
       if (json && !json.professions && json.recipes_v) {
-        return fetch("recipes.json?v=" + encodeURIComponent(json.recipes_v))
-          .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status + " (recipes)"); return r.json(); })
+        var rp = earlyRecipes && earlyV === json.recipes_v
+          ? earlyRecipes.catch(function () { return getRecipes(json.recipes_v); })
+          : getRecipes(json.recipes_v);
+        return rp
           .then(function (rec) { json.professions = rec.professions || []; return json; });
       }
       return json;

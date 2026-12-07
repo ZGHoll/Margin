@@ -59,7 +59,7 @@
   .best { max-width: 1000px; margin: 16px auto 0 !important; padding: 8px 14px; text-align: center; font-size: 0.9rem; color: var(--body2) !important;
     border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .best[hidden] { display: none; }
-  .best .best-l { color: var(--gold); font-weight: 700; }
+  .best .best-l { color: var(--gold); font-weight: 700; display: block; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 4px; }
   .best a { color: var(--gold-hi); font-weight: 600; text-decoration: none; }
   .best a:hover, .best a:focus-visible { text-decoration: underline; outline: none; }
   .best .pos { font-weight: 700; }
@@ -124,7 +124,6 @@
   .trend-expensive { background: rgba(255, 123, 123, 0.16); color: var(--neg); }
   footer a { color: var(--gold-hi); }
 
-  summary.needhelp { color: var(--gold-hi); font-weight: 600; }
   .help-body { padding: 4px 2px 6px; max-width: 760px; }
   .help-body p { color: var(--body2); font-size: 0.9rem; margin: 6px 0; }
   .help-steps { color: var(--body2); font-size: 0.9rem; padding-left: 20px; }
@@ -154,7 +153,6 @@
   .notice { margin-top: 14px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--gold); background: rgba(var(--gold-rgb), 0.1); }
   .notice[hidden] { display: none; }
   .notice p { margin: 0 0 8px; font-size: 0.92rem; }
-  .notice .notice-sub { color: var(--muted); font-size: 0.84rem; }
   .notice .btnrow { margin-top: 6px; flex-wrap: wrap; }
   .navbtn.primary { background: linear-gradient(180deg, var(--gold-hi), var(--gold)); color: var(--on-gold); border-color: var(--gold); font-weight: 700; }
   :root[data-theme="light"] .navbtn.primary { color: #fffdf6; background: var(--gold); }
@@ -349,7 +347,6 @@
   .support { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); text-align: center; }
   .support p { text-align: left; }
   .support h2 { text-align: center; margin: 2px 0 10px; }
-  .thanks-card { display: flex; flex-direction: column; }
   .thanks { list-style: none; padding: 0 !important; margin: 10px 0 0; flex: 1; display: flex; flex-direction: column; gap: 8px; }
   .about-grid .thanks li { margin: 0; padding: 9px 12px; font-size: .92rem; color: var(--body2); border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.03); }
   .about-grid .thanks li.first { border-color: var(--gold-lo); background: rgba(var(--gold-rgb), 0.08); }
@@ -589,8 +586,11 @@
     .plan-row .field select { width: 100%; }
   }
   .plan-list { display: flex; flex-direction: column; gap: 10px; max-width: 760px; margin: 18px auto 0; }
-  .plan-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--panel); }
+  .plan-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--panel); position: relative; transition: border-color .15s, background .15s; }
   .plan-card.top { border-color: var(--gold); }
+  .plan-card .plan-go::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+  .plan-card:hover { border-color: var(--gold); }
+  .plan-card:active { background: rgba(var(--gold-rgb), 0.06); }
   .plan-head { display: flex; align-items: baseline; gap: 10px; }
   .plan-n { color: var(--gold); font-weight: 700; }
   .plan-t { flex: 1; font-weight: 600; min-width: 0; }
@@ -612,9 +612,9 @@
 .shop-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .shop-head h2 { margin: 0; font-size: 1.05rem; color: rgb(var(--gold-hi-rgb)); }
 .shop-x { font: inherit; font-size: 1.6rem; line-height: 1; color: var(--muted); background: none; border: 0; cursor: pointer; padding: 2px 8px; }
-.shop-drawer .stats { margin-top: 4px; }
+.shop-drawer .stats { margin-top: 4px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .shop-drawer .sub-h { margin: 14px 0 6px; }
-.padd { display: flex; align-items: center; gap: 8px; margin: 8px 0 14px; }
+.padd { display: flex; align-items: center; gap: 8px; margin: 8px 0 14px; flex-wrap: wrap; }
 .padd input.qty { width: 70px; }
 @media (max-width: 640px) {
   .shop-pill { right: 12px; bottom: 12px; }
@@ -622,7 +622,6 @@
 }
 .shop-drawer table { min-width: 0; width: 100%; }
 .shop-drawer .hide-sm { display: none; }
-.shop-drawer .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .shop-drawer .stats .stat { min-width: 0; }
 @media (max-width: 640px) { .shop-drawer .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .shop-pill[hidden], .shop-drawer[hidden] { display: none; }   /* display: inline-flex above would show it anyway */
@@ -674,7 +673,6 @@
 .gamecmd:hover, .gamecmd:focus-visible { border-color: var(--gold); color: var(--text); outline: none; }
 .gamecmd .gc-l { font-weight: 700; color: rgb(var(--gold-hi-rgb)); }
 .gamecmd code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.padd { flex-wrap: wrap; }
 /* Nothing may make the page wider than a phone screen: a few pixels too wide and tapping a box pans and zooms the page
    sideways, and it stays there. clip (not hidden) keeps the pinned section row working. */
 html, body { overflow-x: clip; }
@@ -689,7 +687,7 @@ html, body { overflow-x: clip; }
 /* The addon line sits inside the Best right now band (one top line, one bottom line), not floating under it */
 .best:has(+ .addon-line:not([hidden])) { border-bottom: 0; padding-bottom: 6px; }
 .addon-line a { color: var(--muted); text-decoration: none; }
-.addon-line a b { color: var(--gold-hi); font-weight: 600; }
+.addon-line a b { color: var(--gold-hi); font-weight: 600; white-space: nowrap; }
 .addon-line a:hover b { text-decoration: underline; }
 /* The auction house check: one line */
 .notice.house-line[hidden] { display: none; }
@@ -705,16 +703,11 @@ html, body { overflow-x: clip; }
 .hero.compact + #pickerDivider + .picker { margin-top: 18px; }
 
 /* Best right now: a small heading, then one row per pick */
-.best .best-l { display: block; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 4px; }
 .best .best-r { display: flex; align-items: baseline; gap: 10px; max-width: 520px; margin: 0 auto; padding: 3px 0; text-align: left; }
 .best .best-k { flex: none; width: 54px; font-size: .78rem; color: var(--muted); }
 .best .best-n { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .best .best-v { flex: none; text-align: right; }
 /* Plan: the whole card is the link (its "Open in ..." link stretches over the card) */
-.plan-card { position: relative; transition: border-color .15s, background .15s; }
-.plan-card .plan-go::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
-.plan-card:hover { border-color: var(--gold); }
-.plan-card:active { background: rgba(var(--gold-rgb), 0.06); }
 
 /* About, condensed: intro, tiles, folded explainers, one closing card */
 .about-flow { display: block; max-width: 860px; margin: 0 auto; }
@@ -762,7 +755,6 @@ html, body { overflow-x: clip; }
   .hero.compact .howlink { font-size: .82rem; padding: 6px 10px; flex: none; }
 }
 /* the Margin Tools line: the arrow stays with the name */
-.addon-line a b { white-space: nowrap; }
 /* Crafting tabs: all three fit on a phone */
 @media (max-width: 430px) { .tab { padding: 9px 9px; font-size: .84rem; } }
 /* Top crafts on phones: compact rows instead of tall cards */

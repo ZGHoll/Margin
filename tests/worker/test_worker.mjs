@@ -9,12 +9,13 @@ const tmp = join(mkdtempSync(join(tmpdir(), "mw-")), "worker.mjs");
 writeFileSync(tmp, readFileSync(join(here, "../../cloudflare/worker.js"), "utf8"));
 const worker = (await import(tmp)).default;
 
-const store = new Map();
+const store = new Map(), ttl = new Map();
 const env = { PULL_KEY: "test", SCANS: {
   get: async (k) => (store.has(k) ? store.get(k) : null),
-  put: async (k, v) => { store.set(k, v); },
-  list: async ({ prefix } = {}) => ({ keys: [...store.keys()].filter((k) => !prefix || k.startsWith(prefix)).map((name) => ({ name })), list_complete: true }),
-  delete: async (k) => { store.delete(k); },
+  put: async (k, v, o) => { store.set(k, v); if (o && o.expirationTtl) ttl.set(k, o.expirationTtl); else ttl.delete(k); },
+  list: async ({ prefix } = {}) => ({ keys: [...store.keys()].filter((k) => !prefix || k.startsWith(prefix))
+    .map((name) => (ttl.has(name) ? { name, expiration: 1 } : { name })), list_complete: true }),
+  delete: async (k) => { store.delete(k); ttl.delete(k); },
 } };
 
 let passed = 0, failed = 0;
@@ -68,5 +69,44 @@ check("error list needs the key", enot.status === 401);
 let limited = 0;
 for (let i = 0; i < 45; i++) if ((await err({ msg: "spam " + i }, "9.9.9.1")) === 429) limited++;
 check("one visitor's reports are capped per day", limited === 5, limited);
+// stored scans expire after 30 days; older ones stored without an expiry are removed a few at a time once copied
+const scanKeys = [...store.keys()].filter((k) => k.startsWith("scan:"));
+check("new scans are stored with an expiry", scanKeys.length > 0 && scanKeys.every((k) => ttl.get(k) === 30 * 86400), scanKeys.map((k) => ttl.get(k)));
+const oldKey = (i) => "scan:" + String(Date.now() - 40 * 86400000 - i).padStart(14, "0") + "-old" + i;
+for (let i = 0; i < 7; i++) store.set(oldKey(i), '{"key":"' + oldKey(i) + '"}');
+const newest = [...store.keys()].filter((k) => k.startsWith("scan:")).sort().pop();
+r = await worker.fetch(new Request("https://w.test/pull?since=" + encodeURIComponent(newest), { headers: { Authorization: "Bearer test" } }), env);
+check("pull still answers", r.status === 200 && (await r.json()).ok);
+const leftOld = [...store.keys()].filter((k) => k.includes("-old")).length;
+check("old copied scans removed, 5 per pull", leftOld === 2, leftOld);
+check("recent scans kept", scanKeys.every((k) => store.has(k)));
+r = await worker.fetch(new Request("https://w.test/pull?since=", { headers: { Authorization: "Bearer test" } }), env);
+check("nothing removed when nothing is copied yet", [...store.keys()].filter((k) => k.includes("-old")).length === 2);
+
+// watchdog (Cloudflare cron every 30 minutes)
+const { watchdog } = await import(tmp);
+const calls = [];
+const fakeFetch = (age) => async (url, opts) => {
+  calls.push({ url, opts });
+  if (String(url).includes("data.json")) return new Response(JSON.stringify({ updated: new Date(Date.UTC(2026, 11, 7, 12, 0) - age * 60000).toISOString() }));
+  if (String(url).includes("api.github.com")) return new Response(null, { status: 204 });
+  return new Response("ok");
+};
+const t = Date.UTC(2026, 11, 7, 12, 0);
+const wenv = { SCANS: env.SCANS, DISCORD_ALERT_WEBHOOK_URL: "https://hook.test/x", GH_DISPATCH_TOKEN: "t" };
+let w = await watchdog(wenv, t, fakeFetch(30));
+check("fresh data: nothing done", w.ok && calls.length === 1, JSON.stringify(w));
+calls.length = 0;
+w = await watchdog(wenv, t, fakeFetch(180));
+check("stale data: restarts the update", w.restarted === true && calls.some((c) => c.url.includes("update.yml/dispatches")), JSON.stringify(w));
+const ping = calls.find((c) => c.url === "https://hook.test/x");
+check("stale data: tells Discord, no pings", ping && /180 min old/.test(ping.opts.body) && JSON.parse(ping.opts.body).allowed_mentions.parse.length === 0, ping && ping.opts.body);
+calls.length = 0;
+w = await watchdog(wenv, t + 30 * 60000, fakeFetch(210));
+check("still stale 30 minutes later: waits (once per 45 minutes)", w.waiting === true && calls.length === 1, JSON.stringify(w));
+calls.length = 0;
+store.delete("wd:last");
+w = await watchdog({ SCANS: env.SCANS, DISCORD_ALERT_WEBHOOK_URL: "https://hook.test/x" }, t, fakeFetch(180));
+check("no GitHub token: only tells Discord", !w.restarted && !calls.some((c) => c.url.includes("github")) && calls.some((c) => c.url === "https://hook.test/x"));
 console.log(`test_worker.mjs: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

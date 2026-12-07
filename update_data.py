@@ -590,10 +590,48 @@ def pull_uploads(config):
     for path in sorted(UPLOADS_DIR.glob("scan_*.json")):
         scan = load_json(path)
         if isinstance(scan, dict) and isinstance(scan.get("items"), dict):
+            scan["_path"] = path
             scans.append(scan)
+    scans, pruned = prune_uploads(scans)
+    for scan in scans:
+        scan.pop("_path", None)
     if scans:
-        print(f"Uploads: {len(scans)} player scans stored ({new} new this run).")
+        print(f"Uploads: {len(scans)} player scans stored ({new} new this run" + (f", {pruned} old removed" if pruned else "") + ").")
     return scans
+
+
+UPLOAD_KEEP_DAYS = 45
+
+
+def prune_uploads(scans, now_ms=None):
+    """Old scans are removed from cache/uploads/, except each player's newest. Every upload carries the player's
+    running totals (nodes, runs, disenchants, errors) and the builders only read each player's newest file, so the
+    older ones add nothing after a while; keeping them made every hourly run slower. Returns (kept, removed)."""
+    now_ms = now_ms if now_ms is not None else int(time.time() * 1000)
+    cutoff = now_ms - UPLOAD_KEEP_DAYS * 86400000
+    newest = {}
+    for scan in scans:
+        who = scan.get("who") or scan.get("key")
+        if who not in newest or scan.get("key", "") > newest[who].get("key", ""):
+            newest[who] = scan
+    keep_ids = {id(s) for s in newest.values()}
+    kept, removed = [], 0
+    for scan in scans:
+        try:
+            at = int(str(scan.get("key", "")).split(":", 1)[1].split("-", 1)[0])
+        except (IndexError, ValueError):
+            at = now_ms
+        if at < cutoff and id(scan) not in keep_ids:
+            path = scan.get("_path")
+            try:
+                if path:
+                    Path(path).unlink()
+                removed += 1
+                continue
+            except OSError:
+                pass
+        kept.append(scan)
+    return kept, removed
 
 
 def crowd_data(scans, own_items, own_skills, min_agree):
@@ -1254,7 +1292,11 @@ def count_sold(before, now_qty):
     # Buyers take the cheapest first. So when an older listing is still there untouched, anything pricier that
     # vanished meanwhile was cancelled (relisted cheaper), not bought: it doesn't count. Without this, sellers who
     # cancel and relist made materials read about 1.5x their real sales. (Entries without a price count as before.)
-    untouched = [v[2] for aid, v in before.items() if len(v) > 2 and v[2] and now_qty.get(aid) == v[0]]
+    # Only for stackable goods (some listing has more than one): gear with random suffixes ("of the Monkey" vs "of
+    # the Tiger") shares one item ID, so a cheap untouched piece says nothing about a pricier one of another suffix.
+    # A listing priced exactly at the cutoff still counts as sold.
+    stackable = any(v and v[0] > 1 for v in before.values())
+    untouched = [v[2] for aid, v in before.items() if len(v) > 2 and v[2] and now_qty.get(aid) == v[0]] if stackable else []
     cutoff = min(untouched) if untouched else None
     sold = 0
     for aid, v in before.items():
@@ -2841,12 +2883,16 @@ def check_site_errors(config):
         told = int(seen.get(sig) or 0)
         if told == 0 or count >= told + 25:
             news.append(e)
-            seen[sig] = count
     print(f"Site error reports: {len(errors)} kinds in the last 30 days, {len(news)} to tell Discord about.")
+    # Only the ones actually posted are marked as told (8 per post); the rest go out next hour. Kinds no longer
+    # reported (the upload service keeps 30 days) are dropped from the list.
+    news = news[:8]
+    live = {str(e.get("sig") or "") for e in errors}
+    seen = {k: v for k, v in seen.items() if k in live}
     if news and hook:
         lines = []
-        for e in news[:8]:
-            where = (str(e.get("src") or "").rsplit("/", 1)[-1] or "page") + ":" + str(e.get("line") or 0)
+        for e in news:
+            where = error_place(e)
             device = "iPhone" if "iPhone" in str(e.get("ua")) else "Android" if "Android" in str(e.get("ua")) else "desktop"
             lines.append(f"- `{str(e.get('msg'))[:180]}` at {where} on {e.get('page') or '/'} ({e.get('count')}x, last on {device}, site {e.get('v') or '?'})")
         # allowed_mentions: report text comes from visitors' browsers, so it must never ping @everyone or anyone
@@ -2857,7 +2903,27 @@ def check_site_errors(config):
         except Exception as err:
             print(f"WARNING: could not post site errors to Discord: {err}", file=sys.stderr)
             return
+    if hook:
+        for e in news:
+            seen[str(e.get("sig"))] = int(e.get("count") or 1)
     save_json(seen_file, seen)
+
+
+def error_place(e, repo="ZGHoll/Margin"):
+    """Where a site error happened, as "app.js:812:14", taken from the stack when the browser gave no line, with a
+    link to that line in the site version that reported it."""
+    import re
+    src, line, col = str(e.get("src") or ""), int(e.get("line") or 0), int(e.get("col") or 0)
+    if not line:
+        m = re.search(r"/([a-z-]+\.js)(?:\?[^:\s)]*)?:(\d+):(\d+)", str(e.get("stack") or ""))
+        if m:
+            src, line, col = m.group(1), int(m.group(2)), int(m.group(3))
+    name = src.split("?")[0].rsplit("/", 1)[-1] or "page"
+    where = f"{name}:{line}" + (f":{col}" if col else "")
+    v = str(e.get("v") or "")
+    if line and name.endswith(".js") and re.fullmatch(r"[0-9a-f]{7,40}", v):
+        where = f"[{where}](<https://github.com/{repo}/blob/{v}/site/{name}#L{line}>)"
+    return where
 
 
 def maybe_post_discord(config, data):
@@ -3063,10 +3129,12 @@ def main():
         "upload_url": str((config.get("uploads") or {}).get("url") or "").rstrip("/"),
     }
     SITE_DIR.mkdir(exist_ok=True)
-    save_site_data(data)
-    # The upload page only needs these two, not the whole (large) data.json.
+    # The upload page only needs these two, not the whole (large) data.json. It has the names; data.json only
+    # carries the count (all the main page shows).
     save_json(SITE_DIR / "contributors.json", {"updated": data["updated"], "contributors": data["contributors"],
                                                "upload_url": data["upload_url"]})
+    data["contributors"] = {"players": (data["contributors"] or {}).get("players", 0)}
+    save_site_data(data)
     for rid, (rs_prices, rs_houses) in results.items():
         if rid == default_rs:
             continue

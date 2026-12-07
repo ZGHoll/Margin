@@ -1,10 +1,4 @@
-// What's new page: only applies the light/dark choice saved on the main page.
-(function () {
-  try {
-    var theme = localStorage.getItem("forever-theme");
-    if (theme === "light" || theme === "graphite") document.documentElement.setAttribute("data-theme", theme);
-  } catch (e) { /* ignore */ }
-})();
+// What's new page (the saved theme is applied by theme.js in the page head).
 
 // The latest four updates show; older ones fold under "Older updates" so the page stays short.
 (function () {

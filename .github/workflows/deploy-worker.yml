@@ -2,6 +2,8 @@ name: Update the upload service
 
 # Puts cloudflare/worker.js live on Cloudflare whenever it changes (or when started by hand from the Actions tab).
 # Only the code is replaced: the worker's storage (SCANS) and its PULL_KEY secret stay as they are on Cloudflare.
+# Also sets the worker's 30-minute watchdog schedule and copies DISCORD_ALERT_WEBHOOK_URL (and WATCHDOG_GH_TOKEN, a
+# GitHub token allowed to start workflows, if added) into the worker's secrets.
 # Needs the GitHub secrets CLOUDFLARE_API_TOKEN ("Edit Cloudflare Workers" token) and CLOUDFLARE_ACCOUNT_ID.
 # The worker's name comes from config.json uploads.url (https://NAME.<subdomain>.workers.dev).
 on:
@@ -49,6 +51,31 @@ jobs:
             -F "worker.js=@cloudflare/worker.js;type=application/javascript+module" -o /tmp/put.json \
             || { echo "ERROR: upload failed"; cat /tmp/put.json 2>/dev/null; exit 1; }
           python3 -c "import json,sys;r=json.load(open('/tmp/put.json'));print('Cloudflare:', 'ok' if r.get('success') else r.get('errors'));sys.exit(0 if r.get('success') else 1)"
+
+      - name: Watchdog every 30 minutes (schedule and its secrets)
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ALERT_HOOK: ${{ secrets.DISCORD_ALERT_WEBHOOK_URL }}
+          GH_DISPATCH: ${{ secrets.WATCHDOG_GH_TOKEN }}
+        run: |
+          set -e
+          URL=$(python3 -c "import json;print(json.load(open('config.json'))['uploads']['url'])")
+          NAME=$(echo "$URL" | sed -E 's#https?://([^.]+)\..*#\1#')
+          API="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/$NAME"
+          curl -sf -X PUT -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" \
+            "$API/schedules" --data '[{"cron":"*/30 * * * *"}]' -o /tmp/cron.json \
+            && echo "Schedule: every 30 minutes" || { echo "WARNING: couldn't set the schedule"; cat /tmp/cron.json 2>/dev/null; }
+          # Secrets go from GitHub's store straight to Cloudflare's; they are never printed.
+          put_secret() {
+            [ -n "$2" ] || { echo "$1: not set in GitHub, skipped"; return 0; }
+            python3 -c "import json,sys;print(json.dumps({'name':sys.argv[1],'text':sys.argv[2],'type':'secret_text'}))" "$1" "$2" > /tmp/s.json
+            curl -sf -X PUT -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" \
+              "$API/secrets" --data @/tmp/s.json -o /dev/null && echo "$1: set" || echo "WARNING: couldn't set $1"
+            rm -f /tmp/s.json
+          }
+          put_secret DISCORD_ALERT_WEBHOOK_URL "$ALERT_HOOK"
+          put_secret GH_DISPATCH_TOKEN "$GH_DISPATCH"
 
       - name: Check it answers
         run: |

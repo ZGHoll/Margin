@@ -21,23 +21,24 @@ const code = marginCode(113, [{ itemId: 14342, qty: 5 }, { itemId: null, qty: 1 
 check("site code format", code === "MARGIN1;house=113;make=14342x5;buy=14047x25,4291x5", code);
 check("only vendor materials: no code", marginCode(113, [], [{ id: 1, qty: 2, source: "vendor" }]) === null);
 
-// Upload codes (site/upload.js), only once the upload page has them
+// Upload codes (site/upload.js). A renamed function fails here instead of skipping its checks.
 const upSrc = fs.readFileSync(path.join(root, "site/upload.js"), "utf8");
-if (upSrc.includes("function codeToFile")) {
+for (const need of ["function codeToFile", "rememberHouse", "skills"]) check("upload.js still has " + need, upSrc.includes(need));
+{
   const codeToFile = new Function(grab("site/upload.js", "var NODE =", "function codeReady") + "; return codeToFile;")();
   const c = codeToFile("MARGINUP1;v=1.4.8;n=1411,52.1,70.2,2447,1800000000/2548,10.5,20.0,2770,1800000100/bad");
   check("upload code: good spots kept, bad dropped", c && c.count === 2, c && c.count);
   check("upload code: becomes a file the service reads", c && c.text.startsWith("MarginScannerDB = {") &&
     c.text.includes('["nodes"] = {\n"1411,52.1,70.2,2447,1800000000",\n'), c && c.text);
   check("not a code", codeToFile("hello") === null);
-  if (upSrc.includes("rememberHouse")) {
+  {
     const h = codeToFile("MARGINUP1;v=1.4.8;h=1:113;n=1411,52.1,70.2,2447,1800000000");
     check("upload code: carries the house", h && h.house && h.house.ruleset === "1" && h.house.house === "113", JSON.stringify(h && h.house));
     const only = codeToFile("MARGINUP1;v=1.4.8;h=1:113");
     check("upload code: house only, nothing to upload", only && only.text === null && only.house.house === "113");
     const er = codeToFile("MARGINUP1;v=1.5.0;h=1:113;e=2*1.5.0*1800000000*MarginShop.lua:9: oops~bad*x~1*1.5.0*1800000001*a\"b");
     check("upload code: errors read, junk dropped", er && er.errors === 1 && er.text.includes('["errors"] = {\n"2|1.5.0|1800000000|MarginShop.lua:9: oops",\n'), er && er.text);
-    if (upSrc.includes("skills")) {
+    {
       const sk = codeToFile("MARGINUP1;v=1.4.8;h=1:113;p=Tailoring:175,First Aid:225,<b>:1");
       check("upload code: professions read, junk ignored", sk && sk.skills && sk.skills.Tailoring === 175 && sk.skills["First Aid"] === 225 && Object.keys(sk.skills).length === 2, JSON.stringify(sk && sk.skills));
       const lg = codeToFile("MARGINUP1;v=1.7.5;l=1423-h,52.1,70.2,55.0,71.3,2,0/x\"],1,1/1423-m,1.0,2.0,3.0,4.0,0,3");

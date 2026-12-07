@@ -8,6 +8,7 @@ on:
   pull_request:
     paths: ["addon/**", "site/**", "tests/**", "cloudflare/**", "update_data.py", "data/**", "tools/**", "routes/**", ".github/workflows/tests.yml"]
   workflow_dispatch:
+  workflow_call:   # "Release Margin Scanner" runs these first and stops if any fail
 
 permissions:
   contents: read
@@ -26,17 +27,10 @@ jobs:
         run: sh tests/addon/run.sh
 
       - name: Site code checks
-        run: |
-          node tests/site/test_codes.js
-          node tests/site/test_best.js
+        run: for f in tests/site/test_*.js; do echo "== $f"; node "$f" || exit 1; done
 
       - name: Upload data checks
-        run: |
-          python3 tests/data/test_verified.py
-          python3 tests/data/test_sales.py
-          python3 tests/data/test_crates.py
-          python3 tests/data/test_price_history.py
-          python3 tests/data/test_route_legs.py
+        run: for f in tests/data/test_*.py; do echo "== $f"; python3 "$f" || exit 1; done
 
       - name: Upload service checks
-        run: node tests/worker/test_worker.mjs
+        run: for f in tests/worker/test_*.mjs; do echo "== $f"; node "$f" || exit 1; done
