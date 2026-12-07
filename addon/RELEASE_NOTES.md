@@ -1,3 +1,7 @@
+## Margin Tools 1.7.18
+
+- Cultivate herb sparkle: more reliable check that your druid knows Cultivate. If herbs still don't sparkle while it's ready, stand by a herb and type /margin sparkle debug, then send us a screenshot of the chat lines.
+
 ## Margin Tools 1.7.17
 
 - New: auction mail waiting. Forever's own mail icon can vanish a moment after auction mail arrives, so Margin keeps its own count: "2 auction mails waiting (1 won, 1 sold)" at the top of the Your auctions tile and in the minimap button's tooltip. Opening the mailbox sets it to what's really there.
