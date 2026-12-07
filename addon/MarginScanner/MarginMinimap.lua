@@ -113,11 +113,7 @@ function MM.mailText(n, w)
   return "|TInterface\\Minimap\\Tracking\\Mailbox:14:14|t " .. n .. (n == 1 and " auction mail waiting" or " auction mails waiting") ..
     (#parts > 0 and (" (" .. table.concat(parts, ", ") .. ")") or "")
 end
-function MM.mailBadge()
-  if not (button and button.mail) then return end
-  local n = MarginMail and MarginMail.waiting and MarginMail.waiting() or 0
-  if n > 0 then button.mail:Show() else button.mail:Hide() end
-end
+function MM.mailBadge() end   -- (no envelope on the button: the count is on the home screen and in the tooltip)
 
 function MM.refresh()
   local d = db()
