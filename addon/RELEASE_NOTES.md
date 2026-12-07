@@ -1,3 +1,7 @@
+## Margin Tools 1.7.14
+
+- Time to finish goes away a few seconds after a craft stops, however it stopped (window closed, moved, bags full). Before, it could stay on screen counting down.
+
 ## Margin Tools 1.7.13
 
 - New: the disenchant queue (`/margin de`, or the Disenchant button on the home screen). Everything in your bags worth disenchanting, most valuable first. Set a key once (Set a key binding under the button), then press it to disenchant the next item, again and again. Items worth more on the auction house or at a vendor stay out of the queue; pick the qualities to include, Skip or Never any item, and equipment sets are left alone. This session's totals show every dust, essence and shard you got, and it opens by itself after you disenchant something by hand when there's more to do. Your disenchant results go up with your upload code, to check Forever's odds.
