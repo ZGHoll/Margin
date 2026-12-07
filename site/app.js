@@ -3967,7 +3967,9 @@
     });
     var cls = String(st.myClass || "").toUpperCase();
     $("meAv").textContent = cls ? cls.charAt(0) : "\u2713";
-    $("meAv").style.borderColor = $("meAv").style.color = CLASS_COLORS[cls] || "";
+    // your class colour once a code has carried it (Margin Tools 1.7.16+); until then a green tick: synced
+    $("meAv").style.borderColor = $("meAv").style.color = CLASS_COLORS[cls] || "var(--pos)";
+    $("meAv").title = cls ? cls.charAt(0) + cls.slice(1).toLowerCase() + " \u00b7 synced" : "Synced from Margin Tools";
     var m = $("meMenu");
     m.textContent = "";
     m.appendChild(el("div", "Synced from Margin Tools", "me-h"));
