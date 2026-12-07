@@ -3004,24 +3004,75 @@
     out.sort(function (a, b) { return b.gold - a.gold; });
     return out.slice(0, n || 10);
   }
+  // Market, before you pick an item: the most traded items here (left) and what's moving (right), so the page
+  // shows the market at a glance like the other tabs.
   function renderTopTraded(s) {
     var box = $("pTop");
     box.textContent = "";
+    box.className = "";
     if (pricesItem) return;
-    var top = topTraded(s, 10);
+    var top = topTraded(s, 20);
     if (!top.length) return;
-    box.className = "ptop";
-    box.appendChild(el("p", "Most traded at " + houseName(s.house) + ", by gold a day", "ptop-h"));
-    var list = el("div", null, "ptop-list");
-    top.forEach(function (t) {
+    box.className = "mkt-grid";
+    var main = el("div", null, "mkt-main");
+    main.appendChild(el("h2", "Most traded at " + houseName(s.house), "group-h"));
+    var list = el("div", null, "plan-list mkt-list");
+    top.forEach(function (t, i) {
       var name = data.names[t.id] || (histNames && histNames[t.id] && histNames[t.id][0]) || ("Item " + t.id);
       var q = histNames && histNames[t.id] ? histNames[t.id][1] : qualityOf(Number(t.id));
-      var b = button("", "ptop-item", function () { pricesItem = t.id; $("pSearch").value = name; render(); });
-      b.appendChild(el("span", name, "nm q" + Math.max(0, Math.min(5, q))));
-      b.appendChild(el("small", "~" + formatCount(t.sold) + " a day · " + formatGold(t.price)));
-      list.appendChild(b);
+      var row = el("a", null, "plan-row");
+      row.href = "#";
+      row.addEventListener("click", function (e) { e.preventDefault(); pricesItem = t.id; $("pSearch").value = name; render(); window.scrollTo(0, 0); });
+      row.appendChild(el("span", String(i + 1), "plan-n"));
+      var mid = el("span", null, "plan-mid");
+      mid.appendChild(el("span", name, "plan-t q" + Math.max(0, Math.min(5, q))));
+      mid.appendChild(el("span", "~" + formatCount(t.sold) + " sold a day \u00b7 " + formatGold(t.price) + " each", "plan-s"));
+      row.appendChild(mid);
+      var g = t.gold;
+      row.appendChild(el("span", "~" + (g >= 1000 ? (Math.round(g / 100) / 10).toLocaleString("en-US") + "k" : Math.round(g).toLocaleString("en-US")) + "g a day", "plan-v mkt-v"));
+      row.appendChild(el("span", "\u203a", "plan-ch"));
+      list.appendChild(row);
     });
-    box.appendChild(list);
+    main.appendChild(list);
+    box.appendChild(main);
+    var side = el("aside", null, "plan-side mkt-side");
+    box.appendChild(side);
+    loadFlips().then(function (flips) {
+      var mv = flips && flips.movers && flips.movers[activeRuleset + ":" + s.house];
+      if (!mv || pricesItem) return;
+      function card(title, rows, up) {
+        if (!rows.length) return;
+        var c = el("div", null, "side-card");
+        c.appendChild(el("div", title, "side-l"));
+        rows.slice(0, 6).forEach(function (r) {
+          var it = moverItem(flips, r[0]);
+          var pct = Math.round((r[2] / r[1] - 1) * 100);
+          var line = el("a", null, "mkt-mv");
+          line.href = "#";
+          line.addEventListener("click", function (e) { e.preventDefault(); pricesItem = String(it.id); $("pSearch").value = it.name; render(); window.scrollTo(0, 0); });
+          line.appendChild(el("span", it.name, "nm q" + Math.max(0, Math.min(5, it.quality))));
+          line.appendChild(el("span", (pct > 0 ? "\u25b2 +" : "\u25bc ") + pct + "%", pct > 0 ? "pos" : "neg"));
+          c.appendChild(line);
+        });
+        var more = el("a", "All movers in Flips \u203a", "side-get");
+        more.href = "#s=flips";
+        more.addEventListener("click", function (e) { e.preventDefault(); openSection("flips"); });
+        c.appendChild(more);
+        side.appendChild(c);
+      }
+      card("Up today", mv.up || [], true);
+      card("Down today", mv.down || [], false);
+      if ((mv.out || []).length) {
+        var c = el("div", null, "side-card");
+        c.appendChild(el("div", "Out of stock", "side-l"));
+        c.appendChild(el("p", mv.out.length + (mv.out.length === 1 ? " item usually listed here has" : " items usually listed here have") + " none up right now. If you have some, you set the price."));
+        var go = el("a", "See them in Flips \u203a", "side-get");
+        go.href = "#s=flips";
+        go.addEventListener("click", function (e) { e.preventDefault(); openSection("flips"); });
+        c.appendChild(go);
+        side.appendChild(c);
+      }
+    });
   }
 
   // ---- Search everything (the box under the sections): items (price history), recipes, farm routes, dungeons and
