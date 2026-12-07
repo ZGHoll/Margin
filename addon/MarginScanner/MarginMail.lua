@@ -74,90 +74,120 @@ local function freeSlots()
   return n
 end
 
--- Collect all: newest index first so the list doesn't shift under us; one mail per step.
-local run = nil   -- { gold = collected copper, mails = n }
-local step   -- (below)
+-- Collect all, the way the game's own Open All works: from the bottom of the list up (so taking one doesn't move the
+-- ones still to come), one mail every GAP seconds, without waiting for the server to confirm each. When a pass is
+-- done it waits a moment and looks again: anything still there gets one more try, then is left alone (a unique item
+-- you already carry, or bags full). What was collected is worked out at the end by comparing the inbox before and
+-- after, so a slow server can never make a mail count twice.
+local run = nil
+local GAP = 0.15     -- between mails (the game's Open All uses the same)
+local SETTLE = 0.6   -- after a pass, before looking again
+local TRIES = 2
+local pass   -- (below)
 function MM.collecting() return run ~= nil end
+local function sigOf(i)
+  local _, _, sender, subject, money, _, _, items = GetInboxHeaderInfo(i)
+  return tostring(sender) .. "|" .. tostring(subject) .. "|" .. tostring(money or 0) .. "|" .. tostring(items or 0)
+end
+-- Auction mail still holding gold or items: sig -> { n = how many, kind, money }
+local function snapshot()
+  local t = {}
+  for i = 1, (GetInboxNumItems() or 0) do
+    local kind, money, items = MM.kind(i)
+    if kind and ((money or 0) > 0 or (items or 0) > 0) then
+      local sg = sigOf(i)
+      local e = t[sg] or { n = 0, kind = kind, money = money or 0 }
+      e.n = e.n + 1
+      t[sg] = e
+    end
+  end
+  return t
+end
+local function tally(r)
+  local now = snapshot()
+  local mails, gold = 0, 0
+  for sg, e in pairs(r.before) do
+    local gone = e.n - ((now[sg] and now[sg].n) or 0)
+    if gone > 0 then
+      mails = mails + gone
+      if e.kind == "sold" then gold = gold + gone * e.money end
+    end
+  end
+  return mails, gold
+end
+MM.tally = function() return run and tally(run) end
 local function finish(reason)
   if not run then return end
   local r = run
   run = nil
-  if r.mails > 0 then
-    say("collected " .. r.mails .. (r.mails == 1 and " auction mail" or " auction mails") ..
-      (r.gold > 0 and (", " .. GREENC .. "+" .. coins(r.gold) .. "|r from sales") or "") .. "." .. (reason or ""))
+  local mails, gold = tally(r)
+  if mails > 0 then
+    say("collected " .. mails .. (mails == 1 and " auction mail" or " auction mails") ..
+      (gold > 0 and (", " .. GREENC .. "+" .. coins(gold) .. "|r from sales") or "") .. "." .. (reason or ""))
   elseif reason then
     say(reason:gsub("^ ", ""))
   end
   MM.refresh()
 end
--- One mail at a time, and the next only once the game shows the last one was taken (MAIL_INBOX_UPDATE): a fixed
--- pause could take the same mail twice on a slow server and count its gold twice. A mail that won't come out
--- (bags full, a unique item you already carry) is skipped after two tries, not retried over and over.
-local WAIT = 2.5   -- seconds to wait for the server before trying a mail again
-local POLL = 0.1   -- how often to look whether it came out
-local function sigOf(i)
-  local _, _, sender, subject, money, _, _, items = GetInboxHeaderInfo(i)
-  return tostring(sender) .. "|" .. tostring(subject) .. "|" .. tostring(money or 0) .. "|" .. tostring(items or 0)
+local function later(secs, fn)
+  if C_Timer and C_Timer.After then C_Timer.After(secs, fn) else fn() end
 end
-local function take(i, kind, money, items)
-  run.pending = { i = i, sig = sigOf(i), kind = kind, money = money or 0, at = GetTime and GetTime() or 0,
-                  tries = (run.pending and run.pending.sig == sigOf(i)) and (run.pending.tries + 1) or 1 }
-  if (money or 0) > 0 and TakeInboxMoney then TakeInboxMoney(i) elseif AutoLootMailItem then AutoLootMailItem(i) end
-  MM.refresh()
-  if not (C_Timer and C_Timer.After) then return end
-  -- Look again every tenth of a second (one mail's header, very cheap), like the game's own Open All: the server's
-  -- update event alone can come late on Forever, which left each mail waiting out the full 2.5 seconds.
-  run.poll = (run.poll or 0) + 1
-  local me = run.poll
-  local function poll()
-    if not (run and run.pending and run.poll == me) then return end
-    step()
-    if run and run.pending and run.poll == me then C_Timer.After(POLL, poll) end
-  end
-  C_Timer.After(POLL, poll)
-end
-step = function()
-  if not run then return end
+-- One pass: take each auction mail from index i down to 1, one per GAP.
+local function walk(me, i)
+  if not (run and run.id == me) then return end
   if not (MailFrame and MailFrame:IsShown()) then finish() return end
-  run.steps = (run.steps or 0) + 1
-  if run.steps > (run.limit or 60) then finish(" The mailbox stopped answering: click Collect all again in a moment.") return end
-  local p = run.pending
-  if p then
-    local n = GetInboxNumItems() or 0
-    local still = p.i <= n and sigOf(p.i) == p.sig
-    if not still then   -- taken
-      run.mails = run.mails + 1
-      if p.kind == "sold" then run.gold = run.gold + p.money end
-      run.pending = nil
-    elseif (GetTime and GetTime() or 0) - p.at < WAIT then
-      return   -- still waiting for the server
-    elseif p.tries >= 2 then
-      run.skip[p.sig] = true   -- won't come out: leave it
-      run.pending = nil
-    else
-      take(p.i, p.kind, p.money)   -- once more
-      return
-    end
-  end
-  for i = (GetInboxNumItems() or 0), 1, -1 do
+  while i >= 1 do
     local kind, money, items = MM.kind(i)
-    if kind and ((money or 0) > 0 or (items or 0) > 0) and not run.skip[sigOf(i)] then
-      if (money or 0) == 0 and (items or 0) > 0 and freeSlots() == 0 then
-        run.skip[sigOf(i)] = true
-        run.full = true
-      else
-        take(i, kind, money, items)
-        return
+    if kind and ((money or 0) > 0 or (items or 0) > 0) then
+      local sg = sigOf(i)
+      local tries = run.tries[sg] or 0
+      if tries < TRIES and not run.skip[sg] then
+        if (money or 0) == 0 and (items or 0) > 0 and freeSlots() == 0 then
+          run.skip[sg], run.full = true, true
+        else
+          run.tries[sg] = tries + 1
+          run.taken = run.taken + 1
+          if (money or 0) > 0 and TakeInboxMoney then TakeInboxMoney(i)
+          elseif AutoLootMailItem then AutoLootMailItem(i) end
+          MM.refresh()
+          local nexti = i - 1
+          later(GAP, function() walk(me, nexti) end)
+          return
+        end
       end
     end
+    i = i - 1
   end
-  finish(run.full and " Some items stayed in the mail: your bags are full." or
-    (next(run.skip) and " Some mail couldn't be taken (a unique item you already carry?)." or nil))
+  -- pass done: give the server a moment, then look again
+  later(SETTLE, function() if run and run.id == me then pass() end end)
+end
+pass = function()
+  if not run then return end
+  if not (MailFrame and MailFrame:IsShown()) then finish() return end
+  run.passes = run.passes + 1
+  -- mail that arrived since the start counts too (the inbox shows more as older mail is taken)
+  for sg, e in pairs(snapshot()) do
+    local b = run.before[sg]
+    if not b then run.before[sg] = e elseif e.n > b.n then b.n = e.n end
+  end
+  local left = false
+  for sg in pairs(snapshot()) do
+    if not run.skip[sg] and (run.tries[sg] or 0) < TRIES then left = true break end
+  end
+  if not left or run.passes > 20 then
+    local stuck = false
+    for sg in pairs(snapshot()) do if not run.skip[sg] then stuck = true end end
+    finish(run.full and " Some items stayed in the mail: your bags are full." or
+      ((stuck or next(run.skip)) and " Some mail couldn't be taken (a unique item you already carry?)." or nil))
+    return
+  end
+  run.id = run.id + 1
+  walk(run.id, GetInboxNumItems() or 0)
 end
 function MM.collect()
   if run then return end
-  run = { gold = 0, mails = 0, skip = {}, limit = MM.summary().total * 6 + 20 }
-  step()
+  run = { before = snapshot(), tries = {}, skip = {}, taken = 0, passes = 0, id = 0 }
+  pass()
 end
 
 -- ---------------------------------------------------------------- the bar
@@ -239,7 +269,7 @@ function MM.refresh()
   if s.sold > 0 then parts[#parts + 1] = s.sold .. " sold " .. GREENC .. "+" .. coins(s.gold) .. "|r" end
   if s.bought > 0 then parts[#parts + 1] = s.bought .. " bought" end
   if s.returned > 0 then parts[#parts + 1] = s.returned .. " back from the auction house" end
-  if run then parts = { GREYC .. "Collecting... " .. run.mails .. " done|r" } end
+  if run then parts = { GREYC .. "Collecting... " .. run.taken .. " taken|r" } end
   set(b.text, #parts > 0 and table.concat(parts, GREYC .. " \194\183 |r") or (GREYC .. "All collected.|r"))
   if b.go.SetLabel then b.go:SetLabel(run and "Collecting" or "Collect all") end
   placeBar(b)   -- every time: the mailbox can move, and its window only has a place once it's drawn
@@ -251,7 +281,6 @@ local ev = CreateFrame("Frame")
 for _, e in ipairs({ "MAIL_SHOW", "MAIL_INBOX_UPDATE", "MAIL_CLOSED" }) do pcall(ev.RegisterEvent, ev, e) end
 ev:SetScript("OnEvent", function(_, event)
   if event == "MAIL_CLOSED" then if run then finish() end if bar then bar:Hide() end return end
-  if event == "MAIL_INBOX_UPDATE" and run and run.pending then step() end   -- the last mail came out: next one
   if MarginUI then MarginUI.timed("mailbox bar", MM.refresh) else MM.refresh() end
 end)
 

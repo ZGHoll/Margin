@@ -126,45 +126,43 @@ local fs2 = MarginMail.summary()
 check("outbid refund isn't a sale; won is bought", fs2.sold == 1 and fs2.gold == 1980 and fs2.returned == 1 and fs2.bought == 1,
   fs2.sold .. "/" .. fs2.gold .. "/" .. fs2.returned .. "/" .. fs2.bought)
 
--- a slow server: the mail only goes once the game says so; its gold is counted once
+-- Collect all works like the game's Open All: one mail every 0.15 s without waiting for the server to answer each
 local realAfter = C_Timer.After
-local later = {}
-C_Timer.After = function(_, f) later[#later + 1] = f end
-MAIL = { { sender = "Horde Auction House", subject = "Auction successful: Runecloth (4)", money = 1980, items = 0 } }
-local taken = 0
-TakeInboxMoney = function() taken = taken + 1 end   -- the server hasn't answered yet
+local queue = {}
+C_Timer.After = function(d, f) queue[#queue + 1] = { d = d, f = f } end
+local function runQueue(maxDelay)   -- runs queued steps with a delay up to maxDelay (and what they queue)
+  local i = 1
+  while queue[i] do
+    local q = queue[i]
+    if q.d <= maxDelay then table.remove(queue, i) GT = GT + q.d q.f() else i = i + 1 end
+  end
+end
+MAIL = { { sender = "Horde Auction House", subject = "Auction successful: Runecloth (4)", money = 1980, items = 0 },
+  { sender = "Horde Auction House", subject = "Auction successful: Silk Cloth (2)", money = 500, items = 0 },
+  { sender = "Horde Auction House", subject = "Auction won: Mooncloth", money = 0, items = 1 } }
+local taken, pending = 0, {}
+C_Container.GetContainerNumFreeSlots = function() return 10, 0 end
+TakeInboxMoney = function(i) taken = taken + 1 pending[#pending + 1] = MAIL[i] end   -- the server hasn't answered yet
+AutoLootMailItem = TakeInboxMoney
 CHAT = {}
 MarginMail.collect()
-GT = GT + 1 fireAll("MAIL_INBOX_UPDATE")             -- an update that isn't the answer yet
-check("doesn't take the same mail again while waiting", taken == 1, taken)
-table.remove(MAIL, 1)                               -- the server answers
-GT = GT + 1 fireAll("MAIL_INBOX_UPDATE")
+runQueue(0.2)
+check("all three taken one after another, no waiting for the server", taken == 3, taken)
+check("not done yet: looks again once the server catches up", MarginMail.collecting())
+MAIL = {}                                            -- the server answers
+runQueue(1)
 local line = tostring(CHAT[#CHAT])
-check("gold counted once", line:find("collected 1 auction mail") ~= nil and line:find("19") ~= nil, line)
-
--- the update event comes late (Forever): a quick look a tenth of a second later moves on without it
-MAIL = { { sender = "Horde Auction House", subject = "Auction successful: Runecloth (4)", money = 1980, items = 0 },
-  { sender = "Horde Auction House", subject = "Auction successful: Silk Cloth (2)", money = 500, items = 0 } }
-local quick = {}
-C_Timer.After = function(d, fn) if d <= 0.2 then quick[#quick + 1] = fn end end   -- only short waits run
-taken = 0
-TakeInboxMoney = function(i) taken = taken + 1 table.remove(MAIL, i) end   -- comes out, but no event
-MarginMail.collect()
-check("first mail taken", taken == 1, taken)
-GT = GT + 0.1
-local f = table.remove(quick, 1)
-while f do f() f = table.remove(quick, 1) end
-C_Timer.After = function(_, fn) later[#later + 1] = fn end
-check("no event needed: both taken quickly", taken == 2 and #MAIL == 0 and not MarginMail.collecting(), taken)
+check("each mail counted once, gold once", line:find("collected 3 auction mails") ~= nil and line:find("24") ~= nil, line)
+check("and the run ends", not MarginMail.collecting())
 -- a mail that won't come out (a unique item you already carry): two tries, then left alone
 MAIL = { { sender = "Horde Auction House", subject = "Auction won: Unique Thing", money = 0, items = 1 } }
 local loots = 0
 C_Container.GetContainerNumFreeSlots = function() return 10, 0 end
 AutoLootMailItem = function() loots = loots + 1 end   -- refused every time
-later = {}
+CHAT, queue = {}, {}
 MarginMail.collect()
-for _ = 1, 6 do GT = GT + 3 local f = table.remove(later, 1) if f then f() end end
+runQueue(1)
 check("stuck mail: tried twice, then skipped", loots == 2, loots)
-check("and the run ends", not MarginMail.collecting())
+check("the run ends with a note", not MarginMail.collecting() and tostring(CHAT[#CHAT]):find("couldn't be taken") ~= nil, CHAT[#CHAT])
 C_Timer.After = realAfter
 done()
