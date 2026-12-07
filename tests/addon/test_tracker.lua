@@ -32,7 +32,17 @@ check("gold earned = raw gold + items", w.total == 10600 + each * 3 + 80, w.tota
 check("raw gold row named as agreed", tostring(W.raw.l.text):find("Raw gold looted") ~= nil, W.raw.l.text)
 local list, total = MarginRun.bosses()
 check("all six bosses listed, two killed", total == 6 and list[1].killed and list[2].killed and not list[3].killed)
-check("greys folded into one row", tostring(W.itemRows[2] and W.itemRows[2].l.text):find("Grey items") ~= nil)
+check("greys folded into one row, ranked by value", tostring(W.itemRows[2] and W.itemRows[2].l.text):find("Grey items") ~= nil)
+-- lots of greys: their line moves up; the leftover "N more" are the cheapest
+d.run.items[3300] = 400            -- 160s of greys
+for _, id in ipairs({ 2770, 2840, 2318, 6303, 3358 }) do d.run.items[id] = 1 end
+MarginRun.refresh()
+check("greys worth the most: listed first", tostring(W.itemRows[1].l.text):find("Grey items") ~= nil, W.itemRows[1].l.text)
+check("then N more for the rest", tostring(W.itemRows[5].l.text):find("more") ~= nil, W.itemRows[5].l.text)
+d.run.items[3300] = 2
+for _, id in ipairs({ 2770, 2840, 2318, 6303, 3358 }) do d.run.items[id] = nil end
+MarginRun.refresh()
+check("back to normal", tostring(W.itemRows[2] and W.itemRows[2].l.text):find("Grey items") ~= nil)
 check("killed bosses use the game's check texture", tostring(W.bossRows[1].l.text):find("ReadyCheck%-Ready") ~= nil, W.bossRows[1].l.text)
 -- its own size: the corner grip changes only this window
 local before = MarginGold.scale()

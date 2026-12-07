@@ -343,24 +343,30 @@ function MR.refresh()
   y = y - 4
   rule(win.mid, y)
   y = y - 6
+  -- Most valuable first, with all your greys as one line ranked by their total; anything past the top few is
+  -- summed as "N more" (always the cheapest ones).
+  local list = {}
+  for _, it in ipairs(w.items) do list[#list + 1] = it end
+  if w.greyQty > 0 then list[#list + 1] = { grey = true, qty = w.greyQty, value = w.greys, vendor = true } end
+  table.sort(list, function(a, b) return a.value > b.value end)
   local shown = 0
-  for i = 1, math.min(MAX_ITEMS, #w.items) do
-    local it = w.items[i]
+  local cap = #list > MAX_ITEMS + 1 and MAX_ITEMS or #list   -- no "1 more": show it instead
+  for i = 1, cap do
+    local it = list[i]
     local xr = win.itemRows[i] or row(win)
     win.itemRows[i] = xr
-    place(xr, y, itemIcon(it.id) .. itemName(it.id) .. (it.qty > 1 and (S.grey .. " \195\151" .. it.qty .. "|r") or ""),
+    local name = it.grey and ("|cff9d9d9dGrey items|r") or (itemIcon(it.id) .. itemName(it.id))
+    place(xr, y, name .. (it.qty > 1 and (S.grey .. " \195\151" .. it.qty .. "|r") or ""),
       coins(it.value) .. (it.vendor and (S.grey .. " vendor|r") or ""))
     y = y - 14
     shown = i
   end
-  local rest = #w.items - shown
-  if w.greyQty > 0 or rest > 0 then
+  if #list > shown then
     local xr = win.itemRows[shown + 1] or row(win)
     win.itemRows[shown + 1] = xr
-    local other = w.greys
-    for i = shown + 1, #w.items do other = other + w.items[i].value end
-    local label = rest > 0 and (rest + (w.greyQty > 0 and 1 or 0)) .. " more" or ("|cff9d9d9dGrey items|r" .. S.grey .. " \195\151" .. w.greyQty .. "|r")
-    place(xr, y, rest > 0 and (S.grey .. label .. "|r") or label, coins(other))
+    local other = 0
+    for i = shown + 1, #list do other = other + list[i].value end
+    place(xr, y, S.grey .. (#list - shown) .. " more|r", coins(other))
     y = y - 14
   end
   if shown == 0 and w.greyQty == 0 then
