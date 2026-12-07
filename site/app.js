@@ -3199,7 +3199,8 @@
         if (n < 1) return;
         out.push({ kind: "craft", title: "Craft and sell: " + r.name + " ×" + n, value: r.profit * n * 10000, per: "",
           sub: prof + " " + (r.skill || "") + " · +" + formatGold(r.profit) + " each · about " + formatCount(sd.avg) + " sell a day there",
-          go: "Open in Crafting", href: "#p=" + encodeURIComponent(prof) + "&r=" + activeRuleset + "&h=" + s.house + "&t=rank", search: r.name });
+          go: "Open in Crafting", href: "#p=" + encodeURIComponent(prof) + "&r=" + activeRuleset + "&h=" + s.house + "&t=rank", search: r.name,
+          listKey: r.key, listN: n, item: r.name });
       });
     });
     // farm routes
@@ -3257,6 +3258,36 @@
     box.addEventListener("focus", function () { caretToEnd(box); });
     box.addEventListener("input", function () { var v = box.value.replace(/[^0-9]/g, ""); if (v !== box.value) box.value = v; });
     return box;
+  }
+  // Plan's side column (below the list on phones): Margin Tools, and your top craft as a shopping list.
+  function renderPlanSide(top) {
+    var side = $("planSide");
+    if (!side) return;
+    side.textContent = "";
+    var ig = el("div", null, "side-card side-ig");
+    ig.appendChild(el("div", "In game", "side-l"));
+    ig.appendChild(el("p", "Today's best craft, flip, dungeon and route on your Margin Tools home screen."));
+    ig.appendChild(el("code", "/margin", "ig-cmd"));
+    if (!usesAddon) {
+      var get = el("a", "Get Margin Tools \u2192", "side-get");
+      get.href = "https://www.curseforge.com/wow/addons/margintools"; get.target = "_blank"; get.rel = "noopener noreferrer";
+      ig.appendChild(get);
+    }
+    side.appendChild(ig);
+    if (top && top.listKey) {
+      var sc = el("div", null, "side-card");
+      sc.appendChild(el("div", "Shopping list", "side-l"));
+      sc.appendChild(el("p", "Everything to buy for " + top.item + " \u00d7" + top.listN + ", ready to send to Margin Tools and buy at the auction house."));
+      var add = button("Add to shopping list", "navbtn primary", function () {
+        list[top.listKey] = (list[top.listKey] || 0) + top.listN;
+        saveObj("forever-list", list);
+        updateListCount();
+        bumpPill();
+        add.textContent = "Added \u2713";
+      });
+      sc.appendChild(add);
+      side.appendChild(sc);
+    }
   }
   var planOpen = null;   // the picker: open (choosing) or folded into one line; null until the first draw
   function renderPlan(s) {
@@ -3338,18 +3369,22 @@
         return;
       }
       var wrap = el("div", null, "plan-list");
+      if (!list.length) renderPlanSide(null);
       list.forEach(function (o, i) {
-        var card = el("div", null, "plan-card" + (i === 0 ? " top" : ""));
-        var head = el("div", null, "plan-head");
-        head.appendChild(el("span", String(i + 1), "plan-n"));
-        head.appendChild(el("span", o.title, "plan-t"));
+        // one row: rank, what to do (and one detail line), the gold, and a › (the whole row opens it)
+        var card = el("a", null, "plan-row" + (i === 0 ? " top" : ""));
+        card.href = o.href;
+        card.title = o.go;
+        card.appendChild(el("span", String(i + 1), "plan-n"));
+        var mid = el("span", null, "plan-mid");
+        mid.appendChild(el("span", o.title, "plan-t"));
+        mid.appendChild(el("span", o.sub, "plan-s"));
+        card.appendChild(mid);
         var g = o.value / 10000;   // estimates: whole gold (silver under 1g)
-        head.appendChild(el("span", "~" + (g >= 1 ? Math.round(g).toLocaleString("en-US") + "g" : Math.max(1, Math.round(g * 100)) + "s") + o.per,
+        card.appendChild(el("span", "~" + (g >= 1 ? Math.round(g).toLocaleString("en-US") + "g" : Math.max(1, Math.round(g * 100)) + "s") + o.per,
           o.per ? "pos plan-v" : "pos plan-v once"));
-        card.appendChild(head);
-        card.appendChild(el("div", o.sub, "rtier"));
-        var go = el("a", o.go + " →", "plan-go");
-        go.href = o.href;
+        card.appendChild(el("span", "\u203a", "plan-ch"));
+        var go = card;
         go.addEventListener("click", function (e) {
           e.preventDefault();
           var h = {};
@@ -3364,10 +3399,10 @@
           render();
           window.scrollTo(0, 0);
         });
-        card.appendChild(go);
         wrap.appendChild(card);
       });
       box.appendChild(wrap);
+      renderPlanSide(list.filter(function (x) { return x.listKey; })[0]);
       box.appendChild(note("Estimates with " + houseName(s.house) + "'s prices this hour. Crafting counts only what you could sell within about a day; " +
         "flips are a one-off, not per hour. Routes and dungeons use players' real runs where Margin has them."));
     });
