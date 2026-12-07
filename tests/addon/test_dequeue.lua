@@ -77,6 +77,7 @@ check("home: Disenchant button shown", MarginToolsHome.de and MarginToolsHome.de
 local BINDS, saved = {}, 0
 GetBindingKey = function(cmd) for k, c in pairs(BINDS) do if c == cmd then return k end end end
 SetBinding = function(k, cmd) BINDS[k] = cmd return true end
+GetBindingAction = function(k) return BINDS[k] end
 SaveBindings = function() saved = saved + 1 end
 GetCurrentBindingSet = function() return 1 end
 ITEMS[0] = { { 1001, 3, 4800 } }
@@ -84,16 +85,27 @@ MarginDEQueue.open()
 local DW = MarginToolsDisenchant
 check("no key yet: says Set a key binding", tostring(DW.key.text):find("Set a key binding") ~= nil, DW.key.text)
 DW.keyBtn.scripts.OnClick(DW.keyBtn)
-check("Settings opens beside it", MarginToolsSettings:IsShown())
+local KP = MarginToolsKeyPrompt
+check("a small window asks for the key", KP and KP:IsShown() and tostring(KP.text.text):find("Press the key") ~= nil)
+KP.scripts.OnKeyDown(KP, "LSHIFT")
+check("Shift alone isn't a key", next(BINDS) == nil)
+KP.scripts.OnKeyDown(KP, "F7")
+check("the key is bound and saved", BINDS.F7 == "CLICK MarginToolsDEButton:LeftButton" and saved == 1)
+check("the window confirms it", tostring(KP.big.text):find("F7") ~= nil and KP.done.text.text == "Done", KP.big.text)
+KP.done.scripts.OnClick(KP.done)
+check("Done closes it", not KP:IsShown())
+-- from Settings too: the row opens the same window
+MarginSettings.open()
 local keyRow
 for _, r in ipairs(MarginToolsSettings.rows) do if r.spec.kind == "key" then keyRow = r end end
-check("its key row is listening", keyRow and keyRow.listening and tostring(keyRow.ctl.text.text):find("Press a key") ~= nil)
-local catcher
-for i = #FRAMES, 1, -1 do local f = FRAMES[i] if f.scripts and f.scripts.OnKeyDown then catcher = f break end end
-catcher.scripts.OnKeyDown(catcher, "F7")
-check("the key is bound and saved", BINDS.F7 == "CLICK MarginToolsDEButton:LeftButton" and saved == 1)
-check("Settings shows it", keyRow.ctl.text.text == "F7" and not keyRow.listening, keyRow.ctl.text.text)
-check("the queue says Or press F7", tostring(DW.key.text):find("F7") ~= nil, DW.key.text)
+check("Settings shows the key", keyRow and keyRow.ctl.text.text == "F7", keyRow and keyRow.ctl.text.text)
+keyRow.ctl.scripts.OnClick(keyRow.ctl)
+check("Settings' row opens the window", KP:IsShown())
+KP.scripts.OnKeyDown(KP, "F8")
+check("changed: the old key is cleared", BINDS.F8 == "CLICK MarginToolsDEButton:LeftButton" and BINDS.F7 == nil)
+KP.done.scripts.OnClick(KP.done)
+check("Settings shows the new key", keyRow.ctl.text.text == "F8", keyRow.ctl.text.text)
+check("the queue says Or press F8", tostring(DW.key.text):find("F8") ~= nil, DW.key.text)
 -- results: the scanner tells the queue; this session adds up
 MarginDEQueue.noteResult(1001, { [10940] = 2, [10938] = 1 })
 check("session counts it", MarginDEQueue.session.n == 1 and MarginDEQueue.session.mats[10940] == 2)

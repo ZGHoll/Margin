@@ -58,34 +58,96 @@ local function inCombat() return InCombatLockdown and InCombatLockdown() end
 -- ---------------------------------------------------------------- the key
 local BIND = "CLICK MarginToolsDEButton:LeftButton"
 function Q.key() return GetBindingKey and GetBindingKey(BIND) or nil end
--- Set the key: the next key you press (with Shift, Ctrl or Alt if held) becomes "Disenchant next item", replacing
--- any key it had. Esc cancels. Saved like any key binding (WoW's own Key Bindings shows it under Margin Tools).
-local catcher
+-- Set the key: a small window asks for it, then shows what you pressed (and what that key did before), with Change
+-- and Done. The window itself takes the keyboard while it's open, so the key goes to it and not to the game.
+-- Shift, Ctrl and Alt can be held with it. Esc cancels. Saved like any key binding (also under Key Bindings).
+local prompt
 local MODS = { LSHIFT = 1, RSHIFT = 1, LCTRL = 1, RCTRL = 1, LALT = 1, RALT = 1, LMETA = 1, RMETA = 1 }
-function Q.captureKey(onDone)
-  if inCombat() then say("key bindings can't be changed in combat. Try again after the fight.") return false end
-  if not (SetBinding and GetBindingKey) then return false end
-  catcher = catcher or CreateFrame("Frame", nil, UIParent)
-  catcher:SetFrameStrata("FULLSCREEN_DIALOG")
-  catcher:EnableKeyboard(true)
-  if catcher.SetPropagateKeyboardInput then catcher:SetPropagateKeyboardInput(false) end
-  catcher:SetScript("OnKeyDown", function(self, key)
-    if MODS[key] then return end
-    self:EnableKeyboard(false)
-    self:SetScript("OnKeyDown", nil)
-    self:Hide()
-    if key ~= "ESCAPE" and not inCombat() then
-      local combo = (IsAltKeyDown and IsAltKeyDown() and "ALT-" or "") .. (IsControlKeyDown and IsControlKeyDown() and "CTRL-" or "") ..
-        (IsShiftKeyDown and IsShiftKeyDown() and "SHIFT-" or "") .. key
-      for _, old in ipairs({ GetBindingKey(BIND) }) do SetBinding(old, nil) end
-      SetBinding(combo, BIND)
-      if SaveBindings then SaveBindings((GetCurrentBindingSet and GetCurrentBindingSet()) or 1) end
-      say("press " .. S.gold .. combo .. "|r to disenchant the next item in the queue.")
+local function listen(f)
+  f.listening = true
+  f.text:SetText("Press the key you want to use to disenchant the next item.\n" .. S.grey .. "Hold Shift, Ctrl or Alt with it if you like. Esc cancels.|r")
+  f.big:SetText(S.grey .. "waiting for a key...|r")
+  f.change:Hide()
+  f.done:SetLabel("Cancel")
+  f:EnableKeyboard(true)
+  if f.SetPropagateKeyboardInput then pcall(f.SetPropagateKeyboardInput, f, false) end
+end
+local function bound(f, combo, before)
+  f.listening = false
+  f:EnableKeyboard(false)
+  f.big:SetText(S.gold .. combo .. "|r")
+  f.text:SetText("Set. Press " .. S.gold .. combo .. "|r to disenchant the next item in the queue." ..
+    ((before and before ~= "" and before ~= BIND) and ("\n" .. S.grey .. "It no longer does: " .. before .. "|r") or ""))
+  f.change:Show()
+  f.done:SetLabel("Done")
+end
+local function buildPrompt()
+  local f = CreateFrame("Frame", "MarginToolsKeyPrompt", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  f:SetSize(300, 150)
+  f:SetPoint("CENTER", 0, 140)
+  f:SetFrameStrata("FULLSCREEN_DIALOG")
+  f:SetToplevel(true)
+  f:EnableMouse(true)
+  if f.SetBackdrop then
+    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    f:SetBackdropColor(MarginUI.rgb("navy", 0.98))
+    f:SetBackdropBorderColor(MarginUI.rgb("gold", 0.95))
+  end
+  MarginUI.round(f, 6)
+  f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  f.title:SetText("MARGIN TOOLS  " .. S.grey .. "\194\183 DISENCHANT KEY|r")
+  MarginUI.titleBand(f, f.title, 10, 11)
+  f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  f.text:SetPoint("TOPLEFT", 12, -32)
+  f.text:SetWidth(276)
+  f.text:SetJustifyH("LEFT")
+  f.big = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  f.big:SetPoint("TOP", 0, -76)
+  local G = MarginAuction and MarginAuction.goldButton
+  f.done = G(f, "Cancel", function() f:Hide() end)
+  f.change = G(f, "Change", function() listen(f) end, true)
+  f.done:SetPoint("BOTTOMRIGHT", -12, 12)
+  f.change:SetPoint("RIGHT", f.done, "LEFT", -8, 0)
+  f:SetScript("OnKeyDown", function(self, key)
+    if not self.listening or MODS[key] then return end
+    if key == "ESCAPE" then
+      local had = Q.key()
+      if had then bound(self, had) else self:Hide() end
+      return
     end
-    if onDone then onDone() end
+    if inCombat() then
+      self.text:SetText("|cffe0a060Key bindings can't be changed in combat.|r Try again after the fight.")
+      return
+    end
+    local combo = (IsAltKeyDown and IsAltKeyDown() and "ALT-" or "") .. (IsControlKeyDown and IsControlKeyDown() and "CTRL-" or "") ..
+      (IsShiftKeyDown and IsShiftKeyDown() and "SHIFT-" or "") .. key
+    local before = GetBindingAction and GetBindingAction(combo) or nil
+    if before and before ~= "" and _G["BINDING_NAME_" .. before] then before = _G["BINDING_NAME_" .. before] end
+    for _, old in ipairs({ GetBindingKey(BIND) }) do SetBinding(old, nil) end
+    SetBinding(combo, BIND)
+    if SaveBindings then SaveBindings((GetCurrentBindingSet and GetCurrentBindingSet()) or 1) end
+    bound(self, combo, before)
+    if self.onDone then self.onDone() end
     Q.refresh()
   end)
-  catcher:Show()
+  f:SetScript("OnHide", function(self)
+    self.listening = false
+    self:EnableKeyboard(false)
+    if self.onDone then self.onDone() end
+  end)
+  if MarginGold and MarginGold.scale then f:SetScale(MarginGold.scale()) end
+  f:Hide()
+  return f
+end
+-- Opens the window, listening for the key. onDone runs when it's set or the window closes.
+function Q.captureKey(onDone)
+  if not (SetBinding and GetBindingKey) then return false end
+  if inCombat() then say("key bindings can't be changed in combat. Try again after the fight.") return false end
+  prompt = prompt or buildPrompt()
+  prompt.onDone = onDone
+  prompt:Show()
+  if prompt.Raise then prompt:Raise() end
+  listen(prompt)
   return true
 end
 
@@ -409,9 +471,7 @@ local function bindingText()
   return S.gold .. "Set a key binding|r"
 end
 -- Opens Margin's Settings at the key row, ready for the key
-function Q.openKeySetting()
-  if MarginSettings and MarginSettings.setDEKey then MarginSettings.setDEKey(win) else Q.captureKey() end
-end
+function Q.openKeySetting() Q.captureKey() end
 
 function Q.refresh()
   if not win then return end
