@@ -1929,7 +1929,11 @@ def build_addon_prices(results, ruleset_names, gather, updated):
     """Auction prices (25th percentile, in copper) of the Gatherer's Board items at every house, plus the smelting
     recipes, so the addon can value loot and suggest smelting. Small: about 100 items per house."""
     ids = sorted({int(item["id"]) for section in gather.get("sections") or [] for item in section["items"]}
-                 | {int(s["out"]) for s in gather.get("smelting") or []})
+                 | {int(s["out"]) for s in gather.get("smelting") or []}
+                 # Reagents the game lists with a vendor price: their auction price too, where they're listed. Some
+                 # aren't really sold by vendors on Forever (Red Dye), and the addon puts a reagent on the shopping
+                 # list when your house has an auction price for it. Cheap ones (under 1s) miss the normal prices.
+                 | set(ADDON_VENDOR))
     # Enchanting materials (dusts, essences, shards) from the Disenchant section, already in copper, for the addon's
     # disenchant value on item tooltips.
     de_mats = {k: v.get("mats") or {} for k, v in ((load_json(SITE_DIR / "disenchant.json", {}) or {}).get("houses") or {}).items()}
