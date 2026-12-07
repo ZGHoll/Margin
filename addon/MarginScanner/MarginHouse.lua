@@ -59,26 +59,34 @@ local function fingerprints()
   return idHouse
 end
 
--- Cheapest price each seen this session, per item (for the pricing helper).
+-- Cheapest price each in the latest search, per item (for the pricing helper). Each search replaces the last one:
+-- a running "cheapest ever this session" kept undercutting listings that had already sold. Your own listings
+-- don't count (the helper would undercut you).
 MH.lowest, MH.seenAt = {}, {}
-local function low(itemID, each)
+local function setLow(itemID, each)
   if itemID and each and each > 0 then
     MH.seenAt[itemID] = time()
-    if not MH.lowest[itemID] or each < MH.lowest[itemID] then MH.lowest[itemID] = each end
+    MH.lowest[itemID] = each
   end
 end
+MH.setLow = setLow
 
 local function fromItemSearch(itemKey)
   local out = {}
   local AH = C_AuctionHouse
   if not (AH and AH.GetNumItemSearchResults and AH.GetItemSearchResultInfo and itemKey) then return out end
+  local best
   for i = 1, math.min(AH.GetNumItemSearchResults(itemKey) or 0, 50) do
     local info = AH.GetItemSearchResultInfo(itemKey, i)
     if info then
       if info.auctionID then out[#out + 1] = info.auctionID end
-      if info.buyoutAmount then low(itemKey.itemID, info.buyoutAmount / math.max(info.quantity or 1, 1)) end
+      if info.buyoutAmount and not info.containsOwnerItem then
+        local each = info.buyoutAmount / math.max(info.quantity or 1, 1)
+        if not best or each < best then best = each end
+      end
     end
   end
+  setLow(itemKey.itemID, best)
   return out
 end
 
@@ -91,13 +99,15 @@ local function fromCommoditySearch(itemID)
   if not (AH and AH.GetNumCommoditySearchResults and AH.GetCommoditySearchResultInfo and itemID) then return out end
   local all = checking == itemID
   local n = AH.GetNumCommoditySearchResults(itemID) or 0
+  local best
   for i = 1, all and math.min(n, 2000) or math.min(n, 50) do
     local info = AH.GetCommoditySearchResultInfo(itemID, i)
     if info then
       if info.auctionID then out[#out + 1] = info.auctionID end
-      low(itemID, info.unitPrice)
+      if info.unitPrice and not info.containsOwnerItem and (not best or info.unitPrice < best) then best = info.unitPrice end
     end
   end
+  setLow(itemID, best)
   if all and AH.HasFullCommoditySearchResults and not AH.HasFullCommoditySearchResults(itemID)
       and AH.RequestMoreCommoditySearchResults then
     AH.RequestMoreCommoditySearchResults(itemID)
@@ -122,7 +132,7 @@ local function fromBrowse()
   local AH = C_AuctionHouse
   if not (AH and AH.GetBrowseResults) then return end
   for _, r in ipairs(AH.GetBrowseResults() or {}) do
-    if r.itemKey and r.minPrice then low(r.itemKey.itemID, r.minPrice) end
+    if r.itemKey and r.minPrice and not r.containsOwnerItem then setLow(r.itemKey.itemID, r.minPrice) end
   end
 end
 

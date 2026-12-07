@@ -55,6 +55,7 @@ local function setup()
   if type(g.nodes) ~= "table" then g.nodes = {} end               -- node positions (on unless /margin nodes off)
   if g.nodeLog == nil then g.nodeLog = true end                    -- 1.4.1: on by default; stays in this file unless uploaded
   if g.compact == nil then g.compact = true end
+  if not g.test then g.testlog = nil end   -- the test log only matters while test mode is on
   db = g
   return g
 end

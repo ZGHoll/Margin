@@ -101,6 +101,8 @@ jobs:
                   return None
 
           data = copy("data.json", True)
+          if data.get("recipes_v"):
+              copy("recipes.json", True)   # the recipes live in their own file (data.json points at it)
           for ruleset in data.get("rulesets") or []:
               if ruleset.get("id") != data.get("ruleset"):
                   copy(f"prices-{ruleset['id']}.json", False)

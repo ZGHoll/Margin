@@ -17,6 +17,7 @@ with an error, and the website keeps showing the last good data.
 
 import base64
 import http.client
+import hashlib
 import json
 import math
 import os
@@ -58,6 +59,22 @@ def save_json(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+
+
+def save_site_data(data):
+    """site/data.json without the recipes, which go to site/recipes.json. Recipes rarely change, so browsers keep
+    them between hourly updates (the page asks for recipes.json?v=<their hash>); data.json, which changes every
+    hour, is then about half its old size."""
+    profs = data.get("professions")
+    if profs is None:
+        save_json(SITE_DIR / "data.json", data)
+        return
+    body = json.dumps({"professions": profs}, separators=(",", ":"), ensure_ascii=False)
+    version = hashlib.sha1(body.encode("utf-8")).hexdigest()[:12]
+    (SITE_DIR / "recipes.json").write_text(body, encoding="utf-8")
+    slim = {k: v for k, v in data.items() if k != "professions"}
+    slim["recipes_v"] = version
+    save_json(SITE_DIR / "data.json", slim)
 
 
 def text_of(value):
@@ -2563,7 +2580,11 @@ def build_item_pages(data, house_lists, all_recipes, profession_data, config, no
                 lo, hi = min(vals), max(vals)
                 pad = (hi - lo) * 0.12 or hi * 0.1 or 1
                 lo, hi = max(0, lo - pad), hi + pad
-                def X(d): return 10 + (d - (today - 29)) * (580 / 29)
+                # the chart spans the days there are (a week at least), not always 30: a few days of history
+                # used to sit squashed against the right edge
+                first = min(d for d, p in days if p)
+                span = max(today - first, 6)
+                def X(d): return 10 + (d - (today - span)) * (580 / span)
                 def Y(p): return 150 - (p - lo) / (hi - lo) * 135
                 path, pen = [], False
                 for d, p in days:
@@ -2573,10 +2594,10 @@ def build_item_pages(data, house_lists, all_recipes, profession_data, config, no
                     else:
                         pen = False
                 chart = (f'<svg class="ichart" viewBox="0 0 600 160" role="img" aria-label="{H.escape(name)} market price at '
-                         f'{H.escape(default_label)}, last 30 days">'
+                         f'{H.escape(default_label)}, last {span + 1} days">'
                          + (f'<line x1="10" x2="590" y1="{Y(normal):.1f}" y2="{Y(normal):.1f}" class="n"/>' if normal else "")
                          + f'<path d="{"".join(path)}" class="p"/></svg>'
-                         f'<p class="hint">Last 30 days at {H.escape(default_label)}: from {_copper_text(min(v for v in vals))} '
+                         f'<p class="hint">Last {span + 1} days at {H.escape(default_label)}: from {_copper_text(min(v for v in vals))} '
                          f'to {_copper_text(max(v for v in vals))}. Dashed line: normal price.</p>')
         sold = None
         series = sold_default.get(item_id)
@@ -3040,7 +3061,7 @@ def main():
         "upload_url": str((config.get("uploads") or {}).get("url") or "").rstrip("/"),
     }
     SITE_DIR.mkdir(exist_ok=True)
-    save_json(SITE_DIR / "data.json", data)
+    save_site_data(data)
     # The upload page only needs these two, not the whole (large) data.json.
     save_json(SITE_DIR / "contributors.json", {"updated": data["updated"], "contributors": data["contributors"],
                                                "upload_url": data["upload_url"]})
@@ -3059,7 +3080,7 @@ def main():
         realms = learn_realms(UPLOADED["scans"], listings, config)
         if realms:
             data["realms"] = realms
-            save_json(SITE_DIR / "data.json", data)
+            save_site_data(data)
     except Exception as err:  # matching servers to houses is an extra
         print(f"WARNING: server matching skipped: {err}", file=sys.stderr)
     try:

@@ -753,3 +753,32 @@ html, body { overflow-x: clip; }
 .pcard .padd .gamecmd { margin-left: auto; border-color: transparent; background: none; }
 .pcard .pstats { margin-top: 12px; }
 @media (max-width: 560px) { .pcard { padding: 12px; } .pcard .padd .gamecmd { margin-left: 0; flex-basis: 100%; justify-content: flex-start; padding-left: 0; } }
+
+/* ---- audit 6 Dec: tighter phone layout ---- */
+/* Header for returning visitors on phones: "Updated" and "How it works" share one row */
+@media (max-width: 560px) {
+  .hero.compact .hero-meta { flex-wrap: nowrap; gap: 8px; }
+  .hero.compact .status { font-size: .82rem; padding: 6px 10px; min-width: 0; }
+  .hero.compact .howlink { font-size: .82rem; padding: 6px 10px; flex: none; }
+}
+/* the Margin Tools line: the arrow stays with the name */
+.addon-line a b { white-space: nowrap; }
+/* Crafting tabs: all three fit on a phone */
+@media (max-width: 430px) { .tab { padding: 9px 9px; font-size: .84rem; } }
+/* Top crafts on phones: compact rows instead of tall cards */
+@media (max-width: 560px) {
+  .podium { gap: 8px; }
+  .medal { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 10px; padding: 10px 12px; }
+  .medal .rank { grid-column: 1 / -1; font-size: .66rem; }
+  .medal h3 { margin: 2px 0 0; font-size: .98rem; grid-column: 1; }
+  .medal .tier { grid-column: 1; }
+  .medal .big { grid-column: 2; grid-row: 2 / span 2; font-size: 1.15rem; text-align: right; margin: 0; }
+  .medal .sub { grid-column: 1 / -1; font-size: .76rem; }
+  .medal .go { display: none; }
+}
+/* Long lists: show the first rows, then "Show all" */
+tr.more-hidden { display: none; }
+.showall { display: block; width: 100%; margin: 8px 0 0; padding: 10px; border: 1px dashed var(--line2); border-radius: 10px; background: none; color: var(--gold-hi); font: 600 .9rem var(--sans); cursor: pointer; }
+.showall:hover, .showall:focus-visible { border-color: var(--gold); outline: none; }
+/* mid-width windows (about 760-1100 px): a little less padding so the crafting table fits without scrolling sideways */
+@media (min-width: 761px) and (max-width: 1100px) { th, td { padding-left: 8px; padding-right: 8px; } }

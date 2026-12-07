@@ -2536,6 +2536,52 @@
     try { localStorage.setItem("margin-folded", JSON.stringify(folded)); } catch (e) { /* ignore */ }
     applyFold(h);
   }
+  // Long lists (Gathering's groups, Flips, Disenchant) show their first rows and a "Show all" button, so a phone
+  // isn't 18,000 px tall. Opening one stays open while the page is open.
+  var LIST_LIMIT = { gathering: 10, flips: 20, disenchant: 20 }, listOpen = {}, listBusy = false;
+  function foldLongLists() {
+    if (listBusy) return;
+    listBusy = true;
+    try {
+      Object.keys(LIST_LIMIT).forEach(function (sec) {
+        var box = document.getElementById("sec-" + sec);
+        if (!box || box.hidden) return;
+        Array.prototype.forEach.call(box.querySelectorAll(".tablewrap"), function (wrap, i) {
+          var key = sec + ":" + i, limit = LIST_LIMIT[sec];
+          var rows = Array.prototype.filter.call(wrap.querySelectorAll("tbody > tr"), function (r) { return !/detail/.test(r.className); });
+          var btn = wrap.nextElementSibling && wrap.nextElementSibling.classList.contains("showall") ? wrap.nextElementSibling : null;
+          if (rows.length <= limit + 3 || listOpen[key]) {   // short lists (or opened ones) show everything
+            rows.forEach(function (r) { if (r.classList.contains("more-hidden")) r.classList.remove("more-hidden"); });
+            if (btn) btn.remove();
+            return;
+          }
+          rows.forEach(function (r, j) { var hide = j >= limit; if (r.classList.contains("more-hidden") !== hide) r.classList.toggle("more-hidden", hide); });
+          if (!btn) {
+            btn = el("button", "", "showall");
+            btn.type = "button";
+            btn.addEventListener("click", function () { listOpen[key] = true; foldLongLists(); });
+            wrap.parentNode.insertBefore(btn, wrap.nextSibling);
+          }
+          var label = "Show all " + rows.length;
+          if (btn.textContent !== label) btn.textContent = label;
+        });
+      });
+    } finally { listBusy = false; }
+  }
+  function watchLists() {
+    foldLongLists();
+    if (!window.MutationObserver) return;
+    var pending = false;
+    var mo = new MutationObserver(function () {
+      if (listBusy || pending) return;
+      pending = true;
+      requestAnimationFrame(function () { pending = false; foldLongLists(); });
+    });
+    Object.keys(LIST_LIMIT).forEach(function (sec) {
+      var box = document.getElementById("sec-" + sec);
+      if (box) mo.observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+    });
+  }
   function watchFolds() {
     var main = document.getElementById("top");
     if (!main) return;
@@ -3561,13 +3607,27 @@
     professionNames().forEach(function (prof) {
       var rows = computeRows(data, Object.assign({}, s, { profession: prof, rankBy: "profit", search: "", tier: "", maxSkill: 0,
         hideIncomplete: true, hideScarce: false, minListings: 3 }));
-      var top = rows.filter(function (r) { return r.profit > 0; })[0];
-      if (top && (!best || top.profit > best.row.profit)) best = { prof: prof, row: top };
+      // The headline favours crafts that actually sell: profit times how many you could sell in a few hours
+      // (sales data), or at least not slow sellers (sell speed), so a 700g item that sells twice a day doesn't win.
+      rows.filter(function (r) { return r.profit > 0 && r.name && !/^Item \d+$/.test(r.name); }).slice(0, 40).forEach(function (r) {
+        var score = r.profit;
+        var sd = soldFor(r.itemId, s.house);
+        if (sd) {
+          var n = Math.min(20, Math.floor(sd.avg / 4 / (r.qty || 1)));
+          if (n < 1) return;
+          score = r.profit * n;
+        } else if (turnover) {
+          var h = turnover[(data.ruleset || 1) + ":" + s.house];
+          var hrs = h && h[String(r.itemId)];
+          if (hrs === undefined || hrs === null || hrs > 24) return;
+        }
+        if (!best || score > best.score) best = { prof: prof, row: r, score: score };
+      });
     });
     return best;
   }
   function renderBest(s) {
-    var sig = [activeRuleset, s.house, s.buyBasis, s.sellBasis, s.cut].join("|");
+    var sig = [activeRuleset, s.house, s.buyBasis, s.sellBasis, s.cut, !!sales, !!turnover].join("|");   // again once sales data arrives
     if (sig === bestSig) return;
     bestSig = sig;
     var token = ++bestToken;
@@ -3590,8 +3650,11 @@
         if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
       }
       var res = flips && flips.houses ? flipRows(flips, activeRuleset + ":" + s.house, 0, "", houseCut(s.house), data.names) : null;
-      if (res && res.now[0]) parts.push(["Flip", link(res.now[0].name, toFlips), res.now[0].profit]);
-      if (res && res.market[0]) parts.push(["Market", link(res.market[0].name, toFlips), res.market[0].profit]);
+      // (items with no name yet, "Item 286982", aren't worth a headline)
+      function named(list) { return (list || []).filter(function (x) { return x.name && !/^Item \d+$/.test(x.name); })[0]; }
+      var fNow = res && named(res.now), fMarket = res && named(res.market);
+      if (fNow) parts.push(["Flip", link(fNow.name, toFlips), fNow.profit]);
+      if (fMarket) parts.push(["Market", link(fMarket.name, toFlips), fMarket.profit]);
       if (craft) {
         parts.push(["Craft", link(craft.row.name, function () {
           activeSection = "crafting";
@@ -4140,6 +4203,15 @@
   freshJson("data.json")
     .then(function (response) { if (!response.ok) throw new Error("HTTP " + response.status); return response.json(); })
     .then(function (json) {
+      // the recipes live in recipes.json (they rarely change, so the browser keeps them between hourly updates)
+      if (json && !json.professions && json.recipes_v) {
+        return fetch("recipes.json?v=" + encodeURIComponent(json.recipes_v))
+          .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status + " (recipes)"); return r.json(); })
+          .then(function (rec) { json.professions = rec.professions || []; return json; });
+      }
+      return json;
+    })
+    .then(function (json) {
       data = json;
       if (data.upload_url) errorUrl = String(data.upload_url).replace(/\/+$/, "");
       baseRuleset = data.ruleset;
@@ -4153,7 +4225,7 @@
       }
     })
     .then(function () {
-      init(); pageReady = true; watchCoins(); watchFolds(); setTimeout(loadSideData, 0);
+      init(); pageReady = true; watchCoins(); watchFolds(); watchLists(); setTimeout(loadSideData, 0);
       iconsReady.then(function () { if (Object.keys(iconData.icons).length) render(); });
     })
     .catch(function (err) {

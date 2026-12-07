@@ -102,4 +102,17 @@ MarginAuction.crateLine(ctip)
 check("crate: nothing on other items", #lines == 0)
 AuctionHouseFrame:Show()
 check("no errors", MarginAuction.lastError == nil, MarginAuction.lastError)
+-- the pricing helper uses the latest search's cheapest (not the cheapest all session), and never your own listing
+local results
+C_AuctionHouse.GetNumCommoditySearchResults = function() return #results end
+C_AuctionHouse.GetCommoditySearchResultInfo = function(_, i) return results[i] end
+results = { { auctionID = 1, unitPrice = 500 }, { auctionID = 2, unitPrice = 700 } }
+fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 14047)
+check("cheapest from the search", MarginHouse.lowest[14047] == 500, MarginHouse.lowest[14047])
+results = { { auctionID = 3, unitPrice = 650 }, { auctionID = 4, unitPrice = 900 } }   -- the 5s ones sold
+fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 14047)
+check("a later search replaces it (cheap ones sold)", MarginHouse.lowest[14047] == 650, MarginHouse.lowest[14047])
+results = { { auctionID = 5, unitPrice = 600, containsOwnerItem = true }, { auctionID = 6, unitPrice = 640 } }
+fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 14047)
+check("your own listing isn't the price to beat", MarginHouse.lowest[14047] == 640, MarginHouse.lowest[14047])
 done()
