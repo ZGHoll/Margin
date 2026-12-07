@@ -1,3 +1,9 @@
+## Margin Tools 1.7.10
+
+- Fix: the reagent bag counts as one of your bags. Selling from your bags at the auction house, bag and bank counts, and disenchant tracking all include it.
+- Fix: with a reagent bag, your last bank bag is counted again.
+- `/margin debug on` lasts until you log out; `/margin mapdump clear` removes a map dump from your saved data.
+
 ## Margin Tools 1.7.9
 
 - Fix: a ready profession cooldown says so once, not over and over.
