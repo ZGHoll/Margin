@@ -243,13 +243,11 @@ local function build()
   f.per:SetJustifyH("RIGHT")
   f.per:SetWordWrap(false)
   -- the clock ticks once a second, only while the window is shown
-  -- (and the gold per hour every 10 seconds, as time passes between loots)
-  local acc, ticks = 0, 0
+  local acc = 0
   f:SetScript("OnUpdate", function(_, dt)
     acc = acc + dt
     if acc < 1 then return end
-    acc, ticks = 0, ticks + 1
-    if ticks % 10 == 0 then MR.refresh() return end
+    acc = 0
     if f.time.v:IsShown() then MarginUI.setText(f.time.v, MR.timeText() .. MR.bestText()) end
   end)
   f.grip = MR.grip(f)
@@ -295,7 +293,6 @@ function MR.refresh()
   for _, b in ipairs(win.bossRows) do hideRow(b) end
   for _, x in ipairs(win.itemRows) do hideRow(x) end
   win.mid:Hide() win.low:Hide() hideRow(win.bossLine) win.bar:Hide() win.fill:Hide()
-  local per = secs >= 120 and (coins(w.total * 3600 / secs) .. "/hr") or ""
   local timeLabel = S.grey .. (r.clear and "Cleared in" or "Time") .. "|r"
   if compact then
     place(win.time, y, timeLabel, MR.timeText(r) .. MR.bestText(r))
@@ -311,12 +308,7 @@ function MR.refresh()
     place(win.tot, y - 2, S.grey .. "Gold earned|r", coins(w.total))
     hideRow(win.raw) hideRow(win.itm)
     y = y - 22
-    if per ~= "" then
-      place(win.rate, y, S.grey .. "Per hour|r", coins(w.total * 3600 / secs))
-      y = y - 14
-    else
-      hideRow(win.rate)
-    end
+    hideRow(win.rate)
     -- one line, never wrapped: where the gold came from
     win.per:ClearAllPoints() win.per:SetPoint("TOPLEFT", 10, y - 2) win.per:SetPoint("TOPRIGHT", -10, y - 2)
     win.per:SetJustifyH("LEFT")
@@ -387,11 +379,8 @@ function MR.refresh()
   place(win.itm, y, S.grey .. "Items (AH price)|r", coins(w.itemsTotal))
   y = y - 16
   place(win.tot, y, "Gold earned", coins(w.total))
-  y = y - 20
-  win.per:ClearAllPoints() win.per:SetPoint("TOPRIGHT", -10, y)
-  win.per:SetJustifyH("RIGHT")
-  win.per:SetText(per ~= "" and (S.grey .. per .. "|r") or "")
-  win:SetHeight(-y + (per ~= "" and 18 or 6) + 12)   -- room for the resize corner
+  win.per:SetText("")   -- gold per hour is in the chat line at the end of the run, not here
+  win:SetHeight(-y + 30)   -- the total, then room for the resize corner
 end
 
 -- Shown when a run starts or you go back in (unless you closed it for this run or turned it off).
