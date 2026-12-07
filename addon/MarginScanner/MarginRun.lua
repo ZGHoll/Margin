@@ -266,6 +266,11 @@ end
 local function hideRow(r) r.l:Hide() r.v:Hide() end
 local function rule(t, y) t:ClearAllPoints() t:SetPoint("TOPLEFT", 1, y) t:SetPoint("TOPRIGHT", -1, y) t:Show() end
 
+local function itemIcon(id)
+  local f = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
+  local icon = f and f(id)
+  return icon and ("|T" .. icon .. ":13:13:0:0:64:64:5:59:5:59|t ") or ""
+end
 local function itemName(id)
   local name, _, quality = GetInfo(id)
   local hex = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality] and ITEM_QUALITY_COLORS[quality].hex
@@ -323,7 +328,8 @@ function MR.refresh()
   for i, b in ipairs(bosses) do
     local br = win.bossRows[i] or row(win)
     win.bossRows[i] = br
-    local mark = b.killed and "|cff6bd978\226\156\147|r " or (S.grey .. "\226\128\162|r ")
+    -- the game's ready-check tick (the font has no check mark character)
+    local mark = b.killed and "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12:0:0|t " or (S.grey .. "\226\128\162|r ")
     place(br, y, mark .. (b.killed and (S.grey .. b.name .. "|r") or b.name), "")
     y = y - 14
   end
@@ -342,7 +348,7 @@ function MR.refresh()
     local it = w.items[i]
     local xr = win.itemRows[i] or row(win)
     win.itemRows[i] = xr
-    place(xr, y, itemName(it.id) .. (it.qty > 1 and (S.grey .. " \195\151" .. it.qty .. "|r") or ""),
+    place(xr, y, itemIcon(it.id) .. itemName(it.id) .. (it.qty > 1 and (S.grey .. " \195\151" .. it.qty .. "|r") or ""),
       coins(it.value) .. (it.vendor and (S.grey .. " vendor|r") or ""))
     y = y - 14
     shown = i

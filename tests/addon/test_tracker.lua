@@ -33,6 +33,7 @@ check("raw gold row named as agreed", tostring(W.raw.l.text):find("Raw gold loot
 local list, total = MarginRun.bosses()
 check("all six bosses listed, two killed", total == 6 and list[1].killed and list[2].killed and not list[3].killed)
 check("greys folded into one row", tostring(W.itemRows[2] and W.itemRows[2].l.text):find("Grey items") ~= nil)
+check("killed bosses use the game's check texture", tostring(W.bossRows[1].l.text):find("ReadyCheck%-Ready") ~= nil, W.bossRows[1].l.text)
 -- its own size: the corner grip changes only this window
 local before = MarginGold.scale()
 MarginRun.setScale(W, 1.4)
