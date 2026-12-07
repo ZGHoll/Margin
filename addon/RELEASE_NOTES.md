@@ -1,3 +1,14 @@
+## Margin Tools 1.7.13
+
+- New: the disenchant queue (`/margin de`, or the Disenchant button on the home screen). Everything in your bags worth disenchanting, most valuable first. Set a key once (Set a key binding under the button), then press it to disenchant the next item, again and again. Items worth more on the auction house or at a vendor stay out of the queue; pick the qualities to include, Skip or Never any item, and equipment sets are left alone. This session's totals show every dust, essence and shard you got, and it opens by itself after you disenchant something by hand when there's more to do. Your disenchant results go up with your upload code, to check Forever's odds.
+- New: Time to finish. Craft several at once and a movable bar adds up the time until the last one is done. Right-click puts it back in its usual spot. Settings > Professions.
+- New: choose what right-clicking the minimap button opens (Settings > General > Minimap right-click).
+- Every Margin window and section has a title band, and Settings is shorter: explanations sit behind a hover "?".
+- Collect all is about as fast as the game's Open All, opens item mail on Forever, and takes several buys of the same item in one go.
+- Buy no longer stalls at "Getting the price": if the auction house doesn't answer, the button becomes Get price.
+- The profession panel shows as soon as you open a recipe.
+- Reagents the game lists with a vendor price that you buy at the auction house (Red Dye) now go on your shopping list.
+
 ## Margin Tools 1.7.12
 
 - Sell your bags: a new "Never" button next to Skip leaves an item out of the list for good, on every character. "Show them again" under the buttons brings them all back.
