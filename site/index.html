@@ -90,10 +90,12 @@
     <button type="button" class="sec" data-section="disenchant" aria-pressed="false">Disenchant</button>
     <button type="button" class="sec" data-section="plan" aria-pressed="false">Plan</button>
     <button type="button" class="sec" data-section="dungeons" aria-pressed="false">Dungeons</button>
+    <button type="button" class="sec dtab" data-dtab="clears" aria-pressed="false">Full clears</button>
+    <button type="button" class="sec dtab" data-dtab="solo" aria-pressed="false">Solo farms</button>
   </nav>
 
   <section class="hero">
-    <h1 id="title">WoW: Forever crafting profits</h1>
+    <h1 id="title">WoW: Forever crafting profits</h1><button type="button" class="hq hero-q" id="heroQ" aria-label="More about this" aria-expanded="false">?</button>
     <p id="heroText">Every recipe ranked by profit at your auction house, updated hourly.</p>
     <p class="best" id="bestNow" hidden></p>
     <div class="ingame" id="inGame">
@@ -252,24 +254,24 @@
   </div>
 
   <div id="tab-cvb" class="tabpanel" hidden>
-    <p class="lead">Crafting for yourself? This compares what a recipe costs to make with what the finished item costs to buy, for the profession and auction house chosen above.</p>
+    <p class="lead intro">Crafting for yourself? This compares what a recipe costs to make with what the finished item costs to buy, for the profession and auction house chosen above.</p>
     <label class="field check inline"><input id="cvbOnly" type="checkbox" checked> Only show recipes where crafting is cheaper</label>
     <div id="cvbBody"></div>
   </div>
 
   <div id="tab-hunt" class="tabpanel" hidden>
-    <p class="lead">Patterns, plans and formulas for sale at the auction house chosen above, for profitable recipes. <b>Pays back</b> is how many crafts it takes for the profit to cover the pattern. Tick the ones you already know to hide them; that's saved on this device.</p>
+    <p class="lead intro">Patterns, plans and formulas for sale at the auction house chosen above, for profitable recipes. <b>Pays back</b> is how many crafts it takes for the profit to cover the pattern. Tick the ones you already know to hide them; that's saved on this device.</p>
     <label class="field check inline"><input id="huntHave" type="checkbox"> Show recipes I already know</label>
     <div id="huntBody"></div>
   </div>
 
   <div id="tab-cons" class="tabpanel" hidden>
-    <p class="lead">Plan your raid night: enter how many flasks, potions, food and so on you need, and see what it costs to craft them against buying them.</p>
+    <p class="lead intro">Plan your raid night: enter how many flasks, potions, food and so on you need, and see what it costs to craft them against buying them.</p>
     <div id="consBody"></div>
   </div>
 
   <div id="tab-lvl" class="tabpanel" hidden>
-    <p class="lead">A rough leveling guide for the chosen profession: recipes sorted by lowest net cost (reagents minus what the result resells for). Use the My skill box above to hide recipes you can't craft yet. Forever's data does not include skill-up ranges, so check the recipe's color in game.</p>
+    <p class="lead intro">A rough leveling guide for the chosen profession: recipes sorted by lowest net cost (reagents minus what the result resells for). Use the My skill box above to hide recipes you can't craft yet. Forever's data does not include skill-up ranges, so check the recipe's color in game.</p>
     <div id="lvlBody"></div>
   </div>
   </div>
@@ -277,7 +279,7 @@
   <div id="sec-routes" class="section" hidden>
     <div id="routesWrap" hidden>
       <h2 class="sub-h" style="margin-top:22px">Farm routes</h2>
-      <p class="lead">A gathering loop for each zone, valued at the auction house chosen above. Click a route for its map, then follow it in game with <b>Margin Tools</b> (<code>/margin route</code>): a gold arrow from area to area, and the route on your minimap and world map.</p>
+      <p class="lead intro">A gathering loop for each zone, valued at the auction house chosen above. Click a route for its map, then follow it in game with <b>Margin Tools</b> (<code>/margin route</code>): a gold arrow from area to area, and the route on your minimap and world map.</p>
       <div class="toolbar four gtools">
         <label class="field">Profession <select id="rProf"><option value="">Both</option><option>Herbalism</option><option>Mining</option></select></label>
         <label class="field">Your skill <input id="rSkill" type="number" min="1" max="300" placeholder="Any"></label>
@@ -303,7 +305,7 @@
         <select id="gAh"><option value="5">Faction house (5% cut)</option><option value="15">Neutral house (15% cut)</option></select>
       </label>
     </div>
-    <p class="lead">Prices are for the auction house chosen above, most valuable first. "Best use" checks whether smelting or a simple recipe (the item plus vendor-bought extras) pays more than selling the item raw, after the auction house cut.</p>
+    <p class="lead intro">Prices are for the auction house chosen above, most valuable first. "Best use" checks whether smelting or a simple recipe (the item plus vendor-bought extras) pays more than selling the item raw, after the auction house cut.</p>
     <div id="gatherBody"></div>
     <p class="hint">"Thin market" means fewer than 3 are listed, so the price may not hold. Smelting skill numbers come from Vanilla and are unconfirmed for Forever (shown with a ?). The trend compares today's price with the last 7 days.</p>
 
@@ -315,18 +317,20 @@
   </div>
 
   <div id="sec-dungeons" class="section" hidden>
-    <h2 class="sub-h" style="margin-top:22px">Full clears</h2>
-    <p class="lead">What an average <b>full clear</b> of each dungeon drops, valued at the auction house chosen above: tradeable drops at their auction price after the cut, soulbound and gray items at what a vendor pays, plus the gold mobs drop. Divided by a rough clear time, best gold per hour first. Click a dungeon for its most valuable drops.</p>
+    <div id="dClears">
+    <p class="lead intro">What an average <b>full clear</b> of each dungeon drops, valued at the auction house chosen above: tradeable drops at their auction price after the cut, soulbound and gray items at what a vendor pays, plus the gold mobs drop. Divided by a rough clear time, best gold per hour first. Click a dungeon for its most valuable drops.</p>
     <div class="toolbar four gtools">
       <label class="field">Split the loot between <select id="dSplit"><option value="">Usual group (5, or 10 for Upper Spire)</option><option value="1">Just me (solo)</option><option value="3">3 players</option><option value="5">5 players</option><option value="10">10 players</option></select></label>
       <label class="field">Your level <input id="dLevel" type="number" min="10" max="60" placeholder="Any"></label>
     </div>
     <div id="dungeonsBody"></div>
-    <h2 class="sub-h" style="margin-top:30px">Solo farms</h2>
-    <p class="lead">Well-known farms one player can run, valued at the auction house chosen above: only the mobs, chests and nodes each farm actually loots. Gold per hour is capped at 5 runs an hour, the instance limit. Click a farm for its drops.</p>
+    <p class="hint"><b>Clear times marked REAL</b> are the median of runs recorded with Margin Tools (once a dungeon has 3 runs by 2 players). The rest are estimates from how much health the dungeon's mobs have, so treat their gold per hour as a guide. Drop chances come from Vanilla data (CMaNGOS classic-db, GPL-3.0) and may differ in Forever. Items listed fewer than 3 times count at half price.</p>
+    </div>
+    <div id="dSolo" hidden>
+    <p class="lead intro">Well-known farms one player can run, valued at the auction house chosen above: only the mobs, chests and nodes each farm actually loots. Gold per hour is capped at 5 runs an hour, the instance limit. Click a farm for its drops.</p>
     <div id="soloBody"></div>
     <p class="hint">Run times and "reported" rates come from the guides named; Margin hasn't measured them. Forever made solo mage AoE weaker than in Classic, so treat mage numbers with care. Margin Tools will record real runs by class and replace these.</p>
-    <p class="hint"><b>Clear times marked REAL</b> are the median of runs recorded with Margin Tools (once a dungeon has 3 runs by 2 players). The rest are estimates from how much health the dungeon's mobs have, so treat their gold per hour as a guide. Drop chances come from Vanilla data (CMaNGOS classic-db, GPL-3.0) and may differ in Forever. Items listed fewer than 3 times count at half price.</p>
+    </div>
   </div>
 
   <div id="sec-prices" class="section" hidden>
@@ -343,7 +347,7 @@
   </div>
 
   <div id="sec-crates" class="section" hidden>
-    <p class="lead" style="margin-top:22px"><b>Fill Waylaid crates for less.</b> Each crate takes one bundle. Here is the cheapest one at the auction house chosen above, bought or crafted, ranked by what each Merchant's Favor costs you. Turn them in at Three Corners in Redridge Mountains (Alliance) or the camp west of the Crossroads in the Barrens (Horde). Your first crate also gives a one-time 50 Favor bonus.</p>
+    <p class="lead intro"><b>Fill Waylaid crates for less.</b> Each crate takes one bundle. Here is the cheapest one at the auction house chosen above, bought or crafted, ranked by what each Merchant's Favor costs you. Turn them in at Three Corners in Redridge Mountains (Alliance) or the camp west of the Crossroads in the Barrens (Horde). Your first crate also gives a one-time 50 Favor bonus.</p>
     <div class="toolbar">
       <label class="field">Tier
         <select id="crTier"><option value="">All</option><option>Apprentice</option><option>Journeyman</option><option>Expert</option><option>Artisan</option></select>
@@ -358,7 +362,7 @@
   </div>
 
   <div id="sec-disenchant" class="section" hidden>
-    <p class="lead" style="margin-top:22px"><b>Disenchant or sell?</b> For green, blue and purple gear: what a vendor pays, what it sells for at the auction house chosen above, and what its enchanting materials are worth there. The odds are Vanilla's <span class="rtier">(?)</span> until players' disenchants recorded by <a href="#addon">Margin Tools</a> confirm them for Forever.</p>
+    <p class="lead intro"><b>Disenchant or sell?</b> For green, blue and purple gear: what a vendor pays, what it sells for at the auction house chosen above, and what its enchanting materials are worth there. The odds are Vanilla's <span class="rtier">(?)</span> until players' disenchants recorded by <a href="#addon">Margin Tools</a> confirm them for Forever.</p>
     <div id="disenchantBody"></div>
     <h3 class="sub-h" style="margin-top:28px">Filter these lists</h3>
     <div class="toolbar">
@@ -371,7 +375,7 @@
   </div>
 
   <div id="sec-flips" class="section" hidden>
-    <p class="lead" style="margin-top:22px">Two kinds of flips at the auction house chosen above. <b>Vendor flips</b>: buy the listing, then sell the item to any vendor (no auction house cut). <b>Market flips</b>: buy a listing far below its normal price, then list it again. Item names link to Wowhead. Vendor prices come from the game itself, thanks to the free <a href="#addon">Margin Tools addon</a>.</p>
+    <p class="lead intro">Two kinds of flips at the auction house chosen above. <b>Vendor flips</b>: buy the listing, then sell the item to any vendor (no auction house cut). <b>Market flips</b>: buy a listing far below its normal price, then list it again. Item names link to Wowhead. Vendor prices come from the game itself, thanks to the free <a href="#addon">Margin Tools addon</a>.</p>
     <div id="flipsBody"></div>
     <h3 class="sub-h" style="margin-top:28px">Filter these lists</h3>
     <div class="toolbar">

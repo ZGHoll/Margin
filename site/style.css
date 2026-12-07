@@ -935,3 +935,28 @@ h3.sub-h.fold { border: 0; border-radius: 0; background: none; padding: 0 0 6px;
 .plan-grid { margin-top: 16px; }
 .plan-side { position: sticky; top: 76px; }
 @media (max-width: 900px) { .plan-side { position: static; } }
+/* Every tab: a short header (name, ? for the longer intro, one line under it) */
+.hero.compact h1, .hero h1 { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal;
+  display: inline; font: 700 1.3rem var(--serif); letter-spacing: 0.06em; text-transform: none; color: var(--gold-hi); margin: 0; }
+.hero.compact #heroText, .hero #heroText { display: block; margin: 4px 0 0; color: var(--muted); font-size: 0.92rem; }
+.hero .hero-q { vertical-align: 3px; margin-left: 8px; }
+.hero .hero-q[hidden] { display: none; }
+body.show-intro .hero .hero-q { color: var(--gold-hi); border-color: var(--gold); }
+.section p.lead.intro { display: none; }
+body.show-intro .section p.lead.intro { display: block; margin: 0 0 14px; padding: 10px 14px; border-left: 3px solid var(--line2); background: var(--panel); border-radius: 0 8px 8px 0; font-size: 0.9rem; }
+body[data-section="plan"] .hero .hero-q { display: none; }
+/* Crafting: the profession as the first box in the filter row */
+#toolbar { grid-template-columns: minmax(0, 1.3fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); }
+#toolbar #profBlock .picker-label { font: inherit; font-size: 0.8rem; letter-spacing: 0; text-transform: none; color: var(--muted); margin-bottom: 6px; min-height: 0; }
+#toolbar #profBlock .picker-label .step, #toolbar #profBlock .picker-hint { display: none; }
+#toolbar #profBlock .prof-btn { font-size: 0.95rem; min-height: 40px; padding: 8px 44px 8px 42px; border-width: 1px; }
+#toolbar #profBlock .select-wrap .icon { width: 22px; height: 22px; left: 11px; }
+#toolbar #profBlock .select-wrap .caret { width: 36px; }
+@media (max-width: 760px) { #toolbar { grid-template-columns: 1fr 1fr; } #toolbar #profBlock { grid-column: 1 / -1; } }
+/* Prices > Market: the lookup across the page, no centred box */
+.psearch-panel { max-width: none !important; margin: 14px 0 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+.psearch-panel .picker-label { display: none; }
+.ptop-h { text-align: left; font: 700 0.85rem var(--serif); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); margin: 20px 0 6px; }
+.ptop-list { column-gap: 28px; row-gap: 0; }
+.ptop-item { background: none; border: 0; border-bottom: 1px solid var(--rowline); border-radius: 0; padding: 10px 6px; }
+.ptop-item:hover, .ptop-item:focus-visible { background: rgba(var(--gold-rgb), 0.06); }

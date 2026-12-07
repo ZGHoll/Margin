@@ -728,6 +728,18 @@
   var lastInGroup = {};
   var activeSection = "crafting";
   var heroCraftHtml = "";
+  // The header on each tab: a short name, and one line about it (the longer intro sits behind its "?").
+  var SHORT_TITLE = { gathering: "Materials", routes: "Farm routes", disenchant: "Disenchant or sell", dungeons: "Dungeons",
+    plan: "Your next hour", prices: "Market", crates: "Waylaid crates", flips: "Flips" };
+  var CRAFT_TAB = {
+    rank: [null, "Every recipe ranked by profit at your auction house, updated hourly."],
+    cvb: ["Craft vs buy", "What a recipe costs to make, against buying the finished item."],
+    hunt: ["Recipes to hunt", "Patterns worth buying, and how many crafts pay them back."],
+    cons: ["Raid consumables", "Flasks, potions and food for raid night: craft or buy."],
+    lvl: [null, "The cheapest recipes to level with, after what they sell back for."] };
+  var DUNGEON_TAB = { clears: ["Full clears", "What a full clear of each dungeon is worth at your auction house, per hour."],
+    solo: ["Solo farms", "Farms one player can run, by gold per hour (5 runs an hour at most)."] };
+  var activeDtab = "clears";
   var SECTION_INFO = {
     gathering: { title: "Gathering prices in WoW: Forever",
       text: "What herbs, ore, leather and cloth are worth right now, and whether to refine them first." },
@@ -2553,7 +2565,7 @@
   var foldQueued = false;
   // Section intros show their first line; a tap opens the rest.
   function clampLeads() {
-    Array.prototype.forEach.call(document.querySelectorAll("#top .section p.lead:not([data-clamp])"), function (p) {
+    Array.prototype.forEach.call(document.querySelectorAll("#top .section p.lead:not([data-clamp]):not(.intro)"), function (p) {
       p.dataset.clamp = "1";
       p.classList.add("clamp");
       p.title = "Show more";
@@ -3818,6 +3830,16 @@
     });
     var grp = groupOf(activeSection), members = GROUPS[grp];
     lastInGroup[grp] = activeSection;
+    Array.prototype.forEach.call(document.querySelectorAll(".sec.dtab"), function (b) {
+      b.addEventListener("click", function () { activeSection = "dungeons"; activeDtab = b.dataset.dtab; render(); });
+    });
+    $("heroQ").addEventListener("click", function () {
+      var open = !document.body.classList.contains("show-intro");
+      document.body.classList.toggle("show-intro", open);
+      $("heroQ").setAttribute("aria-expanded", String(open));
+    });
+    // Crafting: the profession box joins the filter row (Profession · Search · My skill · Rank by)
+    if ($("toolbar") && $("profBlock")) $("toolbar").insertBefore($("profBlock"), $("toolbar").firstChild);
     Array.prototype.forEach.call(document.querySelectorAll(".sec.ctab"), function (b) {
       b.addEventListener("click", function () { activeSection = "crafting"; activeTab = b.dataset.ctab; render(); });
     });
@@ -3858,22 +3880,42 @@
     $("profBlock").hidden = !crafting;
     $("rulesetBlock").hidden = !rsMulti || collapsed;
     $("houseBlock").hidden = collapsed;
-    var shown = (crafting ? 1 : 0) + (rsMulti && !collapsed ? 1 : 0) + (collapsed ? 0 : 1);
+    var shown = (rsMulti && !collapsed ? 1 : 0) + (collapsed ? 0 : 1);   // (the profession sits in Crafting's filter row)
     row.hidden = shown === 0;
     row.classList.toggle("three", shown === 3);
     row.classList.toggle("one", shown === 1);
-    $("rulesetStep").textContent = crafting ? "2" : "1";
-    $("houseStep").textContent = String(1 + (crafting ? 1 : 0) + (rsMulti ? 1 : 0));
+    $("rulesetStep").textContent = "1";
+    $("houseStep").textContent = String(1 + (rsMulti ? 1 : 0));
     $("houseBarName").textContent = houseConfirmed ? (rsMulti ? rulesetName(activeRuleset) + " \u00b7 " : "") + houseName(s.house) : "Choose your auction house";
     $("houseDone").hidden = !houseConfirmed || collapsed;
     // Only the profession picker is left once the house is set (the house is the thin bar under the tabs).
-    document.querySelector(".picker").hidden = collapsed && !crafting;
-    $("pickerDivider").hidden = collapsed && !crafting;
+    document.querySelector(".picker").hidden = collapsed;
+    $("pickerDivider").hidden = collapsed;
+    // the header's "?" opens the tab's longer intro, where it has one
+    (function () {
+      var scope = crafting ? $("tab-" + activeTab) : $("sec-" + activeSection);
+      if (activeSection === "dungeons") scope = $(activeDtab === "solo" ? "dSolo" : "dClears");
+      $("heroQ").hidden = !(scope && scope.querySelector("p.intro"));
+    })();
+    // Dungeons: Full clears and Solo farms as two tabs
+    $("dClears").hidden = activeDtab === "solo";
+    $("dSolo").hidden = activeDtab !== "solo";
+    Array.prototype.forEach.call(document.querySelectorAll(".sec.dtab"), function (b) {
+      var on = activeSection === "dungeons" && activeDtab === b.dataset.dtab;
+      b.hidden = activeSection !== "dungeons";
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+    if (activeSection === "dungeons" && document.querySelector(".sections")) document.querySelector(".sections").hidden = false;
     if (!crafting) {
       var info = SECTION_INFO[activeSection];
       document.title = PAGE_TITLES[activeSection] || ("Margin - " + info.title);
-      $("title").textContent = info.title;
+      $("title").textContent = SHORT_TITLE[activeSection] || info.title;
       $("heroText").textContent = info.text;
+      if (activeSection === "dungeons") {
+        $("title").textContent = DUNGEON_TAB[activeDtab][0];
+        $("heroText").textContent = DUNGEON_TAB[activeDtab][1];
+      }
       if (activeSection === "routes") {
         // The real number of zones with a route (Margin's own plus players'), not a number written into the page.
         loadRoutes().then(function (rd) {
@@ -3893,10 +3935,11 @@
       if (activeSection === "plan") renderPlan(s);
       return;
     }
-    if (heroCraftHtml) $("heroText").innerHTML = heroCraftHtml;
+    var ct = CRAFT_TAB[activeTab] || CRAFT_TAB.rank;
 
     document.title = "WoW Forever " + s.profession + " profits | Margin";
-    $("title").textContent = s.profession + " profits in WoW: Forever";
+    $("title").textContent = ct[0] || (s.profession + (activeTab === "lvl" ? " leveling" : " profits"));
+    $("heroText").textContent = ct[1];
     $("profIcon").innerHTML = iconFor(s.profession);
     renderHint();
     $("profBtnLabel").textContent = s.profession;
