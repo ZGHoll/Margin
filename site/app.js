@@ -2658,19 +2658,28 @@
       var cut = houseCut(s.house);
       var res = disenchantRows(dj, key, cut, s.dSearch, s.dSkill);
       if (!res) { box.appendChild(note("No disenchant values for this auction house yet. They appear after the next hourly update.", "empty")); return; }
-      var strip = el("div", null, "panel de-mats");
-      var stripHead = el("div", "Enchanting materials at this house (cheapest 20% of listings)", "rtier");
+      // Material prices: folded away by default, so the section opens on the deals (it stays open once you open it).
+      var strip = document.createElement("details");
+      strip.className = "fold de-mats-fold";
+      strip.open = !!deMatsOpen;
+      strip.addEventListener("toggle", function () { deMatsOpen = strip.open; });
+      var stripHead = document.createElement("summary");
+      var sh = el("span", "Enchanting material prices ");
+      sh.appendChild(el("span", "\u00b7 " + res.mats.length + " at this house, cheapest 20% of listings", "rtier"));
       if ((vde.total || 0) >= VERIFY.disenchants && (vde.players || 0) >= VERIFY.dePlayers) {
-        stripHead.appendChild(verifiedMark("Verified on Forever: checked against " + vde.total.toLocaleString() + " disenchants by " + vde.players + " players"));
+        sh.appendChild(verifiedMark("Verified on Forever: checked against " + vde.total.toLocaleString() + " disenchants by " + vde.players + " players"));
       }
+      stripHead.appendChild(sh);
       strip.appendChild(stripHead);
+      var matsBody = el("div", null, "fold-body de-mats");
       res.mats.forEach(function (m) {
         var x = el("span", null, "de-mat");
         x.appendChild(itemLink(m));   // a Wowhead link: its tooltip on hover, its page on click
         x.appendChild(document.createTextNode(" "));
         x.appendChild(el("b", formatGold(m.price / 10000)));
-        strip.appendChild(x);
+        matsBody.appendChild(x);
       });
+      strip.appendChild(matsBody);
       box.appendChild(strip);
 
       box.appendChild(el("h2", "Cheaper than its disenchant", "group-h"));
@@ -3434,6 +3443,7 @@
       });
     });
   }
+  var deMatsOpen = false;   // the Disenchant section's material prices, folded until opened
   function itemLink(r) {
     var a = document.createElement("a");
     a.href = "https://www.wowhead.com/forever/item=" + r.id;

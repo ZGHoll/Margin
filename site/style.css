@@ -793,3 +793,9 @@ tr.more-hidden { display: none; }
   .hm-new { font-size: 12px; padding: 1px 7px; }
   .medal .rank { font-size: 12px; letter-spacing: .12em; }
 }
+
+/* Disenchant: material prices folded under the deals' header */
+.de-mats-fold { margin: 12px 0 6px; }
+.de-mats-fold > summary { font-weight: 600; }
+.de-mats-fold > summary .rtier { font-weight: 400; margin-left: 2px; }
+.de-mats-fold .fold-body.de-mats { padding: 2px 14px 8px; margin: 0; }
