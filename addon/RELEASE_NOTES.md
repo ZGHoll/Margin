@@ -1,3 +1,9 @@
+## Margin Tools 1.7.11
+
+- New: dungeon tracker. Opens by itself when you enter a dungeon or raid: every boss, ticked off as it dies; a clear timer that stops at the last boss, with your best time for each dungeon; and gold earned, which is the raw gold you looted plus your loot at auction house prices (greys and soulbound items at vendor price). Your most valuable drops are listed first.
+- Compact view (the – button), drag to move, resize from the corner. A one-line summary in chat when the run ends, with gold per hour.
+- Turn it off in Settings or with `/margin tracker off`; `/margin tracker` opens it again mid-run.
+
 ## Margin Tools 1.7.10
 
 - Fix: the reagent bag counts as one of your bags. Selling from your bags at the auction house, bag and bank counts, and disenchant tracking all include it.
