@@ -972,3 +972,6 @@ body[data-page="plan"] .hero .hero-q { display: none; }
 .mkt-mv .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .mkt-mv:hover .nm { text-decoration: underline; }
 .mkt-mv .pos, .mkt-mv .neg { flex: none; font-weight: 600; }
+/* the search box fills the room between the house chip and your professions */
+.topbar .site-search { max-width: none; flex: 1 1 auto; }
+.topbar .sync { margin-left: 0; }
