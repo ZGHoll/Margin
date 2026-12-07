@@ -181,10 +181,19 @@ end
 local function routeNow() return MarginRoute and MarginRoute.running and MarginRoute.running() end
 -- Is Cultivate known and off cooldown? Forever's Cultivate is spell 20552 (by name as a fallback).
 local CULTIVATE = 20552
+-- Known by this character? (Several ways: clients differ in which of these they have.)
+function SP.knows(id)
+  if IsPlayerSpell and IsPlayerSpell(id) then return true end
+  if IsSpellKnown and IsSpellKnown(id) then return true end
+  if IsSpellKnownOrOverridesKnown and IsSpellKnownOrOverridesKnown(id) then return true end
+  if C_SpellBook and C_SpellBook.IsSpellKnown then local ok, r = pcall(C_SpellBook.IsSpellKnown, id) if ok and r then return true end end
+  if C_SpellBook and C_SpellBook.IsSpellInSpellBook then local ok, r = pcall(C_SpellBook.IsSpellInSpellBook, id) if ok and r then return true end end
+  return false
+end
 local cultID
 local function cultivateID()
   if cultID ~= nil then return cultID or nil end
-  if (IsPlayerSpell and IsPlayerSpell(CULTIVATE)) or (IsSpellKnown and IsSpellKnown(CULTIVATE)) then cultID = CULTIVATE return CULTIVATE end
+  if SP.knows(CULTIVATE) then cultID = CULTIVATE return CULTIVATE end
   local id
   if C_Spell and C_Spell.GetSpellInfo then
     local ok, info = pcall(C_Spell.GetSpellInfo, "Cultivate")
@@ -197,8 +206,7 @@ end
 local function cultivateReady()
   local id = cultivateID()
   if not id then return false end
-  local known = (IsPlayerSpell and IsPlayerSpell(id)) or (IsSpellKnown and IsSpellKnown(id))
-  if not known then return false end
+  if not SP.knows(id) then return false end
   local start, dur
   if C_Spell and C_Spell.GetSpellCooldown then
     local ok, cd = pcall(C_Spell.GetSpellCooldown, id)
@@ -264,6 +272,14 @@ function SP.command(rest)
     say(string.format("game's soft target: %s (%s); a route node: %s; nameplate: %s", tostring(name),
       tostring(UnitGUID and UnitGUID("softinteract") or "no guid"), tostring(isNode(name) and true or false), tostring(plate ~= nil) .. " (" .. plates .. " nameplates shown)"))
     say("your target: " .. tostring(UnitName and UnitName("target") or "none") .. " (a target of your own can take the soft target's place)")
+    local cs, cd = "?", "?"
+    if C_Spell and C_Spell.GetSpellCooldown then
+      local ok, c = pcall(C_Spell.GetSpellCooldown, CULTIVATE)
+      if ok and type(c) == "table" then cs, cd = tostring(c.startTime), tostring(c.duration) end
+    elseif GetSpellCooldown then cs, cd = GetSpellCooldown(CULTIVATE) end
+    say(string.format("Cultivate (20552): class %s, known %s, cooldown start %s duration %s, ready %s, setting %s, sparkles on %s",
+      tostring(UnitClass and select(2, UnitClass("player"))), tostring(SP.knows(CULTIVATE)), tostring(cs), tostring(cd),
+      tostring(cultivateReady()), cultOn() and "on" or "off", tostring(allOn())))
     return
   end
   if a == "range" then
