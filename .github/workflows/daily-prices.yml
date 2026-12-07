@@ -8,7 +8,9 @@ name: Daily price release
 # Backups: GitHub delays or skips scheduled runs (on 4 Dec it ran the 3 Dec release 13 hours late), so the hourly
 # update (update.yml, "next" job) also starts this between 22:00 and 06:00 UTC, and a second schedule runs at 23:41.
 # Every automatic start first checks whether a release already went out (or is going out) since the last 22:00 UTC,
-# so there is one release a day however many starts arrive. Starting it by hand always releases.
+# so there is one release a day however many starts arrive. Starting it by hand always releases (unless it's a dry run;
+# dry runs are named "(dry run)" and the check ignores them, so a dry run after 22:00 UTC can't stand in for the release).
+run-name: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'Daily price release (dry run)' || 'Daily price release' }}
 on:
   schedule:
     - cron: '23 22 * * *'
@@ -50,8 +52,8 @@ jobs:
           mine=$(gh run view ${{ github.run_id }} -R "$GITHUB_REPOSITORY" --json createdAt -q .createdAt)
           # Runs started before this one in the window that released (succeeded) or are still going.
           n=$(gh run list -R "$GITHUB_REPOSITORY" --workflow daily-prices.yml --created ">=$since" -L 50 \
-                --json databaseId,status,conclusion,createdAt \
-                -q "[.[] | select(.databaseId != ${{ github.run_id }}) | select(.createdAt < \"$mine\") | select(.conclusion == \"success\" or .status != \"completed\")] | length")
+                --json databaseId,status,conclusion,createdAt,displayTitle \
+                -q "[.[] | select(.databaseId != ${{ github.run_id }}) | select(.createdAt < \"$mine\") | select(.displayTitle | test(\"dry run\") | not) | select(.conclusion == \"success\" or .status != \"completed\")] | length")
           if [ "${n:-0}" -gt 0 ]; then
             echo "skip=1" >> "$GITHUB_OUTPUT"
             echo "Today's release already went out (or is going out) since $since: nothing to do."

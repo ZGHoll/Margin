@@ -1,7 +1,7 @@
 name: Watchdog
 
-# Checks every 30 minutes that the live site's data is fresh.
-# If the data is more than 2 hours old it (1) pings Discord once and (2) restarts the update chain.
+# Checks that the live site's data is fresh. Scheduled every 30 minutes, but GitHub actually runs it every 5-10 hours.
+# If the data is more than 2 hours old it (1) restarts the update chain and (2) pings Discord.
 # This runs on its own, so it still works if the hourly chain in update.yml has stopped.
 
 on:
@@ -41,18 +41,24 @@ jobs:
             exit 0
           fi
 
-          # Ping Discord once per outage (only while the data is 2 to 2.5 hours old, or unreadable on its first miss).
-          if [ -n "$HOOK" ] && { [ "$age" -le 150 ] || [ "$age" = "9999" ]; }; then
-            curl -sS -m 30 -H "Content-Type: application/json" \
-              -d "{\"username\":\"Margin alerts\",\"content\":\"Margin data looks stale ($age min old). Restarting the update now.\"}" "$HOOK" || true
-          fi
-
           # Restart, unless a run was already started in the last 45 minutes.
           since=$(date -u -d '45 minutes ago' +%Y-%m-%dT%H:%M:%SZ)
           recent=$(gh run list --repo "$REPO" --workflow update.yml --limit 20 --json createdAt \
             --jq "[.[] | select(.createdAt > \"$since\")] | length")
           echo "Update runs started in the last 45 minutes: $recent"
+          restarted=0
           if [ "$recent" = "0" ]; then
             gh workflow run update.yml --repo "$REPO" --ref "$REF"
+            restarted=1
             echo "Restarted the update."
+          fi
+
+          # Ping Discord: while the data is 2 to 2.5 hours old, when it's unreadable, or whenever this run had to
+          # restart the update. GitHub runs this schedule only every 5-10 hours in practice (16 of ~380 runs from
+          # 29 Nov to 6 Dec), so the 2-2.5 hour window alone would almost never catch an outage.
+          if [ -n "$HOOK" ] && { [ "$age" -le 150 ] || [ "$age" = "9999" ] || [ "$restarted" = "1" ]; }; then
+            if [ "$age" = "9999" ]; then what="couldn't be read"; else what="is $age min old"; fi
+            if [ "$restarted" = "1" ]; then act="Restarting the update now."; else act="An update run started in the last 45 min."; fi
+            curl -sS -m 30 -H "Content-Type: application/json" \
+              -d "{\"username\":\"Margin alerts\",\"content\":\"Margin data $what. $act\"}" "$HOOK" || true
           fi
