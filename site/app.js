@@ -3035,7 +3035,7 @@
     top.forEach(function (t, i) {
       var name = data.names[t.id] || (histNames && histNames[t.id] && histNames[t.id][0]) || ("Item " + t.id);
       var q = histNames && histNames[t.id] ? histNames[t.id][1] : qualityOf(Number(t.id));
-      var row = el("a", null, "plan-row");
+      var row = el("a", null, "plan-pick");
       row.href = "#";
       row.addEventListener("click", function (e) { e.preventDefault(); pricesItem = t.id; $("pSearch").value = name; render(); window.scrollTo(0, 0); });
       row.appendChild(el("span", String(i + 1), "plan-n"));
@@ -3456,7 +3456,7 @@
       if (!list.length) renderPlanSide(null);
       list.forEach(function (o, i) {
         // one row: rank, what to do (and one detail line), the gold, and a › (the whole row opens it)
-        var card = el("a", null, "plan-row" + (i === 0 ? " top" : ""));
+        var card = el("a", null, "plan-pick" + (i === 0 ? " top" : ""));
         card.href = o.href;
         card.title = o.go;
         card.appendChild(el("span", String(i + 1), "plan-n"));
