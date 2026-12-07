@@ -700,8 +700,23 @@
     return { mats: mats, cheap: cheap.slice(0, 25), lookup: lookup.slice(0, q ? 60 : 25), searched: !!q };
   }
 
+  // Crafts on a cooldown (Mooncloth, transmutes, salt): one at a time, so never "×60".
+  function craftCooldown(r) { var n = (r && r.name) || ""; return n === "Mooncloth" || /^Transmute\b/.test(n) || n === "Refined Deeprock Salt"; }
+  // A craft worth headlining: listed at least 3 times (one odd listing isn't a price) and a believable return
+  // (over 10x its materials is almost always a bad listing, unless a cooldown keeps it scarce).
+  function craftBelievable(r) {
+    if (!r || !(r.profit > 0)) return false;
+    if ((r.listings || 0) < 3) return false;
+    return craftCooldown(r) || r.roi === null || r.roi === undefined || r.roi <= 10;
+  }
+  // How many to make for a plan or headline: a cooldown craft once, otherwise what sells in a few hours (max 60).
+  function craftCount(r, soldPerDay, cap) {
+    if (craftCooldown(r)) return 1;
+    return Math.min(cap || 60, Math.floor(soldPerDay / 4 / (r.qty || 1)));
+  }
+
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { computeRows: computeRows, priceFor: priceFor, formatGold: formatGold, recipesFor: recipesFor,
+    module.exports = { craftCooldown: craftCooldown, craftBelievable: craftBelievable, craftCount: craftCount, computeRows: computeRows, priceFor: priceFor, formatGold: formatGold, recipesFor: recipesFor,
       findHouses: findHouses, shoppingTotals: shoppingTotals, craftVsBuyRows: craftVsBuyRows,
       sourceText: sourceText, sourceSegments: sourceSegments, npcUrl: npcUrl, consumableRows: consumableRows, consumableTotals: consumableTotals, levelingRows: levelingRows, trendFor: trendFor,
       recentTrend: recentTrend, usageIndex: usageIndex, refineOptions: refineOptions, gatherRows: gatherRows, sessionTotals: sessionTotals, parseSessionCode: parseSessionCode, routeRows: routeRows, tomtomLines: tomtomLines, dungeonRows: dungeonRows, soloFarmRows: soloFarmRows,
@@ -3261,12 +3276,12 @@
       if (!(skill > 0)) return;
       var rows = computeRows(data, Object.assign({}, s, { profession: prof, rankBy: "profit", search: "", tier: "",
         maxSkill: skill, hideIncomplete: true, hideScarce: false, minListings: 0 }));
-      rows.filter(function (r) { return r.profit > 0; }).slice(0, 40).forEach(function (r) {
+      rows.filter(craftBelievable).slice(0, 40).forEach(function (r) {
         var sd = soldFor(r.itemId, s.house);
         if (!sd || sd.avg < 1) return;
-        var n = Math.min(60, Math.floor(sd.avg / 4 / (r.qty || 1)));
+        var n = craftCount(r, sd.avg, 60);
         if (n < 1) return;
-        out.push({ kind: "craft", title: "Craft and sell: " + r.name + " ×" + n, value: r.profit * n * 10000, per: "",
+        out.push({ kind: "craft", title: "Craft and sell: " + r.name + (craftCooldown(r) ? " (cooldown, one at a time)" : " ×" + n), value: r.profit * n * 10000, per: "",
           sub: prof + " " + (r.skill || "") + " · +" + formatGold(r.profit) + " each · about " + formatCount(sd.avg) + " sell a day there",
           go: "Open in Crafting", href: "#p=" + encodeURIComponent(prof) + "&r=" + activeRuleset + "&h=" + s.house + "&t=rank", search: r.name,
           listKey: prof + ":" + r.id, listN: n, item: r.name });
@@ -3790,11 +3805,11 @@
         hideIncomplete: true, hideScarce: false, minListings: 3 }));
       // The headline favours crafts that actually sell: profit times how many you could sell in a few hours
       // (sales data), or at least not slow sellers (sell speed), so a 700g item that sells twice a day doesn't win.
-      rows.filter(function (r) { return r.profit > 0 && r.name && !/^Item \d+$/.test(r.name); }).slice(0, 40).forEach(function (r) {
+      rows.filter(function (r) { return craftBelievable(r) && r.name && !/^Item \d+$/.test(r.name); }).slice(0, 40).forEach(function (r) {
         var score = r.profit;
         var sd = soldFor(r.itemId, s.house);
         if (sd) {
-          var n = Math.min(20, Math.floor(sd.avg / 4 / (r.qty || 1)));
+          var n = craftCount(r, sd.avg, 20);
           if (n < 1) return;
           score = r.profit * n;
         } else {

@@ -32,5 +32,16 @@ cp.execFileSync("node", [path.resolve(__dirname, "../../tools/best_of_day.js"), 
 const b2 = JSON.parse(fs.readFileSync(path.join(dir, "best.json"), "utf8")).houses["1:113"].craft;
 check("no sales data: a slow seller (20 h) can't headline", b2 && b2[0] === "Mooncloth Bag", b2 && b2[0]);
 
+// clearly wrong prices don't headline: one odd listing, or 10x+ its materials; cooldown crafts count once
+{
+  const m = require(path.resolve(__dirname, "../../site/app.js"));
+  check("one listing isn't a price", !m.craftBelievable({ name: "Woolen Reagent Bag", profit: 45, roi: 17.9, listings: 1 }));
+  check("17x its materials isn't believable", !m.craftBelievable({ name: "Woolen Reagent Bag", profit: 45, roi: 17.9, listings: 5 }));
+  check("an ordinary craft is", m.craftBelievable({ name: "Runecloth Boots", profit: 2, roi: 0.6, listings: 12 }));
+  check("Mooncloth: scarce on purpose, believable", m.craftBelievable({ name: "Mooncloth", profit: 62, roi: 31, listings: 98 }));
+  check("Mooncloth: one at a time", m.craftCount({ name: "Mooncloth", qty: 1 }, 447, 60) === 1);
+  check("transmutes too", m.craftCount({ name: "Transmute: Arcanite", qty: 1 }, 50, 60) === 1);
+  check("others: what sells in a few hours", m.craftCount({ name: "Runecloth Boots", qty: 1 }, 105, 60) === 26);
+}
 console.log(`test_best.js: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

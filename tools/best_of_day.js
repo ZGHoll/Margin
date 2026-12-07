@@ -48,7 +48,7 @@ const QUICK_HOURS = 8;   // without sales data: listings must usually sell withi
 function craftScore(r, key) {
   const avg = soldPerDay(r.itemId, key);
   if (avg !== null) {
-    const n = Math.min(20, Math.floor(avg / 4 / (r.qty || 1)));
+    const n = m.craftCount(r, avg, 20);
     return n >= 1 ? r.profit * n : null;
   }
   const hrs = turnover && turnover.houses && turnover.houses[key] && turnover.houses[key][String(r.itemId)];
@@ -68,7 +68,7 @@ for (const h of data.houses) {
   let craft = null;
   for (const p of data.professions || []) {
     const rows = m.computeRows(data, Object.assign({}, s, { profession: p.name }));
-    for (const r of rows.filter((x) => x.profit > 0 && x.name && !/^Item \d+$/.test(x.name)).slice(0, 40)) {
+    for (const r of rows.filter((x) => m.craftBelievable(x) && x.name && !/^Item \d+$/.test(x.name)).slice(0, 40)) {
       const score = craftScore(r, key);
       if (score !== null && (!craft || score > craft.score)) craft = { prof: p.name, row: r, score: score };
     }
