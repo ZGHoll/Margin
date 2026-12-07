@@ -740,7 +740,7 @@
   // The five tabs at the top, and the sections inside each (shown as a second row when there's more than one).
   var GROUPS = { plan: ["plan"], crafting: ["crafting", "crates"], gathering: ["gathering", "routes"], prices: ["prices", "flips", "disenchant"], dungeons: ["dungeons"] };
   function groupOf(sec) { for (var g in GROUPS) if (GROUPS[g].indexOf(sec) !== -1) return g; return "plan"; }
-  var lastInGroup = {};
+  var lastInGroup = {}, lastGroupShown = null;
   var activeSection = "crafting";
   var heroCraftHtml = "";
   // The header on each tab: a short name, and one line about it (the longer intro sits behind its "?").
@@ -3882,7 +3882,7 @@
   function render() {
     addonLineFor(activeSection);
     var s = currentSettings();
-    document.body.setAttribute("data-page", activeSection);
+    if (document.body.getAttribute("data-page") !== activeSection) document.body.setAttribute("data-page", activeSection);
     // Best right now is for people Plan doesn't know yet; once you've set professions, your ranked list is the answer.
     var planKnowsYou = Object.keys(planPrefs().skills).length > 0;
     if (activeSection === "plan" && !planKnowsYou) try { renderBest(s); } catch (e) { /* the strip is an extra */ }
@@ -3902,19 +3902,6 @@
     });
     var grp = groupOf(activeSection), members = GROUPS[grp];
     lastInGroup[grp] = activeSection;
-    Array.prototype.forEach.call(document.querySelectorAll(".sec.dtab"), function (b) {
-      b.addEventListener("click", function () { activeSection = "dungeons"; activeDtab = b.dataset.dtab; render(); });
-    });
-    $("heroQ").addEventListener("click", function () {
-      var open = !document.body.classList.contains("show-intro");
-      document.body.classList.toggle("show-intro", open);
-      $("heroQ").setAttribute("aria-expanded", String(open));
-    });
-    // Crafting: the profession box joins the filter row (Profession · Search · My skill · Rank by)
-    if ($("toolbar") && $("profBlock")) $("toolbar").insertBefore($("profBlock"), $("toolbar").firstChild);
-    Array.prototype.forEach.call(document.querySelectorAll(".sec.ctab"), function (b) {
-      b.addEventListener("click", function () { activeSection = "crafting"; activeTab = b.dataset.ctab; render(); });
-    });
     Object.keys(GROUPS).forEach(function (g) {
       var gb = document.querySelector('.grp[data-group="' + g + '"]');
       if (!gb) return;
@@ -3939,13 +3926,14 @@
     if (subNav) subNav.hidden = members.length < 2;
     // Best right now belongs to Plan; the other tabs go straight to their lists.
     if ($("bestNow") && (activeSection !== "plan" || planKnowsYou)) { $("bestNow").hidden = true; bestSig = ""; }
-    // phones: the tab row scrolls sideways; keep the open tab in view
-    (function () {
+    // phones: the tab row scrolls sideways; keep the open tab in view (after this frame's changes are drawn, and
+    // only when the tab changes: reading the layout mid-render made every click wait for a full page layout)
+    if (grp !== lastGroupShown) { lastGroupShown = grp; (window.requestAnimationFrame || setTimeout)(function () {
       var nav = document.querySelector(".groups"), on = document.querySelector('.grp[data-group="' + grp + '"]');
       if (!nav || !on || nav.scrollWidth <= nav.clientWidth + 1) return;
       var left = nav.scrollLeft + on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
       try { nav.scrollTo({ left: Math.max(0, left), behavior: "smooth" }); } catch (e) { nav.scrollLeft = Math.max(0, left); }
-    })();
+    }); }
     // Once a house is confirmed, the realm type and house pickers fold into one slim line with a Change button.
     var collapsed = houseConfirmed && !pickerOpen;
     var row = document.querySelector(".picker-row");
@@ -4275,6 +4263,19 @@
         activeSection = name;
         render();
       });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".sec.dtab"), function (b) {
+      b.addEventListener("click", function () { activeSection = "dungeons"; activeDtab = b.dataset.dtab; render(); });
+    });
+    $("heroQ").addEventListener("click", function () {
+      var open = !document.body.classList.contains("show-intro");
+      document.body.classList.toggle("show-intro", open);
+      $("heroQ").setAttribute("aria-expanded", String(open));
+    });
+    // Crafting: the profession box joins the filter row (Profession · Search · My skill · Rank by)
+    if ($("toolbar") && $("profBlock")) $("toolbar").insertBefore($("profBlock"), $("toolbar").firstChild);
+    Array.prototype.forEach.call(document.querySelectorAll(".sec.ctab"), function (b) {
+      b.addEventListener("click", function () { activeSection = "crafting"; activeTab = b.dataset.ctab; render(); });
     });
     Object.keys(GROUPS).forEach(function (g) {
       var gb = document.querySelector('.grp[data-group="' + g + '"]');

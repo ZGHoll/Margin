@@ -13,6 +13,13 @@ const titles = new Function(grab("var PAGE_TITLES", "// A list is remembered") +
 const py = JSON.parse(cp.execFileSync("python3", ["-c",
   "import sys,json;sys.path.insert(0,'tools');import section_pages as s;print(json.dumps({k:v[0] for k,v in s.SECTIONS.items()}))"],
   { cwd: root }).toString());
+// render() runs on every click: it must never add click handlers (they'd pile up and each click would redraw
+// the page 2, 4, 8... times). The tab buttons' handlers belong in init().
+{
+  const r0 = app.indexOf("  function render() {"), r1 = app.indexOf("\n  }\n", r0);
+  const body = app.slice(r0, r1);
+  check("render() adds no click handlers", r0 > 0 && !/addEventListener\(/.test(body), (body.match(/.{0,60}addEventListener\(.{0,40}/) || [""])[0]);
+}
 check("every section has a tab title", Object.keys(py).every((k) => titles[k]), Object.keys(py).filter((k) => !titles[k]).join(","));
 check("tab titles match the section pages", Object.keys(py).every((k) => titles[k] === py[k]),
   Object.keys(py).filter((k) => titles[k] !== py[k]).join(","));
