@@ -116,14 +116,34 @@ end
 local bar
 -- Under the mailbox, just below its Inbox and Send Mail tabs (which hang below the window). Worked out each time
 -- the bar shows, since the tabs' height can differ between game versions and UI addons.
-local function placeBar(b)
-  local tab, gap = _G.MailFrameTab1, 34
-  if tab and tab.GetBottom and tab:GetBottom() and MailFrame:GetBottom() then
-    gap = math.max(0, MailFrame:GetBottom() - tab:GetBottom()) + 4
+-- The window you actually see. On Forever, MailFrame can be shown but have no place on screen (the inbox is drawn
+-- by another frame), so look for one that has a size: the inbox, or whatever holds Open All or the tabs.
+local function mailWindow()
+  local function placed(f)
+    if not (f and f.GetRect and f.IsShown and f:IsShown()) then return nil end
+    local l, btm, w, h = f:GetRect()
+    if l and w and w > 100 and h and h > 100 then return f end
   end
+  local open = _G.OpenAllMail
+  local tab = _G.MailFrameTab1
+  return placed(_G.MailFrame) or placed(_G.InboxFrame) or placed(open and open.GetParent and open:GetParent())
+    or placed(tab and tab.GetParent and tab:GetParent()) or placed(_G.MailFrameInset)
+end
+MM.mailWindow = mailWindow
+local function placeBar(b)
+  local win = mailWindow()
   b:ClearAllPoints()
-  b:SetPoint("TOPLEFT", MailFrame, "BOTTOMLEFT", 0, -gap)
-  b:SetPoint("TOPRIGHT", MailFrame, "BOTTOMRIGHT", 0, -gap)
+  if not win then   -- nothing with a place on screen to follow: top middle of the screen
+    b:SetWidth(360)
+    b:SetPoint("TOP", UIParent, "TOP", 0, -120)
+    return
+  end
+  local tab, gap = _G.MailFrameTab1, 34
+  if tab and tab.GetBottom and tab:GetBottom() and win:GetBottom() then
+    gap = math.max(0, win:GetBottom() - tab:GetBottom()) + 4
+  end
+  b:SetPoint("TOPLEFT", win, "BOTTOMLEFT", 0, -gap)
+  b:SetPoint("TOPRIGHT", win, "BOTTOMRIGHT", 0, -gap)
 end
 local function build()
   if bar or not MailFrame then return bar end
@@ -174,7 +194,8 @@ function MM.refresh()
   if run then parts = { GREYC .. "Collecting... " .. run.mails .. " done|r" } end
   set(b.text, #parts > 0 and table.concat(parts, GREYC .. " \194\183 |r") or (GREYC .. "All collected.|r"))
   if b.go.SetLabel then b.go:SetLabel(run and "Collecting" or "Collect all") end
-  if not b:IsShown() then placeBar(b) end
+  placeBar(b)   -- every time: the mailbox can move, and its window only has a place once it's drawn
+  if C_Timer and C_Timer.After then C_Timer.After(0.2, function() if b:IsShown() then placeBar(b) end end) end
   b:Show()
 end
 
@@ -202,6 +223,8 @@ function MM.command(rest)
     end
     if bar then
       local l, btm, w, h = bar:GetRect()
+      local win = mailWindow()
+      say("following: " .. (win and (win.GetName and win:GetName() or "a frame without a name") or "nothing (top of screen)"))
       say(string.format("bar at %s,%s size %sx%s · alpha %.2f · visible %s · mailbox clips %s", tostring(l and math.floor(l)), tostring(btm and math.floor(btm)),
         tostring(w and math.floor(w)), tostring(h and math.floor(h)), bar:GetEffectiveAlpha() or 1, tostring(bar:IsVisible()),
         tostring(mf and mf.DoesClipChildren and mf:DoesClipChildren())))
