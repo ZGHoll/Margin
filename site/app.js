@@ -3200,7 +3200,7 @@
         out.push({ kind: "craft", title: "Craft and sell: " + r.name + " ×" + n, value: r.profit * n * 10000, per: "",
           sub: prof + " " + (r.skill || "") + " · +" + formatGold(r.profit) + " each · about " + formatCount(sd.avg) + " sell a day there",
           go: "Open in Crafting", href: "#p=" + encodeURIComponent(prof) + "&r=" + activeRuleset + "&h=" + s.house + "&t=rank", search: r.name,
-          listKey: r.key, listN: n, item: r.name });
+          listKey: prof + ":" + r.id, listN: n, item: r.name });
       });
     });
     // farm routes
