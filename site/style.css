@@ -900,3 +900,8 @@ footer .foot-links .navbtn { margin: 0 4px; }
 .section p.lead.clamp:hover { color: var(--body2); }
 .tabs[hidden] { display: none; }
 #sec-crafting .toolbar { margin-top: 18px; }
+/* Plan: the strip, Best right now and the title share the plan's column */
+body[data-section="plan"] .hero > * { max-width: 760px; margin-left: auto; margin-right: auto; }
+body[data-section="plan"] .hero .ingame { margin-top: 14px; }
+.plan-card .plan-go { color: var(--muted); text-decoration: none; font-size: 0.86rem; }
+.plan-card:hover .plan-go, .plan-card .plan-go:focus-visible { color: var(--gold-hi); }

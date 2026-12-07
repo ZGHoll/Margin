@@ -3763,7 +3763,10 @@
   function render() {
     addonLineFor(activeSection);
     var s = currentSettings();
-    if (activeSection === "plan") try { renderBest(s); } catch (e) { /* the strip is an extra */ }
+    document.body.setAttribute("data-section", activeSection);
+    // Best right now is for people Plan doesn't know yet; once you've set professions, your ranked list is the answer.
+    var planKnowsYou = Object.keys(planPrefs().skills).length > 0;
+    if (activeSection === "plan" && !planKnowsYou) try { renderBest(s); } catch (e) { /* the strip is an extra */ }
     saveSettings(s);
     syncUrl(s);
     updateListCount();
@@ -3806,7 +3809,7 @@
     var subNav = document.querySelector(".sections");
     if (subNav) subNav.hidden = members.length < 2;
     // Best right now belongs to Plan; the other tabs go straight to their lists.
-    if ($("bestNow") && activeSection !== "plan") $("bestNow").hidden = true;
+    if ($("bestNow") && (activeSection !== "plan" || planKnowsYou)) { $("bestNow").hidden = true; bestSig = ""; }
     // phones: the tab row scrolls sideways; keep the open tab in view
     (function () {
       var nav = document.querySelector(".groups"), on = document.querySelector('.grp[data-group="' + grp + '"]');
