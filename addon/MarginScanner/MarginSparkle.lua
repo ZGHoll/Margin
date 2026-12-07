@@ -179,10 +179,12 @@ function SP.onRoute(running)
   update()
 end
 local function routeNow() return MarginRoute and MarginRoute.running and MarginRoute.running() end
--- Is Cultivate known and off cooldown? (Looked up by name: Forever's own spell.)
+-- Is Cultivate known and off cooldown? Forever's Cultivate is spell 20552 (by name as a fallback).
+local CULTIVATE = 20552
 local cultID
 local function cultivateID()
   if cultID ~= nil then return cultID or nil end
+  if (IsPlayerSpell and IsPlayerSpell(CULTIVATE)) or (IsSpellKnown and IsSpellKnown(CULTIVATE)) then cultID = CULTIVATE return CULTIVATE end
   local id
   if C_Spell and C_Spell.GetSpellInfo then
     local ok, info = pcall(C_Spell.GetSpellInfo, "Cultivate")

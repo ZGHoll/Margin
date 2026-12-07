@@ -60,9 +60,9 @@ UnitGUID = ug
 C_NamePlate.GetNamePlateForUnit = function(u) return u == "softinteract" and SOFT and PLATE or nil end
 UnitClass = function() return "Druid", "DRUID" end
 CD = 0
-C_Spell = { GetSpellInfo = function(n) if n == "Cultivate" then return { spellID = 999001 } end end,
+C_Spell = { GetSpellInfo = function() return nil end,   -- found by its ID, 20552
   GetSpellCooldown = function() return { startTime = CD > 0 and 1 or 0, duration = CD } end }
-IsPlayerSpell = function(id) return id == 999001 end
+IsPlayerSpell = function(id) return id == 20552 end
 SOFT = "Peacebloom"
 CHAT = {}
 fireAll("SPELL_UPDATE_COOLDOWN")
