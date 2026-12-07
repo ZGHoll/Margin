@@ -127,8 +127,13 @@ local function placeBar(b)
 end
 local function build()
   if bar or not MailFrame then return bar end
-  local b = CreateFrame("Frame", "MarginToolsMailBar", MailFrame, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  -- Parented to the screen, not the mailbox: Forever's mailbox cuts off anything drawn outside its own edges, which
+  -- hid the bar below it. It still follows the mailbox (anchored to it) and closes with it.
+  local b = CreateFrame("Frame", "MarginToolsMailBar", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   b:SetHeight(46)
+  b:SetFrameStrata("HIGH")
+  b:SetClampedToScreen(true)
+  if MailFrame.HookScript then MailFrame:HookScript("OnHide", function() b:Hide() end) end
   -- Placed under the mailbox, just below its Inbox and Send Mail tabs (see placeBar).
   if b.SetBackdrop then
     b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
@@ -184,6 +189,27 @@ function MM.command(rest)
   local d = gdb()
   if not d then return end
   local a = ((rest or ""):match("^(%S*)") or ""):lower()
+  if a == "debug" then   -- what Margin sees at the mailbox (open it first)
+    local mf = _G.MailFrame
+    say(string.format("mail frame: %s, shown %s · mails %s · bar %s",
+      mf and (mf.GetName and mf:GetName() or "?") or "none", tostring(mf and mf:IsShown()),
+      tostring(GetInboxNumItems and GetInboxNumItems()), bar and (bar:IsShown() and "shown" or "hidden") or "not built"))
+    for i = 1, math.min(3, GetInboxNumItems and GetInboxNumItems() or 0) do
+      local _, _, sender, subject, money, cod, _, items = GetInboxHeaderInfo(i)
+      local inv = GetInboxInvoiceInfo and GetInboxInvoiceInfo(i)
+      say(string.format("mail %d: from %q · money %s · items %s · cod %s · invoice %s · kind %s", i, tostring(sender),
+        tostring(money), tostring(items), tostring(cod), tostring(inv), tostring((MM.kind(i)))))
+    end
+    if bar then
+      local l, btm, w, h = bar:GetRect()
+      say(string.format("bar at %s,%s size %sx%s · alpha %.2f · visible %s · mailbox clips %s", tostring(l and math.floor(l)), tostring(btm and math.floor(btm)),
+        tostring(w and math.floor(w)), tostring(h and math.floor(h)), bar:GetEffectiveAlpha() or 1, tostring(bar:IsVisible()),
+        tostring(mf and mf.DoesClipChildren and mf:DoesClipChildren())))
+    end
+    local s = MM.summary()
+    say(string.format("auction mail: %d (%d sold, %d bought, %d back) · setting %s", s.total, s.sold, s.bought, s.returned, MM.on() and "on" or "off"))
+    return
+  end
   if a == "on" then d.mailCollect = nil elseif a == "off" then d.mailCollect = false end
   say("Collect all at the mailbox is " .. (d.mailCollect == false and "OFF" or "ON") .. ". /margin mail on|off")
   MM.refresh()
