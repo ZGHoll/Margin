@@ -1,3 +1,9 @@
+## Margin Tools 1.7.17
+
+- New: auction mail waiting. Forever's own mail icon can vanish a moment after auction mail arrives, so Margin keeps its own count: "2 auction mails waiting (1 won, 1 sold)" at the top of the Your auctions tile and in the minimap button's tooltip. Opening the mailbox sets it to what's really there.
+- New: gold on the way. When something sells, the Your auctions tile shows "+38g 40s on the way · next due in ~35 min" (the price after the 5% cut; sale gold reaches your mailbox about an hour later). Hover the tile for each sale. Open your Auctions tab once so Margin knows your listings; cloth, ore and other stacks show the exact amount once the auction house lists the sale.
+- New for druids: while Cultivate is off cooldown, herbs near you sparkle, with no route running and no Herbalism needed, until you use it. Settings > Routes and gathering > Herb sparkle when Cultivate is ready, or /margin sparkle cultivate on|off.
+
 ## Margin Tools 1.7.16
 
 - Your upload code now carries your class with your professions, so margintools.app can show it in its header after you sync. It stays on your device, like your professions.
