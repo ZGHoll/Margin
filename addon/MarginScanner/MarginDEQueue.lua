@@ -55,6 +55,40 @@ end
 Q.knowsDE = function() return knowsDE() end
 local function inCombat() return InCombatLockdown and InCombatLockdown() end
 
+-- ---------------------------------------------------------------- the key
+local BIND = "CLICK MarginToolsDEButton:LeftButton"
+function Q.key() return GetBindingKey and GetBindingKey(BIND) or nil end
+-- Set the key: the next key you press (with Shift, Ctrl or Alt if held) becomes "Disenchant next item", replacing
+-- any key it had. Esc cancels. Saved like any key binding (WoW's own Key Bindings shows it under Margin Tools).
+local catcher
+local MODS = { LSHIFT = 1, RSHIFT = 1, LCTRL = 1, RCTRL = 1, LALT = 1, RALT = 1, LMETA = 1, RMETA = 1 }
+function Q.captureKey(onDone)
+  if inCombat() then say("key bindings can't be changed in combat. Try again after the fight.") return false end
+  if not (SetBinding and GetBindingKey) then return false end
+  catcher = catcher or CreateFrame("Frame", nil, UIParent)
+  catcher:SetFrameStrata("FULLSCREEN_DIALOG")
+  catcher:EnableKeyboard(true)
+  if catcher.SetPropagateKeyboardInput then catcher:SetPropagateKeyboardInput(false) end
+  catcher:SetScript("OnKeyDown", function(self, key)
+    if MODS[key] then return end
+    self:EnableKeyboard(false)
+    self:SetScript("OnKeyDown", nil)
+    self:Hide()
+    if key ~= "ESCAPE" and not inCombat() then
+      local combo = (IsAltKeyDown and IsAltKeyDown() and "ALT-" or "") .. (IsControlKeyDown and IsControlKeyDown() and "CTRL-" or "") ..
+        (IsShiftKeyDown and IsShiftKeyDown() and "SHIFT-" or "") .. key
+      for _, old in ipairs({ GetBindingKey(BIND) }) do SetBinding(old, nil) end
+      SetBinding(combo, BIND)
+      if SaveBindings then SaveBindings((GetCurrentBindingSet and GetCurrentBindingSet()) or 1) end
+      say("press " .. S.gold .. combo .. "|r to disenchant the next item in the queue.")
+    end
+    if onDone then onDone() end
+    Q.refresh()
+  end)
+  catcher:Show()
+  return true
+end
+
 -- Which qualities go in the queue (2 green, 3 blue, 4 purple). Default: green and blue.
 function Q.qualities()
   local d = gdb()
@@ -289,8 +323,13 @@ local function build()
   b.text:SetShadowOffset(0, 0)
   b.text:SetWordWrap(false)
   f.go = b
-  f.key = fs(f, 10)
-  f.key:SetJustifyH("CENTER")
+  f.keyBtn = CreateFrame("Button", nil, f)
+  f.keyBtn:SetHeight(14)
+  f.key = fs(f.keyBtn, 11)
+  f.key:SetPoint("LEFT")
+  f.keyBtn:SetScript("OnClick", function() Q.openKeySetting() end)
+  if MarginUI.press then MarginUI.press(f.keyBtn, f.key) end
+  if MarginUI.pad then MarginUI.pad(f.keyBtn, 3) end
   f.skip = textButton(f, "Skip", function()
     local cur = queue[1]
     if cur then Q.skipped[cur.bag .. ":" .. cur.slot .. ":" .. cur.id] = true end
@@ -365,9 +404,13 @@ local function placeText(t, y, w)
 end
 
 local function bindingText()
-  local key = GetBindingKey and GetBindingKey("CLICK MarginToolsDEButton:LeftButton")
-  if key then return "Or press " .. S.gold .. key .. "|r " .. S.grey .. "\194\183 one press per item|r" end
-  return S.grey .. "Set a key: Key Bindings > Margin Tools|r"
+  local key = Q.key()
+  if key then return S.grey .. "Or press |r" .. S.gold .. key .. "|r" .. S.grey .. " \194\183 change|r" end
+  return S.gold .. "Set a key binding|r"
+end
+-- Opens Margin's Settings at the key row, ready for the key
+function Q.openKeySetting()
+  if MarginSettings and MarginSettings.setDEKey then MarginSettings.setDEKey(win) else Q.captureKey() end
 end
 
 function Q.refresh()
@@ -415,16 +458,17 @@ function Q.refresh()
     end
     b.text:SetText(inCombat() and "Paused in combat" or ("Disenchant: " .. nameOf(cur)))
     y = y - 30
-    win.key:ClearAllPoints()
-    win.key:SetPoint("TOPLEFT", PAD, y)
+    win.keyBtn:ClearAllPoints()
+    win.keyBtn:SetPoint("TOPLEFT", PAD, y + 1)
     win.key:SetText(bindingText())
-    win.key:Show()
+    win.keyBtn:SetWidth((win.key:GetStringWidth() or 100) + 2)
+    win.keyBtn:Show()
     win.never:ClearAllPoints() win.never:SetPoint("TOPRIGHT", -PAD, y + 1) win.never:Show()
     win.skip:ClearAllPoints() win.skip:SetPoint("RIGHT", win.never, "LEFT", -10, 0) win.skip:Show()
     y = y - 20
   else
     if not inCombat() then b:Hide() end
-    win.key:Hide() win.skip:Hide() win.never:Hide()
+    win.keyBtn:Hide() win.skip:Hide() win.never:Hide()
   end
   Q.arm()
   -- better sold

@@ -73,6 +73,27 @@ MarginDEQueue.session = { n = 0, value = 0, mats = {} }
 MarginHome.toggle()
 MarginHome.refresh()
 check("home: Disenchant button shown", MarginToolsHome.de and MarginToolsHome.de:IsShown())
+-- the key: "Set a key binding" opens Settings at the key row, listening; the next key pressed is saved
+local BINDS, saved = {}, 0
+GetBindingKey = function(cmd) for k, c in pairs(BINDS) do if c == cmd then return k end end end
+SetBinding = function(k, cmd) BINDS[k] = cmd return true end
+SaveBindings = function() saved = saved + 1 end
+GetCurrentBindingSet = function() return 1 end
+ITEMS[0] = { { 1001, 3, 4800 } }
+MarginDEQueue.open()
+local DW = MarginToolsDisenchant
+check("no key yet: says Set a key binding", tostring(DW.key.text):find("Set a key binding") ~= nil, DW.key.text)
+DW.keyBtn.scripts.OnClick(DW.keyBtn)
+check("Settings opens beside it", MarginToolsSettings:IsShown())
+local keyRow
+for _, r in ipairs(MarginToolsSettings.rows) do if r.spec.kind == "key" then keyRow = r end end
+check("its key row is listening", keyRow and keyRow.listening and tostring(keyRow.ctl.text.text):find("Press a key") ~= nil)
+local catcher
+for i = #FRAMES, 1, -1 do local f = FRAMES[i] if f.scripts and f.scripts.OnKeyDown then catcher = f break end end
+catcher.scripts.OnKeyDown(catcher, "F7")
+check("the key is bound and saved", BINDS.F7 == "CLICK MarginToolsDEButton:LeftButton" and saved == 1)
+check("Settings shows it", keyRow.ctl.text.text == "F7" and not keyRow.listening, keyRow.ctl.text.text)
+check("the queue says Or press F7", tostring(DW.key.text):find("F7") ~= nil, DW.key.text)
 -- results: the scanner tells the queue; this session adds up
 MarginDEQueue.noteResult(1001, { [10940] = 2, [10938] = 1 })
 check("session counts it", MarginDEQueue.session.n == 1 and MarginDEQueue.session.mats[10940] == 2)

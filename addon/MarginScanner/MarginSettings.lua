@@ -61,6 +61,7 @@ MS.GROUPS = {
     { kind = "switch", label = "Cooldown alerts", hint = "A toast when one is ready, on any of your characters",
       get = function(d) return d.cdAlerts ~= false end,
       set = function(d, v) d.cdAlerts = onOrFalse(v) end },
+    { kind = "key", id = "deKey", label = "Disenchant key", hint = "One press disenchants the next item in the disenchant queue" },
   } },
   { "ROUTES AND GATHERING", {
     { kind = "switch", label = "Floating route arrow",
@@ -236,6 +237,7 @@ end
 
 -- ---------------------------------------------------------------- the window
 local win
+local keyRow   -- the Disenchant key row (Settings > Professions)
 local function houseText()
   local d = gdb()
   local key = d and d.house
@@ -332,6 +334,13 @@ local function build()
           end)
           r.chips[o[1]] = c
         end
+      elseif spec.kind == "key" then
+        -- the key you press for "Disenchant next item": click, then press any key (Esc cancels)
+        r.ctl = makeChip(f, "Set key")
+        r.ctl:Show_(true)
+        r.ctl:SetPoint("TOPRIGHT", -PAD, y)
+        r.ctl:SetScript("OnClick", function() MS.captureRow(r) end)
+        keyRow = r
       elseif spec.kind == "button" then
         r.ctl = makeChip(f, spec.text)
         r.ctl:Show_(true)
@@ -389,6 +398,11 @@ function MS.refresh()
       for k, c in pairs(r.chips) do c:Show_(k == cur) end
     elseif s.kind == "multi" then
       for k, c in pairs(r.chips) do c:Show_(s.get(d, k)) end
+    elseif s.kind == "key" and not r.listening then
+      local k = MarginDEQueue and MarginDEQueue.key and MarginDEQueue.key()
+      r.ctl.text:SetText(k or "Set key")
+      r.ctl:SetWidth(math.max(54, (r.ctl.text:GetStringWidth() or 40) + 14))
+      r.ctl:Show_(k ~= nil)
     elseif s.kind == "slider" and not r.ctl.dragging then
       local v = s.get(d)
       r.value:SetText(v .. s.unit)
@@ -397,6 +411,22 @@ function MS.refresh()
   end
   win.house:SetText(("Auction house: " .. MarginUI.S.gold) .. houseText() .. "|r")
   if MarginHome and MarginHome.refresh then quiet(MarginHome.refresh) end
+end
+
+-- Listen for the disenchant key on its row ("Press a key..."), then show it.
+function MS.captureRow(r)
+  if not (r and MarginDEQueue and MarginDEQueue.captureKey) then return end
+  r.listening = true
+  r.ctl.text:SetText("Press a key...")
+  r.ctl:SetWidth(math.max(54, (r.ctl.text:GetStringWidth() or 60) + 14))
+  r.ctl:Show_(true)
+  local ok = MarginDEQueue.captureKey(function() r.listening = nil MS.refresh() end)
+  if not ok then r.listening = nil MS.refresh() end
+end
+-- From the disenchant queue's "Set a key binding": Settings opens beside it, already listening for the key.
+function MS.setDEKey(anchor)
+  MS.open(anchor)
+  if keyRow then MS.captureRow(keyRow) end
 end
 
 -- anchor (optional): a window to open beside, top edges level (the home window's ALL SETTINGS does this).
