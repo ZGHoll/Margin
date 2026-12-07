@@ -1,5 +1,5 @@
--- Margin Tools dungeon tracker: opens when you enter a dungeon or raid and shows the run as it happens: time inside,
--- bosses killed, and gold earned, which is the raw gold you looted plus what your looted items are worth (the
+-- Margin Tools dungeon tracker: opens when you enter a dungeon or raid and shows the run as it happens: a timer
+-- that stops when the last boss dies (with your best clear time), bosses killed, and gold earned, which is the raw gold you looted plus what your looted items are worth (the
 -- auction house price at your house after its cut, or what a vendor pays for greys and anything with no price).
 -- It reads the run MarginGold already records for the site's Dungeons section; nothing extra is saved.
 -- Click the title for the compact view. /margin tracker on|off (or Settings) stops it opening by itself.
@@ -22,6 +22,42 @@ function MR.secs(r)
   r = r or run()
   if not r then return 0 end
   return (r.secs or 0) + (r.inAt and (time() - r.inAt) or 0)
+end
+
+-- The run's timer. Runs from when you enter until the last boss dies, then stops: that's your clear time, and the
+-- fastest one for each dungeon is kept (per character, by dungeon name). Time spent outside doesn't count.
+local function bestFor(r)
+  local d = gdb()
+  return d and type(d.runBest) == "table" and r and r.i and d.runBest[r.i] or nil
+end
+MR.best = bestFor
+function MR.checkClear(r, dead, total)
+  r = r or run()
+  if not r or r.clear or not total or total == 0 or dead < total then return end
+  r.clear = MR.secs(r)
+  local d = gdb()
+  if d and r.i then
+    d.runBest = type(d.runBest) == "table" and d.runBest or {}
+    local old = d.runBest[r.i]
+    if not old or r.clear < old then d.runBest[r.i] = r.clear r.newBest = true r.oldBest = old end
+  end
+end
+-- "23:41" while running, the clear time once the last boss is down.
+function MR.timeText(r)
+  r = r or run()
+  if not r then return "" end
+  if r.clear then return S.gold .. MarginGold.clock(r.clear) .. "|r" end
+  return MarginGold.clock(MR.secs(r))
+end
+
+-- " · best 28:10" (or " · new best" once you've beaten it)
+function MR.bestText(r)
+  r = r or run()
+  if not r then return "" end
+  if r.newBest and r.oldBest then return "|cff6bd978 new best|r" end
+  local b = bestFor(r)
+  if r.newBest or not b then return "" end
+  return S.grey .. "  best " .. MarginGold.clock(b) .. "|r"
 end
 
 -- What the run is worth: raw gold, items (with each item's worth), the total.
@@ -144,7 +180,7 @@ local function build()
   f.fill = f:CreateTexture(nil, "OVERLAY")
   f.fill:SetColorTexture(MarginUI.rgb("gold", 1))
   f.fill:SetHeight(4)
-  f.raw, f.itm, f.tot = row(f), row(f), row(f)
+  f.raw, f.itm, f.tot, f.time = row(f), row(f), row(f), row(f)
   f.tot.v:SetFontObject(GameFontNormalLarge)
   local font, _, flags = f.tot.v:GetFont()
   if font then f.tot.v:SetFont(font, 17, flags) end
@@ -156,7 +192,8 @@ local function build()
     acc = acc + dt
     if acc < 1 then return end
     acc = 0
-    MarginUI.setText(f.clock, S.grey .. MarginGold.clock(MR.secs()) .. "|r")
+    MarginUI.setText(f.clock, S.grey .. MR.timeText() .. "|r")
+    if f.time.v:IsShown() then MarginUI.setText(f.time.v, MR.timeText() .. MR.bestText()) end
   end)
   if MarginGold.scale then f:SetScale(MarginGold.scale()) end
   f:Hide()
@@ -190,14 +227,18 @@ function MR.refresh()
   local dead = 0
   for _, b in ipairs(bosses) do if b.killed then dead = dead + 1 end end
   win.title:SetText(r.i or "Dungeon")
-  win.clock:SetText(S.grey .. MarginGold.clock(secs) .. "|r")
+  MR.checkClear(r, dead, total)
+  win.clock:SetText(S.grey .. MR.timeText(r) .. "|r")
   local y = -30
   rule(win.top, -26)
   for _, b in ipairs(win.bossRows) do hideRow(b) end
   for _, x in ipairs(win.itemRows) do hideRow(x) end
   win.mid:Hide() win.low:Hide() hideRow(win.bossLine) win.bar:Hide() win.fill:Hide()
   local per = secs >= 120 and (coins(w.total * 3600 / secs) .. "/hr") or ""
+  local timeLabel = S.grey .. (r.clear and "Cleared in" or "Time") .. "|r"
   if compact then
+    place(win.time, y, timeLabel, MR.timeText(r) .. MR.bestText(r))
+    y = y - 14
     place(win.bossLine, y, S.grey .. "Bosses|r", total and (dead .. " of " .. total) or tostring(dead))
     y = y - 16
     if total and total > 0 then
@@ -264,6 +305,8 @@ function MR.refresh()
   y = y - 4
   rule(win.low, y)
   y = y - 6
+  place(win.time, y, timeLabel, MR.timeText(r) .. MR.bestText(r))
+  y = y - 14
   place(win.raw, y, S.grey .. "Raw gold looted|r", coins(w.money))
   y = y - 14
   place(win.itm, y, S.grey .. "Items (AH price)|r", coins(w.itemsTotal))
@@ -285,7 +328,16 @@ function MR.show(force)
   win:Show()
 end
 function MR.hide() if win then win:Hide() end end
-function MR.changed() if win and win:IsShown() then MR.refresh() end end
+function MR.changed()
+  if win and win:IsShown() then MR.refresh() return end
+  local r = run()   -- closed: the clear time is still taken when the last boss dies
+  if r and not r.clear and r.b and #r.b > 0 then
+    local list, total = MR.bosses(r)
+    local dead = 0
+    for _, b in ipairs(list) do if b.killed then dead = dead + 1 end end
+    MR.checkClear(r, dead, total)
+  end
+end
 function MR.shown() return win ~= nil and win:IsShown() end
 MR.window = function() return win end
 
@@ -296,7 +348,9 @@ function MR.summary(r)
   local bosses, total = MR.bosses(r)
   local dead = 0
   for _, b in ipairs(bosses) do if b.killed then dead = dead + 1 end end
-  local parts = { string.format("%s done in %s", r.i or "Dungeon", MarginGold.clock(r.secs or 0)) }
+  local parts = { r.clear and string.format("%s cleared in %s%s", r.i or "Dungeon", MarginGold.clock(r.clear),
+      r.newBest and (r.oldBest and (" (new best, was " .. MarginGold.clock(r.oldBest) .. ")") or "") or "")
+    or string.format("%s done in %s", r.i or "Dungeon", MarginGold.clock(r.secs or 0)) }
   if dead > 0 then parts[1] = parts[1] .. ", " .. (total and (dead .. " of " .. total) or dead) .. (((total or dead) == 1) and " boss" or " bosses") end
   local text = parts[1] .. ". " .. coins(w.total) .. " earned (" .. coins(w.money) .. " raw gold + " .. coins(w.itemsTotal) ..
     " in items) \194\183 " .. coins(w.total * 3600 / secs) .. "/hr."

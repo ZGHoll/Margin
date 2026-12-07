@@ -40,13 +40,31 @@ fireAll("ZONE_CHANGED_NEW_AREA")
 check("closed stays closed for the run", not W.shown)
 SlashCmdList.MARGINSCANNER("tracker")
 check("/margin tracker opens it again", W.shown)
+-- the timer: running, then stopped at the last boss with a best time kept
+check("time row shows while running", tostring(W.time.l.text):find("Time") ~= nil, W.time.l.text)
+d.run.secs, d.run.inAt = 1500, time()
+for i = 3, 6 do fireAll("BOSS_KILL", i, BOSSES[i]) end
+check("last boss down: clear time taken", d.run.clear == 1500, d.run.clear)
+check("first clear is the best", d.runBest and d.runBest["Deadmines"] == 1500)
+check("time row says cleared", tostring(W.time.l.text):find("Cleared in") ~= nil, W.time.l.text)
+d.run.secs = 1800   -- time inside keeps counting, the clear time doesn't
+MarginRun.refresh()
+check("clear time stays put", tostring(W.time.v.text):find("25:00") ~= nil, W.time.v.text)
 -- leaving hides it; the chat line when the run is saved
 IsInInstance = function() return false, "none" end
 fireAll("ZONE_CHANGED_NEW_AREA")
 check("hidden outside", not W.shown)
 d.run.loots, d.run.secs = 5, 1800
 local line = MarginRun.summary(d.run)
-check("chat line: time, bosses, gold", line:find("Deadmines done in 30:00, 2 of 6 bosses") ~= nil and line:find("raw gold") ~= nil, line)
+check("chat line: clear time, bosses, gold", line:find("Deadmines cleared in 25:00, 6 of 6 bosses") ~= nil and line:find("raw gold") ~= nil, line)
+-- a faster clear next time is a new best
+local r2 = { i = "Deadmines", id = 36, secs = 1200, items = {}, money = 0, b = {} }
+MarginRun.checkClear(r2, 6, 6)
+check("faster clear: new best", r2.newBest and r2.oldBest == 1500 and d.runBest["Deadmines"] == 1200)
+check("chat line says so", MarginRun.summary(r2):find("new best, was 25:00") ~= nil, MarginRun.summary(r2))
+local r3 = { i = "Deadmines", id = 36, secs = 1300, items = {}, money = 0, b = {} }
+MarginRun.checkClear(r3, 6, 6)
+check("slower clear: best kept", not r3.newBest and d.runBest["Deadmines"] == 1200)
 -- turned off: doesn't open
 SlashCmdList.MARGINSCANNER("tracker off")
 d.run = nil
