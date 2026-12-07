@@ -1,7 +1,7 @@
 -- Margin Tools: Time to finish (1.7.13). The game's cast bar shows only the craft in progress; when you make
 -- several at once this bar adds up the rest: time left on this one, plus the crafts still to go at the recipe's
 -- cast time. It shows when you start more than one, counts down every few tenths of a second, and hides a few
--- seconds after the last one (or when you stop). Drag it by its title; right-click puts it back above the cast bar.
+-- seconds after the last one (or when you stop). Drag it anywhere; right-click puts it back in its usual spot.
 -- Settings > Professions > Time to finish turns it off.
 MarginCraftTime = MarginCraftTime or {}
 local MC = MarginCraftTime
@@ -39,16 +39,18 @@ local function fs(parent, size, template)
   return s
 end
 
+-- Its usual spot: centred, above where the game's cast bar sits. Fixed on the screen, not tied to the cast bar
+-- (UI addons and Edit Mode move or hide that, which threw the bar to a corner).
 local function anchorHome(f)
   f:ClearAllPoints()
-  local cb = _G.PlayerCastingBarFrame or _G.CastingBarFrame
-  if cb then f:SetPoint("BOTTOM", cb, "TOP", 0, 34) else f:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 220) end
+  f:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 260)
 end
 
 local function build()
   local f = CreateFrame("Frame", "MarginToolsCraftTime", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   f:SetSize(W, H)
-  f:SetFrameStrata("MEDIUM")
+  f:SetFrameStrata("HIGH")   -- above action bars and cooldown trackers
+  f:SetToplevel(true)
   anchorHome(f)
   MarginUI.movable(f, "craftTime")
   if f.SetBackdrop then
