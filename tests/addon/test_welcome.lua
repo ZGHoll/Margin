@@ -6,7 +6,7 @@ local W = MarginScannerWelcome
 check("welcome window built", W ~= nil)
 check("shown", W and W.shown)
 check("full: get started shown", W.full[2].shown == true and W.news[2].shown == false)
-W:Hide() W.scripts.OnHide(W)   -- the stand-in frames do not run OnHide by themselves
+W:Hide()   -- runs its OnHide hook (the mock runs scripts and hooks on Hide)
 check("closing remembers this version", MarginScannerDB.welcomed == "1.7.0", MarginScannerDB.welcomed)
 -- a player who saw 1.4.3 gets the short "New in" list
 MarginScannerDB.welcomed = "1.4.3"
