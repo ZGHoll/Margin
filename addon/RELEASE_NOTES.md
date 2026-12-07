@@ -1,3 +1,11 @@
+## Margin Tools 1.7.9
+
+- Fix: a ready profession cooldown says so once, not over and over.
+- Collect all waits for the server before the next mail (no more gold counted twice), skips a mail it can't take after two tries, and leaves herb and mining bags out of the free space count.
+- Outbid refunds no longer count as sales; Forever auction sales go into the gold ledger as auction sales.
+- The selling helper forgets an old cheapest price once only your own listings are left.
+- Shopping lists count only your characters on the same faction and server (the ones who can mail you the items).
+
 ## Margin Tools 1.7.8
 
 - Fix: Collect all at the mailbox shows again on Forever (it was hidden below the mailbox).

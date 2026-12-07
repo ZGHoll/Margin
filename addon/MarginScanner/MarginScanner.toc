@@ -3,7 +3,7 @@
 ## Notes: Margin (margintools.app) in game: shopping lists and deal help at the auction house, profit in your profession window, farm routes with a gold arrow, gold per hour and a gold ledger, prices on every tooltip. Type /margin.
 ## Author: Suln
 ## IconTexture: Interface\AddOns\MarginScanner\Media\Icon
-## Version: 1.7.8
+## Version: 1.7.9
 ## SavedVariables: MarginScannerDB
 ## OptionalDeps: TomTom
 ## X-Website: https://margintools.app
