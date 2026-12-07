@@ -33,6 +33,13 @@ check("raw gold row named as agreed", tostring(W.raw.l.text):find("Raw gold loot
 local list, total = MarginRun.bosses()
 check("all six bosses listed, two killed", total == 6 and list[1].killed and list[2].killed and not list[3].killed)
 check("greys folded into one row", tostring(W.itemRows[2] and W.itemRows[2].l.text):find("Grey items") ~= nil)
+-- its own size: the corner grip changes only this window
+local before = MarginGold.scale()
+MarginRun.setScale(W, 1.4)
+check("resized on its own", d.runScale == 1.4 and MarginRun.scale() == 1.4 and MarginGold.scale() == before)
+MarginRun.setScale(W, 5)
+check("size kept within limits", MarginRun.scale() == 2)
+check("has a resize corner", W.grip ~= nil)
 -- compact view
 W.size.scripts.OnClick(W.size)
 check("compact: boss count", tostring(W.bossLine.v.text) == "2 of 6", W.bossLine.v.text)

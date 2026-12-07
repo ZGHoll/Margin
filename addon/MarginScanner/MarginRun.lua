@@ -116,6 +116,58 @@ end
 
 -- ---------------------------------------------------------------- the window
 local win
+-- Its own size (drag the bottom-right corner), separate from the other Margin windows: 60% to 200%, starting at
+-- the size the rest of Margin uses.
+local MIN_SCALE, MAX_SCALE = 0.6, 2
+function MR.scale()
+  local d = gdb()
+  local v = d and tonumber(d.runScale) or (MarginGold.scale and MarginGold.scale()) or 1
+  return math.max(MIN_SCALE, math.min(MAX_SCALE, v))
+end
+function MR.setScale(f, v)
+  local d = gdb()
+  v = math.floor(math.max(MIN_SCALE, math.min(MAX_SCALE, v)) * 100 + 0.5) / 100
+  if d then d.runScale = v end
+  f:SetScale(v)
+  return v
+end
+function MR.grip(f)
+  local g = CreateFrame("Button", nil, f)
+  g:SetSize(14, 14)
+  g:SetPoint("BOTTOMRIGHT", -2, 2)
+  g:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+  g:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+  g:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+  local left, top
+  g:SetScript("OnMouseDown", function()
+    local eff = f:GetEffectiveScale()
+    left, top = f:GetLeft() * eff, f:GetTop() * eff   -- the top-left corner stays put on screen
+    g:SetScript("OnUpdate", function()
+      local cx = GetCursorPosition()
+      local parent = UIParent:GetEffectiveScale()
+      local v = MR.setScale(f, (cx - left) / f:GetWidth() / parent)
+      f:ClearAllPoints()
+      f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left / (v * parent), top / (v * parent))
+    end)
+  end)
+  g:SetScript("OnMouseUp", function()
+    g:SetScript("OnUpdate", nil)
+    local d = gdb()
+    local point, _, rel, x, y = f:GetPoint()
+    if d and point then
+      d.pos = type(d.pos) == "table" and d.pos or {}
+      d.pos.run = { point, rel, math.floor((x or 0) + 0.5), math.floor((y or 0) + 0.5) }
+    end
+  end)
+  g:SetScript("OnEnter", function()
+    GameTooltip:SetOwner(g, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Drag to resize")
+    GameTooltip:AddLine(string.format("Size %d%%", math.floor(MR.scale() * 100 + 0.5)), MarginUI.rgb("grey"))
+    GameTooltip:Show()
+  end)
+  g:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  return g
+end
 local function fs(parent, size, template)
   local s = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")
   if size then local font, _, flags = s:GetFont() if font then s:SetFont(font, size, flags) end end
@@ -140,6 +192,7 @@ local function build()
   f:SetPoint("RIGHT", -60, 120)
   f:SetFrameStrata("MEDIUM")
   f:SetClampedToScreen(true)
+  f:SetScale(MR.scale())   -- its own size (before the saved position, which is in its own scale)
   MarginUI.movable(f, "run")
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
@@ -200,7 +253,7 @@ local function build()
     MarginUI.setText(f.clock, S.grey .. MR.timeText() .. "|r")
     if f.time.v:IsShown() then MarginUI.setText(f.time.v, MR.timeText() .. MR.bestText()) end
   end)
-  if MarginGold.scale then f:SetScale(MarginGold.scale()) end
+  f.grip = MR.grip(f)
   f:Hide()
   return f
 end
@@ -259,7 +312,7 @@ function MR.refresh()
     win.per:SetJustifyH("LEFT")
     win.per:SetText(S.grey .. coins(w.money) .. " raw gold " .. "\194\183 " .. coins(w.itemsTotal) .. " in items" ..
       (per ~= "" and ("  \194\183 " .. per) or "") .. "|r")
-    win:SetHeight(-y + 20)
+    win:SetHeight(-y + 32)   -- room for the resize corner
     return
   end
   -- bosses
@@ -321,7 +374,7 @@ function MR.refresh()
   win.per:ClearAllPoints() win.per:SetPoint("TOPRIGHT", -10, y)
   win.per:SetJustifyH("RIGHT")
   win.per:SetText(per ~= "" and (S.grey .. per .. "|r") or "")
-  win:SetHeight(-y + (per ~= "" and 18 or 6))
+  win:SetHeight(-y + (per ~= "" and 18 or 6) + 12)   -- room for the resize corner
 end
 
 -- Shown when a run starts or you go back in (unless you closed it for this run or turned it off).
