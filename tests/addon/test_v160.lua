@@ -142,6 +142,20 @@ GT = GT + 1 fireAll("MAIL_INBOX_UPDATE")
 local line = tostring(CHAT[#CHAT])
 check("gold counted once", line:find("collected 1 auction mail") ~= nil and line:find("19") ~= nil, line)
 
+-- the update event comes late (Forever): a quick look a tenth of a second later moves on without it
+MAIL = { { sender = "Horde Auction House", subject = "Auction successful: Runecloth (4)", money = 1980, items = 0 },
+  { sender = "Horde Auction House", subject = "Auction successful: Silk Cloth (2)", money = 500, items = 0 } }
+local quick = {}
+C_Timer.After = function(d, fn) if d <= 0.2 then quick[#quick + 1] = fn end end   -- only short waits run
+taken = 0
+TakeInboxMoney = function(i) taken = taken + 1 table.remove(MAIL, i) end   -- comes out, but no event
+MarginMail.collect()
+check("first mail taken", taken == 1, taken)
+GT = GT + 0.1
+local f = table.remove(quick, 1)
+while f do f() f = table.remove(quick, 1) end
+C_Timer.After = function(_, fn) later[#later + 1] = fn end
+check("no event needed: both taken quickly", taken == 2 and #MAIL == 0 and not MarginMail.collecting(), taken)
 -- a mail that won't come out (a unique item you already carry): two tries, then left alone
 MAIL = { { sender = "Horde Auction House", subject = "Auction won: Unique Thing", money = 0, items = 1 } }
 local loots = 0

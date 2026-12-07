@@ -94,6 +94,7 @@ end
 -- pause could take the same mail twice on a slow server and count its gold twice. A mail that won't come out
 -- (bags full, a unique item you already carry) is skipped after two tries, not retried over and over.
 local WAIT = 2.5   -- seconds to wait for the server before trying a mail again
+local POLL = 0.1   -- how often to look whether it came out
 local function sigOf(i)
   local _, _, sender, subject, money, _, _, items = GetInboxHeaderInfo(i)
   return tostring(sender) .. "|" .. tostring(subject) .. "|" .. tostring(money or 0) .. "|" .. tostring(items or 0)
@@ -103,7 +104,17 @@ local function take(i, kind, money, items)
                   tries = (run.pending and run.pending.sig == sigOf(i)) and (run.pending.tries + 1) or 1 }
   if (money or 0) > 0 and TakeInboxMoney then TakeInboxMoney(i) elseif AutoLootMailItem then AutoLootMailItem(i) end
   MM.refresh()
-  if C_Timer and C_Timer.After then C_Timer.After(WAIT + 0.1, function() if run then step() end end) end
+  if not (C_Timer and C_Timer.After) then return end
+  -- Look again every tenth of a second (one mail's header, very cheap), like the game's own Open All: the server's
+  -- update event alone can come late on Forever, which left each mail waiting out the full 2.5 seconds.
+  run.poll = (run.poll or 0) + 1
+  local me = run.poll
+  local function poll()
+    if not (run and run.pending and run.poll == me) then return end
+    step()
+    if run and run.pending and run.poll == me then C_Timer.After(POLL, poll) end
+  end
+  C_Timer.After(POLL, poll)
 end
 step = function()
   if not run then return end
