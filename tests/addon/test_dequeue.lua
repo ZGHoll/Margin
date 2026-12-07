@@ -30,8 +30,9 @@ check("bound items can't go to the auction house: queued", ids[3] == "1005" or i
 -- the window and the button
 MarginDEQueue.open()
 local B = MarginToolsDEButton
-check("button points at the best item", B and B:GetAttribute("type") == "macro" and tostring(B:GetAttribute("macrotext")):find("/use 0 1") ~= nil,
-  B and B:GetAttribute("macrotext"))
+check("button casts Disenchant on the best item (no /use that could equip it)", B and B:GetAttribute("type") == "spell"
+  and B:GetAttribute("target-bag") == 0 and B:GetAttribute("target-slot") == 1 and B:GetAttribute("macrotext") == nil,
+  B and B:GetAttribute("type"))
 check("one press per item (key down)", B ~= nil)
 -- rules: purple on
 MarginDEQueue.setQuality(4, true)
@@ -40,15 +41,15 @@ check("purple added when ticked", queue[1].id == 1004, queue[1].id)
 MarginDEQueue.setQuality(4, false)
 -- Skip and Never
 MarginToolsDisenchant.skip.scripts.OnClick(MarginToolsDisenchant.skip)
-check("Skip: the next one is up", tostring(B:GetAttribute("macrotext")):find("/use 0 2") ~= nil, B:GetAttribute("macrotext"))
+check("Skip: the next one is up", B:GetAttribute("target-bag") == 0 and B:GetAttribute("target-slot") == 2, B:GetAttribute("target-slot"))
 MarginToolsDisenchant.never.scripts.OnClick(MarginToolsDisenchant.never)
 check("Never: saved for good", d.neverSell[1002] == true)
 -- combat: the button isn't changed (WoW doesn't allow it)
-local before = B:GetAttribute("macrotext")
+local before = B:GetAttribute("target-slot")
 InCombatLockdown = function() return true end
 ITEMS[0] = {}
 MarginDEQueue.refresh()
-check("in combat: left alone", B:GetAttribute("macrotext") == before)
+check("in combat: left alone", B:GetAttribute("target-slot") == before)
 InCombatLockdown = function() return false end
 -- a disenchant by hand opens the queue, but only when there's more to disenchant
 MarginToolsDisenchant:Hide()

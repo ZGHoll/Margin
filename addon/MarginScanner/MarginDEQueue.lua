@@ -288,12 +288,19 @@ function Q.arm()
   local b = _G.MarginToolsDEButton
   if not b or inCombat() then return end
   local cur = queue[1]
+  -- The spell is cast straight on the item (its bag and slot), with no "/use" in a macro: a press while you're still
+  -- casting (or on cooldown) then does nothing, instead of /use equipping the item (and asking to bind it).
+  b:SetAttribute("macrotext", nil)
   if cur and knowsDE() then
-    b:SetAttribute("type", "macro")
-    b:SetAttribute("macrotext", "/cast " .. spellName() .. "\n/use " .. cur.bag .. " " .. cur.slot)
+    b:SetAttribute("type", "spell")
+    b:SetAttribute("spell", spellName())
+    b:SetAttribute("target-bag", cur.bag)
+    b:SetAttribute("target-slot", cur.slot)
   else
     b:SetAttribute("type", nil)
-    b:SetAttribute("macrotext", nil)
+    b:SetAttribute("spell", nil)
+    b:SetAttribute("target-bag", nil)
+    b:SetAttribute("target-slot", nil)
   end
 end
 
