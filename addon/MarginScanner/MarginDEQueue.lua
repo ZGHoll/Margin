@@ -480,7 +480,12 @@ local function placeText(t, y, w)
   return y - math.max(12, t:GetStringHeight() or 12) - 4
 end
 
-local function bindingText() return S.gold .. "Set a key binding|r" end
+-- "Set a key binding" until there's a key, then "Current bind - F7" (click either to change it)
+local function bindingText()
+  local k = Q.key()
+  if k then return S.grey .. "Current bind - |r" .. S.gold .. k .. "|r" end
+  return S.gold .. "Set a key binding|r"
+end
 -- Opens Margin's Settings at the key row, ready for the key
 function Q.openKeySetting() Q.captureKey() end
 

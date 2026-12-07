@@ -112,7 +112,7 @@ KP.scripts.OnKeyDown(KP, "F8")
 check("changed: the old key is cleared", BINDS.F8 == "CLICK MarginToolsDEButton:LeftButton" and BINDS.F7 == nil)
 KP.done.scripts.OnClick(KP.done)
 check("Settings shows the new key", keyRow.ctl.text.text == "F8", keyRow.ctl.text.text)
-check("under the button it still says Set a key binding", tostring(DW.key.text):find("Set a key binding") ~= nil, DW.key.text)
+check("under the button: Current bind - F8", tostring(DW.key.text):find("Current bind %- ") ~= nil and tostring(DW.key.text):find("F8") ~= nil, DW.key.text)
 -- Enter taken by an earlier test copy: given back to the chat at login
 BINDS = { ENTER = "CLICK MarginToolsDEButton:LeftButton" }
 fireAll("PLAYER_LOGIN")
