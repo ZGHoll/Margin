@@ -782,3 +782,10 @@ tr.more-hidden { display: none; }
 .showall:hover, .showall:focus-visible { border-color: var(--gold); outline: none; }
 /* mid-width windows (about 760-1100 px): a little less padding so the crafting table fits without scrolling sideways */
 @media (min-width: 761px) and (max-width: 1100px) { th, td { padding-left: 8px; padding-right: 8px; } }
+
+/* phones, returning visitors: "Updated ..." on one line, How it works as just its ? */
+@media (max-width: 430px) {
+  .hero.compact .status { white-space: nowrap; }
+  .hero.compact .howlink .hl-t { display: none; }
+  .hero.compact .howlink { padding: 6px 8px; }
+}
