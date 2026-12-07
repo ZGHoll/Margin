@@ -23,6 +23,17 @@ function UI.band(parent, height, inset, top)
   return t
 end
 
+-- A small window's title on a band (1.7.13): 10 px Cinzel in the theme's gold, 7 px down, on a 22 px band. Content
+-- under it starts 27 px down (anchor it 10 px under the title).
+function UI.titleBand(f, title, x, size)
+  local band = UI.band(f, 22, 1, 1)
+  if MARGIN_TITLE_FONT then title:SetFont(MARGIN_TITLE_FONT, size or 10, "") end
+  title:SetTextColor(UI.rgb("gold"))
+  title:ClearAllPoints()
+  title:SetPoint("TOPLEFT", x or 10, -7)
+  return band
+end
+
 -- Bag numbers. Your bags are 0 to 4, plus the reagent bag where the game has one (slot 5 on newer clients, which
 -- then also moves the bank's bags up by one). Every module that walks bags uses these, so none skips a bag.
 local function bagIndex() return Enum and Enum.BagIndex end

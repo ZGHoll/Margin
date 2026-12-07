@@ -226,6 +226,7 @@ local function build()
     f:Hide()
   end)
   f.top = line(f)
+  f.band = MarginUI.band(f, 25, 1, 1)   -- title band (1.7.13)
   f.bossRows, f.itemRows = {}, {}
   f.mid, f.low = line(f), line(f)
   f.bossLine = row(f)       -- compact: "Bosses   4 of 6"

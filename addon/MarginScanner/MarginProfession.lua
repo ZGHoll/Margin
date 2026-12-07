@@ -247,11 +247,10 @@ local function build(which)
   if MarginUI and MarginUI.roundTexture(edge, 6, GOLD[1], GOLD[2], GOLD[3], 1) then MarginUI.roundTexture(bg, 6, MarginUI.rgb("navy2", 0.97)) end
   p.title = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   if MARGIN_TITLE_FONT then p.title:SetFont(MARGIN_TITLE_FONT, 9, "") end
-  p.title:SetPoint("TOPLEFT", PAD, -9)
-  p.title:SetTextColor(MarginUI.rgb("goldDim"))
   p.title:SetText("MARGIN TOOLS \194\183 SHOPPING LIST")
+  p.band = MarginUI.titleBand(p, p.title, PAD)
   p.name = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  p.name:SetPoint("TOPLEFT", p.title, "BOTTOMLEFT", 0, -6)
+  p.name:SetPoint("TOPLEFT", p.title, "BOTTOMLEFT", 0, -10)
   p.name:SetWidth(PANEL_W - 2 * PAD - 84)
   p.name:SetJustifyH("LEFT")
   p.name:SetWordWrap(false)
@@ -349,10 +348,9 @@ local function readyBox(which)
   if MarginUI then MarginUI.round(b, 6) end
   b.title = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   if MARGIN_TITLE_FONT then b.title:SetFont(MARGIN_TITLE_FONT, 9, "") end
-  b.title:SetTextColor(MarginUI.rgb("goldDim"))
-  b.title:SetPoint("TOPLEFT", PAD, -8)
+  b.band = MarginUI.titleBand(b, b.title, PAD)
   b.name = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  b.name:SetPoint("TOPLEFT", b.title, "BOTTOMLEFT", 0, -4)
+  b.name:SetPoint("TOPLEFT", b.title, "BOTTOMLEFT", 0, -10)
   b.name:SetPoint("RIGHT", b, "RIGHT", -70, 0)
   b.name:SetJustifyH("LEFT")
   b.name:SetWordWrap(false)
@@ -429,7 +427,7 @@ function MP.refreshReady(which)
     b:SetWidth(PANEL_W)
     b:SetPoint("TOPLEFT", host, "TOPRIGHT", APIS[which].offsetX or 6, -12)
   end
-  b:SetHeight(8 + math.max(b.title:GetStringHeight(), 12) + 4 + b.name:GetStringHeight() + 2 + b.sub:GetStringHeight() + 9)
+  b:SetHeight(7 + math.max(b.title:GetStringHeight(), 10) + 10 + b.name:GetStringHeight() + 2 + b.sub:GetStringHeight() + 9)
   b:Show()
 end
 
@@ -516,7 +514,7 @@ function MP.refresh(which)
   end
   p.makeLabel:ClearAllPoints()
   p.makeLabel:SetPoint("TOPLEFT", p.foot, "BOTTOMLEFT", 0, -12 - bestH)
-  p:SetHeight(9 + 10 + 6 + p.name:GetStringHeight() + 3 + p.sub:GetStringHeight() + 6 + shown * ROW_H + 4 +
+  p:SetHeight(7 + 10 + 10 + p.name:GetStringHeight() + 3 + p.sub:GetStringHeight() + 6 + shown * ROW_H + 4 +
     p.foot:GetStringHeight() + bestH + 12 + 20 + 12)
   p:Show()
 end

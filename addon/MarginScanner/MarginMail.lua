@@ -241,7 +241,7 @@ local function build()
   -- Parented to the screen, not the mailbox: Forever's mailbox cuts off anything drawn outside its own edges, which
   -- hid the bar below it. It still follows the mailbox (anchored to it) and closes with it.
   local b = CreateFrame("Frame", "MarginToolsMailBar", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  b:SetHeight(46)
+  b:SetHeight(52)
   b:SetFrameStrata("HIGH")
   b:SetClampedToScreen(true)
   if MailFrame.HookScript then MailFrame:HookScript("OnHide", function() b:Hide() end) end
@@ -254,10 +254,9 @@ local function build()
   if MarginUI then MarginUI.round(b, 6) end
   b.title = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   if MARGIN_TITLE_FONT then b.title:SetFont(MARGIN_TITLE_FONT, 9, "") end
-  b.title:SetTextColor(MarginUI.rgb("goldDim"))
-  b.title:SetPoint("TOPLEFT", 10, -8)
+  b.band = MarginUI.titleBand(b, b.title, 10)
   b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  b.text:SetPoint("TOPLEFT", b.title, "BOTTOMLEFT", 0, -4)
+  b.text:SetPoint("TOPLEFT", b.title, "BOTTOMLEFT", 0, -10)
   b.text:SetPoint("RIGHT", b, "RIGHT", -110, 0)
   b.text:SetJustifyH("LEFT")
   b.text:SetWordWrap(false)

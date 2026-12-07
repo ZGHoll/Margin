@@ -176,9 +176,8 @@ local function build()
   end
   f.title = fs("GameFontNormalSmall")
   if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 11, "") end
-  f.title:SetPoint("TOPLEFT", 10, -9)
-  f.title:SetTextColor(MarginUI.rgb("gold"))
   f.title:SetText("LEDGER")
+  f.band = MarginUI.titleBand(f, f.title, 10, 11)
   -- Week · Month switch, top right
   f.switch = CreateFrame("Button", nil, f)
   f.switch:SetSize(90, 14)
@@ -189,7 +188,7 @@ local function build()
   if MarginUI then MarginUI.press(f.switch, f.switch.text) MarginUI.pad(f.switch, 4) end
   f.close = MarginUI.close(f)
   f.total = fs("GameFontNormalLarge", 18)
-  f.total:SetPoint("TOPLEFT", 10, -28)
+  f.total:SetPoint("TOPLEFT", 10, -30)
   f.sub = fs(nil, 11)
   f.sub:SetPoint("TOPLEFT", f.total, "BOTTOMLEFT", 0, -2)
   f.lines = {}

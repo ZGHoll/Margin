@@ -237,12 +237,10 @@ local function buildStrip()
   pbg:SetColorTexture(MarginUI.rgb("navy2", 0.97))
   if MarginUI and MarginUI.roundTexture(pedge, 6, GOLD[1], GOLD[2], GOLD[3], 1) then MarginUI.roundTexture(pbg, 6, MarginUI.rgb("navy2", 0.97)) end
   pw.label = pw:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  pw.label:SetPoint("TOPLEFT", PAD, -9)
-  if MARGIN_TITLE_FONT then pw.label:SetFont(MARGIN_TITLE_FONT, 9, "") end
-  pw.label:SetTextColor(MarginUI.rgb("goldDim"))
   pw.label:SetText("PASTE A SHOPPING LIST")
+  pw.band = MarginUI.titleBand(pw, pw.label, PAD)
   pw.hint = pw:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  pw.hint:SetPoint("TOPLEFT", pw.label, "BOTTOMLEFT", 0, -4)
+  pw.hint:SetPoint("TOPLEFT", pw.label, "BOTTOMLEFT", 0, -10)
   pw.hint:SetWidth(PANEL_W - 2 * PAD)
   pw.hint:SetJustifyH("LEFT")
   local function addPasted()
@@ -655,7 +653,7 @@ function MA.refresh()
   if pw then
     setT(pw.hint, shopErr and (ORANGEC .. shopErr .. "|r") or (GREYC .. (list and "Paste another list to add it to yours." or
       "On margintools.app, press Send to Margin Tools on a craft, then paste it here.") .. "|r"))
-    pw:SetHeight(9 + pw.label:GetStringHeight() + 4 + pw.hint:GetStringHeight() + 6 + 20 + 10)
+    pw:SetHeight(7 + pw.label:GetStringHeight() + 10 + pw.hint:GetStringHeight() + 6 + 20 + 10)
   end
 
   -- selling

@@ -178,7 +178,7 @@ local toast
 local baseScale = 1
 local function buildToast()
   local f = CreateFrame("Frame", "MarginToolsCooldownToast", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  f:SetSize(260, 52)
+  f:SetSize(260, 58)
   f:SetPoint("TOP", UIParent, "TOP", 0, -140)
   f:SetFrameStrata("HIGH")
   if f.SetBackdrop then
@@ -189,11 +189,10 @@ local function buildToast()
   MarginUI.round(f, 6)
   f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 10, "") end
-  f.title:SetTextColor(MarginUI.rgb("gold"))
-  f.title:SetPoint("TOPLEFT", 12, -9)
   f.title:SetText("COOLDOWN READY")
+  f.band = MarginUI.titleBand(f, f.title, 12)
   f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  f.text:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -4)
+  f.text:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -10)
   f.text:SetPoint("RIGHT", f, "RIGHT", -28, 0)
   f.text:SetJustifyH("LEFT")
   f.close = MarginUI.close(f)

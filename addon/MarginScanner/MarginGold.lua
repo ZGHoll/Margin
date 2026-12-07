@@ -643,6 +643,7 @@ local function buildWindow()
   f.title:SetPoint("TOPLEFT", 9, -7)
   f.title:SetText(("MARGIN TOOLS  " .. MarginUI.S.grey .. "· GOLD|r"))
   f.title:SetTextColor(MarginUI.rgb("gold"))
+  f.band = MarginUI.band(f, 21, 1, 1)   -- title band (1.7.13)
 
   f.close = smallButton(f, "x", "Hide (comes back next session; /margin gold)", function() f:Hide() end)
   f.close:SetPoint("TOPRIGHT", -4, -3)
