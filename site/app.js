@@ -3029,7 +3029,7 @@
       mid.appendChild(el("span", "~" + formatCount(t.sold) + " sold a day \u00b7 " + formatGold(t.price) + " each", "plan-s"));
       row.appendChild(mid);
       var g = t.gold;
-      row.appendChild(el("span", "~" + Math.round(g >= 1000 ? g / 100 : g).toLocaleString("en-US").replace(/$/, g >= 1000 ? "00" : "") + "g a day", "plan-v mkt-v"));
+      row.appendChild(el("span", "~" + (g >= 1000 ? Math.round(g / 100) * 100 : Math.round(g)).toLocaleString("en-US") + "g a day", "plan-v mkt-v"));
       row.appendChild(el("span", "\u203a", "plan-ch"));
       list.appendChild(row);
     });
