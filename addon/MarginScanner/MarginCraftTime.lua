@@ -110,8 +110,13 @@ end
 function MC.refresh()
   if not win then return end
   if not job then return end
-  -- the game stopped the batch without saying so (out of materials, bags full): no next cast after a few seconds
-  if not job.finished and not job.castEnd and job.lastDone and GetTime() - job.lastDone > 3 then finish(true) return end
+  -- the batch stopped without an event we caught (window closed, moved, out of materials): nothing has been
+  -- casting for a couple of seconds
+  if not job.finished then
+    local now = GetTime()
+    if UnitCastingInfo and UnitCastingInfo("player") then job.seen = now
+    elseif now - math.max(job.seen or 0, job.started or 0) > 2.5 then finish(true) return end
+  end
   local total, cur = MC.left()
   MarginUI.setText(win.name, job.name or "Crafting")
   MarginUI.setText(win.count, math.min(job.total, job.done + (job.finished and 0 or 1)) .. " of " .. job.total)
@@ -199,7 +204,7 @@ end
 function MC.castDone(spell)
   if not job or job.finished or not job.spell or (spell and spell ~= job.spell) then return end
   job.done = job.done + 1
-  job.castEnd, job.lastDone = nil, GetTime()
+  job.castEnd, job.seen = nil, GetTime()
   if job.done >= job.total then finish() else MC.refresh() end
 end
 function MC.castStopped(spell)

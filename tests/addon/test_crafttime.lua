@@ -55,6 +55,18 @@ MC.castStopped(9999)
 check("stopped part way", seen == "Stopped" and MC.job() == nil, seen)
 C_Timer.After = realAfter
 
+-- stopped with no event at all (the window was closed mid-cast): the bar notices nothing is casting and goes
+C_Timer.After = function(_, f) f() end
+MC.started(5, "Red Mageweave Bag")
+cast(5)
+GT = GT + 1 MC.refresh()
+check("still crafting: stays", MC.job() ~= nil and MarginToolsCraftTime:IsShown())
+CAST = nil
+GT = GT + 1 MC.refresh()
+check("just stopped: waits a moment", MC.job() ~= nil)
+GT = GT + 3 MC.refresh()
+check("nothing casting for a few seconds: gone", MC.job() == nil and not MarginToolsCraftTime:IsShown())
+C_Timer.After = realAfter
 -- turned off in Settings
 MarginScannerDB.gold.craftTimer = false
 MC.started(5, "Red Mageweave Bag")
