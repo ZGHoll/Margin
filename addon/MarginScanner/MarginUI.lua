@@ -11,6 +11,24 @@
 MarginUI = MarginUI or {}
 local UI = MarginUI
 
+-- Bag numbers. Your bags are 0 to 4, plus the reagent bag where the game has one (slot 5 on newer clients, which
+-- then also moves the bank's bags up by one). Every module that walks bags uses these, so none skips a bag.
+local function bagIndex() return Enum and Enum.BagIndex end
+function UI.carriedBags()
+  local BI, t = bagIndex(), {}
+  for b = 0, (NUM_BAG_SLOTS or 4) do t[#t + 1] = b end
+  if BI and BI.ReagentBag then t[#t + 1] = BI.ReagentBag end
+  return t
+end
+function UI.bankBags()
+  local BI = bagIndex()
+  local t = { (BI and BI.Bank) or BANK_CONTAINER or -1 }
+  local first = (BI and BI.BankBag_1) or ((NUM_BAG_SLOTS or 4) + 1 + ((BI and BI.ReagentBag) and 1 or 0))
+  for b = first, first + (NUM_BANKBAGSLOTS or 6) - 1 do t[#t + 1] = b end
+  if BI and BI.Reagentbank then t[#t + 1] = BI.Reagentbank end
+  return t
+end
+
 -- ---------------------------------------------------------------- themes
 -- Every Margin colour comes from here (the gold sparkle on herb and ore nodes stays gold in every theme). The tables in UI.C are shared: other files keep a reference
 -- (local GOLD = MarginUI.C.gold) and the theme is copied into them in place when your settings load, before any

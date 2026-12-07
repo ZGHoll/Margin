@@ -812,7 +812,7 @@ end
 MA.fairPrice = fairPrice
 function MA.bagItems()
   local by, order = {}, {}
-  for bag = 0, 4 do
+  for _, bag in ipairs(MarginUI.carriedBags()) do
     for slot = 1, numSlots(bag) do
       local id, count, bound = slotInfo(bag, slot)
       if id and not bound then

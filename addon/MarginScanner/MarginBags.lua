@@ -41,17 +41,8 @@ local function count(bagList)
   end
   return out
 end
-local function bagIds()
-  local t = {}
-  for b = 0, (NUM_BAG_SLOTS or 4) do t[#t + 1] = b end
-  return t
-end
-local function bankIds()
-  local t = { BANK_CONTAINER or -1 }
-  local first = (NUM_BAG_SLOTS or 4) + 1
-  for b = first, first + (NUM_BANKBAGSLOTS or 6) - 1 do t[#t + 1] = b end
-  return t
-end
+local function bagIds() return MarginUI.carriedBags() end
+local function bankIds() return MarginUI.bankBags() end
 
 local function mine()
   local d = gdb()

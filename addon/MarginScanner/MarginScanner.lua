@@ -254,7 +254,7 @@ end
 
 local function lockedItem()
   if not GetSlots then return nil end
-  for bag = 0, 4 do
+  for _, bag in ipairs(MarginUI.carriedBags()) do
     for slot = 1, (GetSlots(bag) or 0) do
       local locked, id = slotItem(bag, slot)
       if locked and id then return id end
@@ -266,7 +266,7 @@ end
 local function bagCounts()
   local counts = {}
   if not GetSlots then return counts end
-  for bag = 0, 4 do
+  for _, bag in ipairs(MarginUI.carriedBags()) do
     for slot = 1, (GetSlots(bag) or 0) do
       local _, id = slotItem(bag, slot)
       if id then counts[id] = (counts[id] or 0) + 1 end
