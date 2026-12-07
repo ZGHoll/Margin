@@ -16,6 +16,8 @@ try:
 except Exception:
     pass
 
+CARD_V = 1   # bump when the share cards change, so Discord and X fetch the new ones
+
 # section -> (title, description)
 SECTIONS = {
     "plan": ("What to do with your next hour in WoW Forever | Margin",
@@ -46,6 +48,16 @@ def page_for(src, name, title, desc):
     out = re.sub(r'(<meta property="og:url" content=")[^"]*(")', lambda m: m.group(1) + u + m.group(2), out, count=1)
     out = re.sub(r'(<meta property="og:title" content=")[^"]*(")', lambda m: m.group(1) + t + m.group(2), out, count=1)
     out = re.sub(r'(<meta name="twitter:title" content=")[^"]*(")', lambda m: m.group(1) + t + m.group(2), out, count=1)
+    # its own share card (site/og/<section>.jpg, made once and kept in the repo)
+    if (SITE / "og" / f"{name}.jpg").exists():
+        img = f"{URL}/og/{name}.jpg?v={CARD_V}"
+        alt = html.escape(f"Margin: {title.split(' | ')[0]}", quote=True)
+        for tag in ('property="og:image"', 'name="twitter:image"'):
+            out = re.sub(r'(<meta ' + tag + r' content=")[^"]*(")', lambda m: m.group(1) + img + m.group(2), out, count=1)
+        for tag in ('property="og:image:alt"', 'name="twitter:image:alt"'):
+            out = re.sub(r'(<meta ' + tag + r' content=")[^"]*(")', lambda m: m.group(1) + alt + m.group(2), out, count=1)
+        for tag in ('property="og:description"', 'name="twitter:description"'):
+            out = re.sub(r'(<meta ' + tag + r' content=")[^"]*(")', lambda m: m.group(1) + d + m.group(2), out, count=1)
     return out
 
 def main():
