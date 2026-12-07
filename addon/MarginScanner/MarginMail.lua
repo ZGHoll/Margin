@@ -25,7 +25,10 @@ local function ahSender(sender)
       if type(v) == "string" and v ~= "" then AH_SENDERS[v] = true end
     end
   end
-  return sender and AH_SENDERS[sender] or false
+  if not sender then return false end
+  if AH_SENDERS[sender] then return true end
+  -- Forever's houses send as "Horde Auction House", "Alliance Auction House", "Blackwater Auction House"
+  return sender:find("Auction House", 1, true) ~= nil
 end
 function MM.kind(i)
   local _, _, sender, _, money, cod, _, items = GetInboxHeaderInfo(i)
@@ -33,7 +36,12 @@ function MM.kind(i)
   local invoice = GetInboxInvoiceInfo and GetInboxInvoiceInfo(i)
   if invoice == "seller" then return "sold", money or 0, items or 0 end
   if invoice == "buyer" then return "bought", money or 0, items or 0 end
-  if ahSender(sender) then return "returned", money or 0, items or 0 end
+  if ahSender(sender) then
+    -- no invoice yet (Forever only fills it in once the mail's been looked at): money from the house is a sale,
+    -- items are something bought or something back
+    if (money or 0) > 0 then return "sold", money, items or 0 end
+    return "returned", money or 0, items or 0
+  end
   return nil
 end
 

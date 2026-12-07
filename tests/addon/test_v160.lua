@@ -105,4 +105,13 @@ for _ = 1, 30 do MarginUndercut.check() end
 check("owned auctions asked once, not on every redraw", asked == 1, asked)
 MarginUndercut.check(true)
 check("a cancel still asks again at once", asked == 2, asked)
+-- Forever: the houses send as "Horde Auction House" and the invoice isn't filled in until a mail is looked at
+MAIL = {
+  { sender = "Horde Auction House", money = 1980, items = 0 },     -- Auction successful: Runecloth (4)
+  { sender = "Horde Auction House", money = 0, items = 1 },        -- expired or bought
+  { sender = "Suln", money = 0, items = 1 },                       -- personal mail: left alone
+}
+local fs = MarginMail.summary()
+check("Forever house mail counts: 1 sold, 1 back", fs.sold == 1 and fs.gold == 1980 and fs.returned == 1 and fs.total == 2,
+  fs.sold .. "/" .. fs.gold .. "/" .. fs.returned .. "/" .. fs.total)
 done()
