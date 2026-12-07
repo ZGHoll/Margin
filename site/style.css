@@ -789,3 +789,15 @@ tr.more-hidden { display: none; }
   .hero.compact .howlink .hl-t { display: none; }
   .hero.compact .howlink { padding: 6px 8px; }
 }
+
+/* Phones: tap targets at least 44 px tall, small tags readable (desktop unchanged). */
+@media (max-width: 600px) {
+  .notice.house-line .navbtn { min-height: 44px; padding: 0 16px; }
+  .best .best-r { position: relative; align-items: center; min-height: 44px; padding: 0; border-bottom: 1px solid var(--line, rgba(255,255,255,.08)); }
+  .best .best-r:last-child { border-bottom: 0; }
+  .best .best-r a.best-n::after { content: ""; position: absolute; inset: 0; }
+  .foot-links { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; max-width: 420px; }
+  .foot-links a { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 6px; white-space: normal; text-align: center; }
+  .hm-new { font-size: 12px; padding: 1px 7px; }
+  .medal .rank { font-size: 12px; letter-spacing: .12em; }
+}
