@@ -1,3 +1,7 @@
+## Margin Tools 1.7.15
+
+- Disenchant queue: disenchant "Better sold" items anyway. Click **Disenchant anyway** on the Better sold header, or pick **Disenchant** under Rules > Better sold (**Keep out** puts it back). Remembered on every character.
+
 ## Margin Tools 1.7.14
 
 - Time to finish goes away a few seconds after a craft stops, however it stopped (window closed, moved, bags full). Before, it could stay on screen counting down.
