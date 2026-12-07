@@ -1,0 +1,330 @@
+-- Margin Tools dungeon tracker: opens when you enter a dungeon or raid and shows the run as it happens: time inside,
+-- bosses killed, and gold earned, which is the raw gold you looted plus what your looted items are worth (the
+-- auction house price at your house after its cut, or what a vendor pays for greys and anything with no price).
+-- It reads the run MarginGold already records for the site's Dungeons section; nothing extra is saved.
+-- Click the title for the compact view. /margin tracker on|off (or Settings) stops it opening by itself.
+
+local MR = {}
+MarginRun = MR
+
+local S = MarginUI.S
+local MAX_ITEMS = 4
+local W = 236
+
+local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
+local function run() local d = gdb() return d and d.run end
+local function coins(c) return MarginGold.coins(math.floor((c or 0) + 0.5), true) end
+local function on() local d = gdb() return d and d.runTracker ~= false end
+local function say(t) DEFAULT_CHAT_FRAME:AddMessage(S.gold .. "Margin Tools|r: " .. t) end
+
+-- Seconds inside so far (time outside between visits doesn't count).
+function MR.secs(r)
+  r = r or run()
+  if not r then return 0 end
+  return (r.secs or 0) + (r.inAt and (time() - r.inAt) or 0)
+end
+
+-- What the run is worth: raw gold, items (with each item's worth), the total.
+function MR.worth(r)
+  r = r or run()
+  local items, itemsTotal, greys, greyQty = {}, 0, 0, 0
+  for id, q in pairs((r and r.items) or {}) do
+    local each, how = MarginGold.valueOf(id)
+    local _, _, quality = GetItemInfo(id)
+    local v = (each or 0) * q
+    itemsTotal = itemsTotal + v
+    if quality == 0 then greys, greyQty = greys + v, greyQty + q
+    else items[#items + 1] = { id = id, qty = q, value = v, vendor = how == "vendor" } end
+  end
+  table.sort(items, function(a, b) return a.value > b.value end)
+  local money = (r and r.money) or 0
+  return { money = money, items = items, itemsTotal = itemsTotal, greys = greys, greyQty = greyQty, total = money + itemsTotal }
+end
+
+-- The dungeon's bosses in order, each marked killed or not. From the game's dungeon journal where it has this one,
+-- otherwise from your lockout (known after the first kill); failing both, just the bosses killed so far (total nil).
+function MR.bosses(r)
+  r = r or run()
+  local killed = {}
+  for _, n in ipairs((r and r.b) or {}) do killed[n] = true end
+  local list = {}
+  if EJ_GetInstanceForMap and EJ_GetEncounterInfoByIndex and r and r.id then
+    local ok, inst = pcall(EJ_GetInstanceForMap, r.id)
+    if ok and inst and inst > 0 then
+      for i = 1, 30 do
+        local ok2, name = pcall(EJ_GetEncounterInfoByIndex, i, inst)
+        if not (ok2 and name) then break end
+        list[#list + 1] = { name = name, killed = killed[name] or false }
+      end
+    end
+  end
+  if #list == 0 and GetInstanceLockTimeRemaining and GetInstanceLockTimeRemainingEncounter then
+    local ok, _, _, n = pcall(GetInstanceLockTimeRemaining)
+    for i = 1, (ok and tonumber(n) or 0) do
+      local name, _, dead = GetInstanceLockTimeRemainingEncounter(i)
+      if name then list[#list + 1] = { name = name, killed = dead or killed[name] or false } end
+    end
+  end
+  if #list == 0 then
+    for _, n in ipairs((r and r.b) or {}) do list[#list + 1] = { name = n, killed = true } end
+    return list, r and r.bt   -- the total seen earlier in the run, if any
+  end
+  if r then r.bt = #list end   -- kept for the chat line after you've left
+  return list, #list
+end
+
+-- ---------------------------------------------------------------- the window
+local win
+local function fs(parent, size, template)
+  local s = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")
+  if size then local font, _, flags = s:GetFont() if font then s:SetFont(font, size, flags) end end
+  s:SetJustifyH("LEFT")
+  return s
+end
+local function line(f)
+  local t = f:CreateTexture(nil, "ARTWORK")
+  t:SetColorTexture(MarginUI.rgb("line", 1))
+  t:SetHeight(1)
+  return t
+end
+local function row(f)
+  local l, v = fs(f, 11), fs(f, 11)
+  v:SetJustifyH("RIGHT")
+  return { l = l, v = v }
+end
+
+local function build()
+  local f = CreateFrame("Frame", "MarginToolsRun", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  f:SetSize(W, 120)
+  f:SetPoint("RIGHT", -60, 120)
+  f:SetFrameStrata("MEDIUM")
+  f:SetClampedToScreen(true)
+  MarginUI.movable(f, "run")
+  if f.SetBackdrop then
+    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    f:SetBackdropColor(MarginUI.rgb("navy", 0.94))
+    f:SetBackdropBorderColor(MarginUI.rgb("line", 1))
+  end
+  MarginUI.round(f, 6)
+  -- small/full switch beside the close button
+  f.size = CreateFrame("Button", nil, f)
+  f.size:SetSize(14, 14)
+  f.size:SetPoint("TOPRIGHT", -26, -8)
+  f.size.t = f.size:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  f.size.t:SetPoint("CENTER")
+  f.size.t:SetTextColor(MarginUI.rgb("gold"))
+  f.size:SetScript("OnClick", function()
+    local d = gdb()
+    if d then d.runCompact = not d.runCompact or nil end
+    MR.refresh()
+  end)
+  MarginUI.press(f.size, f.size.t)
+  MarginUI.pad(f.size, 4)
+  f.title = fs(f, 13, "GameFontNormal")
+  if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 12, "") end
+  f.title:SetPoint("TOPLEFT", 10, -8)
+  f.title:SetWidth(W - 90)
+  f.title:SetWordWrap(false)
+  f.title:SetTextColor(MarginUI.rgb("gold"))
+  f.clock = fs(f, 11)
+  f.clock:SetPoint("TOPRIGHT", -46, -9)
+  f.clock:SetJustifyH("RIGHT")
+  f.close = MarginUI.close(f, function()
+    local r = run()
+    if r then r.hideTracker = true end   -- closed for this run; the next dungeon opens it again
+    f:Hide()
+  end)
+  f.top = line(f)
+  f.bossRows, f.itemRows = {}, {}
+  f.mid, f.low = line(f), line(f)
+  f.bossLine = row(f)       -- compact: "Bosses   4 of 6"
+  f.bar = f:CreateTexture(nil, "ARTWORK")
+  f.bar:SetColorTexture(MarginUI.rgb("bar", 1))
+  f.bar:SetHeight(4)
+  f.fill = f:CreateTexture(nil, "OVERLAY")
+  f.fill:SetColorTexture(MarginUI.rgb("gold", 1))
+  f.fill:SetHeight(4)
+  f.raw, f.itm, f.tot = row(f), row(f), row(f)
+  f.tot.v:SetFontObject(GameFontNormalLarge)
+  local font, _, flags = f.tot.v:GetFont()
+  if font then f.tot.v:SetFont(font, 17, flags) end
+  f.per = fs(f, 10)
+  f.per:SetJustifyH("RIGHT")
+  -- the clock ticks once a second, only while the window is shown
+  local acc = 0
+  f:SetScript("OnUpdate", function(_, dt)
+    acc = acc + dt
+    if acc < 1 then return end
+    acc = 0
+    MarginUI.setText(f.clock, S.grey .. MarginGold.clock(MR.secs()) .. "|r")
+  end)
+  if MarginGold.scale then f:SetScale(MarginGold.scale()) end
+  f:Hide()
+  return f
+end
+
+local function place(r, y, l, v)
+  r.l:ClearAllPoints() r.v:ClearAllPoints()
+  r.l:SetPoint("TOPLEFT", 10, y) r.v:SetPoint("TOPRIGHT", -10, y)
+  r.l:SetText(l) r.v:SetText(v)
+  r.l:Show() r.v:Show()
+end
+local function hideRow(r) r.l:Hide() r.v:Hide() end
+local function rule(t, y) t:ClearAllPoints() t:SetPoint("TOPLEFT", 1, y) t:SetPoint("TOPRIGHT", -1, y) t:Show() end
+
+local function itemName(id)
+  local name, _, quality = GetItemInfo(id)
+  local hex = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality] and ITEM_QUALITY_COLORS[quality].hex
+  return (hex or S.text) .. (name or ("Item " .. id)) .. "|r"
+end
+
+function MR.refresh()
+  local r = run()
+  if not (win and r) then return end
+  local d = gdb()
+  local compact = d and d.runCompact
+  win.size.t:SetText(compact and "+" or "\226\128\147")
+  local w = MR.worth(r)
+  local secs = MR.secs(r)
+  local bosses, total = MR.bosses(r)
+  local dead = 0
+  for _, b in ipairs(bosses) do if b.killed then dead = dead + 1 end end
+  win.title:SetText(r.i or "Dungeon")
+  win.clock:SetText(S.grey .. MarginGold.clock(secs) .. "|r")
+  local y = -30
+  rule(win.top, -26)
+  for _, b in ipairs(win.bossRows) do hideRow(b) end
+  for _, x in ipairs(win.itemRows) do hideRow(x) end
+  win.mid:Hide() win.low:Hide() hideRow(win.bossLine) win.bar:Hide() win.fill:Hide()
+  local per = secs >= 120 and (coins(w.total * 3600 / secs) .. "/hr") or ""
+  if compact then
+    place(win.bossLine, y, S.grey .. "Bosses|r", total and (dead .. " of " .. total) or tostring(dead))
+    y = y - 16
+    if total and total > 0 then
+      win.bar:ClearAllPoints() win.bar:SetPoint("TOPLEFT", 10, y) win.bar:SetPoint("TOPRIGHT", -10, y) win.bar:Show()
+      win.fill:ClearAllPoints() win.fill:SetPoint("TOPLEFT", win.bar, "TOPLEFT")
+      win.fill:SetWidth(math.max(1, (W - 20) * dead / total)) win.fill:Show()
+      y = y - 10
+    end
+    place(win.tot, y - 2, S.grey .. "Gold earned|r", coins(w.total))
+    hideRow(win.raw) hideRow(win.itm)
+    y = y - 24
+    win.per:ClearAllPoints() win.per:SetPoint("TOPLEFT", 10, y) win.per:SetPoint("TOPRIGHT", -10, y)
+    win.per:SetJustifyH("LEFT")
+    win.per:SetText(S.grey .. coins(w.money) .. " raw gold " .. "\194\183 " .. coins(w.itemsTotal) .. " in items" ..
+      (per ~= "" and ("  \194\183 " .. per) or "") .. "|r")
+    win:SetHeight(-y + 20)
+    return
+  end
+  -- bosses
+  for i, b in ipairs(bosses) do
+    local br = win.bossRows[i] or row(win)
+    win.bossRows[i] = br
+    local mark = b.killed and "|cff6bd978\226\156\147|r " or (S.grey .. "\226\128\162|r ")
+    place(br, y, mark .. (b.killed and (S.grey .. b.name .. "|r") or b.name), "")
+    y = y - 14
+  end
+  if #bosses == 0 then
+    local br = win.bossRows[1] or row(win)
+    win.bossRows[1] = br
+    place(br, y, S.grey .. "No bosses killed yet|r", "")
+    y = y - 14
+  end
+  -- items
+  y = y - 4
+  rule(win.mid, y)
+  y = y - 6
+  local shown = 0
+  for i = 1, math.min(MAX_ITEMS, #w.items) do
+    local it = w.items[i]
+    local xr = win.itemRows[i] or row(win)
+    win.itemRows[i] = xr
+    place(xr, y, itemName(it.id) .. (it.qty > 1 and (S.grey .. " \195\151" .. it.qty .. "|r") or ""),
+      coins(it.value) .. (it.vendor and (S.grey .. " vendor|r") or ""))
+    y = y - 14
+    shown = i
+  end
+  local rest = #w.items - shown
+  if w.greyQty > 0 or rest > 0 then
+    local xr = win.itemRows[shown + 1] or row(win)
+    win.itemRows[shown + 1] = xr
+    local other = w.greys
+    for i = shown + 1, #w.items do other = other + w.items[i].value end
+    local label = rest > 0 and (rest + (w.greyQty > 0 and 1 or 0)) .. " more" or ("|cff9d9d9dGrey items|r" .. S.grey .. " \195\151" .. w.greyQty .. "|r")
+    place(xr, y, rest > 0 and (S.grey .. label .. "|r") or label, coins(other))
+    y = y - 14
+  end
+  if shown == 0 and w.greyQty == 0 then
+    local xr = win.itemRows[1] or row(win)
+    win.itemRows[1] = xr
+    place(xr, y, S.grey .. "Nothing looted yet|r", "")
+    y = y - 14
+  end
+  -- totals
+  y = y - 4
+  rule(win.low, y)
+  y = y - 6
+  place(win.raw, y, S.grey .. "Raw gold looted|r", coins(w.money))
+  y = y - 14
+  place(win.itm, y, S.grey .. "Items (AH price)|r", coins(w.itemsTotal))
+  y = y - 16
+  place(win.tot, y, "Gold earned", coins(w.total))
+  y = y - 20
+  win.per:ClearAllPoints() win.per:SetPoint("TOPRIGHT", -10, y)
+  win.per:SetJustifyH("RIGHT")
+  win.per:SetText(per ~= "" and (S.grey .. per .. "|r") or "")
+  win:SetHeight(-y + (per ~= "" and 18 or 6))
+end
+
+-- Shown when a run starts or you go back in (unless you closed it for this run or turned it off).
+function MR.show(force)
+  local r = run()
+  if not r or (not force and (not on() or r.hideTracker)) then return end
+  win = win or build()
+  MR.refresh()
+  win:Show()
+end
+function MR.hide() if win then win:Hide() end end
+function MR.changed() if win and win:IsShown() then MR.refresh() end end
+function MR.shown() return win ~= nil and win:IsShown() end
+MR.window = function() return win end
+
+-- The chat line when a run is saved: "Deadmines done in 31:05, 6 of 6 bosses. 6g 40s earned (...)".
+function MR.summary(r)
+  local w = MR.worth(r)
+  local secs = math.max(r.secs or 0, 60)
+  local bosses, total = MR.bosses(r)
+  local dead = 0
+  for _, b in ipairs(bosses) do if b.killed then dead = dead + 1 end end
+  local parts = { string.format("%s done in %s", r.i or "Dungeon", MarginGold.clock(r.secs or 0)) }
+  if dead > 0 then parts[1] = parts[1] .. ", " .. (total and (dead .. " of " .. total) or dead) .. (((total or dead) == 1) and " boss" or " bosses") end
+  local text = parts[1] .. ". " .. coins(w.total) .. " earned (" .. coins(w.money) .. " raw gold + " .. coins(w.itemsTotal) ..
+    " in items) \194\183 " .. coins(w.total * 3600 / secs) .. "/hr."
+  local best = w.items[1]
+  if best and best.value > 0 then
+    local _, link = GetItemInfo(best.id)
+    text = text .. " Best drop: " .. (link or itemName(best.id)) .. " " .. coins(best.value) .. "."
+  end
+  return text
+end
+
+-- /margin tracker [on|off]: no word opens or closes it in a dungeon.
+function MR.command(rest)
+  local d = gdb()
+  if not d then return end
+  local a = ((rest or ""):match("^(%S*)") or ""):lower()
+  local r = run()
+  if a == "on" then
+    d.runTracker = nil
+    if r then r.hideTracker = nil MR.show() end
+  elseif a == "off" then
+    d.runTracker = false
+    MR.hide()
+  elseif r and r.inAt then
+    if MR.shown() then r.hideTracker = true MR.hide() return end
+    r.hideTracker = nil
+    MR.show(true)
+    return
+  end
+  say("the dungeon tracker " .. (on() and "opens when you enter a dungeon" or "is OFF") .. ". /margin tracker on|off")
+end

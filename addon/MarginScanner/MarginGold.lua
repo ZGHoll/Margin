@@ -380,6 +380,7 @@ local function addItem(id, qty)
   if loot and loot.run and db.run then   -- the dungeon run record counts everything looted inside
     local r = db.run
     r.items[id] = (r.items[id] or 0) + qty
+    if MarginRun then MarginRun.changed() end
   end
   local s = db.current
   if not (s and loot and loot.counted) or s.paused then return end
@@ -960,6 +961,7 @@ function MT.command(cmd, rest)
     return true
   end
   if cmd == "runs" then setup() MT.runsCommand(rest) return true end
+  if cmd == "tracker" then setup() if MarginRun then MarginRun.command(rest) end return true end
   if cmd == "nodes" then
     setup()
     local v = onOff((rest or ""):match("^(%S*)"))
@@ -1148,8 +1150,12 @@ finishRun = function(reason)
   r.house = db.house or "avg"
   table.insert(db.runs, r)
   while #db.runs > RUNS_KEPT do table.remove(db.runs, 1) end
-  say(string.format("dungeon run saved%s: %s, %s inside, %s (%s per hour).", reason or "", r.i or "?",
-    clock(r.secs), coins(r.value, true), coins(r.value * 3600 / math.max(r.secs, 60), true)))
+  local ok, line = pcall(function() return MarginRun and MarginRun.summary(r) end)
+  if ok and line then say(line)
+  else
+    say(string.format("dungeon run saved%s: %s, %s inside, %s (%s per hour).", reason or "", r.i or "?",
+      clock(r.secs), coins(r.value, true), coins(r.value * 3600 / math.max(r.secs, 60), true)))
+  end
 end
 
 function MT.checkInstance()
@@ -1166,7 +1172,9 @@ function MT.checkInstance()
     end
     if not r.inAt then r.inAt = time() end
     r.outAt = nil
+    if MarginRun then MarginRun.show() end
   elseif r then
+    if MarginRun then MarginRun.hide() end
     if r.inAt then r.secs = (r.secs or 0) + (time() - r.inAt) r.inAt = nil r.outAt = time() end
     if r.outAt and time() - r.outAt > RUN_GAP then finishRun() end
   end
@@ -1180,6 +1188,7 @@ function MT.noteBoss(name)
   r.b = r.b or {}
   for _, n in ipairs(r.b) do if n == name then return end end
   if #r.b < 20 then r.b[#r.b + 1] = name end
+  if MarginRun then MarginRun.changed() end
 end
 
 local RESET_PATTERN = MT.toPattern(INSTANCE_RESET_SUCCESS or "%s has been reset.")
@@ -1328,7 +1337,10 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
     local gained = now - (loot.money or now)
     loot.money = now
     if gained <= 0 or loot.src == "quest" then return end   -- quest money is counted from the turn-in itself
-    if loot.run and db.run then db.run.money = (db.run.money or 0) + gained end
+    if loot.run and db.run then
+      db.run.money = (db.run.money or 0) + gained
+      if MarginRun then MarginRun.changed() end
+    end
     if loot.counted and db.current and (loot.src == "mobs" or loot.src == "dungeon") then
       db.current.money = (db.current.money or 0) + gained
       test("counted looted money " .. coins(gained))

@@ -739,7 +739,7 @@ end
 -- A mistyped command (/margin fnd rune) gets "Did you mean /margin find?" instead of the whole help list;
 -- anything else that isn't a command is searched for (/margin runecloth = /margin find runecloth).
 local KNOWN = { "find", "gold", "route", "arrow", "minimap", "ah", "ledger", "undercut", "mail", "settings", "cd",
-  "alts", "dock", "theme", "sparkle", "prof", "upload", "list", "de", "house", "runs", "nodes", "scan", "stop",
+  "alts", "dock", "theme", "sparkle", "prof", "upload", "list", "de", "house", "runs", "tracker", "nodes", "scan", "stop",
   "status", "auto", "recipes", "about", "trainer", "tip", "errors", "size", "craftnext", "help" }
 local function editDistance(a, b)
   local prev = {}
@@ -874,6 +874,7 @@ SlashCmdList.MARGINSCANNER = function(msg)
     line("/margin alts", "item counts on your characters (forget <name>, on|off)")
     line("/margin cd", "profession cooldowns on all your characters (on|off: the ready toast)")
     line("/margin runs", "your dungeon runs")
+    line("/margin tracker on|off", "the dungeon tracker (opens when you enter a dungeon)")
     line("/margin ledger", "your gold this week, by where it came from")
     line("/margin list", "paste a shopping list from margintools.app")
     line("/margin scan", "scan items to help Margin")

@@ -80,6 +80,12 @@ MS.GROUPS = {
     { kind = "multi", label = "Count", options = { { "mobs", "Mobs" }, { "dungeon", "Dungeons" }, { "quest", "Quests" } },
       get = function(d, k) return d.sources and d.sources[k] and true or false end,
       set = function(d, k, v) d.sources = d.sources or {} d.sources[k] = v end },
+    { kind = "switch", label = "Dungeon tracker", hint = "Opens in dungeons: bosses and gold earned",
+      get = function(d) return d.runTracker ~= false end,
+      set = function(d, v)
+        d.runTracker = onOrFalse(v)
+        if MarginRun then if v then quiet(MarginRun.show) else quiet(MarginRun.hide) end end
+      end },
     { kind = "switch", label = "Your class in dungeon runs",
       get = function(d) return d.recordClass ~= false end,
       set = function(d, v) d.recordClass = v end },
