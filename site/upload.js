@@ -167,7 +167,7 @@
     code = String(code || "").replace(/[\r\n\t]+/g, "").trim();   // keep spaces: "First Aid"
     var m = /^MARGINUP1;(.*)$/i.exec(code);
     if (!m) return null;
-    var nodes = [], house = null, skills = null, errors = [], legs = [], dex = [];
+    var nodes = [], house = null, skills = null, errors = [], legs = [], dex = [], myClass = null;
     m[1].split(";").forEach(function (part) {
       var kv = /^([a-z]+)=(.*)$/i.exec(part);
       if (kv && kv[1].toLowerCase() === "n") {
@@ -197,6 +197,8 @@
           if (dm && dex.length < 400) dex.push(dm);
         });
       }
+      // k=MAGE: your class (shown as the coloured initial in the site's header; stays on this device)
+      if (kv && kv[1].toLowerCase() === "k" && /^[A-Z]{4,12}$/.test(kv[2])) myClass = kv[2];
       // p=Tailoring:175,Enchanting:120: your crafting professions and skill levels
       if (kv && kv[1].toLowerCase() === "p") {
         kv[2].split(",").forEach(function (x) {
@@ -207,7 +209,7 @@
     });
     if (!nodes.length && !house && !skills && !errors.length && !legs.length && !dex.length) return null;
     var send = nodes.length || errors.length || legs.length || dex.length;
-    return { count: nodes.length, errors: errors.length, legs: legs.length, dex: dex.length, house: house, skills: skills, text: !send ? null : "MarginScannerDB = {\n[\"fromCode\"] = 1,\n" +
+    return { count: nodes.length, errors: errors.length, legs: legs.length, dex: dex.length, house: house, skills: skills, myClass: myClass, text: !send ? null : "MarginScannerDB = {\n[\"fromCode\"] = 1,\n" +
       (dex.length ? "[\"disenchant\"] = {\n" + dex.map(function (m) { return "[\"d:" + m[1] + "\"] = \"" + m[2] + ";" + m[3] + "\",\n"; }).join("") + "},\n" : "") +
       (errors.length ? "[\"errors\"] = {\n" + errors.map(function (e) { return "\"" + e + "\",\n"; }).join("") + "},\n" : "") +
       "[\"gold\"] = {\n" +
@@ -217,12 +219,13 @@
       nodes.map(function (n) { return "\"" + n + "\",\n"; }).join("") + "},\n},\n}\n" };
   }
   // The code's house becomes your auction house on margintools.app too (the same setting the site's picker saves).
-  function rememberHouse(h, skills) {
+  function rememberHouse(h, skills, myClass) {
     try { localStorage.setItem("margin-used-code", "1"); } catch (e) { /* ignore */ }   // they use Margin Tools: no addon nudge on the site
     if (!h && !skills) return false;
     try {
       var s = JSON.parse(localStorage.getItem("forever-settings") || "{}") || {};
-      if (skills) s.mySkills = Object.assign(s.mySkills || {}, skills);
+      if (skills) { s.mySkills = Object.assign(s.mySkills || {}, skills); s.syncedAt = Date.now(); }
+      if (myClass) s.myClass = myClass;
       if (!h) { localStorage.setItem("forever-settings", JSON.stringify(s)); return true; }
       s.houses = s.houses || {}; s.confirmed = s.confirmed || {};
       s.houses[h.ruleset] = h.house;
@@ -273,7 +276,7 @@
   $("sendCode").addEventListener("click", function () {
     var c = codeToFile($("code").value);
     if (!c) return;
-    var houseNote = rememberHouse(c.house, c.skills) ? " margintools.app now uses your " +
+    var houseNote = rememberHouse(c.house, c.skills, c.myClass) ? " margintools.app now uses your " +
       [c.house ? "auction house" : "", c.skills ? "professions and skill levels" : ""].filter(Boolean).join(" and ") + "." : "";
     if (!c.text) {   // only a house, nothing to upload
       show("ok", "Saved." + houseNote, "quickResult");

@@ -721,26 +721,30 @@
   var rsMulti = false;      // more than one realm type to choose from
   var TABS = ["rank", "cvb", "hunt", "cons", "lvl"];   // the shopping list moved to the corner drawer (shopPill)
   // Top-level switch. "crafting" is the original Margin page.
-  var SECTIONS = ["plan", "crafting", "gathering", "routes", "flips", "dungeons", "disenchant", "crates", "prices"];   // same order as the tabs
+  var SECTIONS = ["plan", "crafting", "gathering", "routes", "flips", "dungeons", "disenchant", "crates", "prices"];   // every section (each has its own address)
+  // The five tabs at the top, and the sections inside each (shown as a second row when there's more than one).
+  var GROUPS = { plan: ["plan"], crafting: ["crafting", "crates"], gathering: ["gathering", "routes"], prices: ["prices", "flips", "disenchant"], dungeons: ["dungeons"] };
+  function groupOf(sec) { for (var g in GROUPS) if (GROUPS[g].indexOf(sec) !== -1) return g; return "plan"; }
+  var lastInGroup = {};
   var activeSection = "crafting";
   var heroCraftHtml = "";
   var SECTION_INFO = {
     gathering: { title: "Gathering prices in WoW: Forever",
-      text: "What herbs, ore, leather and cloth are worth right now, whether to sell them raw or refine them first, and what your farming session earned per hour." },
+      text: "What herbs, ore, leather and cloth are worth right now, and whether to refine them first." },
     routes: { title: "Farm routes in WoW: Forever",
-      text: "Herb and ore loops for each zone, ranked by gold per hour at your auction house. Follow them in game with Margin Tools." },
+      text: "Herb and ore loops for each zone, ranked by gold per hour at your auction house." },
     disenchant: { title: "Disenchant or sell in WoW: Forever",
-      text: "Compare an item's vendor price, auction price and disenchant value at your auction house, and spot gear listed for less than it disenchants into." },
+      text: "Gear worth more disenchanted, and gear listed for less than it disenchants into." },
     dungeons: { title: "Most profitable dungeons in WoW: Forever",
-      text: "What a full clear of each dungeon is worth at your auction house, and roughly how much gold per hour that makes for each player." },
+      text: "What a full clear of each dungeon is worth at your auction house, per hour." },
     plan: { title: "What should I do with my next hour?",
-      text: "Every way to make gold in WoW: Forever, ranked for you: crafting, farm routes, flips and dungeons, with your auction house's prices this hour." },
+      text: "Crafting, routes, flips and dungeons, ranked for you at this hour's prices." },
     prices: { title: "Price history in WoW: Forever",
-      text: "Look up any item: its price at your auction house over the last 30 days, how many are listed, and what it costs at the other houses today." },
+      text: "Any item: 30 days of prices at your auction house, and the other houses today." },
     crates: { title: "Cheapest Waylaid crates in WoW: Forever",
-      text: "The cheapest way to fill each Waylaid crate at your auction house, buying or crafting the bundle, ranked by gold per Merchant's Favor." },
+      text: "The cheapest way to fill each Waylaid crate, by gold per Merchant's Favor." },
     flips: { title: "Vendor flips in WoW: Forever",
-      text: "Listings priced below what a vendor pays or far below their normal auction price, plus prices on the move and items nobody has listed." }
+      text: "Listings under what a vendor pays, or far under their normal price." }
   };
 
   var ICONS = {
@@ -821,6 +825,7 @@
       dSkill: $("dSkill") ? parseInt($("dSkill").value, 10) : 999,
       houseConfirmed: houseConfirmed,
       mySkills: mySkills,   // from an upload code: { Tailoring: 175, ... } (kept as it is)
+      myClass: syncMeta.myClass, syncedAt: syncMeta.syncedAt,   // from the code too, for the header
       ruleset: activeRuleset,
       houses: (houseMap[activeRuleset] = $("house").value, houseMap),
       confirmed: (confirmedMap[activeRuleset] = houseConfirmed, confirmedMap),
@@ -2514,7 +2519,26 @@
     var sec = h.closest(".section");
     return (sec ? sec.id : "") + ":" + h.dataset.fold;
   }
+  // A heading's explanation (the small print right under it) waits behind a "?" on the heading.
+  function tuckHint(h) {
+    var n = h.nextElementSibling;
+    if (!n || n.tagName !== "P" || !n.classList.contains("hint") || h.querySelector(".hq")) return;
+    n.classList.add("tucked");
+    var q = el("button", "?", "hq");
+    q.type = "button";
+    q.setAttribute("aria-label", "What is this?");
+    q.setAttribute("aria-expanded", "false");
+    q.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var open = !h.classList.contains("hint-open");
+      h.classList.toggle("hint-open", open);
+      q.setAttribute("aria-expanded", String(open));
+    });
+    h.appendChild(q);
+  }
   function applyFold(h) {
+    foldKey(h);   // (names it before the "?" joins its text)
+    if (h.classList.contains("group-h") || h.classList.contains("sub-h")) tuckHint(h);
     var shut = !!folded[foldKey(h)];
     h.classList.add("foldable");
     h.classList.toggle("folded", shut);
@@ -3719,7 +3743,7 @@
   function render() {
     addonLineFor(activeSection);
     var s = currentSettings();
-    try { renderBest(s); } catch (e) { /* the strip is an extra */ }
+    if (activeSection === "plan") try { renderBest(s); } catch (e) { /* the strip is an extra */ }
     saveSettings(s);
     syncUrl(s);
     updateListCount();
@@ -3734,9 +3758,25 @@
       b.classList.toggle("on", name === activeSection);
       b.setAttribute("aria-pressed", String(name === activeSection));
     });
-    // phones: the section row scrolls sideways; keep the open section in view
+    var grp = groupOf(activeSection), members = GROUPS[grp];
+    lastInGroup[grp] = activeSection;
+    Object.keys(GROUPS).forEach(function (g) {
+      var gb = document.querySelector('.grp[data-group="' + g + '"]');
+      if (!gb) return;
+      gb.classList.toggle("on", g === grp);
+      gb.setAttribute("aria-pressed", String(g === grp));
+    });
+    SECTIONS.forEach(function (name) {
+      var b = document.querySelector('.sec[data-section="' + name + '"]');
+      if (b) b.hidden = members.length < 2 || members.indexOf(name) === -1;
+    });
+    var subNav = document.querySelector(".sections");
+    if (subNav) subNav.hidden = members.length < 2;
+    // Best right now belongs to Plan; the other tabs go straight to their lists.
+    if ($("bestNow") && activeSection !== "plan") $("bestNow").hidden = true;
+    // phones: the tab row scrolls sideways; keep the open tab in view
     (function () {
-      var nav = document.querySelector(".sections"), on = document.querySelector('.sec[data-section="' + activeSection + '"]');
+      var nav = document.querySelector(".groups"), on = document.querySelector('.grp[data-group="' + grp + '"]');
       if (!nav || !on || nav.scrollWidth <= nav.clientWidth + 1) return;
       var left = nav.scrollLeft + on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
       try { nav.scrollTo({ left: Math.max(0, left), behavior: "smooth" }); } catch (e) { nav.scrollLeft = Math.max(0, left); }
@@ -3753,8 +3793,7 @@
     row.classList.toggle("one", shown === 1);
     $("rulesetStep").textContent = crafting ? "2" : "1";
     $("houseStep").textContent = String(1 + (crafting ? 1 : 0) + (rsMulti ? 1 : 0));
-    $("houseBar").hidden = !collapsed;
-    $("houseBarName").textContent = (rsMulti ? rulesetName(activeRuleset) + " \u00b7 " : "") + houseName(s.house);
+    $("houseBarName").textContent = houseConfirmed ? (rsMulti ? rulesetName(activeRuleset) + " \u00b7 " : "") + houseName(s.house) : "Choose your auction house";
     $("houseDone").hidden = !houseConfirmed || collapsed;
     // Only the profession picker is left once the house is set (the house is the thin bar under the tabs).
     document.querySelector(".picker").hidden = collapsed && !crafting;
@@ -3868,6 +3907,40 @@
     try { localStorage.setItem("forever-theme", theme); } catch (e) { /* ignore */ }
   }
   function ahTypeFromCut(p) { return p === 5 ? "faction" : (p === 15 ? "neutral" : "custom"); }
+  // After a sync (an upload code with your professions): your professions and skill in the header, and a menu.
+  var CLASS_COLORS = { WARRIOR: "#c69b6d", PALADIN: "#f48cba", HUNTER: "#aad372", ROGUE: "#fff468", PRIEST: "#ffffff", SHAMAN: "#0070dd",
+    MAGE: "#3fc7eb", WARLOCK: "#8788ee", DRUID: "#ff7c0a" };
+  function renderMe() {
+    if (!$("meBtn")) return;
+    var st = syncMeta;
+    var profs = Object.keys(mySkills || {}).filter(function (n) { return mySkills[n] > 0; }).sort(function (a, b) { return mySkills[b] - mySkills[a]; });
+    var synced = profs.length > 0;
+    $("meBtn").hidden = !synced;
+    $("syncBtn").hidden = synced;
+    if (!synced) return;
+    var box = $("meProfs");
+    box.textContent = "";
+    profs.slice(0, 2).forEach(function (n) {
+      var w = el("span", "", "me-p");
+      w.title = n + " " + mySkills[n];
+      var ic = el("span", "", "me-ic");
+      ic.innerHTML = iconFor(n);
+      w.appendChild(ic);
+      w.appendChild(el("b", String(mySkills[n])));
+      box.appendChild(w);
+    });
+    var cls = String(st.myClass || "").toUpperCase();
+    $("meAv").textContent = cls ? cls.charAt(0) : "\u2713";
+    $("meAv").style.borderColor = $("meAv").style.color = CLASS_COLORS[cls] || "";
+    var m = $("meMenu");
+    m.textContent = "";
+    m.appendChild(el("div", "Synced from Margin Tools", "me-h"));
+    profs.forEach(function (n) { var r = el("div", "", "me-row"); r.appendChild(el("span", n)); r.appendChild(el("b", String(mySkills[n]))); m.appendChild(r); });
+    if (st.syncedAt) m.appendChild(el("div", "Last synced " + agoText(Date.now() - st.syncedAt), "me-note"));
+    var a = el("a", "Sync again", "navbtn primary");
+    a.href = "upload.html";
+    m.appendChild(a);
+  }
   function agoText(ms) {
     var m = Math.round(ms / 60000);
     if (m < 2) return "just now";
@@ -3902,10 +3975,25 @@
     var v = skillFor(prof);
     if (v > 0) $("maxSkill").value = String(v);
   }
-  var ADDON_LINE = { plan: "Take your plan in game with", crafting: "See profit per craft in game with", gathering: "Count your gold per hour in game with",
-    routes: "Follow these routes in game with", flips: "Spot these flips at the auction house with", dungeons: "Track your dungeon gold in game with",
-    disenchant: "See disenchant values in your bags with", crates: "See the cheapest crate fill in game with", prices: "See these prices in your tooltips with" };
-  function addonLineFor(sec) { if ($("addonLineText")) $("addonLineText").textContent = ADDON_LINE[sec] || "See this in game with"; }
+  // The In game strip: each section's twin in Margin Tools, with the command that opens it.
+  var IN_GAME = {
+    plan: ["Today's best craft, flip, dungeon and route on your home screen", "/margin"],
+    crafting: ["Profit per craft in your profession window, and shopping lists you buy at the auction house", "/margin list"],
+    crates: ["Shopping lists for your crate fills, bought from the auction house panel", "/margin list"],
+    gathering: ["Gold per hour as you gather, at your auction house's prices", "/margin gold"],
+    routes: ["Follow these routes with a gold arrow, on your minimap and world map", "/margin route"],
+    prices: ["Normal prices on every item tooltip, and deal tags at the auction house", "/margin find"],
+    flips: ["Deal tags on underpriced listings, right in the auction house", "/margin ah on"],
+    disenchant: ["Queue your bags by disenchant value, one key per item", "/margin de"],
+    dungeons: ["A dungeon tracker: bosses, clear timer and gold earned, live", "/margin tracker"] };
+  var usesAddon = false, syncMeta = {};
+  function addonLineFor(sec) {
+    var g = IN_GAME[sec] || IN_GAME.plan;
+    if (!$("inGame")) return;
+    $("inGameText").textContent = g[0];
+    $("inGameCmd").textContent = g[1];
+    $("inGameGet").hidden = usesAddon;
+  }
   function onProfessionChange() {
     $("profWrap").className = "select-wrap touched";
     applyMySkill($("profession").value);
@@ -3975,6 +4063,7 @@
       professionSelect.appendChild(option);
     });
     mySkills = saved.mySkills && typeof saved.mySkills === "object" ? saved.mySkills : {};
+    syncMeta = { myClass: saved.myClass, syncedAt: saved.syncedAt };
     if (!saved.profession && !hash.p) {   // first visit after pasting a code: start on your best crafting profession
       var best = names.filter(function (n) { return skillFor(n) > 0; }).sort(function (a, b) { return skillFor(b) - skillFor(a); })[0];
       if (best) saved.profession = best;
@@ -3999,13 +4088,20 @@
         render();
       });
     });
+    Object.keys(GROUPS).forEach(function (g) {
+      var gb = document.querySelector('.grp[data-group="' + g + '"]');
+      if (gb) gb.addEventListener("click", function () {
+        activeSection = lastInGroup[g] || GROUPS[g][0];
+        render();
+      });
+    });
     setupGather(saved);
     setupSiteSearch();
     // "New: Margin Tools addon" banner near the top, until the visitor closes it.
     var promoHidden = false;
     try { promoHidden = localStorage.getItem("margin-hide-tools-promo") === "1"; } catch (e) { /* ignore */ }
     // These extras are optional: if the page is an older copy without them, skip quietly.
-    if ($("addonPromo")) $("addonPromo").hidden = promoHidden;
+    if ($("addonPromo")) $("addonPromo").hidden = true;   // the In game strip on every tab does this job now
     var contrib = (data.contributors && data.contributors.players) || 0;
     if ($("thanksUploaders") && contrib) $("thanksUploaders").textContent = contrib.toLocaleString() + (contrib === 1 ? " uploader" : " uploaders");
     if ($("contribCount")) $("contribCount").textContent = contrib ? contrib.toLocaleString() + (contrib === 1 ? " player has" : " players have") + " uploaded scans so far." : "";
@@ -4014,9 +4110,26 @@
     try { returning = localStorage.getItem("margin-visited") === "1"; localStorage.setItem("margin-visited", "1"); } catch (e) { /* ignore */ }
     if (returning) document.querySelector(".hero").classList.add("compact");
     // One small line about the addon, for anyone not already using it (an upload code means they are).
-    var usesAddon = Object.keys(mySkills || {}).length > 0;
+    usesAddon = Object.keys(mySkills || {}).length > 0;
     try { usesAddon = usesAddon || localStorage.getItem("margin-used-code") === "1"; } catch (e) { /* ignore */ }
-    if ($("addonLine")) $("addonLine").hidden = !returning || usesAddon;
+    renderMe();
+    // phones: search is an icon in the header that opens the box across it
+    if ($("ssOpen")) $("ssOpen").addEventListener("click", function () {
+      document.querySelector(".topbar").classList.add("searching");
+      $("siteSearch").focus();
+    });
+    $("siteSearch").addEventListener("blur", function () {
+      setTimeout(function () { if (!$("siteSearch").value && document.activeElement !== $("siteSearch")) document.querySelector(".topbar").classList.remove("searching"); }, 150);
+    });
+    $("meBtn").addEventListener("click", function (e) {
+      e.stopPropagation();
+      var open = $("meMenu").hidden;
+      $("meMenu").hidden = !open;
+      $("meBtn").setAttribute("aria-expanded", String(open));
+    });
+    document.addEventListener("click", function (e) {
+      if (!$("meMenu").hidden && !e.target.closest("#syncBox")) { $("meMenu").hidden = true; $("meBtn").setAttribute("aria-expanded", "false"); }
+    });
     if ($("addonPromoClose")) $("addonPromoClose").addEventListener("click", function () {
       $("addonPromo").hidden = true;
       try { localStorage.setItem("margin-hide-tools-promo", "1"); } catch (e) { /* ignore */ }
@@ -4184,6 +4297,8 @@
     $("updated").textContent = "Updated " + (sameDay ? "" : updated.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + ", ") +
       updated.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) + " \u00b7 " + agoText(Date.now() - updated.getTime()) +
       (ageHours > 4 ? " - this data is " + Math.round(ageHours) + " hours old, so the hourly update may have stopped." : "");
+    if ($("updAge")) $("updAge").textContent = "\u00b7 " + agoText(Date.now() - updated.getTime()).replace(" minutes", " min").replace(" hours", " h");
+    $("houseChange").title = $("updated").textContent;
     if (ageHours > 4) $("updatedBox").className = "status stale";
     else $("updatedBox").title = "Synced about 3 minutes after Blizzard publishes each hourly auction snapshot.";   // only claim fresh data when it is
     if (data.errors && data.errors.length) {
