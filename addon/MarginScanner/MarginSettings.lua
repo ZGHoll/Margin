@@ -61,6 +61,9 @@ MS.GROUPS = {
     { kind = "switch", label = "Cooldown alerts", hint = "A toast when one is ready, on any of your characters",
       get = function(d) return d.cdAlerts ~= false end,
       set = function(d, v) d.cdAlerts = onOrFalse(v) end },
+    { kind = "switch", label = "Time to finish", hint = "When you make several at once: a bar with the time until the last one is done",
+      get = function(d) return d.craftTimer ~= false end,
+      set = function(d, v) d.craftTimer = onOrFalse(v) if not v and MarginToolsCraftTime then MarginToolsCraftTime:Hide() end end },
     { kind = "key", id = "deKey", label = "Disenchant key", hint = "One press disenchants the next item in the disenchant queue" },
   } },
   { "ROUTES AND GATHERING", {

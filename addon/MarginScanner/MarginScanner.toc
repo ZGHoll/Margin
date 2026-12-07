@@ -33,3 +33,4 @@ MarginSettings.lua
 MarginMinimap.lua
 MarginDisenchant.lua
 MarginDEQueue.lua
+MarginCraftTime.lua
