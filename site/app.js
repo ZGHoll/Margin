@@ -3774,6 +3774,9 @@
     });
     var grp = groupOf(activeSection), members = GROUPS[grp];
     lastInGroup[grp] = activeSection;
+    Array.prototype.forEach.call(document.querySelectorAll(".sec.ctab"), function (b) {
+      b.addEventListener("click", function () { activeSection = "crafting"; activeTab = b.dataset.ctab; render(); });
+    });
     Object.keys(GROUPS).forEach(function (g) {
       var gb = document.querySelector('.grp[data-group="' + g + '"]');
       if (!gb) return;
@@ -3783,6 +3786,16 @@
     SECTIONS.forEach(function (name) {
       var b = document.querySelector('.sec[data-section="' + name + '"]');
       if (b) b.hidden = members.length < 2 || members.indexOf(name) === -1;
+    });
+    // Crafting's own tools (Rankings, Craft vs buy...) sit in the same row as Crates, so there's one row of tabs.
+    var craftGroup = grp === "crafting";
+    var recipesBtn = document.querySelector('.sec[data-section="crafting"]');
+    if (recipesBtn) recipesBtn.hidden = true;
+    Array.prototype.forEach.call(document.querySelectorAll(".sec.ctab"), function (b) {
+      var on = activeSection === "crafting" && activeTab === b.dataset.ctab;
+      b.hidden = !craftGroup;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", String(on));
     });
     var subNav = document.querySelector(".sections");
     if (subNav) subNav.hidden = members.length < 2;

@@ -77,6 +77,11 @@
   </nav>
   <nav class="sections" aria-label="In this section">
     <button type="button" class="sec" data-section="crafting" aria-pressed="false">Recipes</button>
+    <button type="button" class="sec ctab" data-ctab="rank" aria-pressed="false">Rankings</button>
+    <button type="button" class="sec ctab" data-ctab="cvb" aria-pressed="false">Craft vs buy</button>
+    <button type="button" class="sec ctab" data-ctab="hunt" aria-pressed="false">Recipes to hunt</button>
+    <button type="button" class="sec ctab" data-ctab="cons" aria-pressed="false">Raid consumables</button>
+    <button type="button" class="sec ctab" data-ctab="lvl" aria-pressed="false">Leveling</button>
     <button type="button" class="sec" data-section="crates" aria-pressed="false">Crates</button>
     <button type="button" class="sec" data-section="gathering" aria-pressed="false">Materials</button>
     <button type="button" class="sec" data-section="routes" aria-pressed="false">Routes</button>
@@ -177,7 +182,7 @@
   </div>
 
   <div id="sec-crafting" class="section">
-  <div class="tabs" role="tablist" aria-label="Tools" style="margin-top:22px">
+  <div class="tabs ctabs-old" role="tablist" aria-label="Tools" hidden>
     <button type="button" role="tab" class="tab on" data-tab="rank">Crafting rankings</button>
     <button type="button" role="tab" class="tab" data-tab="cvb">Craft vs buy</button>
     <button type="button" role="tab" class="tab" data-tab="hunt">Recipes to hunt</button>
