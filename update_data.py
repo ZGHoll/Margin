@@ -1217,6 +1217,7 @@ def track_turnover(listings, data, updated):
 SALES_STATE = CACHE_DIR / "sales_state.json"   # last run's listings, to compare with
 SALES_FILE = CACHE_DIR / "sales.json"          # the daily history (also published as site/sales.json)
 SALES_DAYS = 28
+SALES_METHOD = 2   # 2: cancel-and-relists no longer count as sales (count_sold)
 SALES_TZ = "America/Los_Angeles"   # days run midnight to midnight Pacific (US server time)
 
 
@@ -1229,12 +1230,21 @@ def sales_day(ts):
 
 
 def count_sold(before, now_qty):
-    """Units sold between two runs for one item at one house. before: {auction id: [quantity, time left]},
+    """Units sold between two runs for one item at one house. before: {auction id: [quantity, time left, price each]},
     now_qty: {auction id: quantity}. A listing that's gone counts as sold unless it was about to run out
     (time left "SHORT", so it most likely expired). A commodity listing whose quantity went down sold the difference.
     Cancelled listings can't be told apart from sold ones, so the result is an estimate."""
+    # Buyers take the cheapest first. So when an older listing is still there untouched, anything pricier that
+    # vanished meanwhile was cancelled (relisted cheaper), not bought: it doesn't count. Without this, sellers who
+    # cancel and relist made materials read about 1.5x their real sales. (Entries without a price count as before.)
+    untouched = [v[2] for aid, v in before.items() if len(v) > 2 and v[2] and now_qty.get(aid) == v[0]]
+    cutoff = min(untouched) if untouched else None
     sold = 0
-    for aid, (qty, left) in before.items():
+    for aid, v in before.items():
+        qty, left = v[0], v[1]
+        price = v[2] if len(v) > 2 else None
+        if cutoff is not None and price and price > cutoff:
+            continue
         if aid in now_qty:
             sold += max(0, qty - now_qty[aid])
         elif left != "SHORT":
@@ -1269,6 +1279,10 @@ def track_sales(listings, item_ids, config, updated, now=None):
     hist = load_json(SALES_FILE, None) if SALES_FILE.exists() else None
     if not isinstance(hist, dict) or not isinstance(hist.get("days"), list):
         hist = recover_sales_history(config) or {"days": [], "hours": [], "houses": {}}
+    if hist.get("method") != SALES_METHOD:   # counted the old way (cancel-and-relists as sales): start again
+        print("Sales: counting method changed, starting the history again.")
+        hist = {"days": [], "hours": [], "houses": {}}
+    hist["method"] = SALES_METHOD
     hours = (now - state.get("at", 0)) / 3600
     if hours < 0.5 and state.get("prev"):   # hand-started run right after an hourly one: compare with the older run later
         save_json(SITE_DIR / "sales.json", hist)
@@ -1282,7 +1296,8 @@ def track_sales(listings, item_ids, config, updated, now=None):
         for row in rows:
             item = int(row[1])
             if item in wanted and row[0]:
-                by_item.setdefault(str(item), {})[str(row[0])] = [int(row[2]), lefts.get(int(row[0]), "")]
+                each = int(row[3] or 0) // max(int(row[2]), 1) if len(row) > 3 else 0   # row[3] is the whole listing's price
+                by_item.setdefault(str(item), {})[str(row[0])] = [int(row[2]), lefts.get(int(row[0]), ""), each]
         cur[key] = by_item
 
     if usable:

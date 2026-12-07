@@ -17,6 +17,15 @@ before = {"1": [5, "LONG"], "2": [20, "VERY_LONG"], "3": [3, "SHORT"], "4": [10,
 check("gone listings sold, expiring ones not, partial buys counted",
       u.count_sold(before, {"2": 12, "4": 10}) == 5 + 8 + 1, u.count_sold(before, {"2": 12, "4": 10}))
 check("nothing changed: nothing sold", u.count_sold({"1": [5, "LONG"]}, {"1": 5}) == 0)
+# cancel-and-relist isn't a sale: buyers take the cheapest first, so a pricier listing that vanished while a cheaper
+# one sat untouched was cancelled
+b = {"a": [20, "LONG", 100], "b": [20, "LONG", 120], "c": [20, "LONG", 150]}
+check("pricier listing gone while a cheaper one is untouched: not a sale",
+      u.count_sold(b, {"a": 20, "b": 20}) == 0, u.count_sold(b, {"a": 20, "b": 20}))
+check("the cheapest bought out: a sale", u.count_sold(b, {"b": 20, "c": 20}) == 20, u.count_sold(b, {"b": 20, "c": 20}))
+check("cheapest partly bought, a pricier one cancelled: only the buy counts",
+      u.count_sold(b, {"a": 5, "b": 20}) == 15, u.count_sold(b, {"a": 5, "b": 20}))
+check("everything touched: all of it counts", u.count_sold(b, {"a": 10}) == 10 + 20 + 20)
 
 tmp = pathlib.Path(tempfile.mkdtemp())
 u.SALES_STATE, u.SALES_FILE, u.SITE_DIR = tmp / "state.json", tmp / "sales.json", tmp / "site"
