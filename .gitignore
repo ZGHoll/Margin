@@ -1,1 +1,12 @@
 __pycache__/
+
+# section pages made at publish (tools/section_pages.py)
+site/plan.html
+site/crafting.html
+site/gathering.html
+site/routes.html
+site/flips.html
+site/dungeons.html
+site/disenchant.html
+site/crates.html
+site/prices.html

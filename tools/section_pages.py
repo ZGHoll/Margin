@@ -1,0 +1,66 @@
+"""
+Clean section addresses: margintools.app/crafting, /prices, /routes ...
+
+At publish, writes a copy of site/index.html for each section (site/crafting.html and so on). GitHub Pages serves
+/crafting from crafting.html with no redirect, so a section link loads exactly like the home page. Each copy gets
+its own title, description and canonical address for search engines; the page itself is the same, and app.js reads
+the section from the address. Run before the "Version the script links" step so the copies get versioned too.
+"""
+import html, json, re, sys
+from pathlib import Path
+
+SITE = Path(__file__).resolve().parent.parent / "site"
+URL = "https://margintools.app"
+try:
+    URL = json.loads((SITE.parent / "config.json").read_text()).get("site_url", URL).rstrip("/")
+except Exception:
+    pass
+
+# section -> (title, description)
+SECTIONS = {
+    "plan": ("What to do with your next hour in WoW Forever | Margin",
+             "Every way to make gold in WoW Forever ranked for you: crafting, farm routes, flips and dungeons, with your auction house's prices this hour."),
+    "crafting": ("WoW Forever crafting profits | Margin",
+                 "Every WoW Forever recipe ranked by profit at your auction house, updated hourly: skill needed, where to learn it, craft vs buy and shopping lists."),
+    "gathering": ("WoW Forever herb, ore, leather and cloth prices | Margin",
+                  "What herbs, ore, leather and cloth are worth at every WoW Forever auction house this hour, whether refining pays, and gold per hour."),
+    "routes": ("WoW Forever farm routes: herbs and ore by gold per hour | Margin",
+               "Herb and ore farm routes for every WoW Forever zone, ranked by gold per hour at your auction house, with maps. Margin Tools follows them in game."),
+    "flips": ("WoW Forever auction house flips | Margin",
+              "WoW Forever auction listings priced under what a vendor pays, or far under their normal price, right now at your auction house."),
+    "dungeons": ("WoW Forever dungeon gold per hour | Margin",
+                 "What a full clear of each WoW Forever dungeon is worth at your auction house, gold per hour, and the best solo farms."),
+    "disenchant": ("WoW Forever: disenchant or sell? | Margin",
+                   "Whether WoW Forever gear is worth more sold or disenchanted at your auction house, and gear listed for less than it disenchants into."),
+    "crates": ("WoW Forever Waylaid crates: cheapest fill | Margin",
+               "The cheapest way to fill each WoW Forever Waylaid crate at your auction house, updated hourly."),
+    "prices": ("WoW Forever price history for every item | Margin",
+               "30 days of prices for any WoW Forever item at every auction house, updated hourly."),
+}
+
+def page_for(src, name, title, desc):
+    t, d, u = html.escape(title), html.escape(desc, quote=True), f"{URL}/{name}"
+    out = re.sub(r"<title>.*?</title>", f"<title>{t}</title>", src, count=1, flags=re.S)
+    out = re.sub(r'(<meta name="description" content=")[^"]*(")', lambda m: m.group(1) + d + m.group(2), out, count=1)
+    out = re.sub(r'(<link rel="canonical" href=")[^"]*(")', lambda m: m.group(1) + u + m.group(2), out, count=1)
+    out = re.sub(r'(<meta property="og:url" content=")[^"]*(")', lambda m: m.group(1) + u + m.group(2), out, count=1)
+    out = re.sub(r'(<meta property="og:title" content=")[^"]*(")', lambda m: m.group(1) + t + m.group(2), out, count=1)
+    out = re.sub(r'(<meta name="twitter:title" content=")[^"]*(")', lambda m: m.group(1) + t + m.group(2), out, count=1)
+    return out
+
+def main():
+    src = (SITE / "index.html").read_text(encoding="utf-8")
+    for name, (title, desc) in SECTIONS.items():
+        (SITE / f"{name}.html").write_text(page_for(src, name, title, desc), encoding="utf-8")
+    # the sitemap lists them too (added once, before the item pages)
+    sm = SITE / "sitemap.xml"
+    if sm.exists():
+        x = sm.read_text(encoding="utf-8")
+        add = "".join(f"<url><loc>{URL}/{n}</loc></url>" for n in SECTIONS if f"<loc>{URL}/{n}</loc>" not in x)
+        if add:
+            x = x.replace("</urlset>", add + "</urlset>", 1)
+            sm.write_text(x, encoding="utf-8")
+    print(f"Section pages: {len(SECTIONS)} written ({', '.join(SECTIONS)}).")
+
+if __name__ == "__main__":
+    sys.exit(main())

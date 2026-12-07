@@ -42,6 +42,9 @@ jobs:
       - name: Shrink the page scripts (smaller downloads; the repo keeps the readable versions)
         run: sh tools/shrink_site.sh
 
+      - name: Clean section addresses (margintools.app/crafting and so on)
+        run: python3 tools/section_pages.py
+
       - name: Version the script links (a normal refresh then picks up new code, no Ctrl+F5)
         run: |
           v=$(git rev-parse --short HEAD)

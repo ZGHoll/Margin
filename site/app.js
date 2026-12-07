@@ -3708,16 +3708,38 @@
     else if (activeTab === "lvl") renderLvl(s);
   }
 
+  // The address: the section as a clean path (/crafting, /prices ...), your choices after the #.
+  // (Published copies of the page sit at each path; see tools/section_pages.py. Old #s=... links still open.)
+  function sectionPath(name) {
+    // a page opened from a file or an unusual path keeps its address as it is (only the part after # changes)
+    var here = location.pathname;
+    var base = here.replace(/[^\/]*$/, "");
+    var leaf = here.slice(base.length).replace(/\.html$/, "");
+    if (location.protocol === "file:" || (leaf && leaf !== "index" && SECTIONS.indexOf(leaf) === -1)) return here;
+    return base + name;
+  }
   function syncUrl(s) {
-    var place = "&r=" + encodeURIComponent(activeRuleset) + "&h=" + encodeURIComponent(s.house);
+    var place = "r=" + encodeURIComponent(activeRuleset) + "&h=" + encodeURIComponent(s.house);
     var hash = activeSection === "crafting"
-      ? "#p=" + encodeURIComponent(s.profession) + place + "&t=" + activeTab
-      : "#s=" + activeSection + place + (activeSection === "prices" && pricesItem ? "&i=" + pricesItem : "");
-    try { history.replaceState(null, "", hash); } catch (e) { /* ignore */ }
+      ? "#p=" + encodeURIComponent(s.profession) + "&" + place + "&t=" + activeTab
+      : "#" + place + (activeSection === "prices" && pricesItem ? "&i=" + pricesItem : "");
+    var path = sectionPath(activeSection);
+    if (path === location.pathname && !/^\/?$/.test(path) && SECTIONS.indexOf(path.replace(/^.*\//, "").replace(/\.html$/, "")) === -1) {
+      hash = "#s=" + activeSection + "&" + hash.slice(1);   // address can't carry the section: keep it after the #
+    }
+    try { history.replaceState(null, "", path + hash); } catch (e) { /* ignore */ }
+  }
+  // The section named by the address's path (/crafting, /prices.html), or null.
+  function sectionFromPath() {
+    var leaf = location.pathname.replace(/^.*\//, "").replace(/\.html$/, "").toLowerCase();
+    return SECTIONS.indexOf(leaf) !== -1 ? leaf : null;
   }
   // Which section a link asks for: #s=gathering&..., a short link like #gathering, or a crafting link (#p=...).
   function sectionFromHash(hash) {
     if (SECTIONS.indexOf(hash.s) !== -1) return hash.s;
+    if (hash.p) return "crafting";   // a crafting link (#p=Tailoring...) wins over the path it was opened on
+    var fromPath = sectionFromPath();
+    if (fromPath) return fromPath;
     var bare = String(location.hash || "").replace(/^#/, "").toLowerCase();
     if (bare === "gather") bare = "gathering";
     if (bare === "route" || bare === "farm") bare = "routes";
