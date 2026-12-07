@@ -164,5 +164,18 @@ MarginMail.collect()
 runQueue(1)
 check("stuck mail: tried twice, then skipped", loots == 2, loots)
 check("the run ends with a note", not MarginMail.collecting() and tostring(CHAT[#CHAT]):find("couldn't be taken") ~= nil, CHAT[#CHAT])
+-- Forever: no AutoLootMailItem; items come out with TakeInboxItem(mail, slot), like the game's Open All
+MAIL = { { sender = "Horde Auction House", subject = "Auction won: Silken Thread (20)", money = 0, items = 1 },
+  { sender = "Horde Auction House", subject = "Auction won: Red Dye (10)", money = 0, items = 1 } }
+AutoLootMailItem = nil
+GetInboxItem = function(i, a) if MAIL[i] and a == 1 then return "Thing", 1, "", 10 end end
+local tookFrom = {}
+TakeInboxItem = function(i, a) tookFrom[#tookFrom + 1] = i .. ":" .. a table.remove(MAIL, i) end
+CHAT, queue = {}, {}
+MarginMail.collect()
+runQueue(1)
+check("bought items come out on Forever", #MAIL == 0 and #tookFrom == 2 and tookFrom[1] == "2:1", table.concat(tookFrom, " "))
+check("and the line says so", tostring(CHAT[#CHAT]):find("collected 2 auction mails") ~= nil, CHAT[#CHAT])
+TakeInboxItem, GetInboxItem = nil, nil
 C_Timer.After = realAfter
 done()

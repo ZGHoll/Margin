@@ -93,6 +93,7 @@ LG.mailHint = mailHint
 if hooksecurefunc then
   pcall(hooksecurefunc, "TakeInboxMoney", mailHint)
   pcall(hooksecurefunc, "AutoLootMailItem", mailHint)
+  pcall(hooksecurefunc, "TakeInboxItem", mailHint)
 end
 
 local ev = CreateFrame("Frame")

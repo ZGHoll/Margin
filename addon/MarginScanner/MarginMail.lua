@@ -132,6 +132,20 @@ end
 local function later(secs, fn)
   if C_Timer and C_Timer.After then C_Timer.After(secs, fn) else fn() end
 end
+-- An item from mail: the first attachment slot that holds something (TakeInboxItem, as the game's own Open All does;
+-- Forever has no AutoLootMailItem), or AutoLootMailItem where only that exists.
+local function takeItem(i)
+  if TakeInboxItem then
+    for a = 1, (ATTACHMENTS_MAX_RECEIVE or 16) do
+      local name, _, _, count = nil, nil, nil, nil
+      if GetInboxItem then name, _, _, count = GetInboxItem(i, a) end
+      local link = GetInboxItemLink and GetInboxItemLink(i, a)
+      if name or link or (count and count > 0) then TakeInboxItem(i, a) return true end
+    end
+  end
+  if AutoLootMailItem then AutoLootMailItem(i) return true end
+  return false
+end
 -- One pass: take each auction mail from index i down to 1, one per GAP.
 local function walk(me, i)
   if not (run and run.id == me) then return end
@@ -147,8 +161,7 @@ local function walk(me, i)
         else
           run.tries[sg] = tries + 1
           run.taken = run.taken + 1
-          if (money or 0) > 0 and TakeInboxMoney then TakeInboxMoney(i)
-          elseif AutoLootMailItem then AutoLootMailItem(i) end
+          if (money or 0) > 0 and TakeInboxMoney then TakeInboxMoney(i) else takeItem(i) end
           MM.refresh()
           local nexti = i - 1
           later(GAP, function() walk(me, nexti) end)
