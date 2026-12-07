@@ -10,6 +10,33 @@ local button
 
 local function db() return MarginScannerDB and MarginScannerDB.gold end
 
+-- What right-click opens (Settings > General > Minimap right-click). Left-click is always the home screen.
+MM.RIGHT = {
+  { "gold", "Gold per hour", function() SlashCmdList.MARGINSCANNER("gold") end },
+  { "de", "Disenchant queue", function() if MarginDEQueue then MarginDEQueue.toggle() end end },
+  { "settings", "Settings", function() if MarginSettings then MarginSettings.toggle() end end },
+  { "ledger", "Gold ledger", function() if MarginLedger then MarginLedger.toggle() end end },
+  { "shop", "Shopping list", function() if MarginShop then MarginShop.open() end end },
+  { "cds", "Cooldowns", function() SlashCmdList.MARGINSCANNER("cd") end },
+  { "tracker", "Dungeon tracker", function() SlashCmdList.MARGINSCANNER("tracker") end },
+  { "none", "Nothing", function() end },
+}
+function MM.rightChoice()
+  local want = db() and db().minimapRight or "gold"
+  for _, o in ipairs(MM.RIGHT) do if o[1] == want then return o end end
+  return MM.RIGHT[1]
+end
+-- Settings' chip: a click moves to the next choice, a right-click back to the one before.
+function MM.cycleRight(step)
+  local d = db()
+  if not d then return end
+  local cur, n = MM.rightChoice(), #MM.RIGHT
+  for i, o in ipairs(MM.RIGHT) do
+    if o == cur then d.minimapRight = MM.RIGHT[((i - 1 + (step or 1)) % n) + 1][1] break end
+  end
+  if d.minimapRight == "gold" then d.minimapRight = nil end
+end
+
 local function place()
   if not (button and Minimap) then return end
   local angle = math.rad((db() and db().minimapAngle) or 215)
@@ -41,7 +68,7 @@ local function build()
   border:SetPoint("TOPLEFT")
   b:SetScript("OnClick", function(_, which)
     if which == "RightButton" then
-      SlashCmdList.MARGINSCANNER("gold")
+      pcall(MM.rightChoice()[3])
     elseif MarginHome then
       MarginHome.toggle()
     end
@@ -65,7 +92,8 @@ local function build()
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
     GameTooltip:AddLine("Margin Tools", MarginUI.rgb("gold"))
     GameTooltip:AddLine("Left-click: home screen", 1, 1, 1)
-    GameTooltip:AddLine("Right-click: gold per hour window", 1, 1, 1)
+    local r = MM.rightChoice()
+    GameTooltip:AddLine("Right-click: " .. (r[1] == "none" and "nothing (Settings > Minimap right-click)" or r[2]:lower()), 1, 1, 1)
     GameTooltip:AddLine("Drag to move · /margin minimap off to hide", MarginUI.rgb("grey"))
     GameTooltip:Show()
   end)

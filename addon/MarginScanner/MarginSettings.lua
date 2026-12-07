@@ -110,6 +110,7 @@ MS.GROUPS = {
     { kind = "switch", label = "Minimap button",
       get = function(d) return d.minimap ~= false end,
       set = function(d, v) d.minimap = v quiet(MarginMinimap and MarginMinimap.refresh) end },
+    { kind = "cycle", label = "Minimap right-click", hint = "Click to pick what right-clicking the minimap button opens (right-click goes back)" },
     { kind = "switch", label = "Today's best in chat at login",
       get = function(d) return d.bestChat ~= false end,
       set = function(d, v) d.bestChat = v end },
@@ -334,6 +335,16 @@ local function build()
           end)
           r.chips[o[1]] = c
         end
+      elseif spec.kind == "cycle" then
+        -- one chip showing the choice; a click moves to the next, a right-click back
+        r.ctl = makeChip(f, "Gold per hour")
+        r.ctl:Show_(true)
+        r.ctl:SetPoint("TOPRIGHT", -PAD, y)
+        r.ctl:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        r.ctl:SetScript("OnClick", function(_, which)
+          if MarginMinimap and MarginMinimap.cycleRight then MarginMinimap.cycleRight(which == "RightButton" and -1 or 1) end
+          MS.refresh()
+        end)
       elseif spec.kind == "key" then
         -- the key you press for "Disenchant next item": click, then press any key (Esc cancels)
         r.ctl = makeChip(f, "Set key")
@@ -398,6 +409,11 @@ function MS.refresh()
       for k, c in pairs(r.chips) do c:Show_(k == cur) end
     elseif s.kind == "multi" then
       for k, c in pairs(r.chips) do c:Show_(s.get(d, k)) end
+    elseif s.kind == "cycle" then
+      local c = MarginMinimap and MarginMinimap.rightChoice and MarginMinimap.rightChoice()
+      r.ctl.text:SetText((c and c[2] or "Gold per hour") .. "  \226\128\186")
+      r.ctl:SetWidth(math.max(54, (r.ctl.text:GetStringWidth() or 60) + 14))
+      r.ctl:Show_(true)
     elseif s.kind == "key" and not r.listening then
       local k = MarginDEQueue and MarginDEQueue.key and MarginDEQueue.key()
       r.ctl.text:SetText(k or "Set key")
