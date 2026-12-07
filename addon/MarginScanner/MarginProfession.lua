@@ -312,14 +312,24 @@ local function build(which)
   if MarginGold and MarginGold.sizeGrip then MarginGold.sizeGrip(p, true) end
   -- Redraws come from events (recipe list, bags) and from picking another recipe; this only looks, 4 times a
   -- second, whether the selected recipe changed (one cheap call) and redraws at once when it did.
-  local elapsed, lastSel = 0, nil
-  p:SetScript("OnUpdate", function(_, dt)
+  -- The watcher is its own frame on the profession window, not the panel: the panel hides when there's no recipe
+  -- to show yet (as the window opens, before the game has the recipe), and a hidden frame's OnUpdate doesn't run,
+  -- so the panel used to wait for the next game event to appear. While it's hidden, it also looks again twice a
+  -- second, so it appears as soon as the recipe is there. Runs only while the profession window is open.
+  local elapsed, lastSel, retry = 0, nil, 0
+  local watch = CreateFrame("Frame", nil, host)
+  watch:SetScript("OnUpdate", function(_, dt)
     elapsed = elapsed + dt
     if elapsed < 0.25 then return end
     elapsed = 0
     local sel = MP.selectionKey(which)
-    if sel ~= lastSel then lastSel = sel MP.redraw(which) end
+    if sel ~= lastSel then lastSel = sel retry = 0 MP.redraw(which) return end
+    if not p:IsShown() and on() then
+      retry = retry + 1
+      if retry % 2 == 0 then MP.redraw(which) end
+    end
   end)
+  p.watch = watch
   p.make:HookScript("OnTextChanged", function() MP.redraw(which) end)
   panels[which] = p
   return p

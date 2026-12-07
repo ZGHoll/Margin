@@ -73,5 +73,12 @@ check("classic panel shows", C and C.shown)
 C.add.scripts.OnClick(C.add)
 l = MarginShop.list()
 check("classic: added without the vendor thread", l and #l.buy == 1 and l.buy[1][1] == 14047)
+-- opening the window before the game has the recipe: the panel appears as soon as it's there, with no new event
+GetTradeSkillInfo = function() return nil end
+MarginProfession.refresh("trade")
+check("no recipe yet: panel hidden", not C.shown)
+GetTradeSkillInfo = function() return "Runecloth Bag", "optimal" end   -- the recipe arrives, no event
+for _ = 1, 4 do C.watch.scripts.OnUpdate(C.watch, 0.3) end
+check("then it shows by itself", C.shown)
 check("no errors", MarginProfession.lastError == nil, MarginProfession.lastError)
 done()
