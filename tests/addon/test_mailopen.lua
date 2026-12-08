@@ -61,4 +61,38 @@ check("slow server: the sale's gold taken", took == 571, took)
 check("slow server: the expired item taken", tookItem == 1, tookItem)
 check("slow server: inbox empty, done", #MAIL == 0 and not MM.collecting(), #MAIL)
 GetTime = oldGT
+-- a busy server (8 Dec, again): a take is answered a second later, and any take while it's busy is ignored.
+-- Collect all waits for each answer, so the last two still come out.
+do
+  local busyUntil, pending = 0, {}
+  GetTime = function()
+    for k = #pending, 1, -1 do
+      local p = pending[k]
+      if GT >= p.at then
+        for idx, m in ipairs(MAIL) do if m == p.m then table.remove(MAIL, idx) break end end
+        table.remove(pending, k)
+      end
+    end
+    return GT
+  end
+  local function slowTake(i, what)
+    if GT < busyUntil then return end   -- ignored: still busy
+    busyUntil = GT + 1.0
+    pending[#pending + 1] = { m = MAIL[i], at = GT + 1.0 }
+    if what == "gold" then took = took + MAIL[i].money else tookItem = tookItem + 1 end
+  end
+  TakeInboxMoney = function(i) slowTake(i, "gold") end
+  TakeInboxItem = function(i) slowTake(i, "item") end
+  MAIL = {
+    { sender = "Horde Auction House", subject = "Auction expired: Citrine", money = 0, items = 1, read = true },
+    { sender = "Horde Auction House", subject = "Auction successful: Waylaid Crate: Artisan Parts", money = 571, items = 0, read = true },
+  }
+  took, tookItem = 0, 0
+  MM.collect()
+  run()
+  check("busy server: the sale's gold taken", took == 571, took)
+  check("busy server: the expired item taken", tookItem == 1, tookItem)
+  check("busy server: inbox empty", #MAIL == 0, #MAIL)
+  GetTime = oldGT
+end
 done()

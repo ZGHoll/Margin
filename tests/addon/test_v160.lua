@@ -154,7 +154,7 @@ runQueue(1)
 local line = tostring(CHAT[#CHAT])
 check("each mail counted once, gold once", line:find("collected 3 auction mails") ~= nil and line:find("24") ~= nil, line)
 check("and the run ends", not MarginMail.collecting())
--- a mail that won't come out (a unique item you already carry): two tries, then left alone
+-- a mail that won't come out (a unique item you already carry): four tries (a slow server gets time), then left alone
 MAIL = { { sender = "Horde Auction House", subject = "Auction won: Unique Thing", money = 0, items = 1 } }
 local loots = 0
 C_Container.GetContainerNumFreeSlots = function() return 10, 0 end
@@ -162,7 +162,7 @@ AutoLootMailItem = function() loots = loots + 1 end   -- refused every time
 CHAT, queue = {}, {}
 MarginMail.collect()
 runQueue(1)
-check("stuck mail: tried twice, then skipped", loots == 2, loots)
+check("stuck mail: tried four times, then skipped", loots == 4, loots)
 check("the run ends with a note", not MarginMail.collecting() and tostring(CHAT[#CHAT]):find("couldn't be taken") ~= nil, CHAT[#CHAT])
 -- Forever: no AutoLootMailItem; items come out with TakeInboxItem(mail, slot), like the game's Open All
 MAIL = { { sender = "Horde Auction House", subject = "Auction won: Silken Thread (20)", money = 0, items = 1 },

@@ -83,7 +83,8 @@ end
 local run = nil
 local GAP = 0.15     -- between mails (the game's Open All uses the same)
 local SETTLE = 0.6   -- after a pass, before looking again
-local TRIES = 2
+local TRIES = 4         -- passes without progress on a kind of mail before giving up on it
+local TAKE_WAIT = 2.5   -- after taking from a mail, wait up to this long for the server to answer before moving on
 local OPEN_LOOK = 0.25  -- after opening a mail, how often to look for its gold or items
 local OPEN_WAIT = 3     -- and for how long, before treating it as really empty
 local function clock() return GetTime and GetTime() or 0 end
@@ -122,6 +123,7 @@ end
 MM.tally = function() return run and tally(run) end
 local function finish(reason)
   if not run then return end
+  MM.note("finished after " .. run.passes .. " passes" .. (reason or ""))
   local r = run
   run = nil
   local mails, gold = tally(r)
@@ -167,6 +169,7 @@ local function walk(me, i)
       if not t and not wasRead then
         run.opened[key] = clock()
         pcall(GetInboxText, i)
+        MM.note("opened mail " .. i)
         later(OPEN_LOOK, function() walk(me, i) end)
         return
       elseif t and clock() - t < OPEN_WAIT then
@@ -183,10 +186,26 @@ local function walk(me, i)
           run.skip[sg], run.full = true, true
         else
           run.taken = run.taken + 1
-          if (money or 0) > 0 and TakeInboxMoney then TakeInboxMoney(i) else takeItem(i) end
+          local took = (money or 0) > 0 and "gold" or "item"
+          local subject = tostring(select(4, GetInboxHeaderInfo(i)))
+          local n0, t0 = GetInboxNumItems() or 0, clock()   -- before the take: it can answer at once
+          if took == "gold" and TakeInboxMoney then TakeInboxMoney(i) else takeItem(i) end
+          MM.note(took .. " from mail " .. i .. " (" .. subject .. ")")
           MM.refresh()
-          local nexti = i - 1
-          later(GAP, function() walk(me, nexti) end)
+          -- Wait for the server: move on once this mail has changed (its gold or item gone, or the mail itself), or
+          -- after TAKE_WAIT. Going on sooner, Forever ignores the next take while it's still busy with this one,
+          -- which left the last mails behind (8 Dec).
+          local function settled()
+            if not (run and run.id == me) then return end
+            local n = GetInboxNumItems() or 0
+            if n ~= n0 or i > n or sigOf(i) ~= sg or clock() - t0 >= TAKE_WAIT then
+              if clock() - t0 >= TAKE_WAIT then MM.note("no answer for mail " .. i .. " after " .. TAKE_WAIT .. "s") end
+              later(GAP, function() walk(me, i - 1) end)
+            else
+              later(0.1, settled)
+            end
+          end
+          later(0.1, settled)
           return
         end
       end
@@ -237,10 +256,17 @@ pass = function()
     return
   end
   run.id = run.id + 1
+  MM.note("pass " .. run.passes .. ": " .. (GetInboxNumItems() or 0) .. " mails")
   walk(run.id, GetInboxNumItems() or 0)
+end
+-- What the last Collect all did, for /margin mail debug (a short list, kept until the next one).
+MM.log = {}
+function MM.note(line)
+  if #MM.log < 60 then MM.log[#MM.log + 1] = string.format("%.1f %s", clock(), line) end
 end
 function MM.collect()
   if run then return end
+  MM.log = {}
   run = { before = snapshot(), tries = {}, skip = {}, tried = {}, seen = {}, opened = {}, taken = 0, passes = 0, id = 0 }
   pass()
 end
@@ -363,6 +389,7 @@ function MM.command(rest)
     end
     local s = MM.summary()
     say(string.format("auction mail: %d (%d sold, %d bought, %d back) · setting %s", s.total, s.sold, s.bought, s.returned, MM.on() and "on" or "off"))
+    for i = math.max(1, #MM.log - 11), #MM.log do say("last Collect all: " .. MM.log[i]) end
     return
   end
   if a == "on" then d.mailCollect = nil elseif a == "off" then d.mailCollect = false end
