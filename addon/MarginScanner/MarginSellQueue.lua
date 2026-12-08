@@ -282,14 +282,7 @@ local function build(o)
   grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
   grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
   grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
-  grip:SetScript("OnMouseDown", function()
-    bounds()
-    f.sizing = true
-    f:StartSizing("BOTTOM")
-  end)
-  grip:SetScript("OnMouseUp", function()
-    f:StopMovingOrSizing()
-    f.sizing = nil
+  local function sized()
     local h = f:GetHeight() or 0
     f.anchoredTo = nil
     place(f)
@@ -297,7 +290,9 @@ local function build(o)
     local d = gdb()
     if d then d.size = type(d.size) == "table" and d.size or {} d.size[o.key] = { 0, f.maxRows } end
     o.refresh()
-  end)
+  end
+  grip:SetScript("OnMouseDown", function() bounds() MarginUI.startSizing(f, "BOTTOM", sized) end)
+  grip:SetScript("OnMouseUp", function() if f.stopSizing then f.stopSizing() end end)
   f.grip = grip
   f.left:SetTextColor(MarginUI.rgb("grey"))
 

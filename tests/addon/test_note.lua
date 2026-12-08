@@ -18,4 +18,13 @@ MarginScannerDB.gold.note.open = true
 fireAll("PLAYER_LOGIN")
 check("back after a reload when it was up", W.shown)
 check("in /margin help", (function() CHAT = {} SlashCmdList.MARGINSCANNER("help all") for _, l in ipairs(CHAT) do if tostring(l):find("/margin note", 1, true) then return true end end return false end)())
+-- resizing always stops when the mouse button is up, even if it's let go off the grip
+local stopped = 0
+W.StopMovingOrSizing = function() stopped = stopped + 1 end
+W.grip.scripts.OnMouseDown(W.grip)
+check("resizing", W.sizing == true)
+IsMouseButtonDown = function() return false end
+W.sizeWatch.scripts.OnUpdate(W.sizeWatch, 0.01)
+check("stops once the button is up", not rawget(W, "sizing") and stopped == 1, tostring(rawget(W, "sizing")) .. " " .. stopped)
+check("watcher off again", rawget(W.sizeWatch.scripts, "OnUpdate") == nil)
 done()

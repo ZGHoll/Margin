@@ -43,6 +43,7 @@ local function build()
   f:RegisterForDrag("LeftButton")
   f:SetScript("OnDragStart", f.StartMoving)
   f:SetScript("OnDragStop", f.StopMovingOrSizing)
+  f:HookScript("OnHide", f.StopMovingOrSizing)
   if MarginUI.place then MarginUI.place(f, "note") end
 
   -- Margin's title style in the theme's gold; the note's colours all come from the theme (MarginUI), so it
@@ -85,13 +86,16 @@ local function build()
   grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
   grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
   grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
-  grip:SetScript("OnMouseDown", function() f:StartSizing("BOTTOMRIGHT") end)
-  grip:SetScript("OnMouseUp", function()
-    f:StopMovingOrSizing()
+  local function sized()
     local s = store()
     if s then s.w, s.h = math.floor((f:GetWidth() or W) + 0.5), math.floor((f:GetHeight() or H) + 0.5) end
+  end
+  grip:SetScript("OnMouseDown", function() MarginUI.startSizing(f, "BOTTOMRIGHT", sized) end)
+  grip:SetScript("OnMouseUp", function() if f.stopSizing then f.stopSizing() end end)
+  f:SetScript("OnSizeChanged", function(self, w)
+    local ew = math.floor(math.max(60, (w or W) - 34))
+    if ew ~= self.editW then self.editW = ew self.edit:SetWidth(ew) end   -- re-wrap only when the width changes
   end)
-  f:SetScript("OnSizeChanged", function(self, w) self.edit:SetWidth(math.max(60, (w or W) - 34)) end)
   f.grip = grip
   if MarginGold and MarginGold.scale then f:SetScale(MarginGold.scale()) end
   f:Hide()

@@ -139,6 +139,32 @@ function UI.setText(fs, text)
   fs:SetText(text)
 end
 
+-- ---------------------------------------------------------------- resizing
+-- Start resizing f from `point` and make sure it stops: the grip's mouse-up doesn't come when the button is let
+-- go off the grip, and a frame left resizing follows the mouse forever (redrawing every frame: stutter). So a
+-- short watcher stops it the moment the mouse button is up, then calls done().
+function UI.startSizing(f, point, done)
+  f:StartSizing(point)
+  f.sizing = true
+  local w = rawget(f, "sizeWatch") or CreateFrame("Frame", nil, f)
+  f.sizeWatch = w
+  local function stop()
+    w:SetScript("OnUpdate", nil)
+    if not f.sizing then return end
+    f:StopMovingOrSizing()
+    f.sizing = nil
+    if done then pcall(done) end
+  end
+  f.stopSizing = stop
+  w:SetScript("OnUpdate", function()
+    if not (IsMouseButtonDown and IsMouseButtonDown("LeftButton")) then stop() end
+  end)
+  if not rawget(f, "sizeHideHooked") and f.HookScript then
+    f.sizeHideHooked = true
+    f:HookScript("OnHide", function(self) if self.stopSizing then self.stopSizing() end end)
+  end
+end
+
 -- ---------------------------------------------------------------- pressed look and click sound
 local SOUND = (SOUNDKIT and SOUNDKIT.U_CHAT_SCROLL_BUTTON) or 1115
 function UI.click()
