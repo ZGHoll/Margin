@@ -23,8 +23,9 @@ do
   local R = MarginToolsRuns
   check("/margin runs opens the Runs tab", R and R.shown)
   check("it has the three tabs", rawget(R, "tabs") and R.tabs.session and R.tabs.week and R.tabs.runs)
-  check("newest first", R.rows[1].l.text:find("Maraudon", 1, true) ~= nil and R.rows[2].l.text:find("Dire Maul", 1, true) ~= nil, R.rows[1].l.text)
-  check("best time marked", R.rows[1].l.text:find("best", 1, true) ~= nil and not R.rows[3].l.text:find("best", 1, true), R.rows[3].l.text)
+  check("most gold first", R.rows[1].l.text:find("Dire Maul", 1, true) ~= nil, R.rows[1].l.text)
+  check("same gold: the faster one first", R.rows[2].l.text:find("Maraudon", 1, true) ~= nil and R.rows[2].v.text:find("29:13", 1, true) ~= nil, R.rows[2].v.text)
+  check("best time marked", R.rows[2].l.text:find("best", 1, true) ~= nil and not R.rows[3].l.text:find("best", 1, true), R.rows[3].l.text)
   check("three runs this week", tostring(R.sub.text):find("3 runs this week", 1, true) ~= nil, R.sub.text)
   R.tabs.session.scripts.OnClick(R.tabs.session)
   check("Session tab: gold per hour, Runs hides", MarginToolsGold.shown and not R.shown)

@@ -1247,7 +1247,7 @@ function MT.recordNode()
 end
 
 -- ---------------------------------------------------------------- the GOLD window's Runs tab (8 Dec)
--- Your dungeon runs, newest first: where, how long, what it was worth and the gold per hour, with your best time
+-- Your dungeon runs, most gold first (then the fastest): where, how long, what it was worth and the gold per hour, with your best time
 -- in each dungeon marked. The third half of the GOLD window (Session, This week, Runs): it opens where the others are.
 local runsWin
 local RUN_ROWS, RUN_ROW = 8, 20
@@ -1332,10 +1332,16 @@ function MT.refreshRuns()
     f.total:SetText(n > 0 and coins(worth, true) or (MarginUI.S.grey .. "No runs this week|r"))
     f.sub:SetText(n > 0 and (n .. (n == 1 and " run" or " runs") .. " this week") or "")
   end
+  -- most gold first, then the fastest (8 Dec, Zach)
+  local order = {}
+  for _, x in ipairs(runs) do order[#order + 1] = x end
+  table.sort(order, function(p, q)
+    if (p.value or 0) ~= (q.value or 0) then return (p.value or 0) > (q.value or 0) end
+    return (p.secs or 0) < (q.secs or 0)
+  end)
   local shown = 0
-  for i = #runs, 1, -1 do
+  for _, x in ipairs(order) do
     if shown >= RUN_ROWS then break end
-    local x = runs[i]
     shown = shown + 1
     local r = f.rows[shown]
     local isBest = best[x.i or "?"] == x.secs
