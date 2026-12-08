@@ -291,6 +291,8 @@ local function build(o)
   if o.hint then f.fixed = f.fixed + HINT_H end
   local d0 = gdb()
   local sz = d0 and type(d0.size) == "table" and d0.size[o.key]
+  -- Sell and Buy are tabs of one window: one size for both (whichever was set last; the sell one first)
+  if o.ahTab and d0 and type(d0.size) == "table" then sz = d0.size.ahTabs or sz end
   f:SetSize(W, 200)
   f.maxRows = type(sz) == "table" and tonumber(sz[2]) or ROWS
   f:SetFrameStrata(o.strata or "HIGH")
@@ -378,6 +380,14 @@ local function build(o)
     f.maxRows = math.max(1, math.min(MAX_ROWS, math.floor((h - f.fixed + 1) / (ROW_H + 2))))
     local d = gdb()
     if d then d.size = type(d.size) == "table" and d.size or {} d.size[o.key] = { 0, f.maxRows } end
+    if o.ahTab then   -- the other tab takes the same size, so switching doesn't resize
+      if d then d.size.ahTabs = { 0, f.maxRows } end
+      for _, name in ipairs({ "MarginToolsSellQueue", "MarginToolsBuyQueue" }) do
+        local w = _G[name]
+        if w and w ~= f then w.maxRows = f.maxRows end
+      end
+      if MarginAuction and MarginAuction.redraw then pcall(MarginAuction.redraw) end
+    end
     o.refresh()
   end
   grip:SetScript("OnMouseDown", function() bounds() MarginUI.startSizing(f, "BOTTOM", sized) end)
@@ -624,6 +634,9 @@ local function drawRows(f, q, count, value)
   end
   setT(f.more, #q > rowsMax and ("+" .. (#q - rowsMax) .. " more") or "")
   local h = f.fixed + (#q > rowsMax and MORE_H or 0) + n * (ROW_H + 2)
+  -- a tab of the auction house window (Sell, Buy): one height that doesn't change as the list empties or when you
+  -- switch tabs, so the window never has to resize (8 Dec: smooth)
+  if rawget(f, "ahTab") then h = SQ.tabHeight(f) end
   local locked = rawget(f, "secure") and InCombatLockdown and InCombatLockdown()   -- a window with a secure button: not in combat
   if not rawget(f, "sizing") and not locked and math.abs((f:GetHeight() or 0) - h) > 0.5 then f:SetHeight(h) end
   return n
@@ -635,6 +648,12 @@ local function progress(f, label, done, all)
   local bw = (f.bar:GetWidth() or (W - 2 * PAD))
   local fw = math.max(0.01, all > 0 and bw * done / all or 0)
   if math.abs((rawget(f, "fillW") or -1) - fw) > 0.25 then f.fillW = fw f.fill:SetWidth(fw) end
+end
+-- The auction house window's height for Sell and Buy: room for every row it can show, and the "+N more" line.
+function SQ.tabHeight(f)
+  f = f or _G.MarginToolsSellQueue or _G.MarginToolsBuyQueue
+  if not f then return nil end
+  return (rawget(f, "fixed") or f.fixed or 0) + MORE_H + (f.maxRows or ROWS) * (ROW_H + 2)
 end
 SQ.ui = { build = build, place = place, drawRows = drawRows, progress = progress, setT = setT, plain = plain,
   coins = coins, itemName = itemName, MAX_ROWS = MAX_ROWS }

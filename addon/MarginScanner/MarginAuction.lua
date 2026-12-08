@@ -385,7 +385,9 @@ local function layout(s)
     for _, b in ipairs(sectionButtons[sct] or {}) do sig[#sig + 1] = b.text:GetText() or "" end
     if sct == s.bags then sig[#sig + 1] = s.bagUnhide:IsShown() and (s.bagUnhide.text:GetText() or "") or "" end
   end
-  sig[#sig + 1] = tostring(s.tabbedLook) .. (s.houseTag:GetText() or "")
+  -- tabbed: at least as tall as the Sell and Buy tabs, so switching tabs never resizes the window (8 Dec)
+  local tabH = s.tabbedLook and MarginSellQueue and MarginSellQueue.tabHeight and MarginSellQueue.tabHeight() or 0
+  sig[#sig + 1] = tostring(s.tabbedLook) .. (s.houseTag:GetText() or "") .. math.floor(tabH)
   sig = table.concat(sig, "|")
   if sig == lastLayout then return end
   lastLayout = sig
@@ -416,7 +418,7 @@ local function layout(s)
       y = y + h
     end
   end
-  s:SetHeight(y + 2)
+  s:SetHeight(math.max(y + 2, tabH))
 end
 
 local mode, offer, suggest = nil, nil, nil

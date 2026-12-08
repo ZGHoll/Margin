@@ -124,7 +124,9 @@ do
     UIx.drawRows(W, q, function() return 1 end, function() return "1g" end)
     heights[#heights + 1] = rawget(W, "_h") or -1
   end
-  check("the window gets shorter as items go", heights[1] > heights[2] and heights[2] > heights[3], table.concat(heights, ","))
+  -- 8 Dec: a tab of the auction house window keeps one height as items go (no resizing, nothing jumps)
+  check("one height as items go", heights[1] == heights[2] and heights[2] == heights[3] and heights[1] == MarginSellQueue.tabHeight(W),
+    table.concat(heights, ","))
   local bp = rawget(W.button, "point")
   check("the button hangs from the top", bp and tostring(bp[1]):find("^TOP") ~= nil and (bp[3] or 0) < 0, bp and bp[1])
   local rp = rawget(W.rows[1], "point")
