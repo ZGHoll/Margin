@@ -444,10 +444,16 @@ local function refreshBest(t)
   end
 end
 
--- One chat line at login (Settings: "Today's best in chat at login").
+-- One chat line at login (Settings: "Today's best in chat at login"). Off for new installs since 1.7.23 (it's on
+-- the home screen, and a line at every login is a nudge); players who had it keep it.
+function HOME.bestChatDefault(d)
+  if not d or d.bestChat ~= nil then return end
+  local before = d.house ~= nil or (MarginScannerDB and MarginScannerDB.scanned ~= nil)
+  d.bestChat = before and true or false
+end
 local function bestChatLine()
   local d = gdb()
-  if not d or d.bestChat == false then return end
+  if not d or d.bestChat ~= true then return end
   if not d.house then
     say(("pick your auction house so prices match yours: type " .. MarginUI.S.gold .. "/margin|r and click it at the top."))
     return
@@ -475,6 +481,7 @@ local loginEv = CreateFrame("Frame")
 loginEv:RegisterEvent("PLAYER_LOGIN")
 loginEv:SetScript("OnEvent", function(_, event)
   if event ~= "PLAYER_LOGIN" or not (C_Timer and C_Timer.After) then return end
+  pcall(HOME.bestChatDefault, gdb())
   C_Timer.After(10, function() pcall(bestChatLine) end)
   -- Old prices: say so once at login, so nobody prices crafts from a week-old file without knowing.
   C_Timer.After(12, function()

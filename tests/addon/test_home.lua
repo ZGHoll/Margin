@@ -108,6 +108,10 @@ check("not a command: searched for", found == "runecloth bag", found)
 CHAT = {}
 SlashCmdList.MARGINSCANNER("help")
 check("help still lists commands", #CHAT > 5, #CHAT)
+check("help is short: six everyday commands, then More", #CHAT <= 8, #CHAT)
+CHAT = {}
+SlashCmdList.MARGINSCANNER("help all")
+check("help all lists the rest", #CHAT > 25, #CHAT)
 MarginHome.find = realFind
 
 -- Esc: Settings sits above the home screen, so it closes first even if the home screen was shown again after it
@@ -129,4 +133,19 @@ check("exact search unchanged", (MarginHome.search("ledger")[1] or {}).kind ~= "
 -- the file carries who you are too (1.7.22): uploading MarginScanner.lua syncs you on margintools.app
 fireAll("PLAYER_LOGOUT")
 check("saved for the site: house, professions, class", MarginScannerDB.sync == "h=1:113;p=Tailoring:175;k=MAGE", MarginScannerDB.sync)
+-- "Today's best in chat at login": off for a new install, kept on for a player who had it (1.7.23)
+do
+  local fresh = {}
+  local oldDB = MarginScannerDB
+  MarginScannerDB = { gold = fresh }
+  MarginHome.bestChatDefault(fresh)
+  check("new install: today's best line off", fresh.bestChat == false)
+  local had = { house = "1:113" }
+  MarginHome.bestChatDefault(had)
+  check("existing player: kept on", had.bestChat == true)
+  local chose = { house = "1:113", bestChat = false }
+  MarginHome.bestChatDefault(chose)
+  check("a player who turned it off: still off", chose.bestChat == false)
+  MarginScannerDB = oldDB
+end
 done()

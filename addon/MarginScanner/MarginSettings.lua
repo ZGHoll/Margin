@@ -122,7 +122,7 @@ MS.GROUPS = {
     { kind = "cycle", label = "Minimap right-click", hint = "Click to pick what right-clicking the minimap button opens (right-click goes back)" },
     { kind = "cycle", slot = "shift", label = "Minimap Shift+right-click", hint = "Click to pick what Shift+right-click on the minimap button opens" },
     { kind = "switch", label = "Today's best in chat at login",
-      get = function(d) return d.bestChat ~= false end,
+      get = function(d) if MarginHome and MarginHome.bestChatDefault then MarginHome.bestChatDefault(d) end return d.bestChat == true end,
       set = function(d, v) d.bestChat = v end },
     { kind = "switch", label = "Rescan items after a game patch",
       get = function() return MarginScannerDB and MarginScannerDB.auto ~= false end,
