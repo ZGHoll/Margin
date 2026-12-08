@@ -1,0 +1,8 @@
+{
+  "_about": "Settings for publishing Margin Tools: Cultivate (addon/MarginCultivate) to CurseForge, used by .github/workflows/release-cultivate.yml. project_id: the 'Project ID' on its CurseForge page (fill in once the project exists). Margin Tools is sent as a required dependency.",
+  "project_id": 0,
+  "game_version_name": "1.60.1",
+  "game_version_id": 0,
+  "release_type": "release",
+  "requires": "margintools"
+}

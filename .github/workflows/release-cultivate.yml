@@ -1,0 +1,37 @@
+name: Release Margin Tools Cultivate
+
+# Publishes addon/MarginCultivate (Margin Tools: Cultivate) to CurseForge as the version in its .toc, with Margin Tools
+# as a required dependency. Actions tab > "Release Margin Tools Cultivate" > Run workflow, "dry run" unticked to
+# upload. Needs the repository secret CURSEFORGE_API_TOKEN and project_id in addon/curseforge-cultivate.json.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (build and check only, upload nothing)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
+  release:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and upload
+        env:
+          CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+        run: python3 addon/release_cultivate.py
+      - name: Keep the zip as a download
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MarginCultivate
+          path: MarginCultivate-*.zip

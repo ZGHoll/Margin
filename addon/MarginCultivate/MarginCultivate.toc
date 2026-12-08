@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Margin Tools: Cultivate
+## Notes: For druids: while Cultivate is off cooldown, herbs near you sparkle and known herb spots show on your minimap. Both clear the moment Cultivate goes on cooldown. Needs Margin Tools. Type /margin cultivate.
+## Author: Suln
+## IconTexture: Interface\AddOns\MarginScanner\Media\Icon
+## Version: 1.0.0
+## Dependencies: MarginScanner
+## X-Website: https://margintools.app
+## X-License: GPL-3.0-or-later
+## X-Category: Professions
+
+MarginCultivate.lua

@@ -239,10 +239,15 @@ local function endSession(reason)
   s.lastAt, s.paused = nil, nil
   s.zone = topZone(s)
   s.zones = nil
+  local seen = s.seen or reason == " (reset)"
+  s.seen = nil
   table.insert(db.history, s)
   while #db.history > HISTORY do table.remove(db.history, 1) end
-  say(string.format("session ended%s: %s in %s, %s per hour (%s). Session code: %s", reason or "",
-    coins(totalOf(s)), clock(s.active), coins(perHour(s), true), s.zone, sessionCode(s)))
+  -- 1.7.19: one short line, and only for a session you saw (gold window open while it ran, or /margin gold reset).
+  -- Loot counted in the background with the window never opened ends without a word; it's still in your history.
+  if not seen then return end
+  say(string.format("gold session ended%s: %s in %s, %s per hour, %s. /margin gold code for its session code.", reason or "",
+    coins(totalOf(s)), clock(s.active), coins(perHour(s), true), s.zone))
 end
 MT.endSession = endSession
 
@@ -366,6 +371,7 @@ local function touchSession(src)
     asked = true
     showAsk()
   end
+  if window and window:IsShown() then s.seen = true end
   if s.paused then return nil end
   if s.lastAt then s.active = (s.active or 0) + math.min(now - s.lastAt, IDLE_PAUSE) end
   s.lastAt = now
@@ -873,6 +879,7 @@ function MT.show()
   setup()
   window = window or buildWindow()
   window:Show()
+  if db.current then db.current.seen = true end   -- its end gets a line in chat (endSession)
   MT.layout()
 end
 
@@ -1097,6 +1104,8 @@ function MT.command(cmd, rest)
       if askFrame then askFrame:Hide() end
       MT.show()
     end
+  elseif a == "code" then
+    MT.copyCode()
   elseif a == "test" then
     db.test = not db.test or nil
     say("loot test messages are " .. (db.test and "ON. Loot herbs, ore, a skinned beast and a fish; each loot prints how it was counted." or "OFF") ..

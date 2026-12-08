@@ -10,12 +10,10 @@ local GOLDC = "|cffd6b26a"
 local function say(t) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. t) end
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
 local function on() local d = gdb() return not (d and d.sparkle == false) end
--- Cultivate (1.7.17): druids on Forever can gather herbs with Cultivate. While it's off cooldown, herbs near you
--- sparkle (route or not, Herbalism or not) until you use it. Settings > Routes and gathering, or
--- /margin sparkle cultivate on|off.
-local cultReady = false
-local function cultOn() local d = gdb() return not (d and d.cultivateSparkle == false) end
-local function allOn() return cultReady and cultOn() and on() end
+-- Herbs anywhere: an extension (Margin Tools: Cultivate) can ask for herb sparkles with no route running, through
+-- SP.setHerbsAnywhere(key, true|false). Part of the extension contract: keep its name and meaning.
+local anywhere = {}
+local function allOn() return next(anywhere) ~= nil and on() end
 SP.allOn = allOn
 
 -- The game settings the sparkle needs: interact soft-targeting on, and a nameplate on the soft target to hang the
@@ -179,55 +177,11 @@ function SP.onRoute(running)
   update()
 end
 local function routeNow() return MarginRoute and MarginRoute.running and MarginRoute.running() end
--- Is Cultivate known and off cooldown? Forever's Cultivate is spell 20552 (by name as a fallback).
-local CULTIVATE = 20552
--- Known by this character? (Several ways: clients differ in which of these they have.)
-function SP.knows(id)
-  if IsPlayerSpell and IsPlayerSpell(id) then return true end
-  if IsSpellKnown and IsSpellKnown(id) then return true end
-  if IsSpellKnownOrOverridesKnown and IsSpellKnownOrOverridesKnown(id) then return true end
-  if C_SpellBook and C_SpellBook.IsSpellKnown then local ok, r = pcall(C_SpellBook.IsSpellKnown, id) if ok and r then return true end end
-  if C_SpellBook and C_SpellBook.IsSpellInSpellBook then local ok, r = pcall(C_SpellBook.IsSpellInSpellBook, id) if ok and r then return true end end
-  return false
-end
-local cultID
-local function cultivateID()
-  if cultID ~= nil then return cultID or nil end
-  if SP.knows(CULTIVATE) then cultID = CULTIVATE return CULTIVATE end
-  local id
-  if C_Spell and C_Spell.GetSpellInfo then
-    local ok, info = pcall(C_Spell.GetSpellInfo, "Cultivate")
-    if ok and type(info) == "table" then id = info.spellID end
-  end
-  if not id and GetSpellInfo then id = select(7, GetSpellInfo("Cultivate")) end
-  cultID = id or false
-  return id
-end
-local function cultivateReady()
-  local id = cultivateID()
-  if not id then return false end
-  if not SP.knows(id) then return false end
-  local start, dur
-  if C_Spell and C_Spell.GetSpellCooldown then
-    local ok, cd = pcall(C_Spell.GetSpellCooldown, id)
-    if ok and type(cd) == "table" then start, dur = cd.startTime, cd.duration end
-  elseif GetSpellCooldown then
-    start, dur = GetSpellCooldown(id)
-  end
-  return (start or 0) == 0 or (dur or 0) <= 1.5   -- (1.5 s: only the global cooldown)
-end
-function SP.checkCultivate()
-  local was = cultReady
-  cultReady = cultOn() and on() and cultivateReady() or false
-  if cultReady == was then return end
-  if cultReady then say("Margin sees Cultivate off CD. Turning on node sparkles until used.") end
-  SP.onRoute(routeNow())
-end
-function SP.setCultivate(v)
-  local d = gdb()
-  if not d then return end
-  d.cultivateSparkle = (v == false) and false or nil
-  SP.checkCultivate()
+-- SP.setHerbsAnywhere("cultivate", true): herbs near you sparkle with no route until it's set false again.
+function SP.setHerbsAnywhere(key, v)
+  local was = allOn()
+  anywhere[key] = v and true or nil
+  if allOn() ~= was then SP.onRoute(routeNow()) end
 end
 
 -- Also look four times a second while a route runs (the game doesn't always announce a new soft target).
@@ -252,7 +206,6 @@ ev:SetScript("OnEvent", function(_, event)
     return
   end
   if event == "PLAYER_LOGOUT" then apply("off") return end   -- never leave the settings changed
-  if event == "PLAYER_ENTERING_WORLD" then cultID = nil pcall(SP.checkCultivate) return end
   pcall(update)
 end)
 
@@ -272,14 +225,10 @@ function SP.command(rest)
     say(string.format("game's soft target: %s (%s); a route node: %s; nameplate: %s", tostring(name),
       tostring(UnitGUID and UnitGUID("softinteract") or "no guid"), tostring(isNode(name) and true or false), tostring(plate ~= nil) .. " (" .. plates .. " nameplates shown)"))
     say("your target: " .. tostring(UnitName and UnitName("target") or "none") .. " (a target of your own can take the soft target's place)")
-    local cs, cd = "?", "?"
-    if C_Spell and C_Spell.GetSpellCooldown then
-      local ok, c = pcall(C_Spell.GetSpellCooldown, CULTIVATE)
-      if ok and type(c) == "table" then cs, cd = tostring(c.startTime), tostring(c.duration) end
-    elseif GetSpellCooldown then cs, cd = GetSpellCooldown(CULTIVATE) end
-    say(string.format("Cultivate (20552): class %s, known %s, cooldown start %s duration %s, ready %s, setting %s, sparkles on %s",
-      tostring(UnitClass and select(2, UnitClass("player"))), tostring(SP.knows(CULTIVATE)), tostring(cs), tostring(cd),
-      tostring(cultivateReady()), cultOn() and "on" or "off", tostring(allOn())))
+    local keys = {}
+    for k in pairs(anywhere) do keys[#keys + 1] = k end
+    say("herbs anywhere: " .. (#keys > 0 and table.concat(keys, ", ") or "no") .. (MarginCultivate and "" or " (Margin Tools: Cultivate not loaded)"))
+    if MarginCultivate and MarginCultivate.debug then pcall(MarginCultivate.debug) end
     return
   end
   if a == "range" then
@@ -295,10 +244,9 @@ function SP.command(rest)
     end
     return
   end
-  if a == "cultivate" then
-    local b = ((rest or ""):match("^%S+%s+(%S+)") or ""):lower()
-    SP.setCultivate(b ~= "off")
-    say("herb sparkle while Cultivate is ready: " .. (cultOn() and "ON" or "OFF") .. ". /margin sparkle cultivate on|off")
+  if a == "cultivate" then   -- moved to the Margin Tools: Cultivate addon (1.7.19)
+    if MarginCultivate and MarginCultivate.command then MarginCultivate.command((rest or ""):match("^%S+%s*(.*)$") or "")
+    else say("Cultivate sparkles are now their own small addon: Margin Tools: Cultivate, on CurseForge.") end
     return
   end
   if a == "on" then d.sparkle = nil elseif a == "off" then d.sparkle = false end
@@ -306,18 +254,3 @@ function SP.command(rest)
   SP.onRoute(running ~= nil)
   say("the gold sparkle on route nodes near you is " .. (d.sparkle == false and "OFF" or "ON") .. ". /margin sparkle on|off")
 end
-
--- Cultivate: look when cooldowns change or you cast, and every few seconds (a cooldown ending has no event of its
--- own). Only for druids.
-local cev = CreateFrame("Frame")
-for _, e in ipairs({ "SPELL_UPDATE_COOLDOWN", "UNIT_SPELLCAST_SUCCEEDED", "SPELLS_CHANGED", "PLAYER_LOGIN" }) do pcall(cev.RegisterEvent, cev, e) end
-local function isDruid() return UnitClass and select(2, UnitClass("player")) == "DRUID" end
-cev:SetScript("OnEvent", function(_, event, unit)
-  if not isDruid() then return end
-  if event == "UNIT_SPELLCAST_SUCCEEDED" and unit ~= "player" then return end
-  if event == "SPELLS_CHANGED" then cultID = nil end
-  pcall(SP.checkCultivate)
-  if event == "PLAYER_LOGIN" and C_Timer and C_Timer.NewTicker then
-    C_Timer.NewTicker(5, function() pcall(SP.checkCultivate) end)
-  end
-end)

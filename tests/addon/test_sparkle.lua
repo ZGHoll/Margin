@@ -55,37 +55,21 @@ check("after combat: turned on", CV.SoftTargetInteract == "3")
 fireAll("PLAYER_LOGOUT")
 check("logging out puts settings back", CV.SoftTargetInteract == "0")
 MarginRoute.stop()
--- Cultivate (1.7.17): a druid with Cultivate off cooldown gets herb sparkles with no route, until it's used
+-- Herbs anywhere (the extension contract, used by Margin Tools: Cultivate): herb sparkles with no route
 UnitGUID = ug
 C_NamePlate.GetNamePlateForUnit = function(u) return u == "softinteract" and SOFT and PLATE or nil end
-UnitClass = function() return "Druid", "DRUID" end
-CD = 0
-C_Spell = { GetSpellInfo = function() return nil end,   -- found by its ID, 20552
-  GetSpellCooldown = function() return { startTime = CD > 0 and 1 or 0, duration = CD } end }
-IsPlayerSpell = function(id) return id == 20552 end
 SOFT = "Peacebloom"
-CHAT = {}
-fireAll("SPELL_UPDATE_COOLDOWN")
-check("Cultivate ready: the message", tostring(CHAT[#CHAT]):find("Margin sees Cultivate off CD. Turning on node sparkles until used.", 1, true) ~= nil, CHAT[#CHAT])
-check("Cultivate ready: soft targeting on with no route", CV.SoftTargetInteract == "3")
+MarginSparkle.setHerbsAnywhere("test", true)
+check("herbs anywhere: soft targeting on with no route", CV.SoftTargetInteract == "3")
 fireAll("PLAYER_SOFT_INTERACT_CHANGED")
-check("Cultivate ready: a herb sparkles with no route", MarginSparkle.here == "Peacebloom" and MarginToolsSparkle.shown, MarginSparkle.here)
+check("herbs anywhere: a herb sparkles", MarginSparkle.here == "Peacebloom" and MarginToolsSparkle.shown, MarginSparkle.here)
 SOFT = "Small Thorium Vein"
 fireAll("PLAYER_SOFT_INTERACT_CHANGED")
-check("Cultivate is herbs only: no vein sparkle", MarginSparkle.here == nil)
-local n = #CHAT
-fireAll("SPELL_UPDATE_COOLDOWN")
-check("the message once, not every look", #CHAT == n)
--- used: on cooldown, sparkles off and settings back
-CD = 600
-fireAll("UNIT_SPELLCAST_SUCCEEDED", "player")
-check("Cultivate used: settings put back", CV.SoftTargetInteract == "0")
-SOFT = "Peacebloom"
-fireAll("PLAYER_SOFT_INTERACT_CHANGED")
-check("Cultivate used: no sparkle", MarginSparkle.here == nil)
--- turned off in Settings
-CD = 0
-MarginGold.db().cultivateSparkle = false
-fireAll("SPELL_UPDATE_COOLDOWN")
-check("setting off: nothing", CV.SoftTargetInteract == "0")
+check("herbs anywhere: no vein sparkle", MarginSparkle.here == nil)
+MarginSparkle.setHerbsAnywhere("test", false)
+check("herbs anywhere off: settings put back", CV.SoftTargetInteract == "0")
+check("no Cultivate code left in Margin Tools", MarginCultivate == nil and MarginSparkle.checkCultivate == nil)
+CHAT = {}
+MarginSparkle.command("cultivate")
+check("/margin sparkle cultivate without the addon points to it", lastChat():find("Margin Tools: Cultivate", 1, true) ~= nil, lastChat())
 done()

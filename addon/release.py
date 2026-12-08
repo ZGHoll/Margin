@@ -79,7 +79,7 @@ def game_version_id(settings, token):
     return int(matches[0]["id"])
 
 
-def upload(settings, token, zip_path, version, version_id, display=None, notes=None):
+def upload(settings, token, zip_path, version, version_id, display=None, notes=None, relations=None):
     notes_file = HERE / "RELEASE_NOTES.md"
     if notes is None:
         notes = notes_file.read_text(encoding="utf-8") if notes_file.exists() else f"Margin Tools {version}"
@@ -90,6 +90,8 @@ def upload(settings, token, zip_path, version, version_id, display=None, notes=N
         "gameVersions": [version_id],
         "releaseType": settings.get("release_type") or "release",
     }
+    if relations:   # e.g. Margin Tools: Cultivate needs Margin Tools
+        metadata["relations"] = {"projects": relations}
     boundary = uuid.uuid4().hex
     parts = [
         f"--{boundary}\r\nContent-Disposition: form-data; name=\"metadata\"\r\n\r\n".encode() + json.dumps(metadata).encode() + b"\r\n",

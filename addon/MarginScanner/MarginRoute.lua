@@ -850,6 +850,10 @@ local function unpackRoute(r)
   return r
 end
 MR.unpackRoute = unpackRoute
+-- Extension contract (Margin Tools: Cultivate draws herb spots on the minimap with these): keep names and meaning.
+MR.mapSize = mapSize               -- (map) -> { yards east-west, yards north-south } or false
+MR.minimapRadius = minimapRadius   -- () -> yards from the minimap's centre to its edge
+MR.playerPos = playerPos           -- () -> map, x, y (0-1)
 local counted = setmetatable({}, { __mode = "k" })   -- counted once per route (the home screen asks every redraw)
 local function pointCount(r)
   if type(r.pts) == "table" then return math.floor(#r.pts / 2) end

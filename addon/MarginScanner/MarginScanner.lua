@@ -757,7 +757,10 @@ local function editDistance(a, b)
 end
 local function MS_closest(cmd)
   local best, bestD
-  for _, k in ipairs(KNOWN) do
+  local names = {}
+  for _, k in ipairs(KNOWN) do names[#names + 1] = k end
+  for k in pairs(MarginCommands or {}) do names[#names + 1] = k end
+  for _, k in ipairs(names) do
     local d = editDistance(cmd, k)
     if not bestD or d < bestD then best, bestD = k, d end
   end
@@ -777,6 +780,10 @@ local function MS_unknown(cmd, rest)
   return false
 end
 
+-- Extensions add their own /margin commands: MarginCommands.cultivate = { run = function(rest) end,
+-- help = { "/margin cultivate", "what it does" } }. Part of the extension contract.
+MarginCommands = MarginCommands or {}
+
 SLASH_MARGINSCANNER1 = "/margin"
 SlashCmdList.MARGINSCANNER = function(msg)
   local cmd, rest = (msg or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
@@ -785,6 +792,8 @@ SlashCmdList.MARGINSCANNER = function(msg)
     return
   end
   if MarginGold and MarginGold.command(cmd, rest) then return end   -- /margin gold, /margin house (MarginGold.lua)
+  local ext = MarginCommands[cmd]
+  if ext and ext.run then ext.run(rest) return end
   if cmd == "scan" then
     startScan(rest ~= "" and rest or nil)
   elseif cmd == "stop" then
@@ -880,6 +889,7 @@ SlashCmdList.MARGINSCANNER = function(msg)
     line("/margin list", "paste a shopping list from margintools.app")
     line("/margin scan", "scan items to help Margin")
     line("/margin upload", "a code for margintools.app/upload: your spots, house and professions")
+    for _, e in pairs(MarginCommands) do if e.help then line(e.help[1], e.help[2]) end end
     if rest == "all" then
       line("/margin size 70-200", "window size (or drag the bottom-right corner)")
       line("/margin minimap on|off", "minimap button")
@@ -894,6 +904,7 @@ SlashCmdList.MARGINSCANNER = function(msg)
       line("/margin sparkle on|off", "gold sparkle on route nodes near you")
       line("/margin nodes on|off", "record where you gather")
       line("/margin gold dungeons|quests|mobs on|off", "what counts")
+      line("/margin gold code", "the session code of your last gold session")
       line("/margin status · stop · auto on|off", "the item scan")
       line("/margin ledger on|off", "the gold ledger")
       line("/margin about", "welcome window")
