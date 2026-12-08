@@ -1277,6 +1277,18 @@ function MA.command(rest)
       tostring(fp and fp:sub(1, 30)) .. "...")
     say(string.format("list rows checked %d, with a normal price %d, preview %s", MA.rows, MA.rowsPriced, tostring(MA.preview)))
     if MA.lastError then say("last error: " .. tostring(MA.lastError)) end
+    -- the tabs and where each part is (8 Dec)
+    local function at(f)
+      if not f then return "none" end
+      local n = function(v) return v and math.floor(v + 0.5) or "?" end
+      return string.format("shown=%s L=%s T=%s w=%s %s/%s a=%s", tostring(f:IsShown()), n(f:GetLeft()), n(f:GetTop()),
+        n(f:GetWidth()), tostring(f:GetFrameStrata()), tostring(f:GetFrameLevel()), tostring(f.GetAlpha and f:GetAlpha()))
+    end
+    say(string.format("tab %s (picked %s), tabbed %s, sell ready %s, buy ready %s, closed this visit %s, on %s",
+      tostring(MA.tab()), tostring(picked), tostring(MA.tabbed()), tostring(sellReady()), tostring(buyReady()),
+      tostring(MA.closedVisit), tostring(on())))
+    say("AH: " .. at(AuctionHouseFrame) .. " · panel: " .. at(strip))
+    say("sell: " .. at(_G.MarginToolsSellQueue) .. " · buy: " .. at(_G.MarginToolsBuyQueue))
     return
   end
   if a == "preview" then   -- tag every listing at or under normal, to see how deal tags look (until /reload)
