@@ -287,14 +287,6 @@ local function buildAuctions(parent)
   return t
 end
 
--- Gold ledger (MarginLedger): this week, then where it came from. One of the tiles you can pick (Settings).
-local function buildLedger(parent)
-  local t = tile(parent, 0, 0, "GOLD LEDGER")
-  t.open = button(t, "Open ledger", function() if MarginLedger then MarginLedger.toggle() end end)
-  row({ t.open }, t)
-  return t
-end
-
 -- ---------------------------------------------------------------- today's best (from the daily price file)
 local function bestFor()
   local d = gdb()
@@ -671,25 +663,6 @@ local function ago(at)
   if m < 2 then return "just now" elseif m < 60 then return m .. " min ago"
   elseif m < 1440 then return math.floor(m / 60) .. " h ago" else return math.floor(m / 1440) .. " d ago" end
 end
-local LEDGER_NAMES = { ah = "Auction sales", loot = "Looted gold", vendor = "Vendor sales", quest = "Quests", mail = "Mail",
-  ahbuy = "Auction buys and fees", spent = "Vendors, repairs and training", other = "Other" }
-local function refreshLedger(t)
-  if not t then return end
-  local LG = MarginLedger
-  if not (LG and LG.totals) then setLines(t, { GREYC .. "The ledger isn't on.|r" }) return end
-  local w = LG.totals(7)
-  if w.chars == 0 then setLines(t, { GREYC .. "Nothing this week yet: it fills in as your gold changes.|r" }) t.note:SetText("") return end
-  t.note:SetText("this week")
-  local list = { "Total " .. (LG.signed and LG.signed(w.total) or tostring(w.total)) }
-  local src = {}
-  for k, v in pairs(w.bySource) do src[#src + 1] = { k, v } end
-  table.sort(src, function(a, b) return math.abs(a[2]) > math.abs(b[2]) end)
-  for i = 1, math.min(3, #src) do
-    list[#list + 1] = GREYC .. (LEDGER_NAMES[src[i][1]] or src[i][1]) .. "|r " .. (LG.signed and LG.signed(src[i][2]) or tostring(src[i][2]))
-  end
-  setLines(t, list)
-end
-
 -- "+38g 40s on the way · next due in ~35 min" (MarginMail.onWay), or nil when nothing's on the way.
 local function onWayLine(money)
   local gold, n, unknown, nextIn = 0, 0, 0, nil
@@ -790,7 +763,6 @@ local function fullRefresh()
     refreshHelp(tiles.help)
     refreshCooldowns(tiles.cds)
     refreshAuctions(tiles.auctions)
-    refreshLedger(tiles.ledger)
   end)
   if not ok and d and d.debug then say("home screen: " .. tostring(err)) end
 end
@@ -814,8 +786,18 @@ end
 HOME.TILES = { { "gold", "Gold per hour" }, { "routes", "Farm routes" }, { "runs", "Dungeon runs" }, { "shop", "Shopping list" },
   { "cds", "Cooldowns" }, { "auctions", "Your auctions" } }   -- the ledger is the Gold tile's This week line (8 Dec)
 local DEFAULT_TILES = { gold = true, routes = true, runs = true, shop = true, cds = true, auctions = true }
+-- The ledger tile is gone (8 Dec: it's the Gold tile's This week line). Whoever had it gets Cooldowns in its place.
+local function dropLedgerTile(d)
+  local pick = d and type(d.homeTiles) == "table" and d.homeTiles
+  if not (pick and pick.ledger) then return end
+  pick.ledger = nil
+  local n = 0
+  for _ in pairs(pick) do n = n + 1 end
+  if n < 6 then pick.cds = true end
+end
 function HOME.tileOn(kind)
   local d = gdb()
+  dropLedgerTile(d)
   local pick = d and type(d.homeTiles) == "table" and d.homeTiles or DEFAULT_TILES
   return pick[kind] and true or false
 end
@@ -1113,7 +1095,6 @@ build = function()
     best = buildBest(f),
     gold = buildGold(f), routes = buildRoutes(f), runs = buildRuns(f),
     shop = buildShop(f), help = buildHelp(f), auctions = buildAuctions(f), cds = buildCooldowns(f),
-    ledger = buildLedger(f),
   }
   buildSearch(f)
   local elapsed, full = 0, 0

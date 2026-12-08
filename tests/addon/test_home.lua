@@ -159,4 +159,11 @@ do
   check("Show all opens the cooldowns window", opened)
   if MarginCooldowns then MarginCooldowns.toggle = old end
 end
+-- a player who had the ledger tile on gets Cooldowns in its place, and nothing draws over the Gold tile
+do
+  local d = MarginScannerDB.gold
+  d.homeTiles = { gold = true, routes = true, runs = true, shop = true, auctions = true, ledger = true }
+  check("old ledger pick: Cooldowns takes its place", MarginHome.tileOn("cds") and not MarginHome.tileOn("ledger"))
+  check("no ledger tile is built", MarginHome.tiles().ledger == nil)
+end
 done()
