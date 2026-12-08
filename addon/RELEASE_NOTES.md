@@ -1,3 +1,10 @@
+## Margin Tools 1.7.20
+
+- Sell your bags, the quick way: a narrow window beside the Sell tab with one gold button that never moves. "Post 20 for 22g": click, it's posted (no sell box, no confirm), the next item drops into place. Prices are looked up for the whole list in the background, so it's click, sold, click, sold.
+- The list shows what's next with item icons, each row tinted by quality. Click a row to post it next, right-click to skip it, Shift+right-click to never sell it. Resize it from the top corner; drag it by its title.
+- Key Bindings > Margin Tools > Post next item. Settings > Auction house > Quick post window turns it off.
+- The Margin panel at the auction house has an x: closes it until the next visit.
+
 ## Margin Tools 1.7.19
 
 - Cultivate is now its own small addon: **Margin Tools: Cultivate** on CurseForge. Druids get the herb sparkle as before, plus herb spots on the minimap while Cultivate is ready; both clear the moment it goes on cooldown. Margin Tools on its own no longer has Cultivate settings.
