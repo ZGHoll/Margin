@@ -157,7 +157,9 @@ local function tile(parent, col, rowIndex, title)
   t.title:SetText(title)
   t.note = fontString(t, "GameFontHighlightSmall", 10, GREY)
   t.note:SetPoint("RIGHT", t.band, "RIGHT", -9, 0)
+  t.note:SetPoint("LEFT", t.title, "RIGHT", 8, 0)   -- never over the heading: a long note is cut short with "..."
   t.note:SetJustifyH("RIGHT")
+  t.note:SetWordWrap(false)
   t.lines = {}
   for i = 1, 4 do
     local l = fontString(t, "GameFontHighlightSmall", 11)
@@ -301,7 +303,9 @@ local function buildBest(parent)
   t.title:SetPoint("LEFT", t.band, "LEFT", 9, 0)
   t.note = fontString(t, "GameFontHighlightSmall", 10, GREY)
   t.note:SetPoint("RIGHT", t.band, "RIGHT", -9, 0)
+  t.note:SetPoint("LEFT", t.title, "RIGHT", 8, 0)   -- never over the heading: a long note is cut short with "..."
   t.note:SetJustifyH("RIGHT")
+  t.note:SetWordWrap(false)
   t.cols = {}
   local colW = (W - 2 * PAD - 20) / 4
   for i, label in ipairs({ "CRAFT", "FLIP", "DUNGEON", "ROUTE" }) do
@@ -1043,7 +1047,7 @@ build = function()
   local f = CreateFrame("Frame", "MarginToolsHome", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   f:SetSize(W, TOP + 3 * (TILE_H + PAD) + BAR_H + PAD + 10)   -- the Help Margin bar, +10: room for the resize grip (HOME.layout)
   f:SetPoint("CENTER", 0, 60)
-  f:SetFrameStrata("DIALOG")
+  f:SetFrameStrata("FULLSCREEN")   -- above other addons' buttons (its own pop-ups use FULLSCREEN_DIALOG, above it)
   f:SetClampedToScreen(true)
   f:EnableMouse(true)
   f:SetMovable(true)
