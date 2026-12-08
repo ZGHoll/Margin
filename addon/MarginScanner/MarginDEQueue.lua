@@ -54,7 +54,8 @@ local function knowsDE()
   return true
 end
 Q.knowsDE = function() return knowsDE() end
-local function inCombat() return InCombatLockdown and InCombatLockdown() end
+local fighting = false   -- from PLAYER_REGEN_DISABLED (just before the lock) to PLAYER_REGEN_ENABLED
+local function inCombat() return fighting or (InCombatLockdown and InCombatLockdown()) end
 
 -- ---------------------------------------------------------------- the key
 local BIND = "CLICK MarginToolsDEButton:LeftButton"
@@ -313,6 +314,15 @@ function Q.arm()
     b:SetAttribute("target-bag", nil)
     b:SetAttribute("target-slot", nil)
   end
+end
+
+function Q.disarm()
+  local b = _G.MarginToolsDEButton
+  if not b or (InCombatLockdown and InCombatLockdown()) then return end
+  b:SetAttribute("type", nil)
+  b:SetAttribute("spell", nil)
+  b:SetAttribute("target-bag", nil)
+  b:SetAttribute("target-slot", nil)
 end
 
 local function sectionBand(f, key, label)
@@ -708,11 +718,16 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
     Q.giveBackEnter()
     return
   end
+  if event == "PLAYER_REGEN_ENABLED" then fighting = false end
   if event == "PLAYER_REGEN_ENABLED" or event == "UPDATE_BINDINGS" then
     if win and win:IsShown() then Q.refresh() else Q.arm() end
     return
   end
   if event == "PLAYER_REGEN_DISABLED" then
+    -- Combat: the key stops disenchanting until it ends. The button can't be re-pointed in combat, and loot could
+    -- land in the slot it points at (a new item, disenchanted without you choosing it). Set just before the lock.
+    Q.disarm()
+    fighting = true
     if win and win:IsShown() then Q.refresh() end
     return
   end

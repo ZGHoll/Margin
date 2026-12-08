@@ -79,10 +79,23 @@ def game_version_id(settings, token):
     return int(matches[0]["id"])
 
 
+def latest_notes(text):
+    """Just the newest version's notes (the top "## " section): CurseForge shows a file's changelog on its own page,
+    so the whole history on every file repeats itself."""
+    lines, out, seen = text.splitlines(), [], 0
+    for line in lines:
+        if line.startswith("## "):
+            seen += 1
+            if seen > 1:
+                break
+        out.append(line)
+    return "\n".join(out).strip() + "\n"
+
+
 def upload(settings, token, zip_path, version, version_id, display=None, notes=None, relations=None):
     notes_file = HERE / "RELEASE_NOTES.md"
     if notes is None:
-        notes = notes_file.read_text(encoding="utf-8") if notes_file.exists() else f"Margin Tools {version}"
+        notes = latest_notes(notes_file.read_text(encoding="utf-8")) if notes_file.exists() else f"Margin Tools {version}"
     metadata = {
         "changelog": notes,
         "changelogType": "markdown",
