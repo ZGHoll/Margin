@@ -248,6 +248,17 @@ end
 local panels = {}
 local state = { trade = {}, craft = {}, modern = {} }   -- per window: added (message after Add), sig (what's drawn)
 
+-- Above everything in the profession window (its list and scroll frames sit higher than the window itself), so
+-- a panel you've dragged over it isn't drawn underneath (8 Dec).
+local function onTop(f, host)
+  local function lift()
+    local lv = host.GetFrameLevel and tonumber((host:GetFrameLevel())) or 0
+    if f.SetFrameLevel then f:SetFrameLevel(math.min(lv + 60, 9000)) end
+  end
+  lift()
+  if f.HookScript then f:HookScript("OnShow", lift) end
+end
+
 local function build(which)
   local api = APIS[which]
   local host = _G[api.frame]
@@ -255,6 +266,7 @@ local function build(which)
   local MA = MarginAuction
   local p = CreateFrame("Frame", "MarginToolsProfession" .. which, host)
   p:SetWidth(PANEL_W)
+  onTop(p, host)
   p:SetPoint("TOPLEFT", host, "TOPRIGHT", api.offsetX or 6, -12)   -- the newer window has profession tabs on its right edge
   if MarginUI and MarginUI.movable then MarginUI.movable(p, "profession") end   -- drag it anywhere; it remembers
   local edge = p:CreateTexture(nil, "BACKGROUND")
@@ -368,6 +380,7 @@ local function readyBox(which)
   local host = _G[APIS[which].frame]
   if not host then return nil end
   local b = CreateFrame("Frame", nil, host, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  onTop(b, host)
   b:SetWidth(PANEL_W)
   b:SetHeight(50)
   if b.SetBackdrop then
