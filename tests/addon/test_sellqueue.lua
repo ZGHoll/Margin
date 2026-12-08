@@ -1,0 +1,80 @@
+-- Quick post window (1.7.20): one fixed button posts straight to the auction house, the next item takes its place;
+-- prices looked up ahead in the background; rows tinted by quality, click to post next, right-click to skip.
+dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
+MarginScannerDB.gold.house = "1:113"
+BAGS = { [0] = { { itemID = 10620, stackCount = 20 }, { itemID = 2589, stackCount = 6 }, { itemID = 2447, stackCount = 1, isBound = true } },
+  [1] = { { itemID = 2770, stackCount = 2 } } }
+C_Container = { GetContainerNumSlots = function(b) return #(BAGS[b] or {}) end,
+  GetContainerItemInfo = function(b, sl) return (BAGS[b] or {})[sl] end }
+ItemLocation = { CreateFromBagAndSlot = function(_, b, sl) return { bag = b, slot = sl } end }
+GT = 1000
+local posts, searches = {}, {}
+C_AuctionHouse = C_AuctionHouse or {}
+local AH = C_AuctionHouse
+AH.GetItemCommodityStatus = function() return 2 end
+AH.GetAvailablePostCount = function(loc) local s = BAGS[loc.bag][loc.slot] return s and s.stackCount or 0 end
+AH.CalculateCommodityDeposit = function(_, _, q) return 15 * q end
+AH.IsThrottledMessageSystemReady = function() return true end
+AH.MakeItemKey = function(id) return { itemID = id } end
+AH.SendSearchQuery = function(key) searches[#searches + 1] = key.itemID end
+AH.PostCommodity = function(loc, dur, qty, price) posts[#posts + 1] = { loc = loc, qty = qty, price = price, dur = dur } end
+SELL:Show()
+fireAll("BAG_UPDATE_DELAYED")
+MarginAuction.redraw()
+local SQ = MarginSellQueue
+local W = SQ.window()
+check("window shows on the Sell tab", W and W.shown)
+check("old bags section stays hidden", not PANEL.bags.shown)
+local q = SQ.queue()
+check("most valuable first, cheap and soulbound left out", #q == 2 and q[1].id == 10620 and q[2].id == 2589, #q)
+check("waits for a price lookup at first", W.button.text.text == "Checking price...", W.button.text.text)
+SQ.tick()
+check("looks up the item up now", searches[1] == 10620, searches[1])
+SQ.tick()
+check("one lookup at a time, then the next item", searches[2] == 2589, searches[2])
+-- the lowest Thorium listing comes back (1g 50s 37c): post 1 silver-ish under, in whole silver
+MarginHouse.setLow(10620, 15037)
+SQ.refresh()
+check("button names the stack and price", W.button.text.text == "Post 20 for 30g", W.button.text.text)
+check("info line shows the lowest and deposit", tostring(W.info.text.text):find("Lowest", 1, true) ~= nil and tostring(W.info.text.text):find("deposit", 1, true) ~= nil, W.info.text.text)
+check("current row at the bottom, quality tint, gold edge", W.rows[1].entry.id == 10620 and W.rows[1].edge.shown and W.rows[2].entry.id == 2589)
+W.button.scripts.OnClick(W.button)
+check("posts straight to the auction house", #posts == 1 and posts[1].qty == 20 and posts[1].price == 15000 and posts[1].dur == 2, posts[1] and posts[1].price)
+check("button waits while posting", W.button.text.text == "Posting...")
+W.button.scripts.OnClick(W.button)
+check("a second click mid-post does nothing", #posts == 1)
+fireAll("AUCTION_HOUSE_AUCTION_CREATED")
+check("posted total counts it", SQ.state().total == 300000, SQ.state().total)
+q = SQ.queue()
+check("next item slides into place", q[1].id == 2589 and W.rows[1].entry.id == 2589)
+-- no lookup back yet: after a short wait it uses Margin's price
+check("waits briefly for the next price", W.button.text.text == "Checking price...", W.button.text.text)
+GT = GT + 2
+SQ.refresh()
+check("then posts at Margin's price", W.button.text.text:find("^Post 6 for") ~= nil, W.button.text.text)
+-- rows: right-click skips, click moves to the front
+BAGS[0][1] = nil   -- Thorium sold out of the bags
+MarginAuction.bagsChanged()
+BAGS[1][2] = { itemID = 2447, stackCount = 10 }   -- Peacebloom (not bound)
+MarginAuction.bagsChanged()
+SQ.refresh()
+q = SQ.queue()
+local silkRow
+for i = 1, 7 do local en = rawget(W.rows[i], "entry") if type(en) == "table" and en.id == 2447 then silkRow = W.rows[i] end end
+if silkRow then
+  silkRow.scripts.OnClick(silkRow, "LeftButton")
+  check("click a row: it's up next", SQ.queue()[1].id == 2447, SQ.queue()[1].id)
+  W.rows[1].scripts.OnClick(W.rows[1], "RightButton")
+  check("right-click: skipped this visit", SQ.queue()[1].id ~= 2447)
+else
+  check("silk row present", false)
+end
+-- leaving the auction house resets the visit
+fireAll("AUCTION_HOUSE_CLOSED")
+check("closing resets", SQ.state().total == 0 and not W.shown)
+-- turned off: the old section comes back
+MarginScannerDB.gold.sellQueue = false
+fireAll("AUCTION_HOUSE_SHOW")
+MarginAuction.redraw()
+check("off: no window", not (SQ.window().shown))
+done()

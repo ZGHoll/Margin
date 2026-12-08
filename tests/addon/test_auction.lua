@@ -29,6 +29,7 @@ local posted = false
 SELL.PostItem = function() posted = true end
 PANEL.post.scripts.OnClick(PANEL.post)
 check("Post posts like Blizzard's button", posted)
+MarginScannerDB.gold.sellQueue = false   -- the old in-panel section (the quick post window has its own test)
 -- Sell your bags: 20 Thorium Ore and 6 Linen Cloth worth posting, a soulbound item left out, 2 Copper Ore too cheap
 BAGS = { [0] = { { itemID = 10620, stackCount = 20 }, { itemID = 2589, stackCount = 6 }, { itemID = 2447, stackCount = 1, isBound = true } },
   [1] = { { itemID = 2770, stackCount = 2 } } }

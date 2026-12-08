@@ -442,6 +442,8 @@ local function sellFrame()
   end
 end
 
+function MA.sellShown() return sellFrame() ~= nil end
+
 -- Which house message to show: a new house to set, one that differs from yours, confirmed, assumed, or a hint.
 local function houseState()
   local d = gdb()
@@ -701,10 +703,11 @@ function MA.refresh()
   else
     ss:Hide()
   end
-  -- sell your bags (on the Sell tab)
+  -- sell your bags (on the Sell tab); the quick post window (MarginSellQueue.lua) takes over when it's on
   local bs = s.bags
   sectionButtons[bs] = nil
-  if sellFrame() then
+  MA.bags.current = nil
+  if sellFrame() and not (MarginSellQueue and MarginSellQueue.on()) then
     local list = MA.bagList()
     local cur = MA.currentBagItem()
     MA.bags.current = cur
@@ -1123,6 +1126,7 @@ function MA.redraw()
     if MarginUI then MarginUI.timed("auction house panel", MA.refresh) else MA.refresh() end
   end)
   if not ok then MA.lastError = err if MarginErrors then pcall(MarginErrors.note, err) end end
+  if MarginSellQueue and MarginSellQueue.refresh then pcall(MarginSellQueue.refresh) end   -- the quick post window
 end
 
 local ev = CreateFrame("Frame")

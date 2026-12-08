@@ -19,6 +19,7 @@ MarginGold.lua
 MarginRoute.lua
 MarginHouse.lua
 MarginAuction.lua
+MarginSellQueue.lua
 MarginShop.lua
 MarginUndercut.lua
 MarginMail.lua

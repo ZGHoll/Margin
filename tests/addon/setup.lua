@@ -73,6 +73,7 @@ WorldMapFrame = CreateFrame("Frame"); WorldMapFrame.GetCanvas = function() retur
 dofile(ADDON .. "MarginRoute.lua")
 dofile(ADDON .. "MarginHouse.lua")
 dofile(ADDON .. "MarginAuction.lua")
+dofile(ADDON .. "MarginSellQueue.lua")
 dofile(ADDON .. "MarginShop.lua")
 dofile(ADDON .. "MarginUndercut.lua")
 dofile(ADDON .. "MarginMail.lua")
