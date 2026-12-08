@@ -639,6 +639,18 @@ function SQ.post()
   local AH = C_AuctionHouse
   local loc = locFor(e)
   if not (AH and loc) then return false end
+  -- the slot must still hold this item: a bag moved since the list was made could put something else there,
+  -- which would then be posted at this item's price
+  local here
+  if C_Item and C_Item.GetItemID and not (C_Item.DoesItemExist and not C_Item.DoesItemExist(loc)) then
+    local ok, v = pcall(C_Item.GetItemID, loc)
+    if ok and type(v) == "number" then here = v end
+  end
+  if here and here ~= e.id then
+    if MarginAuction then MarginAuction.bagsChanged() end
+    SQ.refresh()
+    return false
+  end
   if C_Item and C_Item.DoesItemExist and not C_Item.DoesItemExist(loc) then
     if MarginAuction then MarginAuction.bagsChanged() end
     SQ.refresh()

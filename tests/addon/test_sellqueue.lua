@@ -7,6 +7,7 @@ BAGS = { [0] = { { itemID = 10620, stackCount = 20 }, { itemID = 2589, stackCoun
 C_Container = { GetContainerNumSlots = function(b) return #(BAGS[b] or {}) end,
   GetContainerItemInfo = function(b, sl) return (BAGS[b] or {})[sl] end }
 ItemLocation = { CreateFromBagAndSlot = function(_, b, sl) return { bag = b, slot = sl } end }
+C_Item.GetItemID = function() return nil end   -- the slot check is tested on its own below
 GT = 1000
 local posts, searches = {}, {}
 C_AuctionHouse = C_AuctionHouse or {}
@@ -99,6 +100,16 @@ do
   SQ.refresh()
   check("sell window matches the panel's size", scaled and math.abs(scaled - 1.2) < 0.001, scaled)
   W.SetScale, W.GetScale = nil, nil
+end
+-- the slot holds something else now (bags moved): nothing is posted
+do
+  local oldGet, oldExist = C_Item.GetItemID, C_Item.DoesItemExist
+  C_Item.GetItemID = function(loc) return loc and loc.bag and 99999 end
+  C_Item.DoesItemExist = function() return true end
+  local s0 = SQ.state().posting
+  local okPost = SQ.post()
+  check("slot holds another item: not posted", okPost == false and SQ.state().posting == s0)
+  C_Item.GetItemID, C_Item.DoesItemExist = oldGet, oldExist
 end
 -- leaving the auction house resets the visit
 fireAll("AUCTION_HOUSE_CLOSED")

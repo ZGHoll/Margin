@@ -72,6 +72,20 @@ function BQ.costFrom(id, need)
 end
 
 local function fresh(id) local e = est[id] return e and now() - e.at <= FRESH end
+-- How many one click buys: what you still need, or every one listed when there are fewer than that (asking for more
+-- than is listed gets no price back).
+function BQ.qtyFor(x)
+  local e = est[x.id]
+  if e and e.got and e.got > 0 and e.got < x.need then return e.got end
+  return x.need
+end
+-- A price well over the looked-up one: clicks in the first second after it shows are ignored, so a quick
+-- double-click (or a held key) can't buy at the higher price before you've seen it.
+local WARN_HOLD = 1.0
+local function jumped(p, x)
+  local e = est[x.id]
+  return e and p.total and e.got >= p.qty and e.total > 0 and p.total > e.total * (p.qty / math.max(1, e.got)) * JUMP
+end
 local function isCommodity(id)
   local MS = MSh()
   return MS and MS.isCommodity and MS.isCommodity(id)
@@ -114,9 +128,10 @@ function BQ.ask(x)
   local MS, AH = MSh(), C_AuctionHouse
   if not (MS and AH and AH.StartCommoditiesPurchase) then return false end
   if MS.pending and AH.CancelCommoditiesPurchase then pcall(AH.CancelCommoditiesPurchase) end
-  local p = { id = x.id, qty = x.need, state = "asking", at = now(), askedAt = now() }
+  local n = BQ.qtyFor(x)
+  local p = { id = x.id, qty = n, state = "asking", at = now(), askedAt = now() }
   MS.pending = p
-  local ok = pcall(AH.StartCommoditiesPurchase, x.id, x.need)
+  local ok = pcall(AH.StartCommoditiesPurchase, x.id, n)
   if not ok then MS.pending = nil note = "Couldn't ask for a price. Right-click it to skip." end
   BQ.refresh()
   return ok
@@ -129,7 +144,13 @@ function BQ.click()
   if not (MS and x) then return end
   local p = MS.pending
   if p and p.id == x.id then
-    if p.state == "ready" then MS.confirm() BQ.refresh() return end
+    if p.state == "ready" then
+      if jumped(p, x) then
+        p.warnAt = p.warnAt or now()
+        if now() - p.warnAt < WARN_HOLD then return end
+      end
+      MS.confirm() BQ.refresh() return
+    end
     if p.state == "click" then BQ.ask(x) return end
     return   -- asking or buying: wait
   end
@@ -212,13 +233,15 @@ function BQ.refresh()
   elseif p and p.id == x.id and p.state == "ready" then
     ready = true
     local e = est[x.id]
-    if e and p.total and e.got >= x.need and p.total > e.total * JUMP then
+    if jumped(p, x) then
       warn = true
-      setT(f.info.text, "|cffff9040Price went up " .. math.floor((p.total / e.total - 1) * 100 + 0.5) .. "% since it was checked|r")
+      p.warnAt = p.warnAt or now()
+      local was = e.total * (p.qty / math.max(1, e.got))
+      setT(f.info.text, "|cffff9040Price went up " .. math.floor((p.total / was - 1) * 100 + 0.5) .. "% since it was checked|r")
     else
-      setT(f.info.text, "Exact total for " .. x.need .. ": " .. coins(p.total or 0))
+      setT(f.info.text, "Exact total for " .. (p.qty or x.need) .. ": " .. coins(p.total or 0))
     end
-    setT(b.text, "Confirm " .. plain(p.total or 0))
+    setT(b.text, (warn and "Confirm anyway " or "Confirm ") .. plain(p.total or 0))
   elseif p and p.id == x.id and p.state == "click" then
     ready = true
     setT(f.info.text, "No price came back. Ask again.")
@@ -227,7 +250,7 @@ function BQ.refresh()
     setT(f.info.text, "Getting the exact price...")
     setT(b.text, "Checking...")
   elseif p and p.id == x.id and p.state == "buying" then
-    setT(f.info.text, "Buying " .. x.need .. " " .. UIx.itemName(x.id) .. "...")
+    setT(f.info.text, "Buying " .. (p.qty or x.need) .. " " .. UIx.itemName(x.id) .. "...")
     setT(b.text, "Buying...")
   elseif isCommodity(x.id) == false then
     ready = true
@@ -243,7 +266,7 @@ function BQ.refresh()
       if e.got < x.need then line = line .. " \194\183 |cffff9040only " .. e.got .. " listed|r" end
     end
     setT(f.info.text, note or line)
-    setT(b.text, "Buy " .. x.need .. (e and (" for ~" .. plain(e.total)) or ""))
+    setT(b.text, "Buy " .. BQ.qtyFor(x) .. (e and (" for ~" .. plain(e.total)) or ""))
   end
   b.ready = ready
   b:look(ready)

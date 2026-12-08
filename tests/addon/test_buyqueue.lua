@@ -54,6 +54,22 @@ W.button.scripts.OnClick(W.button)
 fireAll("COMMODITY_PRICE_UPDATED", 100, 600)
 BQ.refresh()
 check("price jump: says so", tostring(W.info.text.text):find("went up", 1, true) ~= nil, W.info.text.text)
+check("price jump: button says Confirm anyway", W.button.text.text:find("Confirm anyway", 1, true) ~= nil, W.button.text.text)
+confirmed = nil
+W.button.scripts.OnClick(W.button)
+check("price jump: a click right away doesn't buy", confirmed == nil, confirmed)
+GT = GT + 1.2
+W.button.scripts.OnClick(W.button)
+check("price jump: a click after a second buys", confirmed == "2592x6", confirmed)
+MS.pending = nil
+-- fewer listed than you need: buys what's there (asking for more gets no price)
+LISTINGS[2592] = { { unitPrice = 60, quantity = 4 } }
+fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 2592)
+BQ.refresh()
+check("only 4 listed: Buy 4", W.button.text.text:find("^Buy 4") ~= nil, W.button.text.text)
+started = nil
+W.button.scripts.OnClick(W.button)
+check("asks for the 4 listed", started == "2592x4", started)
 -- an ask that goes unanswered turns into Get price
 MS.cancel()
 W.button.scripts.OnClick(W.button)
