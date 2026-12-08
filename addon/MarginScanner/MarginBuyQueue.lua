@@ -192,7 +192,10 @@ function BQ.shouldShow()
   local A = AuctionHouseFrame
   if not (A and A.IsShown and A:IsShown()) then return false end
   local MS = MSh()
-  return (MS and MS.list()) and true or false
+  if not (MS and MS.list()) then return false end
+  local MA = MarginAuction
+  if MA and MA.closedVisit then return false end
+  return not (MA and MA.tab) or MA.tab() == "buy"   -- the Buy tab of the auction house window (8 Dec)
 end
 
 function BQ.refresh()
@@ -202,7 +205,7 @@ function BQ.refresh()
     if win and win:IsShown() then win:Hide() end
     return
   end
-  win = win or UIx.build({ name = "MarginToolsBuyQueue", title = "BUY YOUR LIST", key = "buyQueue",
+  win = win or UIx.build({ name = "MarginToolsBuyQueue", title = "MARGIN", ahTab = "buy", key = "buyQueue",
     hint = "Right-click: skip \194\183 Shift+right-click: remove",
     button = "MarginToolsBuyButton", click = BQ.click, rowClick = rowClick, rowEnter = rowEnter,
     tick = function() BQ.tick() end, refresh = function() BQ.refresh() end,

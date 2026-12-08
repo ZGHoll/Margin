@@ -386,6 +386,56 @@ function UI.place(f, key)
   end)
 end
 
+-- The auction house window's tabs (8 Dec): the Margin panel (Auctions), Sell your bags and Buy your list are one
+-- window at the panel's spot, one showing at a time. Each part carries the same three pills after its title;
+-- MarginAuction decides which part shows (MA.tab) and keeps the labels current (UI.ahTabsUpdate).
+local AH_TABS = { { "sell", "Sell" }, { "buy", "Buy" }, { "auctions", "Auctions" } }
+function UI.ahTabs(f, which, anchor)
+  f.ahTabs = {}
+  local prev
+  for _, d in ipairs(AH_TABS) do
+    local b = CreateFrame("Button", nil, f)
+    b:SetHeight(15)
+    b.key, b.active = d[1], d[1] == which
+    b.fill, b.edge = UI.pill(b, b.active)
+    b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    UI.buttonFont(b.label, 9)
+    b.label:SetPoint("CENTER", 0, 0)
+    b.label:SetText(d[2])
+    b.label:SetTextColor(UI.rgb(b.active and "onGold" or "goldHi", 1))
+    UI.fit(b, b.label, 12, 30)
+    b:SetScript("OnClick", function() if MarginAuction and MarginAuction.pickTab then MarginAuction.pickTab(d[1]) end end)
+    f.ahTabs[d[1]] = b
+    f.ahTabs[#f.ahTabs + 1] = b
+    prev = b
+  end
+  UI.ahTabsUpdate(f, anchor)
+end
+-- Labels and which pills show (a tab whose part is off or empty is left out); laid out after the title.
+function UI.ahTabsUpdate(f, anchor)
+  if not f.ahTabs then return end
+  local MA = MarginAuction
+  local prev
+  -- just one tab to show (only Auctions): no tabs at all
+  local count = 0
+  for _, d in ipairs(AH_TABS) do if not (MA and MA.tabInfo) or MA.tabInfo(d[1]) then count = count + 1 end end
+  for _, d in ipairs(AH_TABS) do
+    local b = f.ahTabs[d[1]]
+    local show, label = true, d[2]
+    if MA and MA.tabInfo then show, label = MA.tabInfo(d[1]) end
+    if count < 2 then show = false end
+    if show then
+      if b.label:GetText() ~= label then b.label:SetText(label) UI.fit(b, b.label, 12, 30) end
+      b:ClearAllPoints()
+      if prev then b:SetPoint("LEFT", prev, "RIGHT", 3, 0) else b:SetPoint("LEFT", anchor or f.title, "RIGHT", 8, 0) end
+      b:Show()
+      prev = b
+    else
+      b:Hide()
+    end
+  end
+end
+
 -- Saves where a window is now (the GOLD window's tabs move a half into the other's spot).
 function UI.savePlace(f, key)
   local d = gdb()

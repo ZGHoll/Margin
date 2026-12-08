@@ -229,12 +229,14 @@ local function place(f)
     local v = a and b and b > 0 and a / b
     if v and v > 0 and math.abs((tonumber((f:GetScale())) or 1) - v) > 0.001 then f:SetScale(v) end
   end
-  local below = rawget(f, "below") and f.below() or (MA and MA.columnBottom and MA.columnBottom())
-  local target = below or AuctionHouseFrame or UIParent
+  -- the panel's spot: Sell, Buy and Auctions are tabs of one window there (8 Dec), so each sits exactly where the
+  -- panel is (the panel can be hidden: it still has its place)
+  local spot = _G.MarginToolsAuctionStrip
+  local target = spot or AuctionHouseFrame or UIParent
   if f.anchoredTo == target then return end
   f.anchoredTo = target
   f:ClearAllPoints()
-  if below then f:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -6)
+  if spot then f:SetPoint("TOPLEFT", spot, "TOPLEFT", 0, 0)
   elseif AuctionHouseFrame then f:SetPoint("TOPLEFT", AuctionHouseFrame, "TOPRIGHT", 6, 0)
   else f:SetPoint("CENTER") end
   local w = MA and MA.panelWidth and MA.panelWidth()
@@ -307,6 +309,16 @@ local function build(o)
   if MarginUI.titleBand then MarginUI.titleBand(f, f.title) else f.title:SetPoint("TOPLEFT", PAD, -6) end
   f.left = fs(f, 10)
   f.left:SetPoint("TOPRIGHT", -PAD, -7)
+  if o.ahTab then   -- a tab of the auction house window (8 Dec): Sell · Buy · Auctions, and an x for this visit
+    f.ahTab = o.ahTab
+    if MarginUI.ahTabs then MarginUI.ahTabs(f, o.ahTab) end
+    f.left:Hide()   -- its count is in the tab's label
+    f.close = MarginUI.close(f, function()
+      if MarginAuction then MarginAuction.closedVisit = true MarginAuction.redraw() end
+    end)
+    if f.close then f.close:ClearAllPoints() f.close:SetPoint("TOPRIGHT", -4, -3) end
+    f.left:SetPoint("TOPRIGHT", -PAD - 16, -7)
+  end
   if o.close then
     if MarginUI.escapable then MarginUI.escapable(f) end   -- a window with an x closes with Esc too (cooldowns, disenchant)
     f.close = MarginUI.close(f, function() f:Hide() end)
@@ -547,6 +559,11 @@ end
 -- Rows, top-down under the button (q[1] first, outlined as NEXT; a plain list runs bottom-up); value(x) is the amount on the right, count(x) on the icon.
 -- Sets the window's height to fit. Returns how many show.
 local function drawRows(f, q, count, value)
+  -- the tab labels (Sell 5 · Buy 2 · Auctions), at most twice a second
+  if rawget(f, "ahTabs") and MarginUI.ahTabsUpdate then
+    local t = GetTime and GetTime() or 0
+    if t - (rawget(f, "tabsAt") or -1) >= 0.5 then f.tabsAt = t MarginUI.ahTabsUpdate(f) end
+  end
   local rowsMax = f.maxRows or ROWS
   local n = math.min(#q, rowsMax)
   for i = 1, MAX_ROWS do
@@ -607,7 +624,10 @@ SQ.ui = { build = build, place = place, drawRows = drawRows, progress = progress
 function SQ.shouldShow()
   if not SQ.on() then return false end
   local A = AuctionHouseFrame
-  return (A and A.IsShown and A:IsShown()) and true or false
+  if not (A and A.IsShown and A:IsShown()) then return false end
+  local MA = MarginAuction
+  if MA and MA.closedVisit then return false end
+  return not (MA and MA.tab) or MA.tab() == "sell"   -- the Sell tab of the auction house window (8 Dec)
 end
 
 local lastKey
@@ -621,13 +641,10 @@ function SQ.refresh()
     if win and win:IsShown() then win:Hide() end
     return
   end
-  win = win or build({ name = "MarginToolsSellQueue", title = "SELL YOUR BAGS", key = "sellQueue",
+  win = win or build({ name = "MarginToolsSellQueue", title = "MARGIN", ahTab = "sell", key = "sellQueue",
     hint = "Right-click: skip \194\183 Shift+right-click: never",
     button = "MarginToolsPostButton", click = function() SQ.post() end, rowClick = rowClick, rowEnter = rowEnter,
-    tick = function() SQ.tick() end, refresh = function() SQ.refresh() end,
-    -- under the buy window when that's showing (MarginBuyQueue.lua), else under the Margin panel
-    below = function() local bw = MarginBuyQueue and MarginBuyQueue.window and MarginBuyQueue.window()
-      if bw and bw:IsShown() then return bw end end })
+    tick = function() SQ.tick() end, refresh = function() SQ.refresh() end })
   local f = win
   place(f)
   local e = q[1]

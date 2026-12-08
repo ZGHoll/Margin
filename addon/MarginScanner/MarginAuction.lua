@@ -169,6 +169,7 @@ local function buildStrip()
   bg:SetColorTexture(MarginUI.rgb("navy2", 0.97))
   if MarginUI and MarginUI.roundTexture(edge, 6, MarginUI.rgb("line", 1)) then MarginUI.roundTexture(bg, 6, MarginUI.rgb("navy2", 0.97)) end
   local icon = s:CreateTexture(nil, "ARTWORK")
+  s.icon = icon
   icon:SetTexture(MEDIA .. "Icon")
   icon:SetSize(24, 24)
   icon:SetPoint("TOPLEFT", PAD - 2, -8)
@@ -181,6 +182,7 @@ local function buildStrip()
   s.close = MarginUI.close(s, function() MA.closedVisit = true s:Hide() end)
   if s.close then s.close:ClearAllPoints() s.close:SetPoint("RIGHT", s, "TOPRIGHT", -PAD + 2, -20) end
   -- 1.7.21: once your house is recognised it's a small tag here instead of a whole section
+  if MarginUI.ahTabs then MarginUI.ahTabs(s, "auctions") end   -- Sell · Buy · Auctions (8 Dec)
   s.houseTag = s:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   s.houseTag:SetPoint("RIGHT", s.close or s, s.close and "LEFT" or "TOPRIGHT", -8, 0)
   s.houseTag:SetPoint("LEFT", s.title, "RIGHT", 10, 0)   -- between the title and the x: a long name is cut short
@@ -379,10 +381,12 @@ local function layout(s)
     for _, b in ipairs(sectionButtons[sct] or {}) do sig[#sig + 1] = b.text:GetText() or "" end
     if sct == s.bags then sig[#sig + 1] = s.bagUnhide:IsShown() and (s.bagUnhide.text:GetText() or "") or "" end
   end
+  sig[#sig + 1] = tostring(s.tabbedLook) .. (s.houseTag:GetText() or "")
   sig = table.concat(sig, "|")
   if sig == lastLayout then return end
   lastLayout = sig
-  local y = 40
+  -- tabbed (8 Dec): your house sits on its own line under the title bar
+  local y = 40 + ((s.tabbedLook and (s.houseTag:GetText() or "") ~= "") and 18 or 0)
   for _, sct in ipairs({ s.house, s.shop, s.sell, s.bags, s.under, s.page }) do
     if sct:IsShown() then
       local h = 7 + sct.label:GetStringHeight() + 10 + sct.body:GetStringHeight() + 10 + (sct == s.shop and shopH or 0)
@@ -447,6 +451,65 @@ local function sellFrame()
 end
 
 function MA.sellShown() return sellFrame() ~= nil end
+
+-- ---------------------------------------------------------------- one window, three tabs (8 Dec)
+-- Sell (Sell your bags), Buy (Buy your list) and Auctions (this panel: your house, listings, undercuts, the price
+-- helper, the paste box) are one window at the panel's spot. It opens on the tab that fits; a tab you pick stays
+-- for the rest of the visit. With both quick windows off, the panel is as before (no tabs).
+local picked = nil   -- the tab you clicked this visit
+local function sellReady()
+  local SQ = MarginSellQueue
+  if not (SQ and SQ.on and SQ.on()) then return false end
+  local st = SQ.state and SQ.state() or {}
+  return (#(SQ.queue() or {}) > 0) or (st.total or 0) > 0 or st.posting ~= nil
+end
+local function buyReady()
+  local BQ, MS = MarginBuyQueue, MarginShop
+  return (BQ and BQ.on and BQ.on() and MS and MS.list and MS.list()) and true or false
+end
+function MA.tabbed()
+  local SQ, BQ = MarginSellQueue, MarginBuyQueue
+  return (SQ and SQ.on and SQ.on()) or (BQ and BQ.on and BQ.on()) or false
+end
+function MA.tabInfo(key)
+  if key == "sell" then
+    local SQ = MarginSellQueue
+    if not sellReady() then return false end   -- nothing worth posting: no Sell tab
+    local n = #(SQ.queue() or {})
+    return true, n > 0 and ("Sell " .. n) or "Sell"
+  elseif key == "buy" then
+    if not buyReady() then return false end
+    local n = #(MarginBuyQueue.queue() or {})
+    return true, n > 0 and ("Buy " .. n) or "Buy"
+  end
+  local MU = MarginUndercut
+  local _, under = 0, 0
+  if MU and MU.counts then local ok, a, b = pcall(MU.counts) if ok then _, under = a, b end end
+  return true, (tonumber(under) or 0) > 0 and "|cffff9040Auctions|r" or "Auctions"
+end
+local function autoTab()
+  local state = nil
+  local d = gdb()
+  local found = MarginHouse and MarginHouse.detected
+  if found and d and d.house ~= found then state = "house" end
+  -- a house to set, or an item put in Blizzard's own sell box: the panel (its price helper)
+  if state or (MA.sellItemNow and MA.sellItemNow()) then return "auctions" end
+  if sellReady() then return "sell" end
+  if buyReady() then return "buy" end
+  return "auctions"
+end
+function MA.tab()
+  if not MA.tabbed() then return "auctions" end
+  if picked == "sell" and sellReady() then return "sell" end
+  if picked == "buy" and buyReady() then return "buy" end
+  if picked == "auctions" then return "auctions" end
+  return autoTab()
+end
+function MA.pickTab(key)
+  picked = key
+  MA.redraw()
+end
+function MA.resetTab() picked = nil end
 -- The column beside the auction house (this panel, then the paste window under it): the quick post window
 -- (MarginSellQueue.lua) sits under it, the same width.
 function MA.panelWidth() return PANEL_W end
@@ -483,6 +546,8 @@ local function sellInfo()
   return itemID, (each > 0) and each or nil, math.max(qty or 1, 1), name
 end
 
+function MA.sellItemNow() return sellInfo() ~= nil end
+
 local function dealsOnPage()
   local n = 0
   for row, t in pairs(tags) do
@@ -495,6 +560,32 @@ function MA.refresh()
   local s = strip
   if not s then return end
   if not on() or MA.closedVisit or not (AuctionHouseFrame and AuctionHouseFrame:IsShown()) then s:Hide() return end
+  -- one window, three tabs: this panel is the Auctions tab
+  local tabbed = MA.tabbed()
+  if s.tabbedLook ~= tabbed then   -- tabbed: the same title bar as Sell and Buy (no icon, smaller title, house below)
+    s.tabbedLook = tabbed
+    s.title:SetText(tabbed and "MARGIN" or "MARGIN TOOLS")
+    if MARGIN_TITLE_FONT then s.title:SetFont(MARGIN_TITLE_FONT, tabbed and 11 or 13, "") end
+    s.title:ClearAllPoints()
+    if tabbed then s.icon:Hide() s.title:SetPoint("TOPLEFT", PAD - 2, -14) s.title:SetTextColor(MarginUI.rgb("gold"))
+    else s.icon:Show() s.title:SetPoint("LEFT", s.icon, "RIGHT", 8, 0) s.title:SetTextColor(MarginUI.rgb("goldHi")) end
+    s.houseTag:ClearAllPoints()
+    if tabbed then
+      s.houseTag:SetPoint("TOPLEFT", PAD, -38)
+      s.houseTag:SetPoint("RIGHT", s, "RIGHT", -PAD, 0)
+      s.houseTag:SetJustifyH("LEFT")
+    else
+      s.houseTag:SetPoint("RIGHT", s.close or s, s.close and "LEFT" or "TOPRIGHT", -8, 0)
+      s.houseTag:SetPoint("LEFT", s.title, "RIGHT", 10, 0)
+      s.houseTag:SetJustifyH("RIGHT")
+    end
+    lastLayout = nil
+  end
+  if s.ahTabs then
+    for _, b in ipairs(s.ahTabs) do b:SetShown(tabbed) end
+    if tabbed and MarginUI.ahTabsUpdate then MarginUI.ahTabsUpdate(s) end
+  end
+  if tabbed and MA.tab() ~= "auctions" then s:Hide() return end
   if MarginHouse and not MarginHouse.detected and MarginHouse.check then MarginHouse.check() end
   local state, house = houseState()
   if state == "set" then
@@ -968,8 +1059,8 @@ for _, e in ipairs({ "AUCTION_HOUSE_AUCTION_CREATED", "AUCTION_HOUSE_CLOSED", "A
 end
 bagEv:SetScript("OnEvent", function(_, event)
   bagsDirty = true
-  if event == "AUCTION_HOUSE_CLOSED" then bags.skipped, bags.posted, MA.closedVisit = {}, {}, nil return end
-  if event == "AUCTION_HOUSE_SHOW" then MA.closedVisit = nil return end
+  if event == "AUCTION_HOUSE_CLOSED" then bags.skipped, bags.posted, MA.closedVisit = {}, {}, nil picked = nil return end
+  if event == "AUCTION_HOUSE_SHOW" then MA.closedVisit = nil picked = nil return end
   if event == "AUCTION_HOUSE_AUCTION_CREATED" then
     local c = bags.current
     if c then bags.posted[c.id] = true end
