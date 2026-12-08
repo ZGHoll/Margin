@@ -882,6 +882,7 @@ end
 
 function MT.show()
   setup()
+  if MarginUI and MarginUI.used then MarginUI.used("gold") end
   window = window or buildWindow()
   window:Show()
   if db.current then db.current.seen = true end   -- its end gets a line in chat (endSession)
@@ -1164,6 +1165,7 @@ finishRun = function(reason)
   r.value = runValue(r)
   r.house = db.house or "avg"
   table.insert(db.runs, r)
+  if MarginUI and MarginUI.used then MarginUI.used("dungeon") end
   while #db.runs > RUNS_KEPT do table.remove(db.runs, 1) end
   pcall(MT.refreshRuns)   -- the Runs tab, if it's open
   local ok, line = pcall(function() return MarginRun and MarginRun.summary(r) end)
@@ -1357,6 +1359,7 @@ function MT.refreshRuns()
 end
 function MT.showRuns()
   setup()
+  if MarginUI and MarginUI.used then MarginUI.used("runs") end
   runsWin = runsWin or buildRunsWindow()
   runsWin:Show()
   runsWin:Raise()

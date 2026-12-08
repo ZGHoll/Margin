@@ -51,6 +51,7 @@ end
 
 -- Adds a pasted code to the list. Returns the number of materials added, or nil if the code isn't a Margin list.
 function MS.add(text)
+  if MarginUI and MarginUI.used then MarginUI.used("list") end
   return MS.addTable(MS.parse(text))
 end
 
@@ -412,6 +413,7 @@ function MS.nextToBuy()
 end
 
 function MS.confirm()
+  if MarginUI and MarginUI.used then MarginUI.used("buy") end
   local p, AH = MS.pending, C_AuctionHouse
   if not (p and p.state == "ready" and AH and AH.ConfirmCommoditiesPurchase) then return end
   p.state = "buying"

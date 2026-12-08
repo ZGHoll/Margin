@@ -243,7 +243,7 @@
     code = String(code || "").replace(/[\r\n\t]+/g, "").trim();   // keep spaces: "First Aid"
     var m = /^MARGINUP1;(.*)$/i.exec(code);
     if (!m) return null;
-    var nodes = [], house = null, skills = null, errors = [], legs = [], dex = [], myClass = null;
+    var nodes = [], house = null, skills = null, errors = [], legs = [], dex = [], myClass = null, usage = null;
     m[1].split(";").forEach(function (part) {
       var kv = /^([a-z]+)=(.*)$/i.exec(part);
       if (kv && kv[1].toLowerCase() === "n") {
@@ -273,6 +273,8 @@
           if (dm && dex.length < 400) dex.push(dm);
         });
       }
+      // u=ah:12,gold:5: what Margin Tools was used for this week (counts only; Margin Tools 1.7.23+)
+      if (kv && kv[1].toLowerCase() === "u" && /^[a-z]{2,12}:\d{1,5}(,[a-z]{2,12}:\d{1,5}){0,40}$/.test(kv[2])) usage = kv[2];
       // k=MAGE: your class (shown as the coloured initial in the site's header; stays on this device)
       if (kv && kv[1].toLowerCase() === "k" && /^[A-Z]{4,12}$/.test(kv[2])) myClass = kv[2];
       // p=Tailoring:175,Enchanting:120: your crafting professions and skill levels
@@ -283,9 +285,10 @@
         });
       }
     });
-    if (!nodes.length && !house && !skills && !errors.length && !legs.length && !dex.length) return null;
-    var send = nodes.length || errors.length || legs.length || dex.length;
-    return { count: nodes.length, errors: errors.length, legs: legs.length, dex: dex.length, house: house, skills: skills, myClass: myClass, text: !send ? null : "MarginScannerDB = {\n[\"fromCode\"] = 1,\n" +
+    if (!nodes.length && !house && !skills && !errors.length && !legs.length && !dex.length && !usage) return null;
+    var send = nodes.length || errors.length || legs.length || dex.length || usage;
+    return { count: nodes.length, errors: errors.length, legs: legs.length, dex: dex.length, usage: usage, house: house, skills: skills, myClass: myClass, text: !send ? null : "MarginScannerDB = {\n[\"fromCode\"] = 1,\n" +
+      (usage ? "[\"usage\"] = \"" + usage + "\",\n" : "") +
       (dex.length ? "[\"disenchant\"] = {\n" + dex.map(function (m) { return "[\"d:" + m[1] + "\"] = \"" + m[2] + ";" + m[3] + "\",\n"; }).join("") + "},\n" : "") +
       (errors.length ? "[\"errors\"] = {\n" + errors.map(function (e) { return "\"" + e + "\",\n"; }).join("") + "},\n" : "") +
       "[\"gold\"] = {\n" +

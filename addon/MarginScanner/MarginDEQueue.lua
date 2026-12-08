@@ -254,6 +254,7 @@ end
 -- and goes up with your uploads; it tells us each one too (noteResult) for this session's totals.
 Q.session = { n = 0, value = 0, mats = {} }
 function Q.noteResult(itemId, mats)
+  if MarginUI and MarginUI.used then MarginUI.used("de") end
   local worth = 0
   for mid, n in pairs(mats or {}) do
     mid = tonumber(mid)

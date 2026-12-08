@@ -436,6 +436,33 @@ function UI.ahTabsUpdate(f, anchor)
   end
 end
 
+-- What you use, counted for the week (8 Dec): which windows and features, how many times. Only counts, no names.
+-- It goes in uploads (the upload code's u=, the file's ["usage"]) when "Share with Margin" is on, so Margin can see
+-- what players really use before trimming anything. Kept: this week only (it starts over each week).
+local function weekKey() return date and date("%Y-%W") or "?" end
+function UI.used(key)
+  local d = gdb()
+  if not (d and key) then return end
+  local wk = weekKey()
+  local u = type(d.useTally) == "table" and d.useTally or nil
+  if not u or u.week ~= wk then u = { week = wk, n = {} } d.useTally = u end
+  u.n[key] = math.min((u.n[key] or 0) + 1, 99999)
+end
+-- "ah:12,gold:5,..." for this week, or nil (nothing used, or sharing is off)
+function UI.usageLine()
+  local d = gdb()
+  if not d or d.nodeLog == false or d.recordClass == false then return nil end   -- "Share with Margin" off
+  local u = type(d.useTally) == "table" and d.useTally or nil
+  if not u or u.week ~= weekKey() or type(u.n) ~= "table" then return nil end
+  local parts = {}
+  for k, v in pairs(u.n) do
+    if type(k) == "string" and k:match("^[a-z]+$") and tonumber(v) then parts[#parts + 1] = k .. ":" .. math.floor(v) end
+  end
+  if #parts == 0 then return nil end
+  table.sort(parts)
+  return table.concat(parts, ",")
+end
+
 -- Saves where a window is now (the GOLD window's tabs move a half into the other's spot).
 function UI.savePlace(f, key)
   local d = gdb()

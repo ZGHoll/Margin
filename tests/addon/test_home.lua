@@ -166,4 +166,20 @@ do
   check("old ledger pick: Cooldowns takes its place", MarginHome.tileOn("cds") and not MarginHome.tileOn("ledger"))
   check("no ledger tile is built", MarginHome.tiles().ledger == nil)
 end
+-- what you use, counted for the week (counts only), in the upload code when "Share with Margin" is on
+do
+  local d = MarginScannerDB.gold
+  d.useTally = nil
+  MarginUI.used("ah") MarginUI.used("ah") MarginUI.used("gold")
+  check("usage line: counts per feature", MarginUI.usageLine() == "ah:2,gold:1", MarginUI.usageLine())
+  d.nodeLog = false
+  check("sharing off: nothing", MarginUI.usageLine() == nil)
+  d.nodeLog = nil
+  d.useTally.week = "2000-01"
+  check("a new week starts over", MarginUI.usageLine() == nil)
+  MarginUI.used("de")
+  check("then counts again", MarginUI.usageLine() == "de:1", MarginUI.usageLine())
+  fireAll("PLAYER_LOGOUT")
+  check("saved in the file for a file upload", MarginScannerDB.usage == "de:1", MarginScannerDB.usage)
+end
 done()

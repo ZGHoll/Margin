@@ -298,6 +298,7 @@ function CD.toggle()
     close = true, noButton = true, noProgress = true, noResize = true, strata = "MEDIUM",
     rowClick = function() end, rowEnter = function() end, tick = function() end, refresh = function() CD.refreshWindow() end })
   if win:IsShown() then win:Hide() return end
+  if MarginUI and MarginUI.used then MarginUI.used("cd") end
   UIx.place(win)
   pcall(CD.scan)
   CD.refreshWindow()

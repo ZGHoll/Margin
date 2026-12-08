@@ -270,6 +270,7 @@ end
 LG.on = function() return on() end
 function LG.prebuild() win = win or build() win:Hide() end
 function LG.show()
+  if MarginUI and MarginUI.used then MarginUI.used("week") end
   win = win or build()
   LG.refresh() win:Show() win:Raise()
 end

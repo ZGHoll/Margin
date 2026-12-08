@@ -842,8 +842,14 @@ def parse_scan_text(text):
             legs[key] = [int(slow), int(ok)]
             if len(legs) >= 300:
                 break
+    # What Margin Tools was used for this week (Margin Tools 1.7.23, ["usage"] = "ah:12,gold:5"): counts only.
+    usage = {}
+    m = re.search(r'\["usage"\]\s*=\s*"([a-z]{2,12}:\d{1,5}(?:,[a-z]{2,12}:\d{1,5}){0,40})"', text)
+    if m:
+        for k, v in re.findall(r"([a-z]{2,12}):(\d{1,5})", m.group(1)):
+            usage[k] = int(v)
     return {"items": items, "skills": skills, "ah_seen": seen, "nodes": nodes, "de": de, "runs": parse_runs(text),
-            "errors": errors, "legs": legs}
+            "errors": errors, "legs": legs, "usage": usage}
 
 
 def parse_runs(text):
@@ -913,6 +919,42 @@ def build_error_report(scans, updated):
         return
     save_json(ERRORS_FILE, {"updated": updated, "errors": report})
     print(f"Addon error reports: {len(report)} different errors from {len(latest)} players.")
+
+
+USAGE_FILE = CACHE_DIR / "addon_usage.json"   # kept beside addon_errors.json on the "addon-errors" branch
+
+
+def build_usage_report(scans, updated):
+    """What players use Margin Tools for (counts their uploads carried, Margin Tools 1.7.23+), by week, into
+    cache/addon_usage.json: {"updated", "weeks": {"YYYY-WW": {"players", "features": {name: {"uses", "players"}}}}}.
+    Each player counts once a week (their newest upload that week); no names or IDs are kept. Last 8 weeks."""
+    latest = {}
+    for scan in scans:
+        if not scan.get("usage"):
+            continue
+        who = scan.get("who") or scan.get("key")
+        m = re.search(r"(\d{10,14})", str(scan.get("key", "")))   # scan:<milliseconds>-<hash>
+        stamp = int(m.group(1)) / 1000 if m else time.time()
+        week = datetime.fromtimestamp(stamp, timezone.utc).strftime("%Y-%W")
+        k = (who, week)
+        if k not in latest or scan.get("key", "") > latest[k].get("key", ""):
+            latest[k] = scan
+    weeks = {}
+    for (who, week), scan in latest.items():
+        w = weeks.setdefault(week, {"players": 0, "features": {}})
+        w["players"] += 1
+        for name, n in (scan.get("usage") or {}).items():
+            f = w["features"].setdefault(name, {"uses": 0, "players": 0})
+            f["uses"] += int(n)
+            f["players"] += 1
+    for w in weeks.values():
+        w["features"] = dict(sorted(w["features"].items(), key=lambda kv: (-kv[1]["players"], -kv[1]["uses"])))
+    weeks = dict(sorted(weeks.items(), reverse=True)[:8])
+    old = load_json(USAGE_FILE, {}) or {}
+    if weeks == old.get("weeks"):
+        return
+    save_json(USAGE_FILE, {"updated": updated, "weeks": weeks})
+    print(f"Addon usage: {sum(w['players'] for w in weeks.values())} player-weeks over {len(weeks)} weeks.")
 
 
 # Real clear times from players' recorded runs (filled by build_verified, used by build_dungeons): a dungeon with
@@ -3200,6 +3242,10 @@ def main():
         build_error_report(UPLOADED["scans"], data["updated"])
     except Exception as err:  # error reports are an extra
         print(f"WARNING: addon error reports skipped: {err}", file=sys.stderr)
+    try:
+        build_usage_report(UPLOADED["scans"], data["updated"])
+    except Exception as err:  # usage counts are an extra
+        print(f"WARNING: addon usage skipped: {err}", file=sys.stderr)
     global ADDON_LISTINGS, ADDON_VENDOR
     ADDON_LISTINGS = listings
     ADDON_VENDOR = {int(k): max(1, round(v * COPPER_PER_GOLD)) for k, v in vendor.items() if v and v > 0}   # copper each

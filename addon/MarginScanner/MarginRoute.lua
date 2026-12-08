@@ -865,6 +865,7 @@ end
 MR.pointCount = pointCount
 
 function MR.start(r, quiet)
+  if MarginUI and MarginUI.used then MarginUI.used("route") end
   route = unpackRoute(r)
   ticker:Show()
   recent = {}

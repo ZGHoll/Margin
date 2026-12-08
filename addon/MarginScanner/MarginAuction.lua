@@ -1060,7 +1060,7 @@ end
 bagEv:SetScript("OnEvent", function(_, event)
   bagsDirty = true
   if event == "AUCTION_HOUSE_CLOSED" then bags.skipped, bags.posted, MA.closedVisit = {}, {}, nil picked = nil return end
-  if event == "AUCTION_HOUSE_SHOW" then MA.closedVisit = nil picked = nil return end
+  if event == "AUCTION_HOUSE_SHOW" then MA.closedVisit = nil picked = nil if MarginUI and MarginUI.used then MarginUI.used("ah") end return end
   if event == "AUCTION_HOUSE_AUCTION_CREATED" then
     local c = bags.current
     if c then bags.posted[c.id] = true end

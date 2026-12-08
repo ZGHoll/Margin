@@ -59,23 +59,30 @@ jobs:
 
       # Quiet error reports: Margin Tools errors from players' uploads (no names), kept as addon_errors.json on the
       # separate "addon-errors" branch whenever they change. Last step, so switching branches can't touch the site.
-      - name: Keep addon error reports (addon-errors branch)
-        if: ${{ hashFiles('cache/addon_errors.json') != '' }}
+      # Also what players use Margin Tools for (addon_usage.json: counts per week, no names), the same way.
+      - name: Keep addon error reports and usage (addon-errors branch)
+        if: ${{ hashFiles('cache/addon_errors.json') != '' || hashFiles('cache/addon_usage.json') != '' }}
         continue-on-error: true
         run: |
-          cp cache/addon_errors.json /tmp/addon_errors.json
+          mkdir -p /tmp/reports
+          for f in addon_errors.json addon_usage.json; do [ -f "cache/$f" ] && cp "cache/$f" "/tmp/reports/$f"; done
           if git fetch -q origin addon-errors 2>/dev/null; then
-            if git show FETCH_HEAD:addon_errors.json 2>/dev/null | cmp -s - /tmp/addon_errors.json; then echo "No new error reports."; exit 0; fi
+            same=1
+            for f in /tmp/reports/*.json; do
+              n=$(basename "$f")
+              git show "FETCH_HEAD:$n" 2>/dev/null | cmp -s - "$f" || same=0
+            done
+            if [ "$same" = 1 ]; then echo "No new error reports or usage."; exit 0; fi
             git checkout -q -B addon-errors FETCH_HEAD
           else
             git checkout -q --orphan addon-errors
             git rm -rqf --cached .
           fi
-          cp /tmp/addon_errors.json addon_errors.json
+          cp /tmp/reports/*.json .
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add addon_errors.json
-          git commit -qm "Addon error reports"
+          for f in /tmp/reports/*.json; do git add "$(basename "$f")"; done
+          git commit -qm "Addon error reports and usage" || true
           git push -q origin addon-errors
 
   deploy:

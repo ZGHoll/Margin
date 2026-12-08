@@ -94,7 +94,9 @@ function parseScan(text) {
     legs = countLines(text, lAt, end, '\n["');
   }
   const disenchants = countLines(text, 0, text.length, '["d:');   // what disenchants gave (checks Forever's odds)
-  return { items, skills, scanned, build, nodes, runs, errors, legs, disenchants };
+  // what Margin Tools was used for this week (counts only, Margin Tools 1.7.23+): ["usage"] = "ah:12,gold:5"
+  const usage = /\["usage"\]\s*=\s*"[a-z]{2,12}:\d{1,5}(,[a-z]{2,12}:\d{1,5}){0,40}"/.test(text) ? 1 : 0;
+  return { items, skills, scanned, build, nodes, runs, errors, legs, disenchants, usage };
 }
 
 // Contributor names: blocked words (vulgarity, slurs) and links. The hourly job checks names again (and also
@@ -145,7 +147,7 @@ async function handleUpload(request, env) {
   const skillCount = scan.skills;
   const now = Math.floor(Date.now() / 1000);
   const hasScan = itemCount >= MIN_ITEMS || skillCount > 0;
-  const hasPlay = scan.nodes > 0 || scan.runs > 0 || scan.errors > 0 || scan.legs > 0 || scan.disenchants > 0;   // node positions, dungeon runs or error notes, even without an item scan
+  const hasPlay = scan.nodes > 0 || scan.runs > 0 || scan.errors > 0 || scan.legs > 0 || scan.disenchants > 0 || scan.usage > 0;   // node positions, dungeon runs or error notes, even without an item scan
   if (!hasScan && !hasPlay) {
     return reply(request, 400, { ok: false, error: `Nothing to send yet: only ${itemCount} items, and no gathered nodes or dungeon runs. Gather some herbs or ore, or run /margin scan, then /reload and upload again.` });
   }

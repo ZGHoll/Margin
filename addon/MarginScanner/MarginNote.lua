@@ -127,7 +127,7 @@ function MN.close()
   if win then win:Hide() end
 end
 
-function MN.toggle() if win and win:IsShown() then MN.close() else MN.open() end end
+function MN.toggle() if MarginUI and MarginUI.used then MarginUI.used("note") end if win and win:IsShown() then MN.close() else MN.open() end end
 
 -- /margin note: open (or close) it. /margin note <text>: add a line and open it.
 function MN.command(rest)

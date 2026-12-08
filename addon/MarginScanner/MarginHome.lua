@@ -1167,6 +1167,9 @@ function HOME.saveSync()
   if type(MarginScannerDB) ~= "table" then return end
   local ok, line = pcall(HOME.syncLine)
   if ok and line and line ~= "" then MarginScannerDB.sync = line end
+  -- this week's counts for a file upload too (nil when sharing is off or nothing was used)
+  local ok2, usage = pcall(MarginUI.usageLine)
+  MarginScannerDB.usage = ok2 and usage or nil
 end
 do
   local syncEv = CreateFrame("Frame")
@@ -1203,8 +1206,10 @@ local function showSteps(f, on)
   s2.text:SetText("Paste it at " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "/upload|r. It sends by itself.")
   s1:SetShown(on) s2:SetShown(on)
 end
+local uploadCounted = false   -- counted once a session (opening it again mustn't change the code)
 local function showCode(all)
   local d = gdb()
+  if not uploadCounted and MarginUI and MarginUI.used then uploadCounted = true MarginUI.used("upload") end
   if not d then return end
   if not codeWin then
     local f = CreateFrame("Frame", "MarginToolsUploadCode", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
@@ -1295,9 +1300,12 @@ local function showCode(all)
   local klass = (profs ~= "" and type(classToken) == "string" and classToken:match("^%u+$")) and (";k=" .. classToken) or ""
   local extra = (house and (";h=" .. house) or "") .. (profs ~= "" and (";p=" .. profs) or "") .. klass .. (nerrs > 0 and (";e=" .. errs) or "") ..
     (#legs > 0 and (";l=" .. table.concat(legs, "/")) or "") .. (#dex > 0 and (";x=" .. table.concat(dex, "/")) or "")
+  -- what you used this week (counts only; with "Share with Margin" on): u=ah:12,gold:5
+  local usage = MarginUI.usageLine and MarginUI.usageLine()
+  if usage then extra = extra .. ";u=" .. usage end
   local errNote = nerrs > 0 and ("\n" .. GREYC .. "Includes " .. nerrs .. " Margin error" .. (nerrs == 1 and "" or "s") .. " from this week to help fix bugs.|r") or ""
   local version = tostring(((C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata or function() return "" end)("MarginScanner", "Version") or "")
-  if #parts == 0 and (house or nerrs > 0 or #legs > 0 or #dex > 0) then
+  if #parts == 0 and (house or nerrs > 0 or #legs > 0 or #dex > 0 or usage) then
     f.code = "MARGINUP1;v=" .. version .. extra
     f.text:SetText("No gathered spots saved yet" ..
       (house and (". This code sets your auction house" .. (profs ~= "" and " and professions" or "")) or ". This code sends your notes") .. " on " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "|r." .. errNote)
@@ -1345,6 +1353,7 @@ end
 
 function HOME.prebuild() frame = frame or build() end
 function HOME.toggle()
+  if MarginUI and MarginUI.used then MarginUI.used("home") end
   frame = frame or build()
   if frame:IsShown() then frame:Hide() else frame:Show() HOME.refresh() end
 end

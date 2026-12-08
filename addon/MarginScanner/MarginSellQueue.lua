@@ -759,6 +759,7 @@ local function posted()
   if not p then return end
   posting = nil
   postedTotal = postedTotal + p.value
+  if MarginUI and MarginUI.used then MarginUI.used("sell") end
   local MA = MarginAuction
   if MA then
     if p.commodity then MA.bags.posted[p.id] = true else itemPosted[p.id] = true end

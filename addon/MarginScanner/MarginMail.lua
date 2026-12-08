@@ -266,6 +266,7 @@ function MM.note(line)
 end
 function MM.collect()
   if run then return end
+  if MarginUI and MarginUI.used then MarginUI.used("mail") end
   MM.log = {}
   run = { before = snapshot(), tries = {}, skip = {}, tried = {}, seen = {}, opened = {}, taken = 0, passes = 0, id = 0 }
   pass()
