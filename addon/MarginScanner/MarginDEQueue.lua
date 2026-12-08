@@ -515,6 +515,7 @@ local function build()
   local UIx = MarginSellQueue and MarginSellQueue.ui
   local f = UIx.build({ name = "MarginToolsDisenchant", title = "DISENCHANT", key = "deQueue", button = "MarginToolsDEButton",
     secure = true, movable = true, close = true, footer = true, strata = "MEDIUM",
+    hint = "Right-click: skip \194\183 Shift+right-click: never",
     rowClick = rowClick, rowEnter = rowEnter, tick = function() end, refresh = function() Q.refresh() end,
     header = { text = "Rules", onClick = function() Q.toggleMore() end } })
   f:SetWidth(260)

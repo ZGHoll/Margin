@@ -163,9 +163,12 @@ end
 local function rowClick(self, button)
   local x = self.entry
   if not x then return end
-  if button == "RightButton" then skipped[x.id] = true if front == x.id then front = nil end
-  else front = x.id end
   local MS = MSh()
+  if button == "RightButton" then
+    if IsShiftKeyDown and IsShiftKeyDown() and MS and MS.dropBuy then MS.dropBuy(x.id)   -- off the list
+    else skipped[x.id] = true end
+    if front == x.id then front = nil end
+  else front = x.id end
   if MS and MS.pending and MS.pending.id ~= (BQ.queue()[1] or {}).id then MS.cancel() end
   BQ.refresh()
 end
@@ -200,6 +203,7 @@ function BQ.refresh()
     return
   end
   win = win or UIx.build({ name = "MarginToolsBuyQueue", title = "BUY YOUR LIST", key = "buyQueue",
+    hint = "Right-click: skip \194\183 Shift+right-click: remove",
     button = "MarginToolsBuyButton", click = BQ.click, rowClick = rowClick, rowEnter = rowEnter,
     tick = function() BQ.tick() end, refresh = function() BQ.refresh() end,
     header = { text = "Clear", onClick = function() local MS = MSh() if MS then MS.cancel() MS.clear() end BQ.refresh() end } })

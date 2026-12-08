@@ -107,6 +107,14 @@ function MS.craftsLeft(c, perCraft)
   local made = math.max(0, MS.have(c.id) - (c.base or 0))
   return math.max(0, c.n - math.floor(made / math.max(perCraft or 1, 1)))
 end
+-- Takes one material off the list (Buy your list: Shift+right-click). The list clears itself once nothing's left.
+function MS.dropBuy(id)
+  local l = MS.list()
+  if not l then return end
+  for i = #l.buy, 1, -1 do if l.buy[i][1] == id then table.remove(l.buy, i) end end
+  if #l.buy == 0 then MS.clear(true) end
+  if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
+end
 function MS.dropCraft(id)
   local list = MS.crafts()
   for i = #list, 1, -1 do if list[i].id == id then table.remove(list, i) end end

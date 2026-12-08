@@ -16,6 +16,7 @@ local W, ROW_H, ROWS, PAD = 232, 24, 7, 8
 local MAX_ROWS = 20         -- the most rows a resized window shows
 local NEXT_H = ROW_H + 8    -- the item up next: a taller row, outlined, with a NEXT tag
 local MORE_H = 14           -- the "+N more" line above the rows
+local HINT_H = 14           -- the grey line at the bottom: what clicking a row does
 local FIXED = 50 + 3 + 1 + 5 + 14 + 5 + 26 + PAD + 2   -- everything but the rows: header, progress, info, button
 local DURATION = 2          -- 24 hours (1 = 12 h, 2 = 24 h, 3 = 48 h)
 local FRESH = 120           -- a lowest listing looked up within 2 minutes counts as current
@@ -285,6 +286,7 @@ local function build(o)
   -- window hangs from its top edge, so the button never moves as the list gets shorter, and there's no empty space.
   f.static = not o.noButton
   if f.static then f.fixed = f.fixed + (NEXT_H - ROW_H) end
+  if o.hint then f.fixed = f.fixed + HINT_H end
   local d0 = gdb()
   local sz = d0 and type(d0.size) == "table" and d0.size[o.key]
   f:SetSize(W, 200)
@@ -517,6 +519,14 @@ local function build(o)
   end
   f.more = fs(f, 10)
   f.more:SetTextColor(MarginUI.rgb("grey"))
+  if o.hint then   -- along the bottom edge: what clicking a row does (o.hint is the text)
+    f.hint = fs(f, 9)
+    f.hint:SetPoint("BOTTOMLEFT", PAD, 6)
+    f.hint:SetPoint("BOTTOMRIGHT", -PAD - 10, 6)
+    f.hint:SetTextColor(MarginUI.rgb("grey"))
+    f.hint:SetWordWrap(false)
+    f.hint:SetText(o.hint)
+  end
 
   local acc = 0
   f:SetScript("OnUpdate", function(_, dt)
@@ -607,6 +617,7 @@ function SQ.refresh()
     return
   end
   win = win or build({ name = "MarginToolsSellQueue", title = "SELL YOUR BAGS", key = "sellQueue",
+    hint = "Right-click: skip \194\183 Shift+right-click: never",
     button = "MarginToolsPostButton", click = function() SQ.post() end, rowClick = rowClick, rowEnter = rowEnter,
     tick = function() SQ.tick() end, refresh = function() SQ.refresh() end,
     -- under the buy window when that's showing (MarginBuyQueue.lua), else under the Margin panel

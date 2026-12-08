@@ -83,4 +83,15 @@ check("skip: list done", #BQ.queue() == 0 and W.button.text.text:find("List done
 -- closing the auction house resets the visit
 fireAll("AUCTION_HOUSE_CLOSED")
 check("closing resets", BQ.state().spent == 0 and #BQ.queue() == 1)
+-- the hint at the bottom says what right-click does
+check("hint line", tostring(rawget(W, "hint") and W.hint.text or ""):find("Shift+right-click: remove", 1, true) ~= nil)
+-- Shift+right-click takes it off the list
+fireAll("AUCTION_HOUSE_SHOW")
+BQ.refresh()
+IsShiftKeyDown = function() return true end
+W.rows[1].scripts.OnClick(W.rows[1], "RightButton")
+IsShiftKeyDown = function() return false end
+local still = false
+for _, e in ipairs((MS.list() or { buy = {} }).buy) do if e[1] == 2592 then still = true end end
+check("shift+right-click: off the list", not still and #BQ.queue() == 0)
 done()
