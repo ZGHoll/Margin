@@ -866,7 +866,7 @@ local function searchList()
   add("Window", "Farm route for this zone", cmd("route"))
   for _, g in ipairs((MarginSettings and MarginSettings.GROUPS) or {}) do
     for _, spec in ipairs(g[2] or {}) do
-      if spec.label then add("Setting", spec.label, function() if MarginSettings then MarginSettings.toggle(frame) end end, g[1] and g[1]:lower()) end
+      if spec.label then add("Setting", spec.label, function() if MarginSettings then MarginSettings.openAt(g[1], frame) end end, g[1] and g[1]:lower()) end
     end
   end
   for _, r in ipairs(MarginRoutes or {}) do

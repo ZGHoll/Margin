@@ -8,7 +8,7 @@ local GOLD = MarginUI.C.gold
 local GREY = MarginUI.C.grey
 local NAVY = MarginUI.C.navy
 local LINE = MarginUI.C.line
-local W, PAD = 316, 14
+local W, PAD = 348, 14
 
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
 local function running() return MarginRoute and MarginRoute.running and MarginRoute.running() end
@@ -136,12 +136,9 @@ MS.GROUPS = {
     { kind = "slider", label = "Window size", min = 70, max = 200, step = 10, unit = "%",
       get = function(d) return math.floor((d.scale or 1) * 100 + 0.5) end,
       set = function(_, v) quiet(MarginGold and MarginGold.setScale, v / 100) end },
-    { kind = "multi", label = "Home screen tiles", hint = "Up to six",
-      options = { { "gold", "Gold/hr" }, { "routes", "Routes" }, { "runs", "Runs" } },
-      get = function(_, k) return MarginHome and MarginHome.tileOn and MarginHome.tileOn(k) end,
-      set = function(_, k, v) if MarginHome and MarginHome.setTile then MarginHome.setTile(k, v) end end },
-    { kind = "multi", label = " ",
-      options = { { "shop", "Shopping" }, { "cds", "Cooldowns" }, { "auctions", "Auctions" }, { "ledger", "Ledger" } },
+    { kind = "multi", grid = true, label = "Home screen tiles", hint = "Up to six",
+      options = { { "gold", "Gold/hr" }, { "routes", "Routes" }, { "runs", "Runs" }, { "shop", "Shopping" },
+        { "cds", "Cooldowns" }, { "auctions", "Auctions" }, { "ledger", "Ledger" } },
       get = function(_, k) return MarginHome and MarginHome.tileOn and MarginHome.tileOn(k) end,
       set = function(_, k, v) if MarginHome and MarginHome.setTile then MarginHome.setTile(k, v) end end },
     { kind = "button", gapBefore = 8, label = "Panels you moved", hint = "Back beside the auction house and profession window", text = "Dock",
@@ -173,12 +170,15 @@ local function makeSwitch(parent)
   b.round = MarginUI and MarginUI.roundTexture(b.bg, 4, MarginUI.rgb("switchOn", 1)) and MarginUI.roundTexture(b.knob, 4, NAVY[1], NAVY[2], NAVY[3], 1)
   if MarginUI then MarginUI.pad(b, 4) MarginUI.press(b, nil, b.bg) end
   function b:Show_(on)
-    local c, k = on and MarginUI.C.switchOn or LINE, on and NAVY or GREY   -- switchOn: brighter than gray text in Graphite
+    -- 1.7.21: quiet. On: a gold knob on a dim gold track; off: a grey knob on the line colour. (A window of
+    -- solid gold switches was a wall of gold.)
+    local c, ca = on and MarginUI.C.switchOn or LINE, on and 0.30 or 1
+    local k = on and MarginUI.C.switchOn or GREY
     if self.round then   -- rounded textures are tinted, not recoloured
-      self.bg:SetVertexColor(c[1], c[2], c[3], 1)
+      self.bg:SetVertexColor(c[1], c[2], c[3], ca)
       self.knob:SetVertexColor(k[1], k[2], k[3], 1)
     else
-      self.bg:SetColorTexture(c[1], c[2], c[3], 1)
+      self.bg:SetColorTexture(c[1], c[2], c[3], ca)
       self.knob:SetColorTexture(k[1], k[2], k[3], 1)
     end
     self.knob:ClearAllPoints()
@@ -202,12 +202,15 @@ local function makeChip(parent, text)
   MarginUI.fit(b, b.text, 16, 34)
   if MarginUI then MarginUI.pad(b, 3) MarginUI.press(b, b.text) end
   function b:Show_(on)
+    -- 1.7.21: the picked one solid gold with dark text, the others quiet (navy, a thin line, grey text)
+    if self.SetBackdropColor then
+      if on then self:SetBackdropColor(GOLD[1], GOLD[2], GOLD[3], 1) else self:SetBackdropColor(NAVY[1], NAVY[2], NAVY[3], 1) end
+    end
     if self.SetBackdropBorderColor then
       local c = on and GOLD or LINE
       self:SetBackdropBorderColor(c[1], c[2], c[3], 1)
     end
-    local c = on and GOLD or GREY
-    self.text:SetTextColor(c[1], c[2], c[3])
+    if on then self.text:SetTextColor(MarginUI.rgb("onGold")) else self.text:SetTextColor(GREY[1], GREY[2], GREY[3]) end
   end
   return b
 end
@@ -260,6 +263,16 @@ local function houseText()
   return key and tostring(key) or "Not chosen yet"
 end
 
+-- 1.7.21: one group at a time, behind tabs along the top (the window was one long scroll of ~35 rows). Each row is
+-- its name, its explanation as a small grey line under it, and its control on the right, with a hairline between
+-- rows. Tabs in this order; a group an extension adds goes on the end.
+local TABS = { { "AUCTION HOUSE", "Auction house" }, { "PROFESSIONS", "Professions" }, { "ROUTES AND GATHERING", "Gathering" },
+  { "GOLD PER HOUR", "Gold" }, { "TOOLTIPS", "Tooltips" }, { "GENERAL", "General" } }
+local function tabName(group)
+  for _, t in ipairs(TABS) do if t[1] == group then return t[2] end end
+  return (group:sub(1, 1) .. group:sub(2):lower())
+end
+
 local function build()
   local f = CreateFrame("Frame", "MarginToolsSettings", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   f:SetFrameStrata("FULLSCREEN_DIALOG")   -- above the home screen it opens from
@@ -280,42 +293,80 @@ local function build()
   end
   if MarginUI then MarginUI.round(f, 6) end
   if MarginUI.escapable then MarginUI.escapable(f) end   -- Esc closes it
+  f:SetWidth(W)
   f.title = fs(f, nil, GOLD, "GameFontNormalSmall")
   if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 12, "") end
   f.title:SetPoint("TOPLEFT", PAD, -10)
-  f.title:SetText("MARGIN TOOLS \194\183 SETTINGS")
+  f.title:SetText("SETTINGS")
   f.close = MarginUI.close(f)
-  local top = tex(f, GOLD, 0.35)
+  local top = tex(f, LINE, 1)
   top:SetHeight(1)
   top:SetPoint("TOPLEFT", 0, -30)
   top:SetPoint("TOPRIGHT", 0, -30)
 
-  f.rows = {}
-  local y = -31
+  -- the tabs (laid out once the heading font is in: a row that's too wide wraps onto a second line)
+  f.tabs, f.pages, f.rows = {}, {}, {}
+  local order = {}
+  for _, t in ipairs(TABS) do
+    for gi, g in ipairs(MS.GROUPS) do if g[1] == t[1] then order[#order + 1] = gi end end
+  end
+  for gi, g in ipairs(MS.GROUPS) do
+    local known = false
+    for _, t in ipairs(TABS) do if t[1] == g[1] then known = true end end
+    if not known then order[#order + 1] = gi end
+  end
+  for i, gi in ipairs(order) do
+    local t = CreateFrame("Button", nil, f)
+    t:SetHeight(22)
+    t.text = fs(t, 10, GREY)
+    MarginUI.buttonFont(t.text, 10)
+    t.text:SetPoint("CENTER", 0, 1)
+    t.text:SetText(tabName(MS.GROUPS[gi][1]))
+    t.line = tex(t, GOLD, 1, "OVERLAY")
+    t.line:SetHeight(2)
+    t.line:SetPoint("BOTTOMLEFT", 4, 0)
+    t.line:SetPoint("BOTTOMRIGHT", -4, 0)
+    t.gi = gi
+    MarginUI.fit(t, t.text, 16)
+    t:SetScript("OnClick", function() MS.select(gi) end)
+    if MarginUI then MarginUI.press(t, t.text) end
+    f.tabs[i] = t
+  end
+  f.tabLine = tex(f, LINE, 1)
+  f.tabLine:SetHeight(1)
+
+  -- one page per group
+  local function changedRow() local d = gdb() if d then MS.refresh() end end
   for gi, group in ipairs(MS.GROUPS) do
-    -- each group's header on a band across the window (1.7.13), so the sections stand apart
-    local band = MarginUI.band(f, 20, 1, -y + (gi == 1 and 0 or 2))
-    local head = fs(f, 11, GOLD, "GameFontNormalSmall")
-    if MARGIN_TITLE_FONT then head:SetFont(MARGIN_TITLE_FONT, 11, "") end
-    head:SetPoint("LEFT", band, "LEFT", PAD - 1, 0)
-    head:SetText(group[1])
-    y = y - 26
-    for _, spec in ipairs(group[2]) do
-      local r = { spec = spec }
-      y = y - (spec.gapBefore or 0)       -- extra air before a row that starts something new
-      local h = 20
-      r.label = fs(f, 11)
-      MarginUI.menuFont(r.label, 11)   -- 1.7.21: menu labels in Inter
-      r.label:SetPoint("TOPLEFT", PAD, y - 2)
+    local pg = CreateFrame("Frame", nil, f)
+    pg:SetWidth(W)
+    pg:Hide()
+    f.pages[gi] = pg
+    local y = -4
+    local specs = group[2]
+    for si, spec in ipairs(specs) do
+      local r = { spec = spec, page = gi }
+      y = y - (spec.gapBefore or 0)
+      local hasHint = spec.hint and spec.hint ~= ""
+      local h = hasHint and 36 or 26
+      local mid = y - h / 2   -- the row's middle, where its control sits
+      r.label = fs(pg, 11)
+      MarginUI.menuFont(r.label, 11)
+      r.label:SetTextColor(0.92, 0.91, 0.87)
+      r.label:SetWordWrap(false)
+      r.label:SetPoint("TOPLEFT", PAD, y - (hasHint and 6 or 7))
       r.label:SetText(spec.label)
-      if spec.hint then
-        -- the explanation moved from a second line into a hover "?" beside the name: a shorter window
-        r.hint = CreateFrame("Button", nil, f)
-        r.hint:SetSize(14, 14)
-        r.hint:SetPoint("LEFT", r.label, "RIGHT", 4, 0)
-        r.hint.text = fs(r.hint, 9, GREY)
-        r.hint.text:SetPoint("CENTER", 0, 0)
-        r.hint.text:SetText("(?)")
+      if hasHint then
+        r.hint = CreateFrame("Frame", nil, pg)
+        r.hint.text = fs(r.hint, 10, GREY)
+        MarginUI.menuFont(r.hint.text, 10)
+        r.hint.text:SetTextColor(GREY[1], GREY[2], GREY[3])
+        r.hint.text:SetWordWrap(false)
+        r.hint.text:SetText(spec.hint)
+        r.hint:SetPoint("TOPLEFT", r.label, "BOTTOMLEFT", 0, -2)
+        r.hint:SetSize(1, 12)
+        r.hint.text:SetPoint("LEFT")
+        r.hint:EnableMouse(true)   -- a hint cut short shows in full on hover
         r.hint:SetScript("OnEnter", function(self)
           GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
           GameTooltip:SetText(spec.label, 1, 1, 1)
@@ -324,92 +375,191 @@ local function build()
         end)
         r.hint:SetScript("OnLeave", function() GameTooltip:Hide() end)
       end
-      local function changed() local d = gdb() if d then MS.refresh() end end
+      local leftmost   -- the control the label must stop before
       if spec.kind == "switch" then
-        r.ctl = makeSwitch(f)
-        r.ctl:SetPoint("TOPRIGHT", -PAD, y)
+        r.ctl = makeSwitch(pg)
+        r.ctl:SetPoint("RIGHT", pg, "TOPRIGHT", -PAD, mid)
         r.ctl:SetScript("OnClick", function()
           local d = gdb()
-          if d then spec.set(d, not spec.get(d)) changed() end
+          if d then spec.set(d, not spec.get(d)) changedRow() end
         end)
-      elseif spec.kind == "chips" or spec.kind == "multi" then
+        leftmost = r.ctl
+      elseif (spec.kind == "chips" or spec.kind == "multi") and not spec.grid then
         r.chips = {}
-        -- each chip hangs off the one to its right, so they stay 4 px apart when they grow to fit the font
         local prev
         for i = #spec.options, 1, -1 do
           local o = spec.options[i]
-          local c = makeChip(f, o[2])
-          if prev then c:SetPoint("RIGHT", prev, "LEFT", -4, 0) else c:SetPoint("TOPRIGHT", -PAD, y) end
+          local c = makeChip(pg, o[2])
+          if prev then c:SetPoint("RIGHT", prev, "LEFT", -3, 0) else c:SetPoint("RIGHT", pg, "TOPRIGHT", -PAD, mid) end
           prev = c
           c:SetScript("OnClick", function()
             local d = gdb()
             if not d then return end
             if spec.kind == "chips" then spec.set(d, o[1]) else spec.set(d, o[1], not spec.get(d, o[1])) end
-            changed()
+            changedRow()
           end)
           r.chips[o[1]] = c
         end
+        leftmost = prev
+      elseif spec.kind == "multi" and spec.grid then
+        -- a checklist under the name, two columns (Home screen tiles)
+        r.chips = {}
+        local colW = (W - 2 * PAD) / 2
+        for i, o in ipairs(spec.options) do
+          local c = CreateFrame("Button", nil, pg)
+          c:SetSize(colW - 6, 16)
+          local row, col = math.floor((i - 1) / 2), (i - 1) % 2
+          c:SetPoint("TOPLEFT", PAD + col * colW, y - (hasHint and 38 or 26) - row * 18)
+          c.box = tex(c, LINE, 1)
+          c.box:SetSize(10, 10)
+          c.box:SetPoint("LEFT", 0, 0)
+          c.text = fs(c, 11)
+          MarginUI.menuFont(c.text, 11)
+          c.text:SetPoint("LEFT", c.box, "RIGHT", 7, 0)
+          c.text:SetText(o[2])
+          function c:Show_(on)
+            local k = on and GOLD or GREY
+            self.box:SetColorTexture(k[1], k[2], k[3], on and 1 or 0.6)
+            if on then self.text:SetTextColor(0.92, 0.91, 0.87) else self.text:SetTextColor(GREY[1], GREY[2], GREY[3]) end
+          end
+          c:SetScript("OnClick", function()
+            local d = gdb()
+            if d then spec.set(d, o[1], not spec.get(d, o[1])) changedRow() end
+          end)
+          r.chips[o[1]] = c
+        end
+        h = (hasHint and 38 or 26) + math.ceil(#spec.options / 2) * 18 + 6
       elseif spec.kind == "cycle" then
         -- one chip showing the choice; a click moves to the next, a right-click back
-        r.ctl = makeChip(f, "Gold per hour")
+        r.ctl = makeChip(pg, "Gold per hour")
         r.ctl:Show_(true)
-        r.ctl:SetPoint("TOPRIGHT", -PAD, y)
+        r.ctl:SetPoint("RIGHT", pg, "TOPRIGHT", -PAD, mid)
         r.ctl:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         r.ctl:SetScript("OnClick", function(_, which)
           if MarginMinimap and MarginMinimap.cycleRight then MarginMinimap.cycleRight(which == "RightButton" and -1 or 1, spec.slot) end
           MS.refresh()
         end)
+        leftmost = r.ctl
       elseif spec.kind == "key" then
         -- the key you press for "Disenchant next item": click, then press any key (Esc cancels)
-        r.ctl = makeChip(f, "Set key")
+        r.ctl = makeChip(pg, "Set key")
         r.ctl:Show_(true)
-        r.ctl:SetPoint("TOPRIGHT", -PAD, y)
+        r.ctl:SetPoint("RIGHT", pg, "TOPRIGHT", -PAD, mid)
         r.ctl:SetScript("OnClick", function() MS.captureRow(r) end)
         keyRow = r
+        leftmost = r.ctl
       elseif spec.kind == "button" then
-        r.ctl = makeChip(f, spec.text)
-        r.ctl:Show_(true)
-        r.ctl:SetPoint("TOPRIGHT", -PAD, y)
+        r.ctl = makeChip(pg, spec.text)
+        r.ctl:Show_(false)
+        r.ctl:SetPoint("RIGHT", pg, "TOPRIGHT", -PAD, mid)
         r.ctl:SetScript("OnClick", function()
           spec.run()
           r.ctl.text:SetText("Done")
           if C_Timer and C_Timer.After then C_Timer.After(1.5, function() r.ctl.text:SetText(spec.text) end) end
         end)
+        leftmost = r.ctl
       elseif spec.kind == "slider" then
-        r.value = fs(f, 11, GOLD)
-        r.value:SetPoint("TOPRIGHT", -PAD, y - 1)
+        r.value = fs(pg, 11, GOLD)
+        r.value:SetPoint("RIGHT", pg, "TOPRIGHT", -PAD, mid)
         r.value:SetJustifyH("RIGHT")
         r.value:SetWidth(40)
-        r.ctl = makeSlider(f, spec, function(v, final)
+        r.ctl = makeSlider(pg, spec, function(v, final)
           r.value:SetText(v .. spec.unit)
           r.ctl:Show_(v)
           -- the window size only changes on release (the windows would move under the cursor while dragging)
           if final or spec.unit ~= "%" then local d = gdb() if d then spec.set(d, v) end end
         end)
-        r.ctl:SetPoint("TOPRIGHT", -PAD - 44, y - 1)
+        r.ctl:SetPoint("RIGHT", pg, "TOPRIGHT", -PAD - 44, mid)
+        leftmost = r.ctl
+      end
+      -- the name (and its explanation) stop short of the control: cut short with "..." rather than run under it
+      if leftmost then
+        r.label:SetPoint("RIGHT", leftmost, "LEFT", -10, 0)
+        if r.hint then r.hint:SetPoint("RIGHT", leftmost, "LEFT", -10, 0) r.hint.text:SetPoint("RIGHT") end
+      else
+        r.label:SetPoint("RIGHT", pg, "TOPRIGHT", -PAD, 0)
+        if r.hint then r.hint:SetPoint("RIGHT", pg, "TOPRIGHT", -PAD, 0) r.hint.text:SetPoint("RIGHT") end
+      end
+      -- a hairline between rows
+      if si < #specs then
+        local hl = tex(pg, LINE, 0.6)
+        hl:SetHeight(1)
+        hl:SetPoint("TOPLEFT", PAD, y - h)
+        hl:SetPoint("TOPRIGHT", -PAD, y - h)
       end
       f.rows[#f.rows + 1] = r
       y = y - h
     end
-    y = y - 4
+    pg.height = -y + 6
+    pg:SetHeight(pg.height)
   end
-  local foot = tex(f, LINE, 1)
-  foot:SetHeight(1)
-  foot:SetPoint("TOPLEFT", 0, y)
-  foot:SetPoint("TOPRIGHT", 0, y)
+
+  f.foot = tex(f, LINE, 1)
+  f.foot:SetHeight(1)
   f.house = fs(f, 10, GREY)
-  f.house:SetPoint("TOPLEFT", PAD, y - 9)
+  MarginUI.menuFont(f.house, 10)
   f.change = CreateFrame("Button", nil, f)
-  f.change:SetSize(50, 14)
-  f.change:SetPoint("TOPRIGHT", -PAD, y - 8)
+  f.change:SetSize(60, 14)
   f.change.text = fs(f.change, 10, GOLD)
+  MarginUI.buttonFont(f.change.text, 10)
   f.change.text:SetPoint("RIGHT")
   f.change.text:SetText("Change")
   f.change:SetScript("OnClick", function() if MarginHome and MarginHome.pickHouse then quiet(MarginHome.pickHouse) end end)
-  f:SetSize(W, -y + 30)
-  f:HookScript("OnShow", function() MS.refresh() end)   -- HookScript: SetScript would wipe the Esc hook added above
+  f.house:SetPoint("RIGHT", f.change, "LEFT", -8, 0)
+  f.house:SetWordWrap(false)
+  f:HookScript("OnShow", function() MS.layoutTabs() MS.refresh() end)   -- HookScript: SetScript would wipe the Esc hook added above
   return f
 end
+
+-- The tabs in rows (a second row only if they don't fit), the open page under them, the footer under that; the
+-- window is as tall as the page you're on.
+function MS.layoutTabs()
+  local f = win
+  if not f then return end
+  local x, y, rowH = PAD - 4, -34, 24
+  for _, t in ipairs(f.tabs) do
+    local w = t:GetWidth() or 60
+    if x + w > W - PAD + 4 and x > PAD then x, y = PAD - 4, y - rowH end
+    t:ClearAllPoints()
+    t:SetPoint("TOPLEFT", x, y)
+    x = x + w + 2
+  end
+  local bottom = y - rowH
+  f.tabLine:ClearAllPoints()
+  f.tabLine:SetPoint("TOPLEFT", 0, bottom)
+  f.tabLine:SetPoint("TOPRIGHT", 0, bottom)
+  local sel = rawget(f, "selected") or (f.tabs[1] and f.tabs[1].gi) or 1
+  local pg = f.pages[sel]
+  for gi, p in ipairs(f.pages) do if gi == sel then p:Show() else p:Hide() end end
+  pg:ClearAllPoints()
+  pg:SetPoint("TOPLEFT", 0, bottom)
+  for _, t in ipairs(f.tabs) do
+    local on = t.gi == sel
+    t.line:SetShown(on)
+    local c = on and MarginUI.C.goldHi or GREY
+    t.text:SetTextColor(c[1], c[2], c[3])
+  end
+  local footY = bottom - (pg.height or 100)
+  f.foot:ClearAllPoints()
+  f.foot:SetPoint("TOPLEFT", 0, footY)
+  f.foot:SetPoint("TOPRIGHT", 0, footY)
+  f.change:ClearAllPoints()
+  f.change:SetPoint("TOPRIGHT", -PAD, footY - 9)
+  f.house:ClearAllPoints()
+  f.house:SetPoint("TOPLEFT", PAD, footY - 10)
+  f.house:SetPoint("RIGHT", f.change, "LEFT", -8, 0)
+  f:SetHeight(-footY + 30)
+end
+-- Open a tab (by its place in MS.GROUPS); remembered for next time.
+function MS.select(gi)
+  if not win then return end
+  win.selected = gi
+  local d = gdb()
+  if d then d.settingsTab = MS.GROUPS[gi] and MS.GROUPS[gi][1] or nil end
+  MS.layoutTabs()
+  MS.refresh()
+end
+MarginUI.afterRefit(function() if win and win:IsShown() then MS.layoutTabs() end end)
 
 function MS.refresh()
   if not win then return end
@@ -457,9 +607,12 @@ function MS.setDEKey(anchor)
 end
 
 -- anchor (optional): a window to open beside, top edges level (the home window's ALL SETTINGS does this).
-function MS.open(anchor)
+function MS.open(anchor, group)
   if not gdb() then return end
   win = win or build()
+  local want = group or (gdb().settingsTab)
+  win.selected = rawget(win, "selected") or (win.tabs[1] and win.tabs[1].gi) or 1   -- first time: the first tab
+  for gi, g in ipairs(MS.GROUPS) do if g[1] == want then win.selected = gi end end
   if anchor and anchor.IsShown and anchor:IsShown() then
     win:ClearAllPoints()
     win:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 10, 0)
@@ -474,6 +627,8 @@ function MS.prebuild() if not gdb() then return end win = win or build() win:Hid
 function MS.toggle(anchor)
   if win and win:IsShown() then win:Hide() else MS.open(anchor) end
 end
+-- From a search result on the home screen: open at that setting's tab.
+function MS.openAt(group, anchor) MS.open(anchor, group) MS.layoutTabs() end
 
 -- The game's Options > AddOns list: a small page with a button that opens this window.
 local function registerOptions()

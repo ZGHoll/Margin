@@ -49,4 +49,16 @@ SlashCmdList.MARGINSCANNER("settings")
 check("/margin settings toggles it closed", not MarginToolsSettings:IsShown())
 SlashCmdList.MARGINSCANNER("settings")
 check("and open again", MarginToolsSettings:IsShown())
+-- 1.7.21: tabs, one group at a time; the tab is remembered; search opens a setting's tab
+local W = MarginToolsSettings
+local function shownPage() for gi, p in ipairs(W.pages) do if p:IsShown() then return S.GROUPS[gi][1] end end end
+check("six tabs, Auction house first", #W.tabs == 6 and W.tabs[1].text.text == "Auction house", W.tabs[1] and W.tabs[1].text.text)
+W.tabs[3].scripts.OnClick(W.tabs[3])
+check("a tab opens its group alone", shownPage() == "ROUTES AND GATHERING", shownPage())
+check("the tab is remembered", d.settingsTab == "ROUTES AND GATHERING")
+S.openAt("TOOLTIPS")
+check("search result opens its setting's tab", shownPage() == "TOOLTIPS", shownPage())
+local tiles
+for _, r in ipairs(W.rows) do if r.spec.label == "Home screen tiles" then tiles = r end end
+check("home tiles: one checklist of all seven", tiles and tiles.chips.ledger ~= nil and tiles.chips.gold ~= nil)
 done()
