@@ -198,7 +198,8 @@ local function makeChip(parent, text)
   MarginUI.buttonFont(b.text, 10)   -- 1.7.21: chips in the heading font
   b.text:SetPoint("CENTER")
   b.text:SetText(text)
-  b:SetSize(math.max(34, (b.text:GetStringWidth() or 30) + 14), 16)
+  b:SetHeight(16)
+  MarginUI.fit(b, b.text, 16, 34)
   if MarginUI then MarginUI.pad(b, 3) MarginUI.press(b, b.text) end
   function b:Show_(on)
     if self.SetBackdropBorderColor then
@@ -424,12 +425,12 @@ function MS.refresh()
     elseif s.kind == "cycle" then
       local c = MarginMinimap and MarginMinimap.rightChoice and MarginMinimap.rightChoice(s.slot)
       r.ctl.text:SetText(c and c[2] or "Gold per hour")   -- (the heading font has no ›)
-      r.ctl:SetWidth(math.max(54, (r.ctl.text:GetStringWidth() or 60) + 14))
+      MarginUI.fit(r.ctl, r.ctl.text, 16, 54)
       r.ctl:Show_(true)
     elseif s.kind == "key" and not r.listening then
       local k = MarginDEQueue and MarginDEQueue.key and MarginDEQueue.key()
       r.ctl.text:SetText(k or "Set key")
-      r.ctl:SetWidth(math.max(54, (r.ctl.text:GetStringWidth() or 40) + 14))
+      MarginUI.fit(r.ctl, r.ctl.text, 16, 54)
       r.ctl:Show_(k ~= nil)
     elseif s.kind == "slider" and not r.ctl.dragging then
       local v = s.get(d)

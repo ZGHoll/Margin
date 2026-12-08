@@ -147,6 +147,44 @@ function UI.buttonFont(fs, size)
   fs:SetFont(MARGIN_TITLE_FONT, size or 10, "")
   if fs.SetShadowOffset then fs:SetShadowOffset(0, 0) end
 end
+-- A button sized to its label: the heading font is a file the game loads on first use, so a label measured right
+-- after it's set can come back too narrow (the text then spills over the button's edges). Fitted buttons measure
+-- again when shown and a moment after login, once the font is in.
+local fitted = setmetatable({}, { __mode = "k" })
+local function refit(b)
+  local f = fitted[b]
+  if not f then return end
+  local w = math.max(f.min or 0, math.ceil((f.fs:GetStringWidth() or 0) + f.pad))
+  if math.abs((b:GetWidth() or 0) - w) > 0.5 then b:SetWidth(w) end
+end
+UI.refit = refit
+function UI.fit(b, fs, pad, minW)
+  if not (b and fs) then return end
+  local first = not fitted[b]
+  fitted[b] = { fs = fs, pad = pad or 16, min = minW }
+  refit(b)
+  if first and b.HookScript then b:HookScript("OnShow", refit) end
+end
+function UI.refitAll() for b in pairs(fitted) do pcall(refit, b) end end
+do
+  -- load both fonts at once (a hidden line in each), then measure every fitted button again after login
+  local warm = CreateFrame("Frame")
+  warm:Hide()
+  warm:RegisterEvent("PLAYER_LOGIN")
+  warm:SetScript("OnEvent", function()
+    for _, path in ipairs({ MARGIN_TITLE_FONT, MARGIN_TEXT_FONT }) do
+      if path then
+        local t = warm:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        pcall(t.SetFont, t, path, 10, "")
+        t:SetText("Margin Tools 0123456789")
+      end
+    end
+    if C_Timer and C_Timer.After then
+      C_Timer.After(0.5, UI.refitAll)
+      C_Timer.After(2, UI.refitAll)
+    end
+  end)
+end
 function UI.menuFont(fs, size)
   if not (fs and MARGIN_TEXT_FONT) then return end
   fs:SetFont(MARGIN_TEXT_FONT, size or 11, "")

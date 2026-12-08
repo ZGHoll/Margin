@@ -337,7 +337,7 @@ local function textButton(parent, label, onClick)
   MarginUI.buttonFont(b.text, 10)
   b.text:SetPoint("LEFT")
   b.text:SetText(S.gold .. label .. "|r")
-  b:SetWidth(b.text:GetStringWidth() + 2)
+  MarginUI.fit(b, b.text, 4)
   b:SetScript("OnClick", onClick)
   if MarginUI.press then MarginUI.press(b, b.text) end
   if MarginUI.pad then MarginUI.pad(b, 3) end

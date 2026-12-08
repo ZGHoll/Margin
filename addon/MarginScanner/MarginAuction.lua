@@ -119,7 +119,7 @@ local function goldButton(parent, label, onClick, outline)
   b.SetLabel = function(self, t)
     if self.text:GetText() == t then return end
     self.text:SetText(t)
-    self:SetWidth(self.text:GetStringWidth() + 24)
+    MarginUI.fit(self, self.text, 24)   -- measured again once the heading font has loaded
   end
   b:SetLabel(label)
   local hi = b:CreateTexture(nil, "HIGHLIGHT")

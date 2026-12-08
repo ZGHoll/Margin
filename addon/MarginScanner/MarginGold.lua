@@ -305,6 +305,7 @@ local function promptButton(parent, label, width, choice)
   fs:SetTextColor(MarginUI.rgb("gold"))
   fs:SetPoint("CENTER")
   fs:SetText(label)
+  MarginUI.fit(b, fs, 16, width)
   b:SetScript("OnClick", function() answer(choice) end)
   return b
 end
@@ -586,6 +587,7 @@ local function textButton(parent, label, width, onClick)
   b:SetBackdropColor(MarginUI.rgb("navy3", 1))
   b.label:SetPoint("CENTER")
   b.label:SetText(label)
+  MarginUI.fit(b, b.label, 16, width)
   b:SetScript("OnClick", onClick)
   if MarginUI then MarginUI.press(b, b.label) MarginUI.pad(b, 2) end
   return b
