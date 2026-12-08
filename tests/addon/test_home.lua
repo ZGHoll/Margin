@@ -126,4 +126,7 @@ check("next Esc closes the home screen", not MarginToolsHome:IsShown())
 local r = MarginHome.search("ledgr")
 check("typo: close match found", r[1] and r[1].name:lower():find("ledger") and r[1].kind == "Did you mean", r[1] and r[1].name)
 check("exact search unchanged", (MarginHome.search("ledger")[1] or {}).kind ~= "Did you mean")
+-- the file carries who you are too (1.7.22): uploading MarginScanner.lua syncs you on margintools.app
+fireAll("PLAYER_LOGOUT")
+check("saved for the site: house, professions, class", MarginScannerDB.sync == "h=1:113;p=Tailoring:175;k=MAGE", MarginScannerDB.sync)
 done()

@@ -20,6 +20,7 @@ import http.client
 import hashlib
 import json
 import math
+import re
 import os
 import sys
 import time
@@ -3151,14 +3152,24 @@ def main():
     SITE_DIR.mkdir(exist_ok=True)
     # The upload page only needs these two, not the whole (large) data.json. It has the names; data.json only
     # carries the count (all the main page shows).
+    for rid, (rs_prices, rs_houses) in results.items():
+        if rid != default_rs:
+            apply_labels(rid, rs_houses)
+    # house names for the upload page's "You're synced" line: "ruleset:house" -> "Horde · Gold Market"
+    house_names = {}
+    for rid, (_, rs_houses) in results.items():
+        for h in (houses if rid == default_rs else rs_houses):
+            faction = re.match(r"^(Alliance|Horde|Blackwater)\b", str(h.get("name") or ""), re.I)
+            base = h.get("label") or f"House {h['id']}"
+            house_names[f"{rid}:{h['id']}"] = (faction.group(1).capitalize() + " \u00b7 " + base) if faction \
+                else f"{h.get('name') or 'House'} \u00b7 {base}"
     save_json(SITE_DIR / "contributors.json", {"updated": data["updated"], "contributors": data["contributors"],
-                                               "upload_url": data["upload_url"]})
+                                               "upload_url": data["upload_url"], "houses": house_names})
     data["contributors"] = {"players": (data["contributors"] or {}).get("players", 0)}
     save_site_data(data)
     for rid, (rs_prices, rs_houses) in results.items():
         if rid == default_rs:
             continue
-        apply_labels(rid, rs_houses)
         save_json(SITE_DIR / f"prices-{rid}.json", {
             "ruleset": rid,
             "updated": data["updated"],

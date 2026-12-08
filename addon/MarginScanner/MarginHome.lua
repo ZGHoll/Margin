@@ -1165,6 +1165,32 @@ local function professions()
   return table.concat(out, ",")
 end
 
+-- Who you are, for margintools.app: your auction house, professions and class, the same h=, p= and k= the upload code
+-- carries. Saved in the file as MarginScannerDB.sync, so uploading MarginScanner.lua syncs you too (1.7.22). The
+-- character you last logged out on (or reloaded) is the one the site picks up.
+function HOME.syncLine()
+  local d = gdb()
+  local house = d and d.house and tostring(d.house):match("^%d+:%d+$") and d.house or nil
+  local profs = professions()
+  local classToken
+  if UnitClass then classToken = select(2, UnitClass("player")) end
+  local parts = {}
+  if house then parts[#parts + 1] = "h=" .. house end
+  if profs ~= "" then parts[#parts + 1] = "p=" .. profs end
+  if type(classToken) == "string" and classToken:match("^%u+$") then parts[#parts + 1] = "k=" .. classToken end
+  return table.concat(parts, ";")
+end
+function HOME.saveSync()
+  if type(MarginScannerDB) ~= "table" then return end
+  local ok, line = pcall(HOME.syncLine)
+  if ok and line and line ~= "" then MarginScannerDB.sync = line end
+end
+do
+  local syncEv = CreateFrame("Frame")
+  for _, e in ipairs({ "PLAYER_LOGOUT", "PLAYER_ENTERING_WORLD", "SKILL_LINES_CHANGED" }) do pcall(syncEv.RegisterEvent, syncEv, e) end
+  syncEv:SetScript("OnEvent", function() HOME.saveSync() end)
+end
+
 -- The two steps under what the code carries, each with a gold numbered circle like the site's.
 local function stepRow(parent, n)
   local row = CreateFrame("Frame", nil, parent)

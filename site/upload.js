@@ -1,10 +1,14 @@
-// Margin - upload page. Sends a MarginScanner.lua file to the upload service named in data.json (upload_url).
+// Margin - Upload page. One box takes a pasted code (/margin upload) or the MarginScanner.lua file, one button sends
+// it to the upload service named in contributors.json (upload_url). Either way you're synced: your auction house,
+// professions and class are set on this device (they stay here: the server never gets them).
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var MAX_BYTES = 8 * 1024 * 1024;
   var uploadUrl = "";
-  var fileText = null;
+  var houseNames = {};   // "ruleset:house" -> "Horde · Gold Market" (contributors.json)
+  var fileText = null;   // the chosen file, ready to send
+  var fileName = "";
 
   // Counts the items in the addon's file. WoW saves most of them as a plain list (nil for gaps), not as [id] = "...".
   function countItems(text) {
@@ -21,48 +25,100 @@
     }
     return n;
   }
-
+  // The file's ["sync"] = "h=1:113;p=Tailoring:300;k=MAGE" (Margin Tools 1.7.22+): who you are, the same as a code's.
+  // Read here, then taken out of what's sent.
+  var SYNC = /\["sync"\]\s*=\s*"([^"\\]{0,400})",?[ \t]*\r?\n?/;
+  function fileSync(text) {
+    var m = SYNC.exec(text || "");
+    return m ? codeToFile("MARGINUP1;" + m[1]) : null;
+  }
 
   try {
     var theme = localStorage.getItem("forever-theme");
     if (theme === "light" || theme === "graphite") document.documentElement.setAttribute("data-theme", theme);
   } catch (e) { /* ignore */ }
 
-  function show(kind, text, where) {
-    var box = $(where || "result");
+  // ---- the result box: a line of text, and for a success the chips of what you're synced with
+  function show(kind, text, chips) {
+    var box = $("result");
     box.className = "result " + kind;
-    box.textContent = text;
+    box.textContent = "";
+    var t = document.createElement("div");
+    t.className = "rt";
+    t.textContent = text;
+    box.appendChild(t);
+    if (chips && chips.length) {
+      var row = document.createElement("div");
+      row.className = "chips";
+      chips.forEach(function (c) { var s = document.createElement("span"); s.textContent = c; row.appendChild(s); });
+      box.appendChild(row);
+    }
     box.hidden = false;
   }
-  function ready() {
-    var ok = !!fileText && !!uploadUrl;
-    $("send").disabled = !ok;
-    $("sendHint").textContent = !uploadUrl ? "Uploads open soon." : (fileText ? "" : "Choose your file first.");
+  var CLASS = { WARRIOR: "Warrior", PALADIN: "Paladin", HUNTER: "Hunter", ROGUE: "Rogue", PRIEST: "Priest", SHAMAN: "Shaman",
+    MAGE: "Mage", WARLOCK: "Warlock", DRUID: "Druid", DEATHKNIGHT: "Death Knight" };
+  function syncChips(c) {
+    if (!c) return [];
+    var out = [];
+    if (c.house) out.push(houseNames[c.house.ruleset + ":" + c.house.house] || ("House " + c.house.house));
+    Object.keys(c.skills || {}).forEach(function (k) { out.push(k + " " + c.skills[k]); });
+    if (c.myClass) out.push(CLASS[c.myClass] || c.myClass);
+    return out;
+  }
+  // Sets you up on this device. Returns the chips to show, or [] when there was nothing to set.
+  function sync(c) {
+    if (!c || !(c.house || c.skills || c.myClass)) return [];
+    return rememberHouse(c.house, c.skills, c.myClass) ? syncChips(c) : [];
   }
 
-  // Reads a chosen file. Resolves true when it's a Margin Tools file.
-  function useFile(file, where) {
+  // ---- what the button will send: a code in the box, else the chosen file
+  function current() {
+    var c = codeToFile($("code").value);
+    if (c) return { kind: "code", c: c };
+    if (fileText) return { kind: "file" };
+    return null;
+  }
+  function ready() {
+    var cur = current();
+    var go = $("go");
+    go.disabled = !cur || !uploadUrl;
+    var raw = $("code").value.trim();
+    var hint = "";
+    if (!uploadUrl) hint = "Uploads open soon.";
+    else if (raw && !cur) hint = "That isn't a Margin Tools code. Copy it again in game with /margin upload.";
+    else if (cur && cur.kind === "code") {
+      var c = cur.c, bits = [];
+      if (c.count) bits.push(c.count.toLocaleString() + (c.count === 1 ? " gathered spot" : " gathered spots"));
+      if (c.house || c.skills) bits.push("your auction house and professions");
+      if (c.legs) bits.push("route legs");
+      if (c.dex) bits.push("disenchant results");
+      hint = bits.length ? "This code has " + bits.join(", ") + "." : "";
+    } else if (cur) hint = "";
+    else hint = "Paste a code, drop your file, or choose it.";
+    $("hint").textContent = hint;
+  }
+
+  // ---- the file: chosen, dropped, or remembered (Chrome and Edge)
+  function useFile(file) {
     $("result").hidden = true;
-    fileText = null;
+    fileText = null; fileName = "";
     if (!file) { ready(); return Promise.resolve(false); }
-    if (file.size > MAX_BYTES) { $("chosen").textContent = ""; show("err", "That file is too big to be a Margin Tools file.", where); ready(); return Promise.resolve(false); }
+    if (file.size > MAX_BYTES) { $("chosen").textContent = ""; show("err", "That file is too big to be a Margin Tools file."); ready(); return Promise.resolve(false); }
     return file.text().then(function (text) {
       var ok = /MarginScannerDB\s*=/.test(text);
       if (!ok) {
         $("chosen").textContent = "";
-        show("err", "This doesn't look like MarginScanner.lua. It should be in your account's SavedVariables folder.", where);
+        show("err", "This doesn't look like MarginScanner.lua. It's in your account's SavedVariables folder (see Full upload below).");
       } else {
-        fileText = text;
+        fileText = text; fileName = file.name;
+        $("code").value = "";   // the file is what goes now
         var items = countItems(text);
-        $("chosen").textContent = file.name + " (" + Math.round(file.size / 1024) + " KB, about " + items.toLocaleString() + " items)";
+        $("chosen").textContent = file.name + " (" + Math.round(file.size / 1024) + " KB" + (items ? ", about " + items.toLocaleString() + " items" : "") + ") ready.";
       }
       ready();
       return ok;
     });
   }
-
-  // ---- Remember the file (Chrome and Edge): its handle is kept in this browser, so next time "Upload again"
-  // reads the file fresh with one click. Nothing leaves the browser until you press a button.
   var canRemember = typeof window.showOpenFilePicker === "function" && typeof indexedDB !== "undefined";
   function store(mode, fn) {
     return new Promise(function (resolve, reject) {
@@ -77,19 +133,18 @@
       };
     });
   }
+  var remembered = null;
+  function showAgain(h) {
+    remembered = h;
+    $("again").hidden = !h;
+    $("forget").hidden = !h;
+  }
   function rememberHandle(h) {
     if (!h) return;
-    store("readwrite", function (st) { return st.put(h, "scan"); }).then(function () {
-      $("rememberNote").hidden = false;
-      $("againCard").hidden = false;
-      $("quick").classList.add("two");
-    }).catch(function () { /* ignore */ });
-  }
-  function rememberedHandle() {
-    if (!canRemember) return Promise.resolve(null);
-    return store("readonly", function (st) { return st.get("scan"); }).catch(function () { return null; });
+    store("readwrite", function (st) { return st.put(h, "scan"); }).then(function () { showAgain(h); }).catch(function () { /* ignore */ });
   }
   function pickFile() {
+    if (!canRemember) { $("file").click(); return; }
     window.showOpenFilePicker({ types: [{ description: "MarginScanner.lua", accept: { "text/plain": [".lua"] } }] })
       .then(function (hs) {
         var h = hs && hs[0];
@@ -98,13 +153,9 @@
       })
       .catch(function () { /* cancelled */ });
   }
-
+  $("choose").addEventListener("click", pickFile);
   $("file").addEventListener("change", function () { useFile(this.files && this.files[0]); });
   var drop = $("drop");
-  if (canRemember) {
-    drop.addEventListener("click", function (e) { e.preventDefault(); pickFile(); });
-    drop.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickFile(); } });
-  }
   ["dragenter", "dragover"].forEach(function (ev) {
     drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("over"); });
   });
@@ -120,7 +171,6 @@
   });
 
   try { $("name").value = localStorage.getItem("margin-contributor") || ""; } catch (e) { /* ignore */ }
-
   $("copyPath").addEventListener("click", function () {
     var btn = this;
     // Copies the Account folder: paste it into File Explorer's address bar, then open your account folder.
@@ -130,34 +180,60 @@
     else done("Copy not supported");
   });
 
-  // Sends a file's text (or a code turned into one). where: which result box to use.
-  function sendText(text, where, button) {
-    if (!text || !uploadUrl) return Promise.resolve();
+  // ---- sending
+  function post(text) {
     var name = $("name").value.trim().slice(0, 24);
     try { localStorage.setItem("margin-contributor", name); } catch (e) { /* ignore */ }
-    button.disabled = true;
-    show("wait", "Uploading...", where);
     return fetch(uploadUrl + "/upload", { method: "POST", headers: { "Content-Type": "text/plain", "X-Contributor": name }, body: text })
       .then(function (r) { return r.json().catch(function () { return { ok: false, error: "Unexpected answer (HTTP " + r.status + ")." }; }); })
-      .then(function (res) {
-        if (res.ok) {
-          var credited = name && !res.nameRejected;
-          var got = [];
-          if (res.items) got.push(Number(res.items).toLocaleString() + " items");
-          if (res.skills) got.push(Number(res.skills).toLocaleString() + " recipe skill levels");
-          if (res.nodes) got.push(Number(res.nodes).toLocaleString() + " gathered node positions");
-          if (res.runs) got.push(Number(res.runs).toLocaleString() + " dungeon runs");
-          show("ok", res.message || ("Thanks" + (credited ? ", " + name : "") + "! " + (got.length ? got.join(", ") : "Your file was") +
-            " received. They'll be checked and used in the next hourly update." +
-            (res.nameRejected ? " Your scan counts, but that name can't be shown on the contributors list, so it was left off. You can use a different name next time." : "")), where);
-        } else {
-          show("err", res.error || "The upload didn't work. Please try again later.", where);
-        }
-      })
-      .catch(function () { show("err", "Couldn't reach the upload service. Check your connection and try again.", where); })
-      .then(function () { button.disabled = false; ready(); codeReady(); });
+      .then(function (res) { res.name = name; return res; });
   }
-  $("send").addEventListener("click", function () { sendText(fileText, "result", $("send")); });
+  function received(res) {
+    var got = [];
+    if (res.items) got.push(Number(res.items).toLocaleString() + " items");
+    if (res.skills) got.push(Number(res.skills).toLocaleString() + " recipe skill levels");
+    if (res.nodes) got.push(Number(res.nodes).toLocaleString() + " gathered spots");
+    if (res.runs) got.push(Number(res.runs).toLocaleString() + " dungeon runs");
+    return got;
+  }
+  function upload() {
+    var cur = current();
+    if (!cur || !uploadUrl) return;
+    var go = $("go");
+    var c = cur.kind === "code" ? cur.c : fileSync(fileText);
+    var chips = sync(c);
+    var synced = chips.length ? " You're synced." : "";
+    var text = cur.kind === "code" ? cur.c.text : fileText.replace(SYNC, "");
+    if (!text) {   // a code with only who you are: nothing to send
+      show("ok", chips.length ? "You're synced." : "Saved.", chips);
+      $("code").value = ""; ready(); syncedHeader();
+      return;
+    }
+    go.disabled = true;
+    show("wait", "Uploading...");
+    post(text).then(function (res) {
+      if (res.ok) {
+        var got = received(res);
+        var thanks = "Uploaded" + (res.name && !res.nameRejected ? ", thanks " + res.name : "") + "." + synced;
+        show("ok", res.message || thanks, chips.concat(got));
+        if (res.nameRejected) $("result").appendChild(document.createTextNode(" That name can't be shown on the contributors list, so it was left off. Your upload still counts."));
+        if (cur.kind === "code") $("code").value = "";
+      } else {
+        show("err", (res.error || "The upload didn't work. Please try again later.") + (synced ? " You're still synced on this device." : ""), chips);
+      }
+    }).catch(function () {
+      show("err", "Couldn't reach the upload service. Check your connection and try again." + (synced ? " You're still synced on this device." : ""), chips);
+    }).then(function () { ready(); syncedHeader(); });
+  }
+  $("go").addEventListener("click", upload);
+  // the page's own header: Synced, once you are
+  function syncedHeader() {
+    var s = {};
+    try { s = JSON.parse(localStorage.getItem("forever-settings") || "{}") || {}; } catch (e) { /* ignore */ }
+    var chip = $("syncedChip");
+    if (chip) chip.hidden = !s.syncedAt;
+  }
+  syncedHeader();
 
   // ---- Codes from the game (/margin upload): MARGINUP1;n=map,x,y,item,time/map,x,y,item,time/...
   // Turned into the same kind of file the addon saves (just the gathered spots), so the upload service and the
@@ -224,7 +300,8 @@
     if (!h && !skills) return false;
     try {
       var s = JSON.parse(localStorage.getItem("forever-settings") || "{}") || {};
-      if (skills) { s.mySkills = Object.assign(s.mySkills || {}, skills); s.syncedAt = Date.now(); }
+      if (skills) s.mySkills = Object.assign(s.mySkills || {}, skills);
+      s.syncedAt = Date.now();   // the header's "Synced" (here and on the main page)
       if (myClass) s.myClass = myClass;
       if (!h) { localStorage.setItem("forever-settings", JSON.stringify(s)); return true; }
       s.houses = s.houses || {}; s.confirmed = s.confirmed || {};
@@ -235,84 +312,65 @@
       return true;
     } catch (e) { return false; }
   }
-  function codeReady() {
-    var c = codeToFile($("code").value);
-    $("sendCode").disabled = !c || !uploadUrl;
-    $("codeHint").textContent = !$("code").value.trim() ? "" : (c ? (c.count ? c.count.toLocaleString() + (c.count === 1 ? " gathered spot" : " gathered spots") : "No new gathered spots") +
-      (c.house ? ", your auction house" : "") + (c.skills ? ", your professions" : "") + (c.legs ? ", your route legs" : "") + (c.dex ? ", your disenchant results" : "") + " in this code." :
-      "That isn't a Margin Tools upload code. Copy it again in game with /margin upload.");
-  }
-  $("code").addEventListener("input", function () { cancelAuto(); codeReady(); });
+  function codeReady() { ready(); }   // (the end of the code reader: tests read up to here)
+
   // A pasted code sends itself after a moment (with a Cancel), so pasting is the whole job.
   var autoTimer = null;
   function cancelAuto() {
     if (!autoTimer) return;
     clearTimeout(autoTimer); autoTimer = null;
-    codeReady();
+    ready();
   }
   function autoSend() {
-    if (!codeToFile($("code").value) || !uploadUrl) return;
-    var hint = $("codeHint");
-    hint.textContent = "Sending in a moment... ";
+    var cur = current();
+    if (!cur || cur.kind !== "code" || !uploadUrl) return;
+    var hint = $("hint");
+    hint.textContent = "Uploading in a moment... ";
     var stop = document.createElement("button");
     stop.type = "button"; stop.className = "linkbtn"; stop.textContent = "Cancel";
     stop.addEventListener("click", cancelAuto);
     hint.appendChild(stop);
-    autoTimer = setTimeout(function () { autoTimer = null; $("sendCode").click(); }, 1800);
+    autoTimer = setTimeout(function () { autoTimer = null; upload(); }, 1800);
   }
-  $("code").addEventListener("paste", function () { setTimeout(function () { codeReady(); autoSend(); }, 0); });
+  $("code").addEventListener("input", function () {
+    cancelAuto();
+    if ($("code").value.trim()) { fileText = null; $("chosen").textContent = ""; }
+    ready();
+  });
+  $("code").addEventListener("paste", function () { setTimeout(function () { ready(); autoSend(); }, 0); });
   // Phones: one tap pastes, no long-press.
   if (navigator.clipboard && navigator.clipboard.readText) {
     var pb = $("pasteCode");
-    if (pb) {
-      pb.hidden = false;
-      pb.addEventListener("click", function () {
-        navigator.clipboard.readText().then(function (t) {
-          $("code").value = (t || "").trim(); codeReady(); autoSend();
-        }, function () { $("code").focus(); });
-      });
-    }
+    pb.hidden = false;
+    pb.addEventListener("click", function () {
+      navigator.clipboard.readText().then(function (t) {
+        $("code").value = (t || "").trim(); fileText = null; $("chosen").textContent = ""; ready(); autoSend();
+      }, function () { $("code").focus(); });
+    });
   }
-  $("sendCode").addEventListener("click", function () {
-    var c = codeToFile($("code").value);
-    if (!c) return;
-    var houseNote = rememberHouse(c.house, c.skills, c.myClass) ? " margintools.app now uses your " +
-      [c.house ? "auction house" : "", c.skills ? "professions and skill levels" : ""].filter(Boolean).join(" and ") + "." : "";
-    if (!c.text) {   // only a house, nothing to upload
-      show("ok", "Saved." + houseNote, "quickResult");
-      $("code").value = ""; codeReady();
-      return;
-    }
-    sendText(c.text, "quickResult", $("sendCode")).then(function () {
-      var box = $("quickResult");
-      if (houseNote && /\bok\b/.test(box.className)) box.textContent += houseNote;
-      $("code").value = ""; codeReady();
-    });
-  });
 
-  // ---- Upload again: the remembered file, read fresh and sent in one click.
-  rememberedHandle().then(function (h) {
+  // ---- Upload again: the remembered file, read fresh and sent in one click
+  if (canRemember) {
+    store("readonly", function (st) { return st.get("scan"); }).then(function (h) {
+      if (!h) return;
+      showAgain(h);
+      $("fullUpload").open = false;   // the full upload steps fold away once the file is remembered
+    }).catch(function () { /* ignore */ });
+  }
+  $("again").addEventListener("click", function () {
+    var h = remembered;
     if (!h) return;
-    $("fullUpload").open = false;   // the full upload steps fold away once the file is remembered
-    $("againCard").hidden = false;
-    $("quick").classList.add("two");
-    $("again").addEventListener("click", function () {
-      var btn = this;
-      var perm = h.queryPermission ? h.queryPermission({ mode: "read" }) : Promise.resolve("granted");
-      perm.then(function (p) { return p === "granted" ? p : h.requestPermission({ mode: "read" }); })
-        .then(function (p) {
-          if (p !== "granted") { show("err", "Your browser didn't allow reading the file. Use the upload box below instead.", "quickResult"); return; }
-          return h.getFile().then(function (f) { return useFile(f, "quickResult"); }).then(function (ok) {
-            if (ok) return sendText(fileText, "quickResult", btn);
-          });
-        })
-        .catch(function () { show("err", "That file can't be found any more (moved or deleted?). Choose it again in the upload box below.", "quickResult"); });
-    });
-    $("forget").addEventListener("click", function () {
-      store("readwrite", function (st) { return st.delete("scan"); }).catch(function () { /* ignore */ });
-      $("againCard").hidden = true;
-      $("quick").classList.remove("two");
-    });
+    var perm = h.queryPermission ? h.queryPermission({ mode: "read" }) : Promise.resolve("granted");
+    perm.then(function (p) { return p === "granted" ? p : h.requestPermission({ mode: "read" }); })
+      .then(function (p) {
+        if (p !== "granted") { show("err", "Your browser didn't allow reading the file. Choose it again instead."); return; }
+        return h.getFile().then(useFile).then(function (ok) { if (ok) upload(); });
+      })
+      .catch(function () { show("err", "That file can't be found any more (moved or deleted?). Choose it again."); });
+  });
+  $("forget").addEventListener("click", function () {
+    store("readwrite", function (st) { return st.delete("scan"); }).catch(function () { /* ignore */ });
+    showAgain(null);
   });
 
   // contributors.json is tiny (written each hour next to data.json); data.json is the fallback until it exists.
@@ -321,15 +379,16 @@
     .catch(function () { return fetch("data.json", { cache: "no-cache" }).then(function (r) { return r.json(); }); })
     .then(function (data) {
       uploadUrl = String(data.upload_url || "").replace(/\/+$/, "");
+      houseNames = data.houses && !Array.isArray(data.houses) ? data.houses : {};
       var c = data.contributors || {};
       var players = c.players || 0;
       $("contribLine").textContent = players
-        ? players.toLocaleString() + (players === 1 ? " player has" : " players have") + " uploaded scans so far. Thank you!"
+        ? players.toLocaleString() + (players === 1 ? " player has" : " players have") + " uploaded so far. Thank you!"
         : "No uploads yet. Yours could be the first!";
       var box = $("contribNames");
       (c.names || []).forEach(function (n) { var s = document.createElement("span"); s.textContent = n; box.appendChild(s); });
       ready();
-      codeReady();
     })
     .catch(function () { $("contribLine").textContent = "Couldn't load the contributors list right now."; ready(); });
+  ready();
 })();

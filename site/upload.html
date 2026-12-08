@@ -8,9 +8,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.workers.dev https://cloudflareinsights.com; base-uri 'none'; form-action 'none'">
 <script src="theme.js"></script>
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="description" content="Upload your Margin Tools scan to help keep Margin's WoW Forever prices and skill levels accurate.">
+<meta name="description" content="Upload your Margin Tools code or scan: Margin sets your auction house and professions, and your upload keeps WoW Forever prices, routes and skill levels accurate.">
 <link rel="icon" href="favicon.svg?v=3" type="image/svg+xml">
-<title>Sync from game - Margin</title>
+<title>Upload - Margin</title>
 <style>
   :root {
     --bg0: #07090f; --bg1: #0d1018; --panel: #131724; --panel2: #1a2033; --line: #2a3250; --line2: #3a4468;
@@ -104,6 +104,27 @@
   section.sub { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
   section.sub h2 { font-size: 1rem; }
   footer { margin: 30px 0; text-align: center; color: var(--faint); font-size: 0.78rem; }
+  @font-face { font-family: "Cinzel"; src: url("fonts/cinzel-margin.woff") format("woff"); font-weight: 400 900; font-display: swap; }
+  /* the one box: paste a code or drop the file */
+  .up .drop { cursor: default; padding: 16px; position: relative; }
+  .up .drop textarea { width: 100%; min-height: 84px; font: 0.82rem ui-monospace, Consolas, monospace; color: var(--text); background: var(--bg1);
+    border: 1px solid var(--line2); border-radius: 8px; padding: 10px 12px; resize: vertical; }
+  .up .drop textarea::placeholder { color: var(--faint); font-family: var(--sans); font-size: 0.95rem; }
+  .up .or { margin-top: 10px; color: var(--muted); font-size: 0.9rem; }
+  .up .go { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+  .up #go { min-width: 220px; padding: 12px 28px; font-size: 1.05rem; }
+  .up .hint { text-align: center; margin: 8px 0 0; font-size: 0.88rem; min-height: 1.3em; }
+  .result .rt { font-weight: 600; }
+  .result .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .result .chips span { padding: 3px 10px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line2); color: var(--text); font-size: 0.84rem; font-weight: 400; }
+  .ways { display: grid; gap: 12px; grid-template-columns: 1fr; margin-top: 18px; }
+  @media (min-width: 700px) { .ways { grid-template-columns: 1fr 1fr; } }
+  .way { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: rgba(var(--gold-rgb), 0.03); }
+  .way h3 { margin: 0 0 4px; font-size: 0.95rem; color: var(--gold-hi); }
+  .way p { margin: 0; font-size: 0.86rem; color: var(--muted); }
+  .synced { display: inline-flex; align-items: center; gap: 6px; font-size: 0.86rem; color: var(--muted); margin-right: 14px; }
+  .synced b { color: var(--pos); }
+  .synced[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -123,80 +144,60 @@
 </svg>
       <span><b>MARGIN</b><small>A tool by Suln</small></span>
     </a>
-    <nav><a href="./">Back to Margin</a></nav>
+    <nav><span class="synced" id="syncedChip" hidden><b aria-hidden="true">✓</b> Synced</span><a href="./">Back to Margin</a></nav>
   </div>
 </header>
 
 <main class="wrap">
-  <h1>Sync from game</h1>
-  <p class="lead">Paste your Margin Tools code and margintools.app picks up your auction house, professions and class. What you send also keeps Margin's routes, vendor prices, skill levels and disenchant odds accurate for every WoW Forever player.</p>
+  <h1>Upload</h1>
+  <p class="lead">Paste your Margin Tools code or drop your <code>MarginScanner.lua</code>. Margin sets your auction house, professions and class automatically, and what you send keeps routes, prices and skill levels accurate for every WoW Forever player.</p>
 
-  <section class="panel">
-    <h2>Quick upload</h2>
-    <div class="quick" id="quick">
-      <div class="qcard">
-        <h3>Just gathered? Paste a code</h3>
-        <p>In game, type <code>/margin upload</code> (or click <b>Upload code</b> on the home screen), copy the code, and paste it here. No file needed. It sends your gathered herb and ore spots (they help map new zones) and your disenchant results. Your auction house, professions and class are set on this device and stay here.</p>
-        <textarea id="code" spellcheck="false" placeholder="MARGINUP1;..."></textarea>
-        <div class="actions">
-          <button type="button" class="btn" id="pasteCode" hidden>Paste</button>
-          <button type="button" class="btn primary" id="sendCode" disabled>Send code</button>
-          <span class="muted" id="codeHint"></span>
-        </div>
+  <section class="panel up">
+    <div class="drop" id="drop">
+      <label class="sr-only" for="code">Your Margin Tools code</label>
+      <textarea id="code" spellcheck="false" placeholder="Paste your code here (from /margin upload), or drop MarginScanner.lua on this box"></textarea>
+      <div class="or">or <button type="button" class="linkbtn" id="choose">choose your file</button>
+        <button type="button" class="linkbtn" id="pasteCode" hidden>paste from clipboard</button>
+        <input type="file" id="file" accept=".lua,text/plain" hidden></div>
+      <div class="chosen" id="chosen"></div>
+    </div>
+    <div class="go">
+      <button type="button" class="btn primary" id="go" disabled>Upload</button>
+      <button type="button" class="btn" id="again" hidden>Upload my file again</button>
+      <button type="button" class="linkbtn" id="forget" hidden>Forget file</button>
+    </div>
+    <p class="hint muted" id="hint" aria-live="polite"></p>
+    <div class="result" id="result" hidden aria-live="polite"></div>
+
+    <div class="ways">
+      <div class="way">
+        <h3>Quick: a code</h3>
+        <p>In game, type <code>/margin upload</code> (or <b>Upload code</b> on the home screen), press Ctrl+C, and paste it here. It uploads by itself. Sends your gathered spots and disenchant results.</p>
       </div>
-      <div class="qcard" id="againCard" hidden>
-        <h3>Upload your file again</h3>
-        <p>This browser remembers your <code>MarginScanner.lua</code>. <code>/reload</code> or log out in game first, so WoW saves it, then:</p>
-        <div class="actions">
-          <button type="button" class="btn primary" id="again">Upload again</button>
-          <button type="button" class="btn" id="forget">Forget file</button>
-        </div>
+      <div class="way">
+        <h3>Full: your file</h3>
+        <p>After <code>/margin scan</code> and <code>/reload</code>, upload <code>MarginScanner.lua</code>: item scans and everything Margin Tools recorded. Chrome and Edge remember it, so next time it's one click.</p>
       </div>
     </div>
-    <div class="result" id="quickResult" hidden></div>
     <label class="field">Your name for the contributors list (optional)
       <input type="text" id="name" maxlength="24" placeholder="Leave empty to stay anonymous">
     </label>
   </section>
 
-  <details class="panel full" id="fullUpload" open>
-    <summary>First time? Full upload</summary>
-    <p class="muted" style="margin:8px 0 0">Send your whole <code>MarginScanner.lua</code>: item scans (after game patches) and everything Margin Tools recorded. Chrome and Edge remember the file, so after this it's one click at the top.</p>
-
-  <section class="sub">
-    <h2><span class="num" aria-hidden="true">1</span><span class="sr-only">1. </span>Scan in game</h2>
-    <ol>
+  <details class="panel full" id="fullUpload">
+    <summary>Where's my file?</summary>
+    <ol style="margin-top:12px">
       <li>Install <a href="https://www.curseforge.com/wow/addons/margintools" target="_blank" rel="noopener noreferrer">Margin Tools from CurseForge</a>.</li>
       <li>In game, type <code>/margin scan</code> and wait for "Scan finished". Opening a profession trainer also records its recipes.</li>
       <li>Type <code>/reload</code> so WoW saves the file.</li>
+      <li>It's called <code>MarginScanner.lua</code>, in your account's SavedVariables folder (not a character folder):
+        <div class="path">
+          <code id="filePath">C:\World of Warcraft\_forever_\WTF\Account\YOUR ACCOUNT\SavedVariables\MarginScanner.lua</code>
+          <button type="button" class="btn" id="copyPath">Copy folder path</button>
+        </div>
+        <p class="muted" style="margin:6px 0 0;font-size:0.85rem">The button copies the folder up to Account: paste it into File Explorer's address bar, open your account's folder, then SavedVariables.</p>
+      </li>
     </ol>
-  </section>
-
-  <section class="sub">
-    <h2><span class="num" aria-hidden="true">2</span><span class="sr-only">2. </span>Find the file</h2>
-    <p class="muted" style="margin:0">It's called <code>MarginScanner.lua</code>, in your account's SavedVariables folder (not a character folder):</p>
-    <div class="path">
-      <code id="filePath">C:\World of Warcraft\_forever_\WTF\Account\YOUR ACCOUNT\SavedVariables\MarginScanner.lua</code>
-      <button type="button" class="btn" id="copyPath">Copy folder path</button>
-    </div>
-    <p class="muted" style="margin:6px 0 0;font-size:0.85rem">The button copies the folder up to Account: paste it into File Explorer's address bar, open your account's folder, then SavedVariables. If WoW is installed somewhere else, start from your own World of Warcraft folder.</p>
-  </section>
-
-  <section class="sub">
-    <h2><span class="num" aria-hidden="true">3</span><span class="sr-only">3. </span>Upload it</h2>
-    <label class="drop" id="drop">
-      <b>Drop MarginScanner.lua here</b>
-      <span>or click to choose the file</span>
-      <input type="file" id="file" accept=".lua,text/plain">
-    </label>
-    <div class="chosen" id="chosen"></div>
-    <p class="muted" id="rememberNote" style="margin:6px 0 0;font-size:0.85rem;text-align:center" hidden>This browser will remember the file, so next time it's one click: Upload again, at the top.</p>
-    <div class="actions">
-      <button type="button" class="btn primary" id="send" disabled>Upload scan</button>
-      <span class="muted" id="sendHint">Choose your file first.</span>
-    </div>
-    <div class="result" id="result" hidden></div>
-  </section>
   </details>
 
   <section class="panel">
@@ -206,12 +207,13 @@
   </section>
 
   <section class="panel">
-    <h2>How your scan is used</h2>
+    <h2>How your upload is used</h2>
     <ul class="small">
       <li>Margin uses the addon's item data (vendor prices, item levels, quality, item types and recipe skill levels) and, from Margin Tools 1.4, where you gathered herb and ore nodes and your dungeon runs (time inside, loot, group size, level and class). It helps build farm routes for new zones and real gold per hour for dungeons. No account or character names are kept, and <code>/margin nodes off</code> or <code>/margin runs class off</code> leaves those parts out.</li>
       <li>Your internet address is only used to limit uploads to one every 10 minutes, and is never stored.</li>
       <li>Margin uses a value from players' scans once two different players agree on it, so a single odd scan can't change the site.</li>
       <li>Names with swearing, slurs, links or names that pretend to be Margin, Suln or Blizzard aren't shown on the contributors list. Your scan still counts.</li>
+      <li>Your auction house, professions and class are set on this device only: they're never sent.</li>
       <li>Uploads are used in the next hourly update.</li>
     </ul>
   </section>

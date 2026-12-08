@@ -4088,9 +4088,9 @@
     if (!$("meBtn")) return;
     var st = syncMeta;
     var profs = Object.keys(mySkills || {}).filter(function (n) { return mySkills[n] > 0; }).sort(function (a, b) { return mySkills[b] - mySkills[a]; });
-    var synced = profs.length > 0;
+    var synced = profs.length > 0 || !!st.syncedAt;
+    // Upload stays in the header either way (8 Dec): once you've uploaded, "✓ Synced" sits beside it
     $("meBtn").hidden = !synced;
-    $("syncBtn").hidden = synced;
     if (!synced) return;
     var box = $("meProfs");
     box.textContent = "";
@@ -4113,7 +4113,7 @@
     m.appendChild(el("div", "Synced from Margin Tools", "me-h"));
     profs.forEach(function (n) { var r = el("div", "", "me-row"); r.appendChild(el("span", n)); r.appendChild(el("b", String(mySkills[n]))); m.appendChild(r); });
     if (st.syncedAt) m.appendChild(el("div", "Last synced " + agoText(Date.now() - st.syncedAt), "me-note"));
-    var a = el("a", "Sync again", "navbtn primary");
+    var a = el("a", "Upload again", "navbtn primary");
     a.href = "upload.html";
     m.appendChild(a);
   }

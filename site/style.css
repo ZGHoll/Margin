@@ -816,7 +816,7 @@ tr.more-hidden { display: none; }
 .topbar .site-search { flex: 1 1 auto; max-width: 420px; margin: 0; }
 .topbar .site-search input { padding: 8px 0; }
 .ss-open { display: none; background: none; border: 0; color: var(--muted); padding: 6px; cursor: pointer; }
-.sync { position: relative; margin-left: auto; display: flex; align-items: center; }
+.sync { position: relative; margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .sync a.nav-upload { display: inline-flex; align-items: center; gap: 7px; color: var(--on-gold); font-weight: 600; text-decoration: none; font-size: 0.9rem;
   background: linear-gradient(180deg, var(--gold-hi), var(--gold)); border: 1px solid var(--gold); border-radius: 999px; padding: 6px 14px; white-space: nowrap;
   box-shadow: 0 3px 12px rgba(var(--gold-rgb), 0.2); }
@@ -824,6 +824,9 @@ tr.more-hidden { display: none; }
 .sync a.nav-upload[hidden], .me[hidden], .me-menu[hidden] { display: none; }
 :root[data-theme="light"] .sync a.nav-upload { color: #fffdf6; background: var(--gold); }
 .me { display: inline-flex; align-items: center; gap: 10px; font: inherit; background: none; border: 0; padding: 0; cursor: pointer; color: var(--text); }
+.me-ok { display: inline-flex; align-items: center; gap: 5px; font-size: 0.86rem; color: var(--muted); white-space: nowrap; }
+.me-ok span { color: var(--pos); font-weight: 700; }
+@media (max-width: 900px) { .me-profs { display: none; } }   /* small screens: ✓ Synced and your class letter */
 .me-profs { display: inline-flex; align-items: center; gap: 10px; border: 1px solid var(--line2); border-radius: 999px; padding: 4px 12px 4px 6px; background: var(--panel); }
 .me-p { display: inline-flex; align-items: center; gap: 6px; font-size: 0.86rem; }
 .me-ic { width: 24px; height: 24px; border-radius: 6px; background: var(--panel2); color: var(--gold); display: inline-flex; align-items: center; justify-content: center; }
