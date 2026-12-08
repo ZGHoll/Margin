@@ -248,19 +248,7 @@ end
 local panels = {}
 local state = { trade = {}, craft = {}, modern = {} }   -- per window: added (message after Add), sig (what's drawn)
 
--- Above everything in the profession window (its list and scroll frames sit higher than the window itself), so
--- a panel you've dragged over it isn't drawn underneath (8 Dec).
-local function onTop(f, host)
-  -- one layer (strata) above the window: it raises itself when clicked, so a higher level alone isn't enough
-  local UP = { BACKGROUND = "LOW", LOW = "MEDIUM", MEDIUM = "HIGH", HIGH = "DIALOG", DIALOG = "FULLSCREEN" }
-  local function lift()
-    local ok, strata = pcall(host.GetFrameStrata, host)
-    local up = ok and UP[strata or ""] or "HIGH"
-    if f.SetFrameStrata then f:SetFrameStrata(up) end
-  end
-  lift()
-  if f.HookScript then f:HookScript("OnShow", lift) end
-end
+local function onTop(f, host) if MarginUI and MarginUI.above then MarginUI.above(f, host) end end
 
 local function build(which)
   local api = APIS[which]
@@ -284,6 +272,25 @@ local function build(which)
   if MARGIN_TITLE_FONT then p.title:SetFont(MARGIN_TITLE_FONT, 9, "") end
   p.title:SetText("MARGIN TOOLS \194\183 SHOPPING LIST")
   p.band = MarginUI.titleBand(p, p.title, PAD)
+  -- Clear: empty the shopping list (only while there's one)
+  p.clear = CreateFrame("Button", nil, p)
+  p.clear:SetSize(34, 14)
+  p.clear:SetPoint("RIGHT", p.band or p, "RIGHT", -PAD + 2, 0)
+  if not p.band then p.clear:ClearAllPoints() p.clear:SetPoint("TOPRIGHT", -PAD, -6) end
+  p.clear:SetFrameLevel(p:GetFrameLevel() + 5)
+  p.clear.text = p.clear:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  MarginUI.buttonFont(p.clear.text, 9)
+  p.clear.text:SetPoint("RIGHT")
+  p.clear.text:SetText("Clear")
+  p.clear.text:SetTextColor(MarginUI.rgb("gold"))
+  p.clear:SetScript("OnClick", function()
+    local MS = MarginShop
+    if MS then if MS.cancel then pcall(MS.cancel) end MS.clear() end
+    state[which].added, state[which].sig = nil, nil
+    MP.refresh(which)
+    if MP.refreshReady then pcall(MP.refreshReady, which) end
+  end)
+  if MarginUI then MarginUI.pad(p.clear, 4) MarginUI.press(p.clear, p.clear.text) end
   p.name = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   p.name:SetPoint("TOPLEFT", p.title, "BOTTOMLEFT", 0, -10)
   p.name:SetWidth(PANEL_W - 2 * PAD - 84)
@@ -486,6 +493,7 @@ function MP.refresh(which)
   local n = makeCount(p)
   -- Only re-draw when something changed (keeps clicks on Add from being swallowed by a redraw).
   local st = state[which]
+  if p.clear then p.clear:SetShown(MarginShop and MarginShop.list and MarginShop.list() and true or false) end
   local profit, sell, unpriced = profitOf(r)
   local best = bestHere(which)
   st.best = best

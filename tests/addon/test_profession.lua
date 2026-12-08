@@ -97,4 +97,13 @@ GetTradeSkillInfo = function() return "Runecloth Bag", "optimal" end   -- the re
 for _ = 1, 4 do C.watch.scripts.OnUpdate(C.watch, 0.3) end
 check("then it shows by itself", C.shown)
 check("no errors", MarginProfession.lastError == nil, MarginProfession.lastError)
+-- 8 Dec: Clear in the title bar empties the shopping list
+do
+  local pn = MarginToolsProfessiontrade or MarginToolsProfessionmodern
+  if not MarginShop.list() then MarginShop.add("MARGIN1;house=113;buy=2589x3") end
+  MarginProfession.refresh(pn == MarginToolsProfessiontrade and "trade" or "modern")
+  check("Clear shows with a list", rawget(pn, "clear") and pn.clear.shown ~= false)
+  rawget(pn.clear, "scripts").OnClick(pn.clear)
+  check("Clear empties the list", MarginShop.list() == nil)
+end
 done()

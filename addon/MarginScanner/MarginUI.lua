@@ -436,6 +436,19 @@ function UI.ahTabsUpdate(f, anchor)
   end
 end
 
+-- A panel that belongs to a Blizzard window (auction house, profession window) and can be dragged over it: one
+-- layer (strata) above that window, so it's never drawn underneath (the window raises itself when clicked).
+local UP = { BACKGROUND = "LOW", LOW = "MEDIUM", MEDIUM = "HIGH", HIGH = "DIALOG", DIALOG = "FULLSCREEN" }
+function UI.above(f, host)
+  if not (f and host and f.SetFrameStrata) then return end
+  local function lift()
+    local ok, strata = pcall(host.GetFrameStrata, host)
+    f:SetFrameStrata(ok and UP[strata or ""] or "HIGH")
+  end
+  lift()
+  if f.HookScript then f:HookScript("OnShow", lift) end
+end
+
 -- Quiet mode (Settings > General): nothing opens by itself. Cooldown alerts, the auction house window and the
 -- mailbox bar stay (they only show where you'd expect them).
 function UI.quiet() local d = gdb() return d and d.quiet == true or false end
