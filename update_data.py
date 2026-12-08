@@ -1882,22 +1882,35 @@ def build_icons(token, region, config, data):
     namespace = f"static-forever-{region}"
     limit = int(settings.get("lookups_per_run", 600))
     done, odd_hosts = 0, set()
-    for item_id in todo[:max(0, limit)]:
-        found = ""
-        try:
-            media = api_get(f"/data/wow/media/item/{item_id}", token, region, namespace)
-        except UpdateError as err:
-            print(f"WARNING: icon lookup stopped: {err}", file=sys.stderr)
-            break
+
+    def lookup(item_id):
+        media = api_get(f"/data/wow/media/item/{item_id}", token, region, namespace)
         for asset in (media or {}).get("assets") or []:
             if asset.get("key") == "icon" and isinstance(asset.get("value"), str):
-                found = asset["value"]
-        if found and not found.startswith(ICON_HOST):
-            odd_hosts.add(found.split("/")[2] if "//" in found else found[:40])
-            found = ""
-        icons[str(item_id)] = [found, now]
-        done += 1
-        time.sleep(DELAY)
+                return asset["value"]
+        return ""
+
+    # Six at a time: one by one, 600 lookups took 13 minutes of the hourly run (8 Dec); Blizzard allows far more.
+    from concurrent.futures import ThreadPoolExecutor
+    batch = todo[:max(0, limit)]
+    with ThreadPoolExecutor(max_workers=int(settings.get("lookup_threads", 6))) as pool:
+        futures = [(item_id, pool.submit(lookup, item_id)) for item_id in batch]
+        stopped = False
+        for item_id, fut in futures:
+            if stopped:
+                fut.cancel()
+                continue
+            try:
+                found = fut.result()
+            except UpdateError as err:
+                print(f"WARNING: icon lookup stopped: {err}", file=sys.stderr)
+                stopped = True
+                continue
+            if found and not found.startswith(ICON_HOST):
+                odd_hosts.add(found.split("/")[2] if "//" in found else found[:40])
+                found = ""
+            icons[str(item_id)] = [found, now]
+            done += 1
     save_json(ICON_CACHE, {"icons": icons})
     if odd_hosts:
         print(f"WARNING: some icons are on another server ({', '.join(sorted(odd_hosts))}); the page cannot load those yet.",
