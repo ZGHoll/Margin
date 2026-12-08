@@ -91,14 +91,14 @@ local function button(parent, label, onClick)
   b.label:SetPoint("CENTER")
   b.label:SetText(label)
   b:SetHeight(18)
-  MarginUI.fit(b, b.label, 20)
+  MarginUI.fit(b, b.label, 18)
   b:SetScript("OnEnter", function(self) self.label:SetTextColor(1, 1, 1) end)
   b:SetScript("OnLeave", function(self) self.label:SetTextColor(GOLD[1], GOLD[2], GOLD[3]) end)
   b:SetScript("OnClick", onClick)
   if MarginUI then MarginUI.press(b, b.label) MarginUI.pad(b, 2) end
   function b:SetLabel(text)
     self.label:SetText(text)
-    MarginUI.fit(self, self.label, 20)
+    MarginUI.fit(self, self.label, rawget(self, "fitPad") or 18)
   end
   return b
 end
@@ -119,12 +119,14 @@ local function lay(parent)
     return w + math.max(0, #buttons - 1) * 6
   end
   if avail > 0 then
-    for _, size in ipairs({ 10, 9, 8 }) do
+    -- one size for every button on the home screen; a row that's too wide first trims the padding, and only
+    -- if that isn't enough drops a single step (so no row ends up much smaller than the rest)
+    for _, step in ipairs({ { 10, 18 }, { 10, 12 }, { 9, 12 } }) do
       for _, b in ipairs(buttons) do
-        if b.label and rawget(b, "fontSize") ~= size then
-          b.fontSize = size
-          MarginUI.buttonFont(b.label, size)
-          MarginUI.fit(b, b.label, size >= 10 and 20 or 14)
+        if b.label and (rawget(b, "fontSize") ~= step[1] or rawget(b, "fitPad") ~= step[2]) then
+          b.fontSize, b.fitPad = step[1], step[2]
+          MarginUI.buttonFont(b.label, step[1])
+          MarginUI.fit(b, b.label, step[2])
         end
       end
       if total() <= avail then break end
