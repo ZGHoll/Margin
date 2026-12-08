@@ -34,6 +34,18 @@ check("button casts Disenchant on the best item (no /use that could equip it)", 
   and B:GetAttribute("target-bag") == 0 and B:GetAttribute("target-slot") == 1 and B:GetAttribute("macrotext") == nil,
   B and B:GetAttribute("type"))
 check("one press per item (key down)", B ~= nil)
+local DQ = MarginToolsDisenchant
+check("1.7.21: the item up next sits at the bottom with the gold edge", DQ.rows[1].entry.id == 1001 and DQ.rows[1].edge.shown and DQ.rows[2].entry.id == 1002)
+check("button names it", tostring(B.text.text):find("^Disenchant ") ~= nil, B.text.text)
+check("worth more sold: a link above the button", tostring(DQ.info.text.text):find("1 worth more sold", 1, true) ~= nil, DQ.info.text.text)
+DQ.headerButton.scripts.OnClick(DQ.headerButton)
+check("Rules opens the details above it", MarginToolsDisenchantMore and MarginToolsDisenchantMore:IsShown())
+DQ.headerButton.scripts.OnClick(DQ.headerButton)
+check("and closes them", not MarginToolsDisenchantMore:IsShown())
+DQ.rows[2].scripts.OnClick(DQ.rows[2], "LeftButton")
+check("click a row: it's next", B:GetAttribute("target-slot") == 2, B:GetAttribute("target-slot"))
+MarginDEQueue.front = nil
+MarginDEQueue.refresh()
 -- rules: purple on
 MarginDEQueue.setQuality(4, true)
 queue = MarginDEQueue.scan()

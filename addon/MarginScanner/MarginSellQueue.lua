@@ -185,8 +185,21 @@ end
 -- Its spot: under the Margin panel (and the paste window, when that's showing), the same width. With no panel,
 -- bottom edge level with the auction house's, just right of it.
 local function place(f)
+  if rawget(f, "movable") then
+    if rawget(f, "anchoredTo") then return end
+    f.anchoredTo = UIParent
+    local d = gdb()
+    local p = d and type(d.pos) == "table" and d.pos[f.posKey or ""]
+    f:ClearAllPoints()
+    if type(p) == "table" and tonumber(p[1]) and tonumber(p[2]) then
+      f:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", tonumber(p[1]), tonumber(p[2]))
+    else
+      f:SetPoint("BOTTOM", UIParent, "CENTER", 260, -160)
+    end
+    return
+  end
   local MA = MarginAuction
-  local below = f.below and f.below() or (MA and MA.columnBottom and MA.columnBottom())
+  local below = rawget(f, "below") and f.below() or (MA and MA.columnBottom and MA.columnBottom())
   local target = below or AuctionHouseFrame or UIParent
   if f.anchoredTo == target then return end
   f.anchoredTo = target
@@ -228,16 +241,20 @@ local function rowEnter(self)
   GameTooltip:Show()
 end
 
--- The window, shared by Sell your bags and Buy your list (MarginBuyQueue.lua). o: name, title, key (saved size),
--- button (its global name, for a key binding), click, rowClick, rowEnter, tick, refresh, below.
+-- The window, shared by Sell your bags, Buy your list (MarginBuyQueue.lua) and the disenchant queue
+-- (MarginDEQueue.lua). o: name, title, key (saved size), button (its global name, for a key binding), click,
+-- rowClick, rowEnter, tick, refresh, below; and for a window of its own (not under the auction house panel):
+-- movable (drag the title; kept by its bottom edge), close (an x), footer (a line under the button), secure (the
+-- button is a SecureActionButton: no OnClick of ours; the window can't change size in combat), strata.
 local function build(o)
   local f = CreateFrame("Frame", o.name, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  f.below = o.below
+  f.below, f.movable, f.secure, f.posKey = o.below, o.movable, o.secure, o.key
+  f.fixed = FIXED + (o.footer and 18 or 0)
   local d0 = gdb()
   local sz = d0 and type(d0.size) == "table" and d0.size[o.key]
   f:SetSize(W, 200)
   f.maxRows = type(sz) == "table" and tonumber(sz[2]) or ROWS
-  f:SetFrameStrata("HIGH")
+  f:SetFrameStrata(o.strata or "HIGH")
   f:SetToplevel(true)
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
@@ -253,6 +270,25 @@ local function build(o)
   if MarginUI.titleBand then MarginUI.titleBand(f, f.title) else f.title:SetPoint("TOPLEFT", PAD, -6) end
   f.left = fs(f, 10)
   f.left:SetPoint("TOPRIGHT", -PAD, -7)
+  if o.close then
+    f.close = MarginUI.close(f, function() f:Hide() end)
+    if f.close then f.close:ClearAllPoints() f.close:SetPoint("TOPRIGHT", -4, -3) end
+    f.left:SetPoint("TOPRIGHT", -PAD - 16, -7)
+  end
+  if o.movable then
+    f:SetMovable(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    f:SetScript("OnDragStop", function(self)
+      self:StopMovingOrSizing()
+      local l, b = self:GetLeft(), self:GetBottom()
+      if not (l and b) then return end
+      self:ClearAllPoints()
+      self:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", l, b)   -- kept by its bottom edge: grows upward
+      local d = gdb()
+      if d then d.pos = type(d.pos) == "table" and d.pos or {} d.pos[o.key] = { math.floor(l + 0.5), math.floor(b + 0.5) } end
+    end)
+  end
   if o.header then   -- a small link in the title bar (Buy your list: Clear)
     local hb = CreateFrame("Button", nil, f)
     hb:SetSize(36, 16)
@@ -271,7 +307,7 @@ local function build(o)
   f:SetResizable(true)
   local function bounds()
     local w = f:GetWidth() or W
-    local lo, hi = FIXED + ROW_H + 2, FIXED + MAX_ROWS * (ROW_H + 2) + 14
+    local lo, hi = f.fixed + ROW_H + 2, f.fixed + MAX_ROWS * (ROW_H + 2) + 14
     if f.SetResizeBounds then f:SetResizeBounds(w, lo, w, hi)
     elseif f.SetMinResize then f:SetMinResize(w, lo) f:SetMaxResize(w, hi) end
   end
@@ -286,7 +322,7 @@ local function build(o)
     local h = f:GetHeight() or 0
     f.anchoredTo = nil
     place(f)
-    f.maxRows = math.max(1, math.min(MAX_ROWS, math.floor((h - FIXED + 1) / (ROW_H + 2))))
+    f.maxRows = math.max(1, math.min(MAX_ROWS, math.floor((h - f.fixed + 1) / (ROW_H + 2))))
     local d = gdb()
     if d then d.size = type(d.size) == "table" and d.size or {} d.size[o.key] = { 0, f.maxRows } end
     o.refresh()
@@ -312,11 +348,12 @@ local function build(o)
   f.fill:SetColorTexture(MarginUI.rgb("goldFill", 1))
 
   -- the button, pinned to the bottom
-  local b = CreateFrame("Button", o.button, f)
+  local b = CreateFrame("Button", o.button, f, o.secure and "SecureActionButtonTemplate" or nil)
   b:SetHeight(24)
-  b:SetPoint("BOTTOMLEFT", PAD, PAD)
-  b:SetPoint("BOTTOMRIGHT", -PAD - 6, PAD)
-  b:RegisterForClicks("AnyUp")
+  local by = PAD + (o.footer and 18 or 0)
+  b:SetPoint("BOTTOMLEFT", PAD, by)
+  b:SetPoint("BOTTOMRIGHT", -PAD - 6, by)
+  b:RegisterForClicks(o.secure and "AnyDown" or "AnyUp")   -- secure: once per press, mouse or key
   -- Margin's gold button (as on the auction house panel): light-to-deep gold, a bright edge, dark text with no
   -- shadow. While it waits (checking a price, posting) it turns to the outline style: navy with gold text.
   b.edge = b:CreateTexture(nil, "BORDER")
@@ -353,7 +390,7 @@ local function build(o)
       self.text:SetTextColor(MarginUI.rgb("goldHi", 1))
     end
   end
-  b:SetScript("OnClick", function() o.click() end)
+  if o.click then b:SetScript("OnClick", function() o.click() end) end
   f.button = b
 
   -- the info line above it: lowest listing, your price, deposit
@@ -452,8 +489,9 @@ local function drawRows(f, q, count, value)
   local topRow = n > 0 and f.rows[n] or f.sep
   f.more:SetPoint("BOTTOMLEFT", topRow, "TOPLEFT", 6, 3)
   setT(f.more, #q > rowsMax and ("+" .. (#q - rowsMax) .. " more") or "")
-  local h = FIXED + (#q > rowsMax and 14 or 0) + n * (ROW_H + 2)
-  if not f.sizing and math.abs((f:GetHeight() or 0) - h) > 0.5 then f:SetHeight(h) end
+  local h = f.fixed + (#q > rowsMax and 14 or 0) + n * (ROW_H + 2)
+  local locked = rawget(f, "secure") and InCombatLockdown and InCombatLockdown()   -- a window with a secure button: not in combat
+  if not f.sizing and not locked and math.abs((f:GetHeight() or 0) - h) > 0.5 then f:SetHeight(h) end
   return n
 end
 local function progress(f, label, done, all)
