@@ -94,4 +94,30 @@ IsShiftKeyDown = function() return false end
 local still = false
 for _, e in ipairs((MS.list() or { buy = {} }).buy) do if e[1] == 2592 then still = true end end
 check("shift+right-click: off the list", not still and #BQ.queue() == 0)
+-- 8 Dec: one click per purchase: once the listings are in, the exact price is asked for without a click
+do
+  MS.pending = nil
+  MS.clear()
+  MS.add("MARGIN1;house=113;buy=2589x5")
+  fireAll("AUCTION_HOUSE_CLOSED")
+  fireAll("AUCTION_HOUSE_SHOW")
+  MarginAuction.redraw()
+  W = BQ.window()
+  local x = BQ.queue()[1]
+  if x then
+    LISTINGS[x.id] = { { unitPrice = 50, quantity = 99 } }
+    fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", x.id)
+    started = nil
+    GT = GT + 5
+    BQ.tick()
+    check("one click: price asked ahead", started ~= nil and MS.pending and MS.pending.id == x.id, started)
+    fireAll("COMMODITY_PRICE_UPDATED", 50, 50 * (MS.pending and MS.pending.qty or 1))
+    BQ.refresh()
+    confirmed = nil
+    W.button.scripts.OnClick(W.button)
+    check("one click: the first click buys", confirmed ~= nil, confirmed)
+  else
+    check("one click: an item to test with", false)
+  end
+end
 done()

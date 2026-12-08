@@ -124,7 +124,8 @@ end
 -- ---------------------------------------------------------------- buying
 -- The first click asks for the exact price, from the click itself (on Forever an ask from a timer can go
 -- unanswered). MarginShop's events fill in the price (state "ready") and finish the purchase.
-function BQ.ask(x)
+local autoAsked, autoOff = {}, false   -- items asked for without a click this visit; off if the game refuses it
+function BQ.ask(x, auto)
   local MS, AH = MSh(), C_AuctionHouse
   if not (MS and AH and AH.StartCommoditiesPurchase) then return false end
   if MS.pending and AH.CancelCommoditiesPurchase then pcall(AH.CancelCommoditiesPurchase) end
@@ -132,7 +133,10 @@ function BQ.ask(x)
   local p = { id = x.id, qty = n, state = "asking", at = now(), askedAt = now() }
   MS.pending = p
   local ok = pcall(AH.StartCommoditiesPurchase, x.id, n)
-  if not ok then MS.pending = nil note = "Couldn't ask for a price. Right-click it to skip." end
+  if not ok then
+    MS.pending = nil
+    if auto then autoOff = true else note = "Couldn't ask for a price. Right-click it to skip." end
+  end
   BQ.refresh()
   return ok
 end
@@ -296,9 +300,18 @@ function BQ.tick()
     spent = spent + (jb.total or 0)
     est[jb.id] = nil
     if front == jb.id then front = nil end
+    autoAsked[jb.id] = nil   -- some still needed: its next price is asked for again
   end
   if not BQ.shouldShow() then if win then win:Hide() end return end
   BQ.prefetch(BQ.queue())
+  -- one click per purchase (8 Dec): the exact price for the item up next is asked for as soon as its listings are
+  -- in, so the button already says Confirm. Once per item per visit (an item with no price waits for a click).
+  local x = BQ.queue()[1]
+  if x and not autoOff and not (MS and MS.pending) and not autoAsked[x.id] and isCommodity(x.id) ~= false
+    and fresh(x.id) and throttleReady() then
+    autoAsked[x.id] = true
+    BQ.ask(x, true)
+  end
   BQ.refresh()
 end
 
@@ -307,6 +320,7 @@ for _, e in ipairs({ "COMMODITY_SEARCH_RESULTS_UPDATED", "AUCTION_HOUSE_CLOSED",
 ev:SetScript("OnEvent", function(_, event, id)
   if event == "AUCTION_HOUSE_CLOSED" then
     front, skipped, est, searched, spent, note = nil, {}, {}, {}, 0, nil
+    autoAsked, autoOff = {}, false
     lastBought = MarginShop and MarginShop.justBought
     if win then win:Hide() win.anchoredTo = nil end
     return
