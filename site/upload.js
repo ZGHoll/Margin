@@ -341,7 +341,7 @@
   // Phones: one tap pastes, no long-press.
   if (navigator.clipboard && navigator.clipboard.readText) {
     var pb = $("pasteCode");
-    pb.hidden = false;
+    $("pasteWrap").hidden = false;
     pb.addEventListener("click", function () {
       navigator.clipboard.readText().then(function (t) {
         $("code").value = (t || "").trim(); fileText = null; $("chosen").textContent = ""; ready(); autoSend();
