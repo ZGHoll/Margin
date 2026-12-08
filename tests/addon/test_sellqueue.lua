@@ -69,6 +69,13 @@ if silkRow then
 else
   check("silk row present", false)
 end
+-- snappy: a price known from earlier this visit posts with no wait; a busy auction house holds the button
+MarginHouse.setLow(2589, 40)
+SQ.refresh()
+check("known price: ready at once", SQ.ready(SQ.queue()[1]))
+AH.IsThrottledMessageSystemReady = function() return false end
+check("house busy: button waits", not SQ.ready(SQ.queue()[1]))
+AH.IsThrottledMessageSystemReady = function() return true end
 -- leaving the auction house resets the visit
 fireAll("AUCTION_HOUSE_CLOSED")
 check("closing resets", SQ.state().total == 0 and not W.shown)

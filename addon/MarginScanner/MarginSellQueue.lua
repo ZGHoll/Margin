@@ -15,7 +15,8 @@ local MAX_ROWS = 20         -- the most rows a resized window shows
 local FIXED = 50 + 3 + 1 + 5 + 14 + 5 + 26 + PAD + 2   -- everything but the rows: header, progress, info, button
 local DURATION = 2          -- 24 hours (1 = 12 h, 2 = 24 h, 3 = 48 h)
 local FRESH = 120           -- a lowest listing looked up within 2 minutes counts as current
-local WAIT = 1.2            -- the longest the button waits for a lookup before using Margin's price
+local KNOWN = 900           -- one from the last 15 minutes is good enough to post with straight away
+local WAIT = 0.35           -- the longest the button waits for a lookup before using what's known
 local BIND = "CLICK MarginToolsPostButton:LeftButton"
 _G["BINDING_NAME_" .. BIND] = "Post next item (Sell your bags)"
 
@@ -102,19 +103,26 @@ local function throttleReady()
 end
 
 -- Ready to post the item at the front: not mid-post, and its lowest listing is known (or we've waited long enough).
+-- Snappy: anything known from the last 15 minutes posts at once; otherwise a moment's wait for the lookup.
+local function known(id)
+  local MH = MarginHouse
+  local at = MH and MH.seenAt and MH.seenAt[id]
+  return at and time() - at <= KNOWN
+end
 function SQ.ready(e)
-  if not e or posting then return false end
-  return fresh(e.id) or (GetTime() - cur.since) >= WAIT
+  if not e or posting or not throttleReady() then return false end   -- a post the house isn't ready for gets lost
+  return known(e.id) or (GetTime() - cur.since) >= WAIT
 end
 
 -- ---------------------------------------------------------------- background lookups
--- One search at a time, when the auction house will take it: the item up now, then the two after it.
+-- One search at a time, whenever the auction house will take one, down the whole list in order: by the time you
+-- reach an item its lowest listing is already in.
 function SQ.prefetch(q)
   if posting or not throttleReady() then return end
   local AH = C_AuctionHouse
   if not (AH and AH.SendSearchQuery and AH.MakeItemKey) then return end
   local now = GetTime()
-  for i = 1, math.min(3, #q) do
+  for i = 1, #q do
     local id = q[i].id
     if not fresh(id) and (not searched[id] or now - searched[id] > 6) then
       searched[id] = now
@@ -305,19 +313,46 @@ local function build()
 
   -- the button, pinned to the bottom
   local b = CreateFrame("Button", "MarginToolsPostButton", f)
-  b:SetHeight(26)
+  b:SetHeight(24)
   b:SetPoint("BOTTOMLEFT", PAD, PAD)
   b:SetPoint("BOTTOMRIGHT", -PAD, PAD)
   b:RegisterForClicks("AnyUp")
+  -- Margin's gold button (as on the auction house panel): light-to-deep gold, a bright edge, dark text with no
+  -- shadow. While it waits (checking a price, posting) it turns to the outline style: navy with gold text.
+  b.edge = b:CreateTexture(nil, "BORDER")
+  b.edge:SetPoint("TOPLEFT", -1, 1)
+  b.edge:SetPoint("BOTTOMRIGHT", 1, -1)
+  b.edge:SetColorTexture(1, 1, 1, 1)
   b.bg = b:CreateTexture(nil, "ARTWORK")
   b.bg:SetAllPoints()
-  b.bg:SetColorTexture(MarginUI.rgb("goldFill", 1))
-  if MarginUI.roundTexture and MarginUI.roundTexture(b.bg, 4) then b.bg:SetVertexColor(MarginUI.rgb("goldFill", 1)) end
+  b.bg:SetColorTexture(1, 1, 1, 1)
+  b.rounded = MarginUI.roundTexture and MarginUI.roundTexture(b.edge, 4) and MarginUI.roundTexture(b.bg, 4)
   b.hi = b:CreateTexture(nil, "HIGHLIGHT")
   b.hi:SetAllPoints()
-  b.hi:SetColorTexture(1, 1, 1, 0.12)
-  b.text = fs(b, 12, "GameFontNormal")
+  b.hi:SetColorTexture(1, 1, 1, 0.10)
+  if b.rounded then MarginUI.roundTexture(b.hi, 4) b.hi:SetVertexColor(1, 1, 1, 0.10) end
+  b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   b.text:SetPoint("CENTER")
+  b.text:SetShadowOffset(0, 0)
+  b.text:SetWordWrap(false)
+  function b:look(ready)
+    if self.lookReady == ready then return end
+    self.lookReady = ready
+    local paint = function(t, r, g, bl, a) if self.rounded then t:SetVertexColor(r, g, bl, a) else t:SetColorTexture(r, g, bl, a) end end
+    if ready then
+      paint(self.edge, MarginUI.rgb("goldHi", 1))
+      paint(self.bg, 1, 1, 1, 1)
+      local ok = pcall(function() self.bg:SetGradient("VERTICAL", CreateColor(MarginUI.rgb("gradBottom", 1)), CreateColor(MarginUI.rgb("gradTop", 1))) end)
+      if not ok then paint(self.bg, MarginUI.rgb("goldFill", 1)) end
+      self.text:SetTextColor(MarginUI.rgb("onGold", 1))
+    else
+      local g = MarginUI.C.gold
+      paint(self.edge, g[1], g[2], g[3], 0.7)
+      pcall(function() self.bg:SetGradient("VERTICAL", CreateColor(MarginUI.rgb("navy3", 1)), CreateColor(MarginUI.rgb("navy3", 1))) end)
+      paint(self.bg, MarginUI.rgb("navy3", 1))
+      self.text:SetTextColor(MarginUI.rgb("goldHi", 1))
+    end
+  end
   b:SetScript("OnClick", function() SQ.post() end)
   f.button = b
 
@@ -381,7 +416,7 @@ local function build()
   local acc = 0
   f:SetScript("OnUpdate", function(_, dt)
     acc = acc + dt
-    if acc < 0.1 then return end
+    if acc < 0.05 then return end
     acc = 0
     SQ.tick()
   end)
@@ -479,7 +514,7 @@ function SQ.refresh()
     local each = SQ.priceFor(e.id) or e.each
     local loc = locFor(e)
     local qty = loc and postCount(e, loc) or e.count
-    local low = fresh(e.id) and MarginHouse.lowest[e.id]
+    local low = known(e.id) and MarginHouse.lowest[e.id]
     local AH = C_AuctionHouse
     local dep
     if loc and AH then
@@ -496,15 +531,14 @@ function SQ.refresh()
     setT(b.text, "Post " .. (qty > 1 and (qty .. " ") or "") .. "for " .. plain(each * qty))
   end
   b.ready = ready
-  b.bg:SetAlpha(ready and 1 or 0.45)
-  b.text:SetTextColor(MarginUI.rgb(ready and "onGold" or "grey", 1))
+  b:look(ready)
   if not f:IsShown() then f:Show() end
 end
 
 -- Ten times a second while shown: finish a stuck post, send the next lookup, redraw (text only changes when it
 -- differs, MarginUI.setText).
 function SQ.tick()
-  if posting and GetTime() - posting.at > 4 then posting = nil end   -- no word back: let the next click try
+  if posting and GetTime() - posting.at > 2.5 then posting = nil end   -- no word back: let the next click try
   if not SQ.shouldShow() then if win then win:Hide() end return end
   SQ.prefetch(SQ.queue())
   SQ.refresh()
@@ -554,7 +588,7 @@ end
 SQ.posted = posted
 
 local ev = CreateFrame("Frame")
-for _, e in ipairs({ "AUCTION_HOUSE_AUCTION_CREATED", "AUCTION_HOUSE_CLOSED", "AUCTION_HOUSE_SHOW", "BAG_UPDATE_DELAYED",
+for _, e in ipairs({ "AUCTION_HOUSE_AUCTION_CREATED", "AUCTION_HOUSE_THROTTLED_SYSTEM_READY", "AUCTION_HOUSE_CLOSED", "AUCTION_HOUSE_SHOW", "BAG_UPDATE_DELAYED",
     "UI_ERROR_MESSAGE", "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED" }) do
   pcall(ev.RegisterEvent, ev, e)
 end
