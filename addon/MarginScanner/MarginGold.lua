@@ -294,10 +294,9 @@ end
 local function promptButton(parent, label, width, choice)
   local b = CreateFrame("Button", nil, parent)   -- 1.7.21: a hairline pill
   b:SetSize(width, 20)
-  b.pillFill, b.pillEdge = MarginUI.pill(b, false)
   local fs = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   MarginUI.buttonFont(fs, 10)
-  fs:SetTextColor(MarginUI.rgb("goldHi"))
+  MarginUI.solidButton(b, fs)
   fs:SetPoint("CENTER")
   fs:SetText(label)
   MarginUI.fit(b, fs, 16, width)
@@ -569,10 +568,9 @@ end
 local function textButton(parent, label, width, onClick)
   local b = CreateFrame("Button", nil, parent)   -- 1.7.21: a hairline pill
   b:SetSize(width, 20)
-  b.pillFill, b.pillEdge = MarginUI.pill(b, false)
   b.label = text(b, "GameFontNormalSmall")
   MarginUI.buttonFont(b.label, 10)
-  b.label:SetTextColor(MarginUI.rgb("goldHi"))
+  MarginUI.solidButton(b, b.label)
   b.label:SetPoint("CENTER")
   b.label:SetText(label)
   MarginUI.fit(b, b.label, 16, width)

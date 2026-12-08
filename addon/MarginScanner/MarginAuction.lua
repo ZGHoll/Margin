@@ -99,11 +99,11 @@ local function goldButton(parent, label, onClick, outline)
   -- gold edge, light gold text, no fill) for the rest.
   local b = CreateFrame("Button", nil, parent)
   b:SetHeight(20)
-  b.pillFill, b.pillEdge = MarginUI.pill(b, not outline)
+  -- 8 Dec: one kind of button everywhere, so "outline" is kept only for callers; every button is the solid pill
   b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   b.text:SetPoint("CENTER", 0, 0)
   MarginUI.buttonFont(b.text, 10)
-  if outline then b.text:SetTextColor(MarginUI.rgb("goldHi")) else b.text:SetTextColor(MarginUI.rgb("onGold")) end
+  MarginUI.solidButton(b, b.text)
   b.text:SetShadowOffset(0, 0)
   b.SetLabel = function(self, t)
     if self.text:GetText() == t then return end
@@ -345,7 +345,8 @@ local function shopRow(sct, i)
   r.go = goldButton(r.f, "Search", function() if r.id and MarginShop then MarginShop.click("search", r.id) end end, true)
   r.go:SetHeight(18)
   r.go.text:SetFontObject(GameFontNormalSmall)
-  r.go.text:SetTextColor(MarginUI.rgb("goldHi"))
+  r.go.text:SetTextColor(MarginUI.rgb("onGold"))
+  r.go.text:SetShadowOffset(0, 0)
   r.go:SetLabel("Search ")
   r.go:SetLabel("Search")
   -- the count sits left of the buttons with a clear gap, and the name takes what's left

@@ -455,7 +455,7 @@ local function build()
         leftmost = r.ctl
       elseif spec.kind == "button" then
         r.ctl = makeChip(pg, spec.text)
-        r.ctl:Show_(false)
+        r.ctl:Show_(true)   -- a button: the solid pill (8 Dec: one kind of button)
         r.ctl:SetPoint("RIGHT", pg, "TOPRIGHT", -PAD, mid)
         r.ctl:SetScript("OnClick", function()
           spec.run()

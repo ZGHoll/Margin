@@ -85,23 +85,15 @@ end
 -- A small bordered button with gold text (white on hover).
 local function button(parent, label, onClick)
   -- 1.7.21: a hairline pill with a clean label (Inter), like the site's tabs
+  -- 8 Dec: the same solid gold pill as the quick windows' main button (one kind of button everywhere)
   local b = CreateFrame("Button", nil, parent)
-  b.pillFill, b.pillEdge = MarginUI.pill(b, false)
-  local HI = MarginUI.C.goldHi
-  b.label = fontString(b, "GameFontHighlightSmall", nil, HI)
+  b.label = fontString(b, "GameFontHighlightSmall")
   MarginUI.buttonFont(b.label, 10)
   b.label:SetPoint("CENTER", 0, 0)
   b.label:SetText(label)
   b:SetHeight(20)
   MarginUI.fit(b, b.label, 22)
-  b:SetScript("OnEnter", function(self)
-    self.label:SetTextColor(1, 1, 1)
-    if self.pillEdge then self.pillEdge:SetVertexColor(MarginUI.rgb("gold", 0.9)) end
-  end)
-  b:SetScript("OnLeave", function(self)
-    self.label:SetTextColor(HI[1], HI[2], HI[3])
-    if self.pillEdge then self.pillEdge:SetVertexColor(MarginUI.rgb("gold", 0.45)) end
-  end)
+  MarginUI.solidButton(b, b.label)
   b:SetScript("OnClick", onClick)
   if MarginUI then MarginUI.press(b, b.label) MarginUI.pad(b, 2) end
   function b:SetLabel(text)
@@ -613,10 +605,10 @@ local function refreshHeader(f)
     label = label:match("\194\183 (.+)$") or label
     local known = (MarginHouse and MarginHouse.remembered and MarginHouse.remembered() == d.house)
       or (MarginHouse and MarginHouse.detected == d.house)
-    f.chip:SetLabel((known and "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12:0:0|t " or "") .. label .. GOLDC .. "  \194\183 Change|r")
-    f.chip.label:SetTextColor(1, 1, 1)
+    -- dark text on the solid gold pill (8 Dec): no colour codes, they'd vanish on gold
+    f.chip:SetLabel((known and "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12:0:0|t " or "") .. label .. "  \194\183 Change")
   else
-    f.chip:SetLabel("|cffe0a060Pick your auction house|r")
+    f.chip:SetLabel("Pick your auction house")
   end
   local age = G() and G().priceAgeDays and G().priceAgeDays()
   setT(f.date, (age and age >= 3) and ("|cffe0a060" .. priceWhen() .. ": update Margin Tools|r") or (GREYC .. priceWhen() .. "|r"))

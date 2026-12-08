@@ -217,6 +217,17 @@ function UI.goldSwitch(from, to)
   from:Hide()
 end
 
+-- One kind of button everywhere (8 Dec): the solid gold pill of the quick windows' main button, dark text, a
+-- little brighter on hover. fs: its label.
+function UI.solidButton(b, fs)
+  local fill, edge = UI.pill(b, true)
+  b.pillFill, b.pillEdge = fill, edge
+  if fs then fs:SetTextColor(UI.rgb("onGold", 1)) fs:SetShadowOffset(0, 0) end
+  b:HookScript("OnEnter", function() if fill.SetVertexColor then fill:SetVertexColor(UI.rgb("goldHi", 1)) end end)
+  b:HookScript("OnLeave", function() if fill.SetVertexColor then fill:SetVertexColor(UI.rgb("goldFill", 1)) end end)
+  return fill, edge
+end
+
 -- A button sized to its label: the heading font is a file the game loads on first use, so a label measured right
 -- after it's set can come back too narrow (the text then spills over the button's edges). Fitted buttons measure
 -- again when shown and a moment after login, once the font is in.
