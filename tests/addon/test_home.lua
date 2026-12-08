@@ -85,13 +85,12 @@ AuctionHouseFrame = ahf
 check("picking an item says its price and your count", tostring(CHAT[#CHAT]):find("Copper Ore", 1, true) and tostring(CHAT[#CHAT]):find("12", 1, true), CHAT[#CHAT])
 check("nothing for nonsense", #MarginHome.search("zzqqxx") == 0)
 -- which tiles
-check("six tiles by default, ledger off", MarginHome.tileOn("gold") and not MarginHome.tileOn("ledger"))
-check("a seventh tile is refused", MarginHome.setTile("ledger", true) == false and not MarginHome.tileOn("ledger"))
+check("six tiles by default", MarginHome.tileOn("gold") and MarginHome.tileOn("cds"))
+check("the ledger is no tile of its own (it's the Gold tile's This week line)", not MarginHome.tileOn("ledger"))
 MarginHome.setTile("runs", false)
 check("turn one off", not MarginHome.tileOn("runs"))
-check("then the ledger fits", MarginHome.setTile("ledger", true) and MarginHome.tileOn("ledger"))
 local T = MarginHome.tiles()
-check("hidden tile hides", not T.runs.shown and T.ledger.shown)
+check("hidden tile hides", not T.runs.shown and T.gold.shown)
 
 -- a mistyped command suggests the right one; a word that isn't a command searches for it
 CHAT = {}

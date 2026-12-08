@@ -179,12 +179,15 @@ local function build()
   end
   f.title = fs("GameFontNormalSmall")
   if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 11, "") end
-  f.title:SetText("GOLD LEDGER")
+  f.title:SetText("GOLD")   -- the GOLD window's This week tab (8 Dec): Session is gold per hour
   f.band = MarginUI.titleBand(f, f.title, 10, 11)
-  -- Week · Month switch, top right
+  f:SetWidth(270)   -- the same width as the Session half, so switching tabs doesn't jump
+  f.saveSpot = function() if MarginUI.savePlace then MarginUI.savePlace(f, "ledger") end end
+  if MarginUI.goldTabs then MarginUI.goldTabs(f, "week") end
+  -- Week · Month switch, beside the big total
   f.switch = CreateFrame("Button", nil, f)
   f.switch:SetSize(90, 14)
-  f.switch:SetPoint("TOPRIGHT", -26, -8)
+  f.switch:SetPoint("TOPRIGHT", -10, -34)
   f.switch.text = f.switch:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   MarginUI.buttonFont(f.switch.text, 10)
   f.switch.text:SetPoint("RIGHT")
@@ -264,10 +267,15 @@ function LG.refresh()
   win:SetHeight(70 + shown * ROW + 4 + (#parts > 1 and win.chars:GetStringHeight() or 0) + 8 + 12 + 10)
 end
 
+LG.on = function() return on() end
 function LG.prebuild() win = win or build() win:Hide() end
+function LG.show()
+  win = win or build()
+  LG.refresh() win:Show() win:Raise()
+end
 function LG.toggle()
   win = win or build()
-  if win:IsShown() then win:Hide() else LG.refresh() win:Show() win:Raise() end
+  if win:IsShown() then win:Hide() else LG.show() end
 end
 
 -- /margin ledger [on|off]

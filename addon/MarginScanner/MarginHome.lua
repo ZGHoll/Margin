@@ -812,7 +812,7 @@ end
 -- ---------------------------------------------------------------- which tiles (Settings > Home screen tiles)
 -- Six places; pick any of the seven tiles (fewer is fine: the window gets shorter). Kept in the order below.
 HOME.TILES = { { "gold", "Gold per hour" }, { "routes", "Farm routes" }, { "runs", "Dungeon runs" }, { "shop", "Shopping list" },
-  { "cds", "Cooldowns" }, { "auctions", "Your auctions" }, { "ledger", "Gold ledger" } }
+  { "cds", "Cooldowns" }, { "auctions", "Your auctions" } }   -- the ledger is the Gold tile's This week line (8 Dec)
 local DEFAULT_TILES = { gold = true, routes = true, runs = true, shop = true, cds = true, auctions = true }
 function HOME.tileOn(kind)
   local d = gdb()

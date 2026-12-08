@@ -69,5 +69,5 @@ S.openAt("TOOLTIPS")
 check("search result opens its setting's tab", shownPage() == "TOOLTIPS", shownPage())
 local tiles
 for _, r in ipairs(W.rows) do if r.spec.label == "Home screen tiles" then tiles = r end end
-check("home tiles: one checklist of all seven", tiles and tiles.chips.ledger ~= nil and tiles.chips.gold ~= nil)
+check("home tiles: one checklist of the six", tiles and tiles.chips.ledger == nil and tiles.chips.gold ~= nil and tiles.chips.cds ~= nil)
 done()

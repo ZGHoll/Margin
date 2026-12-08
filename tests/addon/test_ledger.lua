@@ -5,6 +5,19 @@ GetMoney = function() return MONEY end
 local function gain(c) MONEY = MONEY + c fireAll("PLAYER_MONEY") end
 fireAll("PLAYER_LOGIN")
 
+-- one GOLD window, two tabs (8 Dec): This week swaps the ledger in where gold per hour was, and back
+do
+  MarginGold.show()
+  local G1 = MarginToolsGold
+  check("gold window has the tabs", rawget(G1, "tabs") and G1.tabs.session and G1.tabs.week)
+  G1.tabs.week.scripts.OnClick(G1.tabs.week)
+  check("This week: the ledger shows, gold per hour hides", MarginToolsLedger and MarginToolsLedger.shown and not G1.shown)
+  local L1 = MarginToolsLedger
+  L1.tabs.session.scripts.OnClick(L1.tabs.session)
+  check("Session: back to gold per hour", G1.shown and not L1.shown)
+  check("both titled GOLD", G1.title.text == "GOLD" and L1.title.text == "GOLD")
+  G1:Hide()
+end
 fireAll("LOOT_OPENED") gain(1500) fireAll("LOOT_CLOSED")
 fireAll("MERCHANT_SHOW") gain(2000) gain(-300) fireAll("MERCHANT_CLOSED")
 fireAll("QUEST_TURNED_IN") gain(4500)

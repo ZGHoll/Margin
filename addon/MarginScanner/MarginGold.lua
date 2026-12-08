@@ -643,9 +643,14 @@ local function buildWindow()
   f.title = text(f, "GameFontNormalSmall")
   if TITLE_FONT then f.title:SetFont(TITLE_FONT, 11, "") end
   f.title:SetPoint("TOPLEFT", 9, -7)
-  f.title:SetText("GOLD PER HOUR")   -- 1.7.21: the same title as Margin's other quick windows
+  f.title:SetText("GOLD")   -- one window with two tabs (8 Dec): Session here, This week (the ledger)
   f.title:SetTextColor(MarginUI.rgb("gold"))
   f.band = MarginUI.band(f, 21, 1, 1)   -- title band (1.7.13)
+  f.saveSpot = function()
+    local point, _, rel, x, y = f:GetPoint()
+    if point then db.point = { point, rel, x, y } end
+  end
+  if MarginUI.goldTabs then MarginUI.goldTabs(f, "session") end
 
   f.close = smallButton(f, "x", "Hide (comes back next session; /margin gold)", function() f:Hide() end)
   f.close:SetPoint("TOPRIGHT", -4, -3)

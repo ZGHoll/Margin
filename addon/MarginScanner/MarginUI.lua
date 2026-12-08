@@ -170,6 +170,53 @@ function UI.pill(b, solid)
   end
   return fill, edge
 end
+-- The GOLD window's two tabs (8 Dec streamline): Gold per hour (Session) and the ledger (This week) are one window
+-- that swaps what it shows. Each half keeps its own frame; switching puts the other half in exactly the same spot,
+-- so it reads as one window. which: "session" or "week".
+UI.goldTabsFrames = {}
+function UI.goldTabs(f, which)
+  local defs = { { "session", "Session" }, { "week", "This week" } }
+  f.tabs = {}
+  local prev
+  for _, d in ipairs(defs) do
+    local b = CreateFrame("Button", nil, f)
+    b:SetHeight(15)
+    b.fill, b.edge = UI.pill(b, d[1] == which)
+    b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    UI.buttonFont(b.label, 9)
+    b.label:SetPoint("CENTER", 0, 0)
+    b.label:SetText(d[2])
+    b.label:SetTextColor(UI.rgb(d[1] == which and "onGold" or "goldHi", 1))
+    UI.fit(b, b.label, 14, 40)
+    if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("LEFT", f.title, "RIGHT", 8, 0) end
+    if d[1] ~= which then b:SetScript("OnClick", function() UI.goldSwitch(f, d[1]) end) end
+    f.tabs[d[1]] = b
+    prev = b
+  end
+  UI.goldTabsFrames[which] = f
+end
+-- Shows the other half where this one is, and hides this one.
+function UI.goldSwitch(from, to)
+  local l, t = from:GetLeft(), from:GetTop()
+  local target
+  if to == "week" then
+    if not (MarginLedger and MarginLedger.show) then return end
+    if MarginLedger.on and not MarginLedger.on() then return end
+    MarginLedger.show()
+    target = UI.goldTabsFrames.week
+  else
+    if not (MarginGold and MarginGold.show) then return end
+    MarginGold.show()
+    target = UI.goldTabsFrames.session
+  end
+  if target and l and t then
+    target:ClearAllPoints()
+    target:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l, t)
+    if target.saveSpot then target.saveSpot() end
+  end
+  from:Hide()
+end
+
 -- A button sized to its label: the heading font is a file the game loads on first use, so a label measured right
 -- after it's set can come back too narrow (the text then spills over the button's edges). Fitted buttons measure
 -- again when shown and a moment after login, once the font is in.
@@ -322,6 +369,14 @@ function UI.place(f, key)
     dd.pos = type(dd.pos) == "table" and dd.pos or {}
     dd.pos[key] = { point, rel, math.floor((x or 0) + 0.5), math.floor((y or 0) + 0.5) }
   end)
+end
+
+-- Saves where a window is now (the GOLD window's tabs move a half into the other's spot).
+function UI.savePlace(f, key)
+  local d = gdb()
+  if not (d and f and key and f.GetLeft and f:GetLeft()) then return end
+  d.pos = type(d.pos) == "table" and d.pos or {}
+  d.pos[key] = { "TOPLEFT", "BOTTOMLEFT", math.floor(f:GetLeft() + 0.5), math.floor((f:GetTop() or 0) + 0.5) }
 end
 
 -- Esc closes the Margin window opened last, one per press (the game's own list would close them all at once).

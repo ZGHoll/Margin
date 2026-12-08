@@ -135,7 +135,7 @@ MS.GROUPS = {
       set = function(_, v) quiet(MarginGold and MarginGold.setScale, v / 100) end },
     { kind = "multi", grid = true, label = "Home screen tiles", hint = "Up to six",
       options = { { "gold", "Gold/hr" }, { "routes", "Routes" }, { "runs", "Runs" }, { "shop", "Shopping" },
-        { "cds", "Cooldowns" }, { "auctions", "Auctions" }, { "ledger", "Ledger" } },
+        { "cds", "Cooldowns" }, { "auctions", "Auctions" } },
       get = function(_, k) return MarginHome and MarginHome.tileOn and MarginHome.tileOn(k) end,
       set = function(_, k, v) if MarginHome and MarginHome.setTile then MarginHome.setTile(k, v) end end },
     { kind = "button", gapBefore = 8, label = "Window positions", hint = "Panels you moved go back beside the auction house and profession window", text = "Reset positions",
