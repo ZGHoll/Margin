@@ -88,6 +88,18 @@ AH.IsThrottledMessageSystemReady = function() return true end
 local before = #searches
 SQ.prefetch(SQ.queue())
 check("lookups stand aside while the button is ready", #searches == before)
+-- the same size as the Margin panel, so it lines up under it (the panel is scaled with the auction house)
+do
+  local panel = _G.MarginToolsAuctionStrip
+  panel.GetEffectiveScale = function() return 1.2 end
+  UIParent.GetEffectiveScale = function() return 1 end
+  local scaled
+  W.SetScale = function(_, v) scaled = v end
+  W.GetScale = function() return 1 end
+  SQ.refresh()
+  check("sell window matches the panel's size", scaled and math.abs(scaled - 1.2) < 0.001, scaled)
+  W.SetScale, W.GetScale = nil, nil
+end
 -- leaving the auction house resets the visit
 fireAll("AUCTION_HOUSE_CLOSED")
 check("closing resets", SQ.state().total == 0 and not W.shown)

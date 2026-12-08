@@ -371,8 +371,10 @@ local function layout(s)
   -- that landed between mouse-down and mouse-up.
   local sig = {}
   for _, sct in ipairs({ s.house, s.shop, s.sell, s.bags, s.under, s.page }) do
+    -- the measured heights too: the text font can load after the first layout, and wrapped text then grows taller
     sig[#sig + 1] = tostring(sct:IsShown()) .. (sct.body:GetText() or "") .. (sct.label:GetText() or "") ..
-      (sct == s.shop and shopSig or "")
+      (sct == s.shop and shopSig or "") .. math.floor((sct.body:GetStringHeight() or 0) + 0.5) ..
+      math.floor((sct.label:GetStringHeight() or 0) + 0.5)
     for _, b in ipairs(sectionButtons[sct] or {}) do sig[#sig + 1] = b.text:GetText() or "" end
     if sct == s.bags then sig[#sig + 1] = s.bagUnhide:IsShown() and (s.bagUnhide.text:GetText() or "") or "" end
   end
