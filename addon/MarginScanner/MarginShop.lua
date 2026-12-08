@@ -449,6 +449,8 @@ buyEv:SetScript("OnEvent", function(_, event, a1, a2)
   if not p then return end
   if event == "COMMODITY_PRICE_UPDATED" and p.state == "asking" then
     p.unit, p.total, p.state = a1, a2, "ready"
+    -- the quick buy window buys right away when the price is what the listings showed (MarginBuyQueue.onPrice)
+    if p.quick and MarginBuyQueue and MarginBuyQueue.onPrice then pcall(MarginBuyQueue.onPrice, p) end
   elseif event == "COMMODITY_PRICE_UNAVAILABLE" then
     MS.pending = nil
     say("that price is gone: the listings changed. Click Buy again for the new price.")

@@ -34,11 +34,20 @@ check("row shows the cost", tostring(W.rows[1].value.text):find("~", 1, true) ~=
 W.button.scripts.OnClick(W.button)
 check("click asks the exact price", started == "2589x30", started)
 check("waits for it", W.button.text.text == "Checking...", W.button.text.text)
+-- not enough gold for it: the button waits on Confirm (the auction house would say no)
+local money = MONEY
+MONEY = 1000
 fireAll("COMMODITY_PRICE_UPDATED", 45, 1350)
 BQ.refresh()
-check("same button: Confirm with the exact total", W.button.text.text == "Confirm 13s", W.button.text.text)
+check("short of gold: Confirm with the exact total", W.button.text.text == "Confirm 13s" and confirmed == nil, W.button.text.text)
+MarginShop.cancel()
+-- 8 Dec, one click: the price comes back at what the listings showed, so it's bought from the answer
+MONEY = 100000
 W.button.scripts.OnClick(W.button)
-check("second click buys", confirmed == "2589x30", confirmed)
+fireAll("COMMODITY_PRICE_UPDATED", 45, 1350)
+BQ.refresh()
+check("one click: bought from the price's answer", confirmed == "2589x30", confirmed)
+check("one click: says Buying", W.button.text.text == "Buying...", W.button.text.text)
 -- bought: it counts, the next slides in
 local have = 0
 C_Item = C_Item or {}
@@ -47,6 +56,15 @@ fireAll("COMMODITY_PURCHASE_SUCCEEDED")
 BQ.tick()
 check("spent counts it", BQ.state().spent == 1350, BQ.state().spent)
 check("next item up", BQ.queue()[1].id == 2592, BQ.queue()[1] and BQ.queue()[1].id)
+-- a little dearer than the listings showed (some sold): waits for a click on Confirm
+LISTINGS[2592] = { { unitPrice = 60, quantity = 10 } }
+fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 2592)
+confirmed = nil
+W.button.scripts.OnClick(W.button)
+fireAll("COMMODITY_PRICE_UPDATED", 66, 396)
+BQ.refresh()
+check("a little dearer: Confirm, not bought", confirmed == nil and W.button.text.text:find("^Confirm") ~= nil, W.button.text.text)
+MarginShop.cancel()
 -- a big jump in price warns
 LISTINGS[2592] = { { unitPrice = 60, quantity = 10 } }
 fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 2592)
@@ -94,52 +112,4 @@ IsShiftKeyDown = function() return false end
 local still = false
 for _, e in ipairs((MS.list() or { buy = {} }).buy) do if e[1] == 2592 then still = true end end
 check("shift+right-click: off the list", not still and #BQ.queue() == 0)
--- 8 Dec: one click per purchase: once the listings are in, the exact price is asked for without a click
-do
-  MS.pending = nil
-  MS.clear()
-  MS.add("MARGIN1;house=113;buy=2589x5")
-  fireAll("AUCTION_HOUSE_CLOSED")
-  fireAll("AUCTION_HOUSE_SHOW")
-  MarginAuction.redraw()
-  W = BQ.window()
-  local x = BQ.queue()[1]
-  if x then
-    LISTINGS[x.id] = { { unitPrice = 50, quantity = 99 } }
-    fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", x.id)
-    started = nil
-    GT = GT + 5
-    BQ.tick()
-    check("one click: price asked ahead", started ~= nil and MS.pending and MS.pending.id == x.id, started)
-    fireAll("COMMODITY_PRICE_UPDATED", 50, 50 * (MS.pending and MS.pending.qty or 1))
-    BQ.refresh()
-    confirmed = nil
-    W.button.scripts.OnClick(W.button)
-    check("one click: the first click buys", confirmed ~= nil, confirmed)
-  else
-    check("one click: an item to test with", false)
-  end
-end
--- an ask without a click that goes unanswered: back to Buy for the visit (no Get price)
-do
-  MS.pending = nil
-  MS.clear()
-  MS.add("MARGIN1;house=113;buy=2592x2")
-  fireAll("AUCTION_HOUSE_CLOSED")
-  fireAll("AUCTION_HOUSE_SHOW")
-  MarginAuction.redraw()
-  W = BQ.window()
-  LISTINGS[2592] = { { unitPrice = 50, quantity = 99 } }
-  fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 2592)
-  GT = GT + 5
-  BQ.tick()
-  check("unanswered: asked once", MS.pending and MS.pending.auto)
-  GT = GT + 3
-  BQ.tick()
-  check("unanswered: back to Buy", MS.pending == nil and W.button.text.text:find("^Buy") ~= nil, W.button.text.text)
-  started = nil
-  GT = GT + 1
-  BQ.tick()
-  check("unanswered: not asked again this visit", started == nil, started)
-end
 done()

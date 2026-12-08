@@ -3,9 +3,10 @@
 -- row tinted by quality, the item you're buying at the bottom right above one gold button that never moves.
 -- Prices ready ahead: when the auction house opens, Margin looks up every item on the list in the background, in
 -- order, and works out what the amount you still need will cost from the cheapest listings (rows show "~43g").
--- Two clicks an item (the auction house's rule for commodities): "Buy 40 for ~43g" asks for the exact price, the
--- same button turns into "Confirm 43g 07s", and that click buys. The next item slides into place. If the exact
--- price is well over what was looked up (cheap listings sold), the line above the button says so in orange.
+-- One click an item (8 Dec): "Buy 40 for ~43g" asks for the exact price, and when it comes back at what the
+-- listings showed, it's bought then and there (BQ.onPrice). The next item slides into place. If the exact price is
+-- over what was looked up (cheap listings sold), the button turns into "Confirm 43g 07s" (or "Confirm anyway", in
+-- orange, when it's well over) and waits for a second click.
 -- Gear and other single listings can't be bought by quantity: the button opens their listings instead.
 -- Rows: click to buy it next; right-click to skip it this visit. Key: Key Bindings > Margin Tools > Buy next.
 -- Settings > Auction house > Quick buy window turns it off (the panel's shopping list returns).
@@ -124,21 +125,35 @@ end
 -- ---------------------------------------------------------------- buying
 -- The first click asks for the exact price, from the click itself (on Forever an ask from a timer can go
 -- unanswered). MarginShop's events fill in the price (state "ready") and finish the purchase.
-local autoAsked, autoOff = {}, false   -- items asked for without a click this visit; off if the game refuses it
-function BQ.ask(x, auto)
+function BQ.ask(x)
   local MS, AH = MSh(), C_AuctionHouse
   if not (MS and AH and AH.StartCommoditiesPurchase) then return false end
   if MS.pending and AH.CancelCommoditiesPurchase then pcall(AH.CancelCommoditiesPurchase) end
   local n = BQ.qtyFor(x)
-  local p = { id = x.id, qty = n, state = "asking", at = now(), askedAt = now(), auto = auto or nil }
+  local p = { id = x.id, qty = n, state = "asking", at = now(), askedAt = now(), quick = true }
   MS.pending = p
-  local ok = pcall(AH.StartCommoditiesPurchase, x.id, n)
-  if not ok then
-    MS.pending = nil
-    if auto then autoOff = true else note = "Couldn't ask for a price. Right-click it to skip." end
-  end
+  -- the unit price the listings showed goes with the ask (what the auction house expects, as its own window does)
+  local e = est[x.id]
+  local unit = e and e.total and e.total > 0 and math.ceil(e.total / math.max(1, n)) or nil
+  local ok = pcall(AH.StartCommoditiesPurchase, x.id, n, unit)
+  if not ok then MS.pending = nil note = "Couldn't ask for a price. Right-click it to skip." end
   BQ.refresh()
   return ok
+end
+
+-- One click per purchase (8 Dec): the click asks for the exact price, and when it comes back no higher than the
+-- listings showed (and you have the gold), it's bought right away; the auction house takes the confirm from its
+-- answer. A price that went up waits for a second click on "Confirm anyway", as before.
+function BQ.onPrice(p)
+  local MS = MSh()
+  if not (MS and p and p.quick and p.state == "ready" and MS.pending == p) then return end
+  local x = BQ.queue()[1]
+  if not (x and x.id == p.id and est[x.id] and p.total) then return end   -- no estimate to check it against: Confirm
+  if jumped(p, x) then return end
+  local e = est[x.id]
+  if p.total > e.total * (p.qty / math.max(1, e.got)) * 1.02 + 1 then return end   -- dearer than shown: Confirm
+  if GetMoney and p.total > (GetMoney() or 0) then return end
+  MS.confirm()
 end
 
 function BQ.click()
@@ -292,13 +307,7 @@ function BQ.tick()
   local p = MS and MS.pending
   if p and p.state == "asking" and now() - (p.askedAt or p.at or 0) > 2.5 then
     if C_AuctionHouse and C_AuctionHouse.CancelCommoditiesPurchase then pcall(C_AuctionHouse.CancelCommoditiesPurchase) end
-    if p.auto then
-      -- an ask without a click went unanswered (the game wants a click for it): back to Buy, then Confirm, for this
-      -- visit, with no "Get price" in between
-      MS.pending, p, autoOff = nil, nil, true
-    else
-      p.state = "click"
-    end
+    p.state = "click"
   end
   local jb = MS and MS.justBought
   if jb and jb ~= lastBought then
@@ -306,18 +315,9 @@ function BQ.tick()
     spent = spent + (jb.total or 0)
     est[jb.id] = nil
     if front == jb.id then front = nil end
-    autoAsked[jb.id] = nil   -- some still needed: its next price is asked for again
   end
   if not BQ.shouldShow() then if win then win:Hide() end return end
   BQ.prefetch(BQ.queue())
-  -- one click per purchase (8 Dec): the exact price for the item up next is asked for as soon as its listings are
-  -- in, so the button already says Confirm. Once per item per visit (an item with no price waits for a click).
-  local x = BQ.queue()[1]
-  if x and not autoOff and not (MS and MS.pending) and not autoAsked[x.id] and isCommodity(x.id) ~= false
-    and fresh(x.id) and throttleReady() then
-    autoAsked[x.id] = true
-    BQ.ask(x, true)
-  end
   BQ.refresh()
 end
 
@@ -326,7 +326,6 @@ for _, e in ipairs({ "COMMODITY_SEARCH_RESULTS_UPDATED", "AUCTION_HOUSE_CLOSED",
 ev:SetScript("OnEvent", function(_, event, id)
   if event == "AUCTION_HOUSE_CLOSED" then
     front, skipped, est, searched, spent, note = nil, {}, {}, {}, 0, nil
-    autoAsked, autoOff = {}, false
     lastBought = MarginShop and MarginShop.justBought
     if win then win:Hide() win.anchoredTo = nil end
     return
