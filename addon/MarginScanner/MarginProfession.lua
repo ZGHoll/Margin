@@ -251,9 +251,12 @@ local state = { trade = {}, craft = {}, modern = {} }   -- per window: added (me
 -- Above everything in the profession window (its list and scroll frames sit higher than the window itself), so
 -- a panel you've dragged over it isn't drawn underneath (8 Dec).
 local function onTop(f, host)
+  -- one layer (strata) above the window: it raises itself when clicked, so a higher level alone isn't enough
+  local UP = { BACKGROUND = "LOW", LOW = "MEDIUM", MEDIUM = "HIGH", HIGH = "DIALOG", DIALOG = "FULLSCREEN" }
   local function lift()
-    local lv = host.GetFrameLevel and tonumber((host:GetFrameLevel())) or 0
-    if f.SetFrameLevel then f:SetFrameLevel(math.min(lv + 60, 9000)) end
+    local ok, strata = pcall(host.GetFrameStrata, host)
+    local up = ok and UP[strata or ""] or "HIGH"
+    if f.SetFrameStrata then f:SetFrameStrata(up) end
   end
   lift()
   if f.HookScript then f:HookScript("OnShow", lift) end
