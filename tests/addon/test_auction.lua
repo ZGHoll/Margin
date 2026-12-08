@@ -141,4 +141,13 @@ fireAll("AUCTION_HOUSE_CLOSED")
 fireAll("AUCTION_HOUSE_SHOW")
 MarginAuction.refresh()
 check("back on the next visit", PANEL.shown)
+-- 1.7.21 slimmer panel: a recognised house is a tag in the title bar; the paste box is one line until clicked
+MarginHouse.detected, MarginHouse.how = "1:113", "saved"
+MarginAuction.refresh()
+check("recognised house: no section, a tag instead", not PANEL.house.shown and tostring(PANEL.houseTag.text):find("|t", 1, true) ~= nil, PANEL.houseTag.text)
+local PW = PANEL.pasteWin
+check("paste box folded to one line", not PANEL.shopBox.shown)
+PW.scripts.OnMouseUp(PW)
+MarginAuction.refresh()
+check("click: it opens", PANEL.shopBox.shown)
 done()

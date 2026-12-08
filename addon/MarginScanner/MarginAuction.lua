@@ -200,6 +200,12 @@ local function buildStrip()
   -- x: close it for this visit; it's back the next time the auction house opens
   s.close = MarginUI.close(s, function() MA.closedVisit = true s:Hide() end)
   if s.close then s.close:ClearAllPoints() s.close:SetPoint("RIGHT", s, "TOPRIGHT", -PAD + 2, -20) end
+  -- 1.7.21: once your house is recognised it's a small tag here instead of a whole section
+  s.houseTag = s:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  s.houseTag:SetPoint("RIGHT", s.close or s, s.close and "LEFT" or "TOPRIGHT", -8, 0)
+  s.houseTag:SetJustifyH("RIGHT")
+  s.houseTag:SetWordWrap(false)
+  s.houseTag:SetWidth(PANEL_W - 170)
   s.house = section(s, "YOUR AUCTION HOUSE")
   s.yes = goldButton(s.house, "Use it", function() MA.useIt() end)
   -- One-click checks: search a busy item so Margin Tools can match its listings with this house.
@@ -242,6 +248,16 @@ local function buildStrip()
   pw.label = pw:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   pw.label:SetText("PASTE A SHOPPING LIST")
   pw.band = MarginUI.titleBand(pw, pw.label, PAD)
+  -- 1.7.21: one line until you click it; it opens with the box ready for Ctrl+V, and folds again once a list is in
+  pw.arrow = pw:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  pw.arrow:SetPoint("RIGHT", pw, "TOPRIGHT", -PAD, -11)
+  pw.arrow:SetTextColor(MarginUI.rgb("gold"))
+  pw:EnableMouse(true)
+  pw:SetScript("OnMouseUp", function()
+    pw.open = not rawget(pw, "open")
+    if pw.open and s.shopBox then s.shopBox:SetFocus() elseif s.shopBox then s.shopBox:ClearFocus() end
+    MA.redraw()
+  end)
   pw.hint = pw:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   pw.hint:SetPoint("TOPLEFT", pw.label, "BOTTOMLEFT", 0, -10)
   pw.hint:SetWidth(PANEL_W - 2 * PAD)
@@ -253,6 +269,7 @@ local function buildStrip()
       s.shopBox:SetText("")
       s.shopBox:ClearFocus()
       shopErr = nil
+      pw.open = false
     elseif text ~= "" then
       shopErr = "That isn't a Margin list. Copy it again with Send to Margin Tools."
     end
@@ -264,7 +281,7 @@ local function buildStrip()
   s.shopBox:SetAutoFocus(false)
   s.shopBox:SetMaxLetters(0)
   s.shopBox:SetScript("OnEnterPressed", addPasted)
-  s.shopBox:SetScript("OnEscapePressed", function(b) b:ClearFocus() end)
+  s.shopBox:SetScript("OnEscapePressed", function(b) b:ClearFocus() if b:GetText() == "" then pw.open = false MA.redraw() end end)
   s.shopBox:SetScript("OnTextChanged", function(_, user) if user and shopErr then shopErr = nil MA.redraw() end end)
   s.shopAdd = goldButton(pw, "Add", addPasted)
   s.shopAdd:SetHeight(20)
@@ -514,8 +531,7 @@ function MA.refresh()
     sectionButtons[hs] = { s.yes, s.no }
     houseWant[s.yes], houseWant[s.no] = true, true
   elseif state == "confirmed" then
-    setT(hs.body, "|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14:0:-1|t " .. GOLDC .. houseName(house) .. "|r\n" .. GREYC ..
-      (MarginHouse.how == "server" and "Recognised from uploads." or MarginHouse.how == "saved" and "Recognised on an earlier visit." or "Recognised from its listings.") .. "|r")
+    setT(hs.body, "")   -- shown as the tag in the title bar (below)
   elseif state == "using" then
     setT(hs.body, GOLDC .. houseName(house) .. "|r\n" .. GREYC .. (autoCheck.checking and "Checking it against the listings..." or "Not confirmed yet. Check it with one click:") .. "|r")
     sectionButtons[hs] = { s.checks[1], s.checks[2] }
@@ -531,7 +547,8 @@ function MA.refresh()
     local w = houseWant[b] == true
     if b:IsShown() ~= w then b:SetShown(w) end
   end
-  hs:Show()
+  if state == "confirmed" then hs:Hide() else hs:Show() end
+  setT(s.houseTag, state == "confirmed" and ("|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12:0:-1|t " .. GREYC .. houseName(house) .. "|r") or "")
   -- shopping list
   local sh = s.shop
   -- (rows are never hidden and re-shown on every refresh: that could swallow a click between mouse-down and up)
@@ -668,7 +685,11 @@ function MA.refresh()
   if pw then
     setT(pw.hint, shopErr and (ORANGEC .. shopErr .. "|r") or (GREYC .. (list and "Paste another list to add it to yours." or
       "On margintools.app, press Send to Margin Tools on a craft, then paste it here.") .. "|r"))
-    pw:SetHeight(7 + pw.label:GetStringHeight() + 10 + pw.hint:GetStringHeight() + 6 + 20 + 10)
+    local open = rawget(pw, "open") or shopErr ~= nil
+    for _, w in ipairs({ pw.hint, s.shopBox, s.shopAdd }) do if w:IsShown() ~= open then if open then w:Show() else w:Hide() end end end
+    setT(pw.arrow, open and "\226\128\147" or "+")
+    if open then pw:SetHeight(7 + pw.label:GetStringHeight() + 10 + pw.hint:GetStringHeight() + 6 + 20 + 10)
+    else pw:SetHeight(24) end
   end
 
   -- selling
@@ -678,7 +699,7 @@ function MA.refresh()
   suggest = nil
   local itemId, each, qty, name = nil, nil, 1, nil
   if sellFrame() then itemId, each, qty, name = sellInfo() end
-  if sellFrame() then
+  if sellFrame() and itemId then   -- 1.7.21: only while an item is in Blizzard's sell box (posting by hand)
     setT(ss.label, name and ("SELLING \194\183 " .. string.upper(name)) or "SELLING")
     local normal = itemId and MA.normal(itemId)
     if not itemId then
