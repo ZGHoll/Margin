@@ -909,6 +909,8 @@ body[data-page="plan"] .hero { padding-top: 6px; }
 .plan-title + .plan-panel { max-width: none; margin: 10px 0 0; }
 .plan-title + .plan-panel.folded { background: none; border: 0; box-shadow: none; padding: 0 0 14px; margin-top: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
 .plan-title + .plan-panel.folded .plan-sum { padding: 0; font-size: 0.92rem; color: var(--muted); }
+/* the panel's faint top highlight drew a line hard under the heading once the panel folded to one line */
+.plan-title + .plan-panel.folded::before { display: none; }
 .plan-title + .plan-panel.folded .plan-sum-l { display: none; }
 .plan-main .plan-list { max-width: none; margin: 0; gap: 0; }
 .plan-pick { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto 14px; align-items: center; gap: 10px; padding: 12px 14px;
