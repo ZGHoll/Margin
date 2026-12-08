@@ -637,6 +637,149 @@ local function buildWelcome()
   return f
 end
 
+-- ---- first-run welcome (8 Dec): "What do you do for gold?" Gather, Craft, Trade (pick any). New installs see it
+-- instead of the full welcome; Settings > General > What you do opens it again. Each pick turns its windows and
+-- home tiles on, the others off (MarginSettings.applyDoing); nothing picked keeps everything on.
+local picker
+local PW, PH = 380, 360
+local DOING = {
+  { "gather", "Trade_Herbalism", "Gather", "Herb and ore routes, gold per hour" },
+  { "craft", "Trade_BlackSmithing", "Craft", "Profit per craft, cooldowns" },
+  { "trade", "INV_Misc_Coin_02", "Trade", "Sell your bags, buy lists, mail" },
+}
+local function buildPicker()
+  local UI = MarginUI
+  local f = CreateFrame("Frame", "MarginToolsWelcome", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  f:SetSize(PW, PH)
+  f:SetPoint("CENTER", 0, 60)
+  f:SetFrameStrata("DIALOG")
+  f:SetToplevel(true)
+  f:SetClampedToScreen(true)
+  f:EnableMouse(true)
+  f:SetMovable(true)
+  f:RegisterForDrag("LeftButton")
+  f:SetScript("OnDragStart", f.StartMoving)
+  f:SetScript("OnDragStop", f.StopMovingOrSizing)
+  if f.SetBackdrop then
+    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    f:SetBackdropColor(UI.rgb("navy", 0.98))
+    f:SetBackdropBorderColor(UI.rgb("line", 1))
+  end
+  UI.round(f, 6)
+  if MarginGold and MarginGold.scale then f:SetScale(MarginGold.scale()) end
+  if UI.escapable then UI.escapable(f) end
+  UI.fade(f)
+  -- a soft glow from the top, so it reads as a welcome, not a settings panel
+  local glow = f:CreateTexture(nil, "BACKGROUND", nil, 1)
+  glow:SetPoint("TOPLEFT", 1, -1)
+  glow:SetPoint("TOPRIGHT", -1, -1)
+  glow:SetHeight(150)
+  glow:SetColorTexture(1, 1, 1, 1)
+  local br, bg_, bb = UI.rgb("band")
+  if glow.SetGradient and CreateColor then
+    glow:SetGradient("VERTICAL", CreateColor(br, bg_, bb, 0), CreateColor(br * 1.4, bg_ * 1.4, bb * 1.4, 0.9))
+  else
+    glow:SetColorTexture(br, bg_, bb, 0.5)
+  end
+  f.close = UI.close(f)
+  f.close:SetPoint("TOPRIGHT", -8, -8)
+  local function text(size, color, font)
+    local fs = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    fs:SetFont(font or MARGIN_TEXT_FONT or (fs:GetFont()), size, "")
+    if color then fs:SetTextColor(UI.rgb(color)) end
+    fs:SetJustifyH("CENTER")
+    return fs
+  end
+  local logo = f:CreateTexture(nil, "ARTWORK")
+  logo:SetTexture("Interface\\AddOns\\MarginScanner\\Media\\Icon")
+  logo:SetSize(46, 46)
+  logo:SetPoint("TOP", 0, -20)
+  local kick = text(11, "gold", MARGIN_TITLE_FONT)
+  kick:SetPoint("TOP", logo, "BOTTOM", 0, -8)
+  kick:SetText("MARGIN TOOLS")
+  f.head = text(22, "goldHi", MARGIN_TITLE_FONT)
+  f.head:SetPoint("TOP", kick, "BOTTOM", 0, -6)
+  f.sub = text(11, "grey")
+  f.sub:SetPoint("TOP", f.head, "BOTTOM", 0, -8)
+  f.sub:SetWidth(PW - 60)
+  f.sub:SetText("Your gold-making toolkit for WoW: Forever. Prices on every item, the best way to spend your time, and less clicking at the auction house.")
+  local q = text(12)
+  q:SetPoint("TOP", f.sub, "BOTTOM", 0, -14)
+  q:SetText("What do you do for gold?")
+  -- the three cards
+  f.picks, f.cards = {}, {}
+  local CW, CH, GAP = 108, 96, 8
+  local x0 = -(CW * 3 + GAP * 2) / 2
+  for i, c in ipairs(DOING) do
+    local card = CreateFrame("Button", nil, f)
+    card:SetSize(CW, CH)
+    card:SetPoint("TOPLEFT", q, "BOTTOM", x0 + (i - 1) * (CW + GAP), -10)
+    card.fill, card.edge = card:CreateTexture(nil, "BACKGROUND"), card:CreateTexture(nil, "BORDER")
+    card.fill:SetAllPoints() card.edge:SetAllPoints()
+    if not (UI.roundTexture(card.fill, 6) and UI.roundTexture(card.edge, 6, nil, nil, nil, nil, true)) then
+      card.fill:SetColorTexture(1, 1, 1, 0.03) card.edge:Hide()
+    end
+    card.icon = card:CreateTexture(nil, "ARTWORK")
+    card.icon:SetSize(28, 28)
+    card.icon:SetPoint("TOP", 0, -12)
+    card.icon:SetTexture("Interface\\Icons\\" .. c[2])
+    card.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    card.title = card:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    card.title:SetFont(MARGIN_TEXT_FONT or (card.title:GetFont()), 12, "")
+    card.title:SetPoint("TOP", card.icon, "BOTTOM", 0, -6)
+    card.title:SetText(c[3])
+    card.desc = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    card.desc:SetFont(MARGIN_TEXT_FONT or (card.desc:GetFont()), 10, "")
+    card.desc:SetPoint("TOP", card.title, "BOTTOM", 0, -3)
+    card.desc:SetWidth(CW - 12)
+    card.desc:SetJustifyH("CENTER")
+    card.desc:SetText(c[4])
+    card.tick = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    card.tick:SetPoint("TOPRIGHT", -6, -5)
+    card.tick:SetText("|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12:0:0|t")
+    function card:look()
+      local on = f.picks[c[1]] and true or false
+      if self.edge:IsShown() then
+        self.fill:SetVertexColor(UI.rgb(on and "goldFill" or "navy3", on and 1 or 0.6))
+        self.edge:SetVertexColor(UI.rgb("gold", on and 1 or 0.35))
+      end
+      self.title:SetTextColor(UI.rgb(on and "onGold" or "goldHi"))
+      self.desc:SetTextColor(UI.rgb(on and "onGold" or "grey"))
+      self.tick:SetShown(on)
+    end
+    card:SetScript("OnClick", function(self) f.picks[c[1]] = not f.picks[c[1]] or nil self:look() end)
+    f.cards[c[1]] = card
+  end
+  local G = MarginAuction and MarginAuction.goldButton
+  f.go = G and G(f, "Let's make gold", function()
+    if MarginSettings and MarginSettings.applyDoing then pcall(MarginSettings.applyDoing, f.picks) end
+    f:Hide()
+    if MarginHome and MarginHome.toggle and not (MarginToolsHome and MarginToolsHome:IsShown()) then MarginHome.toggle() end
+  end) or CreateFrame("Button", nil, f)
+  f.go:SetHeight(26)
+  f.go:SetWidth(200)
+  f.go:SetPoint("BOTTOM", 0, 40)
+  f.small = text(10, "grey")
+  f.small:SetPoint("TOP", f.go, "BOTTOM", 0, -8)
+  f.small:SetWidth(PW - 40)
+  f.small:SetText("Pick any. Prices on tooltips are always on. Change it anytime in Settings.")
+  f:HookScript("OnHide", function() if MarginScannerDB then MarginScannerDB.welcomed = WELCOME_VERSION end end)
+  return f
+end
+function MarginWelcomePicker()
+  picker = picker or buildPicker()
+  -- your name in the headline when the title font has its letters (plain A-Z names)
+  local name = UnitName and UnitName("player")
+  picker.head:SetText((type(name) == "string" and name:match("^%a+$")) and ("Welcome, " .. name) or "Welcome")
+  -- start from what you picked before (Settings > What you do)
+  local d = MarginScannerDB and MarginScannerDB.gold
+  picker.picks = {}
+  for k, v in pairs(d and type(d.doing) == "table" and d.doing or {}) do picker.picks[k] = v and true or nil end
+  for _, card in pairs(picker.cards) do card:look() end
+  picker:Show()
+  picker:Raise()
+end
+
 -- full: the whole welcome (first time, /margin about); otherwise "New in" for players who've seen an older one.
 local function showWelcome(full)
   if InCombatLockdown and InCombatLockdown() then
@@ -672,7 +815,13 @@ frame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
     if MarginScannerDB then MarginScannerDB.debug = nil end
     maybeAutoScan()
     if MarginScannerDB and MarginScannerDB.welcomed ~= WELCOME_VERSION then
-      C_Timer.After(5, function() pcall(showWelcome) end)
+      -- a new install (never welcomed, nothing saved yet): "What do you do for gold?"; others: what's new
+      local g = MarginScannerDB.gold
+      local fresh = MarginScannerDB.welcomed == nil and not MarginScannerDB.scanned and not (type(g) == "table" and g.house)
+      C_Timer.After(5, function()
+        if InCombatLockdown and InCombatLockdown() then return end
+        if fresh then pcall(MarginWelcomePicker) else pcall(showWelcome) end
+      end)
     end
     pcall(noteBags)
   elseif event == "TRAINER_SHOW" or event == "TRAINER_UPDATE" then

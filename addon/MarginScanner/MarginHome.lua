@@ -440,7 +440,7 @@ function HOME.bestChatDefault(d)
 end
 local function bestChatLine()
   local d = gdb()
-  if not d or d.bestChat ~= true then return end
+  if not d or d.bestChat ~= true or d.quiet == true then return end   -- Quiet mode: no chat line either
   if not d.house then
     say(("pick your auction house so prices match yours: type " .. MarginUI.S.gold .. "/margin|r and click it at the top."))
     return

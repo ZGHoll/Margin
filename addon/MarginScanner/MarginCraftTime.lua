@@ -141,6 +141,7 @@ end
 
 local function show()
   if not (MC.on() and job and job.total > 1 and not job.hidden) then return end
+  if MarginUI.quiet and MarginUI.quiet() then return end   -- Quiet mode
   win = win or build()
   MC.refresh()
   win:Show()

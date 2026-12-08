@@ -354,7 +354,7 @@ local function touchSession(src)
   end
   if not s then
     s = newSession()
-    if db.autoshow ~= false then
+    if db.autoshow ~= false and not (MarginUI.quiet and MarginUI.quiet()) then   -- Quiet mode: counts, opens on /margin gold
       if asked then
         MT.show()
       else
@@ -364,7 +364,7 @@ local function touchSession(src)
       end
     end
   end
-  if s.pending and not asked and db.autoshow ~= false then
+  if s.pending and not asked and db.autoshow ~= false and not (MarginUI.quiet and MarginUI.quiet()) then
     asked = true
     showAsk()
   end

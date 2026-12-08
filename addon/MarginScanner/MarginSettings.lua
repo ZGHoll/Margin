@@ -120,6 +120,11 @@ MS.GROUPS = {
       set = function(d, v) d.minimap = v quiet(MarginMinimap and MarginMinimap.refresh) end },
     { kind = "cycle", label = "Minimap right-click", hint = "Click to pick what right-clicking the minimap button opens (right-click goes back)" },
     { kind = "cycle", slot = "shift", label = "Minimap Shift+right-click", hint = "Click to pick what Shift+right-click on the minimap button opens" },
+    { kind = "switch", label = "Quiet mode", hint = "Nothing opens by itself. Cooldown alerts stay on",
+      get = function(d) return d.quiet == true end,
+      set = function(d, v) d.quiet = v or nil end },
+    { kind = "button", label = "What you do", hint = "Gather, craft or trade: which windows are on", text = "Change",
+      run = function() if MarginWelcomePicker then MarginWelcomePicker() end end },
     { kind = "switch", label = "Today's best in chat at login",
       get = function(d) if MarginHome and MarginHome.bestChatDefault then MarginHome.bestChatDefault(d) end return d.bestChat == true end,
       set = function(d, v) d.bestChat = v end },
@@ -142,6 +147,38 @@ MS.GROUPS = {
       run = function() if MarginUI and MarginUI.dock then MarginUI.dock() end end },
   } },
 }
+
+-- ---------------------------------------------------------------- what you do (the welcome picker, 8 Dec)
+-- Each choice turns its group's windows and home tiles on; the others off (all still in Settings). Prices on
+-- tooltips and cooldown alerts are always on. Nothing picked = everything on, as before.
+MS.DOING = {
+  gather = { rows = { "Floating route arrow", "Gold sparkle on nodes", "Dungeon tracker" }, tiles = { "gold", "routes", "runs" } },
+  craft = { rows = { "Profit panel in the profession window", "Ready to craft", "Time to finish" }, tiles = { "cds" } },
+  trade = { rows = { "Margin panel at the auction house", "Quick buy window for shopping lists",
+    "Quick post window at the auction house", "Undercut check on the Auctions tab", "Collect all at the mailbox" },
+    tiles = { "shop", "auctions" } },
+}
+function MS.applyDoing(picks)
+  local d = gdb()
+  if not d then return end
+  local any = picks and (picks.gather or picks.craft or picks.trade)
+  local tiles = {}
+  for key, g in pairs(MS.DOING) do
+    local on = (not any) or (picks[key] and true or false)
+    for _, label in ipairs(g.rows) do
+      for _, grp in ipairs(MS.GROUPS) do
+        for _, spec in ipairs(grp[2]) do
+          if spec.label == label and spec.set then pcall(spec.set, d, on) end
+        end
+      end
+    end
+    if on then for _, t in ipairs(g.tiles) do tiles[t] = true end end
+  end
+  d.homeTiles = tiles
+  d.doing = any and { gather = picks.gather or nil, craft = picks.craft or nil, trade = picks.trade or nil } or nil
+  if MarginHome and MarginHome.layout then pcall(MarginHome.layout) end
+  if MS.refresh then pcall(MS.refresh) end   -- (it only redraws when Settings is open)
+end
 
 -- ---------------------------------------------------------------- building blocks
 local function fs(parent, size, color, template)

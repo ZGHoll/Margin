@@ -274,7 +274,7 @@ function Q.noteResult(itemId, mats)
   Q.lastLoneDE = t
   if not prev or t - prev > 90 then return end
   local d = gdb()
-  if not win or inCombat() or (d and d.deAutoOpen == false) then return end
+  if not win or inCombat() or (d and d.deAutoOpen == false) or (d and d.quiet == true) then return end
   if Q.closedAt and (GetTime and GetTime() or 0) - Q.closedAt < 600 then return end
   local q = Q.scan()
   if #q > 0 then Q.open() end

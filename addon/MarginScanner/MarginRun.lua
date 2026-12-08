@@ -423,7 +423,7 @@ end
 -- Shown when a run starts or you go back in (unless you closed it for this run or turned it off).
 function MR.show(force)
   local r = run()
-  if not r or (not force and (not on() or r.hideTracker)) then return end
+  if not r or (not force and (not on() or r.hideTracker or (MarginUI.quiet and MarginUI.quiet()))) then return end
   win = win or build()
   MR.refresh()
   win:Show()

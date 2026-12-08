@@ -436,6 +436,10 @@ function UI.ahTabsUpdate(f, anchor)
   end
 end
 
+-- Quiet mode (Settings > General): nothing opens by itself. Cooldown alerts, the auction house window and the
+-- mailbox bar stay (they only show where you'd expect them).
+function UI.quiet() local d = gdb() return d and d.quiet == true or false end
+
 -- What you use, counted for the week (8 Dec): which windows and features, how many times. Only counts, no names.
 -- It goes in uploads (the upload code's u=, the file's ["usage"]) when "Share with Margin" is on, so Margin can see
 -- what players really use before trimming anything. Kept: this week only (it starts over each week).
