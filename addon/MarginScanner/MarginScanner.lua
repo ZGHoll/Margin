@@ -644,9 +644,9 @@ end
 local picker
 local PW, PH = 380, 360
 local DOING = {
-  { "gather", "Trade_Herbalism", "Gather", "Herb and ore routes, gold per hour" },
-  { "craft", "Trade_BlackSmithing", "Craft", "Profit per craft, cooldowns" },
-  { "trade", "INV_Misc_Coin_02", "Trade", "Sell your bags, buy lists, mail" },
+  { "gather", "Trade_Herbalism", "Gather", "Herb and ore routes" },
+  { "craft", "Trade_BlackSmithing", "Craft", "What's worth crafting" },
+  { "trade", "INV_Misc_Coin_02", "Trade", "Quick buying and selling" },
 }
 local function buildPicker()
   local UI = MarginUI
@@ -752,7 +752,7 @@ local function buildPicker()
     f.cards[c[1]] = card
   end
   local G = MarginAuction and MarginAuction.goldButton
-  f.go = G and G(f, "Let's make gold", function()
+  f.go = G and G(f, "Get started", function()
     if MarginSettings and MarginSettings.applyDoing then pcall(MarginSettings.applyDoing, f.picks) end
     f:Hide()
     if MarginHome and MarginHome.toggle and not (MarginToolsHome and MarginToolsHome:IsShown()) then MarginHome.toggle() end
@@ -763,7 +763,7 @@ local function buildPicker()
   f.small = text(10, "grey")
   f.small:SetPoint("TOP", f.go, "BOTTOM", 0, -8)
   f.small:SetWidth(PW - 40)
-  f.small:SetText("Pick any. Prices on tooltips are always on. Change it anytime in Settings.")
+  f.small:SetText("Pick as many as you like. You can change this in Settings.")
   f:HookScript("OnHide", function()   -- asked: closing it (x or Esc) changes nothing, and it isn't asked again
     if MarginScannerDB then MarginScannerDB.welcomed, MarginScannerDB.doingAsked = WELCOME_VERSION, PICKER_VERSION end
   end)
