@@ -103,14 +103,46 @@ local function button(parent, label, onClick)
   return b
 end
 
-local function row(buttons, parent, y)
-  local x = 10
-  for _, b in ipairs(buttons) do
+-- A tile's buttons, left to right, each hanging off the one before (so they stay apart when the heading font loads
+-- and they're measured again). They always fit inside the tile: when the labels are too wide (the heading font's
+-- capitals run wider than the game's font), the row steps the label size down until they do. Laid out again
+-- once the font is in (MarginUI.afterRefit) and whenever the tile is shown.
+local rows = setmetatable({}, { __mode = "k" })
+local function lay(parent)
+  local r = rows[parent]
+  if not r then return end
+  local buttons, y = r.buttons, r.y
+  local avail = (parent.GetWidth and parent:GetWidth() or 0) - 20
+  local function total()
+    local w = 0
+    for _, b in ipairs(buttons) do w = w + (b:GetWidth() or 0) end
+    return w + math.max(0, #buttons - 1) * 6
+  end
+  if avail > 0 then
+    for _, size in ipairs({ 10, 9, 8 }) do
+      for _, b in ipairs(buttons) do
+        if b.label and rawget(b, "fontSize") ~= size then
+          b.fontSize = size
+          MarginUI.buttonFont(b.label, size)
+          MarginUI.fit(b, b.label, size >= 10 and 20 or 14)
+        end
+      end
+      if total() <= avail then break end
+    end
+  end
+  for i, b in ipairs(buttons) do
     b:ClearAllPoints()
-    b:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", x, y or 10)
-    x = x + b:GetWidth() + 6
+    if i == 1 then b:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 10, y or 10)
+    else b:SetPoint("LEFT", buttons[i - 1], "RIGHT", 6, 0) end
   end
 end
+local function row(buttons, parent, y)
+  local first = not rows[parent]
+  rows[parent] = { buttons = buttons, y = y }
+  lay(parent)
+  if first and parent.HookScript then parent:HookScript("OnShow", lay) end
+end
+MarginUI.afterRefit(function() for p in pairs(rows) do lay(p) end end)
 
 local function tile(parent, col, rowIndex, title)
   local t = CreateFrame("Frame", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
@@ -315,7 +347,6 @@ local function refreshPicker(t)
     t.hint:SetText("This copy has no auction prices yet. Update Margin Tools to get them.")
     return
   end
-  local x = 10
   for i, h in ipairs(choices) do
     local b = t.picks[i]
     if not b then
@@ -328,10 +359,10 @@ local function refreshPicker(t)
     if mine == h.key then label = label .. GREENC .. "  yours|r" end
     if d and d.house == h.key then label = GREENC .. "> |r" .. label end
     b:SetLabel(label)
-    b:SetWidth(math.max(b:GetWidth() + 8, 110))
-    b:ClearAllPoints()
-    b:SetPoint("TOPLEFT", x, -32)
-    x = x + b:GetWidth() + 8
+    MarginUI.menuFont(b.label, 11)   -- a house name is a longer label: Inter, like menus
+    MarginUI.fit(b, b.label, 28, 110)
+    b:ClearAllPoints()   -- each hangs off the one before, so they stay apart when they're measured again
+    if i == 1 then b:SetPoint("TOPLEFT", 10, -32) else b:SetPoint("LEFT", t.picks[i - 1], "RIGHT", 8, 0) end
     b:Show()
   end
   if d and d.house then t.keep:Show() end

@@ -383,6 +383,7 @@ local function buildMore()
     MarginUI.round(c, 4)   -- rounded like the Settings chips
     if MarginUI.pad then MarginUI.pad(c, 3) end
     c.text = fs(c, 10)
+    MarginUI.buttonFont(c.text, 9)
     c.text:SetPoint("CENTER")
     c.text:SetText(({ "", "Green", "Blue", "Purple" })[q])
     c:SetScript("OnClick", function() Q.setQuality(q, not Q.qualities()[q]) end)
@@ -400,6 +401,7 @@ local function buildMore()
     MarginUI.round(c, 4)
     if MarginUI.pad then MarginUI.pad(c, 3) end
     c.text = fs(c, 10)
+    MarginUI.buttonFont(c.text, 9)
     c.text:SetPoint("CENTER")
     c.text:SetText(label)
     c:SetScript("OnClick", onClick)

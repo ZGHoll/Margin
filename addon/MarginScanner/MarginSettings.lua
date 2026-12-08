@@ -334,12 +334,13 @@ local function build()
         end)
       elseif spec.kind == "chips" or spec.kind == "multi" then
         r.chips = {}
-        local right = -PAD
+        -- each chip hangs off the one to its right, so they stay 4 px apart when they grow to fit the font
+        local prev
         for i = #spec.options, 1, -1 do
           local o = spec.options[i]
           local c = makeChip(f, o[2])
-          c:SetPoint("TOPRIGHT", right, y)
-          right = right - (c:GetWidth() or 40) - 4
+          if prev then c:SetPoint("RIGHT", prev, "LEFT", -4, 0) else c:SetPoint("TOPRIGHT", -PAD, y) end
+          prev = c
           c:SetScript("OnClick", function()
             local d = gdb()
             if not d then return end

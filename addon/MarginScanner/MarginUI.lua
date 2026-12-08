@@ -165,7 +165,12 @@ function UI.fit(b, fs, pad, minW)
   refit(b)
   if first and b.HookScript then b:HookScript("OnShow", refit) end
 end
-function UI.refitAll() for b in pairs(fitted) do pcall(refit, b) end end
+local afterRefit = {}
+function UI.afterRefit(fn) afterRefit[#afterRefit + 1] = fn end   -- layouts that depend on button widths
+function UI.refitAll()
+  for b in pairs(fitted) do pcall(refit, b) end
+  for _, fn in ipairs(afterRefit) do pcall(fn) end
+end
 do
   -- load both fonts at once (a hidden line in each), then measure every fitted button again after login
   local warm = CreateFrame("Frame")
