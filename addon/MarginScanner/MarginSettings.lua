@@ -158,23 +158,40 @@ MS.DOING = {
     "Quick post window at the auction house", "Undercut check on the Auctions tab", "Collect all at the mailbox" },
     tiles = { "shop", "auctions" } },
 }
+-- Unpicked groups are turned off (and noted in d.doingOff); picked groups only get back what the picker itself
+-- turned off before, so a player's own Settings choices are never undone. Nothing picked = nothing turned off.
 function MS.applyDoing(picks)
   local d = gdb()
   if not d then return end
   local any = picks and (picks.gather or picks.craft or picks.trade)
-  local tiles = {}
+  local off = type(d.doingOff) == "table" and d.doingOff or {}
+  local function spec(label)
+    for _, grp in ipairs(MS.GROUPS) do for _, sp in ipairs(grp[2]) do if sp.label == label then return sp end end end
+  end
+  local tiles = type(d.homeTiles) == "table" and d.homeTiles or nil
+  if not tiles and MarginHome and MarginHome.TILES and MarginHome.tileOn then   -- (no saved choice yet: the defaults)
+    tiles = {}
+    for _, k in ipairs(MarginHome.TILES) do if MarginHome.tileOn(k[1]) then tiles[k[1]] = true end end
+  end
   for key, g in pairs(MS.DOING) do
-    local on = (not any) or (picks[key] and true or false)
+    local want = (not any) or (picks[key] and true or false)
     for _, label in ipairs(g.rows) do
-      for _, grp in ipairs(MS.GROUPS) do
-        for _, spec in ipairs(grp[2]) do
-          if spec.label == label and spec.set then pcall(spec.set, d, on) end
-        end
+      local sp = spec(label)
+      if sp and sp.set and sp.get then
+        if not want and sp.get(d) then pcall(sp.set, d, false) off[label] = true
+        elseif want and off[label] then pcall(sp.set, d, true) off[label] = nil end
       end
     end
-    if on then for _, t in ipairs(g.tiles) do tiles[t] = true end end
+    for _, t in ipairs(g.tiles) do
+      local k = "tile:" .. t
+      if tiles then
+        if not want and tiles[t] then tiles[t] = nil off[k] = true
+        elseif want and off[k] then tiles[t] = true off[k] = nil end
+      end
+    end
   end
-  d.homeTiles = tiles
+  if tiles then d.homeTiles = tiles end
+  d.doingOff = next(off) and off or nil
   d.doing = any and { gather = picks.gather or nil, craft = picks.craft or nil, trade = picks.trade or nil } or nil
   if MarginHome and MarginHome.layout then pcall(MarginHome.layout) end
   if MS.refresh then pcall(MS.refresh) end   -- (it only redraws when Settings is open)

@@ -449,6 +449,7 @@ end
 -- does; after an update, players who've seen it before get a short "New in" list instead. Once per version, or
 -- /margin about for the full one.
 local WELCOME_VERSION = "1.7.0"
+local PICKER_VERSION = "1.8.0"   -- the "What do you do for gold?" picker: shown once to everyone at this version
 local NEW_IN = {
   "Themes: Graphite (black and gray) in Settings > General",
   "Profession cooldowns on all your characters, with a ready toast",
@@ -763,7 +764,9 @@ local function buildPicker()
   f.small:SetPoint("TOP", f.go, "BOTTOM", 0, -8)
   f.small:SetWidth(PW - 40)
   f.small:SetText("Pick any. Prices on tooltips are always on. Change it anytime in Settings.")
-  f:HookScript("OnHide", function() if MarginScannerDB then MarginScannerDB.welcomed = WELCOME_VERSION end end)
+  f:HookScript("OnHide", function()   -- asked: closing it (x or Esc) changes nothing, and it isn't asked again
+    if MarginScannerDB then MarginScannerDB.welcomed, MarginScannerDB.doingAsked = WELCOME_VERSION, PICKER_VERSION end
+  end)
   return f
 end
 function MarginWelcomePicker()
@@ -814,13 +817,16 @@ frame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
     -- Debug messages last one session: a forgotten "/margin debug on" doesn't keep printing (or stay saved).
     if MarginScannerDB then MarginScannerDB.debug = nil end
     maybeAutoScan()
-    if MarginScannerDB and MarginScannerDB.welcomed ~= WELCOME_VERSION then
-      -- a new install (never welcomed, nothing saved yet): "What do you do for gold?"; others: what's new
-      local g = MarginScannerDB.gold
-      local fresh = MarginScannerDB.welcomed == nil and not MarginScannerDB.scanned and not (type(g) == "table" and g.house)
+    -- 1.8.0: everyone (new and existing) is asked once "What do you do for gold?"; after that, what's new as before
+    if MarginScannerDB and MarginScannerDB.doingAsked ~= PICKER_VERSION then
       C_Timer.After(5, function()
         if InCombatLockdown and InCombatLockdown() then return end
-        if fresh then pcall(MarginWelcomePicker) else pcall(showWelcome) end
+        pcall(MarginWelcomePicker)
+      end)
+    elseif MarginScannerDB and MarginScannerDB.welcomed ~= WELCOME_VERSION then
+      C_Timer.After(5, function()
+        if InCombatLockdown and InCombatLockdown() then return end
+        pcall(showWelcome)
       end)
     end
     pcall(noteBags)
