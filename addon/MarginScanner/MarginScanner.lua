@@ -793,7 +793,10 @@ SlashCmdList.MARGINSCANNER = function(msg)
   end
   if MarginGold and MarginGold.command(cmd, rest) then return end   -- /margin gold, /margin house (MarginGold.lua)
   local ext = MarginCommands[cmd]
-  if ext and ext.run then ext.run(rest) return end
+  if ext and ext.run then   -- extensions get the rest as typed (a note keeps its capitals)
+    ext.run((msg or ""):match("^%s*%S+%s*(.-)%s*$") or rest)
+    return
+  end
   if cmd == "scan" then
     startScan(rest ~= "" and rest or nil)
   elseif cmd == "stop" then

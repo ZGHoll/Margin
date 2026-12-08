@@ -91,6 +91,7 @@ dofile(ADDON .. "MarginMinimap.lua")
 dofile(ADDON .. "MarginDisenchant.lua")
 dofile(ADDON .. "MarginDEQueue.lua")
 dofile(ADDON .. "MarginCraftTime.lua")
+dofile(ADDON .. "MarginNote.lua")
 EV_GOLD.scripts.OnEvent(EV_GOLD, "PLAYER_LOGIN")
 
 -- ---- a fake auction house (modern AH: AuctionHouseFrame + C_AuctionHouse)
