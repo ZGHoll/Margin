@@ -56,27 +56,37 @@ local function build()
   if f.close then f.close:ClearAllPoints() f.close:SetPoint("TOPRIGHT", -4, -4) end
 
   -- the text: scrolls when it's longer than the note; click anywhere in the note to type
-  local sf = CreateFrame("ScrollFrame", nil, f, "UIPanelScrollFrameTemplate")
-  sf:SetPoint("TOPLEFT", 8, -26)
-  sf:SetPoint("BOTTOMRIGHT", -24, 10)
+  -- (no scroll bar: it drew as grey boxes; the mouse wheel scrolls, and typing keeps the cursor in view)
+  local sf = CreateFrame("ScrollFrame", nil, f)
+  sf:SetPoint("TOPLEFT", 10, -28)
+  sf:SetPoint("BOTTOMRIGHT", -10, 12)
   local e = CreateFrame("EditBox", nil, sf)
   e:SetMultiLine(true)
   e:SetAutoFocus(false)
   e:SetFontObject(ChatFontNormal or GameFontHighlightSmall)
   e:SetTextColor(1, 1, 1)   -- what you type: white
-  e:SetWidth((f:GetWidth() or W) - 34)
+  e:SetWidth((f:GetWidth() or W) - 20)
   e:SetMaxLetters(4000)
   e:SetText(n.text or "")
   e:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)   -- Escape stops typing; the note stays
   e:SetScript("OnTextChanged", function(_, user) if user then save() end end)
   e:SetScript("OnEditFocusLost", save)
+  e:SetScript("OnCursorChanged", function(_, _, y, _, h)   -- keep the line you're typing on in view
+    y = -(y or 0)
+    local top, view = sf:GetVerticalScroll() or 0, sf:GetHeight() or 0
+    if y < top then sf:SetVerticalScroll(y)
+    elseif y + (h or 0) > top + view then sf:SetVerticalScroll(y + (h or 0) - view) end
+  end)
   sf:SetScrollChild(e)
+  sf:EnableMouseWheel(true)
+  sf:SetScript("OnMouseWheel", function(self, delta)
+    local max = self:GetVerticalScrollRange() or 0
+    self:SetVerticalScroll(math.max(0, math.min(max, (self:GetVerticalScroll() or 0) - delta * 20)))
+  end)
   f.scroll, f.edit = sf, e
   f:SetScript("OnMouseDown", function() e:SetFocus() end)
   sf:EnableMouse(true)
   sf:SetScript("OnMouseDown", function() e:SetFocus() e:SetCursorPosition(#(e:GetText() or "")) end)
-  local bar = sf.ScrollBar or (sf.GetName and sf:GetName() and _G[sf:GetName() .. "ScrollBar"])
-  if type(bar) == "table" and bar.SetAlpha then bar:SetAlpha(0.6) end
 
   -- resize from the bottom corner
   local grip = CreateFrame("Button", nil, f)
@@ -93,7 +103,7 @@ local function build()
   grip:SetScript("OnMouseDown", function() MarginUI.startSizing(f, "BOTTOMRIGHT", sized) end)
   grip:SetScript("OnMouseUp", function() if f.stopSizing then f.stopSizing() end end)
   f:SetScript("OnSizeChanged", function(self, w)
-    local ew = math.floor(math.max(60, (w or W) - 34))
+    local ew = math.floor(math.max(60, (w or W) - 20))
     if ew ~= self.editW then self.editW = ew self.edit:SetWidth(ew) end   -- re-wrap only when the width changes
   end)
   f.grip = grip
