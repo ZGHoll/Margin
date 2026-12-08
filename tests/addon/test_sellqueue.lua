@@ -111,7 +111,8 @@ do
   check("slot holds another item: not posted", okPost == false and SQ.state().posting == s0)
   C_Item.GetItemID, C_Item.DoesItemExist = oldGet, oldExist
 end
--- the button never moves: the window keeps one height however many items are left
+-- the button never moves: it sits at the top, under the title, and the list grows down below it (the window
+-- hangs from its top edge and just gets shorter)
 do
   local UIx = SQ.ui
   local heights = {}
@@ -119,12 +120,15 @@ do
   W.GetHeight = function(self) return rawget(self, "_h") or 0 end
   for _, n in ipairs({ 6, 3, 1 }) do
     local q = {}
-    for i = 1, n do q[i] = { label = "Row " .. i, color = { 1, 1, 1 } } end
+    for k = 1, n do q[k] = { label = "Row " .. k, color = { 1, 1, 1 } } end
     UIx.drawRows(W, q, function() return 1 end, function() return "1g" end)
     heights[#heights + 1] = rawget(W, "_h") or -1
   end
-  check("same height with 6, 3 and 1 left", heights[1] and heights[1] == heights[2] and heights[2] == heights[3],
-    table.concat(heights, ","))
+  check("the window gets shorter as items go", heights[1] > heights[2] and heights[2] > heights[3], table.concat(heights, ","))
+  local bp = rawget(W.button, "point")
+  check("the button hangs from the top", bp and tostring(bp[1]):find("^TOP") ~= nil and (bp[3] or 0) < 0, bp and bp[1])
+  local rp = rawget(W.rows[1], "point")
+  check("the next item sits right under it, the list below", rp and rp[1] == "TOPRIGHT" and rp[3] == "BOTTOMRIGHT", rp and rp[1])
   local r1 = W.rows[1]
   check("the next row is outlined and tagged", rawget(r1, "ring") ~= nil and rawget(r1, "tagText") ~= nil)
   W.SetHeight, W.GetHeight = nil, nil

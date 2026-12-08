@@ -212,9 +212,10 @@ local function place(f)
     local p = d and type(d.pos) == "table" and d.pos[f.posKey or ""]
     f:ClearAllPoints()
     if type(p) == "table" and tonumber(p[1]) and tonumber(p[2]) then
-      f:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", tonumber(p[1]), tonumber(p[2]))
+      -- saved by its top edge since 1.7.22; an older spot was its bottom edge
+      f:SetPoint(p[3] == "top" and "TOPLEFT" or "BOTTOMLEFT", UIParent, "BOTTOMLEFT", tonumber(p[1]), tonumber(p[2]))
     else
-      f:SetPoint("BOTTOM", UIParent, "CENTER", 260, -160)
+      f:SetPoint("TOP", UIParent, "CENTER", 260, 60)
     end
     return
   end
@@ -233,7 +234,7 @@ local function place(f)
   f.anchoredTo = target
   f:ClearAllPoints()
   if below then f:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -6)
-  elseif AuctionHouseFrame then f:SetPoint("BOTTOMLEFT", AuctionHouseFrame, "BOTTOMRIGHT", 6, 0)
+  elseif AuctionHouseFrame then f:SetPoint("TOPLEFT", AuctionHouseFrame, "TOPRIGHT", 6, 0)
   else f:SetPoint("CENTER") end
   local w = MA and MA.panelWidth and MA.panelWidth()
   if w then f:SetWidth(w) end
@@ -280,10 +281,10 @@ local function build(o)
   f.below, f.movable, f.secure, f.posKey = o.below, o.movable, o.secure, o.key
   f.fixed = FIXED + (o.footer and 18 or 0) - (o.noButton and (1 + 5 + 14 + 5 + 26) or 0) - (o.noProgress and 22 or 0)
   f.noProgress = o.noProgress
-  -- A window with a button keeps one height (room for all its rows, the taller next row and the "+N more" line), so
-  -- the button never moves as the list gets shorter: click, sold, click, sold, without chasing it.
+  -- A window with a button has it at the top, under the title, with the list growing down below it (8 Dec): the
+  -- window hangs from its top edge, so the button never moves as the list gets shorter, and there's no empty space.
   f.static = not o.noButton
-  if f.static then f.fixed = f.fixed + (NEXT_H - ROW_H) + MORE_H end
+  if f.static then f.fixed = f.fixed + (NEXT_H - ROW_H) end
   local d0 = gdb()
   local sz = d0 and type(d0.size) == "table" and d0.size[o.key]
   f:SetSize(W, 200)
@@ -318,9 +319,10 @@ local function build(o)
       local l, b = self:GetLeft(), self:GetBottom()
       if not (l and b) then return end
       self:ClearAllPoints()
-      self:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", l, b)   -- kept by its bottom edge: grows upward
+      local t = self:GetTop() or b
+      self:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l, t)   -- kept by its top edge: the button stays put
       local d = gdb()
-      if d then d.pos = type(d.pos) == "table" and d.pos or {} d.pos[o.key] = { math.floor(l + 0.5), math.floor(b + 0.5) } end
+      if d then d.pos = type(d.pos) == "table" and d.pos or {} d.pos[o.key] = { math.floor(l + 0.5), math.floor(t + 0.5), "top" } end
     end)
   end
   if o.header then   -- a small link in the title bar (Buy your list: Clear)
@@ -383,12 +385,13 @@ local function build(o)
   f.fill:SetColorTexture(MarginUI.rgb("goldFill", 1))
   if o.noProgress then f.done:Hide() f.total:Hide() f.bar:Hide() f.fill:Hide() end
 
-  -- the button, pinned to the bottom
+  -- the button, at the top under the title (and the progress line)
   local b = CreateFrame("Button", o.button, f, o.secure and "SecureActionButtonTemplate" or nil)
   b:SetHeight(24)
-  local by = PAD + (o.footer and 18 or 0)
-  b:SetPoint("BOTTOMLEFT", PAD, by)
-  b:SetPoint("BOTTOMRIGHT", -PAD - 6, by)
+  local by = o.noProgress and -28 or -50
+  b:SetPoint("TOPLEFT", PAD, by)
+  b:SetPoint("TOPRIGHT", -PAD, by)
+  f.footerTop = b   -- a footer (the disenchant queue: key, Skip, Never) goes right under the button
   b:RegisterForClicks(o.secure and "AnyDown" or "AnyUp")   -- secure: once per press, mouse or key
   -- the button, a pill (1.7.21): solid gold with dark text when it's ready; an outline (a faint gold edge, light
   -- gold text) while it waits (checking a price, posting)
@@ -417,11 +420,12 @@ local function build(o)
   if o.click then b:SetScript("OnClick", function() o.click() end) end
   f.button = b
 
-  -- the info line above it: lowest listing, your price, deposit
+  -- the info line under it (and under a footer): lowest listing, your price, deposit
   f.info = CreateFrame("Button", nil, f)
   f.info:SetHeight(14)
-  f.info:SetPoint("BOTTOMLEFT", b, "TOPLEFT", 0, 5)
-  f.info:SetPoint("BOTTOMRIGHT", b, "TOPRIGHT", 0, 5)
+  local iy = -5 - (o.footer and 18 or 0)
+  f.info:SetPoint("TOPLEFT", b, "BOTTOMLEFT", 0, iy)
+  f.info:SetPoint("TOPRIGHT", b, "BOTTOMRIGHT", 0, iy)
   f.info.text = fs(f.info, 10)
   f.info.text:SetAllPoints()
   f.info.text:SetJustifyH("LEFT")
@@ -431,8 +435,8 @@ local function build(o)
   end)
   f.sep = f:CreateTexture(nil, "ARTWORK")
   f.sep:SetHeight(1)
-  f.sep:SetPoint("BOTTOMLEFT", f.info, "TOPLEFT", -PAD, 5)
-  f.sep:SetPoint("BOTTOMRIGHT", f.info, "TOPRIGHT", PAD, 5)
+  f.sep:SetPoint("TOPLEFT", f.info, "BOTTOMLEFT", -PAD, -5)
+  f.sep:SetPoint("TOPRIGHT", f.info, "BOTTOMRIGHT", PAD, -5)
   f.sep:SetColorTexture(MarginUI.rgb("line", 1))
   if o.noButton then   -- a plain list: rows sit on the bottom edge
     b:Hide() f.info:Hide()
@@ -442,15 +446,20 @@ local function build(o)
     f.sep:SetAlpha(0)
   end
 
-  -- rows, built bottom-up: rows[1] (the item up now) sits right on the line above the info
+  -- rows: rows[1] (the item up now) sits right under the line below the info, the rest below it
   f.rows = {}
   for i = 1, MAX_ROWS do
     local r = CreateFrame("Button", nil, f)
     local first = f.static and NEXT_H or ROW_H
     local y = 3 + (i == 1 and 0 or (first + 2 + (i - 2) * (ROW_H + 2)))
     r:SetHeight(i == 1 and first or ROW_H)
-    r:SetPoint("BOTTOMLEFT", f.sep, "TOPLEFT", 4, y)
-    r:SetPoint("BOTTOMRIGHT", f.sep, "TOPRIGHT", -4, y)
+    if f.static then   -- top-down from the line under the info: the next item first, right below the button
+      r:SetPoint("TOPLEFT", f.sep, "BOTTOMLEFT", 4, -y)
+      r:SetPoint("TOPRIGHT", f.sep, "BOTTOMRIGHT", -4, -y)
+    else               -- a plain list (Cooldowns): bottom-up, as before
+      r:SetPoint("BOTTOMLEFT", f.sep, "TOPLEFT", 4, y)
+      r:SetPoint("BOTTOMRIGHT", f.sep, "TOPRIGHT", -4, y)
+    end
     r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     r.bg = r:CreateTexture(nil, "BACKGROUND")
     r.bg:SetAllPoints()
@@ -520,7 +529,7 @@ local function build(o)
   return f
 end
 
--- Rows, bottom-up (q[1] at the bottom, gold edge); value(x) is the amount on the right, count(x) on the icon.
+-- Rows, top-down under the button (q[1] first, outlined as NEXT; a plain list runs bottom-up); value(x) is the amount on the right, count(x) on the icon.
 -- Sets the window's height to fit. Returns how many show.
 local function drawRows(f, q, count, value)
   local rowsMax = f.maxRows or ROWS
@@ -560,13 +569,13 @@ local function drawRows(f, q, count, value)
     end
   end
   f.more:ClearAllPoints()
-  local topRow = n > 0 and f.rows[n] or f.sep
-  f.more:SetPoint("BOTTOMLEFT", topRow, "TOPLEFT", 6, 3)
+  local lastRow = n > 0 and f.rows[n] or f.sep
+  if f.static then f.more:SetPoint("TOPLEFT", lastRow, "BOTTOMLEFT", 6, -3)
+  else f.more:SetPoint("BOTTOMLEFT", lastRow, "TOPLEFT", 6, 3) end
   setT(f.more, #q > rowsMax and ("+" .. (#q - rowsMax) .. " more") or "")
-  local h = f.static and (f.fixed + rowsMax * (ROW_H + 2))   -- always the same: the button stays put
-    or (f.fixed + (#q > rowsMax and MORE_H or 0) + n * (ROW_H + 2))
+  local h = f.fixed + (#q > rowsMax and MORE_H or 0) + n * (ROW_H + 2)
   local locked = rawget(f, "secure") and InCombatLockdown and InCombatLockdown()   -- a window with a secure button: not in combat
-  if not f.sizing and not locked and math.abs((f:GetHeight() or 0) - h) > 0.5 then f:SetHeight(h) end
+  if not rawget(f, "sizing") and not locked and math.abs((f:GetHeight() or 0) - h) > 0.5 then f:SetHeight(h) end
   return n
 end
 local function progress(f, label, done, all)

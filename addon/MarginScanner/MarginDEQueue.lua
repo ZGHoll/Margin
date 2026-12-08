@@ -528,7 +528,7 @@ local function build()
   f.keyBtn:SetHeight(14)
   f.key = fs(f.keyBtn, 10)
   f.key:SetPoint("LEFT")
-  f.keyBtn:SetPoint("BOTTOMLEFT", PAD, 7)
+  f.keyBtn:SetPoint("TOPLEFT", f.footerTop or f.button, "BOTTOMLEFT", 0, -4)
   f.keyBtn:SetScript("OnClick", function() Q.openKeySetting() end)
   if MarginUI.press then MarginUI.press(f.keyBtn, f.key) end
   if MarginUI.pad then MarginUI.pad(f.keyBtn, 3) end
@@ -545,7 +545,7 @@ local function build()
     end
     Q.refresh()
   end)
-  f.never:SetPoint("BOTTOMRIGHT", -PAD - 8, 7)
+  f.never:SetPoint("TOPRIGHT", f.footerTop or f.button, "BOTTOMRIGHT", -2, -3)
   f.skip:SetPoint("RIGHT", f.never, "LEFT", -10, 0)
   f.info.onClick = nil
   f:HookScript("OnShow", function() Q.refresh() end)
