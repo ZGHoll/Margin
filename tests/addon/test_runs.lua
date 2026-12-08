@@ -11,4 +11,22 @@ check("bosses noted", d.run.b and #d.run.b == 2 and d.run.b[1] == "Baron Rivenda
 d.run = nil
 fireAll("BOSS_KILL", 4, "Hogger")
 check("no run, nothing noted", d.run == nil)
+-- the GOLD window's Runs tab (8 Dec): your runs, newest first, with your best time in each dungeon marked
+do
+  local now = time()
+  d.runs = {
+    { i = "Maraudon", start = now - 3000, secs = 2080, value = 43000 },
+    { i = "Dire Maul", start = now - 2000, secs = 2997, value = 45600 },
+    { i = "Maraudon", start = now - 1000, secs = 1753, value = 43000 },
+  }
+  SlashCmdList.MARGINSCANNER("runs")
+  local R = MarginToolsRuns
+  check("/margin runs opens the Runs tab", R and R.shown)
+  check("it has the three tabs", rawget(R, "tabs") and R.tabs.session and R.tabs.week and R.tabs.runs)
+  check("newest first", R.rows[1].l.text:find("Maraudon", 1, true) ~= nil and R.rows[2].l.text:find("Dire Maul", 1, true) ~= nil, R.rows[1].l.text)
+  check("best time marked", R.rows[1].l.text:find("best", 1, true) ~= nil and not R.rows[3].l.text:find("best", 1, true), R.rows[3].l.text)
+  check("three runs this week", tostring(R.sub.text):find("3 runs this week", 1, true) ~= nil, R.sub.text)
+  R.tabs.session.scripts.OnClick(R.tabs.session)
+  check("Session tab: gold per hour, Runs hides", MarginToolsGold.shown and not R.shown)
+end
 done()

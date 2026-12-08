@@ -295,7 +295,7 @@ function CD.toggle()
   local UIx = MarginSellQueue and MarginSellQueue.ui
   if not UIx then return end
   win = win or UIx.build({ name = "MarginToolsCooldowns", title = "COOLDOWNS", key = "cooldowns", movable = true,
-    close = true, noButton = true, noProgress = true, strata = "MEDIUM",
+    close = true, noButton = true, noProgress = true, noResize = true, strata = "MEDIUM",
     rowClick = function() end, rowEnter = function() end, tick = function() end, refresh = function() CD.refreshWindow() end })
   if win:IsShown() then win:Hide() return end
   UIx.place(win)

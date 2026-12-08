@@ -1165,6 +1165,7 @@ finishRun = function(reason)
   r.house = db.house or "avg"
   table.insert(db.runs, r)
   while #db.runs > RUNS_KEPT do table.remove(db.runs, 1) end
+  pcall(MT.refreshRuns)   -- the Runs tab, if it's open
   local ok, line = pcall(function() return MarginRun and MarginRun.summary(r) end)
   if ok and line then say(line)
   else
@@ -1245,6 +1246,117 @@ function MT.recordNode()
   while #db.nodes > NODES_KEPT do table.remove(db.nodes, 1) end
 end
 
+-- ---------------------------------------------------------------- the GOLD window's Runs tab (8 Dec)
+-- Your dungeon runs, newest first: where, how long, what it was worth and the gold per hour, with your best time
+-- in each dungeon marked. The third half of the GOLD window (Session, This week, Runs): it opens where the others are.
+local runsWin
+local RUN_ROWS, RUN_ROW = 8, 20
+local function buildRunsWindow()
+  local f = CreateFrame("Frame", "MarginToolsRuns", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  f:SetSize(270, 120)
+  f:SetPoint("CENTER", 0, 80)
+  f:SetFrameStrata("FULLSCREEN_DIALOG")
+  f:SetToplevel(true)
+  f:SetClampedToScreen(true)
+  f:EnableMouse(true)
+  f:SetMovable(true)
+  f:RegisterForDrag("LeftButton")
+  f:SetScript("OnDragStart", f.StartMoving)
+  f:SetScript("OnDragStop", f.StopMovingOrSizing)
+  if MarginUI then MarginUI.place(f, "goldRuns") MarginUI.fade(f) end
+  if f.SetBackdrop then
+    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    f:SetBackdropColor(MarginUI.rgb("navy", 0.97))
+    f:SetBackdropBorderColor(MarginUI.rgb("line", 1))
+  end
+  MarginUI.round(f, 6)
+  f.title = text(f, "GameFontNormalSmall")
+  if TITLE_FONT then f.title:SetFont(TITLE_FONT, 11, "") end
+  f.title:SetText("GOLD")
+  f.band = MarginUI.titleBand(f, f.title, 10, 11)
+  f.saveSpot = function() if MarginUI.savePlace then MarginUI.savePlace(f, "goldRuns") end end
+  if MarginUI.goldTabs then MarginUI.goldTabs(f, "runs") end
+  f.close = MarginUI.close(f)
+  f.total = text(f, "GameFontNormalLarge", 18, MarginUI.rgb("goldHi"))
+  f.total:SetPoint("TOPLEFT", 10, -30)
+  f.sub = text(f, "GameFontHighlightSmall", nil, MarginUI.rgb("grey"))
+  f.sub:SetPoint("TOPLEFT", f.total, "BOTTOMLEFT", 0, -2)
+  f.sub:SetWidth(250)
+  f.sub:SetJustifyH("LEFT")
+  f.rows = {}
+  for i = 1, RUN_ROWS do
+    local y = -70 - (i - 1) * RUN_ROW
+    local r = {}
+    r.bg = f:CreateTexture(nil, "BACKGROUND", nil, 1)
+    r.bg:SetPoint("TOPLEFT", 5, y + 3)
+    r.bg:SetPoint("TOPRIGHT", -5, y + 3)
+    r.bg:SetHeight(RUN_ROW - 2)
+    r.l = text(f, "GameFontHighlightSmall", 11)
+    r.l:SetPoint("TOPLEFT", 10, y)
+    r.l:SetWidth(130)
+    r.l:SetJustifyH("LEFT")
+    r.l:SetWordWrap(false)
+    r.v = text(f, "GameFontHighlightSmall", 11)
+    r.v:SetPoint("TOPRIGHT", -10, y)
+    r.v:SetJustifyH("RIGHT")
+    f.rows[i] = r
+  end
+  f.empty = text(f, "GameFontHighlightSmall", nil, MarginUI.rgb("grey"))
+  f.empty:SetPoint("TOPLEFT", 10, -72)
+  f.empty:SetWidth(250)
+  f.empty:SetJustifyH("LEFT")
+  f.empty:SetText("No finished runs yet. A run is saved when you leave a dungeon for 10 minutes or reset it.")
+  if MT.scale then f:SetScale(MT.scale()) end
+  if MarginUI.escapable then MarginUI.escapable(f) end
+  f:Hide()
+  return f
+end
+function MT.refreshRuns()
+  if not (runsWin and runsWin:IsShown() and db) then return end
+  local f = runsWin
+  local runs = db.runs or {}
+  -- the week's runs: how many and what they were worth
+  local weekAgo, n, worth = time() - 7 * 86400, 0, 0
+  local best = {}
+  for _, x in ipairs(runs) do
+    if (x.start or 0) >= weekAgo then n = n + 1 worth = worth + (x.value or 0) end
+    local k = x.i or "?"
+    if x.secs and (not best[k] or x.secs < best[k]) then best[k] = x.secs end
+  end
+  local cur = db.run
+  if cur then
+    local secs = (cur.secs or 0) + (cur.inAt and (time() - cur.inAt) or 0)
+    f.total:SetText(coins(runValue(cur), true))
+    f.sub:SetText("Now: " .. (cur.i or "?") .. " \194\183 " .. clock(secs) .. " inside")
+  else
+    f.total:SetText(n > 0 and coins(worth, true) or (MarginUI.S.grey .. "No runs this week|r"))
+    f.sub:SetText(n > 0 and (n .. (n == 1 and " run" or " runs") .. " this week") or "")
+  end
+  local shown = 0
+  for i = #runs, 1, -1 do
+    if shown >= RUN_ROWS then break end
+    local x = runs[i]
+    shown = shown + 1
+    local r = f.rows[shown]
+    local isBest = best[x.i or "?"] == x.secs
+    r.l:SetText((x.i or "?") .. (isBest and (" " .. MarginUI.S.gold .. "best|r") or ""))
+    r.v:SetText(clock(x.secs) .. "  " .. coins(x.value or 0, true) .. MarginUI.S.grey .. "  " ..
+      coins((x.value or 0) * 3600 / math.max(x.secs or 60, 60), true) .. "/hr|r")
+    r.bg:SetColorTexture(MarginUI.rgb("gold", isBest and 0.12 or 0.05))
+    r.l:Show() r.v:Show() r.bg:Show()
+  end
+  for i = shown + 1, RUN_ROWS do local r = f.rows[i] r.l:Hide() r.v:Hide() r.bg:Hide() end
+  f.empty:SetShown(shown == 0)
+  f:SetHeight(70 + math.max(shown, 2) * RUN_ROW + 10)
+end
+function MT.showRuns()
+  setup()
+  runsWin = runsWin or buildRunsWindow()
+  runsWin:Show()
+  runsWin:Raise()
+  MT.refreshRuns()
+end
+
 function MT.runsCommand(rest)
   local a, b = (rest or ""):match("^(%S*)%s*(.-)$")
   if a == "class" then
@@ -1252,6 +1364,11 @@ function MT.runsCommand(rest)
     if v ~= nil then db.recordClass = v end
     say("dungeon runs record your class: " .. (db.recordClass ~= false and "ON" or "OFF") ..
       ". Margin uses it to show which classes clear each dungeon fastest. /margin runs class on|off")
+    return
+  end
+  -- /margin runs: the GOLD window's Runs tab (8 Dec). /margin runs chat: the old lines in chat.
+  if a ~= "chat" then
+    if runsWin and runsWin:IsShown() then runsWin:Hide() else MT.showRuns() end
     return
   end
   local r = db.run

@@ -308,6 +308,7 @@ local function build(o)
   f.left = fs(f, 10)
   f.left:SetPoint("TOPRIGHT", -PAD, -7)
   if o.close then
+    if MarginUI.escapable then MarginUI.escapable(f) end   -- a window with an x closes with Esc too (cooldowns, disenchant)
     f.close = MarginUI.close(f, function() f:Hide() end)
     if f.close then f.close:ClearAllPoints() f.close:SetPoint("TOPRIGHT", -4, -3) end
     f.left:SetPoint("TOPRIGHT", -PAD - 16, -7)
@@ -369,6 +370,10 @@ local function build(o)
   grip:SetScript("OnMouseDown", function() bounds() MarginUI.startSizing(f, "BOTTOM", sized) end)
   grip:SetScript("OnMouseUp", function() if f.stopSizing then f.stopSizing() end end)
   f.grip = grip
+  if o.noResize then   -- a list that's always as long as it needs to be (Cooldowns): no grip, every row shows
+    grip:Hide()
+    f.maxRows = MAX_ROWS
+  end
   f.left:SetTextColor(MarginUI.rgb("grey"))
 
   f.done = fs(f, 10)

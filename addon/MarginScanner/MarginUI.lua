@@ -175,7 +175,7 @@ end
 -- so it reads as one window. which: "session" or "week".
 UI.goldTabsFrames = {}
 function UI.goldTabs(f, which)
-  local defs = { { "session", "Session" }, { "week", "This week" } }
+  local defs = { { "session", "Session" }, { "week", "This week" }, { "runs", "Runs" } }
   f.tabs = {}
   local prev
   for _, d in ipairs(defs) do
@@ -187,8 +187,8 @@ function UI.goldTabs(f, which)
     b.label:SetPoint("CENTER", 0, 0)
     b.label:SetText(d[2])
     b.label:SetTextColor(UI.rgb(d[1] == which and "onGold" or "goldHi", 1))
-    UI.fit(b, b.label, 14, 40)
-    if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("LEFT", f.title, "RIGHT", 8, 0) end
+    UI.fit(b, b.label, 12, 30)
+    if prev then b:SetPoint("LEFT", prev, "RIGHT", 3, 0) else b:SetPoint("LEFT", f.title, "RIGHT", 8, 0) end
     if d[1] ~= which then b:SetScript("OnClick", function() UI.goldSwitch(f, d[1]) end) end
     f.tabs[d[1]] = b
     prev = b
@@ -204,6 +204,10 @@ function UI.goldSwitch(from, to)
     if MarginLedger.on and not MarginLedger.on() then return end
     MarginLedger.show()
     target = UI.goldTabsFrames.week
+  elseif to == "runs" then
+    if not (MarginGold and MarginGold.showRuns) then return end
+    MarginGold.showRuns()
+    target = UI.goldTabsFrames.runs
   else
     if not (MarginGold and MarginGold.show) then return end
     MarginGold.show()

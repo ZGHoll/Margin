@@ -94,4 +94,10 @@ for i = 20, 1, -1 do local e = rawget(CW.rows[i], "entry") if type(e) == "table"
 check("ready first, at the top", top and tostring(top.value):find("Ready", 1, true) ~= nil, top and top.value)
 CD.command("")
 check("again closes it", not CW.shown)
+-- the window: Esc closes it, and it has no resize grip (it's always as long as the list)
+do
+  local w = MarginCooldowns.window and MarginCooldowns.window()
+  if not w then MarginCooldowns.toggle() w = MarginCooldowns.window() end
+  check("cooldowns window: no resize grip", w and rawget(w, "grip") and not w.grip.shown)
+end
 done()
