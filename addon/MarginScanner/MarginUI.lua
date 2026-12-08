@@ -473,7 +473,7 @@ function UI.reloadPrompt(title, text)
     if f.SetBackdrop then
       f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
       f:SetBackdropColor(UI.rgb("navy", 0.97))
-      f:SetBackdropBorderColor(UI.rgb("gold", 0.95))
+      f:SetBackdropBorderColor(UI.rgb("line", 1))
     end
     UI.round(f, 6)
     f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -573,7 +573,7 @@ function UI.round(f, radius)
   if not sliceable(probe) then probe:Hide() return end
   radius = radius or (((f:GetHeight() or 0) > 0 and (f:GetHeight() or 0) <= 26) and 4 or 6)
   local br, bg_, bb, ba = UI.rgb("navy", 0.97)
-  local er, eg, eb, ea = UI.rgb("gold", 0.95)
+  local er, eg, eb, ea = UI.rgb("line", 1)   -- no gold trim on windows: a 1 px gold line rounds away at some sizes
   if f.GetBackdropColor then local r, g, b, a = f:GetBackdropColor() if r then br, bg_, bb, ba = r, g, b, a end end
   if f.GetBackdropBorderColor then local r, g, b, a = f:GetBackdropBorderColor() if r then er, eg, eb, ea = r, g, b, a end end
   if f.SetBackdrop then f:SetBackdrop(nil) end

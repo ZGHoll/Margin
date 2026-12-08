@@ -111,6 +111,24 @@ do
   check("slot holds another item: not posted", okPost == false and SQ.state().posting == s0)
   C_Item.GetItemID, C_Item.DoesItemExist = oldGet, oldExist
 end
+-- the button never moves: the window keeps one height however many items are left
+do
+  local UIx = SQ.ui
+  local heights = {}
+  W.SetHeight = function(self, h) rawset(self, "_h", h) end
+  W.GetHeight = function(self) return rawget(self, "_h") or 0 end
+  for _, n in ipairs({ 6, 3, 1 }) do
+    local q = {}
+    for i = 1, n do q[i] = { label = "Row " .. i, color = { 1, 1, 1 } } end
+    UIx.drawRows(W, q, function() return 1 end, function() return "1g" end)
+    heights[#heights + 1] = rawget(W, "_h") or -1
+  end
+  check("same height with 6, 3 and 1 left", heights[1] and heights[1] == heights[2] and heights[2] == heights[3],
+    table.concat(heights, ","))
+  local r1 = W.rows[1]
+  check("the next row is outlined and tagged", rawget(r1, "ring") ~= nil and rawget(r1, "tagText") ~= nil)
+  W.SetHeight, W.GetHeight = nil, nil
+end
 -- leaving the auction house resets the visit
 fireAll("AUCTION_HOUSE_CLOSED")
 check("closing resets", SQ.state().total == 0 and not W.shown)

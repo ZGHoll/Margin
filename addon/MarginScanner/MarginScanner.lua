@@ -489,7 +489,7 @@ local function buildWelcome()
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
     f:SetBackdropColor(UI.rgb("navy", 0.97))
-    f:SetBackdropBorderColor(UI.rgb("gold", 0.95))
+    f:SetBackdropBorderColor(UI.rgb("line", 1))
   end
   UI.round(f, 6)
   if MarginGold and MarginGold.scale then f:SetScale(MarginGold.scale()) end

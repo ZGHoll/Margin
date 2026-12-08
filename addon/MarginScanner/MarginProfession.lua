@@ -259,12 +259,12 @@ local function build(which)
   if MarginUI and MarginUI.movable then MarginUI.movable(p, "profession") end   -- drag it anywhere; it remembers
   local edge = p:CreateTexture(nil, "BACKGROUND")
   edge:SetAllPoints()
-  edge:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
+  edge:SetColorTexture(MarginUI.rgb("line", 1))
   local bg = p:CreateTexture(nil, "BORDER")
   bg:SetPoint("TOPLEFT", 1, -1)
   bg:SetPoint("BOTTOMRIGHT", -1, 1)
   bg:SetColorTexture(MarginUI.rgb("navy2", 0.97))
-  if MarginUI and MarginUI.roundTexture(edge, 6, GOLD[1], GOLD[2], GOLD[3], 1) then MarginUI.roundTexture(bg, 6, MarginUI.rgb("navy2", 0.97)) end
+  if MarginUI and MarginUI.roundTexture(edge, 6, MarginUI.rgb("line", 1)) then MarginUI.roundTexture(bg, 6, MarginUI.rgb("navy2", 0.97)) end
   p.title = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   if MARGIN_TITLE_FONT then p.title:SetFont(MARGIN_TITLE_FONT, 9, "") end
   p.title:SetText("MARGIN TOOLS \194\183 SHOPPING LIST")
@@ -373,7 +373,7 @@ local function readyBox(which)
   if b.SetBackdrop then
     b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
     b:SetBackdropColor(MarginUI.rgb("navy2", 0.97))
-    b:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 0.95)
+    b:SetBackdropBorderColor(MarginUI.rgb("line", 1))
   end
   if MarginUI then MarginUI.round(b, 6) end
   b.title = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")

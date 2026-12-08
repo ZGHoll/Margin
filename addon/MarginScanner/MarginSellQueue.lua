@@ -14,6 +14,8 @@ local SQ = MarginSellQueue
 
 local W, ROW_H, ROWS, PAD = 232, 24, 7, 8
 local MAX_ROWS = 20         -- the most rows a resized window shows
+local NEXT_H = ROW_H + 8    -- the item up next: a taller row, outlined, with a NEXT tag
+local MORE_H = 14           -- the "+N more" line above the rows
 local FIXED = 50 + 3 + 1 + 5 + 14 + 5 + 26 + PAD + 2   -- everything but the rows: header, progress, info, button
 local DURATION = 2          -- 24 hours (1 = 12 h, 2 = 24 h, 3 = 48 h)
 local FRESH = 120           -- a lowest listing looked up within 2 minutes counts as current
@@ -278,6 +280,10 @@ local function build(o)
   f.below, f.movable, f.secure, f.posKey = o.below, o.movable, o.secure, o.key
   f.fixed = FIXED + (o.footer and 18 or 0) - (o.noButton and (1 + 5 + 14 + 5 + 26) or 0) - (o.noProgress and 22 or 0)
   f.noProgress = o.noProgress
+  -- A window with a button keeps one height (room for all its rows, the taller next row and the "+N more" line), so
+  -- the button never moves as the list gets shorter: click, sold, click, sold, without chasing it.
+  f.static = not o.noButton
+  if f.static then f.fixed = f.fixed + (NEXT_H - ROW_H) + MORE_H end
   local d0 = gdb()
   local sz = d0 and type(d0.size) == "table" and d0.size[o.key]
   f:SetSize(W, 200)
@@ -440,9 +446,11 @@ local function build(o)
   f.rows = {}
   for i = 1, MAX_ROWS do
     local r = CreateFrame("Button", nil, f)
-    r:SetHeight(ROW_H)
-    r:SetPoint("BOTTOMLEFT", f.sep, "TOPLEFT", 4, 3 + (i - 1) * (ROW_H + 2))
-    r:SetPoint("BOTTOMRIGHT", f.sep, "TOPRIGHT", -4, 3 + (i - 1) * (ROW_H + 2))
+    local first = f.static and NEXT_H or ROW_H
+    local y = 3 + (i == 1 and 0 or (first + 2 + (i - 2) * (ROW_H + 2)))
+    r:SetHeight(i == 1 and first or ROW_H)
+    r:SetPoint("BOTTOMLEFT", f.sep, "TOPLEFT", 4, y)
+    r:SetPoint("BOTTOMRIGHT", f.sep, "TOPRIGHT", -4, y)
     r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     r.bg = r:CreateTexture(nil, "BACKGROUND")
     r.bg:SetAllPoints()
@@ -463,6 +471,32 @@ local function build(o)
     r.name:SetPoint("LEFT", r.icon, "RIGHT", 6, 0)
     r.name:SetPoint("RIGHT", r.value, "LEFT", -6, 0)
     r.name:SetJustifyH("LEFT")
+    if i == 1 and f.static then
+      -- up next: a 2 px gold outline (two 1 px rings, so it can't round away) and a NEXT tag before the amount
+      r.ring = r:CreateTexture(nil, "OVERLAY")
+      r.ring:SetAllPoints()
+      r.ring2 = r:CreateTexture(nil, "OVERLAY")
+      r.ring2:SetPoint("TOPLEFT", 1, -1)
+      r.ring2:SetPoint("BOTTOMRIGHT", -1, 1)
+      local gr, gg, gb = MarginUI.rgb("gold", 1)
+      for _, t in ipairs({ r.ring, r.ring2 }) do
+        -- a client that can't slice textures: a plain gold left bar instead (the ring stays empty)
+        if not (MarginUI.roundTexture and MarginUI.roundTexture(t, 4, gr, gg, gb, 1, true)) then t:SetColorTexture(0, 0, 0, 0) r.noRing = true end
+      end
+      r.tagText = fs(r, 8)
+      r.tagText:SetText("NEXT")
+      r.tagText:SetTextColor(MarginUI.rgb("onGold"))
+      r.tagBg = r:CreateTexture(nil, "ARTWORK")
+      r.tagBg:SetColorTexture(MarginUI.rgb("goldFill", 1))
+      if MarginUI.roundTexture then local tr, tg, tb = MarginUI.rgb("goldFill", 1) MarginUI.roundTexture(r.tagBg, 4, tr, tg, tb, 1) end
+      r.tagBg:SetPoint("RIGHT", r.value, "LEFT", -6, 0)
+      r.tagBg:SetSize(34, 13)
+      r.tagText:SetPoint("CENTER", r.tagBg, "CENTER", 0, 0)
+      r.tagText:SetDrawLayer("OVERLAY")
+      r.name:SetPoint("RIGHT", r.tagBg, "LEFT", -6, 0)
+      r.icon:SetSize(24, 24)
+      r.name:SetFont(r.name:GetFont(), 12, "")
+    end
     r.hi = r:CreateTexture(nil, "HIGHLIGHT")
     r.hi:SetAllPoints()
     r.hi:SetColorTexture(1, 1, 1, 0.06)
@@ -500,7 +534,11 @@ local function drawRows(f, q, count, value)
       if x.color then cr, cg, cb = x.color[1], x.color[2], x.color[3] else cr, cg, cb = quality(x.id) end
       if x.tint then r.bg:SetColorTexture(x.tint[1], x.tint[2], x.tint[3], x.tint[4] or 0.10)
       else r.bg:SetColorTexture(cr, cg, cb, i == 1 and 0.22 or 0.10) end
-      if x.edge ~= nil or x.label then
+      if r.ring and not r.noRing then
+        r.edge:Hide()   -- the outline marks it
+      elseif r.ring then
+        r.edge:SetColorTexture(MarginUI.rgb("gold", 1)) r.edge:Show()
+      elseif x.edge ~= nil or x.label then
         if x.edge then r.edge:SetColorTexture(x.edge[1], x.edge[2], x.edge[3], 1) end
         r.edge:SetShown(x.edge and true or false)
       else
@@ -513,6 +551,8 @@ local function drawRows(f, q, count, value)
       setT(r.name, x.label or itemName(x.id))
       r.name:SetTextColor(cr, cg, cb)
       setT(r.value, value(x) or "")
+      -- behind the next one: a little dimmer, so the eye lands on what the button does
+      r:SetAlpha((f.static and i > 1) and 0.6 or 1)
       if not r:IsShown() then r:Show() end
     elseif r:IsShown() then
       r.entry = nil
@@ -523,7 +563,8 @@ local function drawRows(f, q, count, value)
   local topRow = n > 0 and f.rows[n] or f.sep
   f.more:SetPoint("BOTTOMLEFT", topRow, "TOPLEFT", 6, 3)
   setT(f.more, #q > rowsMax and ("+" .. (#q - rowsMax) .. " more") or "")
-  local h = f.fixed + (#q > rowsMax and 14 or 0) + n * (ROW_H + 2)
+  local h = f.static and (f.fixed + rowsMax * (ROW_H + 2))   -- always the same: the button stays put
+    or (f.fixed + (#q > rowsMax and MORE_H or 0) + n * (ROW_H + 2))
   local locked = rawget(f, "secure") and InCombatLockdown and InCombatLockdown()   -- a window with a secure button: not in combat
   if not f.sizing and not locked and math.abs((f:GetHeight() or 0) - h) > 0.5 then f:SetHeight(h) end
   return n

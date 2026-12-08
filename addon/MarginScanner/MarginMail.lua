@@ -291,7 +291,7 @@ local function build()
   if b.SetBackdrop then
     b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
     b:SetBackdropColor(MarginUI.rgb("navy2", 0.97))
-    b:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 0.95)
+    b:SetBackdropBorderColor(MarginUI.rgb("line", 1))
   end
   if MarginUI then MarginUI.round(b, 6) end
   b.title = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")

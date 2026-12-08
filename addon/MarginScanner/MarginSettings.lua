@@ -282,7 +282,7 @@ local function build()
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
     f:SetBackdropColor(NAVY[1], NAVY[2], NAVY[3], 0.97)
-    f:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 0.95)
+    f:SetBackdropBorderColor(MarginUI.rgb("line", 1))
   end
   if MarginUI then MarginUI.round(f, 6) end
   if MarginUI.escapable then MarginUI.escapable(f) end   -- Esc closes it
