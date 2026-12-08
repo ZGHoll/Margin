@@ -1870,6 +1870,9 @@ def build_icons(token, region, config, data):
     ids.update(int(i) for i in (dungeons.get("items") or {}))
     crates = load_json(SITE_DIR / "crates.json", {}) or {}
     ids.update(int(i) for i in (crates.get("items") or {}) if str(i).isdigit())
+    # every item in the price history (the Market search can show any of them)
+    names = load_json(SITE_DIR / "history" / "names.json", {}) or {}
+    ids.update(int(i) for i in (names.get("items") or {}) if str(i).isdigit())
 
     cache = load_json(ICON_CACHE, {}) or {}
     icons = cache.get("icons") if isinstance(cache.get("icons"), dict) else {}

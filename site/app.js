@@ -3523,7 +3523,7 @@
         nameCol.appendChild(itemLink({ id: Number(id), name: name, quality: quality }));
         var meta = el("div", houseName(s.house), "pmeta");
         nameCol.appendChild(meta);
-        titleCol.appendChild(withIcon(Number(id), quality, nameCol, name));
+        titleCol.appendChild(withIcon(Number(id), quality, nameCol, name, iconFor("_")));   // a stand-in until its icon is looked up
         head.appendChild(titleCol);
         var slug = histNames[id] && histNames[id][2];
         if (slug) {   // its own page (for sharing and search engines)
