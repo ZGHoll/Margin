@@ -215,9 +215,10 @@ local function build()
   MarginUI.press(f.size, f.size.t)
   MarginUI.pad(f.size, 4)
   f.title = fs(f, 13, "GameFontNormal")
-  if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 12, "") end
+  if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 11, "") end
   f.title:SetPoint("TOPLEFT", 10, -8)
-  f.title:SetWidth(W - 130)
+  -- the name runs right up to your best time (or the buttons): BLACKROCK DEPTHS fits whole
+  f.title:SetJustifyH("LEFT")
   f.title:SetWordWrap(false)
   f.title:SetTextColor(MarginUI.rgb("gold"))
   f.close = MarginUI.close(f, function()
@@ -246,6 +247,7 @@ local function build()
   f.best = fs(f, 10)
   f.best:SetJustifyH("RIGHT")
   f.best:SetPoint("RIGHT", f.size, "LEFT", -6, 0)
+  f.title:SetPoint("RIGHT", f.best, "LEFT", -6, 0)
   f.itemBg = {}   -- loot rows tinted by quality
   f.tot.v:SetFontObject(GameFontNormalLarge)
   local font, _, flags = f.tot.v:GetFont()
