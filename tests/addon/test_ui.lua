@@ -59,8 +59,8 @@ SlashCmdList.MARGINSCANNER("dock")
 check("/margin dock works too", d.pos.profession == nil and tostring(CHAT[#CHAT]):find("usual spot") ~= nil, CHAT[#CHAT])
 local S = MarginSettings
 local dockRow
-for _, g in ipairs(S.GROUPS) do for _, sp in ipairs(g[2]) do if sp.kind == "button" and sp.text == "Dock" then dockRow = sp end end end
-check("Settings has a Dock button", dockRow ~= nil)
+for _, g in ipairs(S.GROUPS) do for _, sp in ipairs(g[2]) do if sp.kind == "button" and sp.text == "Reset positions" then dockRow = sp end end end
+check("Settings has a Reset positions button", dockRow ~= nil)
 d.pos.auction = { "TOPLEFT", "BOTTOMLEFT", 5, 5 }
 dockRow.run()
 check("the Dock button docks", d.pos.auction == nil)

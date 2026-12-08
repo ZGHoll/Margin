@@ -148,4 +148,16 @@ do
   check("a player who turned it off: still off", chose.bestChat == false)
   MarginScannerDB = oldDB
 end
+-- the Cooldowns tile has Show all (the cooldowns window), so the list is reachable from home
+do
+  local opened = false
+  local old = MarginCooldowns and MarginCooldowns.toggle
+  if MarginCooldowns then MarginCooldowns.toggle = function() opened = true end end
+  local tiles = MarginHome.tiles() or {}
+  local cds = tiles.cds
+  check("cooldowns tile has Show all", cds and rawget(cds, "open") ~= nil)
+  if cds and rawget(cds, "open") then cds.open.scripts.OnClick(cds.open) end
+  check("Show all opens the cooldowns window", opened)
+  if MarginCooldowns then MarginCooldowns.toggle = old end
+end
 done()

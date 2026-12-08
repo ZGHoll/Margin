@@ -274,6 +274,9 @@ local function buildCooldowns(parent)
     t.right[i] = r
     t.lines[i]:SetWidth(TILE_W - 100)
   end
+  -- Show all: the cooldowns window, every character's (8 Dec streamline: reachable from home, not only /margin cd)
+  t.open = button(t, "Show all", function() if MarginCooldowns and MarginCooldowns.toggle then MarginCooldowns.toggle() end end)
+  row({ t.open }, t)
   return t
 end
 
@@ -651,7 +654,7 @@ local function refreshCooldowns(t)
   for i = 1, CD_ROWS do
     local c = list[i]
     if i == CD_ROWS and #list > CD_ROWS then
-      setT(t.lines[i], GREYC .. "+" .. (#list - CD_ROWS + 1) .. " more \194\183 /margin cd|r")
+      setT(t.lines[i], GREYC .. "+" .. (#list - CD_ROWS + 1) .. " more|r")
       setT(t.right[i], "")
     elseif c then
       setT(t.lines[i], c.name .. GREYC .. " \194\183 " .. c.char .. "|r")

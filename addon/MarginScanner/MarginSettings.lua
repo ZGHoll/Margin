@@ -76,15 +76,17 @@ MS.GROUPS = {
     { kind = "switch", label = "Floating route arrow",
       get = function(d) return d.arrow ~= false end,
       set = function(d, v) d.arrow = v if running() and MarginRoute.arrowCommand then quiet(MarginRoute.arrowCommand, v and "on" or "off") end end },
-    { kind = "switch", label = "Gold sparkle on nodes",
+    -- the range is a slider in the same row (8 Dec streamline: one row, not two)
+    { kind = "switch", label = "Gold sparkle on nodes", hint = "And how far away nodes sparkle",
       get = function(d) return d.sparkle ~= false end,
-      set = function(d, v) d.sparkle = onOrFalse(v) quiet(MarginSparkle and MarginSparkle.onRoute, running() ~= nil) end },
-    { kind = "slider", label = "Sparkle range", min = 10, max = 100, step = 5, unit = " yd",
-      get = function(d) return tonumber(d.sparkleRange) or 40 end,
-      set = function(d, v) d.sparkleRange = v if running() then quiet(MarginSparkle and MarginSparkle.onRoute, true) end end },
-    { kind = "switch", label = "Record where I gather", hint = "Helps map new zones when you upload",
-      get = function(d) return d.nodeLog ~= false end,
-      set = function(d, v) d.nodeLog = v end },
+      set = function(d, v) d.sparkle = onOrFalse(v) quiet(MarginSparkle and MarginSparkle.onRoute, running() ~= nil) end,
+      slider = { min = 10, max = 100, step = 5, unit = " yd",
+        get = function(d) return tonumber(d.sparkleRange) or 40 end,
+        set = function(d, v) d.sparkleRange = v if running() then quiet(MarginSparkle and MarginSparkle.onRoute, true) end end } },
+    -- one switch for what uploads carry: where you gather and your class in dungeon runs (each still saved on its own)
+    { kind = "switch", label = "Share with Margin", hint = "Where you gather, and your class in dungeon runs, go in your uploads",
+      get = function(d) return d.nodeLog ~= false and d.recordClass ~= false end,
+      set = function(d, v) d.nodeLog = v d.recordClass = v end },
   } },
   { "GOLD PER HOUR", {
     { kind = "multi", label = "Count", options = { { "mobs", "Mobs" }, { "dungeon", "Dungeons" }, { "quest", "Quests" } },
@@ -96,9 +98,6 @@ MS.GROUPS = {
         d.runTracker = onOrFalse(v)
         if MarginRun then if v then quiet(MarginRun.show) else quiet(MarginRun.hide) end end
       end },
-    { kind = "switch", label = "Your class in dungeon runs",
-      get = function(d) return d.recordClass ~= false end,
-      set = function(d, v) d.recordClass = v end },
     { kind = "switch", label = "Gold ledger", hint = "Turning it off clears what it saved",
       get = function(d) return d.ledgerOn ~= false end,
       set = function(d, v)
@@ -127,12 +126,10 @@ MS.GROUPS = {
     { kind = "switch", label = "Rescan items after a game patch",
       get = function() return MarginScannerDB and MarginScannerDB.auto ~= false end,
       set = function(_, v) if MarginScannerDB then MarginScannerDB.auto = v end end },
-    { kind = "switch", label = "Quick fade when windows open",
-      get = function(d) return d.fade ~= false end,
-      set = function(d, v) d.fade = v end },
-    { kind = "switch", label = "Soft click sound on Margin buttons",
-      get = function(d) return d.clickSound == true end,
-      set = function(d, v) d.clickSound = v or nil end },
+    -- the fade and the click sound together (8 Dec streamline). On when either is on, so nobody loses theirs.
+    { kind = "switch", label = "Animations and sounds", hint = "A quick fade when windows open, a soft click on Margin buttons",
+      get = function(d) return d.fade ~= false or d.clickSound == true end,
+      set = function(d, v) d.fade = v d.clickSound = v or nil end },
     { kind = "slider", label = "Window size", min = 70, max = 200, step = 10, unit = "%",
       get = function(d) return math.floor((d.scale or 1) * 100 + 0.5) end,
       set = function(_, v) quiet(MarginGold and MarginGold.setScale, v / 100) end },
@@ -141,7 +138,7 @@ MS.GROUPS = {
         { "cds", "Cooldowns" }, { "auctions", "Auctions" }, { "ledger", "Ledger" } },
       get = function(_, k) return MarginHome and MarginHome.tileOn and MarginHome.tileOn(k) end,
       set = function(_, k, v) if MarginHome and MarginHome.setTile then MarginHome.setTile(k, v) end end },
-    { kind = "button", gapBefore = 8, label = "Panels you moved", hint = "Back beside the auction house and profession window", text = "Dock",
+    { kind = "button", gapBefore = 8, label = "Window positions", hint = "Panels you moved go back beside the auction house and profession window", text = "Reset positions",
       run = function() if MarginUI and MarginUI.dock then MarginUI.dock() end end },
   } },
 }
@@ -377,6 +374,21 @@ local function build()
           if d then spec.set(d, not spec.get(d)) changedRow() end
         end)
         leftmost = r.ctl
+        if spec.slider then   -- a slider in the same row, left of the switch (the sparkle range)
+          local sl = spec.slider
+          r.value = fs(pg, 11, GOLD)
+          r.value:SetPoint("RIGHT", r.ctl, "LEFT", -8, 0)
+          r.value:SetJustifyH("RIGHT")
+          r.value:SetWidth(40)
+          r.slider = makeSlider(pg, sl, function(v)
+            r.value:SetText(v .. sl.unit)
+            r.slider:Show_(v)
+            local d = gdb() if d then sl.set(d, v) end
+          end)
+          r.slider:SetWidth(70)
+          r.slider:SetPoint("RIGHT", r.value, "LEFT", -4, 0)
+          leftmost = r.slider
+        end
       elseif (spec.kind == "chips" or spec.kind == "multi") and not spec.grid then
         r.chips = {}
         local prev
@@ -560,7 +572,15 @@ function MS.refresh()
   if not d then return end
   for _, r in ipairs(win.rows) do
     local s = r.spec
-    if s.kind == "switch" then r.ctl:Show_(s.get(d))
+    if s.kind == "switch" then
+      r.ctl:Show_(s.get(d))
+      if r.slider and not r.slider.dragging then
+        local v = s.slider.get(d)
+        r.value:SetText(v .. s.slider.unit)
+        r.slider:Show_(v)
+        r.slider:SetAlpha(s.get(d) and 1 or 0.4)
+        r.value:SetAlpha(s.get(d) and 1 or 0.4)
+      end
     elseif s.kind == "chips" then
       local cur = s.get(d)
       for k, c in pairs(r.chips) do c:Show_(k == cur) end

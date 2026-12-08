@@ -31,7 +31,16 @@ de.set(d, "line") check("disenchant one line", d.deTooltip == nil and not d.deFu
 check("auction panel off", flip("Margin panel at the auction house") == false and d.ahHelp == false)
 check("profession panel off", flip("Profit panel in the profession window") == false and d.profHelp == false)
 check("sparkle off", flip("Gold sparkle on nodes") == false and d.sparkle == false)
-spec("Sparkle range").set(d, 60) check("sparkle range", d.sparkleRange == 60 and spec("Sparkle range").get(d) == 60)
+local range = spec("Gold sparkle on nodes").slider
+range.set(d, 60) check("sparkle range (in the sparkle row)", d.sparkleRange == 60 and range.get(d) == 60)
+-- merged rows (8 Dec streamline): one switch sets both, and either one on shows it on
+local share = spec("Share with Margin")
+share.set(d, false) check("share off: spots and class both off", d.nodeLog == false and d.recordClass == false and not share.get(d))
+share.set(d, true) check("share on: both on", d.nodeLog == true and d.recordClass == true and share.get(d))
+local anim = spec("Animations and sounds")
+anim.set(d, false) check("animations off: fade and click off", d.fade == false and d.clickSound == nil and not anim.get(d))
+d.clickSound = true check("click sound alone counts as on", anim.get(d))
+anim.set(d, true) check("animations on", d.fade == true and d.clickSound == true)
 
 local count = spec("Count")
 count.set(d, "dungeon", true) check("count dungeons", d.sources.dungeon == true and count.get(d, "dungeon"))
