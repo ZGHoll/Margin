@@ -11,6 +11,8 @@ MarginSellQueue = MarginSellQueue or {}
 local SQ = MarginSellQueue
 
 local W, ROW_H, ROWS, PAD = 232, 24, 7, 8
+local MAX_ROWS = 20         -- the most rows a resized window shows
+local FIXED = 50 + 3 + 1 + 5 + 14 + 5 + 26 + PAD + 2   -- everything but the rows: header, progress, info, button
 local DURATION = 2          -- 24 hours (1 = 12 h, 2 = 24 h, 3 = 48 h)
 local FRESH = 120           -- a lowest listing looked up within 2 minutes counts as current
 local WAIT = 1.2            -- the longest the button waits for a lookup before using Margin's price
@@ -209,7 +211,10 @@ end
 
 local function build()
   local f = CreateFrame("Frame", "MarginToolsSellQueue", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  f:SetSize(W, 200)
+  local d0 = gdb()
+  local sz = d0 and type(d0.size) == "table" and d0.size.sellQueue
+  f:SetSize(type(sz) == "table" and tonumber(sz[1]) or W, 200)
+  f.maxRows = type(sz) == "table" and tonumber(sz[2]) or ROWS
   f:SetFrameStrata("HIGH")
   f:SetToplevel(true)
   if f.SetBackdrop then
@@ -243,7 +248,44 @@ local function build()
   f.title:SetText("SELL YOUR BAGS")
   if MarginUI.titleBand then MarginUI.titleBand(f, f.title) else f.title:SetPoint("TOPLEFT", PAD, -6) end
   f.left = fs(f, 10)
-  f.left:SetPoint("TOPRIGHT", -PAD, -7)
+  f.left:SetPoint("TOPRIGHT", -PAD - 12, -7)
+
+  -- resize: drag the corner grip (top right; the window keeps its bottom edge, so the button stays put).
+  -- Width as you like; height sets how many rows it shows when there are that many.
+  f:SetResizable(true)
+  if f.SetResizeBounds then f:SetResizeBounds(190, FIXED + ROW_H + 2, 420, FIXED + MAX_ROWS * (ROW_H + 2) + 14)
+  elseif f.SetMinResize then f:SetMinResize(190, FIXED + ROW_H + 2) f:SetMaxResize(420, FIXED + MAX_ROWS * (ROW_H + 2) + 14) end
+  local grip = CreateFrame("Button", nil, f)
+  grip:SetSize(14, 14)
+  grip:SetPoint("TOPRIGHT", -2, -2)
+  grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+  grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+  grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+  for _, t in ipairs({ grip:GetNormalTexture(), grip:GetHighlightTexture(), grip:GetPushedTexture() }) do
+    if t and t.SetTexCoord then t:SetTexCoord(0, 1, 1, 0) end   -- the bottom-right grip, flipped for the top corner
+  end
+  grip:SetScript("OnMouseDown", function()
+    f.sizing = true
+    f:StartSizing("TOPRIGHT")
+  end)
+  grip:SetScript("OnMouseUp", function()
+    f:StopMovingOrSizing()
+    f.sizing = nil
+    local l, b, w, h = f:GetLeft(), f:GetBottom(), f:GetWidth(), f:GetHeight()
+    if l and b then
+      f:ClearAllPoints()
+      f:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", l, b)
+    end
+    f.maxRows = math.max(1, math.min(MAX_ROWS, math.floor(((h or 0) - FIXED + 1) / (ROW_H + 2))))
+    local d = gdb()
+    if d then
+      d.size = type(d.size) == "table" and d.size or {}
+      d.size.sellQueue = { math.floor((w or W) + 0.5), f.maxRows }
+      if l and b then d.pos = type(d.pos) == "table" and d.pos or {} d.pos.sellQueue = { math.floor(l + 0.5), math.floor(b + 0.5) } end
+    end
+    SQ.refresh()
+  end)
+  f.grip = grip
   f.left:SetTextColor(MarginUI.rgb("grey"))
 
   f.done = fs(f, 10)
@@ -299,7 +341,7 @@ local function build()
 
   -- rows, built bottom-up: rows[1] (the item up now) sits right on the line above the info
   f.rows = {}
-  for i = 1, ROWS do
+  for i = 1, MAX_ROWS do
     local r = CreateFrame("Button", nil, f)
     r:SetHeight(ROW_H)
     r:SetPoint("BOTTOMLEFT", f.sep, "TOPLEFT", 4, 3 + (i - 1) * (ROW_H + 2))
@@ -376,8 +418,9 @@ function SQ.refresh()
   -- rows
   local left = 0
   for _, x in ipairs(q) do left = left + (SQ.priceFor(x.id) or x.each) * x.count end
-  local n = math.min(#q, ROWS)
-  for i = 1, ROWS do
+  local rowsMax = f.maxRows or ROWS
+  local n = math.min(#q, rowsMax)
+  for i = 1, MAX_ROWS do
     local r, x = f.rows[i], q[i]
     if x and i <= n then
       r.entry = x
@@ -398,10 +441,10 @@ function SQ.refresh()
   f.more:ClearAllPoints()
   local topRow = n > 0 and f.rows[n] or f.sep
   f.more:SetPoint("BOTTOMLEFT", topRow, "TOPLEFT", 6, 3)
-  setT(f.more, #q > ROWS and ("+" .. (#q - ROWS) .. " more") or "")
+  setT(f.more, #q > rowsMax and ("+" .. (#q - rowsMax) .. " more") or "")
   -- height: header + progress + "more" line + rows + info + button
-  local h = 50 + (#q > ROWS and 14 or 0) + n * (ROW_H + 2) + 3 + 1 + 5 + 14 + 5 + 26 + PAD + 2
-  if math.abs((f:GetHeight() or 0) - h) > 0.5 then f:SetHeight(h) end
+  local h = FIXED + (#q > rowsMax and 14 or 0) + n * (ROW_H + 2)
+  if not f.sizing and math.abs((f:GetHeight() or 0) - h) > 0.5 then f:SetHeight(h) end
 
   -- header and progress
   local key = GetBindingKey and GetBindingKey(BIND)
@@ -446,7 +489,8 @@ function SQ.refresh()
       elseif AH.CalculateItemDeposit then ok, v = pcall(AH.CalculateItemDeposit, loc, DURATION, qty) end
       if ok and tonumber(v) then dep = v end
     end
-    local line = note or ((low and ("Lowest " .. coins(low) .. " \194\183 you " .. coins(each) .. " each")
+    local full = function(c) return MarginGold and MarginGold.coins and MarginGold.coins(c) or plain(c) end   -- with copper
+    local line = note or ((low and ("Lowest " .. full(low) .. " \194\183 you " .. full(each) .. " each")
       or ("None listed \194\183 Margin price " .. coins(each))) .. (dep and (" \194\183 deposit " .. coins(dep)) or ""))
     setT(f.info.text, line)
     setT(b.text, "Post " .. (qty > 1 and (qty .. " ") or "") .. "for " .. plain(each * qty))
