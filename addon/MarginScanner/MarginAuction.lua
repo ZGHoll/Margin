@@ -446,6 +446,16 @@ local function sellFrame()
 end
 
 function MA.sellShown() return sellFrame() ~= nil end
+-- The column beside the auction house (this panel, then the paste window under it): the quick post window
+-- (MarginSellQueue.lua) sits under it, the same width.
+function MA.panelWidth() return PANEL_W end
+function MA.columnBottom()
+  local s = strip
+  if not s then return nil end
+  local pw = s.pasteWin
+  if pw and pw.IsShown and pw:IsShown() then return pw end
+  return s
+end
 
 -- Which house message to show: a new house to set, one that differs from yours, confirmed, assumed, or a hint.
 local function houseState()

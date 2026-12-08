@@ -1,4 +1,5 @@
--- Margin Tools: Sell your bags, the quick way (1.7.20). A narrow window beside the auction house's Sell tab lists
+-- Margin Tools: Sell your bags, the quick way (1.7.20). A window under the Margin panel at the auction house (same
+-- width, there whenever the auction house is open, 1.7.21) lists
 -- what's worth posting from your bags, each row tinted by the item's quality. The item being posted sits at the
 -- bottom, right above one gold button that never moves: "Post 20 for 22g". Click it and Margin posts straight to
 -- the auction house (no sell box, no confirm), the row drops away and the next item slides into its place.
@@ -6,6 +7,7 @@
 -- ready the moment the last post goes through. Price: 1 silver under the lowest listing when that's a sane price,
 -- else Margin's normal price (MarginAuction.fairPrice), in whole silver (copper for things under a silver each).
 -- Rows: click one to post it next; right-click to skip it this visit; Shift+right-click never sells it.
+-- Height: drag the grip in its bottom corner for more or fewer rows.
 -- Key: Key Bindings > Margin Tools > Post next item. Settings > Auction house turns it off (the old section returns).
 MarginSellQueue = MarginSellQueue or {}
 local SQ = MarginSellQueue
@@ -117,8 +119,18 @@ end
 -- ---------------------------------------------------------------- background lookups
 -- One search at a time, whenever the auction house will take one, down the whole list in order: by the time you
 -- reach an item its lowest listing is already in.
+local function browsing()
+  local MSh = MarginShop
+  if MSh and (MSh.pending or MSh.queued) then return true end   -- mid-purchase from a shopping list
+  local A = AuctionHouseFrame
+  for _, n in ipairs({ "CommoditiesBuyFrame", "ItemBuyFrame" }) do   -- looking at one item's listings
+    local fr = A and rawget(A, n)
+    if type(fr) == "table" and fr.IsShown and fr:IsShown() then return true end
+  end
+  return false
+end
 function SQ.prefetch(q)
-  if posting or not throttleReady() then return end
+  if posting or not throttleReady() or browsing() then return end
   local AH = C_AuctionHouse
   if not (AH and AH.SendSearchQuery and AH.MakeItemKey) then return end
   local now = GetTime()
@@ -170,23 +182,23 @@ local function itemName(id)
   return (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)) or (GetItemInfo and GetItemInfo(id)) or ("Item " .. id)
 end
 
--- Its usual spot: bottom edge level with the auction house's, just right of it (grows upward, so the button
--- never moves). Drag the title to move it; right-click the title puts it back.
-local function anchorHome(f)
-  f:ClearAllPoints()
-  if AuctionHouseFrame then f:SetPoint("BOTTOMLEFT", AuctionHouseFrame, "BOTTOMRIGHT", 6, 0)
-  else f:SetPoint("CENTER") end
-end
+-- Its spot: under the Margin panel (and the paste window, when that's showing), the same width. With no panel,
+-- bottom edge level with the auction house's, just right of it.
+local anchoredTo
 local function place(f)
-  local d = gdb()
-  local p = d and type(d.pos) == "table" and d.pos.sellQueue
-  if type(p) == "table" and tonumber(p[1]) then
-    f:ClearAllPoints()
-    f:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", tonumber(p[1]), tonumber(p[2]) or 0)
-  else
-    anchorHome(f)
-  end
+  local MA = MarginAuction
+  local below = MA and MA.columnBottom and MA.columnBottom()
+  local target = below or AuctionHouseFrame or UIParent
+  if anchoredTo == target then return end
+  anchoredTo = target
+  f:ClearAllPoints()
+  if below then f:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -6)
+  elseif AuctionHouseFrame then f:SetPoint("BOTTOMLEFT", AuctionHouseFrame, "BOTTOMRIGHT", 6, 0)
+  else f:SetPoint("CENTER") end
+  local w = MA and MA.panelWidth and MA.panelWidth()
+  if w then f:SetWidth(w) end
 end
+SQ.place = place
 
 local function rowClick(self, button)
   local e = self.entry
@@ -221,7 +233,7 @@ local function build()
   local f = CreateFrame("Frame", "MarginToolsSellQueue", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   local d0 = gdb()
   local sz = d0 and type(d0.size) == "table" and d0.size.sellQueue
-  f:SetSize(type(sz) == "table" and tonumber(sz[1]) or W, 200)
+  f:SetSize(W, 200)
   f.maxRows = type(sz) == "table" and tonumber(sz[2]) or ROWS
   f:SetFrameStrata("HIGH")
   f:SetToplevel(true)
@@ -231,66 +243,44 @@ local function build()
     f:SetBackdropBorderColor(MarginUI.rgb("line", 1))
   end
   if MarginUI.round then MarginUI.round(f, 6) end
-  f:SetMovable(true)
   f:EnableMouse(true)
   f:SetClampedToScreen(true)
-  f:RegisterForDrag("LeftButton")
-  f:SetScript("OnDragStart", function(self) self:StartMoving() end)
-  f:SetScript("OnDragStop", function(self)
-    self:StopMovingOrSizing()
-    local l, b = self:GetLeft(), self:GetBottom()
-    if not (l and b) then return end
-    self:ClearAllPoints()
-    self:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", l, b)   -- kept by its bottom edge: grows upward
-    local d = gdb()
-    if d then d.pos = type(d.pos) == "table" and d.pos or {} d.pos.sellQueue = { math.floor(l + 0.5), math.floor(b + 0.5) } end
-  end)
-  f:SetScript("OnMouseUp", function(self, button)
-    if button ~= "RightButton" then return end
-    local d = gdb()
-    if d and type(d.pos) == "table" then d.pos.sellQueue = nil end
-    anchorHome(self)
-  end)
 
   f.title = fs(f, 10, "GameFontNormal")
   f.title:SetText("SELL YOUR BAGS")
   if MarginUI.titleBand then MarginUI.titleBand(f, f.title) else f.title:SetPoint("TOPLEFT", PAD, -6) end
   f.left = fs(f, 10)
-  f.left:SetPoint("TOPRIGHT", -PAD - 12, -7)
+  f.left:SetPoint("TOPRIGHT", -PAD, -7)
 
-  -- resize: drag the corner grip (top right; the window keeps its bottom edge, so the button stays put).
-  -- Width as you like; height sets how many rows it shows when there are that many.
+  -- resize: drag the grip in the bottom corner for more or fewer rows (width stays the panel's)
   f:SetResizable(true)
-  if f.SetResizeBounds then f:SetResizeBounds(190, FIXED + ROW_H + 2, 420, FIXED + MAX_ROWS * (ROW_H + 2) + 14)
-  elseif f.SetMinResize then f:SetMinResize(190, FIXED + ROW_H + 2) f:SetMaxResize(420, FIXED + MAX_ROWS * (ROW_H + 2) + 14) end
+  local function bounds()
+    local w = f:GetWidth() or W
+    local lo, hi = FIXED + ROW_H + 2, FIXED + MAX_ROWS * (ROW_H + 2) + 14
+    if f.SetResizeBounds then f:SetResizeBounds(w, lo, w, hi)
+    elseif f.SetMinResize then f:SetMinResize(w, lo) f:SetMaxResize(w, hi) end
+  end
   local grip = CreateFrame("Button", nil, f)
-  grip:SetSize(14, 14)
-  grip:SetPoint("TOPRIGHT", -2, -2)
+  grip:SetSize(12, 12)
+  grip:SetPoint("BOTTOMRIGHT", -1, 1)
+  grip:SetFrameLevel(f:GetFrameLevel() + 5)
   grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
   grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
   grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
-  for _, t in ipairs({ grip:GetNormalTexture(), grip:GetHighlightTexture(), grip:GetPushedTexture() }) do
-    if t and t.SetTexCoord then t:SetTexCoord(0, 1, 1, 0) end   -- the bottom-right grip, flipped for the top corner
-  end
   grip:SetScript("OnMouseDown", function()
+    bounds()
     f.sizing = true
-    f:StartSizing("TOPRIGHT")
+    f:StartSizing("BOTTOM")
   end)
   grip:SetScript("OnMouseUp", function()
     f:StopMovingOrSizing()
     f.sizing = nil
-    local l, b, w, h = f:GetLeft(), f:GetBottom(), f:GetWidth(), f:GetHeight()
-    if l and b then
-      f:ClearAllPoints()
-      f:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", l, b)
-    end
-    f.maxRows = math.max(1, math.min(MAX_ROWS, math.floor(((h or 0) - FIXED + 1) / (ROW_H + 2))))
+    local h = f:GetHeight() or 0
+    anchoredTo = nil
+    place(f)
+    f.maxRows = math.max(1, math.min(MAX_ROWS, math.floor((h - FIXED + 1) / (ROW_H + 2))))
     local d = gdb()
-    if d then
-      d.size = type(d.size) == "table" and d.size or {}
-      d.size.sellQueue = { math.floor((w or W) + 0.5), f.maxRows }
-      if l and b then d.pos = type(d.pos) == "table" and d.pos or {} d.pos.sellQueue = { math.floor(l + 0.5), math.floor(b + 0.5) } end
-    end
+    if d then d.size = type(d.size) == "table" and d.size or {} d.size.sellQueue = { 0, f.maxRows } end
     SQ.refresh()
   end)
   f.grip = grip
@@ -315,7 +305,7 @@ local function build()
   local b = CreateFrame("Button", "MarginToolsPostButton", f)
   b:SetHeight(24)
   b:SetPoint("BOTTOMLEFT", PAD, PAD)
-  b:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+  b:SetPoint("BOTTOMRIGHT", -PAD - 6, PAD)
   b:RegisterForClicks("AnyUp")
   -- Margin's gold button (as on the auction house panel): light-to-deep gold, a bright edge, dark text with no
   -- shadow. While it waits (checking a price, posting) it turns to the outline style: navy with gold text.
@@ -420,7 +410,6 @@ local function build()
     acc = 0
     SQ.tick()
   end)
-  place(f)
   f:Hide()
   return f
 end
@@ -429,9 +418,7 @@ end
 function SQ.shouldShow()
   if not SQ.on() then return false end
   local A = AuctionHouseFrame
-  if not (A and A.IsShown and A:IsShown()) then return false end
-  local MA = MarginAuction
-  return MA and MA.sellShown and MA.sellShown() or false
+  return (A and A.IsShown and A:IsShown()) and true or false
 end
 
 local lastKey
@@ -447,6 +434,7 @@ function SQ.refresh()
   end
   win = win or build()
   local f = win
+  place(f)
   local e = q[1]
   if (e and e.id) ~= cur.id then cur.id, cur.since, note = e and e.id, GetTime(), nil end
 
@@ -594,7 +582,7 @@ for _, e in ipairs({ "AUCTION_HOUSE_AUCTION_CREATED", "AUCTION_HOUSE_THROTTLED_S
 end
 ev:SetScript("OnEvent", function(_, event, a1, a2)
   if event == "AUCTION_HOUSE_CLOSED" then
-    posting, front, note, postedTotal = nil, nil, nil, 0
+    posting, front, note, postedTotal, anchoredTo = nil, nil, nil, 0, nil
     searched, itemPosted = {}, {}
     if win then win:Hide() end
     return
