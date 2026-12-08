@@ -84,6 +84,9 @@ local run = nil
 local GAP = 0.15     -- between mails (the game's Open All uses the same)
 local SETTLE = 0.6   -- after a pass, before looking again
 local TRIES = 2
+local OPEN_LOOK = 0.25  -- after opening a mail, how often to look for its gold or items
+local OPEN_WAIT = 3     -- and for how long, before treating it as really empty
+local function clock() return GetTime and GetTime() or 0 end
 local pass   -- (below)
 function MM.collecting() return run ~= nil end
 local function sigOf(i)
@@ -155,13 +158,19 @@ local function walk(me, i)
     local kind, money, items = MM.kind(i)
     -- Forever shows an auction mail's gold (and its sale details) only once the mail has been opened: an unopened
     -- one reads as empty. Open it (as clicking it would), give the server a moment, then look at it again.
+    -- The server can take a second or two to send what's inside, so keep looking for up to OPEN_WAIT before
+    -- treating it as really empty (8 Dec: the last two mails, a sale and an expired item, were left behind).
     if kind and (money or 0) == 0 and (items or 0) == 0 and GetInboxText then
       local wasRead = select(9, GetInboxHeaderInfo(i))
-      local key = sigOf(i) .. "#" .. i
-      if not wasRead and not run.opened[key] then
-        run.opened[key] = true
+      local key = (select(3, GetInboxHeaderInfo(i)) or "") .. "|" .. (select(4, GetInboxHeaderInfo(i)) or "") .. "#" .. i
+      local t = run.opened[key]
+      if not t and not wasRead then
+        run.opened[key] = clock()
         pcall(GetInboxText, i)
-        later(GAP, function() walk(me, i) end)
+        later(OPEN_LOOK, function() walk(me, i) end)
+        return
+      elseif t and clock() - t < OPEN_WAIT then
+        later(OPEN_LOOK, function() walk(me, i) end)
         return
       end
     end
@@ -215,7 +224,9 @@ pass = function()
     for i = 1, (GetInboxNumItems() or 0) do
       local kind, money, items = MM.kind(i)
       if kind and (money or 0) == 0 and (items or 0) == 0 and not select(9, GetInboxHeaderInfo(i))
-          and not run.opened[sigOf(i) .. "#" .. i] then left = true break end
+          and not run.opened[(select(3, GetInboxHeaderInfo(i)) or "") .. "|" .. (select(4, GetInboxHeaderInfo(i)) or "") .. "#" .. i] then
+        left = true break
+      end
     end
   end
   if not left or run.passes > 40 then

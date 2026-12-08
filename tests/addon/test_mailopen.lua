@@ -31,4 +31,34 @@ opened = 0
 MM.collect()
 run()
 check("an empty, opened notice: nothing to do", opened == 0 and not MM.collecting())
+-- the server takes a moment to send what's inside (8 Dec): a sale and an expired item, both still empty right
+-- after opening, then filled in 1.5 seconds later. Both are still collected.
+C_Timer.After = function(secs, fn) timers[#timers + 1] = function() GT = GT + (secs or 0) fn() end end
+local pendingFill = {}
+MAIL = {
+  { sender = "Horde Auction House", subject = "Auction expired: Citrine", real = 0, realItems = 1, money = 0, items = 0, read = false },
+  { sender = "Horde Auction House", subject = "Auction successful: Waylaid Crate: Artisan Parts", real = 571, money = 0, items = 0, read = false },
+}
+GetInboxText = function(i)
+  local m = MAIL[i]
+  if not m.read then m.read = true opened = opened + 1 pendingFill[#pendingFill + 1] = { m = m, at = GT + 1.5 } end
+  return ""
+end
+local oldGT = GetTime
+GetTime = function()
+  for _, f in ipairs(pendingFill) do if GT >= f.at then f.m.money, f.m.items = f.m.real, f.m.realItems or 0 end end
+  return GT
+end
+local tookItem = 0
+TakeInboxItem = function(i) tookItem = tookItem + 1 table.remove(MAIL, i) end
+GetInboxItem = function(i, a) local m = MAIL[i] if m and a == 1 and m.items > 0 then return "Citrine", nil, nil, 1 end end
+GetContainerNumFreeSlots = GetContainerNumFreeSlots or function() return 10, 0 end
+took, opened = 0, 0
+MM.collect()
+run()
+check("slow server: both opened", opened == 2, opened)
+check("slow server: the sale's gold taken", took == 571, took)
+check("slow server: the expired item taken", tookItem == 1, tookItem)
+check("slow server: inbox empty, done", #MAIL == 0 and not MM.collecting(), #MAIL)
+GetTime = oldGT
 done()
