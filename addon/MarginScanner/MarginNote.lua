@@ -1,4 +1,4 @@
--- Margin Tools: Sticky note (1.7.21). A small note on your screen in Margin's colours: type anything (what to
+-- Margin Tools: Sticky note (1.7.21). A small note on your screen in your Margin theme's colours: type anything (what to
 -- buy, a route, a reminder), drag it by its title, resize it from the corner. It stays up, across reloads and
 -- logins, until you close it with its x. Escape doesn't close it. /margin note opens it again with your text.
 -- /margin note <text> adds a line. The text, spot and size are kept for every character.
@@ -45,10 +45,12 @@ local function build()
   f:SetScript("OnDragStop", f.StopMovingOrSizing)
   if MarginUI.place then MarginUI.place(f, "note") end
 
+  -- Margin's title style in the theme's gold; the note's colours all come from the theme (MarginUI), so it
+  -- matches Margin, Graphite and the rest
   f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 11, "") end
-  f.title:SetText("NOTE")
-  if MarginUI.titleBand then f.band = MarginUI.titleBand(f, f.title, 8, 10) else f.title:SetPoint("TOPLEFT", 8, -6) end
+  f.title:SetText("STICKY NOTE")
+  if MarginUI.titleBand then f.band = MarginUI.titleBand(f, f.title, 10, 11) else f.title:SetPoint("TOPLEFT", 10, -7) end
+  f.title:SetTextColor(MarginUI.rgb("gold"))
   f.close = MarginUI.close(f, function() MN.close() end)
   if f.close then f.close:ClearAllPoints() f.close:SetPoint("TOPRIGHT", -4, -4) end
 
@@ -60,7 +62,7 @@ local function build()
   e:SetMultiLine(true)
   e:SetAutoFocus(false)
   e:SetFontObject(ChatFontNormal or GameFontHighlightSmall)
-  e:SetTextColor(0.92, 0.91, 0.87)
+  e:SetTextColor(1, 1, 1)   -- what you type: white
   e:SetWidth((f:GetWidth() or W) - 34)
   e:SetMaxLetters(4000)
   e:SetText(n.text or "")
