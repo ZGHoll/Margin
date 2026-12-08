@@ -217,7 +217,7 @@ local function build()
   f.title = fs(f, 13, "GameFontNormal")
   if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 12, "") end
   f.title:SetPoint("TOPLEFT", 10, -8)
-  f.title:SetWidth(W - 60)
+  f.title:SetWidth(W - 130)
   f.title:SetWordWrap(false)
   f.title:SetTextColor(MarginUI.rgb("gold"))
   f.close = MarginUI.close(f, function()
@@ -237,6 +237,16 @@ local function build()
   f.fill:SetColorTexture(MarginUI.rgb("gold", 1))
   f.fill:SetHeight(4)
   f.raw, f.itm, f.tot, f.time, f.rate = row(f), row(f), row(f), row(f), row(f)
+  -- 1.7.21: the clock is the big number at the top (like gold per hour), your best time sits in the title bar
+  do
+    local font, _, flags = f.time.v:GetFont()
+    if font then f.time.v:SetFont(font, 17, flags) end
+    f.time.v:SetTextColor(MarginUI.rgb("goldHi"))
+  end
+  f.best = fs(f, 10)
+  f.best:SetJustifyH("RIGHT")
+  f.best:SetPoint("RIGHT", f.size, "LEFT", -6, 0)
+  f.itemBg = {}   -- loot rows tinted by quality
   f.tot.v:SetFontObject(GameFontNormalLarge)
   local font, _, flags = f.tot.v:GetFont()
   if font then f.tot.v:SetFont(font, 17, flags) end
@@ -249,13 +259,25 @@ local function build()
     acc = acc + dt
     if acc < 1 then return end
     acc = 0
-    if f.time.v:IsShown() then MarginUI.setText(f.time.v, MR.timeText() .. MR.bestText()) end
+    if f.time.v:IsShown() then MarginUI.setText(f.time.v, MR.timeText()) end
   end)
   f.grip = MR.grip(f)
   f:Hide()
   return f
 end
 
+-- A loot row's tint (quality colour, faint), behind row i at y.
+local function tint(i, y, quality)
+  local t = win.itemBg[i]
+  if not t then t = win:CreateTexture(nil, "BACKGROUND", nil, 1) win.itemBg[i] = t end
+  local c = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
+  t:SetColorTexture(c and c.r or 0.62, c and c.g or 0.62, c and c.b or 0.62, 0.10)
+  t:ClearAllPoints()
+  t:SetPoint("TOPLEFT", 6, y + 2)
+  t:SetPoint("TOPRIGHT", -6, y + 2)
+  t:SetHeight(14)
+  t:Show()
+end
 local function place(r, y, l, v)
   r.l:ClearAllPoints() r.v:ClearAllPoints()
   r.l:SetPoint("TOPLEFT", 10, y) r.v:SetPoint("TOPRIGHT", -10, y)
@@ -287,23 +309,25 @@ function MR.refresh()
   local bosses, total = MR.bosses(r)
   local dead = 0
   for _, b in ipairs(bosses) do if b.killed then dead = dead + 1 end end
-  win.title:SetText(r.i or "Dungeon")
+  win.title:SetText(string.upper(r.i or "Dungeon"))
+  MarginUI.setText(win.best, (MR.bestText(r):gsub("^%s+", "")))
   MR.checkClear(r, dead, total)
   local y = -30
   rule(win.top, -26)
   for _, b in ipairs(win.bossRows) do hideRow(b) end
   for _, x in ipairs(win.itemRows) do hideRow(x) end
+  for _, t in ipairs(win.itemBg) do t:Hide() end
   win.mid:Hide() win.low:Hide() hideRow(win.bossLine) win.bar:Hide() win.fill:Hide()
   local timeLabel = S.grey .. (r.clear and "Cleared in" or "Time") .. "|r"
   if compact then
-    place(win.time, y, timeLabel, MR.timeText(r) .. MR.bestText(r))
-    y = y - 14
+    place(win.time, y - 2, timeLabel, MR.timeText(r))
+    y = y - 22
     place(win.bossLine, y, S.grey .. "Bosses|r", total and (dead .. " of " .. total) or tostring(dead))
     y = y - 16
     if total and total > 0 then
       win.bar:ClearAllPoints() win.bar:SetPoint("TOPLEFT", 10, y) win.bar:SetPoint("TOPRIGHT", -10, y) win.bar:Show()
       win.fill:ClearAllPoints() win.fill:SetPoint("TOPLEFT", win.bar, "TOPLEFT")
-      win.fill:SetWidth(math.max(1, (W - 20) * dead / total)) win.fill:Show()
+      win.fill:SetWidth(math.max(1, ((win:GetWidth() or W) - 20) * dead / total)) win.fill:Show()
       y = y - 10
     end
     place(win.tot, y - 2, S.grey .. "Gold earned|r", coins(w.total))
@@ -316,6 +340,17 @@ function MR.refresh()
     win.per:SetText(S.grey .. coins(w.money) .. " raw gold \194\183 " .. coins(w.itemsTotal) .. " in items|r")
     win:SetHeight(-y + 28)   -- room for the resize corner
     return
+  end
+  -- the clock, the boss count and its bar
+  place(win.time, y - 2, timeLabel, MR.timeText(r))
+  y = y - 22
+  place(win.bossLine, y, S.grey .. "Bosses|r", total and (dead .. " of " .. total) or tostring(dead))
+  y = y - 14
+  if total and total > 0 then
+    win.bar:ClearAllPoints() win.bar:SetPoint("TOPLEFT", 10, y) win.bar:SetPoint("TOPRIGHT", -10, y) win.bar:Show()
+    win.fill:ClearAllPoints() win.fill:SetPoint("TOPLEFT", win.bar, "TOPLEFT")
+    win.fill:SetWidth(math.max(1, ((win:GetWidth() or W) - 20) * dead / total)) win.fill:Show()
+    y = y - 10
   end
   -- bosses
   for i, b in ipairs(bosses) do
@@ -349,6 +384,7 @@ function MR.refresh()
     local xr = win.itemRows[i] or row(win)
     win.itemRows[i] = xr
     local name = it.grey and ("|cff9d9d9dGrey items|r") or (itemIcon(it.id) .. itemName(it.id))
+    tint(i, y, it.grey and 0 or select(3, GetInfo(it.id)))
     place(xr, y, name .. (it.qty > 1 and (S.grey .. " \195\151" .. it.qty .. "|r") or ""),
       coins(it.value) .. (it.vendor and (S.grey .. " vendor|r") or ""))
     y = y - 14
@@ -373,8 +409,6 @@ function MR.refresh()
   rule(win.low, y)
   y = y - 6
   hideRow(win.rate)
-  place(win.time, y, timeLabel, MR.timeText(r) .. MR.bestText(r))
-  y = y - 14
   place(win.raw, y, S.grey .. "Raw gold looted|r", coins(w.money))
   y = y - 14
   place(win.itm, y, S.grey .. "Items (AH price)|r", coins(w.itemsTotal))

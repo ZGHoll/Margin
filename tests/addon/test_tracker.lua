@@ -18,7 +18,7 @@ fireAll("PLAYER_ENTERING_WORLD")
 local W = MarginToolsRun
 check("opens when you enter a dungeon", W and W.shown)
 check("full view by default", d.runCompact == nil and W.raw.l.shown)
-check("title is the dungeon", W.title.text == "Deadmines", W.title.text)
+check("title is the dungeon", W.title.text == "DEADMINES", W.title.text)
 -- loot: 1g 06s raw gold, 3 Peacebloom (15s each at 1:113 before the cut), 2 grey Rabbit's Feet (40c vendor)
 d.run.money = 10600
 d.run.items[2447] = 3

@@ -647,7 +647,7 @@ local function buildWindow()
   f.title = text(f, "GameFontNormalSmall")
   if TITLE_FONT then f.title:SetFont(TITLE_FONT, 11, "") end
   f.title:SetPoint("TOPLEFT", 9, -7)
-  f.title:SetText(("MARGIN TOOLS  " .. MarginUI.S.grey .. "· GOLD|r"))
+  f.title:SetText("GOLD PER HOUR")   -- 1.7.21: the same title as Margin's other quick windows
   f.title:SetTextColor(MarginUI.rgb("gold"))
   f.band = MarginUI.band(f, 21, 1, 1)   -- title band (1.7.13)
 
@@ -661,7 +661,7 @@ local function buildWindow()
   end)
   f.more:SetPoint("RIGHT", f.pause, "LEFT", -2, 0)
 
-  f.rate = text(f, "GameFontNormalLarge", 18, 0.42, 0.85, 0.47)
+  f.rate = text(f, "GameFontNormalLarge", 18, MarginUI.rgb("goldHi"))   -- the big number, in the theme's gold
   f.rate:SetPoint("TOPLEFT", 9, -24)
   f.rateLabel = text(f, "GameFontHighlightSmall", nil, MarginUI.rgb("grey"))
   f.rateLabel:SetPoint("BOTTOMLEFT", f.rate, "BOTTOMRIGHT", 5, 2)
@@ -697,6 +697,11 @@ local function buildWindow()
     local r = CreateFrame("Frame", nil, d)
     r:SetSize(252, 16)
     r:SetPoint("TOPLEFT", 9, -22 - (i - 1) * 17)
+    -- 1.7.21: each row tinted by the item's quality, like the quick buy and sell windows
+    r.bg = r:CreateTexture(nil, "BACKGROUND")
+    r.bg:SetPoint("TOPLEFT", -4, 1)
+    r.bg:SetPoint("BOTTOMRIGHT", 4, -1)
+    r.bg:SetColorTexture(1, 1, 1, 0.08)
     r.icon = r:CreateTexture(nil, "ARTWORK")
     r.icon:SetSize(14, 14)
     r.icon:SetPoint("LEFT")
@@ -842,6 +847,7 @@ refreshItems = function()
       local color = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
       r.name:SetText(name or ("item " .. it.id))
       if color then r.name:SetTextColor(color.r, color.g, color.b) else r.name:SetTextColor(1, 1, 1) end
+      if color then r.bg:SetColorTexture(color.r, color.g, color.b, 0.10) else r.bg:SetColorTexture(1, 1, 1, 0.08) end
       r.qty:SetText("x" .. it.qty)
       r.value:SetText(coins(it.value, true))
       local gain, bar = smeltGain(it.id, it.qty)
