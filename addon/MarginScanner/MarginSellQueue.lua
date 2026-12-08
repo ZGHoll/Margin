@@ -331,10 +331,10 @@ local function build(o)
     f:SetScript("OnDragStart", function(self) self:StartMoving() end)
     f:SetScript("OnDragStop", function(self)
       self:StopMovingOrSizing()
-      local l, b = self:GetLeft(), self:GetBottom()
-      if not (l and b) then return end
+      -- read the edges BEFORE clearing the anchor: a frame with no points has no top (it dropped by its height)
+      local l, t = self:GetLeft(), self:GetTop()
+      if not (l and t) then return end
       self:ClearAllPoints()
-      local t = self:GetTop() or b
       self:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l, t)   -- kept by its top edge: the button stays put
       local d = gdb()
       if d then d.pos = type(d.pos) == "table" and d.pos or {} d.pos[o.key] = { math.floor(l + 0.5), math.floor(t + 0.5), "top" } end

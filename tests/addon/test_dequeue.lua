@@ -157,4 +157,22 @@ MarginDEQueue.noteResult(1001, { [10940] = 2, [10938] = 1 })
 check("session counts it", MarginDEQueue.session.n == 1 and MarginDEQueue.session.mats[10940] == 2)
 MarginScannerDB.disenchant = { ["d:1001"] = "3;10940:5:3", ["d:1002"] = "2;10938:2:2" }
 check("results saved: every disenchant recorded", MarginDEQueue.logCount() == 5, MarginDEQueue.logCount())
+-- 8 Dec: dragging it keeps it where you let go (it read its top after clearing its anchor, so it dropped by its height)
+do
+  local f = MarginToolsDisenchant
+  local anchored = true
+  f.StartMoving = function() end
+  f.StopMovingOrSizing = function() end
+  f.GetLeft = function() return anchored and 400 or nil end
+  f.GetTop = function() return anchored and 500 or nil end
+  f.GetBottom = function() return anchored and 380 or nil end
+  f.ClearAllPoints = function() anchored = false end
+  local placed
+  f.SetPoint = function(_, p, rel, rp, x, y) placed = { p, rp, x, y } anchored = true end
+  rawget(f, "scripts").OnDragStop(f)
+  check("drag: stays where you let go, by its top edge", placed and placed[1] == "TOPLEFT" and placed[4] == 500,
+    placed and table.concat({ tostring(placed[1]), tostring(placed[4]) }, " "))
+  local p = MarginGold.db().pos.deQueue
+  check("drag: saved by its top edge", p and p[2] == 500 and p[3] == "top", p and p[2])
+end
 done()
