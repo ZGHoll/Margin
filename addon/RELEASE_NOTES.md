@@ -1,3 +1,13 @@
+## Margin Tools 1.7.22
+
+- Quick windows (Sell your bags, Buy your list, Disenchant): the button sits at the top and the list grows down below it, so the button never moves. The next item is outlined in gold and tagged NEXT, and a line at the bottom shows what right-click does.
+- Buy your list: Shift+right-click takes an item off your list. A price that jumped since it was checked now says "Confirm anyway" and ignores clicks for a second. When fewer are listed than you need, it buys what's there.
+- Disenchant: one disenchant with the window closed no longer opens it (two in a row do). The key pauses in combat, as the window says.
+- Collect all: waits for the server between mails, so the last ones no longer get left behind (and a sale's gold is counted once).
+- Windows: no more gold trim; a quiet edge in your theme's colour. The auction house panel no longer cuts off its buttons, and the buy and sell windows match its width.
+- Sell your bags checks an item is still in the bag slot before posting it.
+- Uploading MarginScanner.lua on margintools.app now sets your auction house, professions and class, like the code does (they stay on your device).
+
 ## Margin Tools 1.7.21
 
 - New: quick buy window for shopping lists. Prices are worked out ahead down the list; one fixed button says "Buy 20 for ~40g", then "Confirm" with the real total. A price jump of 15% or more shows in orange. Key Bindings > Margin Tools > Buy next item (shopping list); Settings > Auction house turns it off.
