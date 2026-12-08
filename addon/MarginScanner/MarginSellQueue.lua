@@ -111,9 +111,24 @@ local function known(id)
   local at = MH and MH.seenAt and MH.seenAt[id]
   return at and time() - at <= KNOWN
 end
+-- Ready apart from the auction house's own "busy" flag: a price known or waited for, nothing on its way.
+local function priced(e) return e and not posting and (known(e.id) or (GetTime() - cur.since) >= WAIT) end
+-- The house busy for more than 2 seconds: go anyway (if it's still busy, the post comes back as an error message).
+local busySince
+local function houseFree()
+  if throttleReady() then busySince = nil return true end
+  busySince = busySince or GetTime()
+  return GetTime() - busySince > 2
+end
 function SQ.ready(e)
-  if not e or posting or not throttleReady() then return false end   -- a post the house isn't ready for gets lost
-  return known(e.id) or (GetTime() - cur.since) >= WAIT
+  if not priced(e) then return false end
+  return houseFree()   -- a post the house isn't ready for gets lost
+end
+-- Whether the button is waiting on you: background lookups stand aside then, so they never keep the house busy
+-- while you're about to click (Buy your list checks this too).
+function SQ.wantsHouse()
+  local q = SQ.queue and SQ.queue() or {}
+  return SQ.shouldShow() and priced(q[1]) and true or false
 end
 
 -- ---------------------------------------------------------------- background lookups
@@ -131,6 +146,9 @@ local function browsing()
 end
 function SQ.prefetch(q)
   if posting or not throttleReady() or browsing() then return end
+  -- the item up now already has its price: leave the house free for your click (and for Buy your list)
+  if priced(q[1]) then return end
+  if MarginBuyQueue and MarginBuyQueue.wantsHouse and MarginBuyQueue.wantsHouse() then return end
   local AH = C_AuctionHouse
   if not (AH and AH.SendSearchQuery and AH.MakeItemKey) then return end
   local now = GetTime()

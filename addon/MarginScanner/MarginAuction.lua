@@ -194,9 +194,9 @@ local function buildStrip()
   -- 1.7.21: once your house is recognised it's a small tag here instead of a whole section
   s.houseTag = s:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   s.houseTag:SetPoint("RIGHT", s.close or s, s.close and "LEFT" or "TOPRIGHT", -8, 0)
+  s.houseTag:SetPoint("LEFT", s.title, "RIGHT", 10, 0)   -- between the title and the x: a long name is cut short
   s.houseTag:SetJustifyH("RIGHT")
   s.houseTag:SetWordWrap(false)
-  s.houseTag:SetWidth(PANEL_W - 170)
   s.house = section(s, "YOUR AUCTION HOUSE")
   s.yes = goldButton(s.house, "Use it", function() MA.useIt() end)
   -- One-click checks: search a busy item so Margin Tools can match its listings with this house.

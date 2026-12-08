@@ -81,7 +81,13 @@ SQ.refresh()
 check("known price: ready at once", SQ.ready(SQ.queue()[1]))
 AH.IsThrottledMessageSystemReady = function() return false end
 check("house busy: button waits", not SQ.ready(SQ.queue()[1]))
+GT = GT + 3
+check("busy for more than 2 seconds: goes anyway", SQ.ready(SQ.queue()[1]))
 AH.IsThrottledMessageSystemReady = function() return true end
+-- the item up now has its price: no lookups that would keep the house busy while you click
+local before = #searches
+SQ.prefetch(SQ.queue())
+check("lookups stand aside while the button is ready", #searches == before)
 -- leaving the auction house resets the visit
 fireAll("AUCTION_HOUSE_CLOSED")
 check("closing resets", SQ.state().total == 0 and not W.shown)

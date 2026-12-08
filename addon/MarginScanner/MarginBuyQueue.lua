@@ -91,6 +91,9 @@ end
 function BQ.prefetch(q)
   local MS = MSh()
   if (MS and (MS.pending or MS.queued)) or not throttleReady() then return end
+  -- the item up now already has its cost: leave the house free for your click (and for Sell your bags)
+  if q[1] and fresh(q[1].id) then return end
+  if MarginSellQueue and MarginSellQueue.wantsHouse and MarginSellQueue.wantsHouse() then return end
   local AH = C_AuctionHouse
   if not (AH and AH.SendSearchQuery and AH.MakeItemKey) then return end
   local t = now()
@@ -289,6 +292,13 @@ ev:SetScript("OnEvent", function(_, event, id)
   if need > 0 then est[id] = BQ.costFrom(id, need) or est[id] end
   if win and win:IsShown() then BQ.refresh() end
 end)
+
+-- Whether the buy button is waiting on you (Sell your bags' lookups stand aside then).
+function BQ.wantsHouse()
+  if not BQ.shouldShow() then return false end
+  local x = BQ.queue()[1]
+  return (x and fresh(x.id)) and true or false
+end
 
 -- for tests
 function BQ.window() return win end
