@@ -84,21 +84,29 @@ end
 
 -- A small bordered button with gold text (white on hover).
 local function button(parent, label, onClick)
-  local b = CreateFrame("Button", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  backdrop(b, { MarginUI.C.btn2[1], MarginUI.C.btn2[2], MarginUI.C.btn2[3], 1 }, { GOLD[1], GOLD[2], GOLD[3], 0.7 }, 4)
-  b.label = fontString(b, "GameFontHighlightSmall", nil, GOLD)
-  MarginUI.buttonFont(b.label, 10)   -- 1.7.21: buttons in the heading font, flat
-  b.label:SetPoint("CENTER")
+  -- 1.7.21: a hairline pill with a clean label (Inter), like the site's tabs
+  local b = CreateFrame("Button", nil, parent)
+  b.pillFill, b.pillEdge = MarginUI.pill(b, false)
+  local HI = MarginUI.C.goldHi
+  b.label = fontString(b, "GameFontHighlightSmall", nil, HI)
+  MarginUI.buttonFont(b.label, 10)
+  b.label:SetPoint("CENTER", 0, 0)
   b.label:SetText(label)
-  b:SetHeight(18)
-  MarginUI.fit(b, b.label, 18)
-  b:SetScript("OnEnter", function(self) self.label:SetTextColor(1, 1, 1) end)
-  b:SetScript("OnLeave", function(self) self.label:SetTextColor(GOLD[1], GOLD[2], GOLD[3]) end)
+  b:SetHeight(20)
+  MarginUI.fit(b, b.label, 22)
+  b:SetScript("OnEnter", function(self)
+    self.label:SetTextColor(1, 1, 1)
+    if self.pillEdge then self.pillEdge:SetVertexColor(MarginUI.rgb("gold", 0.9)) end
+  end)
+  b:SetScript("OnLeave", function(self)
+    self.label:SetTextColor(HI[1], HI[2], HI[3])
+    if self.pillEdge then self.pillEdge:SetVertexColor(MarginUI.rgb("gold", 0.45)) end
+  end)
   b:SetScript("OnClick", onClick)
   if MarginUI then MarginUI.press(b, b.label) MarginUI.pad(b, 2) end
   function b:SetLabel(text)
     self.label:SetText(text)
-    MarginUI.fit(self, self.label, rawget(self, "fitPad") or 18)
+    MarginUI.fit(self, self.label, rawget(self, "fitPad") or 22)
   end
   return b
 end
@@ -120,7 +128,7 @@ local function lay(parent)
   end
   if avail > 0 then
     -- one size for every button on the home screen; a row that's too wide trims the padding
-    for _, step in ipairs({ { 10, 18 }, { 10, 12 } }) do   -- labels are kept short enough to fit at this size
+    for _, step in ipairs({ { 10, 22 }, { 10, 16 } }) do   -- labels are kept short enough to fit at this size
       for _, b in ipairs(buttons) do
         if b.label and (rawget(b, "fontSize") ~= step[1] or rawget(b, "fitPad") ~= step[2]) then
           b.fontSize, b.fitPad = step[1], step[2]
@@ -153,7 +161,7 @@ local function tile(parent, col, rowIndex, title)
   t.band = MarginUI.band(t, BAND_H)
   t.title = fontString(t, "GameFontNormalSmall")
   titleFont(t.title, 12)
-  t.title:SetPoint("LEFT", t.band, "LEFT", 9, 0)
+  t.title:SetPoint("LEFT", t.band, "LEFT", 9, -1)   -- a pixel low: centred in its band (1.7.21)
   t.title:SetText(title)
   t.note = fontString(t, "GameFontHighlightSmall", 10, GREY)
   t.note:SetPoint("RIGHT", t.band, "RIGHT", -9, 0)
@@ -300,7 +308,7 @@ local function buildBest(parent)
   t.band = MarginUI.band(t, BAND_H)
   t.title = fontString(t, "GameFontNormalSmall")
   titleFont(t.title, 12)
-  t.title:SetPoint("LEFT", t.band, "LEFT", 9, 0)
+  t.title:SetPoint("LEFT", t.band, "LEFT", 9, -1)
   t.note = fontString(t, "GameFontHighlightSmall", 10, GREY)
   t.note:SetPoint("RIGHT", t.band, "RIGHT", -9, 0)
   t.note:SetPoint("LEFT", t.title, "RIGHT", 8, 0)   -- never over the heading: a long note is cut short with "..."

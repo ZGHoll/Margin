@@ -292,17 +292,12 @@ local function answer(choice)
 end
 
 local function promptButton(parent, label, width, choice)
-  local b = CreateFrame("Button", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  local b = CreateFrame("Button", nil, parent)   -- 1.7.21: a hairline pill
   b:SetSize(width, 20)
-  if b.SetBackdrop then
-    b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    b:SetBackdropColor(MarginUI.rgb("btn", 1))
-    b:SetBackdropBorderColor(MarginUI.rgb("gold", 0.6))
-  end
-  if MarginUI then MarginUI.round(b, 4) end
+  b.pillFill, b.pillEdge = MarginUI.pill(b, false)
   local fs = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   MarginUI.buttonFont(fs, 10)
-  fs:SetTextColor(MarginUI.rgb("gold"))
+  fs:SetTextColor(MarginUI.rgb("goldHi"))
   fs:SetPoint("CENTER")
   fs:SetText(label)
   MarginUI.fit(b, fs, 16, width)
@@ -572,19 +567,12 @@ local function smallButton(parent, label, tipText, onClick)
 end
 
 local function textButton(parent, label, width, onClick)
-  local b = CreateFrame("Button", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  b:SetSize(width, 18)
-  if b.SetBackdrop then
-    b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    b:SetBackdropColor(MarginUI.rgb("btn", 1))
-    b:SetBackdropBorderColor(MarginUI.rgb("gold", 0.6))
-  end
-  if MarginUI then MarginUI.round(b, 4) end
+  local b = CreateFrame("Button", nil, parent)   -- 1.7.21: a hairline pill
+  b:SetSize(width, 20)
+  b.pillFill, b.pillEdge = MarginUI.pill(b, false)
   b.label = text(b, "GameFontNormalSmall")
   MarginUI.buttonFont(b.label, 10)
-  b.label:SetTextColor(MarginUI.rgb("gold"))
-  b:SetBackdropBorderColor(MarginUI.rgb("gold", 0.55))
-  b:SetBackdropColor(MarginUI.rgb("navy3", 1))
+  b.label:SetTextColor(MarginUI.rgb("goldHi"))
   b.label:SetPoint("CENTER")
   b.label:SetText(label)
   MarginUI.fit(b, b.label, 16, width)

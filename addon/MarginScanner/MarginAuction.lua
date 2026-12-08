@@ -95,26 +95,15 @@ local tags = {}   -- Buy list row -> { tag, glow } (deal tags)
 -- set text only when it changes (MarginUI.setText)
 local function setT(fs, t) if MarginUI then MarginUI.setText(fs, t) else fs:SetText(t) end end
 local function goldButton(parent, label, onClick, outline)
-  -- 1.7.21: flat, no gloss. Solid gold with dark heading-font text for the main action; an outline (navy, a
-  -- thin gold edge, gold text) for the rest.
+  -- 1.7.21: a hairline pill with a clean label: solid gold with dark text for the main action, an outline (a faint
+  -- gold edge, light gold text, no fill) for the rest.
   local b = CreateFrame("Button", nil, parent)
-  b:SetHeight(22)
-  local edge = b:CreateTexture(nil, "BORDER")
-  edge:SetPoint("TOPLEFT", -1, 1)
-  edge:SetPoint("BOTTOMRIGHT", 1, -1)
-  edge:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], outline and 0.55 or 1)
-  local bg = b:CreateTexture(nil, "ARTWORK")
-  bg:SetAllPoints()
-  if outline then bg:SetColorTexture(MarginUI.rgb("navy3", 1)) else bg:SetColorTexture(MarginUI.rgb("goldFill", 1)) end
-  if MarginUI and MarginUI.roundTexture(edge, 4) then
-    edge:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], outline and 0.55 or 1)
-    MarginUI.roundTexture(bg, 4)
-    if outline then bg:SetVertexColor(MarginUI.rgb("navy3", 1)) else bg:SetVertexColor(MarginUI.rgb("goldFill", 1)) end
-  end
+  b:SetHeight(20)
+  b.pillFill, b.pillEdge = MarginUI.pill(b, not outline)
   b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   b.text:SetPoint("CENTER", 0, 0)
   MarginUI.buttonFont(b.text, 10)
-  if outline then b.text:SetTextColor(MarginUI.rgb("gold")) else b.text:SetTextColor(MarginUI.rgb("onGold")) end
+  if outline then b.text:SetTextColor(MarginUI.rgb("goldHi")) else b.text:SetTextColor(MarginUI.rgb("onGold")) end
   b.text:SetShadowOffset(0, 0)
   b.SetLabel = function(self, t)
     if self.text:GetText() == t then return end
@@ -124,11 +113,11 @@ local function goldButton(parent, label, onClick, outline)
   b:SetLabel(label)
   local hi = b:CreateTexture(nil, "HIGHLIGHT")
   hi:SetAllPoints()
-  hi:SetColorTexture(1, 1, 1, 0.15)
-  if MarginUI then MarginUI.roundTexture(hi, 4, 1, 1, 1, 0.15) end
+  hi:SetColorTexture(1, 1, 1, 0.08)
+  if MarginUI then MarginUI.roundTexture(hi, 10, 1, 1, 1, 0.08) end
   -- every click redraws the panel at once, so the button's result shows on the next frame, not the next tick
   b:SetScript("OnClick", function(...) onClick(...) if MA.redraw then MA.redraw() end end)
-  if MarginUI then MarginUI.press(b, b.text, bg) end
+  if MarginUI then MarginUI.press(b, b.text, b.pillFill) end
   return b
 end
 MA.goldButton = goldButton
@@ -139,7 +128,7 @@ local function section(parent, label)
   local sct = CreateFrame("Frame", nil, parent)
   sct.band = MarginUI.band(sct, 22, 1, 1, true)   -- header band (1.7.13); square: mid-panel, not at a corner
   sct.label = sct:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  sct.label:SetPoint("TOPLEFT", PAD, -7)
+  sct.label:SetPoint("TOPLEFT", PAD, -8)   -- a pixel lower: centred in its band (1.7.21)
   if MARGIN_TITLE_FONT then sct.label:SetFont(MARGIN_TITLE_FONT, 10, "") end
   sct.label:SetTextColor(MarginUI.rgb("gold"))
   sct.label:SetText(label)

@@ -374,13 +374,9 @@ local function buildMore()
   -- rules: quality chips
   f.chips = {}
   for i, q in ipairs({ 2, 3, 4 }) do
-    local c = CreateFrame("Button", nil, f, BackdropTemplateMixin and "BackdropTemplate" or nil)
-    c:SetSize(52, 16)
-    if c.SetBackdrop then
-      c:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-      c:SetBackdropColor(MarginUI.rgb("navy", 1))
-    end
-    MarginUI.round(c, 4)   -- rounded like the Settings chips
+    local c = CreateFrame("Button", nil, f)
+    c:SetSize(56, 20)
+    c.fill, c.edge = MarginUI.pill(c, false)   -- pills, like the Settings chips (1.7.21)
     if MarginUI.pad then MarginUI.pad(c, 3) end
     c.text = fs(c, 10)
     MarginUI.buttonFont(c.text, 9)
@@ -392,13 +388,9 @@ local function buildMore()
   end
   -- rules: Better sold, kept out or disenchanted too
   local function chip(label, w, onClick)
-    local c = CreateFrame("Button", nil, f, BackdropTemplateMixin and "BackdropTemplate" or nil)
-    c:SetSize(w, 16)
-    if c.SetBackdrop then
-      c:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-      c:SetBackdropColor(MarginUI.rgb("navy", 1))
-    end
-    MarginUI.round(c, 4)
+    local c = CreateFrame("Button", nil, f)
+    c:SetSize(w, 20)
+    c.fill, c.edge = MarginUI.pill(c, false)
     if MarginUI.pad then MarginUI.pad(c, 3) end
     c.text = fs(c, 10)
     MarginUI.buttonFont(c.text, 9)
@@ -590,6 +582,15 @@ function Q.refresh()
   if more and more:IsShown() then Q.refreshMore() end
 end
 
+-- A rules chip: the picked one solid gold with dark text, the others a faint outline with grey text.
+function Q.chipLook(c, on)
+  if c.fill and c.fill.SetVertexColor then
+    if on then c.fill:SetVertexColor(MarginUI.rgb("goldFill", 1)) else c.fill:SetVertexColor(MarginUI.rgb("navy3", 0)) end
+  end
+  if c.edge then c.edge:SetVertexColor(MarginUI.rgb("gold", on and 1 or 0.35)) end
+  c.text:SetTextColor(MarginUI.rgb(on and "onGold" or "grey"))
+end
+
 -- The details above the window: better sold, rules, this session, odds.
 function Q.refreshMore()
   if not more then return end
@@ -624,12 +625,9 @@ function Q.refreshMore()
     local c = more.chips[i]
     c:ClearAllPoints()
     c:SetPoint("TOPRIGHT", x, y + 2)   -- level with "Qualities"
-    x = x - 58
+    x = x - 60
     local on = quals[c.q]
-    if c.SetBackdropBorderColor then
-      if on then c:SetBackdropBorderColor(MarginUI.rgb("gold", 1)) else c:SetBackdropBorderColor(MarginUI.rgb("line", 1)) end
-    end
-    c.text:SetTextColor(MarginUI.rgb(on and "gold" or "grey"))
+    Q.chipLook(c, on)
   end
   more.rulesLabel:ClearAllPoints()
   more.rulesLabel:SetPoint("TOPLEFT", PAD, y)
@@ -645,10 +643,9 @@ function Q.refreshMore()
     local c = more.soldChips[i]
     c:ClearAllPoints()
     c:SetPoint("TOPRIGHT", x, y + 2)
-    x = x - 84
+    x = x - 86
     local on = (i == 2) == anyway
-    if c.SetBackdropBorderColor then c:SetBackdropBorderColor(MarginUI.rgb(on and "gold" or "line", 1)) end
-    c.text:SetTextColor(MarginUI.rgb(on and "gold" or "grey"))
+    Q.chipLook(c, on)
   end
   y = y - 21
   y = placeText(more.rulesNote, y)

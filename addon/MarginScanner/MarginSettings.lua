@@ -188,28 +188,21 @@ local function makeSwitch(parent)
 end
 
 local function makeChip(parent, text)
-  local b = CreateFrame("Button", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  if b.SetBackdrop then
-    b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    b:SetBackdropColor(NAVY[1], NAVY[2], NAVY[3], 1)
-  end
-  if MarginUI then MarginUI.round(b, 4) end
+  -- 1.7.21: a hairline pill (MarginUI.pill); the picked one solid gold
+  local b = CreateFrame("Button", nil, parent)
+  b.fill, b.edge = MarginUI.pill(b, false)
   b.text = fs(b, 10)
-  MarginUI.buttonFont(b.text, 10)   -- 1.7.21: chips in the heading font
-  b.text:SetPoint("CENTER")
+  MarginUI.buttonFont(b.text, 9)
+  b.text:SetPoint("CENTER", 0, 0)
   b.text:SetText(text)
-  b:SetHeight(16)
-  MarginUI.fit(b, b.text, 16, 34)
-  if MarginUI then MarginUI.pad(b, 3) MarginUI.press(b, b.text) end
+  b:SetHeight(20)
+  MarginUI.fit(b, b.text, 18, 34)
+  if MarginUI then MarginUI.pad(b, 2) MarginUI.press(b, b.text) end
   function b:Show_(on)
-    -- 1.7.21: the picked one solid gold with dark text, the others quiet (navy, a thin line, grey text)
-    if self.SetBackdropColor then
-      if on then self:SetBackdropColor(GOLD[1], GOLD[2], GOLD[3], 1) else self:SetBackdropColor(NAVY[1], NAVY[2], NAVY[3], 1) end
+    if self.fill and self.fill.SetVertexColor then
+      if on then self.fill:SetVertexColor(MarginUI.rgb("goldFill", 1)) else self.fill:SetVertexColor(MarginUI.rgb("navy3", 0)) end
     end
-    if self.SetBackdropBorderColor then
-      local c = on and GOLD or LINE
-      self:SetBackdropBorderColor(c[1], c[2], c[3], 1)
-    end
+    if self.edge then self.edge:SetVertexColor(MarginUI.rgb("gold", on and 1 or 0.35)) end
     if on then self.text:SetTextColor(MarginUI.rgb("onGold")) else self.text:SetTextColor(GREY[1], GREY[2], GREY[3]) end
   end
   return b

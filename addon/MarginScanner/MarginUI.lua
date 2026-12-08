@@ -40,7 +40,8 @@ function UI.titleBand(f, title, x, size)
   if MARGIN_TITLE_FONT then title:SetFont(MARGIN_TITLE_FONT, size or 10, "") end
   title:SetTextColor(UI.rgb("gold"))
   title:ClearAllPoints()
-  title:SetPoint("TOPLEFT", x or 10, -7)
+  -- centred in the band, a pixel low: the heading font's capitals sat high (1.7.21)
+  title:SetPoint("LEFT", band, "LEFT", (x or 10) - 1, -1)
   return band
 end
 
@@ -142,10 +143,32 @@ end
 -- ---------------------------------------------------------------- fonts (1.7.21)
 -- Buttons, chips and title-bar links in the heading font (Cinzel: its small letters are small capitals); menus and
 -- longer labels in Inter. Item rows, numbers and chat keep the game's font. No text shadow on either.
+-- 1.7.21: buttons, chips and tabs in Inter (a size up from the number given, which was for the heading font), on
+-- hairline pills (MarginUI.pill). Titles and section headings stay in the heading font.
 function UI.buttonFont(fs, size)
-  if not (fs and MARGIN_TITLE_FONT) then return end
-  fs:SetFont(MARGIN_TITLE_FONT, size or 10, "")
+  if not (fs and MARGIN_TEXT_FONT) then return end
+  fs:SetFont(MARGIN_TEXT_FONT, (size or 10) + 1, "")
   if fs.SetShadowOffset then fs:SetShadowOffset(0, 0) end
+end
+-- A hairline pill behind a button (20 px tall): outline (no fill, a faint gold edge) or solid gold for the main
+-- action. Returns the fill and edge textures (tinted later with :SetVertexColor), or nil on a client that can't.
+function UI.pill(b, solid)
+  local fill, edge = b:CreateTexture(nil, "BACKGROUND"), b:CreateTexture(nil, "BORDER")
+  fill:SetAllPoints()
+  edge:SetAllPoints()
+  if not (UI.roundTexture(fill, 10) and UI.roundTexture(edge, 10, nil, nil, nil, nil, true)) then
+    fill:SetColorTexture(UI.rgb(solid and "goldFill" or "navy3", solid and 1 or 0))
+    edge:Hide()
+    return fill, nil
+  end
+  if solid then
+    fill:SetVertexColor(UI.rgb("goldFill", 1))
+    edge:SetVertexColor(UI.rgb("gold", 1))
+  else
+    fill:SetVertexColor(UI.rgb("navy3", 0))
+    edge:SetVertexColor(UI.rgb("gold", 0.45))
+  end
+  return fill, edge
 end
 -- A button sized to its label: the heading font is a file the game loads on first use, so a label measured right
 -- after it's set can come back too narrow (the text then spills over the button's edges). Fitted buttons measure
@@ -525,7 +548,8 @@ end
 -- game clients) nothing changes: corners stay square.
 local MEDIA = "Interface\\AddOns\\MarginScanner\\Media\\"
 -- filled shape and its 1 px edge, per radius: { fill image, edge image, slice margin }
-local ROUND = { [4] = { MEDIA .. "Round4", MEDIA .. "RoundEdge4", 6 }, [6] = { MEDIA .. "Round6", MEDIA .. "RoundEdge6", 12 } }
+local ROUND = { [4] = { MEDIA .. "Round4", MEDIA .. "RoundEdge4", 6 }, [6] = { MEDIA .. "Round6", MEDIA .. "RoundEdge6", 12 },
+  [10] = { MEDIA .. "Pill", MEDIA .. "PillEdge", 10 } }   -- 10: a pill on a 20 px tall button (1.7.21)
 local function sliceable(t) return t and t.SetTextureSliceMargins ~= nil end
 UI.rounded = setmetatable({}, { __mode = "k" })
 

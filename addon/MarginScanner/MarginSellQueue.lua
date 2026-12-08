@@ -376,20 +376,13 @@ local function build(o)
   b:SetPoint("BOTTOMLEFT", PAD, by)
   b:SetPoint("BOTTOMRIGHT", -PAD - 6, by)
   b:RegisterForClicks(o.secure and "AnyDown" or "AnyUp")   -- secure: once per press, mouse or key
-  -- Margin's gold button, flat (1.7.21): solid gold with dark heading-font text when it's ready; navy with a thin
-  -- gold edge and gold text while it waits (checking a price, posting).
-  b.edge = b:CreateTexture(nil, "BORDER")
-  b.edge:SetPoint("TOPLEFT", -1, 1)
-  b.edge:SetPoint("BOTTOMRIGHT", 1, -1)
-  b.edge:SetColorTexture(1, 1, 1, 1)
-  b.bg = b:CreateTexture(nil, "ARTWORK")
-  b.bg:SetAllPoints()
-  b.bg:SetColorTexture(1, 1, 1, 1)
-  b.rounded = MarginUI.roundTexture and MarginUI.roundTexture(b.edge, 4) and MarginUI.roundTexture(b.bg, 4)
+  -- the button, a pill (1.7.21): solid gold with dark text when it's ready; an outline (a faint gold edge, light
+  -- gold text) while it waits (checking a price, posting)
+  b.fill, b.edge = MarginUI.pill(b, true)
   b.hi = b:CreateTexture(nil, "HIGHLIGHT")
   b.hi:SetAllPoints()
-  b.hi:SetColorTexture(1, 1, 1, 0.10)
-  if b.rounded then MarginUI.roundTexture(b.hi, 4) b.hi:SetVertexColor(1, 1, 1, 0.10) end
+  b.hi:SetColorTexture(1, 1, 1, 0.08)
+  if MarginUI.roundTexture(b.hi, 10) then b.hi:SetVertexColor(1, 1, 1, 0.08) end
   b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   b.text:SetPoint("CENTER")
   MarginUI.buttonFont(b.text, 11)
@@ -398,16 +391,13 @@ local function build(o)
   function b:look(ready)
     if self.lookReady == ready then return end
     self.lookReady = ready
-    local paint = function(t, r, g, bl, a) if self.rounded then t:SetVertexColor(r, g, bl, a) else t:SetColorTexture(r, g, bl, a) end end
-    local g = MarginUI.C.gold
+    local function tint(t, key, a) if t then if t.SetVertexColor then t:SetVertexColor(MarginUI.rgb(key, a)) end end end
     if ready then
-      paint(self.edge, g[1], g[2], g[3], 1)
-      paint(self.bg, MarginUI.rgb("goldFill", 1))
+      tint(self.fill, "goldFill", 1) tint(self.edge, "gold", 1)
       self.text:SetTextColor(MarginUI.rgb("onGold", 1))
     else
-      paint(self.edge, g[1], g[2], g[3], 0.55)
-      paint(self.bg, MarginUI.rgb("navy3", 1))
-      self.text:SetTextColor(MarginUI.rgb("gold", 1))
+      tint(self.fill, "navy3", 0) tint(self.edge, "gold", 0.45)
+      self.text:SetTextColor(MarginUI.rgb("goldHi", 1))
     end
   end
   if o.click then b:SetScript("OnClick", function() o.click() end) end
