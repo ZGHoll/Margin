@@ -265,8 +265,13 @@ function Q.noteResult(itemId, mats)
   Q.session.n = Q.session.n + 1
   Q.session.value = Q.session.value + worth
   if win and win:IsShown() then Q.refresh() return end
-  -- You disenchanted something by hand: open the queue, but only if there's more to disenchant (and not again for
-  -- 10 minutes after you close it, so it doesn't keep popping up).
+  -- You disenchanted something with the window closed: open the queue only once it looks like a run (a second
+  -- disenchant within 90 seconds), only if there's more to disenchant, and not again for 10 minutes after you close
+  -- it. A single disenchant leaves the screen alone.
+  local t = GetTime and GetTime() or 0
+  local prev = Q.lastLoneDE
+  Q.lastLoneDE = t
+  if not prev or t - prev > 90 then return end
   local d = gdb()
   if not win or inCombat() or (d and d.deAutoOpen == false) then return end
   if Q.closedAt and (GetTime and GetTime() or 0) - Q.closedAt < 600 then return end

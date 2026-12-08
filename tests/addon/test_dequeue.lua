@@ -81,8 +81,15 @@ check("disenchant anyway: the bow joins the queue", hasBow and #sa == 0, #sa)
 MarginDEQueue.setIgnoreSold(false)
 qa, sa = MarginDEQueue.scan()
 check("keep out again: back in Better sold", #sa == 1 and sa[1].id == 1003, #sa)
+MarginDEQueue.lastLoneDE = nil
 MarginDEQueue.noteResult(1001, { [10940] = 1 })
-check("disenchant by hand: queue opens (more to do)", MarginToolsDisenchant:IsShown())
+check("one disenchant: the window stays closed", not MarginToolsDisenchant:IsShown())
+GT = GT + 200
+MarginDEQueue.noteResult(1001, { [10940] = 1 })
+check("another, minutes later: still closed", not MarginToolsDisenchant:IsShown())
+GT = GT + 20
+MarginDEQueue.noteResult(1001, { [10940] = 1 })
+check("a second one soon after: queue opens (more to do)", MarginToolsDisenchant:IsShown())
 local cl = MarginToolsDisenchant.close
 if cl.scripts and cl.scripts.OnClick then cl.scripts.OnClick(cl) end
 if cl.hooks and cl.hooks.OnClick then cl.hooks.OnClick(cl) end
@@ -92,6 +99,7 @@ check("closed: not again for a while", not MarginToolsDisenchant:IsShown())
 MarginDEQueue.closedAt = nil
 local saved = ITEMS
 ITEMS = { [0] = {}, [1] = {} }
+MarginDEQueue.noteResult(1001, { [10940] = 1 })
 MarginDEQueue.noteResult(1001, { [10940] = 1 })
 check("nothing left: stays closed", not MarginToolsDisenchant:IsShown())
 ITEMS = saved
