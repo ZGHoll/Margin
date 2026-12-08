@@ -1,4 +1,13 @@
 -- Minimal stand-ins for the WoW API, so Margin Tools' Lua files can run outside the game (tests only).
+-- Lua 5.3 refuses tonumber() with no value; some local runners (texlua) allow it. Refuse it everywhere, so a
+-- test that passes here also passes on GitHub.
+do
+  local raw = tonumber
+  tonumber = function(...)
+    if select("#", ...) == 0 then error("bad argument #1 to 'tonumber' (value expected)", 2) end
+    return raw(...)
+  end
+end
 -- Frames: any method the stand-in doesn't know returns a do-nothing function, so the addon's code must not read
 -- its own fields back from frames (keep state in plain tables), which is also good practice in the real game.
 local T = 1000

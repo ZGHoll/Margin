@@ -221,9 +221,9 @@ local function place(f)
   -- auction house and Margin's own size). Never in combat: a window with a secure button can't change then.
   local panel = _G.MarginToolsAuctionStrip
   if panel and panel.GetEffectiveScale and UIParent.GetEffectiveScale and not (InCombatLockdown and InCombatLockdown()) then
-    local a, b = tonumber(panel:GetEffectiveScale()), tonumber(UIParent:GetEffectiveScale())
+    local a, b = tonumber((panel:GetEffectiveScale())), tonumber((UIParent:GetEffectiveScale()))
     local v = a and b and b > 0 and a / b
-    if v and v > 0 and math.abs((tonumber(f:GetScale()) or 1) - v) > 0.001 then f:SetScale(v) end
+    if v and v > 0 and math.abs((tonumber((f:GetScale())) or 1) - v) > 0.001 then f:SetScale(v) end
   end
   local below = rawget(f, "below") and f.below() or (MA and MA.columnBottom and MA.columnBottom())
   local target = below or AuctionHouseFrame or UIParent
