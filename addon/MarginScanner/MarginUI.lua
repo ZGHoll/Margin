@@ -139,6 +139,20 @@ function UI.setText(fs, text)
   fs:SetText(text)
 end
 
+-- ---------------------------------------------------------------- fonts (1.7.21)
+-- Buttons, chips and title-bar links in the heading font (Cinzel: its small letters are small capitals); menus and
+-- longer labels in Inter. Item rows, numbers and chat keep the game's font. No text shadow on either.
+function UI.buttonFont(fs, size)
+  if not (fs and MARGIN_TITLE_FONT) then return end
+  fs:SetFont(MARGIN_TITLE_FONT, size or 10, "")
+  if fs.SetShadowOffset then fs:SetShadowOffset(0, 0) end
+end
+function UI.menuFont(fs, size)
+  if not (fs and MARGIN_TEXT_FONT) then return end
+  fs:SetFont(MARGIN_TEXT_FONT, size or 11, "")
+  if fs.SetShadowOffset then fs:SetShadowOffset(0, 0) end
+end
+
 -- ---------------------------------------------------------------- resizing
 -- Start resizing f from `point` and make sure it stops: the grip's mouse-up doesn't come when the button is let
 -- go off the grip, and a frame left resizing follows the mouse forever (redrawing every frame: stutter). So a

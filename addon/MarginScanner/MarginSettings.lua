@@ -195,6 +195,7 @@ local function makeChip(parent, text)
   end
   if MarginUI then MarginUI.round(b, 4) end
   b.text = fs(b, 10)
+  MarginUI.buttonFont(b.text, 10)   -- 1.7.21: chips in the heading font
   b.text:SetPoint("CENTER")
   b.text:SetText(text)
   b:SetSize(math.max(34, (b.text:GetStringWidth() or 30) + 14), 16)
@@ -303,6 +304,7 @@ local function build()
       y = y - (spec.gapBefore or 0)       -- extra air before a row that starts something new
       local h = 20
       r.label = fs(f, 11)
+      MarginUI.menuFont(r.label, 11)   -- 1.7.21: menu labels in Inter
       r.label:SetPoint("TOPLEFT", PAD, y - 2)
       r.label:SetText(spec.label)
       if spec.hint then
@@ -421,7 +423,7 @@ function MS.refresh()
       for k, c in pairs(r.chips) do c:Show_(s.get(d, k)) end
     elseif s.kind == "cycle" then
       local c = MarginMinimap and MarginMinimap.rightChoice and MarginMinimap.rightChoice(s.slot)
-      r.ctl.text:SetText((c and c[2] or "Gold per hour") .. "  \226\128\186")
+      r.ctl.text:SetText(c and c[2] or "Gold per hour")   -- (the heading font has no ›)
       r.ctl:SetWidth(math.max(54, (r.ctl.text:GetStringWidth() or 60) + 14))
       r.ctl:Show_(true)
     elseif s.kind == "key" and not r.listening then

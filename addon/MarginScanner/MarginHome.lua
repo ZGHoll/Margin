@@ -87,16 +87,17 @@ local function button(parent, label, onClick)
   local b = CreateFrame("Button", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   backdrop(b, { MarginUI.C.btn2[1], MarginUI.C.btn2[2], MarginUI.C.btn2[3], 1 }, { GOLD[1], GOLD[2], GOLD[3], 0.7 }, 4)
   b.label = fontString(b, "GameFontHighlightSmall", nil, GOLD)
+  MarginUI.buttonFont(b.label, 10)   -- 1.7.21: buttons in the heading font, flat
   b.label:SetPoint("CENTER")
   b.label:SetText(label)
-  b:SetSize(b.label:GetStringWidth() + 16, 18)
+  b:SetSize(b.label:GetStringWidth() + 18, 18)
   b:SetScript("OnEnter", function(self) self.label:SetTextColor(1, 1, 1) end)
   b:SetScript("OnLeave", function(self) self.label:SetTextColor(GOLD[1], GOLD[2], GOLD[3]) end)
   b:SetScript("OnClick", onClick)
   if MarginUI then MarginUI.press(b, b.label) MarginUI.pad(b, 2) end
   function b:SetLabel(text)
     self.label:SetText(text)
-    self:SetWidth(self.label:GetStringWidth() + 16)
+    self:SetWidth(self.label:GetStringWidth() + 18)
   end
   return b
 end

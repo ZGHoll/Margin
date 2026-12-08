@@ -301,6 +301,8 @@ local function promptButton(parent, label, width, choice)
   end
   if MarginUI then MarginUI.round(b, 4) end
   local fs = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  MarginUI.buttonFont(fs, 10)
+  fs:SetTextColor(MarginUI.rgb("gold"))
   fs:SetPoint("CENTER")
   fs:SetText(label)
   b:SetScript("OnClick", function() answer(choice) end)
@@ -578,6 +580,10 @@ local function textButton(parent, label, width, onClick)
   end
   if MarginUI then MarginUI.round(b, 4) end
   b.label = text(b, "GameFontNormalSmall")
+  MarginUI.buttonFont(b.label, 10)
+  b.label:SetTextColor(MarginUI.rgb("gold"))
+  b:SetBackdropBorderColor(MarginUI.rgb("gold", 0.55))
+  b:SetBackdropColor(MarginUI.rgb("navy3", 1))
   b.label:SetPoint("CENTER")
   b.label:SetText(label)
   b:SetScript("OnClick", onClick)

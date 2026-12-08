@@ -468,7 +468,8 @@ local CARDS = {
   { "INV_Misc_PocketWatch_01", "Cooldowns and alts", "Ready alerts and item counts on your alts" },
   { "INV_Misc_Key_10", "Dungeon runs", "Real gold per hour per dungeon" },
 }
-MARGIN_TITLE_FONT = "Interface\\AddOns\\MarginScanner\\Fonts\\Cinzel-Margin.ttf"   -- Cinzel (SIL OFL), trimmed; titles only
+MARGIN_TITLE_FONT = "Interface\\AddOns\\MarginScanner\\Fonts\\Cinzel-Margin.ttf"   -- Cinzel (SIL OFL), trimmed: titles, buttons, chips
+MARGIN_TEXT_FONT = "Interface\\AddOns\\MarginScanner\\Fonts\\Inter-Margin.ttf"     -- Inter (SIL OFL), trimmed: menus and labels
 MARGIN_SITE = MARGIN_SITE or "margintools.app"   -- the site address, in one place (also used by MarginGold.lua)
 local welcomeFrame
 local WW, WPAD = 440, 16

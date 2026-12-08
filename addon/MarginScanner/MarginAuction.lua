@@ -95,36 +95,27 @@ local tags = {}   -- Buy list row -> { tag, glow } (deal tags)
 -- set text only when it changes (MarginUI.setText)
 local function setT(fs, t) if MarginUI then MarginUI.setText(fs, t) else fs:SetText(t) end end
 local function goldButton(parent, label, onClick, outline)
+  -- 1.7.21: flat, no gloss. Solid gold with dark heading-font text for the main action; an outline (navy, a
+  -- thin gold edge, gold text) for the rest.
   local b = CreateFrame("Button", nil, parent)
   b:SetHeight(22)
   local edge = b:CreateTexture(nil, "BORDER")
   edge:SetPoint("TOPLEFT", -1, 1)
   edge:SetPoint("BOTTOMRIGHT", 1, -1)
-  local HI = MarginUI.C.goldHi
-  edge:SetColorTexture(outline and GOLD[1] or HI[1], outline and GOLD[2] or HI[2], outline and GOLD[3] or HI[3], outline and 0.7 or 1)
+  edge:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], outline and 0.55 or 1)
   local bg = b:CreateTexture(nil, "ARTWORK")
   bg:SetAllPoints()
-  if outline then
-    bg:SetColorTexture(MarginUI.rgb("navy3", 1))
-  else
-    bg:SetColorTexture(1, 1, 1, 1)
-    -- light gold at the top to deep gold at the bottom, like the site's buttons
-    local ok = pcall(function() bg:SetGradient("VERTICAL", CreateColor(MarginUI.rgb("gradBottom", 1)), CreateColor(MarginUI.rgb("gradTop", 1))) end)
-    if not ok then bg:SetColorTexture(MarginUI.rgb("goldFill", 1)) end
-  end
-  -- slightly rounded corners (MarginUI): the same colours and gradient on a rounded shape
+  if outline then bg:SetColorTexture(MarginUI.rgb("navy3", 1)) else bg:SetColorTexture(MarginUI.rgb("goldFill", 1)) end
   if MarginUI and MarginUI.roundTexture(edge, 4) then
-    if outline then edge:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 0.7) else edge:SetVertexColor(MarginUI.rgb("goldHi", 1)) end
+    edge:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], outline and 0.55 or 1)
     MarginUI.roundTexture(bg, 4)
-    if outline then bg:SetVertexColor(MarginUI.rgb("navy3", 1))
-    else
-      local ok = pcall(function() bg:SetGradient("VERTICAL", CreateColor(MarginUI.rgb("gradBottom", 1)), CreateColor(MarginUI.rgb("gradTop", 1))) end)
-      if not ok then bg:SetVertexColor(MarginUI.rgb("goldFill", 1)) end
-    end
+    if outline then bg:SetVertexColor(MarginUI.rgb("navy3", 1)) else bg:SetVertexColor(MarginUI.rgb("goldFill", 1)) end
   end
   b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   b.text:SetPoint("CENTER", 0, 0)
-  if outline then b.text:SetTextColor(MarginUI.rgb("goldHi")) else b.text:SetTextColor(MarginUI.rgb("onGold")) b.text:SetShadowOffset(0, 0) end
+  MarginUI.buttonFont(b.text, 10)
+  if outline then b.text:SetTextColor(MarginUI.rgb("gold")) else b.text:SetTextColor(MarginUI.rgb("onGold")) end
+  b.text:SetShadowOffset(0, 0)
   b.SetLabel = function(self, t)
     if self.text:GetText() == t then return end
     self.text:SetText(t)
@@ -224,6 +215,7 @@ local function buildStrip()
   s.shopClear = CreateFrame("Button", nil, s.shop)
   s.shopClear.text = s.shopClear:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   s.shopClear.text:SetPoint("RIGHT", s.shopClear, "RIGHT", 0, 0)
+  MarginUI.buttonFont(s.shopClear.text, 10)
   s.shopClear.text:SetText("Clear")
   s.shopClear.text:SetTextColor(MarginUI.rgb("goldDim"))
   s.shopClear:SetSize(40, 14)
