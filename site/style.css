@@ -975,3 +975,18 @@ body[data-page="plan"] .hero .hero-q { display: none; }
 /* the search box fills the room between the house chip and your professions */
 .topbar .site-search { max-width: none; flex: 1 1 auto; }
 .topbar .sync { margin-left: 0; }
+
+/* Buttons, tabs and tags in the heading font: Cinzel, whose small letters are small capitals, the same as Margin
+   Tools' buttons in game. The gradient, glow and pill shapes stay as they were; only the lettering changes. The
+   font is a trimmed copy served with the site (fonts/, SIL OFL); a character it doesn't have falls back to the
+   next font in the list. */
+@font-face { font-family: "Cinzel"; src: url("fonts/cinzel-margin.woff") format("woff"); font-weight: 400 900; font-display: swap; }
+.navbtn, nav a.nav-upload, .grp, .sec, .tab, .shop-pill, .more-btn { font-family: var(--serif); letter-spacing: 0.06em; }
+.navbtn { font-size: 0.76rem; }
+.grp, .sec { font-size: 0.88rem; }
+.tab { font-size: 0.84rem; }
+.more-btn { font-size: 0.85rem; }
+@media (max-width: 760px) {
+  .sec { font-size: 0.82rem; }
+  .navbtn { font-size: 0.72rem; }
+}
