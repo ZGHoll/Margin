@@ -475,12 +475,21 @@ loginEv:SetScript("OnEvent", function(_, event)
     local age = G() and G().priceAgeDays and G().priceAgeDays()
     if age and age >= 3 then say("your prices are " .. age .. " days old. Update Margin Tools in CurseForge for this week's.") end
   end)
-  -- Build Margin's windows quietly a little after login, so the first open is instant (never during a fight).
+  -- Build Margin's windows quietly a little after login, so the first open (or tab) is instant: one window every
+  -- half second, so no single frame carries them all, and never during a fight.
+  local steps = {
+    function() if HOME.prebuild then HOME.prebuild() end end,
+    function() if MarginSettings and MarginSettings.prebuild then MarginSettings.prebuild() end end,
+    function() if MarginLedger and MarginLedger.prebuild then MarginLedger.prebuild() end end,
+    function() if MarginGold and MarginGold.prebuildRuns then MarginGold.prebuildRuns() end end,
+    function() if MarginSellQueue and MarginSellQueue.prebuild then MarginSellQueue.prebuild() end end,
+    function() if MarginBuyQueue and MarginBuyQueue.prebuild then MarginBuyQueue.prebuild() end end,
+  }
+  local i = 0
   local function prebuild()
     if InCombatLockdown and InCombatLockdown() then C_Timer.After(5, prebuild) return end
-    if HOME.prebuild then pcall(HOME.prebuild) end
-    if MarginSettings and MarginSettings.prebuild then pcall(MarginSettings.prebuild) end
-    if MarginLedger and MarginLedger.prebuild then pcall(MarginLedger.prebuild) end
+    i = i + 1
+    if steps[i] then pcall(steps[i]) C_Timer.After(0.5, prebuild) end
   end
   C_Timer.After(14, prebuild)
 end)

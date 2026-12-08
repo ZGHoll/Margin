@@ -136,7 +136,7 @@ local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
 function UI.setText(fs, text)
   if not fs then return end
   text = text or ""
-  if fs:GetText() == text then return end
+  if (fs:GetText() or "") == text then return end   -- (an empty one reads back nil: don't set "" again every time)
   fs:SetText(text)
 end
 
@@ -189,7 +189,7 @@ function UI.goldTabs(f, which)
     b.label:SetTextColor(UI.rgb(d[1] == which and "onGold" or "goldHi", 1))
     UI.fit(b, b.label, 12, 30)
     if prev then b:SetPoint("LEFT", prev, "RIGHT", 3, 0) else b:SetPoint("LEFT", f.title, "RIGHT", 8, 0) end
-    if d[1] ~= which then b:SetScript("OnClick", function() UI.goldSwitch(f, d[1]) end) end
+    if d[1] ~= which then b:SetScript("OnClick", function() UI.goldSwitch(f, d[1]) end) UI.press(b, b.label) end
     f.tabs[d[1]] = b
     prev = b
   end
@@ -198,6 +198,12 @@ end
 -- Shows the other half where this one is, and hides this one.
 function UI.goldSwitch(from, to)
   local l, t = from:GetLeft(), from:GetTop()
+  UI.instant = true   -- the other half shows at once (no fade-in), as one window
+  local ok, shown = pcall(UI.goldShow, from, to, l, t)
+  UI.instant = nil
+  if ok and shown and shown ~= from then from:Hide() end
+end
+function UI.goldShow(from, to, l, t)
   local target
   if to == "week" then
     if not (MarginLedger and MarginLedger.show) then return end
@@ -218,7 +224,7 @@ function UI.goldSwitch(from, to)
     target:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l, t)
     if target.saveSpot then target.saveSpot() end
   end
-  from:Hide()
+  return target
 end
 
 -- One kind of button everywhere (8 Dec): the solid gold pill of the quick windows' main button, dark text, a
@@ -405,6 +411,7 @@ function UI.ahTabs(f, which, anchor)
     b.label:SetTextColor(UI.rgb(b.active and "onGold" or "goldHi", 1))
     UI.fit(b, b.label, 12, 30)
     b:SetScript("OnClick", function() if MarginAuction and MarginAuction.pickTab then MarginAuction.pickTab(d[1]) end end)
+    if not b.active then UI.press(b, b.label) end   -- the same press and click as every Margin button
     f.ahTabs[d[1]] = b
     f.ahTabs[#f.ahTabs + 1] = b
     prev = b
@@ -574,10 +581,19 @@ local function fadeStep(_, dt)
   end
   if not any then fader:SetScript("OnUpdate", nil) end
 end
+-- Show a window without its fade-in: the other half of a tabbed window must read as the same window.
+function UI.showNow(f)
+  if not f then return end
+  f.noFadeOnce = true
+  f:Show()
+  f.noFadeOnce = nil
+end
 function UI.fade(f)
   if not (f and f.HookScript) then return end
   f:HookScript("OnShow", function(self)
     local d = gdb()
+    -- a tab switch (UI.showNow) or fades turned off: there at once, no blink
+    if rawget(self, "noFadeOnce") or UI.instant then self.noFadeOnce = nil fading[self] = nil self:SetAlpha(1) return end
     if d and d.fade == false then self:SetAlpha(1) return end
     fading[self] = 0
     self:SetAlpha(0)

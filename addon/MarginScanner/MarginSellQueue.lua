@@ -312,6 +312,7 @@ local function build(o)
   if o.ahTab then   -- a tab of the auction house window (8 Dec): Sell · Buy · Auctions, and an x for this visit
     f.ahTab = o.ahTab
     if MarginUI.ahTabs then MarginUI.ahTabs(f, o.ahTab) end
+    f:HookScript("OnShow", function(self) self.tabsAt = nil if MarginUI.ahTabsUpdate then MarginUI.ahTabsUpdate(self) end end)
     f.left:Hide()   -- its count is in the tab's label
     f.close = MarginUI.close(f, function()
       if MarginAuction then MarginAuction.closedVisit = true MarginAuction.redraw() end
@@ -549,7 +550,7 @@ local function build(o)
   local acc = 0
   f:SetScript("OnUpdate", function(_, dt)
     acc = acc + dt
-    if acc < 0.05 then return end
+    if acc < 0.1 then return end   -- 10 a second: quick enough to follow a purchase or a post, light on frames
     acc = 0
     o.tick()
   end)
@@ -571,6 +572,17 @@ local function drawRows(f, q, count, value)
     local r, x = f.rows[i], q[i]
     if x and i <= n then
       r.entry = x
+      -- (smooth: a row is only touched when what it shows changed, not 10 times a second)
+      local c, v = count(x), value(x) or ""
+      local qr, qg, qb = 1, 1, 1
+      if not x.color then qr, qg, qb = quality(x.id) end   -- (the quality and icon can arrive late)
+      local tex = x.icon or icon(x.id)
+      local sig = tostring(x.id) .. "|" .. tostring(x.label) .. "|" .. tostring(tex) .. "|" .. c .. "|" .. v .. "|" ..
+        qr .. qg .. qb .. "|" ..
+        (x.color and table.concat(x.color, ",") or "") .. "|" .. (x.tint and table.concat(x.tint, ",") or "") .. "|" ..
+        (x.edge and table.concat(x.edge, ",") or tostring(x.edge)) .. "|" .. i
+      if rawget(r, "sig") ~= sig then
+      r.sig = sig
       -- an item (x.id), or a plain row: x.label, x.icon, x.color {r,g,b}, x.tint {r,g,b,a}, x.edge {r,g,b}
       local cr, cg, cb
       if x.color then cr, cg, cb = x.color[1], x.color[2], x.color[3] else cr, cg, cb = quality(x.id) end
@@ -587,24 +599,29 @@ local function drawRows(f, q, count, value)
         r.edge:SetColorTexture(MarginUI.rgb("gold", 1))
         r.edge:SetShown(i == 1)
       end
-      r.icon:SetTexture(x.icon or icon(x.id))
-      local c = count(x)
+      r.icon:SetTexture(tex)
       setT(r.count, c > 1 and tostring(c) or "")
-      setT(r.name, x.label or itemName(x.id))
+      local nm = x.label or itemName(x.id)
+      setT(r.name, nm)
+      if nm:match("^Item %d+$") then r.sig = nil end   -- the name isn't in yet: look again next time
       r.name:SetTextColor(cr, cg, cb)
-      setT(r.value, value(x) or "")
+      setT(r.value, v)
       -- behind the next one: a little dimmer, so the eye lands on what the button does
       r:SetAlpha((f.static and i > 1) and 0.6 or 1)
+      end
       if not r:IsShown() then r:Show() end
     elseif r:IsShown() then
-      r.entry = nil
+      r.entry, r.sig = nil, nil
       r:Hide()
     end
   end
-  f.more:ClearAllPoints()
   local lastRow = n > 0 and f.rows[n] or f.sep
-  if f.static then f.more:SetPoint("TOPLEFT", lastRow, "BOTTOMLEFT", 6, -3)
-  else f.more:SetPoint("BOTTOMLEFT", lastRow, "TOPLEFT", 6, 3) end
+  if rawget(f, "moreAt") ~= lastRow then   -- re-anchored only when the last row changes
+    f.moreAt = lastRow
+    f.more:ClearAllPoints()
+    if f.static then f.more:SetPoint("TOPLEFT", lastRow, "BOTTOMLEFT", 6, -3)
+    else f.more:SetPoint("BOTTOMLEFT", lastRow, "TOPLEFT", 6, 3) end
+  end
   setT(f.more, #q > rowsMax and ("+" .. (#q - rowsMax) .. " more") or "")
   local h = f.fixed + (#q > rowsMax and MORE_H or 0) + n * (ROW_H + 2)
   local locked = rawget(f, "secure") and InCombatLockdown and InCombatLockdown()   -- a window with a secure button: not in combat
@@ -616,12 +633,25 @@ local function progress(f, label, done, all)
   setT(f.done, label)
   setT(f.total, coins(done) .. MarginUI.S.grey .. " of |r" .. coins(all))
   local bw = (f.bar:GetWidth() or (W - 2 * PAD))
-  f.fill:SetWidth(math.max(0.01, all > 0 and bw * done / all or 0))
+  local fw = math.max(0.01, all > 0 and bw * done / all or 0)
+  if math.abs((rawget(f, "fillW") or -1) - fw) > 0.25 then f.fillW = fw f.fill:SetWidth(fw) end
 end
 SQ.ui = { build = build, place = place, drawRows = drawRows, progress = progress, setT = setT, plain = plain,
   coins = coins, itemName = itemName, MAX_ROWS = MAX_ROWS }
 
 -- ---------------------------------------------------------------- drawing
+-- The window, made once (ahead of time by SQ.prebuild, so the first Sell tab doesn't stop to build it).
+function SQ.make()
+  return build({ name = "MarginToolsSellQueue", title = "MARGIN", ahTab = "sell", key = "sellQueue",
+    hint = "Right-click: skip \194\183 Shift+right-click: never",
+    button = "MarginToolsPostButton", click = function() SQ.post() end, rowClick = rowClick, rowEnter = rowEnter,
+    tick = function() SQ.tick() end, refresh = function() SQ.refresh() end })
+end
+function SQ.prebuild()
+  if win or (InCombatLockdown and InCombatLockdown()) then return end   -- (a secure button: not in a fight)
+  win = SQ.make()
+end
+
 function SQ.shouldShow()
   if not SQ.on() then return false end
   local A = AuctionHouseFrame
@@ -642,10 +672,7 @@ function SQ.refresh()
     if win and win:IsShown() then win:Hide() end
     return
   end
-  win = win or build({ name = "MarginToolsSellQueue", title = "MARGIN", ahTab = "sell", key = "sellQueue",
-    hint = "Right-click: skip \194\183 Shift+right-click: never",
-    button = "MarginToolsPostButton", click = function() SQ.post() end, rowClick = rowClick, rowEnter = rowEnter,
-    tick = function() SQ.tick() end, refresh = function() SQ.refresh() end })
+  win = win or SQ.make()
   local f = win
   place(f)
   local e = q[1]

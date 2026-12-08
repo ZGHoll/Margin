@@ -217,6 +217,21 @@ function BQ.shouldShow()
   return not (MA and MA.tab) or MA.tab() == "buy"   -- the Buy tab of the auction house window (8 Dec)
 end
 
+-- The window, made once (ahead of time by BQ.prebuild, so the first Buy tab doesn't stop to build it).
+function BQ.make()
+  local UIx = MarginSellQueue and MarginSellQueue.ui
+  if not UIx then return nil end
+  return UIx.build({ name = "MarginToolsBuyQueue", title = "MARGIN", ahTab = "buy", key = "buyQueue",
+    hint = "Right-click: skip \194\183 Shift+right-click: remove",
+    button = "MarginToolsBuyButton", click = BQ.click, rowClick = rowClick, rowEnter = rowEnter,
+    tick = function() BQ.tick() end, refresh = function() BQ.refresh() end,
+    header = { text = "Clear", onClick = function() local MS = MSh() if MS then MS.cancel() MS.clear() end BQ.refresh() end } })
+end
+function BQ.prebuild()
+  if win or (InCombatLockdown and InCombatLockdown()) then return end
+  win = BQ.make()
+end
+
 function BQ.refresh()
   local UIx = MarginSellQueue and MarginSellQueue.ui
   if not UIx then return end
@@ -224,11 +239,7 @@ function BQ.refresh()
     if win and win:IsShown() then win:Hide() end
     return
   end
-  win = win or UIx.build({ name = "MarginToolsBuyQueue", title = "MARGIN", ahTab = "buy", key = "buyQueue",
-    hint = "Right-click: skip \194\183 Shift+right-click: remove",
-    button = "MarginToolsBuyButton", click = BQ.click, rowClick = rowClick, rowEnter = rowEnter,
-    tick = function() BQ.tick() end, refresh = function() BQ.refresh() end,
-    header = { text = "Clear", onClick = function() local MS = MSh() if MS then MS.cancel() MS.clear() end BQ.refresh() end } })
+  win = win or BQ.make()
   local f = win
   UIx.place(f)
   local setT, coins, plain = UIx.setT, UIx.coins, UIx.plain

@@ -1357,6 +1357,7 @@ function MT.refreshRuns()
   f.empty:SetShown(shown == 0)
   f:SetHeight(70 + math.max(shown, 2) * RUN_ROW + 10)
 end
+function MT.prebuildRuns() runsWin = runsWin or buildRunsWindow() end
 function MT.showRuns()
   setup()
   if MarginUI and MarginUI.used then MarginUI.used("runs") end
