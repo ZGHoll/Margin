@@ -639,6 +639,22 @@ function MP.command(rest)
     local r = modernRecipe()
     say("selected recipe (newer window): " .. tostring(r and r.name) .. ", " .. tostring(r and #r.reagents) .. " materials")
     if MP.lastError then say("last error: " .. tostring(MP.lastError)) end
+    -- where things are (8 Dec: the panel drew under the window and wouldn't drag)
+    local function at(f)
+      if not f then return "none" end
+      local n = function(v) return v and math.floor(v + 0.5) or "?" end
+      local pt, rel, rp, x, y = f:GetPoint()
+      return string.format("%s shown=%s L=%s R=%s T=%s %s/%s mov=%s mouse=%s pt=%s>%s:%s %s,%s", tostring(f.GetName and f:GetName()),
+        tostring(f:IsShown()), n(f:GetLeft()), n(f:GetRight()), n(f:GetTop()), tostring(f:GetFrameStrata()),
+        tostring(f:GetFrameLevel()), tostring(f.IsMovable and f:IsMovable()), tostring(f.IsMouseEnabled and f:IsMouseEnabled()),
+        tostring(pt), tostring(rel and rel.GetName and rel:GetName() or rel), tostring(rp), n(x), n(y))
+    end
+    for which, pn in pairs(panels) do
+      say(which .. " window: " .. at(_G[APIS[which].frame]))
+      say(which .. " panel: " .. at(pn))
+    end
+    local pos = d.pos and d.pos.profession
+    say("saved spot: " .. (type(pos) == "table" and table.concat({ tostring(pos[1]), tostring(pos[2]), tostring(pos[3]), tostring(pos[4]) }, " ") or "none"))
     return
   end
   if a == "on" then d.profHelp = nil elseif a == "off" then d.profHelp = false end
