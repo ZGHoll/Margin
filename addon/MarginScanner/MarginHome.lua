@@ -119,9 +119,8 @@ local function lay(parent)
     return w + math.max(0, #buttons - 1) * 6
   end
   if avail > 0 then
-    -- one size for every button on the home screen; a row that's too wide first trims the padding, and only
-    -- if that isn't enough drops a single step (so no row ends up much smaller than the rest)
-    for _, step in ipairs({ { 10, 18 }, { 10, 12 }, { 9, 12 } }) do
+    -- one size for every button on the home screen; a row that's too wide trims the padding
+    for _, step in ipairs({ { 10, 18 }, { 10, 12 } }) do   -- labels are kept short enough to fit at this size
       for _, b in ipairs(buttons) do
         if b.label and (rawget(b, "fontSize") ~= step[1] or rawget(b, "fitPad") ~= step[2]) then
           b.fontSize, b.fitPad = step[1], step[2]
@@ -180,7 +179,14 @@ local function buildGold(parent)
   t.big:SetPoint("TOPLEFT", 10, -32)
   t.open = button(t, "Open window", function() if G() then G().show() end end)
   t.hist = button(t, "History", function() if G() then G().command("gold", "history") end end)
-  t.code = button(t, "Session code", function() if G() then G().copyCode() end end)
+  t.code = button(t, "Code", function() if G() then G().copyCode() end end)   -- the session code (tooltip says so)
+  t.code:HookScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText("Session code", 1, 1, 1)
+    GameTooltip:AddLine("Copy this session's code, to paste on margintools.app", MarginUI.rgb("grey"))
+    GameTooltip:Show()
+  end)
+  t.code:HookScript("OnLeave", function() GameTooltip:Hide() end)
   row({ t.open, t.hist, t.code }, t)
   -- The ledger's one line (line 4): click it for the ledger window.
   t.ledgerHit = CreateFrame("Button", nil, t)
@@ -192,8 +198,8 @@ end
 
 local function buildRoutes(parent)
   local t = tile(parent, 1, 0, "FARM ROUTES")
-  t.a = button(t, "Start herb route", function() end)
-  t.b = button(t, "Start ore route", function() end)
+  t.a = button(t, "Herb route", function() end)
+  t.b = button(t, "Ore route", function() end)
   t.all = button(t, "All zones", function()
     say("routes cover " .. routeZones() .. " zones: open Farm routes on " .. (MARGIN_SITE or "margintools.app") .. " to see them all, or type /margin route list in a zone.")
   end)
@@ -493,7 +499,7 @@ end
 
 local function startButton(b, item)
   if not item then b:Hide() return end
-  b:SetLabel(item.route.prof == "Mining" and "Start ore route" or "Start herb route")
+  b:SetLabel(item.route.prof == "Mining" and "Ore route" or "Herb route")
   b:SetScript("OnClick", function() if MarginRoute then MarginRoute.start(item.route) end HOME.refresh() end)
   b:Show()
 end
