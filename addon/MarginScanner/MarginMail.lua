@@ -153,6 +153,18 @@ local function walk(me, i)
   if not (MailFrame and MailFrame:IsShown()) then finish() return end
   while i >= 1 do
     local kind, money, items = MM.kind(i)
+    -- Forever shows an auction mail's gold (and its sale details) only once the mail has been opened: an unopened
+    -- one reads as empty. Open it (as clicking it would), give the server a moment, then look at it again.
+    if kind and (money or 0) == 0 and (items or 0) == 0 and GetInboxText then
+      local wasRead = select(9, GetInboxHeaderInfo(i))
+      local key = sigOf(i) .. "#" .. i
+      if not wasRead and not run.opened[key] then
+        run.opened[key] = true
+        pcall(GetInboxText, i)
+        later(GAP, function() walk(me, i) end)
+        return
+      end
+    end
     if kind and ((money or 0) > 0 or (items or 0) > 0) then
       local sg = sigOf(i)
       local tries = run.tries[sg] or 0
@@ -198,6 +210,14 @@ pass = function()
   for sg in pairs(snapshot()) do
     if not run.skip[sg] and (run.tries[sg] or 0) < TRIES then left = true break end
   end
+  -- unopened auction mail still to look inside (it reads as empty until opened, above)
+  if not left and GetInboxText then
+    for i = 1, (GetInboxNumItems() or 0) do
+      local kind, money, items = MM.kind(i)
+      if kind and (money or 0) == 0 and (items or 0) == 0 and not select(9, GetInboxHeaderInfo(i))
+          and not run.opened[sigOf(i) .. "#" .. i] then left = true break end
+    end
+  end
   if not left or run.passes > 40 then
     local stuck = false
     for sg in pairs(snapshot()) do if not run.skip[sg] then stuck = true end end
@@ -210,7 +230,7 @@ pass = function()
 end
 function MM.collect()
   if run then return end
-  run = { before = snapshot(), tries = {}, skip = {}, tried = {}, seen = {}, taken = 0, passes = 0, id = 0 }
+  run = { before = snapshot(), tries = {}, skip = {}, tried = {}, seen = {}, opened = {}, taken = 0, passes = 0, id = 0 }
   pass()
 end
 
