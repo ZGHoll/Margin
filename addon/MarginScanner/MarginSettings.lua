@@ -120,6 +120,7 @@ MS.GROUPS = {
       get = function(d) return d.minimap ~= false end,
       set = function(d, v) d.minimap = v quiet(MarginMinimap and MarginMinimap.refresh) end },
     { kind = "cycle", label = "Minimap right-click", hint = "Click to pick what right-clicking the minimap button opens (right-click goes back)" },
+    { kind = "cycle", slot = "shift", label = "Minimap Shift+right-click", hint = "Click to pick what Shift+right-click on the minimap button opens" },
     { kind = "switch", label = "Today's best in chat at login",
       get = function(d) return d.bestChat ~= false end,
       set = function(d, v) d.bestChat = v end },
@@ -351,7 +352,7 @@ local function build()
         r.ctl:SetPoint("TOPRIGHT", -PAD, y)
         r.ctl:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         r.ctl:SetScript("OnClick", function(_, which)
-          if MarginMinimap and MarginMinimap.cycleRight then MarginMinimap.cycleRight(which == "RightButton" and -1 or 1) end
+          if MarginMinimap and MarginMinimap.cycleRight then MarginMinimap.cycleRight(which == "RightButton" and -1 or 1, spec.slot) end
           MS.refresh()
         end)
       elseif spec.kind == "key" then
@@ -419,7 +420,7 @@ function MS.refresh()
     elseif s.kind == "multi" then
       for k, c in pairs(r.chips) do c:Show_(s.get(d, k)) end
     elseif s.kind == "cycle" then
-      local c = MarginMinimap and MarginMinimap.rightChoice and MarginMinimap.rightChoice()
+      local c = MarginMinimap and MarginMinimap.rightChoice and MarginMinimap.rightChoice(s.slot)
       r.ctl.text:SetText((c and c[2] or "Gold per hour") .. "  \226\128\186")
       r.ctl:SetWidth(math.max(54, (r.ctl.text:GetStringWidth() or 60) + 14))
       r.ctl:Show_(true)

@@ -10,7 +10,8 @@ local button
 
 local function db() return MarginScannerDB and MarginScannerDB.gold end
 
--- What right-click opens (Settings > General > Minimap right-click). Left-click is always the home screen.
+-- What right-click and Shift+right-click open (Settings > General > Minimap right-click, Minimap Shift+right-click).
+-- Left-click is always the home screen.
 MM.RIGHT = {
   { "gold", "Gold per hour", function() SlashCmdList.MARGINSCANNER("gold") end },
   { "de", "Disenchant queue", function() if MarginDEQueue then MarginDEQueue.toggle() end end },
@@ -19,22 +20,28 @@ MM.RIGHT = {
   { "shop", "Shopping list", function() if MarginShop then MarginShop.open() end end },
   { "cds", "Cooldowns", function() SlashCmdList.MARGINSCANNER("cd") end },
   { "tracker", "Dungeon tracker", function() SlashCmdList.MARGINSCANNER("tracker") end },
+  { "note", "Sticky note", function() if MarginNote then MarginNote.toggle() end end },
   { "none", "Nothing", function() end },
 }
-function MM.rightChoice()
-  local want = db() and db().minimapRight or "gold"
+-- slot "shift": Shift+right-click (saved as minimapShiftRight, Sticky note unless you pick another)
+local SLOT = { right = { key = "minimapRight", default = "gold" }, shift = { key = "minimapShiftRight", default = "note" } }
+function MM.rightChoice(slot)
+  local sl = SLOT[slot or "right"] or SLOT.right
+  local want = db() and db()[sl.key] or sl.default
   for _, o in ipairs(MM.RIGHT) do if o[1] == want then return o end end
+  for _, o in ipairs(MM.RIGHT) do if o[1] == sl.default then return o end end
   return MM.RIGHT[1]
 end
 -- Settings' chip: a click moves to the next choice, a right-click back to the one before.
-function MM.cycleRight(step)
+function MM.cycleRight(step, slot)
   local d = db()
   if not d then return end
-  local cur, n = MM.rightChoice(), #MM.RIGHT
+  local sl = SLOT[slot or "right"] or SLOT.right
+  local cur, n = MM.rightChoice(slot), #MM.RIGHT
   for i, o in ipairs(MM.RIGHT) do
-    if o == cur then d.minimapRight = MM.RIGHT[((i - 1 + (step or 1)) % n) + 1][1] break end
+    if o == cur then d[sl.key] = MM.RIGHT[((i - 1 + (step or 1)) % n) + 1][1] break end
   end
-  if d.minimapRight == "gold" then d.minimapRight = nil end
+  if d[sl.key] == sl.default then d[sl.key] = nil end
 end
 
 local function place()
@@ -68,7 +75,7 @@ local function build()
   border:SetPoint("TOPLEFT")
   b:SetScript("OnClick", function(_, which)
     if which == "RightButton" then
-      pcall(MM.rightChoice()[3])
+      pcall(MM.rightChoice((IsShiftKeyDown and IsShiftKeyDown()) and "shift" or "right")[3])
     elseif MarginHome then
       MarginHome.toggle()
     end
@@ -94,6 +101,8 @@ local function build()
     GameTooltip:AddLine("Left-click: home screen", 1, 1, 1)
     local r = MM.rightChoice()
     GameTooltip:AddLine("Right-click: " .. (r[1] == "none" and "nothing (Settings > Minimap right-click)" or r[2]:lower()), 1, 1, 1)
+    local sr = MM.rightChoice("shift")
+    if sr[1] ~= "none" then GameTooltip:AddLine("Shift+right-click: " .. sr[2]:lower(), 1, 1, 1) end
     local n, w = MarginMail and MarginMail.waiting and MarginMail.waiting()
     if n and n > 0 then GameTooltip:AddLine(MM.mailText(n, w), 1, 1, 1) end
     GameTooltip:AddLine("Drag to move · /margin minimap off to hide", MarginUI.rgb("grey"))
