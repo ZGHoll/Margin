@@ -197,6 +197,9 @@ local function buildStrip()
   if MARGIN_TITLE_FONT then s.title:SetFont(MARGIN_TITLE_FONT, 13, "") end
   s.title:SetTextColor(MarginUI.rgb("goldHi"))
   s.title:SetText("MARGIN TOOLS")
+  -- x: close it for this visit; it's back the next time the auction house opens
+  s.close = MarginUI.close(s, function() MA.closedVisit = true s:Hide() end)
+  if s.close then s.close:ClearAllPoints() s.close:SetPoint("RIGHT", s, "TOPRIGHT", -PAD + 2, -20) end
   s.house = section(s, "YOUR AUCTION HOUSE")
   s.yes = goldButton(s.house, "Use it", function() MA.useIt() end)
   -- One-click checks: search a busy item so Margin Tools can match its listings with this house.
@@ -480,7 +483,7 @@ end
 function MA.refresh()
   local s = strip
   if not s then return end
-  if not on() or not (AuctionHouseFrame and AuctionHouseFrame:IsShown()) then s:Hide() return end
+  if not on() or MA.closedVisit or not (AuctionHouseFrame and AuctionHouseFrame:IsShown()) then s:Hide() return end
   if MarginHouse and not MarginHouse.detected and MarginHouse.check then MarginHouse.check() end
   local state, house = houseState()
   if state == "set" then
@@ -950,8 +953,8 @@ for _, e in ipairs({ "AUCTION_HOUSE_AUCTION_CREATED", "AUCTION_HOUSE_CLOSED", "A
 end
 bagEv:SetScript("OnEvent", function(_, event)
   bagsDirty = true
-  if event == "AUCTION_HOUSE_CLOSED" then bags.skipped, bags.posted = {}, {} return end
-  if event == "AUCTION_HOUSE_SHOW" then return end
+  if event == "AUCTION_HOUSE_CLOSED" then bags.skipped, bags.posted, MA.closedVisit = {}, {}, nil return end
+  if event == "AUCTION_HOUSE_SHOW" then MA.closedVisit = nil return end
   if event == "AUCTION_HOUSE_AUCTION_CREATED" then
     local c = bags.current
     if c then bags.posted[c.id] = true end

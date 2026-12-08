@@ -133,4 +133,12 @@ results = { { auctionID = 7, unitPrice = 600, containsOwnerItem = true } }   -- 
 fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 14047)
 check("only your own listings: no old cheapest price kept", MarginHouse.lowest[14047] == nil and MarginAuction.seenLow(14047) == nil,
   tostring(MarginHouse.lowest[14047]))
+-- x closes the panel for this visit; it's back when the auction house next opens
+PANEL.close.scripts.OnClick(PANEL.close)
+MarginAuction.refresh()
+check("x: panel closed", not PANEL.shown)
+fireAll("AUCTION_HOUSE_CLOSED")
+fireAll("AUCTION_HOUSE_SHOW")
+MarginAuction.refresh()
+check("back on the next visit", PANEL.shown)
 done()
