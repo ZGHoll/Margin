@@ -455,7 +455,7 @@ for _, e in ipairs({ "CHAT_MSG_SYSTEM", "COMMODITY_PURCHASE_SUCCEEDED", "AUCTION
 end
 wev:SetScript("OnEvent", function(_, event, msg)
   if event == "CHAT_MSG_SYSTEM" then
-    if type(msg) ~= "string" then return end
+    if type(msg) ~= "string" or (issecretvalue and issecretvalue(msg)) then return end   -- a hidden (secret) message: leave it
     for _, p in ipairs(patterns()) do
       if msg:find(p[1]) then
         if p[2] == "won" then lastWon = GetTime() end
@@ -548,7 +548,7 @@ pcall(sev.RegisterEvent, sev, "CHAT_MSG_SYSTEM")
 pcall(sev.RegisterEvent, sev, "MAIL_SHOW")
 sev:SetScript("OnEvent", function(_, event, msg)
   if event == "MAIL_SHOW" then MM.clearArrived() return end
-  if event ~= "CHAT_MSG_SYSTEM" or type(msg) ~= "string" then return end
+  if event ~= "CHAT_MSG_SYSTEM" or type(msg) ~= "string" or (issecretvalue and issecretvalue(msg)) then return end
   if not SOLD_PAT then
     local f = _G.ERR_AUCTION_SOLD_S
     SOLD_PAT = type(f) == "string" and ("^" .. f:gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%%%s", "(.+)") .. "$") or nil
