@@ -149,6 +149,9 @@ end
 
 -- ---------------------------------------------------------------- the window
 local win, span = nil, 7
+local ROW = 20   -- a source row's height
+local ICON = { ah = "INV_Misc_Coin_02", loot = "INV_Misc_Bag_10", vendor = "INV_Misc_Coin_04", quest = "INV_Misc_Note_01",
+  mail = "INV_Letter_15", ahbuy = "INV_Misc_Coin_06", spent = "Trade_BlackSmithing", other = "INV_Misc_QuestionMark" }
 local function build()
   local f = CreateFrame("Frame", "MarginToolsLedger", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   f:SetSize(260, 200)
@@ -176,7 +179,7 @@ local function build()
   end
   f.title = fs("GameFontNormalSmall")
   if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 11, "") end
-  f.title:SetText("LEDGER")
+  f.title:SetText("GOLD LEDGER")
   f.band = MarginUI.titleBand(f, f.title, 10, 11)
   -- Week · Month switch, top right
   f.switch = CreateFrame("Button", nil, f)
@@ -187,17 +190,27 @@ local function build()
   f.switch:SetScript("OnClick", function() span = span == 7 and 30 or 7 LG.refresh() end)
   if MarginUI then MarginUI.press(f.switch, f.switch.text) MarginUI.pad(f.switch, 4) end
   f.close = MarginUI.close(f)
-  f.total = fs("GameFontNormalLarge", 18)
+  f.total = fs("GameFontNormalLarge", 18)   -- the big number, like gold per hour
   f.total:SetPoint("TOPLEFT", 10, -30)
   f.sub = fs(nil, 11)
   f.sub:SetPoint("TOPLEFT", f.total, "BOTTOMLEFT", 0, -2)
+  -- 1.7.21: one tinted row per source, like Margin's quick windows: gold for money in, red for money out
   f.lines = {}
   for i = 1, #SOURCES do
+    local y = -70 - (i - 1) * ROW
+    local bg = f:CreateTexture(nil, "BACKGROUND", nil, 1)
+    bg:SetPoint("TOPLEFT", 5, y + 3)
+    bg:SetPoint("TOPRIGHT", -5, y + 3)
+    bg:SetHeight(ROW - 2)
+    local ic = f:CreateTexture(nil, "ARTWORK")
+    ic:SetSize(14, 14)
+    ic:SetPoint("TOPLEFT", 9, y + 1)
+    ic:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     local l, v = fs(nil, 11), fs(nil, 11)
-    l:SetPoint("TOPLEFT", 10, -70 - (i - 1) * 15)
-    v:SetPoint("TOPRIGHT", -10, -70 - (i - 1) * 15)
+    l:SetPoint("TOPLEFT", 28, y)
+    v:SetPoint("TOPRIGHT", -10, y)
     v:SetJustifyH("RIGHT")
-    f.lines[i] = { l = l, v = v }
+    f.lines[i] = { l = l, v = v, bg = bg, icon = ic }
   end
   f.chars = fs(nil, 10)
   f.chars:SetWidth(240)
@@ -230,21 +243,23 @@ function LG.refresh()
       local line = win.lines[shown]
       line.l:SetText(s[2])
       line.v:SetText(signed(c))
-      line.l:Show() line.v:Show()
+      line.icon:SetTexture("Interface\\Icons\\" .. (ICON[s[1]] or ICON.other))
+      if c >= 0 then line.bg:SetColorTexture(MarginUI.rgb("gold", 0.10)) else line.bg:SetColorTexture(0.89, 0.29, 0.29, 0.12) end
+      line.l:Show() line.v:Show() line.bg:Show() line.icon:Show()
     end
   end
-  for i = shown + 1, #win.lines do win.lines[i].l:Hide() win.lines[i].v:Hide() end
+  for i = shown + 1, #win.lines do local x = win.lines[i] x.l:Hide() x.v:Hide() x.bg:Hide() x.icon:Hide() end
   local chars = {}
   for name, c in pairs(t.byChar) do chars[#chars + 1] = { name, c } end
   table.sort(chars, function(a, b) return a[2] > b[2] end)
   local parts = {}
   for _, x in ipairs(chars) do parts[#parts + 1] = x[1] .. " " .. signed(x[2]) end
   win.chars:ClearAllPoints()
-  win.chars:SetPoint("TOPLEFT", 10, -70 - shown * 15 - 6)
+  win.chars:SetPoint("TOPLEFT", 10, -70 - shown * ROW - 4)
   win.chars:SetText(#parts > 1 and table.concat(parts, GREYC .. " \194\183 |r") or "")
   win.off:ClearAllPoints()
   win.off:SetPoint("TOPLEFT", win.chars, "BOTTOMLEFT", 0, -8)
-  win:SetHeight(70 + shown * 15 + 6 + (#parts > 1 and win.chars:GetStringHeight() or 0) + 8 + 12 + 10)
+  win:SetHeight(70 + shown * ROW + 4 + (#parts > 1 and win.chars:GetStringHeight() or 0) + 8 + 12 + 10)
 end
 
 function LG.prebuild() win = win or build() win:Hide() end

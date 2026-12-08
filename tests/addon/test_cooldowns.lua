@@ -85,4 +85,13 @@ for _ = 1, 3 do NOW = NOW + 5 CD.scan() CD.check() end
 local said = 0
 for _, l in ipairs(CHAT) do if tostring(l):find("ready") then said = said + 1 end end
 check("ready cooldown: no repeat lines on later scans", said == 0, said)
+-- 1.7.21: /margin cd opens a window: one row per cooldown, ready ones first in green
+CD.command("")
+local CW = CD.window()
+check("/margin cd opens the cooldowns window", CW and CW.shown)
+local top
+for i = 20, 1, -1 do local e = rawget(CW.rows[i], "entry") if type(e) == "table" then top = e break end end
+check("ready first, at the top", top and tostring(top.value):find("Ready", 1, true) ~= nil, top and top.value)
+CD.command("")
+check("again closes it", not CW.shown)
 done()

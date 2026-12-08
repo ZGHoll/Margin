@@ -245,11 +245,13 @@ end
 -- (MarginDEQueue.lua). o: name, title, key (saved size), button (its global name, for a key binding), click,
 -- rowClick, rowEnter, tick, refresh, below; and for a window of its own (not under the auction house panel):
 -- movable (drag the title; kept by its bottom edge), close (an x), footer (a line under the button), secure (the
--- button is a SecureActionButton: no OnClick of ours; the window can't change size in combat), strata.
+-- button is a SecureActionButton: no OnClick of ours; the window can't change size in combat), strata; and for a
+-- plain list (Cooldowns): noButton (no button or line above it), noProgress (no progress line under the title).
 local function build(o)
   local f = CreateFrame("Frame", o.name, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   f.below, f.movable, f.secure, f.posKey = o.below, o.movable, o.secure, o.key
-  f.fixed = FIXED + (o.footer and 18 or 0)
+  f.fixed = FIXED + (o.footer and 18 or 0) - (o.noButton and (1 + 5 + 14 + 5 + 26) or 0) - (o.noProgress and 22 or 0)
+  f.noProgress = o.noProgress
   local d0 = gdb()
   local sz = d0 and type(d0.size) == "table" and d0.size[o.key]
   f:SetSize(W, 200)
@@ -346,6 +348,7 @@ local function build(o)
   f.fill:SetPoint("TOPLEFT", f.bar, "TOPLEFT")
   f.fill:SetHeight(3)
   f.fill:SetColorTexture(MarginUI.rgb("goldFill", 1))
+  if o.noProgress then f.done:Hide() f.total:Hide() f.bar:Hide() f.fill:Hide() end
 
   -- the button, pinned to the bottom
   local b = CreateFrame("Button", o.button, f, o.secure and "SecureActionButtonTemplate" or nil)
@@ -410,6 +413,13 @@ local function build(o)
   f.sep:SetPoint("BOTTOMLEFT", f.info, "TOPLEFT", -PAD, 5)
   f.sep:SetPoint("BOTTOMRIGHT", f.info, "TOPRIGHT", PAD, 5)
   f.sep:SetColorTexture(MarginUI.rgb("line", 1))
+  if o.noButton then   -- a plain list: rows sit on the bottom edge
+    b:Hide() f.info:Hide()
+    f.sep:ClearAllPoints()
+    f.sep:SetPoint("BOTTOMLEFT", 0, PAD - 4)
+    f.sep:SetPoint("BOTTOMRIGHT", 0, PAD - 4)
+    f.sep:SetAlpha(0)
+  end
 
   -- rows, built bottom-up: rows[1] (the item up now) sits right on the line above the info
   f.rows = {}
@@ -470,13 +480,22 @@ local function drawRows(f, q, count, value)
     local r, x = f.rows[i], q[i]
     if x and i <= n then
       r.entry = x
-      local cr, cg, cb = quality(x.id)
-      r.bg:SetColorTexture(cr, cg, cb, i == 1 and 0.22 or 0.10)
-      r.edge:SetShown(i == 1)
-      r.icon:SetTexture(icon(x.id))
+      -- an item (x.id), or a plain row: x.label, x.icon, x.color {r,g,b}, x.tint {r,g,b,a}, x.edge {r,g,b}
+      local cr, cg, cb
+      if x.color then cr, cg, cb = x.color[1], x.color[2], x.color[3] else cr, cg, cb = quality(x.id) end
+      if x.tint then r.bg:SetColorTexture(x.tint[1], x.tint[2], x.tint[3], x.tint[4] or 0.10)
+      else r.bg:SetColorTexture(cr, cg, cb, i == 1 and 0.22 or 0.10) end
+      if x.edge ~= nil or x.label then
+        if x.edge then r.edge:SetColorTexture(x.edge[1], x.edge[2], x.edge[3], 1) end
+        r.edge:SetShown(x.edge and true or false)
+      else
+        r.edge:SetColorTexture(MarginUI.rgb("gold", 1))
+        r.edge:SetShown(i == 1)
+      end
+      r.icon:SetTexture(x.icon or icon(x.id))
       local c = count(x)
       setT(r.count, c > 1 and tostring(c) or "")
-      setT(r.name, itemName(x.id))
+      setT(r.name, x.label or itemName(x.id))
       r.name:SetTextColor(cr, cg, cb)
       setT(r.value, value(x) or "")
       if not r:IsShown() then r:Show() end
@@ -495,6 +514,7 @@ local function drawRows(f, q, count, value)
   return n
 end
 local function progress(f, label, done, all)
+  if rawget(f, "noProgress") then return end
   setT(f.done, label)
   setT(f.total, coins(done) .. MarginUI.S.grey .. " of |r" .. coins(all))
   local bw = (f.bar:GetWidth() or (W - 2 * PAD))

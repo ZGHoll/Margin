@@ -262,10 +262,61 @@ function CD.check()
   say((#lines == 1 and "cooldown ready: " or "cooldowns ready: ") .. table.concat(lines, ", ") .. ".")
 end
 
+-- ---------------------------------------------------------------- the window (1.7.21)
+-- The quick-window list (MarginSellQueue.ui): one row per cooldown on every character, ready ones first in
+-- green, then the soonest. /margin cd opens it (the home screen and the minimap button too).
+local win
+local ICONS = { mooncloth = "Interface\\Icons\\INV_Fabric_Moonrag_01", transmute = "Interface\\Icons\\Trade_Alchemy" }
+local function iconFor(key)
+  return ICONS[key] or (tostring(key):find("^r:") and "Interface\\Icons\\Trade_Engineering") or "Interface\\Icons\\INV_Misc_PocketWatch_01"
+end
+function CD.refreshWindow()
+  local UIx = MarginSellQueue and MarginSellQueue.ui
+  if not (win and UIx) then return end
+  local list, now, chars = CD.list(), time(), {}
+  local rows = {}
+  for _, c in ipairs(list) do
+    chars[c.char] = true
+    rows[#rows + 1] = { label = c.name .. GREYC .. " \194\183 " .. c.char .. "|r", icon = iconFor(c.key),
+      color = { 0.92, 0.91, 0.87 }, tint = c.ready and { 0.37, 0.82, 0.41, 0.14 } or { 1, 1, 1, 0.05 },
+      edge = c.ready and { 0.37, 0.82, 0.41 } or false,
+      value = c.ready and (GREENC .. "Ready|r") or CD.left(c.readyAt - now) }
+  end
+  -- the list reads top down: the window draws its first entry at the bottom, so hand it over reversed
+  local rev = {}
+  for i = #rows, 1, -1 do rev[#rev + 1] = rows[i] end
+  win.maxRows = math.max(1, #rev)
+  UIx.drawRows(win, rev, function() return 1 end, function(x) return x.value end)
+  local n = 0
+  for _ in pairs(chars) do n = n + 1 end
+  UIx.setT(win.left, n > 0 and (n .. (n == 1 and " character" or " characters")) or "none yet")
+end
+function CD.toggle()
+  local UIx = MarginSellQueue and MarginSellQueue.ui
+  if not UIx then return end
+  win = win or UIx.build({ name = "MarginToolsCooldowns", title = "COOLDOWNS", key = "cooldowns", movable = true,
+    close = true, noButton = true, noProgress = true, strata = "MEDIUM",
+    rowClick = function() end, rowEnter = function() end, tick = function() end, refresh = function() CD.refreshWindow() end })
+  if win:IsShown() then win:Hide() return end
+  UIx.place(win)
+  pcall(CD.scan)
+  CD.refreshWindow()
+  win:Show()
+  local acc = 0
+  win:SetScript("OnUpdate", function(_, dt)   -- the times count down while it's open
+    acc = acc + dt
+    if acc < 20 then return end
+    acc = 0
+    CD.refreshWindow()
+  end)
+end
+CD.window = function() return win end
+
 function CD.command(rest)
   local d = gdb()
   if not d then return end
   local a = ((rest or ""):match("^(%S*)") or ""):lower()
+  if a == "" then CD.toggle() return end
   if a == "off" then d.cdAlerts = false say("cooldown alerts are OFF. /margin cd on") return end
   if a == "on" then d.cdAlerts = nil say("cooldown alerts are ON.") return end
   if a == "test" then CD.toast({ "Mooncloth ready on " .. ((UnitName and UnitName("player")) or "you") .. GREYC .. " (test)|r" }) return end
@@ -275,7 +326,7 @@ function CD.command(rest)
   for _, c in ipairs(list) do
     say(c.name .. " (" .. c.char .. "): " .. (c.ready and (GREENC .. "ready|r") or ("in " .. CD.left(c.readyAt - time()))))
   end
-  say("/margin cd on|off: the ready toast and chat line · /margin cd test: show the toast")
+  say("/margin cd: the window · /margin cd on|off: the ready toast and chat line · /margin cd test: show the toast")
 end
 
 -- ---------------------------------------------------------------- wiring
