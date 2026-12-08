@@ -184,13 +184,12 @@ end
 
 -- Its spot: under the Margin panel (and the paste window, when that's showing), the same width. With no panel,
 -- bottom edge level with the auction house's, just right of it.
-local anchoredTo
 local function place(f)
   local MA = MarginAuction
-  local below = MA and MA.columnBottom and MA.columnBottom()
+  local below = f.below and f.below() or (MA and MA.columnBottom and MA.columnBottom())
   local target = below or AuctionHouseFrame or UIParent
-  if anchoredTo == target then return end
-  anchoredTo = target
+  if f.anchoredTo == target then return end
+  f.anchoredTo = target
   f:ClearAllPoints()
   if below then f:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -6)
   elseif AuctionHouseFrame then f:SetPoint("BOTTOMLEFT", AuctionHouseFrame, "BOTTOMRIGHT", 6, 0)
@@ -229,10 +228,13 @@ local function rowEnter(self)
   GameTooltip:Show()
 end
 
-local function build()
-  local f = CreateFrame("Frame", "MarginToolsSellQueue", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+-- The window, shared by Sell your bags and Buy your list (MarginBuyQueue.lua). o: name, title, key (saved size),
+-- button (its global name, for a key binding), click, rowClick, rowEnter, tick, refresh, below.
+local function build(o)
+  local f = CreateFrame("Frame", o.name, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  f.below = o.below
   local d0 = gdb()
-  local sz = d0 and type(d0.size) == "table" and d0.size.sellQueue
+  local sz = d0 and type(d0.size) == "table" and d0.size[o.key]
   f:SetSize(W, 200)
   f.maxRows = type(sz) == "table" and tonumber(sz[2]) or ROWS
   f:SetFrameStrata("HIGH")
@@ -247,10 +249,23 @@ local function build()
   f:SetClampedToScreen(true)
 
   f.title = fs(f, 10, "GameFontNormal")
-  f.title:SetText("SELL YOUR BAGS")
+  f.title:SetText(o.title)
   if MarginUI.titleBand then MarginUI.titleBand(f, f.title) else f.title:SetPoint("TOPLEFT", PAD, -6) end
   f.left = fs(f, 10)
   f.left:SetPoint("TOPRIGHT", -PAD, -7)
+  if o.header then   -- a small link in the title bar (Buy your list: Clear)
+    local hb = CreateFrame("Button", nil, f)
+    hb:SetSize(36, 16)
+    hb.text = fs(hb, 10)
+    hb.text:SetPoint("RIGHT")
+    hb.text:SetText(o.header.text)
+    hb.text:SetTextColor(MarginUI.rgb("gold"))
+    hb:SetPoint("RIGHT", f.left, "LEFT", -8, 0)
+    hb:SetScript("OnClick", o.header.onClick)
+    hb:SetScript("OnEnter", function(self) self.text:SetTextColor(MarginUI.rgb("goldHi")) end)
+    hb:SetScript("OnLeave", function(self) self.text:SetTextColor(MarginUI.rgb("gold")) end)
+    f.headerButton = hb
+  end
 
   -- resize: drag the grip in the bottom corner for more or fewer rows (width stays the panel's)
   f:SetResizable(true)
@@ -276,12 +291,12 @@ local function build()
     f:StopMovingOrSizing()
     f.sizing = nil
     local h = f:GetHeight() or 0
-    anchoredTo = nil
+    f.anchoredTo = nil
     place(f)
     f.maxRows = math.max(1, math.min(MAX_ROWS, math.floor((h - FIXED + 1) / (ROW_H + 2))))
     local d = gdb()
-    if d then d.size = type(d.size) == "table" and d.size or {} d.size.sellQueue = { 0, f.maxRows } end
-    SQ.refresh()
+    if d then d.size = type(d.size) == "table" and d.size or {} d.size[o.key] = { 0, f.maxRows } end
+    o.refresh()
   end)
   f.grip = grip
   f.left:SetTextColor(MarginUI.rgb("grey"))
@@ -302,7 +317,7 @@ local function build()
   f.fill:SetColorTexture(MarginUI.rgb("goldFill", 1))
 
   -- the button, pinned to the bottom
-  local b = CreateFrame("Button", "MarginToolsPostButton", f)
+  local b = CreateFrame("Button", o.button, f)
   b:SetHeight(24)
   b:SetPoint("BOTTOMLEFT", PAD, PAD)
   b:SetPoint("BOTTOMRIGHT", -PAD - 6, PAD)
@@ -343,7 +358,7 @@ local function build()
       self.text:SetTextColor(MarginUI.rgb("goldHi", 1))
     end
   end
-  b:SetScript("OnClick", function() SQ.post() end)
+  b:SetScript("OnClick", function() o.click() end)
   f.button = b
 
   -- the info line above it: lowest listing, your price, deposit
@@ -356,7 +371,7 @@ local function build()
   f.info.text:SetJustifyH("LEFT")
   f.info.text:SetTextColor(MarginUI.rgb("grey"))
   f.info:SetScript("OnClick", function()
-    if f.info.unhide and MarginAuction then MarginAuction.bagsUnhide() SQ.refresh() end
+    if f.info.onClick then f.info.onClick() end
   end)
   f.sep = f:CreateTexture(nil, "ARTWORK")
   f.sep:SetHeight(1)
@@ -394,8 +409,8 @@ local function build()
     r.hi = r:CreateTexture(nil, "HIGHLIGHT")
     r.hi:SetAllPoints()
     r.hi:SetColorTexture(1, 1, 1, 0.06)
-    r:SetScript("OnClick", rowClick)
-    r:SetScript("OnEnter", rowEnter)
+    r:SetScript("OnClick", o.rowClick)
+    r:SetScript("OnEnter", o.rowEnter)
     r:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     r:Hide()
     f.rows[i] = r
@@ -408,11 +423,52 @@ local function build()
     acc = acc + dt
     if acc < 0.05 then return end
     acc = 0
-    SQ.tick()
+    o.tick()
   end)
   f:Hide()
   return f
 end
+
+-- Rows, bottom-up (q[1] at the bottom, gold edge); value(x) is the amount on the right, count(x) on the icon.
+-- Sets the window's height to fit. Returns how many show.
+local function drawRows(f, q, count, value)
+  local rowsMax = f.maxRows or ROWS
+  local n = math.min(#q, rowsMax)
+  for i = 1, MAX_ROWS do
+    local r, x = f.rows[i], q[i]
+    if x and i <= n then
+      r.entry = x
+      local cr, cg, cb = quality(x.id)
+      r.bg:SetColorTexture(cr, cg, cb, i == 1 and 0.22 or 0.10)
+      r.edge:SetShown(i == 1)
+      r.icon:SetTexture(icon(x.id))
+      local c = count(x)
+      setT(r.count, c > 1 and tostring(c) or "")
+      setT(r.name, itemName(x.id))
+      r.name:SetTextColor(cr, cg, cb)
+      setT(r.value, value(x) or "")
+      if not r:IsShown() then r:Show() end
+    elseif r:IsShown() then
+      r.entry = nil
+      r:Hide()
+    end
+  end
+  f.more:ClearAllPoints()
+  local topRow = n > 0 and f.rows[n] or f.sep
+  f.more:SetPoint("BOTTOMLEFT", topRow, "TOPLEFT", 6, 3)
+  setT(f.more, #q > rowsMax and ("+" .. (#q - rowsMax) .. " more") or "")
+  local h = FIXED + (#q > rowsMax and 14 or 0) + n * (ROW_H + 2)
+  if not f.sizing and math.abs((f:GetHeight() or 0) - h) > 0.5 then f:SetHeight(h) end
+  return n
+end
+local function progress(f, label, done, all)
+  setT(f.done, label)
+  setT(f.total, coins(done) .. MarginUI.S.grey .. " of |r" .. coins(all))
+  local bw = (f.bar:GetWidth() or (W - 2 * PAD))
+  f.fill:SetWidth(math.max(0.01, all > 0 and bw * done / all or 0))
+end
+SQ.ui = { build = build, place = place, drawRows = drawRows, progress = progress, setT = setT, plain = plain,
+  coins = coins, itemName = itemName, MAX_ROWS = MAX_ROWS }
 
 -- ---------------------------------------------------------------- drawing
 function SQ.shouldShow()
@@ -432,7 +488,12 @@ function SQ.refresh()
     if win and win:IsShown() then win:Hide() end
     return
   end
-  win = win or build()
+  win = win or build({ name = "MarginToolsSellQueue", title = "SELL YOUR BAGS", key = "sellQueue",
+    button = "MarginToolsPostButton", click = function() SQ.post() end, rowClick = rowClick, rowEnter = rowEnter,
+    tick = function() SQ.tick() end, refresh = function() SQ.refresh() end,
+    -- under the buy window when that's showing (MarginBuyQueue.lua), else under the Margin panel
+    below = function() local bw = MarginBuyQueue and MarginBuyQueue.window and MarginBuyQueue.window()
+      if bw and bw:IsShown() then return bw end end })
   local f = win
   place(f)
   local e = q[1]
@@ -441,54 +502,24 @@ function SQ.refresh()
   -- rows
   local left = 0
   for _, x in ipairs(q) do left = left + (SQ.priceFor(x.id) or x.each) * x.count end
-  local rowsMax = f.maxRows or ROWS
-  local n = math.min(#q, rowsMax)
-  for i = 1, MAX_ROWS do
-    local r, x = f.rows[i], q[i]
-    if x and i <= n then
-      r.entry = x
-      local cr, cg, cb = quality(x.id)
-      r.bg:SetColorTexture(cr, cg, cb, i == 1 and 0.22 or 0.10)
-      r.edge:SetShown(i == 1)
-      r.icon:SetTexture(icon(x.id))
-      setT(r.count, x.count > 1 and tostring(x.count) or "")
-      setT(r.name, itemName(x.id))
-      r.name:SetTextColor(cr, cg, cb)
-      setT(r.value, coins((SQ.priceFor(x.id) or x.each) * x.count))
-      if not r:IsShown() then r:Show() end
-    elseif r:IsShown() then
-      r.entry = nil
-      r:Hide()
-    end
-  end
-  f.more:ClearAllPoints()
-  local topRow = n > 0 and f.rows[n] or f.sep
-  f.more:SetPoint("BOTTOMLEFT", topRow, "TOPLEFT", 6, 3)
-  setT(f.more, #q > rowsMax and ("+" .. (#q - rowsMax) .. " more") or "")
-  -- height: header + progress + "more" line + rows + info + button
-  local h = FIXED + (#q > rowsMax and 14 or 0) + n * (ROW_H + 2)
-  if not f.sizing and math.abs((f:GetHeight() or 0) - h) > 0.5 then f:SetHeight(h) end
+  drawRows(f, q, function(x) return x.count end, function(x) return coins((SQ.priceFor(x.id) or x.each) * x.count) end)
 
   -- header and progress
   local key = GetBindingKey and GetBindingKey(BIND)
   setT(f.left, (#q > 0 and (#q .. " left") or "") .. (key and ((#q > 0 and " \194\183 " or "") .. "key " .. key) or ""))
-  setT(f.done, "Posted")
-  local all = postedTotal + left
-  setT(f.total, coins(postedTotal) .. MarginUI.S.grey .. " of |r" .. coins(all))
-  local bw = (f.bar:GetWidth() or (W - 2 * PAD))
-  f.fill:SetWidth(math.max(0.01, all > 0 and bw * postedTotal / all or 0))
+  progress(f, "Posted", postedTotal, postedTotal + left)
 
   -- info line and button
   local b = f.button
   local ready = false
-  f.info.unhide = nil
+  f.info.onClick = nil
   if posting then
     setT(f.info.text, "Posting " .. itemName(posting.id) .. "...")
     setT(b.text, "Posting...")
   elseif not e then
     local hidden = MarginAuction and MarginAuction.neverCount and MarginAuction.neverCount() or 0
     if hidden > 0 then
-      f.info.unhide = true
+      f.info.onClick = function() MarginAuction.bagsUnhide() SQ.refresh() end
       setT(f.info.text, hidden .. (hidden == 1 and " item" or " items") .. " never sold \194\183 " .. MarginUI.S.gold .. "Show them again|r")
     else
       setT(f.info.text, "Bags done.")
@@ -582,7 +613,8 @@ for _, e in ipairs({ "AUCTION_HOUSE_AUCTION_CREATED", "AUCTION_HOUSE_THROTTLED_S
 end
 ev:SetScript("OnEvent", function(_, event, a1, a2)
   if event == "AUCTION_HOUSE_CLOSED" then
-    posting, front, note, postedTotal, anchoredTo = nil, nil, nil, 0, nil
+    posting, front, note, postedTotal = nil, nil, nil, 0
+    if win then win.anchoredTo = nil end
     searched, itemPosted = {}, {}
     if win then win:Hide() end
     return

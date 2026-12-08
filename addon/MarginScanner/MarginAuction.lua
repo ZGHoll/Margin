@@ -538,7 +538,7 @@ function MA.refresh()
   local shownRows = 0
   if MarginShop and MarginShop.tick then MarginShop.tick() end   -- a click waiting for the auction house
   local list = MarginShop and MarginShop.list()
-  if list then
+  if list and not (MarginBuyQueue and MarginBuyQueue.on()) then   -- the buy window (MarginBuyQueue.lua) takes over when on
     local MS = MarginShop
     local title = MS.title()
     -- (the heading font has no "×", so headings use a plain x)
@@ -1139,6 +1139,7 @@ function MA.redraw()
     if MarginUI then MarginUI.timed("auction house panel", MA.refresh) else MA.refresh() end
   end)
   if not ok then MA.lastError = err if MarginErrors then pcall(MarginErrors.note, err) end end
+  if MarginBuyQueue and MarginBuyQueue.refresh then pcall(MarginBuyQueue.refresh) end     -- the quick buy window
   if MarginSellQueue and MarginSellQueue.refresh then pcall(MarginSellQueue.refresh) end   -- the quick post window
 end
 

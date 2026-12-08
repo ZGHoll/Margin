@@ -2,6 +2,7 @@
 dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
 MarginScannerDB.gold.house = "1:113"
 MS = MarginShop
+MarginScannerDB.gold.buyQueue = false   -- the panel's own list (the quick buy window has its own test)
 
 check("rejects text that isn't a code", MS.add("hello") == nil)
 check("adds a code", MS.add("MARGIN1;house=113;make=2996x3;buy=2589x6,2592x6") == 2)

@@ -1,0 +1,70 @@
+-- Quick buy window (1.7.21): the shopping list in the quick window, prices worked out ahead from the listings,
+-- one fixed button: Buy (asks the exact price) then Confirm, next item slides in.
+dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
+MarginScannerDB.gold.house = "1:113"
+MS = MarginShop
+GT = 1000
+SEARCHES = {}
+MS.add("MARGIN1;house=113;make=2996x3;buy=2589x30,2592x6")
+LISTINGS[2589] = { { unitPrice = 40, quantity = 20 }, { unitPrice = 55, quantity = 50, numOwnerItems = 5 } }
+local started, confirmed
+C_AuctionHouse.StartCommoditiesPurchase = function(id, n) started = id .. "x" .. n end
+C_AuctionHouse.ConfirmCommoditiesPurchase = function(id, n) confirmed = id .. "x" .. n end
+C_AuctionHouse.CancelCommoditiesPurchase = function() end
+C_AuctionHouse.IsThrottledMessageSystemReady = function() return true end
+fireAll("AUCTION_HOUSE_SHOW")
+MarginAuction.redraw()
+local BQ = MarginBuyQueue
+local W = BQ.window()
+check("buy window shows with a list", W and W.shown)
+check("panel's shopping section stays hidden", not PANEL.shop.shown)
+check("same width as the panel", W:GetWidth() == MarginAuction.panelWidth())
+local q = BQ.queue()
+check("both items, list order", #q == 2 and q[1].id == 2589 and q[1].need == 30, #q)
+BQ.tick()
+check("looks up the first item ahead", SEARCHES[#SEARCHES] == 2589, SEARCHES[#SEARCHES])
+BQ.tick()
+check("then the next one", SEARCHES[#SEARCHES] == 2592, SEARCHES[#SEARCHES])
+fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 2589)
+local e = BQ.state().est[2589]
+check("cost of what's needed from the cheapest listings (yours left out)", e and e.total == 20 * 40 + 10 * 55 and e.low == 40, e and e.total)
+check("button: Buy 30 for ~13s 50", W.button.text.text == "Buy 30 for ~13s", W.button.text.text)
+check("row shows the cost", tostring(W.rows[1].value.text):find("~", 1, true) ~= nil, W.rows[1].value.text)
+-- first click asks for the exact price
+W.button.scripts.OnClick(W.button)
+check("click asks the exact price", started == "2589x30", started)
+check("waits for it", W.button.text.text == "Checking...", W.button.text.text)
+fireAll("COMMODITY_PRICE_UPDATED", 45, 1350)
+BQ.refresh()
+check("same button: Confirm with the exact total", W.button.text.text == "Confirm 13s", W.button.text.text)
+W.button.scripts.OnClick(W.button)
+check("second click buys", confirmed == "2589x30", confirmed)
+-- bought: it counts, the next slides in
+local have = 0
+C_Item = C_Item or {}
+local oldCount = C_Item.GetItemCount
+fireAll("COMMODITY_PURCHASE_SUCCEEDED")
+BQ.tick()
+check("spent counts it", BQ.state().spent == 1350, BQ.state().spent)
+check("next item up", BQ.queue()[1].id == 2592, BQ.queue()[1] and BQ.queue()[1].id)
+-- a big jump in price warns
+LISTINGS[2592] = { { unitPrice = 60, quantity = 10 } }
+fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 2592)
+W.button.scripts.OnClick(W.button)
+fireAll("COMMODITY_PRICE_UPDATED", 100, 600)
+BQ.refresh()
+check("price jump: says so", tostring(W.info.text.text):find("went up", 1, true) ~= nil, W.info.text.text)
+-- an ask that goes unanswered turns into Get price
+MS.cancel()
+W.button.scripts.OnClick(W.button)
+GT = GT + 3
+BQ.tick()
+check("no answer: Get price", W.button.text.text == "Get price", W.button.text.text)
+-- rows: right-click skips
+MS.cancel()
+W.rows[1].scripts.OnClick(W.rows[1], "RightButton")
+check("skip: list done", #BQ.queue() == 0 and W.button.text.text:find("List done", 1, true) ~= nil, W.button.text.text)
+-- closing the auction house resets the visit
+fireAll("AUCTION_HOUSE_CLOSED")
+check("closing resets", BQ.state().spent == 0 and #BQ.queue() == 1)
+done()

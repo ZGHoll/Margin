@@ -445,7 +445,7 @@ buyEv:SetScript("OnEvent", function(_, event, a1, a2)
   elseif event == "COMMODITY_PURCHASE_SUCCEEDED" and p.state == "buying" then
     MS.pending = nil
     noteBought(p.id, p.qty)
-    MS.justBought = { id = p.id, qty = p.qty }
+    MS.justBought = { id = p.id, qty = p.qty, total = p.total }
     say("bought " .. p.qty .. " " .. MS.name(p.id) .. (p.total and (" for " .. ((MarginGold and MarginGold.coins and MarginGold.coins(p.total, true)) or p.total)) or "") .. ".")
   elseif event == "COMMODITY_PURCHASE_FAILED" then
     MS.pending = nil
