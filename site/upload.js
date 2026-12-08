@@ -273,7 +273,7 @@
           if (dm && dex.length < 400) dex.push(dm);
         });
       }
-      // u=ah:12,gold:5: what Margin Tools was used for this week (counts only; Margin Tools 1.7.23+)
+      // u=ah:12,gold:5: what Margin Tools was used for this week (counts only; Margin Tools 1.8.0+)
       if (kv && kv[1].toLowerCase() === "u" && /^[a-z]{2,12}:\d{1,5}(,[a-z]{2,12}:\d{1,5}){0,40}$/.test(kv[2])) usage = kv[2];
       // k=MAGE: your class (shown as the coloured initial in the site's header; stays on this device)
       if (kv && kv[1].toLowerCase() === "k" && /^[A-Z]{4,12}$/.test(kv[2])) myClass = kv[2];

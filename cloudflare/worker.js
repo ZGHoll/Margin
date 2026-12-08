@@ -94,7 +94,7 @@ function parseScan(text) {
     legs = countLines(text, lAt, end, '\n["');
   }
   const disenchants = countLines(text, 0, text.length, '["d:');   // what disenchants gave (checks Forever's odds)
-  // what Margin Tools was used for this week (counts only, Margin Tools 1.7.23+): ["usage"] = "ah:12,gold:5"
+  // what Margin Tools was used for this week (counts only, Margin Tools 1.8.0+): ["usage"] = "ah:12,gold:5"
   const usage = /\["usage"\]\s*=\s*"[a-z]{2,12}:\d{1,5}(,[a-z]{2,12}:\d{1,5}){0,40}"/.test(text) ? 1 : 0;
   return { items, skills, scanned, build, nodes, runs, errors, legs, disenchants, usage };
 }

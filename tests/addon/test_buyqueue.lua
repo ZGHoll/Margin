@@ -120,4 +120,26 @@ do
     check("one click: an item to test with", false)
   end
 end
+-- an ask without a click that goes unanswered: back to Buy for the visit (no Get price)
+do
+  MS.pending = nil
+  MS.clear()
+  MS.add("MARGIN1;house=113;buy=2592x2")
+  fireAll("AUCTION_HOUSE_CLOSED")
+  fireAll("AUCTION_HOUSE_SHOW")
+  MarginAuction.redraw()
+  W = BQ.window()
+  LISTINGS[2592] = { { unitPrice = 50, quantity = 99 } }
+  fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 2592)
+  GT = GT + 5
+  BQ.tick()
+  check("unanswered: asked once", MS.pending and MS.pending.auto)
+  GT = GT + 3
+  BQ.tick()
+  check("unanswered: back to Buy", MS.pending == nil and W.button.text.text:find("^Buy") ~= nil, W.button.text.text)
+  started = nil
+  GT = GT + 1
+  BQ.tick()
+  check("unanswered: not asked again this visit", started == nil, started)
+end
 done()

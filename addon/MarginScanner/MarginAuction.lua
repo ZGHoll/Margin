@@ -486,6 +486,7 @@ function MA.tabInfo(key)
     local n = #(MarginBuyQueue.queue() or {})
     return true, n > 0 and ("Buy " .. n) or "Buy"
   end
+  if not on() then return false end   -- the panel is off in Settings: no Auctions tab
   local MU = MarginUndercut
   local _, under = 0, 0
   if MU and MU.counts then local ok, a, b = pcall(MU.counts) if ok then _, under = a, b end end

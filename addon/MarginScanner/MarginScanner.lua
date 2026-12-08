@@ -480,7 +480,7 @@ local function buildWelcome()
   local f = CreateFrame("Frame", "MarginScannerWelcome", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   f:SetSize(WW, 400)
   f:SetPoint("CENTER", 0, 60)
-  f:SetFrameStrata("DIALOG")
+  f:SetFrameStrata("FULLSCREEN_DIALOG")   -- above the home screen and Settings (it opens from Settings too)
   f:SetClampedToScreen(true)
   f:EnableMouse(true)
   f:SetMovable(true)
@@ -638,9 +638,9 @@ local function buildWelcome()
   return f
 end
 
--- ---- first-run welcome (8 Dec): "What do you do for gold?" Gather, Craft, Trade (pick any). New installs see it
--- instead of the full welcome; Settings > General > What you do opens it again. Each pick turns its windows and
--- home tiles on, the others off (MarginSettings.applyDoing); nothing picked keeps everything on.
+-- ---- the welcome picker (8 Dec): "What do you do for gold?" Gather, Craft, Trade (pick any). Everyone sees it once
+-- (1.8.0, PICKER_VERSION); Settings > General > What you do opens it again. Unpicked groups' windows and home tiles go
+-- off; picked ones get back only what the picker turned off (MarginSettings.applyDoing). Nothing picked: no change.
 local picker
 local PW, PH = 380, 360
 local DOING = {
@@ -759,7 +759,7 @@ local function buildPicker()
   end) or CreateFrame("Button", nil, f)
   f.go:SetHeight(26)
   f.go:SetWidth(200)
-  f.go:SetPoint("BOTTOM", 0, 40)
+  f.go:SetPoint("TOP", f.cards.craft, "BOTTOM", 0, -18)   -- under the cards (the window is sized to fit: fitPicker)
   f.small = text(10, "grey")
   f.small:SetPoint("TOP", f.go, "BOTTOM", 0, -8)
   f.small:SetWidth(PW - 40)
@@ -771,14 +771,20 @@ local function buildPicker()
 end
 function MarginWelcomePicker()
   picker = picker or buildPicker()
-  -- your name in the headline when the title font has its letters (plain A-Z names)
+  -- your name in the headline when the title font has its letters (plain A-Z; Forever names have a first and a last
+  -- name: the first is enough)
   local name = UnitName and UnitName("player")
-  picker.head:SetText((type(name) == "string" and name:match("^%a+$")) and ("Welcome, " .. name) or "Welcome")
+  name = type(name) == "string" and name:match("^(%a+)") or nil
+  if name and #name > 14 then name = nil end
+  picker.head:SetText(name and ("Welcome, " .. name) or "Welcome")
   -- start from what you picked before (Settings > What you do)
   local d = MarginScannerDB and MarginScannerDB.gold
   picker.picks = {}
   for k, v in pairs(d and type(d.doing) == "table" and d.doing or {}) do picker.picks[k] = v and true or nil end
   for _, card in pairs(picker.cards) do card:look() end
+  -- as tall as what's in it (the pitch wraps to two or three lines)
+  local function h(fs) return (fs and fs.GetStringHeight and tonumber((fs:GetStringHeight()))) or 12 end
+  picker:SetHeight(20 + 46 + 8 + 12 + 6 + h(picker.head) + 8 + h(picker.sub) + 14 + 14 + 10 + 96 + 18 + 26 + 8 + h(picker.small) + 18)
   picker:Show()
   picker:Raise()
 end
@@ -819,10 +825,11 @@ frame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
     maybeAutoScan()
     -- 1.8.0: everyone (new and existing) is asked once "What do you do for gold?"; after that, what's new as before
     if MarginScannerDB and MarginScannerDB.doingAsked ~= PICKER_VERSION then
-      C_Timer.After(5, function()
-        if InCombatLockdown and InCombatLockdown() then return end
+      local function ask()   -- never in a fight: it waits until you're out
+        if InCombatLockdown and InCombatLockdown() then C_Timer.After(10, ask) return end
         pcall(MarginWelcomePicker)
-      end)
+      end
+      C_Timer.After(5, ask)
     elseif MarginScannerDB and MarginScannerDB.welcomed ~= WELCOME_VERSION then
       C_Timer.After(5, function()
         if InCombatLockdown and InCombatLockdown() then return end

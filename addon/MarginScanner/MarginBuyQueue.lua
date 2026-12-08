@@ -130,7 +130,7 @@ function BQ.ask(x, auto)
   if not (MS and AH and AH.StartCommoditiesPurchase) then return false end
   if MS.pending and AH.CancelCommoditiesPurchase then pcall(AH.CancelCommoditiesPurchase) end
   local n = BQ.qtyFor(x)
-  local p = { id = x.id, qty = n, state = "asking", at = now(), askedAt = now() }
+  local p = { id = x.id, qty = n, state = "asking", at = now(), askedAt = now(), auto = auto or nil }
   MS.pending = p
   local ok = pcall(AH.StartCommoditiesPurchase, x.id, n)
   if not ok then
@@ -292,7 +292,13 @@ function BQ.tick()
   local p = MS and MS.pending
   if p and p.state == "asking" and now() - (p.askedAt or p.at or 0) > 2.5 then
     if C_AuctionHouse and C_AuctionHouse.CancelCommoditiesPurchase then pcall(C_AuctionHouse.CancelCommoditiesPurchase) end
-    p.state = "click"
+    if p.auto then
+      -- an ask without a click went unanswered (the game wants a click for it): back to Buy, then Confirm, for this
+      -- visit, with no "Get price" in between
+      MS.pending, p, autoOff = nil, nil, true
+    else
+      p.state = "click"
+    end
   end
   local jb = MS and MS.justBought
   if jb and jb ~= lastBought then

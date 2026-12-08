@@ -917,7 +917,7 @@ MT.clock = function(secs) return clock(secs) end
 MT.houseLabel = function() setup() return houseLabel() end
 -- Window size (Settings -/+ on the home screen, /margin size): one scale for every Margin Tools window, for big
 -- screens like 1440p and 4K. Stored as db.scale, 0.7 to 2.
-local SCALED = { "MarginToolsHome", "MarginToolsGold", "MarginToolsArrow", "MarginToolsAuctionStrip", "MarginToolsShopPaste", "MarginToolsProfessiontrade", "MarginToolsProfessioncraft", "MarginToolsProfessionmodern", "MarginToolsUploadCode", "MarginToolsLedger" }
+local SCALED = { "MarginToolsHome", "MarginToolsGold", "MarginToolsArrow", "MarginToolsAuctionStrip", "MarginToolsShopPaste", "MarginToolsProfessiontrade", "MarginToolsProfessioncraft", "MarginToolsProfessionmodern", "MarginToolsUploadCode", "MarginToolsLedger", "MarginToolsRuns", "MarginToolsWelcome" }
 MT.sizeGrip = function(f, pinned) return sizeGrip(f, pinned) end
 MT.scale = function() setup() return db.scale or 1 end
 MT.setScale = function(v)
@@ -1452,6 +1452,7 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
     if event == "BOSS_KILL" or a5 == 1 then MT.noteBoss(a2) end
     return
   elseif event == "CHAT_MSG_SYSTEM" then
+    if issecretvalue and issecretvalue(a1) then return end   -- a hidden (secret) line: leave it
     MT.onSystemMessage(a1)
     return
   elseif event == "QUEST_TURNED_IN" then
@@ -1469,6 +1470,7 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
   elseif event == "LOOT_CLOSED" then
     if loot then loot.closedAt = GetTime() end
   elseif event == "CHAT_MSG_LOOT" then
+    if issecretvalue and issecretvalue(a1) then return end   -- a hidden (secret) line: the money/bag counts cover it
     if not lootActive() or not (loot.counted or loot.run) then return end
     local id, qty = parseLootMessage(a1 or "", loot.src == "quest")
     if id then addItem(id, qty) end

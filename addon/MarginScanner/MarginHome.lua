@@ -431,7 +431,7 @@ local function refreshBest(t)
   end
 end
 
--- One chat line at login (Settings: "Today's best in chat at login"). Off for new installs since 1.7.23 (it's on
+-- One chat line at login (Settings: "Today's best in chat at login"). Off for new installs since 1.8.0 (it's on
 -- the home screen, and a line at every login is a nudge); players who had it keep it.
 function HOME.bestChatDefault(d)
   if not d or d.bestChat ~= nil then return end
@@ -774,7 +774,7 @@ function HOME.refresh()
 end
 
 -- ---------------------------------------------------------------- which tiles (Settings > Home screen tiles)
--- Six places; pick any of the seven tiles (fewer is fine: the window gets shorter). Kept in the order below.
+-- Six places, six tiles: pick any (fewer is fine: the window gets shorter). Kept in the order below.
 HOME.TILES = { { "gold", "Gold per hour" }, { "routes", "Farm routes" }, { "runs", "Dungeon runs" }, { "shop", "Shopping list" },
   { "cds", "Cooldowns" }, { "auctions", "Your auctions" } }   -- the ledger is the Gold tile's This week line (8 Dec)
 local DEFAULT_TILES = { gold = true, routes = true, runs = true, shop = true, cds = true, auctions = true }

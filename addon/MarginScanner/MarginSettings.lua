@@ -123,7 +123,7 @@ MS.GROUPS = {
     { kind = "switch", label = "Quiet mode", hint = "Nothing opens by itself. Cooldown alerts stay on",
       get = function(d) return d.quiet == true end,
       set = function(d, v) d.quiet = v or nil end },
-    { kind = "button", label = "What you do", hint = "Gather, craft or trade: which windows are on", text = "Change",
+    { kind = "button", label = "What you do", hint = "Gather, craft or trade: which windows are on", text = "Change", opens = true,
       run = function() if MarginWelcomePicker then MarginWelcomePicker() end end },
     { kind = "switch", label = "Today's best in chat at login",
       get = function(d) if MarginHome and MarginHome.bestChatDefault then MarginHome.bestChatDefault(d) end return d.bestChat == true end,
@@ -149,8 +149,7 @@ MS.GROUPS = {
 }
 
 -- ---------------------------------------------------------------- what you do (the welcome picker, 8 Dec)
--- Each choice turns its group's windows and home tiles on; the others off (all still in Settings). Prices on
--- tooltips and cooldown alerts are always on. Nothing picked = everything on, as before.
+-- Which Settings rows and home tiles belong to each choice. Prices on tooltips and cooldown alerts are always on.
 MS.DOING = {
   gather = { rows = { "Floating route arrow", "Gold sparkle on nodes", "Dungeon tracker" }, tiles = { "gold", "routes", "runs" } },
   craft = { rows = { "Profit panel in the profession window", "Ready to craft", "Time to finish" }, tiles = { "cds" } },
@@ -513,6 +512,7 @@ local function build()
         r.ctl:SetPoint("RIGHT", pg, "TOPRIGHT", -PAD, mid)
         r.ctl:SetScript("OnClick", function()
           spec.run()
+          if spec.opens then return end   -- it opens a window: no "Done"
           r.ctl.text:SetText("Done")
           if C_Timer and C_Timer.After then C_Timer.After(1.5, function() r.ctl.text:SetText(spec.text) end) end
         end)
