@@ -1,3 +1,15 @@
+## Margin Tools 1.7.21
+
+- New: quick buy window for shopping lists. Prices are worked out ahead down the list; one fixed button says "Buy 20 for ~40g", then "Confirm" with the real total. A price jump of 15% or more shows in orange. Key Bindings > Margin Tools > Buy next item (shopping list); Settings > Auction house turns it off.
+- Quick post window: now sits under the Margin panel at its width, on every auction house tab. Fixed the rare stall on "Checking price".
+- New: sticky note. /margin note, or Shift+right-click the minimap button (pick what Shift+right-click opens in Settings > General). Resizable, and your text stays across reloads.
+- New: cooldowns window. /margin cd shows one row per cooldown, ready ones first in green.
+- Disenchant queue, gold per hour, dungeon tracker and gold ledger now use the same compact window style: item next at the bottom, rows tinted by quality, big gold numbers.
+- Calmer look: flat pill buttons with clean labels, headings centred in their bands, and a tidier Settings with tabs (one group at a time), quiet switches and a grey hint under each setting.
+- Slimmer auction house panel: your house shows as a tag in the title bar, the price helper only appears for items you put in the sell box, and the paste box folds to one line.
+- Collect all: now opens auction mail that hasn't been opened yet (Forever only shows its gold once opened), then takes it.
+- Fixes: labels no longer spill past their buttons, the home window sits above other addons' buttons, and resizing always stops when you let go of the mouse.
+
 ## Margin Tools 1.7.20
 
 - Sell your bags, the quick way: a narrow window beside the Sell tab with one gold button that never moves. "Post 20 for 22g": click, it's posted (no sell box, no confirm), the next item drops into place. Prices are looked up for the whole list in the background, so it's click, sold, click, sold.
