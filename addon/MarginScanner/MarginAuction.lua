@@ -1235,8 +1235,13 @@ function MA.redraw()
     if MarginUI then MarginUI.timed("auction house panel", MA.refresh) else MA.refresh() end
   end)
   if not ok then MA.lastError = err if MarginErrors then pcall(MarginErrors.note, err) end end
-  if MarginBuyQueue and MarginBuyQueue.refresh then pcall(MarginBuyQueue.refresh) end     -- the quick buy window
-  if MarginSellQueue and MarginSellQueue.refresh then pcall(MarginSellQueue.refresh) end   -- the quick post window
+  -- the quick buy and post windows; a failure is kept (it used to vanish, 8 Dec)
+  for _, w in ipairs({ MarginBuyQueue, MarginSellQueue }) do
+    if w and w.refresh then
+      local ok2, err2 = pcall(w.refresh)
+      if not ok2 then MA.lastError = err2 if MarginErrors then pcall(MarginErrors.note, err2) end end
+    end
+  end
 end
 
 local ev = CreateFrame("Frame")

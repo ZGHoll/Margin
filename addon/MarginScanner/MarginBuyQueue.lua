@@ -312,7 +312,11 @@ ev:SetScript("OnEvent", function(_, event, id)
     return
   end
   if event == "AUCTION_HOUSE_SHOW" then
-    if MarginAuction and MarginAuction.redraw and C_Timer and C_Timer.After then C_Timer.After(0, BQ.refresh) end
+    -- the auction house window may not be up yet on this frame (it loads on first use): try again shortly
+    local MA = MarginAuction
+    if MA and MA.redraw and C_Timer and C_Timer.After then
+      C_Timer.After(0, MA.redraw) C_Timer.After(0.5, MA.redraw)
+    end
     return
   end
   -- listings for an item on the list: what you still need will cost this much
