@@ -1,3 +1,8 @@
+## Margin Tools 1.7.19
+
+- Cultivate is now its own small addon: **Margin Tools: Cultivate** on CurseForge. Druids get the herb sparkle as before, plus herb spots on the minimap while Cultivate is ready; both clear the moment it goes on cooldown. Margin Tools on its own no longer has Cultivate settings.
+- Gold per hour: a session counted in the background, with the gold window never opened, now ends without a message. Sessions you watched end with one short line; /margin gold code gives the session code.
+
 ## Margin Tools 1.7.18
 
 - Cultivate herb sparkle: more reliable check that your druid knows Cultivate. If herbs still don't sparkle while it's ready, stand by a herb and type /margin sparkle debug, then send us a screenshot of the chat lines.
