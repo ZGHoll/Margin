@@ -158,6 +158,9 @@ local function buildStrip()
   if strip or not AuctionHouseFrame then return strip end
   local s = CreateFrame("Frame", "MarginToolsAuctionStrip", AuctionHouseFrame)
   s:SetWidth(PANEL_W)
+  -- a height from the start: the panel only sizes itself when it draws (the Auctions tab), and the Sell and Buy
+  -- windows sit at its spot; a frame with no height has no place on screen, so they vanished (8 Dec)
+  s:SetHeight(120)
   if MarginUI and MarginUI.above then MarginUI.above(s, AuctionHouseFrame) end   -- never under the auction house
   s:SetPoint("TOPLEFT", AuctionHouseFrame, "TOPRIGHT", 6, 0)   -- top edge lined up with the auction house
   if MarginUI and MarginUI.movable then MarginUI.movable(s, "auction") end   -- drag it anywhere; it remembers
