@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: NoriHasAVoice
+## Notes: Reads what the characters you pick say in chat out loud (whispers, guild, party, raid, say and more), in a voice for each one's race and gender. /nv
+## Author: Suln
+## Version: 1.6
+## SavedVariables: NoriHasAVoiceDB
+NoriHasAVoice.lua

@@ -1,0 +1,37 @@
+name: Release NoriHasAVoice
+
+# Publishes addon/NoriHasAVoice to CurseForge as the version in its .toc
+# Actions tab > "Release NoriHasAVoice" > Run workflow, "dry run" unticked to
+# upload. Needs the repository secret CURSEFORGE_API_TOKEN and project_id in addon/curseforge-nori.json.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (build and check only, upload nothing)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
+  release:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and upload
+        env:
+          CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+        run: python3 addon/release_nori.py
+      - name: Keep the zip as a download
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NoriHasAVoice
+          path: NoriHasAVoice-*.zip

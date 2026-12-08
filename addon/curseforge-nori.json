@@ -1,0 +1,7 @@
+{
+  "_about": "Settings for publishing NoriHasAVoice (addon/NoriHasAVoice) to CurseForge, used by .github/workflows/release-nori.yml. project_id: the 'Project ID' on its CurseForge page.",
+  "project_id": 1860018,
+  "game_version_name": "1.60.1",
+  "game_version_id": 0,
+  "release_type": "release"
+}
