@@ -126,7 +126,12 @@ function MC.refresh()
   else frac = job.done / job.total end
   frac = math.max(0, math.min(1, frac))
   local w = (W - 20) * frac
-  if w < 1 then win.fill:Hide() else win.fill:SetWidth(w) win.fill:Show() end
+  -- eased between its updates (5 a second), so it fills smoothly instead of in steps (9 Dec)
+  local function draw(v) if v < 1 then win.fill:Hide() else win.fill:SetWidth(v) win.fill:Show() end end
+  local was = rawget(win, "fillShown")
+  win.fillShown = w
+  if MarginUI.tween and was and w > was and not job.finished then MarginUI.tween(win.fill, was, w, 0.2, draw)
+  else if MarginUI.tween then MarginUI.tween(win.fill, w, w, 0, draw) end draw(w) end
   if job.finished then
     MarginUI.setText(win.now, job.stopped and "Stopped" or "All done")
     MarginUI.setText(win.total, job.stopped and (job.done .. " made") or "Done")

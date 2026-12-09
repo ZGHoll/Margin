@@ -551,6 +551,7 @@ local function build(o)
     local first = f.static and NEXT_H or ROW_H
     local y = 3 + (i == 1 and 0 or (first + 2 + (i - 2) * (ROW_H + 2)))
     r:SetHeight(i == 1 and first or ROW_H)
+    r.baseY = y
     if f.static then   -- top-down from the line under the info: the next item first, right below the button
       r:SetPoint("TOPLEFT", f.sep, "BOTTOMLEFT", 4, -y)
       r:SetPoint("TOPRIGHT", f.sep, "BOTTOMRIGHT", -4, -y)
@@ -638,7 +639,35 @@ end
 
 -- Rows, top-down under the button (q[1] first, outlined as NEXT; a plain list runs bottom-up); value(x) is the amount on the right, count(x) on the icon.
 -- Sets the window's height to fit. Returns how many show.
+-- The list moved up one (the item up next was posted, bought or disenchanted): the rows start where they were and
+-- slide up into place, the NEXT outline gliding up with its new item (9 Dec). 120 ms, eased; the click that caused
+-- it is already done, and the next one works at once.
+local SLIDE = 0.12
+local function slideRows(f, from)
+  local rows = f.rows
+  local function at(off)
+    for i = 1, MAX_ROWS do
+      local r = rows[i]
+      local y = (r.baseY or 0) + off
+      r:SetPoint("TOPLEFT", f.sep, "BOTTOMLEFT", 4, -y)
+      r:SetPoint("TOPRIGHT", f.sep, "BOTTOMRIGHT", -4, -y)
+    end
+  end
+  if f.SetClipsChildren then f:SetClipsChildren(true) end   -- (a row coming up from below stays inside the window)
+  MarginUI.tween(f, from, 0, SLIDE, at, function() if f.SetClipsChildren then f:SetClipsChildren(false) end end)
+end
+
 local function drawRows(f, q, count, value)
+  -- moved up one since last time: slide (only lists drawn top-down, and only when it's the same items, one on)
+  if f.static and MarginUI.tween then
+    local prev = rawget(f, "shownIds")
+    if prev and prev[1] and q[1] and q[1].id and q[1].id ~= prev[1] and q[1].id == prev[2] and (not q[2] or q[2].id == prev[3]) then
+      slideRows(f, (f.static and NEXT_H or ROW_H) + 2)
+    end
+    local ids = {}
+    for i = 1, 3 do ids[i] = q[i] and q[i].id or nil end
+    f.shownIds = ids
+  end
   -- the tab labels (Sell 5 · Buy 2 · Auctions), at most twice a second
   if rawget(f, "ahTabs") and MarginUI.ahTabsUpdate then
     local t = GetTime and GetTime() or 0
@@ -712,10 +741,29 @@ end
 local function progress(f, label, done, all)
   if rawget(f, "noProgress") then return end
   setT(f.done, label)
-  setT(f.total, coins(done) .. MarginUI.S.grey .. " of |r" .. coins(all))
   local bw = (f.bar:GetWidth() or (W - 2 * PAD))
-  local fw = math.max(0.01, all > 0 and bw * done / all or 0)
-  if math.abs((rawget(f, "fillW") or -1) - fw) > 0.25 then f.fillW = fw f.fill:SetWidth(fw) end
+  local function draw(v)   -- the total and the bar, at value v
+    setT(f.total, coins(math.floor(v + 0.5)) .. MarginUI.S.grey .. " of |r" .. coins(all))
+    local fw = math.max(0.01, all > 0 and bw * math.min(v, all) / all or 0)
+    if math.abs((rawget(f, "fillW") or -1) - fw) > 0.25 then f.fillW = fw f.fill:SetWidth(fw) end
+  end
+  -- going up (a post or purchase landed): the total counts up and the bar eases to it (9 Dec); down or the same:
+  -- at once
+  local shown = rawget(f, "doneTo")
+  if shown ~= done then
+    local from = rawget(f, "doneShown")
+    f.doneTo = done
+    if MarginUI.tween and from and done > from and f:IsShown() then
+      MarginUI.tween(f.total, from, done, 0.4, function(v) f.doneShown = v draw(v) end)
+    else
+      if MarginUI.tween then MarginUI.tween(f.total, done, done, 0, function(v) f.doneShown = v draw(v) end) end
+      f.doneShown = done
+      draw(done)
+    end
+  elseif rawget(f, "allWas") ~= all then
+    draw(rawget(f, "doneShown") or done)
+  end
+  f.allWas = all
 end
 -- The auction house window's height for Sell and Buy: room for every row it can show, and the "+N more" line.
 function SQ.tabHeight(f)

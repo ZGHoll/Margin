@@ -38,6 +38,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **No gold trim on windows** (12/08/2026): a theme-coloured edge instead (a 1 px gold line rounded away at some sizes).
 - **Slightly rounded corners** (12/05/2026): 6 px windows and tiles, 4 px buttons and chips.
 - **Theme change asks Reload now / Later** in a small window (12/05/2026), not a chat line.
+- **Motion, quick and never in the way** (12/09/2026): rows slide up when the next item goes (120 ms), totals
+  count up and bars ease, all behind Animations and sounds. The click is already done; only the drawing catches up.
 - **Mockup first** for any visual change.
 
 ## Auction house

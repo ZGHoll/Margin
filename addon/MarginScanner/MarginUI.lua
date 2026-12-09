@@ -590,6 +590,51 @@ function UI.dock()
   end
 end
 
+-- ---------------------------------------------------------------- motion (9 Dec)
+-- Small eased moves: rows sliding up, a bar filling, a total counting up. One shared OnUpdate that runs only while
+-- something is moving. Off with "Animations and sounds" (then everything lands at once). Never holds up a click:
+-- the value is already final; only what's drawn catches up.
+local tweens, twFrame = {}, CreateFrame("Frame")
+local function twStep(_, dt)
+  local any = false
+  for key, t in pairs(tweens) do
+    t.k = t.k + dt / t.dur
+    local k = t.k >= 1 and 1 or t.k
+    local e = 1 - (1 - k) * (1 - k) * (1 - k)   -- ease out: quick start, soft landing
+    pcall(t.apply, t.from + (t.to - t.from) * e)
+    if k >= 1 then tweens[key] = nil if t.done then pcall(t.done) end else any = true end
+  end
+  if not any then twFrame:SetScript("OnUpdate", nil) end
+end
+function UI.motion()
+  local d = gdb()
+  return not (d and d.fade == false)
+end
+-- key: one move per key (a new one takes over from where the old one is). apply(v) draws value v.
+function UI.tween(key, from, to, dur, apply, done)
+  local old = tweens[key]
+  if old then old.from = nil end
+  if not UI.motion() or not dur or dur <= 0 or from == to or from == nil then
+    tweens[key] = nil
+    apply(to)
+    if done then done() end
+    return
+  end
+  tweens[key] = { from = from, to = to, dur = dur, k = 0, apply = apply, done = done }
+  apply(from)
+  twFrame:SetScript("OnUpdate", twStep)
+end
+UI.tweenFrame = twFrame   -- (tests drive it frame by frame)
+-- Land every move at once (a window closing; tests).
+function UI.finishTweens()
+  for key, t in pairs(tweens) do
+    tweens[key] = nil
+    pcall(t.apply, t.to)
+    if t.done then pcall(t.done) end
+  end
+  twFrame:SetScript("OnUpdate", nil)
+end
+
 -- ---------------------------------------------------------------- fade-in
 local fading = {}
 local fader = CreateFrame("Frame")
@@ -616,6 +661,19 @@ function UI.fade(f)
     -- a tab switch (UI.showNow) or fades turned off: there at once, no blink
     if rawget(self, "noFadeOnce") or UI.instant then self.noFadeOnce = nil fading[self] = nil self:SetAlpha(1) return end
     if d and d.fade == false then self:SetAlpha(1) return end
+    -- the game's own animation system where there is one (drawn by the game, not by Margin's code each frame)
+    local ag = rawget(self, "marginFadeIn")
+    if ag == nil and self.CreateAnimationGroup then
+      local ok, g = pcall(self.CreateAnimationGroup, self)
+      local a = ok and type(g) == "table" and g.CreateAnimation and g:CreateAnimation("Alpha")
+      if type(a) == "table" and a.SetFromAlpha then
+        a:SetFromAlpha(0) a:SetToAlpha(1) a:SetDuration(FADE)
+        if a.SetSmoothing then a:SetSmoothing("OUT") end
+        ag = g
+      else ag = false end
+      self.marginFadeIn = ag
+    end
+    if ag then self:SetAlpha(1) ag:Stop() ag:Play() return end
     fading[self] = 0
     self:SetAlpha(0)
     fader:SetScript("OnUpdate", fadeStep)
