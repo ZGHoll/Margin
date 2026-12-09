@@ -1,3 +1,17 @@
+## Margin Tools 1.8.0
+
+- One auction house window with three tabs: Sell, Buy and Auctions. It opens on the one that fits, keeps one size, and the Buy tab is always there to paste a shopping list.
+- Sell: one click, one post. Every item in your bags is priced in one search when the auction house opens, the button frees up the moment the house is ready, and it warns before posting under what a vendor pays.
+- Buy: one click buys each material when the price is what the listings showed; a price that went up waits for Confirm.
+- The GOLD window: Session (gold per hour), This week (your ledger) and Runs (your dungeon runs, most gold first) are tabs of one window.
+- New: "What do you do for gold?" Pick Gather, Craft or Trade and Margin turns on just those windows (Settings > General > What you do).
+- New: Quiet mode (Settings > General): nothing opens by itself. Cooldown alerts stay on.
+- Disenchant: the button moves to the next item the moment a cast succeeds.
+- One kind of button everywhere, the Margin logo on the home screen, and smoother windows (built ahead, no blinks, nothing redrawn that didn't change).
+- Settings: fewer, clearer rows (Animations and sounds, Share with Margin, Reset positions). /margin help shows the everyday commands.
+- Dates read 12/08/2026. Esc closes the GOLD window and the sticky note.
+- Fixes: posts that the game asked to confirm no longer hang; the disenchant window stays where you drop it; panels never slip under the auction house or profession window.
+
 ## Margin Tools 1.7.22
 
 - Quick windows (Sell your bags, Buy your list, Disenchant): the button sits at the top and the list grows down below it, so the button never moves. The next item is outlined in gold and tagged NEXT, and a line at the bottom shows what right-click does.

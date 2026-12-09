@@ -1,4 +1,4 @@
-# CurseForge page: Margin Tools (for 1.7.13)
+# CurseForge page: Margin Tools (for 1.8.0)
 
 **Summary line** (the short one under the name, max 128 characters):
 
@@ -10,21 +10,23 @@
 
 Type **/margin**, or click the minimap button. Every option is a switch in **Settings** (`/margin settings`).
 
+**First time?** Margin asks what you do for gold (**Gather, Craft, Trade**, pick any) and turns on just those windows. Change it anytime in Settings. Prefer nothing popping up? **Quiet mode** keeps every window closed until you open it (cooldown alerts stay on).
+
 ## Home screen
 Everything in one place: your auction house, gold per hour, farm routes for your zone, dungeon runs, shopping list, profession cooldowns and your auctions. Pick which tiles you see.
 
-- **Today's best** at the top: the most profitable **craft, market flip, dungeon and farm route** at your auction house today, also as one line in chat when you log in.
+- **Today's best** at the top: the most profitable **craft, market flip, dungeon and farm route** at your auction house today. **Start ›** sets off the route.
 - **Search** (`/margin find`): windows, settings, routes, and items on your characters with their normal price. Typos are fine.
 - **Two themes:** Margin navy and gold, or **Graphite** black and gray (`/margin theme`).
 
 ## Disenchanting
 **The disenchant queue** (`/margin de`, or the **Disenchant** button on the home screen):
 - Every item in your bags worth disenchanting, **most valuable first**, with the total.
-- **One click or one key per item.** Set a key once; then press it to disenchant the next item, again and again.
+- **One click or one key per item.** Set a key once; then press it to disenchant the next item, again and again. The button moves to the next item the moment a cast succeeds.
 - **Better sold:** items worth more on the auction house (after its cut) or at a vendor stay out of the queue.
 - Pick the qualities to include (green and blue by default). **Skip** or **Never** any item; equipment sets are always left alone.
 - **This session:** how many you've disenchanted, what they were worth, and every dust, essence and shard you got.
-- Opens by itself after you disenchant something by hand, when there's more to do.
+- Opens by itself after a couple of disenchants by hand, when there's more to do.
 
 **Disenchant value on tooltips:** hover any green, blue or purple weapon or armour:
 
@@ -47,20 +49,22 @@ Opens by itself in any dungeon or raid:
 - **Profession cooldowns** (Mooncloth, transmutes, Salt Shaker...) for all your characters, with a toast when one is ready.
 
 ## At the auction house
-A Margin Tools panel sits beside the auction house window:
-- **Your auction house, recognised** by itself, shown as a market name like **"Horde · Gold Market"**.
-- **Shopping list:** every material with what you have and still need. **Search**, **Buy** (warns first if the price is far over normal), **Buy next**. Counts your bank and alts, and the list is shared across your account, so a **bank alt can do the buying**.
+One Margin window beside the auction house, with three tabs: **Sell · Buy · Auctions**. It opens on the one that fits and stays one size, so nothing jumps.
+- **Sell:** everything worth posting from your bags, most valuable first, priced a step under the cheapest listing (every item priced in one search when you open the auction house). **One click, one post**, and the next item slides in. **Warns before posting under what a vendor pays.** Right-click skips, Shift+right-click never sells it.
+- **Buy:** your shopping list from margintools.app. **One click buys** each material when the price is what the listings showed; a price that went up waits for **Confirm**. Paste a new list right on the tab. Counts your bank and alts, and the list is shared across your account, so a **bank alt can do the buying**.
+- **Auctions:** **your auction house, recognised** by itself (like **"Horde · Gold Market"**), the **undercut check** with **Cancel** stepping through what's been undercut, and **pricing help** when you put an item in Blizzard's sell box.
 - **Deal tags:** listings well under their normal price get a green row and a "-38%" tag.
-- **Pricing help when you sell:** the usual price and the cheapest listed now, a warning if you undercut by a lot, and **Post** from the panel.
-- **Sell your bags in a row** (reagent bag included): what's worth posting, most valuable first. **Never** hides an item for good.
-- **Undercut check** on the Auctions tab, with **Cancel** stepping through what's been undercut.
+- Set a key for **Post next** and **Buy next** in Key Bindings > Margin Tools.
 - **Normal prices on every item tooltip** (bags, loot, chat links) with how solid the price is (**Solid**, **Fair** or **Rough**), and how many you have across your characters.
 
 ## At the mailbox
 A slim bar shows what your sales brought in and what's waiting. **Collect all** takes auction mail only, about as fast as the game's Open All, and stops if your bags are full. Personal mail is left alone.
 
-## Gold per hour and your ledger
-Gather, skin, fish or farm, and a small window shows your **gold per hour** at your auction house's prices after its cut, with **smelting tips** when a bar sells for more than its ore. **Your gold ledger** shows what you made this week by source (auction sales, looted gold, vendor sales, quests) across your characters.
+## The GOLD window
+One window, three tabs:
+- **Session:** gather, skin, fish or farm, and see your **gold per hour** at your auction house's prices after its cut, with **smelting tips** when a bar sells for more than its ore.
+- **This week:** what you made this week by source (auction sales, looted gold, vendor sales, quests) across your characters.
+- **Runs:** your dungeon runs, most gold first, with your best time in each dungeon.
 
 ## Farm routes, no other addons needed
 `/margin route` gives you a herb or ore loop for your zone:
@@ -85,10 +89,10 @@ The **Riverglades, Mount Hyjal and Shen'dralas** have no farm routes yet. Margin
 | `/margin find <text>` | Search windows, settings, routes and items |
 | `/margin de` | The disenchant queue (`on / off / full` for the tooltip line) |
 | `/margin tracker` | The dungeon tracker |
-| `/margin gold` | Gold per hour window |
+| `/margin gold` | The GOLD window (Session, This week, Runs) |
 | `/margin route` | Farm route for this zone |
-| `/margin runs` | Your dungeon runs |
-| `/margin ledger` | Your gold this week, by where it came from |
+| `/margin runs` | The GOLD window on Runs |
+| `/margin ledger` | The GOLD window on This week |
 | `/margin cd` | Profession cooldowns on all your characters |
 | `/margin house` | Choose your auction house |
 | `/margin list` | Paste a shopping list from margintools.app |
