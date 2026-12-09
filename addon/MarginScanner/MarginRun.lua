@@ -36,24 +36,33 @@ end
 -- (The site splits uploaded runs the same way, by bosses.)
 local WINGS = {
   ["Dire Maul"] = {
-    { "Dire Maul: East", { "Zevrim Thornhoof", "Hydrospawn", "Lethtendris", "Alzzin the Wildshaper" }, extra = { "Pusillin", "Isalien" } },
+    { "Dire Maul: East", { "Zevrim Thornhoof", "Hydrospawn", "Lethtendris", "Alzzin the Wildshaper" }, extra = { "Pusillin", "Isalien" },
+      places = { "warpwood quarter", "shrine of eldretharr" } },
     { "Dire Maul: West", { "Tendris Warpwood", "Illyanna Ravenoak", "Magister Kalendris", "Immol'thar", "Prince Tortheldrin" },
-      extra = { "Lord Hel'nurath" } },
+      extra = { "Lord Hel'nurath" }, places = { "capital gardens", "court of the highborne", "prison of immol'thar" } },
     { "Dire Maul: North", { "Guard Mol'dar", "Stomper Kreeg", "Guard Fengus", "Guard Slip'kik", "Captain Kromcrush", "King Gordok" },
-      ends = "King Gordok", extra = { "Cho'Rush the Observer" } },   -- (a tribute run leaves the guards standing)
+      ends = "King Gordok", extra = { "Cho'Rush the Observer" },   -- (a tribute run leaves the guards standing)
+      places = { "gordok commons", "halls of destruction" } },
   },
   ["Blackrock Spire"] = {
     { "Blackrock Spire: Lower", { "Highlord Omokk", "Shadow Hunter Vosh'gajin", "War Master Voone", "Mother Smolderweb",
       "Quartermaster Zigris", "Halycon", "Overlord Wyrmthalak" }, ends = "Overlord Wyrmthalak",
-      extra = { "Gizrul the Slavener", "Urok Doomhowl", "Bannok Grimaxe", "Ghok Bashguud", "Spirestone Butcher" } },
+      extra = { "Gizrul the Slavener", "Urok Doomhowl", "Bannok Grimaxe", "Ghok Bashguud", "Spirestone Butcher" },
+      places = { "hordemar city", "tazz'alaor", "skitterweb tunnels", "mok'doom", "the storehouse", "halycon's lair",
+        "chamber of battle", "spire throne" } },
     { "Blackrock Spire: Upper", { "Pyroguard Emberseer", "Solakar Flamewreath", "Goraluk Anvilcrack", "Warchief Rend Blackhand",
-      "The Beast", "General Drakkisath" }, ends = "General Drakkisath", extra = { "Jed Runewatcher", "Gyth", "Lord Valthalak" } },
+      "The Beast", "General Drakkisath" }, ends = "General Drakkisath", extra = { "Jed Runewatcher", "Gyth", "Lord Valthalak" },
+      places = { "dragonspire hall", "hall of binding", "the rookery", "hall of blackhand", "blackrock stadium", "the furnace",
+        "drakkisath's" } },
   },
   ["Stratholme"] = {
     { "Stratholme: Live", { "The Unforgiven", "Timmy the Cruel", "Malor the Zealous", "Cannon Master Willey", "Archivist Galford",
-      "Balnazzar" }, ends = "Balnazzar", extra = { "Hearthsinger Forresten", "Skul", "Postmaster Malown" } },
+      "Balnazzar" }, ends = "Balnazzar", extra = { "Hearthsinger Forresten", "Skul", "Postmaster Malown" },
+      places = { "king's square", "market row", "crusaders' square", "festival lane", "scarlet bastion", "hall of lights",
+        "the hoard" } },
     { "Stratholme: Undead", { "Magistrate Barthilas", "Nerub'enkan", "Baroness Anastari", "Maleki the Pallid", "Ramstein the Gorger",
-      "Baron Rivendare" }, ends = "Baron Rivendare", extra = { "Stonespine", "Black Guard Swordsmith" } },
+      "Baron Rivendare" }, ends = "Baron Rivendare", extra = { "Stonespine", "Black Guard Swordsmith" },
+      places = { "elders' square", "the gauntlet", "slaughter square", "the slaughter house", "fras siabi" } },
   },
 }
 local function wingOf(r)
@@ -70,13 +79,66 @@ local function wingOf(r)
   end
   return best
 end
+-- Before a boss (8 Dec): where you're standing. A map you've had a boss kill on is remembered (d.wingMaps:
+-- inner map -> wing), so the next run there knows its wing as you walk in; else the area's name ("Warpwood
+-- Quarter" is East). Bosses killed always win over this.
+local function here()
+  local mapID = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+  local names = {}
+  if mapID and C_Map.GetMapInfo then
+    local info = C_Map.GetMapInfo(mapID)
+    if info and info.name then names[#names + 1] = info.name end
+  end
+  if GetSubZoneText then names[#names + 1] = GetSubZoneText() end
+  if GetMinimapZoneText then names[#names + 1] = GetMinimapZoneText() end
+  return mapID, names
+end
+local function wingHere(r)
+  local wings = r and r.i and WINGS[r.i]
+  if not wings then return nil end
+  local mapID, names = here()
+  local d = gdb()
+  local learned = d and type(d.wingMaps) == "table" and mapID and d.wingMaps[mapID]
+  if learned then for _, w in ipairs(wings) do if w[1] == learned then return w end end end
+  for _, name in ipairs(names) do
+    local low = type(name) == "string" and name:lower() or ""
+    if low ~= "" then
+      for _, w in ipairs(wings) do
+        for _, p in ipairs(w.places or {}) do if low:find(p, 1, true) then return w end end
+      end
+    end
+  end
+  return nil
+end
+local bossWing = wingOf
+wingOf = function(r)
+  local w = bossWing(r)
+  if w then
+    -- learn: this inner map belongs to that wing
+    local mapID = here()
+    local d = gdb()
+    local inside = IsInInstance and select(1, IsInInstance())
+    if d and mapID and inside then
+      d.wingMaps = type(d.wingMaps) == "table" and d.wingMaps or {}
+      if d.wingMaps[mapID] ~= w[1] then d.wingMaps[mapID] = w[1] end
+    end
+    return w
+  end
+  local g = wingHere(r)
+  if g and r then r.wg = g[1] end   -- (a guess: kept so the name stays after you walk on)
+  if not g and r and r.wg then
+    for _, x in ipairs(WINGS[r.i] or {}) do if x[1] == r.wg then g = x end end
+  end
+  return g
+end
 MR.wingOf = wingOf
 -- The name a run goes by: its wing once known ("Blackrock Spire: Upper"), else the instance ("Blackrock Spire").
 function MR.name(r)
   if not r then return "Dungeon" end
   if r.w then return r.w end
-  local w = wingOf(r)
-  if w then r.w = w[1] return r.w end
+  if bossWing(r) then r.w = bossWing(r)[1] return r.w end   -- a boss said so: kept
+  local w = wingOf(r)                                       -- where you are: shown, not kept yet
+  if w then return w[1] end
   return r.i or "Dungeon"
 end
 -- A dungeon with wings and no boss killed yet: the bosses (and total) aren't known until the first kill.
@@ -157,7 +219,7 @@ function MR.bosses(r)
     end
     local seen = {}
     for _, n in ipairs(w[2]) do list[#list + 1] = { name = n, killed = killed[n] or false } seen[n] = true end
-    for _, n in ipairs(r.b) do if not seen[n] then list[#list + 1] = { name = n, killed = true, extra = true } end end
+    for _, n in ipairs(r.b or {}) do if not seen[n] then list[#list + 1] = { name = n, killed = true, extra = true } end end
     r.bt = #w[2]
     return list, #w[2]
   end
@@ -555,3 +617,11 @@ function MR.command(rest)
   end
   say("the dungeon tracker " .. (on() and "opens when you enter a dungeon" or "is OFF") .. ". /margin tracker on|off")
 end
+
+-- Walking into another part of the dungeon: the wing (and its bosses) can show before the first kill.
+local zev = CreateFrame("Frame")
+for _, e in ipairs({ "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA" }) do pcall(zev.RegisterEvent, zev, e) end
+zev:SetScript("OnEvent", function()
+  local r = run()
+  if r and MR.hasWings(r) and not r.w then pcall(MR.changed) end
+end)

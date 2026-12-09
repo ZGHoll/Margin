@@ -127,4 +127,31 @@ do
   check("Dire Maul: North, cleared at King Gordok", W.title.text == "DIRE MAUL: NORTH" and d.run.clear ~= nil, W.title.text)
   check("the run's name in lists", MarginGold.runName(d.run) == "Dire Maul: North")
 end
+-- 8 Dec: the wing before any boss: by where you're standing, then by what's been learned
+do
+  d.run.outAt = 0 d.run.inAt = nil
+  GetInstanceInfo = function() return "Dire Maul", "party", 1, "Normal", 5, 0, false, 429 end
+  d.run = nil
+  GetSubZoneText = function() return "Warpwood Quarter" end
+  C_Map = C_Map or {}
+  C_Map.GetBestMapForUnit = function() return 239 end
+  C_Map.GetMapInfo = function() return { name = "Dire Maul" } end
+  fireAll("PLAYER_ENTERING_WORLD")
+  MarginRun.show(true) MarginRun.refresh()
+  check("East from the area's name, before a boss", W.title.text == "DIRE MAUL: EAST", W.title.text)
+  local _, t = MarginRun.bosses()
+  check("and East's own bosses", t == 4, t)
+  -- a boss in another wing wins (and teaches this map)
+  fireAll("BOSS_KILL", 1, "Tendris Warpwood")
+  MarginRun.refresh()
+  check("a boss wins over the area", W.title.text == "DIRE MAUL: WEST", W.title.text)
+  check("learned: this map is West", d.wingMaps and d.wingMaps[239] == "Dire Maul: West")
+  -- next time, no area name: the learned map says West
+  d.run.outAt = 0 d.run.inAt = nil
+  d.run = nil
+  GetSubZoneText = function() return "" end
+  fireAll("PLAYER_ENTERING_WORLD")
+  MarginRun.show(true) MarginRun.refresh()
+  check("learned map: West as you walk in", W.title.text == "DIRE MAUL: WEST", W.title.text)
+end
 done()
