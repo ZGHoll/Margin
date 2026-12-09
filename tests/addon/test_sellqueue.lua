@@ -139,6 +139,38 @@ end
 fireAll("AUCTION_HOUSE_CLOSED")
 check("closing resets", SQ.state().total == 0 and not W.shown)
 -- turned off: the old section comes back
+-- 8 Dec: the game asks "confirm this?" instead of posting: Margin confirms from the same click
+do
+  fireAll("AUCTION_HOUSE_CLOSED")
+  fireAll("AUCTION_HOUSE_SHOW")
+  fireAll("BAG_UPDATE_DELAYED")
+  MarginAuction.redraw()
+  local confirmed
+  local oldPost = AH.PostCommodity
+  AH.PostCommodity = function(loc, dur, qty, price) posts[#posts + 1] = { qty = qty, price = price } return true end
+  AH.ConfirmPostCommodity = function(loc, dur, qty, price) confirmed = { qty = qty, price = price } end
+  local e = SQ.queue()[1]
+  if e then MarginHouse.setLow(e.id, 15037) end
+  SQ.refresh()
+  local n = #posts
+  SQ.post()
+  check("price warning: confirmed from the click", #posts == n + 1 and confirmed ~= nil, confirmed and confirmed.price)
+  -- the house says no: the button is free again at once
+  fireAll("AUCTION_HOUSE_POST_ERROR")
+  check("post error: not stuck on Posting", SQ.state().posting == nil)
+  AH.PostCommodity = oldPost
+  -- an item that never gets an answer is looked up at most twice this visit
+  local sent = 0
+  local oldQ = AH.SendSearchQuery
+  AH.SendSearchQuery = function() sent = sent + 1 end
+  MarginHouse.seenAt = {}
+  local gt = GetTime
+  local t0 = gt()
+  for k = 1, 20 do GetTime = function() return t0 + k * 4 end SQ.tick() end
+  GetTime = gt
+  AH.SendSearchQuery = oldQ
+  check("lookups per item capped", sent <= 2 * #SQ.queue(), sent)
+end
 MarginScannerDB.gold.sellQueue = false
 fireAll("AUCTION_HOUSE_SHOW")
 MarginAuction.redraw()

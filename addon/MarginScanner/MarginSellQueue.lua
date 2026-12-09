@@ -21,7 +21,9 @@ local FIXED = 50 + 3 + 1 + 5 + 14 + 5 + 26 + PAD + 2   -- everything but the row
 local DURATION = 2          -- 24 hours (1 = 12 h, 2 = 24 h, 3 = 48 h)
 local FRESH = 120           -- a lowest listing looked up within 2 minutes counts as current
 local KNOWN = 900           -- one from the last 15 minutes is good enough to post with straight away
-local WAIT = 0.35           -- the longest the button waits for a lookup before using what's known
+local WAIT = 0.4            -- the longest the button waits on a lookup that's out for the item up now
+local TRIES = 2             -- lookups per item per visit: no answer after that, its Margin price is used
+local QUIET = 0.8           -- no background lookups this soon after a click (they'd hold the house while you post)
 local BIND = "CLICK MarginToolsPostButton:LeftButton"
 _G["BINDING_NAME_" .. BIND] = "Post next item (Sell your bags)"
 
@@ -32,6 +34,8 @@ local win
 local front                 -- item id clicked to post next
 local posting               -- { at, id, value, commodity } while a post is on its way
 local searched = {}         -- item id -> GetTime() of the last lookup Margin sent
+local tries = {}            -- item id -> lookups sent this visit
+local lastClick = 0         -- GetTime() of the last post click
 local itemPosted = {}       -- non-commodity items posted since the bags last changed (their copies come back after)
 local postedTotal = 0       -- gold posted this visit (copper)
 local cur = { id = nil, since = 0 }
@@ -114,8 +118,14 @@ local function known(id)
   local at = MH and MH.seenAt and MH.seenAt[id]
   return at and time() - at <= KNOWN
 end
--- Ready apart from the auction house's own "busy" flag: a price known or waited for, nothing on its way.
-local function priced(e) return e and not posting and (known(e.id) or (GetTime() - cur.since) >= WAIT) end
+-- Ready apart from the auction house's own "busy" flag: nothing on its way, and a price: its live one when known
+-- (looked up ahead in the background), else after at most WAIT once it's up next, Margin's price. An item that got
+-- no answer TRIES times isn't waited on at all. (8 Dec: one click, one post; it used to look some items up again
+-- and again, and each look held the button.)
+local function priced(e)
+  if not e or posting then return false end
+  return known(e.id) or (tries[e.id] or 0) >= TRIES or (GetTime() - cur.since) >= WAIT
+end
 -- The house busy for more than 2 seconds: go anyway (if it's still busy, the post comes back as an error message).
 local busySince
 local function houseFree()
@@ -149,16 +159,17 @@ local function browsing()
 end
 function SQ.prefetch(q)
   if posting or not throttleReady() or browsing() then return end
-  -- the item up now already has its price: leave the house free for your click (and for Buy your list)
-  if priced(q[1]) then return end
   if MarginBuyQueue and MarginBuyQueue.wantsHouse and MarginBuyQueue.wantsHouse() then return end
   local AH = C_AuctionHouse
   if not (AH and AH.SendSearchQuery and AH.MakeItemKey) then return end
   local now = GetTime()
-  for i = 1, #q do
+  -- while you're clicking, the house is left to your posts: only the next two may be looked up (to keep ahead)
+  local clicking = now - lastClick < QUIET
+  for i = 1, clicking and math.min(2, #q) or #q do
     local id = q[i].id
-    if not fresh(id) and (not searched[id] or now - searched[id] > 6) then
+    if not known(id) and (tries[id] or 0) < TRIES and (not searched[id] or now - searched[id] > 3) then
       searched[id] = now
+      tries[id] = (tries[id] or 0) + 1
       local sorts = { { sortOrder = (Enum and Enum.AuctionHouseSortOrder and Enum.AuctionHouseSortOrder.Price) or 0, reverseSort = false } }
       pcall(AH.SendSearchQuery, AH.MakeItemKey(id), sorts, true)
       return
@@ -789,14 +800,21 @@ function SQ.post()
   local each = SQ.priceFor(e.id)
   if not each then return false end
   local qty, isC = postCount(e, loc)
-  local ok
+  local ok, needsConfirm
+  lastClick = GetTime()
   if isC and AH.PostCommodity then
-    ok = pcall(AH.PostCommodity, loc, DURATION, qty, each)
+    ok, needsConfirm = pcall(AH.PostCommodity, loc, DURATION, qty, each)
   elseif AH.PostItem then
-    ok = pcall(AH.PostItem, loc, DURATION, qty, nil, each)
+    ok, needsConfirm = pcall(AH.PostItem, loc, DURATION, qty, nil, each)
+  end
+  -- The game can answer "confirm this?" (its price warning) instead of posting: Margin picked the price, so it
+  -- confirms from the same click. Unanswered, that post used to hang until it timed out and was tried again.
+  if ok and needsConfirm == true then
+    if isC and AH.ConfirmPostCommodity then ok = pcall(AH.ConfirmPostCommodity, loc, DURATION, qty, each)
+    elseif AH.ConfirmPostItem then ok = pcall(AH.ConfirmPostItem, loc, DURATION, qty, nil, each) end
   end
   if not ok then note = "Couldn't post that one. Right-click it to skip." SQ.refresh() return false end
-  posting = { at = GetTime(), id = e.id, value = each * qty, commodity = isC }
+  posting = { at = GetTime(), id = e.id, value = each * qty, commodity = isC, multi = (not isC) and qty > 1 }
   SQ.refresh()
   return true
 end
@@ -819,18 +837,28 @@ SQ.posted = posted
 
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "AUCTION_HOUSE_AUCTION_CREATED", "AUCTION_HOUSE_THROTTLED_SYSTEM_READY", "AUCTION_HOUSE_CLOSED", "AUCTION_HOUSE_SHOW", "BAG_UPDATE_DELAYED",
-    "UI_ERROR_MESSAGE", "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED" }) do
+    "UI_ERROR_MESSAGE", "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED", "AUCTION_HOUSE_POST_ERROR",
+    "AUCTION_MULTISELL_UPDATE", "AUCTION_MULTISELL_FAILURE" }) do
   pcall(ev.RegisterEvent, ev, e)
 end
 ev:SetScript("OnEvent", function(_, event, a1, a2)
   if event == "AUCTION_HOUSE_CLOSED" then
     posting, front, note, postedTotal = nil, nil, nil, 0
     if win then win.anchoredTo = nil end
-    searched, itemPosted = {}, {}
+    searched, itemPosted, tries = {}, {}, {}
     if win then win:Hide() end
     return
   end
-  if event == "AUCTION_HOUSE_AUCTION_CREATED" then posted() return end
+  -- posted: one auction, or the last of several copies of an item (a multisell)
+  if event == "AUCTION_HOUSE_AUCTION_CREATED" then
+    if not (posting and posting.multi) then posted() return end
+  end
+  if event == "AUCTION_MULTISELL_UPDATE" then
+    if posting and tonumber(a1) and tonumber(a2) and a1 >= a2 then posted() return end
+  end
+  if event == "AUCTION_HOUSE_POST_ERROR" or event == "AUCTION_MULTISELL_FAILURE" then
+    if posting then posting = nil note = "The auction house didn't take that one. Click to try again, or right-click to skip." end
+  end
   if event == "BAG_UPDATE_DELAYED" then
     if next(itemPosted) and not posting then itemPosted = {} end   -- the bags have caught up: copies left come back
   end
