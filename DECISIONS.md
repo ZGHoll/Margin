@@ -13,6 +13,10 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **Ask before tracking** (12/02/2026). Gold per hour starts with Start / Not now / Never, not on its own.
 - **Free, no paywall** (from the start). Margin is a passion project for the community. The addon is GPL-3.0.
 - **The ledger never leaves your PC** (12/04/2026). Gold changes per character are kept 30 days, never uploaded.
+- **Anonymous sale counts may go up with upload codes, if the player turns it on** (12/09/2026, planned for 1.9). Only
+  item, quantity, price and day from collected "Auction successful" mail: no names, no gold totals, nothing from the
+  ledger. Asked once, like gold per hour. They only correct the hourly snapshot sales counts (which stay the main
+  source), never replace them, and a few reports can't move an item's number on their own.
 
 ## Names and wording
 
