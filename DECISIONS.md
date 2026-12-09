@@ -1,0 +1,90 @@
+# Decisions
+
+What was decided and why, so it isn't undone by accident. Newest first within each part. Add to it when Zach makes a
+call that a future change could quietly reverse. (Dates are when it was decided: MM/DD/YYYY.)
+
+## Product
+
+- **One kind of player isn't the target: all of them** (12/09/2026). A first-time player, a crafter and a serious
+  flipper should all get it out of the box. Accuracy, speed and cleanliness win any tie.
+- **No nudges or pop-ups where they can be avoided** (12/2026). The "route here" zone nudge was dropped for this.
+- **Ask once, never nag** (12/08/2026). The welcome picker ("what do you do for gold") shows once to everyone; it only
+  undoes what it turned off itself, and picking nothing changes nothing.
+- **Ask before tracking** (12/02/2026). Gold per hour starts with Start / Not now / Never, not on its own.
+- **Free, no paywall** (from the start). Margin is a passion project for the community. The addon is GPL-3.0.
+- **The ledger never leaves your PC** (12/04/2026). Gold changes per character are kept 30 days, never uploaded.
+
+## Names and wording
+
+- **Auction houses are markets** (12/04/2026): Gold, Silver, Copper and Iron Market. Forever players pick a ruleset,
+  not a server, so server names and Blizzard's house numbers ("113") mean nothing to them. The realm type step and
+  server picker were retired.
+- **`/margin` only, never `/mt`** (12/03/2026). `/mt` is the game's main tank command. 1.4.1 shipped with it; 1.4.2
+  removed it.
+- **The addon is Margin Tools** (12/02/2026), file `MarginTools-<version>.zip`, CurseForge slug `margintools`. The site
+  is margintools.app (chosen over margin.gold); suln.live forwards to it.
+- **Dates as MM/DD/YYYY, worded plainly** (12/08/2026): "Last scanned 12/07/2026 · 13 nodes · 8 runs".
+- **Plain symbols only in the addon** (12/04/2026). Some characters (~, ›) are missing from the game fonts: "ABOUT"
+  and ">" were used instead.
+
+## Look
+
+- **Navy and gold, never Blizzard style; Graphite stays grey; one look in every window** (12/08/2026). Guarded by
+  `tests/addon/test_looks.lua`.
+- **Solid gold pill buttons, 20 high, everywhere** (12/08/2026). Earlier hairline buttons read as "comic-y"; the
+  pill matches the branding.
+- **Fonts: Cinzel on titles, buttons and chips; Inter for menus** (12/2026). The site keeps its glowing gradient
+  buttons (Zach likes the glow) with Cinzel labels.
+- **No gold trim on windows** (12/08/2026): a theme-coloured edge instead (a 1 px gold line rounded away at some sizes).
+- **Slightly rounded corners** (12/05/2026): 6 px windows and tiles, 4 px buttons and chips.
+- **Theme change asks Reload now / Later** in a small window (12/05/2026), not a chat line.
+- **Mockup first** for any visual change.
+
+## Auction house
+
+- **One click per purchase or post; nothing buys or posts without a click** (12/08/2026). An earlier "ask ahead"
+  idea was removed because, with one-click confirm, it could buy with no click at all.
+- **One-click buy confirms only at the price the listings showed** (12/08/2026): up to 2% over the estimate (or 5%
+  over normal with no estimate), and only with the gold for it. Dearer waits for Confirm.
+- **The vendor warning is yours to answer** (12/08/2026). Margin never answers the game's "are you sure?" for you: a
+  player's posts went up below vendor price when it did. The cut is 5%, 15% at Blackwater.
+- **One browse search per visit for Sell** (12/08/2026), not one search per item (21 items took about 8 seconds).
+- **Sell and Buy keep one height** (12/08/2026) so the button never moves as rows go.
+- **Market flips use the cheapest-20% market price as "normal"**, not the median listing (12/02/2026); deals start
+  25% below it (12/03/2026, was 40%). Doubtful flips (thin markets, 75%+ below, crates) are skipped.
+- **Cancel-and-relists aren't sales** (12/06/2026): buyers take the cheapest first, so a pricier listing that vanished
+  while a cheaper one sat was cancelled.
+
+## Routes and dungeons
+
+- **No TomTom needed** (12/03/2026): Margin draws its own arrow and map route. Node positions are recorded by default.
+- **Routes are areas, not points** (12/03/2026): stops are patches of spawn points (70 yards); a route catches up
+  forward when you gather off it, never backward.
+- **Dungeon wings count as their own dungeons** (12/08/2026): Dire Maul East/West/North, BRS Lower/Upper, Strat
+  Live/Undead. Gold per hour never mixes two wings or two resets.
+- **Soulbound and grey drops are valued at vendor price** (12/02/2026).
+- **Cultivate is its own addon** (12/07/2026), Margin Tools: Cultivate, which needs Margin Tools.
+
+## Releases and data
+
+- **Daily price-only releases go out by themselves; code releases wait for Zach** (12/2026).
+- **One price release a day, whatever starts it** (12/04/2026); a backup run at 23:41 UTC releases only if the day's
+  run didn't. GitHub's schedule once ran 13 hours late.
+- **Prices sync about 3 minutes after Blizzard's hourly update** (12/02/2026).
+- **Big batched patches suit 1.8.x / 1.9.x; much bigger changes for 1.9 and 2.0** (12/09/2026).
+- **Upload codes carry every saved spot** (12/04/2026): the hourly update uses each player's latest upload, so codes
+  with only new spots dropped older ones.
+
+## What WoW: Forever can't do (don't try again)
+
+- **A price ask from a timer can go unanswered.** Ask from a click (or right after the house's "ready" event), with a
+  2.5-second fallback to "Get price".
+- **No server names for addons.** Houses are recognised by listing fingerprints instead.
+- **Characters have a first and last name**, not classic WoW's single name. Anything that shows, matches or stores
+  character names (alts, mail senders, the ledger) must handle both.
+- **Soft-targeted nodes have no name**, only a game object id in their GUID.
+- **Auction mail shows its gold only once opened**, and comes from "Horde/Alliance Auction House" with the invoice
+  empty until then. Collect all opens unopened auction mail first.
+- **The game's clock wraps**: a cooldown started before the wrap read as about 51 days.
+- **Chat and combat-log values can be secret** (Midnight era): guard with `issecretvalue`.
+- **Item names load late**: keep ids, look names up when shown.

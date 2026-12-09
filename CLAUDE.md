@@ -101,6 +101,12 @@ Workflow and price-release problems (missed, doubled or failed runs) are fixed w
 - `/mt` as a slash command.
 - Testers' names in anything public.
 
+## Decisions
+
+Read before changing how something behaves or looks: what was decided, why, and what WoW: Forever can't do.
+
+@DECISIONS.md
+
 ## Parked (don't bring back up unless Zach does)
 
 AH reskin · "remember where I was" · route timers on an alt.
