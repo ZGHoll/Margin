@@ -1,0 +1,68 @@
+name: Weekly content data
+
+# The weekly content kit (9 Dec): the week's top crafts, flips, dungeons and routes at the Gold Market, picked with
+# the site's own rules (tools/weekly_content.js) from the newest hourly prices, saved as week.json on the
+# content-data branch. A weekly Claude task reads it from there, makes the carousel cards and writes the voiceover.
+# Reads prices only: it touches nothing on the site, the addon or the hourly update.
+on:
+  schedule:
+    - cron: '7 16 * * 1'      # Mondays, 16:07 UTC (8:07 am Pacific)
+  workflow_dispatch:
+    inputs:
+      house:
+        description: 'House id (blank: the default house, the Gold Market)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: weekly-content
+  cancel-in-progress: false
+
+jobs:
+  week:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Take the prices from the newest hourly run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          art=""
+          for rid in $(gh api "repos/${{ github.repository }}/actions/workflows/update.yml/runs?per_page=15" --jq '.workflow_runs[].id'); do
+            ok=$(gh api "repos/${{ github.repository }}/actions/runs/$rid/jobs" --jq '.jobs[] | select(.name=="build") | .conclusion')
+            [ "$ok" = "success" ] || continue
+            art=$(gh api "repos/${{ github.repository }}/actions/runs/$rid/artifacts" --jq '.artifacts[] | select(.name=="github-pages" and .expired==false) | .id' | head -1)
+            [ -n "$art" ] && { echo "Newest hourly run with prices: $rid"; break; }
+          done
+          [ -n "$art" ] || { echo "No hourly artifact found"; exit 1; }
+          mkdir -p /tmp/hourly && cd /tmp/hourly
+          gh api "repos/${{ github.repository }}/actions/artifacts/$art/zip" > a.zip
+          unzip -o -q a.zip && tar -xf artifact.tar
+          ls /tmp/hourly/*.json | head -30
+      - name: Pick the week's highlights
+        env:
+          HOUSE: ${{ github.event.inputs.house }}
+        run: |
+          case "$HOUSE" in ''|*[!0-9]*) HOUSE="";; esac   # a house id is digits only
+          node tools/weekly_content.js /tmp/hourly $HOUSE
+      - name: Save week.json to the content-data branch
+        run: |
+          set -e
+          mkdir -p /tmp/out && cp /tmp/hourly/week.json /tmp/out/week.json
+          cd /tmp/out
+          git init -q -b content-data
+          git config user.name "margin-bot"
+          git config user.email "margin-bot@users.noreply.github.com"
+          git add week.json
+          git commit -q -m "Weekly content data $(date -u +%m/%d/%Y)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" content-data
+          echo "Saved: $(cat week.json | head -c 300)"
