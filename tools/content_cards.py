@@ -197,13 +197,13 @@ def build(week, out, credit="by Suln"):
     # 3 flips
     if week.get("flips"):
         img, d = canvas("FLIPS", when)
-        d.text((LEFT, TOP + 150), "Buy under the normal price, relist at it", font=font("text", 34), fill=GREY)
+        d.text((LEFT, TOP + 150), "Buy them cheap, resell at the usual price", font=font("text", 34), fill=GREY)
         def flip(f, y):
             name, profit, below, q = (f + [0, 0, 1])[:4]
             nf = name_font(d, name, "bold", 52, NAME_W)
             d.text((LEFT + 76, y), fit(d, name, nf, NAME_W), font=nf, fill=QUALITY.get(q, TEXT))
             w = money(d, RIGHT, y + 70, f"+{coins(profit)}", 40)
-            d.text((LEFT + 76, y + 74), fit(d, f"{below}% under its normal price", font("text", 36), NAME_W - w - 20),
+            d.text((LEFT + 76, y + 74), fit(d, f"{below}% under the usual price", font("text", 36), NAME_W - w - 20),
                    font=font("text", 36), fill=GREY)
         rows(d, week["flips"][:5], TOP + 240, flip)
         files.append(save(img, out, 3))
