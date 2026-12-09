@@ -186,6 +186,17 @@ do
   check("same list again: asked first, not doubled", MS.missing(2589) == 5 and box.shown and tostring(box.err.text):find("already", 1, true) ~= nil, box.err.text)
   MS.addFromBox()   -- Add pressed: yes, add it again
   check("Add again: doubled on purpose", MS.missing(2589) == 10, MS.missing(2589))
+  -- typed by hand, one key at a time: never added half-typed ("x1" on the way to "x10")
+  MS.clear()
+  MS.open()
+  e:SetText("")
+  e.scripts.OnTextChanged(e, true)
+  local code = "MARGIN1;house=113;buy=2589x10"
+  for k = 1, #code do e:SetText(code:sub(1, k)) e.scripts.OnTextChanged(e, true) end
+  check("typed by hand: not added half-typed", MS.list() == nil and box.shown)
+  MS.addFromBox()   -- Enter / Add
+  check("typed by hand: Add adds it", MS.missing(2589) == 10, MS.missing(2589))
+  MS.clear()
   MS.open()
   e:SetText("not a list")
   e.scripts.OnTextChanged(e, true)

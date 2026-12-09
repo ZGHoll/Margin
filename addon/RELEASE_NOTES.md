@@ -1,3 +1,27 @@
+## Margin Tools 1.8.2
+
+New
+- Ready to craft: Craft all now makes as many as your materials allow in one click and opens the Time to finish timer.
+- Show on Ready to craft puts how many you can make in the game's count box.
+- Your auctions (home screen): hover it to see what's in your mailbox now, and each sale on the way by its real name, with its icon and quality colour.
+- Shopping list: paste a list and it adds itself. Pasting the same list again asks first instead of doubling it.
+- Buy: an item with nothing listed goes to the end, so the button moves on to what you can buy.
+- Profession panel: an x hides it until you open the window again.
+
+Fixed
+- Sell: Confirm post only ever confirms its own item, even after you skip it.
+- Sell: a post the auction house refuses (not enough gold for the deposit, and the like) goes back on the list.
+- Sell: the vendor warning uses Blackwater's 15% cut in Booty Bay, Gadgetzan and Everlook.
+- Buy: a purchase with no answer no longer leaves the button stuck on Buying.
+- Shopping list: a bank alt's purchase is counted once, not twice; gear opens its listings instead of buying by quantity.
+- Routes: walking back through an area you already did no longer sends you back; flying over the route or running back as a ghost doesn't count as progress.
+- Disenchant: a disenchant from your spellbook no longer skips the item up next.
+- Profession panel: "Added to your shopping list" shows at once and only on that recipe; material names that load late fill in by themselves.
+- Names that showed as "Item 12345" now show the real item name.
+
+Looks
+- One look everywhere: the Auctions tab matches Sell and Buy, the x sits in the title bar on every window, one grey and one background (Graphite too), and every button and link shares one style.
+
 ## Margin Tools 1.8.1
 
 - Dungeon wings: Dire Maul East, West and North, Blackrock Spire Lower and Upper, and Stratholme Live and Undead are tracked as their own dungeons: their own bosses, clear time, best time and gold per hour.

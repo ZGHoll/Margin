@@ -559,9 +559,13 @@ local function build()
   e:SetMaxLetters(0)
   e:SetScript("OnEscapePressed", function() f:Hide() end)
   -- pasted: a Margin list adds itself (no Add or Enter needed); anything else waits for Add
+  -- only a paste (a whole code at once), never a code typed by hand: half-typed, "x1" of "x10" is already a list
   e:SetScript("OnTextChanged", function(self, user)
     f.err:SetText("")
-    if user and not MS.askingAgain and MS.parse(self:GetText()) then MS.addFromBox() end
+    local t = self:GetText() or ""
+    local grew = #t - (MS.pasteLen or 0)
+    MS.pasteLen = #t
+    if user and grew >= 8 and not MS.askingAgain and MS.parse(t) then MS.addFromBox() end
   end)
   f.add = MA and MA.goldButton and MA.goldButton(f, "Add", function() MS.addFromBox() end) or CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
   if not (MA and MA.goldButton) then f.add:SetSize(70, 22) f.add:SetText("Add") f.add:SetScript("OnClick", function() MS.addFromBox() end) end
@@ -631,7 +635,7 @@ end
 
 function MS.open()
   box = box or build()
-  MS.askingAgain = nil
+  MS.askingAgain, MS.pasteLen = nil, 0   -- (an empty box: the next paste is all new text)
   box.edit:SetText("")
   box.err:SetText("")
   MS.updateBox()
