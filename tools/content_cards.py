@@ -81,7 +81,7 @@ def rows(d, items, y, render):
     for i, it in enumerate(items, 1):
         d.text((LEFT, y), str(i), font=font("title", 48), fill=GOLD, anchor="la")
         render(it, y)
-        y += 200
+        y += 190
         if i < len(items):
             d.line([LEFT, y - 40, RIGHT, y - 40], fill=LINE, width=2)
     return y
@@ -99,7 +99,8 @@ def build(week, out):
     # 1 cover
     img, d = canvas("MARGIN", when)
     d.text((LEFT, 640), "THIS WEEK AT THE", font=font("title", 64), fill=GOLD_HI)
-    d.text((LEFT, 730), house.upper(), font=font("title", 104), fill=GOLD)
+    hf = name_font(d, house.upper(), "title", 104, RIGHT - LEFT, 60)   # (clear of TikTok's buttons)
+    d.text((LEFT, 730), fit(d, house.upper(), hf, RIGHT - LEFT), font=hf, fill=GOLD)
     if faction:
         d.text((LEFT, 880), faction, font=font("text", 48), fill=GREY)
     d.text((LEFT, 1040), "What to craft, what to flip,", font=font("text", 50), fill=TEXT)
@@ -109,25 +110,31 @@ def build(week, out):
     # 2 crafts
     if week.get("crafts"):
         img, d = canvas("TOP CRAFTS", when)
+        d.text((LEFT, TOP + 150), "Ranked by the gold they actually sell for", font=font("text", 34), fill=GREY)
         def craft(c, y):
             name, profit, prof, skill, q = (c + [0, "", 0, 1])[:5]
             nf = name_font(d, name, "bold", 50, RIGHT - LEFT - 70)
             d.text((LEFT + 70, y), fit(d, name, nf, RIGHT - LEFT - 70), font=nf, fill=QUALITY.get(q, TEXT))
-            d.text((LEFT + 70, y + 70), f"{prof}" + (f" · skill {skill}" if skill else ""), font=font("text", 38), fill=GREY)
-            d.text((RIGHT, y + 70), f"+{coins(profit)} each", font=font("bold", 42), fill=GREEN, anchor="ra")
-        rows(d, week["crafts"][:5], TOP + 200, craft)
+            money = f"+{coins(profit)} each"
+            room = RIGHT - LEFT - 70 - d.textlength(money, font=font("bold", 42)) - 24
+            d.text((LEFT + 70, y + 70), fit(d, f"{prof}" + (f" · skill {skill}" if skill else ""), font("text", 38), room), font=font("text", 38), fill=GREY)
+            d.text((RIGHT, y + 70), money, font=font("bold", 42), fill=GREEN, anchor="ra")
+        rows(d, week["crafts"][:5], TOP + 240, craft)
         files.append(save(img, out, 2))
 
     # 3 flips
     if week.get("flips"):
         img, d = canvas("FLIPS", when)
+        d.text((LEFT, TOP + 150), "Buy under the normal price, relist at it", font=font("text", 34), fill=GREY)
         def flip(f, y):
             name, profit, below, q = (f + [0, 0, 1])[:4]
             nf = name_font(d, name, "bold", 50, RIGHT - LEFT - 70)
             d.text((LEFT + 70, y), fit(d, name, nf, RIGHT - LEFT - 70), font=nf, fill=QUALITY.get(q, TEXT))
-            d.text((LEFT + 70, y + 70), f"{below}% under its normal price", font=font("text", 38), fill=GREY)
-            d.text((RIGHT, y + 70), f"+{coins(profit)}", font=font("bold", 42), fill=GREEN, anchor="ra")
-        rows(d, week["flips"][:5], TOP + 200, flip)
+            money = f"+{coins(profit)}"
+            room = RIGHT - LEFT - 70 - d.textlength(money, font=font("bold", 42)) - 24
+            d.text((LEFT + 70, y + 70), fit(d, f"{below}% under its normal price", font("text", 38), room), font=font("text", 38), fill=GREY)
+            d.text((RIGHT, y + 70), money, font=font("bold", 42), fill=GREEN, anchor="ra")
+        rows(d, week["flips"][:5], TOP + 240, flip)
         files.append(save(img, out, 3))
 
     # 4 dungeons and routes
@@ -136,25 +143,25 @@ def build(week, out):
         y = TOP + 190
         if week.get("dungeons"):
             d.text((LEFT, y), "Dungeons, gold per hour", font=font("text", 40), fill=GREY)
-            y += 80
+            y += 70
             for dn in week["dungeons"][:3]:
                 name, gph, players, levels = (dn + [0, 0, ""])[:4]
                 d.text((LEFT, y), fit(d, name, font("bold", 48), RIGHT - LEFT - 260), font=font("bold", 48), fill=TEXT)
                 d.text((RIGHT, y), f"{coins(gph)}/hr", font=font("bold", 46), fill=GREEN, anchor="ra")
-                d.text((LEFT, y + 62), (f"Levels {levels} · " if levels else "") + (f"{players} players" if players else ""), font=font("text", 34), fill=GREY)
-                y += 140
-            y += 30
+                d.text((LEFT, y + 58), (f"Levels {levels} · " if levels else "") + (f"{players} players" if players else ""), font=font("text", 34), fill=GREY)
+                y += 120
+            y += 20
         if week.get("routes"):
             d.line([LEFT, y, RIGHT, y], fill=LINE, width=2)
-            y += 40
+            y += 30
             d.text((LEFT, y), "Farm routes, gold per hour", font=font("text", 40), fill=GREY)
-            y += 80
+            y += 70
             for r in week["routes"][:3]:
                 zone, prof, gph, skill = (r + ["", 0, 0])[:4]
                 d.text((LEFT, y), fit(d, zone, font("bold", 48), RIGHT - LEFT - 260), font=font("bold", 48), fill=TEXT)
                 d.text((RIGHT, y), f"{coins(gph)}/hr", font=font("bold", 46), fill=GREEN, anchor="ra")
-                d.text((LEFT, y + 62), prof + (f" · skill {skill}" if skill else ""), font=font("text", 34), fill=GREY)
-                y += 140
+                d.text((LEFT, y + 58), prof + (f" · skill {skill}" if skill else ""), font=font("text", 34), fill=GREY)
+                y += 120
         files.append(save(img, out, 4))
 
     # 5 where to get it
