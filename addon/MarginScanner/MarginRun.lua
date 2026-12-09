@@ -65,6 +65,21 @@ local WINGS = {
       places = { "elders' square", "the gauntlet", "slaughter square", "the slaughter house", "fras siabi" } },
   },
 }
+-- The same bosses (and rares) by creature id, which doesn't depend on the game's language or a boss's exact
+-- spelling: seeing one (target, mouseover, nameplate) says which wing you're in, before any kill.
+local WING_NPCS = {
+  ["Dire Maul: East"] = { 11490, 13280, 14327, 11492, 14354, 16097 },
+  ["Dire Maul: West"] = { 11489, 11488, 11487, 11496, 11486, 14506 },
+  ["Dire Maul: North"] = { 14326, 14322, 14321, 14323, 14325, 11501, 14324 },
+  ["Blackrock Spire: Lower"] = { 9196, 9236, 9237, 10596, 10584, 9736, 10220, 10268, 9568, 9596, 9718, 9219 },
+  ["Blackrock Spire: Upper"] = { 9816, 10264, 10899, 10429, 10339, 10430, 10363, 10509, 16042 },
+  ["Stratholme: Live"] = { 10516, 10808, 11032, 10997, 10811, 10813, 10558, 10393, 11143 },
+  ["Stratholme: Undead"] = { 10435, 10437, 10436, 10438, 10439, 10440, 10809, 11121 },
+}
+local NPC_WING = {}
+for wing, ids in pairs(WING_NPCS) do for _, id in ipairs(ids) do NPC_WING[id] = wing end end
+MR.NPC_WING = NPC_WING
+
 local function wingOf(r)
   local wings = r and r.i and WINGS[r.i]
   if not (wings and r.b and #r.b > 0) then return nil end
@@ -96,15 +111,17 @@ end
 local function wingHere(r)
   local wings = r and r.i and WINGS[r.i]
   if not wings then return nil end
+  -- a boss or rare of one wing seen alive (by creature id): the strongest sign before a kill
+  if r.wn then for _, w in ipairs(wings) do if w[1] == r.wn then r.wby = "npc" return w end end end
   local mapID, names = here()
   local d = gdb()
   local learned = d and type(d.wingMaps) == "table" and mapID and d.wingMaps[mapID]
-  if learned then for _, w in ipairs(wings) do if w[1] == learned then return w end end end
+  if learned then for _, w in ipairs(wings) do if w[1] == learned then r.wby = "map" return w end end end
   for _, name in ipairs(names) do
     local low = type(name) == "string" and name:lower() or ""
     if low ~= "" then
       for _, w in ipairs(wings) do
-        for _, p in ipairs(w.places or {}) do if low:find(p, 1, true) then return w end end
+        for _, p in ipairs(w.places or {}) do if low:find(p, 1, true) then r.wby = "place" return w end end
       end
     end
   end
@@ -136,7 +153,7 @@ MR.wingOf = wingOf
 function MR.name(r)
   if not r then return "Dungeon" end
   if r.w then return r.w end
-  if bossWing(r) then r.w = bossWing(r)[1] return r.w end   -- a boss said so: kept
+  if bossWing(r) then r.w = bossWing(r)[1] r.wby = "boss" return r.w end   -- a boss said so: kept
   local w = wingOf(r)                                       -- where you are: shown, not kept yet
   if w then return w[1] end
   return r.i or "Dungeon"
@@ -624,4 +641,44 @@ for _, e in ipairs({ "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_A
 zev:SetScript("OnEvent", function()
   local r = run()
   if r and MR.hasWings(r) and not r.w then pcall(MR.changed) end
+end)
+
+-- ---------------------------------------------------------------- what's around you (8 Dec, failsafes)
+-- A creature's GUID is "Creature-0-server-instance-zoneUID-npcID-spawnUID". The npc id tells a wing's boss or rare
+-- apart from the rest; the zoneUID is one copy of the dungeon: a different one in the same dungeon means it was
+-- reset and this is a new run (MarginGold.newCopy). Read from your target, mouseover and nameplates.
+function MR.seeUnit(unit)
+  local r = run()
+  if not (r and unit and UnitGUID) then return end
+  local ok, guid = pcall(UnitGUID, unit)
+  if not ok or type(guid) ~= "string" or (issecretvalue and issecretvalue(guid)) then return end
+  local parts = {}
+  for x in (guid .. "-"):gmatch("([^-]*)-") do parts[#parts + 1] = x end
+  local kind, inst, zone, npc = parts[1], parts[4], parts[5], parts[6]
+  if kind ~= "Creature" and kind ~= "Vehicle" then return end
+  npc, inst = tonumber(npc), tonumber(inst)
+  if inst and r.id and inst ~= r.id then return end   -- (not this dungeon's)
+  if zone and zone ~= "" then
+    if not r.zu then r.zu = zone
+    elseif r.zu == zone then r.zuNew, r.zuN = nil, nil   -- still the same copy
+    else
+      -- three different creatures in a row from another copy (not one odd read): it's a new instance
+      if r.zuNew == zone then r.zuN = (r.zuN or 1) + (guid ~= r.zuLast and 1 or 0) else r.zuNew, r.zuN = zone, 1 end
+      r.zuLast = guid
+      if r.zuN >= 3 and MarginGold and MarginGold.newCopy then MarginGold.newCopy() return end
+    end
+  end
+  local wing = npc and NPC_WING[npc]
+  if wing and r.i and wing:find(r.i, 1, true) == 1 then
+    if r.w and r.w ~= wing then return end   -- a boss already settled it (a split only follows a kill: MarginGold)
+    if r.wn ~= wing then r.wn = wing pcall(MR.changed) end
+  end
+end
+local uev = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED" }) do pcall(uev.RegisterEvent, uev, e) end
+uev:SetScript("OnEvent", function(_, event, unit)
+  local d = gdb()
+  if not (d and d.run) then return end
+  if event == "PLAYER_TARGET_CHANGED" then unit = "target" elseif event == "UPDATE_MOUSEOVER_UNIT" then unit = "mouseover" end
+  pcall(MR.seeUnit, unit)
 end)

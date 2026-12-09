@@ -1175,6 +1175,12 @@ finishRun = function(reason)
   if (r.loots or 0) == 0 or (r.secs or 0) < 60 then return end
   r.value = runValue(r)
   r.house = db.house or "avg"
+  -- the wing it was (Dire Maul East...), and how Margin knew: a boss killed, a boss seen, a learned map or the area
+  if MarginRun and MarginRun.hasWings and MarginRun.hasWings(r) then
+    local ok, n = pcall(MarginRun.name, r)
+    if ok and n and n ~= r.i then r.w = n end
+  end
+  r.zu, r.zuNew, r.zuN, r.zuLast, r.wg, r.wn = nil, nil, nil, nil, nil, nil   -- (working notes, not kept)
   table.insert(db.runs, r)
   if MarginUI and MarginUI.used then MarginUI.used("dungeon") end
   while #db.runs > RUNS_KEPT do table.remove(db.runs, 1) end
@@ -1214,10 +1220,32 @@ end
 function MT.noteBoss(name)
   local r = db and db.run
   if not (r and type(name) == "string" and name ~= "") then return end
+  if issecretvalue and issecretvalue(name) then return end
+  -- A boss from a different wing than this run's (you went on from Dire Maul East to West without leaving long
+  -- enough to end the run): the East run ends here and West starts with this boss, so neither's gold per hour
+  -- carries the other's.
+  if r.w and MarginRun and MarginRun.wingOf then
+    local probe = { i = r.i, b = { name } }
+    local ok, w = pcall(MarginRun.wingOf, probe)
+    if ok and w and w[1] ~= r.w and probe.wby == nil then
+      finishRun(" (new wing)")
+      MT.checkInstance()
+      r = db.run
+      if not r then return end
+    end
+  end
   r.b = r.b or {}
   for _, n in ipairs(r.b) do if n == name then return end end
   if #r.b < 20 then r.b[#r.b + 1] = name end
   if MarginRun then MarginRun.changed() end
+end
+
+-- A different copy of the same dungeon (it was reset, or a new group's): the run so far ends and a new one starts.
+function MT.newCopy()
+  local r = db and db.run
+  if not r then return end
+  finishRun(" (new instance)")
+  MT.checkInstance()
 end
 
 local RESET_PATTERN = MT.toPattern(INSTANCE_RESET_SUCCESS or "%s has been reset.")

@@ -154,4 +154,38 @@ do
   MarginRun.show(true) MarginRun.refresh()
   check("learned map: West as you walk in", W.title.text == "DIRE MAUL: WEST", W.title.text)
 end
+-- 8 Dec failsafes: a boss seen (by creature id) says the wing; a boss of another wing splits the run; another copy
+-- of the dungeon (reset) starts a new run
+do
+  local guids = {}
+  UnitGUID = function(u) return guids[u] end
+  local function see(npc, zone)
+    guids.target = "Creature-0-1-429-" .. (zone or "77") .. "-" .. npc .. "-" .. math.random(1, 1e6)
+    fireAll("PLAYER_TARGET_CHANGED")
+  end
+  d.run.outAt = 0 d.run.inAt = nil
+  d.run = nil
+  d.wingMaps = nil
+  GetSubZoneText = function() return "" end
+  fireAll("PLAYER_ENTERING_WORLD")
+  see(11496)   -- Immol'thar, alive
+  MarginRun.show(true) MarginRun.refresh()
+  check("a West boss seen: West, before a kill", W.title.text == "DIRE MAUL: WEST", W.title.text)
+  -- loot something, kill a West boss, then (same visit) a North boss: the West run ends, North starts
+  d.run.money = 5000 d.run.loots = 3 d.run.secs = 600
+  fireAll("BOSS_KILL", 1, "Prince Tortheldrin")
+  local before = #d.runs
+  fireAll("BOSS_KILL", 2, "King Gordok")
+  check("another wing's boss: the West run is saved", #d.runs == before + 1 and d.runs[#d.runs].w == "Dire Maul: West",
+    d.runs[#d.runs] and d.runs[#d.runs].w)
+  check("and a new North run starts with that boss", d.run and d.run.b and d.run.b[1] == "King Gordok" and MarginRun.name(d.run) == "Dire Maul: North")
+  -- a reset: creatures from another copy, three in a row
+  d.run.money = 100 d.run.loots = 1 d.run.secs = 400
+  see(14326, "77")
+  local n0 = #d.runs
+  see(14326, "88") see(14322, "88")
+  check("two odd reads: same run", #d.runs == n0)
+  see(14321, "88")
+  check("three from another copy: a new run", #d.runs == n0 + 1 and d.run and d.run.money == 0, #d.runs - n0)
+end
 done()
