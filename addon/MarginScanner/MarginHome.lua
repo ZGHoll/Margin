@@ -321,10 +321,19 @@ local function buildBest(parent)
     c.sub:SetWidth(colW - 8)
     t.cols[i] = c
   end
-  t.start = button(t.cols[4], "Start", function() end)
-  t.start:SetHeight(16)
-  -- right-hand side of the column, level with the skill line under the gold per hour: clear of the route's name
-  t.start:SetPoint("TOPRIGHT", t.cols[4], "TOPRIGHT", -6, -37)
+  -- Start: a gold link on the ROUTE label line (8 Dec), like "Ledger ›" on the Gold tile; the lines below stay clean
+  t.start = CreateFrame("Button", nil, t.cols[4])
+  t.start.label = fontString(t.start, "GameFontHighlightSmall")
+  MarginUI.buttonFont(t.start.label, 10)
+  t.start.label:SetPoint("RIGHT")
+  t.start.label:SetText("Start \226\128\186")
+  t.start.label:SetTextColor(MarginUI.rgb("gold"))
+  t.start:SetSize(50, 14)   -- (fixed: measured before the font loads it could come out too narrow)
+  t.start:SetPoint("RIGHT", t.cols[4], "TOPRIGHT", -6, -5)   -- level with "ROUTE"
+  t.start:SetScript("OnEnter", function(self) self.label:SetTextColor(MarginUI.rgb("goldHi")) end)
+  t.start:SetScript("OnLeave", function(self) self.label:SetTextColor(MarginUI.rgb("gold")) end)
+  if MarginUI.pad then MarginUI.pad(t.start, 4) end
+  if MarginUI.press then MarginUI.press(t.start, t.start.label) end
   t.start:Hide()
   -- House picker: shown in place of the columns until a house is chosen, or after "Change house".
   t.picks = {}
