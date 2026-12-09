@@ -177,6 +177,26 @@ do
   AH.SendSearchQuery = oldQ
   check("lookups per item capped", sent <= 2 * #SQ.queue(), sent)
 end
+-- 8 Dec, snappy: the house ready again counts the post as done; its late "created" isn't counted twice
+do
+  fireAll("AUCTION_HOUSE_CLOSED")
+  fireAll("AUCTION_HOUSE_SHOW")
+  fireAll("BAG_UPDATE_DELAYED")
+  MarginAuction.redraw()
+  local e = SQ.queue()[1]
+  if e then MarginHouse.setLow(e.id, 15037) end
+  SQ.refresh()
+  local gt = GetTime
+  local t0 = gt()
+  SQ.post()
+  GetTime = function() return t0 + 0.2 end
+  fireAll("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
+  check("ready again: next click free", SQ.state().posting == nil)
+  local total = SQ.state().total
+  fireAll("AUCTION_HOUSE_AUCTION_CREATED")
+  check("late created not counted twice", SQ.state().total == total, SQ.state().total)
+  GetTime = gt
+end
 MarginScannerDB.gold.sellQueue = false
 fireAll("AUCTION_HOUSE_SHOW")
 MarginAuction.redraw()

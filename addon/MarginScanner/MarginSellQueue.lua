@@ -21,7 +21,7 @@ local FIXED = 50 + 3 + 1 + 5 + 14 + 5 + 26 + PAD + 2   -- everything but the row
 local DURATION = 2          -- 24 hours (1 = 12 h, 2 = 24 h, 3 = 48 h)
 local FRESH = 120           -- a lowest listing looked up within 2 minutes counts as current
 local KNOWN = 900           -- one from the last 15 minutes is good enough to post with straight away
-local WAIT = 0.4            -- the longest the button waits on a lookup that's out for the item up now
+local WAIT = 0.25           -- the longest the button waits on a lookup that's out for the item up now
 local TRIES = 2             -- lookups per item per visit: no answer after that, its Margin price is used
 local BIND = "CLICK MarginToolsPostButton:LeftButton"
 _G["BINDING_NAME_" .. BIND] = "Post next item (Sell your bags)"
@@ -35,6 +35,7 @@ local posting               -- { at, id, value, commodity } while a post is on i
 local searched = {}         -- item id -> GetTime() of the last lookup Margin sent
 local tries = {}            -- item id -> lookups sent this visit
 local lastClick = 0         -- GetTime() of the last post click
+local early = nil           -- a post counted as done before the house said "created" ({ p, at }): its word is still due
 local itemPosted = {}       -- non-commodity items posted since the bags last changed (their copies come back after)
 local postedTotal = 0       -- gold posted this visit (copper)
 local cur = { id = nil, since = 0 }
@@ -804,6 +805,7 @@ end
 -- differs, MarginUI.setText).
 function SQ.tick()
   if posting and GetTime() - posting.at > 2.5 then posting = nil end   -- no word back: let the next click try
+  if early and GetTime() - early.at > 1.5 then early = nil end   -- its "created" isn't coming: stop waiting for it
   if not SQ.shouldShow() then if win then win:Hide() end return end
   SQ.prefetch(SQ.queue())
   SQ.refresh()
@@ -883,20 +885,36 @@ ev:SetScript("OnEvent", function(_, event, a1, a2)
   if event == "AUCTION_HOUSE_CLOSED" then
     posting, front, note, postedTotal = nil, nil, nil, 0
     if win then win.anchoredTo = nil end
-    searched, itemPosted, tries, browse = {}, {}, {}, nil
+    searched, itemPosted, tries, browse, early = {}, {}, {}, nil, nil
     if win then win:Hide() end
     return
   end
   -- posted: one auction, or the last of several copies of an item (a multisell)
   if event == "AUCTION_HOUSE_AUCTION_CREATED" then
+    if early then early = nil return end   -- the word for a post already counted
     if not (posting and posting.multi) then posted() return end
+  end
+  -- snappy (8 Dec): the house ready for the next message means it took the post; the next click needn't wait for
+  -- "created" too (if it did say no after all, its error comes back and the item returns to the list)
+  if event == "AUCTION_HOUSE_THROTTLED_SYSTEM_READY" and posting and not posting.multi and GetTime() - posting.at > 0.05 then
+    early = { p = posting, at = GetTime() }
+    posted() return
   end
   if event == "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" or event == "AUCTION_HOUSE_BROWSE_RESULTS_ADDED" then pcall(browseIn) end
   if event == "AUCTION_MULTISELL_UPDATE" then
     if posting and tonumber(a1) and tonumber(a2) and a1 >= a2 then posted() return end
   end
   if event == "AUCTION_HOUSE_POST_ERROR" or event == "AUCTION_MULTISELL_FAILURE" then
-    if posting then posting = nil note = "The auction house didn't take that one. Click to try again, or right-click to skip." end
+    if posting then posting = nil note = "The auction house didn't take that one. Click to try again, or right-click to skip."
+    elseif early and GetTime() - early.at < 3 then
+      -- a post counted early was refused after all: it goes back on the list
+      local p = early.p
+      early = nil
+      postedTotal = math.max(0, postedTotal - (p.value or 0))
+      local MA = MarginAuction
+      if MA then MA.bags.posted[p.id] = nil itemPosted[p.id] = nil MA.bagsChanged() end
+      note = "The auction house didn't take the last one: it's back on the list."
+    end
   end
   if event == "BAG_UPDATE_DELAYED" then
     if next(itemPosted) and not posting then itemPosted = {} end   -- the bags have caught up: copies left come back
