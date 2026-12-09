@@ -203,4 +203,19 @@ do
   check("not a list: waits (no error while typing)", box.shown and (box.err.text == "" or box.err.text == nil))
   MS.clear()
 end
+-- a list from the site sets your auction house when you haven't picked one (never changes one you picked)
+do
+  local d = MarginGold.db()
+  local was = d.house
+  d.house = nil
+  MS.clear()
+  MS.add("MARGIN1;house=113;buy=2589x5")
+  check("no house yet: the list's house is yours", d.house and tostring(d.house):match(":113$") ~= nil, tostring(d.house))
+  local picked = d.house
+  MS.clear()
+  MS.add("MARGIN1;house=999;buy=2589x5")
+  check("a house you picked stays", d.house == picked, tostring(d.house))
+  d.house = was
+  MS.clear()
+end
 done()

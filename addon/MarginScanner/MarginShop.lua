@@ -28,7 +28,8 @@ function MS.parse(text)
   for part in body:gmatch("[^;]+") do
     local key, val = part:match("^(%a+)=(.*)$")
     key = key and key:lower()
-    if key == "make" or key == "buy" then
+    if key == "house" then out.house = tonumber(val)   -- the site's house (used if you haven't picked one here)
+    elseif key == "make" or key == "buy" then
       for id, n in val:gmatch("(%d+)[xX](%d+)") do
         id, n = tonumber(id), tonumber(n)
         if id and n and n > 0 then out[key][#out[key] + 1] = { id, n } end
@@ -52,7 +53,18 @@ end
 -- Adds a pasted code to the list. Returns the number of materials added, or nil if the code isn't a Margin list.
 function MS.add(text)
   if MarginUI and MarginUI.used then MarginUI.used("list") end
-  return MS.addTable(MS.parse(text))
+  local p = MS.parse(text)
+  local n = MS.addTable(p)
+  -- the code says which auction house the site priced it at: with none picked here yet, that's yours now (one step
+  -- fewer for a new player). A house you picked is never changed by a list.
+  local d = db()
+  local G = MarginGold
+  if n and p.house and d and not d.house and G and G.houseChoices and G.setHouse then
+    for _, h in ipairs(G.houseChoices() or {}) do
+      if tostring(h.key):match(":(%d+)$") == tostring(p.house) then G.setHouse(h.key) break end
+    end
+  end
+  return n
 end
 
 -- Adds { make = { {id, n, name?}, ... }, buy = { {id, n}, ... } } (a pasted code, or a recipe from the profession window).
