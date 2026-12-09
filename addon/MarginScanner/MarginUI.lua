@@ -456,6 +456,17 @@ function UI.above(f, host)
   if f.HookScript then f:HookScript("OnShow", lift) end
 end
 
+-- Dates, one way everywhere (8 Dec, Zach): 12/07/2026; with a time, 12/07/2026 2:05 PM.
+function UI.dateText(t, withTime)
+  if not (t and date) then return "?" end
+  local s = date("%m/%d/%Y", t)
+  if withTime then
+    local h, m = tonumber(date("%H", t)), date("%M", t)
+    s = s .. " " .. (((h + 11) % 12) + 1) .. ":" .. m .. (h < 12 and " AM" or " PM")
+  end
+  return s
+end
+
 -- Quiet mode (Settings > General): nothing opens by itself. Cooldown alerts, the auction house window and the
 -- mailbox bar stay (they only show where you'd expect them).
 function UI.quiet() local d = gdb() return d and d.quiet == true or false end

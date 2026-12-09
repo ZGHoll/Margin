@@ -748,6 +748,7 @@ local function buildWindow()
   f:SetScript("OnShow", function() MT.update() refreshItems() end)
   f:SetScale((db and db.scale) or 1)
   f.grip = sizeGrip(f)
+  if MarginUI.escapable then MarginUI.escapable(f) end   -- Esc closes it, like every Margin window
   f:Hide()
   return f
 end
@@ -864,6 +865,8 @@ refreshItems = function()
     end
   end
   local date = MarginPrices and MarginPrices.date
+  local y, mo, dd = tostring(date or ""):match("^(%d+)-(%d+)-(%d+)")
+  if y then date = mo .. "/" .. dd .. "/" .. y end   -- 12/08/2026, as everywhere
   d.footer:SetText("Prices: " .. houseLabel() .. (date and date ~= "" and (" · " .. date) or " · vendor only"))
   MT.layout()
 end
@@ -1134,7 +1137,7 @@ function MT.command(cmd, rest)
     if #db.history == 0 then say("no finished sessions yet.") return true end
     for i = #db.history, math.max(1, #db.history - 4), -1 do
       local s = db.history[i]
-      say(string.format("%s  %s  %s/hr  %s  %s", date("%b %d %H:%M", s.start), s.zone or "?",
+      say(string.format("%s  %s  %s/hr  %s  %s", MarginUI.dateText(s.start, true), s.zone or "?",
         coins(perHour(s), true), clock(s.active), coins(totalOf(s), true)))
     end
   else
@@ -1389,7 +1392,7 @@ function MT.runsCommand(rest)
   if #db.runs == 0 then say("no finished dungeon runs yet. Runs are saved after you leave a dungeon for 10 minutes or reset it.") return end
   for i = #db.runs, math.max(1, #db.runs - 4), -1 do
     local x = db.runs[i]
-    say(string.format("%s  %s  %s  %s  %s/hr", date("%b %d %H:%M", x.start), x.i or "?", clock(x.secs),
+    say(string.format("%s  %s  %s  %s  %s/hr", MarginUI.dateText(x.start, true), x.i or "?", clock(x.secs),
       coins(x.value or 0, true), coins((x.value or 0) * 3600 / math.max(x.secs or 60, 60), true)))
   end
 end

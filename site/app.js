@@ -2140,7 +2140,7 @@
           saveObj("margin-gather-saved", savedSessions);
           render();
         });
-        addRow(st, [x.name, el("span", formatGold(x.perHour), "pos"), formatGold(x.total) + " in " + x.minutes + " min", new Date(x.at).toLocaleDateString(), rm]);
+        addRow(st, [x.name, el("span", formatGold(x.perHour), "pos"), formatGold(x.total) + " in " + x.minutes + " min", mdy(new Date(x.at)), rm]);
       });
       box.appendChild(st.wrap);
       box.appendChild(note("Saved sessions keep the prices from when you saved them, so older ones may be out of date."));
@@ -2420,9 +2420,12 @@
     return { days: sales.days, hours: hours, series: series || sales.days.map(function () { return 0; }), avg: units / watched * 24 };
   }
   function formatCount(v) { return v >= 100 ? String(Math.round(v)) : v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v > 0 ? "<1" : "0"; }
+  // Dates, one way everywhere (8 Dec): 12/07/2026
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function mdy(dt) { return pad2(dt.getMonth() + 1) + "/" + pad2(dt.getDate()) + "/" + dt.getFullYear(); }
   function shortDay(d) {
     var p = d.split("-");
-    return ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(p[1]) - 1] + " " + Number(p[2]);
+    return p[1] + "/" + p[2] + "/" + p[0];
   }
   function soldBars(sd) {
     var NS = "http://www.w3.org/2000/svg", n = Math.min(14, sd.days.length), start = sd.days.length - n;
@@ -2909,7 +2912,8 @@
     return { days: days, now: now, normal: normal, sure: sure, avgListed: avgListed };
   }
   function dayLabel(day) {
-    return new Date(day * 86400000).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    var dt = new Date(day * 86400000);
+    return pad2(dt.getUTCMonth() + 1) + "/" + pad2(dt.getUTCDate()) + "/" + dt.getUTCFullYear();
   }
   function svgEl(tag, attrs) {
     var n = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -3503,7 +3507,7 @@
       if (!pricesItem) {
         var started = new Date(idx.started * 1000);
         body.appendChild(note("Margin has price history for " + Object.keys(histNames).length.toLocaleString() +
-          " items at every auction house, recorded every hour since " + started.toLocaleDateString(undefined, { month: "short", day: "numeric" }) +
+          " items at every auction house, recorded every hour since " + mdy(started) +
           " (Gold Market has older history too). Each item keeps 30 days."));
         return;
       }
@@ -3665,7 +3669,7 @@
       var game = flips.game || {};
       if (game.items > 0) {
         vendorBox.appendChild(note("Buy the listing, then sell the item to any vendor. Vendor prices are read from the game itself for " + game.confirmed.toLocaleString() +
-          " items" + (game.scanned ? " (game scan from " + new Date(game.scanned * 1000).toLocaleDateString() + ")" : "") + "." +
+          " items" + (game.scanned ? " (game scan from " + mdy(new Date(game.scanned * 1000)) + ")" : "") + "." +
           (game.confirmed_only ? " Only items with a checked price are listed." : " Items marked \"not checked in game\" use Blizzard's web data, which is wrong for some items.") +
           (game.missing > 0 ? " " + game.missing.toLocaleString() + " items on the auction houses aren't in the game scan yet." : "")));
       } else {
@@ -3719,7 +3723,7 @@
         box2.appendChild(el("b", learning ? "Learning normal prices" : "No market flips at this house right now"));
         box2.appendChild(el("p", learning
           ? "Margin is building price history for every item at every auction house (" + st.tracked.toLocaleString() + " item prices so far). An item needs about " + (st.min_days || 2) +
-            " days of history before Margin knows its normal price, so market flips start showing up around " + readyAt.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }) + "."
+            " days of history before Margin knows its normal price, so market flips start showing up around " + readyAt.toLocaleDateString("en-US", { weekday: "long" }) + " " + mdy(readyAt) + "."
           : "Nothing at this house is " + (st.min_discount || 25) + "% or more below its normal price in the last snapshot" + (s.fMin || s.fSearch ? " with these filters" : "") +
             ". Normal prices are known for " + st.ready.toLocaleString() + " items so far."));
         marketBox.appendChild(box2);
@@ -4483,7 +4487,7 @@
     var updated = new Date(data.updated);
     var ageHours = (Date.now() - updated.getTime()) / 3600000;
     var sameDay = updated.toDateString() === new Date().toDateString();
-    $("updated").textContent = "Updated " + (sameDay ? "" : updated.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + ", ") +
+    $("updated").textContent = "Updated " + (sameDay ? "" : mdy(updated) + ", ") +
       updated.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) + " \u00b7 " + agoText(Date.now() - updated.getTime()) +
       (ageHours > 4 ? " - this data is " + Math.round(ageHours) + " hours old, so the hourly update may have stopped." : "");
     if ($("updAge")) $("updAge").textContent = "\u00b7 " + agoText(Date.now() - updated.getTime()).replace(" minutes", " min").replace(" hours", " h");

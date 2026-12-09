@@ -973,7 +973,7 @@ SlashCmdList.MARGINSCANNER = function(msg)
     if scanning then finish(" (stopped early)") else say("no scan is running.") end
   elseif cmd == "status" then
     setupDB()
-    local when = MarginScannerDB.scanned and date("%Y-%m-%d %H:%M", MarginScannerDB.scanned) or "never"
+    local when = MarginScannerDB.scanned and MarginUI.dateText(MarginScannerDB.scanned, true) or "never"
     local skills = 0
     for _ in pairs(MarginScannerDB.skills) do skills = skills + 1 end
     local des = 0

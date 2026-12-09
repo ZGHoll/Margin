@@ -144,7 +144,7 @@ function MB.command(rest)
   for _, key in ipairs(keys) do
     local e, n = d.inv[key], 0
     for _ in pairs(e.bags or {}) do n = n + 1 end
-    say(shortName(key) .. ": " .. n .. " kinds of item in the bags" .. (e.bank and " \194\183 bank seen " .. date("%d %b", e.bankAt or 0) or " \194\183 bank not seen yet"))
+    say(shortName(key) .. ": " .. n .. " kinds of item in the bags" .. (e.bank and " \194\183 bank seen " .. MarginUI.dateText(e.bankAt or 0) or " \194\183 bank not seen yet"))
   end
   say("/margin alts forget <name> \194\183 /margin alts off")
 end

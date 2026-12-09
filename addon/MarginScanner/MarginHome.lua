@@ -23,9 +23,9 @@ local frame, tiles
 local build   -- the panel (below); declared here for the search's /margin find
 
 local MONTHS = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }
-local function priceDate()   -- "2026-12-03" -> "3 Dec"
+local function priceDate()   -- "2026-12-03" -> "12/03/2026"
   local y, m, d = tostring(MarginPrices and MarginPrices.date or ""):match("^(%d+)-(%d+)-(%d+)")
-  return y and (tonumber(d) .. " " .. (MONTHS[tonumber(m)] or m)) or "?"
+  return y and (m .. "/" .. d .. "/" .. y) or "?"
 end
 
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. msg) end
@@ -635,8 +635,10 @@ end
 
 local function refreshHelp(t)
   local d, g = sdb(), gdb()
-  local scanned = d and d.scanned and date("%d %b", d.scanned) or "never"
-  setT(t.text, string.format("scan %s \194\183 %d nodes \194\183 %d runs saved", scanned, g and #g.nodes or 0, g and #g.runs or 0))
+  local scanned = d and d.scanned and ("Last scanned " .. MarginUI.dateText(d.scanned)) or "Not scanned yet"
+  local nodes, runs = g and #g.nodes or 0, g and #g.runs or 0
+  setT(t.text, string.format("%s \194\183 %d %s \194\183 %d %s", scanned, nodes, nodes == 1 and "node" or "nodes",
+    runs, runs == 1 and "run" or "runs"))
 end
 
 local function refreshCooldowns(t)
