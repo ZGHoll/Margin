@@ -55,6 +55,10 @@ local function knowsDE()
 end
 Q.knowsDE = function() return knowsDE() end
 local fighting = false   -- from PLAYER_REGEN_DISABLED (just before the lock) to PLAYER_REGEN_ENABLED
+-- Snappy (8 Dec): the cast itself says when an item is gone, so the button moves to the next one the moment a
+-- disenchant succeeds, not when the bags catch up after the loot (that was the pause between items).
+local casting = nil      -- "bag:slot" of the item being disenchanted now
+local gone = {}          -- "bag:slot" disenchanted, until the bags catch up
 local function inCombat() return fighting or (InCombatLockdown and InCombatLockdown()) end
 
 -- ---------------------------------------------------------------- the key
@@ -558,9 +562,16 @@ local function build()
   return f
 end
 
+local function dropGone(q)
+  if not next(gone) then return q end
+  local out = {}
+  for _, e in ipairs(q) do if not gone[e.bag .. ":" .. e.slot] then out[#out + 1] = e end end
+  return out
+end
 function Q.refresh()
   if not win then return end
   queue, sold = Q.scan()
+  queue = dropGone(queue)
   if Q.front then
     for i, e in ipairs(queue) do
       if e.bag .. ":" .. e.slot .. ":" .. e.id == Q.front then table.insert(queue, 1, table.remove(queue, i)) break end
@@ -589,7 +600,9 @@ function Q.refresh()
   -- the button: its text changes any time; what it casts on (Q.arm) only out of combat
   local b = win.go
   local ready = cur ~= nil and not inCombat()
-  setT(b.text, inCombat() and "Paused in combat" or (cur and ("Disenchant " .. nameOf(cur)) or "Nothing to disenchant"))
+  local busy = casting and cur and casting == (cur.bag .. ":" .. cur.slot)
+  setT(b.text, inCombat() and "Paused in combat" or busy and ("Disenchanting " .. nameOf(cur) .. "...")
+    or (cur and ("Disenchant " .. nameOf(cur)) or "Nothing to disenchant"))
   b:look(ready)
   setT(win.key, bindingText())
   win.keyBtn:SetWidth((win.key:GetStringWidth() or 100) + 2)
@@ -718,6 +731,10 @@ for _, e in ipairs({ "PLAYER_LOGIN", "BAG_UPDATE_DELAYED", "PLAYER_REGEN_DISABLE
     "UPDATE_BINDINGS" }) do
   pcall(ev.RegisterEvent, ev, e)
 end
+for _, e in ipairs({ "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_FAILED",
+    "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_STOP" }) do
+  if ev.RegisterUnitEvent then pcall(ev.RegisterUnitEvent, ev, e, "player") else pcall(ev.RegisterEvent, ev, e) end
+end
 ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
   if event == "PLAYER_LOGIN" then
     -- built now, out of combat, so a key bound to "Disenchant next item" works from the start
@@ -738,6 +755,21 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
     if win and win:IsShown() then Q.refresh() end
     return
   end
+  if event:find("^UNIT_SPELLCAST") then
+    if a1 ~= "player" or a3 ~= DE_SPELL then return end
+    local cur = queue and queue[1]
+    if event == "UNIT_SPELLCAST_START" then
+      casting = cur and (cur.bag .. ":" .. cur.slot) or nil
+    elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+      if casting then gone[casting] = true end   -- that one's gone: the button moves on now
+      casting = nil
+    elseif event ~= "UNIT_SPELLCAST_STOP" or casting then
+      if event ~= "UNIT_SPELLCAST_STOP" then casting = nil end
+    end
+    if win and win:IsShown() then Q.refresh() elseif win then Q.armHidden() end
+    return
+  end
+  if event == "BAG_UPDATE_DELAYED" then gone = {} end
   if event == "BAG_UPDATE_DELAYED" and win then
     local fn = win:IsShown() and Q.refresh or Q.armHidden
     if MarginUI.timed then MarginUI.timed("disenchant queue", fn) else fn() end
@@ -746,5 +778,5 @@ end)
 
 -- A queue for the key even when the window is closed: the key disenchants the best item in your bags.
 function Q.armHidden()
-  if win and not win:IsShown() then queue, sold = Q.scan() Q.arm() end
+  if win and not win:IsShown() then queue, sold = Q.scan() queue = dropGone(queue) Q.arm() end
 end

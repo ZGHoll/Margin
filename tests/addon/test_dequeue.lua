@@ -37,6 +37,24 @@ check("one press per item (key down)", B ~= nil)
 local DQ = MarginToolsDisenchant
 check("1.7.21: the item up next sits at the bottom with the gold edge", DQ.rows[1].entry.id == 1001 and DQ.rows[1].edge.shown and DQ.rows[2].entry.id == 1002)
 check("button names it", tostring(B.text.text):find("^Disenchant ") ~= nil, B.text.text)
+-- 8 Dec, snappy: the cast succeeding moves the button to the next item at once (before the bags catch up)
+do
+  local B = MarginToolsDEButton
+  MarginDEQueue.open()
+  local q = select(1, MarginDEQueue.scan())
+  if #q >= 2 then
+    local first = B:GetAttribute("target-slot") .. ":" .. B:GetAttribute("target-bag")
+    fireAll("UNIT_SPELLCAST_START", "player", "x", 13262)
+    check("casting: the button says so", tostring(MarginToolsDisenchant.go.text.text):find("^Disenchanting") ~= nil, MarginToolsDisenchant.go.text.text)
+    fireAll("UNIT_SPELLCAST_SUCCEEDED", "player", "x", 13262)
+    local nxt = B:GetAttribute("target-slot") .. ":" .. B:GetAttribute("target-bag")
+    check("succeeded: the next item at once", nxt ~= first, nxt)
+    fireAll("UNIT_SPELLCAST_STOP", "player", "x", 13262)
+    fireAll("BAG_UPDATE_DELAYED")   -- the bags catch up (the item is still in the test bags: it comes back)
+  else
+    check("two items to test with", false, #q)
+  end
+end
 check("worth more sold: a link above the button", tostring(DQ.info.text.text):find("1 worth more sold", 1, true) ~= nil, DQ.info.text.text)
 DQ.headerButton.scripts.OnClick(DQ.headerButton)
 check("Rules opens the details above it", MarginToolsDisenchantMore and MarginToolsDisenchantMore:IsShown())
