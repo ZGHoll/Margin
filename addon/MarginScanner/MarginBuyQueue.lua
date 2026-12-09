@@ -264,6 +264,8 @@ function BQ.refresh()
   local b = f.button
   local ready, warn = false, false
   f.info.onClick = nil
+  local hb = rawget(f, "headerButton")
+  if hb then hb:SetShown(MS and MS.list() and true or false) end   -- Clear only with a list to clear
   if not (MS and MS.list()) then
     setT(f.info.text, "Send a list from margintools.app, then paste it here.")
     setT(b.text, "Paste a shopping list")
