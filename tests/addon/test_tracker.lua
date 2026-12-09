@@ -186,6 +186,48 @@ do
   see(14326, "88") see(14322, "88")
   check("two odd reads: same run", #d.runs == n0)
   see(14321, "88")
-  check("three from another copy: a new run", #d.runs == n0 + 1 and d.run and d.run.money == 0, #d.runs - n0)
+  check("never without leaving: same run (no false split mid-run)", #d.runs == n0)
+  -- you leave and come back into a reset copy
+  IsInInstance = function() return false, "none" end
+  fireAll("ZONE_CHANGED_NEW_AREA")
+  IsInInstance = function() return true, "party" end
+  fireAll("ZONE_CHANGED_NEW_AREA")
+  see(14326, "88") see(14322, "88") see(14321, "88")
+  check("left and back, three from another copy: a new run", #d.runs == n0 + 1 and d.run and d.run.money == 0, #d.runs - n0)
+  -- left and back into the same copy: the run goes on
+  d.run.money = 50 d.run.loots = 1
+  IsInInstance = function() return false, "none" end
+  fireAll("ZONE_CHANGED_NEW_AREA")
+  IsInInstance = function() return true, "party" end
+  fireAll("ZONE_CHANGED_NEW_AREA")
+  local n1 = #d.runs
+  see(14326, "99") see(14322, "88") see(14321, "88") see(14323, "88")
+  check("same copy after a trip out: same run", #d.runs == n1 and d.run.money == 50)
+  -- a wing's boss of another wing while the tracker's name hasn't been worked out (window closed, Quiet mode)
+  d.run.outAt = 0 d.run.inAt = nil
+  d.run = nil
+  fireAll("PLAYER_ENTERING_WORLD")
+  d.run.money = 900 d.run.loots = 2 d.run.secs = 300
+  table.insert(d.run.b or {}, "x")   -- (no-op guard)
+  d.run.b = { "Zevrim Thornhoof" }   -- an East kill, name not worked out (no r.w)
+  d.run.w = nil
+  local n2 = #d.runs
+  fireAll("BOSS_KILL", 9, "Immol'thar")
+  check("split even before the name was worked out", #d.runs == n2 + 1 and d.runs[#d.runs].w == "Dire Maul: East"
+    and MarginRun.name(d.run) == "Dire Maul: West", d.runs[#d.runs] and d.runs[#d.runs].w)
+  -- a client in another language: the instance by its map id
+  local r2 = { i = "La Hache-Tripes", id = 429, b = { "King Gordok" } }
+  check("by map id, any language", MarginRun.name(r2) == "Dire Maul: North", MarginRun.name(r2))
+end
+-- a map where two wings' bosses died (one map for the whole dungeon) is never trusted
+do
+  d.wingMaps = { [500] = "Dire Maul: East" }
+  C_Map.GetBestMapForUnit = function() return 500 end
+  IsInInstance = function() return true, "party" end
+  MarginRun.wingOf({ i = "Dire Maul", id = 429, b = { "Tendris Warpwood" } })
+  check("shared map: not trusted", d.wingMaps[500] == false, tostring(d.wingMaps[500]))
+  GetSubZoneText = function() return "" end
+  local r3 = { i = "Dire Maul", id = 429 }
+  check("and no guess from it", MarginRun.name(r3) == "Dire Maul", MarginRun.name(r3))
 end
 done()

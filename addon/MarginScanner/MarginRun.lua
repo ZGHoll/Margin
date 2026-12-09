@@ -76,12 +76,19 @@ local WING_NPCS = {
   ["Stratholme: Live"] = { 10516, 10808, 11032, 10997, 10811, 10813, 10558, 10393, 11143 },
   ["Stratholme: Undead"] = { 10435, 10437, 10436, 10438, 10439, 10440, 10809, 11121 },
 }
+-- The same three by the game's instance map id, whatever language the client shows their names in.
+local WING_IDS = { [429] = "Dire Maul", [229] = "Blackrock Spire", [329] = "Stratholme" }
+local function wingsFor(r)
+  if not r then return nil end
+  return (r.i and WINGS[r.i]) or (r.id and WINGS[WING_IDS[r.id] or ""]) or nil
+end
+MR.wingsFor = wingsFor
 local NPC_WING = {}
 for wing, ids in pairs(WING_NPCS) do for _, id in ipairs(ids) do NPC_WING[id] = wing end end
 MR.NPC_WING = NPC_WING
 
 local function wingOf(r)
-  local wings = r and r.i and WINGS[r.i]
+  local wings = wingsFor(r)
   if not (wings and r.b and #r.b > 0) then return nil end
   local best, bestN
   for _, w in ipairs(wings) do
@@ -109,14 +116,16 @@ local function here()
   return mapID, names
 end
 local function wingHere(r)
-  local wings = r and r.i and WINGS[r.i]
+  local wings = wingsFor(r)
   if not wings then return nil end
   -- a boss or rare of one wing seen alive (by creature id): the strongest sign before a kill
   if r.wn then for _, w in ipairs(wings) do if w[1] == r.wn then r.wby = "npc" return w end end end
+  -- where you stand only counts inside (a run finished after you've left keeps its last guess, r.wg)
+  if not (IsInInstance and select(1, IsInInstance())) then return nil end
   local mapID, names = here()
   local d = gdb()
   local learned = d and type(d.wingMaps) == "table" and mapID and d.wingMaps[mapID]
-  if learned then for _, w in ipairs(wings) do if w[1] == learned then r.wby = "map" return w end end end
+  if type(learned) == "string" then for _, w in ipairs(wings) do if w[1] == learned then r.wby = "map" return w end end end
   for _, name in ipairs(names) do
     local low = type(name) == "string" and name:lower() or ""
     if low ~= "" then
@@ -137,14 +146,17 @@ wingOf = function(r)
     local inside = IsInInstance and select(1, IsInInstance())
     if d and mapID and inside then
       d.wingMaps = type(d.wingMaps) == "table" and d.wingMaps or {}
-      if d.wingMaps[mapID] ~= w[1] then d.wingMaps[mapID] = w[1] end
+      -- a map where bosses of two wings have died is shared (one map for the whole dungeon): never trusted again
+      local had = d.wingMaps[mapID]
+      if had == nil then d.wingMaps[mapID] = w[1]
+      elseif had ~= w[1] then d.wingMaps[mapID] = false end
     end
     return w
   end
   local g = wingHere(r)
   if g and r then r.wg = g[1] end   -- (a guess: kept so the name stays after you walk on)
   if not g and r and r.wg then
-    for _, x in ipairs(WINGS[r.i] or {}) do if x[1] == r.wg then g = x end end
+    for _, x in ipairs(wingsFor(r) or {}) do if x[1] == r.wg then g = x end end
   end
   return g
 end
@@ -159,7 +171,9 @@ function MR.name(r)
   return r.i or "Dungeon"
 end
 -- A dungeon with wings and no boss killed yet: the bosses (and total) aren't known until the first kill.
-function MR.hasWings(r) return r and r.i and WINGS[r.i] ~= nil end
+function MR.hasWings(r) return wingsFor(r) ~= nil end
+-- The wing the bosses killed say (nothing else, no side effects): MarginGold splits a run on it.
+function MR.bossWing(r) local w = bossWing(r) return w and w[1] or nil end
 
 -- The run's timer. Runs from when you enter until the last boss dies, then stops: that's your clear time, and the
 -- fastest one for each dungeon is kept (per character, by dungeon name). Time spent outside doesn't count.
@@ -660,16 +674,23 @@ function MR.seeUnit(unit)
   if inst and r.id and inst ~= r.id then return end   -- (not this dungeon's)
   if zone and zone ~= "" then
     if not r.zu then r.zu = zone
-    elseif r.zu == zone then r.zuNew, r.zuN = nil, nil   -- still the same copy
-    else
+    elseif r.zu == zone then r.zuNew, r.zuN, r.wasOut = nil, nil, nil   -- still the same copy
+    elseif r.wasOut then   -- (only after you've zoned out: you can't be in a new copy without leaving)
       -- three different creatures in a row from another copy (not one odd read): it's a new instance
       if r.zuNew == zone then r.zuN = (r.zuN or 1) + (guid ~= r.zuLast and 1 or 0) else r.zuNew, r.zuN = zone, 1 end
       r.zuLast = guid
-      if r.zuN >= 3 and MarginGold and MarginGold.newCopy then MarginGold.newCopy() return end
+      if r.zuN >= 3 and MarginGold and MarginGold.newCopy then
+        MarginGold.newCopy()
+        local r2 = run()
+        if r2 then r2.zu = zone end   -- the new run is in the copy that told us
+        return
+      end
     end
   end
   local wing = npc and NPC_WING[npc]
-  if wing and r.i and wing:find(r.i, 1, true) == 1 then
+  local mine = false
+  for _, w in ipairs(wingsFor(r) or {}) do if w[1] == wing then mine = true end end
+  if wing and mine then
     if r.w and r.w ~= wing then return end   -- a boss already settled it (a split only follows a kill: MarginGold)
     if r.wn ~= wing then r.wn = wing pcall(MR.changed) end
   end

@@ -1180,7 +1180,7 @@ finishRun = function(reason)
     local ok, n = pcall(MarginRun.name, r)
     if ok and n and n ~= r.i then r.w = n end
   end
-  r.zu, r.zuNew, r.zuN, r.zuLast, r.wg, r.wn = nil, nil, nil, nil, nil, nil   -- (working notes, not kept)
+  r.zu, r.zuNew, r.zuN, r.zuLast, r.wg, r.wn, r.wasOut = nil, nil, nil, nil, nil, nil, nil   -- (working notes)
   table.insert(db.runs, r)
   if MarginUI and MarginUI.used then MarginUI.used("dungeon") end
   while #db.runs > RUNS_KEPT do table.remove(db.runs, 1) end
@@ -1210,6 +1210,7 @@ function MT.checkInstance()
     if MarginRun then MarginRun.show() end
   elseif r then
     if MarginRun then MarginRun.hide() end
+    r.wasOut = true   -- (a different copy of the dungeon is only possible after this)
     if r.inAt then r.secs = (r.secs or 0) + (time() - r.inAt) r.inAt = nil r.outAt = time() end
     if r.outAt and time() - r.outAt > RUN_GAP then finishRun() end
   end
@@ -1224,10 +1225,10 @@ function MT.noteBoss(name)
   -- A boss from a different wing than this run's (you went on from Dire Maul East to West without leaving long
   -- enough to end the run): the East run ends here and West starts with this boss, so neither's gold per hour
   -- carries the other's.
-  if r.w and MarginRun and MarginRun.wingOf then
-    local probe = { i = r.i, b = { name } }
-    local ok, w = pcall(MarginRun.wingOf, probe)
-    if ok and w and w[1] ~= r.w and probe.wby == nil then
+  if MarginRun and MarginRun.bossWing then
+    local cur = r.w or MarginRun.bossWing(r)
+    local new = MarginRun.bossWing({ i = r.i, id = r.id, b = { name } })
+    if cur and new and new ~= cur then
       finishRun(" (new wing)")
       MT.checkInstance()
       r = db.run
