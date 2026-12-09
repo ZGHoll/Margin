@@ -39,7 +39,21 @@ check("v3 gear: three gone, three new pieces up: relisted, not sold",
       u.count_sold_v3(gear, {"x": 1, "y": 1, "z": 1}) == 0, u.count_sold_v3(gear, {"x": 1, "y": 1, "z": 1}))
 check("v3 gear: three gone, one new: two sold", u.count_sold_v3(gear, {"x": 1}) == 2, u.count_sold_v3(gear, {"x": 1}))
 check("v3 gear: gone with nothing new: all sold", u.count_sold_v3(gear, {}) == 3)
-check("v3 gear: untouched pieces aren't new", u.count_sold_v3(gear, {"a": 1, "b": 1}) == 1, u.count_sold_v3(gear, {"a": 1, "b": 1}))
+check("v3 gear: a pricier piece gone while cheaper ones sit: cancelled", u.count_sold_v3(gear, {"a": 1, "b": 1}) == 0, u.count_sold_v3(gear, {"a": 1, "b": 1}))
+check("v3 gear: the cheapest gone, pricier still up: sold", u.count_sold_v3(gear, {"b": 1, "c": 1}) == 1, u.count_sold_v3(gear, {"b": 1, "c": 1}))
+# versions (random suffixes) are separate: a cheap Monkey piece says nothing about a pricier Tiger piece
+vers = {"m": [1, "LONG", 500, "b1"], "t": [1, "LONG", 9000, "b2"]}
+check("v3 gear: another version's cheaper piece doesn't make it a cancel", u.count_sold_v3(vers, {"m": 1}) == 1)
+# with the new pieces' prices: an undercut repost cancels the sale, a pricier restock doesn't
+robe = {"r1": [1, "LONG", 60000, ""], "r2": [1, "LONG", 60000, ""]}
+undercut = {"n1": [1, "VERY_LONG", 59999, ""], "n2": [1, "VERY_LONG", 59999, ""]}
+check("v3 gear: two gone, two reposted just under: relisted, not sold",
+      u.count_sold_v3(robe, {"n1": 1, "n2": 1}, undercut) == 0, u.count_sold_v3(robe, {"n1": 1, "n2": 1}, undercut))
+restock = {"n1": [1, "VERY_LONG", 75000, ""]}
+check("v3 gear: two gone, one new well above: a restock, both sold",
+      u.count_sold_v3(robe, {"n1": 1}, restock) == 2, u.count_sold_v3(robe, {"n1": 1}, restock))
+other = {"n1": [1, "VERY_LONG", 100, "b9"]}
+check("v3 gear: a new piece of another version doesn't cancel", u.count_sold_v3(robe, {"n1": 1}, other) == 2)
 check("v3: gone with under 2 hours left ran out", u.count_sold_v3({"m": [1, "MEDIUM", 5], "s": [1, "SHORT", 5]}, {}) == 0)
 check("v3 stacks: a partial buy of a MEDIUM listing still counts", u.count_sold_v3({"m": [20, "MEDIUM", 5]}, {"m": 12}) == 8)
 check("v3 stacks: new stacks don't cancel bought ones", u.count_sold_v3({"a": [20, "LONG", 5]}, {"n": 20}) == 20,

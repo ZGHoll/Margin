@@ -1375,31 +1375,67 @@ def count_sold(before, now_qty):
 SALES3_FILE = CACHE_DIR / "sales_v3.json"   # the corrected count, kept beside the live one to compare (12/09/2026)
 
 
-def count_sold_v3(before, now_qty):
+def count_sold_v3(before, now_qty, now_full=None):
     """The corrected count, kept beside count_sold for a day to compare before the site switches (12/09/2026).
-    Two fixes on top of count_sold:
+    before: {auction id: [quantity, time left, price each, version]}, now_qty: {auction id: quantity}, now_full: the
+    current listings like before (for new listings' prices; without it, new pieces are matched by count only).
+    On top of count_sold:
     - Expired: a whole listing gone that had under 2 hours left (SHORT or MEDIUM) most likely ran out. Hourly
       snapshots see most listings in their last 2 hours, so counting MEDIUM ones as sold made expiries read as sales.
-    - Relisted gear: for gear (every listing a single piece), a piece gone in the same hour a new piece of the same
-      item went up is most likely a cancel-and-relist (undercutting), not a sale. Each new piece cancels one gone one.
-      6 robes reposted every hour read as about 140 sales a day before. A crafter who sells and restocks within the
-      hour is undercounted; a bit low beats several times too high."""
+    - Gear, cheapest first: within one version of an item (random suffixes are separate versions), buyers take the
+      cheapest. A piece gone while a cheaper one of the same version is still listed was cancelled, not bought.
+    - Gear, relisted: a piece gone in the same hour a new piece of the same version went up at about its price or
+      less (an undercut) is the seller reposting, not a sale. A new piece priced well above it is a restock after a
+      real sale, so it doesn't cancel one. 6 robes reposted every hour read as about 140 sales a day before."""
     stackable = any(v and v[0] > 1 for v in before.values()) or any(q > 1 for q in now_qty.values())
-    untouched = [v[2] for aid, v in before.items() if len(v) > 2 and v[2] and now_qty.get(aid) == v[0]] if stackable else []
-    cutoff = min(untouched) if untouched else None
-    sold, gone = 0, 0
+    if stackable:
+        untouched = [v[2] for aid, v in before.items() if len(v) > 2 and v[2] and now_qty.get(aid) == v[0]]
+        cutoff = min(untouched) if untouched else None
+        sold = 0
+        for aid, v in before.items():
+            qty, left = v[0], v[1]
+            price = v[2] if len(v) > 2 else None
+            if cutoff is not None and price and price > cutoff:
+                continue
+            if aid in now_qty:
+                sold += max(0, qty - now_qty[aid])
+            elif left not in ("SHORT", "MEDIUM"):
+                sold += qty
+        return sold
+
+    def version(v):
+        return v[3] if len(v) > 3 and v[3] else ""
+    # gear: per version, the cheapest still listed, and the pieces that went
+    still = {}
     for aid, v in before.items():
-        qty, left = v[0], v[1]
-        price = v[2] if len(v) > 2 else None
-        if cutoff is not None and price and price > cutoff:
+        if aid in now_qty and len(v) > 2 and v[2]:
+            ver = version(v)
+            still[ver] = min(still.get(ver, v[2]), v[2])
+    gone = {}   # version -> [price, ...] of pieces that may have sold
+    for aid, v in before.items():
+        if aid in now_qty or v[1] in ("SHORT", "MEDIUM"):
             continue
-        if aid in now_qty:
-            sold += max(0, qty - now_qty[aid])
-        elif left not in ("SHORT", "MEDIUM"):
-            gone += qty
-    if not stackable:
-        gone = max(0, gone - sum(1 for aid in now_qty if aid not in before))
-    return sold + gone
+        price = v[2] if len(v) > 2 else 0
+        ver = version(v)
+        if price and ver in still and price > still[ver]:
+            continue   # a cheaper one of this version is still up: cancelled
+        gone.setdefault(ver, []).append(price or 0)
+    sold = sum(len(p) for p in gone.values())
+    if now_full is None:   # no prices for the new pieces: each new one cancels one gone one
+        return max(0, sold - sum(1 for aid in now_qty if aid not in before))
+    for aid, v in now_full.items():
+        if aid in before:
+            continue
+        ver, price = version(v), (v[2] if len(v) > 2 else 0)
+        prices = gone.get(ver)
+        if not prices:
+            continue
+        # the cheapest gone piece this new one could be a repost of: at most 2% under the new price, or unknown prices
+        fits = [p for p in prices if not price or not p or p >= price * 0.98]
+        if fits:
+            prices.remove(min(fits))
+            sold -= 1
+    return max(0, sold)
 
 
 def recover_sales_history(config):
@@ -1447,7 +1483,8 @@ def track_sales(listings, item_ids, config, updated, now=None):
             item = int(row[1])
             if item in wanted and row[0]:
                 each = int(row[3] or 0) // max(int(row[2]), 1) if len(row) > 3 else 0   # row[3] is the whole listing's price
-                by_item.setdefault(str(item), {})[str(row[0])] = [int(row[2]), lefts.get(int(row[0]), ""), each]
+                by_item.setdefault(str(item), {})[str(row[0])] = [int(row[2]), lefts.get(int(row[0]), ""), each,
+                                                                  str(row[4]) if len(row) > 4 and row[4] else ""]
         cur[key] = by_item
 
     if usable:
@@ -1462,8 +1499,8 @@ def track_sales(listings, item_ids, config, updated, now=None):
         hrs[-1] = round(min(24, hrs[-1] + hours), 2)
         n = len(days)
         h3 = load_json(SALES3_FILE, None) if SALES3_FILE.exists() else None
-        if not isinstance(h3, dict) or h3.get("method") != SALES_METHOD:
-            h3 = {"method": SALES_METHOD, "houses": {}}
+        if not isinstance(h3, dict) or h3.get("method") != SALES_METHOD or h3.get("rules") != 2:
+            h3 = {"method": SALES_METHOD, "rules": 2, "houses": {}}   # rules 2: cheapest first and price-matched reposts for gear
         for key, items_now in cur.items():
             before_items = state["prev"].get(key)
             if before_items is None:
@@ -1477,7 +1514,7 @@ def track_sales(listings, item_ids, config, updated, now=None):
                     series = house.setdefault(item, [0] * n)
                     series[-1] += sold
                 try:   # the corrected count, to compare (never fails the live one)
-                    sold3 = count_sold_v3(before, now_qty)
+                    sold3 = count_sold_v3(before, now_qty, items_now.get(item) or {})
                     s3 = h3["houses"].setdefault(key, {}).get(item) or []
                     if sold3 or s3:
                         s3 = (s3 + [0] * n)[:n] if len(s3) < n else s3[-n:]
