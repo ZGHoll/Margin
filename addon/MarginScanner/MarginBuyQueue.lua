@@ -309,9 +309,10 @@ function BQ.refresh()
   for _, y in ipairs(q) do local e = est[y.id] if e then left = left + e.total end end
   UIx.drawRows(f, q, function(y) return y.need end, function(y)
     local e = est[y.id]
-    if isCommodity(y.id) == false then return "|cff9ba2b8listings|r" end
-    if none[y.id] and not e then return "|cff9ba2b8none listed|r" end
-    return e and ("~" .. coins(e.total)) or "|cff9ba2b8...|r"
+    local G = MarginUI.S.grey   -- (the theme's grey: Graphite too)
+    if isCommodity(y.id) == false then return G .. "listings|r" end
+    if none[y.id] and not e then return G .. "none listed|r" end
+    return e and ("~" .. coins(e.total)) or (G .. "...|r")
   end)
   local key = GetBindingKey and GetBindingKey(BIND)
   setT(f.left, (#q > 0 and (#q .. " left") or "") .. (key and ((#q > 0 and " \194\183 " or "") .. "key " .. key) or ""))
