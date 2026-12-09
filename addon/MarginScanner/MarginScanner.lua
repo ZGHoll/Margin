@@ -717,8 +717,13 @@ local function buildPicker()
     card:SetPoint("TOPLEFT", q, "BOTTOM", x0 + (i - 1) * (CW + GAP), -10)
     card.fill, card.edge = card:CreateTexture(nil, "BACKGROUND"), card:CreateTexture(nil, "BORDER")
     card.fill:SetAllPoints() card.edge:SetAllPoints()
-    if not (UI.roundTexture(card.fill, 6) and UI.roundTexture(card.edge, 6, nil, nil, nil, nil, true)) then
-      card.fill:SetColorTexture(1, 1, 1, 0.03) card.edge:Hide()
+    -- picked: a 2 px gold outline (a second ring inside the first), not a gold fill (that's the button's look)
+    card.edge2 = card:CreateTexture(nil, "BORDER")
+    card.edge2:SetPoint("TOPLEFT", 1, -1)
+    card.edge2:SetPoint("BOTTOMRIGHT", -1, 1)
+    if not (UI.roundTexture(card.fill, 6) and UI.roundTexture(card.edge, 6, nil, nil, nil, nil, true)
+        and UI.roundTexture(card.edge2, 6, nil, nil, nil, nil, true)) then
+      card.fill:SetColorTexture(1, 1, 1, 0.03) card.edge:Hide() card.edge2:Hide()
     end
     card.icon = card:CreateTexture(nil, "ARTWORK")
     card.icon:SetSize(28, 28)
@@ -741,11 +746,13 @@ local function buildPicker()
     function card:look()
       local on = f.picks[c[1]] and true or false
       if self.edge:IsShown() then
-        self.fill:SetVertexColor(UI.rgb(on and "goldFill" or "navy3", on and 1 or 0.6))
+        self.fill:SetVertexColor(UI.rgb("navy3", on and 0.95 or 0.6))
         self.edge:SetVertexColor(UI.rgb("gold", on and 1 or 0.35))
+        self.edge2:SetVertexColor(UI.rgb("gold", 1))
+        self.edge2:SetShown(on)
       end
-      self.title:SetTextColor(UI.rgb(on and "onGold" or "goldHi"))
-      self.desc:SetTextColor(UI.rgb(on and "onGold" or "grey"))
+      self.title:SetTextColor(UI.rgb("goldHi"))
+      if on then self.desc:SetTextColor(0.86, 0.86, 0.9) else self.desc:SetTextColor(UI.rgb("grey")) end
       self.tick:SetShown(on)
     end
     card:SetScript("OnClick", function(self) f.picks[c[1]] = not f.picks[c[1]] or nil self:look() end)
