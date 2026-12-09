@@ -230,4 +230,13 @@ do
   local r3 = { i = "Dire Maul", id = 429 }
   check("and no guess from it", MarginRun.name(r3) == "Dire Maul", MarginRun.name(r3))
 end
+-- a saved run without a boss kill isn't named from where you stand now
+do
+  GetSubZoneText = function() return "Capital Gardens" end   -- you're in West now
+  C_Map.GetBestMapForUnit = function() return 600 end
+  local old = { i = "Dire Maul", id = 429, secs = 300 }
+  check("saved run: not guessed from here", MarginRun.name(old) == "Dire Maul" and old.wg == nil, MarginRun.name(old))
+  local kept = { i = "Dire Maul", id = 429, wg = "Dire Maul: East" }
+  check("saved run: keeps its own last guess", MarginRun.name(kept) == "Dire Maul: East")
+end
 done()

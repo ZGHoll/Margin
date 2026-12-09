@@ -166,6 +166,8 @@ function MR.name(r)
   if not r then return "Dungeon" end
   if r.w then return r.w end
   if bossWing(r) then r.w = bossWing(r)[1] r.wby = "boss" return r.w end   -- a boss said so: kept
+  -- a saved run (not the one you're in): never guessed from where you stand now; its last guess, if any
+  if r ~= run() then return r.wg or r.i or "Dungeon" end
   local w = wingOf(r)                                       -- where you are: shown, not kept yet
   if w then return w[1] end
   return r.i or "Dungeon"

@@ -1,3 +1,9 @@
+## Margin Tools 1.8.1
+
+- Dungeon wings: Dire Maul East, West and North, Blackrock Spire Lower and Upper, and Stratholme Live and Undead are tracked as their own dungeons: their own bosses, clear time, best time and gold per hour.
+- The wing shows as you walk in: from the area you're in, a wing's boss seen, or what Margin learned on earlier runs. A boss kill always settles it.
+- Gold per hour stays per wing: going on to another wing starts a new run, and a reset dungeon starts a new run too.
+
 ## Margin Tools 1.8.0
 
 - One auction house window with three tabs: Sell, Buy and Auctions. It opens on the one that fits, keeps one size, and the Buy tab is always there to paste a shopping list.
