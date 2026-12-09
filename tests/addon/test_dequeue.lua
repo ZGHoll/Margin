@@ -44,13 +44,27 @@ do
   local q = select(1, MarginDEQueue.scan())
   if #q >= 2 then
     local first = B:GetAttribute("target-slot") .. ":" .. B:GetAttribute("target-bag")
+    -- a Disenchant cast from the spellbook on some other item: not ours, the button stays put
+    fireAll("UNIT_SPELLCAST_START", "player", "x", 13262)
+    fireAll("UNIT_SPELLCAST_SUCCEEDED", "player", "x", 13262)
+    check("a cast that isn't from the button: nothing marked done", B:GetAttribute("target-slot") .. ":" .. B:GetAttribute("target-bag") == first)
+    B.hooks.PreClick(B)   -- the button (or its key) pressed
     fireAll("UNIT_SPELLCAST_START", "player", "x", 13262)
     check("casting: the button says so", tostring(MarginToolsDisenchant.go.text.text):find("^Disenchanting") ~= nil, MarginToolsDisenchant.go.text.text)
     fireAll("UNIT_SPELLCAST_SUCCEEDED", "player", "x", 13262)
     local nxt = B:GetAttribute("target-slot") .. ":" .. B:GetAttribute("target-bag")
     check("succeeded: the next item at once", nxt ~= first, nxt)
     fireAll("UNIT_SPELLCAST_STOP", "player", "x", 13262)
-    fireAll("BAG_UPDATE_DELAYED")   -- the bags catch up (the item is still in the test bags: it comes back)
+    -- a bag update from other loot before the item has left: it stays done (no press lands on a used-up item)
+    fireAll("BAG_UPDATE_DELAYED")
+    check("an early bag update doesn't bring it back", B:GetAttribute("target-slot") .. ":" .. B:GetAttribute("target-bag") == nxt)
+    -- (the test bags never let it go: after 3 s it's let go anyway)
+    local gt = GetTime
+    local t0 = gt()
+    GetTime = function() return t0 + 4 end
+    fireAll("BAG_UPDATE_DELAYED")
+    GetTime = gt
+    check("still there after 3 s: back on the list", B:GetAttribute("target-slot") .. ":" .. B:GetAttribute("target-bag") == first)
   else
     check("two items to test with", false, #q)
   end

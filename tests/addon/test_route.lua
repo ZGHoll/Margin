@@ -40,7 +40,7 @@ local function yd(a, b) return math.sqrt(((a[1] - b[1]) * 4000) ^ 2 + ((a[2] - b
 local from
 for i = 1, n do if yd(pt(i), pt(i % n + 1)) > 100 and yd(pt(i % n + 1), pt((i + 1) % n + 1)) > 100 then from = i break end end
 PX, PY = pt(from)[1], pt(from)[2]
-MarginRoute.update()
+MarginRoute.stop() MarginRoute.start(r, true)   -- (starts at the nearest area: that one, reached)
 local a, b = pt(from), pt(MarginRoute.index())
 check("a leg is being timed", MarginRoute.leg() and MarginRoute.leg().from == from, MarginRoute.leg() and MarginRoute.leg().from)
 -- out sideways three times the leg's length, then in: well over twice the straight line
@@ -61,4 +61,38 @@ end
 local d0 = pt(MarginRoute.index())
 PX, PY = 0.01, 0.01 MarginRoute.update()
 check("a jump spoils the leg", MarginRoute.leg() == nil or MarginRoute.leg().spoiled, MarginRoute.leg() and tostring(MarginRoute.leg().spoiled))
+-- Triple check (8 Dec)
+do
+  PX, PY = pt(1)[1], pt(1)[2]
+  MarginRoute.start(r, true)
+  -- walk to area 3 the normal way: arrow on 4
+  for k = 1, 3 do PX, PY = pt(k)[1], pt(k)[2] MarginRoute.update() end
+  local at = MarginRoute.index()
+  check("walked areas 1 to 3: arrow on 4", at == 4, at)
+  -- walk back through area 2 (done this loop): never sent back, no loop counted
+  PX, PY = pt(2)[1], pt(2)[2] MarginRoute.update()
+  check("back through a done area: arrow stays ahead", MarginRoute.index() == 4, MarginRoute.index())
+  -- on a flight path over areas ahead: no progress
+  UnitOnTaxi = function() return true end
+  PX, PY = pt(6)[1], pt(6)[2] MarginRoute.update()
+  check("flying over an area: not counted", MarginRoute.index() == 4, MarginRoute.index())
+  UnitOnTaxi = function() return false end
+  UnitIsDeadOrGhost = function() return true end
+  PX, PY = pt(4)[1], pt(4)[2] MarginRoute.update()
+  check("a ghost at the next area: not counted", MarginRoute.index() == 4, MarginRoute.index())
+  UnitIsDeadOrGhost = function() return false end
+  MarginRoute.update()
+  check("alive again: counted", MarginRoute.index() == 5, MarginRoute.index())
+  -- past the end of the loop through an area ahead: one loop counted, arrow on the area after it
+  if n >= 6 then
+    for k = 5, n - 1 do PX, PY = pt(k)[1], pt(k)[2] MarginRoute.update() end
+    PX, PY = pt(n)[1], pt(n)[2] MarginRoute.update()
+    check("loop end: arrow back on area 1", MarginRoute.index() == 1, MarginRoute.index())
+  end
+  -- a route with one area can't start
+  local one = { id = "x-1", map = r.map, zone = "Test", prof = "Mining", pts = "50.0,50.0" }
+  MarginRoute.stop()
+  MarginRoute.start(one, true)
+  check("a one-area route doesn't start", MarginRoute.running() == nil)
+end
 done()

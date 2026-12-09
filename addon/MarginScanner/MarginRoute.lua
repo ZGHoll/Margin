@@ -59,7 +59,7 @@ local function mapSize(map)
     local _, b = C_Map.GetWorldPosFromMapPos(map, vec(1, 1))
     if a and b then size = { math.abs(a.x - b.x), math.abs(a.y - b.y) } end
   end
-  sizes[map] = size
+  if size then sizes[map] = size end   -- (a failed lookup isn't kept: it's tried again next time)
   return size
 end
 
@@ -224,19 +224,22 @@ local function catchUp()
   local here = yardsTo(idx)
   if not here or here <= ARRIVE_YARDS then return end
   local n = count()
-  -- Standing in another area of the route (gathering away from the arrow): that area counts as reached, and the
-  -- arrow moves on from there.
+  -- Standing in another area of the route ahead of the arrow (gathering away from it): that area counts as reached,
+  -- and the arrow moves on from there. Only ahead, up to half the loop: walking back through an area you already
+  -- did this loop never sends you back or counts a loop (8 Dec triple check).
   local inside, insideD = nil, ARRIVE_YARDS
-  for i = 1, n do
-    if i ~= idx and not wasRecent(i) then
+  for k = 1, math.floor(n / 2) do
+    local i = (idx - 1 + k) % n + 1
+    if not wasRecent(i) then
       local d = yardsTo(i)
       if d and d <= insideD then inside, insideD = i, d end
     end
   end
   if inside then   -- reached: point at the area after it (once per update, no chain reaction)
     noteReached(inside)
-    if inside < idx then loops = loops + 1 end
-    idx = inside % n + 1
+    local new = inside % n + 1
+    if new < idx then loops = loops + 1 end   -- went past the end of the loop
+    idx = new
     legStart(inside, idx)
     closest = nil
     if MR.retarget then MR.retarget() end
@@ -720,17 +723,23 @@ local GOLDC_HERE = MarginUI.S.goldHi   -- the arrow's "Here" text
 MarginUI.onTheme(function(S) GOLDC_HERE = S.goldHi end)   -- colour theme
 local updating = false   -- MR.update can be reached again from inside itself (advance -> update): once at a time
 local function setT(fs, t) if MarginUI then MarginUI.setText(fs, t) else fs:SetText(t) end end
+-- On a flight path or dead (a ghost running back): areas you pass over aren't gathered, so the route doesn't move on.
+local function paused()
+  return ((UnitOnTaxi and UnitOnTaxi("player")) or (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player"))) and true or false
+end
+MR.paused = paused
 local function updateBody()
   if not route then return end
   do local m, x, y = playerPos() legTrack(m, x, y) end
-  catchUp()
+  local hold = paused()
+  if hold then closest = nil else catchUp() end
   local dist, compass, rel = guidance()
   local map, px, py = playerPos()
   local n = count()
   local x, y = point(idx)
   local node = nodeName(idx)
-  if dist and dist <= ARRIVE_YARDS then MR.advance() return end
-  if dist then
+  if dist and dist <= ARRIVE_YARDS and not hold then MR.advance() return end
+  if dist and not hold then
     closest = math.min(closest or dist, dist)
     if closest <= SEEN_YARDS and dist >= closest + PASSED_YARDS then MR.advance(false, true) return end
   end
@@ -865,6 +874,10 @@ end
 MR.pointCount = pointCount
 
 function MR.start(r, quiet)
+  if not r or pointCount(r) < 2 then
+    if not quiet then say("that route has no areas to walk. Pick another (/margin route list).") end
+    return
+  end
   if MarginUI and MarginUI.used then MarginUI.used("route") end
   route = unpackRoute(r)
   ticker:Show()

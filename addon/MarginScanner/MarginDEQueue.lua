@@ -57,8 +57,9 @@ Q.knowsDE = function() return knowsDE() end
 local fighting = false   -- from PLAYER_REGEN_DISABLED (just before the lock) to PLAYER_REGEN_ENABLED
 -- Snappy (8 Dec): the cast itself says when an item is gone, so the button moves to the next one the moment a
 -- disenchant succeeds, not when the bags catch up after the loot (that was the pause between items).
-local casting = nil      -- "bag:slot" of the item being disenchanted now
-local gone = {}          -- "bag:slot" disenchanted, until the bags catch up
+local casting = nil      -- { key = "bag:slot", id } of the item being disenchanted now (from the button or its key)
+local pressed = nil      -- { key, id, at }: what the button pointed at when it was last pressed
+local gone = {}          -- "bag:slot" -> { id, at }: disenchanted, until the bags show it's gone
 local function inCombat() return fighting or (InCombatLockdown and InCombatLockdown()) end
 
 -- ---------------------------------------------------------------- the key
@@ -527,6 +528,12 @@ local function build()
   UIx.place(f)
   if MarginUI.escapable then MarginUI.escapable(f) end
   f.go = f.button
+  -- what this press disenchants: a Disenchant cast from the spellbook on some other item isn't ours to track
+  -- (8 Dec triple check: it used to mark the item up next as done)
+  f.go:HookScript("PreClick", function()
+    local c = queue[1]
+    pressed = c and { key = c.bag .. ":" .. c.slot, id = c.id, at = GetTime and GetTime() or 0 } or nil
+  end)
   f.go.text:SetPoint("LEFT", 10, 0)
   f.go.text:SetPoint("RIGHT", -10, 0)
   -- under the button: your key (click to set or change it), Skip, Never
@@ -600,7 +607,7 @@ function Q.refresh()
   -- the button: its text changes any time; what it casts on (Q.arm) only out of combat
   local b = win.go
   local ready = cur ~= nil and not inCombat()
-  local busy = casting and cur and casting == (cur.bag .. ":" .. cur.slot)
+  local busy = casting and cur and casting.key == (cur.bag .. ":" .. cur.slot)
   setT(b.text, inCombat() and "Paused in combat" or busy and ("Disenchanting " .. nameOf(cur) .. "...")
     or (cur and ("Disenchant " .. nameOf(cur)) or "Nothing to disenchant"))
   b:look(ready)
@@ -758,10 +765,13 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
   if event:find("^UNIT_SPELLCAST") then
     if a1 ~= "player" or a3 ~= DE_SPELL then return end
     local cur = queue and queue[1]
+    local t = GetTime and GetTime() or 0
     if event == "UNIT_SPELLCAST_START" then
-      casting = cur and (cur.bag .. ":" .. cur.slot) or nil
+      -- ours only when the button (or its key) was just pressed on that item
+      casting = (pressed and t - pressed.at < 1.5 and cur and pressed.key == cur.bag .. ":" .. cur.slot) and pressed or nil
+      pressed = nil
     elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
-      if casting then gone[casting] = true end   -- that one's gone: the button moves on now
+      if casting then gone[casting.key] = { id = casting.id, at = t } end   -- that one's gone: the button moves on now
       casting = nil
     elseif event ~= "UNIT_SPELLCAST_STOP" or casting then
       if event ~= "UNIT_SPELLCAST_STOP" then casting = nil end
@@ -769,7 +779,16 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
     if win and win:IsShown() then Q.refresh() elseif win then Q.armHidden() end
     return
   end
-  if event == "BAG_UPDATE_DELAYED" then gone = {} end
+  if event == "BAG_UPDATE_DELAYED" then
+    -- a disenchanted item is let go once its slot no longer holds it (or after 3 s): a bag update from other loot
+    -- in between doesn't bring it back for a moment (a press then would land on an item that's already used up)
+    local t = GetTime and GetTime() or 0
+    for k, g in pairs(gone) do
+      local b, sl = k:match("^(-?%d+):(%d+)$")
+      local id = b and slotInfo(tonumber(b), tonumber(sl))
+      if id ~= g.id or t - g.at > 3 then gone[k] = nil end
+    end
+  end
   if event == "BAG_UPDATE_DELAYED" and win then
     local fn = win:IsShown() and Q.refresh or Q.armHidden
     if MarginUI.timed then MarginUI.timed("disenchant queue", fn) else fn() end
