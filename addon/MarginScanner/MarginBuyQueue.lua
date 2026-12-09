@@ -32,6 +32,8 @@ local spent = 0             -- gold spent this visit (copper)
 local lastBought            -- the MarginShop.justBought already counted
 local note
 local lastClick = 0         -- GetTime() of the last click on the button
+local unsure = {}           -- item id -> true: a purchase of it got no answer; the next one waits for Confirm
+local BUY_WAIT = 10         -- a purchase with no word back after this long: the button is freed (see BQ.tick)
 
 -- ---------------------------------------------------------------- the list
 function BQ.queue()
@@ -164,6 +166,7 @@ function BQ.onPrice(p)
     if not (normal and normal > 0 and p.total <= normal * p.qty * 1.05) then return end
   end
   if GetMoney and p.total > (GetMoney() or 0) then return end
+  if unsure[p.id] then return end   -- the last purchase of it got no answer: you check, then Confirm
   MS.confirm()
 end
 
@@ -330,7 +333,7 @@ function BQ.refresh()
     setT(b.text, (warn and "Confirm anyway " or "Confirm ") .. plain(p.total or 0))
   elseif p and p.id == x.id and p.state == "click" then
     ready = true
-    setT(f.info.text, "No price came back. Ask again.")
+    setT(f.info.text, note or "No price came back. Ask again.")
     setT(b.text, "Get price")
   elseif p and p.id == x.id and (p.state == "asking" or p.state == "starting") then
     setT(f.info.text, "Getting the exact price...")
@@ -369,6 +372,16 @@ function BQ.tick()
     if C_AuctionHouse and C_AuctionHouse.CancelCommoditiesPurchase then pcall(C_AuctionHouse.CancelCommoditiesPurchase) end
     p.state = "click"
   end
+  -- a purchase that never got an answer: the button is freed, and the next purchase of it waits for your Confirm
+  -- (it may have gone through: check your mail first)
+  if p and p.state == "buying" then
+    p.buyAt = p.buyAt or now()
+    if now() - p.buyAt > BUY_WAIT then
+      unsure[p.id] = true
+      p.state = "click"
+      note = "No word back on that purchase. Check your mail before buying more."
+    end
+  end
   local jb = MS and MS.justBought
   if jb and jb ~= lastBought then
     lastBought = jb
@@ -385,7 +398,7 @@ local ev = CreateFrame("Frame")
 for _, e in ipairs({ "COMMODITY_SEARCH_RESULTS_UPDATED", "AUCTION_HOUSE_CLOSED", "AUCTION_HOUSE_SHOW" }) do pcall(ev.RegisterEvent, ev, e) end
 ev:SetScript("OnEvent", function(_, event, id)
   if event == "AUCTION_HOUSE_CLOSED" then
-    front, skipped, est, searched, spent, note = nil, {}, {}, {}, 0, nil
+    front, skipped, est, searched, spent, note, unsure = nil, {}, {}, {}, 0, nil, {}
     pasteHidden = false   -- back next visit
     lastBought = MarginShop and MarginShop.justBought
     if win then win:Hide() win.anchoredTo = nil end

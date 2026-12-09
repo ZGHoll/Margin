@@ -35,7 +35,9 @@ local posting               -- { at, id, value, commodity } while a post is on i
 local searched = {}         -- item id -> GetTime() of the last lookup Margin sent
 local tries = {}            -- item id -> lookups sent this visit
 local lastClick = 0         -- GetTime() of the last post click
-local early = nil           -- a post counted as done before the house said "created" ({ p, at }): its word is still due
+local owed = {}             -- posts counted as done before the house said "created" ({ p, at }, oldest first)
+local browse = nil          -- the one browse search for this visit (SQ.browseAll): { ids, at, done }
+local refused, auctionError   -- (below: a post refused after all; an auction house error message)
 local okBelow = {}          -- item id -> true: you clicked "Post anyway" for an item a vendor pays more for
 local askConfirm = nil      -- the game asked "are you sure?" about a post: { loc, qty, each, isC, id }, until you click
 
@@ -141,6 +143,7 @@ end
 -- and again, and each look held the button.)
 local function priced(e)
   if not e or posting then return false end
+  if not known(e.id) and browse and not browse.done and browse.ids[e.id] and GetTime() - browse.at < 3 then return false end
   return known(e.id) or (tries[e.id] or 0) >= TRIES or (GetTime() - cur.since) >= WAIT
 end
 -- The house busy for more than 2 seconds: go anyway (if it's still busy, the post comes back as an error message).
@@ -179,7 +182,6 @@ end
 -- took about 8 seconds that way, and every search kept the house busy, so the button waited. Items that come back
 -- with nothing listed are known too ("None listed"); only an item whose lowest listing is your own still needs its
 -- own look, and only when it's up next.
-local browse = nil   -- { ids = { [id] = true }, at = GetTime(), done = bool } for this visit
 function SQ.browseAll(q)
   if browse or posting or not throttleReady() or browsing() then return end
   local AH = C_AuctionHouse
@@ -762,6 +764,7 @@ function SQ.refresh()
   place(f)
   local e = q[1]
   if (e and e.id) ~= cur.id then cur.id, cur.since, note = e and e.id, GetTime(), nil end
+  if askConfirm and not (e and e.id == askConfirm.id) then askConfirm = nil end   -- skipped or swapped: not that one
 
   -- rows
   local left = 0
@@ -831,7 +834,7 @@ end
 -- differs, MarginUI.setText).
 function SQ.tick()
   if posting and GetTime() - posting.at > 2.5 then posting = nil end   -- no word back: let the next click try
-  if early and GetTime() - early.at > 1.5 then early = nil end   -- its "created" isn't coming: stop waiting for it
+  while owed[1] and GetTime() - owed[1].at > 3 do table.remove(owed, 1) end   -- its "created" isn't coming
   if not SQ.shouldShow() then if win then win:Hide() end return end
   SQ.prefetch(SQ.queue())
   SQ.refresh()
@@ -844,6 +847,18 @@ function SQ.post()
   if askConfirm then
     local c = askConfirm
     askConfirm = nil
+    -- still the item up next, still in that slot (a bag moved since would post something else at its price)
+    local e0 = SQ.queue()[1]
+    local here
+    if C_Item and C_Item.GetItemID and c.loc and not (C_Item.DoesItemExist and not C_Item.DoesItemExist(c.loc)) then
+      local okI, v = pcall(C_Item.GetItemID, c.loc)
+      if okI and type(v) == "number" then here = v end
+    end
+    if not (e0 and e0.id == c.id) or (here and here ~= c.id) then
+      if MarginAuction then MarginAuction.bagsChanged() end
+      SQ.refresh()
+      return false
+    end
     local ok
     if c.isC and AH.ConfirmPostCommodity then ok = pcall(AH.ConfirmPostCommodity, c.loc, DURATION, c.qty, c.each)
     elseif AH.ConfirmPostItem then ok = pcall(AH.ConfirmPostItem, c.loc, DURATION, c.qty, nil, c.each) end
@@ -926,6 +941,35 @@ local function posted()
 end
 SQ.posted = posted
 
+-- A post counted early (on the house's "ready") that's refused after all: it goes back on the list. The house
+-- answers posts in order, so a refusal is for the oldest one still without its "created". Bags are the truth either
+-- way: an item that did go is no longer in them, so it can't come back by mistake.
+refused = function(why)
+  local o = table.remove(owed, 1)
+  if not (o and GetTime() - o.at < 3) then return false end
+  local p = o.p
+  postedTotal = math.max(0, postedTotal - (p.value or 0))
+  local MA = MarginAuction
+  if MA then MA.bags.posted[p.id] = nil itemPosted[p.id] = nil MA.bagsChanged() end
+  note = (why and (why .. " ") or "") .. "The last one didn't post: it's back on the list."
+  return true
+end
+-- Is this error message one of the auction house's? (Its own strings, in your language; English words as a fallback.)
+local AH_ERRORS = { "ERR_AUCTION_DATABASE_ERROR", "ERR_AUCTION_HOUSE_DISABLED", "ERR_AUCTION_BAG", "ERR_AUCTION_BOUND_ITEM",
+  "ERR_AUCTION_CONJURED_ITEM", "ERR_AUCTION_ENOUGH_ITEMS", "ERR_AUCTION_LIMITED_DURATION_ITEM", "ERR_AUCTION_QUEST_ITEM",
+  "ERR_AUCTION_REPAIR_ITEM", "ERR_AUCTION_USED_CHARGES", "ERR_AUCTION_WRAPPED_ITEM", "ERR_AUCTION_MIN_BID",
+  "ERR_NOT_ENOUGH_MONEY", "ERR_ITEM_NOT_FOUND", "ERR_ITEM_LOCKED", "ERR_AUCTION_HIGHER_BID" }
+auctionError = function(msg)
+  if type(msg) ~= "string" or msg == "" then return false end
+  for _, k in ipairs(AH_ERRORS) do
+    local v = rawget(_G, k)
+    if type(v) == "string" and v ~= "" and (msg == v or msg:find(v, 1, true)) then return true end
+  end
+  local m = msg:lower()
+  return (m:find("auction") or m:find("enough money") or m:find("deposit")) and true or false
+end
+SQ.auctionError = auctionError
+
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "AUCTION_HOUSE_AUCTION_CREATED", "AUCTION_HOUSE_THROTTLED_SYSTEM_READY", "AUCTION_HOUSE_CLOSED", "AUCTION_HOUSE_SHOW", "BAG_UPDATE_DELAYED",
     "UI_ERROR_MESSAGE", "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED", "AUCTION_HOUSE_POST_ERROR",
@@ -937,19 +981,19 @@ ev:SetScript("OnEvent", function(_, event, a1, a2)
   if event == "AUCTION_HOUSE_CLOSED" then
     posting, front, note, postedTotal = nil, nil, nil, 0
     if win then win.anchoredTo = nil end
-    searched, itemPosted, tries, browse, early, okBelow, askConfirm = {}, {}, {}, nil, nil, {}, nil
+    searched, itemPosted, tries, browse, owed, okBelow, askConfirm = {}, {}, {}, nil, {}, {}, nil
     if win then win:Hide() end
     return
   end
   -- posted: one auction, or the last of several copies of an item (a multisell)
   if event == "AUCTION_HOUSE_AUCTION_CREATED" then
-    if early then early = nil return end   -- the word for a post already counted
+    if owed[1] then table.remove(owed, 1) return end   -- the word for a post already counted (the oldest)
     if not (posting and posting.multi) then posted() return end
   end
   -- snappy (8 Dec): the house ready for the next message means it took the post; the next click needn't wait for
   -- "created" too (if it did say no after all, its error comes back and the item returns to the list)
   if event == "AUCTION_HOUSE_THROTTLED_SYSTEM_READY" and posting and not posting.multi and GetTime() - posting.at > 0.05 then
-    early = { p = posting, at = GetTime() }
+    owed[#owed + 1] = { p = posting, at = GetTime() }
     posted() return
   end
   if event == "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" or event == "AUCTION_HOUSE_BROWSE_RESULTS_ADDED" then pcall(browseIn) end
@@ -957,24 +1001,20 @@ ev:SetScript("OnEvent", function(_, event, a1, a2)
     if posting and tonumber(a1) and tonumber(a2) and a1 >= a2 then posted() return end
   end
   if event == "AUCTION_HOUSE_POST_ERROR" or event == "AUCTION_MULTISELL_FAILURE" then
-    if posting then posting = nil note = "The auction house didn't take that one. Click to try again, or right-click to skip."
-    elseif early and GetTime() - early.at < 3 then
-      -- a post counted early was refused after all: it goes back on the list
-      local p = early.p
-      early = nil
-      postedTotal = math.max(0, postedTotal - (p.value or 0))
-      local MA = MarginAuction
-      if MA then MA.bags.posted[p.id] = nil itemPosted[p.id] = nil MA.bagsChanged() end
-      note = "The auction house didn't take the last one: it's back on the list."
-    end
+    -- the oldest post without an answer: one counted early, else the one on its way
+    if not refused() and posting then posting = nil note = "The auction house didn't take that one. Click to try again, or right-click to skip." end
   end
   if event == "BAG_UPDATE_DELAYED" then
     if next(itemPosted) and not posting then itemPosted = {} end   -- the bags have caught up: copies left come back
   end
   if event == "UI_ERROR_MESSAGE" then
-    if not posting then return end
-    posting = nil
-    note = tostring(a2 or a1 or "The auction house said no.")
+    -- only the auction house's own errors (out of gold, can't be auctioned...): a spell or "you're moving" message
+    -- isn't about the post
+    if not auctionError(a2 or a1) then return end
+    if not refused(tostring(a2 or a1)) then
+      if not posting then return end
+      posting = nil note = tostring(a2 or a1)
+    end
   end
   if win and win:IsShown() then SQ.refresh() end
 end)

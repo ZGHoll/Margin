@@ -220,6 +220,103 @@ do
   check("late created not counted twice", SQ.state().total == total, SQ.state().total)
   GetTime = gt
 end
+-- Triple check (8 Dec): a Confirm post is for its own item only
+do
+  fireAll("AUCTION_HOUSE_CLOSED") fireAll("AUCTION_HOUSE_SHOW") fireAll("BAG_UPDATE_DELAYED")
+  MarginAuction.redraw()
+  local confirmed
+  local oldPost = AH.PostCommodity
+  AH.PostCommodity = function() posts[#posts + 1] = {} return true end
+  AH.ConfirmPostCommodity = function(loc, dur, qty, price) confirmed = price end
+  for _, x in ipairs(SQ.queue()) do MarginHouse.setLow(x.id, 15037) end
+  SQ.refresh()
+  local first = SQ.queue()[1]
+  SQ.post()
+  check("confirm: asked", W.button.text.text == "Confirm post", W.button.text.text)
+  W.rows[1].scripts.OnClick(W.rows[1], "RightButton")   -- skip that item
+  check("skipped: no Confirm post for the next item", W.button.text.text ~= "Confirm post" and SQ.queue()[1].id ~= first.id, W.button.text.text)
+  SQ.post()   -- (posts the next item, which asks again)
+  check("the skipped item is never confirmed", confirmed == nil)
+  -- the slot now holds another item: the yes posts nothing
+  local nxt = SQ.queue()[1]
+  local oldID = C_Item.GetItemID
+  C_Item.GetItemID = function() return 99999 end
+  SQ.post()
+  check("slot changed: the yes posts nothing", confirmed == nil)
+  C_Item.GetItemID = oldID
+  AH.PostCommodity = oldPost
+end
+-- two posts counted early, their "created" in any order: nothing counted twice or dropped; a refusal goes back
+do
+  fireAll("AUCTION_HOUSE_CLOSED") fireAll("AUCTION_HOUSE_SHOW") fireAll("BAG_UPDATE_DELAYED")
+  MarginAuction.redraw()
+  for _, x in ipairs(SQ.queue()) do MarginHouse.setLow(x.id, 15037) end
+  SQ.refresh()
+  local gt = GetTime
+  local t0 = gt()
+  local q0 = SQ.queue()
+  SQ.post()
+  GetTime = function() return t0 + 0.2 end
+  fireAll("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
+  local t1 = SQ.state().total
+  SQ.refresh()
+  SQ.post()
+  GetTime = function() return t0 + 0.4 end
+  fireAll("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
+  local t2 = SQ.state().total
+  check("two posts counted early", t2 > t1 and t1 > 0)
+  fireAll("AUCTION_HOUSE_AUCTION_CREATED")
+  fireAll("AUCTION_HOUSE_AUCTION_CREATED")
+  check("both late created: not counted again", SQ.state().total == t2, SQ.state().total)
+  -- a third, refused by an auction house error message: back on the list, total back down
+  SQ.refresh()
+  if SQ.queue()[1] then
+    SQ.post()
+    GetTime = function() return t0 + 0.6 end
+    fireAll("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
+    local t3 = SQ.state().total
+    fireAll("UI_ERROR_MESSAGE", 1, "You don't have enough money for the deposit.")
+    check("refused by message: total back down", SQ.state().total < t3, SQ.state().total)
+    -- an error that isn't the auction house's changes nothing
+    local t4 = SQ.state().total
+    fireAll("UI_ERROR_MESSAGE", 1, "You are moving.")
+    check("unrelated error: ignored", SQ.state().total == t4 and SQ.state().note ~= "You are moving.")
+  end
+  GetTime = gt
+end
+-- while the one browse search is out, the items in it wait for it (not posted at Margin's price a moment early)
+do
+  fireAll("AUCTION_HOUSE_CLOSED") fireAll("AUCTION_HOUSE_SHOW") fireAll("BAG_UPDATE_DELAYED")
+  MarginAuction.redraw()
+  MarginHouse.seenAt = {}
+  local gt = GetTime
+  local t0 = gt()
+  SQ.tick()   -- the browse search goes out
+  GetTime = function() return t0 + 1 end
+  check("browse out: waits for it", not SQ.ready(SQ.queue()[1]))
+  GetTime = function() return t0 + 3.5 end
+  check("browse lost: goes on after 3 s", SQ.ready(SQ.queue()[1]))
+  GetTime = gt
+end
+-- the auction house's cut: 15% at Blackwater (Booty Bay, Gadgetzan, Everlook), 5% elsewhere
+do
+  local old = C_Map.GetBestMapForUnit
+  local oldInfo = C_Map.GetMapInfo
+  C_Map.GetBestMapForUnit = function() return 1453 end
+  check("faction house: 5%", MarginAuction.cut() == 0.05)
+  C_Map.GetBestMapForUnit = function() return 9001 end   -- a city map inside Tanaris
+  C_Map.GetMapInfo = function(m) if m == 9001 then return { parentMapID = 1446 } end end
+  check("Gadgetzan: 15%", MarginAuction.cut() == 0.15)
+  -- a vendor price just under the faction-house line: Blackwater warns, a faction house doesn't
+  local each = 10000
+  local oldInfo2 = GetItemInfo
+  GetItemInfo = function(id) if id == 777 then return "x", nil, 1, 1, 1, "", "", 20, "", 1, 9000 end return oldInfo2(id) end
+  check("Blackwater: under vendor after its cut", SQ.belowVendor(777, each) == true)
+  C_Map.GetBestMapForUnit = function() return 1453 end
+  check("faction house: not under vendor", SQ.belowVendor(777, each) == false)
+  GetItemInfo = oldInfo2
+  C_Map.GetBestMapForUnit, C_Map.GetMapInfo = old, oldInfo
+end
 MarginScannerDB.gold.sellQueue = false
 fireAll("AUCTION_HOUSE_SHOW")
 MarginAuction.redraw()

@@ -433,11 +433,16 @@ function UI.ahTabsUpdate(f, anchor)
     if count < 2 then show = false end
     if show then
       if b.label:GetText() ~= label then b.label:SetText(label) UI.fit(b, b.label, 12, 30) end
-      b:ClearAllPoints()
-      if prev then b:SetPoint("LEFT", prev, "RIGHT", 3, 0) else b:SetPoint("LEFT", anchor or f.title, "RIGHT", 8, 0) end
-      b:Show()
+      -- re-anchored only when the tab before it changes (a tab came or went), not on every update (smooth)
+      local after = prev or anchor or f.title
+      if rawget(b, "after") ~= after then
+        b.after = after
+        b:ClearAllPoints()
+        if prev then b:SetPoint("LEFT", prev, "RIGHT", 3, 0) else b:SetPoint("LEFT", after, "RIGHT", 8, 0) end
+      end
+      if not b:IsShown() then b:Show() end
       prev = b
-    else
+    elseif b:IsShown() then
       b:Hide()
     end
   end

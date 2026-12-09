@@ -458,6 +458,21 @@ end
 
 function MA.sellShown() return sellFrame() ~= nil end
 
+-- The auction house's cut of a sale: 5% at a faction house, 15% at Blackwater (the neutral houses in Booty Bay,
+-- Gadgetzan and Everlook). Known by the zone you're in (Stranglethorn, Tanaris, Winterspring: no faction house there),
+-- by map id so it works in any language.
+local NEUTRAL_MAPS = { [1434] = true, [1446] = true, [1452] = true }
+function MA.cut()
+  local m = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+  for _ = 1, 4 do   -- a city's own map (Booty Bay, Gadgetzan) up to its zone
+    if not m then break end
+    if NEUTRAL_MAPS[m] then return 0.15 end
+    local info = C_Map.GetMapInfo and C_Map.GetMapInfo(m)
+    m = info and info.parentMapID
+  end
+  return 0.05
+end
+
 -- ---------------------------------------------------------------- one window, three tabs (8 Dec)
 -- Sell (Sell your bags), Buy (Buy your list) and Auctions (this panel: your house, listings, undercuts, the price
 -- helper, the paste box) are one window at the panel's spot. It opens on the tab that fits; a tab you pick stays

@@ -127,4 +127,32 @@ do
   fireAll("AUCTION_HOUSE_CLOSED") fireAll("AUCTION_HOUSE_SHOW") MarginAuction.redraw() BQ.refresh()
   check("back next visit", pb.shown)
 end
+-- Triple check (8 Dec): a purchase that never gets an answer frees the button; the next one of it waits for Confirm
+do
+  fireAll("AUCTION_HOUSE_CLOSED")
+  MS.clear()
+  MS.add("MARGIN1;house=113;make=2996x3;buy=2589x30")
+  fireAll("AUCTION_HOUSE_SHOW")
+  MarginAuction.redraw()
+  local gt = GetTime
+  local t0 = gt()
+  fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 2589)
+  confirmed = nil
+  MONEY = 10000000
+  BQ.click()
+  fireAll("COMMODITY_PRICE_UPDATED", 45, 1350)
+  check("one click: bought (buying)", confirmed ~= nil and MS.pending and MS.pending.state == "buying", MS.pending and MS.pending.state)
+  BQ.tick()
+  GetTime = function() return t0 + 11 end
+  BQ.tick()
+  check("no answer in 10 s: button freed", MS.pending and MS.pending.state == "click" and W.button.text.text == "Get price", W.button.text.text)
+  check("says to check the mail", tostring(W.info.text.text):find("mail", 1, true) ~= nil, W.info.text.text)
+  confirmed = nil
+  BQ.click()
+  fireAll("COMMODITY_PRICE_UPDATED", 45, 1350)
+  check("next one waits for Confirm (no second buy by itself)", confirmed == nil and W.button.text.text:find("^Confirm") ~= nil, W.button.text.text)
+  BQ.click()
+  check("your Confirm buys it", confirmed ~= nil)
+  GetTime = gt
+end
 done()
