@@ -219,14 +219,41 @@ function BQ.shouldShow()
 end
 
 -- The window, made once (ahead of time by BQ.prebuild, so the first Buy tab doesn't stop to build it).
+-- Under the Buy tab (8 Dec): a slim bar with "Paste a shopping list" (add another list from margintools.app) and
+-- an x that hides it for this visit. It hangs off the window, so it shows and hides with the Buy tab.
+local pasteHidden = false
+local function pasteBar(f)
+  local bar = CreateFrame("Frame", nil, f, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  bar:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 0, -4)
+  bar:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", 0, -4)
+  bar:SetHeight(30)
+  if bar.SetBackdrop then
+    bar:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    bar:SetBackdropColor(MarginUI.rgb("navy", 0.97))
+    bar:SetBackdropBorderColor(MarginUI.rgb("line", 1))
+  end
+  if MarginUI.round then MarginUI.round(bar, 6) end
+  local G = MarginAuction and MarginAuction.goldButton
+  bar.go = G and G(bar, "Paste a shopping list", function() local MS = MSh() if MS and MS.open then MS.open() end end)
+    or CreateFrame("Button", nil, bar)
+  bar.go:SetHeight(20)
+  bar.go:SetPoint("LEFT", 8, 0)
+  bar.go:SetPoint("RIGHT", -28, 0)
+  bar.x = MarginUI.close(bar, function() pasteHidden = true bar:Hide() end)
+  if bar.x then bar.x:ClearAllPoints() bar.x:SetPoint("RIGHT", -6, 0) end
+  return bar
+end
+
 function BQ.make()
   local UIx = MarginSellQueue and MarginSellQueue.ui
   if not UIx then return nil end
-  return UIx.build({ name = "MarginToolsBuyQueue", title = "MARGIN", ahTab = "buy", key = "buyQueue",
+  local f = UIx.build({ name = "MarginToolsBuyQueue", title = "MARGIN", ahTab = "buy", key = "buyQueue",
     hint = "Right-click: skip \194\183 Shift+right-click: remove",
     button = "MarginToolsBuyButton", click = BQ.click, rowClick = rowClick, rowEnter = rowEnter,
     tick = function() BQ.tick() end, refresh = function() BQ.refresh() end,
     header = { text = "Clear", onClick = function() local MS = MSh() if MS then MS.cancel() MS.clear() end BQ.refresh() end } })
+  if f then f.pasteBar = pasteBar(f) end
+  return f
 end
 function BQ.prebuild()
   if win or (InCombatLockdown and InCombatLockdown()) then return end
@@ -264,6 +291,9 @@ function BQ.refresh()
   local b = f.button
   local ready, warn = false, false
   f.info.onClick = nil
+  -- the paste bar under the tab: while a list is on (with none, the big button already pastes), unless hidden
+  local pb = rawget(f, "pasteBar")
+  if pb then pb:SetShown((MS and MS.list()) and not pasteHidden and true or false) end
   local hb = rawget(f, "headerButton")
   if hb then hb:SetShown(MS and MS.list() and true or false) end   -- Clear only with a list to clear
   if not (MS and MS.list()) then
@@ -344,6 +374,7 @@ for _, e in ipairs({ "COMMODITY_SEARCH_RESULTS_UPDATED", "AUCTION_HOUSE_CLOSED",
 ev:SetScript("OnEvent", function(_, event, id)
   if event == "AUCTION_HOUSE_CLOSED" then
     front, skipped, est, searched, spent, note = nil, {}, {}, {}, 0, nil
+    pasteHidden = false   -- back next visit
     lastBought = MarginShop and MarginShop.justBought
     if win then win:Hide() win.anchoredTo = nil end
     return

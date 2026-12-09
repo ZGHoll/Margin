@@ -112,4 +112,19 @@ IsShiftKeyDown = function() return false end
 local still = false
 for _, e in ipairs((MS.list() or { buy = {} }).buy) do if e[1] == 2592 then still = true end end
 check("shift+right-click: off the list", not still and #BQ.queue() == 0)
+-- 8 Dec: a paste bar under the Buy tab (with a list on), dismissable for the visit
+do
+  MarginShop.add("MARGIN1;house=113;buy=2589x5")
+  MarginAuction.redraw()
+  local Wb = BQ.window()
+  local pb = Wb and rawget(Wb, "pasteBar")
+  check("paste bar under the Buy tab", pb and pb.shown, pb and pb.shown)
+  pb.go.scripts.OnClick(pb.go)
+  check("it opens the paste box", _G.MarginToolsShopPaste and _G.MarginToolsShopPaste.shown)
+  pb.x.scripts.OnClick(pb.x)
+  BQ.refresh()
+  check("x hides it for the visit", not pb.shown)
+  fireAll("AUCTION_HOUSE_CLOSED") fireAll("AUCTION_HOUSE_SHOW") MarginAuction.redraw() BQ.refresh()
+  check("back next visit", pb.shown)
+end
 done()
