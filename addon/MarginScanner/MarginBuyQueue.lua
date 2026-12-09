@@ -15,7 +15,8 @@ local BQ = MarginBuyQueue
 
 local BIND = "CLICK MarginToolsBuyButton:LeftButton"
 _G["BINDING_NAME_" .. BIND] = "Buy next item (shopping list)"
-local FRESH = 60            -- a cost worked out in the last minute counts as current
+local FRESH = 120           -- a cost worked out in the last two minutes counts as current (the exact price is
+                            -- asked for at the click anyway, and checked against this)
 local JUMP = 1.15           -- exact price this much over the looked-up one: say so
 
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
@@ -30,6 +31,7 @@ local searched = {}         -- item id -> when Margin last asked
 local spent = 0             -- gold spent this visit (copper)
 local lastBought            -- the MarginShop.justBought already counted
 local note
+local lastClick = 0         -- GetTime() of the last click on the button
 
 -- ---------------------------------------------------------------- the list
 function BQ.queue()
@@ -106,13 +108,16 @@ end
 function BQ.prefetch(q)
   local MS = MSh()
   if (MS and (MS.pending or MS.queued)) or not throttleReady() then return end
-  -- the item up now already has its cost: leave the house free for your click (and for Sell your bags)
-  if q[1] and fresh(q[1].id) then return end
+  -- The item up now has its cost: look the next two up while you're not clicking (half a second since the last
+  -- click), so each one is ready when it comes up (8 Dec: one item after another made every buy wait a search).
+  local t = now()
+  local ahead = q[1] and fresh(q[1].id)
+  if ahead and t - lastClick < 0.5 then return end
   if MarginSellQueue and MarginSellQueue.wantsHouse and MarginSellQueue.wantsHouse() then return end
   local AH = C_AuctionHouse
   if not (AH and AH.SendSearchQuery and AH.MakeItemKey) then return end
-  local t = now()
-  for _, x in ipairs(q) do
+  for i, x in ipairs(q) do
+    if ahead and i > 3 then break end
     if isCommodity(x.id) ~= false and not fresh(x.id) and (not searched[x.id] or t - searched[x.id] > 6) then
       searched[x.id] = t
       local sorts = { { sortOrder = (Enum and Enum.AuctionHouseSortOrder and Enum.AuctionHouseSortOrder.Price) or 0, reverseSort = false } }
@@ -148,15 +153,22 @@ function BQ.onPrice(p)
   local MS = MSh()
   if not (MS and p and p.quick and p.state == "ready" and MS.pending == p) then return end
   local x = BQ.queue()[1]
-  if not (x and x.id == p.id and est[x.id] and p.total) then return end   -- no estimate to check it against: Confirm
-  if jumped(p, x) then return end
+  if not (x and x.id == p.id and p.total) then return end
   local e = est[x.id]
-  if p.total > e.total * (p.qty / math.max(1, e.got)) * 1.02 + 1 then return end   -- dearer than shown: Confirm
+  if e then
+    if jumped(p, x) then return end
+    if p.total > e.total * (p.qty / math.max(1, e.got)) * 1.02 + 1 then return end   -- dearer than shown: Confirm
+  else
+    -- no listings looked up yet: buy if it's no more than its normal price at your house (else Confirm)
+    local normal = MarginAuction and MarginAuction.normal and MarginAuction.normal(p.id)
+    if not (normal and normal > 0 and p.total <= normal * p.qty * 1.05) then return end
+  end
   if GetMoney and p.total > (GetMoney() or 0) then return end
   MS.confirm()
 end
 
 function BQ.click()
+  lastClick = now()
   local MS = MSh()
   if MS and not MS.list() then if MS.open then MS.open() end return end   -- no list yet: paste one
   local q = BQ.queue()
