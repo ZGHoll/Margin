@@ -3,6 +3,16 @@
 Notes for Claude (and anyone else) working in this repo: how things are built, tested and released, and the rules
 that keep them consistent. Zach owns the project; his calls win over anything here.
 
+## Who it's for, and what wins
+
+- Anyone, out of the box and equally well: a first-time player, someone making gold while crafting, a serious
+  auction house flipper.
+- When goals clash, accuracy, speed and cleanliness win. Wrong data loses players gold; lag sends them to another
+  addon; WoW is cluttered, so show only what's needed, neatly. If finding something takes clicking around, it's wrong.
+- Releases: small fixes and tweaks as 1.8.x / 1.9.x (a session's worth batched into one patch works well); the
+  much bigger changes are for 1.9 and 2.0.
+- In-game testing: Zach's priest (Tailoring, Enchanting). Anything else needs a tester.
+
 ## What's here
 
 - `site/`: margintools.app (static site, deployed by `deploy-site.yml`, live in about 10 minutes after a push to main).
