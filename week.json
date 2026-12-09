@@ -1,0 +1,119 @@
+{
+ "updated": "2026-12-09T19:26:51Z",
+ "house": "Gold Market",
+ "faction": "Horde",
+ "crafts": [
+  [
+   "Sageblade",
+   585852,
+   "Blacksmithing",
+   300,
+   1,
+   16
+  ],
+  [
+   "Belt of the Archmage",
+   971812,
+   "Tailoring",
+   295,
+   1,
+   6
+  ],
+  [
+   "Demon Forged Breastplate",
+   262716,
+   "Blacksmithing",
+   260,
+   1,
+   20
+  ],
+  [
+   "Felcloth Gloves",
+   213256,
+   "Tailoring",
+   280,
+   1,
+   20
+  ],
+  [
+   "Inferno Gloves",
+   170932,
+   "Tailoring",
+   280,
+   1,
+   20
+  ]
+ ],
+ "flips": [
+  [
+   "Quillshooter",
+   51409,
+   37,
+   3
+  ],
+  [
+   "Engraved Pauldrons of the Monkey",
+   32542,
+   64,
+   2
+  ],
+  [
+   "Stranglevine",
+   30740,
+   37,
+   2
+  ],
+  [
+   "High Councillor's Cloak of Magic",
+   21794,
+   49,
+   2
+  ],
+  [
+   "Ornate Mithril Shoulders",
+   19027,
+   38,
+   2
+  ]
+ ],
+ "dungeons": [
+  [
+   "Blackrock Spire: Lower",
+   841654,
+   5,
+   "55-60"
+  ],
+  [
+   "Dire Maul: East",
+   505928,
+   5,
+   "55-60"
+  ],
+  [
+   "Dire Maul: North",
+   447894,
+   5,
+   "55-60"
+  ]
+ ],
+ "routes": [
+  [
+   "The Hinterlands",
+   "Herbalism",
+   360579,
+   230
+  ],
+  [
+   "Blasted Lands",
+   "Herbalism",
+   281900,
+   250
+  ],
+  [
+   "Burning Steppes",
+   "Herbalism",
+   269582,
+   280
+  ]
+ ]
+}
