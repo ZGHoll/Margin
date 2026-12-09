@@ -663,7 +663,7 @@ local function buildPicker()
   f:SetScript("OnDragStop", f.StopMovingOrSizing)
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    f:SetBackdropColor(UI.rgb("navy", 0.98))
+    f:SetBackdropColor(UI.rgb("navy", 0.97))
     f:SetBackdropBorderColor(UI.rgb("line", 1))
   end
   UI.round(f, 6)

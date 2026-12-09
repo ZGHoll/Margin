@@ -6,8 +6,8 @@ MarginMail = MarginMail or {}
 local MM = MarginMail
 
 local GOLD = MarginUI.C.gold
-local GOLDC, GREYC, GREENC = "|cffd6b26a", "|cff9d9d9d", "|cff6bd978"
-MarginUI.onTheme(function(S) GOLDC = S.gold end)   -- colour theme
+local GOLDC, GREYC, GREENC = "|cffd6b26a", "|cff9ba2b8", "|cff6bd978"
+MarginUI.onTheme(function(S) GOLDC = S.gold GREYC = S.grey end)   -- colour theme
 local STEP = 0.35   -- seconds between mails (the server needs a moment for each)
 
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
@@ -317,7 +317,7 @@ local function build()
   -- Placed under the mailbox, just below its Inbox and Send Mail tabs (see placeBar).
   if b.SetBackdrop then
     b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    b:SetBackdropColor(MarginUI.rgb("navy2", 0.97))
+    b:SetBackdropColor(MarginUI.rgb("navy", 0.97))
     b:SetBackdropBorderColor(MarginUI.rgb("line", 1))
   end
   if MarginUI then MarginUI.round(b, 6) end

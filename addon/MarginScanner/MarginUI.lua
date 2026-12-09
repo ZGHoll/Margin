@@ -37,6 +37,10 @@ end
 -- under it starts 27 px down (anchor it 10 px under the title).
 function UI.titleBand(f, title, x, size)
   local band = UI.band(f, 22, 1, 1)
+  f.marginBand = band
+  -- its x (made before or after the band): centred in the band, like every quick window (8 Dec)
+  local c = rawget(f, "close")
+  if type(c) == "table" and c.SetPoint then c:ClearAllPoints() c:SetPoint("TOPRIGHT", -4, -3) end
   if MARGIN_TITLE_FONT then title:SetFont(MARGIN_TITLE_FONT, size or 10, "") end
   title:SetTextColor(UI.rgb("gold"))
   title:ClearAllPoints()
@@ -353,7 +357,8 @@ end
 function UI.close(parent, onClick)
   local b = CreateFrame("Button", nil, parent)
   b:SetSize(16, 16)
-  b:SetPoint("TOPRIGHT", -8, -8)
+  -- in a window with a title band: centred in the band (16 px box, 3 px down on a 22 px band); else 8 in
+  if rawget(parent, "marginBand") then b:SetPoint("TOPRIGHT", -4, -3) else b:SetPoint("TOPRIGHT", -8, -8) end
   b.x = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   local font, _, flags = b.x:GetFont()
   if font then b.x:SetFont(font, 13, flags) end

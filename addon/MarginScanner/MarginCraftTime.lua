@@ -55,7 +55,7 @@ local function build()
   MarginUI.movable(f, "craftTime")
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    f:SetBackdropColor(MarginUI.rgb("navy", 0.94))
+    f:SetBackdropColor(MarginUI.rgb("navy", 0.97))
     f:SetBackdropBorderColor(MarginUI.rgb("line", 1))
   end
   MarginUI.round(f, 6)
@@ -64,7 +64,7 @@ local function build()
   MarginUI.titleBand(f, f.title)
   f.close = MarginUI.close(f, function() if job then job.hidden = true end f:Hide() end)
   f.close:ClearAllPoints()
-  f.close:SetPoint("TOPRIGHT", -5, -3)
+  f.close:SetPoint("TOPRIGHT", -4, -3)
   -- right-click: back above the cast bar
   f:SetScript("OnMouseUp", function(self, button)
     if button ~= "RightButton" then return end

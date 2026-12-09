@@ -7,8 +7,8 @@
 local MS = {}
 MarginShop = MS
 
-local GOLDC, GREYC = "|cffd6b26a", "|cff9d9d9d"
-MarginUI.onTheme(function(S) GOLDC = S.gold end)   -- colour theme
+local GOLDC, GREYC = "|cffd6b26a", "|cff9ba2b8"
+MarginUI.onTheme(function(S) GOLDC = S.gold GREYC = S.grey end)   -- colour theme
 local function say(t) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. t) end
 local function db() return MarginGold and MarginGold.db and MarginGold.db() end
 

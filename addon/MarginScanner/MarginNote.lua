@@ -36,7 +36,7 @@ local function build()
   elseif f.SetMinResize then f:SetMinResize(140, 80) f:SetMaxResize(600, 600) end
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    f:SetBackdropColor(MarginUI.rgb("navy", 0.95))
+    f:SetBackdropColor(MarginUI.rgb("navy", 0.97))
     f:SetBackdropBorderColor(MarginUI.rgb("line", 1))
   end
   if MarginUI.round then MarginUI.round(f, 6) end
@@ -53,7 +53,7 @@ local function build()
   if MarginUI.titleBand then f.band = MarginUI.titleBand(f, f.title, 10, 11) else f.title:SetPoint("TOPLEFT", 10, -7) end
   f.title:SetTextColor(MarginUI.rgb("gold"))
   f.close = MarginUI.close(f, function() MN.close() end)
-  if f.close then f.close:ClearAllPoints() f.close:SetPoint("TOPRIGHT", -4, -4) end
+  if f.close then f.close:ClearAllPoints() f.close:SetPoint("TOPRIGHT", -4, -3) end
 
   -- the text: scrolls when it's longer than the note; click anywhere in the note to type
   -- (no scroll bar: it drew as grey boxes; the mouse wheel scrolls, and typing keeps the cursor in view)

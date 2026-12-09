@@ -321,7 +321,7 @@ local function buildAsk()
   if p then f:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else f:SetPoint("TOPRIGHT", -220, -200) end
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    f:SetBackdropColor(MarginUI.rgb("navy", 0.96))
+    f:SetBackdropColor(MarginUI.rgb("navy", 0.97))
     f:SetBackdropBorderColor(MarginUI.rgb("line", 1))
   end
   if MarginUI then MarginUI.round(f, 6) end
@@ -641,7 +641,7 @@ local function buildWindow()
   if p then f:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else f:SetPoint("TOPRIGHT", -220, -200) end
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    f:SetBackdropColor(MarginUI.rgb("navy", 0.96))
+    f:SetBackdropColor(MarginUI.rgb("navy", 0.97))
     f:SetBackdropBorderColor(MarginUI.rgb("line", 1))
   end
   if MarginUI then MarginUI.round(f, 6) end

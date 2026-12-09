@@ -196,7 +196,6 @@ local function buildToast()
   f.text:SetPoint("RIGHT", f, "RIGHT", -28, 0)
   f.text:SetJustifyH("LEFT")
   f.close = MarginUI.close(f)
-  f.close:SetPoint("TOPRIGHT", -6, -6)
   -- It stays up until you dismiss it (the X, or a click anywhere on it), then fades out over half a second.
   f.st = {}   -- leaving: seconds since dismissed (nil while it is up)
   local function dismiss() if f:IsShown() and not f.st.leaving then f.st.leaving = 0 end end

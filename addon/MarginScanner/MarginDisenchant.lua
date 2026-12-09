@@ -107,8 +107,8 @@ end
 
 -- ---------------------------------------------------------------- the tooltip
 local QUALITY = { [1] = "|cffffffff", [2] = "|cff1eff00", [3] = "|cff0070dd", [4] = "|cffa335ee" }
-local GOLDC, GREYC, GREENC = "|cffd6b26a", "|cff9d9d9d", "|cff6bd978"
-MarginUI.onTheme(function(S) GOLDC = S.gold end)   -- colour theme
+local GOLDC, GREYC, GREENC = "|cffd6b26a", "|cff9ba2b8", "|cff6bd978"
+MarginUI.onTheme(function(S) GOLDC = S.gold GREYC = S.grey end)   -- colour theme
 
 local function db() return MarginGold and MarginGold.db and MarginGold.db() end
 

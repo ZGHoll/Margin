@@ -367,7 +367,7 @@ local function build(o)
   f:SetToplevel(true)
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    f:SetBackdropColor(MarginUI.rgb("navy", 0.96))
+    f:SetBackdropColor(MarginUI.rgb("navy", 0.97))
     f:SetBackdropBorderColor(MarginUI.rgb("line", 1))
   end
   if MarginUI.round then MarginUI.round(f, 6) end

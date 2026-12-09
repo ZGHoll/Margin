@@ -338,7 +338,7 @@ local function build()
   if MarginUI.escapable then MarginUI.escapable(f) end   -- Esc closes it
   f:SetWidth(W)
   f.title = fs(f, nil, GOLD, "GameFontNormalSmall")
-  if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 12, "") end
+  if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 11, "") end
   f.title:SetPoint("TOPLEFT", PAD, -10)
   f.title:SetText("SETTINGS")
   f.close = MarginUI.close(f)

@@ -11,8 +11,8 @@ MarginAuction = MA
 
 local MEDIA = "Interface\\AddOns\\MarginScanner\\Media\\"
 local GOLD = MarginUI.C.gold
-local GOLDC, GREYC, GREENC, ORANGEC = "|cffd6b26a", "|cff9d9d9d", "|cff6bd978", "|cffe0a060"
-MarginUI.onTheme(function(S) GOLDC = S.gold end)   -- colour theme
+local GOLDC, GREYC, GREENC, ORANGEC = "|cffd6b26a", "|cff9ba2b8", "|cff6bd978", "|cffe0a060"
+MarginUI.onTheme(function(S) GOLDC = S.gold GREYC = S.grey end)   -- colour theme
 local DEAL = 0.75                    -- a listing at or under 75% of normal is a deal (the site's market flips use 25% too)
 local LOW = 0.75                     -- warn when your buyout is under 75% of normal
 
@@ -170,8 +170,8 @@ local function buildStrip()
   local bg = s:CreateTexture(nil, "BORDER")
   bg:SetPoint("TOPLEFT", 1, -1)
   bg:SetPoint("BOTTOMRIGHT", -1, 1)
-  bg:SetColorTexture(MarginUI.rgb("navy2", 0.97))
-  if MarginUI and MarginUI.roundTexture(edge, 6, MarginUI.rgb("line", 1)) then MarginUI.roundTexture(bg, 6, MarginUI.rgb("navy2", 0.97)) end
+  bg:SetColorTexture(MarginUI.rgb("navy", 0.97))
+  if MarginUI and MarginUI.roundTexture(edge, 6, MarginUI.rgb("line", 1)) then MarginUI.roundTexture(bg, 6, MarginUI.rgb("navy", 0.97)) end
   local icon = s:CreateTexture(nil, "ARTWORK")
   s.icon = icon
   icon:SetTexture(MEDIA .. "Icon")
@@ -187,6 +187,10 @@ local function buildStrip()
   if s.close then s.close:ClearAllPoints() s.close:SetPoint("RIGHT", s, "TOPRIGHT", -PAD + 2, -20) end
   -- 1.7.21: once your house is recognised it's a small tag here instead of a whole section
   if MarginUI.ahTabs then MarginUI.ahTabs(s, "auctions") end   -- Sell · Buy · Auctions (8 Dec)
+  -- the title band the Sell and Buy tabs have, shown when tabbed (8 Dec: one window, one look)
+  s.tabBand = MarginUI.band(s, 22, 1, 1)
+  s.tabBand:Hide()
+  if s.tabBand.square then s.tabBand.square:Hide() end
   s.houseTag = s:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   s.houseTag:SetPoint("RIGHT", s.close or s, s.close and "LEFT" or "TOPRIGHT", -8, 0)
   s.houseTag:SetPoint("LEFT", s.title, "RIGHT", 10, 0)   -- between the title and the x: a long name is cut short
@@ -230,8 +234,8 @@ local function buildStrip()
   local pbg = pw:CreateTexture(nil, "BORDER")
   pbg:SetPoint("TOPLEFT", 1, -1)
   pbg:SetPoint("BOTTOMRIGHT", -1, 1)
-  pbg:SetColorTexture(MarginUI.rgb("navy2", 0.97))
-  if MarginUI and MarginUI.roundTexture(pedge, 6, MarginUI.rgb("line", 1)) then MarginUI.roundTexture(pbg, 6, MarginUI.rgb("navy2", 0.97)) end
+  pbg:SetColorTexture(MarginUI.rgb("navy", 0.97))
+  if MarginUI and MarginUI.roundTexture(pedge, 6, MarginUI.rgb("line", 1)) then MarginUI.roundTexture(pbg, 6, MarginUI.rgb("navy", 0.97)) end
   pw.label = pw:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   pw.label:SetText("PASTE A SHOPPING LIST")
   pw.band = MarginUI.titleBand(pw, pw.label, PAD)
@@ -392,7 +396,7 @@ local function layout(s)
   if sig == lastLayout then return end
   lastLayout = sig
   -- tabbed (8 Dec): your house sits on its own line under the title bar
-  local y = 40 + ((s.tabbedLook and (s.houseTag:GetText() or "") ~= "") and 18 or 0)
+  local y = s.tabbedLook and (28 + (((s.houseTag:GetText() or "") ~= "") and 16 or 0)) or 40
   for _, sct in ipairs({ s.house, s.shop, s.sell, s.bags, s.under, s.page }) do
     if sct:IsShown() then
       local h = 7 + sct.label:GetStringHeight() + 10 + sct.body:GetStringHeight() + 10 + (sct == s.shop and shopH or 0)
@@ -592,13 +596,18 @@ function MA.refresh()
   if s.tabbedLook ~= tabbed then   -- tabbed: the same title bar as Sell and Buy (no icon, smaller title, house below)
     s.tabbedLook = tabbed
     s.title:SetText(tabbed and "MARGIN" or "MARGIN TOOLS")
-    if MARGIN_TITLE_FONT then s.title:SetFont(MARGIN_TITLE_FONT, tabbed and 11 or 13, "") end
+    if MARGIN_TITLE_FONT then s.title:SetFont(MARGIN_TITLE_FONT, tabbed and 10 or 13, "") end
     s.title:ClearAllPoints()
-    if tabbed then s.icon:Hide() s.title:SetPoint("TOPLEFT", PAD - 2, -14) s.title:SetTextColor(MarginUI.rgb("gold"))
+    if s.tabBand then s.tabBand:SetShown(tabbed) if s.tabBand.square then s.tabBand.square:SetShown(tabbed) end end
+    if tabbed then s.icon:Hide() s.title:SetPoint("LEFT", s.tabBand, "LEFT", 9, -1) s.title:SetTextColor(MarginUI.rgb("gold"))
     else s.icon:Show() s.title:SetPoint("LEFT", s.icon, "RIGHT", 8, 0) s.title:SetTextColor(MarginUI.rgb("goldHi")) end
+    if s.close then   -- in the band, like Sell and Buy
+      s.close:ClearAllPoints()
+      if tabbed then s.close:SetPoint("TOPRIGHT", -4, -3) else s.close:SetPoint("RIGHT", s, "TOPRIGHT", -PAD + 2, -20) end
+    end
     s.houseTag:ClearAllPoints()
     if tabbed then
-      s.houseTag:SetPoint("TOPLEFT", PAD, -38)
+      s.houseTag:SetPoint("TOPLEFT", PAD, -30)
       s.houseTag:SetPoint("RIGHT", s, "RIGHT", -PAD, 0)
       s.houseTag:SetJustifyH("LEFT")
     else
