@@ -42,5 +42,17 @@ files2 = cc.build({"updated": "", "house": "Gold Market", "crafts": week["crafts
 check("missing sections skipped", len(files2) == 3, len(files2))
 check("cover credit", True)
 check("coins", cc.coins(1234567) == "123g" and cc.coins(2150000) == "215g" and cc.coins(9400) == "94s" and cc.coins(10000) == "1g", cc.coins(1234567))
+# the glow has no visible bands: an empty row through it never sits on one value for long
+import numpy as np
+from PIL import Image as _I
+row = np.asarray(_I.open(files[0]).convert("RGB"), dtype=int)[1400, :, 2]
+runs = np.diff(np.flatnonzero(np.diff(row) != 0))
+check("glow dithered, no bands", len(runs) > 20 and runs.max() < 80, runs.max() if len(runs) else "flat")
+# crafts with and without the daily count (older week.json files have 5 fields) both build
+w6 = dict(week, crafts=[c[:5] + [3] for c in week["crafts"]] + [["Short", 10000]])
+check("daily counts and short rows build", len(cc.build(w6, tempfile.mkdtemp())) == 5)
+# other markets and unknown names still build a cover
+for h in ("Silver Market", "Ironforge"):
+    check("cover for " + h, len(cc.build(dict(week, house=h), tempfile.mkdtemp())) == 5)
 print(f"test_content_cards.py: {passed} passed, {failed} failed")
 sys.exit(1 if failed else 0)

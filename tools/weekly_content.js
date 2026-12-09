@@ -2,7 +2,7 @@
 // functions (site/app.js), like Today's best (tools/best_of_day.js) but the top few of each, for a carousel post.
 //   node tools/weekly_content.js <dir with the site's data files> [house id]  ->  <dir>/week.json
 //   {"updated", "house": "Gold Market", "faction": "Horde",
-//    "crafts":   [[name, profit copper, profession, skill, quality], ...]   (up to 5, ones that actually sell)
+//    "crafts":   [[name, profit copper, profession, skill, quality, how many you can sell a day (null: not known)], ...]   (up to 5, ones that actually sell)
 //    "flips":    [[name, profit copper, % below normal, quality], ...]     (up to 5, believable ones)
 //    "dungeons": [[name, gold per hour per player in copper, players, levels], ...]   (up to 3)
 //    "routes":   [[zone, profession, gold per hour in copper, skill], ...]  (up to 3)}
@@ -50,7 +50,7 @@ function soldPerDay(itemId) {
 // The same rule as Today's best: profit times how many really sell, or quick sellers only without sales data.
 function craftScore(r) {
   const avg = soldPerDay(r.itemId);
-  if (avg !== null) { const n = m.craftCount(r, avg, 20); return n >= 1 ? r.profit * n : null; }
+  if (avg !== null) { const n = m.craftCount(r, avg, 20); r._perDay = n; return n >= 1 ? r.profit * n : null; }
   const hrs = turnover && turnover.houses && turnover.houses[key] && turnover.houses[key][String(r.itemId)];
   return (hrs !== undefined && hrs !== null && hrs <= 8) ? r.profit : null;
 }
@@ -71,7 +71,7 @@ const seen = {};
 for (const c of crafts) {
   if (seen[c.row.name] || out.crafts.length >= 5) continue;
   seen[c.row.name] = true;
-  out.crafts.push([c.row.name, Math.round(c.row.profit * 10000), c.prof, c.row.skill || 0, c.row.itemId ? qualityOf(c.row.itemId) : 1]);
+  out.crafts.push([c.row.name, Math.round(c.row.profit * 10000), c.prof, c.row.skill || 0, c.row.itemId ? qualityOf(c.row.itemId) : 1, c.row._perDay || null]);
 }
 if (flips) {
   const f = m.flipRows(flips, key, 5000, "", cut, data.names).market
