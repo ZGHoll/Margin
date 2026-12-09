@@ -10,6 +10,11 @@ from collections import Counter
 cache, site, key, out = sys.argv[1:5]
 hist = json.load(open(f"{cache}/sales.json"))
 state = json.load(open(f"{cache}/sales_state.json"))
+try:   # the corrected count kept beside it since 12/09/2026 (count_sold_v3)
+    v3 = json.load(open(f"{cache}/sales_v3.json"))
+except (OSError, ValueError):
+    v3 = {}
+v3s = (v3.get("houses") or {}).get(key) or {}
 data = json.load(open(f"{site}/data.json"))
 names = data.get("names") or {}
 series = (hist.get("houses") or {}).get(key) or {}
@@ -25,7 +30,14 @@ for item, s in series.items():
     now = listed.get(item) or {}
     qtys = [v[0] for v in now.values()]
     prices = sorted(v[2] for v in now.values() if len(v) > 2 and v[2])
+    s3 = v3s.get(item) or []
+    # the corrected count only covers the days since it started: compare like with like (those days only)
+    k = len([h for h in (v3.get("hours") or [])][-7:]) if v3 else 0
+    k3 = min(k, len(s3))
+    w3 = sum((v3.get("hours") or [])[-k3:]) if k3 else 0
     rows.append({
+        "v3_per_day": round(sum(s3[-k3:]) / w3 * 24, 1) if k3 and w3 >= 6 else None,
+        "live_same_days": round(sum(s[-k3:]) / w3 * 24, 1) if k3 and w3 >= 6 else None,
         "id": item, "name": names.get(item) or names.get(str(item)) or "",
         "per_day": round(per_day, 1) if per_day is not None else None,
         "last_days": s[-7:],
@@ -43,3 +55,5 @@ report = {"house": key, "days": days[-7:], "hours": hours[-7:], "method": hist.g
                     "Felcloth Gloves", "Demon Forged Breastplate", "Blue Overalls", "Star Belt", "Runecloth")]}
 json.dump(report, open(out, "w"), indent=1)
 print(f"{len(series)} items; top: " + ", ".join(f"{r['name']} {r['per_day']}/day ({r['listings_now']} up)" for r in rows[:10]))
+for r in report["watch"]:
+    print(f"  {r['name']}: live {r['live_same_days']}/day, corrected {r['v3_per_day']}/day, {r['listings_now']} up")

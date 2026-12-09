@@ -1361,6 +1361,36 @@ def count_sold(before, now_qty):
     return sold
 
 
+SALES3_FILE = CACHE_DIR / "sales_v3.json"   # the corrected count, kept beside the live one to compare (12/09/2026)
+
+
+def count_sold_v3(before, now_qty):
+    """The corrected count, kept beside count_sold for a day to compare before the site switches (12/09/2026).
+    Two fixes on top of count_sold:
+    - Expired: a whole listing gone that had under 2 hours left (SHORT or MEDIUM) most likely ran out. Hourly
+      snapshots see most listings in their last 2 hours, so counting MEDIUM ones as sold made expiries read as sales.
+    - Relisted gear: for gear (every listing a single piece), a piece gone in the same hour a new piece of the same
+      item went up is most likely a cancel-and-relist (undercutting), not a sale. Each new piece cancels one gone one.
+      6 robes reposted every hour read as about 140 sales a day before. A crafter who sells and restocks within the
+      hour is undercounted; a bit low beats several times too high."""
+    stackable = any(v and v[0] > 1 for v in before.values()) or any(q > 1 for q in now_qty.values())
+    untouched = [v[2] for aid, v in before.items() if len(v) > 2 and v[2] and now_qty.get(aid) == v[0]] if stackable else []
+    cutoff = min(untouched) if untouched else None
+    sold, gone = 0, 0
+    for aid, v in before.items():
+        qty, left = v[0], v[1]
+        price = v[2] if len(v) > 2 else None
+        if cutoff is not None and price and price > cutoff:
+            continue
+        if aid in now_qty:
+            sold += max(0, qty - now_qty[aid])
+        elif left not in ("SHORT", "MEDIUM"):
+            gone += qty
+    if not stackable:
+        gone = max(0, gone - sum(1 for aid in now_qty if aid not in before))
+    return sold + gone
+
+
 def recover_sales_history(config):
     """If the cache was lost (GitHub drops caches unused for 7 days), take the history back from the live site."""
     site = (config.get("site_url") or "").rstrip("/")
@@ -1420,6 +1450,9 @@ def track_sales(listings, item_ids, config, updated, now=None):
                     series.append(0)
         hrs[-1] = round(min(24, hrs[-1] + hours), 2)
         n = len(days)
+        h3 = load_json(SALES3_FILE, None) if SALES3_FILE.exists() else None
+        if not isinstance(h3, dict) or h3.get("method") != SALES_METHOD:
+            h3 = {"method": SALES_METHOD, "houses": {}}
         for key, items_now in cur.items():
             before_items = state["prev"].get(key)
             if before_items is None:
@@ -1432,8 +1465,25 @@ def track_sales(listings, item_ids, config, updated, now=None):
                 if sold:
                     series = house.setdefault(item, [0] * n)
                     series[-1] += sold
+                try:   # the corrected count, to compare (never fails the live one)
+                    sold3 = count_sold_v3(before, now_qty)
+                    s3 = h3["houses"].setdefault(key, {}).get(item) or []
+                    if sold3 or s3:
+                        s3 = (s3 + [0] * n)[:n] if len(s3) < n else s3[-n:]
+                        s3[-1] += sold3
+                        h3["houses"][key][item] = s3
+                except Exception as err:
+                    print(f"Sales (corrected count): skipped {key} {item}: {err}")
+        # day boundaries line up with the live history: the last entry is always today
+        for items in h3["houses"].values():
+            for item in items:
+                if len(items[item]) < n:   # new days go on the end (as in the live history)
+                    items[item] = items[item] + [0] * (n - len(items[item]))
         extra = len(days) - SALES_DAYS
         if extra > 0:
+            for items in h3["houses"].values():
+                for item in list(items):
+                    items[item] = items[item][extra:]
             del days[:extra]
             del hrs[:extra]
             for key in list(hist["houses"]):
@@ -1442,6 +1492,8 @@ def track_sales(listings, item_ids, config, updated, now=None):
                     items[item] = items[item][extra:]
                     if not any(items[item]):
                         del items[item]
+        h3.update({"days": hist["days"], "hours": hist["hours"], "updated": updated})
+        save_json(SALES3_FILE, h3)
     hist["updated"] = updated
     hist["timezone"] = SALES_TZ
     save_json(SALES_STATE, {"at": now, "prev": cur})

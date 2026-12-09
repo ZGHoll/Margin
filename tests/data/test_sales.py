@@ -33,8 +33,23 @@ check("gear: pricier piece of another suffix gone counts as sold", u.count_sold(
 tie = {"a": [20, "LONG", 100], "b": [20, "LONG", 100]}
 check("tie at the cutoff counts as sold", u.count_sold(tie, {"a": 20}) == 20, u.count_sold(tie, {"a": 20}))
 
+# count_sold_v3 (the corrected count, kept beside the live one to compare)
+gear = {"a": [1, "LONG", 600], "b": [1, "LONG", 600], "c": [1, "VERY_LONG", 610]}
+check("v3 gear: three gone, three new pieces up: relisted, not sold",
+      u.count_sold_v3(gear, {"x": 1, "y": 1, "z": 1}) == 0, u.count_sold_v3(gear, {"x": 1, "y": 1, "z": 1}))
+check("v3 gear: three gone, one new: two sold", u.count_sold_v3(gear, {"x": 1}) == 2, u.count_sold_v3(gear, {"x": 1}))
+check("v3 gear: gone with nothing new: all sold", u.count_sold_v3(gear, {}) == 3)
+check("v3 gear: untouched pieces aren't new", u.count_sold_v3(gear, {"a": 1, "b": 1}) == 1, u.count_sold_v3(gear, {"a": 1, "b": 1}))
+check("v3: gone with under 2 hours left ran out", u.count_sold_v3({"m": [1, "MEDIUM", 5], "s": [1, "SHORT", 5]}, {}) == 0)
+check("v3 stacks: a partial buy of a MEDIUM listing still counts", u.count_sold_v3({"m": [20, "MEDIUM", 5]}, {"m": 12}) == 8)
+check("v3 stacks: new stacks don't cancel bought ones", u.count_sold_v3({"a": [20, "LONG", 5]}, {"n": 20}) == 20,
+      u.count_sold_v3({"a": [20, "LONG", 5]}, {"n": 20}))
+check("v3 stacks: the cheapest-first cancel rule still holds", u.count_sold_v3(b, {"a": 20, "b": 20}) == 0)
+check("v3: the live count is unchanged for the same cases", u.count_sold(gear, {"x": 1, "y": 1, "z": 1}) == 3)
+
 tmp = pathlib.Path(tempfile.mkdtemp())
 u.SALES_STATE, u.SALES_FILE, u.SITE_DIR = tmp / "state.json", tmp / "sales.json", tmp / "site"
+u.SALES3_FILE = tmp / "sales_v3.json"
 u.SITE_DIR.mkdir()
 cfg = {"site_url": ""}
 t0 = 1801000000  # a fixed moment, so the days are known
@@ -62,5 +77,17 @@ u.track_sales({"1:113": []}, {4306}, cfg, "x", now=t0 + 86400 + 7200)
 h = u.load_json(u.SALES_FILE)
 check("next day gets its own count", len(h["days"]) == 2 and h["houses"]["1:113"]["4306"] == [10, 2], h)
 
+h3 = u.load_json(u.SALES3_FILE)
+check("v3 history kept beside the live one, same days", h3["days"] == h["days"] and h3["houses"]["1:113"]["4306"] == [10, 2], h3)
+check("v3 history not published to the site", not (u.SITE_DIR / "sales_v3.json").exists())
+# an item that sold yesterday and not today keeps yesterday's count in place (new days go on the end)
+u.SALES_STATE, u.SALES_FILE, u.SALES3_FILE = tmp / "s2.json", tmp / "h2.json", tmp / "h3b.json"
+u.LISTING_TIME_LEFT = {"1:113": {31: "LONG", 32: "LONG"}}
+u.track_sales({"1:113": [(31, 4306, 1, 1, ""), (32, 2589, 1, 1, "")]}, {4306, 2589}, cfg, "x", now=t0)
+u.track_sales({"1:113": [(32, 2589, 1, 1, "")]}, {4306, 2589}, cfg, "x", now=t0 + 3600)
+u.track_sales({"1:113": [(32, 2589, 1, 1, "")]}, {4306, 2589}, cfg, "x", now=t0 + 86400 - 600)
+u.track_sales({"1:113": [(32, 2589, 1, 1, "")]}, {4306, 2589}, cfg, "x", now=t0 + 86400 + 1800)
+h3 = u.load_json(u.SALES3_FILE)
+check("v3: yesterday's sale stays yesterday's", h3["houses"]["1:113"]["4306"][-2:] == [1, 0] and len(h3["houses"]["1:113"]["4306"]) == len(h3["days"]), h3)
 print("Sales tests: " + ("all passed" if not fails else f"{fails} failed"))
 sys.exit(1 if fails else 0)
