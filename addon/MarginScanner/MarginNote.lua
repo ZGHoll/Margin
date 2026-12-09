@@ -108,6 +108,7 @@ local function build()
   end)
   f.grip = grip
   if MarginGold and MarginGold.scale then f:SetScale(MarginGold.scale()) end
+  if MarginUI.escapable then MarginUI.escapable(f) end   -- Esc closes it, like every Margin window you open
   f:Hide()
   return f
 end
