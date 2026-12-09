@@ -246,6 +246,7 @@ end
 
 -- ---------------------------------------------------------------- the panel
 local panels = {}
+local readyBoxes = {}   -- (the Ready to craft box per window; the panel's x hides it too)
 local state = { trade = {}, craft = {}, modern = {} }   -- per window: added (message after Add), sig (what's drawn)
 
 local function onTop(f, host) if MarginUI and MarginUI.above then MarginUI.above(f, host) end end
@@ -270,16 +271,18 @@ local function build(which)
   if MarginUI and MarginUI.roundTexture(edge, 6, MarginUI.rgb("line", 1)) then MarginUI.roundTexture(bg, 6, MarginUI.rgb("navy", 0.97)) end
   p.title = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   if MARGIN_TITLE_FONT then p.title:SetFont(MARGIN_TITLE_FONT, 9, "") end
-  p.title:SetText("MARGIN TOOLS \194\183 SHOPPING LIST")
+  p.title:SetText("MARGIN TOOLS " .. GREYC .. "\194\183 SHOPPING LIST|r")
   p.band = MarginUI.titleBand(p, p.title, PAD)
+  -- x: hidden until the profession window opens again (like the auction house panel); Clear sits left of it
+  p.close = MarginUI.close(p, function() MP.closed[which] = true p:Hide() if readyBoxes[which] then readyBoxes[which]:Hide() end end)
   -- Clear: empty the shopping list (only while there's one)
   p.clear = CreateFrame("Button", nil, p)
   p.clear:SetSize(34, 14)
-  p.clear:SetPoint("RIGHT", p.band or p, "RIGHT", -PAD + 2, 0)
+  if p.close then p.clear:SetPoint("RIGHT", p.close, "LEFT", -6, 0) else p.clear:SetPoint("RIGHT", p.band or p, "RIGHT", -PAD + 2, 0) end
   if not p.band then p.clear:ClearAllPoints() p.clear:SetPoint("TOPRIGHT", -PAD, -6) end
   p.clear:SetFrameLevel(p:GetFrameLevel() + 5)
   p.clear.text = p.clear:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  MarginUI.buttonFont(p.clear.text, 9)
+  MarginUI.buttonFont(p.clear.text, 10)   -- (every title-bar link: the button font at 10)
   p.clear.text:SetPoint("RIGHT")
   p.clear.text:SetText("Clear")
   p.clear.text:SetTextColor(MarginUI.rgb("gold"))
@@ -305,19 +308,14 @@ local function build(which)
   p.sub:SetWidth(PANEL_W - 2 * PAD)
   p.sub:SetJustifyH("LEFT")
   p.best = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  p.best:SetWidth(PANEL_W - 2 * PAD - 44)
+  p.best:SetWidth(PANEL_W - 2 * PAD - 64)   -- (room for the Show pill)
   p.best:SetJustifyH("LEFT")
   p.best:SetWordWrap(true)   -- long recipe names wrap to a second line instead of being cut off
-  p.show = CreateFrame("Button", nil, p)
-  p.show:SetSize(36, 14)
-  p.show.text = p.show:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  p.show.text:SetPoint("RIGHT", p.show, "RIGHT", 0, 0)
-  p.show.text:SetText("Show")
-  p.show.text:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+  -- Show: the same gold pill as Ready to craft's (8 Dec: one kind of button)
+  p.show = MA and MA.goldButton and MA.goldButton(p, "Show", function() showRecipe(which, state[which].best) end) or CreateFrame("Button", nil, p)
+  p.show:SetHeight(20)
   p.show:SetPoint("TOPRIGHT", p, "TOPRIGHT", -PAD, 0)
-  p.show:SetPoint("TOP", p.best, "TOP", 0, 0)
-  p.show:SetScript("OnClick", function() showRecipe(which, state[which].best) end)
-  if MarginUI then MarginUI.press(p.show, p.show.text) MarginUI.pad(p.show, 4) end
+  p.show:SetPoint("TOP", p.best, "TOP", 0, 3)
   p.rows = {}
   for k = 1, MAX_ROWS do
     local l = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -366,12 +364,13 @@ local function build(which)
     elapsed = 0
     local sel = MP.selectionKey(which)
     if sel ~= lastSel then lastSel = sel retry = 0 MP.redraw(which) return end
-    if not p:IsShown() and on() then
+    if not p:IsShown() and on() and not MP.closed[which] then
       retry = retry + 1
       if retry % 2 == 0 then MP.redraw(which) end
     end
   end)
   p.watch = watch
+  if host.HookScript then host:HookScript("OnShow", function() MP.closed[which] = nil end) end   -- opened again: back
   p.make:HookScript("OnTextChanged", function() MP.redraw(which) end)
   panels[which] = p
   return p
@@ -383,7 +382,6 @@ local function makeCount(p) return math.max(1, math.min(999, tonumber(p.make:Get
 -- What your shopping list was for (MarginShop.crafts), when this profession knows the recipe and your bags hold the
 -- materials: "Long Silken Cloak x3 · +45s each", with Show. Under the panel, only when something is ready.
 -- Settings > Professions, or /margin craftnext on|off.
-local readyBoxes = {}
 local function readyOn() local d = gdb() return not (d and d.craftNext == false) end
 local function readyBox(which)
   if readyBoxes[which] then return readyBoxes[which] end
@@ -415,7 +413,7 @@ local function readyBox(which)
   local G = MarginAuction and MarginAuction.goldButton
   -- Craft all now (8 Dec): makes as many as your materials allow, from this click, and opens the timer
   b.craft = G and G(b, "Craft all now", function() MP.craftAll(which, b.recipe) end) or CreateFrame("Button", nil, b)
-  b.craft:SetHeight(18)
+  b.craft:SetHeight(20)
   b.craft:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -PAD, 8)
   b.show = G and G(b, "Show", function()
     if not b.recipe then return end
@@ -432,14 +430,16 @@ local function readyBox(which)
     end
     if C_Timer and C_Timer.After then C_Timer.After(0.3, fill) else fill() end
   end, true) or CreateFrame("Button", nil, b)
-  b.show:SetHeight(18)
+  b.show:SetHeight(20)
   b.show:SetPoint("RIGHT", b.craft, "LEFT", -6, 0)   -- beside Craft all now, on the bottom row
   b.done = CreateFrame("Button", nil, b)
-  b.done:SetSize(30, 12)
-  b.done:SetPoint("TOPRIGHT", b, "TOPRIGHT", -PAD, -6)
+  b.done:SetSize(34, 14)
+  b.done:SetPoint("RIGHT", b.band or b, "RIGHT", -PAD + 2, 0)   -- in the title bar, like Clear
   b.done.text = b.done:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  MarginUI.buttonFont(b.done.text, 10)
   b.done.text:SetPoint("RIGHT")
-  b.done.text:SetText(GREYC .. "Done|r")
+  b.done.text:SetText("Done")
+  b.done.text:SetTextColor(MarginUI.rgb("gold"))
   b.done:SetScript("OnClick", function() if b.craftId and MarginShop then MarginShop.dropCraft(b.craftId) MP.refreshReady(which) end end)
   if MarginUI then MarginUI.pad(b.done, 4) MarginUI.press(b.done, b.done.text) end
   b:Hide()
@@ -488,7 +488,7 @@ function MP.refreshReady(which)
   local b = readyBox(which)
   if not b then return end
   local host = _G[APIS[which].frame]
-  if not (readyOn() and on() and host and host:IsShown() and MarginShop and MarginShop.crafts) then b:Hide() return end
+  if not (readyOn() and on() and not MP.closed[which] and host and host:IsShown() and MarginShop and MarginShop.crafts) then b:Hide() return end
   local cache = bestCache[which]
   local byMade = cache and cache.byMade or {}
   local first, more = nil, 0
@@ -525,15 +525,16 @@ function MP.refreshReady(which)
     b:SetWidth(PANEL_W)
     b:SetPoint("TOPLEFT", host, "TOPRIGHT", APIS[which].offsetX or 6, -12)
   end
-  b:SetHeight(7 + math.max(b.title:GetStringHeight(), 10) + 10 + b.name:GetStringHeight() + 2 + b.sub:GetStringHeight() + 8 + 18 + 8)
+  b:SetHeight(7 + math.max(b.title:GetStringHeight(), 10) + 10 + b.name:GetStringHeight() + 2 + b.sub:GetStringHeight() + 8 + 20 + 8)
   if b.craft then b.craft:SetShown(APIS[which].modern or APIS[which].frame == "TradeSkillFrame") end
   b:Show()
 end
 
+MP.closed = {}   -- which -> true: its x was clicked; back when the profession window opens again
 function MP.refresh(which)
   local p = panels[which]
   if not p then return end
-  if not on() then p:Hide() return end
+  if not on() or MP.closed[which] then p:Hide() return end
   local r = recipe(APIS[which])
   if not r or #r.reagents == 0 then p:Hide() return end
   local n = makeCount(p)
@@ -545,12 +546,14 @@ function MP.refresh(which)
   st.best = best
   -- the message after Add belongs to that recipe: another recipe doesn't show it (8 Dec)
   local added = (st.added and st.addedFor == r.name) and st.added or nil
-  local sig = { r.name, n, added or "", tostring(profit), best and (best.name .. best.profit) or "" }
+  local q = r.made and C_Item and C_Item.GetItemQualityByID and C_Item.GetItemQualityByID(r.made)
+  local qhex = q and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q] and ITEM_QUALITY_COLORS[q].hex
+  local sig = { r.name, n, added or "", tostring(profit), best and (best.name .. best.profit) or "", tostring(qhex) }
   for _, g in ipairs(r.reagents) do sig[#sig + 1] = g.id .. ":" .. g.have .. ":" .. g.name end   -- (a name that loads late redraws)
   sig = table.concat(sig, "|")
   if sig == st.sig and p:IsShown() then return end
   st.sig = sig
-  p.name:SetText(r.name .. (n > 1 and (GREYC .. "  \195\151" .. n .. "|r") or ""))
+  p.name:SetText((qhex or MarginUI.S.text) .. r.name .. "|r" .. (n > 1 and (GREYC .. "  \195\151" .. n .. "|r") or ""))
   if profit then
     p.profit:SetText((profit >= 0 and GREENC .. "+" or "|cffff6b6b-") .. coins(math.abs(profit)) .. "|r" .. GREYC .. " each|r")
   else
@@ -618,7 +621,7 @@ function MP.refresh(which)
     p.best:SetText(GREYC .. "Best you can make here:|r " .. best.name .. " " .. GREENC .. "+" .. coins(best.profit) .. "|r")
     p.best:Show()
     p.show:Show()
-    bestH = 8 + p.best:GetStringHeight()
+    bestH = 8 + math.max(p.best:GetStringHeight(), 17)   -- (the pill is taller than one line)
   else
     p.best:Hide()
     p.show:Hide()

@@ -291,6 +291,7 @@ end
 local function link(parent, label, onClick)
   local b = CreateFrame("Button", nil, parent)
   b.label = fontString(b, "GameFontHighlightSmall", nil, GOLD)
+  if MarginUI and MarginUI.buttonFont then MarginUI.buttonFont(b.label, 10) end   -- (every link: the button font at 10)
   b.label:SetPoint("LEFT")
   b.label:SetText(label)
   b:SetSize(b.label:GetStringWidth() + 2, 14)

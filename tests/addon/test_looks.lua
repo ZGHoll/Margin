@@ -57,4 +57,21 @@ do
     check("an auction house window to test", false)
   end
 end
+-- buttons: 20 high (the welcome screen's Get started is the one bigger), links in the button font at 10
+do
+  local bad = {}
+  for _, name in ipairs({ "MarginProfession", "MarginBuyQueue", "MarginMail", "MarginShop" }) do
+    if files[name] and files[name]:find(":SetHeight%(18%)") then bad[#bad + 1] = name end
+  end
+  check("pills 20 high", #bad == 0, table.concat(bad, " "))
+  local small = {}
+  for name, src in pairs(files) do
+    for n in src:gmatch("buttonFont%([%w_.]-%.text, *(%d+)%)") do
+      if n ~= "10" and n ~= "11" and n ~= "9" then small[#small + 1] = name .. ":" .. n end
+    end
+  end
+  check("link and button text sizes from one set", #small == 0, table.concat(small, " "))
+  check("profession Clear at 10", files.MarginProfession:find("buttonFont(p.clear.text, 10)", 1, true) ~= nil)
+  check("no Blizzard yellow for the recipe name", not files.MarginProfession:find('p.name:SetText(r.name', 1, true))
+end
 done()

@@ -296,6 +296,7 @@ local function buildStrip()
   s.bagUnhide = CreateFrame("Button", nil, s.bags)
   s.bagUnhide:SetHeight(14)
   s.bagUnhide.text = s.bagUnhide:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  MarginUI.buttonFont(s.bagUnhide.text, 10)
   s.bagUnhide.text:SetPoint("LEFT")
   s.bagUnhide:SetScript("OnClick", function() MA.bagsUnhide() MA.redraw() end)
   if MarginUI then MarginUI.press(s.bagUnhide, s.bagUnhide.text) MarginUI.pad(s.bagUnhide, 3) end

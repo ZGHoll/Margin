@@ -17,7 +17,7 @@ local P = MarginToolsProfessionmodern
 check("panel built for the newer window", P ~= nil)
 MarginProfession.refresh("modern")
 check("panel shows", P.shown)
-check("recipe name", P.name.text == "Long Silken Cloak", P.name.text)
+check("recipe name", tostring(P.name.text):find("Long Silken Cloak", 1, true) ~= nil, P.name.text)
 check("first material", P.rows[1].l.text == "4 \195\151 Bolt of Silk Cloth", P.rows[1].l.text)
 check("vendor reagent marked", tostring(P.rows[3].v.text):find("vendor") ~= nil, P.rows[3].v.text)
 check("vendor reagent priced", tostring(P.rows[3].v.text):find("4") ~= nil, P.rows[3].v.text)
@@ -149,5 +149,28 @@ do
   check("not in the list: nothing crafted", MarginProfession.craftAll("trade", { index = 2, name = "Mooncloth Robe", can = 2 }) == false and made == nil)
   check("says why", lastChat():find("couldn't find Mooncloth Robe", 1, true) ~= nil, lastChat())
   GetTradeSkillInfo = function() return "Runecloth Bag", "optimal" end
+end
+-- One look (8 Dec): the recipe name in its quality colour, Show a gold pill, the x hides it until the window reopens
+do
+  local oldQ = C_Item.GetItemQualityByID
+  C_Item.GetItemQualityByID = function() return 2 end
+  ITEM_QUALITY_COLORS = ITEM_QUALITY_COLORS or {}
+  ITEM_QUALITY_COLORS[2] = { hex = "|cff1eff00" }
+  MarginProfession.refresh("trade")
+  check("recipe name in its quality colour", tostring(C.name.text):find("|cff1eff00Runecloth Bag", 1, true) ~= nil, C.name.text)
+  check("title: grey after the dot", tostring(C.title.text):find(MarginUI.S.grey, 1, true) ~= nil, C.title.text)
+  C_Item.GetItemQualityByID = oldQ
+  local xb = rawget(C, "close")
+  check("an x in the title bar", xb ~= nil)
+  rawget(xb, "scripts").OnClick(xb)
+  check("x: hidden", not C.shown)
+  MarginProfession.refresh("trade")
+  for _ = 1, 4 do C.watch.scripts.OnUpdate(C.watch, 0.3) end
+  check("stays hidden while the window is open", not C.shown)
+  local h = rawget(TradeSkillFrame, "hooks")
+  if h and h.OnShow then h.OnShow(TradeSkillFrame) end   -- the window opened again
+  MarginProfession.refresh("trade")
+  check("back when the window opens again", C.shown)
+  check("no errors", MarginProfession.lastError == nil, MarginProfession.lastError)
 end
 done()
