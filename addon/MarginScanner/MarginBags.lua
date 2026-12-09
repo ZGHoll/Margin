@@ -10,6 +10,7 @@ local MAX_NAMES = 3   -- characters named on the tooltip; the rest are "+N more"
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. msg) end
 local function who() return (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "") end
+function MB.who() return who() end   -- this character's key ("Name-Realm"), as the counts use it
 local function shortName(key) return (key:match("^(.-)%-") or key) end
 function MB.on() local d = gdb() return not (d and d.altCounts == false) end
 

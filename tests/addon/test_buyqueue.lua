@@ -155,4 +155,33 @@ do
   check("your Confirm buys it", confirmed ~= nil)
   GetTime = gt
 end
+-- friction (8 Dec): an item with nothing listed goes to the end, so the button goes to something you can buy
+do
+  fireAll("AUCTION_HOUSE_CLOSED")
+  MS.clear()
+  MS.add("MARGIN1;house=113;buy=2589x10,2592x6")
+  fireAll("AUCTION_HOUSE_SHOW")
+  MarginAuction.redraw()
+  LISTINGS[2589] = {}   -- none listed
+  LISTINGS[2592] = { { unitPrice = 100, quantity = 50 } }
+  fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 2589)
+  fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 2592)
+  BQ.refresh()
+  local q = BQ.queue()
+  check("nothing listed: to the end", q[1].id == 2592 and q[2].id == 2589, q[1].id)
+  check("its row says so", tostring(W.rows[2].value.text):find("none listed", 1, true) ~= nil, W.rows[2].value.text)
+  check("the button buys what's there", W.button.text.text:find("^Buy 6") ~= nil, W.button.text.text)
+  -- only it left: the button looks again
+  MS.list().buy = { { 2589, 10 } }
+  BQ.refresh()
+  check("only none-listed left: Look again", W.button.text.text == "Look again", W.button.text.text)
+  local before = #SEARCHES
+  BQ.click()
+  check("Look again searches it", #SEARCHES == before + 1 and SEARCHES[#SEARCHES] == 2589, #SEARCHES - before)
+  LISTINGS[2589] = { { unitPrice = 40, quantity = 20 } }
+  fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 2589)
+  BQ.refresh()
+  check("listed now: Buy", W.button.text.text:find("^Buy 10") ~= nil, W.button.text.text)
+  MS.clear()
+end
 done()

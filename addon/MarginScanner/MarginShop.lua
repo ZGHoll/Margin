@@ -143,7 +143,7 @@ function MS.elsewhere(id)
   if d and d.shopAlts == false then return 0, {} end
   if not (MarginBags and MarginBags.counts and MarginBags.on and MarginBags.on()) then return 0, {} end
   local _, rows = MarginBags.counts(id)
-  local n, where = 0, {}
+  local n, where, byKey = 0, {}, {}
   -- only characters who can bring it to this auction house: same faction and same server (a character whose
   -- faction isn't known yet still counts, until they log in once with this version)
   local myFaction = MarginBags.myFaction and MarginBags.myFaction()
@@ -154,17 +154,52 @@ function MS.elsewhere(id)
     end
     if r then
       local extra = r.me and (r.bank or 0) or ((r.bags or 0) + (r.bank or 0))
-      if extra > 0 then n = n + extra where[#where + 1] = { name = r.me and "your bank" or r.name, n = extra } end
+      if extra > 0 then
+        n = n + extra
+        where[#where + 1] = { name = r.me and "your bank" or r.name, n = extra }
+        byKey[r.key or r.name] = extra
+      end
     end
   end
-  return n, where
+  return n, where, byKey
 end
+local function meKey() return MarginBags and MarginBags.who and MarginBags.who() or nil end
+local function altsOn()
+  local d = db()
+  return not (d and d.shopAlts == false) and MarginBags and MarginBags.counts and MarginBags.on and MarginBags.on() and true or false
+end
+-- What you own of it for the list: this character's bags and bank, your other characters (MS.elsewhere), and
+-- purchases still in the mail. A purchase is kept per character who bought it ({ base = what they had, qty }) and
+-- counts only until it shows up in that character's counts (mail collected), then the record goes: the counts carry
+-- it from there. (8 Dec triple check: a bank alt's purchase was counted twice, as bought and again in its bags, so
+-- the list could say done while you were short; a second buyer's purchase replaced the first one's.)
 function MS.owned(id)
   local have = MS.have(id)
+  local extra, _, byKey = MS.elsewhere(id)
+  byKey = byKey or {}
   local l = MS.list()
-  local b = l and type(l.bought) == "table" and l.bought[id]
-  if type(b) == "table" then have = math.max(have, (b.base or 0) + (b.qty or 0)) end
-  return have + (MS.elsewhere(id))
+  local rec = l and type(l.bought) == "table" and l.bought[id]
+  if type(rec) ~= "table" then return have + extra end
+  if rec.qty ~= nil then   -- a purchase noted before 1.8.2 (this character's bags then)
+    local want = (rec.base or 0) + (rec.qty or 0)
+    if have >= want then l.bought[id] = nil return have + extra end
+    return want + extra
+  end
+  local me, alts = meKey(), altsOn()
+  local pending = 0
+  for w, b in pairs(rec) do
+    if type(b) == "table" then
+      local want = (b.base or 0) + (b.qty or 0)
+      local now
+      if w == me then now = have + (byKey[me] or 0)
+      elseif alts then now = byKey[w] or 0 end
+      if now and now >= want then rec[w] = nil   -- arrived: the counts have it now
+      elseif now then pending = pending + (want - now)
+      else pending = pending + (b.qty or 0) end   -- (other characters not counted: just what they bought)
+    end
+  end
+  if not next(rec) then l.bought[id] = nil end
+  return have + extra + pending
 end
 -- "12 on Zachalt, 3 in your bank" for a row's tooltip, or nil.
 function MS.whereText(id)
@@ -178,11 +213,25 @@ local function noteBought(id, qty)
   local l = MS.list()
   if not l then return end
   l.bought = type(l.bought) == "table" and l.bought or {}
-  local b = l.bought[id]
-  if type(b) ~= "table" then b = { base = MS.have(id), qty = 0 } l.bought[id] = b end
+  local me = meKey() or "?"
+  local rec = l.bought[id]
+  if type(rec) ~= "table" or rec.qty ~= nil then rec = {} l.bought[id] = rec end   -- (an old-style record: started over)
+  local b = rec[me]
+  if type(b) ~= "table" then
+    local _, _, byKey = MS.elsewhere(id)
+    b = { base = MS.have(id) + ((byKey or {})[me] or 0), qty = 0 }   -- what you had (bags and bank) before buying
+    rec[me] = b
+  end
   b.qty = b.qty + qty
 end
 MS.noteBought = noteBought
+-- Bags changed (mail collected, items mailed on): purchases that have arrived let go now, before they could move on
+-- to another character and be counted twice.
+function MS.settle()
+  local l = MS.list()
+  if not (l and type(l.bought) == "table") then return end
+  for id in pairs(l.bought) do MS.owned(id) end
+end
 
 function MS.done()
   local l = MS.list()
@@ -318,7 +367,8 @@ function MS.isCommodity(id)
   local AH = C_AuctionHouse
   local key = AH and AH.MakeItemKey and AH.MakeItemKey(id)
   local info = key and AH.GetItemKeyInfo and AH.GetItemKeyInfo(key)
-  return info and info.isCommodity or (info and false) or nil
+  if not info then return nil end   -- not looked up yet
+  return info.isCommodity and true or false   -- (gear: false; "info.isCommodity or false or nil" gave nil)
 end
 
 -- After Search opens a commodity, put how many you still need in Blizzard's Quantity box (it resets when the
@@ -508,7 +558,11 @@ local function build()
   e:SetAutoFocus(true)
   e:SetMaxLetters(0)
   e:SetScript("OnEscapePressed", function() f:Hide() end)
-  e:SetScript("OnTextChanged", function() f.err:SetText("") end)
+  -- pasted: a Margin list adds itself (no Add or Enter needed); anything else waits for Add
+  e:SetScript("OnTextChanged", function(self, user)
+    f.err:SetText("")
+    if user and not MS.askingAgain and MS.parse(self:GetText()) then MS.addFromBox() end
+  end)
   f.add = MA and MA.goldButton and MA.goldButton(f, "Add", function() MS.addFromBox() end) or CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
   if not (MA and MA.goldButton) then f.add:SetSize(70, 22) f.add:SetText("Add") f.add:SetScript("OnClick", function() MS.addFromBox() end) end
   f.add:SetPoint("LEFT", e, "RIGHT", 10, 0)
@@ -547,9 +601,20 @@ function MS.updateBox()
   end
 end
 
+-- The same list pasted again within 5 minutes: asked first (a second paste used to double every amount).
+local lastAdded, lastAddedAt = nil, 0
 function MS.addFromBox()
   if not box then return end
-  local n = MS.add(box.edit:GetText())
+  local text = tostring(box.edit:GetText() or ""):gsub("%s", "")
+  local t = time and time() or 0
+  if MS.parse(text) and text == lastAdded and t - lastAddedAt < 300 and not MS.askingAgain then
+    MS.askingAgain = true
+    box.err:SetText("That list is already on yours. Press Add to add it again (doubles the amounts).")
+    return
+  end
+  MS.askingAgain = nil
+  local n = MS.add(text)
+  if n then lastAdded, lastAddedAt = text, t end
   if not n then
     box.err:SetText("That isn't a Margin list. Copy it again with Send to Margin Tools, then paste it here.")
     return
@@ -566,6 +631,7 @@ end
 
 function MS.open()
   box = box or build()
+  MS.askingAgain = nil
   box.edit:SetText("")
   box.err:SetText("")
   MS.updateBox()
@@ -584,7 +650,9 @@ end
 -- Finished lists clear when you close the auction house.
 local ev = CreateFrame("Frame")
 pcall(ev.RegisterEvent, ev, "AUCTION_HOUSE_CLOSED")
-ev:SetScript("OnEvent", function()
+pcall(ev.RegisterEvent, ev, "BAG_UPDATE_DELAYED")
+ev:SetScript("OnEvent", function(_, event)
+  if event == "BAG_UPDATE_DELAYED" then pcall(MS.settle) return end
   if MS.done() then
     MS.clear(true)
     say("everything on your shopping list is bought, so it's cleared.")

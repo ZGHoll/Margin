@@ -1503,8 +1503,9 @@
   // bought at the auction house go in; vendor ones are left out. Format:
   //   MARGIN1;house=113;make=<crafted item>x<crafts>,...;buy=<item>x<qty>,...
   function marginCode(house, makes, reagents) {
-    var make = makes.filter(function (m) { return m.itemId && m.qty > 0; }).map(function (m) { return m.itemId + "x" + m.qty; });
-    var buy = reagents.filter(function (g) { return g.source !== "vendor" && g.qty > 0; }).map(function (g) { return g.id + "x" + g.qty; });
+    // whole numbers only (rounded up): the addon reads digits, so "2.5" would have been read as 2
+    var make = makes.filter(function (m) { return m.itemId && m.qty > 0; }).map(function (m) { return m.itemId + "x" + Math.ceil(m.qty); });
+    var buy = reagents.filter(function (g) { return g.source !== "vendor" && g.qty > 0; }).map(function (g) { return g.id + "x" + Math.ceil(g.qty); });
     if (!buy.length) return null;
     return "MARGIN1;house=" + house + (make.length ? ";make=" + make.join(",") : "") + ";buy=" + buy.join(",");
   }

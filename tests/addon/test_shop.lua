@@ -138,4 +138,58 @@ BAG[2589], BAG[2592] = 99, 99
 fireAll("AUCTION_HOUSE_CLOSED")
 check("finished list clears on close", MS.list() == nil)
 check("no errors", MarginAuction.lastError == nil, MarginAuction.lastError)
+-- Triple check (8 Dec)
+do
+  -- gear and other single listings: not a commodity ("false or nil" used to give nil, "not known yet")
+  local old = C_AuctionHouse.GetItemKeyInfo
+  C_AuctionHouse.GetItemKeyInfo = function() return { isCommodity = false } end
+  check("gear: not a commodity", MS.isCommodity(12345) == false, tostring(MS.isCommodity(12345)))
+  C_AuctionHouse.GetItemKeyInfo = function() return nil end
+  check("not looked up yet: unknown", MS.isCommodity(12345) == nil)
+  C_AuctionHouse.GetItemKeyInfo = old
+
+  -- a bank alt bought 10 (still in its mail): counted once, and once it's in the alt's bags, still once
+  MS.clear()
+  MS.add("MARGIN1;house=113;buy=2589x20")
+  BAG[2589] = 0
+  local d = MarginGold.db()
+  local me = (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "")
+  d.inv = { [me] = { bags = {}, bank = {} }, ["Bankalt-"] = { bags = {}, faction = UnitFactionGroup and UnitFactionGroup("player") } }
+  MS.list().bought = { [2589] = { ["Bankalt-"] = { base = 0, qty = 10 } } }
+  check("bank alt's purchase in the mail: counted", MS.owned(2589) == 10, MS.owned(2589))
+  d.inv["Bankalt-"].bags = { [2589] = 10 }   -- collected
+  check("collected on the bank alt: still counted once", MS.owned(2589) == 10 and MS.missing(2589) == 10, MS.owned(2589))
+  check("its purchase record let go", MS.list().bought[2589] == nil)
+
+  -- bought here: in the mail it counts, collected it counts once, and the record goes
+  MS.noteBought(2589, 4)
+  check("bought here, in the mail: counted", MS.owned(2589) == 14, MS.owned(2589))
+  BAG[2589] = 4
+  fireAll("BAG_UPDATE_DELAYED")   -- mail collected
+  check("collected here: counted once", MS.owned(2589) == 14, MS.owned(2589))
+  check("record let go when the bags show it", MS.list().bought[2589] == nil)
+  BAG[2589] = 0   -- mailed on to another character: no ghost count left behind
+  check("mailed on: nothing counted twice", MS.owned(2589) == 10, MS.owned(2589))
+  d.inv = nil
+  MS.clear()
+
+  -- friction: a pasted list adds itself; the same list again asks first
+  MS.open()
+  local box = _G.MarginToolsShopPaste
+  local e = box.edit
+  e:SetText("MARGIN1;house=113;buy=2589x5")
+  e.scripts.OnTextChanged(e, true)
+  check("pasted: added at once, box closes", MS.list() and MS.missing(2589) == 5 and not box.shown, MS.missing(2589))
+  MS.open()
+  e:SetText("MARGIN1;house=113;buy=2589x5")
+  e.scripts.OnTextChanged(e, true)
+  check("same list again: asked first, not doubled", MS.missing(2589) == 5 and box.shown and tostring(box.err.text):find("already", 1, true) ~= nil, box.err.text)
+  MS.addFromBox()   -- Add pressed: yes, add it again
+  check("Add again: doubled on purpose", MS.missing(2589) == 10, MS.missing(2589))
+  MS.open()
+  e:SetText("not a list")
+  e.scripts.OnTextChanged(e, true)
+  check("not a list: waits (no error while typing)", box.shown and (box.err.text == "" or box.err.text == nil))
+  MS.clear()
+end
 done()

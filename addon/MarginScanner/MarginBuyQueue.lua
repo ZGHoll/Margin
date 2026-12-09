@@ -27,6 +27,7 @@ local function now() return GetTime and GetTime() or time() end
 local win
 local front, skipped = nil, {}
 local est = {}              -- item id -> { total, low, got, at }: the cost of what you still need, from the listings
+local none = {}             -- item id -> GetTime(): its search came back with nothing listed (it waits at the end)
 local searched = {}         -- item id -> when Margin last asked
 local spent = 0             -- gold spent this visit (copper)
 local lastBought            -- the MarginShop.justBought already counted
@@ -45,6 +46,13 @@ function BQ.queue()
     local need = MS.missing(e[1])
     if need > 0 and not skipped[e[1]] then out[#out + 1] = { id = e[1], need = need, want = e[2] } end
   end
+  -- nothing listed for it: to the end, so the button goes to something you can buy (8 Dec: it sat on top)
+  local listed, empty = {}, {}
+  for _, x in ipairs(out) do
+    if none[x.id] and x.id ~= front then empty[#empty + 1] = x else listed[#listed + 1] = x end
+  end
+  for _, x in ipairs(empty) do listed[#listed + 1] = x end
+  out = listed
   if front then
     for i, x in ipairs(out) do
       if x.id == front then table.insert(out, 1, table.remove(out, i)) break end
@@ -120,7 +128,8 @@ function BQ.prefetch(q)
   if not (AH and AH.SendSearchQuery and AH.MakeItemKey) then return end
   for i, x in ipairs(q) do
     if ahead and i > 3 then break end
-    if isCommodity(x.id) ~= false and not fresh(x.id) and (not searched[x.id] or t - searched[x.id] > 6) then
+    local quiet = none[x.id] and t - none[x.id] < 60   -- nothing listed a minute ago: not asked again yet
+    if isCommodity(x.id) ~= false and not fresh(x.id) and not quiet and (not searched[x.id] or t - searched[x.id] > 6) then
       searched[x.id] = t
       local sorts = { { sortOrder = (Enum and Enum.AuctionHouseSortOrder and Enum.AuctionHouseSortOrder.Price) or 0, reverseSort = false } }
       pcall(AH.SendSearchQuery, AH.MakeItemKey(x.id), sorts, true)
@@ -190,6 +199,12 @@ function BQ.click()
     return   -- asking or buying: wait
   end
   if isCommodity(x.id) == false then MS.search(x.id) return end   -- gear: open its listings
+  if none[x.id] and not est[x.id] then   -- nothing listed last time: look again
+    none[x.id], searched[x.id] = nil, nil
+    BQ.prefetch(q)
+    BQ.refresh()
+    return
+  end
   if not throttleReady() then return end
   BQ.ask(x)
 end
@@ -295,6 +310,7 @@ function BQ.refresh()
   UIx.drawRows(f, q, function(y) return y.need end, function(y)
     local e = est[y.id]
     if isCommodity(y.id) == false then return "|cff9ba2b8listings|r" end
+    if none[y.id] and not e then return "|cff9ba2b8none listed|r" end
     return e and ("~" .. coins(e.total)) or "|cff9ba2b8...|r"
   end)
   local key = GetBindingKey and GetBindingKey(BIND)
@@ -341,6 +357,11 @@ function BQ.refresh()
   elseif p and p.id == x.id and p.state == "buying" then
     setT(f.info.text, "Buying " .. (p.qty or x.need) .. " " .. UIx.itemName(x.id) .. "...")
     setT(b.text, "Buying...")
+  elseif none[x.id] and not est[x.id] then
+    -- only items with nothing listed are left: say so (the button looks again)
+    ready = throttleReady()
+    setT(f.info.text, note or "None listed at your auction house right now.")
+    setT(b.text, "Look again")
   elseif isCommodity(x.id) == false then
     ready = true
     setT(f.info.text, note or "Sold listing by listing: pick one in the auction house.")
@@ -398,7 +419,7 @@ local ev = CreateFrame("Frame")
 for _, e in ipairs({ "COMMODITY_SEARCH_RESULTS_UPDATED", "AUCTION_HOUSE_CLOSED", "AUCTION_HOUSE_SHOW" }) do pcall(ev.RegisterEvent, ev, e) end
 ev:SetScript("OnEvent", function(_, event, id)
   if event == "AUCTION_HOUSE_CLOSED" then
-    front, skipped, est, searched, spent, note, unsure = nil, {}, {}, {}, 0, nil, {}
+    front, skipped, est, searched, spent, note, unsure, none = nil, {}, {}, {}, 0, nil, {}, {}
     pasteHidden = false   -- back next visit
     lastBought = MarginShop and MarginShop.justBought
     if win then win:Hide() win.anchoredTo = nil end
@@ -416,7 +437,13 @@ ev:SetScript("OnEvent", function(_, event, id)
   local MS = MSh()
   if not (id and MS and MS.list()) then return end
   local need = MS.missing(id)
-  if need > 0 then est[id] = BQ.costFrom(id, need) or est[id] end
+  if need > 0 then
+    local c = BQ.costFrom(id, need)
+    if c then est[id], none[id] = c, nil
+    elseif C_AuctionHouse and C_AuctionHouse.GetNumCommoditySearchResults and (C_AuctionHouse.GetNumCommoditySearchResults(id) or 0) == 0 then
+      est[id], none[id] = nil, now()   -- nothing listed (or only yours)
+    end
+  end
   if win and win:IsShown() then BQ.refresh() end
 end)
 
