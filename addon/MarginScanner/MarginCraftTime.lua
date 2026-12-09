@@ -140,8 +140,8 @@ function MC.refresh()
 end
 
 local function show()
-  if not (MC.on() and job and job.total > 1 and not job.hidden) then return end
-  if MarginUI.quiet and MarginUI.quiet() then return end   -- Quiet mode
+  if not (MC.on() and job and (job.total > 1 or job.force) and not job.hidden) then return end
+  if MarginUI.quiet and MarginUI.quiet() and not job.force then return end   -- Quiet mode (unless you asked: Craft all now)
   win = win or build()
   MC.refresh()
   win:Show()
@@ -162,6 +162,14 @@ function MC.started(count, name)
   count = tonumber(count) or 1
   if count < 1 then return end
   job = { total = count, done = 0, name = name, started = GetTime() }
+  show()
+end
+-- Started from Margin's own Craft all now: the timer opens even for one craft and in Quiet mode (you asked for it).
+function MC.open(count, name)
+  -- (the game's craft function normally started it just now; if it didn't, start it here)
+  if not job or job.finished or GetTime() - (job.started or 0) > 1 then MC.started(count, name) end
+  if not job then return end
+  job.force = true
   show()
 end
 

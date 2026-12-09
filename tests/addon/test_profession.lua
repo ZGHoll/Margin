@@ -137,4 +137,17 @@ do
   GetTradeSkillReagentItemLink = function(_, k) return "|Hitem:" .. ({ 14047, 14341 })[k] .. "::|h" end
   MarginProfession.refresh("trade")
 end
+-- Craft all now, classic window: the recipe is found by name (its place moves when headers fold)
+do
+  local made
+  DoTradeSkill = function(i, n) made = i .. "x" .. n end
+  GetNumTradeSkills = function() return 5 end
+  local names = { "Cloth", "Bolt of Linen Cloth", "Tailoring", "Runecloth Bag", "Runecloth Belt" }
+  GetTradeSkillInfo = function(i) return names[i], (i == 1 or i == 3) and "header" or "optimal" end
+  check("craft by name when the place moved", MarginProfession.craftAll("trade", { index = 2, name = "Runecloth Bag", can = 4 }) and made == "4x4", made)
+  made = nil
+  check("not in the list: nothing crafted", MarginProfession.craftAll("trade", { index = 2, name = "Mooncloth Robe", can = 2 }) == false and made == nil)
+  check("says why", lastChat():find("couldn't find Mooncloth Robe", 1, true) ~= nil, lastChat())
+  GetTradeSkillInfo = function() return "Runecloth Bag", "optimal" end
+end
 done()

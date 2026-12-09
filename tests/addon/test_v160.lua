@@ -97,6 +97,21 @@ ProfessionsFrame.CraftingPage.CreateMultipleInputBox = { SetValue = function(_, 
 ProfessionsFrame.CraftingPage.RecipeList = { SelectRecipe = function() end }
 if box then box.show.scripts.OnClick(box.show) end
 check("Show fills the craft count", setTo == 3, setTo)
+-- 8 Dec: Craft all now crafts as many as the box says, from the click, and opens the timer
+do
+  local crafted
+  C_TradeSkillUI.CraftRecipe = function(rid, n) crafted = rid .. "x" .. n end
+  UnitCastingInfo = function() return nil end
+  box.craft.scripts.OnClick(box.craft)
+  check("Craft all now: crafts all 3", crafted == "3862x3", crafted)
+  check("and the timer opens", MarginToolsCraftTime and MarginToolsCraftTime.shown, MarginToolsCraftTime and tostring(MarginToolsCraftTime.shown))
+  -- one craft: the timer opens all the same (normally only for two or more), and in Quiet mode too (you asked)
+  MarginGold.db().quiet = true
+  if MarginToolsCraftTime then MarginToolsCraftTime:Hide() end
+  MarginProfession.craftAll("modern", { rid = 3862, name = "Long Silken Cloak", can = 1 })
+  check("one craft: timer opens anyway", MarginToolsCraftTime and MarginToolsCraftTime.shown)
+  MarginGold.db().quiet = nil
+end
 BAG[4326] = 3   -- crafted all three
 MarginProfession.redraw("modern")
 check("clears once crafted", #MS.crafts() == 0 and not box.shown)

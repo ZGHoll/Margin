@@ -404,15 +404,19 @@ local function readyBox(which)
   b.band = MarginUI.titleBand(b, b.title, PAD)
   b.name = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   b.name:SetPoint("TOPLEFT", b.title, "BOTTOMLEFT", 0, -10)
-  b.name:SetPoint("RIGHT", b, "RIGHT", -70, 0)
+  b.name:SetPoint("RIGHT", b, "RIGHT", -PAD, 0)
   b.name:SetJustifyH("LEFT")
   b.name:SetWordWrap(false)
   b.sub = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   b.sub:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -2)
-  b.sub:SetPoint("RIGHT", b, "RIGHT", -70, 0)
+  b.sub:SetPoint("RIGHT", b, "RIGHT", -PAD, 0)
   b.sub:SetJustifyH("LEFT")
   b.sub:SetWordWrap(false)
   local G = MarginAuction and MarginAuction.goldButton
+  -- Craft all now (8 Dec): makes as many as your materials allow, from this click, and opens the timer
+  b.craft = G and G(b, "Craft all now", function() MP.craftAll(which, b.recipe) end) or CreateFrame("Button", nil, b)
+  b.craft:SetHeight(18)
+  b.craft:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -PAD, 8)
   b.show = G and G(b, "Show", function()
     if not b.recipe then return end
     showRecipe(which, b.recipe)
@@ -429,7 +433,7 @@ local function readyBox(which)
     if C_Timer and C_Timer.After then C_Timer.After(0.3, fill) else fill() end
   end, true) or CreateFrame("Button", nil, b)
   b.show:SetHeight(18)
-  b.show:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -PAD, 8)   -- low on the right, clear of Done above it
+  b.show:SetPoint("RIGHT", b.craft, "LEFT", -6, 0)   -- beside Craft all now, on the bottom row
   b.done = CreateFrame("Button", nil, b)
   b.done:SetSize(30, 12)
   b.done:SetPoint("TOPRIGHT", b, "TOPRIGHT", -PAD, -6)
@@ -441,6 +445,33 @@ local function readyBox(which)
   b:Hide()
   readyBoxes[which] = b
   return b
+end
+
+-- Craft all now: as many as your bags allow (what the box says), from your click. The newer window crafts by recipe;
+-- the classic one by its place in the list, which moves when headers fold, so it's found again by name first (a
+-- wrong place would craft another recipe). Then the timer opens.
+function MP.craftAll(which, rec)
+  if not (rec and rec.can and rec.can > 0) then return false end
+  if InCombatLockdown and InCombatLockdown() then say("crafting has to wait until the fight is over.") return false end
+  local api = APIS[which]
+  local ok = false
+  if api.modern then
+    local T = C_TradeSkillUI
+    if rec.rid and T and T.CraftRecipe then ok = pcall(T.CraftRecipe, rec.rid, rec.can) end
+  elseif api.frame == "TradeSkillFrame" and _G.DoTradeSkill and _G.GetTradeSkillInfo then
+    local idx = rec.index
+    if not (idx and GetTradeSkillInfo(idx) == rec.name) then
+      idx = nil
+      for i = 1, (GetNumTradeSkills and GetNumTradeSkills() or 0) do
+        local n, kind = GetTradeSkillInfo(i)
+        if n == rec.name and kind ~= "header" then idx = i break end
+      end
+    end
+    if not idx then say("couldn't find " .. tostring(rec.name) .. " in the list. Clear the search or open its section, then try again.") return false end
+    ok = pcall(DoTradeSkill, idx, rec.can)
+  end
+  if ok and MarginCraftTime and MarginCraftTime.open then MarginCraftTime.open(rec.can, rec.name) end
+  return ok
 end
 
 -- How many crafts your bags hold the materials for.
@@ -494,7 +525,8 @@ function MP.refreshReady(which)
     b:SetWidth(PANEL_W)
     b:SetPoint("TOPLEFT", host, "TOPRIGHT", APIS[which].offsetX or 6, -12)
   end
-  b:SetHeight(7 + math.max(b.title:GetStringHeight(), 10) + 10 + b.name:GetStringHeight() + 2 + b.sub:GetStringHeight() + 9)
+  b:SetHeight(7 + math.max(b.title:GetStringHeight(), 10) + 10 + b.name:GetStringHeight() + 2 + b.sub:GetStringHeight() + 8 + 18 + 8)
+  if b.craft then b.craft:SetShown(APIS[which].modern or APIS[which].frame == "TradeSkillFrame") end
   b:Show()
 end
 
