@@ -60,4 +60,49 @@ check("home tile: gold on the way", seen and seen:find("next due in") ~= nil, se
 NOW = NOW + 3700
 fireAll("MAIL_SHOW")
 check("arrived: nothing on the way", select(2, MM.onWay()) == 0)
+-- 8 Dec: a sale's item is kept by id, so its real name shows even when it wasn't loaded at the time ("Item 12345")
+do
+  local w = MarginScannerDB and MM.onWay
+  MM.noteOwned({}, { { id = 21, item = 99901, name = "Item 99901", qty = 1, buyout = 10000 } })
+  local list = select(5, MM.onWay())
+  local o
+  for _, x in ipairs(list) do if x.auction == 21 then o = x end end
+  check("sold auction keeps its item id", o and o.item == 99901, o and o.item)
+  local asked
+  local oldReq = C_Item.RequestLoadItemDataByID
+  C_Item.RequestLoadItemDataByID = function(id) asked = id end
+  local id, name = MM.itemOf(o)
+  check("name not loaded yet: asked for, nothing made up", id == 99901 and name == nil and asked == 99901, tostring(name))
+  NAMES[99901] = "Lionheart Helm"
+  id, name = MM.itemOf(o)
+  check("loaded: the real name", name == "Lionheart Helm", name)
+  check("and the saved name is put right", o.name == "Lionheart Helm", o.name)
+  -- an old sale saved before this (name only "Item 12345"): its id is read from the name
+  NAMES[12345] = "Thorium Bar"
+  local _, old = MM.itemOf({ name = "Item 12345" })
+  check("an old \"Item 12345\" shows its real name", old == "Thorium Bar", old)
+  -- "a buyer has been found": the listing's item id goes with the sale
+  MM.noteOwned({ { id = 4338, name = "Mageweave Cloth", commodity = true, auctions = { { id = 30, each = 100, qty = 20 } } } }, {})
+  MM.noteSale("Mageweave Cloth")
+  list = select(5, MM.onWay())
+  check("sale from chat keeps its item id", list[#list].item == 4338, list[#list].item)
+  C_Item.RequestLoadItemDataByID = oldReq
+end
+-- the hover on the home screen's Your auctions tile: mailbox now, then each sale with its real name
+do
+  MarginHome.toggle()
+  local t = MarginHome.tiles() and MarginHome.tiles().auctions
+  if t and MarginHome.refresh then pcall(MarginHome.refresh) end
+  local lines = {}
+  local add, dbl = GameTooltip.AddLine, GameTooltip.AddDoubleLine
+  GameTooltip.AddLine = function(_, x) lines[#lines + 1] = tostring(x) end
+  GameTooltip.AddDoubleLine = function(_, a) lines[#lines + 1] = tostring(a) end
+  local enter = t and ((rawget(t, "scripts") or {}).OnEnter)
+  local ok, err = true, nil
+  if enter then ok, err = pcall(enter, t) end
+  GameTooltip.AddLine, GameTooltip.AddDoubleLine = add, dbl
+  local all = table.concat(lines, "\n")
+  check("hover runs", enter ~= nil and ok, err)
+  check("hover names items, no bare ids", all:find("Lionheart Helm", 1, true) ~= nil and not all:find("Item 99901", 1, true), all)
+end
 done()

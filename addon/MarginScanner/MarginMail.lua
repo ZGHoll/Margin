@@ -494,7 +494,7 @@ function MM.noteOwned(order, soldList)
   local listed = {}
   for _, e in ipairs(order or {}) do
     local t = {}
-    for _, a in ipairs(e.auctions or {}) do t[#t + 1] = { each = a.each, qty = a.qty, commodity = e.commodity, auction = a.id } end
+    for _, a in ipairs(e.auctions or {}) do t[#t + 1] = { each = a.each, qty = a.qty, commodity = e.commodity, auction = a.id, item = e.id } end
     if e.name then listed[e.name] = t end
   end
   w.listed = listed
@@ -506,9 +506,10 @@ function MM.noteOwned(order, soldList)
     end
     if found then
       if gold then found.gold, found.exact = gold, true end
-      found.auction = sd.id
+      found.auction, found.item = sd.id, found.item or sd.item
     else
-      w.onway[#w.onway + 1] = { name = sd.name, qty = sd.qty, gold = gold, exact = gold ~= nil, auction = sd.id, due = time() + DELAY }
+      -- the item id goes with it: its name is looked up when shown (it may not be loaded yet now: "Item 12345")
+      w.onway[#w.onway + 1] = { name = sd.name, item = sd.item, qty = sd.qty, gold = gold, exact = gold ~= nil, auction = sd.id, due = time() + DELAY }
     end
   end
 end
@@ -521,7 +522,7 @@ function MM.noteSale(name)
   local l = list and table.remove(list, 1)
   local gold
   if l and not l.commodity then gold = math.floor((l.each or 0) * (l.qty or 1) * (1 - CUT)) end
-  w.onway[#w.onway + 1] = { name = name, qty = l and l.qty or nil, gold = gold, due = time() + DELAY, auction = l and l.auction or nil }
+  w.onway[#w.onway + 1] = { name = name, item = l and l.item or nil, qty = l and l.qty or nil, gold = gold, due = time() + DELAY, auction = l and l.auction or nil }
 end
 -- The mailbox opened: what was due has arrived (it's in "waiting in the mail" now).
 function MM.clearArrived()
@@ -530,6 +531,19 @@ function MM.clearArrived()
   local keep = {}
   for _, o in ipairs(w.onway) do if (o.due or 0) > time() + 60 then keep[#keep + 1] = o end end
   w.onway = keep
+end
+-- A sale's item for showing: its id (saved with it, or read from an old "Item 12345" name), its name as the game
+-- knows it now, its quality and icon. The name may still be loading: then it's asked for, and nil comes back.
+function MM.itemOf(o)
+  local id = tonumber(o and o.item) or tonumber(tostring(o and o.name or ""):match("^Item (%d+)$"))
+  if not id then return nil, o and o.name end
+  local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)
+  if not name and GetItemInfo then name = GetItemInfo(id) end
+  if not name and C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
+  local q = C_Item and C_Item.GetItemQualityByID and C_Item.GetItemQualityByID(id)
+  local icon = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id)
+  if name and o.name ~= name then o.name = name end   -- (an old "Item 12345" is put right for good)
+  return id, name, q, icon
 end
 -- Total known gold, how many sales, how many with no amount, seconds to the next one due (or nil), and the list.
 function MM.onWay()

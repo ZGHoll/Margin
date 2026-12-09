@@ -688,28 +688,54 @@ local function onWayLine(money)
   else when = "should be in your mail now" end
   return amount .. " on the way " .. GREYC .. "\194\183 " .. when .. "|r"
 end
--- Hover: each sale on the way, its amount and when it's due.
-local function onWayTooltip(owner, money)
+-- Hover: what's in your mailbox now (sales, purchases, returns), then each sale on the way: the item (its icon and
+-- quality colour; a name that's still loading fills in a moment later), its amount and when it's due.
+local function onWayTooltip(owner, money, tries)
   local _, n, _, _, list = 0, 0, 0, nil, {}
   if MarginMail and MarginMail.onWay then _, n, _, _, list = MarginMail.onWay() end
-  if (n or 0) == 0 then return end
+  local waitN, w = 0, nil
+  if MarginMail and MarginMail.waiting then waitN, w = MarginMail.waiting() end
+  if (n or 0) == 0 and (waitN or 0) == 0 then return end
   GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-  GameTooltip:AddLine("Gold on the way", GOLD[1], GOLD[2], GOLD[3])
+  if (waitN or 0) > 0 and w then
+    GameTooltip:AddLine("In your mailbox now", GOLD[1], GOLD[2], GOLD[3])
+    local function add(k, one, many) local c = w[k] or 0 if c > 0 then GameTooltip:AddLine(c .. " " .. (c == 1 and one or many), 1, 1, 1) end end
+    add("sold", "sale", "sales")
+    add("won", "purchase", "purchases")
+    add("back", "returned auction", "returned auctions")
+    if (n or 0) > 0 then GameTooltip:AddLine(" ") end
+  end
+  if (n or 0) > 0 then GameTooltip:AddLine("Gold on the way", GOLD[1], GOLD[2], GOLD[3]) end
+  local loading = false
   for _, o in ipairs(list) do
-    local left = (o.name or "?") .. ((o.qty and o.qty > 1) and (" \195\151" .. o.qty) or "")
+    local id, name, q, icon
+    if MarginMail.itemOf then id, name, q, icon = MarginMail.itemOf(o) else name = o.name end
+    if id and not name then loading = true end
+    local hex = q and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q] and ITEM_QUALITY_COLORS[q].hex
+    local label = name or (GREYC .. "Loading...|r")
+    if hex and name then label = hex .. name .. "|r" end
+    local left = (icon and ("|T" .. icon .. ":14:14:0:0|t ") or "") .. label .. ((o.qty and o.qty > 1) and (" \195\151" .. o.qty) or "")
     local secs = (o.due or 0) - time()
     local when = secs > 60 and ("~" .. math.ceil(secs / 60) .. " min") or "in your mail"
     local right = o.gold and (GREENC .. "+" .. money(o.gold) .. "|r " .. GREYC .. when .. "|r") or (GREYC .. "amount unknown \194\183 " .. when .. "|r")
     GameTooltip:AddDoubleLine(left, right, 1, 1, 1, 1, 1, 1)
   end
-  GameTooltip:AddLine("After the 5% auction house cut. Sale gold reaches your mailbox about an hour after it sells.", 0.6, 0.6, 0.6, true)
+  if (n or 0) > 0 then
+    GameTooltip:AddLine("After the 5% auction house cut. Sale gold reaches your mailbox about an hour after it sells.", 0.6, 0.6, 0.6, true)
+  end
   GameTooltip:Show()
+  -- a name still loading: show it again once it's in (while you're still pointing at the tile)
+  if loading and (tries or 0) < 5 and C_Timer and C_Timer.After then
+    C_Timer.After(0.4, function()
+      if GameTooltip:IsOwned(owner) then pcall(onWayTooltip, owner, money, (tries or 0) + 1) end
+    end)
+  end
 end
 local function refreshAuctions(t)
   local s = MarginUndercut and MarginUndercut.snapshot and MarginUndercut.snapshot()
   local coins = G() and G().coins
   local function money(c) return coins and coins(c, true) or tostring(c) end
-  if not t.hoverSet and t.SetScript then
+  if not rawget(t, "hoverSet") and t.SetScript then
     t.hoverSet = true
     t:EnableMouse(true)
     t:SetScript("OnEnter", function(self) pcall(onWayTooltip, self, money) end)
