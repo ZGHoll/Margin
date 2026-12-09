@@ -158,6 +158,7 @@ end
 
 function BQ.click()
   local MS = MSh()
+  if MS and not MS.list() then if MS.open then MS.open() end return end   -- no list yet: paste one
   local q = BQ.queue()
   local x = q[1]
   if not (MS and x) then return end
@@ -211,7 +212,7 @@ function BQ.shouldShow()
   local A = AuctionHouseFrame
   if not (A and A.IsShown and A:IsShown()) then return false end
   local MS = MSh()
-  if not (MS and MS.list()) then return false end
+  if not MS then return false end   -- (no list: the Buy tab offers to paste one)
   local MA = MarginAuction
   if MA and MA.closedVisit then return false end
   return not (MA and MA.tab) or MA.tab() == "buy"   -- the Buy tab of the auction house window (8 Dec)
@@ -263,7 +264,11 @@ function BQ.refresh()
   local b = f.button
   local ready, warn = false, false
   f.info.onClick = nil
-  if not x then
+  if not (MS and MS.list()) then
+    setT(f.info.text, "Send a list from margintools.app, then paste it here.")
+    setT(b.text, "Paste a shopping list")
+    ready = true
+  elseif not x then
     setT(f.info.text, "Everything on the list is bought. " .. MarginUI.S.gold .. "Clear the list|r")
     f.info.onClick = function() if MS then MS.clear() end BQ.refresh() end
     setT(b.text, "List done \194\183 " .. plain(spent))

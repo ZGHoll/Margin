@@ -556,8 +556,12 @@ function MS.addFromBox()
   end
   box.edit:SetText("")
   box:Hide()
-  say("added " .. n .. (n == 1 and " material" or " materials") .. " to your shopping list. Open the auction house: " ..
-    "it's in the Margin Tools panel, with a Search button for each.")
+  local atAH = AuctionHouseFrame and AuctionHouseFrame.IsShown and AuctionHouseFrame:IsShown()
+  say("added " .. n .. (n == 1 and " material" or " materials") .. " to your shopping list. " ..
+    (atAH and "It's on the Buy tab." or "Open the auction house: it's on the Buy tab of the Margin window."))
+  if atAH and MarginAuction then
+    if MarginAuction.pickTab then MarginAuction.pickTab("buy") elseif MarginAuction.redraw then MarginAuction.redraw() end
+  end
 end
 
 function MS.open()

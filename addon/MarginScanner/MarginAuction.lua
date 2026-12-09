@@ -469,9 +469,14 @@ local function sellReady()
   local st = SQ.state and SQ.state() or {}
   return (#(SQ.queue() or {}) > 0) or (st.total or 0) > 0 or st.posting ~= nil
 end
-local function buyReady()
-  local BQ, MS = MarginBuyQueue, MarginShop
-  return (BQ and BQ.on and BQ.on() and MS and MS.list and MS.list()) and true or false
+-- The Buy tab is there whenever the quick buy window is on: with no list yet it's where you paste one (8 Dec).
+local function buyOn()
+  local BQ = MarginBuyQueue
+  return (BQ and BQ.on and BQ.on()) and true or false
+end
+local function buyReady()   -- a list to buy from: the window opens on Buy by itself
+  local MS = MarginShop
+  return buyOn() and (MS and MS.list and MS.list()) and true or false
 end
 function MA.tabbed()
   local SQ, BQ = MarginSellQueue, MarginBuyQueue
@@ -484,8 +489,8 @@ function MA.tabInfo(key)
     local n = #(SQ.queue() or {})
     return true, n > 0 and ("Sell " .. n) or "Sell"
   elseif key == "buy" then
-    if not buyReady() then return false end
-    local n = #(MarginBuyQueue.queue() or {})
+    if not buyOn() then return false end
+    local n = buyReady() and #(MarginBuyQueue.queue() or {}) or 0
     return true, n > 0 and ("Buy " .. n) or "Buy"
   end
   if not on() then return false end   -- the panel is off in Settings: no Auctions tab
@@ -508,7 +513,7 @@ end
 function MA.tab()
   if not MA.tabbed() then return "auctions" end
   if picked == "sell" and sellReady() then return "sell" end
-  if picked == "buy" and buyReady() then return "buy" end
+  if picked == "buy" and buyOn() then return "buy" end
   if picked == "auctions" then return "auctions" end
   return autoTab()
 end
