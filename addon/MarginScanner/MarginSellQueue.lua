@@ -546,8 +546,18 @@ local function build(o)
 
   -- rows: rows[1] (the item up now) sits right under the line below the info, the rest below it
   f.rows = {}
+  -- top-down lists: the rows live in a frame that clips at the window's bottom edge, so a row sliding up from
+  -- below never shows outside the window (and nothing else of the window is clipped, like Buy's paste bar under it)
+  local holder = f
+  if f.static then
+    holder = CreateFrame("Frame", nil, f)
+    holder:SetPoint("TOPLEFT", f.sep, "BOTTOMLEFT", 0, 0)
+    holder:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 1)
+    if holder.SetClipsChildren then holder:SetClipsChildren(true) end
+    f.rowClip = holder
+  end
   for i = 1, MAX_ROWS do
-    local r = CreateFrame("Button", nil, f)
+    local r = CreateFrame("Button", nil, holder)
     local first = f.static and NEXT_H or ROW_H
     local y = 3 + (i == 1 and 0 or (first + 2 + (i - 2) * (ROW_H + 2)))
     r:SetHeight(i == 1 and first or ROW_H)
@@ -653,19 +663,22 @@ local function slideRows(f, from)
       r:SetPoint("TOPRIGHT", f.sep, "BOTTOMRIGHT", -4, -y)
     end
   end
-  if f.SetClipsChildren then f:SetClipsChildren(true) end   -- (a row coming up from below stays inside the window)
-  MarginUI.tween(f, from, 0, SLIDE, at, function() if f.SetClipsChildren then f:SetClipsChildren(false) end end)
+  MarginUI.tween(f, from, 0, SLIDE, at)
 end
 
+-- A row's identity for the slide: item and bag slot (two copies of one item are two rows, so disenchanting one of
+-- them still slides).
+local function rowKey(x) return x and x.id and (tostring(x.id) .. ":" .. tostring(x.bag or "") .. ":" .. tostring(x.slot or "")) or nil end
 local function drawRows(f, q, count, value)
   -- moved up one since last time: slide (only lists drawn top-down, and only when it's the same items, one on)
   if f.static and MarginUI.tween then
     local prev = rawget(f, "shownIds")
-    if prev and prev[1] and q[1] and q[1].id and q[1].id ~= prev[1] and q[1].id == prev[2] and (not q[2] or q[2].id == prev[3]) then
+    local k1 = rowKey(q[1])
+    if prev and prev[1] and k1 and k1 ~= prev[1] and k1 == prev[2] and (not q[2] or rowKey(q[2]) == prev[3]) then
       slideRows(f, (f.static and NEXT_H or ROW_H) + 2)
     end
     local ids = {}
-    for i = 1, 3 do ids[i] = q[i] and q[i].id or nil end
+    for i = 1, 3 do ids[i] = rowKey(q[i]) end
     f.shownIds = ids
   end
   -- the tab labels (Sell 5 · Buy 2 · Auctions), at most twice a second
@@ -742,9 +755,11 @@ local function progress(f, label, done, all)
   if rawget(f, "noProgress") then return end
   setT(f.done, label)
   local bw = (f.bar:GetWidth() or (W - 2 * PAD))
-  local function draw(v)   -- the total and the bar, at value v
-    setT(f.total, coins(math.floor(v + 0.5)) .. MarginUI.S.grey .. " of |r" .. coins(all))
-    local fw = math.max(0.01, all > 0 and bw * math.min(v, all) / all or 0)
+  f.allNow = all
+  local function draw(v)   -- the total and the bar, at value v (against the list's total now, even mid-count)
+    local a = rawget(f, "allNow") or all
+    setT(f.total, coins(math.floor(v + 0.5)) .. MarginUI.S.grey .. " of |r" .. coins(a))
+    local fw = math.max(0.01, a > 0 and bw * math.min(v, a) / a or 0)
     if math.abs((rawget(f, "fillW") or -1) - fw) > 0.25 then f.fillW = fw f.fill:SetWidth(fw) end
   end
   -- going up (a post or purchase landed): the total counts up and the bar eases to it (9 Dec); down or the same:

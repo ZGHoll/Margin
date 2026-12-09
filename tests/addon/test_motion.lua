@@ -77,5 +77,37 @@ if W and SQ.queue()[2] then
 else
   check("a Sell window with two items to test", false)
 end
+-- Second pass (9 Dec)
+do
+  -- the rows clip at the window's bottom edge; nothing else of the window is clipped (Buy's paste bar hangs below it)
+  local clip = W and rawget(W, "rowClip")
+  check("the rows' clipping frame is there (parents aren't tracked by the mock)", clip ~= nil)
+  -- two copies of one item are two rows: the first going still slides (Disenchant)
+  local kit = SQ.ui
+  local f = kit.build({ title = "TEST", static = true })
+  f.maxRows = 5
+  local function q(...) local t = {} for _, s in ipairs({ ... }) do local id, sl = s:match("(%d+):(%d+)") t[#t + 1] = { id = tonumber(id), bag = 0, slot = tonumber(sl) } end return t end
+  local c, v = function() return 1 end, function() return "" end
+  kit.drawRows(f, q("10:1", "10:2", "11:3"), c, v)
+  UI.finishTweens()
+  kit.drawRows(f, q("10:2", "11:3"), c, v)
+  local p = rawget(f.rows[1], "point")
+  check("same item, next copy: slides", p and -p[5] > f.rows[1].baseY, p and tostring(p[5]))
+  UI.finishTweens()
+  -- a partial post (same item, same slot, fewer): no slide
+  kit.drawRows(f, q("10:2", "11:3"), c, v)
+  p = rawget(f.rows[1], "point")
+  check("same row still on top: no slide", p and -p[5] == f.rows[1].baseY)
+  -- the total's "of" follows the list even mid-count
+  UI.finishTweens()
+  f:Show()
+  kit.progress(f, "Posted", 0, 1000)
+  kit.progress(f, "Posted", 600, 1000)
+  frames(1, 0.02)
+  kit.progress(f, "Posted", 600, 800)   -- the list changed while counting
+  frames(1, 0.02)
+  check("mid-count: 'of' shows the list's total now", tostring(f.total.text):find("8", 1, true) ~= nil and not tostring(f.total.text):find("of |r10", 1, true), f.total.text)
+  UI.finishTweens()
+end
 UI.finishTweens()
 done()

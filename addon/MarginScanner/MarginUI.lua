@@ -612,8 +612,6 @@ function UI.motion()
 end
 -- key: one move per key (a new one takes over from where the old one is). apply(v) draws value v.
 function UI.tween(key, from, to, dur, apply, done)
-  local old = tweens[key]
-  if old then old.from = nil end
   if not UI.motion() or not dur or dur <= 0 or from == to or from == nil then
     tweens[key] = nil
     apply(to)
@@ -659,7 +657,11 @@ function UI.fade(f)
   f:HookScript("OnShow", function(self)
     local d = gdb()
     -- a tab switch (UI.showNow) or fades turned off: there at once, no blink
-    if rawget(self, "noFadeOnce") or UI.instant then self.noFadeOnce = nil fading[self] = nil self:SetAlpha(1) return end
+    if rawget(self, "noFadeOnce") or UI.instant then
+      self.noFadeOnce = nil fading[self] = nil
+      local ag = rawget(self, "marginFadeIn") if ag then ag:Stop() end   -- (a fade still playing from before stops too)
+      self:SetAlpha(1) return
+    end
     if d and d.fade == false then self:SetAlpha(1) return end
     -- the game's own animation system where there is one (drawn by the game, not by Margin's code each frame)
     local ag = rawget(self, "marginFadeIn")

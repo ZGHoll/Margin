@@ -23,6 +23,14 @@ that keep them consistent. Zach owns the project; his calls win over anything he
 - `addon/NoriHasAVoice/`: Nori's addon (CurseForge project 1860018).
 - `tests/`: addon tests (Lua), data tests (Python), site and worker tests (Node).
 
+## Two test passes before anything goes to Zach
+
+Everything built for the addon or the site is tested twice before it's sent to Zach to try or approve:
+1. It works: the new behaviour does what it should (tests written for it, all suites pass).
+2. A thorough pass: read the change again line by line for bugs, edge cases (combat, empty lists, fast clicks,
+   both themes, another character, a value arriving late), and anything it could break elsewhere; fix what's found
+   and test again.
+
 ## Before every push: all tests
 
 From the repo root:
