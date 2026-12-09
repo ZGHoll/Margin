@@ -1,0 +1,57 @@
+name: Sales count check
+
+# A one-off look at the sales counts (12/09/2026): reads the hourly update's cache and the newest prices, writes a
+# report to the diag-data branch. Reads only: touches nothing on the site, the addon or the hourly update.
+on:
+  workflow_dispatch:
+    inputs:
+      house:
+        description: 'House key (ruleset:house)'
+        required: false
+        default: '1:113'
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: The hourly update's cache (read only)
+        uses: actions/cache/restore@v4
+        with:
+          path: cache
+          key: recipe-cache-none
+          restore-keys: |
+            recipe-cache-
+      - name: The newest prices
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          art=""
+          for rid in $(gh api "repos/${{ github.repository }}/actions/workflows/update.yml/runs?per_page=15" --jq '.workflow_runs[].id'); do
+            ok=$(gh api "repos/${{ github.repository }}/actions/runs/$rid/jobs" --jq '.jobs[] | select(.name=="build") | .conclusion')
+            [ "$ok" = "success" ] || continue
+            art=$(gh api "repos/${{ github.repository }}/actions/runs/$rid/artifacts" --jq '.artifacts[] | select(.name=="github-pages" and .expired==false) | .id' | head -1)
+            [ -n "$art" ] && break
+          done
+          [ -n "$art" ] || { echo "No hourly artifact found"; exit 1; }
+          mkdir -p /tmp/hourly && cd /tmp/hourly
+          gh api "repos/${{ github.repository }}/actions/artifacts/$art/zip" > a.zip
+          unzip -o -q a.zip && tar -xf artifact.tar
+      - name: Report
+        env:
+          HOUSE: ${{ github.event.inputs.house }}
+        run: |
+          case "$HOUSE" in *[!0-9:]*|'') HOUSE="1:113";; esac
+          python3 tools/diag_sales.py cache /tmp/hourly "$HOUSE" /tmp/diag.json
+          mkdir -p /tmp/out && cp /tmp/diag.json /tmp/out/diag.json && cd /tmp/out
+          git init -q -b diag-data
+          git config user.name "margin-bot"
+          git config user.email "margin-bot@users.noreply.github.com"
+          git add diag.json && git commit -q -m "Sales count check $(date -u +%m/%d/%Y)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" diag-data
