@@ -737,6 +737,27 @@
   var TABS = ["rank", "cvb", "hunt", "cons", "lvl"];   // the shopping list moved to the corner drawer (shopPill)
   // Top-level switch. "crafting" is the original Margin page.
   var SECTIONS = ["plan", "crafting", "gathering", "routes", "flips", "dungeons", "disenchant", "crates", "prices"];   // every section (each has its own address)
+  // The second tab row scrolls sideways when it's wider than the screen: fade its right edge with an arrow until
+  // it's scrolled to the end, so the tabs past the edge aren't a secret. Read after the frame is drawn (the row's
+  // tabs were just shown or hidden), and only touch the classes when the answer changes.
+  var subNavMore = null;
+  function subNavHint() {
+    (window.requestAnimationFrame || setTimeout)(function () {
+      var nav = document.querySelector(".sections"), wrap = nav && nav.parentNode;
+      if (!nav || !wrap || !wrap.classList) return;
+      var more = !nav.hidden && nav.scrollWidth - nav.clientWidth - nav.scrollLeft > 4;
+      if (more === subNavMore) return;
+      subNavMore = more;
+      nav.classList.toggle("more", more);
+      wrap.classList.toggle("more", more);
+    });
+  }
+  (function () {   // (the script loads at the end of the page, so the row is already there)
+    var nav = document.querySelector(".sections");
+    if (nav && nav.addEventListener) nav.addEventListener("scroll", subNavHint, { passive: true });
+    if (window.addEventListener) window.addEventListener("resize", subNavHint);
+  })();
+
   // The five tabs at the top, and the sections inside each (shown as a second row when there's more than one).
   var GROUPS = { plan: ["plan"], crafting: ["crafting", "crates"], gathering: ["gathering", "routes"], prices: ["prices", "flips", "disenchant"], dungeons: ["dungeons"] };
   function groupOf(sec) { for (var g in GROUPS) if (GROUPS[g].indexOf(sec) !== -1) return g; return "plan"; }
@@ -3929,6 +3950,7 @@
     });
     var subNav = document.querySelector(".sections");
     if (subNav) subNav.hidden = members.length < 2;
+    subNavHint();
     // Best right now belongs to Plan; the other tabs go straight to their lists.
     if ($("bestNow") && (activeSection !== "plan" || planKnowsYou)) { $("bestNow").hidden = true; bestSig = ""; }
     // phones: the tab row scrolls sideways; keep the open tab in view (after this frame's changes are drawn, and
@@ -3971,7 +3993,7 @@
       b.classList.toggle("on", on);
       b.setAttribute("aria-pressed", String(on));
     });
-    if (activeSection === "dungeons" && document.querySelector(".sections")) document.querySelector(".sections").hidden = false;
+    if (activeSection === "dungeons" && document.querySelector(".sections")) { document.querySelector(".sections").hidden = false; subNavHint(); }
     if (!crafting) {
       var info = SECTION_INFO[activeSection];
       document.title = PAGE_TITLES[activeSection] || ("Margin - " + info.title);

@@ -857,6 +857,12 @@ footer .foot-links .navbtn { margin: 0 4px; }
 .sections .sec { all: unset; cursor: pointer; font-size: 0.9rem; color: var(--muted); padding: 10px 2px 9px; border-bottom: 2px solid transparent; white-space: nowrap; }
 .sections .sec:hover, .sections .sec:focus-visible { color: var(--gold-hi); }
 .sections .sec.on { color: var(--gold-hi); border-bottom-color: var(--gold); font-weight: 600; }
+/* a row of tabs wider than the screen fades at the right with a small arrow, until it's scrolled to the end
+   (the text itself fades, so it looks right on every theme's background) */
+.sec-wrap { position: relative; }
+.sections.more { -webkit-mask-image: linear-gradient(90deg, #000 78%, transparent 98%); mask-image: linear-gradient(90deg, #000 78%, transparent 98%); }
+.sec-wrap.more::after { content: ""; position: absolute; right: 3px; top: 50%; width: 8px; height: 8px; margin-top: -5px;
+  border: solid var(--gold); border-width: 0 2px 2px 0; transform: rotate(-45deg); pointer-events: none; }
 
 .hero, .hero.compact { text-align: left; padding: 18px 0 4px; }
 .hero h1 { font-size: 1.35rem; margin: 0 0 4px; }
@@ -891,8 +897,11 @@ footer .foot-links .navbtn { margin: 0 4px; }
   .sync a.nav-upload .nav-long { display: none; }
   .me-p b { font-size: 0.8rem; }
   .me-profs { padding: 3px 8px 3px 4px; gap: 6px; }
-  .groups { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 10px -14px 0; padding: 0 14px; }
-  .groups::-webkit-scrollbar { display: none; }
+  /* phones: all five sections in view at once (icon over label), nothing hidden off to the side */
+  .groups { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; margin: 10px -8px 0; padding: 0 8px; }
+  .groups .grp { flex-direction: column; justify-content: center; gap: 4px; min-width: 0; padding: 7px 1px 6px; border-radius: 10px;
+    font-size: 0.62rem; letter-spacing: 0; }
+  .groups .grp svg { width: 20px; height: 20px; }
   .sections { position: static; margin: 4px 0 0; padding: 0 2px; background: none; backdrop-filter: none; overflow-x: auto; scrollbar-width: none; }
   .sections .sec { flex: none; min-height: 0; border-radius: 0; font-size: 0.95rem; }
   .hero h1 { font-size: 1.15rem; }
