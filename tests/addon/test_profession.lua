@@ -106,4 +106,35 @@ do
   rawget(pn.clear, "scripts").OnClick(pn.clear)
   check("Clear empties the list", MarginShop.list() == nil)
 end
+-- Triple check (8 Dec)
+do
+  -- a material whose name loads late: "Item 14047" until the game has it, then the real name, by itself
+  GetTradeSkillReagentInfo = function(_, k) return ({ nil, "Rune Thread" })[k], nil, ({ 5, 1 })[k], ({ 2, 0 })[k] end
+  MarginProfession.refresh("trade")
+  check("name not in yet: its number", tostring(C.rows[1].l.text):find("Item 14047", 1, true) ~= nil, C.rows[1].l.text)
+  GetTradeSkillReagentInfo = function(_, k) return ({ "Runecloth", "Rune Thread" })[k], nil, ({ 5, 1 })[k], ({ 2, 0 })[k] end
+  fireAll("GET_ITEM_INFO_RECEIVED", 14047)
+  check("name came in: redrawn with it", tostring(C.rows[1].l.text):find("Runecloth", 1, true) ~= nil, C.rows[1].l.text)
+
+  -- "Added ... to your shopping list" belongs to that recipe, not the next one you click
+  C.add.scripts.OnClick(C.add)
+  check("added: says so", tostring(C.foot.text):find("Added", 1, true) ~= nil, C.foot.text)
+  GetTradeSkillInfo = function() return "Runecloth Belt", "optimal" end
+  MarginProfession.refresh("trade")
+  check("another recipe: no 'Added' message", not tostring(C.foot.text):find("Added", 1, true), C.foot.text)
+  GetTradeSkillInfo = function() return "Runecloth Bag", "optimal" end
+  MarginShop.clear()
+
+  -- more than 8 materials: every one is in the total, and it says how many aren't listed
+  local ids = { 14047, 14341, 4305, 3827, 2589, 2592, 4306, 4338, 14256, 7078 }
+  GetTradeSkillNumReagents = function() return #ids end
+  GetTradeSkillReagentInfo = function(_, k) return "R" .. k, nil, 1, 0 end
+  GetTradeSkillReagentItemLink = function(_, k) return "|Hitem:" .. ids[k] .. "::|h" end
+  MarginProfession.refresh("trade")
+  check("10 materials: 2 more not listed", tostring(C.foot.text):find("2 more not listed", 1, true) ~= nil, C.foot.text)
+  GetTradeSkillNumReagents = function() return 2 end
+  GetTradeSkillReagentInfo = function(_, k) return ({ "Runecloth", "Rune Thread" })[k], nil, ({ 5, 1 })[k], ({ 2, 0 })[k] end
+  GetTradeSkillReagentItemLink = function(_, k) return "|Hitem:" .. ({ 14047, 14341 })[k] .. "::|h" end
+  MarginProfession.refresh("trade")
+end
 done()

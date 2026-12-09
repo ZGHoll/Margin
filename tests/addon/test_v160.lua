@@ -91,6 +91,12 @@ local box
 for _, f in ipairs(FRAMES) do if rawget(f, "craftId") then box = f end end
 check("Ready to craft shows", box and box.shown and tostring(box.name.text):find("Long Silken Cloak") ~= nil, box and box.name.text)
 check("as many as the materials allow", box and tostring(box.name.text):find("3") ~= nil, box and box.name.text)
+-- 8 Dec: Show also puts how many you can make in the game's count box (one click on Create All / Create)
+local setTo
+ProfessionsFrame.CraftingPage.CreateMultipleInputBox = { SetValue = function(_, n) setTo = n end }
+ProfessionsFrame.CraftingPage.RecipeList = { SelectRecipe = function() end }
+if box then box.show.scripts.OnClick(box.show) end
+check("Show fills the craft count", setTo == 3, setTo)
 BAG[4326] = 3   -- crafted all three
 MarginProfession.redraw("modern")
 check("clears once crafted", #MS.crafts() == 0 and not box.shown)

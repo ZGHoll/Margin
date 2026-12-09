@@ -413,7 +413,21 @@ local function readyBox(which)
   b.sub:SetJustifyH("LEFT")
   b.sub:SetWordWrap(false)
   local G = MarginAuction and MarginAuction.goldButton
-  b.show = G and G(b, "Show", function() if b.recipe then showRecipe(which, b.recipe) end end, true) or CreateFrame("Button", nil, b)
+  b.show = G and G(b, "Show", function()
+    if not b.recipe then return end
+    showRecipe(which, b.recipe)
+    -- and how many you can make goes in the game's count box, so Create All / Create is one click (8 Dec)
+    local n = b.recipe.can
+    local function fill()
+      if not n or n < 1 then return end
+      local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
+      local box = type(page) == "table" and page.CreateMultipleInputBox
+      if type(box) == "table" and type(box.SetValue) == "function" then pcall(box.SetValue, box, n) return end
+      local tb = _G.TradeSkillInputBox
+      if type(tb) == "table" and tb.SetNumber then pcall(tb.SetNumber, tb, n) end
+    end
+    if C_Timer and C_Timer.After then C_Timer.After(0.3, fill) else fill() end
+  end, true) or CreateFrame("Button", nil, b)
   b.show:SetHeight(18)
   b.show:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -PAD, 8)   -- low on the right, clear of Done above it
   b.done = CreateFrame("Button", nil, b)
@@ -467,7 +481,7 @@ function MP.refreshReady(which)
   set(b.name, first.r.name .. " \195\151" .. first.can)
   local profit = profitOf(first.r)
   set(b.sub, GREYC .. "You have the materials" .. (profit and ((profit >= 0 and (" \194\183 " .. GREENC .. "+") or " \194\183 |cffff6b6b-") .. coins(math.abs(profit)) .. "|r" .. GREYC .. " each") or "") .. "|r")
-  b.recipe = { rid = first.r.rid, name = first.r.name, index = first.r.index }
+  b.recipe = { rid = first.r.rid, name = first.r.name, index = first.r.index, can = first.can }
   b.craftId = first.c.id
   local p = panels[which]
   -- Same window size as the profession panel, and as wide as it, right under it.
@@ -497,8 +511,10 @@ function MP.refresh(which)
   local profit, sell, unpriced = profitOf(r)
   local best = bestHere(which)
   st.best = best
-  local sig = { r.name, n, st.added or "", tostring(profit), best and (best.name .. best.profit) or "" }
-  for _, g in ipairs(r.reagents) do sig[#sig + 1] = g.id .. ":" .. g.have end
+  -- the message after Add belongs to that recipe: another recipe doesn't show it (8 Dec)
+  local added = (st.added and st.addedFor == r.name) and st.added or nil
+  local sig = { r.name, n, added or "", tostring(profit), best and (best.name .. best.profit) or "" }
+  for _, g in ipairs(r.reagents) do sig[#sig + 1] = g.id .. ":" .. g.have .. ":" .. g.name end   -- (a name that loads late redraws)
   sig = table.concat(sig, "|")
   if sig == st.sig and p:IsShown() then return end
   st.sig = sig
@@ -536,15 +552,24 @@ function MP.refresh(which)
     end
   end
   for k = shown + 1, MAX_ROWS do p.rows[k].l:Hide() p.rows[k].v:Hide() end
+  -- more materials than rows: counted in the total all the same (the list shows the first 8)
+  for k = MAX_ROWS + 1, #r.reagents do
+    local g = r.reagents[k]
+    local need = g.qty * n
+    local each = (not g.vendor) and ahEach(g.id) or nil
+    if g.vendor then total = total + (vendorPrice(g.id) or 0) * need
+    elseif each then total = total + each * need else unpriced = true end
+  end
+  local extra = #r.reagents > MAX_ROWS and (#r.reagents - MAX_ROWS) or 0
   local market = MarginAuction and MarginGold and MarginGold.houseLabel and (MarginGold.houseLabel():gsub(" %(.-%)$", ""):match("\194\183 (.+)$")) or nil
   local lines = {}
   if total > 0 then
     lines[1] = "Materials: about " .. GOLDC .. coins(total) .. "|r" .. (market and (GREYC .. " at " .. market .. "|r") or "") ..
-      (unpriced and (GREYC .. " + some with no price|r") or "")
+      (unpriced and (GREYC .. " + some with no price|r") or "") .. (extra > 0 and (GREYC .. " \194\183 " .. extra .. " more not listed|r") or "")
   else
     lines[1] = GREYC .. "No auction prices for these materials yet.|r"
   end
-  if st.added then lines[2] = GREENC .. st.added .. "|r" end
+  if added then lines[2] = GREENC .. added .. "|r" end
   p.foot:SetText(table.concat(lines, "\n"))
   p.foot:ClearAllPoints()
   p.foot:SetPoint("TOPLEFT", p.sub, "BOTTOMLEFT", 0, -6 - shown * ROW_H - 4)   -- under the materials list
@@ -585,14 +610,16 @@ function MP.add(which)
   end
   local st = state[which]
   if #buy == 0 then
-    st.added, st.sig = "Everything here comes from a vendor.", nil
+    st.added, st.addedFor, st.sig = "Everything here comes from a vendor.", r.name, nil
+    MP.redraw(which)
     return
   end
   MarginShop.addTable({ make = { { r.made or 0, n, (not r.made) and r.name or nil } }, buy = buy })
-  st.added, st.sig = "Added " .. n .. " \195\151 " .. r.name .. " to your shopping list.", nil
+  st.added, st.addedFor, st.sig = "Added " .. n .. " \195\151 " .. r.name .. " to your shopping list.", r.name, nil
   say("added the materials for " .. n .. " \195\151 " .. r.name .. " to your shopping list. Every character on this " ..
     "account sees it, so a bank alt can buy them: Search and Buy are in the Margin Tools panel at the auction house.")
   if MarginHome and MarginHome.refresh then pcall(MarginHome.refresh) end
+  MP.redraw(which)   -- the "Added" line shows now, under the button you clicked (it waited for the next redraw)
 end
 
 -- What's selected right now, cheaply (no recipe details): the panel redraws only when this changes.
@@ -613,8 +640,20 @@ end
 
 -- ---------------------------------------------------------------- wiring
 local ev = CreateFrame("Frame")
-for _, e in ipairs({ "ADDON_LOADED", "TRADE_SKILL_SHOW", "CRAFT_SHOW", "TRADE_SKILL_LIST_UPDATE", "BAG_UPDATE_DELAYED" }) do pcall(ev.RegisterEvent, ev, e) end
+for _, e in ipairs({ "ADDON_LOADED", "TRADE_SKILL_SHOW", "CRAFT_SHOW", "TRADE_SKILL_LIST_UPDATE", "BAG_UPDATE_DELAYED",
+    "GET_ITEM_INFO_RECEIVED" }) do pcall(ev.RegisterEvent, ev, e) end
+local nameWait = false
 ev:SetScript("OnEvent", function(_, event, name)
+  if event == "GET_ITEM_INFO_RECEIVED" then   -- an item's name came in: redraw once (many can arrive together)
+    if nameWait then return end
+    nameWait = true
+    local function go()
+      nameWait = false
+      for which, p in pairs(panels) do if p:IsShown() then MP.redraw(which) end end
+    end
+    if C_Timer and C_Timer.After then C_Timer.After(0.2, go) else go() end
+    return
+  end
   if event == "BAG_UPDATE_DELAYED" then   -- "have" counts changed
     for which, p in pairs(panels) do if p:IsShown() then MP.redraw(which) end end
     return
