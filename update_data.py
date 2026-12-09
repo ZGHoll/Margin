@@ -879,6 +879,9 @@ def parse_runs(text):
             m = re.search(r'\["i"\]\s*=\s*"((?:[^"\\]|\\.){1,60})"', body)
             if m:
                 run["i"] = m.group(1)
+            m = re.search(r'\["w"\]\s*=\s*"((?:[^"\\]|\\.){1,60})"', body)   # the wing (Margin Tools 1.8.1+)
+            if m:
+                run["w"] = m.group(1)
             bb = re.search(r'\["b"\]\s*=\s*\{(.*?)\}', body, re.S)   # bosses killed (Margin Tools 1.5.0+)
             if bb:
                 run["b"] = re.findall(r'"((?:[^"\\]|\\.){1,60})"', bb.group(1))[:20]
@@ -1007,6 +1010,10 @@ def build_verified(scans, updated):
 
     def dungeon_of(run):
         name = run["i"]
+        # Margin Tools 1.8.0 names the wing itself ("w"), from the bosses it saw, with the full boss lists
+        w = run.get("w")
+        if isinstance(w, str) and name in wings and any(w == wn for wn, _ in wings[name]):
+            return w
         if name in wings and run.get("b"):
             hit = {w for w, bosses in wings[name] if bosses & set(run["b"])}
             if len(hit) == 1:

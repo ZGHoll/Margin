@@ -12,6 +12,14 @@ local IDLE_PAUSE = 5 * 60          -- the clock stops after 5 minutes with nothi
 local IDLE_NEW_SESSION = 15 * 60   -- after 15 idle minutes the next loot starts a new session
 local HISTORY = 50                 -- sessions kept
 local AH_CUT = 0.05                -- auction house cut taken off auction-valued items
+
+-- A run's name: its wing once a boss says which ("Dire Maul: East"), else the instance.
+local function runName(x)
+  if not x then return "?" end
+  return (MarginRun and MarginRun.name and MarginRun.name(x)) or x.i or "?"
+end
+MT.runName = runName
+
 local CAST_WINDOW = 3              -- seconds between a gathering/skinning cast and its loot
 local FISH_WINDOW = 30
 local AFTER_CLOSE = 2              -- loot messages can arrive just after the loot window closes
@@ -1174,7 +1182,7 @@ finishRun = function(reason)
   local ok, line = pcall(function() return MarginRun and MarginRun.summary(r) end)
   if ok and line then say(line)
   else
-    say(string.format("dungeon run saved%s: %s, %s inside, %s (%s per hour).", reason or "", r.i or "?",
+    say(string.format("dungeon run saved%s: %s, %s inside, %s (%s per hour).", reason or "", runName(r),
       clock(r.secs), coins(r.value, true), coins(r.value * 3600 / math.max(r.secs, 60), true)))
   end
 end
@@ -1325,14 +1333,14 @@ function MT.refreshRuns()
   local best = {}
   for _, x in ipairs(runs) do
     if (x.start or 0) >= weekAgo then n = n + 1 worth = worth + (x.value or 0) end
-    local k = x.i or "?"
+    local k = runName(x)
     if x.secs and (not best[k] or x.secs < best[k]) then best[k] = x.secs end
   end
   local cur = db.run
   if cur then
     local secs = (cur.secs or 0) + (cur.inAt and (time() - cur.inAt) or 0)
     f.total:SetText(coins(runValue(cur), true))
-    f.sub:SetText("Now: " .. (cur.i or "?") .. " \194\183 " .. clock(secs) .. " inside")
+    f.sub:SetText("Now: " .. runName(cur) .. " \194\183 " .. clock(secs) .. " inside")
   else
     f.total:SetText(n > 0 and coins(worth, true) or (MarginUI.S.grey .. "No runs this week|r"))
     f.sub:SetText(n > 0 and (n .. (n == 1 and " run" or " runs") .. " this week") or "")
@@ -1349,8 +1357,8 @@ function MT.refreshRuns()
     if shown >= RUN_ROWS then break end
     shown = shown + 1
     local r = f.rows[shown]
-    local isBest = best[x.i or "?"] == x.secs
-    r.l:SetText((x.i or "?") .. (isBest and (" " .. MarginUI.S.gold .. "best|r") or ""))
+    local isBest = best[runName(x)] == x.secs
+    r.l:SetText(runName(x) .. (isBest and (" " .. MarginUI.S.gold .. "best|r") or ""))
     r.v:SetText(clock(x.secs) .. "  " .. coins(x.value or 0, true) .. MarginUI.S.grey .. "  " ..
       coins((x.value or 0) * 3600 / math.max(x.secs or 60, 60), true) .. "/hr|r")
     r.bg:SetColorTexture(MarginUI.rgb("gold", isBest and 0.12 or 0.05))
@@ -1387,12 +1395,12 @@ function MT.runsCommand(rest)
   local r = db.run
   if r then
     local secs = (r.secs or 0) + (r.inAt and (time() - r.inAt) or 0)
-    say(string.format("current run: %s, %s inside, %s so far.", r.i or "?", clock(secs), coins(runValue(r), true)))
+    say(string.format("current run: %s, %s inside, %s so far.", runName(r), clock(secs), coins(runValue(r), true)))
   end
   if #db.runs == 0 then say("no finished dungeon runs yet. Runs are saved after you leave a dungeon for 10 minutes or reset it.") return end
   for i = #db.runs, math.max(1, #db.runs - 4), -1 do
     local x = db.runs[i]
-    say(string.format("%s  %s  %s  %s  %s/hr", MarginUI.dateText(x.start, true), x.i or "?", clock(x.secs),
+    say(string.format("%s  %s  %s  %s  %s/hr", MarginUI.dateText(x.start, true), runName(x), clock(x.secs),
       coins(x.value or 0, true), coins((x.value or 0) * 3600 / math.max(x.secs or 60, 60), true)))
   end
 end

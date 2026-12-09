@@ -563,12 +563,12 @@ local function refreshRuns(t)
   local lines = {}
   if current then
     local secs = (current.secs or 0) + (current.inAt and (time() - current.inAt) or 0)
-    lines[#lines + 1] = GREENC .. "Now: " .. (current.i or "?") .. " · " .. G().clock(secs) .. "|r"
+    lines[#lines + 1] = GREENC .. "Now: " .. G().runName(current) .. " · " .. G().clock(secs) .. "|r"
   end
   for i = #runs, math.max(1, #runs - 2), -1 do
     local r = runs[i]
     if #lines >= 3 then break end
-    lines[#lines + 1] = string.format("%s · %s · %s%s %s(%s/hr)|r", r.i or "?", G().clock(r.secs or 0), WHITEC,
+    lines[#lines + 1] = string.format("%s · %s · %s%s %s(%s/hr)|r", G().runName(r), G().clock(r.secs or 0), WHITEC,
       G().coins(r.value or 0, true), GREYC, G().coins((r.value or 0) * 3600 / math.max(r.secs or 60, 60), true))
   end
   if #lines == 0 then

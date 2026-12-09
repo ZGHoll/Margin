@@ -29,22 +29,81 @@ function MR.secs(r)
   return (r.secs or 0) + (r.inAt and (time() - r.inAt) or 0)
 end
 
+-- ---------------------------------------------------------------- wings (8 Dec)
+-- One instance, separate runs: Dire Maul East / West / North, Blackrock Spire Lower / Upper, Stratholme Live /
+-- Undead. The first boss you kill tells which wing you're in; from then on the tracker shows that wing's bosses,
+-- its own clear (at its last boss) and its own best time. Before the first kill it's just the instance's name.
+-- (The site splits uploaded runs the same way, by bosses.)
+local WINGS = {
+  ["Dire Maul"] = {
+    { "Dire Maul: East", { "Zevrim Thornhoof", "Hydrospawn", "Lethtendris", "Alzzin the Wildshaper" }, extra = { "Pusillin", "Isalien" } },
+    { "Dire Maul: West", { "Tendris Warpwood", "Illyanna Ravenoak", "Magister Kalendris", "Immol'thar", "Prince Tortheldrin" },
+      extra = { "Lord Hel'nurath" } },
+    { "Dire Maul: North", { "Guard Mol'dar", "Stomper Kreeg", "Guard Fengus", "Guard Slip'kik", "Captain Kromcrush", "King Gordok" },
+      ends = "King Gordok", extra = { "Cho'Rush the Observer" } },   -- (a tribute run leaves the guards standing)
+  },
+  ["Blackrock Spire"] = {
+    { "Blackrock Spire: Lower", { "Highlord Omokk", "Shadow Hunter Vosh'gajin", "War Master Voone", "Mother Smolderweb",
+      "Quartermaster Zigris", "Halycon", "Overlord Wyrmthalak" }, ends = "Overlord Wyrmthalak",
+      extra = { "Gizrul the Slavener", "Urok Doomhowl", "Bannok Grimaxe", "Ghok Bashguud", "Spirestone Butcher" } },
+    { "Blackrock Spire: Upper", { "Pyroguard Emberseer", "Solakar Flamewreath", "Goraluk Anvilcrack", "Warchief Rend Blackhand",
+      "The Beast", "General Drakkisath" }, ends = "General Drakkisath", extra = { "Jed Runewatcher", "Gyth", "Lord Valthalak" } },
+  },
+  ["Stratholme"] = {
+    { "Stratholme: Live", { "The Unforgiven", "Timmy the Cruel", "Malor the Zealous", "Cannon Master Willey", "Archivist Galford",
+      "Balnazzar" }, ends = "Balnazzar", extra = { "Hearthsinger Forresten", "Skul", "Postmaster Malown" } },
+    { "Stratholme: Undead", { "Magistrate Barthilas", "Nerub'enkan", "Baroness Anastari", "Maleki the Pallid", "Ramstein the Gorger",
+      "Baron Rivendare" }, ends = "Baron Rivendare", extra = { "Stonespine", "Black Guard Swordsmith" } },
+  },
+}
+local function wingOf(r)
+  local wings = r and r.i and WINGS[r.i]
+  if not (wings and r.b and #r.b > 0) then return nil end
+  local best, bestN
+  for _, w in ipairs(wings) do
+    local set = {}
+    for _, n in ipairs(w[2]) do set[n] = true end
+    for _, n in ipairs(w.extra or {}) do set[n] = true end
+    local n = 0
+    for _, k in ipairs(r.b) do if set[k] then n = n + 1 end end
+    if n > 0 and (not bestN or n > bestN) then best, bestN = w, n end
+  end
+  return best
+end
+MR.wingOf = wingOf
+-- The name a run goes by: its wing once known ("Blackrock Spire: Upper"), else the instance ("Blackrock Spire").
+function MR.name(r)
+  if not r then return "Dungeon" end
+  if r.w then return r.w end
+  local w = wingOf(r)
+  if w then r.w = w[1] return r.w end
+  return r.i or "Dungeon"
+end
+-- A dungeon with wings and no boss killed yet: the bosses (and total) aren't known until the first kill.
+function MR.hasWings(r) return r and r.i and WINGS[r.i] ~= nil end
+
 -- The run's timer. Runs from when you enter until the last boss dies, then stops: that's your clear time, and the
 -- fastest one for each dungeon is kept (per character, by dungeon name). Time spent outside doesn't count.
 local function bestFor(r)
   local d = gdb()
-  return d and type(d.runBest) == "table" and r and r.i and d.runBest[r.i] or nil
+  return d and type(d.runBest) == "table" and r and r.i and d.runBest[MR.name(r)] or nil
 end
 MR.best = bestFor
 function MR.checkClear(r, dead, total)
   r = r or run()
-  if not r or r.clear or not total or total == 0 or dead < total then return end
+  if not r or r.clear or not total or total == 0 then return end
+  -- a wing ends at its last boss (Dire Maul North at King Gordok, even with the guards left standing)
+  local w = wingOf(r)
+  local ended = false
+  if w and w.ends then for _, n in ipairs(r.b or {}) do if n == w.ends then ended = true end end end
+  if dead < total and not ended then return end
   r.clear = MR.secs(r)
   local d = gdb()
   if d and r.i then
+    local key = MR.name(r)
     d.runBest = type(d.runBest) == "table" and d.runBest or {}
-    local old = d.runBest[r.i]
-    if not old or r.clear < old then d.runBest[r.i] = r.clear r.newBest = true r.oldBest = old end
+    local old = d.runBest[key]
+    if not old or r.clear < old then d.runBest[key] = r.clear r.newBest = true r.oldBest = old end
   end
 end
 -- "23:41" while running, the clear time once the last boss is down.
@@ -89,6 +148,19 @@ function MR.bosses(r)
   local killed = {}
   for _, n in ipairs((r and r.b) or {}) do killed[n] = true end
   local list = {}
+  -- a wing: its own bosses (plus any other boss you killed there), not the whole instance's
+  if MR.hasWings(r) then
+    local w = wingOf(r)
+    if not w then
+      for _, n in ipairs((r and r.b) or {}) do list[#list + 1] = { name = n, killed = true } end
+      return list, nil
+    end
+    local seen = {}
+    for _, n in ipairs(w[2]) do list[#list + 1] = { name = n, killed = killed[n] or false } seen[n] = true end
+    for _, n in ipairs(r.b) do if not seen[n] then list[#list + 1] = { name = n, killed = true, extra = true } end end
+    r.bt = #w[2]
+    return list, #w[2]
+  end
   if EJ_GetInstanceForMap and EJ_GetEncounterInfoByIndex and r and r.id then
     local ok, inst = pcall(EJ_GetInstanceForMap, r.id)
     if ok and inst and inst > 0 then
@@ -310,8 +382,8 @@ function MR.refresh()
   local secs = MR.secs(r)
   local bosses, total = MR.bosses(r)
   local dead = 0
-  for _, b in ipairs(bosses) do if b.killed then dead = dead + 1 end end
-  win.title:SetText(string.upper(r.i or "Dungeon"))
+  for _, b in ipairs(bosses) do if b.killed and not b.extra then dead = dead + 1 end end
+  win.title:SetText(string.upper(MR.name(r)))
   MarginUI.setText(win.best, (MR.bestText(r):gsub("^%s+", "")))
   MR.checkClear(r, dead, total)
   local y = -30
@@ -435,7 +507,7 @@ function MR.changed()
   if r and not r.clear and r.b and #r.b > 0 then
     local list, total = MR.bosses(r)
     local dead = 0
-    for _, b in ipairs(list) do if b.killed then dead = dead + 1 end end
+    for _, b in ipairs(list) do if b.killed and not b.extra then dead = dead + 1 end end
     MR.checkClear(r, dead, total)
   end
 end
@@ -448,10 +520,10 @@ function MR.summary(r)
   local secs = math.max(r.secs or 0, 60)
   local bosses, total = MR.bosses(r)
   local dead = 0
-  for _, b in ipairs(bosses) do if b.killed then dead = dead + 1 end end
-  local parts = { r.clear and string.format("%s cleared in %s%s", r.i or "Dungeon", MarginGold.clock(r.clear),
+  for _, b in ipairs(bosses) do if b.killed and not b.extra then dead = dead + 1 end end
+  local parts = { r.clear and string.format("%s cleared in %s%s", MR.name(r), MarginGold.clock(r.clear),
       r.newBest and (r.oldBest and (" (new best, was " .. MarginGold.clock(r.oldBest) .. ")") or "") or "")
-    or string.format("%s done in %s", r.i or "Dungeon", MarginGold.clock(r.secs or 0)) }
+    or string.format("%s done in %s", MR.name(r), MarginGold.clock(r.secs or 0)) }
   if dead > 0 then parts[1] = parts[1] .. ", " .. (total and (dead .. " of " .. total) or dead) .. (((total or dead) == 1) and " boss" or " bosses") end
   local text = parts[1] .. ". " .. coins(w.total) .. " earned (" .. coins(w.money) .. " raw gold + " .. coins(w.itemsTotal) ..
     " in items) \194\183 " .. coins(w.total * 3600 / secs) .. "/hr."

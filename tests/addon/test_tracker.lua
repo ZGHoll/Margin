@@ -93,4 +93,38 @@ d.run = nil
 IsInInstance = function() return true, "party" end
 fireAll("PLAYER_ENTERING_WORLD")
 check("off: doesn't open", not W.shown)
+-- 8 Dec: wings. Blackrock Spire: the first boss tells Lower from Upper; its own bosses, clear and best time.
+do
+  if d.run then d.run.outAt = 0 d.run.inAt = nil end
+  GetInstanceInfo = function() return "Blackrock Spire", "party", 1, "Normal", 10, 0, false, 229 end
+  d.run = nil
+  fireAll("PLAYER_ENTERING_WORLD")
+  MarginRun.show(true)
+  MarginRun.refresh()
+  check("before a kill: the instance's name", W.title.text == "BLACKROCK SPIRE", W.title.text)
+  local _, t0 = MarginRun.bosses()
+  check("before a kill: no total (the wing isn't known)", t0 == nil, t0)
+  fireAll("BOSS_KILL", 1, "Pyroguard Emberseer")
+  MarginRun.refresh()
+  check("Upper from its first boss", W.title.text == "BLACKROCK SPIRE: UPPER", W.title.text)
+  local list, total = MarginRun.bosses()
+  check("Upper's own six bosses", total == 6 and list[1].killed, total)
+  fireAll("BOSS_KILL", 2, "Gyth")   -- an extra kill: listed, not counted toward the six
+  local _, t2 = MarginRun.bosses()
+  check("extras don't change the total", t2 == 6, t2)
+  for _, n in ipairs({ "Solakar Flamewreath", "Goraluk Anvilcrack", "Warchief Rend Blackhand", "The Beast", "General Drakkisath" }) do
+    fireAll("BOSS_KILL", 3, n)
+  end
+  MarginRun.refresh()
+  check("cleared at Drakkisath, best kept per wing", d.run.clear ~= nil and d.runBest["Blackrock Spire: Upper"] ~= nil)
+  -- Dire Maul North ends at King Gordok, even with the guards standing (a tribute run)
+  d.run.outAt = 0 d.run.inAt = nil
+  GetInstanceInfo = function() return "Dire Maul", "party", 1, "Normal", 5, 0, false, 429 end
+  d.run = nil
+  fireAll("PLAYER_ENTERING_WORLD")
+  fireAll("BOSS_KILL", 1, "King Gordok")
+  MarginRun.refresh()
+  check("Dire Maul: North, cleared at King Gordok", W.title.text == "DIRE MAUL: NORTH" and d.run.clear ~= nil, W.title.text)
+  check("the run's name in lists", MarginGold.runName(d.run) == "Dire Maul: North")
+end
 done()
