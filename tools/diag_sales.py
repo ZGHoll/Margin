@@ -23,7 +23,39 @@ days = hist.get("days") or []
 watched = sum(hours[-7:])
 listed = (state.get("prev") or {}).get(key) or {}
 
+# Real sales players reported from their mail (Margin Tools upload codes' s=, 12/09/2026): each sale once,
+# whichever of a player's uploads carried it. Market letter + ruleset -> this house; item names -> ids.
+import glob
+import time as _time
+rs_key, house_id = key.split(":")
+fac = {"Horde": "H", "Alliance": "A", "Blackwater": "B"}
+market = "?"
+for h in data.get("houses") or []:
+    if str(h.get("id")) == house_id:
+        market = next((v for k, v in fac.items() if k in str(h.get("name") or "")), "?")
+by_name = {str(v).lower(): str(k) for k, v in names.items()}
+reported, reporters = {}, {}
+seen = set()
+week_ago = _time.time() - 7 * 86400
+for path in glob.glob(f"{cache}/uploads/scan_*.json"):
+    try:
+        scan = json.load(open(path))
+    except (OSError, ValueError):
+        continue
+    who = scan.get("who") or scan.get("key")
+    for t, rs, mk, item, qty, each in scan.get("sales") or []:
+        if str(rs) != rs_key or mk != market or t < week_ago:
+            continue
+        iid = item if str(item).isdigit() else by_name.get(str(item).lower())
+        if not iid or (who, t, iid, qty, each) in seen:
+            continue
+        seen.add((who, t, iid, qty, each))
+        reported[iid] = reported.get(iid, 0) + qty
+        reporters.setdefault(iid, set()).add(who)
+
 rows = []
+for item in set(reported) - set(series):
+    series[item] = []
 for item, s in series.items():
     units = sum(s[-7:])
     per_day = units / watched * 24 if watched >= 12 else None
@@ -36,6 +68,7 @@ for item, s in series.items():
     k3 = min(k, len(s3))
     w3 = sum((v3.get("hours") or [])[-k3:]) if k3 else 0
     rows.append({
+        "reported_7d": reported.get(item, 0), "reported_players": len(reporters.get(item, ())),
         "v3_per_day": round(sum(s3[-k3:]) / w3 * 24, 1) if k3 and w3 >= 6 else None,
         "live_same_days": round(sum(s[-k3:]) / w3 * 24, 1) if k3 and w3 >= 6 else None,
         "id": item, "name": names.get(item) or names.get(str(item)) or "",
@@ -51,9 +84,11 @@ for item, s in series.items():
 rows.sort(key=lambda r: -(r["per_day"] or 0))
 report = {"house": key, "days": days[-7:], "hours": hours[-7:], "method": hist.get("method"),
           "items_tracked": len(series), "top": rows[:60],
-          "watch": [r for r in rows if r["name"] in ("Crimson Silk Robe", "Sageblade", "Belt of the Archmage",
+          "reported": [r for r in rows if r["reported_7d"]],
+          "watch": [r for r in rows if r["reported_7d"] or r["name"] in ("Crimson Silk Robe", "Sageblade", "Belt of the Archmage",
                     "Felcloth Gloves", "Demon Forged Breastplate", "Blue Overalls", "Star Belt", "Runecloth")]}
 json.dump(report, open(out, "w"), indent=1)
 print(f"{len(series)} items; top: " + ", ".join(f"{r['name']} {r['per_day']}/day ({r['listings_now']} up)" for r in rows[:10]))
 for r in report["watch"]:
-    print(f"  {r['name']}: live {r['live_same_days']}/day, corrected {r['v3_per_day']}/day, {r['listings_now']} up")
+    print(f"  {r['name']}: live {r['live_same_days']}/day, corrected {r['v3_per_day']}/day, {r['listings_now']} up, "
+          f"reported {r['reported_7d']} in 7 days by {r['reported_players']}")

@@ -92,6 +92,7 @@
       if (c.house || c.skills) bits.push("your auction house and professions");
       if (c.legs) bits.push("route legs");
       if (c.dex) bits.push("disenchant results");
+      if (c.sales) bits.push(c.sales === 1 ? "1 auction sale" : c.sales + " auction sales");
       hint = bits.length ? "This code has " + bits.join(", ") + "." : "";
     } else if (cur) hint = "";
     else hint = "Paste a code, drop your file, or choose it.";
@@ -243,7 +244,7 @@
     code = String(code || "").replace(/[\r\n\t]+/g, "").trim();   // keep spaces: "First Aid"
     var m = /^MARGINUP1;(.*)$/i.exec(code);
     if (!m) return null;
-    var nodes = [], house = null, skills = null, errors = [], legs = [], dex = [], myClass = null, usage = null;
+    var nodes = [], house = null, skills = null, errors = [], legs = [], dex = [], myClass = null, usage = null, sales = [];
     m[1].split(";").forEach(function (part) {
       var kv = /^([a-z]+)=(.*)$/i.exec(part);
       if (kv && kv[1].toLowerCase() === "n") {
@@ -275,6 +276,12 @@
       }
       // u=ah:12,gold:5: what Margin Tools was used for this week (counts only; Margin Tools 1.8.0+)
       if (kv && kv[1].toLowerCase() === "u" && /^[a-z]{2,12}:\d{1,5}(,[a-z]{2,12}:\d{1,5}){0,40}$/.test(kv[2])) usage = kv[2];
+      // s=time,ruleset,market,item,qty,each/...: your auction sales from mail (12/09/2026), to make sales counts real
+      if (kv && kv[1].toLowerCase() === "s") {
+        kv[2].split("/").forEach(function (x) {
+          if (/^\d{9,11},\d{1,3},[HAB?],[A-Za-z0-9 '\-:]{1,60},\d{1,4},\d{1,10}$/.test(x) && sales.length < 600) sales.push(x);
+        });
+      }
       // k=MAGE: your class (shown as the coloured initial in the site's header; stays on this device)
       if (kv && kv[1].toLowerCase() === "k" && /^[A-Z]{4,12}$/.test(kv[2])) myClass = kv[2];
       // p=Tailoring:175,Enchanting:120: your crafting professions and skill levels
@@ -285,9 +292,10 @@
         });
       }
     });
-    if (!nodes.length && !house && !skills && !errors.length && !legs.length && !dex.length && !usage) return null;
-    var send = nodes.length || errors.length || legs.length || dex.length || usage;
-    return { count: nodes.length, errors: errors.length, legs: legs.length, dex: dex.length, usage: usage, house: house, skills: skills, myClass: myClass, text: !send ? null : "MarginScannerDB = {\n[\"fromCode\"] = 1,\n" +
+    if (!nodes.length && !house && !skills && !errors.length && !legs.length && !dex.length && !usage && !sales.length) return null;
+    var send = nodes.length || errors.length || legs.length || dex.length || usage || sales.length;
+    return { count: nodes.length, errors: errors.length, legs: legs.length, dex: dex.length, usage: usage, sales: sales.length, house: house, skills: skills, myClass: myClass, text: !send ? null : "MarginScannerDB = {\n[\"fromCode\"] = 1,\n" +
+      (sales.length ? "[\"sales\"] = {\n" + sales.map(function (x) { return "\"" + x + "\",\n"; }).join("") + "},\n" : "") +
       (usage ? "[\"usage\"] = \"" + usage + "\",\n" : "") +
       (dex.length ? "[\"disenchant\"] = {\n" + dex.map(function (m) { return "[\"d:" + m[1] + "\"] = \"" + m[2] + ";" + m[3] + "\",\n"; }).join("") + "},\n" : "") +
       (errors.length ? "[\"errors\"] = {\n" + errors.map(function (e) { return "\"" + e + "\",\n"; }).join("") + "},\n" : "") +

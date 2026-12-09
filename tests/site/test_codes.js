@@ -34,6 +34,11 @@ for (const need of ["function codeToFile", "rememberHouse", "skills"]) check("up
   // x=: what disenchants gave (to check Forever's odds), as the saved file's disenchant record
   const x = codeToFile("MARGINUP1;v=1.7.13;x=10123.3.10940:5:3,10938:1:1/bad.1");
   check("disenchant results read from a code", x && x.dex === 1 && x.text.indexOf('["d:10123"] = "3;10940:5:3,10938:1:1"') !== -1, x && x.text);
+  // s=: auction sales from mail (12/09/2026); odd entries (quotes, wrong market letter) are dropped
+  const sl = codeToFile('MARGINUP1;v=1.8.3;h=1:113;s=1800000000,1,H,7054,1,60000/1800000100,1,B,Bolt of Silk Cloth,20,90/1800000200,1,X,1,1,1/1800000300,1,H,a"b,1,1');
+  check("sales read from a code, odd ones dropped", sl && sl.sales === 2 && sl.text.indexOf('["sales"] = {\n"1800000000,1,H,7054,1,60000",\n"1800000100,1,B,Bolt of Silk Cloth,20,90",\n},') !== -1, sl && sl.text);
+  const so = codeToFile("MARGINUP1;v=1.8.3;s=1800000000,1,H,7054,1,60000");
+  check("sales alone make a code worth sending", so && so.text && so.sales === 1, so);
   {
     const h = codeToFile("MARGINUP1;v=1.4.8;h=1:113;n=1411,52.1,70.2,2447,1800000000");
     check("upload code: carries the house", h && h.house && h.house.ruleset === "1" && h.house.house === "113", JSON.stringify(h && h.house));

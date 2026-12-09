@@ -571,3 +571,81 @@ sev:SetScript("OnEvent", function(_, event, msg)
   local name = msg:match(SOLD_PAT)
   if name then MM.noteSale(name) end
 end)
+
+-- ---------------------------------------------------------------- your auction sales, for better sales counts
+-- (12/09/2026, testing for 1.9) The hourly scans can't tell a sale from a cancel-and-relist, so gear read as selling
+-- many times what it does. Real sales come from your "Auction successful" mail: when you take its gold, Margin notes
+-- the time, which market (from the sender), the item, how many and the price each. With "Share with Margin" on they
+-- go in your upload code (s=) to correct the counts; no names, no gold totals, nothing from the ledger. Last 30 days.
+local SALE_KEEP, SALE_MAX = 30 * 86400, 600
+local saleSeen = {}   -- one note per mail, however many times its gold is taken
+local function shareOn() local d = gdb() return d and d.nodeLog ~= false and d.recordClass ~= false end
+local function marketOf(sender)
+  sender = tostring(sender or "")
+  if sender:find("Horde", 1, true) then return "H" end
+  if sender:find("Alliance", 1, true) then return "A" end
+  if sender:find("Blackwater", 1, true) then return "B" end
+  return "?"
+end
+-- The sale in mail i, as "time,ruleset,market,item,qty,each" (item: its id, or its name while the id isn't known).
+function MM.saleOf(i)
+  if not GetInboxHeaderInfo or MM.kind(i) ~= "sold" then return nil end
+  local _, _, sender, subject, money, _, daysLeft = GetInboxHeaderInfo(i)
+  if (issecretvalue and (issecretvalue(subject) or issecretvalue(sender))) then return nil end
+  local itype, itemName, bid, buyout, count
+  if GetInboxInvoiceInfo then
+    local t = { GetInboxInvoiceInfo(i) }
+    itype, itemName, bid, buyout, count = t[1], t[2], t[4], t[5], t[10]
+  end
+  subject = tostring(subject or "")
+  local name = (itype == "seller" and itemName) or subject:match("^Auction successful:%s*(.+)$") or subject:match("^Auction sold:%s*(.+)$")
+  if type(name) ~= "string" or name == "" then return nil end
+  local qty = tonumber(count)
+  local n, c = name:match("^(.-)%s*%((%d+)%)$")
+  if n then name = n end
+  -- Classic's invoice has no count: the subject's "(20)" says how many
+  if not qty or qty < 1 then qty = tonumber(c) or tonumber(subject:match("%((%d+)%)%s*$")) end
+  qty = math.max(1, math.min(9999, math.floor(qty or 1)))
+  local total = tonumber(bid) or tonumber(buyout) or 0
+  local each = math.max(0, math.floor(total / qty))
+  local id = GetItemInfoInstant and tonumber((GetItemInfoInstant(name)))
+  local item = id and tostring(id) or name:gsub("[^%w '%-:]", ""):sub(1, 60)
+  if item == "" then return nil end
+  local d = gdb()
+  local ruleset = d and tostring(d.house or ""):match("^(%d+):") or "0"
+  local key = tostring(sender) .. "|" .. subject .. "|" .. tostring(money) .. "|" .. tostring(daysLeft)
+  return string.format("%d,%s,%s,%s,%d,%d", time(), ruleset, marketOf(sender), item, qty, each), key
+end
+function MM.recordSale(i)
+  if not shareOn() then return end
+  local line, key = MM.saleOf(i)
+  if not line then return end
+  local now = time()
+  if saleSeen[key] and now - saleSeen[key] < 300 then return end
+  saleSeen[key] = now
+  local d = gdb()
+  if not d then return end
+  local list = type(d.sales) == "table" and d.sales or {}
+  local keep = {}
+  for _, s in ipairs(list) do
+    local t = tonumber(tostring(s):match("^(%d+),"))
+    if t and now - t < SALE_KEEP then keep[#keep + 1] = s end
+  end
+  keep[#keep + 1] = line
+  while #keep > SALE_MAX do table.remove(keep, 1) end
+  d.sales = keep
+end
+-- Your recorded sales for the upload code (nil when sharing is off), newest last.
+function MM.saleLines()
+  if not shareOn() then return nil end
+  local d = gdb()
+  local list = d and type(d.sales) == "table" and d.sales or nil
+  if not list or #list == 0 then return nil end
+  local now, out = time(), {}
+  for _, s in ipairs(list) do
+    local t = tonumber(tostring(s):match("^(%d+),"))
+    if t and now - t < SALE_KEEP and tostring(s):match("^%d+,%d+,[HAB?],[%w '%-:]+,%d+,%d+$") then out[#out + 1] = s end
+  end
+  return #out > 0 and out or nil
+end
+if hooksecurefunc then pcall(hooksecurefunc, "TakeInboxMoney", function(i) pcall(MM.recordSale, i) end) end

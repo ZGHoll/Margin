@@ -1382,9 +1382,14 @@ local function showCode(all)
   -- what you used this week (counts only; with "Share with Margin" on): u=ah:12,gold:5
   local usage = MarginUI.usageLine and MarginUI.usageLine()
   if usage then extra = extra .. ";u=" .. usage end
+  -- your auction sales from mail (s=time,ruleset,market,item,qty,each/...; with "Share with Margin" on): real sales
+  -- that correct the hourly sales counts
+  local sales = MarginMail and MarginMail.saleLines and MarginMail.saleLines() or nil
+  if sales then extra = extra .. ";s=" .. table.concat(sales, "/") end
   local errNote = nerrs > 0 and ("\n" .. GREYC .. "Includes " .. nerrs .. " Margin error" .. (nerrs == 1 and "" or "s") .. " from this week to help fix bugs.|r") or ""
+  if sales then errNote = errNote .. "\n" .. GREYC .. "Includes " .. #sales .. " auction sale" .. (#sales == 1 and "" or "s") .. " (item, amount, price) to make sales counts real.|r" end
   local version = tostring(((C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata or function() return "" end)("MarginScanner", "Version") or "")
-  if #parts == 0 and (house or nerrs > 0 or #legs > 0 or #dex > 0 or usage) then
+  if #parts == 0 and (house or nerrs > 0 or #legs > 0 or #dex > 0 or usage or sales) then
     f.code = "MARGINUP1;v=" .. version .. extra
     f.text:SetText("No gathered spots saved yet" ..
       (house and (". This code sets your auction house" .. (profs ~= "" and " and professions" or "")) or ". This code sends your notes") .. " on " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "|r." .. errNote)

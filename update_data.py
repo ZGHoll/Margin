@@ -848,8 +848,19 @@ def parse_scan_text(text):
     if m:
         for k, v in re.findall(r"([a-z]{2,12}):(\d{1,5})", m.group(1)):
             usage[k] = int(v)
+    # Auction sales from the player's mail (12/09/2026, ["sales"] = { "time,ruleset,market,item,qty,each", ... }): real
+    # sales, to correct the hourly snapshot counts. Item is an id, or a name while the addon didn't know the id.
+    sales = []
+    start = text.find('["sales"] = {')
+    if start != -1:
+        end = text.find("}", start + 13)
+        for t, rs, mk, item, qty, each in re.findall(r'"(\d{9,11}),(\d{1,3}),([HAB?]),([A-Za-z0-9 \'\-:]{1,60}),(\d{1,4}),(\d{1,10})"',
+                                                   text[start:end]):
+            sales.append([int(t), int(rs), mk, item, int(qty), int(each)])
+            if len(sales) >= 1000:
+                break
     return {"items": items, "skills": skills, "ah_seen": seen, "nodes": nodes, "de": de, "runs": parse_runs(text),
-            "errors": errors, "legs": legs, "usage": usage}
+            "errors": errors, "legs": legs, "usage": usage, "sales": sales}
 
 
 def parse_runs(text):
