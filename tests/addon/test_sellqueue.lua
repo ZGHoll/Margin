@@ -18,6 +18,9 @@ AH.CalculateCommodityDeposit = function(_, _, q) return 15 * q end
 AH.IsThrottledMessageSystemReady = function() return true end
 AH.MakeItemKey = function(id) return { itemID = id } end
 AH.SendSearchQuery = function(key) searches[#searches + 1] = key.itemID end
+local browsed
+AH.SearchForItemKeys = function(keys) browsed = {} for _, k in ipairs(keys) do browsed[#browsed + 1] = k.itemID end end
+AH.HasFullBrowseResults = function() return true end
 AH.PostCommodity = function(loc, dur, qty, price) posts[#posts + 1] = { loc = loc, qty = qty, price = price, dur = dur } end
 SELL:Show()
 fireAll("BAG_UPDATE_DELAYED")
@@ -36,9 +39,15 @@ local q = SQ.queue()
 check("most valuable first, cheap and soulbound left out", #q == 2 and q[1].id == 10620 and q[2].id == 2589, #q)
 check("waits for a price lookup at first", W.button.text.text == "Checking price...", W.button.text.text)
 SQ.tick()
-check("looks up the item up now", searches[1] == 10620, searches[1])
+-- 8 Dec: one search for the whole list (not one item after another)
+check("one search for every item on the list", browsed and #browsed == 2 and #searches == 0, browsed and #browsed)
+-- it comes back: Thorium listed (MarginHouse reads its price), the copper ore nowhere: both known
+local oldBrowse = AH.GetBrowseResults
+AH.GetBrowseResults = function() return { { itemKey = { itemID = 10620 }, minPrice = 15037 } } end
+fireAll("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+AH.GetBrowseResults = oldBrowse
 SQ.tick()
-check("one lookup at a time, then the next item", searches[2] == 2589, searches[2])
+check("both priced from that one search, no more lookups", #searches == 0 and MarginHouse.seenAt[2589] ~= nil, #searches)
 -- the lowest Thorium listing comes back (1g 50s 37c): post 1 silver-ish under, in whole silver
 MarginHouse.setLow(10620, 15037)
 SQ.refresh()
@@ -54,11 +63,8 @@ fireAll("AUCTION_HOUSE_AUCTION_CREATED")
 check("posted total counts it", SQ.state().total == 300000, SQ.state().total)
 q = SQ.queue()
 check("next item slides into place", q[1].id == 2589 and W.rows[1].entry.id == 2589)
--- no lookup back yet: after a short wait it uses Margin's price
-check("waits briefly for the next price", W.button.text.text == "Checking price...", W.button.text.text)
-GT = GT + 2
-SQ.refresh()
-check("then posts at Margin's price", W.button.text.text:find("^Post 6 for") ~= nil, W.button.text.text)
+-- priced by the one search (none listed: Margin's price): ready at once, no wait
+check("next item ready at once", W.button.text.text:find("^Post 6 for") ~= nil, W.button.text.text)
 -- rows: right-click skips, click moves to the front
 BAGS[0][1] = nil   -- Thorium sold out of the bags
 MarginAuction.bagsChanged()

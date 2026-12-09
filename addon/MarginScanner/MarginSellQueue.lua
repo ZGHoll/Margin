@@ -23,7 +23,6 @@ local FRESH = 120           -- a lowest listing looked up within 2 minutes count
 local KNOWN = 900           -- one from the last 15 minutes is good enough to post with straight away
 local WAIT = 0.4            -- the longest the button waits on a lookup that's out for the item up now
 local TRIES = 2             -- lookups per item per visit: no answer after that, its Margin price is used
-local QUIET = 0.8           -- no background lookups this soon after a click (they'd hold the house while you post)
 local BIND = "CLICK MarginToolsPostButton:LeftButton"
 _G["BINDING_NAME_" .. BIND] = "Post next item (Sell your bags)"
 
@@ -157,15 +156,53 @@ local function browsing()
   end
   return false
 end
+-- One search for the whole bag list, when the auction house opens (8 Dec): the lowest price of every item at
+-- once (the game's browse search by item, as its own Favorites use), instead of one item after another. 21 items
+-- took about 8 seconds that way, and every search kept the house busy, so the button waited. Items that come back
+-- with nothing listed are known too ("None listed"); only an item whose lowest listing is your own still needs its
+-- own look, and only when it's up next.
+local browse = nil   -- { ids = { [id] = true }, at = GetTime(), done = bool } for this visit
+function SQ.browseAll(q)
+  if browse or posting or not throttleReady() or browsing() then return end
+  local AH = C_AuctionHouse
+  if not (AH and AH.SearchForItemKeys and AH.MakeItemKey) then browse = { ids = {}, done = true } return end
+  local keys, ids = {}, {}
+  for _, e in ipairs(q) do
+    if not known(e.id) and not ids[e.id] then ids[e.id] = true keys[#keys + 1] = AH.MakeItemKey(e.id) end
+  end
+  browse = { ids = ids, at = GetTime(), done = #keys == 0 }
+  if #keys == 0 then return end
+  local sorts = { { sortOrder = (Enum and Enum.AuctionHouseSortOrder and Enum.AuctionHouseSortOrder.Price) or 0, reverseSort = false } }
+  if not pcall(AH.SearchForItemKeys, keys, sorts) then browse.done = true end
+end
+local function browseIn()
+  if not (browse and not browse.done) then return end
+  local AH = C_AuctionHouse
+  if AH.HasFullBrowseResults and not AH.HasFullBrowseResults() then return end
+  local listed = {}
+  for _, r in ipairs((AH.GetBrowseResults and AH.GetBrowseResults()) or {}) do
+    if r.itemKey and r.itemKey.itemID then listed[r.itemKey.itemID] = true end
+  end
+  -- (the listed ones: MarginHouse reads their lowest prices from the same results)
+  for id in pairs(browse.ids) do
+    if not listed[id] and MarginHouse and MarginHouse.setLow then MarginHouse.setLow(id, nil) end
+  end
+  browse.done = true
+end
+
 function SQ.prefetch(q)
   if posting or not throttleReady() or browsing() then return end
   if MarginBuyQueue and MarginBuyQueue.wantsHouse and MarginBuyQueue.wantsHouse() then return end
+  -- the whole list in one search first; until it's back (3 s at most), nothing else goes out
+  if not browse then SQ.browseAll(q) return end
+  if not browse.done and GetTime() - browse.at < 3 then return end
+  -- after that, one item's own search only for the item up now, only while it has no price: the house stays free
+  -- for your clicks
+  if priced(q[1]) then return end
   local AH = C_AuctionHouse
   if not (AH and AH.SendSearchQuery and AH.MakeItemKey) then return end
   local now = GetTime()
-  -- while you're clicking, the house is left to your posts: only the next two may be looked up (to keep ahead)
-  local clicking = now - lastClick < QUIET
-  for i = 1, clicking and math.min(2, #q) or #q do
+  for i = 1, math.min(1, #q) do
     local id = q[i].id
     if not known(id) and (tries[id] or 0) < TRIES and (not searched[id] or now - searched[id] > 3) then
       searched[id] = now
@@ -838,6 +875,7 @@ SQ.posted = posted
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "AUCTION_HOUSE_AUCTION_CREATED", "AUCTION_HOUSE_THROTTLED_SYSTEM_READY", "AUCTION_HOUSE_CLOSED", "AUCTION_HOUSE_SHOW", "BAG_UPDATE_DELAYED",
     "UI_ERROR_MESSAGE", "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED", "AUCTION_HOUSE_POST_ERROR",
+    "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", "AUCTION_HOUSE_BROWSE_RESULTS_ADDED",
     "AUCTION_MULTISELL_UPDATE", "AUCTION_MULTISELL_FAILURE" }) do
   pcall(ev.RegisterEvent, ev, e)
 end
@@ -845,7 +883,7 @@ ev:SetScript("OnEvent", function(_, event, a1, a2)
   if event == "AUCTION_HOUSE_CLOSED" then
     posting, front, note, postedTotal = nil, nil, nil, 0
     if win then win.anchoredTo = nil end
-    searched, itemPosted, tries = {}, {}, {}
+    searched, itemPosted, tries, browse = {}, {}, {}, nil
     if win then win:Hide() end
     return
   end
@@ -853,6 +891,7 @@ ev:SetScript("OnEvent", function(_, event, a1, a2)
   if event == "AUCTION_HOUSE_AUCTION_CREATED" then
     if not (posting and posting.multi) then posted() return end
   end
+  if event == "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" or event == "AUCTION_HOUSE_BROWSE_RESULTS_ADDED" then pcall(browseIn) end
   if event == "AUCTION_MULTISELL_UPDATE" then
     if posting and tonumber(a1) and tonumber(a2) and a1 >= a2 then posted() return end
   end

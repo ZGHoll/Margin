@@ -213,12 +213,12 @@ end
 
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "ITEM_SEARCH_RESULTS_UPDATED", "COMMODITY_SEARCH_RESULTS_UPDATED", "OWNED_AUCTIONS_UPDATED",
-    "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", "AUCTION_HOUSE_SHOW" }) do
+    "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", "AUCTION_HOUSE_BROWSE_RESULTS_ADDED", "AUCTION_HOUSE_SHOW" }) do
   pcall(ev.RegisterEvent, ev, e)   -- older clients may not have every event
 end
 ev:SetScript("OnEvent", function(_, event, a1)
   if event == "AUCTION_HOUSE_SHOW" then MH.check() return end
-  if event == "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" then pcall(fromBrowse) return end
+  if event == "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" or event == "AUCTION_HOUSE_BROWSE_RESULTS_ADDED" then pcall(fromBrowse) return end
   local ok, ids = pcall(function()
     if event == "ITEM_SEARCH_RESULTS_UPDATED" then return fromItemSearch(a1)
     elseif event == "COMMODITY_SEARCH_RESULTS_UPDATED" then return fromCommoditySearch(a1)
