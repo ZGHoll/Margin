@@ -10,14 +10,16 @@ import os
 import sys
 from datetime import datetime
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W, H = 1080, 1920
 LEFT, RIGHT = 90, 900          # TikTok's buttons run down the right edge
 TOP, BOTTOM = 230, 1480        # and its caption across the bottom
 NAVY, BAND, LINE = (14, 21, 35), (23, 33, 58), (43, 58, 92)
-GOLD, GOLD_HI, TEXT, GREY, GREEN = (214, 178, 106), (243, 220, 154), (235, 232, 223), (155, 162, 184), (107, 217, 120)
+GOLD, GOLD_HI, TEXT, GREY, GREEN = (224, 184, 102), (247, 224, 160), (240, 237, 228), (160, 168, 192), (112, 226, 126)
+GLOW = (34, 52, 92)           # the soft light behind the content
+PILL_GREEN = (24, 58, 40)     # behind a profit
 QUALITY = {0: (157, 157, 157), 1: TEXT, 2: (30, 255, 0), 3: (0, 112, 221), 4: (163, 53, 238), 5: (255, 128, 0)}
 
 
@@ -61,33 +63,57 @@ def fit(draw, text, fnt, width):
     return text.rstrip() + "..."
 
 
-def canvas(heading, when):
+def canvas(heading, when, credit=None):
     img = Image.new("RGB", (W, H), NAVY)
+    # a soft glow behind the content (the eye goes there first), faded out well before the edges
+    glow = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(glow).ellipse([LEFT - 120, TOP + 120, RIGHT + 40, TOP + 1000], fill=150)
+    glow = glow.filter(ImageFilter.GaussianBlur(170))
+    img = Image.composite(Image.new("RGB", (W, H), GLOW), img, glow)
     d = ImageDraw.Draw(img)
-    # a soft band behind the heading, a hairline under it
+    # the heading band: a gold accent on its left edge, a hairline under it
     d.rectangle([0, TOP - 40, W, TOP + 110], fill=BAND)
+    d.rectangle([0, TOP - 40, 10, TOP + 110], fill=GOLD)
     d.line([0, TOP + 110, W, TOP + 110], fill=LINE, width=2)
     logo = os.path.join(ROOT, "addon/MarginScanner/Media/Logo.tga")
     if os.path.exists(logo):
-        lg = Image.open(logo).convert("RGBA").resize((64, 64), Image.LANCZOS)
-        img.paste(lg, (LEFT, TOP - 8), lg)
-    d.text((LEFT + 84, TOP + 35), heading, font=font("title", 52), fill=GOLD, anchor="lm")
+        lg = Image.open(logo).convert("RGBA").resize((68, 68), Image.LANCZOS)
+        img.paste(lg, (LEFT, TOP - 1), lg)
+    d.text((LEFT + 88, TOP + 35), heading, font=font("title", 56), fill=GOLD, anchor="lm")
+    if credit:
+        end = LEFT + 88 + d.textlength(heading, font=font("title", 56))
+        d.text((end + 22, TOP + 40), credit, font=font("text", 32), fill=GREY, anchor="lm")
     # footer, above TikTok's caption
-    d.text((LEFT, BOTTOM - 40), f"margintools.app  ·  prices from {when}", font=font("text", 30), fill=GREY, anchor="lm")
+    d.text((LEFT, BOTTOM - 40), f"margintools.app  \u00b7  prices from {when}", font=font("text", 30), fill=GREY, anchor="lm")
     return img, d
+
+
+def badge(d, x, y, n):
+    """A gold circle with the rank in navy."""
+    d.ellipse([x, y + 2, x + 52, y + 54], fill=GOLD)
+    d.text((x + 26, y + 28), str(n), font=font("bold", 32), fill=NAVY, anchor="mm")
+
+
+def money(d, x_right, y, text, size=42):
+    """A profit: green text on a dark green pill, right-aligned at x_right. Returns its width."""
+    f = font("bold", size)
+    w = d.textlength(text, font=f)
+    d.rounded_rectangle([x_right - w - 36, y - 8, x_right, y + size + 12], radius=(size + 20) // 2, fill=PILL_GREEN)
+    d.text((x_right - 18, y), text, font=f, fill=GREEN, anchor="ra")
+    return w + 36
 
 
 def rows(d, items, y, render):
     for i, it in enumerate(items, 1):
-        d.text((LEFT, y), str(i), font=font("title", 48), fill=GOLD, anchor="la")
+        badge(d, LEFT - 6, y, i)
         render(it, y)
         y += 190
         if i < len(items):
-            d.line([LEFT, y - 40, RIGHT, y - 40], fill=LINE, width=2)
+            d.line([LEFT, y - 36, RIGHT, y - 36], fill=LINE, width=2)
     return y
 
 
-def build(week, out):
+def build(week, out, credit="by Suln"):
     os.makedirs(out, exist_ok=True)
     try:
         when = datetime.fromisoformat(str(week.get("updated", "")).replace("Z", "+00:00")).strftime("%m/%d/%Y")
@@ -95,16 +121,27 @@ def build(week, out):
         when = datetime.utcnow().strftime("%m/%d/%Y")
     house, faction = week.get("house") or "your auction house", week.get("faction") or ""
     files = []
+    NAME_W = RIGHT - LEFT - 76   # names start right of the rank badge
 
-    # 1 cover
-    img, d = canvas("MARGIN", when)
-    d.text((LEFT, 640), "THIS WEEK AT THE", font=font("title", 64), fill=GOLD_HI)
+    # 1 cover: the house, and the week's headline number big (what the voiceover opens on)
+    img, d = canvas("MARGIN", when, credit)
+    d.text((LEFT, 470), "THIS WEEK AT THE", font=font("title", 60), fill=GOLD_HI)
     hf = name_font(d, house.upper(), "title", 104, RIGHT - LEFT, 60)   # (clear of TikTok's buttons)
-    d.text((LEFT, 730), fit(d, house.upper(), hf, RIGHT - LEFT), font=hf, fill=GOLD)
+    d.text((LEFT, 550), fit(d, house.upper(), hf, RIGHT - LEFT), font=hf, fill=GOLD)
     if faction:
-        d.text((LEFT, 880), faction, font=font("text", 48), fill=GREY)
-    d.text((LEFT, 1040), "What to craft, what to flip,", font=font("text", 50), fill=TEXT)
-    d.text((LEFT, 1110), "and where the gold is.", font=font("text", 50), fill=TEXT)
+        d.text((LEFT, 690), faction, font=font("text", 44), fill=GREY)
+    top = max(week.get("crafts") or [[None, 0]], key=lambda c: c[1] or 0)
+    if top and top[0]:
+        d.text((LEFT, 860), "Top craft profit right now", font=font("text", 40), fill=GREY)
+        g = int(round((top[1] or 0) / 10000))
+        big = f"+{g:,}g" if g >= 1 else f"+{coins(top[1])}"   # whole gold: read at a glance
+        d.text((LEFT, 920), big, font=font("bold", 150), fill=GREEN)
+        nf = name_font(d, top[0], "bold", 50, RIGHT - LEFT)
+        d.text((LEFT, 1110), fit(d, top[0], nf, RIGHT - LEFT), font=nf, fill=TEXT)
+        d.text((LEFT, 1180), "per craft", font=font("text", 40), fill=GREY)
+    else:
+        d.text((LEFT, 900), "What to craft, what to flip,", font=font("text", 50), fill=TEXT)
+        d.text((LEFT, 970), "and where the gold is.", font=font("text", 50), fill=TEXT)
     files.append(save(img, out, 1))
 
     # 2 crafts
@@ -113,12 +150,15 @@ def build(week, out):
         d.text((LEFT, TOP + 150), "Ranked by the gold they actually sell for", font=font("text", 34), fill=GREY)
         def craft(c, y):
             name, profit, prof, skill, q = (c + [0, "", 0, 1])[:5]
-            nf = name_font(d, name, "bold", 50, RIGHT - LEFT - 70)
-            d.text((LEFT + 70, y), fit(d, name, nf, RIGHT - LEFT - 70), font=nf, fill=QUALITY.get(q, TEXT))
-            money = f"+{coins(profit)} each"
-            room = RIGHT - LEFT - 70 - d.textlength(money, font=font("bold", 42)) - 24
-            d.text((LEFT + 70, y + 70), fit(d, f"{prof}" + (f" · skill {skill}" if skill else ""), font("text", 38), room), font=font("text", 38), fill=GREY)
-            d.text((RIGHT, y + 70), money, font=font("bold", 42), fill=GREEN, anchor="ra")
+            nf = name_font(d, name, "bold", 52, NAME_W)
+            d.text((LEFT + 76, y), fit(d, name, nf, NAME_W), font=nf, fill=QUALITY.get(q, TEXT))
+            w = money(d, RIGHT, y + 70, f"+{coins(profit)} each", 40)
+            room = NAME_W - w - 20
+            sub = f"{prof}" + (f" \u00b7 skill {skill}" if skill else "")
+            if d.textlength(sub, font=font("text", 36)) > room:
+                sub = prof   # no room for both: the profession says more
+            d.text((LEFT + 76, y + 74), fit(d, sub, font("text", 36), room), font=font("text", 36), fill=GREY)
+
         rows(d, week["crafts"][:5], TOP + 240, craft)
         files.append(save(img, out, 2))
 
@@ -128,49 +168,53 @@ def build(week, out):
         d.text((LEFT, TOP + 150), "Buy under the normal price, relist at it", font=font("text", 34), fill=GREY)
         def flip(f, y):
             name, profit, below, q = (f + [0, 0, 1])[:4]
-            nf = name_font(d, name, "bold", 50, RIGHT - LEFT - 70)
-            d.text((LEFT + 70, y), fit(d, name, nf, RIGHT - LEFT - 70), font=nf, fill=QUALITY.get(q, TEXT))
-            money = f"+{coins(profit)}"
-            room = RIGHT - LEFT - 70 - d.textlength(money, font=font("bold", 42)) - 24
-            d.text((LEFT + 70, y + 70), fit(d, f"{below}% under its normal price", font("text", 38), room), font=font("text", 38), fill=GREY)
-            d.text((RIGHT, y + 70), money, font=font("bold", 42), fill=GREEN, anchor="ra")
+            nf = name_font(d, name, "bold", 52, NAME_W)
+            d.text((LEFT + 76, y), fit(d, name, nf, NAME_W), font=nf, fill=QUALITY.get(q, TEXT))
+            w = money(d, RIGHT, y + 70, f"+{coins(profit)}", 40)
+            d.text((LEFT + 76, y + 74), fit(d, f"{below}% under its normal price", font("text", 36), NAME_W - w - 20),
+                   font=font("text", 36), fill=GREY)
         rows(d, week["flips"][:5], TOP + 240, flip)
         files.append(save(img, out, 3))
 
     # 4 dungeons and routes
     if week.get("dungeons") or week.get("routes"):
         img, d = canvas("FARMING", when)
-        y = TOP + 190
+        y = TOP + 170
+
+        def section(title, items, line2):
+            nonlocal y
+            d.text((LEFT, y), title, font=font("title", 40), fill=GOLD_HI)
+            y += 70
+            for it in items:
+                name, gph = it[0], it[2] if title.startswith("FARM") else it[1]
+                w = money(d, RIGHT, y + 2, f"{coins(gph)}/hr", 40)
+                nf = name_font(d, name, "bold", 48, RIGHT - LEFT - w - 20, 38)
+                d.text((LEFT, y), fit(d, name, nf, RIGHT - LEFT - w - 20), font=nf, fill=TEXT)
+                d.text((LEFT, y + 60), line2(it), font=font("text", 34), fill=GREY)
+                y += 122
         if week.get("dungeons"):
-            d.text((LEFT, y), "Dungeons, gold per hour", font=font("text", 40), fill=GREY)
-            y += 70
-            for dn in week["dungeons"][:3]:
-                name, gph, players, levels = (dn + [0, 0, ""])[:4]
-                d.text((LEFT, y), fit(d, name, font("bold", 48), RIGHT - LEFT - 260), font=font("bold", 48), fill=TEXT)
-                d.text((RIGHT, y), f"{coins(gph)}/hr", font=font("bold", 46), fill=GREEN, anchor="ra")
-                d.text((LEFT, y + 58), (f"Levels {levels} · " if levels else "") + (f"{players} players" if players else ""), font=font("text", 34), fill=GREY)
-                y += 120
-            y += 20
+            section("DUNGEONS", week["dungeons"][:3],
+                    lambda dn: (f"Levels {dn[3]} \u00b7 " if len(dn) > 3 and dn[3] else "") + (f"{dn[2]} players" if len(dn) > 2 and dn[2] else ""))
+            y += 14
         if week.get("routes"):
-            d.line([LEFT, y, RIGHT, y], fill=LINE, width=2)
-            y += 30
-            d.text((LEFT, y), "Farm routes, gold per hour", font=font("text", 40), fill=GREY)
-            y += 70
-            for r in week["routes"][:3]:
-                zone, prof, gph, skill = (r + ["", 0, 0])[:4]
-                d.text((LEFT, y), fit(d, zone, font("bold", 48), RIGHT - LEFT - 260), font=font("bold", 48), fill=TEXT)
-                d.text((RIGHT, y), f"{coins(gph)}/hr", font=font("bold", 46), fill=GREEN, anchor="ra")
-                d.text((LEFT, y + 58), prof + (f" · skill {skill}" if skill else ""), font=font("text", 34), fill=GREY)
-                y += 120
+            if week.get("dungeons"):
+                d.line([LEFT, y, RIGHT, y], fill=LINE, width=2)
+                y += 30
+            section("FARM ROUTES", week["routes"][:3],
+                    lambda r: r[1] + (f" \u00b7 skill {r[3]}" if len(r) > 3 and r[3] else ""))
         files.append(save(img, out, 4))
 
     # 5 where to get it
-    img, d = canvas("MARGIN", when)
-    d.text((LEFT, 640), "Every price, every", font=font("text", 62), fill=TEXT)
-    d.text((LEFT, 720), "auction house, hourly.", font=font("text", 62), fill=TEXT)
-    d.text((LEFT, 900), "margintools.app", font=font("title", 86), fill=GOLD)
-    d.text((LEFT, 1040), "Free. Plus the Margin Tools addon", font=font("text", 46), fill=GREY)
-    d.text((LEFT, 1100), "on CurseForge.", font=font("text", 46), fill=GREY)
+    img, d = canvas("MARGIN", when, credit)
+    d.text((LEFT, 560), "Every price, every", font=font("text", 64), fill=TEXT)
+    d.text((LEFT, 640), "auction house, hourly.", font=font("text", 64), fill=TEXT)
+    # the link as a gold button
+    f = font("title", 64)
+    tw = d.textlength("margintools.app", font=f)
+    d.rounded_rectangle([LEFT, 820, LEFT + tw + 80, 940], radius=60, fill=GOLD)
+    d.text((LEFT + 40 + tw / 2, 880), "margintools.app", font=f, fill=NAVY, anchor="mm")
+    d.text((LEFT, 1010), "Free. Plus the Margin Tools", font=font("text", 46), fill=GREY)
+    d.text((LEFT, 1070), "addon on CurseForge.", font=font("text", 46), fill=GREY)
     files.append(save(img, out, 5))
     return files
 
