@@ -566,7 +566,15 @@ local function build()
   f.change:SetScript("OnClick", function() if MarginHome and MarginHome.pickHouse then quiet(MarginHome.pickHouse) end end)
   f.house:SetPoint("RIGHT", f.change, "LEFT", -8, 0)
   f.house:SetWordWrap(false)
-  f:HookScript("OnShow", function() MS.layoutTabs() MS.refresh() end)   -- HookScript: SetScript would wipe the Esc hook added above
+  f:HookScript("OnShow", function()   -- HookScript: SetScript would wipe the Esc hook added above
+    f.openedAt = GetTime and GetTime() or 0
+    -- built just after a reload, before the text font had loaded, the names could stay blank: set them again
+    for _, r in ipairs(f.rows) do
+      if r.label then r.label:SetText("") r.label:SetText(r.spec.label) end
+      if r.hint and r.hint.text then r.hint.text:SetText("") r.hint.text:SetText(r.spec.hint) end
+    end
+    MS.layoutTabs() MS.refresh()
+  end)
   return f
 end
 
@@ -693,7 +701,14 @@ end
 
 function MS.prebuild() if not gdb() then return end win = win or build() win:Hide() end
 function MS.toggle(anchor)
-  if win and win:IsShown() then win:Hide() else MS.open(anchor) end
+  if win and win:IsShown() then
+    -- a second click right after opening (a double click, or a click while it was still building) keeps it open
+    local t = GetTime and GetTime() or 0
+    if t - (rawget(win, "openedAt") or -1) < 0.4 then return end
+    win:Hide()
+  else
+    MS.open(anchor)
+  end
 end
 -- From a search result on the home screen: open at that setting's tab.
 function MS.openAt(group, anchor) MS.open(anchor, group) MS.layoutTabs() end

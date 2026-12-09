@@ -56,6 +56,9 @@ MarginToolsHome.cog.scripts.OnClick(MarginToolsHome.cog)
 local SW = _G.MarginToolsSettings
 check("settings button opens the settings window", SW and SW.shown, SW and SW.shown)
 MarginToolsHome.cog.scripts.OnClick(MarginToolsHome.cog)
+check("a quick second click keeps it open (8 Dec)", SW and SW.shown)
+do local gt = GetTime GetTime = function() return gt() + 5 end end
+MarginToolsHome.cog.scripts.OnClick(MarginToolsHome.cog)
 check("clicking it again closes it", SW and not SW.shown)
 check("no visits yet: tile explains", tostring(T.auctions.lines[1].text):find("Nothing seen yet") ~= nil, T.auctions.lines[1].text)
 local who = (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "")

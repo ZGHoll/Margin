@@ -492,7 +492,7 @@ loginEv:SetScript("OnEvent", function(_, event)
     i = i + 1
     if steps[i] then pcall(steps[i]) C_Timer.After(0.5, prebuild) end
   end
-  C_Timer.After(14, prebuild)
+  C_Timer.After(3, prebuild)   -- the home screen and Settings first, so a click right after a reload opens at once
 end)
 
 -- ---------------------------------------------------------------- refresh

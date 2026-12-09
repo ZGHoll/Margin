@@ -54,6 +54,7 @@ check("minimap off", flip("Minimap button") == false and d.minimap == false)
 check("rescan after patch off", flip("Rescan items after a game patch") == false and MarginScannerDB.auto == false)
 spec("Window size").set(d, 120) check("window size", spec("Window size").get(d) == 120, d.scale)
 
+do local gt = GetTime GetTime = function() return gt() + 5 end end
 SlashCmdList.MARGINSCANNER("settings")
 check("/margin settings toggles it closed", not MarginToolsSettings:IsShown())
 SlashCmdList.MARGINSCANNER("settings")
