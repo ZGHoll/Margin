@@ -160,7 +160,30 @@ do
   SQ.refresh()
   local n = #posts
   SQ.post()
-  check("price warning: confirmed from the click", #posts == n + 1 and confirmed ~= nil, confirmed and confirmed.price)
+  check("the game asks: Margin doesn't answer for you", #posts == n + 1 and confirmed == nil and W.button.text.text == "Confirm post",
+    W.button.text.text)
+  SQ.post()
+  check("your next click is the yes", confirmed ~= nil, confirmed and confirmed.price)
+  -- a vendor pays more than it sells for: the first click only warns
+  do
+    fireAll("AUCTION_HOUSE_AUCTION_CREATED")
+    local e2 = SQ.queue()[1]
+    if e2 then
+      local oldInfo = GetItemInfo
+      GetItemInfo = function(id) if id == e2.id then return "x", nil, 2, 1, 1, "", "", 20, "", 1, 10000000 end return oldInfo(id) end
+      AH.PostCommodity = function(loc, dur, qty, price) posts[#posts + 1] = { qty = qty, price = price } end
+      SQ.refresh()
+      local m = #posts
+      SQ.post()
+      check("below vendor: first click warns, posts nothing", #posts == m and W.button.text.text == "Post anyway", W.button.text.text)
+      SQ.post()
+      check("below vendor: Post anyway posts", #posts == m + 1)
+      GetItemInfo = oldInfo
+      fireAll("AUCTION_HOUSE_AUCTION_CREATED")
+    else
+      check("an item to test the vendor warning", false)
+    end
+  end
   -- the house says no: the button is free again at once
   fireAll("AUCTION_HOUSE_POST_ERROR")
   check("post error: not stuck on Posting", SQ.state().posting == nil)

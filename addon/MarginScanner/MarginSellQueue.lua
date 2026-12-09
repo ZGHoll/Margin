@@ -36,6 +36,23 @@ local searched = {}         -- item id -> GetTime() of the last lookup Margin se
 local tries = {}            -- item id -> lookups sent this visit
 local lastClick = 0         -- GetTime() of the last post click
 local early = nil           -- a post counted as done before the house said "created" ({ p, at }): its word is still due
+local okBelow = {}          -- item id -> true: you clicked "Post anyway" for an item a vendor pays more for
+local askConfirm = nil      -- the game asked "are you sure?" about a post: { loc, qty, each, isC, id }, until you click
+
+-- What a vendor pays for one (copper), or 0. Posting under it loses gold: the window warns first (8 Dec, a
+-- player's report: Margin's posting skipped the game's own below-vendor warning).
+local function vendorEach(id)
+  local sell = GetItemInfo and select(11, GetItemInfo(id))
+  return tonumber(sell) or 0
+end
+-- Below what a vendor pays, after the auction house's cut (5% at a faction house, 15% at a neutral one).
+local function belowVendor(id, each)
+  local v = vendorEach(id)
+  if v <= 0 or not each then return false, v end
+  local cut = (MarginAuction and MarginAuction.cut and MarginAuction.cut()) or 0.05
+  return each * (1 - cut) < v, v
+end
+SQ.belowVendor = belowVendor
 local itemPosted = {}       -- non-commodity items posted since the bags last changed (their copies come back after)
 local postedTotal = 0       -- gold posted this visit (copper)
 local cur = { id = nil, since = 0 }
@@ -772,9 +789,18 @@ function SQ.refresh()
       setT(f.info.text, "Bags done.")
     end
     setT(b.text, "All posted \194\183 " .. plain(postedTotal))
+  elseif askConfirm then
+    ready = true
+    setT(f.info.text, "|cffff9040" .. (note or "The auction house asks you to confirm this one.") .. "|r")
+    setT(b.text, "Confirm post")
   elseif not SQ.ready(e) then
     setT(f.info.text, "Looking up the lowest listing...")
     setT(b.text, "Checking price...")
+  elseif okBelow[e.id] and belowVendor(e.id, SQ.priceFor(e.id) or e.each) then
+    ready = true
+    local _, v = belowVendor(e.id, SQ.priceFor(e.id) or e.each)
+    setT(f.info.text, "|cffff9040A vendor pays " .. coins(v) .. " each, more than this sells for after the cut.|r")
+    setT(b.text, "Post anyway")
   else
     ready = true
     local each = SQ.priceFor(e.id) or e.each
@@ -813,10 +839,21 @@ end
 
 -- ---------------------------------------------------------------- posting
 function SQ.post()
+  local AH = C_AuctionHouse
+  -- the game asked "are you sure?" last click: this click is the yes
+  if askConfirm then
+    local c = askConfirm
+    askConfirm = nil
+    local ok
+    if c.isC and AH.ConfirmPostCommodity then ok = pcall(AH.ConfirmPostCommodity, c.loc, DURATION, c.qty, c.each)
+    elseif AH.ConfirmPostItem then ok = pcall(AH.ConfirmPostItem, c.loc, DURATION, c.qty, nil, c.each) end
+    if ok then posting = { at = GetTime(), id = c.id, value = c.each * c.qty, commodity = c.isC } end
+    SQ.refresh()
+    return ok and true or false
+  end
   local q = SQ.queue()
   local e = q[1]
   if not SQ.ready(e) then return false end
-  local AH = C_AuctionHouse
   local loc = locFor(e)
   if not (AH and loc) then return false end
   -- the slot must still hold this item: a bag moved since the list was made could put something else there,
@@ -838,6 +875,12 @@ function SQ.post()
   end
   local each = SQ.priceFor(e.id)
   if not each then return false end
+  -- a vendor pays more: the first click only warns (the button says Post anyway); the next one posts
+  if belowVendor(e.id, each) and not okBelow[e.id] then
+    okBelow[e.id] = true
+    SQ.refresh()
+    return false
+  end
   local qty, isC = postCount(e, loc)
   local ok, needsConfirm
   lastClick = GetTime()
@@ -846,11 +889,20 @@ function SQ.post()
   elseif AH.PostItem then
     ok, needsConfirm = pcall(AH.PostItem, loc, DURATION, qty, nil, each)
   end
-  -- The game can answer "confirm this?" (its price warning) instead of posting: Margin picked the price, so it
-  -- confirms from the same click. Unanswered, that post used to hang until it timed out and was tried again.
-  if ok and needsConfirm == true then
+  -- The game can answer "are you sure?" (its warning, e.g. under what a vendor pays) instead of posting. Margin
+  -- doesn't answer for you: the button says Confirm post and your next click is the yes. (Unanswered, a post
+  -- used to hang; 8 Dec it was answered automatically, which skipped the warning: a player's report.)
+  if ok and needsConfirm == true and okBelow[e.id] then
+    -- you already said yes to its vendor warning on Margin's button: this click is the yes to the game's too
     if isC and AH.ConfirmPostCommodity then ok = pcall(AH.ConfirmPostCommodity, loc, DURATION, qty, each)
     elseif AH.ConfirmPostItem then ok = pcall(AH.ConfirmPostItem, loc, DURATION, qty, nil, each) end
+    needsConfirm = false
+  end
+  if ok and needsConfirm == true then
+    askConfirm = { loc = loc, qty = qty, each = each, isC = isC, id = e.id }
+    note = "The auction house asks you to confirm this one (it may be under what a vendor pays)."
+    SQ.refresh()
+    return false
   end
   if not ok then note = "Couldn't post that one. Right-click it to skip." SQ.refresh() return false end
   posting = { at = GetTime(), id = e.id, value = each * qty, commodity = isC, multi = (not isC) and qty > 1 }
@@ -885,7 +937,7 @@ ev:SetScript("OnEvent", function(_, event, a1, a2)
   if event == "AUCTION_HOUSE_CLOSED" then
     posting, front, note, postedTotal = nil, nil, nil, 0
     if win then win.anchoredTo = nil end
-    searched, itemPosted, tries, browse, early = {}, {}, {}, nil, nil
+    searched, itemPosted, tries, browse, early, okBelow, askConfirm = {}, {}, {}, nil, nil, {}, nil
     if win then win:Hide() end
     return
   end
