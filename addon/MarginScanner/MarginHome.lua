@@ -616,6 +616,31 @@ local function refreshShop(t)
   row({ t.paste, t.clear }, t)
 end
 
+-- The title bar's buttons, one 6 px gap apart (8 Dec: they sat 3, 6 and 8 px apart, and a long house name ran
+-- into Disenchant). The house button gets the room left between the title and the buttons on the right: if its
+-- label doesn't fit, " · Change" goes first (the tooltip says it), then the house name is shortened with "...".
+local GAP = 6
+function HOME.layoutHeader(f)
+  f = f or frame
+  local parts = f and rawget(f, "chipParts")
+  if not parts then return end
+  local right = 8 + 16 + 2 + (f.cog:GetWidth() or 0)   -- the x and Settings
+  if f.de:IsShown() then right = right + GAP + (f.de:GetWidth() or 0)
+  elseif f.date:IsShown() then right = right + 10 + (f.date:GetStringWidth() or 0) end
+  local left = 40 + (f.title:GetStringWidth() or 0) + 9
+  local room = (f:GetWidth() or W) - left - right - GAP
+  local function try(label) f.chip:SetLabel(label) return (f.chip:GetWidth() or 0) <= room end
+  if parts.plain then if try(parts.name) then return end
+  elseif try(parts.icon .. parts.name .. "  \194\183 Change") or try(parts.icon .. parts.name) then return end
+  -- still too wide: the name, shortened
+  local name = parts.name
+  while #name > 4 do
+    name = name:sub(1, #name - 1):gsub("[\128-\191]+$", ""):gsub("[\192-\255]$", "")   -- (never half a letter)
+    if try(parts.icon .. name .. "...") then return end
+  end
+end
+if MarginUI and MarginUI.afterRefit then MarginUI.afterRefit(function() if frame then HOME.layoutHeader(frame) end end) end
+
 -- Title bar: your auction house (click to change) and how old the prices are.
 local function refreshHeader(f)
   local d = gdb()
@@ -625,10 +650,11 @@ local function refreshHeader(f)
     local known = (MarginHouse and MarginHouse.remembered and MarginHouse.remembered() == d.house)
       or (MarginHouse and MarginHouse.detected == d.house)
     -- dark text on the solid gold pill (8 Dec): no colour codes, they'd vanish on gold
-    f.chip:SetLabel((known and "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12:0:0|t " or "") .. label .. "  \194\183 Change")
+    f.chipParts = { icon = known and "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12:0:0|t " or "", name = label }
   else
-    f.chip:SetLabel("Pick your auction house")
+    f.chipParts = { icon = "", name = "Pick your auction house", plain = true }
   end
+  HOME.layoutHeader(f)
   local age = G() and G().priceAgeDays and G().priceAgeDays()
   setT(f.date, (age and age >= 3) and ("|cffe0a060" .. priceWhen() .. ": update Margin Tools|r") or (GREYC .. priceWhen() .. "|r"))
 end
@@ -814,6 +840,7 @@ local function placeDE(f)
   -- No room for both: with the Disenchant button, the price date goes (Today's best below still shows it).
   f.date:SetPoint("RIGHT", f.cog, "LEFT", -10, 0)
   if can then f.de:Show() f.date:Hide() else f.de:Hide() f.date:Show() end
+  if HOME.layoutHeader then pcall(HOME.layoutHeader, f) end
 end
 function HOME.refresh()
   if frame then pcall(placeDE, frame) end
@@ -1110,7 +1137,7 @@ build = function()
   f.cog = button(f, "|TInterface\\Buttons\\UI-OptionsButton:12:12:0:0|t Settings", function()
     if MarginSettings then MarginSettings.toggle(f) end   -- a second click closes it
   end)
-  f.cog:SetPoint("RIGHT", f.close, "LEFT", -8, 0)
+  f.cog:SetPoint("RIGHT", f.close, "LEFT", -2, 0)   -- (the x sits in a 16 px box: the space it leaves is the same 6 px)
   -- The disenchant queue, for characters who can disenchant (shown by HOME.refresh)
   f.de = button(f, "Disenchant", function() if MarginDEQueue then MarginDEQueue.toggle() end end)
   f.de:SetPoint("RIGHT", f.cog, "LEFT", -6, 0)

@@ -21,6 +21,7 @@ Fixed
 
 Looks
 - One look everywhere: the Auctions tab matches Sell and Buy, the x sits in the title bar on every window, one grey and one background (Graphite too), and every button and link shares one style.
+- Home screen title bar: even spacing between its buttons; a long auction house name is shortened instead of running into them.
 
 ## Margin Tools 1.8.1
 

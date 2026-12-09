@@ -1,6 +1,9 @@
 -- The home screen: house in the title bar, Shopping list tile, upload code.
 dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
 MarginHome.toggle()
+-- (the mock: real widths, as the game gives them; it only tracks SetWidth and counts icon codes as letters)
+MarginToolsHome:SetWidth(560) MarginToolsHome.cog:SetWidth(70)
+MarginHome.layoutHeader(MarginToolsHome)
 local T = MarginHome.tiles()
 check("no house: title bar asks to pick one", tostring(MarginToolsHome.chip.label.text):find("Pick your auction house") ~= nil)
 MarginScannerDB.gold.house = "1:113"
