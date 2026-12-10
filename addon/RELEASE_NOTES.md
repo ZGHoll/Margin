@@ -1,3 +1,18 @@
+## Margin Tools 1.8.3
+
+New
+- Mailbox: the bar under your mailbox shows what's in your auction mail: sales and the gold they brought on the left, bought and returned on the right. Open the mail with the game's Open All; unopened sales count too, and their gold reads "so far" until they're opened.
+- Motion: rows slide up into place as you post, buy or disenchant, the posted total counts up and the craft timer's bar fills smoothly. Turn it off with Animations and sounds.
+- Shopping list: a list from margintools.app sets your auction house when you haven't picked one in game.
+- Your auctions (home screen): when the auction house and your mailbox were last seen, each on its own line.
+
+Changed
+- Mailbox: the Collect all button is gone. The game's Open All does the same, and your gold is counted either way.
+
+Fixed
+- Home: the title bar buttons sit evenly, and the auction house button never runs into Disenchant.
+- Disenchant: the notes in the Rules panel stay inside the panel at large UI scales.
+
 ## Margin Tools 1.8.2
 
 New

@@ -1,4 +1,4 @@
--- 1.6.0: undercut check (Auctions tab), Collect all at the mailbox, Ready to craft in the profession window.
+-- 1.6.0: undercut check (Auctions tab), the mailbox bar (its Collect all was removed 12/10/2026), Ready to craft in the profession window.
 dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
 MarginScannerDB.gold.house = "1:113"
 local MU, MM, MS = MarginUndercut, MarginMail, MarginShop
@@ -60,13 +60,6 @@ local s = MM.summary()
 check("mail summary", s.total == 3 and s.sold == 1 and s.gold == 8420 and s.bought == 1 and s.returned == 1, s.total)
 fireAll("MAIL_SHOW")
 check("bar shows", MarginToolsMailBar and MarginToolsMailBar.shown)
-MM.collect()
-check("collects auction mail only", #MAIL == 1 and MAIL[1].sender == "Steffanie", #MAIL)
-check("says how much", tostring(CHAT[#CHAT]):find("collected 3 auction mails") ~= nil, CHAT[#CHAT])
-MAIL = { { sender = "Auction House", money = 0, items = 1 } }
-C_Container.GetContainerNumFreeSlots = function() return 0 end
-MM.collect()
-check("stops when bags are full", #MAIL == 1 and tostring(CHAT[#CHAT]):find("bags are full") ~= nil, CHAT[#CHAT])
 
 -- ---- ready to craft
 MS.clear()
@@ -147,68 +140,4 @@ local fs2 = MarginMail.summary()
 check("outbid refund isn't a sale; won is bought", fs2.sold == 1 and fs2.gold == 1980 and fs2.returned == 1 and fs2.bought == 1,
   fs2.sold .. "/" .. fs2.gold .. "/" .. fs2.returned .. "/" .. fs2.bought)
 
--- Collect all works like the game's Open All: one mail every 0.15 s without waiting for the server to answer each
-local realAfter = C_Timer.After
-local queue = {}
-C_Timer.After = function(d, f) queue[#queue + 1] = { d = d, f = f } end
-local function runQueue(maxDelay)   -- runs queued steps with a delay up to maxDelay (and what they queue)
-  local i = 1
-  while queue[i] do
-    local q = queue[i]
-    if q.d <= maxDelay then table.remove(queue, i) GT = GT + q.d q.f() else i = i + 1 end
-  end
-end
-MAIL = { { sender = "Horde Auction House", subject = "Auction successful: Runecloth (4)", money = 1980, items = 0 },
-  { sender = "Horde Auction House", subject = "Auction successful: Silk Cloth (2)", money = 500, items = 0 },
-  { sender = "Horde Auction House", subject = "Auction won: Mooncloth", money = 0, items = 1 } }
-local taken, pending = 0, {}
-C_Container.GetContainerNumFreeSlots = function() return 10, 0 end
-TakeInboxMoney = function(i) taken = taken + 1 pending[#pending + 1] = MAIL[i] end   -- the server hasn't answered yet
-AutoLootMailItem = TakeInboxMoney
-CHAT = {}
-MarginMail.collect()
-runQueue(0.2)
-check("all three taken one after another, no waiting for the server", taken == 3, taken)
-check("not done yet: looks again once the server catches up", MarginMail.collecting())
-MAIL = {}                                            -- the server answers
-runQueue(1)
-local line = tostring(CHAT[#CHAT])
-check("each mail counted once, gold once", line:find("collected 3 auction mails") ~= nil and line:find("24") ~= nil, line)
-check("and the run ends", not MarginMail.collecting())
--- a mail that won't come out (a unique item you already carry): four tries (a slow server gets time), then left alone
-MAIL = { { sender = "Horde Auction House", subject = "Auction won: Unique Thing", money = 0, items = 1 } }
-local loots = 0
-C_Container.GetContainerNumFreeSlots = function() return 10, 0 end
-AutoLootMailItem = function() loots = loots + 1 end   -- refused every time
-CHAT, queue = {}, {}
-MarginMail.collect()
-runQueue(1)
-check("stuck mail: tried four times, then skipped", loots == 4, loots)
-check("the run ends with a note", not MarginMail.collecting() and tostring(CHAT[#CHAT]):find("couldn't be taken") ~= nil, CHAT[#CHAT])
--- Forever: no AutoLootMailItem; items come out with TakeInboxItem(mail, slot), like the game's Open All
-MAIL = { { sender = "Horde Auction House", subject = "Auction won: Silken Thread (20)", money = 0, items = 1 },
-  { sender = "Horde Auction House", subject = "Auction won: Red Dye (10)", money = 0, items = 1 } }
-AutoLootMailItem = nil
-GetInboxItem = function(i, a) if MAIL[i] and a == 1 then return "Thing", 1, "", 10 end end
-local tookFrom = {}
-TakeInboxItem = function(i, a) tookFrom[#tookFrom + 1] = i .. ":" .. a table.remove(MAIL, i) end
-CHAT, queue = {}, {}
-MarginMail.collect()
-runQueue(1)
-check("bought items come out on Forever", #MAIL == 0 and #tookFrom == 2 and tookFrom[1] == "2:1", table.concat(tookFrom, " "))
-check("and the line says so", tostring(CHAT[#CHAT]):find("collected 2 auction mails") ~= nil, CHAT[#CHAT])
--- three look-alike mails (three buys of Bolt of Mageweave) while the server takes only one at a time: all come out
--- in one Collect all, not one per press
-MAIL = {}
-for k = 1, 3 do MAIL[k] = { sender = "Horde Auction House", subject = "Auction won: Bolt of Mageweave", money = 0, items = 1 } end
-local busy = false
-TakeInboxItem = function(i, a) if not busy then busy = true table.remove(MAIL, i) end end
-C_Timer.After = function(d, f) queue[#queue + 1] = { d = d, f = d >= 0.5 and function() busy = false f() end or f } end
-CHAT, queue = {}, {}
-MarginMail.collect()
-runQueue(1)
-check("look-alike mails all come out in one go", #MAIL == 0, #MAIL)
-check("and are all counted", tostring(CHAT[#CHAT]):find("collected 3 auction mails") ~= nil, CHAT[#CHAT])
-TakeInboxItem, GetInboxItem = nil, nil
-C_Timer.After = realAfter
 done()
