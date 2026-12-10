@@ -5,6 +5,7 @@ New
 - Motion: rows slide up into place as you post, buy or disenchant, the posted total counts up and the craft timer's bar fills smoothly. Turn it off with Animations and sounds.
 - Shopping list: a list from margintools.app sets your auction house when you haven't picked one in game.
 - Your auctions (home screen): when the auction house and your mailbox were last seen, each on its own line.
+- Better sales counts: the auction sales you collect from your mail (item, how many, price; no names) go in your upload code, so the site can tell real sales from relisted auctions. Turn off Share with Margin to keep them on your PC.
 
 Changed
 - Mailbox: the Collect all button is gone. The game's Open All does the same, and your gold is counted either way.
