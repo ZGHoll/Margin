@@ -70,6 +70,21 @@ MarginHome.refresh()
 check("gold waiting in the mail", tostring(T.auctions.lines[1].text):find("waiting in the mail") ~= nil, T.auctions.lines[1].text)
 check("listed and undercut", tostring(T.auctions.lines[2].text):find("12 listed") and tostring(T.auctions.lines[2].text):find("3 undercut") ~= nil, T.auctions.lines[2].text)
 check("when it was seen", tostring(T.auctions.lines[3].text):find("10 min ago") ~= nil, T.auctions.lines[3].text)
+-- 9 Dec: one short line that fits (was "Seen at the auction house 10 min ago, mailbox..." and cut off)
+do
+  local l3 = tostring(T.auctions.lines[3].text):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+  check("seen line: auction house and mailbox, short", l3 == "Auction house 10 min ago \194\183 mailbox just now", l3)
+  check("seen line: under 46 characters, so it fits the card", #l3 <= 46, #l3)
+  local keep = d.myAuctions[who].at
+  d.myAuctions[who].at = nil
+  MarginHome.refresh()
+  local only = ""
+  for i = 1, 4 do local x = T.auctions.lines[i] and tostring(T.auctions.lines[i].text) or "" if x:find("ailbox") then only = x end end
+  only = only:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+  check("seen line: mailbox only starts with a capital", only:find("^Mailbox") ~= nil, only)
+  d.myAuctions[who].at = keep
+  MarginHome.refresh()
+end
 d.myAuctions[who].under, d.myAuctions[who].mail = 0, 0
 MarginHome.refresh()
 check("all checked, none undercut", tostring(T.auctions.lines[2].text):find("none undercut") ~= nil, T.auctions.lines[2].text)

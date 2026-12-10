@@ -795,11 +795,16 @@ local function refreshAuctions(t)
       lines[#lines + 1] = s.listed .. " listed" .. under
     end
   end
+  -- when each was last seen, short enough to fit one line (9 Dec: "Seen at the auction house 18 min ago, mailbox..."
+  -- was cut off, hiding how fresh the gold on the way is): "Auction house 18 min ago · mailbox 5 min ago"
   if #lines < 4 then
     local seen = {}
     if s.at then seen[#seen + 1] = "auction house " .. ago(s.at) end
     if s.mailAt then seen[#seen + 1] = "mailbox " .. ago(s.mailAt) end
-    lines[#lines + 1] = GREYC .. "Seen at the " .. table.concat(seen, ", ") .. "|r"
+    if #seen > 0 then
+      local line = table.concat(seen, " \194\183 ")
+      lines[#lines + 1] = GREYC .. line:sub(1, 1):upper() .. line:sub(2) .. "|r"
+    end
   end
   setLines(t, lines)
   t.note:SetText("")
