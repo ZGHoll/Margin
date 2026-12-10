@@ -14,6 +14,8 @@ try:   # the corrected count kept beside it since 12/09/2026 (count_sold_v3)
     v3 = json.load(open(f"{cache}/sales_v3.json"))
 except (OSError, ValueError):
     v3 = {}
+if hist.get("method") == 3:   # the corrected count became the main one on 12/10/2026: the trial file is old
+    v3 = {}
 v3s = (v3.get("houses") or {}).get(key) or {}
 data = json.load(open(f"{site}/data.json"))
 names = data.get("names") or {}

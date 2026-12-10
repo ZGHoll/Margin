@@ -1333,7 +1333,7 @@ def track_turnover(listings, data, updated):
 SALES_STATE = CACHE_DIR / "sales_state.json"   # last run's listings, to compare with
 SALES_FILE = CACHE_DIR / "sales.json"          # the daily history (also published as site/sales.json)
 SALES_DAYS = 28
-SALES_METHOD = 2   # 2: cancel-and-relists no longer count as sales (count_sold)
+SALES_METHOD = 3   # 3: expiries, relisted gear and cancels aren't sales (count_sold, 12/10/2026); 2 counted them
 SALES_TZ = "America/Los_Angeles"   # days run midnight to midnight Pacific (US server time)
 
 
@@ -1345,43 +1345,15 @@ def sales_day(ts):
         return datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%d")
 
 
-def count_sold(before, now_qty):
-    """Units sold between two runs for one item at one house. before: {auction id: [quantity, time left, price each]},
-    now_qty: {auction id: quantity}. A listing that's gone counts as sold unless it was about to run out
-    (time left "SHORT", so it most likely expired). A commodity listing whose quantity went down sold the difference.
-    Cancelled listings can't be told apart from sold ones, so the result is an estimate."""
-    # Buyers take the cheapest first. So when an older listing is still there untouched, anything pricier that
-    # vanished meanwhile was cancelled (relisted cheaper), not bought: it doesn't count. Without this, sellers who
-    # cancel and relist made materials read about 1.5x their real sales. (Entries without a price count as before.)
-    # Only for stackable goods (some listing has more than one): gear with random suffixes ("of the Monkey" vs "of
-    # the Tiger") shares one item ID, so a cheap untouched piece says nothing about a pricier one of another suffix.
-    # A listing priced exactly at the cutoff still counts as sold.
-    stackable = any(v and v[0] > 1 for v in before.values())
-    untouched = [v[2] for aid, v in before.items() if len(v) > 2 and v[2] and now_qty.get(aid) == v[0]] if stackable else []
-    cutoff = min(untouched) if untouched else None
-    sold = 0
-    for aid, v in before.items():
-        qty, left = v[0], v[1]
-        price = v[2] if len(v) > 2 else None
-        if cutoff is not None and price and price > cutoff:
-            continue
-        if aid in now_qty:
-            sold += max(0, qty - now_qty[aid])
-        elif left != "SHORT":
-            sold += qty
-    return sold
-
-
-SALES3_FILE = CACHE_DIR / "sales_v3.json"   # the corrected count, kept beside the live one to compare (12/09/2026)
-
-
-def count_sold_v3(before, now_qty, now_full=None):
-    """The corrected count, kept beside count_sold for a day to compare before the site switches (12/09/2026).
-    before: {auction id: [quantity, time left, price each, version]}, now_qty: {auction id: quantity}, now_full: the
-    current listings like before (for new listings' prices; without it, new pieces are matched by count only).
-    On top of count_sold:
+def count_sold(before, now_qty, now_full=None):
+    """Units sold between two runs for one item at one house. before: {auction id: [quantity, time left, price each,
+    version]}, now_qty: {auction id: quantity}, now_full: the current listings like before (for new listings' prices;
+    without it, new pieces are matched by count only). Cancelled listings can't be told apart from sold ones for
+    certain, so the result is an estimate; it replaced a count that read gear 20-80x too high (12/10/2026).
     - Expired: a whole listing gone that had under 2 hours left (SHORT or MEDIUM) most likely ran out. Hourly
       snapshots see most listings in their last 2 hours, so counting MEDIUM ones as sold made expiries read as sales.
+    - Stacks, cheapest first: when an older listing is still there untouched, anything pricier that vanished meanwhile
+      was cancelled (relisted cheaper), not bought. A listing priced exactly at the cutoff still counts as sold.
     - Gear, cheapest first: within one version of an item (random suffixes are separate versions), buyers take the
       cheapest. A piece gone while a cheaper one of the same version is still listed was cancelled, not bought.
     - Gear, relisted: a piece gone in the same hour a new piece of the same version went up at about its price or
@@ -1438,6 +1410,40 @@ def count_sold_v3(before, now_qty, now_full=None):
     return max(0, sold)
 
 
+
+
+SALES3_FILE = CACHE_DIR / "sales_v3.json"   # the corrected count's trial history (12/09-12/10/2026), taken over once
+SALES3_START = 1796855760   # 12/09/2026 14:36 Pacific: the first hour the corrected count (rules 2) covered
+
+
+def adopt_trial_sales(hist):
+    """Switching to method 3 (12/10/2026): take over the corrected count's trial history instead of starting from
+    nothing. Only the days it covered are kept, and the first one only for the hours it was counting."""
+    h3 = load_json(SALES3_FILE, None) if SALES3_FILE.exists() else None
+    if not isinstance(h3, dict) or h3.get("rules") != 2 or h3.get("days") != hist.get("days"):
+        return None
+    days, hrs = hist["days"], hist.get("hours") or [0] * len(hist["days"])
+    first = sales_day(SALES3_START)
+    if first not in days:
+        return None
+    k = days.index(first)
+    hours = list(hrs[k:])
+    try:
+        from zoneinfo import ZoneInfo
+        start = datetime.fromtimestamp(SALES3_START, ZoneInfo(SALES_TZ))
+        hours[0] = round(min(hours[0], 24 - start.hour - start.minute / 60), 2)
+    except Exception:
+        pass
+    houses = {}
+    for key, items in (h3.get("houses") or {}).items():
+        for item, series in items.items():
+            series = series[k:]
+            if any(series):
+                houses.setdefault(key, {})[item] = series
+    print(f"Sales: switched to the corrected count, keeping its {len(days) - k} days of history.")
+    return {"days": days[k:], "hours": hours, "houses": houses}
+
+
 def recover_sales_history(config):
     """If the cache was lost (GitHub drops caches unused for 7 days), take the history back from the live site."""
     site = (config.get("site_url") or "").rstrip("/")
@@ -1465,9 +1471,11 @@ def track_sales(listings, item_ids, config, updated, now=None):
     hist = load_json(SALES_FILE, None) if SALES_FILE.exists() else None
     if not isinstance(hist, dict) or not isinstance(hist.get("days"), list):
         hist = recover_sales_history(config) or {"days": [], "hours": [], "houses": {}}
-    if hist.get("method") != SALES_METHOD:   # counted the old way (cancel-and-relists as sales): start again
-        print("Sales: counting method changed, starting the history again.")
-        hist = {"days": [], "hours": [], "houses": {}}
+    if hist.get("method") != SALES_METHOD:   # counted the old way: take over the trial history, or start again
+        adopted = adopt_trial_sales(hist) if hist.get("method") == 2 else None
+        if adopted is None:
+            print("Sales: counting method changed, starting the history again.")
+        hist = adopted or {"days": [], "hours": [], "houses": {}}
     hist["method"] = SALES_METHOD
     hours = (now - state.get("at", 0)) / 3600
     if hours < 0.5 and state.get("prev"):   # hand-started run right after an hourly one: compare with the older run later
@@ -1498,9 +1506,6 @@ def track_sales(listings, item_ids, config, updated, now=None):
                     series.append(0)
         hrs[-1] = round(min(24, hrs[-1] + hours), 2)
         n = len(days)
-        h3 = load_json(SALES3_FILE, None) if SALES3_FILE.exists() else None
-        if not isinstance(h3, dict) or h3.get("method") != SALES_METHOD or h3.get("rules") != 2:
-            h3 = {"method": SALES_METHOD, "rules": 2, "houses": {}}   # rules 2: cheapest first and price-matched reposts for gear
         for key, items_now in cur.items():
             before_items = state["prev"].get(key)
             if before_items is None:
@@ -1509,29 +1514,12 @@ def track_sales(listings, item_ids, config, updated, now=None):
             for item in set(before_items) | set(items_now):
                 before = {aid: v for aid, v in (before_items.get(item) or {}).items()}
                 now_qty = {aid: v[0] for aid, v in (items_now.get(item) or {}).items()}
-                sold = count_sold(before, now_qty)
+                sold = count_sold(before, now_qty, items_now.get(item) or {})
                 if sold:
                     series = house.setdefault(item, [0] * n)
                     series[-1] += sold
-                try:   # the corrected count, to compare (never fails the live one)
-                    sold3 = count_sold_v3(before, now_qty, items_now.get(item) or {})
-                    s3 = h3["houses"].setdefault(key, {}).get(item) or []
-                    if sold3 or s3:
-                        s3 = (s3 + [0] * n)[:n] if len(s3) < n else s3[-n:]
-                        s3[-1] += sold3
-                        h3["houses"][key][item] = s3
-                except Exception as err:
-                    print(f"Sales (corrected count): skipped {key} {item}: {err}")
-        # day boundaries line up with the live history: the last entry is always today
-        for items in h3["houses"].values():
-            for item in items:
-                if len(items[item]) < n:   # new days go on the end (as in the live history)
-                    items[item] = items[item] + [0] * (n - len(items[item]))
         extra = len(days) - SALES_DAYS
         if extra > 0:
-            for items in h3["houses"].values():
-                for item in list(items):
-                    items[item] = items[item][extra:]
             del days[:extra]
             del hrs[:extra]
             for key in list(hist["houses"]):
@@ -1540,8 +1528,6 @@ def track_sales(listings, item_ids, config, updated, now=None):
                     items[item] = items[item][extra:]
                     if not any(items[item]):
                         del items[item]
-        h3.update({"days": hist["days"], "hours": hist["hours"], "updated": updated})
-        save_json(SALES3_FILE, h3)
     hist["updated"] = updated
     hist["timezone"] = SALES_TZ
     save_json(SALES_STATE, {"at": now, "prev": cur})

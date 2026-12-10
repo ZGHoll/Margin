@@ -59,6 +59,10 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **Sell and Buy keep one height** (12/08/2026) so the button never moves as rows go.
 - **Market flips use the cheapest-20% market price as "normal"**, not the median listing (12/02/2026); deals start
   25% below it (12/03/2026, was 40%). Doubtful flips (thin markets, 75%+ below, crates) are skipped.
+- **Sales counts leave out expiries and relisted gear** (12/10/2026, after a day side by side): a listing gone with
+  under 2 hours left ran out; gear sells cheapest first within each version, and a piece reposted at about its price
+  or less is a relist (a pricier new piece is a restock). The old count read gear 20-80x high (Sageblade "64 a day"
+  with 7 listed). It may run a little low; mail sales from upload codes are the check.
 - **Cancel-and-relists aren't sales** (12/06/2026): buyers take the cheapest first, so a pricier listing that vanished
   while a cheaper one sat was cancelled.
 

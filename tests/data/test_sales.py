@@ -28,42 +28,40 @@ check("cheapest partly bought, a pricier one cancelled: only the buy counts",
 check("everything touched: all of it counts", u.count_sold(b, {"a": 10}) == 10 + 20 + 20)
 # gear (every listing a single piece, random suffixes share one ID): a pricier piece gone is still a sale
 g = {"m": [1, "LONG", 500], "t": [1, "LONG", 9000]}
-check("gear: pricier piece of another suffix gone counts as sold", u.count_sold(g, {"m": 1}) == 1, u.count_sold(g, {"m": 1}))
+check("gear, one version: pricier piece gone while a cheaper one sits: cancelled", u.count_sold(g, {"m": 1}) == 0, u.count_sold(g, {"m": 1}))
 # a listing priced exactly at the cheapest untouched one counts as a sale
 tie = {"a": [20, "LONG", 100], "b": [20, "LONG", 100]}
 check("tie at the cutoff counts as sold", u.count_sold(tie, {"a": 20}) == 20, u.count_sold(tie, {"a": 20}))
 
-# count_sold_v3 (the corrected count, kept beside the live one to compare)
+# gear and expiries (the corrected rules, the main count since 12/10/2026)
 gear = {"a": [1, "LONG", 600], "b": [1, "LONG", 600], "c": [1, "VERY_LONG", 610]}
 check("v3 gear: three gone, three new pieces up: relisted, not sold",
-      u.count_sold_v3(gear, {"x": 1, "y": 1, "z": 1}) == 0, u.count_sold_v3(gear, {"x": 1, "y": 1, "z": 1}))
-check("v3 gear: three gone, one new: two sold", u.count_sold_v3(gear, {"x": 1}) == 2, u.count_sold_v3(gear, {"x": 1}))
-check("v3 gear: gone with nothing new: all sold", u.count_sold_v3(gear, {}) == 3)
-check("v3 gear: a pricier piece gone while cheaper ones sit: cancelled", u.count_sold_v3(gear, {"a": 1, "b": 1}) == 0, u.count_sold_v3(gear, {"a": 1, "b": 1}))
-check("v3 gear: the cheapest gone, pricier still up: sold", u.count_sold_v3(gear, {"b": 1, "c": 1}) == 1, u.count_sold_v3(gear, {"b": 1, "c": 1}))
+      u.count_sold(gear, {"x": 1, "y": 1, "z": 1}) == 0, u.count_sold(gear, {"x": 1, "y": 1, "z": 1}))
+check("v3 gear: three gone, one new: two sold", u.count_sold(gear, {"x": 1}) == 2, u.count_sold(gear, {"x": 1}))
+check("v3 gear: gone with nothing new: all sold", u.count_sold(gear, {}) == 3)
+check("v3 gear: a pricier piece gone while cheaper ones sit: cancelled", u.count_sold(gear, {"a": 1, "b": 1}) == 0, u.count_sold(gear, {"a": 1, "b": 1}))
+check("v3 gear: the cheapest gone, pricier still up: sold", u.count_sold(gear, {"b": 1, "c": 1}) == 1, u.count_sold(gear, {"b": 1, "c": 1}))
 # versions (random suffixes) are separate: a cheap Monkey piece says nothing about a pricier Tiger piece
 vers = {"m": [1, "LONG", 500, "b1"], "t": [1, "LONG", 9000, "b2"]}
-check("v3 gear: another version's cheaper piece doesn't make it a cancel", u.count_sold_v3(vers, {"m": 1}) == 1)
+check("v3 gear: another version's cheaper piece doesn't make it a cancel", u.count_sold(vers, {"m": 1}) == 1)
 # with the new pieces' prices: an undercut repost cancels the sale, a pricier restock doesn't
 robe = {"r1": [1, "LONG", 60000, ""], "r2": [1, "LONG", 60000, ""]}
 undercut = {"n1": [1, "VERY_LONG", 59999, ""], "n2": [1, "VERY_LONG", 59999, ""]}
 check("v3 gear: two gone, two reposted just under: relisted, not sold",
-      u.count_sold_v3(robe, {"n1": 1, "n2": 1}, undercut) == 0, u.count_sold_v3(robe, {"n1": 1, "n2": 1}, undercut))
+      u.count_sold(robe, {"n1": 1, "n2": 1}, undercut) == 0, u.count_sold(robe, {"n1": 1, "n2": 1}, undercut))
 restock = {"n1": [1, "VERY_LONG", 75000, ""]}
 check("v3 gear: two gone, one new well above: a restock, both sold",
-      u.count_sold_v3(robe, {"n1": 1}, restock) == 2, u.count_sold_v3(robe, {"n1": 1}, restock))
+      u.count_sold(robe, {"n1": 1}, restock) == 2, u.count_sold(robe, {"n1": 1}, restock))
 other = {"n1": [1, "VERY_LONG", 100, "b9"]}
-check("v3 gear: a new piece of another version doesn't cancel", u.count_sold_v3(robe, {"n1": 1}, other) == 2)
-check("v3: gone with under 2 hours left ran out", u.count_sold_v3({"m": [1, "MEDIUM", 5], "s": [1, "SHORT", 5]}, {}) == 0)
-check("v3 stacks: a partial buy of a MEDIUM listing still counts", u.count_sold_v3({"m": [20, "MEDIUM", 5]}, {"m": 12}) == 8)
-check("v3 stacks: new stacks don't cancel bought ones", u.count_sold_v3({"a": [20, "LONG", 5]}, {"n": 20}) == 20,
-      u.count_sold_v3({"a": [20, "LONG", 5]}, {"n": 20}))
-check("v3 stacks: the cheapest-first cancel rule still holds", u.count_sold_v3(b, {"a": 20, "b": 20}) == 0)
-check("v3: the live count is unchanged for the same cases", u.count_sold(gear, {"x": 1, "y": 1, "z": 1}) == 3)
+check("v3 gear: a new piece of another version doesn't cancel", u.count_sold(robe, {"n1": 1}, other) == 2)
+check("v3: gone with under 2 hours left ran out", u.count_sold({"m": [1, "MEDIUM", 5], "s": [1, "SHORT", 5]}, {}) == 0)
+check("v3 stacks: a partial buy of a MEDIUM listing still counts", u.count_sold({"m": [20, "MEDIUM", 5]}, {"m": 12}) == 8)
+check("v3 stacks: new stacks don't cancel bought ones", u.count_sold({"a": [20, "LONG", 5]}, {"n": 20}) == 20,
+      u.count_sold({"a": [20, "LONG", 5]}, {"n": 20}))
+check("v3 stacks: the cheapest-first cancel rule still holds", u.count_sold(b, {"a": 20, "b": 20}) == 0)
 
 tmp = pathlib.Path(tempfile.mkdtemp())
 u.SALES_STATE, u.SALES_FILE, u.SITE_DIR = tmp / "state.json", tmp / "sales.json", tmp / "site"
-u.SALES3_FILE = tmp / "sales_v3.json"
 u.SITE_DIR.mkdir()
 cfg = {"site_url": ""}
 t0 = 1801000000  # a fixed moment, so the days are known
@@ -91,17 +89,31 @@ u.track_sales({"1:113": []}, {4306}, cfg, "x", now=t0 + 86400 + 7200)
 h = u.load_json(u.SALES_FILE)
 check("next day gets its own count", len(h["days"]) == 2 and h["houses"]["1:113"]["4306"] == [10, 2], h)
 
-h3 = u.load_json(u.SALES3_FILE)
-check("v3 history kept beside the live one, same days", h3["days"] == h["days"] and h3["houses"]["1:113"]["4306"] == [10, 2], h3)
-check("v3 history not published to the site", not (u.SITE_DIR / "sales_v3.json").exists())
-# an item that sold yesterday and not today keeps yesterday's count in place (new days go on the end)
-u.SALES_STATE, u.SALES_FILE, u.SALES3_FILE = tmp / "s2.json", tmp / "h2.json", tmp / "h3b.json"
-u.LISTING_TIME_LEFT = {"1:113": {31: "LONG", 32: "LONG"}}
-u.track_sales({"1:113": [(31, 4306, 1, 1, ""), (32, 2589, 1, 1, "")]}, {4306, 2589}, cfg, "x", now=t0)
-u.track_sales({"1:113": [(32, 2589, 1, 1, "")]}, {4306, 2589}, cfg, "x", now=t0 + 3600)
-u.track_sales({"1:113": [(32, 2589, 1, 1, "")]}, {4306, 2589}, cfg, "x", now=t0 + 86400 - 600)
-u.track_sales({"1:113": [(32, 2589, 1, 1, "")]}, {4306, 2589}, cfg, "x", now=t0 + 86400 + 1800)
-h3 = u.load_json(u.SALES3_FILE)
-check("v3: yesterday's sale stays yesterday's", h3["houses"]["1:113"]["4306"][-2:] == [1, 0] and len(h3["houses"]["1:113"]["4306"]) == len(h3["days"]), h3)
+check("method 3 recorded", h["method"] == 3, h.get("method"))
+
+# switching from method 2: the trial history is taken over from its first day (only the hours it covered)
+import json
+from datetime import datetime
+from zoneinfo import ZoneInfo
+d0 = u.sales_day(u.SALES3_START)
+dprev = u.sales_day(u.SALES3_START - 86400)
+u.SALES3_FILE = tmp / "trial.json"
+old = {"method": 2, "days": [dprev, d0], "hours": [24, 24], "houses": {"1:113": {"4306": [900, 700], "9": [5, 0]}}}
+u.save_json(u.SALES3_FILE, {"method": 2, "rules": 2, "days": [dprev, d0], "hours": [24, 24],
+                            "houses": {"1:113": {"4306": [0, 40], "9": [0, 0]}}})
+got = u.adopt_trial_sales(old)
+st = datetime.fromtimestamp(u.SALES3_START, ZoneInfo(u.SALES_TZ))
+check("trial taken over from its first day", got and got["days"] == [d0] and got["houses"] == {"1:113": {"4306": [40]}}, got)
+check("first day only for the hours it counted", got and got["hours"] == [round(24 - st.hour - st.minute / 60, 2)], got)
+u.save_json(u.SALES3_FILE, {"method": 2, "rules": 1, "days": [dprev, d0], "houses": {}})
+check("an older trial isn't taken over", u.adopt_trial_sales(old) is None)
+u.SALES_STATE, u.SALES_FILE, u.SALES3_FILE = tmp / "s5.json", tmp / "h5.json", tmp / "t5.json"
+u.save_json(u.SALES3_FILE, {"method": 2, "rules": 2, "days": [dprev, d0], "hours": [24, 24], "houses": {"1:113": {"4306": [0, 40]}}})
+u.save_json(u.SALES_FILE, old)
+u.save_json(u.SALES_STATE, {"at": u.SALES3_START + 20 * 3600 - 3600, "prev": {"1:113": {}}})
+u.track_sales({"1:113": []}, {4306}, cfg, "x", now=u.SALES3_START + 20 * 3600)
+h = u.load_json(u.SALES_FILE)
+check("track_sales switches with the trial history", h["method"] == 3 and h["houses"]["1:113"]["4306"][0] == 40, h)
+
 print("Sales tests: " + ("all passed" if not fails else f"{fails} failed"))
 sys.exit(1 if fails else 0)
