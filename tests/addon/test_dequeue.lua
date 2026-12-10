@@ -72,6 +72,15 @@ end
 check("worth more sold: a link above the button", tostring(DQ.info.text.text):find("1 worth more sold", 1, true) ~= nil, DQ.info.text.text)
 DQ.headerButton.scripts.OnClick(DQ.headerButton)
 check("Rules opens the details above it", MarginToolsDisenchantMore and MarginToolsDisenchantMore:IsShown())
+-- 9 Dec: the notes wrap to the panel's real width (it takes the window's), not the old fixed 320 (cut off at a large UI scale)
+do
+  local M = MarginToolsDisenchantMore
+  local pw = M:GetWidth()
+  local function fits(t) local w = rawget(t, "_w") return w ~= nil and w <= pw - 24 + 0.01 and w > 0 end
+  check("Rules: the rules note fits inside the panel", fits(M.rulesNote), tostring(rawget(M.rulesNote, "_w")) .. " in " .. tostring(pw))
+  check("Rules: the odds note fits inside the panel", fits(M.oddsNote), tostring(rawget(M.oddsNote, "_w")) .. " in " .. tostring(pw))
+  check("Rules: the session line fits too", fits(M.sessMats), tostring(rawget(M.sessMats, "_w")))
+end
 DQ.headerButton.scripts.OnClick(DQ.headerButton)
 check("and closes them", not MarginToolsDisenchantMore:IsShown())
 DQ.rows[2].scripts.OnClick(DQ.rows[2], "LeftButton")

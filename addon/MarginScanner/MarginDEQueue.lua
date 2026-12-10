@@ -460,7 +460,11 @@ local function hideRow(r) r.l:Hide() r.v:Hide() end
 local function placeText(t, y, w)
   t:ClearAllPoints()
   t:SetPoint("TOPLEFT", PAD, y)
-  t:SetWidth(w or (W - 2 * PAD))
+  -- as wide as the panel really is (it takes the window's width, not W), so a long note wraps instead of running
+  -- off the right edge (9 Dec: cut off at a large UI scale)
+  local pw = more and more.GetWidth and tonumber((more:GetWidth())) or 0
+  t:SetWidth(w or ((pw > 2 * PAD + 40) and (pw - 2 * PAD) or (W - 2 * PAD)))
+  if t.SetWordWrap then t:SetWordWrap(true) end
   t:Show()
   return y - math.max(12, t:GetStringHeight() or 12) - 4
 end
