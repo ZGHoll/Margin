@@ -66,7 +66,9 @@ for (const p of data.professions || []) {
     if (score !== null) crafts.push({ prof: p.name, row: r, score: score });
   }
 }
-crafts.sort((a, b) => b.score - a.score);
+// Ranked by profit per craft (12/09/2026): the daily sales counts are being corrected, so they only decide whether a
+// craft sells at all (it must sell some), not the order.
+crafts.sort((a, b) => b.row.profit - a.row.profit);
 const seen = {};
 for (const c of crafts) {
   if (seen[c.row.name] || out.crafts.length >= 5) continue;

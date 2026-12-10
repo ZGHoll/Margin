@@ -175,7 +175,7 @@ def build(week, out, credit="by Suln"):
     # 2 crafts
     if week.get("crafts"):
         img, d = canvas("TOP CRAFTS", when)
-        d.text((LEFT, TOP + 150), "Ranked by gold a day: profit \u00d7 how many sell", font=font("text", 34), fill=GREY)
+        d.text((LEFT, TOP + 150), "Profit per craft at today's prices", font=font("text", 34), fill=GREY)
         def craft(c, y):
             c = list(c) + [0, "", 0, 1, None][len(c) - 1:] if len(c) < 6 else list(c)
             name, profit, prof, skill, q, per_day = c[:6]
@@ -184,11 +184,12 @@ def build(week, out, credit="by Suln"):
             w = money(d, RIGHT, y + 70, f"+{coins(profit)} each", 40)
             room = NAME_W - w - 20
             # how many sell a day explains the order (a dearer craft that rarely sells ranks lower)
-            extra = f"~{per_day} a day" if per_day else (f"skill {skill}" if skill else "")
+            # (no "~N a day": the daily sales counts are being corrected, 12/09/2026)
+            extra = f"skill {skill}" if skill else ""
             sub = prof + (f" \u00b7 {extra}" if extra else "")
             sf = name_font(d, sub, "text", 36, room, 32)
             if d.textlength(sub, font=sf) > room:
-                sub, sf = (extra if per_day else prof), font("text", 36)   # no room for both: keep what explains the rank
+                sub, sf = prof, font("text", 36)   # no room for both: the profession says more
             d.text((LEFT + 76, y + 74), fit(d, sub, sf, room), font=sf, fill=GREY)
 
         rows(d, week["crafts"][:5], TOP + 240, craft)

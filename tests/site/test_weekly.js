@@ -25,6 +25,7 @@ check("the slow 700g helm isn't in", names.indexOf("Stalwart Helm") === -1, name
 check("each craft once", names.filter((n) => n === "Mooncloth Bag").length === 1);
 check("profit in copper, profession named", week.crafts[0][1] > 0 && week.crafts[0][2] === "Tailoring");
 check("how many you can sell a day, for the card", week.crafts[0][5] === 20 && week.crafts.every((c) => c.length === 6), JSON.stringify(week.crafts[0]));
+check("crafts ranked by profit per craft", week.crafts.every((c, i) => i === 0 || week.crafts[i - 1][1] >= c[1]), JSON.stringify(week.crafts.map((c) => c[1])));
 check("at most 5 of each", week.crafts.length <= 5 && week.flips.length <= 5 && week.dungeons.length <= 3 && week.routes.length <= 3);
 let bad = false;
 try { cp.execFileSync("node", [path.resolve(__dirname, "../../tools/weekly_content.js"), dir, "999"], { stdio: "pipe" }); } catch (e) { bad = true; }
