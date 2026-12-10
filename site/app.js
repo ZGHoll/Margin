@@ -3081,34 +3081,38 @@
     loadFlips().then(function (flips) {
       var mv = flips && flips.movers && flips.movers[activeRuleset + ":" + s.house];
       if (!mv || pricesItem) return;
-      function card(title, rows, up) {
-        if (!rows.length) return;
-        var c = el("div", null, "side-card");
-        c.appendChild(el("div", title, "side-l"));
-        // named items, real listings, and a believable move (not +3,700% from one odd listing)
-        rows = rows.filter(function (r) {
+      // Moving today: the 3 biggest believable rises and the 3 biggest drops (named items, real listings, and not
+      // +3,700% from one odd listing). Rises first; a side with none just leaves the other.
+      function believable(rows) {
+        return (rows || []).filter(function (r) {
           var it = moverItem(flips, r[0]), pct = (r[2] / r[1] - 1) * 100;
           return it.name && !/^Item \d+$/.test(it.name) && (r[3] || 0) >= 2 && Math.abs(pct) <= 400 && pct > -95;
-        });
-        if (!rows.length) return;
-        rows.slice(0, 6).forEach(function (r) {
+        }).slice(0, 3);
+      }
+      var moving = believable(mv.up).concat(believable(mv.down));
+      if (moving.length) {
+        var mc = el("div", null, "side-card");
+        mc.appendChild(el("div", "Moving today", "side-l"));
+        moving.forEach(function (r) {
           var it = moverItem(flips, r[0]);
           var pct = Math.round((r[2] / r[1] - 1) * 100);
           var line = el("a", null, "mkt-mv");
           line.href = "#";
           line.addEventListener("click", function (e) { e.preventDefault(); pricesItem = String(it.id); $("pSearch").value = it.name; render(); window.scrollTo(0, 0); });
           line.appendChild(el("span", it.name, "nm q" + Math.max(0, Math.min(5, it.quality))));
-          line.appendChild(el("span", (pct > 0 ? "\u25b2 +" : "\u25bc ") + pct + "%", pct > 0 ? "pos" : "neg"));
-          c.appendChild(line);
+          // arrow and number in their own spans, the number a fixed width, so the arrows line up in one column
+          var chg = el("span", null, "chg " + (pct > 0 ? "pos" : "neg"));
+          chg.appendChild(el("span", null, "ar " + (pct > 0 ? "up" : "dn")));
+          chg.appendChild(el("span", (pct > 0 ? "+" : "") + pct + "%", "n"));
+          line.appendChild(chg);
+          mc.appendChild(line);
         });
         var more = el("a", "All movers in Flips \u203a", "side-get");
         more.href = "#s=flips";
         more.addEventListener("click", function (e) { e.preventDefault(); openSection("flips"); });
-        c.appendChild(more);
-        side.appendChild(c);
+        mc.appendChild(more);
+        side.appendChild(mc);
       }
-      card("Up today", mv.up || [], true);
-      card("Down today", mv.down || [], false);
       if ((mv.out || []).length) {
         var c = el("div", null, "side-card");
         c.appendChild(el("div", "Out of stock", "side-l"));

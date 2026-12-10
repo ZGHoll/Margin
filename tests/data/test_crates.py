@@ -50,5 +50,15 @@ check("price up 100%", m["up"] == [[100, 10000, 20000, 4]], m["up"])
 check("price down 50%", m["down"] == [[200, 10000, 5000, 3]], m["down"])
 check("out of stock: recently seen only", m["out"] == [[300, 50000, 8]], m["out"])
 
+# one odd listing (over +400% or under -95%) isn't a move, and doesn't push believable moves out of the top 20
+known2 = {"1:113:%d" % i: [10000, 30, old, 6, now] for i in range(1, 31)}
+known2["1:113:99"] = [10000, 30, old, 6, now]
+snap2 = {"1:113": dict([(i, (10000 * 60, 3)) for i in range(1, 31)] + [(99, (25000, 4))])}
+m2 = u.market_movers(snap2, known2, {}, now, 2)["1:113"]
+check("odd listings dropped, believable up kept", m2["up"] == [[99, 10000, 25000, 4]], m2["up"])
+snap3 = {"1:113": {1: (400, 3), 2: (3000, 3)}}
+m3 = u.market_movers(snap3, known2, {}, now, 2)["1:113"]
+check("-96% dropped, -70% kept", m3["down"] == [[2, 10000, 3000, 3]], m3["down"])
+
 print("crates tests: " + ("all passed" if not fails else f"{fails} failed"))
 sys.exit(1 if fails else 0)

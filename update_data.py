@@ -1751,6 +1751,8 @@ MARKET_MIN_TODAY = 0.7   # today's median must be at least 70% of the normal pri
 MARKET_MOVERS = {}       # house key -> {"up": [...], "down": [...], "out": [...]}, filled by market_flips
 MOVER_MIN_PRICE = 2000   # copper: ignore items normally worth under 20 silver
 MOVER_MIN_CHANGE = 0.3   # 30% above or below the normal price
+MOVER_MAX_UP = 4.0       # over +400% is one odd listing, not a move: dropped before the list is cut to 20
+MOVER_MAX_DOWN = -0.95   # under -95% likewise
 
 
 def market_movers(snapshots, known, items, now, min_days):
@@ -1778,6 +1780,8 @@ def market_movers(snapshots, known, items, now, min_days):
         if listed < 2:
             continue
         change = price / typical - 1
+        if change > MOVER_MAX_UP or change < MOVER_MAX_DOWN:
+            continue
         if change >= MOVER_MIN_CHANGE:
             house["up"].append([int(mkey), int(typical), int(price), listed])
         elif change <= -MOVER_MIN_CHANGE:

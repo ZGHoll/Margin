@@ -986,6 +986,12 @@ body[data-page="plan"] .hero .hero-q { display: none; }
 .mkt-mv .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .mkt-mv:hover .nm { text-decoration: underline; }
 .mkt-mv .pos, .mkt-mv .neg { flex: none; font-weight: 600; }
+.mkt-mv .chg { display: inline-flex; align-items: center; gap: 6px; }
+/* the arrows are drawn, not font glyphs, so up and down are the exact same triangle, one flipped */
+.mkt-mv .chg .ar { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; }
+.mkt-mv .chg .ar.up { border-bottom: 8px solid currentColor; }
+.mkt-mv .chg .ar.dn { border-top: 8px solid currentColor; }
+.mkt-mv .chg .n { min-width: 4.2em; text-align: right; font-variant-numeric: tabular-nums; }
 /* the search box fills the room between the house chip and your professions */
 .topbar .site-search { max-width: none; flex: 1 1 auto; }
 .topbar .sync { margin-left: 0; }
