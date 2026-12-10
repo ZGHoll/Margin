@@ -77,6 +77,12 @@ Code releases need Zach's OK first. Daily price-only releases go out on their ow
 
 Workflow and price-release problems (missed, doubled or failed runs) are fixed without asking, then reported.
 
+## Old copies
+
+When a video, image or other file is replaced by an updated version (in Drive, Documents\Margin Tools, the
+Project), delete the old copy without asking (Drive: move it to the trash). Zach's standing OK, 12/10/2026. Anything
+that isn't an outdated copy of something replaced still needs his OK first.
+
 ## Zach's test PC
 
 - Addon folder: `C:\World of Warcraft\_forever_\Interface\AddOns\MarginScanner\`
