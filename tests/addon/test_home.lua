@@ -69,20 +69,36 @@ d.myAuctions = { [who] = { listed = 12, under = 3, checked = 5, items = 5, sold 
 MarginHome.refresh()
 check("gold waiting in the mail", tostring(T.auctions.lines[1].text):find("waiting in the mail") ~= nil, T.auctions.lines[1].text)
 check("listed and undercut", tostring(T.auctions.lines[2].text):find("12 listed") and tostring(T.auctions.lines[2].text):find("3 undercut") ~= nil, T.auctions.lines[2].text)
-check("when it was seen", tostring(T.auctions.lines[3].text):find("10 min ago") ~= nil, T.auctions.lines[3].text)
--- 9 Dec: one short line that fits (was "Seen at the auction house 10 min ago, mailbox..." and cut off)
+check("when it was seen", tostring(T.auctions.lines[3].text):find("10 mins ago") ~= nil, T.auctions.lines[3].text)
+-- 9 Dec: when each was last seen, one per line so neither is cut off
 do
-  local l3 = tostring(T.auctions.lines[3].text):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
-  check("seen line: auction house and mailbox, short", l3 == "Auction house 10 min ago \194\183 mailbox just now", l3)
-  check("seen line: under 46 characters, so it fits the card", #l3 <= 46, #l3)
-  local keep = d.myAuctions[who].at
-  d.myAuctions[who].at = nil
+  local function plain(x) return (tostring(x or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+  check("seen: auction house on its own line", plain(T.auctions.lines[3].text) == "Auction House: 10 mins ago", plain(T.auctions.lines[3].text))
+  check("seen: mailbox on the next line", plain(T.auctions.lines[4].text) == "Mailbox: 1 min ago", plain(T.auctions.lines[4].text))
+  check("seen: each line short enough for the card", #plain(T.auctions.lines[3].text) <= 32 and #plain(T.auctions.lines[4].text) <= 32)
+  -- hours and days, singular and plural
+  local keepAt, keepMail = d.myAuctions[who].at, d.myAuctions[who].mailAt
+  d.myAuctions[who].at, d.myAuctions[who].mailAt = time() - 2 * 3600, time() - 3 * 86400
   MarginHome.refresh()
-  local only = ""
-  for i = 1, 4 do local x = T.auctions.lines[i] and tostring(T.auctions.lines[i].text) or "" if x:find("ailbox") then only = x end end
-  only = only:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
-  check("seen line: mailbox only starts with a capital", only:find("^Mailbox") ~= nil, only)
-  d.myAuctions[who].at = keep
+  check("seen: hours", plain(T.auctions.lines[3].text) == "Auction House: 2 hrs ago", plain(T.auctions.lines[3].text))
+  check("seen: days", plain(T.auctions.lines[4].text) == "Mailbox: 3 days ago", plain(T.auctions.lines[4].text))
+  d.myAuctions[who].at, d.myAuctions[who].mailAt = time() - 3600, time() - 10
+  MarginHome.refresh()
+  check("seen: one hour, just now", plain(T.auctions.lines[3].text) == "Auction House: 1 hr ago" and plain(T.auctions.lines[4].text) == "Mailbox: just now",
+    plain(T.auctions.lines[3].text) .. " / " .. plain(T.auctions.lines[4].text))
+  -- room for only one more line (gold on the way + sales + listed): the auction house one, nothing cut
+  d.myAuctions[who].at, d.myAuctions[who].mailAt = keepAt, keepMail
+  local n = 0
+  MarginHome.refresh()
+  for k = 1, 6 do if T.auctions.lines[k] and T.auctions.lines[k].shown ~= false and tostring(T.auctions.lines[k].text or "") ~= "" then n = k end end
+  check("seen: never more than 4 lines", n <= 4, n)
+  -- never seen anywhere: no empty line
+  d.myAuctions[who].at, d.myAuctions[who].mailAt = nil, nil
+  MarginHome.refresh()
+  local empty = false
+  for k = 1, 4 do local x = plain(T.auctions.lines[k] and T.auctions.lines[k].text) if x:find("^Auction House: $") or x:find("^Mailbox: $") or x == "Seen at the " then empty = true end end
+  check("seen: nothing seen, no empty line", not empty)
+  d.myAuctions[who].at, d.myAuctions[who].mailAt = keepAt, keepMail
   MarginHome.refresh()
 end
 d.myAuctions[who].under, d.myAuctions[who].mail = 0, 0

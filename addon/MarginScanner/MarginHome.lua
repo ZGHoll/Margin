@@ -697,6 +697,13 @@ local function refreshCooldowns(t)
   end
 end
 
+-- The fuller wording for the Your auctions card: "just now", "1 min ago", "18 mins ago", "2 hrs ago", "3 days ago"
+local function agoFull(at)
+  local m = math.floor((time() - (at or 0)) / 60)
+  local function n(v, one, many) return v .. " " .. (v == 1 and one or many) .. " ago" end
+  if m < 1 then return "just now" elseif m < 60 then return n(m, "min", "mins")
+  elseif m < 1440 then return n(math.floor(m / 60), "hr", "hrs") else return n(math.floor(m / 1440), "day", "days") end
+end
 local function ago(at)
   local m = math.floor((time() - (at or 0)) / 60)
   if m < 2 then return "just now" elseif m < 60 then return m .. " min ago"
@@ -795,16 +802,15 @@ local function refreshAuctions(t)
       lines[#lines + 1] = s.listed .. " listed" .. under
     end
   end
-  -- when each was last seen, short enough to fit one line (9 Dec: "Seen at the auction house 18 min ago, mailbox..."
-  -- was cut off, hiding how fresh the gold on the way is): "Auction house 18 min ago · mailbox 5 min ago"
-  if #lines < 4 then
-    local seen = {}
-    if s.at then seen[#seen + 1] = "auction house " .. ago(s.at) end
-    if s.mailAt then seen[#seen + 1] = "mailbox " .. ago(s.mailAt) end
-    if #seen > 0 then
-      local line = table.concat(seen, " \194\183 ")
-      lines[#lines + 1] = GREYC .. line:sub(1, 1):upper() .. line:sub(2) .. "|r"
-    end
+  -- when each was last seen, one per line so neither is cut off (9 Dec: "Seen at the auction house 18 min ago,
+  -- mailbox..." ran off the card): "Auction House: 18 mins ago", then "Mailbox: 5 mins ago". The card holds 4 lines;
+  -- with room for only one more, the auction house one shows (it's what "listed" and "undercut" come from).
+  local seen = {}
+  if s.at then seen[#seen + 1] = "Auction House: " .. agoFull(s.at) end
+  if s.mailAt then seen[#seen + 1] = "Mailbox: " .. agoFull(s.mailAt) end
+  for _, l in ipairs(seen) do
+    if #lines >= 4 then break end
+    lines[#lines + 1] = GREYC .. l .. "|r"
   end
   setLines(t, lines)
   t.note:SetText("")
