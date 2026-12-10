@@ -47,7 +47,7 @@ MS.GROUPS = {
     { kind = "switch", label = "Undercut check on the Auctions tab",
       get = function(d) return d.undercut ~= false end,
       set = function(d, v) d.undercut = onOrFalse(v) quiet(MarginAuction and MarginAuction.redraw) end },
-    { kind = "switch", label = "Collect all at the mailbox", hint = "Auction mail only",
+    { kind = "switch", label = "Auction mail summary at the mailbox", hint = "Sold, gold, bought and returned, under the mailbox",
       get = function(d) return d.mailCollect ~= false end,
       set = function(d, v) d.mailCollect = onOrFalse(v) quiet(MarginMail and MarginMail.refresh) end },
   } },
@@ -154,7 +154,7 @@ MS.DOING = {
   gather = { rows = { "Floating route arrow", "Gold sparkle on nodes", "Dungeon tracker" }, tiles = { "gold", "routes", "runs" } },
   craft = { rows = { "Profit panel in the profession window", "Ready to craft", "Time to finish" }, tiles = { "cds" } },
   trade = { rows = { "Margin panel at the auction house", "Quick buy window for shopping lists",
-    "Quick post window at the auction house", "Undercut check on the Auctions tab", "Collect all at the mailbox" },
+    "Quick post window at the auction house", "Undercut check on the Auctions tab", "Auction mail summary at the mailbox" },
     tiles = { "shop", "auctions" } },
 }
 -- Unpicked groups are turned off (and noted in d.doingOff); picked groups only get back what the picker itself

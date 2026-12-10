@@ -1,7 +1,8 @@
--- Margin Tools: collect auction mail (1.6.0). A slim bar on top of the mailbox: how much your sales brought in and
--- what's waiting (bought items, expired or cancelled auctions), and one Collect all button. It only opens mail from
--- the auction house, one at a time, and stops when your bags are full; personal mail is left alone. The gold
--- ledger counts the gold as auction sales. Settings > Auction house, or /margin mail on|off.
+-- Margin Tools: auction mail (1.6.0). A slim bar under the mailbox: how much your sales brought in and what's
+-- waiting (bought items, expired or cancelled auctions). Since 12/10/2026 it has no button: the game's Open All opens
+-- the mail, and the gold ledger counts sales however the gold is taken. (MM.collect, below, is the earlier Collect
+-- all: auction mail only, one at a time, stopping when bags are full; nothing calls it from the bar any more.)
+-- Settings > Auction house, or /margin mail on|off.
 MarginMail = MarginMail or {}
 local MM = MarginMail
 
@@ -48,12 +49,16 @@ function MM.kind(i)
   return nil
 end
 
--- What's waiting: { sold = n, gold = copper, bought = n, returned = n, total = n }
+-- What's waiting: { sold = n, gold = copper, bought = n, returned = n, total = n, unopened = sales not opened yet }
 function MM.summary()
-  local s = { sold = 0, gold = 0, bought = 0, returned = 0, total = 0 }
+  local s = { sold = 0, gold = 0, bought = 0, returned = 0, total = 0, unopened = 0 }
   for i = 1, (GetInboxNumItems and GetInboxNumItems() or 0) do
     local kind, money, items = MM.kind(i)
-    if kind and ((money or 0) > 0 or (items or 0) > 0) then
+    -- Forever: a sale's gold only shows once its mail is opened. An unread sale with no gold yet still counts as
+    -- sold, and the gold reads "so far" until it's opened. (A read one with nothing left was already collected.)
+    if kind == "sold" and (money or 0) == 0 and (items or 0) == 0 and not select(9, GetInboxHeaderInfo(i)) then
+      s.sold, s.total, s.unopened = s.sold + 1, s.total + 1, s.unopened + 1
+    elseif kind and ((money or 0) > 0 or (items or 0) > 0) then
       s[kind] = s[kind] + 1
       s.total = s.total + 1
       if kind == "sold" then s.gold = s.gold + (money or 0) end
@@ -303,14 +308,23 @@ local function placeBar(b)
     gap = math.max(0, win:GetBottom() - tab:GetBottom()) + 4
   end
   b:SetPoint("TOPLEFT", win, "BOTTOMLEFT", 0, -gap)
-  b:SetPoint("TOPRIGHT", win, "BOTTOMRIGHT", 0, -gap)
+  -- As wide as the mailbox you see. The window's frame can be wider than its art (the bar ran past the right edge),
+  -- but Open All sits in the middle of the art: twice the distance from the left edge to its middle is the width.
+  local open, left = _G.OpenAllMail, win:GetLeft()
+  local mid = open and open.IsShown and open:IsShown() and open.GetCenter and open:GetCenter()
+  local w = mid and left and (mid - left) * 2
+  if w and w > 200 and w <= (win:GetWidth() or 0) + 1 then
+    b:SetWidth(w)
+  else
+    b:SetPoint("TOPRIGHT", win, "BOTTOMRIGHT", 0, -gap)
+  end
 end
 local function build()
   if bar or not MailFrame then return bar end
   -- Parented to the screen, not the mailbox: Forever's mailbox cuts off anything drawn outside its own edges, which
   -- hid the bar below it. It still follows the mailbox (anchored to it) and closes with it.
   local b = CreateFrame("Frame", "MarginToolsMailBar", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  b:SetHeight(52)
+  b:SetHeight(58)
   b:SetFrameStrata("HIGH")
   b:SetClampedToScreen(true)
   if MailFrame.HookScript then MailFrame:HookScript("OnHide", function() b:Hide() end) end
@@ -324,14 +338,20 @@ local function build()
   b.title = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   if MARGIN_TITLE_FONT then b.title:SetFont(MARGIN_TITLE_FONT, 9, "") end
   b.band = MarginUI.titleBand(b, b.title, 10)
-  b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  b.text:SetPoint("TOPLEFT", b.title, "BOTTOMLEFT", 0, -10)
-  b.text:SetPoint("RIGHT", b, "RIGHT", -110, 0)
-  b.text:SetJustifyH("LEFT")
-  b.text:SetWordWrap(false)
-  local G = MarginAuction and MarginAuction.goldButton
-  b.go = G and G(b, "Collect all", function() MM.collect() end) or CreateFrame("Button", nil, b)
-  b.go:SetPoint("RIGHT", b, "RIGHT", -10, 0)
+  -- (12/10/2026) No button of its own: the game's Open All opens the mail, and the gold is counted whichever way
+  -- it's taken. The bar is the numbers: sold and gold on the left, bought and returned on the right.
+  local function line(justify)
+    local fs = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    if MARGIN_TEXT_FONT then fs:SetFont(MARGIN_TEXT_FONT, 13, "") end
+    fs:SetJustifyH(justify)
+    fs:SetWordWrap(false)
+    return fs
+  end
+  b.text = line("LEFT")
+  b.text:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 12, 12)
+  b.right = line("RIGHT")
+  b.right:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -12, 12)
+  b.right:SetPoint("LEFT", b.text, "RIGHT", 12, 0)
   bar = b
   return b
 end
@@ -346,13 +366,17 @@ function MM.refresh()
   if s.total == 0 and not run then b:Hide() return end
   local set = function(fs, t) if MarginUI then MarginUI.setText(fs, t) else fs:SetText(t) end end
   set(b.title, "MAILBOX \194\183 " .. s.total .. (s.total == 1 and " AUCTION MAIL" or " AUCTION MAILS"))
-  local parts = {}
-  if s.sold > 0 then parts[#parts + 1] = s.sold .. " sold " .. GREENC .. "+" .. coins(s.gold) .. "|r" end
-  if s.bought > 0 then parts[#parts + 1] = s.bought .. " bought" end
-  if s.returned > 0 then parts[#parts + 1] = s.returned .. " back from the auction house" end
-  if run then parts = { GREYC .. "Collecting... " .. run.taken .. " taken|r" } end
-  set(b.text, #parts > 0 and table.concat(parts, GREYC .. " \194\183 |r") or (GREYC .. "All collected.|r"))
-  if b.go.SetLabel then b.go:SetLabel(run and "Collecting" or "Collect all") end
+  local left
+  if s.sold > 0 then
+    left = s.sold .. " sold"
+    if s.gold > 0 then left = left .. " " .. GREENC .. "+" .. coins(s.gold) .. (s.unopened > 0 and " so far" or "") .. "|r" end
+  end
+  local right = {}
+  if s.bought > 0 then right[#right + 1] = GREYC .. s.bought .. " bought|r" end
+  if s.returned > 0 then right[#right + 1] = s.returned .. " returned" end
+  if run then left, right = GREYC .. "Collecting... " .. run.taken .. " taken|r", {} end
+  set(b.text, left or (#right == 0 and (GREYC .. "All collected.|r") or ""))
+  set(b.right, table.concat(right, GREYC .. " \194\183 |r"))
   placeBar(b)   -- every time: the mailbox can move, and its window only has a place once it's drawn
   if C_Timer and C_Timer.After then C_Timer.After(0.2, function() if b:IsShown() then placeBar(b) end end) end
   b:Show()
@@ -394,7 +418,7 @@ function MM.command(rest)
     return
   end
   if a == "on" then d.mailCollect = nil elseif a == "off" then d.mailCollect = false end
-  say("Collect all at the mailbox is " .. (d.mailCollect == false and "OFF" or "ON") .. ". /margin mail on|off")
+  say("Auction mail summary at the mailbox is " .. (d.mailCollect == false and "OFF" or "ON") .. ". /margin mail on|off")
   MM.refresh()
 end
 
