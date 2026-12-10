@@ -6,7 +6,7 @@ name: Weekly content data
 # Reads prices only: it touches nothing on the site, the addon or the hourly update.
 on:
   schedule:
-    - cron: '7 16 * * 1'      # Mondays, 16:07 UTC (8:07 am Pacific)
+    - cron: '7 14 * * 1'      # Mondays, 14:07 UTC (6:07 am Pacific), before the 7:41 am cards (posting at 10 am, when followers are on)
   workflow_dispatch:
     inputs:
       house:
