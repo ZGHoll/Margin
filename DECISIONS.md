@@ -91,7 +91,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   character names (alts, mail senders, the ledger) must handle both.
 - **Soft-targeted nodes have no name**, only a game object id in their GUID.
 - **Auction mail shows its gold only once opened**, and comes from "Horde/Alliance Auction House" with the invoice
-  empty until then. Collect all opens unopened auction mail first.
+  empty until then. The mailbox bar counts unopened sales and says "so far" until Open All opens them (Margin's own
+  Collect all was removed 12/10/2026).
 - **The game's clock wraps**: a cooldown started before the wrap read as about 51 days.
 - **Chat and combat-log values can be secret** (Midnight era): guard with `issecretvalue`.
 - **Item names load late**: keep ids, look names up when shown.
