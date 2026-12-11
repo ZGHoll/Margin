@@ -100,4 +100,42 @@ do
   if not w then MarginCooldowns.toggle() w = MarginCooldowns.window() end
   check("cooldowns window: no resize grip", w and rawget(w, "grip") and not w.grip.shown)
 end
+-- Forever: every transmute has its own cooldown, so each is its own row (12/11/2026)
+do
+  d.cds = {} d.cdSaid = {}
+  SPELLS[17187] = "Transmute: Arcanite" SPELLS[11479] = "Transmute: Iron to Gold"
+  KNOWN[17187] = true KNOWN[11479] = true
+  CDS[17187] = { GT - 3600, 2 * 86400 }   -- Arcanite used an hour ago
+  CDS[11479] = nil                         -- Iron to Gold ready
+  d.cds["Suln-"] = { transmute = { name = "Transmute", readyAt = NOW + 86400 } }   -- the old single row
+  CD.scan()
+  local me = d.cds["Suln-"]
+  check("transmutes: one row each, once used", me["r:Transmute: Arcanite"] and me["r:Transmute: Arcanite"].readyAt > NOW, me)
+  check("transmutes: one never used isn't listed (no wall of Ready rows)", me["r:Transmute: Iron to Gold"] == nil)
+  me["r:Transmute: Iron to Gold"] = { name = "Transmute: Iron to Gold", readyAt = NOW + 600 }   -- used before
+  CD.scan()
+  check("transmutes: a used one that's back reads ready", me["r:Transmute: Iron to Gold"].readyAt <= NOW)
+  check("transmutes: the old single row goes", me.transmute == nil)
+  KNOWN[17187] = nil KNOWN[11479] = nil
+end
+-- Salt Shaker: the cooldown is the character's; when the game's spell answer says ready, it's ready (a player saw
+-- Margin say "cooling down" while the game let them use it, 12/11/2026)
+do
+  d.cds = {} d.cdSaid = {}
+  local gic, gcnt = GetItemCooldown, GetItemCount
+  BAG = BAG or {} BAG[15846] = 1
+  GetItemCooldown = function(id) if id == 15846 then return GT - 3600, 3 * 86400, 1 end return 0, 0, 1 end
+  CDS[19566] = nil   -- the character's Salt Shaker spell: ready
+  CD.scan()
+  local s1 = d.cds["Suln-"].saltshaker
+  check("Salt Shaker: the character's ready answer wins over the item's", s1 and s1.readyAt <= NOW, s1 and (s1.readyAt - NOW))
+  CDS[19566] = { GT - 600, 3 * 86400 }   -- used 10 minutes ago
+  CD.scan()
+  s1 = d.cds["Suln-"].saltshaker
+  check("Salt Shaker: on cooldown when the character's is", s1 and s1.readyAt == NOW + 3 * 86400 - 600, s1 and (s1.readyAt - NOW))
+  CHAT = {}
+  CD.command("debug")
+  check("/margin cd debug says what the game reads", lastChat() ~= nil and tostring(CHAT[1]):find("Salt Shaker") ~= nil, CHAT[1])
+  GetItemCooldown = gic BAG[15846] = nil
+end
 done()

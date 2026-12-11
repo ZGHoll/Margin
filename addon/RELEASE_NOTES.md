@@ -13,6 +13,9 @@ Changed
 Fixed
 - Home: the title bar buttons sit evenly, and the auction house button never runs into Disenchant.
 - Disenchant: the notes in the Rules panel stay inside the panel at large UI scales.
+- Disenchant: the title bar shows only how many are left, so it no longer runs into the title and Rules.
+- Cooldowns: the Salt Shaker reads your character's cooldown, so it shows Ready when the game lets you use it.
+- Cooldowns: each transmute has its own row and timer (Forever gives each its own cooldown), shown once you've used it.
 
 ## Margin Tools 1.8.2
 

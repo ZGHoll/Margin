@@ -15,13 +15,18 @@ local function who() return (UnitName and UnitName("player") or "?") .. "-" .. (
 local function shortName(key) return (key:match("^(.-)%-") or key) end
 function CD.alertsOn() local d = gdb() return not (d and d.cdAlerts == false) end
 
--- Known cooldowns. Transmutes share one cooldown, so they count as one ("Transmute").
+-- Known cooldowns. On Forever every transmute has its own cooldown (12/11/2026: they were counted as one, so
+-- "Transmute" read as on cooldown while another transmute was ready): each is its own row, named by the game.
 local SPELLS = {
   { key = "mooncloth", name = "Mooncloth", ids = { 18560 } },
-  { key = "transmute", name = "Transmute", ids = { 17187, 11479, 11480, 17564, 17563, 17560, 17561, 17566, 17565, 17559, 17562, 25146 } },
 }
+local TRANSMUTES = { 17187, 11479, 11480, 17564, 17563, 17560, 17561, 17566, 17565, 17559, 17562, 25146 }
+for _, id in ipairs(TRANSMUTES) do SPELLS[#SPELLS + 1] = { transmute = true, ids = { id } } end
+-- The Salt Shaker's cooldown sits on the character (the spell it casts), not on the item: hand the shaker to
+-- another character and they can use it. The item's own reading can still say "cooling down" while the game lets
+-- you use it (a player's report, 12/11/2026), so the character's spell cooldown decides when the game gives one.
 local ITEMS = {
-  { key = "saltshaker", name = "Salt Shaker", id = 15846 },
+  { key = "saltshaker", name = "Salt Shaker", id = 15846, spell = 19566 },
 }
 
 -- ---------------------------------------------------------------- reading the game
@@ -36,15 +41,16 @@ local function leftFrom(start, duration)
   return math.max(0, left)
 end
 local function spellLeft(id)
-  local start, duration
+  local start, duration, answered
   if C_Spell and C_Spell.GetSpellCooldown then
     local info = C_Spell.GetSpellCooldown(id)
     if type(info) == "table" then start, duration = info.startTime, info.duration end
   elseif GetSpellCooldown then
     start, duration = GetSpellCooldown(id)
   end
-  if not (start and duration) or duration <= 1.5 then return 0 end   -- 1.5 s or less: the global cooldown
-  return leftFrom(start, duration)
+  answered = start ~= nil and duration ~= nil
+  if not answered or duration <= 1.5 then return 0, answered end   -- 1.5 s or less: the global cooldown
+  return leftFrom(start, duration), true
 end
 local function knows(id)
   if IsPlayerSpell then local ok, r = pcall(IsPlayerSpell, id) if ok and r then return true end end
@@ -91,7 +97,7 @@ function CD.scan()
   for _, s in ipairs(SPELLS) do
     local known, left = false, 0
     for _, id in ipairs(s.ids) do
-      if knows(id) then known = true left = math.max(left, spellLeft(id)) end
+      if knows(id) then known = true left = math.max(left, (spellLeft(id))) end
     end
     -- Forever doesn't always report profession recipes as known spells by id: look the recipe up by name too
     -- (the game only answers a name lookup for spells this character knows), then read its cooldown by that id.
@@ -100,18 +106,34 @@ function CD.scan()
         local okN, nm = pcall(GetSpellInfo, id)
         if okN and nm then
           local okK, _, _, _, _, _, _, kid = pcall(GetSpellInfo, nm)
-          if okK and kid then known = true left = math.max(left, spellLeft(kid)) end
+          if okK and kid then known = true left = math.max(left, (spellLeft(kid))) end
         end
       end
     end
-    if known then note(e, s.key, s.name, left) end
+    if known then
+      local key, name = s.key, s.name
+      if s.transmute then
+        local okN, nm = pcall(GetSpellInfo or function() end, s.ids[1])
+        name = okN and nm or ("Transmute " .. s.ids[1])
+        key = "r:" .. name   -- the same row the profession window gives it
+      end
+      -- a transmute shows once you've used it (an alchemist knows a dozen: a dozen "Ready" rows is clutter)
+      if not s.transmute or left > 0 or e[key] then note(e, key, name, left) end
+    end
   end
+  e.transmute = nil   -- the old single "Transmute" row (before 12/11/2026)
   for _, it in ipairs(ITEMS) do
-    if hasItem(it.id) then note(e, it.key, it.name, itemLeft(it.id)) end
+    if hasItem(it.id) then
+      local left = itemLeft(it.id)
+      if it.spell then
+        local sl, answered = spellLeft(it.spell)
+        if answered then left = sl end
+      end
+      note(e, it.key, it.name, left)
+    end
   end
 end
 local function groupOf(name)
-  if name:find("^Transmute") then return "transmute", "Transmute" end
   if name == "Mooncloth" then return "mooncloth", "Mooncloth" end
   return "r:" .. name, name
 end
@@ -267,6 +289,7 @@ end
 local win
 local ICONS = { mooncloth = "Interface\\Icons\\INV_Fabric_Moonrag_01", transmute = "Interface\\Icons\\Trade_Alchemy" }
 local function iconFor(key)
+  if tostring(key):find("^r:Transmute") then return ICONS.transmute end
   return ICONS[key] or (tostring(key):find("^r:") and "Interface\\Icons\\Trade_Engineering") or "Interface\\Icons\\INV_Misc_PocketWatch_01"
 end
 function CD.refreshWindow()
@@ -319,6 +342,22 @@ function CD.command(rest)
   if a == "" then CD.toggle() return end
   if a == "off" then d.cdAlerts = false say("cooldown alerts are OFF. /margin cd on") return end
   if a == "on" then d.cdAlerts = nil say("cooldown alerts are ON.") return end
+  if a == "debug" then   -- what the game says right now, for a report when a time looks wrong
+    for _, it in ipairs(ITEMS) do
+      local f = (C_Container and C_Container.GetItemCooldown) or GetItemCooldown
+      local s1, d1 = 0, 0
+      if f then s1, d1 = f(it.id) end
+      local sl, answered = 0, false
+      if it.spell then sl, answered = spellLeft(it.spell) end
+      say(it.name .. ": have " .. tostring(hasItem(it.id)) .. ", item " .. tostring(s1) .. "/" .. tostring(d1) ..
+        " (" .. CD.left(itemLeft(it.id)) .. "), spell " .. (answered and CD.left(sl) or "no answer") .. ", now " ..
+        string.format("%.0f", GetTime()))
+    end
+    for _, c in ipairs(CD.list()) do
+      if c.me then say(c.key .. ": " .. (c.ready and "ready" or ("in " .. CD.left(c.readyAt - time())))) end
+    end
+    return
+  end
   if a == "test" then CD.toast({ "Mooncloth ready on " .. ((UnitName and UnitName("player")) or "you") .. GREYC .. " (test)|r" }) return end
   CD.scan()
   local list = CD.list()
