@@ -1,0 +1,3332 @@
+{
+ "house": "1:113",
+ "days": [
+  "2026-12-10",
+  "2026-12-11"
+ ],
+ "hours": [
+  6.18,
+  10.01
+ ],
+ "method": 4,
+ "items_tracked": 1835,
+ "top": [
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 163917,
+   "reported_players": 0,
+   "v3_per_day": 87683.0,
+   "live_same_days": 43407.3,
+   "id": "15997",
+   "name": "Thorium Shells",
+   "per_day": 242990.0,
+   "new_per_day": null,
+   "last_days": [
+    73033,
+    90884
+   ],
+   "listings_now": 37,
+   "units_now": 105941,
+   "stackable": true,
+   "time_left": {
+    "LONG": 22,
+    "VERY_LONG": 7,
+    "SHORT": 4,
+    "MEDIUM": 4
+   },
+   "price_min": 30,
+   "price_median": 31,
+   "price_max": 50
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 144878,
+   "reported_players": 0,
+   "v3_per_day": 46151.9,
+   "live_same_days": 38365.6,
+   "id": "8069",
+   "name": "Crafted Solid Shot",
+   "per_day": 214766.6,
+   "new_per_day": null,
+   "last_days": [
+    67172,
+    77706
+   ],
+   "listings_now": 20,
+   "units_now": 85575,
+   "stackable": true,
+   "time_left": {
+    "LONG": 8,
+    "VERY_LONG": 10,
+    "MEDIUM": 2
+   },
+   "price_min": 5,
+   "price_median": 5,
+   "price_max": 7
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 132366,
+   "reported_players": 0,
+   "v3_per_day": 28823.3,
+   "live_same_days": 35052.2,
+   "id": "3030",
+   "name": "Razor Arrow",
+   "per_day": 196218.9,
+   "new_per_day": null,
+   "last_days": [
+    36151,
+    96215
+   ],
+   "listings_now": 32,
+   "units_now": 100851,
+   "stackable": true,
+   "time_left": {
+    "LONG": 11,
+    "SHORT": 14,
+    "VERY_LONG": 6,
+    "MEDIUM": 1
+   },
+   "price_min": 3,
+   "price_median": 3,
+   "price_max": 2202
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 65278,
+   "reported_players": 0,
+   "v3_per_day": 43989.7,
+   "live_same_days": 17286.5,
+   "id": "8068",
+   "name": "Crafted Heavy Shot",
+   "per_day": 96767.9,
+   "new_per_day": null,
+   "last_days": [
+    19613,
+    45665
+   ],
+   "listings_now": 9,
+   "units_now": 15800,
+   "stackable": true,
+   "time_left": {
+    "VERY_LONG": 4,
+    "LONG": 5
+   },
+   "price_min": 3,
+   "price_median": 3,
+   "price_max": 3
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 62517,
+   "reported_players": 0,
+   "v3_per_day": 11041.4,
+   "live_same_days": 16555.3,
+   "id": "274387",
+   "name": "Swiftfeather Arrow",
+   "per_day": 92675.0,
+   "new_per_day": null,
+   "last_days": [
+    25275,
+    37242
+   ],
+   "listings_now": 13,
+   "units_now": 57902,
+   "stackable": true,
+   "time_left": {
+    "VERY_LONG": 2,
+    "LONG": 8,
+    "MEDIUM": 3
+   },
+   "price_min": 288,
+   "price_median": 288,
+   "price_max": 295
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 55121,
+   "reported_players": 0,
+   "v3_per_day": 30794.0,
+   "live_same_days": 14596.8,
+   "id": "10512",
+   "name": "Hi-Impact Mithril Slugs",
+   "per_day": 81711.2,
+   "new_per_day": null,
+   "last_days": [
+    20868,
+    34253
+   ],
+   "listings_now": 56,
+   "units_now": 47592,
+   "stackable": true,
+   "time_left": {
+    "LONG": 30,
+    "VERY_LONG": 14,
+    "MEDIUM": 9,
+    "SHORT": 3
+   },
+   "price_min": 3,
+   "price_median": 4,
+   "price_max": 98
+  },
+  {
+   "reported_7d": 77,
+   "reported_window": 0,
+   "counted_window": 36914,
+   "reported_players": 1,
+   "v3_per_day": 19402.1,
+   "live_same_days": 9775.3,
+   "id": "14047",
+   "name": "Runecloth",
+   "per_day": 54721.2,
+   "new_per_day": null,
+   "last_days": [
+    19221,
+    17693
+   ],
+   "listings_now": 180,
+   "units_now": 6379,
+   "stackable": true,
+   "time_left": {
+    "LONG": 74,
+    "VERY_LONG": 83,
+    "SHORT": 2,
+    "MEDIUM": 21
+   },
+   "price_min": 482,
+   "price_median": 520,
+   "price_max": 2000000
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 36185,
+   "reported_players": 0,
+   "v3_per_day": 31371.6,
+   "live_same_days": 9582.3,
+   "id": "10513",
+   "name": "Mithril Gyro-Shot",
+   "per_day": 53640.5,
+   "new_per_day": null,
+   "last_days": [
+    5010,
+    31175
+   ],
+   "listings_now": 29,
+   "units_now": 38919,
+   "stackable": true,
+   "time_left": {
+    "MEDIUM": 2,
+    "LONG": 16,
+    "VERY_LONG": 11
+   },
+   "price_min": 19,
+   "price_median": 20,
+   "price_max": 30
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 34552,
+   "reported_players": 0,
+   "v3_per_day": 13596.3,
+   "live_same_days": 9149.8,
+   "id": "2589",
+   "name": "Linen Cloth",
+   "per_day": 51219.8,
+   "new_per_day": null,
+   "last_days": [
+    11794,
+    22758
+   ],
+   "listings_now": 310,
+   "units_now": 23167,
+   "stackable": true,
+   "time_left": {
+    "LONG": 224,
+    "VERY_LONG": 56,
+    "MEDIUM": 30
+   },
+   "price_min": 23,
+   "price_median": 28,
+   "price_max": 310000
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 32564,
+   "reported_players": 0,
+   "v3_per_day": 1326.7,
+   "live_same_days": 8623.4,
+   "id": "274388",
+   "name": "Swiftstrike Shot",
+   "per_day": 48272.8,
+   "new_per_day": null,
+   "last_days": [
+    10454,
+    22110
+   ],
+   "listings_now": 9,
+   "units_now": 16064,
+   "stackable": true,
+   "time_left": {
+    "LONG": 5,
+    "VERY_LONG": 1,
+    "MEDIUM": 3
+   },
+   "price_min": 598,
+   "price_median": 598,
+   "price_max": 598
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 29388,
+   "reported_players": 0,
+   "v3_per_day": 15218.0,
+   "live_same_days": 7782.3,
+   "id": "4306",
+   "name": "Silk Cloth",
+   "per_day": 43564.7,
+   "new_per_day": null,
+   "last_days": [
+    10752,
+    18636
+   ],
+   "listings_now": 408,
+   "units_now": 17113,
+   "stackable": true,
+   "time_left": {
+    "SHORT": 20,
+    "MEDIUM": 46,
+    "LONG": 214,
+    "VERY_LONG": 128
+   },
+   "price_min": 188,
+   "price_median": 200,
+   "price_max": 300195
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 22030,
+   "reported_players": 0,
+   "v3_per_day": 9889.4,
+   "live_same_days": 5833.8,
+   "id": "13422",
+   "name": "Stonescale Eel",
+   "per_day": 32657.2,
+   "new_per_day": null,
+   "last_days": [
+    10709,
+    11321
+   ],
+   "listings_now": 127,
+   "units_now": 9532,
+   "stackable": true,
+   "time_left": {
+    "MEDIUM": 14,
+    "LONG": 88,
+    "VERY_LONG": 14,
+    "SHORT": 11
+   },
+   "price_min": 197,
+   "price_median": 203,
+   "price_max": 100142
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 20010,
+   "reported_players": 0,
+   "v3_per_day": 6901.6,
+   "live_same_days": 5298.9,
+   "id": "7912",
+   "name": "Solid Stone",
+   "per_day": 29662.8,
+   "new_per_day": null,
+   "last_days": [
+    7686,
+    12324
+   ],
+   "listings_now": 463,
+   "units_now": 12978,
+   "stackable": true,
+   "time_left": {
+    "LONG": 372,
+    "VERY_LONG": 68,
+    "SHORT": 7,
+    "MEDIUM": 16
+   },
+   "price_min": 189,
+   "price_median": 300,
+   "price_max": 1500204
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 19541,
+   "reported_players": 0,
+   "v3_per_day": 9678.9,
+   "live_same_days": 5174.7,
+   "id": "4338",
+   "name": "Mageweave Cloth",
+   "per_day": 28967.5,
+   "new_per_day": null,
+   "last_days": [
+    7984,
+    11557
+   ],
+   "listings_now": 428,
+   "units_now": 42442,
+   "stackable": true,
+   "time_left": {
+    "LONG": 301,
+    "VERY_LONG": 94,
+    "SHORT": 1,
+    "MEDIUM": 32
+   },
+   "price_min": 462,
+   "price_median": 495,
+   "price_max": 1500424
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 17989,
+   "reported_players": 0,
+   "v3_per_day": 11529.2,
+   "live_same_days": 4763.7,
+   "id": "4234",
+   "name": "Heavy Leather",
+   "per_day": 26666.8,
+   "new_per_day": null,
+   "last_days": [
+    5809,
+    12180
+   ],
+   "listings_now": 287,
+   "units_now": 10850,
+   "stackable": true,
+   "time_left": {
+    "MEDIUM": 88,
+    "LONG": 95,
+    "VERY_LONG": 67,
+    "SHORT": 37
+   },
+   "price_min": 326,
+   "price_median": 357,
+   "price_max": 1500394
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 17731,
+   "reported_players": 0,
+   "v3_per_day": 4025.2,
+   "live_same_days": 4695.4,
+   "id": "3372",
+   "name": "Leaded Vial",
+   "per_day": 26284.4,
+   "new_per_day": null,
+   "last_days": [
+    9829,
+    7902
+   ],
+   "listings_now": 18,
+   "units_now": 9680,
+   "stackable": true,
+   "time_left": {
+    "LONG": 14,
+    "VERY_LONG": 2,
+    "SHORT": 1,
+    "MEDIUM": 1
+   },
+   "price_min": 40,
+   "price_median": 50,
+   "price_max": 819
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 17150,
+   "reported_players": 0,
+   "v3_per_day": 8434.3,
+   "live_same_days": 4541.5,
+   "id": "4304",
+   "name": "Thick Leather",
+   "per_day": 25423.1,
+   "new_per_day": null,
+   "last_days": [
+    7045,
+    10105
+   ],
+   "listings_now": 233,
+   "units_now": 8573,
+   "stackable": true,
+   "time_left": {
+    "MEDIUM": 33,
+    "LONG": 155,
+    "VERY_LONG": 28,
+    "SHORT": 17
+   },
+   "price_min": 511,
+   "price_median": 597,
+   "price_max": 1500540
+  },
+  {
+   "reported_7d": 1,
+   "reported_window": 0,
+   "counted_window": 16731,
+   "reported_players": 1,
+   "v3_per_day": 7922.1,
+   "live_same_days": 4430.6,
+   "id": "8170",
+   "name": "Rugged Leather",
+   "per_day": 24802.0,
+   "new_per_day": null,
+   "last_days": [
+    7422,
+    9309
+   ],
+   "listings_now": 139,
+   "units_now": 6328,
+   "stackable": true,
+   "time_left": {
+    "MEDIUM": 13,
+    "LONG": 104,
+    "VERY_LONG": 22
+   },
+   "price_min": 1488,
+   "price_median": 1530,
+   "price_max": 2501111
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 16305,
+   "reported_players": 0,
+   "v3_per_day": 8329.4,
+   "live_same_days": 4317.8,
+   "id": "12365",
+   "name": "Dense Stone",
+   "per_day": 24170.5,
+   "new_per_day": null,
+   "last_days": [
+    7758,
+    8547
+   ],
+   "listings_now": 197,
+   "units_now": 4839,
+   "stackable": true,
+   "time_left": {
+    "LONG": 149,
+    "VERY_LONG": 15,
+    "SHORT": 21,
+    "MEDIUM": 12
+   },
+   "price_min": 965,
+   "price_median": 985,
+   "price_max": 1990504
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 16223,
+   "reported_players": 0,
+   "v3_per_day": 6909.5,
+   "live_same_days": 4296.1,
+   "id": "765",
+   "name": "Silverleaf",
+   "per_day": 24048.9,
+   "new_per_day": null,
+   "last_days": [
+    5989,
+    10234
+   ],
+   "listings_now": 163,
+   "units_now": 11872,
+   "stackable": true,
+   "time_left": {
+    "SHORT": 24,
+    "MEDIUM": 15,
+    "LONG": 86,
+    "VERY_LONG": 38
+   },
+   "price_min": 27,
+   "price_median": 39,
+   "price_max": 1505000
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 16186,
+   "reported_players": 0,
+   "v3_per_day": 6765.7,
+   "live_same_days": 4286.3,
+   "id": "2319",
+   "name": "Medium Leather",
+   "per_day": 23994.1,
+   "new_per_day": null,
+   "last_days": [
+    7209,
+    8977
+   ],
+   "listings_now": 266,
+   "units_now": 13950,
+   "stackable": true,
+   "time_left": {
+    "MEDIUM": 30,
+    "LONG": 165,
+    "VERY_LONG": 59,
+    "SHORT": 12
+   },
+   "price_min": 101,
+   "price_median": 176,
+   "price_max": 100150
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 15707,
+   "reported_players": 0,
+   "v3_per_day": 6293.5,
+   "live_same_days": 4159.4,
+   "id": "2592",
+   "name": "Wool Cloth",
+   "per_day": 23284.0,
+   "new_per_day": null,
+   "last_days": [
+    9221,
+    6486
+   ],
+   "listings_now": 248,
+   "units_now": 10140,
+   "stackable": true,
+   "time_left": {
+    "SHORT": 1,
+    "MEDIUM": 42,
+    "LONG": 132,
+    "VERY_LONG": 73
+   },
+   "price_min": 234,
+   "price_median": 266,
+   "price_max": 900260
+  },
+  {
+   "reported_7d": 1,
+   "reported_window": 0,
+   "counted_window": 15525,
+   "reported_players": 1,
+   "v3_per_day": 4211.9,
+   "live_same_days": 4111.2,
+   "id": "12359",
+   "name": "Thorium Bar",
+   "per_day": 23014.2,
+   "new_per_day": null,
+   "last_days": [
+    4862,
+    10663
+   ],
+   "listings_now": 21,
+   "units_now": 1336,
+   "stackable": true,
+   "time_left": {
+    "VERY_LONG": 2,
+    "LONG": 14,
+    "MEDIUM": 5
+   },
+   "price_min": 1899,
+   "price_median": 1969,
+   "price_max": 2501539
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 14961,
+   "reported_players": 0,
+   "v3_per_day": 6602.3,
+   "live_same_days": 3961.9,
+   "id": "2318",
+   "name": "Light Leather",
+   "per_day": 22178.1,
+   "new_per_day": null,
+   "last_days": [
+    6847,
+    8114
+   ],
+   "listings_now": 259,
+   "units_now": 16411,
+   "stackable": true,
+   "time_left": {
+    "SHORT": 4,
+    "MEDIUM": 41,
+    "LONG": 136,
+    "VERY_LONG": 78
+   },
+   "price_min": 77,
+   "price_median": 90,
+   "price_max": 1500075
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 14833,
+   "reported_players": 0,
+   "v3_per_day": 5606.4,
+   "live_same_days": 3928.0,
+   "id": "10620",
+   "name": "Thorium Ore",
+   "per_day": 21988.4,
+   "new_per_day": null,
+   "last_days": [
+    5303,
+    9530
+   ],
+   "listings_now": 149,
+   "units_now": 5183,
+   "stackable": true,
+   "time_left": {
+    "LONG": 93,
+    "VERY_LONG": 15,
+    "MEDIUM": 41
+   },
+   "price_min": 1428,
+   "price_median": 1787,
+   "price_max": 2942000
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 13011,
+   "reported_players": 0,
+   "v3_per_day": 3131.7,
+   "live_same_days": 3445.5,
+   "id": "3858",
+   "name": "Mithril Ore",
+   "per_day": 19287.5,
+   "new_per_day": null,
+   "last_days": [
+    5185,
+    7826
+   ],
+   "listings_now": 319,
+   "units_now": 5571,
+   "stackable": true,
+   "time_left": {
+    "SHORT": 2,
+    "MEDIUM": 67,
+    "LONG": 206,
+    "VERY_LONG": 44
+   },
+   "price_min": 944,
+   "price_median": 989,
+   "price_max": 2920400
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 12922,
+   "reported_players": 0,
+   "v3_per_day": 5596.8,
+   "live_same_days": 3421.9,
+   "id": "8067",
+   "name": "Crafted Light Shot",
+   "per_day": 19155.5,
+   "new_per_day": null,
+   "last_days": [
+    3889,
+    9033
+   ],
+   "listings_now": 45,
+   "units_now": 47659,
+   "stackable": true,
+   "time_left": {
+    "LONG": 30,
+    "VERY_LONG": 15
+   },
+   "price_min": 1,
+   "price_median": 2,
+   "price_max": 4
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 12692,
+   "reported_players": 0,
+   "v3_per_day": 4606.2,
+   "live_same_days": 3361.0,
+   "id": "248825",
+   "name": "Fel Leather",
+   "per_day": 18814.6,
+   "new_per_day": null,
+   "last_days": [
+    6544,
+    6148
+   ],
+   "listings_now": 200,
+   "units_now": 6479,
+   "stackable": true,
+   "time_left": {
+    "LONG": 161,
+    "VERY_LONG": 19,
+    "MEDIUM": 20
+   },
+   "price_min": 1246,
+   "price_median": 1299,
+   "price_max": 2549
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 12605,
+   "reported_players": 0,
+   "v3_per_day": 4215.3,
+   "live_same_days": 3338.0,
+   "id": "3371",
+   "name": "Empty Vial",
+   "per_day": 18685.6,
+   "new_per_day": null,
+   "last_days": [
+    5437,
+    7168
+   ],
+   "listings_now": 9,
+   "units_now": 3119,
+   "stackable": true,
+   "time_left": {
+    "LONG": 7,
+    "VERY_LONG": 1,
+    "MEDIUM": 1
+   },
+   "price_min": 12,
+   "price_median": 15,
+   "price_max": 307
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 12562,
+   "reported_players": 0,
+   "v3_per_day": 5654.0,
+   "live_same_days": 3326.6,
+   "id": "2838",
+   "name": "Heavy Stone",
+   "per_day": 18621.9,
+   "new_per_day": null,
+   "last_days": [
+    4395,
+    8167
+   ],
+   "listings_now": 229,
+   "units_now": 3989,
+   "stackable": true,
+   "time_left": {
+    "MEDIUM": 36,
+    "LONG": 127,
+    "VERY_LONG": 66
+   },
+   "price_min": 344,
+   "price_median": 360,
+   "price_max": 500310
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 12487,
+   "reported_players": 0,
+   "v3_per_day": 5969.7,
+   "live_same_days": 3306.7,
+   "id": "13423",
+   "name": "Stonescale Oil",
+   "per_day": 18510.7,
+   "new_per_day": null,
+   "last_days": [
+    6844,
+    5643
+   ],
+   "listings_now": 59,
+   "units_now": 11007,
+   "stackable": true,
+   "time_left": {
+    "SHORT": 1,
+    "MEDIUM": 14,
+    "LONG": 35,
+    "VERY_LONG": 9
+   },
+   "price_min": 143,
+   "price_median": 160,
+   "price_max": 9999
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 12038,
+   "reported_players": 0,
+   "v3_per_day": 5614.8,
+   "live_same_days": 3187.8,
+   "id": "2835",
+   "name": "Rough Stone",
+   "per_day": 17845.1,
+   "new_per_day": null,
+   "last_days": [
+    4664,
+    7374
+   ],
+   "listings_now": 164,
+   "units_now": 3759,
+   "stackable": true,
+   "time_left": {
+    "SHORT": 1,
+    "MEDIUM": 22,
+    "LONG": 84,
+    "VERY_LONG": 57
+   },
+   "price_min": 6,
+   "price_median": 10,
+   "price_max": 125164
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 11591,
+   "reported_players": 0,
+   "v3_per_day": 5396.1,
+   "live_same_days": 3069.4,
+   "id": "3860",
+   "name": "Mithril Bar",
+   "per_day": 17182.5,
+   "new_per_day": null,
+   "last_days": [
+    4612,
+    6979
+   ],
+   "listings_now": 74,
+   "units_now": 3110,
+   "stackable": true,
+   "time_left": {
+    "SHORT": 1,
+    "MEDIUM": 26,
+    "LONG": 33,
+    "VERY_LONG": 14
+   },
+   "price_min": 1047,
+   "price_median": 1116,
+   "price_max": 1501012
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 11222,
+   "reported_players": 0,
+   "v3_per_day": 8170.0,
+   "live_same_days": 2971.7,
+   "id": "13463",
+   "name": "Dreamfoil",
+   "per_day": 16635.5,
+   "new_per_day": null,
+   "last_days": [
+    5194,
+    6028
+   ],
+   "listings_now": 312,
+   "units_now": 8469,
+   "stackable": true,
+   "time_left": {
+    "LONG": 234,
+    "VERY_LONG": 58,
+    "MEDIUM": 11,
+    "SHORT": 9
+   },
+   "price_min": 6149,
+   "price_median": 7765,
+   "price_max": 30050
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 10787,
+   "reported_players": 0,
+   "v3_per_day": 3235.2,
+   "live_same_days": 2856.5,
+   "id": "7974",
+   "name": "Zesty Clam Meat",
+   "per_day": 15990.6,
+   "new_per_day": null,
+   "last_days": [
+    2979,
+    7808
+   ],
+   "listings_now": 244,
+   "units_now": 2711,
+   "stackable": true,
+   "time_left": {
+    "LONG": 153,
+    "VERY_LONG": 35,
+    "MEDIUM": 56
+   },
+   "price_min": 326,
+   "price_median": 427,
+   "price_max": 130110
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 10779,
+   "reported_players": 0,
+   "v3_per_day": 7544.8,
+   "live_same_days": 2854.4,
+   "id": "13465",
+   "name": "Mountain Silversage",
+   "per_day": 15978.8,
+   "new_per_day": null,
+   "last_days": [
+    5841,
+    4938
+   ],
+   "listings_now": 334,
+   "units_now": 11105,
+   "stackable": true,
+   "time_left": {
+    "LONG": 231,
+    "VERY_LONG": 70,
+    "MEDIUM": 22,
+    "SHORT": 11
+   },
+   "price_min": 1542,
+   "price_median": 1579,
+   "price_max": 2501688
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 10609,
+   "reported_players": 0,
+   "v3_per_day": 3944.7,
+   "live_same_days": 2809.4,
+   "id": "2841",
+   "name": "Bronze Bar",
+   "per_day": 15726.7,
+   "new_per_day": null,
+   "last_days": [
+    4904,
+    5705
+   ],
+   "listings_now": 144,
+   "units_now": 13259,
+   "stackable": true,
+   "time_left": {
+    "MEDIUM": 28,
+    "LONG": 85,
+    "VERY_LONG": 31
+   },
+   "price_min": 340,
+   "price_median": 344,
+   "price_max": 500367
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 10160,
+   "reported_players": 0,
+   "v3_per_day": 4332.9,
+   "live_same_days": 2690.5,
+   "id": "6359",
+   "name": "Firefin Snapper",
+   "per_day": 15061.1,
+   "new_per_day": null,
+   "last_days": [
+    3023,
+    7137
+   ],
+   "listings_now": 109,
+   "units_now": 6216,
+   "stackable": true,
+   "time_left": {
+    "SHORT": 5,
+    "MEDIUM": 19,
+    "LONG": 68,
+    "VERY_LONG": 17
+   },
+   "price_min": 44,
+   "price_median": 46,
+   "price_max": 233
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 9996,
+   "reported_players": 0,
+   "v3_per_day": 4020.1,
+   "live_same_days": 2647.1,
+   "id": "2447",
+   "name": "Peacebloom",
+   "per_day": 14818.0,
+   "new_per_day": null,
+   "last_days": [
+    9365,
+    631
+   ],
+   "listings_now": 385,
+   "units_now": 13886,
+   "stackable": true,
+   "time_left": {
+    "LONG": 258,
+    "VERY_LONG": 89,
+    "MEDIUM": 38
+   },
+   "price_min": 67,
+   "price_median": 84,
+   "price_max": 100060
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 9593,
+   "reported_players": 0,
+   "v3_per_day": 4071.8,
+   "live_same_days": 2540.4,
+   "id": "2934",
+   "name": "Ruined Leather Scraps",
+   "per_day": 14220.6,
+   "new_per_day": null,
+   "last_days": [
+    3918,
+    5675
+   ],
+   "listings_now": 148,
+   "units_now": 3159,
+   "stackable": true,
+   "time_left": {
+    "LONG": 85,
+    "VERY_LONG": 36,
+    "MEDIUM": 27
+   },
+   "price_min": 27,
+   "price_median": 33,
+   "price_max": 4559999
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 9504,
+   "reported_players": 0,
+   "v3_per_day": 4183.5,
+   "live_same_days": 2516.8,
+   "id": "15420",
+   "name": "Ironfeather",
+   "per_day": 14088.7,
+   "new_per_day": null,
+   "last_days": [
+    3840,
+    5664
+   ],
+   "listings_now": 106,
+   "units_now": 3451,
+   "stackable": true,
+   "time_left": {
+    "SHORT": 6,
+    "MEDIUM": 24,
+    "LONG": 71,
+    "VERY_LONG": 5
+   },
+   "price_min": 159,
+   "price_median": 192,
+   "price_max": 300
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 9487,
+   "reported_players": 0,
+   "v3_per_day": 3463.2,
+   "live_same_days": 2512.3,
+   "id": "3356",
+   "name": "Kingsblood",
+   "per_day": 14063.5,
+   "new_per_day": null,
+   "last_days": [
+    5378,
+    4109
+   ],
+   "listings_now": 276,
+   "units_now": 3613,
+   "stackable": true,
+   "time_left": {
+    "LONG": 226,
+    "VERY_LONG": 22,
+    "MEDIUM": 28
+   },
+   "price_min": 900,
+   "price_median": 1125,
+   "price_max": 500395
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 9485,
+   "reported_players": 0,
+   "v3_per_day": 3744.2,
+   "live_same_days": 2511.8,
+   "id": "17056",
+   "name": "Light Feather",
+   "per_day": 14060.5,
+   "new_per_day": null,
+   "last_days": [
+    4359,
+    5126
+   ],
+   "listings_now": 190,
+   "units_now": 14943,
+   "stackable": true,
+   "time_left": {
+    "MEDIUM": 16,
+    "LONG": 120,
+    "VERY_LONG": 54
+   },
+   "price_min": 535,
+   "price_median": 589,
+   "price_max": 30631
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 9019,
+   "reported_players": 0,
+   "v3_per_day": 3664.2,
+   "live_same_days": 2388.3,
+   "id": "8925",
+   "name": "Crystal Vial",
+   "per_day": 13369.7,
+   "new_per_day": null,
+   "last_days": [
+    2806,
+    6213
+   ],
+   "listings_now": 10,
+   "units_now": 2742,
+   "stackable": true,
+   "time_left": {
+    "VERY_LONG": 4,
+    "LONG": 5,
+    "SHORT": 1
+   },
+   "price_min": 475,
+   "price_median": 480,
+   "price_max": 1500480
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 8636,
+   "reported_players": 0,
+   "v3_per_day": 4652.5,
+   "live_same_days": 2286.9,
+   "id": "13466",
+   "name": "Plaguebloom",
+   "per_day": 12802.0,
+   "new_per_day": null,
+   "last_days": [
+    3328,
+    5308
+   ],
+   "listings_now": 395,
+   "units_now": 8212,
+   "stackable": true,
+   "time_left": {
+    "LONG": 290,
+    "VERY_LONG": 43,
+    "MEDIUM": 53,
+    "SHORT": 9
+   },
+   "price_min": 2434,
+   "price_median": 2498,
+   "price_max": 2502500
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 8619,
+   "reported_players": 0,
+   "v3_per_day": 3732.8,
+   "live_same_days": 2282.4,
+   "id": "3575",
+   "name": "Iron Bar",
+   "per_day": 12776.8,
+   "new_per_day": null,
+   "last_days": [
+    4627,
+    3992
+   ],
+   "listings_now": 103,
+   "units_now": 3990,
+   "stackable": true,
+   "time_left": {
+    "MEDIUM": 21,
+    "LONG": 58,
+    "VERY_LONG": 22,
+    "SHORT": 2
+   },
+   "price_min": 459,
+   "price_median": 468,
+   "price_max": 2600518
+  },
+  {
+   "reported_7d": 6,
+   "reported_window": 0,
+   "counted_window": 8560,
+   "reported_players": 1,
+   "v3_per_day": 5074.1,
+   "live_same_days": 2266.8,
+   "id": "10940",
+   "name": "Strange Dust",
+   "per_day": 12689.3,
+   "new_per_day": null,
+   "last_days": [
+    4159,
+    4401
+   ],
+   "listings_now": 161,
+   "units_now": 18902,
+   "stackable": true,
+   "time_left": {
+    "LONG": 82,
+    "VERY_LONG": 45,
+    "MEDIUM": 22,
+    "SHORT": 12
+   },
+   "price_min": 152,
+   "price_median": 160,
+   "price_max": 30173
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 8283,
+   "reported_players": 0,
+   "v3_per_day": 3625.0,
+   "live_same_days": 2193.4,
+   "id": "2449",
+   "name": "Earthroot",
+   "per_day": 12278.7,
+   "new_per_day": null,
+   "last_days": [
+    2640,
+    5643
+   ],
+   "listings_now": 335,
+   "units_now": 9963,
+   "stackable": true,
+   "time_left": {
+    "MEDIUM": 30,
+    "LONG": 219,
+    "VERY_LONG": 57,
+    "SHORT": 29
+   },
+   "price_min": 95,
+   "price_median": 155,
+   "price_max": 7008000
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 8199,
+   "reported_players": 0,
+   "v3_per_day": 2225.2,
+   "live_same_days": 2171.2,
+   "id": "13935",
+   "name": "Baked Salmon",
+   "per_day": 12154.2,
+   "new_per_day": null,
+   "last_days": [
+    6026,
+    2173
+   ],
+   "listings_now": 59,
+   "units_now": 10981,
+   "stackable": true,
+   "time_left": {
+    "LONG": 27,
+    "SHORT": 4,
+    "MEDIUM": 28
+   },
+   "price_min": 789,
+   "price_median": 789,
+   "price_max": 1399
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 7920,
+   "reported_players": 0,
+   "v3_per_day": 3456.6,
+   "live_same_days": 2097.3,
+   "id": "2453",
+   "name": "Bruiseweed",
+   "per_day": 11740.6,
+   "new_per_day": null,
+   "last_days": [
+    2514,
+    5406
+   ],
+   "listings_now": 158,
+   "units_now": 1846,
+   "stackable": true,
+   "time_left": {
+    "LONG": 112,
+    "VERY_LONG": 24,
+    "MEDIUM": 22
+   },
+   "price_min": 233,
+   "price_median": 299,
+   "price_max": 900075
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 7902,
+   "reported_players": 0,
+   "v3_per_day": 5551.3,
+   "live_same_days": 2092.6,
+   "id": "8846",
+   "name": "Gromsblood",
+   "per_day": 11713.9,
+   "new_per_day": null,
+   "last_days": [
+    3239,
+    4663
+   ],
+   "listings_now": 387,
+   "units_now": 7264,
+   "stackable": true,
+   "time_left": {
+    "SHORT": 11,
+    "MEDIUM": 49,
+    "LONG": 261,
+    "VERY_LONG": 66
+   },
+   "price_min": 8100,
+   "price_median": 8598,
+   "price_max": 1508499
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 7899,
+   "reported_players": 0,
+   "v3_per_day": 6540.9,
+   "live_same_days": 2091.8,
+   "id": "6358",
+   "name": "Oily Blackmouth",
+   "per_day": 11709.5,
+   "new_per_day": null,
+   "last_days": [
+    2358,
+    5541
+   ],
+   "listings_now": 321,
+   "units_now": 7406,
+   "stackable": true,
+   "time_left": {
+    "LONG": 221,
+    "VERY_LONG": 57,
+    "MEDIUM": 31,
+    "SHORT": 12
+   },
+   "price_min": 153,
+   "price_median": 383,
+   "price_max": 500345
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 7851,
+   "reported_players": 0,
+   "v3_per_day": 3249.8,
+   "live_same_days": 2079.0,
+   "id": "6289",
+   "name": "Raw Longjaw Mud Snapper",
+   "per_day": 11638.3,
+   "new_per_day": null,
+   "last_days": [
+    3729,
+    4122
+   ],
+   "listings_now": 97,
+   "units_now": 4798,
+   "stackable": true,
+   "time_left": {
+    "LONG": 68,
+    "VERY_LONG": 15,
+    "MEDIUM": 11,
+    "SHORT": 3
+   },
+   "price_min": 11,
+   "price_median": 18,
+   "price_max": 500013
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 7798,
+   "reported_players": 0,
+   "v3_per_day": 4962.9,
+   "live_same_days": 2065.0,
+   "id": "4592",
+   "name": "Longjaw Mud Snapper",
+   "per_day": 11559.7,
+   "new_per_day": null,
+   "last_days": [
+    2394,
+    5404
+   ],
+   "listings_now": 20,
+   "units_now": 1200,
+   "stackable": true,
+   "time_left": {
+    "LONG": 11,
+    "VERY_LONG": 9
+   },
+   "price_min": 23,
+   "price_median": 25,
+   "price_max": 520
+  },
+  {
+   "reported_7d": 15,
+   "reported_window": 0,
+   "counted_window": 7727,
+   "reported_players": 1,
+   "v3_per_day": 3726.4,
+   "live_same_days": 2046.2,
+   "id": "12037",
+   "name": "Mystery Meat",
+   "per_day": 11454.5,
+   "new_per_day": null,
+   "last_days": [
+    4396,
+    3331
+   ],
+   "listings_now": 223,
+   "units_now": 2635,
+   "stackable": true,
+   "time_left": {
+    "LONG": 129,
+    "VERY_LONG": 42,
+    "MEDIUM": 52
+   },
+   "price_min": 340,
+   "price_median": 378,
+   "price_max": 1000335
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 7613,
+   "reported_players": 0,
+   "v3_per_day": 2504.9,
+   "live_same_days": 2016.0,
+   "id": "3358",
+   "name": "Khadgar's Whisker",
+   "per_day": 11285.5,
+   "new_per_day": null,
+   "last_days": [
+    3606,
+    4007
+   ],
+   "listings_now": 246,
+   "units_now": 2118,
+   "stackable": true,
+   "time_left": {
+    "MEDIUM": 32,
+    "LONG": 166,
+    "VERY_LONG": 48
+   },
+   "price_min": 675,
+   "price_median": 852,
+   "price_max": 1500665
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 7425,
+   "reported_players": 0,
+   "v3_per_day": 1262.9,
+   "live_same_days": 1966.2,
+   "id": "4357",
+   "name": "Rough Blasting Powder",
+   "per_day": 11006.8,
+   "new_per_day": null,
+   "last_days": [
+    1869,
+    5556
+   ],
+   "listings_now": 20,
+   "units_now": 928,
+   "stackable": true,
+   "time_left": {
+    "SHORT": 1,
+    "MEDIUM": 2,
+    "LONG": 12,
+    "VERY_LONG": 5
+   },
+   "price_min": 13,
+   "price_median": 16,
+   "price_max": 63
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 7409,
+   "reported_players": 0,
+   "v3_per_day": 2249.9,
+   "live_same_days": 1962.0,
+   "id": "13755",
+   "name": "Raw Winter Squid",
+   "per_day": 10983.1,
+   "new_per_day": null,
+   "last_days": [
+    4095,
+    3314
+   ],
+   "listings_now": 38,
+   "units_now": 3446,
+   "stackable": true,
+   "time_left": {
+    "LONG": 24,
+    "VERY_LONG": 8,
+    "SHORT": 3,
+    "MEDIUM": 3
+   },
+   "price_min": 260,
+   "price_median": 262,
+   "price_max": 1350
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 7378,
+   "reported_players": 0,
+   "v3_per_day": 2333.8,
+   "live_same_days": 1953.8,
+   "id": "2450",
+   "name": "Briarthorn",
+   "per_day": 10937.1,
+   "new_per_day": null,
+   "last_days": [
+    2785,
+    4593
+   ],
+   "listings_now": 294,
+   "units_now": 8429,
+   "stackable": true,
+   "time_left": {
+    "MEDIUM": 26,
+    "LONG": 188,
+    "VERY_LONG": 66,
+    "SHORT": 14
+   },
+   "price_min": 144,
+   "price_median": 175,
+   "price_max": 1550156
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 7298,
+   "reported_players": 0,
+   "v3_per_day": 1631.5,
+   "live_same_days": 1932.6,
+   "id": "3857",
+   "name": "Coal",
+   "per_day": 10818.5,
+   "new_per_day": null,
+   "last_days": [
+    1288,
+    6010
+   ],
+   "listings_now": 225,
+   "units_now": 2787,
+   "stackable": true,
+   "time_left": {
+    "LONG": 172,
+    "VERY_LONG": 52,
+    "MEDIUM": 1
+   },
+   "price_min": 400,
+   "price_median": 500,
+   "price_max": 340299
+  }
+ ],
+ "reported": [
+  {
+   "reported_7d": 77,
+   "reported_window": 0,
+   "counted_window": 36914,
+   "reported_players": 1,
+   "v3_per_day": 19402.1,
+   "live_same_days": 9775.3,
+   "id": "14047",
+   "name": "Runecloth",
+   "per_day": 54721.2,
+   "new_per_day": null,
+   "last_days": [
+    19221,
+    17693
+   ],
+   "listings_now": 180,
+   "units_now": 6379,
+   "stackable": true,
+   "time_left": {
+    "LONG": 74,
+    "VERY_LONG": 83,
+    "SHORT": 2,
+    "MEDIUM": 21
+   },
+   "price_min": 482,
+   "price_median": 520,
+   "price_max": 2000000
+  },
+  {
+   "reported_7d": 1,
+   "reported_window": 0,
+   "counted_window": 16731,
+   "reported_players": 1,
+   "v3_per_day": 7922.1,
+   "live_same_days": 4430.6,
+   "id": "8170",
+   "name": "Rugged Leather",
+   "per_day": 24802.0,
+   "new_per_day": null,
+   "last_days": [
+    7422,
+    9309
+   ],
+   "listings_now": 139,
+   "units_now": 6328,
+   "stackable": true,
+   "time_left": {
+    "MEDIUM": 13,
+    "LONG": 104,
+    "VERY_LONG": 22
+   },
+   "price_min": 1488,
+   "price_median": 1530,
+   "price_max": 2501111
+  },
+  {
+   "reported_7d": 1,
+   "reported_window": 0,
+   "counted_window": 15525,
+   "reported_players": 1,
+   "v3_per_day": 4211.9,
+   "live_same_days": 4111.2,
+   "id": "12359",
+   "name": "Thorium Bar",
+   "per_day": 23014.2,
+   "new_per_day": null,
+   "last_days": [
+    4862,
+    10663
+   ],
+   "listings_now": 21,
+   "units_now": 1336,
+   "stackable": true,
+   "time_left": {
+    "VERY_LONG": 2,
+    "LONG": 14,
+    "MEDIUM": 5
+   },
+   "price_min": 1899,
+   "price_median": 1969,
+   "price_max": 2501539
+  },
+  {
+   "reported_7d": 6,
+   "reported_window": 0,
+   "counted_window": 8560,
+   "reported_players": 1,
+   "v3_per_day": 5074.1,
+   "live_same_days": 2266.8,
+   "id": "10940",
+   "name": "Strange Dust",
+   "per_day": 12689.3,
+   "new_per_day": null,
+   "last_days": [
+    4159,
+    4401
+   ],
+   "listings_now": 161,
+   "units_now": 18902,
+   "stackable": true,
+   "time_left": {
+    "LONG": 82,
+    "VERY_LONG": 45,
+    "MEDIUM": 22,
+    "SHORT": 12
+   },
+   "price_min": 152,
+   "price_median": 160,
+   "price_max": 30173
+  },
+  {
+   "reported_7d": 15,
+   "reported_window": 0,
+   "counted_window": 7727,
+   "reported_players": 1,
+   "v3_per_day": 3726.4,
+   "live_same_days": 2046.2,
+   "id": "12037",
+   "name": "Mystery Meat",
+   "per_day": 11454.5,
+   "new_per_day": null,
+   "last_days": [
+    4396,
+    3331
+   ],
+   "listings_now": 223,
+   "units_now": 2635,
+   "stackable": true,
+   "time_left": {
+    "LONG": 129,
+    "VERY_LONG": 42,
+    "MEDIUM": 52
+   },
+   "price_min": 340,
+   "price_median": 378,
+   "price_max": 1000335
+  },
+  {
+   "reported_7d": 2,
+   "reported_window": 0,
+   "counted_window": 7229,
+   "reported_players": 1,
+   "v3_per_day": 4314.3,
+   "live_same_days": 1914.3,
+   "id": "11176",
+   "name": "Dream Dust",
+   "per_day": 10716.2,
+   "new_per_day": null,
+   "last_days": [
+    4120,
+    3109
+   ],
+   "listings_now": 155,
+   "units_now": 8066,
+   "stackable": true,
+   "time_left": {
+    "SHORT": 10,
+    "MEDIUM": 19,
+    "LONG": 97,
+    "VERY_LONG": 29
+   },
+   "price_min": 1999,
+   "price_median": 2293,
+   "price_max": 7499
+  },
+  {
+   "reported_7d": 2,
+   "reported_window": 0,
+   "counted_window": 6140,
+   "reported_players": 1,
+   "v3_per_day": 3487.1,
+   "live_same_days": 1626.0,
+   "id": "16204",
+   "name": "Illusion Dust",
+   "per_day": 9101.9,
+   "new_per_day": null,
+   "last_days": [
+    2528,
+    3612
+   ],
+   "listings_now": 259,
+   "units_now": 9809,
+   "stackable": true,
+   "time_left": {
+    "LONG": 170,
+    "VERY_LONG": 49,
+    "SHORT": 10,
+    "MEDIUM": 30
+   },
+   "price_min": 1528,
+   "price_median": 1549,
+   "price_max": 4920
+  },
+  {
+   "reported_7d": 6,
+   "reported_window": 0,
+   "counted_window": 5793,
+   "reported_players": 1,
+   "v3_per_day": 2400.3,
+   "live_same_days": 1534.1,
+   "id": "14048",
+   "name": "Bolt of Runecloth",
+   "per_day": 8587.5,
+   "new_per_day": null,
+   "last_days": [
+    3164,
+    2629
+   ],
+   "listings_now": 98,
+   "units_now": 3513,
+   "stackable": true,
+   "time_left": {
+    "SHORT": 7,
+    "LONG": 52,
+    "VERY_LONG": 23,
+    "MEDIUM": 16
+   },
+   "price_min": 2820,
+   "price_median": 2830,
+   "price_max": 4750
+  },
+  {
+   "reported_7d": 4,
+   "reported_window": 0,
+   "counted_window": 4911,
+   "reported_players": 1,
+   "v3_per_day": 2652.9,
+   "live_same_days": 1300.5,
+   "id": "11137",
+   "name": "Vision Dust",
+   "per_day": 7280.0,
+   "new_per_day": null,
+   "last_days": [
+    1854,
+    3057
+   ],
+   "listings_now": 64,
+   "units_now": 6253,
+   "stackable": true,
+   "time_left": {
+    "MEDIUM": 20,
+    "LONG": 23,
+    "VERY_LONG": 19,
+    "SHORT": 2
+   },
+   "price_min": 730,
+   "price_median": 735,
+   "price_max": 30732
+  },
+  {
+   "reported_7d": 10,
+   "reported_window": 0,
+   "counted_window": 4162,
+   "reported_players": 1,
+   "v3_per_day": 2081.7,
+   "live_same_days": 1102.2,
+   "id": "8831",
+   "name": "Purple Lotus",
+   "per_day": 6169.7,
+   "new_per_day": null,
+   "last_days": [
+    1746,
+    2416
+   ],
+   "listings_now": 162,
+   "units_now": 1957,
+   "stackable": true,
+   "time_left": {
+    "MEDIUM": 19,
+    "LONG": 102,
+    "VERY_LONG": 40,
+    "SHORT": 1
+   },
+   "price_min": 909,
+   "price_median": 1019,
+   "price_max": 7962
+  },
+  {
+   "reported_7d": 10,
+   "reported_window": 0,
+   "counted_window": 3134,
+   "reported_players": 1,
+   "v3_per_day": 2562.3,
+   "live_same_days": 829.9,
+   "id": "12205",
+   "name": "White Spider Meat",
+   "per_day": 4645.8,
+   "new_per_day": null,
+   "last_days": [
+    861,
+    2273
+   ],
+   "listings_now": 236,
+   "units_now": 1649,
+   "stackable": true,
+   "time_left": {
+    "LONG": 185,
+    "VERY_LONG": 28,
+    "MEDIUM": 23
+   },
+   "price_min": 175,
+   "price_median": 215,
+   "price_max": 1500170
+  },
+  {
+   "reported_7d": 2,
+   "reported_window": 0,
+   "counted_window": 2515,
+   "reported_players": 1,
+   "v3_per_day": 1532.2,
+   "live_same_days": 666.0,
+   "id": "14341",
+   "name": "Rune Thread",
+   "per_day": 3728.2,
+   "new_per_day": null,
+   "last_days": [
+    339,
+    2176
+   ],
+   "listings_now": 20,
+   "units_now": 1258,
+   "stackable": true,
+   "time_left": {
+    "LONG": 10,
+    "SHORT": 2,
+    "MEDIUM": 7,
+    "VERY_LONG": 1
+   },
+   "price_min": 4379,
+   "price_median": 4950,
+   "price_max": 24553
+  },
+  {
+   "reported_7d": 1,
+   "reported_window": 0,
+   "counted_window": 2367,
+   "reported_players": 1,
+   "v3_per_day": 2224.4,
+   "live_same_days": 626.8,
+   "id": "7067",
+   "name": "Elemental Earth",
+   "per_day": 3508.8,
+   "new_per_day": null,
+   "last_days": [
+    415,
+    1952
+   ],
+   "listings_now": 186,
+   "units_now": 2264,
+   "stackable": true,
+   "time_left": {
+    "LONG": 115,
+    "VERY_LONG": 37,
+    "MEDIUM": 29,
+    "SHORT": 5
+   },
+   "price_min": 4980,
+   "price_median": 6174,
+   "price_max": 3320000
+  },
+  {
+   "reported_7d": 2,
+   "reported_window": 0,
+   "counted_window": 2236,
+   "reported_players": 1,
+   "v3_per_day": 949.6,
+   "live_same_days": 592.1,
+   "id": "14227",
+   "name": "Ironweb Spider Silk",
+   "per_day": 3314.6,
+   "new_per_day": null,
+   "last_days": [
+    1042,
+    1194
+   ],
+   "listings_now": 100,
+   "units_now": 851,
+   "stackable": true,
+   "time_left": {
+    "LONG": 65,
+    "VERY_LONG": 25,
+    "MEDIUM": 10
+   },
+   "price_min": 6379,
+   "price_median": 6630,
+   "price_max": 1505269
+  },
+  {
+   "reported_7d": 3,
+   "reported_window": 0,
+   "counted_window": 1962,
+   "reported_players": 1,
+   "v3_per_day": 883.2,
+   "live_same_days": 519.6,
+   "id": "10285",
+   "name": "Shadow Silk",
+   "per_day": 2908.5,
+   "new_per_day": null,
+   "last_days": [
+    1780,
+    182
+   ],
+   "listings_now": 281,
+   "units_now": 790,
+   "stackable": true,
+   "time_left": {
+    "SHORT": 14,
+    "MEDIUM": 38,
+    "LONG": 167,
+    "VERY_LONG": 62
+   },
+   "price_min": 980,
+   "price_median": 1000,
+   "price_max": 1500999
+  },
+  {
+   "reported_7d": 11,
+   "reported_window": 0,
+   "counted_window": 1538,
+   "reported_players": 1,
+   "v3_per_day": 988.0,
+   "live_same_days": 407.3,
+   "id": "11040",
+   "name": "Morrowgrain",
+   "per_day": 2279.9,
+   "new_per_day": null,
+   "last_days": [
+    418,
+    1120
+   ],
+   "listings_now": 81,
+   "units_now": 870,
+   "stackable": true,
+   "time_left": {
+    "LONG": 53,
+    "VERY_LONG": 18,
+    "SHORT": 1,
+    "MEDIUM": 9
+   },
+   "price_min": 1993,
+   "price_median": 2400,
+   "price_max": 2241198
+  },
+  {
+   "reported_7d": 4,
+   "reported_window": 0,
+   "counted_window": 1368,
+   "reported_players": 1,
+   "v3_per_day": 452.0,
+   "live_same_days": 362.3,
+   "id": "4337",
+   "name": "Thick Spider's Silk",
+   "per_day": 2027.9,
+   "new_per_day": null,
+   "last_days": [
+    794,
+    574
+   ],
+   "listings_now": 455,
+   "units_now": 1674,
+   "stackable": true,
+   "time_left": {
+    "LONG": 225,
+    "VERY_LONG": 145,
+    "SHORT": 24,
+    "MEDIUM": 61
+   },
+   "price_min": 747,
+   "price_median": 750,
+   "price_max": 1500775
+  },
+  {
+   "reported_7d": 12,
+   "reported_window": 0,
+   "counted_window": 1130,
+   "reported_players": 1,
+   "v3_per_day": 559.0,
+   "live_same_days": 299.2,
+   "id": "20424",
+   "name": "Sandworm Meat",
+   "per_day": 1675.1,
+   "new_per_day": null,
+   "last_days": [
+    361,
+    769
+   ],
+   "listings_now": 165,
+   "units_now": 1084,
+   "stackable": true,
+   "time_left": {
+    "SHORT": 6,
+    "MEDIUM": 23,
+    "LONG": 123,
+    "VERY_LONG": 13
+   },
+   "price_min": 2000,
+   "price_median": 2475,
+   "price_max": 1502395
+  },
+  {
+   "reported_7d": 3,
+   "reported_window": 0,
+   "counted_window": 1113,
+   "reported_players": 1,
+   "v3_per_day": 561.1,
+   "live_same_days": 294.7,
+   "id": "16203",
+   "name": "Greater Eternal Essence",
+   "per_day": 1649.9,
+   "new_per_day": null,
+   "last_days": [
+    237,
+    876
+   ],
+   "listings_now": 145,
+   "units_now": 1444,
+   "stackable": true,
+   "time_left": {
+    "MEDIUM": 10,
+    "LONG": 100,
+    "VERY_LONG": 31,
+    "SHORT": 4
+   },
+   "price_min": 40199,
+   "price_median": 40973,
+   "price_max": 68000
+  },
+  {
+   "reported_7d": 1,
+   "reported_window": 0,
+   "counted_window": 945,
+   "reported_players": 1,
+   "v3_per_day": 637.4,
+   "live_same_days": 250.2,
+   "id": "7909",
+   "name": "Aquamarine",
+   "per_day": 1400.9,
+   "new_per_day": null,
+   "last_days": [
+    457,
+    488
+   ],
+   "listings_now": 182,
+   "units_now": 837,
+   "stackable": true,
+   "time_left": {
+    "MEDIUM": 12,
+    "LONG": 121,
+    "VERY_LONG": 48,
+    "SHORT": 1
+   },
+   "price_min": 1190,
+   "price_median": 1295,
+   "price_max": 2501232
+  },
+  {
+   "reported_7d": 1,
+   "reported_window": 0,
+   "counted_window": 895,
+   "reported_players": 1,
+   "v3_per_day": 606.2,
+   "live_same_days": 237.0,
+   "id": "14344",
+   "name": "Large Brilliant Shard",
+   "per_day": 1326.7,
+   "new_per_day": null,
+   "last_days": [
+    415,
+    480
+   ],
+   "listings_now": 189,
+   "units_now": 1878,
+   "stackable": true,
+   "time_left": {
+    "MEDIUM": 51,
+    "LONG": 85,
+    "VERY_LONG": 50,
+    "SHORT": 3
+   },
+   "price_min": 20201,
+   "price_median": 21385,
+   "price_max": 51000
+  },
+  {
+   "reported_7d": 2,
+   "reported_window": 0,
+   "counted_window": 839,
+   "reported_players": 1,
+   "v3_per_day": 549.5,
+   "live_same_days": 222.2,
+   "id": "13452",
+   "name": "Elixir of the Mongoose",
+   "per_day": 1243.7,
+   "new_per_day": null,
+   "last_days": [
+    552,
+    287
+   ],
+   "listings_now": 161,
+   "units_now": 3281,
+   "stackable": true,
+   "time_left": {
+    "LONG": 68,
+    "VERY_LONG": 12,
+    "MEDIUM": 71,
+    "SHORT": 10
+   },
+   "price_min": 9341,
+   "price_median": 9617,
+   "price_max": 99642
+  },
+  {
+   "reported_7d": 1,
+   "reported_window": 0,
+   "counted_window": 749,
+   "reported_players": 1,
+   "v3_per_day": 322.5,
+   "live_same_days": 198.3,
+   "id": "11178",
+   "name": "Large Radiant Shard",
+   "per_day": 1110.3,
+   "new_per_day": null,
+   "last_days": [
+    230,
+    519
+   ],
+   "listings_now": 66,
+   "units_now": 910,
+   "stackable": true,
+   "time_left": {
+    "SHORT": 2,
+    "MEDIUM": 7,
+    "LONG": 43,
+    "VERY_LONG": 14
+   },
+   "price_min": 10926,
+   "price_median": 11899,
+   "price_max": 99989
+  },
+  {
+   "reported_7d": 1,
+   "reported_window": 0,
+   "counted_window": 599,
+   "reported_players": 1,
+   "v3_per_day": 495.2,
+   "live_same_days": 158.6,
+   "id": "3864",
+   "name": "Citrine",
+   "per_day": 888.0,
+   "new_per_day": null,
+   "last_days": [
+    194,
+    405
+   ],
+   "listings_now": 218,
+   "units_now": 317,
+   "stackable": true,
+   "time_left": {
+    "LONG": 184,
+    "VERY_LONG": 33,
+    "MEDIUM": 1
+   },
+   "price_min": 950,
+   "price_median": 1396,
+   "price_max": 31290
+  },
+  {
+   "reported_7d": 1,
+   "reported_window": 0,
+   "counted_window": 568,
+   "reported_players": 1,
+   "v3_per_day": 366.0,
+   "live_same_days": 150.4,
+   "id": "13443",
+   "name": "Superior Mana Potion",
+   "per_day": 842.0,
+   "new_per_day": null,
+   "last_days": [
+    329,
+    239
+   ],
+   "listings_now": 345,
+   "units_now": 1032,
+   "stackable": true,
+   "time_left": {
+    "LONG": 234,
+    "VERY_LONG": 55,
+    "SHORT": 16,
+    "MEDIUM": 40
+   },
+   "price_min": 13038,
+   "price_median": 14904,
+   "price_max": 27966
+  },
+  {
+   "reported_7d": 1,
+   "reported_window": 0,
+   "counted_window": 389,
+   "reported_players": 1,
+   "v3_per_day": 237.5,
+   "live_same_days": 103.0,
+   "id": "249726",
+   "name": "Azerothium Bar",
+   "per_day": 576.7,
+   "new_per_day": null,
+   "last_days": [
+    45,
+    344
+   ],
+   "listings_now": 72,
+   "units_now": 1191,
+   "stackable": true,
+   "time_left": {
+    "MEDIUM": 11,
+    "LONG": 55,
+    "VERY_LONG": 4,
+    "SHORT": 2
+   },
+   "price_min": 3263,
+   "price_median": 3397,
+   "price_max": 4167
+  },
+  {
+   "reported_7d": 1,
+   "reported_window": 0,
+   "counted_window": 360,
+   "reported_players": 1,
+   "v3_per_day": 439.3,
+   "live_same_days": 95.3,
+   "id": "11177",
+   "name": "Small Radiant Shard",
+   "per_day": 533.7,
+   "new_per_day": null,
+   "last_days": [
+    102,
+    258
+   ],
+   "listings_now": 123,
+   "units_now": 869,
+   "stackable": true,
+   "time_left": {
+    "SHORT": 4,
+    "MEDIUM": 24,
+    "LONG": 75,
+    "VERY_LONG": 20
+   },
+   "price_min": 8997,
+   "price_median": 10596,
+   "price_max": 35000
+  }
+ ],
+ "watch": [
+  {
+   "reported_7d": 77,
+   "reported_window": 0,
+   "counted_window": 36914,
+   "reported_players": 1,
+   "v3_per_day": 19402.1,
+   "live_same_days": 9775.3,
+   "id": "14047",
+   "name": "Runecloth",
+   "per_day": 54721.2,
+   "new_per_day": null,
+   "last_days": [
+    19221,
+    17693
+   ],
+   "listings_now": 180,
+   "units_now": 6379,
+   "stackable": true,
+   "time_left": {
+    "LONG": 74,
+    "VERY_LONG": 83,
+    "SHORT": 2,
+    "MEDIUM": 21
+   },
+   "price_min": 482,
+   "price_median": 520,
+   "price_max": 2000000
+  },
+  {
+   "reported_7d": 1,
+   "reported_window": 0,
+   "counted_window": 16731,
+   "reported_players": 1,
+   "v3_per_day": 7922.1,
+   "live_same_days": 4430.6,
+   "id": "8170",
+   "name": "Rugged Leather",
+   "per_day": 24802.0,
+   "new_per_day": null,
+   "last_days": [
+    7422,
+    9309
+   ],
+   "listings_now": 139,
+   "units_now": 6328,
+   "stackable": true,
+   "time_left": {
+    "MEDIUM": 13,
+    "LONG": 104,
+    "VERY_LONG": 22
+   },
+   "price_min": 1488,
+   "price_median": 1530,
+   "price_max": 2501111
+  },
+  {
+   "reported_7d": 1,
+   "reported_window": 0,
+   "counted_window": 15525,
+   "reported_players": 1,
+   "v3_per_day": 4211.9,
+   "live_same_days": 4111.2,
+   "id": "12359",
+   "name": "Thorium Bar",
+   "per_day": 23014.2,
+   "new_per_day": null,
+   "last_days": [
+    4862,
+    10663
+   ],
+   "listings_now": 21,
+   "units_now": 1336,
+   "stackable": true,
+   "time_left": {
+    "VERY_LONG": 2,
+    "LONG": 14,
+    "MEDIUM": 5
+   },
+   "price_min": 1899,
+   "price_median": 1969,
+   "price_max": 2501539
+  },
+  {
+   "reported_7d": 6,
+   "reported_window": 0,
+   "counted_window": 8560,
+   "reported_players": 1,
+   "v3_per_day": 5074.1,
+   "live_same_days": 2266.8,
+   "id": "10940",
+   "name": "Strange Dust",
+   "per_day": 12689.3,
+   "new_per_day": null,
+   "last_days": [
+    4159,
+    4401
+   ],
+   "listings_now": 161,
+   "units_now": 18902,
+   "stackable": true,
+   "time_left": {
+    "LONG": 82,
+    "VERY_LONG": 45,
+    "MEDIUM": 22,
+    "SHORT": 12
+   },
+   "price_min": 152,
+   "price_median": 160,
+   "price_max": 30173
+  },
+  {
+   "reported_7d": 15,
+   "reported_window": 0,
+   "counted_window": 7727,
+   "reported_players": 1,
+   "v3_per_day": 3726.4,
+   "live_same_days": 2046.2,
+   "id": "12037",
+   "name": "Mystery Meat",
+   "per_day": 11454.5,
+   "new_per_day": null,
+   "last_days": [
+    4396,
+    3331
+   ],
+   "listings_now": 223,
+   "units_now": 2635,
+   "stackable": true,
+   "time_left": {
+    "LONG": 129,
+    "VERY_LONG": 42,
+    "MEDIUM": 52
+   },
+   "price_min": 340,
+   "price_median": 378,
+   "price_max": 1000335
+  },
+  {
+   "reported_7d": 2,
+   "reported_window": 0,
+   "counted_window": 7229,
+   "reported_players": 1,
+   "v3_per_day": 4314.3,
+   "live_same_days": 1914.3,
+   "id": "11176",
+   "name": "Dream Dust",
+   "per_day": 10716.2,
+   "new_per_day": null,
+   "last_days": [
+    4120,
+    3109
+   ],
+   "listings_now": 155,
+   "units_now": 8066,
+   "stackable": true,
+   "time_left": {
+    "SHORT": 10,
+    "MEDIUM": 19,
+    "LONG": 97,
+    "VERY_LONG": 29
+   },
+   "price_min": 1999,
+   "price_median": 2293,
+   "price_max": 7499
+  },
+  {
+   "reported_7d": 2,
+   "reported_window": 0,
+   "counted_window": 6140,
+   "reported_players": 1,
+   "v3_per_day": 3487.1,
+   "live_same_days": 1626.0,
+   "id": "16204",
+   "name": "Illusion Dust",
+   "per_day": 9101.9,
+   "new_per_day": null,
+   "last_days": [
+    2528,
+    3612
+   ],
+   "listings_now": 259,
+   "units_now": 9809,
+   "stackable": true,
+   "time_left": {
+    "LONG": 170,
+    "VERY_LONG": 49,
+    "SHORT": 10,
+    "MEDIUM": 30
+   },
+   "price_min": 1528,
+   "price_median": 1549,
+   "price_max": 4920
+  },
+  {
+   "reported_7d": 6,
+   "reported_window": 0,
+   "counted_window": 5793,
+   "reported_players": 1,
+   "v3_per_day": 2400.3,
+   "live_same_days": 1534.1,
+   "id": "14048",
+   "name": "Bolt of Runecloth",
+   "per_day": 8587.5,
+   "new_per_day": null,
+   "last_days": [
+    3164,
+    2629
+   ],
+   "listings_now": 98,
+   "units_now": 3513,
+   "stackable": true,
+   "time_left": {
+    "SHORT": 7,
+    "LONG": 52,
+    "VERY_LONG": 23,
+    "MEDIUM": 16
+   },
+   "price_min": 2820,
+   "price_median": 2830,
+   "price_max": 4750
+  },
+  {
+   "reported_7d": 4,
+   "reported_window": 0,
+   "counted_window": 4911,
+   "reported_players": 1,
+   "v3_per_day": 2652.9,
+   "live_same_days": 1300.5,
+   "id": "11137",
+   "name": "Vision Dust",
+   "per_day": 7280.0,
+   "new_per_day": null,
+   "last_days": [
+    1854,
+    3057
+   ],
+   "listings_now": 64,
+   "units_now": 6253,
+   "stackable": true,
+   "time_left": {
+    "MEDIUM": 20,
+    "LONG": 23,
+    "VERY_LONG": 19,
+    "SHORT": 2
+   },
+   "price_min": 730,
+   "price_median": 735,
+   "price_max": 30732
+  },
+  {
+   "reported_7d": 10,
+   "reported_window": 0,
+   "counted_window": 4162,
+   "reported_players": 1,
+   "v3_per_day": 2081.7,
+   "live_same_days": 1102.2,
+   "id": "8831",
+   "name": "Purple Lotus",
+   "per_day": 6169.7,
+   "new_per_day": null,
+   "last_days": [
+    1746,
+    2416
+   ],
+   "listings_now": 162,
+   "units_now": 1957,
+   "stackable": true,
+   "time_left": {
+    "MEDIUM": 19,
+    "LONG": 102,
+    "VERY_LONG": 40,
+    "SHORT": 1
+   },
+   "price_min": 909,
+   "price_median": 1019,
+   "price_max": 7962
+  },
+  {
+   "reported_7d": 10,
+   "reported_window": 0,
+   "counted_window": 3134,
+   "reported_players": 1,
+   "v3_per_day": 2562.3,
+   "live_same_days": 829.9,
+   "id": "12205",
+   "name": "White Spider Meat",
+   "per_day": 4645.8,
+   "new_per_day": null,
+   "last_days": [
+    861,
+    2273
+   ],
+   "listings_now": 236,
+   "units_now": 1649,
+   "stackable": true,
+   "time_left": {
+    "LONG": 185,
+    "VERY_LONG": 28,
+    "MEDIUM": 23
+   },
+   "price_min": 175,
+   "price_median": 215,
+   "price_max": 1500170
+  },
+  {
+   "reported_7d": 2,
+   "reported_window": 0,
+   "counted_window": 2515,
+   "reported_players": 1,
+   "v3_per_day": 1532.2,
+   "live_same_days": 666.0,
+   "id": "14341",
+   "name": "Rune Thread",
+   "per_day": 3728.2,
+   "new_per_day": null,
+   "last_days": [
+    339,
+    2176
+   ],
+   "listings_now": 20,
+   "units_now": 1258,
+   "stackable": true,
+   "time_left": {
+    "LONG": 10,
+    "SHORT": 2,
+    "MEDIUM": 7,
+    "VERY_LONG": 1
+   },
+   "price_min": 4379,
+   "price_median": 4950,
+   "price_max": 24553
+  },
+  {
+   "reported_7d": 1,
+   "reported_window": 0,
+   "counted_window": 2367,
+   "reported_players": 1,
+   "v3_per_day": 2224.4,
+   "live_same_days": 626.8,
+   "id": "7067",
+   "name": "Elemental Earth",
+   "per_day": 3508.8,
+   "new_per_day": null,
+   "last_days": [
+    415,
+    1952
+   ],
+   "listings_now": 186,
+   "units_now": 2264,
+   "stackable": true,
+   "time_left": {
+    "LONG": 115,
+    "VERY_LONG": 37,
+    "MEDIUM": 29,
+    "SHORT": 5
+   },
+   "price_min": 4980,
+   "price_median": 6174,
+   "price_max": 3320000
+  },
+  {
+   "reported_7d": 2,
+   "reported_window": 0,
+   "counted_window": 2236,
+   "reported_players": 1,
+   "v3_per_day": 949.6,
+   "live_same_days": 592.1,
+   "id": "14227",
+   "name": "Ironweb Spider Silk",
+   "per_day": 3314.6,
+   "new_per_day": null,
+   "last_days": [
+    1042,
+    1194
+   ],
+   "listings_now": 100,
+   "units_now": 851,
+   "stackable": true,
+   "time_left": {
+    "LONG": 65,
+    "VERY_LONG": 25,
+    "MEDIUM": 10
+   },
+   "price_min": 6379,
+   "price_median": 6630,
+   "price_max": 1505269
+  },
+  {
+   "reported_7d": 3,
+   "reported_window": 0,
+   "counted_window": 1962,
+   "reported_players": 1,
+   "v3_per_day": 883.2,
+   "live_same_days": 519.6,
+   "id": "10285",
+   "name": "Shadow Silk",
+   "per_day": 2908.5,
+   "new_per_day": null,
+   "last_days": [
+    1780,
+    182
+   ],
+   "listings_now": 281,
+   "units_now": 790,
+   "stackable": true,
+   "time_left": {
+    "SHORT": 14,
+    "MEDIUM": 38,
+    "LONG": 167,
+    "VERY_LONG": 62
+   },
+   "price_min": 980,
+   "price_median": 1000,
+   "price_max": 1500999
+  },
+  {
+   "reported_7d": 11,
+   "reported_window": 0,
+   "counted_window": 1538,
+   "reported_players": 1,
+   "v3_per_day": 988.0,
+   "live_same_days": 407.3,
+   "id": "11040",
+   "name": "Morrowgrain",
+   "per_day": 2279.9,
+   "new_per_day": null,
+   "last_days": [
+    418,
+    1120
+   ],
+   "listings_now": 81,
+   "units_now": 870,
+   "stackable": true,
+   "time_left": {
+    "LONG": 53,
+    "VERY_LONG": 18,
+    "SHORT": 1,
+    "MEDIUM": 9
+   },
+   "price_min": 1993,
+   "price_median": 2400,
+   "price_max": 2241198
+  },
+  {
+   "reported_7d": 4,
+   "reported_window": 0,
+   "counted_window": 1368,
+   "reported_players": 1,
+   "v3_per_day": 452.0,
+   "live_same_days": 362.3,
+   "id": "4337",
+   "name": "Thick Spider's Silk",
+   "per_day": 2027.9,
+   "new_per_day": null,
+   "last_days": [
+    794,
+    574
+   ],
+   "listings_now": 455,
+   "units_now": 1674,
+   "stackable": true,
+   "time_left": {
+    "LONG": 225,
+    "VERY_LONG": 145,
+    "SHORT": 24,
+    "MEDIUM": 61
+   },
+   "price_min": 747,
+   "price_median": 750,
+   "price_max": 1500775
+  },
+  {
+   "reported_7d": 12,
+   "reported_window": 0,
+   "counted_window": 1130,
+   "reported_players": 1,
+   "v3_per_day": 559.0,
+   "live_same_days": 299.2,
+   "id": "20424",
+   "name": "Sandworm Meat",
+   "per_day": 1675.1,
+   "new_per_day": null,
+   "last_days": [
+    361,
+    769
+   ],
+   "listings_now": 165,
+   "units_now": 1084,
+   "stackable": true,
+   "time_left": {
+    "SHORT": 6,
+    "MEDIUM": 23,
+    "LONG": 123,
+    "VERY_LONG": 13
+   },
+   "price_min": 2000,
+   "price_median": 2475,
+   "price_max": 1502395
+  },
+  {
+   "reported_7d": 3,
+   "reported_window": 0,
+   "counted_window": 1113,
+   "reported_players": 1,
+   "v3_per_day": 561.1,
+   "live_same_days": 294.7,
+   "id": "16203",
+   "name": "Greater Eternal Essence",
+   "per_day": 1649.9,
+   "new_per_day": null,
+   "last_days": [
+    237,
+    876
+   ],
+   "listings_now": 145,
+   "units_now": 1444,
+   "stackable": true,
+   "time_left": {
+    "MEDIUM": 10,
+    "LONG": 100,
+    "VERY_LONG": 31,
+    "SHORT": 4
+   },
+   "price_min": 40199,
+   "price_median": 40973,
+   "price_max": 68000
+  },
+  {
+   "reported_7d": 1,
+   "reported_window": 0,
+   "counted_window": 945,
+   "reported_players": 1,
+   "v3_per_day": 637.4,
+   "live_same_days": 250.2,
+   "id": "7909",
+   "name": "Aquamarine",
+   "per_day": 1400.9,
+   "new_per_day": null,
+   "last_days": [
+    457,
+    488
+   ],
+   "listings_now": 182,
+   "units_now": 837,
+   "stackable": true,
+   "time_left": {
+    "MEDIUM": 12,
+    "LONG": 121,
+    "VERY_LONG": 48,
+    "SHORT": 1
+   },
+   "price_min": 1190,
+   "price_median": 1295,
+   "price_max": 2501232
+  },
+  {
+   "reported_7d": 1,
+   "reported_window": 0,
+   "counted_window": 895,
+   "reported_players": 1,
+   "v3_per_day": 606.2,
+   "live_same_days": 237.0,
+   "id": "14344",
+   "name": "Large Brilliant Shard",
+   "per_day": 1326.7,
+   "new_per_day": null,
+   "last_days": [
+    415,
+    480
+   ],
+   "listings_now": 189,
+   "units_now": 1878,
+   "stackable": true,
+   "time_left": {
+    "MEDIUM": 51,
+    "LONG": 85,
+    "VERY_LONG": 50,
+    "SHORT": 3
+   },
+   "price_min": 20201,
+   "price_median": 21385,
+   "price_max": 51000
+  },
+  {
+   "reported_7d": 2,
+   "reported_window": 0,
+   "counted_window": 839,
+   "reported_players": 1,
+   "v3_per_day": 549.5,
+   "live_same_days": 222.2,
+   "id": "13452",
+   "name": "Elixir of the Mongoose",
+   "per_day": 1243.7,
+   "new_per_day": null,
+   "last_days": [
+    552,
+    287
+   ],
+   "listings_now": 161,
+   "units_now": 3281,
+   "stackable": true,
+   "time_left": {
+    "LONG": 68,
+    "VERY_LONG": 12,
+    "MEDIUM": 71,
+    "SHORT": 10
+   },
+   "price_min": 9341,
+   "price_median": 9617,
+   "price_max": 99642
+  },
+  {
+   "reported_7d": 1,
+   "reported_window": 0,
+   "counted_window": 749,
+   "reported_players": 1,
+   "v3_per_day": 322.5,
+   "live_same_days": 198.3,
+   "id": "11178",
+   "name": "Large Radiant Shard",
+   "per_day": 1110.3,
+   "new_per_day": null,
+   "last_days": [
+    230,
+    519
+   ],
+   "listings_now": 66,
+   "units_now": 910,
+   "stackable": true,
+   "time_left": {
+    "SHORT": 2,
+    "MEDIUM": 7,
+    "LONG": 43,
+    "VERY_LONG": 14
+   },
+   "price_min": 10926,
+   "price_median": 11899,
+   "price_max": 99989
+  },
+  {
+   "reported_7d": 1,
+   "reported_window": 0,
+   "counted_window": 599,
+   "reported_players": 1,
+   "v3_per_day": 495.2,
+   "live_same_days": 158.6,
+   "id": "3864",
+   "name": "Citrine",
+   "per_day": 888.0,
+   "new_per_day": null,
+   "last_days": [
+    194,
+    405
+   ],
+   "listings_now": 218,
+   "units_now": 317,
+   "stackable": true,
+   "time_left": {
+    "LONG": 184,
+    "VERY_LONG": 33,
+    "MEDIUM": 1
+   },
+   "price_min": 950,
+   "price_median": 1396,
+   "price_max": 31290
+  },
+  {
+   "reported_7d": 1,
+   "reported_window": 0,
+   "counted_window": 568,
+   "reported_players": 1,
+   "v3_per_day": 366.0,
+   "live_same_days": 150.4,
+   "id": "13443",
+   "name": "Superior Mana Potion",
+   "per_day": 842.0,
+   "new_per_day": null,
+   "last_days": [
+    329,
+    239
+   ],
+   "listings_now": 345,
+   "units_now": 1032,
+   "stackable": true,
+   "time_left": {
+    "LONG": 234,
+    "VERY_LONG": 55,
+    "SHORT": 16,
+    "MEDIUM": 40
+   },
+   "price_min": 13038,
+   "price_median": 14904,
+   "price_max": 27966
+  },
+  {
+   "reported_7d": 1,
+   "reported_window": 0,
+   "counted_window": 389,
+   "reported_players": 1,
+   "v3_per_day": 237.5,
+   "live_same_days": 103.0,
+   "id": "249726",
+   "name": "Azerothium Bar",
+   "per_day": 576.7,
+   "new_per_day": null,
+   "last_days": [
+    45,
+    344
+   ],
+   "listings_now": 72,
+   "units_now": 1191,
+   "stackable": true,
+   "time_left": {
+    "MEDIUM": 11,
+    "LONG": 55,
+    "VERY_LONG": 4,
+    "SHORT": 2
+   },
+   "price_min": 3263,
+   "price_median": 3397,
+   "price_max": 4167
+  },
+  {
+   "reported_7d": 1,
+   "reported_window": 0,
+   "counted_window": 360,
+   "reported_players": 1,
+   "v3_per_day": 439.3,
+   "live_same_days": 95.3,
+   "id": "11177",
+   "name": "Small Radiant Shard",
+   "per_day": 533.7,
+   "new_per_day": null,
+   "last_days": [
+    102,
+    258
+   ],
+   "listings_now": 123,
+   "units_now": 869,
+   "stackable": true,
+   "time_left": {
+    "SHORT": 4,
+    "MEDIUM": 24,
+    "LONG": 75,
+    "VERY_LONG": 20
+   },
+   "price_min": 8997,
+   "price_median": 10596,
+   "price_max": 35000
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 29,
+   "reported_players": 0,
+   "v3_per_day": 6.9,
+   "live_same_days": 7.7,
+   "id": "6263",
+   "name": "Blue Overalls",
+   "per_day": 43.0,
+   "new_per_day": null,
+   "last_days": [
+    13,
+    16
+   ],
+   "listings_now": 21,
+   "units_now": 21,
+   "stackable": false,
+   "time_left": {
+    "LONG": 8,
+    "SHORT": 1,
+    "VERY_LONG": 9,
+    "MEDIUM": 3
+   },
+   "price_min": 4999,
+   "price_median": 4999,
+   "price_max": 5000
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 9,
+   "reported_players": 0,
+   "v3_per_day": 4.0,
+   "live_same_days": 2.4,
+   "id": "18407",
+   "name": "Felcloth Gloves",
+   "per_day": 13.3,
+   "new_per_day": null,
+   "last_days": [
+    5,
+    4
+   ],
+   "listings_now": 43,
+   "units_now": 43,
+   "stackable": false,
+   "time_left": {
+    "LONG": 28,
+    "MEDIUM": 15
+   },
+   "price_min": 749999,
+   "price_median": 759997,
+   "price_max": 996799
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 4,
+   "reported_players": 0,
+   "v3_per_day": 3.4,
+   "live_same_days": 1.1,
+   "id": "4329",
+   "name": "Star Belt",
+   "per_day": 5.9,
+   "new_per_day": null,
+   "last_days": [
+    2,
+    2
+   ],
+   "listings_now": 15,
+   "units_now": 15,
+   "stackable": false,
+   "time_left": {
+    "LONG": 15
+   },
+   "price_min": 16500,
+   "price_median": 16998,
+   "price_max": 16998
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 3,
+   "reported_players": 0,
+   "v3_per_day": 1.1,
+   "live_same_days": 0.8,
+   "id": "18405",
+   "name": "Belt of the Archmage",
+   "per_day": 4.4,
+   "new_per_day": null,
+   "last_days": [
+    2,
+    1
+   ],
+   "listings_now": 15,
+   "units_now": 15,
+   "stackable": false,
+   "time_left": {
+    "VERY_LONG": 4,
+    "LONG": 9,
+    "MEDIUM": 2
+   },
+   "price_min": 6150099,
+   "price_median": 6159999,
+   "price_max": 6200000
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 2,
+   "reported_players": 0,
+   "v3_per_day": 0.8,
+   "live_same_days": 0.5,
+   "id": "22383",
+   "name": "Sageblade",
+   "per_day": 3.0,
+   "new_per_day": null,
+   "last_days": [
+    1,
+    1
+   ],
+   "listings_now": 7,
+   "units_now": 7,
+   "stackable": false,
+   "time_left": {
+    "VERY_LONG": 2,
+    "LONG": 3,
+    "SHORT": 1,
+    "MEDIUM": 1
+   },
+   "price_min": 5680000,
+   "price_median": 5690000,
+   "price_max": 6150000
+  },
+  {
+   "reported_7d": 0,
+   "reported_window": 0,
+   "counted_window": 1,
+   "reported_players": 0,
+   "v3_per_day": 1.6,
+   "live_same_days": 0.3,
+   "id": "12628",
+   "name": "Demon Forged Breastplate",
+   "per_day": 1.5,
+   "new_per_day": null,
+   "last_days": [
+    1,
+    0
+   ],
+   "listings_now": 12,
+   "units_now": 12,
+   "stackable": false,
+   "time_left": {
+    "VERY_LONG": 2,
+    "SHORT": 1,
+    "MEDIUM": 2,
+    "LONG": 7
+   },
+   "price_min": 609098,
+   "price_median": 649999,
+   "price_max": 795000
+  }
+ ]
+}
