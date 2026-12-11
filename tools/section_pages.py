@@ -16,7 +16,7 @@ try:
 except Exception:
     pass
 
-CARD_V = 1   # bump when the share cards change, so Discord and X fetch the new ones
+CARD_V = 2   # bump when the share cards change, so Discord and X fetch the new ones
 
 # section -> (title, description)
 SECTIONS = {
