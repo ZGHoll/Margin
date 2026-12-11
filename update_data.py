@@ -2422,10 +2422,13 @@ def raid_effect(text):
     """The Use text, shortened for a list: no cooldown, eating instructions, experience bonus or "Lasts for"."""
     import re
     t = re.sub(r"\(\s*\d+[^)]*cooldown\s*\)", "", text or "", flags=re.I)
+    t = re.sub(r"^\s*use:\s*", "", t, flags=re.I)                                   # "Use: ..." (Blizzard's text)
+    t = re.sub(r"\s*for \d+(?:\.\d+)? ?(?:sec|min|minutes?|hours?|hrs?)\b", "", t, flags=re.I)   # the duration is shown apart
     keep = []
     for part in re.split(r"(?<=\.)\s+", t.strip()):
         low = part.lower()
-        if not part or "seated" in low or "experience" in low or low.startswith("lasts"):
+        if not part or "seated" in low or "experience" in low or low.startswith("lasts") or "only have the effect" in low \
+                or "persists through death" in low:
             continue
         if re.match(r"restores \d+ health over", low):
             continue
@@ -2535,8 +2538,8 @@ def build_raid(token, region, listings, updated, names=None, limit=100):
     import re as _re
 
     def strength(iid):   # the first number in the game's effect text ("Increases Agility by 25" -> 25)
-        m = _re.search(r"(\d+)", (items.get(iid) or ["", 1, ""])[2] or "")
-        return int(m.group(1)) if m else None
+        m = _re.search(r"(\d[\d,]*)", (items.get(iid) or ["", 1, ""])[2] or "")   # "1,350" is 1350
+        return int(m.group(1).replace(",", "")) if m else None
     subs = {}
     for main_id, lower in sub_names.items():
         ids = [sid for sid, _n in lower if sid in items]
