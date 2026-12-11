@@ -2519,7 +2519,7 @@ def build_raid(token, region, listings, updated, names=None, limit=100):
         mins = raid_minutes(c.get("text"))
         # [name, quality, effect, minutes, kind, can't be traded]: soulbound when picked up (Demonic Rune) is farmed,
         # never bought, so the site leaves it out of the estimate and the shopping list
-        items[iid] = [c["name"], c.get("quality", 1), raid_effect(c.get("text")), round(mins, 1) if mins else None, kind,
+        items[iid] = [c["name"], c.get("quality", 1), raid_effect(c.get("text")), round(mins, 3) if mins else None, kind,
                       1 if c.get("bop") else 0]
     specs = []
     for sp in src["specs"]:
