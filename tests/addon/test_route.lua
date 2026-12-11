@@ -95,4 +95,12 @@ do
   MarginRoute.start(one, true)
   check("a one-area route doesn't start", MarginRoute.running() == nil)
 end
+-- a zone wider than it's tall: the world's y runs east-west, so the width comes from it (12/11/2026: swapped)
+do
+  local g = C_Map.GetWorldPosFromMapPos
+  C_Map.GetWorldPosFromMapPos = function(m, v) return 1, { x = 1000 - v.y * 2000, y = 3000 - v.x * 4000 } end
+  local sz = MarginRoute.mapSize(99999)
+  check("map width from the east-west axis, height from north-south", sz and sz[1] == 4000 and sz[2] == 2000, sz and (sz[1] .. "x" .. sz[2]))
+  C_Map.GetWorldPosFromMapPos = g
+end
 done()

@@ -150,12 +150,19 @@ local function houseChoices()
 end
 
 -- Value of one item in copper, and where the value came from ("ah" or "vendor").
+-- The cut at a house: 5% at a faction house, 15% at Blackwater (12/11/2026: Blackwater items were valued at 5%).
+function MT.cutFor(key)
+  for _, h in ipairs((MarginPrices and MarginPrices.houses) or {}) do
+    if h.key == key then return tostring(h.name or ""):find("Blackwater", 1, true) and 0.15 or AH_CUT end
+  end
+  return AH_CUT
+end
 local function valueOf(id)
   local _, _, quality, _, _, _, _, _, _, _, sell = GetInfo(id)
   if quality == 0 then return sell or 0, "vendor" end
   local P = MarginPrices and MarginPrices.prices
   local p = db.house and P and P[db.house] and P[db.house][id] or (not db.house and avgPrice[id])
-  if p and p > 0 then return math.floor(p * (1 - AH_CUT)), "ah" end
+  if p and p > 0 then return math.floor(p * (1 - (db.house and MT.cutFor(db.house) or AH_CUT))), "ah" end
   return sell or 0, "vendor"
 end
 MT.valueOf = valueOf
@@ -387,13 +394,14 @@ local function touchSession(src)
   return s
 end
 
-local function addItem(id, qty)
-  if loot and loot.run and db.run then   -- the dungeon run record counts everything looted inside
+local function addItem(id, qty, inRun)
+  if ((loot and loot.run) or inRun) and db.run then   -- the dungeon run record counts everything looted inside
     local r = db.run
     r.items[id] = (r.items[id] or 0) + qty
     if MarginRun then MarginRun.changed() end
   end
   local s = db.current
+  if inRun then return end   -- (won on a roll after the loot window closed: the run's, not a source's)
   if not (s and loot and loot.counted) or s.paused then return end
   local value = valueOf(id) * qty
   s.items[id] = (s.items[id] or 0) + qty
@@ -520,6 +528,26 @@ local function parseLootMessage(msg, pushed)
   if id then return id, tonumber(qty) or 1 end
 end
 MT.parseLootMessage = parseLootMessage
+
+-- "Your share of the loot is 1 Gold, 23 Silver, 4 Copper." -> 12304 (copper), in the game's own words for
+-- gold, silver and copper (GOLD_AMOUNT is "%d Gold" in English).
+local function amountPattern(fmt, fallback)
+  fmt = type(fmt) == "string" and fmt or fallback
+  return (fmt:gsub("([%(%)%.%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%d", "(%%d+)"))
+end
+local MONEY_PARTS = {
+  { amountPattern(GOLD_AMOUNT, "%d Gold"), 10000 },
+  { amountPattern(SILVER_AMOUNT, "%d Silver"), 100 },
+  { amountPattern(COPPER_AMOUNT, "%d Copper"), 1 },
+}
+function MT.moneyFromText(msg)
+  local c = 0
+  for _, p in ipairs(MONEY_PARTS) do
+    local n = msg:match(p[1])
+    if n then c = c + tonumber(n) * p[2] end
+  end
+  return c
+end
 
 local function lootActive()
   if not loot then return false end
@@ -1444,6 +1472,7 @@ ev:RegisterEvent("LOOT_OPENED")
 ev:RegisterEvent("LOOT_CLOSED")
 ev:RegisterEvent("CHAT_MSG_LOOT")
 ev:RegisterEvent("PLAYER_MONEY")
+ev:RegisterEvent("CHAT_MSG_MONEY")
 ev:RegisterEvent("PLAYER_ENTERING_WORLD")
 ev:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 ev:RegisterEvent("QUEST_TURNED_IN")
@@ -1512,9 +1541,27 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
     if loot then loot.closedAt = GetTime() end
   elseif event == "CHAT_MSG_LOOT" then
     if issecretvalue and issecretvalue(a1) then return end   -- a hidden (secret) line: the money/bag counts cover it
-    if not lootActive() or not (loot.counted or loot.run) then return end
+    if not lootActive() or not (loot.counted or loot.run) then
+      -- In a group, an item you win on a roll (or are given by the master looter) arrives long after the loot
+      -- window closed (12/11/2026: these were missed, so group runs read low). Inside a run, it's the run's loot.
+      if db.run and db.run.inAt and inDungeon() then
+        local id, qty = parseLootMessage(a1 or "", false)
+        if id then addItem(id, qty, true) end
+      end
+      return
+    end
     local id, qty = parseLootMessage(a1 or "", loot.src == "quest")
     if id then addItem(id, qty) end
+  elseif event == "CHAT_MSG_MONEY" then
+    -- Your share when someone else in the group loots coins: no loot window of yours is open (with yours open,
+    -- PLAYER_MONEY below already counts it). Only inside a run.
+    if issecretvalue and issecretvalue(a1) then return end
+    if lootActive() or not (db.run and db.run.inAt and inDungeon()) then return end
+    local c = MT.moneyFromText(a1 or "")
+    if c > 0 then
+      db.run.money = (db.run.money or 0) + c
+      if MarginRun then MarginRun.changed() end
+    end
   elseif event == "PLAYER_MONEY" then
     if not lootActive() or not (loot.counted or loot.run) then return end
     local now = GetMoney()

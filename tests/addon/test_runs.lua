@@ -30,4 +30,38 @@ do
   R.tabs.session.scripts.OnClick(R.tabs.session)
   check("Session tab: gold per hour, Runs hides", MarginToolsGold.shown and not R.shown)
 end
+-- In a group, loot won on a roll and your share of coins someone else looted arrive with no loot window of yours
+-- open: inside a run they count (12/11/2026, group runs read low before)
+do
+  local iii = IsInInstance
+  IsInInstance = function() return true, "party" end
+  d.run = { i = "Stratholme", id = 329, start = time(), secs = 0, inAt = time(), items = {}, money = 0, loots = 0 }
+  fireAll("CHAT_MSG_LOOT", "You receive loot: |cffa335ee|Hitem:13505::::::::60:::::|h[Runeblade of Baron Rivendare]|h|r.")
+  check("a roll won after the loot window closed counts in the run", d.run.items[13505] == 1, d.run.items[13505])
+  fireAll("CHAT_MSG_LOOT", "You receive item: |cffffffff|Hitem:2589::::::::60:::::|h[Linen Cloth]|h|rx5.")
+  check("a quest item handed to you doesn't", d.run.items[2589] == nil)
+  fireAll("CHAT_MSG_MONEY", "Your share of the loot is 1 Gold, 23 Silver, 4 Copper.")
+  check("your share of split coins counts", d.run.money == 12304, d.run.money)
+  check("money text read in the game's words", MarginGold.moneyFromText("Your share of the loot is 45 Silver.") == 4500)
+  d.run.inAt = nil
+  fireAll("CHAT_MSG_MONEY", "Your share of the loot is 9 Silver.")
+  check("outside the run (zoned out): not counted", d.run.money == 12304, d.run.money)
+  IsInInstance = iii
+  d.run = nil
+end
+-- Blackwater's cut is 15%, a faction house's 5% (12/11/2026: everything was valued at 5%)
+do
+  local old = MarginPrices
+  MarginPrices = { houses = { { key = "1:116", name = "Blackwater \194\183 Gold Market" }, { key = "1:113", name = "Horde \194\183 Gold Market" } },
+    prices = { ["1:116"] = { [12359] = 10000 }, ["1:113"] = { [12359] = 10000 } }, smelting = {} }
+  check("Blackwater cut 15%", MarginGold.cutFor("1:116") == 0.15)
+  check("faction house cut 5%", MarginGold.cutFor("1:113") == 0.05)
+  local h = d.house
+  d.house = "1:116"
+  check("an item at Blackwater is worth its price less 15%", MarginGold.valueOf(12359) == 8500, MarginGold.valueOf(12359))
+  d.house = "1:113"
+  check("at a faction house, less 5%", MarginGold.valueOf(12359) == 9500, MarginGold.valueOf(12359))
+  d.house = h
+  MarginPrices = old
+end
 done()

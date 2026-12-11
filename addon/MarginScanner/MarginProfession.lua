@@ -124,7 +124,7 @@ function recipe(api, i)
 end
 
 -- Profit per craft at your house: what it makes sells for (normal price, after the 5% auction cut) minus the
--- materials (auction price, or the vendor's for vendor reagents). nil if the item it makes has no price.
+-- materials (auction price, or the vendor's for vendor reagents). The cut is 15% at a Blackwater house. nil if the item it makes has no price.
 local AH_CUT = 0.05
 local function profitOf(r)
   local sell = r and r.made and normal(r.made)
@@ -134,7 +134,9 @@ local function profitOf(r)
     local each = (not g.vendor) and ahEach(g.id) or vendorPrice(g.id)
     if each and each > 0 then cost = cost + each * g.qty else unpriced = true end
   end
-  return math.floor(sell * r.qty * (1 - AH_CUT) - cost), sell, unpriced
+  local d = gdb()
+  local cut = (d and d.house and MarginGold and MarginGold.cutFor) and MarginGold.cutFor(d.house) or AH_CUT   -- 15% at Blackwater
+  return math.floor(sell * r.qty * (1 - cut) - cost), sell, unpriced
 end
 MP.profitOf = profitOf
 

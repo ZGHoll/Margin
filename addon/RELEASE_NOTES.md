@@ -16,6 +16,9 @@ Fixed
 - Disenchant: the title bar shows only how many are left, so it no longer runs into the title and Rules.
 - Cooldowns: the Salt Shaker reads your character's cooldown, so it shows Ready when the game lets you use it.
 - Cooldowns: each transmute has its own row and timer (Forever gives each its own cooldown), shown once you've used it.
+- Dungeon tracker: in a group, items you win on a roll and your share of coins someone else loots now count toward the run (they arrive after the loot window closes and were missed).
+- Gold values: items at a Blackwater auction house are valued after its 15% cut, not 5%; profession profits too.
+- Farm routes: distances and the arrow are right in zones that aren't square (the map's width and height were swapped).
 
 ## Margin Tools 1.8.2
 

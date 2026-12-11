@@ -57,11 +57,15 @@ local function mapSize(map)
   if C_Map and C_Map.GetWorldPosFromMapPos then
     local _, a = C_Map.GetWorldPosFromMapPos(map, vec(0, 0))
     local _, b = C_Map.GetWorldPosFromMapPos(map, vec(1, 1))
-    if a and b then size = { math.abs(a.x - b.x), math.abs(a.y - b.y) } end
+    -- the world's x runs north-south and its y east-west, so a map's width (east-west) is the y difference
+    -- (12/11/2026: they were the wrong way round, so distances and the arrow were off in any zone that isn't square)
+    if a and b then size = { math.abs(a.y - b.y), math.abs(a.x - b.x) } end
   end
   if size then sizes[map] = size end   -- (a failed lookup isn't kept: it's tried again next time)
   return size
 end
+
+MR.mapSize = mapSize   -- for tests
 
 local function playerPos()
   local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
