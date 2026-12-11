@@ -18,6 +18,8 @@
         src = String(src || "");
         if (src && src.indexOf(location.origin) !== 0) return;   // a browser add-on's script, not ours
         if (/^Script error\.?$/.test(msg)) return;               // no details to go on
+        // the browser's own scripts injected into the page (Firefox and Chrome on iPhone: reader mode, translate)
+        if (/__firefox__|__gCrWeb|webkit\.messageHandlers/.test(msg + " " + String(stack || ""))) return;
         errSent[msg] = 1; errCount++;
         var body = JSON.stringify({ msg: msg, src: src, line: line || 0, col: col || 0, stack: String(stack || "").slice(0, 800),
           page: location.pathname + (location.hash || "").split("&")[0], ua: navigator.userAgent.slice(0, 140), v: siteVersion });
