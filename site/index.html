@@ -74,6 +74,7 @@
     <button type="button" class="grp" data-group="gathering" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 27c0-11 7-19 21-21-1 13-9 20-19 20"/><path d="M6 27 18 15"/></svg>Gathering</button>
     <button type="button" class="grp" data-group="prices" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 26h24"/><path d="M5 21l6-7 6 4 9-11"/><path d="M21 7h5v5"/></svg>Prices</button>
     <button type="button" class="grp" data-group="dungeons" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 28V10l3-3 3 3v3h3V9l2-3 2 3v4h3v-3l3-3 3 3v18"/><path d="M5 28h22"/><path d="M13 28v-6a3 3 0 0 1 6 0v6"/></svg>Dungeons</button>
+    <button type="button" class="grp" data-group="raid" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4c-6 0-10 4-10 10 0 3 1.5 5.5 4 7v4h12v-4c2.5-1.5 4-4 4-7 0-6-4-10-10-10z"/><circle cx="12" cy="14" r="2.4"/><circle cx="20" cy="14" r="2.4"/><path d="M14 25v3M18 25v3M16 18l-1.2 3h2.4z"/></svg>Raid</button>
   </nav>
   <div class="sec-wrap">
   <nav class="sections" aria-label="In this section">
@@ -81,7 +82,6 @@
     <button type="button" class="sec ctab" data-ctab="rank" aria-pressed="false">Rankings</button>
     <button type="button" class="sec ctab" data-ctab="cvb" aria-pressed="false">Craft vs buy</button>
     <button type="button" class="sec ctab" data-ctab="hunt" aria-pressed="false">Recipes to hunt</button>
-    <button type="button" class="sec ctab" data-ctab="cons" aria-pressed="false">Raid consumables</button>
     <button type="button" class="sec ctab" data-ctab="lvl" aria-pressed="false">Leveling</button>
     <button type="button" class="sec" data-section="crates" aria-pressed="false">Crates</button>
     <button type="button" class="sec" data-section="gathering" aria-pressed="false">Materials</button>
@@ -91,6 +91,7 @@
     <button type="button" class="sec" data-section="disenchant" aria-pressed="false">Disenchant</button>
     <button type="button" class="sec" data-section="plan" aria-pressed="false">Plan</button>
     <button type="button" class="sec" data-section="dungeons" aria-pressed="false">Dungeons</button>
+    <button type="button" class="sec" data-section="raid" aria-pressed="false">Raid consumables</button>
     <button type="button" class="sec dtab" data-dtab="clears" aria-pressed="false">Full clears</button>
     <button type="button" class="sec dtab" data-dtab="solo" aria-pressed="false">Solo farms</button>
   </nav>
@@ -196,7 +197,6 @@
     <button type="button" role="tab" class="tab on" data-tab="rank">Crafting rankings</button>
     <button type="button" role="tab" class="tab" data-tab="cvb">Craft vs buy</button>
     <button type="button" role="tab" class="tab" data-tab="hunt">Recipes to hunt</button>
-    <button type="button" role="tab" class="tab" data-tab="cons">Raid consumables</button>
     <button type="button" role="tab" class="tab" data-tab="lvl">Leveling helper</button>
   </div>
 
@@ -265,11 +265,6 @@
     <p class="lead intro">Patterns, plans and formulas for sale at the auction house chosen above, for profitable recipes. <b>Pays back</b> is how many crafts it takes for the profit to cover the pattern. Tick the ones you already know to hide them; that's saved on this device.</p>
     <label class="field check inline"><input id="huntHave" type="checkbox"> Show recipes I already know</label>
     <div id="huntBody"></div>
-  </div>
-
-  <div id="tab-cons" class="tabpanel" hidden>
-    <p class="lead intro">Plan your raid night: enter how many flasks, potions, food and so on you need, and see what it costs to craft them against buying them.</p>
-    <div id="consBody"></div>
   </div>
 
   <div id="tab-lvl" class="tabpanel" hidden>
@@ -346,6 +341,11 @@
     </div>
     <div id="pricesBody"></div>
     <p class="hint">Prices are the market price at the auction house chosen above (the cheapest 20% of what's listed), averaged over each day's hourly updates. Gaps are days nobody listed it. "Normal" is the middle price of the last 14 days.</p>
+  </div>
+
+  <div id="sec-raid" class="section" hidden>
+    <p class="lead intro">Pick your class and spec to see what a raid night takes, and an estimate of what it costs at your auction house. Change the raid length, untick or remove items, add your own, then add it all to your shopping list.</p>
+    <div id="consBody"></div>
   </div>
 
   <div id="sec-crates" class="section" hidden>
