@@ -37,6 +37,13 @@ for h in data.get("houses") or []:
         market = next((v for k, v in fac.items() if k in str(h.get("name") or "")), "?")
 by_name = {str(v).lower(): str(k) for k, v in names.items()}
 reported, reporters = {}, {}
+in_window = {}   # reported sales inside the hours the count covers: the count there can't be lower than these
+from datetime import datetime as _dt
+try:
+    _upd = _dt.fromisoformat(str(hist.get("updated")).replace("Z", "+00:00")).timestamp()
+except ValueError:
+    _upd = _time.time()
+window_start = _upd - sum(hours) * 3600
 seen = set()
 week_ago = _time.time() - 7 * 86400
 for path in glob.glob(f"{cache}/uploads/scan_*.json"):
@@ -53,6 +60,8 @@ for path in glob.glob(f"{cache}/uploads/scan_*.json"):
             continue
         seen.add((who, t, iid, qty, each))
         reported[iid] = reported.get(iid, 0) + qty
+        if t >= window_start:
+            in_window[iid] = in_window.get(iid, 0) + qty
         reporters.setdefault(iid, set()).add(who)
 
 rows = []
@@ -70,7 +79,7 @@ for item, s in series.items():
     k3 = min(k, len(s3))
     w3 = sum((v3.get("hours") or [])[-k3:]) if k3 else 0
     rows.append({
-        "reported_7d": reported.get(item, 0), "reported_players": len(reporters.get(item, ())),
+        "reported_7d": reported.get(item, 0), "reported_window": in_window.get(item, 0), "counted_window": sum(s), "reported_players": len(reporters.get(item, ())),
         "v3_per_day": round(sum(s3[-k3:]) / w3 * 24, 1) if k3 and w3 >= 6 else None,
         "live_same_days": round(sum(s[-k3:]) / w3 * 24, 1) if k3 and w3 >= 6 else None,
         "id": item, "name": names.get(item) or names.get(str(item)) or "",
@@ -91,6 +100,11 @@ report = {"house": key, "days": days[-7:], "hours": hours[-7:], "method": hist.g
                     "Felcloth Gloves", "Demon Forged Breastplate", "Blue Overalls", "Star Belt", "Runecloth")]}
 json.dump(report, open(out, "w"), indent=1)
 print(f"{len(series)} items; top: " + ", ".join(f"{r['name']} {r['per_day']}/day ({r['listings_now']} up)" for r in rows[:10]))
-for r in report["watch"]:
-    print(f"  {r['name']}: live {r['live_same_days']}/day, corrected {r['v3_per_day']}/day, {r['listings_now']} up, "
-          f"reported {r['reported_7d']} in 7 days by {r['reported_players']}")
+print(f"Count window: {sum(hours):.1f} hours. Reported sales inside it vs the count (the count should be at least as high):")
+low = 0
+for r in sorted(report["watch"], key=lambda r: -(r["reported_window"] or 0)):
+    flag = "  << COUNT LOWER" if r["counted_window"] < r["reported_window"] else ""
+    low += bool(flag)
+    print(f"  {r['name']}: counted {r['counted_window']} ({r['per_day']}/day), reported {r['reported_window']} "
+          f"(7 days: {r['reported_7d']}), {r['listings_now']} up{flag}")
+print(f"{low} items counted lower than one player's own sales")
