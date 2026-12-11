@@ -79,12 +79,14 @@ def fake_open(req, timeout=0):
     if getattr(req, "data", None):
         posts.append(_json.loads(req.data.decode()))
         return _R(b"{}")
-    return _R(_json.dumps({"suggestions": [{"sig": "a1", "item": "Juju `Power`", "spec": "Fury Warrior", "note": "@everyone", "count": 2, "first": 5}]}).encode())
+    return _R(_json.dumps({"suggestions": [{"sig": "a1", "item": "Juju `Power`", "spec": "Fury Warrior", "note": "@everyone", "count": 2, "first": 5},
+                                            {"sig": "b2", "item": "Elixir of Ferocity", "spec": "Survival Hunter", "first": 6, "posted": 1}]}).encode())
 u.urllib.request.urlopen = fake_open
 u.CACHE_DIR = tmp
 _os.environ["MARGIN_PULL_KEY"], _os.environ["DISCORD_ALERT_WEBHOOK_URL"] = "k", "https://hook.test/x"
 u.check_raid_suggestions({"uploads": {"url": "https://w.test"}})
 check("a new suggestion is posted once", len(posts) == 1 and "Juju 'Power'" in posts[0]["content"] and "(2 people)" in posts[0]["content"], posts)
+check("one the worker already posted is skipped", "Ferocity" not in posts[0]["content"], posts)
 check("it can't ping anyone", posts and posts[0]["allowed_mentions"] == {"parse": []})
 u.check_raid_suggestions({"uploads": {"url": "https://w.test"}})
 check("not posted again", len(posts) == 1, len(posts))

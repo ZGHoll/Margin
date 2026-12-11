@@ -140,6 +140,23 @@ check("no GitHub token: only tells Discord", !w.restarted && !calls.some((c) => 
   const juju = sj.suggestions.find((x) => x.item === "Juju Power");
   check("listed once with a count, note on one line, no backticks", juju && juju.count === 2 && juju.note === "we use it every raid", juju);
   check("list needs the key", (await worker.fetch(new Request("https://w.test/suggestions"), env)).status === 401);
+  check("no webhook: not marked posted (the hourly update posts it)", !juju.posted);
+  // with the alerts webhook: a new suggestion goes to Discord at once, without pings; a repeat doesn't post again
+  const posts = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => { posts.push({ url: String(url), body: JSON.parse(init.body) }); return new Response(null, { status: 204 }); };
+  const envH = { ...env, DISCORD_ALERT_WEBHOOK_URL: "https://hook.test/s" };
+  const sugH = async (body, ip) => (await worker.fetch(new Request("https://w.test/suggest",
+    { method: "POST", body: JSON.stringify(body), headers: { Origin: "https://margintools.app", "CF-Connecting-IP": ip } }), envH)).status;
+  await sugH({ item: "Elixir of Ferocity", spec: "Beast Mastery Hunter", note: "@everyone one a night" }, "9.9.9.1");
+  await sugH({ item: "Elixir of Ferocity", spec: "Beast Mastery Hunter" }, "9.9.9.2");
+  globalThis.fetch = realFetch;
+  check("new suggestion posted to Discord once, at once", posts.length === 1 && posts[0].url === "https://hook.test/s" &&
+    posts[0].body.content.includes("Elixir of Ferocity") && posts[0].body.content.includes("Beast Mastery Hunter"), posts);
+  check("Discord post can't ping anyone", posts[0] && JSON.stringify(posts[0].body.allowed_mentions) === '{"parse":[]}');
+  const sj2 = await (await worker.fetch(new Request("https://w.test/suggestions", { headers: { Authorization: "Bearer test" } }), env)).json();
+  const fer = sj2.suggestions.find((x) => x.item === "Elixir of Ferocity");
+  check("posted one is marked, so the hourly update skips it", fer && fer.posted === 1 && fer.count === 2, fer);
 }
 console.log(`test_worker.mjs: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

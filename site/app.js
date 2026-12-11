@@ -1855,7 +1855,11 @@
       "Druid|Balance": "spell_nature_starfall", "Druid|Feral": "ability_druid_catform", "Druid|Guardian": "ability_racial_bearform",
       "Druid|Restoration": "spell_nature_healingtouch", "Shaman|Elemental": "spell_nature_lightning", "Shaman|Enhancement": "spell_nature_lightningshield",
       "Shaman|Restoration": "spell_nature_magicimmunity", "Paladin|Holy": "spell_holy_holybolt", "Paladin|Protection": "spell_holy_devotionaura",
-      "Paladin|Retribution": "spell_holy_auraoflight" };
+      "Paladin|Retribution": "spell_holy_auraoflight", "Priest|Discipline": "spell_holy_wordfortitude",
+      "Rogue|Assassination": "ability_rogue_eviscerate", "Rogue|Combat": "ability_backstab", "Rogue|Subtlety": "ability_stealth",
+      "Hunter|Beast Mastery": "ability_hunter_beasttaming", "Hunter|Marksmanship": "ability_marksmanship",
+      "Hunter|Survival": "ability_hunter_swiftstrike", "Warlock|Affliction": "spell_shadow_deathcoil",
+      "Warlock|Demonology": "spell_shadow_metamorphosis", "Warlock|Destruction": "spell_shadow_rainoffire" };
     function icon(name) {
       var im = document.createElement("img");
       im.src = ICON_HOST + name + ".jpg"; im.alt = ""; im.className = "rc-ic"; im.loading = "lazy";

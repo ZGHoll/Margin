@@ -219,10 +219,10 @@ async function handleError(request, env) {
 }
 
 // "Is your consumable missing?" (the site's Raid consumables page, 12/11/2026): an item name, the spec it's for and
-// an optional note. Same text twice is one entry with a count. Kept 90 days; the hourly update reads them
-// (GET /suggestions) and tells Discord once, so Suln can check each before it's added.
+// an optional note. Same text twice is one entry with a count. Kept 90 days. A new one goes to the alerts channel on
+// Discord right away (marked "posted"); the hourly update (GET /suggestions) posts any the worker couldn't.
 const SUGGEST_MAX_BYTES = 1024, SUGGESTS_PER_DAY = 5;
-async function handleSuggest(request, env) {
+async function handleSuggest(request, env, fetchFn = fetch) {
   const origin = request.headers.get("Origin") || "";
   if (!ALLOWED_ORIGINS.concat(extraOrigins).includes(origin)) return reply(request, 403, { ok: false });
   const text = (await request.text()).slice(0, SUGGEST_MAX_BYTES + 1);
@@ -245,6 +245,16 @@ async function handleSuggest(request, env) {
   let old = null;
   try { old = JSON.parse((await env.SCANS.get(key)) || "null"); } catch (err) { old = null; }
   const rec = old ? { ...old, last: now, count: (old.count || 1) + 1, note: old.note || sug.note } : { ...sug, sig, first: now, last: now, count: 1 };
+  if (!old && env.DISCORD_ALERT_WEBHOOK_URL) {
+    // allowed_mentions: visitors wrote this text, so it must never ping anyone
+    const line = "`" + rec.item + "`" + (rec.spec ? " for " + rec.spec : "") + (rec.note ? ": `" + rec.note + "`" : "");
+    try {
+      const r = await fetchFn(env.DISCORD_ALERT_WEBHOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: "Margin alerts", allowed_mentions: { parse: [] },
+          content: "Missing raid consumable suggested on margintools.app (check, then ask Claude to add it):\n- " + line }) });
+      if (r && r.ok) rec.posted = 1;
+    } catch (err) { /* the hourly update posts it instead */ }
+  }
   await env.SCANS.put(key, JSON.stringify(rec), { expirationTtl: 90 * 86400 });
   return reply(request, 200, { ok: true });
 }

@@ -1,5 +1,5 @@
 {
- "_about": "Raid consumables by class and spec (12/11/2026, from Forever role guides; Zach checks the lists). Each item: [id] counts from the game's own duration (hours / how long it lasts), [id, n] a fixed count (potions, runes), [id, null, weapons] a weapon oil or stone on that many weapons. Names are checked against the game's every run; effects and durations come from the game (Blizzard's item data), never typed here. subs: lower ranks of an item (by name, found in the game's items; any Forever doesn't have are left out), shown most effective first: the update orders them by the number in the game's own effect text when every one has one. Cross-checked 12/11/2026 against Forever guides (conquestcapped raid consumables, rankedboost, icy-veins Forever spec pages): Fire Mage has no strong Fire elixir (Fire Power is +10), so GAE and the Owl; one crit elixir counts, so Strength melee adds a plain Agility elixir and Rogues a Strength one; Hunters add Elixir of Cunning; Feral is the Strength row.",
+ "_about": "Raid consumables by class and spec (12/11/2026, from Forever role guides; Zach checks the lists). Each item: [id] counts from the game's own duration (hours / how long it lasts), [id, n] a fixed count (potions, runes), [id, null, weapons] a weapon oil or stone on that many weapons. Names are checked against the game's every run; effects and durations come from the game (Blizzard's item data), never typed here. subs: lower ranks of an item (by name, found in the game's items; any Forever doesn't have are left out), shown most effective first: the update orders them by the number in the game's own effect text when every one has one. Cross-checked 12/11/2026 against Forever guides (conquestcapped raid consumables, rankedboost, icy-veins Forever spec pages): Fire Mage has no strong Fire elixir (Fire Power is +10), so GAE and the Owl; one crit elixir counts, so Strength melee adds a plain Agility elixir and Rogues a Strength one; Hunters add Elixir of Cunning; Feral is the Strength row. 12/11: Rogue, Hunter and Warlock split into their three specs, and Discipline Priest added (Icy Veins Forever spec pages). Rogue and Warlock specs share one list; Hunters differ by weapon (Brilliant Mana Oil for Beast Mastery and Marksmanship, Dense Sharpening Stone for Survival) and add Greater Mageblood.",
  "hours": 4,
  "items": {
   "13510": [
@@ -271,7 +271,77 @@
   },
   {
    "class": "Rogue",
-   "spec": "Rogue",
+   "spec": "Assassination",
+   "role": "Agility melee",
+   "items": [
+    [
+     13510
+    ],
+    [
+     13452
+    ],
+    [
+     9206
+    ],
+    [
+     246948
+    ],
+    [
+     250072
+    ],
+    [
+     18262,
+     null,
+     2
+    ],
+    [
+     250943,
+     4
+    ],
+    [
+     7676,
+     6
+    ]
+   ]
+  },
+  {
+   "class": "Rogue",
+   "spec": "Combat",
+   "role": "Agility melee",
+   "items": [
+    [
+     13510
+    ],
+    [
+     13452
+    ],
+    [
+     9206
+    ],
+    [
+     246948
+    ],
+    [
+     250072
+    ],
+    [
+     18262,
+     null,
+     2
+    ],
+    [
+     250943,
+     4
+    ],
+    [
+     7676,
+     6
+    ]
+   ]
+  },
+  {
+   "class": "Rogue",
+   "spec": "Subtlety",
    "role": "Agility melee",
    "items": [
     [
@@ -306,8 +376,8 @@
   },
   {
    "class": "Hunter",
-   "spec": "Hunter",
-   "role": "Hunter",
+   "spec": "Beast Mastery",
+   "role": "Ranged",
    "items": [
     [
      13510
@@ -319,7 +389,85 @@
      250328
     ],
     [
+     250341
+    ],
+    [
      250072
+    ],
+    [
+     20748,
+     null,
+     1
+    ],
+    [
+     250943,
+     4
+    ],
+    [
+     13444,
+     4
+    ]
+   ]
+  },
+  {
+   "class": "Hunter",
+   "spec": "Marksmanship",
+   "role": "Ranged",
+   "items": [
+    [
+     13510
+    ],
+    [
+     13452
+    ],
+    [
+     250328
+    ],
+    [
+     250341
+    ],
+    [
+     250072
+    ],
+    [
+     20748,
+     null,
+     1
+    ],
+    [
+     250943,
+     4
+    ],
+    [
+     13444,
+     4
+    ]
+   ]
+  },
+  {
+   "class": "Hunter",
+   "spec": "Survival",
+   "role": "Melee",
+   "items": [
+    [
+     13510
+    ],
+    [
+     13452
+    ],
+    [
+     250328
+    ],
+    [
+     250341
+    ],
+    [
+     250072
+    ],
+    [
+     12404,
+     null,
+     1
     ],
     [
      250943,
@@ -444,7 +592,7 @@
   },
   {
    "class": "Warlock",
-   "spec": "Warlock",
+   "spec": "Affliction",
    "role": "Caster",
    "items": [
     [
@@ -474,6 +622,123 @@
     [
      13444,
      8
+    ],
+    [
+     20520,
+     6
+    ]
+   ]
+  },
+  {
+   "class": "Warlock",
+   "spec": "Demonology",
+   "role": "Caster",
+   "items": [
+    [
+     13512
+    ],
+    [
+     13454
+    ],
+    [
+     9264
+    ],
+    [
+     250337
+    ],
+    [
+     13933
+    ],
+    [
+     20749,
+     null,
+     1
+    ],
+    [
+     250937,
+     4
+    ],
+    [
+     13444,
+     8
+    ],
+    [
+     20520,
+     6
+    ]
+   ]
+  },
+  {
+   "class": "Warlock",
+   "spec": "Destruction",
+   "role": "Caster",
+   "items": [
+    [
+     13512
+    ],
+    [
+     13454
+    ],
+    [
+     9264
+    ],
+    [
+     250337
+    ],
+    [
+     13933
+    ],
+    [
+     20749,
+     null,
+     1
+    ],
+    [
+     250937,
+     4
+    ],
+    [
+     13444,
+     8
+    ],
+    [
+     20520,
+     6
+    ]
+   ]
+  },
+  {
+   "class": "Priest",
+   "spec": "Discipline",
+   "role": "Healer",
+   "items": [
+    [
+     13511
+    ],
+    [
+     250333
+    ],
+    [
+     250341
+    ],
+    [
+     250337
+    ],
+    [
+     249870
+    ],
+    [
+     20748,
+     null,
+     1
+    ],
+    [
+     250949,
+     2
+    ],
+    [
+     13444,
+     10
     ],
     [
      20520,

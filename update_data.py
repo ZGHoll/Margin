@@ -3270,7 +3270,9 @@ def check_raid_suggestions(config):
         return
     seen_file = CACHE_DIR / "raid_suggestions_seen.json"
     seen = load_json(seen_file, {}) or {}
-    news = [x for x in sorted(sugs, key=lambda x: x.get("first") or 0) if str(x.get("sig") or "") and str(x["sig"]) not in seen][:10]
+    # the worker posts each new one the moment it's sent ("posted"); this only catches the ones it couldn't
+    news = [x for x in sorted(sugs, key=lambda x: x.get("first") or 0)
+            if str(x.get("sig") or "") and str(x["sig"]) not in seen and not x.get("posted")][:10]
     print(f"Consumable suggestions: {len(sugs)} in the last 90 days, {len(news)} new.")
     if not news:
         return
