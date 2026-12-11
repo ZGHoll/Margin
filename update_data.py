@@ -2452,23 +2452,44 @@ def raid_count(entry, minutes, hours):
     return int(math.ceil(hours * 60 / minutes - 1e-9)) * int(weapons)
 
 
-def build_raid(token, region, listings, updated, limit=40):
+def build_raid(token, region, listings, updated, names=None, limit=100):
     """Raid consumables by class and spec (data/raid_specs.json) with what each lasts and does, from the game's own
     item data (Blizzard's Forever items: never typed in), and the market price of each at every house.
-    Writes site/raid.json: {"hours", "items": {id: [name, quality, effect, minutes, kind]}, "specs": [{class, spec,
+    Writes site/raid.json: {"hours", "items": {id: [name, quality, effect, minutes, kind, soulbound]}, "subs": {id: [lower
+    ranks, most effective first]}, "specs": [{class, spec,
     role, items: [[id, fixed count for "hours" or 0, weapons]]}], "houses": {"ruleset:house": {id: [copper, listings]}}}.
     The site counts each item for the raid length picked (raid_count does the same here, for tests)."""
     src = load_json(RAID_FILE, None)
     if not src:
         return
     hours = src.get("hours", 4)
+    # lower ranks ("subs"), by name: found among the items the site and the game scans know (Forever renamed some)
+    by_name = {}
+    try:
+        game, _ = load_game_items()
+        for iid, row in game.items():
+            if row and len(row) > 6 and row[6]:
+                by_name.setdefault(row[6], str(iid))
+    except Exception:
+        pass
+    for iid, n in (names or {}).items():
+        by_name[n] = str(iid)
+    main_ids = {v[0]: k for k, v in src["items"].items()}
+    sub_names = {}
+    for main, lower in (src.get("subs") or {}).items():
+        if main in main_ids:
+            sub_names[main_ids[main]] = [(by_name[n], n) for n in lower if n in by_name]
+    want_items = dict(src["items"])
+    for main_id, lower in sub_names.items():
+        for sid, n in lower:
+            want_items.setdefault(sid, [n, src["items"][main_id][1]])
     cache = load_json(RAID_CACHE, {}) or {}
     now = int(time.time())
     namespace = f"static-forever-{region}"
     fetched = 0
-    for iid, (want, _kind) in src["items"].items():
+    for iid, (want, _kind) in want_items.items():
         c = cache.get(iid)
-        if c and now - c.get("at", 0) < 7 * 86400:
+        if c and now - c.get("at", 0) < 7 * 86400 and ("bop" in c or c.get("missing")):
             continue
         if fetched >= limit:
             break
@@ -2481,18 +2502,22 @@ def build_raid(token, region, listings, updated, limit=40):
         prev = data.get("preview_item") or {}
         texts = [text_of(sp.get("description")) for sp in (prev.get("spells") or []) if isinstance(sp, dict)]
         text = " ".join(t for t in texts if t)
-        cache[iid] = {"name": text_of(data.get("name")) or "", "at": now, "text": text,
+        bind = ((data.get("preview_item") or {}).get("binding") or {}).get("type") or ""
+        cache[iid] = {"name": text_of(data.get("name")) or "", "at": now, "text": text, "bop": bind == "ON_ACQUIRE",
                       "quality": QUALITY_CODES.get(((data.get("quality") or {}).get("type") or "").upper(), 1)}
     save_json(RAID_CACHE, cache)
     items = {}
-    for iid, (want, kind) in src["items"].items():
+    for iid, (want, kind) in want_items.items():
         c = cache.get(iid) or {}
         if not c.get("name"):
             continue   # not looked up yet, or not an item on Forever: left out rather than guessed
         if c["name"] != want:
             print(f"WARNING: raid item {iid} is {c['name']!r} in the game, not {want!r}: shown by the game's name.")
         mins = raid_minutes(c.get("text"))
-        items[iid] = [c["name"], c.get("quality", 1), raid_effect(c.get("text")), round(mins, 1) if mins else None, kind]
+        # [name, quality, effect, minutes, kind, can't be traded]: soulbound when picked up (Demonic Rune) is farmed,
+        # never bought, so the site leaves it out of the estimate and the shopping list
+        items[iid] = [c["name"], c.get("quality", 1), raid_effect(c.get("text")), round(mins, 1) if mins else None, kind,
+                      1 if c.get("bop") else 0]
     specs = []
     for sp in src["specs"]:
         rows = []
@@ -2507,13 +2532,27 @@ def build_raid(token, region, listings, updated, limit=40):
             # whatever raid length you pick (fixed counts scale with it)
             rows.append([int(iid), int(fixed), e[2] if len(e) > 2 and e[2] else 1])
         specs.append({"class": sp["class"], "spec": sp["spec"], "role": sp["role"], "items": rows})
+    import re as _re
+
+    def strength(iid):   # the first number in the game's effect text ("Increases Agility by 25" -> 25)
+        m = _re.search(r"(\d+)", (items.get(iid) or ["", 1, ""])[2] or "")
+        return int(m.group(1)) if m else None
+    subs = {}
+    for main_id, lower in sub_names.items():
+        ids = [sid for sid, _n in lower if sid in items]
+        nums = [strength(i) for i in ids]
+        if ids and all(n is not None for n in nums):
+            ids = [i for _n, _k, i in sorted(zip(nums, range(len(ids)), ids), key=lambda t: (-t[0], t[1]))]
+        if ids:
+            subs[main_id] = [int(i) for i in ids]
     wanted = {int(i) for i in items}
     houses = {}
     for key, rows in listings.items():
         snap = market_snapshot([r for r in rows if r[1] in wanted])
         houses[key] = {str(i): [int(p), n] for i, (p, n) in snap.items()}
-    save_json(SITE_DIR / "raid.json", {"updated": updated, "hours": hours, "items": items, "specs": specs, "houses": houses})
-    print(f"Raid consumables: {len(items)} of {len(src['items'])} items known from the game ({fetched} looked up), "
+    save_json(SITE_DIR / "raid.json", {"updated": updated, "hours": hours, "items": items, "specs": specs, "subs": subs,
+                                       "houses": houses})
+    print(f"Raid consumables: {len(items)} of {len(want_items)} items (with lower ranks) known from the game ({fetched} looked up), "
           f"{len(specs)} specs, priced at {len(houses)} houses.")
 
 
@@ -3517,7 +3556,7 @@ def main():
     except Exception as err:  # the dungeon table is an extra
         print(f"WARNING: dungeons skipped: {err}", file=sys.stderr)
     try:
-        build_raid(token, region, listings, data["updated"])
+        build_raid(token, region, listings, data["updated"], data.get("names"))
     except Exception as err:  # raid consumables are an extra
         print(f"WARNING: raid consumables skipped: {err}", file=sys.stderr)
     try:

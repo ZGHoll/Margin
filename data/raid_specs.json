@@ -1,5 +1,5 @@
 {
- "_about": "Raid consumables by class and spec (12/11/2026, from Forever role guides; Zach checks the lists). Each item: [id] counts from the game's own duration (hours / how long it lasts), [id, n] a fixed count (potions, runes), [id, null, weapons] a weapon oil or stone on that many weapons. Names are checked against the game's every run; effects and durations come from the game (Blizzard's item data), never typed here.",
+ "_about": "Raid consumables by class and spec (12/11/2026, from Forever role guides; Zach checks the lists). Each item: [id] counts from the game's own duration (hours / how long it lasts), [id, n] a fixed count (potions, runes), [id, null, weapons] a weapon oil or stone on that many weapons. Names are checked against the game's every run; effects and durations come from the game (Blizzard's item data), never typed here. subs: lower ranks of an item (by name, found in the game's items; any Forever doesn't have are left out), shown most effective first: the update orders them by the number in the game's own effect text when every one has one.",
  "hours": 4,
  "items": {
   "13510": [
@@ -879,5 +879,89 @@
     ]
    ]
   }
- ]
+ ],
+ "subs": {
+  "Brilliant Wizard Oil": [
+   "Wizard Oil",
+   "Lesser Wizard Oil",
+   "Minor Wizard Oil"
+  ],
+  "Brilliant Mana Oil": [
+   "Lesser Mana Oil",
+   "Minor Mana Oil"
+  ],
+  "Major Mana Potion": [
+   "Superior Mana Potion",
+   "Greater Mana Potion",
+   "Mana Potion",
+   "Lesser Mana Potion",
+   "Minor Mana Potion"
+  ],
+  "Elemental Sharpening Stone": [
+   "Dense Sharpening Stone",
+   "Solid Sharpening Stone",
+   "Heavy Sharpening Stone",
+   "Coarse Sharpening Stone",
+   "Rough Sharpening Stone"
+  ],
+  "Greater Arcane Elixir": [
+   "Arcane Elixir",
+   "Lesser Arcane Elixir"
+  ],
+  "Elixir of the Mongoose": [
+   "Elixir of Greater Agility",
+   "Elixir of Agility",
+   "Elixir of Lesser Agility",
+   "Elixir of Minor Agility"
+  ],
+  "Elixir of the Grizzly": [
+   "Elixir of Greater Strength",
+   "Elixir of Strength"
+  ],
+  "Greater Mageblood Elixir": [
+   "Mageblood Elixir",
+   "Lesser Mageblood Elixir"
+  ],
+  "Greater Cleric's Elixir": [
+   "Cleric's Elixir",
+   "Lesser Cleric's Elixir"
+  ],
+  "Elixir of the Owl": [
+   "Elixir of Greater Intellect",
+   "Elixir of Intellect",
+   "Elixir of Wisdom",
+   "Elixir of Lesser Intellect"
+  ],
+  "Mighty Rage Potion": [
+   "Great Rage Potion",
+   "Rage Potion"
+  ],
+  "Greater Stoneshield Potion": [
+   "Lesser Stoneshield Potion"
+  ],
+  "Elixir of the Phalanx": [
+   "Elixir of Greater Defense",
+   "Elixir of Defense",
+   "Elixir of Minor Defense"
+  ],
+  "Greater Fire Protection Potion": [
+   "Fire Protection Potion"
+  ],
+  "Major Frenzy Potion": [
+   "Superior Frenzy Potion",
+   "Greater Frenzy Potion",
+   "Frenzy Potion",
+   "Lesser Frenzy Potion"
+  ],
+  "Major Spellblasting Potion": [
+   "Superior Spellblasting Potion",
+   "Greater Spellblasting Potion",
+   "Spellblasting Potion"
+  ],
+  "Major Mender's Potion": [
+   "Superior Mender's Potion",
+   "Greater Mender's Potion",
+   "Mender's Potion"
+  ]
+ }
 }
