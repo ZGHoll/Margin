@@ -33,5 +33,17 @@ r = m.raidLines(rj2, spec, "1:113", 4, none);
 const rune = r.rows.find(x => x.id === "3");
 check("soulbound: marked, no price", rune.bound === true && rune.unit === null, rune);
 check("soulbound: left out of the estimate, not 'missing'", Math.abs(r.total - (2 * 40 + 8 * 3 + 16 * 5)) < 1e-9 && r.missing === 0, [r.total, r.missing]);
+// lower ranks: one used instead keeps the spec item's place and count rule, and the spec item can come back
+const rj3 = JSON.parse(JSON.stringify(rj));
+rj3.items["6"] = ["Lesser Elixir", 2, "Str 15", 20, "elixir", 0]; rj3.houses["1:113"]["6"] = [10000, 4];
+rj3.items["7"] = ["Minor Elixir", 1, "Str 4", 30, "elixir", 0];
+rj3.subs = { "2": [6, 7] };
+r = m.raidLines(rj3, spec, "1:113", 4, { off: {}, gone: {}, n: {}, add: [], sw: {} });
+let el2 = r.rows.find(x => x.id === "2");
+check("ranks offered: the lower ones, most effective first", JSON.stringify(el2.others) === JSON.stringify(["6", "7"]), el2.others);
+r = m.raidLines(rj3, spec, "1:113", 4, { off: {}, gone: {}, n: {}, add: [], sw: { "2": "6" } });
+const used = r.rows[1];
+check("used instead: same place, its own duration (20 min -> 12), its price", used.id === "6" && used.orig === "2" && used.count === 12 && used.unit === 1, used);
+check("the spec's item is offered back first", JSON.stringify(used.others) === JSON.stringify(["2", "7"]), used.others);
 console.log(fails ? `test_raid: ${fails} failed` : "test_raid: all passed");
 process.exit(fails ? 1 : 0);

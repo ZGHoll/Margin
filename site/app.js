@@ -1722,11 +1722,13 @@
   // update) has each item's effect and how long it lasts from the game's own data; the count is the raid length /
   // how long it lasts (x weapons for oils and stones), or for potions and runes a typical night's number scaled to
   // the length. Your changes (unticked, removed, added items, counts) are kept per spec in this browser.
-  var raidPromise = null, raidJson = null;
+  var raidPromise = null, raidJson = null, raidOpen = {};   // raidOpen: which items' rank lists are open
   var raidPrefs = loadObj("forever-raid2");
   function raidCustom(specKey) {
     var c = raidPrefs.c || (raidPrefs.c = {});
-    return c[specKey] || (c[specKey] = { off: {}, gone: {}, n: {}, add: [] });
+    var x = c[specKey] || (c[specKey] = { off: {}, gone: {}, n: {}, add: [] });
+    x.sw = x.sw || {};   // lower ranks used instead: { spec item: the one used }
+    return x;
   }
   // Pure: the rows for one spec. rj: raid.json; key: "ruleset:house"; hours: raid length; cust: the spec's changes;
   // fallback(id): a price in gold from elsewhere (the site's prices) for an item raid.json has no price for.
@@ -1735,7 +1737,10 @@
     var rows = [], seen = {};
     function line(id, fixed, weapons, added) {
       id = String(id);
-      if (seen[id] || (cust.gone && cust.gone[id])) return;
+      if (cust.gone && cust.gone[id]) return;
+      var orig = id;
+      if (!added && cust.sw && cust.sw[id]) id = String(cust.sw[id]);   // a lower rank used instead
+      if (seen[id]) return;
       seen[id] = true;
       var it = rj.items[id] || [null, 1, "", null, "other", 0];
       var bound = it[5] === 1;   // soulbound when picked up (Demonic Rune): farmed, never on the auction house
@@ -1748,7 +1753,9 @@
       var unit = bound ? null : (p && p[0] > 0 ? p[0] / 10000 : (fallback ? fallback(id) : null));
       rows.push({ id: id, name: it[0], quality: it[1], effect: it[2], mins: it[3], kind: it[4], count: count,
         unit: unit, total: unit === null ? null : unit * count, on: !(cust.off && cust.off[id]), added: !!added, bound: bound,
-        listings: p ? p[1] : 0, weapons: weapons || 1 });
+        listings: p ? p[1] : 0, weapons: weapons || 1, orig: orig,
+        // the other ranks to pick from: the spec's own item first if a lower one is in use, then its lower ranks
+        others: [orig].concat((rj.subs && rj.subs[orig]) || []).map(String).filter(function (x) { return x !== id && rj.items[x]; }) });
     }
     spec.items.forEach(function (e) { line(e[0], e[1], e[2], false); });
     (cust.add || []).forEach(function (id) { line(id, 0, 1, true); });
@@ -1885,6 +1892,13 @@
       nm.appendChild(tipName(name, r.id, "rname q" + Math.max(0, Math.min(5, r.quality || 1))));
       var sub = [String(r.effect || "").replace(/\.$/, ""), r.mins ? (r.mins >= 60 ? (r.mins / 60) + (r.mins === 60 ? " hour" : " hours") : r.mins + " min") + (r.weapons > 1 ? ", both weapons" : "") : ""].filter(Boolean).join(" · ");
       if (sub) nm.appendChild(el("div", sub, "rc-eff"));
+      if (r.orig !== r.id) nm.appendChild(el("div", "Instead of " + ((rj.items[r.orig] || [])[0] || "the usual one"), "rc-inst"));
+      if (r.others.length) {
+        var lk = button((raidOpen[r.orig] ? "Hide ranks" : (r.orig !== r.id ? "Other ranks" : "Lower ranks")) + " (" + r.others.length + ")",
+          "rc-ranks" + (raidOpen[r.orig] ? " on" : ""), function () { raidOpen[r.orig] = !raidOpen[r.orig]; renderCons(s); });
+        lk.setAttribute("aria-expanded", raidOpen[r.orig] ? "true" : "false");
+        nm.appendChild(lk);
+      }
       row.appendChild(withIcon(Number(r.id), r.quality || 1, nm, name));
       var q = el("input", null, "qty rc-qty");
       q.type = "number"; q.min = "1"; q.step = "1"; q.value = String(r.count);
@@ -1902,11 +1916,35 @@
       row.appendChild(pr);
       row.appendChild(button("×", "rc-x", function () {
         if (r.added) cust.add = cust.add.filter(function (x) { return String(x) !== r.id; });
-        else cust.gone[r.id] = 1;
+        else { cust.gone[r.orig] = 1; delete cust.sw[r.orig]; }
         delete cust.off[r.id]; delete cust.n[r.id];
         redraw();
       }, "Remove " + name));
       listBox.appendChild(row);
+      if (r.others.length && raidOpen[r.orig]) {
+        var subBox = el("div", null, "rc-subs");
+        r.others.forEach(function (sid) {
+          var it = rj.items[sid];
+          var sr = el("div", null, "rc-sub");
+          var snm = el("div");
+          snm.appendChild(tipName(it[0], sid, "rname q" + Math.max(0, Math.min(5, it[1] || 1))));
+          var sdur = it[3] ? (it[3] >= 60 ? (it[3] / 60) + (it[3] === 60 ? " hour" : " hours") : it[3] + " min") : "";
+          var ssub = [String(it[2] || "").replace(/\.$/, ""), sdur].filter(Boolean).join(" \u00b7 ");
+          if (ssub) snm.appendChild(el("div", ssub, "rc-eff"));
+          sr.appendChild(withIcon(Number(sid), it[1] || 1, snm, it[0]));
+          var sp = (rj.houses && rj.houses[key] && rj.houses[key][sid]);
+          var sf = sp && sp[0] > 0 ? sp[0] / 10000 : (function () { var f = priceFor(data, s.house, sid, s.buyBasis, false); return f ? f.price : null; })();
+          sr.appendChild(el("div", it[5] === 1 ? "farmed" : sf === null ? "none listed" : formatGold(sf) + " each", "rc-unit"));
+          sr.appendChild(button(sid === r.orig ? "Back to this" : "Use instead", "rc-use", function () {
+            if (sid === r.orig) delete cust.sw[r.orig]; else cust.sw[r.orig] = sid;
+            delete cust.n[r.id]; delete cust.n[sid];
+            raidOpen[r.orig] = false;
+            redraw();
+          }, (sid === r.orig ? "Go back to " : "Use ") + it[0] + (sid === r.orig ? "" : " instead")));
+          subBox.appendChild(sr);
+        });
+        listBox.appendChild(subBox);
+      }
     });
     // Add any item that isn't listed: type part of its name, pick it from the suggestions (icon, name, price each
     // here), or press Enter for the top one. Our own list, not the browser's: phones (iPhone) barely show those.
