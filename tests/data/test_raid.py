@@ -39,13 +39,18 @@ u.RAID_FILE, u.RAID_CACHE, u.SITE_DIR = tmp / "specs.json", tmp / "cache.json", 
 u.DELAY = 0
 u.save_json(u.RAID_FILE, {"hours": 4, "items": {"1": ["Flask A", "flask"], "2": ["Elixir B", "elixir"], "3": ["Potion C", "potion"],
                                                "4": ["Gone D", "elixir"]},
+                          "subs": {"Elixir B": ["Lesser B", "Minor B", "Not On Forever", "Greater B"]},
                           "specs": [{"class": "Warrior", "spec": "Fury", "role": "Strength melee", "items": [[1], [2], [3, 6], [4]]}]})
 GAME = {"1": {"name": "Flask A", "quality": {"type": "COMMON"}, "preview_item": {"spells": [{"description": "Increases health by 1200 for 2 hours."}]}},
         "2": {"name": "Elixir B (renamed)", "quality": {"type": "UNCOMMON"}, "preview_item": {"spells": [{"description": "Increases Strength by 25. Lasts for 20 min."}]}},
         "3": {"name": "Potion C", "preview_item": {"binding": {"type": "ON_ACQUIRE"}, "spells": [{"description": "Restores 1350 to 2250 mana. (2 Min Cooldown)"}]}}}
+GAME.update({"21": {"name": "Lesser B", "preview_item": {"spells": [{"description": "Increases Strength by 15. Lasts for 20 min."}]}},
+             "22": {"name": "Minor B", "preview_item": {"spells": [{"description": "Increases Strength by 4. Lasts for 20 min."}]}},
+             "23": {"name": "Greater B", "preview_item": {"spells": [{"description": "Increases Strength by 20. Lasts for 30 min."}]}}})
 u.api_get = lambda path, *a: GAME.get(path.rsplit("/", 1)[1])
+u.load_game_items = lambda: ({}, 0)
 rows = [(0, 1, 1, 400000, ""), (0, 1, 1, 420000, ""), (0, 2, 5, 15000, ""), (0, 3, 20, 60000, "")]
-u.build_raid("t", "us", {"1:113": rows}, "x")
+u.build_raid("t", "us", {"1:113": rows}, "x", {"21": "Lesser B", "22": "Minor B", "23": "Greater B"})
 out = u.load_json(tmp / "raid.json")
 sp = out["specs"][0]["items"]
 check("rows: from the duration (0) or a fixed count for the night", sp == [[1, 0, 1], [2, 0, 1], [3, 6, 1]], sp)
@@ -53,6 +58,9 @@ check("durations carried for the site to count with", out["items"]["1"][3] == 12
 check("the game's name wins over the file's", out["items"]["2"][0] == "Elixir B (renamed)", out["items"]["2"])
 check("an item the game doesn't have is left out", "4" not in out["items"])
 check("effect from the game", out["items"]["1"][2].startswith("Increases health by 1200"), out["items"]["1"][2])
+check("lower ranks: found by name, most effective first (by the game's own numbers), unknown names left out",
+      out["subs"].get("2") == [23, 21, 22], out.get("subs"))
+check("lower ranks get their own effect and duration", out["items"]["21"][3] == 20 and "15" in out["items"]["21"][2], out["items"].get("21"))
 check("soulbound when picked up is marked (farmed, not bought)", out["items"]["3"][5] == 1 and out["items"]["1"][5] == 0, out["items"]["3"])
 check("prices: market price each at the house", out["houses"]["1:113"]["2"][0] == 3000 and out["houses"]["1:113"]["1"][1] == 2, out["houses"])
 print("raid tests: " + ("all passed" if not fails else f"{fails} failed"))
