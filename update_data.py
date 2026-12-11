@@ -2338,7 +2338,7 @@ def build_crates(listings, all_recipes, gather, vendor, updated):
 
 def build_dungeons(listings, config, updated):
     """Values an average full clear of each dungeon at every house: tradeable drops at the auction house's
-    median listing price after the cut (half price when fewer than 3 are listed), soulbound and gray items
+    market price (cheapest 20%, market_snapshot) after the cut (15% at Blackwater) (half price when fewer than 3 are listed), soulbound and gray items
     at vendor price (in-game price from Margin Tools scans when known), plus looted gold."""
     src = load_json(ROOT / "dungeons" / "dungeon_loot.json", None)
     if not src:
