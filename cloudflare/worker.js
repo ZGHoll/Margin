@@ -218,6 +218,52 @@ async function handleError(request, env) {
   return reply(request, 200, { ok: true });
 }
 
+// "Is your consumable missing?" (the site's Raid consumables page, 12/11/2026): an item name, the spec it's for and
+// an optional note. Same text twice is one entry with a count. Kept 90 days; the hourly update reads them
+// (GET /suggestions) and tells Discord once, so Suln can check each before it's added.
+const SUGGEST_MAX_BYTES = 1024, SUGGESTS_PER_DAY = 5;
+async function handleSuggest(request, env) {
+  const origin = request.headers.get("Origin") || "";
+  if (!ALLOWED_ORIGINS.concat(extraOrigins).includes(origin)) return reply(request, 403, { ok: false });
+  const text = (await request.text()).slice(0, SUGGEST_MAX_BYTES + 1);
+  if (text.length > SUGGEST_MAX_BYTES) return reply(request, 413, { ok: false });
+  let e;
+  try { e = JSON.parse(text); } catch (err) { return reply(request, 400, { ok: false }); }
+  if (e.hp) return reply(request, 200, { ok: true });   // the hidden field only a bot fills in
+  const clip = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f`]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
+  const sug = { item: clip(e.item, 60), spec: clip(e.spec, 40), note: clip(e.note, 200) };
+  if (sug.item.length < 2) return reply(request, 400, { ok: false, error: "Which item?" });
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const who = (await sha256(ip + "|" + (env.PULL_KEY || ""))).slice(0, 16);
+  const rl = "srl:" + who + ":" + new Date().toISOString().slice(0, 10);
+  const sent = parseInt((await env.SCANS.get(rl)) || "0", 10);
+  if (sent >= SUGGESTS_PER_DAY) return reply(request, 429, { ok: false, error: "That's plenty for today, thank you." });
+  await env.SCANS.put(rl, String(sent + 1), { expirationTtl: 2 * 86400 });
+  const sig = (await sha256((sug.item + "|" + sug.spec).toLowerCase())).slice(0, 16);
+  const key = "sug:" + sig;
+  const now = Math.floor(Date.now() / 1000);
+  let old = null;
+  try { old = JSON.parse((await env.SCANS.get(key)) || "null"); } catch (err) { old = null; }
+  const rec = old ? { ...old, last: now, count: (old.count || 1) + 1, note: old.note || sug.note } : { ...sug, sig, first: now, last: now, count: 1 };
+  await env.SCANS.put(key, JSON.stringify(rec), { expirationTtl: 90 * 86400 });
+  return reply(request, 200, { ok: true });
+}
+
+async function handleSuggestions(request, env) {
+  const auth = request.headers.get("Authorization") || "";
+  if (!env.PULL_KEY || auth !== "Bearer " + env.PULL_KEY) return reply(request, 401, { ok: false, error: "Not allowed." });
+  const out = [];
+  let cursor;
+  do {
+    const page = await env.SCANS.list({ prefix: "sug:", cursor });
+    for (const k of page.keys) {
+      try { const v = JSON.parse((await env.SCANS.get(k.name)) || "null"); if (v) out.push(v); } catch (err) { /* skip */ }
+    }
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor && out.length < 500);
+  return reply(request, 200, { ok: true, suggestions: out });
+}
+
 async function handleErrors(request, env) {
   const auth = request.headers.get("Authorization") || "";
   if (!env.PULL_KEY || auth !== "Bearer " + env.PULL_KEY) return reply(request, 401, { ok: false, error: "Not allowed." });
@@ -273,6 +319,8 @@ export default {
       if (url.pathname === "/pull" && request.method === "GET") return await handlePull(request, env);
       if (url.pathname === "/error" && request.method === "POST") return await handleError(request, env);
       if (url.pathname === "/errors" && request.method === "GET") return await handleErrors(request, env);
+      if (url.pathname === "/suggest" && request.method === "POST") return await handleSuggest(request, env);
+      if (url.pathname === "/suggestions" && request.method === "GET") return await handleSuggestions(request, env);
       if (url.pathname === "/health") return reply(request, 200, { ok: true, service: "margin-uploads" });
       return reply(request, 404, { ok: false, error: "Not found." });
     } catch (err) {

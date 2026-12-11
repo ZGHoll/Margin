@@ -3249,6 +3249,51 @@ def check_site_errors(config):
     save_json(seen_file, seen)
 
 
+def check_raid_suggestions(config):
+    """"Is your consumable missing?" suggestions from the site's Raid consumables page: tells the alerts channel on
+    Discord about each new one once, so Suln can check it before it's added to data/raid_specs.json. Never stops
+    the update."""
+    url = str((config.get("uploads") or {}).get("url") or "").rstrip("/")
+    key = os.environ.get("MARGIN_PULL_KEY", "").strip()
+    hook = os.environ.get("DISCORD_ALERT_WEBHOOK_URL", "").strip()
+    if not (url and key and hook):
+        return
+    try:
+        request = urllib.request.Request(f"{url}/suggestions", headers={"Authorization": f"Bearer {key}", "User-Agent": "margin-update"})
+        with urllib.request.urlopen(request, timeout=30) as response:
+            sugs = json.load(response).get("suggestions") or []
+    except Exception as err:
+        print(f"WARNING: could not read consumable suggestions: {err}", file=sys.stderr)
+        return
+    seen_file = CACHE_DIR / "raid_suggestions_seen.json"
+    seen = load_json(seen_file, {}) or {}
+    news = [x for x in sorted(sugs, key=lambda x: x.get("first") or 0) if str(x.get("sig") or "") and str(x["sig"]) not in seen][:10]
+    print(f"Consumable suggestions: {len(sugs)} in the last 90 days, {len(news)} new.")
+    if not news:
+        return
+    lines = []
+    for x in news:
+        clean = lambda v, n: str(v or "").replace("`", "'").replace("\n", " ")[:n]
+        line = f"- `{clean(x.get('item'), 60)}`" + (f" for {clean(x.get('spec'), 40)}" if x.get("spec") else "")
+        if x.get("note"):
+            line += f": `{clean(x.get('note'), 200)}`"
+        if int(x.get("count") or 1) > 1:
+            line += f" ({x.get('count')} people)"
+        lines.append(line)
+    # allowed_mentions: the text comes from visitors, so it must never ping @everyone or anyone
+    body = json.dumps({"username": "Margin alerts", "allowed_mentions": {"parse": []},
+                       "content": ("Missing raid consumables suggested on margintools.app (check, then ask Claude to add them):\n"
+                                   + "\n".join(lines))[:1900]}).encode()
+    try:
+        urllib.request.urlopen(urllib.request.Request(hook, data=body, headers={"Content-Type": "application/json", "User-Agent": "margin-wow"}), timeout=30)
+    except Exception as err:
+        print(f"WARNING: could not post consumable suggestions to Discord: {err}", file=sys.stderr)
+        return
+    for x in news:
+        seen[str(x["sig"])] = int(x.get("first") or 0)
+    save_json(seen_file, seen)
+
+
 def error_place(e, repo="ZGHoll/Margin"):
     """Where a site error happened, as "app.js:812:14", taken from the stack when the browser gave no line, with a
     link to that line in the site version that reported it."""
@@ -3593,6 +3638,10 @@ def main():
         check_site_errors(config)
     except Exception as err:  # error reports are an extra
         print(f"WARNING: site error check skipped: {err}", file=sys.stderr)
+    try:
+        check_raid_suggestions(config)
+    except Exception as err:  # suggestions are an extra
+        print(f"WARNING: consumable suggestions skipped: {err}", file=sys.stderr)
     summary = ", ".join(f"{p['name']} {len(p['recipes'])}" for p in profession_data)
     realm = ", ".join(f"{ruleset_names[rid]} {len(results[rid][1])}" for rid in results)
     print(f"Done: {summary} recipes. Auction houses with data: {realm}. Wrote site/data.json")
