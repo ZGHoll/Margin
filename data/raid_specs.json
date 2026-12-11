@@ -1,5 +1,5 @@
 {
- "_about": "Raid consumables by class and spec (12/11/2026, from Forever role guides; Zach checks the lists). Each item: [id] counts from the game's own duration (hours / how long it lasts), [id, n] a fixed count (potions, runes), [id, null, weapons] a weapon oil or stone on that many weapons. Names are checked against the game's every run; effects and durations come from the game (Blizzard's item data), never typed here. subs: lower ranks of an item (by name, found in the game's items; any Forever doesn't have are left out), shown most effective first: the update orders them by the number in the game's own effect text when every one has one.",
+ "_about": "Raid consumables by class and spec (12/11/2026, from Forever role guides; Zach checks the lists). Each item: [id] counts from the game's own duration (hours / how long it lasts), [id, n] a fixed count (potions, runes), [id, null, weapons] a weapon oil or stone on that many weapons. Names are checked against the game's every run; effects and durations come from the game (Blizzard's item data), never typed here. subs: lower ranks of an item (by name, found in the game's items; any Forever doesn't have are left out), shown most effective first: the update orders them by the number in the game's own effect text when every one has one. Cross-checked 12/11/2026 against Forever guides (conquestcapped raid consumables, rankedboost, icy-veins Forever spec pages): Fire Mage has no strong Fire elixir (Fire Power is +10), so GAE and the Owl; one crit elixir counts, so Strength melee adds a plain Agility elixir and Rogues a Strength one; Hunters add Elixir of Cunning; Feral is the Strength row.",
  "hours": 4,
  "items": {
   "13510": [
@@ -142,9 +142,21 @@
    "Dark Rune",
    "rune"
   ],
-  "6373": [
-   "Elixir of Fire Power",
+  "9187": [
+   "Elixir of Greater Agility",
    "elixir"
+  ],
+  "9206": [
+   "Elixir of Greater Strength",
+   "elixir"
+  ],
+  "250328": [
+   "Elixir of Cunning",
+   "elixir"
+  ],
+  "12404": [
+   "Dense Sharpening Stone",
+   "weapon"
   ]
  },
  "specs": [
@@ -158,6 +170,9 @@
     ],
     [
      250351
+    ],
+    [
+     9187
     ],
     [
      246948
@@ -190,6 +205,9 @@
     ],
     [
      250351
+    ],
+    [
+     9187
     ],
     [
      246948
@@ -233,6 +251,11 @@
      250068
     ],
     [
+     12404,
+     null,
+     1
+    ],
+    [
      13455,
      4
     ],
@@ -256,6 +279,9 @@
     ],
     [
      13452
+    ],
+    [
+     9206
     ],
     [
      246948
@@ -288,6 +314,9 @@
     ],
     [
      13452
+    ],
+    [
+     250328
     ],
     [
      250072
@@ -348,9 +377,6 @@
     ],
     [
      13454
-    ],
-    [
-     6373
     ],
     [
      250337
@@ -575,19 +601,22 @@
   {
    "class": "Druid",
    "spec": "Feral",
-   "role": "Agility melee",
+   "role": "Strength melee",
    "items": [
     [
      13510
     ],
     [
-     13452
+     250351
+    ],
+    [
+     9187
     ],
     [
      246948
     ],
     [
-     250072
+     20452
     ],
     [
      250943,
@@ -715,6 +744,9 @@
      250351
     ],
     [
+     9187
+    ],
+    [
      246948
     ],
     [
@@ -831,7 +863,15 @@
      13453
     ],
     [
+     13454
+    ],
+    [
      250068
+    ],
+    [
+     12404,
+     null,
+     1
     ],
     [
      13455,
@@ -857,6 +897,9 @@
     ],
     [
      250351
+    ],
+    [
+     9187
     ],
     [
      246948
