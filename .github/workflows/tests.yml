@@ -20,8 +20,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Lua and Pillow
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq lua5.3 && python3 -m pip install -q pillow
+      - name: Install Lua, Pillow and numpy
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lua5.3 && python3 -m pip install -q pillow numpy
 
       - name: Addon tests
         run: sh tests/addon/run.sh
