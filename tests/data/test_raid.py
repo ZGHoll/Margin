@@ -42,7 +42,7 @@ u.save_json(u.RAID_FILE, {"hours": 4, "items": {"1": ["Flask A", "flask"], "2": 
                           "specs": [{"class": "Warrior", "spec": "Fury", "role": "Strength melee", "items": [[1], [2], [3, 6], [4]]}]})
 GAME = {"1": {"name": "Flask A", "quality": {"type": "COMMON"}, "preview_item": {"spells": [{"description": "Increases health by 1200 for 2 hours."}]}},
         "2": {"name": "Elixir B (renamed)", "quality": {"type": "UNCOMMON"}, "preview_item": {"spells": [{"description": "Increases Strength by 25. Lasts for 20 min."}]}},
-        "3": {"name": "Potion C", "preview_item": {"spells": [{"description": "Restores 1350 to 2250 mana. (2 Min Cooldown)"}]}}}
+        "3": {"name": "Potion C", "preview_item": {"binding": {"type": "ON_ACQUIRE"}, "spells": [{"description": "Restores 1350 to 2250 mana. (2 Min Cooldown)"}]}}}
 u.api_get = lambda path, *a: GAME.get(path.rsplit("/", 1)[1])
 rows = [(0, 1, 1, 400000, ""), (0, 1, 1, 420000, ""), (0, 2, 5, 15000, ""), (0, 3, 20, 60000, "")]
 u.build_raid("t", "us", {"1:113": rows}, "x")
@@ -53,6 +53,7 @@ check("durations carried for the site to count with", out["items"]["1"][3] == 12
 check("the game's name wins over the file's", out["items"]["2"][0] == "Elixir B (renamed)", out["items"]["2"])
 check("an item the game doesn't have is left out", "4" not in out["items"])
 check("effect from the game", out["items"]["1"][2].startswith("Increases health by 1200"), out["items"]["1"][2])
+check("soulbound when picked up is marked (farmed, not bought)", out["items"]["3"][5] == 1 and out["items"]["1"][5] == 0, out["items"]["3"])
 check("prices: market price each at the house", out["houses"]["1:113"]["2"][0] == 3000 and out["houses"]["1:113"]["1"][1] == 2, out["houses"])
 print("raid tests: " + ("all passed" if not fails else f"{fails} failed"))
 sys.exit(1 if fails else 0)

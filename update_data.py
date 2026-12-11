@@ -2455,7 +2455,7 @@ def raid_count(entry, minutes, hours):
 def build_raid(token, region, listings, updated, limit=40):
     """Raid consumables by class and spec (data/raid_specs.json) with what each lasts and does, from the game's own
     item data (Blizzard's Forever items: never typed in), and the market price of each at every house.
-    Writes site/raid.json: {"hours", "items": {id: [name, quality, effect, minutes, kind]}, "specs": [{class, spec,
+    Writes site/raid.json: {"hours", "items": {id: [name, quality, effect, minutes, kind, soulbound]}, "specs": [{class, spec,
     role, items: [[id, fixed count for "hours" or 0, weapons]]}], "houses": {"ruleset:house": {id: [copper, listings]}}}.
     The site counts each item for the raid length picked (raid_count does the same here, for tests)."""
     src = load_json(RAID_FILE, None)
@@ -2468,7 +2468,7 @@ def build_raid(token, region, listings, updated, limit=40):
     fetched = 0
     for iid, (want, _kind) in src["items"].items():
         c = cache.get(iid)
-        if c and now - c.get("at", 0) < 7 * 86400:
+        if c and now - c.get("at", 0) < 7 * 86400 and ("bop" in c or c.get("missing")):
             continue
         if fetched >= limit:
             break
@@ -2481,7 +2481,8 @@ def build_raid(token, region, listings, updated, limit=40):
         prev = data.get("preview_item") or {}
         texts = [text_of(sp.get("description")) for sp in (prev.get("spells") or []) if isinstance(sp, dict)]
         text = " ".join(t for t in texts if t)
-        cache[iid] = {"name": text_of(data.get("name")) or "", "at": now, "text": text,
+        bind = ((data.get("preview_item") or {}).get("binding") or {}).get("type") or ""
+        cache[iid] = {"name": text_of(data.get("name")) or "", "at": now, "text": text, "bop": bind == "ON_ACQUIRE",
                       "quality": QUALITY_CODES.get(((data.get("quality") or {}).get("type") or "").upper(), 1)}
     save_json(RAID_CACHE, cache)
     items = {}
@@ -2492,7 +2493,10 @@ def build_raid(token, region, listings, updated, limit=40):
         if c["name"] != want:
             print(f"WARNING: raid item {iid} is {c['name']!r} in the game, not {want!r}: shown by the game's name.")
         mins = raid_minutes(c.get("text"))
-        items[iid] = [c["name"], c.get("quality", 1), raid_effect(c.get("text")), round(mins, 1) if mins else None, kind]
+        # [name, quality, effect, minutes, kind, can't be traded]: soulbound when picked up (Demonic Rune) is farmed,
+        # never bought, so the site leaves it out of the estimate and the shopping list
+        items[iid] = [c["name"], c.get("quality", 1), raid_effect(c.get("text")), round(mins, 1) if mins else None, kind,
+                      1 if c.get("bop") else 0]
     specs = []
     for sp in src["specs"]:
         rows = []
