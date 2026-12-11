@@ -45,7 +45,8 @@ r = m.raidLines(rj3, spec, "1:113", 4, { off: {}, gone: {}, n: {}, add: [], sw: 
 const used = r.rows[1];
 check("used instead: same place, its own duration (20 min -> 12), its price", used.id === "6" && used.orig === "2" && used.count === 12 && used.unit === 1, used);
 check("the spec's item is offered back first", JSON.stringify(used.others) === JSON.stringify(["2", "7"]), used.others);
-check("durations read well", m.raidLasts(0.3) === "18 sec" && m.raidLasts(0.5) === "30 sec" && m.raidLasts(30) === "30 min" &&
-  m.raidLasts(60) === "1 hour" && m.raidLasts(120) === "2 hours" && m.raidLasts(90) === "1.5 hours", [m.raidLasts(0.3), m.raidLasts(90)]);
+const nb = (x) => x.replace(/\u00a0/g, " ");
+check("durations read well", nb(m.raidLasts(1 / 3)) === "20 sec" && nb(m.raidLasts(0.5)) === "30 sec" && nb(m.raidLasts(30)) === "30 min" &&
+  nb(m.raidLasts(60)) === "1 hour" && nb(m.raidLasts(120)) === "2 hours" && nb(m.raidLasts(90)) === "1.5 hours", [m.raidLasts(0.3), m.raidLasts(90)]);
 console.log(fails ? `test_raid: ${fails} failed` : "test_raid: all passed");
 process.exit(fails ? 1 : 0);

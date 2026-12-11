@@ -1772,12 +1772,12 @@
   // After a missing-item suggestion is sent: the page dims, a mana potion fills, a sparkle, and the thanks below it.
   // Our own drawing (not the game's icon). Click, Esc or 4 seconds closes it; no motion with Reduce motion on.
   // How long a buff lasts, from minutes: "20 sec", "30 min", "1 hour", "2 hours", "1.5 hours"
-  function raidLasts(m) {
+  function raidLasts(m) {   // (a no-break space keeps "30 min" together when the line wraps)
     if (!(m > 0)) return "";
-    if (m < 1) return Math.round(m * 60) + " sec";
-    if (m < 60) return (Math.round(m * 10) / 10) + " min";
+    if (m < 1) return Math.round(m * 60) + "\u00a0sec";
+    if (m < 60) return (Math.round(m * 10) / 10) + "\u00a0min";
     var h = Math.round(m / 6) / 10;
-    return h + (h === 1 ? " hour" : " hours");
+    return h + (h === 1 ? "\u00a0hour" : "\u00a0hours");
   }
   function raidThanks(text) {
     var old = document.querySelector(".rc-thx");
@@ -2009,7 +2009,7 @@
     var bar = el("div", null, "rc-bar");
     var addWrap = el("div", null, "rc-addwrap");
     var addIn = el("input", null, "rc-add");
-    addIn.type = "search"; addIn.placeholder = "Add a consumable that isn't listed";
+    addIn.type = "search"; addIn.placeholder = "Add a consumable";
     addIn.autocomplete = "off";
     addIn.setAttribute("aria-label", "Add a consumable by name");
     addIn.setAttribute("aria-autocomplete", "list");
@@ -2140,7 +2140,7 @@
       };
       fillSpecs();
       clsSel.addEventListener("change", fillSpecs);
-      var noteIn = el("input"); noteIn.type = "text"; noteIn.maxLength = 200; noteIn.placeholder = "Optional: what it's for, how many a night";
+      var noteIn = el("input"); noteIn.type = "text"; noteIn.maxLength = 200; noteIn.placeholder = "Optional: how many a night";
       var hp = el("input"); hp.type = "text"; hp.name = "website"; hp.tabIndex = -1; hp.autocomplete = "off"; hp.className = "rc-hp"; hp.setAttribute("aria-hidden", "true");
       var row1 = el("div", null, "rc-mrow");
       row1.appendChild(field("Item", itemIn));
