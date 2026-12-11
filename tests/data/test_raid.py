@@ -63,5 +63,24 @@ check("lower ranks: found by name, most effective first (by the game's own numbe
 check("lower ranks get their own effect and duration", out["items"]["21"][3] == 20 and "15" in out["items"]["21"][2], out["items"].get("21"))
 check("soulbound when picked up is marked (farmed, not bought)", out["items"]["3"][5] == 1 and out["items"]["1"][5] == 0, out["items"]["3"])
 check("prices: market price each at the house", out["houses"]["1:113"]["2"][0] == 3000 and out["houses"]["1:113"]["1"][1] == 2, out["houses"])
+# suggestions: new ones go to Discord once, with text that can't ping anyone or break out of its code span
+import io, json as _json, os as _os
+posts = []
+class _R(io.BytesIO):
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+def fake_open(req, timeout=0):
+    if getattr(req, "data", None):
+        posts.append(_json.loads(req.data.decode()))
+        return _R(b"{}")
+    return _R(_json.dumps({"suggestions": [{"sig": "a1", "item": "Juju `Power`", "spec": "Fury Warrior", "note": "@everyone", "count": 2, "first": 5}]}).encode())
+u.urllib.request.urlopen = fake_open
+u.CACHE_DIR = tmp
+_os.environ["MARGIN_PULL_KEY"], _os.environ["DISCORD_ALERT_WEBHOOK_URL"] = "k", "https://hook.test/x"
+u.check_raid_suggestions({"uploads": {"url": "https://w.test"}})
+check("a new suggestion is posted once", len(posts) == 1 and "Juju 'Power'" in posts[0]["content"] and "(2 people)" in posts[0]["content"], posts)
+check("it can't ping anyone", posts and posts[0]["allowed_mentions"] == {"parse": []})
+u.check_raid_suggestions({"uploads": {"url": "https://w.test"}})
+check("not posted again", len(posts) == 1, len(posts))
 print("raid tests: " + ("all passed" if not fails else f"{fails} failed"))
 sys.exit(1 if fails else 0)

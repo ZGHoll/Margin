@@ -120,5 +120,26 @@ calls.length = 0;
 store.delete("wd:last");
 w = await watchdog({ SCANS: env.SCANS, DISCORD_ALERT_WEBHOOK_URL: "https://hook.test/x" }, t, fakeFetch(180));
 check("no GitHub token: only tells Discord", !w.restarted && !calls.some((c) => c.url.includes("github")) && calls.some((c) => c.url === "https://hook.test/x"));
+// "Is your consumable missing?": from the site only, item required, bots' hidden field ignored, a daily limit,
+// the same item and spec once with a count, read back only with the key
+{
+  const sug = async (body, ip = "7.7.7.7", origin = "https://margintools.app") => (await worker.fetch(new Request("https://w.test/suggest",
+    { method: "POST", body: JSON.stringify(body), headers: { Origin: origin, "CF-Connecting-IP": ip } }), env)).status;
+  check("suggestion accepted", (await sug({ item: "Juju Power", spec: "Fury Warrior", note: "we use it\nevery raid" })) === 200);
+  check("same item and spec again: counted", (await sug({ item: "juju power", spec: "fury warrior" }, "7.7.7.8")) === 200);
+  check("no item: refused", (await sug({ item: " ", spec: "x" })) === 400);
+  check("from another site: refused", (await sug({ item: "x y" }, "7.7.7.9", "https://evil.example")) === 403);
+  const before = [...store.keys()].filter((k) => k.startsWith("sug:")).length;
+  check("a bot's hidden field: thanked, not kept", (await sug({ item: "Spam", hp: "x" })) === 200 &&
+    [...store.keys()].filter((k) => k.startsWith("sug:")).length === before);
+  let lim = 0;
+  for (let i = 0; i < 7; i++) if ((await sug({ item: "Thing " + i }, "8.8.8.1")) === 429) lim++;
+  check("five a day from one person", lim === 2, lim);
+  const sr = await worker.fetch(new Request("https://w.test/suggestions", { headers: { Authorization: "Bearer test" } }), env);
+  const sj = await sr.json();
+  const juju = sj.suggestions.find((x) => x.item === "Juju Power");
+  check("listed once with a count, note on one line, no backticks", juju && juju.count === 2 && juju.note === "we use it every raid", juju);
+  check("list needs the key", (await worker.fetch(new Request("https://w.test/suggestions"), env)).status === 401);
+}
 console.log(`test_worker.mjs: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
