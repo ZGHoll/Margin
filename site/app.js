@@ -1722,7 +1722,7 @@
   // update) has each item's effect and how long it lasts from the game's own data; the count is the raid length /
   // how long it lasts (x weapons for oils and stones), or for potions and runes a typical night's number scaled to
   // the length. Your changes (unticked, removed, added items, counts) are kept per spec in this browser.
-  var raidPromise = null, raidJson = null, raidOpen = {};   // raidOpen: which items' rank lists are open
+  var raidPromise = null, raidJson = null, raidOpen = {}, raidMissOpen = false;   // raidOpen: which items' rank lists are open
   var raidPrefs = loadObj("forever-raid2");
   function raidCustom(specKey) {
     var c = raidPrefs.c || (raidPrefs.c = {});
@@ -2056,6 +2056,67 @@
     bar.appendChild(actions);
     listBox.appendChild(bar);
     listBox.appendChild(el("div", "Untick an item to leave it out of the estimate and the list; × removes it. Your changes are kept for each spec. The shopping list goes to the game with /margin list.", "rc-foot"));
+    // "Is your consumable missing?": item, the class and spec it's for (this one to start with), a note. Suln checks
+    // each one before it's added for everyone.
+    var miss = el("div", null, "rc-miss");
+    var missLink = button("Is your consumable missing? Let me know.", "rc-misslink", function () {
+      raidMissOpen = !raidMissOpen; renderCons(s);
+    });
+    missLink.setAttribute("aria-expanded", raidMissOpen ? "true" : "false");
+    miss.appendChild(missLink);
+    if (raidMissOpen) {
+      var form = el("form", null, "rc-mform");
+      form.setAttribute("novalidate", "");
+      var field = function (label, input) { var l = el("label", null, "rc-mf"); l.appendChild(el("span", label)); l.appendChild(input); return l; };
+      var itemIn = el("input"); itemIn.type = "text"; itemIn.maxLength = 60; itemIn.placeholder = "e.g. Juju Power";
+      var clsSel = document.createElement("select");
+      classes.forEach(function (c) { var o = document.createElement("option"); o.value = c; o.textContent = c; clsSel.appendChild(o); });
+      clsSel.value = spec["class"];
+      var specSel = document.createElement("select");
+      var fillSpecs = function () {
+        specSel.textContent = "";
+        var list = rj.specs.filter(function (sp) { return sp["class"] === clsSel.value; });
+        list.forEach(function (sp) { var o = document.createElement("option"); o.value = sp.spec; o.textContent = sp.spec === sp["class"] ? "All" : sp.spec; specSel.appendChild(o); });
+        if (list.length > 1) { var a = document.createElement("option"); a.value = "*"; a.textContent = "All " + clsSel.value + " specs"; specSel.appendChild(a); }
+        if (clsSel.value === spec["class"]) specSel.value = spec.spec;
+      };
+      fillSpecs();
+      clsSel.addEventListener("change", fillSpecs);
+      var noteIn = el("input"); noteIn.type = "text"; noteIn.maxLength = 200; noteIn.placeholder = "Optional: what it's for, how many a night";
+      var hp = el("input"); hp.type = "text"; hp.name = "website"; hp.tabIndex = -1; hp.autocomplete = "off"; hp.className = "rc-hp"; hp.setAttribute("aria-hidden", "true");
+      var row1 = el("div", null, "rc-mrow");
+      row1.appendChild(field("Item", itemIn));
+      row1.appendChild(field("Class", clsSel));
+      row1.appendChild(field("Spec", specSel));
+      form.appendChild(row1);
+      form.appendChild(field("Note", noteIn));
+      form.appendChild(hp);
+      var status = el("div", "", "rc-mstatus");
+      status.setAttribute("role", "status");
+      var send = el("button", "Send", "navbtn primary"); send.type = "submit";
+      var foot = el("div", null, "rc-mfoot");
+      foot.appendChild(send);
+      foot.appendChild(status);
+      form.appendChild(foot);
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var item = itemIn.value.trim();
+        if (item.length < 2) { status.textContent = "Which item is missing?"; itemIn.focus(); return; }
+        var sp = specSel.value === "*" ? "all " + clsSel.value + " specs" : (specSel.value === clsSel.value ? clsSel.value : specSel.value + " " + clsSel.value);
+        send.disabled = true; status.textContent = "Sending...";
+        fetch(errorUrl + "/suggest", { method: "POST", headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify({ item: item, spec: sp, note: noteIn.value.trim(), hp: hp.value }) })
+          .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+          .then(function (res) {
+            if (res.ok) { itemIn.value = ""; noteIn.value = ""; status.textContent = "Thanks! Suln checks each one, then it's added for everyone."; }
+            else status.textContent = (res.j && res.j.error) || "That didn't send. Try again in a bit.";
+            send.disabled = false;
+          })
+          .catch(function () { status.textContent = "That didn't send. Check your connection and try again."; send.disabled = false; });
+      });
+      miss.appendChild(form);
+    }
+    listBox.appendChild(miss);
     grid.appendChild(listBox);
     box.appendChild(grid);
   }
