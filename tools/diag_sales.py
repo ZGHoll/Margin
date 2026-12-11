@@ -17,6 +17,12 @@ except (OSError, ValueError):
 if hist.get("method") == 3:   # the corrected count became the main one on 12/10/2026: the trial file is old
     v3 = {}
 v3s = (v3.get("houses") or {}).get(key) or {}
+try:   # the count with stack relists, run beside the main one until it takes over (12/10/2026)
+    v4 = json.load(open(f"{cache}/sales_v4.json"))
+except (OSError, ValueError):
+    v4 = {}
+v4s = (v4.get("houses") or {}).get(key) or {}
+v4h = sum(v4.get("hours") or [])
 data = json.load(open(f"{site}/data.json"))
 names = data.get("names") or {}
 series = (hist.get("houses") or {}).get(key) or {}
@@ -84,6 +90,7 @@ for item, s in series.items():
         "live_same_days": round(sum(s[-k3:]) / w3 * 24, 1) if k3 and w3 >= 6 else None,
         "id": item, "name": names.get(item) or names.get(str(item)) or "",
         "per_day": round(per_day, 1) if per_day is not None else None,
+        "new_per_day": round(sum(v4s.get(item) or []) / v4h * 24, 1) if v4h >= 1 else None,
         "last_days": s[-7:],
         "listings_now": len(now), "units_now": sum(qtys),
         "stackable": any(q > 1 for q in qtys),
@@ -100,6 +107,10 @@ report = {"house": key, "days": days[-7:], "hours": hours[-7:], "method": hist.g
                     "Felcloth Gloves", "Demon Forged Breastplate", "Blue Overalls", "Star Belt", "Runecloth")]}
 json.dump(report, open(out, "w"), indent=1)
 print(f"{len(series)} items; top: " + ", ".join(f"{r['name']} {r['per_day']}/day ({r['listings_now']} up)" for r in rows[:10]))
+if v4h:
+    print(f"Stack relists, beside the main count for {v4h:.1f} hours (sales a day, main -> new):")
+    for r in sorted(rows, key=lambda r: -(r["per_day"] or 0))[:25] + [r for r in report["watch"] if r not in rows[:25]]:
+        print(f"  {r['name']}: {r['per_day']} -> {r['new_per_day']} ({r['listings_now']} up)")
 print(f"Count window: {sum(hours):.1f} hours. Reported sales inside it vs the count (the count should be at least as high):")
 low = 0
 for r in sorted(report["watch"], key=lambda r: -(r["reported_window"] or 0)):

@@ -74,46 +74,52 @@ u.LISTING_TIME_LEFT = {"1:113": {11: "LONG", 15: "LONG"}}
 u.track_sales({"1:113": [(11, 4306, 15, 750, ""), (15, 4306, 5, 400, "")]}, {4306, 2589}, cfg, "x", now=t0 + 3600)
 h = u.load_json(u.SALES_FILE)
 check("one day recorded", len(h["days"]) == 1 and h["hours"] == [1.0], h)
-check("4306: 5 from the stack + 5 gone", h["houses"]["1:113"]["4306"] == [10], h["houses"])
+check("4306: 5 from the stack; the stack of 5 reposted cheaper is a relist", h["houses"]["1:113"]["4306"] == [5], h["houses"])
 check("2589 expired: not counted", "2589" not in h["houses"]["1:113"], h["houses"])
 check("unwanted items ignored", "999" not in h["houses"]["1:113"])
 check("published to the site", u.load_json(u.SITE_DIR / "sales.json")["houses"] == h["houses"])
 u.track_sales({"1:113": []}, {4306}, cfg, "x", now=t0 + 3600 + 600)
-check("run 10 minutes later changes nothing", u.load_json(u.SALES_FILE)["houses"]["1:113"]["4306"] == [10])
+check("run 10 minutes later changes nothing", u.load_json(u.SALES_FILE)["houses"]["1:113"]["4306"] == [5])
 u.track_sales({"1:113": []}, {4306}, cfg, "x", now=t0 + 86400)
 h = u.load_json(u.SALES_FILE)
-check("after a long gap: no new counts", h["houses"]["1:113"]["4306"] == [10], h)
+check("after a long gap: no new counts", h["houses"]["1:113"]["4306"] == [5], h)
 u.LISTING_TIME_LEFT = {"1:113": {21: "LONG"}}
 u.track_sales({"1:113": [(21, 4306, 2, 1, "")]}, {4306}, cfg, "x", now=t0 + 86400 + 3600)
 u.track_sales({"1:113": []}, {4306}, cfg, "x", now=t0 + 86400 + 7200)
 h = u.load_json(u.SALES_FILE)
-check("next day gets its own count", len(h["days"]) == 2 and h["houses"]["1:113"]["4306"] == [10, 2], h)
+check("next day gets its own count", len(h["days"]) == 2 and h["houses"]["1:113"]["4306"] == [5, 2], h)
 
-check("method 3 recorded", h["method"] == 3, h.get("method"))
+check("method 4 recorded", h["method"] == 4, h.get("method"))
 
-# switching from method 2: the trial history is taken over from its first day (only the hours it covered)
-import json
-from datetime import datetime
-from zoneinfo import ZoneInfo
-d0 = u.sales_day(u.SALES3_START)
-dprev = u.sales_day(u.SALES3_START - 86400)
-u.SALES3_FILE = tmp / "trial.json"
-old = {"method": 2, "days": [dprev, d0], "hours": [24, 24], "houses": {"1:113": {"4306": [900, 700], "9": [5, 0]}}}
-u.save_json(u.SALES3_FILE, {"method": 2, "rules": 2, "days": [dprev, d0], "hours": [24, 24],
-                            "houses": {"1:113": {"4306": [0, 40], "9": [0, 0]}}})
-got = u.adopt_trial_sales(old)
-st = datetime.fromtimestamp(u.SALES3_START, ZoneInfo(u.SALES_TZ))
-check("trial taken over from its first day", got and got["days"] == [d0] and got["houses"] == {"1:113": {"4306": [40]}}, got)
-check("first day only for the hours it counted", got and got["hours"] == [round(24 - st.hour - st.minute / 60, 2)], got)
-u.save_json(u.SALES3_FILE, {"method": 2, "rules": 1, "days": [dprev, d0], "houses": {}})
-check("an older trial isn't taken over", u.adopt_trial_sales(old) is None)
-u.SALES_STATE, u.SALES_FILE, u.SALES3_FILE = tmp / "s5.json", tmp / "h5.json", tmp / "t5.json"
-u.save_json(u.SALES3_FILE, {"method": 2, "rules": 2, "days": [dprev, d0], "hours": [24, 24], "houses": {"1:113": {"4306": [0, 40]}}})
-u.save_json(u.SALES_FILE, old)
-u.save_json(u.SALES_STATE, {"at": u.SALES3_START + 20 * 3600 - 3600, "prev": {"1:113": {}}})
-u.track_sales({"1:113": []}, {4306}, cfg, "x", now=u.SALES3_START + 20 * 3600)
+# stacks reposted cheaper (an undercut war) aren't sales; a pricier new stack or another size doesn't cancel one
+st = {"a": [20, "LONG", 100], "b": [20, "LONG", 100]}
+cheaper = {"n": [20, "VERY_LONG", 95], "o": [20, "VERY_LONG", 95]}
+check("stacks: two gone, two of the same size reposted cheaper: relisted", u.count_sold(st, {"n": 20, "o": 20}, cheaper) == 0,
+      u.count_sold(st, {"n": 20, "o": 20}, cheaper))
+check("stacks: the old rules still counted them", u.count_sold(st, {"n": 20, "o": 20}, cheaper, stack_relists=False) == 40)
+check("stacks: a new stack well above: a restock, both sold",
+      u.count_sold(st, {"n": 20}, {"n": [20, "VERY_LONG", 150]}) == 40)
+check("stacks: another size doesn't cancel", u.count_sold(st, {"n": 5}, {"n": [5, "VERY_LONG", 90]}) == 40)
+check("stacks: a part bought is still a sale", u.count_sold({"a": [20, "LONG", 100]}, {"a": 12, "n": 20},
+      {"a": [12, "LONG", 100], "n": [20, "VERY_LONG", 90]}) == 8)
+
+# from method 3: the new count runs beside it, then takes over once it has 12 hours
+u.SALES_STATE, u.SALES_FILE, u.SALES4_FILE = tmp / "s6.json", tmp / "h6.json", tmp / "t6.json"
+d = u.sales_day(t0)
+u.save_json(u.SALES_FILE, {"method": 3, "days": [d], "hours": [10], "houses": {"1:113": {"4306": [500]}}})
+u.LISTING_TIME_LEFT = {"1:113": {31: "LONG", 32: "VERY_LONG"}}
+u.save_json(u.SALES_STATE, {"at": t0, "prev": {"1:113": {"4306": {"31": [20, "LONG", 100, ""]}}}})
+u.track_sales({"1:113": [(32, 4306, 20, 1900, "")]}, {4306}, cfg, "x", now=t0 + 3600)
+h, tr = u.load_json(u.SALES_FILE), u.load_json(u.SALES4_FILE)
+check("beside: the main count keeps the old rules", h["method"] == 3 and h["houses"]["1:113"]["4306"] == [520], h)
+check("beside: the new count sees a relist", tr["hours"] == [1.0] and "1:113" not in tr["houses"], tr)
+tr["hours"] = [12.0]
+tr["houses"] = {"1:113": {"4306": [7]}}
+u.save_json(u.SALES4_FILE, tr)
+u.save_json(u.SALES_STATE, {"at": t0 + 3600, "prev": {"1:113": {}}})
+u.track_sales({"1:113": []}, {4306}, cfg, "x", now=t0 + 7200)
 h = u.load_json(u.SALES_FILE)
-check("track_sales switches with the trial history", h["method"] == 3 and h["houses"]["1:113"]["4306"][0] == 40, h)
+check("12 hours in: it takes over", h["method"] == 4 and h["houses"]["1:113"]["4306"] == [7] and not u.SALES4_FILE.exists(), h)
 
 print("Sales tests: " + ("all passed" if not fails else f"{fails} failed"))
 sys.exit(1 if fails else 0)

@@ -62,7 +62,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **Sales counts leave out expiries and relisted gear** (12/10/2026, after a day side by side): a listing gone with
   under 2 hours left ran out; gear sells cheapest first within each version, and a piece reposted at about its price
   or less is a relist (a pricier new piece is a restock). The old count read gear 20-80x high (Sageblade "64 a day"
-  with 7 listed). It may run a little low; mail sales from upload codes are the check.
+  with 7 listed). It may run a little low; mail sales from upload codes are the check. Stacks too (12/10/2026): a
+  whole stack gone the same hour a stack of the same size went up at about its price or less is a relist (Rune Thread
+  read ~5,000 a day with 20 up). A part of a stack bought is always a sale.
 - **Cancel-and-relists aren't sales** (12/06/2026): buyers take the cheapest first, so a pricier listing that vanished
   while a cheaper one sat was cancelled.
 

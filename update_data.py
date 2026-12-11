@@ -1333,7 +1333,7 @@ def track_turnover(listings, data, updated):
 SALES_STATE = CACHE_DIR / "sales_state.json"   # last run's listings, to compare with
 SALES_FILE = CACHE_DIR / "sales.json"          # the daily history (also published as site/sales.json)
 SALES_DAYS = 28
-SALES_METHOD = 3   # 3: expiries, relisted gear and cancels aren't sales (count_sold, 12/10/2026); 2 counted them
+SALES_METHOD = 4   # 4: stacks reposted cheaper aren't sales either (12/10/2026); 3: expiries, relisted gear, cancels
 SALES_TZ = "America/Los_Angeles"   # days run midnight to midnight Pacific (US server time)
 
 
@@ -1345,7 +1345,7 @@ def sales_day(ts):
         return datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%d")
 
 
-def count_sold(before, now_qty, now_full=None):
+def count_sold(before, now_qty, now_full=None, stack_relists=True):
     """Units sold between two runs for one item at one house. before: {auction id: [quantity, time left, price each,
     version]}, now_qty: {auction id: quantity}, now_full: the current listings like before (for new listings' prices;
     without it, new pieces are matched by count only). Cancelled listings can't be told apart from sold ones for
@@ -1358,12 +1358,16 @@ def count_sold(before, now_qty, now_full=None):
       cheapest. A piece gone while a cheaper one of the same version is still listed was cancelled, not bought.
     - Gear, relisted: a piece gone in the same hour a new piece of the same version went up at about its price or
       less (an undercut) is the seller reposting, not a sale. A new piece priced well above it is a restock after a
-      real sale, so it doesn't cancel one. 6 robes reposted every hour read as about 140 sales a day before."""
+      real sale, so it doesn't cancel one. 6 robes reposted every hour read as about 140 sales a day before.
+    - Stacks, relisted (12/10/2026, stack_relists): a whole stack gone in the same hour a new stack of the same size
+      went up at about its price or less is the seller reposting (an undercut war), not a sale. Rune Thread read about
+      5,000 a day with 20 listed. A part of a stack bought (its quantity went down) is always a sale."""
     stackable = any(v and v[0] > 1 for v in before.values()) or any(q > 1 for q in now_qty.values())
     if stackable:
         untouched = [v[2] for aid, v in before.items() if len(v) > 2 and v[2] and now_qty.get(aid) == v[0]]
         cutoff = min(untouched) if untouched else None
         sold = 0
+        gone = []   # [quantity, price] of whole stacks that may have sold
         for aid, v in before.items():
             qty, left = v[0], v[1]
             price = v[2] if len(v) > 2 else None
@@ -1373,7 +1377,19 @@ def count_sold(before, now_qty, now_full=None):
                 sold += max(0, qty - now_qty[aid])
             elif left not in ("SHORT", "MEDIUM"):
                 sold += qty
-        return sold
+                gone.append([qty, price or 0])
+        if stack_relists and gone and now_full:
+            for aid, v in now_full.items():
+                if aid in before:
+                    continue
+                qty, price = v[0], (v[2] if len(v) > 2 else 0)
+                # the cheapest gone stack of this size this new one could be a repost of: at most 2% under its price
+                fits = [g for g in gone if g[0] == qty and (not price or not g[1] or g[1] >= price * 0.98)]
+                if fits:
+                    g = min(fits, key=lambda g: g[1])
+                    gone.remove(g)
+                    sold -= qty
+        return max(0, sold)
 
     def version(v):
         return v[3] if len(v) > 3 and v[3] else ""
@@ -1412,36 +1428,35 @@ def count_sold(before, now_qty, now_full=None):
 
 
 
-SALES3_FILE = CACHE_DIR / "sales_v3.json"   # the corrected count's trial history (12/09-12/10/2026), taken over once
-SALES3_START = 1796855760   # 12/09/2026 14:36 Pacific: the first hour the corrected count (rules 2) covered
+SALES4_FILE = CACHE_DIR / "sales_v4.json"   # the count with stack relists, run beside method 3 until it has enough hours
+SALES4_READY_HOURS = 12   # then it becomes the main count (method 4), so the site never goes without numbers
 
 
-def adopt_trial_sales(hist):
-    """Switching to method 3 (12/10/2026): take over the corrected count's trial history instead of starting from
-    nothing. Only the days it covered are kept, and the first one only for the hours it was counting."""
-    h3 = load_json(SALES3_FILE, None) if SALES3_FILE.exists() else None
-    if not isinstance(h3, dict) or h3.get("rules") != 2 or h3.get("days") != hist.get("days"):
-        return None
-    days, hrs = hist["days"], hist.get("hours") or [0] * len(hist["days"])
-    first = sales_day(SALES3_START)
-    if first not in days:
-        return None
-    k = days.index(first)
-    hours = list(hrs[k:])
-    try:
-        from zoneinfo import ZoneInfo
-        start = datetime.fromtimestamp(SALES3_START, ZoneInfo(SALES_TZ))
-        hours[0] = round(min(hours[0], 24 - start.hour - start.minute / 60), 2)
-    except Exception:
-        pass
-    houses = {}
-    for key, items in (h3.get("houses") or {}).items():
-        for item, series in items.items():
-            series = series[k:]
-            if any(series):
-                houses.setdefault(key, {})[item] = series
-    print(f"Sales: switched to the corrected count, keeping its {len(days) - k} days of history.")
-    return {"days": days[k:], "hours": hours, "houses": houses}
+def _sales_hour(h, today, hours):
+    """Adds a run's hours to a history (a new day starts a new column); returns the number of days."""
+    days, hrs = h["days"], h.setdefault("hours", [0] * len(h["days"]))
+    if not days or days[-1] != today:
+        days.append(today)
+        hrs.append(0)
+        for items in h["houses"].values():
+            for series in items.values():
+                series.append(0)
+    hrs[-1] = round(min(24, hrs[-1] + hours), 2)
+    return len(days)
+
+
+def _sales_trim(h):
+    """Keeps SALES_DAYS days."""
+    extra = len(h["days"]) - SALES_DAYS
+    if extra > 0:
+        del h["days"][:extra]
+        del h["hours"][:extra]
+        for key in list(h["houses"]):
+            items = h["houses"][key]
+            for item in list(items):
+                items[item] = items[item][extra:]
+                if not any(items[item]):
+                    del items[item]
 
 
 def recover_sales_history(config):
@@ -1471,12 +1486,24 @@ def track_sales(listings, item_ids, config, updated, now=None):
     hist = load_json(SALES_FILE, None) if SALES_FILE.exists() else None
     if not isinstance(hist, dict) or not isinstance(hist.get("days"), list):
         hist = recover_sales_history(config) or {"days": [], "hours": [], "houses": {}}
-    if hist.get("method") != SALES_METHOD:   # counted the old way: take over the trial history, or start again
-        adopted = adopt_trial_sales(hist) if hist.get("method") == 2 else None
-        if adopted is None:
-            print("Sales: counting method changed, starting the history again.")
-        hist = adopted or {"days": [], "hours": [], "houses": {}}
-    hist["method"] = SALES_METHOD
+    trial = None
+    if hist.get("method") == 3:   # stack relists counted as sales: the new count runs beside it until it has enough
+        trial = load_json(SALES4_FILE, None) if SALES4_FILE.exists() else None
+        if not isinstance(trial, dict) or trial.get("rules") != 1:
+            trial = {"rules": 1, "days": [], "hours": [], "houses": {}}
+        if sum(trial.get("hours") or []) >= SALES4_READY_HOURS:
+            print(f"Sales: switched to the count with stack relists ({sum(trial['hours']):.1f} hours of it).")
+            hist = {"days": trial["days"], "hours": trial["hours"], "houses": trial["houses"], "method": SALES_METHOD}
+            trial = None
+            save_json(SALES_FILE, hist)   # before the trial file goes, so a quick second run can't start it over
+            try:
+                SALES4_FILE.unlink()
+            except OSError:
+                pass
+    elif hist.get("method") != SALES_METHOD:
+        print("Sales: counting method changed, starting the history again.")
+        hist = {"days": [], "hours": [], "houses": {}}
+    hist["method"] = SALES_METHOD if trial is None else 3
     hours = (now - state.get("at", 0)) / 3600
     if hours < 0.5 and state.get("prev"):   # hand-started run right after an hourly one: compare with the older run later
         save_json(SITE_DIR / "sales.json", hist)
@@ -1497,15 +1524,9 @@ def track_sales(listings, item_ids, config, updated, now=None):
 
     if usable:
         today = sales_day(now)
-        days, hrs = hist["days"], hist.setdefault("hours", [0] * len(hist["days"]))
-        if not days or days[-1] != today:
-            days.append(today)
-            hrs.append(0)
-            for items in hist["houses"].values():
-                for series in items.values():
-                    series.append(0)
-        hrs[-1] = round(min(24, hrs[-1] + hours), 2)
-        n = len(days)
+        n = _sales_hour(hist, today, hours)
+        n4 = _sales_hour(trial, today, hours) if trial is not None else 0
+        relists = hist["method"] == 4
         for key, items_now in cur.items():
             before_items = state["prev"].get(key)
             if before_items is None:
@@ -1514,20 +1535,21 @@ def track_sales(listings, item_ids, config, updated, now=None):
             for item in set(before_items) | set(items_now):
                 before = {aid: v for aid, v in (before_items.get(item) or {}).items()}
                 now_qty = {aid: v[0] for aid, v in (items_now.get(item) or {}).items()}
-                sold = count_sold(before, now_qty, items_now.get(item) or {})
+                full = items_now.get(item) or {}
+                sold = count_sold(before, now_qty, full, stack_relists=relists)
                 if sold:
                     series = house.setdefault(item, [0] * n)
                     series[-1] += sold
-        extra = len(days) - SALES_DAYS
-        if extra > 0:
-            del days[:extra]
-            del hrs[:extra]
-            for key in list(hist["houses"]):
-                items = hist["houses"][key]
-                for item in list(items):
-                    items[item] = items[item][extra:]
-                    if not any(items[item]):
-                        del items[item]
+                if trial is not None:
+                    sold4 = count_sold(before, now_qty, full, stack_relists=True)
+                    if sold4:
+                        series = trial["houses"].setdefault(key, {}).setdefault(item, [0] * n4)
+                        series[-1] += sold4
+        _sales_trim(hist)
+        if trial is not None:
+            _sales_trim(trial)
+    if trial is not None:
+        save_json(SALES4_FILE, trial)
     hist["updated"] = updated
     hist["timezone"] = SALES_TZ
     save_json(SALES_STATE, {"at": now, "prev": cur})
