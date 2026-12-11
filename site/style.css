@@ -466,8 +466,10 @@
   .q0b { color: #9d9d9d; } .q1b { color: #b9b3a3; } .q2b { color: #1eff00; } .q3b { color: #3d9bff; } .q4b { color: #b660f5; } .q5b { color: #ff8000; }
   :root[data-theme="light"] .q1b { color: #807559; } :root[data-theme="light"] .q2b { color: #1a7f12; } :root[data-theme="light"] .q3b { color: #0058b8; } :root[data-theme="light"] .q4b { color: #7a2bb8; }
   @media (max-width: 760px) { .ii { width: 30px; height: 30px; } .nm { gap: 9px; } }
-  .q0 { color: #9d9d9d; } .q1 { color: var(--text); } .q2 { color: #1eff00; } .q3 { color: #3d9bff; } .q4 { color: #b660f5; } .q5 { color: #ff8000; }
-  :root[data-theme="light"] .q2 { color: #1a7f12; } :root[data-theme="light"] .q3 { color: #0058b8; } :root[data-theme="light"] .q4 { color: #7a2bb8; } :root[data-theme="light"] .q5 { color: #b35a00; }
+  /* !important: Wowhead's tooltip script adds its own .q0-.q5 colours (white for q1), which turned item names white
+     on the light theme (12/11/2026) */
+  :root .q0 { color: #9d9d9d !important; } :root .q1 { color: var(--text) !important; } :root .q2 { color: #1eff00 !important; } :root .q3 { color: #3d9bff !important; } :root .q4 { color: #b660f5 !important; } :root .q5 { color: #ff8000 !important; }
+  :root[data-theme="light"] .q2 { color: #1a7f12 !important; } :root[data-theme="light"] .q3 { color: #0058b8 !important; } :root[data-theme="light"] .q4 { color: #7a2bb8 !important; } :root[data-theme="light"] .q5 { color: #b35a00 !important; }
   #flipsBody a { font-weight: 600; text-decoration: none; }
   .group-h { font: 700 1.05rem var(--serif); letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold-hi); margin: 30px 0 4px; padding-bottom: 6px; border-bottom: 1px solid var(--line2); }
   .learning { margin: 12px 0; padding: 14px 16px; border: 1px dashed var(--gold-lo); border-radius: 10px; background: rgba(var(--gold-rgb), 0.06); }
