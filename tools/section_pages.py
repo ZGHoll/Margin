@@ -38,6 +38,8 @@ SECTIONS = {
                "The cheapest way to fill each WoW Forever Waylaid crate at your auction house, updated hourly."),
     "prices": ("WoW Forever price history for every item | Margin",
                "30 days of prices for any WoW Forever item at every auction house, updated hourly."),
+    "raid": ("WoW Forever raid consumables by class and spec, with costs | Margin",
+             "Every WoW Forever class and spec's raid-night flasks, elixirs, food and potions, with what they cost at your auction house and a shopping list."),
 }
 
 def page_for(src, name, title, desc):

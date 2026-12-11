@@ -695,7 +695,7 @@
   if (typeof module !== "undefined" && module.exports) {
     module.exports = { craftCooldown: craftCooldown, craftBelievable: craftBelievable, craftCount: craftCount, computeRows: computeRows, priceFor: priceFor, formatGold: formatGold, recipesFor: recipesFor,
       findHouses: findHouses, shoppingTotals: shoppingTotals, craftVsBuyRows: craftVsBuyRows,
-      sourceText: sourceText, sourceSegments: sourceSegments, npcUrl: npcUrl, raidLines: raidLines, levelingRows: levelingRows, trendFor: trendFor,
+      sourceText: sourceText, sourceSegments: sourceSegments, npcUrl: npcUrl, raidLines: raidLines, raidLasts: raidLasts, levelingRows: levelingRows, trendFor: trendFor,
       recentTrend: recentTrend, usageIndex: usageIndex, refineOptions: refineOptions, gatherRows: gatherRows, sessionTotals: sessionTotals, parseSessionCode: parseSessionCode, routeRows: routeRows, tomtomLines: tomtomLines, dungeonRows: dungeonRows, soloFarmRows: soloFarmRows,
       flipRows: flipRows, disenchantRows: disenchantRows };
   }
@@ -711,9 +711,9 @@
   var houseSnoozed = false;
   var pickerOpen = false;   // the realm type / house picker is shown in full even though a house is confirmed
   var rsMulti = false;      // more than one realm type to choose from
-  var TABS = ["rank", "cvb", "hunt", "cons", "lvl"];   // the shopping list moved to the corner drawer (shopPill)
+  var TABS = ["rank", "cvb", "hunt", "lvl"];   // the shopping list moved to the corner drawer (shopPill)
   // Top-level switch. "crafting" is the original Margin page.
-  var SECTIONS = ["plan", "crafting", "gathering", "routes", "flips", "dungeons", "disenchant", "crates", "prices"];   // every section (each has its own address)
+  var SECTIONS = ["plan", "crafting", "gathering", "routes", "flips", "dungeons", "raid", "disenchant", "crates", "prices"];   // every section (each has its own address)
   // The second tab row scrolls sideways when it's wider than the screen: fade its right edge with an arrow until
   // it's scrolled to the end, so the tabs past the edge aren't a secret. Read after the frame is drawn (the row's
   // tabs were just shown or hidden), and only touch the classes when the answer changes.
@@ -736,19 +736,18 @@
   })();
 
   // The five tabs at the top, and the sections inside each (shown as a second row when there's more than one).
-  var GROUPS = { plan: ["plan"], crafting: ["crafting", "crates"], gathering: ["gathering", "routes"], prices: ["prices", "flips", "disenchant"], dungeons: ["dungeons"] };
+  var GROUPS = { plan: ["plan"], crafting: ["crafting", "crates"], gathering: ["gathering", "routes"], prices: ["prices", "flips", "disenchant"], dungeons: ["dungeons"], raid: ["raid"] };
   function groupOf(sec) { for (var g in GROUPS) if (GROUPS[g].indexOf(sec) !== -1) return g; return "plan"; }
   var lastInGroup = {}, lastGroupShown = null;
   var activeSection = "crafting";
   var heroCraftHtml = "";
   // The header on each tab: a short name, and one line about it (the longer intro sits behind its "?").
   var SHORT_TITLE = { gathering: "Materials", routes: "Farm routes", disenchant: "Disenchant or sell", dungeons: "Dungeons",
-    plan: "Your next hour", prices: "Market", crates: "Waylaid crates", flips: "Flips" };
+    plan: "Your next hour", prices: "Market", crates: "Waylaid crates", flips: "Flips", raid: "Raid consumables" };
   var CRAFT_TAB = {
     rank: [null, "Every recipe ranked by profit at your auction house, updated hourly."],
     cvb: ["Craft vs buy", "What a recipe costs to make, against buying the finished item."],
     hunt: ["Recipes to hunt", "Patterns worth buying, and how many crafts pay them back."],
-    cons: ["Raid consumables", "What a raid night takes for your class and spec, and an estimate of the cost."],
     lvl: [null, "The cheapest recipes to level with, after what they sell back for."] };
   var DUNGEON_TAB = { clears: ["Full clears", "What a full clear of each dungeon is worth at your auction house, per hour."],
     solo: ["Solo farms", "Farms one player can run, by gold per hour (5 runs an hour at most)."] };
@@ -769,7 +768,9 @@
     crates: { title: "Cheapest Waylaid crates in WoW: Forever",
       text: "The cheapest way to fill each Waylaid crate, by gold per Merchant's Favor." },
     flips: { title: "Vendor flips in WoW: Forever",
-      text: "Listings under what a vendor pays, or far under their normal price." }
+      text: "Listings under what a vendor pays, or far under their normal price." },
+    raid: { title: "Raid consumables in WoW: Forever",
+      text: "What a raid night takes for your class and spec, and an estimate of the cost at your auction house." }
   };
 
   var ICONS = {
@@ -1770,6 +1771,14 @@
   }
   // After a missing-item suggestion is sent: the page dims, a mana potion fills, a sparkle, and the thanks below it.
   // Our own drawing (not the game's icon). Click, Esc or 4 seconds closes it; no motion with Reduce motion on.
+  // How long a buff lasts, from minutes: "20 sec", "30 min", "1 hour", "2 hours", "1.5 hours"
+  function raidLasts(m) {
+    if (!(m > 0)) return "";
+    if (m < 1) return Math.round(m * 60) + " sec";
+    if (m < 60) return (Math.round(m * 10) / 10) + " min";
+    var h = Math.round(m / 6) / 10;
+    return h + (h === 1 ? " hour" : " hours");
+  }
   function raidThanks(text) {
     var old = document.querySelector(".rc-thx");
     if (old) old.remove();
@@ -1822,7 +1831,7 @@
     if (!raidJson) {
       box.textContent = "";
       box.appendChild(note("Loading raid consumables...", "empty"));
-      raidPromise.then(function (rj) { raidJson = rj || { specs: [] }; if (activeTab === "cons") render(); });
+      raidPromise.then(function (rj) { raidJson = rj || { specs: [] }; if (activeSection === "raid") render(); });
       return;
     }
     var rj = raidJson;
@@ -1913,7 +1922,8 @@
     hin.type = "number"; hin.min = "0.5"; hin.max = "12"; hin.step = "0.5"; hin.value = String(hours);
     hin.setAttribute("aria-label", "Raid length in hours");
     hin.addEventListener("change", function () {
-      var v = Math.min(12, Math.max(0.5, Math.round((parseFloat(hin.value) || 4) * 2) / 2));
+      var n = parseFloat(hin.value);   // empty or not a number: the usual 4 hours; 0 or less: the shortest, half an hour
+      var v = isNaN(n) ? 4 : Math.min(12, Math.max(0.5, Math.round(n * 2) / 2));
       raidPrefs.hours = v; redraw();
     });
     len.appendChild(hin);
@@ -1938,7 +1948,7 @@
       var name = r.name || data.names[r.id] || ("Item " + r.id);
       var nm = el("div");
       nm.appendChild(tipName(name, r.id, "rname q" + Math.max(0, Math.min(5, r.quality || 1))));
-      var sub = [String(r.effect || "").replace(/\.$/, ""), r.mins ? (r.mins >= 60 ? (r.mins / 60) + (r.mins === 60 ? " hour" : " hours") : r.mins + " min") + (r.weapons > 1 ? ", both weapons" : "") : ""].filter(Boolean).join(" · ");
+      var sub = [String(r.effect || "").replace(/\.$/, ""), r.mins ? raidLasts(r.mins) + (r.weapons > 1 ? ", both weapons" : "") : ""].filter(Boolean).join(" · ");
       if (sub) nm.appendChild(el("div", sub, "rc-eff"));
       if (r.orig !== r.id) nm.appendChild(el("div", "Instead of " + ((rj.items[r.orig] || [])[0] || "the usual one"), "rc-inst"));
       if (r.others.length) {
@@ -1976,7 +1986,7 @@
           var sr = el("div", null, "rc-sub");
           var snm = el("div");
           snm.appendChild(tipName(it[0], sid, "rname q" + Math.max(0, Math.min(5, it[1] || 1))));
-          var sdur = it[3] ? (it[3] >= 60 ? (it[3] / 60) + (it[3] === 60 ? " hour" : " hours") : it[3] + " min") : "";
+          var sdur = it[3] ? raidLasts(it[3]) : "";
           var ssub = [String(it[2] || "").replace(/\.$/, ""), sdur].filter(Boolean).join(" \u00b7 ");
           if (ssub) snm.appendChild(el("div", ssub, "rc-eff"));
           sr.appendChild(withIcon(Number(sid), it[1] || 1, snm, it[0]));
@@ -3039,7 +3049,8 @@
     dungeons: "WoW Forever dungeon gold per hour | Margin",
     disenchant: "WoW Forever: disenchant or sell? | Margin",
     crates: "WoW Forever Waylaid crates: cheapest fill | Margin",
-    prices: "WoW Forever price history for every item | Margin"
+    prices: "WoW Forever price history for every item | Margin",
+    raid: "WoW Forever raid consumables by class and spec, with costs | Margin"
   };
   // A list is remembered by the heading above it (not its position), so after a house or filter change the
   // "Show all" you opened stays with that list and doesn't jump to another one.
@@ -3528,7 +3539,7 @@
   // the sections themselves. Its lists load the first time the box is used; picking a result opens the right place.
   var siteIndex = null, siteSel = -1;
   var SECTION_LABELS = { plan: "Plan", crafting: "Crafting", gathering: "Gathering", routes: "Farm routes", flips: "Flips",
-    dungeons: "Dungeons", disenchant: "Disenchant", crates: "Crates", prices: "Prices" };
+    dungeons: "Dungeons", raid: "Raid consumables", disenchant: "Disenchant", crates: "Crates", prices: "Prices" };
   function loadSiteIndex() {
     if (siteIndex) return siteIndex;
     var out = [];
@@ -4422,6 +4433,7 @@
       if (activeSection === "crates") renderCrates(s);
       if (activeSection === "prices") renderPrices(s);
       if (activeSection === "plan") renderPlan(s);
+      if (activeSection === "raid") renderCons(s);
       return;
     }
     var ct = CRAFT_TAB[activeTab] || CRAFT_TAB.rank;
@@ -4433,7 +4445,6 @@
     renderHint();
     $("profBtnLabel").textContent = s.profession;
     Array.prototype.forEach.call($("profMenu").children, function (li) { li.setAttribute("aria-selected", String(li.dataset.value === s.profession)); });
-    $("toolbar").hidden = activeTab === "cons";
     $("rankField").hidden = activeTab !== "rank";
     TABS.forEach(function (t) {
       $("tab-" + t).hidden = t !== activeTab;
@@ -4444,7 +4455,6 @@
     if (activeTab === "rank") renderRank(s);
     else if (activeTab === "cvb") renderCvb(s);
     else if (activeTab === "hunt") renderHunt(s);
-    else if (activeTab === "cons") renderCons(s);
     else if (activeTab === "lvl") renderLvl(s);
   }
 
@@ -4590,7 +4600,8 @@
     prices: ["Normal prices on every item tooltip, and deal tags at the auction house", "/margin find"],
     flips: ["Deal tags on underpriced listings, right in the auction house", "/margin ah on"],
     disenchant: ["Queue your bags by disenchant value, one key per item", "/margin de"],
-    dungeons: ["A dungeon tracker: bosses, clear timer and gold earned, live", "/margin tracker"] };
+    dungeons: ["A dungeon tracker: bosses, clear timer and gold earned, live", "/margin tracker"],
+    raid: ["Your raid shopping list, bought from the auction house panel", "/margin list"] };
   var usesAddon = false, syncMeta = {};
   function addonLineFor(sec) {
     var g = IN_GAME[sec] || IN_GAME.plan;
@@ -4685,6 +4696,7 @@
     if (wantTab === "list") setTimeout(function () { setShop(true); }, 0);   // old links to the Shopping list tab
     activeTab = TABS.indexOf(wantTab) !== -1 ? wantTab : "rank";
     var wantSection = sectionFromHash(hash) || saved.section;
+    if (hash.t === "cons") wantSection = "raid";   // Raid consumables was a Crafting tab until 12/2026: old links still open it
     activeSection = SECTIONS.indexOf(wantSection) !== -1 ? wantSection : "plan";   // new visitors start with the gold plan
     heroCraftHtml = $("heroText").innerHTML;
     SECTIONS.forEach(function (name) {
