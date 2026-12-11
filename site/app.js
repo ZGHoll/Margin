@@ -1776,21 +1776,32 @@
     var o = el("div", null, "rc-thx");
     o.setAttribute("role", "status");
     var card = el("div", null, "rc-thx-card");
+    // In the style of the game's Major Mana Potion: a faceted pyramid flask of blue on a gold base, with a banded
+    // gold stopper (our own drawing, not the icon)
     card.innerHTML =
       '<svg class="rc-pot" viewBox="0 0 120 150" aria-hidden="true">' +
-      '<defs><clipPath id="rcPotIn"><path d="M48 44 V58 C30 66 20 82 20 100 C20 124 38 140 60 140 C82 140 100 124 100 100 C100 82 90 66 72 58 V44 Z"/></clipPath>' +
-      '<linearGradient id="rcLiq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fc4ff"/><stop offset="1" stop-color="#1f5fd1"/></linearGradient>' +
-      '<radialGradient id="rcGlass" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="rgba(255,255,255,0.22)"/><stop offset="1" stop-color="rgba(255,255,255,0.04)"/></radialGradient></defs>' +
-      '<g clip-path="url(#rcPotIn)"><g class="rc-liq"><rect x="0" y="62" width="240" height="100" fill="url(#rcLiq)"/>' +
-      '<path class="rc-wave" d="M0 62 Q15 56 30 62 T60 62 T90 62 T120 62 T150 62 T180 62 T210 62 T240 62 V70 H0 Z" fill="#9ad3ff"/></g>' +
-      '<circle class="rc-bub b1" cx="50" cy="128" r="2.5" fill="#d8f0ff"/><circle class="rc-bub b2" cx="68" cy="132" r="2" fill="#d8f0ff"/><circle class="rc-bub b3" cx="60" cy="126" r="1.6" fill="#d8f0ff"/></g>' +
-      '<path d="M48 44 V58 C30 66 20 82 20 100 C20 124 38 140 60 140 C82 140 100 124 100 100 C100 82 90 66 72 58 V44 Z" fill="url(#rcGlass)" stroke="#e7c46a" stroke-width="3" stroke-linejoin="round"/>' +
-      '<path d="M34 92 C34 80 40 72 48 68" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="3" stroke-linecap="round"/>' +
-      '<rect x="44" y="30" width="32" height="16" rx="4" fill="#9a6b3c" stroke="#e7c46a" stroke-width="2.5"/>' +
-      '<rect x="41" y="42" width="38" height="6" rx="3" fill="#e7c46a"/>' +
-      '<g class="rc-spark"><path d="M60 2 L63 13 L74 16 L63 19 L60 30 L57 19 L46 16 L57 13 Z" fill="#fff4c2"/>' +
-      '<path class="s2" d="M92 30 L94 36 L100 38 L94 40 L92 46 L90 40 L84 38 L90 36 Z" fill="#ffe08a"/>' +
-      '<path class="s3" d="M26 34 L28 39 L33 41 L28 43 L26 48 L24 43 L19 41 L24 39 Z" fill="#ffe08a"/></g></svg>';
+      '<defs><clipPath id="rcPotIn"><path d="M50 46 L70 46 L72 55 L105 123 L15 123 L48 55 Z"/></clipPath>' +
+      '<linearGradient id="rcLiq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cc0ff"/><stop offset="0.55" stop-color="#2f7ff0"/><stop offset="1" stop-color="#1440a8"/></linearGradient>' +
+      '<linearGradient id="rcGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset="0.5" stop-color="#d9a640"/><stop offset="1" stop-color="#8a5a1c"/></linearGradient>' +
+      '<radialGradient id="rcAura" cx="0.5" cy="0.55" r="0.5"><stop offset="0" stop-color="rgba(80,150,255,0.45)"/><stop offset="1" stop-color="rgba(80,150,255,0)"/></radialGradient></defs>' +
+      '<circle class="rc-aura" cx="60" cy="86" r="62" fill="url(#rcAura)"/>' +
+      '<g class="rc-dots" fill="#8fc6ff"><circle cx="10" cy="60" r="1.6"/><circle cx="112" cy="70" r="1.4"/><circle cx="20" cy="30" r="1.2"/>' +
+      '<circle cx="100" cy="36" r="1.8"/><circle cx="6" cy="100" r="1.2"/><circle cx="116" cy="108" r="1.5"/><circle cx="88" cy="14" r="1.1"/></g>' +
+      '<path d="M50 46 L70 46 L72 55 L105 123 L15 123 L48 55 Z" fill="rgba(20,40,90,0.55)"/>' +
+      '<g clip-path="url(#rcPotIn)"><g class="rc-liq"><rect x="0" y="58" width="240" height="70" fill="url(#rcLiq)"/>' +
+      '<path class="rc-wave" d="M0 58 Q15 53 30 58 T60 58 T90 58 T120 58 T150 58 T180 58 T210 58 T240 58 V64 H0 Z" fill="#a5d8ff"/></g>' +
+      '<circle class="rc-bub b1" cx="50" cy="116" r="2.3" fill="#dff2ff"/><circle class="rc-bub b2" cx="70" cy="118" r="1.8" fill="#dff2ff"/><circle class="rc-bub b3" cx="60" cy="112" r="1.5" fill="#dff2ff"/></g>' +
+      '<g fill="none" stroke="rgba(190,225,255,0.75)" stroke-width="1.4"><path d="M52 56 L36 123"/><path d="M68 56 L84 123"/><path d="M60 56 L60 123"/><path d="M30 92 L90 92" stroke-opacity="0.5"/></g>' +
+      '<path d="M50 46 L70 46 L72 55 L105 123 L15 123 L48 55 Z" fill="none" stroke="#cfe6ff" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M8 123 H112 L106 139 H14 Z" fill="url(#rcGold)" stroke="#6b4414" stroke-width="1.5" stroke-linejoin="round"/>' +
+      '<path d="M14 129 H106" stroke="#fff1b8" stroke-opacity="0.6" stroke-width="1.2"/>' +
+      '<g fill="#8a5a1c"><rect x="24" y="131" width="6" height="4" rx="1"/><rect x="40" y="131" width="6" height="4" rx="1"/><rect x="57" y="131" width="6" height="4" rx="1"/><rect x="74" y="131" width="6" height="4" rx="1"/><rect x="90" y="131" width="6" height="4" rx="1"/></g>' +
+      '<rect x="44" y="34" width="32" height="13" rx="2.5" fill="url(#rcGold)" stroke="#6b4414" stroke-width="1.5"/>' +
+      '<rect x="47" y="20" width="26" height="15" rx="3" fill="url(#rcGold)" stroke="#6b4414" stroke-width="1.5"/>' +
+      '<path d="M47 27 H73 M44 40 H76" stroke="#6b4414" stroke-width="1.2"/>' +
+      '<g class="rc-spark"><path d="M60 0 L62.6 9 L72 12 L62.6 15 L60 24 L57.4 15 L48 12 L57.4 9 Z" fill="#fff4c2"/>' +
+      '<path class="s2" d="M94 24 L96 30 L102 32 L96 34 L94 40 L92 34 L86 32 L92 30 Z" fill="#bfe1ff"/>' +
+      '<path class="s3" d="M26 28 L28 33 L33 35 L28 37 L26 42 L24 37 L19 35 L24 33 Z" fill="#ffe08a"/></g></svg>';
     card.appendChild(el("div", text, "rc-thx-text"));
     o.appendChild(card);
     var close = function () {
@@ -2149,7 +2160,7 @@
             if (res.ok) {
               itemIn.value = ""; noteIn.value = "";
               status.textContent = "Sent. Thanks!";
-              raidThanks("Thanks! Suln checks each one, then it's added for everyone.");
+              raidThanks("Got it, thanks! Once Suln verifies your submission, it\u2019ll be added for everyone.");
             }
             else status.textContent = (res.j && res.j.error) || "That didn't send. Try again in a bit.";
             send.disabled = false;
