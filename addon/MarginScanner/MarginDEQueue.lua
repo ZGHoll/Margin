@@ -594,8 +594,9 @@ function Q.refresh()
   for _, e in ipairs(queue) do total = total + e.de end
   local rows = knowsDE() and queue or {}
   UIx.drawRows(win, rows, function() return 1 end, function(e) return "~" .. coins(e.de) end)
-  local k = Q.key()
-  setT(win.left, (#rows > 0 and (#rows .. " left") or "") .. (k and ((#rows > 0 and " \194\183 " or "") .. "key " .. k) or ""))
+  -- just the count: the key is under the button ("Current bind - F7"), and both in a 260-wide title bar ran into
+  -- DISENCHANT and Rules (12/10/2026)
+  setT(win.left, #rows > 0 and (#rows .. " left") or "")
   UIx.progress(win, "Worth so far", Q.session.value, Q.session.value + total)
   -- the line above the button
   local cur = rows[1]

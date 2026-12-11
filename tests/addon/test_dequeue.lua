@@ -70,6 +70,16 @@ do
   end
 end
 check("worth more sold: a link above the button", tostring(DQ.info.text.text):find("1 worth more sold", 1, true) ~= nil, DQ.info.text.text)
+-- the title bar holds only the count (the key is under the button), so "Rules" and DISENCHANT never overlap
+do
+  local gbk = GetBindingKey
+  GetBindingKey = function() return "PAGEDOWN" end
+  MarginDEQueue.refresh()
+  local t = tostring(rawget(DQ, "left") and DQ.left.text or "")
+  check("title bar: count only, no key", t:find("left", 1, true) ~= nil and not t:find("key", 1, true), t)
+  GetBindingKey = gbk
+  MarginDEQueue.refresh()
+end
 DQ.headerButton.scripts.OnClick(DQ.headerButton)
 check("Rules opens the details above it", MarginToolsDisenchantMore and MarginToolsDisenchantMore:IsShown())
 -- 9 Dec: the notes wrap to the panel's real width (it takes the window's), not the old fixed 320 (cut off at a large UI scale)
