@@ -152,7 +152,7 @@ check("no GitHub token: only tells Discord", !w.restarted && !calls.some((c) => 
   await sugH({ item: "Elixir of Ferocity", spec: "Beast Mastery Hunter" }, "9.9.9.2");
   globalThis.fetch = realFetch;
   check("new suggestion posted to Discord once, at once", posts.length === 1 && posts[0].url === "https://hook.test/s" &&
-    posts[0].body.content.includes("Elixir of Ferocity") && posts[0].body.content.includes("Beast Mastery Hunter"), posts);
+    posts[0].body.content === "Missing raid consumable request: \u201cElixir of Ferocity\u201d for \u201cBeast Mastery Hunter\u201d. Under review!\nNote: @everyone one a night", posts);
   check("Discord post can't ping anyone", posts[0] && JSON.stringify(posts[0].body.allowed_mentions) === '{"parse":[]}');
   const sj2 = await (await worker.fetch(new Request("https://w.test/suggestions", { headers: { Authorization: "Bearer test" } }), env)).json();
   const fer = sj2.suggestions.find((x) => x.item === "Elixir of Ferocity");

@@ -247,11 +247,13 @@ async function handleSuggest(request, env, fetchFn = fetch) {
   const rec = old ? { ...old, last: now, count: (old.count || 1) + 1, note: old.note || sug.note } : { ...sug, sig, first: now, last: now, count: 1 };
   if (!old && env.DISCORD_ALERT_WEBHOOK_URL) {
     // allowed_mentions: visitors wrote this text, so it must never ping anyone
-    const line = "`" + rec.item + "`" + (rec.spec ? " for " + rec.spec : "") + (rec.note ? ": `" + rec.note + "`" : "");
+    // Discord formatting characters are taken out of visitors' text, so it shows as plain words
+    const plain = (v) => String(v || "").replace(/[*_~|`<>\[\]()#\\]/g, "");
+    const text = "Missing raid consumable request: \u201c" + plain(rec.item) + "\u201d" + (rec.spec ? " for \u201c" + plain(rec.spec) + "\u201d" : "") +
+      ". Under review!" + (rec.note ? "\nNote: " + plain(rec.note) : "");
     try {
       const r = await fetchFn(env.DISCORD_ALERT_WEBHOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: "Margin alerts", allowed_mentions: { parse: [] },
-          content: "Missing raid consumable suggested on margintools.app (check, then ask Claude to add it):\n- " + line }) });
+        body: JSON.stringify({ username: "Margin alerts", allowed_mentions: { parse: [] }, content: text }) });
       if (r && r.ok) rec.posted = 1;
     } catch (err) { /* the hourly update posts it instead */ }
   }

@@ -85,7 +85,7 @@ u.urllib.request.urlopen = fake_open
 u.CACHE_DIR = tmp
 _os.environ["MARGIN_PULL_KEY"], _os.environ["DISCORD_ALERT_WEBHOOK_URL"] = "k", "https://hook.test/x"
 u.check_raid_suggestions({"uploads": {"url": "https://w.test"}})
-check("a new suggestion is posted once", len(posts) == 1 and "Juju 'Power'" in posts[0]["content"] and "(2 people)" in posts[0]["content"], posts)
+check("a new suggestion is posted once", len(posts) == 1 and 'Missing raid consumable request: \u201cJuju Power\u201d for \u201cFury Warrior\u201d. Under review! (2 people)' in posts[0]["content"] and "(2 people)" in posts[0]["content"], posts)
 check("one the worker already posted is skipped", "Ferocity" not in posts[0]["content"], posts)
 check("it can't ping anyone", posts and posts[0]["allowed_mentions"] == {"parse": []})
 u.check_raid_suggestions({"uploads": {"url": "https://w.test"}})

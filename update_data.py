@@ -3278,17 +3278,20 @@ def check_raid_suggestions(config):
         return
     lines = []
     for x in news:
-        clean = lambda v, n: str(v or "").replace("`", "'").replace("\n", " ")[:n]
-        line = f"- `{clean(x.get('item'), 60)}`" + (f" for {clean(x.get('spec'), 40)}" if x.get("spec") else "")
-        if x.get("note"):
-            line += f": `{clean(x.get('note'), 200)}`"
+        # Discord formatting characters are taken out of visitors' text, so it shows as plain words
+        clean = lambda v, n: re.sub(r"[*_~|`<>\[\]()#\\]", "", str(v or "").replace("\n", " "))[:n]
+        line = f"Missing raid consumable request: \u201c{clean(x.get('item'), 60)}\u201d"
+        if x.get("spec"):
+            line += f" for \u201c{clean(x.get('spec'), 40)}\u201d"
+        line += ". Under review!"
         if int(x.get("count") or 1) > 1:
             line += f" ({x.get('count')} people)"
+        if x.get("note"):
+            line += f"\nNote: {clean(x.get('note'), 200)}"
         lines.append(line)
     # allowed_mentions: the text comes from visitors, so it must never ping @everyone or anyone
     body = json.dumps({"username": "Margin alerts", "allowed_mentions": {"parse": []},
-                       "content": ("Missing raid consumables suggested on margintools.app (check, then ask Claude to add them):\n"
-                                   + "\n".join(lines))[:1900]}).encode()
+                       "content": "\n\n".join(lines)[:1900]}).encode()
     try:
         urllib.request.urlopen(urllib.request.Request(hook, data=body, headers={"Content-Type": "application/json", "User-Agent": "margin-wow"}), timeout=30)
     except Exception as err:
