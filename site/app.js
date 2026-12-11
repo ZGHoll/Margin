@@ -1891,7 +1891,6 @@
           it.type = "button"; it.setAttribute("role", "menuitem");
           it.appendChild(icon(specIcon(sp)));
           it.appendChild(el("span", sp.spec));
-          it.appendChild(el("span", sp.role, "rc-role"));
           it.addEventListener("click", function (ev) { ev.stopPropagation(); closeMenu(); raidPrefs.spec = sp["class"] + "|" + sp.spec; redraw(); });
           m.appendChild(it);
         });

@@ -1031,7 +1031,6 @@ body[data-page="plan"] .hero .hero-q { display: none; }
 .rc-mi:hover, .rc-mi:focus-visible { background: var(--bg1); outline: none; }
 .rc-mi.on { color: var(--gold-hi); }
 .rc-mi .rc-ic { width: 24px; height: 24px; }
-.rc-role { margin-left: auto; color: var(--muted); font-weight: 400; font-size: 0.78rem; }
 .rc-chip { font: 600 0.8rem var(--serif); letter-spacing: 0.06em; color: var(--muted); background: var(--panel); border: 1px solid var(--line2);
   border-radius: 6px; padding: 7px 12px; cursor: pointer; min-height: 36px; }
 .rc-sm .rc-chip { font-size: 0.74rem; padding: 5px 10px; min-height: 32px; }

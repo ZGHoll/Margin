@@ -1,5 +1,5 @@
 {
- "_about": "Raid consumables by class and spec (12/11/2026, from Forever role guides; Zach checks the lists). Each item: [id] counts from the game's own duration (hours / how long it lasts), [id, n] a fixed count (potions, runes), [id, null, weapons] a weapon oil or stone on that many weapons. Names are checked against the game's every run; effects and durations come from the game (Blizzard's item data), never typed here. subs: lower ranks of an item (by name, found in the game's items; any Forever doesn't have are left out), shown most effective first: the update orders them by the number in the game's own effect text when every one has one. Cross-checked 12/11/2026 against Forever guides (conquestcapped raid consumables, rankedboost, icy-veins Forever spec pages): Fire Mage has no strong Fire elixir (Fire Power is +10), so GAE and the Owl; one crit elixir counts, so Strength melee adds a plain Agility elixir and Rogues a Strength one; Hunters add Elixir of Cunning; Feral is the Strength row. 12/11: Rogue, Hunter and Warlock split into their three specs, and Discipline Priest added (Icy Veins Forever spec pages). Rogue and Warlock specs share one list; Hunters differ by weapon (Brilliant Mana Oil for Beast Mastery and Marksmanship, Dense Sharpening Stone for Survival) and add Greater Mageblood.",
+ "_about": "Raid consumables by class and spec (12/11/2026, from Forever role guides; Zach checks the lists). Each item: [id] counts from the game's own duration (hours / how long it lasts), [id, n] a fixed count (potions, runes), [id, null, weapons] a weapon oil or stone on that many weapons. Names are checked against the game's every run; effects and durations come from the game (Blizzard's item data), never typed here. subs: lower ranks of an item (by name, found in the game's items; any Forever doesn't have are left out), shown most effective first: the update orders them by the number in the game's own effect text when every one has one. Cross-checked 12/11/2026 against Forever guides (conquestcapped raid consumables, rankedboost, icy-veins Forever spec pages): Fire Mage has no strong Fire elixir (Fire Power is +10), so GAE and the Owl; one crit elixir counts, so Strength melee adds a plain Agility elixir and Rogues a Strength one; Hunters add Elixir of Cunning; Feral is the Strength row. 12/11: Rogue, Hunter and Warlock split into their three specs, and Discipline Priest added (Icy Veins Forever spec pages). Rogue and Warlock specs share one list; Hunters differ by weapon (Brilliant Mana Oil for Beast Mastery and Marksmanship, Dense Sharpening Stone for Survival) and add Greater Mageblood. Hunters: Flask of Distilled Wisdom (Icy Veins ranks it first for all three; Titans is the alternative).",
  "hours": 4,
  "items": {
   "13510": [
@@ -380,7 +380,7 @@
    "role": "Ranged",
    "items": [
     [
-     13510
+     13511
     ],
     [
      13452
@@ -415,7 +415,7 @@
    "role": "Ranged",
    "items": [
     [
-     13510
+     13511
     ],
     [
      13452
@@ -450,7 +450,7 @@
    "role": "Melee",
    "items": [
     [
-     13510
+     13511
     ],
     [
      13452
