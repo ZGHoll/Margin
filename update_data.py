@@ -2398,6 +2398,119 @@ def build_dungeons(listings, config, updated):
           f"(in-game vendor prices for {len(game_sell)} of {len(items)} drop items).")
 
 
+RAID_FILE = ROOT / "data" / "raid_specs.json"
+RAID_CACHE = CACHE_DIR / "raid_items.json"
+
+
+def raid_minutes(text):
+    """How long a consumable's buff lasts, in minutes, from the game's own Use text: the longest time in it that
+    isn't a cooldown ("Lasts for 30 min. (3 Sec Cooldown)" -> 30; food's "over 30 sec ... for 15 min" -> 15)."""
+    import re
+    best = None
+    for m in re.finditer(r"(\d+(?:\.\d+)?)\s*(sec|second|min|minute|hour|hr)s?\b(\.?\s*cooldown)?", text or "", re.I):
+        if m.group(3):
+            continue
+        n, unit = float(m.group(1)), m.group(2).lower()
+        mins = n / 60 if unit.startswith("sec") else n * 60 if unit.startswith(("hour", "hr")) else n
+        best = mins if best is None else max(best, mins)
+    return best
+
+
+def raid_effect(text):
+    """The Use text, shortened for a list: no cooldown, eating instructions, experience bonus or "Lasts for"."""
+    import re
+    t = re.sub(r"\(\s*\d+[^)]*cooldown\s*\)", "", text or "", flags=re.I)
+    keep = []
+    for part in re.split(r"(?<=\.)\s+", t.strip()):
+        low = part.lower()
+        if not part or "seated" in low or "experience" in low or low.startswith("lasts"):
+            continue
+        if re.match(r"restores \d+ health over", low):
+            continue
+        keep.append(part.strip())
+    out = " ".join(keep)
+    fed = re.search(r"well fed and (?:gain|increase)s? (.+?)(?: for \d+.*)?\.?$", out, re.I)
+    if fed:   # food: just what Well Fed gives
+        out = "Well Fed: " + fed.group(1).rstrip(".") + "."
+    out = re.sub(r"^(drink|eat|use) to ", "", out, flags=re.I)
+    out = re.sub(r"\s*for \d+(\.\d+)? ?(sec|min|minutes|hour|hours|hr)\.?$", ".", out, flags=re.I)
+    out = re.sub(r"\s+\.", ".", out).strip()
+    return (out[:1].upper() + out[1:]) if out else ""
+
+
+def raid_count(entry, minutes, hours):
+    """How many of one consumable a raid night takes: a fixed count, or the night / how long it lasts (x weapons)."""
+    import math
+    fixed = entry[1] if len(entry) > 1 else None
+    weapons = entry[2] if len(entry) > 2 and entry[2] else 1
+    if fixed:
+        return int(fixed)
+    if not minutes or minutes <= 0:
+        return None
+    return int(math.ceil(hours * 60 / minutes - 1e-9)) * int(weapons)
+
+
+def build_raid(token, region, listings, updated, limit=40):
+    """Raid consumables by class and spec (data/raid_specs.json) with what each lasts and does, from the game's own
+    item data (Blizzard's Forever items: never typed in), and the market price of each at every house.
+    Writes site/raid.json: {"hours", "items": {id: [name, quality, effect, minutes]}, "specs": [{class, spec, role,
+    items: [[id, count, weapons]]}], "houses": {"ruleset:house": {id: [copper each, listings]}}}."""
+    src = load_json(RAID_FILE, None)
+    if not src:
+        return
+    hours = src.get("hours", 4)
+    cache = load_json(RAID_CACHE, {}) or {}
+    now = int(time.time())
+    namespace = f"static-forever-{region}"
+    fetched = 0
+    for iid, (want, _kind) in src["items"].items():
+        c = cache.get(iid)
+        if c and now - c.get("at", 0) < 7 * 86400:
+            continue
+        if fetched >= limit:
+            break
+        data = api_get(f"/data/wow/item/{iid}", token, region, namespace)
+        fetched += 1
+        time.sleep(DELAY)
+        if not isinstance(data, dict):
+            cache[iid] = {"name": "", "at": now, "missing": True}
+            continue
+        prev = data.get("preview_item") or {}
+        texts = [text_of(sp.get("description")) for sp in (prev.get("spells") or []) if isinstance(sp, dict)]
+        text = " ".join(t for t in texts if t)
+        cache[iid] = {"name": text_of(data.get("name")) or "", "at": now, "text": text,
+                      "quality": QUALITY_CODES.get(((data.get("quality") or {}).get("type") or "").upper(), 1)}
+    save_json(RAID_CACHE, cache)
+    items = {}
+    for iid, (want, kind) in src["items"].items():
+        c = cache.get(iid) or {}
+        if not c.get("name"):
+            continue   # not looked up yet, or not an item on Forever: left out rather than guessed
+        if c["name"] != want:
+            print(f"WARNING: raid item {iid} is {c['name']!r} in the game, not {want!r}: shown by the game's name.")
+        mins = raid_minutes(c.get("text"))
+        items[iid] = [c["name"], c.get("quality", 1), raid_effect(c.get("text")), round(mins, 1) if mins else None, kind]
+    specs = []
+    for sp in src["specs"]:
+        rows = []
+        for e in sp["items"]:
+            iid = str(e[0])
+            if iid not in items:
+                continue
+            n = raid_count(e, items[iid][3] if items[iid][4] not in ("potion", "rune") else None, hours)
+            if n:
+                rows.append([int(iid), n, e[2] if len(e) > 2 and e[2] else 1])
+        specs.append({"class": sp["class"], "spec": sp["spec"], "role": sp["role"], "items": rows})
+    wanted = {int(i) for i in items}
+    houses = {}
+    for key, rows in listings.items():
+        snap = market_snapshot([r for r in rows if r[1] in wanted])
+        houses[key] = {str(i): [int(p), n] for i, (p, n) in snap.items()}
+    save_json(SITE_DIR / "raid.json", {"updated": updated, "hours": hours, "items": items, "specs": specs, "houses": houses})
+    print(f"Raid consumables: {len(items)} of {len(src['items'])} items known from the game ({fetched} looked up), "
+          f"{len(specs)} specs, priced at {len(houses)} houses.")
+
+
 SNAPSHOT_LOG = CACHE_DIR / "snapshot_log.json"
 
 
@@ -3397,6 +3510,10 @@ def main():
         build_dungeons(listings, config, data["updated"])
     except Exception as err:  # the dungeon table is an extra
         print(f"WARNING: dungeons skipped: {err}", file=sys.stderr)
+    try:
+        build_raid(token, region, listings, data["updated"])
+    except Exception as err:  # raid consumables are an extra
+        print(f"WARNING: raid consumables skipped: {err}", file=sys.stderr)
     try:
         build_disenchant(listings, config, data["updated"])
     except Exception as err:  # Disenchant or sell is an extra

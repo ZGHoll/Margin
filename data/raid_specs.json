@@ -1,0 +1,883 @@
+{
+ "_about": "Raid consumables by class and spec (12/11/2026, from Forever role guides; Zach checks the lists). Each item: [id] counts from the game's own duration (hours / how long it lasts), [id, n] a fixed count (potions, runes), [id, null, weapons] a weapon oil or stone on that many weapons. Names are checked against the game's every run; effects and durations come from the game (Blizzard's item data), never typed here.",
+ "hours": 4,
+ "items": {
+  "13510": [
+   "Flask of the Titans",
+   "flask"
+  ],
+  "13512": [
+   "Flask of Supreme Power",
+   "flask"
+  ],
+  "13511": [
+   "Flask of Distilled Wisdom",
+   "flask"
+  ],
+  "250351": [
+   "Elixir of the Grizzly",
+   "elixir"
+  ],
+  "13452": [
+   "Elixir of the Mongoose",
+   "elixir"
+  ],
+  "250350": [
+   "Elixir of Ferocity",
+   "elixir"
+  ],
+  "246948": [
+   "Distilled Firewater",
+   "elixir"
+  ],
+  "13454": [
+   "Greater Arcane Elixir",
+   "elixir"
+  ],
+  "250337": [
+   "Elixir of the Owl",
+   "elixir"
+  ],
+  "9264": [
+   "Elixir of Shadow Power",
+   "elixir"
+  ],
+  "21546": [
+   "Greater Firepower",
+   "elixir"
+  ],
+  "17708": [
+   "Elixir of Frost Power",
+   "elixir"
+  ],
+  "250343": [
+   "Elixir of Nature Power",
+   "elixir"
+  ],
+  "250333": [
+   "Greater Cleric's Elixir",
+   "elixir"
+  ],
+  "250341": [
+   "Greater Mageblood Elixir",
+   "elixir"
+  ],
+  "250329": [
+   "Elixir of the Phalanx",
+   "elixir"
+  ],
+  "20004": [
+   "Major Troll's Blood Elixir",
+   "elixir"
+  ],
+  "13453": [
+   "Elixir of Brute Force",
+   "elixir"
+  ],
+  "20452": [
+   "Smoked Desert Dumplings",
+   "food"
+  ],
+  "250072": [
+   "Swiftstrike Steak",
+   "food"
+  ],
+  "13933": [
+   "Lobster Stew",
+   "food"
+  ],
+  "249870": [
+   "Sage's Tea",
+   "food"
+  ],
+  "250068": [
+   "Savory Turtle Stew",
+   "food"
+  ],
+  "18262": [
+   "Elemental Sharpening Stone",
+   "weapon"
+  ],
+  "20749": [
+   "Brilliant Wizard Oil",
+   "weapon"
+  ],
+  "20748": [
+   "Brilliant Mana Oil",
+   "weapon"
+  ],
+  "13442": [
+   "Mighty Rage Potion",
+   "potion"
+  ],
+  "250943": [
+   "Major Frenzy Potion",
+   "potion"
+  ],
+  "13444": [
+   "Major Mana Potion",
+   "potion"
+  ],
+  "250937": [
+   "Major Spellblasting Potion",
+   "potion"
+  ],
+  "250949": [
+   "Major Mender's Potion",
+   "potion"
+  ],
+  "13455": [
+   "Greater Stoneshield Potion",
+   "potion"
+  ],
+  "13457": [
+   "Greater Fire Protection Potion",
+   "potion"
+  ],
+  "7676": [
+   "Thistle Tea",
+   "potion"
+  ],
+  "12662": [
+   "Demonic Rune",
+   "rune"
+  ],
+  "20520": [
+   "Dark Rune",
+   "rune"
+  ]
+ },
+ "specs": [
+  {
+   "class": "Warrior",
+   "spec": "Arms",
+   "role": "Strength melee",
+   "items": [
+    [
+     13510
+    ],
+    [
+     250351
+    ],
+    [
+     246948
+    ],
+    [
+     20452
+    ],
+    [
+     18262,
+     null,
+     1
+    ],
+    [
+     13442,
+     6
+    ],
+    [
+     250943,
+     4
+    ]
+   ]
+  },
+  {
+   "class": "Warrior",
+   "spec": "Fury",
+   "role": "Strength melee",
+   "items": [
+    [
+     13510
+    ],
+    [
+     250351
+    ],
+    [
+     246948
+    ],
+    [
+     20452
+    ],
+    [
+     18262,
+     null,
+     2
+    ],
+    [
+     13442,
+     6
+    ],
+    [
+     250943,
+     4
+    ]
+   ]
+  },
+  {
+   "class": "Warrior",
+   "spec": "Protection",
+   "role": "Tank",
+   "items": [
+    [
+     13510
+    ],
+    [
+     250329
+    ],
+    [
+     20004
+    ],
+    [
+     13453
+    ],
+    [
+     250068
+    ],
+    [
+     13455,
+     4
+    ],
+    [
+     13457,
+     2
+    ],
+    [
+     13442,
+     4
+    ]
+   ]
+  },
+  {
+   "class": "Rogue",
+   "spec": "Rogue",
+   "role": "Agility melee",
+   "items": [
+    [
+     13510
+    ],
+    [
+     13452
+    ],
+    [
+     246948
+    ],
+    [
+     250072
+    ],
+    [
+     18262,
+     null,
+     2
+    ],
+    [
+     250943,
+     4
+    ],
+    [
+     7676,
+     6
+    ]
+   ]
+  },
+  {
+   "class": "Hunter",
+   "spec": "Hunter",
+   "role": "Hunter",
+   "items": [
+    [
+     13510
+    ],
+    [
+     13452
+    ],
+    [
+     250072
+    ],
+    [
+     250943,
+     4
+    ],
+    [
+     13444,
+     4
+    ]
+   ]
+  },
+  {
+   "class": "Mage",
+   "spec": "Arcane",
+   "role": "Caster",
+   "items": [
+    [
+     13512
+    ],
+    [
+     13454
+    ],
+    [
+     250337
+    ],
+    [
+     13933
+    ],
+    [
+     20749,
+     null,
+     1
+    ],
+    [
+     250937,
+     4
+    ],
+    [
+     13444,
+     8
+    ],
+    [
+     12662,
+     6
+    ]
+   ]
+  },
+  {
+   "class": "Mage",
+   "spec": "Fire",
+   "role": "Caster",
+   "items": [
+    [
+     13512
+    ],
+    [
+     13454
+    ],
+    [
+     21546
+    ],
+    [
+     250337
+    ],
+    [
+     13933
+    ],
+    [
+     20749,
+     null,
+     1
+    ],
+    [
+     250937,
+     4
+    ],
+    [
+     13444,
+     8
+    ],
+    [
+     12662,
+     6
+    ]
+   ]
+  },
+  {
+   "class": "Mage",
+   "spec": "Frost",
+   "role": "Caster",
+   "items": [
+    [
+     13512
+    ],
+    [
+     13454
+    ],
+    [
+     17708
+    ],
+    [
+     250337
+    ],
+    [
+     13933
+    ],
+    [
+     20749,
+     null,
+     1
+    ],
+    [
+     250937,
+     4
+    ],
+    [
+     13444,
+     8
+    ],
+    [
+     12662,
+     6
+    ]
+   ]
+  },
+  {
+   "class": "Warlock",
+   "spec": "Warlock",
+   "role": "Caster",
+   "items": [
+    [
+     13512
+    ],
+    [
+     13454
+    ],
+    [
+     9264
+    ],
+    [
+     250337
+    ],
+    [
+     13933
+    ],
+    [
+     20749,
+     null,
+     1
+    ],
+    [
+     250937,
+     4
+    ],
+    [
+     13444,
+     8
+    ],
+    [
+     12662,
+     6
+    ]
+   ]
+  },
+  {
+   "class": "Priest",
+   "spec": "Holy",
+   "role": "Healer",
+   "items": [
+    [
+     13511
+    ],
+    [
+     250333
+    ],
+    [
+     250341
+    ],
+    [
+     250337
+    ],
+    [
+     249870
+    ],
+    [
+     20748,
+     null,
+     1
+    ],
+    [
+     250949,
+     2
+    ],
+    [
+     13444,
+     10
+    ],
+    [
+     20520,
+     6
+    ]
+   ]
+  },
+  {
+   "class": "Priest",
+   "spec": "Shadow",
+   "role": "Caster",
+   "items": [
+    [
+     13512
+    ],
+    [
+     13454
+    ],
+    [
+     9264
+    ],
+    [
+     250337
+    ],
+    [
+     13933
+    ],
+    [
+     20749,
+     null,
+     1
+    ],
+    [
+     250937,
+     4
+    ],
+    [
+     13444,
+     8
+    ],
+    [
+     12662,
+     6
+    ]
+   ]
+  },
+  {
+   "class": "Druid",
+   "spec": "Balance",
+   "role": "Caster",
+   "items": [
+    [
+     13512
+    ],
+    [
+     13454
+    ],
+    [
+     250343
+    ],
+    [
+     250337
+    ],
+    [
+     13933
+    ],
+    [
+     20749,
+     null,
+     1
+    ],
+    [
+     250937,
+     4
+    ],
+    [
+     13444,
+     8
+    ],
+    [
+     12662,
+     6
+    ]
+   ]
+  },
+  {
+   "class": "Druid",
+   "spec": "Feral",
+   "role": "Agility melee",
+   "items": [
+    [
+     13510
+    ],
+    [
+     13452
+    ],
+    [
+     246948
+    ],
+    [
+     250072
+    ],
+    [
+     250943,
+     4
+    ]
+   ]
+  },
+  {
+   "class": "Druid",
+   "spec": "Guardian",
+   "role": "Tank",
+   "items": [
+    [
+     13510
+    ],
+    [
+     250329
+    ],
+    [
+     20004
+    ],
+    [
+     13453
+    ],
+    [
+     250068
+    ],
+    [
+     13455,
+     4
+    ],
+    [
+     13457,
+     2
+    ]
+   ]
+  },
+  {
+   "class": "Druid",
+   "spec": "Restoration",
+   "role": "Healer",
+   "items": [
+    [
+     13511
+    ],
+    [
+     250333
+    ],
+    [
+     250341
+    ],
+    [
+     250337
+    ],
+    [
+     249870
+    ],
+    [
+     20748,
+     null,
+     1
+    ],
+    [
+     250949,
+     2
+    ],
+    [
+     13444,
+     10
+    ],
+    [
+     20520,
+     6
+    ]
+   ]
+  },
+  {
+   "class": "Shaman",
+   "spec": "Elemental",
+   "role": "Caster",
+   "items": [
+    [
+     13512
+    ],
+    [
+     13454
+    ],
+    [
+     250343
+    ],
+    [
+     250337
+    ],
+    [
+     13933
+    ],
+    [
+     20749,
+     null,
+     1
+    ],
+    [
+     250937,
+     4
+    ],
+    [
+     13444,
+     8
+    ],
+    [
+     12662,
+     6
+    ]
+   ]
+  },
+  {
+   "class": "Shaman",
+   "spec": "Enhancement",
+   "role": "Strength melee",
+   "items": [
+    [
+     13510
+    ],
+    [
+     250351
+    ],
+    [
+     246948
+    ],
+    [
+     20452
+    ],
+    [
+     18262,
+     null,
+     1
+    ],
+    [
+     250943,
+     4
+    ],
+    [
+     13444,
+     4
+    ]
+   ]
+  },
+  {
+   "class": "Shaman",
+   "spec": "Restoration",
+   "role": "Healer",
+   "items": [
+    [
+     13511
+    ],
+    [
+     250333
+    ],
+    [
+     250341
+    ],
+    [
+     250337
+    ],
+    [
+     249870
+    ],
+    [
+     20748,
+     null,
+     1
+    ],
+    [
+     250949,
+     2
+    ],
+    [
+     13444,
+     10
+    ],
+    [
+     20520,
+     6
+    ]
+   ]
+  },
+  {
+   "class": "Paladin",
+   "spec": "Holy",
+   "role": "Healer",
+   "items": [
+    [
+     13511
+    ],
+    [
+     250333
+    ],
+    [
+     250341
+    ],
+    [
+     250337
+    ],
+    [
+     249870
+    ],
+    [
+     20748,
+     null,
+     1
+    ],
+    [
+     250949,
+     2
+    ],
+    [
+     13444,
+     10
+    ],
+    [
+     20520,
+     6
+    ]
+   ]
+  },
+  {
+   "class": "Paladin",
+   "spec": "Protection",
+   "role": "Tank",
+   "items": [
+    [
+     13510
+    ],
+    [
+     250329
+    ],
+    [
+     20004
+    ],
+    [
+     13453
+    ],
+    [
+     250068
+    ],
+    [
+     13455,
+     4
+    ],
+    [
+     13457,
+     2
+    ],
+    [
+     13444,
+     6
+    ]
+   ]
+  },
+  {
+   "class": "Paladin",
+   "spec": "Retribution",
+   "role": "Strength melee",
+   "items": [
+    [
+     13510
+    ],
+    [
+     250351
+    ],
+    [
+     246948
+    ],
+    [
+     20452
+    ],
+    [
+     18262,
+     null,
+     1
+    ],
+    [
+     250943,
+     4
+    ],
+    [
+     13444,
+     4
+    ]
+   ]
+  }
+ ]
+}

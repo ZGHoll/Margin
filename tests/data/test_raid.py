@@ -1,0 +1,57 @@
+"""Raid consumables (12/11/2026): durations and effects read from the game's own Use text, counts for a 4-hour
+night, names checked against the game's, prices at every house."""
+import pathlib
+import sys
+import tempfile
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
+import update_data as u  # noqa: E402
+
+fails = 0
+
+
+def check(name, ok, got=None):
+    global fails
+    if not ok:
+        fails += 1
+        print(f"FAIL: {name} ({got!r})")
+
+
+m = u.raid_minutes
+check("elixir: 30 min, its cooldown ignored", m("Drink to increase your Strength by 25 and chance to critically hit by 2%. Lasts for 30 min. (3 Sec Cooldown)") == 30)
+check("food: the Well Fed time, not the eating time", m("Restores 2585 health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 1% Critical Strike chance for 15 min.") == 15)
+check("flask: 2 hours", m("Increases the player's maximum health by 1200 for 2 hours. You can only have the effect of one flask at a time.") == 120)
+check("seconds", m("Increases your Spirit by 10. Lasts for 1800 sec.") == 30)
+check("a potion has no buff time", m("Restores 1350 to 2250 mana. (2 Min Cooldown)") is None, m("Restores 1350 to 2250 mana. (2 Min Cooldown)"))
+e = u.raid_effect("Drink to increase your Strength by 25 and chance to critically hit by 2%. Lasts for 30 min. (3 Sec Cooldown)")
+check("effect: short, no cooldown or duration", e == "Increase your Strength by 25 and chance to critically hit by 2%.", e)
+e = u.raid_effect("Restores 2585 health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 1% Critical Strike chance for 15 min. Additionally, experience gained from kills is increased by 5%.")
+check("food effect: the Well Fed part", e == "Well Fed: 1% Critical Strike chance.", e)
+check("count: 4 hours of a 30-minute elixir", u.raid_count([1], 30, 4) == 8)
+check("count: a 20-minute one", u.raid_count([1], 20, 4) == 12)
+check("count: a stone on both weapons", u.raid_count([1, None, 2], 30, 4) == 16)
+check("count: a fixed number for potions", u.raid_count([1, 6], None, 4) == 6)
+check("count: no duration known, nothing guessed", u.raid_count([1], None, 4) is None)
+
+# the whole build, with the game's answers faked
+tmp = pathlib.Path(tempfile.mkdtemp())
+u.RAID_FILE, u.RAID_CACHE, u.SITE_DIR = tmp / "specs.json", tmp / "cache.json", tmp
+u.DELAY = 0
+u.save_json(u.RAID_FILE, {"hours": 4, "items": {"1": ["Flask A", "flask"], "2": ["Elixir B", "elixir"], "3": ["Potion C", "potion"],
+                                               "4": ["Gone D", "elixir"]},
+                          "specs": [{"class": "Warrior", "spec": "Fury", "role": "Strength melee", "items": [[1], [2], [3, 6], [4]]}]})
+GAME = {"1": {"name": "Flask A", "quality": {"type": "COMMON"}, "preview_item": {"spells": [{"description": "Increases health by 1200 for 2 hours."}]}},
+        "2": {"name": "Elixir B (renamed)", "quality": {"type": "UNCOMMON"}, "preview_item": {"spells": [{"description": "Increases Strength by 25. Lasts for 20 min."}]}},
+        "3": {"name": "Potion C", "preview_item": {"spells": [{"description": "Restores 1350 to 2250 mana. (2 Min Cooldown)"}]}}}
+u.api_get = lambda path, *a: GAME.get(path.rsplit("/", 1)[1])
+rows = [(0, 1, 1, 400000, ""), (0, 1, 1, 420000, ""), (0, 2, 5, 15000, ""), (0, 3, 20, 60000, "")]
+u.build_raid("t", "us", {"1:113": rows}, "x")
+out = u.load_json(tmp / "raid.json")
+sp = out["specs"][0]["items"]
+check("counts: flask 2, elixir 12 (20 min), potion 6", sp == [[1, 2, 1], [2, 12, 1], [3, 6, 1]], sp)
+check("the game's name wins over the file's", out["items"]["2"][0] == "Elixir B (renamed)", out["items"]["2"])
+check("an item the game doesn't have is left out", "4" not in out["items"])
+check("effect from the game", out["items"]["1"][2].startswith("Increases health by 1200"), out["items"]["1"][2])
+check("prices: market price each at the house", out["houses"]["1:113"]["2"][0] == 3000 and out["houses"]["1:113"]["1"][1] == 2, out["houses"])
+print("raid tests: " + ("all passed" if not fails else f"{fails} failed"))
+sys.exit(1 if fails else 0)
