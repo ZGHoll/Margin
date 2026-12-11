@@ -1776,28 +1776,27 @@
     var o = el("div", null, "rc-thx");
     o.setAttribute("role", "status");
     var card = el("div", null, "rc-thx-card");
-    // In the style of the game's Major Mana Potion: a faceted pyramid flask of blue on a gold base, with a banded
+    // In the style of the game's Major Mana Potion: a rounded pyramid flask of blue on a gold base, with a banded
     // gold stopper (our own drawing, not the icon)
     card.innerHTML =
       '<svg class="rc-pot" viewBox="0 0 120 150" aria-hidden="true">' +
-      '<defs><clipPath id="rcPotIn"><path d="M50 46 L70 46 L72 55 L105 123 L15 123 L48 55 Z"/></clipPath>' +
+      '<defs><clipPath id="rcPotIn"><path d="M51 46 H69 Q71 46 71.6 48.5 L73 55 L102 116 Q105.5 123 98 123 H22 Q14.5 123 18 116 L47 55 L48.4 48.5 Q49 46 51 46 Z"/></clipPath>' +
       '<linearGradient id="rcLiq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cc0ff"/><stop offset="0.55" stop-color="#2f7ff0"/><stop offset="1" stop-color="#1440a8"/></linearGradient>' +
       '<linearGradient id="rcGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset="0.5" stop-color="#d9a640"/><stop offset="1" stop-color="#8a5a1c"/></linearGradient>' +
       '<radialGradient id="rcAura" cx="0.5" cy="0.55" r="0.5"><stop offset="0" stop-color="rgba(80,150,255,0.45)"/><stop offset="1" stop-color="rgba(80,150,255,0)"/></radialGradient></defs>' +
       '<circle class="rc-aura" cx="60" cy="86" r="62" fill="url(#rcAura)"/>' +
       '<g class="rc-dots" fill="#8fc6ff"><circle cx="10" cy="60" r="1.6"/><circle cx="112" cy="70" r="1.4"/><circle cx="20" cy="30" r="1.2"/>' +
       '<circle cx="100" cy="36" r="1.8"/><circle cx="6" cy="100" r="1.2"/><circle cx="116" cy="108" r="1.5"/><circle cx="88" cy="14" r="1.1"/></g>' +
-      '<path d="M50 46 L70 46 L72 55 L105 123 L15 123 L48 55 Z" fill="rgba(20,40,90,0.55)"/>' +
+      '<path d="M51 46 H69 Q71 46 71.6 48.5 L73 55 L102 116 Q105.5 123 98 123 H22 Q14.5 123 18 116 L47 55 L48.4 48.5 Q49 46 51 46 Z" fill="rgba(20,40,90,0.55)"/>' +
       '<g clip-path="url(#rcPotIn)"><g class="rc-liq"><rect x="0" y="58" width="240" height="70" fill="url(#rcLiq)"/>' +
       '<path class="rc-wave" d="M0 58 Q15 53 30 58 T60 58 T90 58 T120 58 T150 58 T180 58 T210 58 T240 58 V64 H0 Z" fill="#a5d8ff"/></g>' +
       '<circle class="rc-bub b1" cx="50" cy="116" r="2.3" fill="#dff2ff"/><circle class="rc-bub b2" cx="70" cy="118" r="1.8" fill="#dff2ff"/><circle class="rc-bub b3" cx="60" cy="112" r="1.5" fill="#dff2ff"/></g>' +
-      '<g fill="none" stroke="rgba(190,225,255,0.75)" stroke-width="1.4"><path d="M52 56 L36 123"/><path d="M68 56 L84 123"/><path d="M60 56 L60 123"/><path d="M30 92 L90 92" stroke-opacity="0.5"/></g>' +
-      '<path d="M50 46 L70 46 L72 55 L105 123 L15 123 L48 55 Z" fill="none" stroke="#cfe6ff" stroke-width="2.2" stroke-linejoin="round"/>' +
-      '<path d="M8 123 H112 L106 139 H14 Z" fill="url(#rcGold)" stroke="#6b4414" stroke-width="1.5" stroke-linejoin="round"/>' +
+      '<path d="M51 46 H69 Q71 46 71.6 48.5 L73 55 L102 116 Q105.5 123 98 123 H22 Q14.5 123 18 116 L47 55 L48.4 48.5 Q49 46 51 46 Z" fill="none" stroke="#cfe6ff" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M13 123 H107 Q113 123 111 128.5 L108 135.5 Q106.6 139 102 139 H18 Q13.4 139 12 135.5 L9 128.5 Q7 123 13 123 Z" fill="url(#rcGold)" stroke="#6b4414" stroke-width="1.5" stroke-linejoin="round"/>' +
       '<path d="M14 129 H106" stroke="#fff1b8" stroke-opacity="0.6" stroke-width="1.2"/>' +
       '<g fill="#8a5a1c"><rect x="24" y="131" width="6" height="4" rx="1"/><rect x="40" y="131" width="6" height="4" rx="1"/><rect x="57" y="131" width="6" height="4" rx="1"/><rect x="74" y="131" width="6" height="4" rx="1"/><rect x="90" y="131" width="6" height="4" rx="1"/></g>' +
-      '<rect x="44" y="34" width="32" height="13" rx="2.5" fill="url(#rcGold)" stroke="#6b4414" stroke-width="1.5"/>' +
-      '<rect x="47" y="20" width="26" height="15" rx="3" fill="url(#rcGold)" stroke="#6b4414" stroke-width="1.5"/>' +
+      '<rect x="44" y="34" width="32" height="13" rx="4" fill="url(#rcGold)" stroke="#6b4414" stroke-width="1.5"/>' +
+      '<rect x="47" y="20" width="26" height="15" rx="5" fill="url(#rcGold)" stroke="#6b4414" stroke-width="1.5"/>' +
       '<path d="M47 27 H73 M44 40 H76" stroke="#6b4414" stroke-width="1.2"/>' +
       '<g class="rc-spark"><path d="M60 0 L62.6 9 L72 12 L62.6 15 L60 24 L57.4 15 L48 12 L57.4 9 Z" fill="#fff4c2"/>' +
       '<path class="s2" d="M94 24 L96 30 L102 32 L96 34 L94 40 L92 34 L86 32 L92 30 Z" fill="#bfe1ff"/>' +
