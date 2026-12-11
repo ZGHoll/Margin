@@ -27,5 +27,11 @@ check("unticked: shown, not in the estimate", r.rows.find(x => x.id === "1").on 
 check("a changed count is kept", r.rows.find(x => x.id === "2").count === 3);
 r = m.raidLines(rj, spec, "1:999", 4, none, id => (id === "2" ? 2.5 : null));
 check("another house: the site's price is used where there is one", r.rows.find(x => x.id === "2").unit === 2.5 && r.missing === 3, r.missing);
+// soulbound (farmed) items: no price, not in the estimate or counted as missing
+const rj2 = JSON.parse(JSON.stringify(rj)); rj2.items["3"][5] = 1;
+r = m.raidLines(rj2, spec, "1:113", 4, none);
+const rune = r.rows.find(x => x.id === "3");
+check("soulbound: marked, no price", rune.bound === true && rune.unit === null, rune);
+check("soulbound: left out of the estimate, not 'missing'", Math.abs(r.total - (2 * 40 + 8 * 3 + 16 * 5)) < 1e-9 && r.missing === 0, [r.total, r.missing]);
 console.log(fails ? `test_raid: ${fails} failed` : "test_raid: all passed");
 process.exit(fails ? 1 : 0);

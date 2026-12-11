@@ -1737,23 +1737,24 @@
       id = String(id);
       if (seen[id] || (cust.gone && cust.gone[id])) return;
       seen[id] = true;
-      var it = rj.items[id] || [null, 1, "", null, "other"];
+      var it = rj.items[id] || [null, 1, "", null, "other", 0];
+      var bound = it[5] === 1;   // soulbound when picked up (Demonic Rune): farmed, never on the auction house
       var count;
       if (cust.n && cust.n[id] > 0) count = cust.n[id];
       else if (fixed > 0) count = Math.max(1, Math.ceil(fixed * hours / (rj.hours || 4) - 1e-9));
       else if (it[3] > 0) count = Math.ceil(hours * 60 / it[3] - 1e-9) * (weapons || 1);
       else count = 1;
       var p = prices[id];
-      var unit = p && p[0] > 0 ? p[0] / 10000 : (fallback ? fallback(id) : null);
+      var unit = bound ? null : (p && p[0] > 0 ? p[0] / 10000 : (fallback ? fallback(id) : null));
       rows.push({ id: id, name: it[0], quality: it[1], effect: it[2], mins: it[3], kind: it[4], count: count,
-        unit: unit, total: unit === null ? null : unit * count, on: !(cust.off && cust.off[id]), added: !!added,
+        unit: unit, total: unit === null ? null : unit * count, on: !(cust.off && cust.off[id]), added: !!added, bound: bound,
         listings: p ? p[1] : 0, weapons: weapons || 1 });
     }
     spec.items.forEach(function (e) { line(e[0], e[1], e[2], false); });
     (cust.add || []).forEach(function (id) { line(id, 0, 1, true); });
     var total = 0, flasks = 0, missing = 0;
     rows.forEach(function (r) {
-      if (!r.on) return;
+      if (!r.on || r.bound) return;   // a farmed item costs no gold
       if (r.total === null) { missing++; return; }
       total += r.total;
       if (r.kind === "flask") flasks += r.total;
@@ -1867,7 +1868,7 @@
     sum.appendChild(el("div", "~" + formatGold(res.total), "rc-big"));
     sum.appendChild(el("div", "Without the flasks", "rc-lbl"));
     sum.appendChild(el("div", "~" + formatGold(res.noFlasks), "rc-mid"));
-    if (res.missing) sum.appendChild(el("div", res.missing + (res.missing === 1 ? " item has" : " items have") + " none listed right now, so the estimate leaves " + (res.missing === 1 ? "it" : "them") + " out.", "rc-warn"));
+    if (res.missing) sum.appendChild(el("div", res.missing + (res.missing === 1 ? " item has" : " items have") + " none listed at your auction house right now, so the estimate leaves " + (res.missing === 1 ? "it" : "them") + " out.", "rc-warn"));
     sum.appendChild(el("div", "An estimate: counts come from how long each one lasts, with no deaths, and potions are a typical night's use scaled to the raid length. Prices are what's listed at your house now (the cheapest 20%) and change through the day.", "rc-note"));
     grid.appendChild(sum);
 
@@ -1895,7 +1896,8 @@
       });
       row.appendChild(q);
       var pr = el("div", null, "rc-pr");
-      pr.appendChild(el("div", r.total === null ? "none listed" : "~" + formatGold(r.total), "rc-tot"));
+      pr.appendChild(el("div", r.bound ? "farmed" : r.total === null ? "none listed" : "~" + formatGold(r.total), r.bound ? "rc-unit" : "rc-tot"));
+      if (r.bound) pr.appendChild(el("div", "can't be traded", "rc-unit"));
       if (r.unit !== null) pr.appendChild(el("div", r.count + " × " + formatGold(r.unit), "rc-unit"));
       row.appendChild(pr);
       row.appendChild(button("×", "rc-x", function () {
@@ -2005,7 +2007,7 @@
     bar.appendChild(button("Add", "rc-addbtn", function () { if (hits[pickAt]) addId(hits[pickAt].id); else { addIn.focus(); showSug(); } }, "Add the item"));
     var actions = el("div", null, "rc-actions");
     actions.appendChild(button("Reset", "rc-reset", function () { delete raidPrefs.c[specKey]; redraw(); }, "Reset this spec's list"));
-    var onRows = res.rows.filter(function (r) { return r.on && r.count > 0; });
+    var onRows = res.rows.filter(function (r) { return r.on && r.count > 0 && !r.bound; });   // farmed items can't be bought
     var addBtn = button("Add " + onRows.length + " to shopping list", "navbtn primary", function () {
       onRows.forEach(function (r) { addItemToList(r.id, r.name || data.names[r.id], r.count, r.unit); });
       addBtn.textContent = "Added";
