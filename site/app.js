@@ -1768,6 +1768,44 @@
     });
     return { rows: rows, total: total, noFlasks: total - flasks, missing: missing };
   }
+  // After a missing-item suggestion is sent: the page dims, a mana potion fills, a sparkle, and the thanks below it.
+  // Our own drawing (not the game's icon). Click, Esc or 4 seconds closes it; no motion with Reduce motion on.
+  function raidThanks(text) {
+    var old = document.querySelector(".rc-thx");
+    if (old) old.remove();
+    var o = el("div", null, "rc-thx");
+    o.setAttribute("role", "status");
+    var card = el("div", null, "rc-thx-card");
+    card.innerHTML =
+      '<svg class="rc-pot" viewBox="0 0 120 150" aria-hidden="true">' +
+      '<defs><clipPath id="rcPotIn"><path d="M48 44 V58 C30 66 20 82 20 100 C20 124 38 140 60 140 C82 140 100 124 100 100 C100 82 90 66 72 58 V44 Z"/></clipPath>' +
+      '<linearGradient id="rcLiq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fc4ff"/><stop offset="1" stop-color="#1f5fd1"/></linearGradient>' +
+      '<radialGradient id="rcGlass" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="rgba(255,255,255,0.22)"/><stop offset="1" stop-color="rgba(255,255,255,0.04)"/></radialGradient></defs>' +
+      '<g clip-path="url(#rcPotIn)"><g class="rc-liq"><rect x="0" y="62" width="240" height="100" fill="url(#rcLiq)"/>' +
+      '<path class="rc-wave" d="M0 62 Q15 56 30 62 T60 62 T90 62 T120 62 T150 62 T180 62 T210 62 T240 62 V70 H0 Z" fill="#9ad3ff"/></g>' +
+      '<circle class="rc-bub b1" cx="50" cy="128" r="2.5" fill="#d8f0ff"/><circle class="rc-bub b2" cx="68" cy="132" r="2" fill="#d8f0ff"/><circle class="rc-bub b3" cx="60" cy="126" r="1.6" fill="#d8f0ff"/></g>' +
+      '<path d="M48 44 V58 C30 66 20 82 20 100 C20 124 38 140 60 140 C82 140 100 124 100 100 C100 82 90 66 72 58 V44 Z" fill="url(#rcGlass)" stroke="#e7c46a" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M34 92 C34 80 40 72 48 68" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="3" stroke-linecap="round"/>' +
+      '<rect x="44" y="30" width="32" height="16" rx="4" fill="#9a6b3c" stroke="#e7c46a" stroke-width="2.5"/>' +
+      '<rect x="41" y="42" width="38" height="6" rx="3" fill="#e7c46a"/>' +
+      '<g class="rc-spark"><path d="M60 2 L63 13 L74 16 L63 19 L60 30 L57 19 L46 16 L57 13 Z" fill="#fff4c2"/>' +
+      '<path class="s2" d="M92 30 L94 36 L100 38 L94 40 L92 46 L90 40 L84 38 L90 36 Z" fill="#ffe08a"/>' +
+      '<path class="s3" d="M26 34 L28 39 L33 41 L28 43 L26 48 L24 43 L19 41 L24 39 Z" fill="#ffe08a"/></g></svg>';
+    card.appendChild(el("div", text, "rc-thx-text"));
+    o.appendChild(card);
+    var close = function () {
+      if (!o.parentNode) return;
+      o.classList.add("out");
+      setTimeout(function () { if (o.parentNode) o.remove(); }, 260);
+      document.removeEventListener("keydown", onKey);
+    };
+    var onKey = function (e) { if (e.key === "Escape") close(); };
+    o.addEventListener("click", close);
+    document.addEventListener("keydown", onKey);
+    document.body.appendChild(o);
+    setTimeout(close, 4200);
+  }
+
   function renderCons(s) {
     var box = $("consBody");
     if (!raidPromise) raidPromise = freshJson("raid.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
@@ -2108,7 +2146,11 @@
           body: JSON.stringify({ item: item, spec: sp, note: noteIn.value.trim(), hp: hp.value }) })
           .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
           .then(function (res) {
-            if (res.ok) { itemIn.value = ""; noteIn.value = ""; status.textContent = "Thanks! Suln checks each one, then it's added for everyone."; }
+            if (res.ok) {
+              itemIn.value = ""; noteIn.value = "";
+              status.textContent = "Sent. Thanks!";
+              raidThanks("Thanks! Suln checks each one, then it's added for everyone.");
+            }
             else status.textContent = (res.j && res.j.error) || "That didn't send. Try again in a bit.";
             send.disabled = false;
           })
