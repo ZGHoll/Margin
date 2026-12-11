@@ -2032,6 +2032,8 @@ def build_icons(token, region, config, data):
     ids.update(int(i) for i in (dungeons.get("items") or {}))
     crates = load_json(SITE_DIR / "crates.json", {}) or {}
     ids.update(int(i) for i in (crates.get("items") or {}) if str(i).isdigit())
+    raid = load_json(SITE_DIR / "raid.json", {}) or {}
+    ids.update(int(i) for i in (raid.get("items") or {}) if str(i).isdigit())
     # every item in the price history (the Market search can show any of them)
     names = load_json(SITE_DIR / "history" / "names.json", {}) or {}
     ids.update(int(i) for i in (names.get("items") or {}) if str(i).isdigit())
@@ -2453,8 +2455,9 @@ def raid_count(entry, minutes, hours):
 def build_raid(token, region, listings, updated, limit=40):
     """Raid consumables by class and spec (data/raid_specs.json) with what each lasts and does, from the game's own
     item data (Blizzard's Forever items: never typed in), and the market price of each at every house.
-    Writes site/raid.json: {"hours", "items": {id: [name, quality, effect, minutes]}, "specs": [{class, spec, role,
-    items: [[id, count, weapons]]}], "houses": {"ruleset:house": {id: [copper each, listings]}}}."""
+    Writes site/raid.json: {"hours", "items": {id: [name, quality, effect, minutes, kind]}, "specs": [{class, spec,
+    role, items: [[id, fixed count for "hours" or 0, weapons]]}], "houses": {"ruleset:house": {id: [copper, listings]}}}.
+    The site counts each item for the raid length picked (raid_count does the same here, for tests)."""
     src = load_json(RAID_FILE, None)
     if not src:
         return
@@ -2497,9 +2500,12 @@ def build_raid(token, region, listings, updated, limit=40):
             iid = str(e[0])
             if iid not in items:
                 continue
-            n = raid_count(e, items[iid][3] if items[iid][4] not in ("potion", "rune") else None, hours)
-            if n:
-                rows.append([int(iid), n, e[2] if len(e) > 2 and e[2] else 1])
+            fixed = e[1] if len(e) > 1 and e[1] else 0
+            if not fixed and (items[iid][4] in ("potion", "rune") or not items[iid][3]):
+                continue   # a buff with no duration in the game's text: no count to give, so not guessed
+            # [id, a fixed count for `hours` (0: from the duration), weapons]: the site works out the count for
+            # whatever raid length you pick (fixed counts scale with it)
+            rows.append([int(iid), int(fixed), e[2] if len(e) > 2 and e[2] else 1])
         specs.append({"class": sp["class"], "spec": sp["spec"], "role": sp["role"], "items": rows})
     wanted = {int(i) for i in items}
     houses = {}

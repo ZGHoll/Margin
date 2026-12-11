@@ -48,7 +48,8 @@ rows = [(0, 1, 1, 400000, ""), (0, 1, 1, 420000, ""), (0, 2, 5, 15000, ""), (0, 
 u.build_raid("t", "us", {"1:113": rows}, "x")
 out = u.load_json(tmp / "raid.json")
 sp = out["specs"][0]["items"]
-check("counts: flask 2, elixir 12 (20 min), potion 6", sp == [[1, 2, 1], [2, 12, 1], [3, 6, 1]], sp)
+check("rows: from the duration (0) or a fixed count for the night", sp == [[1, 0, 1], [2, 0, 1], [3, 6, 1]], sp)
+check("durations carried for the site to count with", out["items"]["1"][3] == 120 and out["items"]["2"][3] == 20, out["items"])
 check("the game's name wins over the file's", out["items"]["2"][0] == "Elixir B (renamed)", out["items"]["2"])
 check("an item the game doesn't have is left out", "4" not in out["items"])
 check("effect from the game", out["items"]["1"][2].startswith("Increases health by 1200"), out["items"]["1"][2])
