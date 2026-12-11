@@ -104,7 +104,8 @@ report = {"house": key, "days": days[-7:], "hours": hours[-7:], "method": hist.g
           "items_tracked": len(series), "top": rows[:60],
           "reported": [r for r in rows if r["reported_7d"]],
           "watch": [r for r in rows if r["reported_7d"] or r["name"] in ("Crimson Silk Robe", "Sageblade", "Belt of the Archmage",
-                    "Felcloth Gloves", "Demon Forged Breastplate", "Blue Overalls", "Star Belt", "Runecloth")]}
+                    "Felcloth Gloves", "Demon Forged Breastplate", "Blue Overalls", "Star Belt", "Runecloth",
+                    "Brilliant Wizard Oil", "Brilliant Mana Oil")]}
 json.dump(report, open(out, "w"), indent=1)
 print(f"{len(series)} items; top: " + ", ".join(f"{r['name']} {r['per_day']}/day ({r['listings_now']} up)" for r in rows[:10]))
 if v4h:
