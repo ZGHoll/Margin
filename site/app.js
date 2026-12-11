@@ -296,31 +296,6 @@
     return out;
   }
 
-  var CONSUMABLE_RE = /\b(flask|elixir|potion|draught|philter|oil|weightstone|sharpening stone|bandage|poison|juju|food|feast|stew|soup|roast|brew|salve|rune)\b/i;
-  function consumableRows(data, s) {
-    var out = [];
-    (data.professions || []).forEach(function (p) {
-      var base = Object.assign({}, s, { profession: p.name, hideIncomplete: false, hideScarce: false, search: "", tier: "", minListings: 0, maxSkill: 0 });
-      computeRows(data, base).forEach(function (r) {
-        if (p.name !== "Cooking" && !CONSUMABLE_RE.test(r.name)) return;
-        var buy = r.itemId ? priceFor(data, s.house, r.itemId, s.buyBasis, false) : null;
-        out.push({ key: p.name + ":" + r.id, prof: p.name, name: r.name, itemId: r.itemId || null, qty: r.qty, craft: r.rawCost, buy: buy ? buy.price : null });
-      });
-    });
-    out.sort(function (a, b) { return a.name.localeCompare(b.name); });
-    return out;
-  }
-  function consumableTotals(rows, plan) {
-    var craft = 0, buy = 0, unknown = 0;
-    rows.forEach(function (r) {
-      var units = plan[r.key];
-      if (!(units > 0)) return;
-      if (r.craft !== null) craft += Math.ceil(units / r.qty) * r.craft; else unknown++;
-      if (r.buy !== null) buy += units * r.buy;
-    });
-    return { craft: craft, buy: buy, unknown: unknown };
-  }
-
   function levelingRows(data, s) {
     var rows = computeRows(data, Object.assign({}, s, { hideIncomplete: false, hideScarce: false, minListings: 0 }));
     return rows.filter(function (r) { return r.rawCost !== null; }).map(function (r) {
@@ -720,7 +695,7 @@
   if (typeof module !== "undefined" && module.exports) {
     module.exports = { craftCooldown: craftCooldown, craftBelievable: craftBelievable, craftCount: craftCount, computeRows: computeRows, priceFor: priceFor, formatGold: formatGold, recipesFor: recipesFor,
       findHouses: findHouses, shoppingTotals: shoppingTotals, craftVsBuyRows: craftVsBuyRows,
-      sourceText: sourceText, sourceSegments: sourceSegments, npcUrl: npcUrl, consumableRows: consumableRows, consumableTotals: consumableTotals, levelingRows: levelingRows, trendFor: trendFor,
+      sourceText: sourceText, sourceSegments: sourceSegments, npcUrl: npcUrl, raidLines: raidLines, levelingRows: levelingRows, trendFor: trendFor,
       recentTrend: recentTrend, usageIndex: usageIndex, refineOptions: refineOptions, gatherRows: gatherRows, sessionTotals: sessionTotals, parseSessionCode: parseSessionCode, routeRows: routeRows, tomtomLines: tomtomLines, dungeonRows: dungeonRows, soloFarmRows: soloFarmRows,
       flipRows: flipRows, disenchantRows: disenchantRows };
   }
@@ -773,7 +748,7 @@
     rank: [null, "Every recipe ranked by profit at your auction house, updated hourly."],
     cvb: ["Craft vs buy", "What a recipe costs to make, against buying the finished item."],
     hunt: ["Recipes to hunt", "Patterns worth buying, and how many crafts pay them back."],
-    cons: ["Raid consumables", "Flasks, potions and food for raid night: craft or buy."],
+    cons: ["Raid consumables", "What a raid night takes for your class and spec, and an estimate of the cost."],
     lvl: [null, "The cheapest recipes to level with, after what they sell back for."] };
   var DUNGEON_TAB = { clears: ["Full clears", "What a full clear of each dungeon is worth at your auction house, per hour."],
     solo: ["Solo farms", "Farms one player can run, by gold per hour (5 runs an hour at most)."] };
@@ -841,7 +816,6 @@
   }
   var favs = loadObj("forever-favs");
   var list = loadObj("forever-list");
-  var raid = loadObj("forever-raid");
   var session = loadObj("margin-gather-session");
   var savedSessions = loadObj("margin-gather-saved");
   if (!Array.isArray(savedSessions.list)) savedSessions = { list: [] };
@@ -1743,38 +1717,307 @@
     box.appendChild(t.wrap);
   }
 
-  // ---- tab: raid consumables
+  // ---- tab: raid consumables (12/11/2026)
+  // Per class and spec, what a raid night takes and an estimate of what it costs at your house. raid.json (the hourly
+  // update) has each item's effect and how long it lasts from the game's own data; the count is the raid length /
+  // how long it lasts (x weapons for oils and stones), or for potions and runes a typical night's number scaled to
+  // the length. Your changes (unticked, removed, added items, counts) are kept per spec in this browser.
+  var raidPromise = null, raidJson = null;
+  var raidPrefs = loadObj("forever-raid2");
+  function raidCustom(specKey) {
+    var c = raidPrefs.c || (raidPrefs.c = {});
+    return c[specKey] || (c[specKey] = { off: {}, gone: {}, n: {}, add: [] });
+  }
+  // Pure: the rows for one spec. rj: raid.json; key: "ruleset:house"; hours: raid length; cust: the spec's changes;
+  // fallback(id): a price in gold from elsewhere (the site's prices) for an item raid.json has no price for.
+  function raidLines(rj, spec, key, hours, cust, fallback) {
+    var prices = (rj.houses && rj.houses[key]) || {};
+    var rows = [], seen = {};
+    function line(id, fixed, weapons, added) {
+      id = String(id);
+      if (seen[id] || (cust.gone && cust.gone[id])) return;
+      seen[id] = true;
+      var it = rj.items[id] || [null, 1, "", null, "other"];
+      var count;
+      if (cust.n && cust.n[id] > 0) count = cust.n[id];
+      else if (fixed > 0) count = Math.max(1, Math.ceil(fixed * hours / (rj.hours || 4) - 1e-9));
+      else if (it[3] > 0) count = Math.ceil(hours * 60 / it[3] - 1e-9) * (weapons || 1);
+      else count = 1;
+      var p = prices[id];
+      var unit = p && p[0] > 0 ? p[0] / 10000 : (fallback ? fallback(id) : null);
+      rows.push({ id: id, name: it[0], quality: it[1], effect: it[2], mins: it[3], kind: it[4], count: count,
+        unit: unit, total: unit === null ? null : unit * count, on: !(cust.off && cust.off[id]), added: !!added,
+        listings: p ? p[1] : 0, weapons: weapons || 1 });
+    }
+    spec.items.forEach(function (e) { line(e[0], e[1], e[2], false); });
+    (cust.add || []).forEach(function (id) { line(id, 0, 1, true); });
+    var total = 0, flasks = 0, missing = 0;
+    rows.forEach(function (r) {
+      if (!r.on) return;
+      if (r.total === null) { missing++; return; }
+      total += r.total;
+      if (r.kind === "flask") flasks += r.total;
+    });
+    return { rows: rows, total: total, noFlasks: total - flasks, missing: missing };
+  }
   function renderCons(s) {
     var box = $("consBody");
-    box.textContent = "";
-    var rows = consumableRows(data, s);
-    if (!rows.length) { box.appendChild(note("No consumables found in the loaded professions.", "empty")); return; }
-    var totals = el("div", null, "stats");
-    box.appendChild(totals);
-    var t = makeTable([{ label: "Consumable" }, { label: "Profession", hideSm: true }, { label: "Craft cost (per item)", num: true }, { label: "Buy price", num: true }, { label: "Needed", num: true }]);
-    function refresh() {
-      var sums = consumableTotals(rows, raid);
-      totals.textContent = "";
-      totals.appendChild(stat("Cost if you craft", formatGold(sums.craft)));
-      totals.appendChild(stat("Cost if you buy", formatGold(sums.buy)));
-      var diff = sums.buy - sums.craft;
-      totals.appendChild(stat(diff >= 0 ? "Crafting saves" : "Buying saves", formatGold(Math.abs(diff)), diff >= 0 ? "pos" : "neg"));
+    if (!raidPromise) raidPromise = freshJson("raid.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    if (!raidJson) {
+      box.textContent = "";
+      box.appendChild(note("Loading raid consumables...", "empty"));
+      raidPromise.then(function (rj) { raidJson = rj || { specs: [] }; if (activeTab === "cons") render(); });
+      return;
     }
-    rows.forEach(function (r) {
-      var qty = el("input", null, "qty");
-      qty.type = "number"; qty.min = "0"; qty.step = "1"; qty.value = String(raid[r.key] || 0);
-      qty.setAttribute("aria-label", "Number of " + r.name + " needed");
-      qty.addEventListener("change", function () {
-        var n = Math.max(0, Math.floor(parseFloat(qty.value) || 0));
-        if (n > 0) raid[r.key] = n; else delete raid[r.key];
-        saveObj("forever-raid", raid); refresh();
+    var rj = raidJson;
+    box.textContent = "";
+    if (!(rj.specs || []).length) { box.appendChild(note("Raid consumables fill in after the next hourly update. Check back soon.", "empty")); return; }
+    var classes = [];
+    rj.specs.forEach(function (sp) { if (classes.indexOf(sp["class"]) < 0) classes.push(sp["class"]); });
+    var pick = String(raidPrefs.spec || "Warrior|Fury").split("|");
+    var spec = rj.specs.filter(function (sp) { return sp["class"] === pick[0] && sp.spec === pick[1]; })[0] ||
+      rj.specs.filter(function (sp) { return sp["class"] === pick[0]; })[0] || rj.specs[0];
+    var specKey = spec["class"] + "|" + spec.spec;
+    var hours = raidPrefs.hours > 0 ? raidPrefs.hours : (rj.hours || 4);
+    function save() { saveObj("forever-raid2", raidPrefs); }
+    function redraw() { save(); renderCons(s); }
+
+    // Class buttons with the class icon; a class with more than one spec opens a menu of its specs (with their icons)
+    var ICON_HOST = "https://render.worldofwarcraft.com/us/icons/56/";
+    var SPEC_ICON = { "Warrior|Arms": "ability_warrior_savageblow", "Warrior|Fury": "ability_warrior_innerrage",
+      "Warrior|Protection": "ability_warrior_defensivestance", "Mage|Arcane": "spell_holy_magicalsentry", "Mage|Fire": "spell_fire_firebolt02",
+      "Mage|Frost": "spell_frost_frostbolt02", "Priest|Holy": "spell_holy_holybolt", "Priest|Shadow": "spell_shadow_shadowwordpain",
+      "Druid|Balance": "spell_nature_starfall", "Druid|Feral": "ability_druid_catform", "Druid|Guardian": "ability_racial_bearform",
+      "Druid|Restoration": "spell_nature_healingtouch", "Shaman|Elemental": "spell_nature_lightning", "Shaman|Enhancement": "spell_nature_lightningshield",
+      "Shaman|Restoration": "spell_nature_magicimmunity", "Paladin|Holy": "spell_holy_holybolt", "Paladin|Protection": "spell_holy_devotionaura",
+      "Paladin|Retribution": "spell_holy_auraoflight" };
+    function icon(name) {
+      var im = document.createElement("img");
+      im.src = ICON_HOST + name + ".jpg"; im.alt = ""; im.className = "rc-ic"; im.loading = "lazy";
+      return im;
+    }
+    function specIcon(sp) { return SPEC_ICON[sp["class"] + "|" + sp.spec] || ("classicon_" + sp["class"].toLowerCase()); }
+    var cls = el("div", null, "rc-chips");
+    var openMenu = null;
+    function closeMenu() { if (openMenu) { openMenu.remove(); openMenu = null; } }
+    classes.forEach(function (c) {
+      var specsOf = rj.specs.filter(function (sp) { return sp["class"] === c; });
+      var on = c === spec["class"];
+      var b = el("button", null, "rc-chip" + (on ? " on" : ""));
+      b.type = "button";
+      b.appendChild(icon(on && specsOf.length > 1 ? specIcon(spec) : "classicon_" + c.toLowerCase()));
+      b.appendChild(el("span", on && specsOf.length > 1 ? spec.spec + " " + c : c));
+      if (specsOf.length > 1) { b.appendChild(el("span", "\u25be", "rc-caret")); b.setAttribute("aria-haspopup", "menu"); }
+      b.addEventListener("click", function (e) {
+        e.stopPropagation();
+        if (specsOf.length === 1) { closeMenu(); raidPrefs.spec = c + "|" + specsOf[0].spec; redraw(); return; }
+        var was = openMenu && openMenu.dataset.cls === c;
+        closeMenu();
+        if (was) return;
+        var m = el("div", null, "rc-menu");
+        m.dataset.cls = c;
+        m.setAttribute("role", "menu");
+        specsOf.forEach(function (sp) {
+          var it = el("button", null, "rc-mi" + (sp === spec ? " on" : ""));
+          it.type = "button"; it.setAttribute("role", "menuitem");
+          it.appendChild(icon(specIcon(sp)));
+          it.appendChild(el("span", sp.spec));
+          it.appendChild(el("span", sp.role, "rc-role"));
+          it.addEventListener("click", function (ev) { ev.stopPropagation(); closeMenu(); raidPrefs.spec = sp["class"] + "|" + sp.spec; redraw(); });
+          m.appendChild(it);
+        });
+        b.parentNode.insertBefore(m, b.nextSibling);
+        // under its button; near the right edge, lined up with the button's right side instead (stays on the page)
+        var left = b.offsetLeft;
+        if (left + m.offsetWidth > cls.clientWidth) left = Math.max(0, b.offsetLeft + b.offsetWidth - m.offsetWidth);
+        m.style.left = left + "px";
+        m.style.top = (b.offsetTop + b.offsetHeight + 4) + "px";
+        openMenu = m;
+        setTimeout(function () { document.addEventListener("click", closeMenu, { once: true }); }, 0);   // a click anywhere else closes it
+        var first = m.querySelector("button"); if (first) first.focus();
       });
-      var nm = r.itemId ? tipName(r.name, r.itemId, "rname q" + Math.max(0, Math.min(5, qualityOf(r.itemId)))) : el("div", r.name, "rname");
-      addRow(t, [r.itemId ? withIcon(r.itemId, qualityOf(r.itemId), nm, r.name, iconFor(r.prof)) : nm, r.prof, r.craft === null ? "no price" : formatGold(r.craft / r.qty), r.buy === null ? "none listed" : formatGold(r.buy), qty]);
+      cls.appendChild(b);
     });
-    box.appendChild(t.wrap);
-    refresh();
-    box.appendChild(note("Enter how many of each item you need for a raid night. Found by name (flasks, elixirs, potions, oils, stones, bandages and all of Cooking), so a few may be missing or extra."));
+    cls.addEventListener("keydown", function (e) { if (e.key === "Escape") closeMenu(); });
+    box.appendChild(cls);
+
+    var cust = raidCustom(specKey);
+    var key = activeRuleset + ":" + s.house;
+    var res = raidLines(rj, spec, key, hours, cust, function (id) {
+      var f = priceFor(data, s.house, id, s.buyBasis, false);
+      return f ? f.price : null;
+    });
+    var grid = el("div", null, "rc-grid");
+    var sum = el("div", null, "rc-sum");
+    var title = spec.spec === spec["class"] ? spec["class"] : spec.spec + " " + spec["class"];
+    sum.appendChild(el("div", title, "rc-title"));
+    var len = el("label", null, "rc-len");
+    len.appendChild(document.createTextNode("Raid length "));
+    var hin = el("input", null, "qty");
+    hin.type = "number"; hin.min = "0.5"; hin.max = "12"; hin.step = "0.5"; hin.value = String(hours);
+    hin.setAttribute("aria-label", "Raid length in hours");
+    hin.addEventListener("change", function () {
+      var v = Math.min(12, Math.max(0.5, Math.round((parseFloat(hin.value) || 4) * 2) / 2));
+      raidPrefs.hours = v; redraw();
+    });
+    len.appendChild(hin);
+    len.appendChild(document.createTextNode(" hours"));
+    sum.appendChild(len);
+    sum.appendChild(el("div", "Estimated cost", "rc-lbl"));
+    sum.appendChild(el("div", "~" + formatGold(res.total), "rc-big"));
+    sum.appendChild(el("div", "Without the flasks", "rc-lbl"));
+    sum.appendChild(el("div", "~" + formatGold(res.noFlasks), "rc-mid"));
+    if (res.missing) sum.appendChild(el("div", res.missing + (res.missing === 1 ? " item has" : " items have") + " none listed right now, so the estimate leaves " + (res.missing === 1 ? "it" : "them") + " out.", "rc-warn"));
+    sum.appendChild(el("div", "An estimate: counts come from how long each one lasts, with no deaths, and potions are a typical night's use scaled to the raid length. Prices are what's listed at your house now (the cheapest 20%) and change through the day.", "rc-note"));
+    grid.appendChild(sum);
+
+    var listBox = el("div", null, "rc-list");
+    res.rows.forEach(function (r) {
+      var row = el("div", null, "rc-row" + (r.on ? "" : " off"));
+      var ck = document.createElement("input");
+      ck.type = "checkbox"; ck.checked = r.on; ck.className = "rc-ck";
+      ck.setAttribute("aria-label", "Include " + (r.name || "item"));
+      ck.addEventListener("change", function () { if (ck.checked) delete cust.off[r.id]; else cust.off[r.id] = 1; redraw(); });
+      row.appendChild(ck);
+      var name = r.name || data.names[r.id] || ("Item " + r.id);
+      var nm = el("div");
+      nm.appendChild(tipName(name, r.id, "rname q" + Math.max(0, Math.min(5, r.quality || 1))));
+      var sub = [String(r.effect || "").replace(/\.$/, ""), r.mins ? (r.mins >= 60 ? (r.mins / 60) + (r.mins === 60 ? " hour" : " hours") : r.mins + " min") + (r.weapons > 1 ? ", both weapons" : "") : ""].filter(Boolean).join(" · ");
+      if (sub) nm.appendChild(el("div", sub, "rc-eff"));
+      row.appendChild(withIcon(Number(r.id), r.quality || 1, nm, name));
+      var q = el("input", null, "qty rc-qty");
+      q.type = "number"; q.min = "1"; q.step = "1"; q.value = String(r.count);
+      q.setAttribute("aria-label", "How many " + name);
+      q.addEventListener("change", function () {
+        var n = Math.max(0, Math.floor(parseFloat(q.value) || 0));
+        if (n > 0) cust.n[r.id] = n; else delete cust.n[r.id];
+        redraw();
+      });
+      row.appendChild(q);
+      var pr = el("div", null, "rc-pr");
+      pr.appendChild(el("div", r.total === null ? "none listed" : "~" + formatGold(r.total), "rc-tot"));
+      if (r.unit !== null) pr.appendChild(el("div", r.count + " × " + formatGold(r.unit), "rc-unit"));
+      row.appendChild(pr);
+      row.appendChild(button("×", "rc-x", function () {
+        if (r.added) cust.add = cust.add.filter(function (x) { return String(x) !== r.id; });
+        else cust.gone[r.id] = 1;
+        delete cust.off[r.id]; delete cust.n[r.id];
+        redraw();
+      }, "Remove " + name));
+      listBox.appendChild(row);
+    });
+    // Add any item that isn't listed: type part of its name, pick it from the suggestions (icon, name, price each
+    // here), or press Enter for the top one. Our own list, not the browser's: phones (iPhone) barely show those.
+    var bar = el("div", null, "rc-bar");
+    var addWrap = el("div", null, "rc-addwrap");
+    var addIn = el("input", null, "rc-add");
+    addIn.type = "search"; addIn.placeholder = "Add a consumable that isn't listed";
+    addIn.autocomplete = "off";
+    addIn.setAttribute("aria-label", "Add a consumable by name");
+    addIn.setAttribute("aria-autocomplete", "list");
+    var sug = el("div", null, "rc-sug");
+    sug.setAttribute("role", "listbox");
+    sug.hidden = true;
+    var pool = [], seenIds = {};
+    Object.keys(rj.items).forEach(function (id) { pool.push([id, rj.items[id][0], rj.items[id][1]]); seenIds[id] = true; });
+    // plus anything crafted that's used up: every Alchemy and Cooking item, and the stones, oils, kits, explosives and
+    // ammo other professions make (no gear: this is a consumables list)
+    var USED_UP = /\b(stone|weightstone|oil|kit|grenade|bomb|dynamite|charge|explosive|shot|shells?|arrows?|slugs|rune|bandage)\b/i;
+    (data.professions || []).forEach(function (p) {
+      var all = p.name === "Alchemy" || p.name === "Cooking";
+      (p.recipes || []).forEach(function (r) {
+        var id = String(r.item_id || "");
+        if (!id || seenIds[id] || !(all || USED_UP.test(r.name || ""))) return;
+        seenIds[id] = true;
+        pool.push([id, data.names[id] || r.name, qualityOf(id)]);
+      });
+    });
+    var listed = {};
+    res.rows.forEach(function (r) { listed[r.id] = true; });
+    var hits = [], pickAt = 0;
+    function priceHere(id) {
+      var p = (rj.houses && rj.houses[key] && rj.houses[key][id]);
+      if (p && p[0] > 0) return p[0] / 10000;
+      var f = priceFor(data, s.house, id, s.buyBasis, false);
+      return f ? f.price : null;
+    }
+    function addId(id) {
+      delete cust.gone[id]; delete cust.off[id];
+      if (!spec.items.some(function (e) { return String(e[0]) === String(id); }) && cust.add.indexOf(id) < 0) cust.add.push(id);
+      redraw();
+    }
+    function showSug() {
+      var q = addIn.value.trim().toLowerCase();
+      sug.textContent = "";
+      hits = [];
+      if (q.length < 2) { sug.hidden = true; return; }
+      pool.forEach(function (x) {
+        var at = x[1].toLowerCase().indexOf(q);
+        if (at >= 0) hits.push({ id: x[0], name: x[1], q: x[2], at: at, raid: !!rj.items[x[0]] });
+      });
+      // names starting with what you typed first, then raid consumables, then shortest
+      hits.sort(function (a, b2) { return (a.at > 0) - (b2.at > 0) || (b2.raid - a.raid) || a.name.length - b2.name.length || a.name.localeCompare(b2.name); });
+      hits = hits.slice(0, 8);
+      pickAt = 0;
+      if (!hits.length) { sug.appendChild(el("div", "No item called \u201c" + addIn.value.trim() + "\u201d", "rc-sug-none")); sug.hidden = false; return; }
+      hits.forEach(function (h, i) {
+        var o = el("button", null, "rc-opt" + (i === 0 ? " on" : ""));
+        o.type = "button"; o.setAttribute("role", "option"); o.tabIndex = -1;
+        var path = iconData.icons[String(h.id)];
+        var im = document.createElement("img");
+        im.alt = ""; im.className = "rc-oi q" + Math.max(0, Math.min(5, h.q || 1)) + "b";
+        if (path && /^https:\/\/render\.worldofwarcraft\.com\//.test(iconData.host)) im.src = iconData.host + path; else im.style.visibility = "hidden";
+        o.appendChild(im);
+        var nm = el("span", null, "rc-on q" + Math.max(0, Math.min(5, h.q || 1)));
+        var lo = h.name.toLowerCase().indexOf(q);
+        nm.appendChild(document.createTextNode(h.name.slice(0, lo)));
+        nm.appendChild(el("b", h.name.slice(lo, lo + q.length)));
+        nm.appendChild(document.createTextNode(h.name.slice(lo + q.length)));
+        o.appendChild(nm);
+        var pr = priceHere(h.id);
+        o.appendChild(el("span", listed[h.id] ? "on the list" : (pr === null ? "none listed" : formatGold(pr) + " each"), "rc-op"));
+        o.addEventListener("mousedown", function (e) { e.preventDefault(); });   // keep the box focused
+        o.addEventListener("click", function () { addId(h.id); });
+        sug.appendChild(o);
+      });
+      sug.hidden = false;
+    }
+    function move(d) {
+      var opts = sug.querySelectorAll(".rc-opt");
+      if (!opts.length) return;
+      opts[pickAt].classList.remove("on");
+      pickAt = (pickAt + d + opts.length) % opts.length;
+      opts[pickAt].classList.add("on");
+      opts[pickAt].scrollIntoView({ block: "nearest" });
+    }
+    addIn.addEventListener("input", showSug);
+    addIn.addEventListener("focus", showSug);
+    addIn.addEventListener("blur", function () { setTimeout(function () { sug.hidden = true; }, 120); });
+    addIn.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown") { e.preventDefault(); move(1); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
+      else if (e.key === "Escape") { sug.hidden = true; }
+      else if (e.key === "Enter") { e.preventDefault(); if (hits[pickAt]) addId(hits[pickAt].id); }
+    });
+    addWrap.appendChild(addIn);
+    addWrap.appendChild(sug);
+    bar.appendChild(addWrap);
+    bar.appendChild(button("Add", "rc-addbtn", function () { if (hits[pickAt]) addId(hits[pickAt].id); else { addIn.focus(); showSug(); } }, "Add the item"));
+    var actions = el("div", null, "rc-actions");
+    actions.appendChild(button("Reset", "rc-reset", function () { delete raidPrefs.c[specKey]; redraw(); }, "Reset this spec's list"));
+    var onRows = res.rows.filter(function (r) { return r.on && r.count > 0; });
+    var addBtn = button("Add " + onRows.length + " to shopping list", "navbtn primary", function () {
+      onRows.forEach(function (r) { addItemToList(r.id, r.name || data.names[r.id], r.count, r.unit); });
+      addBtn.textContent = "Added";
+      setTimeout(function () { addBtn.textContent = "Add " + onRows.length + " to shopping list"; }, 1500);
+    });
+    addBtn.disabled = onRows.length === 0;
+    actions.appendChild(addBtn);
+    bar.appendChild(actions);
+    listBox.appendChild(bar);
+    listBox.appendChild(el("div", "Untick an item to leave it out of the estimate and the list; × removes it. Your changes are kept for each spec. The shopping list goes to the game with /margin list.", "rc-foot"));
+    grid.appendChild(listBox);
+    box.appendChild(grid);
   }
 
   // ---- tab: leveling helper
