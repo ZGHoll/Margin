@@ -120,6 +120,32 @@ calls.length = 0;
 store.delete("wd:last");
 w = await watchdog({ SCANS: env.SCANS, DISCORD_ALERT_WEBHOOK_URL: "https://hook.test/x" }, t, fakeFetch(180));
 check("no GitHub token: only tells Discord", !w.restarted && !calls.some((c) => c.url.includes("github")) && calls.some((c) => c.url === "https://hook.test/x"));
+// one failed read isn't a stale site: it's tried again before anything is done
+{
+  const noWait = async () => {};
+  let n = 0;
+  const flaky = (fails, status) => async (url, opts) => {
+    calls.push({ url, opts });
+    if (String(url).includes("data.json")) { n++; if (n <= fails) { if (status) return new Response("x", { status }); throw new Error("blip"); }
+      return new Response(JSON.stringify({ updated: new Date(t - 20 * 60000).toISOString() })); }
+    if (String(url).includes("api.github.com")) return new Response(null, { status: 204 });
+    return new Response("ok");
+  };
+  store.delete("wd:last"); calls.length = 0; n = 0;
+  let r = await watchdog(wenv, t, flaky(1), noWait);
+  check("one failed read, then fine: nothing restarted or posted", r.ok && !calls.some((c) => c.url.includes("github") || c.url.includes("hook.test")), JSON.stringify(r));
+  store.delete("wd:last"); calls.length = 0; n = 0;
+  r = await watchdog(wenv, t, flaky(2, 503), noWait);
+  check("two failed reads, then fine: nothing done", r.ok && calls.filter((c) => String(c.url).includes("data.json")).length === 3);
+  store.delete("wd:last"); calls.length = 0; n = 0;
+  r = await watchdog(wenv, t, flaky(9, 522), noWait);
+  const msg = calls.find((c) => c.url === "https://hook.test/x");
+  check("three failed reads: restarts and says why", r.restarted === true && msg && /couldn't be read 3 times \(HTTP 522\)/.test(msg.opts.body), msg && msg.opts.body);
+  let waited = 0;
+  store.delete("wd:last"); calls.length = 0; n = 0;
+  await watchdog(wenv, t, flaky(9), async (ms) => { waited += ms; });
+  check("waits 15 s between tries (30 s in all)", waited === 30000, waited);
+}
 // "Is your consumable missing?": from the site only, item required, bots' hidden field ignored, a daily limit,
 // the same item and spec once with a count, read back only with the key
 {

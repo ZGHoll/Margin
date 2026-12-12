@@ -348,12 +348,19 @@ export default {
 
 // The watchdog. Data over 2 hours old: restart the update on GitHub (needs the GH_DISPATCH_TOKEN secret) and tell
 // the alerts channel (needs DISCORD_ALERT_WEBHOOK_URL). At most once per 45 minutes, remembered in SCANS.
-export async function watchdog(env, now = Date.now(), fetchFn = fetch) {
-  let updated = null;
-  try {
-    const r = await fetchFn("https://margintools.app/data.json?v=" + now, { cf: { cacheTtl: 0 } });
-    if (r.ok) updated = Date.parse((await r.json()).updated);
-  } catch (e) { /* unreadable: treated as stale */ }
+export async function watchdog(env, now = Date.now(), fetchFn = fetch, wait = (ms) => new Promise((r) => setTimeout(r, ms))) {
+  // A read can fail for a moment (a network blip, a deploy swapping files), so it's tried 3 times, 15 seconds apart,
+  // before the data counts as unreadable. 12/11/2026: one failed read restarted a healthy update.
+  let updated = null, why = "";
+  for (let i = 0; i < 3 && !updated; i++) {
+    if (i) await wait(15000);
+    try {
+      const r = await fetchFn("https://margintools.app/data.json?v=" + now + "-" + i, { cf: { cacheTtl: 0 } });
+      if (!r.ok) { why = "HTTP " + r.status; continue; }
+      updated = Date.parse((await r.json()).updated) || null;
+      if (!updated) why = "no update time in it";
+    } catch (e) { why = "no answer"; }
+  }
   const age = updated ? Math.round((now - updated) / 60000) : null;
   if (age !== null && age <= 120) return { ok: true, age };
   const last = Number(await env.SCANS.get("wd:last")) || 0;
@@ -371,7 +378,7 @@ export async function watchdog(env, now = Date.now(), fetchFn = fetch) {
     restarted = r.status === 204;
   }
   if (env.DISCORD_ALERT_WEBHOOK_URL) {
-    const what = age === null ? "couldn't be read" : `is ${age} min old`;
+    const what = age === null ? `couldn't be read 3 times (${why || "unknown"})` : `is ${age} min old`;
     const act = restarted ? "Restarted the update." : env.GH_DISPATCH_TOKEN ? "Couldn't restart the update: check GitHub." : "Start the update on GitHub.";
     await fetchFn(env.DISCORD_ALERT_WEBHOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ username: "Margin alerts", allowed_mentions: { parse: [] },
