@@ -1041,8 +1041,18 @@ body[data-page="plan"] .hero .hero-q { display: none; }
 .rc-sum, .rc-list { border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); }
 .rc-sum { padding: 16px; }
 .rc-title { font: 700 1.1rem var(--serif); letter-spacing: 0.06em; color: var(--gold-hi); text-transform: uppercase; margin-bottom: 12px; }
-.rc-len { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.9rem; margin-bottom: 14px; }
-.rc-len input.qty { width: 74px; }
+.rc-len { margin-bottom: 16px; }
+.rc-len-top { display: flex; align-items: baseline; justify-content: space-between; color: var(--muted); font-size: 0.9rem; }
+.rc-len-v { color: var(--gold); font-weight: 600; font-variant-numeric: tabular-nums; }
+.rc-range { --p: 30%; width: 100%; margin: 10px 0 4px; height: 22px; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; }
+.rc-range::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--gold) var(--p), var(--line2) var(--p)); }
+.rc-range::-moz-range-track { height: 6px; border-radius: 3px; background: var(--line2); }
+.rc-range::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--gold); }
+.rc-range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%; background: var(--gold); border: 2px solid var(--bg1); box-shadow: 0 0 0 1px var(--gold), 0 1px 4px rgba(0,0,0,.4); }
+.rc-range::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--gold); border: 2px solid var(--bg1); box-shadow: 0 0 0 1px var(--gold); }
+.rc-range:focus-visible { outline: none; }
+.rc-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgba(214,178,106,.45); }
+.rc-len-ends { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.75rem; }
 .rc-lbl { color: var(--muted); font-size: 0.88rem; margin-top: 6px; }
 .rc-big { font-size: 2.2rem; font-weight: 700; color: var(--gold-hi); margin: 2px 0 10px; }
 .rc-mid { font-size: 1.3rem; font-weight: 600; color: var(--gold-hi); }

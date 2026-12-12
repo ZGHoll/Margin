@@ -1919,18 +1919,35 @@
     var sum = el("div", null, "rc-sum");
     var title = spec.spec === spec["class"] ? spec["class"] : spec.spec + " " + spec["class"];
     sum.appendChild(el("div", title, "rc-title"));
-    var len = el("label", null, "rc-len");
-    len.appendChild(document.createTextNode("Raid length "));
-    var hin = el("input", null, "qty");
-    hin.type = "number"; hin.min = "0.5"; hin.max = "12"; hin.step = "0.5"; hin.value = String(hours);
-    hin.setAttribute("aria-label", "Raid length in hours");
+    // Raid length: a slider in half hours (0.5 to 12), the value on the right like the counts. The label follows the
+    // drag; the counts and cost redraw when it's let go (redrawing mid-drag would drop the slider).
+    var len = el("div", null, "rc-len");
+    var lenTop = el("div", null, "rc-len-top");
+    var hId = "rcHours";
+    var hLbl = el("label", "Raid length", "rc-len-l"); hLbl.htmlFor = hId;
+    var hText = function (v) { return (v === 1 ? "1 hour" : (v === 0.5 ? "\u00bd hour" : String(v).replace(".5", "\u00bd") + " hours")); };
+    var hVal = el("span", hText(hours), "rc-len-v");
+    lenTop.appendChild(hLbl); lenTop.appendChild(hVal);
+    len.appendChild(lenTop);
+    var hin = el("input", null, "rc-range");
+    hin.id = hId; hin.type = "range"; hin.min = "0.5"; hin.max = "12"; hin.step = "0.5"; hin.value = String(hours);
+    var paint = function () { hin.style.setProperty("--p", ((parseFloat(hin.value) - 0.5) / 11.5 * 100) + "%"); };
+    hin.setAttribute("aria-valuetext", hText(hours));
+    paint();
+    hin.addEventListener("input", function () {
+      var t = hText(parseFloat(hin.value));
+      hVal.textContent = t; hin.setAttribute("aria-valuetext", t); paint();
+    });
     hin.addEventListener("change", function () {
-      var n = parseFloat(hin.value);   // empty or not a number: the usual 4 hours; 0 or less: the shortest, half an hour
+      var n = parseFloat(hin.value);
       var v = isNaN(n) ? 4 : Math.min(12, Math.max(0.5, Math.round(n * 2) / 2));
       raidPrefs.hours = v; redraw();
+      var again = document.getElementById(hId); if (again) again.focus();
     });
     len.appendChild(hin);
-    len.appendChild(document.createTextNode(" hours"));
+    var ends = el("div", null, "rc-len-ends");
+    ends.appendChild(el("span", "\u00bd h")); ends.appendChild(el("span", "12 h"));
+    len.appendChild(ends);
     sum.appendChild(len);
     sum.appendChild(el("div", "Estimated cost", "rc-lbl"));
     sum.appendChild(el("div", "~" + formatGold(res.total), "rc-big"));
