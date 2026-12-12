@@ -125,6 +125,36 @@
   .synced { display: inline-flex; align-items: center; gap: 6px; font-size: 0.86rem; color: var(--muted); margin-right: 14px; }
   .synced b { color: var(--pos); }
   .synced[hidden] { display: none; }
+  /* after an upload: the arrow flies into the target (the logo). Always Margin gold, on a dimmed page. */
+  .mt-hit { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: rgba(4, 6, 12, 0.84);
+    -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); cursor: pointer; animation: mtIn 0.25s ease-out both; }
+  .mt-hit.out { animation: mtOut 0.25s ease-in both; }
+  .mt-hit-card { display: grid; justify-items: center; gap: 12px; max-width: 440px; padding: 0 20px; text-align: center; }
+  .mt-logo { width: 190px; height: 190px; overflow: visible; }
+  .mt-tgt { transform-origin: 26px 38px; animation: mtPop 0.36s cubic-bezier(.2,.9,.3,1.25) 0.08s both, mtKnock 0.24s ease-out 0.78s; }
+  .mt-glow { transform-origin: 26px 38px; opacity: 0; animation: mtGlow 0.9s ease-out 0.76s both; }
+  .mt-fly { animation: mtFly 0.3s cubic-bezier(.55,0,1,.45) 0.48s both; }
+  .mt-quiver { transform-origin: 26px 38px; animation: mtQuiver 0.55s ease-out 0.78s; }
+  .mt-ring { transform-origin: 26px 38px; opacity: 0; animation: mtRing 0.6s ease-out 0.78s both; }
+  .mt-sp { opacity: 0; animation: mtSpark 0.6s ease-out both; }
+  .mt-sp.s1 { animation-delay: 0.8s; } .mt-sp.s2 { animation-delay: 0.88s; } .mt-sp.s3 { animation-delay: 0.95s; } .mt-sp.s4 { animation-delay: 0.84s; }
+  .mt-hit-text { text-wrap: balance; font-weight: 600; font-size: 1.1rem; color: #f3ead2; line-height: 1.45; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); animation: mtText 0.4s ease-out 1.05s both; }
+  @keyframes mtIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes mtOut { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes mtPop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: scale(1); } }
+  @keyframes mtKnock { 0% { transform: translate(0, 0); } 35% { transform: translate(-1.6px, 1.6px); } 100% { transform: translate(0, 0); } }
+  @keyframes mtFly { 0% { opacity: 0; transform: translate(58px, -58px); } 20% { opacity: 1; } 100% { opacity: 1; transform: translate(0, 0); } }
+  @keyframes mtQuiver { 0% { transform: rotate(0); } 18% { transform: rotate(-5deg); } 38% { transform: rotate(3.5deg); }
+    58% { transform: rotate(-2deg); } 78% { transform: rotate(1deg); } 100% { transform: rotate(0); } }
+  @keyframes mtRing { 0% { opacity: 0.9; transform: scale(0.8); } 100% { opacity: 0; transform: scale(4.2); } }
+  @keyframes mtGlow { 0% { opacity: 0; transform: scale(0.7); } 35% { opacity: 1; } 100% { opacity: 0.55; transform: scale(1); } }
+  @keyframes mtSpark { 0% { opacity: 0; transform: scale(0) rotate(0); } 40% { opacity: 1; transform: scale(1.15) rotate(20deg); }
+    100% { opacity: 0; transform: scale(0.4) rotate(45deg); } }
+  @keyframes mtText { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .mt-hit, .mt-hit.out, .mt-tgt, .mt-glow, .mt-fly, .mt-quiver, .mt-ring, .mt-sp, .mt-hit-text { animation: none; }
+    .mt-glow { opacity: 0.55; }
+  }
 </style>
 </head>
 <body>

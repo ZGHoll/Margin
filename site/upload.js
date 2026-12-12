@@ -55,6 +55,51 @@
     }
     box.hidden = false;
   }
+  // ---- after an upload goes in: the page dims and Margin's arrow flies into the target (the logo), a little ring
+  // and sparkle on the hit, and the thank-you under it. Click, Esc or 4 seconds closes it. Reduced motion: the logo
+  // as it is, no flight.
+  function hitThanks(text) {
+    var old = document.querySelector(".mt-hit");
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var o = document.createElement("div");
+    o.className = "mt-hit";
+    o.setAttribute("role", "status");
+    var star = function (x, y, r, cls) {
+      return '<path class="mt-sp ' + cls + '" d="M' + x + ' ' + (y - r) + ' L' + (x + r * 0.28) + ' ' + (y - r * 0.28) + ' L' + (x + r) + ' ' + y +
+        ' L' + (x + r * 0.28) + ' ' + (y + r * 0.28) + ' L' + x + ' ' + (y + r) + ' L' + (x - r * 0.28) + ' ' + (y + r * 0.28) + ' L' + (x - r) + ' ' + y +
+        ' L' + (x - r * 0.28) + ' ' + (y - r * 0.28) + ' Z" style="transform-origin:' + x + 'px ' + y + 'px"/>';
+    };
+    o.innerHTML =
+      '<div class="mt-hit-card"><svg class="mt-logo" viewBox="-12 -10 76 76" aria-hidden="true">' +
+      '<defs><linearGradient id="mtHitGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e2a4"/>' +
+      '<stop offset="0.55" stop-color="#d9b25e"/><stop offset="1" stop-color="#b8893a"/></linearGradient>' +
+      '<radialGradient id="mtHitGlow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="rgba(233,190,100,0.38)"/>' +
+      '<stop offset="1" stop-color="rgba(233,190,100,0)"/></radialGradient></defs>' +
+      '<circle class="mt-glow" cx="26" cy="38" r="30" fill="url(#mtHitGlow)"/>' +
+      '<g class="mt-tgt"><g fill="none" stroke="url(#mtHitGold)" stroke-width="4.4">' +
+      '<circle cx="26" cy="38" r="21"/><circle cx="26" cy="38" r="11.5"/></g>' +
+      '<circle cx="26" cy="38" r="5" fill="url(#mtHitGold)"/></g>' +
+      '<circle class="mt-ring" cx="26" cy="38" r="6" fill="none" stroke="#f3dc9a" stroke-width="1.6"/>' +
+      '<g class="mt-fly"><g class="mt-quiver" fill="none" stroke="url(#mtHitGold)" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M32.4 31.6 L50.7 13.3" stroke-width="3.6"/>' +
+      '<path d="M43.3 20.7 L50.7 20.3 M43.3 20.7 L43.7 13.3 M46.9 17.1 L54.3 16.8 M46.9 17.1 L47.2 9.7" stroke-width="2.6"/>' +
+      '<path d="M26.0 38.0 L36.6 34.5 L29.5 27.4 Z" fill="url(#mtHitGold)" stroke-width="1.5"/></g></g>' +
+      '<g fill="#fff4c2">' + star(12, 22, 4.2, "s1") + star(42, 52, 3.4, "s2") + star(8, 50, 2.8, "s3") + star(44, 26, 2.6, "s4") + '</g>' +
+      '</svg><div class="mt-hit-text"></div></div>';
+    o.querySelector(".mt-hit-text").textContent = text;
+    var close = function () {
+      if (!o.parentNode) return;
+      o.classList.add("out");
+      setTimeout(function () { if (o.parentNode) o.parentNode.removeChild(o); }, 260);
+      document.removeEventListener("keydown", onKey);
+    };
+    var onKey = function (e) { if (e.key === "Escape") close(); };
+    o.addEventListener("click", close);
+    document.addEventListener("keydown", onKey);
+    document.body.appendChild(o);
+    setTimeout(close, 4200);
+  }
+
   var CLASS = { WARRIOR: "Warrior", PALADIN: "Paladin", HUNTER: "Hunter", ROGUE: "Rogue", PRIEST: "Priest", SHAMAN: "Shaman",
     MAGE: "Mage", WARLOCK: "Warlock", DRUID: "Druid", DEATHKNIGHT: "Death Knight" };
   function syncChips(c) {
@@ -217,6 +262,7 @@
         var got = received(res);
         var thanks = "Uploaded" + (res.name && !res.nameRejected ? ", thanks " + res.name : "") + "." + synced;
         show("ok", res.message || thanks, chips.concat(got));
+        hitThanks("Thanks for helping keep Margin accurate!");
         if (res.nameRejected) $("result").appendChild(document.createTextNode(" That name can't be shown on the contributors list, so it was left off. Your upload still counts."));
         if (cur.kind === "code") $("code").value = "";
       } else {
