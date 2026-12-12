@@ -2455,7 +2455,31 @@ def raid_count(entry, minutes, hours):
     return int(math.ceil(hours * 60 / minutes - 1e-9)) * int(weapons)
 
 
-def build_raid(token, region, listings, updated, names=None, limit=100):
+def approved_raid_adds(config):
+    """Requests Suln approved on margintools.app/review: [{name, id, kind, spec: "Class|Spec" or "Class|*", per}].
+    Read from the upload service; an empty list when it can't be reached (the lists then go out as they are)."""
+    url = str((config.get("uploads") or {}).get("url") or "").rstrip("/")
+    key = os.environ.get("MARGIN_PULL_KEY", "").strip()
+    if not (url and key):
+        return []
+    try:
+        request = urllib.request.Request(f"{url}/suggestions", headers={"Authorization": f"Bearer {key}", "User-Agent": "margin-update"})
+        with urllib.request.urlopen(request, timeout=30) as response:
+            sugs = json.load(response).get("suggestions") or []
+    except Exception as err:
+        print(f"WARNING: could not read approved consumables: {err}", file=sys.stderr)
+        return []
+    out = []
+    for x in sugs:
+        a = x.get("add") if x.get("status") == "approved" else None
+        if isinstance(a, dict) and a.get("name") and a.get("kind") in ("flask", "elixir", "food", "potion", "weapon", "rune") \
+                and "|" in str(a.get("spec") or ""):
+            out.append({"name": str(a["name"])[:60], "id": int(a.get("id") or 0), "kind": a["kind"], "spec": str(a["spec"]),
+                        "per": int(a.get("per") or 0)})
+    return out
+
+
+def build_raid(token, region, listings, updated, names=None, limit=100, extra=None):
     """Raid consumables by class and spec (data/raid_specs.json) with what each lasts and does, from the game's own
     item data (Blizzard's Forever items: never typed in), and the market price of each at every house.
     Writes site/raid.json: {"hours", "items": {id: [name, quality, effect, minutes, kind, soulbound]}, "subs": {id: [lower
@@ -2477,6 +2501,20 @@ def build_raid(token, region, listings, updated, names=None, limit=100):
         pass
     for iid, n in (names or {}).items():
         by_name[n] = str(iid)
+    # approved requests (margintools.app/review) join the lists: by item id, or by name when the page had no id
+    for a in extra or []:
+        iid = str(a["id"]) if a.get("id") else by_name.get(a["name"])
+        if not iid:
+            print(f"WARNING: approved consumable {a['name']!r} isn't an item Margin knows: not added. Check the spelling on the review page.")
+            continue
+        src["items"].setdefault(iid, [a["name"], a["kind"]])
+        cls, spec = a["spec"].split("|", 1)
+        hit = 0
+        for sp in src["specs"]:
+            if sp["class"] == cls and (spec == "*" or sp["spec"] == spec) and all(str(e[0]) != iid for e in sp["items"]):
+                sp["items"].append([int(iid), a.get("per") or None, 1])
+                hit += 1
+        print(f"Approved consumable {a['name']} ({iid}) added for {hit} spec(s).")
     main_ids = {v[0]: k for k, v in src["items"].items()}
     sub_names = {}
     for main, lower in (src.get("subs") or {}).items():
@@ -3291,7 +3329,7 @@ def check_raid_suggestions(config):
         lines.append(line)
     # allowed_mentions: the text comes from visitors, so it must never ping @everyone or anyone
     body = json.dumps({"username": "Margin alerts", "allowed_mentions": {"parse": []},
-                       "content": "\n\n".join(lines)[:1900]}).encode()
+                       "content": ("\n\n".join(lines))[:1850] + "\nReview: <https://margintools.app/review>"}).encode()
     try:
         urllib.request.urlopen(urllib.request.Request(hook, data=body, headers={"Content-Type": "application/json", "User-Agent": "margin-wow"}), timeout=30)
     except Exception as err:
@@ -3609,7 +3647,7 @@ def main():
     except Exception as err:  # the dungeon table is an extra
         print(f"WARNING: dungeons skipped: {err}", file=sys.stderr)
     try:
-        build_raid(token, region, listings, data["updated"], data.get("names"))
+        build_raid(token, region, listings, data["updated"], data.get("names"), extra=approved_raid_adds(config))
     except Exception as err:  # raid consumables are an extra
         print(f"WARNING: raid consumables skipped: {err}", file=sys.stderr)
     try:

@@ -178,11 +178,57 @@ check("no GitHub token: only tells Discord", !w.restarted && !calls.some((c) => 
   await sugH({ item: "Elixir of Ferocity", spec: "Beast Mastery Hunter" }, "9.9.9.2");
   globalThis.fetch = realFetch;
   check("new suggestion posted to Discord once, at once", posts.length === 1 && posts[0].url === "https://hook.test/s" &&
-    posts[0].body.content === "Missing raid consumable request: \u201cElixir of Ferocity\u201d for \u201cBeast Mastery Hunter\u201d. Under review!\nNote: @everyone one a night", posts);
+    posts[0].body.content === "Missing raid consumable request: \u201cElixir of Ferocity\u201d for \u201cBeast Mastery Hunter\u201d. Under review!\nNote: @everyone one a night\nReview: <https://margintools.app/review>", posts);
   check("Discord post can't ping anyone", posts[0] && JSON.stringify(posts[0].body.allowed_mentions) === '{"parse":[]}');
   const sj2 = await (await worker.fetch(new Request("https://w.test/suggestions", { headers: { Authorization: "Bearer test" } }), env)).json();
   const fer = sj2.suggestions.find((x) => x.item === "Elixir of Ferocity");
   check("posted one is marked, so the hourly update skips it", fer && fer.posted === 1 && fer.count === 2, fer);
+}
+
+// ---- the review page: Suln approves or rejects requests with REVIEW_KEY
+{
+  const renv = { ...env, REVIEW_KEY: "four random words here" };
+  const rv = async (method, body, key, ip = "5.5.5.5") => {
+    const r = await worker.fetch(new Request("https://w.test/review", { method, body: body ? JSON.stringify(body) : undefined,
+      headers: { Origin: "https://margintools.app", "CF-Connecting-IP": ip, ...(key ? { Authorization: "Bearer " + key } : {}) } }), renv);
+    return { status: r.status, body: await r.json(), cors: r.headers.get("Access-Control-Allow-Headers") || "" };
+  };
+  const pre = await worker.fetch(new Request("https://w.test/review", { method: "OPTIONS", headers: { Origin: "https://margintools.app" } }), renv);
+  check("review: the page may send its key (CORS)", /Authorization/.test(pre.headers.get("Access-Control-Allow-Headers") || ""));
+  check("review: no key, no list", (await rv("GET", null, null, "6.6.6.1")).status === 401);
+  check("review: wrong key, no list", (await rv("GET", null, "nope", "6.6.6.1")).status === 401);
+  check("review: no REVIEW_KEY set: nobody gets in", (await worker.fetch(new Request("https://w.test/review",
+    { headers: { Authorization: "Bearer ", "CF-Connecting-IP": "6.6.6.2" } }), env)).status === 401);
+  for (let i = 0; i < 10; i++) await rv("GET", null, "guess" + i, "6.6.6.3");
+  const locked = await rv("GET", null, "four random words here", "6.6.6.3");
+  check("review: 10 wrong keys a day from one address and it stops answering, even the right key", locked.status === 429, locked.status);
+  const list = await rv("GET", null, "four random words here");
+  check("review: right key lists the requests", list.status === 200 && list.body.ok && list.body.requests.length >= 2, list.status);
+  const fer = list.body.requests.find((x) => x.item === "Elixir of Ferocity");
+  const bad = await rv("POST", { sig: fer.sig, action: "approve", name: "Elixir of Ferocity", kind: "candy", spec: "Hunter|Beast Mastery" }, "four random words here");
+  check("review: a made-up kind is refused", bad.status === 400 && /kind/.test(bad.body.error));
+  const bad2 = await rv("POST", { sig: fer.sig, action: "approve", name: "Elixir of Ferocity", kind: "elixir", spec: "<b>|x" }, "four random words here");
+  check("review: a bad spec is refused", bad2.status === 400);
+  const bad3 = await rv("POST", { sig: "zz", action: "approve" }, "four random words here");
+  check("review: a bad request id is refused", bad3.status === 400);
+  const ok = await rv("POST", { sig: fer.sig, action: "approve", name: "Elixir of Ferocity", id: 250350, kind: "elixir", spec: "Hunter|*", per: 0 }, "four random words here");
+  check("review: approve saves what to add", ok.status === 200 && ok.body.request.status === "approved" &&
+    JSON.stringify(ok.body.request.add) === JSON.stringify({ name: "Elixir of Ferocity", id: 250350, kind: "elixir", spec: "Hunter|*" }), ok.body);
+  check("review: approved ones are kept for good (no 90-day expiry)", !ttl.has("sug:" + fer.sig));
+  const pulled = await (await worker.fetch(new Request("https://w.test/suggestions", { headers: { Authorization: "Bearer test" } }), env)).json();
+  check("review: the hourly update sees the approval", pulled.suggestions.some((x) => x.sig === fer.sig && x.status === "approved" && x.add.id === 250350));
+  // someone asks for it again after approval: still approved, still kept
+  await worker.fetch(new Request("https://w.test/suggest", { method: "POST", body: JSON.stringify({ item: "Elixir of Ferocity", spec: "Beast Mastery Hunter" }),
+    headers: { Origin: "https://margintools.app", "CF-Connecting-IP": "7.7.7.7" } }), env);
+  const again = JSON.parse(store.get("sug:" + fer.sig));
+  check("review: asked again after approval: stays approved and kept", again.status === "approved" && !ttl.has("sug:" + fer.sig) && again.count === 3, again);
+  const other = list.body.requests.find((x) => x.sig !== fer.sig);
+  const no = await rv("POST", { sig: other.sig, action: "reject" }, "four random words here");
+  check("review: reject", no.status === 200 && no.body.request.status === "rejected" && ttl.get("sug:" + other.sig) === 90 * 86400);
+  const back = await rv("POST", { sig: fer.sig, action: "undo" }, "four random words here");
+  check("review: back to waiting drops what to add, and expires again in 90 days", back.body.request.status === "new" && !back.body.request.add && ttl.has("sug:" + fer.sig));
+  const gone = await rv("POST", { sig: "0123456789abcdef", action: "reject" }, "four random words here");
+  check("review: a request that's gone says so", gone.status === 404);
 }
 console.log(`test_worker.mjs: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

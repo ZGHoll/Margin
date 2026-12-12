@@ -27,7 +27,7 @@ function cors(request) {
   return {
     "Access-Control-Allow-Origin": allowed.includes(origin) ? origin : allowed[0],
     "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, X-Contributor",
+    "Access-Control-Allow-Headers": "Content-Type, X-Contributor, Authorization",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin",
   };
@@ -250,15 +250,84 @@ async function handleSuggest(request, env, fetchFn = fetch) {
     // Discord formatting characters are taken out of visitors' text, so it shows as plain words
     const plain = (v) => String(v || "").replace(/[*_~|`<>\[\]()#\\]/g, "");
     const text = "Missing raid consumable request: \u201c" + plain(rec.item) + "\u201d" + (rec.spec ? " for \u201c" + plain(rec.spec) + "\u201d" : "") +
-      ". Under review!" + (rec.note ? "\nNote: " + plain(rec.note) : "");
+      ". Under review!" + (rec.note ? "\nNote: " + plain(rec.note) : "") + "\nReview: <https://margintools.app/review>";
     try {
       const r = await fetchFn(env.DISCORD_ALERT_WEBHOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username: "Margin alerts", allowed_mentions: { parse: [] }, content: text }) });
       if (r && r.ok) rec.posted = 1;
     } catch (err) { /* the hourly update posts it instead */ }
   }
-  await env.SCANS.put(key, JSON.stringify(rec), { expirationTtl: 90 * 86400 });
+  // approved ones are kept for good (the hourly update adds them to the lists from here); the rest for 90 days
+  await env.SCANS.put(key, JSON.stringify(rec), rec.status === "approved" ? {} : { expirationTtl: 90 * 86400 });
   return reply(request, 200, { ok: true });
+}
+
+// ---- The review page (margintools.app/review): Suln approves or rejects requests. Needs REVIEW_KEY (a GitHub
+// secret copied here by deploy-worker.yml). Wrong keys are counted: 10 a day per address, then it stops answering.
+const REVIEW_KINDS = ["flask", "elixir", "food", "potion", "weapon", "rune"];
+async function reviewAllowed(request, env) {
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const who = (await sha256("review|" + ip)).slice(0, 16);
+  const rl = "rvf:" + who + ":" + new Date().toISOString().slice(0, 10);
+  const fails = parseInt((await env.SCANS.get(rl)) || "0", 10);
+  if (fails >= 10) return { ok: false, status: 429 };
+  const auth = request.headers.get("Authorization") || "";
+  const want = "Bearer " + String(env.REVIEW_KEY || "").trim();
+  // compared as hashes so the time taken says nothing about the key
+  if (String(env.REVIEW_KEY || "").trim() && (await sha256(auth.trim())) === (await sha256(want))) return { ok: true };
+  await env.SCANS.put(rl, String(fails + 1), { expirationTtl: 2 * 86400 });
+  return { ok: false, status: 401 };
+}
+
+async function handleReviewList(request, env) {
+  const a = await reviewAllowed(request, env);
+  if (!a.ok) return reply(request, a.status, { ok: false, error: a.status === 429 ? "Too many tries today." : "Not allowed." });
+  const out = [];
+  let cursor;
+  do {
+    const page = await env.SCANS.list({ prefix: "sug:", cursor });
+    for (const k of page.keys) {
+      try { const v = JSON.parse((await env.SCANS.get(k.name)) || "null"); if (v) out.push(v); } catch (err) { /* skip */ }
+    }
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor && out.length < 500);
+  return reply(request, 200, { ok: true, requests: out });
+}
+
+async function handleReviewSet(request, env) {
+  const a = await reviewAllowed(request, env);
+  if (!a.ok) return reply(request, a.status, { ok: false, error: a.status === 429 ? "Too many tries today." : "Not allowed." });
+  const text = (await request.text()).slice(0, 2049);
+  if (text.length > 2048) return reply(request, 413, { ok: false });
+  let e;
+  try { e = JSON.parse(text); } catch (err) { return reply(request, 400, { ok: false, error: "Couldn't read that." }); }
+  const sig = String(e.sig || "");
+  if (!/^[0-9a-f]{16}$/.test(sig)) return reply(request, 400, { ok: false, error: "Which request?" });
+  const key = "sug:" + sig;
+  let rec = null;
+  try { rec = JSON.parse((await env.SCANS.get(key)) || "null"); } catch (err) { rec = null; }
+  if (!rec) return reply(request, 404, { ok: false, error: "That request is gone (over 90 days old?)." });
+  const now = Math.floor(Date.now() / 1000);
+  if (e.action === "approve") {
+    const clip = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f`]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
+    const name = clip(e.name, 60);
+    const id = parseInt(e.id, 10) || 0;
+    const kind = String(e.kind || "");
+    const spec = String(e.spec || "");
+    const per = parseInt(e.per, 10) || 0;
+    if (name.length < 2) return reply(request, 400, { ok: false, error: "Which item?" });
+    if (id < 0 || id > 9999999) return reply(request, 400, { ok: false, error: "That item id looks wrong." });
+    if (!REVIEW_KINDS.includes(kind)) return reply(request, 400, { ok: false, error: "Pick a kind." });
+    if (!/^[A-Za-z]{2,12}\|(\*|[A-Za-z][A-Za-z ]{1,19})$/.test(spec)) return reply(request, 400, { ok: false, error: "Pick who it's for." });
+    if (per < 0 || per > 60) return reply(request, 400, { ok: false, error: "A night: 1 to 60." });
+    rec = { ...rec, status: "approved", decided: now, add: { name, id, kind, spec, ...(per ? { per } : {}) } };
+    await env.SCANS.put(key, JSON.stringify(rec));
+  } else if (e.action === "reject" || e.action === "undo") {
+    rec = { ...rec, status: e.action === "reject" ? "rejected" : "new", decided: now };
+    delete rec.add;
+    await env.SCANS.put(key, JSON.stringify(rec), { expirationTtl: 90 * 86400 });
+  } else return reply(request, 400, { ok: false, error: "Approve, reject or undo?" });
+  return reply(request, 200, { ok: true, request: rec });
 }
 
 async function handleSuggestions(request, env) {
@@ -333,6 +402,8 @@ export default {
       if (url.pathname === "/errors" && request.method === "GET") return await handleErrors(request, env);
       if (url.pathname === "/suggest" && request.method === "POST") return await handleSuggest(request, env);
       if (url.pathname === "/suggestions" && request.method === "GET") return await handleSuggestions(request, env);
+      if (url.pathname === "/review" && request.method === "GET") return await handleReviewList(request, env);
+      if (url.pathname === "/review" && request.method === "POST") return await handleReviewSet(request, env);
       if (url.pathname === "/health") return reply(request, 200, { ok: true, service: "margin-uploads" });
       return reply(request, 404, { ok: false, error: "Not found." });
     } catch (err) {

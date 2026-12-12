@@ -90,5 +90,36 @@ check("one the worker already posted is skipped", "Ferocity" not in posts[0]["co
 check("it can't ping anyone", posts and posts[0]["allowed_mentions"] == {"parse": []})
 u.check_raid_suggestions({"uploads": {"url": "https://w.test"}})
 check("not posted again", len(posts) == 1, len(posts))
+# approved on the review page: added to the lists at the build (by id, or by name), never twice, unknown names skipped
+u.save_json(u.RAID_FILE, {"hours": 4, "items": {"1": ["Flask A", "flask"]},
+                          "specs": [{"class": "Hunter", "spec": "Survival", "role": "", "items": [[1]]},
+                                    {"class": "Hunter", "spec": "Marksmanship", "role": "", "items": [[1]]},
+                                    {"class": "Mage", "spec": "Frost", "role": "", "items": [[1]]}]})
+GAME.update({"30": {"name": "Elixir F", "preview_item": {"spells": [{"description": "Increases Agility by 10. Lasts for 1 hour."}]}},
+             "31": {"name": "Potion G", "preview_item": {"spells": [{"description": "Restores 900 mana. (2 Min Cooldown)"}]}}})
+extra = [{"name": "Elixir F", "id": 30, "kind": "elixir", "spec": "Hunter|*", "per": 0},
+         {"name": "Potion G", "id": 0, "kind": "potion", "spec": "Mage|Frost", "per": 3},
+         {"name": "Flask A", "id": 1, "kind": "flask", "spec": "Mage|Frost", "per": 0},
+         {"name": "Made Up Thing", "id": 0, "kind": "food", "spec": "Mage|Frost", "per": 0}]
+u.build_raid("t", "us", {"1:113": rows}, "x", {"31": "Potion G"}, extra=extra)
+out = u.load_json(tmp / "raid.json")
+by = {(s["class"], s["spec"]): s["items"] for s in out["specs"]}
+check("approved: for all Hunter specs, from its duration", by[("Hunter", "Survival")] == [[1, 0, 1], [30, 0, 1]] and by[("Hunter", "Marksmanship")] == [[1, 0, 1], [30, 0, 1]], by)
+check("approved: a potion by name, with its count a night; an item already there isn't added twice; unknown names skipped",
+      by[("Mage", "Frost")] == [[1, 0, 1], [31, 3, 1]], by[("Mage", "Frost")])
+check("approved: its effect and price come like any other", "Agility" in out["items"]["30"][2] and "30" not in out["houses"]["1:113"], out["items"].get("30"))
+check("approved: the file on disk isn't changed", u.load_json(u.RAID_FILE)["specs"][0]["items"] == [[1]])
+def fake_list(req, timeout=0):
+    return _R(_json.dumps({"suggestions": [
+        {"sig": "a", "status": "approved", "add": {"name": "Elixir F", "id": 30, "kind": "elixir", "spec": "Hunter|*"}},
+        {"sig": "b", "status": "rejected", "add": {"name": "X", "id": 9, "kind": "elixir", "spec": "Hunter|*"}},
+        {"sig": "c", "status": "approved", "add": {"name": "Y", "id": 9, "kind": "bad", "spec": "Hunter|*"}},
+        {"sig": "d"}]}).encode())
+u.urllib.request.urlopen = fake_list
+adds = u.approved_raid_adds({"uploads": {"url": "https://w.test"}})
+check("approved list: only approved ones with a good kind", adds == [{"name": "Elixir F", "id": 30, "kind": "elixir", "spec": "Hunter|*", "per": 0}], adds)
+def boom(req, timeout=0): raise OSError("down")
+u.urllib.request.urlopen = boom
+check("approved list: service down: nothing added, no crash", u.approved_raid_adds({"uploads": {"url": "https://w.test"}}) == [])
 print("raid tests: " + ("all passed" if not fails else f"{fails} failed"))
 sys.exit(1 if fails else 0)

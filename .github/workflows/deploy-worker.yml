@@ -58,6 +58,7 @@ jobs:
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           ALERT_HOOK: ${{ secrets.DISCORD_ALERT_WEBHOOK_URL }}
           GH_DISPATCH: ${{ secrets.WATCHDOG_GH_TOKEN }}
+          REVIEW_KEY: ${{ secrets.REVIEW_KEY }}
         run: |
           set -e
           URL=$(python3 -c "import json;print(json.load(open('config.json'))['uploads']['url'])")
@@ -76,6 +77,7 @@ jobs:
           }
           put_secret DISCORD_ALERT_WEBHOOK_URL "$ALERT_HOOK"
           put_secret GH_DISPATCH_TOKEN "$GH_DISPATCH"
+          put_secret REVIEW_KEY "$REVIEW_KEY"
 
       - name: Check it answers
         run: |
