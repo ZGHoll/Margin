@@ -3372,17 +3372,20 @@
     return n;
   }
   // The chart: price line (gaps where nothing was listed), normal price dashed, listings as bars underneath.
-  // Tap or hover a day for its numbers.
+  // Tap or hover a day for its numbers: a small label at the point says the day, its price and listings, and when
+  // that point was recorded (each day is the average of that day's hourly checks; today's is still filling in).
   function priceChart(info, today, readout) {
     var W = 340, H = 170, L = 40, R = 6, T = 10, PB = 112, BB = 160;
     var first = today - 29;
     var days = info.days.filter(function (d) { return d.day >= first; });
     var prices = days.filter(function (d) { return d.price > 0; }).map(function (d) { return d.price; });
+    var wrap = el("div", null, "pchart-wrap");
     var svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, "class": "pchart no-coins", role: "img" });   // coin icons can't go inside SVG text
+    wrap.appendChild(svg);
     var title = svgEl("title");
     title.textContent = "Market price over the last 30 days";
     svg.appendChild(title);
-    if (!prices.length) return svg;
+    if (!prices.length) return wrap;
     var lo = Math.min.apply(null, prices.concat(info.normal || prices[0])), hi = Math.max.apply(null, prices.concat(info.normal || prices[0]));
     var pad = (hi - lo) * 0.12 || hi * 0.1 || 1;
     lo = Math.max(0, lo - pad); hi = hi + pad;
@@ -3414,6 +3417,25 @@
     var mark = svgEl("line", { y1: T, y2: BB, "class": "pc-mark" });
     mark.style.display = "none";
     svg.appendChild(mark);
+    var hdot = svgEl("circle", { r: 4, "class": "pc-hdot" });
+    hdot.style.display = "none";
+    svg.appendChild(hdot);
+    var tip = el("div", null, "pc-tip");
+    tip.hidden = true;
+    tip.setAttribute("aria-hidden", "true");   // the readout under the chart says the same for screen readers
+    wrap.appendChild(tip);
+    // Price days run midnight to midnight UTC: say when that was on this computer's clock.
+    function clockAt(ms) { return new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+    function shortDay(ms) { var t = new Date(ms); return (t.getMonth() + 1) + "/" + t.getDate(); }
+    function when(day) {
+      var start = day * 86400000, end = start + 86400000;
+      if (day === today) {
+        var up = data && data.updated ? new Date(data.updated) : null;
+        return "Hourly checks since " + shortDay(start) + " " + clockAt(start) +
+          (up && !isNaN(up) ? ", last at " + clockAt(up.getTime()) : "");
+      }
+      return "Hourly checks " + shortDay(start) + " " + clockAt(start) + " to " + shortDay(end) + " " + clockAt(end) + ", averaged";
+    }
     function show(evt) {
       var box = svg.getBoundingClientRect();
       var px = (evt.clientX - box.left) / box.width * W;
@@ -3421,11 +3443,34 @@
       day = Math.max(first, Math.min(today, day));
       var d = days.filter(function (z) { return z.day === day; })[0];
       mark.setAttribute("x1", x(day)); mark.setAttribute("x2", x(day)); mark.style.display = "";
-      readout.textContent = dayLabel(day) + ": " + (d && d.price ? formatGold(d.price / 10000) + (d.listed ? " · " + d.listed + " listed" : "") : "not listed");
+      var priced = d && d.price > 0;
+      var val = priced ? formatGold(d.price / 10000) + (d.listed ? " \u00b7 " + d.listed + " listed" : "") : "not listed";
+      readout.textContent = dayLabel(day) + ": " + val;
+      if (priced) { hdot.setAttribute("cx", x(day)); hdot.setAttribute("cy", y(d.price)); hdot.style.display = ""; }
+      else hdot.style.display = "none";
+      tip.textContent = "";
+      tip.appendChild(el("b", dayLabel(day)));
+      tip.appendChild(el("span", val, priced ? "pc-tip-v" : "pc-tip-v none"));
+      if (priced) tip.appendChild(el("small", when(day)));
+      tip.hidden = false;
+      // above the point, kept inside the chart
+      var scale = box.width / W;
+      var left = x(day) * scale, top = (priced ? y(d.price) : PB) * scale;
+      var tw = tip.offsetWidth, th = tip.offsetHeight;
+      var lx = Math.max(0, Math.min(box.width - tw, left - tw / 2));
+      var ty = top - th - 10;
+      if (ty < 0) ty = top + 12;
+      tip.style.left = Math.round(lx) + "px";
+      tip.style.top = Math.round(ty) + "px";
+    }
+    function hide(evt) {
+      if (evt && evt.pointerType && evt.pointerType !== "mouse") return;   // a tap keeps its label until the next tap
+      tip.hidden = true; mark.style.display = "none"; hdot.style.display = "none";
     }
     svg.addEventListener("pointermove", show);
     svg.addEventListener("pointerdown", show);
-    return svg;
+    svg.addEventListener("pointerleave", hide);
+    return wrap;
   }
   function houseLabelFor(key) {
     var parts = String(key).split(":");

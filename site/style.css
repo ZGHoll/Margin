@@ -540,7 +540,17 @@
   .pstats .stat { padding: 10px 12px; }
   .pstats .stat-v { font-size: 1.15rem; white-space: nowrap; }
   @media (max-width: 520px) { .pstats { gap: 8px; } .pstats .stat { padding: 8px 9px; } .pstats .stat-v { font-size: 0.98rem; } }
+  .pchart-wrap { position: relative; max-width: 760px; }
   .pchart { width: 100%; max-width: 760px; display: block; touch-action: pan-y; }
+  .pc-hdot { fill: var(--gold-hi); stroke: var(--bg1); stroke-width: 1.5; }
+  .pc-tip { position: absolute; z-index: 2; pointer-events: none; display: grid; gap: 1px; padding: 6px 9px; border-radius: 6px;
+    background: var(--panel2); border: 1px solid var(--line2); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); white-space: nowrap;
+    font-size: 0.8rem; line-height: 1.35; }
+  .pc-tip[hidden] { display: none; }
+  .pc-tip b { color: var(--text); font-weight: 600; }
+  .pc-tip-v { color: var(--gold-hi); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pc-tip-v.none { color: var(--faint); font-weight: 400; }
+  .pc-tip small { color: var(--faint); font-size: 0.72rem; }
   .pc-grid { stroke: var(--line); stroke-width: 1; }
   .pc-axis { fill: var(--faint); font: 9px var(--sans); }
   .pc-bar { fill: var(--line2); }
