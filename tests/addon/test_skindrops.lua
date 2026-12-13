@@ -76,6 +76,27 @@ IsInInstance = iii
 for i = 1, 60 do loot("Creature-0-1-2-3-2" .. i .. "-X", { 3300 }, 1, {}) end
 local n = 0 for _ in pairs(MT.heldCorpses()) do n = n + 1 end
 check("no more than 40 kept", n <= 40, n)
+-- Skinning turned off: the drops aren't moved anywhere, and the corpse is let go
+db.sources.skin = false
+loot("Creature-0-1-2-3-300-S", { 3300 }, 70, { foot })
+local sk0, dr0 = s.by.skin, s.drops
+skin("Creature-0-1-2-3-300-S", 1)
+check("Skinning off: nothing moved", s.by.skin == sk0 and s.drops == dr0)
+check("Skinning off: corpse let go", MT.heldCorpses()["Creature-0-1-2-3-300-S"] == nil)
+db.sources.skin = true
+-- a corpse opened twice (an item left behind the first time): both lots move once it's skinned
+loot("Creature-0-1-2-3-301-R", { 3300 }, 30, { foot })
+loot("Creature-0-1-2-3-301-R", { 3300 }, 0, { "You receive loot: |cff9d9d9d|Hitem:3300::::::::60:::::|h[Rabbit's Foot]|h|r." })
+local dr1 = s.drops
+skin("Creature-0-1-2-3-301-R", 1)
+check("opened twice: everything it dropped moves", s.drops == dr1 + V(3300) * 3 + 30, s.drops - dr1)
+-- paused: nothing moves (and nothing counts), as with any loot while paused
+loot("Creature-0-1-2-3-302-P", { 3300 }, 30, { foot })
+s.paused = true
+local dr2, items2 = s.drops, s.items[3300]
+skin("Creature-0-1-2-3-302-P", 1)
+check("paused: nothing moved", s.drops == dr2 and s.items[3300] == items2)
+s.paused = false
 -- the line in the window
 MT.show()
 local d = MarginToolsGold.detail

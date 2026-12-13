@@ -59,6 +59,12 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **Sell and Buy keep one height** (12/08/2026) so the button never moves as rows go.
 - **Market flips use the cheapest-20% market price as "normal"**, not the median listing (12/02/2026); deals start
   25% below it (12/03/2026, was 40%). Doubtful flips (thin markets, 75%+ below, crates) are skipped.
+- **Inflated listings are taken out** (12/12/2026): gold sellers launder gold by listing an everyday item (often a
+  green) far above its worth. An item with 3 or fewer listed at 8x or more the middle price in the other markets
+  (3+ markets have it), or a grey/white/green at 50x its vendor price where few markets have it, and at least 1g, is
+  taken out before anything prices it; that market has no price for it until a normal listing appears (not the other
+  markets' price, which you couldn't sell at there). They aren't counted as sales. Items with more listings are left
+  alone: the cheapest-20% price already skips one. The hourly log lists each one.
 - **Sales counts leave out expiries and relisted gear** (12/10/2026, after a day side by side): a listing gone with
   under 2 hours left ran out; gear sells cheapest first within each version, and a piece reposted at about its price
   or less is a relist (a pricier new piece is a restock). The old count read gear 20-80x high (Sageblade "64 a day"

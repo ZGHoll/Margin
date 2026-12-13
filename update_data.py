@@ -548,6 +548,85 @@ def get_auction_prices(token, region, ruleset, wanted_ids, listings=None):
 
 
 # ----------------------------------------------------------------------------
+# Inflated listings (12/12/2026): gold sellers launder gold by listing an everyday item (often a green) for far more
+# than it's worth, e.g. Copper Chain Pants at 100g where every other market has them at 2c, and having their buyer
+# purchase it. Where only a few are listed, that one listing became Margin's price (crafting profit, dungeon loot,
+# gold per hour) and counted as a sale. These listings are taken out before anything else uses the auction data.
+# ----------------------------------------------------------------------------
+INFLATED_MAX_LISTED = 3     # items with more listings are left alone: the cheapest-20% price already skips one
+INFLATED_VS_MARKETS = 8.0   # 8x the middle price in the other markets, when 3 or more other markets have the item
+INFLATED_MIN_MARKETS = 3
+INFLATED_VS_VENDOR = 50.0   # otherwise: a green (or white/grey) at 50x what a vendor pays for it
+INFLATED_MIN_PRICE = 10000  # copper: under 1g a listing can't launder much, and thin cheap markets jump around
+INFLATED_LOG = []           # "item name at house: price vs reference" lines, for the log
+INFLATED_DROPPED = {}       # house key -> auction ids taken out this run (still listed, so not sold when they go missing)
+
+
+def find_inflated(listings, item_info=None):
+    """{house key: {item id: copper per unit at or above which a listing is inflated}} from every house's listings.
+    item_info: the item cache ({id: [vendor pays, quality, name, checked]}) for items few markets have."""
+    snaps = {key: market_snapshot(rows) for key, rows in listings.items()}
+    by_item = {}
+    for key, snap in snaps.items():
+        for item_id, (price, count) in snap.items():
+            by_item.setdefault(item_id, []).append((key, price, count))
+    limits = {}
+    for item_id, seen in by_item.items():
+        for key, price, count in seen:
+            if count > INFLATED_MAX_LISTED or price < INFLATED_MIN_PRICE:
+                continue
+            others = sorted(p for k, p, _ in seen if k != key and p > 0)
+            cut, why = None, ""
+            if len(others) >= INFLATED_MIN_MARKETS:
+                mid = others[len(others) // 2] if len(others) % 2 else (others[len(others) // 2 - 1] + others[len(others) // 2]) / 2
+                cut, why = mid * INFLATED_VS_MARKETS, f"{len(others)} other markets ~{mid / 10000:.4g}g"
+            else:
+                info = (item_info or {}).get(str(item_id))
+                sell = info[0] if info else None
+                quality = info[1] if info else None
+                if sell and sell > 0 and quality is not None and quality <= 2:
+                    cut, why = sell * INFLATED_VS_VENDOR, f"vendor pays {sell / 10000:.4g}g"
+            if cut and price >= cut:
+                limits.setdefault(key, {})[item_id] = cut
+                name = ((item_info or {}).get(str(item_id)) or [None, None, ""])[2] or str(item_id)
+                INFLATED_LOG.append(f"{name} at {key}: {price / 10000:.4g}g ({count} listed) vs {why}")
+    return limits
+
+
+def drop_inflated(results, listings, limits):
+    """Takes the inflated listings out of the listing rows and the per-house price summaries."""
+    dropped = 0
+    for key, cut in limits.items():
+        rows = listings.get(key)
+        if not rows:
+            continue
+        keep, gone = [], INFLATED_DROPPED.setdefault(key, set())
+        for r in rows:
+            if r[1] in cut and r[3] / max(r[2], 1) >= cut[r[1]]:
+                dropped += 1
+                if r[0]:
+                    gone.add(str(r[0]))
+            else:
+                keep.append(r)
+        listings[key] = keep
+        rid, house = key.split(":", 1)
+        res = results.get(int(rid))
+        summary = res[0].get(house) if res else None
+        if summary is None:
+            continue
+        for item_id in cut:
+            if str(item_id) not in summary:
+                continue
+            units = sorted((r[3] / max(r[2], 1) / COPPER_PER_GOLD, max(r[2], 1)) for r in keep if r[1] == item_id)
+            if units:
+                summary[str(item_id)] = [round(units[0][0], 4), round(weighted_percentile(units, 0.25), 4),
+                                         round(weighted_percentile(units, 0.50), 4), len(units)]
+            else:
+                del summary[str(item_id)]
+    return dropped
+
+
+# ----------------------------------------------------------------------------
 # Vendor Flips: listings priced below what a vendor pays for the item
 # ----------------------------------------------------------------------------
 ITEM_CACHE = CACHE_DIR / "items.json"
@@ -1567,8 +1646,9 @@ def track_sales(listings, item_ids, config, updated, now=None):
             if before_items is None:
                 continue   # a house that wasn't downloaded last run
             house = hist["houses"].setdefault(key, {})
+            hidden = INFLATED_DROPPED.get(key) or set()   # still listed, only taken out as inflated: not a sale
             for item in set(before_items) | set(items_now):
-                before = {aid: v for aid, v in (before_items.get(item) or {}).items()}
+                before = {aid: v for aid, v in (before_items.get(item) or {}).items() if aid not in hidden}
                 now_qty = {aid: v[0] for aid, v in (items_now.get(item) or {}).items()}
                 full = items_now.get(item) or {}
                 sold = count_sold(before, now_qty, full, stack_relists=relists)
@@ -3532,6 +3612,18 @@ def main():
             print(f"WARNING: {rname} (ruleset {rid}) skipped: {err}", file=sys.stderr)
     if not results:
         raise UpdateError("No auction house data could be loaded for any ruleset. Check 'region' and 'rulesets' in config.json.")
+    try:   # inflated listings (gold sellers' laundering) out before prices, flips, sales or anything else use them
+        cached = load_json(ITEM_CACHE, {}) or {}
+        limits = find_inflated(listings, cached.get("items") if isinstance(cached.get("items"), dict) else {})
+        n = drop_inflated(results, listings, limits)
+        if n:
+            print(f"Inflated listings: {n} taken out at {sum(len(v) for v in limits.values())} item/market pairs:")
+            for line in INFLATED_LOG[:40]:
+                print("  " + line)
+            if len(INFLATED_LOG) > 40:
+                print(f"  ...and {len(INFLATED_LOG) - 40} more")
+    except Exception as err:   # never let this stop the update
+        print(f"WARNING: inflated listing check skipped: {err}", file=sys.stderr)
     default_rs = int(ruleset) if int(ruleset) in results else next(iter(results))
     fell_back = default_rs != int(ruleset)
     ruleset = default_rs
