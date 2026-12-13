@@ -43,7 +43,12 @@ local db                 -- MarginScannerDB.gold
 local avgPrice = {}      -- item id -> average price over all houses (used when no house is chosen)
 local castNames = {}     -- spell name -> source
 local lastCast           -- { src, at }
-local loot = nil         -- the open loot window: { src, closedAt, money }
+local loot = nil         -- the open loot window: { src, closedAt, money, hold }
+-- A beast you loot and then skin (12/12/2026): its own drops (coins, cloth, greys, greens) count as Skinning, not
+-- as Mobs. Each looted corpse outside dungeons is noted here by its id (GUID) for 5 minutes, Mobs on or off; when
+-- the same corpse is skinned, what it dropped moves into the session's Skinning. Beasts you don't skin aren't moved.
+local HOLD_SECS, HOLD_MAX = 300, 40
+local held = {}          -- corpse guid -> { at, items = { [id] = qty }, money, s (the session it was counted in, or nil) }
 local window, refreshItems
 
 local function say(msg)
@@ -504,7 +509,7 @@ local function classify()
   test(string.format("loot: source %s, fishing %s, last cast %s (%.1fs ago), %d items -> %s (%s)%s",
     tostring(guid), tostring(fishing and true or false), tostring(lastCast and lastCast.name), age, #ids,
     src and SOURCE_NAMES[src] or "not counted", why, (src and not db.sources[src]) and ", but that source is OFF" or ""))
-  return src
+  return src, guid, kind
 end
 
 -- "You receive loot: %sx%d." -> a Lua pattern
@@ -555,12 +560,68 @@ local function lootActive()
   return true
 end
 
+local function holdCorpse(guid, counted)
+  local now, n, oldest = GetTime(), 0, nil
+  for g, h in pairs(held) do
+    if now - h.at > HOLD_SECS then held[g] = nil
+    else
+      n = n + 1
+      if not oldest or h.at < held[oldest].at then oldest = g end
+    end
+  end
+  if n >= HOLD_MAX and oldest then held[oldest] = nil end
+  local h = held[guid] or { items = {}, money = 0 }
+  h.at = now
+  if counted then h.s = db.current end
+  held[guid] = h
+end
+
+-- The skinned corpse's drops join Skinning. If Mobs counted them in this session already, they move out of Mobs
+-- (and its looted gold), so nothing counts twice.
+local function moveDrops(guid)
+  local h = held[guid]
+  held[guid] = nil
+  local s = db.current
+  if not (h and s and loot and loot.counted) or s.paused then return end
+  if GetTime() - h.at > HOLD_SECS then return end
+  local before = h.s == s
+  local value = 0
+  for id, q in pairs(h.items) do
+    local v = valueOf(id) * q
+    value = value + v
+    if before then
+      s.by.mobs = math.max(0, (s.by.mobs or 0) - v)
+    else
+      s.items[id] = (s.items[id] or 0) + q
+    end
+    s.itemSrc[id] = "skin"
+  end
+  local coinsIn = h.money or 0
+  if before and coinsIn > 0 then s.money = math.max(0, (s.money or 0) - coinsIn) end
+  value = value + coinsIn
+  if value <= 0 then return end
+  s.by.skin = (s.by.skin or 0) + value
+  s.drops = (s.drops or 0) + value
+  test("the skinned beast's drops count as Skinning: " .. coins(value) .. (before and " (moved from Mobs)" or ""))
+  if refreshItems then refreshItems() end
+  MT.update()
+end
+MT.heldCorpses = function() return held end
+
 local function onLootOpen()
   if loot and not loot.closedAt then return end   -- LOOT_READY and LOOT_OPENED both fire
-  local src = classify()
+  local src, guid, kind = classify()
   loot = { src = src, money = GetMoney() }
   if src and db.sources[src] then
     loot.counted = touchSession(src) ~= nil
+  end
+  if type(guid) == "string" and (kind == "Creature" or kind == "Vehicle") then
+    if src == "mobs" then
+      loot.hold = guid
+      holdCorpse(guid, loot.counted)
+    elseif src == "skin" and held[guid] then
+      moveDrops(guid)
+    end
   end
   if src and db.run and db.run.inAt then
     loot.run = true
@@ -867,7 +928,13 @@ refreshItems = function()
     table.sort(list, function(a, b) return a.value > b.value end)
     local by = {}
     for _, src in ipairs(SOURCE_ORDER) do
-      if (s.by[src] or 0) > 0 then by[#by + 1] = SOURCE_NAMES[src] .. " " .. coins(s.by[src], true) end
+      if (s.by[src] or 0) > 0 then
+        local line = SOURCE_NAMES[src] .. " " .. coins(s.by[src], true)
+        if src == "skin" and (s.drops or 0) > 0 then
+          line = line .. " " .. MarginUI.S.text .. "(" .. coins(s.drops, true) .. " " .. MarginUI.S.text .. "from the beasts' drops)|r"
+        end
+        by[#by + 1] = line
+      end
     end
     if (s.money or 0) > 0 then by[#by + 1] = "Looted gold " .. coins(s.money, true) end
     d.sources:SetText(#by > 0 and table.concat(by, " · ") or "Nothing counted yet.")
@@ -1541,6 +1608,10 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
     if loot then loot.closedAt = GetTime() end
   elseif event == "CHAT_MSG_LOOT" then
     if issecretvalue and issecretvalue(a1) then return end   -- a hidden (secret) line: the money/bag counts cover it
+    if lootActive() and loot.hold and held[loot.hold] then   -- a beast's drops, kept in case it's skinned next
+      local id, qty = parseLootMessage(a1 or "", false)
+      if id then local h = held[loot.hold].items h[id] = (h[id] or 0) + qty end
+    end
     if not lootActive() or not (loot.counted or loot.run) then
       -- In a group, an item you win on a roll (or are given by the master looter) arrives long after the loot
       -- window closed (12/11/2026: these were missed, so group runs read low). Inside a run, it's the run's loot.
@@ -1563,11 +1634,12 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
       if MarginRun then MarginRun.changed() end
     end
   elseif event == "PLAYER_MONEY" then
-    if not lootActive() or not (loot.counted or loot.run) then return end
+    if not lootActive() or not (loot.counted or loot.run or loot.hold) then return end
     local now = GetMoney()
     local gained = now - (loot.money or now)
     loot.money = now
     if gained <= 0 or loot.src == "quest" then return end   -- quest money is counted from the turn-in itself
+    if loot.hold and held[loot.hold] then held[loot.hold].money = (held[loot.hold].money or 0) + gained end
     if loot.run and db.run then
       db.run.money = (db.run.money or 0) + gained
       if MarginRun then MarginRun.changed() end

@@ -70,6 +70,10 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Routes and dungeons
 
+- **A skinned beast's own drops count as Skinning** (12/12/2026): coins, cloth, greys and greens from a corpse you
+  then skin (matched by the corpse's id, within 5 minutes) move into Skinning, with "(X from the beasts' drops)" on
+  the line. Beasts you don't skin stay out (or under Mobs when it's on). Not in dungeons: the run counts everything.
+
 - **No TomTom needed** (12/03/2026): Margin draws its own arrow and map route. Node positions are recorded by default.
 - **Routes are areas, not points** (12/03/2026): stops are patches of spawn points (70 yards); a route catches up
   forward when you gather off it, never backward.

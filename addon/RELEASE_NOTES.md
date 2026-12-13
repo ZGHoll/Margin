@@ -1,3 +1,8 @@
+## Margin Tools 1.8.4
+
+New
+- Gold per hour, skinning: what a beast drops (coins, cloth, grey items at vendor price, the odd green) now counts as Skinning when you skin that beast, and the Skinning line says how much came from the drops. Beasts you don't skin aren't counted unless Mobs is on, and nothing counts twice.
+
 ## Margin Tools 1.8.3
 
 New
