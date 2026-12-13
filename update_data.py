@@ -219,7 +219,42 @@ def slug(name):
     return "".join(ch.lower() if ch.isalnum() else "-" for ch in name).strip("-")
 
 
+HOTFIX_FILE = ROOT / "data" / "hotfixes.json"
+
+
+def apply_recipe_hotfixes(recipes, hotfixes=None):
+    """Reagent changes Blizzard hotfixed before its recipe data caught up (data/hotfixes.json). A change is applied
+    only while the recipe still shows the old amount (or the old reagent), so it stops by itself once the game's
+    data is updated. Changes the recipes in place; returns how many reagents changed."""
+    fixes = (hotfixes if hotfixes is not None else load_json(HOTFIX_FILE, {}) or {}).get("recipes") or {}
+    changed = 0
+    for recipe in recipes:
+        fix = fixes.get(recipe.get("item")) or fixes.get(recipe.get("name"))
+        if not isinstance(fix, dict):
+            continue
+        for reagent in recipe.get("reagents") or []:
+            change = fix.get(reagent.get("name"))
+            if not isinstance(change, list) or len(change) != 2:
+                continue
+            old, new = change
+            if isinstance(old, str):   # a reagent swapped for another: ["Crystal Vial", 8925]
+                reagent["name"], reagent["id"] = old, int(new)
+                changed += 1
+            elif reagent.get("qty") == old:
+                reagent["qty"] = new
+                changed += 1
+    return changed
+
+
 def get_recipes(token, region, config, profession):
+    recipes = _get_recipes(token, region, config, profession)
+    n = apply_recipe_hotfixes(recipes)
+    if n:
+        print(f"{profession['name']}: {n} reagent amounts set from hotfixes the game's data doesn't show yet (data/hotfixes.json).")
+    return recipes
+
+
+def _get_recipes(token, region, config, profession):
     name = profession["name"]
     cache_file = CACHE_DIR / f"recipes-{slug(name)}.json"
     cache = load_json(cache_file)
@@ -2530,7 +2565,8 @@ def build_raid(token, region, listings, updated, names=None, limit=100, extra=No
     fetched = 0
     for iid, (want, _kind) in want_items.items():
         c = cache.get(iid)
-        if c and now - c.get("at", 0) < 7 * 86400 and ("bop" in c or c.get("missing")):
+        # v2: looked up again after the 12/11/2026 hotfix, in case Blizzard's item text has the new durations
+        if c and now - c.get("at", 0) < 7 * 86400 and ("bop" in c or c.get("missing")) and c.get("v", 0) >= 2:
             continue
         if fetched >= limit:
             break
@@ -2538,15 +2574,17 @@ def build_raid(token, region, listings, updated, names=None, limit=100, extra=No
         fetched += 1
         time.sleep(DELAY)
         if not isinstance(data, dict):
-            cache[iid] = {"name": "", "at": now, "missing": True}
+            cache[iid] = {"name": "", "at": now, "missing": True, "v": 2}
             continue
         prev = data.get("preview_item") or {}
         texts = [text_of(sp.get("description")) for sp in (prev.get("spells") or []) if isinstance(sp, dict)]
         text = " ".join(t for t in texts if t)
         bind = ((data.get("preview_item") or {}).get("binding") or {}).get("type") or ""
-        cache[iid] = {"name": text_of(data.get("name")) or "", "at": now, "text": text, "bop": bind == "ON_ACQUIRE",
+        cache[iid] = {"name": text_of(data.get("name")) or "", "at": now, "text": text, "bop": bind == "ON_ACQUIRE", "v": 2,
                       "quality": QUALITY_CODES.get(((data.get("quality") or {}).get("type") or "").upper(), 1)}
     save_json(RAID_CACHE, cache)
+    hot_minutes = (load_json(HOTFIX_FILE, {}) or {}).get("raid_minutes") or {}
+    hot_used = []
     items = {}
     for iid, (want, kind) in want_items.items():
         c = cache.get(iid) or {}
@@ -2555,6 +2593,12 @@ def build_raid(token, region, listings, updated, names=None, limit=100, extra=No
         if c["name"] != want:
             print(f"WARNING: raid item {iid} is {c['name']!r} in the game, not {want!r}: shown by the game's name.")
         mins = raid_minutes(c.get("text"))
+        # durations Blizzard hotfixed before the game's item text caught up (data/hotfixes.json), only while the
+        # text still says the old one
+        hot = hot_minutes.get(c["name"]) or hot_minutes.get(kind)
+        if mins and isinstance(hot, list) and len(hot) == 2 and abs(mins - hot[0]) < 0.01:
+            mins = float(hot[1])
+            hot_used.append(c["name"])
         # [name, quality, effect, minutes, kind, can't be traded]: soulbound when picked up (Demonic Rune) is farmed,
         # never bought, so the site leaves it out of the estimate and the shopping list
         items[iid] = [c["name"], c.get("quality", 1), raid_effect(c.get("text")), round(mins, 3) if mins else None, kind,
@@ -2593,6 +2637,8 @@ def build_raid(token, region, listings, updated, names=None, limit=100, extra=No
         houses[key] = {str(i): [int(p), n] for i, (p, n) in snap.items()}
     save_json(SITE_DIR / "raid.json", {"updated": updated, "hours": hours, "items": items, "specs": specs, "subs": subs,
                                        "houses": houses})
+    if hot_used:
+        print(f"Raid consumables: {len(hot_used)} durations from hotfixes the game's text doesn't show yet: {', '.join(sorted(hot_used))}.")
     print(f"Raid consumables: {len(items)} of {len(want_items)} items (with lower ranks) known from the game ({fetched} looked up), "
           f"{len(specs)} specs, priced at {len(houses)} houses.")
 

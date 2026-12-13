@@ -1,0 +1,224 @@
+{
+ "_about": "Blizzard hotfixes the game's own item and recipe data hasn't caught up with yet. Each change is [what the game still says, what it is now]: it's applied only while the game's data still shows the old value, so once Blizzard updates its data this does nothing. Source for 12/11/2026: wowhead.com/forever/news/adjustments-to-wow-forever-consumables-now-live-duration-increases-and-384200",
+ "raid_minutes": {
+  "_about": "by kind (every one of that kind) or by item name",
+  "elixir": [
+   30,
+   60
+  ],
+  "Distilled Firewater": [
+   20,
+   30
+  ],
+  "Winterfall Firewater": [
+   20,
+   30
+  ]
+ },
+ "recipes": {
+  "Flask of the Titans": {
+   "Gromsblood": [
+    30,
+    20
+   ],
+   "Stonescale Oil": [
+    10,
+    6
+   ]
+  },
+  "Flask of Distilled Wisdom": {
+   "Dreamfoil": [
+    30,
+    20
+   ],
+   "Icecap": [
+    10,
+    6
+   ]
+  },
+  "Flask of Supreme Power": {
+   "Dreamfoil": [
+    30,
+    20
+   ],
+   "Mountain Silversage": [
+    10,
+    6
+   ]
+  },
+  "Flask of Chromatic Resistance": {
+   "Icecap": [
+    30,
+    20
+   ],
+   "Mountain Silversage": [
+    10,
+    6
+   ]
+  },
+  "Greater Mageblood Elixir": {
+   "Blindweed": [
+    3,
+    2
+   ],
+   "Arthas' Tears": [
+    2,
+    1
+   ]
+  },
+  "Elixir of the Phalanx": {
+   "Sungrass": [
+    4,
+    2
+   ]
+  },
+  "Elixir of Ferocity": {
+   "Gromsblood": [
+    3,
+    2
+   ]
+  },
+  "Elixir of Cunning": {
+   "Gromsblood": [
+    2,
+    1
+   ]
+  },
+  "Elixir of the Grizzly": {
+   "Gromsblood": [
+    3,
+    2
+   ]
+  },
+  "Elixir of the Whale": {
+   "Dreamfoil": [
+    3,
+    2
+   ]
+  },
+  "Elixir of Sages": {
+   "Dreamfoil": [
+    4,
+    3
+   ],
+   "Imbued Vial": [
+    "Crystal Vial",
+    8925
+   ]
+  },
+  "Elixir of the Owl": {
+   "Dreamfoil": [
+    4,
+    3
+   ],
+   "Imbued Vial": [
+    "Crystal Vial",
+    8925
+   ]
+  },
+  "Elixir of Shadow Power": {
+   "Ghost Mushroom": [
+    3,
+    2
+   ]
+  },
+  "Greater Arcane Elixir": {
+   "Dreamfoil": [
+    3,
+    2
+   ]
+  },
+  "Elixir of Nature Power": {
+   "Golden Sansam": [
+    4,
+    3
+   ],
+   "Sungrass": [
+    2,
+    1
+   ]
+  },
+  "Elixir of Wicked Regeneration": {
+   "Dreamfoil": [
+    2,
+    1
+   ]
+  },
+  "Elixir of Greater Spirit": {
+   "Arthas' Tears": [
+    3,
+    2
+   ]
+  },
+  "Greater Cleric's Elixir": {
+   "Arthas' Tears": [
+    3,
+    2
+   ]
+  },
+  "Elixir of Greater Fortitude": {
+   "Sungrass": [
+    4,
+    3
+   ]
+  },
+  "Distilled Firewater": {
+   "Gromsblood": [
+    2,
+    1
+   ]
+  },
+  "Major Mana Potion": {
+   "Dreamfoil": [
+    3,
+    2
+   ],
+   "Icecap": [
+    2,
+    1
+   ]
+  },
+  "Superior Mana Potion": {
+   "Sungrass": [
+    2,
+    1
+   ],
+   "Blindweed": [
+    2,
+    1
+   ]
+  },
+  "Mighty Rage Potion": {
+   "Gromsblood": [
+    3,
+    2
+   ]
+  },
+  "Major Mender's Potion": {
+   "Dreamfoil": [
+    3,
+    2
+   ],
+   "Imbued Vial": [
+    "Crystal Vial",
+    8925
+   ]
+  },
+  "Major Frenzy Potion": {
+   "Plaguebloom": [
+    3,
+    2
+   ],
+   "Imbued Vial": [
+    "Crystal Vial",
+    8925
+   ]
+  },
+  "Major Spellblasting Potion": {
+   "Imbued Vial": [
+    "Crystal Vial",
+    8925
+   ]
+  }
+ }
+}
