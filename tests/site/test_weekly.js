@@ -16,6 +16,8 @@ w("recipes.json", { professions: [{ name: "Tailoring", recipes: [recipe(1, "Stal
   recipe(3, "Runecloth Belt", 12), recipe(4, "Runecloth Boots", 13), recipe(5, "Mooncloth Bag", 11)] }] });
 w("sales.json", { days: ["2026-12-06"], hours: [24], houses: { "1:113": { "10": [2], "11": [200], "12": [40], "13": [60] } } });
 w("turnover.json", { houses: { "1:113": {} } });
+// Flips: a named one, and a bigger one whose name never loaded ("Item 99"), which must stay off the card.
+w("flips.json", { items: { "20": ["Light Feather", 1] }, market: { houses: { "1:113": [[20, 10, 100000, 20000, 9, ""], [99, 10, 300000, 50000, 9, ""]] } } });
 cp.execFileSync("node", [path.resolve(__dirname, "../../tools/weekly_content.js"), dir], { stdio: "pipe" });
 const week = JSON.parse(fs.readFileSync(path.join(dir, "week.json"), "utf8"));
 const names = week.crafts.map((c) => c[0]);
@@ -27,6 +29,8 @@ check("profit in copper, profession named", week.crafts[0][1] > 0 && week.crafts
 check("how many you can sell a day, for the card", week.crafts[0][5] === 20 && week.crafts.every((c) => c.length === 6), JSON.stringify(week.crafts[0]));
 check("crafts ranked by profit per craft", week.crafts.every((c, i) => i === 0 || week.crafts[i - 1][1] >= c[1]), JSON.stringify(week.crafts.map((c) => c[1])));
 check("at most 5 of each", week.crafts.length <= 5 && week.flips.length <= 5 && week.dungeons.length <= 3 && week.routes.length <= 3);
+const flipNames = week.flips.map((f) => f[0]);
+check("unnamed items stay off the flips card", flipNames.indexOf("Item 99") === -1 && flipNames[0] === "Light Feather", flipNames.join(", "));
 let bad = false;
 try { cp.execFileSync("node", [path.resolve(__dirname, "../../tools/weekly_content.js"), dir, "999"], { stdio: "pipe" }); } catch (e) { bad = true; }
 check("an unknown house fails loudly (no empty post)", bad);

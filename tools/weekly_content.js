@@ -77,7 +77,7 @@ for (const c of crafts) {
 }
 if (flips) {
   const f = m.flipRows(flips, key, 5000, "", cut, data.names).market
-    .filter((r) => (r.listings || 0) >= 5 && r.below <= 0.75 && !/^Waylaid Crate/i.test(r.name));
+    .filter((r) => (r.listings || 0) >= 5 && r.below <= 0.75 && !/^Waylaid Crate/i.test(r.name) && !/^Item \d+$/.test(r.name));   // no unnamed items on a card (12/14/2026)
   f.sort((a, b) => b.profit - a.profit);
   out.flips = f.slice(0, 5).map((r) => [r.name, Math.round(r.profit * 10000), Math.round(r.below * 100), r.quality || 1]);
 }
