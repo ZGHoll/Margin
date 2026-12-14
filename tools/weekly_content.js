@@ -3,7 +3,7 @@
 //   node tools/weekly_content.js <dir with the site's data files> [house id]  ->  <dir>/week.json
 //   {"updated", "house": "Gold Market", "faction": "Horde",
 //    "crafts":   [[name, profit copper, profession, skill, quality, how many you can sell a day (null: not known)], ...]   (up to 5, ones that actually sell)
-//    "flips":    [[name, profit copper, % below normal, quality], ...]     (up to 5, believable ones)
+//    "flips":    [[name, profit copper (buying every cheap one), % below normal, quality, how many that is], ...]     (up to 5, believable ones)
 //    "dungeons": [[name, gold per hour per player in copper, players, levels], ...]   (up to 3)
 //    "routes":   [[zone, profession, gold per hour in copper, skill], ...]  (up to 3)}
 "use strict";
@@ -79,7 +79,7 @@ if (flips) {
   const f = m.flipRows(flips, key, 5000, "", cut, data.names).market
     .filter((r) => (r.listings || 0) >= 5 && r.below <= 0.75 && !/^Waylaid Crate/i.test(r.name) && !/^Item \d+$/.test(r.name));   // no unnamed items on a card (12/14/2026)
   f.sort((a, b) => b.profit - a.profit);
-  out.flips = f.slice(0, 5).map((r) => [r.name, Math.round(r.profit * 10000), Math.round(r.below * 100), r.quality || 1]);
+  out.flips = f.slice(0, 5).map((r) => [r.name, Math.round(r.profit * 10000), Math.round(r.below * 100), r.quality || 1, r.qty || 1]);
 }
 if (dungeons) {
   out.dungeons = (m.dungeonRows(dungeons, key, 0, 0) || []).slice(0, 3)

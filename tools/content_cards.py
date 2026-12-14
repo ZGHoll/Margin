@@ -200,12 +200,21 @@ def build(week, out, credit="by Suln"):
         img, d = canvas("FLIPS", when)
         d.text((LEFT, TOP + 150), "Buy them cheap, resell at the usual price", font=font("text", 34), fill=GREY)
         def flip(f, y):
-            name, profit, below, q = (f + [0, 0, 1])[:4]
+            name, profit, below, q, qty = (list(f) + [0, 0, 1, 1])[:5]
             nf = name_font(d, name, "bold", 52, NAME_W)
             d.text((LEFT + 76, y), fit(d, name, nf, NAME_W), font=nf, fill=QUALITY.get(q, TEXT))
-            w = money(d, RIGHT, y + 70, f"+{coins(profit)}", 40)
-            d.text((LEFT + 76, y + 74), fit(d, f"{below}% under the usual price", font("text", 36), NAME_W - w - 20),
-                   font=font("text", 36), fill=GREY)
+            # The profit is for buying every cheap one, so say how many (12/14/2026): "+31g for 138", not a
+            # figure that reads as per item. Whole gold with a count, to keep the pill short.
+            if (qty or 1) > 1:
+                p = int(round(profit or 0))
+                label = f"+{coins(p - p % 10000) if p >= 10000 else coins(p)} for {int(qty):,}"
+            else:
+                label = f"+{coins(profit)}"
+            w = money(d, RIGHT, y + 70, label, 40)
+            room, sf = NAME_W - w - 20, font("text", 36)
+            sub = next((t for t in (f"{below}% under the usual price", f"{below}% under usual", f"{below}% under")
+                        if d.textlength(t, font=sf) <= room), f"{below}% under")   # shorter, never cut off
+            d.text((LEFT + 76, y + 74), fit(d, sub, sf, room), font=sf, fill=GREY)
         rows(d, week["flips"][:5], TOP + 240, flip)
         files.append(save(img, out, 3))
 

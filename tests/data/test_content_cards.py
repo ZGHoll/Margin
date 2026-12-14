@@ -51,6 +51,14 @@ check("glow dithered, no bands", len(runs) > 20 and runs.max() < 80, runs.max() 
 # crafts with and without the daily count (older week.json files have 5 fields) both build
 w6 = dict(week, crafts=[c[:5] + [3] for c in week["crafts"]] + [["Short", 10000]])
 check("daily counts and short rows build", len(cc.build(w6, tempfile.mkdtemp())) == 5)
+# flips with a count (12/14/2026) and without (older week.json files) both build, and the count fits beside a long name
+wq = dict(week, flips=[["Commander's Gauntlets of Holy Wrath", 313563, 41, 2, 1380], ["Light Feather", 313563, 41, 1, 138],
+                       ["Bloodrazor", 220203, 44, 4, 1], ["Jungle Necklace of the Tiger", 34693, 37, 2]])
+fq = cc.build(wq, tempfile.mkdtemp())
+check("flips with counts build", len(fq) == 5)
+imq = Image.open(fq[2]).convert("RGB")
+c = imq.crop((cc.RIGHT + 4, cc.TOP + 120, 1080, cc.BOTTOM)).getcolors(1 << 24)
+check("flip counts stay clear of TikTok's buttons", c is not None and all(max(col) < 90 for _, col in c))
 # other markets and unknown names still build a cover
 for h in ("Silver Market", "Ironforge"):
     check("cover for " + h, len(cc.build(dict(week, house=h), tempfile.mkdtemp())) == 5)

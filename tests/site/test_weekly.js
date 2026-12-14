@@ -30,6 +30,7 @@ check("how many you can sell a day, for the card", week.crafts[0][5] === 20 && w
 check("crafts ranked by profit per craft", week.crafts.every((c, i) => i === 0 || week.crafts[i - 1][1] >= c[1]), JSON.stringify(week.crafts.map((c) => c[1])));
 check("at most 5 of each", week.crafts.length <= 5 && week.flips.length <= 5 && week.dungeons.length <= 3 && week.routes.length <= 3);
 const flipNames = week.flips.map((f) => f[0]);
+check("flips say how many the profit covers", week.flips[0][4] === 10, JSON.stringify(week.flips[0]));
 check("unnamed items stay off the flips card", flipNames.indexOf("Item 99") === -1 && flipNames[0] === "Light Feather", flipNames.join(", "));
 let bad = false;
 try { cp.execFileSync("node", [path.resolve(__dirname, "../../tools/weekly_content.js"), dir, "999"], { stdio: "pipe" }); } catch (e) { bad = true; }
