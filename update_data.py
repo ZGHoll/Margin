@@ -3082,8 +3082,24 @@ def build_item_pages(data, house_lists, all_recipes, profession_data, config, no
         for old in out_dir.glob("*.html"):
             old.unlink()
     out_dir.mkdir(parents=True, exist_ok=True)
-    # first: which items get a page, and their addresses (so pages can link to each other)
-    used, urls, written, pages, slug_of = {}, [], 0, [], {}
+    # first: which items get a page, and their addresses (so pages can link to each other). An item keeps the address
+    # it was first given (cache/item_pages.json): a search engine that found it must never hit a 404 later, whether
+    # two items share a name and come back in another order, or the item stops being listed for a while.
+    registry_path = CACHE_DIR / "item_pages.json"
+    reg_file = load_json(registry_path, {}) or {}
+    registry = reg_file.get("slugs") or {}
+    reg_names = reg_file.get("names") or {}   # names kept for items whose price history has run out
+    if not registry:   # first run with the registry: start from the addresses the live site has now
+        try:
+            with urllib.request.urlopen(f"{site_url}/history/names.json", timeout=30) as response:
+                for iid, row in ((json.load(response) or {}).get("items") or {}).items():
+                    if isinstance(row, list) and len(row) > 2 and row[2]:
+                        registry[str(iid)] = str(row[2])
+            print(f"Item pages: {len(registry)} addresses taken from the live site.")
+        except Exception as err:
+            print(f"WARNING: couldn't read the live item addresses ({err}); new ones are given out.", file=sys.stderr)
+    taken = {sl: iid for iid, sl in registry.items()}
+    used, urls, written, pages, slug_of = dict(taken), [], 0, [], {}
     for n in range(PRICE_HISTORY_SHARDS):
         shard = _load_shard(PRICE_HISTORY_DIR / f"{n}.json") or {}
         for item_id, by_house in (shard.get("items") or {}).items():
@@ -3096,13 +3112,17 @@ def build_item_pages(data, house_lists, all_recipes, profession_data, config, no
                     last -= 1
                 if last >= 0 and start + last >= today - 1:
                     now_rows.append((ps[last], ls[last], key))
-            if not now_rows:
-                continue   # nothing listed anywhere lately: no page
-            now_rows.sort()
-            slug = _slug(names[item_id][0])
-            if slug in used and used[slug] != item_id:
-                slug = f"{slug}-{item_id}"
+            # every item with price history keeps an address, listed lately or not (it may have had a page before)
+            slug = registry.get(item_id)
+            if not slug:
+                slug = _slug(names[item_id][0])
+                if slug in used and used[slug] != item_id:
+                    slug = f"{slug}-{item_id}"
+                registry[item_id] = slug
             used[slug] = item_id
+            if not now_rows:
+                continue   # nothing listed anywhere lately: a short page further down, not the full one
+            now_rows.sort()
             slug_of[item_id] = slug
             pages.append((item_id, by_house, now_rows, slug))
 
@@ -3207,6 +3227,33 @@ def build_item_pages(data, house_lists, all_recipes, profession_data, config, no
         (out_dir / f"{slug}.html").write_text(page, encoding="utf-8")
         urls.append(f"{site_url}/item/{slug}")
         written += 1
+    # Items that had a page but aren't listed anywhere lately keep a short page at the same address (not in the
+    # sitemap, and asking search engines not to list it) instead of a 404.
+    live = {iid for iid, *_ in pages}
+    resting = 0
+    for iid, slug in sorted(registry.items()):
+        if iid in live or (out_dir / f"{slug}.html").exists():
+            continue
+        known = names.get(iid) or reg_names.get(iid) or [None, 1]
+        nm = known[0] or f"Item {iid}"
+        q = (known[1] if len(known) > 1 else 1) or 1
+        note = ('<div class="stat"><div class="stat-l">Auction house</div><div class="stat-v">Not listed at any market '
+                'in the last few days</div></div>')
+        page = ITEM_PAGE.format(
+            name=H.escape(nm), name_json=json.dumps(nm)[1:-1].replace("<", "\\u003c"), home=site_url, q=max(0, min(5, int(q))),
+            desc=H.escape(f"{nm} isn't listed at any WoW Forever market right now. Margin shows its price again once it is."),
+            url=f"{site_url}/item/{slug}", id=iid, stats=note, chart="", rows="", crafts="", related="", drops="",
+            updated=datetime.fromtimestamp(now, timezone.utc).strftime("%d %b %Y, %H:%M UTC"))
+        page = page.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex">', 1)
+        (out_dir / f"{slug}.html").write_text(page, encoding="utf-8")
+        slug_of[iid] = slug
+        resting += 1
+    for iid in registry:
+        if iid in names:
+            reg_names[iid] = list(names[iid][:2])
+    save_json(registry_path, {"slugs": registry, "names": reg_names})
+    if resting:
+        print(f"Item pages: {resting} items not listed lately keep a short page at their address (not in the sitemap).")
     # The search index learns each item's page, so the Prices tab can link to it.
     slug_of = {iid: sl for sl, iid in used.items() if (out_dir / f"{sl}.html").exists()}
     for iid, row in names.items():
