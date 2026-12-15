@@ -1964,7 +1964,9 @@
       ck.type = "checkbox"; ck.checked = r.on; ck.className = "rc-ck";
       ck.setAttribute("aria-label", "Include " + (r.name || "item"));
       ck.addEventListener("change", function () { if (ck.checked) delete cust.off[r.id]; else cust.off[r.id] = 1; redraw(); });
-      row.appendChild(ck);
+      var ckw = el("label", null, "rc-ckw");   // a 40 px tap area around the box, without moving anything
+      ckw.appendChild(ck);
+      row.appendChild(ckw);
       var name = r.name || data.names[r.id] || ("Item " + r.id);
       var nm = el("div");
       nm.appendChild(tipName(name, r.id, "rname q" + Math.max(0, Math.min(5, r.quality || 1))));

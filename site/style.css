@@ -910,10 +910,11 @@ footer .foot-links .navbtn { margin: 0 4px; }
   .me-p b { font-size: 0.8rem; }
   .me-profs { padding: 3px 8px 3px 4px; gap: 6px; }
   /* phones: all five sections in view at once (icon over label), nothing hidden off to the side */
-  .groups { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; margin: 10px -8px 0; padding: 0 8px; }
+  .groups { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; margin: 10px -8px 0; padding: 0 6px; }
   .groups .grp { flex-direction: column; justify-content: center; gap: 4px; min-width: 0; padding: 7px 1px 6px; border-radius: 10px;
     font-size: 0.62rem; letter-spacing: 0; }
   .groups .grp svg { width: 20px; height: 20px; }
+  @media (max-width: 350px) { .groups { grid-template-columns: repeat(3, minmax(0, 1fr)); } }   /* the smallest phones: two even rows of three */
   .sections { position: static; margin: 4px 0 0; padding: 0 2px; background: none; backdrop-filter: none; overflow-x: auto; scrollbar-width: none; }
   .sections .sec { flex: none; min-height: 0; border-radius: 0; font-size: 0.95rem; }
   .hero h1 { font-size: 1.15rem; }
@@ -1071,7 +1072,9 @@ body[data-page="plan"] .hero .hero-q { display: none; }
 .rc-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) 76px 128px 28px; gap: 12px; align-items: center; padding: 9px 12px;
   border-bottom: 1px solid var(--rowline, var(--line2)); }
 .rc-row.off { opacity: 0.5; }
-.rc-ck { width: 18px; height: 18px; accent-color: var(--gold); cursor: pointer; }
+.rc-ck { width: 18px; height: 18px; margin: 0; accent-color: var(--gold); cursor: pointer; }
+.rc-ckw { position: relative; display: grid; place-items: center; width: 22px; height: 22px; cursor: pointer; }
+.rc-ckw::after { content: ""; position: absolute; inset: -9px; }
 .rc-eff { color: var(--pos); font-size: 0.82rem; margin-top: 2px; }
 .rc-row input.rc-qty { width: 76px; justify-self: end; }
 .rc-pr { text-align: right; white-space: nowrap; }

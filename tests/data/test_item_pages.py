@@ -68,5 +68,14 @@ check("history gone: the page is still there, with its name", old.exists() and "
 run({"101", "202", "303", "404"})
 names = u.load_json(u.SITE_DIR / "history" / "names.json")["items"]
 check("the Prices tab links each item to its page", names["202"][2] == "nomad-sandals-202" and names["303"][2] == "arena-bands", names)
+# a market whose only listing was taken out as inflated shows on the page as "left out", struck through
+u.INFLATED_INFO.clear()
+u.INFLATED_INFO["1:113"] = {101: (200000, 1)}
+run({"101", "202", "303", "404"})
+pg = (u.SITE_DIR / "item" / "nomad-sandals.html").read_text()
+check("left-out market shown, struck through, with the reason", 'class="out"' in pg and "<s>20g</s>" in pg and "far above every other market" in pg, pg[pg.find("<tbody>"):pg.find("</tbody>")][:600])
+other = (u.SITE_DIR / "item" / "arena-bands.html").read_text()
+check("other items: no left-out rows", 'class="out"' not in other)
+u.INFLATED_INFO.clear()
 print("item page tests: " + ("all passed" if not fails else f"{fails} failed"))
 sys.exit(1 if fails else 0)

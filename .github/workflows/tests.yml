@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  actions: read   # the alert job looks up the previous run, so Discord hears once when tests break and once when they're fixed
 
 jobs:
   test:
@@ -34,3 +35,30 @@ jobs:
 
       - name: Upload service checks
         run: for f in tests/worker/test_*.mjs; do echo "== $f"; node "$f" || exit 1; done
+
+  # Tests failed unnoticed for two days (12/09-12/11) and would have blocked a release: Discord hears about it now,
+  # once when main goes red and once when it's green again (not on every push in between).
+  alert:
+    needs: [test]
+    if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Tell Discord when tests on main break or are fixed
+        env:
+          HOOK: ${{ secrets.DISCORD_ALERT_WEBHOOK_URL }}
+          GH_TOKEN: ${{ github.token }}
+          NOW: ${{ needs.test.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "No alert webhook set, skipping."; exit 0; fi
+          if [ "$NOW" != "success" ] && [ "$NOW" != "failure" ]; then echo "Tests were $NOW: nothing to say."; exit 0; fi
+          # the run before this one on main that finished (skipped and cancelled runs don't count)
+          before=$(gh run list -R "$GITHUB_REPOSITORY" -w tests.yml -b main -e push -L 20 --json databaseId,status,conclusion \
+            -q "[.[] | select(.databaseId != ${GITHUB_RUN_ID} and .status == \"completed\" and (.conclusion == \"success\" or .conclusion == \"failure\"))][0].conclusion" || true)
+          echo "Before: ${before:-unknown}, now: $NOW"
+          if [ "$NOW" = "failure" ] && [ "$before" != "failure" ]; then msg="Margin tests are FAILING on main (releases are blocked until they pass). Details: $RUN_URL"
+          elif [ "$NOW" = "success" ] && [ "$before" = "failure" ]; then msg="Margin tests are passing again on main. $RUN_URL"
+          else echo "No change: no alert."; exit 0; fi
+          curl -sS -m 30 -H "Content-Type: application/json" \
+            -d "{\"username\":\"Margin alerts\",\"allowed_mentions\":{\"parse\":[]},\"content\":\"$msg\"}" "$HOOK" || true

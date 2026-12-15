@@ -560,6 +560,7 @@ INFLATED_VS_VENDOR = 50.0   # otherwise: a green (or white/grey) at 50x what a v
 INFLATED_MIN_PRICE = 10000  # copper: under 1g a listing can't launder much, and thin cheap markets jump around
 INFLATED_LOG = []           # "item name at house: price vs reference" lines, for the log
 INFLATED_DROPPED = {}       # house key -> auction ids taken out this run (still listed, so not sold when they go missing)
+INFLATED_INFO = {}          # house key -> {item id: (cheapest copper, listings)}, shown on item pages as "left out"
 
 
 def find_inflated(listings, item_info=None):
@@ -588,6 +589,7 @@ def find_inflated(listings, item_info=None):
                     cut, why = sell * INFLATED_VS_VENDOR, f"vendor pays {sell / 10000:.4g}g"
             if cut and price >= cut:
                 limits.setdefault(key, {})[item_id] = cut
+                INFLATED_INFO.setdefault(key, {})[item_id] = (price, count)
                 name = ((item_info or {}).get(str(item_id)) or [None, None, ""])[2] or str(item_id)
                 INFLATED_LOG.append(f"{name} at {key}: {price / 10000:.4g}g ({count} listed) vs {why}")
     return limits
@@ -3183,6 +3185,13 @@ def build_item_pages(data, house_lists, all_recipes, profession_data, config, no
         rows = "".join(f'<tr><td>{H.escape(labels.get(k, k))}{" <b>(cheapest)</b>" if i == 0 and len(now_rows) > 1 else ""}</td>'
                        f'<td class="num">{_copper_text(p)}</td><td class="num">{l or "-"}</td></tr>'
                        for i, (p, l, k) in enumerate(now_rows[:12]))
+        # markets where today's only listings were far above every other market: shown, but marked as left out
+        out = sorted((v[0], v[1], k) for k, by in INFLATED_INFO.items() for iid, v in by.items() if str(iid) == str(item_id))
+        if out:
+            rows += "".join(f'<tr class="out"><td>{H.escape(labels.get(k, k))} <span>left out</span></td>'
+                            f'<td class="num"><s>{_copper_text(p)}</s></td><td class="num">{l}</td></tr>' for p, l, k in out[:6])
+            rows += ('<tr class="out-note"><td colspan="3">Left out: listed far above every other market, so Margin '
+                     "doesn't use it for prices or sales counts.</td></tr>")
         crafts = sorted(crafts_into.get(item_id, []), key=lambda c: -(c[3] if c[3] is not None else -1e12))[:8]
         craft_html = "".join(f'<li>{link(c[4], c[0])} <span>· {H.escape(c[1])}{" " + str(c[2]) if c[2] else ""}</span>'
                              + (f' <b class="{"pos" if c[3] >= 0 else "neg"}">{"+" if c[3] >= 0 else "-"}{_copper_text(abs(c[3]))} profit</b>' if c[3] is not None else "")
@@ -3289,6 +3298,7 @@ ITEM_PAGE = """<!doctype html>
 .ipage .sub{{color:var(--muted);margin:0 0 18px}}
 .ichart{{width:100%;display:block;margin-top:6px}}.ichart .p{{fill:none;stroke:var(--gold);stroke-width:2.5;stroke-linejoin:round}}.ichart .n{{stroke:var(--faint);stroke-dasharray:5 5}}
 .itable{{width:100%;border-collapse:collapse}}.itable td,.itable th{{padding:8px 10px;border-bottom:1px solid var(--rowline);text-align:left}}.itable .num{{text-align:right}}
+.itable .out td,.itable .out s{{color:var(--faint)}}.itable .out span{{font-size:.8rem}}.itable .out-note td{{color:var(--faint);font-size:.82rem;border-bottom:0}}
 .ilist{{padding-left:18px;line-height:1.8}}.ilist span{{color:var(--muted)}}
 .ipage a[class^=q]{{text-decoration:none;border-bottom:1px dotted currentColor}}.irel{{line-height:2}}
 .crumbs{{font-size:.85rem;color:var(--muted);margin:0 0 10px}}.crumbs a{{color:var(--muted)}}
