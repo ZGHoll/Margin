@@ -1,0 +1,124 @@
+{
+ "updated": "2026-12-15T10:33:40Z",
+ "house": "Gold Market",
+ "faction": "Horde",
+ "crafts": [
+  [
+   "Swarmtender's Footpads",
+   783549,
+   "Tailoring",
+   295,
+   1,
+   1
+  ],
+  [
+   "Evergreen Shield",
+   687219,
+   "Blacksmithing",
+   300,
+   1,
+   1
+  ],
+  [
+   "Ironwood Blade",
+   674110,
+   "Blacksmithing",
+   300,
+   1,
+   1
+  ],
+  [
+   "Venomspew Footpads",
+   500141,
+   "Tailoring",
+   295,
+   1,
+   1
+  ],
+  [
+   "Sageblade",
+   482443,
+   "Blacksmithing",
+   300,
+   1,
+   1
+  ]
+ ],
+ "flips": [
+  [
+   "Pattern: Stormshroud Shoulders",
+   50357,
+   29,
+   3,
+   1
+  ],
+  [
+   "Wand of Arcane Potency",
+   31541,
+   32,
+   3,
+   2
+  ],
+  [
+   "Nightshade Helmet of the Monkey",
+   26533,
+   54,
+   2,
+   1
+  ],
+  [
+   "Schematic: Hyper-Radiant Flame Reflector",
+   25722,
+   28,
+   2,
+   2
+  ],
+  [
+   "Black Diamond",
+   21426,
+   55,
+   2,
+   740
+  ]
+ ],
+ "dungeons": [
+  [
+   "Blackrock Spire: Lower",
+   812991,
+   5,
+   "55-60"
+  ],
+  [
+   "Dire Maul: North",
+   414421,
+   5,
+   "55-60"
+  ],
+  [
+   "Dire Maul: East",
+   408121,
+   5,
+   "55-60"
+  ]
+ ],
+ "routes": [
+  [
+   "Burning Steppes",
+   "Herbalism",
+   288149,
+   280
+  ],
+  [
+   "Blasted Lands",
+   "Herbalism",
+   236920,
+   250
+  ],
+  [
+   "The Hinterlands",
+   "Herbalism",
+   223814,
+   230
+  ]
+ ]
+}
