@@ -10,8 +10,12 @@ Web Analytics site tag that's already in the site's pages.
 import json, os, sys, urllib.request
 from datetime import datetime, timedelta, timezone
 
-SITE_TAG = "d7aa9e2cabc744f288494bd0410a7e96"
 API = "https://api.cloudflare.com/client/v4/graphql"
+# The site's Web Analytics "site tag" (not the beacon token in the pages): found by asking which site on the account
+# has page loads, since Margin is the only site there.
+FIND = """query($acct: String!, $from: Time!, $to: Time!) { viewer { accounts(filter: {accountTag: $acct}) {
+  sites: rumPageloadEventsAdaptiveGroups(filter: {datetime_geq: $from, datetime_lt: $to}, limit: 10, orderBy: [count_DESC]) { count dimensions { siteTag } }
+} } }"""
 
 QUERY = """query($acct: String!, $site: String!, $from: Time!, $to: Time!) {
   viewer { accounts(filter: {accountTag: $acct}) {
@@ -25,9 +29,11 @@ QUERY = """query($acct: String!, $site: String!, $from: Time!, $to: Time!) {
 }"""
 
 
-def ask(token, account, start, end):
-    body = json.dumps({"query": QUERY, "variables": {"acct": account, "site": SITE_TAG,
-                       "from": start.isoformat().replace("+00:00", "Z"), "to": end.isoformat().replace("+00:00", "Z")}}).encode()
+def ask(token, account, start, end, site=None, query=QUERY):
+    v = {"acct": account, "from": start.isoformat().replace("+00:00", "Z"), "to": end.isoformat().replace("+00:00", "Z")}
+    if site:
+        v["site"] = site
+    body = json.dumps({"query": query, "variables": v}).encode()
     req = urllib.request.Request(API, data=body, headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=60) as r:
         out = json.load(r)
@@ -54,8 +60,15 @@ def main():
         return 1
     now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
     try:
-        day = summarise(ask(token, account, now - timedelta(days=1), now))
-        week = summarise(ask(token, account, now - timedelta(days=7), now))
+        sites = ask(token, account, now - timedelta(days=7), now, query=FIND)["sites"]
+        if not sites:
+            print("No page loads on the account in the last 7 days.")
+            return 1
+        site = sites[0]["dimensions"]["siteTag"]
+        if len(sites) > 1:
+            print("Sites with traffic: " + ", ".join(f"{x['dimensions']['siteTag']} ({x['count']})" for x in sites) + "; using the busiest.")
+        day = summarise(ask(token, account, now - timedelta(days=1), now, site))
+        week = summarise(ask(token, account, now - timedelta(days=7), now, site))
     except Exception as err:
         msg = str(err)
         if "403" in msg or "not authorized" in msg.lower() or "permission" in msg.lower():
