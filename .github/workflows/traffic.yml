@@ -1,0 +1,30 @@
+name: Site traffic
+
+# Once a day (and by hand): margintools.app's traffic from Cloudflare Web Analytics, as totals only (visits, page
+# views, top pages, devices, countries, where visitors came from). Kept as the run's summary and a "traffic" file
+# for 90 days, so the weekly audit can read it. Needs CLOUDFLARE_API_TOKEN with Account Analytics: Read.
+on:
+  schedule:
+    - cron: "17 15 * * *"   # 7:17 AM Pacific
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  traffic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the traffic
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TRAFFIC_OUT: traffic.json
+        run: python3 tools/traffic.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: traffic
+          path: traffic.json
+          retention-days: 90
