@@ -444,6 +444,11 @@
   .de-mats { padding: 12px 16px; margin: 12px 0 6px; }
   .de-mats .rtier { margin-bottom: 6px; }
   .de-mat { display: inline-block; margin: 0 14px 6px 0; }
+  @media (max-width: 640px) {   /* phones: room to tap one material without hitting the row above or below */
+    .de-mat { margin-bottom: 12px; }
+    .de-mat a { position: relative; }
+    .de-mat a::after { content: ""; position: absolute; left: -4px; right: -4px; top: -6px; bottom: -6px; }
+  }
   .route-tomtom summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; margin: 6px 0; }
   .session-add { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto auto; gap: 10px; align-items: end; margin: 8px 0 4px; }
   .session-add .navbtn { min-height: 38px; }
