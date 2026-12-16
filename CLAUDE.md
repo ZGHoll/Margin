@@ -21,7 +21,8 @@ that keep them consistent. Zach owns the project; his calls win over anything he
 - `addon/MarginScanner/`: the Margin Tools addon (CurseForge slug `margintools`).
 - `addon/MarginCultivate/`: Margin Tools: Cultivate (CurseForge project 1860155).
 - `addon/NoriHasAVoice/`: Nori's addon (CurseForge project 1860018).
-- `tests/`: addon tests (Lua), data tests (Python), site and worker tests (Node).
+- `tests/`: addon tests (Lua), data tests (Python), site and worker tests (Node), and browser checks of the site
+  (`tests/browser/`, Playwright; code from the repo, prices from the live site, a frozen raid.json).
 
 ## Two test passes before anything goes to Zach
 
@@ -40,6 +41,7 @@ sh tests/addon/run.sh
 for t in tests/data/test_*.py; do python3 $t; done
 for t in tests/site/test_*.js; do node $t; done
 node tests/worker/test_worker.mjs
+(cd tests/browser && for t in test_*.py; do python3 $t; done)   # site changes: the site in a real browser, ~6 min
 for f in addon/MarginScanner/*.lua; do texluac -p $f; done
 ```
 

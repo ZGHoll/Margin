@@ -1,0 +1,68 @@
+"""Shared bits for the browser checks.
+
+The pages load at https://margintools.app/... but every code file (html, js, css) is served from this repo's site/
+folder, so the checks test the code as it is here, not what's live. Prices, names and sales still come from the live
+site (they change hourly; the checks only look at how they're shown). Raid uses a frozen raid.json from fixtures/ so
+its counts are fixed.
+
+Run one file:  python3 tests/browser/test_raid.py      (needs: pip install playwright && playwright install chromium)
+"""
+import os, re, sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SITE = os.path.join(ROOT, "site")
+FIX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
+SECTIONS = ["plan", "crafting", "gathering", "routes", "flips", "dungeons", "raid", "disenchant", "crates", "prices"]
+
+
+def read(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
+def site(name):
+    return read(os.path.join(SITE, name))
+
+
+def fixture(name):
+    return read(os.path.join(FIX, name))
+
+
+def serve_site(target, pages=r"(%s)?" % "|".join(SECTIONS)):
+    """Serve index.html, app.js, style.css and theme.js from the repo. target: a page or a browser context."""
+    html, app, css, theme = site("index.html"), site("app.js"), site("style.css"), site("theme.js")
+    target.route(re.compile(r"^https://margintools\.app/%s([?#].*)?$" % pages), lambda r: r.fulfill(body=html, content_type="text/html"))
+    target.route("**/app.js*", lambda r: r.fulfill(body=app, content_type="application/javascript"))
+    target.route("**/style.css*", lambda r: r.fulfill(body=css, content_type="text/css"))
+    target.route("**/theme.js*", lambda r: r.fulfill(body=theme, content_type="application/javascript"))
+    block_extras(target)
+
+
+def block_extras(target):
+    """Analytics and Wowhead tooltips aren't part of Margin and can hang a check."""
+    target.route("**/static.cloudflareinsights.com/**", lambda r: r.abort())
+    target.route("**/nether.wowhead.com/**", lambda r: r.abort())
+
+
+def say_yes(pg):
+    """The first-visit question ('Is this your first time?') sits over the page: answer it if it's there."""
+    y = pg.get_by_role("button", name="Yes")
+    if y.count() and y.first.is_visible():
+        y.first.click()
+        pg.wait_for_timeout(200)
+
+
+class Results:
+    def __init__(self, name):
+        self.name, self.passed, self.failed = name, 0, []
+
+    def ok(self, label, cond, info=""):
+        if cond:
+            self.passed += 1
+        else:
+            self.failed.append((label, info))
+            print("FAIL", label, info)
+
+    def done(self):
+        print(f"{self.name}: {self.passed} passed, {len(self.failed)} failed")
+        sys.exit(1 if self.failed else 0)

@@ -9,6 +9,10 @@ on:
     paths: ["addon/**", "site/**", "tests/**", "cloudflare/**", "update_data.py", "data/**", "tools/**", "routes/**", ".github/workflows/tests.yml"]
   workflow_dispatch:
   workflow_call:   # "Release Margin Scanner" runs these first and stops if any fail
+    inputs:
+      addon_only:     # addon releases skip the browser checks (site only, and they take ~6 minutes)
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -36,10 +40,26 @@ jobs:
       - name: Upload service checks
         run: for f in tests/worker/test_*.mjs; do echo "== $f"; node "$f" || exit 1; done
 
+  # The site in a real browser (Chromium), with this push's code: every section at phone and desktop width in both
+  # themes, Raid, the upload page and the review page. Was only in Claude's workspace until 12/16.
+  browser:
+    if: ${{ !inputs.addon_only }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Playwright and Chromium
+        run: python3 -m pip install -q playwright && python3 -m playwright install --with-deps chromium
+
+      - name: Browser checks
+        working-directory: tests/browser
+        run: for f in test_*.py; do echo "== $f"; python3 "$f" || exit 1; done
+
   # Tests failed unnoticed for two days (12/09-12/11) and would have blocked a release: Discord hears about it now,
   # once when main goes red and once when it's green again (not on every push in between).
   alert:
-    needs: [test]
+    needs: [test, browser]
     if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -48,7 +68,7 @@ jobs:
         env:
           HOOK: ${{ secrets.DISCORD_ALERT_WEBHOOK_URL }}
           GH_TOKEN: ${{ github.token }}
-          NOW: ${{ needs.test.result }}
+          NOW: ${{ (needs.test.result == 'failure' || needs.browser.result == 'failure') && 'failure' || needs.test.result }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           if [ -z "$HOOK" ]; then echo "No alert webhook set, skipping."; exit 0; fi
