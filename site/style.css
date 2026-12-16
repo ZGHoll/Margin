@@ -263,6 +263,7 @@
   th.sortable { cursor: pointer; user-select: none; }
   th.sortable:hover, th.sortable:focus-visible { color: var(--gold-hi); outline: none; }
   th .sort-arrow { display: inline-block; min-width: 0.9em; margin-left: 4px; font-size: 0.7rem; color: var(--gold-hi); }
+  th.num .sort-arrow { margin-left: 0; margin-right: 4px; text-align: right; }
   td.rk { width: 44px; color: var(--faint); font-variant-numeric: tabular-nums; }
   tr.main { cursor: pointer; }
   tr.main:hover { background: rgba(135, 152, 255, 0.07); }

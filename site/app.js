@@ -1026,7 +1026,8 @@
       th.classList.add("sortable");
       th.tabIndex = 0;
       th.title = "Sort by " + th.textContent.trim().toLowerCase();
-      th.appendChild(el("span", "", "sort-arrow"));
+      var arw = el("span", "", "sort-arrow");
+      if (isNum(i)) th.insertBefore(arw, th.firstChild); else th.appendChild(arw); // number headings: arrow on the left, so the label ends where the numbers do
       function go() {
         var cur = getState();
         var dir = cur && cur.col === i ? -cur.dir : (isNum(i) ? -1 : 1);
