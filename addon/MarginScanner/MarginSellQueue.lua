@@ -36,6 +36,8 @@ local searched = {}         -- item id -> GetTime() of the last lookup Margin se
 local tries = {}            -- item id -> lookups sent this visit
 local lastClick = 0         -- GetTime() of the last post click
 local owed = {}             -- posts counted as done before the house said "created" ({ p, at }, oldest first)
+local depCache = {}         -- deposits asked this visit (item:bag:slot:qty), so the 10-a-second redraw doesn't ask again
+local late = {}             -- posts with no answer in 2.5 s ({ p, at }, oldest first): counted if "created" still comes (30 s)
 local browse = nil          -- the one browse search for this visit (SQ.browseAll): { ids, at, done }
 local refused, auctionError   -- (below: a post refused after all; an auction house error message)
 local okBelow = {}          -- item id -> true: you clicked "Post anyway" for an item a vendor pays more for
@@ -876,11 +878,15 @@ function SQ.refresh()
     local AH = C_AuctionHouse
     local dep
     if loc and AH then
-      local isC = commodityAt(loc)
-      local ok, v
-      if isC ~= false and AH.CalculateCommodityDeposit then ok, v = pcall(AH.CalculateCommodityDeposit, e.id, DURATION, qty)
-      elseif AH.CalculateItemDeposit then ok, v = pcall(AH.CalculateItemDeposit, loc, DURATION, qty) end
-      if ok and tonumber(v) then dep = v end
+      local dk = tostring(e.id) .. ":" .. tostring(e.bag) .. ":" .. tostring(e.slot) .. ":" .. tostring(qty)
+      dep = depCache[dk]
+      if not dep then
+        local isC = commodityAt(loc)
+        local ok, v
+        if isC ~= false and AH.CalculateCommodityDeposit then ok, v = pcall(AH.CalculateCommodityDeposit, e.id, DURATION, qty)
+        elseif AH.CalculateItemDeposit then ok, v = pcall(AH.CalculateItemDeposit, loc, DURATION, qty) end
+        if ok and tonumber(v) then dep = v depCache[dk] = v end
+      end
     end
     local full = function(c) return MarginGold and MarginGold.coins and MarginGold.coins(c) or plain(c) end   -- with copper
     local line = note or ((low and ("Lowest " .. full(low) .. " \194\183 you " .. full(each) .. " each")
@@ -896,7 +902,9 @@ end
 -- Ten times a second while shown: finish a stuck post, send the next lookup, redraw (text only changes when it
 -- differs, MarginUI.setText).
 function SQ.tick()
-  if posting and GetTime() - posting.at > 2.5 then posting = nil end   -- no word back: let the next click try
+  -- no word back: let the next click try, but keep the post to count if the house answers late (a slow server)
+  if posting and GetTime() - posting.at > 2.5 then late[#late + 1] = { p = posting, at = GetTime() } posting = nil end
+  while late[1] and GetTime() - late[1].at > 30 do table.remove(late, 1) end
   while owed[1] and GetTime() - owed[1].at > 3 do table.remove(owed, 1) end   -- its "created" isn't coming
   if not SQ.shouldShow() then if win then win:Hide() end return end
   SQ.prefetch(SQ.queue())
@@ -988,10 +996,13 @@ function SQ.post()
   return true
 end
 
-local function posted()
-  local p = posting
-  if not p then return end
-  posting = nil
+-- p: a post that came back late (else the one on its way)
+local function posted(p)
+  if not p then
+    p = posting
+    if not p then return end
+    posting = nil
+  end
   postedTotal = postedTotal + p.value
   if MarginUI and MarginUI.used then MarginUI.used("sell") end
   local MA = MarginAuction
@@ -1044,13 +1055,18 @@ ev:SetScript("OnEvent", function(_, event, a1, a2)
   if event == "AUCTION_HOUSE_CLOSED" then
     posting, front, note, postedTotal = nil, nil, nil, 0
     if win then win.anchoredTo = nil end
-    searched, itemPosted, tries, browse, owed, okBelow, askConfirm = {}, {}, {}, nil, {}, {}, nil
+    searched, itemPosted, tries, browse, owed, late, okBelow, askConfirm, depCache = {}, {}, {}, nil, {}, {}, {}, nil, {}
     if win then win:Hide() end
     return
   end
   -- posted: one auction, or the last of several copies of an item (a multisell)
   if event == "AUCTION_HOUSE_AUCTION_CREATED" then
     if owed[1] then table.remove(owed, 1) return end   -- the word for a post already counted (the oldest)
+    -- the house answers in order: a post that timed out is older than the one on its way
+    if late[1] then
+      if late[1].p.multi then return end   -- a copy of a late multisell: it counts when the last one's in
+      posted(table.remove(late, 1).p) return
+    end
     if not (posting and posting.multi) then posted() return end
   end
   -- snappy (8 Dec): the house ready for the next message means it took the post; the next click needn't wait for
@@ -1061,13 +1077,20 @@ ev:SetScript("OnEvent", function(_, event, a1, a2)
   end
   if event == "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" or event == "AUCTION_HOUSE_BROWSE_RESULTS_ADDED" then pcall(browseIn) end
   if event == "AUCTION_MULTISELL_UPDATE" then
-    if posting and tonumber(a1) and tonumber(a2) and a1 >= a2 then posted() return end
+    if tonumber(a1) and tonumber(a2) and a1 >= a2 then
+      if late[1] and late[1].p.multi then posted(table.remove(late, 1).p) return end
+      if posting then posted() return end
+    end
   end
   if event == "AUCTION_HOUSE_POST_ERROR" or event == "AUCTION_MULTISELL_FAILURE" then
     -- the oldest post without an answer: one counted early, else the one on its way
-    if not refused() and posting then posting = nil note = "The auction house didn't take that one. Click to try again, or right-click to skip." end
+    if not refused() then
+      if late[1] then table.remove(late, 1)   -- the late one was refused: it was never counted
+      elseif posting then posting = nil note = "The auction house didn't take that one. Click to try again, or right-click to skip." end
+    end
   end
   if event == "BAG_UPDATE_DELAYED" then
+    depCache = {}   -- an item moved or a stack changed: ask again
     if next(itemPosted) and not posting then itemPosted = {} end   -- the bags have caught up: copies left come back
   end
   if event == "UI_ERROR_MESSAGE" then
@@ -1075,6 +1098,7 @@ ev:SetScript("OnEvent", function(_, event, a1, a2)
     -- isn't about the post
     if not auctionError(a2 or a1) then return end
     if not refused(tostring(a2 or a1)) then
+      if late[1] then table.remove(late, 1) return end   -- the late one was refused: it was never counted
       if not posting then return end
       posting = nil note = tostring(a2 or a1)
     end
@@ -1083,5 +1107,5 @@ ev:SetScript("OnEvent", function(_, event, a1, a2)
 end)
 
 -- for tests
-function SQ.state() return { posting = posting, front = front, total = postedTotal, note = note } end
+function SQ.state() return { posting = posting, front = front, total = postedTotal, note = note, late = #late } end
 function SQ.window() return win end

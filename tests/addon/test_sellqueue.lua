@@ -220,6 +220,80 @@ do
   check("late created not counted twice", SQ.state().total == total, SQ.state().total)
   GetTime = gt
 end
+-- 12/16: a slow server. No answer in 2.5 s frees the button, but a "created" that still comes is counted in Posted;
+-- a late refusal isn't; after 30 s it's forgotten.
+do
+  local function visit()
+    fireAll("AUCTION_HOUSE_CLOSED") fireAll("AUCTION_HOUSE_SHOW") fireAll("BAG_UPDATE_DELAYED")
+    MarginAuction.redraw()
+    local e = SQ.queue()[1]
+    if e then MarginHouse.setLow(e.id, 15037) end
+    SQ.refresh()
+  end
+  local gt = GetTime
+  local t0 = gt()
+  visit()
+  GetTime = function() return t0 end
+  local posted = SQ.post()
+  check("slow: the post goes out", posted == true)
+  GetTime = function() return t0 + 3 end
+  SQ.tick()
+  check("slow: no answer in 2.5 s frees the button, nothing counted yet", SQ.state().posting == nil and SQ.state().late == 1 and SQ.state().total == 0, SQ.state().total)
+  fireAll("AUCTION_HOUSE_AUCTION_CREATED")
+  check("slow: the late \"created\" counts it in Posted", SQ.state().total > 0 and SQ.state().late == 0, SQ.state().total)
+  local total = SQ.state().total
+  fireAll("AUCTION_HOUSE_AUCTION_CREATED")
+  check("slow: a stray \"created\" counts nothing", SQ.state().total == total)
+  -- a late refusal: never counted
+  visit()
+  GetTime = function() return t0 + 10 end
+  SQ.post()
+  GetTime = function() return t0 + 13 end
+  SQ.tick()
+  fireAll("AUCTION_HOUSE_POST_ERROR")
+  check("slow: a late refusal drops it", SQ.state().late == 0 and SQ.state().total == 0, SQ.state().total)
+  -- a new post on its way, then the old one's "created": the old one is counted, the new one still waits
+  visit()
+  GetTime = function() return t0 + 20 end
+  SQ.post()
+  GetTime = function() return t0 + 23 end
+  SQ.tick()
+  MarginAuction.bagsChanged() SQ.refresh()
+  local second = SQ.post()
+  fireAll("AUCTION_HOUSE_AUCTION_CREATED")
+  check("slow: the older post's answer counts the older post", SQ.state().total > 0 and (not second or SQ.state().posting ~= nil), SQ.state().total)
+  -- 30 s with no answer: forgotten
+  visit()
+  GetTime = function() return t0 + 40 end
+  SQ.post()
+  GetTime = function() return t0 + 43 end SQ.tick()
+  GetTime = function() return t0 + 80 end SQ.tick()
+  check("slow: forgotten after 30 s", SQ.state().late == 0)
+  fireAll("AUCTION_HOUSE_AUCTION_CREATED")
+  check("slow: an answer after that counts nothing", SQ.state().total == 0, SQ.state().total)
+  GetTime = gt
+end
+-- 12/16: the deposit is asked once per item and stack, not on every redraw (10 a second); a bag change asks again
+do
+  local asked = 0
+  local oc, oi = AH.CalculateCommodityDeposit, AH.CalculateItemDeposit
+  AH.CalculateCommodityDeposit = function() asked = asked + 1 return 1500 end
+  AH.CalculateItemDeposit = function() asked = asked + 1 return 1500 end
+  fireAll("AUCTION_HOUSE_CLOSED") fireAll("AUCTION_HOUSE_SHOW") fireAll("BAG_UPDATE_DELAYED")
+  MarginAuction.redraw()
+  local e = SQ.queue()[1]
+  if e then MarginHouse.setLow(e.id, 15037) end
+  SQ.refresh()
+  local first = asked
+  for _ = 1, 10 do SQ.refresh() end
+  check("deposit: asked, then not again for ten redraws", first >= 1 and asked == first, asked)
+  check("deposit: shown", (W.info.text.text or ""):find("deposit") ~= nil, W.info.text.text)
+  local before = asked
+  fireAll("BAG_UPDATE_DELAYED")
+  SQ.refresh()
+  check("deposit: a bag change asks again", asked > before, asked)
+  AH.CalculateCommodityDeposit, AH.CalculateItemDeposit = oc, oi
+end
 -- Triple check (8 Dec): a Confirm post is for its own item only
 do
   fireAll("AUCTION_HOUSE_CLOSED") fireAll("AUCTION_HOUSE_SHOW") fireAll("BAG_UPDATE_DELAYED")
