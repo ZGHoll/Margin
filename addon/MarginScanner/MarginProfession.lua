@@ -290,6 +290,7 @@ local function build(which)
   p.clear.text:SetTextColor(MarginUI.rgb("gold"))
   p.clear:SetScript("OnClick", function()
     local MS = MarginShop
+    if MS and MS.canUndo and MS.canUndo() then MS.undoClear() MP.refresh(which) return end   -- (Undo, 10 s after Clear)
     if MS then if MS.cancel then pcall(MS.cancel) end MS.clear() end
     state[which].added, state[which].sig = nil, nil
     MP.refresh(which)
@@ -533,6 +534,7 @@ function MP.refreshReady(which)
 end
 
 MP.closed = {}   -- which -> true: its x was clicked; back when the profession window opens again
+function MP.refreshAll() for which in pairs(panels) do MP.refresh(which) end end
 function MP.refresh(which)
   local p = panels[which]
   if not p then return end
@@ -542,7 +544,12 @@ function MP.refresh(which)
   local n = makeCount(p)
   -- Only re-draw when something changed (keeps clicks on Add from being swallowed by a redraw).
   local st = state[which]
-  if p.clear then p.clear:SetShown(MarginShop and MarginShop.list and MarginShop.list() and true or false) end
+  if p.clear then
+    local MS = MarginShop
+    local undo = MS and MS.canUndo and MS.canUndo()
+    p.clear:SetShown((MS and MS.list and MS.list() or undo) and true or false)
+    MarginUI.setText(p.clear.text, undo and "Undo" or "Clear")
+  end
   local profit, sell, unpriced = profitOf(r)
   local best = bestHere(which)
   st.best = best

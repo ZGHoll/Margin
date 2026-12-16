@@ -81,9 +81,55 @@ function MS.addTable(p)
 end
 
 -- keepCrafts: the list cleared itself because everything was bought, so what you meant to craft stays queued.
+-- Cleared by you (no keepCrafts): for 10 seconds every Clear link reads Undo and puts it all back (12/16).
+local UNDO_FOR = 10
+local function copy(t)
+  if type(t) ~= "table" then return t end
+  local o = {}
+  for k, v in pairs(t) do o[k] = copy(v) end
+  return o
+end
+local function now() return GetTime and GetTime() or time() end
+-- Every window that shows the list (or its Clear link): redrawn after Clear, Undo, and when Undo runs out.
+function MS.redrawAll()
+  if MarginAuction and MarginAuction.redraw then pcall(MarginAuction.redraw) end
+  if MarginBuyQueue and MarginBuyQueue.refresh then pcall(MarginBuyQueue.refresh) end
+  if MarginHome and MarginHome.refresh then pcall(MarginHome.refresh) end
+  if MarginProfession and MarginProfession.refreshAll then pcall(MarginProfession.refreshAll) end
+end
+function MS.canUndo()
+  local u = MS.undo
+  if not u then return false end
+  if MS.list() or now() - u.at > UNDO_FOR then MS.undo = nil return false end   -- a new list ends it too
+  return true
+end
+-- "List cleared (3 materials)."
+function MS.undoText()
+  local u = MS.canUndo() and MS.undo
+  if not u then return nil end
+  return "List cleared (" .. u.n .. (u.n == 1 and " material" or " materials") .. ")."
+end
+function MS.undoClear()
+  if not MS.canUndo() then return false end
+  local u, d = MS.undo, db()
+  MS.undo = nil
+  if not d then return false end
+  d.shop, d.crafts = u.shop, u.crafts
+  MS.redrawAll()
+  return true
+end
 function MS.clear(keepCrafts)
   MS.justBought = nil
   local d = db()
+  if not keepCrafts and d and MS.list() then
+    local at = now()
+    MS.undo = { shop = copy(d.shop), crafts = copy(d.crafts), n = #d.shop.buy, at = at }
+    if C_Timer and C_Timer.After then
+      C_Timer.After(UNDO_FOR + 0.1, function()
+        if MS.undo and MS.undo.at == at and now() - at >= UNDO_FOR then MS.undo = nil MS.redrawAll() end
+      end)
+    end
+  end
   if d then d.shop = nil if not keepCrafts then d.crafts = nil end end
   MS.lastSearch = nil
   if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
@@ -269,7 +315,6 @@ local gotResults = {}   -- item ID -> results arrived since our last search for 
 -- The auction house takes one search at a time: a click while the last search is still out would be dropped.
 -- So a click then waits its turn (MS.queued) and goes through as soon as the auction house is ready.
 MS.busy, MS.busyAt, MS.queued = nil, 0, nil
-local function now() return GetTime and GetTime() or time() end
 local function ready()
   if MS.busy and now() - MS.busyAt < 2 then return false end
   MS.busy = nil

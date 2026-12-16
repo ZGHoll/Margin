@@ -219,7 +219,11 @@ end
 local function buildShop(parent)
   local t = tile(parent, 1, 1, "SHOPPING LIST")
   t.paste = button(t, "Paste list", function() if MarginShop then MarginShop.open() end end)
-  t.clear = button(t, "Clear", function() if MarginShop then MarginShop.clear() end HOME.refresh() end)
+  t.clear = button(t, "Clear", function()
+    local MS = MarginShop
+    if MS and MS.canUndo and MS.canUndo() then MS.undoClear() elseif MS then MS.clear() end
+    HOME.refresh()
+  end)
   row({ t.paste, t.clear }, t)
   return t
 end
@@ -582,12 +586,21 @@ local function refreshShop(t)
   local l = MS and MS.list()
   if not l then
     t.note:SetText("")
+    local undo = MS and MS.undoText and MS.undoText()
+    if undo then   -- 10 s after Clear: Undo where Clear was (12/16)
+      setLines(t, { undo, GREYC .. "Undo puts it back as it was.|r" })
+      if t.clear.SetLabel then t.clear:SetLabel("Undo") end
+      t.clear:Show()
+      row({ t.paste, t.clear }, t)
+      return
+    end
     setLines(t, { "Nothing on your list.", GREYC .. "On margintools.app, press Send to Margin|r",
       GREYC .. "Tools on a craft, then paste it here.|r" })
     t.clear:Hide()
     row({ t.paste }, t)
     return
   end
+  if t.clear.SetLabel then t.clear:SetLabel("Clear") end
   local title = MS.title()
   t.note:SetText(title and (#l.make == 1 and title or (#l.make .. " crafts")) or "")
   local todo, cost = {}, 0

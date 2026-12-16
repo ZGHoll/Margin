@@ -221,7 +221,10 @@ local function buildStrip()
   s.shopClear:SetPoint("TOPRIGHT", s.shop, "TOPRIGHT", -PAD, -7)
   s.shopClear:SetScript("OnEnter", function(b) b.text:SetTextColor(MarginUI.rgb("goldHi")) end)
   s.shopClear:SetScript("OnLeave", function(b) b.text:SetTextColor(MarginUI.rgb("goldDim")) end)
-  s.shopClear:SetScript("OnClick", function() if MarginShop then MarginShop.clear() end end)
+  s.shopClear:SetScript("OnClick", function()
+    local MS = MarginShop
+    if MS and MS.canUndo and MS.canUndo() then MS.undoClear() elseif MS then MS.clear() end   -- (Undo, 10 s after Clear)
+  end)
   s.shop.label:SetPoint("RIGHT", s.shopClear, "LEFT", -10, 0)   -- a long list title stops before Clear (cut short with "...")
   -- The paste window: its own small window pinned under the panel, always there while the auction house is open,
   -- so it's always clear where a list from margintools.app (Send to Margin Tools) goes.
@@ -496,7 +499,8 @@ local function buyOn()
 end
 local function buyReady()   -- a list to buy from: the window opens on Buy by itself
   local MS = MarginShop
-  return buyOn() and (MS and MS.list and MS.list()) and true or false
+  -- (and for the 10 s after Clear, so its Undo stays in view)
+  return buyOn() and (MS and MS.list and (MS.list() or (MS.canUndo and MS.canUndo()))) and true or false
 end
 function MA.tabbed()
   local SQ, BQ = MarginSellQueue, MarginBuyQueue
@@ -781,10 +785,21 @@ function MA.refresh()
       lines[#lines + 1] = GREYC .. #todo .. (#todo == 1 and " material" or " materials") .. " still to buy.|r"
     end
     setT(sh.body, table.concat(lines, "\n"))
+    setT(s.shopClear.text, "Clear")
     for _, b in ipairs({ s.confirm, s.cancel, s.nextBuy }) do
       local w = want[b] == true
       if b:IsShown() ~= w then b:SetShown(w) end
     end
+    sh:Show()
+  elseif MarginShop and MarginShop.undoText and MarginShop.undoText() and not (MarginBuyQueue and MarginBuyQueue.on()) then
+    -- 10 s after Clear: the section stays with one line, and Undo where Clear was (12/16)
+    shopH, shopSig = 0, "undo"
+    for _, b in ipairs({ s.confirm, s.cancel, s.nextBuy }) do if b:IsShown() then b:Hide() end end
+    setT(sh.label, "SHOPPING")
+    sh.body:ClearAllPoints()
+    sh.body:SetPoint("TOPLEFT", sh.label, "BOTTOMLEFT", 0, -4)
+    setT(sh.body, MarginShop.undoText())
+    setT(s.shopClear.text, "Undo")
     sh:Show()
   else
     shopH, shopSig = 0, ""

@@ -105,6 +105,12 @@ do
   check("Clear shows with a list", rawget(pn, "clear") and pn.clear.shown ~= false)
   rawget(pn.clear, "scripts").OnClick(pn.clear)
   check("Clear empties the list", MarginShop.list() == nil)
+  -- 12/16: for 10 s it reads Undo, which brings the list back
+  check("Undo in Clear's place", pn.clear.shown ~= false and pn.clear.text.text == "Undo", pn.clear.text.text)
+  rawget(pn.clear, "scripts").OnClick(pn.clear)
+  check("Undo brings the list back, the link says Clear", MarginShop.list() ~= nil and pn.clear.text.text == "Clear", pn.clear.text.text)
+  rawget(pn.clear, "scripts").OnClick(pn.clear)
+  MarginShop.undo = nil
 end
 -- Triple check (8 Dec)
 do

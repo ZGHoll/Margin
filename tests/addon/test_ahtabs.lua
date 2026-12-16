@@ -62,6 +62,7 @@ check("next visit: back again", S.shown)
 -- nothing to sell and no list: just the panel, no tabs
 BAGS = { [0] = {} }
 MarginShop.clear()
+GT = GT + 11   -- (Undo lasts 10 s)
 fireAll("BAG_UPDATE_DELAYED")
 MA.redraw()
 check("nothing to sell or buy: the panel", MA.tab() == "auctions" and PANEL.shown and not S.shown)

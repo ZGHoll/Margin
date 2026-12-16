@@ -281,7 +281,12 @@ function BQ.make()
     hint = "Right-click: skip \194\183 Shift+right-click: remove",
     button = "MarginToolsBuyButton", click = BQ.click, rowClick = rowClick, rowEnter = rowEnter,
     tick = function() BQ.tick() end, refresh = function() BQ.refresh() end,
-    header = { text = "Clear", onClick = function() local MS = MSh() if MS then MS.cancel() MS.clear() end BQ.refresh() end } })
+    header = { text = "Clear", onClick = function()
+      local MS = MSh()
+      if MS and MS.canUndo and MS.canUndo() then MS.undoClear()   -- (Undo, 10 s after Clear)
+      elseif MS then MS.cancel() MS.clear() end
+      BQ.refresh()
+    end } })
   if f then f.pasteBar = pasteBar(f) end
   return f
 end
@@ -327,8 +332,17 @@ function BQ.refresh()
   local pb = rawget(f, "pasteBar")
   if pb then pb:SetShown((MS and MS.list()) and not pasteHidden and true or false) end
   local hb = rawget(f, "headerButton")
-  if hb then hb:SetShown(MS and MS.list() and true or false) end   -- Clear only with a list to clear
-  if not (MS and MS.list()) then
+  local undo = MS and MS.undoText and MS.undoText()
+  if hb then   -- Clear only with a list to clear; for 10 s after, Undo in its place (12/16)
+    hb:SetShown((MS and MS.list() or undo) and true or false)
+    setT(hb.text, undo and "Undo" or "Clear")
+  end
+  if not (MS and MS.list()) and undo then
+    setT(f.info.text, undo .. " " .. MarginUI.S.gold .. "Undo|r")
+    f.info.onClick = function() MS.undoClear() BQ.refresh() end
+    setT(b.text, "Paste a shopping list")
+    ready = true
+  elseif not (MS and MS.list()) then
     setT(f.info.text, "Send a list from margintools.app, then paste it here.")
     setT(b.text, "Paste a shopping list")
     ready = true
