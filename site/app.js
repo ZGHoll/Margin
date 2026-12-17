@@ -4576,7 +4576,7 @@
       if (hero) {
         hero.hidden = true;
         if (craft) {
-          drawBestCraft(hero, s, craft, res, fNow, fMarket, toFlips, !!sales && !!turnover);
+          drawBestCraft(hero, s, craft, res, fNow, fMarket, toFlips, !!sales);   // (sales data decides the pick; sell speed only fills in without it)
           box.hidden = true;
           return;
         }

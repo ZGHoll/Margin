@@ -1,11 +1,11 @@
 /* Margin (margintools.app) main page styles. Kept out of index.html so browsers cache them between visits. */
   :root {
-    --bg0: #07090f; --bg1: #0d1018; --panel: #131724; --panel2: #1a2033; --line: #2a3250; --line2: #3a4468;
+    --bg0: #0a0d18; --bg1: #0f1322; --panel: #0f1321; --panel2: #131929; --line: #2a3250; --line2: #3a4468;
     --gold: #d6b26a; --gold-hi: #f3dc9a; --gold-lo: #8c6d2e;
     --text: #ebe8df; --muted: #9ba2b8; --faint: #6d748b;
     --pos: #72d68f; --neg: #ff7b7b; --warn: #e8b45a; --arcane: #8798ff; --ember: #ff9c52;
     --topbar: rgba(9, 11, 18, 0.82); --body2: #c9ccd8; color-scheme: dark;
-    --gold-rgb: 214, 178, 106; --gold-hi-rgb: 243, 220, 154; --on-gold: #1a1405; --rowline: rgba(42, 50, 80, 0.7);
+    --gold-rgb: 214, 178, 106; --gold-hi-rgb: 243, 220, 154; --on-gold: #1a1405; --rowline: rgba(42, 50, 80, 0.6);
     --serif: "Cinzel", "Trajan Pro", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
     --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   }
@@ -194,7 +194,7 @@
   .divider svg { width: 18px; height: 18px; }
 
   /* ---------- panels ---------- */
-  .panel { position: relative; background: linear-gradient(180deg, var(--panel2), var(--panel)); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .panel { position: relative; background: linear-gradient(180deg, var(--panel2), var(--panel) 160px); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
   .panel::before { content: ""; position: absolute; inset: 0; border-radius: 12px; pointer-events: none; box-shadow: inset 0 1px 0 rgba(var(--gold-hi-rgb), 0.08); }
   .panel h2 { font: 700 0.95rem var(--serif); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); margin: 0 0 12px; }
 

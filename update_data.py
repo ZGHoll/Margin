@@ -1407,7 +1407,9 @@ def track_turnover(listings, data, updated):
     hours = (now - state.get("at", 0)) / 3600
     prev = state.get("prev") or {}
     stats = state.get("stats") or {}
-    if hours < 0.5:   # hand-started runs right after an hourly one: nothing to compare yet
+    if hours < 0.5:   # hand-started runs right after an hourly one: nothing new to compare yet
+        # but the site still needs the file: a run that skipped it published a site with no turnover.json (12/17/2026)
+        _write_turnover(stats, updated)
         return
     usable = hours <= 3   # after a long gap, start comparing afresh
     alpha = 0.08
@@ -1434,6 +1436,10 @@ def track_turnover(listings, data, updated):
                 st[1] += alpha * (gone_per_hour - st[1])
                 st[2] += 1
     save_json(TURNOVER_FILE, {"at": now, "prev": cur, "stats": stats})
+    _write_turnover(stats, updated)
+
+
+def _write_turnover(stats, updated):
     out = {}
     for key, hs in stats.items():
         for item, (up, gone, runs) in hs.items():
@@ -3364,7 +3370,9 @@ ITEM_PAGE = """<!doctype html>
 <meta property="og:description" content="{desc}">
 <meta property="og:image" content="https://margintools.app/og-image.png?v=7">
 <script type="application/ld+json">{{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{{"@type":"ListItem","position":1,"name":"Margin","item":"{home}/"}},{{"@type":"ListItem","position":2,"name":"Prices","item":"{home}/#s=prices"}},{{"@type":"ListItem","position":3,"name":"{name_json}","item":"{url}"}}]}}</script>
-<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.svg?v=4" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png?v=4" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4" sizes="180x180">
 <link rel="stylesheet" href="../style.css">
 <script>try{{var t=localStorage.getItem("forever-theme");if(t==="light"||t==="graphite")document.documentElement.setAttribute("data-theme",t)}}catch(e){{}}</script>
 <style>
