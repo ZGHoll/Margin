@@ -710,6 +710,7 @@
   var rulesetData = {}, activeRuleset = null, baseRuleset = null, confirmedMap = {}, houseMap = {}, finderNames = {};
   var houseSnoozed = false;
   var pickerOpen = false;   // the realm type / house picker is shown in full even though a house is confirmed
+  var slimOpened = false;   // the picker was opened from Plan's one line (Change)
   var rsMulti = false;      // more than one realm type to choose from
   var TABS = ["rank", "cvb", "hunt", "lvl"];   // the shopping list moved to the corner drawer (shopPill)
   // Top-level switch. "crafting" is the original Margin page.
@@ -2441,6 +2442,8 @@
     });
   }
 
+  var gatherChip = null;
+  function gatherPhone() { try { return window.matchMedia("(max-width: 640px)").matches; } catch (e) { return false; } }
   function drawGather(s, hist, anyHist) {
     var box = $("gatherBody");
     box.textContent = "";
@@ -2451,12 +2454,39 @@
         : "Trend arrows appear after a few days of price history."));
     }
     var shown = 0;
+    // Phones, all types, no search (12/17/2026): one type at a time, picked with chips, instead of seven tables
+    // stacked 12,000 px deep. A search or a type picked in "Show" lists as before.
+    var withRows = res.sections.filter(function (sec) { return sec.rows.length; });
+    var chips = gatherPhone() && !$("gSection").value && !$("gSearch").value.trim() && withRows.length > 1;
+    if (chips) {
+      if (!withRows.some(function (sec) { return sec.name === gatherChip; })) gatherChip = withRows[0].name;
+      var bar = el("div", null, "gchips");
+      bar.setAttribute("role", "tablist");
+      bar.setAttribute("aria-label", "Type");
+      withRows.forEach(function (sec) {
+        var on = sec.name === gatherChip;
+        var c = button(sec.name, "gchip" + (on ? " on" : ""), function () {
+          gatherChip = sec.name;
+          drawGather(s, hist, anyHist);
+          var nb = document.querySelector(".gchips");
+          if (nb && nb.getBoundingClientRect().top < 0) nb.scrollIntoView({ block: "start" });
+        });
+        c.setAttribute("role", "tab");
+        c.setAttribute("aria-selected", on ? "true" : "false");
+        bar.appendChild(c);
+      });
+      box.appendChild(bar);
+      var onChip = bar.querySelector(".gchip.on");
+      if (onChip && onChip.scrollIntoView && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, onChip.offsetLeft - 16);
+    }
     res.sections.forEach(function (sec) {
       if (!sec.rows.length) return;
+      if (chips && sec.name !== gatherChip) return;
       shown += sec.rows.length;
-      box.appendChild(el("h3", sec.name, "sub-h fold"));
+      if (!chips) box.appendChild(el("h3", sec.name, "sub-h fold"));
       var t = makeTable([{ label: "Item" }, { label: "Price each", num: true }, { label: "Listed", num: true, hideSm: true },
         { label: "7-day trend", hideSm: true }, { label: "Best use" }]);
+      t.wrap.classList.add("gtab");
       sec.rows.forEach(function (r) {
         var name = nameBlock(r.name, r.id);
         if (r.used) name.appendChild(el("div", "Used in " + r.used + (r.used === 1 ? " recipe" : " recipes") + " on Margin", "rtier"));
@@ -2626,6 +2656,10 @@
     });
     ["gSection", "gBasis", "gAh"].forEach(function (id) { $(id).addEventListener("change", render); });
     $("gSearch").addEventListener("input", render);
+    try {   // turning a phone or resizing across 640 px: chips on or off
+      var mq = window.matchMedia("(max-width: 640px)"), redraw = function () { if (activeSection === "gathering") render(); };
+      if (mq.addEventListener) mq.addEventListener("change", redraw); else if (mq.addListener) mq.addListener(redraw);
+    } catch (e) { /* older browsers: as before */ }
     $("rProf").addEventListener("change", render);
     $("dSplit").addEventListener("change", render);
     $("dLevel").addEventListener("input", render);
@@ -3717,6 +3751,20 @@
       setTimeout(function () { row.classList.remove("ss-flash"); }, 1800);
     })();
   }
+  // A search typed on an item page (margintools.app/?find=runecloth): the header search opens with it (12/17/2026).
+  function searchFromAddress() {
+    var m = /[?&]find=([^&#]*)/.exec(location.search || "");
+    if (!m || !$("siteSearch")) return;
+    var q = "";
+    try { q = decodeURIComponent(m[1].replace(/\+/g, " ")).trim().slice(0, 80); } catch (e) { q = ""; }
+    try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) { /* ignore */ }
+    if (!q) return;
+    $("siteSearch").value = q;
+    var bar = document.querySelector(".topbar");
+    if (bar) bar.classList.add("searching");
+    $("siteSearch").focus();
+    siteRender();
+  }
   function setupSiteSearch() {
     var input = $("siteSearch"), box = $("siteResults");
     if (!input) return;
@@ -3824,8 +3872,7 @@
     // flips (once, not per hour)
     if (flips) {
       var res = flipRows(flips, key, 0, "", cut, data.names);
-      var good = (res.market || []).concat(res.now || []).filter(function (r) { return r.profit > 0; });
-      var total = good.slice(0, 12).reduce(function (a, r) { return a + r.profit; }, 0);
+      var ft = flipTotal(res), good = ft.good, total = ft.total;
       if (total > 0) {
         out.push({ kind: "flips", title: "Flips at " + houseName(s.house), value: total * 10000, per: "",
           sub: good.length + (good.length === 1 ? " listing" : " listings") + " below what it sells for, right now · a few minutes of work, once",
@@ -4331,7 +4378,168 @@
     });
     return best;
   }
+  // Every flip at a house, summed the same way wherever it shows (Plan's list and the hero beside the best craft)
+  function flipTotal(res) {
+    var good = ((res && res.market) || []).concat((res && res.now) || []).filter(function (r) { return r.profit > 0; });
+    return { good: good, total: good.slice(0, 12).reduce(function (a, r) { return a + r.profit; }, 0) };
+  }
+  function openBestRecipe(craft) {
+    activeSection = "crafting";
+    activeTab = "rank";
+    if ($("profession").value !== craft.prof) { $("profession").value = craft.prof; fillTiers(craft.prof, ""); }
+    render();
+    showRecipe(craft.prof + ":" + craft.row.id);
+  }
+  // The hero on Plan: today's best craft at your market, big, with what goes in and what it sells for; beside it
+  // the best flips. Numbers only from the hourly prices, worded as today's prices (no promises).
+  var bestCraftSig = "";
+  function drawBestCraft(hero, s, craft, res, fNow, fMarket, toFlips, settled) {
+    var r = craft.row;
+    // the same picks as on screen: leave it be (a redraw mid-count would cut the first-visit moment short)
+    var sig = [s.house, s.cut, craft.prof, r.id, r.profit, r.cost, r.sell, r.listings, fNow && fNow.id, fNow && fNow.profit,
+      fMarket && fMarket.id, fMarket && fMarket.profit, flipTotal(res).total].join("|");
+    if (sig === bestCraftSig && hero.firstChild) { hero.hidden = false; if (settled) bestCraftLanded(hero); return; }
+    bestCraftSig = sig;
+    hero.textContent = "";
+    var main = el("div", null, "bc-main");
+    var kick = el("p", null, "bc-kick");
+    kick.appendChild(document.createTextNode("The best craft at "));
+    kick.appendChild(el("b", houseName(s.house)));
+    kick.appendChild(document.createTextNode(" right now"));
+    main.appendChild(kick);
+    var h = el("h2", null, "bc-h");
+    var a = document.createElement("a");
+    a.href = "#"; a.textContent = r.name;
+    a.addEventListener("click", function (e) { e.preventDefault(); openBestRecipe(craft); });
+    h.appendChild(a);
+    main.appendChild(withIcon(r.itemId, qualityOf(r.itemId), h, r.name));
+    main.lastChild.classList.add("bc-name");
+    var num = el("div", "+" + formatGold(r.profit), "bc-profit pos");
+    num.setAttribute("data-gold", String(r.profit));
+    main.appendChild(num);
+    main.appendChild(el("p", (r.qty > 1 ? "per craft (it makes " + r.qty + ")" : "per craft") + ", after the " + Math.round(s.cut * 100) +
+      "% auction cut, at today's prices.", "bc-cap"));
+    var led = el("div", null, "bc-ledger");
+    function cell(label, value) { var d = el("div"); d.appendChild(el("small", label)); d.appendChild(el("b", value)); led.appendChild(d); }
+    if (r.cost !== null && r.cost !== undefined) cell("Materials", "about " + formatGold(r.cost >= 10 ? Math.round(r.cost) : r.cost));
+    if (r.sell) cell(r.qty > 1 ? "Sells for (each)" : "Sells for", formatGold(r.sell));
+    if (r.listings !== undefined && r.listings !== null) cell("Listed now", Number(r.listings).toLocaleString("en-US"));
+    main.appendChild(led);
+    var acts = el("div", null, "bc-acts");
+    acts.appendChild(button("See the recipe", "bc-go", function () { openBestRecipe(craft); }));
+    acts.appendChild(button("Plan my next hour", "bc-plan", function () {
+      var t = document.querySelector("#sec-plan .plan-title") || $("sec-plan");
+      if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
+    }));
+    main.appendChild(acts);
+    hero.appendChild(main);
+    // beside it: the best vendor flip, the best market flip, and every market flip together
+    var side = el("aside", null, "bc-side");
+    side.appendChild(el("h3", "Also right now", "bc-sh"));
+    var TREND_SVG = '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 26h24"/><path d="M5 21l6-7 6 4 9-11"/><path d="M21 7h5v5"/></svg>';
+    function row(id, quality, title, sub, value) {
+      var c = el("div");
+      c.appendChild(el("div", title, "bc-t"));
+      c.appendChild(el("div", sub, "bc-k"));
+      var line = el("div", null, "bc-row");
+      line.appendChild(withIcon(id, quality, c, title, id ? null : TREND_SVG));
+      line.appendChild(el("div", value, "bc-v pos"));
+      line.tabIndex = 0;
+      line.setAttribute("role", "link");
+      line.addEventListener("click", toFlips);
+      line.addEventListener("keydown", function (e) { if (e.key === "Enter") toFlips(); });
+      side.appendChild(line);
+    }
+    if (fNow) row(fNow.id, fNow.quality, fNow.name, "Vendor flip: buy it, sell it to a vendor", "+" + formatGold(fNow.profit));
+    if (fMarket) row(fMarket.id, fMarket.quality, fMarket.name, "Market flip: listed under its normal price", "+" + formatGold(fMarket.profit));
+    var ft = flipTotal(res);
+    if (ft.good.length > 1 && ft.total > 0) {
+      row(null, 1, "Every flip together", ft.good.length + " listings below what they sell for", "~" + formatGold(ft.total));
+    }
+    if (side.childNodes.length > 1) {
+      var more = document.createElement("a");
+      more.href = "#s=flips"; more.className = "bc-more"; more.textContent = "All flips at your market";
+      more.addEventListener("click", function (e) { e.preventDefault(); toFlips(); });
+      side.appendChild(more);
+      hero.appendChild(side);
+    }
+    hero.classList.toggle("solo", side.childNodes.length <= 1);
+    hero.hidden = false;
+    if (settled) bestCraftLanded(hero);   // once sales data is in, so the pick doesn't change under it
+  }
+  // The first-visit moment (12/17/2026): the logo's arrow flies into the profit as it counts up, lands, and the rings
+  // fade. Once per device, under 1.5 s, never with reduced motion, and the numbers are right the whole time (the
+  // count only draws them; the final value is there from the start for screen readers and copying).
+  var LANDED_KEY = "margin-landed";
+  function bestCraftLanded(hero) {
+    var num = hero.querySelector(".bc-profit");
+    if (!num || !num.animate || num.classList.contains("bc-counting")) return;
+    try {
+      if (localStorage.getItem(LANDED_KEY) === "1") return;
+      localStorage.setItem(LANDED_KEY, "1");
+    } catch (e) { return; }   // no storage: it couldn't stay once-only, so it doesn't play
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var final = parseFloat(num.getAttribute("data-gold"));
+    if (!(final > 0)) return;
+    var nr = num.getBoundingClientRect();
+    if (nr.bottom < 0 || nr.top > (window.innerHeight || 0)) return;   // not on screen: nothing to show it to
+    num.setAttribute("aria-label", "+" + formatGold(final));
+    function coinHtml(v) {
+      return ("+" + formatGold(v)).replace(/[&<>]/g, "").replace(/(\d)([gsc])\b/g, '$1<i class="cn $2" aria-hidden="true">$2</i>');
+    }
+    var DUR = 800, t0 = null;   // lands with the arrow
+    num.classList.add("no-coins", "bc-counting");
+    function step(ts) {
+      if (t0 === null) t0 = ts;
+      var k = Math.min(1, (ts - t0) / DUR), e = 1 - Math.pow(1 - k, 3);
+      if (!num.isConnected) return;
+      num.innerHTML = coinHtml(k >= 1 ? final : Math.round(final * e * 100) / 100);
+      if (k < 1) (window.requestAnimationFrame || setTimeout)(step); else num.classList.remove("no-coins", "bc-counting");
+    }
+    num.innerHTML = coinHtml(0);
+    (window.requestAnimationFrame || setTimeout)(step);
+    // the arrow: from the logo in the header to just right of the number
+    var logo = document.querySelector(".topbar .brand svg");
+    var lr = logo && logo.getBoundingClientRect();
+    if (!lr || !lr.width || lr.bottom < 0) return;
+    var sx = lr.left + lr.width * 0.75, sy = lr.top + lr.height * 0.25;
+    var tx = nr.right + 34, ty = nr.top + nr.height * 0.45;
+    var layer = document.createElement("div");
+    layer.className = "bc-fly";
+    layer.setAttribute("aria-hidden", "true");
+    layer.innerHTML = '<svg class="bc-arrow" viewBox="-60 -10 64 20"><g fill="none" stroke="#f3dc9a" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M-46 0 L0 0" stroke-width="3.2"/><path d="M0 0 L-11 -6 M0 0 L-11 6" stroke-width="3"/>' +
+      '<path d="M-46 0 L-54 -6 M-46 0 L-54 6 M-40 0 L-48 -6 M-40 0 L-48 6" stroke-width="2"/></g></svg>' +
+      '<span class="bc-ring"></span><span class="bc-ring r2"></span>';
+    document.body.appendChild(layer);
+    var arrow = layer.querySelector(".bc-arrow");
+    // a gentle arc: three points along it, each pointing the way it's flying
+    var mx = (sx + tx) / 2, my = Math.min(sy, ty) - 50;
+    function at(x, y, nx, ny) { return "translate(" + x + "px," + y + "px) rotate(" + Math.atan2(ny - y, nx - x) + "rad)"; }
+    var q1x = (sx + mx) / 2, q1y = (sy + my) / 2, q2x = (mx + tx) / 2, q2y = (my + ty) / 2;
+    logo.animate([{ filter: "drop-shadow(0 0 0 rgba(243,220,154,0))" }, { filter: "drop-shadow(0 0 10px rgba(243,220,154,.9))" },
+      { filter: "drop-shadow(0 0 0 rgba(243,220,154,0))" }], { duration: 700, easing: "ease-out" });
+    var fly = arrow.animate([
+      { transform: at(sx, sy, q1x, q1y), opacity: 0 },
+      { transform: at(q1x, q1y, mx, my), opacity: 1, offset: 0.3 },
+      { transform: at(q2x, q2y, tx, ty), opacity: 1, offset: 0.7 },
+      { transform: at(tx, ty, tx + (tx - q2x), ty + (ty - q2y)), opacity: 1 }
+    ], { duration: 720, delay: 80, easing: "cubic-bezier(.3,.1,.3,1)", fill: "forwards" });
+    function done() { if (layer.parentNode) layer.parentNode.removeChild(layer); }
+    fly.onfinish = function () {
+      Array.prototype.forEach.call(layer.querySelectorAll(".bc-ring"), function (rg, i) {
+        rg.style.left = (tx + 4) + "px"; rg.style.top = ty + "px";
+        rg.animate([{ transform: "translate(-50%,-50%) scale(.4)", opacity: 0.9 }, { transform: "translate(-50%,-50%) scale(" + (i ? 2.4 : 1.5) + ")", opacity: 0 }],
+          { duration: 520, delay: i * 90, easing: "ease-out", fill: "forwards" });
+      });
+      arrow.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, delay: 260, fill: "forwards" }).onfinish = done;
+    };
+    setTimeout(done, 2500);   // whatever happens, it's gone
+    window.addEventListener("scroll", done, { once: true, passive: true });
+  }
   function renderBest(s) {
+    // the house's own cut (15% at Blackwater, 5% elsewhere): the headline says which, so it has to be the real one
+    s = Object.assign({}, s, { cut: houseCut(s.house) });
     var sig = [activeRuleset, s.house, s.buyBasis, s.sellBasis, s.cut, !!sales, !!turnover].join("|");   // again once sales data arrives
     if (sig === bestSig) return;
     bestSig = sig;
@@ -4360,16 +4568,19 @@
       var fNow = res && named(res.now), fMarket = res && named(res.market);
       if (fNow) parts.push(["Flip", link(fNow.name, toFlips), fNow.profit]);
       if (fMarket) parts.push(["Market", link(fMarket.name, toFlips), fMarket.profit]);
-      if (craft) {
-        parts.push(["Craft", link(craft.row.name, function () {
-          activeSection = "crafting";
-          activeTab = "rank";
-          if ($("profession").value !== craft.prof) { $("profession").value = craft.prof; fillTiers(craft.prof, ""); }
-          render();
-          showRecipe(craft.prof + ":" + craft.row.id);
-        }), craft.row.profit]);
-      }
+      if (craft) parts.push(["Craft", link(craft.row.name, function () { openBestRecipe(craft); }), craft.row.profit]);
       box.textContent = "";
+      // The best craft as the first thing on the page (12/17/2026), with the flips beside it. Without a craft to
+      // show, the short strip as before.
+      var hero = $("bestCraft");
+      if (hero) {
+        hero.hidden = true;
+        if (craft) {
+          drawBestCraft(hero, s, craft, res, fNow, fMarket, toFlips, !!sales && !!turnover);
+          box.hidden = true;
+          return;
+        }
+      }
       if (!parts.length) { box.hidden = true; return; }
       // One row per pick: what kind, the item, the profit lined up on the right.
       box.appendChild(el("span", "Best right now", "best-l"));
@@ -4433,7 +4644,11 @@
     if (subNav) subNav.hidden = members.length < 2;
     subNavHint();
     // Best right now belongs to Plan; the other tabs go straight to their lists.
-    if ($("bestNow") && (activeSection !== "plan" || planKnowsYou)) { $("bestNow").hidden = true; bestSig = ""; }
+    if ($("bestNow") && (activeSection !== "plan" || planKnowsYou)) {
+      $("bestNow").hidden = true;
+      if ($("bestCraft")) $("bestCraft").hidden = true;
+      bestSig = "";
+    }
     // phones: the tab row scrolls sideways; keep the open tab in view (after this frame's changes are drawn, and
     // only when the tab changes: reading the layout mid-render made every click wait for a full page layout)
     if (grp !== lastGroupShown) { lastGroupShown = grp; (window.requestAnimationFrame || setTimeout)(function () {
@@ -4444,12 +4659,16 @@
     }); }
     // Once a house is confirmed, the realm type and house pickers fold into one slim line with a Change button.
     var collapsed = houseConfirmed && !pickerOpen;
+    // Plan, house not confirmed yet: just the one line "Showing prices for X. Is that yours?" (12/17/2026); Change
+    // opens the full picker.
+    var slim = activeSection === "plan" && !houseConfirmed && !pickerOpen && !houseSnoozed;
+    document.querySelector(".picker").classList.toggle("slim", slim);
     var row = document.querySelector(".picker-row");
     $("profBlock").hidden = !crafting;
     $("rulesetBlock").hidden = !rsMulti || collapsed;
     $("houseBlock").hidden = collapsed;
     var shown = (rsMulti && !collapsed ? 1 : 0) + (collapsed ? 0 : 1);   // (the profession sits in Crafting's filter row)
-    row.hidden = shown === 0;
+    row.hidden = shown === 0 || slim;
     row.classList.toggle("three", shown === 3);
     row.classList.toggle("one", shown === 1);
     $("rulesetStep").textContent = "1";
@@ -4458,7 +4677,7 @@
     $("houseDone").hidden = !houseConfirmed || collapsed;
     // Only the profession picker is left once the house is set (the house is the thin bar under the tabs).
     document.querySelector(".picker").hidden = collapsed;
-    $("pickerDivider").hidden = collapsed;
+    $("pickerDivider").hidden = collapsed || slim;
     // the header's "?" opens the tab's longer intro, where it has one
     (function () {
       var scope = crafting ? $("tab-" + activeTab) : $("sec-" + activeSection);
@@ -4819,6 +5038,7 @@
     $("siteSearch").addEventListener("blur", function () {
       setTimeout(function () { if (!$("siteSearch").value && document.activeElement !== $("siteSearch")) document.querySelector(".topbar").classList.remove("searching"); }, 150);
     });
+    searchFromAddress();
     $("meBtn").addEventListener("click", function (e) {
       e.stopPropagation();
       var open = $("meMenu").hidden;
@@ -4912,7 +5132,11 @@
     });
     $("cvbOnly").addEventListener("change", render);
     $("huntHave").addEventListener("change", render);
-    $("house").addEventListener("change", function () { houseConfirmed = true; markChosenHouse(); });
+    $("house").addEventListener("change", function () {
+      houseConfirmed = true;
+      if (slimOpened) { slimOpened = false; pickerOpen = false; }   // opened from Plan's one line: close it again once picked
+      markChosenHouse();
+    });
     $("confirmHouse").addEventListener("click", function () { houseConfirmed = true; pickerOpen = false; render(); });
     $("houseChange").addEventListener("click", function () {
       pickerOpen = true;
@@ -4929,6 +5153,7 @@
       setTimeout(function () { $("findItem1").focus({ preventScroll: true }); }, 350);
     }
     $("findHouseBtn").addEventListener("click", function () {   // "Change": straight to the house list (with "find it" under it)
+      if (document.querySelector(".picker.slim")) { pickerOpen = true; slimOpened = true; render(); }
       try { document.querySelector(".picker").scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) { /* ignore */ }
       try { $("house").focus({ preventScroll: true }); } catch (e) { $("house").focus(); }
       try { if ($("house").showPicker) $("house").showPicker(); } catch (e) { /* not allowed here: focus is enough */ }

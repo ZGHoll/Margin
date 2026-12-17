@@ -3020,6 +3020,22 @@ def _copper_text(c):
     return " ".join(parts) or "0c"
 
 
+def _coins_html(c):
+    """Like _copper_text, with Margin's coins: "5s 16c" as 5<coin> 16<coin>. The letter stays in the text (hidden behind
+    the coin) so copying and search engines still read "5s 16c"."""
+    return re.sub(r"(\d)([gsc])\b", lambda m: f'{m.group(1)}<i class="cn {m.group(2)}">{m.group(2)}</i>', _copper_text(c))
+
+
+def _date_text(ts):
+    """12/17/2026, 21:36 UTC (pages are written in UTC; a small script shows the reader's own time)."""
+    return datetime.fromtimestamp(ts, timezone.utc).strftime("%m/%d/%Y, %H:%M UTC")
+
+
+def _count_text(n):
+    """62,506 / 4.5: whole numbers with commas from 10 up."""
+    return f"{round(n):,}" if n >= 10 else f"{round(n, 1):g}"
+
+
 def build_item_pages(data, house_lists, all_recipes, profession_data, config, now=None):
     """One small static page per item with price history (title "<item> price in WoW Forever"): today's price at every
     house, the default house's 30-day chart and normal price, sold per day, what it crafts into, which dungeons drop it.
@@ -3041,6 +3057,9 @@ def build_item_pages(data, house_lists, all_recipes, profession_data, config, no
     default_key = f"{data.get('ruleset')}:{data.get('default_house')}"
     default_label = labels.get(default_key, "your auction house")
     sales = load_json(SITE_DIR / "sales.json", None) or {}
+    icon_file = load_json(SITE_DIR / "icons.json", None) or load_json(CACHE_DIR / "icons.json", None) or {}
+    icon_host = str(icon_file.get("host") or "")
+    icon_paths = (icon_file.get("icons") or {}) if icon_host.startswith("https://render.worldofwarcraft.com/") else {}
     sold_default = ((sales.get("houses") or {}).get(default_key)) or {}
     sold_hours = sales.get("hours") or []
     # what each item crafts into (default house prices, 25th percentile, 5% cut) and which profession
@@ -3079,6 +3098,9 @@ def build_item_pages(data, house_lists, all_recipes, profession_data, config, no
         for item_id, count in (d.get("drops") or {}).items():
             dungeon_drops.setdefault(str(item_id), []).append((count, d["name"]))
 
+    # the pages' one small script, shared (cached once instead of inside 6,000 pages); ?v= changes with it
+    (SITE_DIR / "item.js").write_text(ITEM_SCRIPT, encoding="utf-8")
+    script_v = hashlib.sha256(ITEM_SCRIPT.encode()).hexdigest()[:8]
     out_dir = SITE_DIR / "item"
     if out_dir.exists():
         for old in out_dir.glob("*.html"):
@@ -3139,13 +3161,16 @@ def build_item_pages(data, house_lists, all_recipes, profession_data, config, no
     for item_id, by_house, now_rows, slug in pages:
         name, quality = names[item_id][0], names[item_id][1]
         mine = by_house.get(default_key)
-        chart, normal, now_mine = "", None, None
+        chart, normal, now_mine, listed_mine = "", None, None, None
         if mine:
             start, ps, ls = mine
             days = [(start + i, p) for i, p in enumerate(ps) if start + i >= today - 29]
             past = sorted(p for d, p in days if p and today - 14 <= d < today) or sorted(p for d, p in days if p)
             normal = past[(len(past) - 1) // 2] if past else None
             now_mine = next((p for d, p in reversed(days) if p and d >= today - 1), None)
+            listed_by_day = {start + i: (ls[i] if i < len(ls) else None) for i in range(len(ps))}
+            if now_mine:
+                listed_mine = next((listed_by_day.get(d) for d, p in reversed(days) if p and d >= today - 1), None)
             vals = [p for _, p in days if p] + ([normal] if normal else [])
             if len(vals) >= 2:
                 lo, hi = min(vals), max(vals)
@@ -3157,19 +3182,24 @@ def build_item_pages(data, house_lists, all_recipes, profession_data, config, no
                 span = max(today - first, 6)
                 def X(d): return 10 + (d - (today - span)) * (580 / span)
                 def Y(p): return 150 - (p - lo) / (hi - lo) * 135
-                path, pen = [], False
+                path, pen, pts = [], False, []
                 for d, p in days:
                     if p:
                         path.append(("L" if pen else "M") + f"{X(d):.1f} {Y(p):.1f}")
                         pen = True
+                        lst = listed_by_day.get(d)
+                        pts.append([round(X(d), 1), round(Y(p), 1), datetime.fromtimestamp(d * 86400, timezone.utc).strftime("%m/%d/%Y"),
+                                    _copper_text(p), lst if isinstance(lst, int) else None])
                     else:
                         pen = False
-                chart = (f'<svg class="ichart" viewBox="0 0 600 160" role="img" aria-label="{H.escape(name)} market price at '
-                         f'{H.escape(default_label)}, last {span + 1} days">'
+                # hover or tap: the day, its price and how many were listed (the script below the page reads data-pts)
+                chart = (f'<div class="ichart-wrap"><svg class="ichart" viewBox="0 0 600 160" role="img" aria-label="{H.escape(name)} market price at '
+                         f'{H.escape(default_label)}, last {span + 1} days" data-pts="{H.escape(json.dumps(pts, separators=(",", ":")))}">'
                          + (f'<line x1="10" x2="590" y1="{Y(normal):.1f}" y2="{Y(normal):.1f}" class="n"/>' if normal else "")
-                         + f'<path d="{"".join(path)}" class="p"/></svg>'
-                         f'<p class="hint">Last {span + 1} days at {H.escape(default_label)}: from {_copper_text(min(v for v in vals))} '
-                         f'to {_copper_text(max(v for v in vals))}. Dashed line: normal price.</p>')
+                         + f'<path d="{"".join(path)}" class="p"/><line class="hl" x1="0" x2="0" y1="0" y2="160" visibility="hidden"/>'
+                         + '<circle class="hd" r="4.5" visibility="hidden"/></svg><div class="itip" hidden></div></div>'
+                         f'<p class="hint">Last {span + 1} days at {H.escape(default_label)}: from {_coins_html(min(v for v in vals))} '
+                         f'to {_coins_html(max(v for v in vals))}. Dashed line: normal price. Hover or tap for a day.</p>')
         sold = None
         series = sold_default.get(item_id)
         if series and sold_hours:
@@ -3183,13 +3213,13 @@ def build_item_pages(data, house_lists, all_recipes, profession_data, config, no
                 + (f", normally {_copper_text(normal)}" if normal else "")
                 + ". Today's price at every auction house, 30-day price history and what it crafts into, updated hourly.")
         rows = "".join(f'<tr><td>{H.escape(labels.get(k, k))}{" <b>(cheapest)</b>" if i == 0 and len(now_rows) > 1 else ""}</td>'
-                       f'<td class="num">{_copper_text(p)}</td><td class="num">{l or "-"}</td></tr>'
+                       f'<td class="num">{_coins_html(p)}</td><td class="num">{_count_text(l) if l else "-"}</td></tr>'
                        for i, (p, l, k) in enumerate(now_rows[:12]))
         # markets where today's only listings were far above every other market: shown, but marked as left out
         out = sorted((v[0], v[1], k) for k, by in INFLATED_INFO.items() for iid, v in by.items() if str(iid) == str(item_id))
         if out:
             rows += "".join(f'<tr class="out"><td>{H.escape(labels.get(k, k))} <span>left out</span></td>'
-                            f'<td class="num"><s>{_copper_text(p)}</s></td><td class="num">{l}</td></tr>' for p, l, k in out[:6])
+                            f'<td class="num"><s>{_coins_html(p)}</s></td><td class="num">{_count_text(l) if l else "-"}</td></tr>' for p, l, k in out[:6])
             rows += ('<tr class="out-note"><td colspan="3">Left out: listed far above every other market, so Margin '
                      "doesn't use it for prices or sales counts.</td></tr>")
         crafts = sorted(crafts_into.get(item_id, []), key=lambda c: -(c[3] if c[3] is not None else -1e12))[:8]
@@ -3222,17 +3252,41 @@ def build_item_pages(data, house_lists, all_recipes, profession_data, config, no
         def per_clear(c):
             return f"{round(c):,}" if c >= 10 else (f"{c:.1f}" if c >= 1 else f"{c:.2f}")
         drop_html = "".join(f'<li>{H.escape(dname)} <span>· about {per_clear(cnt)} a full clear</span></li>' for cnt, dname in drops)
-        stats = (f'<div class="stat"><div class="stat-l">{H.escape(default_label)} now</div><div class="stat-v">{_copper_text(now_mine) if now_mine else "not listed"}</div></div>'
-                 + (f'<div class="stat"><div class="stat-l">Normal</div><div class="stat-v">{_copper_text(normal)}</div></div>' if normal else "")
-                 + (f'<div class="stat"><div class="stat-l">Sold a day</div><div class="stat-v">~{round(sold) if sold >= 10 else round(sold, 1)}</div></div>' if sold else ""))
+        # The top (12/17/2026): the price, big, against its normal price; then the cheapest market, how many are listed
+        # and sold a day. The price is the market price (the cheapest 20% of what's listed), as everywhere on Margin.
+        big = now_mine or cheapest[0]
+        if now_mine and normal:
+            pct = (now_mine - normal) / normal * 100
+            vs = ("right at its normal price of " if abs(pct) < 1 else
+                  f'<b>{round(abs(pct))}% {"above" if pct > 0 else "below"}</b> its normal price of ') + _coins_html(normal)
+        else:
+            vs = ""
+        where = (f"Market price at {H.escape(default_label)}" if now_mine else
+                 f"Not listed at {H.escape(default_label)} today. Cheapest at {H.escape(labels.get(cheapest[2], cheapest[2]))}.")
+        total = sum(l for _p, l, _k in now_rows if isinstance(l, int))
+        facts = []
+        if now_mine and len(now_rows) > 1:
+            facts.append(f'<div><small>Cheapest market today</small><b>{_coins_html(cheapest[0])}</b><em>{H.escape(labels.get(cheapest[2], cheapest[2]))}</em></div>')
+        if listed_mine:
+            facts.append(f'<div><small>Listed here</small><b>{_count_text(listed_mine)}</b>'
+                         + (f'<em>across all {len(now_rows)} markets: {_count_text(total)}</em>' if len(now_rows) > 1 else "") + '</div>')
+        elif total:
+            facts.append(f'<div><small>Listed</small><b>{_count_text(total)}</b><em>across {len(now_rows)} market{"s" if len(now_rows) != 1 else ""}</em></div>')
+        if sold:
+            facts.append(f'<div><small>Sold a day</small><b>about {_count_text(sold)}</b><em>at {H.escape(default_label)}</em></div>')
+        ipath = icon_paths.get(str(item_id))
+        icon = (f'<span class="ii q{max(0, min(5, int(quality or 1)))}b iicon"><img src="{H.escape(icon_host + ipath)}" alt="" width="56" height="56"></span>'
+                if ipath else "")
+        stats = (f'<div class="inow"><div class="ibig">{_coins_html(big)}</div>' + (f'<div class="ivs">{vs}</div>' if vs else "")
+                 + f'<div class="iat">{where}</div></div>' + (f'<div class="ifacts">{"".join(facts)}</div>' if facts else ""))
         page = ITEM_PAGE.format(
             name=H.escape(name), name_json=json.dumps(name)[1:-1].replace("<", "\\u003c"), home=site_url, q=max(0, min(5, int(quality or 1))), desc=H.escape(desc), url=f"{site_url}/item/{slug}",
-            id=item_id, stats=stats, chart=chart, rows=rows,
+            id=item_id, stats=stats, chart=chart, rows=rows, icon=icon, ts=now, script=script_v,
             crafts=(f'<h2 class="group-h">Made from</h2><ul class="ilist">{made_html}</ul>' if made_html else "")
             + (f'<h2 class="group-h">Used to craft</h2><ul class="ilist">{craft_html}</ul>' if craft_html else ""),
             related=(f'<h2 class="group-h">Related items</h2><p class="irel">{rel_html}</p>' if rel_html else ""),
             drops=(f'<h2 class="group-h">Dungeons that drop it</h2><ul class="ilist">{drop_html}</ul>' if drop_html else ""),
-            updated=datetime.fromtimestamp(now, timezone.utc).strftime("%d %b %Y, %H:%M UTC"))
+            updated=_date_text(now))
         (out_dir / f"{slug}.html").write_text(page, encoding="utf-8")
         urls.append(f"{site_url}/item/{slug}")
         written += 1
@@ -3251,8 +3305,8 @@ def build_item_pages(data, house_lists, all_recipes, profession_data, config, no
         page = ITEM_PAGE.format(
             name=H.escape(nm), name_json=json.dumps(nm)[1:-1].replace("<", "\\u003c"), home=site_url, q=max(0, min(5, int(q))),
             desc=H.escape(f"{nm} isn't listed at any WoW Forever market right now. Margin shows its price again once it is."),
-            url=f"{site_url}/item/{slug}", id=iid, stats=note, chart="", rows="", crafts="", related="", drops="",
-            updated=datetime.fromtimestamp(now, timezone.utc).strftime("%d %b %Y, %H:%M UTC"))
+            url=f"{site_url}/item/{slug}", id=iid, stats=f'<div class="stats">{note}</div>', chart="", rows="", crafts="",
+            related="", drops="", icon="", ts=now, script=script_v, updated=_date_text(now))
         page = page.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex">', 1)
         (out_dir / f"{slug}.html").write_text(page, encoding="utf-8")
         slug_of[iid] = slug
@@ -3276,6 +3330,27 @@ def build_item_pages(data, house_lists, all_recipes, profession_data, config, no
     (SITE_DIR / "sitemap.xml").write_text("\n".join(sitemap), encoding="utf-8")
     print(f"Item pages: {written} written to site/item/, listed in sitemap.xml.")
 
+
+# Item pages' one script: the "updated" time in the reader's own time, and the chart's hover/tap label.
+ITEM_SCRIPT = r"""(function(){
+var t=document.querySelector("time[data-ts]");
+if(t){var d=new Date(+t.getAttribute("data-ts")*1000),h=d.getHours(),m=d.getMinutes(),p=function(n){return(n<10?"0":"")+n};
+t.textContent=p(d.getMonth()+1)+"/"+p(d.getDate())+"/"+d.getFullYear()+" at "+((h+11)%12+1)+":"+p(m)+" "+(h<12?"AM":"PM");}
+var svg=document.querySelector(".ichart[data-pts]");if(!svg)return;
+var pts;try{pts=JSON.parse(svg.getAttribute("data-pts"))}catch(e){return}if(!pts||!pts.length)return;
+var tip=svg.parentNode.querySelector(".itip"),hl=svg.querySelector(".hl"),hd=svg.querySelector(".hd");
+function coins(x){return x.replace(/(\d)([gsc])\b/g,'$1<i class="cn $2">$2</i>')}
+function show(ev){var r=svg.getBoundingClientRect();if(!r.width)return;var x=(ev.clientX-r.left)/r.width*600,b=pts[0];
+pts.forEach(function(q){if(Math.abs(q[0]-x)<Math.abs(b[0]-x))b=q});
+hl.setAttribute("x1",b[0]);hl.setAttribute("x2",b[0]);hl.setAttribute("visibility","visible");
+hd.setAttribute("cx",b[0]);hd.setAttribute("cy",b[1]);hd.setAttribute("visibility","visible");
+tip.innerHTML="<b>"+b[2]+"</b>"+coins(b[3])+(b[4]!=null?" \u00b7 "+b[4].toLocaleString("en-US")+" listed":"");
+var px=b[0]/600*r.width;tip.style.left=Math.max(70,Math.min(r.width-70,px))+"px";tip.hidden=false}
+function hide(){tip.hidden=true;hl.setAttribute("visibility","hidden");hd.setAttribute("visibility","hidden")}
+svg.addEventListener("pointermove",show);svg.addEventListener("pointerdown",show);
+svg.addEventListener("pointerleave",function(e){if(e.pointerType==="mouse")hide()});
+document.addEventListener("pointerdown",function(e){if(!svg.contains(e.target))hide()});
+})();"""
 
 ITEM_PAGE = """<!doctype html>
 <html lang="en">
@@ -3301,17 +3376,36 @@ ITEM_PAGE = """<!doctype html>
 .itable .out td,.itable .out s{{color:var(--faint)}}.itable .out span{{font-size:.8rem}}.itable .out-note td{{color:var(--faint);font-size:.82rem;border-bottom:0}}
 .ilist{{padding-left:18px;line-height:1.8}}.ilist span{{color:var(--muted)}}
 .ipage a[class^=q]{{text-decoration:none;border-bottom:1px dotted currentColor}}.irel{{line-height:2}}
-.crumbs{{font-size:.85rem;color:var(--muted);margin:0 0 10px}}.crumbs a{{color:var(--muted)}}
+.crumbs{{font-size:.85rem;color:var(--muted);margin:0 0 12px}}.crumbs a{{color:var(--body2);padding:0;margin:0;display:inline}}
+.ihead{{display:flex;align-items:center;gap:16px}}.ihead h1{{margin:0}}.ihead .sub{{margin:4px 0 0}}
+.iicon{{width:56px;height:56px;border-radius:8px}}
+.inow{{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 28px;margin:24px 0 6px}}
+.ibig{{font:800 3rem/1 var(--sans);font-variant-numeric:tabular-nums;letter-spacing:-.01em;color:var(--text)}}
+.ibig .cn{{width:.42em;height:.42em;vertical-align:.52em;margin:0 .1em 0 .04em}}
+.ivs{{color:var(--muted);font-size:.98rem}}.ivs b{{color:var(--gold-hi)}}
+.iat{{flex-basis:100%;color:var(--muted);font-size:.9rem}}
+.ifacts{{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:20px 0 10px}}
+.ifacts div{{padding:12px 18px 12px 0}}.ifacts div+div{{padding-left:18px;border-left:1px solid var(--line)}}
+.ifacts small{{display:block;color:var(--muted);font-size:.8rem}}.ifacts b{{font-size:1.08rem;font-variant-numeric:tabular-nums}}
+.ifacts em{{display:block;font-style:normal;color:var(--muted);font-size:.85rem}}
+.ichart-wrap{{position:relative}}.ichart .hl{{stroke:var(--line2)}}.ichart .hd{{fill:var(--gold-hi)}}
+.itip{{position:absolute;top:8px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:6px 10px;font-size:.82rem;white-space:nowrap;pointer-events:none}}
+.itip[hidden]{{display:none}}.itip b{{display:block}}
+.isearch{{flex:1;min-width:0;display:flex;max-width:520px;margin-left:auto}}.isearch input{{flex:1;min-width:0;font:inherit;font-size:.9rem;color:var(--text);background:var(--panel);border:1px solid var(--line2);border-radius:999px;padding:8px 16px}}
+.isearch input:focus{{outline:2px solid var(--gold);outline-offset:1px}}
+.topbar .wrap{{display:flex;flex-wrap:nowrap;align-items:center;gap:16px}}.topbar .brand{{flex:none}}
+@media (max-width:640px){{.ibig{{font-size:2.5rem}}.iicon{{width:46px;height:46px}}.ihead h1{{font-size:1.6rem}}.ifacts{{grid-template-columns:1fr 1fr}}
+.ifacts div{{padding-right:10px}}.ifacts div:nth-child(odd){{padding-left:0;border-left:0}}.ifacts div:nth-child(3){{grid-column:1/-1;border-top:1px solid var(--line)}}
+.brand small{{display:none}}}}
 .cta{{display:inline-block;margin-top:22px;padding:11px 22px;border-radius:999px;background:linear-gradient(180deg,var(--gold-hi),var(--gold));color:var(--on-gold);font-weight:700;text-decoration:none}}
 </style>
 </head>
 <body>
-<header class="topbar"><div class="wrap"><a class="brand" href="../"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="mtgold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e2a4"/><stop offset="0.55" stop-color="#d9b25e"/><stop offset="1" stop-color="#b8893a"/></linearGradient></defs><g fill="none" stroke="url(#mtgold)" stroke-linecap="round" stroke-linejoin="round"><circle cx="26" cy="38" r="21" stroke-width="4.4"/><circle cx="26" cy="38" r="11.5" stroke-width="4.4"/><path d="M32.4 31.6 L50.7 13.3" stroke-width="3.6"/><path d="M43.3 20.7 L50.7 20.3 M43.3 20.7 L43.7 13.3 M46.9 17.1 L54.3 16.8 M46.9 17.1 L47.2 9.7" stroke-width="2.6"/></g><circle cx="26" cy="38" r="5" fill="url(#mtgold)"/><path d="M26 38 L36.6 34.5 L29.5 27.4 Z" fill="url(#mtgold)"/></svg><span><b>MARGIN</b><small>Gold-making tools for WoW Forever</small></span></a></div></header>
+<header class="topbar"><div class="wrap"><a class="brand" href="../"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="mtgold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e2a4"/><stop offset="0.55" stop-color="#d9b25e"/><stop offset="1" stop-color="#b8893a"/></linearGradient></defs><g fill="none" stroke="url(#mtgold)" stroke-linecap="round" stroke-linejoin="round"><circle cx="26" cy="38" r="21" stroke-width="4.4"/><circle cx="26" cy="38" r="11.5" stroke-width="4.4"/><path d="M32.4 31.6 L50.7 13.3" stroke-width="3.6"/><path d="M43.3 20.7 L50.7 20.3 M43.3 20.7 L43.7 13.3 M46.9 17.1 L54.3 16.8 M46.9 17.1 L47.2 9.7" stroke-width="2.6"/></g><circle cx="26" cy="38" r="5" fill="url(#mtgold)"/><path d="M26 38 L36.6 34.5 L29.5 27.4 Z" fill="url(#mtgold)"/></svg><span><b>MARGIN</b><small>Gold-making tools for WoW Forever</small></span></a><form class="isearch" action="../" method="get" role="search"><input name="find" type="search" placeholder="Search items, recipes, routes…" aria-label="Search Margin"></form></div></header>
 <main class="ipage">
 <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Margin</a> › <a href="../#s=prices">Prices</a> › {name}</nav>
-<h1 class="q{q}">{name}</h1>
-<p class="sub">Price in WoW Forever · updated {updated}</p>
-<div class="stats">{stats}</div>
+<div class="ihead">{icon}<div><h1 class="q{q}">{name}</h1><p class="sub">Price in WoW Forever, updated <time data-ts="{ts}">{updated}</time></p></div></div>
+{stats}
 {chart}
 <h2 class="group-h">Every auction house today</h2>
 <table class="itable"><thead><tr><th>Auction house</th><th class="num">Price</th><th class="num">Listed</th></tr></thead><tbody>{rows}</tbody></table>
@@ -3322,6 +3416,7 @@ ITEM_PAGE = """<!doctype html>
 <a class="cta" href="../#s=prices&amp;i={id}">Open in Margin for the full chart</a>
 <p class="hint" style="margin-top:28px">Margin: free gold-making tools for WoW Forever. Crafting profits, flips, farm routes and price history for every auction house. <a href="../">margintools.app</a></p>
 </main>
+<script src="../item.js?v={script}" defer></script>
 <!-- Cloudflare Web Analytics: page views only, no cookies -->
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{{"token": "d7aa9e2cabc744f288494bd0410a7e96"}}'></script>
 </body>

@@ -424,7 +424,7 @@
   .hm-zone b { display: block; color: var(--text); font-size: 0.95rem; }
   .hm-zone .kind { font-size: 0.78rem; color: var(--muted); margin: 2px 0 8px; }
   .hm-label { font-size: 0.72rem; color: var(--muted); margin: 6px 0 3px; }
-  .hm-new { font-size: 0.68rem; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: #8fd6ff; border: 1px solid rgba(143, 214, 255, 0.4); border-radius: 10px; padding: 1px 7px; margin-left: 6px; vertical-align: 2px; }
+  .hm-new { font-size: 0.75rem; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: #8fd6ff; border: 1px solid rgba(143, 214, 255, 0.4); border-radius: 10px; padding: 1px 7px; margin-left: 6px; vertical-align: 2px; }
   .hm-bar { height: 6px; border-radius: 4px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
   .hm-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold-lo), var(--gold-hi)); }
   .hm-count { font-size: 0.75rem; color: var(--muted); margin-top: 5px; }
@@ -1176,3 +1176,90 @@ body[data-page="plan"] .hero .hero-q { display: none; }
   .rc-aura, .rc-dots { opacity: 1; }
   .rc-liq { transform: none; } .rc-thx-text { opacity: 1; } .rc-spark path { opacity: 1; transform: none; }
 }
+
+/* Gathering on phones (12/17/2026): one type at a time, picked with chips, and each row on two lines (name and price,
+   then what to do with it) instead of three squeezed columns. */
+.gchips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 10px; margin: 4px 0 4px; scroll-margin-top: 70px; }
+.gchips::-webkit-scrollbar { display: none; }
+.gchip { flex: none; min-height: 38px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line2); background: transparent;
+  font: 600 0.78rem var(--serif); letter-spacing: 0.06em; color: var(--muted); cursor: pointer; }
+.gchip:hover, .gchip:focus-visible { color: var(--gold-hi); border-color: var(--gold); outline: none; }
+.gchip.on { color: var(--on-gold); background: linear-gradient(180deg, var(--gold-hi), var(--gold)); border-color: var(--gold); }
+:root[data-theme="light"] .gchip.on { background: var(--gold); }
+@media (max-width: 640px) {
+  .gtab table { min-width: 0; width: 100%; }
+  .gtab thead { display: none; }
+  .gtab tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--rowline); }
+  .gtab tbody td { padding: 0; border: 0; }
+  .gtab tbody td.hide-sm { display: none; }
+  .gtab tbody td:nth-child(2) { align-self: center; font-weight: 700; white-space: nowrap; }
+  .gtab tbody td:nth-child(5) { grid-column: 1 / -1; padding: 4px 0 0 39px; }
+  .gtab .rtier { display: none; }
+  .gtab .bestuse > div { display: inline; font-weight: 600; color: var(--body2); }
+  .gtab .bestuse small { display: block; }
+}
+
+/* Plan's first screen (12/17/2026): today's best craft at your market, big, with the best flips beside it. The profit
+   is the one loud thing; everything around it stays quiet. */
+.bc { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 48px; max-width: 1084px; margin: 18px auto 6px;
+  padding: 10px 0 8px; text-align: left; }
+.bc[hidden] { display: none; }
+.bc.solo { grid-template-columns: minmax(0, 720px); }
+.bc-kick { margin: 0 0 12px; color: var(--muted); font-size: 0.95rem; }
+.bc-kick b { color: var(--body2); font-weight: 600; }
+.bc-name { gap: 16px; }
+.bc-name .ii { width: 58px; height: 58px; border-radius: 8px; }
+.bc-h { margin: 0; font: 700 2.4rem/1.12 var(--serif); letter-spacing: 0.04em; }
+.bc-h a { color: var(--gold-hi); text-decoration: none; }
+.bc-h a:hover, .bc-h a:focus-visible { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; outline: none; }
+.bc-profit { position: relative; display: inline-block; margin: 20px 0 2px; font: 800 4rem/1 var(--sans); letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums; color: var(--pos); }
+.bc-profit .cn { width: 0.36em; height: 0.36em; vertical-align: 0.52em; margin: 0 0.12em 0 0.04em; }
+.bc-cap { margin: 6px 0 20px; color: var(--muted); font-size: 0.95rem; }
+.bc-ledger { display: flex; max-width: 560px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.bc-ledger > div { flex: 1; min-width: 0; padding: 12px 0; }
+.bc-ledger > div + div { padding-left: 18px; border-left: 1px solid var(--line); }
+.bc-ledger small { display: block; color: var(--muted); font-size: 0.8rem; }
+.bc-ledger b { font-size: 1.12rem; font-variant-numeric: tabular-nums; color: var(--text); }
+.bc-acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.bc-go, .bc-plan { min-height: 42px; padding: 0 22px; border-radius: 999px; font: 700 0.86rem var(--serif); letter-spacing: 0.06em; cursor: pointer; }
+.bc-go { color: var(--on-gold); border: 1px solid var(--gold); background: linear-gradient(180deg, var(--gold-hi), var(--gold));
+  box-shadow: 0 0 22px rgba(var(--gold-rgb), 0.38); }
+.bc-go:hover, .bc-go:focus-visible { box-shadow: 0 0 30px rgba(var(--gold-rgb), 0.55); outline: none; }
+.bc-plan { color: var(--gold-hi); background: transparent; border: 1px solid var(--line2); }
+.bc-plan:hover, .bc-plan:focus-visible { border-color: var(--gold); outline: none; }
+:root[data-theme="light"] .bc-go { background: var(--gold); }
+.bc-side { border-left: 1px solid var(--line); padding-left: 32px; }
+.bc-sh { margin: 4px 0 6px; font: 700 0.95rem var(--serif); letter-spacing: 0.08em; color: var(--gold); }
+.bc-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.bc-row .nm { flex: 1; min-width: 0; }
+.bc-row:hover .bc-t, .bc-row:focus-visible .bc-t { color: var(--gold-hi); }
+.bc-row:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.bc-t { font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bc-k { font-size: 0.82rem; color: var(--muted); }
+.bc-v { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bc-more { display: inline-block; margin-top: 14px; color: var(--gold-hi); font-weight: 600; font-size: 0.9rem; text-decoration: none; }
+.bc-more:hover, .bc-more:focus-visible { text-decoration: underline; outline: none; }
+/* the house question as one line on Plan until it's answered */
+.picker.slim { padding: 0; border: 0; background: none; box-shadow: none; margin-top: 10px; }
+.picker.slim .notice.house-line { max-width: 1084px; margin: 0 auto; padding: 10px 0; border: 0; border-bottom: 1px solid var(--line);
+  border-radius: 0; background: none; color: var(--body2); }
+.picker.slim .notice.house-line b { color: var(--text); }
+@media (max-width: 760px) {
+  .bc { grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 10px; }
+  .bc-h { font-size: 1.65rem; }
+  .bc-name .ii { width: 46px; height: 46px; }
+  .bc-profit { font-size: 3.1rem; margin-top: 16px; }
+  .bc-ledger b { font-size: 1rem; }
+  .bc-ledger > div + div { padding-left: 12px; }
+  .bc-acts { flex-direction: column; }
+  .bc-go, .bc-plan { width: 100%; min-height: 46px; }
+  .bc-side { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 14px; }
+  .picker.slim .notice.house-line { padding: 10px 0; }
+}
+
+/* the first-visit arrow (Plan): drawn over the page, never in the way */
+.bc-fly { position: fixed; inset: 0; z-index: 80; pointer-events: none; }
+.bc-arrow { position: absolute; left: 0; top: 0; width: 64px; height: 20px; margin: -10px 0 0 -60px; transform-origin: 60px 10px; opacity: 0; overflow: visible; }
+.bc-ring { position: absolute; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--gold-hi); opacity: 0; transform: translate(-50%, -50%); }
+.bc-ring.r2 { width: 52px; height: 52px; border-color: var(--gold); }

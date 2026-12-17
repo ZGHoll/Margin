@@ -34,6 +34,18 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Look
 
+- **Plan opens on today's best craft** (12/17/2026): for visitors Plan doesn't know yet (no professions set), the
+  first screen is the best craft at their market (profit per craft after the house's own cut, 15% at Blackwater;
+  materials, sells for, listed now) with the best flips beside it, and "Is that yours?" as one line above it. People
+  with professions set get their ranked list, as before. The flip total is the same number as Plan's Flips line.
+- **One signature moment, once** (12/17/2026): on the first visit the logo's arrow flies into that profit while it
+  counts up. Once per device, never with reduced motion, gone if you scroll. Nothing else on the site animates on load.
+- **Item pages lead with the price** (12/17/2026): big, against its normal price, then cheapest market, listed (here
+  and in all), sold a day. Coins, commas, MM/DD/YYYY in the reader's own time, a search box (to `/?find=`), and a
+  hover/tap label on the chart. The price is the market price (cheapest 20%), worded as such, never "lowest listing".
+- **Gathering on phones: one type at a time** (12/17/2026): chips pick the type, rows on two lines. A search or a
+  type picked in Show lists as before; desktop is unchanged.
+
 - **Navy and gold, never Blizzard style; Graphite stays grey; one look in every window** (12/08/2026). Guarded by
   `tests/addon/test_looks.lua`.
 - **Solid gold pill buttons, 20 high, everywhere** (12/08/2026). Earlier hairline buttons read as "comic-y"; the
