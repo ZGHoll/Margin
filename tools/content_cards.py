@@ -18,7 +18,9 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W, H = 1080, 1920
-LEFT, RIGHT = 90, 900          # TikTok's buttons run down the right edge
+# Safe area (17 Dec): a tall phone crops about 95 px off each side of a 9:16 video, and TikTok's buttons cover
+# about x 875-970, so content stays between 130 and 870.
+LEFT, RIGHT = 130, 870
 TOP, BOTTOM = 230, 1480        # and its caption across the bottom
 NAVY, BAND, LINE = (14, 21, 35), (23, 33, 58), (43, 58, 92)
 GOLD, GOLD_HI, TEXT, GREY, GREEN = (224, 184, 102), (247, 224, 160), (240, 237, 228), (160, 168, 192), (112, 226, 126)
