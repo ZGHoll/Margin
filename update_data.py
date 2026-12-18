@@ -1566,6 +1566,18 @@ SALES_METHOD = 4   # 4: stacks reposted cheaper aren't sales either (12/10/2026)
 SALES_TZ = "America/Los_Angeles"   # days run midnight to midnight Pacific (US server time)
 
 
+def publish_sales(hist):
+    """site/sales.json (everything: the next run and the item pages read it) and site/sales/<ruleset>-<house>.json,
+    one market each, which is what a visitor's page downloads (12/18/2026: about 30 KB instead of 300)."""
+    save_json(SITE_DIR / "sales.json", hist)
+    folder = SITE_DIR / "sales"
+    folder.mkdir(parents=True, exist_ok=True)
+    head = {k: v for k, v in hist.items() if k != "houses"}
+    for key, rows in (hist.get("houses") or {}).items():
+        if rows and re.fullmatch(r"\d{1,3}:\d{1,6}", str(key)):
+            save_json(folder / (str(key).replace(":", "-") + ".json"), dict(head, houses={key: rows}))
+
+
 def sales_day(ts):
     try:
         from zoneinfo import ZoneInfo
@@ -1735,7 +1747,7 @@ def track_sales(listings, item_ids, config, updated, now=None):
     hist["method"] = SALES_METHOD if trial is None else 3
     hours = (now - state.get("at", 0)) / 3600
     if hours < 0.5 and state.get("prev"):   # hand-started run right after an hourly one: compare with the older run later
-        save_json(SITE_DIR / "sales.json", hist)
+        publish_sales(hist)
         return
     usable = hours <= 3 and bool(state.get("prev"))   # after a long gap, start comparing afresh
 
@@ -1784,7 +1796,7 @@ def track_sales(listings, item_ids, config, updated, now=None):
     hist["timezone"] = SALES_TZ
     save_json(SALES_STATE, {"at": now, "prev": cur})
     save_json(SALES_FILE, hist)
-    save_json(SITE_DIR / "sales.json", hist)
+    publish_sales(hist)
     tracked = sum(len(h) for h in hist["houses"].values())
     print(f"Sales: {len(hist['days'])} days recorded; {tracked} item/house pairs have sold something"
           + ("" if usable else " (this run starts a new comparison)") + ".")

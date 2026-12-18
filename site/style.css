@@ -937,7 +937,9 @@ footer .foot-links .navbtn { margin: 0 4px; }
 .tabs[hidden] { display: none; }
 #sec-crafting .toolbar { margin-top: 18px; }
 /* Plan: one column for your plan, a side column for Margin Tools (below it on phones) */
-body[data-page="plan"] .hero h1, body[data-page="plan"] #heroText, body[data-page="plan"] #inGame { display: none; }
+body[data-page="plan"] #heroText, body[data-page="plan"] #inGame { display: none; }
+/* Plan's heading stays for screen readers and search engines, out of sight (12/18/2026: it was display: none) */
+body[data-page="plan"] .hero h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 body[data-page="plan"] .hero { padding-top: 6px; }
 .plan-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; align-items: start; margin-top: 8px; }
 @media (max-width: 900px) { .plan-grid { grid-template-columns: 1fr; gap: 18px; } }
