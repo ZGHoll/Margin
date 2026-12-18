@@ -202,7 +202,10 @@
 
 
   // ---- the remembered file (Chrome and Edge keep a handle to it in this browser)
-  var canRemember = typeof window.showOpenFilePicker === "function" && typeof indexedDB !== "undefined";
+  // A phone or tablet (touch only, no mouse) has no WoW folder: no file sync there, and Upload says so (12/18/2026).
+  var phone = false;
+  try { phone = !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches); } catch (e) { /* older browsers */ }
+  var canRemember = !phone && typeof window.showOpenFilePicker === "function" && typeof indexedDB !== "undefined";
   function store(mode, fn) {
     return new Promise(function (resolve, reject) {
       var req = indexedDB.open("margin-upload", 1);
@@ -367,7 +370,7 @@
   function forget() { try { localStorage.removeItem(STATE); } catch (e) { /* ignore */ } setStatus("off"); }
 
   M.codeToFile = codeToFile; M.rememberHouse = rememberHouse; M.fileSync = fileSync; M.SYNC = SYNC;
-  M.trimFile = trimFile; M.canRemember = canRemember; M.store = store; M.getHandle = getHandle;
+  M.trimFile = trimFile; M.canRemember = canRemember; M.phone = phone; M.store = store; M.getHandle = getHandle;
   M.check = check; M.markSent = markSent; M.forget = forget;
   M.onStatus = function (fn) { listeners.push(fn); fn(status); };
   M.status = function () { return status; };

@@ -137,7 +137,7 @@
       if (c.sales) bits.push(c.sales === 1 ? "1 auction sale" : c.sales + " auction sales");
       hint = bits.length ? "This code has " + bits.join(", ") + "." : "";
     } else if (cur) hint = "";
-    else hint = "Paste a code, drop your file, or choose it.";
+    else hint = S.phone ? "Paste your code." : "Paste a code, drop your file, or choose it.";
     $("hint").textContent = hint;
   }
 
@@ -163,6 +163,13 @@
     });
   }
   var canRemember = S.canRemember, store = S.store;
+  if (S.phone) {   // no WoW folder on a phone: codes only
+    $("phoneCard").hidden = false;
+    $("lead").textContent = "Paste your Margin Tools code. Margin sets your auction house, professions and class automatically, and what you send keeps routes, prices and skill levels accurate for every WoW Forever player.";
+    $("code").placeholder = "Paste your code here (from /margin upload)";
+    $("chooseWrap").hidden = true;
+    $("pasteDot").hidden = true;
+  }
   var remembered = null;
   function showAgain(h) {
     remembered = h;
