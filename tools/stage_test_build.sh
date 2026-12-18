@@ -27,6 +27,7 @@ echo "== Testing it"
 rm -rf /tmp/tbtest && mkdir -p /tmp/tbtest/addon
 cp -r tests /tmp/tbtest/
 cp -r /tmp/tb/MarginScanner /tmp/tbtest/addon/
+cp -r addon/MarginCultivate /tmp/tbtest/addon/ 2>/dev/null || true   # (Cultivate's test loads it too)
 sh /tmp/tbtest/tests/addon/run.sh
 
 echo "== Staging it"
