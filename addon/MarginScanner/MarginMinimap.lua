@@ -32,12 +32,15 @@ local function buildMenu()
   f:SetFrameStrata("FULLSCREEN_DIALOG")
   f:SetClampedToScreen(true)
   f:EnableMouse(true)
-  if f.SetBackdrop then
-    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    f:SetBackdropColor(UI.rgb("navy", 0.97))
-    f:SetBackdropBorderColor(UI.rgb("line", 1))
-  end
-  if UI.round then UI.round(f, 6) end
+  -- the same fill, edge and 6 px corners as Margin's other windows
+  local edge = f:CreateTexture(nil, "BACKGROUND")
+  edge:SetAllPoints()
+  edge:SetColorTexture(UI.rgb("line", 1))
+  local bg = f:CreateTexture(nil, "BORDER")
+  bg:SetPoint("TOPLEFT", 1, -1)
+  bg:SetPoint("BOTTOMRIGHT", -1, 1)
+  bg:SetColorTexture(UI.rgb("navy", 0.97))
+  if UI.roundTexture and UI.roundTexture(edge, 6, UI.rgb("line", 1)) then UI.roundTexture(bg, 6, UI.rgb("navy", 0.97)) end
   f.items = {}
   local y = -5
   for _, m in ipairs(MM.MENU) do
@@ -46,7 +49,7 @@ local function buildMenu()
       b:SetHeight(IH)
       b:SetPoint("TOPLEFT", 5, y)
       b:SetPoint("TOPRIGHT", -5, y)
-      b.hot = b:CreateTexture(nil, "BACKGROUND")
+      b.hot = b:CreateTexture(nil, "ARTWORK")
       b.hot:SetAllPoints()
       b.hot:SetColorTexture(UI.rgb("btnOn", 1))
       b.hot:Hide()

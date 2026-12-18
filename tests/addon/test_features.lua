@@ -58,6 +58,31 @@ local tip = { GetItem = function() return "Copper Ore", "|cffffffff|Hitem:2770::
 MarginAuction.tooltipLine(tip, true)
 check("tooltip prices stay with the auction house panel off", tostring(tipLines[1]):find("usually", 1, true), tipLines[1])
 
+-- The ledger keeps following your gold while it's off, so switching it back on books nothing for the time between
+MONEY = 1000000
+MarginLedger.onMoney()
+MarginSettings.setFeature("ledger", false)
+MONEY = 6000000   -- five hundred gold earned while it was off
+fireAll("PLAYER_MONEY")
+MarginSettings.setFeature("ledger", true)
+MONEY = 6010000   -- then one gold
+fireAll("PLAYER_MONEY")
+local tot = MarginLedger.totals(1)
+check("ledger: only what came in while it was on", tot.total == 10000, tot.total)
+
+-- Disenchanting off: its key is never left armed
+local deb = MarginToolsDEButton
+MarginSettings.setFeature("de", false)
+check("de off: the key's button does nothing", deb == nil or (rawget(deb, "_attr") or {}).type == nil, deb and (rawget(deb, "_attr") or {}).type)
+MarginDEQueue.arm()
+check("de off: arming is refused", deb == nil or (rawget(deb, "_attr") or {}).type == nil)
+MarginSettings.setFeature("de", true)
+
+-- Auction house off in the middle of a visit: closing the auction house still tidies up
+MarginSettings.setFeature("ah", false)
+check("closing the auction house with the part off raises nothing", pcall(fireAll, "AUCTION_HOUSE_CLOSED"))
+MarginSettings.setFeature("ah", true)
+
 -- Turning a part back on offers a reload (some parts set up at login)
 local prompted
 local was = UI.reloadPrompt

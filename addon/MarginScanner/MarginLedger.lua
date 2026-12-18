@@ -102,7 +102,6 @@ for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_MONEY", "MERCHANT_SHOW", "MERCHANT_
   pcall(ev.RegisterEvent, ev, e)
 end
 ev:SetScript("OnEvent", function(_, event)
-  if MarginUI.on and not MarginUI.on("ledger") then return end   -- Settings > Features (1.9)
   if event == "PLAYER_LOGIN" then lastMoney = GetMoney and GetMoney() or 0 prune() return end
   if event == "PLAYER_MONEY" then pcall(onMoney) return end
   if event == "MERCHANT_SHOW" then open.merchant = true elseif event == "MERCHANT_CLOSED" then open.merchant = false

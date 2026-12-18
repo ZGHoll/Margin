@@ -201,7 +201,6 @@ for _, e in ipairs({ "PLAYER_SOFT_INTERACT_CHANGED", "NAME_PLATE_UNIT_ADDED", "N
   pcall(ev.RegisterEvent, ev, e)
 end
 ev:SetScript("OnEvent", function(_, event)
-  if MarginUI.on and not MarginUI.on("gather") then return end   -- Settings > Features (1.9)
   if event == "PLAYER_REGEN_ENABLED" then
     if pending then apply(pending) end
     return

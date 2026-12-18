@@ -192,6 +192,10 @@ function MS.setFeature(key, v)
     if key == "ledger" and MarginToolsLedger and MarginToolsLedger:IsShown() then MarginToolsLedger:Hide() end
     if key == "cds" and MarginToolsCooldowns and MarginToolsCooldowns:IsShown() then MarginToolsCooldowns:Hide() end
     if key == "de" and MarginToolsDisenchant and MarginToolsDisenchant:IsShown() then quiet(MarginDEQueue.toggle) end
+    if key == "de" and MarginDEQueue and MarginDEQueue.disarm then quiet(MarginDEQueue.disarm) end   -- its key does nothing now
+    if key == "ah" then   -- the quick windows, if the auction house is open
+      for _, n in ipairs({ "MarginToolsSellQueue", "MarginToolsBuyQueue" }) do local w = _G[n] if w and w.IsShown and w:IsShown() then pcall(w.Hide, w) end end
+    end
     if key == "ah" then quiet(MarginAuction and MarginAuction.redraw) end
     if key == "craft" and MarginProfession and MarginProfession.redraw then
       for _, w in ipairs({ "modern", "trade", "craft" }) do quiet(MarginProfession.redraw, w) end

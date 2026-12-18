@@ -511,6 +511,7 @@ local function ejArt(base)
   if not (EJ_GetNumTiers and EJ_SelectTier and EJ_GetInstanceByIndex) then return nil end
   local want = (EJ_NAMES[base] or base):lower()
   local found
+  local was = EJ_GetCurrentTier and select(2, pcall(EJ_GetCurrentTier)) or nil   -- (put the journal back where it was)
   pcall(function()
     for tier = 1, EJ_GetNumTiers() do
       EJ_SelectTier(tier)
@@ -528,6 +529,7 @@ local function ejArt(base)
       if found then return end
     end
   end)
+  if type(was) == "number" then pcall(EJ_SelectTier, was) end
   return found
 end
 function IT.art(dungeon)

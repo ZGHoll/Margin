@@ -316,6 +316,7 @@ local function nameOf(e) return (getInfo(e.link)) or ("Item " .. e.id) end
 function Q.arm()
   local b = _G.MarginToolsDEButton
   if not b or inCombat() then return end
+  if MarginUI.on and not MarginUI.on("de") then Q.disarm() return end   -- Disenchanting off: the key does nothing
   local cur = queue[1]
   -- The spell is cast straight on the item (its bag and slot), with no "/use" in a macro: a press while you're still
   -- casting (or on cooldown) then does nothing, instead of /use equipping the item (and asking to bind it).
@@ -751,7 +752,13 @@ for _, e in ipairs({ "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_S
   if ev.RegisterUnitEvent then pcall(ev.RegisterUnitEvent, ev, e, "player") else pcall(ev.RegisterEvent, ev, e) end
 end
 ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
-  if MarginUI.on and not MarginUI.on("de") then return end   -- Settings > Features (1.9)
+  -- Settings > Features (1.9): off does nothing here, but combat is always followed (the key must never be left
+  -- armed going into a fight) and the key is disarmed
+  if MarginUI.on and not MarginUI.on("de") then
+    if event == "PLAYER_REGEN_DISABLED" then Q.disarm() fighting = true
+    elseif event == "PLAYER_REGEN_ENABLED" then fighting = false Q.disarm() end
+    return
+  end
   if event == "PLAYER_LOGIN" then
     -- built now, out of combat, so a key bound to "Disenchant next item" works from the start
     if gdb() and not win then win = build() end

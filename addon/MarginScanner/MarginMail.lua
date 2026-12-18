@@ -171,8 +171,8 @@ end
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "MAIL_SHOW", "MAIL_INBOX_UPDATE", "MAIL_CLOSED" }) do pcall(ev.RegisterEvent, ev, e) end
 ev:SetScript("OnEvent", function(_, event)
-  if MarginUI.on and not MarginUI.on("ah") then return end   -- Settings > Features (1.9)
-  if event == "MAIL_CLOSED" then if bar then bar:Hide() end return end
+  if event == "MAIL_CLOSED" then if bar then bar:Hide() end return end   -- (always: the bar never outlives the mailbox)
+  if MarginUI.on and not MarginUI.on("ah") then if bar then bar:Hide() end return end   -- Settings > Features (1.9)
   if MarginUI then MarginUI.timed("mailbox bar", MM.refresh) else MM.refresh() end
 end)
 

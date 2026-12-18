@@ -433,7 +433,8 @@ end
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "COMMODITY_SEARCH_RESULTS_UPDATED", "AUCTION_HOUSE_CLOSED", "AUCTION_HOUSE_SHOW" }) do pcall(ev.RegisterEvent, ev, e) end
 ev:SetScript("OnEvent", function(_, event, id)
-  if MarginUI.on and not MarginUI.on("ah") then return end   -- Settings > Features (1.9)
+  -- Settings > Features (1.9): off does nothing here, except tidy up when the auction house closes
+  if event ~= "AUCTION_HOUSE_CLOSED" and MarginUI.on and not MarginUI.on("ah") then return end
   if event == "AUCTION_HOUSE_CLOSED" then
     front, skipped, est, searched, spent, note, unsure, none = nil, {}, {}, {}, 0, nil, {}, {}
     pasteHidden = false   -- back next visit
