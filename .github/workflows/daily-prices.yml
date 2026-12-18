@@ -10,7 +10,7 @@ name: Daily price release
 # Every automatic start first checks whether a release already went out (or is going out) since the last 22:00 UTC,
 # so there is one release a day however many starts arrive. Starting it by hand always releases (unless it's a dry run;
 # dry runs are named "(dry run)" and the check ignores them, so a dry run after 22:00 UTC can't stand in for the release).
-run-name: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'Daily price release (dry run)' || 'Daily price release' }}
+run-name: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'Daily price release (dry run)' || github.event_name == 'workflow_dispatch' && inputs.wago_only && 'Daily price release (Wago only)' || 'Daily price release' }}
 on:
   schedule:
     - cron: '23 22 * * *'
@@ -21,6 +21,10 @@ on:
         description: 'Dry run (build and check only, upload nothing)'
         type: boolean
         default: true
+      wago_only:
+        description: 'Wago only: today''s file to Wago, CurseForge left alone (e.g. after a failed Wago upload)'
+        type: boolean
+        default: false
       auto:
         description: 'Started by the hourly update: only release if today''s release hasn''t gone out yet'
         type: boolean
@@ -53,7 +57,7 @@ jobs:
           # Runs started before this one in the window that released (succeeded) or are still going.
           n=$(gh run list -R "$GITHUB_REPOSITORY" --workflow daily-prices.yml --created ">=$since" -L 50 \
                 --json databaseId,status,conclusion,createdAt,displayTitle \
-                -q "[.[] | select(.databaseId != ${{ github.run_id }}) | select(.createdAt < \"$mine\") | select(.displayTitle | test(\"dry run\") | not) | select(.conclusion == \"success\" or .status != \"completed\")] | length")
+                -q "[.[] | select(.databaseId != ${{ github.run_id }}) | select(.createdAt < \"$mine\") | select(.displayTitle | test(\"dry run|Wago only\") | not) | select(.conclusion == \"success\" or .status != \"completed\")] | length")
           if [ "${n:-0}" -gt 0 ]; then
             echo "skip=1" >> "$GITHUB_OUTPUT"
             echo "Today's release already went out (or is going out) since $since: nothing to do."
@@ -78,6 +82,7 @@ jobs:
         env:
           CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
           PRICES_ONLY: '1'
+          SKIP_CURSEFORGE: ${{ github.event_name == 'workflow_dispatch' && inputs.wago_only && '1' || '' }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '' }}
         run: python3 addon/release.py
 

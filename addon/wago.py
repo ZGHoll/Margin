@@ -42,7 +42,11 @@ def call(path, token=None, data=None, content_type=None):
     try:
         with urllib.request.urlopen(request, timeout=120) as response:
             body = response.read()
-            return response.status, (json.loads(body) if body.strip() else {})
+            try:
+                return response.status, (json.loads(body) if body.strip() else {})
+            except ValueError:   # a success that isn't JSON (Wago once answered an upload this way): still a success
+                text = body.decode("utf-8", "replace").strip()
+                return response.status, {"text": text[:200]}
     except urllib.error.HTTPError as err:
         body = err.read().decode("utf-8", "replace")[:500]
         hint = {401: " (the WAGO_API_TOKEN secret is wrong or was deleted)",
@@ -111,7 +115,12 @@ def main():
         f"--{boundary}--\r\n".encode(),
     ])
     status, result = call(f"/projects/{project}/version", token, body, f"multipart/form-data; boundary={boundary}")
-    print(f"Uploaded to Wago: HTTP {status}, \"{metadata['label']}\"" + (f", {result.get('id') or result.get('data', {}).get('id')}" if isinstance(result, dict) and (result.get("id") or isinstance(result.get("data"), dict)) else "") + ".")
+    extra = ""
+    if isinstance(result, dict):
+        data = result.get("data") if isinstance(result.get("data"), dict) else {}
+        rid = result.get("id") or data.get("id")
+        extra = f", id {rid}" if rid else (f", Wago said: {result['text']}" if result.get("text") else "")
+    print(f"Uploaded to Wago: HTTP {status}, \"{metadata['label']}\"{extra}.")
 
 
 if __name__ == "__main__":

@@ -150,6 +150,10 @@ def main():
                  "every day: keep it updated with the CurseForge app for current prices. Live prices any time: "
                  "margintools.app.")
     zip_path = build_zip(version, suffix)
+    if os.environ.get("SKIP_CURSEFORGE", "") in ("1", "true"):   # "Wago only" in daily-prices.yml
+        write_info(zip_path, display or f"Margin Tools {version}", notes)
+        print(f"Built {zip_path.name} for Wago only; CurseForge left alone.")
+        return
     token = os.environ.get("CURSEFORGE_API_TOKEN", "").strip()
     if not token:
         fail("The GitHub secret CURSEFORGE_API_TOKEN is not set.")
