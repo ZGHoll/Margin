@@ -58,6 +58,16 @@ with sync_playwright() as p:
             R.ok(f"{label}: no sideways scrolling", r["scrollW"] <= w + 1, (r["scrollW"], r["wide"]))
             R.ok(f"{label}: no NaN/undefined on screen", not r["bad"], r["bad"])
             R.ok(f"{label}: number headings line up", not r["misaligned"], r["misaligned"])
+            # opening a row (a farm route, a dungeon) shows its details without a script error (12/18/2026: a route
+            # click failed after dungeon pictures were added)
+            if sec in ("routes", "dungeons") and w == 1280 and theme == "dark":
+                sel = "#routesBody tr.route-row" if sec == "routes" else "#dungeonsBody tr.route-row"
+                if pg.locator(sel).count():
+                    pg.locator(sel).first.click()
+                    pg.wait_for_timeout(300)
+                    R.ok(f"{label}: opening a row works", pg.locator(sel.replace("tr.route-row", "tr.route-detail-row")).count() == 1 and not errs, errs[:2])
+                else:
+                    R.ok(f"{label}: has rows to open", False)
             if sec == "prices":   # 12/17/2026: Most traded rows carry the item's icon, and counts have commas
                 pr = pg.evaluate("[document.querySelectorAll('#pTop .mkt-list .plan-pick').length, document.querySelectorAll('#pTop .mkt-list .plan-pick .ii').length, [...document.querySelectorAll('#pTop .plan-s')].map(x => x.textContent).find(t => /~[0-9]{4,}/.test(t)) || '']")
                 R.ok(f"{label}: Most traded has icons", pr[0] > 0 and pr[1] == pr[0], pr)
