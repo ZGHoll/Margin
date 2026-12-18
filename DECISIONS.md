@@ -163,6 +163,10 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Releases and data
 
+- **Wago Addons too, never at CurseForge's expense** (12/18/2026): every release (code and daily prices) uploads the
+  same zip, name and notes to Wago (`addon/wago.py`, game type `forever`) as its own step after CurseForge. A Wago
+  failure is a warning and a Discord alert, never a failed run: a failed run would let the next automatic start upload
+  to CurseForge a second time. WoWInterface waits until it's clear it lists WoW: Forever.
 - **Daily price-only releases go out by themselves; code releases wait for Zach** (12/2026).
 - **One price release a day, whatever starts it** (12/04/2026); a backup run at 23:41 UTC releases only if the day's
   run didn't. GitHub's schedule once ran 13 hours late.

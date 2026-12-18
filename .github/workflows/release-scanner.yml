@@ -8,6 +8,7 @@ name: Release Margin Scanner
 #   After a release, move the addon-live branch to that commit so the daily price files use the new code.
 # - Also works: pushing a tag like scanner-v1.5.0 (must match ## Version). Claude's sessions can't push tags.
 # Needs the repository secret CURSEFORGE_API_TOKEN. Settings: addon/curseforge.json.
+# Then Wago Addons (addon/wago.py, addon/wago.json, secret WAGO_API_TOKEN): look for "Uploaded to Wago" in the log.
 on:
   push:
     tags:
@@ -39,6 +40,28 @@ jobs:
           RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '' }}
         run: python3 addon/release.py
+
+      # Wago Addons (12/18/2026): the same zip, as its own step. A Wago problem never fails this run (that would make
+      # the next automatic start upload to CurseForge again); it tells Discord instead. Does nothing until
+      # addon/wago.json has a project_id and the WAGO_API_TOKEN secret is set.
+      - name: Upload to Wago
+        id: wago
+        continue-on-error: true
+        env:
+          WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '' }}
+        run: python3 addon/wago.py
+
+      - name: Tell Discord the Wago upload failed
+        if: ${{ steps.wago.outcome == 'failure' }}
+        env:
+          HOOK: ${{ secrets.DISCORD_ALERT_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          echo "::warning::The Wago upload failed; CurseForge went out. Details in the Upload to Wago step."
+          if [ -z "$HOOK" ]; then exit 0; fi
+          curl -sS -m 30 -H "Content-Type: application/json" \
+            -d "{\"username\":\"Margin alerts\",\"content\":\"Margin Tools went out on CurseForge, but the Wago upload FAILED. Details: $RUN_URL\"}" "$HOOK" || true
 
       - name: Keep the zip as a download
         if: always()

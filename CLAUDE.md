@@ -76,7 +76,8 @@ Code releases need Zach's OK first. Daily price-only releases go out on their ow
 3. Add a section to `site/whats-new.html`: `<h2>MM/DD/YYYY <span class="tag">Margin Tools X</span></h2>`.
 4. All tests, commit, push.
 5. `gh workflow run release-scanner.yml -R ZGHoll/Margin --ref main -f dry_run=false`
-6. Check the run's log for `Uploaded to CurseForge: file id`.
+6. Check the run's log for `Uploaded to CurseForge: file id`. Then `Uploaded to Wago` (or "not set up yet" until the Wago
+   project and key exist). A Wago failure never fails the run: it's a warning on the run and a Discord alert.
 7. `git -c push.negotiate=true push -q origin <sha>:refs/heads/addon-live`
 8. Give Zach a Discord post (formatted plaintext in a code block). Tweets only when he asks: opening with 🎯, with
    an image.
@@ -115,7 +116,7 @@ that isn't an outdated copy of something replaced still needs his OK first.
 ## Never
 
 - Secrets in files or chat. They live only in GitHub or Cloudflare (Blizzard client id/secret, PULL_KEY,
-  CURSEFORGE_API_TOKEN, Discord webhooks, CLOUDFLARE_API_TOKEN / ACCOUNT_ID, WATCHDOG_GH_TOKEN). The Cloudflare
+  CURSEFORGE_API_TOKEN, WAGO_API_TOKEN, Discord webhooks, CLOUDFLARE_API_TOKEN / ACCOUNT_ID, WATCHDOG_GH_TOKEN). The Cloudflare
   analytics token in the site is public by design.
 - Scraping or redistributing All-Rights-Reserved data or code. Naowh Forever is ARR: learn techniques, never copy.
 - `/mt` as a slash command.

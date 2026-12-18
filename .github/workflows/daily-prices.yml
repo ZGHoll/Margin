@@ -4,7 +4,7 @@ name: Daily price release
 # "Margin Tools <version> (prices <day> <month>)". The addon code is the last approved release (branch
 # addon-live); only Prices.lua changes. Code changes still go out by hand through "Release Margin Scanner".
 # Runs at 22:23 UTC (2:23 pm Pacific in winter, 3:23 pm in summer), so CurseForge's review is usually done before
-# the US evening. Needs CURSEFORGE_API_TOKEN; pings Discord (DISCORD_ALERT_WEBHOOK_URL) if it fails.
+# the US evening. Also uploaded to Wago (addon/wago.py) once set up. Needs CURSEFORGE_API_TOKEN; pings Discord (DISCORD_ALERT_WEBHOOK_URL) if it fails.
 # Backups: GitHub delays or skips scheduled runs (on 4 Dec it ran the 3 Dec release 13 hours late), so the hourly
 # update (update.yml, "next" job) also starts this between 22:00 and 06:00 UTC, and a second schedule runs at 23:41.
 # Every automatic start first checks whether a release already went out (or is going out) since the last 22:00 UTC,
@@ -80,6 +80,29 @@ jobs:
           PRICES_ONLY: '1'
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '' }}
         run: python3 addon/release.py
+
+      # Wago Addons (12/18/2026): the same zip, as its own step. A Wago problem never fails this run (that would make
+      # the next automatic start upload to CurseForge again); it tells Discord instead. Does nothing until
+      # addon/wago.json has a project_id and the WAGO_API_TOKEN secret is set.
+      - name: Upload to Wago
+        id: wago
+        if: ${{ steps.gate.outputs.skip != '1' }}
+        continue-on-error: true
+        env:
+          WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '' }}
+        run: python3 addon/wago.py
+
+      - name: Tell Discord the Wago upload failed
+        if: ${{ steps.wago.outcome == 'failure' }}
+        env:
+          HOOK: ${{ secrets.DISCORD_ALERT_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          echo "::warning::The Wago upload failed; CurseForge went out. Details in the Upload to Wago step."
+          if [ -z "$HOOK" ]; then exit 0; fi
+          curl -sS -m 30 -H "Content-Type: application/json" \
+            -d "{\"username\":\"Margin alerts\",\"content\":\"Margin Tools went out on CurseForge, but the Wago upload FAILED. Details: $RUN_URL\"}" "$HOOK" || true
 
   alert:
     needs: [release]
