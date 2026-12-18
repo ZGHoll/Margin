@@ -47,10 +47,17 @@ put(2773, "1:1", ser([100, 100, 600]))          # +500%: one odd listing, not a 
 put(4000, "1:1", ser([0, 0, 50]))               # nothing yesterday: no move
 for n, data in shards.items():
     u._save_atomic(u.PRICE_HISTORY_DIR / f"{n}.json", data)
-normal = {"1:1": {13468: 1000, 14047: 110, 2770: 100, 2771: 100, 2772: 100, 2773: 100, 4000: 50}, "1:2": {13468: 950}}
+normal = {"1:1": {13468: 1000, 14047: 110, 2770: 100, 2771: 100, 2772: 100, 2773: 100, 4000: 50, 5000: 100, 5001: "100f", 5002: 100},
+          "1:2": {13468: 950}}
+put(5000, "1:1", ser([100, 100, 300]))      # gear (class 4) tripling: not a move
+put(5001, "1:1", ser([100, 100, 300]))      # Fair price: not a move
+put(5002, "1:1", ser([100, 100, 300], [3, 3, 9]))   # 3 listed yesterday: not a move
+for n, data in shards.items():
+    u._save_atomic(u.PRICE_HISTORY_DIR / f"{n}.json", data)
+classes = {"13468": 7, "14047": 7, "2770": 7, "2771": 7, "2772": 7, "2773": 7, "4000": 7, "5000": 4, "5001": 7, "5002": 7}
 order = {"1:1": [13468, 14047, 2770, 99999], "1:2": [13468]}
 sales = {"hours": [24] * 7, "houses": {"1:1": {"13468": [40] * 7}}}
-moves, hist, ids = u.addon_item_extras(normal, order, ["1:1", "1:2"], sales, now=NOW)
+moves, hist, ids = u.addon_item_extras(normal, order, ["1:1", "1:2"], sales, now=NOW, classes=classes)
 m = moves.get("1:1", "")
 check("steady item's small move flagged", "13468:1000:940" in m, m)
 check("swingy item's usual move not flagged", "14047:" not in m, m)
@@ -58,6 +65,9 @@ check("little history: 12% flagged", "2770:100:112" in m, m)
 check("little history: 8% not flagged", "2771:" not in m, m)
 check("one listed: not flagged", "2772:" not in m, m)
 check("odd +500% left out", "2773:" not in m, m)
+check("gear isn't a move", "5000:" not in m, m)
+check("a Fair price isn't a move", "5001:" not in m, m)
+check("few listed yesterday isn't a move", "5002:" not in m, m)
 check("biggest move first", m.split(",")[0].startswith("2770:"), m)
 h = hist.get("1:1", "")
 row = next((r for r in h.split(";") if r.startswith("13468:")), "")
