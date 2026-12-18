@@ -123,6 +123,15 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## What WoW: Forever can't do (don't try again)
 
+- **Blizzard's API doesn't say which auction houses belong to which ruleset** (checked 12/18/2026 with
+  `tools/diag_houses.py`, the "Auction house check" workflow). It lists four rulesets (1 PvP, 2 Normal, 3 Roleplay,
+  15 Roleplay PvP) and no servers at all. Every ruleset number (even 5, which isn't listed) returns the same 15 house
+  ids with the same listings, so house ids are global and the ruleset number in an address changes nothing ("113
+  under Normal is a different house from 113 under PvP", 11/30, was wrong). The 15 are five sets of Alliance, Horde,
+  Blackwater: 110/113/116, 111/114/117, 119/120/121, 123/124/125 with listings, 112/115/118 empty. No auction id is
+  ever in two houses, commodities included: twelve separate markets. Four rulesets and four live sets suggests one set
+  per ruleset, but only the game can confirm which (a character on each ruleset, at the auction house).
+
 - **Addons can't copy to the clipboard or open links.** CopyToClipboard exists but is Blizzard-only (tested 12/17/2026:
   "ForceTaint_Strong has been blocked"). Players press Ctrl+C; the site reads the saved file instead (auto sync).
 - **A price ask from a timer can go unanswered.** Ask from a click (or right after the house's "ready" event), with a
