@@ -11,8 +11,9 @@
 MarginUI = MarginUI or {}
 local UI = MarginUI
 
--- Section header band (1.7.13): a slightly lighter strip across the top of a tile or section, behind its title,
--- so headers stand out from the text under them. inset: the frame's border (1 for tiles with an edge).
+-- Section header (1.9, 12/17/2026, "Option C"): where a lighter strip used to sit behind a title, there's now just a
+-- hairline under it (the theme's line colour), so windows read as one clean panel. The strip itself stays as an
+-- invisible anchor of the same size, so everything placed against it keeps its spot. inset: the frame's border.
 function UI.band(parent, height, inset, top, square)
   inset = inset or 1
   top = top or inset
@@ -20,17 +21,36 @@ function UI.band(parent, height, inset, top, square)
   t:SetPoint("TOPLEFT", inset, -top)
   t:SetPoint("TOPRIGHT", -inset, -top)
   t:SetHeight(height)
-  t:SetColorTexture(UI.rgb("band", 1))
-  -- At the very top of a rounded window the band follows its rounded corners (a square band covered them and
-  -- the corners looked washed out): the top is a rounded shape, and a plain strip squares off its bottom.
-  if top <= 1 and not square and UI.roundTexture(t, 6, UI.rgb("band", 1)) then
-    local sq = parent:CreateTexture(nil, "BORDER")
-    sq:SetPoint("TOPLEFT", t, "TOPLEFT", 0, -12)
-    sq:SetPoint("BOTTOMRIGHT", t, "BOTTOMRIGHT", 0, 0)
-    sq:SetColorTexture(UI.rgb("band", 1))
-    t.square = sq
-  end
+  t:SetColorTexture(UI.rgb("band", 0))
+  local line = parent:CreateTexture(nil, "BORDER")
+  line:SetPoint("BOTTOMLEFT", t, "BOTTOMLEFT", 0, 0)
+  line:SetPoint("BOTTOMRIGHT", t, "BOTTOMRIGHT", 0, 0)
+  line:SetHeight(1)
+  line:SetColorTexture(UI.rgb("line", 0.9))
+  t.line = line
+  UI.onTheme(function() line:SetColorTexture(UI.rgb("line", 0.9)) end)
+  -- the hairline shows and hides with the band (windows hide a band when its section isn't there)
+  local show, hide, shown = t.Show, t.Hide, t.SetShown
+  t.Show = function(self) show(self) line:Show() end
+  t.Hide = function(self) hide(self) line:Hide() end
+  t.SetShown = function(self, v) shown(self, v) line:SetShown(v) end
   return t
+end
+-- A divider: a 1 px line in the theme's line colour (1.9). horizontal: from (x1, y) to (x2, y); vertical when x2 is nil
+-- and y2 is given. Returns the texture.
+function UI.divider(parent, horizontal)
+  local t = parent:CreateTexture(nil, "BORDER")
+  t:SetColorTexture(UI.rgb("line", 0.9))
+  if horizontal then t:SetHeight(1) else t:SetWidth(1) end
+  UI.onTheme(function() t:SetColorTexture(UI.rgb("line", 0.9)) end)
+  return t
+end
+-- A section's label (1.9): small capitals in Inter, in the theme's muted gold-grey, as on margintools.app.
+function UI.sectionLabel(fs, size)
+  if not fs then return end
+  if MARGIN_TEXT_FONT then fs:SetFont(MARGIN_TEXT_FONT, size or 10, "") end
+  if fs.SetShadowOffset then fs:SetShadowOffset(0, 0) end
+  fs:SetTextColor(UI.rgb("label", 1))
 end
 
 -- A small window's title on a band (1.7.13): 10 px Cinzel in the theme's gold, 7 px down, on a 22 px band. Content
@@ -78,7 +98,8 @@ UI.THEMES = {
     gold = { 0.84, 0.70, 0.42 }, goldHi = { 0.95, 0.86, 0.60 }, goldDim = { 0.73, 0.60, 0.36 }, goldFill = { 0.88, 0.72, 0.40 },
     navy = { 0.055, 0.082, 0.137 }, navy2 = { 0.06, 0.09, 0.16 }, navy3 = { 0.05, 0.08, 0.14 },
     line = { 0.17, 0.23, 0.36 }, grey = { 0.61, 0.64, 0.72 }, onGold = { 0.06, 0.04, 0.01 },
-    band = { 0.09, 0.13, 0.22 },   -- behind section headers
+    band = { 0.09, 0.13, 0.22 },   -- behind section headers (before 1.9)
+    label = { 0.66, 0.62, 0.52 },  -- section labels (1.9): a muted gold-grey
     gradTop = { 0.95, 0.83, 0.52 }, gradBottom = { 0.78, 0.60, 0.28 }, btn = { 0.10, 0.14, 0.22 }, btn2 = { 0.08, 0.11, 0.18 }, bar = { 0.11, 0.15, 0.25 }, switchOn = { 0.84, 0.70, 0.42 },
     S = { gold = "|cffd6b26a", goldHi = "|cfff3dc9a", grey = "|cff9ba2b8", warm = "|cffaaa48f", text = "|cffebe8df", soft = "|cffc7c7cf" },
   },
@@ -88,6 +109,7 @@ UI.THEMES = {
     navy = { 0.078, 0.078, 0.078 }, navy2 = { 0.09, 0.09, 0.09 }, navy3 = { 0.07, 0.07, 0.07 },
     line = { 0.26, 0.26, 0.26 }, grey = { 0.63, 0.63, 0.63 }, onGold = { 0.07, 0.07, 0.07 },
     band = { 0.155, 0.155, 0.155 },
+    label = { 0.62, 0.62, 0.62 },
     gradTop = { 0.96, 0.96, 0.96 }, gradBottom = { 0.76, 0.76, 0.76 }, btn = { 0.15, 0.15, 0.15 }, btn2 = { 0.13, 0.13, 0.13 }, bar = { 0.18, 0.18, 0.18 }, switchOn = { 1, 1, 1 },
     S = { gold = "|cffe6e6e6", goldHi = "|cfff7f7f7", grey = "|cffa2a2a2", warm = "|cffb0b0b0", text = "|cffe8e8e8", soft = "|cffc8c8c8" },
   },
@@ -231,9 +253,23 @@ function UI.goldShow(from, to, l, t)
   return target
 end
 
--- One kind of button everywhere (8 Dec): the solid gold pill of the quick windows' main button, dark text, a
--- little brighter on hover. fs: its label.
+-- Buttons (1.9, 12/17/2026, "Option C"): a gold text link, no fill, brighter on hover. Calmer than a wall of gold
+-- pills; the numbers lead. The button keeps its size, so it's as easy to click. fs: its label.
 function UI.solidButton(b, fs)
+  if fs then
+    fs:SetTextColor(UI.rgb("gold", 1))
+    if fs.SetShadowOffset then fs:SetShadowOffset(0, 0) end
+    UI.onTheme(function() if not b.marginHot then fs:SetTextColor(UI.rgb("gold", 1)) end end)
+    b:HookScript("OnEnter", function() b.marginHot = true fs:SetTextColor(UI.rgb("goldHi", 1)) end)
+    b:HookScript("OnLeave", function() b.marginHot = nil fs:SetTextColor(UI.rgb("gold", 1)) end)
+  end
+  b.linkStyle = true
+  return nil, nil
+end
+UI.linkButton = UI.solidButton
+-- The one solid gold pill (1.9): only for an action that spends or posts gold (Buy, Post, Craft all now), so the
+-- money click is the obvious one in its window. Dark text, a little brighter on hover.
+function UI.primaryButton(b, fs)
   local fill, edge = UI.pill(b, true)
   b.pillFill, b.pillEdge = fill, edge
   if fs then fs:SetTextColor(UI.rgb("onGold", 1)) fs:SetShadowOffset(0, 0) end

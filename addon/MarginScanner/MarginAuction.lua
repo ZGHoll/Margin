@@ -94,7 +94,7 @@ local tags = {}   -- Buy list row -> { tag, glow } (deal tags)
 
 -- set text only when it changes (MarginUI.setText)
 local function setT(fs, t) if MarginUI then MarginUI.setText(fs, t) else fs:SetText(t) end end
-local function goldButton(parent, label, onClick, outline)
+local function goldButton(parent, label, onClick, outline, primary)
   -- 1.7.21: a hairline pill with a clean label: solid gold with dark text for the main action, an outline (a faint
   -- gold edge, light gold text, no fill) for the rest.
   local b = CreateFrame("Button", nil, parent)
@@ -103,7 +103,8 @@ local function goldButton(parent, label, onClick, outline)
   b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   b.text:SetPoint("CENTER", 0, 0)
   MarginUI.buttonFont(b.text, 10)
-  MarginUI.solidButton(b, b.text)
+  -- 1.9 (Option C): a gold link, except the one click that spends or posts gold (primary), a solid pill
+  if primary then MarginUI.primaryButton(b, b.text) else MarginUI.solidButton(b, b.text) end
   b.text:SetShadowOffset(0, 0)
   b.SetLabel = function(self, t)
     if self.text:GetText() == t then return end
@@ -111,10 +112,12 @@ local function goldButton(parent, label, onClick, outline)
     MarginUI.fit(self, self.text, 24)   -- measured again once the heading font has loaded
   end
   b:SetLabel(label)
-  local hi = b:CreateTexture(nil, "HIGHLIGHT")
-  hi:SetAllPoints()
-  hi:SetColorTexture(1, 1, 1, 0.08)
-  if MarginUI then MarginUI.roundTexture(hi, 10, 1, 1, 1, 0.08) end
+  if primary then
+    local hi = b:CreateTexture(nil, "HIGHLIGHT")
+    hi:SetAllPoints()
+    hi:SetColorTexture(1, 1, 1, 0.08)
+    if MarginUI then MarginUI.roundTexture(hi, 10, 1, 1, 1, 0.08) end
+  end
   -- every click redraws the panel at once, so the button's result shows on the next frame, not the next tick
   b:SetScript("OnClick", function(...) onClick(...) if MA.redraw then MA.redraw() end end)
   if MarginUI then MarginUI.press(b, b.text, b.pillFill) end
@@ -190,7 +193,7 @@ local function buildStrip()
   -- the title band the Sell and Buy tabs have, shown when tabbed (8 Dec: one window, one look)
   s.tabBand = MarginUI.band(s, 22, 1, 1)
   s.tabBand:Hide()
-  if s.tabBand.square then s.tabBand.square:Hide() end
+  if rawget(s.tabBand, "line") then s.tabBand.line:Hide() end   -- (1.9: the band is a hairline under the title)
   s.houseTag = s:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   s.houseTag:SetPoint("RIGHT", s.close or s, s.close and "LEFT" or "TOPRIGHT", -8, 0)
   s.houseTag:SetPoint("LEFT", s.title, "RIGHT", 10, 0)   -- between the title and the x: a long name is cut short
@@ -281,14 +284,14 @@ local function buildStrip()
   s.shopAdd:SetHeight(20)
   s.shopAdd:SetPoint("LEFT", s.shopBox, "RIGHT", 8, 0)
   s.pasteWin = pw
-  s.confirm = goldButton(s.shop, "Confirm", function() if MarginShop then MarginShop.confirm() end end)
+  s.confirm = goldButton(s.shop, "Confirm", function() if MarginShop then MarginShop.confirm() end end, nil, true)
   s.cancel = goldButton(s.shop, "Cancel", function() if MarginShop then MarginShop.cancel() end end, true)
   -- Buy next: after a purchase, the next material on the list, in the same spot as Confirm (so buying a whole list
   -- is clicking the same place: Buy next, Confirm, Buy next, Confirm...).
-  s.nextBuy = goldButton(s.shop, "Buy next", function() local n = MarginShop and MarginShop.nextToBuy() if n then MarginShop.click("buy", n) end end)
+  s.nextBuy = goldButton(s.shop, "Buy next", function() local n = MarginShop and MarginShop.nextToBuy() if n then MarginShop.click("buy", n) end end, nil, true)
   s.sell = section(s, "SELLING")
   s.use = goldButton(s.sell, "Use", function() MA.useSuggested() end)
-  s.post = goldButton(s.sell, "Post", function() MA.post() end)
+  s.post = goldButton(s.sell, "Post", function() MA.post() end, nil, true)
   s.page = section(s, "ON THIS PAGE")
   -- Sell your bags: what's worth posting, one item at a time in the same spot (Next, then Post).
   s.bags = section(s, "SELL YOUR BAGS")
@@ -348,7 +351,7 @@ local function shopRow(sct, i)
     GameTooltip:Show()
   end)
   r.f:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  r.buy = goldButton(r.f, "Buy", function() if r.id and MarginShop then MarginShop.click("buy", r.id) end end)
+  r.buy = goldButton(r.f, "Buy", function() if r.id and MarginShop then MarginShop.click("buy", r.id) end end, nil, true)
   r.buy:SetHeight(18)
   r.buy:SetPoint("RIGHT", r.f, "RIGHT", 0, 0)
   r.buy.text:SetFontObject(GameFontNormalSmall)
@@ -603,7 +606,7 @@ function MA.refresh()
     s.title:SetText(tabbed and "MARGIN" or "MARGIN TOOLS")
     if MARGIN_TITLE_FONT then s.title:SetFont(MARGIN_TITLE_FONT, tabbed and 10 or 13, "") end
     s.title:ClearAllPoints()
-    if s.tabBand then s.tabBand:SetShown(tabbed) if s.tabBand.square then s.tabBand.square:SetShown(tabbed) end end
+    if s.tabBand then s.tabBand:SetShown(tabbed) if rawget(s.tabBand, "line") then s.tabBand.line:SetShown(tabbed) end end
     if tabbed then s.icon:Hide() s.title:SetPoint("LEFT", s.tabBand, "LEFT", 9, -1) s.title:SetTextColor(MarginUI.rgb("gold"))
     else s.icon:Show() s.title:SetPoint("LEFT", s.icon, "RIGHT", 8, 0) s.title:SetTextColor(MarginUI.rgb("goldHi")) end
     if s.close then   -- in the band, like Sell and Buy

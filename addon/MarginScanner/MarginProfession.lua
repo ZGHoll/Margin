@@ -415,7 +415,7 @@ local function readyBox(which)
   b.sub:SetWordWrap(false)
   local G = MarginAuction and MarginAuction.goldButton
   -- Craft all now (8 Dec): makes as many as your materials allow, from this click, and opens the timer
-  b.craft = G and G(b, "Craft all now", function() MP.craftAll(which, b.recipe) end) or CreateFrame("Button", nil, b)
+  b.craft = G and G(b, "Craft all now", function() MP.craftAll(which, b.recipe) end, nil, true) or CreateFrame("Button", nil, b)
   b.craft:SetHeight(20)
   b.craft:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -PAD, 8)
   b.show = G and G(b, "Show", function()

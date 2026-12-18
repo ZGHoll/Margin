@@ -188,17 +188,34 @@ local function smeltGain(id, qty)
 end
 
 -- ---------------------------------------------------------------- formatting
-local function coins(copper, short)
+-- 1.9 (12/17/2026): the game's own coin icons after each number (as the auction house shows money), instead of
+-- coloured g, s and c letters. MT.coinsText keeps the letters, for chat lines and codes.
+local ICON = {
+  g = "|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:1:0|t", s = "|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:1:0|t",
+  c = "|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:1:0|t",
+}
+local function coinParts(copper, short)
   copper = math.floor(copper or 0)
   local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
   local parts = {}
-  if g > 0 then parts[#parts + 1] = g .. (MarginUI.S.gold .. "g|r") end
-  if s > 0 and g < 1000 and not (short and g >= 100) then parts[#parts + 1] = s .. (MarginUI.S.soft .. "s|r") end
-  if c > 0 and g < 10 and not (short and g > 0) then parts[#parts + 1] = c .. "|cffeda55fc|r" end
-  if #parts == 0 then return ("0" .. MarginUI.S.soft .. "s|r") end
-  return table.concat(parts, " ")
+  if g > 0 then parts[#parts + 1] = { g, "g" } end
+  if s > 0 and g < 1000 and not (short and g >= 100) then parts[#parts + 1] = { s, "s" } end
+  if c > 0 and g < 10 and not (short and g > 0) then parts[#parts + 1] = { c, "c" } end
+  if #parts == 0 then parts[1] = { 0, "s" } end
+  return parts
 end
-MT.coins = coins
+local function coins(copper, short)
+  local out = {}
+  for i, p in ipairs(coinParts(copper, short)) do out[i] = p[1] .. ICON[p[2]] end
+  return table.concat(out, " ")
+end
+local function coinsText(copper, short)
+  local out = {}
+  local col = { g = MarginUI.S.gold, s = MarginUI.S.soft, c = "|cffeda55f" }
+  for i, p in ipairs(coinParts(copper, short)) do out[i] = p[1] .. col[p[2]] .. p[2] .. "|r" end
+  return table.concat(out, " ")
+end
+MT.coins, MT.coinsText = coins, coinsText
 
 local function clock(seconds)
   seconds = math.floor(seconds or 0)

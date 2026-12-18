@@ -145,15 +145,30 @@ local function row(buttons, parent, y)
 end
 MarginUI.afterRefit(function() for p in pairs(rows) do lay(p) end end)
 
+-- 1.9 (Option C): no boxes. A section is its label and a hairline above it; the right column has a line on its left.
+local function dividers(t, left)
+  t.divTop = MarginUI.divider(t, true)
+  t.divTop:SetPoint("TOPLEFT", t, "TOPLEFT", -PAD / 2, PAD / 2)
+  t.divTop:SetPoint("TOPRIGHT", t, "TOPRIGHT", PAD / 2, PAD / 2)
+  if left then
+    t.divLeft = MarginUI.divider(t, false)
+    t.divLeft:SetPoint("TOPLEFT", t, "TOPLEFT", -PAD / 2, PAD / 2)
+    t.divLeft:SetPoint("BOTTOMLEFT", t, "BOTTOMLEFT", -PAD / 2, -PAD / 2)
+  end
+end
+local function sectionTitle(t, title)
+  t.band = MarginUI.band(t, BAND_H)
+  t.band.line:SetAlpha(0)   -- the line goes above the section, not under its label
+  t.title = fontString(t, "GameFontNormalSmall")
+  MarginUI.sectionLabel(t.title, 10)
+  t.title:SetPoint("LEFT", t.band, "LEFT", 9, -1)
+end
 local function tile(parent, col, rowIndex, title)
   local t = CreateFrame("Frame", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   t:SetSize(TILE_W, TILE_H)
   t:SetPoint("TOPLEFT", PAD + col * (TILE_W + PAD), -TOP - rowIndex * (TILE_H + PAD))
-  backdrop(t, { 1, 1, 1, 0.02 }, { MarginUI.C.line[1], MarginUI.C.line[2], MarginUI.C.line[3], 1 })
-  t.band = MarginUI.band(t, BAND_H)
-  t.title = fontString(t, "GameFontNormalSmall")
-  titleFont(t.title, 12)
-  t.title:SetPoint("LEFT", t.band, "LEFT", 9, -1)   -- a pixel low: centred in its band (1.7.21)
+  dividers(t, true)
+  sectionTitle(t, title)
   t.title:SetText(title)
   t.note = fontString(t, "GameFontHighlightSmall", 10, GREY)
   t.note:SetPoint("RIGHT", t.band, "RIGHT", -9, 0)
@@ -234,9 +249,9 @@ local function buildHelp(parent)
   local t = CreateFrame("Frame", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   t:SetPoint("TOPLEFT", PAD, -TOP - 3 * (TILE_H + PAD))
   t:SetSize(W - 2 * PAD, BAR_H)
-  backdrop(t, { 1, 1, 1, 0.02 }, { MarginUI.C.line[1], MarginUI.C.line[2], MarginUI.C.line[3], 1 })
+  dividers(t, false)   -- 1.9 (Option C): an open bar under a hairline
   t.title = fontString(t, "GameFontNormalSmall")
-  titleFont(t.title, 10)
+  MarginUI.sectionLabel(t.title, 10)
   t.title:SetPoint("LEFT", 10, 0)
   t.title:SetText("HELP MARGIN")
   t.text = fontString(t, "GameFontHighlightSmall", 10, GREY)
@@ -275,7 +290,7 @@ end
 -- "Ready" or how long.
 local CD_ROWS = 4
 local function buildCooldowns(parent)
-  local t = tile(parent, 0, 2, "PROFESSION COOLDOWNS")
+  local t = tile(parent, 0, 2, "COOLDOWNS")
   t.right = {}
   for i = 1, CD_ROWS do
     local r = fontString(t, "GameFontHighlightSmall", 11)
@@ -309,12 +324,9 @@ local function buildBest(parent)
   local t = CreateFrame("Frame", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   t:SetPoint("TOPLEFT", PAD, -BEST_Y)
   t:SetSize(W - 2 * PAD, BEST_H)
-  -- the same navy as every other tile (8 Dec: no gold wash)
-  backdrop(t, { 1, 1, 1, 0.02 }, { MarginUI.C.line[1], MarginUI.C.line[2], MarginUI.C.line[3], 1 })
-  t.band = MarginUI.band(t, BAND_H)
-  t.title = fontString(t, "GameFontNormalSmall")
-  titleFont(t.title, 12)
-  t.title:SetPoint("LEFT", t.band, "LEFT", 9, -1)
+  -- 1.9 (Option C): an open section like the rest, a hairline above it
+  dividers(t, false)
+  sectionTitle(t)
   t.note = fontString(t, "GameFontHighlightSmall", 10, GREY)
   t.note:SetPoint("RIGHT", t.band, "RIGHT", -9, 0)
   t.note:SetPoint("LEFT", t.title, "RIGHT", 8, 0)   -- never over the heading: a long note is cut short with "..."
@@ -677,7 +689,8 @@ local function refreshHeader(f)
     local known = (MarginHouse and MarginHouse.remembered and MarginHouse.remembered() == d.house)
       or (MarginHouse and MarginHouse.detected == d.house)
     -- dark text on the solid gold pill (8 Dec): no colour codes, they'd vanish on gold
-    f.chipParts = { icon = known and "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12:0:0|t " or "", name = label }
+    -- 1.9: a small green dot (your house is known) instead of the ready-check tick
+    f.chipParts = { icon = known and "|TInterface\\AddOns\\MarginScanner\\Media\\Dot:8:8:0:0:64:64:0:64:0:64:107:217:120|t " or "", name = label }
   else
     f.chipParts = { icon = "", name = "Pick your auction house", plain = true }
   end
@@ -931,6 +944,8 @@ function HOME.layout()
       if HOME.tileOn(k[1]) then
         t:ClearAllPoints()
         t:SetPoint("TOPLEFT", PAD + (n % 2) * (TILE_W + PAD), -TOP - math.floor(n / 2) * (TILE_H + PAD))
+        local dl = rawget(t, "divLeft")
+        if dl then dl:SetShown(n % 2 == 1) end
         t:Show()
         n = n + 1
       else
@@ -1169,11 +1184,11 @@ build = function()
   f.logo:SetSize(24, 24)
   f.title:SetPoint("TOPLEFT", 40, -12)
   f.logo:SetPoint("RIGHT", f.title, "LEFT", -6, 2)   -- +2: level with the capitals, like the chip
-  f.title:SetText("MARGIN TOOLS")
+  f.title:SetText("Margin Tools")   -- (the heading font's small letters are small capitals)
   f.close = MarginUI.close(f)
   f.close:SetPoint("TOPRIGHT", -8, -10)
   -- Settings live behind this button (the settings window opens beside the home screen).
-  f.cog = button(f, "|TInterface\\Buttons\\UI-OptionsButton:12:12:0:0|t Settings", function()
+  f.cog = button(f, "Settings", function()
     if MarginSettings then MarginSettings.toggle(f) end   -- a second click closes it
   end)
   f.cog:SetPoint("RIGHT", f.close, "LEFT", -2, 0)   -- (the x sits in a 16 px box: the space it leaves is the same 6 px)
@@ -1197,7 +1212,7 @@ build = function()
   f:SetScale((G() and G().scale and G().scale()) or 1)
   if G() and G().sizeGrip then f.grip = G().sizeGrip(f) end   -- drag the bottom-right corner to resize
   f.line = f:CreateTexture(nil, "ARTWORK")
-  f.line:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.35)
+  f.line:SetColorTexture(MarginUI.rgb("line", 0.9))   -- 1.9: a hairline, not gold
   f.line:SetPoint("TOPLEFT", 0, -36)
   f.line:SetPoint("TOPRIGHT", 0, -36)
   f.line:SetHeight(1)
