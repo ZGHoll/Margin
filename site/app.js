@@ -2362,7 +2362,8 @@
 
   function renderRoutes(s) {
     placeholder($("routesBody"));
-    loadRoutes().then(function (rd) {
+    Promise.all([loadRoutes(), loadArt()]).then(function (got) {
+      var rd = got[0], art = got[1], anyZone = false;
       var wrap = $("routesWrap"), box = $("routesBody");
       if (!wrap || !box) return;
       if (!rd || !(rd.routes || []).length) { wrap.hidden = true; return; }
@@ -2384,6 +2385,8 @@
         var tr = addRow(t, [zoneCell, r.profession, r.skill, el("span", formatGold(x.perHour), "pos"), r.nodes_per_hour, main]);
         tr.className = "route-row";
         tr.dataset.route = r.id;
+        var zpic = zoneArt(art, r.zone);   // Zach's in-game screenshot of the zone, dim behind the row (1.9)
+        if (zpic) { tr.classList.add("dng-art"); tr.style.setProperty("--art", "url(\"" + zpic + "\")"); anyZone = true; }
         tr.title = "Click for the map and waypoints";
         tr.addEventListener("click", function () {
           var next = tr.nextSibling;
@@ -2392,9 +2395,9 @@
           var dtr = el("tr", null, "route-detail-row");
           var td = el("td");
           td.colSpan = 6;
-          if (pic) {   // the loading screen first, fading back as the drops come up (a click's answer, not a load effect)
+          if (zpic) {   // the zone first, fading back as the map comes up
             td.classList.add("dng-open");
-            td.style.setProperty("--art", "url(\"" + pic + "\")");
+            td.style.setProperty("--art", "url(\"" + zpic + "\")");
             requestAnimationFrame(function () { requestAnimationFrame(function () { td.classList.add("dng-faded"); }); });
           }
           var d = el("div", null, "route-detail");
@@ -2445,6 +2448,7 @@
         });
       });
       box.appendChild(t.wrap);
+      if (anyZone) box.appendChild(note("Zone pictures: in-game screenshots, \u00a9 Blizzard Entertainment, shown under Blizzard's fansite terms.", "hint"));
       if (help) box.appendChild(help);
     });
   }
@@ -2720,6 +2724,10 @@
     var file = art && art.files && art.files[base];
     return file && /^[a-z0-9-]+\.(jpg|webp|png)$/.test(file) ? "art/" + file : null;
   }
+  function zoneArt(art, zone) {
+    var file = art && art.zones && art.zones[zone];
+    return file && /^[a-z0-9-]+\.(jpg|webp|png)$/.test(file) ? "art/" + file : null;
+  }
   // A small green check with its details on hover (and on focus, for keyboards and taps).
   function verifiedMark(text) {
     var m = el("span", "\u2713", "vmark");
@@ -2771,6 +2779,11 @@
           var dtr = el("tr", null, "route-detail-row");
           var td = el("td");
           td.colSpan = 6;
+          if (pic) {   // the loading screen first, fading back as the drops come up (a click's answer, not a load effect)
+            td.classList.add("dng-open");
+            td.style.setProperty("--art", "url(\"" + pic + "\")");
+            requestAnimationFrame(function () { requestAnimationFrame(function () { td.classList.add("dng-faded"); }); });
+          }
           if (vtext) td.appendChild(el("p", "\u2713 Verified on Forever: " + vtext + ".", "hint verified"));
           td.appendChild(el("p", "Per clear: drops sold at auction " + formatGold(r.ah / 10000) + " · vendor and soulbound items " +
             formatGold(r.vendor / 10000) + " · gold from mobs " + formatGold(r.gold / 10000) + ".", "hint"));
