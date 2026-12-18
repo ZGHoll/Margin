@@ -1,6 +1,6 @@
 """Upload page: the thank-you animation after an upload (desktop, phone, reduced motion), closing it, one at a time,
 light theme, and no thank-you when the upload fails. The upload service is answered by the check, never called."""
-import re, json
+import os, re, json
 from playwright.sync_api import sync_playwright
 from common import site, block_extras, Results
 html=site('upload.html'); js=site('upload.js'); syncjs=site('sync.js')
@@ -34,8 +34,8 @@ with sync_playwright() as p:
     ok(f'{label}: target centred over the text', abs(cx-tx)<2, (cx,tx))
     ok(f'{label}: logo on screen', box['x']>=0 and box['x']+box['width']<=w)
     lines=round(tb['height']/(1.1*16*1.45))
-    # one line on Windows/Mac fonts at desktop width; wider Linux fonts wrap it to two (balanced), which is fine
-    ok(f'{label}: text lines ({lines})', 1 <= lines <= 2 and (lines==2 if w<500 else True), tb)
+    # one line on Windows (any width) and on Mac fonts at desktop width; wider Linux fonts wrap it to two (balanced), which is fine
+    ok(f'{label}: text lines ({lines})', 1 <= lines <= 2 and (lines==2 if w<500 and os.name!='nt' else True), tb)
     if motion=='reduce':
       ok(f'{label}: no animations running', len(pg.evaluate("document.getAnimations().filter(a=>a.playState==='running')"))==0)
     pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
