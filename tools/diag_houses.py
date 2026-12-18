@@ -70,7 +70,10 @@ def main(cache, out):
 
     # 2. Every ruleset number 0-12: does it exist, and which auction houses does it list?
     ids = {}   # "ruleset:house" -> (set of auction ids, set of commodity auction ids)
-    for rs in range(0, 13):
+    st0, idx0, _ = get(tok, "/data/wow/ruleset/index", dyn)
+    listed = sorted({int(x.get("id")) for x in ((idx0 or {}).get("rulesets") or []) if str(x.get("id", "")).isdigit()})
+    rep["ruleset_ids_listed"] = listed
+    for rs in sorted(set(range(0, 21)) | set(listed)):
         st, body, _ = get(tok, f"/data/wow/ruleset/{rs}/auctions/", dyn)
         st_i, info, _ = get(tok, f"/data/wow/ruleset/{rs}", dyn)
         entry = {"auction_index_status": st, "ruleset_status": st_i, "ruleset_body": shape(info) if info is not None else None,
@@ -123,7 +126,17 @@ def main(cache, out):
     for who, hs in per_player.items():
         key = ",".join(sorted(hs))
         combos[key] = combos.get(key, 0) + 1
-    rep["uploads"] = {"players_with_sales": len(per_player), "houses_per_player": combos, "realm_names_seen": seen_keys}
+    # what the hourly update learned earlier, when the game still named servers: server name and faction -> house
+    learned = {}
+    try:
+        for rf, e in (json.loads((pathlib.Path(cache) / "realm_houses.json").read_text()) or {}).items():
+            realm, _, faction = str(rf).partition("|")
+            if realm and not realm.startswith("@"):
+                learned[f"{realm}|{faction}"] = {"house": e.get("house"), "matches": e.get("matches"), "at": e.get("at")}
+    except Exception as err:
+        learned = {"_error": type(err).__name__}
+    rep["uploads"] = {"players_with_sales": len(per_player), "houses_per_player": combos, "realm_names_seen": seen_keys,
+                      "server_to_house": learned, "scans": len(list(up.glob("scan_*.json")))}
 
     pathlib.Path(out).write_text(json.dumps(rep, indent=1, sort_keys=True))
     print(f"rulesets answering: {[k for k, v in rep['rulesets'].items() if v['houses']]}; "
