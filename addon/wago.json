@@ -1,0 +1,7 @@
+{
+  "_about": "Settings for publishing Margin Tools to Wago Addons (addon/wago.py, run after release.py by release-scanner.yml and daily-prices.yml). project_id: the project's ID on https://addons.wago.io/developers (not a secret). game_type 'forever' is WoW: Forever on Wago; patches left empty means Wago's live Forever patch (1.60.1 on 12/18/2026). The upload key is the GitHub secret WAGO_API_TOKEN, never here.",
+  "project_id": "",
+  "game_type": "forever",
+  "patches": [],
+  "stability": "stable"
+}

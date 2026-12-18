@@ -117,6 +117,15 @@ def upload(settings, token, zip_path, version, version_id, display=None, notes=N
     print(f"Uploaded to CurseForge: file id {result.get('id')}. It may wait for CurseForge's review before players see it.")
 
 
+def write_info(zip_path, label, notes):
+    """What addon/wago.py uploads next: the same zip, name and notes as CurseForge got."""
+    if notes is None:
+        notes_file = HERE / "RELEASE_NOTES.md"
+        notes = latest_notes(notes_file.read_text(encoding="utf-8")) if notes_file.exists() else label
+    (HERE.parent / "release-info.json").write_text(json.dumps({"zip": zip_path.name, "label": label, "notes": notes}),
+                                                    encoding="utf-8")
+
+
 def main():
     settings = json.loads((HERE / "curseforge.json").read_text(encoding="utf-8"))
     version = toc_version()
@@ -146,11 +155,13 @@ def main():
         fail("The GitHub secret CURSEFORGE_API_TOKEN is not set.")
     version_id = game_version_id(settings, token)
     if os.environ.get("DRY_RUN", "") in ("1", "true"):
+        write_info(zip_path, display or f"Margin Tools {version}", notes)   # (so wago.py's dry run can check too)
         print(f"Dry run: would upload {zip_path.name} as {display or 'Margin Tools ' + version} for game version id {version_id}. Nothing was uploaded.")
         return
     if not int(settings.get("project_id") or 0):
         fail("Fill in project_id in addon/curseforge.json (the 'Project ID' on the CurseForge project page).")
     upload(settings, token, zip_path, version, version_id, display, notes)
+    write_info(zip_path, display or f"Margin Tools {version}", notes)
 
 
 if __name__ == "__main__":
