@@ -830,11 +830,14 @@ frame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
     -- Debug messages last one session: a forgotten "/margin debug on" doesn't keep printing (or stay saved).
     if MarginScannerDB then MarginScannerDB.debug = nil end
     maybeAutoScan()
-    -- 1.8.0: everyone (new and existing) is asked once "What do you do for gold?"; after that, what's new as before
+    -- 1.8.0: everyone (new and existing) is asked once "What do you do for gold?"; after that, what's new as before.
+    -- 1.9 (12/18/2026): the question is in the home window's Start here now, so a first login opens the home window
+    -- once (one window, not a pop-up and then a window). Players who answered the 1.8 picker aren't asked again.
     if MarginScannerDB and MarginScannerDB.doingAsked ~= PICKER_VERSION then
       local function ask()   -- never in a fight: it waits until you're out
         if InCombatLockdown and InCombatLockdown() then C_Timer.After(10, ask) return end
-        pcall(MarginWelcomePicker)
+        MarginScannerDB.doingAsked, MarginScannerDB.welcomed = PICKER_VERSION, WELCOME_VERSION
+        if MarginHome and MarginHome.toggle and not (MarginToolsHome and MarginToolsHome:IsShown()) then pcall(MarginHome.toggle) end
       end
       C_Timer.After(5, ask)
     elseif MarginScannerDB and MarginScannerDB.welcomed ~= WELCOME_VERSION then
@@ -911,7 +914,7 @@ end
 -- anything else that isn't a command is searched for (/margin runecloth = /margin find runecloth).
 local KNOWN = { "find", "gold", "route", "arrow", "minimap", "ah", "ledger", "undercut", "mail", "settings", "cd",
   "alts", "dock", "theme", "sparkle", "prof", "upload", "list", "de", "house", "runs", "tracker", "nodes", "scan", "stop",
-  "status", "auto", "recipes", "about", "trainer", "tip", "errors", "size", "craftnext", "help" }
+  "status", "auto", "recipes", "about", "trainer", "tip", "errors", "size", "craftnext", "art", "help" }
 local function editDistance(a, b)
   local prev = {}
   for j = 0, #b do prev[j] = j end

@@ -1150,6 +1150,7 @@ function MT.command(cmd, rest)
   if cmd == "settings" or cmd == "options" or cmd == "config" then setup() if MarginSettings then MarginSettings.toggle() end return true end
   if cmd == "cd" or cmd == "cooldowns" then setup() if MarginCooldowns then MarginCooldowns.command(rest) end return true end
   if cmd == "alts" then setup() if MarginBags then MarginBags.command(rest) end return true end
+  if cmd == "art" then setup() if MarginItems and MarginItems.artShow then MarginItems.artShow() end return true end   -- 1.9: loading screens to screenshot
   if cmd == "find" or cmd == "search" then   -- /margin find Runecloth: the home screen's search, filled in
     setup()
     if MarginHome and MarginHome.find then MarginHome.find(rest or "") end

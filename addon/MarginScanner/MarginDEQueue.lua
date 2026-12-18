@@ -64,7 +64,11 @@ local function inCombat() return fighting or (InCombatLockdown and InCombatLockd
 
 -- ---------------------------------------------------------------- the key
 local BIND = "CLICK MarginToolsDEButton:LeftButton"
-function Q.key() return GetBindingKey and GetBindingKey(BIND) or nil end
+-- The same window sets the home search's key (1.9): which key it's setting.
+local KEYS = { de = { bind = BIND, does = "disenchant the next item in the queue", short = "disenchant" },
+  search = { bind = "MARGINTOOLS_SEARCH", does = "open Margin's search (items, windows, settings)", short = "search" } }
+local mode = KEYS.de
+function Q.key(which) local k = KEYS[which or "de"] or KEYS.de return GetBindingKey and GetBindingKey(k.bind) or nil end
 -- Set the key: a small window asks for it, then shows what you pressed (and what that key did before), with Change
 -- and Done. The window itself takes the keyboard while it's open, so the key goes to it and not to the game.
 -- Shift, Ctrl and Alt can be held with it. Esc cancels. Saved like any key binding (also under Key Bindings).
@@ -74,9 +78,9 @@ local MODS = { LSHIFT = 1, RSHIFT = 1, LCTRL = 1, RCTRL = 1, LALT = 1, RALT = 1,
 local function idle(f)
   f.listening = false
   f:EnableKeyboard(false)
-  local had = Q.key()
-  f.text:SetText(had and ("Your disenchant key is " .. S.gold .. had .. "|r. Click Change key, then press the new one.")
-    or "Click Bind a key, then press the key you want to use to disenchant the next item in the queue.")
+  local had = GetBindingKey and GetBindingKey(mode.bind) or nil
+  f.text:SetText(had and ("Your " .. mode.short .. " key is " .. S.gold .. had .. "|r. Click Change key, then press the new one.")
+    or ("Click Bind a key, then press the key you want to use to " .. mode.does .. "."))
   f.big:SetText(had and (S.gold .. had .. "|r") or "")
   f.change:SetLabel(had and "Change key" or "Bind a key")
   f.change:Show()
@@ -84,7 +88,7 @@ local function idle(f)
 end
 local function listen(f)
   f.listening = true
-  f.text:SetText("Press the key you want to use to disenchant the next item.\n" .. S.grey .. "Hold Shift, Ctrl or Alt with it if you like. Esc cancels.|r")
+  f.text:SetText("Press the key you want to use to " .. mode.does .. ".\n" .. S.grey .. "Hold Shift, Ctrl or Alt with it if you like. Esc cancels.|r")
   f.big:SetText(S.grey .. "waiting for a key...|r")
   f.change:Hide()
   f.done:SetLabel("Cancel")
@@ -96,8 +100,8 @@ local function bound(f, combo, before)
   f.listening = false
   f:EnableKeyboard(false)
   f.big:SetText(S.gold .. combo .. "|r")
-  f.text:SetText("Set. Press " .. S.gold .. combo .. "|r to disenchant the next item in the queue." ..
-    ((before and before ~= "" and before ~= BIND) and ("\n" .. S.grey .. "It no longer does: " .. before .. "|r") or ""))
+  f.text:SetText("Set. Press " .. S.gold .. combo .. "|r to " .. mode.does .. "." ..
+    ((before and before ~= "" and before ~= mode.bind) and ("\n" .. S.grey .. "It no longer does: " .. before .. "|r") or ""))
   f.change:SetLabel("Change key")
   f.change:Show()
   f.done:SetLabel("Done")
@@ -145,8 +149,8 @@ local function buildPrompt()
       (IsShiftKeyDown and IsShiftKeyDown() and "SHIFT-" or "") .. key
     local before = GetBindingAction and GetBindingAction(combo) or nil
     if before and before ~= "" and _G["BINDING_NAME_" .. before] then before = _G["BINDING_NAME_" .. before] end
-    for _, old in ipairs({ GetBindingKey(BIND) }) do SetBinding(old, nil) end
-    SetBinding(combo, BIND)
+    for _, old in ipairs({ GetBindingKey(mode.bind) }) do SetBinding(old, nil) end
+    SetBinding(combo, mode.bind)
     if SaveBindings then SaveBindings((GetCurrentBindingSet and GetCurrentBindingSet()) or 1) end
     bound(self, combo, before)
     if self.onDone then self.onDone() end
@@ -162,10 +166,12 @@ local function buildPrompt()
   return f
 end
 -- Opens the window, listening for the key. onDone runs when it's set or the window closes.
-function Q.captureKey(onDone)
+function Q.captureKey(onDone, which)
   if not (SetBinding and GetBindingKey) then return false end
+  mode = KEYS[which or "de"] or KEYS.de
+  if prompt then prompt.title:SetText("MARGIN TOOLS  " .. S.grey .. "\194\183 " .. string.upper(mode.short) .. " KEY|r") end
   if inCombat() then say("key bindings can't be changed in combat. Try again after the fight.") return false end
-  prompt = prompt or buildPrompt()
+  if not prompt then prompt = buildPrompt() prompt.title:SetText("MARGIN TOOLS  " .. S.grey .. "\194\183 " .. string.upper(mode.short) .. " KEY|r") end
   prompt.onDone = onDone
   prompt:Show()
   if prompt.Raise then prompt:Raise() end

@@ -1,4 +1,4 @@
--- Margin Tools: the minimap button. Left-click opens the home screen, right-click the gold window; drag it round
+-- Margin Tools: the minimap button. Left-click opens the home screen, right-click a menu of Margin's windows; drag it round
 -- the minimap's edge. /margin minimap off hides it (or the switch in the home screen's Settings). No libraries:
 -- minimap button collectors (MinimapButtonButton and the like) can still pick it up, as it's a named minimap child.
 
@@ -10,38 +10,89 @@ local button
 
 local function db() return MarginScannerDB and MarginScannerDB.gold end
 
--- What right-click and Shift+right-click open (Settings > General > Minimap right-click, Minimap Shift+right-click).
--- Left-click is always the home screen.
-MM.RIGHT = {
-  { "gold", "Gold per hour", function() SlashCmdList.MARGINSCANNER("gold") end },
-  { "de", "Disenchant queue", function() if MarginDEQueue then MarginDEQueue.toggle() end end },
-  { "settings", "Settings", function() if MarginSettings then MarginSettings.toggle() end end },
-  { "ledger", "Gold ledger", function() if MarginLedger then MarginLedger.toggle() end end },
-  { "shop", "Shopping list", function() if MarginShop then MarginShop.open() end end },
-  { "cds", "Cooldowns", function() SlashCmdList.MARGINSCANNER("cd") end },
-  { "tracker", "Dungeon tracker", function() SlashCmdList.MARGINSCANNER("tracker") end },
-  { "note", "Sticky note", function() if MarginNote then MarginNote.toggle() end end },
-  { "none", "Nothing", function() end },
+-- Right-click (1.9, 12/18/2026): a small menu of Margin's windows, in Margin's look, so everything is one click away
+-- instead of set up ahead (it replaces the two "Minimap right-click" settings). Shift+right-click opens the sticky
+-- note, as before. Left-click is always the home screen.
+local function home() if MarginHome and not (MarginToolsHome and MarginToolsHome:IsShown()) then MarginHome.toggle() end end
+MM.MENU = {
+  { "Home", function() if MarginHome then MarginHome.toggle() end end, "click" },
+  { "Gold per hour", function() SlashCmdList.MARGINSCANNER("gold") end },
+  { "Routes", function() home() if MarginItems then MarginItems.showRoutes() end end },
+  { "Shopping list", function() if MarginShop then MarginShop.open() end end },
+  { "Disenchant", function() if MarginDEQueue then MarginDEQueue.toggle() end end },
+  false,   -- a line
+  { "Sync with the site", function() if MarginHome and MarginHome.sync then MarginHome.sync() end end, "reloads" },
+  { "Settings", function() if MarginSettings then MarginSettings.toggle() end end },
 }
--- slot "shift": Shift+right-click (saved as minimapShiftRight, Sticky note unless you pick another)
-local SLOT = { right = { key = "minimapRight", default = "gold" }, shift = { key = "minimapShiftRight", default = "note" } }
-function MM.rightChoice(slot)
-  local sl = SLOT[slot or "right"] or SLOT.right
-  local want = db() and db()[sl.key] or sl.default
-  for _, o in ipairs(MM.RIGHT) do if o[1] == want then return o end end
-  for _, o in ipairs(MM.RIGHT) do if o[1] == sl.default then return o end end
-  return MM.RIGHT[1]
-end
--- Settings' chip: a click moves to the next choice, a right-click back to the one before.
-function MM.cycleRight(step, slot)
-  local d = db()
-  if not d then return end
-  local sl = SLOT[slot or "right"] or SLOT.right
-  local cur, n = MM.rightChoice(slot), #MM.RIGHT
-  for i, o in ipairs(MM.RIGHT) do
-    if o == cur then d[sl.key] = MM.RIGHT[((i - 1 + (step or 1)) % n) + 1][1] break end
+local menu
+local MW, IH = 190, 22
+local function buildMenu()
+  local UI = MarginUI
+  local f = CreateFrame("Frame", "MarginToolsMinimapMenu", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  f:SetFrameStrata("FULLSCREEN_DIALOG")
+  f:SetClampedToScreen(true)
+  f:EnableMouse(true)
+  if f.SetBackdrop then
+    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    f:SetBackdropColor(UI.rgb("navy", 0.97))
+    f:SetBackdropBorderColor(UI.rgb("line", 1))
   end
-  if d[sl.key] == sl.default then d[sl.key] = nil end
+  if UI.round then UI.round(f, 6) end
+  f.items = {}
+  local y = -5
+  for _, m in ipairs(MM.MENU) do
+    if m then
+      local b = CreateFrame("Button", nil, f)
+      b:SetHeight(IH)
+      b:SetPoint("TOPLEFT", 5, y)
+      b:SetPoint("TOPRIGHT", -5, y)
+      b.hot = b:CreateTexture(nil, "BACKGROUND")
+      b.hot:SetAllPoints()
+      b.hot:SetColorTexture(UI.rgb("btnOn", 1))
+      b.hot:Hide()
+      b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+      if UI.menuFont then UI.menuFont(b.text, 12) end
+      b.text:SetPoint("LEFT", 9, 0)
+      b.text:SetText(m[1])
+      if m[3] then
+        b.note = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        if UI.menuFont then UI.menuFont(b.note, 10) end
+        b.note:SetTextColor(UI.rgb("grey"))
+        b.note:SetPoint("RIGHT", -8, 0)
+        b.note:SetText(m[3])
+      end
+      b:SetScript("OnEnter", function() b.hot:Show() end)
+      b:SetScript("OnLeave", function() b.hot:Hide() end)
+      b:SetScript("OnClick", function() f:Hide() pcall(m[2]) end)
+      f.items[#f.items + 1] = b
+      y = y - IH
+    else
+      local l = f:CreateTexture(nil, "ARTWORK")
+      l:SetColorTexture(UI.rgb("line", 1))
+      l:SetHeight(1)
+      l:SetPoint("TOPLEFT", 9, y - 4)
+      l:SetPoint("TOPRIGHT", -9, y - 4)
+      y = y - 9
+    end
+  end
+  f:SetSize(MW, -y + 5)
+  if UI.escapable then UI.escapable(f) end
+  -- a click anywhere else closes it (where the game says so)
+  pcall(f.RegisterEvent, f, "GLOBAL_MOUSE_DOWN")
+  f:SetScript("OnEvent", function(self)
+    if self:IsShown() and not (self.IsMouseOver and self:IsMouseOver()) and not (button and button.IsMouseOver and button:IsMouseOver()) then self:Hide() end
+  end)
+  f:Hide()
+  return f
+end
+function MM.menu()
+  menu = menu or buildMenu()
+  if menu:IsShown() then menu:Hide() return menu end
+  menu:ClearAllPoints()
+  if button then menu:SetPoint("TOPRIGHT", button, "BOTTOMLEFT", 6, 6) else menu:SetPoint("CENTER") end
+  menu:Show()
+  if menu.Raise then menu:Raise() end
+  return menu
 end
 
 local function place()
@@ -75,7 +126,11 @@ local function build()
   border:SetPoint("TOPLEFT")
   b:SetScript("OnClick", function(_, which)
     if which == "RightButton" then
-      pcall(MM.rightChoice((IsShiftKeyDown and IsShiftKeyDown()) and "shift" or "right")[3])
+      if IsShiftKeyDown and IsShiftKeyDown() then
+        if MarginNote then pcall(MarginNote.toggle) end
+      else
+        MM.menu()
+      end
     elseif MarginHome then
       MarginHome.toggle()
     end
@@ -99,10 +154,8 @@ local function build()
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
     GameTooltip:AddLine("Margin Tools", MarginUI.rgb("gold"))
     GameTooltip:AddLine("Left-click: home screen", 1, 1, 1)
-    local r = MM.rightChoice()
-    GameTooltip:AddLine("Right-click: " .. (r[1] == "none" and "nothing (Settings > Minimap right-click)" or r[2]:lower()), 1, 1, 1)
-    local sr = MM.rightChoice("shift")
-    if sr[1] ~= "none" then GameTooltip:AddLine("Shift+right-click: " .. sr[2]:lower(), 1, 1, 1) end
+    GameTooltip:AddLine("Right-click: Margin's windows", 1, 1, 1)
+    GameTooltip:AddLine("Shift+right-click: sticky note", 1, 1, 1)
     local n, w = MarginMail and MarginMail.waiting and MarginMail.waiting()
     if n and n > 0 then GameTooltip:AddLine(MM.mailText(n, w), 1, 1, 1) end
     GameTooltip:AddLine("Drag to move · /margin minimap off to hide", MarginUI.rgb("grey"))

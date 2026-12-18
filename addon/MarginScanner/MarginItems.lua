@@ -1,0 +1,658 @@
+-- Margin Tools: items, price moves and the home screen's own views (1.9, 12/18/2026).
+--  * Price moves since yesterday (Prices.lua "moves"): only items with a Solid or Fair price whose move is bigger than
+--    their own usual day-to-day swing (worked out in update_data.py), so a few percent of ordinary churn never shows.
+--  * The tooltip's move line under "Margin: usually".
+--  * Item names for the home search (Prices.lua "names"), so any priced item can be found, seen before or not.
+--  * The views that open inside the home window, under its search box: an item's price (like its page on the site),
+--    all price moves, the best dungeons (each opening on its loading screen) and every farm route.
+-- Nothing here does any work until it's asked: the names list and each house's moves are read on first use.
+
+local IT = {}
+MarginItems = IT
+
+local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
+local function myHouse()
+  local d = gdb()
+  return (d and d.house) or (MarginHouse and MarginHouse.detected)
+end
+local function coins(c) return (MarginGold and MarginGold.coins and MarginGold.coins(c, true)) or tostring(c) end
+local function S(k) return (MarginUI.S and MarginUI.S[k]) or "|cffffffff" end
+local WHITE = "|cffffffff"
+local QUALITY = { [0] = "|cff9d9d9d", "|cffffffff", "|cff1eff00", "|cff0070dd", "|cffa335ee", "|cffff8000" }
+
+-- ---------------------------------------------------------------- data
+local moveCache, histCache = {}, {}
+-- { [id] = { yesterday, today } } and the ids biggest move first, at a house
+function IT.moves(house)
+  house = house or myHouse()
+  if not house then return {}, {} end
+  local c = moveCache[house]
+  if not c then
+    local by, order = {}, {}
+    local text = MarginPrices and MarginPrices.moves and MarginPrices.moves[house]
+    if type(text) == "string" then
+      for id, a, b in text:gmatch("(%d+):(%d+):(%d+)") do
+        id = tonumber(id)
+        by[id] = { tonumber(a), tonumber(b) }
+        order[#order + 1] = id
+      end
+    end
+    c = { by = by, order = order }
+    moveCache[house] = c
+  end
+  return c.by, c.order
+end
+function IT.move(id, house)
+  local by = IT.moves(house)
+  local m = id and by[id]
+  if m then return m[1], m[2] end
+end
+-- "-47%" / "+12%": a plain hyphen (the game fonts may lack the minus sign)
+function IT.pct(from, to)
+  if not (from and to and from > 0) then return "" end
+  local x = (to / from - 1) * 100
+  local p = math.floor(math.abs(x) + 0.5)
+  return (p == 0 and "" or (x > 0 and "+" or "-")) .. p .. "%"
+end
+-- The busiest items' card data at a house: { sold (or nil), here, all, cheapest house index, cheapest price, line }
+function IT.hist(id, house)
+  house = house or myHouse()
+  if not (id and house) then return nil end
+  local c = histCache[house]
+  if not c then
+    c = {}
+    local text = MarginPrices and MarginPrices.hist and MarginPrices.hist[house]
+    if type(text) == "string" then
+      for row in text:gmatch("[^;]+") do
+        local iid, sold, here, all, ci, cp, line = row:match("^(%d+):(%d*):(%d+):(%d+):(%d*):(%d*):([%d/]+)$")
+        if iid then
+          local pts = {}
+          for v in line:gmatch("%d+") do pts[#pts + 1] = tonumber(v) end
+          c[tonumber(iid)] = { sold = sold ~= "" and tonumber(sold) or nil, here = tonumber(here), all = tonumber(all),
+            cheapAt = ci ~= "" and tonumber(ci) or nil, cheap = cp ~= "" and tonumber(cp) or nil, line = pts }
+        end
+      end
+    end
+    histCache[house] = c
+  end
+  return c[id]
+end
+
+-- Names of every priced item: { id, quality, name, low } (read once, when the search first needs them)
+local names, nameOf
+function IT.names()
+  if names then return names end
+  names, nameOf = {}, {}
+  local text = MarginPrices and MarginPrices.names
+  if type(text) == "string" then
+    for id, q, name in text:gmatch("(%d+)%^(%d)%^([^|]+)") do
+      id = tonumber(id)
+      local e = { id = id, q = tonumber(q), name = name, low = name:lower() }
+      names[#names + 1] = e
+      nameOf[id] = e
+    end
+  end
+  return names
+end
+function IT.name(id)
+  local n, _, q = GetItemInfo and GetItemInfo(id)
+  if type(n) == "string" then return n, q end
+  IT.names()
+  local e = nameOf and nameOf[id]
+  if e then return e.name, e.q end
+  return "Item " .. tostring(id), 1
+end
+function IT.colored(id)
+  local n, q = IT.name(id)
+  return (QUALITY[q or 1] or WHITE) .. n .. "|r"
+end
+-- Today's price at your house when the file knows it (the busiest items' last point, or a move's today), else nil.
+function IT.today(id, house)
+  local h = IT.hist(id, house)
+  local last = h and h.line[#h.line]
+  if last and last > 0 then return last end
+  local _, t = IT.move(id, house)
+  return t
+end
+
+-- ---------------------------------------------------------------- the tooltip's move line
+-- Under "Margin: usually": "-47% today" on the left, "was 18g 98s yesterday" on the right. Only for a move worth
+-- noticing for this item (the price file has already applied the item's own swing).
+function IT.moveLine(tooltip, id)
+  local was, now = IT.move(id)
+  if not (was and now and tooltip and tooltip.AddDoubleLine) then return false end
+  tooltip:AddDoubleLine(WHITE .. IT.pct(was, now) .. " today|r", S("grey") .. "was |r" .. coins(was) .. S("grey") .. " yesterday|r")
+  return true
+end
+
+-- ---------------------------------------------------------------- the views inside the home window
+local view            -- the frame (made on first use)
+local host            -- the home window
+local current         -- what it shows: { kind, arg }
+local PAD = 8
+local function fs(parent, size, color)
+  local f = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  if MARGIN_TEXT_FONT then f:SetFont(MARGIN_TEXT_FONT, size or 11, "") end
+  if f.SetShadowOffset then f:SetShadowOffset(0, 0) end
+  if color then f:SetTextColor(color[1], color[2], color[3]) end
+  f:SetJustifyH("LEFT")
+  return f
+end
+local function button(parent, label, onClick)
+  local MA = MarginAuction
+  local b = MA and MA.goldButton and MA.goldButton(parent, label, onClick)
+  if not b then
+    b = CreateFrame("Button", nil, parent)
+    b:SetHeight(20)
+    b:SetScript("OnClick", onClick)
+  end
+  return b
+end
+
+local ROWS = 15
+local ROW_H = 22
+local function build(f, top)
+  local v = CreateFrame("Frame", nil, f, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  v:SetPoint("TOPLEFT", 1, -top)
+  v:SetPoint("BOTTOMRIGHT", -1, 1)
+  v:SetFrameLevel((f:GetFrameLevel() or 1) + 15)   -- over the sections, under the search's list
+  v:EnableMouse(true)
+  v.bg = v:CreateTexture(nil, "BACKGROUND")
+  v.bg:SetAllPoints()
+  v.bg:SetColorTexture(MarginUI.rgb("navy", 1))
+  MarginUI.onTheme(function() v.bg:SetColorTexture(MarginUI.rgb("navy", 1)) end)
+  -- the heading line (a section label, as everywhere) and a note on the right
+  v.label = fs(v, 10)
+  MarginUI.sectionLabel(v.label, 10)
+  v.label:SetPoint("TOPLEFT", PAD + 2, -8)
+  v.note = fs(v, 10, MarginUI.C.grey)
+  v.note:SetPoint("TOPRIGHT", -PAD - 2, -8)
+  v.note:SetJustifyH("RIGHT")
+  v.back = button(v, "Back", function() IT.close() end)
+  v.back:SetPoint("BOTTOMLEFT", PAD + 2, 10)
+  if MarginUI.fit then MarginUI.fit(v.back, rawget(v.back, "text"), 24, 50) end
+  v.extra = button(v, "", function() end)
+  v.extra:SetPoint("LEFT", v.back, "RIGHT", 6, 0)
+  v.extra:Hide()
+
+  -- the item card
+  local card = CreateFrame("Frame", nil, v)
+  card:SetAllPoints()
+  v.card = card
+  card.icon = card:CreateTexture(nil, "ARTWORK")
+  card.icon:SetSize(32, 32)
+  card.icon:SetPoint("TOPLEFT", PAD + 2, -10)
+  card.name = fs(card, 15)
+  card.name:SetPoint("TOPLEFT", card.icon, "TOPRIGHT", 10, -1)
+  card.where = fs(card, 10, MarginUI.C.grey)
+  card.where:SetPoint("TOPLEFT", card.name, "BOTTOMLEFT", 0, -3)
+  card.big = fs(card, 22, { 1, 1, 1 })
+  card.big:SetPoint("TOPLEFT", card.icon, "BOTTOMLEFT", 0, -10)
+  card.vs = fs(card, 11)
+  card.vs:SetPoint("TOPLEFT", card.big, "BOTTOMLEFT", 0, -4)
+  -- the 10-day line: one short line per day, drawn with the game's line textures
+  card.chart = CreateFrame("Frame", nil, card)
+  card.chart:SetPoint("TOPLEFT", card.vs, "BOTTOMLEFT", 0, -10)
+  card.chart:SetSize(500, 70)
+  card.segs = {}
+  card.from = fs(card, 9, MarginUI.C.grey)
+  card.from:SetPoint("TOPLEFT", card.chart, "BOTTOMLEFT", 0, -3)
+  card.span = fs(card, 9, MarginUI.C.grey)
+  card.span:SetPoint("TOP", card.chart, "BOTTOM", 0, -3)
+  card.to = fs(card, 9, MarginUI.C.grey)
+  card.to:SetPoint("TOPRIGHT", card.chart, "BOTTOMRIGHT", 0, -3)
+  card.facts = {}
+  for i = 1, 5 do
+    local l, r = fs(card, 11, MarginUI.C.grey), fs(card, 11)
+    card.facts[i] = { l, r }
+  end
+
+  -- lists (moves, dungeons, routes): rows with a name, a middle and a value; dungeon rows carry their art
+  v.rows = {}
+  for i = 1, ROWS do
+    local b = CreateFrame("Button", nil, v)
+    b:SetHeight(ROW_H)
+    b:SetPoint("TOPLEFT", PAD, -24 - (i - 1) * ROW_H)
+    b:SetPoint("TOPRIGHT", -PAD, -24 - (i - 1) * ROW_H)
+    b.art = b:CreateTexture(nil, "BACKGROUND")
+    b.art:SetAllPoints()
+    b.art:Hide()
+    b.shade = b:CreateTexture(nil, "BORDER")
+    b.shade:SetAllPoints()
+    b.shade:SetColorTexture(MarginUI.rgb("navy", 0.78))
+    b.shade:Hide()
+    b.hot = b:CreateTexture(nil, "BORDER")
+    b.hot:SetAllPoints()
+    b.hot:SetColorTexture(MarginUI.rgb("btnHot", 0.6))
+    b.hot:Hide()
+    b.line = b:CreateTexture(nil, "ARTWORK")
+    b.line:SetColorTexture(MarginUI.rgb("line", 0.9))
+    b.line:SetHeight(1)
+    b.line:SetPoint("BOTTOMLEFT")
+    b.line:SetPoint("BOTTOMRIGHT")
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetSize(16, 16)
+    b.icon:SetPoint("LEFT", 2, 0)
+    b.name = fs(b, 11)
+    b.name:SetPoint("LEFT", 24, 0)
+    b.mid = fs(b, 11, MarginUI.C.grey)
+    b.mid:SetPoint("RIGHT", -86, 0)
+    b.mid:SetJustifyH("RIGHT")
+    b.value = fs(b, 11)
+    b.value:SetPoint("RIGHT", -4, 0)
+    b.value:SetJustifyH("RIGHT")
+    b:SetScript("OnEnter", function() b.hot:Show() end)
+    b:SetScript("OnLeave", function() b.hot:Hide() end)
+    b:Hide()
+    v.rows[i] = b
+  end
+  -- a dungeon's opened view: its loading screen, fading back as its drops come up (option B, 12/18/2026)
+  local open = CreateFrame("Frame", nil, v)
+  open:SetPoint("LEFT", PAD, 0)
+  open:SetPoint("RIGHT", -PAD, 0)
+  open:SetHeight(150)
+  open.art = open:CreateTexture(nil, "BACKGROUND")
+  open.art:SetAllPoints()
+  open.shade = open:CreateTexture(nil, "BORDER")
+  open.shade:SetAllPoints()
+  open.shade:SetColorTexture(MarginUI.rgb("navy", 1))
+  open.lines = {}
+  for i = 1, 6 do
+    local l = fs(open, 11)
+    l:SetPoint("TOPLEFT", 10, -10 - (i - 1) * 17)
+    l:SetWidth(470)
+    open.lines[i] = l
+  end
+  open:Hide()
+  v.open = open
+  v:Hide()
+  if v.SetScript then v:SetScript("OnMouseWheel", function(_, d) IT.scroll(d) end) end
+  if v.EnableMouseWheel then v:EnableMouseWheel(true) end
+  return v
+end
+
+local function ensure()
+  host = host or MarginToolsHome
+  if not host then return nil end
+  if not view then
+    -- under the search box (the home window's own layout: 44 px title, 24 px box, 8 px gap)
+    view = build(host, 44 + 24 + PAD)
+    if host.HookScript then host:HookScript("OnHide", function() IT.close() end) end
+  end
+  return view
+end
+function IT.frame() return view end   -- tests
+function IT.shown() return view and view:IsShown() and current and current.kind or nil end
+
+local function clearLists(v)
+  for _, b in ipairs(v.rows) do b:Hide() b.art:Hide() b.shade:Hide() b:SetScript("OnClick", nil) end
+  v.open:Hide()
+end
+local function setButtons(v, label, onClick)
+  if label then
+    v.extra:SetLabel(label)
+    v.extra:SetScript("OnClick", onClick)
+    if MarginUI.fit then MarginUI.fit(v.extra, rawget(v.extra, "text"), 24, 60) end
+    v.extra:Show()
+  else
+    v.extra:Hide()
+  end
+end
+
+-- ---- an item's price
+local function houseLabel(i)
+  local h = MarginPrices and MarginPrices.houses and MarginPrices.houses[i]
+  local n = h and tostring(h.name or "") or ""
+  return n:match("\194\183 (.+)$") or n
+end
+local function drawLine(card, pts)
+  for _, s in ipairs(card.segs) do s:Hide() end
+  local lo, hi, n = nil, nil, #pts
+  for _, p in ipairs(pts) do if p > 0 then lo = math.min(lo or p, p) hi = math.max(hi or p, p) end end
+  if not lo or n < 2 or not card.chart.CreateLine then return false end
+  local w, h = 500, 70
+  local function y(p) return hi == lo and h / 2 or (p - lo) / (hi - lo) * (h - 6) + 3 end
+  local k = 0
+  for i = 2, n do
+    local a, b = pts[i - 1], pts[i]
+    if a > 0 and b > 0 then
+      k = k + 1
+      local s = card.segs[k]
+      if not s then
+        s = card.chart:CreateLine(nil, "ARTWORK")
+        if s.SetThickness then s:SetThickness(2) end
+        card.segs[k] = s
+      end
+      s:SetColorTexture(MarginUI.rgb("goldHi", 1))
+      s:SetStartPoint("BOTTOMLEFT", card.chart, (i - 2) / (n - 1) * w, y(a))
+      s:SetEndPoint("BOTTOMLEFT", card.chart, (i - 1) / (n - 1) * w, y(b))
+      s:Show()
+    end
+  end
+  return k > 0
+end
+
+function IT.showItem(id)
+  local v = ensure()
+  if not v then return end
+  current = { kind = "item", arg = id }
+  clearLists(v)
+  v.card:Show()
+  v.label:SetText("")
+  v.note:SetText("")
+  local c = v.card
+  local house = myHouse()
+  local hl = MarginGold and MarginGold.houseLabel and MarginGold.houseLabel() or ""
+  hl = tostring(hl):gsub(" %(.-%)$", "")
+  local icon = (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id)) or (GetItemIcon and GetItemIcon(id))
+  c.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+  c.name:SetText(IT.colored(id))
+  local normal, sure
+  if MarginAuction and MarginAuction.normal then normal, sure = MarginAuction.normal(id) end   -- (both values)
+  local h = IT.hist(id, house)
+  local today = IT.today(id, house)
+  local was = IT.move(id, house)
+  if today then
+    c.where:SetText("Market price at " .. hl)
+    c.big:SetText(coins(today))
+  elseif normal then
+    c.where:SetText((sure == "rough" and "Around this at " or "Usually this at ") .. hl)
+    c.big:SetText(coins(normal))
+  else
+    c.where:SetText("Not traded at " .. (hl ~= "" and hl or "your market") .. " lately")
+    c.big:SetText("")
+  end
+  -- "-47% today · 38% below its normal price of 16g 32s"
+  local bits = {}
+  if was and today then bits[#bits + 1] = WHITE .. IT.pct(was, today) .. " today|r" end
+  if today and normal and sure ~= "rough" then
+    local p = math.floor(math.abs(today / normal - 1) * 100 + 0.5)
+    if p < 1 then bits[#bits + 1] = S("grey") .. "right at its normal price|r"
+    else bits[#bits + 1] = S("grey") .. p .. "% " .. (today > normal and "above" or "below") .. " its normal price of |r" .. coins(normal) end
+  end
+  c.vs:SetText(table.concat(bits, S("grey") .. " \194\183 |r"))
+  -- the 10-day line, for the busiest items
+  local drawn = h and drawLine(c, h.line)
+  c.chart:SetShown(drawn and true or false)
+  if drawn then
+    c.from:SetText(MarginUI.dateText and MarginUI.dateText(time() - (#h.line - 1) * 86400) or "")
+    c.span:SetText("Last " .. #h.line .. " days")
+    c.to:SetText("Today")
+  else
+    c.from:SetText("") c.span:SetText("") c.to:SetText("")
+  end
+  -- the facts under it
+  local facts = {}
+  if h and h.cheapAt and h.cheap then facts[#facts + 1] = { "Cheapest market today", houseLabel(h.cheapAt) .. S("grey") .. " \194\183 |r" .. coins(h.cheap) } end
+  if h then facts[#facts + 1] = { "Listed here / everywhere", h.here .. " / " .. h.all } end
+  if h and h.sold then facts[#facts + 1] = { "Sold a day here", "about " .. h.sold } end
+  if normal and today then facts[#facts + 1] = { "Normal price", coins(normal) .. (sure == "fair" and (S("grey") .. "  (fair: little history)|r") or "") } end
+  local vendor = select(11, GetItemInfo and GetItemInfo(id))
+  if type(vendor) == "number" and vendor > 0 then facts[#facts + 1] = { "Vendor", coins(vendor) } end
+  local have = MarginBags and MarginBags.counts and MarginBags.counts(id) or 0
+  if have > 0 then facts[#facts + 1] = { "On your characters", tostring(have) } end
+  local anchor = drawn and c.from or c.vs
+  for i, row in ipairs(c.facts) do
+    local f = facts[i]
+    row[1]:ClearAllPoints()
+    row[1]:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, i == 1 and -14 or -6)
+    row[2]:ClearAllPoints()
+    row[2]:SetPoint("LEFT", row[1], "LEFT", 250, 0)
+    row[1]:SetText(f and f[1] or "")
+    row[2]:SetText(f and f[2] or "")
+    if f then anchor = row[1] end
+  end
+  local added = 0
+  setButtons(v, "Add to shopping list", function()
+    if not (MarginShop and MarginShop.addTable) then return end
+    MarginShop.addTable({ make = {}, buy = { { id, 1 } } })
+    added = added + 1
+    v.extra:SetLabel("Added " .. added)
+    if MarginHome and MarginHome.refresh then pcall(MarginHome.refresh) end
+  end)
+  v:Show()
+  if view.Raise then view:Raise() end
+end
+
+-- ---- lists
+local list, first = {}, 1
+local function drawList()
+  local v = view
+  for i, b in ipairs(v.rows) do
+    local r = list[first + i - 1]
+    if r then
+      b.name:SetText(r.name or "")
+      b.mid:SetText(r.mid or "")
+      b.value:SetText(r.value or "")
+      if r.icon then b.icon:SetTexture(r.icon) b.icon:Show() b.name:SetPoint("LEFT", 24, 0)
+      else b.icon:Hide() b.name:SetPoint("LEFT", 6, 0) end
+      if r.art then
+        b.art:SetTexture(r.art)
+        if b.art.SetTexCoord then b.art:SetTexCoord(0, 1, 0.42, 0.58) end   -- a band from the middle of the picture
+        b.art:Show() b.shade:Show()
+      else b.art:Hide() b.shade:Hide() end
+      b:SetScript("OnClick", r.go and function() r.go(i) end or nil)
+      b:Show()
+    else
+      b:Hide()
+    end
+  end
+  v.note:SetText(#list > ROWS and ((first) .. "-" .. math.min(#list, first + ROWS - 1) .. " of " .. #list .. S("grey") .. "  (scroll)|r") or (v.note:GetText() or ""))
+end
+function IT.scroll(delta)
+  if not (view and view:IsShown() and current and current.kind ~= "item") or #list <= ROWS then return end
+  first = math.max(1, math.min(#list - ROWS + 1, first - (delta or 0) * 3))
+  drawList()
+end
+local function showList(kind, label, note, rows, extra, extraGo)
+  local v = ensure()
+  if not v then return end
+  current = { kind = kind }
+  v.card:Hide()
+  clearLists(v)
+  list, first = rows, 1
+  v.label:SetText(label)
+  v.note:SetText(note or "")
+  setButtons(v, extra, extraGo)
+  drawList()
+  v:Show()
+  if v.Raise then v:Raise() end
+end
+
+-- All price moves at your house, biggest first.
+function IT.showMoves()
+  local by, order = IT.moves()
+  local rows = {}
+  for _, id in ipairs(order) do
+    local m = by[id]
+    local icon = (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id)) or (GetItemIcon and GetItemIcon(id))
+    rows[#rows + 1] = { name = IT.colored(id), mid = coins(m[2]), value = WHITE .. IT.pct(m[1], m[2]) .. "|r", icon = icon,
+      go = function() IT.showItem(id) end }
+  end
+  showList("moves", "ALL PRICE MOVES", "since yesterday \194\183 items that trade often", rows)
+  if #rows == 0 then view.rows[1].name:SetText(S("grey") .. "Nothing moved more than it usually does since yesterday.|r") view.rows[1]:Show() end
+end
+
+-- ---- dungeons, each with its loading screen (the game's own picture, from your game files)
+-- The dungeon's name without its wing ("Stratholme: Undead" -> "Stratholme"), and the game's picture for it: a
+-- loading screen where the game has one (checked with GetFileIDFromPath, so a missing file is never drawn), else the
+-- Adventure Guide's picture of the dungeon, else none.
+local ART_NAMES = {
+  ["Blackrock Spire"] = { "BlackrockSpire", "BlackRockSpire" }, ["Blackrock Depths"] = { "BlackrockDepths", "BlackRockDepths" },
+  ["Dire Maul"] = { "DireMaul" }, ["Stratholme"] = { "Stratholme" }, ["Scholomance"] = { "Scholomance" },
+  ["Scarlet Monastery"] = { "ScarletMonastery" }, ["Zul'Farrak"] = { "ZulFarrak" }, ["Sunken Temple"] = { "SunkenTemple", "TempleOfAtalHakkar" },
+  ["Maraudon"] = { "Maraudon" }, ["Uldaman"] = { "Uldaman" }, ["Razorfen Downs"] = { "RazorfenDowns" },
+  ["Razorfen Kraul"] = { "RazorfenKraul" }, ["Gnomeregan"] = { "Gnomeregan" }, ["The Stockade"] = { "Stockade", "StormwindStockade" },
+  ["Blackfathom Deeps"] = { "BlackfathomDeeps" }, ["Shadowfang Keep"] = { "ShadowfangKeep", "Shadowfang" },
+  ["The Deadmines"] = { "Deadmines" }, ["Wailing Caverns"] = { "WailingCaverns" }, ["Ragefire Chasm"] = { "RagefireChasm", "OrgrimmarInstance" },
+}
+local EJ_NAMES = { ["Sunken Temple"] = "Atal'Hakkar", ["The Stockade"] = "Stockade" }
+local artCache = {}
+function IT.reset() moveCache, histCache, names, nameOf, artCache = {}, {}, nil, nil, {} end   -- tests
+local function ejArt(base)
+  if not (EJ_GetNumTiers and EJ_SelectTier and EJ_GetInstanceByIndex) then return nil end
+  local want = (EJ_NAMES[base] or base):lower()
+  local found
+  pcall(function()
+    for tier = 1, EJ_GetNumTiers() do
+      EJ_SelectTier(tier)
+      for _, raid in ipairs({ false, true }) do
+        local i = 1
+        while true do
+          local _, name, _, bg, _, lore = EJ_GetInstanceByIndex(i, raid)
+          if not name then break end
+          local low = tostring(name):lower()
+          if low:find(want, 1, true) or want:find(low, 1, true) then found = lore or bg break end
+          i = i + 1
+        end
+        if found then return end
+      end
+      if found then return end
+    end
+  end)
+  return found
+end
+function IT.art(dungeon)
+  local base = tostring(dungeon or ""):match("^(.-):") or tostring(dungeon or "")
+  if artCache[base] ~= nil then return artCache[base] or nil end
+  local pick = false
+  for _, n in ipairs(ART_NAMES[base] or { (base:gsub("[^%a]", "")) }) do
+    local path = "Interface\\Glues\\LoadingScreens\\LoadScreen" .. n
+    if GetFileIDFromPath and GetFileIDFromPath(path) then pick = path break end
+  end
+  if not pick then pick = ejArt(base) or false end
+  artCache[base] = pick
+  return pick or nil
+end
+
+local function openDungeon(r, rowIndex)
+  local v = view
+  local o = v.open
+  -- under the row you clicked, the rows below it make way
+  for i = rowIndex + 1, ROWS do v.rows[i]:Hide() end
+  o:ClearAllPoints()
+  o:SetPoint("TOPLEFT", v.rows[rowIndex], "BOTTOMLEFT", 0, -2)
+  o:SetPoint("TOPRIGHT", v.rows[rowIndex], "BOTTOMRIGHT", 0, -2)
+  local art = IT.art(r.d[1])
+  for _, l in ipairs(o.lines) do l:SetText("") end
+  local lines = {
+    S("grey") .. "MOST VALUABLE DROPS (A CLEAR)|r",
+  }
+  for _, drop in ipairs(r.d[8] or {}) do lines[#lines + 1] = drop[1] .. S("grey") .. " \194\183 |r" .. coins(drop[2]) end
+  lines[#lines + 1] = S("grey") .. (r.d[7] == 1 and "Clear time from players' own recorded runs." or "Clear time estimated from the dungeon's mobs until players record runs.") .. "|r"
+  for i, t in ipairs(lines) do if o.lines[i] then o.lines[i]:SetText(t) end end
+  if art then
+    o.art:SetTexture(art)
+    if o.art.SetTexCoord then o.art:SetTexCoord(0, 1, 0.2, 0.8) end
+    o.art:Show()
+    -- the loading screen first, then it fades back and the drops come up (Animations and sounds; else at once)
+    local function apply(k)
+      o.shade:SetAlpha(0.9 * k)
+      for _, l in ipairs(o.lines) do l:SetAlpha(k) end
+    end
+    if MarginUI.tween then MarginUI.tween("dungeonArt", 0, 1, 0.5, apply) else apply(1) end
+  else
+    o.art:Hide()
+    o.shade:SetAlpha(0.9)
+    for _, l in ipairs(o.lines) do l:SetAlpha(1) end
+  end
+  o:Show()
+end
+
+function IT.showDungeons()
+  local house = myHouse()
+  local all = house and MarginPrices and MarginPrices.dungeons and MarginPrices.dungeons[house] or {}
+  local rows = {}
+  for _, d in ipairs(all) do
+    local r = { d = d }
+    r.name = WHITE .. d[1] .. "|r" .. S("grey") .. "  " .. (d[5] ~= "" and d[5] or "") .. "|r"
+    r.mid = d[4] .. " min" .. S("grey") .. " \194\183 |r" .. coins(d[3]) .. S("grey") .. " a run|r"
+    r.value = WHITE .. "~" .. coins(d[2]) .. "/hr|r"
+    r.art = IT.art(d[1])
+    r.go = function()
+      local again = current and current.open == d[1]
+      view.open:Hide()
+      if again then current.open = nil drawList() return end
+      -- it moves to the top of the list, its loading screen opening under it
+      for k, x in ipairs(list) do if x == r then first = k end end
+      drawList()
+      current.open = d[1]
+      openDungeon(r, 1)
+    end
+    rows[#rows + 1] = r
+  end
+  showList("dungeons", "BEST DUNGEONS", "gold per hour for one player of the usual group", rows)
+  if #rows == 0 then view.rows[1].name:SetText(S("grey") .. "No dungeon values in this price file. Update Margin Tools for today's.|r") view.rows[1]:Show() end
+end
+
+-- ---- every farm route, best gold per hour first (click one to start it)
+function IT.showRoutes()
+  local all = MarginRoute and MarginRoute.allRanked and MarginRoute.allRanked() or {}
+  local rows = {}
+  for _, x in ipairs(all) do
+    local r = x.route
+    rows[#rows + 1] = {
+      name = WHITE .. r.zone .. "|r" .. S("grey") .. "  " .. (r.prof == "Mining" and "ore" or "herbs") .. "|r",
+      mid = "skill " .. (r.skill or 0) .. S("grey") .. " \194\183 |r" .. math.floor((r.mins or 0) + 0.5) .. " min loop",
+      value = x.est and x.est > 0 and (WHITE .. "~" .. coins(x.est) .. "/hr|r") or (S("grey") .. "no price yet|r"),
+      go = function() if MarginRoute and MarginRoute.start then MarginRoute.start(r) end IT.close() end,
+    }
+  end
+  showList("routes", "FARM ROUTES", "click one to start it", rows)
+  if #rows == 0 then view.rows[1].name:SetText(S("grey") .. "No routes in this copy. Update Margin Tools for the latest.|r") view.rows[1]:Show() end
+end
+
+function IT.close()
+  current = nil
+  if view then view:Hide() end
+end
+
+-- ---------------------------------------------------------------- /margin art: the loading screens, full screen
+-- One dungeon at a time, as big as the screen, so you can take a screenshot of each (Print Screen) for
+-- margintools.app. Click (or any key) for the next; Esc stops.
+local artWin, artList, artAt
+function IT.artShow()
+  artList = {}
+  local seen = {}
+  local house = myHouse()
+  local src = (house and MarginPrices and MarginPrices.dungeons and MarginPrices.dungeons[house]) or {}
+  local bases = {}
+  for _, d in ipairs(src) do bases[#bases + 1] = d[1] end
+  for name in pairs(ART_NAMES) do bases[#bases + 1] = name end
+  for _, n in ipairs(bases) do
+    local base = tostring(n):match("^(.-):") or n
+    local art = not seen[base] and IT.art(base)
+    seen[base] = true
+    if art then artList[#artList + 1] = { base, art } end
+  end
+  table.sort(artList, function(a, b) return a[1] < b[1] end)
+  if #artList == 0 then
+    DEFAULT_CHAT_FRAME:AddMessage(S("gold") .. "Margin Tools|r: no loading screens found in your game files.")
+    return
+  end
+  if not artWin then
+    artWin = CreateFrame("Button", "MarginToolsArt", UIParent)
+    artWin:SetAllPoints(UIParent)
+    artWin:SetFrameStrata("FULLSCREEN_DIALOG")
+    artWin.bg = artWin:CreateTexture(nil, "BACKGROUND")
+    artWin.bg:SetAllPoints()
+    artWin.bg:SetColorTexture(0, 0, 0, 1)
+    artWin.pic = artWin:CreateTexture(nil, "ARTWORK")
+    artWin.pic:SetAllPoints()
+    artWin.cap = fs(artWin, 12, MarginUI.C.grey)
+    artWin.cap:SetPoint("BOTTOM", 0, 12)
+    artWin:SetScript("OnClick", function() IT.artNext() end)
+    if MarginUI.escapable then MarginUI.escapable(artWin) end
+  end
+  artAt = 0
+  artWin:Show()
+  IT.artNext()
+end
+function IT.artNext()
+  if not (artWin and artList) then return end
+  artAt = artAt + 1
+  local a = artList[artAt]
+  if not a then artWin:Hide() return end
+  artWin.pic:SetTexture(a[2])
+  artWin.cap:SetText(a[1] .. "  (" .. artAt .. " of " .. #artList .. ")   Print Screen, then click for the next. Esc stops.")
+end

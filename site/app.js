@@ -450,6 +450,8 @@
   // split: players sharing the loot (0 = the dungeon's usual group); level: hide dungeons above it (0 = all).
   // vd (verified.json "dungeons"): once a dungeon has 3+ recorded runs by 2+ players, its real median clear time
   // replaces the estimate from mob health.
+  // What counts as verified by players' own records (shared with the page below)
+  var VERIFY = { players: 5, runs: 3, runPlayers: 2, disenchants: 50, dePlayers: 3 };
   function dungeonRows(dj, key, split, level, vd) {
     var per = dj && dj.houses && dj.houses[key];
     if (!per) return null;
@@ -2390,6 +2392,11 @@
           var dtr = el("tr", null, "route-detail-row");
           var td = el("td");
           td.colSpan = 6;
+          if (pic) {   // the loading screen first, fading back as the drops come up (a click's answer, not a load effect)
+            td.classList.add("dng-open");
+            td.style.setProperty("--art", "url(\"" + pic + "\")");
+            requestAnimationFrame(function () { requestAnimationFrame(function () { td.classList.add("dng-faded"); }); });
+          }
           var d = el("div", null, "route-detail");
           d.appendChild(routeMap(rd, r));
           var side = el("div");
@@ -2696,7 +2703,23 @@
     }
     return verifiedPromise;
   }
-  var VERIFY = { players: 5, runs: 3, runPlayers: 2, disenchants: 50, dePlayers: 3 };
+  // Dungeon loading screens (1.9, 12/18/2026, option B): art/dungeons.json maps a dungeon (without its wing) to its
+  // picture in art/. A row shows it dimmed behind the numbers; opening a dungeon shows it in full, then it fades back
+  // as the drops come up. No file, no pictures: the table is as before.
+  var artPromise = null;
+  function loadArt() {
+    if (!artPromise) {
+      artPromise = freshJson("art/dungeons.json")
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; });
+    }
+    return artPromise;
+  }
+  function dungeonArt(art, name) {
+    var base = String(name).split(":")[0];
+    var file = art && art.files && art.files[base];
+    return file && /^[a-z0-9-]+\.(jpg|webp|png)$/.test(file) ? "art/" + file : null;
+  }
   // A small green check with its details on hover (and on focus, for keyboards and taps).
   function verifiedMark(text) {
     var m = el("span", "\u2713", "vmark");
@@ -2708,8 +2731,8 @@
   }
   function renderDungeons(s) {
     placeholder($("dungeonsBody"));
-    Promise.all([loadDungeons(), loadVerified()]).then(function (got) {
-      var dj = got[0], vd = (got[1] && got[1].dungeons) || {};
+    Promise.all([loadDungeons(), loadVerified(), loadArt()]).then(function (got) {
+      var dj = got[0], vd = (got[1] && got[1].dungeons) || {}, art = got[2], anyArt = false;
       var box = $("dungeonsBody");
       box.textContent = "";
       if (!dj) { box.appendChild(note("The dungeon table fills in after the next hourly update. Check back soon.", "empty")); return; }
@@ -2739,6 +2762,8 @@
         var tr = addRow(t, [name, r.d.levels, timeCell, formatGold(r.total / 10000), formatGold(r.each / 10000), el("span", formatGold(r.perHour / 10000), "pos")]);
         tr.dataset.dungeon = r.d.name;
         tr.className = "route-row";
+        var pic = dungeonArt(art, r.d.name);
+        if (pic) { tr.classList.add("dng-art"); tr.style.setProperty("--art", "url(\"" + pic + "\")"); anyArt = true; }
         tr.title = "Click for the most valuable drops";
         tr.addEventListener("click", function () {
           var next = tr.nextSibling;
@@ -2762,6 +2787,7 @@
         });
       });
       box.appendChild(t.wrap);
+      if (anyArt) box.appendChild(note("Loading screens \u00a9 Blizzard Entertainment, shown under Blizzard's fansite terms.", "hint"));
       renderSoloFarms(dj, s);
     });
   }

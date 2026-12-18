@@ -189,7 +189,7 @@ check("Done closes it", not KP:IsShown())
 -- from Settings too: the row opens the same window
 MarginSettings.open()
 local keyRow
-for _, r in ipairs(MarginToolsSettings.rows) do if r.spec.kind == "key" then keyRow = r end end
+for _, r in ipairs(MarginToolsSettings.rows) do if r.spec.kind == "key" and not r.spec.which then keyRow = r end end
 check("Settings shows the key", keyRow and keyRow.ctl.text.text == "F7", keyRow and keyRow.ctl.text.text)
 keyRow.ctl.scripts.OnClick(keyRow.ctl)
 check("Settings' row opens the window", KP:IsShown() and KP.change.text.text == "Change key")

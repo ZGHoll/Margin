@@ -1,0 +1,153 @@
+-- 1.9: price moves (tooltip line, Moving today), the item search's price card, Start here, and the lists that open
+-- inside the home window (all price moves, best dungeons with their loading screens, every farm route).
+dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
+local IT = MarginItems
+MarginScannerDB.gold.house = "1:113"
+MarginPrices.houses[2] = { key = "1:114", name = "Horde \194\183 Copper Market", ruleset = "busy" }
+MarginPrices.moves = { ["1:113"] = "13468:189800:101000,2770:20:24" }
+MarginPrices.hist = { ["1:113"] = "13468:40:64:213:2:94000:150000/151000/0/150000/152000/151000/150000/153000/189800/101000;2770::5:9:::20/20" }
+MarginPrices.names = "13468^2^Black Lotus|2770^1^Copper Ore|8846^1^Gromsblood"
+MarginPrices.normal["1:113"] = MarginPrices.normal["1:113"] .. ",13468:163200"
+MarginPrices.dungeons = { ["1:113"] = {
+  { "Blackrock Spire: Lower", 1010000, 360000, 22, "55-60", 5, 1, { { "Briarwood Reed", 140000 }, { "Black Lotus", 101000 } } },
+  { "Scholomance", 740000, 270000, 34, "58-60", 5, 0, {} } } }
+IT.reset()
+
+-- ---- moves
+local by, order = IT.moves()
+check("moves read, biggest first as in the file", order[1] == 13468 and by[13468][1] == 189800 and by[13468][2] == 101000)
+check("pct: a plain hyphen, rounded", IT.pct(189800, 101000) == "-47%", IT.pct(189800, 101000))
+check("pct up", IT.pct(20, 24) == "+20%", IT.pct(20, 24))
+check("no move: nothing", IT.move(14047) == nil)
+local lines = {}
+local tt = { AddDoubleLine = function(_, a, b) lines[#lines + 1] = a .. " | " .. b end }
+check("tooltip move line added", IT.moveLine(tt, 13468) and lines[1]:find("-47% today", 1, true) and lines[1]:find("yesterday", 1, true), lines[1])
+lines = {}
+check("no line for an item that didn't move", not IT.moveLine(tt, 14047) and #lines == 0)
+-- through the real tooltip hook: after "Margin: usually"
+local added = {}
+local tip = { GetItem = function() return "Black Lotus", "|cff1eff00|Hitem:13468::|h[Black Lotus]|h|r" end,
+  AddDoubleLine = function(_, a, b) added[#added + 1] = a end, AddLine = function(_, a) added[#added + 1] = a end, Show = function() end }
+MarginAuction.tooltipLine(tip, true)
+check("tooltip: usually, then the move", tostring(added[1]):find("usually", 1, true) and tostring(added[2]):find("today", 1, true), table.concat(added, " / "))
+
+-- ---- names and the search
+check("names read", #IT.names() == 3 and IT.name(8846) == "Gromsblood")
+check("a name the game knows wins", IT.name(2770) == "Copper Ore")
+MarginHome.toggle()
+local hits = MarginHome.search("gromsb")
+check("search finds a priced item you've never seen", hits[1] and hits[1].kind == "Item" and hits[1].name == "Gromsblood", hits[1] and hits[1].name)
+hits = MarginHome.search("black lo")
+check("search finds Black Lotus", hits[1] and hits[1].name == "Black Lotus")
+hits = MarginHome.search("blak lotus")
+check("a typo still finds it", hits[1] and hits[1].name == "Black Lotus", hits[1] and hits[1].name)
+
+-- ---- the card
+local ahf = AuctionHouseFrame
+AuctionHouseFrame = nil
+hits = MarginHome.search("black lo")
+hits[1].go()
+local V = IT.frame()
+check("card open", IT.shown() == "item")
+check("card: big price is today's", tostring(V.card.big.text):find("10", 1, true), V.card.big.text)
+check("card: move and normal", tostring(V.card.vs.text):find("-47% today", 1, true) and tostring(V.card.vs.text):find("38% below its normal price", 1, true), V.card.vs.text)
+local facts = {}
+for _, r in ipairs(V.card.facts) do facts[#facts + 1] = tostring(r[1].text) .. "=" .. tostring(r[2].text) end
+local ft = table.concat(facts, "; ")
+check("card: cheapest market by name", ft:find("Cheapest market today=Copper Market", 1, true), ft)
+check("card: listed here / everywhere", ft:find("64 / 213", 1, true), ft)
+check("card: sold a day", ft:find("about 40", 1, true), ft)
+check("card: 10-day line drawn", V.card.chart.shown and V.card.span.text == "Last 10 days", V.card.span.text)
+V.extra.scripts.OnClick(V.extra)
+local l = MarginShop.list()
+local onList = false
+for _, e in ipairs(l and l.buy or {}) do if e[1] == 13468 then onList = e[2] == 1 end end
+check("Add to shopping list adds one", onList)
+-- an item with no history: usual price, no chart
+MarginHome.itemPick(14047, "Runecloth")
+check("rough item: no chart", not V.card.chart.shown)
+MarginHome.itemPick(2589, "Linen Cloth")
+check("fair item: usually", tostring(V.card.where.text):find("Usually this at", 1, true), V.card.where.text)
+V.back.scripts.OnClick(V.back)
+check("Back closes it", IT.shown() == nil)
+AuctionHouseFrame = ahf
+
+-- ---- Moving today on home
+local T = MarginHome.tiles()
+MarginHome.refresh()
+check("Moving today shown", T.moves.shown)
+check("Moving today: first row is the biggest", tostring(T.moves.rows[1].name.text):find("Black Lotus", 1, true) and T.moves.rows[1].pct.text == "-47%", T.moves.rows[1].pct.text)
+check("Moving today: only the moves", T.moves.rows[3].shown == false and #T.moves.rows == 4)
+T.moves.rows[1].scripts.OnClick(T.moves.rows[1])
+check("a row opens the item", IT.shown() == "item")
+T.moves.all.scripts.OnClick(T.moves.all)
+check("All price moves", IT.shown() == "moves" and V.rows[2].shown and not V.rows[3].shown)
+MarginScannerDB.gold.homeMoves = false
+MarginHome.layout()
+check("Moving today can be turned off", not T.moves.shown)
+MarginScannerDB.gold.homeMoves = nil
+MarginPrices.moves = {}
+IT.reset()
+MarginHome.layout()
+check("no moves: says so", tostring(T.moves.empty.text):find("Nothing moved", 1, true) and not T.moves.all.shown)
+
+-- ---- Start here
+MarginScannerDB.gold.startDone = nil
+MarginHome.layout()
+check("Start here shows until Got it", T.start.shown)
+local startY = T.best.point and T.best.point[3]
+T.start.chips[2].scripts.OnClick(T.start.chips[2])
+local applied
+local was = MarginSettings.applyDoing
+MarginSettings.applyDoing = function(p) applied = p end
+T.start.got.scripts.OnClick(T.start.got)
+MarginSettings.applyDoing = was
+check("Got it applies the picks", applied and applied.craft == true)
+-- a small screen: the last row of sections waits while Start here shows
+check("Got it hides it for good", not T.start.shown and MarginScannerDB.gold.startDone == true)
+check("today's best moves up", T.best.point[3] > startY, tostring(T.best.point[3]) .. " vs " .. tostring(startY))
+MarginScannerDB.gold.startDone = nil
+applied = nil
+MarginSettings.applyDoing = function(p) applied = p end
+T.start.chips[2].scripts.OnClick(T.start.chips[2])   -- untick Craft again: nothing picked
+MarginHome.layout()
+T.start.got.scripts.OnClick(T.start.got)
+MarginSettings.applyDoing = was
+check("nothing picked changes nothing", applied == nil)
+
+-- ---- dungeons and routes
+T.runs.best.scripts.OnClick(T.runs.best)
+check("best dungeons list", IT.shown() == "dungeons" and tostring(V.rows[1].name.text):find("Blackrock Spire: Lower", 1, true), V.rows[1].name.text)
+check("dungeon row: per hour", tostring(V.rows[1].value.text):find("/hr", 1, true))
+GetFileIDFromPath = function(p) return p:find("LoadScreenBlackrockSpire", 1, true) and 123 or nil end
+IT.reset()
+check("art: the loading screen when the game has it", IT.art("Blackrock Spire: Upper") == "Interface\\Glues\\LoadingScreens\\LoadScreenBlackrockSpire")
+check("art: none when the game hasn't", IT.art("Scholomance") == nil)
+IT.showDungeons()
+check("row art shown", V.rows[1].art.shown and not V.rows[2].art.shown)
+V.rows[1].scripts.OnClick(V.rows[1])
+check("opening a dungeon shows its drops", V.open.shown and tostring(V.open.lines[2].text):find("Briarwood Reed", 1, true), V.open.lines[2].text)
+check("rows under it make way", not V.rows[2].shown)
+-- a fair item's card says so
+MarginHome.itemPick(2589, "Linen Cloth")
+IT.showDungeons()
+V.rows[1].scripts.OnClick(V.rows[1])
+V.rows[1].scripts.OnClick(V.rows[1])
+check("a second click closes it", not V.open.shown and V.rows[2].shown)
+T.routes.all.scripts.OnClick(T.routes.all)
+check("All zones lists routes in the window", IT.shown() == "routes" and V.rows[1].shown)
+-- /margin art
+IT.artShow()
+check("/margin art shows the loading screens", MarginToolsArt and MarginToolsArt.shown and tostring(MarginToolsArt.cap.text):find("Blackrock Spire", 1, true))
+IT.artNext()
+check("then closes after the last", not MarginToolsArt.shown)
+-- a short screen: the last row of sections waits (never taller than the screen)
+MarginScannerDB.gold.startDone = nil
+UIParent.GetHeight = function() return 768 end
+MarginHome.layout()
+check("short screen: a row of sections waits", not T.cds.shown and not T.auctions.shown and T.start.shown, tostring(T.cds.shown))
+MarginScannerDB.gold.startDone = true
+MarginHome.layout()
+check("1080p default UI (768 high) after Got it: every section fits", T.cds.shown and T.auctions.shown)
+UIParent.GetHeight = function() return 140 end
+done()

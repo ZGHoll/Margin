@@ -24,6 +24,7 @@ const turnover = read("turnover.json");
 const flips = read("flips.json");
 const dungeons = read("dungeons.json");
 const routes = read("routes.json");
+const verified = read("verified.json");
 const ruleset = data.ruleset;
 const MIN_LISTINGS = 3;           // crafts that actually sell: at least 3 listings of the item
 
@@ -88,8 +89,16 @@ for (const h of data.houses) {
   }
   // Dungeon: the best gold per hour per player (usual group).
   if (dungeons) {
-    const d = (m.dungeonRows(dungeons, key, 0, 0) || [])[0];
+    const all = m.dungeonRows(dungeons, key, 0, 0, (verified && verified.dungeons) || {}) || [];
+    const d = all[0];
     if (d) best.dungeon = [d.d.name, Math.round(d.perHour), d.players, String(d.d.levels || "")];   // already copper
+    // 1.9: the addon's dungeon list (Today's best > See the best dungeons): the best 15, gold per hour and per run
+    // for one player of the usual group, clear minutes (real once players have recorded runs), levels, players,
+    // and the three most valuable drops [name, copper per clear (all of that item a clear drops)].
+    const names = dungeons.items || {};   // id -> [name, quality]
+    best.dungeons = all.slice(0, 15).map((r) => [r.d.name, Math.round(r.perHour), Math.round(r.each), r.minutes,
+      String(r.d.levels || ""), r.players, r.real ? 1 : 0,
+      (r.top || []).slice(0, 3).map((t) => [String((names[String(t[0])] || [])[0] || ("Item " + t[0])), Math.round(t[2] || 0)])]);
   }
   // Route: the best farm route at this house.
   if (routes) {

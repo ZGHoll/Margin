@@ -32,6 +32,24 @@ cp.execFileSync("node", [path.resolve(__dirname, "../../tools/best_of_day.js"), 
 const b2 = JSON.parse(fs.readFileSync(path.join(dir, "best.json"), "utf8")).houses["1:113"].craft;
 check("no sales data: a slow seller (20 h) can't headline", b2 && b2[0] === "Mooncloth Bag", b2 && b2[0]);
 
+// 1.9: the addon's dungeon list, best gold per hour first, with real clear times once recorded and the top drops
+{
+  w("dungeons.json", { dungeons: [
+      { name: "Slow Crypt", levels: "50-55", players: 5, minutes: 60 },
+      { name: "Quick Keep", levels: "55-60", players: 5, minutes: 20 } ],
+    houses: { "1:113": [[5000000, 4000000, 500000, 500000, [[99, 1.5, 300000]]], [3000000, 2000000, 500000, 500000, []]] },
+    items: { "99": ["Briarwood Reed", 3] } });
+  w("verified.json", { dungeons: { "Slow Crypt": { runs: 9, players: 4, mins: 15 } } });
+  cp.execFileSync("node", [path.resolve(__dirname, "../../tools/best_of_day.js"), dir], { stdio: "pipe" });
+  const h = JSON.parse(fs.readFileSync(path.join(dir, "best.json"), "utf8")).houses["1:113"];
+  const list = h.dungeons || [];
+  check("dungeon list: two rows", list.length === 2, JSON.stringify(list));
+  check("real clear time used (15 min puts Slow Crypt first)", list[0] && list[0][0] === "Slow Crypt" && list[0][3] === 15 && list[0][6] === 1, JSON.stringify(list[0]));
+  check("per hour and per run for one player", list[0] && list[0][2] === 1000000 && list[0][1] === 4000000, JSON.stringify(list[0]));
+  check("top drop named, its value per clear", list[0] && list[0][7][0][0] === "Briarwood Reed" && list[0][7][0][1] === 300000, JSON.stringify(list[0] && list[0][7]));
+  check("today's best dungeon agrees", h.dungeon && h.dungeon[0] === "Slow Crypt");
+}
+
 // clearly wrong prices don't headline: one odd listing, or 10x+ its materials; cooldown crafts count once
 {
   const m = require(path.resolve(__dirname, "../../site/app.js"));

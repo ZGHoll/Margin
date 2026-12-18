@@ -30,6 +30,7 @@ MarginLedger.lua
 MarginRun.lua
 MarginBags.lua
 MarginCooldowns.lua
+MarginItems.lua
 MarginHome.lua
 MarginSettings.lua
 MarginMinimap.lua

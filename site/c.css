@@ -73,3 +73,18 @@ th { background: transparent; }
 /* What's new: open entries with a hairline, like the sections */
 .news { background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; padding-left: 2px; padding-right: 2px; }
 .way { background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding-left: 2px; padding-right: 2px; }
+
+/* Dungeon loading screens (1.9, option B): dim behind a row; full when the dungeon opens, then it fades back.
+   Dark themes only: the light theme's dark text can't sit on a picture. */
+tr.dng-art { background: linear-gradient(90deg, rgba(11,15,28,.93), rgba(11,15,28,.8) 55%, rgba(11,15,28,.62)), var(--art) center 45% / cover no-repeat; }
+td.dng-open { position: relative; background: var(--art) center / cover no-repeat; }
+td.dng-open > * { position: relative; opacity: 0; transition: opacity .45s ease .15s; }
+td.dng-open::before { content: ""; position: absolute; inset: 0; background: rgb(11,15,28); opacity: 0; transition: opacity .5s ease .1s; }
+td.dng-open.dng-faded::before { opacity: .9; }
+td.dng-open.dng-faded > * { opacity: 1; }
+[data-theme="light"] tr.dng-art { background: none; }
+[data-theme="light"] td.dng-open { background: none; }
+[data-theme="light"] td.dng-open::before { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  td.dng-open > *, td.dng-open::before { transition: none; }
+}

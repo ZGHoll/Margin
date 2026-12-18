@@ -960,6 +960,16 @@ function MR.routesHere()
   return list
 end
 function MR.running() return route end
+-- Every route, best gold per hour at your house first (routes without a price last): the home screen's All zones.
+function MR.allRanked()
+  local list = {}
+  for _, r in ipairs(MarginRoutes or {}) do list[#list + 1] = { route = r, est = estimate(r) or 0 } end
+  table.sort(list, function(a, b)
+    if a.est ~= b.est then return a.est > b.est end
+    return tostring(a.route.zone) < tostring(b.route.zone)
+  end)
+  return list
+end
 
 function MR.other()
   if not route then return end

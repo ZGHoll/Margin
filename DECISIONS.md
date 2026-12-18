@@ -5,6 +5,12 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Product
 
+- **The addon stands on its own** (12/18/2026, after a TikTok comment that it only made sense next to the site): a
+  new player never needs margintools.app to use Margin. The home window has Start here (once, until Got it; the
+  "What do you do for gold?" question lives in it, and a first login opens the home window instead of a pop-up),
+  Moving today, an item search over every priced item with its price card, and the best dungeons and every farm route
+  as lists in the window. Empty sections say how they fill. The site is the deeper view, not a requirement.
+
 - **One kind of player isn't the target: all of them** (12/09/2026). A first-time player, a crafter and a serious
   flipper should all get it out of the box. Accuracy, speed and cleanliness win any tie.
 - **No nudges or pop-ups where they can be avoided** (12/2026). The "route here" zone nudge was dropped for this.
@@ -33,6 +39,16 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   and ">" were used instead.
 
 ## Look
+
+- **Settings: groups down a sidebar** (12/18/2026), each setting's explanation under it; no settings search. The
+  minimap button's right-click is a menu of Margin's windows (Home, Gold per hour, Routes, Shopping list, Disenchant,
+  Sync with the site, Settings); the two "Minimap right-click" settings were removed. Shift+right-click: sticky note.
+- **Price moves use white text with a sign** (12/18/2026), never red or green (green is only for profit), and a plain
+  hyphen for minus (the game fonts may lack the minus sign).
+- **Dungeon loading screens, option B** (12/18/2026): numbers show at once over a dimmed picture; opening a dungeon
+  shows its loading screen in full, fading back as its drops come up (an answer to a click, so it isn't a load effect).
+  The addon uses the game's own files (a missing file is never drawn). The site uses Zach's in-game screenshots
+  (/margin art shows each one full screen), credited to Blizzard under its fansite terms; light theme: no pictures.
 
 - **Plan opens on today's best craft** (12/17/2026): for visitors Plan doesn't know yet (no professions set), the
   first screen is the best craft at their market (profit per craft after the house's own cut, 15% at Blackwater;
@@ -65,6 +81,12 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **Mockup first** for any visual change.
 
 ## Auction house
+
+- **A price move is news only past the item's own swing** (12/18/2026): Moving today and the tooltip's move line show
+  an item (Solid or Fair price, 2+ listed) when today's price is further from yesterday's than 2.5x its usual (median)
+  day-to-day change over the last 10 days, at least 5%; 10% with under 5 days to judge by. Over +400% or under -95%
+  is one odd listing, not a move. The item search's card has a 10-day line, listed and sold a day for the 500 busiest
+  items per market; other items show their usual price.
 
 - **One click per purchase or post; nothing buys or posts without a click** (12/08/2026). An earlier "ask ahead"
   idea was removed because, with one-click confirm, it could buy with no click at all.

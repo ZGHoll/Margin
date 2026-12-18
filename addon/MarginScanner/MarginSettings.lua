@@ -9,6 +9,7 @@ local GREY = MarginUI.C.grey
 local NAVY = MarginUI.C.navy
 local LINE = MarginUI.C.line
 local W, PAD = 348, 14
+local SIDE = 150   -- the sidebar of groups (1.9): the settings sit right of it
 
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
 local function running() return MarginRoute and MarginRoute.running and MarginRoute.running() end
@@ -118,8 +119,6 @@ MS.GROUPS = {
     { kind = "switch", label = "Minimap button",
       get = function(d) return d.minimap ~= false end,
       set = function(d, v) d.minimap = v quiet(MarginMinimap and MarginMinimap.refresh) end },
-    { kind = "cycle", label = "Minimap right-click", hint = "Click to pick what right-clicking the minimap button opens (right-click goes back)" },
-    { kind = "cycle", slot = "shift", label = "Minimap Shift+right-click", hint = "Click to pick what Shift+right-click on the minimap button opens" },
     { kind = "switch", label = "Quiet mode", hint = "Nothing opens by itself. Cooldown alerts stay on",
       get = function(d) return d.quiet == true end,
       set = function(d, v) d.quiet = v or nil end },
@@ -138,6 +137,10 @@ MS.GROUPS = {
     { kind = "slider", label = "Window size", min = 70, max = 200, step = 10, unit = "%",
       get = function(d) return math.floor((d.scale or 1) * 100 + 0.5) end,
       set = function(_, v) quiet(MarginGold and MarginGold.setScale, v / 100) end },
+    { kind = "switch", label = "Moving today on the home screen", hint = "Prices that moved more than they usually do since yesterday",
+      get = function(d) return d.homeMoves ~= false end,
+      set = function(d, v) d.homeMoves = onOrFalse(v) if MarginHome and MarginHome.layout then quiet(MarginHome.layout) end end },
+    { kind = "key", which = "search", label = "Search key", hint = "One press opens the home window with its search box ready" },
     { kind = "multi", grid = true, label = "Home screen tiles", hint = "Up to six",
       options = { { "gold", "Gold/hr" }, { "routes", "Routes" }, { "runs", "Runs" }, { "shop", "Shopping" },
         { "cds", "Cooldowns" }, { "auctions", "Auctions" } },
@@ -335,11 +338,12 @@ local function build()
   end
   if MarginUI then MarginUI.round(f, 6) end
   if MarginUI.escapable then MarginUI.escapable(f) end   -- Esc closes it
-  f:SetWidth(W)
+  f:SetWidth(SIDE + W)
   f.title = fs(f, nil, GOLD, "GameFontNormalSmall")
   if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 11, "") end
-  f.title:SetPoint("TOPLEFT", PAD, -10)
-  f.title:SetText("SETTINGS")
+  f.title:SetTextColor(MarginUI.rgb("goldHi"))
+  f.title:SetPoint("TOPLEFT", PAD, -9)
+  f.title:SetText("Settings")   -- (the heading font's small letters are small capitals)
   f.close = MarginUI.close(f)
   local top = tex(f, LINE, 1)
   top:SetHeight(1)
@@ -357,25 +361,27 @@ local function build()
     for _, t in ipairs(TABS) do if t[1] == g[1] then known = true end end
     if not known then order[#order + 1] = gi end
   end
+  -- 1.9: the groups down a sidebar (they were tabs along the top, wrapping onto two rows)
   for i, gi in ipairs(order) do
     local t = CreateFrame("Button", nil, f)
-    t:SetHeight(22)
-    t.text = fs(t, 10, GREY)
-    MarginUI.buttonFont(t.text, 10)
-    t.text:SetPoint("CENTER", 0, 1)
+    t:SetSize(SIDE - 16, 24)
+    t.bg = tex(t, MarginUI.C.btnOn, 1, "BACKGROUND")
+    t.bg:SetAllPoints()
+    t.text = fs(t, 12, GREY)
+    MarginUI.menuFont(t.text, 12)
+    t.text:SetPoint("LEFT", 10, 0)
     t.text:SetText(tabName(MS.GROUPS[gi][1]))
-    t.line = tex(t, GOLD, 1, "OVERLAY")
-    t.line:SetHeight(2)
-    t.line:SetPoint("BOTTOMLEFT", 4, 0)
-    t.line:SetPoint("BOTTOMRIGHT", -4, 0)
+    t.line = tex(t, MarginUI.C.goldHi, 1, "OVERLAY")
+    t.line:SetWidth(2)
+    t.line:SetPoint("TOPLEFT", 0, 0)
+    t.line:SetPoint("BOTTOMLEFT", 0, 0)
     t.gi = gi
-    MarginUI.fit(t, t.text, 16)
     t:SetScript("OnClick", function() MS.select(gi) end)
     if MarginUI then MarginUI.press(t, t.text) end
     f.tabs[i] = t
   end
-  f.tabLine = tex(f, LINE, 1)
-  f.tabLine:SetHeight(1)
+  f.tabLine = tex(f, LINE, 1)   -- the sidebar's edge
+  f.tabLine:SetWidth(1)
 
   -- one page per group
   local function changedRow() local d = gdb() if d then MS.refresh() end end
@@ -486,24 +492,13 @@ local function build()
           r.chips[o[1]] = c
         end
         h = (hasHint and 38 or 26) + math.ceil(#spec.options / 2) * 18 + 6
-      elseif spec.kind == "cycle" then
-        -- one chip showing the choice; a click moves to the next, a right-click back
-        r.ctl = makeChip(pg, "Gold per hour")
-        r.ctl:Show_(true)
-        r.ctl:SetPoint("RIGHT", pg, "TOPRIGHT", -PAD, mid)
-        r.ctl:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-        r.ctl:SetScript("OnClick", function(_, which)
-          if MarginMinimap and MarginMinimap.cycleRight then MarginMinimap.cycleRight(which == "RightButton" and -1 or 1, spec.slot) end
-          MS.refresh()
-        end)
-        leftmost = r.ctl
       elseif spec.kind == "key" then
         -- the key you press for "Disenchant next item": click, then press any key (Esc cancels)
         r.ctl = makeChip(pg, "Set key")
         r.ctl:Show_(true)
         r.ctl:SetPoint("RIGHT", pg, "TOPRIGHT", -PAD, mid)
         r.ctl:SetScript("OnClick", function() MS.captureRow(r) end)
-        keyRow = r
+        if not spec.which then keyRow = r end
         leftmost = r.ctl
       elseif spec.kind == "button" then
         r.ctl = makeChip(pg, spec.text)
@@ -582,30 +577,27 @@ end
 function MS.layoutTabs()
   local f = win
   if not f then return end
-  local x, y, rowH = PAD - 4, -34, 24
-  for _, t in ipairs(f.tabs) do
-    local w = t:GetWidth() or 60
-    if x + w > W - PAD + 4 and x > PAD then x, y = PAD - 4, y - rowH end
+  local top = -34   -- under the title's line
+  for i, t in ipairs(f.tabs) do
     t:ClearAllPoints()
-    t:SetPoint("TOPLEFT", x, y)
-    x = x + w + 2
+    t:SetPoint("TOPLEFT", 8, top - 8 - (i - 1) * 27)
   end
-  local bottom = y - rowH
-  f.tabLine:ClearAllPoints()
-  f.tabLine:SetPoint("TOPLEFT", 0, bottom)
-  f.tabLine:SetPoint("TOPRIGHT", 0, bottom)
+  local sideH = 8 + #f.tabs * 27 + 8
   local sel = rawget(f, "selected") or (f.tabs[1] and f.tabs[1].gi) or 1
   local pg = f.pages[sel]
   for gi, p in ipairs(f.pages) do if gi == sel then p:Show() else p:Hide() end end
   pg:ClearAllPoints()
-  pg:SetPoint("TOPLEFT", 0, bottom)
+  pg:SetPoint("TOPLEFT", SIDE, top - 4)
   for _, t in ipairs(f.tabs) do
     local on = t.gi == sel
     t.line:SetShown(on)
-    local c = on and MarginUI.C.goldHi or GREY
-    t.text:SetTextColor(c[1], c[2], c[3])
+    t.bg:SetShown(on)
+    if on then t.text:SetTextColor(1, 1, 1) else t.text:SetTextColor(GREY[1], GREY[2], GREY[3]) end
   end
-  local footY = bottom - (pg.height or 100)
+  local footY = top - math.max(sideH, (pg.height or 100) + 4)
+  f.tabLine:ClearAllPoints()
+  f.tabLine:SetPoint("TOPLEFT", SIDE - 1, top)
+  f.tabLine:SetPoint("BOTTOMLEFT", f, "TOPLEFT", SIDE - 1, footY)
   f.foot:ClearAllPoints()
   f.foot:SetPoint("TOPLEFT", 0, footY)
   f.foot:SetPoint("TOPRIGHT", 0, footY)
@@ -647,13 +639,8 @@ function MS.refresh()
       for k, c in pairs(r.chips) do c:Show_(k == cur) end
     elseif s.kind == "multi" then
       for k, c in pairs(r.chips) do c:Show_(s.get(d, k)) end
-    elseif s.kind == "cycle" then
-      local c = MarginMinimap and MarginMinimap.rightChoice and MarginMinimap.rightChoice(s.slot)
-      r.ctl.text:SetText(c and c[2] or "Gold per hour")   -- (the heading font has no ›)
-      MarginUI.fit(r.ctl, r.ctl.text, 16, 54)
-      r.ctl:Show_(true)
     elseif s.kind == "key" and not r.listening then
-      local k = MarginDEQueue and MarginDEQueue.key and MarginDEQueue.key()
+      local k = MarginDEQueue and MarginDEQueue.key and MarginDEQueue.key(s.which)
       r.ctl.text:SetText(k or "Set key")
       MarginUI.fit(r.ctl, r.ctl.text, 16, 54)
       r.ctl:Show_(k ~= nil)
@@ -671,7 +658,7 @@ end
 function MS.captureRow(r)
   if not (r and MarginDEQueue and MarginDEQueue.captureKey) then return end
   r.listening = true
-  local ok = MarginDEQueue.captureKey(function() r.listening = nil MS.refresh() end)
+  local ok = MarginDEQueue.captureKey(function() r.listening = nil MS.refresh() end, r.spec.which)
   if not ok then r.listening = nil MS.refresh() end
 end
 -- From the disenchant queue's "Set a key binding": Settings opens beside it, already listening for the key.

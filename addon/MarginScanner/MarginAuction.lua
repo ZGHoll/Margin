@@ -1230,6 +1230,8 @@ local function tooltipLine(tooltip, noShow)
   if normal then
     tooltip:AddDoubleLine(GOLDC .. (sure == "rough" and "Margin: around|r" or "Margin: usually|r"), coins(normal) ..
       GREYC .. (sure == "rough" and " at " or " each at ") .. (houseName(myHouse()):match("\194\183 (.+)$") or "your house") .. "|r")
+    -- 1.9: the price since yesterday, when it moved more than this item usually does (MarginItems)
+    if sure ~= "rough" and MarginItems and MarginItems.moveLine then pcall(MarginItems.moveLine, tooltip, itemId) end
     if SURE[sure] then tooltip:AddLine(SURE[sure]) end
   end
   if seen then tooltip:AddDoubleLine(GREYC .. "Cheapest you just saw|r", coins(seen)) end

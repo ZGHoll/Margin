@@ -30,7 +30,18 @@ def normal_cell(v):
     return f"{int(text[:-1])}f" if text.endswith("f") else str(int(float(text)))
 
 
-def to_lua(data):
+def _safe_cells(text, sep, parts):
+    """Numbers only, in groups of `parts` joined by ":" (written into the file as is)."""
+    return all(len(c.split(":")) == parts and all(x.isdigit() for x in c.split(":")) for c in str(text).split(sep) if c)
+
+
+def wants_extras(folder=None):
+    """1.9's moves, item lines, names and dungeon list go only into an addon that reads them (it has MarginItems.lua),
+    so 1.8's daily price releases don't carry ~800 KB they'd never use."""
+    return ((folder or OUT.parent) / "MarginItems.lua").exists()
+
+
+def to_lua(data, extras=True):
     date = str(data.get("updated") or "")[:10]
     lines = ["-- Margin Tools price file, made by Margin (margintools.app). Do not edit: each release replaces it.",
              "-- Prices are auction house prices (25th percentile, in copper) on the date below.",
@@ -99,6 +110,34 @@ def to_lua(data):
     lines.append("  },")
     names = ",".join(f"[{int(i)}]={lua_string(n)}" for i, n in sorted((data.get("crate_items") or {}).items(), key=lambda kv: int(kv[0])))
     lines.append(f"  crateItems = {{{names}}},")
+    if not extras:
+        lines.append("}")
+        return "\n".join(lines) + "\n"
+    # 1.9 (12/18/2026). Moving today and the tooltip move line: per house "id:yesterday:today,..." (copper), items
+    # whose price moved more than their own usual swing since yesterday.
+    lines.append("  moves = {")
+    for key, text in sorted((data.get("moves") or {}).items()):
+        if _safe_cells(text, ",", 3):
+            lines.append(f"    [{lua_string(key)}] = \"{text}\",")
+    lines.append("  },")
+    # The item search's card for the busiest items: "id:sold:here:all:cheapest house:cheapest price:p1/.../p10;..."
+    lines.append("  hist = {")
+    for key, text in sorted((data.get("hist") or {}).items()):
+        if all(c.isdigit() or c in ":;/" for c in str(text)):
+            lines.append(f"    [{lua_string(key)}] = \"{text}\",")
+    lines.append("  },")
+    # Names of every priced item, for searching items you've never seen: "id^quality^name|...", one string (read
+    # only when the search first needs it).
+    lines.append(f"  names = {lua_string(data.get('names') or '')},")
+    # The best dungeons per house: {name, gold/hr, per run, minutes, levels, players, real 1/0, {{drop, copper}, ...}}
+    lines.append("  dungeons = {")
+    for key, rows in sorted((data.get("dungeons") or {}).items()):
+        cells = []
+        for r in rows or []:
+            drops = ",".join(f"{{{lua_string(n)},{int(v)}}}" for n, v in (r[7] if len(r) > 7 else []))
+            cells.append(f"{{{lua_string(r[0])},{int(r[1])},{int(r[2])},{int(r[3])},{lua_string(r[4])},{int(r[5])},{int(r[6])},{{{drops}}}}}")
+        lines.append(f"    [{lua_string(key)}] = {{{','.join(cells)}}},")
+    lines.append("  },")
     lines.append("}")
     return "\n".join(lines) + "\n"
 
@@ -123,7 +162,7 @@ def write_prices(source=DEFAULT_SOURCE):
     except Exception as err:
         print(f"WARNING: could not update Prices.lua from {source}: {err}. Keeping the existing file.")
         return False
-    OUT.write_text(to_lua(data), encoding="utf-8")
+    OUT.write_text(to_lua(data, wants_extras()), encoding="utf-8")
     print(f"Prices.lua: {len(data.get('houses') or [])} houses, dated {str(data.get('updated'))[:10]} "
           f"({OUT.stat().st_size // 1024} KB).")
     return True

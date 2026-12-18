@@ -116,10 +116,11 @@ check("search finds your items", hits[1] and hits[1].kind == "Item" and hits[1].
 check("/margin find opens home with the text", MarginToolsHome and MarginToolsHome:IsShown())
 CHAT = {}
 local ahf = AuctionHouseFrame
-AuctionHouseFrame = nil   -- away from the auction house: picking an item says its price
+AuctionHouseFrame = nil   -- away from the auction house: picking an item opens its price in the window (1.9)
 hits[1].go()
 AuctionHouseFrame = ahf
-check("picking an item says its price and your count", tostring(CHAT[#CHAT]):find("Copper Ore", 1, true) and tostring(CHAT[#CHAT]):find("12", 1, true), CHAT[#CHAT])
+check("picking an item opens its price card", MarginItems.shown() == "item")
+MarginItems.close()
 check("nothing for nonsense", #MarginHome.search("zzqqxx") == 0)
 -- which tiles
 check("six tiles by default", MarginHome.tileOn("gold") and MarginHome.tileOn("cds"))
