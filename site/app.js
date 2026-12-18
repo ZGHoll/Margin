@@ -2906,7 +2906,7 @@
     if (watched < 12) return null;   // under half a day of data: too early to say
     return { days: sales.days, hours: hours, series: series || sales.days.map(function () { return 0; }), avg: units / watched * 24 };
   }
-  function formatCount(v) { return v >= 100 ? String(Math.round(v)) : v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v > 0 ? "<1" : "0"; }
+  function formatCount(v) { return v >= 100 ? Math.round(v).toLocaleString("en-US") : v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v > 0 ? "<1" : "0"; }
   // Dates, one way everywhere (8 Dec): 12/07/2026
   function pad2(n) { return (n < 10 ? "0" : "") + n; }
   function mdy(dt) { return pad2(dt.getMonth() + 1) + "/" + pad2(dt.getDate()) + "/" + dt.getFullYear(); }
@@ -3579,7 +3579,9 @@
       var mid = el("span", null, "plan-mid");
       mid.appendChild(el("span", name, "plan-t q" + Math.max(0, Math.min(5, q))));
       mid.appendChild(el("span", "~" + formatCount(t.sold) + " sold a day \u00b7 " + formatGold(t.price) + " each", "plan-s"));
-      row.appendChild(mid);
+      var withIc = withIcon(Number(t.id), q, mid, name);   // the item's icon, as in every other list (12/17/2026)
+      withIc.classList.add("mkt-ic");
+      row.appendChild(withIc);
       var g = t.gold;
       row.appendChild(el("span", "~" + (g >= 1000 ? Math.round(g / 100) * 100 : Math.round(g)).toLocaleString("en-US") + "g a day", "plan-v mkt-v"));
       row.appendChild(el("span", "\u203a", "plan-ch"));
@@ -3610,7 +3612,9 @@
           var line = el("a", null, "mkt-mv");
           line.href = "#";
           line.addEventListener("click", function (e) { e.preventDefault(); pricesItem = String(it.id); $("pSearch").value = it.name; render(); window.scrollTo(0, 0); });
-          line.appendChild(el("span", it.name, "nm q" + Math.max(0, Math.min(5, it.quality))));
+          var mvIc = withIcon(Number(it.id), it.quality, el("span", it.name, "mv-n q" + Math.max(0, Math.min(5, it.quality))), it.name);
+          mvIc.classList.add("mv-ic");
+          line.appendChild(mvIc);
           // arrow and number in their own spans, the number a fixed width, so the arrows line up in one column
           var chg = el("span", null, "chg " + (pct > 0 ? "pos" : "neg"));
           chg.appendChild(el("span", null, "ar " + (pct > 0 ? "up" : "dn")));

@@ -1263,3 +1263,12 @@ body[data-page="plan"] .hero .hero-q { display: none; }
 .bc-arrow { position: absolute; left: 0; top: 0; width: 64px; height: 20px; margin: -10px 0 0 -60px; transform-origin: 60px 10px; opacity: 0; overflow: visible; }
 .bc-ring { position: absolute; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--gold-hi); opacity: 0; transform: translate(-50%, -50%); }
 .bc-ring.r2 { width: 52px; height: 52px; border-color: var(--gold); }
+
+/* Market lists with item icons (12/17/2026) */
+.mkt-ic { flex: 1; min-width: 0; gap: 12px; }
+.mkt-ic .ii { width: 34px; height: 34px; }
+.mkt-ic .plan-mid { min-width: 0; }
+.mkt-mv .mv-ic { flex: 1; min-width: 0; gap: 8px; }
+.mkt-mv .mv-ic .ii { width: 20px; height: 20px; border-radius: 4px; }
+.mkt-mv .mv-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.mkt-mv:hover .mv-n { text-decoration: underline; }
