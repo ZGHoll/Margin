@@ -395,7 +395,7 @@ function BQ.refresh()
   end
   b.ready = ready
   b:look(ready)
-  if warn then b.text:SetTextColor(0.55, 0.16, 0.02, 1) end
+  if warn and ready then b.text:SetTextColor(0.55, 0.16, 0.02, 1) end   -- dark red on the light gold (never on navy)
   if not f:IsShown() then f:Show() end
 end
 
