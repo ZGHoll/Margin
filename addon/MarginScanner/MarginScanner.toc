@@ -8,6 +8,7 @@
 ## OptionalDeps: TomTom
 ## X-Website: https://margintools.app
 ## X-Curse-Project-ID: 1845574
+## X-Wago-ID: 4N2nE4NL
 ## X-License: GPL-3.0-or-later
 ## X-Category: Auction & Economy
 
