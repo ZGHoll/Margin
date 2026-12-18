@@ -1,0 +1,5591 @@
+{
+ "api": {
+  "dynamic-forever-us /data/wow/auction-house/index": {
+   "body": null,
+   "status": 404
+  },
+  "dynamic-forever-us /data/wow/connected-realm/index": {
+   "body": null,
+   "status": 404
+  },
+  "dynamic-forever-us /data/wow/realm/index": {
+   "body": null,
+   "status": 404
+  },
+  "dynamic-forever-us /data/wow/region/index": {
+   "body": {
+    "_links": {
+     "self": {
+      "href": "https://us.api.blizzard.com/data/wow/region/?namespace=dynamic-forever-us"
+     }
+    },
+    "regions": {
+     "_first": [
+      {
+       "href": "https://us.api.blizzard.com/data/wow/region/91?namespace=dynamic-forever-us"
+      }
+     ],
+     "_list": 1
+    }
+   },
+   "status": 200
+  },
+  "dynamic-forever-us /data/wow/ruleset/": {
+   "body": {
+    "_links": {
+     "self": {
+      "href": "https://us.api.blizzard.com/data/wow/ruleset/?namespace=dynamic-forever-us"
+     }
+    },
+    "rulesets": {
+     "_first": [
+      {
+       "id": 1,
+       "key": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1?namespace=dynamic-forever-us"
+       }
+      },
+      {
+       "id": 15,
+       "key": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15?namespace=dynamic-forever-us"
+       }
+      },
+      {
+       "id": 3,
+       "key": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3?namespace=dynamic-forever-us"
+       }
+      }
+     ],
+     "_list": 4
+    }
+   },
+   "status": 200
+  },
+  "dynamic-forever-us /data/wow/ruleset/1": {
+   "body": {
+    "_links": {
+     "self": {
+      "href": "https://us.api.blizzard.com/data/wow/ruleset/1?namespace=dynamic-forever-us"
+     }
+    },
+    "auctions": {
+     "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/?namespace=dynamic-forever-us"
+    },
+    "id": 1,
+    "name": "PvP",
+    "status": {
+     "name": "Up",
+     "type": "UP"
+    }
+   },
+   "status": 200
+  },
+  "dynamic-forever-us /data/wow/ruleset/index": {
+   "body": {
+    "_links": {
+     "self": {
+      "href": "https://us.api.blizzard.com/data/wow/ruleset/?namespace=dynamic-forever-us"
+     }
+    },
+    "rulesets": {
+     "_first": [
+      {
+       "id": 1,
+       "key": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1?namespace=dynamic-forever-us"
+       }
+      },
+      {
+       "id": 15,
+       "key": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15?namespace=dynamic-forever-us"
+       }
+      },
+      {
+       "id": 3,
+       "key": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3?namespace=dynamic-forever-us"
+       }
+      }
+     ],
+     "_list": 4
+    }
+   },
+   "status": 200
+  },
+  "static-forever-us /data/wow/auction-house/index": {
+   "body": null,
+   "status": 404
+  },
+  "static-forever-us /data/wow/connected-realm/index": {
+   "body": null,
+   "status": 404
+  },
+  "static-forever-us /data/wow/realm/index": {
+   "body": null,
+   "status": 404
+  },
+  "static-forever-us /data/wow/region/index": {
+   "body": null,
+   "status": 404
+  },
+  "static-forever-us /data/wow/ruleset/": {
+   "body": null,
+   "status": 404
+  },
+  "static-forever-us /data/wow/ruleset/1": {
+   "body": null,
+   "status": 404
+  },
+  "static-forever-us /data/wow/ruleset/index": {
+   "body": null,
+   "status": 404
+  }
+ },
+ "houses": {},
+ "overlap": [
+  {
+   "a": "15:110",
+   "b": "1:110",
+   "of_a": [
+    125048,
+    98169
+   ],
+   "of_b": [
+    125048,
+    98169
+   ],
+   "shared_commodities": 98169,
+   "shared_listings": 125048
+  },
+  {
+   "a": "15:110",
+   "b": "2:110",
+   "of_a": [
+    125048,
+    98169
+   ],
+   "of_b": [
+    125048,
+    98169
+   ],
+   "shared_commodities": 98169,
+   "shared_listings": 125048
+  },
+  {
+   "a": "15:110",
+   "b": "3:110",
+   "of_a": [
+    125048,
+    98169
+   ],
+   "of_b": [
+    125048,
+    98169
+   ],
+   "shared_commodities": 98169,
+   "shared_listings": 125048
+  },
+  {
+   "a": "15:110",
+   "b": "5:110",
+   "of_a": [
+    125048,
+    98169
+   ],
+   "of_b": [
+    125048,
+    98169
+   ],
+   "shared_commodities": 98169,
+   "shared_listings": 125048
+  },
+  {
+   "a": "15:111",
+   "b": "1:111",
+   "of_a": [
+    142167,
+    108747
+   ],
+   "of_b": [
+    142167,
+    108746
+   ],
+   "shared_commodities": 108746,
+   "shared_listings": 142167
+  },
+  {
+   "a": "15:111",
+   "b": "2:111",
+   "of_a": [
+    142167,
+    108747
+   ],
+   "of_b": [
+    142167,
+    108746
+   ],
+   "shared_commodities": 108746,
+   "shared_listings": 142167
+  },
+  {
+   "a": "15:111",
+   "b": "3:111",
+   "of_a": [
+    142167,
+    108747
+   ],
+   "of_b": [
+    142167,
+    108746
+   ],
+   "shared_commodities": 108746,
+   "shared_listings": 142167
+  },
+  {
+   "a": "15:111",
+   "b": "5:111",
+   "of_a": [
+    142167,
+    108747
+   ],
+   "of_b": [
+    142167,
+    108746
+   ],
+   "shared_commodities": 108746,
+   "shared_listings": 142167
+  },
+  {
+   "a": "15:113",
+   "b": "1:113",
+   "of_a": [
+    142366,
+    106481
+   ],
+   "of_b": [
+    142366,
+    106481
+   ],
+   "shared_commodities": 106481,
+   "shared_listings": 142366
+  },
+  {
+   "a": "15:113",
+   "b": "2:113",
+   "of_a": [
+    142366,
+    106481
+   ],
+   "of_b": [
+    142366,
+    106481
+   ],
+   "shared_commodities": 106481,
+   "shared_listings": 142366
+  },
+  {
+   "a": "15:113",
+   "b": "3:113",
+   "of_a": [
+    142366,
+    106481
+   ],
+   "of_b": [
+    142366,
+    106481
+   ],
+   "shared_commodities": 106481,
+   "shared_listings": 142366
+  },
+  {
+   "a": "15:113",
+   "b": "5:113",
+   "of_a": [
+    142366,
+    106481
+   ],
+   "of_b": [
+    142366,
+    106481
+   ],
+   "shared_commodities": 106481,
+   "shared_listings": 142366
+  },
+  {
+   "a": "15:114",
+   "b": "1:114",
+   "of_a": [
+    145640,
+    113926
+   ],
+   "of_b": [
+    145640,
+    113924
+   ],
+   "shared_commodities": 113923,
+   "shared_listings": 145640
+  },
+  {
+   "a": "15:114",
+   "b": "2:114",
+   "of_a": [
+    145640,
+    113926
+   ],
+   "of_b": [
+    145640,
+    113924
+   ],
+   "shared_commodities": 113923,
+   "shared_listings": 145640
+  },
+  {
+   "a": "15:114",
+   "b": "3:114",
+   "of_a": [
+    145640,
+    113926
+   ],
+   "of_b": [
+    145640,
+    113924
+   ],
+   "shared_commodities": 113923,
+   "shared_listings": 145640
+  },
+  {
+   "a": "15:114",
+   "b": "5:114",
+   "of_a": [
+    145640,
+    113926
+   ],
+   "of_b": [
+    145640,
+    113926
+   ],
+   "shared_commodities": 113926,
+   "shared_listings": 145640
+  },
+  {
+   "a": "15:116",
+   "b": "1:116",
+   "of_a": [
+    10118,
+    18739
+   ],
+   "of_b": [
+    10119,
+    18739
+   ],
+   "shared_commodities": 18739,
+   "shared_listings": 10118
+  },
+  {
+   "a": "15:116",
+   "b": "2:116",
+   "of_a": [
+    10118,
+    18739
+   ],
+   "of_b": [
+    10119,
+    18739
+   ],
+   "shared_commodities": 18739,
+   "shared_listings": 10118
+  },
+  {
+   "a": "15:116",
+   "b": "3:116",
+   "of_a": [
+    10118,
+    18739
+   ],
+   "of_b": [
+    10118,
+    18739
+   ],
+   "shared_commodities": 18739,
+   "shared_listings": 10118
+  },
+  {
+   "a": "15:116",
+   "b": "5:116",
+   "of_a": [
+    10118,
+    18739
+   ],
+   "of_b": [
+    10118,
+    18739
+   ],
+   "shared_commodities": 18739,
+   "shared_listings": 10118
+  },
+  {
+   "a": "15:117",
+   "b": "1:117",
+   "of_a": [
+    15530,
+    23342
+   ],
+   "of_b": [
+    15530,
+    23342
+   ],
+   "shared_commodities": 23342,
+   "shared_listings": 15530
+  },
+  {
+   "a": "15:117",
+   "b": "2:117",
+   "of_a": [
+    15530,
+    23342
+   ],
+   "of_b": [
+    15530,
+    23342
+   ],
+   "shared_commodities": 23342,
+   "shared_listings": 15530
+  },
+  {
+   "a": "15:117",
+   "b": "3:117",
+   "of_a": [
+    15530,
+    23342
+   ],
+   "of_b": [
+    15530,
+    23342
+   ],
+   "shared_commodities": 23342,
+   "shared_listings": 15530
+  },
+  {
+   "a": "15:117",
+   "b": "5:117",
+   "of_a": [
+    15530,
+    23342
+   ],
+   "of_b": [
+    15530,
+    23342
+   ],
+   "shared_commodities": 23342,
+   "shared_listings": 15530
+  },
+  {
+   "a": "15:119",
+   "b": "1:119",
+   "of_a": [
+    35676,
+    30912
+   ],
+   "of_b": [
+    35676,
+    30912
+   ],
+   "shared_commodities": 30912,
+   "shared_listings": 35676
+  },
+  {
+   "a": "15:119",
+   "b": "2:119",
+   "of_a": [
+    35676,
+    30912
+   ],
+   "of_b": [
+    35676,
+    30912
+   ],
+   "shared_commodities": 30912,
+   "shared_listings": 35676
+  },
+  {
+   "a": "15:119",
+   "b": "3:119",
+   "of_a": [
+    35676,
+    30912
+   ],
+   "of_b": [
+    35676,
+    30912
+   ],
+   "shared_commodities": 30912,
+   "shared_listings": 35676
+  },
+  {
+   "a": "15:119",
+   "b": "5:119",
+   "of_a": [
+    35676,
+    30912
+   ],
+   "of_b": [
+    35676,
+    30912
+   ],
+   "shared_commodities": 30912,
+   "shared_listings": 35676
+  },
+  {
+   "a": "15:120",
+   "b": "1:120",
+   "of_a": [
+    23843,
+    25953
+   ],
+   "of_b": [
+    23843,
+    25953
+   ],
+   "shared_commodities": 25953,
+   "shared_listings": 23843
+  },
+  {
+   "a": "15:120",
+   "b": "2:120",
+   "of_a": [
+    23843,
+    25953
+   ],
+   "of_b": [
+    23843,
+    25953
+   ],
+   "shared_commodities": 25953,
+   "shared_listings": 23843
+  },
+  {
+   "a": "15:120",
+   "b": "3:120",
+   "of_a": [
+    23843,
+    25953
+   ],
+   "of_b": [
+    23843,
+    25953
+   ],
+   "shared_commodities": 25953,
+   "shared_listings": 23843
+  },
+  {
+   "a": "15:120",
+   "b": "5:120",
+   "of_a": [
+    23843,
+    25953
+   ],
+   "of_b": [
+    23843,
+    25953
+   ],
+   "shared_commodities": 25953,
+   "shared_listings": 23843
+  },
+  {
+   "a": "15:121",
+   "b": "1:121",
+   "of_a": [
+    633,
+    1824
+   ],
+   "of_b": [
+    633,
+    1824
+   ],
+   "shared_commodities": 1824,
+   "shared_listings": 633
+  },
+  {
+   "a": "15:121",
+   "b": "2:121",
+   "of_a": [
+    633,
+    1824
+   ],
+   "of_b": [
+    633,
+    1824
+   ],
+   "shared_commodities": 1824,
+   "shared_listings": 633
+  },
+  {
+   "a": "15:121",
+   "b": "3:121",
+   "of_a": [
+    633,
+    1824
+   ],
+   "of_b": [
+    633,
+    1824
+   ],
+   "shared_commodities": 1824,
+   "shared_listings": 633
+  },
+  {
+   "a": "15:121",
+   "b": "5:121",
+   "of_a": [
+    633,
+    1824
+   ],
+   "of_b": [
+    633,
+    1824
+   ],
+   "shared_commodities": 1824,
+   "shared_listings": 633
+  },
+  {
+   "a": "15:123",
+   "b": "1:123",
+   "of_a": [
+    31143,
+    32385
+   ],
+   "of_b": [
+    31143,
+    32385
+   ],
+   "shared_commodities": 32385,
+   "shared_listings": 31143
+  },
+  {
+   "a": "15:123",
+   "b": "2:123",
+   "of_a": [
+    31143,
+    32385
+   ],
+   "of_b": [
+    31142,
+    32385
+   ],
+   "shared_commodities": 32385,
+   "shared_listings": 31142
+  },
+  {
+   "a": "15:123",
+   "b": "3:123",
+   "of_a": [
+    31143,
+    32385
+   ],
+   "of_b": [
+    31143,
+    32385
+   ],
+   "shared_commodities": 32385,
+   "shared_listings": 31143
+  },
+  {
+   "a": "15:123",
+   "b": "5:123",
+   "of_a": [
+    31143,
+    32385
+   ],
+   "of_b": [
+    31143,
+    32385
+   ],
+   "shared_commodities": 32385,
+   "shared_listings": 31143
+  },
+  {
+   "a": "15:124",
+   "b": "1:124",
+   "of_a": [
+    30922,
+    33178
+   ],
+   "of_b": [
+    30922,
+    33177
+   ],
+   "shared_commodities": 33177,
+   "shared_listings": 30922
+  },
+  {
+   "a": "15:124",
+   "b": "2:124",
+   "of_a": [
+    30922,
+    33178
+   ],
+   "of_b": [
+    30922,
+    33177
+   ],
+   "shared_commodities": 33177,
+   "shared_listings": 30922
+  },
+  {
+   "a": "15:124",
+   "b": "3:124",
+   "of_a": [
+    30922,
+    33178
+   ],
+   "of_b": [
+    30922,
+    33178
+   ],
+   "shared_commodities": 33178,
+   "shared_listings": 30922
+  },
+  {
+   "a": "15:124",
+   "b": "5:124",
+   "of_a": [
+    30922,
+    33178
+   ],
+   "of_b": [
+    30922,
+    33178
+   ],
+   "shared_commodities": 33178,
+   "shared_listings": 30922
+  },
+  {
+   "a": "15:125",
+   "b": "1:125",
+   "of_a": [
+    1019,
+    2020
+   ],
+   "of_b": [
+    1019,
+    2020
+   ],
+   "shared_commodities": 2020,
+   "shared_listings": 1019
+  },
+  {
+   "a": "15:125",
+   "b": "2:125",
+   "of_a": [
+    1019,
+    2020
+   ],
+   "of_b": [
+    1019,
+    2020
+   ],
+   "shared_commodities": 2020,
+   "shared_listings": 1019
+  },
+  {
+   "a": "15:125",
+   "b": "3:125",
+   "of_a": [
+    1019,
+    2020
+   ],
+   "of_b": [
+    1019,
+    2020
+   ],
+   "shared_commodities": 2020,
+   "shared_listings": 1019
+  },
+  {
+   "a": "15:125",
+   "b": "5:125",
+   "of_a": [
+    1019,
+    2020
+   ],
+   "of_b": [
+    1019,
+    2020
+   ],
+   "shared_commodities": 2020,
+   "shared_listings": 1019
+  },
+  {
+   "a": "1:110",
+   "b": "2:110",
+   "of_a": [
+    125048,
+    98169
+   ],
+   "of_b": [
+    125048,
+    98169
+   ],
+   "shared_commodities": 98169,
+   "shared_listings": 125048
+  },
+  {
+   "a": "1:110",
+   "b": "3:110",
+   "of_a": [
+    125048,
+    98169
+   ],
+   "of_b": [
+    125048,
+    98169
+   ],
+   "shared_commodities": 98169,
+   "shared_listings": 125048
+  },
+  {
+   "a": "1:110",
+   "b": "5:110",
+   "of_a": [
+    125048,
+    98169
+   ],
+   "of_b": [
+    125048,
+    98169
+   ],
+   "shared_commodities": 98169,
+   "shared_listings": 125048
+  },
+  {
+   "a": "1:111",
+   "b": "2:111",
+   "of_a": [
+    142167,
+    108746
+   ],
+   "of_b": [
+    142167,
+    108746
+   ],
+   "shared_commodities": 108746,
+   "shared_listings": 142167
+  },
+  {
+   "a": "1:111",
+   "b": "3:111",
+   "of_a": [
+    142167,
+    108746
+   ],
+   "of_b": [
+    142167,
+    108746
+   ],
+   "shared_commodities": 108746,
+   "shared_listings": 142167
+  },
+  {
+   "a": "1:111",
+   "b": "5:111",
+   "of_a": [
+    142167,
+    108746
+   ],
+   "of_b": [
+    142167,
+    108746
+   ],
+   "shared_commodities": 108746,
+   "shared_listings": 142167
+  },
+  {
+   "a": "1:113",
+   "b": "2:113",
+   "of_a": [
+    142366,
+    106481
+   ],
+   "of_b": [
+    142366,
+    106481
+   ],
+   "shared_commodities": 106481,
+   "shared_listings": 142366
+  },
+  {
+   "a": "1:113",
+   "b": "3:113",
+   "of_a": [
+    142366,
+    106481
+   ],
+   "of_b": [
+    142366,
+    106481
+   ],
+   "shared_commodities": 106481,
+   "shared_listings": 142366
+  },
+  {
+   "a": "1:113",
+   "b": "5:113",
+   "of_a": [
+    142366,
+    106481
+   ],
+   "of_b": [
+    142366,
+    106481
+   ],
+   "shared_commodities": 106481,
+   "shared_listings": 142366
+  },
+  {
+   "a": "1:114",
+   "b": "2:114",
+   "of_a": [
+    145640,
+    113924
+   ],
+   "of_b": [
+    145640,
+    113924
+   ],
+   "shared_commodities": 113924,
+   "shared_listings": 145640
+  },
+  {
+   "a": "1:114",
+   "b": "3:114",
+   "of_a": [
+    145640,
+    113924
+   ],
+   "of_b": [
+    145640,
+    113924
+   ],
+   "shared_commodities": 113924,
+   "shared_listings": 145640
+  },
+  {
+   "a": "1:114",
+   "b": "5:114",
+   "of_a": [
+    145640,
+    113924
+   ],
+   "of_b": [
+    145640,
+    113926
+   ],
+   "shared_commodities": 113923,
+   "shared_listings": 145640
+  },
+  {
+   "a": "1:116",
+   "b": "2:116",
+   "of_a": [
+    10119,
+    18739
+   ],
+   "of_b": [
+    10119,
+    18739
+   ],
+   "shared_commodities": 18739,
+   "shared_listings": 10119
+  },
+  {
+   "a": "1:116",
+   "b": "3:116",
+   "of_a": [
+    10119,
+    18739
+   ],
+   "of_b": [
+    10118,
+    18739
+   ],
+   "shared_commodities": 18739,
+   "shared_listings": 10118
+  },
+  {
+   "a": "1:116",
+   "b": "5:116",
+   "of_a": [
+    10119,
+    18739
+   ],
+   "of_b": [
+    10118,
+    18739
+   ],
+   "shared_commodities": 18739,
+   "shared_listings": 10118
+  },
+  {
+   "a": "1:117",
+   "b": "2:117",
+   "of_a": [
+    15530,
+    23342
+   ],
+   "of_b": [
+    15530,
+    23342
+   ],
+   "shared_commodities": 23342,
+   "shared_listings": 15530
+  },
+  {
+   "a": "1:117",
+   "b": "3:117",
+   "of_a": [
+    15530,
+    23342
+   ],
+   "of_b": [
+    15530,
+    23342
+   ],
+   "shared_commodities": 23342,
+   "shared_listings": 15530
+  },
+  {
+   "a": "1:117",
+   "b": "5:117",
+   "of_a": [
+    15530,
+    23342
+   ],
+   "of_b": [
+    15530,
+    23342
+   ],
+   "shared_commodities": 23342,
+   "shared_listings": 15530
+  },
+  {
+   "a": "1:119",
+   "b": "2:119",
+   "of_a": [
+    35676,
+    30912
+   ],
+   "of_b": [
+    35676,
+    30912
+   ],
+   "shared_commodities": 30912,
+   "shared_listings": 35676
+  },
+  {
+   "a": "1:119",
+   "b": "3:119",
+   "of_a": [
+    35676,
+    30912
+   ],
+   "of_b": [
+    35676,
+    30912
+   ],
+   "shared_commodities": 30912,
+   "shared_listings": 35676
+  },
+  {
+   "a": "1:119",
+   "b": "5:119",
+   "of_a": [
+    35676,
+    30912
+   ],
+   "of_b": [
+    35676,
+    30912
+   ],
+   "shared_commodities": 30912,
+   "shared_listings": 35676
+  },
+  {
+   "a": "1:120",
+   "b": "2:120",
+   "of_a": [
+    23843,
+    25953
+   ],
+   "of_b": [
+    23843,
+    25953
+   ],
+   "shared_commodities": 25953,
+   "shared_listings": 23843
+  },
+  {
+   "a": "1:120",
+   "b": "3:120",
+   "of_a": [
+    23843,
+    25953
+   ],
+   "of_b": [
+    23843,
+    25953
+   ],
+   "shared_commodities": 25953,
+   "shared_listings": 23843
+  },
+  {
+   "a": "1:120",
+   "b": "5:120",
+   "of_a": [
+    23843,
+    25953
+   ],
+   "of_b": [
+    23843,
+    25953
+   ],
+   "shared_commodities": 25953,
+   "shared_listings": 23843
+  },
+  {
+   "a": "1:121",
+   "b": "2:121",
+   "of_a": [
+    633,
+    1824
+   ],
+   "of_b": [
+    633,
+    1824
+   ],
+   "shared_commodities": 1824,
+   "shared_listings": 633
+  },
+  {
+   "a": "1:121",
+   "b": "3:121",
+   "of_a": [
+    633,
+    1824
+   ],
+   "of_b": [
+    633,
+    1824
+   ],
+   "shared_commodities": 1824,
+   "shared_listings": 633
+  },
+  {
+   "a": "1:121",
+   "b": "5:121",
+   "of_a": [
+    633,
+    1824
+   ],
+   "of_b": [
+    633,
+    1824
+   ],
+   "shared_commodities": 1824,
+   "shared_listings": 633
+  },
+  {
+   "a": "1:123",
+   "b": "2:123",
+   "of_a": [
+    31143,
+    32385
+   ],
+   "of_b": [
+    31142,
+    32385
+   ],
+   "shared_commodities": 32385,
+   "shared_listings": 31142
+  },
+  {
+   "a": "1:123",
+   "b": "3:123",
+   "of_a": [
+    31143,
+    32385
+   ],
+   "of_b": [
+    31143,
+    32385
+   ],
+   "shared_commodities": 32385,
+   "shared_listings": 31143
+  },
+  {
+   "a": "1:123",
+   "b": "5:123",
+   "of_a": [
+    31143,
+    32385
+   ],
+   "of_b": [
+    31143,
+    32385
+   ],
+   "shared_commodities": 32385,
+   "shared_listings": 31143
+  },
+  {
+   "a": "1:124",
+   "b": "2:124",
+   "of_a": [
+    30922,
+    33177
+   ],
+   "of_b": [
+    30922,
+    33177
+   ],
+   "shared_commodities": 33177,
+   "shared_listings": 30922
+  },
+  {
+   "a": "1:124",
+   "b": "3:124",
+   "of_a": [
+    30922,
+    33177
+   ],
+   "of_b": [
+    30922,
+    33178
+   ],
+   "shared_commodities": 33177,
+   "shared_listings": 30922
+  },
+  {
+   "a": "1:124",
+   "b": "5:124",
+   "of_a": [
+    30922,
+    33177
+   ],
+   "of_b": [
+    30922,
+    33178
+   ],
+   "shared_commodities": 33177,
+   "shared_listings": 30922
+  },
+  {
+   "a": "1:125",
+   "b": "2:125",
+   "of_a": [
+    1019,
+    2020
+   ],
+   "of_b": [
+    1019,
+    2020
+   ],
+   "shared_commodities": 2020,
+   "shared_listings": 1019
+  },
+  {
+   "a": "1:125",
+   "b": "3:125",
+   "of_a": [
+    1019,
+    2020
+   ],
+   "of_b": [
+    1019,
+    2020
+   ],
+   "shared_commodities": 2020,
+   "shared_listings": 1019
+  },
+  {
+   "a": "1:125",
+   "b": "5:125",
+   "of_a": [
+    1019,
+    2020
+   ],
+   "of_b": [
+    1019,
+    2020
+   ],
+   "shared_commodities": 2020,
+   "shared_listings": 1019
+  },
+  {
+   "a": "2:110",
+   "b": "3:110",
+   "of_a": [
+    125048,
+    98169
+   ],
+   "of_b": [
+    125048,
+    98169
+   ],
+   "shared_commodities": 98169,
+   "shared_listings": 125048
+  },
+  {
+   "a": "2:110",
+   "b": "5:110",
+   "of_a": [
+    125048,
+    98169
+   ],
+   "of_b": [
+    125048,
+    98169
+   ],
+   "shared_commodities": 98169,
+   "shared_listings": 125048
+  },
+  {
+   "a": "2:111",
+   "b": "3:111",
+   "of_a": [
+    142167,
+    108746
+   ],
+   "of_b": [
+    142167,
+    108746
+   ],
+   "shared_commodities": 108746,
+   "shared_listings": 142167
+  },
+  {
+   "a": "2:111",
+   "b": "5:111",
+   "of_a": [
+    142167,
+    108746
+   ],
+   "of_b": [
+    142167,
+    108746
+   ],
+   "shared_commodities": 108746,
+   "shared_listings": 142167
+  },
+  {
+   "a": "2:113",
+   "b": "3:113",
+   "of_a": [
+    142366,
+    106481
+   ],
+   "of_b": [
+    142366,
+    106481
+   ],
+   "shared_commodities": 106481,
+   "shared_listings": 142366
+  },
+  {
+   "a": "2:113",
+   "b": "5:113",
+   "of_a": [
+    142366,
+    106481
+   ],
+   "of_b": [
+    142366,
+    106481
+   ],
+   "shared_commodities": 106481,
+   "shared_listings": 142366
+  },
+  {
+   "a": "2:114",
+   "b": "3:114",
+   "of_a": [
+    145640,
+    113924
+   ],
+   "of_b": [
+    145640,
+    113924
+   ],
+   "shared_commodities": 113924,
+   "shared_listings": 145640
+  },
+  {
+   "a": "2:114",
+   "b": "5:114",
+   "of_a": [
+    145640,
+    113924
+   ],
+   "of_b": [
+    145640,
+    113926
+   ],
+   "shared_commodities": 113923,
+   "shared_listings": 145640
+  },
+  {
+   "a": "2:116",
+   "b": "3:116",
+   "of_a": [
+    10119,
+    18739
+   ],
+   "of_b": [
+    10118,
+    18739
+   ],
+   "shared_commodities": 18739,
+   "shared_listings": 10118
+  },
+  {
+   "a": "2:116",
+   "b": "5:116",
+   "of_a": [
+    10119,
+    18739
+   ],
+   "of_b": [
+    10118,
+    18739
+   ],
+   "shared_commodities": 18739,
+   "shared_listings": 10118
+  },
+  {
+   "a": "2:117",
+   "b": "3:117",
+   "of_a": [
+    15530,
+    23342
+   ],
+   "of_b": [
+    15530,
+    23342
+   ],
+   "shared_commodities": 23342,
+   "shared_listings": 15530
+  },
+  {
+   "a": "2:117",
+   "b": "5:117",
+   "of_a": [
+    15530,
+    23342
+   ],
+   "of_b": [
+    15530,
+    23342
+   ],
+   "shared_commodities": 23342,
+   "shared_listings": 15530
+  },
+  {
+   "a": "2:119",
+   "b": "3:119",
+   "of_a": [
+    35676,
+    30912
+   ],
+   "of_b": [
+    35676,
+    30912
+   ],
+   "shared_commodities": 30912,
+   "shared_listings": 35676
+  },
+  {
+   "a": "2:119",
+   "b": "5:119",
+   "of_a": [
+    35676,
+    30912
+   ],
+   "of_b": [
+    35676,
+    30912
+   ],
+   "shared_commodities": 30912,
+   "shared_listings": 35676
+  },
+  {
+   "a": "2:120",
+   "b": "3:120",
+   "of_a": [
+    23843,
+    25953
+   ],
+   "of_b": [
+    23843,
+    25953
+   ],
+   "shared_commodities": 25953,
+   "shared_listings": 23843
+  },
+  {
+   "a": "2:120",
+   "b": "5:120",
+   "of_a": [
+    23843,
+    25953
+   ],
+   "of_b": [
+    23843,
+    25953
+   ],
+   "shared_commodities": 25953,
+   "shared_listings": 23843
+  },
+  {
+   "a": "2:121",
+   "b": "3:121",
+   "of_a": [
+    633,
+    1824
+   ],
+   "of_b": [
+    633,
+    1824
+   ],
+   "shared_commodities": 1824,
+   "shared_listings": 633
+  },
+  {
+   "a": "2:121",
+   "b": "5:121",
+   "of_a": [
+    633,
+    1824
+   ],
+   "of_b": [
+    633,
+    1824
+   ],
+   "shared_commodities": 1824,
+   "shared_listings": 633
+  },
+  {
+   "a": "2:123",
+   "b": "3:123",
+   "of_a": [
+    31142,
+    32385
+   ],
+   "of_b": [
+    31143,
+    32385
+   ],
+   "shared_commodities": 32385,
+   "shared_listings": 31142
+  },
+  {
+   "a": "2:123",
+   "b": "5:123",
+   "of_a": [
+    31142,
+    32385
+   ],
+   "of_b": [
+    31143,
+    32385
+   ],
+   "shared_commodities": 32385,
+   "shared_listings": 31142
+  },
+  {
+   "a": "2:124",
+   "b": "3:124",
+   "of_a": [
+    30922,
+    33177
+   ],
+   "of_b": [
+    30922,
+    33178
+   ],
+   "shared_commodities": 33177,
+   "shared_listings": 30922
+  },
+  {
+   "a": "2:124",
+   "b": "5:124",
+   "of_a": [
+    30922,
+    33177
+   ],
+   "of_b": [
+    30922,
+    33178
+   ],
+   "shared_commodities": 33177,
+   "shared_listings": 30922
+  },
+  {
+   "a": "2:125",
+   "b": "3:125",
+   "of_a": [
+    1019,
+    2020
+   ],
+   "of_b": [
+    1019,
+    2020
+   ],
+   "shared_commodities": 2020,
+   "shared_listings": 1019
+  },
+  {
+   "a": "2:125",
+   "b": "5:125",
+   "of_a": [
+    1019,
+    2020
+   ],
+   "of_b": [
+    1019,
+    2020
+   ],
+   "shared_commodities": 2020,
+   "shared_listings": 1019
+  },
+  {
+   "a": "3:110",
+   "b": "5:110",
+   "of_a": [
+    125048,
+    98169
+   ],
+   "of_b": [
+    125048,
+    98169
+   ],
+   "shared_commodities": 98169,
+   "shared_listings": 125048
+  },
+  {
+   "a": "3:111",
+   "b": "5:111",
+   "of_a": [
+    142167,
+    108746
+   ],
+   "of_b": [
+    142167,
+    108746
+   ],
+   "shared_commodities": 108746,
+   "shared_listings": 142167
+  },
+  {
+   "a": "3:113",
+   "b": "5:113",
+   "of_a": [
+    142366,
+    106481
+   ],
+   "of_b": [
+    142366,
+    106481
+   ],
+   "shared_commodities": 106481,
+   "shared_listings": 142366
+  },
+  {
+   "a": "3:114",
+   "b": "5:114",
+   "of_a": [
+    145640,
+    113924
+   ],
+   "of_b": [
+    145640,
+    113926
+   ],
+   "shared_commodities": 113923,
+   "shared_listings": 145640
+  },
+  {
+   "a": "3:116",
+   "b": "5:116",
+   "of_a": [
+    10118,
+    18739
+   ],
+   "of_b": [
+    10118,
+    18739
+   ],
+   "shared_commodities": 18739,
+   "shared_listings": 10118
+  },
+  {
+   "a": "3:117",
+   "b": "5:117",
+   "of_a": [
+    15530,
+    23342
+   ],
+   "of_b": [
+    15530,
+    23342
+   ],
+   "shared_commodities": 23342,
+   "shared_listings": 15530
+  },
+  {
+   "a": "3:119",
+   "b": "5:119",
+   "of_a": [
+    35676,
+    30912
+   ],
+   "of_b": [
+    35676,
+    30912
+   ],
+   "shared_commodities": 30912,
+   "shared_listings": 35676
+  },
+  {
+   "a": "3:120",
+   "b": "5:120",
+   "of_a": [
+    23843,
+    25953
+   ],
+   "of_b": [
+    23843,
+    25953
+   ],
+   "shared_commodities": 25953,
+   "shared_listings": 23843
+  },
+  {
+   "a": "3:121",
+   "b": "5:121",
+   "of_a": [
+    633,
+    1824
+   ],
+   "of_b": [
+    633,
+    1824
+   ],
+   "shared_commodities": 1824,
+   "shared_listings": 633
+  },
+  {
+   "a": "3:123",
+   "b": "5:123",
+   "of_a": [
+    31143,
+    32385
+   ],
+   "of_b": [
+    31143,
+    32385
+   ],
+   "shared_commodities": 32385,
+   "shared_listings": 31143
+  },
+  {
+   "a": "3:124",
+   "b": "5:124",
+   "of_a": [
+    30922,
+    33178
+   ],
+   "of_b": [
+    30922,
+    33178
+   ],
+   "shared_commodities": 33178,
+   "shared_listings": 30922
+  },
+  {
+   "a": "3:125",
+   "b": "5:125",
+   "of_a": [
+    1019,
+    2020
+   ],
+   "of_b": [
+    1019,
+    2020
+   ],
+   "shared_commodities": 2020,
+   "shared_listings": 1019
+  }
+ ],
+ "pairs_checked": 2775,
+ "ruleset_ids_listed": [
+  1,
+  2,
+  3,
+  15
+ ],
+ "rulesets": {
+  "0": {
+   "auction_index_status": 404,
+   "houses": [],
+   "index_keys": null,
+   "ruleset_body": null,
+   "ruleset_status": 404
+  },
+  "1": {
+   "auction_index_status": 200,
+   "houses": [
+    {
+     "commodity_id_max": 567051916,
+     "commodity_id_min": 553232370,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/110/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:22 GMT",
+     "commodity_listings": 98169,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "bid",
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/110?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/110/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 110,
+      "name": "Alliance Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567051936,
+     "id_min": 553233867,
+     "index_entry": {
+      "id": 110,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/110?namespace=dynamic-forever-us"
+      },
+      "name": "Alliance Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:22 GMT",
+     "listings": 125048,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567052264,
+     "commodity_id_min": 553233943,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/111/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:23 GMT",
+     "commodity_listings": 108746,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/111?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/111/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 111,
+      "name": "Alliance Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567052270,
+     "id_min": 553232910,
+     "index_entry": {
+      "id": 111,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/111?namespace=dynamic-forever-us"
+      },
+      "name": "Alliance Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:23 GMT",
+     "listings": 142167,
+     "status": 200
+    },
+    {
+     "commodity_id_max": null,
+     "commodity_id_min": null,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/112/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "commodity_listings": 0,
+     "commodity_status": 200,
+     "first_auction_keys": null,
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/112?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/112/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 112,
+      "name": "Alliance Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": null,
+     "id_min": null,
+     "index_entry": {
+      "id": 112,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/112?namespace=dynamic-forever-us"
+      },
+      "name": "Alliance Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "listings": 0,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567052154,
+     "commodity_id_min": 553233056,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/113/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:23 GMT",
+     "commodity_listings": 106481,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/113?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/113/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 113,
+      "name": "Horde Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567052155,
+     "id_min": 553232768,
+     "index_entry": {
+      "id": 113,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/113?namespace=dynamic-forever-us"
+      },
+      "name": "Horde Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:23 GMT",
+     "listings": 142366,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567052355,
+     "commodity_id_min": 553233031,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/114/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:24 GMT",
+     "commodity_listings": 113924,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/114?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/114/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 114,
+      "name": "Horde Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567052352,
+     "id_min": 553233034,
+     "index_entry": {
+      "id": 114,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/114?namespace=dynamic-forever-us"
+      },
+      "name": "Horde Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:24 GMT",
+     "listings": 145640,
+     "status": 200
+    },
+    {
+     "commodity_id_max": null,
+     "commodity_id_min": null,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/115/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "commodity_listings": 0,
+     "commodity_status": 200,
+     "first_auction_keys": null,
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/115?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/115/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 115,
+      "name": "Horde Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": null,
+     "id_min": null,
+     "index_entry": {
+      "id": 115,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/115?namespace=dynamic-forever-us"
+      },
+      "name": "Horde Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "listings": 0,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050330,
+     "commodity_id_min": 553235273,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/116/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:14 GMT",
+     "commodity_listings": 18739,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/116?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/116/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 116,
+      "name": "Blackwater Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050550,
+     "id_min": 553233197,
+     "index_entry": {
+      "id": 116,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/116?namespace=dynamic-forever-us"
+      },
+      "name": "Blackwater Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:14 GMT",
+     "listings": 10119,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050618,
+     "commodity_id_min": 553235511,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/117/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:15 GMT",
+     "commodity_listings": 23342,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/117?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/117/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 117,
+      "name": "Blackwater Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050494,
+     "id_min": 553233574,
+     "index_entry": {
+      "id": 117,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/117?namespace=dynamic-forever-us"
+      },
+      "name": "Blackwater Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:15 GMT",
+     "listings": 15530,
+     "status": 200
+    },
+    {
+     "commodity_id_max": null,
+     "commodity_id_min": null,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/118/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "commodity_listings": 0,
+     "commodity_status": 200,
+     "first_auction_keys": null,
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/118?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/118/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 118,
+      "name": "Blackwater Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": null,
+     "id_min": null,
+     "index_entry": {
+      "id": 118,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/118?namespace=dynamic-forever-us"
+      },
+      "name": "Blackwater Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "listings": 0,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050908,
+     "commodity_id_min": 553232255,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/119/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "commodity_listings": 30912,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/119?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/119/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 119,
+      "name": "Alliance Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050844,
+     "id_min": 553233167,
+     "index_entry": {
+      "id": 119,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/119?namespace=dynamic-forever-us"
+      },
+      "name": "Alliance Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "listings": 35676,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050688,
+     "commodity_id_min": 553233048,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/120/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:15 GMT",
+     "commodity_listings": 25953,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/120?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/120/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 120,
+      "name": "Horde Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050635,
+     "id_min": 553232709,
+     "index_entry": {
+      "id": 120,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/120?namespace=dynamic-forever-us"
+      },
+      "name": "Horde Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:15 GMT",
+     "listings": 23843,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567049418,
+     "commodity_id_min": 553262372,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/121/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "commodity_listings": 1824,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/121?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/121/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 121,
+      "name": "Blackwater Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567026544,
+     "id_min": 553313640,
+     "index_entry": {
+      "id": 121,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/121?namespace=dynamic-forever-us"
+      },
+      "name": "Blackwater Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "listings": 633,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050912,
+     "commodity_id_min": 553232814,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/123/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "commodity_listings": 32385,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/123?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/123/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 123,
+      "name": "Alliance Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050715,
+     "id_min": 553232492,
+     "index_entry": {
+      "id": 123,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/123?namespace=dynamic-forever-us"
+      },
+      "name": "Alliance Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "listings": 31143,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050937,
+     "commodity_id_min": 553233645,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/124/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "commodity_listings": 33177,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/124?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/124/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 124,
+      "name": "Horde Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050931,
+     "id_min": 553233064,
+     "index_entry": {
+      "id": 124,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/124?namespace=dynamic-forever-us"
+      },
+      "name": "Horde Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "listings": 30922,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567043644,
+     "commodity_id_min": 553255833,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/125/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "commodity_listings": 2020,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/125?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/125/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 125,
+      "name": "Blackwater Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567049500,
+     "id_min": 553442538,
+     "index_entry": {
+      "id": 125,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/125?namespace=dynamic-forever-us"
+      },
+      "name": "Blackwater Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "listings": 1019,
+     "status": 200
+    }
+   ],
+   "index_keys": [
+    "_links",
+    "auctions"
+   ],
+   "ruleset_body": {
+    "_links": {
+     "self": {
+      "href": "https://us.api.blizzard.com/data/wow/ruleset/1?namespace=dynamic-forever-us"
+     }
+    },
+    "auctions": {
+     "href": "https://us.api.blizzard.com/data/wow/ruleset/1/auctions/?namespace=dynamic-forever-us"
+    },
+    "id": 1,
+    "name": "PvP",
+    "status": {
+     "name": "Up",
+     "type": "UP"
+    }
+   },
+   "ruleset_status": 200
+  },
+  "10": {
+   "auction_index_status": 404,
+   "houses": [],
+   "index_keys": null,
+   "ruleset_body": null,
+   "ruleset_status": 404
+  },
+  "11": {
+   "auction_index_status": 404,
+   "houses": [],
+   "index_keys": null,
+   "ruleset_body": null,
+   "ruleset_status": 404
+  },
+  "12": {
+   "auction_index_status": 404,
+   "houses": [],
+   "index_keys": null,
+   "ruleset_body": null,
+   "ruleset_status": 404
+  },
+  "13": {
+   "auction_index_status": 404,
+   "houses": [],
+   "index_keys": null,
+   "ruleset_body": null,
+   "ruleset_status": 404
+  },
+  "14": {
+   "auction_index_status": 404,
+   "houses": [],
+   "index_keys": null,
+   "ruleset_body": null,
+   "ruleset_status": 404
+  },
+  "15": {
+   "auction_index_status": 200,
+   "houses": [
+    {
+     "commodity_id_max": 567051916,
+     "commodity_id_min": 553232370,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/110/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:22 GMT",
+     "commodity_listings": 98169,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "bid",
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/110?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/110/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 110,
+      "name": "Alliance Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567051936,
+     "id_min": 553233867,
+     "index_entry": {
+      "id": 110,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/110?namespace=dynamic-forever-us"
+      },
+      "name": "Alliance Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:22 GMT",
+     "listings": 125048,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567052264,
+     "commodity_id_min": 553233943,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/111/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:23 GMT",
+     "commodity_listings": 108747,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/111?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/111/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 111,
+      "name": "Alliance Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567052270,
+     "id_min": 553232910,
+     "index_entry": {
+      "id": 111,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/111?namespace=dynamic-forever-us"
+      },
+      "name": "Alliance Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:23 GMT",
+     "listings": 142167,
+     "status": 200
+    },
+    {
+     "commodity_id_max": null,
+     "commodity_id_min": null,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/112/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "commodity_listings": 0,
+     "commodity_status": 200,
+     "first_auction_keys": null,
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/112?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/112/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 112,
+      "name": "Alliance Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": null,
+     "id_min": null,
+     "index_entry": {
+      "id": 112,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/112?namespace=dynamic-forever-us"
+      },
+      "name": "Alliance Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "listings": 0,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567052154,
+     "commodity_id_min": 553233056,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/113/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:23 GMT",
+     "commodity_listings": 106481,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/113?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/113/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 113,
+      "name": "Horde Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567052155,
+     "id_min": 553232768,
+     "index_entry": {
+      "id": 113,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/113?namespace=dynamic-forever-us"
+      },
+      "name": "Horde Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:23 GMT",
+     "listings": 142366,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567052354,
+     "commodity_id_min": 553233031,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/114/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:24 GMT",
+     "commodity_listings": 113926,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/114?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/114/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 114,
+      "name": "Horde Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567052352,
+     "id_min": 553233034,
+     "index_entry": {
+      "id": 114,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/114?namespace=dynamic-forever-us"
+      },
+      "name": "Horde Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:24 GMT",
+     "listings": 145640,
+     "status": 200
+    },
+    {
+     "commodity_id_max": null,
+     "commodity_id_min": null,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/115/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "commodity_listings": 0,
+     "commodity_status": 200,
+     "first_auction_keys": null,
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/115?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/115/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 115,
+      "name": "Horde Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": null,
+     "id_min": null,
+     "index_entry": {
+      "id": 115,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/115?namespace=dynamic-forever-us"
+      },
+      "name": "Horde Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "listings": 0,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050330,
+     "commodity_id_min": 553235273,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/116/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:14 GMT",
+     "commodity_listings": 18739,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/116?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/116/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 116,
+      "name": "Blackwater Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050477,
+     "id_min": 553233197,
+     "index_entry": {
+      "id": 116,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/116?namespace=dynamic-forever-us"
+      },
+      "name": "Blackwater Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:14 GMT",
+     "listings": 10118,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050618,
+     "commodity_id_min": 553235511,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/117/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:14 GMT",
+     "commodity_listings": 23342,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/117?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/117/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 117,
+      "name": "Blackwater Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050494,
+     "id_min": 553233574,
+     "index_entry": {
+      "id": 117,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/117?namespace=dynamic-forever-us"
+      },
+      "name": "Blackwater Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:14 GMT",
+     "listings": 15530,
+     "status": 200
+    },
+    {
+     "commodity_id_max": null,
+     "commodity_id_min": null,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/118/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "commodity_listings": 0,
+     "commodity_status": 200,
+     "first_auction_keys": null,
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/118?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/118/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 118,
+      "name": "Blackwater Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": null,
+     "id_min": null,
+     "index_entry": {
+      "id": 118,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/118?namespace=dynamic-forever-us"
+      },
+      "name": "Blackwater Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "listings": 0,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050908,
+     "commodity_id_min": 553232255,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/119/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "commodity_listings": 30912,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/119?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/119/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 119,
+      "name": "Alliance Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050844,
+     "id_min": 553233167,
+     "index_entry": {
+      "id": 119,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/119?namespace=dynamic-forever-us"
+      },
+      "name": "Alliance Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "listings": 35676,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050688,
+     "commodity_id_min": 553233048,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/120/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:15 GMT",
+     "commodity_listings": 25953,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/120?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/120/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 120,
+      "name": "Horde Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050635,
+     "id_min": 553232709,
+     "index_entry": {
+      "id": 120,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/120?namespace=dynamic-forever-us"
+      },
+      "name": "Horde Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:15 GMT",
+     "listings": 23843,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567049418,
+     "commodity_id_min": 553262372,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/121/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "commodity_listings": 1824,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/121?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/121/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 121,
+      "name": "Blackwater Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567026544,
+     "id_min": 553313640,
+     "index_entry": {
+      "id": 121,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/121?namespace=dynamic-forever-us"
+      },
+      "name": "Blackwater Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "listings": 633,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050912,
+     "commodity_id_min": 553232814,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/123/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "commodity_listings": 32385,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/123?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/123/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 123,
+      "name": "Alliance Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050715,
+     "id_min": 553232492,
+     "index_entry": {
+      "id": 123,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/123?namespace=dynamic-forever-us"
+      },
+      "name": "Alliance Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "listings": 31143,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050937,
+     "commodity_id_min": 553233645,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/124/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "commodity_listings": 33178,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/124?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/124/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 124,
+      "name": "Horde Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050931,
+     "id_min": 553233064,
+     "index_entry": {
+      "id": 124,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/124?namespace=dynamic-forever-us"
+      },
+      "name": "Horde Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "listings": 30922,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567043644,
+     "commodity_id_min": 553255833,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/125/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "commodity_listings": 2020,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/125?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/125/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 125,
+      "name": "Blackwater Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567049500,
+     "id_min": 553442538,
+     "index_entry": {
+      "id": 125,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/125?namespace=dynamic-forever-us"
+      },
+      "name": "Blackwater Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "listings": 1019,
+     "status": 200
+    }
+   ],
+   "index_keys": [
+    "_links",
+    "auctions"
+   ],
+   "ruleset_body": {
+    "_links": {
+     "self": {
+      "href": "https://us.api.blizzard.com/data/wow/ruleset/15?namespace=dynamic-forever-us"
+     }
+    },
+    "auctions": {
+     "href": "https://us.api.blizzard.com/data/wow/ruleset/15/auctions/?namespace=dynamic-forever-us"
+    },
+    "id": 15,
+    "name": "Roleplay PvP",
+    "status": {
+     "name": "Up",
+     "type": "UP"
+    }
+   },
+   "ruleset_status": 200
+  },
+  "16": {
+   "auction_index_status": 404,
+   "houses": [],
+   "index_keys": null,
+   "ruleset_body": null,
+   "ruleset_status": 404
+  },
+  "17": {
+   "auction_index_status": 404,
+   "houses": [],
+   "index_keys": null,
+   "ruleset_body": null,
+   "ruleset_status": 404
+  },
+  "18": {
+   "auction_index_status": 404,
+   "houses": [],
+   "index_keys": null,
+   "ruleset_body": null,
+   "ruleset_status": 404
+  },
+  "19": {
+   "auction_index_status": 404,
+   "houses": [],
+   "index_keys": null,
+   "ruleset_body": null,
+   "ruleset_status": 404
+  },
+  "2": {
+   "auction_index_status": 200,
+   "houses": [
+    {
+     "commodity_id_max": 567051916,
+     "commodity_id_min": 553232370,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/110/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:22 GMT",
+     "commodity_listings": 98169,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "bid",
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/110?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/110/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 110,
+      "name": "Alliance Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567051936,
+     "id_min": 553233867,
+     "index_entry": {
+      "id": 110,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/110?namespace=dynamic-forever-us"
+      },
+      "name": "Alliance Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:22 GMT",
+     "listings": 125048,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567052264,
+     "commodity_id_min": 553233943,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/111/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:23 GMT",
+     "commodity_listings": 108746,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/111?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/111/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 111,
+      "name": "Alliance Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567052270,
+     "id_min": 553232910,
+     "index_entry": {
+      "id": 111,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/111?namespace=dynamic-forever-us"
+      },
+      "name": "Alliance Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:23 GMT",
+     "listings": 142167,
+     "status": 200
+    },
+    {
+     "commodity_id_max": null,
+     "commodity_id_min": null,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/112/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "commodity_listings": 0,
+     "commodity_status": 200,
+     "first_auction_keys": null,
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/112?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/112/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 112,
+      "name": "Alliance Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": null,
+     "id_min": null,
+     "index_entry": {
+      "id": 112,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/112?namespace=dynamic-forever-us"
+      },
+      "name": "Alliance Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "listings": 0,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567052154,
+     "commodity_id_min": 553233056,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/113/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:23 GMT",
+     "commodity_listings": 106481,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/113?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/113/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 113,
+      "name": "Horde Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567052155,
+     "id_min": 553232768,
+     "index_entry": {
+      "id": 113,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/113?namespace=dynamic-forever-us"
+      },
+      "name": "Horde Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:23 GMT",
+     "listings": 142366,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567052355,
+     "commodity_id_min": 553233031,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/114/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:24 GMT",
+     "commodity_listings": 113924,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/114?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/114/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 114,
+      "name": "Horde Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567052352,
+     "id_min": 553233034,
+     "index_entry": {
+      "id": 114,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/114?namespace=dynamic-forever-us"
+      },
+      "name": "Horde Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:24 GMT",
+     "listings": 145640,
+     "status": 200
+    },
+    {
+     "commodity_id_max": null,
+     "commodity_id_min": null,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/115/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "commodity_listings": 0,
+     "commodity_status": 200,
+     "first_auction_keys": null,
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/115?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/115/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 115,
+      "name": "Horde Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": null,
+     "id_min": null,
+     "index_entry": {
+      "id": 115,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/115?namespace=dynamic-forever-us"
+      },
+      "name": "Horde Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "listings": 0,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050330,
+     "commodity_id_min": 553235273,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/116/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:14 GMT",
+     "commodity_listings": 18739,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/116?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/116/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 116,
+      "name": "Blackwater Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050550,
+     "id_min": 553233197,
+     "index_entry": {
+      "id": 116,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/116?namespace=dynamic-forever-us"
+      },
+      "name": "Blackwater Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:14 GMT",
+     "listings": 10119,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050618,
+     "commodity_id_min": 553235511,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/117/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:15 GMT",
+     "commodity_listings": 23342,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/117?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/117/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 117,
+      "name": "Blackwater Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050494,
+     "id_min": 553233574,
+     "index_entry": {
+      "id": 117,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/117?namespace=dynamic-forever-us"
+      },
+      "name": "Blackwater Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:15 GMT",
+     "listings": 15530,
+     "status": 200
+    },
+    {
+     "commodity_id_max": null,
+     "commodity_id_min": null,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/118/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "commodity_listings": 0,
+     "commodity_status": 200,
+     "first_auction_keys": null,
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/118?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/118/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 118,
+      "name": "Blackwater Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": null,
+     "id_min": null,
+     "index_entry": {
+      "id": 118,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/118?namespace=dynamic-forever-us"
+      },
+      "name": "Blackwater Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "listings": 0,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050908,
+     "commodity_id_min": 553232255,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/119/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "commodity_listings": 30912,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/119?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/119/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 119,
+      "name": "Alliance Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050844,
+     "id_min": 553233167,
+     "index_entry": {
+      "id": 119,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/119?namespace=dynamic-forever-us"
+      },
+      "name": "Alliance Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "listings": 35676,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050688,
+     "commodity_id_min": 553233048,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/120/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:15 GMT",
+     "commodity_listings": 25953,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/120?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/120/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 120,
+      "name": "Horde Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050635,
+     "id_min": 553232709,
+     "index_entry": {
+      "id": 120,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/120?namespace=dynamic-forever-us"
+      },
+      "name": "Horde Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:15 GMT",
+     "listings": 23843,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567049418,
+     "commodity_id_min": 553262372,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/121/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "commodity_listings": 1824,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/121?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/121/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 121,
+      "name": "Blackwater Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567026544,
+     "id_min": 553313640,
+     "index_entry": {
+      "id": 121,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/121?namespace=dynamic-forever-us"
+      },
+      "name": "Blackwater Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "listings": 633,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050912,
+     "commodity_id_min": 553232814,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/123/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "commodity_listings": 32385,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/123?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/123/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 123,
+      "name": "Alliance Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050715,
+     "id_min": 553232492,
+     "index_entry": {
+      "id": 123,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/123?namespace=dynamic-forever-us"
+      },
+      "name": "Alliance Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "listings": 31142,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050937,
+     "commodity_id_min": 553233645,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/124/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "commodity_listings": 33177,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/124?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/124/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 124,
+      "name": "Horde Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050931,
+     "id_min": 553233064,
+     "index_entry": {
+      "id": 124,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/124?namespace=dynamic-forever-us"
+      },
+      "name": "Horde Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "listings": 30922,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567043644,
+     "commodity_id_min": 553255833,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/125/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "commodity_listings": 2020,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/125?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/125/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 125,
+      "name": "Blackwater Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567049500,
+     "id_min": 553442538,
+     "index_entry": {
+      "id": 125,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/125?namespace=dynamic-forever-us"
+      },
+      "name": "Blackwater Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "listings": 1019,
+     "status": 200
+    }
+   ],
+   "index_keys": [
+    "_links",
+    "auctions"
+   ],
+   "ruleset_body": {
+    "_links": {
+     "self": {
+      "href": "https://us.api.blizzard.com/data/wow/ruleset/2?namespace=dynamic-forever-us"
+     }
+    },
+    "auctions": {
+     "href": "https://us.api.blizzard.com/data/wow/ruleset/2/auctions/?namespace=dynamic-forever-us"
+    },
+    "id": 2,
+    "name": "Normal",
+    "status": {
+     "name": "Up",
+     "type": "UP"
+    }
+   },
+   "ruleset_status": 200
+  },
+  "20": {
+   "auction_index_status": 404,
+   "houses": [],
+   "index_keys": null,
+   "ruleset_body": null,
+   "ruleset_status": 404
+  },
+  "3": {
+   "auction_index_status": 200,
+   "houses": [
+    {
+     "commodity_id_max": 567051916,
+     "commodity_id_min": 553232370,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/110/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:22 GMT",
+     "commodity_listings": 98169,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "bid",
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/110?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/110/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 110,
+      "name": "Alliance Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567051936,
+     "id_min": 553233867,
+     "index_entry": {
+      "id": 110,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/110?namespace=dynamic-forever-us"
+      },
+      "name": "Alliance Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:22 GMT",
+     "listings": 125048,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567052264,
+     "commodity_id_min": 553233943,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/111/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:23 GMT",
+     "commodity_listings": 108746,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/111?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/111/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 111,
+      "name": "Alliance Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567052270,
+     "id_min": 553232910,
+     "index_entry": {
+      "id": 111,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/111?namespace=dynamic-forever-us"
+      },
+      "name": "Alliance Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:23 GMT",
+     "listings": 142167,
+     "status": 200
+    },
+    {
+     "commodity_id_max": null,
+     "commodity_id_min": null,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/112/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "commodity_listings": 0,
+     "commodity_status": 200,
+     "first_auction_keys": null,
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/112?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/112/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 112,
+      "name": "Alliance Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": null,
+     "id_min": null,
+     "index_entry": {
+      "id": 112,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/112?namespace=dynamic-forever-us"
+      },
+      "name": "Alliance Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "listings": 0,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567052154,
+     "commodity_id_min": 553233056,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/113/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:23 GMT",
+     "commodity_listings": 106481,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/113?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/113/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 113,
+      "name": "Horde Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567052155,
+     "id_min": 553232768,
+     "index_entry": {
+      "id": 113,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/113?namespace=dynamic-forever-us"
+      },
+      "name": "Horde Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:23 GMT",
+     "listings": 142366,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567052355,
+     "commodity_id_min": 553233031,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/114/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:24 GMT",
+     "commodity_listings": 113924,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/114?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/114/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 114,
+      "name": "Horde Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567052352,
+     "id_min": 553233034,
+     "index_entry": {
+      "id": 114,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/114?namespace=dynamic-forever-us"
+      },
+      "name": "Horde Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:24 GMT",
+     "listings": 145640,
+     "status": 200
+    },
+    {
+     "commodity_id_max": null,
+     "commodity_id_min": null,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/115/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "commodity_listings": 0,
+     "commodity_status": 200,
+     "first_auction_keys": null,
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/115?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/115/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 115,
+      "name": "Horde Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": null,
+     "id_min": null,
+     "index_entry": {
+      "id": 115,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/115?namespace=dynamic-forever-us"
+      },
+      "name": "Horde Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "listings": 0,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050330,
+     "commodity_id_min": 553235273,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/116/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:14 GMT",
+     "commodity_listings": 18739,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/116?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/116/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 116,
+      "name": "Blackwater Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050477,
+     "id_min": 553233197,
+     "index_entry": {
+      "id": 116,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/116?namespace=dynamic-forever-us"
+      },
+      "name": "Blackwater Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:14 GMT",
+     "listings": 10118,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050618,
+     "commodity_id_min": 553235511,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/117/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:15 GMT",
+     "commodity_listings": 23342,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/117?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/117/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 117,
+      "name": "Blackwater Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050494,
+     "id_min": 553233574,
+     "index_entry": {
+      "id": 117,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/117?namespace=dynamic-forever-us"
+      },
+      "name": "Blackwater Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:15 GMT",
+     "listings": 15530,
+     "status": 200
+    },
+    {
+     "commodity_id_max": null,
+     "commodity_id_min": null,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/118/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "commodity_listings": 0,
+     "commodity_status": 200,
+     "first_auction_keys": null,
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/118?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/118/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 118,
+      "name": "Blackwater Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": null,
+     "id_min": null,
+     "index_entry": {
+      "id": 118,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/118?namespace=dynamic-forever-us"
+      },
+      "name": "Blackwater Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "listings": 0,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050908,
+     "commodity_id_min": 553232255,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/119/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "commodity_listings": 30912,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/119?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/119/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 119,
+      "name": "Alliance Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050844,
+     "id_min": 553233167,
+     "index_entry": {
+      "id": 119,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/119?namespace=dynamic-forever-us"
+      },
+      "name": "Alliance Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "listings": 35676,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050688,
+     "commodity_id_min": 553233048,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/120/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:15 GMT",
+     "commodity_listings": 25953,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/120?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/120/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 120,
+      "name": "Horde Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050635,
+     "id_min": 553232709,
+     "index_entry": {
+      "id": 120,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/120?namespace=dynamic-forever-us"
+      },
+      "name": "Horde Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:15 GMT",
+     "listings": 23843,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567049418,
+     "commodity_id_min": 553262372,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/121/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "commodity_listings": 1824,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/121?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/121/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 121,
+      "name": "Blackwater Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567026544,
+     "id_min": 553313640,
+     "index_entry": {
+      "id": 121,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/121?namespace=dynamic-forever-us"
+      },
+      "name": "Blackwater Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "listings": 633,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050912,
+     "commodity_id_min": 553232814,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/123/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "commodity_listings": 32385,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/123?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/123/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 123,
+      "name": "Alliance Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050715,
+     "id_min": 553232492,
+     "index_entry": {
+      "id": 123,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/123?namespace=dynamic-forever-us"
+      },
+      "name": "Alliance Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "listings": 31143,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050937,
+     "commodity_id_min": 553233645,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/124/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "commodity_listings": 33178,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/124?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/124/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 124,
+      "name": "Horde Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050931,
+     "id_min": 553233064,
+     "index_entry": {
+      "id": 124,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/124?namespace=dynamic-forever-us"
+      },
+      "name": "Horde Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "listings": 30922,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567043644,
+     "commodity_id_min": 553255833,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/125/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "commodity_listings": 2020,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/125?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/125/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 125,
+      "name": "Blackwater Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567049500,
+     "id_min": 553442538,
+     "index_entry": {
+      "id": 125,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/125?namespace=dynamic-forever-us"
+      },
+      "name": "Blackwater Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "listings": 1019,
+     "status": 200
+    }
+   ],
+   "index_keys": [
+    "_links",
+    "auctions"
+   ],
+   "ruleset_body": {
+    "_links": {
+     "self": {
+      "href": "https://us.api.blizzard.com/data/wow/ruleset/3?namespace=dynamic-forever-us"
+     }
+    },
+    "auctions": {
+     "href": "https://us.api.blizzard.com/data/wow/ruleset/3/auctions/?namespace=dynamic-forever-us"
+    },
+    "id": 3,
+    "name": "Roleplay",
+    "status": {
+     "name": "Up",
+     "type": "UP"
+    }
+   },
+   "ruleset_status": 200
+  },
+  "4": {
+   "auction_index_status": 404,
+   "houses": [],
+   "index_keys": null,
+   "ruleset_body": null,
+   "ruleset_status": 404
+  },
+  "5": {
+   "auction_index_status": 200,
+   "houses": [
+    {
+     "commodity_id_max": 567051916,
+     "commodity_id_min": 553232370,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/110/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:22 GMT",
+     "commodity_listings": 98169,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "bid",
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/110?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/110/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 110,
+      "name": "Alliance Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567051936,
+     "id_min": 553233867,
+     "index_entry": {
+      "id": 110,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/110?namespace=dynamic-forever-us"
+      },
+      "name": "Alliance Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:22 GMT",
+     "listings": 125048,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567052264,
+     "commodity_id_min": 553233943,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/111/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:23 GMT",
+     "commodity_listings": 108746,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/111?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/111/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 111,
+      "name": "Alliance Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567052270,
+     "id_min": 553232910,
+     "index_entry": {
+      "id": 111,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/111?namespace=dynamic-forever-us"
+      },
+      "name": "Alliance Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:23 GMT",
+     "listings": 142167,
+     "status": 200
+    },
+    {
+     "commodity_id_max": null,
+     "commodity_id_min": null,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/112/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "commodity_listings": 0,
+     "commodity_status": 200,
+     "first_auction_keys": null,
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/112?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/112/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 112,
+      "name": "Alliance Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": null,
+     "id_min": null,
+     "index_entry": {
+      "id": 112,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/112?namespace=dynamic-forever-us"
+      },
+      "name": "Alliance Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "listings": 0,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567052154,
+     "commodity_id_min": 553233056,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/113/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:23 GMT",
+     "commodity_listings": 106481,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/113?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/113/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 113,
+      "name": "Horde Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567052155,
+     "id_min": 553232768,
+     "index_entry": {
+      "id": 113,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/113?namespace=dynamic-forever-us"
+      },
+      "name": "Horde Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:23 GMT",
+     "listings": 142366,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567052354,
+     "commodity_id_min": 553233031,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/114/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:24 GMT",
+     "commodity_listings": 113926,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/114?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/114/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 114,
+      "name": "Horde Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567052352,
+     "id_min": 553233034,
+     "index_entry": {
+      "id": 114,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/114?namespace=dynamic-forever-us"
+      },
+      "name": "Horde Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:24 GMT",
+     "listings": 145640,
+     "status": 200
+    },
+    {
+     "commodity_id_max": null,
+     "commodity_id_min": null,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/115/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "commodity_listings": 0,
+     "commodity_status": 200,
+     "first_auction_keys": null,
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/115?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/115/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 115,
+      "name": "Horde Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": null,
+     "id_min": null,
+     "index_entry": {
+      "id": 115,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/115?namespace=dynamic-forever-us"
+      },
+      "name": "Horde Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "listings": 0,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050330,
+     "commodity_id_min": 553235273,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/116/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:14 GMT",
+     "commodity_listings": 18739,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/116?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/116/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 116,
+      "name": "Blackwater Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050477,
+     "id_min": 553233197,
+     "index_entry": {
+      "id": 116,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/116?namespace=dynamic-forever-us"
+      },
+      "name": "Blackwater Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:14 GMT",
+     "listings": 10118,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050618,
+     "commodity_id_min": 553235511,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/117/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:15 GMT",
+     "commodity_listings": 23342,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/117?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/117/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 117,
+      "name": "Blackwater Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050494,
+     "id_min": 553233574,
+     "index_entry": {
+      "id": 117,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/117?namespace=dynamic-forever-us"
+      },
+      "name": "Blackwater Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:14 GMT",
+     "listings": 15530,
+     "status": 200
+    },
+    {
+     "commodity_id_max": null,
+     "commodity_id_min": null,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/118/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "commodity_listings": 0,
+     "commodity_status": 200,
+     "first_auction_keys": null,
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/118?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/118/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 118,
+      "name": "Blackwater Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": null,
+     "id_min": null,
+     "index_entry": {
+      "id": 118,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/118?namespace=dynamic-forever-us"
+      },
+      "name": "Blackwater Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "listings": 0,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050908,
+     "commodity_id_min": 553232255,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/119/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "commodity_listings": 30912,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/119?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/119/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 119,
+      "name": "Alliance Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050844,
+     "id_min": 553233167,
+     "index_entry": {
+      "id": 119,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/119?namespace=dynamic-forever-us"
+      },
+      "name": "Alliance Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "listings": 35676,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050688,
+     "commodity_id_min": 553233048,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/120/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:15 GMT",
+     "commodity_listings": 25953,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/120?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/120/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 120,
+      "name": "Horde Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050635,
+     "id_min": 553232709,
+     "index_entry": {
+      "id": 120,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/120?namespace=dynamic-forever-us"
+      },
+      "name": "Horde Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:15 GMT",
+     "listings": 23843,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567049418,
+     "commodity_id_min": 553262372,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/121/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "commodity_listings": 1824,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/121?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/121/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 121,
+      "name": "Blackwater Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567026544,
+     "id_min": 553313640,
+     "index_entry": {
+      "id": 121,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/121?namespace=dynamic-forever-us"
+      },
+      "name": "Blackwater Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "listings": 633,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050912,
+     "commodity_id_min": 553232814,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/123/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "commodity_listings": 32385,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/123?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/123/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 123,
+      "name": "Alliance Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050715,
+     "id_min": 553232492,
+     "index_entry": {
+      "id": 123,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/123?namespace=dynamic-forever-us"
+      },
+      "name": "Alliance Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "listings": 31143,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567050937,
+     "commodity_id_min": 553233645,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/124/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "commodity_listings": 33178,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/124?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/124/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 124,
+      "name": "Horde Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567050931,
+     "id_min": 553233064,
+     "index_entry": {
+      "id": 124,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/124?namespace=dynamic-forever-us"
+      },
+      "name": "Horde Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:16 GMT",
+     "listings": 30922,
+     "status": 200
+    },
+    {
+     "commodity_id_max": 567043644,
+     "commodity_id_min": 553255833,
+     "commodity_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/125/commodities?namespace=dynamic-forever-us"
+       }
+      }
+     },
+     "commodity_last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "commodity_listings": 2020,
+     "commodity_status": 200,
+     "first_auction_keys": [
+      "buyout",
+      "id",
+      "item",
+      "quantity",
+      "time_left"
+     ],
+     "house_keys": {
+      "_links": {
+       "self": {
+        "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/125?namespace=dynamic-forever-us"
+       }
+      },
+      "commodities": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/125/commodities?namespace=dynamic-forever-us"
+      },
+      "id": 125,
+      "name": "Blackwater Auction House",
+      "ruleset": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5?namespace=dynamic-forever-us"
+      }
+     },
+     "id_max": 567049500,
+     "id_min": 553442538,
+     "index_entry": {
+      "id": 125,
+      "key": {
+       "href": "https://us.api.blizzard.com/data/wow/ruleset/5/auctions/125?namespace=dynamic-forever-us"
+      },
+      "name": "Blackwater Auction House"
+     },
+     "last_modified": "Fri, 18 Dec 2026 20:32:12 GMT",
+     "listings": 1019,
+     "status": 200
+    }
+   ],
+   "index_keys": [
+    "_links",
+    "auctions"
+   ],
+   "ruleset_body": null,
+   "ruleset_status": 404
+  },
+  "6": {
+   "auction_index_status": 404,
+   "houses": [],
+   "index_keys": null,
+   "ruleset_body": null,
+   "ruleset_status": 404
+  },
+  "7": {
+   "auction_index_status": 404,
+   "houses": [],
+   "index_keys": null,
+   "ruleset_body": null,
+   "ruleset_status": 404
+  },
+  "8": {
+   "auction_index_status": 404,
+   "houses": [],
+   "index_keys": null,
+   "ruleset_body": null,
+   "ruleset_status": 404
+  },
+  "9": {
+   "auction_index_status": 404,
+   "houses": [],
+   "index_keys": null,
+   "ruleset_body": null,
+   "ruleset_status": 404
+  }
+ },
+ "uploads": {
+  "houses_per_player": {
+   "1:H": 6
+  },
+  "players_with_sales": 6,
+  "realm_names_seen": {},
+  "scans": 49,
+  "server_to_house": {}
+ },
+ "when": 1797625980
+}
