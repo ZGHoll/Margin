@@ -2912,9 +2912,27 @@
     freshJson("turnover.json").then(function (r) { return r.ok ? r.json() : null; })
       .then(function (t) { turnover = t && t.houses; if (turnover && pageReady) render(); })
       .catch(function () { /* no sell speed yet */ });
-    freshJson("sales.json").then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (t) { sales = t && t.days && t.days.length ? t : null; if (sales && pageReady) render(); })
-      .catch(function () { /* no sales data yet */ });
+    try { loadSales(currentSettings().house); } catch (e) { /* asked for again when something needs it */ }
+  }
+  // Sold per day comes one market at a time (sales/<ruleset>-<house>.json, about 30 KB; 12/18/2026: every page used
+  // to download all twelve, about 300 KB). A market's file is fetched the first time something asks for it; where
+  // the split files aren't published yet, the whole sales.json is used instead.
+  var salesAsked = {}, salesWhole = null;
+  function takeSales(t) {
+    if (!(t && t.days && t.days.length)) return;
+    if (!sales) sales = { days: t.days, hours: t.hours || [], houses: {} };
+    Object.keys(t.houses || {}).forEach(function (k) { sales.houses[k] = t.houses[k]; });
+    if (pageReady) render();
+  }
+  function loadSales(house) {
+    var key = (data.ruleset || 1) + ":" + house;
+    if (!house || salesAsked[key]) return;
+    salesAsked[key] = true;
+    freshJson("sales/" + key.replace(":", "-") + ".json").then(function (r) {
+      if (r.ok) return r.json();
+      if (!salesWhole) salesWhole = freshJson("sales.json").then(function (w) { return w.ok ? w.json() : null; });
+      return salesWhole;
+    }).then(takeSales).catch(function () { /* no sales data yet */ });
   }
 
   function speedTag(itemId, house) {
@@ -2936,6 +2954,7 @@
   // {days, hours, series, avg} for one item at one house, or null. avg = sold per day over the last 7 days,
   // counting only the hours that were watched (a day with gaps would otherwise read low).
   function soldFor(itemId, house) {
+    if (sideStarted) loadSales(house);   // (another market than yours: fetched once, the page redraws when it's in)
     if (!sales || !itemId) return null;
     var h = sales.houses[(data.ruleset || 1) + ":" + house] || {};
     var series = h[String(itemId)] || null;
@@ -3581,6 +3600,7 @@
   // Most traded at your house: gold changing hands a day (estimated sold per day x market price), top 10, for the
   // Prices tab before anything is searched.
   function topTraded(s, n) {
+    if (sideStarted) loadSales(s.house);
     if (!sales) return [];
     var h = sales.houses[(data.ruleset || 1) + ":" + s.house] || {};
     var prices = data.prices[String(s.house)] || {};
