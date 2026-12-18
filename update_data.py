@@ -2236,6 +2236,7 @@ MOVE_SWING_TIMES = 2.5       # ... times this (and at least the floor)
 MOVE_DEFAULT = 0.10          # under 5 days of history to judge the swing by: 10%
 MOVE_MIN_SWINGS = 5
 MOVE_MIN_LISTED = 5          # listed today and yesterday: thinner markets jump around without anything happening
+MOVE_MIN_PRICE = 2000        # copper, both days: items under 20s double and halve without anything happening (12/18)
 MOVE_CLASSES = {0, 3, 5, 7}  # consumables, gems, reagents, trade goods: what hotfixes and farming move. Gear, recipes,
                              # cards and books swing 2-4x a day on a handful of listings (seen 12/18/2026: 300 a house)
 
@@ -2307,6 +2308,8 @@ def addon_item_extras(normal, order, house_keys, sales, now=None, classes=None):
                 continue
             now_p, now_n, before, before_n = prices[t_i], counts[t_i], prices[t_i - 1], counts[t_i - 1]
             if not (now_p and before) or now_n < MOVE_MIN_LISTED or before_n < MOVE_MIN_LISTED:
+                continue
+            if now_p < MOVE_MIN_PRICE or before < MOVE_MIN_PRICE:
                 continue
             change = now_p / before - 1
             if change > MOVER_MAX_UP or change < MOVER_MAX_DOWN:
