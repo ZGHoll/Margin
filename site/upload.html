@@ -127,6 +127,16 @@
   .synced { display: inline-flex; align-items: center; gap: 6px; font-size: 0.86rem; color: var(--muted); margin-right: 14px; }
   .synced b { color: var(--pos); }
   .synced[hidden] { display: none; }
+  /* auto sync: the setup card, the line under the buttons, and the header's Sync button */
+  .auto h2 { margin: 0 0 6px; }
+  .auto p { margin: 0 0 10px; }
+  .auto-btns { display: flex; gap: 10px; flex-wrap: wrap; margin: 4px 0 10px; }
+  .auto .small-note { font-size: 0.82rem; margin: 0; }
+  .auto[hidden], .auto-on[hidden] { display: none; }
+  .auto-on { text-align: center; margin: 10px 0 0; font-size: 0.86rem; color: var(--muted); }
+  .auto-sync { margin-right: 12px; padding: 3px 12px; border-radius: 999px; border: 1px solid var(--gold); background: transparent; color: var(--gold-hi); font: 600 0.82rem var(--sans); cursor: pointer; }
+  .auto-sync:hover { background: rgba(var(--gold-rgb), 0.12); }
+  .auto-sync[hidden] { display: none; }
   /* after an upload: the arrow flies into the target (the logo). Always Margin gold, on a dimmed page. */
   .mt-hit { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: rgba(4, 6, 12, 0.84);
     -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); cursor: pointer; animation: mtIn 0.25s ease-out both; }
@@ -184,6 +194,16 @@
   <h1>Upload</h1>
   <p class="lead">Paste your Margin Tools code or drop your <code>MarginScanner.lua</code>. Margin sets your auction house, professions and class automatically, and what you send keeps routes, prices and skill levels accurate for every WoW Forever player.</p>
 
+  <section class="panel auto" id="autoCard" hidden>
+    <h2>Sync automatically</h2>
+    <p>Choose your <code>MarginScanner.lua</code> once. Margin then reads it whenever you open the site, so you never copy a code again.</p>
+    <div class="auto-btns">
+      <button type="button" class="btn primary" id="autoChoose">Choose my file</button>
+      <button type="button" class="btn" id="autoCopy">Copy folder path</button>
+    </div>
+    <p class="muted small-note">WTF › Account › your account › SavedVariables › MarginScanner.lua. Paste the copied path into the file picker's address bar to jump there.</p>
+  </section>
+
   <section class="panel up">
     <div class="drop" id="drop">
       <label class="sr-only" for="code">Your Margin Tools code</label>
@@ -195,9 +215,10 @@
     </div>
     <div class="go">
       <button type="button" class="btn primary" id="go" disabled>Upload</button>
-      <button type="button" class="btn" id="again" hidden>Upload my file again</button>
-      <button type="button" class="linkbtn" id="forget" hidden>Forget file</button>
+      <button type="button" class="btn" id="again" hidden>Sync now</button>
+      <button type="button" class="linkbtn" id="forget" hidden>Stop syncing</button>
     </div>
+    <p class="auto-on" id="autoOn" hidden>Syncing automatically from your <code>MarginScanner.lua</code> whenever you open Margin. In game, click <b>Sync</b> (or log out) to save it.</p>
     <p class="hint muted" id="hint" aria-live="polite"></p>
     <div class="result" id="result" hidden aria-live="polite"></div>
 
@@ -208,7 +229,7 @@
       </div>
       <div class="way">
         <h3>Full: your file</h3>
-        <p>After <code>/margin scan</code> and <code>/reload</code>, upload <code>MarginScanner.lua</code>: item scans and everything Margin Tools recorded. Chrome and Edge remember it, so next time it's one click.</p>
+        <p>After <code>/margin scan</code> and <code>/reload</code>, upload <code>MarginScanner.lua</code>: item scans and everything Margin Tools recorded. In Chrome and Edge it then syncs by itself.</p>
       </div>
     </div>
     <label class="field">Your name for the contributors list (optional)
@@ -246,6 +267,8 @@
       <li>Margin uses a value from players' scans once two different players agree on it, so a single odd scan can't change the site.</li>
       <li>Names with swearing, slurs, links or names that pretend to be Margin, Suln or Blizzard aren't shown on the contributors list. Your scan still counts.</li>
       <li>Your auction house, professions and class are set on this device only: they're never sent.</li>
+      <li>From your file, only what Margin reads is sent (item scans, recipe skill levels, gathered spots, route legs, dungeon runs, disenchants, auction sales and error notes). Your gold ledger, character names, mail and settings never leave your PC.</li>
+      <li>Auto sync (Chrome and Edge) reads only the one file you chose, sends it at most once an hour, and stops when you click Stop syncing.</li>
       <li>From Margin Tools 1.8.0, uploads also carry counts of which Margin features you used this week (like "auction house 12, gold window 5"), so Margin knows what to keep and what to trim. Only counts, no names; "Share with Margin" off in Settings leaves them out.</li>
       <li>Uploads are used in the next hourly update.</li>
     </ul>
@@ -253,6 +276,7 @@
 </main>
 
 <footer>Margin, a free tool by Suln, is an unofficial fan-made tool. It is not affiliated with or endorsed by Blizzard Entertainment.</footer>
+<script src="sync.js"></script>
 <script src="upload.js"></script>
 <!-- Cloudflare Web Analytics: page views only, no cookies -->
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "d7aa9e2cabc744f288494bd0410a7e96"}'></script>

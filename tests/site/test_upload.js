@@ -7,13 +7,13 @@ const path = require("path");
 const root = path.resolve(__dirname, "../..");
 let fails = 0, passes = 0;
 function check(name, ok, detail) { if (ok) passes++; else { fails++; console.log("FAIL: " + name + (detail !== undefined ? "  (" + detail + ")" : "")); } }
-const src = fs.readFileSync(path.join(root, "site/upload.js"), "utf8");
+const src = fs.readFileSync(path.join(root, "site/sync.js"), "utf8");
 function grab(from, to) {
   const a = src.indexOf(from), b = src.indexOf(to, a);
   if (a < 0 || b < 0) throw new Error("couldn't find " + from);
   return src.slice(a, b);
 }
-const parts = grab("var NODE =", "function codeReady") + grab("var SYNC =", "try {");
+const parts = grab("var NODE =", "function codeReaderEnd") + grab("var SYNC =", "\n  // ---- trimFile");
 const { codeToFile, fileSync, SYNC } = new Function(parts + "; return { codeToFile: codeToFile, fileSync: fileSync, SYNC: SYNC };")();
 
 const file = 'MarginScannerDB = {\n["items"] = {\n"a",\n},\n["sync"] = "h=1:113;p=Tailoring:300,Enchanting:250;k=MAGE",\n["gold"] = {\n},\n}\n';
@@ -25,6 +25,80 @@ const sent = file.replace(SYNC, "");
 check("not sent: the sync line is taken out", !/sync|Tailoring|MAGE|113/.test(sent), sent);
 check("the rest is sent as it was", /\["items"\]/.test(sent) && /\["gold"\]/.test(sent) && sent.length === file.length - '["sync"] = "h=1:113;p=Tailoring:300,Enchanting:250;k=MAGE",\n'.length);
 check("an older file (no sync line): nothing to sync", fileSync('MarginScannerDB = {\n["items"] = {},\n}\n') === null);
+
+// trimFile (12/17/2026): only what Margin reads leaves your PC. The gold ledger, character names, mail and settings stay.
+{
+  const trimFile = new Function(grab("\n  // ---- trimFile", "function trimEnd") + "; return trimFile;")();
+  const full = [
+    'MarginScannerDB = {',
+    '["items"] = {',
+    '"1|Linen Cloth|1|0|5|0|Trade Goods|Cloth", -- [1]',
+    'nil, -- [2]',
+    '"3|Odd {brace} \\"quoted\\" name|1|0|5|0|x|y", -- [3]',
+    '},',
+    '["skills"] = {',
+    '["i:14342"] = "Tailoring;250;trainer",',
+    '},',
+    '["scanned"] = 1800000000,',
+    '["build"] = "1.15.7 (61256)",',
+    '["sync"] = "h=1:113;p=Tailoring:300;k=MAGE",',
+    '["welcomed"] = true,',
+    '["debug"] = { ["x"] = "secret {",},',
+    '["disenchant"] = {',
+    '["d:10123"] = "3;10940:5:3",',
+    '},',
+    '["errors"] = {',
+    '"2|1.8.4|1800000000|attempt to index nil {x}",',
+    '},',
+    '["usage"] = "ah:12,gold:5",',
+    '["gold"] = {',
+    '["ledger"] = {',
+    '["2026-12-17"] = {',
+    '["Norilline Fyrwen"] = { ["ah"] = 120000, },',
+    '},',
+    '},',
+    '["altCounts"] = { ["Lori Ninne"] = { [14047] = 20, }, },',
+    '["nodes"] = {',
+    '"1411,52.1,70.2,2447,1800000000",',
+    '},',
+    '["legs"] = {',
+    '["felwood-1,10.0,20.0,30.0,40.0"] = "1,2",',
+    '},',
+    '["runs"] = {',
+    '{',
+    '["i"] = "Ragefire Chasm",',
+    '["secs"] = 900,',
+    '["items"] = { [2589] = 4, },',
+    '},',
+    '},',
+    '["sales"] = {',
+    '"1800000000,1,H,7054,1,60000",',
+    '},',
+    '["ahSeen"] = { ["1:113"] = "1800000000:2589,2592", },',
+    '["mailWaiting"] = { ["Someone Else"] = 5, },',
+    '["house"] = "1:113",',
+    '},',
+    '}',
+    '',
+  ].join("\n");
+  const t = trimFile(full);
+  check("trim: still a Margin file", /^MarginScannerDB = \{\n/.test(t) && t.trim().endsWith("}"), t);
+  for (const keep of ['"1|Linen Cloth|', 'Odd {brace} \\"quoted\\" name', '["i:14342"]', '["scanned"] = 1800000000', '["build"] = "1.15.7 (61256)"',
+    '["d:10123"]', 'attempt to index nil {x}', '["usage"] = "ah:12,gold:5"', '"1411,52.1,70.2,2447,1800000000"', '["felwood-1,10.0,20.0,30.0,40.0"]',
+    '["i"] = "Ragefire Chasm"', '[2589] = 4', '"1800000000,1,H,7054,1,60000"', '["1:113"] = "1800000000:2589,2592"'])
+    check("trim keeps " + keep, t.includes(keep), t);
+  for (const gone of ["ledger", "Norilline", "Lori Ninne", "altCounts", "mailWaiting", "Someone Else", "welcomed", "debug", "secret", '["sync"]', "MAGE", '["house"]'])
+    check("trim leaves out " + gone, !t.includes(gone), t);
+  // braces balance, so the file still reads as one table
+  const bal = t.replace(/"(?:[^"\\]|\\.)*"/g, "").split("").reduce((d, ch) => d + (ch === "{") - (ch === "}"), 0);
+  check("trim: braces balance", bal === 0, bal);
+  check("trim: not a Margin file", trimFile("hello") === null);
+  check("trim: an empty file", trimFile("MarginScannerDB = {\n}\n") === "MarginScannerDB = {\n}\n");
+  // the upload service counts the same things in the trimmed file as in the whole one
+  const wsrc = fs.readFileSync(path.join(root, "cloudflare/worker.js"), "utf8");
+  const parseScan = new Function(wsrc.slice(wsrc.indexOf("function countLines"), wsrc.indexOf("// Contributor names")) + "; return parseScan;")();
+  check("trim: the upload service reads the same", JSON.stringify(parseScan(t)) === JSON.stringify(parseScan(full)), JSON.stringify(parseScan(t)));
+}
 
 // the page has one Upload button and no "Sync" wording left
 const html = fs.readFileSync(path.join(root, "site/upload.html"), "utf8");

@@ -4847,6 +4847,27 @@
     a.href = "upload.html";
     m.appendChild(a);
   }
+  // Auto sync (sync.js) read your MarginScanner.lua and set who you are on this device: take it in here too, or the
+  // next save of the page's settings would put the old values back. Your house changes only when the file says so.
+  var pendingSync = false;
+  function applySync() {
+    if (!pageReady) { pendingSync = true; return; }
+    var s = loadSettings();
+    mySkills = s.mySkills && typeof s.mySkills === "object" ? s.mySkills : mySkills;
+    syncMeta = { myClass: s.myClass || syncMeta.myClass, syncedAt: s.syncedAt || syncMeta.syncedAt };
+    Object.keys(s.houses || {}).forEach(function (r) { if (String(r) !== String(activeRuleset)) houseMap[r] = s.houses[r]; });
+    Object.keys(s.confirmed || {}).forEach(function (r) { if (String(r) !== String(activeRuleset)) confirmedMap[r] = s.confirmed[r]; });
+    var h = s.houses && s.houses[activeRuleset];
+    var sel = $("house");
+    if (h && sel && String(h) !== sel.value && Array.prototype.some.call(sel.options, function (o) { return o.value === String(h); })) {
+      sel.value = String(h);
+      markChosenHouse();
+    }
+    if (h && s.confirmed && s.confirmed[activeRuleset]) houseConfirmed = true;
+    renderMe();
+    render();
+  }
+  window.addEventListener("margin:synced", applySync);
   function agoText(ms) {
     var m = Math.round(ms / 60000);
     if (m < 2) return "just now";
@@ -5313,6 +5334,7 @@
     })
     .then(function () {
       init(); pageReady = true; watchCoins(); watchFolds(); watchLists(); setTimeout(loadSideData, 0);
+      if (pendingSync) { pendingSync = false; applySync(); }
       iconsReady.then(function () { if (Object.keys(iconData.icons).length) render(); });
     })
     .catch(function (err) {

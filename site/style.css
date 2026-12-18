@@ -844,6 +844,11 @@ tr.more-hidden { display: none; }
 .me { display: inline-flex; align-items: center; gap: 10px; font: inherit; background: none; border: 0; padding: 0; cursor: pointer; color: var(--text); }
 .me-ok { display: inline-flex; align-items: center; gap: 5px; font-size: 0.86rem; color: var(--muted); white-space: nowrap; }
 .me-ok span { color: var(--pos); font-weight: 700; }
+.me-ok.is-syncing span { color: var(--gold-hi); }
+/* auto sync (sync.js): one small button while the browser wants a click to read your file again */
+.auto-sync { padding: 3px 12px; border-radius: 999px; border: 1px solid var(--gold); background: transparent; color: var(--gold-hi); font: 600 0.82rem var(--sans); cursor: pointer; white-space: nowrap; }
+.auto-sync:hover { background: rgba(var(--gold-rgb), 0.12); }
+.auto-sync[hidden] { display: none; }
 @media (max-width: 900px) { .me-profs { display: none; } }   /* small screens: ✓ Synced and your class letter */
 .me-profs { display: inline-flex; align-items: center; gap: 10px; border: 1px solid var(--line2); border-radius: 999px; padding: 4px 12px 4px 6px; background: var(--panel); }
 .me-p { display: inline-flex; align-items: center; gap: 6px; font-size: 0.86rem; }

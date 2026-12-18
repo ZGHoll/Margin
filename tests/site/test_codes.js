@@ -21,11 +21,11 @@ const code = marginCode(113, [{ itemId: 14342, qty: 5 }, { itemId: null, qty: 1 
 check("site code format", code === "MARGIN1;house=113;make=14342x5;buy=14047x25,4291x5", code);
 check("only vendor materials: no code", marginCode(113, [], [{ id: 1, qty: 2, source: "vendor" }]) === null);
 
-// Upload codes (site/upload.js). A renamed function fails here instead of skipping its checks.
-const upSrc = fs.readFileSync(path.join(root, "site/upload.js"), "utf8");
-for (const need of ["function codeToFile", "rememberHouse", "skills"]) check("upload.js still has " + need, upSrc.includes(need));
+// Upload codes (site/sync.js, shared by the Upload page and the main page). A renamed function fails here instead of skipping its checks.
+const upSrc = fs.readFileSync(path.join(root, "site/sync.js"), "utf8");
+for (const need of ["function codeToFile", "rememberHouse", "skills"]) check("sync.js still has " + need, upSrc.includes(need));
 {
-  const codeToFile = new Function(grab("site/upload.js", "var NODE =", "function codeReady") + "; return codeToFile;")();
+  const codeToFile = new Function(grab("site/sync.js", "var NODE =", "function codeReaderEnd") + "; return codeToFile;")();
   const c = codeToFile("MARGINUP1;v=1.4.8;n=1411,52.1,70.2,2447,1800000000/2548,10.5,20.0,2770,1800000100/bad");
   check("upload code: good spots kept, bad dropped", c && c.count === 2, c && c.count);
   check("upload code: becomes a file the service reads", c && c.text.startsWith("MarginScannerDB = {") &&

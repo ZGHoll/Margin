@@ -1,0 +1,386 @@
+// Margin - Sync (12/17/2026). Loaded by every page with the header (main page, Upload). Three jobs:
+//  1. The code reader: upload codes from the game (/margin upload) and the file's ["sync"] line (who you are: your
+//     auction house, professions and class). Those three are set on this device only; they're never sent.
+//  2. trimFile: the parts of MarginScannerDB that Margin reads (item scans, recipe skills, gathered spots, route legs,
+//     dungeon runs, disenchants, auction sales, error notes, feature counts). Nothing else leaves your PC: not the gold
+//     ledger, character names, mail or settings.
+//  3. Auto sync (Chrome and Edge): the MarginScanner.lua you chose once on the Upload page is read again whenever
+//     Margin opens or you come back to its tab. If WoW saved it since (a /reload or logging out), you're synced on this
+//     device at once and the trimmed file is sent, at most once an hour (the hourly update reads it then anyway).
+//     If the browser wants a click first, the header shows one small Sync button; nothing pops up.
+(function () {
+  "use strict";
+  var M = window.MarginSync = {};
+
+  // ---- Codes from the game (/margin upload): MARGINUP1;n=map,x,y,item,time/map,x,y,item,time/...
+  // Turned into the same kind of file the addon saves (just the gathered spots), so the upload service and the
+  // hourly update read it like any other upload.
+  var NODE = /^(\d{1,6}),(\d{1,3}(?:\.\d)?),(\d{1,3}(?:\.\d)?),(\d{1,8}),(\d{9,11})$/;
+  function codeToFile(code) {
+    code = String(code || "").replace(/[\r\n\t]+/g, "").trim();   // keep spaces: "First Aid"
+    var m = /^MARGINUP1;(.*)$/i.exec(code);
+    if (!m) return null;
+    var nodes = [], house = null, skills = null, errors = [], legs = [], dex = [], myClass = null, usage = null, sales = [];
+    m[1].split(";").forEach(function (part) {
+      var kv = /^([a-z]+)=(.*)$/i.exec(part);
+      if (kv && kv[1].toLowerCase() === "n") {
+        kv[2].split("/").forEach(function (n) { if (NODE.test(n) && nodes.length < 5000) nodes.push(n); });
+      }
+      // h=1:113: the auction house Margin Tools recognised in game (ruleset:house)
+      var h = kv && kv[1].toLowerCase() === "h" && /^(\d{1,3}):(\d{1,6})$/.exec(kv[2]);
+      if (h) house = { ruleset: h[1], house: h[2] };
+      // e=count*version*time*message~...: Margin Tools errors from this week (quiet error reports)
+      if (kv && kv[1].toLowerCase() === "e") {
+        kv[2].split("~").forEach(function (x) {
+          var em = /^(\d{1,6})\*([\d.]{1,12})\*(\d{1,11})\*([^~*"\\|]{1,160})$/.exec(x);
+          if (em && errors.length < 20) errors.push(em[1] + "|" + em[2] + "|" + em[3] + "|" + em[4]);
+        });
+      }
+      // l=route,ax,ay,bx,by,slow,ok/...: route legs followed in game (slow ones help reorder routes around ridges)
+      if (kv && kv[1].toLowerCase() === "l") {
+        kv[2].split("/").forEach(function (x) {
+          var lm = /^([a-z0-9-]{1,12},\d{1,3}\.\d,\d{1,3}\.\d,\d{1,3}\.\d,\d{1,3}\.\d),(\d{1,2}),(\d{1,2})$/i.exec(x);
+          if (lm && legs.length < 300) legs.push([lm[1], lm[2] + "," + lm[3]]);
+        });
+      }
+      // x=item.times.mat:total:hits,mat:total:hits/...: what disenchants really gave on Forever (to check the odds)
+      if (kv && kv[1].toLowerCase() === "x") {
+        kv[2].split("/").forEach(function (x) {
+          var dm = /^(\d{1,6})\.(\d{1,5})\.(\d{1,6}:\d{1,6}:\d{1,5}(?:,\d{1,6}:\d{1,6}:\d{1,5}){0,7})$/.exec(x);
+          if (dm && dex.length < 400) dex.push(dm);
+        });
+      }
+      // u=ah:12,gold:5: what Margin Tools was used for this week (counts only; Margin Tools 1.8.0+)
+      if (kv && kv[1].toLowerCase() === "u" && /^[a-z]{2,12}:\d{1,5}(,[a-z]{2,12}:\d{1,5}){0,40}$/.test(kv[2])) usage = kv[2];
+      // s=time,ruleset,market,item,qty,each/...: your auction sales from mail (12/09/2026), to make sales counts real
+      if (kv && kv[1].toLowerCase() === "s") {
+        kv[2].split("/").forEach(function (x) {
+          if (/^\d{9,11},\d{1,3},[HAB?],[A-Za-z0-9 '\-:]{1,60},\d{1,4},\d{1,10}$/.test(x) && sales.length < 600) sales.push(x);
+        });
+      }
+      // k=MAGE: your class (shown as the coloured initial in the site's header; stays on this device)
+      if (kv && kv[1].toLowerCase() === "k" && /^[A-Z]{4,12}$/.test(kv[2])) myClass = kv[2];
+      // p=Tailoring:175,Enchanting:120: your crafting professions and skill levels
+      if (kv && kv[1].toLowerCase() === "p") {
+        kv[2].split(",").forEach(function (x) {
+          var pm = /^([A-Za-z][A-Za-z ]{1,30}):(\d{1,3})$/.exec(x);
+          if (pm) { skills = skills || {}; skills[pm[1]] = Math.min(450, parseInt(pm[2], 10)); }
+        });
+      }
+    });
+    if (!nodes.length && !house && !skills && !errors.length && !legs.length && !dex.length && !usage && !sales.length) return null;
+    var send = nodes.length || errors.length || legs.length || dex.length || usage || sales.length;
+    return { count: nodes.length, errors: errors.length, legs: legs.length, dex: dex.length, usage: usage, sales: sales.length, house: house, skills: skills, myClass: myClass, text: !send ? null : "MarginScannerDB = {\n[\"fromCode\"] = 1,\n" +
+      (sales.length ? "[\"sales\"] = {\n" + sales.map(function (x) { return "\"" + x + "\",\n"; }).join("") + "},\n" : "") +
+      (usage ? "[\"usage\"] = \"" + usage + "\",\n" : "") +
+      (dex.length ? "[\"disenchant\"] = {\n" + dex.map(function (m) { return "[\"d:" + m[1] + "\"] = \"" + m[2] + ";" + m[3] + "\",\n"; }).join("") + "},\n" : "") +
+      (errors.length ? "[\"errors\"] = {\n" + errors.map(function (e) { return "\"" + e + "\",\n"; }).join("") + "},\n" : "") +
+      "[\"gold\"] = {\n" +
+      (legs.length ? "[\"legs\"] = {\n" + legs.map(function (l) { return "[\"" + l[0] + "\"] = \"" + l[1] + "\",\n"; }).join("") + "},\n" : "") +
+
+      "[\"nodes\"] = {\n" +
+      nodes.map(function (n) { return "\"" + n + "\",\n"; }).join("") + "},\n},\n}\n" };
+  }
+  // The code's house becomes your auction house on margintools.app too (the same setting the site's picker saves).
+  function rememberHouse(h, skills, myClass) {
+    try { localStorage.setItem("margin-used-code", "1"); } catch (e) { /* ignore */ }   // they use Margin Tools: no addon nudge on the site
+    if (!h && !skills) return false;
+    try {
+      var s = JSON.parse(localStorage.getItem("forever-settings") || "{}") || {};
+      if (skills) s.mySkills = Object.assign(s.mySkills || {}, skills);
+      s.syncedAt = Date.now();   // the header's "Synced" (here and on the main page)
+      if (myClass) s.myClass = myClass;
+      if (!h) { localStorage.setItem("forever-settings", JSON.stringify(s)); return true; }
+      s.houses = s.houses || {}; s.confirmed = s.confirmed || {};
+      s.houses[h.ruleset] = h.house;
+      s.confirmed[h.ruleset] = true;
+      if (s.ruleset === undefined) s.ruleset = parseInt(h.ruleset, 10);
+      localStorage.setItem("forever-settings", JSON.stringify(s));
+      return true;
+    } catch (e) { return false; }
+  }
+  function codeReaderEnd() {}   // (the end of the code reader: tests read up to here)
+
+  // The file's ["sync"] = "h=1:113;p=Tailoring:300;k=MAGE" (Margin Tools 1.7.22+): who you are, the same as a code's.
+  // Read here, then taken out of what's sent.
+  var SYNC = /\["sync"\]\s*=\s*"([^"\\]{0,400})",?[ \t]*\r?\n?/;
+  function fileSync(text) {
+    var m = SYNC.exec(text || "");
+    return m ? codeToFile("MARGINUP1;" + m[1]) : null;
+  }
+
+
+  // ---- trimFile: only what Margin reads. WoW writes SavedVariables one entry per line, no indent; this walks the
+  // Lua table properly anyway (strings, escapes, -- comments), so a brace inside a string can't throw it off.
+  var TOP = { items: 1, skills: 1, scanned: 1, build: 1, version: 1, disenchant: 1, errors: 1, usage: 1 };
+  var GOLD = { nodes: 1, legs: 1, runs: 1, sales: 1, ahSeen: 1 };
+  function skipString(t, i) {
+    var q = t.charAt(i);
+    for (i++; i < t.length; i++) {
+      var c = t.charAt(i);
+      if (c === "\\") { i++; continue; }
+      if (c === q || c === "\n") return i + 1;
+    }
+    return t.length;
+  }
+  function skipGap(t, i) {   // spaces, commas, semicolons and -- comments
+    while (i < t.length) {
+      var c = t.charAt(i);
+      if (c === " " || c === "\t" || c === "\n" || c === "\r" || c === "," || c === ";") { i++; continue; }
+      if (c === "-" && t.charAt(i + 1) === "-") { var e = t.indexOf("\n", i); i = e === -1 ? t.length : e + 1; continue; }
+      break;
+    }
+    return i;
+  }
+  function valueEnd(t, i) {
+    var c = t.charAt(i);
+    if (c === '"' || c === "'") return skipString(t, i);
+    if (c === "{") {
+      var depth = 0;
+      while (i < t.length) {
+        c = t.charAt(i);
+        if (c === '"' || c === "'") { i = skipString(t, i); continue; }
+        if (c === "-" && t.charAt(i + 1) === "-") { var e = t.indexOf("\n", i); i = e === -1 ? t.length : e; continue; }
+        if (c === "{") depth++;
+        else if (c === "}" && --depth === 0) return i + 1;
+        i++;
+      }
+      return t.length;
+    }
+    var m = /[^,;\n}]*/y;
+    m.lastIndex = i;
+    m.exec(t);
+    return Math.max(m.lastIndex, i + 1);
+  }
+  // The entries of the table whose "{" is at open: [{ key, start, at (the value), end }].
+  function entries(t, open) {
+    var out = [], i = open + 1;
+    while (true) {
+      i = skipGap(t, i);
+      if (i >= t.length || t.charAt(i) === "}") break;
+      var start = i, key = null;
+      if (t.charAt(i) === "[") {
+        var j = i + 1;
+        while (t.charAt(j) === " ") j++;
+        if (t.charAt(j) === '"') {
+          var k = skipString(t, j);
+          key = t.slice(j + 1, k - 1);
+          j = k;
+        }
+        var close = t.indexOf("]", j);
+        if (close === -1) break;
+        if (key === null) key = t.slice(j, close).trim();
+        var eq = /\s*=\s*/y;
+        eq.lastIndex = close + 1;
+        if (!eq.exec(t)) break;
+        i = eq.lastIndex;
+      }
+      var end = valueEnd(t, i);
+      out.push({ key: key, start: start, at: i, end: end });
+      i = end;
+    }
+    return out;
+  }
+  function trimFile(text) {
+    var m = /MarginScannerDB\s*=\s*\{/.exec(text || "");
+    if (!m) return null;
+    var out = ["MarginScannerDB = {"];
+    entries(text, m.index + m[0].length - 1).forEach(function (e) {
+      if (e.key && TOP.hasOwnProperty(e.key)) out.push(text.slice(e.start, e.end) + ",");
+      else if (e.key === "gold" && text.charAt(e.at) === "{") {
+        var g = entries(text, e.at).filter(function (x) { return x.key && GOLD.hasOwnProperty(x.key); });
+        if (!g.length) return;
+        out.push('["gold"] = {');
+        g.forEach(function (x) { out.push(text.slice(x.start, x.end) + ","); });
+        out.push("},");
+      }
+    });
+    out.push("}");
+    return out.join("\n") + "\n";
+  }
+  function trimEnd() {}   // (the end of trimFile: tests read up to here)
+
+
+  // ---- the remembered file (Chrome and Edge keep a handle to it in this browser)
+  var canRemember = typeof window.showOpenFilePicker === "function" && typeof indexedDB !== "undefined";
+  function store(mode, fn) {
+    return new Promise(function (resolve, reject) {
+      var req = indexedDB.open("margin-upload", 1);
+      req.onupgradeneeded = function () { req.result.createObjectStore("files"); };
+      req.onerror = function () { reject(req.error); };
+      req.onsuccess = function () {
+        var tx = req.result.transaction("files", mode);
+        var r = fn(tx.objectStore("files"));
+        tx.oncomplete = function () { resolve(r && r.result); };
+        tx.onerror = function () { reject(tx.error); };
+      };
+    });
+  }
+  function getHandle() {
+    if (!canRemember) return Promise.resolve(null);
+    return store("readonly", function (st) { return st.get("scan"); }).catch(function () { return null; });
+  }
+
+  // ---- auto sync
+  var STATE = "margin-autosync";   // { read: file time last read, sent: file time last sent, tryAt: no send before }
+  var SEND_EVERY = 60 * 60 * 1000, RETRY = 10 * 60 * 1000;
+  function getState() { try { return JSON.parse(localStorage.getItem(STATE) || "{}") || {}; } catch (e) { return {}; } }
+  function setState(s) { try { localStorage.setItem(STATE, JSON.stringify(s)); } catch (e) { /* ignore */ } }
+  var urlP = null;
+  function uploadUrl() {
+    if (!urlP) {
+      urlP = fetch("contributors.json", { cache: "no-cache" })
+        .then(function (r) { if (!r.ok) throw new Error("none"); return r.json(); })
+        .then(function (d) { return String(d.upload_url || "").replace(/\/+$/, ""); })
+        .catch(function () { urlP = null; return ""; });
+    }
+    return urlP;
+  }
+  function post(url, text) {
+    var name = "";
+    try { name = (localStorage.getItem("margin-contributor") || "").trim().slice(0, 24); } catch (e) { /* ignore */ }
+    return fetch(url + "/upload", { method: "POST", headers: { "Content-Type": "text/plain", "X-Contributor": name }, body: text })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (res) { res.status = r.status; res.name = name; return res; });
+      });
+  }
+  // The header: "Syncing", "Synced 8:05 PM", or a small Sync button when the browser wants a click first.
+  var status = { s: "off" }, listeners = [];
+  function when(ms) {
+    var d = new Date(ms), now = new Date();
+    if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    var p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return p(d.getMonth() + 1) + "/" + p(d.getDate()) + "/" + d.getFullYear();
+  }
+  function setStatus(s, extra) {
+    status = Object.assign({ s: s }, extra || {});
+    listeners.forEach(function (fn) { try { fn(status); } catch (e) { /* ignore */ } });
+    paint();
+  }
+  function paint() {
+    var pill = document.getElementById("autoSync");
+    if (pill) pill.hidden = status.s !== "need";
+    var label = status.s === "syncing" ? "\u21bb Syncing" : status.s === "synced" && status.at ? "\u2713 Synced " + when(status.at) : null;
+    var ok = document.querySelector("#meBtn .me-ok") || document.getElementById("syncedChip");
+    if (ok && label) {
+      ok.textContent = "";
+      var b = document.createElement(ok.id === "syncedChip" ? "b" : "span");
+      b.setAttribute("aria-hidden", "true");
+      b.textContent = label.charAt(0);
+      ok.appendChild(b);
+      ok.appendChild(document.createTextNode(" " + label.slice(2)));
+      ok.classList.toggle("is-syncing", status.s === "syncing");
+      if (ok.id === "syncedChip") ok.hidden = false;
+    }
+  }
+  function addPill() {
+    if (!canRemember || document.getElementById("autoSync")) return;
+    var where = document.getElementById("meBtn") || document.getElementById("syncedChip");
+    if (!where || !where.parentNode) return;
+    var b = document.createElement("button");
+    b.type = "button"; b.id = "autoSync"; b.className = "auto-sync"; b.hidden = true;
+    b.textContent = "Sync";
+    b.title = "Read your MarginScanner.lua again (your browser asks once)";
+    b.addEventListener("click", function () { check({ force: true }); });
+    where.parentNode.insertBefore(b, where);
+  }
+
+  var busy = false, lastLook = 0, laterTimer = null;
+  function later(at) {
+    clearTimeout(laterTimer);
+    var wait = (at || 0) - Date.now() + 1500;
+    if (wait > 0 && wait < 2 * SEND_EVERY) laterTimer = setTimeout(function () { if (document.visibilityState !== "hidden") check(); }, wait);
+  }
+  // Looks at the file. force: a click (Sync, Sync now): asks the browser if needed and sends even within the hour.
+  // Resolves to { s, res, chips } for the Upload page.
+  function check(opts) {
+    opts = opts || {};
+    if (busy) return Promise.resolve({ s: "busy" });
+    if (!opts.force && Date.now() - lastLook < 4000) return Promise.resolve({ s: "soon" });
+    lastLook = Date.now();
+    return getHandle().then(function (h) {
+      if (!h) { setStatus("off"); return { s: "off" }; }
+      var q = h.queryPermission ? h.queryPermission({ mode: "read" }) : Promise.resolve("granted");
+      return q.then(function (p) {
+        if (p === "granted") return read(h, opts);
+        if (opts.force && h.requestPermission) {
+          return h.requestPermission({ mode: "read" }).then(function (p2) {
+            if (p2 === "granted") return read(h, opts);
+            setStatus("need");
+            return { s: "need" };
+          });
+        }
+        setStatus(p === "denied" ? "denied" : "need");
+        return { s: status.s };
+      });
+    }).catch(function () { busy = false; setStatus("lost"); return { s: "lost" }; });
+  }
+  function read(h, opts) {
+    busy = true;
+    var done = function (r) { busy = false; return r; };
+    return h.getFile().then(function (f) {
+      var st = getState(), now = Date.now(), mt = f.lastModified;
+      var fresh = mt !== st.read;
+      var send = mt !== st.sent && (opts.force || now >= (st.tryAt || 0));
+      if (!fresh && !send && !opts.force) {
+        if (mt !== st.sent) later(st.tryAt);
+        setStatus("synced", { at: mt });
+        return done({ s: "synced", at: mt });
+      }
+      return f.text().then(function (text) {
+        if (!/MarginScannerDB\s*=/.test(text)) { setStatus("lost"); return done({ s: "lost" }); }
+        var c = fileSync(text);
+        if (fresh || opts.force) {
+          if (c && rememberHouse(c.house, c.skills, c.myClass)) {
+            try { window.dispatchEvent(new CustomEvent("margin:synced", { detail: { house: c.house, skills: c.skills, myClass: c.myClass } })); } catch (e) { /* ignore */ }
+          }
+          st.read = mt;
+          setState(st);
+        }
+        if (!send) {
+          if (mt !== st.sent) later(st.tryAt);   // a newer save waits for the hour: sent then if Margin is still open
+          setStatus("synced", { at: mt });
+          return done({ s: "synced", at: mt, c: c, unchanged: true });
+        }
+        setStatus("syncing");
+        return uploadUrl().then(function (url) {
+          if (!url) { setStatus("synced", { at: mt }); return done({ s: "synced", at: mt, c: c, noUrl: true }); }
+          return post(url, trimFile(text)).then(function (res) {
+            var s2 = getState();
+            if (res.ok) { s2.sent = mt; s2.tryAt = Date.now() + SEND_EVERY; }
+            else if (res.status === 400) { s2.sent = mt; }            // nothing Margin can use in it: not again for this save
+            else { s2.tryAt = Date.now() + RETRY; later(s2.tryAt); }   // too soon (10-minute limit) or the service: later
+            setState(s2);
+            setStatus("synced", { at: mt });
+            return done({ s: "synced", at: mt, c: c, res: res });
+          }, function () {
+            var s3 = getState(); s3.tryAt = Date.now() + RETRY; setState(s3); later(s3.tryAt);
+            setStatus("synced", { at: mt });
+            return done({ s: "synced", at: mt, c: c, res: { ok: false, status: 0 } });
+          });
+        });
+      });
+    }).catch(function () { busy = false; setStatus("lost"); return { s: "lost" }; });
+  }
+  // After a file is sent from the Upload page by hand, auto sync doesn't send that save again.
+  function markSent(mt) { var st = getState(); st.sent = mt; st.read = mt; st.tryAt = Date.now() + SEND_EVERY; setState(st); }
+  function forget() { try { localStorage.removeItem(STATE); } catch (e) { /* ignore */ } setStatus("off"); }
+
+  M.codeToFile = codeToFile; M.rememberHouse = rememberHouse; M.fileSync = fileSync; M.SYNC = SYNC;
+  M.trimFile = trimFile; M.canRemember = canRemember; M.store = store; M.getHandle = getHandle;
+  M.check = check; M.markSent = markSent; M.forget = forget;
+  M.onStatus = function (fn) { listeners.push(fn); fn(status); };
+  M.status = function () { return status; };
+  M.when = when;
+
+  function start() {
+    addPill();
+    if (!canRemember) return;
+    // a moment after the page is up (the main page reads your settings first), then whenever you come back to it
+    setTimeout(function () { check(); }, 700);
+    window.addEventListener("focus", function () { check(); });
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") check(); });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();

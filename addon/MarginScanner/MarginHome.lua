@@ -243,8 +243,22 @@ local function buildHelp(parent)
   t.text:SetPoint("LEFT", t.title, "RIGHT", 8, 0)
   t.scan = button(t, "Scan now", function() SlashCmdList.MARGINSCANNER("scan") end)
   t.code = button(t, "Upload code", function() HOME.uploadCode() end)
+  t.sync = button(t, "Sync", function() HOME.sync() end)
   t.scan:SetPoint("RIGHT", t, "RIGHT", -8, 0)
   t.code:SetPoint("RIGHT", t.scan, "LEFT", -8, 0)
+  t.sync:SetPoint("RIGHT", t.code, "LEFT", -8, 0)
+  t.text:SetPoint("RIGHT", t.sync, "LEFT", -8, 0)   -- long counts shorten instead of running under the buttons
+  t.text:SetJustifyH("LEFT")
+  if t.text.SetWordWrap then t.text:SetWordWrap(false) end
+  t.sync:HookScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText("Sync")
+    GameTooltip:AddLine("Saves your Margin data now (your UI reloads for a few seconds), so " .. (MARGIN_SITE or "margintools.app") ..
+      " picks it up by itself in Chrome or Edge once you've chosen your file on its Upload page. Logging out saves it too.",
+      GREY[1], GREY[2], GREY[3], true)
+    GameTooltip:Show()
+  end)
+  t.sync:HookScript("OnLeave", function() GameTooltip:Hide() end)
   t.code:HookScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:SetText("Help Margin")
@@ -947,6 +961,7 @@ local function searchList()
   add("Window", "Counts on your characters (alts)", cmd("alts"))
   add("Window", "Shopping list: paste from margintools.app", function() if MarginShop then MarginShop.open() end end)
   add("Window", "Upload code", function() HOME.uploadCode() end)
+  add("Window", "Sync with margintools.app (reloads your UI)", function() HOME.sync() end)
   add("Window", "Disenchant queue", function() if MarginDEQueue then MarginDEQueue.toggle() end end)
   add("Window", "Scan items for Margin", cmd("scan"))
   add("Window", "Pick your auction house", function() HOME.pickHouse() end)
@@ -1449,6 +1464,17 @@ local function showCode(all)
   f:Raise()
 end
 function HOME.uploadCode(all) showCode(all) end
+-- Sync (12/17/2026): WoW only writes MarginScanner.lua on a reload or logout, so Sync reloads the UI; the site reads the
+-- file by itself (Chrome and Edge). Only ever from your click, and never in combat (it says so instead).
+function HOME.sync()
+  if InCombatLockdown and InCombatLockdown() then
+    say("Sync reloads your UI, so it waits for you: click it again once you're out of combat.")
+    return
+  end
+  pcall(HOME.saveSync)
+  if MarginUI and MarginUI.used then pcall(MarginUI.used, "sync") end
+  if ReloadUI then ReloadUI() end
+end
 
 function HOME.tiles() return tiles end   -- for tests
 

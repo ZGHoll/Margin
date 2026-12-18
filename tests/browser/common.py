@@ -30,11 +30,12 @@ def fixture(name):
 
 def serve_site(target, pages=r"(%s)?" % "|".join(SECTIONS)):
     """Serve index.html, app.js, style.css and theme.js from the repo. target: a page or a browser context."""
-    html, app, css, theme = site("index.html"), site("app.js"), site("style.css"), site("theme.js")
+    html, app, css, theme, sync = site("index.html"), site("app.js"), site("style.css"), site("theme.js"), site("sync.js")
     target.route(re.compile(r"^https://margintools\.app/%s([?#].*)?$" % pages), lambda r: r.fulfill(body=html, content_type="text/html"))
     target.route("**/app.js*", lambda r: r.fulfill(body=app, content_type="application/javascript"))
     target.route("**/style.css*", lambda r: r.fulfill(body=css, content_type="text/css"))
     target.route("**/theme.js*", lambda r: r.fulfill(body=theme, content_type="application/javascript"))
+    target.route("**/sync.js*", lambda r: r.fulfill(body=sync, content_type="application/javascript"))
     block_extras(target)
 
 

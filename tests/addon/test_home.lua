@@ -219,4 +219,30 @@ do
   fireAll("PLAYER_LOGOUT")
   check("saved in the file for a file upload", MarginScannerDB.usage == "de:1", MarginScannerDB.usage)
 end
+
+-- Sync (12/17/2026): one click reloads the UI (WoW writes MarginScanner.lua then, and the site reads it), never in combat
+do
+  local T2 = MarginHome.tiles()
+  local h = T2.help
+  check("help bar: Sync, Upload code, Scan now", rawget(h, "sync") and h.sync.label.text == "Sync" and h.code.label.text == "Upload code" and h.scan.label.text == "Scan now")
+  local reloads, said = 0, {}
+  local oldReload, oldCombat, oldAdd = ReloadUI, InCombatLockdown, DEFAULT_CHAT_FRAME.AddMessage
+  ReloadUI = function() reloads = reloads + 1 end
+  DEFAULT_CHAT_FRAME.AddMessage = function(_, m) said[#said + 1] = m end
+  InCombatLockdown = function() return true end
+  h.sync.scripts.OnClick(h.sync)
+  check("Sync in combat: no reload", reloads == 0)
+  check("Sync in combat: says to click again after", said[#said] and said[#said]:find("out of combat") ~= nil, said[#said])
+  InCombatLockdown = function() return false end
+  MarginScannerDB.sync = nil
+  MarginScannerDB.gold.house = "1:113"
+  h.sync.scripts.OnClick(h.sync)
+  check("Sync out of combat: reloads once", reloads == 1)
+  check("Sync saves who you are first", tostring(MarginScannerDB.sync):find("h=1:113") ~= nil, MarginScannerDB.sync)
+  local hits = MarginHome.search("sync")
+  local found = false
+  for _, x in ipairs(hits or {}) do if tostring(x.name):find("Sync with margintools.app") then found = true end end
+  check("Sync is in the home search", found)
+  ReloadUI, InCombatLockdown, DEFAULT_CHAT_FRAME.AddMessage = oldReload, oldCombat, oldAdd
+end
 done()

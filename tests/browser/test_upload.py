@@ -3,7 +3,7 @@ light theme, and no thank-you when the upload fails. The upload service is answe
 import re, json
 from playwright.sync_api import sync_playwright
 from common import site, block_extras, Results
-html=site('upload.html'); js=site('upload.js')
+html=site('upload.html'); js=site('upload.js'); syncjs=site('sync.js')
 R=Results('upload'); ok=R.ok
 code="MARGINUP1;h=1:113;n=1429,41.2,52.3,2447,1765400000"
 with sync_playwright() as p:
@@ -13,6 +13,7 @@ with sync_playwright() as p:
     errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
     pg.route(re.compile(r'^https://margintools\.app/upload(\.html)?$'),lambda r:r.fulfill(body=html,content_type='text/html'))
     pg.route('**/upload.js*',lambda r:r.fulfill(body=js,content_type='application/javascript'))
+    pg.route('**/sync.js*',lambda r:r.fulfill(body=syncjs,content_type='application/javascript'))
     pg.route('**/contributors.json*',lambda r:r.fulfill(body=json.dumps({'upload_url':'https://margin-upload.margintoolsapp.workers.dev','contributors':{}}),content_type='application/json'))
     hits=[]
     def up(r):
@@ -57,6 +58,7 @@ with sync_playwright() as p:
   ctx=b.new_context(); pg=ctx.new_page()
   pg.route(re.compile(r'^https://margintools\.app/upload(\.html)?$'),lambda r:r.fulfill(body=html,content_type='text/html'))
   pg.route('**/upload.js*',lambda r:r.fulfill(body=js,content_type='application/javascript'))
+  pg.route('**/sync.js*',lambda r:r.fulfill(body=syncjs,content_type='application/javascript'))
   pg.route('**/contributors.json*',lambda r:r.fulfill(body=json.dumps({'upload_url':'https://margin-upload.margintoolsapp.workers.dev','contributors':{}}),content_type='application/json'))
   pg.route('https://margin-upload.margintoolsapp.workers.dev/**',lambda r:r.fulfill(status=500,body=json.dumps({'ok':False,'error':'Nope.'}),content_type='application/json',headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'}))
   block_extras(pg)

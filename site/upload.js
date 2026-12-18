@@ -25,13 +25,10 @@
     }
     return n;
   }
-  // The file's ["sync"] = "h=1:113;p=Tailoring:300;k=MAGE" (Margin Tools 1.7.22+): who you are, the same as a code's.
-  // Read here, then taken out of what's sent.
-  var SYNC = /\["sync"\]\s*=\s*"([^"\\]{0,400})",?[ \t]*\r?\n?/;
-  function fileSync(text) {
-    var m = SYNC.exec(text || "");
-    return m ? codeToFile("MARGINUP1;" + m[1]) : null;
-  }
+  // The code reader, the file's ["sync"] line and trimming the file live in sync.js (shared with the main page).
+  var S = window.MarginSync;
+  var codeToFile = S.codeToFile, rememberHouse = S.rememberHouse, fileSync = S.fileSync;
+  var fileTime = 0;      // when WoW saved the chosen file (so auto sync doesn't send that save again)
 
   try {
     var theme = localStorage.getItem("forever-theme");
@@ -156,7 +153,7 @@
         $("chosen").textContent = "";
         show("err", "This doesn't look like MarginScanner.lua. It's in your account's SavedVariables folder (see Full upload below).");
       } else {
-        fileText = text; fileName = file.name;
+        fileText = text; fileName = file.name; fileTime = file.lastModified || 0;
         $("code").value = "";   // the file is what goes now
         var items = countItems(text);
         $("chosen").textContent = file.name + " (" + Math.round(file.size / 1024) + " KB" + (items ? ", about " + items.toLocaleString() + " items" : "") + ") ready.";
@@ -165,25 +162,14 @@
       return ok;
     });
   }
-  var canRemember = typeof window.showOpenFilePicker === "function" && typeof indexedDB !== "undefined";
-  function store(mode, fn) {
-    return new Promise(function (resolve, reject) {
-      var req = indexedDB.open("margin-upload", 1);
-      req.onupgradeneeded = function () { req.result.createObjectStore("files"); };
-      req.onerror = function () { reject(req.error); };
-      req.onsuccess = function () {
-        var tx = req.result.transaction("files", mode);
-        var r = fn(tx.objectStore("files"));
-        tx.oncomplete = function () { resolve(r && r.result); };
-        tx.onerror = function () { reject(tx.error); };
-      };
-    });
-  }
+  var canRemember = S.canRemember, store = S.store;
   var remembered = null;
   function showAgain(h) {
     remembered = h;
     $("again").hidden = !h;
     $("forget").hidden = !h;
+    $("autoOn").hidden = !h;
+    $("autoCard").hidden = !canRemember || !!h;
   }
   function rememberHandle(h) {
     if (!h) return;
@@ -217,14 +203,15 @@
   });
 
   try { $("name").value = localStorage.getItem("margin-contributor") || ""; } catch (e) { /* ignore */ }
-  $("copyPath").addEventListener("click", function () {
-    var btn = this;
-    // Copies the Account folder: paste it into File Explorer's address bar, then open your account folder.
+  // Copies the Account folder: paste it into File Explorer's address bar (or the file picker's), then open your
+  // account folder, then SavedVariables.
+  function copyFolder(btn, label) {
     var folder = $("filePath").textContent.split("YOUR ACCOUNT")[0];
-    var done = function (msg) { btn.textContent = msg; setTimeout(function () { btn.textContent = "Copy folder path"; }, 2000); };
+    var done = function (msg) { btn.textContent = msg; setTimeout(function () { btn.textContent = label; }, 2000); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(folder).then(function () { done("Copied!"); }, function () { done("Copy failed"); });
     else done("Copy not supported");
-  });
+  }
+  $("copyPath").addEventListener("click", function () { copyFolder(this, "Copy folder path"); });
 
   // ---- sending
   function post(text) {
@@ -249,7 +236,7 @@
     var c = cur.kind === "code" ? cur.c : fileSync(fileText);
     var chips = sync(c);
     var synced = chips.length ? " You're synced." : "";
-    var text = cur.kind === "code" ? cur.c.text : fileText.replace(SYNC, "");
+    var text = cur.kind === "code" ? cur.c.text : S.trimFile(fileText);   // only what Margin reads: no ledger, no names
     if (!text) {   // a code with only who you are: nothing to send
       show("ok", chips.length ? "You're synced." : "Saved.", chips);
       $("code").value = ""; ready(); syncedHeader();
@@ -265,6 +252,7 @@
         hitThanks("Thanks for helping keep Margin accurate!");
         if (res.nameRejected) $("result").appendChild(document.createTextNode(" That name can't be shown on the contributors list, so it was left off. Your upload still counts."));
         if (cur.kind === "code") $("code").value = "";
+        else if (fileTime && remembered) S.markSent(fileTime);
       } else {
         show("err", (res.error || "The upload didn't work. Please try again later.") + (synced ? " You're still synced on this device." : ""), chips);
       }
@@ -282,94 +270,6 @@
   }
   syncedHeader();
 
-  // ---- Codes from the game (/margin upload): MARGINUP1;n=map,x,y,item,time/map,x,y,item,time/...
-  // Turned into the same kind of file the addon saves (just the gathered spots), so the upload service and the
-  // hourly update read it like any other upload.
-  var NODE = /^(\d{1,6}),(\d{1,3}(?:\.\d)?),(\d{1,3}(?:\.\d)?),(\d{1,8}),(\d{9,11})$/;
-  function codeToFile(code) {
-    code = String(code || "").replace(/[\r\n\t]+/g, "").trim();   // keep spaces: "First Aid"
-    var m = /^MARGINUP1;(.*)$/i.exec(code);
-    if (!m) return null;
-    var nodes = [], house = null, skills = null, errors = [], legs = [], dex = [], myClass = null, usage = null, sales = [];
-    m[1].split(";").forEach(function (part) {
-      var kv = /^([a-z]+)=(.*)$/i.exec(part);
-      if (kv && kv[1].toLowerCase() === "n") {
-        kv[2].split("/").forEach(function (n) { if (NODE.test(n) && nodes.length < 5000) nodes.push(n); });
-      }
-      // h=1:113: the auction house Margin Tools recognised in game (ruleset:house)
-      var h = kv && kv[1].toLowerCase() === "h" && /^(\d{1,3}):(\d{1,6})$/.exec(kv[2]);
-      if (h) house = { ruleset: h[1], house: h[2] };
-      // e=count*version*time*message~...: Margin Tools errors from this week (quiet error reports)
-      if (kv && kv[1].toLowerCase() === "e") {
-        kv[2].split("~").forEach(function (x) {
-          var em = /^(\d{1,6})\*([\d.]{1,12})\*(\d{1,11})\*([^~*"\\|]{1,160})$/.exec(x);
-          if (em && errors.length < 20) errors.push(em[1] + "|" + em[2] + "|" + em[3] + "|" + em[4]);
-        });
-      }
-      // l=route,ax,ay,bx,by,slow,ok/...: route legs followed in game (slow ones help reorder routes around ridges)
-      if (kv && kv[1].toLowerCase() === "l") {
-        kv[2].split("/").forEach(function (x) {
-          var lm = /^([a-z0-9-]{1,12},\d{1,3}\.\d,\d{1,3}\.\d,\d{1,3}\.\d,\d{1,3}\.\d),(\d{1,2}),(\d{1,2})$/i.exec(x);
-          if (lm && legs.length < 300) legs.push([lm[1], lm[2] + "," + lm[3]]);
-        });
-      }
-      // x=item.times.mat:total:hits,mat:total:hits/...: what disenchants really gave on Forever (to check the odds)
-      if (kv && kv[1].toLowerCase() === "x") {
-        kv[2].split("/").forEach(function (x) {
-          var dm = /^(\d{1,6})\.(\d{1,5})\.(\d{1,6}:\d{1,6}:\d{1,5}(?:,\d{1,6}:\d{1,6}:\d{1,5}){0,7})$/.exec(x);
-          if (dm && dex.length < 400) dex.push(dm);
-        });
-      }
-      // u=ah:12,gold:5: what Margin Tools was used for this week (counts only; Margin Tools 1.8.0+)
-      if (kv && kv[1].toLowerCase() === "u" && /^[a-z]{2,12}:\d{1,5}(,[a-z]{2,12}:\d{1,5}){0,40}$/.test(kv[2])) usage = kv[2];
-      // s=time,ruleset,market,item,qty,each/...: your auction sales from mail (12/09/2026), to make sales counts real
-      if (kv && kv[1].toLowerCase() === "s") {
-        kv[2].split("/").forEach(function (x) {
-          if (/^\d{9,11},\d{1,3},[HAB?],[A-Za-z0-9 '\-:]{1,60},\d{1,4},\d{1,10}$/.test(x) && sales.length < 600) sales.push(x);
-        });
-      }
-      // k=MAGE: your class (shown as the coloured initial in the site's header; stays on this device)
-      if (kv && kv[1].toLowerCase() === "k" && /^[A-Z]{4,12}$/.test(kv[2])) myClass = kv[2];
-      // p=Tailoring:175,Enchanting:120: your crafting professions and skill levels
-      if (kv && kv[1].toLowerCase() === "p") {
-        kv[2].split(",").forEach(function (x) {
-          var pm = /^([A-Za-z][A-Za-z ]{1,30}):(\d{1,3})$/.exec(x);
-          if (pm) { skills = skills || {}; skills[pm[1]] = Math.min(450, parseInt(pm[2], 10)); }
-        });
-      }
-    });
-    if (!nodes.length && !house && !skills && !errors.length && !legs.length && !dex.length && !usage && !sales.length) return null;
-    var send = nodes.length || errors.length || legs.length || dex.length || usage || sales.length;
-    return { count: nodes.length, errors: errors.length, legs: legs.length, dex: dex.length, usage: usage, sales: sales.length, house: house, skills: skills, myClass: myClass, text: !send ? null : "MarginScannerDB = {\n[\"fromCode\"] = 1,\n" +
-      (sales.length ? "[\"sales\"] = {\n" + sales.map(function (x) { return "\"" + x + "\",\n"; }).join("") + "},\n" : "") +
-      (usage ? "[\"usage\"] = \"" + usage + "\",\n" : "") +
-      (dex.length ? "[\"disenchant\"] = {\n" + dex.map(function (m) { return "[\"d:" + m[1] + "\"] = \"" + m[2] + ";" + m[3] + "\",\n"; }).join("") + "},\n" : "") +
-      (errors.length ? "[\"errors\"] = {\n" + errors.map(function (e) { return "\"" + e + "\",\n"; }).join("") + "},\n" : "") +
-      "[\"gold\"] = {\n" +
-      (legs.length ? "[\"legs\"] = {\n" + legs.map(function (l) { return "[\"" + l[0] + "\"] = \"" + l[1] + "\",\n"; }).join("") + "},\n" : "") +
-
-      "[\"nodes\"] = {\n" +
-      nodes.map(function (n) { return "\"" + n + "\",\n"; }).join("") + "},\n},\n}\n" };
-  }
-  // The code's house becomes your auction house on margintools.app too (the same setting the site's picker saves).
-  function rememberHouse(h, skills, myClass) {
-    try { localStorage.setItem("margin-used-code", "1"); } catch (e) { /* ignore */ }   // they use Margin Tools: no addon nudge on the site
-    if (!h && !skills) return false;
-    try {
-      var s = JSON.parse(localStorage.getItem("forever-settings") || "{}") || {};
-      if (skills) s.mySkills = Object.assign(s.mySkills || {}, skills);
-      s.syncedAt = Date.now();   // the header's "Synced" (here and on the main page)
-      if (myClass) s.myClass = myClass;
-      if (!h) { localStorage.setItem("forever-settings", JSON.stringify(s)); return true; }
-      s.houses = s.houses || {}; s.confirmed = s.confirmed || {};
-      s.houses[h.ruleset] = h.house;
-      s.confirmed[h.ruleset] = true;
-      if (s.ruleset === undefined) s.ruleset = parseInt(h.ruleset, 10);
-      localStorage.setItem("forever-settings", JSON.stringify(s));
-      return true;
-    } catch (e) { return false; }
-  }
-  function codeReady() { ready(); }   // (the end of the code reader: tests read up to here)
 
   // A pasted code sends itself after a moment (with a Cancel), so pasting is the whole job.
   var autoTimer = null;
@@ -406,29 +306,58 @@
     });
   }
 
-  // ---- Upload again: the remembered file, read fresh and sent in one click
+  // ---- Auto sync (Chrome and Edge): with a file remembered, Sync now and Stop syncing; without one, the setup card
   if (canRemember) {
     store("readonly", function (st) { return st.get("scan"); }).then(function (h) {
-      if (!h) return;
+      if (!h) { $("autoCard").hidden = false; return; }
       showAgain(h);
       $("fullUpload").open = false;   // the full upload steps fold away once the file is remembered
     }).catch(function () { /* ignore */ });
   }
-  $("again").addEventListener("click", function () {
-    var h = remembered;
-    if (!h) return;
-    var perm = h.queryPermission ? h.queryPermission({ mode: "read" }) : Promise.resolve("granted");
-    perm.then(function (p) { return p === "granted" ? p : h.requestPermission({ mode: "read" }); })
-      .then(function (p) {
-        if (p !== "granted") { show("err", "Your browser didn't allow reading the file. Choose it again instead."); return; }
-        return h.getFile().then(useFile).then(function (ok) { if (ok) upload(); });
-      })
-      .catch(function () { show("err", "That file can't be found any more (moved or deleted?). Choose it again."); });
-  });
+  // Sync now: the remembered file, read fresh (the browser may ask once) and sent even within the hour.
+  function syncNow() {
+    show("wait", "Syncing...");
+    return S.check({ force: true }).then(function (r) {
+      var chips = r.c ? syncChips(r.c) : [];
+      if (r.s === "need" || r.s === "denied") { show("err", "Your browser didn't allow reading the file. Click Sync now again and choose Allow, or choose the file again."); return; }
+      if (r.s === "lost" || r.s === "off") { show("err", "That file can't be found any more (moved or deleted?). Choose it again."); showAgain(null); $("autoCard").hidden = !canRemember; return; }
+      if (r.s !== "synced") { $("result").hidden = true; return; }
+      var res = r.res;
+      if (!res) { show("ok", "You're synced. Nothing new to send since WoW saved it (" + S.when(r.at) + ").", chips); return; }
+      if (res.ok) {
+        var got = received(res);
+        show("ok", res.message || ("Synced and uploaded" + (res.name && !res.nameRejected ? ", thanks " + res.name : "") + "."), chips.concat(got));
+        if (!res.duplicate) hitThanks("Thanks for helping keep Margin accurate!");
+      } else {
+        show("err", (res.error || "The upload didn't go through. It tries again by itself later.") + (chips.length ? " You're still synced on this device." : ""), chips);
+      }
+    }).then(function () { syncedHeader(); });
+  }
+  $("again").addEventListener("click", syncNow);
   $("forget").addEventListener("click", function () {
     store("readwrite", function (st) { return st.delete("scan"); }).catch(function () { /* ignore */ });
+    S.forget();
     showAgain(null);
+    $("result").hidden = true;
   });
+  // The setup card (Chrome and Edge, until a file is chosen): choose it once, then it syncs by itself.
+  $("autoChoose").addEventListener("click", function () {
+    window.showOpenFilePicker({ types: [{ description: "MarginScanner.lua", accept: { "text/plain": [".lua"] } }] })
+      .then(function (hs) {
+        var h = hs && hs[0];
+        if (!h) return;
+        return h.getFile().then(function (f) { return f.text(); }).then(function (text) {
+          if (!/MarginScannerDB\s*=/.test(text)) { show("err", "That isn't MarginScanner.lua. It's in your account's SavedVariables folder (Copy folder path helps)."); return; }
+          return store("readwrite", function (st) { return st.put(h, "scan"); }).then(function () {
+            showAgain(h);
+            $("fullUpload").open = false;
+            return syncNow();
+          });
+        });
+      })
+      .catch(function () { /* cancelled */ });
+  });
+  $("autoCopy").addEventListener("click", function () { copyFolder(this, "Copy folder path"); });
 
   // contributors.json is tiny (written each hour next to data.json); data.json is the fallback until it exists.
   fetch("contributors.json", { cache: "no-cache" })
