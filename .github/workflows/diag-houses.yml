@@ -1,0 +1,38 @@
+name: Auction house check
+
+# A one-off look (12/18/2026): how many auction houses does a WoW: Forever ruleset have? Asks Blizzard's API for every
+# ruleset number and house, and reads the hourly update's cache of uploads. Reads only; writes a report (counts and
+# ids, no listings, no names) to the diag-data branch. Touches nothing on the site, the addon or the hourly update.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: The hourly update's cache (read only)
+        uses: actions/cache/restore@v4
+        with:
+          path: cache
+          key: recipe-cache-none
+          restore-keys: |
+            recipe-cache-
+      - name: Report
+        env:
+          BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
+          BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
+        run: |
+          mkdir -p cache
+          python3 tools/diag_houses.py cache /tmp/houses.json
+          mkdir -p /tmp/out && cp /tmp/houses.json /tmp/out/houses.json && cd /tmp/out
+          git init -q -b diag-data
+          git config user.name "margin-bot"
+          git config user.email "margin-bot@users.noreply.github.com"
+          git add houses.json && git commit -q -m "Auction house check $(date -u +%m/%d/%Y)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" diag-data
