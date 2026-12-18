@@ -3405,8 +3405,9 @@ ITEM_PAGE = """<!doctype html>
 @media (max-width:640px){{.ibig{{font-size:2.5rem}}.iicon{{width:46px;height:46px}}.ihead h1{{font-size:1.6rem}}.ifacts{{grid-template-columns:1fr 1fr}}
 .ifacts div{{padding-right:10px}}.ifacts div:nth-child(odd){{padding-left:0;border-left:0}}.ifacts div:nth-child(3){{grid-column:1/-1;border-top:1px solid var(--line)}}
 .brand small{{display:none}}}}
-.cta{{display:inline-block;margin-top:22px;padding:11px 22px;border-radius:999px;background:linear-gradient(180deg,var(--gold-hi),var(--gold));color:var(--on-gold);font-weight:700;text-decoration:none}}
+.cta{{display:inline-block;margin-top:22px;padding:11px 22px;border-radius:999px;font-weight:700;text-decoration:none}}
 </style>
+<link rel="stylesheet" href="../c.css">
 </head>
 <body>
 <header class="topbar"><div class="wrap"><a class="brand" href="../"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="mtgold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e2a4"/><stop offset="0.55" stop-color="#d9b25e"/><stop offset="1" stop-color="#b8893a"/></linearGradient></defs><g fill="none" stroke="url(#mtgold)" stroke-linecap="round" stroke-linejoin="round"><circle cx="26" cy="38" r="21" stroke-width="4.4"/><circle cx="26" cy="38" r="11.5" stroke-width="4.4"/><path d="M32.4 31.6 L50.7 13.3" stroke-width="3.6"/><path d="M43.3 20.7 L50.7 20.3 M43.3 20.7 L43.7 13.3 M46.9 17.1 L54.3 16.8 M46.9 17.1 L47.2 9.7" stroke-width="2.6"/></g><circle cx="26" cy="38" r="5" fill="url(#mtgold)"/><path d="M26 38 L36.6 34.5 L29.5 27.4 Z" fill="url(#mtgold)"/></svg><span><b>MARGIN</b><small>Gold-making tools for WoW Forever</small></span></a><form class="isearch" action="../" method="get" role="search"><input name="find" type="search" placeholder="Search items, recipes, routes…" aria-label="Search Margin"></form></div></header>

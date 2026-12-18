@@ -13,6 +13,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOKENS = os.path.join(ROOT, "design", "tokens.json")
 LUA = os.path.join(ROOT, "addon", "MarginScanner", "MarginUI.lua")
 CSS = os.path.join(ROOT, "site", "style.css")
+CSS_C = os.path.join(ROOT, "site", "c.css")   # the 1.9 look's own variables (buttons, labels, money button)
+C_VARS = {"--label", "--gold-fill", "--gold-fill-hot", "--btn", "--btn-hot", "--btn-on"}
 S_CODES = {"gold": "gold", "goldHi": "goldHi", "grey": "grey", "text": "text"}   # token -> the addon's S.<key>
 
 
@@ -68,6 +70,8 @@ def diffs(t):
         lua = f.read()
     with open(CSS, encoding="utf-8") as f:
         css = f.read()
+    with open(CSS_C, encoding="utf-8") as f:
+        cssc = f.read()
     out = []
     for theme in ("margin", "graphite"):
         for tok, (akey, cvar) in t["_map"].items():
@@ -80,7 +84,7 @@ def diffs(t):
                 code = lua_code(lua, theme, S_CODES[tok])
                 if code != want.lstrip("#"):
                     out.append("addon %s.S.%s is %s, tokens say %s" % (theme, S_CODES[tok], code, want))
-            got = css_read(css, theme, cvar)
+            got = css_read(cssc if cvar in C_VARS else css, theme, cvar)
             if got != want:
                 out.append("site %s %s is %s, tokens say %s" % (theme, cvar, got, want))
     return out
@@ -91,6 +95,8 @@ def write(t):
         lua = f.read()
     with open(CSS, encoding="utf-8") as f:
         css = f.read()
+    with open(CSS_C, encoding="utf-8") as f:
+        cssc = f.read()
     for theme in ("margin", "graphite"):
         for tok, (akey, cvar) in t["_map"].items():
             want = t[theme][tok].lower()
@@ -107,14 +113,19 @@ def write(t):
                 a, b = lua_block(lua, theme)
                 block = re.sub(r'\b(%s = "\|cff)[0-9a-fA-F]{6}(")' % S_CODES[tok], r"\g<1>%s\2" % want.lstrip("#"), lua[a:b], count=1)
                 lua = lua[:a] + block + lua[b:]
-            a, b = css_block(css, theme)
-            block = css[a:b]
+            src = cssc if cvar in C_VARS else css
+            a, b = css_block(src, theme)
+            block = src[a:b]
             pat = re.compile(r"(%s: *)#[0-9a-fA-F]{6}" % re.escape(cvar))
             if pat.search(block):
                 block = pat.sub(r"\g<1>%s" % want, block, count=1)
             else:
-                block = block.rstrip() + " %s: %s;\n  " % (cvar, want)
-            css = css[:a] + block + css[b:]
+                block = block.rstrip() + " %s: %s; " % (cvar, want)
+            src = src[:a] + block + src[b:]
+            if cvar in C_VARS:
+                cssc = src
+            else:
+                css = src
         # the rgb forms the site uses for see-through gold
         a, b = css_block(css, theme)
         block = css[a:b]
@@ -125,6 +136,8 @@ def write(t):
         f.write(lua)
     with open(CSS, "w", encoding="utf-8") as f:
         f.write(css)
+    with open(CSS_C, "w", encoding="utf-8") as f:
+        f.write(cssc)
 
 
 if __name__ == "__main__":

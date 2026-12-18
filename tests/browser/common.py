@@ -36,11 +36,19 @@ def serve_site(target, pages=r"(%s)?" % "|".join(SECTIONS)):
     target.route("**/style.css*", lambda r: r.fulfill(body=css, content_type="text/css"))
     target.route("**/theme.js*", lambda r: r.fulfill(body=theme, content_type="application/javascript"))
     target.route("**/sync.js*", lambda r: r.fulfill(body=sync, content_type="application/javascript"))
+    serve_c(target)
     block_extras(target)
 
 
+def serve_c(target):
+    """The 1.9 look (c.css), loaded by every page after its own styles."""
+    c = site("c.css")
+    target.route("**/c.css*", lambda r: r.fulfill(body=c, content_type="text/css"))
+
+
 def block_extras(target):
-    """Analytics and Wowhead tooltips aren't part of Margin and can hang a check."""
+    """Analytics and Wowhead tooltips aren't part of Margin and can hang a check. (Also serves c.css, the 1.9 look.)"""
+    serve_c(target)
     target.route("**/static.cloudflareinsights.com/**", lambda r: r.abort())
     target.route("**/nether.wowhead.com/**", lambda r: r.abort())
 

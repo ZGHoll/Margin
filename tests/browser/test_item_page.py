@@ -13,7 +13,7 @@ tmp = pathlib.Path(tempfile.mkdtemp())
 u.SITE_DIR, u.CACHE_DIR, u.PRICE_HISTORY_DIR = tmp / "site", tmp / "cache", tmp / "hist"
 for d in (u.SITE_DIR / "history", u.CACHE_DIR, u.PRICE_HISTORY_DIR):
     d.mkdir(parents=True, exist_ok=True)
-for f in ("style.css", "favicon.svg"):
+for f in ("style.css", "c.css", "favicon.svg"):
     shutil.copy(os.path.join(ROOT, "site", f), u.SITE_DIR / f)
 now = int(time.time())
 today = u.day_number(now)

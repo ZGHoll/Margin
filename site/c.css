@@ -1,0 +1,75 @@
+/* Margin 1.9 look ("Option C", 12/17/2026), the same as Margin Tools in game: open sections with hairlines instead of
+   boxed cards, quiet navy buttons with a light gold edge, one solid light gold button per page for its main action, one
+   cool grey for labels and notes, Cinzel only on the logo and page titles. Loaded after each page's own styles.
+   The colours in the three blocks below are written by tools/tokens.py from design/tokens.json (Margin, Graphite); the
+   light theme has no addon twin and is set here by hand. */
+:root { --label: #8c96ad; --gold-fill: #f3dc9a; --gold-fill-hot: #ffedbd; --btn: #18213a; --btn-hot: #202b47; --btn-on: #26334f; }
+:root[data-theme="graphite"] { --label: #9a9a9a; --gold-fill: #e0e0e0; --gold-fill-hot: #ffffff; --btn: #262626; --btn-hot: #333333; --btn-on: #404040; }
+:root[data-theme="light"] { --label: #6f6650; --gold-fill: #9a7420; --gold-fill-hot: #b08628; --btn: #f4ecd8; --btn-hot: #ece2c8; --btn-on: #e3d4ac; }
+:root[data-theme="light"] .navbtn.primary, :root[data-theme="light"] .btn.primary { color: #fffdf6; }
+
+/* buttons: navy with a light gold edge; plain text, no capitals */
+.navbtn, .btn, nav a.nav-upload {
+  font-family: var(--sans); text-transform: none; letter-spacing: 0; font-weight: 600;
+  color: var(--gold-hi); background: var(--btn); border: 1px solid rgba(var(--gold-hi-rgb, 243, 220, 154), 0.5); box-shadow: none; filter: none;
+}
+.navbtn:hover, .navbtn:focus-visible, .btn:hover, .btn:focus-visible, nav a.nav-upload:hover, nav a.nav-upload:focus-visible {
+  color: var(--gold-hi); background: var(--btn-hot); border-color: var(--gold-hi); box-shadow: 0 0 14px rgba(var(--gold-hi-rgb, 243, 220, 154), 0.18); filter: none;
+}
+/* the page's one main action: solid light gold (the same as Buy and Post in game) */
+.navbtn.primary, .btn.primary, .hm-btn, .bc-go, .cta {
+  font-family: var(--sans); text-transform: none; letter-spacing: 0; font-weight: 700;
+  color: var(--on-gold, #1a1405); background: var(--gold-fill); border: 1px solid var(--gold-fill); box-shadow: 0 0 16px rgba(var(--gold-hi-rgb, 243, 220, 154), 0.22);
+}
+.navbtn.primary:hover, .navbtn.primary:focus-visible, .btn.primary:hover:not(:disabled), .hm-btn:hover, .bc-go:hover, .cta:hover {
+  color: var(--on-gold, #1a1405); background: var(--gold-fill-hot); border-color: var(--gold-fill-hot); filter: none;
+}
+.btn.primary:disabled { background: var(--btn); color: var(--muted); border-color: var(--line2); box-shadow: none; }
+
+/* sections: open, a hairline above, a small grey label */
+.panel { background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; padding-left: 2px; padding-right: 2px; }
+.panel h2, .side-l, .ig-l, .shop-head h2 {
+  font: 600 0.72rem var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--label);
+}
+.side-card, .ingame { background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+
+/* tabs and chips: the one you're on is a lighter navy with a full light gold edge and white text */
+.grp, .sec, .gchip, .rc-chip { font-family: var(--sans); text-transform: none; letter-spacing: 0; }
+.grp { background: transparent; border-color: transparent; color: var(--muted); }
+.grp:hover, .grp:focus-visible { color: var(--gold-hi); }
+.sec { background: var(--btn); border-color: rgba(var(--gold-hi-rgb, 243, 220, 154), 0.35); }
+.grp.on, .sec.on, .gchip.on, .rc-chip.on, .ftag {
+  color: #fff; background: var(--btn-on); border: 1px solid var(--gold-hi); box-shadow: none; font-family: var(--sans);
+}
+.sec.on svg { color: var(--gold-hi); }
+:root[data-theme="light"] .grp.on, :root[data-theme="light"] .sec.on, :root[data-theme="light"] .gchip.on,
+:root[data-theme="light"] .rc-chip.on, :root[data-theme="light"] .ftag { color: var(--text); }
+.tab.on { color: var(--text); background: transparent; border-bottom-color: var(--gold-hi); }
+
+/* the header's Upload: an ordinary button now (auto sync does most uploads) */
+.sync a.nav-upload { color: var(--gold-hi); background: var(--btn); border: 1px solid rgba(var(--gold-hi-rgb, 243, 220, 154), 0.5); box-shadow: none; filter: none; }
+.sync a.nav-upload:hover, .sync a.nav-upload:focus-visible { color: var(--gold-hi); background: var(--btn-hot); border-color: var(--gold-hi); }
+:root[data-theme="light"] nav a.nav-upload, :root[data-theme="light"] .sync a.nav-upload { color: var(--gold-hi); background: var(--btn); }
+
+/* light theme: the picked tab or chip and the main button follow the same rules (they were solid gold) */
+:root[data-theme="light"] .sec.on, :root[data-theme="light"] .grp.on, :root[data-theme="light"] .rc-chip.on,
+:root[data-theme="light"] .gchip.on { color: var(--text); background: var(--btn-on); }
+:root[data-theme="light"] .sections .sec.on { background: var(--btn-on); color: var(--text); }
+:root[data-theme="light"] .navbtn.primary, :root[data-theme="light"] .bc-go { color: #fffdf6; background: var(--gold-fill); }
+
+/* labels: section headings, table headings, small captions; Inter capitals in the label grey (Cinzel stays on titles) */
+.sub-h, .adv-body legend, .picker-label, .medal .rank, th, .ingame .ig-l, .side-l, .ptop-h, .group-h, .bc-sh {
+  font-family: var(--sans); font-weight: 600; font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--label);
+}
+th { background: transparent; }
+.helpmap h3 { font-family: var(--sans); letter-spacing: 0; }
+.rc-title { font: 700 0.95rem var(--sans); letter-spacing: 0.04em; color: var(--text); }
+
+/* buttons and chips in plain text (no Cinzel capitals) */
+.navbtn, nav a.nav-upload, .grp, .sec, .tab, .shop-pill, .more-btn, .rc-chip, .rc-addbtn, .rc-use, .gchip, .bc-go, .bc-plan {
+  font-family: var(--sans); letter-spacing: 0;
+}
+
+/* What's new: open entries with a hairline, like the sections */
+.news { background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; padding-left: 2px; padding-right: 2px; }
+.way { background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding-left: 2px; padding-right: 2px; }

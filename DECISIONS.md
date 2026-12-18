@@ -46,12 +46,17 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **Gathering on phones: one type at a time** (12/17/2026): chips pick the type, rows on two lines. A search or a
   type picked in Show lists as before; desktop is unchanged.
 
+- **1.9 look, "Option C", addon and site alike** (12/17/2026, replaces "solid gold pills everywhere" and "Cinzel on
+  buttons and chips"; the addon looked "almost childish"): open sections with hairline dividers instead of boxed tiles;
+  section and table labels in small Inter capitals in one cool grey; Cinzel only on the logo, window and page titles.
+  Buttons: a lighter navy with a light gold edge and light gold text (a gold tint over navy read olive/bronze). The
+  picked tab or chip: lighter navy, full light gold edge, white text. One solid button per window or page, only for
+  the action that spends, posts or matters most there (Buy, Buy next, Post, Confirm, Craft all now, the big one-click
+  button; on the site, e.g. Add to shopping list), in the logo's light gold with dark text. The site header's Upload
+  is an ordinary button. Big numbers white; green only for profit; money as the game's coin icons. Colours come from
+  `design/tokens.json` (`tools/tokens.py`, `tests/data/test_tokens.py`); the site's 1.9 rules are in `site/c.css`.
 - **Navy and gold, never Blizzard style; Graphite stays grey; one look in every window** (12/08/2026). Guarded by
   `tests/addon/test_looks.lua`.
-- **Solid gold pill buttons, 20 high, everywhere** (12/08/2026). Earlier hairline buttons read as "comic-y"; the
-  pill matches the branding.
-- **Fonts: Cinzel on titles, buttons and chips; Inter for menus** (12/2026). The site keeps its glowing gradient
-  buttons (Zach likes the glow) with Cinzel labels.
 - **No gold trim on windows** (12/08/2026): a theme-coloured edge instead (a 1 px gold line rounded away at some sizes).
 - **Slightly rounded corners** (12/05/2026): 6 px windows and tiles, 4 px buttons and chips.
 - **Theme change asks Reload now / Later** in a small window (12/05/2026), not a chat line.
