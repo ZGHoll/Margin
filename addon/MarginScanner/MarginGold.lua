@@ -215,7 +215,12 @@ local function coinsText(copper, short)
   for i, p in ipairs(coinParts(copper, short)) do out[i] = p[1] .. col[p[2]] .. p[2] .. "|r" end
   return table.concat(out, " ")
 end
-MT.coins, MT.coinsText = coins, coinsText
+-- Whole gold once there's a gold or more (lists where the coin icons need the room): 23g 24s -> 23g.
+local function coinsRound(c)
+  c = math.floor(c or 0)
+  return coins(c >= 10000 and math.floor(c / 10000 + 0.5) * 10000 or c, true)
+end
+MT.coins, MT.coinsText, MT.coinsRound = coins, coinsText, coinsRound
 
 local function clock(seconds)
   seconds = math.floor(seconds or 0)
@@ -1502,7 +1507,7 @@ function MT.refreshRuns()
     local isBest = best[runName(x)] == x.secs
     r.l:SetText(runName(x) .. (isBest and (" " .. MarginUI.S.gold .. "best|r") or ""))
     -- 1.9: whole gold once there's a gold or more (the coin icons need the room), so the name keeps its space
-    local function g(c) c = math.floor(c or 0) return coins(c >= 10000 and math.floor(c / 10000 + 0.5) * 10000 or c, true) end
+    local g = coinsRound
     r.v:SetText(clock(x.secs) .. "   " .. g(x.value) .. MarginUI.S.grey .. "  \194\183  " ..
       g((x.value or 0) * 3600 / math.max(x.secs or 60, 60)) .. "/hr|r")
     r.bg:SetColorTexture(MarginUI.rgb("line", 0.6))   -- 1.9: a hairline between rows, no shaded rows

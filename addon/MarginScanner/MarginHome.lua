@@ -70,7 +70,7 @@ end
 
 local function titleFont(fs, size)
   if MARGIN_TITLE_FONT then fs:SetFont(MARGIN_TITLE_FONT, size, "") end
-  fs:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+  fs:SetTextColor(MarginUI.rgb("goldHi"))   -- 1.9: the logo's light gold
 end
 
 -- radius: 6 for windows and tiles (default), 4 for buttons (MarginUI.round: slightly rounded corners)
@@ -120,7 +120,7 @@ local function lay(parent)
   end
   if avail > 0 then
     -- one size for every button on the home screen; a row that's too wide trims the padding
-    for _, step in ipairs({ { 10, 22 }, { 10, 16 } }) do   -- labels are kept short enough to fit at this size
+    for _, step in ipairs({ { 10, 22 }, { 10, 16 }, { 10, 12 }, { 9, 12 } }) do   -- labels are kept short enough to fit
       for _, b in ipairs(buttons) do
         if b.label and (rawget(b, "fontSize") ~= step[1] or rawget(b, "fitPad") ~= step[2]) then
           b.fontSize, b.fitPad = step[1], step[2]
@@ -194,7 +194,7 @@ local function buildGold(parent)
   local t = tile(parent, 0, 0, "GOLD PER HOUR")
   t.big = fontString(t, "GameFontNormalLarge", 20, GREEN)
   t.big:SetPoint("TOPLEFT", 10, -32)
-  t.open = button(t, "Open window", function() if G() then G().show() end end)
+  t.open = button(t, "Open", function() if G() then G().show() end end)
   t.hist = button(t, "History", function() if G() then G().command("gold", "history") end end)
   t.code = button(t, "Code", function() if G() then G().copyCode() end end)   -- the session code (tooltip says so)
   t.code:HookScript("OnEnter", function(self)
@@ -441,7 +441,7 @@ local function refreshBest(t)
   if c then fill(cols[1], (QUALITY[c[5]] or WHITEC) .. c[1] .. "|r", "+" .. coins(c[2]) .. " each", c[3] .. (c[4] > 0 and (" " .. c[4]) or ""))
   else fill(cols[1]) end
   local f = best.flip
-  if f then fill(cols[2], (QUALITY[f[4]] or WHITEC) .. f[1] .. "|r", "+" .. coins(f[2]), f[3] .. "% below normal · worth checking")
+  if f then fill(cols[2], (QUALITY[f[4]] or WHITEC) .. f[1] .. "|r", "+" .. coins(f[2]), f[3] .. "% below normal")   -- (1.9: "· worth checking" was always cut off)
   else fill(cols[2], nil, nil, "no good flip right now") end
   local dn = best.dungeon
   if dn then fill(cols[3], WHITEC .. dn[1] .. "|r", "~" .. coins(dn[2]) .. "/hr", dn[3] .. " players" .. (dn[4] ~= "" and (" · level " .. dn[4]) or ""))
@@ -593,8 +593,9 @@ local function refreshRuns(t)
   for i = #runs, math.max(1, #runs - 2), -1 do
     local r = runs[i]
     if #lines >= 3 then break end
-    lines[#lines + 1] = string.format("%s · %s · %s%s %s(%s/hr)|r", G().runName(r), G().clock(r.secs or 0), WHITEC,
-      G().coins(r.value or 0, true), GREYC, G().coins((r.value or 0) * 3600 / math.max(r.secs or 60, 60), true))
+    -- 1.9: whole gold (the coin icons are wider than letters), so a line fits its section
+    lines[#lines + 1] = string.format("%s · %s · %s%s %s· %s/hr|r", G().runName(r), G().clock(r.secs or 0), WHITEC,
+      G().coinsRound(r.value or 0), GREYC, G().coinsRound((r.value or 0) * 3600 / math.max(r.secs or 60, 60)))
   end
   if #lines == 0 then
     lines = { "No dungeon runs yet. Each dungeon visit is", "saved by itself: time inside and the loot." }
@@ -696,7 +697,7 @@ end
 
 local function refreshHelp(t)
   local d, g = sdb(), gdb()
-  local scanned = d and d.scanned and ("Last scanned " .. MarginUI.dateText(d.scanned)) or "Not scanned yet"
+  local scanned = d and d.scanned and ("Scanned " .. MarginUI.dateText(d.scanned)) or "Not scanned yet"
   local nodes, runs = g and #g.nodes or 0, g and #g.runs or 0
   setT(t.text, string.format("%s \194\183 %d %s \194\183 %d %s", scanned, nodes, nodes == 1 and "node" or "nodes",
     runs, runs == 1 and "run" or "runs"))

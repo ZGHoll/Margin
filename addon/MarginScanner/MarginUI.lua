@@ -62,7 +62,7 @@ function UI.titleBand(f, title, x, size)
   local c = rawget(f, "close")
   if type(c) == "table" and c.SetPoint then c:ClearAllPoints() c:SetPoint("TOPRIGHT", -4, -3) end
   if MARGIN_TITLE_FONT then title:SetFont(MARGIN_TITLE_FONT, size or 10, "") end
-  title:SetTextColor(UI.rgb("gold"))
+  title:SetTextColor(UI.rgb("goldHi"))   -- 1.9: the logo's light gold, not the deeper button gold
   title:ClearAllPoints()
   -- centred in the band, a pixel low: the heading font's capitals sat high (1.7.21)
   title:SetPoint("LEFT", band, "LEFT", (x or 10) - 1, -1)
@@ -178,14 +178,14 @@ function UI.buttonFont(fs, size)
 end
 -- A hairline pill behind a button (20 px tall): outline (no fill, a faint gold edge) or solid gold for the main
 -- action. Returns the fill and edge textures (tinted later with :SetVertexColor), or nil on a client that can't.
-UI.GLOW, UI.GLOW_EDGE, UI.GLOW_HOT, UI.GLOW_EDGE_HOT = 0.16, 0.5, 0.3, 0.85
+UI.GLOW, UI.GLOW_EDGE, UI.GLOW_HOT, UI.GLOW_EDGE_HOT = 0.14, 0.55, 0.26, 0.9   -- in the light gold (goldHi), as the logo
 function UI.pill(b, solid)
   local fill, edge = b:CreateTexture(nil, "BACKGROUND"), b:CreateTexture(nil, "BORDER")
   fill:SetAllPoints()
   edge:SetAllPoints()
   -- 1.9: the outline pill is a soft gold glow (a faint gold fill and edge), so every button reads as a button
   if not (UI.roundTexture(fill, 10) and UI.roundTexture(edge, 10, nil, nil, nil, nil, true)) then
-    fill:SetColorTexture(UI.rgb("goldFill", solid and 1 or UI.GLOW))
+    fill:SetColorTexture(UI.rgb(solid and "goldFill" or "goldHi", solid and 1 or UI.GLOW))
     edge:Hide()
     return fill, nil
   end
@@ -193,8 +193,8 @@ function UI.pill(b, solid)
     fill:SetVertexColor(UI.rgb("goldFill", 1))
     edge:SetVertexColor(UI.rgb("gold", 1))
   else
-    fill:SetVertexColor(UI.rgb("goldFill", UI.GLOW))
-    edge:SetVertexColor(UI.rgb("gold", UI.GLOW_EDGE))
+    fill:SetVertexColor(UI.rgb("goldHi", UI.GLOW))
+    edge:SetVertexColor(UI.rgb("goldHi", UI.GLOW_EDGE))
   end
   return fill, edge
 end
@@ -263,9 +263,9 @@ function UI.solidButton(b, fs)
   local function paint(hot)
     if fill then
       local a = hot and UI.GLOW_HOT or UI.GLOW
-      if edge then fill:SetVertexColor(UI.rgb("goldFill", a)) else fill:SetColorTexture(UI.rgb("goldFill", a)) end
+      if edge then fill:SetVertexColor(UI.rgb("goldHi", a)) else fill:SetColorTexture(UI.rgb("goldHi", a)) end
     end
-    if edge then edge:SetVertexColor(UI.rgb("gold", hot and UI.GLOW_EDGE_HOT or UI.GLOW_EDGE)) end
+    if edge then edge:SetVertexColor(UI.rgb("goldHi", hot and UI.GLOW_EDGE_HOT or UI.GLOW_EDGE)) end
     if fs then fs:SetTextColor(UI.rgb("goldHi", 1)) end
   end
   if fs and fs.SetShadowOffset then fs:SetShadowOffset(0, 0) end
