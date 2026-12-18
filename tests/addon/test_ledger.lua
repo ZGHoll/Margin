@@ -15,7 +15,7 @@ do
   local L1 = MarginToolsLedger
   L1.tabs.session.scripts.OnClick(L1.tabs.session)
   check("Session: back to gold per hour", G1.shown and not L1.shown)
-  check("both titled GOLD", G1.title.text == "GOLD" and L1.title.text == "GOLD")
+  check("1.9: the tabs are the title (no GOLD word beside them)", G1.title.text == "" and L1.title.text == "" and rawget(G1, "tabs") and rawget(L1, "tabs"))
   G1:Hide()
 end
 fireAll("LOOT_OPENED") gain(1500) fireAll("LOOT_CLOSED")

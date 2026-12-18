@@ -132,8 +132,7 @@ local function section(parent, label)
   sct.band = MarginUI.band(sct, 22, 1, 1, true)   -- header band (1.7.13); square: mid-panel, not at a corner
   sct.label = sct:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   sct.label:SetPoint("TOPLEFT", PAD, -8)   -- a pixel lower: centred in its band (1.7.21)
-  if MARGIN_TITLE_FONT then sct.label:SetFont(MARGIN_TITLE_FONT, 10, "") end
-  sct.label:SetTextColor(MarginUI.rgb("gold"))
+  MarginUI.sectionLabel(sct.label, 10)   -- 1.9: a section label
   sct.label:SetText(label)
   -- a short note on the right of the heading (e.g. what your bags are worth); the heading never runs under it
   sct.note = sct:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -152,7 +151,7 @@ local function section(parent, label)
   sct.line:SetPoint("TOPLEFT", 1, 0)
   sct.line:SetPoint("TOPRIGHT", -1, 0)
   sct.line:SetHeight(1)
-  sct.line:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.25)
+  sct.line:SetColorTexture(MarginUI.rgb("line", 0.9))
   return sct
 end
 

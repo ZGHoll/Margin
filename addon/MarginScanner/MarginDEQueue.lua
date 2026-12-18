@@ -338,11 +338,10 @@ end
 
 local function sectionBand(f, key, label)
   local band = f:CreateTexture(nil, "BORDER")
-  band:SetColorTexture(MarginUI.rgb("band", 1))
+  band:SetColorTexture(MarginUI.rgb("band", 0))   -- 1.9: no shaded strip; a section label
   band:SetHeight(20)
   local t = fs(f, 10)
-  if MARGIN_TITLE_FONT then t:SetFont(MARGIN_TITLE_FONT, 10, "") end
-  t:SetTextColor(MarginUI.rgb("gold"))
+  MarginUI.sectionLabel(t, 10)
   t:SetPoint("LEFT", band, "LEFT", PAD - 1, 0)
   local note = fs(f, 10)
   note:SetJustifyH("RIGHT")

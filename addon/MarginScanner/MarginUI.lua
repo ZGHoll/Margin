@@ -221,7 +221,7 @@ function UI.goldTabs(f, which)
   local prev
   for _, d in ipairs(defs) do
     local b = CreateFrame("Button", nil, f)
-    b:SetHeight(15)
+    b:SetHeight(17)
     b.fill, b.edge = UI.tab(b, d[1] == which)
     b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     UI.buttonFont(b.label, 9)
@@ -229,11 +229,13 @@ function UI.goldTabs(f, which)
     b.label:SetText(d[2])
     if d[1] == which then b.label:SetTextColor(1, 1, 1, 1) else b.label:SetTextColor(UI.rgb("goldHi", 1)) end
     UI.fit(b, b.label, 12, 30)
-    if prev then b:SetPoint("LEFT", prev, "RIGHT", 3, 0) else b:SetPoint("LEFT", f.title, "RIGHT", 8, 0) end
+    -- 1.9: the tabs are the title (the word GOLD left too little room for them beside the pause and x)
+    if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("LEFT", f.title, "LEFT", -2, 0) end
     if d[1] ~= which then b:SetScript("OnClick", function() UI.goldSwitch(f, d[1]) end) UI.press(b, b.label) end
     f.tabs[d[1]] = b
     prev = b
   end
+  if f.title then f.title:SetText("") end
   UI.goldTabsFrames[which] = f
 end
 -- Shows the other half where this one is, and hides this one.

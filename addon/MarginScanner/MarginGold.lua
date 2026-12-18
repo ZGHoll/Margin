@@ -802,7 +802,7 @@ local function buildWindow()
   f.detail:SetHeight(10)
   local d = f.detail
   d.line = d:CreateTexture(nil, "ARTWORK")
-  d.line:SetColorTexture(MarginUI.rgb("gold", 0.35))
+  d.line:SetColorTexture(MarginUI.rgb("line", 0.9))   -- 1.9: a hairline
   d.line:SetPoint("TOPLEFT", 8, 0)
   d.line:SetPoint("TOPRIGHT", -8, 0)
   d.line:SetHeight(1)

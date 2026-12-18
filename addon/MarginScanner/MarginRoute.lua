@@ -291,18 +291,17 @@ local function titleFont(fs, size)
   fs:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
 end
 
--- A gold text link (white on hover), like the site's links.
+-- A button (1.9: the same navy-and-light-gold button as every other; these were bare gold links).
 local function link(parent, label, onClick)
   local b = CreateFrame("Button", nil, parent)
   b.label = fontString(b, "GameFontHighlightSmall", nil, GOLD)
   if MarginUI and MarginUI.buttonFont then MarginUI.buttonFont(b.label, 10) end   -- (every link: the button font at 10)
-  b.label:SetPoint("LEFT")
+  b.label:SetPoint("CENTER")
   b.label:SetText(label)
-  b:SetSize(b.label:GetStringWidth() + 2, 14)
-  b:SetScript("OnEnter", function(self) self.label:SetTextColor(1, 1, 1) end)
-  b:SetScript("OnLeave", function(self) self.label:SetTextColor(GOLD[1], GOLD[2], GOLD[3]) end)
+  b:SetHeight(18)
+  if MarginUI then MarginUI.fit(b, b.label, 18) MarginUI.solidButton(b, b.label) end
   b:SetScript("OnClick", onClick)
-  if MarginUI then MarginUI.press(b, b.label) MarginUI.pad(b, 4) end
+  if MarginUI then MarginUI.press(b, b.label) MarginUI.pad(b, 2) end
   return b
 end
 
@@ -320,12 +319,12 @@ local function buildSection(win)
   s:SetPoint("RIGHT")
   s:SetHeight(SECTION_HEIGHT)
   s.line = s:CreateTexture(nil, "ARTWORK")
-  s.line:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.35)
+  s.line:SetColorTexture(MarginUI.rgb("line", 0.9))   -- 1.9: a hairline
   s.line:SetPoint("TOPLEFT", 8, 0)
   s.line:SetPoint("TOPRIGHT", -8, 0)
   s.line:SetHeight(1)
   s.title = fontString(s, "GameFontNormalSmall")
-  titleFont(s.title, 10)
+  MarginUI.sectionLabel(s.title, 10)   -- 1.9: a section label, like the home screen's
   s.title:SetPoint("TOPLEFT", 9, -7)
   s.loop = fontString(s, "GameFontHighlightSmall", nil, GREY)
   s.loop:SetPoint("TOPRIGHT", -9, -7)
@@ -349,7 +348,7 @@ local function buildSection(win)
   s.barBg:SetPoint("TOPLEFT", s.where, "BOTTOMLEFT", 0, -6)
   s.barBg:SetSize(196, 4)
   s.bar = s:CreateTexture(nil, "ARTWORK")
-  s.bar:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
+  s.bar:SetColorTexture(MarginUI.rgb("goldFill", 1))
   s.bar:SetPoint("TOPLEFT", s.barBg, "TOPLEFT")
   s.bar:SetHeight(4)
   s.est = fontString(s, "GameFontHighlightSmall", nil, GREY)
@@ -358,11 +357,11 @@ local function buildSection(win)
   s.you:SetPoint("TOPRIGHT", -9, -72)
   s.you:SetJustifyH("RIGHT")
   s.skip = link(s, "Skip area", function() MR.advance(true) end)
-  s.skip:SetPoint("TOPLEFT", 9, -88)
+  s.skip:SetPoint("TOPLEFT", 9, -86)
   s.other = link(s, "Other route", function() MR.other() end)
-  s.other:SetPoint("LEFT", s.skip, "RIGHT", 12, 0)
+  s.other:SetPoint("LEFT", s.skip, "RIGHT", 6, 0)
   s.stop = link(s, "Stop", function() MR.stop() say("route stopped.") end)
-  s.stop:SetPoint("LEFT", s.other, "RIGHT", 12, 0)
+  s.stop:SetPoint("LEFT", s.other, "RIGHT", 6, 0)
   s:Hide()
   return s
 end

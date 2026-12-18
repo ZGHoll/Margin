@@ -516,7 +516,7 @@ local function buildWelcome()
   end
   local function rule(y)
     local l = f:CreateTexture(nil, "ARTWORK")
-    l:SetColorTexture(UI.rgb("gold", 0.3))
+    l:SetColorTexture(UI.rgb("line", 0.9))
     l:SetPoint("TOPLEFT", WPAD, y)
     l:SetPoint("TOPRIGHT", -WPAD, y)
     l:SetHeight(1)
