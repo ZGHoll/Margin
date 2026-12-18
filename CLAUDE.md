@@ -3,6 +3,8 @@
 Notes for Claude (and anyone else) working in this repo: how things are built, tested and released, and the rules
 that keep them consistent. Zach owns the project; his calls win over anything here.
 
+Work in flight (what was done last, what waits on Zach): `HANDOFF.md`.
+
 ## Who it's for, and what wins
 
 - Anyone, out of the box and equally well: a first-time player, someone making gold while crafting, a serious
