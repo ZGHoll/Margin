@@ -104,10 +104,10 @@ jobs:
           HOOK: ${{ secrets.DISCORD_ALERT_WEBHOOK_URL }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          echo "::warning::The Wago upload failed; CurseForge went out. Details in the Upload to Wago step."
+          echo "::warning::The Wago upload failed (CurseForge is a separate step). Details in the Upload to Wago step."
           if [ -z "$HOOK" ]; then exit 0; fi
           curl -sS -m 30 -H "Content-Type: application/json" \
-            -d "{\"username\":\"Margin alerts\",\"content\":\"Margin Tools went out on CurseForge, but the Wago upload FAILED. Details: $RUN_URL\"}" "$HOOK" || true
+            -d "{\"username\":\"Margin alerts\",\"content\":\"Margin Tools: the Wago upload FAILED (CurseForge is a separate step). Details: $RUN_URL\"}" "$HOOK" || true
 
   alert:
     needs: [release]
