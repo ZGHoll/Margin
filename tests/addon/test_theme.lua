@@ -6,8 +6,8 @@ check("Margin is the default theme", UI.themeName() == "margin" and UI.S.gold ==
 MarginScannerDB.gold.theme = "graphite"
 fireAll("ADDON_LOADED", "MarginScanner")
 check("saved Graphite applied", UI.themeName() == "graphite", UI.themeName())
-check("shared colour tables changed in place", UI.C.gold[1] == 0.90 and UI.C.navy[1] == 0.078, UI.C.gold[1])
-check("text colour codes too", UI.S.gold == "|cffe6e6e6", UI.S.gold)
+check("shared colour tables changed in place", UI.C.gold[1] == UI.THEMES.graphite.gold[1] and UI.C.navy[1] == UI.THEMES.graphite.navy[1], UI.C.gold[1])
+check("text colour codes too", UI.S.gold == UI.THEMES.graphite.S.gold and UI.S.gold ~= "|cffd6b26a", UI.S.gold)
 
 local MARGIN = UI.THEMES.margin
 local function isMargin(r, g, b)
