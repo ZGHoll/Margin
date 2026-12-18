@@ -22,8 +22,19 @@ W, H = 1080, 1920
 # about x 875-970, so content stays between 130 and 870.
 LEFT, RIGHT = 130, 870
 TOP, BOTTOM = 230, 1480        # and its caption across the bottom
-NAVY, BAND, LINE = (14, 21, 35), (23, 33, 58), (43, 58, 92)
-GOLD, GOLD_HI, TEXT, GREY, GREEN = (224, 184, 102), (247, 224, 160), (240, 237, 228), (160, 168, 192), (112, 226, 126)
+# Colours: Margin's own (design/tokens.json), the same as the addon and the site (1.9 look, 12/17/2026).
+def _tokens():
+    try:
+        with open(os.path.join(ROOT, "design", "tokens.json"), encoding="utf-8") as fh:
+            t = json.load(fh)["margin"]
+        return {k: tuple(int(v.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)) for k, v in t.items() if not k.startswith("_")}
+    except (OSError, ValueError, KeyError):
+        return {}
+TOK = _tokens()
+NAVY, LINE = TOK.get("panel", (15, 19, 33)), TOK.get("line", (42, 50, 80))
+GOLD, GOLD_HI, TEXT, GREY = TOK.get("gold", (214, 178, 106)), TOK.get("goldHi", (243, 220, 154)), TOK.get("text", (235, 232, 223)), TOK.get("grey", (155, 162, 184))
+LABEL, BTN, ON_GOLD, GOLD_FILL = TOK.get("label", (140, 150, 173)), TOK.get("btn", (24, 33, 58)), TOK.get("onGold", (26, 20, 5)), TOK.get("goldFill", (243, 220, 154))
+GREEN = TOK.get("pos", (114, 214, 143))
 GLOW = (34, 52, 92)           # the soft light behind the content
 PILL_GREEN = (24, 58, 40)     # behind a profit
 QUALITY = {0: (157, 157, 157), 1: TEXT, 2: (30, 255, 0), 3: (0, 112, 221), 4: (163, 53, 238), 5: (255, 128, 0)}
@@ -91,15 +102,13 @@ def canvas(heading, when, credit=None):
     glow = glow.filter(ImageFilter.GaussianBlur(170))
     img = smooth_blend(img, GLOW, glow)
     d = ImageDraw.Draw(img)
-    # the heading band: a gold accent on its left edge, a hairline under it
-    d.rectangle([0, TOP - 40, W, TOP + 110], fill=BAND)
-    d.rectangle([0, TOP - 40, 10, TOP + 110], fill=GOLD)
-    d.line([0, TOP + 110, W, TOP + 110], fill=LINE, width=2)
+    # 1.9 look: no shaded band, just a hairline under the heading
+    d.line([LEFT, TOP + 110, RIGHT, TOP + 110], fill=LINE, width=2)
     logo = os.path.join(ROOT, "addon/MarginScanner/Media/Logo.tga")
     if os.path.exists(logo):
         lg = Image.open(logo).convert("RGBA").resize((68, 68), Image.LANCZOS)
         img.paste(lg, (LEFT, TOP - 1), lg)
-    d.text((LEFT + 88, TOP + 35), heading, font=font("title", 56), fill=GOLD, anchor="lm")
+    d.text((LEFT + 88, TOP + 35), heading, font=font("title", 56), fill=GOLD_HI, anchor="lm")
     if credit:
         end = LEFT + 88 + d.textlength(heading, font=font("title", 56))
         d.text((end + 22, TOP + 40), credit, font=font("text", 32), fill=GREY, anchor="lm")
@@ -109,9 +118,9 @@ def canvas(heading, when, credit=None):
 
 
 def badge(d, x, y, n):
-    """A gold circle with the rank in navy."""
-    d.ellipse([x, y + 2, x + 52, y + 54], fill=GOLD)
-    d.text((x + 26, y + 28), str(n), font=font("bold", 32), fill=NAVY, anchor="mm")
+    """The rank: a navy circle with a light gold edge and number, like Margin's buttons (1.9)."""
+    d.ellipse([x, y + 2, x + 52, y + 54], fill=BTN, outline=GOLD_HI, width=2)
+    d.text((x + 26, y + 28), str(n), font=font("bold", 30), fill=GOLD_HI, anchor="mm")
 
 
 def money(d, x_right, y, text, size=42):
@@ -227,7 +236,7 @@ def build(week, out, credit="by Suln"):
 
         def section(title, items, line2):
             nonlocal y
-            d.text((LEFT, y), title, font=font("title", 40), fill=GOLD_HI)
+            d.text((LEFT, y), title, font=font("bold", 30), fill=LABEL)   # a section label (1.9)
             y += 70
             for it in items:
                 name, gph = it[0], it[2] if title.startswith("FARM") else it[1]
@@ -252,15 +261,19 @@ def build(week, out, credit="by Suln"):
     img, d = canvas("MARGIN", when, credit)
     d.text((LEFT, 560), "Every price, every", font=font("text", 64), fill=TEXT)
     d.text((LEFT, 640), "auction house, hourly.", font=font("text", 64), fill=TEXT)
-    # free on both, as two gold buttons of one width: the site and the addon
+    # free on both, as two buttons of one width (1.9): the site solid light gold, the addon a navy button
     d.text((LEFT, 790), "Free, on both:", font=font("text", 46), fill=GREY)
-    f = font("title", 60)
+    f = font("bold", 56)
     labels = ["margintools.app", "CurseForge"]
-    bw = max(d.textlength(t, font=f) for t in labels) + 100
+    bw = max(d.textlength(t, font=f) for t in labels) + 110
     for k, t in enumerate(labels):
         y0 = 870 + k * 150
-        d.rounded_rectangle([LEFT, y0, LEFT + bw, y0 + 116], radius=58, fill=GOLD)
-        d.text((LEFT + bw / 2, y0 + 58), t, font=f, fill=NAVY, anchor="mm")
+        if k == 0:
+            d.rounded_rectangle([LEFT, y0, LEFT + bw, y0 + 116], radius=58, fill=GOLD_FILL)
+            d.text((LEFT + bw / 2, y0 + 58), t, font=f, fill=ON_GOLD, anchor="mm")
+        else:
+            d.rounded_rectangle([LEFT, y0, LEFT + bw, y0 + 116], radius=58, fill=BTN, outline=GOLD_HI, width=3)
+            d.text((LEFT + bw / 2, y0 + 58), t, font=f, fill=GOLD_HI, anchor="mm")
     d.text((LEFT + 30, 870 + 150 + 116 + 24), "search \"Margin Tools\"", font=font("text", 36), fill=GREY)
     files.append(save(img, out, 5))
     return files
