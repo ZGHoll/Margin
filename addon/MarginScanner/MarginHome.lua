@@ -1262,6 +1262,24 @@ end
 function HOME.search(text)
   local q = (text or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
   if q == "" then return {} end
+  -- 1.9: a code pasted here (a shopping list, or a friend's settings) is offered as the one result
+  if q:find("^margin1;") or q:find("^marginset1;") then
+    local r = MarginShare and MarginShare.read and MarginShare.read(text)
+    if not r then return {} end
+    if r.kind == "list" then
+      if not MarginUI.on("ah") then return {} end
+      local name = string.format("Add this shopping list (%d %s)", r.n, r.n == 1 and "item" or "items")
+      return { { kind = "Code", name = name, low = name:lower(), go = function()
+        if MarginShare.apply(r) then say(string.format("added %d %s to your shopping list.", r.n, r.n == 1 and "item" or "items")) end
+      end } }
+    end
+    local name = "Settings code: open Share to look before using it"
+    return { { kind = "Code", name = name, low = name:lower(), go = function()
+      if MarginSettings and MarginSettings.openAt then MarginSettings.openAt("SHARE", _G.MarginToolsHome) end
+      local pg = MarginShare.page and MarginShare.page()
+      if pg and pg.inp then pg.inp:SetText(text) MarginShare.refresh() end
+    end } }
+  end
   searchIndex = searchIndex or searchList()
   local words = {}
   for w in q:gmatch("%S+") do words[#words + 1] = w end

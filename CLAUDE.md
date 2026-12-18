@@ -45,6 +45,10 @@ node tests/worker/test_worker.mjs
 for f in addon/MarginScanner/*.lua; do texluac -p $f; done
 ```
 
+`run.sh` ends with the code check (`tests/addon/lint.py`): every global the addon reads or sets and every widget
+method it calls must be in `tests/addon/known_names.txt`. A new name fails until it's added there, after checking it's
+a real WoW: Forever function (`python3 tests/addon/lint.py --update` rewrites the file: read the diff).
+
 One addon test on its own: `texlua tests/addon/test_x.lua` (from the root). Wrap it in `xpcall` for a traceback.
 
 New addon code also gets a global check: `texluac -l -p File.lua | grep SETTABUP` should show only the file's own

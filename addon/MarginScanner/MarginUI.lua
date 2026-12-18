@@ -583,6 +583,96 @@ function UI.setFeature(key, v)
   for _, fn in ipairs(featureFns) do pcall(fn, key, v and true or false) end
 end
 
+-- ---------------------------------------------------------------- settings per character (1.9, 12/18/2026)
+-- Settings > "Settings for": All characters (the default) or only this one. The keys below are the settings; data
+-- (prices, routes, runs, nodes, the ledger, shopping lists, window positions and size, the theme, what's shared with
+-- Margin, the leaderboard name) is never per character. Whoever's settings sit in gold right now is in
+-- gold.settingsOwner (nil: the shared ones); the others wait in gold.sharedSet and gold.charSet[who]. Nothing is
+-- swapped back at logout, so a crash or a failed logout can't mix two characters' settings.
+UI.SETTINGS = {
+  ahHelp = "boolean", altCounts = "boolean", arrow = "boolean", buyQueue = "boolean", cdAlerts = "boolean",
+  craftNext = "boolean", craftTimer = "boolean", deFull = "boolean", deTooltip = "boolean",
+  ledgerOn = "boolean", mailCollect = "boolean", priceTip = "boolean", profHelp = "boolean", runTracker = "boolean",
+  sellQueue = "boolean", shopAlts = "boolean", sparkle = "boolean", undercut = "boolean", homeMoves = "boolean",
+  quiet = "boolean", bestChat = "boolean", fade = "boolean", clickSound = "boolean", minimap = "boolean",
+  sparkleRange = "number",
+  sources = "table", features = "table", homeTiles = "table", doing = "table", doingOff = "table",
+}
+local function copyValue(v)
+  if type(v) ~= "table" then return v end
+  local t = {}
+  for k, x in pairs(v) do t[k] = copyValue(x) end
+  return t
+end
+local function sameValue(a, b)
+  if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+  for k, v in pairs(a) do if not sameValue(v, b[k]) then return false end end
+  for k in pairs(b) do if a[k] == nil then return false end end
+  return true
+end
+UI.sameValue = sameValue
+function UI.takeSettings(g)
+  local s = {}
+  for k, kind in pairs(UI.SETTINGS) do
+    if type(g[k]) == kind then s[k] = copyValue(g[k]) end   -- (anything else under that name isn't a setting)
+  end
+  return s
+end
+function UI.putSettings(g, s)
+  for k in pairs(UI.SETTINGS) do g[k] = copyValue(s and s[k]) end
+end
+function UI.who()
+  local n = UnitName and UnitName("player")
+  if type(n) ~= "string" or n == "" or n == "Unknown" then return nil end
+  return n .. "-" .. (GetRealmName and GetRealmName() or "")
+end
+-- Puts the right settings in place for this character. True when what's in place changed.
+function UI.charSettings(g, who)
+  if type(g) ~= "table" or not who then return false end
+  local want = type(g.own) == "table" and g.own[who] and who or nil
+  local has = g.settingsOwner
+  if has == want then return false end
+  local before = UI.takeSettings(g)
+  if has then
+    g.charSet = type(g.charSet) == "table" and g.charSet or {}
+    g.charSet[has] = before
+  else
+    g.sharedSet = before
+  end
+  local mine = want and type(g.charSet) == "table" and g.charSet[want]
+  if type(mine) == "table" then UI.putSettings(g, mine)   -- this character's own, kept from before
+  elseif has and type(g.sharedSet) == "table" then UI.putSettings(g, g.sharedSet) end   -- (else: starts as a copy)
+  g.settingsOwner = want
+  return not sameValue(before, UI.takeSettings(g))
+end
+function UI.settingsOwn()
+  local d = gdb()
+  return d and d.settingsOwner ~= nil and d.settingsOwner == UI.who() or false
+end
+function UI.setSettingsOwn(own)
+  local d, who = gdb(), UI.who()
+  if not (d and who) then return false end
+  d.own = type(d.own) == "table" and d.own or {}
+  d.own[who] = own and true or nil
+  if not next(d.own) then d.own = nil end
+  return UI.charSettings(d, who)
+end
+
+-- ---------------------------------------------------------------- every window back where it started (1.9)
+-- Settings > Look > Window positions, and /margin reset windows: for a window that ended up off screen. Saved
+-- places are forgotten; the panels beside the auction house and profession window go back at once, the rest on the
+-- next reload (each window places itself when it's built).
+function UI.resetWindows()
+  local d = gdb()
+  UI.dock()
+  if d then d.pos, d.point, d.arrowPoint = nil, nil, nil end
+  for name, f in pairs(_G) do
+    if type(name) == "string" and name:find("^MarginTools") and type(f) == "table" then
+      pcall(function() if f:IsMovable() then f:SetUserPlaced(false) end end)   -- (the game's own memory of it)
+    end
+  end
+end
+
 -- What you use, counted for the week (8 Dec): which windows and features, how many times. Only counts, no names.
 -- It goes in uploads (the upload code's u=, the file's ["usage"]) when "Share with Margin" is on, so Margin can see
 -- what players really use before trimming anything. Kept: this week only (it starts over each week).

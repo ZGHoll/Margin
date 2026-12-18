@@ -56,6 +56,7 @@ local function say(msg)
 end
 
 -- ---------------------------------------------------------------- saved data
+local charReady
 local function setup()
   if type(MarginScannerDB) ~= "table" then MarginScannerDB = {} end
   local g = MarginScannerDB.gold
@@ -69,6 +70,11 @@ local function setup()
   if g.nodeLog == nil then g.nodeLog = true end                    -- 1.4.1: on by default; stays in this file unless uploaded
   if g.compact == nil then g.compact = true end
   if not g.test then g.testlog = nil end   -- the test log only matters while test mode is on
+  -- 1.9: this character's own settings, if it has its own (once per login, as soon as the game knows who you are)
+  if not charReady and MarginUI.charSettings then
+    local who = MarginUI.who()
+    if who then charReady = true MarginUI.charSettings(g, who) end
+  end
   db = g
   return g
 end
@@ -1045,7 +1051,7 @@ MT.clock = function(secs) return clock(secs) end
 MT.houseLabel = function() setup() return houseLabel() end
 -- Window size (Settings -/+ on the home screen, /margin size): one scale for every Margin Tools window, for big
 -- screens like 1440p and 4K. Stored as db.scale, 0.7 to 2.
-local SCALED = { "MarginToolsHome", "MarginToolsGold", "MarginToolsArrow", "MarginToolsAuctionStrip", "MarginToolsShopPaste", "MarginToolsProfessiontrade", "MarginToolsProfessioncraft", "MarginToolsProfessionmodern", "MarginToolsUploadCode", "MarginToolsLedger", "MarginToolsRuns", "MarginToolsWelcome" }
+local SCALED = { "MarginToolsSettings", "MarginToolsNote", "MarginToolsDisenchantMore", "MarginToolsHome", "MarginToolsGold", "MarginToolsArrow", "MarginToolsAuctionStrip", "MarginToolsShopPaste", "MarginToolsProfessiontrade", "MarginToolsProfessioncraft", "MarginToolsProfessionmodern", "MarginToolsUploadCode", "MarginToolsLedger", "MarginToolsRuns", "MarginToolsWelcome" }
 MT.sizeGrip = function(f, pinned) return sizeGrip(f, pinned) end
 MT.scale = function() setup() return db.scale or 1 end
 MT.setScale = function(v)
@@ -1177,6 +1183,12 @@ function MT.command(cmd, rest)
     end
     local p = _G.MarginToolsEscape
     say("Esc helper is " .. ((p and p:IsShown()) and "ready" or "NOT ready"))
+    return true
+  end
+  if cmd == "reset" and (rest or ""):match("^windows?") then
+    setup()
+    if MarginUI and MarginUI.resetWindows then MarginUI.resetWindows() end
+    say("every Margin window is back where it started. Ones that are open move after /reload.")
     return true
   end
   if cmd == "dock" then

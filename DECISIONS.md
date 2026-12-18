@@ -5,6 +5,20 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Product
 
+- **Settings can be per character; data never is** (12/18/2026): one line at the top of Settings, "Settings for: All
+  characters / Only <name>". Everyone starts on All characters. Only the keys in `MarginUI.SETTINGS` (the switches,
+  Features, home tiles, what counts for gold per hour) go per character; prices, routes, runs, nodes, the ledger,
+  shopping lists, the theme, window size and places, Share with Margin and the leaderboard name stay shared. A
+  character's own set starts as a copy of the shared one and is kept when it goes back to All characters. Nothing is
+  swapped back at logout (gold.settingsOwner says whose are in place), so a crash can't mix two characters' settings.
+- **Share codes** (12/18/2026): Settings > Share. A shopping list is the same `MARGIN1;` code the site makes. Settings
+  are `MARGINSET1;` plus the `MarginUI.SETTINGS` keys only, checked on the way in (known keys, right kind, a checksum),
+  so a code can't carry or change gold, names, the ledger or anything else. Reading a code shows what it would change;
+  nothing changes until the button; "Undo import" stays until logout. A list adds and never removes. Either code can be
+  pasted into the home window's search box. The code is shown selected: addons can't copy (Ctrl+C).
+- **In the game's own menus** (12/18/2026): Options > AddOns has a Margin Tools page with one button that opens
+  Margin's settings (never a second copy of them), and the addon drawer by the minimap has an entry that does exactly
+  what the minimap button does (`MarginMinimap.click`).
 - **Every part of Margin can be turned off** (12/18/2026, Zach: "like EllesmereUI"): Settings > Features has one
   switch per part (Auction house, Crafting, Cooldowns, Gathering, Gold per hour, Dungeons, Disenchanting, Gold ledger,
   Price moves, Sticky note). Off means gone: windows, home sections, buttons, tooltip lines, minimap menu entries,
@@ -55,6 +69,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Look
 
+- **Look is its own Settings page** (12/18/2026): theme, window size (one slider, every Margin window, 70% to 200%),
+  Window positions (Reset: every window back where it started, also `/margin reset windows`), animations, home tiles.
 - **Settings: groups down a sidebar** (12/18/2026), each setting's explanation under it; no settings search. The
   minimap button's right-click is a menu of Margin's windows (Home, Gold per hour, Routes, Shopping list, Disenchant,
   Sync with the site, Settings); the two "Minimap right-click" settings were removed. Shift+right-click: sticky note.

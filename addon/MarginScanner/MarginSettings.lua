@@ -126,8 +126,8 @@ MS.GROUPS = {
         if v then d.ledgerOn = nil elseif MarginLedger and MarginLedger.command then quiet(MarginLedger.command, "off") else d.ledgerOn = false end
       end },
   } },
-  { "GENERAL", {
-    { kind = "chips", label = "Theme", hint = "Applies after /reload", options = { { "margin", "Margin" }, { "graphite", "Graphite" } },
+  { "LOOK", {
+    { kind = "chips", label = "Theme", hint = "Asks to reload when changed", options = { { "margin", "Margin" }, { "graphite", "Graphite" } },
       get = function(d) return d.theme == "graphite" and "graphite" or "margin" end,
       set = function(d, v)
         d.theme = v ~= "margin" and v or nil
@@ -137,6 +137,31 @@ MS.GROUPS = {
           MarginUI.reloadPromptHide()
         end
       end },
+    { kind = "slider", label = "Window size", hint = "Every Margin window at once. Applied when you let go", min = 70, max = 200, step = 10, unit = "%",
+      get = function(d) return math.floor((d.scale or 1) * 100 + 0.5) end,
+      set = function(_, v) quiet(MarginGold and MarginGold.setScale, v / 100) end },
+    { kind = "button", label = "Window positions", hint = "Every Margin window back where it started, for one that ended up off screen. Also /margin reset windows", text = "Reset positions",
+      run = function()
+        if not (MarginUI and MarginUI.resetWindows) then return end
+        MarginUI.resetWindows()
+        quiet(MarginUI.reloadPrompt, "WINDOW POSITIONS", "Reload your interface to move the windows that are open.")
+      end },
+    -- the fade and the click sound together (8 Dec streamline). On when either is on, so nobody loses theirs.
+    { kind = "switch", label = "Animations and sounds", hint = "A quick fade when windows open, a soft click on Margin buttons",
+      get = function(d) return d.fade ~= false or d.clickSound == true end,
+      set = function(d, v) d.fade = v d.clickSound = v or nil end },
+    { kind = "switch", label = "Moving today on the home screen", hint = "Prices that moved more than they usually do since yesterday",
+      get = function(d) return d.homeMoves ~= false end,
+      set = function(d, v) d.homeMoves = onOrFalse(v) if MarginHome and MarginHome.layout then quiet(MarginHome.layout) end end },
+    { kind = "multi", grid = true, label = "Home screen tiles", hint = "Up to six",
+      options = { { "gold", "Gold/hr" }, { "routes", "Routes" }, { "runs", "Runs" }, { "shop", "Shopping" },
+        { "cds", "Cooldowns" }, { "auctions", "Auctions" } },
+      get = function(_, k) return MarginHome and MarginHome.tileOn and MarginHome.tileOn(k) end,
+      set = function(_, k, v) if MarginHome and MarginHome.setTile then MarginHome.setTile(k, v) end end },
+  } },
+  -- Share (1.9): its page is built by MarginShare (codes for settings and shopping lists)
+  { "SHARE", {}, page = function(pg, w, pad, chip, fontString) return MarginShare.buildPage(pg, w, pad, chip, fontString) end },
+  { "GENERAL", {
     { kind = "switch", label = "Minimap button",
       get = function(d) return d.minimap ~= false end,
       set = function(d, v) d.minimap = v quiet(MarginMinimap and MarginMinimap.refresh) end },
@@ -151,24 +176,7 @@ MS.GROUPS = {
     { kind = "switch", label = "Rescan items after a game patch",
       get = function() return MarginScannerDB and MarginScannerDB.auto ~= false end,
       set = function(_, v) if MarginScannerDB then MarginScannerDB.auto = v end end },
-    -- the fade and the click sound together (8 Dec streamline). On when either is on, so nobody loses theirs.
-    { kind = "switch", label = "Animations and sounds", hint = "A quick fade when windows open, a soft click on Margin buttons",
-      get = function(d) return d.fade ~= false or d.clickSound == true end,
-      set = function(d, v) d.fade = v d.clickSound = v or nil end },
-    { kind = "slider", label = "Window size", min = 70, max = 200, step = 10, unit = "%",
-      get = function(d) return math.floor((d.scale or 1) * 100 + 0.5) end,
-      set = function(_, v) quiet(MarginGold and MarginGold.setScale, v / 100) end },
-    { kind = "switch", label = "Moving today on the home screen", hint = "Prices that moved more than they usually do since yesterday",
-      get = function(d) return d.homeMoves ~= false end,
-      set = function(d, v) d.homeMoves = onOrFalse(v) if MarginHome and MarginHome.layout then quiet(MarginHome.layout) end end },
     { kind = "key", which = "search", label = "Search key", hint = "One press opens the home window with its search box ready" },
-    { kind = "multi", grid = true, label = "Home screen tiles", hint = "Up to six",
-      options = { { "gold", "Gold/hr" }, { "routes", "Routes" }, { "runs", "Runs" }, { "shop", "Shopping" },
-        { "cds", "Cooldowns" }, { "auctions", "Auctions" } },
-      get = function(_, k) return MarginHome and MarginHome.tileOn and MarginHome.tileOn(k) end,
-      set = function(_, k, v) if MarginHome and MarginHome.setTile then MarginHome.setTile(k, v) end end },
-    { kind = "button", gapBefore = 8, label = "Window positions", hint = "Panels you moved go back beside the auction house and profession window", text = "Reset positions",
-      run = function() if MarginUI and MarginUI.dock then MarginUI.dock() end end },
   } },
 }
 
@@ -380,7 +388,7 @@ end
 -- its name, its explanation as a small grey line under it, and its control on the right, with a hairline between
 -- rows. Tabs in this order; a group an extension adds goes on the end.
 local TABS = { { "FEATURES", "Features" }, { "AUCTION HOUSE", "Auction house" }, { "PROFESSIONS", "Professions" }, { "ROUTES AND GATHERING", "Gathering" },
-  { "GOLD PER HOUR", "Gold" }, { "TOOLTIPS", "Tooltips" }, { "GENERAL", "General" } }
+  { "GOLD PER HOUR", "Gold" }, { "TOOLTIPS", "Tooltips" }, { "LOOK", "Look" }, { "SHARE", "Share" }, { "GENERAL", "General" } }
 local function tabName(group)
   for _, t in ipairs(TABS) do if t[1] == group then return t[2] end end
   return (group:sub(1, 1) .. group:sub(2):lower())
@@ -406,6 +414,7 @@ local function build()
   end
   if MarginUI then MarginUI.round(f, 6) end
   if MarginUI.escapable then MarginUI.escapable(f) end   -- Esc closes it
+  if MarginGold and MarginGold.scale then f:SetScale(MarginGold.scale()) end
   f:SetWidth(SIDE + W)
   f.title = fs(f, nil, GOLD, "GameFontNormalSmall")
   if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 11, "") end
@@ -417,6 +426,38 @@ local function build()
   top:SetHeight(1)
   top:SetPoint("TOPLEFT", 0, -30)
   top:SetPoint("TOPRIGHT", 0, -30)
+
+  -- 1.9: whose settings these are. All characters (as always), or only this one.
+  f.forLabel = fs(f, 10, GREY)
+  MarginUI.menuFont(f.forLabel, 10)
+  f.forLabel:SetPoint("TOPLEFT", PAD, -41)
+  f.forLabel:SetText("Settings for")
+  f.forAll = makeChip(f, "All characters")
+  f.forAll:SetPoint("LEFT", f.forLabel, "RIGHT", 8, 0)
+  f.forOwn = makeChip(f, "Only this character")
+  f.forOwn:SetPoint("LEFT", f.forAll, "RIGHT", 4, 0)
+  local function pickFor(own)
+    if not MarginUI.setSettingsOwn or MarginUI.settingsOwn() == own then return end
+    local changed = MarginUI.setSettingsOwn(own)
+    MS.refresh()
+    if MarginHome and MarginHome.layout then quiet(MarginHome.layout) end
+    if changed and MarginUI.reloadPrompt then
+      quiet(MarginUI.reloadPrompt, own and "THIS CHARACTER'S SETTINGS" or "SHARED SETTINGS", "Reload your interface to see all of them.")
+    end
+  end
+  f.forAll:SetScript("OnClick", function() pickFor(false) end)
+  f.forOwn:SetScript("OnClick", function() pickFor(true) end)
+  f.forOwn:HookScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:SetText("Only this character", 1, 1, 1)
+    GameTooltip:AddLine("Starts as a copy of your shared settings, then goes its own way. Prices, routes, the ledger, shopping lists, the theme and window places stay shared. Back to All characters keeps this copy for later.", GREY[1], GREY[2], GREY[3], true)
+    GameTooltip:Show()
+  end)
+  f.forOwn:HookScript("OnLeave", function() GameTooltip:Hide() end)
+  local forLine = tex(f, LINE, 1)
+  forLine:SetHeight(1)
+  forLine:SetPoint("TOPLEFT", 0, -60)
+  forLine:SetPoint("TOPRIGHT", 0, -60)
 
   -- the tabs (laid out once the heading font is in: a row that's too wide wraps onto a second line)
   f.tabs, f.pages, f.rows = {}, {}, {}
@@ -460,6 +501,7 @@ local function build()
     f.pages[gi] = pg
     local y = -4
     local specs = group[2]
+    if group.page then y = -((MarginShare and group.page(pg, W, PAD, makeChip, fs)) or 40) + 6 end
     for si, spec in ipairs(specs) do
       local r = { spec = spec, page = gi }
       y = y - (spec.gapBefore or 0)
@@ -668,7 +710,7 @@ end
 function MS.layoutTabs()
   local f = win
   if not f then return end
-  local top = -34   -- under the title's line
+  local top = -64   -- under the title and the "Settings for" line
   for i, t in ipairs(f.tabs) do
     t:ClearAllPoints()
     t:SetPoint("TOPLEFT", 8, top - 8 - (i - 1) * 27)
@@ -743,6 +785,13 @@ function MS.refresh()
       r.ctl:Show_(v)
     end
   end
+  local own = MarginUI.settingsOwn and MarginUI.settingsOwn() or false
+  local me = UnitName and UnitName("player")
+  win.forOwn.text:SetText(type(me) == "string" and me ~= "" and ("Only " .. me) or "Only this character")
+  MarginUI.fit(win.forOwn, win.forOwn.text, 18, 34)
+  win.forAll:Show_(not own)
+  win.forOwn:Show_(own)
+  if MarginShare and MarginShare.refresh and MarginShare.page and MarginShare.page() then quiet(MarginShare.refresh) end
   win.house:SetText(("Auction house: " .. MarginUI.S.gold) .. houseText() .. "|r")
   if MarginHome and MarginHome.refresh then quiet(MarginHome.refresh) end
 end
@@ -796,17 +845,39 @@ function MS.openAt(group, anchor) MS.open(anchor, group) MS.layoutTabs() end
 local function registerOptions()
   if not (Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory) then return end
   local p = CreateFrame("Frame")
-  p.text = fs(p, 12)
-  p.text:SetPoint("TOPLEFT", 16, -16)
-  p.text:SetText("Margin Tools keeps its settings in its own window.")
-  p.button = CreateFrame("Button", nil, p, "UIPanelButtonTemplate")
-  p.button:SetSize(200, 24)
-  p.button:SetPoint("TOPLEFT", 16, -40)
-  p.button:SetText("Open Margin Tools settings")
+  p.title = fs(p, 16)
+  if MARGIN_TITLE_FONT then p.title:SetFont(MARGIN_TITLE_FONT, 16, "") end
+  p.title:SetTextColor(MarginUI.rgb("goldHi"))
+  p.title:SetPoint("TOPLEFT", 16, -16)
+  p.title:SetText("Margin Tools")
+  p.text = fs(p, 11, GREY)
+  MarginUI.menuFont(p.text, 11)
+  p.text:SetPoint("TOPLEFT", 16, -42)
+  local version = (C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata("MarginScanner", "Version"))
+    or (GetAddOnMetadata and GetAddOnMetadata("MarginScanner", "Version")) or ""
+  local y, m, d = tostring(MarginPrices and MarginPrices.date or ""):match("^(%d+)-(%d+)-(%d+)")
+  p.text:SetText((version ~= "" and ("Version " .. version) or "") .. (y and ((version ~= "" and " · " or "") .. "prices from " .. m .. "/" .. d .. "/" .. y) or ""))
+  -- Margin's own button (never the game's red one)
+  p.button = CreateFrame("Button", nil, p)
+  p.button:SetHeight(22)
+  p.button.text = fs(p.button, 10)
+  MarginUI.buttonFont(p.button.text, 10)
+  p.button.text:SetPoint("CENTER", 0, 0)
+  p.button.text:SetText("Open Margin settings")
+  MarginUI.primaryButton(p.button, p.button.text)
+  MarginUI.fit(p.button, p.button.text, 24, 60)
+  MarginUI.press(p.button, p.button.text)
+  p.button:SetPoint("TOPLEFT", 16, -64)
   p.button:SetScript("OnClick", function()
-    if SettingsPanel and SettingsPanel.Hide then SettingsPanel:Hide() end
+    if InCombatLockdown and InCombatLockdown() then MS.open() return end   -- (the game's panel can't be closed in a fight)
+    if SettingsPanel and SettingsPanel.Hide then pcall(SettingsPanel.Hide, SettingsPanel) end
     MS.open()
   end)
+  p.more = fs(p, 11, GREY)
+  MarginUI.menuFont(p.more, 11)
+  p.more:SetPoint("TOPLEFT", 16, -98)
+  p.more:SetText("Or type /margin for the home window, /margin settings for this.")
+  MS.optionsPage = p
   local ok, cat = pcall(Settings.RegisterCanvasLayoutCategory, p, "Margin Tools")
   if ok and cat then pcall(Settings.RegisterAddOnCategory, cat) end
 end

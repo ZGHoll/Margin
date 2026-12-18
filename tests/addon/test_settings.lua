@@ -62,7 +62,7 @@ check("and open again", MarginToolsSettings:IsShown())
 -- 1.7.21: tabs, one group at a time; the tab is remembered; search opens a setting's tab
 local W = MarginToolsSettings
 local function shownPage() for gi, p in ipairs(W.pages) do if p:IsShown() then return S.GROUPS[gi][1] end end end
-check("seven groups, Features first, then Auction house", #W.tabs == 7 and W.tabs[1].text.text == "Features" and W.tabs[2].text.text == "Auction house", W.tabs[1] and W.tabs[1].text.text)
+check("nine groups, Features first, then Auction house", #W.tabs == 9 and W.tabs[1].text.text == "Features" and W.tabs[2].text.text == "Auction house", W.tabs[1] and W.tabs[1].text.text)
 W.tabs[4].scripts.OnClick(W.tabs[4])
 check("a tab opens its group alone", shownPage() == "ROUTES AND GATHERING", shownPage())
 check("the tab is remembered", d.settingsTab == "ROUTES AND GATHERING")

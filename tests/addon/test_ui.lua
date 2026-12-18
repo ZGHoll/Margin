@@ -63,7 +63,8 @@ for _, g in ipairs(S.GROUPS) do for _, sp in ipairs(g[2]) do if sp.kind == "butt
 check("Settings has a Reset positions button", dockRow ~= nil)
 d.pos.auction = { "TOPLEFT", "BOTTOMLEFT", 5, 5 }
 dockRow.run()
-check("the Dock button docks", d.pos.auction == nil)
+check("the Reset button forgets every saved place", d.pos == nil)
+d.pos = {}
 for _, file in ipairs({ "MarginAuction.lua", "MarginProfession.lua" }) do
   local src = io.open("addon/MarginScanner/" .. file):read("*a")
   check(file .. " panel is movable", src:find("MarginUI.movable%(") ~= nil)

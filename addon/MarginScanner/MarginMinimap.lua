@@ -114,12 +114,14 @@ local function layMenu(f)
   end
   f:SetHeight(-y + 5)
 end
-function MM.menu()
+function MM.menu(anchor)   -- anchor: the addon drawer's entry, when the click came from there
   menu = menu or buildMenu()
   if menu:IsShown() then menu:Hide() return menu end
   layMenu(menu)
   menu:ClearAllPoints()
-  if button then menu:SetPoint("TOPRIGHT", button, "BOTTOMLEFT", 6, 6) else menu:SetPoint("CENTER") end
+  if type(anchor) == "table" and anchor.GetLeft then menu:SetPoint("TOPRIGHT", anchor, "BOTTOMLEFT", 0, 0)
+  elseif button then menu:SetPoint("TOPRIGHT", button, "BOTTOMLEFT", 6, 6) else menu:SetPoint("CENTER") end
+  if menu.SetClampedToScreen then menu:SetClampedToScreen(true) end
   menu:Show()
   if menu.Raise then menu:Raise() end
   return menu
@@ -154,17 +156,7 @@ local function build()
   border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
   border:SetSize(53, 53)
   border:SetPoint("TOPLEFT")
-  b:SetScript("OnClick", function(_, which)
-    if which == "RightButton" then
-      if IsShiftKeyDown and IsShiftKeyDown() then
-        if MarginNote and MarginUI.on("note") then pcall(MarginNote.toggle) end
-      else
-        MM.menu()
-      end
-    elseif MarginHome then
-      MarginHome.toggle()
-    end
-  end)
+  b:SetScript("OnClick", function(_, which) MM.click(which) end)
   b:SetScript("OnMouseDown", function() icon:SetSize(18, 18) end)
   b:SetScript("OnMouseUp", function() icon:SetSize(20, 20) end)
   -- Drag round the edge of the minimap.
@@ -180,20 +172,38 @@ local function build()
     end)
   end)
   b:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
-  b:SetScript("OnEnter", function(self)
-    GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-    GameTooltip:AddLine("Margin Tools", MarginUI.rgb("gold"))
-    GameTooltip:AddLine("Left-click: home screen", 1, 1, 1)
-    GameTooltip:AddLine("Right-click: Margin's windows", 1, 1, 1)
-    GameTooltip:AddLine("Shift+right-click: sticky note", 1, 1, 1)
-    local n, w = MarginMail and MarginMail.waiting and MarginMail.waiting()
-    if n and n > 0 then GameTooltip:AddLine(MM.mailText(n, w), 1, 1, 1) end
-    GameTooltip:AddLine("Drag to move · /margin minimap off to hide", MarginUI.rgb("grey"))
-    GameTooltip:Show()
-  end)
+  b:SetScript("OnEnter", function(self) MM.tip(self, "ANCHOR_LEFT", true) end)
   b:SetScript("OnLeave", function() GameTooltip:Hide() end)
   return b
 end
+-- What a click does, on the minimap button and on Margin's entry in the game's addon drawer (1.9) alike.
+function MM.click(which, anchor)
+  if which == "RightButton" then
+    if IsShiftKeyDown and IsShiftKeyDown() then
+      if MarginNote and MarginUI.on("note") then pcall(MarginNote.toggle) end
+    else
+      MM.menu(anchor)
+    end
+  elseif MarginHome then
+    MarginHome.toggle()
+  end
+end
+function MM.tip(owner, anchor, onMinimap)
+  GameTooltip:SetOwner(owner, anchor or "ANCHOR_LEFT")
+  GameTooltip:AddLine("Margin Tools", MarginUI.rgb("gold"))
+  GameTooltip:AddLine("Left-click: home screen", 1, 1, 1)
+  GameTooltip:AddLine("Right-click: Margin's windows", 1, 1, 1)
+  if MarginUI.on("note") then GameTooltip:AddLine("Shift+right-click: sticky note", 1, 1, 1) end
+  local n, w = MarginMail and MarginMail.waiting and MarginMail.waiting()
+  if n and n > 0 then GameTooltip:AddLine(MM.mailText(n, w), 1, 1, 1) end
+  if onMinimap then GameTooltip:AddLine("Drag to move · /margin minimap off to hide", MarginUI.rgb("grey")) end
+  GameTooltip:Show()
+end
+-- The game's addon drawer by the minimap (the .toc names these three).
+function MarginTools_OnAddonCompartmentClick(_, which, entry) pcall(MM.click, which, entry) end
+function MarginTools_OnAddonCompartmentEnter(_, entry) if entry then pcall(MM.tip, entry, "ANCHOR_LEFT") end end
+function MarginTools_OnAddonCompartmentLeave() GameTooltip:Hide() end
+
 -- "3 auction mails waiting (2 won, 1 sold)"
 function MM.mailText(n, w)
   local parts = {}
