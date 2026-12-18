@@ -624,13 +624,11 @@ function Q.refresh()
   if more and more:IsShown() then Q.refreshMore() end
 end
 
--- A rules chip: the picked one solid gold with dark text, the others a faint outline with grey text.
+-- A rules chip (1.9): like a tab, the picked one a lighter navy with a full light gold edge and white text.
 function Q.chipLook(c, on)
-  if c.fill and c.fill.SetVertexColor then
-    if on then c.fill:SetVertexColor(MarginUI.rgb("goldFill", 1)) else c.fill:SetVertexColor(MarginUI.rgb("navy3", 0)) end
-  end
-  if c.edge then c.edge:SetVertexColor(MarginUI.rgb("gold", on and 1 or 0.35)) end
-  c.text:SetTextColor(MarginUI.rgb(on and "onGold" or "grey"))
+  if c.fill and c.fill.SetVertexColor then c.fill:SetVertexColor(MarginUI.rgb(on and "btnOn" or "btnFill", 1)) end
+  if c.edge then c.edge:SetVertexColor(MarginUI.rgb("goldHi", on and 1 or 0.35)) end
+  if on then c.text:SetTextColor(1, 1, 1) else c.text:SetTextColor(MarginUI.rgb("grey")) end
 end
 
 -- The details above the window: better sold, rules, this session, odds.

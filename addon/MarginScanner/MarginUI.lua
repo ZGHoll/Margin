@@ -99,7 +99,8 @@ UI.THEMES = {
     navy = { 0.055, 0.082, 0.137 }, navy2 = { 0.06, 0.09, 0.16 }, navy3 = { 0.05, 0.08, 0.14 },
     line = { 0.17, 0.23, 0.36 }, grey = { 0.61, 0.64, 0.72 }, onGold = { 0.06, 0.04, 0.01 },
     band = { 0.09, 0.13, 0.22 },   -- behind section headers (before 1.9)
-    label = { 0.66, 0.62, 0.52 },  -- section labels (1.9): a muted gold-grey
+    label = { 0.55, 0.59, 0.68 },  -- section labels (1.9): the same cool grey as notes, one grey family
+    btnFill = { 0.094, 0.13, 0.227 }, btnHot = { 0.125, 0.169, 0.278 }, btnOn = { 0.15, 0.20, 0.32 },   -- buttons (1.9)
     gradTop = { 0.95, 0.83, 0.52 }, gradBottom = { 0.78, 0.60, 0.28 }, btn = { 0.10, 0.14, 0.22 }, btn2 = { 0.08, 0.11, 0.18 }, bar = { 0.11, 0.15, 0.25 }, switchOn = { 0.84, 0.70, 0.42 },
     S = { gold = "|cffd6b26a", goldHi = "|cfff3dc9a", grey = "|cff9ba2b8", warm = "|cffaaa48f", text = "|cffebe8df", soft = "|cffc7c7cf" },
   },
@@ -110,6 +111,7 @@ UI.THEMES = {
     line = { 0.26, 0.26, 0.26 }, grey = { 0.63, 0.63, 0.63 }, onGold = { 0.07, 0.07, 0.07 },
     band = { 0.155, 0.155, 0.155 },
     label = { 0.62, 0.62, 0.62 },
+    btnFill = { 0.15, 0.15, 0.15 }, btnHot = { 0.20, 0.20, 0.20 }, btnOn = { 0.25, 0.25, 0.25 },
     gradTop = { 0.96, 0.96, 0.96 }, gradBottom = { 0.76, 0.76, 0.76 }, btn = { 0.15, 0.15, 0.15 }, btn2 = { 0.13, 0.13, 0.13 }, bar = { 0.18, 0.18, 0.18 }, switchOn = { 1, 1, 1 },
     S = { gold = "|cffe6e6e6", goldHi = "|cfff7f7f7", grey = "|cffa2a2a2", warm = "|cffb0b0b0", text = "|cffe8e8e8", soft = "|cffc8c8c8" },
   },
@@ -178,14 +180,25 @@ function UI.buttonFont(fs, size)
 end
 -- A hairline pill behind a button (20 px tall): outline (no fill, a faint gold edge) or solid gold for the main
 -- action. Returns the fill and edge textures (tinted later with :SetVertexColor), or nil on a client that can't.
-UI.GLOW, UI.GLOW_EDGE, UI.GLOW_HOT, UI.GLOW_EDGE_HOT = 0.14, 0.55, 0.26, 0.9   -- in the light gold (goldHi), as the logo
+-- 1.9 tuned: a button is a slightly lighter navy with a light gold edge (the logo's gold) and light gold text; a gold
+-- tint over navy read olive. Hover lifts the fill and brightens the edge.
+UI.GLOW_EDGE, UI.GLOW_EDGE_HOT = 0.5, 0.9
+-- A tab (1.9): like a button; the one you're on has a lighter fill, a full light gold edge and white text.
+function UI.tab(b, active)
+  local fill, edge = UI.pill(b, false)
+  if active then
+    if edge then fill:SetVertexColor(UI.rgb("btnOn", 1)) edge:SetVertexColor(UI.rgb("goldHi", 1))
+    elseif fill then fill:SetColorTexture(UI.rgb("btnOn", 1)) end
+  end
+  return fill, edge
+end
 function UI.pill(b, solid)
   local fill, edge = b:CreateTexture(nil, "BACKGROUND"), b:CreateTexture(nil, "BORDER")
   fill:SetAllPoints()
   edge:SetAllPoints()
   -- 1.9: the outline pill is a soft gold glow (a faint gold fill and edge), so every button reads as a button
   if not (UI.roundTexture(fill, 10) and UI.roundTexture(edge, 10, nil, nil, nil, nil, true)) then
-    fill:SetColorTexture(UI.rgb(solid and "goldFill" or "goldHi", solid and 1 or UI.GLOW))
+    fill:SetColorTexture(UI.rgb(solid and "goldFill" or "btnFill", 1))
     edge:Hide()
     return fill, nil
   end
@@ -193,7 +206,7 @@ function UI.pill(b, solid)
     fill:SetVertexColor(UI.rgb("goldFill", 1))
     edge:SetVertexColor(UI.rgb("gold", 1))
   else
-    fill:SetVertexColor(UI.rgb("goldHi", UI.GLOW))
+    fill:SetVertexColor(UI.rgb("btnFill", 1))
     edge:SetVertexColor(UI.rgb("goldHi", UI.GLOW_EDGE))
   end
   return fill, edge
@@ -209,12 +222,12 @@ function UI.goldTabs(f, which)
   for _, d in ipairs(defs) do
     local b = CreateFrame("Button", nil, f)
     b:SetHeight(15)
-    b.fill, b.edge = UI.pill(b, d[1] == which)
+    b.fill, b.edge = UI.tab(b, d[1] == which)
     b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     UI.buttonFont(b.label, 9)
     b.label:SetPoint("CENTER", 0, 0)
     b.label:SetText(d[2])
-    b.label:SetTextColor(UI.rgb(d[1] == which and "onGold" or "goldHi", 1))
+    if d[1] == which then b.label:SetTextColor(1, 1, 1, 1) else b.label:SetTextColor(UI.rgb("goldHi", 1)) end
     UI.fit(b, b.label, 12, 30)
     if prev then b:SetPoint("LEFT", prev, "RIGHT", 3, 0) else b:SetPoint("LEFT", f.title, "RIGHT", 8, 0) end
     if d[1] ~= which then b:SetScript("OnClick", function() UI.goldSwitch(f, d[1]) end) UI.press(b, b.label) end
@@ -262,8 +275,8 @@ function UI.solidButton(b, fs)
   b.pillFill, b.pillEdge = fill, edge
   local function paint(hot)
     if fill then
-      local a = hot and UI.GLOW_HOT or UI.GLOW
-      if edge then fill:SetVertexColor(UI.rgb("goldHi", a)) else fill:SetColorTexture(UI.rgb("goldHi", a)) end
+      local k = hot and "btnHot" or "btnFill"
+      if edge then fill:SetVertexColor(UI.rgb(k, 1)) else fill:SetColorTexture(UI.rgb(k, 1)) end
     end
     if edge then edge:SetVertexColor(UI.rgb("goldHi", hot and UI.GLOW_EDGE_HOT or UI.GLOW_EDGE)) end
     if fs then fs:SetTextColor(UI.rgb("goldHi", 1)) end
@@ -454,12 +467,12 @@ function UI.ahTabs(f, which, anchor)
     local b = CreateFrame("Button", nil, f)
     b:SetHeight(15)
     b.key, b.active = d[1], d[1] == which
-    b.fill, b.edge = UI.pill(b, b.active)
+    b.fill, b.edge = UI.tab(b, b.active)
     b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     UI.buttonFont(b.label, 9)
     b.label:SetPoint("CENTER", 0, 0)
     b.label:SetText(d[2])
-    b.label:SetTextColor(UI.rgb(b.active and "onGold" or "goldHi", 1))
+    if b.active then b.label:SetTextColor(1, 1, 1, 1) else b.label:SetTextColor(UI.rgb("goldHi", 1)) end
     UI.fit(b, b.label, 12, 30)
     b:SetScript("OnClick", function() if MarginAuction and MarginAuction.pickTab then MarginAuction.pickTab(d[1]) end end)
     if not b.active then UI.press(b, b.label) end   -- the same press and click as every Margin button

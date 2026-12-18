@@ -192,7 +192,7 @@ end
 -- ---------------------------------------------------------------- the tiles
 local function buildGold(parent)
   local t = tile(parent, 0, 0, "GOLD PER HOUR")
-  t.big = fontString(t, "GameFontNormalLarge", 20, GREEN)
+  t.big = fontString(t, "GameFontNormalLarge", 20, { 1, 1, 1 })   -- 1.9: white; green is only for profit
   t.big:SetPoint("TOPLEFT", 10, -32)
   t.open = button(t, "Open", function() if G() then G().show() end end)
   t.hist = button(t, "History", function() if G() then G().command("gold", "history") end end)

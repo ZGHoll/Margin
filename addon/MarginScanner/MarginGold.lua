@@ -779,7 +779,7 @@ local function buildWindow()
   end)
   f.more:SetPoint("RIGHT", f.pause, "LEFT", -2, 0)
 
-  f.rate = text(f, "GameFontNormalLarge", 18, MarginUI.rgb("goldHi"))   -- the big number, in the theme's gold
+  f.rate = text(f, "GameFontNormalLarge", 18, 1, 1, 1)   -- the big number: white (1.9: gold is for buttons and titles)
   f.rate:SetPoint("TOPLEFT", 9, -24)
   f.rateLabel = text(f, "GameFontHighlightSmall", nil, MarginUI.rgb("grey"))
   f.rateLabel:SetPoint("BOTTOMLEFT", f.rate, "BOTTOMRIGHT", 5, 2)
@@ -1436,7 +1436,7 @@ local function buildRunsWindow()
   f.saveSpot = function() if MarginUI.savePlace then MarginUI.savePlace(f, "goldRuns") end end
   if MarginUI.goldTabs then MarginUI.goldTabs(f, "runs") end
   f.close = MarginUI.close(f)
-  f.total = text(f, "GameFontNormalLarge", 18, MarginUI.rgb("goldHi"))
+  f.total = text(f, "GameFontNormalLarge", 18, 1, 1, 1)   -- white, like the other big numbers (1.9)
   f.total:SetPoint("TOPLEFT", 10, -30)
   f.sub = text(f, "GameFontHighlightSmall", nil, MarginUI.rgb("grey"))
   f.sub:SetPoint("TOPLEFT", f.total, "BOTTOMLEFT", 0, -2)
