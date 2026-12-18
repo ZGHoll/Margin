@@ -130,6 +130,15 @@ def to_lua(data, extras=True):
     # only when the search first needs it).
     lines.append(f"  names = {lua_string(data.get('names') or '')},")
     # The best dungeons per house: {name, gold/hr, per run, minutes, levels, players, real 1/0, {{drop, copper}, ...}}
+    # This week's leaderboards per dungeon: { fast = {{name, secs}, ...}, gph = {{name, copper/hr}}, gold = {...} }
+    lines.append("  boards = {")
+    for dname, b in sorted((data.get("boards") or {}).items()):
+        parts = []
+        for kind in ("fast", "gph", "gold"):
+            cells = ",".join(f"{{{lua_string(n)},{int(v)}}}" for n, v in (b.get(kind) or [])[:10])
+            parts.append(f"{kind} = {{{cells}}}")
+        lines.append(f"    [{lua_string(dname)}] = {{ " + ", ".join(parts) + " },")
+    lines.append("  },")
     lines.append("  dungeons = {")
     for key, rows in sorted((data.get("dungeons") or {}).items()):
         cells = []

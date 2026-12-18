@@ -27,7 +27,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -975,8 +975,14 @@ def parse_scan_text(text):
             sales.append([int(t), int(rs), mk, item, int(qty), int(each)])
             if len(sales) >= 1000:
                 break
+    # The name a player chose for the dungeon leaderboards (Margin Tools 1.9, ["board"] = "Name" in gold; only there
+    # when they turned "Show me on the leaderboards" on). Checked against the name rules before it's shown.
+    board = None
+    m = re.search(r'\["board"\]\s*=\s*"((?:[^"\\]|\\.){1,40})"', text)
+    if m:
+        board = re.sub(r"[^\w '\-.]", "", m.group(1), flags=re.UNICODE).strip()[:24] or None
     return {"items": items, "skills": skills, "ah_seen": seen, "nodes": nodes, "de": de, "runs": parse_runs(text),
-            "errors": errors, "legs": legs, "usage": usage, "sales": sales}
+            "errors": errors, "legs": legs, "usage": usage, "sales": sales, "board": board}
 
 
 def parse_runs(text):
@@ -999,13 +1005,19 @@ def parse_runs(text):
         if depth == 0 and block is not None:
             body = "\n".join(block)
             run = {}
-            for key in ("secs", "size", "lvl", "money", "loots", "start", "id"):
+            for key in ("secs", "size", "lvl", "money", "loots", "start", "id", "clear", "value"):
                 m = re.search(r'\["' + key + r'"\]\s*=\s*(\d+)', body)
                 if m:
                     run[key] = int(m.group(1))
             m = re.search(r'\["i"\]\s*=\s*"((?:[^"\\]|\\.){1,60})"', body)
             if m:
                 run["i"] = m.group(1)
+            m = re.search(r'\["cls"\]\s*=\s*"([A-Z]{4,12})"', body)   # the class (when the player records it)
+            if m:
+                run["cls"] = m.group(1)
+            m = re.search(r'\["house"\]\s*=\s*"(\d{1,3}:\d{1,6})"', body)   # the market it was priced at
+            if m:
+                run["house"] = m.group(1)
             m = re.search(r'\["w"\]\s*=\s*"((?:[^"\\]|\\.){1,60})"', body)   # the wing (Margin Tools 1.8.1+)
             if m:
                 run["w"] = m.group(1)
@@ -1093,7 +1105,98 @@ REAL_RUNS, REAL_RUN_PLAYERS = 3, 2
 REAL_DUNGEON_MINUTES = {}
 
 
-def build_verified(scans, updated):
+# ----------------------------------------------------------------------------
+# Dungeon leaderboards (1.9, 12/18/2026): fastest clear, gold per hour and gold in one run, this week and all-time
+# ----------------------------------------------------------------------------
+BOARD_SIZE = 10
+BOARD_WEEK_START = (1, 16)   # Tuesday (Monday = 0) 16:00 UTC: 8 AM Pacific in winter, the weekly reset
+BOARD_MIN_SECS = 180         # nothing clears a dungeon in under 3 minutes
+BOARD_FAST_SHARE = 0.4       # a clear under 40% of the dungeon's median full clear (5+ clears known) is left out
+BOARD_GOLD_TIMES = 8         # a run worth over 8x the dungeon's median run (5+ known) is left out
+
+
+def board_week_start(now):
+    """The start (Unix time) of the leaderboard week holding `now`: the last Tuesday 16:00 UTC."""
+    d = datetime.fromtimestamp(now, timezone.utc)
+    start = d.replace(hour=BOARD_WEEK_START[1], minute=0, second=0, microsecond=0)
+    start -= timedelta(days=(d.weekday() - BOARD_WEEK_START[0]) % 7)
+    if start > d:
+        start -= timedelta(days=7)
+    return int(start.timestamp())
+
+
+def build_leaderboards(scans, updated, house_names=None, dungeon_of=None, now=None):
+    """site/leaderboards.json from uploaded runs. Only full clears (the addon marks them: every boss of the wing,
+    "clear" = seconds from going in to the last boss). Each player (upload hash) counts once per board, with their
+    best run. Runs that look impossible (under 3 minutes, under 40% of the dungeon's median clear, or over 8x its
+    median value) are left out. Names only where the player opted in and the name passes the name rules; the rest
+    show as "" ("A Margin player" on the page).
+    {"updated", "week": start, "next": start of the next week, "dungeons": {name: {"week"|"all": {"fast"|"gph"|"gold":
+     [[name, class, group size, market, value, start], ...]}}}}  value: seconds (fast) or copper (gph per hour, gold)."""
+    now = int(now if now is not None else time.time())
+    week = board_week_start(now)
+    names = {}
+    for scan in sorted(scans, key=lambda x: x.get("key", "")):   # each player's newest choice of name
+        who = scan.get("who") or scan.get("key")
+        names[who] = scan.get("board") if scan.get("board") and not name_problem(scan.get("board")) else ""
+    clears, seen = {}, set()
+    for scan in scans:
+        who = scan.get("who") or scan.get("key")
+        for run in scan.get("runs") or []:
+            clear = run.get("clear")
+            if not clear or not run.get("start"):
+                continue
+            key = (who, run.get("start"), run.get("i"))
+            if key in seen:
+                continue
+            seen.add(key)
+            name = dungeon_of(run) if dungeon_of else run["i"]
+            clears.setdefault(name, []).append((who, run))
+
+    def median(values):
+        values = sorted(values)
+        return values[len(values) // 2] if values else None
+
+    out = {}
+    for dname, runs in clears.items():
+        mid_secs = median([r["clear"] for _w, r in runs]) if len(runs) >= 5 else None
+        mid_value = median([r.get("value") or 0 for _w, r in runs]) if len(runs) >= 5 else None
+        ok = []
+        for who, r in runs:
+            if r["clear"] < BOARD_MIN_SECS or (mid_secs and r["clear"] < mid_secs * BOARD_FAST_SHARE):
+                continue
+            if mid_value and (r.get("value") or 0) > mid_value * BOARD_GOLD_TIMES:
+                continue
+            ok.append((who, r))
+        boards = {}
+        for span, pick in (("week", [x for x in ok if x[1]["start"] >= week]), ("all", ok)):
+            b = {}
+            for kind in ("fast", "gph", "gold"):
+                if kind == "fast":
+                    score = lambda r: r["clear"]
+                elif kind == "gph":
+                    score = lambda r: (r.get("value") or 0) * 3600 / max(r["clear"], 60)
+                else:
+                    score = lambda r: r.get("value") or 0
+                best = {}
+                for who, r in pick:
+                    if kind != "fast" and not r.get("value"):
+                        continue
+                    if who not in best or (score(r) < score(best[who]) if kind == "fast" else score(r) > score(best[who])):
+                        best[who] = r
+                rows = sorted(best.items(), key=lambda kv: score(kv[1]), reverse=(kind != "fast"))[:BOARD_SIZE]
+                b[kind] = [[names.get(who, ""), r.get("cls") or "", int(r.get("size") or 1),
+                            (house_names or {}).get(r.get("house") or "", ""), int(round(score(r))), int(r["start"])]
+                           for who, r in rows]
+            boards[span] = b
+        out[dname] = boards
+    save_json(SITE_DIR / "leaderboards.json", {"updated": updated, "week": week, "next": week + 7 * 86400, "dungeons": out})
+    print(f"Leaderboards: {sum(len(r) for r in clears.values())} full clears in {len(clears)} dungeons, "
+          f"{sum(1 for d in out.values() if d['week']['fast'])} with clears this week.")
+    return out
+
+
+def build_verified(scans, updated, house_names=None):
     """site/verified.json: what players' uploads have confirmed for WoW: Forever, for "Verified on Forever" on the site.
     Each player counts once (their newest file for running totals such as disenchants; every distinct run for dungeons).
     {"players", "scans": {"players"}, "spawns": {"spots", "players", "zones"},
@@ -1183,6 +1286,10 @@ def build_verified(scans, updated):
                           "items": {k: {"n": v["n"], "players": len(v["players"]), "mats": v["mats"]} for k, v in de_items.items()}},
            "dungeons": dungeons}
     save_json(SITE_DIR / "verified.json", out)
+    try:
+        build_leaderboards(scans, updated, house_names, dungeon_of)
+    except Exception as err:   # the leaderboards are an extra
+        print(f"WARNING: leaderboards skipped: {err}", file=sys.stderr)
     print(f"Verified on Forever: {len(everyone)} players; {de_total} disenchants by {len(de_players)}; "
           f"{sum(d['runs'] for d in dungeons.values())} dungeon runs in {len(dungeons)} dungeons; {len(spots)} spawn spots.")
     return out
@@ -2348,6 +2455,19 @@ def addon_item_extras(normal, order, house_keys, sales, now=None, classes=None):
     return moves, hist, ids
 
 
+def addon_boards():
+    """This week's leaderboards for the addon's dungeon list: {dungeon: {"fast"|"gph"|"gold": [[name, value], ...]}}
+    (name "" = a player who didn't opt in; value seconds or copper), from site/leaderboards.json written earlier."""
+    lb = load_json(SITE_DIR / "leaderboards.json", {}) or {}
+    out = {}
+    for name, d in (lb.get("dungeons") or {}).items():
+        week = d.get("week") or {}
+        b = {k: [[str(r[0]), int(r[4])] for r in week.get(k) or []] for k in ("fast", "gph", "gold")}
+        if any(b.values()):
+            out[name] = b
+    return out
+
+
 def addon_names(ids):
     """ "id^quality^name|..." for the addon's item search: items with a price, named from the game scans, else the
     price history's names (site/history/names.json, written earlier in the same run)."""
@@ -2519,6 +2639,7 @@ def build_addon_prices(results, ruleset_names, gather, updated):
                                                  "normal": normal, "ids": fingerprints, "vendor": ADDON_VENDOR,
                                                  "crates": crate_fill, "crate_items": crate_items,
                                                  "moves": moves, "hist": hist, "names": addon_names(name_ids),
+                                                 "boards": addon_boards(),
                                                  "dungeons": {k: v.get("dungeons") for k, v in best.items()
                                                               if k in prices and v.get("dungeons")}})
     print(f"Addon price file: {len(ids)} items at {len(houses)} houses; normal prices for "
@@ -4065,7 +4186,8 @@ def main():
     except Exception as err:  # route reordering is an extra
         print(f"WARNING: route legs skipped: {err}", file=sys.stderr)
     try:
-        build_verified(UPLOADED["scans"], data["updated"])
+        build_verified(UPLOADED["scans"], data["updated"],
+                       {f"{data.get('ruleset')}:{h['id']}": _house_label(h).split(" · ", 1)[-1] for h in data.get("houses") or []})
     except Exception as err:  # "Verified on Forever" is an extra
         print(f"WARNING: verified data skipped: {err}", file=sys.stderr)
     try:
