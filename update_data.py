@@ -1209,7 +1209,8 @@ def build_leaderboards(scans, updated, house_names=None, dungeon_of=None, now=No
                 b[kind] = [row for _who, row in rows[:BOARD_SIZE]]
             boards[span] = b
         out[dname] = boards
-    save_json(BOARD_BEST_FILE, best_all)
+    if best_all:
+        save_json(BOARD_BEST_FILE, best_all)
     save_json(SITE_DIR / "leaderboards.json", {"updated": updated, "week": week, "next": week + 7 * 86400, "dungeons": out})
     print(f"Leaderboards: {sum(len(r) for r in clears.values())} full clears in {len(clears)} dungeons, "
           f"{sum(1 for d in out.values() if d['week']['fast'])} with clears this week.")
