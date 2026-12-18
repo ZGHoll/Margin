@@ -1,4 +1,4 @@
-# CurseForge page: Margin Tools (for 1.8.0)
+# CurseForge page: Margin Tools (for 1.8.4, 12/18/2026)
 
 **Summary line** (the short one under the name, max 128 characters):
 
@@ -15,7 +15,7 @@ Type **/margin**, or click the minimap button. Every option is a switch in **Set
 ## Home screen
 Everything in one place: your auction house, gold per hour, farm routes for your zone, dungeon runs, shopping list, profession cooldowns and your auctions. Pick which tiles you see.
 
-- **Today's best** at the top: the most profitable **craft, market flip, dungeon and farm route** at your auction house today. **Start ›** sets off the route.
+- **Today's best** at the top: the most profitable **craft, market flip, dungeon and farm route** at your auction house today. **Start** sets off the route.
 - **Search** (`/margin find`): windows, settings, routes, and items on your characters with their normal price. Typos are fine.
 - **Two themes:** Margin navy and gold, or **Graphite** black and gray (`/margin theme`).
 
@@ -58,7 +58,7 @@ One Margin window beside the auction house, with three tabs: **Sell · Buy · Au
 - **Normal prices on every item tooltip** (bags, loot, chat links) with how solid the price is (**Solid**, **Fair** or **Rough**), and how many you have across your characters.
 
 ## At the mailbox
-A slim bar shows what your sales brought in and what's waiting. **Collect all** takes auction mail only, about as fast as the game's Open All, and stops if your bags are full. Personal mail is left alone.
+A slim bar under your mailbox shows your auction mail: sales and the gold they brought on the left, bought and returned on the right. Open it with the game's **Open All**; your gold is counted either way.
 
 ## The GOLD window
 One window, three tabs:
@@ -74,12 +74,12 @@ One window, three tabs:
 - Routes learn from players' runs and steer round paths that turn out slow.
 
 ## Help map the new zones
-The **Riverglades, Mount Hyjal and Shen'dralas** have no farm routes yet. Margin Tools notes where you gather (`/margin nodes off` stops it). Type `/margin upload` and paste the code at **[margintools.app/upload.html](https://margintools.app/upload.html)**: no file to find. Uploads also keep Margin's vendor prices, recipe skill levels, dungeon numbers and disenchant odds accurate for Forever.
+The **Riverglades, Mount Hyjal and Shen'dralas** have no farm routes yet. Margin Tools notes where you gather (`/margin nodes off` stops it). Type `/margin upload` and paste the code at **[margintools.app/upload.html](https://margintools.app/upload.html)**, or in Chrome or Edge pick your saved file there once and the site syncs it on every visit. Uploads also keep Margin's vendor prices, recipe skill levels, dungeon numbers, disenchant odds and sales counts accurate for Forever (the auction sales you collect go in as item, quantity and price only, no names; **Share with Margin** in Settings turns that off).
 
 ## Lightweight and private
 - No libraries. It does nothing until you loot, gather or hover, and windows update only when something changes. `/margin perf` shows how little it uses.
 - Windows remember where you put them and can be resized from the corner.
-- **Nothing is sent anywhere.** Addons can't use the internet; your data only leaves your computer if you upload it yourself.
+- **Nothing is sent anywhere by the addon.** Addons can't use the internet; your data only leaves your computer if you upload it yourself, and the gold ledger and your character names never do.
 
 ## Commands
 | Command | What it does |
@@ -102,8 +102,8 @@ The **Riverglades, Mount Hyjal and Shen'dralas** have no farm routes yet. Margin
 | `/margin help` | All commands |
 
 ## Prices
-Margin Tools gets a **new price file every day** through CurseForge, so keep it updated in the CurseForge app. The home screen tells you how old your prices are.
+Margin Tools gets a **new price file every day**, so keep it updated in the CurseForge or Wago app. The home screen tells you how old your prices are.
 
 ---
 
-*Free and open source (GPL-3.0). Made by Suln for [Margin](https://margintools.app). Herb and ore spawn points come from the VMaNGOS world database (GPL). Not affiliated with Blizzard Entertainment.*
+*Free and open source (GPL-3.0), no paywall. Made by Suln for [Margin](https://margintools.app). Herb and ore spawn points come from the VMaNGOS world database (GPL). Not affiliated with Blizzard Entertainment.*
