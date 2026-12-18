@@ -38,6 +38,7 @@ check("board name read", scan.get("board") == "Thornwick", scan.get("board"))
 tmp = pathlib.Path(tempfile.mkdtemp())
 u.SITE_DIR = tmp / "site"
 u.SITE_DIR.mkdir(parents=True)
+u.BOARD_BEST_FILE = tmp / "best.json"
 def run(start, clear, value, cls="MAGE", size=5, name="Scholomance", house="1:113", full=True):
     x = {"i": name, "start": start, "secs": clear + 60, "value": value, "cls": cls, "size": size, "house": house}
     if full:
@@ -68,6 +69,18 @@ check("gold in one run: biggest first (player's best)", gold[0][0] == "Thornwick
 gph = sch["week"]["gph"]
 check("gold per hour: value per hour of clear", gph[0][4] == round(900000 * 3600 / 1700) or gph[0][4] == round(600000 * 3600 / 1500), gph[:2])
 check("gold per hour: the player's best rate", gph[0][4] == max(round(900000 * 3600 / 1700), round(600000 * 3600 / 1500)), gph[0])
+# all-time records stay when the run has dropped out of the player's file (or their upload is gone), and a player
+# who turns their name off is blank from then on
+later = [{"key": "scan:9", "who": "c", "board": None, "runs": [run(t - 600, 1900, 100000, "WARRIOR")]},
+         {"key": "scan:8", "who": "a", "board": None, "runs": []}]
+out_later = u.build_leaderboards(later, "x", {"1:113": "Gold Market"}, None, now=t)
+allf = out_later["Scholomance"]["all"]["fast"]
+check("all-time: last week's record is still there", any(x[4] == 1200 for x in allf), allf)
+check("all-time: a player's earlier best beats their newer, slower run", any(x[4] == 1650 for x in allf) and not any(x[4] == 1900 for x in allf), allf)
+check("all-time: a name turned off goes blank", all(x[0] != "Thornwick" for x in allf), allf)
+check("all-time: a player without a new upload keeps the name they chose", any(x[0] == "Velaine" for x in allf), allf)
+u.BOARD_BEST_FILE.unlink()
+
 # a too-fast clear against a known median is left out
 many = [{"key": f"scan:m{i}", "who": f"m{i}", "runs": [run(t - 3600, 1800 + i, 500000)]} for i in range(6)]
 many.append({"key": "scan:z", "who": "z", "board": "Speedy", "runs": [run(t - 3600, 400, 500000)]})       # 22% of the median

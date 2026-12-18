@@ -1113,6 +1113,10 @@ BOARD_WEEK_START = (1, 16)   # Tuesday (Monday = 0) 16:00 UTC: 8 AM Pacific in w
 BOARD_MIN_SECS = 180         # nothing clears a dungeon in under 3 minutes
 BOARD_FAST_SHARE = 0.4       # a clear under 40% of the dungeon's median full clear (5+ clears known) is left out
 BOARD_GOLD_TIMES = 8         # a run worth over 8x the dungeon's median run (5+ known) is left out
+BOARD_BEST_FILE = CACHE_DIR / "leaderboard_best.json"   # all-time: every player's best per board, kept for good. The
+                             # addon keeps a player's last 100 runs and old uploads are pruned, so without this an
+                             # all-time record would vanish once its run dropped out of that player's file.
+BOARD_BEST_KEPT = 50         # per board
 
 
 def board_week_start(now):
@@ -1158,7 +1162,9 @@ def build_leaderboards(scans, updated, house_names=None, dungeon_of=None, now=No
         return values[len(values) // 2] if values else None
 
     out = {}
-    for dname, runs in clears.items():
+    best_all = load_json(BOARD_BEST_FILE, {}) or {}
+    for dname in sorted(set(clears) | set(best_all)):
+        runs = clears.get(dname, [])
         mid_secs = median([r["clear"] for _w, r in runs]) if len(runs) >= 5 else None
         mid_value = median([r.get("value") or 0 for _w, r in runs]) if len(runs) >= 5 else None
         ok = []
@@ -1184,12 +1190,26 @@ def build_leaderboards(scans, updated, house_names=None, dungeon_of=None, now=No
                         continue
                     if who not in best or (score(r) < score(best[who]) if kind == "fast" else score(r) > score(best[who])):
                         best[who] = r
-                rows = sorted(best.items(), key=lambda kv: score(kv[1]), reverse=(kind != "fast"))[:BOARD_SIZE]
-                b[kind] = [[names.get(who, ""), r.get("cls") or "", int(r.get("size") or 1),
-                            (house_names or {}).get(r.get("house") or "", ""), int(round(score(r))), int(r["start"])]
-                           for who, r in rows]
+                rows = [[who, [names.get(who, ""), r.get("cls") or "", int(r.get("size") or 1),
+                               (house_names or {}).get(r.get("house") or "", ""), int(round(score(r))), int(r["start"])]]
+                        for who, r in best.items()]
+                if span == "all":   # with every earlier best (kept by player), each player's better one
+                    kept = (best_all.setdefault(dname, {})).setdefault(kind, {})
+                    for who, row in rows:
+                        old = kept.get(who)
+                        if not old or (row[4] < old[4] if kind == "fast" else row[4] > old[4]):
+                            kept[who] = row
+                    for who, row in kept.items():
+                        if who in names:   # still uploading: the name they choose now (or none)
+                            row[0] = names[who]
+                    top = sorted(kept.items(), key=lambda kv: kv[1][4], reverse=(kind != "fast"))[:BOARD_BEST_KEPT]
+                    best_all[dname][kind] = dict(top)
+                    rows = [[who, row] for who, row in top]
+                rows.sort(key=lambda x: x[1][4], reverse=(kind != "fast"))
+                b[kind] = [row for _who, row in rows[:BOARD_SIZE]]
             boards[span] = b
         out[dname] = boards
+    save_json(BOARD_BEST_FILE, best_all)
     save_json(SITE_DIR / "leaderboards.json", {"updated": updated, "week": week, "next": week + 7 * 86400, "dungeons": out})
     print(f"Leaderboards: {sum(len(r) for r in clears.values())} full clears in {len(clears)} dungeons, "
           f"{sum(1 for d in out.values() if d['week']['fast'])} with clears this week.")
