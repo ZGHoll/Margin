@@ -204,7 +204,8 @@ local function buildGold(parent)
     GameTooltip:Show()
   end)
   t.code:HookScript("OnLeave", function() GameTooltip:Hide() end)
-  row({ t.open, t.hist, t.code }, t)
+  t.ledger = button(t, "Ledger", function() if MarginLedger then MarginLedger.toggle() end end)
+  row({ t.open, t.hist, t.code, t.ledger }, t)
   -- The ledger's one line (line 4): click it for the ledger window.
   t.ledgerHit = CreateFrame("Button", nil, t)
   t.ledgerHit:SetPoint("TOPLEFT", t.lines[4], "TOPLEFT", 0, 2)
@@ -352,18 +353,10 @@ local function buildBest(parent)
     t.cols[i] = c
   end
   -- Start: a gold link on the ROUTE label line (8 Dec), like "Ledger ›" on the Gold tile; the lines below stay clean
-  t.start = CreateFrame("Button", nil, t.cols[4])
-  t.start.label = fontString(t.start, "GameFontHighlightSmall")
-  MarginUI.buttonFont(t.start.label, 10)
-  t.start.label:SetPoint("RIGHT")
-  t.start.label:SetText("Start \226\128\186")
-  t.start.label:SetTextColor(MarginUI.rgb("gold"))
-  t.start:SetSize(50, 14)   -- (fixed: measured before the font loads it could come out too narrow)
+  -- 1.9: a small button like every other (it was a bare gold link)
+  t.start = button(t.cols[4], "Start", function() end)
+  t.start:SetHeight(16)
   t.start:SetPoint("RIGHT", t.cols[4], "TOPRIGHT", -6, -5)   -- level with "ROUTE"
-  t.start:SetScript("OnEnter", function(self) self.label:SetTextColor(MarginUI.rgb("goldHi")) end)
-  t.start:SetScript("OnLeave", function(self) self.label:SetTextColor(MarginUI.rgb("gold")) end)
-  if MarginUI.pad then MarginUI.pad(t.start, 4) end
-  if MarginUI.press then MarginUI.press(t.start, t.start.label) end
   t.start:Hide()
   -- House picker: shown in place of the columns until a house is chosen, or after "Change house".
   t.picks = {}
@@ -544,6 +537,7 @@ local function refreshGold(t)
     setLines(t, { "", "", ledger and "No farming yet: gather, skin or fish." or "No farming yet. Gather, skin or fish and",
       ledger or "the gold per hour starts by itself." })
     t.ledgerHit:SetShown(ledger ~= nil)
+    t.ledger:SetShown(ledger ~= nil)
     return
   end
   setT(t.note, string.format("%s · %s%s", s.zone or "?", G().clock(s.secs), s.live and "" or " · last"))
@@ -551,6 +545,7 @@ local function refreshGold(t)
   local ledger = MarginLedger and MarginLedger.homeLine and MarginLedger.homeLine()
   setLines(t, { "", "", string.format("Earned %s%s", G().coins(s.total, true), s.nodes > 0 and (" · " .. s.nodes .. " nodes") or ""), ledger })
   t.ledgerHit:SetShown(ledger ~= nil)
+  t.ledger:SetShown(ledger ~= nil)
 end
 
 local function startButton(b, item)

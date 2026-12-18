@@ -143,8 +143,9 @@ LG.signed = signed
 function LG.homeLine()
   if not on() then return nil end
   local t = LG.totals(7)
-  if t.chars == 0 then return GREYC .. "This week: nothing yet|r  " .. GOLDC .. "Ledger \226\128\186|r" end
-  return "This week " .. signed(t.total) .. "  " .. GOLDC .. "Ledger \226\128\186|r"
+  -- 1.9: the Ledger button sits with the tile's other buttons (it was a "Ledger ›" link on this line)
+  if t.chars == 0 then return GREYC .. "This week: nothing yet|r" end
+  return "This week " .. signed(t.total)
 end
 
 -- ---------------------------------------------------------------- the window

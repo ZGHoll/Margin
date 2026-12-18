@@ -178,12 +178,14 @@ function UI.buttonFont(fs, size)
 end
 -- A hairline pill behind a button (20 px tall): outline (no fill, a faint gold edge) or solid gold for the main
 -- action. Returns the fill and edge textures (tinted later with :SetVertexColor), or nil on a client that can't.
+UI.GLOW, UI.GLOW_EDGE, UI.GLOW_HOT, UI.GLOW_EDGE_HOT = 0.16, 0.5, 0.3, 0.85
 function UI.pill(b, solid)
   local fill, edge = b:CreateTexture(nil, "BACKGROUND"), b:CreateTexture(nil, "BORDER")
   fill:SetAllPoints()
   edge:SetAllPoints()
+  -- 1.9: the outline pill is a soft gold glow (a faint gold fill and edge), so every button reads as a button
   if not (UI.roundTexture(fill, 10) and UI.roundTexture(edge, 10, nil, nil, nil, nil, true)) then
-    fill:SetColorTexture(UI.rgb(solid and "goldFill" or "navy3", solid and 1 or 0))
+    fill:SetColorTexture(UI.rgb("goldFill", solid and 1 or UI.GLOW))
     edge:Hide()
     return fill, nil
   end
@@ -191,8 +193,8 @@ function UI.pill(b, solid)
     fill:SetVertexColor(UI.rgb("goldFill", 1))
     edge:SetVertexColor(UI.rgb("gold", 1))
   else
-    fill:SetVertexColor(UI.rgb("navy3", 0))
-    edge:SetVertexColor(UI.rgb("gold", 0.45))
+    fill:SetVertexColor(UI.rgb("goldFill", UI.GLOW))
+    edge:SetVertexColor(UI.rgb("gold", UI.GLOW_EDGE))
   end
   return fill, edge
 end
@@ -253,18 +255,26 @@ function UI.goldShow(from, to, l, t)
   return target
 end
 
--- Buttons (1.9, 12/17/2026, "Option C"): a gold text link, no fill, brighter on hover. Calmer than a wall of gold
--- pills; the numbers lead. The button keeps its size, so it's as easy to click. fs: its label.
+-- Buttons (1.9, 12/17/2026): a soft gold glow pill (a faint gold fill and edge) with light gold text, brighter on
+-- hover. Calmer than a wall of solid gold pills, but plainly a button. fs: its label.
 function UI.solidButton(b, fs)
-  if fs then
-    fs:SetTextColor(UI.rgb("gold", 1))
-    if fs.SetShadowOffset then fs:SetShadowOffset(0, 0) end
-    UI.onTheme(function() if not b.marginHot then fs:SetTextColor(UI.rgb("gold", 1)) end end)
-    b:HookScript("OnEnter", function() b.marginHot = true fs:SetTextColor(UI.rgb("goldHi", 1)) end)
-    b:HookScript("OnLeave", function() b.marginHot = nil fs:SetTextColor(UI.rgb("gold", 1)) end)
+  local fill, edge = UI.pill(b, false)
+  b.pillFill, b.pillEdge = fill, edge
+  local function paint(hot)
+    if fill then
+      local a = hot and UI.GLOW_HOT or UI.GLOW
+      if edge then fill:SetVertexColor(UI.rgb("goldFill", a)) else fill:SetColorTexture(UI.rgb("goldFill", a)) end
+    end
+    if edge then edge:SetVertexColor(UI.rgb("gold", hot and UI.GLOW_EDGE_HOT or UI.GLOW_EDGE)) end
+    if fs then fs:SetTextColor(UI.rgb("goldHi", 1)) end
   end
+  if fs and fs.SetShadowOffset then fs:SetShadowOffset(0, 0) end
+  paint(false)
+  UI.onTheme(function() paint(b.marginHot) end)
+  b:HookScript("OnEnter", function() b.marginHot = true paint(true) end)
+  b:HookScript("OnLeave", function() b.marginHot = nil paint(false) end)
   b.linkStyle = true
-  return nil, nil
+  return fill, edge
 end
 UI.linkButton = UI.solidButton
 -- The one solid gold pill (1.9): only for an action that spends or posts gold (Buy, Post, Craft all now), so the

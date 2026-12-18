@@ -1407,7 +1407,7 @@ local runsWin
 local RUN_ROWS, RUN_ROW = 8, 20
 local function buildRunsWindow()
   local f = CreateFrame("Frame", "MarginToolsRuns", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  f:SetSize(270, 120)
+  f:SetSize(270, 120)   -- the same width as Session and This week, so switching tabs doesn't jump
   f:SetPoint("CENTER", 0, 80)
   f:SetFrameStrata("FULLSCREEN_DIALOG")
   f:SetToplevel(true)
@@ -1442,17 +1442,18 @@ local function buildRunsWindow()
     local y = -70 - (i - 1) * RUN_ROW
     local r = {}
     r.bg = f:CreateTexture(nil, "BACKGROUND", nil, 1)
-    r.bg:SetPoint("TOPLEFT", 5, y + 3)
-    r.bg:SetPoint("TOPRIGHT", -5, y + 3)
-    r.bg:SetHeight(RUN_ROW - 2)
-    r.l = text(f, "GameFontHighlightSmall", 11)
-    r.l:SetPoint("TOPLEFT", 10, y)
-    r.l:SetWidth(130)
-    r.l:SetJustifyH("LEFT")
-    r.l:SetWordWrap(false)
+    r.bg:SetPoint("TOPLEFT", 8, y + 4)
+    r.bg:SetPoint("TOPRIGHT", -8, y + 4)
+    r.bg:SetHeight(1)
     r.v = text(f, "GameFontHighlightSmall", 11)
     r.v:SetPoint("TOPRIGHT", -10, y)
     r.v:SetJustifyH("RIGHT")
+    -- the name takes the room the numbers leave (cut short with "..."), so the two never run into each other
+    r.l = text(f, "GameFontHighlightSmall", 11)
+    r.l:SetPoint("TOPLEFT", 10, y)
+    r.l:SetPoint("RIGHT", r.v, "LEFT", -8, 0)
+    r.l:SetJustifyH("LEFT")
+    r.l:SetWordWrap(false)
     f.rows[i] = r
   end
   f.empty = text(f, "GameFontHighlightSmall", nil, MarginUI.rgb("grey"))
@@ -1500,9 +1501,11 @@ function MT.refreshRuns()
     local r = f.rows[shown]
     local isBest = best[runName(x)] == x.secs
     r.l:SetText(runName(x) .. (isBest and (" " .. MarginUI.S.gold .. "best|r") or ""))
-    r.v:SetText(clock(x.secs) .. "  " .. coins(x.value or 0, true) .. MarginUI.S.grey .. "  " ..
-      coins((x.value or 0) * 3600 / math.max(x.secs or 60, 60), true) .. "/hr|r")
-    r.bg:SetColorTexture(MarginUI.rgb("gold", isBest and 0.12 or 0.05))
+    -- 1.9: whole gold once there's a gold or more (the coin icons need the room), so the name keeps its space
+    local function g(c) c = math.floor(c or 0) return coins(c >= 10000 and math.floor(c / 10000 + 0.5) * 10000 or c, true) end
+    r.v:SetText(clock(x.secs) .. "   " .. g(x.value) .. MarginUI.S.grey .. "  \194\183  " ..
+      g((x.value or 0) * 3600 / math.max(x.secs or 60, 60)) .. "/hr|r")
+    r.bg:SetColorTexture(MarginUI.rgb("line", 0.6))   -- 1.9: a hairline between rows, no shaded rows
     r.l:Show() r.v:Show() r.bg:Show()
   end
   for i = shown + 1, RUN_ROWS do local r = f.rows[i] r.l:Hide() r.v:Hide() r.bg:Hide() end
