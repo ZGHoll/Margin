@@ -96,6 +96,9 @@ for wf in ("daily-prices.yml", "release-scanner.yml"):
     step = t[i:t.find("- name:", i + 5)]
     check(f"{wf}: it can't fail the run", "continue-on-error: true" in step and "WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}" in step)
     check(f"{wf}: Discord hears when it fails", "steps.wago.outcome == 'failure'" in t)
+t = (ROOT / ".github" / "workflows" / "daily-prices.yml").read_text()
+check("Wago only: CurseForge is skipped", "SKIP_CURSEFORGE" in t and "SKIP_CURSEFORGE" in (ROOT / "addon" / "release.py").read_text())
+check("Wago only: never counts as the day's release", 'test(\\"dry run|Wago only\\")' in t)
 check("release.py hands the zip on", "write_info(" in (ROOT / "addon" / "release.py").read_text())
 check("no key in wago.json", "token" not in json.loads((ROOT / "addon" / "wago.json").read_text()) and "key" not in json.loads((ROOT / "addon" / "wago.json").read_text()))
 srv.shutdown()
