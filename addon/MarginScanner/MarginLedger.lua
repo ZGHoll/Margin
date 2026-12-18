@@ -250,7 +250,7 @@ function LG.refresh()
       line.l:SetText(s[2])
       line.v:SetText(signed(c))
       line.icon:SetTexture("Interface\\Icons\\" .. (ICON[s[1]] or ICON.other))
-      if c >= 0 then line.bg:SetColorTexture(MarginUI.rgb("gold", 0.10)) else line.bg:SetColorTexture(0.89, 0.29, 0.29, 0.12) end
+      line.bg:SetColorTexture(0, 0, 0, 0)   -- 1.9: no shaded rows (green and red numbers say it)
       line.l:Show() line.v:Show() line.bg:Show() line.icon:Show()
     end
   end

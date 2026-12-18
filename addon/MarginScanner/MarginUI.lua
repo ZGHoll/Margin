@@ -230,7 +230,8 @@ function UI.goldTabs(f, which)
     if d[1] == which then b.label:SetTextColor(1, 1, 1, 1) else b.label:SetTextColor(UI.rgb("goldHi", 1)) end
     UI.fit(b, b.label, 12, 30)
     -- 1.9: the tabs are the title (the word GOLD left too little room for them beside the pause and x)
-    if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("LEFT", f.title, "LEFT", -2, 0) end
+    -- the same spot in all three halves (their titles sat at different heights, so the tabs jumped on each click)
+    if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT", f, "TOPLEFT", 7, -3) end
     if d[1] ~= which then b:SetScript("OnClick", function() UI.goldSwitch(f, d[1]) end) UI.press(b, b.label) end
     f.tabs[d[1]] = b
     prev = b
