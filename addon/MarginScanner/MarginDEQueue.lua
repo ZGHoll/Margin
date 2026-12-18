@@ -751,6 +751,7 @@ for _, e in ipairs({ "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_S
   if ev.RegisterUnitEvent then pcall(ev.RegisterUnitEvent, ev, e, "player") else pcall(ev.RegisterEvent, ev, e) end
 end
 ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
+  if MarginUI.on and not MarginUI.on("de") then return end   -- Settings > Features (1.9)
   if event == "PLAYER_LOGIN" then
     -- built now, out of combat, so a key bound to "Disenchant next item" works from the start
     if gdb() and not win then win = build() end

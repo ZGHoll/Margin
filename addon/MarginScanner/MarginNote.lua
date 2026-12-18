@@ -148,6 +148,7 @@ end
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_LOGIN")
 ev:SetScript("OnEvent", function()
+  if MarginUI.on and not MarginUI.on("note") then return end   -- Settings > Features (1.9)
   local n = store()
   if n and n.open then MN.open() end
 end)

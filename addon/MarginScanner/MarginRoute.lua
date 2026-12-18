@@ -1060,6 +1060,7 @@ end
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_ENTERING_WORLD")
 ev:SetScript("OnEvent", function()
+  if MarginUI.on and not MarginUI.on("gather") then return end   -- Settings > Features (1.9)
   local id = db() and db().route
   if id and not route then
     for _, r in ipairs(MarginRoutes or {}) do

@@ -19,6 +19,8 @@ local LOW = 0.75                     -- warn when your buyout is under 75% of no
 local function G() return MarginGold end
 local function gdb() return G() and G().db and G().db() end
 local function on() local d = gdb() return not (d and d.ahHelp == false) end
+-- the panel, deal tags and quick windows: also off with Auction house in Settings > Features (tooltip prices stay)
+local function panelOn() return on() and (not MarginUI.on or MarginUI.on("ah")) end
 local function coins(c) return G() and G().coins and G().coins(math.floor(c + 0.5), true) or tostring(c) end
 -- Plain "37s 99c" (no coin colours), for text on gold buttons where coloured letters wash out.
 local function plainCoins(c)
@@ -519,7 +521,7 @@ function MA.tabInfo(key)
     local n = buyReady() and #(MarginBuyQueue.queue() or {}) or 0
     return true, n > 0 and ("Buy " .. n) or "Buy"
   end
-  if not on() then return false end   -- the panel is off in Settings: no Auctions tab
+  if not panelOn() then return false end   -- the panel is off in Settings: no Auctions tab
   local MU = MarginUndercut
   local _, under = 0, 0
   if MU and MU.counts then local ok, a, b = pcall(MU.counts) if ok then _, under = a, b end end
@@ -597,7 +599,7 @@ end
 function MA.refresh()
   local s = strip
   if not s then return end
-  if not on() or MA.closedVisit or not (AuctionHouseFrame and AuctionHouseFrame:IsShown()) then s:Hide() return end
+  if not panelOn() or MA.closedVisit or not (AuctionHouseFrame and AuctionHouseFrame:IsShown()) then s:Hide() return end
   -- one window, three tabs: this panel is the Auctions tab
   local tabbed = MA.tabbed()
   if s.tabbedLook ~= tabbed then   -- tabbed: the same title bar as Sell and Buy (no icon, smaller title, house below)
@@ -1112,6 +1114,7 @@ for _, e in ipairs({ "AUCTION_HOUSE_AUCTION_CREATED", "AUCTION_HOUSE_CLOSED", "A
   pcall(bagEv.RegisterEvent, bagEv, e)
 end
 bagEv:SetScript("OnEvent", function(_, event)
+  if MarginUI.on and not MarginUI.on("ah") then return end   -- Settings > Features (1.9)
   bagsDirty = true
   if event == "AUCTION_HOUSE_CLOSED" then bags.skipped, bags.posted, MA.closedVisit = {}, {}, nil picked = nil return end
   if event == "AUCTION_HOUSE_SHOW" then MA.closedVisit = nil picked = nil if MarginUI and MarginUI.used then MarginUI.used("ah") end return end
@@ -1189,7 +1192,7 @@ local function decorateRow(row)
     tags[row] = t
   end
   -- More than 90% under normal is almost always junk or bait, not a deal (the site's flips skip those too).
-  if on() and normal and each and each >= normal * 0.1 and each <= normal * (MA.preview and 1.5 or DEAL) then
+  if panelOn() and normal and each and each >= normal * 0.1 and each <= normal * (MA.preview and 1.5 or DEAL) then
     local pct = math.floor((1 - each / normal) * 100 + 0.5)
     t.tag:SetText(GREENC .. (pct >= 0 and ("-" .. pct) or ("+" .. -pct)) .. "%|r")
     t.tag:Show()
@@ -1304,6 +1307,7 @@ local ev = CreateFrame("Frame")
 ev:RegisterEvent("ADDON_LOADED")
 pcall(ev.RegisterEvent, ev, "AUCTION_HOUSE_SHOW")
 ev:SetScript("OnEvent", function(_, event, name)
+  if MarginUI.on and not MarginUI.on("ah") then return end   -- Settings > Features (1.9)
   if event == "ADDON_LOADED" and name ~= "Blizzard_AuctionHouseUI" then return end
   local ok, err = pcall(hookAuctionUI)
   if not ok then MA.lastError = err if MarginErrors then pcall(MarginErrors.note, err) end end

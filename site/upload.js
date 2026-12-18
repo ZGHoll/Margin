@@ -154,6 +154,7 @@
         show("err", "This doesn't look like MarginScanner.lua. It's in your account's SavedVariables folder (see Full upload below).");
       } else {
         fileText = text; fileName = file.name; fileTime = file.lastModified || 0;
+        if (S.rememberRuns) S.rememberRuns(text);
         $("code").value = "";   // the file is what goes now
         var items = countItems(text);
         $("chosen").textContent = file.name + " (" + Math.round(file.size / 1024) + " KB" + (items ? ", about " + items.toLocaleString() + " items" : "") + ") ready.";

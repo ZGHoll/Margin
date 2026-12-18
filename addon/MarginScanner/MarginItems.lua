@@ -119,6 +119,7 @@ end
 -- Under "Margin: usually": "-47% today" on the left, "was 18g 98s yesterday" on the right. Only for a move worth
 -- noticing for this item (the price file has already applied the item's own swing).
 function IT.moveLine(tooltip, id)
+  if MarginUI.on and not MarginUI.on("moves") then return false end
   local was, now = IT.move(id)
   if not (was and now and tooltip and tooltip.AddDoubleLine) then return false end
   tooltip:AddDoubleLine(WHITE .. IT.pct(was, now) .. " today|r", S("grey") .. "was |r" .. coins(was) .. S("grey") .. " yesterday|r")
@@ -251,14 +252,14 @@ local function build(f, top)
   local open = CreateFrame("Frame", nil, v)
   open:SetPoint("LEFT", PAD, 0)
   open:SetPoint("RIGHT", -PAD, 0)
-  open:SetHeight(150)
+  open:SetHeight(196)
   open.art = open:CreateTexture(nil, "BACKGROUND")
   open.art:SetAllPoints()
   open.shade = open:CreateTexture(nil, "BORDER")
   open.shade:SetAllPoints()
   open.shade:SetColorTexture(MarginUI.rgb("navy", 1))
   open.lines = {}
-  for i = 1, 6 do
+  for i = 1, 11 do
     local l = fs(open, 11)
     l:SetPoint("TOPLEFT", 10, -10 - (i - 1) * 17)
     l:SetWidth(470)
@@ -542,6 +543,62 @@ function IT.art(dungeon)
   return pick or nil
 end
 
+-- ---- this week's leaderboards (Prices.lua "boards", from players' uploaded full clears)
+-- The week starts Tuesday 16:00 UTC (8 AM Pacific in winter), as on margintools.app.
+function IT.weekStart(now)
+  now = now or time()
+  local u = date("!*t", now)
+  local start = now - ((u.wday - 3) % 7) * 86400 - (u.hour * 3600 + u.min * 60 + u.sec) + 16 * 3600
+  if start > now then start = start - 7 * 86400 end
+  return start
+end
+-- Your best full clear of a dungeon this week: { clear secs, gold per hour, gold } (each nil when none)
+function IT.myBest(dungeon)
+  local d = gdb()
+  local from = IT.weekStart()
+  local fast, gph, gold
+  for _, r in ipairs(d and d.runs or {}) do
+    if r.clear and (r.start or 0) >= from and (r.w or r.i) == dungeon then
+      local v = r.value or 0
+      if not fast or r.clear < fast then fast = r.clear end
+      local rate = v * 3600 / math.max(r.clear, 60)
+      if v > 0 and (not gph or rate > gph) then gph = rate end
+      if v > 0 and (not gold or v > gold) then gold = v end
+    end
+  end
+  return fast, gph, gold
+end
+-- Where a value would rank on a board (lower is better for "fast"): a number, or nil past the 10th.
+function IT.rank(list, value, lowerBetter)
+  if not value then return nil end
+  local better = 0
+  for _, e in ipairs(list or {}) do
+    if (lowerBetter and e[2] < value) or (not lowerBetter and e[2] > value) then better = better + 1 end
+  end
+  if better >= 10 then return nil end
+  return better + 1
+end
+function IT.boardLines(dungeon)
+  local b = MarginPrices and MarginPrices.boards and MarginPrices.boards[dungeon]
+  local clock = MarginGold and MarginGold.clock or function(x) return tostring(x) end
+  local mf, mg, mo = IT.myBest(dungeon)
+  local lines = { S("grey") .. "THIS WEEK'S BOARD|r" }
+  local function who(n) return (n and n ~= "") and (WHITE .. n .. "|r") or (S("grey") .. "A Margin player|r") end
+  local function line(label, list, mine, fmt, lower)
+    local top = list and list[1]
+    local t = label .. ": " .. (top and (who(top[1]) .. " " .. WHITE .. fmt(top[2]) .. "|r") or (S("grey") .. "no full clears yet|r"))
+    if mine then
+      local rk = IT.rank(list, mine, lower)
+      t = t .. S("grey") .. " \194\183 yours " .. fmt(mine) .. (rk and (" (#" .. rk .. ")") or " (not in the top 10)") .. "|r"
+    end
+    return t
+  end
+  lines[#lines + 1] = line("Fastest", b and b.fast, mf, function(x) return clock(x) end, true)
+  lines[#lines + 1] = line("Gold per hour", b and b.gph, mg, function(x) return "~" .. coins(x) end)
+  lines[#lines + 1] = line("Gold in one run", b and b.gold, mo, function(x) return coins(x) end)
+  return lines
+end
+
 local function openDungeon(r, rowIndex)
   local v = view
   local o = v.open
@@ -557,6 +614,8 @@ local function openDungeon(r, rowIndex)
   }
   for _, drop in ipairs(r.d[8] or {}) do lines[#lines + 1] = drop[1] .. S("grey") .. " \194\183 |r" .. coins(drop[2]) end
   lines[#lines + 1] = S("grey") .. (r.d[7] == 1 and "Clear time from players' own recorded runs." or "Clear time estimated from the dungeon's mobs until players record runs.") .. "|r"
+  lines[#lines + 1] = ""
+  for _, l in ipairs(IT.boardLines(r.d[1])) do lines[#lines + 1] = l end
   for i, t in ipairs(lines) do if o.lines[i] then o.lines[i]:SetText(t) end end
   if art then
     o.art:SetTexture(art)

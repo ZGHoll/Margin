@@ -540,6 +540,7 @@ for _, e in ipairs({ "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UP
   pcall(buyEv.RegisterEvent, buyEv, e)
 end
 buyEv:SetScript("OnEvent", function(_, event, a1, a2)
+  if MarginUI.on and not MarginUI.on("ah") then return end   -- Settings > Features (1.9)
   if event == "AUCTION_HOUSE_CLOSED" then MS.justBought = nil end
   if event == "COMMODITY_SEARCH_RESULTS_UPDATED" or event == "ITEM_SEARCH_RESULTS_UPDATED" or event == "AUCTION_HOUSE_THROTTLED_SYSTEM_READY" then
     local id = (event == "COMMODITY_SEARCH_RESULTS_UPDATED" and a1) or (type(a1) == "table" and a1.itemID) or nil

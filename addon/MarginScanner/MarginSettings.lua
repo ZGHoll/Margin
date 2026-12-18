@@ -20,7 +20,20 @@ local function onOrFalse(v) if v then return nil end return false end
 -- What the window shows. Kinds: "switch" (get/set a true/false), "chips" (pick one), "multi" (each chip on/off),
 -- "button" (text, run: does something once),
 -- "slider" (min, max, step, unit). get/set receive MarginScannerDB.gold.
+-- Settings > Features (1.9): one switch per part of Margin (MarginUI.FEATURES). Off: gone everywhere at once;
+-- back on: some parts set themselves up at login, so a small window offers Reload now / Later.
+local function featureRows()
+  local rows = {}
+  for _, f in ipairs(MarginUI.FEATURES or {}) do
+    local key = f[1]
+    rows[#rows + 1] = { kind = "switch", label = f[2], hint = f[3], feature = key,
+      get = function() return MarginUI.on(key) end,
+      set = function(_, v) MS.setFeature(key, v) end }
+  end
+  return rows
+end
 MS.GROUPS = {
+  { "FEATURES", featureRows() },
   { "TOOLTIPS", {
     { kind = "switch", label = "Normal price on items", hint = "With Solid, Fair or Rough",
       get = function(d) return d.priceTip ~= false end,
@@ -93,6 +106,14 @@ MS.GROUPS = {
     { kind = "multi", label = "Count", options = { { "mobs", "Mobs" }, { "dungeon", "Dungeons" }, { "quest", "Quests" } },
       get = function(d, k) return d.sources and d.sources[k] and true or false end,
       set = function(d, k, v) d.sources = d.sources or {} d.sources[k] = v end },
+    -- Dungeon leaderboards (1.9): off until you turn it on; then your uploads carry the name below (gold.board),
+    -- checked against Margin's name rules on the site. Off: your runs still count, as "A Margin player".
+    { kind = "switch", label = "Show me on the leaderboards", hint = "Off: your runs still count, as \"A Margin player\"",
+      get = function(d) return d.boardOn == true end,
+      set = function(d, v) d.boardOn = v and true or nil MS.syncBoard(d) end },
+    { kind = "text", label = "Leaderboard name", hint = "Your character's or a nickname; checked by a word filter", max = 24,
+      get = function(d) return d.boardName or "" end,
+      set = function(d, v) d.boardName = (v ~= "" and v) or nil MS.syncBoard(d) end },
     { kind = "switch", label = "Dungeon tracker", hint = "Opens in dungeons: bosses and gold earned",
       get = function(d) return d.runTracker ~= false end,
       set = function(d, v)
@@ -151,14 +172,52 @@ MS.GROUPS = {
   } },
 }
 
+-- What uploads carry for the leaderboards: the name only when "Show me" is on and a name is set.
+function MS.syncBoard(d)
+  local name = d.boardOn and type(d.boardName) == "string" and d.boardName:gsub("^%s+", ""):gsub("%s+$", "") or ""
+  d.board = (name ~= "" and name:sub(1, 24)) or nil
+end
+
+-- A part turned off goes at once: its open windows close and the home window and menus redraw without it.
+function MS.setFeature(key, v)
+  MarginUI.setFeature(key, v)
+  if not v then
+    if key == "gather" and running() then quiet(MarginRoute.stop) end
+    if key == "gather" and MarginSparkle and MarginSparkle.onRoute then quiet(MarginSparkle.onRoute, false) end
+    if key == "dungeons" and MarginRun then quiet(MarginRun.hide) end
+    if key == "note" and MarginNote and MarginNote.window then
+      local w = MarginNote.window()
+      if w and w:IsShown() then quiet(MarginNote.close) end
+    end
+    if key == "ledger" and MarginToolsLedger and MarginToolsLedger:IsShown() then MarginToolsLedger:Hide() end
+    if key == "cds" and MarginToolsCooldowns and MarginToolsCooldowns:IsShown() then MarginToolsCooldowns:Hide() end
+    if key == "de" and MarginToolsDisenchant and MarginToolsDisenchant:IsShown() then quiet(MarginDEQueue.toggle) end
+    if key == "ah" then quiet(MarginAuction and MarginAuction.redraw) end
+    if key == "craft" and MarginProfession and MarginProfession.redraw then
+      for _, w in ipairs({ "modern", "trade", "craft" }) do quiet(MarginProfession.redraw, w) end
+    end
+    local shown = MarginItems and MarginItems.shown and MarginItems.shown()
+    if (key == "dungeons" and shown == "dungeons") or (key == "gather" and shown == "routes") or (key == "moves" and shown == "moves") then
+      quiet(MarginItems.close)
+    end
+  elseif MarginUI.reloadPrompt then
+    for _, f in ipairs(MarginUI.FEATURES or {}) do
+      if f[1] == key then quiet(MarginUI.reloadPrompt, f[2] .. " is on", "Some of it starts after a reload. Reload now, or it starts next time you log in.") end
+    end
+  end
+  if MarginHome and MarginHome.layout then quiet(MarginHome.layout) end
+end
+
 -- ---------------------------------------------------------------- what you do (the welcome picker, 8 Dec)
 -- Which Settings rows and home tiles belong to each choice. Prices on tooltips and cooldown alerts are always on.
 MS.DOING = {
-  gather = { rows = { "Floating route arrow", "Gold sparkle on nodes", "Dungeon tracker" }, tiles = { "gold", "routes", "runs" } },
-  craft = { rows = { "Profit panel in the profession window", "Ready to craft", "Time to finish" }, tiles = { "cds" } },
+  gather = { rows = { "Floating route arrow", "Gold sparkle on nodes", "Dungeon tracker" }, tiles = { "gold", "routes", "runs" },
+    features = { "gather" } },   -- (1.9: the picks in Start here set Features too)
+  craft = { rows = { "Profit panel in the profession window", "Ready to craft", "Time to finish" }, tiles = { "cds" },
+    features = { "craft", "cds" } },
   trade = { rows = { "Margin panel at the auction house", "Quick buy window for shopping lists",
     "Quick post window at the auction house", "Undercut check on the Auctions tab", "Auction mail summary at the mailbox" },
-    tiles = { "shop", "auctions" } },
+    tiles = { "shop", "auctions" }, features = { "ah" } },
 }
 -- Unpicked groups are turned off (and noted in d.doingOff); picked groups only get back what the picker itself
 -- turned off before, so a player's own Settings choices are never undone. Nothing picked = nothing turned off.
@@ -183,6 +242,11 @@ function MS.applyDoing(picks)
         if not want and sp.get(d) then pcall(sp.set, d, false) off[label] = true
         elseif want and off[label] then pcall(sp.set, d, true) off[label] = nil end
       end
+    end
+    for _, fk in ipairs(g.features or {}) do   -- a whole part: off for an unpicked group, back only if this turned it off
+      local k = "feat:" .. fk
+      if not want and MarginUI.on(fk) then MarginUI.setFeature(fk, false) off[k] = true
+      elseif want and off[k] then MarginUI.setFeature(fk, true) off[k] = nil end
     end
     for _, t in ipairs(g.tiles) do
       local k = "tile:" .. t
@@ -311,7 +375,7 @@ end
 -- 1.7.21: one group at a time, behind tabs along the top (the window was one long scroll of ~35 rows). Each row is
 -- its name, its explanation as a small grey line under it, and its control on the right, with a hairline between
 -- rows. Tabs in this order; a group an extension adds goes on the end.
-local TABS = { { "AUCTION HOUSE", "Auction house" }, { "PROFESSIONS", "Professions" }, { "ROUTES AND GATHERING", "Gathering" },
+local TABS = { { "FEATURES", "Features" }, { "AUCTION HOUSE", "Auction house" }, { "PROFESSIONS", "Professions" }, { "ROUTES AND GATHERING", "Gathering" },
   { "GOLD PER HOUR", "Gold" }, { "TOOLTIPS", "Tooltips" }, { "GENERAL", "General" } }
 local function tabName(group)
   for _, t in ipairs(TABS) do if t[1] == group then return t[2] end end
@@ -492,6 +556,29 @@ local function build()
           r.chips[o[1]] = c
         end
         h = (hasHint and 38 or 26) + math.ceil(#spec.options / 2) * 18 + 6
+      elseif spec.kind == "text" then
+        -- a short text box (the leaderboard name): saved on Enter or when you click away
+        local box = CreateFrame("EditBox", nil, pg, BackdropTemplateMixin and "BackdropTemplate" or nil)
+        box:SetSize(130, 20)
+        box:SetPoint("RIGHT", pg, "TOPRIGHT", -PAD, mid)
+        box:SetAutoFocus(false)
+        box:SetFontObject(ChatFontNormal or GameFontHighlight)
+        box:SetTextInsets(6, 6, 0, 0)
+        if box.SetMaxLetters then box:SetMaxLetters(spec.max or 24) end
+        if box.SetBackdrop then
+          box:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+          box:SetBackdropColor(0, 0, 0, 0.35)
+          box:SetBackdropBorderColor(LINE[1], LINE[2], LINE[3], 1)
+        end
+        local function save(self)
+          local d = gdb()
+          if d then spec.set(d, (self:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
+        end
+        box:SetScript("OnEnterPressed", function(self) save(self) self:ClearFocus() end)
+        box:SetScript("OnEditFocusLost", save)
+        box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+        r.ctl = box
+        leftmost = box
       elseif spec.kind == "key" then
         -- the key you press for "Disenchant next item": click, then press any key (Esc cancels)
         r.ctl = makeChip(pg, "Set key")
@@ -639,6 +726,8 @@ function MS.refresh()
       for k, c in pairs(r.chips) do c:Show_(k == cur) end
     elseif s.kind == "multi" then
       for k, c in pairs(r.chips) do c:Show_(s.get(d, k)) end
+    elseif s.kind == "text" then
+      if not (r.ctl.HasFocus and r.ctl:HasFocus()) then r.ctl:SetText(s.get(d) or "") end
     elseif s.kind == "key" and not r.listening then
       local k = MarginDEQueue and MarginDEQueue.key and MarginDEQueue.key(s.which)
       r.ctl.text:SetText(k or "Set key")

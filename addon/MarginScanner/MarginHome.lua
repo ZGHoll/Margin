@@ -403,6 +403,7 @@ end
 -- What moved since yesterday at your market, biggest first: only items that trade often (a Solid or Fair price)
 -- whose move is bigger than their own usual swing (MarginItems). Click one for its price.
 function HOME.movesOn()
+  if not MarginUI.on("moves") then return false end
   local d = gdb()
   return not (d and d.homeMoves == false)
 end
@@ -1055,7 +1056,7 @@ local function fullRefresh()
 end
 local function placeDE(f)
   if not (f and f.de) then return end
-  local can = MarginDEQueue and MarginDEQueue.knowsDE and MarginDEQueue.knowsDE()
+  local can = MarginDEQueue and MarginDEQueue.knowsDE and MarginDEQueue.knowsDE() and MarginUI.on("de")
   if can == (f.de:IsShown() and true or false) and f.deSet then return end
   f.deSet = true
   f.date:ClearAllPoints()
@@ -1083,7 +1084,10 @@ local function dropLedgerTile(d)
   for _ in pairs(pick) do n = n + 1 end
   if n < 6 then pick.cds = true end
 end
+-- Each section belongs to a part of Margin (Settings > Features): a part turned off takes its section with it.
+local TILE_FEATURE = { gold = "gold", routes = "gather", runs = "dungeons", shop = "ah", cds = "cds", auctions = "ah" }
 function HOME.tileOn(kind)
+  if TILE_FEATURE[kind] and not MarginUI.on(TILE_FEATURE[kind]) then return false end
   local d = gdb()
   dropLedgerTile(d)
   local pick = d and type(d.homeTiles) == "table" and d.homeTiles or DEFAULT_TILES
@@ -1175,7 +1179,15 @@ end
 local searchIndex, itemEntries
 local function searchList()
   local out = {}
-  local function add(kind, name, go, sub) out[#out + 1] = { kind = kind, name = name, low = name:lower(), go = go, sub = sub } end
+  -- (a window of a part turned off in Settings > Features isn't offered)
+  local WIN_FEATURE = { ["Gold per hour"] = "gold", ["Gold per hour history"] = "gold", ["Gold ledger"] = "ledger",
+    ["Dungeon runs"] = "dungeons", ["Profession cooldowns"] = "cds", ["Shopping list: paste from margintools.app"] = "ah",
+    ["Disenchant queue"] = "de", ["Farm route for this zone"] = "gather" }
+  local function add(kind, name, go, sub)
+    if kind == "Window" and WIN_FEATURE[name] and not MarginUI.on(WIN_FEATURE[name]) then return end
+    if kind == "Route" and not MarginUI.on("gather") then return end
+    out[#out + 1] = { kind = kind, name = name, low = name:lower(), go = go, sub = sub }
+  end
   local function cmd(c) return function() SlashCmdList.MARGINSCANNER(c) end end
   add("Window", "Gold per hour", function() if G() then G().show() end end)
   add("Window", "Gold per hour history", function() if G() then G().command("gold", "history") end end)

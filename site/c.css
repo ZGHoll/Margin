@@ -88,3 +88,23 @@ td.dng-open.dng-faded > * { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   td.dng-open > *, td.dng-open::before { transition: none; }
 }
+
+/* Dungeon leaderboards (1.9): one dungeon picker, This week / All-time, tabs, medals for the top three */
+.lb-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin: 4px 0 12px; }
+.lb-pick { min-width: 260px; max-width: 100%; padding: 7px 10px; font-size: 14px; background: var(--input, #0a0e19); color: var(--text-strong, #fff); border: 1px solid var(--line, #2a3250); border-radius: 6px; }
+[data-theme="light"] .lb-pick { background: #fff; color: #222; }
+.lb-right { display: flex; align-items: center; gap: 10px; }
+.lb-reset { font-size: 12px; color: var(--muted, #9ba2b8); }
+.seg { display: inline-flex; border: 1px solid rgba(var(--gold-hi-rgb, 243, 220, 154), .5); border-radius: 14px; overflow: hidden; }
+.seg .seg-b { border: 0; border-radius: 0; margin: 0; padding: 4px 12px; background: var(--btn, #18213a); color: var(--gold-hi, #f3dc9a); font-size: 12.5px; cursor: pointer; }
+.seg .seg-b.on { background: var(--btn-on, #26334f); color: var(--text-strong, #fff); }
+.lb-tabs { display: flex; gap: 0; border-bottom: 1px solid var(--line, #2a3250); margin: 0 0 4px; }
+.lb-tabs .lb-tab { border: 0; background: none; padding: 7px 14px; font-size: 13px; color: var(--muted, #9ba2b8); cursor: pointer; border-radius: 0; }
+.lb-tabs .lb-tab.on { color: var(--text-strong, #fff); box-shadow: inset 0 -2px var(--gold-hi, #f3dc9a); }
+.lb-medal { display: inline-block; width: 20px; height: 20px; border-radius: 50%; text-align: center; line-height: 20px; font-size: 11px; font-weight: 800; color: #1a1405; }
+.lb-medal.g1 { background: #f3dc9a; } .lb-medal.g2 { background: #c9ced8; } .lb-medal.g3 { background: #c98d55; }
+.lb-rank { display: inline-block; width: 20px; text-align: center; font-weight: 700; color: var(--gold-hi, #f3dc9a); }
+.lb-anon { color: var(--muted, #9ba2b8); }
+.lb-name { font-weight: 600; }
+.lb-val { font-weight: 700; }
+tr.lb-me > td { background: rgba(var(--gold-hi-rgb, 243, 220, 154), .06); }

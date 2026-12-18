@@ -1,0 +1,87 @@
+-- Settings > Features (1.9): every part of Margin can be turned off entirely, and back on.
+dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
+local UI = MarginUI
+local d = MarginGold.db()
+d.house = "1:113"
+check("everything on by default", UI.on("gather") and UI.on("ah") and UI.on("dungeons"))
+MarginHome.toggle()
+local T = MarginHome.tiles()
+check("routes section shown", T.routes.shown)
+
+-- Gathering off: its section, menu entry, search results and commands go
+MarginSettings.setFeature("gather", false)
+check("saved as off", d.features and d.features.gather == false and not UI.on("gather"))
+check("routes section gone", not T.routes.shown)
+MarginToolsMinimapButton.scripts.OnClick(MarginToolsMinimapButton, "RightButton")
+local labels = {}
+for _, it in ipairs(MarginToolsMinimapMenu.items) do if it.shown then labels[#labels + 1] = it.text.text end end
+check("minimap menu without Routes", not table.concat(labels, ","):find("Routes"), table.concat(labels, ","))
+MarginToolsMinimapMenu:Hide()
+local hits = MarginHome.search("felwood")
+local route = false
+for _, h in ipairs(hits) do if h.kind == "Route" then route = true end end
+check("search offers no routes", not route)
+CHAT = {}
+SlashCmdList.MARGINSCANNER("route")
+check("/margin route says it's off", tostring(CHAT[#CHAT]):find("Gathering is turned off", 1, true), CHAT[#CHAT])
+
+-- Dungeons off: no run starts in a dungeon
+MarginSettings.setFeature("dungeons", false)
+IsInInstance = function() return true, "party" end
+GetInstanceInfo = function() return "Scholomance", "party", 1, "", 5, 0, false, 289 end
+d.run = nil
+MarginGold.checkInstance()
+check("no run recorded with Dungeons off", d.run == nil)
+check("dungeon runs section gone", not T.runs.shown)
+MarginSettings.setFeature("dungeons", true)
+MarginGold.checkInstance()
+check("on again: runs are recorded", d.run ~= nil)
+IsInInstance = function() return false, "none" end
+d.run = nil
+
+-- Price moves off: the section and the tooltip line go
+MarginPrices.moves = { ["1:113"] = "2770:20:40" }
+MarginItems.reset()
+MarginSettings.setFeature("moves", false)
+check("Moving today gone", not T.moves.shown)
+local added = 0
+check("no move line on tooltips", not MarginItems.moveLine({ AddDoubleLine = function() added = added + 1 end }, 2770) and added == 0)
+MarginSettings.setFeature("moves", true)
+check("back on: Moving today", T.moves.shown)
+
+-- Auction house off: the panel stays hidden, tooltip prices stay
+MarginSettings.setFeature("ah", false)
+check("shopping list and auctions sections gone", not T.shop.shown and not T.auctions.shown)
+local tipLines = {}
+local tip = { GetItem = function() return "Copper Ore", "|cffffffff|Hitem:2770::|h[Copper Ore]|h|r" end,
+  AddDoubleLine = function(_, a) tipLines[#tipLines + 1] = a end, AddLine = function(_, a) tipLines[#tipLines + 1] = a end, Show = function() end }
+MarginAuction.tooltipLine(tip, true)
+check("tooltip prices stay with the auction house panel off", tostring(tipLines[1]):find("usually", 1, true), tipLines[1])
+
+-- Turning a part back on offers a reload (some parts set up at login)
+local prompted
+local was = UI.reloadPrompt
+UI.reloadPrompt = function(title) prompted = title end
+MarginSettings.setFeature("ah", true)
+UI.reloadPrompt = was
+check("on again: Reload now / Later", prompted == "Auction house is on", prompted)
+MarginSettings.setFeature("gather", true)
+
+-- Start here's picks set Features: Craft only turns off Gathering and the auction house, and back
+MarginSettings.applyDoing({ craft = true })
+check("Craft only: Gathering and Auction house off", not UI.on("gather") and not UI.on("ah") and UI.on("craft") and UI.on("cds"))
+MarginSettings.applyDoing({ craft = true, gather = true, trade = true })
+check("all picked: they come back", UI.on("gather") and UI.on("ah"))
+-- a part you turned off yourself isn't turned back on by a pick
+MarginSettings.setFeature("note", false)
+MarginSettings.applyDoing({ craft = true, gather = true, trade = true })
+check("your own choice stays", not UI.on("note"))
+
+-- the Features page in Settings
+MarginSettings.open()
+local W = MarginToolsSettings
+check("Features is the first group", W.tabs[1].text.text == "Features")
+local rows = 0
+for _, r in ipairs(W.rows) do if r.spec.feature then rows = rows + 1 end end
+check("a switch for each part", rows == #UI.FEATURES, rows)
+done()

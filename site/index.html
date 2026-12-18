@@ -97,6 +97,7 @@
     <button type="button" class="sec" data-section="raid" aria-pressed="false">Raid consumables</button>
     <button type="button" class="sec dtab" data-dtab="clears" aria-pressed="false">Full clears</button>
     <button type="button" class="sec dtab" data-dtab="solo" aria-pressed="false">Solo farms</button>
+    <button type="button" class="sec dtab" data-dtab="boards" aria-pressed="false">Leaderboards</button>
   </nav>
   </div>
 
@@ -327,6 +328,10 @@
     </div>
     <div id="dungeonsBody"></div>
     <p class="hint"><b>Clear times marked REAL</b> are the median of runs recorded with Margin Tools (once a dungeon has 3 runs by 2 players). The rest are estimates from how much health the dungeon's mobs have, so treat their gold per hour as a guide. Drop chances come from Vanilla data (CMaNGOS classic-db, GPL-3.0) and may differ in Forever. Items listed fewer than 3 times count at half price.</p>
+    </div>
+    <div id="dBoards" hidden>
+    <div id="boardsBody"></div>
+    <p class="hint">Full clears only (every boss of the wing), timed by Margin Tools from going in to the last boss. Each player's best run counts once. Runs that look impossible are left out. Names are opt-in in the addon's Settings and checked against a word filter; everyone else shows as "A Margin player". Your own rows are marked when your synced or uploaded file is on this device. The week starts Tuesday 8 AM Pacific.</p>
     </div>
     <div id="dSolo" hidden>
     <p class="lead intro">Well-known farms one player can run, valued at the auction house chosen above: only the mobs, chests and nodes each farm actually loots. Gold per hour is capped at 5 runs an hour, the instance limit. Click a farm for its drops.</p>

@@ -13,7 +13,7 @@ local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. msg) end
 local function who() return (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "") end
 local function shortName(key) return (key:match("^(.-)%-") or key) end
-function CD.alertsOn() local d = gdb() return not (d and d.cdAlerts == false) end
+function CD.alertsOn() local d = gdb() return not (d and d.cdAlerts == false) and (not MarginUI.on or MarginUI.on("cds")) end
 
 -- Known cooldowns. On Forever every transmute has its own cooldown (12/11/2026: they were counted as one, so
 -- "Transmute" read as on cooldown while another transmute was ready): each is its own row, named by the game.
@@ -386,6 +386,7 @@ local function soon()
   if C_Timer and C_Timer.After then C_Timer.After(1, run) else run() end
 end
 ev:SetScript("OnEvent", function(_, event)
+  if MarginUI.on and not MarginUI.on("cds") then return end   -- Settings > Features (1.9)
   if event == "TRADE_SKILL_SHOW" or event == "TRADE_SKILL_UPDATE" or event == "TRADE_SKILL_LIST_UPDATE" then pcall(CD.scanProfession) end
   if event == "PLAYER_LOGIN" then
     -- a few seconds in, so the toast isn't lost in the login rush

@@ -9,7 +9,7 @@ MarginSparkle = SP
 local GOLDC = "|cffd6b26a"
 local function say(t) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. t) end
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
-local function on() local d = gdb() return not (d and d.sparkle == false) end
+local function on() local d = gdb() return not (d and d.sparkle == false) and (not MarginUI.on or MarginUI.on("gather")) end
 -- Herbs anywhere: an extension (Margin Tools: Cultivate) can ask for herb sparkles with no route running, through
 -- SP.setHerbsAnywhere(key, true|false). Part of the extension contract: keep its name and meaning.
 local anywhere = {}
@@ -201,6 +201,7 @@ for _, e in ipairs({ "PLAYER_SOFT_INTERACT_CHANGED", "NAME_PLATE_UNIT_ADDED", "N
   pcall(ev.RegisterEvent, ev, e)
 end
 ev:SetScript("OnEvent", function(_, event)
+  if MarginUI.on and not MarginUI.on("gather") then return end   -- Settings > Features (1.9)
   if event == "PLAYER_REGEN_ENABLED" then
     if pending then apply(pending) end
     return

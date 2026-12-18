@@ -18,7 +18,7 @@ local SOURCES = {
 
 local function say(t) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. t) end
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
-local function on() local d = gdb() return d and d.ledgerOn ~= false end
+local function on() local d = gdb() return d and d.ledgerOn ~= false and (not MarginUI.on or MarginUI.on("ledger")) end
 local function coins(c) return MarginGold and MarginGold.coins and MarginGold.coins(math.floor(math.abs(c) + 0.5), true) or tostring(c) end
 local function today() return date("%Y-%m-%d", time()) end   -- the same clock as the 7/30-day cutoffs
 local function charKey()
@@ -102,6 +102,7 @@ for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_MONEY", "MERCHANT_SHOW", "MERCHANT_
   pcall(ev.RegisterEvent, ev, e)
 end
 ev:SetScript("OnEvent", function(_, event)
+  if MarginUI.on and not MarginUI.on("ledger") then return end   -- Settings > Features (1.9)
   if event == "PLAYER_LOGIN" then lastMoney = GetMoney and GetMoney() or 0 prune() return end
   if event == "PLAYER_MONEY" then pcall(onMoney) return end
   if event == "MERCHANT_SHOW" then open.merchant = true elseif event == "MERCHANT_CLOSED" then open.merchant = false

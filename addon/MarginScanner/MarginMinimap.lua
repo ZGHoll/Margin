@@ -16,10 +16,10 @@ local function db() return MarginScannerDB and MarginScannerDB.gold end
 local function home() if MarginHome and not (MarginToolsHome and MarginToolsHome:IsShown()) then MarginHome.toggle() end end
 MM.MENU = {
   { "Home", function() if MarginHome then MarginHome.toggle() end end, "click" },
-  { "Gold per hour", function() SlashCmdList.MARGINSCANNER("gold") end },
-  { "Routes", function() home() if MarginItems then MarginItems.showRoutes() end end },
-  { "Shopping list", function() if MarginShop then MarginShop.open() end end },
-  { "Disenchant", function() if MarginDEQueue then MarginDEQueue.toggle() end end },
+  { "Gold per hour", function() SlashCmdList.MARGINSCANNER("gold") end, nil, "gold" },
+  { "Routes", function() home() if MarginItems then MarginItems.showRoutes() end end, nil, "gather" },
+  { "Shopping list", function() if MarginShop then MarginShop.open() end end, nil, "ah" },
+  { "Disenchant", function() if MarginDEQueue then MarginDEQueue.toggle() end end, nil, "de" },
   false,   -- a line
   { "Sync with the site", function() if MarginHome and MarginHome.sync then MarginHome.sync() end end, "reloads" },
   { "Settings", function() if MarginSettings then MarginSettings.toggle() end end },
@@ -68,6 +68,7 @@ local function buildMenu()
       y = y - IH
     else
       local l = f:CreateTexture(nil, "ARTWORK")
+      f.sep = l
       l:SetColorTexture(UI.rgb("line", 1))
       l:SetHeight(1)
       l:SetPoint("TOPLEFT", 9, y - 4)
@@ -85,9 +86,35 @@ local function buildMenu()
   f:Hide()
   return f
 end
+-- Only the entries whose part is on (Settings > Features), stacked with no gaps.
+local function layMenu(f)
+  local y, k = -5, 0
+  for _, m in ipairs(MM.MENU) do
+    if m then
+      k = k + 1
+      local b = f.items[k]
+      local on = not m[4] or MarginUI.on(m[4])
+      b:ClearAllPoints()
+      if on then
+        b:SetPoint("TOPLEFT", 5, y)
+        b:SetPoint("TOPRIGHT", -5, y)
+        b:Show()
+        y = y - IH
+      else
+        b:Hide()
+      end
+    else
+      local l = rawget(f, "sep")
+      if l then l:ClearAllPoints() l:SetPoint("TOPLEFT", 9, y - 4) l:SetPoint("TOPRIGHT", -9, y - 4) end
+      y = y - 9
+    end
+  end
+  f:SetHeight(-y + 5)
+end
 function MM.menu()
   menu = menu or buildMenu()
   if menu:IsShown() then menu:Hide() return menu end
+  layMenu(menu)
   menu:ClearAllPoints()
   if button then menu:SetPoint("TOPRIGHT", button, "BOTTOMLEFT", 6, 6) else menu:SetPoint("CENTER") end
   menu:Show()
@@ -127,7 +154,7 @@ local function build()
   b:SetScript("OnClick", function(_, which)
     if which == "RightButton" then
       if IsShiftKeyDown and IsShiftKeyDown() then
-        if MarginNote then pcall(MarginNote.toggle) end
+        if MarginNote and MarginUI.on("note") then pcall(MarginNote.toggle) end
       else
         MM.menu()
       end

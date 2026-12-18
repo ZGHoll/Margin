@@ -75,6 +75,7 @@ check("an older file (no sync line): nothing to sync", fileSync('MarginScannerDB
     '"1800000000,1,H,7054,1,60000",',
     '},',
     '["ahSeen"] = { ["1:113"] = "1800000000:2589,2592", },',
+    '["board"] = "Thornwick",',
     '["mailWaiting"] = { ["Someone Else"] = 5, },',
     '["house"] = "1:113",',
     '},',
@@ -85,7 +86,7 @@ check("an older file (no sync line): nothing to sync", fileSync('MarginScannerDB
   check("trim: still a Margin file", /^MarginScannerDB = \{\n/.test(t) && t.trim().endsWith("}"), t);
   for (const keep of ['"1|Linen Cloth|', 'Odd {brace} \\"quoted\\" name', '["i:14342"]', '["scanned"] = 1800000000', '["build"] = "1.15.7 (61256)"',
     '["d:10123"]', 'attempt to index nil {x}', '["usage"] = "ah:12,gold:5"', '"1411,52.1,70.2,2447,1800000000"', '["felwood-1,10.0,20.0,30.0,40.0"]',
-    '["i"] = "Ragefire Chasm"', '[2589] = 4', '"1800000000,1,H,7054,1,60000"', '["1:113"] = "1800000000:2589,2592"'])
+    '["i"] = "Ragefire Chasm"', '[2589] = 4', '"1800000000,1,H,7054,1,60000"', '["1:113"] = "1800000000:2589,2592"', '["board"] = "Thornwick"'])
     check("trim keeps " + keep, t.includes(keep), t);
   for (const gone of ["ledger", "Norilline", "Lori Ninne", "altCounts", "mailWaiting", "Someone Else", "welcomed", "debug", "secret", '["sync"]', "MAGE", '["house"]'])
     check("trim leaves out " + gone, !t.includes(gone), t);

@@ -8,7 +8,7 @@ S.open()
 check("window opens", MarginToolsSettings ~= nil and MarginToolsSettings:IsShown())
 
 local function spec(label)
-  for _, g in ipairs(S.GROUPS) do for _, s in ipairs(g[2]) do if s.label == label then return s end end end
+  for _, g in ipairs(S.GROUPS) do for _, s in ipairs(g[2]) do if s.label == label and not s.feature then return s end end end
 end
 local function flip(label) local s = spec(label) s.set(d, not s.get(d)) S.refresh() return s.get(d) end
 
@@ -62,8 +62,8 @@ check("and open again", MarginToolsSettings:IsShown())
 -- 1.7.21: tabs, one group at a time; the tab is remembered; search opens a setting's tab
 local W = MarginToolsSettings
 local function shownPage() for gi, p in ipairs(W.pages) do if p:IsShown() then return S.GROUPS[gi][1] end end end
-check("six tabs, Auction house first", #W.tabs == 6 and W.tabs[1].text.text == "Auction house", W.tabs[1] and W.tabs[1].text.text)
-W.tabs[3].scripts.OnClick(W.tabs[3])
+check("seven groups, Features first, then Auction house", #W.tabs == 7 and W.tabs[1].text.text == "Features" and W.tabs[2].text.text == "Auction house", W.tabs[1] and W.tabs[1].text.text)
+W.tabs[4].scripts.OnClick(W.tabs[4])
 check("a tab opens its group alone", shownPage() == "ROUTES AND GATHERING", shownPage())
 check("the tab is remembered", d.settingsTab == "ROUTES AND GATHERING")
 S.openAt("TOOLTIPS")

@@ -753,7 +753,8 @@
     hunt: ["Recipes to hunt", "Patterns worth buying, and how many crafts pay them back."],
     lvl: [null, "The cheapest recipes to level with, after what they sell back for."] };
   var DUNGEON_TAB = { clears: ["Full clears", "What a full clear of each dungeon is worth at your auction house, per hour."],
-    solo: ["Solo farms", "Farms one player can run, by gold per hour (5 runs an hour at most)."] };
+    solo: ["Solo farms", "Farms one player can run, by gold per hour (5 runs an hour at most)."],
+    boards: ["Dungeon leaderboards", "Full clears recorded with Margin Tools. Each player's best run counts once."] };
   var activeDtab = "clears";
   var SECTION_INFO = {
     gathering: { title: "Gathering prices in WoW: Forever",
@@ -2805,6 +2806,116 @@
     });
   }
 
+  // ---- Dungeon leaderboards (1.9, 12/18/2026): leaderboards.json from players' uploaded full clears.
+  // All dungeons first (each dungeon's record holders, best gold per hour first); pick one for its three boards.
+  var lbPromise = null, lb = { d: "", span: "week", kind: "fast" };
+  function loadBoards() {
+    if (!lbPromise) {
+      lbPromise = freshJson("leaderboards.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    }
+    return lbPromise;
+  }
+  function myRuns() {
+    try { var a = JSON.parse(localStorage.getItem("margin-myruns") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function lbClock(secs) { var m = Math.floor(secs / 60), x = secs % 60; return m + ":" + (x < 10 ? "0" : "") + x; }
+  function lbClass(c) { return c ? c.charAt(0) + c.slice(1).toLowerCase() : "-"; }
+  function lbName(row, mine) {
+    var span = el("span", row[0] || "A Margin player", row[0] ? "lb-name" : "lb-anon");
+    if (mine) { span.textContent = row[0] ? row[0] + " (you)" : "You"; span.className = "lb-name"; }
+    return span;
+  }
+  var LB_KINDS = [["fast", "Fastest clear", "Clear"], ["gph", "Gold per hour", "Gold per hour"], ["gold", "Gold in one run", "Gold"]];
+  function lbValue(kind, v) { return kind === "fast" ? lbClock(v) : (kind === "gph" ? "~" : "") + formatGold(v / 10000) + (kind === "gph" ? "/hr" : ""); }
+  function renderBoards(s) {
+    var box = $("boardsBody");
+    if (!box) return;
+    placeholder(box);
+    Promise.all([loadBoards(), loadDungeons(), loadVerified()]).then(function (got) {
+      var data = got[0], dj = got[1], vd = (got[2] && got[2].dungeons) || {};
+      box.textContent = "";
+      if (!data || !data.dungeons) { box.appendChild(note("The leaderboards fill in after the next hourly update.", "empty")); return; }
+      var order = (dungeonRows(dj, activeRuleset + ":" + s.house, 0, 0, vd) || []).map(function (r) { return r.d; });
+      if (!order.length && dj && dj.dungeons) order = dj.dungeons.slice();
+      var mine = {};
+      myRuns().forEach(function (t) { mine[t] = true; });
+      // the controls: one dungeon picker, This week / All-time, and when the week starts over
+      var bar = el("div", null, "lb-bar");
+      var sel = el("select", null, "lb-pick");
+      sel.setAttribute("aria-label", "Dungeon");
+      var all = el("option", "All dungeons"); all.value = ""; sel.appendChild(all);
+      order.forEach(function (d) { var o = el("option", d.name + "  " + (d.levels || "")); o.value = d.name; sel.appendChild(o); });
+      sel.value = lb.d;
+      sel.addEventListener("change", function () { lb.d = sel.value; renderBoards(s); });
+      bar.appendChild(sel);
+      var right = el("div", null, "lb-right");
+      if (lb.span === "week" && data.next) {
+        var days = Math.max(0, Math.ceil((data.next * 1000 - Date.now()) / 86400000));
+        right.appendChild(el("span", "Resets Tuesday \u00b7 " + (days <= 1 ? "1 day" : days + " days") + " left", "lb-reset"));
+      }
+      var seg = el("div", null, "seg");
+      [["week", "This week"], ["all", "All-time"]].forEach(function (x) {
+        var b = button(x[1], "seg-b" + (lb.span === x[0] ? " on" : ""), function () { lb.span = x[0]; renderBoards(s); });
+        b.setAttribute("aria-pressed", String(lb.span === x[0]));
+        seg.appendChild(b);
+      });
+      right.appendChild(seg);
+      bar.appendChild(right);
+      box.appendChild(bar);
+      if (!lb.d) {   // every dungeon's record holders
+        var t = makeTable([{ label: "Dungeon" }, { label: "Fastest clear" }, { label: "Gold per hour" }, { label: "Gold in one run", hideSm: true }]);
+        order.forEach(function (d) {
+          var b = (data.dungeons[d.name] || {})[lb.span] || {};
+          var name = el("div");
+          name.appendChild(el("div", d.name, "rname"));
+          name.appendChild(el("div", d.levels || "", "rtier"));
+          var cells = [name];
+          var any = false;
+          LB_KINDS.forEach(function (k) {
+            var top = (b[k[0]] || [])[0];
+            var c = el("div");
+            if (top) {
+              any = true;
+              c.appendChild(lbName(top, mine[top[5]]));
+              c.appendChild(el("div", lbValue(k[0], top[4]), "lb-val"));
+            } else c.appendChild(el("span", "-", "lb-anon"));
+            cells.push(c);
+          });
+          if (!any) cells = [name, el("span", lb.span === "week" ? "No full clears yet this week" : "No full clears yet", "lb-anon"), "", ""];
+          var tr = addRow(t, cells);
+          tr.className = "route-row";
+          tr.title = "Open its boards";
+          tr.addEventListener("click", function () { lb.d = d.name; renderBoards(s); });
+        });
+        box.appendChild(t.wrap);
+        return;
+      }
+      // one dungeon: its three boards behind tabs
+      var tabs = el("div", null, "lb-tabs");
+      LB_KINDS.forEach(function (k) {
+        var b = button(k[1], "lb-tab" + (lb.kind === k[0] ? " on" : ""), function () { lb.kind = k[0]; renderBoards(s); });
+        b.setAttribute("aria-pressed", String(lb.kind === k[0]));
+        tabs.appendChild(b);
+      });
+      box.appendChild(tabs);
+      var kind = LB_KINDS.filter(function (k) { return k[0] === lb.kind; })[0];
+      var rows = (((data.dungeons[lb.d] || {})[lb.span] || {})[lb.kind]) || [];
+      if (!rows.length) {
+        box.appendChild(note(lb.span === "week" ? "No full clears of " + lb.d + " yet this week. Run it with Margin Tools to be first." :
+          "No full clears of " + lb.d + " recorded yet.", "empty"));
+        return;
+      }
+      var t2 = makeTable([{ label: "" }, { label: "Player" }, { label: "Class", hideSm: true }, { label: "Group", hideSm: true },
+        { label: "Market", hideSm: true }, { label: kind[2], num: true }, { label: "Date", num: true, hideSm: true }]);
+      rows.forEach(function (r, i) {
+        var rank = el("span", String(i + 1), i < 3 ? "lb-medal g" + (i + 1) : "lb-rank");
+        var tr = addRow(t2, [rank, lbName(r, mine[r[5]]), lbClass(r[1]), r[2], r[3] || "-", el("span", lbValue(lb.kind, r[4]), "lb-val"), mdy(new Date(r[5] * 1000))]);
+        if (mine[r[5]]) tr.classList.add("lb-me");
+      });
+      box.appendChild(t2.wrap);
+    });
+  }
+
   function dropsTable(dj, top) {
     var dt = makeTable([{ label: "Most valuable drops" }, { label: "Per run", num: true }, { label: "Worth", num: true }]);
     top.forEach(function (x) {
@@ -4724,12 +4835,13 @@
     // the header's "?" opens the tab's longer intro, where it has one
     (function () {
       var scope = crafting ? $("tab-" + activeTab) : $("sec-" + activeSection);
-      if (activeSection === "dungeons") scope = $(activeDtab === "solo" ? "dSolo" : "dClears");
+      if (activeSection === "dungeons") scope = $(activeDtab === "solo" ? "dSolo" : activeDtab === "boards" ? "dBoards" : "dClears");
       $("heroQ").hidden = !(scope && scope.querySelector("p.intro"));
     })();
     // Dungeons: Full clears and Solo farms as two tabs
-    $("dClears").hidden = activeDtab === "solo";
+    $("dClears").hidden = activeDtab !== "clears";
     $("dSolo").hidden = activeDtab !== "solo";
+    $("dBoards").hidden = activeDtab !== "boards";
     Array.prototype.forEach.call(document.querySelectorAll(".sec.dtab"), function (b) {
       var on = activeSection === "dungeons" && activeDtab === b.dataset.dtab;
       b.hidden = activeSection !== "dungeons";
@@ -4759,7 +4871,7 @@
       if (activeSection === "routes") renderRoutes(s);
       if (activeSection === "flips") renderFlips(s);
       if (activeSection === "disenchant") renderDisenchant(s);
-      if (activeSection === "dungeons") renderDungeons(s);
+      if (activeSection === "dungeons") { if (activeDtab === "boards") renderBoards(s); else renderDungeons(s); }
       if (activeSection === "crates") renderCrates(s);
       if (activeSection === "prices") renderPrices(s);
       if (activeSection === "plan") renderPlan(s);

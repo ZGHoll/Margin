@@ -387,7 +387,7 @@ local function showAsk()
 end
 
 local function touchSession(src)
-  if snoozed then return nil end
+  if snoozed or not MarginUI.on("gold") then return nil end   -- Settings > Features: Gold per hour off counts nothing
   local s = db.current
   local now = time()
   if s and s.lastAt and now - s.lastAt > IDLE_NEW_SESSION then
@@ -650,7 +650,7 @@ local function onLootOpen()
     db.run.loots = (db.run.loots or 0) + 1
     db.run.size = math.max(db.run.size or 1, GetNumGroupMembers and GetNumGroupMembers() or 1)
   end
-  if src == "gather" and db.nodeLog then MT.recordNode() end
+  if src == "gather" and db.nodeLog and MarginUI.on("gather") then MT.recordNode() end
 end
 
 -- ---------------------------------------------------------------- the window
@@ -1091,7 +1091,18 @@ end
 -- ---------------------------------------------------------------- commands (/margin gold, /margin house)
 local function onOff(word) if word == "on" then return true elseif word == "off" then return false end end
 
+-- Commands of a part turned off in Settings > Features say so instead of opening it (1.9)
+local CMD_FEATURE = { gold = "gold", ledger = "ledger", route = "gather", arrow = "gather", sparkle = "gather", nodes = "gather",
+  runs = "dungeons", tracker = "dungeons", cd = "cds", cooldowns = "cds", de = "de", note = "note", undercut = "ah", mail = "ah",
+  ah = "ah", prof = "craft", craftnext = "craft" }
 function MT.command(cmd, rest)
+  local fk = CMD_FEATURE[cmd]
+  if fk and MarginUI.on and not MarginUI.on(fk) then
+    for _, f in ipairs(MarginUI.FEATURES or {}) do
+      if f[1] == fk then say(f[2] .. " is turned off. Turn it on in Settings > Features.") end
+    end
+    return true
+  end
   if cmd == "mapdump" then
     setup()
     if rest == "clear" then   -- the grids are large: remove them once they've been sent
@@ -1312,6 +1323,7 @@ finishRun = function(reason)
 end
 
 function MT.checkInstance()
+  if not MarginUI.on("dungeons") then return end   -- Settings > Features: Dungeons off records no runs
   local r = db.run
   if inDungeon() then
     local name, _, difficulty, _, maxPlayers, _, _, mapID = GetInstanceInfo()
@@ -1337,6 +1349,7 @@ end
 -- Bosses killed during the current run (names, each once): tells Stratholme Live from Undead, Dire Maul East from
 -- West or North, so each wing gets its own real clear time on the site.
 function MT.noteBoss(name)
+  if not MarginUI.on("dungeons") then return end
   local r = db and db.run
   if not (r and type(name) == "string" and name ~= "") then return end
   if issecretvalue and issecretvalue(name) then return end

@@ -171,6 +171,7 @@ end
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "MAIL_SHOW", "MAIL_INBOX_UPDATE", "MAIL_CLOSED" }) do pcall(ev.RegisterEvent, ev, e) end
 ev:SetScript("OnEvent", function(_, event)
+  if MarginUI.on and not MarginUI.on("ah") then return end   -- Settings > Features (1.9)
   if event == "MAIL_CLOSED" then if bar then bar:Hide() end return end
   if MarginUI then MarginUI.timed("mailbox bar", MM.refresh) else MM.refresh() end
 end)
@@ -263,6 +264,7 @@ for _, e in ipairs({ "CHAT_MSG_SYSTEM", "COMMODITY_PURCHASE_SUCCEEDED", "AUCTION
   pcall(wev.RegisterEvent, wev, e)
 end
 wev:SetScript("OnEvent", function(_, event, msg)
+  if MarginUI.on and not MarginUI.on("ah") then return end   -- Settings > Features (1.9)
   if event == "CHAT_MSG_SYSTEM" then
     if type(msg) ~= "string" or (issecretvalue and issecretvalue(msg)) then return end   -- a hidden (secret) message: leave it
     for _, p in ipairs(patterns()) do
@@ -370,6 +372,7 @@ local sev = CreateFrame("Frame")
 pcall(sev.RegisterEvent, sev, "CHAT_MSG_SYSTEM")
 pcall(sev.RegisterEvent, sev, "MAIL_SHOW")
 sev:SetScript("OnEvent", function(_, event, msg)
+  if MarginUI.on and not MarginUI.on("ah") then return end   -- Settings > Features (1.9)
   if event == "MAIL_SHOW" then MM.clearArrived() return end
   if event ~= "CHAT_MSG_SYSTEM" or type(msg) ~= "string" or (issecretvalue and issecretvalue(msg)) then return end
   if not SOLD_PAT then

@@ -233,6 +233,7 @@ end
 pcall(ev.RegisterEvent, ev, "ADDON_LOADED")
 pcall(ev.RegisterEvent, ev, "PLAYER_LOGIN")
 ev:SetScript("OnEvent", function(_, event, unit, _, spell)
+  if MarginUI.on and not MarginUI.on("craft") then return end   -- Settings > Features (1.9)
   if event == "ADDON_LOADED" or event == "PLAYER_LOGIN" then hookCrafts() return end
   if unit ~= "player" then return end
   if event == "UNIT_SPELLCAST_START" then MC.castStart(spell)

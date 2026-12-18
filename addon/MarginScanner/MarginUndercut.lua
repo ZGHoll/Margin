@@ -209,6 +209,7 @@ for _, e in ipairs({ "OWNED_AUCTIONS_UPDATED", "COMMODITY_SEARCH_RESULTS_UPDATED
   pcall(ev.RegisterEvent, ev, e)
 end
 ev:SetScript("OnEvent", function(_, event, a1)
+  if MarginUI.on and not MarginUI.on("ah") then return end   -- Settings > Features (1.9)
   if event == "AUCTION_HOUSE_CLOSED" then S.queue, S.checking, S.skipped, S.checkedAt = {}, nil, {}, 0 return end   -- a fresh look next visit
   if not MU.on() then return end
   if event == "OWNED_AUCTIONS_UPDATED" then

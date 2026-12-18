@@ -551,6 +551,38 @@ end
 -- mailbox bar stay (they only show where you'd expect them).
 function UI.quiet() local d = gdb() return d and d.quiet == true or false end
 
+-- ---------------------------------------------------------------- Features (1.9, 12/18/2026)
+-- Every part of Margin can be turned off entirely (Settings > Features): its windows, home section, buttons, tooltip
+-- lines, minimap menu entry and search results go, and its event handlers stop doing any work. Saved data stays.
+-- Stored as false in gold.features[key] when off (nil = on).
+UI.FEATURES = {
+  { "ah", "Auction house", "The Margin panel, quick buy and post, undercut check, mail summary" },
+  { "craft", "Crafting", "Profit in the profession window, ready to craft, craft timer" },
+  { "cds", "Cooldowns", "Mooncloth, transmutes and the like, on every character" },
+  { "gather", "Gathering", "Farm routes, the arrow, node sparkle, recording where nodes are" },
+  { "gold", "Gold per hour", "Tracking a farming session's gold" },
+  { "dungeons", "Dungeons", "Run tracker, dungeon runs, best dungeons, leaderboards" },
+  { "de", "Disenchanting", "Disenchant value on tooltips and the disenchant queue" },
+  { "ledger", "Gold ledger", "Each character's gold changes, kept on your PC" },
+  { "moves", "Price moves", "Moving today and the move line on tooltips" },
+  { "note", "Sticky note", "A note window for your own reminders" },
+}
+local featureFns = {}
+function UI.on(key)
+  local d = gdb()
+  local f = d and type(d.features) == "table" and d.features
+  return not (f and f[key] == false)
+end
+function UI.onFeature(fn) featureFns[#featureFns + 1] = fn end   -- a part to hide or bring back when a switch changes
+function UI.setFeature(key, v)
+  local d = gdb()
+  if not d then return end
+  local f = type(d.features) == "table" and d.features or {}
+  if v then f[key] = nil else f[key] = false end
+  d.features = next(f) and f or nil
+  for _, fn in ipairs(featureFns) do pcall(fn, key, v and true or false) end
+end
+
 -- What you use, counted for the week (8 Dec): which windows and features, how many times. Only counts, no names.
 -- It goes in uploads (the upload code's u=, the file's ["usage"]) when "Share with Margin" is on, so Margin can see
 -- what players really use before trimming anything. Kept: this week only (it starts over each week).
@@ -847,7 +879,7 @@ local function itemTooltip(tt)
     local ok, r = pcall(MarginAuction.crateLine, tt, true)
     added = added or (ok and r)
   end
-  if MarginDisenchant and MarginDisenchant.addLines then
+  if MarginDisenchant and MarginDisenchant.addLines and UI.on("de") then
     local _, link = tt:GetItem()
     if link then
       local ok, r = pcall(MarginDisenchant.addLines, tt, link, true)

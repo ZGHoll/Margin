@@ -5,6 +5,21 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Product
 
+- **Every part of Margin can be turned off** (12/18/2026, Zach: "like EllesmereUI"): Settings > Features has one
+  switch per part (Auction house, Crafting, Cooldowns, Gathering, Gold per hour, Dungeons, Disenchanting, Gold ledger,
+  Price moves, Sticky note). Off means gone: windows, home sections, buttons, tooltip lines, minimap menu entries,
+  search results and commands, and its event handlers do no work. Saved data stays; turning one back on offers a
+  reload. Each part's own page keeps its finer switches. Start here's Gather/Craft/Trade picks set these too, and
+  only undo what they turned off themselves.
+- **Dungeon leaderboards, for fun** (12/18/2026): fastest clear, gold per hour and gold in one run, per dungeon,
+  this week (from Tuesday 16:00 UTC, 8 AM Pacific) and all-time. Full clears only, each player's best once, impossible
+  runs left out (under 3 minutes, under 40% of the median clear, over 8x the median value). Runs come from files
+  players could edit, so the boards are never for prizes. Names are opt-in ("Show me on the leaderboards" plus a name,
+  sent as gold.board in uploads) and go through the name rules; everyone else is "A Margin player". Site: Dungeons >
+  Leaderboards opens on All dungeons (each dungeon's record holders), a dungeon picker for its three boards; your own
+  rows are marked from this device's runs (kept in the browser, never sent). Addon: an opened dungeon shows this
+  week's leaders and your rank. Upload codes don't carry runs, so only file uploads and auto sync count.
+
 - **The addon stands on its own** (12/18/2026, after a TikTok comment that it only made sense next to the site): a
   new player never needs margintools.app to use Margin. The home window has Start here (once, until Got it; the
   "What do you do for gold?" question lives in it, and a first login opens the home window instead of a pop-up),

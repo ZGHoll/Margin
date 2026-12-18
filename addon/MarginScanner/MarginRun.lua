@@ -19,7 +19,7 @@ local W = 236
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
 local function run() local d = gdb() return d and d.run end
 local function coins(c) return MarginGold.coins(math.floor((c or 0) + 0.5), true) end
-local function on() local d = gdb() return d and d.runTracker ~= false end
+local function on() local d = gdb() return d and d.runTracker ~= false and (not MarginUI.on or MarginUI.on("dungeons")) end
 local function say(t) DEFAULT_CHAT_FRAME:AddMessage(S.gold .. "Margin Tools|r: " .. t) end
 
 -- Seconds inside so far (time outside between visits doesn't count).
@@ -655,6 +655,7 @@ end
 local zev = CreateFrame("Frame")
 for _, e in ipairs({ "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA" }) do pcall(zev.RegisterEvent, zev, e) end
 zev:SetScript("OnEvent", function()
+  if MarginUI.on and not MarginUI.on("dungeons") then return end   -- Settings > Features (1.9)
   local r = run()
   if r and MR.hasWings(r) and not r.w then pcall(MR.changed) end
 end)
@@ -700,6 +701,7 @@ end
 local uev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED" }) do pcall(uev.RegisterEvent, uev, e) end
 uev:SetScript("OnEvent", function(_, event, unit)
+  if MarginUI.on and not MarginUI.on("dungeons") then return end   -- Settings > Features (1.9)
   local d = gdb()
   if not (d and d.run) then return end
   if event == "PLAYER_TARGET_CHANGED" then unit = "target" elseif event == "UPDATE_MOUSEOVER_UNIT" then unit = "mouseover" end

@@ -167,6 +167,7 @@ DE.fromTooltip = fromTooltip   -- (the one tooltip hook for all of Margin's line
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("MODIFIER_STATE_CHANGED")
 ev:SetScript("OnEvent", function(_, _, key)
+  if MarginUI.on and not MarginUI.on("de") then return end   -- Settings > Features (1.9)
   if not (key == "LSHIFT" or key == "RSHIFT") then return end
   if GameTooltip and GameTooltip:IsShown() and GameTooltip.GetItem and select(2, GameTooltip:GetItem()) then
     if GameTooltip.RefreshData then pcall(GameTooltip.RefreshData, GameTooltip) end

@@ -13,7 +13,7 @@ local PANEL_W, PAD, ROW_H, MAX_ROWS = 290, 12, 16, 8
 
 local function say(t) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. t) end
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
-local function on() local d = gdb() return not (d and d.profHelp == false) end
+local function on() local d = gdb() return not (d and d.profHelp == false) and (not MarginUI.on or MarginUI.on("craft")) end
 local function coins(c) return MarginGold and MarginGold.coins and MarginGold.coins(math.floor(c + 0.5), true) or tostring(c) end
 local function idOf(link) return link and tonumber(link:match("item:(%d+)")) end
 
@@ -688,6 +688,7 @@ for _, e in ipairs({ "ADDON_LOADED", "TRADE_SKILL_SHOW", "CRAFT_SHOW", "TRADE_SK
     "GET_ITEM_INFO_RECEIVED" }) do pcall(ev.RegisterEvent, ev, e) end
 local nameWait = false
 ev:SetScript("OnEvent", function(_, event, name)
+  if MarginUI.on and not MarginUI.on("craft") then return end   -- Settings > Features (1.9)
   if event == "GET_ITEM_INFO_RECEIVED" then   -- an item's name came in: redraw once (many can arrive together)
     if nameWait then return end
     nameWait = true

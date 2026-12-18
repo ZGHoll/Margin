@@ -113,7 +113,7 @@
   // ---- trimFile: only what Margin reads. WoW writes SavedVariables one entry per line, no indent; this walks the
   // Lua table properly anyway (strings, escapes, -- comments), so a brace inside a string can't throw it off.
   var TOP = { items: 1, skills: 1, scanned: 1, build: 1, version: 1, disenchant: 1, errors: 1, usage: 1 };
-  var GOLD = { nodes: 1, legs: 1, runs: 1, sales: 1, ahSeen: 1 };
+  var GOLD = { nodes: 1, legs: 1, runs: 1, sales: 1, ahSeen: 1, board: 1 };   // board: the leaderboard name, only if you opted in (1.9)
   function skipString(t, i) {
     var q = t.charAt(i);
     for (i++; i < t.length; i++) {
@@ -293,6 +293,17 @@
   }
   // Looks at the file. force: a click (Sync, Sync now): asks the browser if needed and sends even within the hour.
   // Resolves to { s, res, chips } for the Upload page.
+  // The start times of your dungeon runs, so the leaderboards can mark your own rows "You" (1.9). Kept in this
+  // browser only; nothing is sent.
+  function rememberRuns(text) {
+    var at = (text || "").indexOf('["runs"] = {');
+    if (at < 0) return;
+    var end = text.indexOf('["sales"]', at);
+    var part = text.slice(at, end > at ? end : at + 400000), starts = [], m, re = /\["start"\]\s*=\s*(\d{9,11})/g;
+    while ((m = re.exec(part)) && starts.length < 500) starts.push(+m[1]);
+    try { localStorage.setItem("margin-myruns", JSON.stringify(starts)); } catch (e) { /* private mode */ }
+  }
+  M.rememberRuns = rememberRuns;
   function check(opts) {
     opts = opts || {};
     if (busy) return Promise.resolve({ s: "busy" });
@@ -330,6 +341,7 @@
       return f.text().then(function (text) {
         if (!/MarginScannerDB\s*=/.test(text)) { setStatus("lost"); return done({ s: "lost" }); }
         var c = fileSync(text);
+        rememberRuns(text);
         if (fresh || opts.force) {
           if (c && rememberHouse(c.house, c.skills, c.myClass)) {
             try { window.dispatchEvent(new CustomEvent("margin:synced", { detail: { house: c.house, skills: c.skills, myClass: c.myClass } })); } catch (e) { /* ignore */ }
