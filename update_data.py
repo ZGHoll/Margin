@@ -2235,6 +2235,9 @@ MOVE_FLOOR = 0.05            # a move is flagged when it's bigger than the item'
 MOVE_SWING_TIMES = 2.5       # ... times this (and at least the floor)
 MOVE_DEFAULT = 0.10          # under 5 days of history to judge the swing by: 10%
 MOVE_MIN_SWINGS = 5
+MOVE_MIN_LISTED = 5          # listed today and yesterday: thinner markets jump around without anything happening
+MOVE_CLASSES = {0, 3, 5, 7}  # consumables, gems, reagents, trade goods: what hotfixes and farming move. Gear, recipes,
+                             # cards and books swing 2-4x a day on a handful of listings (seen 12/18/2026: 300 a house)
 
 
 def move_threshold(prices, today_index):
@@ -2254,10 +2257,11 @@ def move_threshold(prices, today_index):
     return max(MOVE_FLOOR, MOVE_SWING_TIMES * median)
 
 
-def addon_item_extras(normal, order, house_keys, sales, now=None):
+def addon_item_extras(normal, order, house_keys, sales, now=None, classes=None):
     """From the price history (cache/price_history) and sales.json, for the addon:
-    moves: {house: "id:yesterday:today,..."}: items with a normal price (Solid or Fair) whose price since yesterday
-           moved more than their own usual swing (move_threshold), 2+ listed today;
+    moves: {house: "id:yesterday:today,..."}: materials and consumables (MOVE_CLASSES, from the game scan; `classes`
+           item id -> class id) with a Solid normal price, MOVE_MIN_LISTED+ listed today and yesterday, whose price
+           since yesterday moved more than their own usual swing (move_threshold);
     hist:  {house: "id:sold:here:all:cheapest house index:cheapest price:p1/p2/...;..."} for the ADDON_HIST_ITEMS
            busiest items (order: busiest first): sold a day (blank if unknown), listed here and at every market today,
            the cheapest market today (1-based in house_keys) and the last ADDON_HIST_DAYS daily prices (0 = none);
@@ -2289,7 +2293,11 @@ def addon_item_extras(normal, order, house_keys, sales, now=None):
     moves, hist, ids = {}, {}, set()
     for house in house_keys:
         cells = []
-        for item_id in (normal.get(house) or {}):
+        for item_id, norm in (normal.get(house) or {}).items():
+            if str(norm).endswith("f"):
+                continue   # Fair: too little history or too few listed to call a move
+            if classes is not None and classes.get(str(item_id)) not in MOVE_CLASSES:
+                continue
             ser = (series.get(str(item_id)) or {}).get(house)
             if not ser:
                 continue
@@ -2297,8 +2305,8 @@ def addon_item_extras(normal, order, house_keys, sales, now=None):
             t_i = today - start
             if t_i < 1 or t_i >= len(prices):
                 continue
-            now_p, now_n, before = prices[t_i], counts[t_i], prices[t_i - 1]
-            if not (now_p and before) or now_n < 2:
+            now_p, now_n, before, before_n = prices[t_i], counts[t_i], prices[t_i - 1], counts[t_i - 1]
+            if not (now_p and before) or now_n < MOVE_MIN_LISTED or before_n < MOVE_MIN_LISTED:
                 continue
             change = now_p / before - 1
             if change > MOVER_MAX_UP or change < MOVER_MAX_DOWN:
@@ -2445,8 +2453,13 @@ def build_addon_prices(results, ruleset_names, gather, updated):
         normal[house] = {item: (copper if solid else f"{copper}f") for _, item, copper, solid in rows[:6000]}
         order[house] = [item for _, item, _c, _s in rows]   # busiest (most gold changing hands) first
     try:
+        try:
+            game_items, _ = load_game_items()
+        except Exception:
+            game_items = {}
         moves, hist, extra_ids = addon_item_extras(normal, order, [h["key"] for h in houses],
-                                                   load_json(SITE_DIR / "sales.json", None) or {})
+                                                   load_json(SITE_DIR / "sales.json", None) or {},
+                                                   classes={k: v[3] for k, v in game_items.items()})
     except Exception as err:   # extras: the price file goes out without them
         print(f"WARNING: addon moves and item history skipped: {err}", file=sys.stderr)
         moves, hist, extra_ids = {}, {}, set()
