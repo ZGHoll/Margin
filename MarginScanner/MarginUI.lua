@@ -1,0 +1,1043 @@
+-- Margin Tools: shared pieces for a fast, consistent feel (1.5.1).
+--   MarginUI.setText(fs, text)   only touches a font string when its text really changes (no re-measuring)
+--   MarginUI.press(button, label) a pressed look on mouse-down, the same on every Margin button (+ optional click sound)
+--   MarginUI.pad(frame, px)       a bigger click area around small controls, without changing how they look
+--   MarginUI.close(parent)        the one close button every Margin window uses
+--   MarginUI.place(frame, key)    windows remember where you put them
+--   MarginUI.movable(frame, key)  a window beside a game window can be dragged away, and remembers it
+--   MarginUI.fade(frame)          a 0.1 s fade-in when a window opens (Settings > General)
+--   MarginUI.timed(name, fn, ...) runs fn and adds its time to /margin perf
+--   MarginUI.C / MarginUI.S       the colour theme (Margin navy and gold, or Graphite); see "themes" below
+MarginUI = MarginUI or {}
+local UI = MarginUI
+
+-- Section header (1.9, 12/17/2026, "Option C"): where a lighter strip used to sit behind a title, there's now just a
+-- hairline under it (the theme's line colour), so windows read as one clean panel. The strip itself stays as an
+-- invisible anchor of the same size, so everything placed against it keeps its spot. inset: the frame's border.
+function UI.band(parent, height, inset, top, square)
+  inset = inset or 1
+  top = top or inset
+  local t = parent:CreateTexture(nil, "BORDER")
+  t:SetPoint("TOPLEFT", inset, -top)
+  t:SetPoint("TOPRIGHT", -inset, -top)
+  t:SetHeight(height)
+  t:SetColorTexture(UI.rgb("band", 0))
+  local line = parent:CreateTexture(nil, "BORDER")
+  line:SetPoint("BOTTOMLEFT", t, "BOTTOMLEFT", 0, 0)
+  line:SetPoint("BOTTOMRIGHT", t, "BOTTOMRIGHT", 0, 0)
+  line:SetHeight(1)
+  line:SetColorTexture(UI.rgb("line", 0.9))
+  t.line = line
+  UI.onTheme(function() line:SetColorTexture(UI.rgb("line", 0.9)) end)
+  -- the hairline shows and hides with the band (windows hide a band when its section isn't there)
+  local show, hide, shown = t.Show, t.Hide, t.SetShown
+  t.Show = function(self) show(self) line:Show() end
+  t.Hide = function(self) hide(self) line:Hide() end
+  t.SetShown = function(self, v) shown(self, v) line:SetShown(v) end
+  return t
+end
+-- A divider: a 1 px line in the theme's line colour (1.9). horizontal: from (x1, y) to (x2, y); vertical when x2 is nil
+-- and y2 is given. Returns the texture.
+function UI.divider(parent, horizontal)
+  local t = parent:CreateTexture(nil, "BORDER")
+  t:SetColorTexture(UI.rgb("line", 0.9))
+  if horizontal then t:SetHeight(1) else t:SetWidth(1) end
+  UI.onTheme(function() t:SetColorTexture(UI.rgb("line", 0.9)) end)
+  return t
+end
+-- A section's label (1.9): small capitals in Inter, in the theme's muted gold-grey, as on margintools.app.
+function UI.sectionLabel(fs, size)
+  if not fs then return end
+  if MARGIN_TEXT_FONT then fs:SetFont(MARGIN_TEXT_FONT, size or 10, "") end
+  if fs.SetShadowOffset then fs:SetShadowOffset(0, 0) end
+  fs:SetTextColor(UI.rgb("label", 1))
+end
+
+-- A small window's title on a band (1.7.13): 10 px Cinzel in the theme's gold, 7 px down, on a 22 px band. Content
+-- under it starts 27 px down (anchor it 10 px under the title).
+function UI.titleBand(f, title, x, size)
+  local band = UI.band(f, 22, 1, 1)
+  f.marginBand = band
+  -- its x (made before or after the band): centred in the band, like every quick window (8 Dec)
+  local c = rawget(f, "close")
+  if type(c) == "table" and c.SetPoint then c:ClearAllPoints() c:SetPoint("TOPRIGHT", -4, -3) end
+  if MARGIN_TITLE_FONT then title:SetFont(MARGIN_TITLE_FONT, size or 10, "") end
+  title:SetTextColor(UI.rgb("goldHi"))   -- 1.9: the logo's light gold, not the deeper button gold
+  title:ClearAllPoints()
+  -- centred in the band, a pixel low: the heading font's capitals sat high (1.7.21)
+  title:SetPoint("LEFT", band, "LEFT", (x or 10) - 1, -1)
+  return band
+end
+
+-- Bag numbers. Your bags are 0 to 4, plus the reagent bag where the game has one (slot 5 on newer clients, which
+-- then also moves the bank's bags up by one). Every module that walks bags uses these, so none skips a bag.
+local function bagIndex() return Enum and Enum.BagIndex end
+function UI.carriedBags()
+  local BI, t = bagIndex(), {}
+  for b = 0, (NUM_BAG_SLOTS or 4) do t[#t + 1] = b end
+  if BI and BI.ReagentBag then t[#t + 1] = BI.ReagentBag end
+  return t
+end
+function UI.bankBags()
+  local BI = bagIndex()
+  local t = { (BI and BI.Bank) or BANK_CONTAINER or -1 }
+  local first = (BI and BI.BankBag_1) or ((NUM_BAG_SLOTS or 4) + 1 + ((BI and BI.ReagentBag) and 1 or 0))
+  for b = first, first + (NUM_BANKBAGSLOTS or 6) - 1 do t[#t + 1] = b end
+  if BI and BI.Reagentbank then t[#t + 1] = BI.Reagentbank end
+  return t
+end
+
+-- ---------------------------------------------------------------- themes
+-- Every Margin colour comes from here (the gold sparkle on herb and ore nodes stays gold in every theme). The tables in UI.C are shared: other files keep a reference
+-- (local GOLD = MarginUI.C.gold) and the theme is copied into them in place when your settings load, before any
+-- window is built. Colour codes for text (UI.S) are strings, so files that use them register with UI.onTheme.
+-- A theme change takes a /reload. Green and red (profit, loss) and item quality colours never change.
+UI.THEMES = {
+  margin = {
+    name = "Margin",
+    neg = { 1, 0.482, 0.482 },
+    pos = { 0.447, 0.839, 0.561 },
+    gold = { 0.839, 0.698, 0.416 }, goldHi = { 0.953, 0.863, 0.604 }, goldDim = { 0.73, 0.60, 0.36 }, goldFill = { 0.953, 0.863, 0.604 }, goldFillHot = { 1, 0.929, 0.741 },   -- money buttons: the logo's light gold (1.9)
+    navy = { 0.059, 0.075, 0.129 }, navy2 = { 0.06, 0.09, 0.16 }, navy3 = { 0.05, 0.08, 0.14 },
+    line = { 0.165, 0.196, 0.314 }, grey = { 0.608, 0.635, 0.722 }, onGold = { 0.102, 0.078, 0.02 },
+    band = { 0.09, 0.13, 0.22 },   -- behind section headers (before 1.9)
+    label = { 0.549, 0.588, 0.678 },  -- section labels (1.9): the same cool grey as notes, one grey family
+    btnFill = { 0.094, 0.129, 0.227 }, btnHot = { 0.125, 0.169, 0.278 }, btnOn = { 0.149, 0.2, 0.31 },   -- buttons (1.9)
+    gradTop = { 0.95, 0.83, 0.52 }, gradBottom = { 0.78, 0.60, 0.28 }, btn = { 0.10, 0.14, 0.22 }, btn2 = { 0.08, 0.11, 0.18 }, bar = { 0.11, 0.15, 0.25 }, switchOn = { 0.84, 0.70, 0.42 },
+    S = { gold = "|cffd6b26a", goldHi = "|cfff3dc9a", grey = "|cff9ba2b8", warm = "|cffaaa48f", text = "|cffebe8df", soft = "|cffc7c7cf" },
+  },
+  graphite = {
+    name = "Graphite",
+    neg = { 1, 0.482, 0.482 },
+    pos = { 0.447, 0.839, 0.561 },
+    gold = { 0.831, 0.831, 0.831 }, goldHi = { 0.941, 0.941, 0.941 }, goldDim = { 0.74, 0.74, 0.74 }, goldFill = { 0.878, 0.878, 0.878 }, goldFillHot = { 1, 1, 1 },
+    navy = { 0.086, 0.086, 0.086 }, navy2 = { 0.09, 0.09, 0.09 }, navy3 = { 0.07, 0.07, 0.07 },
+    line = { 0.22, 0.22, 0.22 }, grey = { 0.635, 0.635, 0.635 }, onGold = { 0.067, 0.067, 0.067 },
+    band = { 0.155, 0.155, 0.155 },
+    label = { 0.604, 0.604, 0.604 },
+    btnFill = { 0.149, 0.149, 0.149 }, btnHot = { 0.2, 0.2, 0.2 }, btnOn = { 0.251, 0.251, 0.251 },
+    gradTop = { 0.96, 0.96, 0.96 }, gradBottom = { 0.76, 0.76, 0.76 }, btn = { 0.15, 0.15, 0.15 }, btn2 = { 0.13, 0.13, 0.13 }, bar = { 0.18, 0.18, 0.18 }, switchOn = { 1, 1, 1 },
+    S = { gold = "|cffd4d4d4", goldHi = "|cfff0f0f0", grey = "|cffa2a2a2", warm = "|cffb0b0b0", text = "|cffe8e8e8", soft = "|cffc8c8c8" },
+  },
+}
+UI.THEME_ORDER = { "margin", "graphite" }
+UI.C, UI.S = {}, {}
+local themeName, themeFns = "margin", {}
+local function copyTheme(name)
+  local t = UI.THEMES[name] or UI.THEMES.margin
+  for k, v in pairs(t) do
+    if type(v) == "table" and k ~= "S" then
+      UI.C[k] = UI.C[k] or {}
+      UI.C[k][1], UI.C[k][2], UI.C[k][3] = v[1], v[2], v[3]
+    end
+  end
+  for k, v in pairs(t.S) do UI.S[k] = v end
+end
+copyTheme("margin")
+-- r, g, b (and a, when given) of a theme colour, for SetBackdropColor(MarginUI.rgb("navy", 0.97)) and the like.
+function UI.rgb(key, a)
+  local c = UI.C[key] or UI.C.gold
+  return c[1], c[2], c[3], a
+end
+-- fn(S) runs now and again whenever the theme is applied: for files that keep colour codes in locals.
+function UI.onTheme(fn)
+  themeFns[#themeFns + 1] = fn
+  pcall(fn, UI.S)
+end
+function UI.applyTheme(name)
+  themeName = UI.THEMES[name] and name or "margin"
+  copyTheme(themeName)
+  for _, fn in ipairs(themeFns) do pcall(fn, UI.S) end
+end
+function UI.themeName() return themeName end
+-- The theme saved in your settings, applied as soon as they load (before Margin builds any window).
+local themeEv = CreateFrame("Frame")
+themeEv:RegisterEvent("ADDON_LOADED")
+themeEv:SetScript("OnEvent", function(self, _, addon)
+  if addon ~= "MarginScanner" then return end
+  self:UnregisterEvent("ADDON_LOADED")
+  local g = type(MarginScannerDB) == "table" and type(MarginScannerDB.gold) == "table" and MarginScannerDB.gold
+  if g and g.theme and g.theme ~= "margin" then UI.applyTheme(g.theme) end
+end)
+local GOLD = UI.C.gold
+
+local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
+
+-- ---------------------------------------------------------------- text only when it changes
+-- (compares with what the font string shows now, so it stays right even when other code sets the text directly)
+function UI.setText(fs, text)
+  if not fs then return end
+  text = text or ""
+  if (fs:GetText() or "") == text then return end   -- (an empty one reads back nil: don't set "" again every time)
+  fs:SetText(text)
+end
+
+-- ---------------------------------------------------------------- fonts (1.7.21)
+-- Buttons, chips and title-bar links in the heading font (Cinzel: its small letters are small capitals); menus and
+-- longer labels in Inter. Item rows, numbers and chat keep the game's font. No text shadow on either.
+-- 1.7.21: buttons, chips and tabs in Inter (a size up from the number given, which was for the heading font), on
+-- hairline pills (MarginUI.pill). Titles and section headings stay in the heading font.
+function UI.buttonFont(fs, size)
+  if not (fs and MARGIN_TEXT_FONT) then return end
+  fs:SetFont(MARGIN_TEXT_FONT, (size or 10) + 1, "")
+  if fs.SetShadowOffset then fs:SetShadowOffset(0, 0) end
+end
+-- A hairline pill behind a button (20 px tall): outline (no fill, a faint gold edge) or solid gold for the main
+-- action. Returns the fill and edge textures (tinted later with :SetVertexColor), or nil on a client that can't.
+-- 1.9 tuned: a button is a slightly lighter navy with a light gold edge (the logo's gold) and light gold text; a gold
+-- tint over navy read olive. Hover lifts the fill and brightens the edge.
+UI.GLOW_EDGE, UI.GLOW_EDGE_HOT = 0.5, 0.9
+-- A tab (1.9): like a button; the one you're on has a lighter fill, a full light gold edge and white text.
+function UI.tab(b, active)
+  local fill, edge = UI.pill(b, false)
+  if active then
+    if edge then fill:SetVertexColor(UI.rgb("btnOn", 1)) edge:SetVertexColor(UI.rgb("goldHi", 1))
+    elseif fill then fill:SetColorTexture(UI.rgb("btnOn", 1)) end
+  end
+  return fill, edge
+end
+function UI.pill(b, solid)
+  local fill, edge = b:CreateTexture(nil, "BACKGROUND"), b:CreateTexture(nil, "BORDER")
+  fill:SetAllPoints()
+  edge:SetAllPoints()
+  -- 1.9: the outline pill is a soft gold glow (a faint gold fill and edge), so every button reads as a button
+  if not (UI.roundTexture(fill, 10) and UI.roundTexture(edge, 10, nil, nil, nil, nil, true)) then
+    fill:SetColorTexture(UI.rgb(solid and "goldFill" or "btnFill", 1))
+    edge:Hide()
+    return fill, nil
+  end
+  if solid then
+    fill:SetVertexColor(UI.rgb("goldFill", 1))
+    edge:SetVertexColor(UI.rgb("goldHi", 1))
+  else
+    fill:SetVertexColor(UI.rgb("btnFill", 1))
+    edge:SetVertexColor(UI.rgb("goldHi", UI.GLOW_EDGE))
+  end
+  return fill, edge
+end
+-- The GOLD window's two tabs (8 Dec streamline): Gold per hour (Session) and the ledger (This week) are one window
+-- that swaps what it shows. Each half keeps its own frame; switching puts the other half in exactly the same spot,
+-- so it reads as one window. which: "session" or "week".
+UI.goldTabsFrames = {}
+function UI.goldTabs(f, which)
+  local defs = { { "session", "Session" }, { "week", "This week" }, { "runs", "Runs" } }
+  f.tabs = {}
+  local prev
+  for _, d in ipairs(defs) do
+    local b = CreateFrame("Button", nil, f)
+    b:SetHeight(17)
+    b.fill, b.edge = UI.tab(b, d[1] == which)
+    b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    UI.buttonFont(b.label, 9)
+    b.label:SetPoint("CENTER", 0, 0)
+    b.label:SetText(d[2])
+    if d[1] == which then b.label:SetTextColor(1, 1, 1, 1) else b.label:SetTextColor(UI.rgb("goldHi", 1)) end
+    UI.fit(b, b.label, 12, 30)
+    -- 1.9: the tabs are the title (the word GOLD left too little room for them beside the pause and x)
+    -- the same spot in all three halves (their titles sat at different heights, so the tabs jumped on each click)
+    if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT", f, "TOPLEFT", 7, -3) end
+    if d[1] ~= which then b:SetScript("OnClick", function() UI.goldSwitch(f, d[1]) end) UI.press(b, b.label) end
+    f.tabs[d[1]] = b
+    prev = b
+  end
+  if f.title then f.title:SetText("") end
+  UI.goldTabsFrames[which] = f
+end
+-- Shows the other half where this one is, and hides this one.
+function UI.goldSwitch(from, to)
+  local l, t = from:GetLeft(), from:GetTop()
+  UI.instant = true   -- the other half shows at once (no fade-in), as one window
+  local ok, shown = pcall(UI.goldShow, from, to, l, t)
+  UI.instant = nil
+  if ok and shown and shown ~= from then from:Hide() end
+end
+function UI.goldShow(from, to, l, t)
+  local target
+  if to == "week" then
+    if not (MarginLedger and MarginLedger.show) then return end
+    if MarginLedger.on and not MarginLedger.on() then return end
+    MarginLedger.show()
+    target = UI.goldTabsFrames.week
+  elseif to == "runs" then
+    if not (MarginGold and MarginGold.showRuns) then return end
+    MarginGold.showRuns()
+    target = UI.goldTabsFrames.runs
+  else
+    if not (MarginGold and MarginGold.show) then return end
+    MarginGold.show()
+    target = UI.goldTabsFrames.session
+  end
+  if target and l and t then
+    target:ClearAllPoints()
+    target:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l, t)
+    if target.saveSpot then target.saveSpot() end
+  end
+  return target
+end
+
+-- Buttons (1.9, 12/17/2026): a soft gold glow pill (a faint gold fill and edge) with light gold text, brighter on
+-- hover. Calmer than a wall of solid gold pills, but plainly a button. fs: its label.
+function UI.solidButton(b, fs)
+  local fill, edge = UI.pill(b, false)
+  b.pillFill, b.pillEdge = fill, edge
+  local function paint(hot)
+    if fill then
+      local k = hot and "btnHot" or "btnFill"
+      if edge then fill:SetVertexColor(UI.rgb(k, 1)) else fill:SetColorTexture(UI.rgb(k, 1)) end
+    end
+    if edge then edge:SetVertexColor(UI.rgb("goldHi", hot and UI.GLOW_EDGE_HOT or UI.GLOW_EDGE)) end
+    if fs then fs:SetTextColor(UI.rgb("goldHi", 1)) end
+  end
+  if fs and fs.SetShadowOffset then fs:SetShadowOffset(0, 0) end
+  paint(false)
+  UI.onTheme(function() paint(b.marginHot) end)
+  b:HookScript("OnEnter", function() b.marginHot = true paint(true) end)
+  b:HookScript("OnLeave", function() b.marginHot = nil paint(false) end)
+  b.linkStyle = true
+  return fill, edge
+end
+UI.linkButton = UI.solidButton
+-- The one solid pill (1.9): only for an action that spends or posts gold (Buy, Post, Confirm, Craft all now), so the
+-- money click is the obvious one in its window. The logo's light gold with dark text, brighter on hover.
+function UI.primaryButton(b, fs)
+  local fill, edge = UI.pill(b, true)
+  b.pillFill, b.pillEdge = fill, edge
+  if fs then fs:SetTextColor(UI.rgb("onGold", 1)) fs:SetShadowOffset(0, 0) end
+  local function paint(hot)
+    if fill and fill.SetVertexColor then fill:SetVertexColor(UI.rgb(hot and "goldFillHot" or "goldFill", 1)) end
+  end
+  UI.onTheme(function() paint(b.marginHot) if fs then fs:SetTextColor(UI.rgb("onGold", 1)) end end)
+  b:HookScript("OnEnter", function() b.marginHot = true paint(true) end)
+  b:HookScript("OnLeave", function() b.marginHot = nil paint(false) end)
+  return fill, edge
+end
+
+-- A button sized to its label: the heading font is a file the game loads on first use, so a label measured right
+-- after it's set can come back too narrow (the text then spills over the button's edges). Fitted buttons measure
+-- again when shown and a moment after login, once the font is in.
+local fitted = setmetatable({}, { __mode = "k" })
+local function refit(b)
+  local f = fitted[b]
+  if not f then return end
+  local w = math.max(f.min or 0, math.ceil((f.fs:GetStringWidth() or 0) + f.pad))
+  if math.abs((b:GetWidth() or 0) - w) > 0.5 then b:SetWidth(w) end
+end
+UI.refit = refit
+function UI.fit(b, fs, pad, minW)
+  if not (b and fs) then return end
+  local first = not fitted[b]
+  fitted[b] = { fs = fs, pad = pad or 16, min = minW }
+  refit(b)
+  if first and b.HookScript then b:HookScript("OnShow", refit) end
+end
+local afterRefit = {}
+function UI.afterRefit(fn) afterRefit[#afterRefit + 1] = fn end   -- layouts that depend on button widths
+function UI.refitAll()
+  for b in pairs(fitted) do pcall(refit, b) end
+  for _, fn in ipairs(afterRefit) do pcall(fn) end
+end
+do
+  -- load both fonts at once (a hidden line in each), then measure every fitted button again after login
+  local warm = CreateFrame("Frame")
+  warm:Hide()
+  warm:RegisterEvent("PLAYER_LOGIN")
+  warm:SetScript("OnEvent", function()
+    for _, path in ipairs({ MARGIN_TITLE_FONT, MARGIN_TEXT_FONT }) do
+      if path then
+        local t = warm:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        pcall(t.SetFont, t, path, 10, "")
+        t:SetText("Margin Tools 0123456789")
+      end
+    end
+    if C_Timer and C_Timer.After then
+      C_Timer.After(0.5, UI.refitAll)
+      C_Timer.After(2, UI.refitAll)
+    end
+  end)
+end
+function UI.menuFont(fs, size)
+  if not (fs and MARGIN_TEXT_FONT) then return end
+  fs:SetFont(MARGIN_TEXT_FONT, size or 11, "")
+  if fs.SetShadowOffset then fs:SetShadowOffset(0, 0) end
+end
+
+-- ---------------------------------------------------------------- resizing
+-- Start resizing f from `point` and make sure it stops: the grip's mouse-up doesn't come when the button is let
+-- go off the grip, and a frame left resizing follows the mouse forever (redrawing every frame: stutter). So a
+-- short watcher stops it the moment the mouse button is up, then calls done().
+function UI.startSizing(f, point, done)
+  f:StartSizing(point)
+  f.sizing = true
+  local w = rawget(f, "sizeWatch") or CreateFrame("Frame", nil, f)
+  f.sizeWatch = w
+  local function stop()
+    w:SetScript("OnUpdate", nil)
+    if not f.sizing then return end
+    f:StopMovingOrSizing()
+    f.sizing = nil
+    if done then pcall(done) end
+  end
+  f.stopSizing = stop
+  w:SetScript("OnUpdate", function()
+    if not (IsMouseButtonDown and IsMouseButtonDown("LeftButton")) then stop() end
+  end)
+  if not rawget(f, "sizeHideHooked") and f.HookScript then
+    f.sizeHideHooked = true
+    f:HookScript("OnHide", function(self) if self.stopSizing then self.stopSizing() end end)
+  end
+end
+
+-- ---------------------------------------------------------------- pressed look and click sound
+local SOUND = (SOUNDKIT and SOUNDKIT.U_CHAT_SCROLL_BUTTON) or 1115
+function UI.click()
+  local d = gdb()
+  if d and d.clickSound and PlaySound then pcall(PlaySound, SOUND, "SFX") end
+end
+
+local pressedBy = setmetatable({}, { __mode = "k" })
+-- label: the button's font string (nudged 1 px down-right while pressed); shade: a texture darkened while pressed
+function UI.press(b, label, shade)
+  if not (b and b.HookScript) or pressedBy[b] then return b end
+  pressedBy[b] = { label = label, shade = shade }
+  b:HookScript("OnMouseDown", function(self)
+    local p = pressedBy[self]
+    if p.label then
+      local pt, rel, rp, x, y = p.label:GetPoint()
+      if pt then p.at = { pt, rel, rp, x or 0, y or 0 } p.label:SetPoint(pt, rel, rp, (x or 0) + 1, (y or 0) - 1) end
+    end
+    if p.shade and p.shade.SetAlpha then p.shade:SetAlpha(0.75) end
+  end)
+  b:HookScript("OnMouseUp", function(self)
+    local p = pressedBy[self]
+    if p.label and p.at then p.label:SetPoint(p.at[1], p.at[2], p.at[3], p.at[4], p.at[5]) p.at = nil end
+    if p.shade and p.shade.SetAlpha then p.shade:SetAlpha(1) end
+  end)
+  b:HookScript("OnClick", UI.click)
+  return b
+end
+
+-- ---------------------------------------------------------------- bigger click areas
+function UI.pad(f, px)
+  px = px or 4
+  if f and f.SetHitRectInsets then f:SetHitRectInsets(-px, -px, -px, -px) end
+  return f
+end
+
+-- ---------------------------------------------------------------- one close button
+function UI.close(parent, onClick)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetSize(16, 16)
+  -- in a window with a title band: centred in the band (16 px box, 3 px down on a 22 px band); else 8 in
+  if rawget(parent, "marginBand") then b:SetPoint("TOPRIGHT", -4, -3) else b:SetPoint("TOPRIGHT", -8, -8) end
+  b.x = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  local font, _, flags = b.x:GetFont()
+  if font then b.x:SetFont(font, 13, flags) end
+  b.x:SetPoint("CENTER", 0, 0)
+  b.x:SetText("x")
+  b.x:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+  b:SetScript("OnEnter", function(self) self.x:SetTextColor(1, 1, 1) end)
+  b:SetScript("OnLeave", function(self) self.x:SetTextColor(GOLD[1], GOLD[2], GOLD[3]) end)
+  b:SetScript("OnClick", onClick or function() parent:Hide() end)
+  UI.pad(b, 6)
+  UI.press(b, b.x)
+  return b
+end
+
+-- ---------------------------------------------------------------- remembered positions
+-- Saved per window in MarginScannerDB.gold.pos[key] = { point, relativePoint, x, y }.
+function UI.place(f, key)
+  if not (f and key) then return end
+  local d = gdb()
+  local p = d and type(d.pos) == "table" and d.pos[key]
+  if type(p) == "table" and p[1] then
+    f:ClearAllPoints()
+    f:SetPoint(p[1], UIParent, p[2] or p[1], tonumber(p[3]) or 0, tonumber(p[4]) or 0)
+  end
+  f:HookScript("OnDragStop", function(self)
+    local dd = gdb()
+    if not dd then return end
+    local point, relTo, rel, x, y = self:GetPoint()
+    if not point then return end
+    if relTo and relTo ~= UIParent and self.GetLeft and self:GetLeft() then
+      -- Opened beside another window (settings next to home): save where it is on screen, not the link.
+      point, rel, x, y = "TOPLEFT", "BOTTOMLEFT", self:GetLeft(), self:GetTop()
+    end
+    dd.pos = type(dd.pos) == "table" and dd.pos or {}
+    dd.pos[key] = { point, rel, math.floor((x or 0) + 0.5), math.floor((y or 0) + 0.5) }
+  end)
+end
+
+-- The auction house window's tabs (8 Dec): the Margin panel (Auctions), Sell your bags and Buy your list are one
+-- window at the panel's spot, one showing at a time. Each part carries the same three pills after its title;
+-- MarginAuction decides which part shows (MA.tab) and keeps the labels current (UI.ahTabsUpdate).
+local AH_TABS = { { "sell", "Sell" }, { "buy", "Buy" }, { "auctions", "Auctions" } }
+function UI.ahTabs(f, which, anchor)
+  f.ahTabs = {}
+  local prev
+  for _, d in ipairs(AH_TABS) do
+    local b = CreateFrame("Button", nil, f)
+    b:SetHeight(15)
+    b.key, b.active = d[1], d[1] == which
+    b.fill, b.edge = UI.tab(b, b.active)
+    b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    UI.buttonFont(b.label, 9)
+    b.label:SetPoint("CENTER", 0, 0)
+    b.label:SetText(d[2])
+    if b.active then b.label:SetTextColor(1, 1, 1, 1) else b.label:SetTextColor(UI.rgb("goldHi", 1)) end
+    UI.fit(b, b.label, 12, 30)
+    b:SetScript("OnClick", function() if MarginAuction and MarginAuction.pickTab then MarginAuction.pickTab(d[1]) end end)
+    if not b.active then UI.press(b, b.label) end   -- the same press and click as every Margin button
+    f.ahTabs[d[1]] = b
+    f.ahTabs[#f.ahTabs + 1] = b
+    prev = b
+  end
+  UI.ahTabsUpdate(f, anchor)
+end
+-- Labels and which pills show (a tab whose part is off or empty is left out); laid out after the title.
+function UI.ahTabsUpdate(f, anchor)
+  if not f.ahTabs then return end
+  local MA = MarginAuction
+  local prev
+  -- just one tab to show (only Auctions): no tabs at all
+  local count = 0
+  for _, d in ipairs(AH_TABS) do if not (MA and MA.tabInfo) or MA.tabInfo(d[1]) then count = count + 1 end end
+  for _, d in ipairs(AH_TABS) do
+    local b = f.ahTabs[d[1]]
+    local show, label = true, d[2]
+    if MA and MA.tabInfo then show, label = MA.tabInfo(d[1]) end
+    if count < 2 then show = false end
+    if show then
+      if b.label:GetText() ~= label then b.label:SetText(label) UI.fit(b, b.label, 12, 30) end
+      -- re-anchored only when the tab before it changes (a tab came or went), not on every update (smooth)
+      local after = prev or anchor or f.title
+      if rawget(b, "after") ~= after then
+        b.after = after
+        b:ClearAllPoints()
+        if prev then b:SetPoint("LEFT", prev, "RIGHT", 3, 0) else b:SetPoint("LEFT", after, "RIGHT", 8, 0) end
+      end
+      if not b:IsShown() then b:Show() end
+      prev = b
+    elseif b:IsShown() then
+      b:Hide()
+    end
+  end
+end
+
+-- A panel that belongs to a Blizzard window (auction house, profession window) and can be dragged over it: one
+-- layer (strata) above that window, so it's never drawn underneath (the window raises itself when clicked).
+local UP = { BACKGROUND = "LOW", LOW = "MEDIUM", MEDIUM = "HIGH", HIGH = "DIALOG", DIALOG = "FULLSCREEN" }
+function UI.above(f, host)
+  if not (f and host and f.SetFrameStrata) then return end
+  local function lift()
+    local ok, strata = pcall(host.GetFrameStrata, host)
+    f:SetFrameStrata(ok and UP[strata or ""] or "HIGH")
+  end
+  lift()
+  if f.HookScript then f:HookScript("OnShow", lift) end
+end
+
+-- Dates, one way everywhere (8 Dec, Zach): 12/07/2026; with a time, 12/07/2026 2:05 PM.
+function UI.dateText(t, withTime)
+  if not (t and date) then return "?" end
+  local s = date("%m/%d/%Y", t)
+  if withTime then
+    local h, m = tonumber(date("%H", t)), date("%M", t)
+    s = s .. " " .. (((h + 11) % 12) + 1) .. ":" .. m .. (h < 12 and " AM" or " PM")
+  end
+  return s
+end
+
+-- Quiet mode (Settings > General): nothing opens by itself. Cooldown alerts, the auction house window and the
+-- mailbox bar stay (they only show where you'd expect them).
+function UI.quiet() local d = gdb() return d and d.quiet == true or false end
+
+-- ---------------------------------------------------------------- Features (1.9, 12/18/2026)
+-- Every part of Margin can be turned off entirely (Settings > Features): its windows, home section, buttons, tooltip
+-- lines, minimap menu entry and search results go, and its event handlers stop doing any work. Saved data stays.
+-- Stored as false in gold.features[key] when off (nil = on).
+UI.FEATURES = {
+  { "ah", "Auction house", "The Margin panel, quick buy and post, undercut check, mail summary" },
+  { "craft", "Crafting", "Profit in the profession window, ready to craft, craft timer" },
+  { "cds", "Cooldowns", "Mooncloth, transmutes and the like, on every character" },
+  { "gather", "Gathering", "Farm routes, the arrow, node sparkle, recording where nodes are" },
+  { "gold", "Gold per hour", "Tracking a farming session's gold" },
+  { "dungeons", "Dungeons", "Run tracker, dungeon runs, best dungeons, leaderboards" },
+  { "de", "Disenchanting", "Disenchant value on tooltips and the disenchant queue" },
+  { "ledger", "Gold ledger", "Each character's gold changes, kept on your PC" },
+  { "moves", "Price moves", "Moving today and the move line on tooltips" },
+  { "note", "Sticky note", "A note window for your own reminders" },
+}
+local featureFns = {}
+function UI.on(key)
+  local d = gdb()
+  local f = d and type(d.features) == "table" and d.features
+  return not (f and f[key] == false)
+end
+function UI.onFeature(fn) featureFns[#featureFns + 1] = fn end   -- a part to hide or bring back when a switch changes
+function UI.setFeature(key, v)
+  local d = gdb()
+  if not d then return end
+  local f = type(d.features) == "table" and d.features or {}
+  if v then f[key] = nil else f[key] = false end
+  d.features = next(f) and f or nil
+  for _, fn in ipairs(featureFns) do pcall(fn, key, v and true or false) end
+end
+
+-- ---------------------------------------------------------------- settings per character (1.9, 12/18/2026)
+-- Settings > "Settings for": All characters (the default) or only this one. The keys below are the settings; data
+-- (prices, routes, runs, nodes, the ledger, shopping lists, window positions and size, the theme, what's shared with
+-- Margin, the leaderboard name) is never per character. Whoever's settings sit in gold right now is in
+-- gold.settingsOwner (nil: the shared ones); the others wait in gold.sharedSet and gold.charSet[who]. Nothing is
+-- swapped back at logout, so a crash or a failed logout can't mix two characters' settings.
+UI.SETTINGS = {
+  ahHelp = "boolean", altCounts = "boolean", arrow = "boolean", buyQueue = "boolean", cdAlerts = "boolean",
+  craftNext = "boolean", craftTimer = "boolean", deFull = "boolean", deTooltip = "boolean",
+  ledgerOn = "boolean", mailCollect = "boolean", priceTip = "boolean", profHelp = "boolean", runTracker = "boolean",
+  sellQueue = "boolean", shopAlts = "boolean", sparkle = "boolean", undercut = "boolean", homeMoves = "boolean",
+  quiet = "boolean", bestChat = "boolean", fade = "boolean", clickSound = "boolean", minimap = "boolean",
+  sparkleRange = "number",
+  sources = "table", features = "table", homeTiles = "table", doing = "table", doingOff = "table",
+}
+local function copyValue(v)
+  if type(v) ~= "table" then return v end
+  local t = {}
+  for k, x in pairs(v) do t[k] = copyValue(x) end
+  return t
+end
+local function sameValue(a, b)
+  if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+  for k, v in pairs(a) do if not sameValue(v, b[k]) then return false end end
+  for k in pairs(b) do if a[k] == nil then return false end end
+  return true
+end
+UI.sameValue = sameValue
+function UI.takeSettings(g)
+  local s = {}
+  for k, kind in pairs(UI.SETTINGS) do
+    if type(g[k]) == kind then s[k] = copyValue(g[k]) end   -- (anything else under that name isn't a setting)
+  end
+  return s
+end
+function UI.putSettings(g, s)
+  for k in pairs(UI.SETTINGS) do g[k] = copyValue(s and s[k]) end
+end
+function UI.who()
+  local n = UnitName and UnitName("player")
+  if type(n) ~= "string" or n == "" or n == "Unknown" then return nil end
+  return n .. "-" .. (GetRealmName and GetRealmName() or "")
+end
+-- Puts the right settings in place for this character. True when what's in place changed.
+function UI.charSettings(g, who)
+  if type(g) ~= "table" or not who then return false end
+  local want = type(g.own) == "table" and g.own[who] and who or nil
+  local has = g.settingsOwner
+  if has == want then return false end
+  local before = UI.takeSettings(g)
+  if has then
+    g.charSet = type(g.charSet) == "table" and g.charSet or {}
+    g.charSet[has] = before
+  else
+    g.sharedSet = before
+  end
+  local mine = want and type(g.charSet) == "table" and g.charSet[want]
+  if type(mine) == "table" then UI.putSettings(g, mine)   -- this character's own, kept from before
+  elseif has and type(g.sharedSet) == "table" then UI.putSettings(g, g.sharedSet) end   -- (else: starts as a copy)
+  g.settingsOwner = want
+  return not sameValue(before, UI.takeSettings(g))
+end
+function UI.settingsOwn()
+  local d = gdb()
+  return d and d.settingsOwner ~= nil and d.settingsOwner == UI.who() or false
+end
+function UI.setSettingsOwn(own)
+  local d, who = gdb(), UI.who()
+  if not (d and who) then return false end
+  d.own = type(d.own) == "table" and d.own or {}
+  d.own[who] = own and true or nil
+  if not next(d.own) then d.own = nil end
+  return UI.charSettings(d, who)
+end
+
+-- ---------------------------------------------------------------- every window back where it started (1.9)
+-- Settings > Look > Window positions, and /margin reset windows: for a window that ended up off screen. Saved
+-- places are forgotten; the panels beside the auction house and profession window go back at once, the rest on the
+-- next reload (each window places itself when it's built).
+function UI.resetWindows()
+  local d = gdb()
+  UI.dock()
+  if d then d.pos, d.point, d.arrowPoint = nil, nil, nil end
+  for name, f in pairs(_G) do
+    if type(name) == "string" and name:find("^MarginTools") and type(f) == "table" then
+      pcall(function() if f:IsMovable() then f:SetUserPlaced(false) end end)   -- (the game's own memory of it)
+    end
+  end
+end
+
+-- What you use, counted for the week (8 Dec): which windows and features, how many times. Only counts, no names.
+-- It goes in uploads (the upload code's u=, the file's ["usage"]) when "Share with Margin" is on, so Margin can see
+-- what players really use before trimming anything. Kept: this week only (it starts over each week).
+local function weekKey() return date and date("%Y-%W") or "?" end
+function UI.used(key)
+  local d = gdb()
+  if not (d and key) then return end
+  local wk = weekKey()
+  local u = type(d.useTally) == "table" and d.useTally or nil
+  if not u or u.week ~= wk then u = { week = wk, n = {} } d.useTally = u end
+  u.n[key] = math.min((u.n[key] or 0) + 1, 99999)
+end
+-- "ah:12,gold:5,..." for this week, or nil (nothing used, or sharing is off)
+function UI.usageLine()
+  local d = gdb()
+  if not d or d.nodeLog == false or d.recordClass == false then return nil end   -- "Share with Margin" off
+  local u = type(d.useTally) == "table" and d.useTally or nil
+  if not u or u.week ~= weekKey() or type(u.n) ~= "table" then return nil end
+  local parts = {}
+  for k, v in pairs(u.n) do
+    if type(k) == "string" and k:match("^[a-z]+$") and tonumber(v) then parts[#parts + 1] = k .. ":" .. math.floor(v) end
+  end
+  if #parts == 0 then return nil end
+  table.sort(parts)
+  return table.concat(parts, ",")
+end
+
+-- Saves where a window is now (the GOLD window's tabs move a half into the other's spot).
+function UI.savePlace(f, key)
+  local d = gdb()
+  if not (d and f and key and f.GetLeft and f:GetLeft()) then return end
+  d.pos = type(d.pos) == "table" and d.pos or {}
+  d.pos[key] = { "TOPLEFT", "BOTTOMLEFT", math.floor(f:GetLeft() + 0.5), math.floor((f:GetTop() or 0) + 0.5) }
+end
+
+-- Esc closes the Margin window opened last, one per press (the game's own list would close them all at once).
+-- One stand-in frame sits in the game's Esc list while any Margin window is open; when Esc hides it, it closes the
+-- top window and comes back if more are open, so the next Esc closes the next one, then the game menu as usual.
+local escStack, escProxy, escKnown, escClosing = {}, nil, {}, {}
+local STRATA = { BACKGROUND = 1, LOW = 2, MEDIUM = 3, HIGH = 4, DIALOG = 5, FULLSCREEN = 6, FULLSCREEN_DIALOG = 7, TOOLTIP = 8 }
+local function escSync()
+  if not escProxy then return end
+  if #escStack > 0 then escProxy:Show() else escProxy:Hide() end
+end
+function UI.escapable(f)
+  if not f or escKnown[f] then return end
+  escKnown[f] = true
+  if not escProxy and CreateFrame then
+    escProxy = CreateFrame("Frame", "MarginToolsEscape")   -- no parent: hiding the interface (Alt+Z) mustn't count as Esc
+    escProxy:Hide()
+    escProxy:SetScript("OnHide", function()
+      -- The window on top on screen goes first (Settings sits above the home screen), then the newest.
+      local best, bestRank
+      for i = #escStack, 1, -1 do
+        local w = escStack[i]
+        if w:IsShown() then
+          local ok, strata = pcall(w.GetFrameStrata, w)
+          local rank = (STRATA[ok and strata or ""] or 0) * 100000 + i
+          if not bestRank or rank > bestRank then best, bestRank = i, rank end
+        end
+      end
+      local top = best and table.remove(escStack, best) or table.remove(escStack)
+      if top and top:IsShown() then
+        escClosing[top] = true
+        local dismiss = rawget(top, "dismiss")   -- a window with its own way out (the cooldown toast fades)
+        if type(dismiss) == "function" then dismiss() else top:Hide() end
+        escClosing[top] = nil
+      end
+      if C_Timer and C_Timer.After then C_Timer.After(0, escSync) else escSync() end
+    end)
+    if UISpecialFrames then table.insert(UISpecialFrames, "MarginToolsEscape") end
+  end
+  local function drop()
+    for i = #escStack, 1, -1 do if escStack[i] == f then table.remove(escStack, i) end end
+  end
+  f:HookScript("OnShow", function() drop() escStack[#escStack + 1] = f escSync() end)
+  f:HookScript("OnHide", function() drop() if not escClosing[f] then escSync() end end)
+  if f:IsShown() then escStack[#escStack + 1] = f escSync() end
+end
+UI.escStack = function() return escStack end   -- for tests
+
+-- A window that opens beside a game window (auction house, profession): starts on its anchor there, can be
+-- dragged anywhere by its background, and from then on opens where you left it.
+local docked = {}   -- key -> { frame, its usual anchor }
+function UI.movable(f, key)
+  if not (f and key) then return end
+  local point, rel, relPoint, x, y = f:GetPoint()
+  docked[key] = { f, { point, rel, relPoint, x, y } }
+  f:SetMovable(true)
+  f:EnableMouse(true)
+  f:SetClampedToScreen(true)
+  f:RegisterForDrag("LeftButton")
+  f:SetScript("OnDragStart", function(self) self:StartMoving() end)
+  f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
+  UI.place(f, key)
+end
+-- /margin dock and the Settings button: every movable window back to its usual spot, now and next time.
+function UI.dock()
+  local d = gdb()
+  if d and type(d.pos) == "table" then
+    d.pos.auction, d.pos.profession = nil, nil   -- even if this session hasn't opened them yet
+    for key in pairs(docked) do d.pos[key] = nil end
+  end
+  for _, v in pairs(docked) do
+    local f, a = v[1], v[2]
+    if a[1] then f:ClearAllPoints() f:SetPoint(a[1], a[2], a[3], a[4] or 0, a[5] or 0) end
+  end
+end
+
+-- ---------------------------------------------------------------- motion (9 Dec)
+-- Small eased moves: rows sliding up, a bar filling, a total counting up. One shared OnUpdate that runs only while
+-- something is moving. Off with "Animations and sounds" (then everything lands at once). Never holds up a click:
+-- the value is already final; only what's drawn catches up.
+local tweens, twFrame = {}, CreateFrame("Frame")
+local function twStep(_, dt)
+  local any = false
+  for key, t in pairs(tweens) do
+    t.k = t.k + dt / t.dur
+    local k = t.k >= 1 and 1 or t.k
+    local e = 1 - (1 - k) * (1 - k) * (1 - k)   -- ease out: quick start, soft landing
+    pcall(t.apply, t.from + (t.to - t.from) * e)
+    if k >= 1 then tweens[key] = nil if t.done then pcall(t.done) end else any = true end
+  end
+  if not any then twFrame:SetScript("OnUpdate", nil) end
+end
+function UI.motion()
+  local d = gdb()
+  return not (d and d.fade == false)
+end
+-- key: one move per key (a new one takes over from where the old one is). apply(v) draws value v.
+function UI.tween(key, from, to, dur, apply, done)
+  if not UI.motion() or not dur or dur <= 0 or from == to or from == nil then
+    tweens[key] = nil
+    apply(to)
+    if done then done() end
+    return
+  end
+  tweens[key] = { from = from, to = to, dur = dur, k = 0, apply = apply, done = done }
+  apply(from)
+  twFrame:SetScript("OnUpdate", twStep)
+end
+UI.tweenFrame = twFrame   -- (tests drive it frame by frame)
+-- Land every move at once (a window closing; tests).
+function UI.finishTweens()
+  for key, t in pairs(tweens) do
+    tweens[key] = nil
+    pcall(t.apply, t.to)
+    if t.done then pcall(t.done) end
+  end
+  twFrame:SetScript("OnUpdate", nil)
+end
+
+-- ---------------------------------------------------------------- fade-in
+local fading = {}
+local fader = CreateFrame("Frame")
+local FADE = 0.1
+local function fadeStep(_, dt)
+  local any = false
+  for f, a in pairs(fading) do
+    a = a + dt / FADE
+    if a >= 1 then f:SetAlpha(1) fading[f] = nil else f:SetAlpha(a) fading[f] = a any = true end
+  end
+  if not any then fader:SetScript("OnUpdate", nil) end
+end
+-- Show a window without its fade-in: the other half of a tabbed window must read as the same window.
+function UI.showNow(f)
+  if not f then return end
+  f.noFadeOnce = true
+  f:Show()
+  f.noFadeOnce = nil
+end
+function UI.fade(f)
+  if not (f and f.HookScript) then return end
+  f:HookScript("OnShow", function(self)
+    local d = gdb()
+    -- a tab switch (UI.showNow) or fades turned off: there at once, no blink
+    if rawget(self, "noFadeOnce") or UI.instant then
+      self.noFadeOnce = nil fading[self] = nil
+      local ag = rawget(self, "marginFadeIn") if ag then ag:Stop() end   -- (a fade still playing from before stops too)
+      self:SetAlpha(1) return
+    end
+    if d and d.fade == false then self:SetAlpha(1) return end
+    -- the game's own animation system where there is one (drawn by the game, not by Margin's code each frame)
+    local ag = rawget(self, "marginFadeIn")
+    if ag == nil and self.CreateAnimationGroup then
+      local ok, g = pcall(self.CreateAnimationGroup, self)
+      local a = ok and type(g) == "table" and g.CreateAnimation and g:CreateAnimation("Alpha")
+      if type(a) == "table" and a.SetFromAlpha then
+        a:SetFromAlpha(0) a:SetToAlpha(1) a:SetDuration(FADE)
+        if a.SetSmoothing then a:SetSmoothing("OUT") end
+        ag = g
+      else ag = false end
+      self.marginFadeIn = ag
+    end
+    if ag then self:SetAlpha(1) ag:Stop() ag:Play() return end
+    fading[self] = 0
+    self:SetAlpha(0)
+    fader:SetScript("OnUpdate", fadeStep)
+  end)
+end
+
+-- ---------------------------------------------------------------- /margin perf
+-- Time per part over the last minute (milliseconds), plus Margin's memory. Costs nothing measurable: two clock reads.
+local perf, window = {}, { start = GetTime and GetTime() or 0 }
+UI.perf = perf
+function UI.timed(name, fn, ...)
+  local clock = debugprofilestop
+  if not clock then return fn(...) end
+  local t0 = clock()
+  local r1, r2, r3 = fn(...)
+  local p = perf[name]
+  if not p then p = { ms = 0, n = 0, max = 0 } perf[name] = p end
+  local ms = clock() - t0
+  p.ms, p.n = p.ms + ms, p.n + 1
+  if ms > p.max then p.max = ms end
+  return r1, r2, r3
+end
+function UI.perfReport(say)
+  local now = GetTime and GetTime() or 0
+  local secs = math.max(1, now - (window.start or now))
+  if UpdateAddOnMemoryUsage then pcall(UpdateAddOnMemoryUsage) end
+  local mem = GetAddOnMemoryUsage and select(2, pcall(GetAddOnMemoryUsage, "MarginScanner"))
+  say(string.format("over the last %d s%s:", math.floor(secs + 0.5), type(mem) == "number" and string.format(", memory %.1f MB", mem / 1024) or ""))
+  local names = {}
+  for k in pairs(perf) do names[#names + 1] = k end
+  table.sort(names, function(a, b) return perf[a].ms > perf[b].ms end)
+  if #names == 0 then say("nothing measured yet: open a Margin window, the auction house or a profession, then try again.") end
+  for _, k in ipairs(names) do
+    local p = perf[k]
+    say(string.format("  %s: %.1f ms in %d runs (%.2f ms each, slowest %.1f ms, %.2f ms per second)", k, p.ms, p.n,
+      p.ms / math.max(p.n, 1), p.max, p.ms / secs))
+  end
+  say("/margin perf reset starts a new count.")
+end
+function UI.perfReset()
+  for k in pairs(perf) do perf[k] = nil end
+  window.start = GetTime and GetTime() or 0
+end
+
+-- ---------------------------------------------------------------- "reload now?" prompt
+-- A small Margin window for changes that take a /reload (the colour theme): Reload now, or Later.
+local reloadBox
+function UI.reloadPrompt(title, text)
+  if not reloadBox then
+    local f = CreateFrame("Frame", "MarginToolsReloadPrompt", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    f:SetSize(300, 112)
+    f:SetPoint("CENTER", 0, 120)
+    f:SetFrameStrata("FULLSCREEN_DIALOG")
+    f:SetToplevel(true)
+    f:EnableMouse(true)
+    if f.SetBackdrop then
+      f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+      f:SetBackdropColor(UI.rgb("navy", 0.97))
+      f:SetBackdropBorderColor(UI.rgb("line", 1))
+    end
+    UI.round(f, 6)
+    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 12, "") end
+    f.title:SetTextColor(UI.rgb("gold"))
+    f.title:SetPoint("TOP", 0, -14)
+    f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    f.text:SetPoint("TOP", f.title, "BOTTOM", 0, -8)
+    f.text:SetWidth(270)
+    local G = MarginAuction and MarginAuction.goldButton
+    f.now = G and G(f, "Reload now", function() if ReloadUI then ReloadUI() end end) or CreateFrame("Button", nil, f)
+    f.later = G and G(f, "Later", function() f:Hide() end, true) or CreateFrame("Button", nil, f)
+    f.now:SetWidth(110)
+    f.later:SetWidth(80)
+    f.now:SetPoint("BOTTOMRIGHT", f, "BOTTOM", -4, 14)
+    f.later:SetPoint("BOTTOMLEFT", f, "BOTTOM", 4, 14)
+    if UISpecialFrames then table.insert(UISpecialFrames, "MarginToolsReloadPrompt") end   -- Escape: later
+    UI.fade(f)
+    f:Hide()
+    reloadBox = f
+  end
+  reloadBox.title:SetText(title or "RELOAD TO APPLY")
+  reloadBox.text:SetText(text or "This change shows after a reload.")
+  reloadBox:Show()
+  if reloadBox.Raise then reloadBox:Raise() end
+end
+-- Picked the theme you already see again: nothing to reload, so the prompt goes away.
+function UI.reloadPromptHide() if reloadBox then reloadBox:Hide() end end
+
+-- ---------------------------------------------------------------- one tooltip hook
+-- Margin's price line, disenchant line and counts on your characters go on item tooltips (and items linked in chat) in one pass with one redraw.
+local function itemTooltip(tt)
+  if not (tt and tt.GetItem) then return end
+  local added = false
+  if MarginAuction and MarginAuction.tooltipLine then
+    local ok, r = pcall(MarginAuction.tooltipLine, tt, true)
+    added = added or (ok and r)
+  end
+  if MarginAuction and MarginAuction.crateLine then   -- Waylaid crates: cheapest bundle to fill it (1.7.5)
+    local ok, r = pcall(MarginAuction.crateLine, tt, true)
+    added = added or (ok and r)
+  end
+  if MarginDisenchant and MarginDisenchant.addLines and UI.on("de") then
+    local _, link = tt:GetItem()
+    if link then
+      local ok, r = pcall(MarginDisenchant.addLines, tt, link, true)
+      added = added or (ok and r)
+    end
+  end
+  if MarginBags and MarginBags.tooltipLine then   -- how many your characters have (1.7.0)
+    local ok, r = pcall(MarginBags.tooltipLine, tt, true)
+    added = added or (ok and r)
+  end
+  if added then tt:Show() end
+end
+UI.itemTooltip = itemTooltip
+local function timedTooltip(tt) UI.timed("tooltips", itemTooltip, tt) end
+if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
+  TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tt)
+    if tt == GameTooltip or tt == ItemRefTooltip then timedTooltip(tt) end
+  end)
+else
+  for _, tt in ipairs({ GameTooltip, ItemRefTooltip }) do
+    if tt and tt.HookScript then tt:HookScript("OnTooltipSetItem", timedTooltip) end
+  end
+end
+
+-- ---------------------------------------------------------------- rounded corners (1.5.1)
+-- Margin's windows and buttons get slightly rounded corners, like the site: 6 px on windows and tiles, 4 px on
+-- buttons, chips and switches. One small white rounded image (Media/Round4, Round6) is stretched with the game's
+-- texture slicing and tinted, so colours and gold edges stay exactly as they were. Without texture slicing (older
+-- game clients) nothing changes: corners stay square.
+local MEDIA = "Interface\\AddOns\\MarginScanner\\Media\\"
+-- filled shape and its 1 px edge, per radius: { fill image, edge image, slice margin }
+local ROUND = { [4] = { MEDIA .. "Round4", MEDIA .. "RoundEdge4", 6 }, [6] = { MEDIA .. "Round6", MEDIA .. "RoundEdge6", 12 },
+  [10] = { MEDIA .. "Pill", MEDIA .. "PillEdge", 10 } }   -- 10: a pill on a 20 px tall button (1.7.21)
+local function sliceable(t) return t and t.SetTextureSliceMargins ~= nil end
+UI.rounded = setmetatable({}, { __mode = "k" })
+
+-- Turns any texture into a rounded, tinted one. Returns false (and leaves it alone) if the client can't slice.
+-- edge: the 1 px outline instead of the filled shape.
+function UI.roundTexture(t, radius, r, g, b, a, edge)
+  if not sliceable(t) then return false end
+  local spec = ROUND[radius] or ROUND[4]
+  t:SetTexture(edge and spec[2] or spec[1])
+  t:SetTextureSliceMargins(spec[3], spec[3], spec[3], spec[3])
+  if t.SetTextureSliceMode and Enum and Enum.UITextureSliceMode then t:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched) end
+  if r then t:SetVertexColor(r, g, b, a or 1) end
+  return true
+end
+
+-- A frame drawn with SetBackdrop (plain colour + 1 px edge): the same look with rounded corners. Colour changes
+-- made later through SetBackdropColor / SetBackdropBorderColor keep working.
+function UI.round(f, radius)
+  if not f or UI.rounded[f] then return end
+  local probe = f:CreateTexture(nil, "BACKGROUND", nil, -8)
+  if not sliceable(probe) then probe:Hide() return end
+  radius = radius or (((f:GetHeight() or 0) > 0 and (f:GetHeight() or 0) <= 26) and 4 or 6)
+  local br, bg_, bb, ba = UI.rgb("navy", 0.97)
+  local er, eg, eb, ea = UI.rgb("line", 1)   -- no gold trim on windows: a 1 px gold line rounds away at some sizes
+  if f.GetBackdropColor then local r, g, b, a = f:GetBackdropColor() if r then br, bg_, bb, ba = r, g, b, a end end
+  if f.GetBackdropBorderColor then local r, g, b, a = f:GetBackdropBorderColor() if r then er, eg, eb, ea = r, g, b, a end end
+  if f.SetBackdrop then f:SetBackdrop(nil) end
+  local fill, edge = probe, f:CreateTexture(nil, "BACKGROUND", nil, -7)
+  UI.roundTexture(fill, radius, br, bg_, bb, ba)
+  fill:SetAllPoints()
+  UI.roundTexture(edge, radius, er, eg, eb, ea, true)
+  edge:SetAllPoints()
+  UI.rounded[f] = { edge = edge, fill = fill }
+  f.SetBackdropColor = function(_, r, g, b, a) fill:SetVertexColor(r, g, b, a or 1) end
+  f.SetBackdropBorderColor = function(_, r, g, b, a) edge:SetVertexColor(r, g, b, a or 1) end
+  f.GetBackdropColor = function() return fill:GetVertexColor() end
+  f.GetBackdropBorderColor = function() return edge:GetVertexColor() end
+end

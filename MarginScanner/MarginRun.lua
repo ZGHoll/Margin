@@ -1,0 +1,709 @@
+-- Margin Tools dungeon tracker: opens when you enter a dungeon or raid and shows the run as it happens: a timer
+-- that stops when the last boss dies (with your best clear time), bosses killed, and gold earned, which is the raw gold you looted plus what your looted items are worth (the
+-- auction house price at your house after its cut, or what a vendor pays for greys and anything with no price).
+-- It reads the run MarginGold already records for the site's Dungeons section; nothing extra is saved.
+-- Click the title for the compact view. /margin tracker on|off (or Settings) stops it opening by itself.
+
+local MR = {}
+MarginRun = MR
+
+local S = MarginUI.S
+-- Forever has only C_Item.GetItemInfo (the old global is gone); older clients only the global.
+local function GetInfo(id)
+  local f = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+  if f then return f(id) end
+end
+local MAX_ITEMS = 4
+local W = 236
+
+local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
+local function run() local d = gdb() return d and d.run end
+local function coins(c) return MarginGold.coins(math.floor((c or 0) + 0.5), true) end
+local function on() local d = gdb() return d and d.runTracker ~= false and (not MarginUI.on or MarginUI.on("dungeons")) end
+local function say(t) DEFAULT_CHAT_FRAME:AddMessage(S.gold .. "Margin Tools|r: " .. t) end
+
+-- Seconds inside so far (time outside between visits doesn't count).
+function MR.secs(r)
+  r = r or run()
+  if not r then return 0 end
+  return (r.secs or 0) + (r.inAt and (time() - r.inAt) or 0)
+end
+
+-- ---------------------------------------------------------------- wings (8 Dec)
+-- One instance, separate runs: Dire Maul East / West / North, Blackrock Spire Lower / Upper, Stratholme Live /
+-- Undead. The first boss you kill tells which wing you're in; from then on the tracker shows that wing's bosses,
+-- its own clear (at its last boss) and its own best time. Before the first kill it's just the instance's name.
+-- (The site splits uploaded runs the same way, by bosses.)
+local WINGS = {
+  ["Dire Maul"] = {
+    { "Dire Maul: East", { "Zevrim Thornhoof", "Hydrospawn", "Lethtendris", "Alzzin the Wildshaper" }, extra = { "Pusillin", "Isalien" },
+      places = { "warpwood quarter", "shrine of eldretharr" } },
+    { "Dire Maul: West", { "Tendris Warpwood", "Illyanna Ravenoak", "Magister Kalendris", "Immol'thar", "Prince Tortheldrin" },
+      extra = { "Lord Hel'nurath" }, places = { "capital gardens", "court of the highborne", "prison of immol'thar" } },
+    { "Dire Maul: North", { "Guard Mol'dar", "Stomper Kreeg", "Guard Fengus", "Guard Slip'kik", "Captain Kromcrush", "King Gordok" },
+      ends = "King Gordok", extra = { "Cho'Rush the Observer" },   -- (a tribute run leaves the guards standing)
+      places = { "gordok commons", "halls of destruction" } },
+  },
+  ["Blackrock Spire"] = {
+    { "Blackrock Spire: Lower", { "Highlord Omokk", "Shadow Hunter Vosh'gajin", "War Master Voone", "Mother Smolderweb",
+      "Quartermaster Zigris", "Halycon", "Overlord Wyrmthalak" }, ends = "Overlord Wyrmthalak",
+      extra = { "Gizrul the Slavener", "Urok Doomhowl", "Bannok Grimaxe", "Ghok Bashguud", "Spirestone Butcher" },
+      places = { "hordemar city", "tazz'alaor", "skitterweb tunnels", "mok'doom", "the storehouse", "halycon's lair",
+        "chamber of battle", "spire throne" } },
+    { "Blackrock Spire: Upper", { "Pyroguard Emberseer", "Solakar Flamewreath", "Goraluk Anvilcrack", "Warchief Rend Blackhand",
+      "The Beast", "General Drakkisath" }, ends = "General Drakkisath", extra = { "Jed Runewatcher", "Gyth", "Lord Valthalak" },
+      places = { "dragonspire hall", "hall of binding", "the rookery", "hall of blackhand", "blackrock stadium", "the furnace",
+        "drakkisath's" } },
+  },
+  ["Stratholme"] = {
+    { "Stratholme: Live", { "The Unforgiven", "Timmy the Cruel", "Malor the Zealous", "Cannon Master Willey", "Archivist Galford",
+      "Balnazzar" }, ends = "Balnazzar", extra = { "Hearthsinger Forresten", "Skul", "Postmaster Malown" },
+      places = { "king's square", "market row", "crusaders' square", "festival lane", "scarlet bastion", "hall of lights",
+        "the hoard" } },
+    { "Stratholme: Undead", { "Magistrate Barthilas", "Nerub'enkan", "Baroness Anastari", "Maleki the Pallid", "Ramstein the Gorger",
+      "Baron Rivendare" }, ends = "Baron Rivendare", extra = { "Stonespine", "Black Guard Swordsmith" },
+      places = { "elders' square", "the gauntlet", "slaughter square", "the slaughter house", "fras siabi" } },
+  },
+}
+-- The same bosses (and rares) by creature id, which doesn't depend on the game's language or a boss's exact
+-- spelling: seeing one (target, mouseover, nameplate) says which wing you're in, before any kill.
+local WING_NPCS = {
+  ["Dire Maul: East"] = { 11490, 13280, 14327, 11492, 14354, 16097 },
+  ["Dire Maul: West"] = { 11489, 11488, 11487, 11496, 11486, 14506 },
+  ["Dire Maul: North"] = { 14326, 14322, 14321, 14323, 14325, 11501, 14324 },
+  ["Blackrock Spire: Lower"] = { 9196, 9236, 9237, 10596, 10584, 9736, 10220, 10268, 9568, 9596, 9718, 9219 },
+  ["Blackrock Spire: Upper"] = { 9816, 10264, 10899, 10429, 10339, 10430, 10363, 10509, 16042 },
+  ["Stratholme: Live"] = { 10516, 10808, 11032, 10997, 10811, 10813, 10558, 10393, 11143 },
+  ["Stratholme: Undead"] = { 10435, 10437, 10436, 10438, 10439, 10440, 10809, 11121 },
+}
+-- The same three by the game's instance map id, whatever language the client shows their names in.
+local WING_IDS = { [429] = "Dire Maul", [229] = "Blackrock Spire", [329] = "Stratholme" }
+local function wingsFor(r)
+  if not r then return nil end
+  return (r.i and WINGS[r.i]) or (r.id and WINGS[WING_IDS[r.id] or ""]) or nil
+end
+MR.wingsFor = wingsFor
+local NPC_WING = {}
+for wing, ids in pairs(WING_NPCS) do for _, id in ipairs(ids) do NPC_WING[id] = wing end end
+MR.NPC_WING = NPC_WING
+
+local function wingOf(r)
+  local wings = wingsFor(r)
+  if not (wings and r.b and #r.b > 0) then return nil end
+  local best, bestN
+  for _, w in ipairs(wings) do
+    local set = {}
+    for _, n in ipairs(w[2]) do set[n] = true end
+    for _, n in ipairs(w.extra or {}) do set[n] = true end
+    local n = 0
+    for _, k in ipairs(r.b) do if set[k] then n = n + 1 end end
+    if n > 0 and (not bestN or n > bestN) then best, bestN = w, n end
+  end
+  return best
+end
+-- Before a boss (8 Dec): where you're standing. A map you've had a boss kill on is remembered (d.wingMaps:
+-- inner map -> wing), so the next run there knows its wing as you walk in; else the area's name ("Warpwood
+-- Quarter" is East). Bosses killed always win over this.
+local function here()
+  local mapID = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+  local names = {}
+  if mapID and C_Map.GetMapInfo then
+    local info = C_Map.GetMapInfo(mapID)
+    if info and info.name then names[#names + 1] = info.name end
+  end
+  if GetSubZoneText then names[#names + 1] = GetSubZoneText() end
+  if GetMinimapZoneText then names[#names + 1] = GetMinimapZoneText() end
+  return mapID, names
+end
+local function wingHere(r)
+  local wings = wingsFor(r)
+  if not wings then return nil end
+  -- a boss or rare of one wing seen alive (by creature id): the strongest sign before a kill
+  if r.wn then for _, w in ipairs(wings) do if w[1] == r.wn then r.wby = "npc" return w end end end
+  -- where you stand only counts inside (a run finished after you've left keeps its last guess, r.wg)
+  if not (IsInInstance and select(1, IsInInstance())) then return nil end
+  local mapID, names = here()
+  local d = gdb()
+  local learned = d and type(d.wingMaps) == "table" and mapID and d.wingMaps[mapID]
+  if type(learned) == "string" then for _, w in ipairs(wings) do if w[1] == learned then r.wby = "map" return w end end end
+  for _, name in ipairs(names) do
+    local low = type(name) == "string" and name:lower() or ""
+    if low ~= "" then
+      for _, w in ipairs(wings) do
+        for _, p in ipairs(w.places or {}) do if low:find(p, 1, true) then r.wby = "place" return w end end
+      end
+    end
+  end
+  return nil
+end
+local bossWing = wingOf
+wingOf = function(r)
+  local w = bossWing(r)
+  if w then
+    -- learn: this inner map belongs to that wing
+    local mapID = here()
+    local d = gdb()
+    local inside = IsInInstance and select(1, IsInInstance())
+    if d and mapID and inside then
+      d.wingMaps = type(d.wingMaps) == "table" and d.wingMaps or {}
+      -- a map where bosses of two wings have died is shared (one map for the whole dungeon): never trusted again
+      local had = d.wingMaps[mapID]
+      if had == nil then d.wingMaps[mapID] = w[1]
+      elseif had ~= w[1] then d.wingMaps[mapID] = false end
+    end
+    return w
+  end
+  local g = wingHere(r)
+  if g and r then r.wg = g[1] end   -- (a guess: kept so the name stays after you walk on)
+  if not g and r and r.wg then
+    for _, x in ipairs(wingsFor(r) or {}) do if x[1] == r.wg then g = x end end
+  end
+  return g
+end
+MR.wingOf = wingOf
+-- The name a run goes by: its wing once known ("Blackrock Spire: Upper"), else the instance ("Blackrock Spire").
+function MR.name(r)
+  if not r then return "Dungeon" end
+  if r.w then return r.w end
+  if bossWing(r) then r.w = bossWing(r)[1] r.wby = "boss" return r.w end   -- a boss said so: kept
+  -- a saved run (not the one you're in): never guessed from where you stand now; its last guess, if any
+  if r ~= run() then return r.wg or r.i or "Dungeon" end
+  local w = wingOf(r)                                       -- where you are: shown, not kept yet
+  if w then return w[1] end
+  return r.i or "Dungeon"
+end
+-- A dungeon with wings and no boss killed yet: the bosses (and total) aren't known until the first kill.
+function MR.hasWings(r) return wingsFor(r) ~= nil end
+-- The wing the bosses killed say (nothing else, no side effects): MarginGold splits a run on it.
+function MR.bossWing(r) local w = bossWing(r) return w and w[1] or nil end
+
+-- The run's timer. Runs from when you enter until the last boss dies, then stops: that's your clear time, and the
+-- fastest one for each dungeon is kept (per character, by dungeon name). Time spent outside doesn't count.
+local function bestFor(r)
+  local d = gdb()
+  return d and type(d.runBest) == "table" and r and r.i and d.runBest[MR.name(r)] or nil
+end
+MR.best = bestFor
+function MR.checkClear(r, dead, total)
+  r = r or run()
+  if not r or r.clear or not total or total == 0 then return end
+  -- a wing ends at its last boss (Dire Maul North at King Gordok, even with the guards left standing)
+  local w = wingOf(r)
+  local ended = false
+  if w and w.ends then for _, n in ipairs(r.b or {}) do if n == w.ends then ended = true end end end
+  if dead < total and not ended then return end
+  r.clear = MR.secs(r)
+  local d = gdb()
+  if d and r.i then
+    local key = MR.name(r)
+    d.runBest = type(d.runBest) == "table" and d.runBest or {}
+    local old = d.runBest[key]
+    if not old or r.clear < old then d.runBest[key] = r.clear r.newBest = true r.oldBest = old end
+  end
+end
+-- "23:41" while running, the clear time once the last boss is down.
+function MR.timeText(r)
+  r = r or run()
+  if not r then return "" end
+  if r.clear then return S.gold .. MarginGold.clock(r.clear) .. "|r" end
+  return MarginGold.clock(MR.secs(r))
+end
+
+-- " · best 28:10" (or " · new best" once you've beaten it)
+function MR.bestText(r)
+  r = r or run()
+  if not r then return "" end
+  if r.newBest and r.oldBest then return "|cff6bd978 new best|r" end
+  local b = bestFor(r)
+  if r.newBest or not b then return "" end
+  return S.grey .. "  best " .. MarginGold.clock(b) .. "|r"
+end
+
+-- What the run is worth: raw gold, items (with each item's worth), the total.
+function MR.worth(r)
+  r = r or run()
+  local items, itemsTotal, greys, greyQty = {}, 0, 0, 0
+  for id, q in pairs((r and r.items) or {}) do
+    local each, how = MarginGold.valueOf(id)
+    local _, _, quality = GetInfo(id)
+    local v = (each or 0) * q
+    itemsTotal = itemsTotal + v
+    if quality == 0 then greys, greyQty = greys + v, greyQty + q
+    else items[#items + 1] = { id = id, qty = q, value = v, vendor = how == "vendor" } end
+  end
+  table.sort(items, function(a, b) return a.value > b.value end)
+  local money = (r and r.money) or 0
+  return { money = money, items = items, itemsTotal = itemsTotal, greys = greys, greyQty = greyQty, total = money + itemsTotal }
+end
+
+-- The dungeon's bosses in order, each marked killed or not. From the game's dungeon journal where it has this one,
+-- otherwise from your lockout (known after the first kill); failing both, just the bosses killed so far (total nil).
+function MR.bosses(r)
+  r = r or run()
+  local killed = {}
+  for _, n in ipairs((r and r.b) or {}) do killed[n] = true end
+  local list = {}
+  -- a wing: its own bosses (plus any other boss you killed there), not the whole instance's
+  if MR.hasWings(r) then
+    local w = wingOf(r)
+    if not w then
+      for _, n in ipairs((r and r.b) or {}) do list[#list + 1] = { name = n, killed = true } end
+      return list, nil
+    end
+    local seen = {}
+    for _, n in ipairs(w[2]) do list[#list + 1] = { name = n, killed = killed[n] or false } seen[n] = true end
+    for _, n in ipairs(r.b or {}) do if not seen[n] then list[#list + 1] = { name = n, killed = true, extra = true } end end
+    r.bt = #w[2]
+    return list, #w[2]
+  end
+  if EJ_GetInstanceForMap and EJ_GetEncounterInfoByIndex and r and r.id then
+    local ok, inst = pcall(EJ_GetInstanceForMap, r.id)
+    if ok and inst and inst > 0 then
+      for i = 1, 30 do
+        local ok2, name = pcall(EJ_GetEncounterInfoByIndex, i, inst)
+        if not (ok2 and name) then break end
+        list[#list + 1] = { name = name, killed = killed[name] or false }
+      end
+    end
+  end
+  if #list == 0 and GetInstanceLockTimeRemaining and GetInstanceLockTimeRemainingEncounter then
+    local ok, _, _, n = pcall(GetInstanceLockTimeRemaining)
+    for i = 1, (ok and tonumber(n) or 0) do
+      local name, _, dead = GetInstanceLockTimeRemainingEncounter(i)
+      if name then list[#list + 1] = { name = name, killed = dead or killed[name] or false } end
+    end
+  end
+  if #list == 0 then
+    for _, n in ipairs((r and r.b) or {}) do list[#list + 1] = { name = n, killed = true } end
+    return list, r and r.bt   -- the total seen earlier in the run, if any
+  end
+  if r then r.bt = #list end   -- kept for the chat line after you've left
+  return list, #list
+end
+
+-- ---------------------------------------------------------------- the window
+local win
+-- Its own size (drag the bottom-right corner), separate from the other Margin windows: 60% to 200%, starting at
+-- the size the rest of Margin uses.
+local MIN_SCALE, MAX_SCALE = 0.6, 2
+function MR.scale()
+  local d = gdb()
+  local v = d and tonumber(d.runScale) or (MarginGold.scale and MarginGold.scale()) or 1
+  return math.max(MIN_SCALE, math.min(MAX_SCALE, v))
+end
+function MR.setScale(f, v)
+  local d = gdb()
+  v = math.floor(math.max(MIN_SCALE, math.min(MAX_SCALE, v)) * 100 + 0.5) / 100
+  if d then d.runScale = v end
+  f:SetScale(v)
+  return v
+end
+function MR.grip(f)
+  local g = CreateFrame("Button", nil, f)
+  g:SetSize(14, 14)
+  g:SetPoint("BOTTOMRIGHT", -2, 2)
+  g:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+  g:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+  g:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+  local left, top
+  g:SetScript("OnMouseDown", function()
+    local eff = f:GetEffectiveScale()
+    left, top = f:GetLeft() * eff, f:GetTop() * eff   -- the top-left corner stays put on screen
+    g:SetScript("OnUpdate", function()
+      local cx = GetCursorPosition()
+      local parent = UIParent:GetEffectiveScale()
+      local v = MR.setScale(f, (cx - left) / f:GetWidth() / parent)
+      f:ClearAllPoints()
+      f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left / (v * parent), top / (v * parent))
+    end)
+  end)
+  g:SetScript("OnMouseUp", function()
+    g:SetScript("OnUpdate", nil)
+    local d = gdb()
+    local point, _, rel, x, y = f:GetPoint()
+    if d and point then
+      d.pos = type(d.pos) == "table" and d.pos or {}
+      d.pos.run = { point, rel, math.floor((x or 0) + 0.5), math.floor((y or 0) + 0.5) }
+    end
+  end)
+  g:SetScript("OnEnter", function()
+    GameTooltip:SetOwner(g, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Drag to resize")
+    GameTooltip:AddLine(string.format("Size %d%%", math.floor(MR.scale() * 100 + 0.5)), MarginUI.rgb("grey"))
+    GameTooltip:Show()
+  end)
+  g:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  return g
+end
+local function fs(parent, size, template)
+  local s = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")
+  if size then local font, _, flags = s:GetFont() if font then s:SetFont(font, size, flags) end end
+  s:SetJustifyH("LEFT")
+  return s
+end
+local function line(f)
+  local t = f:CreateTexture(nil, "ARTWORK")
+  t:SetColorTexture(MarginUI.rgb("line", 1))
+  t:SetHeight(1)
+  return t
+end
+local function row(f)
+  local l, v = fs(f, 11), fs(f, 11)
+  v:SetJustifyH("RIGHT")
+  return { l = l, v = v }
+end
+
+local function build()
+  local f = CreateFrame("Frame", "MarginToolsRun", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  f:SetSize(W, 120)
+  f:SetPoint("RIGHT", -60, 120)
+  f:SetFrameStrata("MEDIUM")
+  f:SetClampedToScreen(true)
+  f:SetScale(MR.scale())   -- its own size (before the saved position, which is in its own scale)
+  MarginUI.movable(f, "run")
+  if f.SetBackdrop then
+    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    f:SetBackdropColor(MarginUI.rgb("navy", 0.97))
+    f:SetBackdropBorderColor(MarginUI.rgb("line", 1))
+  end
+  MarginUI.round(f, 6)
+  -- small/full switch beside the close button
+  f.size = CreateFrame("Button", nil, f)
+  f.size:SetSize(14, 14)
+  f.size:SetPoint("TOPRIGHT", -26, -8)
+  f.size.t = f.size:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  f.size.t:SetPoint("CENTER")
+  f.size.t:SetTextColor(MarginUI.rgb("gold"))
+  f.size:SetScript("OnClick", function()
+    local d = gdb()
+    if d then d.runCompact = not d.runCompact or nil end
+    MR.refresh()
+  end)
+  MarginUI.press(f.size, f.size.t)
+  MarginUI.pad(f.size, 4)
+  f.title = fs(f, 13, "GameFontNormal")
+  if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 11, "") end
+  f.title:SetPoint("TOPLEFT", 10, -8)
+  -- the name runs right up to your best time (or the buttons): BLACKROCK DEPTHS fits whole
+  f.title:SetJustifyH("LEFT")
+  f.title:SetWordWrap(false)
+  f.title:SetTextColor(MarginUI.rgb("gold"))
+  f.close = MarginUI.close(f, function()
+    local r = run()
+    if r then r.hideTracker = true end   -- closed for this run; the next dungeon opens it again
+    f:Hide()
+  end)
+  f.top = line(f)
+  f.band = MarginUI.band(f, 25, 1, 1)   -- title band (1.7.13)
+  f.bossRows, f.itemRows = {}, {}
+  f.mid, f.low = line(f), line(f)
+  f.bossLine = row(f)       -- compact: "Bosses   4 of 6"
+  f.bar = f:CreateTexture(nil, "ARTWORK")
+  f.bar:SetColorTexture(MarginUI.rgb("bar", 1))
+  f.bar:SetHeight(4)
+  f.fill = f:CreateTexture(nil, "OVERLAY")
+  f.fill:SetColorTexture(MarginUI.rgb("gold", 1))
+  f.fill:SetHeight(4)
+  f.raw, f.itm, f.tot, f.time, f.rate = row(f), row(f), row(f), row(f), row(f)
+  -- 1.7.21: the clock is the big number at the top (like gold per hour), your best time sits in the title bar
+  do
+    local font, _, flags = f.time.v:GetFont()
+    if font then f.time.v:SetFont(font, 17, flags) end
+    f.time.v:SetTextColor(MarginUI.rgb("goldHi"))
+  end
+  f.best = fs(f, 10)
+  f.best:SetJustifyH("RIGHT")
+  f.best:SetPoint("RIGHT", f.size, "LEFT", -6, 0)
+  f.title:SetPoint("RIGHT", f.best, "LEFT", -6, 0)
+  f.itemBg = {}   -- loot rows tinted by quality
+  f.tot.v:SetFontObject(GameFontNormalLarge)
+  local font, _, flags = f.tot.v:GetFont()
+  if font then f.tot.v:SetFont(font, 17, flags) end
+  f.per = fs(f, 10)
+  f.per:SetJustifyH("RIGHT")
+  f.per:SetWordWrap(false)
+  -- the clock ticks once a second, only while the window is shown
+  local acc = 0
+  f:SetScript("OnUpdate", function(_, dt)
+    acc = acc + dt
+    if acc < 1 then return end
+    acc = 0
+    if f.time.v:IsShown() then MarginUI.setText(f.time.v, MR.timeText()) end
+  end)
+  f.grip = MR.grip(f)
+  f:Hide()
+  return f
+end
+
+-- A loot row's tint (quality colour, faint), behind row i at y.
+local function tint(i, y, quality)
+  local t = win.itemBg[i]
+  if not t then t = win:CreateTexture(nil, "BACKGROUND", nil, 1) win.itemBg[i] = t end
+  local c = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
+  t:SetColorTexture(c and c.r or 0.62, c and c.g or 0.62, c and c.b or 0.62, 0.10)
+  t:ClearAllPoints()
+  t:SetPoint("TOPLEFT", 6, y + 2)
+  t:SetPoint("TOPRIGHT", -6, y + 2)
+  t:SetHeight(14)
+  t:Show()
+end
+local function place(r, y, l, v)
+  r.l:ClearAllPoints() r.v:ClearAllPoints()
+  r.l:SetPoint("TOPLEFT", 10, y) r.v:SetPoint("TOPRIGHT", -10, y)
+  r.l:SetText(l) r.v:SetText(v)
+  r.l:Show() r.v:Show()
+end
+local function hideRow(r) r.l:Hide() r.v:Hide() end
+local function rule(t, y) t:ClearAllPoints() t:SetPoint("TOPLEFT", 1, y) t:SetPoint("TOPRIGHT", -1, y) t:Show() end
+
+local function itemIcon(id)
+  local f = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
+  local icon = f and f(id)
+  return icon and ("|T" .. icon .. ":13:13:0:0:64:64:5:59:5:59|t ") or ""
+end
+local function itemName(id)
+  local name, _, quality = GetInfo(id)
+  local hex = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality] and ITEM_QUALITY_COLORS[quality].hex
+  return (hex or S.text) .. (name or ("Item " .. id)) .. "|r"
+end
+
+function MR.refresh()
+  local r = run()
+  if not (win and r) then return end
+  local d = gdb()
+  local compact = d and d.runCompact
+  win.size.t:SetText(compact and "+" or "\226\128\147")
+  local w = MR.worth(r)
+  local secs = MR.secs(r)
+  local bosses, total = MR.bosses(r)
+  local dead = 0
+  for _, b in ipairs(bosses) do if b.killed and not b.extra then dead = dead + 1 end end
+  win.title:SetText(string.upper(MR.name(r)))
+  MarginUI.setText(win.best, (MR.bestText(r):gsub("^%s+", "")))
+  MR.checkClear(r, dead, total)
+  local y = -30
+  rule(win.top, -26)
+  for _, b in ipairs(win.bossRows) do hideRow(b) end
+  for _, x in ipairs(win.itemRows) do hideRow(x) end
+  for _, t in ipairs(win.itemBg) do t:Hide() end
+  win.mid:Hide() win.low:Hide() hideRow(win.bossLine) win.bar:Hide() win.fill:Hide()
+  local timeLabel = S.grey .. (r.clear and "Cleared in" or "Time") .. "|r"
+  if compact then
+    place(win.time, y - 2, timeLabel, MR.timeText(r))
+    y = y - 22
+    place(win.bossLine, y, S.grey .. "Bosses|r", total and (dead .. " of " .. total) or tostring(dead))
+    y = y - 16
+    if total and total > 0 then
+      win.bar:ClearAllPoints() win.bar:SetPoint("TOPLEFT", 10, y) win.bar:SetPoint("TOPRIGHT", -10, y) win.bar:Show()
+      win.fill:ClearAllPoints() win.fill:SetPoint("TOPLEFT", win.bar, "TOPLEFT")
+      win.fill:SetWidth(math.max(1, ((win:GetWidth() or W) - 20) * dead / total)) win.fill:Show()
+      y = y - 10
+    end
+    place(win.tot, y - 2, S.grey .. "Gold earned|r", coins(w.total))
+    hideRow(win.raw) hideRow(win.itm)
+    y = y - 22
+    hideRow(win.rate)
+    -- one line, never wrapped: where the gold came from
+    win.per:ClearAllPoints() win.per:SetPoint("TOPLEFT", 10, y - 2) win.per:SetPoint("TOPRIGHT", -10, y - 2)
+    win.per:SetJustifyH("LEFT")
+    win.per:SetText(S.grey .. coins(w.money) .. " raw gold \194\183 " .. coins(w.itemsTotal) .. " in items|r")
+    win:SetHeight(-y + 28)   -- room for the resize corner
+    return
+  end
+  -- the clock, the boss count and its bar
+  place(win.time, y - 2, timeLabel, MR.timeText(r))
+  y = y - 22
+  place(win.bossLine, y, S.grey .. "Bosses|r", total and (dead .. " of " .. total) or tostring(dead))
+  y = y - 14
+  if total and total > 0 then
+    win.bar:ClearAllPoints() win.bar:SetPoint("TOPLEFT", 10, y) win.bar:SetPoint("TOPRIGHT", -10, y) win.bar:Show()
+    win.fill:ClearAllPoints() win.fill:SetPoint("TOPLEFT", win.bar, "TOPLEFT")
+    win.fill:SetWidth(math.max(1, ((win:GetWidth() or W) - 20) * dead / total)) win.fill:Show()
+    y = y - 10
+  end
+  -- bosses
+  for i, b in ipairs(bosses) do
+    local br = win.bossRows[i] or row(win)
+    win.bossRows[i] = br
+    -- the game's ready-check tick (the font has no check mark character)
+    local mark = b.killed and "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12:0:0|t " or (S.grey .. "\226\128\162|r ")
+    place(br, y, mark .. (b.killed and (S.grey .. b.name .. "|r") or b.name), "")
+    y = y - 14
+  end
+  if #bosses == 0 then
+    local br = win.bossRows[1] or row(win)
+    win.bossRows[1] = br
+    place(br, y, S.grey .. "No bosses killed yet|r", "")
+    y = y - 14
+  end
+  -- items
+  y = y - 4
+  rule(win.mid, y)
+  y = y - 6
+  -- Most valuable first, with all your greys as one line ranked by their total; anything past the top few is
+  -- summed as "N more" (always the cheapest ones).
+  local list = {}
+  for _, it in ipairs(w.items) do list[#list + 1] = it end
+  if w.greyQty > 0 then list[#list + 1] = { grey = true, qty = w.greyQty, value = w.greys, vendor = true } end
+  table.sort(list, function(a, b) return a.value > b.value end)
+  local shown = 0
+  local cap = #list > MAX_ITEMS + 1 and MAX_ITEMS or #list   -- no "1 more": show it instead
+  for i = 1, cap do
+    local it = list[i]
+    local xr = win.itemRows[i] or row(win)
+    win.itemRows[i] = xr
+    local name = it.grey and ("|cff9d9d9dGrey items|r") or (itemIcon(it.id) .. itemName(it.id))
+    tint(i, y, it.grey and 0 or select(3, GetInfo(it.id)))
+    place(xr, y, name .. (it.qty > 1 and (S.grey .. " \195\151" .. it.qty .. "|r") or ""),
+      coins(it.value) .. (it.vendor and (S.grey .. " vendor|r") or ""))
+    y = y - 14
+    shown = i
+  end
+  if #list > shown then
+    local xr = win.itemRows[shown + 1] or row(win)
+    win.itemRows[shown + 1] = xr
+    local other = 0
+    for i = shown + 1, #list do other = other + list[i].value end
+    place(xr, y, S.grey .. (#list - shown) .. " more|r", coins(other))
+    y = y - 14
+  end
+  if shown == 0 and w.greyQty == 0 then
+    local xr = win.itemRows[1] or row(win)
+    win.itemRows[1] = xr
+    place(xr, y, S.grey .. "Nothing looted yet|r", "")
+    y = y - 14
+  end
+  -- totals
+  y = y - 4
+  rule(win.low, y)
+  y = y - 6
+  hideRow(win.rate)
+  place(win.raw, y, S.grey .. "Raw gold looted|r", coins(w.money))
+  y = y - 14
+  place(win.itm, y, S.grey .. "Items (AH price)|r", coins(w.itemsTotal))
+  y = y - 16
+  place(win.tot, y, "Gold earned", coins(w.total))
+  win.per:SetText("")   -- gold per hour is in the chat line at the end of the run, not here
+  win:SetHeight(-y + 30)   -- the total, then room for the resize corner
+end
+
+-- Shown when a run starts or you go back in (unless you closed it for this run or turned it off).
+function MR.show(force)
+  local r = run()
+  if not r or (not force and (not on() or r.hideTracker or (MarginUI.quiet and MarginUI.quiet()))) then return end
+  win = win or build()
+  MR.refresh()
+  win:Show()
+end
+function MR.hide() if win then win:Hide() end end
+function MR.changed()
+  if win and win:IsShown() then MR.refresh() return end
+  local r = run()   -- closed: the clear time is still taken when the last boss dies
+  if r and not r.clear and r.b and #r.b > 0 then
+    local list, total = MR.bosses(r)
+    local dead = 0
+    for _, b in ipairs(list) do if b.killed and not b.extra then dead = dead + 1 end end
+    MR.checkClear(r, dead, total)
+  end
+end
+function MR.shown() return win ~= nil and win:IsShown() end
+MR.window = function() return win end
+
+-- The chat line when a run is saved: "Deadmines done in 31:05, 6 of 6 bosses. 6g 40s earned (...)".
+function MR.summary(r)
+  local w = MR.worth(r)
+  local secs = math.max(r.secs or 0, 60)
+  local bosses, total = MR.bosses(r)
+  local dead = 0
+  for _, b in ipairs(bosses) do if b.killed and not b.extra then dead = dead + 1 end end
+  local parts = { r.clear and string.format("%s cleared in %s%s", MR.name(r), MarginGold.clock(r.clear),
+      r.newBest and (r.oldBest and (" (new best, was " .. MarginGold.clock(r.oldBest) .. ")") or "") or "")
+    or string.format("%s done in %s", MR.name(r), MarginGold.clock(r.secs or 0)) }
+  if dead > 0 then parts[1] = parts[1] .. ", " .. (total and (dead .. " of " .. total) or dead) .. (((total or dead) == 1) and " boss" or " bosses") end
+  local text = parts[1] .. ". " .. coins(w.total) .. " earned (" .. coins(w.money) .. " raw gold + " .. coins(w.itemsTotal) ..
+    " in items) \194\183 " .. coins(w.total * 3600 / secs) .. "/hr."
+  local best = w.items[1]
+  if best and best.value > 0 then
+    local _, link = GetInfo(best.id)
+    text = text .. " Best drop: " .. (link or itemName(best.id)) .. " " .. coins(best.value) .. "."
+  end
+  return text
+end
+
+-- /margin tracker [on|off]: no word opens or closes it in a dungeon.
+function MR.command(rest)
+  local d = gdb()
+  if not d then return end
+  local a = ((rest or ""):match("^(%S*)") or ""):lower()
+  local r = run()
+  if a == "on" then
+    d.runTracker = nil
+    if r then r.hideTracker = nil MR.show() end
+  elseif a == "off" then
+    d.runTracker = false
+    MR.hide()
+  elseif r and r.inAt then
+    if MR.shown() then r.hideTracker = true MR.hide() return end
+    r.hideTracker = nil
+    MR.show(true)
+    return
+  end
+  say("the dungeon tracker " .. (on() and "opens when you enter a dungeon" or "is OFF") .. ". /margin tracker on|off")
+end
+
+-- Walking into another part of the dungeon: the wing (and its bosses) can show before the first kill.
+local zev = CreateFrame("Frame")
+for _, e in ipairs({ "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA" }) do pcall(zev.RegisterEvent, zev, e) end
+zev:SetScript("OnEvent", function()
+  if MarginUI.on and not MarginUI.on("dungeons") then return end   -- Settings > Features (1.9)
+  local r = run()
+  if r and MR.hasWings(r) and not r.w then pcall(MR.changed) end
+end)
+
+-- ---------------------------------------------------------------- what's around you (8 Dec, failsafes)
+-- A creature's GUID is "Creature-0-server-instance-zoneUID-npcID-spawnUID". The npc id tells a wing's boss or rare
+-- apart from the rest; the zoneUID is one copy of the dungeon: a different one in the same dungeon means it was
+-- reset and this is a new run (MarginGold.newCopy). Read from your target, mouseover and nameplates.
+function MR.seeUnit(unit)
+  local r = run()
+  if not (r and unit and UnitGUID) then return end
+  local ok, guid = pcall(UnitGUID, unit)
+  if not ok or type(guid) ~= "string" or (issecretvalue and issecretvalue(guid)) then return end
+  local parts = {}
+  for x in (guid .. "-"):gmatch("([^-]*)-") do parts[#parts + 1] = x end
+  local kind, inst, zone, npc = parts[1], parts[4], parts[5], parts[6]
+  if kind ~= "Creature" and kind ~= "Vehicle" then return end
+  npc, inst = tonumber(npc), tonumber(inst)
+  if inst and r.id and inst ~= r.id then return end   -- (not this dungeon's)
+  if zone and zone ~= "" then
+    if not r.zu then r.zu = zone
+    elseif r.zu == zone then r.zuNew, r.zuN, r.wasOut = nil, nil, nil   -- still the same copy
+    elseif r.wasOut then   -- (only after you've zoned out: you can't be in a new copy without leaving)
+      -- three different creatures in a row from another copy (not one odd read): it's a new instance
+      if r.zuNew == zone then r.zuN = (r.zuN or 1) + (guid ~= r.zuLast and 1 or 0) else r.zuNew, r.zuN = zone, 1 end
+      r.zuLast = guid
+      if r.zuN >= 3 and MarginGold and MarginGold.newCopy then
+        MarginGold.newCopy()
+        local r2 = run()
+        if r2 then r2.zu = zone end   -- the new run is in the copy that told us
+        return
+      end
+    end
+  end
+  local wing = npc and NPC_WING[npc]
+  local mine = false
+  for _, w in ipairs(wingsFor(r) or {}) do if w[1] == wing then mine = true end end
+  if wing and mine then
+    if r.w and r.w ~= wing then return end   -- a boss already settled it (a split only follows a kill: MarginGold)
+    if r.wn ~= wing then r.wn = wing pcall(MR.changed) end
+  end
+end
+local uev = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED" }) do pcall(uev.RegisterEvent, uev, e) end
+uev:SetScript("OnEvent", function(_, event, unit)
+  if MarginUI.on and not MarginUI.on("dungeons") then return end   -- Settings > Features (1.9)
+  local d = gdb()
+  if not (d and d.run) then return end
+  if event == "PLAYER_TARGET_CHANGED" then unit = "target" elseif event == "UPDATE_MOUSEOVER_UNIT" then unit = "mouseover" end
+  pcall(MR.seeUnit, unit)
+end)

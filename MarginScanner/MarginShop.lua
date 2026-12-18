@@ -1,0 +1,723 @@
+-- Margin Tools shopping list. On margintools.app, "Send to Margin Tools" copies a short code with a craft's
+-- auction house materials; in game, /margin list opens a box to paste it. The list shows in the auction house
+-- panel (MarginAuction.lua) with a Search button per material, and counts what's in your bags. It stays until
+-- everything's bought (cleared when you close the auction house) or you clear it.
+-- Code: MARGIN1;house=113;make=<crafted item>x<crafts>,...;buy=<item>x<qty>,...
+
+local MS = {}
+MarginShop = MS
+
+local GOLDC, GREYC = "|cffd6b26a", "|cff9ba2b8"
+MarginUI.onTheme(function(S) GOLDC = S.gold GREYC = S.grey end)   -- colour theme
+local function say(t) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. t) end
+local function db() return MarginGold and MarginGold.db and MarginGold.db() end
+
+-- The list: { make = { {id, n}, ... }, buy = { {id, n}, ... } } (kept in the order it was pasted).
+function MS.list()
+  local d = db()
+  local l = d and d.shop
+  if type(l) == "table" and type(l.buy) == "table" and #l.buy > 0 then return l end
+  return nil
+end
+
+function MS.parse(text)
+  text = tostring(text or ""):gsub("%s", "")
+  local body = text:match("MARGIN1;(.+)$") or text:match("margin1;(.+)$")
+  if not body then return nil end
+  local out = { make = {}, buy = {} }
+  for part in body:gmatch("[^;]+") do
+    local key, val = part:match("^(%a+)=(.*)$")
+    key = key and key:lower()
+    if key == "house" then out.house = tonumber(val)   -- the site's house (used if you haven't picked one here)
+    elseif key == "make" or key == "buy" then
+      for id, n in val:gmatch("(%d+)[xX](%d+)") do
+        id, n = tonumber(id), tonumber(n)
+        if id and n and n > 0 then out[key][#out[key] + 1] = { id, n } end
+      end
+    end
+  end
+  if #out.buy == 0 then return nil end
+  return out
+end
+
+local function merge(into, from)
+  for _, e in ipairs(from) do
+    local found = false
+    for _, x in ipairs(into) do
+      if x[1] == e[1] and x[3] == e[3] then x[2] = x[2] + e[2] found = true break end
+    end
+    if not found then into[#into + 1] = { e[1], e[2], e[3] } end   -- e[3]: a name, for crafts with no item (enchants)
+  end
+end
+
+-- Adds a pasted code to the list. Returns the number of materials added, or nil if the code isn't a Margin list.
+function MS.add(text)
+  if MarginUI and MarginUI.used then MarginUI.used("list") end
+  local p = MS.parse(text)
+  local n = MS.addTable(p)
+  -- the code says which auction house the site priced it at: with none picked here yet, that's yours now (one step
+  -- fewer for a new player). A house you picked is never changed by a list.
+  local d = db()
+  local G = MarginGold
+  if n and p.house and d and not d.house and G and G.houseChoices and G.setHouse then
+    for _, h in ipairs(G.houseChoices() or {}) do
+      if tostring(h.key):match(":(%d+)$") == tostring(p.house) then G.setHouse(h.key) break end
+    end
+  end
+  return n
+end
+
+-- Adds { make = { {id, n, name?}, ... }, buy = { {id, n}, ... } } (a pasted code, or a recipe from the profession window).
+function MS.addTable(p)
+  local d = db()
+  if not (p and d) then return nil end
+  local l = MS.list() or { make = {}, buy = {} }
+  merge(l.make, p.make)
+  merge(l.buy, p.buy)
+  d.shop = l
+  MS.addCrafts(p.make)
+  if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
+  return #p.buy
+end
+
+-- keepCrafts: the list cleared itself because everything was bought, so what you meant to craft stays queued.
+-- Cleared by you (no keepCrafts): for 10 seconds every Clear link reads Undo and puts it all back (12/16).
+local UNDO_FOR = 10
+local function copy(t)
+  if type(t) ~= "table" then return t end
+  local o = {}
+  for k, v in pairs(t) do o[k] = copy(v) end
+  return o
+end
+local function now() return GetTime and GetTime() or time() end
+-- Every window that shows the list (or its Clear link): redrawn after Clear, Undo, and when Undo runs out.
+function MS.redrawAll()
+  if MarginAuction and MarginAuction.redraw then pcall(MarginAuction.redraw) end
+  if MarginBuyQueue and MarginBuyQueue.refresh then pcall(MarginBuyQueue.refresh) end
+  if MarginHome and MarginHome.refresh then pcall(MarginHome.refresh) end
+  if MarginProfession and MarginProfession.refreshAll then pcall(MarginProfession.refreshAll) end
+end
+function MS.canUndo()
+  local u = MS.undo
+  if not u then return false end
+  if MS.list() or now() - u.at > UNDO_FOR then MS.undo = nil return false end   -- a new list ends it too
+  return true
+end
+-- "List cleared (3 materials)."
+function MS.undoText()
+  local u = MS.canUndo() and MS.undo
+  if not u then return nil end
+  return "List cleared (" .. u.n .. (u.n == 1 and " material" or " materials") .. ")."
+end
+function MS.undoClear()
+  if not MS.canUndo() then return false end
+  local u, d = MS.undo, db()
+  MS.undo = nil
+  if not d then return false end
+  d.shop, d.crafts = u.shop, u.crafts
+  MS.redrawAll()
+  return true
+end
+function MS.clear(keepCrafts)
+  MS.justBought = nil
+  local d = db()
+  if not keepCrafts and d and MS.list() then
+    local at = now()
+    MS.undo = { shop = copy(d.shop), crafts = copy(d.crafts), n = #d.shop.buy, at = at }
+    if C_Timer and C_Timer.After then
+      C_Timer.After(UNDO_FOR + 0.1, function()
+        if MS.undo and MS.undo.at == at and now() - at >= UNDO_FOR then MS.undo = nil MS.redrawAll() end
+      end)
+    end
+  end
+  if d then d.shop = nil if not keepCrafts then d.crafts = nil end end
+  MS.lastSearch = nil
+  if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
+end
+
+-- ---------------------------------------------------------------- crafts to make (1.6.0, "Ready to craft")
+-- What the shopping list was for: { {id = crafted item, n = crafts, name?, base = how many you had, at = time}, ... }.
+-- Kept after the list itself is bought and cleared; an entry goes when you've crafted it (your bags show the items),
+-- when you dismiss it, or after 7 days. Shared by your characters like the list.
+function MS.crafts()
+  local d = db()
+  if not d then return {} end
+  d.crafts = type(d.crafts) == "table" and d.crafts or {}
+  local now = time()
+  for i = #d.crafts, 1, -1 do
+    if now - (d.crafts[i].at or now) > 7 * 86400 then table.remove(d.crafts, i) end
+  end
+  return d.crafts
+end
+function MS.addCrafts(make)
+  local list = MS.crafts()
+  for _, e in ipairs(make or {}) do
+    local id, n = tonumber(e[1]), tonumber(e[2]) or 1
+    if id and id > 0 then
+      local found
+      for _, c in ipairs(list) do if c.id == id then found = c break end end
+      if found then found.n, found.at = found.n + n, time()
+      else list[#list + 1] = { id = id, n = n, name = e[3], base = MS.have(id), at = time() } end
+    end
+  end
+end
+-- Crafts still to make of an entry, given how many the recipe makes each time.
+function MS.craftsLeft(c, perCraft)
+  local made = math.max(0, MS.have(c.id) - (c.base or 0))
+  return math.max(0, c.n - math.floor(made / math.max(perCraft or 1, 1)))
+end
+-- Takes one material off the list (Buy your list: Shift+right-click). The list clears itself once nothing's left.
+function MS.dropBuy(id)
+  local l = MS.list()
+  if not l then return end
+  for i = #l.buy, 1, -1 do if l.buy[i][1] == id then table.remove(l.buy, i) end end
+  if #l.buy == 0 then MS.clear(true) end
+  if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
+end
+function MS.dropCraft(id)
+  local list = MS.crafts()
+  for i = #list, 1, -1 do if list[i].id == id then table.remove(list, i) end end
+end
+
+function MS.name(id)
+  local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)
+  if not name and GetItemInfo then name = GetItemInfo(id) end
+  if not name and C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
+  return name or ("Item " .. id)
+end
+
+-- How many you carry (bags only).
+function MS.have(id)
+  local n = (C_Item and C_Item.GetItemCount and C_Item.GetItemCount(id)) or (GetItemCount and GetItemCount(id)) or 0
+  return n or 0
+end
+
+-- What you own of an item for the list: your bags, plus what you bought at the auction house that is still in
+-- the mail (WoW sends auction purchases to the mailbox). When you collect it, your bags catch up and that counts.
+-- What you have elsewhere (1.7.6): this character's bank and every other character's bags and bank, from Margin's
+-- counts (MarginBags). The list asks you to buy only what's left. Settings: "Count your bank and alts".
+function MS.elsewhere(id)
+  local d = db()
+  if d and d.shopAlts == false then return 0, {} end
+  if not (MarginBags and MarginBags.counts and MarginBags.on and MarginBags.on()) then return 0, {} end
+  local _, rows = MarginBags.counts(id)
+  local n, where, byKey = 0, {}, {}
+  -- only characters who can bring it to this auction house: same faction and same server (a character whose
+  -- faction isn't known yet still counts, until they log in once with this version)
+  local myFaction = MarginBags.myFaction and MarginBags.myFaction()
+  local myRealm = (GetRealmName and GetRealmName()) or ""
+  for _, r in ipairs(rows or {}) do
+    if not r.me and ((myFaction and r.faction and r.faction ~= myFaction) or (r.realm and r.realm ~= myRealm)) then
+      r = nil
+    end
+    if r then
+      local extra = r.me and (r.bank or 0) or ((r.bags or 0) + (r.bank or 0))
+      if extra > 0 then
+        n = n + extra
+        where[#where + 1] = { name = r.me and "your bank" or r.name, n = extra }
+        byKey[r.key or r.name] = extra
+      end
+    end
+  end
+  return n, where, byKey
+end
+local function meKey() return MarginBags and MarginBags.who and MarginBags.who() or nil end
+local function altsOn()
+  local d = db()
+  return not (d and d.shopAlts == false) and MarginBags and MarginBags.counts and MarginBags.on and MarginBags.on() and true or false
+end
+-- What you own of it for the list: this character's bags and bank, your other characters (MS.elsewhere), and
+-- purchases still in the mail. A purchase is kept per character who bought it ({ base = what they had, qty }) and
+-- counts only until it shows up in that character's counts (mail collected), then the record goes: the counts carry
+-- it from there. (8 Dec triple check: a bank alt's purchase was counted twice, as bought and again in its bags, so
+-- the list could say done while you were short; a second buyer's purchase replaced the first one's.)
+function MS.owned(id)
+  local have = MS.have(id)
+  local extra, _, byKey = MS.elsewhere(id)
+  byKey = byKey or {}
+  local l = MS.list()
+  local rec = l and type(l.bought) == "table" and l.bought[id]
+  if type(rec) ~= "table" then return have + extra end
+  if rec.qty ~= nil then   -- a purchase noted before 1.8.2 (this character's bags then)
+    local want = (rec.base or 0) + (rec.qty or 0)
+    if have >= want then l.bought[id] = nil return have + extra end
+    return want + extra
+  end
+  local me, alts = meKey(), altsOn()
+  local pending = 0
+  for w, b in pairs(rec) do
+    if type(b) == "table" then
+      local want = (b.base or 0) + (b.qty or 0)
+      local now
+      if w == me then now = have + (byKey[me] or 0)
+      elseif alts then now = byKey[w] or 0 end
+      if now and now >= want then rec[w] = nil   -- arrived: the counts have it now
+      elseif now then pending = pending + (want - now)
+      else pending = pending + (b.qty or 0) end   -- (other characters not counted: just what they bought)
+    end
+  end
+  if not next(rec) then l.bought[id] = nil end
+  return have + extra + pending
+end
+-- "12 on Zachalt, 3 in your bank" for a row's tooltip, or nil.
+function MS.whereText(id)
+  local n, where = MS.elsewhere(id)
+  if n == 0 then return nil end
+  local parts = {}
+  for _, w in ipairs(where) do parts[#parts + 1] = w.n .. (w.name == "your bank" and " in your bank" or (" on " .. w.name)) end
+  return table.concat(parts, ", ")
+end
+local function noteBought(id, qty)
+  local l = MS.list()
+  if not l then return end
+  l.bought = type(l.bought) == "table" and l.bought or {}
+  local me = meKey() or "?"
+  local rec = l.bought[id]
+  if type(rec) ~= "table" or rec.qty ~= nil then rec = {} l.bought[id] = rec end   -- (an old-style record: started over)
+  local b = rec[me]
+  if type(b) ~= "table" then
+    local _, _, byKey = MS.elsewhere(id)
+    b = { base = MS.have(id) + ((byKey or {})[me] or 0), qty = 0 }   -- what you had (bags and bank) before buying
+    rec[me] = b
+  end
+  b.qty = b.qty + qty
+end
+MS.noteBought = noteBought
+-- Bags changed (mail collected, items mailed on): purchases that have arrived let go now, before they could move on
+-- to another character and be counted twice.
+function MS.settle()
+  local l = MS.list()
+  if not (l and type(l.bought) == "table") then return end
+  for id in pairs(l.bought) do MS.owned(id) end
+end
+
+function MS.done()
+  local l = MS.list()
+  if not l then return false end
+  for _, e in ipairs(l.buy) do if MS.owned(e[1]) < e[2] then return false end end
+  return true
+end
+
+-- "Runecloth Bag ×5", or "Runecloth Bag ×5, Mooncloth Robe ×2", or "3 crafts".
+function MS.title()
+  local l = MS.list()
+  if not l then return nil end
+  if #l.make == 0 then return nil end
+  if #l.make > 2 then return #l.make .. " crafts" end
+  local parts = {}
+  for _, e in ipairs(l.make) do parts[#parts + 1] = (e[3] or MS.name(e[1])) .. " \195\151" .. e[2] end
+  return table.concat(parts, ", ")
+end
+
+-- Search: open the item's listings in the auction house (Buy tab), or fall back to typing its name in the search bar.
+local gotResults = {}   -- item ID -> results arrived since our last search for it
+
+-- The auction house takes one search at a time: a click while the last search is still out would be dropped.
+-- So a click then waits its turn (MS.queued) and goes through as soon as the auction house is ready.
+MS.busy, MS.busyAt, MS.queued = nil, 0, nil
+local function ready()
+  if MS.busy and now() - MS.busyAt < 2 then return false end
+  MS.busy = nil
+  local AH = C_AuctionHouse
+  if AH and AH.IsThrottledMessageSystemReady then
+    local ok, r = pcall(AH.IsThrottledMessageSystemReady)
+    if ok and r == false then return false end
+  end
+  return true
+end
+local function refreshPanel() if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end end
+local function run(kind, id)
+  if kind == "buy" then MS.buy(id) else MS.search(id) end
+end
+-- Search and Buy buttons call this.
+-- A queued click goes out the moment the auction house is ready: on its "ready" event, or at the latest when
+-- this short retry sees it ready (the busy wait can end without an event).
+local retrying, tries = false, 0
+local function retry()
+  tries = tries + 1
+  if not MS.queued or tries > 30 then retrying = false return end   -- 3 s at most; the safety net covers the rest
+  MS.tick()
+  if MS.queued and C_Timer and C_Timer.After then C_Timer.After(0.1, retry) else retrying = false end
+end
+function MS.click(kind, id)
+  -- "Get price" must ask inside the click, so it never waits in the queue
+  if kind == "buy" and MS.pending and MS.pending.id == id and MS.pending.state == "click" then
+    MS.queued = nil
+    run(kind, id)
+    refreshPanel()
+    return
+  end
+  if ready() then MS.queued = nil run(kind, id)
+  else
+    MS.queued = { kind = kind, id = id }
+    if not retrying and C_Timer and C_Timer.After then retrying, tries = true, 0 C_Timer.After(0.1, retry) end
+  end
+  refreshPanel()
+end
+function MS.tick()
+  local q = MS.queued
+  if q and ready() then
+    MS.queued = nil
+    run(q.kind, q.id)
+    refreshPanel()
+  end
+end
+function MS.search(id, retry)
+  -- An open purchase (Buy without Confirm) holds up new searches: cancel it first, unless it's this item's own Buy.
+  if MS.pending and not (MS.pending.id == id and MS.pending.state == "starting") then
+    if C_AuctionHouse and C_AuctionHouse.CancelCommoditiesPurchase then pcall(C_AuctionHouse.CancelCommoditiesPurchase) end
+    MS.pending = nil
+  end
+  MS.lastSearch = id
+  -- Already showing this item's listings: no new search (the auction house wouldn't send one), just the quantity.
+  local bf = AuctionHouseFrame and AuctionHouseFrame.CommoditiesBuyFrame
+  if type(bf) == "table" and bf.IsShown and bf:IsShown() and type(bf.GetItemID) == "function" and bf:GetItemID() == id then
+    MS.fillQuantity(id)
+    return
+  end
+  gotResults[id] = nil
+  MS.busy, MS.busyAt = id, now()
+  -- Searches sent close together can be held back by the auction house: if nothing comes back, ask once more.
+  if not retry and C_Timer and C_Timer.After then
+    C_Timer.After(3, function()
+      local AH = C_AuctionHouse
+      if gotResults[id] or MS.lastSearch ~= id or not (AuctionHouseFrame and AuctionHouseFrame:IsShown()) then return end
+      if AH and AH.SendSearchQuery and AH.MakeItemKey then
+        local sorts = { { sortOrder = (Enum and Enum.AuctionHouseSortOrder and Enum.AuctionHouseSortOrder.Price) or 0, reverseSort = false } }
+        pcall(AH.SendSearchQuery, AH.MakeItemKey(id), sorts, false)
+      end
+    end)
+  end
+  local A, AH = AuctionHouseFrame, C_AuctionHouse
+  if not (A and AH) then return end
+  local key = AH.MakeItemKey and AH.MakeItemKey(id)
+  local info = key and AH.GetItemKeyInfo and AH.GetItemKeyInfo(key)
+  if info and A.SelectBrowseResult then
+    local low = MarginHouse and MarginHouse.lowest and MarginHouse.lowest[id] or 0
+    if pcall(A.SelectBrowseResult, A, { itemKey = key, minPrice = low, totalQuantity = 0 }) then
+      if info.isCommodity then MS.fillQuantity(id) end
+      return
+    end
+  end
+  local bar = A.SearchBar
+  if bar and bar.SearchBox then
+    pcall(function()
+      if A.SetDisplayMode and AuctionHouseFrameDisplayMode then A:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy) end
+      bar.SearchBox:SetText(MS.name(id))
+      if bar.StartSearch then bar:StartSearch() end
+    end)
+  end
+end
+
+-- How many of an item the list still needs (0 if it's not on the list or you have enough).
+function MS.missing(id)
+  local l = MS.list()
+  if not l then return 0 end
+  for _, e in ipairs(l.buy) do
+    if e[1] == id then return math.max(0, e[2] - MS.owned(id)) end
+  end
+  return 0
+end
+
+-- Is it a commodity (cloth, ore, herbs...: bought by quantity, not listing by listing)? nil while the game looks it up.
+function MS.isCommodity(id)
+  local AH = C_AuctionHouse
+  local key = AH and AH.MakeItemKey and AH.MakeItemKey(id)
+  local info = key and AH.GetItemKeyInfo and AH.GetItemKeyInfo(key)
+  if not info then return nil end   -- not looked up yet
+  return info.isCommodity and true or false   -- (gear: false; "info.isCommodity or false or nil" gave nil)
+end
+
+-- After Search opens a commodity, put how many you still need in Blizzard's Quantity box (it resets when the
+-- listings arrive, so set it again a moment later).
+function MS.fillQuantity(id)
+  local function set()
+    local n = MS.missing(id)
+    local bf = AuctionHouseFrame and AuctionHouseFrame.CommoditiesBuyFrame
+    local d = type(bf) == "table" and bf.BuyDisplay
+    if n <= 0 or type(d) ~= "table" or not (type(bf.GetItemID) == "function" and bf:GetItemID() == id) then return end
+    if type(d.SetQuantitySelected) == "function" and pcall(d.SetQuantitySelected, d, n) then return end
+    local q = d.QuantityInput
+    if type(q) == "table" and type(q.SetQuantity) == "function" then pcall(q.SetQuantity, q, n) end
+  end
+  MS.wantFill = id
+  if C_Timer and C_Timer.After then
+    C_Timer.After(0.2, set)
+    C_Timer.After(1.0, set)
+  else set() end
+end
+-- When the listings arrive Blizzard resets the box to 1: fill it again right after.
+local function fillAfterResults(id)
+  if not id or MS.wantFill ~= id then return end
+  if C_Timer and C_Timer.After then
+    C_Timer.After(0.05, function() MS.fillQuantity(id) end)
+    C_Timer.After(0.5, function() MS.fillQuantity(id) MS.wantFill = nil end)
+  end
+end
+
+-- Buy: two clicks, like Blizzard's own. Buy asks the auction house for the price of what's still missing; the
+-- panel then shows the total and a Confirm button. Only commodities, only the missing amount.
+MS.pending = nil   -- { id, qty, state = "asking" | "ready" | "buying", unit, total }
+-- The price is asked for once the item's listings have arrived (asking while the search is still out can be
+-- dropped by the auction house, leaving "Getting the price..." forever). No listings after 1.5 s: ask anyway.
+-- No price after 4 s: ask once more; after 8 s: give up and say so.
+local function askPrice(p)
+  local AH = C_AuctionHouse
+  if MS.pending ~= p or p.state ~= "starting" then return end
+  p.state, p.askedAt = "asking", now()
+  local ok = pcall(AH.StartCommoditiesPurchase, p.id, p.qty)
+  if not ok then MS.pending = nil say("couldn't ask the auction house for a price. Try Search and Blizzard's Buy button.") end
+  if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
+  if not (ok and C_Timer and C_Timer.After) then return end
+  -- No answer in 2.5 s: on Forever an ask that didn't come straight from a click can go unanswered. Say so, and
+  -- turn Buy into "Get price": that click asks again from the click itself, which the auction house answers.
+  C_Timer.After(2.5, function()
+    if MS.pending ~= p or p.state ~= "asking" or now() - p.askedAt < 2.4 then return end
+    if AH.CancelCommoditiesPurchase then pcall(AH.CancelCommoditiesPurchase) end
+    p.state = "click"
+    if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
+  end)
+end
+MS.askPrice = askPrice
+
+function MS.buy(id)
+  local AH = C_AuctionHouse
+  local n = MS.missing(id)
+  if n <= 0 or not (AH and AH.StartCommoditiesPurchase) then return end
+  -- "Get price" (the last ask went unanswered): ask again, now, from this click
+  local q = MS.pending
+  if q and q.id == id and q.state == "click" then
+    q.qty, q.state = n, "starting"
+    askPrice(q)
+    return
+  end
+  if MS.pending and AH.CancelCommoditiesPurchase then pcall(AH.CancelCommoditiesPurchase) end
+  local p = { id = id, qty = n, state = "starting", at = now() }
+  MS.pending = p
+  pcall(MS.search, id)   -- show the item's listings in the auction house window while you confirm
+  if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
+  -- Its listings are already showing (after Search, or Blizzard's own window is on it): ask for the price right
+  -- now, inside your click. No new search goes out in that case, so there'd be no "results arrived" to wait for,
+  -- and an ask from a timer later can go unanswered on Forever.
+  local bf = AuctionHouseFrame and AuctionHouseFrame.CommoditiesBuyFrame
+  local showing = type(bf) == "table" and bf.IsShown and bf:IsShown() and type(bf.GetItemID) == "function" and bf:GetItemID() == id
+  if showing or (gotResults[id] and MS.lastSearch == id and MS.busy ~= id) then askPrice(p) return end
+  if C_Timer and C_Timer.After then
+    C_Timer.After(1.5, function() askPrice(p) end)
+  else
+    askPrice(p)
+  end
+end
+
+-- The next material still to buy that can be bought by quantity (for "Buy next").
+function MS.nextToBuy()
+  local l = MS.list()
+  if not l then return nil end
+  for _, e in ipairs(l.buy) do
+    if MS.missing(e[1]) > 0 and MS.isCommodity(e[1]) == true then return e[1] end
+  end
+  return nil
+end
+
+function MS.confirm()
+  if MarginUI and MarginUI.used then MarginUI.used("buy") end
+  local p, AH = MS.pending, C_AuctionHouse
+  if not (p and p.state == "ready" and AH and AH.ConfirmCommoditiesPurchase) then return end
+  p.state = "buying"
+  pcall(AH.ConfirmCommoditiesPurchase, p.id, p.qty)
+  if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
+end
+
+function MS.cancel()
+  if MS.pending and C_AuctionHouse and C_AuctionHouse.CancelCommoditiesPurchase then pcall(C_AuctionHouse.CancelCommoditiesPurchase) end
+  MS.pending = nil
+  if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
+end
+
+local buyEv = CreateFrame("Frame")
+for _, e in ipairs({ "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED", "AUCTION_HOUSE_THROTTLED_SYSTEM_READY", "COMMODITY_PRICE_UPDATED", "COMMODITY_PRICE_UNAVAILABLE", "COMMODITY_PURCHASE_SUCCEEDED",
+    "COMMODITY_PURCHASE_FAILED", "AUCTION_HOUSE_CLOSED" }) do
+  pcall(buyEv.RegisterEvent, buyEv, e)
+end
+buyEv:SetScript("OnEvent", function(_, event, a1, a2)
+  -- Settings > Features (1.9): off does nothing here, except tidy up when the auction house closes
+  if event ~= "AUCTION_HOUSE_CLOSED" and MarginUI.on and not MarginUI.on("ah") then return end
+  if event == "AUCTION_HOUSE_CLOSED" then MS.justBought = nil end
+  if event == "COMMODITY_SEARCH_RESULTS_UPDATED" or event == "ITEM_SEARCH_RESULTS_UPDATED" or event == "AUCTION_HOUSE_THROTTLED_SYSTEM_READY" then
+    local id = (event == "COMMODITY_SEARCH_RESULTS_UPDATED" and a1) or (type(a1) == "table" and a1.itemID) or nil
+    if id then gotResults[id] = true end
+    if id and MS.busy == id then MS.busy = nil end
+    if event == "COMMODITY_SEARCH_RESULTS_UPDATED" then fillAfterResults(id) end
+    local p = MS.pending
+    if p and p.state == "starting" and id == p.id then askPrice(p) end
+    MS.tick()
+    refreshPanel()
+    return
+  end
+  local p = MS.pending
+  if not p then return end
+  if event == "COMMODITY_PRICE_UPDATED" and p.state == "asking" then
+    p.unit, p.total, p.state = a1, a2, "ready"
+    -- the quick buy window buys right away when the price is what the listings showed (MarginBuyQueue.onPrice)
+    if p.quick and MarginBuyQueue and MarginBuyQueue.onPrice then pcall(MarginBuyQueue.onPrice, p) end
+  elseif event == "COMMODITY_PRICE_UNAVAILABLE" then
+    MS.pending = nil
+    say("that price is gone: the listings changed. Click Buy again for the new price.")
+  elseif event == "COMMODITY_PURCHASE_SUCCEEDED" and p.state == "buying" then
+    MS.pending = nil
+    noteBought(p.id, p.qty)
+    MS.justBought = { id = p.id, qty = p.qty, total = p.total }
+    say("bought " .. p.qty .. " " .. MS.name(p.id) .. (p.total and (" for " .. ((MarginGold and MarginGold.coins and MarginGold.coins(p.total, true)) or p.total)) or "") .. ".")
+  elseif event == "COMMODITY_PURCHASE_FAILED" then
+    MS.pending = nil
+    say("the purchase didn't go through (listings may have sold). Click Buy to try again.")
+  elseif event == "AUCTION_HOUSE_CLOSED" then
+    MS.pending = nil
+    MS.justBought = nil
+  end
+  if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
+end)
+
+-- ---------------------------------------------------------------- the paste window (/margin list)
+local box
+local function build()
+  local MA = MarginAuction
+  local f = CreateFrame("Frame", "MarginToolsShopPaste", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  f:SetSize(320, 150)
+  f:SetPoint("CENTER", 0, 120)
+  if MarginUI then MarginUI.fade(f) end
+  f:SetFrameStrata("FULLSCREEN_DIALOG")   -- above the home screen it opens from
+  f:SetToplevel(true)
+  f:SetClampedToScreen(true)
+  f:EnableMouse(true)
+  f:SetMovable(true)
+  f:RegisterForDrag("LeftButton")
+  f:SetScript("OnDragStart", f.StartMoving)
+  f:SetScript("OnDragStop", f.StopMovingOrSizing)
+  if MarginUI then MarginUI.place(f, "paste") end
+  if f.SetBackdrop then
+    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    f:SetBackdropColor(MarginUI.rgb("navy", 0.97))
+    f:SetBackdropBorderColor(MarginUI.rgb("line", 1))
+  end
+  if MarginUI then MarginUI.round(f, 6) end
+  f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 11, "") end
+  f.title:SetText(("MARGIN TOOLS  " .. MarginUI.S.grey .. "\194\183 SHOPPING LIST|r"))
+  f.band = MarginUI.titleBand(f, f.title, 10, 11)
+  MarginUI.close(f)
+  f.help = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  f.help:SetPoint("TOPLEFT", 10, -31)
+  f.help:SetWidth(300)
+  f.help:SetJustifyH("LEFT")
+  f.help:SetText("On margintools.app, press " .. GOLDC .. "Send to Margin Tools|r on a craft or your shopping list. Then paste it here (Ctrl+V).")
+  local e = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
+  e:SetSize(206, 22)
+  e:SetPoint("TOPLEFT", 16, -64)
+  e:SetAutoFocus(true)
+  e:SetMaxLetters(0)
+  e:SetScript("OnEscapePressed", function() f:Hide() end)
+  -- pasted: a Margin list adds itself (no Add or Enter needed); anything else waits for Add
+  -- only a paste (a whole code at once), never a code typed by hand: half-typed, "x1" of "x10" is already a list
+  e:SetScript("OnTextChanged", function(self, user)
+    f.err:SetText("")
+    local t = self:GetText() or ""
+    local grew = #t - (MS.pasteLen or 0)
+    MS.pasteLen = #t
+    if user and grew >= 8 and not MS.askingAgain and MS.parse(t) then MS.addFromBox() end
+  end)
+  f.add = MA and MA.goldButton and MA.goldButton(f, "Add", function() MS.addFromBox() end) or CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+  if not (MA and MA.goldButton) then f.add:SetSize(70, 22) f.add:SetText("Add") f.add:SetScript("OnClick", function() MS.addFromBox() end) end
+  f.add:SetPoint("LEFT", e, "RIGHT", 10, 0)
+  e:SetScript("OnEnterPressed", function() MS.addFromBox() end)
+  f.edit = e
+  f.err = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  f.err:SetPoint("TOPLEFT", 10, -92)
+  f.err:SetWidth(300)
+  f.err:SetJustifyH("LEFT")
+  f.err:SetTextColor(1, 0.55, 0.35)
+  f.status = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  f.status:SetPoint("BOTTOMLEFT", 10, 12)
+  f.status:SetWidth(230)
+  f.status:SetJustifyH("LEFT")
+  f.clear = MA and MA.goldButton and MA.goldButton(f, "Clear list", function() MS.clear() say("shopping list cleared.") MS.updateBox() end, true)
+  if f.clear then f.clear:SetPoint("BOTTOMRIGHT", -10, 8) end
+  if MarginGold and MarginGold.scale then f:SetScale(MarginGold.scale()) end
+  if MarginUI and MarginUI.escapable then MarginUI.escapable(f) else tinsert(UISpecialFrames, "MarginToolsShopPaste") end
+  f:Hide()
+  return f
+end
+
+function MS.updateBox()
+  if not box then return end
+  local l = MS.list()
+  if l then
+    local left = 0
+    for _, e in ipairs(l.buy) do if MS.owned(e[1]) < e[2] then left = left + 1 end end
+    local t = MS.title()
+    box.status:SetText(GREYC .. "On your list: " .. #l.buy .. (#l.buy == 1 and " material" or " materials") ..
+      (t and (" for " .. t) or "") .. ", " .. left .. " still to buy. Pasting another adds to it.|r")
+    if box.clear then box.clear:Show() end
+  else
+    box.status:SetText(GREYC .. "Your list is empty.|r")
+    if box.clear then box.clear:Hide() end
+  end
+end
+
+-- The same list pasted again within 5 minutes: asked first (a second paste used to double every amount).
+local lastAdded, lastAddedAt = nil, 0
+function MS.addFromBox()
+  if not box then return end
+  local text = tostring(box.edit:GetText() or ""):gsub("%s", "")
+  local t = time and time() or 0
+  if MS.parse(text) and text == lastAdded and t - lastAddedAt < 300 and not MS.askingAgain then
+    MS.askingAgain = true
+    box.err:SetText("That list is already on yours. Press Add to add it again (doubles the amounts).")
+    return
+  end
+  MS.askingAgain = nil
+  local n = MS.add(text)
+  if n then lastAdded, lastAddedAt = text, t end
+  if not n then
+    box.err:SetText("That isn't a Margin list. Copy it again with Send to Margin Tools, then paste it here.")
+    return
+  end
+  box.edit:SetText("")
+  box:Hide()
+  local atAH = AuctionHouseFrame and AuctionHouseFrame.IsShown and AuctionHouseFrame:IsShown()
+  say("added " .. n .. (n == 1 and " material" or " materials") .. " to your shopping list. " ..
+    (atAH and "It's on the Buy tab." or "Open the auction house: it's on the Buy tab of the Margin window."))
+  if atAH and MarginAuction then
+    if MarginAuction.pickTab then MarginAuction.pickTab("buy") elseif MarginAuction.redraw then MarginAuction.redraw() end
+  end
+end
+
+function MS.open()
+  box = box or build()
+  MS.askingAgain, MS.pasteLen = nil, 0   -- (an empty box: the next paste is all new text)
+  box.edit:SetText("")
+  box.err:SetText("")
+  MS.updateBox()
+  box:Show()
+  box:Raise()
+  box.edit:SetFocus()
+end
+
+-- /margin list, /margin list clear
+function MS.command(rest)
+  local a = ((rest or ""):match("^(%S*)") or ""):lower()
+  if a == "clear" then MS.clear() say("shopping list cleared.") return end
+  MS.open()
+end
+
+-- Finished lists clear when you close the auction house.
+local ev = CreateFrame("Frame")
+pcall(ev.RegisterEvent, ev, "AUCTION_HOUSE_CLOSED")
+pcall(ev.RegisterEvent, ev, "BAG_UPDATE_DELAYED")
+ev:SetScript("OnEvent", function(_, event)
+  if event == "BAG_UPDATE_DELAYED" then pcall(MS.settle) return end
+  if MS.done() then
+    MS.clear(true)
+    say("everything on your shopping list is bought, so it's cleared.")
+  end
+end)

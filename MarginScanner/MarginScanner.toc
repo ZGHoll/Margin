@@ -1,0 +1,46 @@
+## Interface: 16001
+## Title: Margin Tools
+## Notes: Margin (margintools.app) in game: shopping lists and deal help at the auction house, profit in your profession window, farm routes with a gold arrow, gold per hour and a gold ledger, prices on every tooltip. Type /margin.
+## Author: Suln
+## IconTexture: Interface\AddOns\MarginScanner\Media\Icon
+## AddonCompartmentFunc: MarginTools_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: MarginTools_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: MarginTools_OnAddonCompartmentLeave
+## Version: 1.8.4
+## SavedVariables: MarginScannerDB
+## OptionalDeps: TomTom
+## X-Website: https://margintools.app
+## X-Curse-Project-ID: 1845574
+## X-Wago-ID: 4N2nE4NL
+## X-License: GPL-3.0-or-later
+## X-Category: Auction & Economy
+
+MarginUI.lua
+MarginScanner.lua
+MarginErrors.lua
+Prices.lua
+Routes.lua
+MarginGold.lua
+MarginRoute.lua
+MarginHouse.lua
+MarginAuction.lua
+MarginSellQueue.lua
+MarginBuyQueue.lua
+MarginShop.lua
+MarginUndercut.lua
+MarginMail.lua
+MarginProfession.lua
+MarginSparkle.lua
+MarginLedger.lua
+MarginRun.lua
+MarginBags.lua
+MarginCooldowns.lua
+MarginItems.lua
+MarginShare.lua
+MarginHome.lua
+MarginSettings.lua
+MarginMinimap.lua
+MarginDisenchant.lua
+MarginDEQueue.lua
+MarginCraftTime.lua
+MarginNote.lua
