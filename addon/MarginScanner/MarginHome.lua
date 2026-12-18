@@ -509,6 +509,17 @@ local function buildBest(parent)
   end
   -- Start: a gold link on the ROUTE label line (8 Dec), like "Ledger ›" on the Gold tile; the lines below stay clean
   -- 1.9: a small button like every other (it was a bare gold link)
+  -- 1.9: the DUNGEON column opens the best dungeons list
+  t.dungeonHit = CreateFrame("Button", nil, t.cols[3])
+  t.dungeonHit:SetAllPoints(t.cols[3])
+  t.dungeonHit:SetScript("OnClick", function() if MarginItems then MarginItems.showDungeons() end end)
+  t.dungeonHit:SetScript("OnEnter", function(self)
+    t.cols[3].name:SetTextColor(MarginUI.rgb("goldHi"))
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:SetText("See the best dungeons", 1, 1, 1)
+    GameTooltip:Show()
+  end)
+  t.dungeonHit:SetScript("OnLeave", function() t.cols[3].name:SetTextColor(1, 1, 1) GameTooltip:Hide() end)
   t.start = button(t.cols[4], "Start", function() end)
   t.start:SetHeight(16)
   t.start:SetPoint("RIGHT", t.cols[4], "TOPRIGHT", -6, -5)   -- level with "ROUTE"

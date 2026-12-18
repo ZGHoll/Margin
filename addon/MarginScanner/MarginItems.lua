@@ -151,6 +151,7 @@ end
 
 local ROWS = 15
 local ROW_H = 22
+local ROW_W = 560 - 2 - 2 * PAD   -- a list row across the home window
 local function build(f, top)
   local v = CreateFrame("Frame", nil, f, BackdropTemplateMixin and "BackdropTemplate" or nil)
   v:SetPoint("TOPLEFT", 1, -top)
@@ -426,7 +427,23 @@ local function drawList()
       b.value:SetText(r.value or "")
       if r.icon then b.icon:SetTexture(r.icon) b.icon:Show() b.name:SetPoint("LEFT", 24, 0)
       else b.icon:Hide() b.name:SetPoint("LEFT", 6, 0) end
-      if r.art then
+      local tiles = rawget(b, "tiles") or {}
+      b.tiles = tiles
+      for _, t in ipairs(tiles) do t:Hide() end
+      if r.tiles then   -- the zone's map, one tile per column across the row
+        local n = #r.tiles
+        for k, file in ipairs(r.tiles) do
+          local t = tiles[k]
+          if not t then t = b:CreateTexture(nil, "BACKGROUND") tiles[k] = t end
+          t:ClearAllPoints()
+          t:SetPoint("TOPLEFT", b, "TOPLEFT", (k - 1) / n * ROW_W, 0)
+          t:SetSize(ROW_W / n, ROW_H)
+          t:SetTexture(file)
+          if t.SetTexCoord then t:SetTexCoord(0, 1, 0.42, 0.58) end
+          t:Show()
+        end
+        b.art:Hide() b.shade:Show()
+      elseif r.art then
         b.art:SetTexture(r.art)
         if b.art.SetTexCoord then b.art:SetTexCoord(0, 1, 0.42, 0.58) end   -- a band from the middle of the picture
         b.art:Show() b.shade:Show()
@@ -487,8 +504,8 @@ local ART_NAMES = {
   ["The Deadmines"] = { "Deadmines" }, ["Wailing Caverns"] = { "WailingCaverns" }, ["Ragefire Chasm"] = { "RagefireChasm", "OrgrimmarInstance" },
 }
 local EJ_NAMES = { ["Sunken Temple"] = "Atal'Hakkar", ["The Stockade"] = "Stockade" }
-local artCache = {}
-function IT.reset() moveCache, histCache, names, nameOf, artCache = {}, {}, nil, nil, {} end   -- tests
+local artCache, tileCache = {}, {}
+function IT.reset() moveCache, histCache, names, nameOf, artCache, tileCache = {}, {}, nil, nil, {}, {} end   -- tests
 local function ejArt(base)
   if not (EJ_GetNumTiers and EJ_SelectTier and EJ_GetInstanceByIndex) then return nil end
   local want = (EJ_NAMES[base] or base):lower()
@@ -585,6 +602,28 @@ function IT.showDungeons()
   if #rows == 0 then view.rows[1].name:SetText(S("grey") .. "No dungeon values in this price file. Update Margin Tools for today's.|r") view.rows[1]:Show() end
 end
 
+-- ---- a zone's own map art (the world map's tiles from your game files), for the route rows (12/18/2026)
+-- A band from the middle row of tiles, one texture per column: { fileID, ... } and the column count, or nil.
+function IT.zoneTiles(map)
+  if not map then return nil end
+  if tileCache[map] ~= nil then return tileCache[map] or nil end
+  local pick = false
+  pcall(function()
+    local layers = C_Map and C_Map.GetMapArtLayers and C_Map.GetMapArtLayers(map)
+    local L = layers and layers[1]
+    local files = C_Map.GetMapArtLayerTextures and C_Map.GetMapArtLayerTextures(map, 1)
+    if not (L and files and #files > 0 and (L.tileWidth or 0) > 0) then return end
+    local cols = math.ceil(L.layerWidth / L.tileWidth)
+    local rowsN = math.ceil(L.layerHeight / L.tileHeight)
+    local mid = math.floor((rowsN - 1) / 2)
+    local band = {}
+    for c = 1, cols do band[c] = files[mid * cols + c] end
+    if #band == cols then pick = band end
+  end)
+  tileCache[map] = pick
+  return pick or nil
+end
+
 -- ---- every farm route, best gold per hour first (click one to start it)
 function IT.showRoutes()
   local all = MarginRoute and MarginRoute.allRanked and MarginRoute.allRanked() or {}
@@ -595,6 +634,7 @@ function IT.showRoutes()
       name = WHITE .. r.zone .. "|r" .. S("grey") .. "  " .. (r.prof == "Mining" and "ore" or "herbs") .. "|r",
       mid = "skill " .. (r.skill or 0) .. S("grey") .. " \194\183 |r" .. math.floor((r.mins or 0) + 0.5) .. " min loop",
       value = x.est and x.est > 0 and (WHITE .. "~" .. coins(x.est) .. "/hr|r") or (S("grey") .. "no price yet|r"),
+      tiles = IT.zoneTiles(r.map),
       go = function() if MarginRoute and MarginRoute.start then MarginRoute.start(r) end IT.close() end,
     }
   end

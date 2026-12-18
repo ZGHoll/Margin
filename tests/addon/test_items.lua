@@ -134,7 +134,18 @@ IT.showDungeons()
 V.rows[1].scripts.OnClick(V.rows[1])
 V.rows[1].scripts.OnClick(V.rows[1])
 check("a second click closes it", not V.open.shown and V.rows[2].shown)
+-- Today's best: the DUNGEON column opens the list too
+MarginItems.close()
+T.best.dungeonHit.scripts.OnClick(T.best.dungeonHit)
+check("Today's best dungeon opens the list", IT.shown() == "dungeons")
+-- route rows carry the zone's own map (middle row of tiles)
+C_Map.GetMapArtLayers = function() return { { tileWidth = 256, tileHeight = 256, layerWidth = 1002, layerHeight = 668 } } end
+C_Map.GetMapArtLayerTextures = function() local t = {} for i = 1, 12 do t[i] = 1000 + i end return t end
+IT.reset()
+local band = IT.zoneTiles(1411)
+check("zone map: the middle row's 4 tiles", band and #band == 4 and band[1] == 1005 and band[4] == 1008, band and table.concat(band, ","))
 T.routes.all.scripts.OnClick(T.routes.all)
+check("route row shows its zone's map", rawget(V.rows[1], "tiles") and #V.rows[1].tiles == 4 and V.rows[1].tiles[1].shown)
 check("All zones lists routes in the window", IT.shown() == "routes" and V.rows[1].shown)
 -- /margin art
 IT.artShow()
