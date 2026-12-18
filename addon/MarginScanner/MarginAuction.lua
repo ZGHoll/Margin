@@ -362,7 +362,7 @@ local function shopRow(sct, i)
   r.go = goldButton(r.f, "Search", function() if r.id and MarginShop then MarginShop.click("search", r.id) end end, true)
   r.go:SetHeight(18)
   r.go.text:SetFontObject(GameFontNormalSmall)
-  r.go.text:SetTextColor(MarginUI.rgb("onGold"))
+  r.go.text:SetTextColor(MarginUI.rgb("goldHi"))   -- 1.9: Search is an ordinary button (navy), so light text
   r.go.text:SetShadowOffset(0, 0)
   r.go:SetLabel("Search ")
   r.go:SetLabel("Search")

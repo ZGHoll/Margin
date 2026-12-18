@@ -95,7 +95,7 @@ end
 UI.THEMES = {
   margin = {
     name = "Margin",
-    gold = { 0.84, 0.70, 0.42 }, goldHi = { 0.95, 0.86, 0.60 }, goldDim = { 0.73, 0.60, 0.36 }, goldFill = { 0.88, 0.72, 0.40 },
+    gold = { 0.84, 0.70, 0.42 }, goldHi = { 0.95, 0.86, 0.60 }, goldDim = { 0.73, 0.60, 0.36 }, goldFill = { 0.95, 0.86, 0.60 }, goldFillHot = { 1.0, 0.93, 0.74 },   -- money buttons: the logo's light gold (1.9)
     navy = { 0.055, 0.082, 0.137 }, navy2 = { 0.06, 0.09, 0.16 }, navy3 = { 0.05, 0.08, 0.14 },
     line = { 0.17, 0.23, 0.36 }, grey = { 0.61, 0.64, 0.72 }, onGold = { 0.06, 0.04, 0.01 },
     band = { 0.09, 0.13, 0.22 },   -- behind section headers (before 1.9)
@@ -106,7 +106,7 @@ UI.THEMES = {
   },
   graphite = {
     name = "Graphite",
-    gold = { 0.90, 0.90, 0.90 }, goldHi = { 0.97, 0.97, 0.97 }, goldDim = { 0.74, 0.74, 0.74 }, goldFill = { 0.88, 0.88, 0.88 },
+    gold = { 0.90, 0.90, 0.90 }, goldHi = { 0.97, 0.97, 0.97 }, goldDim = { 0.74, 0.74, 0.74 }, goldFill = { 0.88, 0.88, 0.88 }, goldFillHot = { 1.0, 1.0, 1.0 },
     navy = { 0.078, 0.078, 0.078 }, navy2 = { 0.09, 0.09, 0.09 }, navy3 = { 0.07, 0.07, 0.07 },
     line = { 0.26, 0.26, 0.26 }, grey = { 0.63, 0.63, 0.63 }, onGold = { 0.07, 0.07, 0.07 },
     band = { 0.155, 0.155, 0.155 },
@@ -204,7 +204,7 @@ function UI.pill(b, solid)
   end
   if solid then
     fill:SetVertexColor(UI.rgb("goldFill", 1))
-    edge:SetVertexColor(UI.rgb("gold", 1))
+    edge:SetVertexColor(UI.rgb("goldHi", 1))
   else
     fill:SetVertexColor(UI.rgb("btnFill", 1))
     edge:SetVertexColor(UI.rgb("goldHi", UI.GLOW_EDGE))
@@ -290,14 +290,18 @@ function UI.solidButton(b, fs)
   return fill, edge
 end
 UI.linkButton = UI.solidButton
--- The one solid gold pill (1.9): only for an action that spends or posts gold (Buy, Post, Craft all now), so the
--- money click is the obvious one in its window. Dark text, a little brighter on hover.
+-- The one solid pill (1.9): only for an action that spends or posts gold (Buy, Post, Confirm, Craft all now), so the
+-- money click is the obvious one in its window. The logo's light gold with dark text, brighter on hover.
 function UI.primaryButton(b, fs)
   local fill, edge = UI.pill(b, true)
   b.pillFill, b.pillEdge = fill, edge
   if fs then fs:SetTextColor(UI.rgb("onGold", 1)) fs:SetShadowOffset(0, 0) end
-  b:HookScript("OnEnter", function() if fill.SetVertexColor then fill:SetVertexColor(UI.rgb("goldHi", 1)) end end)
-  b:HookScript("OnLeave", function() if fill.SetVertexColor then fill:SetVertexColor(UI.rgb("goldFill", 1)) end end)
+  local function paint(hot)
+    if fill and fill.SetVertexColor then fill:SetVertexColor(UI.rgb(hot and "goldFillHot" or "goldFill", 1)) end
+  end
+  UI.onTheme(function() paint(b.marginHot) if fs then fs:SetTextColor(UI.rgb("onGold", 1)) end end)
+  b:HookScript("OnEnter", function() b.marginHot = true paint(true) end)
+  b:HookScript("OnLeave", function() b.marginHot = nil paint(false) end)
   return fill, edge
 end
 
