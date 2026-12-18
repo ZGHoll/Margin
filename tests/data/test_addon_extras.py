@@ -36,36 +36,38 @@ def ser(prices, counts=None):   # ending today
 shards = {}
 def put(item, house, s):
     shards.setdefault(item % u.PRICE_HISTORY_SHARDS, {"items": {}})["items"].setdefault(str(item), {})[house] = s
-steady = [1000, 1010, 1000, 1010, 1000, 1010, 1000, 1010, 1000]
-put(13468, "1:1", ser(steady + [940]))          # Black Lotus: -6% on a steady item -> flagged (its swing is ~1%)
-put(13468, "1:2", ser(steady + [900], [9] * 10))  # cheaper at the other market today
-put(14047, "1:1", ser(swingy + [100, 115]))     # Runecloth: +15% on an item that swings 20% a day -> not flagged
-put(2770, "1:1", ser([100, 100, 112]))          # Copper Ore: +12% with little history -> flagged (10% default)
-put(2771, "1:1", ser([100, 100, 108]))          # Tin Ore: +8% with little history -> not flagged
-put(2772, "1:1", ser([100, 300, 300], [5, 5, 1]))   # one listed today: never flagged
-put(2773, "1:1", ser([100, 100, 600]))          # +500%: one odd listing, not a move
+steady = [10000, 10100, 10000, 10100, 10000, 10100, 10000, 10100, 10000]
+put(13468, "1:1", ser(steady + [9400]))          # Black Lotus: -6% on a steady item -> flagged (its swing is ~1%)
+put(13468, "1:2", ser(steady + [9000], [9] * 10))  # cheaper at the other market today
+put(14047, "1:1", ser([x * 100 for x in swingy] + [10000, 11500]))     # Runecloth: +15% on an item that swings 20% a day -> not flagged
+put(2770, "1:1", ser([10000, 10000, 11200]))          # Copper Ore: +12% with little history -> flagged (10% default)
+put(2771, "1:1", ser([10000, 10000, 10800]))          # Tin Ore: +8% with little history -> not flagged
+put(2772, "1:1", ser([10000, 30000, 30000], [5, 5, 1]))   # one listed today: never flagged
+put(2773, "1:1", ser([10000, 10000, 60000]))          # +500%: one odd listing, not a move
 put(4000, "1:1", ser([0, 0, 50]))               # nothing yesterday: no move
+put(4001, "1:1", ser([500, 500, 1500]))         # a 5s item tripling: too cheap to be news
 for n, data in shards.items():
     u._save_atomic(u.PRICE_HISTORY_DIR / f"{n}.json", data)
-normal = {"1:1": {13468: 1000, 14047: 110, 2770: 100, 2771: 100, 2772: 100, 2773: 100, 4000: 50, 5000: 100, 5001: "100f", 5002: 100},
+normal = {"1:1": {13468: 1000, 14047: 110, 2770: 100, 2771: 100, 2772: 100, 2773: 100, 4000: 50, 4001: 500, 5000: 100, 5001: "100f", 5002: 100},
           "1:2": {13468: 950}}
-put(5000, "1:1", ser([100, 100, 300]))      # gear (class 4) tripling: not a move
-put(5001, "1:1", ser([100, 100, 300]))      # Fair price: not a move
-put(5002, "1:1", ser([100, 100, 300], [3, 3, 9]))   # 3 listed yesterday: not a move
+put(5000, "1:1", ser([10000, 10000, 30000]))      # gear (class 4) tripling: not a move
+put(5001, "1:1", ser([10000, 10000, 30000]))      # Fair price: not a move
+put(5002, "1:1", ser([10000, 10000, 30000], [3, 3, 9]))   # 3 listed yesterday: not a move
 for n, data in shards.items():
     u._save_atomic(u.PRICE_HISTORY_DIR / f"{n}.json", data)
-classes = {"13468": 7, "14047": 7, "2770": 7, "2771": 7, "2772": 7, "2773": 7, "4000": 7, "5000": 4, "5001": 7, "5002": 7}
+classes = {"13468": 7, "14047": 7, "2770": 7, "2771": 7, "2772": 7, "2773": 7, "4000": 7, "4001": 7, "5000": 4, "5001": 7, "5002": 7}
 order = {"1:1": [13468, 14047, 2770, 99999], "1:2": [13468]}
 sales = {"hours": [24] * 7, "houses": {"1:1": {"13468": [40] * 7}}}
 moves, hist, ids = u.addon_item_extras(normal, order, ["1:1", "1:2"], sales, now=NOW, classes=classes)
 m = moves.get("1:1", "")
-check("steady item's small move flagged", "13468:1000:940" in m, m)
+check("steady item's small move flagged", "13468:10000:9400" in m, m)
 check("swingy item's usual move not flagged", "14047:" not in m, m)
-check("little history: 12% flagged", "2770:100:112" in m, m)
+check("little history: 12% flagged", "2770:10000:11200" in m, m)
 check("little history: 8% not flagged", "2771:" not in m, m)
 check("one listed: not flagged", "2772:" not in m, m)
 check("odd +500% left out", "2773:" not in m, m)
 check("gear isn't a move", "5000:" not in m, m)
+check("under 20s isn't a move", "4001:" not in m, m)
 check("a Fair price isn't a move", "5001:" not in m, m)
 check("few listed yesterday isn't a move", "5002:" not in m, m)
 check("biggest move first", m.split(",")[0].startswith("2770:"), m)
@@ -75,8 +77,8 @@ parts = row.split(":")
 check("hist row has 7 fields", len(parts) == 7, row)
 check("sold a day", parts[1] == "40", parts)
 check("listed here / everywhere", parts[2] == "5" and parts[3] == "14", parts)
-check("cheapest market is the other (index 2) at 900", parts[4] == "2" and parts[5] == "900", parts)
-check("10 days, today last", len(parts[6].split("/")) == 10 and parts[6].split("/")[-1] == "940", parts[6])
+check("cheapest market is the other (index 2) at 9000", parts[4] == "2" and parts[5] == "9000", parts)
+check("10 days, today last", len(parts[6].split("/")) == 10 and parts[6].split("/")[-1] == "9400", parts[6])
 check("unknown sales leave sold blank", any(r.startswith("14047::") for r in h.split(";")), h)
 check("items with no history aren't in hist", "99999:" not in h)
 check("ids cover moves and hist", {13468, 2770, 14047} <= ids, ids)
