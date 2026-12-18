@@ -203,7 +203,7 @@
 
 <main class="wrap">
   <h1>Upload</h1>
-  <p class="lead">Paste your Margin Tools code or drop your <code>MarginScanner.lua</code>. Margin sets your auction house, professions and class automatically, and what you send keeps routes, prices and skill levels accurate for every WoW Forever player.</p>
+  <p class="lead" id="lead">Paste your Margin Tools code or drop your <code>MarginScanner.lua</code>. Margin sets your auction house, professions and class automatically, and what you send keeps routes, prices and skill levels accurate for every WoW Forever player.</p>
 
   <section class="panel auto" id="autoCard" hidden>
     <h2>Sync automatically</h2>
@@ -215,12 +215,18 @@
     <p class="muted small-note">WTF › Account › your account › SavedVariables › MarginScanner.lua. Paste the copied path into the file picker's address bar to jump there.</p>
   </section>
 
+  <section class="panel auto" id="phoneCard" hidden>
+    <h2>On your phone</h2>
+    <p>Paste your Margin Tools code below to set your market, professions and class here.</p>
+    <p class="muted small-note">Automatic sync runs on the computer you play on: open this page there in Chrome or Edge.</p>
+  </section>
+
   <section class="panel up">
     <div class="drop" id="drop">
       <label class="sr-only" for="code">Your Margin Tools code</label>
       <textarea id="code" spellcheck="false" placeholder="Paste your code here (from /margin upload), or drop MarginScanner.lua on this box"></textarea>
-      <div class="or">or <button type="button" class="linkbtn" id="choose">choose your file</button>
-        <span id="pasteWrap" hidden>· <button type="button" class="linkbtn" id="pasteCode">paste from clipboard</button></span>
+      <div class="or"><span id="chooseWrap">or <button type="button" class="linkbtn" id="choose">choose your file</button></span>
+        <span id="pasteWrap" hidden><span id="pasteDot">· </span><button type="button" class="linkbtn" id="pasteCode">paste from clipboard</button></span>
         <input type="file" id="file" accept=".lua,text/plain" hidden></div>
       <div class="chosen" id="chosen"></div>
     </div>
