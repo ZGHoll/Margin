@@ -2228,6 +2228,139 @@ def build_icons(token, region, config, data):
 # ----------------------------------------------------------------------------
 # Price file for the Margin Tools addon (site/addon-prices.json; release.py turns it into Prices.lua)
 # ----------------------------------------------------------------------------
+# ---- 1.9: what the addon's item search, Moving today and tooltips need (12/18/2026)
+ADDON_HIST_ITEMS = 500       # per house: the busiest items get a 10-day line, listed and sold a day in the item search
+ADDON_HIST_DAYS = 10
+MOVE_FLOOR = 0.05            # a move is flagged when it's bigger than the item's own usual day-to-day swing ...
+MOVE_SWING_TIMES = 2.5       # ... times this (and at least the floor)
+MOVE_DEFAULT = 0.10          # under 5 days of history to judge the swing by: 10%
+MOVE_MIN_SWINGS = 5
+
+
+def move_threshold(prices, today_index):
+    """How big a change in an item's price is news, from its own history: 2.5 times its usual (median) day-to-day
+    change over the days before today, never under 5%. With fewer than 5 day-to-day changes to go by, 10%."""
+    swings = []
+    lo = max(1, today_index - ADDON_HIST_DAYS + 1)
+    for i in range(lo, today_index):
+        a, b = prices[i - 1], prices[i]
+        if a and b:
+            swings.append(abs(b / a - 1))
+    if len(swings) < MOVE_MIN_SWINGS:
+        return MOVE_DEFAULT
+    swings.sort()
+    mid = len(swings) // 2
+    median = swings[mid] if len(swings) % 2 else (swings[mid - 1] + swings[mid]) / 2
+    return max(MOVE_FLOOR, MOVE_SWING_TIMES * median)
+
+
+def addon_item_extras(normal, order, house_keys, sales, now=None):
+    """From the price history (cache/price_history) and sales.json, for the addon:
+    moves: {house: "id:yesterday:today,..."}: items with a normal price (Solid or Fair) whose price since yesterday
+           moved more than their own usual swing (move_threshold), 2+ listed today;
+    hist:  {house: "id:sold:here:all:cheapest house index:cheapest price:p1/p2/...;..."} for the ADDON_HIST_ITEMS
+           busiest items (order: busiest first): sold a day (blank if unknown), listed here and at every market today,
+           the cheapest market today (1-based in house_keys) and the last ADDON_HIST_DAYS daily prices (0 = none);
+    ids:   every item id in either (for the names list)."""
+    today = day_number(now if now is not None else time.time())
+    first_day = today - ADDON_HIST_DAYS + 1
+    want = set()
+    for house in house_keys:
+        want.update(str(i) for i in (normal.get(house) or {}))
+    series = {}   # item id -> {house: (start, prices, counts)}
+    for n in range(PRICE_HISTORY_SHARDS):
+        shard = _load_shard(PRICE_HISTORY_DIR / f"{n}.json") or {}
+        for item_id, by_house in (shard.get("items") or {}).items():
+            if item_id in want:
+                series[item_id] = by_house
+    def day_value(ser, day):
+        start, prices, counts = ser
+        i = day - start
+        return (prices[i], counts[i]) if 0 <= i < len(prices) else (0, 0)
+    days = (sales or {}).get("hours") or []
+    def sold_a_day(house, item_id):
+        row = ((sales or {}).get("houses") or {}).get(house, {}).get(item_id)
+        if not row or not days:
+            return None
+        k = len(row)
+        watched = sum(days[max(0, k - 7):k]) or 0
+        return sum(row[max(0, k - 7):k]) / watched * 24 if watched >= 12 else None
+    index = {h: i + 1 for i, h in enumerate(house_keys)}
+    moves, hist, ids = {}, {}, set()
+    for house in house_keys:
+        cells = []
+        for item_id in (normal.get(house) or {}):
+            ser = (series.get(str(item_id)) or {}).get(house)
+            if not ser:
+                continue
+            start, prices, counts = ser
+            t_i = today - start
+            if t_i < 1 or t_i >= len(prices):
+                continue
+            now_p, now_n, before = prices[t_i], counts[t_i], prices[t_i - 1]
+            if not (now_p and before) or now_n < 2:
+                continue
+            change = now_p / before - 1
+            if change > MOVER_MAX_UP or change < MOVER_MAX_DOWN:
+                continue   # one odd listing, not a move
+            if abs(change) >= move_threshold(prices, t_i):
+                cells.append((abs(change), int(item_id), int(before), int(now_p)))
+        cells.sort(reverse=True)
+        if cells:
+            moves[house] = ",".join(f"{i}:{b}:{p}" for _c, i, b, p in cells[:300])
+            ids.update(i for _c, i, _b, _p in cells[:300])
+        rows = []
+        for item_id in (order.get(house) or [])[:ADDON_HIST_ITEMS]:
+            by_house = series.get(str(item_id)) or {}
+            ser = by_house.get(house)
+            if not ser:
+                continue
+            line = [day_value(ser, d)[0] for d in range(first_day, today + 1)]
+            if not any(line):
+                continue
+            here = day_value(ser, today)[1]
+            total, cheap = 0, None
+            for other, oser in by_house.items():
+                if other not in index:
+                    continue
+                p, c = day_value(oser, today)
+                total += c
+                if p and c and (cheap is None or p < cheap[1]):
+                    cheap = (index[other], p)
+            sold = sold_a_day(house, str(item_id))
+            sold_text = "" if sold is None else str(int(round(sold)))
+            ci, cp = cheap if cheap else ("", "")
+            rows.append(f"{int(item_id)}:{sold_text}:{int(here)}:{int(total)}:{ci}:{cp}:" + "/".join(str(int(v)) for v in line))
+            ids.add(int(item_id))
+        if rows:
+            hist[house] = ";".join(rows)
+    return moves, hist, ids
+
+
+def addon_names(ids):
+    """ "id^quality^name|..." for the addon's item search: items with a price, named from the game scans, else the
+    price history's names (site/history/names.json, written earlier in the same run)."""
+    try:
+        game, _ = load_game_items()
+    except Exception:
+        game = {}
+    hist = ((load_json(SITE_DIR / "history" / "names.json", {}) or {}).get("items")) or {}
+    out = []
+    for item_id in sorted(ids):
+        row = game.get(str(item_id))
+        name, q = None, 1
+        if row and row[6]:
+            name, q = row[6], row[1] if isinstance(row[1], int) else 1
+        elif isinstance(hist.get(str(item_id)), list) and hist[str(item_id)]:
+            name = hist[str(item_id)][0]
+            q = hist[str(item_id)][1] if len(hist[str(item_id)]) > 1 and isinstance(hist[str(item_id)][1], int) else 1
+        if not name:
+            continue
+        name = str(name).replace("|", "/").replace("^", " ").strip()
+        out.append(f"{item_id}^{max(0, min(5, q))}^{name}")
+    return "|".join(out)
+
+
 def build_addon_prices(results, ruleset_names, gather, updated):
     """Auction prices (25th percentile, in copper) of the Gatherer's Board items at every house, plus the smelting
     recipes, so the addon can value loot and suggest smelting. Small: about 100 items per house."""
@@ -2306,9 +2439,20 @@ def build_addon_prices(results, ruleset_names, gather, updated):
         SOLID_DAYS = 4
         solid = now_t - first >= SOLID_DAYS * 86400 and avg >= 5
         per.setdefault(house, []).append((avg * typical, item, int(round(typical)), solid))
+    order = {}
     for house, rows in per.items():
         rows.sort(reverse=True)
         normal[house] = {item: (copper if solid else f"{copper}f") for _, item, copper, solid in rows[:6000]}
+        order[house] = [item for _, item, _c, _s in rows]   # busiest (most gold changing hands) first
+    try:
+        moves, hist, extra_ids = addon_item_extras(normal, order, [h["key"] for h in houses],
+                                                   load_json(SITE_DIR / "sales.json", None) or {})
+    except Exception as err:   # extras: the price file goes out without them
+        print(f"WARNING: addon moves and item history skipped: {err}", file=sys.stderr)
+        moves, hist, extra_ids = {}, {}, set()
+    name_ids = set(extra_ids)
+    for row in normal.values():
+        name_ids.update(int(i) for i in row)
     # Auction ID fingerprints: an auction ID belongs to one house only, so listings of busy items let the addon
     # recognise a player's house when they look at those items at the auction house (WoW Forever has the modern
     # auction house, which shows addons each listing's auction ID). Cheap listings are bought or undercut within the
@@ -2355,9 +2499,12 @@ def build_addon_prices(results, ruleset_names, gather, updated):
             crate_fill[key] = best_by_crate
     save_json(SITE_DIR / "addon-prices.json", {"updated": updated, "houses": houses, "prices": prices,
                                                  "smelting": smelting, "realms": realm_map,
-                                                 "best": {k: v for k, v in best.items() if k in prices},
+                                                 "best": {k: {kind: v[kind] for kind in v if kind != "dungeons"} for k, v in best.items() if k in prices},
                                                  "normal": normal, "ids": fingerprints, "vendor": ADDON_VENDOR,
-                                                 "crates": crate_fill, "crate_items": crate_items})
+                                                 "crates": crate_fill, "crate_items": crate_items,
+                                                 "moves": moves, "hist": hist, "names": addon_names(name_ids),
+                                                 "dungeons": {k: v.get("dungeons") for k, v in best.items()
+                                                              if k in prices and v.get("dungeons")}})
     print(f"Addon price file: {len(ids)} items at {len(houses)} houses; normal prices for "
           f"{sum(len(v) for v in normal.values())} item/house pairs; {sum(len(v) for v in fingerprints.values())} auction ID fingerprints.")
 
@@ -3405,8 +3552,9 @@ ITEM_PAGE = """<!doctype html>
 @media (max-width:640px){{.ibig{{font-size:2.5rem}}.iicon{{width:46px;height:46px}}.ihead h1{{font-size:1.6rem}}.ifacts{{grid-template-columns:1fr 1fr}}
 .ifacts div{{padding-right:10px}}.ifacts div:nth-child(odd){{padding-left:0;border-left:0}}.ifacts div:nth-child(3){{grid-column:1/-1;border-top:1px solid var(--line)}}
 .brand small{{display:none}}}}
-.cta{{display:inline-block;margin-top:22px;padding:11px 22px;border-radius:999px;background:linear-gradient(180deg,var(--gold-hi),var(--gold));color:var(--on-gold);font-weight:700;text-decoration:none}}
+.cta{{display:inline-block;margin-top:22px;padding:11px 22px;border-radius:999px;font-weight:700;text-decoration:none}}
 </style>
+<link rel="stylesheet" href="../c.css">
 </head>
 <body>
 <header class="topbar"><div class="wrap"><a class="brand" href="../"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="mtgold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e2a4"/><stop offset="0.55" stop-color="#d9b25e"/><stop offset="1" stop-color="#b8893a"/></linearGradient></defs><g fill="none" stroke="url(#mtgold)" stroke-linecap="round" stroke-linejoin="round"><circle cx="26" cy="38" r="21" stroke-width="4.4"/><circle cx="26" cy="38" r="11.5" stroke-width="4.4"/><path d="M32.4 31.6 L50.7 13.3" stroke-width="3.6"/><path d="M43.3 20.7 L50.7 20.3 M43.3 20.7 L43.7 13.3 M46.9 17.1 L54.3 16.8 M46.9 17.1 L47.2 9.7" stroke-width="2.6"/></g><circle cx="26" cy="38" r="5" fill="url(#mtgold)"/><path d="M26 38 L36.6 34.5 L29.5 27.4 Z" fill="url(#mtgold)"/></svg><span><b>MARGIN</b><small>Gold-making tools for WoW Forever</small></span></a><form class="isearch" action="../" method="get" role="search"><input name="find" type="search" placeholder="Search items, recipes, routes…" aria-label="Search Margin"></form></div></header>
