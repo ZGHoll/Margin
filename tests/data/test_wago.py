@@ -13,6 +13,7 @@ def check(name, ok, detail=""):
 seen = []
 class Wago(BaseHTTPRequestHandler):
     status = 201
+    plain = False
     def log_message(self, *a): pass
     def do_GET(self):
         seen.append(("GET", self.path, dict(self.headers), b""))
@@ -23,7 +24,7 @@ class Wago(BaseHTTPRequestHandler):
         data = self.rfile.read(int(self.headers["Content-Length"]))
         seen.append(("POST", self.path, dict(self.headers), data))
         self.send_response(Wago.status); self.send_header("Content-Type", "application/json"); self.end_headers()
-        self.wfile.write(b'{"id":"abc"}' if Wago.status == 201 else b'{"message":"no"}')
+        self.wfile.write(b"Created" if Wago.plain else b'{"id":"abc"}' if Wago.status == 201 else b'{"message":"no"}')
 
 srv = HTTPServer(("127.0.0.1", 0), Wago)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -74,6 +75,12 @@ check("metadata: name, stable, notes, Forever patch", meta == {"label": "Margin 
     "changelog": "## Margin Tools 1.8.4\n\nToday's prices.", "supported_forever_patches": ["1.60.1"]}, meta)
 check("the zip goes as file", b'name="file"; filename="MarginTools-1.8.4-p20261218.zip"' in body and b"PK zipdata" in body)
 check("the key never printed", "k123" not in out)
+
+# a success that isn't JSON still counts (Wago answered the first real upload that way, 12/18/2026)
+Wago.plain = True
+code, out = run("k123")
+check("a non-JSON success is a success", code == 0 and "Uploaded to Wago: HTTP 201" in out and "Wago said: Created" in out, out)
+Wago.plain = False
 
 # problems fail this step (the workflow then tells Discord, CurseForge already went out)
 settings(project_id="xyz", patches=["1.15.9"])
