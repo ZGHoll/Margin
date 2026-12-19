@@ -2,12 +2,12 @@
 import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const tmp = join(mkdtempSync(join(tmpdir(), "mw-")), "worker.mjs");
 writeFileSync(tmp, readFileSync(join(here, "../../cloudflare/worker.js"), "utf8"));
-const worker = (await import(tmp)).default;
+const worker = (await import(pathToFileURL(tmp).href)).default;   // (a plain C:\ path won't import on Windows)
 
 const store = new Map(), ttl = new Map();
 const env = { PULL_KEY: "test", SCANS: {
@@ -96,7 +96,7 @@ r = await worker.fetch(new Request("https://w.test/pull?since=", { headers: { Au
 check("nothing removed when nothing is copied yet", [...store.keys()].filter((k) => k.includes("-old")).length === 2);
 
 // watchdog (Cloudflare cron every 30 minutes)
-const { watchdog } = await import(tmp);
+const { watchdog } = await import(pathToFileURL(tmp).href);
 const calls = [];
 const fakeFetch = (age) => async (url, opts) => {
   calls.push({ url, opts });
