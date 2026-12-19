@@ -80,7 +80,7 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   shows its loading screen in full, fading back as its drops come up (an answer to a click, so it isn't a load effect).
   The addon uses the game's own files (a missing file is never drawn). The site uses the same loading screens,
   taken from the game's files and cropped to the painting (no logo or frame), in site/art; credited to Blizzard under
-  its fansite terms; light theme: no pictures.
+  its fansite terms; light theme: no pictures. Zach approved the finished look 12/18/2026.
   Farm routes too (12/18/2026): in the addon each route row shows its zone's own map art (from the game files: nothing
   added to the download); on the site, the same maps, fully explored, with the zones players can map (art/dungeons.json "zones";
   tests/site/test_art.js says when a dungeon or zone has none). Today's
