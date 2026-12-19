@@ -2385,7 +2385,7 @@
         var tr = addRow(t, [zoneCell, r.profession, r.skill, el("span", formatGold(x.perHour), "pos"), r.nodes_per_hour, main]);
         tr.className = "route-row";
         tr.dataset.route = r.id;
-        var zpic = zoneArt(art, r.zone);   // Zach's in-game screenshot of the zone, dim behind the row (1.9)
+        var zpic = zoneArt(art, r.zone);   // the zone's in-game map, dim behind the row (1.9)
         if (zpic) { tr.classList.add("dng-art"); tr.style.setProperty("--art", "url(\"" + zpic + "\")"); anyZone = true; }
         tr.title = "Click for the map and waypoints";
         tr.addEventListener("click", function () {
@@ -2448,7 +2448,7 @@
         });
       });
       box.appendChild(t.wrap);
-      if (anyZone) box.appendChild(note("Zone pictures: in-game screenshots, \u00a9 Blizzard Entertainment, shown under Blizzard's fansite terms.", "hint"));
+      if (anyZone) box.appendChild(note("Zone maps \u00a9 Blizzard Entertainment, shown under Blizzard's fansite terms.", "hint"));
       if (help) box.appendChild(help);
     });
   }

@@ -32,8 +32,9 @@ Replace this file when it's out of date.
 - Claude Code on Zach's PC: git, gh, Node, Lua and Playwright installed; all suites run there
   (`python .claude/skills/margin-check/check.py all`). Skills in .claude/skills: margin-check, margin-test-copy,
   margin-site-update, margin-release.
-- Site art (restyle-1.9): 19 dungeon loading screens and 42 zone maps in site/art, from the game's own files. Look
-  approved by Zach 12/18. Goes live with 1.9. tests/site/test_art.js fails if a dungeon or route zone has no picture.
+- Site art: 19 dungeon loading screens and 42 zone maps in site/art, from the game's own files. Look
+  approved by Zach 12/18. On main since 12/19 (Zach asked for it ahead of 1.9; styles in
+  site/style.css on main, site/c.css on restyle-1.9). tests/site/test_art.js fails if a dungeon or route zone has no picture.
 
 ## Waiting on Zach
 - The 1.9 test build is in his AddOns folder (new Prices.lua included). New files (MarginItems.lua, MarginShare.lua)

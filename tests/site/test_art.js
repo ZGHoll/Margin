@@ -1,0 +1,34 @@
+// Dungeon and zone pictures (site/art, 1.9): every dungeon and every farm route's zone has one, each listed file
+// exists, is a real WebP and stays small, and nothing unused is published.
+// Run with: node tests/site/test_art.js (from the repo root).
+"use strict";
+const fs = require("fs"), path = require("path");
+const root = path.resolve(__dirname, "../.."), dir = path.join(root, "site/art");
+let fails = 0, passes = 0;
+function check(name, ok, detail) { if (ok) passes++; else { fails++; console.log("FAIL: " + name + (detail !== undefined ? "  (" + detail + ")" : "")); } }
+const read = (f) => JSON.parse(fs.readFileSync(path.join(root, f), "utf8"));
+const art = read("site/art/dungeons.json");
+
+const dungeons = [...new Set(read("dungeons/dungeon_loot.json").dungeons.map((d) => d.name.split(":")[0]))];   // (wings share one)
+const MAPPED = ["Mount Hyjal", "Riverglades", "Shen'dralas", "Deadwind Pass"];   // no route of ours yet: players' own appear here
+const zones = [...new Set(read("site/routes.json").routes.map((r) => r.zone).concat(MAPPED))];
+let gone = dungeons.filter((d) => !art.files[d]);
+check("every dungeon has its loading screen", dungeons.length > 15 && !gone.length, gone.join(", "));
+gone = zones.filter((z) => !art.zones[z]);
+check("every farm route's zone has its map", zones.length > 30 && !gone.length, gone.join(", "));
+
+const listed = Object.values(art.files).concat(Object.values(art.zones));
+check("names the site accepts (app.js dungeonArt, zoneArt)", listed.every((f) => /^[a-z0-9-]+\.(jpg|webp|png)$/.test(f)));
+check("no picture used twice", new Set(listed).size === listed.length);
+const bad = listed.filter((f) => {
+  const p = path.join(dir, f);
+  if (!fs.existsSync(p)) return true;
+  const b = fs.readFileSync(p);
+  return b.toString("latin1", 0, 4) !== "RIFF" || b.toString("latin1", 8, 12) !== "WEBP" || b.length > 160 * 1024;
+});
+check("each file is there, a WebP, under 160 KB", !bad.length, bad.join(", "));
+const extra = fs.readdirSync(dir).filter((f) => f !== "dungeons.json" && !listed.includes(f));
+check("no unused pictures", !extra.length, extra.join(", "));
+
+console.log("test_art.js: " + passes + " passed, " + fails + " failed");
+process.exit(fails ? 1 : 0);
