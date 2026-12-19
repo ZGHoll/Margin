@@ -2818,7 +2818,10 @@
   function myRuns() {
     try { var a = JSON.parse(localStorage.getItem("margin-myruns") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; }
   }
-  function lbClock(secs) { var m = Math.floor(secs / 60), x = secs % 60; return m + ":" + (x < 10 ? "0" : "") + x; }
+  function lbClock(secs) {   // 41:12, or 1:56:00 past an hour (as the addon writes it)
+    var h = Math.floor(secs / 3600), m = Math.floor(secs / 60) % 60, x = secs % 60, p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return h > 0 ? h + ":" + p(m) + ":" + p(x) : m + ":" + p(x);
+  }
   function lbClass(c) { return c ? c.charAt(0) + c.slice(1).toLowerCase() : "-"; }
   function lbName(row, mine) {
     var span = el("span", row[0] || "A Margin player", row[0] ? "lb-name" : "lb-anon");

@@ -10,7 +10,7 @@ now = int(time.time())
 LB = {"updated": "x", "week": now - 86400, "next": now + 5 * 86400, "dungeons": {
     "Blackrock Spire: Lower": {"week": {
         "fast": [["Thornwick", "ROGUE", 5, "Gold Market", 1122, now - 3600], ["", "WARRIOR", 5, "Gold Market", 1231, now - 7200],
-                 ["Velaine", "MAGE", 5, "Silver Market", 1300, now - 9000], ["", "PRIEST", 5, "Gold Market", 1450, 1800000123]],
+                 ["Velaine", "MAGE", 5, "Silver Market", 6960, now - 9000], ["", "PRIEST", 5, "Gold Market", 1450, 1800000123]],
         "gph": [["Velaine", "MAGE", 5, "Silver Market", 2120000, now - 9000]],
         "gold": [["", "WARRIOR", 5, "Gold Market", 880000, now - 7200]]},
         "all": {"fast": [["Thornwick", "ROGUE", 5, "Gold Market", 1100, now - 900000]], "gph": [], "gold": []}}}}
@@ -40,6 +40,7 @@ with sync_playwright() as p:
         pg.locator("#boardsBody tr.route-row").first.click()
         pg.wait_for_selector("#boardsBody .lb-tabs", timeout=5000)
         ok(f"{label}: a dungeon's board", pg.locator("#boardsBody select.lb-pick").input_value() == "Blackrock Spire: Lower")
+        ok(f"{label}: over an hour reads h:mm:ss", "1:56:00" in pg.locator("#boardsBody").inner_text() and "116:00" not in pg.locator("#boardsBody").inner_text())
         ok(f"{label}: medals for the top three", pg.locator("#boardsBody .lb-medal").count() == 3)
         ok(f"{label}: your own row", pg.locator("#boardsBody tr.lb-me").count() == 1 and "You" in pg.locator("#boardsBody tr.lb-me").inner_text())
         pg.locator(".lb-tab", has_text="Gold per hour").click()
