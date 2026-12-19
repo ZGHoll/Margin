@@ -78,10 +78,12 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   hyphen for minus (the game fonts may lack the minus sign).
 - **Dungeon loading screens, option B** (12/18/2026): numbers show at once over a dimmed picture; opening a dungeon
   shows its loading screen in full, fading back as its drops come up (an answer to a click, so it isn't a load effect).
-  The addon uses the game's own files (a missing file is never drawn). The site uses Zach's in-game screenshots
-  (/margin art shows each one full screen), credited to Blizzard under its fansite terms; light theme: no pictures.
+  The addon uses the game's own files (a missing file is never drawn). The site uses the same loading screens,
+  taken from the game's files and cropped to the painting (no logo or frame), in site/art; credited to Blizzard under
+  its fansite terms; light theme: no pictures.
   Farm routes too (12/18/2026): in the addon each route row shows its zone's own map art (from the game files: nothing
-  added to the download); on the site, Zach's in-game screenshots of each zone (art/dungeons.json "zones"). Today's
+  added to the download); on the site, the same maps, fully explored, with the zones players can map (art/dungeons.json "zones";
+  tests/site/test_art.js says when a dungeon or zone has none). Today's
   best's DUNGEON column opens the best dungeons list.
 
 - **Plan opens on today's best craft** (12/17/2026): for visitors Plan doesn't know yet (no professions set), the
