@@ -220,27 +220,31 @@ def draw(site, report, out):
     d.text(((L + R) / 2, 458), h2, font=f2, fill=accent, anchor="mm")
     d.text(((L + R) / 2, 528), f"{when}  \u00b7  since yesterday  \u00b7  busiest auction house", font=cc.font("text", 28), fill=cc.GREY, anchor="mm")
     # rows
-    y, rh = 566, 76
+    # each row: the name and its prices as one block, centred in the box with room above and below (12/18:
+    # the price line sat on the box's bottom edge)
+    y, rh = 562, 84
+    bh = rh - 8
     cache = os.path.join(out, "icons")
     for i, m in enumerate(report["rows"]):
-        d.rounded_rectangle([L - 10, y, R, y + rh - 8], radius=14, fill=(19, 25, 44), outline=cc.LINE, width=2)
-        d.text((L + 22, y + (rh - 8) / 2), str(i + 1), font=cc.font("bold", 30), fill=cc.GOLD_HI, anchor="mm")
+        d.rounded_rectangle([L - 10, y, R, y + bh], radius=14, fill=(19, 25, 44), outline=cc.LINE, width=2)
+        d.text((L + 22, y + bh / 2), str(i + 1), font=cc.font("bold", 30), fill=cc.GOLD_HI, anchor="mm")
         ip = icon(site, m["id"], cache)
         x = L + 48
+        iy = y + (bh - 54) // 2
         if ip:
             ic = Image.open(ip).convert("RGB").resize((54, 54), Image.LANCZOS)
-            img.paste(ic, (x, y + 7))
-            d.rectangle([x, y + 7, x + 53, y + 60], outline=cc.LINE, width=1)
+            img.paste(ic, (x, iy))
+            d.rectangle([x, iy, x + 53, iy + 53], outline=cc.LINE, width=1)
         x += 68
         pct = f"{'\u2212' if m['change'] < 0 else '+'}{abs(m['change']) * 100:.0f}%"
         pf = cc.font("bold", 34)
         pw = d.textlength(pct, font=pf)
-        d.rounded_rectangle([R - pw - 34, y + 13, R - 8, y + 55], radius=21, fill=PILL_RED if m["change"] < 0 else cc.PILL_GREEN)
-        d.text((R - 25, y + 34), pct, font=pf, fill=RED if m["change"] < 0 else cc.GREEN, anchor="rm")
-        room = R - pw - 50 - x
-        nf = cc.name_font(d, m["name"], "bold", 34, room, 26)
-        d.text((x, y + 4), cc.fit(d, m["name"], nf, room), font=nf, fill=cc.QUALITY.get(m["quality"], cc.TEXT))
-        d.text((x, y + 39), f"{cc.coins(m['before'])}  \u2192  {cc.coins(m['now'])}", font=cc.font("text", 24), fill=cc.GREY)
+        d.rounded_rectangle([R - pw - 34, y + bh / 2 - 21, R - 8, y + bh / 2 + 21], radius=21, fill=PILL_RED if m["change"] < 0 else cc.PILL_GREEN)
+        d.text((R - 25, y + bh / 2), pct, font=pf, fill=RED if m["change"] < 0 else cc.GREEN, anchor="rm")
+        room = R - pw - 64 - x
+        nf = cc.name_font(d, m["name"], "bold", 32, room, 24)
+        d.text((x, y + 35), cc.fit(d, m["name"], nf, room), font=nf, fill=cc.QUALITY.get(m["quality"], cc.TEXT), anchor="ls")
+        d.text((x, y + 63), f"{cc.coins(m['before'])}  \u2192  {cc.coins(m['now'])}", font=cc.font("text", 23), fill=cc.GREY, anchor="ls")
         y += rh
     # the so-what line
     if report.get("so_what"):
@@ -256,10 +260,10 @@ def draw(site, report, out):
                 cur = t
         lines.append(cur)
         y += 4
-        d.rounded_rectangle([L - 10, y, R, y + 22 + 40 * len(lines)], radius=14, fill=cc.BTN, outline=cc.GOLD_HI, width=2)
+        d.rounded_rectangle([L - 10, y, R, y + 30 + 40 * len(lines)], radius=14, fill=cc.BTN, outline=cc.GOLD_HI, width=2)
         for k, t in enumerate(lines):
-            d.text((L + 14, y + 12 + 40 * k), t, font=f, fill=cc.GOLD_HI)
-        y += 30 + 40 * len(lines)
+            d.text((L + 14, y + 43 + 40 * k), t, font=f, fill=cc.GOLD_HI, anchor="ls")
+        y += 42 + 40 * len(lines)
     fy = y + 4
     f1 = cc.font("bold", 30)
     line = "Free: margintools.app  \u00b7  Margin Tools addon on CurseForge"

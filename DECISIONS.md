@@ -95,6 +95,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **Item pages lead with the price** (12/17/2026): big, against its normal price, then cheapest market, listed (here
   and in all), sold a day. Coins, commas, MM/DD/YYYY in the reader's own time, a search box (to `/?find=`), and a
   hover/tap label on the chart. The price is the market price (cheapest 20%), worded as such, never "lowest listing".
+- **Dungeon and zone pictures behind the rows** (12/18/2026, live 12/19): the dungeon's loading screen or the zone's map,
+  dim behind its row; in full for a moment when the row opens. Dark themes only. Credited to Blizzard under the table.
 - **Gathering on phones: one type at a time** (12/17/2026): chips pick the type, rows on two lines. A search or a
   type picked in Show lists as before; desktop is unchanged.
 
