@@ -1,4 +1,4 @@
-# Handoff: where Margin stands (12/18/2026, end of a long Claude chat)
+# Handoff: where Margin stands (12/18/2026, evening, Claude Code on Zach's PC)
 
 For the next Claude session (Claude Code or chat). Read CLAUDE.md and DECISIONS.md first; this is only what's in flight.
 Replace this file when it's out of date.
@@ -7,7 +7,7 @@ Replace this file when it's out of date.
 - `main`: live site (deploys ~10 min after a push), hourly data, release workflows. Addon on main is 1.8.4 code plus
   unreleased 1.8.5 fixes (released version on CurseForge/Wago: 1.8.4).
 - `restyle-1.9`: everything for 1.9 (addon and the site's 1.9 look in site/c.css). Not live. Merge main into it after
-  every main change (done up to the Wago work, 12/18 15:20 Pacific).
+  every main change.
 - `addon-live`: the code the daily price release ships (1.8.4). Move it only after a code release.
 
 ## Done today (12/18)
@@ -29,22 +29,27 @@ Replace this file when it's out of date.
 - Store pages: addon/CURSEFORGE_DESCRIPTION.md and addon/WAGO_DESCRIPTION.md, both brought up to 1.8.4 (Zach pasted
   the Wago one; CurseForge one needs pasting by hand if not done).
 
+- Claude Code on Zach's PC: git, gh, Node, Lua and Playwright installed; all suites run there
+  (`python .claude/skills/margin-check/check.py all`). Skills in .claude/skills: margin-check, margin-test-copy,
+  margin-site-update, margin-release.
+- Site art (restyle-1.9): 19 dungeon loading screens and 42 zone maps in site/art, from the game's own files. Look
+  approved by Zach 12/18. Goes live with 1.9. tests/site/test_art.js fails if a dungeon or route zone has no picture.
+
 ## Waiting on Zach
-- OK to copy the 1.9 test build to his PC **including the new Prices.lua** (1.9 search and Moving today need it;
-  normally Prices.lua is never copied). `sh tools/stage_test_build.sh restyle-1.9`, then device copy. New files
-  (MarginItems.lua, MarginShare.lua) need a full game restart.
+- The 1.9 test build is in his AddOns folder (new Prices.lua included). New files (MarginItems.lua, MarginShare.lua)
+  need a full game restart.
 - In-game checks for 1.9: item card price line, dungeon loading-screen and zone map art, Features switches off/on,
   addon drawer entry, "Only <name>" on a second character, Share code + Ctrl+C, size slider on Settings, clicking off
   the minimap menu closes it.
 - A character on each ruleset at the auction house, to confirm which house set is which ruleset (DECISIONS.md).
-- wow.export on his PC for site loading screens and zone art (site/art + art/dungeons.json).
 - 1.8.5 release waits for his in-game test and "release it".
 
 ## Ideas agreed, not built
 - 2.0: other languages (move text into a table, English first; CurseForge translations; pick the first language from
   site analytics); load-on-demand parts.
 - WoWInterface: only once it's clear it lists WoW: Forever.
-- Site: split data.json prices by market; phone tap targets (needs a mockup); "live file" written by the site into
+- Site: split data.json prices by market; phone tap targets (needs a mockup); on phones the gold per hour column
+  of Dungeons and Farm routes is cut off until you swipe (mockup offered 12/18); "live file" written by the site into
   the AddOns folder (Chrome/Edge, test the WoW folder first); one-folder pick; QR from addon to phone.
 - Not yet checked: whether a Features part switched back on fully works without a reload (cooldowns, craft timer);
   home search speed per keystroke over 5,777 items (code looks fine, not timed).
