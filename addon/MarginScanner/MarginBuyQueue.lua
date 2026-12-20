@@ -81,14 +81,26 @@ function BQ.costFrom(id, need)
     end
   end
   if not low then return nil end
-  return { total = total, low = low, got = need - left, at = now() }
+  return { total = total, low = low, got = need - left, at = now(), need = need }
+end
+-- The estimate for what you need now: when that changed since the search (some turned up in your bags, or the
+-- list grew), it's worked out again from the same listings; if those are gone, a new search gets it.
+local function estFor(x)
+  local e = est[x.id]
+  if e and e.need and x.need and e.need ~= x.need then
+    local c = BQ.costFrom(x.id, x.need)
+    if c then c.at = e.at end   -- (as old as the listings it came from)
+    est[x.id] = c
+    e = c
+  end
+  return e
 end
 
 local function fresh(id) local e = est[id] return e and now() - e.at <= FRESH end
 -- How many one click buys: what you still need, or every one listed when there are fewer than that (asking for more
 -- than is listed gets no price back).
 function BQ.qtyFor(x)
-  local e = est[x.id]
+  local e = estFor(x)
   if e and e.got and e.got > 0 and e.got < x.need then return e.got end
   return x.need
 end
@@ -96,7 +108,7 @@ end
 -- double-click (or a held key) can't buy at the higher price before you've seen it.
 local WARN_HOLD = 1.0
 local function jumped(p, x)
-  local e = est[x.id]
+  local e = estFor(x)
   return e and p.total and e.got >= p.qty and e.total > 0 and p.total > e.total * (p.qty / math.max(1, e.got)) * JUMP
 end
 local function isCommodity(id)
@@ -149,7 +161,7 @@ function BQ.ask(x)
   local p = { id = x.id, qty = n, state = "asking", at = now(), askedAt = now(), quick = true }
   MS.pending = p
   -- the unit price the listings showed goes with the ask (what the auction house expects, as its own window does)
-  local e = est[x.id]
+  local e = estFor(x)
   local unit = e and e.total and e.total > 0 and math.ceil(e.total / math.max(1, n)) or nil
   local ok = pcall(AH.StartCommoditiesPurchase, x.id, n, unit)
   if not ok then MS.pending = nil note = "Couldn't ask for a price. Right-click it to skip." end
@@ -165,7 +177,7 @@ function BQ.onPrice(p)
   if not (MS and p and p.quick and p.state == "ready" and MS.pending == p) then return end
   local x = BQ.queue()[1]
   if not (x and x.id == p.id and p.total) then return end
-  local e = est[x.id]
+  local e = estFor(x)
   if e then
     if jumped(p, x) then return end
     if p.total > e.total * (p.qty / math.max(1, e.got)) * 1.02 + 1 then return end   -- dearer than shown: Confirm
@@ -313,9 +325,9 @@ function BQ.refresh()
   if (x and x.id) ~= f.curId then f.curId, note = x and x.id, nil end
 
   local left = 0
-  for _, y in ipairs(q) do local e = est[y.id] if e then left = left + e.total end end
+  for _, y in ipairs(q) do local e = estFor(y) if e then left = left + e.total end end
   UIx.drawRows(f, q, function(y) return y.need end, function(y)
-    local e = est[y.id]
+    local e = estFor(y)
     local G = MarginUI.S.grey   -- (the theme's grey: Graphite too)
     if isCommodity(y.id) == false then return G .. "listings|r" end
     if none[y.id] and not e then return G .. "none listed|r" end
@@ -354,7 +366,7 @@ function BQ.refresh()
     setT(b.text, "List done \194\183 " .. plain(spent))
   elseif p and p.id == x.id and p.state == "ready" then
     ready = true
-    local e = est[x.id]
+    local e = estFor(x)
     if jumped(p, x) then
       warn = true
       p.warnAt = p.warnAt or now()
@@ -385,7 +397,7 @@ function BQ.refresh()
     setT(b.text, "Show listings")
   else
     ready = throttleReady()
-    local e = est[x.id]
+    local e = estFor(x)
     local have = x.want - x.need
     local line = "Need " .. x.need .. (have > 0 and (" (have " .. have .. ")") or "")
     if e then

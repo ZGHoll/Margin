@@ -1,0 +1,83 @@
+-- The 12/20/2026 audit's fixes: dungeon runs saved and split right, nothing counted twice, and the buy estimate
+-- following what you still need. (Each part starts from a fresh setup.)
+local here = (arg[0]:match("^(.*)/") or ".")
+dofile(here .. "/setup.lua")
+fireAll("PLAYER_LOGIN")
+local d = MarginGold.db()
+
+-- a full clear with only party coin and a won roll (no corpse of your own looted) is still saved
+GetInstanceInfo = function() return "Stratholme", "party", 1, "", 5, 0, false, 329 end
+IsInInstance = function() return true, "party" end
+fireAll("ZONE_CHANGED_NEW_AREA")
+for _, b in ipairs({ "The Unforgiven", "Timmy the Cruel", "Malor the Zealous", "Cannon Master Willey", "Archivist Galford", "Balnazzar" }) do
+  NOW = NOW + 300
+  fireAll("CHAT_MSG_MONEY", "Your share of the loot is 1 Gold.")
+  fireAll("BOSS_KILL", 1, b)
+end
+fireAll("CHAT_MSG_LOOT", "You receive loot: |cffa335ee|Hitem:13505::::::::60:::::|h[Runeblade]|h|r.")
+check("clear with no loot window of your own", d.run and d.run.clear and (d.run.loots or 0) == 0, d.run and d.run.clear)
+local before = #d.runs
+IsInInstance = function() return false, "none" end
+fireAll("ZONE_CHANGED_NEW_AREA") NOW = NOW + 700 fireAll("ZONE_CHANGED_NEW_AREA")
+check("that clear is saved", #d.runs == before + 1 and d.runs[#d.runs].clear, #d.runs)
+
+-- a disenchant (a loot window from an item) inside a dungeon isn't counted on top of the item
+IsInInstance = function() return true, "party" end
+d.run = { i = "Stratholme", id = 329, start = time(), secs = 0, inAt = time(), items = {}, money = 0, loots = 0 }
+GetNumLootItems = function() return 1 end
+GetLootSlotLink = function() return "|Hitem:4326::|h" end
+GetLootSourceInfo = function() return "Creature-0-1-329-7-10440-1" end
+GetMoney = function() return 0 end
+fireAll("LOOT_OPENED")
+fireAll("CHAT_MSG_LOOT", "You receive loot: |cff1eff00|Hitem:4326::::::::60:::::|h[Long Silken Cloak]|h|r.")
+fireAll("LOOT_CLOSED")
+GT = GT + 30
+GetLootSlotLink = function() return "|Hitem:10940::|h" end
+GetLootSourceInfo = function() return "Item-0-0-0-0" end
+fireAll("LOOT_OPENED")
+fireAll("CHAT_MSG_LOOT", "You receive loot: |cffffffff|Hitem:10940::::::::60:::::|h[Strange Dust]|h|rx2.")
+fireAll("LOOT_CLOSED")
+check("the green counts", d.run.items[4326] == 1, d.run.items[4326])
+check("its dust doesn't count again", d.run.items[10940] == nil, d.run.items[10940])
+GetNumLootItems = function() return 0 end
+GetLootSourceInfo = function() return nil end
+-- a roll won after the loot window closed still counts (12/11/2026)
+GT = GT + 30
+fireAll("CHAT_MSG_LOOT", "You receive loot: |cffa335ee|Hitem:13505::::::::60:::::|h[Runeblade]|h|r.")
+check("a roll won later still counts", d.run.items[13505] == 1, d.run.items[13505])
+
+-- an alt going in within 10 minutes starts its own run
+d.run = nil
+GetInstanceInfo = function() return "Scholomance", "party", 1, "", 5, 0, false, 289 end
+local who = "Main"
+MarginUI.who = function() return who end
+fireAll("ZONE_CHANGED_NEW_AREA")
+local main = d.run
+IsInInstance = function() return false, "none" end
+fireAll("ZONE_CHANGED_NEW_AREA")
+NOW = NOW + 120
+who = "Alt"
+IsInInstance = function() return true, "party" end
+fireAll("ZONE_CHANGED_NEW_AREA")
+check("an alt starts its own run", d.run and d.run ~= main and d.run.who == "Alt", d.run and d.run.who)
+
+-- on to the next wing: what was looted after the last boss, and the time since, go with the new wing
+d.run = nil
+who = "Main"
+GetInstanceInfo = function() return "Dire Maul", "party", 1, "", 5, 0, false, 429 end
+fireAll("ZONE_CHANGED_NEW_AREA")
+local east = d.run
+east.loots = 5
+for _, b in ipairs({ "Zevrim Thornhoof", "Hydrospawn", "Lethtendris", "Alzzin the Wildshaper" }) do NOW = NOW + 300 fireAll("BOSS_KILL", 1, b) end
+local lastBoss = NOW
+for _ = 1, 5 do NOW = NOW + 300 fireAll("CHAT_MSG_LOOT", "You receive loot: |cff1eff00|Hitem:4326::::::::60:::::|h[Long Silken Cloak]|h|r.") end
+NOW = NOW + 60
+fireAll("BOSS_KILL", 2, "Tendris Warpwood")
+local saved = d.runs[#d.runs]
+check("East is saved", saved == east and saved.clear == 1200, saved and saved.clear)
+check("East keeps none of West's trash loot", saved.items[4326] == nil, saved.items[4326])
+check("East's time ends at its last boss", saved.secs == 1200, saved.secs)
+check("West has its trash loot", d.run and d.run.items[4326] == 5, d.run and d.run.items[4326])
+check("West's clock starts at East's last boss", d.run and d.run.inAt == lastBoss, d.run and (NOW - d.run.inAt))
+
+done()

@@ -561,7 +561,7 @@ buyEv:SetScript("OnEvent", function(_, event, a1, a2)
   -- The answer names no item: one that can't be for this many (a late answer to an ask before, for more) is left
   -- out. A new price while you're on Confirm replaces the shown one, so Confirm never goes ahead on an old total.
   local unit, total = tonumber(a1), tonumber(a2)
-  if event == "COMMODITY_PRICE_UPDATED" and unit and total and total > unit * p.qty + p.qty then return end
+  if event == "COMMODITY_PRICE_UPDATED" and unit and total and total > unit * p.qty * 2 + p.qty then return end   -- (2x: room for any reading of "unit")
   if event == "COMMODITY_PRICE_UPDATED" and p.state == "ready" and unit and total then
     p.unit, p.total = unit, total
   elseif event == "COMMODITY_PRICE_UPDATED" and p.state == "asking" then
