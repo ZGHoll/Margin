@@ -45,6 +45,44 @@ check("price recomputed from what's left", res[1][0]["110"]["70"] == [1.0, 1.0, 
 check("untouched items keep their price", res[1][0]["110"]["20"] == [1.0, 1.0, 150.0, 2])
 check("other houses untouched", res[1][0]["111"]["10"] == [0.02, 0.02, 0.02, 5] and len(L["1:111"]) == 35)
 check("count of dropped listings", n == 3, n)   # item 10, item 40, item 70's stack of 10
+# 4 to 10 listed, all far above every other market (12/19/2026: Runecloth and Homemade Cherry Pie, live listings)
+def markets(item, gold, n, copies=20):
+    return {f"1:{200 + i}": normal(item, gold, copies) for i in range(n)}
+def judge(here, gold, n, item=80):
+    return u.find_inflated({"1:121": here, **markets(item, gold, n)}).get("1:121", {})
+cloth = [row(80, 7, 156), row(80, 8.99, 14), row(80, 8.99, 20), row(80, 10, 11)]
+pie = [row(80, 8.9969)] * 3 + [row(80, 9.9969, 2), row(80, 9.9999, 2), row(80, 9.9999, 3), row(80, 10.04), row(80, 10.04, 8)]
+check("Runecloth: 4 listed at 7-10g, 5s in 11 markets: inflated", 80 in judge(cloth, 0.0548, 11))
+check("Homemade Cherry Pie: 8 listed at 9-10g, 3s in 9 markets: inflated", 80 in judge(pie, 0.03, 9))
+check("4 listed at 20x: left alone", 80 not in judge(normal(80, 20, 4), 1, 11))
+check("3 listed at 20x: still inflated (the old rule)", 80 in judge(normal(80, 20, 3), 1, 11))
+check("4 listed at exactly 30x: inflated", 80 in judge(normal(80, 30, 4), 1, 11))
+check("10 listed: inflated, 11 listed: left alone",
+      80 in judge(normal(80, 100, 10), 1, 11) and 80 not in judge(normal(80, 100, 11), 1, 11))
+check("4 listed, only 4 other markets: left alone", 80 not in judge(normal(80, 100, 4), 1, 4))
+check("4 listed at 30x but under 1g: left alone", 80 not in judge(normal(80, 0.9, 4), 0.01, 11))
+check("4 listed, few markets: never judged by the vendor price",
+      not u.find_inflated({"1:121": normal(40, 50, 4)}, info).get("1:121"))
+one = {"1:121": [row(80, 100, 10)] * 4 + [row(80, 1.1)], **markets(80, 1, 11)}
+u.drop_inflated({}, one, u.find_inflated(one))
+check("a normal listing among them stays and sets the price", one["1:121"] == [row(80, 1.1)], one["1:121"])
+
+# and the dungeons built from them
+import json as _json, tempfile as _tf
+src = _json.loads((u.ROOT / "dungeons" / "dungeon_loot.json").read_text(encoding="utf-8"))
+L3 = {"1:121": [(0, 14047, r[2], r[3], "") for r in cloth], **markets(14047, 0.0548, 11)}
+def brd():
+    u.SITE_DIR = pathlib.Path(_tf.mkdtemp())
+    u.build_dungeons(L3, {}, "x")
+    d = u.load_json(u.SITE_DIR / "dungeons.json")
+    n = [x["name"] for x in d["dungeons"]].index("Blackrock Depths")
+    return d["houses"]["1:121"][n][0] / G, d["houses"]["1:200"][n][0] / G
+before = brd()
+u.drop_inflated({}, L3, u.find_inflated(L3))
+after = brd()
+check("Blackrock Depths: far too high with the listings in, no higher than elsewhere without them",
+      before[0] > 5 * before[1] and 0 < after[0] <= after[1], (before, after))
+
 # a listing that was there last hour and is only hidden now isn't a sale
 import tempfile
 tmp = pathlib.Path(tempfile.mkdtemp())

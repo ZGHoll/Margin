@@ -140,8 +140,10 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   green) far above its worth. An item with 3 or fewer listed at 8x or more the middle price in the other markets
   (3+ markets have it), or a grey/white/green at 50x its vendor price where few markets have it, and at least 1g, is
   taken out before anything prices it; that market has no price for it until a normal listing appears (not the other
-  markets' price, which you couldn't sell at there). They aren't counted as sales. Items with more listings are left
-  alone: the cheapest-20% price already skips one. The hourly log lists each one.
+  markets' price, which you couldn't sell at there). They aren't counted as sales. **4 to 10 listed** (12/19/2026) come
+  out too, but only at 30x or more the middle price and with 5+ other markets to compare: all 4 Runecloth at the
+  Blackwater Copper Market were 7-10g (5s elsewhere), so Blackrock Depths read 3,162g a clear. Over 10 listed is left
+  alone: the cheapest-20% price already skips a few. The hourly log lists each one.
 - **Sales counts leave out expiries and relisted gear** (12/10/2026, after a day side by side): a listing gone with
   under 2 hours left ran out; gear sells cheapest first within each version, and a piece reposted at about its price
   or less is a relist (a pricier new piece is a restock). The old count read gear 20-80x high (Sageblade "64 a day"
