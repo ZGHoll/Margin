@@ -31,6 +31,23 @@ S.applyDoing({ gather = true })
 check("your own choice is kept", on("Floating route arrow") == false and on("Gold sparkle on nodes") == true)
 spec("Floating route arrow").set(d, true)
 S.applyDoing({})
+-- 1.8.6: the auction house is on for everyone; a pick without Trade used to turn its windows off
+local AH = S.DOING.trade.rows
+S.applyDoing({ gather = true })
+for _, label in ipairs(AH) do check("gather only, still on: " .. label, on(label) == true) end
+check("gather only: crafting still goes", on("Profit panel in the profession window") == false)
+check("gather only: no auction tiles", not d.homeTiles.shop and not d.homeTiles.auctions)
+for i, label in ipairs(AH) do if i > 1 then spec(label).set(d, false) d.doingOff[label] = true end end   -- as 1.8.5 left it
+spec(AH[1]).set(d, false)   -- and one turned off by hand
+fireAll("PLAYER_LOGIN")
+for i, label in ipairs(AH) do if i > 1 then check("back at login: " .. label, on(label) == true and d.doingOff[label] == nil) end end
+check("turned off by hand: stays off", on(AH[1]) == false)
+check("crafting's picks are remembered", d.doingOff["Profit panel in the profession window"] == true)
+spec(AH[2]).set(d, false)
+fireAll("PLAYER_LOGIN")
+check("turned off later by hand: stays off", on(AH[2]) == false)
+for _, label in ipairs(AH) do spec(label).set(d, true) end
+S.applyDoing({})
 -- the window
 MarginWelcomePicker()
 local W = MarginToolsWelcome

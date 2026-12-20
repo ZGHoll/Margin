@@ -523,7 +523,7 @@ local function buildBest(parent)
   t.dungeonHit:SetScript("OnLeave", function() t.cols[3].name:SetTextColor(1, 1, 1) GameTooltip:Hide() end)
   t.start = button(t.cols[4], "Start", function() end)
   t.start:SetHeight(16)
-  t.start:SetPoint("RIGHT", t.cols[4], "TOPRIGHT", -6, -5)   -- level with "ROUTE"
+  t.start:SetPoint("RIGHT", t.cols[4], "TOPRIGHT", -6, -1)   -- beside "ROUTE", clear of the name under it (starts at -12)
   t.start:Hide()
   -- House picker: shown in place of the columns until a house is chosen, or after "Change house".
   t.picks = {}

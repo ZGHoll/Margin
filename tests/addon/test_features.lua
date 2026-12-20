@@ -92,11 +92,18 @@ UI.reloadPrompt = was
 check("on again: Reload now / Later", prompted == "Auction house is on", prompted)
 MarginSettings.setFeature("gather", true)
 
--- Start here's picks set Features: Craft only turns off Gathering and the auction house, and back
+-- Start here's picks set Features: Craft only turns off Gathering (never the auction house), and back
 MarginSettings.applyDoing({ craft = true })
-check("Craft only: Gathering and Auction house off", not UI.on("gather") and not UI.on("ah") and UI.on("craft") and UI.on("cds"))
+check("Craft only: Gathering off, Auction house on", not UI.on("gather") and UI.on("ah") and UI.on("craft") and UI.on("cds"))
 MarginSettings.applyDoing({ craft = true, gather = true, trade = true })
 check("all picked: they come back", UI.on("gather") and UI.on("ah"))
+-- turned off by a pick before 12/19: back at login, once; by hand: stays off
+MarginSettings.setFeature("ah", false)
+MarginSettings.keepOn()
+check("Auction house off by hand: stays off", not UI.on("ah"))
+MarginGold.db().doingOff = { ["feat:ah"] = true }
+MarginSettings.keepOn()
+check("off by an old pick: back on", UI.on("ah") and MarginGold.db().doingOff == nil)
 -- a part you turned off yourself isn't turned back on by a pick
 MarginSettings.setFeature("note", false)
 MarginSettings.applyDoing({ craft = true, gather = true, trade = true })

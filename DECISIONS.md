@@ -45,6 +45,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **No nudges or pop-ups where they can be avoided** (12/2026). The "route here" zone nudge was dropped for this.
 - **Ask once, never nag** (12/08/2026). The welcome picker ("what do you do for gold") shows once to everyone; it only
   undoes what it turned off itself, and picking nothing changes nothing.
+- **The auction house is on for everyone** (12/19/2026): "What you do" never turns its windows off, whatever is picked
+  (Trade only picks its home tiles). Off only by hand in Settings.
 - **Ask before tracking** (12/02/2026). Gold per hour starts with Start / Not now / Never, not on its own.
 - **Free, no paywall** (from the start). Margin is a passion project for the community. The addon is GPL-3.0.
 - **The ledger never leaves your PC** (12/04/2026). Gold changes per character are kept 30 days, never uploaded.
@@ -112,6 +114,7 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   button; on the site, e.g. Add to shopping list), in the logo's light gold with dark text. The site header's Upload
   is an ordinary button. Big numbers white; green only for profit; money as the game's coin icons. Colours come from
   `design/tokens.json` (`tools/tokens.py`, `tests/data/test_tokens.py`); the site's 1.9 rules are in `site/c.css`.
+- **Gathering opens on Routes** on the site (12/19/2026), with Materials as the tab beside it.
 - **Navy and gold, never Blizzard style; Graphite stays grey; one look in every window** (12/08/2026). Guarded by
   `tests/addon/test_looks.lua`.
 - **No gold trim on windows** (12/08/2026): a theme-coloured edge instead (a 1 px gold line rounded away at some sizes).
