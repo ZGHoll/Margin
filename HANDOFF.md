@@ -56,6 +56,11 @@ Replace this file when it's out of date.
   Every mention has to say it's for now, not permanent (Zach, 12/19): the popup and rules read "Open to Horde PvP
   parties for now". Script line to add: "For now it's Horde PvP only, because that's where I can trade, but I'm working
   on opening it up, and everyone's runs still count on the leaderboards."
+  Blizzard's character lookup works for Forever with our key (tested on Zach's priest, 12/20, tools/diag_character.py):
+  /profile/wow/character/first-last, namespace profile-forever-us. It gives ruleset, faction, class, level, gear,
+  specs and guild, so one upload's party could be filled in by name and the winner's ruleset checked. No dungeon runs
+  or times (encounters/dungeons is empty). Reported only from level 10 and after logging out. Names of people who
+  haven't opted in: still hidden unless Zach changes that rule (asked 12/20).
   The party clock (my proposal, waits on his OK): one for the party, from the first member zoning in to the last boss,
   never paused, on server time. Today each player has their own, paused while outside, and a run ends after 10 minutes
   outside: a party could clear trash, wait outside and start a "new" run in the same copy. The party clock must count
