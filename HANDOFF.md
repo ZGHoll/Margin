@@ -44,7 +44,7 @@ Replace this file when it's out of date.
   and zone art, Features switches. The Share code isn't a test any more: he'll see it in use once released.
 - 1.9.0 is ready on restyle-1.9 (version, notes, What's new, store page texts, gallery cards; a full read through found
   ten bugs, fixed, tests/addon/test_release19.lua). He tested it in the game 12/19: all passed.
-  Search rows got item icons and rarity colours after that; waits for his look at those and his "release it". Releasing
+  Search rows got item icons and rarity colours after that; he's seen those and they're right. Only his "release it" is left. Releasing
   it means merging restyle-1.9 into main, which also puts the site's 1.9 look live.
 - After the release: he pastes addon/CURSEFORGE_DESCRIPTION.md and WAGO_DESCRIPTION.md and uploads the gallery cards.
 - Site: "Mapped by players" breaks in two on the route table. Mockup sent 12/19 (a quiet line under the zone name);
@@ -69,6 +69,7 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
   Flip = the item with its price graph, cheapest market, listed and sold a day, Add to shopping list. Craft = materials,
   cost, what it sells for after the cut, profit, Add materials. Dungeon = best dungeons, what drops, your runs, the board.
   Route = share of each herb with Black Lotus picked out, Start route, Show on map.
+- The search box and its results get the new look too (Zach, 12/19), keeping 1.9's item icons, rarity colours and prices.
 - Herb and ore routes need heavy refining. Found 12/19 in site/routes.json:
   - 73 of 74 routes come from the VMaNGOS spawn database; only Mount Hyjal herbs is from players' own spots.
   - Loops are long: 58 of 73 take over 20 minutes (The Barrens herbs 99, ore 70) while nodes are assumed back after 10.
