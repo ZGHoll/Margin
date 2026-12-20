@@ -244,7 +244,7 @@
     var c = cur.kind === "code" ? cur.c : fileSync(fileText);
     var chips = sync(c);
     var synced = chips.length ? " You're synced." : "";
-    var text = cur.kind === "code" ? cur.c.text : S.trimFile(fileText);   // only what Margin reads: no ledger, no names
+    var text = cur.kind === "code" ? cur.c.text : S.trimFile(fileText);   // only what Margin reads: no ledger
     if (!text) {   // a code with only who you are: nothing to send
       show("ok", chips.length ? "You're synced." : "Saved.", chips);
       $("code").value = ""; ready(); syncedHeader();

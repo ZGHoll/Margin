@@ -2866,7 +2866,7 @@
       var row = el("div", null, "cp-go");
       row.appendChild(button("How to enter", "navbtn primary", function () {
         dlg.close();
-        activeSection = "dungeons"; activeDtab = "boards"; lb.d = ""; lb.span = "week"; lb.kind = "fast";
+        activeSection = "dungeons"; activeDtab = "boards"; lb.d = ""; lb.span = "week"; lb.kind = "fast"; lb.who = "party";
         compJump = true;   // land on the rules, under the auction house picker for a new visitor
         render();
       }));
@@ -2893,6 +2893,7 @@
     p.appendChild(document.createTextNode(". " + compEnds(c) + "."));
     d.appendChild(p);
     d.appendChild(compSteps(c));
+    d.appendChild(el("p", "Entering shows your party's character names on the leaderboards.", "cp-fine"));
     if (Array.isArray(c.rules) && c.rules.length) {
       var more = el("details"), ul = el("ul");
       more.appendChild(el("summary", "Full rules"));
@@ -2905,7 +2906,7 @@
 
   // ---- Dungeon leaderboards (1.9, 12/18/2026): leaderboards.json from players' uploaded full clears.
   // All dungeons first (each dungeon's record holders, best gold per hour first); pick one for its three boards.
-  var lbPromise = null, lb = { d: "", span: "week", kind: "fast" };
+  var lbPromise = null, lb = { d: "", span: "week", kind: "fast", who: "party" };
   function loadBoards() {
     if (!lbPromise) {
       lbPromise = freshJson("leaderboards.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
@@ -2927,6 +2928,58 @@
   }
   var LB_KINDS = [["fast", "Fastest clear", "Clear"], ["gph", "Gold per hour", "Gold per hour"], ["gold", "Gold in one run", "Gold"]];
   function lbValue(kind, v) { return kind === "fast" ? lbClock(v) : (kind === "gph" ? "~" : "") + formatGold(v / 10000) + (kind === "gph" ? "/hr" : ""); }
+  // Parties and Guilds (12/20/2026): update_data.py lists a party once Blizzard knows all five, from any member's upload.
+  var LB_WHO = [["party", "Parties"], ["guild", "Guilds"], ["", "Players"]];
+  function hasParties(data) {
+    return Object.keys((data && data.dungeons) || {}).some(function (d) { return ((data.dungeons[d].all || {}).party || []).length; });
+  }
+  function lbParty(r) {   // [guild, faction, ruleset, [[name, class], ...], seconds, start, uploads or clears]
+    var d = el("div");
+    d.appendChild(el("div", r[0] || "Mixed party", r[0] ? "lb-name" : "lb-anon"));
+    var m = el("div", null, "lb-party");
+    (r[3] || []).forEach(function (p) {
+      var cls = /^[A-Z]+$/.test(p[1] || "") ? p[1] : "";
+      m.appendChild(el("span", p[0] || (cls ? lbClass(cls) : "A player"), "lb-p" + (cls ? " c-" + cls.toLowerCase() : "") + (p[0] ? "" : " lb-hid")));
+    });
+    d.appendChild(m);
+    return d;
+  }
+  function lbSide(r) { return [r[1], r[2]].filter(Boolean).join(" \u00b7 "); }   // "Horde \u00b7 PvP", on hover
+  function partyBoards(box, data, order, s) {
+    var guild = lb.who === "guild", week = lb.span === "week";
+    if (!lb.d) {   // every dungeon's fastest
+      var t = makeTable([{ label: "Dungeon" }, { label: guild ? "Fastest guild" : "Fastest party" }, { label: "Clear", num: true }]);
+      order.forEach(function (d) {
+        var top = ((((data.dungeons[d.name] || {})[lb.span]) || {})[lb.who] || [])[0];
+        var name = el("div");
+        name.appendChild(el("div", d.name, "rname"));
+        name.appendChild(el("div", d.levels || "", "rtier"));
+        var tr = addRow(t, [name, top ? lbParty(top) : el("span", week ? "No full clears yet this week" : "No full clears yet", "lb-anon"),
+          top ? el("span", lbClock(top[4]), "lb-val") : ""]);
+        tr.className = "route-row";
+        tr.title = "Open its board";
+        tr.addEventListener("click", function () { lb.d = d.name; renderBoards(s); });
+      });
+      box.appendChild(t.wrap);
+    } else {
+      var rows = (((data.dungeons[lb.d] || {})[lb.span]) || {})[lb.who] || [];
+      if (!rows.length) {
+        box.appendChild(note("No " + (guild ? "guild" : "party") + " clears of " + lb.d + (week ? " yet this week. Run it with Margin Tools to be first." : " recorded yet."), "empty"));
+      } else {
+        var t2 = makeTable([{ label: "" }, { label: guild ? "Guild" : "Party" }, { label: guild ? "Best clear" : "Clear", num: true },
+          guild ? { label: week ? "Clears this week" : "Clears", num: true, hideSm: true } : { label: "Date", num: true, hideSm: true }]);
+        rows.forEach(function (r, i) {
+          var tr = addRow(t2, [el("span", String(i + 1), i < 3 ? "lb-medal g" + (i + 1) : "lb-rank"), lbParty(r), el("span", lbClock(r[4]), "lb-val"),
+            guild ? r[6] : mdy(new Date(r[5] * 1000))]);
+          tr.title = [lbSide(r), guild ? "" : r[6] + (r[6] === 1 ? " upload" : " uploads agree")].filter(Boolean).join(" \u00b7 ");
+        });
+        box.appendChild(t2.wrap);
+      }
+    }
+    box.appendChild(el("p", (guild ? "A guild run counts when the whole party is in the same guild." :
+      "One of the five syncs or uploads the run, with \"Show me on the leaderboards\" on in Margin Tools.") +
+      " The clock runs from the first one in to the last boss.", "muted lb-note"));
+  }
   function renderBoards(s) {
     var box = $("boardsBody");
     if (!box) return;
@@ -2953,6 +3006,16 @@
       sel.value = lb.d;
       sel.addEventListener("change", function () { lb.d = sel.value; renderBoards(s); });
       bar.appendChild(sel);
+      var parties = !!got[3] || hasParties(data), who = parties ? lb.who : "";
+      if (parties) {   // only players until there's a party to show
+        var seg0 = el("div", null, "seg lb-who");
+        LB_WHO.forEach(function (x) {
+          var b = button(x[1], "seg-b" + (who === x[0] ? " on" : ""), function () { lb.who = x[0]; renderBoards(s); });
+          b.setAttribute("aria-pressed", String(who === x[0]));
+          seg0.appendChild(b);
+        });
+        bar.appendChild(seg0);
+      }
       var right = el("div", null, "lb-right");
       if (lb.span === "week" && data.next) {
         var days = Math.max(0, Math.ceil((data.next * 1000 - Date.now()) / 86400000));
@@ -2967,6 +3030,7 @@
       right.appendChild(seg);
       bar.appendChild(right);
       box.appendChild(bar);
+      if (who) { partyBoards(box, data, order, s); return; }
       if (!lb.d) {   // every dungeon's record holders
         var t = makeTable([{ label: "Dungeon" }, { label: "Fastest clear" }, { label: "Gold per hour" }, { label: "Gold in one run", hideSm: true }]);
         order.forEach(function (d) {

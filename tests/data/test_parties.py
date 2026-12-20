@@ -126,5 +126,17 @@ u.HIDDEN_CHARACTERS = set()
 # a run from before party tracking changes nothing
 w, a = build(("a", [{"i": "Scholomance", "start": now - 5000, "secs": 1500, "clear": 1500, "size": 5}]))
 check("an older addon: players only", len(w["fast"]) == 1 and not w.get("party"), w)
+# the competition goes into the addon's price file only while there's one
+sys.path.insert(0, str(ROOT / "addon"))
+import prices_lua
+C = {"on": True, "dungeon": "Stratholme: Live", "prize": "500 |cgold", "open_to": "Horde", "starts": "2027-01-01T16:00:00Z", "ends": "2027-01-19T16:00:00Z"}
+def comp(**kw):
+    u.save_json(tmp / "competition.json", dict(C, **kw))
+    return u.addon_competition(now)
+check("running: in the addon's file", (comp() or {}).get("ends") == 1800374400, comp())
+check("its line, without colour codes", 'competition = { dungeon = "Stratholme: Live", prize = "500 cgold", open = "Horde", starts = ' in prices_lua.to_lua({"prices": {}, "competition": comp()}, True))
+for why, kw in (("off", {"on": False}), ("over", {"ends": "2027-01-02T16:00:00Z"}), ("no prize", {"prize": ""}), ("a date that can't be read", {"ends": "Tuesday"})):
+    check("none when " + why, comp(**kw) is None)
+check("no line without one", "competition" not in prices_lua.to_lua({"prices": {}, "competition": None}, True).replace("weekly", ""))
 print("test_parties.py:", "all passed" if not fails else f"{fails} failed")
 sys.exit(1 if fails else 0)

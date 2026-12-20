@@ -139,6 +139,12 @@ def to_lua(data, extras=True):
             parts.append(f"{kind} = {{{cells}}}")
         lines.append(f"    [{lua_string(dname)}] = {{ " + ", ".join(parts) + " },")
     lines.append("  },")
+    # The weekly dungeon competition, for the home window's one-line notice (12/20/2026); left out when there's none.
+    c = data.get("competition")
+    if isinstance(c, dict) and c.get("dungeon") and c.get("prize"):
+        text = lambda k: lua_string(str(c.get(k) or "").replace("|", ""))
+        lines.append(f"  competition = {{ dungeon = {text('dungeon')}, prize = {text('prize')}, open = {text('open_to')}, "
+                     f"starts = {int(c['starts'])}, ends = {int(c['ends'])} }},")
     lines.append("  dungeons = {")
     for key, rows in sorted((data.get("dungeons") or {}).items()):
         cells = []

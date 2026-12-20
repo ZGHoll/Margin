@@ -19,6 +19,7 @@ local SEARCH_H = 24                  -- the search box under the title (1.7.6)
 local BEST_Y = 44 + SEARCH_H + PAD   -- where the banner starts
 local TOP = BEST_Y + BEST_H + PAD    -- where the tiles start (HOME.layout moves it for Start here and Moving today)
 local START_H = 132                  -- Start here (1.9): shown until "Got it"
+local COMP_H = 38                    -- the weekly dungeon competition's notice, while one runs and until its x
 local MOVES_H = 84                   -- Moving today (1.9): two rows of two, so the window still fits a 1080p screen
 local MOVE_ROWS = 2                  -- rows per column
 local QUALITY = { [0] = "|cff9d9d9d", "|cffffffff", "|cff1eff00", "|cff0070dd", "|cffa335ee", "|cffff8000" }
@@ -400,6 +401,55 @@ local function refreshStart(t)
     for k, v in pairs(d and type(d.doing) == "table" and d.doing or {}) do startPicks[k] = v and true or nil end
   end
   HOME.paintStart()
+end
+
+-- ---------------------------------------------------------------- the weekly dungeon competition (12/20/2026)
+-- One line under the search while one runs (MarginPrices.competition, from the site), gone with its x until the next.
+local function compKey(c) return tostring(c.dungeon) .. "|" .. tostring(c.ends) end
+function HOME.competition()
+  local c = MarginPrices and MarginPrices.competition
+  if type(c) ~= "table" or not (c.dungeon and c.prize and c.starts and c.ends) or not MarginUI.on("dungeons") then return nil end
+  local now, d = time(), gdb()
+  if now < c.starts or now >= c.ends or (d and d.compSeen == compKey(c)) then return nil end
+  return c
+end
+local function compEnds(c)
+  return "ends " .. (c.ends - time() < 6.5 * 86400 and date("%A", c.ends) or MarginUI.dateText(c.ends))
+end
+function HOME.compRules()
+  local c = HOME.competition()
+  if not c then return end
+  say("the fastest full party in " .. GOLDC .. c.dungeon .. "|r wins " .. GOLDC .. c.prize .. "|r, " .. compEnds(c) .. "." ..
+    ((c.open or "") ~= "" and (" Open to " .. c.open .. ".") or ""))
+  say("  1. A party of five, all on Margin Tools with \"Show me on the leaderboards\" on (Settings).")
+  say("  2. Kill every boss. The clock runs from the first of you in to the last boss.")
+  say("  3. Everyone syncs or uploads the run. Full rules: " .. (MARGIN_SITE or "margintools.app") .. ", Dungeons > Leaderboards.")
+end
+local function buildComp(parent)
+  local t = CreateFrame("Frame", nil, parent)
+  t:SetSize(W - 2 * PAD, COMP_H)
+  t.head = fontString(t, "GameFontHighlightSmall", 12, { 1, 1, 1 })
+  t.head:SetPoint("TOPLEFT", 10, -4)
+  t.head:SetWidth(W - 2 * PAD - 150)
+  t.sub = fontString(t, "GameFontHighlightSmall", 10, GREY)
+  t.sub:SetPoint("TOPLEFT", 10, -21)
+  t.sub:SetWidth(W - 2 * PAD - 150)
+  t.x = MarginUI.close(t, function()
+    local c, d = HOME.competition(), gdb()
+    if c and d then d.compSeen = compKey(c) end
+    HOME.layout()
+  end)
+  t.x:ClearAllPoints()
+  t.x:SetPoint("RIGHT", -10, 0)
+  t.how = button(t, "How to enter", HOME.compRules)
+  t.how:SetPoint("RIGHT", t.x, "LEFT", -10, 0)
+  return t
+end
+local function refreshComp(t)
+  local c = HOME.competition()
+  if not c then return end
+  t.head:SetText("Fastest full party wins " .. GOLDC .. c.prize .. "|r")
+  t.sub:SetText(c.dungeon .. " \194\183 " .. compEnds(c) .. ((c.open or "") ~= "" and (" \194\183 " .. c.open) or ""))
 end
 
 -- ---------------------------------------------------------------- Moving today (1.9)
@@ -1071,6 +1121,8 @@ local function placeDE(f)
 end
 function HOME.refresh()
   if frame then pcall(placeDE, frame) end
+  -- a competition that started or ended since the window was laid out (layout comes back here, then they agree)
+  if frame and tiles and tiles.comp and (HOME.competition() ~= nil) ~= (tiles.comp:IsShown() and true or false) then HOME.layout() return end
   if MarginUI then MarginUI.timed("home screen", fullRefresh) else fullRefresh() end
 end
 
@@ -1118,6 +1170,15 @@ function HOME.layout()
   if not (frame and tiles) then return end
   -- 1.9: Start here (until "Got it") and Moving today (Settings) push today's best and the sections down
   local y = 44 + SEARCH_H + PAD
+  if HOME.competition() then
+    tiles.comp:ClearAllPoints()
+    tiles.comp:SetPoint("TOPLEFT", PAD, -y)
+    tiles.comp:Show()
+    refreshComp(tiles.comp)
+    y = y + COMP_H + PAD
+  else
+    tiles.comp:Hide()
+  end
   if HOME.startShown() then
     tiles.start:ClearAllPoints()
     tiles.start:SetPoint("TOPLEFT", PAD, -y)
@@ -1130,7 +1191,18 @@ function HOME.layout()
   tiles.best:ClearAllPoints()
   tiles.best:SetPoint("TOPLEFT", PAD, -BEST_Y)
   y = y + BEST_H + PAD
-  if HOME.movesOn() then
+  local screen = UIParent and UIParent.GetHeight and UIParent:GetHeight() or 0
+  local scale = frame.GetScale and frame:GetScale() or 1
+  local room = screen >= 500 and scale > 0 and screen / scale - 20 or nil
+  -- the competition's line on a 1080p screen: Moving today makes room for it (until its x), not a row of sections
+  local squeezed = false
+  if room and HOME.competition() then
+    local on = 0
+    for _, k in ipairs(HOME.TILES) do if tiles[k[1]] and HOME.tileOn(k[1]) then on = on + 1 end end
+    local rest = y + math.ceil(on / 2) * (TILE_H + PAD) + BAR_H + PAD + 10
+    squeezed = rest <= room and rest + MOVES_H + PAD > room
+  end
+  if HOME.movesOn() and not squeezed then
     tiles.moves:ClearAllPoints()
     tiles.moves:SetPoint("TOPLEFT", PAD, -y)
     tiles.moves:Show()
@@ -1158,10 +1230,7 @@ function HOME.layout()
   local rows = math.ceil(n / 2)
   -- never taller than the screen (Start here and Moving today add height): the last row of sections waits until
   -- there's room (after Got it, or a smaller Window size)
-  local screen = UIParent and UIParent.GetHeight and UIParent:GetHeight() or 0
-  local scale = frame.GetScale and frame:GetScale() or 1
-  if screen >= 500 and scale > 0 then
-    local room = screen / scale - 20
+  if room then
     while rows > 1 and TOP + rows * (TILE_H + PAD) + BAR_H + PAD + 10 > room do
       rows = rows - 1
       local keep, k = rows * 2, 0
@@ -1498,7 +1567,7 @@ build = function()
   f.line:SetPoint("TOPRIGHT", 0, -36)
   f.line:SetHeight(1)
   tiles = {
-    start = buildStart(f), moves = buildMoves(f),
+    comp = buildComp(f), start = buildStart(f), moves = buildMoves(f),
     best = buildBest(f),
     gold = buildGold(f), routes = buildRoutes(f), runs = buildRuns(f),
     shop = buildShop(f), help = buildHelp(f), auctions = buildAuctions(f), cds = buildCooldowns(f),

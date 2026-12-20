@@ -2677,6 +2677,20 @@ def addon_names(ids):
     return "|".join(out)
 
 
+def addon_competition(now=None):
+    """The weekly dungeon competition (site/competition.json) for the addon's one-line notice; None when there's none
+    running or coming. The addon checks the dates itself: it can be a day or more old."""
+    now = now or time.time()
+    c = load_json(SITE_DIR / "competition.json", {}) or {}
+    try:
+        starts, ends = (int(datetime.fromisoformat(str(c[k]).replace("Z", "+00:00")).timestamp()) for k in ("starts", "ends"))
+    except (KeyError, ValueError):
+        return None
+    if c.get("on") is not True or not c.get("dungeon") or not c.get("prize") or ends <= now or starts >= ends:
+        return None
+    return {"dungeon": str(c["dungeon"])[:40], "prize": str(c["prize"])[:24], "open_to": str(c.get("open_to") or "")[:60], "starts": starts, "ends": ends}
+
+
 def build_addon_prices(results, ruleset_names, gather, updated):
     """Auction prices (25th percentile, in copper) of the Gatherer's Board items at every house, plus the smelting
     recipes, so the addon can value loot and suggest smelting. Small: about 100 items per house."""
@@ -2824,7 +2838,7 @@ def build_addon_prices(results, ruleset_names, gather, updated):
                                                  "normal": normal, "ids": fingerprints, "vendor": ADDON_VENDOR,
                                                  "crates": crate_fill, "crate_items": crate_items,
                                                  "moves": moves, "hist": hist, "names": addon_names(name_ids),
-                                                 "boards": addon_boards(),
+                                                 "boards": addon_boards(), "competition": addon_competition(),
                                                  "dungeons": {k: v.get("dungeons") for k, v in best.items()
                                                               if k in prices and v.get("dungeons")}})
     print(f"Addon price file: {len(ids)} items at {len(houses)} houses; normal prices for "

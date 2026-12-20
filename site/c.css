@@ -100,7 +100,9 @@ td.dng-open.dng-faded > * { opacity: 1; }
 .lb-reset { font-size: 12px; color: var(--muted, #9ba2b8); }
 .seg { display: inline-flex; border: 1px solid rgba(var(--gold-hi-rgb, 243, 220, 154), .5); border-radius: 14px; overflow: hidden; }
 .seg .seg-b { border: 0; border-radius: 0; margin: 0; padding: 4px 12px; background: var(--btn, #18213a); color: var(--gold-hi, #f3dc9a); font-size: 12.5px; cursor: pointer; }
-.seg .seg-b.on { background: var(--btn-on, #26334f); color: var(--text-strong, #fff); }
+.seg .seg-b { white-space: nowrap; }
+.seg .seg-b.on { background: var(--btn-on, #26334f); color: #fff; }
+[data-theme="light"] .seg .seg-b.on, [data-theme="light"] .lb-tabs .lb-tab.on { color: var(--text); }   /* (was white on beige) */
 .lb-tabs { display: flex; gap: 0; border-bottom: 1px solid var(--line, #2a3250); margin: 0 0 4px; }
 .lb-tabs .lb-tab { border: 0; background: none; padding: 7px 14px; font-size: 13px; color: var(--muted, #9ba2b8); cursor: pointer; border-radius: 0; }
 .lb-tabs .lb-tab.on { color: var(--text-strong, #fff); box-shadow: inset 0 -2px var(--gold-hi, #f3dc9a); }
@@ -144,3 +146,11 @@ tr.lb-me > td { background: rgba(var(--gold-hi-rgb, 243, 220, 154), .06); }
 .comp details ul { margin: 10px 0 0; padding-left: 20px; line-height: 1.6; }
 [data-theme="light"] .comp.pic::before { display: none; }
 @media (max-width: 640px) { .cp-art { height: 130px; } .cp-body { padding: 0 18px 20px; } .cp h2 { font-size: 1.45rem; } .comp.pic::before { opacity: .22; } }
+.comp .cp-fine { margin: 14px 0 0; font-size: .9rem; color: var(--muted); }
+/* Parties and guilds on the leaderboards (12/20/2026): names in the game's class colours */
+.lb-party { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 3px; font-size: 13px; }
+.lb-p.lb-hid { font-style: italic; }
+.c-warrior { color: #c69b6d; } .c-paladin { color: #f48cba; } .c-hunter { color: #aad372; } .c-rogue { color: #fff468; } .c-priest { color: #fff; }
+.c-shaman { color: #3d94f0; } .c-mage { color: #3fc7eb; } .c-warlock { color: #9a9bf0; } .c-druid { color: #ff7c0a; }
+[data-theme="light"] .lb-p { filter: brightness(.45) saturate(1.2); }
+.lb-note { margin: 10px 2px; font-size: 13px; color: var(--muted); }
