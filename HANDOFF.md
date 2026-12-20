@@ -42,8 +42,12 @@ Replace this file when it's out of date.
 - In-game checks left for 1.9: item card price line and graph, addon drawer entry, "Only <name>" on a second character,
   size slider on Settings, clicking off the minimap menu closes it, the new button corners. Passed (Zach, 12/19): dungeon
   and zone art, Features switches. The Share code isn't a test any more: he'll see it in use once released.
-- Before 1.9 can go out (Claude): version number, release notes, What's new entry, and the home and dungeon leaderboard gallery cards redone (they show an old
-  Lower Blackrock Spire number). All suites passed on restyle-1.9 on 12/19, browser tests included.
+- 1.9.0 is ready on restyle-1.9 (version, notes, What's new, store page texts, gallery cards; a full read through found
+  ten bugs, fixed, tests/addon/test_release19.lua). It waits for his look in the game and his "release it". Releasing
+  it means merging restyle-1.9 into main, which also puts the site's 1.9 look live.
+- After the release: he pastes addon/CURSEFORGE_DESCRIPTION.md and WAGO_DESCRIPTION.md and uploads the gallery cards.
+- Site: "Mapped by players" breaks in two on the route table. Mockup sent 12/19 (a quiet line under the zone name);
+  waits on his OK.
 - A character on each ruleset at the auction house, to confirm which house set is which ruleset (DECISIONS.md).
 - 1.9 buttons now turn the same corner as the windows (he asked 12/19, saw a mockup); he hasn't seen it in the game.
 - "What you do" was set to Gather only on his PC, so crafting and cooldowns are still off there (the auction house is
