@@ -107,9 +107,15 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
     Blasted Lands and Swamp of Sorrows.
   - Ask Zach what bothers him when he farms (path, gold per hour, arrow) before picking what comes first.
 
-- 2.0 launch video (Zach, 12/20): the new functions, how it works, why uploading matters, addon and site together. Four
-  ideas sent, waiting for his pick: Drive "Margin videos/Scripts/2.0 launch video - ideas". Screens are the 2.0 mockups
-  until it's built, so it's only filmed after that. Mount Hyjal's herb route: 97 spots from 4 players (12/20, refresh).
+- 2.0 launch video (Zach, 12/20): parked until 2.0 is nearly ready, then video and release go out together. Don't bring
+  it up before that. He wants a mix of "all 3" (taken as A, B and C), a bit longer is fine. Covers the new functions, how
+  it works, why uploading matters, and the addon and site together. Sketches: Drive "Margin videos/Scripts/2.0 launch
+  video - ideas". Order to start from, about 90 seconds:
+  1. A: empty Mount Hyjal map, the spots land, the route draws itself (97 spots from 4 players on 12/20: refresh).
+  2. C: addons can't go online; the loop: you play, you upload, Margin learns, it comes back to everyone.
+  3. B: 2.0 opens; click through Flip, Craft, Dungeon, Route.
+  4. A: a zone that still needs a route, "want to help map it?", then the arrow end card.
+  Then: full script for his OK, real 2.0 screens instead of the mockups, he records, cover and story.
 
 ## Ideas agreed, not built
 - 2.0: other languages (move text into a table, English first; CurseForge translations; pick the first language from
