@@ -25,7 +25,7 @@ Replace this file when it's out of date.
   alerts Discord, never fails the run. daily-prices.yml has a "Wago only" start (never counts as the day's release).
   Today's prices are on Wago (sent Wago-only; CurseForge got them once at 14:37 Pacific).
   The .toc has X-Curse-Project-ID and X-Wago-ID (reach players with the next code release).
-- Store pages: addon/CURSEFORGE_DESCRIPTION.md and addon/WAGO_DESCRIPTION.md, both brought up to 1.8.4 (Zach pasted
+- Store pages: addon/CURSEFORGE_DESCRIPTION.md and addon/WAGO_DESCRIPTION.md, both on the store pages for 1.9.0 with the six gallery cards (Zach, 12/20); before that 1.8.4 (Zach pasted
   the Wago one; CurseForge one needs pasting by hand if not done).
 
 - Claude Code on Zach's PC: git, gh, Node, Lua and Playwright installed; all suites run there
@@ -36,8 +36,6 @@ Replace this file when it's out of date.
   site/style.css on main, site/c.css on restyle-1.9). tests/site/test_art.js fails if a dungeon or route zone has no picture.
 
 ## Waiting on Zach
-- 1.9.0 follow-up by hand: paste addon/CURSEFORGE_DESCRIPTION.md and WAGO_DESCRIPTION.md into the store pages, and
-  upload the six cards in Drive "Margin gallery cards" (For 1.9, and Ready now: Sell and Shopping lists, redrawn in the 1.9 look 12/20).
 - Sunday 12/20: leaderboards fill from players' uploaded full clears. Worth a look at the boards for odd runs.
 - Weekly dungeon competition (Zach, 12/19): the fastest clear of the week by a FULL party wins gold; he announces it on
   TikTok once party tracking works. Full party entries, with guilds too ("inter-guild challenges"). Nothing is built:
@@ -119,12 +117,12 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
   home search speed per keystroke over 5,777 items (code looks fine, not timed).
 
 ## Videos
-- Raids got easier: not posted yet; ready in the Suln look, Zach uploads it.
+- Raids got easier: posted 12/20 (Suln look).
   Weekly carousel: Mon 12/21. 06 Sell and gold on the way: Tue 12/22. 08 Undercut: Wed 12/23.
   After that: Shaper's Terrace, then Hardcore. All but the carousel are finished, with covers and stories (in Drive).
 - **Logo fix, 12/20**: the target icon sat 5 px low beside the MARGIN wordmark. Checked every video: only covers and the
   second card of the stories have that header; no finished video does. Covers and stories 06 and 08 are fixed from the
-  source. The news ones are replaced by the Suln look below. The Raids video was NOT posted yet (Zach, 12/20).
+  source. The news ones are replaced by the Suln look below.
 - **News branding: Suln on top, Margin as the tool** (Zach, 12/20: "we need the consistent branding with Suln vs Margin
   for news anyway"). Covers, videos and stories open with his Suln logo and "WoW: Forever News"; Margin Tools is in the footer and on
   the arrow end card, with "made by Suln." under it. The Hardcore date video is news (in red); later Hardcore gold guides are not. Feature demos stay Margin-first.
