@@ -125,5 +125,26 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
   home search speed per keystroke over 5,777 items (code looks fine, not timed).
 
 ## Videos
-- Raids got easier: Sun 12/20 9:30 AM. Weekly carousel: Mon 12/21. 06 Sell: Tue 12/22. 08 Undercut: Wed 12/23.
+- Raids got easier: posted Sun 12/20 (as finished, header logo still 5 px low; Zach OK'd posting on time).
+  Weekly carousel: Mon 12/21. 06 Sell and gold on the way: Tue 12/22. 08 Undercut: Wed 12/23.
   After that: Shaper's Terrace, then Hardcore. All but the carousel are finished, with covers and stories (in Drive).
+- **Logo fix (Zach, 12/20): the target icon sits 5 px lower than the MARGIN wordmark** in the small header (icon rows
+  310-354, wordmark 310-345 on a 1080x1920 frame; it should be centred on the wordmark). Done 12/20 in chat:
+  - Covers 00 Raids, 06 Sell, 08 Undercut, 00 Shaper's Terrace, 00 Hardcore: fixed copies in Drive "Cover thumbnails"
+    named "<old name> - logo fixed.png". Trash the old five there (chat couldn't: Drive only lets the connector that
+    uploaded a file remove it).
+  - Raids story: "Sun 12-20 - Story - new video (raids got easier) - logo fixed.mp4" in Stories; trash the old one.
+  - **Still to do on the PC:** the finished videos 06, 08, Shaper's Terrace and Hardcore (and their stories) almost
+    certainly carry the same header (the Raids story's frames come from its video). They're over the Drive
+    connector's 10 MB limit, so chat couldn't reach them. Fix at the source: raise the icon 5 px (or centre it on the
+    wordmark) in whatever template drew the header, re-render, check a still, replace in Drive and Finished, trash the
+    old copies. If the source is gone, the chat's pixel fix works: on each frame where the icon is at x 365-400, inpaint
+    the gold icon pixels and paste them 5 px higher (cv2.inpaint TELEA, soft 5 px mask); don't touch frames where a
+    title letter sits in that spot (the Raids story's crossfade, frames 127-128). Before Tue 12/22 for 06.
+  - The arrow end card is fine (logo alone, nothing to line up with).
+- **Suln vs Margin identity (Zach, 12/20): he wants Margin promoted but to keep his own identity.** Chat's suggestion,
+  not decided: Suln is the host, Margin is the tool. News/opinion covers lead with his Suln logo ("SULN · WoW: Forever
+  news") with Margin in the footer and end card; feature demos stay Margin-first with "by Suln" on the end card; a
+  steady spoken sign-on ("Suln here, WoW: Forever news") and his own take in each video. Needs a mockup first (Raids and
+  Hardcore covers, Suln on top, next to the current ones); his Suln logo is in the top-level Drive folder "Suln logo".
+  If he picks it, do the logo fix and the rebrand of the news videos in one pass.
