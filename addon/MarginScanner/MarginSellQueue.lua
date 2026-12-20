@@ -499,7 +499,7 @@ local function build(o)
   b.hi = b:CreateTexture(nil, "HIGHLIGHT")
   b.hi:SetAllPoints()
   b.hi:SetColorTexture(1, 1, 1, 0.08)
-  if MarginUI.roundTexture(b.hi, 10) then b.hi:SetVertexColor(1, 1, 1, 0.08) end
+  if MarginUI.roundTexture(b.hi, MarginUI.BTN) then b.hi:SetVertexColor(1, 1, 1, 0.08) end
   b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   b.text:SetPoint("CENTER")
   MarginUI.buttonFont(b.text, 11)

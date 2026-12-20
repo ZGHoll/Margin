@@ -74,4 +74,20 @@ do
   check("profession Clear at 10", files.MarginProfession:find("buttonFont(p.clear.text, 10)", 1, true) ~= nil)
   check("no Blizzard yellow for the recipe name", not files.MarginProfession:find('p.name:SetText(r.name', 1, true))
 end
+-- 1.9: buttons turn the same corner as the windows (Zach, 12/19/2026), and so do their hover highlights
+do
+  local loose = {}
+  for name, src in pairs(files) do
+    if src:find("roundTexture%([^)]-, *10[,)]") then loose[#loose + 1] = name end
+  end
+  check("no pill-round corners left", #loose == 0, table.concat(loose, " "))
+  local b = CreateFrame("Button", nil, UIParent)
+  local got = {}
+  local real = MarginUI.roundTexture
+  MarginUI.roundTexture = function(t, radius, ...) got[#got + 1] = radius return real(t, radius, ...) end
+  MarginUI.pill(b, false)
+  MarginUI.roundTexture = real
+  check("buttons use the window corner", got[1] == MarginUI.BTN and MarginUI.BTN == "button", tostring(got[1]))
+  check("the button corner is the windows' art", files.MarginUI:find('button = { MEDIA .. "Round6", MEDIA .. "RoundEdge6"', 1, true) ~= nil)
+end
 done()

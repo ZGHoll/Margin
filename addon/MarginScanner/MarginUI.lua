@@ -196,12 +196,13 @@ function UI.tab(b, active)
   end
   return fill, edge
 end
+UI.BTN = "button"   -- the corner of every button and its hover: matches the windows (Zach, 12/19/2026)
 function UI.pill(b, solid)
   local fill, edge = b:CreateTexture(nil, "BACKGROUND"), b:CreateTexture(nil, "BORDER")
   fill:SetAllPoints()
   edge:SetAllPoints()
   -- 1.9: the outline pill is a soft gold glow (a faint gold fill and edge), so every button reads as a button
-  if not (UI.roundTexture(fill, 10) and UI.roundTexture(edge, 10, nil, nil, nil, nil, true)) then
+  if not (UI.roundTexture(fill, UI.BTN) and UI.roundTexture(edge, UI.BTN, nil, nil, nil, nil, true)) then
     fill:SetColorTexture(UI.rgb(solid and "goldFill" or "btnFill", 1))
     edge:Hide()
     return fill, nil
@@ -1002,7 +1003,8 @@ end
 local MEDIA = "Interface\\AddOns\\MarginScanner\\Media\\"
 -- filled shape and its 1 px edge, per radius: { fill image, edge image, slice margin }
 local ROUND = { [4] = { MEDIA .. "Round4", MEDIA .. "RoundEdge4", 6 }, [6] = { MEDIA .. "Round6", MEDIA .. "RoundEdge6", 12 },
-  [10] = { MEDIA .. "Pill", MEDIA .. "PillEdge", 10 } }   -- 10: a pill on a 20 px tall button (1.7.21)
+  -- buttons (1.9): the same corner as the windows; a smaller slice, since 12 + 12 is more than a 20 px tall button
+  button = { MEDIA .. "Round6", MEDIA .. "RoundEdge6", 8 } }
 local function sliceable(t) return t and t.SetTextureSliceMargins ~= nil end
 UI.rounded = setmetatable({}, { __mode = "k" })
 
