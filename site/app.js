@@ -2381,7 +2381,7 @@
       shown.forEach(function (x) {
         var r = x.route;
         var main = Object.keys(r.mix).slice(0, 3).map(function (n) { return n + " " + Math.round(r.mix[n] * 100) + "%"; }).join(", ");
-        var zoneCell = r.community ? (function () { var c = el("span", r.zone); c.appendChild(el("span", "Players", "hm-new")); return c; })() : r.zone;
+        var zoneCell = r.community ? (function () { var c = el("span", r.zone); c.appendChild(el("span", "Mapped by players", "hm-new")); return c; })() : r.zone;
         var tr = addRow(t, [zoneCell, r.profession, r.skill, el("span", formatGold(x.perHour), "pos"), r.nodes_per_hour, main]);
         tr.className = "route-row";
         tr.dataset.route = r.id;

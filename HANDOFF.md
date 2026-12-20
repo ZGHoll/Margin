@@ -4,11 +4,11 @@ For the next Claude session (Claude Code or chat). Read CLAUDE.md and DECISIONS.
 Replace this file when it's out of date.
 
 ## Branches
-- `main`: live site (deploys ~10 min after a push), hourly data, release workflows. Released on CurseForge and Wago: 1.8.5
-  (12/19/2026). Main also has an unreleased fix: Settings names set again once their page is placed (blank in game).
+- `main`: live site (deploys ~10 min after a push), hourly data, release workflows. Released on CurseForge and Wago: 1.8.6
+  (12/19/2026: auction house always on, Settings names never blank).
 - `restyle-1.9`: everything for 1.9 (addon and the site's 1.9 look in site/c.css). Not live. Merge main into it after
   every main change.
-- `addon-live`: the code the daily price release ships (1.8.5). Move it only after a code release.
+- `addon-live`: the code the daily price release ships (1.8.6). Move it only after a code release.
 
 ## Done today (12/18)
 - Addon audit on restyle-1.9: Features switches that were off now still tidy up (ledger keeps tracking gold, sparkle
@@ -39,14 +39,33 @@ Replace this file when it's out of date.
 ## Waiting on Zach
 - The 1.9 test build is in his AddOns folder (new Prices.lua included). New files (MarginItems.lua, MarginShare.lua)
   need a full game restart.
-- In-game checks for 1.9: item card price line, dungeon loading-screen and zone map art, Features switches off/on,
-  addon drawer entry, "Only <name>" on a second character, Share code + Ctrl+C, size slider on Settings, clicking off
-  the minimap menu closes it.
+- In-game checks left for 1.9: item card price line and graph, addon drawer entry, "Only <name>" on a second character,
+  size slider on Settings, clicking off the minimap menu closes it, the new button corners. Passed (Zach, 12/19): dungeon
+  and zone art, Features switches. The Share code isn't a test any more: he'll see it in use once released.
+- Before 1.9 can go out (Claude): browser tests on restyle-1.9 (never run there), version number, release notes, What's
+  new entry, and the home and dungeon leaderboard gallery cards redone (they show an old Lower Blackrock Spire number).
 - A character on each ruleset at the auction house, to confirm which house set is which ruleset (DECISIONS.md).
-- Settings names blank in the 1.9 test build (12/19): fixed from the code, not yet seen working in the game. He checks
-  after a /reload. If 1.8.5 shows blank names too, release the fix on main as 1.8.6 (he asked for it at once).
-- His auction house windows were off because "What you do" was set to Gather only (that turns the auction house,
-  crafting and cooldowns off); picking all three brings them back.
+- 1.9 buttons now turn the same corner as the windows (he asked 12/19, saw a mockup); he hasn't seen it in the game.
+- "What you do" was set to Gather only on his PC, so crafting and cooldowns are still off there (the auction house is
+  back on). Picking all three brings their home tiles back.
+
+## 2.0: the new look, and better routes (Zach, 12/19/2026)
+1.9 ships with its lighter restyle; the large overhaul is for 2.0 ("maybe", so check before starting). Nothing built.
+Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be lost.
+- Home window: a sidebar that holds every window, with soft panels (no outlines) for today's numbers. He was torn
+  between the two and liked them combined.
+- Clicking a card opens its page inside the same window, with "< Home" to go back. He liked the mockup:
+  Flip = the item with its price graph, cheapest market, listed and sold a day, Add to shopping list. Craft = materials,
+  cost, what it sells for after the cut, profit, Add materials. Dungeon = best dungeons, what drops, your runs, the board.
+  Route = share of each herb with Black Lotus picked out, Start route, Show on map.
+- Herb and ore routes need heavy refining. Found 12/19 in site/routes.json:
+  - 73 of 74 routes come from the VMaNGOS spawn database; only Mount Hyjal herbs is from players' own spots.
+  - Loops are long: 58 of 73 take over 20 minutes (The Barrens herbs 99, ore 70) while nodes are assumed back after 10.
+    Idea: a tight 10 to 20 minute loop through the best part of each zone, the full loop as a choice.
+  - Black Lotus share is an estimate (one up at a time per zone), not counted from players. Label it as one.
+  - No route yet: Riverglades (herbs at 38 spots, from one player), Shen'dralas, Deadwind Pass, and ore in Mount Hyjal,
+    Blasted Lands and Swamp of Sorrows.
+  - Ask Zach what bothers him when he farms (path, gold per hour, arrow) before picking what comes first.
 
 ## Ideas agreed, not built
 - 2.0: other languages (move text into a table, English first; CurseForge translations; pick the first language from
