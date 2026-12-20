@@ -672,7 +672,11 @@ function IT.showDungeons()
     rows[#rows + 1] = r
   end
   showList("dungeons", "BEST DUNGEONS", "gold per hour for one player of the usual group", rows)
-  if #rows == 0 then view.rows[1].name:SetText(S("grey") .. "No dungeon values in this price file. Update Margin Tools for today's.|r") view.rows[1]:Show() end
+  if #rows == 0 then   -- (no auction house picked yet is the usual reason for a new player, not an old file)
+    view.rows[1].name:SetText(S("grey") .. (house and "No dungeon values in this price file. Update Margin Tools for today's."
+      or "Pick your auction house first: /margin house") .. "|r")
+    view.rows[1]:Show()
+  end
 end
 
 -- ---- a zone's own map art (the world map's tiles from your game files), for the route rows (12/18/2026)
