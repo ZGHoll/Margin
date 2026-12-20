@@ -67,6 +67,34 @@ check(not rep["quiet"] and png and os.path.exists(png), "the board is drawn (ico
 check(rep["caption"].endswith("#wowforever #worldofwarcraft #wowgold #goldmaking") and "fell from about" in rep["caption"], "caption wording")
 check("Gold Market" not in rep["caption"] and "busiest auction house" in rep["caption"], "says busiest auction house")
 
+# 12/19: a smaller drop "just got cheaper" (not "sliding"), drawn in gold
+check(mr.headline("herbs", "down", [{"change": -0.2}] * 5) == ("HERBS", "JUST GOT CHEAPER"), "a small drop is 'just got cheaper'")
+check(mr.headline("cloth", "down", [{"change": -0.15}] * 5) == ("CLOTH", "JUST GOT CHEAPER"), "no is/are needed")
+check("SLIDING" not in " ".join(mr.headline(k, "down", [{"change": -0.2}] * 5)[1] for k in mr.GROUPS), "never 'sliding'")
+smallrep = dict(rep, headline=("HERBS", "JUST GOT CHEAPER"))
+os.makedirs(os.path.join(site, "out2"), exist_ok=True)
+check(mr.draw(site, smallrep, os.path.join(site, "out2")), "'just got cheaper' draws")
+
+# 12/19: last night's group is skipped; the next biggest is the story
+check(mr.skipped("Market report - 12-18 - The Great Flask & Potion Crash.png") == {"potions"}, "crash title names potions")
+check(mr.skipped("Market report - 12-19 - Flasks & Potions Are Sliding.png") == {"potions"}, "plural title names potions")
+check(mr.skipped("Market report - 12-19 - Herbs Just Got Cheaper.png") == {"herbs"}, "herbs title")
+check(mr.skipped("Market report - 12-20 - Ore And Bars Are Climbing.png") == {"ore"}, "ore title")
+check(mr.skipped("More gems") == {"gems"} and mr.skipped("") == set() and mr.skipped(None) == set(), "ORE not found inside MORE; empty titles skip nothing")
+best2 = mr.pick(moves, game, mr.skipped("Market report - 12-18 - The Great Herb Crash.png"))
+check(best2 is not None and best2[1] == "ore" and best2[2] == "up", f"herbs skipped: ore is the story, got {best2 and best2[1:3]}")
+rep3, _p3 = mr.build(site, os.path.join(site, "out3"), "Market report - 12-18 - The Great Herb Crash.png")
+check(rep3["group"] == "ore", "build skips last night's group")
+
+# 12/19: crafts that already fell yesterday aren't "the gap to watch": the materials caught up to them
+series_b = dict(series)
+series_b["900"] = ([350000] * 10 + [150000] + [145000], [80] * 12)
+site_b = site_with(series_b, game)
+_h, _u, moves_b = mr.daily(site_b)
+sw_b = mr.so_what(site_b, mr.pick(moves_b, game)[3], moves_b, "down", house)
+check(sw_b and "gap" not in sw_b and "fell first, yesterday" in sw_b, f"crafts fell first, got {sw_b}")
+mr.game_items = lambda: game
+
 # a quiet day: nothing moved 10%
 quiet = {str(k): (flat + [10500], [100] * 12) for k in range(101, 110)}
 site2 = site_with(quiet, {k: [0, 1, 0, 7, 9, 0, k] for k in quiet})

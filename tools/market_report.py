@@ -2,7 +2,10 @@
 items moved most at the busiest auction house (herbs, ore, leather, cloth, enchanting, elemental, potions and
 food, gems), a headline written from the move, and one "so what" line for crafters.
 
-    python3 tools/market_report.py <site dir> <out dir>
+    python3 tools/market_report.py <site dir> <out dir> [--skip-title "<last night's report title>"]
+
+--skip-title leaves out any group named in that title (yesterday's Drive file name), so the same group isn't the
+story two nights running; the next biggest group is used instead.
 
 <site dir> is the published site (github-pages artifact). Writes <out dir>/market-report.png and
 market-report.json (headline, rows, so-what line, a suggested caption). On a quiet day (no group with 5+ items
@@ -82,10 +85,21 @@ def daily(site):
     return house, idx.get("updated"), out
 
 
-def pick(moves, game):
+def skipped(title):
+    """Groups named in a title (yesterday's report: "Market report - 12-18 - The Great Flask & Potion Crash.png"),
+    so the same story isn't posted two nights running (Zach, 12/19)."""
+    import re
+    t = (title or "").upper()
+    return {key for key, (_c, word, plural, _v) in GROUPS.items()
+            if any(re.search(r"\b" + re.escape(w) + r"\b", t) for w in (word, plural))}
+
+
+def pick(moves, game, skip=()):
     """The group that moved most (sum of the 10 biggest moves in its main direction), or None on a quiet day."""
     best = None
     for key, ((cls, sub), *_rest) in GROUPS.items():
+        if key in skip:
+            continue
         items = [m for i, m in moves.items() if i in game and game[i][3] == cls and (sub is None or game[i][4] in (sub if isinstance(sub, set) else {sub}))
                  and abs(m["change"]) >= MIN_MOVE and m["before"] * m["listed"] >= MIN_VALUE]
         if len(items) < MIN_ITEMS:
@@ -105,7 +119,8 @@ def headline(key, side, rows):
     _cls, word, plural, verb = GROUPS[key]
     mid = sorted(abs(m["change"]) for m in rows)[len(rows) // 2]
     if side == "down":
-        return ("THE GREAT", f"{word} CRASH") if mid >= 0.30 else (f"{plural}", f"{verb.upper()} SLIDING")
+        # Zach, 12/19: "just got cheaper" (in gold) over "are sliding": the buyer's good news
+        return ("THE GREAT", f"{word} CRASH") if mid >= 0.30 else (f"{plural}", "JUST GOT CHEAPER")
     return (f"{plural}", f"{verb.upper()} SURGING") if mid >= 0.30 else (f"{plural}", f"{verb.upper()} CLIMBING")
 
 
@@ -159,6 +174,12 @@ def so_what(site, rows, moves, side, house=None):
     top = sorted(outs.values(), key=lambda m: -m["now"])[:3]
     avg = sum(m["change"] for m in top) / len(top)
     mats = sum(m["change"] for m in rows[:5]) / min(5, len(rows))
+    if house:
+        # 12/19: crafts that already moved yesterday aren't a gap: the materials are catching up to them (two days,
+        # not a week: a flask that spiked early in the week and then crashed read as "up" over seven)
+        wk = week_change(site, house, [m["id"] for m in top], days=2)
+        if wk and sum(wk.values()) / len(wk) * (1 if side == "up" else -1) >= abs(mats):
+            return f"The crafts {'rose' if side == 'up' else 'fell'} first, yesterday. Today the materials followed."
     names = ", ".join(m["name"].replace("Flask of the ", "").replace("Flask of ", "") for m in top)
     if side == "down" and avg > mats / 2:
         word = "flat" if abs(avg) < 0.05 else ("down only {:.0f}%".format(-avg * 100) if avg < 0 else "up {:.0f}%".format(avg * 100))
@@ -217,7 +238,7 @@ def draw(site, report, out):
     f1 = cc.name_font(d, h1, "title", 92, R - L, 56)
     f2 = cc.name_font(d, h2, "title", 116, R - L, 64)
     d.text(((L + R) / 2, 358), h1, font=f1, fill=cc.TEXT, anchor="mm")
-    d.text(((L + R) / 2, 458), h2, font=f2, fill=accent, anchor="mm")
+    d.text(((L + R) / 2, 458), h2, font=f2, fill=cc.GOLD_HI if h2 == "JUST GOT CHEAPER" else accent, anchor="mm")
     d.text(((L + R) / 2, 528), f"{when}  \u00b7  since yesterday  \u00b7  busiest auction house", font=cc.font("text", 28), fill=cc.GREY, anchor="mm")
     # rows
     # each row: the name and its prices as one block, centred in the box with room above and below (12/18:
@@ -274,11 +295,11 @@ def draw(site, report, out):
     return p
 
 
-def build(site, out):
+def build(site, out, skip_title=None):
     os.makedirs(out, exist_ok=True)
     house, updated, moves = daily(site)
     game = game_items()
-    best = pick(moves, game)
+    best = pick(moves, game, skipped(skip_title))
     try:
         date = datetime.fromisoformat(str(updated).replace("Z", "+00:00")).strftime("%m/%d/%Y")
     except ValueError:
@@ -309,7 +330,10 @@ if __name__ == "__main__":
     if len(sys.argv) < 3:
         print(__doc__)
         sys.exit(1)
-    rep, png = build(sys.argv[1], sys.argv[2])
+    skip = sys.argv[sys.argv.index("--skip-title") + 1] if "--skip-title" in sys.argv[3:-1] else None
+    rep, png = build(sys.argv[1], sys.argv[2], skip)
+    if skip:
+        print("skipped (posted last night):", ", ".join(sorted(skipped(skip))) or "nothing matched")
     if rep.get("quiet"):
         print("quiet day: nothing moved enough, no report")
     else:
