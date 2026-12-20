@@ -107,6 +107,10 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
     Blasted Lands and Swamp of Sorrows.
   - Ask Zach what bothers him when he farms (path, gold per hour, arrow) before picking what comes first.
 
+- 2.0 launch video (Zach, 12/20): the new functions, how it works, why uploading matters, addon and site together. Four
+  ideas sent, waiting for his pick: Drive "Margin videos/Scripts/2.0 launch video - ideas". Screens are the 2.0 mockups
+  until it's built, so it's only filmed after that. Mount Hyjal's herb route: 97 spots from 4 players (12/20, refresh).
+
 ## Ideas agreed, not built
 - 2.0: other languages (move text into a table, English first; CurseForge translations; pick the first language from
   site analytics); load-on-demand parts.
