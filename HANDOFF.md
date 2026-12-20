@@ -4,11 +4,10 @@ For the next Claude session (Claude Code or chat). Read CLAUDE.md and DECISIONS.
 Replace this file when it's out of date.
 
 ## Branches
-- `main`: live site (deploys ~10 min after a push), hourly data, release workflows. Released on CurseForge and Wago: 1.8.6
-  (12/19/2026: auction house always on, Settings names never blank).
-- `restyle-1.9`: everything for 1.9 (addon and the site's 1.9 look in site/c.css). Not live. Merge main into it after
-  every main change.
-- `addon-live`: the code the daily price release ships (1.8.6). Move it only after a code release.
+- `main`: live site (deploys ~10 min after a push), hourly data, release workflows. Released on CurseForge and Wago: 1.9.0
+  (12/19/2026 at 10:41 PM Pacific, commit b62bbbf, run 50591918880). The site's 1.9 look went live with it.
+- `restyle-1.9`: merged into main, nothing left on it. New work starts from main.
+- `addon-live`: the code the daily price release ships (1.9.0). Move it only after a code release.
 
 ## Done today (12/18)
 - Addon audit on restyle-1.9: Features switches that were off now still tidy up (ledger keeps tracking gold, sparkle
@@ -37,20 +36,12 @@ Replace this file when it's out of date.
   site/style.css on main, site/c.css on restyle-1.9). tests/site/test_art.js fails if a dungeon or route zone has no picture.
 
 ## Waiting on Zach
-- The 1.9 test build is in his AddOns folder (new Prices.lua included). New files (MarginItems.lua, MarginShare.lua)
-  need a full game restart.
-- In-game checks left for 1.9: item card price line and graph, addon drawer entry, "Only <name>" on a second character,
-  size slider on Settings, clicking off the minimap menu closes it, the new button corners. Passed (Zach, 12/19): dungeon
-  and zone art, Features switches. The Share code isn't a test any more: he'll see it in use once released.
-- 1.9.0 is ready on restyle-1.9 (version, notes, What's new, store page texts, gallery cards; a full read through found
-  ten bugs, fixed, tests/addon/test_release19.lua). He tested it in the game 12/19: all passed.
-  Search rows got item icons and rarity colours after that; he's seen those and they're right. Only his "release it" is left. Releasing
-  it means merging restyle-1.9 into main, which also puts the site's 1.9 look live.
-- After the release: he pastes addon/CURSEFORGE_DESCRIPTION.md and WAGO_DESCRIPTION.md and uploads the gallery cards.
+- 1.9.0 follow-up by hand: paste addon/CURSEFORGE_DESCRIPTION.md and WAGO_DESCRIPTION.md into the store pages, and
+  upload the cards in Drive "Margin gallery cards/For 1.9".
+- Sunday 12/20: leaderboards fill from players' uploaded full clears. Worth a look at the boards for odd runs.
 - Site: "Mapped by players" breaks in two on the route table. Mockup sent 12/19 (a quiet line under the zone name);
   waits on his OK.
 - A character on each ruleset at the auction house, to confirm which house set is which ruleset (DECISIONS.md).
-- 1.9 buttons now turn the same corner as the windows (he asked 12/19, saw a mockup); he hasn't seen it in the game.
 - "What you do" was set to Gather only on his PC, so crafting and cooldowns are still off there (the auction house is
   back on). Picking all three brings their home tiles back.
 
