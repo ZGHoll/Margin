@@ -232,6 +232,19 @@ function MS.setFeature(key, v)
   if MarginHome and MarginHome.layout then quiet(MarginHome.layout) end
 end
 
+-- Settings put in place all at once (a settings code, or its Undo): a part they turn off stops what it was doing,
+-- the same as its own switch would. (was: MarginUI.on for each feature, read before)
+function MS.featuresAfter(was)
+  for _, f in ipairs(MarginUI.FEATURES or {}) do
+    if was[f[1]] and not MarginUI.on(f[1]) then MS.setFeature(f[1], false) end
+  end
+end
+function MS.featuresNow()
+  local was = {}
+  for _, f in ipairs(MarginUI.FEATURES or {}) do was[f[1]] = MarginUI.on(f[1]) end
+  return was
+end
+
 -- ---------------------------------------------------------------- what you do (the welcome picker, 8 Dec)
 -- Which Settings rows and home tiles belong to each choice. Prices on tooltips and cooldown alerts are always on.
 MS.DOING = {
@@ -271,7 +284,7 @@ function MS.applyDoing(picks)
     end
     for _, fk in ipairs(g.features or {}) do   -- a whole part: off for an unpicked group, back only if this turned it off
       local k = "feat:" .. fk
-      if not rowsOn and MarginUI.on(fk) then MarginUI.setFeature(fk, false) off[k] = true
+      if not rowsOn and MarginUI.on(fk) then MS.setFeature(fk, false) off[k] = true   -- (stops what it was doing too)
       elseif rowsOn and off[k] then MarginUI.setFeature(fk, true) off[k] = nil end
     end
     for _, t in ipairs(g.tiles) do

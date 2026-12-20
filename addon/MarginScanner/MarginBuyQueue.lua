@@ -169,6 +169,8 @@ function BQ.onPrice(p)
   if e then
     if jumped(p, x) then return end
     if p.total > e.total * (p.qty / math.max(1, e.got)) * 1.02 + 1 then return end   -- dearer than shown: Confirm
+    -- far cheaper than shown: maybe the late answer to an ask before, not this item's. You check, then Confirm
+    if p.total < e.total * (p.qty / math.max(1, e.got)) * 0.5 then return end
   else
     -- no listings looked up yet: buy if it's no more than its normal price at your house (else Confirm)
     local normal = MarginAuction and MarginAuction.normal and MarginAuction.normal(p.id)

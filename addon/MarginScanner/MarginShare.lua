@@ -219,7 +219,9 @@ function SH.apply(r)
     return MarginShop.addTable(r.list) ~= nil
   end
   SH.before = UI.takeSettings(d)
+  local was = MarginSettings and MarginSettings.featuresNow and MarginSettings.featuresNow()
   UI.putSettings(d, r.set)
+  if was then pcall(MarginSettings.featuresAfter, was) end
   if type(d.sources) ~= "table" then d.sources = SH.before.sources end   -- (always there)
   return true
 end
@@ -227,8 +229,10 @@ function SH.canUndo() return SH.before ~= nil end
 function SH.undo()
   local d = gdb()
   if not (d and SH.before) then return false end
+  local was = MarginSettings and MarginSettings.featuresNow and MarginSettings.featuresNow()
   UI.putSettings(d, SH.before)
   SH.before = nil
+  if was then pcall(MarginSettings.featuresAfter, was) end
   return true
 end
 

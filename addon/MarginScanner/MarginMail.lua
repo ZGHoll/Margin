@@ -3,6 +3,8 @@
 -- the mail, and the gold ledger counts sales however the gold is taken. (The earlier Collect all was removed.)
 -- Settings > Auction house, or /margin mail on|off.
 MarginMail = MarginMail or {}
+-- Forever has only C_Item.GetItemInfo (the old global is gone); older clients and the tests the global.
+local function GetItemInfo(id) local f = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo if f then return f(id) end end
 local MM = MarginMail
 
 local GOLDC, GREYC, GREENC = "|cffd6b26a", "|cff9ba2b8", "|cff6bd978"

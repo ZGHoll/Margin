@@ -5,6 +5,8 @@
 -- Code: MARGIN1;house=113;make=<crafted item>x<crafts>,...;buy=<item>x<qty>,...
 
 local MS = {}
+-- Forever has only C_Item.GetItemInfo (the old global is gone); older clients and the tests the global.
+local function GetItemInfo(id) local f = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo if f then return f(id) end end
 MarginShop = MS
 
 local GOLDC, GREYC = "|cffd6b26a", "|cff9ba2b8"
@@ -556,7 +558,13 @@ buyEv:SetScript("OnEvent", function(_, event, a1, a2)
   end
   local p = MS.pending
   if not p then return end
-  if event == "COMMODITY_PRICE_UPDATED" and p.state == "asking" then
+  -- The answer names no item: one that can't be for this many (a late answer to an ask before, for more) is left
+  -- out. A new price while you're on Confirm replaces the shown one, so Confirm never goes ahead on an old total.
+  local unit, total = tonumber(a1), tonumber(a2)
+  if event == "COMMODITY_PRICE_UPDATED" and unit and total and total > unit * p.qty + p.qty then return end
+  if event == "COMMODITY_PRICE_UPDATED" and p.state == "ready" and unit and total then
+    p.unit, p.total = unit, total
+  elseif event == "COMMODITY_PRICE_UPDATED" and p.state == "asking" then
     p.unit, p.total, p.state = a1, a2, "ready"
     -- the quick buy window buys right away when the price is what the listings showed (MarginBuyQueue.onPrice)
     if p.quick and MarginBuyQueue and MarginBuyQueue.onPrice then pcall(MarginBuyQueue.onPrice, p) end

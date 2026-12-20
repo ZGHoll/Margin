@@ -3,6 +3,8 @@
 -- It only does work while it's open (it refreshes once a second).
 
 local HOME = {}
+-- Forever has only C_Item.GetItemInfo (the old global is gone); older clients and the tests the global.
+local function GetItemInfo(id) local f = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo if f then return f(id) end end
 _G["BINDING_NAME_MARGINTOOLS_SEARCH"] = "Search items and windows"   -- Bindings.xml; Settings > General > Search key
 local picking = false        -- the banner shows the house picker (after "Change house" or /margin house)
 MarginHome = HOME
@@ -1297,9 +1299,10 @@ local function searchList()
     for id in pairs(e.bank or {}) do ids[id] = true end
   end
   if MarginShop and MarginShop.list then for _, l in ipairs((MarginShop.list() or {}).buy or {}) do if l[1] then ids[l[1]] = true end end end
+  local added = {}   -- (one whose name isn't known yet stays in the priced list below, so it can still be found)
   for id in pairs(ids) do
-    local name = GetItemInfo and GetItemInfo(id)
-    if type(name) == "string" then add("Item", name, function() HOME.itemPick(id, name) end) out[#out].id = id end
+    local name = (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)) or (GetItemInfo and GetItemInfo(id))
+    if type(name) == "string" then add("Item", name, function() HOME.itemPick(id, name) end) out[#out].id = id added[id] = true end
   end
   -- 1.9: every item with a price, seen before or not (the price file's names; built once, they don't change)
   if not itemEntries and MarginItems then
@@ -1309,7 +1312,7 @@ local function searchList()
         go = function() HOME.itemPick(e.id, e.name) end }
     end
   end
-  for _, e in ipairs(itemEntries or {}) do if not ids[e.id] then out[#out + 1] = e end end
+  for _, e in ipairs(itemEntries or {}) do if not added[e.id] then out[#out + 1] = e end end
   return out
 end
 function HOME.itemPick(id, name)

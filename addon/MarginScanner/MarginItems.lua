@@ -8,6 +8,8 @@
 -- Nothing here does any work until it's asked: the names list and each house's moves are read on first use.
 
 local IT = {}
+-- Forever has only C_Item.GetItemInfo (the old global is gone); older clients and the tests the global.
+local function GetItemInfo(id) local f = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo if f then return f(id) end end
 MarginItems = IT
 
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end

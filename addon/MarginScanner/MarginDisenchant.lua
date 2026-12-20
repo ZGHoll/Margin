@@ -5,6 +5,8 @@
 -- section), not yet confirmed for Forever. /margin de on|off|full, or the switch in Settings.
 
 local DE = {}
+-- Forever has only C_Item.GetItemInfo (the old global is gone); older clients and the tests the global.
+local function GetItemInfo(id) local f = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo if f then return f(id) end end
 MarginDisenchant = DE
 
 -- Materials: id -> { name, short name, quality }.

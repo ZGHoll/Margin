@@ -4,6 +4,8 @@
 -- all at the mailbox) and Sell your bags posts it again at a fair price. Settings > Auction house, or
 -- /margin undercut on|off. Shown in the Margin panel (MarginAuction.lua).
 MarginUndercut = MarginUndercut or {}
+-- Forever has only C_Item.GetItemInfo (the old global is gone); older clients and the tests the global.
+local function GetItemInfo(id) local f = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo if f then return f(id) end end
 local MU = MarginUndercut
 
 local AH = function() return C_AuctionHouse end
@@ -57,7 +59,7 @@ function MU.readOwned()
         e.auctions[#e.auctions + 1] = { id = a.auctionID, each = each, qty = qty, buyout = a.buyoutAmount }
         if each < e.mine then e.mine = each end
         local old = S.items[id]
-        if old then e.cheapest, e.mineFirst = old.cheapest, old.mineFirst end
+        if old then e.cheapest, e.mineFirst, e.lookedAt = old.cheapest, old.mineFirst, old.lookedAt end
       end
     end
   end
@@ -110,7 +112,7 @@ local function noteResult(id, cheapest, mineFirst, commodity)
       if not e.mine or a.each < e.mine then e.mine = a.each end
     end
   end
-  e.cheapest, e.mineFirst = cheapest, mineFirst
+  e.cheapest, e.mineFirst, e.lookedAt = cheapest, mineFirst, now()
   if S.checking and S.checking.id == id then S.checking = nil end
   pcall(MU.saveSnapshot)
 end
@@ -178,11 +180,14 @@ function MU.snapshot()
 end
 
 -- Cancel the auctions of the first undercut item (a click: the game needs one per cancel).
+local lastCancel = -10
 function MU.cancelNext()
+  if now() - lastCancel < 0.6 or not ready() then return end   -- a double-click would cancel the next item's too
   local e = MU.undercuts()[1]
   if not e then return end
   local A = AH()
   if not (A and A.CancelAuction) then return end
+  lastCancel = now()
   local a = table.remove(e.auctions, 1)
   if a then pcall(A.CancelAuction, a.id) end
   if #e.auctions == 0 then S.items[e.id] = nil
@@ -211,12 +216,18 @@ end
 ev:SetScript("OnEvent", function(_, event, a1)
   -- Settings > Features (1.9): off does nothing here, except tidy up when the auction house closes
   if event ~= "AUCTION_HOUSE_CLOSED" and MarginUI.on and not MarginUI.on("ah") then return end
-  if event == "AUCTION_HOUSE_CLOSED" then S.queue, S.checking, S.skipped, S.checkedAt = {}, nil, {}, 0 return end   -- a fresh look next visit
+  if event == "AUCTION_HOUSE_CLOSED" then   -- a fresh look next visit: listings change while you're away
+    S.queue, S.checking, S.skipped, S.checkedAt = {}, nil, {}, 0
+    for _, e in pairs(S.items) do e.cheapest, e.mineFirst, e.lookedAt = nil, nil, nil end
+    return
+  end
   if not MU.on() then return end
   if event == "OWNED_AUCTIONS_UPDATED" then
     MU.readOwned()
     S.queue = {}
-    for _, e in ipairs(S.order) do if not e.cheapest then S.queue[#S.queue + 1] = e end end
+    for _, e in ipairs(S.order) do
+      if not e.cheapest or not e.lookedAt or now() - e.lookedAt >= RECHECK then S.queue[#S.queue + 1] = e end
+    end
     MU.step()
   elseif event == "COMMODITY_SEARCH_RESULTS_UPDATED" then
     MU.onCommodity(a1) MU.step()

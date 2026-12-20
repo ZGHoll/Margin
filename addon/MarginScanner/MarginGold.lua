@@ -1315,7 +1315,8 @@ finishRun = function(reason)
   db.run = nil
   if r.inAt then r.secs = (r.secs or 0) + (time() - r.inAt) r.inAt = nil end
   r.outAt = nil
-  if (r.loots or 0) == 0 or (r.secs or 0) < 60 then return end
+  -- nothing at all from it (no loot window, no party coin, no roll won, no boss): not a run
+  if ((r.loots or 0) == 0 and (r.money or 0) == 0 and not next(r.items or {}) and not r.b) or (r.secs or 0) < 60 then return end
   r.value = runValue(r)
   r.house = db.house or "avg"
   -- the wing it was (Dire Maul East...), and how Margin knew: a boss killed, a boss seen, a learned map or the area
@@ -1325,6 +1326,7 @@ finishRun = function(reason)
   end
   if MarginParty then pcall(MarginParty.finish, r) end   -- (before the notes below go)
   r.zu, r.zuNew, r.zuN, r.zuLast, r.wg, r.wn, r.wasOut, r.bat = nil, nil, nil, nil, nil, nil, nil, nil   -- (working notes)
+  r.batMoney, r.batItems, r.who = nil, nil, nil
   table.insert(db.runs, r)
   if MarginUI and MarginUI.used then MarginUI.used("dungeon") end
   while #db.runs > RUNS_KEPT do table.remove(db.runs, 1) end
@@ -1346,12 +1348,13 @@ function MT.checkInstance()
   if MarginParty then MarginParty.place(inDungeon()) end
   if inDungeon() then
     local name, _, difficulty, _, maxPlayers, _, _, mapID = GetInstanceInfo()
-    if r and (r.id ~= mapID or (r.outAt and time() - r.outAt > RUN_GAP)) then finishRun() r = nil end
+    local who = MarginUI.who and MarginUI.who() or nil
+    if r and (r.id ~= mapID or (r.outAt and time() - r.outAt > RUN_GAP) or (r.who and who and r.who ~= who)) then finishRun() r = nil end
     if not r then
       local _, classFile = UnitClass("player")
       r = { i = name, id = mapID, diff = difficulty, max = maxPlayers, start = time(), secs = 0, items = {}, money = 0,
             loots = 0, lvl = UnitLevel("player"), size = GetNumGroupMembers and math.max(GetNumGroupMembers(), 1) or 1,
-            cls = (db.recordClass ~= false) and classFile or nil }
+            cls = (db.recordClass ~= false) and classFile or nil, who = who }
       db.run = r
       if MarginParty then pcall(MarginParty.start, r) end
     end
@@ -1381,6 +1384,17 @@ function MT.noteBoss(name)
     local new = MarginRun.bossWing({ i = r.i, id = r.id, b = { name } })
     if cur and new and new ~= cur then
       local from, zu, pin = r.bat, r.zu, r.pin
+      local moneyOn, itemsOn = 0, {}
+      if from and r.batMoney then
+        moneyOn = math.max(0, (r.money or 0) - r.batMoney)
+        r.money = r.batMoney
+        local at = r.batItems or {}
+        for id, q in pairs(r.items or {}) do
+          local d = q - (at[id] or 0)
+          if d > 0 then itemsOn[id] = d r.items[id] = (q - d > 0) and (q - d) or nil end
+        end
+        if r.inAt and from > r.inAt then r.secs = (r.secs or 0) + (from - r.inAt) r.inAt = nil end
+      end
       finishRun(" (new wing)")
       MT.checkInstance()
       r = db.run
@@ -1388,6 +1402,8 @@ function MT.noteBoss(name)
       -- the new wing's clock runs from the last wing's last boss, not from its own first kill (12/20/2026)
       if from and r.inAt then r.inAt = math.min(r.inAt, math.max(from, r.inAt - 7200)) r.start = r.inAt end
       r.zu, r.pin = zu, pin or r.pin   -- (the party's clock: from the first zone-in, whatever was cleared)
+      r.money = (r.money or 0) + moneyOn
+      for id, q in pairs(itemsOn) do r.items[id] = (r.items[id] or 0) + q end
       if MarginParty then pcall(MarginParty.copy, r) end
     end
   end
@@ -1395,6 +1411,8 @@ function MT.noteBoss(name)
   for _, n in ipairs(r.b) do if n == name then return end end
   if #r.b < 20 then r.b[#r.b + 1] = name end
   r.bat = time()
+  r.batMoney, r.batItems = r.money or 0, {}   -- (what the run held at this boss: a new wing takes what comes after)
+  for id, q in pairs(r.items or {}) do r.batItems[id] = q end
   if MarginParty then pcall(MarginParty.boss, r) end   -- who was there
   if MarginRun then MarginRun.changed() end
 end
@@ -1679,6 +1697,7 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
       if id then local h = held[loot.hold].items h[id] = (h[id] or 0) + qty end
     end
     if not lootActive() or not (loot.counted or loot.run) then
+      if lootActive() then return end   -- a loot window of yours from an item (disenchant, lockbox): not new loot
       -- In a group, an item you win on a roll (or are given by the master looter) arrives long after the loot
       -- window closed (12/11/2026: these were missed, so group runs read low). Inside a run, it's the run's loot.
       if db.run and db.run.inAt and inDungeon() then

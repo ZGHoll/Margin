@@ -10,6 +10,8 @@
 -- Height: drag the grip in its bottom corner for more or fewer rows.
 -- Key: Key Bindings > Margin Tools > Post next item. Settings > Auction house turns it off (the old section returns).
 MarginSellQueue = MarginSellQueue or {}
+-- Forever has only C_Item.GetItemInfo (the old global is gone); older clients and the tests the global.
+local function GetItemInfo(id) local f = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo if f then return f(id) end end
 local SQ = MarginSellQueue
 
 local W, ROW_H, ROWS, PAD = 232, 24, 7, 8
@@ -134,10 +136,11 @@ end
 
 -- Ready to post the item at the front: not mid-post, and its lowest listing is known (or we've waited long enough).
 -- Snappy: anything known from the last 15 minutes posts at once; otherwise a moment's wait for the lookup.
+local visitAt = 0            -- time() the auction house opened: a lowest listing seen before then may be another market's
 local function known(id)
   local MH = MarginHouse
   local at = MH and MH.seenAt and MH.seenAt[id]
-  return at and time() - at <= KNOWN
+  return at and at >= visitAt and time() - at <= KNOWN
 end
 -- Ready apart from the auction house's own "busy" flag: nothing on its way, and a price: its live one when known
 -- (looked up ahead in the background), else after at most WAIT once it's up next, Margin's price. An item that got
@@ -146,7 +149,10 @@ end
 local function priced(e)
   if not e or posting then return false end
   if not known(e.id) and browse and not browse.done and browse.ids[e.id] and GetTime() - browse.at < 3 then return false end
-  return known(e.id) or (tries[e.id] or 0) >= TRIES or (GetTime() - cur.since) >= WAIT
+  if known(e.id) or (tries[e.id] or 0) >= TRIES then return true end
+  local s = searched[e.id]
+  if s and s >= cur.since and GetTime() - s >= WAIT then return true end
+  return GetTime() - cur.since >= 3   -- no lookup could go out (the house busy, a purchase open): Margin's price
 end
 -- The house busy for more than 2 seconds: go anyway (if it's still busy, the post comes back as an error message).
 local busySince
@@ -171,7 +177,8 @@ end
 -- reach an item its lowest listing is already in.
 local function browsing()
   local MSh = MarginShop
-  if MSh and (MSh.pending or MSh.queued) then return true end   -- mid-purchase from a shopping list
+  local p = MSh and MSh.pending
+  if (p and GetTime() - (p.askedAt or p.at or 0) < 10) or (MSh and MSh.queued) then return true end   -- mid-purchase from a shopping list
   local A = AuctionHouseFrame
   for _, n in ipairs({ "CommoditiesBuyFrame", "ItemBuyFrame" }) do   -- looking at one item's listings
     local fr = A and rawget(A, n)
@@ -220,7 +227,7 @@ function SQ.prefetch(q)
   if not browse.done and GetTime() - browse.at < 3 then return end
   -- after that, one item's own search only for the item up now, only while it has no price: the house stays free
   -- for your clicks
-  if priced(q[1]) then return end
+  if not q[1] or known(q[1].id) or (tries[q[1].id] or 0) >= TRIES then return end
   local AH = C_AuctionHouse
   if not (AH and AH.SendSearchQuery and AH.MakeItemKey) then return end
   local now = GetTime()
@@ -891,7 +898,7 @@ function SQ.refresh()
     end
     local full = function(c) return MarginGold and MarginGold.coins and MarginGold.coins(c) or plain(c) end   -- with copper
     local line = note or ((low and ("Lowest " .. full(low) .. " \194\183 you " .. full(each) .. " each")
-      or ("None listed \194\183 Margin price " .. coins(each))) .. (dep and (" \194\183 deposit " .. coins(dep)) or ""))
+      or ((known(e.id) and "None listed" or "Not checked") .. " \194\183 Margin price " .. coins(each))) .. (dep and (" \194\183 deposit " .. coins(dep)) or ""))
     setT(f.info.text, line)
     setT(b.text, "Post " .. (qty > 1 and (qty .. " ") or "") .. "for " .. plain(each * qty))
   end
@@ -1055,6 +1062,7 @@ end
 ev:SetScript("OnEvent", function(_, event, a1, a2)
   -- Settings > Features (1.9): off does nothing here, except tidy up when the auction house closes
   if event ~= "AUCTION_HOUSE_CLOSED" and MarginUI.on and not MarginUI.on("ah") then return end
+  if event == "AUCTION_HOUSE_SHOW" then visitAt = time() end
   if event == "AUCTION_HOUSE_CLOSED" then
     posting, front, note, postedTotal = nil, nil, nil, 0
     if win then win.anchoredTo = nil end

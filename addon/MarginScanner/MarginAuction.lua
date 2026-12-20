@@ -7,6 +7,8 @@
 -- Normal prices come with the daily price file (MarginPrices.normal). /margin ah on|off.
 
 local MA = {}
+-- Forever has only C_Item.GetItemInfo (the old global is gone); older clients and the tests the global.
+local function GetItemInfo(id) local f = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo if f then return f(id) end end
 MarginAuction = MA
 
 local MEDIA = "Interface\\AddOns\\MarginScanner\\Media\\"
