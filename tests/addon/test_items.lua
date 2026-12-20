@@ -161,4 +161,29 @@ MarginScannerDB.gold.startDone = true
 MarginHome.layout()
 check("1080p default UI (768 high) after Got it: every section fits", T.cds.shown and T.auctions.shown)
 UIParent.GetHeight = function() return 140 end
+-- ---- search results: items in their rarity colour (12/19/2026), everything else as it was
+MarginPrices.names = "13867^2^Runecloth Shoulders|14047^1^Runecloth|12640^4^Lionheart Helm"
+IT.reset()
+MarginHome.freshSearch()
+local home = MarginToolsHome
+local function typed(q)
+  home.search:SetText(q)
+  home.search.scripts.OnTextChanged(home.search)
+  return home.results.rows, home.results.hits
+end
+local function colourOf(q, name)
+  local rows, hits = typed(q)
+  for i, x in ipairs(hits) do if x.name == name then return tostring(rows[i].name.text), x.kind end end
+  return "missing"
+end
+check("a green item is green", colourOf("runecloth sh", "Runecloth Shoulders"):find("|cff1eff00Runecloth Shoulders", 1, true) == 1, colourOf("runecloth sh", "Runecloth Shoulders"))
+check("a white one is white", colourOf("runecloth", "Runecloth"):find("|cffffffffRunecloth|r", 1, true) == 1, colourOf("runecloth", "Runecloth"))
+check("an epic is purple", colourOf("lionheart", "Lionheart Helm"):find("|cffa335ee", 1, true) == 1)
+local text, kind = colourOf("runeclith sholders", "Runecloth Shoulders")
+check("a typo's match is coloured too", kind == "Did you mean" and text:find("|cff1eff00", 1, true) == 1, text)
+local rows = typed("runecloth sh")
+check("an item has its icon, and its name starts after it", rows[1].icon.shown and rows[1].name.point[2] == 27, rows[1].name.point[2])
+rows = typed("gold ledger")
+check("no items: no icons, names at the edge", not rows[1].icon.shown and rows[1].name.point[2] == 6, rows[1].name.point[2])
+check("a window has no rarity", colourOf("ledger", "Gold ledger"):find("^Gold ledger") ~= nil, colourOf("ledger", "Gold ledger"))
 done()

@@ -1368,6 +1368,11 @@ local function buildSearch(f)
     b.bg:Hide()
     b.name = fontString(b, "GameFontHighlightSmall", 11)
     b.name:SetPoint("LEFT", 6, 0)
+    b.icon = b:CreateTexture(nil, "ARTWORK")   -- an item's own icon
+    b.icon:SetSize(16, 16)
+    b.icon:SetPoint("LEFT", 5, 0)
+    if b.icon.SetTexCoord then b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93) end   -- without the icon's own border
+    b.icon:Hide()
     b.kind = fontString(b, "GameFontHighlightSmall", 9, GOLD)
     b.kind:SetPoint("RIGHT", -6, 0)
     b:SetScript("OnClick", function() pick(i) end)
@@ -1383,10 +1388,19 @@ local function buildSearch(f)
     list.hits = HOME.search(text)
     if #list.hits == 0 then list:Hide() return end
     list.sel = 1
+    -- with items in the results every name starts after the icons, so they line up; without, none is moved
+    local anyItem = false
+    for _, x in ipairs(list.hits) do if x.id then anyItem = true end end
     for i, b in ipairs(list.rows) do
       local x = list.hits[i]
       if x then
-        b.name:SetText(x.name .. (x.sub and (GREYC .. "  " .. x.sub .. "|r") or ""))
+        local icon = x.id and ((C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(x.id)) or (GetItemIcon and GetItemIcon(x.id)))
+        if icon then b.icon:SetTexture(icon) end
+        b.icon:SetShown(icon and true or false)
+        b.name:SetPoint("LEFT", anyItem and 27 or 6, 0)
+        -- items in their rarity colour, typo matches too; windows, settings and routes stay white
+        local shown = x.id and MarginItems and MarginItems.colored and MarginItems.colored(x.id) or x.name
+        b.name:SetText(shown .. (x.sub and (GREYC .. "  " .. x.sub .. "|r") or ""))
         -- 1.9: an item shows its price at your market (and its move today) where the others show their kind
         local IT = MarginItems
         local price = x.kind == "Item" and x.id and IT and (IT.today(x.id) or (MarginAuction and MarginAuction.normal and MarginAuction.normal(x.id)))
@@ -1419,6 +1433,7 @@ local function buildSearch(f)
   f.search, f.results = box, list
   return box
 end
+function HOME.freshSearch() searchIndex, itemEntries = nil, nil end   -- tests
 function HOME.find(text)
   searchIndex = nil   -- fresh: bags and settings may have changed
   frame = frame or build()

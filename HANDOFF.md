@@ -43,7 +43,8 @@ Replace this file when it's out of date.
   size slider on Settings, clicking off the minimap menu closes it, the new button corners. Passed (Zach, 12/19): dungeon
   and zone art, Features switches. The Share code isn't a test any more: he'll see it in use once released.
 - 1.9.0 is ready on restyle-1.9 (version, notes, What's new, store page texts, gallery cards; a full read through found
-  ten bugs, fixed, tests/addon/test_release19.lua). It waits for his look in the game and his "release it". Releasing
+  ten bugs, fixed, tests/addon/test_release19.lua). He tested it in the game 12/19: all passed.
+  Search rows got item icons and rarity colours after that; waits for his look at those and his "release it". Releasing
   it means merging restyle-1.9 into main, which also puts the site's 1.9 look live.
 - After the release: he pastes addon/CURSEFORGE_DESCRIPTION.md and WAGO_DESCRIPTION.md and uploads the gallery cards.
 - Site: "Mapped by players" breaks in two on the route table. Mockup sent 12/19 (a quiet line under the zone name);

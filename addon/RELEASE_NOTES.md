@@ -2,7 +2,7 @@
 
 New
 - A new look: open sections instead of boxes, one calm set of greys, game coin icons for money, and one bright button per window for the action that spends or posts. Margin and Graphite themes both follow.
-- Home: search any item for its price. The price card shows the cheapest market, how many are listed and sold a day, and a 10-day line for the busiest items.
+- Home: search any item for its price, with its icon and rarity colour. The price card shows the cheapest market, how many are listed and sold a day, and a 10-day line for the busiest items.
 - Home: Moving today shows materials and consumables whose price moved more than it usually does since yesterday. Item tooltips show the move too.
 - Best dungeons and every farm route, as lists inside the home window, with the dungeon's loading screen and the zone's map.
 - Dungeon leaderboards: open a dungeon in the list for this week's fastest clear, most gold per hour and most gold in one run, and where you stand. Full clears only. You show as "A Margin player" unless you turn on "Show me on the leaderboards" in Settings. Full boards and all-time records are on margintools.app, under Dungeons.
