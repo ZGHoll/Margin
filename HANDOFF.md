@@ -1,14 +1,14 @@
-# Handoff: where Margin stands (12/18/2026, evening, Claude Code on Zach's PC)
+# Handoff: where Margin stands (12/19/2026, night, Claude Code on Zach's PC)
 
 For the next Claude session (Claude Code or chat). Read CLAUDE.md and DECISIONS.md first; this is only what's in flight.
 Replace this file when it's out of date.
 
 ## Branches
-- `main`: live site (deploys ~10 min after a push), hourly data, release workflows. Addon on main is 1.8.4 code plus
-  unreleased 1.8.5 fixes (released version on CurseForge/Wago: 1.8.4).
+- `main`: live site (deploys ~10 min after a push), hourly data, release workflows. Released on CurseForge and Wago: 1.8.5
+  (12/19/2026). Main also has an unreleased fix: Settings names set again once their page is placed (blank in game).
 - `restyle-1.9`: everything for 1.9 (addon and the site's 1.9 look in site/c.css). Not live. Merge main into it after
   every main change.
-- `addon-live`: the code the daily price release ships (1.8.4). Move it only after a code release.
+- `addon-live`: the code the daily price release ships (1.8.5). Move it only after a code release.
 
 ## Done today (12/18)
 - Addon audit on restyle-1.9: Features switches that were off now still tidy up (ledger keeps tracking gold, sparkle
@@ -43,7 +43,10 @@ Replace this file when it's out of date.
   addon drawer entry, "Only <name>" on a second character, Share code + Ctrl+C, size slider on Settings, clicking off
   the minimap menu closes it.
 - A character on each ruleset at the auction house, to confirm which house set is which ruleset (DECISIONS.md).
-- 1.8.5 release waits for his in-game test and "release it".
+- Settings names blank in the 1.9 test build (12/19): fixed from the code, not yet seen working in the game. He checks
+  after a /reload. If 1.8.5 shows blank names too, release the fix on main as 1.8.6 (he asked for it at once).
+- His auction house windows were off because "What you do" was set to Gather only (that turns the auction house,
+  crafting and cooldowns off); picking all three brings them back.
 
 ## Ideas agreed, not built
 - 2.0: other languages (move text into a table, English first; CurseForge translations; pick the first language from
