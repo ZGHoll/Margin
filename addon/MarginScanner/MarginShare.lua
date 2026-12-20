@@ -241,6 +241,7 @@ local function box(parent, w)
   b:SetSize(w, 22)
   b:SetAutoFocus(false)
   b:SetFontObject(ChatFontNormal or GameFontHighlight)
+  UI.menuFont(b, 11)   -- the menu font, like the rest of the page (not the chat font)
   b:SetTextInsets(6, 6, 0, 0)
   if b.SetBackdrop then
     b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
@@ -256,13 +257,18 @@ local function label(parent, fs, text)
   l:SetText(text)
   return l
 end
-local function grey(parent, fs, w)
+local function grey(parent, fs, w, lines)
   local t = fs(parent, 10)
   UI.menuFont(t, 10)
   t:SetTextColor(UI.rgb("grey"))
-  t:SetWidth(w)
-  t:SetWordWrap(true)
-  if t.SetSpacing then t:SetSpacing(2) end
+  -- 12/19: in the game these lines didn't draw at all (wrapped, with line spacing and no height). One line each, no
+  -- wrap, like every other hint in Settings; a longer one gets its width and its height.
+  t:SetWordWrap(lines and true or false)
+  if lines then
+    t:SetWidth(w)
+    t:SetHeight(lines * 13)
+    if t.SetJustifyV then t:SetJustifyV("TOP") end
+  end
   return t
 end
 
@@ -271,7 +277,7 @@ function SH.refresh()
   if not p then return end
   local n = SH.listCount()
   if n == 0 and p.kind == "list" then p.kind = "settings" end
-  p.listChip.text:SetText(n > 0 and string.format("Shopping list (%d)", n) or "Shopping list (empty)")
+  p.listChip.text:SetText(n > 0 and string.format("My shopping list (%d)", n) or "My shopping list (empty)")
   UI.fit(p.listChip, p.listChip.text, 18, 34)
   p.setChip:Show_(p.kind == "settings")
   p.listChip:Show_(p.kind == "list")
@@ -288,7 +294,7 @@ function SH.refresh()
     p.go.text:SetText(r.kind == "list" and "Add to my list" or "Use these settings")
     p.go:SetShown(r.kind == "list" or r.changes > 0)
   else
-    p.what:SetText(p.done or (why ~= "" and why) or "Paste a code here: settings, or a shopping list.")
+    p.what:SetText(p.done or (why ~= "" and why) or "Their settings or their shopping list. You'll see what it does before anything changes.")
     p.go:Hide()
   end
   UI.fit(p.go, p.go.text, 18, 34)
@@ -298,7 +304,7 @@ local function selectCode()
   local p = page
   p.out:SetFocus()
   p.out:HighlightText()
-  p.hint:SetText("Selected: press Ctrl+C, then paste it to a friend or in Discord.")
+  p.hint:SetText("Now press Ctrl+C, then paste it to your friend.")
 end
 
 function SH.buildPage(pg, W, PAD, chip, fs)
@@ -306,12 +312,12 @@ function SH.buildPage(pg, W, PAD, chip, fs)
   page = p
   local w = W - 2 * PAD
   local y = -10
-  local l1 = label(pg, fs, "GIVE YOURS TO SOMEONE")
+  local l1 = label(pg, fs, "SEND YOUR SETUP TO A FRIEND")
   l1:SetPoint("TOPLEFT", PAD, y)
   y = y - 20
-  p.setChip = chip(pg, "Settings")
+  p.setChip = chip(pg, "My settings")
   p.setChip:SetPoint("TOPLEFT", PAD, y)
-  p.listChip = chip(pg, "Shopping list")
+  p.listChip = chip(pg, "My shopping list")
   p.listChip:SetPoint("LEFT", p.setChip, "RIGHT", 4, 0)
   p.setChip:SetScript("OnClick", function() p.kind = "settings" SH.refresh() selectCode() end)
   p.listChip:SetScript("OnClick", function()
@@ -328,10 +334,10 @@ function SH.buildPage(pg, W, PAD, chip, fs)
   y = y - 28
   p.hint = grey(pg, fs, w)
   p.hint:SetPoint("TOPLEFT", PAD, y)
-  p.hint:SetText("Click the code, then press Ctrl+C.")
+  p.hint:SetText("Click the code and press Ctrl+C, then send it to them.")
   y = y - 30
 
-  local l2 = label(pg, fs, "USE SOMEONE ELSE'S")
+  local l2 = label(pg, fs, "PASTE A FRIEND'S CODE HERE")
   l2:SetPoint("TOPLEFT", PAD, y)
   y = y - 20
   p.inp = box(pg, w)
@@ -351,7 +357,7 @@ function SH.buildPage(pg, W, PAD, chip, fs)
   UI.pad(p.go, 2)
   UI.press(p.go, p.go.text)
   p.go:SetPoint("TOPRIGHT", pg, "TOPLEFT", W - PAD, y)
-  p.what = grey(pg, fs, w - 130)
+  p.what = grey(pg, fs, w - 130, 4)
   p.what:SetPoint("TOPLEFT", PAD, y + 1)
   p.go:SetScript("OnClick", function()
     local r = p.readNow
@@ -367,14 +373,14 @@ function SH.buildPage(pg, W, PAD, chip, fs)
     if MarginSettings and MarginSettings.refresh then MarginSettings.refresh() end
     if MarginHome and MarginHome.layout then pcall(MarginHome.layout) end
   end)
-  y = y - 34
+  y = y - 58
   p.undo = CreateFrame("Button", nil, pg)
-  p.undo:SetSize(90, 14)
+  p.undo:SetSize(130, 14)
   p.undo.text = fs(p.undo, 10)
   UI.buttonFont(p.undo.text, 10)
   p.undo.text:SetTextColor(UI.rgb("gold"))
   p.undo.text:SetPoint("LEFT")
-  p.undo.text:SetText("Undo import")
+  p.undo.text:SetText("Undo new settings")
   p.undo:SetPoint("TOPLEFT", PAD, y)
   p.undo:SetScript("OnClick", function()
     if not SH.undo() then return end
@@ -385,9 +391,9 @@ function SH.buildPage(pg, W, PAD, chip, fs)
     if MarginHome and MarginHome.layout then pcall(MarginHome.layout) end
   end)
   y = y - 22
-  local note = grey(pg, fs, w)
+  local note = grey(pg, fs, w, 3)
   note:SetPoint("TOPLEFT", PAD, y)
-  note:SetText("A code holds settings or a list, never gold, characters or the ledger. Undo import stays here until you log out. A list code also works in the home window's search box.")
+  note:SetText("A code only has settings or a shopping list in it, never your gold, characters or ledger. You can undo new settings until you log out.")
   y = y - 44
   pg:HookScript("OnShow", function() SH.refresh() end)
   SH.refresh()
