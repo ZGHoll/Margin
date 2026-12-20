@@ -37,7 +37,7 @@ Replace this file when it's out of date.
 
 ## Waiting on Zach
 - 1.9.0 follow-up by hand: paste addon/CURSEFORGE_DESCRIPTION.md and WAGO_DESCRIPTION.md into the store pages, and
-  upload the cards in Drive "Margin gallery cards/For 1.9".
+  upload the six cards in Drive "Margin gallery cards" (For 1.9, and Ready now: Sell and Shopping lists, redrawn in the 1.9 look 12/20).
 - Sunday 12/20: leaderboards fill from players' uploaded full clears. Worth a look at the boards for odd runs.
 - Weekly dungeon competition (Zach, 12/19): the fastest clear of the week by a FULL party wins gold; he announces it on
   TikTok once party tracking works. Full party entries, with guilds too ("inter-guild challenges"). Nothing is built:
