@@ -273,7 +273,7 @@ local function buildHelp(parent)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:SetText("Sync")
     GameTooltip:AddLine("Saves your Margin data now (your UI reloads for a few seconds), so " .. (MARGIN_SITE or "margintools.app") ..
-      " picks it up by itself in Chrome or Edge once you've chosen your file on its Upload page. Logging out saves it too.",
+      " picks it up by itself in Chrome, Edge or Opera once you've chosen your file on its Upload page. Logging out saves it too.",
       GREY[1], GREY[2], GREY[3], true)
     GameTooltip:Show()
   end)

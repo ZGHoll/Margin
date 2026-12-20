@@ -190,7 +190,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **Upload codes carry every saved spot** (12/04/2026): the hourly update uses each player's latest upload, so codes
   with only new spots dropped older ones.
 
-- **Sync automatically from the saved file** (12/17/2026): in Chrome and Edge the site keeps a handle to the
+- **Sync automatically from the saved file** (12/17/2026): in Chrome, Edge and Opera (Zach, 12/19; desktop
+  Opera 91+) the site keeps a handle to the
   MarginScanner.lua chosen once on Upload and reads it on every visit and tab return; a newer save syncs you on that
   device at once and the trimmed file is sent at most once an hour (KV writes: 3 an upload, 1,000 a day). If the
   browser wants a click, the header shows one small Sync button, nothing else. Addons can't copy to the clipboard

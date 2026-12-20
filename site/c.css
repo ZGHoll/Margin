@@ -41,7 +41,10 @@
 .grp.on, .sec.on, .gchip.on, .rc-chip.on, .ftag {
   color: #fff; background: var(--btn-on); border: 1px solid var(--gold-hi); box-shadow: none; font-family: var(--sans);
 }
-.sec.on svg { color: var(--gold-hi); }
+.sec.on svg, .grp.on svg, :root[data-theme="light"] .grp.on svg { color: var(--gold-hi); }
+/* the small tabs under a section (Full clears, Solo farms, ...): an underline, not a button */
+.sections .sec, .sections .sec.on { background: none; border: 0; border-bottom: 2px solid transparent; }
+.sections .sec.on { color: var(--gold-hi); border-bottom-color: var(--gold-hi); }
 :root[data-theme="light"] .grp.on, :root[data-theme="light"] .sec.on, :root[data-theme="light"] .gchip.on,
 :root[data-theme="light"] .rc-chip.on, :root[data-theme="light"] .ftag { color: var(--text); }
 .tab.on { color: var(--text); background: transparent; border-bottom-color: var(--gold-hi); }
@@ -54,7 +57,7 @@
 /* light theme: the picked tab or chip and the main button follow the same rules (they were solid gold) */
 :root[data-theme="light"] .sec.on, :root[data-theme="light"] .grp.on, :root[data-theme="light"] .rc-chip.on,
 :root[data-theme="light"] .gchip.on { color: var(--text); background: var(--btn-on); }
-:root[data-theme="light"] .sections .sec.on { background: var(--btn-on); color: var(--text); }
+:root[data-theme="light"] .sections .sec.on { background: none; color: var(--gold-hi); }
 :root[data-theme="light"] .navbtn.primary, :root[data-theme="light"] .bc-go { color: #fffdf6; background: var(--gold-fill); }
 
 /* labels: section headings, table headings, small captions; Inter capitals in the label grey (Cinzel stays on titles) */

@@ -285,6 +285,7 @@
   .wowhead-tooltip:has(b.q5) > table { --tq: 255, 128, 0; }
   .wowhead-tooltip .whtt-tooltip-icon ins, .wowhead-tooltip .whtt-tooltip-icon del { border-radius: 6px; }
   .rtier { color: var(--faint); font-size: 0.78rem; }
+  .mbp { white-space: nowrap; color: var(--label); }   /* "Mapped by players" under a route's zone */
   .verified { color: var(--pos); }
   .vmark { position: relative; display: inline-block; margin-left: 6px; color: var(--pos); font-size: 0.8em; font-weight: 700; cursor: help; }
   .vmark .vtip { display: none; position: absolute; left: -10px; top: calc(100% + 6px); z-index: 20; width: max-content; max-width: 240px;

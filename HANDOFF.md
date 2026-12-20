@@ -39,8 +39,10 @@ Replace this file when it's out of date.
 - 1.9.0 follow-up by hand: paste addon/CURSEFORGE_DESCRIPTION.md and WAGO_DESCRIPTION.md into the store pages, and
   upload the cards in Drive "Margin gallery cards/For 1.9".
 - Sunday 12/20: leaderboards fill from players' uploaded full clears. Worth a look at the boards for odd runs.
-- Site: "Mapped by players" breaks in two on the route table. Mockup sent 12/19 (a quiet line under the zone name);
-  waits on his OK.
+- Party tracking on the dungeon leaderboards (he asked how, 12/19): group size and classes on each run with boards per
+  group size, or full party entries (the members' uploads joined by a shared run code). Waits on which one; then a mockup.
+- Opera is listed for automatic sync (12/19). Not tried in a real Opera: does it remember the file between visits?
+  The addon's Sync hint says Opera too, from the next addon release.
 - A character on each ruleset at the auction house, to confirm which house set is which ruleset (DECISIONS.md).
 - "What you do" was set to Gather only on his PC, so crafting and cooldowns are still off there (the auction house is
   back on). Picking all three brings their home tiles back.
