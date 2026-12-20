@@ -15,9 +15,10 @@ check("no run, nothing noted", d.run == nil)
 do
   local now = time()
   d.runs = {
-    { i = "Maraudon", start = now - 3000, secs = 2080, value = 43000 },
+    { i = "Maraudon", start = now - 3000, secs = 2080, clear = 2000, value = 43000 },
     { i = "Dire Maul", start = now - 2000, secs = 2997, value = 45600 },
-    { i = "Maraudon", start = now - 1000, secs = 1753, value = 43000 },
+    { i = "Maraudon", start = now - 1000, secs = 1753, clear = 1700, value = 43000 },
+    { i = "Maraudon", start = now - 500, secs = 300, value = 0 },   -- a short visit, no clear: never "best"
   }
   SlashCmdList.MARGINSCANNER("runs")
   local R = MarginToolsRuns
@@ -26,7 +27,7 @@ do
   check("most gold first", R.rows[1].l.text:find("Dire Maul", 1, true) ~= nil, R.rows[1].l.text)
   check("same gold: the faster one first", R.rows[2].l.text:find("Maraudon", 1, true) ~= nil and R.rows[2].v.text:find("29:13", 1, true) ~= nil, R.rows[2].v.text)
   check("best time marked", R.rows[2].l.text:find("best", 1, true) ~= nil and not R.rows[3].l.text:find("best", 1, true), R.rows[3].l.text)
-  check("three runs this week", tostring(R.sub.text):find("3 runs this week", 1, true) ~= nil, R.sub.text)
+  check("four runs this week", tostring(R.sub.text):find("4 runs this week", 1, true) ~= nil, R.sub.text)
   R.tabs.session.scripts.OnClick(R.tabs.session)
   check("Session tab: gold per hour, Runs hides", MarginToolsGold.shown and not R.shown)
 end

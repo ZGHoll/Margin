@@ -80,4 +80,32 @@ check("East's time ends at its last boss", saved.secs == 1200, saved.secs)
 check("West has its trash loot", d.run and d.run.items[4326] == 5, d.run and d.run.items[4326])
 check("West's clock starts at East's last boss", d.run and d.run.inAt == lastBoss, d.run and (NOW - d.run.inAt))
 
+-- the clear's value: loot up to 5 minutes after the last boss counts on the boards, farming after it doesn't
+do
+  local r = { i = "Scholomance", id = 289, start = time(), secs = 0, inAt = time(), items = {}, money = 0, loots = 1, b = {} }
+  d.run = r
+  r.clear, r.clearAt, r.cv = 1500, time(), 0
+  r.money = 50000 MarginRun.changed()
+  check("the last boss's loot counts", r.cv == 50000, r.cv)
+  NOW = NOW + 400
+  r.money = 90000 MarginRun.changed()
+  check("farming on after 5 minutes doesn't", r.cv == 50000, r.cv)
+  d.run = nil
+end
+-- a sold stack of a commodity: its buyout is the price of one, so "gold on the way" is that times how many
+C_AuctionHouse.GetNumOwnedAuctions = function() return 1 end
+C_AuctionHouse.GetOwnedAuctionInfo = function() return { auctionID = 77, itemKey = { itemID = 14047 }, status = 1, quantity = 20, buyoutAmount = 1000 } end
+C_AuctionHouse.GetItemKeyInfo = function() return { isCommodity = true } end
+local got
+local keep = MarginMail.noteOwned
+MarginMail.noteOwned = function(order, sold) got = sold end
+MarginUndercut.readOwned()
+MarginMail.noteOwned = keep
+check("a sold stack counts all 20", got and got[1] and got[1].buyout == 20000, got and got[1] and got[1].buyout)
+-- Sell posts to the copper under 10 gold (two thirds of Forever's listings carry copper)
+MarginAuction.fairPrice = function() return 18050 end
+check("1g 80s 50c posts as itself", MarginSellQueue.priceFor(1) == 18050, MarginSellQueue.priceFor(1))
+MarginAuction.fairPrice = function() return 123456 end
+check("over 10 gold, whole silver", MarginSellQueue.priceFor(1) == 123400, MarginSellQueue.priceFor(1))
+
 done()

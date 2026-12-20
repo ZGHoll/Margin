@@ -1309,6 +1309,7 @@ local function runValue(r)
   return v
 end
 
+MT.runValue = runValue
 finishRun = function(reason)
   local r = db.run
   if not r then return end
@@ -1318,6 +1319,10 @@ finishRun = function(reason)
   -- nothing at all from it (no loot window, no party coin, no roll won, no boss): not a run
   if ((r.loots or 0) == 0 and (r.money or 0) == 0 and not next(r.items or {}) and not r.b) or (r.secs or 0) < 60 then return end
   r.value = runValue(r)
+  -- the clear's value (12/20/2026): what was looted up to 5 minutes after the last boss (its own loot); farming on
+  -- after that counts in the run, not on the gold per hour and gold boards
+  if r.clear and not r.cv then r.cv = r.value end
+  r.clearAt = nil
   r.house = db.house or "avg"
   -- the wing it was (Dire Maul East...), and how Margin knew: a boss killed, a boss seen, a learned map or the area
   if MarginRun and MarginRun.hasWings and MarginRun.hasWings(r) then
@@ -1540,7 +1545,8 @@ function MT.refreshRuns()
   for _, x in ipairs(runs) do
     if (x.start or 0) >= weekAgo then n = n + 1 worth = worth + (x.value or 0) end
     local k = runName(x)
-    if x.secs and (not best[k] or x.secs < best[k]) then best[k] = x.secs end
+    -- best: the fastest full clear (12/20/2026: a short visit that cleared nothing was marked before)
+    if x.clear and (not best[k] or x.clear < best[k]) then best[k] = x.clear end
   end
   local cur = db.run
   if cur then
@@ -1563,7 +1569,7 @@ function MT.refreshRuns()
     if shown >= RUN_ROWS then break end
     shown = shown + 1
     local r = f.rows[shown]
-    local isBest = best[runName(x)] == x.secs
+    local isBest = x.clear ~= nil and best[runName(x)] == x.clear
     r.l:SetText(runName(x) .. (isBest and (" " .. MarginUI.S.gold .. "best|r") or ""))
     -- 1.9: whole gold once there's a gold or more (the coin icons need the room), so the name keeps its space
     local g = coinsRound

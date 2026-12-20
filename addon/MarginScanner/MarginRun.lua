@@ -193,6 +193,8 @@ function MR.checkClear(r, dead, total)
   if w and w.ends then for _, n in ipairs(r.b or {}) do if n == w.ends then ended = true end end end
   if dead < total and not ended then return end
   r.clear = MR.secs(r)
+  r.clearAt = time()   -- the boards' value is the loot up to 5 minutes from now (MR.changed)
+  if MarginGold and MarginGold.runValue then r.cv = MarginGold.runValue(r) end
   if MarginParty then pcall(MarginParty.clear, r) end   -- the party's clock stops too
   local d = gdb()
   if d and r.i then
@@ -599,7 +601,12 @@ function MR.show(force)
   if force and MarginUI.surface then MarginUI.surface(win) end
 end
 function MR.hide() if win then win:Hide() end end
+local CLEAR_LOOT = 300   -- seconds after the last boss that still count as the clear's loot
 function MR.changed()
+  local cr = run()
+  if cr and cr.clearAt and time() - cr.clearAt <= CLEAR_LOOT and MarginGold and MarginGold.runValue then
+    cr.cv = MarginGold.runValue(cr)
+  end
   if win and win:IsShown() then MR.refresh() return end
   local r = run()   -- closed: the clear time is still taken when the last boss dies
   if r and not r.clear and r.b and #r.b > 0 then

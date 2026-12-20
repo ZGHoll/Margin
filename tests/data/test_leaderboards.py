@@ -117,6 +117,13 @@ u.BOARD_BEST_FILE.unlink(missing_ok=True)
 odd = u.build_leaderboards([{"key": "scan:q", "who": "q", "runs": [run(t - 3600, 1500, 500000, name="Deadmines\rwww.x.gg")]}], "x", {}, None, now=t)
 check("a name with a control character isn't a board", not any("\r" in k for k in odd), list(odd))
 u.BOARD_BEST_FILE.unlink(missing_ok=True)
+# the gold boards use the clear's value (loot to 5 minutes after the last boss), not farming on after it
+cvr = run(t - 3600, 1500, 900000); cvr["cv"] = 300000
+cvb = u.build_leaderboards([{"key": "scan:cv", "who": "cv", "board": "Farmer", "runs": [cvr]}], "x", {}, None, now=t)
+check("gold board uses the clear's value", cvb["Scholomance"]["week"]["gold"][0][4] == 300000, cvb["Scholomance"]["week"]["gold"])
+check("gold per hour uses the clear's value", cvb["Scholomance"]["week"]["gph"][0][4] == round(300000 * 3600 / 1500), cvb["Scholomance"]["week"]["gph"])
+check("cv read from the file", u.parse_runs('["runs"] = {\n{\n["i"] = "Scholomance",\n["secs"] = 1000,\n["clear"] = 900,\n["cv"] = 4200,\n},\n}\n')[0].get("cv") == 4200)
+u.BOARD_BEST_FILE.unlink(missing_ok=True)
 # hostile uploads: huge numbers, a broken node, a CR in a name, free text in an error
 bad = u.parse_scan_text('''MarginScannerDB = { ["errors"] = { "1|1.9.0|1800000000|buy gold at www.x.gg", "2|1.9.0|1800000000|MarginShop.lua:12: attempt to index nil" },
  ["gold"] = { ["nodes"] = { "1429,1.2.3,40,2770,1797000000", "1429,40.5,60.25,2770,1797000000" }, ["runs"] = {

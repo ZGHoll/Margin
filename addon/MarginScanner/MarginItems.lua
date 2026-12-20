@@ -573,7 +573,7 @@ function IT.myBest(dungeon)
   local fast, gph, gold
   for _, r in ipairs(d and d.runs or {}) do
     if r.clear and (r.start or 0) >= from and (r.w or r.i) == dungeon then
-      local v = r.value or 0
+      local v = r.cv or r.value or 0   -- (the clear's value: loot farmed on after it doesn't count)
       if not fast or r.clear < fast then fast = r.clear end
       local rate = v * 3600 / math.max(r.clear, 60)
       if v > 0 and (not gph or rate > gph) then gph = rate end

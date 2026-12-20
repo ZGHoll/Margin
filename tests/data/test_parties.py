@@ -83,6 +83,18 @@ check("saved for the site, the hidden name nowhere in it", "Ada Vale" in site an
 # three members upload the same run: one row, the slowest time; one hour later from the saved copy, the same
 w, a = build(("a", [run(now - 5000, 1500)]), ("b", [run(now - 4990, 1491)]), ("c", [run(now - 5040, 1541)]))
 check("three uploads, one run", len(w["party"]) == 1 and w["party"][0][4] == 1541 and w["party"][0][6] == 3, w["party"])
+# one person sending the same file from two addresses (same leaderboard name): one upload that agrees, not two
+def buildn(*uploads):
+    n = len(list(tmp.glob("p*.json")))
+    u.PARTY_FILE, u.CHARACTER_FILE, u.BOARD_BEST_FILE = tmp / f"p{n}.json", tmp / f"c{n}.json", tmp / f"b{n}.json"
+    u.save_json(u.PARTY_FILE, {})
+    u.CHARACTER_LOOKUP = lookup
+    out = u.build_leaderboards([{"key": f"scan:n{i}", "who": w, "board": b, "runs": rs} for i, (w, b, rs) in enumerate(uploads)], "x", {}, None, now=now)
+    return out.get("Scholomance", {}).get("week", {})
+w2 = buildn(("home", "Ada Vale", [run(now - 5000, 1500)]), ("phone", "Ada Vale", [run(now - 5000, 1500)]))
+check("the same name from two addresses: one upload", w2["party"][0][6] == 1, w2["party"])
+w2 = buildn(("home", "Ada Vale", [run(now - 5000, 1500)]), ("x2", "Bo Reed", [run(now - 4990, 1491)]))
+check("two names: two uploads agree", w2["party"][0][6] == 2, w2["party"])
 n = len(asked)
 w, a = build(("z", []), reset=False)
 check("still there once the uploads are gone, nobody asked again", len(w.get("party", [])) == 1 and len(asked) == n, w)

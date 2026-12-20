@@ -1026,7 +1026,7 @@ def parse_runs(text):
         if depth == 0 and block is not None:
             body = "\n".join(block)
             run = {}
-            for key in ("secs", "size", "lvl", "money", "loots", "start", "id", "clear", "value", "pin", "pend"):
+            for key in ("secs", "size", "lvl", "money", "loots", "start", "id", "clear", "value", "pin", "pend", "cv"):
                 m = re.search(r'\["' + key + r'"\]\s*=\s*(\d{1,11})\b', body)
                 if m:
                     run[key] = int(m.group(1))
@@ -1190,7 +1190,10 @@ def build_parties(scans, dungeon_of, out, now, week):
     import hashlib
     kept = load_json(PARTY_FILE, {}) or {}
     for scan in scans:
-        who = scan.get("who") or scan.get("key")
+        # who sent it: their leaderboard name when they have one (the competition asks for names on), so one person
+        # uploading from two internet addresses (home and phone) is one upload that agrees, not two (12/20/2026)
+        board = str(scan.get("board") or "").strip().lower()
+        who = ("n:" + board) if board else (scan.get("who") or scan.get("key"))
         for run in scan.get("runs") or []:
             got = _party_of(run, now)
             if not got:
@@ -1282,6 +1285,12 @@ def build_parties(scans, dungeon_of, out, now, week):
     print(f"Party runs: {len(kept)} kept, {sum('who' in r for r in kept.values())} confirmed, {listed} this week; {asked} characters looked up.")
 
 
+def board_value(run):
+    """A run's value on the gold boards: the clear's (loot up to 5 minutes after the last boss, Margin Tools 1.9.1+;
+    farming on after that doesn't count), else the whole run's (older versions)."""
+    return run.get("cv") if run.get("cv") is not None else (run.get("value") or 0)
+
+
 def build_leaderboards(scans, updated, house_names=None, dungeon_of=None, now=None):
     """site/leaderboards.json from uploaded runs. Only full clears (the addon marks them: every boss of the wing,
     "clear" = seconds from going in to the last boss). Each player (upload hash) counts once per board, with their
@@ -1332,13 +1341,13 @@ def build_leaderboards(scans, updated, house_names=None, dungeon_of=None, now=No
         for w, r in runs:
             per.setdefault(w, []).append(r)
         mid_secs = median([median([r["clear"] for r in rs]) for rs in per.values()]) if len(runs) >= 5 else None
-        mid_value = median([median([r.get("value") or 0 for r in rs]) for rs in per.values()]) if len(runs) >= 5 else None
+        mid_value = median([median([board_value(r) for r in rs]) for rs in per.values()]) if len(runs) >= 5 else None
         mid_gph = (mid_value * 3600 / max(mid_secs, 60)) if mid_secs and mid_value else None
         ok = []
         for who, r in runs:
             if r["clear"] < BOARD_MIN_SECS or (mid_secs and r["clear"] < mid_secs * BOARD_FAST_SHARE):
                 continue
-            if mid_value and (r.get("value") or 0) > mid_value * BOARD_GOLD_TIMES:
+            if mid_value and board_value(r) > mid_value * BOARD_GOLD_TIMES:
                 continue
             ok.append((who, r))
         boards = {}
@@ -1348,12 +1357,12 @@ def build_leaderboards(scans, updated, house_names=None, dungeon_of=None, now=No
                 if kind == "fast":
                     score = lambda r: r["clear"]
                 elif kind == "gph":
-                    score = lambda r: (r.get("value") or 0) * 3600 / max(r["clear"], 60)
+                    score = lambda r: board_value(r) * 3600 / max(r["clear"], 60)
                 else:
-                    score = lambda r: r.get("value") or 0
+                    score = lambda r: board_value(r)
                 best = {}
                 for who, r in pick:
-                    if kind != "fast" and not r.get("value"):
+                    if kind != "fast" and not board_value(r):
                         continue
                     if who not in best or (score(r) < score(best[who]) if kind == "fast" else score(r) > score(best[who])):
                         best[who] = r
