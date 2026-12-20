@@ -421,9 +421,9 @@ function HOME.compRules()
   if not c then return end
   say("the fastest full party in " .. GOLDC .. c.dungeon .. "|r wins " .. GOLDC .. c.prize .. "|r, " .. compEnds(c) .. "." ..
     ((c.open or "") ~= "" and (" Open to " .. c.open .. ".") or ""))
-  say("  1. A party of five, all on Margin Tools with \"Show me on the leaderboards\" on (Settings).")
+  say("  1. A party of five, at least two on Margin Tools with \"Show me on the leaderboards\" on (Settings).")
   say("  2. Kill every boss. The clock runs from the first of you in to the last boss.")
-  say("  3. At least two of you sync or upload the run, and the times agree. Full rules: " .. (MARGIN_SITE or "margintools.app") .. ", Dungeons > Leaderboards.")
+  say("  3. Those two sync or upload the run, and the times agree. Full rules: " .. (MARGIN_SITE or "margintools.app") .. ", Dungeons > Leaderboards.")
 end
 local function buildComp(parent)
   local t = CreateFrame("Frame", nil, parent)

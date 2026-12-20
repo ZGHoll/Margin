@@ -70,6 +70,12 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **The competition's line in the addon** (12/20/2026): one line under the search while it runs, gone with its x. On a
   screen without room, Moving today steps aside for it, never a section.
 
+- **Entering the competition** (12/20/2026): a full party of five, at least two on Margin Tools with names on, and their
+  two uploads agree. That's the proof; no video is asked for.
+- **News videos are Suln's, features are Margin's** (12/20/2026): news (the Hardcore
+  release date too; red is only the Hardcore colour, a Hardcore gold guide isn't news) has the Suln logo and "WoW: Forever
+  News" on top; Margin Tools is in the footer and on the arrow end card, with "made by Suln." under it.
+
 ## Names and wording
 
 - **Auction houses are markets** (12/04/2026): Gold, Silver, Copper and Iron Market. Forever players pick a ruleset,

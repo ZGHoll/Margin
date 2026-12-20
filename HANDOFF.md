@@ -71,7 +71,7 @@ Replace this file when it's out of date.
   - Site: Parties / Guilds / Players on Leaderboards, hidden until there's party data or a competition is on.
   - **Not tested in a real party**: whether Forever lets addons message inside a dungeon, how party members' names read
     (first and last), and the copy number. Needs Zach and a group: `/margin party`, a full clear, an upload.
-  - Proof (Zach, 12/20): uploads from at least two of the party that agree; no video needed ("may be harder to get").
+  - Proof (Zach, 12/20): uploads from at least two of the party that agree; no video needed. Only those two need Margin Tools.
     The steps on the site and in the addon say so. Row tooltips on the boards show how many uploads agree.
   - On hold: the prize. He's leaning towards 125g in all, 25g a player, not decided; also the start date. Then set
     site/competition.json ("on": true, dungeon, prize, starts and ends in UTC, rules).
@@ -119,7 +119,7 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
   home search speed per keystroke over 5,777 items (code looks fine, not timed).
 
 ## Videos
-- Raids got easier: not posted yet; goes up once the Suln look is approved (Zach, 12/20).
+- Raids got easier: not posted yet; ready in the Suln look, Zach uploads it.
   Weekly carousel: Mon 12/21. 06 Sell and gold on the way: Tue 12/22. 08 Undercut: Wed 12/23.
   After that: Shaper's Terrace, then Hardcore. All but the carousel are finished, with covers and stories (in Drive).
 - **Logo fix, 12/20**: the target icon sat 5 px low beside the MARGIN wordmark. Checked every video: only covers and the
@@ -127,7 +127,6 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
   source. The news ones are replaced by the Suln look below. The Raids video was NOT posted yet (Zach, 12/20).
 - **News branding: Suln on top, Margin as the tool** (Zach, 12/20: "we need the consistent branding with Suln vs Margin
   for news anyway"). Covers, videos and stories open with his Suln logo and "WoW: Forever News"; Margin Tools is in the footer and on
-  the arrow end card, with "made by Suln." under it. Hardcore counts as news (red). Feature demos stay Margin-first.
-  Mockup sent 12/20; the rendered set is in Drive "Margin videos/News with Suln (to approve)". On his OK: move them over the
-  old ones in Finished videos, Cover thumbnails and Stories, and trash the old copies.
+  the arrow end card, with "made by Suln." under it. The Hardcore date video is news (in red); later Hardcore gold guides are not. Feature demos stay Margin-first.
+  Approved 12/20 and in place in Drive (videos, covers, stories). Every new news video starts from these.
   Sources: Documents\Margin Tools\Videos\Source (brand.py holds the header).
