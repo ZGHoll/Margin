@@ -71,8 +71,10 @@ Replace this file when it's out of date.
   - Site: Parties / Guilds / Players on Leaderboards, hidden until there's party data or a competition is on.
   - **Not tested in a real party**: whether Forever lets addons message inside a dungeon, how party members' names read
     (first and last), and the copy number. Needs Zach and a group: `/margin party`, a full clear, an upload.
-  - Waits on Zach: gold amount, per player or split, start date, and the proof rule (proposed: two members' uploads
-    agreeing, plus a video). Then set site/competition.json, and COMP_STEPS in app.js if the proof rule changes.
+  - Proof (Zach, 12/20): uploads from at least two of the party that agree; no video needed ("may be harder to get").
+    The steps on the site and in the addon say so. Row tooltips on the boards show how many uploads agree.
+  - On hold: the prize. He's leaning towards 125g in all, 25g a player, not decided; also the start date. Then set
+    site/competition.json ("on": true, dungeon, prize, starts and ends in UTC, rules).
 - Opera is listed for automatic sync (12/19). Not tried in a real Opera: does it remember the file between visits?
   The addon's Sync hint says Opera too, from the next addon release.
 - A character on each ruleset at the auction house, to confirm which house set is which ruleset (DECISIONS.md).
