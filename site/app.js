@@ -2807,7 +2807,7 @@
   }
 
   // ---- The weekly dungeon competition (12/19/2026): competition.json, edited by hand, off until Zach starts one.
-  // { on, dungeon, prize: "500 gold", open_to: "Horde PvP parties", starts, ends: "2027-01-05T16:00:00Z", rules: ["..."] }. While it runs, a visit
+  // { on, dungeon, prize: "500 gold", open_to: "Horde PvP parties for now", starts, ends: "2027-01-05T16:00:00Z", rules: ["..."] }. While it runs, a visit
   // shows a popup until it's closed (then gone on this device until the next one), and the Leaderboards page has the
   // rules on top. Anything missing or over: nothing shows.
   var compPromise = null, compShown = false, compJump = false, COMP_KEY = "margin-competition";

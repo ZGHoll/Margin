@@ -53,8 +53,9 @@ Replace this file when it's out of date.
   The prize is for Horde PvP parties to start (Zach, 12/19: he can only trade his own faction and ruleset; "we can work
   out another way later on"). The boards stay open to everyone, so picking the winner needs the party's faction and
   ruleset: save the faction with the run; the ruleset isn't readable yet, so check the winner by trading.
-  Script line to add: "It's Horde PvP only to start, because that's where I play, but everyone's runs still count on
-  the leaderboards."
+  Every mention has to say it's for now, not permanent (Zach, 12/19): the popup and rules read "Open to Horde PvP
+  parties for now". Script line to add: "For now it's Horde PvP only, because that's where I can trade, but I'm working
+  on opening it up, and everyone's runs still count on the leaderboards."
   The party clock (my proposal, waits on his OK): one for the party, from the first member zoning in to the last boss,
   never paused, on server time. Today each player has their own, paused while outside, and a run ends after 10 minutes
   outside: a party could clear trash, wait outside and start a "new" run in the same copy. The party clock must count

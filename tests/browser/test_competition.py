@@ -6,7 +6,7 @@ from common import serve_site, site, Results
 R = Results("competition")
 ok = R.ok
 iso = lambda days: (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
-ON = {"on": True, "dungeon": "Stratholme: Live", "prize": "500 gold", "open_to": "Horde PvP parties", "starts": iso(-1), "ends": iso(4), "rules": ["Rule <b>one</b>", "Rule two"]}
+ON = {"on": True, "dungeon": "Stratholme: Live", "prize": "500 gold", "open_to": "Horde PvP parties for now", "starts": iso(-1), "ends": iso(4), "rules": ["Rule <b>one</b>", "Rule two"]}
 off = json.loads(site("competition.json"))
 ok("the repo's file is valid", set(off) >= {"on", "dungeon", "prize", "starts", "ends", "rules"})
 with sync_playwright() as p:
@@ -50,7 +50,7 @@ with sync_playwright() as p:
         ok(f"{L}: no ring round the x when it opens", pg.evaluate("document.activeElement.className") == "cp")
         txt = pg.locator("dialog.cp").inner_text()
         ok(f"{L}: says the prize, dungeon and end", "500 gold" in txt and "Stratholme: Live" in txt and "Ends " in txt, txt)
-        ok(f"{L}: says who it's open to", "Open to Horde PvP parties" in txt, txt)
+        ok(f"{L}: says who it's open to", "Open to Horde PvP parties for now" in txt, txt)
         box = pg.locator("dialog.cp").bounding_box()
         ok(f"{L}: fits the screen", box["x"] >= 0 and box["y"] >= 0 and box["x"] + box["width"] <= w + 1 and box["y"] + box["height"] <= h + 1, box)
         ok(f"{L}: no sideways scrolling", pg.evaluate("document.documentElement.scrollWidth") <= w + 1 and pg.evaluate("(d => d.scrollWidth <= d.clientWidth)(document.querySelector('.cp'))"))

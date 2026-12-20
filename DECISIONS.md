@@ -45,7 +45,7 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **No nudges or pop-ups where they can be avoided** (12/2026). The "route here" zone nudge was dropped for this.
 - **The weekly competition is a popup on the site** (12/19/2026), Zach's own exception to the rule above: on a visit
   until it's closed, then not again for that competition. The addon's notice stays one line with an x. The gold prize is
-  for Horde PvP parties to start (he can only trade his own side); the leaderboards are open to everyone.
+  for Horde PvP parties for now, always worded as temporary (he can only trade his own side); the leaderboards are open to everyone.
 - **Ask once, never nag** (12/08/2026). The welcome picker ("what do you do for gold") shows once to everyone; it only
   undoes what it turned off itself, and picking nothing changes nothing.
 - **The auction house is on for everyone** (12/19/2026): "What you do" never turns its windows off, whatever is picked
