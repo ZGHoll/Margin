@@ -2377,6 +2377,8 @@ def build_icons(token, region, config, data):
 # ----------------------------------------------------------------------------
 # ---- 1.9: what the addon's item search, Moving today and tooltips need (12/18/2026)
 ADDON_HIST_ITEMS = 500       # per house: the busiest items get a 10-day line, listed and sold a day in the item search
+ADDON_HIST_SOLD = 500        # ... and the items that sell the most units: Runecloth, ore and herbs had no line (12/19/2026),
+                             # pricey gear and recipes filled the list
 ADDON_HIST_DAYS = 10
 MOVE_FLOOR = 0.05            # a move is flagged when it's bigger than the item's own usual day-to-day swing ...
 MOVE_SWING_TIMES = 2.5       # ... times this (and at least the floor)
@@ -2411,7 +2413,7 @@ def addon_item_extras(normal, order, house_keys, sales, now=None, classes=None):
            item id -> class id) with a Solid normal price, MOVE_MIN_LISTED+ listed today and yesterday, whose price
            since yesterday moved more than their own usual swing (move_threshold);
     hist:  {house: "id:sold:here:all:cheapest house index:cheapest price:p1/p2/...;..."} for the ADDON_HIST_ITEMS
-           busiest items (order: busiest first): sold a day (blank if unknown), listed here and at every market today,
+           busiest items (order: busiest first) and the ADDON_HIST_SOLD that sell the most units a day: sold a day (blank if unknown), listed here and at every market today,
            the cheapest market today (1-based in house_keys) and the last ADDON_HIST_DAYS daily prices (0 = none);
     ids:   every item id in either (for the names list)."""
     today = day_number(now if now is not None else time.time())
@@ -2419,6 +2421,20 @@ def addon_item_extras(normal, order, house_keys, sales, now=None, classes=None):
     want = set()
     for house in house_keys:
         want.update(str(i) for i in (normal.get(house) or {}))
+    days = (sales or {}).get("hours") or []
+    def sold_a_day(house, item_id):
+        row = ((sales or {}).get("houses") or {}).get(house, {}).get(item_id)
+        if not row or not days:
+            return None
+        k = len(row)
+        watched = sum(days[max(0, k - 7):k]) or 0
+        return sum(row[max(0, k - 7):k]) / watched * 24 if watched >= 12 else None
+    best_sellers = {}   # house -> item ids, most units a day first (plain items only: no "of the Eagle" versions)
+    for house in house_keys:
+        rates = [(sold_a_day(house, i) or 0, i) for i in ((sales or {}).get("houses") or {}).get(house, {}) if i.isdigit()]
+        rates = sorted((r for r in rates if r[0] > 0), key=lambda r: (-r[0], int(r[1])))
+        best_sellers[house] = [i for _rate, i in rates[:ADDON_HIST_SOLD]]
+        want.update(best_sellers[house])
     series = {}   # item id -> {house: (start, prices, counts)}
     for n in range(PRICE_HISTORY_SHARDS):
         shard = _load_shard(PRICE_HISTORY_DIR / f"{n}.json") or {}
@@ -2429,14 +2445,6 @@ def addon_item_extras(normal, order, house_keys, sales, now=None, classes=None):
         start, prices, counts = ser
         i = day - start
         return (prices[i], counts[i]) if 0 <= i < len(prices) else (0, 0)
-    days = (sales or {}).get("hours") or []
-    def sold_a_day(house, item_id):
-        row = ((sales or {}).get("houses") or {}).get(house, {}).get(item_id)
-        if not row or not days:
-            return None
-        k = len(row)
-        watched = sum(days[max(0, k - 7):k]) or 0
-        return sum(row[max(0, k - 7):k]) / watched * 24 if watched >= 12 else None
     index = {h: i + 1 for i, h in enumerate(house_keys)}
     moves, hist, ids = {}, {}, set()
     for house in house_keys:
@@ -2468,7 +2476,10 @@ def addon_item_extras(normal, order, house_keys, sales, now=None, classes=None):
             moves[house] = ",".join(f"{i}:{b}:{p}" for _c, i, b, p in cells[:300])
             ids.update(i for _c, i, _b, _p in cells[:300])
         rows = []
-        for item_id in (order.get(house) or [])[:ADDON_HIST_ITEMS]:
+        picks = [str(i) for i in (order.get(house) or [])[:ADDON_HIST_ITEMS]]
+        have = set(picks)
+        picks += [i for i in best_sellers[house] if i not in have]
+        for item_id in picks:
             by_house = series.get(str(item_id)) or {}
             ser = by_house.get(house)
             if not ser:

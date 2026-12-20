@@ -83,6 +83,22 @@ check("unknown sales leave sold blank", any(r.startswith("14047::") for r in h.s
 check("items with no history aren't in hist", "99999:" not in h)
 check("ids cover moves and hist", {13468, 2770, 14047} <= ids, ids)
 
+# the items that sell the most units get a line too, however cheap (12/19/2026: Runecloth had none)
+put(2447, "1:1", ser([50] * 10))          # Peacebloom: under 1s, so it has no normal price
+put(2589, "1:1", ser([300] * 10))
+for n, data in shards.items():
+    u._save_atomic(u.PRICE_HISTORY_DIR / f"{n}.json", data)
+units = {"hours": [24] * 7, "houses": {"1:1": {"13468": [40] * 7, "2447": [9000] * 7, "2589": [50] * 7, "900~3": [99999] * 7, "2771": [0] * 7}}}
+keep = u.ADDON_HIST_ITEMS, u.ADDON_HIST_SOLD
+u.ADDON_HIST_ITEMS, u.ADDON_HIST_SOLD = 1, 2
+_m, h2, ids2 = u.addon_item_extras(normal, order, ["1:1", "1:2"], units, now=NOW, classes=classes)
+u.ADDON_HIST_ITEMS, u.ADDON_HIST_SOLD = keep
+got = [r.split(":")[0] for r in h2["1:1"].split(";")]
+check("busiest by gold, then best sellers, each once", got == ["13468", "2447", "2589"], got)
+check("a best seller's sold a day", h2["1:1"].split(";")[1].startswith("2447:9000:"), h2["1:1"])
+check("its name goes along", 2447 in ids2)
+check("no sales known: as before", u.addon_item_extras(normal, order, ["1:1"], {}, now=NOW, classes=classes)[1]["1:1"].startswith("13468::"))
+
 # ---- names and the Lua file
 u.save_json(u.SITE_DIR / "history" / "names.json", {"items": {"990001": ["Test Lotus", 2], "990002": ["Odd | Ore", 1]}})
 names = u.addon_names({13468, 990001, 990002, 990003})
