@@ -1323,7 +1323,8 @@ finishRun = function(reason)
     local ok, n = pcall(MarginRun.name, r)
     if ok and n and n ~= r.i then r.w = n end
   end
-  r.zu, r.zuNew, r.zuN, r.zuLast, r.wg, r.wn, r.wasOut = nil, nil, nil, nil, nil, nil, nil   -- (working notes)
+  if MarginParty then pcall(MarginParty.finish, r) end   -- (before the notes below go)
+  r.zu, r.zuNew, r.zuN, r.zuLast, r.wg, r.wn, r.wasOut, r.bat = nil, nil, nil, nil, nil, nil, nil, nil   -- (working notes)
   table.insert(db.runs, r)
   if MarginUI and MarginUI.used then MarginUI.used("dungeon") end
   while #db.runs > RUNS_KEPT do table.remove(db.runs, 1) end
@@ -1342,6 +1343,7 @@ function MT.checkInstance()
     return
   end
   local r = db.run
+  if MarginParty then MarginParty.place(inDungeon()) end
   if inDungeon() then
     local name, _, difficulty, _, maxPlayers, _, _, mapID = GetInstanceInfo()
     if r and (r.id ~= mapID or (r.outAt and time() - r.outAt > RUN_GAP)) then finishRun() r = nil end
@@ -1351,6 +1353,7 @@ function MT.checkInstance()
             loots = 0, lvl = UnitLevel("player"), size = GetNumGroupMembers and math.max(GetNumGroupMembers(), 1) or 1,
             cls = (db.recordClass ~= false) and classFile or nil }
       db.run = r
+      if MarginParty then pcall(MarginParty.start, r) end
     end
     if not r.inAt then r.inAt = time() end
     r.outAt = nil
@@ -1377,15 +1380,22 @@ function MT.noteBoss(name)
     local cur = r.w or MarginRun.bossWing(r)
     local new = MarginRun.bossWing({ i = r.i, id = r.id, b = { name } })
     if cur and new and new ~= cur then
+      local from, zu, pin = r.bat, r.zu, r.pin
       finishRun(" (new wing)")
       MT.checkInstance()
       r = db.run
       if not r then return end
+      -- the new wing's clock runs from the last wing's last boss, not from its own first kill (12/20/2026)
+      if from and r.inAt then r.inAt = math.min(r.inAt, math.max(from, r.inAt - 7200)) r.start = r.inAt end
+      r.zu, r.pin = zu, pin or r.pin   -- (the party's clock: from the first zone-in, whatever was cleared)
+      if MarginParty then pcall(MarginParty.copy, r) end
     end
   end
   r.b = r.b or {}
   for _, n in ipairs(r.b) do if n == name then return end end
   if #r.b < 20 then r.b[#r.b + 1] = name end
+  r.bat = time()
+  if MarginParty then pcall(MarginParty.boss, r) end   -- who was there
   if MarginRun then MarginRun.changed() end
 end
 

@@ -108,9 +108,13 @@ MS.GROUPS = {
       set = function(d, k, v) d.sources = d.sources or {} d.sources[k] = v end },
     -- Dungeon leaderboards (1.9): off until you turn it on; then your uploads carry the name below (gold.board),
     -- checked against Margin's name rules on the site. Off: your runs still count, as "A Margin player".
-    { kind = "switch", label = "Show me on the leaderboards", hint = "Off: your runs still count, as \"A Margin player\"",
+    { kind = "switch", label = "Show me on the leaderboards", hint = "Also lists your dungeon party by character name. Off: your runs count as \"A Margin player\"",
       get = function(d) return d.boardOn == true end,
-      set = function(d, v) d.boardOn = v and true or nil MS.syncBoard(d) end },
+      set = function(d, v)
+        d.boardOn = v and true or nil
+        MS.syncBoard(d)
+        if not v and MarginParty then MarginParty.forget(d) end
+      end },
     { kind = "text", label = "Leaderboard name", hint = "Your character's or a nickname; checked by a word filter", max = 24,
       get = function(d) return d.boardName or "" end,
       set = function(d, v) d.boardName = (v ~= "" and v) or nil MS.syncBoard(d) end },

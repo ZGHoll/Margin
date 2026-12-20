@@ -193,6 +193,7 @@ function MR.checkClear(r, dead, total)
   if w and w.ends then for _, n in ipairs(r.b or {}) do if n == w.ends then ended = true end end end
   if dead < total and not ended then return end
   r.clear = MR.secs(r)
+  if MarginParty then pcall(MarginParty.clear, r) end   -- the party's clock stops too
   local d = gdb()
   if d and r.i then
     local key = MR.name(r)
@@ -678,7 +679,7 @@ function MR.seeUnit(unit)
   npc, inst = tonumber(npc), tonumber(inst)
   if inst and r.id and inst ~= r.id then return end   -- (not this dungeon's)
   if zone and zone ~= "" then
-    if not r.zu then r.zu = zone
+    if not r.zu then r.zu = zone if MarginParty then pcall(MarginParty.copy, r) end
     elseif r.zu == zone then r.zuNew, r.zuN, r.wasOut = nil, nil, nil   -- still the same copy
     elseif r.wasOut then   -- (only after you've zoned out: you can't be in a new copy without leaving)
       -- three different creatures in a row from another copy (not one odd read): it's a new instance
@@ -687,7 +688,10 @@ function MR.seeUnit(unit)
       if r.zuN >= 3 and MarginGold and MarginGold.newCopy then
         MarginGold.newCopy()
         local r2 = run()
-        if r2 then r2.zu = zone end   -- the new run is in the copy that told us
+        if r2 then   -- the new run is in the copy that told us
+          r2.zu = zone
+          if MarginParty then pcall(MarginParty.copy, r2) end
+        end
         return
       end
     end

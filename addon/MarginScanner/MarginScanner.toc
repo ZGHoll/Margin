@@ -33,6 +33,7 @@ MarginProfession.lua
 MarginSparkle.lua
 MarginLedger.lua
 MarginRun.lua
+MarginParty.lua
 MarginBags.lua
 MarginCooldowns.lua
 MarginItems.lua
