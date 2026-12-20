@@ -90,5 +90,14 @@ out = u.build_verified([mk("a", 1, 2400, ["Baron Rivendare"]), mk("a", 2, 3000, 
 check("Undead wing gets its real time", u.REAL_DUNGEON_MINUTES.get("Stratholme: Undead") == 45, u.REAL_DUNGEON_MINUTES)
 check("a run through both wings isn't given to one", "Stratholme: Live" not in u.REAL_DUNGEON_MINUTES)
 check("bosses read from the saved file", u.parse_runs('["runs"] = {\n{\n["i"] = "Stratholme",\n["secs"] = 60,\n["b"] = {\n"Baron Rivendare", -- [1]\n},\n["items"] = {\n},\n},\n}\n')[0]["b"] == ["Baron Rivendare"])
+# a dungeon new to Forever (not in the loot database) is listed from players' full clears: 3 clears by 2 players
+nd = lambda who, st, clear: {"who": who, "key": who + str(st), "runs": [{"i": "Blackmaw Hold", "id": 2974, "start": st, "secs": clear + 60,
+        "clear": clear, "size": 5, "lvl": 60, "money": 30000, "b": ["A", "B"], "items": {"13443": 1}}]}
+u.build_verified([nd("a", 1, 1500), nd("a", 2, 1400)], "now")
+check("two clears by one player: not listed yet", "Blackmaw Hold" not in u.PLAYER_DUNGEONS)
+u.build_verified([nd("a", 1, 1500), nd("a", 2, 1400), nd("b", 3, 1600)], "now")
+check("3 clears by 2 players: listed from their drops", u.PLAYER_DUNGEONS.get("Blackmaw Hold", {}).get("drops") == {"13443": 1.0}, u.PLAYER_DUNGEONS)
+u.build_verified([mk("a", 1, 2400, ["Baron Rivendare"]), mk("b", 2, 2500, ["Baron Rivendare"]), mk("b", 3, 2600, ["Baron Rivendare"])], "now")
+check("a dungeon the database has isn't added twice", not u.PLAYER_DUNGEONS, u.PLAYER_DUNGEONS)
 print(f"test_verified.py: {'all passed' if not fails else str(fails) + ' failed'}")
 sys.exit(1 if fails else 0)

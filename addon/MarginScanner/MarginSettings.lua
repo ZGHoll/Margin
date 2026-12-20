@@ -169,7 +169,7 @@ MS.GROUPS = {
     { kind = "switch", label = "Minimap button",
       get = function(d) return d.minimap ~= false end,
       set = function(d, v) d.minimap = v quiet(MarginMinimap and MarginMinimap.refresh) end },
-    { kind = "switch", label = "Quiet mode", hint = "Nothing opens by itself. Cooldown alerts stay on",
+    { kind = "switch", label = "Quiet mode", hint = "Nothing opens by itself. Auction house and mailbox panels and cooldown alerts stay on",
       get = function(d) return d.quiet == true end,
       set = function(d, v) d.quiet = v or nil end },
     { kind = "button", label = "What you do", hint = "Gather, craft or trade: which windows are on", text = "Change", opens = true,

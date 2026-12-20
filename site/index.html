@@ -219,10 +219,10 @@
         <fieldset>
           <legend>Prices</legend>
           <label class="field">Buy reagents at
-            <select id="buyBasis"><option value="lowest">Lowest</option><option value="p25">25th percentile</option><option value="median">Median</option></select>
+            <select id="buyBasis"><option value="lowest">Lowest</option><option value="p25">Market price</option><option value="median">Median</option></select>
           </label>
           <label class="field">Sell crafts at
-            <select id="sellBasis"><option value="lowest">Lowest</option><option value="p25">25th percentile</option><option value="median">Median</option></select>
+            <select id="sellBasis"><option value="lowest">Lowest</option><option value="p25">Market price</option><option value="median">Median</option></select>
           </label>
           <label class="field">Auction house type
             <select id="ahType"><option value="faction">Faction house (5% cut)</option><option value="neutral">Neutral house (15% cut)</option><option value="custom">Custom cut</option></select>
@@ -302,7 +302,7 @@
       <label class="field grow">Search items <input id="gSearch" type="search" placeholder="Herb, ore, leather, cloth..."></label>
       <label class="field">Show <select id="gSection"><option value="">All types</option></select></label>
       <label class="field">Price
-        <select id="gBasis"><option value="lowest">Lowest</option><option value="p25">25th percentile</option><option value="median">Median</option></select>
+        <select id="gBasis"><option value="lowest">Lowest</option><option value="p25">Market price</option><option value="median">Median</option></select>
       </label>
       <label class="field">Auction house type
         <select id="gAh"><option value="5">Faction house (5% cut)</option><option value="15">Neutral house (15% cut)</option></select>
@@ -422,7 +422,7 @@
         <code class="eq">profit = items made x sell price x (1 - auction house cut) - reagent cost</code>
         <ul>
           <li><b>Reagent prices</b> come from the auction house. If an item is not listed there, its vendor price is used.</li>
-          <li><b>Sell and buy prices</b> use the 25th percentile by default: the price at which the cheapest quarter of items for sale are available. It is steadier than the single lowest listing, which can be a one-off undercut. You can switch to Lowest or Median.</li>
+          <li><b>Sell and buy prices</b> use the market price by default: the price at which the cheapest 20% of items for sale are available, as everywhere on Margin. It is steadier than the single lowest listing, which can be a one-off undercut. You can switch to Lowest or Median.</li>
           <li><b>Return</b> is profit divided by reagent cost, so it shows how much you get back per gold spent.</li>
         </ul>
         </div>

@@ -86,7 +86,9 @@ LOOT_ITEM_SELF = "You receive loot: %s."
 LOOT_ITEM_SELF_MULTIPLE = "You receive loot: %sx%d."
 local ITEMS = { [3358] = {"Khadgar's Whisker",1,30,7,9}, [2770] = {"Copper Ore",1,5,7,7}, [2840] = {"Copper Bar",1,10,7,7},
   [2318] = {"Light Leather",1,15,7,6}, [6303] = {"Raw Slitherskin Mackerel",1,1,0,0}, [3300] = {"Rabbit's Foot",0,40,15,0} }
-function GetItemInfo(id) local i = ITEMS[id] if not i then return end return i[1], nil, i[2], nil, nil, nil, nil, nil, nil, nil, i[3] end
+-- { name, quality, vendor price, class, subclass, bind (14th return: 1 = soulbound) }; tests add their own via MOCK_ITEMS
+MOCK_ITEMS = ITEMS
+function GetItemInfo(id) local i = ITEMS[id] if not i then return end return i[1], nil, i[2], nil, nil, nil, nil, nil, nil, nil, i[3], nil, nil, i[6] end
 function GetItemInfoInstant(id) local i = ITEMS[id] if not i then return end return id, nil, nil, nil, nil, i[4], i[5] end
 function GetItemIcon() return 1 end
 SPELLS = { [2366] = "Herb Gathering", [2575] = "Mining", [8613] = "Skinning", [7620] = "Fishing" }

@@ -247,5 +247,27 @@ check("no GitHub token: only tells Discord", !w.restarted && !calls.some((c) => 
   const pct = await nm("100%", "9.9.9.333");
   check("name: a bare % isn't an error", pct.ok, pct);
 }
+// KV's free writes used up: a plain message, and nothing half-stored
+{
+  const keepPut = env.SCANS.put;
+  env.SCANS.put = async () => { throw new Error("KV put() limit exceeded for the day."); };
+  const full = await upload(code(9100), "8.8.1.1");
+  env.SCANS.put = keepPut;
+  check("quota used up: a plain 'full for today' message", full.status === 503 && /full for today/.test(full.body.error), full);
+  const again = await upload(code(9100), "8.8.1.1");
+  check("and it isn't counted as sent: tomorrow's try goes through", again.status === 200 && again.body.ok, again);
+  const soon = await upload(code(9101), "8.8.1.1");
+  check("the 10-minute limit holds from memory too", soon.status === 429, soon);
+}
+// Cloudflare's rate limiter, when bound
+{
+  env.UPLOAD_LIMIT = { limit: async () => ({ success: false }) };
+  const r = await upload(code(9200), "8.8.2.2");
+  check("rate limiter says no: refused before anything is stored", r.status === 429 && /Too many uploads/.test(r.body.error), r);
+  env.UPLOAD_LIMIT = { limit: async () => { throw new Error("blip"); } };
+  const r2 = await upload(code(9201), "8.8.2.3");
+  check("a limiter hiccup doesn't block uploads", r2.status === 200, r2);
+  delete env.UPLOAD_LIMIT;
+}
 console.log(`test_worker.mjs: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

@@ -36,6 +36,14 @@ Replace this file when it's out of date.
   site/style.css on main, site/c.css on restyle-1.9). tests/site/test_art.js fails if a dungeon or route zone has no picture.
 
 ## Waiting on Zach
+- **Audit follow-ups 12/20 ("fix everything")**: Sell posts to the copper under 10g; sold commodity stacks count in
+  full; gold boards use the clear's value (`cv`, loot to 5 min after the last boss); Runs "best" is the fastest
+  clear; party uploads agree by leaderboard name; Crafting and Prices.lua use the cheapest-20% market price (was 25th
+  percentile); the addon values tradeable drops at their normal price; raid items no one lists count at craft cost;
+  dungeons new to Forever (Shaper's Terrace, Blackmaw Hold) list themselves from 3+ clears by 2+ players; the Worker
+  limits floods from memory, uses a Rate Limiting binding named UPLOAD_LIMIT if one is added (Cloudflare dashboard,
+  optional), and says "full for today" when KV writes run out. Still in game only: whether copper prices post, and
+  whether a sold commodity's buyoutAmount is each (as the code assumes).
 - **Audit 12/20 (Opus)**: five reviews (auction house, runs and home, site and uploads, data update and workflows,
   claims and coverage). Fixed and pushed: Sell lookups, undercut recheck, late buy prices, buy estimates, run saving
   and wing splits, alt runs, disenchant double count, owned-item search, Features off cleanup, C_Item.GetItemInfo

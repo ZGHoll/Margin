@@ -92,6 +92,25 @@ do
   check("farming on after 5 minutes doesn't", r.cv == 50000, r.cv)
   d.run = nil
 end
+-- dungeon gear: a tradeable drop is worth its normal price at your market (after the cut), as on the site;
+-- a soulbound one stays at vendor price; a thin market (fair) counts half
+do
+  MOCK_ITEMS[90001] = { "Tradeable Blade", 3, 5000, 2, 7, 2 }
+  MOCK_ITEMS[90002] = { "Soulbound Blade", 3, 5000, 2, 7, 1 }
+  MOCK_ITEMS[90003] = { "Thin Blade", 3, 5000, 2, 7, 2 }
+  local keepH = d.house
+  local hk = MarginPrices.houses[1].key
+  d.house = hk
+  MarginPrices.normal = MarginPrices.normal or {}
+  local keepN = MarginPrices.normal[hk]
+  MarginPrices.normal[hk] = "90001:200000,90002:200000,90003:200000f"
+  local cut = MarginGold.cutFor(hk)
+  check("tradeable gear at its market price", MarginGold.valueOf(90001) == math.floor(200000 * (1 - cut)), MarginGold.valueOf(90001))
+  check("soulbound gear at vendor", MarginGold.valueOf(90002) == 5000, MarginGold.valueOf(90002))
+  check("a thin market counts half", MarginGold.valueOf(90003) == math.floor(200000 * (1 - cut) * 0.5), MarginGold.valueOf(90003))
+  MarginPrices.normal[hk] = keepN
+  d.house = keepH
+end
 -- a sold stack of a commodity: its buyout is the price of one, so "gold on the way" is that times how many
 C_AuctionHouse.GetNumOwnedAuctions = function() return 1 end
 C_AuctionHouse.GetOwnedAuctionInfo = function() return { auctionID = 77, itemKey = { itemID = 14047 }, status = 1, quantity = 20, buyoutAmount = 1000 } end

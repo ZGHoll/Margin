@@ -1229,7 +1229,7 @@
   }
   function historyBlock(r, s) {
     var box = el("div", null, "hist");
-    box.appendChild(el("div", "Price history (25th percentile)", "hist-title"));
+    box.appendChild(el("div", "Price history (market price)", "hist-title"));
     var items = [];
     if (r.itemId) items.push({ id: r.itemId, name: r.name + " (what it makes)" });
     r.reagents.forEach(function (g) { if (g.source === "auction") items.push({ id: g.id, name: g.name }); });
@@ -1757,6 +1757,25 @@
   }
   // Pure: the rows for one spec. rj: raid.json; key: "ruleset:house"; hours: raid length; cust: the spec's changes;
   // fallback(id): a price in gold from elsewhere (the site's prices) for an item raid.json has no price for.
+  // An item no one lists: what one costs to make from its recipe's materials at your house ({each, name, prof}), or
+  // null when there's no recipe or a material has no price either.
+  function raidCraftCost(data, s, id) {
+    var best = null;
+    (data.professions || []).forEach(function (p) {
+      (p.recipes || []).forEach(function (r) {
+        if (String(r.item_id) !== String(id) || !r.reagents || !r.reagents.length) return;
+        var cost = 0, ok = true;
+        r.reagents.forEach(function (g) {
+          var f = priceFor(data, s.house, g.id, s.buyBasis, true);
+          if (!f) ok = false; else cost += f.price * g.qty;
+        });
+        if (!ok) return;
+        var each = cost / Math.max(r.qty || 1, 1);
+        if (!best || each < best.each) best = { each: each, name: r.item || r.name, prof: p.name };
+      });
+    });
+    return best;
+  }
   function raidLines(rj, spec, key, hours, cust, fallback) {
     var prices = (rj.houses && rj.houses[key]) || {};
     var rows = [], seen = {};
@@ -1935,9 +1954,14 @@
 
     var cust = raidCustom(specKey);
     var key = activeRuleset + ":" + s.house;
+    var crafted = [];
     var res = raidLines(rj, spec, key, hours, cust, function (id) {
       var f = priceFor(data, s.house, id, s.buyBasis, false);
-      return f ? f.price : null;
+      if (f) return f.price;
+      // none listed (Major Troll's Blood Elixir at every market, 12/2026): what its materials cost to make here
+      var c = raidCraftCost(data, s, id);
+      if (c !== null && crafted.indexOf(c.name) < 0) crafted.push(c.name + " (" + c.prof + ")");
+      return c ? c.each : null;
     });
     var grid = el("div", null, "rc-grid");
     var sum = el("div", null, "rc-sum");
@@ -1977,6 +2001,7 @@
     sum.appendChild(el("div", "~" + formatGold(res.total), "rc-big"));
     sum.appendChild(el("div", "Without the flasks", "rc-lbl"));
     sum.appendChild(el("div", "~" + formatGold(res.noFlasks), "rc-mid"));
+    if (crafted.length) sum.appendChild(el("div", "None listed, so counted at what the materials cost to make: " + crafted.join(", ") + ".", "rc-warn"));
     if (res.missing) sum.appendChild(el("div", res.missing + (res.missing === 1 ? " item has" : " items have") + " none listed at your auction house right now, so the estimate leaves " + (res.missing === 1 ? "it" : "them") + " out.", "rc-warn"));
     sum.appendChild(el("div", "An estimate: counts come from how long each one lasts, with no deaths, and potions are a typical night's use scaled to the raid length. Prices are what's listed at your house now (the cheapest 20%) and change through the day.", "rc-note"));
     grid.appendChild(sum);
@@ -2779,7 +2804,7 @@
         var nameLine = el("div", r.d.name, "rname");
         if (vtext) nameLine.appendChild(verifiedMark("Verified on Forever: " + vtext));
         name.appendChild(nameLine);
-        name.appendChild(el("div", r.d.mobs + " mobs · split " + r.players + (r.players === 1 ? " way (solo)" : " ways"), "rtier"));
+        name.appendChild(el("div", (r.d.players_only ? "New on Forever: from " + r.d.players_only + " players' clears" : r.d.mobs + " mobs") + " · split " + r.players + (r.players === 1 ? " way (solo)" : " ways"), "rtier"));
         var mins = r.minutes >= 60 ? Math.floor(r.minutes / 60) + "h " + (r.minutes % 60) + "m" : r.minutes + "m";
         var timeCell = el("span", r.real ? mins : "~" + mins);
         if (r.real) {

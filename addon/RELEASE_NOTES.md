@@ -1,3 +1,25 @@
+## Margin Tools 1.9.1
+
+New
+- Party runs: a full clear by the same five is saved with your party, for the party boards on margintools.app (only with "Show me on the leaderboards" on). /margin party shows what Margin knows.
+- When a dungeon competition is on, the home window shows it in one line, with an x to close it.
+
+Changed
+- Sell posts at the exact price to the copper under 10 gold, instead of rounding down to the silver.
+- Tradeable dungeon drops count at their price at your market (after the cut, half when few are listed), as on the site. Soulbound ones stay at the vendor price.
+- The gold boards count what a clear was worth up to 5 minutes after the last boss. Farming on afterwards stays in your run.
+- Runs: "best" marks your fastest full clear, not your shortest visit.
+- Quiet mode says what it keeps: the auction house and mailbox panels and cooldown alerts.
+
+Fixed
+- Sell: each item is looked up before it's posted, and the line says "Not checked" when no answer came, instead of posting at a price from another market.
+- Undercut check: your auctions are checked again on every visit and every 2 minutes, and a double click on Cancel cancels one auction.
+- Buying: a late price meant for the previous item can't buy the next one, and the cost follows what you still need when some turns up in your bags.
+- Gold on the way: Blackwater sales take the 15% cut, and a sold stack of cloth, ore or herbs counts all of it.
+- Dungeon runs: a full clear with only party coin and won rolls is saved, an alt starts its own run, the next wing gets its own loot and time, and a disenchant in a dungeon isn't counted twice.
+- The vendor price warning and disenchant values work again.
+- The item search finds items on your characters, and parts turned off by "What you do" or a settings code really stop.
+
 ## Margin Tools 1.9.0
 
 New

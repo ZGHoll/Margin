@@ -64,7 +64,7 @@ players' uploads ──> Cloudflare Worker (cloudflare/worker.js) ──pulled h
 
 `profit = items made x sell price x (1 - auction house cut) - reagent cost`
 
-Reagents come from the auction house, then vendors; hand-set prices override both. Prices default to the 25th percentile (steadier than the lowest listing). The cut is 5% at faction houses and 15% at Blackwater; deposits aren't included.
+Reagents come from the auction house, then vendors; hand-set prices override both. Prices default to the market price, the cheapest 20% listed (steadier than the lowest listing), as everywhere on Margin. The cut is 5% at faction houses and 15% at Blackwater; deposits aren't included.
 
 ## Testing
 

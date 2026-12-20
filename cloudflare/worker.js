@@ -122,6 +122,18 @@ function cleanName(raw) {
   return (raw || "").normalize("NFKC").replace(/[^\p{L}\p{N} '\-_.]/gu, "").replace(/\s+/g, " ").trim().slice(0, 24);
 }
 
+// Uploads this copy of the Worker took lately (rate-limit key -> when): a free first check, before any KV read or write.
+const recentUploads = new Map();
+function rememberUpload(k) {
+  if (recentUploads.size > 5000) recentUploads.clear();
+  recentUploads.set(k, Date.now());
+}
+function tooSoon(request, fromCode) {
+  return reply(request, 429, { ok: false, error: fromCode
+    ? "Thanks! You sent a code a few minutes ago. Please wait 10 minutes before sending another."
+    : "Thanks! You uploaded a file a few minutes ago. Please wait 10 minutes before sending another." });
+}
+
 async function handleUpload(request, env) {
   const length = parseInt(request.headers.get("Content-Length") || "0", 10);
   if (length > MAX_BYTES) return reply(request, 413, { ok: false, error: "That file is too big to be a Margin Tools scan file." });
@@ -137,11 +149,18 @@ async function handleUpload(request, env) {
   // uploading the file right after both go through.
   const fromCode = /\["fromCode"\]\s*=\s*1/.test(text);
   const rlKey = (fromCode ? "rl:c:" : "rl:f:") + who;
-  if (await env.SCANS.get(rlKey)) {
-    return reply(request, 429, { ok: false, error: fromCode
-      ? "Thanks! You sent a code a few minutes ago. Please wait 10 minutes before sending another."
-      : "Thanks! You uploaded a file a few minutes ago. Please wait 10 minutes before sending another." });
+  // KV's free plan allows 1,000 writes a day and each upload takes 2-3, so a flood is stopped before it costs any:
+  // first in this copy's own memory (free), then by Cloudflare's rate limiter when one is bound as UPLOAD_LIMIT
+  // (free too: Workers > margin-upload > Settings > Bindings > Rate limiting), then by the 10-minute key in KV.
+  const seen = recentUploads.get(rlKey);
+  if (seen && Date.now() - seen < RATE_LIMIT_SECONDS * 1000) return tooSoon(request, fromCode);
+  if (env.UPLOAD_LIMIT && typeof env.UPLOAD_LIMIT.limit === "function") {
+    try {
+      const { success } = await env.UPLOAD_LIMIT.limit({ key: who });
+      if (!success) return reply(request, 429, { ok: false, error: "Too many uploads from here just now. Please wait a few minutes and try again." });
+    } catch (e) { /* the limiter is a guard, not a gate: on a hiccup the KV limit below still holds */ }
   }
+  if (await env.SCANS.get(rlKey)) return tooSoon(request, fromCode);
 
   const scan = parseScan(text);
   const itemCount = scan.items;
@@ -177,9 +196,16 @@ async function handleUpload(request, env) {
     raw: text,  // the hourly job reads the items and skill levels from this
   };
   // Kept 30 days: the hourly job copies each scan within the hour, so the store doesn't grow forever.
-  await env.SCANS.put(key, JSON.stringify(record), { expirationTtl: SCAN_KEEP_DAYS * 86400 });
-  await env.SCANS.put("dup:" + digest, key, { expirationTtl: 90 * 86400 });
-  await env.SCANS.put(rlKey, "1", { expirationTtl: RATE_LIMIT_SECONDS });
+  try {
+    await env.SCANS.put(key, JSON.stringify(record), { expirationTtl: SCAN_KEEP_DAYS * 86400 });
+  } catch (e) {
+    // the day's free writes are used up (they come back at midnight UTC): say so plainly, nothing is lost
+    return reply(request, 503, { ok: false, error: "Margin's uploads are full for today. Your file is fine: upload it again tomorrow (after midnight UTC)." });
+  }
+  rememberUpload(rlKey);
+  // the scan is stored: a failed note below only means a repeat isn't caught, never a failed upload
+  try { await env.SCANS.put("dup:" + digest, key, { expirationTtl: 90 * 86400 }); } catch (e) { /* see above */ }
+  try { await env.SCANS.put(rlKey, "1", { expirationTtl: RATE_LIMIT_SECONDS }); } catch (e) { /* the memory limit still holds */ }
   return reply(request, 200, { ok: true, items: itemCount, skills: skillCount, nodes: scan.nodes, runs: scan.runs, scanned: scan.scanned, nameRejected });
 }
 

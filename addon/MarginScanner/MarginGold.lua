@@ -169,11 +169,20 @@ function MT.cutFor(key)
   return AH_CUT
 end
 local function valueOf(id)
-  local _, _, quality, _, _, _, _, _, _, _, sell = GetInfo(id)
+  local _, _, quality, _, _, _, _, _, _, _, sell, _, _, bind = GetInfo(id)
   if quality == 0 then return sell or 0, "vendor" end
   local P = MarginPrices and MarginPrices.prices
   local p = db.house and P and P[db.house] and P[db.house][id] or (not db.house and avgPrice[id])
   if p and p > 0 then return math.floor(p * (1 - (db.house and MT.cutFor(db.house) or AH_CUT))), "ah" end
+  -- tradeable gear and other drops (12/20/2026, as the site's dungeon values): their normal price at your market,
+  -- after the cut, half of it when few are listed; never under the vendor price. Soulbound stays at vendor.
+  if db.house and bind ~= 1 and quality and MarginAuction and MarginAuction.normal then
+    local n, how = MarginAuction.normal(id, db.house)
+    if n and n > 0 and how ~= "rough" then
+      local v = math.floor(n * (1 - MT.cutFor(db.house)) * (how == "fair" and 0.5 or 1))
+      if v > (sell or 0) then return v, "ah" end
+    end
+  end
   return sell or 0, "vendor"
 end
 MT.valueOf = valueOf

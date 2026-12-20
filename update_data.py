@@ -426,7 +426,9 @@ def weighted_percentile(sorted_entries, fraction):
 
 
 def summarize_house(house_data, commodity_data, wanted_ids):
-    """{item_id: [lowest, p25, median, listings]} in gold, for the wanted items only."""
+    """{item_id: [lowest, market, median, listings]} in gold, for the wanted items only. The middle one (still
+    keyed "p25" on the site) is the market price, the cheapest 20% of units, as everywhere else on Margin
+    (12/20/2026: it was the 25th percentile, a slightly different number from flips, dungeons and item pages)."""
     entries = {}
     auctions = (house_data or {}).get("auctions")
     for auction in auctions if isinstance(auctions, list) else []:
@@ -447,7 +449,7 @@ def summarize_house(house_data, commodity_data, wanted_ids):
         ordered = sorted(lst)
         result[str(item_id)] = [
             round(ordered[0][0], 4),
-            round(weighted_percentile(ordered, 0.25), 4),
+            round(weighted_percentile(ordered, 0.20), 4),
             round(weighted_percentile(ordered, 0.50), 4),
             len(ordered),
         ]
@@ -1126,6 +1128,10 @@ def build_usage_report(scans, updated):
 # Real clear times from players' recorded runs (filled by build_verified, used by build_dungeons): a dungeon with
 # 3+ runs by 2+ players gets its median clear time instead of the estimate from mob health. Same rule as the site.
 REAL_RUNS, REAL_RUN_PLAYERS = 3, 2
+# Dungeons new to Forever (not in the CMaNGOS loot database: The Shaper's Terrace, Blackmaw Hold, 12/2026), valued
+# from players' own full clears once there are as many as a real time needs: build_verified fills it, build_dungeons
+# lists them. {name: {"levels", "level", "size", "bosses", "gold" (copper), "drops": {item: per clear}, "clears"}}
+PLAYER_DUNGEONS = {}
 REAL_DUNGEON_MINUTES = {}
 
 
@@ -1462,6 +1468,8 @@ def build_verified(scans, updated, house_names=None):
                 return hit.pop()
         return name
 
+    known_loot = {d["name"].split(":")[0] for d in (load_json(ROOT / "dungeons" / "dungeon_loot.json", {}) or {}).get("dungeons", [])}
+    PLAYER_DUNGEONS.clear()
     runs_seen, by_dungeon = set(), {}
     for scan in scans:
         who = scan.get("who") or scan.get("key")
@@ -1495,6 +1503,18 @@ def build_verified(scans, updated, house_names=None):
         clear_players = len({r.get("_who") for r in cleared})
         if len(cleared) >= REAL_RUNS and clear_players >= REAL_RUN_PLAYERS and dungeons[name]["mins"] > 0:
             REAL_DUNGEON_MINUTES[name] = max(5, round(dungeons[name]["mins"]))
+            if name.split(":")[0] not in known_loot:
+                per = {}
+                for r in cleared:
+                    for item, count in (r.get("items") or {}).items():
+                        per[str(item)] = per.get(str(item), 0) + count
+                lvls = sorted(int(r["lvl"]) for r in cleared if isinstance(r.get("lvl"), (int, float)) and r["lvl"] > 0)
+                PLAYER_DUNGEONS[name] = {
+                    "levels": f"{lvls[0]}-{lvls[-1]}" if lvls else "", "level": lvls[len(lvls) // 2] if lvls else 60,
+                    "size": int(median([r.get("size") for r in cleared]) or 5),
+                    "bosses": int(median([len(r.get("b") or []) for r in cleared]) or 0),
+                    "gold": int(median([r.get("money") or 0 for r in cleared]) or 0),
+                    "drops": {k: round(v / len(cleared), 3) for k, v in per.items()}, "clears": len(cleared)}
     out = {"updated": updated, "players": len(everyone),
            "scans": {"players": len(scanners)},
            "spawns": {"spots": len(spots), "players": len(spot_players), "zones": len(zones)},
@@ -2766,7 +2786,7 @@ def addon_competition(now=None):
 
 
 def build_addon_prices(results, ruleset_names, gather, updated):
-    """Auction prices (25th percentile, in copper) of the Gatherer's Board items at every house, plus the smelting
+    """Auction prices (market price: cheapest 20%, in copper) of the Gatherer's Board items at every house, plus the smelting
     recipes, so the addon can value loot and suggest smelting. Small: about 100 items per house."""
     ids = sorted({int(item["id"]) for section in gather.get("sections") or [] for item in section["items"]}
                  | {int(s["out"]) for s in gather.get("smelting") or []}
@@ -3043,6 +3063,21 @@ def build_dungeons(listings, config, updated):
                      "mobs": d["mobs"], "bosses": len(d["bosses"]),
                      "minutes": REAL_DUNGEON_MINUTES.get(d["name"]) or dungeon_minutes(d),
                      "real": d["name"] in REAL_DUNGEON_MINUTES})
+    # dungeons new to Forever, from players' full clears (PLAYER_DUNGEONS): items the database doesn't know are
+    # valued from the game's own scan (vendor price) and their listings, as tradeable when they're listed
+    src = dict(src, dungeons=list(src["dungeons"]))
+    items = dict(items)
+    for name, pd in sorted(PLAYER_DUNGEONS.items()):
+        for item_id in pd["drops"]:
+            if item_id not in items:
+                row = game.get(item_id) or []
+                sell = int(row[0]) if row and isinstance(row[0], (int, float)) and row[0] >= 0 else 0
+                quality = int(row[1]) if len(row) > 1 and isinstance(row[1], (int, float)) else 1
+                items[item_id] = [row[6] if len(row) > 6 and row[6] else f"Item {item_id}", quality, 0, sell]
+        src["dungeons"].append({"name": name, "drops": pd["drops"], "gold": pd["gold"]})
+        meta.append({"name": name, "levels": pd["levels"], "players": pd["size"], "mobs": 0, "bosses": pd["bosses"],
+                     "minutes": REAL_DUNGEON_MINUTES.get(name) or 30, "real": name in REAL_DUNGEON_MINUTES,
+                     "players_only": pd["clears"]})
     farms = src.get("farms") or []
     farm_meta = [{k: f.get(k) for k in ("id", "name", "class", "level", "minutes", "reported", "source", "note", "needs_data", "mobs")}
                  for f in farms]

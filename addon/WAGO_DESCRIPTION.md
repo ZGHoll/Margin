@@ -10,7 +10,7 @@
 
 Type **/margin**, or click the minimap button. Every option is a switch in **Settings** (`/margin settings`).
 
-**First time?** The home window asks what you do for gold (**Gather, Craft, Trade**, pick any) and shows what fits. **Settings > Features** turns off any part you don't use, completely. Prefer nothing popping up? **Quiet mode** keeps every window closed until you open it (cooldown alerts stay on).
+**First time?** The home window asks what you do for gold (**Gather, Craft, Trade**, pick any) and shows what fits. **Settings > Features** turns off any part you don't use, completely. Prefer nothing popping up? **Quiet mode** keeps Margin's windows closed until you open them (its panels at the auction house and mailbox still show there, and cooldown alerts stay on).
 
 ## Home screen
 Everything in one place: your auction house, gold per hour, farm routes for your zone, dungeon runs, shopping list, profession cooldowns and your auctions. Pick which tiles you see.
@@ -94,7 +94,7 @@ One window, three tabs:
 | `/margin settings` | All settings in one window |
 | `/margin find <text>` | Search windows, settings, routes and items |
 | `/margin de` | The disenchant queue (`on / off / full` for the tooltip line) |
-| `/margin tracker` | The dungeon tracker |
+| `/margin tracker` | Show or hide the dungeon tracker in a dungeon (`on` / `off` anywhere) |
 | `/margin gold` | The GOLD window (Session, This week, Runs) |
 | `/margin route` | Farm route for this zone |
 | `/margin runs` | The GOLD window on Runs |

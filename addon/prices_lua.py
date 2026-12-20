@@ -46,7 +46,7 @@ def wants_extras(folder=None):
 def to_lua(data, extras=True):
     date = str(data.get("updated") or "")[:10]
     lines = ["-- Margin Tools price file, made by Margin (margintools.app). Do not edit: each release replaces it.",
-             "-- Prices are auction house prices (25th percentile, in copper) on the date below.",
+             "-- Prices are auction house prices (market price: the cheapest 20% listed, in copper) on the date below.",
              "MarginPrices = {",
              f"  date = {lua_string(date)},",
              "  houses = {"]
