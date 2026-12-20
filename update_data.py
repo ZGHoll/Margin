@@ -698,10 +698,13 @@ def pull_uploads(config):
                     page = json.load(response)
                 for scan in page.get("scans") or []:
                     raw = scan.pop("raw", None)
-                    if isinstance(raw, str):   # the Worker stores the whole file; read it here
-                        scan.update(parse_scan_text(raw))
-                    save_json(UPLOADS_DIR / (scan["key"].replace(":", "_") + ".json"), scan)
-                    since = max(since, scan["key"])
+                    try:
+                        if isinstance(raw, str):   # the Worker stores the whole file; read it here
+                            scan.update(parse_scan_text(raw))
+                        save_json(UPLOADS_DIR / (scan["key"].replace(":", "_") + ".json"), scan)
+                    except Exception as err:   # one file that can't be read is skipped, never the ones after it
+                        print(f"WARNING: skipped an upload that couldn't be read: {type(err).__name__}", file=sys.stderr)
+                    since = max(since, str(scan.get("key") or ""))
                     new += 1
                 save_json(UPLOADS_DIR / "_state.json", {"since": since, "v": 3})
                 if not page.get("more"):
@@ -926,13 +929,15 @@ def parse_scan_text(text):
         end = text.find("}", start + 14)
         # Entries are auction IDs (modern auction house) or "item.stack.buyout" listings (WoW Forever's classic one).
         for key, when, ids in re.findall(r'\["((?:[^"\\]|\\.){1,80})"\]\s*=\s*"(\d+):([\d,.]*)"', text[start:end]):
+            if any(ord(c) < 32 or ord(c) == 127 for c in key):
+                continue
             seen[key.replace('\\"', '"')] = [int(when), [(i.replace(".", ":") if "." in i else int(i)) for i in ids.split(",") if i][:30]]
     # Gathering node positions (Margin Tools 1.4+, ["nodes"] = { "map,x,y,item,time", ... }): help map new zones.
     nodes = []
     start = text.find('["nodes"] = {')
     if start != -1:
         end = text.find("}", start + 13)
-        for m, x, y, item, when in re.findall(r'"(\d+),([\d.]+),([\d.]+),(\d+),(\d+)"', text[start:end]):
+        for m, x, y, item, when in re.findall(r'"(\d{1,6}),(\d{1,3}(?:\.\d{1,8})?),(\d{1,3}(?:\.\d{1,8})?),(\d{1,9}),(\d{1,11})"', text[start:end]):
             nodes.append([int(m), float(x), float(y), int(item), int(when)])
             if len(nodes) >= 5000:
                 break
@@ -951,6 +956,9 @@ def parse_scan_text(text):
     if start != -1:
         end = text.find("}", start + 14)
         for n, ver, when, msg in re.findall(r'"(\d{1,6})\|([\d.]{1,12})\|(\d{1,11})\|([^"|\\]{1,160})"', text[start:end]):
+            # only what an error looks like (File.lua:123: ...): these go to a public branch, so no free text
+            if not re.search(r"\.lua:\d+:", msg):
+                continue
             errors.append([int(n), ver, int(when), msg.strip()])
             if len(errors) >= 20:
                 break
@@ -1013,10 +1021,10 @@ def parse_runs(text):
             body = "\n".join(block)
             run = {}
             for key in ("secs", "size", "lvl", "money", "loots", "start", "id", "clear", "value", "pin", "pend"):
-                m = re.search(r'\["' + key + r'"\]\s*=\s*(\d+)', body)
+                m = re.search(r'\["' + key + r'"\]\s*=\s*(\d{1,11})\b', body)
                 if m:
                     run[key] = int(m.group(1))
-            m = re.search(r'\["i"\]\s*=\s*"((?:[^"\\]|\\.){1,60})"', body)
+            m = re.search(r'\["i"\]\s*=\s*"((?:[^"\\\x00-\x1f]|\\[^\x00-\x1f]){1,60})"', body)
             if m:
                 run["i"] = m.group(1)
             m = re.search(r'\["cls"\]\s*=\s*"([A-Z]{4,12})"', body)   # the class (when the player records it)
@@ -1025,7 +1033,7 @@ def parse_runs(text):
             m = re.search(r'\["house"\]\s*=\s*"(\d{1,3}:\d{1,6})"', body)   # the market it was priced at
             if m:
                 run["house"] = m.group(1)
-            m = re.search(r'\["w"\]\s*=\s*"((?:[^"\\]|\\.){1,60})"', body)   # the wing (Margin Tools 1.8.1+)
+            m = re.search(r'\["w"\]\s*=\s*"((?:[^"\\\x00-\x1f]|\\[^\x00-\x1f]){1,60})"', body)   # the wing (Margin Tools 1.8.1+)
             if m:
                 run["w"] = m.group(1)
             bb = re.search(r'\["b"\]\s*=\s*\{(.*?)\}', body, re.S)   # bosses killed (Margin Tools 1.5.0+)
@@ -1204,8 +1212,10 @@ def build_parties(scans, dungeon_of, out, now, week):
         found = []
         for low, (name, _cls, _hide) in row["pt"].items():
             c = chars.get(low)
-            # not known yet, or last looked up before this run ended: ask (a "no such character" is asked again hourly)
-            if CHARACTER_LOOKUP and row["end"] > now - 7 * 86400 and (not c or not c.get("ok") or c["at"] < row["end"]) and low not in fresh and asked < PARTY_LOOKUPS and failed < 3:
+            # not known yet, or last looked up before this run ended: ask. A "no such character" is asked again after
+            # 6 hours, not every hour (made-up names in one upload could use every lookup, every hour, for a week)
+            unknown_wait = c and not c.get("ok") and now - (c.get("at") or 0) < 6 * 3600
+            if CHARACTER_LOOKUP and row["end"] > now - 7 * 86400 and (not c or not c.get("ok") or c["at"] < row["end"]) and not unknown_wait and low not in fresh and asked < PARTY_LOOKUPS and failed < 3:
                 asked += 1
                 try:
                     me = CHARACTER_LOOKUP(name)
@@ -1276,22 +1286,32 @@ def build_leaderboards(scans, updated, house_names=None, dungeon_of=None, now=No
      [[name, class, group size, market, value, start], ...]}}}}  value: seconds (fast) or copper (gph per hour, gold)."""
     now = int(now if now is not None else time.time())
     week = board_week_start(now)
+    try:   # the same name lists as the contributors list (config uploads: allow_names, block_words, hide_names)
+        up = (load_json(Path(__file__).resolve().parent / "config.json", {}) or {}).get("uploads") or {}
+    except Exception:
+        up = {}
+    hidden = {str(n).strip().lower() for n in up.get("hide_names") or []}
     names = {}
     for scan in sorted(scans, key=lambda x: x.get("key", "")):   # each player's newest choice of name
         who = scan.get("who") or scan.get("key")
-        names[who] = scan.get("board") if scan.get("board") and not name_problem(scan.get("board")) else ""
+        board = str(scan.get("board") or "").strip()
+        ok_name = board and board.lower() not in hidden and not name_problem(board, up.get("allow_names"), up.get("block_words"))
+        names[who] = board if ok_name else ""
     clears, seen = {}, set()
-    for scan in scans:
+    for scan in sorted(scans, key=lambda x: x.get("key", ""), reverse=True):   # (newest first: its name wins)
         who = scan.get("who") or scan.get("key")
         for run in scan.get("runs") or []:
             clear = run.get("clear")
-            if not clear or not run.get("start"):
+            if not clear or not run.get("start") or run["start"] > now + 600 or clear > 6 * 3600:
                 continue
-            key = (who, run.get("start"), run.get("i"))
+            key = (run.get("start"), run.get("i"), clear)
             if key in seen:
                 continue
             seen.add(key)
             name = dungeon_of(run) if dungeon_of else run["i"]
+            # a dungeon's name as the game writes it (new Forever dungeons too): letters, spaces, ' : , - only
+            if not re.fullmatch(r"[A-Za-z][A-Za-z' :,.\-]{1,59}", str(name)):
+                continue
             clears.setdefault(name, []).append((who, run))
 
     def median(values):
@@ -1302,8 +1322,12 @@ def build_leaderboards(scans, updated, house_names=None, dungeon_of=None, now=No
     best_all = load_json(BOARD_BEST_FILE, {}) or {}
     for dname in sorted(set(clears) | set(best_all)):
         runs = clears.get(dname, [])
-        mid_secs = median([r["clear"] for _w, r in runs]) if len(runs) >= 5 else None
-        mid_value = median([r.get("value") or 0 for _w, r in runs]) if len(runs) >= 5 else None
+        per = {}
+        for w, r in runs:
+            per.setdefault(w, []).append(r)
+        mid_secs = median([median([r["clear"] for r in rs]) for rs in per.values()]) if len(runs) >= 5 else None
+        mid_value = median([median([r.get("value") or 0 for r in rs]) for rs in per.values()]) if len(runs) >= 5 else None
+        mid_gph = (mid_value * 3600 / max(mid_secs, 60)) if mid_secs and mid_value else None
         ok = []
         for who, r in runs:
             if r["clear"] < BOARD_MIN_SECS or (mid_secs and r["clear"] < mid_secs * BOARD_FAST_SHARE):
@@ -1332,6 +1356,17 @@ def build_leaderboards(scans, updated, house_names=None, dungeon_of=None, now=No
                         for who, r in best.items()]
                 if span == "all":   # with every earlier best (kept by player), each player's better one
                     kept = (best_all.setdefault(dname, {})).setdefault(kind, {})
+                    for who in list(kept):
+                        row = kept[who]
+                        bad = int(row[5] or 0) > now + 600
+                        if kind == "fast":
+                            bad = bad or row[4] < BOARD_MIN_SECS or bool(mid_secs and row[4] < mid_secs * BOARD_FAST_SHARE)
+                        elif kind == "gold":
+                            bad = bad or bool(mid_value and row[4] > mid_value * BOARD_GOLD_TIMES)
+                        else:
+                            bad = bad or bool(mid_gph and row[4] > mid_gph * BOARD_GOLD_TIMES / BOARD_FAST_SHARE)
+                        if bad:
+                            del kept[who]
                     for who, row in rows:
                         old = kept.get(who)
                         if not old or (row[4] < old[4] if kind == "fast" else row[4] > old[4]):
@@ -1421,7 +1456,7 @@ def build_verified(scans, updated, house_names=None):
                 continue
             runs_seen.add(key)
             d = by_dungeon.setdefault(dungeon_of(run), {"id": run.get("id"), "runs": [], "players": set()})
-            d["runs"].append(run)
+            d["runs"].append(dict(run, _who=who))
             d["players"].add(who)
 
     def median(values):
@@ -1435,11 +1470,15 @@ def build_verified(scans, updated, house_names=None):
         for run in runs:
             for item, count in (run.get("items") or {}).items():
                 drops[item] = drops.get(item, 0) + count
+        cleared = [r for r in runs if r.get("clear") and r["clear"] >= BOARD_MIN_SECS]
+        timed = cleared or [r for r in runs if (r.get("secs") or 0) >= BOARD_MIN_SECS]
         dungeons[name] = {"id": d["id"], "runs": len(runs), "players": len(d["players"]),
-                          "mins": round((median([r.get("secs") for r in runs]) or 0) / 60, 1),
+                          "mins": round((median([r.get("clear") or r.get("secs") for r in timed]) or 0) / 60, 1),
+                          "clears": len(cleared),
                           "size": median([r.get("size") for r in runs]),
                           "drops": {k: round(v / len(runs), 3) for k, v in sorted(drops.items(), key=lambda kv: -kv[1])[:40]}}
-        if len(runs) >= REAL_RUNS and len(d["players"]) >= REAL_RUN_PLAYERS and dungeons[name]["mins"] > 0:
+        clear_players = len({r.get("_who") for r in cleared})
+        if len(cleared) >= REAL_RUNS and clear_players >= REAL_RUN_PLAYERS and dungeons[name]["mins"] > 0:
             REAL_DUNGEON_MINUTES[name] = max(5, round(dungeons[name]["mins"]))
     out = {"updated": updated, "players": len(everyone),
            "scans": {"players": len(scanners)},
@@ -1689,6 +1728,9 @@ def track_turnover(listings, data, updated):
             if int(row[1]) in crafted:
                 by_item.setdefault(str(row[1]), set()).add(int(row[0]))
         cur[key] = {item: sorted(ids) for item, ids in by_item.items()}
+        if prev.get(key) and _short_house(prev.get(key), cur[key]):   # an empty hour, not a sell-out
+            cur[key] = prev[key]
+            continue
         if not usable:
             continue
         before = prev.get(key) or {}
@@ -1878,6 +1920,14 @@ def recover_sales_history(config):
     return None
 
 
+def _short_house(before, now_items):
+    """True when a house has under a fifth of the auctions it had last run (and had at least 50)."""
+    def count(items):
+        return sum(len(v) for v in (items or {}).values())
+    was = count(before)
+    return was >= 50 and count(now_items) < was * 0.2
+
+
 def track_sales(listings, item_ids, config, updated, now=None):
     """Estimated units sold per item, per auction house, per day. Each run compares the listings with the last run's
     (see count_sold) and adds what sold to today's total. Keeps SALES_DAYS days. Writes site/sales.json:
@@ -1924,6 +1974,13 @@ def track_sales(listings, item_ids, config, updated, now=None):
                 by_item.setdefault(str(item), {})[str(row[0])] = [int(row[2]), lefts.get(int(row[0]), ""), each,
                                                                   str(row[4]) if len(row) > 4 and row[4] else ""]
         cur[key] = by_item
+    # A house that came back empty or nearly so this hour (Blizzard's error, a missing page) didn't sell out: its
+    # listings from last run are kept to compare with next time, and it counts no sales this hour.
+    for key in list(cur):
+        before_items = (state.get("prev") or {}).get(key)
+        if before_items and _short_house(before_items, cur[key]):
+            print(f"Sales: {key} came back with too few listings this hour; not counted.")
+            cur[key] = before_items
 
     if usable:
         today = sales_day(now)
@@ -1934,6 +1991,8 @@ def track_sales(listings, item_ids, config, updated, now=None):
             before_items = state["prev"].get(key)
             if before_items is None:
                 continue   # a house that wasn't downloaded last run
+            if items_now is before_items:
+                continue   # (kept from last run: see above)
             house = hist["houses"].setdefault(key, {})
             hidden = INFLATED_DROPPED.get(key) or set()   # still listed, only taken out as inflated: not a sale
             for item in set(before_items) | set(items_now):
@@ -2174,7 +2233,7 @@ def market_movers(snapshots, known, items, now, min_days):
     out = {}
     for skey, entry in known.items():
         key, _, mkey = skey.rpartition(":")
-        if "~" in mkey or key not in snapshots:
+        if "~" in mkey or not snapshots.get(key):   # (a house with nothing this hour: not a sell-out)
             continue
         typical, count, first, avg_listings, last_seen = entry
         if count < 24 or now - first < min_days * 86400 or avg_listings < 3 or typical < MOVER_MIN_PRICE:

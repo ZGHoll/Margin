@@ -112,8 +112,16 @@ def upload(settings, token, zip_path, version, version_id, display=None, notes=N
          "Content-Type: application/zip\r\n\r\n").encode() + zip_path.read_bytes() + b"\r\n",
         f"--{boundary}--\r\n".encode(),
     ]
-    result = api(f"/projects/{settings['project_id']}/upload-file", token, b"".join(parts),
-                 f"multipart/form-data; boundary={boundary}")
+    try:
+        result = api(f"/projects/{settings['project_id']}/upload-file", token, b"".join(parts),
+                     f"multipart/form-data; boundary={boundary}")
+    except (TimeoutError, OSError) as err:
+        # The file went, but no answer came back: CurseForge may well have it. A failed run would let the next
+        # automatic start upload it a second time, so this run ends as done, with a warning to check by hand.
+        print(f"::warning::CurseForge didn't answer the upload ({type(err).__name__}). It may have arrived: check the "
+              "project's Files page before releasing again.")
+        print("Uploaded to CurseForge: result unknown (no answer).")
+        return
     print(f"Uploaded to CurseForge: file id {result.get('id')}. It may wait for CurseForge's review before players see it.")
 
 

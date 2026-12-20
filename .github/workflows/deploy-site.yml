@@ -125,9 +125,16 @@ jobs:
           copy("community-routes.json", False)
           copy("turnover.json", False)
           copy("verified.json", False)
-          copy("sales.json", False)
+          sales = copy("sales.json", False)
+          (site / "sales").mkdir(exist_ok=True)
+          for key in ((sales or {}).get("houses") or {}):   # one file per market: what each visitor's page reads
+              copy("sales/" + str(key).replace(":", "-") + ".json", False)
           copy("contributors.json", False)
           copy("blocked-legs.json", False)
+          copy("leaderboards.json", False)
+          copy("raid.json", False)
+          copy("best.json", False)
+          copy("history/names.json", False)
           EOF
 
       - name: Rebuild the farm routes round blocked legs

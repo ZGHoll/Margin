@@ -69,16 +69,22 @@ rep = json.loads(u.ERRORS_FILE.read_text())["errors"]
 check("error report per player", rep[0]["players"] == 2 and rep[0]["count"] == 4 and "who" not in rep[0], rep)
 # real clear times: 3 runs by 2 players replace the estimate (REAL_DUNGEON_MINUTES feeds dungeons.json)
 u.REAL_DUNGEON_MINUTES.clear()
-RUNS = [{"who": "p1", "key": "r1", "runs": [{"i": "Stratholme", "id": 329, "start": 1, "secs": 2400, "size": 5, "items": {}},
-                                            {"i": "Stratholme", "id": 329, "start": 2, "secs": 3000, "size": 5, "items": {}}]},
-        {"who": "p2", "key": "r2", "runs": [{"i": "Stratholme", "id": 329, "start": 3, "secs": 2700, "size": 5, "items": {}},
-                                            {"i": "Dire Maul", "id": 429, "start": 4, "secs": 1800, "size": 5, "items": {}}]}]
+RUNS = [{"who": "p1", "key": "r1", "runs": [{"i": "Stratholme", "id": 329, "start": 1, "secs": 2400, "clear": 2400, "size": 5, "items": {}},
+                                            {"i": "Stratholme", "id": 329, "start": 2, "secs": 3000, "clear": 3000, "size": 5, "items": {}}]},
+        {"who": "p2", "key": "r2", "runs": [{"i": "Stratholme", "id": 329, "start": 3, "secs": 2700, "clear": 2700, "size": 5, "items": {}},
+                                            {"i": "Dire Maul", "id": 429, "start": 4, "secs": 1800, "clear": 1800, "size": 5, "items": {}}]}]
 u.build_verified(RUNS, "now")
 check("real clear time from 3 runs by 2 players", u.REAL_DUNGEON_MINUTES.get("Stratholme") == 45, u.REAL_DUNGEON_MINUTES)
 check("one run isn't enough", "Dire Maul" not in u.REAL_DUNGEON_MINUTES)
+# audit 12/20/2026: only full clears time a dungeon (two 1-minute zone-ins made Ragefire Chasm read 5 minutes)
+u.REAL_DUNGEON_MINUTES.clear()
+u.build_verified([{"who": "z1", "key": "z1", "runs": [{"i": "Ragefire Chasm", "id": 389, "start": 1, "secs": 66, "size": 5, "items": {}}]},
+                  {"who": "z2", "key": "z2", "runs": [{"i": "Ragefire Chasm", "id": 389, "start": 2, "secs": 66, "size": 5, "items": {}},
+                                                       {"i": "Ragefire Chasm", "id": 389, "start": 3, "secs": 1800, "size": 5, "items": {}}]}], "now")
+check("zone-ins without a clear don't time a dungeon", "Ragefire Chasm" not in u.REAL_DUNGEON_MINUTES, u.REAL_DUNGEON_MINUTES)
 # wings: a run counts for a wing when every boss it killed is from that wing
 u.REAL_DUNGEON_MINUTES.clear()
-mk = lambda who, st, secs, b: {"who": who, "key": who + str(st), "runs": [{"i": "Stratholme", "id": 329, "start": st, "secs": secs, "size": 5, "items": {}, "b": b}]}
+mk = lambda who, st, secs, b: {"who": who, "key": who + str(st), "runs": [{"i": "Stratholme", "id": 329, "start": st, "secs": secs, "clear": secs, "size": 5, "items": {}, "b": b}]}
 out = u.build_verified([mk("a", 1, 2400, ["Baron Rivendare"]), mk("a", 2, 3000, ["Maleki the Pallid"]), mk("b", 3, 2700, ["Baron Rivendare"]),
                         mk("b", 4, 3600, ["The Unforgiven", "Baron Rivendare"])], "now")
 check("Undead wing gets its real time", u.REAL_DUNGEON_MINUTES.get("Stratholme: Undead") == 45, u.REAL_DUNGEON_MINUTES)

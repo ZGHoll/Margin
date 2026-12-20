@@ -9,6 +9,7 @@ permissions:
   contents: write   # only to keep addon error reports on the "addon-errors" branch (never main)
   pages: write
   id-token: write
+  actions: read     # to see whether a saved cache exists (the cache check)
 
 jobs:
   build:
@@ -27,6 +28,21 @@ jobs:
           key: recipe-cache-${{ github.run_id }}
           restore-keys: |
             recipe-cache-
+
+      # An empty restore (a cache hiccup) would start every history over (all-time boards, normal prices, 30 days of
+      # charts) and save that as the newest cache for good. Stop instead: the next run tries the restore again. To
+      # really start fresh, delete the caches in the Actions tab; the first run after that has no caches to find.
+      - name: Check the cache came back
+        run: |
+          if [ ! -f cache/market.json ]; then
+            if gh cache list -R "$GITHUB_REPOSITORY" --key recipe-cache- -L 1 | grep -q recipe-cache-; then
+              echo "::error::cache/market.json is missing although a saved cache exists: not starting the histories over."
+              exit 1
+            fi
+            echo "::warning::No saved cache at all: starting fresh."
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - name: Download recipes and prices
         run: |

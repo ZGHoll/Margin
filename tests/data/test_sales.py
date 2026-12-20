@@ -121,5 +121,11 @@ u.track_sales({"1:113": []}, {4306}, cfg, "x", now=t0 + 7200)
 h = u.load_json(u.SALES_FILE)
 check("12 hours in: it takes over", h["method"] == 4 and h["houses"]["1:113"]["4306"] == [7] and not u.SALES4_FILE.exists(), h)
 
+# audit 12/20/2026: a house that comes back empty for an hour didn't sell out
+was = {str(i): {str(1000 + i * 10 + k): [20, "", 10, ""] for k in range(10)} for i in range(10)}   # 100 auctions
+check("an empty hour is a short house", u._short_house(was, {}))
+check("a normal hour isn't", not u._short_house(was, {k: v for k, v in list(was.items())[:6]}))
+check("a small house can't be short", not u._short_house({"1": {"1": [1, "", 1, ""]}}, {}))
+
 print("Sales tests: " + ("all passed" if not fails else f"{fails} failed"))
 sys.exit(1 if fails else 0)

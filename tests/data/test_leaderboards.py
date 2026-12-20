@@ -48,7 +48,7 @@ scans = [
     {"key": "scan:1", "who": "a", "board": "Thornwick", "runs": [run(t - 3600, 1500, 600000, "ROGUE"), run(t - 7200, 1700, 900000, "ROGUE")]},
     {"key": "scan:2", "who": "b", "board": "Fuckface", "runs": [run(t - 3600, 1600, 500000)]},          # blocked name
     {"key": "scan:3", "who": "c", "board": None, "runs": [run(t - 3600, 1650, 700000, "WARRIOR")]},     # didn't opt in
-    {"key": "scan:4", "who": "d", "board": "Suln", "runs": [run(t - 3600, 2000, 400000)]},              # reserved name
+    {"key": "scan:4", "who": "d", "board": "Blizzard", "runs": [run(t - 3600, 2000, 400000)]},              # reserved name
     {"key": "scan:5", "who": "e", "board": "Velaine", "runs": [run(ws - 86400, 1200, 300000)]},         # last week
     {"key": "scan:6", "who": "f", "board": "Quick", "runs": [run(t - 100, 120, 100000)]},               # under 3 minutes
     {"key": "scan:7", "who": "g", "board": "Partial", "runs": [run(t - 100, 1000, 100000, full=False)]},  # not a full clear
@@ -79,7 +79,7 @@ check("all-time: last week's record is still there", any(x[4] == 1200 for x in a
 check("all-time: a player's earlier best beats their newer, slower run", any(x[4] == 1650 for x in allf) and not any(x[4] == 1900 for x in allf), allf)
 check("all-time: a name turned off goes blank", all(x[0] != "Thornwick" for x in allf), allf)
 check("all-time: a player without a new upload keeps the name they chose", any(x[0] == "Velaine" for x in allf), allf)
-u.BOARD_BEST_FILE.unlink()
+u.BOARD_BEST_FILE.unlink(missing_ok=True)
 
 # a too-fast clear against a known median is left out
 many = [{"key": f"scan:m{i}", "who": f"m{i}", "runs": [run(t - 3600, 1800 + i, 500000)]} for i in range(6)]
@@ -90,6 +90,42 @@ f2 = out2["Scholomance"]["all"]["fast"]
 check("impossibly fast left out", all(x[0] != "Speedy" for x in f2), f2[:2])
 check("impossibly rich left out", all(x[0] != "Rich" for x in out2["Scholomance"]["all"]["gold"]))
 check("top 10 at most", len(out2["Scholomance"]["all"]["fast"]) <= 10)
+
+# audit 12/20/2026: an all-time record let in before the medians existed leaves once they say it's impossible
+u.BOARD_BEST_FILE.unlink(missing_ok=True)
+u.build_leaderboards([{"key": "scan:x0", "who": "x", "board": "Early", "runs": [run(t - 3600, 400, 9000000)]}], "x", {}, None, now=t)
+out3 = u.build_leaderboards(many, "x", {}, None, now=t)
+check("all-time: an early impossible clear is taken out later", all(x[0] != "Early" for x in out3["Scholomance"]["all"]["fast"]), out3["Scholomance"]["all"]["fast"][:3])
+check("all-time: an early impossible gold run is taken out later", all(x[0] != "Early" for x in out3["Scholomance"]["all"]["gold"]))
+u.BOARD_BEST_FILE.unlink(missing_ok=True)
+# a start in the future is not this week's (it stayed on "this week" for good)
+fut = u.build_leaderboards([{"key": "scan:f0", "who": "f", "board": "Later", "runs": [run(t + 400 * 86400, 1500, 500000)]}], "x", {}, None, now=t)
+check("a start in the future is left out", not (fut.get("Scholomance") or {}).get("week", {}).get("fast"), fut)
+u.BOARD_BEST_FILE.unlink(missing_ok=True)
+# the same run sent from two addresses (home and phone) counts once
+twice = u.build_leaderboards([{"key": "scan:h1", "who": "home", "board": "Twice", "runs": [run(t - 3600, 1500, 500000)]},
+                              {"key": "scan:h2", "who": "phone", "board": "Twice", "runs": [run(t - 3600, 1500, 500000)]}], "x", {}, None, now=t)
+check("the same run from two addresses counts once", len(twice["Scholomance"]["week"]["fast"]) == 1, twice["Scholomance"]["week"]["fast"])
+u.BOARD_BEST_FILE.unlink(missing_ok=True)
+# one player's many runs can't set the medians: 20 fake runs at 200 s and 1,000,000g against 6 honest players
+fake = [{"key": "scan:fk", "who": "fk", "board": "Faker", "runs": [run(t - 3600 - i, 200, 100000000) for i in range(20)]}]
+honest = [{"key": f"scan:o{i}", "who": f"o{i}", "runs": [run(t - 3600, 1800 + i, 500000)]} for i in range(6)]
+fk = u.build_leaderboards(fake + honest, "x", {}, None, now=t)
+check("one player's runs don't set the median", all(x[0] != "Faker" for x in fk["Scholomance"]["all"]["fast"]), fk["Scholomance"]["all"]["fast"][:2])
+u.BOARD_BEST_FILE.unlink(missing_ok=True)
+# a dungeon name that isn't one (a CR, a link) never becomes a board
+odd = u.build_leaderboards([{"key": "scan:q", "who": "q", "runs": [run(t - 3600, 1500, 500000, name="Deadmines\rwww.x.gg")]}], "x", {}, None, now=t)
+check("a name with a control character isn't a board", not any("\r" in k for k in odd), list(odd))
+u.BOARD_BEST_FILE.unlink(missing_ok=True)
+# hostile uploads: huge numbers, a broken node, a CR in a name, free text in an error
+bad = u.parse_scan_text('''MarginScannerDB = { ["errors"] = { "1|1.9.0|1800000000|buy gold at www.x.gg", "2|1.9.0|1800000000|MarginShop.lua:12: attempt to index nil" },
+ ["gold"] = { ["nodes"] = { "1429,1.2.3,40,2770,1797000000", "1429,40.5,60.25,2770,1797000000" }, ["runs"] = {
+  { ["i"] = "Scholomance", ["secs"] = 99999999999999999999999999999999999999, ["clear"] = 1800, ["start"] = 1800000000 },
+} } }''')
+check("a broken node is skipped, a good one kept", bad.get("nodes") == [[1429, 40.5, 60.25, 2770, 1797000000]], bad.get("nodes"))
+check("a huge number is not read", "secs" not in ((bad.get("runs") or [{}])[0]), bad.get("runs"))
+check("only error-shaped text from error reports", [e[3] for e in bad.get("errors") or []] == ["MarginShop.lua:12: attempt to index nil"], bad.get("errors"))
+check("Prices.lua strings carry no control characters", prices_lua.lua_string("Dead\rmines\n") == '"Dead mines "', prices_lua.lua_string("Dead\rmines\n"))
 
 # the addon's copy: this week's boards, into Prices.lua
 u.build_leaderboards(scans, "x", {"1:113": "Gold Market"}, None, now=t)

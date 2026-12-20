@@ -21,7 +21,9 @@ DEFAULT_SOURCE = _SITE + "/addon-prices.json"
 
 
 def lua_string(text):
-    return '"' + str(text).replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ") + '"'
+    # control characters (a CR from an uploaded name would end the string early) become spaces
+    clean = "".join(" " if ord(c) < 32 or ord(c) == 127 else c for c in str(text))
+    return '"' + clean.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
 def normal_cell(v):
@@ -174,6 +176,15 @@ def write_prices(source=DEFAULT_SOURCE):
         data = load(source)
         if not data.get("prices"):
             raise ValueError("the price file has no prices")
+        # a release labelled with today's date must carry today's prices: over 6 hours old means the hourly
+        # update has stalled (the release waits and tries again on a later start)
+        import datetime
+        try:
+            made = datetime.datetime.strptime(str(data.get("updated")), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+        except ValueError:
+            made = None
+        if made and (datetime.datetime.now(datetime.timezone.utc) - made).total_seconds() > 6 * 3600:
+            raise ValueError(f"the prices are from {data.get('updated')}, over 6 hours old")
     except Exception as err:
         print(f"WARNING: could not update Prices.lua from {source}: {err}. Keeping the existing file.")
         return False
