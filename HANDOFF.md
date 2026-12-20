@@ -47,7 +47,18 @@ Replace this file when it's out of date.
   players can edit, so a prize needs proof (all five uploads agreeing, plus a screenshot or video).
   Zach OKed the script, the boards and the first notices (12/19), but wants the site's notice as a popup on a visit until
   it's dismissed, not a line (an exception he chose to "no pop-ups where they can be avoided"). Popup mockup sent, same
-  Drive folder; waits on his OK. My proposal: not on the Upload page, and gone on that device for that week's competition.
+  Drive folder; he OKed it and it's built (site/competition.json, off; "on": true with dungeon, prize, starts and ends
+  in UTC and the rules turns on the popup and the rules card on Leaderboards). Not on Upload; gone on that device for
+  that competition once closed. tests/browser/test_competition.py.
+  The prize is for Horde PvP parties to start (Zach, 12/19: he can only trade his own faction and ruleset; "we can work
+  out another way later on"). The boards stay open to everyone, so picking the winner needs the party's faction and
+  ruleset: save the faction with the run; the ruleset isn't readable yet, so check the winner by trading.
+  Script line to add: "It's Horde PvP only to start, because that's where I play, but everyone's runs still count on
+  the leaderboards."
+  The party clock (my proposal, waits on his OK): one for the party, from the first member zoning in to the last boss,
+  never paused, on server time. Today each player has their own, paused while outside, and a run ends after 10 minutes
+  outside: a party could clear trash, wait outside and start a "new" run in the same copy. The party clock must count
+  from the first time anyone entered that copy (its number is in creature GUIDs, the zoneUID; MarginRun already reads them).
   To build after his OK: the addon gives a party the same run code (from its members, or an addon message; check in the
   game what Forever allows inside a dungeon), saves the guild, and only names people who turned names on; update_data.py
   joins the uploads; boards and notices. Already saved per run: own class, group size, start, clear time, wing.

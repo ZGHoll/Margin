@@ -65,7 +65,7 @@ jobs:
           n=0
           for f in /tmp/hourly/*.json; do
             name=$(basename "$f")
-            case "$name" in routes.json) continue;; esac   # routes.json is built from the repo, keep the committed one
+            case "$name" in routes.json|competition.json) continue;; esac   # these come from the repo, keep the committed ones
             cp "$f" "site/$name"; n=$((n+1))
           done
           if [ -d /tmp/hourly/history ]; then cp -r /tmp/hourly/history site/ && echo "Took the price history files."; fi

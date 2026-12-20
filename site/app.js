@@ -2806,6 +2806,103 @@
     });
   }
 
+  // ---- The weekly dungeon competition (12/19/2026): competition.json, edited by hand, off until Zach starts one.
+  // { on, dungeon, prize: "500 gold", open_to: "Horde PvP parties", starts, ends: "2027-01-05T16:00:00Z", rules: ["..."] }. While it runs, a visit
+  // shows a popup until it's closed (then gone on this device until the next one), and the Leaderboards page has the
+  // rules on top. Anything missing or over: nothing shows.
+  var compPromise = null, compShown = false, compJump = false, COMP_KEY = "margin-competition";
+  function loadCompetition() {
+    if (!compPromise) {
+      compPromise = freshJson("competition.json").then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; });
+    }
+    return compPromise.then(function (c) {   // checked each time: one that ends while the page is open goes away
+      if (!c || c.on !== true || !c.dungeon || !c.prize) return null;
+      var from = Date.parse(c.starts), to = Date.parse(c.ends), now = Date.now();
+      return from <= now && now < to ? c : null;   // (a date that can't be read is never true)
+    });
+  }
+  function compEnds(c) {
+    var d = new Date(c.ends), left = d.getTime() - Date.now();
+    if (left < 86400000) return "Ends " + (d.toDateString() === new Date().toDateString() ? "today" : "tomorrow") + " at " +
+      d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    return "Ends " + (left < 6.5 * 86400000 ? d.toLocaleDateString("en-US", { weekday: "long" }) : mdy(d));
+  }
+  var COMP_STEPS = ["Full party of five, all on Margin Tools with names turned on", "Every boss killed", "Everyone syncs or uploads the run"];
+  function compSteps(c) {
+    var ul = el("ul", null, "cp-steps");
+    if (c.open_to) ul.appendChild(el("li", "Open to " + c.open_to));   // the prize is paid in game, so not to everyone
+    COMP_STEPS.forEach(function (t) { ul.appendChild(el("li", t)); });
+    return ul;
+  }
+  function compPopup() {
+    if (compShown) return;
+    Promise.all([loadCompetition(), loadArt()]).then(function (got) {
+      var c = got[0];
+      if (!c || compShown) return;
+      var id = c.dungeon + "|" + c.ends;
+      try { if (localStorage.getItem(COMP_KEY) === id) return; } catch (e) { /* no storage: once per page load */ }
+      if (activeSection === "dungeons" && activeDtab === "boards") return;   // the rules are already on the page
+      if (document.querySelector(".bc-fly, .bc-counting")) { setTimeout(compPopup, 500); return; }   // after the first-visit arrow
+      var dlg = el("dialog", null, "cp");
+      if (!dlg.showModal) return;   // a very old browser: the Leaderboards page still has it
+      compShown = true;
+      dlg.setAttribute("aria-labelledby", "cpTitle");
+      dlg.tabIndex = -1;
+      var pic = el("div", null, "cp-art"), file = dungeonArt(got[1], c.dungeon);
+      if (file) pic.style.backgroundImage = "url(\"" + file + "\")"; else pic.classList.add("none");
+      dlg.appendChild(pic);
+      dlg.appendChild(button("\u00d7", "cp-x", function () { dlg.close(); }, "Close"));
+      var body = el("div", null, "cp-body");
+      body.appendChild(el("div", "Weekly competition", "cp-kick"));
+      var h = el("h2", "Fastest party wins "); h.id = "cpTitle";
+      h.appendChild(el("span", c.prize));
+      body.appendChild(h);
+      var p = el("p", "This week: ");
+      p.appendChild(el("b", c.dungeon));
+      p.appendChild(document.createTextNode(". " + compEnds(c) + "."));
+      body.appendChild(p);
+      body.appendChild(compSteps(c));
+      var row = el("div", null, "cp-go");
+      row.appendChild(button("How to enter", "navbtn primary", function () {
+        dlg.close();
+        activeSection = "dungeons"; activeDtab = "boards"; lb.d = ""; lb.span = "week"; lb.kind = "fast";
+        compJump = true;   // land on the rules, under the auction house picker for a new visitor
+        render();
+      }));
+      row.appendChild(button("Not now", "navbtn", function () { dlg.close(); }));
+      body.appendChild(row);
+      dlg.appendChild(body);
+      dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });   // outside the card
+      dlg.addEventListener("close", function () {   // x, Not now, How to enter, Esc or outside: closed for this one
+        try { localStorage.setItem(COMP_KEY, id); } catch (e) { /* private mode */ }
+        dlg.remove();
+      });
+      document.body.appendChild(dlg);
+      dlg.showModal();
+      dlg.focus();   // on the card itself, not a ring round the x
+    });
+  }
+  function compCard(c, art) {   // on top of the Leaderboards page
+    var d = el("section", null, "comp"), file = dungeonArt(art, c.dungeon);
+    if (file) { d.classList.add("pic"); d.style.setProperty("--art", "url(\"" + file + "\")"); }
+    d.appendChild(el("div", "This week's competition", "cp-kick"));
+    d.appendChild(el("h3", c.dungeon));
+    var p = el("p", "The fastest full party wins ");
+    p.appendChild(el("b", c.prize));
+    p.appendChild(document.createTextNode(". " + compEnds(c) + "."));
+    d.appendChild(p);
+    d.appendChild(compSteps(c));
+    if (Array.isArray(c.rules) && c.rules.length) {
+      var more = el("details"), ul = el("ul");
+      more.appendChild(el("summary", "Full rules"));
+      c.rules.forEach(function (t) { ul.appendChild(el("li", String(t))); });
+      more.appendChild(ul);
+      d.appendChild(more);
+    }
+    return d;
+  }
+
   // ---- Dungeon leaderboards (1.9, 12/18/2026): leaderboards.json from players' uploaded full clears.
   // All dungeons first (each dungeon's record holders, best gold per hour first); pick one for its three boards.
   var lbPromise = null, lb = { d: "", span: "week", kind: "fast" };
@@ -2834,9 +2931,14 @@
     var box = $("boardsBody");
     if (!box) return;
     placeholder(box);
-    Promise.all([loadBoards(), loadDungeons(), loadVerified()]).then(function (got) {
+    Promise.all([loadBoards(), loadDungeons(), loadVerified(), loadCompetition(), loadArt()]).then(function (got) {
       var data = got[0], dj = got[1], vd = (got[2] && got[2].dungeons) || {};
       box.textContent = "";
+      if (got[3]) {
+        var comp = compCard(got[3], got[4]);
+        box.appendChild(comp);
+        if (compJump) { compJump = false; setTimeout(function () { comp.scrollIntoView({ block: "start" }); }, 0); }
+      }
       if (!data || !data.dungeons) { box.appendChild(note("The leaderboards fill in after the next hourly update.", "empty")); return; }
       var order = (dungeonRows(dj, activeRuleset + ":" + s.house, 0, 0, vd) || []).map(function (r) { return r.d; });
       if (!order.length && dj && dj.dungeons) order = dj.dungeons.slice();
@@ -5508,6 +5610,7 @@
     })
     .then(function () {
       init(); pageReady = true; watchCoins(); watchFolds(); watchLists(); setTimeout(loadSideData, 0);
+      setTimeout(compPopup, 1500);   // after the page is up, and never in its way
       if (pendingSync) { pendingSync = false; applySync(); }
       iconsReady.then(function () { if (Object.keys(iconData.icons).length) render(); });
     })
