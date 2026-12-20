@@ -45,6 +45,9 @@ Replace this file when it's out of date.
   site notice, addon notice with an x) and "Margin videos/Scripts" (storyboard). Open: the prize and whether it's per
   player, one featured dungeon a week (my pick) or all, the start date, and checking winners: uploads come from a file
   players can edit, so a prize needs proof (all five uploads agreeing, plus a screenshot or video).
+  Zach OKed the script, the boards and the first notices (12/19), but wants the site's notice as a popup on a visit until
+  it's dismissed, not a line (an exception he chose to "no pop-ups where they can be avoided"). Popup mockup sent, same
+  Drive folder; waits on his OK. My proposal: not on the Upload page, and gone on that device for that week's competition.
   To build after his OK: the addon gives a party the same run code (from its members, or an addon message; check in the
   game what Forever allows inside a dungeon), saves the guild, and only names people who turned names on; update_data.py
   joins the uploads; boards and notices. Already saved per run: own class, group size, start, clear time, wing.
