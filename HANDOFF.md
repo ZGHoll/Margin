@@ -36,6 +36,16 @@ Replace this file when it's out of date.
   site/style.css on main, site/c.css on restyle-1.9). tests/site/test_art.js fails if a dungeon or route zone has no picture.
 
 ## Waiting on Zach
+- **Audit 12/20 (Opus)**: five reviews (auction house, runs and home, site and uploads, data update and workflows,
+  claims and coverage). Fixed and pushed: Sell lookups, undercut recheck, late buy prices, buy estimates, run saving
+  and wing splits, alt runs, disenchant double count, owned-item search, Features off cleanup, C_Item.GetItemInfo
+  everywhere, Blackwater cut (mail, site), Share-off privacy, ahSeen in file uploads, names in any alphabet, double
+  sends, recipes failure, one bad upload breaking Prices.lua / the upload pull / the boards, empty market hours,
+  cache restore guard, release double upload and stale prices, board exploits, real dungeon times. Addon part is in
+  1.9.1 (unreleased, in the game folder). Waiting on Zach: in-game checks (copper prices posting; commodity
+  buyoutAmount each or total for "gold on the way"), the board gold-per-hour rule after the last boss, the Runs
+  tab's "best", the competition's "two uploads agree" vs one person on two addresses, KV write quota (Cloudflare
+  Rate Limiting), and the 2.0 alignment items (craft price basis, dungeon gear values, names).
 - Sunday 12/20: leaderboards fill from players' uploaded full clears. Worth a look at the boards for odd runs.
 - Weekly dungeon competition (Zach, 12/19): the fastest clear of the week by a FULL party wins gold; he announces it on
   TikTok once party tracking works. Full party entries, with guilds too ("inter-guild challenges"). Nothing is built:
