@@ -5,7 +5,6 @@ New
 - When a dungeon competition is on, the home window shows it in one line, with an x to close it.
 
 Changed
-- Sell posts at the exact price to the copper under 10 gold, instead of rounding down to the silver.
 - Tradeable dungeon drops count at their price at your market (after the cut, half when few are listed), as on the site. Soulbound ones stay at the vendor price.
 - The gold boards count what a clear was worth up to 5 minutes after the last boss. Farming on afterwards stays in your run.
 - Runs: "best" marks your fastest full clear, not your shortest visit.

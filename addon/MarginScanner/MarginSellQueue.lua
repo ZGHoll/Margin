@@ -87,10 +87,11 @@ local function fresh(id)
 end
 SQ.fresh = fresh
 
--- Copper under 10 gold each (12/20/2026: rounding down to the silver posted 1s 80c at 1s, nearly half under; two
--- thirds of Forever's listings carry copper, so the house takes it), whole silver above (under 0.1% off).
+-- Whole silver (the auction house's price boxes are in silver); under 1 silver each stays in copper, so cheap
+-- stacks aren't priced up to a silver each. (Copper prices up to 10g wait for an in-game check that an addon's
+-- post takes them: 1s 80c posts at 1s until then. Zach kept the rounding for 1.9.1, 12/20/2026.)
 local function silver(c)
-  if c < 100000 then return math.max(1, math.floor(c)) end
+  if c < 100 then return math.max(1, math.floor(c)) end
   return math.floor(c / 100) * 100
 end
 function SQ.priceFor(id)

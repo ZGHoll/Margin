@@ -121,10 +121,5 @@ MarginMail.noteOwned = function(order, sold) got = sold end
 MarginUndercut.readOwned()
 MarginMail.noteOwned = keep
 check("a sold stack counts all 20", got and got[1] and got[1].buyout == 20000, got and got[1] and got[1].buyout)
--- Sell posts to the copper under 10 gold (two thirds of Forever's listings carry copper)
-MarginAuction.fairPrice = function() return 18050 end
-check("1g 80s 50c posts as itself", MarginSellQueue.priceFor(1) == 18050, MarginSellQueue.priceFor(1))
-MarginAuction.fairPrice = function() return 123456 end
-check("over 10 gold, whole silver", MarginSellQueue.priceFor(1) == 123400, MarginSellQueue.priceFor(1))
 
 done()
