@@ -769,7 +769,8 @@ local function updateBody()
     local est = estimate(route)
     setT(s.est, est and est > 0 and (("Route estimate " .. MarginUI.S.text) .. coins(est) .. "/hr|r") or
       string.format("About %d nodes/hr · loop %d min", route.nph or 0, math.floor((route.mins or 0) + 0.5)))
-    local mine, secs = MarginGold and MarginGold.rate and MarginGold.rate()
+    local mine, secs
+    if MarginGold and MarginGold.rate then mine, secs = MarginGold.rate() end
     if est and est > 0 and mine and secs and secs >= 300 then
       local pct = math.floor((mine / est - 1) * 100 + 0.5)
       setT(s.you, pct >= 0 and string.format("|cff6bd978You: %d%% above|r", pct) or string.format("|cffe0a060You: %d%% below|r", -pct))

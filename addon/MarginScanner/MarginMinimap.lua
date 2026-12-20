@@ -194,7 +194,8 @@ function MM.tip(owner, anchor, onMinimap)
   GameTooltip:AddLine("Left-click: home screen", 1, 1, 1)
   GameTooltip:AddLine("Right-click: Margin's windows", 1, 1, 1)
   if MarginUI.on("note") then GameTooltip:AddLine("Shift+right-click: sticky note", 1, 1, 1) end
-  local n, w = MarginMail and MarginMail.waiting and MarginMail.waiting()
+  local n, w
+  if MarginMail and MarginMail.waiting then n, w = MarginMail.waiting() end
   if n and n > 0 then GameTooltip:AddLine(MM.mailText(n, w), 1, 1, 1) end
   if onMinimap then GameTooltip:AddLine("Drag to move · /margin minimap off to hide", MarginUI.rgb("grey")) end
   GameTooltip:Show()

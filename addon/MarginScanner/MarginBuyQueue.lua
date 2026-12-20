@@ -20,7 +20,7 @@ local FRESH = 120           -- a cost worked out in the last two minutes counts 
 local JUMP = 1.15           -- exact price this much over the looked-up one: say so
 
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
-function BQ.on() local d = gdb() return not (d and d.buyQueue == false) end
+function BQ.on() if MarginUI and MarginUI.on and not MarginUI.on("ah") then return false end local d = gdb() return not (d and d.buyQueue == false) end
 local function MSh() return MarginShop end
 local function now() return GetTime and GetTime() or time() end
 

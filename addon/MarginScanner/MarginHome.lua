@@ -366,7 +366,10 @@ local function buildStart(parent)
     local d = gdb()
     if d then d.startDone = true end
     local any = next(startPicks) ~= nil
-    if any and MarginSettings and MarginSettings.applyDoing then pcall(MarginSettings.applyDoing, startPicks) end
+    -- the same picks as before change nothing: what you've since set by hand in Settings stays
+    local had, same = d and type(d.doing) == "table" and d.doing or {}, true
+    for _, k in ipairs({ "gather", "craft", "trade" }) do if (had[k] and true or false) ~= (startPicks[k] and true or false) then same = false end end
+    if any and not same and MarginSettings and MarginSettings.applyDoing then pcall(MarginSettings.applyDoing, startPicks) end
     HOME.layout()
   end)
   t.got:SetPoint("BOTTOMLEFT", 12, 9)
@@ -986,7 +989,8 @@ local function refreshAuctions(t)
   end
   -- most useful first; the tile has four lines
   local lines = {}
-  local waitN, waitW = MarginMail and MarginMail.waiting and MarginMail.waiting()
+  local waitN, waitW
+  if MarginMail and MarginMail.waiting then waitN, waitW = MarginMail.waiting() end
   if waitN and waitN > 0 and MarginMinimap and MarginMinimap.mailText then lines[#lines + 1] = MarginMinimap.mailText(waitN, waitW) end
   local way = onWayLine(money)
   if way then lines[#lines + 1] = way end
@@ -1169,7 +1173,9 @@ function HOME.layout()
   end
   tiles.help:ClearAllPoints()
   tiles.help:SetPoint("TOPLEFT", PAD, -TOP - rows * (TILE_H + PAD))
-  frame:SetHeight(TOP + rows * (TILE_H + PAD) + BAR_H + PAD + 10)
+  -- never shorter than an item's card (410): with one row of sections and no Moving today it would run out at the bottom
+  HOME.height = math.max(410, TOP + rows * (TILE_H + PAD) + BAR_H + PAD + 10)
+  frame:SetHeight(HOME.height)
   HOME.refresh()
 end
 
@@ -1418,7 +1424,9 @@ function HOME.find(text)
   frame = frame or build()
   if not frame:IsShown() then frame:Show() HOME.refresh() end
   frame.search:SetText(text or "")
-  frame.search:SetFocus()
+  -- a moment later: opened with a key, that key's own letter would land in the box
+  local box = frame.search
+  if C_Timer and C_Timer.After then C_Timer.After(0, function() if frame:IsShown() then box:SetFocus() end end) else box:SetFocus() end
 end
 
 -- ---------------------------------------------------------------- the panel

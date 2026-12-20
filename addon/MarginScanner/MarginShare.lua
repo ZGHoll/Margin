@@ -123,15 +123,30 @@ end
 
 -- ---------------------------------------------------------------- settings
 -- Only known settings of the right kind get in; a table holds only true/false under short text keys.
+-- What each group of switches may hold: a pasted code can't slip anything else in.
+local function known(k)
+  local ok = {}
+  local function put(list, pre) for _, x in ipairs(list or {}) do ok[(pre or "") .. (type(x) == "table" and x[1] or x)] = true end end
+  local tileList = MarginHome and MarginHome.TILES
+  if k == "sources" then put({ "gather", "skin", "fish", "mobs", "dungeon", "quest" })
+  elseif k == "features" then put(UI.FEATURES)
+  elseif k == "homeTiles" then put(tileList)
+  elseif k == "doing" then put({ "gather", "craft", "trade" })
+  elseif k == "doingOff" then
+    put(UI.FEATURES, "feat:") put(tileList, "tile:")
+    for _, g in pairs(MarginSettings and MarginSettings.DOING or {}) do put(g.rows) end
+  end
+  return ok
+end
 local function clean(t)
   local out = {}
   for k, kind in pairs(UI.SETTINGS) do
     local v = t[k]
     if type(v) == kind then
       if kind == "table" then
-        local c, n = {}, 0
+        local c, n, ok = {}, 0, known(k)
         for kk, vv in pairs(v) do
-          if type(kk) == "string" and #kk <= 80 and type(vv) == "boolean" then c[kk] = vv n = n + 1 end
+          if ok[kk] and type(vv) == "boolean" then c[kk] = vv n = n + 1 end
         end
         if n > 0 then out[k] = c end
       elseif kind == "number" then
@@ -169,6 +184,10 @@ function SH.read(text)
   local d = gdb()
   if not d then return nil, "Margin Tools isn't ready yet." end
   local set = clean(t)
+  -- herbs, ore, skins and fish counting isn't a switch in Settings: a code never changes it
+  if set.sources and type(d.sources) == "table" then
+    for _, k in ipairs({ "gather", "skin", "fish" }) do set.sources[k] = d.sources[k] end
+  end
   local now, changes, off, on = UI.takeSettings(d), 0, {}, {}
   for k in pairs(UI.SETTINGS) do
     if not UI.sameValue(now[k], set[k]) then changes = changes + 1 end

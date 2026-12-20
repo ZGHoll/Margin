@@ -32,7 +32,7 @@ function MS.parse(text)
     elseif key == "make" or key == "buy" then
       for id, n in val:gmatch("(%d+)[xX](%d+)") do
         id, n = tonumber(id), tonumber(n)
-        if id and n and n > 0 then out[key][#out[key] + 1] = { id, n } end
+        if id and n and n > 0 and n <= 100000 and id < 10000000 then out[key][#out[key] + 1] = { id, n } end
       end
     end
   end

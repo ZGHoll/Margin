@@ -1337,7 +1337,10 @@ finishRun = function(reason)
 end
 
 function MT.checkInstance()
-  if not MarginUI.on("dungeons") then return end   -- Settings > Features: Dungeons off records no runs
+  if not MarginUI.on("dungeons") then   -- Settings > Features: Dungeons off records no runs
+    if db.run then finishRun() end   -- one under way ends here, or its clock (and loot) would go on outside
+    return
+  end
   local r = db.run
   if inDungeon() then
     local name, _, difficulty, _, maxPlayers, _, _, mapID = GetInstanceInfo()

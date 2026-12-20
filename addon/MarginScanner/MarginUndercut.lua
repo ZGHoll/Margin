@@ -8,7 +8,7 @@ local MU = MarginUndercut
 
 local AH = function() return C_AuctionHouse end
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
-function MU.on() local d = gdb() return not (d and d.undercut == false) end
+function MU.on() if MarginUI and MarginUI.on and not MarginUI.on("ah") then return false end local d = gdb() return not (d and d.undercut == false) end
 
 -- state.items: itemID -> { id, name, qty, mine (lowest copper each of yours), auctions = {auctionID...}, key, commodity,
 --   cheapest (copper each, from the latest search), mineFirst (true when the cheapest listing is yours) }

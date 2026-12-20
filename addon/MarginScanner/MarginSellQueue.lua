@@ -27,7 +27,7 @@ local BIND = "CLICK MarginToolsPostButton:LeftButton"
 _G["BINDING_NAME_" .. BIND] = "Post next item (Sell your bags)"
 
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
-function SQ.on() local d = gdb() return not (d and d.sellQueue == false) end
+function SQ.on() if MarginUI and MarginUI.on and not MarginUI.on("ah") then return false end local d = gdb() return not (d and d.sellQueue == false) end
 
 local win
 local front                 -- item id clicked to post next

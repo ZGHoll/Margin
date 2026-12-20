@@ -95,7 +95,8 @@ function IT.names()
   return names
 end
 function IT.name(id)
-  local n, _, q = GetItemInfo and GetItemInfo(id)
+  local n, _, q
+  if GetItemInfo then n, _, q = GetItemInfo(id) end   -- (not "GetItemInfo and ...": that keeps only the name)
   if type(n) == "string" then return n, q end
   IT.names()
   local e = nameOf and nameOf[id]
@@ -204,7 +205,7 @@ local function build(f, top)
   card.to = fs(card, 9, MarginUI.C.grey)
   card.to:SetPoint("TOPRIGHT", card.chart, "BOTTOMRIGHT", 0, -3)
   card.facts = {}
-  for i = 1, 5 do
+  for i = 1, 6 do
     local l, r = fs(card, 11, MarginUI.C.grey), fs(card, 11)
     card.facts[i] = { l, r }
   end
@@ -389,7 +390,8 @@ function IT.showItem(id)
   if h then facts[#facts + 1] = { "Listed here / everywhere", h.here .. " / " .. h.all } end
   if h and h.sold then facts[#facts + 1] = { "Sold a day here", "about " .. h.sold } end
   if normal and today then facts[#facts + 1] = { "Normal price", coins(normal) .. (sure == "fair" and (S("grey") .. "  (fair: little history)|r") or "") } end
-  local vendor = select(11, GetItemInfo and GetItemInfo(id))
+  local vendor
+  if GetItemInfo then vendor = select(11, GetItemInfo(id)) end
   if type(vendor) == "number" and vendor > 0 then facts[#facts + 1] = { "Vendor", coins(vendor) } end
   local have = MarginBags and MarginBags.counts and MarginBags.counts(id) or 0
   if have > 0 then facts[#facts + 1] = { "On your characters", tostring(have) } end
@@ -418,10 +420,18 @@ end
 
 -- ---- lists
 local list, first = {}, 1
+-- How many rows fit above Back: the home window is shorter with few sections. The rest scroll.
+local function fits()
+  local h = MarginHome and tonumber(MarginHome.height)
+  if not h then return ROWS end
+  return math.max(1, math.min(ROWS, math.floor((h - (44 + 24 + PAD) - 1 - 24 - 38) / ROW_H)))
+end
+IT.fits = fits   -- tests
 local function drawList()
   local v = view
+  local n = fits()
   for i, b in ipairs(v.rows) do
-    local r = list[first + i - 1]
+    local r = i <= n and list[first + i - 1]
     if r then
       b.name:SetText(r.name or "")
       b.mid:SetText(r.mid or "")
@@ -455,11 +465,11 @@ local function drawList()
       b:Hide()
     end
   end
-  v.note:SetText(#list > ROWS and ((first) .. "-" .. math.min(#list, first + ROWS - 1) .. " of " .. #list .. S("grey") .. "  (scroll)|r") or (v.note:GetText() or ""))
+  v.note:SetText(#list > n and ((first) .. "-" .. math.min(#list, first + n - 1) .. " of " .. #list .. S("grey") .. "  (scroll)|r") or (v.note:GetText() or ""))
 end
 function IT.scroll(delta)
-  if not (view and view:IsShown() and current and current.kind ~= "item") or #list <= ROWS then return end
-  first = math.max(1, math.min(#list - ROWS + 1, first - (delta or 0) * 3))
+  if not (view and view:IsShown() and current and current.kind ~= "item") or #list <= fits() then return end
+  first = math.max(1, math.min(#list - fits() + 1, first - (delta or 0) * 3))
   drawList()
 end
 local function showList(kind, label, note, rows, extra, extraGo)
@@ -650,7 +660,7 @@ function IT.showDungeons()
     r.go = function()
       local again = current and current.open == d[1]
       view.open:Hide()
-      if again then current.open = nil drawList() return end
+      if again then current.open = nil first = 1 drawList() return end
       -- it moves to the top of the list, its loading screen opening under it
       for k, x in ipairs(list) do if x == r then first = k end end
       drawList()

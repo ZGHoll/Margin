@@ -17,6 +17,11 @@ Changed
 - First login opens the home window, with "What do you do for gold" in it, instead of a separate pop-up.
 - Buttons turn the same corner as the windows.
 - Disenchant, gold per hour, cooldowns, the dungeon tracker and the note open in front of the home window.
+- Cooldown alerts stay on whatever you pick in "What do you do for gold".
+
+Fixed
+- Farm routes: the route panel shows how your gold per hour compares with the route's estimate again.
+- Your auctions and the minimap tooltip show what's waiting in your mail, won and sold.
 
 ## Margin Tools 1.8.6
 

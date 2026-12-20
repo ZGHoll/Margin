@@ -24,14 +24,15 @@ MarginCooldowns MarginCraftTime MarginCultivate MarginDEQueue MarginDisenchant M
 MarginHome MarginHouse MarginItems MarginLedger MarginMail MarginMinimap MarginNote MarginPrices
 MarginProfession MarginRoute MarginRouteNodeIDs MarginRouteNodes MarginRoutes MarginRun MarginScannerDB
 MarginSellQueue MarginSettings MarginShare MarginShop MarginSparkle MarginToolsCooldowns MarginToolsCraftTime
-MarginToolsDisenchant MarginToolsHome MarginToolsLedger MarginUI MarginUndercut MarginWelcomePicker Minimap
-NUM_BAG_SLOTS NUM_BANKBAGSLOTS OpenMapAPI PlaySound ProfessionsFrame ReloadUI SILVER_AMOUNT SOUNDKIT
-SaveBindings ScrollBoxListMixin SetBinding SetCVar SetTrainerServiceTypeFilter Settings SettingsPanel
-SlashCmdList TomTom TooltipUtil TradeSkillFrame TradeSkillFrame_SetSelection TradeSkillFrame_Update UIParent
-UISpecialFrames UnitCastingInfo UnitClass UnitExists UnitFactionGroup UnitGUID UnitIsDeadOrGhost UnitLevel
-UnitName UnitOnTaxi UnitPosition UpdateAddOnMemoryUsage WorldFrame WorldMapFrame _G date debugprofilestop
-error geterrorhandler hooksecurefunc ipairs issecretvalue math next pairs pcall rawget rawset select
-seterrorhandler setmetatable string strsplit table time tinsert tonumber tostring type wipe
+MarginToolsDisenchant MarginToolsGold MarginToolsHome MarginToolsLedger MarginToolsRuns MarginUI
+MarginUndercut MarginWelcomePicker Minimap NUM_BAG_SLOTS NUM_BANKBAGSLOTS OpenMapAPI PlaySound
+ProfessionsFrame ReloadUI SILVER_AMOUNT SOUNDKIT SaveBindings ScrollBoxListMixin SetBinding SetCVar
+SetTrainerServiceTypeFilter Settings SettingsPanel SlashCmdList TomTom TooltipUtil TradeSkillFrame
+TradeSkillFrame_SetSelection TradeSkillFrame_Update UIParent UISpecialFrames UnitCastingInfo UnitClass
+UnitExists UnitFactionGroup UnitGUID UnitIsDeadOrGhost UnitLevel UnitName UnitOnTaxi UnitPosition
+UpdateAddOnMemoryUsage WorldFrame WorldMapFrame _G date debugprofilestop error geterrorhandler hooksecurefunc
+ipairs issecretvalue math next pairs pcall rawget rawset select seterrorhandler setmetatable string strsplit
+table time tinsert tonumber tostring type wipe
 
 # Globals set: only Margin's own.
 [write]

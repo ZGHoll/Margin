@@ -192,7 +192,15 @@ function MS.setFeature(key, v)
   if not v then
     if key == "gather" and running() then quiet(MarginRoute.stop) end
     if key == "gather" and MarginSparkle and MarginSparkle.onRoute then quiet(MarginSparkle.onRoute, false) end
-    if key == "dungeons" and MarginRun then quiet(MarginRun.hide) end
+    if key == "dungeons" then
+      if MarginRun then quiet(MarginRun.hide) end
+      quiet(MarginGold and MarginGold.checkInstance)   -- ends the run under way
+      if MarginToolsRuns and MarginToolsRuns:IsShown() then MarginToolsRuns:Hide() end
+    end
+    if key == "gold" then
+      quiet(MarginGold and MarginGold.endSession)
+      if MarginToolsGold and MarginToolsGold:IsShown() and not running() then MarginToolsGold:Hide() end   -- (a route uses it too)
+    end
     if key == "note" and MarginNote and MarginNote.window then
       local w = MarginNote.window()
       if w and w:IsShown() then quiet(MarginNote.close) end
@@ -226,7 +234,7 @@ MS.DOING = {
   gather = { rows = { "Floating route arrow", "Gold sparkle on nodes", "Dungeon tracker" }, tiles = { "gold", "routes", "runs" },
     features = { "gather" } },   -- (1.9: the picks in Start here set Features too)
   craft = { rows = { "Profit panel in the profession window", "Ready to craft", "Time to finish" }, tiles = { "cds" },
-    features = { "craft", "cds" } },
+    features = { "craft" } },   -- (cooldown alerts stay on for everyone: only the tile goes)
   -- keep: the auction house is on for everyone, picked or not (12/19/2026); Trade only picks its home tiles
   trade = { keep = true, rows = { "Margin panel at the auction house", "Quick buy window for shopping lists",
     "Quick post window at the auction house", "Undercut check on the Auctions tab", "Auction mail summary at the mailbox" },
@@ -283,6 +291,7 @@ function MS.keepOn()
   local d = gdb()
   local off = d and type(d.doingOff) == "table" and d.doingOff
   if not off then return end
+  if off["feat:cds"] then MarginUI.setFeature("cds", true) off["feat:cds"] = nil end   -- (1.9 test builds turned it off)
   for _, g in pairs(MS.DOING) do
     if g.keep then
       for _, label in ipairs(g.rows) do
