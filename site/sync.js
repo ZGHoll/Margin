@@ -112,7 +112,9 @@
 
   // ---- trimFile: only what Margin reads. WoW writes SavedVariables one entry per line, no indent; this walks the
   // Lua table properly anyway (strings, escapes, -- comments), so a brace inside a string can't throw it off.
-  var TOP = { items: 1, skills: 1, scanned: 1, build: 1, version: 1, disenchant: 1, errors: 1, usage: 1 };
+  // ahSeen: a few auction ids seen in game, with server and faction (the addon keeps them at the top, not in gold):
+  // they tell which market is your server's
+  var TOP = { items: 1, skills: 1, scanned: 1, build: 1, version: 1, disenchant: 1, errors: 1, usage: 1, ahSeen: 1 };
   var GOLD = { nodes: 1, legs: 1, runs: 1, sales: 1, ahSeen: 1, board: 1 };   // board: the leaderboard name, only if you opted in (1.9)
   function skipString(t, i) {
     var q = t.charAt(i);
@@ -254,7 +256,7 @@
   function post(url, text) {
     var name = "";
     try { name = (localStorage.getItem("margin-contributor") || "").trim().slice(0, 24); } catch (e) { /* ignore */ }
-    return fetch(url + "/upload", { method: "POST", headers: { "Content-Type": "text/plain", "X-Contributor": name }, body: text })
+    return fetch(url + "/upload", { method: "POST", headers: { "Content-Type": "text/plain", "X-Contributor": encodeURIComponent(name || "") }, body: text })
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (res) { res.status = r.status; res.name = name; return res; });
       });
@@ -387,7 +389,13 @@
           });
         });
       });
-    }).catch(function () { busy = false; setStatus("lost"); return { s: "lost" }; });
+    }).catch(function (err) {
+      busy = false;
+      // WoW writing the file right now (a /reload, a logout): not lost, just look again in a moment
+      if (err && err.name === "NotReadableError") { later(Date.now() + 15000); return { s: "retry" }; }
+      setStatus("lost");
+      return { s: "lost" };
+    });
   }
   // After a file is sent from the Upload page by hand, auto sync doesn't send that save again.
   function markSent(mt) { var st = getState(); st.sent = mt; st.read = mt; st.tryAt = Date.now() + SEND_EVERY; setState(st); }

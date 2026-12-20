@@ -95,6 +95,9 @@ check("an older file (no sync line): nothing to sync", fileSync('MarginScannerDB
   check("trim: braces balance", bal === 0, bal);
   check("trim: not a Margin file", trimFile("hello") === null);
   check("trim: an empty file", trimFile("MarginScannerDB = {\n}\n") === "MarginScannerDB = {\n}\n");
+  // the addon keeps ahSeen at the top of the file, not in gold (it was dropped from every file upload, 12/17-12/20)
+  const topSeen = trimFile('MarginScannerDB = {\n["ahSeen"] = {\n["Stormrage|Horde"] = "1800000000:2589,2592",\n},\n["ledger"] = {},\n}\n');
+  check("trim keeps ahSeen at the top", topSeen.includes('["Stormrage|Horde"] = "1800000000:2589,2592"') && !topSeen.includes("ledger"), topSeen);
   // Share with Margin off: what was saved before stays home too (audit 12/20/2026)
   const shareOff = 'MarginScannerDB = {\n["usage"] = "ah=3",\n["gold"] = {\n["nodeLog"] = false,\n["recordClass"] = false,\n' +
     '["nodes"] = {\n"1429,40.5,60.2,2770,1797000000",\n},\n["sales"] = {\n"1797000000,1,a,2770,20,1500",\n},\n' +

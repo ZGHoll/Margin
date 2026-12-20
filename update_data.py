@@ -706,7 +706,13 @@ def pull_uploads(config):
                         print(f"WARNING: skipped an upload that couldn't be read: {type(err).__name__}", file=sys.stderr)
                     since = max(since, str(scan.get("key") or ""))
                     new += 1
-                save_json(UPLOADS_DIR / "_state.json", {"since": since, "v": 3})
+                # The upload service's list can lag a minute behind a new upload: the next pull starts 5 minutes
+                # back, so one that turns up late isn't passed over for good (a repeat just overwrites its own file)
+                back = since
+                m = re.fullmatch(r"scan:(\d{14})-.*", since or "")
+                if m:
+                    back = "scan:" + str(max(0, int(m.group(1)) - 300000)).zfill(14)
+                save_json(UPLOADS_DIR / "_state.json", {"since": back, "v": 3})
                 if not page.get("more"):
                     break
         except Exception as err:  # the upload service being down must never stop the update

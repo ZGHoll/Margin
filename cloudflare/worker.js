@@ -163,7 +163,11 @@ async function handleUpload(request, env) {
   }
 
   const key = "scan:" + Date.now().toString().padStart(14, "0") + "-" + digest.slice(0, 6);
-  const rawName = (request.headers.get("X-Contributor") || "").slice(0, 60);
+  // The site sends the name URI-encoded (a header can't carry letters past Latin-1: "Łukasz" made the browser refuse
+  // the whole upload); an older page's plain name, or one with a bare %, is taken as it came.
+  let rawName = (request.headers.get("X-Contributor") || "").slice(0, 400);
+  try { rawName = decodeURIComponent(rawName); } catch (e) { /* not encoded */ }
+  rawName = rawName.slice(0, 60);
   let name = cleanName(rawName);
   const nameRejected = !!name && (nameBlocked(rawName) || nameBlocked(name));
   if (nameRejected) name = "";  // the scan still counts; the name is simply not kept

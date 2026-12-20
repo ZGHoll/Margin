@@ -230,5 +230,22 @@ check("no GitHub token: only tells Discord", !w.restarted && !calls.some((c) => 
   const gone = await rv("POST", { sig: "0123456789abcdef", action: "reject" }, "four random words here");
   check("review: a request that's gone says so", gone.status === 404);
 }
+// names in any alphabet: the site sends them URI-encoded (a header can't carry "Łukasz"); older pages send them plain
+{
+  const nm = async (header, ip) => (await (await worker.fetch(new Request("https://w.test/upload", { method: "POST",
+    body: 'MarginScannerDB = {\n["gold"] = {\n["nodes"] = {\n"1415,0.3,0.3,2447,' + (1800000200 + ip.length) + '",\n},\n},\n}\n',
+    headers: { Origin: "https://margintools.app", "CF-Connecting-IP": ip, "X-Contributor": header } }), env)).json());
+  const newest = () => { const k = [...store.keys()].filter((x) => x.startsWith("scan:")).sort().pop(); return JSON.parse(store.get(k)).name; };
+  const enc = await nm(encodeURIComponent("Łukasz"), "9.9.9.1");
+  const encName = newest();
+  check("name: an encoded name in any alphabet", enc.ok && encName === "Łukasz", encName);
+  await new Promise((r) => setTimeout(r, 5));   // (a new key: they're by the millisecond)
+  const plain = await nm("Zach", "9.9.9.22");
+  const plainName = newest();
+  check("name: a plain name from an older page", plain.ok && plainName === "Zach", plainName);
+  await new Promise((r) => setTimeout(r, 5));
+  const pct = await nm("100%", "9.9.9.333");
+  check("name: a bare % isn't an error", pct.ok, pct);
+}
 console.log(`test_worker.mjs: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

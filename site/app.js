@@ -946,7 +946,19 @@
     markChosenHouse();
   }
   // The closed box shows only the chosen option, so that one also names its faction ("Horde · Gold Market · busy").
+  // The auction cut in Crafting's and Gathering's settings follows the market (15% at Blackwater, 5% at a faction
+  // house), unless you typed a cut of your own (anything but 5 or 15). They read 5% at Blackwater before (12/20/2026).
+  function followCut() {
+    var sel = $("house");
+    if (!sel || !data || !data.houses) return;
+    var c = Math.round(houseCut(sel.value) * 100);
+    var cut = $("cut");
+    if (cut && (cut.value === "" || [5, 15].indexOf(parseFloat(cut.value)) !== -1)) cut.value = String(c);
+    var g = $("gAh");
+    if (g && (g.value === "5" || g.value === "15")) g.value = String(c);
+  }
   function markChosenHouse() {
+    followCut();
     var sel = $("house");
     Array.prototype.forEach.call(sel.options, function (o) {
       var t = o.getAttribute(o.selected ? "data-full" : "data-short");
@@ -1505,6 +1517,13 @@
   // ---- Send to Margin Tools: a short code the addon reads (in game: /margin list, then paste). Only materials
   // bought at the auction house go in; vendor ones are left out. Format:
   //   MARGIN1;house=113;make=<crafted item>x<crafts>,...;buy=<item>x<qty>,...
+  // A row that opens on a click opens from the keyboard too (Tab to it, Enter or Space), like Crafting's rows.
+  function keyRow(tr) {
+    tr.tabIndex = 0;
+    tr.addEventListener("keydown", function (e) {
+      if (e.target === tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); tr.click(); }
+    });
+  }
   function marginCode(house, makes, reagents) {
     // whole numbers only (rounded up): the addon reads digits, so "2.5" would have been read as 2
     var make = makes.filter(function (m) { return m.itemId && m.qty > 0; }).map(function (m) { return m.itemId + "x" + Math.ceil(m.qty); });
@@ -2389,6 +2408,7 @@
         var zpic = zoneArt(art, r.zone);   // the zone's in-game map, dim behind the row (1.9)
         if (zpic) { tr.classList.add("dng-art"); tr.style.setProperty("--art", "url(\"" + zpic + "\")"); anyZone = true; }
         tr.title = "Click for the map and waypoints";
+        keyRow(tr);
         tr.addEventListener("click", function () {
           var next = tr.nextSibling;
           if (next && next.classList && next.classList.contains("route-detail-row")) { next.remove(); routesOpen = null; return; }
@@ -2653,6 +2673,7 @@
     $("gBasis").value = saved.gBasis || "p25";
     var cutPct = saved.gCut !== undefined ? Math.round(saved.gCut * 100) : Math.round((data.ah_cut || 0.05) * 100);
     $("gAh").value = cutPct === 15 ? "15" : "5";
+    followCut();
     var datalist = $("gatherItems");
     datalist.textContent = "";
     gatherNames = {};
@@ -2774,6 +2795,7 @@
         var pic = dungeonArt(art, r.d.name);
         if (pic) { tr.classList.add("dng-art"); tr.style.setProperty("--art", "url(\"" + pic + "\")"); anyArt = true; }
         tr.title = "Click for the most valuable drops";
+        keyRow(tr);
         tr.addEventListener("click", function () {
           var next = tr.nextSibling;
           if (next && next.classList && next.classList.contains("route-detail-row")) { next.remove(); return; }
@@ -5454,6 +5476,7 @@
     $("buyBasis").value = saved.buyBasis || "p25";
     $("sellBasis").value = saved.sellBasis || "p25";
     $("cut").value = saved.cut !== undefined ? Math.round(saved.cut * 1000) / 10 : data.ah_cut * 100;
+    followCut();
     $("rankBy").value = saved.rankBy || "profit";
     $("minListings").value = saved.minListings || 0;
     $("maxSkill").value = saved.maxSkill || "";
@@ -5654,8 +5677,10 @@
         var rp = earlyRecipes && earlyV === json.recipes_v
           ? earlyRecipes.catch(function () { return getRecipes(json.recipes_v); })
           : getRecipes(json.recipes_v);
+        // recipes that don't load leave Crafting empty, never the whole site (Plan, Routes, Dungeons don't need them)
         return rp
-          .then(function (rec) { json.professions = rec.professions || []; return json; });
+          .then(function (rec) { json.professions = rec.professions || []; return json; },
+                function (err) { if (window.console) console.error(err); json.professions = []; json.recipesFailed = true; return json; });
       }
       return json;
     })
@@ -5674,6 +5699,10 @@
     })
     .then(function () {
       init(); pageReady = true; watchCoins(); watchFolds(); watchLists(); setTimeout(loadSideData, 0);
+      if (data.recipesFailed) {
+        $("updated").textContent += " Recipes didn't load, so Crafting is empty: reload the page to try again.";
+        $("updatedBox").className = "status stale";
+      }
       setTimeout(compPopup, 1500);   // after the page is up, and never in its way
       if (pendingSync) { pendingSync = false; applySync(); }
       iconsReady.then(function () { if (Object.keys(iconData.icons).length) render(); });

@@ -225,7 +225,7 @@
   function post(text) {
     var name = $("name").value.trim().slice(0, 24);
     try { localStorage.setItem("margin-contributor", name); } catch (e) { /* ignore */ }
-    return fetch(uploadUrl + "/upload", { method: "POST", headers: { "Content-Type": "text/plain", "X-Contributor": name }, body: text })
+    return fetch(uploadUrl + "/upload", { method: "POST", headers: { "Content-Type": "text/plain", "X-Contributor": encodeURIComponent(name || "") }, body: text })
       .then(function (r) { return r.json().catch(function () { return { ok: false, error: "Unexpected answer (HTTP " + r.status + ")." }; }); })
       .then(function (res) { res.name = name; return res; });
   }
@@ -237,7 +237,10 @@
     if (res.runs) got.push(Number(res.runs).toLocaleString() + " dungeon runs");
     return got;
   }
+  var sending = false;
   function upload() {
+    if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }   // Upload clicked during the countdown: one upload
+    if (sending) return;
     var cur = current();
     if (!cur || !uploadUrl) return;
     var go = $("go");
@@ -251,6 +254,7 @@
       return;
     }
     go.disabled = true;
+    sending = true;
     show("wait", "Uploading...");
     post(text).then(function (res) {
       if (res.ok) {
@@ -266,7 +270,7 @@
       }
     }).catch(function () {
       show("err", "Couldn't reach the upload service. Check your connection and try again." + (synced ? " You're still synced on this device." : ""), chips);
-    }).then(function () { ready(); syncedHeader(); });
+    }).then(function () { sending = false; ready(); syncedHeader(); });
   }
   $("go").addEventListener("click", upload);
   // the page's own header: Synced, once you are
@@ -287,6 +291,7 @@
     ready();
   }
   function autoSend() {
+    if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }   // (a second paste: one upload, not two)
     var cur = current();
     if (!cur || cur.kind !== "code" || !uploadUrl) return;
     var hint = $("hint");
@@ -329,8 +334,11 @@
       var chips = r.c ? syncChips(r.c) : [];
       if (r.s === "need" || r.s === "denied") { show("err", "Your browser didn't allow reading the file. Click Sync now again and choose Allow, or choose the file again."); return; }
       if (r.s === "lost" || r.s === "off") { show("err", "That file can't be found any more (moved or deleted?). Choose it again."); showAgain(null); $("autoCard").hidden = !canRemember; return; }
+      if (r.s === "busy") { show("wait", "Already reading your file. One moment, then click Sync now again if nothing shows."); return; }
+      if (r.s === "retry") { show("err", "WoW is writing the file right now. Click Sync now again in a moment (it also tries by itself)."); return; }
       if (r.s !== "synced") { $("result").hidden = true; return; }
       var res = r.res;
+      if (r.noUrl) { show("err", "Couldn't reach margintools.app to send it. Check your connection; it tries again by itself.", chips); return; }
       if (!res) { show("ok", "You're synced. Nothing new to send since WoW saved it (" + S.when(r.at) + ").", chips); return; }
       if (res.ok) {
         var got = received(res);
