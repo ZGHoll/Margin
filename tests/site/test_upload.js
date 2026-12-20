@@ -95,6 +95,16 @@ check("an older file (no sync line): nothing to sync", fileSync('MarginScannerDB
   check("trim: braces balance", bal === 0, bal);
   check("trim: not a Margin file", trimFile("hello") === null);
   check("trim: an empty file", trimFile("MarginScannerDB = {\n}\n") === "MarginScannerDB = {\n}\n");
+  // Share with Margin off: what was saved before stays home too (audit 12/20/2026)
+  const shareOff = 'MarginScannerDB = {\n["usage"] = "ah=3",\n["gold"] = {\n["nodeLog"] = false,\n["recordClass"] = false,\n' +
+    '["nodes"] = {\n"1429,40.5,60.2,2770,1797000000",\n},\n["sales"] = {\n"1797000000,1,a,2770,20,1500",\n},\n' +
+    '["runs"] = {\n{\n["i"] = "Scholomance",\n["cls"] = "MAGE",\n["secs"] = 2000,\n},\n},\n},\n}\n';
+  const so = trimFile(shareOff);
+  check("trim: share off leaves out spots, sales and counts", !/nodes|sales|usage|2770/.test(so), so);
+  check("trim: class off leaves the class out of runs", !/MAGE/.test(so) && /Scholomance/.test(so), so);
+  const shareOn = shareOff.replace('["nodeLog"] = false', '["nodeLog"] = true').replace('["recordClass"] = false', '["recordClass"] = true');
+  const sn = trimFile(shareOn);
+  check("trim: share on keeps them", /1429,40\.5/.test(sn) && /MAGE/.test(sn) && /usage/.test(sn), sn);
   // the upload service counts the same things in the trimmed file as in the whole one
   const wsrc = fs.readFileSync(path.join(root, "cloudflare/worker.js"), "utf8");
   const parseScan = new Function(wsrc.slice(wsrc.indexOf("function countLines"), wsrc.indexOf("// Contributor names")) + "; return parseScan;")();

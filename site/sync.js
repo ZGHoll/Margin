@@ -185,13 +185,25 @@
     var m = /MarginScannerDB\s*=\s*\{/.exec(text || "");
     if (!m) return null;
     var out = ["MarginScannerDB = {"];
-    entries(text, m.index + m[0].length - 1).forEach(function (e) {
-      if (e.key && TOP.hasOwnProperty(e.key)) out.push(text.slice(e.start, e.end) + ",");
-      else if (e.key === "gold" && text.charAt(e.at) === "{") {
-        var g = entries(text, e.at).filter(function (x) { return x.key && GOLD.hasOwnProperty(x.key); });
+    var top = entries(text, m.index + m[0].length - 1), gold = null;
+    top.forEach(function (e) { if (e.key === "gold" && text.charAt(e.at) === "{") gold = entries(text, e.at); });
+    // "Share with Margin" off in the addon (gold.nodeLog / recordClass = false): what was saved before it was turned
+    // off stays home too (gathered spots, auction sales, feature counts; the class in runs)
+    var off = function (k) { return (gold || []).some(function (x) { return x.key === k && /^false\b/.test(text.slice(x.at, x.end).trim()); }); };
+    var noShare = off("nodeLog"), noClass = off("recordClass");
+    top.forEach(function (e) {
+      if (e.key && TOP.hasOwnProperty(e.key)) {
+        if (noShare && e.key === "usage") return;
+        out.push(text.slice(e.start, e.end) + ",");
+      } else if (e.key === "gold" && gold) {
+        var g = gold.filter(function (x) { return x.key && GOLD.hasOwnProperty(x.key) && !(noShare && (x.key === "nodes" || x.key === "sales")); });
         if (!g.length) return;
         out.push('["gold"] = {');
-        g.forEach(function (x) { out.push(text.slice(x.start, x.end) + ","); });
+        g.forEach(function (x) {
+          var part = text.slice(x.start, x.end);
+          if (noClass && x.key === "runs") part = part.replace(/\["cls"\]\s*=\s*"[A-Z]*",?/g, "");
+          out.push(part + ",");
+        });
         out.push("},");
       }
     });

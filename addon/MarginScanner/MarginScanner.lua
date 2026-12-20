@@ -1067,6 +1067,7 @@ SlashCmdList.MARGINSCANNER = function(msg)
       line("/margin alts", "item counts on your characters (forget <name>, on|off)")
       line("/margin scan", "scan items to help Margin")
       line("/margin dock", "moved auction house and profession panels back in place")
+      line("/margin reset windows", "every Margin window back where it started")
       line("/margin theme margin|graphite", "color theme (after /reload)")
       for _, e in pairs(MarginCommands) do if e.help then line(e.help[1], e.help[2]) end end
       line("/margin size 70-200", "window size (or drag the bottom-right corner)")

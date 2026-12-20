@@ -1102,7 +1102,7 @@ local function onOff(word) if word == "on" then return true elseif word == "off"
 -- Commands of a part turned off in Settings > Features say so instead of opening it (1.9)
 local CMD_FEATURE = { gold = "gold", ledger = "ledger", route = "gather", arrow = "gather", sparkle = "gather", nodes = "gather",
   runs = "dungeons", tracker = "dungeons", cd = "cds", cooldowns = "cds", de = "de", note = "note", undercut = "ah", mail = "ah",
-  ah = "ah", prof = "craft", craftnext = "craft" }
+  ah = "ah", prof = "craft", profession = "craft", craftnext = "craft", disenchant = "de" }
 function MT.command(cmd, rest)
   local fk = CMD_FEATURE[cmd]
   if fk and MarginUI.on and not MarginUI.on(fk) then

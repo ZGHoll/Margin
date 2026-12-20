@@ -104,7 +104,7 @@ One window, three tabs:
 | `/margin list` | Paste a shopping list from margintools.app |
 | `/margin upload` | An upload code for margintools.app/upload |
 | `/margin theme` | Margin or Graphite |
-| `/margin dock` | Put every window back in its usual spot |
+| `/margin dock` | Put the auction house and profession panels back in place |
 | `/margin reset windows` | Bring back a window that ended up off screen |
 | `/margin help` | All commands |
 
