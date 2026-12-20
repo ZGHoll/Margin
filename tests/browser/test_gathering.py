@@ -99,5 +99,22 @@ with sync_playwright() as p:
     ok("desktop: table rows as before", pg.evaluate("getComputedStyle(document.querySelector('#gatherBody .gtab tbody tr')).display") == "table-row")
     ok("desktop: no script errors", not errs, errs[:2])
     ctx.close()
+    # the Gathering tab opens on Routes (12/19/2026); Materials is the tab beside it, and /gathering still opens Materials
+    for width in (1280, 390):
+        ctx = b.new_context(viewport={"width": width, "height": 844})
+        serve_site(ctx)
+        pg = ctx.new_page()
+        pg.goto("https://margintools.app/crafting", wait_until="networkidle")
+        say_yes(pg)
+        shown = "[...document.querySelectorAll('.section')].filter(x => !x.hidden).map(x => x.id)"
+        pg.click('.grp[data-group="gathering"]')
+        pg.wait_for_timeout(600)
+        ok(f"{width}px: Gathering opens on Routes", "sec-routes" in pg.evaluate(shown), pg.evaluate(shown))
+        tabs = pg.evaluate("[...document.querySelectorAll('.sections .sec')].filter(x => x.offsetParent).map(x => x.textContent)")
+        ok(f"{width}px: Routes first, then Materials", tabs[:2] == ["Routes", "Materials"], tabs)
+        pg.click('.sec[data-section="gathering"]')
+        pg.wait_for_timeout(600)
+        ok(f"{width}px: Materials one click away", "sec-gathering" in pg.evaluate(shown), pg.evaluate(shown))
+        ctx.close()
     b.close()
 R.done()
