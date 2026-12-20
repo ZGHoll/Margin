@@ -46,6 +46,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **The weekly competition is a popup on the site** (12/19/2026), Zach's own exception to the rule above: on a visit
   until it's closed, then not again for that competition. The addon's notice stays one line with an x. The gold prize is
   for Horde PvP parties for now, always worded as temporary (he can only trade his own side); the leaderboards are open to everyone.
+- **Party runs show everyone's full name** (12/20/2026, Zach), also party members without the addon, like Raider.IO: they
+  took part in a run someone put up for the boards. The rules say so. Someone who has the addon and left "Show me on
+  the leaderboards" off is listed by class only, because that's what the switch says. Solo boards are unchanged.
 - **Ask once, never nag** (12/08/2026). The welcome picker ("what do you do for gold") shows once to everyone; it only
   undoes what it turned off itself, and picking nothing changes nothing.
 - **The auction house is on for everyone** (12/19/2026): "What you do" never turns its windows off, whatever is picked

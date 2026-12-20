@@ -59,8 +59,21 @@ Replace this file when it's out of date.
   Blizzard's character lookup works for Forever with our key (tested on Zach's priest, 12/20, tools/diag_character.py):
   /profile/wow/character/first-last, namespace profile-forever-us. It gives ruleset, faction, class, level, gear,
   specs and guild, so one upload's party could be filled in by name and the winner's ruleset checked. No dungeon runs
-  or times (encounters/dungeons is empty). Reported only from level 10 and after logging out. Names of people who
-  haven't opted in: still hidden unless Zach changes that rule (asked 12/20).
+  or times (encounters/dungeons is empty). Reported only from level 10 and after logging out. Party runs
+  show everyone's full name (Zach, 12/20: "they are actively and willingly participating in a competition").
+  **Party tracking, being built 12/20 (say "keep going"):**
+  - Addon: one player's run carries the party: `pt = { "Name;CLASS;flags", ... }` (five names; flags: a = has Margin
+    Tools, h = left "Show me" off, n = seen near at the bosses), `pin` (party clock start, server time: the earliest
+    zone-in the addons told each other), `pend` (last boss, server time). Only saved when the uploader has "Show me on
+    the leaderboards" on, so no one else's uploads start carrying names. Someone with the addon and "Show me" off is
+    listed by class only. Addons share zone-in and "Show me" by party addon message; a refused message changes nothing.
+  - The same copy of a dungeon (zoneUID) keeps its first zone-in, however long the party waits outside.
+  - update_data.py: join uploads of one run (same dungeon, same five, times close), slowest claimed time counts; look each
+    name up at Blizzard (profile-forever-us): not found = class only; class, guild, faction and ruleset come from there.
+  - Site: Players / Parties / Guilds switch, as in the mockup, only once there is party data or a competition is on.
+    Fastest clear only for parties and guilds (an uploader only knows their own gold).
+  - Also: the rules say entering shows your party's names; upload.html's privacy lines; the addon's one-line notice.
+  - Prize proof (proposed, not confirmed): two members' uploads agreeing, plus a video.
   The party clock (my proposal, waits on his OK): one for the party, from the first member zoning in to the last boss,
   never paused, on server time. Today each player has their own, paused while outside, and a run ends after 10 minutes
   outside: a party could clear trash, wait outside and start a "new" run in the same copy. The party clock must count
