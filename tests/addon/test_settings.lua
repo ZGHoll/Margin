@@ -71,4 +71,22 @@ check("search result opens its setting's tab", shownPage() == "TOOLTIPS", shownP
 local tiles
 for _, r in ipairs(W.rows) do if r.spec.label == "Home screen tiles" then tiles = r end end
 check("home tiles: one checklist of the six", tiles and tiles.chips.ledger == nil and tiles.chips.gold ~= nil and tiles.chips.cds ~= nil)
+-- 12/19: names were blank in the game (set while their page had no place yet): set after the page is placed, every time
+for gi, g in ipairs(S.GROUPS) do
+  local placed, early, named, rows = false, 0, {}, 0
+  local pg = W.pages[gi]
+  local oldPoint = pg.SetPoint
+  pg.SetPoint = function(s, ...) placed = true return oldPoint(s, ...) end
+  for i, r in ipairs(W.rows) do
+    if r.page == gi and r.label then
+      rows = rows + 1
+      local old = r.label.SetText
+      r.label.SetText = function(s, t) if not placed then early = early + 1 end named[i] = t return old(s, t) end
+    end
+  end
+  S.select(gi)
+  local ok = 0
+  for i, r in ipairs(W.rows) do if r.page == gi and named[i] == r.spec.label then ok = ok + 1 end end
+  check("names set once the page is placed: " .. g[1], ok == rows and early == 0, ok .. "/" .. rows .. " early " .. early)
+end
 done()

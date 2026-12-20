@@ -26,6 +26,9 @@ permissions:
 jobs:
   tests:   # a release only goes out when every test passes on the same commit
     uses: ./.github/workflows/tests.yml
+    permissions:   # what tests.yml asks for: GitHub refuses to start the release without it (12/19/2026)
+      contents: read
+      actions: read
 
   release:
     needs: tests

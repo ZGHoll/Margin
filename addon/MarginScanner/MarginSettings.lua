@@ -497,6 +497,7 @@ local function build()
   for gi, group in ipairs(MS.GROUPS) do
     local pg = CreateFrame("Frame", nil, f)
     pg:SetWidth(W)
+    pg:SetPoint("TOPLEFT", 0, -60)   -- a place before its text is set (layoutTabs moves it)
     pg:Hide()
     f.pages[gi] = pg
     local y = -4
@@ -695,12 +696,7 @@ local function build()
   f.house:SetWordWrap(false)
   f:HookScript("OnShow", function()   -- HookScript: SetScript would wipe the Esc hook added above
     f.openedAt = GetTime and GetTime() or 0
-    -- built just after a reload, before the text font had loaded, the names could stay blank: set them again
-    for _, r in ipairs(f.rows) do
-      if r.label then r.label:SetText("") r.label:SetText(r.spec.label) end
-      if r.hint and r.hint.text then r.hint.text:SetText("") r.hint.text:SetText(r.spec.hint) end
-    end
-    MS.layoutTabs() MS.refresh()
+    MS.layoutTabs() MS.freshText() MS.refresh()
   end)
   return f
 end
@@ -741,6 +737,24 @@ function MS.layoutTabs()
   f.house:SetPoint("RIGHT", f.change, "LEFT", -8, 0)
   f:SetHeight(-footY + 30)
 end
+-- A name with a set width stays blank in the game when its text was set while its page had no place on screen yet
+-- (12/19/2026: every name in Settings missing). So the open page's names are set again once it's placed and shown.
+-- Once now and once on the next frame, when every size has settled.
+local function setNames()
+  if not win then return end
+  local sel = rawget(win, "selected") or (win.tabs[1] and win.tabs[1].gi) or 1
+  for _, r in ipairs(win.rows) do
+    if r.page == sel then
+      if r.label then r.label:SetText("") r.label:SetText(r.spec.label) end
+      if r.hint and r.hint.text then r.hint.text:SetText("") r.hint.text:SetText(r.spec.hint) end
+    end
+  end
+  if MS.GROUPS[sel] and MS.GROUPS[sel].page and MarginShare and MarginShare.freshText then quiet(MarginShare.freshText) end
+end
+function MS.freshText()
+  setNames()
+  if C_Timer and C_Timer.After then C_Timer.After(0, setNames) end
+end
 -- Open a tab (by its place in MS.GROUPS); remembered for next time.
 function MS.select(gi)
   if not win then return end
@@ -748,6 +762,7 @@ function MS.select(gi)
   local d = gdb()
   if d then d.settingsTab = MS.GROUPS[gi] and MS.GROUPS[gi][1] or nil end
   MS.layoutTabs()
+  MS.freshText()
   MS.refresh()
 end
 MarginUI.afterRefit(function() if win and win:IsShown() then MS.layoutTabs() end end)
@@ -839,7 +854,7 @@ function MS.toggle(anchor)
   end
 end
 -- From a search result on the home screen: open at that setting's tab.
-function MS.openAt(group, anchor) MS.open(anchor, group) MS.layoutTabs() end
+function MS.openAt(group, anchor) MS.open(anchor, group) MS.layoutTabs() MS.freshText() end
 
 -- The game's Options > AddOns list: a small page with a button that opens this window.
 local function registerOptions()

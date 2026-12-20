@@ -261,8 +261,7 @@ local function grey(parent, fs, w, lines)
   local t = fs(parent, 10)
   UI.menuFont(t, 10)
   t:SetTextColor(UI.rgb("grey"))
-  -- 12/19: in the game these lines didn't draw at all (wrapped, with line spacing and no height). One line each, no
-  -- wrap, like every other hint in Settings; a longer one gets its width and its height.
+  -- 12/19: one line has no set width and no wrap; a longer one gets its width and its height (see SH.freshText)
   t:SetWordWrap(lines and true or false)
   if lines then
     t:SetWidth(w)
@@ -392,6 +391,7 @@ function SH.buildPage(pg, W, PAD, chip, fs)
   end)
   y = y - 22
   local note = grey(pg, fs, w, 3)
+  p.note = note
   note:SetPoint("TOPLEFT", PAD, y)
   note:SetText("A code only has settings or a shopping list in it, never your gold, characters or ledger. You can undo new settings until you log out.")
   y = y - 44
@@ -400,3 +400,12 @@ function SH.buildPage(pg, W, PAD, chip, fs)
   return -y + 6
 end
 function SH.page() return page end
+-- Its greyed lines, set again once the page is placed and shown (MarginSettings.freshText): else they stay blank.
+function SH.freshText()
+  local p = page
+  if not p then return end
+  for _, t in ipairs({ p.hint, p.what, p.note }) do
+    local now = t:GetText()
+    t:SetText("") t:SetText(now or "")
+  end
+end

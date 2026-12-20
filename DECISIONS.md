@@ -64,6 +64,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **The addon is Margin Tools** (12/02/2026), file `MarginTools-<version>.zip`, CurseForge slug `margintools`. The site
   is margintools.app (chosen over margin.gold); suln.live forwards to it.
 - **Dates as MM/DD/YYYY, worded plainly** (12/08/2026): "Last scanned 12/07/2026 · 13 nodes · 8 runs".
+- **Market report headlines** (12/19/2026): a drop is "___ JUST GOT CHEAPER" in gold, never "sliding" (or
+  "slipping"); "THE GREAT ___ CRASH" stays for a 30%+ median drop; rises stay "climbing" / "surging". The group
+  posted the night before is skipped (`--skip-title` with yesterday's Drive file name).
 - **Plain symbols only in the addon** (12/04/2026). Some characters (~, ›) are missing from the game fonts: "ABOUT"
   and ">" were used instead.
 
