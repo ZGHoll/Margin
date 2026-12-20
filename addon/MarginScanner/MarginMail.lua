@@ -305,14 +305,16 @@ function MM.noteOwned(order, soldList)
   local w = wayDb()
   if not w then return end
   local listed = {}
+  -- (the house's cut where you are: this runs at the auction house, so 15% at Blackwater, 5% at the others)
+  local cut = (MarginAuction and MarginAuction.cut and MarginAuction.cut()) or CUT
   for _, e in ipairs(order or {}) do
     local t = {}
-    for _, a in ipairs(e.auctions or {}) do t[#t + 1] = { each = a.each, qty = a.qty, commodity = e.commodity, auction = a.id, item = e.id } end
+    for _, a in ipairs(e.auctions or {}) do t[#t + 1] = { each = a.each, qty = a.qty, commodity = e.commodity, auction = a.id, item = e.id, cut = cut } end
     if e.name then listed[e.name] = t end
   end
   w.listed = listed
   for _, sd in ipairs(soldList or {}) do
-    local gold = sd.buyout and math.floor(sd.buyout * (1 - CUT)) or nil
+    local gold = sd.buyout and math.floor(sd.buyout * (1 - cut)) or nil
     local found
     for _, o in ipairs(w.onway) do
       if (o.auction and o.auction == sd.id) or (not o.exact and o.name == sd.name and not o.auction) then found = o break end
@@ -334,7 +336,7 @@ function MM.noteSale(name)
   local list = w.listed[name]
   local l = list and table.remove(list, 1)
   local gold
-  if l and not l.commodity then gold = math.floor((l.each or 0) * (l.qty or 1) * (1 - CUT)) end
+  if l and not l.commodity then gold = math.floor((l.each or 0) * (l.qty or 1) * (1 - (l.cut or CUT))) end
   w.onway[#w.onway + 1] = { name = name, item = l and l.item or nil, qty = l and l.qty or nil, gold = gold, due = time() + DELAY, auction = l and l.auction or nil }
 end
 -- The mailbox opened: what was due has arrived (it's in "waiting in the mail" now).
