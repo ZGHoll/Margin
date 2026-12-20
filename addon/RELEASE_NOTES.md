@@ -1,3 +1,11 @@
+## Margin Tools 1.8.6
+
+Changed
+- The auction house windows are on for everyone. Picking only Gather or Craft in "What you do" no longer turns them off, and if it did before, they come back by themselves. Anything you turned off in Settings stays off.
+
+Fixed
+- Settings: the names beside the switches could be blank.
+
 ## Margin Tools 1.8.5
 
 New

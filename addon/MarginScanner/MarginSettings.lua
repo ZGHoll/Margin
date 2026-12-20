@@ -153,7 +153,8 @@ MS.GROUPS = {
 MS.DOING = {
   gather = { rows = { "Floating route arrow", "Gold sparkle on nodes", "Dungeon tracker" }, tiles = { "gold", "routes", "runs" } },
   craft = { rows = { "Profit panel in the profession window", "Ready to craft", "Time to finish" }, tiles = { "cds" } },
-  trade = { rows = { "Margin panel at the auction house", "Quick buy window for shopping lists",
+  -- keep: the auction house is on for everyone, picked or not (12/19/2026); Trade only picks its home tiles
+  trade = { keep = true, rows = { "Margin panel at the auction house", "Quick buy window for shopping lists",
     "Quick post window at the auction house", "Undercut check on the Auctions tab", "Auction mail summary at the mailbox" },
     tiles = { "shop", "auctions" } },
 }
@@ -174,11 +175,12 @@ function MS.applyDoing(picks)
   end
   for key, g in pairs(MS.DOING) do
     local want = (not any) or (picks[key] and true or false)
+    local rowsOn = want or g.keep
     for _, label in ipairs(g.rows) do
       local sp = spec(label)
       if sp and sp.set and sp.get then
-        if not want and sp.get(d) then pcall(sp.set, d, false) off[label] = true
-        elseif want and off[label] then pcall(sp.set, d, true) off[label] = nil end
+        if not rowsOn and sp.get(d) then pcall(sp.set, d, false) off[label] = true
+        elseif rowsOn and off[label] then pcall(sp.set, d, true) off[label] = nil end
       end
     end
     for _, t in ipairs(g.tiles) do
@@ -194,6 +196,27 @@ function MS.applyDoing(picks)
   d.doing = any and { gather = picks.gather or nil, craft = picks.craft or nil, trade = picks.trade or nil } or nil
   if MarginHome and MarginHome.layout then pcall(MarginHome.layout) end
   if MS.refresh then pcall(MS.refresh) end   -- (it only redraws when Settings is open)
+end
+
+-- Before 1.8.6 a pick without Trade turned the auction house windows off. At login, what the picker turned off comes
+-- back (once: it's forgotten then); what you turned off in Settings yourself stays off.
+function MS.keepOn()
+  local d = gdb()
+  local off = d and type(d.doingOff) == "table" and d.doingOff
+  if not off then return end
+  for _, g in pairs(MS.DOING) do
+    if g.keep then
+      for _, label in ipairs(g.rows) do
+        if off[label] then
+          for _, grp in ipairs(MS.GROUPS) do
+            for _, sp in ipairs(grp[2]) do if sp.label == label and sp.set then pcall(sp.set, d, true) end end
+          end
+          off[label] = nil
+        end
+      end
+    end
+  end
+  if not next(off) then d.doingOff = nil end
 end
 
 -- ---------------------------------------------------------------- building blocks
@@ -747,4 +770,4 @@ local function registerOptions()
 end
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_LOGIN")
-ev:SetScript("OnEvent", function() pcall(registerOptions) end)
+ev:SetScript("OnEvent", function() pcall(MS.keepOn) pcall(registerOptions) end)

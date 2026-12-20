@@ -640,7 +640,7 @@ end
 
 -- ---- the welcome picker (8 Dec): "What do you do for gold?" Gather, Craft, Trade (pick any). Everyone sees it once
 -- (1.8.0, PICKER_VERSION); Settings > General > What you do opens it again. Unpicked groups' windows and home tiles go
--- off; picked ones get back only what the picker turned off (MarginSettings.applyDoing). Nothing picked: no change.
+-- off (never the auction house: on for everyone since 1.8.6); picked ones get back only what the picker turned off (MarginSettings.applyDoing). Nothing picked: no change.
 local picker
 local PW, PH = 380, 360
 local DOING = {
