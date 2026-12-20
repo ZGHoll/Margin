@@ -28,7 +28,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **Dungeon leaderboards, for fun** (12/18/2026): fastest clear, gold per hour and gold in one run, per dungeon,
   this week (from Tuesday 16:00 UTC, 8 AM Pacific) and all-time. Full clears only, each player's best once, impossible
   runs left out (under 3 minutes, under 40% of the median clear, over 8x the median value). Runs come from files
-  players could edit, so the boards are never for prizes. Names are opt-in ("Show me on the leaderboards" plus a name,
+  players could edit, so a prize (the weekly competition, parties only) needs
+  proof beyond the boards. Names are opt-in ("Show me on the leaderboards" plus a name,
   sent as gold.board in uploads) and go through the name rules; everyone else is "A Margin player". Site: Dungeons >
   Leaderboards opens on All dungeons (each dungeon's record holders), a dungeon picker for its three boards; your own
   rows are marked from this device's runs (kept in the browser, never sent). Addon: an opened dungeon shows this
@@ -61,6 +62,13 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   Covered by Share with Margin (on by default, its hint says so; off stops it). Zach: accurate prices need real sales,
   as other tools use mail data. They only correct the hourly snapshot sales counts (which stay the main source), never
   replace them, and a few reports can't move an item's number on their own.
+
+- **One clock for the party** (12/20/2026): from the first member's zone-in to the last boss, server time, never paused;
+  a dungeon copy keeps its first zone-in however long anyone waits outside. One member's upload is enough; when several
+  upload, the slowest time counts. A party shows once Blizzard's own data knows all five names with those classes.
+  Parties and guilds have the fastest clear only: an uploader knows just their own gold.
+- **The competition's line in the addon** (12/20/2026): one line under the search while it runs, gone with its x. On a
+  screen without room, Moving today steps aside for it, never a section.
 
 ## Names and wording
 
@@ -204,7 +212,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   (CopyToClipboard is Blizzard-only on Forever, tested 12/17) or open links, and a code in the address bar would sit in
   browser history, so the file is the way. Firefox and Safari keep codes. The addon's Sync button reloads the UI (only
   from a click, never in combat).
-- **Only what Margin reads leaves the PC** (12/17/2026): every file upload (auto or by hand) is trimmed in the browser to
+- **Only what Margin reads leaves the PC** (12/17/2026; since 12/20/2026 a full party run also carries the five
+  character names, only with "Show me on the leaderboards" on): every file upload (auto or by hand) is trimmed in the browser to
   items, skills, scanned, build, version, disenchant, errors, usage and gold's nodes, legs, runs, sales and ahSeen. The
   ledger, character names, mail and settings were in whole-file uploads before; they no longer are.
 

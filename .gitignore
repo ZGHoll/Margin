@@ -1,4 +1,5 @@
 __pycache__/
+cache/
 
 # section pages made at publish (tools/section_pages.py)
 site/plan.html

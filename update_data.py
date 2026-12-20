@@ -1196,7 +1196,7 @@ def build_parties(scans, dungeon_of, out, now, week):
                 row["pt"][name.strip().lower()] = [name.strip(), cls, 1 if "h" in flags or (old and old[2]) else 0]
 
     chars = load_json(CHARACTER_FILE, {}) or {}
-    asked, fresh = 0, {}
+    asked, fresh, failed = 0, {}, 0
     # newest runs first: this week's boards matter most
     for row in sorted(kept.values(), key=lambda r: -r["end"]):
         if "who" in row:   # settled: kept as it was then, whatever guild they're in now
@@ -1205,13 +1205,13 @@ def build_parties(scans, dungeon_of, out, now, week):
         for low, (name, _cls, _hide) in row["pt"].items():
             c = chars.get(low)
             # not known yet, or last looked up before this run ended: ask (a "no such character" is asked again hourly)
-            if CHARACTER_LOOKUP and row["end"] > now - 7 * 86400 and (not c or not c.get("ok") or c["at"] < row["end"]) and low not in fresh and asked < PARTY_LOOKUPS:
+            if CHARACTER_LOOKUP and row["end"] > now - 7 * 86400 and (not c or not c.get("ok") or c["at"] < row["end"]) and low not in fresh and asked < PARTY_LOOKUPS and failed < 3:
                 asked += 1
                 try:
                     me = CHARACTER_LOOKUP(name)
                 except Exception as err:
                     print(f"Party boards: a character lookup failed ({type(err).__name__}); trying again next update.", file=sys.stderr)
-                    me = False
+                    me, failed = False, failed + 1   # (three: it's down, and each try can take minutes)
                 if me is not False:
                     fresh[low] = chars[low] = {"at": now, "ok": bool(me)} if not me else {
                         "at": now, "ok": True, "cls": CHARACTER_CLASS.get((me.get("character_class") or {}).get("id"), ""),
