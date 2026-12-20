@@ -319,6 +319,10 @@ function CD.toggle()
   win = win or UIx.build({ name = "MarginToolsCooldowns", title = "COOLDOWNS", key = "cooldowns", movable = true,
     close = true, noButton = true, noProgress = true, noResize = true, strata = "MEDIUM",
     rowClick = function() end, rowEnter = function() end, tick = function() end, refresh = function() CD.refreshWindow() end })
+  if MarginUI and MarginUI.overHome then
+    MarginUI.overHome(win, "MEDIUM")
+    if MarginUI.surface(win) then return end
+  end
   if win:IsShown() then win:Hide() return end
   if MarginUI and MarginUI.used then MarginUI.used("cd") end
   UIx.place(win)

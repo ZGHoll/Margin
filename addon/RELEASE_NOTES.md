@@ -16,6 +16,7 @@ New
 Changed
 - First login opens the home window, with "What do you do for gold" in it, instead of a separate pop-up.
 - Buttons turn the same corner as the windows.
+- Disenchant, gold per hour, cooldowns, the dungeon tracker and the note open in front of the home window.
 
 ## Margin Tools 1.8.6
 

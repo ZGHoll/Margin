@@ -1,4 +1,4 @@
-# CurseForge page: Margin Tools (for 1.8.4, 12/18/2026)
+# CurseForge page: Margin Tools (for 1.9.0, 12/19/2026)
 
 **Summary line** (the short one under the name, max 128 characters):
 
@@ -10,13 +10,15 @@
 
 Type **/margin**, or click the minimap button. Every option is a switch in **Settings** (`/margin settings`).
 
-**First time?** Margin asks what you do for gold (**Gather, Craft, Trade**, pick any) and turns on just those windows. Change it anytime in Settings. Prefer nothing popping up? **Quiet mode** keeps every window closed until you open it (cooldown alerts stay on).
+**First time?** The home window asks what you do for gold (**Gather, Craft, Trade**, pick any) and shows what fits. **Settings > Features** turns off any part you don't use, completely. Prefer nothing popping up? **Quiet mode** keeps every window closed until you open it (cooldown alerts stay on).
 
 ## Home screen
 Everything in one place: your auction house, gold per hour, farm routes for your zone, dungeon runs, shopping list, profession cooldowns and your auctions. Pick which tiles you see.
 
 - **Today's best** at the top: the most profitable **craft, market flip, dungeon and farm route** at your auction house today. **Start** sets off the route.
-- **Search** (`/margin find`): windows, settings, routes, and items on your characters with their normal price. Typos are fine.
+- **Search any item** (`/margin find`) for its price: the cheapest market, how many are listed and sold a day, and a 10-day line for the busiest items. Windows, settings and routes too, and typos are fine.
+- **Moving today:** materials and consumables whose price moved more than usual since yesterday.
+- **Best dungeons and farm routes** for gold, as lists in the same window.
 - **Two themes:** Margin navy and gold, or **Graphite** black and gray (`/margin theme`).
 
 ## Disenchanting
@@ -40,6 +42,9 @@ Opens by itself in any dungeon or raid:
 - A **clear timer** that stops at the last boss, with your **best time** for each dungeon.
 - **Gold earned:** raw gold looted plus your loot at auction house prices (greys and soulbound items at vendor price), most valuable drops first.
 - Compact view and resizable. A summary line in chat when you leave.
+
+## Dungeon leaderboards
+Fastest clear, most gold per hour and most gold in one run, from full clears players upload. The addon shows this week's best and where you stand; the full boards are on margintools.app. You show as **"A Margin player"** unless you choose to show a name.
 
 ## Professions
 - **Profit in the profession window:** pick a recipe and see its **profit per craft** at your auction house and what each material costs. **Best you can make here** points at your most profitable recipe.
@@ -74,12 +79,13 @@ One window, three tabs:
 - Routes learn from players' runs and steer round paths that turn out slow.
 
 ## Help map the new zones
-The **Riverglades, Mount Hyjal and Shen'dralas** have no farm routes yet. Margin Tools notes where you gather (`/margin nodes off` stops it). Type `/margin upload` and paste the code at **[margintools.app/upload.html](https://margintools.app/upload.html)**, or in Chrome or Edge pick your saved file there once and the site syncs it on every visit. Uploads also keep Margin's vendor prices, recipe skill levels, dungeon numbers, disenchant odds and sales counts accurate for Forever (the auction sales you collect go in as item, quantity and price only, no names; **Share with Margin** in Settings turns that off).
+**Mount Hyjal** has its first herb route, mapped by players. The **Riverglades and Shen'dralas** still need theirs. Margin Tools notes where you gather (`/margin nodes off` stops it). Type `/margin upload` and paste the code at **[margintools.app/upload.html](https://margintools.app/upload.html)**, or in Chrome or Edge pick your saved file there once and the site syncs it on every visit. Uploads also keep Margin's vendor prices, recipe skill levels, dungeon numbers, disenchant odds and sales counts accurate for Forever (the auction sales you collect go in as item, quantity and price only, no names; **Share with Margin** in Settings turns that off).
 
 ## Lightweight and private
 - No libraries. It does nothing until you loot, gather or hover, and windows update only when something changes. `/margin perf` shows how little it uses.
-- Windows remember where you put them and can be resized from the corner.
-- **Nothing is sent anywhere by the addon.** Addons can't use the internet; your data only leaves your computer if you upload it yourself, and the gold ledger and your character names never do.
+- Windows remember where you put them and can be resized from the corner. One that ended up off screen comes back with `/margin reset windows`.
+- Settings can be for all your characters or just one, and you can **share your settings or a shopping list with a friend** as a code.
+- **Nothing is sent anywhere by the addon.** Addons can't use the internet; your data only leaves your computer if you upload it yourself, and the gold ledger never does. Names stay out too, unless you turn on your leaderboard name.
 
 ## Commands
 | Command | What it does |

@@ -744,6 +744,7 @@ local function buildWindow()
   local f = CreateFrame("Frame", "MarginToolsGold", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   f:SetSize(270, 74)
   f:SetFrameStrata("MEDIUM")
+  if MarginUI and MarginUI.overHome then MarginUI.overHome(f, "MEDIUM") end
   f:SetClampedToScreen(true)
   f:EnableMouse(true)
   f:SetMovable(true)
@@ -1019,6 +1020,7 @@ function MT.show()
   if MarginUI and MarginUI.used then MarginUI.used("gold") end
   window = window or buildWindow()
   window:Show()
+  if MarginUI and MarginUI.surface then MarginUI.surface(window) end   -- open already, but under the home window
   if db.current then db.current.seen = true end   -- its end gets a line in chat (endSession)
   MT.layout()
 end

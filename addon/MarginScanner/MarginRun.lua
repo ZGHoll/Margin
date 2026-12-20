@@ -358,6 +358,7 @@ local function build()
   f:SetSize(W, 120)
   f:SetPoint("RIGHT", -60, 120)
   f:SetFrameStrata("MEDIUM")
+  if MarginUI.overHome then MarginUI.overHome(f, "MEDIUM") end
   f:SetClampedToScreen(true)
   f:SetScale(MR.scale())   -- its own size (before the saved position, which is in its own scale)
   MarginUI.movable(f, "run")
@@ -594,6 +595,7 @@ function MR.show(force)
   win = win or build()
   MR.refresh()
   win:Show()
+  if force and MarginUI.surface then MarginUI.surface(win) end
 end
 function MR.hide() if win then win:Hide() end end
 function MR.changed()

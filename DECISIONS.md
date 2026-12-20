@@ -120,6 +120,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **No gold trim on windows** (12/08/2026): a theme-coloured edge instead (a 1 px gold line rounded away at some sizes).
 - **Slightly rounded corners** (12/05/2026): 6 px windows and tiles, 4 px chips and switches. Buttons in the addon turn
   the same corner as the windows from 1.9 (12/19/2026; they were a rounder 10 px pill).
+- **Windows open in front of the home window** (12/19/2026), every time, and one hiding under it comes up on a click
+  instead of closing. Guarded by `tests/addon/test_layers.lua`.
 - **Theme change asks Reload now / Later** in a small window (12/05/2026), not a chat line.
 - **Motion, quick and never in the way** (12/09/2026): rows slide up when the next item goes (120 ms), totals
   count up and bars ease, all behind Animations and sounds. The click is already done; only the drawing catches up.

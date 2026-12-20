@@ -104,8 +104,8 @@ that isn't an outdated copy of something replaced still needs his OK first.
 - Look: Margin navy and gold, never Blizzard style. The Graphite theme stays grey. Colours come from `MarginUI`
   (`MarginUI.S.*` for text codes, `MarginUI.rgb(...)` for textures) so both themes follow; no theme colours typed in.
 - One look everywhere (`tests/addon/test_looks.lua` guards it): window fill `rgb("navy", 0.97)`; title bands via
-  `MarginUI.titleBand` (the x then sits in the band); links in the button font at 10; buttons are the solid gold pill,
-  20 high; Margin's grey, never Blizzard's (`9d9d9d` only for poor-quality items).
+  `MarginUI.titleBand` (the x then sits in the band); links in the button font at 10; buttons come from `MarginUI.pill`
+  (lighter navy, light gold edge, the windows' corner), 20 high, solid gold only for the action that spends or posts; Margin's grey, never Blizzard's (`9d9d9d` only for poor-quality items).
 - Show Zach a mockup before any visual change.
 - Dates as MM/DD/YYYY (`MarginUI.dateText`), worded plainly: "Last scanned 12/07/2026 · 13 nodes · 8 runs".
 - Smooth over flashy: build windows once (prebuilt after login), redraw only when something changed (signatures),

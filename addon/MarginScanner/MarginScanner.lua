@@ -653,7 +653,7 @@ local function buildPicker()
   local f = CreateFrame("Frame", "MarginToolsWelcome", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   f:SetSize(PW, PH)
   f:SetPoint("CENTER", 0, 60)
-  f:SetFrameStrata("DIALOG")
+  f:SetFrameStrata("FULLSCREEN_DIALOG")   -- in front of the home window and Settings
   f:SetToplevel(true)
   f:SetClampedToScreen(true)
   f:EnableMouse(true)

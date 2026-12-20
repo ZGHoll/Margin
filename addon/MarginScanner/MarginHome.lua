@@ -1487,6 +1487,7 @@ build = function()
     if full >= 10 then full, elapsed = 0, 0 HOME.refresh()
     elseif elapsed >= 1 then elapsed = 0 HOME.tick() end
   end)
+  f:HookScript("OnHide", function() if MarginUI.homeClosed then MarginUI.homeClosed() end end)
   f:HookScript("OnShow", function() HOME.refresh() end)   -- HookScript: SetScript would wipe the Esc hook added above
   if MarginUI.escapable then MarginUI.escapable(f) end   -- Esc closes it (the last-opened Margin window first)
   if MarginUI then MarginUI.place(f, "home") MarginUI.fade(f) end

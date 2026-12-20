@@ -27,6 +27,7 @@ local function build()
   f:SetSize(tonumber(n.w) or W, tonumber(n.h) or H)
   f:SetPoint("CENTER", UIParent, "CENTER", 260, 120)
   f:SetFrameStrata("MEDIUM")
+  if MarginUI.overHome then MarginUI.overHome(f, "MEDIUM") end
   f:SetToplevel(true)
   f:SetClampedToScreen(true)
   f:EnableMouse(true)
@@ -128,7 +129,7 @@ function MN.close()
   if win then win:Hide() end
 end
 
-function MN.toggle() if MarginUI and MarginUI.used then MarginUI.used("note") end if win and win:IsShown() then MN.close() else MN.open() end end
+function MN.toggle() if MarginUI and MarginUI.used then MarginUI.used("note") end if win and MarginUI and MarginUI.surface and MarginUI.surface(win) then return end if win and win:IsShown() then MN.close() else MN.open() end end
 
 -- /margin note: open (or close) it. /margin note <text>: add a line and open it.
 function MN.command(rest)

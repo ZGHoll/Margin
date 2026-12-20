@@ -537,6 +537,34 @@ function UI.above(f, host)
   if f.HookScript then f:HookScript("OnShow", lift) end
 end
 
+-- Windows that usually sit low, out of the way of the game's own (gold per hour, Disenchant, cooldowns, the tracker,
+-- the note), open in front of the home window while it's up (Zach, 12/19/2026). Closing home puts them back low.
+local overHome = {}   -- window -> { its usual layer, lifted }
+local function homeShown()
+  local h = rawget(_G, "MarginToolsHome")
+  return h ~= nil and h:IsShown() == true
+end
+local function setLayer(f, up)
+  local o = overHome[f]
+  -- a window with a secure button (Disenchant) can't change layer in combat: it stays as it is
+  if InCombatLockdown and InCombatLockdown() and f.IsProtected and f:IsProtected() then return end
+  if o.up ~= up then o.up = up f:SetFrameStrata(up and "FULLSCREEN_DIALOG" or o.base) end
+  if up then f:Raise() end
+end
+function UI.overHome(f, base)
+  if not f or overHome[f] then return end
+  overHome[f] = { base = base, up = false }
+  f:HookScript("OnShow", function() setLayer(f, homeShown()) end)
+end
+function UI.homeClosed() for f in pairs(overHome) do setLayer(f, false) end end
+-- Open but under the home window? Brings it to the front and says so, so a click never closes a window you can't see.
+function UI.surface(f)
+  local o = f and overHome[f]
+  if not (o and f:IsShown() and homeShown()) or o.up then return false end
+  setLayer(f, true)
+  return o.up
+end
+
 -- Dates, one way everywhere (8 Dec, Zach): 12/07/2026; with a time, 12/07/2026 2:05 PM.
 function UI.dateText(t, withTime)
   if not (t and date) then return "?" end

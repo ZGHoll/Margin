@@ -375,6 +375,7 @@ local function buildMore()
   local f = CreateFrame("Frame", "MarginToolsDisenchantMore", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   f:SetSize(W, 300)
   f:SetFrameStrata("MEDIUM")
+  if MarginUI.overHome then MarginUI.overHome(f, "MEDIUM") end
   f:SetClampedToScreen(true)
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
@@ -573,6 +574,7 @@ local function build()
   f.info.onClick = nil
   f:HookScript("OnShow", function() Q.refresh() end)
   f:HookScript("OnHide", function() if more then more:Hide() end end)
+  if MarginUI.overHome then MarginUI.overHome(f, "MEDIUM") end
   if f.close then f.close:HookScript("OnClick", function() Q.closedAt = GetTime and GetTime() or 0 end) end
   if MarginGold and MarginGold.scale then f:SetScale(MarginGold.scale()) end
   f:Hide()
@@ -724,6 +726,7 @@ function Q.open()
   Q.refresh()
 end
 function Q.toggle()
+  if win and MarginUI.surface and MarginUI.surface(win) then if more and more:IsShown() then MarginUI.surface(more) end return end
   if win and win:IsShown() then win:Hide() else Q.open() end
 end
 function Q.shown() return win ~= nil and win:IsShown() end
