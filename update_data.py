@@ -1012,7 +1012,7 @@ def parse_runs(text):
         if depth == 0 and block is not None:
             body = "\n".join(block)
             run = {}
-            for key in ("secs", "size", "lvl", "money", "loots", "start", "id", "clear", "value"):
+            for key in ("secs", "size", "lvl", "money", "loots", "start", "id", "clear", "value", "pin", "pend"):
                 m = re.search(r'\["' + key + r'"\]\s*=\s*(\d+)', body)
                 if m:
                     run[key] = int(m.group(1))
@@ -1031,6 +1031,9 @@ def parse_runs(text):
             bb = re.search(r'\["b"\]\s*=\s*\{(.*?)\}', body, re.S)   # bosses killed (Margin Tools 1.5.0+)
             if bb:
                 run["b"] = re.findall(r'"((?:[^"\\]|\\.){1,60})"', bb.group(1))[:20]
+            pp = re.search(r'\["pt"\]\s*=\s*\{(.*?)\}', body, re.S)   # the party (12/20/2026): "Name;CLASS;flags"
+            if pp:
+                run["pt"] = [p.split(";") for p in re.findall(r'"([^"\\;]{2,40};[A-Z]{0,12};[a-z]{0,4})"', pp.group(1))[:5]]
             ib = re.search(r'\["items"\]\s*=\s*\{(.*?)\}', body, re.S)
             run["items"] = {k: int(v) for k, v in re.findall(r"\[(\d+)\]\s*=\s*(\d+)", ib.group(1))} if ib else {}
             if run.get("i") and run.get("secs"):
@@ -1136,6 +1139,133 @@ def board_week_start(now):
     return int(start.timestamp())
 
 
+# Party runs (12/20/2026): one member's upload lists the whole party (Margin Tools 1.9.1+). Everyone is shown by name,
+# like Raider.IO, except someone whose addon says "Show me on the leaderboards" is off (class only). A party is listed
+# once Blizzard's own data knows all five characters with the classes the upload says, so made-up parties never show;
+# guild, faction and ruleset come from there too.
+PARTY_FILE = CACHE_DIR / "party_runs.json"      # every party run kept, for all-time boards
+CHARACTER_FILE = CACHE_DIR / "characters.json"  # what Blizzard said about each name
+PARTY_KEPT = 20000
+PARTY_LOOKUPS = 150          # characters asked about per update
+PARTY_MAX_SECS = 12 * 3600
+CHARACTER_LOOKUP = None      # set by main(): name -> Blizzard's character summary, or None when there's no such one
+CHARACTER_CLASS = {1: "WARRIOR", 2: "PALADIN", 3: "HUNTER", 4: "ROGUE", 5: "PRIEST", 7: "SHAMAN", 8: "MAGE", 9: "WARLOCK", 11: "DRUID"}
+HIDDEN_CHARACTERS = set()    # config "hide_characters": sha256 of a lowercase name whose owner asked not to be shown
+
+
+def _party_of(run, now):
+    """(names, secs) of a run that can be a party run, or None."""
+    import re
+    pt, pin, pend = run.get("pt") or [], run.get("pin"), run.get("pend")
+    if len(pt) != 5 or not pin or not pend or not run.get("clear") or pend > now + 600:
+        return None
+    names = [p[0].strip() for p in pt]
+    if len({n.lower() for n in names}) != 5 or not all(re.fullmatch(r"[^\W\d_]+(?:[ '\-][^\W\d_]+){0,4}", n) for n in names):
+        return None
+    secs = pend - pin
+    # the party's clock never pauses, so it can't be shorter than the uploader's own clear time (a minute's leeway)
+    if not BOARD_MIN_SECS <= secs <= PARTY_MAX_SECS or secs < run["clear"] - 60:
+        return None
+    return names, secs
+
+
+def build_parties(scans, dungeon_of, out, now, week):
+    """Adds "party" and "guild" (fastest clears) to each dungeon's "week" and "all" in `out`:
+    party: [[guild or "", faction, ruleset, [[name or "", class], ...], seconds, start, uploads that agree], ...]
+    guild: [[guild, faction, ruleset, members, seconds, start, clears], ...]   (the whole party in that guild)"""
+    import hashlib
+    kept = load_json(PARTY_FILE, {}) or {}
+    for scan in scans:
+        who = scan.get("who") or scan.get("key")
+        for run in scan.get("runs") or []:
+            got = _party_of(run, now)
+            if not got:
+                continue
+            names, secs = got
+            base = (dungeon_of(run) if dungeon_of else run["i"]) + "|" + ";".join(sorted(n.lower() for n in names)) + "|"
+            # the same run in another member's upload: the same five, the last boss at the same time (two minutes' leeway)
+            key = next((k for k in (f"{base}{run['pend'] // 120 + o}" for o in (0, -1, 1))
+                        if k in kept and abs(kept[k]["end"] - run["pend"]) <= 120), None)
+            if key is None:
+                key = f"{base}{run['pend'] // 120}"
+                kept[key] = {"d": base.split("|")[0], "end": run["pend"], "ups": {}, "pt": {}}
+            row = kept[key]
+            row["ups"][who] = secs
+            for name, cls, flags in run["pt"]:
+                old = row["pt"].get(name.strip().lower())
+                row["pt"][name.strip().lower()] = [name.strip(), cls, 1 if "h" in flags or (old and old[2]) else 0]
+
+    chars = load_json(CHARACTER_FILE, {}) or {}
+    asked, fresh = 0, {}
+    # newest runs first: this week's boards matter most
+    for row in sorted(kept.values(), key=lambda r: -r["end"]):
+        if "who" in row:   # settled: kept as it was then, whatever guild they're in now
+            continue
+        found = []
+        for low, (name, _cls, _hide) in row["pt"].items():
+            c = chars.get(low)
+            # not known yet, or last looked up before this run ended: ask (a "no such character" is asked again hourly)
+            if CHARACTER_LOOKUP and row["end"] > now - 7 * 86400 and (not c or not c.get("ok") or c["at"] < row["end"]) and low not in fresh and asked < PARTY_LOOKUPS:
+                asked += 1
+                try:
+                    me = CHARACTER_LOOKUP(name)
+                except Exception as err:
+                    print(f"Party boards: a character lookup failed ({type(err).__name__}); trying again next update.", file=sys.stderr)
+                    me = False
+                if me is not False:
+                    fresh[low] = chars[low] = {"at": now, "ok": bool(me)} if not me else {
+                        "at": now, "ok": True, "cls": CHARACTER_CLASS.get((me.get("character_class") or {}).get("id"), ""),
+                        "faction": (me.get("faction") or {}).get("name") or "", "ruleset": (me.get("ruleset") or {}).get("name") or "",
+                        "guild": (me.get("guild") or {}).get("name") or ""}
+            c = chars.get(low)
+            if c and c.get("ok"):
+                found.append((low, c))
+        if len(found) == 5 and all(not row["pt"][low][1] or row["pt"][low][1] == c["cls"] for low, c in found):
+            one = lambda field: found[0][1][field] if len({c[field] for _l, c in found}) == 1 else ""
+            row["who"] = [one("guild"), one("faction"), one("ruleset")]
+            for low, c in found:
+                row["pt"][low][1] = c["cls"]
+    if len(kept) > PARTY_KEPT:   # the slowest of the old ones go
+        old = sorted((k for k, r in kept.items() if r["end"] < week), key=lambda k: -max(kept[k]["ups"].values()))
+        for k in old[:len(kept) - PARTY_KEPT]:
+            del kept[k]
+
+    listed = 0
+    by_dungeon = {}
+    for key, row in kept.items():
+        if "who" in row:
+            # the slowest time any of them uploaded: an edited file can't beat the rest of the party's
+            by_dungeon.setdefault(row["d"], []).append((key.rsplit("|", 1)[0], max(row["ups"].values()), row))
+
+    def shown(row):
+        order = {c: i for i, c in enumerate(("WARRIOR", "PALADIN", "DRUID", "PRIEST", "SHAMAN", "ROGUE", "HUNTER", "MAGE", "WARLOCK"))}
+        people = sorted(row["pt"].values(), key=lambda p: (order.get(p[1], 99), p[0]))
+        hide = lambda p: p[2] or hashlib.sha256(p[0].lower().encode()).hexdigest() in HIDDEN_CHARACTERS
+        return [["" if hide(p) else p[0], p[1]] for p in people]
+
+    for dname, runs in by_dungeon.items():
+        mid = sorted(r[1] for r in runs)[len(runs) // 2] if len(runs) >= 5 else None
+        runs = [r for r in runs if not (mid and r[1] < mid * BOARD_FAST_SHARE)]
+        boards = out.setdefault(dname, {s: {"fast": [], "gph": [], "gold": []} for s in ("week", "all")})
+        for span in ("week", "all"):
+            pick = sorted((r for r in runs if span == "all" or r[2]["end"] - r[1] >= week), key=lambda r: (r[1], r[2]["end"]))
+            best, guilds = {}, {}
+            for who, secs, row in pick:   # fastest first; the same time: whoever did it first
+                best.setdefault(who, (secs, row))
+                g = row["who"]
+                if g[0]:
+                    e = guilds.setdefault(tuple(g), [secs, row, 0])
+                    e[2] += 1
+            boards[span]["party"] = [row["who"] + [shown(row), secs, row["end"] - secs, len(row["ups"])]
+                                     for secs, row in list(best.values())[:BOARD_SIZE]]
+            boards[span]["guild"] = [list(g) + [shown(row), secs, row["end"] - secs, n] for g, (secs, row, n) in list(guilds.items())[:BOARD_SIZE]]
+            listed += span == "week" and len(pick)
+    if kept:
+        save_json(PARTY_FILE, kept)
+        save_json(CHARACTER_FILE, chars)
+    print(f"Party runs: {len(kept)} kept, {sum('who' in r for r in kept.values())} confirmed, {listed} this week; {asked} characters looked up.")
+
+
 def build_leaderboards(scans, updated, house_names=None, dungeon_of=None, now=None):
     """site/leaderboards.json from uploaded runs. Only full clears (the addon marks them: every boss of the wing,
     "clear" = seconds from going in to the last boss). Each player (upload hash) counts once per board, with their
@@ -1218,6 +1348,10 @@ def build_leaderboards(scans, updated, house_names=None, dungeon_of=None, now=No
         out[dname] = boards
     if best_all:
         save_json(BOARD_BEST_FILE, best_all)
+    try:
+        build_parties(scans, dungeon_of, out, now, week)
+    except Exception as err:   # (the player boards go out without them)
+        print(f"WARNING: party leaderboards skipped: {err}", file=sys.stderr)
     save_json(SITE_DIR / "leaderboards.json", {"updated": updated, "week": week, "next": week + 7 * 86400, "dungeons": out})
     print(f"Leaderboards: {sum(len(r) for r in clears.values())} full clears in {len(clears)} dungeons, "
           f"{sum(1 for d in out.values() if d['week']['fast'])} with clears this week.")
@@ -4236,6 +4370,10 @@ def main():
         build_route_legs(UPLOADED["scans"], data["updated"])
     except Exception as err:  # route reordering is an extra
         print(f"WARNING: route legs skipped: {err}", file=sys.stderr)
+    global CHARACTER_LOOKUP, HIDDEN_CHARACTERS
+    HIDDEN_CHARACTERS = {str(h).lower() for h in config.get("hide_characters") or []}
+    CHARACTER_LOOKUP = lambda name: api_get("/profile/wow/character/" + urllib.parse.quote(name.lower().replace(" ", "-")),
+                                            token, region, f"profile-forever-{region}")
     try:
         build_verified(UPLOADED["scans"], data["updated"],
                        {f"{data.get('ruleset')}:{h['id']}": _house_label(h).split(" · ", 1)[-1] for h in data.get("houses") or []})
