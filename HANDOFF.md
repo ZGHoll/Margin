@@ -36,6 +36,9 @@ Replace this file when it's out of date.
   site/style.css on main, site/c.css on restyle-1.9). tests/site/test_art.js fails if a dungeon or route zone has no picture.
 
 ## Waiting on Zach
+- **1.9.1 released 12/20/2026** (CurseForge file 10481407, Wago OK; addon-live = f3228c3): the audit fixes, party runs,
+  the competition line. Sell still rounds to whole silver: copper prices (MarginSellQueue `silver()`, under 10g) wait
+  for one in-game post that confirms an addon's copper price goes up. Party runs still untested in a real group.
 - **Audit follow-ups 12/20 ("fix everything")**: Sell posts to the copper under 10g; sold commodity stacks count in
   full; gold boards use the clear's value (`cv`, loot to 5 min after the last boss); Runs "best" is the fastest
   clear; party uploads agree by leaderboard name; Crafting and Prices.lua use the cheapest-20% market price (was 25th
