@@ -42,8 +42,8 @@ Replace this file when it's out of date.
 - In-game checks left for 1.9: item card price line and graph, addon drawer entry, "Only <name>" on a second character,
   size slider on Settings, clicking off the minimap menu closes it, the new button corners. Passed (Zach, 12/19): dungeon
   and zone art, Features switches. The Share code isn't a test any more: he'll see it in use once released.
-- Before 1.9 can go out (Claude): browser tests on restyle-1.9 (never run there), version number, release notes, What's
-  new entry, and the home and dungeon leaderboard gallery cards redone (they show an old Lower Blackrock Spire number).
+- Before 1.9 can go out (Claude): version number, release notes, What's new entry, and the home and dungeon leaderboard gallery cards redone (they show an old
+  Lower Blackrock Spire number). All suites passed on restyle-1.9 on 12/19, browser tests included.
 - A character on each ruleset at the auction house, to confirm which house set is which ruleset (DECISIONS.md).
 - 1.9 buttons now turn the same corner as the windows (he asked 12/19, saw a mockup); he hasn't seen it in the game.
 - "What you do" was set to Gather only on his PC, so crafting and cooldowns are still off there (the auction house is
@@ -52,6 +52,12 @@ Replace this file when it's out of date.
 ## 2.0: the new look, and better routes (Zach, 12/19/2026)
 1.9 ships with its lighter restyle; the large overhaul is for 2.0 ("maybe", so check before starting). Nothing built.
 Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be lost.
+- The goal (Zach, 12/19): getting around the addon should feel like getting around the website, but not copy all of it;
+  the site must keep its own reason to visit. Same section names and order where both have them (Plan, Crafting,
+  Gathering, Prices, Dungeons, Raid night) and item pages laid out alike. Claude's suggested split, not decided: the addon
+  gets what helps while playing (today's best, buying and selling, routes, gold per hour); full rankings, comparing
+  markets and planning ahead stay on the site. The sidebar mockup lists ten separate windows and needs redrawing to match.
+  Addons can't open links or copy to the clipboard, so those spots work differently.
 - Home window: a sidebar that holds every window, with soft panels (no outlines) for today's numbers. He was torn
   between the two and liked them combined.
 - Clicking a card opens its page inside the same window, with "< Home" to go back. He liked the mockup:
