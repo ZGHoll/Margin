@@ -37,7 +37,7 @@ with sync_playwright() as p:
         if w > 500: ok(f"{label}: a player who didn't opt in", "A Margin player" in txt)   # (phones hide the third column)
         ok(f"{label}: dungeons without clears say so", "No full clears yet this week" in txt)
         ok(f"{label}: reset countdown", "Resets Tuesday" in txt and "5 days left" in txt, txt[:200])
-        pg.locator("#boardsBody tr.route-row").first.click()
+        pg.locator("#boardsBody tr.route-row", has_text="Blackrock Spire: Lower").click()   # rows follow live dungeon values
         pg.wait_for_selector("#boardsBody .lb-tabs", timeout=5000)
         ok(f"{label}: a dungeon's board", pg.locator("#boardsBody select.lb-pick").input_value() == "Blackrock Spire: Lower")
         ok(f"{label}: over an hour reads h:mm:ss", "1:56:00" in pg.locator("#boardsBody").inner_text() and "116:00" not in pg.locator("#boardsBody").inner_text())
