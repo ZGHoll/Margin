@@ -1,4 +1,4 @@
-# CurseForge page: Margin Tools (for 1.9.0, 12/19/2026)
+# CurseForge page: Margin Tools (for 1.9.0, 12/20/2026)
 
 **Summary line** (the short one under the name, max 128 characters):
 
@@ -18,7 +18,7 @@ Everything in one place: your auction house, gold per hour, farm routes for your
 - **Today's best** at the top: the most profitable **craft, market flip, dungeon and farm route** at your auction house today. **Start** sets off the route.
 - **Search any item** (`/margin find`) for its price: the cheapest market, how many are listed and sold a day, and a 10-day line for the busiest items. Windows, settings and routes too, and typos are fine.
 - **Moving today:** materials and consumables whose price moved more than usual since yesterday.
-- **Best dungeons and farm routes** for gold, as lists in the same window.
+- **Best dungeons and farm routes** for gold, as lists in the same window, with each dungeon's loading screen and each zone's map.
 - **Two themes:** Margin navy and gold, or **Graphite** black and gray (`/margin theme`).
 
 ## Disenchanting
@@ -79,7 +79,7 @@ One window, three tabs:
 - Routes learn from players' runs and steer round paths that turn out slow.
 
 ## Help map the new zones
-**Mount Hyjal** has its first herb route, mapped by players. The **Riverglades and Shen'dralas** still need theirs. Margin Tools notes where you gather (`/margin nodes off` stops it). Type `/margin upload` and paste the code at **[margintools.app/upload.html](https://margintools.app/upload.html)**, or in Chrome or Edge pick your saved file there once and the site syncs it on every visit. Uploads also keep Margin's vendor prices, recipe skill levels, dungeon numbers, disenchant odds and sales counts accurate for Forever (the auction sales you collect go in as item, quantity and price only, no names; **Share with Margin** in Settings turns that off).
+**Mount Hyjal** has its first herb route, mapped by players. The **Riverglades and Shen'dralas** still need theirs. Margin Tools notes where you gather (`/margin nodes off` stops it). Type `/margin upload` and paste the code at **[margintools.app/upload.html](https://margintools.app/upload.html)**, or in Chrome, Edge or Opera on your computer, pick your saved file there once and the site syncs it on every visit. Uploads also keep Margin's vendor prices, recipe skill levels, dungeon numbers, disenchant odds and sales counts accurate for Forever (the auction sales you collect go in as item, quantity and price only, no names; **Share with Margin** in Settings turns that off).
 
 ## Lightweight and private
 - No libraries. It does nothing until you loot, gather or hover, and windows update only when something changes. `/margin perf` shows how little it uses.
@@ -105,6 +105,7 @@ One window, three tabs:
 | `/margin upload` | An upload code for margintools.app/upload |
 | `/margin theme` | Margin or Graphite |
 | `/margin dock` | Put every window back in its usual spot |
+| `/margin reset windows` | Bring back a window that ended up off screen |
 | `/margin help` | All commands |
 
 ## Prices
