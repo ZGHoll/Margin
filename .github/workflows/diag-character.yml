@@ -1,0 +1,25 @@
+name: Character lookup check
+
+# A one-off look (12/20/2026) for the dungeon leaderboards: which fields does Blizzard's API give for a WoW: Forever
+# character? Reads only, saves nothing. This log is public: the script never prints the name, guild or gear.
+on:
+  workflow_dispatch:
+    inputs:
+      character:
+        description: "First and last name"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Look it up
+        env:
+          BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
+          BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
+        run: python3 tools/diag_character.py

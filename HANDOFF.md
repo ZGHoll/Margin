@@ -72,6 +72,8 @@ Replace this file when it's out of date.
 ## 2.0: the new look, and better routes (Zach, 12/19/2026)
 1.9 ships with its lighter restyle; the large overhaul is for 2.0 ("maybe", so check before starting). Nothing built.
 Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be lost.
+- Take the circle (`s.ring`, MarginRoute.lua) off the route arrow (Zach, 12/20). The arrow is placed by it, so anchor
+  it to the window instead.
 - The goal (Zach, 12/19): getting around the addon should feel like getting around the website, but not copy all of it;
   the site must keep its own reason to visit. Same section names and order where both have them (Plan, Crafting,
   Gathering, Prices, Dungeons, Raid night) and item pages laid out alike. Claude's suggested split, not decided: the addon
