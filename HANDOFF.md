@@ -1,4 +1,4 @@
-# Handoff: where Margin stands (12/19/2026, night, Claude Code on Zach's PC)
+# Handoff: where Margin stands (12/20/2026, midday, Claude Code on Zach's PC)
 
 For the next Claude session (Claude Code or chat). Read CLAUDE.md and DECISIONS.md first; this is only what's in flight.
 Replace this file when it's out of date.
@@ -61,26 +61,18 @@ Replace this file when it's out of date.
   specs and guild, so one upload's party could be filled in by name and the winner's ruleset checked. No dungeon runs
   or times (encounters/dungeons is empty). Reported only from level 10 and after logging out. Party runs
   show everyone's full name (Zach, 12/20: "they are actively and willingly participating in a competition").
-  **Party tracking, being built 12/20 (say "keep going"):**
-  - Addon: one player's run carries the party: `pt = { "Name;CLASS;flags", ... }` (five names; flags: a = has Margin
-    Tools, h = left "Show me" off, n = seen near at the bosses), `pin` (party clock start, server time: the earliest
-    zone-in the addons told each other), `pend` (last boss, server time). Only saved when the uploader has "Show me on
-    the leaderboards" on, so no one else's uploads start carrying names. Someone with the addon and "Show me" off is
-    listed by class only. Addons share zone-in and "Show me" by party addon message; a refused message changes nothing.
-  - The same copy of a dungeon (zoneUID) keeps its first zone-in, however long the party waits outside.
-  - update_data.py: join uploads of one run (same dungeon, same five, times close), slowest claimed time counts; look each
-    name up at Blizzard (profile-forever-us): not found = class only; class, guild, faction and ruleset come from there.
-  - Site: Players / Parties / Guilds switch, as in the mockup, only once there is party data or a competition is on.
-    Fastest clear only for parties and guilds (an uploader only knows their own gold).
-  - Also: the rules say entering shows your party's names; upload.html's privacy lines; the addon's one-line notice.
-  - Prize proof (proposed, not confirmed): two members' uploads agreeing, plus a video.
-  The party clock (my proposal, waits on his OK): one for the party, from the first member zoning in to the last boss,
-  never paused, on server time. Today each player has their own, paused while outside, and a run ends after 10 minutes
-  outside: a party could clear trash, wait outside and start a "new" run in the same copy. The party clock must count
-  from the first time anyone entered that copy (its number is in creature GUIDs, the zoneUID; MarginRun already reads them).
-  To build after his OK: the addon gives a party the same run code (from its members, or an addon message; check in the
-  game what Forever allows inside a dungeon), saves the guild, and only names people who turned names on; update_data.py
-  joins the uploads; boards and notices. Already saved per run: own class, group size, start, clear time, wing.
+  **Party tracking: built 12/20, on main (site live; the addon part waits for a release, next is 1.9.1).**
+  - Addon: MarginParty.lua. A full clear by the same five saves `pt` (names, class, flags), `pin` (the party's clock) and
+    `pend` (last boss), only with "Show me on the leaderboards" on. `/margin party` shows what it knows, in game.
+    The home window has the competition's one line (`MarginPrices.competition`, from site/competition.json when it's on).
+  - update_data.py `build_parties`: joins uploads of one run, slowest time counts, all five looked up at Blizzard before
+    it shows; `hide_characters` in the config (sha256 of the lowercase name) takes someone's name off. Names live only in the
+    Actions cache, never in the repo.
+  - Site: Parties / Guilds / Players on Leaderboards, hidden until there's party data or a competition is on.
+  - **Not tested in a real party**: whether Forever lets addons message inside a dungeon, how party members' names read
+    (first and last), and the copy number. Needs Zach and a group: `/margin party`, a full clear, an upload.
+  - Waits on Zach: gold amount, per player or split, start date, and the proof rule (proposed: two members' uploads
+    agreeing, plus a video). Then set site/competition.json, and COMP_STEPS in app.js if the proof rule changes.
 - Opera is listed for automatic sync (12/19). Not tried in a real Opera: does it remember the file between visits?
   The addon's Sync hint says Opera too, from the next addon release.
 - A character on each ruleset at the auction house, to confirm which house set is which ruleset (DECISIONS.md).
@@ -125,26 +117,15 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
   home search speed per keystroke over 5,777 items (code looks fine, not timed).
 
 ## Videos
-- Raids got easier: posted Sun 12/20 (as finished, header logo still 5 px low; Zach OK'd posting on time).
+- Raids got easier: not posted yet; goes up once the Suln look is approved (Zach, 12/20).
   Weekly carousel: Mon 12/21. 06 Sell and gold on the way: Tue 12/22. 08 Undercut: Wed 12/23.
   After that: Shaper's Terrace, then Hardcore. All but the carousel are finished, with covers and stories (in Drive).
-- **Logo fix (Zach, 12/20): the target icon sits 5 px lower than the MARGIN wordmark** in the small header (icon rows
-  310-354, wordmark 310-345 on a 1080x1920 frame; it should be centred on the wordmark). Done 12/20 in chat:
-  - Covers 00 Raids, 06 Sell, 08 Undercut, 00 Shaper's Terrace, 00 Hardcore: fixed copies in Drive "Cover thumbnails"
-    named "<old name> - logo fixed.png". Trash the old five there (chat couldn't: Drive only lets the connector that
-    uploaded a file remove it).
-  - Raids story: "Sun 12-20 - Story - new video (raids got easier) - logo fixed.mp4" in Stories; trash the old one.
-  - **Still to do on the PC:** the finished videos 06, 08, Shaper's Terrace and Hardcore (and their stories) almost
-    certainly carry the same header (the Raids story's frames come from its video). They're over the Drive
-    connector's 10 MB limit, so chat couldn't reach them. Fix at the source: raise the icon 5 px (or centre it on the
-    wordmark) in whatever template drew the header, re-render, check a still, replace in Drive and Finished, trash the
-    old copies. If the source is gone, the chat's pixel fix works: on each frame where the icon is at x 365-400, inpaint
-    the gold icon pixels and paste them 5 px higher (cv2.inpaint TELEA, soft 5 px mask); don't touch frames where a
-    title letter sits in that spot (the Raids story's crossfade, frames 127-128). Before Tue 12/22 for 06.
-  - The arrow end card is fine (logo alone, nothing to line up with).
-- **Suln vs Margin identity (Zach, 12/20): he wants Margin promoted but to keep his own identity.** Chat's suggestion,
-  not decided: Suln is the host, Margin is the tool. News/opinion covers lead with his Suln logo ("SULN · WoW: Forever
-  news") with Margin in the footer and end card; feature demos stay Margin-first with "by Suln" on the end card; a
-  steady spoken sign-on ("Suln here, WoW: Forever news") and his own take in each video. Needs a mockup first (Raids and
-  Hardcore covers, Suln on top, next to the current ones); his Suln logo is in the top-level Drive folder "Suln logo".
-  If he picks it, do the logo fix and the rebrand of the news videos in one pass.
+- **Logo fix, 12/20**: the target icon sat 5 px low beside the MARGIN wordmark. Checked every video: only covers and the
+  second card of the stories have that header; no finished video does. Covers and stories 06 and 08 are fixed from the
+  source. The news ones are replaced by the Suln look below. The Raids video was NOT posted yet (Zach, 12/20).
+- **News branding: Suln on top, Margin as the tool** (Zach, 12/20: "we need the consistent branding with Suln vs Margin
+  for news anyway"). Covers, videos and stories open with his Suln logo and "WoW: Forever News"; Margin Tools is in the footer and on
+  the arrow end card, with "made by Suln." under it. Hardcore counts as news (red). Feature demos stay Margin-first.
+  Mockup sent 12/20; the rendered set is in Drive "Margin videos/News with Suln (to approve)". On his OK: move them over the
+  old ones in Finished videos, Cover thumbnails and Stories, and trash the old copies.
+  Sources: Documents\Margin Tools\Videos\Source (brand.py holds the header).
