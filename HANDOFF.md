@@ -56,4 +56,5 @@ Replace this file when it's out of date.
   home search speed per keystroke over 5,777 items (code looks fine, not timed).
 
 ## Videos
-- 06 Sell: Sun 12/20 9:30 AM. Weekly carousel: Mon 12/21. 08: Wed 12/23 (needs a cover).
+- Raids got easier: Sun 12/20 9:30 AM. Weekly carousel: Mon 12/21. 06 Sell: Tue 12/22. 08 Undercut: Wed 12/23.
+  After that: Shaper's Terrace, then Hardcore. All but the carousel are finished, with covers and stories (in Drive).

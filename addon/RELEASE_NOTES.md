@@ -1,3 +1,13 @@
+## Margin Tools 1.8.5
+
+New
+- Shopping list: cleared it by mistake? Clear turns into Undo for 10 seconds, everywhere your list shows.
+- Sync: a new button on the home screen saves your Margin data right away by reloading your UI. In Chrome or Edge, margintools.app then picks it up by itself, once you've chosen your file on its Upload page. Logging out saves it too, and Sync never runs in combat.
+
+Fixed
+- Sell: a post the auction house is slow to confirm still counts in Posted.
+- Sell: the deposit is looked up once per stack instead of over and over while the window is open.
+
 ## Margin Tools 1.8.4
 
 New
