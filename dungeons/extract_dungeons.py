@@ -55,9 +55,14 @@ DUNGEONS = [
 ]
 
 
+THROWN = 25   # item_template InventoryType: thrown weapons
+
+
 def loot_ev(tables, table, entry, depth=0):
     """Expected count of each item from one roll of a loot entry (CMaNGOS rules: ungrouped rows roll on their own;
-    each group gives one item, explicit chances first, the rest split evenly; negative mincount = reference)."""
+    each group gives one item, explicit chances first, the rest split evenly; negative mincount = reference).
+    tables["single"]: items that drop one at a time in Forever whatever stack the database gives (thrown weapons: a
+    stack of 75-200 worth copper each then, one weapon with a real vendor price now)."""
     out = defaultdict(float)
     if depth > 6:
         return out
@@ -73,6 +78,8 @@ def loot_ev(tables, table, entry, depth=0):
             sub = loot_ev(tables, "reference", -r["min"], depth + 1)
             for k, v in sub.items():
                 out[k] += v * p * max(1, r["max"])
+        elif r["item"] in tables.get("single", ()):
+            out[r["item"]] += p
         else:
             out[r["item"]] += p * (r["min"] + max(r["min"], r["max"])) / 2
 
@@ -124,7 +131,9 @@ def main(path):
     items = {}
     for r in table_rows(sql, "item_template"):
         items[int(r[0])] = {"name": r[icols["name"]], "q": int(r[icols["Quality"]]), "bind": int(r[icols["bonding"]]),
-                            "sell": int(r[icols["SellPrice"]]), "class": int(r[icols["class"]])}
+                            "sell": int(r[icols["SellPrice"]]), "class": int(r[icols["class"]]),
+                            "slot": int(r[icols["InventoryType"]])}
+    tables["single"] = {k for k, it in items.items() if it["slot"] == THROWN}
     gtemplates = {int(r[0]): (int(r[1]), r[3], int(r[9])) for r in table_rows(sql, "gameobject_template")}  # type, name, data1
     maps = {d[1] for d in DUNGEONS}
     for r in table_rows(sql, "creature_template"):
