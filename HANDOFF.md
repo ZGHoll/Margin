@@ -92,7 +92,8 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
   Addons can't open links or copy to the clipboard, so those spots work differently.
 - Home window: a sidebar that holds every window, with soft panels (no outlines) for today's numbers. He was torn
   between the two and liked them combined.
-- Clicking a card opens its page inside the same window, with "< Home" to go back. He liked the mockup:
+- Clicking a card opens its page inside the same window, with "< Home" to go back. He liked the mockup. All of it waits
+  for 2.0 (Zach, 12/20: no simple version in 1.9.x):
   Flip = the item with its price graph, cheapest market, listed and sold a day, Add to shopping list. Craft = materials,
   cost, what it sells for after the cut, profit, Add materials. Dungeon = best dungeons, what drops, your runs, the board.
   Route = share of each herb with Black Lotus picked out, Start route, Show on map.
