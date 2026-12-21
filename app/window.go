@@ -148,7 +148,7 @@ func openWindow(a *app) {
 		runtime.LockOSThread()
 		data := filepath.Join(stateDir(), "WebView2") // the window's own browser files, not in the app's folder
 		w := webview2.NewWithOptions(webview2.WebViewOptions{AutoFocus: true, DataPath: data,
-			WindowOptions: webview2.WindowOptions{Title: "Margin Tools", Width: 400, Height: 640, Center: true}})
+			WindowOptions: webview2.WindowOptions{Title: "Margin Tools", Width: 430, Height: 690, Center: true}})
 		if w == nil {
 			a.problem("This PC is missing Microsoft Edge WebView2, which the window needs.")
 			return
