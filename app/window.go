@@ -68,7 +68,7 @@ func (a *app) view() view {
 	}
 	// today's lines, newest first
 	y, mo, d := time.Now().Date()
-	for i := len(a.s.Log) - 1; i >= 0 && len(v.Log) < 8; i-- {
+	for i := len(a.s.Log) - 1; i >= 0 && len(v.Log) < 30; i-- {
 		t := time.UnixMilli(a.s.Log[i].At)
 		if ty, tm, td := t.Date(); ty == y && tm == mo && td == d {
 			v.Log = append(v.Log, event{At: a.s.Log[i].At, Text: t.Format("3:04 PM") + "\t" + a.s.Log[i].Text})
