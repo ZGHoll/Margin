@@ -1,3 +1,8 @@
+## Margin Tools 1.9.3
+
+Fixed
+- With "Share with Margin" off, upload codes leave your class out of your dungeon runs, as your file upload already does.
+
 ## Margin Tools 1.9.2
 
 Fixed

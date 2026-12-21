@@ -1707,7 +1707,8 @@ function HOME.runLines(d)
     if type(r) == "table" and type(r.i) == "string" and r.i ~= "" and tonumber(r.secs) then
       local f = { esc(r.i), esc(r.w) }
       for _, k in ipairs(RUN_NUMS) do f[#f + 1] = num(r[k]) end
-      f[#f + 1] = (type(r.cls) == "string" and r.cls:match("^%u+$")) or ""
+      -- the class stays home with "Share with Margin" off (as auto sync strips it from runs saved before)
+      f[#f + 1] = (d.recordClass ~= false and type(r.cls) == "string" and r.cls:match("^%u+$")) or ""
       f[#f + 1] = esc(r.house)
       local b = {}
       for _, n in ipairs(type(r.b) == "table" and r.b or {}) do if #b < 20 then b[#b + 1] = esc(n) end end

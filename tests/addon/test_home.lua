@@ -67,6 +67,11 @@ check("a run's fields, rounded, text escaped", rc and rc:find("^Ragefire Chasm,,
 check("a wing, and missing numbers left empty", rc and rc:find("/Dire Maul,Dire Maul: East,,,1500,,,,,,,,,,,avg,,,$") ~= nil, rc)
 check("leaderboard name, escaped", W.box.text:find(";b=Su%2Cln%2Fx", 1, true) ~= nil, W.box.text)
 check("the code says it has runs", tostring(W.text.text):find("2 dungeon runs", 1, true) ~= nil, W.text.text)
+d.recordClass = false
+MarginHome.uploadCode()
+rc = W.box.text:match(";r=([^;]*)")
+check("Share with Margin off: no class in the runs", rc and not rc:find("PRIEST,", 1, true) and rc:find(",40000,,,,1:113,", 1, true) ~= nil, rc)
+d.recordClass = nil
 d.board = nil
 MarginHome.uploadCode()
 check("no name without Show me on", not W.box.text:find(";b=", 1, true), W.box.text)
