@@ -184,7 +184,7 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
 ## Videos
 - **BREAKING: Mages are getting buffed, finished 12/21** (faceless, charcoal, gold label as red is only for Hardcore; Source/n/mg.py). Video in
   Finished videos, story in Stories, cover in Cover thumbnails, text in the scripts doc. Posted 12/21 about 2 PM on TikTok, YouTube and Instagram from
-  Chrome (Claude in Chrome is set up now, signed in to all three; Zach wants longer, humanized descriptions). Its story is not posted. Recordings always land in Videos/Raw, newest file.
+  Chrome (Claude in Chrome is set up now, signed in to all three; Zach wants longer, humanized descriptions). TikTok was deleted and reposted 2:06 PM with its cover (set covers BEFORE posting). Story: on Instagram (Meta Business Suite works in Chrome too); TikTok stories are phone-only, waiting on Zach. Recordings always land in Videos/Raw, newest file.
 - **Mage buffs, news idea from the 12/21 1:13 PM blue-post check** (not recorded; rated Strong; no economy angle). Kaivax,
   12/21 10:54 AM Pacific, live with the 12/22 reset (https://us.forums.blizzard.com/en/wow/t/mage-tuning-incoming-december-22/2457893):
   Arcane Wrath +19%, Arcane Blast +14%, Fireball impact +13%, Arcane Missiles +13%, Scorch +12%, Pyroblast impact +11%,
