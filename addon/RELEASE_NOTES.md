@@ -1,3 +1,8 @@
+## Margin Tools 1.9.5
+
+Fixed
+- In the dungeon run window, a long item name now ends in "..." before its price instead of running underneath it.
+
 ## Margin Tools 1.9.4
 
 Fixed
