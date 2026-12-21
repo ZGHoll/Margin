@@ -369,7 +369,6 @@ local function makeSwitch(parent)
 end
 
 local function makeChip(parent, text)
-  -- 1.7.21: a hairline pill (MarginUI.pill); the picked one solid gold
   local b = CreateFrame("Button", nil, parent)
   b.fill, b.edge = MarginUI.pill(b, false)
   b.text = fs(b, 10)
@@ -380,9 +379,8 @@ local function makeChip(parent, text)
   MarginUI.fit(b, b.text, 18, 34)
   if MarginUI then MarginUI.pad(b, 2) MarginUI.press(b, b.text) end
   function b:Show_(on)
-    -- 1.9: like a tab, the picked one a lighter navy with a full light gold edge and white text
-    if self.fill and self.fill.SetVertexColor then self.fill:SetVertexColor(MarginUI.rgb(on and "btnOn" or "btnFill", 1)) end
-    if self.edge then self.edge:SetVertexColor(MarginUI.rgb("goldHi", on and 1 or 0.35)) end
+    -- picked: brighter, with a lit gold top edge and white text
+    MarginUI.paint(self.fill, self.edge, on and "on" or "normal")
     if on then self.text:SetTextColor(1, 1, 1) else self.text:SetTextColor(GREY[1], GREY[2], GREY[3]) end
   end
   return b

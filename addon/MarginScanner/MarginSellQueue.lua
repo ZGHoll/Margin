@@ -516,15 +516,9 @@ local function build(o)
   function b:look(ready)
     if self.lookReady == ready then return end
     self.lookReady = ready
-    local function tint(t, key, a) if t then if t.SetVertexColor then t:SetVertexColor(MarginUI.rgb(key, a)) end end end
-    -- 1.9: ready, the logo's light gold with dark text; waiting, an ordinary button (navy, light gold edge)
-    if ready then
-      tint(self.fill, "goldFill", 1) tint(self.edge, "goldHi", 1)
-      self.text:SetTextColor(MarginUI.rgb("onGold", 1))
-    else
-      tint(self.fill, "btnFill", 1) tint(self.edge, "goldHi", 0.5)
-      self.text:SetTextColor(MarginUI.rgb("goldHi", 1))
-    end
+    -- ready: the gold button with dark text; waiting: an ordinary one
+    MarginUI.paint(self.fill, self.edge, ready and "main" or "normal")
+    self.text:SetTextColor(MarginUI.rgb(ready and "onGold" or "btnText", 1))
   end
   if o.click then b:SetScript("OnClick", function() o.click() end) end
   f.button = b

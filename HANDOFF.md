@@ -199,10 +199,9 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
   -1 is the keyring, which the bank counts used to include: fixed in MarginUI.bankBags), and EllesmereUI's bank is EUI_BankFrame.
   Zach: "Bar looks good" (12/21). The test addon MarginBankTest is deleted. Goes out with the next release he OKs.
 - **Auctions tab** (12/21): Cancel and Keep in a fixed row at the top, no overlap; copied into Zach's game, waiting on his look.
-- **Buttons** (12/21): Zach wants a new look for them ("the way they look"). 2.0's mockups reuse the 1.9 buttons. Mockup sent:
-  today and A Soft, B Raised, C Text, D Thin grey edge. He likes A and B; Claude suggested A, sent A, B and a mix (A with a lit top edge). He then asked for
-  creative, cohesive looks: sent four whole-window ones, 1 Lit (A + B everywhere), 2 Arrow, 3 Cut, 4 Ledger; Claude suggests 1.
-  All in Drive "Margin 2.0 mockups/Buttons and looks". Waiting on his pick; the look is in MarginUI.pill, tab, solidButton.
+- **The Lit look** (12/21): Zach picked it from the mockups (Drive "Margin 2.0 mockups/Buttons and looks"); built in the addon,
+  copied into his game (new texture files: full restart). Waiting on his look in game, then "release it" (with the bank bar
+  and the Auctions tab). Not yet on the site or in the companion app: ask him.
 - **Weekly carousel, Mon 12/21**: cards built (not posted), in Drive "Margin videos/Carousel - week of 12-21"; script and captions in the "Margin video scripts" doc.
 - **Logo fix, 12/20**: the target icon sat 5 px low beside the MARGIN wordmark. Checked every video: only covers and the
   second card of the stories have that header; no finished video does. Covers and stories 06 and 08 are fixed from the

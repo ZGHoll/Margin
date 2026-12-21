@@ -88,6 +88,47 @@ do
   MarginUI.pill(b, false)
   MarginUI.roundTexture = real
   check("buttons use the window corner", got[1] == MarginUI.BTN and MarginUI.BTN == "button", tostring(got[1]))
+  -- the Lit look (Zach, 12/21/2026): one paint function, light text, gold only on hover, picked and main
+  local fill, edge = MarginUI.pill(b, false)
+  check("an ordinary button is lit", rawget(fill, "art") == "Lit" and fill.color[1] == MarginUI.C.btnLit[1] and edge.color[4] < 0.2, rawget(fill, "art"))
+  local lab = b:CreateFontString()
+  local tc
+  lab.SetTextColor = function(_, r, g, bl) tc = r .. "," .. g .. "," .. bl end
+  local key = function(k) local c = MarginUI.C[k] return c[1] .. "," .. c[2] .. "," .. c[3] end
+  local h = CreateFrame("Button", nil, UIParent)
+  local hooks = {}
+  h.HookScript = function(_, n, f) hooks[n] = f end
+  MarginUI.solidButton(h, lab)
+  check("its words are light", tc == key("btnText"), tc)
+  hooks.OnEnter(h)
+  check("gold words under the mouse", tc == key("goldHi"), tc)
+  hooks.OnHide(h)
+  check("hidden while hovered: light again when it's back", tc == key("btnText"), tc)
+  fill, edge = MarginUI.pill(b, true)
+  check("the main button has the logo's gold", rawget(fill, "art") == "LitGold", rawget(fill, "art"))
+  fill, edge = MarginUI.tab(b, false)
+  check("a tab you're not on is just its word", fill.color[4] == 0 and edge.color[4] == 0)
+  fill, edge = MarginUI.tab(b, true)
+  check("the tab you're on: gold top edge", edge.color[1] == MarginUI.C.goldHi[1] and edge.color[4] > 0.5)
+  -- nobody paints a button on their own
+  local own = {}
+  for name, src in pairs(files) do
+    if name ~= "MarginUI" and src:find('SetVertexColor%(MarginUI%.rgb%(on and "btnOn"') then own[#own + 1] = name end
+  end
+  check("every button is painted by MarginUI.paint", #own == 0, table.concat(own, " "))
+  for _, n in ipairs({ "Lit", "LitGold", "LitSoft", "LitEdge", "WindowLit", "WindowEdge" }) do
+    local t = io.open(dir .. "Media/" .. n .. ".tga", "rb")
+    check("texture " .. n .. " is there", t ~= nil)
+    if t then t:close() end
+  end
+  -- windows are lit once, tiles inside them aren't
+  local w = CreateFrame("Frame", nil, UIParent)
+  w.GetParent = function() return UIParent end
+  MarginUI.round(w, 6)
+  local tile = CreateFrame("Frame", nil, w)
+  tile.GetParent = function() return w end
+  MarginUI.round(tile, 6)
+  check("a window is lit, a tile in it isn't", rawget(w, "litGlow") and not rawget(tile, "litGlow"))
   check("the button corner is the windows' art", files.MarginUI:find('button = { MEDIA .. "Round6", MEDIA .. "RoundEdge6"', 1, true) ~= nil)
 end
 done()

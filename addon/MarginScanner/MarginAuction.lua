@@ -177,7 +177,7 @@ local function buildStrip()
   bg:SetPoint("TOPLEFT", 1, -1)
   bg:SetPoint("BOTTOMRIGHT", -1, 1)
   bg:SetColorTexture(MarginUI.rgb("navy", 0.97))
-  if MarginUI and MarginUI.roundTexture(edge, 6, MarginUI.rgb("line", 1)) then MarginUI.roundTexture(bg, 6, MarginUI.rgb("navy", 0.97)) end
+  if MarginUI and MarginUI.roundTexture(edge, 6, MarginUI.rgb("line", 1)) then MarginUI.roundTexture(bg, 6, MarginUI.rgb("navy", 0.97)) MarginUI.lit(s, "BORDER", 1) end
   local icon = s:CreateTexture(nil, "ARTWORK")
   s.icon = icon
   icon:SetTexture(MEDIA .. "Icon")
@@ -244,7 +244,7 @@ local function buildStrip()
   pbg:SetPoint("TOPLEFT", 1, -1)
   pbg:SetPoint("BOTTOMRIGHT", -1, 1)
   pbg:SetColorTexture(MarginUI.rgb("navy", 0.97))
-  if MarginUI and MarginUI.roundTexture(pedge, 6, MarginUI.rgb("line", 1)) then MarginUI.roundTexture(pbg, 6, MarginUI.rgb("navy", 0.97)) end
+  if MarginUI and MarginUI.roundTexture(pedge, 6, MarginUI.rgb("line", 1)) then MarginUI.roundTexture(pbg, 6, MarginUI.rgb("navy", 0.97)) MarginUI.lit(pw, "BORDER", 1) end
   pw.label = pw:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   pw.label:SetText("PASTE A SHOPPING LIST")
   pw.band = MarginUI.titleBand(pw, pw.label, PAD)
@@ -375,7 +375,6 @@ local function shopRow(sct, i)
   r.go = goldButton(r.f, "Search", function() if r.id and MarginShop then MarginShop.click("search", r.id) end end, true)
   r.go:SetHeight(18)
   r.go.text:SetFontObject(GameFontNormalSmall)
-  r.go.text:SetTextColor(MarginUI.rgb("goldHi"))   -- 1.9: Search is an ordinary button (navy), so light text
   r.go.text:SetShadowOffset(0, 0)
   r.go:SetLabel("Search ")
   r.go:SetLabel("Search")

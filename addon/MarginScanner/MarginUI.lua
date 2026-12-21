@@ -113,7 +113,8 @@ UI.THEMES = {
     line = { 0.165, 0.196, 0.314 }, grey = { 0.608, 0.635, 0.722 }, onGold = { 0.102, 0.078, 0.02 },
     band = { 0.09, 0.13, 0.22 },   -- behind section headers (before 1.9)
     label = { 0.549, 0.588, 0.678 },  -- section labels (1.9): the same cool grey as notes, one grey family
-    btnFill = { 0.094, 0.129, 0.227 }, btnHot = { 0.125, 0.169, 0.278 }, btnOn = { 0.149, 0.2, 0.31 },   -- buttons (1.9)
+    btnFill = { 0.094, 0.129, 0.227 }, btnHot = { 0.125, 0.169, 0.278 }, btnOn = { 0.149, 0.2, 0.31 },   -- picked rows, sidebar
+    btnLit = { 0.161, 0.22, 0.388 }, btnLitHot = { 0.208, 0.278, 0.478 }, btnText = { 0.922, 0.91, 0.875 }, lit = { 0.234, 0.325, 0.604 },   -- the Lit look: a button's lit top, and the light on windows
     gradTop = { 0.95, 0.83, 0.52 }, gradBottom = { 0.78, 0.60, 0.28 }, btn = { 0.10, 0.14, 0.22 }, btn2 = { 0.08, 0.11, 0.18 }, bar = { 0.11, 0.15, 0.25 }, switchOn = { 0.84, 0.70, 0.42 },
     S = { gold = "|cffd6b26a", goldHi = "|cfff3dc9a", grey = "|cff9ba2b8", warm = "|cffaaa48f", text = "|cffebe8df", soft = "|cffc7c7cf" },
   },
@@ -127,6 +128,7 @@ UI.THEMES = {
     band = { 0.155, 0.155, 0.155 },
     label = { 0.604, 0.604, 0.604 },
     btnFill = { 0.149, 0.149, 0.149 }, btnHot = { 0.2, 0.2, 0.2 }, btnOn = { 0.251, 0.251, 0.251 },
+    btnLit = { 0.231, 0.231, 0.231 }, btnLitHot = { 0.302, 0.302, 0.302 }, btnText = { 0.91, 0.91, 0.91 }, lit = { 0.36, 0.36, 0.36 },
     gradTop = { 0.96, 0.96, 0.96 }, gradBottom = { 0.76, 0.76, 0.76 }, btn = { 0.15, 0.15, 0.15 }, btn2 = { 0.13, 0.13, 0.13 }, bar = { 0.18, 0.18, 0.18 }, switchOn = { 1, 1, 1 },
     S = { gold = "|cffd4d4d4", goldHi = "|cfff0f0f0", grey = "|cffa2a2a2", warm = "|cffb0b0b0", text = "|cffe8e8e8", soft = "|cffc8c8c8" },
   },
@@ -193,39 +195,54 @@ function UI.buttonFont(fs, size)
   fs:SetFont(MARGIN_TEXT_FONT, (size or 10) + 1, "")
   if fs.SetShadowOffset then fs:SetShadowOffset(0, 0) end
 end
--- A hairline pill behind a button (20 px tall): outline (no fill, a faint gold edge) or solid gold for the main
--- action. Returns the fill and edge textures (tinted later with :SetVertexColor), or nil on a client that can't.
--- 1.9 tuned: a button is a slightly lighter navy with a light gold edge (the logo's gold) and light gold text; a gold
--- tint over navy read olive. Hover lifts the fill and brightens the edge.
-UI.GLOW_EDGE, UI.GLOW_EDGE_HOT = 0.5, 0.9
--- A tab (1.9): like a button; the one you're on has a lighter fill, a full light gold edge and white text.
+-- The "Lit" look (Zach, 12/21/2026): light falls from the top on everything. A button is a lit navy panel with light
+-- text and no outline; gold only under the mouse, on the picked tab or chip (a lit gold top edge) and on the main
+-- button (the logo's gold). The light is baked into Media/Lit*.tga (tools/lit_textures.py), tinted here.
+-- UI.paint(fill, edge, state): the one place that colours a button. States: "normal", "hot" (mouse over), "on" (the
+-- picked tab or chip), "off" (a tab you're not on: just its word), "main", "mainHot".
+local LIT = {   -- state -> fill image, fill colour, edge colour, edge strength
+  normal = { "Lit", "btnLit", "white", 0.13 }, hot = { "Lit", "btnLitHot", "goldHi", 0.55 },
+  on = { "Lit", "btnLitHot", "goldHi", 0.75 }, off = { "Lit", "btnLit", "white", 0, 0 },
+  main = { "LitGold", "goldFill", "white", 0.55 }, mainHot = { "LitGold", "goldFillHot", "white", 0.7 },
+}
+function UI.paint(fill, edge, state)
+  local s = LIT[state] or LIT.normal
+  if not fill then return end
+  local r, g, b = UI.rgb(s[2], 1)
+  if not edge then fill:SetColorTexture(r, g, b, s[5] or 1) return end   -- a client that can't slice: a flat colour
+  local art = s[1]
+  if art == "LitGold" and UI.themeName() ~= "margin" then art = "LitSoft" end   -- Graphite's main button stays grey
+  if rawget(fill, "art") ~= art then fill.art = art UI.litTexture(fill, art, 8, 8, 8, 8) end
+  fill:SetVertexColor(r, g, b, s[5] or 1)
+  if s[3] == "white" then edge:SetVertexColor(1, 1, 1, s[4]) else edge:SetVertexColor(UI.rgb(s[3], s[4])) end
+end
+-- A tab: the one you're on is a lit button with a gold top edge and white text; the others are just their words.
 function UI.tab(b, active)
   local fill, edge = UI.pill(b, false)
-  if active then
-    if edge then fill:SetVertexColor(UI.rgb("btnOn", 1)) edge:SetVertexColor(UI.rgb("goldHi", 1))
-    elseif fill then fill:SetColorTexture(UI.rgb("btnOn", 1)) end
-  end
+  UI.paint(fill, edge, active and "on" or "off")
   return fill, edge
 end
+function UI.tabText(b, fs, active)   -- its word: white when picked, grey otherwise (white under the mouse)
+  if active then fs:SetTextColor(1, 1, 1, 1) return end
+  fs:SetTextColor(UI.rgb("grey", 1))
+  b:HookScript("OnEnter", function() fs:SetTextColor(1, 1, 1, 1) end)
+  local function rest() fs:SetTextColor(UI.rgb("grey", 1)) end
+  b:HookScript("OnLeave", rest)
+  b:HookScript("OnHide", rest)
+end
 UI.BTN = "button"   -- the corner of every button and its hover: matches the windows (Zach, 12/19/2026)
+-- The panel behind a button (20 px tall): its fill and lit edge, or the fill and nil on a client that can't slice.
 function UI.pill(b, solid)
   local fill, edge = b:CreateTexture(nil, "BACKGROUND"), b:CreateTexture(nil, "BORDER")
   fill:SetAllPoints()
   edge:SetAllPoints()
-  -- 1.9: the outline pill is a soft gold glow (a faint gold fill and edge), so every button reads as a button
-  if not (UI.roundTexture(fill, UI.BTN) and UI.roundTexture(edge, UI.BTN, nil, nil, nil, nil, true)) then
-    fill:SetColorTexture(UI.rgb(solid and "goldFill" or "btnFill", 1))
-    edge:Hide()
-    return fill, nil
+  if UI.roundTexture(fill, UI.BTN) and UI.litTexture(edge, "LitEdge", 8, 8, 8, 8) then
+    UI.paint(fill, edge, solid and "main" or "normal")
+    return fill, edge
   end
-  if solid then
-    fill:SetVertexColor(UI.rgb("goldFill", 1))
-    edge:SetVertexColor(UI.rgb("goldHi", 1))
-  else
-    fill:SetVertexColor(UI.rgb("btnFill", 1))
-    edge:SetVertexColor(UI.rgb("goldHi", UI.GLOW_EDGE))
-  end
-  return fill, edge
+  edge:Hide()
+  UI.paint(fill, nil, solid and "main" or "normal")
+  return fill, nil
 end
 -- The GOLD window's two tabs (8 Dec streamline): Gold per hour (Session) and the ledger (This week) are one window
 -- that swaps what it shows. Each half keeps its own frame; switching puts the other half in exactly the same spot,
@@ -243,7 +260,7 @@ function UI.goldTabs(f, which)
     UI.buttonFont(b.label, 9)
     b.label:SetPoint("CENTER", 0, 0)
     b.label:SetText(d[2])
-    if d[1] == which then b.label:SetTextColor(1, 1, 1, 1) else b.label:SetTextColor(UI.rgb("goldHi", 1)) end
+    UI.tabText(b, b.label, d[1] == which)
     UI.fit(b, b.label, 12, 30)
     -- 1.9: the tabs are the title (the word GOLD left too little room for them beside the pause and x)
     -- the same spot in all three halves (their titles sat at different heights, so the tabs jumped on each click)
@@ -287,42 +304,30 @@ function UI.goldShow(from, to, l, t)
   return target
 end
 
--- Buttons (1.9, 12/17/2026): a soft gold glow pill (a faint gold fill and edge) with light gold text, brighter on
--- hover. Calmer than a wall of solid gold pills, but plainly a button. fs: its label.
-function UI.solidButton(b, fs)
-  local fill, edge = UI.pill(b, false)
+-- An ordinary button: the lit panel with light text; gold words and a gold top edge under the mouse. fs: its label.
+local function litButton(b, fs, solid)
+  local fill, edge = UI.pill(b, solid)
   b.pillFill, b.pillEdge = fill, edge
-  local function paint(hot)
-    if fill then
-      local k = hot and "btnHot" or "btnFill"
-      if edge then fill:SetVertexColor(UI.rgb(k, 1)) else fill:SetColorTexture(UI.rgb(k, 1)) end
-    end
-    if edge then edge:SetVertexColor(UI.rgb("goldHi", hot and UI.GLOW_EDGE_HOT or UI.GLOW_EDGE)) end
-    if fs then fs:SetTextColor(UI.rgb("goldHi", 1)) end
-  end
   if fs and fs.SetShadowOffset then fs:SetShadowOffset(0, 0) end
+  local function paint(hot)
+    UI.paint(fill, edge, solid and (hot and "mainHot" or "main") or (hot and "hot" or "normal"))
+    if fs then fs:SetTextColor(UI.rgb(solid and "onGold" or (hot and "goldHi" or "btnText"), 1)) end
+  end
   paint(false)
-  UI.onTheme(function() paint(b.marginHot) end)
+  UI.onTheme(function() paint(b.marginHot == true) end)
   b:HookScript("OnEnter", function() b.marginHot = true paint(true) end)
   b:HookScript("OnLeave", function() b.marginHot = nil paint(false) end)
-  b.linkStyle = true
+  b:HookScript("OnHide", function() if b.marginHot == true then b.marginHot = nil paint(false) end end)
   return fill, edge
+end
+function UI.solidButton(b, fs)
+  b.linkStyle = true
+  return litButton(b, fs, false)
 end
 UI.linkButton = UI.solidButton
--- The one solid pill (1.9): only for an action that spends or posts gold (Buy, Post, Confirm, Craft all now), so the
--- money click is the obvious one in its window. The logo's light gold with dark text, brighter on hover.
-function UI.primaryButton(b, fs)
-  local fill, edge = UI.pill(b, true)
-  b.pillFill, b.pillEdge = fill, edge
-  if fs then fs:SetTextColor(UI.rgb("onGold", 1)) fs:SetShadowOffset(0, 0) end
-  local function paint(hot)
-    if fill and fill.SetVertexColor then fill:SetVertexColor(UI.rgb(hot and "goldFillHot" or "goldFill", 1)) end
-  end
-  UI.onTheme(function() paint(b.marginHot) if fs then fs:SetTextColor(UI.rgb("onGold", 1)) end end)
-  b:HookScript("OnEnter", function() b.marginHot = true paint(true) end)
-  b:HookScript("OnLeave", function() b.marginHot = nil paint(false) end)
-  return fill, edge
-end
+-- The one gold button (1.9): only for an action that spends or posts gold (Buy, Post, Confirm, Craft all now), so the
+-- money click is the obvious one in its window. The logo's own gold with dark text, brighter on hover.
+function UI.primaryButton(b, fs) return litButton(b, fs, true) end
 
 -- A button sized to its label: the heading font is a file the game loads on first use, so a label measured right
 -- after it's set can come back too narrow (the text then spills over the button's edges). Fitted buttons measure
@@ -488,14 +493,14 @@ function UI.ahTabs(f, which, anchor)
   local prev
   for _, d in ipairs(AH_TABS) do
     local b = CreateFrame("Button", nil, f)
-    b:SetHeight(15)
+    b:SetHeight(17)   -- (under 16 the rounded corners, 8 + 8, have no room)
     b.key, b.active = d[1], d[1] == which
     b.fill, b.edge = UI.tab(b, b.active)
     b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     UI.buttonFont(b.label, 9)
     b.label:SetPoint("CENTER", 0, 0)
     b.label:SetText(d[2])
-    if b.active then b.label:SetTextColor(1, 1, 1, 1) else b.label:SetTextColor(UI.rgb("goldHi", 1)) end
+    UI.tabText(b, b.label, b.active)
     UI.fit(b, b.label, 12, 30)
     b:SetScript("OnClick", function() if MarginAuction and MarginAuction.pickTab then MarginAuction.pickTab(d[1]) end end)
     if not b.active then UI.press(b, b.label) end   -- the same press and click as every Margin button
@@ -1060,6 +1065,43 @@ function UI.roundTexture(t, radius, r, g, b, a, edge)
   return true
 end
 
+-- One of the Lit look's images (Media/Lit*, Window*), sliced like the rounded ones. False if the client can't.
+function UI.litTexture(t, name, l, top, r, bottom)
+  if not sliceable(t) then return false end
+  t:SetTexture(MEDIA .. name)
+  t:SetTextureSliceMargins(l, top, r, bottom)
+  if t.SetTextureSliceMode and Enum and Enum.UITextureSliceMode then t:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched) end
+  return true
+end
+-- The light on a window: a soft glow under its top edge, and the edge itself catching it. Shorter on a small bar.
+-- layer: the layer the window's own fill is on ("BACKGROUND" unless it's drawn by hand).
+function UI.lit(f, layer, sub)
+  if not f or rawget(f, "litGlow") then return end
+  layer, sub = layer or "BACKGROUND", sub or -6
+  local glow = f:CreateTexture(nil, layer, nil, sub)
+  if not sliceable(glow) then glow:Hide() return end
+  local edge = f:CreateTexture(nil, layer, nil, sub + 1)
+  UI.litTexture(glow, "WindowLit", 12, 12, 12, 0)
+  UI.litTexture(edge, "WindowEdge", 12, 12, 12, 0)
+  for _, t in ipairs({ glow, edge }) do t:SetPoint("TOPLEFT") t:SetPoint("TOPRIGHT") end
+  local function tint()
+    local r, g, b = UI.rgb("lit", 1)
+    glow:SetVertexColor(r, g, b, 0.2)
+    r, g, b = UI.rgb("goldHi", 1)
+    edge:SetVertexColor(r, g, b, 0.28)
+  end
+  local function size()
+    local h = f:GetHeight() or 0
+    if h <= 0 then h = 54 end
+    glow:SetHeight(math.min(52, math.max(13, h - 2)))
+    edge:SetHeight(math.min(34, math.max(13, h - 2)))
+  end
+  tint() size()
+  UI.onTheme(tint)
+  f:HookScript("OnSizeChanged", size)
+  f.litGlow, f.litEdge = glow, edge
+end
+
 -- A frame drawn with SetBackdrop (plain colour + 1 px edge): the same look with rounded corners. Colour changes
 -- made later through SetBackdropColor / SetBackdropBorderColor keep working.
 function UI.round(f, radius)
@@ -1078,6 +1120,7 @@ function UI.round(f, radius)
   UI.roundTexture(edge, radius, er, eg, eb, ea, true)
   edge:SetAllPoints()
   UI.rounded[f] = { edge = edge, fill = fill }
+  if f:GetParent() == UIParent then UI.lit(f) end   -- a window of its own (not a tile, box or button inside one)
   f.SetBackdropColor = function(_, r, g, b, a) fill:SetVertexColor(r, g, b, a or 1) end
   f.SetBackdropBorderColor = function(_, r, g, b, a) edge:SetVertexColor(r, g, b, a or 1) end
   f.GetBackdropColor = function() return fill:GetVertexColor() end

@@ -103,7 +103,7 @@ local function build()
   end
   grip:SetScript("OnMouseDown", function() MarginUI.startSizing(f, "BOTTOMRIGHT", sized) end)
   grip:SetScript("OnMouseUp", function() if f.stopSizing then f.stopSizing() end end)
-  f:SetScript("OnSizeChanged", function(self, w)
+  f:HookScript("OnSizeChanged", function(self, w)   -- (hooked: the light on its top edge follows the size too)
     local ew = math.floor(math.max(60, (w or W) - 20))
     if ew ~= self.editW then self.editW = ew self.edit:SetWidth(ew) end   -- re-wrap only when the width changes
   end)

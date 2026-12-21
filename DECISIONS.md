@@ -100,6 +100,13 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Look
 
+- **The Lit look, addon** (12/21/2026, Zach picked "1 Lit" of four whole-window mockups; Drive "Margin 2.0 mockups/Buttons
+  and looks"): light falls from the top on everything. Windows: a soft glow under a top edge that catches the light.
+  Buttons: a lit navy panel, light text, **no outline** (replaces 1.9's light gold edge and gold text); gold words and a
+  gold top edge only under the mouse. Picked tab or chip: brighter, gold top edge, white text; tabs you're not on are just
+  grey words. The one main button per window: the logo's own gold, light to deep. Graphite the same in grey. Colours in
+  `MarginUI.paint` only, windows in `MarginUI.lit`, images from `tools/lit_textures.py`; guarded by `test_looks.lua`.
+  The site and the companion app still have 1.9's outlined buttons.
 - **Look is its own Settings page** (12/18/2026): theme, window size (one slider, every Margin window, 70% to 200%),
   Window positions (Reset: every window back where it started, also `/margin reset windows`), animations, home tiles.
 - **Settings: groups down a sidebar** (12/18/2026), each setting's explanation under it; no settings search. The

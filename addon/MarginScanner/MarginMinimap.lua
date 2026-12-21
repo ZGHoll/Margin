@@ -40,7 +40,7 @@ local function buildMenu()
   bg:SetPoint("TOPLEFT", 1, -1)
   bg:SetPoint("BOTTOMRIGHT", -1, 1)
   bg:SetColorTexture(UI.rgb("navy", 0.97))
-  if UI.roundTexture and UI.roundTexture(edge, 6, UI.rgb("line", 1)) then UI.roundTexture(bg, 6, UI.rgb("navy", 0.97)) end
+  if UI.roundTexture and UI.roundTexture(edge, 6, UI.rgb("line", 1)) then UI.roundTexture(bg, 6, UI.rgb("navy", 0.97)) UI.lit(f, "BORDER", 1) end
   f.items = {}
   local y = -5
   for _, m in ipairs(MM.MENU) do

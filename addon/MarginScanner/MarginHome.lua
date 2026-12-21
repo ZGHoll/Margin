@@ -387,12 +387,8 @@ function HOME.paintStart()
   for _, b in ipairs(t.chips) do
     if not rawget(b, "painted") then b.painted = true b.fill, b.edge = MarginUI.pill(b, false) end
     local on = startPicks[b.key] and true or false
-    local fill, edge = rawget(b, "fill"), rawget(b, "edge")
-    if edge then
-      fill:SetVertexColor(MarginUI.rgb(on and "btnOn" or "btnFill", 1))
-      edge:SetVertexColor(MarginUI.rgb("goldHi", on and 1 or MarginUI.GLOW_EDGE))
-    elseif fill then fill:SetColorTexture(MarginUI.rgb(on and "btnOn" or "btnFill", 1)) end
-    if on then b.label:SetTextColor(1, 1, 1) else b.label:SetTextColor(MarginUI.rgb("goldHi")) end
+    MarginUI.paint(rawget(b, "fill"), rawget(b, "edge"), on and "on" or "normal")
+    if on then b.label:SetTextColor(1, 1, 1) else b.label:SetTextColor(MarginUI.rgb("btnText")) end
   end
 end
 local function refreshStart(t)
@@ -1554,8 +1550,7 @@ build = function()
   -- Your auction house, next to the name: click it to change.
   f.chip = button(f, "", function() HOME.pickHouse() end)
   f.chip:SetPoint("LEFT", f.title, "RIGHT", 9, 2)   -- +2: level with the capitals (the title font has room below for descenders)
-  f.chip:SetScript("OnLeave", nil)
-  f.chip:SetScript("OnEnter", function(self)
+  f.chip:HookScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
     GameTooltip:SetText("Your auction house")
     GameTooltip:AddLine("Margin Tools prices everything at this house. Click to change it.", MarginUI.C.grey[1], MarginUI.C.grey[2], MarginUI.C.grey[3], true)
