@@ -25,6 +25,8 @@ const craft = best.houses["1:113"] && best.houses["1:113"].craft;
 check("recipes read from recipes.json: there is a craft pick", !!craft, JSON.stringify(best.houses));
 check("the pick sells (Mooncloth Bag), not the slow 700g helm", craft && craft[0] === "Mooncloth Bag", craft && craft[0]);
 
+check("the craft carries its item id, for its icon", craft && craft.length === 6 && craft[5] === 11, JSON.stringify(craft));
+
 // without sales data: only quick sellers (turnover under 8 hours)
 w("sales.json", { days: [], hours: [], houses: {} });
 w("turnover.json", { houses: { "1:113": { "10": 20, "11": 3 } } });

@@ -517,8 +517,8 @@ local ART_NAMES = {
   ["The Deadmines"] = { "Deadmines" }, ["Wailing Caverns"] = { "WailingCaverns" }, ["Ragefire Chasm"] = { "RagefireChasm", "OrgrimmarInstance" },
 }
 local EJ_NAMES = { ["Sunken Temple"] = "Atal'Hakkar", ["The Stockade"] = "Stockade" }
-local artCache, tileCache = {}, {}
-function IT.reset() moveCache, histCache, names, nameOf, artCache, tileCache = {}, {}, nil, nil, {}, {} end   -- tests
+local artCache, tileCache, blockCache = {}, {}, {}
+function IT.reset() moveCache, histCache, names, nameOf, artCache, tileCache, blockCache = {}, {}, nil, nil, {}, {}, {} end   -- tests
 local function ejArt(base)
   if not (EJ_GetNumTiers and EJ_SelectTier and EJ_GetInstanceByIndex) then return nil end
   local want = (EJ_NAMES[base] or base):lower()
@@ -699,6 +699,48 @@ function IT.zoneTiles(map)
   end)
   tileCache[map] = pick
   return pick or nil
+end
+
+-- The middle of a zone's map, twice as wide as it's tall, for the home window's ROUTE card (12/21/2026):
+-- { files, columns, rows } with the files row by row, or nil. Only whole tiles from the middle (the edge ones are part empty).
+function IT.zoneBlock(map)
+  if not map then return nil end
+  if blockCache[map] ~= nil then return blockCache[map] or nil end
+  local pick = false
+  pcall(function()
+    local layers = C_Map and C_Map.GetMapArtLayers and C_Map.GetMapArtLayers(map)
+    local L = layers and layers[1]
+    local files = C_Map.GetMapArtLayerTextures and C_Map.GetMapArtLayerTextures(map, 1)
+    if not (L and files and #files > 0 and (L.tileWidth or 0) > 0 and (L.tileHeight or 0) > 0) then return end
+    local cols, rowsN = math.ceil(L.layerWidth / L.tileWidth), math.ceil(L.layerHeight / L.tileHeight)
+    local rh = math.max(1, math.min(math.floor(rowsN / 2), math.floor(cols / 2)))
+    local cw = math.min(cols, rh * 2)
+    local c0, r0 = math.floor((cols - cw) / 2), math.floor((rowsN - rh) / 2)
+    local out = {}
+    for r = 0, rh - 1 do
+      for c = 1, cw do out[#out + 1] = files[(r0 + r) * cols + c0 + c] end
+    end
+    if #out == cw * rh then pick = { files = out, cols = cw, rows = rh } end
+  end)
+  blockCache[map] = pick
+  return pick or nil
+end
+-- An item's icon by id, or by name when the price file has no id for it (files from before 1.9.8).
+function IT.iconFor(id, name)
+  if not (id and id > 0) and type(name) == "string" and name ~= "" then
+    local text = MarginPrices and MarginPrices.names
+    local function find(n)
+      local at = type(text) == "string" and (text:find("^" .. n .. "|", 1, true) or (text:sub(-#n - 1) == "^" .. n and #text - #n))
+      return at and tonumber(text:sub(math.max(1, at - 14), at - 1):match("(%d+)%^%d$"))
+    end
+    id = find(name)
+    if not id then   -- "Glowstar Rod of Healing": the plain item has the same icon
+      local plain = name:match("^(.+) of .+$")
+      id = plain and find(plain)
+    end
+  end
+  if not (id and id > 0) then return nil end
+  return (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id)) or (GetItemIcon and GetItemIcon(id)) or nil
 end
 
 -- ---- every farm route, best gold per hour first (click one to start it)

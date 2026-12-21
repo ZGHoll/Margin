@@ -64,8 +64,8 @@ def to_lua(data, extras=True):
         reagents = ",".join(f"{{{int(a)},{int(b)}}}" for a, b in s.get("reagents") or [])
         lines.append(f"    {{ out = {int(s['out'])}, qty = {int(s.get('qty') or 1)}, reagents = {{{reagents}}} }},")
     lines.append("  },")
-    # Today's best per house, for the home screen: craft {name, profit, profession, skill, quality},
-    # flip {name, profit, % below normal, quality}, dungeon {name, gold/hr, players, levels},
+    # Today's best per house, for the home screen: craft {name, profit, profession, skill, quality, item id},
+    # flip {name, profit, % below normal, quality, item id}, dungeon {name, gold/hr, players, levels},
     # route {id, zone, profession, gold/hr, skill}.
     lines.append("  best = {")
     for key, b in sorted((data.get("best") or {}).items()):

@@ -1,8 +1,8 @@
 // "Today's best" for each auction house, for Margin Tools' home screen: the most profitable craft, market flip,
 // dungeon and farm route, worked out with the site's own functions (site/app.js) so the addon and the site agree.
 // Run by update_data.py (needs Node): node tools/best_of_day.js site  ->  site/best.json
-//   {"houses": {"1:113": {"craft": [name, profit copper, profession, skill, item quality],
-//                         "flip": [name, profit copper, % below normal, quality],
+//   {"houses": {"1:113": {"craft": [name, profit copper, profession, skill, item quality, item id],
+//                         "flip": [name, profit copper, % below normal, quality, item id],
 //                         "dungeon": [name, gold per hour per player in copper, players, levels],
 //                         "route": [route id, zone, profession, gold per hour in copper, skill]}}}
 "use strict";
@@ -76,7 +76,7 @@ for (const h of data.houses) {
   }
   if (craft) {
     best.craft = [craft.row.name, Math.round(craft.row.profit * 10000), craft.prof, craft.row.skill || 0,   // profit: the site works in gold
-                  craft.row.itemId ? qualityOf(craft.row.itemId) : 1];
+                  craft.row.itemId ? qualityOf(craft.row.itemId) : 1, Number(craft.row.itemId) || 0];   // the id: its icon (1.9.8)
   }
   // Flip: the best market flip right now.
   if (flips) {
@@ -85,7 +85,7 @@ for (const h of data.houses) {
     const f = m.flipRows(flips, key, 5000, "", cut, data.names).market
       .filter((r) => (r.listings || 0) >= 5 && r.below <= 0.75 && !/^Waylaid Crate/i.test(r.name));
     f.sort((a, b) => b.profit - a.profit);
-    if (f[0]) best.flip = [f[0].name, Math.round(f[0].profit * 10000), Math.round(f[0].below * 100), f[0].quality || 1];
+    if (f[0]) best.flip = [f[0].name, Math.round(f[0].profit * 10000), Math.round(f[0].below * 100), f[0].quality || 1, parseInt(f[0].id, 10) || 0];
   }
   // Dungeon: the best gold per hour per player (usual group).
   if (dungeons) {

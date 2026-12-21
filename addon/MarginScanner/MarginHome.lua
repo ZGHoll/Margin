@@ -528,6 +528,66 @@ local function bestFor()
   return key and MarginPrices and MarginPrices.best and MarginPrices.best[key] or nil, key
 end
 
+-- The cards' pictures (12/21/2026): the dungeon's loading screen, the zone's map, or an item's icon in the corner.
+-- Set only when the pick changed. A picture the game doesn't have leaves the plain card.
+local function cardArt(c, file, block)
+  local key = block and block.files[1] or file or ""
+  if c.artKey == key then return end
+  c.artKey = key
+  for _, x in ipairs(c.tiles) do x:Hide() end
+  c.art:Hide()
+  if block then
+    local w, h = c.artW / block.cols, c.artH / block.rows
+    for i, f in ipairs(block.files) do
+      local x = c.tiles[i]
+      if not x then x = c:CreateTexture(nil, "BORDER") c.tiles[i] = x end
+      x:ClearAllPoints()
+      x:SetPoint("TOPLEFT", c.card, "TOPLEFT", ((i - 1) % block.cols) * w, -math.floor((i - 1) / block.cols) * h)
+      x:SetSize(w, h)
+      x:SetTexture(f)
+      x:Show()
+    end
+  elseif file then
+    c.art:SetTexture(file)
+    c.art:SetTexCoord(0.1, 0.9, 0.22, 0.75)   -- the painting's middle, without its frame
+    c.art:Show()
+  end
+  c.shade:SetShown(key ~= "")
+end
+local function cardIcon(c, icon)
+  if c.iconKey == (icon or "") then return end
+  c.iconKey = icon or ""
+  if icon then c.icon:SetTexture(icon) end
+  c.icon:SetShown(icon ~= nil)
+end
+local function buildCard(c, w, h)
+  c.artW, c.artH, c.tiles = w, h, {}
+  c.card = c:CreateTexture(nil, "BACKGROUND")
+  c.card:SetPoint("TOPLEFT", -5, 5)
+  c.card:SetSize(w, h)
+  c.art = c:CreateTexture(nil, "BORDER")
+  c.art:SetAllPoints(c.card)
+  c.art:Hide()
+  c.shade = c:CreateTexture(nil, "ARTWORK")   -- darker on the left, where the words are
+  c.shade:SetAllPoints(c.card)
+  c.shade:Hide()
+  c.icon = c:CreateTexture(nil, "ARTWORK")
+  c.icon:SetSize(16, 16)
+  c.icon:SetPoint("TOPRIGHT", c.card, "TOPRIGHT", -2, -2)
+  c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  c.icon:Hide()
+  MarginUI.onTheme(function()
+    c.card:SetColorTexture(MarginUI.rgb("btn", 0.7))
+    local r, g, b = MarginUI.rgb("navy")
+    if c.shade.SetGradient and CreateColor then
+      c.shade:SetColorTexture(1, 1, 1, 1)
+      c.shade:SetGradient("HORIZONTAL", CreateColor(r, g, b, 0.85), CreateColor(r, g, b, 0.5))
+    else
+      c.shade:SetColorTexture(r, g, b, 0.72)
+    end
+  end)
+end
+
 local function buildBest(parent)
   local t = CreateFrame("Frame", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   t:SetPoint("TOPLEFT", PAD, -BEST_Y)
@@ -541,11 +601,12 @@ local function buildBest(parent)
   t.note:SetJustifyH("RIGHT")
   t.note:SetWordWrap(false)
   t.cols = {}
-  local colW = (W - 2 * PAD - 20) / 4
+  local colW = (W - 2 * PAD - 8) / 4   -- the four cards run the width of the section
   for i, label in ipairs({ "CRAFT", "FLIP", "DUNGEON", "ROUTE" }) do
     local c = CreateFrame("Frame", nil, t)
     c:SetSize(colW - 6, 60)
     c:SetPoint("TOPLEFT", 10 + (i - 1) * colW, -28)
+    buildCard(c, colW - 4, 62)
     c.label = fontString(c, "GameFontHighlightSmall", 9, GREY)
     c.label:SetPoint("TOPLEFT")
     c.label:SetText(label)
@@ -562,7 +623,7 @@ local function buildBest(parent)
   -- 1.9: a small button like every other (it was a bare gold link)
   -- 1.9: the DUNGEON column opens the best dungeons list
   t.dungeonHit = CreateFrame("Button", nil, t.cols[3])
-  t.dungeonHit:SetAllPoints(t.cols[3])
+  t.dungeonHit:SetAllPoints(t.cols[3].card)
   t.dungeonHit:SetScript("OnClick", function() if MarginItems then MarginItems.showDungeons() end end)
   t.dungeonHit:SetScript("OnEnter", function(self)
     t.cols[3].name:SetTextColor(MarginUI.rgb("goldHi"))
@@ -572,9 +633,9 @@ local function buildBest(parent)
   end)
   t.dungeonHit:SetScript("OnLeave", function() t.cols[3].name:SetTextColor(1, 1, 1) GameTooltip:Hide() end)
   t.start = button(t.cols[4], "Start", function() end)
-  -- under the money, at the right edge "prices updated" ends on (beside ROUTE it was squeezed under that line, 1.9.8)
-  t.start:SetPoint("TOPRIGHT", t.cols[4], "TOPRIGHT", 7, -37)
-  t.cols[4].sub:SetWidth(colW - 6 - (t.start:GetWidth() or 60))
+  -- under the money, inside the card's corner (beside ROUTE it was squeezed under "prices updated", 1.9.8)
+  t.start:SetPoint("BOTTOMRIGHT", t.cols[4].card, "BOTTOMRIGHT", -2, 2)
+  t.cols[4].sub:SetWidth(colW - 13 - (t.start:GetWidth() or 60))
   t.start:Hide()
   -- House picker: shown in place of the columns until a house is chosen, or after "Change house".
   t.picks = {}
@@ -639,7 +700,10 @@ local function refreshBest(t)
   t.title:SetText("TODAY'S BEST" .. (key and (GREYC .. " · |r" .. string.upper(label:gsub(" %(.-%)$", ""))) or ""))
   local coins = function(c) return G().coins(c, true) end
   local cols = t.cols
-  local function fill(c, name, value, sub)
+  local IT = MarginItems
+  local function fill(c, name, value, sub, icon, file, block)
+    cardIcon(c, icon)
+    cardArt(c, file, block)
     c.name:SetText(name or GREYC .. "-|r")
     c.value:SetText(value or "")
     c.sub:SetText(sub or "")
@@ -656,20 +720,20 @@ local function refreshBest(t)
   t.note:SetText((date and date >= 3) and ("|cffe0a060" .. priceWhen():gsub("^Prices", "prices") .. ": update Margin Tools|r")
     or (priceWhen():gsub("^Prices", "prices")))
   local c = best.craft
-  if c then fill(cols[1], (QUALITY[c[5]] or WHITEC) .. c[1] .. "|r", "+" .. coins(c[2]) .. " each", c[3] .. (c[4] > 0 and (" " .. c[4]) or ""))
+  if c then fill(cols[1], (QUALITY[c[5]] or WHITEC) .. c[1] .. "|r", "+" .. coins(c[2]) .. " each", c[3] .. (c[4] > 0 and (" " .. c[4]) or ""), IT and IT.iconFor(c[6], c[1]))
   else fill(cols[1]) end
   local f = best.flip
-  if f then fill(cols[2], (QUALITY[f[4]] or WHITEC) .. f[1] .. "|r", "+" .. coins(f[2]), f[3] .. "% below normal")   -- (1.9: "· worth checking" was always cut off)
+  if f then fill(cols[2], (QUALITY[f[4]] or WHITEC) .. f[1] .. "|r", "+" .. coins(f[2]), f[3] .. "% below normal", IT and IT.iconFor(f[5], f[1]))   -- (1.9: "· worth checking" was always cut off)
   else fill(cols[2], nil, nil, "no good flip right now") end
   local dn = best.dungeon
-  if dn then fill(cols[3], WHITEC .. dn[1] .. "|r", "~" .. coins(dn[2]) .. "/hr", dn[3] .. " players" .. (dn[4] ~= "" and (" · level " .. dn[4]) or ""))
+  if dn then fill(cols[3], WHITEC .. dn[1] .. "|r", "~" .. coins(dn[2]) .. "/hr", dn[3] .. " players" .. (dn[4] ~= "" and (" · level " .. dn[4]) or ""), nil, IT and IT.art(dn[1]))
   else fill(cols[3]) end
   local r = best.route
   if r then
-    fill(cols[4], WHITEC .. r[2] .. (r[3] == "Mining" and " ore" or " herbs") .. "|r", "~" .. coins(r[4]) .. "/hr",
-      r[3] .. (r[5] > 0 and (" " .. r[5] .. "+") or ""))
     local route
     for _, x in ipairs(MarginRoutes or {}) do if x.id == r[1] then route = x break end end
+    fill(cols[4], WHITEC .. r[2] .. (r[3] == "Mining" and " ore" or " herbs") .. "|r", "~" .. coins(r[4]) .. "/hr",
+      (r[5] > 0 and ("skill " .. r[5] .. "+") or r[3]), nil, nil, IT and route and IT.zoneBlock(route.map))
     if route and MarginRoute then
       t.start:SetScript("OnClick", function() MarginRoute.start(route) HOME.refresh() end)
       t.start:Show()
