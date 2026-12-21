@@ -20,7 +20,7 @@ It reads nothing but Margin's own saved file and writes nothing but Prices.lua a
 ```
 cd app
 go test ./...
-go build -ldflags "-H windowsgui -s -w" -o MarginTools.exe .
+go build -trimpath -ldflags "-H windowsgui" -o MarginTools.exe .   # (not -s -w: stripped Go programs set off more antivirus)
 ```
 
 `MARGIN_REAL_FILE=<a saved MarginScanner.lua>` adds a real file to the trim comparison; `MARGIN_REAL_PRICES=<an
