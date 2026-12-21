@@ -48,7 +48,9 @@ Replace this file when it's out of date.
   margintools.app/addon-prices.lua, published by the hourly update since 12/20) and sends the trimmed saved file when the
   game saves (at most hourly, or Send now; an unsent save goes at once when the app opens). 2.0 look. Running on Zach's PC;
   `MarginTools-0.1.zip` in Drive "Margin Tools app" for friends. Not done: exe icon (go-winres download was blocked by auto
-  mode), signing, installer, auto-update. Later: a save with a new run skips the hourly wait (Zach: not needed yet).
+  mode), signing, installer, auto-update. Next app build (one batch, after friends' feedback; each new build needs its own Microsoft report): a save with a
+  new run skips the hourly wait; the newer Explorer-style folder picker, opening at the current folder. Links and the picker
+  checked by Zach 12/20. Opera GX flags the download on its own (Microsoft found nothing, 12/20): use Chrome or Edge.
 - **1.9.6 released** (0d4a2ea, was f9ab716 before the history rewrite; CurseForge 10495253, Wago 201; addon-live moved): a cleared run closes as you walk out,
   a finished one at logout, so it's in the next save (`tests/addon/test_run_close.lua`).
 - Site, live: Leaderboards keep the board through a reload (#d=boards&b=...), "< All dungeons" goes back, and named party
