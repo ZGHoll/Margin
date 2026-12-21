@@ -182,6 +182,21 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
   home search speed per keystroke over 5,777 items (code looks fine, not timed).
 
 ## Videos
+- **Mage buffs, news idea from the 12/21 1:13 PM blue-post check** (not recorded; rated Strong; no economy angle). Kaivax,
+  12/21 10:54 AM Pacific, live with the 12/22 reset (https://us.forums.blizzard.com/en/wow/t/mage-tuning-incoming-december-22/2457893):
+  Arcane Wrath +19%, Arcane Blast +14%, Fireball impact +13%, Arcane Missiles +13%, Scorch +12%, Pyroblast impact +11%,
+  Fire Blast +9%; "based on preliminary data", more Mage changes expected in January; Frost gets nothing. Reaction
+  (forum replies, Wowhead comments): mostly skeptical. Mana, not damage, is the problem; Frost left out; a worry about Arcane
+  Wrath one-shots in PvP. Script (about 55 s): "Blizzard just buffed Mages in WoW Forever, and Arcane Wrath is getting 19%
+  more damage. It all goes live with tomorrow's weekly reset. Here's the full list. Arcane Blast plus 14. Arcane Missiles
+  plus 13. Fireball's impact plus 13. Scorch plus 12. Pyroblast's impact plus 11. And Fire Blast plus 9. So Fire and Arcane
+  both get a big bump, and Frost gets nothing. Mages aren't celebrating yet, though. The top complaint is mana. More damage
+  per cast doesn't help much if you're out of mana halfway through a boss. Frost players feel left out completely. And PvP
+  players are already worried about Arcane Wrath hitting 19% harder. Blizzard says this is based on preliminary data, and
+  more Mage changes are coming in January. Are you rerolling Mage, or is mana still the problem? Tell me below. Follow for
+  WoW Forever news as it drops. And for gold, Margin is free at margintools.app." Caption: "Mage buffs hit tomorrow:
+  Arcane Wrath +19%, Fireball +13%, and Frost gets nothing 👀 Enough to fix Mage? #wowforever #worldofwarcraft #wowmage
+  #wowpvp" (the notification's caption ended in #wowclassic by mistake; use this one).
 - Raids got easier: posted 12/20 (Suln look).
   WoW Token: TikTok 12/20, YouTube 12/21. Changes won't be the norm: TikTok 12/21 7:35 AM; a YouTube draft that morning.
 - **Scheduled 12/21 on TikTok and YouTube** (approved by Zach; Pacific): Tue 12/22 10 AM Sell and gold on the way, 6 PM
