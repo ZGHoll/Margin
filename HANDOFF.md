@@ -177,6 +177,8 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
 
 ## Videos
 - Raids got easier: posted 12/20 (Suln look).
+  Changes won't be the norm: Mon 12/21, 7:35 AM (Zach moved it from 4 PM). Zach schedules every finished video in
+  TikTok Studio on 12/21, and will likely post a photo that evening.
   Weekly carousel: Mon 12/21. 06 Sell and gold on the way: Tue 12/22. 08 Undercut: Wed 12/23.
   After that: Shaper's Terrace, then Hardcore. All but the carousel are finished, with covers and stories (in Drive).
 - **Logo fix, 12/20**: the target icon sat 5 px low beside the MARGIN wordmark. Checked every video: only covers and the
