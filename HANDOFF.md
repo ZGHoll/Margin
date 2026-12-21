@@ -48,11 +48,16 @@ Replace this file when it's out of date.
   margintools.app/addon-prices.lua, published by the hourly update since 12/20) and sends the trimmed saved file when the
   game saves (at most hourly, or Send now; an unsent save goes at once when the app opens). 2.0 look. Running on Zach's PC;
   `MarginTools-0.1.zip` in Drive "Margin Tools app" for friends. Not done: exe icon (go-winres download was blocked by auto
-  mode), signing, installer, auto-update. Next app build (one batch, after friends' feedback; each new build needs its own Microsoft report): a save with a
-  new run skips the hourly wait; the newer Explorer-style folder picker, opening at the current folder. Links and the picker
+  mode), signing, installer, auto-update. Next app build (one batch, after friends' feedback; each new build needs its own Microsoft report):
+  done on Zach's copy, not in the zip yet: Get prices now / Send now say what happened; a save with a new dungeon run, and
+  the last save as the game closes, send at once (others stay hourly). Still to do: the newer Explorer-style folder picker,
+  opening at the current folder. A friend's PC said "Cannot run this application" (parked: ask for System type; an ARM PC
+  needs the arm64 build, which builds fine). Links and the picker
   checked by Zach 12/20. Opera GX flags the download on its own (Microsoft found nothing, 12/20): use Chrome or Edge.
 - **1.9.6 released** (0d4a2ea, was f9ab716 before the history rewrite; CurseForge 10495253, Wago 201; addon-live moved): a cleared run closes as you walk out,
   a finished one at logout, so it's in the next save (`tests/addon/test_run_close.lua`).
+- **1.9.7 released** (6fc4b30; CurseForge 10496539, Wago 201; addon-live moved): a craft whose materials you already
+  have (bags, bank, alts) says so, and the Buy tab reads "Nothing to buy" (was "Everything on the list is bought").
 - Site, live: Leaderboards keep the board through a reload (#d=boards&b=...), "< All dungeons" goes back, and named party
   members link to their Forever armory page (worldofwarcraft.blizzard.com/en-us/forever/us/armory/character/first-last).
 - History rewritten 12/20 (Zach's OK): main, restyle-1.9 and addon-live from the first app commit on, so a real name is
