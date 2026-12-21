@@ -182,11 +182,10 @@ end
 local function button(parent, text, onClick)
   local b = CreateFrame("Button", nil, parent)
   b:SetHeight(20)
-  b.fill, b.edge = MarginUI.pill(b, false)
   b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   MarginUI.buttonFont(b.label, 9)
   b.label:SetPoint("CENTER", 0, 0)
-  b.label:SetTextColor(MarginUI.rgb("goldHi", 1))
+  b.fill, b.edge = MarginUI.solidButton(b, b.label)   -- every button's look, brighter under the mouse
   b.label:SetText(text)
   MarginUI.fit(b, b.label, 12, 60)
   b:SetScript("OnClick", onClick)

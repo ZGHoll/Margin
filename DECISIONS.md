@@ -167,6 +167,10 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   over normal with no estimate), and only with the gold for it. Dearer waits for Confirm.
 - **The vendor warning is yours to answer** (12/08/2026). Margin never answers the game's "are you sure?" for you: a
   player's posts went up below vendor price when it did. The cut is 5%, 15% at Blackwater.
+- **Cancel sits at the top of Auctions and never moves** (12/21/2026, Zach: "to match the other windows"): under the
+  heading, above the list, as in Sell and Buy; Keep at its right edge, long item names cut short. Your auctions come
+  first in the panel, so recognising the house can't push the button. No "new price" in the rows: it didn't fit, and
+  Sell sets the price when you repost (1 silver under).
 - **One browse search per visit for Sell** (12/08/2026), not one search per item (21 items took about 8 seconds).
 - **Sell and Buy keep one height** (12/08/2026) so the button never moves as rows go.
 - **Market flips use the cheapest-20% market price as "normal"**, not the median listing (12/02/2026); deals start

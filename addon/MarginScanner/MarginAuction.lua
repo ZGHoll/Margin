@@ -314,6 +314,16 @@ local function buildStrip()
   s.under = section(s, "YOUR AUCTIONS")
   s.underGo = goldButton(s.under, "Cancel", function() if MarginUndercut then MarginUndercut.cancelNext() end end)
   s.underSkip = goldButton(s.under, "Keep", function() if MarginUndercut then MarginUndercut.skipNext() end end, true)
+  -- Right under the heading, above the list, and never re-anchored: the button stays put as the list changes, like
+  -- Sell and Buy (Zach, 12/21/2026). Keep sits at the right edge, Cancel takes the rest of the row; a long item name
+  -- is cut short inside it (it used to push Keep past the panel's edge).
+  s.underGo:SetHeight(24)
+  s.underSkip:SetHeight(24)
+  s.underSkip:SetPoint("TOPRIGHT", s.under, "TOPRIGHT", -PAD, -28)
+  s.underGo:SetPoint("TOPLEFT", s.under, "TOPLEFT", PAD, -28)
+  s.underGo:SetPoint("RIGHT", s.underSkip, "LEFT", -8, 0)
+  s.underGo.text:SetWordWrap(false)
+  s.underGo:SetScript("OnSizeChanged", function(self, w) self.text:SetWidth(math.max(1, (w or 0) - 16)) end)
   -- Same size as the other Margin Tools windows; drag the corner to resize (it stays pinned to the auction house).
   if G() and G().scale then s:SetScale(G().scale()) end
   if G() and G().sizeGrip then s.grip = G().sizeGrip(s, true) end
@@ -397,6 +407,7 @@ local function layout(s)
       (sct == s.shop and shopSig or "") .. math.floor((sct.body:GetStringHeight() or 0) + 0.5) ..
       math.floor((sct.label:GetStringHeight() or 0) + 0.5)
     for _, b in ipairs(sectionButtons[sct] or {}) do sig[#sig + 1] = b.text:GetText() or "" end
+    if sct == s.under then sig[#sig + 1] = tostring(s.underGo:IsShown()) end
     if sct == s.bags then sig[#sig + 1] = s.bagUnhide:IsShown() and (s.bagUnhide.text:GetText() or "") or "" end
   end
   -- tabbed: at least as tall as the Sell and Buy tabs, so switching tabs never resizes the window (8 Dec)
@@ -406,8 +417,10 @@ local function layout(s)
   if sig == lastLayout then return end
   lastLayout = sig
   -- tabbed (8 Dec): your house sits on its own line under the title bar
-  local y = s.tabbedLook and (28 + (((s.houseTag:GetText() or "") ~= "") and 16 or 0)) or 40
-  for _, sct in ipairs({ s.house, s.shop, s.sell, s.bags, s.under, s.page }) do
+  -- (its line is kept free while your auctions show, and they come first: the Cancel button must not jump when the
+  -- house is recognised a moment later)
+  local y = s.tabbedLook and (28 + (((s.houseTag:GetText() or "") ~= "" or s.under:IsShown()) and 16 or 0)) or 40
+  for _, sct in ipairs({ s.under, s.house, s.shop, s.sell, s.bags, s.page }) do
     if sct:IsShown() then
       local h = 7 + sct.label:GetStringHeight() + 10 + sct.body:GetStringHeight() + 10 + (sct == s.shop and shopH or 0)
       local btn = sectionButtons[sct]
@@ -418,6 +431,12 @@ local function layout(s)
           else b:SetPoint("LEFT", btn[i - 1], "RIGHT", 8, 0) end
         end
         if #btn > 0 then h = h + 30 end
+      end
+      if sct == s.under then   -- the list goes below its buttons
+        local row = s.underGo:IsShown() and 32 or 0
+        sct.body:ClearAllPoints()
+        sct.body:SetPoint("TOPLEFT", sct.label, "BOTTOMLEFT", 0, -10 - row)
+        h = h + row
       end
       if sct == s.bags and s.bagUnhide:IsShown() then
         s.bagUnhide:ClearAllPoints()
@@ -933,7 +952,6 @@ function MA.refresh()
   end
   -- your auctions: undercut check (Auctions tab)
   local us = s.under
-  sectionButtons[us] = nil
   local underWant = {}
   local MU = MarginUndercut
   if MU and MU.on() and MU.tabShown() then
@@ -949,7 +967,7 @@ function MA.refresh()
       for i, e in ipairs(list) do
         if i > 5 then lines[#lines + 1] = GREYC .. "+ " .. (#list - 5) .. " more|r" break end
         lines[#lines + 1] = (i == 1 and (GOLDC .. ">|r ") or "") .. e.name .. " \195\151" .. e.qty .. "\n   " .. GREYC .. "yours " ..
-          coins(e.mine) .. " \194\183 |r|cffe0806bcheapest " .. coins(e.cheapest) .. "|r" .. GREYC .. " \194\183 new price " .. coins(e.newPrice) .. "|r"
+          coins(e.mine) .. " \194\183 |r|cffe0806bcheapest " .. coins(e.cheapest) .. "|r"
       end
       if left > 0 then lines[#lines + 1] = GREYC .. "Checking " .. (checked + 1) .. " of " .. listed .. "...|r"
       elseif nUnder == 0 then lines[#lines + 1] = GREENC .. "You're the cheapest on everything you listed.|r" end
@@ -958,7 +976,6 @@ function MA.refresh()
       setT(us.body, table.concat(lines, "\n"))
       if list[1] then
         s.underGo:SetLabel("Cancel " .. list[1].name)
-        sectionButtons[us] = { s.underGo, s.underSkip }
         underWant[s.underGo], underWant[s.underSkip] = true, true
       end
     end

@@ -32,6 +32,25 @@ check("finds the undercut", #u == 1 and u[1].id == 2770 and u[1].cheapest == 900
 MarginAuction.refresh()
 check("panel shows it", PANEL.under.shown and tostring(PANEL.under.label.text):find("1 OF 2 UNDERCUT") ~= nil, PANEL.under.label.text)
 check("Cancel button names it", tostring(PANEL.underGo.text.text):find("Cancel") ~= nil and PANEL.underGo.shown, PANEL.underGo.text.text)
+-- Cancel and Keep: a fixed row under the heading, above the list, inside the panel (Zach, 12/21/2026)
+local go, keep = PANEL.underGo, PANEL.underSkip
+local moved = 0
+for _, b in ipairs({ go, keep }) do
+  local real = b.SetPoint
+  b.SetPoint = function(...) moved = moved + 1 return real(...) end
+end
+local kp = rawget(keep, "point")
+check("Keep sits inside the right edge", kp[1] == "TOPRIGHT" and kp[2] == PANEL.under and kp[4] == -12 and kp[5] == -28)
+local gp = rawget(go, "point")
+check("Cancel ends where Keep starts", gp[1] == "RIGHT" and gp[2] == keep and gp[3] == "LEFT" and gp[4] == -8)
+local bp = rawget(PANEL.under.body, "point")
+check("the list is below the buttons", bp[2] == PANEL.under.label and bp[5] == -42, bp[5])
+go.scripts.OnSizeChanged(go, 180)
+check("a long name is cut to the button", rawget(go.text, "_w") == 164, rawget(go.text, "_w"))
+MU.state.order[1].name = "Greater Eternal Essence of the Longest Name"
+MarginAuction.redraw()
+check("another item: the label changes, the buttons don't move", tostring(go.text:GetText()):find("Longest") and moved == 0, moved)
+check("each row fits: no new price", not tostring(PANEL.under.body.text):find("new price", 1, true))
 PANEL.underGo.scripts.OnClick(PANEL.underGo)
 check("Cancel cancels that auction", cancelled[1] == 11, cancelled[1])
 check("then nothing left undercut", #MU.undercuts() == 0)

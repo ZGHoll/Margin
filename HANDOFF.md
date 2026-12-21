@@ -197,7 +197,10 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
 - **The bank bar** (12/21): built (MarginBank.lua, tests/addon/test_bank.lua), not released; copied into Zach's game (new file:
   full restart). The in-game test showed one item moves per click (three at once didn't), Forever's bank is tabs (bags 6 to 14,
   -1 is the keyring, which the bank counts used to include: fixed in MarginUI.bankBags), and EllesmereUI's bank is EUI_BankFrame.
-  Waiting on Zach to try it at the bank. The test addon MarginBankTest is deleted.
+  Zach: "Bar looks good" (12/21). The test addon MarginBankTest is deleted. Goes out with the next release he OKs.
+- **Auctions tab** (12/21): Cancel and Keep in a fixed row at the top, no overlap; copied into Zach's game, waiting on his look.
+- **Buttons** (12/21): Zach wants a new look for them ("the way they look"). 2.0's mockups reuse the 1.9 buttons. Mockup sent:
+  today and A Soft, B Raised, C Text, D Thin grey edge. He likes A and B; Claude suggested A, sent A, B and a mix (A with a lit top edge). Waiting on his pick; the look is in MarginUI.pill, tab, solidButton.
 - **Weekly carousel, Mon 12/21**: cards built (not posted), in Drive "Margin videos/Carousel - week of 12-21"; script and captions in the "Margin video scripts" doc.
 - **Logo fix, 12/20**: the target icon sat 5 px low beside the MARGIN wordmark. Checked every video: only covers and the
   second card of the stories have that header; no finished video does. Covers and stories 06 and 08 are fixed from the
