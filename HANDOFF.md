@@ -185,8 +185,9 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
   are in the scripts doc.
 - **Instagram** (@sulntv): a creator account since 12/21, no Facebook linked. The same five videos are scheduled at the same
   times in Meta Business Suite (business.facebook.com, Zach signed in with Instagram). Posted there 12/21 at Zach's ask (older
-  ones): Intro, Buy shopping list, Disenchant, Dungeons or farming, WoW Token, Changes. Held for his OK, prices or news out of
-  date: Raid consumables, Craft your own flasks, Weekly carousel 12/17, Herbs doubled, Raid night got cheaper, Raids got easier.
+  ones): Intro, Buy shopping list, Disenchant, Dungeons or farming, WoW Token, Changes. Also, with
+  "(Outdated: originally posted MM/DD/YYYY...)" opening the caption, as Zach asked: Raid consumables, Craft your own flasks,
+  Weekly carousel 12/17, Herbs doubled, Raid night got cheaper, Raids got easier.
   The browser upload takes 10 MB at most: bigger videos go up as smaller copies (1080x1920).
 - **Weekly carousel, Mon 12/21**: cards built (not posted), in Drive "Margin videos/Carousel - week of 12-21"; script and captions in the "Margin video scripts" doc.
 - **Logo fix, 12/20**: the target icon sat 5 px low beside the MARGIN wordmark. Checked every video: only covers and the
