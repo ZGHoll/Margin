@@ -57,5 +57,21 @@ for (const need of ["function codeToFile", "rememberHouse", "skills"]) check("sy
     }
   }
 }
+// Dungeon runs in a code (r=, Margin Tools 1.9.2): the same runs block a saved file has, for the leaderboards
+{
+  const codeToFile = new Function(grab("site/sync.js", "var NODE =", "function codeReaderEnd") + "; return codeToFile;")();
+  const c = codeToFile("MARGINUP1;v=1.9.2;h=1:113;r=Ragefire Chasm,,389,1800000000,900,840,5,16,1234,12,50000,40000,,,PRIEST,1:113," +
+    "Taragaman the Hungerer+Bazzalan,2589:12+774:1,Zach Holl*PRIEST*h+A%22b*MAGE*/Dire Maul,Dire Maul%3A East,,,1500,,,,,,,,,,,avg,,,/" +
+    "too,few/Bad,,1,2,x,,,,,,,,,,,,,,/Wailing%ZZ,,1,2,3,,,,,,,,,,,,,,;b=Su%C3%B1n");
+  check("runs: good ones kept, bad dropped", c && c.runs === 2, c && c.runs);
+  check("runs: the file's runs block", c && c.text.includes('["runs"] = {\n{\n\t["i"] = "Ragefire Chasm",\n\t["id"] = 389,') &&
+    c.text.includes('\t["clear"] = 840,') && c.text.includes('\t["b"] = {\n\t"Taragaman the Hungerer",') &&
+    c.text.includes('\t[2589] = 12,') && c.text.includes('\t["house"] = "1:113",'), c && c.text);
+  check("runs: party names kept, a quote in one drops it", c && c.text.includes('"Zach Holl;PRIEST;h"') && !c.text.includes("A\"b"), c && c.text);
+  check("runs: a wing", c && c.text.includes('\t["w"] = "Dire Maul: East",'), c && c.text);
+  check("runs: the leaderboard name", c && c.text.includes('["board"] = "Su\u00f1n",'), c && c.text);
+  const only = codeToFile("MARGINUP1;v=1.9.2;r=Ragefire Chasm,,,,900,,,,,,,,,,,,,,");
+  check("runs alone are sent", only && only.text && only.runs === 1, only);
+}
 console.log("test_codes.js: " + passes + " passed, " + fails + " failed");
 process.exit(fails ? 1 : 0);

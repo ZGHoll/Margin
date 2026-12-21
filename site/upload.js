@@ -135,6 +135,7 @@
       if (c.legs) bits.push("route legs");
       if (c.dex) bits.push("disenchant results");
       if (c.sales) bits.push(c.sales === 1 ? "1 auction sale" : c.sales + " auction sales");
+      if (c.runs) bits.push(c.runs === 1 ? "1 dungeon run" : c.runs + " dungeon runs");
       hint = bits.length ? "This code has " + bits.join(", ") + "." : "";
     } else if (cur) hint = "";
     else hint = S.phone ? "Paste your code." : "Paste a code, drop your file, or choose it.";

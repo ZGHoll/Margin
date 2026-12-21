@@ -1,3 +1,8 @@
+## Margin Tools 1.9.2
+
+Fixed
+- Upload codes now carry your dungeon runs, so pasting a code counts for the dungeon leaderboards and dungeon gold, the same as uploading your file. Your last 100 runs go with your next code, older ones included.
+
 ## Margin Tools 1.9.1
 
 New

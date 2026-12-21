@@ -169,4 +169,10 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
   the evidence card. Builds: Source\n\ft.py, fn.py (videos), fs.py (covers, stories).
 - **Front-facing news, 12/20**: "WoW Token in Forever's files" and "Changes won't be the norm" are finished in that
   look, with covers and stories, in Drive. The token video now opens on "Someone found…" (he looked off camera on
-  "So"). Recording tip: Camo over Wi-Fi dropped frames (the hitches); use the USB cable at 1080p.
+  "So"); the changes video opens on "Blizzard" (dead air trimmed). Final 12/20: richer grade (grade6), centred captions
+  (56px, balanced lines), every text clear of TikTok's top bar, buttons and description (Source\n\chk_safe.py checks
+  every 0.1 s: 0 problems on both), the TBC label on two lines. Token 39.6 s, changes 36.97 s, about -17 LUFS, about
+  180-200 MB (crf18, under the phone app's limit). Covers stay inside the profile grid's 3:4 crop; stories clear of
+  the progress bar and reply box. Drive: "Finished videos" (00 - News - WoW Token in Forever's files.mp4, 00 - News -
+  Changes won't be the norm.mp4), "Cover thumbnails", "Stories". Not posted yet; captions and titles were given in chat.
+  Recording tip: Camo over Wi-Fi dropped frames (the hitches); use the USB cable at 1080p, OBS 1080x1920, high bitrate.

@@ -16,11 +16,44 @@
   // Turned into the same kind of file the addon saves (just the gathered spots), so the upload service and the
   // hourly update read it like any other upload.
   var NODE = /^(\d{1,6}),(\d{1,3}(?:\.\d)?),(\d{1,3}(?:\.\d)?),(\d{1,8}),(\d{9,11})$/;
+  // Code text back to plain text (%XX, UTF-8), and as a quoted string for the file
+  function unesc(t) { try { return decodeURIComponent(String(t || "")); } catch (e) { return null; } }
+  function q(t) { return "\"" + String(t).replace(/[\\"]/g, "\\$&").replace(/[\x00-\x1f]/g, "") + "\""; }
+  var RUN_NUMS = ["id", "start", "secs", "clear", "size", "lvl", "money", "loots", "value", "cv", "pin", "pend"];
+  // One run of a code's r= as the file's run block, or null when it isn't one
+  function runLine(x) {
+    var f = String(x).split(",");
+    if (f.length !== 19) return null;
+    var name = unesc(f[0]), wing = unesc(f[1]);
+    if (!name || name.length > 60 || wing === null || wing.length > 60) return null;
+    var out = "{\n[\"i\"] = " + q(name) + ",\n" + (wing ? "[\"w\"] = " + q(wing) + ",\n" : "");
+    for (var i = 0; i < RUN_NUMS.length; i++) {
+      var v = f[2 + i];
+      if (v === "") continue;
+      if (!/^\d{1,11}$/.test(v)) return null;
+      out += "[\"" + RUN_NUMS[i] + "\"] = " + v + ",\n";
+    }
+    if (!/^\d+$/.test(f[4])) return null;   // secs: every run has it
+    if (/^[A-Z]{4,12}$/.test(f[14])) out += "[\"cls\"] = \"" + f[14] + "\",\n";
+    var house = unesc(f[15]);
+    if (house && /^(\d{1,3}:\d{1,6}|avg)$/.test(house)) out += "[\"house\"] = \"" + house + "\",\n";
+    var b = f[16] ? f[16].split("+").map(unesc).filter(function (n) { return n && n.length <= 60; }).slice(0, 20) : [];
+    if (b.length) out += "[\"b\"] = {\n" + b.map(function (n) { return q(n) + ",\n"; }).join("") + "},\n";
+    var items = f[17] ? f[17].split("+").filter(function (t) { return /^\d{1,8}:\d{1,6}$/.test(t); }).slice(0, 400) : [];
+    out += "[\"items\"] = {\n" + items.map(function (t) { var p = t.split(":"); return "[" + p[0] + "] = " + p[1] + ",\n"; }).join("") + "},\n";
+    var pt = f[18] ? f[18].split("+").map(function (t) {
+      var m = /^([^*]{1,120})\*([A-Z]{0,12})\*([a-z]{0,4})$/.exec(t); var n = m && unesc(m[1]);
+      return n && n.length >= 2 && n.length <= 40 && !/[;"\\]/.test(n) ? n + ";" + m[2] + ";" + m[3] : null;
+    }).filter(Boolean).slice(0, 5) : [];
+    if (pt.length) out += "[\"pt\"] = {\n" + pt.map(function (p) { return q(p) + ",\n"; }).join("") + "},\n";
+    // indented like the game's file: the upload service counts runs by the lines that start with "{"
+    return "{\n" + out.slice(2).replace(/^/gm, "\t").replace(/\t$/, "") + "\t},\n";
+  }
   function codeToFile(code) {
     code = String(code || "").replace(/[\r\n\t]+/g, "").trim();   // keep spaces: "First Aid"
     var m = /^MARGINUP1;(.*)$/i.exec(code);
     if (!m) return null;
-    var nodes = [], house = null, skills = null, errors = [], legs = [], dex = [], myClass = null, usage = null, sales = [];
+    var nodes = [], house = null, skills = null, errors = [], legs = [], dex = [], myClass = null, usage = null, sales = [], runs = [], board = null;
     m[1].split(";").forEach(function (part) {
       var kv = /^([a-z]+)=(.*)$/i.exec(part);
       if (kv && kv[1].toLowerCase() === "n") {
@@ -58,6 +91,14 @@
           if (/^\d{9,11},\d{1,3},[HAB?],[A-Za-z0-9 '\-:]{1,60},\d{1,4},\d{1,10}$/.test(x) && sales.length < 600) sales.push(x);
         });
       }
+      // r=run/run/...: your dungeon runs (Margin Tools 1.9.2+), for the leaderboards and dungeon gold, as a file's runs.
+      // Fields by ",": name, wing, id, start, secs, clear, size, lvl, money, loots, value, cv, pin, pend, class, market,
+      // bosses (+), loot item:count (+), party name*CLASS*flags (+). Text comes %XX-escaped.
+      if (kv && kv[1].toLowerCase() === "r") {
+        kv[2].split("/").forEach(function (x) { var r = runLine(x); if (r && runs.length < 200) runs.push(r); });
+      }
+      // b=Name: the leaderboard name (only sent with "Show me on the leaderboards" on); the hourly update checks it
+      if (kv && kv[1].toLowerCase() === "b") { var bn = unesc(kv[2]); if (bn && bn.length <= 24) board = bn; }
       // k=MAGE: your class (shown as the coloured initial in the site's header; stays on this device)
       if (kv && kv[1].toLowerCase() === "k" && /^[A-Z]{4,12}$/.test(kv[2])) myClass = kv[2];
       // p=Tailoring:175,Enchanting:120: your crafting professions and skill levels
@@ -68,14 +109,16 @@
         });
       }
     });
-    if (!nodes.length && !house && !skills && !errors.length && !legs.length && !dex.length && !usage && !sales.length) return null;
-    var send = nodes.length || errors.length || legs.length || dex.length || usage || sales.length;
-    return { count: nodes.length, errors: errors.length, legs: legs.length, dex: dex.length, usage: usage, sales: sales.length, house: house, skills: skills, myClass: myClass, text: !send ? null : "MarginScannerDB = {\n[\"fromCode\"] = 1,\n" +
+    if (!nodes.length && !house && !skills && !errors.length && !legs.length && !dex.length && !usage && !sales.length && !runs.length) return null;
+    var send = nodes.length || errors.length || legs.length || dex.length || usage || sales.length || runs.length;
+    return { count: nodes.length, errors: errors.length, legs: legs.length, dex: dex.length, usage: usage, sales: sales.length, runs: runs.length, house: house, skills: skills, myClass: myClass, text: !send ? null : "MarginScannerDB = {\n[\"fromCode\"] = 1,\n" +
       (sales.length ? "[\"sales\"] = {\n" + sales.map(function (x) { return "\"" + x + "\",\n"; }).join("") + "},\n" : "") +
       (usage ? "[\"usage\"] = \"" + usage + "\",\n" : "") +
       (dex.length ? "[\"disenchant\"] = {\n" + dex.map(function (m) { return "[\"d:" + m[1] + "\"] = \"" + m[2] + ";" + m[3] + "\",\n"; }).join("") + "},\n" : "") +
       (errors.length ? "[\"errors\"] = {\n" + errors.map(function (e) { return "\"" + e + "\",\n"; }).join("") + "},\n" : "") +
       "[\"gold\"] = {\n" +
+      (board ? "[\"board\"] = " + q(board) + ",\n" : "") +
+      (runs.length ? "[\"runs\"] = {\n" + runs.join("") + "},\n" : "") +
       (legs.length ? "[\"legs\"] = {\n" + legs.map(function (l) { return "[\"" + l[0] + "\"] = \"" + l[1] + "\",\n"; }).join("") + "},\n" : "") +
 
       "[\"nodes\"] = {\n" +

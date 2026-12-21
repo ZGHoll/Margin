@@ -1695,6 +1695,41 @@ local function showSteps(f, on)
   s1:SetShown(on) s2:SetShown(on)
 end
 local uploadCounted = false   -- counted once a session (opening it again mustn't change the code)
+-- Your saved dungeon runs for the code (r=, 12/20/2026): the same runs a file upload carries, so a pasted code counts
+-- for the leaderboards and the dungeon numbers too. One run per "/", its fields by ",", lists (bosses, loot, party)
+-- by "+". Text is kept to letters, digits, space and ' - : . (anything else as %XX, read back on the site).
+local RUN_NUMS = { "id", "start", "secs", "clear", "size", "lvl", "money", "loots", "value", "cv", "pin", "pend" }
+local function esc(s) return (tostring(s or ""):gsub("[^%w '%-:%.]", function(c) return string.format("%%%02X", c:byte()) end)) end
+local function num(v) v = tonumber(v) return v and v >= 0 and tostring(math.floor(v + 0.5)) or "" end
+function HOME.runLines(d)
+  local out = {}
+  for _, r in ipairs(type(d) == "table" and type(d.runs) == "table" and d.runs or {}) do
+    if type(r) == "table" and type(r.i) == "string" and r.i ~= "" and tonumber(r.secs) then
+      local f = { esc(r.i), esc(r.w) }
+      for _, k in ipairs(RUN_NUMS) do f[#f + 1] = num(r[k]) end
+      f[#f + 1] = (type(r.cls) == "string" and r.cls:match("^%u+$")) or ""
+      f[#f + 1] = esc(r.house)
+      local b = {}
+      for _, n in ipairs(type(r.b) == "table" and r.b or {}) do if #b < 20 then b[#b + 1] = esc(n) end end
+      f[#f + 1] = table.concat(b, "+")
+      local items = {}
+      for id, q in pairs(type(r.items) == "table" and r.items or {}) do
+        if tonumber(id) and tonumber(q) then items[#items + 1] = num(id) .. ":" .. num(q) end
+      end
+      table.sort(items)
+      f[#f + 1] = table.concat(items, "+")
+      local pt = {}
+      for _, p in ipairs(type(r.pt) == "table" and r.pt or {}) do   -- "Name;CLASS;flags" (only with "Show me" on)
+        local name, cls, flags = tostring(p):match("^([^;]+);(%u*);(%l*)$")
+        if name and #pt < 5 then pt[#pt + 1] = esc(name) .. "*" .. cls .. "*" .. flags end
+      end
+      f[#f + 1] = table.concat(pt, "+")
+      out[#out + 1] = table.concat(f, ",")
+    end
+  end
+  return out
+end
+
 local function showCode(all)
   local d = gdb()
   if not uploadCounted and MarginUI and MarginUI.used then uploadCounted = true MarginUI.used("upload") end
@@ -1795,10 +1830,15 @@ local function showCode(all)
   -- that correct the hourly sales counts
   local sales = MarginMail and MarginMail.saleLines and MarginMail.saleLines() or nil
   if sales then extra = extra .. ";s=" .. table.concat(sales, "/") end
+  -- your dungeon runs (r=) and leaderboard name (b=, only with "Show me on the leaderboards" on): like a file upload
+  local runs = HOME.runLines(d)
+  if #runs > 0 then extra = extra .. ";r=" .. table.concat(runs, "/") end
+  if type(d.board) == "string" and d.board ~= "" then extra = extra .. ";b=" .. esc(d.board:sub(1, 24)) end
   local errNote = nerrs > 0 and ("\n" .. GREYC .. "Includes " .. nerrs .. " Margin error" .. (nerrs == 1 and "" or "s") .. " from this week to help fix bugs.|r") or ""
   if sales then errNote = errNote .. "\n" .. GREYC .. "Includes " .. #sales .. " auction sale" .. (#sales == 1 and "" or "s") .. " (item, amount, price) to make sales counts real.|r" end
+  if #runs > 0 then errNote = errNote .. "\n" .. GREYC .. "Includes " .. #runs .. " dungeon run" .. (#runs == 1 and "" or "s") .. " (for the leaderboards and dungeon gold).|r" end
   local version = tostring(((C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata or function() return "" end)("MarginScanner", "Version") or "")
-  if #parts == 0 and (house or nerrs > 0 or #legs > 0 or #dex > 0 or usage or sales) then
+  if #parts == 0 and (house or nerrs > 0 or #legs > 0 or #dex > 0 or usage or sales or #runs > 0) then
     f.code = "MARGINUP1;v=" .. version .. extra
     f.text:SetText("No gathered spots saved yet" ..
       (house and (". This code sets your auction house" .. (profs ~= "" and " and professions" or "")) or ". This code sends your notes") .. " on " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "|r." .. errNote)

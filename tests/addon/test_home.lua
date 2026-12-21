@@ -53,6 +53,27 @@ check("reopening fills the box again", W.box.text == full, W.box.text)
 d.nodes = {}
 MarginHome.uploadCode()
 check("no spots: code still sets the house", W.box.text:find(";h=1:113", 1, true) ~= nil and not W.box.text:find(";n=", 1, true) and W.box.shown, W.box.text)
+-- dungeon runs go in the code too (r=), so pasted codes count for the leaderboards like a file (12/20/2026)
+d.runs = { { i = "Ragefire Chasm", id = 389, start = 1800000000, secs = 900.4, clear = 840, size = 5, lvl = 16, money = 1234,
+  loots = 12, value = 50000, cv = 40000, cls = "PRIEST", house = "1:113", b = { "Taragaman the Hungerer", "Bazzalan" },
+  items = { [2589] = 12, [774] = 1 }, pt = { "Zach Holl;PRIEST;h", "bad" } },
+  { i = "Dire Maul", w = "Dire Maul: East", secs = 1500, house = "avg" }, { i = "no secs" }, "junk" }
+d.board = "Su,ln/x"
+MarginHome.uploadCode()
+local rc = W.box.text:match(";r=([^;]*)")
+check("code carries the runs", rc ~= nil, W.box.text)
+check("a run's fields, rounded, text escaped", rc and rc:find("^Ragefire Chasm,,389,1800000000,900,840,5,16,1234,12,50000,40000,,,PRIEST,1:113,"
+  .. "Taragaman the Hungerer%+Bazzalan,2589:12%+774:1,Zach Holl%*PRIEST%*h/") ~= nil, rc)
+check("a wing, and missing numbers left empty", rc and rc:find("/Dire Maul,Dire Maul: East,,,1500,,,,,,,,,,,avg,,,$") ~= nil, rc)
+check("leaderboard name, escaped", W.box.text:find(";b=Su%2Cln%2Fx", 1, true) ~= nil, W.box.text)
+check("the code says it has runs", tostring(W.text.text):find("2 dungeon runs", 1, true) ~= nil, W.text.text)
+d.board = nil
+MarginHome.uploadCode()
+check("no name without Show me on", not W.box.text:find(";b=", 1, true), W.box.text)
+d.nodes, d.house = {}, nil
+MarginHome.uploadCode()
+check("runs alone still make a code", W.box.shown and W.box.text:find(";r=", 1, true) ~= nil, W.box.text)
+d.runs, d.house = {}, "1:113"
 -- Your auctions tile (replaces the settings list; settings are behind the title bar's Settings button)
 check("settings button in the title bar", MarginToolsHome.cog ~= nil)
 MarginToolsHome.cog.scripts.OnClick(MarginToolsHome.cog)

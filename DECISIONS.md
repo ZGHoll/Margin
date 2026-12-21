@@ -33,7 +33,7 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   sent as gold.board in uploads) and go through the name rules; everyone else is "A Margin player". Site: Dungeons >
   Leaderboards opens on All dungeons (each dungeon's record holders), a dungeon picker for its three boards; your own
   rows are marked from this device's runs (kept in the browser, never sent). Addon: an opened dungeon shows this
-  week's leaders and your rank. Upload codes don't carry runs, so only file uploads and auto sync count.
+  week's leaders and your rank. Every upload counts: files, auto sync and, from 1.9.2 (12/20/2026, Zach: "Dungeons need to be brought in with every upload"), upload codes too (r= runs, b= board name).
 
 - **The addon stands on its own** (12/18/2026, after a TikTok comment that it only made sense next to the site): a
   new player never needs margintools.app to use Margin. The home window has Start here (once, until Got it; the
