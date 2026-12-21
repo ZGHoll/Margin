@@ -82,6 +82,9 @@ jobs:
         run: |
           mkdir -p /tmp/reports
           for f in addon_errors.json addon_usage.json; do [ -f "cache/$f" ] && cp "cache/$f" "/tmp/reports/$f"; done
+          # In a folder of its own (a worktree): the publish steps above change site/ files, and switching branches in
+          # place stopped on them ("local changes would be overwritten"), so nothing was saved from 5 to 20 Dec 2026.
+          out=/tmp/addon-errors
           if git fetch -q origin addon-errors 2>/dev/null; then
             same=1
             for f in /tmp/reports/*.json; do
@@ -89,17 +92,20 @@ jobs:
               git show "FETCH_HEAD:$n" 2>/dev/null | cmp -s - "$f" || same=0
             done
             if [ "$same" = 1 ]; then echo "No new error reports or usage."; exit 0; fi
-            git checkout -q -B addon-errors FETCH_HEAD
+            git worktree add -q -B addon-errors "$out" FETCH_HEAD
           else
-            git checkout -q --orphan addon-errors
-            git rm -rqf --cached .
+            git worktree add -q --detach "$out"
+            git -C "$out" checkout -q --orphan addon-errors
+            git -C "$out" rm -rqf .
           fi
-          cp /tmp/reports/*.json .
+          cp /tmp/reports/*.json "$out/"
+          cd "$out"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in /tmp/reports/*.json; do git add "$(basename "$f")"; done
+          git add ./*.json
           git commit -qm "Addon error reports and usage" || true
           git push -q origin addon-errors
+          echo "Saved to the addon-errors branch."
 
   deploy:
     needs: build
