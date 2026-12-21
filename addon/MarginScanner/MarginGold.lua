@@ -1311,7 +1311,7 @@ end
 -- Every visit to a dungeon or raid is kept as a run: the instance, minutes inside, everything looted inside
 -- (items and gold), group size, level and, unless switched off (/margin runs class off), your class. Margin uses
 -- uploaded runs to show real gold per hour for each dungeon. A run ends after 10 minutes outside, when the
--- instance is reset, or when you enter a different instance. This works whether or not the gold window is used.
+-- instance is reset, when you enter a different instance, or (1.9.6) as you leave once it's cleared. This works whether or not the gold window is used.
 local function runValue(r)
   local v = r.money or 0
   for id, q in pairs(r.items or {}) do v = v + valueOf(id) * q end
@@ -1379,7 +1379,16 @@ function MT.checkInstance()
     if MarginRun then MarginRun.hide() end
     r.wasOut = true   -- (a different copy of the dungeon is only possible after this)
     if r.inAt then r.secs = (r.secs or 0) + (time() - r.inAt) r.inAt = nil r.outAt = time() end
-    if r.outAt and time() - r.outAt > RUN_GAP then finishRun() end
+    -- A cleared run ends as you walk out (1.9.6): it's done, and it then goes up with the very next save. Before, it
+    -- waited for a zone change 10 minutes later, and a /reload saved the file before that check ran.
+    if r.clear or (r.outAt and time() - r.outAt > RUN_GAP) then finishRun() return end
+    -- Not cleared: it ends after 10 minutes outside even if no zone change comes to check (standing in town)
+    if C_Timer and C_Timer.After then
+      C_Timer.After(RUN_GAP + 5, function()
+        local cur = db and db.run
+        if cur == r and not cur.inAt and cur.outAt and time() - cur.outAt > RUN_GAP then finishRun() end
+      end)
+    end
   end
 end
 
@@ -1678,7 +1687,15 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
   if not db then return end
   if event == "PLAYER_LOGOUT" then   -- time logged out never counts as time inside a dungeon
     local r = db.run
+    local inside = r and r.inAt ~= nil
     if r and r.inAt then r.secs = (r.secs or 0) + (time() - r.inAt) r.inAt = nil r.outAt = time() end
+    -- (1.9.6) The game writes the saved file right after this, so a run that's over closes now and goes up with that
+    -- save: a cleared one, once its 5 minutes of loot are up or if you're outside; any one after 10 minutes outside.
+    -- One still going (inside, not cleared) carries on after a /reload.
+    if r and ((r.clear and (not inside or not r.clearAt or time() - r.clearAt > 300))
+              or (not inside and r.outAt and time() - r.outAt > RUN_GAP)) then
+      pcall(finishRun)
+    end
     return
   elseif event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
     MT.checkInstance()
