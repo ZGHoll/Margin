@@ -503,13 +503,10 @@ local function build(o)
   b:RegisterForClicks(o.secure and "AnyDown" or "AnyUp")   -- secure: once per press, mouse or key
   -- the button, a pill (1.7.21): solid gold with dark text when it's ready; an outline (a faint gold edge, light
   -- gold text) while it waits (checking a price, posting)
-  b.fill, b.edge = MarginUI.pill(b, true)
-  b.hi = b:CreateTexture(nil, "HIGHLIGHT")
-  b.hi:SetAllPoints()
-  b.hi:SetColorTexture(1, 1, 1, 0.08)
-  if MarginUI.roundTexture(b.hi, MarginUI.BTN) then b.hi:SetVertexColor(1, 1, 1, 0.08) end
+  b.fill, b.edge = MarginUI.pill(b, true, true)
+  b.hi = MarginUI.sheen(b, 0.08)
   b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  b.text:SetPoint("CENTER")
+  b.text:SetPoint("CENTER", -2, 0)
   MarginUI.buttonFont(b.text, 11)
   b.text:SetShadowOffset(0, 0)
   b.text:SetWordWrap(false)

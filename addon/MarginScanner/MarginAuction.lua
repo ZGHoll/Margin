@@ -117,10 +117,7 @@ local function goldButton(parent, label, onClick, outline, primary)
   end
   b:SetLabel(label)
   if primary then
-    local hi = b:CreateTexture(nil, "HIGHLIGHT")
-    hi:SetAllPoints()
-    hi:SetColorTexture(1, 1, 1, 0.08)
-    if MarginUI then MarginUI.roundTexture(hi, MarginUI.BTN, 1, 1, 1, 0.08) end
+    MarginUI.sheen(b, 0.08)
   end
   -- every click redraws the panel at once, so the button's result shows on the next frame, not the next tick
   b:SetScript("OnClick", function(...) onClick(...) if MA.redraw then MA.redraw() end end)

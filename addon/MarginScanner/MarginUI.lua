@@ -114,7 +114,7 @@ UI.THEMES = {
     band = { 0.09, 0.13, 0.22 },   -- behind section headers (before 1.9)
     label = { 0.549, 0.588, 0.678 },  -- section labels (1.9): the same cool grey as notes, one grey family
     btnFill = { 0.094, 0.129, 0.227 }, btnHot = { 0.125, 0.169, 0.278 }, btnOn = { 0.149, 0.2, 0.31 },   -- picked rows, sidebar
-    btnLit = { 0.161, 0.22, 0.388 }, btnLitHot = { 0.208, 0.278, 0.478 }, btnText = { 0.922, 0.91, 0.875 }, lit = { 0.234, 0.325, 0.604 },   -- the Lit look: a button's lit top, and the light on windows
+    btnLit = { 0.157, 0.196, 0.31 }, btnLitHot = { 0.196, 0.243, 0.376 }, btnText = { 0.922, 0.91, 0.875 }, lit = { 0.234, 0.325, 0.604 },   -- the Lit look: a button's lit top, and the light on windows
     gradTop = { 0.95, 0.83, 0.52 }, gradBottom = { 0.78, 0.60, 0.28 }, btn = { 0.10, 0.14, 0.22 }, btn2 = { 0.08, 0.11, 0.18 }, bar = { 0.11, 0.15, 0.25 }, switchOn = { 0.84, 0.70, 0.42 },
     S = { gold = "|cffd6b26a", goldHi = "|cfff3dc9a", grey = "|cff9ba2b8", warm = "|cffaaa48f", text = "|cffebe8df", soft = "|cffc7c7cf" },
   },
@@ -201,10 +201,15 @@ end
 -- UI.paint(fill, edge, state): the one place that colours a button. States: "normal", "hot" (mouse over), "on" (the
 -- picked tab or chip), "off" (a tab you're not on: just its word), "main", "mainHot".
 local LIT = {   -- state -> fill image, fill colour, edge colour, edge strength
-  normal = { "Lit", "btnLit", "white", 0.13 }, hot = { "Lit", "btnLitHot", "goldHi", 0.55 },
-  on = { "Lit", "btnLitHot", "goldHi", 0.75 }, off = { "Lit", "btnLit", "white", 0, 0 },
-  main = { "LitGold", "goldFill", "white", 0.55 }, mainHot = { "LitGold", "goldFillHot", "white", 0.7 },
+  normal = { "Lit", "btnLit", "white", 0.07 }, hot = { "Lit", "btnLitHot", "goldHi", 0.35 },
+  on = { "Lit", "btnLitHot", "goldHi", 0.6 }, off = { "Lit", "btnLit", "white", 0, 0 },
+  main = { "LitGold", "goldFill", "white", 0.35 }, mainHot = { "LitGold", "goldFillHot", "white", 0.5 },
 }
+-- A button is an arrow, like the logo's (Zach, 12/21/2026): its body plus a point at the right, its own texture (sliced
+-- images can't hold a slope). Tabs, chips and tags stay rounded: they pick or label, they don't set something going.
+local ARROW = { Lit = { "ArrowLit", "TipLit" }, LitGold = { "ArrowGold", "TipGold" }, LitSoft = { "ArrowSoft", "TipSoft" } }
+local TIP = 8
+UI.tips = setmetatable({}, { __mode = "k" })   -- a button's fill -> its point
 function UI.paint(fill, edge, state)
   local s = LIT[state] or LIT.normal
   if not fill then return end
@@ -212,8 +217,14 @@ function UI.paint(fill, edge, state)
   if not edge then fill:SetColorTexture(r, g, b, s[5] or 1) return end   -- a client that can't slice: a flat colour
   local art = s[1]
   if art == "LitGold" and UI.themeName() ~= "margin" then art = "LitSoft" end   -- Graphite's main button stays grey
-  if rawget(fill, "art") ~= art then fill.art = art UI.litTexture(fill, art, 8, 8, 8, 8) end
+  local tip = UI.tips[fill]
+  if rawget(fill, "art") ~= art then
+    fill.art = art
+    UI.litTexture(fill, tip and ARROW[art][1] or art, 8, 8, tip and 0 or 8, 8)
+    if tip then tip:SetTexture(UI.MEDIA .. ARROW[art][2]) end
+  end
   fill:SetVertexColor(r, g, b, s[5] or 1)
+  if tip then tip:SetVertexColor(r, g, b, s[5] or 1) end
   if s[3] == "white" then edge:SetVertexColor(1, 1, 1, s[4]) else edge:SetVertexColor(UI.rgb(s[3], s[4])) end
 end
 -- A tab: the one you're on is a lit button with a gold top edge and white text; the others are just their words.
@@ -232,17 +243,48 @@ function UI.tabText(b, fs, active)   -- its word: white when picked, grey otherw
 end
 UI.BTN = "button"   -- the corner of every button and its hover: matches the windows (Zach, 12/19/2026)
 -- The panel behind a button (20 px tall): its fill and lit edge, or the fill and nil on a client that can't slice.
-function UI.pill(b, solid)
+-- arrow: true for a button (pointed at the right); without it, rounded all round (tabs, chips, tags).
+local function shape(b, t, layer)   -- t is the body; returns the point, if this client can draw one
+  t:SetPoint("TOPLEFT")
+  t:SetPoint("BOTTOMRIGHT", -TIP, 0)
+  local tip = b:CreateTexture(nil, layer)
+  tip:SetPoint("TOPRIGHT")
+  tip:SetPoint("BOTTOMRIGHT")
+  tip:SetWidth(TIP)
+  return tip
+end
+function UI.pill(b, solid, arrow)
   local fill, edge = b:CreateTexture(nil, "BACKGROUND"), b:CreateTexture(nil, "BORDER")
-  fill:SetAllPoints()
-  edge:SetAllPoints()
-  if UI.roundTexture(fill, UI.BTN) and UI.litTexture(edge, "LitEdge", 8, 8, 8, 8) then
+  if UI.roundTexture(fill, UI.BTN) and UI.litTexture(edge, arrow and "ArrowEdge" or "LitEdge", 8, 8, arrow and 0 or 8, 8) then
+    if arrow then
+      UI.tips[fill] = shape(b, fill, "BACKGROUND")
+      edge:SetPoint("TOPLEFT")
+      edge:SetPoint("BOTTOMRIGHT", -TIP, 0)
+    else
+      fill:SetAllPoints()
+      edge:SetAllPoints()
+    end
     UI.paint(fill, edge, solid and "main" or "normal")
     return fill, edge
   end
   edge:Hide()
+  fill:SetAllPoints()
   UI.paint(fill, nil, solid and "main" or "normal")
   return fill, nil
+end
+-- A light sheen over an arrow button under the mouse, in its shape.
+function UI.sheen(b, a)
+  local hi = b:CreateTexture(nil, "HIGHLIGHT")
+  if UI.litTexture(hi, "ArrowLit", 8, 8, 0, 8) then
+    local tip = shape(b, hi, "HIGHLIGHT")
+    tip:SetTexture(UI.MEDIA .. "TipLit")
+    hi:SetVertexColor(1, 1, 1, a)
+    tip:SetVertexColor(1, 1, 1, a)
+  else
+    hi:SetAllPoints()
+    hi:SetColorTexture(1, 1, 1, a)
+  end
+  return hi
 end
 -- The GOLD window's two tabs (8 Dec streamline): Gold per hour (Session) and the ledger (This week) are one window
 -- that swaps what it shows. Each half keeps its own frame; switching puts the other half in exactly the same spot,
@@ -306,8 +348,9 @@ end
 
 -- An ordinary button: the lit panel with light text; gold words and a gold top edge under the mouse. fs: its label.
 local function litButton(b, fs, solid)
-  local fill, edge = UI.pill(b, solid)
+  local fill, edge = UI.pill(b, solid, true)
   b.pillFill, b.pillEdge = fill, edge
+  if fs and UI.tips[fill] and fs:GetPoint() == "CENTER" then fs:SetPoint("CENTER", -2, 0) end   -- the middle of the body, not the point
   if fs and fs.SetShadowOffset then fs:SetShadowOffset(0, 0) end
   local function paint(hot)
     UI.paint(fill, edge, solid and (hot and "mainHot" or "main") or (hot and "hot" or "normal"))
@@ -423,11 +466,13 @@ function UI.press(b, label, shade)
       if pt then p.at = { pt, rel, rp, x or 0, y or 0 } p.label:SetPoint(pt, rel, rp, (x or 0) + 1, (y or 0) - 1) end
     end
     if p.shade and p.shade.SetAlpha then p.shade:SetAlpha(0.75) end
+    if p.shade and UI.tips[p.shade] then UI.tips[p.shade]:SetAlpha(0.75) end
   end)
   b:HookScript("OnMouseUp", function(self)
     local p = pressedBy[self]
     if p.label and p.at then p.label:SetPoint(p.at[1], p.at[2], p.at[3], p.at[4], p.at[5]) p.at = nil end
     if p.shade and p.shade.SetAlpha then p.shade:SetAlpha(1) end
+    if p.shade and UI.tips[p.shade] then UI.tips[p.shade]:SetAlpha(1) end
   end)
   b:HookScript("OnClick", UI.click)
   return b
@@ -1046,6 +1091,7 @@ end
 -- texture slicing and tinted, so colours and gold edges stay exactly as they were. Without texture slicing (older
 -- game clients) nothing changes: corners stay square.
 local MEDIA = "Interface\\AddOns\\MarginScanner\\Media\\"
+UI.MEDIA = MEDIA
 -- filled shape and its 1 px edge, per radius: { fill image, edge image, slice margin }
 local ROUND = { [4] = { MEDIA .. "Round4", MEDIA .. "RoundEdge4", 6 }, [6] = { MEDIA .. "Round6", MEDIA .. "RoundEdge6", 12 },
   -- buttons (1.9): the same corner as the windows; a smaller slice, since 12 + 12 is more than a 20 px tall button

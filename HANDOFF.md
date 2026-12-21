@@ -199,10 +199,9 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
   -1 is the keyring, which the bank counts used to include: fixed in MarginUI.bankBags), and EllesmereUI's bank is EUI_BankFrame.
   Zach: "Bar looks good" (12/21). The test addon MarginBankTest is deleted. Goes out with the next release he OKs.
 - **Auctions tab** (12/21): Cancel and Keep in a fixed row at the top, no overlap; copied into Zach's game, waiting on his look.
-- **The Lit look** (12/21): Zach picked it from the mockups (Drive "Margin 2.0 mockups/Buttons and looks"); built in the addon,
-  copied into his game (new texture files: full restart). Waiting on his look in game, then "release it" (with the bank bar
-  and the Auctions tab). In the companion app too (0.1.2,
-  Zach 12/21): swapped in at `app/MarginTools.exe`, runs once he quits the old one from the tray and reopens it. Drive's zip
+- **The Lit look, calmer, with arrow buttons** (12/21): Zach picked it ("Calmer + arrow into both"). Addon: built, copied into
+  his game (new texture files: full restart). App 0.1.3: at `app/MarginTools.exe`, runs once he quits the old one from the
+  tray and reopens it. Waiting on his look at both, then "release it" (with the bank bar and the Auctions tab). Drive's zip
   for friends is still 0.1.1. Not on the site: ask him.
 - **Weekly carousel, Mon 12/21**: cards built (not posted), in Drive "Margin videos/Carousel - week of 12-21"; script and captions in the "Margin video scripts" doc.
 - **Logo fix, 12/20**: the target icon sat 5 px low beside the MARGIN wordmark. Checked every video: only covers and the

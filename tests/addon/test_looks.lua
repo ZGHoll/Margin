@@ -106,6 +106,16 @@ do
   check("hidden while hovered: light again when it's back", tc == key("btnText"), tc)
   fill, edge = MarginUI.pill(b, true)
   check("the main button has the logo's gold", rawget(fill, "art") == "LitGold", rawget(fill, "art"))
+  check("tabs, chips and tags are rounded, not arrows", MarginUI.tips[fill] == nil)
+  -- a button is an arrow: a body and its point, always the same colour (Zach, 12/21/2026)
+  local af, ae = MarginUI.pill(b, false, true)
+  local tip = MarginUI.tips[af]
+  check("a button has a point", tip ~= nil and af.point[1] == "BOTTOMRIGHT" and af.point[2] < 0)
+  for _, st in ipairs({ "normal", "hot", "main", "mainHot" }) do
+    MarginUI.paint(af, ae, st)
+    check("the point matches the body: " .. st, tip.color[1] == af.color[1] and tip.color[2] == af.color[2] and tip.color[3] == af.color[3])
+  end
+  check("every button made by Margin is an arrow", MarginUI.tips[h.pillFill] ~= nil)
   fill, edge = MarginUI.tab(b, false)
   check("a tab you're not on is just its word", fill.color[4] == 0 and edge.color[4] == 0)
   fill, edge = MarginUI.tab(b, true)
@@ -116,7 +126,8 @@ do
     if name ~= "MarginUI" and src:find('SetVertexColor%(MarginUI%.rgb%(on and "btnOn"') then own[#own + 1] = name end
   end
   check("every button is painted by MarginUI.paint", #own == 0, table.concat(own, " "))
-  for _, n in ipairs({ "Lit", "LitGold", "LitSoft", "LitEdge", "WindowLit", "WindowEdge" }) do
+  for _, n in ipairs({ "Lit", "LitGold", "LitSoft", "LitEdge", "WindowLit", "WindowEdge", "ArrowLit", "ArrowGold", "ArrowSoft", "ArrowEdge",
+    "TipLit", "TipGold", "TipSoft" }) do
     local t = io.open(dir .. "Media/" .. n .. ".tga", "rb")
     check("texture " .. n .. " is there", t ~= nil)
     if t then t:close() end
