@@ -1,2 +1,3 @@
-MarginTools.exe
+MarginTools*.exe
+*.exe~
 *.syso
