@@ -1,3 +1,8 @@
+## Margin Tools 1.9.4
+
+Fixed
+- A dungeon now counts as cleared when its final boss dies (Emperor Dagran Thaurissan in Blackrock Depths, Princess Theradras in Maraudon, and so on), so your clears reach the leaderboards. Before, it took every optional boss and rare too, which almost no run does. Ragefire Chasm needs all four of its bosses.
+
 ## Margin Tools 1.9.3
 
 Fixed

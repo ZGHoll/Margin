@@ -87,6 +87,27 @@ check("chat line says so", MarginRun.summary(r2):find("new best, was 25:00") ~= 
 local r3 = { i = "Deadmines", id = 36, secs = 1300, items = {}, money = 0, b = {} }
 MarginRun.checkClear(r3, 6, 6)
 check("slower clear: best kept", not r3.newBest and d.runBest["Deadmines"] == 1200)
+-- 12/20: a dungeon without wings is cleared at its final boss, optional bosses left standing
+local bd = { i = "Blackrock Depths", id = 230, secs = 3700, items = {}, money = 0, b = { "High Interrogator Gerstahn", "Lord Roccor" } }
+MarginRun.checkClear(bd, 2, 21)
+check("BRD: not cleared before the Emperor", bd.clear == nil, bd.clear)
+bd.b[#bd.b + 1] = "Emperor Dagran Thaurissan"
+MarginRun.checkClear(bd, 3, 21)
+check("BRD: the Emperor ends the clear, 3 of 21 down", bd.clear == 3700, bd.clear)
+local bd2 = { i = "Blackrock Depths", id = 230, secs = 900, items = {}, money = 0, b = { "Emperor Dagran Thaurissan" } }
+MarginRun.checkClear(bd2, 1, nil)
+check("the final boss counts even with no boss list from the game", bd2.clear == 900, bd2.clear)
+local rfc = { i = "Ragefire Chasm", id = 389, secs = 700, items = {}, money = 0, b = { "Oggleflint", "Taragaman the Hungerer", "Bazzalan" } }
+MarginRun.checkClear(rfc, 3, nil)
+check("Ragefire Chasm: all four main bosses", rfc.clear == nil, rfc.clear)
+rfc.b[#rfc.b + 1] = "Jergosh the Invoker"
+MarginRun.checkClear(rfc, 4, nil)
+check("Ragefire Chasm: cleared with the fourth", rfc.clear == 700, rfc.clear)
+local other = { i = "Somewhere New", id = 9999, secs = 600, items = {}, money = 0, b = { "A" } }
+MarginRun.checkClear(other, 1, 3)
+check("a dungeon not listed still needs every boss", other.clear == nil, other.clear)
+MarginRun.checkClear(other, 3, 3)
+check("... and clears with them all", other.clear == 600, other.clear)
 -- turned off: doesn't open
 SlashCmdList.MARGINSCANNER("tracker off")
 d.run = nil

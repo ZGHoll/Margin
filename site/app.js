@@ -2875,7 +2875,7 @@
       d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     return "Ends " + (left < 6.5 * 86400000 ? d.toLocaleDateString("en-US", { weekday: "long" }) : mdy(d));
   }
-  var COMP_STEPS = ["Full party of five, at least two on Margin Tools with names turned on", "Every boss killed", "Those two sync or upload the run"];
+  var COMP_STEPS = ["Full party of five, at least two on Margin Tools with names turned on", "Clear the dungeon to its final boss", "Those two sync or upload the run"];
   function compSteps(c) {
     var ul = el("ul", null, "cp-steps");
     if (c.open_to) ul.appendChild(el("li", "Open to " + c.open_to));   // the prize is paid in game, so not to everyone

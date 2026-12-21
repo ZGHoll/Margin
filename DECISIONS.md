@@ -184,6 +184,11 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Routes and dungeons
 
+- **A full clear ends at the final boss** (12/20/2026, Zach: "Yes", "at least to begin populating the boards"):
+  dungeons without wings clear when their final boss dies (Emperor Dagran Thaurissan, Princess Theradras...;
+  Ragefire Chasm: all four), as the wings already did. The game's own boss list counts every optional boss and rare,
+  so after weeks of runs not one had cleared. A dungeon not on the list (Forever's own, so far) still needs every boss.
+  Runs played before can't be re-timed: a run keeps which bosses died, not when.
 - **Real dungeon times come from full clears only** (12/20/2026, audit): the "real" time that replaces a dungeon's
   estimate is the median clear of 3+ full clears by 2+ players. Zone-ins and partial runs (two 1-minute visits)
   no longer count, which would have made Ragefire Chasm read 5 minutes and top every gold per hour list.

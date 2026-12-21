@@ -184,14 +184,44 @@ local function bestFor(r)
   return d and type(d.runBest) == "table" and r and r.i and d.runBest[MR.name(r)] or nil
 end
 MR.best = bestFor
+-- A dungeon without wings is cleared when its final boss dies (12/20/2026, Zach): the game's own boss list counts
+-- every optional boss and rare (about 20 in Blackrock Depths), so "every boss" was a clear nobody made. By the
+-- instance's map id, so the game's language doesn't matter for which dungeon it is. Ragefire Chasm has no one
+-- final boss: all four. A dungeon not listed keeps every boss of the game's list.
+local FINAL = {
+  [389] = { "Oggleflint", "Taragaman the Hungerer", "Jergosh the Invoker", "Bazzalan" },   -- Ragefire Chasm
+  [36] = { "Edwin VanCleef" },                -- The Deadmines
+  [43] = { "Mutanus the Devourer" },          -- Wailing Caverns
+  [33] = { "Archmage Arugal" },               -- Shadowfang Keep
+  [48] = { "Aku'mai" },                       -- Blackfathom Deeps
+  [90] = { "Mekgineer Thermaplugg" },         -- Gnomeregan
+  [47] = { "Charlga Razorflank" },            -- Razorfen Kraul
+  [129] = { "Amnennar the Coldbringer" },     -- Razorfen Downs
+  [70] = { "Archaedas" },                     -- Uldaman
+  [209] = { "Chief Ukorz Sandscalp" },        -- Zul'Farrak
+  [349] = { "Princess Theradras" },           -- Maraudon
+  [109] = { "Shade of Eranikus" },            -- Sunken Temple
+  [230] = { "Emperor Dagran Thaurissan" },    -- Blackrock Depths
+  [289] = { "Darkmaster Gandling" },          -- Scholomance
+}
+MR.FINAL = FINAL
+local function finalDown(r)
+  local need = r and r.id and FINAL[tonumber(r.id)]
+  if not need then return false end
+  local killed = {}
+  for _, n in ipairs(r.b or {}) do killed[n] = true end
+  for _, n in ipairs(need) do if not killed[n] then return false end end
+  return true
+end
 function MR.checkClear(r, dead, total)
   r = r or run()
-  if not r or r.clear or not total or total == 0 then return end
+  if not r or r.clear then return end
   -- a wing ends at its last boss (Dire Maul North at King Gordok, even with the guards left standing)
   local w = wingOf(r)
-  local ended = false
+  local ended = not MR.hasWings(r) and finalDown(r)
+  if not ended and (not total or total == 0) then return end
   if w and w.ends then for _, n in ipairs(r.b or {}) do if n == w.ends then ended = true end end end
-  if dead < total and not ended then return end
+  if not ended and dead < total then return end
   r.clear = MR.secs(r)
   r.clearAt = time()   -- the boards' value is the loot up to 5 minutes from now (MR.changed)
   if MarginGold and MarginGold.runValue then r.cv = MarginGold.runValue(r) end
