@@ -226,7 +226,7 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
 - **Pictures and icons on the 2.0 home cards** (12/21, Zach asked): mockup `margin-2.0-home-cards.png` in Drive, waiting on his OK. To build: the
   daily price file carries only names for best craft and flip, so their item ids need adding (prices_lua.py); zones have no loading screen of their own, so routes use the zone map.
 - **Site arrows close-up** (12/21): `margin-site-arrows-close.png`, A the 9 px point as in the addon, B 14 px; suggested B.
-  Connected arrows (Zach's idea, each notched into the next): `margin-site-arrows-connected.png`, 1 buttons only (suggested), 2 the section tabs too.
+  Connected arrows (Zach's idea, each notched into the next): `margin-site-arrows-connected.png`, 1 buttons only, 2 the section tabs too (suggested).
 - **Flat arrow buttons for the site** (12/21, Zach asked): mockup sent, waiting on his OK; nothing in site/ changed. Drive "Buttons and looks/
   margin-site-flat-buttons.png", its styles beside it (.css.txt). When built: c.css, design/tokens.json, a visible keyboard focus (the point clips outlines).
 - **Flat arrow buttons** (12/21, Zach: "Flat"): built in the addon and app 0.1.4, copied to his game (new image files: full
