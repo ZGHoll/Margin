@@ -4,6 +4,11 @@ For the next Claude session (Claude Code or chat). Read CLAUDE.md and DECISIONS.
 Replace this file when it's out of date.
 
 ## Branches
+- **1.9.2-1.9.4 released 12/20** (CurseForge 10491477, 10492095, 10492815; Wago OK): upload codes carry dungeon
+  runs (r=) and the board name (b=); with Share with Margin off a code leaves the class out; a dungeon without wings is
+  cleared at its final boss (FINAL in MarginRun.lua, by instance id). Why: 24 uploaded runs, 0 clears, empty boards.
+  Still open: Forever's own dungeons (Blackmaw Hold, The Shaper's Terrace) have no final boss listed yet, so they still
+  need every boss: add theirs from a real run's boss list. Not checked in game: a code pasted on the site.
 - `main`: live site (deploys ~10 min after a push), hourly data, release workflows. Released on CurseForge and Wago: 1.9.0
   (12/19/2026 at 10:41 PM Pacific, commit b62bbbf, run 50591918880). The site's 1.9 look went live with it.
 - `restyle-1.9`: merged into main, nothing left on it. New work starts from main.
