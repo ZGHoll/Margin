@@ -130,6 +130,12 @@ Replace this file when it's out of date.
 ## 2.0: the new look, and better routes (Zach, 12/19/2026)
 1.9 ships with its lighter restyle; the large overhaul is for 2.0 ("maybe", so check before starting). Nothing built.
 Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be lost.
+- **Redrawn 12/21/2026 with Lit and the arrows** (`margin-2.0-home-lit.png`, `margin-2.0-pages-lit.png`), waiting on Zach. Sidebar:
+  the site's sections in its order (Plan, Crafting, Gathering, Prices, Dungeons; Raid night left to the site), then Yours
+  (Shopping list, Auctions, Gold), Settings at the bottom. The section you're in is an arrow; tabs in a page stay rounded.
+  Not drawn: Yours pages, Settings, Graphite. The 12/19 pictures' flip numbers were wrong (40% below normal, but near it).
+- **1.9.8 is prepared on Zach's PC, uncommitted** (.toc, RELEASE_NOTES.md, whats-new.html): waits for "release it". He saw the arrows
+  working in game 12/21. Offered first: the squeezed Start button beside ROUTE in Today's best.
 - Take the circle (`s.ring`, MarginRoute.lua) off the route arrow (Zach, 12/20). The arrow is placed by it, so anchor
   it to the window instead.
 - The goal (Zach, 12/19): getting around the addon should feel like getting around the website, but not copy all of it;
