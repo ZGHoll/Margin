@@ -14,6 +14,7 @@ with sync_playwright() as p:
         errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)[:150]))
         pg.route("**/static.cloudflareinsights.com/**", lambda r: r.abort())
+        pg.route("**/margin-upload.margintoolsapp.workers.dev/error*", lambda r: r.abort())   # never report a check's errors to the live alerts
         for f, ct in (("upload.html", "text/html"), ("upload.js", "application/javascript"), ("sync.js", "application/javascript"), ("theme.js", "application/javascript")):
             pg.route("**/" + f + "*", serve(f, ct))
         pg.goto("https://margintools.app/upload.html", wait_until="networkidle")

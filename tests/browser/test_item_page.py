@@ -38,6 +38,7 @@ with sync_playwright() as p:
         ctx = b.new_context(viewport={"width": w, "height": 900 if w > 500 else 844}, is_mobile=w < 500, has_touch=w < 500, timezone_id="America/Los_Angeles")
         ctx.add_init_script("try{localStorage.setItem('forever-theme','%s')}catch(e){}" % theme)
         ctx.route("**/static.cloudflareinsights.com/**", lambda r: r.abort())
+        ctx.route("**/margin-upload.margintoolsapp.workers.dev/error*", lambda r: r.abort())   # never report a check's errors to the live alerts
         pg = ctx.new_page()
         errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)[:160]))

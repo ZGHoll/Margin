@@ -10,6 +10,7 @@ with sync_playwright() as p:
     for path in ("/item/13468", "/item/999999999", "/item/13468x"):
         pg.route("https://margintools.app" + path, lambda r: r.fulfill(status=404, body=site("404.html"), content_type="text/html"))
     pg.route("**/404.js*", lambda r: r.fulfill(body=site("404.js"), content_type="application/javascript"))
+    pg.route("**/margin-upload.margintoolsapp.workers.dev/error*", lambda r: r.abort())   # never report a check's errors to the live alerts
     pg.route("**/history/names.json*", lambda r: r.fulfill(body='{"items":{"13468":["Black Lotus",2,"black-lotus"],"5":["Bad",1,"../x"]}}', content_type="application/json"))
     pg.route("https://margintools.app/item/black-lotus", lambda r: r.fulfill(body="<title>Black Lotus</title>ok", content_type="text/html"))
     pg.goto("https://margintools.app/item/13468", wait_until="networkidle"); pg.wait_for_timeout(500)

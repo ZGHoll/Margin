@@ -51,6 +51,9 @@ def block_extras(target):
     serve_c(target)
     target.route("**/static.cloudflareinsights.com/**", lambda r: r.abort())
     target.route("**/nether.wowhead.com/**", lambda r: r.abort())
+    # a check's own script errors stay in the check: never sent to the live alerts (12/20/2026: a test run without a
+    # fix reported "Cannot set properties of null" from app.js:5080 to Discord as if a visitor had hit it)
+    target.route("**/margin-upload.margintoolsapp.workers.dev/error*", lambda r: r.abort())
 
 
 def say_yes(pg):
