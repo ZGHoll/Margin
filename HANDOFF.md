@@ -43,6 +43,18 @@ Replace this file when it's out of date.
   approved by Zach 12/18. On main since 12/19 (Zach asked for it ahead of 1.9; styles in
   site/style.css on main, site/c.css on restyle-1.9). tests/site/test_art.js fails if a dungeon or route zone has no picture.
 
+## 12/20/2026 evening
+- **Margin Tools app 0.1** (`app/`, Go, README there): tray icon that puts fresh prices into the addon (from
+  margintools.app/addon-prices.lua, published by the hourly update since 12/20) and sends the trimmed saved file when the
+  game saves (at most hourly, or Send now; an unsent save goes at once when the app opens). 2.0 look. Running on Zach's PC;
+  `MarginTools-0.1.zip` in Drive "Margin Tools app" for friends. Not done: exe icon (go-winres download was blocked by auto
+  mode), signing, installer, auto-update. Later: a save with a new run skips the hourly wait (Zach: not needed yet).
+- **Waiting for 1.9.6** (in Zach's game folder, not released): a cleared run closes as you walk out, a finished one at
+  logout, so it's in the next save (`tests/addon/test_run_close.lua`).
+- Site, live: Leaderboards keep the board through a reload (#d=boards&b=...), "< All dungeons" goes back, and named party
+  members link to their Forever armory page (worldofwarcraft.blizzard.com/en-us/forever/us/armory/character/first-last).
+- The first app commit (4129347) has a real name in its test data, replaced in b0f550e; rewriting history needs Zach's OK.
+
 ## Waiting on Zach
 - **1.9.1 released 12/20/2026** (CurseForge file 10481407, Wago OK; addon-live = f3228c3): the audit fixes, party runs,
   the competition line. Sell still rounds to whole silver: copper prices (MarginSellQueue `silver()`, under 10g) wait
