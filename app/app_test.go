@@ -1,0 +1,252 @@
+package main
+
+import (
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+// A fake WoW folder with Margin Tools 1.9.5 and one account's saved file, and a fake margintools.app + upload
+// service: nothing in these tests touches the real ones.
+func fakeWow(t *testing.T) (wow, saved string) {
+	wow = t.TempDir()
+	addon := filepath.Join(wow, "Interface", "AddOns", "MarginScanner")
+	os.MkdirAll(addon, 0o755)
+	os.WriteFile(filepath.Join(addon, "MarginScanner.toc"), []byte("## Title: Margin Tools\n## Version: 1.9.5\n"), 0o644)
+	os.WriteFile(filepath.Join(addon, "MarginItems.lua"), []byte("-- items\n"), 0o644)
+	os.WriteFile(filepath.Join(addon, "Prices.lua"), []byte("-- the release's prices\n"), 0o644)
+	sv := filepath.Join(wow, "WTF", "Account", "12345#1", "SavedVariables")
+	os.MkdirAll(sv, 0o755)
+	saved = filepath.Join(sv, "MarginScanner.lua")
+	b, _ := os.ReadFile("testdata/tricky.lua")
+	os.WriteFile(saved, b, 0o644)
+	old := time.Now().Add(-time.Minute) // "the game finished writing it a minute ago"
+	os.Chtimes(saved, old, old)
+	return
+}
+
+func priceFile(date string, pad int) string {
+	return "-- Margin Tools price file, made by Margin (margintools.app). Do not edit: each release replaces it.\n" +
+		"MarginPrices = {\n  date = \"" + date + "\",\n  names = \"" + strings.Repeat("x", pad) + "\",\n}\n"
+}
+
+type fake struct {
+	srv     *httptest.Server
+	uploads atomic.Int32
+	body    atomic.Value
+	status  atomic.Int32
+	prices  atomic.Value
+	gets    atomic.Int32
+}
+
+func newFake(t *testing.T) *fake {
+	f := &fake{}
+	f.status.Store(200)
+	f.prices.Store(priceFile(time.Now().UTC().Format("2006-01-02"), 200*1024))
+	f.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/contributors.json":
+			io.WriteString(w, `{"upload_url":"`+f.srv.URL+`/up/"}`)
+		case r.URL.Path == "/up/upload" && r.Method == "POST":
+			b, _ := io.ReadAll(r.Body)
+			f.body.Store(string(b))
+			f.uploads.Add(1)
+			w.WriteHeader(int(f.status.Load()))
+			if f.status.Load() == 200 {
+				io.WriteString(w, `{"ok":true,"items":1203,"nodes":41,"runs":3}`)
+			} else {
+				io.WriteString(w, `{"ok":false,"error":"Nothing to send yet."}`)
+			}
+		case r.URL.Path == "/addon-prices.lua":
+			f.gets.Add(1)
+			if r.Header.Get("If-None-Match") == `"v1"` {
+				w.WriteHeader(304)
+				return
+			}
+			w.Header().Set("ETag", `"v1"`)
+			io.WriteString(w, f.prices.Load().(string))
+		default:
+			w.WriteHeader(404)
+		}
+	}))
+	t.Cleanup(f.srv.Close)
+	siteURL, uploadBase = f.srv.URL, ""
+	return f
+}
+
+func newApp(t *testing.T, wow string) *app {
+	t.Setenv("MARGIN_APP_DIR", t.TempDir())
+	a := &app{s: loadState(), kick: make(chan bool, 1)}
+	a.s.Wow, a.s.Started = wow, true
+	return a
+}
+
+func TestUploadOncePerSave(t *testing.T) {
+	f := newFake(t)
+	wow, saved := fakeWow(t)
+	a := newApp(t, wow)
+	a.checkFile(saved, false)
+	if f.uploads.Load() != 1 {
+		t.Fatalf("uploads = %d, want 1", f.uploads.Load())
+	}
+	body := f.body.Load().(string)
+	if strings.Contains(body, "Su Ln") || strings.Contains(body, "secret") || !strings.Contains(body, `["clear"] = 3151`) {
+		t.Errorf("sent the wrong thing:\n%s", body)
+	}
+	if fs := a.s.Files[saved]; fs.What != "3 dungeon runs · 41 nodes · 1,203 prices" {
+		t.Errorf("what = %q", fs.What)
+	}
+	a.checkFile(saved, false) // the same save: not again
+	if f.uploads.Load() != 1 {
+		t.Errorf("sent the same save twice")
+	}
+	// a newer save within the hour waits; "Send now" sends it
+	now := time.Now().Add(-10 * time.Second)
+	os.Chtimes(saved, now, now)
+	a.checkFile(saved, false)
+	if f.uploads.Load() != 1 {
+		t.Errorf("a newer save went before the hour was up")
+	}
+	a.checkFile(saved, true)
+	if f.uploads.Load() != 2 {
+		t.Errorf("Send now didn't send")
+	}
+}
+
+func TestUploadRules(t *testing.T) {
+	f := newFake(t)
+	wow, saved := fakeWow(t)
+	a := newApp(t, wow)
+	// a file still being written (changed under 3 seconds ago) waits
+	os.Chtimes(saved, time.Now(), time.Now())
+	a.checkFile(saved, false)
+	if f.uploads.Load() != 0 {
+		t.Errorf("sent a file the game was still writing")
+	}
+	old := time.Now().Add(-time.Minute)
+	os.Chtimes(saved, old, old)
+	// paused: nothing goes
+	a.s.Paused = true
+	a.checkFile(saved, false)
+	if f.uploads.Load() != 0 {
+		t.Errorf("sent while paused")
+	}
+	a.s.Paused = false
+	// too soon (429): tried again in 10 minutes, not at once
+	f.status.Store(429)
+	a.checkFile(saved, false)
+	a.checkFile(saved, false)
+	if f.uploads.Load() != 1 {
+		t.Errorf("uploads after a 429 = %d, want 1", f.uploads.Load())
+	}
+	if d := time.Until(time.UnixMilli(a.s.Files[saved].TryAt)); d < 9*time.Minute || d > 11*time.Minute {
+		t.Errorf("retry in %v, want 10 minutes", d)
+	}
+	// nothing Margin can use (400): not again for this save
+	f.status.Store(400)
+	a.checkFile(saved, true)
+	a.s.Files[saved].TryAt = 0
+	a.checkFile(saved, false)
+	if f.uploads.Load() != 2 {
+		t.Errorf("uploads after a 400 = %d, want 2", f.uploads.Load())
+	}
+	// not a Margin file: nothing sent
+	os.WriteFile(saved, []byte("SomethingElse = {}\n"), 0o644)
+	newer := time.Now().Add(-30 * time.Second)
+	os.Chtimes(saved, newer, newer)
+	a.checkFile(saved, true)
+	if f.uploads.Load() != 2 {
+		t.Errorf("sent a file that isn't Margin's")
+	}
+}
+
+func TestPrices(t *testing.T) {
+	f := newFake(t)
+	wow, _ := fakeWow(t)
+	a := newApp(t, wow)
+	out := filepath.Join(addonDir(wow), "Prices.lua")
+	a.getPrices(false)
+	if b, _ := os.ReadFile(out); !strings.HasPrefix(string(b), "-- Margin Tools price file") {
+		t.Fatalf("Prices.lua not written")
+	}
+	if a.s.PricesFor != time.Now().UTC().Format("2006-01-02") || a.s.Problem != "" {
+		t.Errorf("state: %q %q", a.s.PricesFor, a.s.Problem)
+	}
+	a.getPrices(false) // unchanged: a 304, nothing rewritten
+	if f.gets.Load() != 2 {
+		t.Errorf("gets = %d", f.gets.Load())
+	}
+	// a bad download never replaces good prices
+	for _, bad := range []string{"<html>404</html>", priceFile("2020-01-01", 200*1024), priceFile(time.Now().Format("2006-01-02"), 10),
+		strings.TrimSuffix(priceFile(time.Now().Format("2006-01-02"), 200*1024), "}\n")} {
+		os.WriteFile(out, []byte("-- good\n"), 0o644)
+		f.prices.Store(bad)
+		a.getPrices(true)
+		if b, _ := os.ReadFile(out); string(b) != "-- good\n" {
+			t.Errorf("a bad file replaced the prices: %.40q", bad)
+		}
+		if a.s.Problem == "" {
+			t.Errorf("no problem shown for %.40q", bad)
+		}
+	}
+	if _, err := os.Stat(out + ".margin-new"); err == nil {
+		t.Errorf("left a temporary file behind")
+	}
+	// Margin Tools 1.8 (no MarginItems.lua) doesn't get the 1.9 file
+	os.Remove(filepath.Join(addonDir(wow), "MarginItems.lua"))
+	os.WriteFile(out, []byte("-- 1.8\n"), 0o644)
+	f.prices.Store(priceFile(time.Now().Format("2006-01-02"), 200*1024))
+	a.getPrices(true)
+	if b, _ := os.ReadFile(out); string(b) != "-- 1.8\n" {
+		t.Errorf("wrote 1.9 prices into a 1.8 addon")
+	}
+}
+
+func TestFindsWow(t *testing.T) {
+	wow, saved := fakeWow(t)
+	if !isWow(wow) || isWow(t.TempDir()) {
+		t.Error("isWow")
+	}
+	if fs := savedFiles(wow); len(fs) != 1 || fs[0] != saved {
+		t.Errorf("savedFiles = %v", fs)
+	}
+	if addonVersion(wow) != "1.9.5" || accountName(saved) != "12345#1" {
+		t.Errorf("version %q account %q", addonVersion(wow), accountName(saved))
+	}
+}
+
+// After an upload the tray redraws; a redraw that takes the state's lock must not hang the app (it did, 12/20/2026).
+func TestNoHangOnRedraw(t *testing.T) {
+	newFake(t)
+	wow, saved := fakeWow(t)
+	a := newApp(t, wow)
+	a.listen(func() { _ = a.view() })
+	done := make(chan bool)
+	go func() { a.checkFile(saved, false); a.getPrices(true); done <- true }()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("hung after an upload")
+	}
+}
+
+// MARGIN_REAL_PRICES (optional): the site's real addon-prices.lua passes the app's checks.
+func TestRealPriceFile(t *testing.T) {
+	p := os.Getenv("MARGIN_REAL_PRICES")
+	if p == "" {
+		t.Skip("no MARGIN_REAL_PRICES")
+	}
+	b, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := goodPrices(b); err != nil {
+		t.Error(err)
+	}
+}

@@ -2937,6 +2937,20 @@ def build_addon_prices(results, ruleset_names, gather, updated):
                                                               if k in prices and v.get("dungeons")}})
     print(f"Addon price file: {len(ids)} items at {len(houses)} houses; normal prices for "
           f"{sum(len(v) for v in normal.values())} item/house pairs; {sum(len(v) for v in fingerprints.values())} auction ID fingerprints.")
+    write_addon_lua()
+
+
+def write_addon_lua():
+    """site/addon-prices.lua: the same file as the addon's Prices.lua, ready to drop in, for the Margin Tools app
+    (12/20/2026), which puts fresh prices into the addon every hour. Made by addon/prices_lua.py, so there is one
+    way to write it."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent / "addon"))
+        import prices_lua
+        data = json.loads((SITE_DIR / "addon-prices.json").read_text(encoding="utf-8"))
+        (SITE_DIR / "addon-prices.lua").write_text(prices_lua.to_lua(data, True), encoding="utf-8", newline="\n")
+    except Exception as err:   # the app keeps the prices it has; nothing else depends on this file
+        print(f"WARNING: could not write addon-prices.lua: {err}")
 
 
 # ----------------------------------------------------------------------------

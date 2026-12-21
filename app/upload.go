@@ -1,0 +1,179 @@
+package main
+
+// Sending Margin's saved file, the same way the site's auto sync does (site/sync.js): when the game saves a newer
+// file, trim it to what Margin reads and send it, at most once an hour per account; "too soon" or no connection
+// tries again in 10 minutes; a file the service can't use (400) isn't sent again until the next save.
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"strings"
+	"time"
+)
+
+var siteURL = "https://margintools.app" // tests point this at a fake server
+
+const (
+	sendEvery = time.Hour
+	retry     = 10 * time.Minute
+)
+
+var client = &http.Client{Timeout: 60 * time.Second}
+var userAgent = "MarginToolsApp/" + appVersion
+
+type uploadReply struct {
+	OK        bool   `json:"ok"`
+	Error     string `json:"error"`
+	Items     int    `json:"items"`
+	Nodes     int    `json:"nodes"`
+	Runs      int    `json:"runs"`
+	Duplicate bool   `json:"duplicate"`
+	status    int
+}
+
+var uploadBase string
+
+// uploadURL: the upload service's address, as the site finds it (contributors.json "upload_url").
+func uploadURL() (string, error) {
+	if uploadBase != "" {
+		return uploadBase, nil
+	}
+	req, _ := http.NewRequest("GET", siteURL+"/contributors.json", nil)
+	req.Header.Set("User-Agent", userAgent)
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	var c struct {
+		UploadURL string `json:"upload_url"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&c); err != nil || c.UploadURL == "" {
+		return "", fmt.Errorf("no upload address")
+	}
+	uploadBase = strings.TrimRight(c.UploadURL, "/")
+	return uploadBase, nil
+}
+
+func post(text string) (uploadReply, error) {
+	var r uploadReply
+	base, err := uploadURL()
+	if err != nil {
+		return r, err
+	}
+	req, _ := http.NewRequest("POST", base+"/upload", strings.NewReader(text))
+	req.Header.Set("Content-Type", "text/plain")
+	req.Header.Set("User-Agent", userAgent)
+	resp, err := client.Do(req)
+	if err != nil {
+		return r, err
+	}
+	defer resp.Body.Close()
+	b, _ := io.ReadAll(io.LimitReader(resp.Body, 64*1024))
+	_ = json.Unmarshal(b, &r)
+	r.status = resp.StatusCode
+	return r, nil
+}
+
+func plural(n int, one, many string) string {
+	if n == 1 {
+		return "1 " + one
+	}
+	return fmt.Sprintf("%s %s", comma(n), many)
+}
+
+func comma(n int) string {
+	s := fmt.Sprint(n)
+	for i := len(s) - 3; i > 0; i -= 3 {
+		s = s[:i] + "," + s[i:]
+	}
+	return s
+}
+
+func describe(r uploadReply) string {
+	var parts []string
+	if r.Runs > 0 {
+		parts = append(parts, plural(r.Runs, "dungeon run", "dungeon runs"))
+	}
+	if r.Nodes > 0 {
+		parts = append(parts, plural(r.Nodes, "node", "nodes"))
+	}
+	if r.Items > 0 {
+		parts = append(parts, plural(r.Items, "price", "prices"))
+	}
+	return strings.Join(parts, " · ")
+}
+
+// checkFile looks at one account's saved file and sends it when it's due. force: "Send now".
+func (a *app) checkFile(path string, force bool) {
+	st, err := os.Stat(path)
+	if err != nil {
+		return
+	}
+	mt := st.ModTime().UnixMilli()
+	now := time.Now()
+	a.s.mu.Lock()
+	f := a.s.file(path)
+	fresh := mt != f.Read
+	due := mt != f.Sent && (force || now.UnixMilli() >= f.TryAt)
+	uploads := a.s.Uploads && !a.s.Paused
+	a.s.mu.Unlock()
+	if !fresh && !(due && (uploads || force)) {
+		return
+	}
+	// WoW may still be writing it (a /reload or logout): wait until it has stood still for 3 seconds
+	if now.Sub(st.ModTime()) < 3*time.Second && !force {
+		return
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return // being written: next look
+	}
+	text := string(b)
+	trimmed, ok := trimFile(text)
+	a.s.mu.Lock()
+	if fresh {
+		f.Read = mt
+		if ok {
+			a.s.note("The game saved your file (" + accountName(path) + ")")
+		}
+		a.s.save()
+	}
+	a.s.mu.Unlock()
+	if !ok || !(due && (uploads || force)) {
+		a.changed()
+		return
+	}
+	a.busy(true)
+	r, err := post(trimmed)
+	a.busy(false)
+	defer a.changed() // runs after the unlock below: a redraw takes the same lock
+	a.s.mu.Lock()
+	defer a.s.mu.Unlock()
+	switch {
+	case err != nil:
+		f.TryAt = time.Now().Add(retry).UnixMilli()
+		a.s.Problem = "Couldn't reach Margin to send your file. Trying again in 10 minutes."
+	case r.OK:
+		f.Sent, f.SentAt, f.What = mt, time.Now().UnixMilli(), describe(r)
+		f.TryAt = time.Now().Add(sendEvery).UnixMilli()
+		a.s.Problem = ""
+		line := "Sent your file"
+		if f.What != "" {
+			line += ": " + f.What
+		}
+		a.s.note(line)
+	case r.status == 400:
+		f.Sent = mt // nothing Margin can use in this save: not again until the next one
+		a.s.note("Nothing new to send yet (" + strings.TrimSuffix(r.Error, ".") + ")")
+	default: // 429 too soon, 503 full for today, anything else: later
+		f.TryAt = time.Now().Add(retry).UnixMilli()
+		if r.status == 503 {
+			a.s.Problem = "Margin's uploads are full for today. Your file goes tomorrow."
+		}
+	}
+	a.s.save()
+}

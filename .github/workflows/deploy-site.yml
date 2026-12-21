@@ -74,6 +74,7 @@ jobs:
           if [ -d /tmp/hourly/art ] && [ ! -d site/art ]; then cp -r /tmp/hourly/art site/; fi
           if [ -f /tmp/hourly/sitemap.xml ]; then cp /tmp/hourly/sitemap.xml site/; fi
           if [ -f /tmp/hourly/item.js ]; then cp /tmp/hourly/item.js site/; fi   # the item pages' script, same run as them
+          if [ -f /tmp/hourly/addon-prices.lua ]; then cp /tmp/hourly/addon-prices.lua site/; fi   # the Margin Tools app's Prices.lua
           [ -f site/data.json ] || { echo "Hourly artifact had no data.json"; exit 1; }
           echo "Took $n price files from hourly artifact $art."
 
@@ -114,6 +115,12 @@ jobs:
           copy("icons.json", False)
           copy("snapshot-times.json", False)
           copy("addon-prices.json", False)
+          try:   # the Margin Tools app's ready-made Prices.lua, from the price file just copied (12/20/2026)
+              import sys as _s; _s.path.insert(0, "addon"); import prices_lua
+              (site / "addon-prices.lua").write_text(prices_lua.to_lua(json.loads((site / "addon-prices.json").read_text(encoding="utf-8")), True), encoding="utf-8")
+              print("Wrote addon-prices.lua")
+          except Exception as err:
+              print(f"Skipped addon-prices.lua: {err}")
           copy("dungeons.json", False)
           copy("disenchant.json", False)
           copy("crates.json", False)

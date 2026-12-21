@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Margin Tools app: mockups</title>
+<style>
+@font-face { font-family: "Cinzel"; src: url("cinzel-margin.woff") format("woff"); font-weight: 400 900; }
+:root { --panel:#0f1321; --line:#2a3250; --grey:#9ba2b8; --label:#8c96ad; --text:#ebe8df; --gold:#d6b26a; --goldHi:#f3dc9a;
+  --onGold:#1a1405; --btn:#18213a; --btnHot:#202b47; --btnOn:#26334f; --pos:#72d68f; --neg:#ff7b7b;
+  --sans: "Segoe UI", system-ui, sans-serif; }
+* { box-sizing: border-box; }
+body { margin:0; background:#2b2f38 url() ; font:13px/1.45 var(--sans); color:var(--text); padding:28px 32px; width:1380px; }
+.board { display:flex; gap:36px; align-items:flex-start; }
+.cap { color:#c9ccd6; font-size:12px; letter-spacing:.06em; text-transform:uppercase; margin:0 0 10px; }
+.note { color:#aab0c0; font-size:12px; margin-top:10px; max-width:340px; }
+h1.page { font:600 22px "Cinzel", serif; color:var(--goldHi); margin:0 0 4px; letter-spacing:.04em; }
+.sub { color:#b9bdc9; margin:0 0 22px; }
+
+/* the window */
+.win { width:380px; background:var(--panel); border:1px solid var(--line); border-radius:6px; overflow:hidden;
+  box-shadow:0 18px 40px rgba(0,0,0,.45); }
+.band { display:flex; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid var(--line); }
+.band img { width:20px; height:20px; }
+.band .t { font:600 14px "Cinzel", serif; color:var(--goldHi); letter-spacing:.06em; flex:1; }
+.band .x { color:var(--grey); font-size:15px; width:20px; text-align:center; }
+.sec { padding:12px 14px; border-bottom:1px solid var(--line); }
+.sec:last-child { border-bottom:0; }
+.lab { font-size:10.5px; letter-spacing:.09em; text-transform:uppercase; color:var(--label); margin-bottom:6px; }
+.row { display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+.big { font-size:15px; color:#fff; }
+.muted { color:var(--grey); }
+.ok { color:var(--gold); }
+.dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--goldHi); margin-right:6px; vertical-align:1px; }
+.dot.wait { background:var(--gold); }
+.pill { display:inline-flex; align-items:center; height:22px; padding:0 10px; border-radius:6px; background:var(--btn);
+  border:1px solid rgba(243,220,154,.45); color:var(--goldHi); font-size:12px; white-space:nowrap; }
+.pill.solid { background:var(--goldHi); color:var(--onGold); border-color:var(--goldHi); font-weight:600; }
+.pills { display:flex; gap:6px; margin-top:9px; flex-wrap:wrap; }
+.list { margin:0; padding:0; list-style:none; }
+.list li { display:flex; gap:10px; padding:3px 0; }
+.list .tm { color:var(--grey); width:58px; flex:none; }
+.sw { width:26px; height:14px; border-radius:4px; background:var(--btnOn); border:1px solid var(--line); position:relative; flex:none; }
+.sw::after { content:""; position:absolute; top:1px; left:1px; width:10px; height:10px; border-radius:3px; background:var(--grey); }
+.sw.on { background:var(--btnOn); border-color:var(--gold); } .sw.on::after { left:13px; background:var(--goldHi); }
+.set { display:flex; justify-content:space-between; align-items:center; padding:4px 0; }
+.foot { padding:9px 14px; display:flex; justify-content:space-between; color:var(--grey); font-size:11.5px; border-top:1px solid var(--line); }
+.path { font:12px Consolas, monospace; color:#d8d4c8; background:#0b0e18; border:1px solid var(--line); border-radius:4px; padding:5px 7px; margin-top:6px; }
+
+/* tray */
+.taskbar { width:330px; height:40px; background:#1c1f26; border-radius:6px; display:flex; align-items:center; justify-content:flex-end; gap:12px; padding:0 12px; color:#ddd; font-size:12px; margin-top:8px; }
+.tray-ic { width:18px; height:18px; position:relative; }
+.tray-ic img { width:18px; height:18px; }
+.tray-ic .b { position:absolute; right:-3px; bottom:-2px; width:7px; height:7px; border-radius:50%; background:var(--gold); border:1px solid #1c1f26; }
+.menu { width:250px; background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:6px 0; box-shadow:0 14px 30px rgba(0,0,0,.45); margin-left:80px; }
+.menu .hd { padding:6px 12px 8px; border-bottom:1px solid var(--line); margin-bottom:4px; }
+.menu .hd b { font:600 12.5px "Cinzel", serif; color:var(--goldHi); letter-spacing:.06em; }
+.menu .hd div { color:var(--grey); font-size:11.5px; margin-top:2px; }
+.mi { padding:5px 12px; display:flex; justify-content:space-between; }
+.mi:hover, .mi.hot { background:var(--btnHot); }
+.mi .k { color:var(--grey); font-size:11.5px; }
+.sep { height:1px; background:var(--line); margin:4px 0; }
+.icons { display:flex; gap:22px; margin-top:22px; align-items:center; }
+.icons figure { margin:0; text-align:center; color:#c9ccd6; font-size:11px; }
+.icons .box { width:40px; height:40px; background:#1c1f26; border-radius:6px; display:flex; align-items:center; justify-content:center; margin:0 auto 5px; position:relative; }
+.icons .box img { width:22px; height:22px; }
+.icons .box .b { position:absolute; right:7px; bottom:7px; width:8px; height:8px; border-radius:50%; border:1px solid #1c1f26; }
+.grey img { filter: grayscale(1) brightness(.75); }
+</style></head><body>
+<h1 class="page">Margin Tools app &middot; early mockups</h1>
+<p class="sub">A tray icon that runs quietly, and one small window. Margin navy and gold, same buttons and labels as the addon. 12/20/2026.</p>
+<div class="board">
+
+<!-- A: tray -->
+<div>
+  <p class="cap">A &middot; Tray icon and its menu (right-click)</p>
+  <div class="menu">
+    <div class="hd"><b>MARGIN TOOLS</b><div>Prices 7:37 PM &middot; Uploads on</div></div>
+    <div class="mi hot">Open Margin Tools</div>
+    <div class="mi">Get prices now</div>
+    <div class="mi">Send my file now</div>
+    <div class="sep"></div>
+    <div class="mi">Open margintools.app</div>
+    <div class="mi">Pause uploads <span class="k">until I turn them back on</span></div>
+    <div class="sep"></div>
+    <div class="mi">Quit</div>
+  </div>
+  <div class="taskbar"><span>ENG</span><div class="tray-ic"><img src="favicon.svg"></div><span>8:41 PM</span></div>
+  <p class="note">Left-click opens the window. Nothing pops up on its own: no toasts, no sounds.</p>
+  <p class="cap" style="margin-top:22px">Icon states</p>
+  <div class="icons">
+    <figure><div class="box"><img src="favicon.svg"></div>All good</figure>
+    <figure><div class="box"><img src="favicon.svg"><span class="b" style="background:var(--gold)"></span></div>Working</figure>
+    <figure><div class="box grey"><img src="favicon.svg"></div>Paused</figure>
+    <figure><div class="box"><img src="favicon.svg"><span class="b" style="background:var(--neg)"></span></div>Needs a look</figure>
+  </div>
+</div>
+
+<!-- B: main window -->
+<div>
+  <p class="cap">B &middot; The window</p>
+  <div class="win">
+    <div class="band"><img src="favicon.svg"><span class="t">MARGIN TOOLS</span><span class="x">&times;</span></div>
+    <div class="sec">
+      <div class="lab">Prices</div>
+      <div class="row"><span class="big"><span class="dot"></span>Updated 7:37 PM</span><span class="muted">next in 26 min</span></div>
+      <div class="muted" style="margin-top:3px">All 12 markets &middot; /reload in game to use them</div>
+    </div>
+    <div class="sec">
+      <div class="lab">Uploads</div>
+      <div class="row"><span class="big"><span class="dot"></span>Sent 7:52 PM</span><span class="muted">after you logged out</span></div>
+      <div class="muted" style="margin-top:3px">3 dungeon runs &middot; 41 nodes &middot; 1,203 prices</div>
+      <div class="pills"><span class="pill">Send now</span><span class="pill">What gets sent</span></div>
+    </div>
+    <div class="sec">
+      <div class="lab">Today</div>
+      <ul class="list">
+        <li><span class="tm">7:52 PM</span><span>Sent your file: Blackrock Spire: Lower, full clear 30:16</span></li>
+        <li><span class="tm">7:51 PM</span><span>The game saved your file</span></li>
+        <li><span class="tm">7:37 PM</span><span>Prices updated</span></li>
+        <li><span class="tm">7:07 PM</span><span>Prices updated</span></li>
+      </ul>
+    </div>
+    <div class="sec">
+      <div class="lab">Settings</div>
+      <div class="set"><span>Get prices every hour</span><span class="sw on"></span></div>
+      <div class="set"><span>Send my file when the game saves it</span><span class="sw on"></span></div>
+      <div class="set"><span>Start with Windows</span><span class="sw"></span></div>
+      <div class="set"><span class="muted">WoW folder</span><span class="muted">C:\World of Warcraft\_forever_</span></div>
+    </div>
+    <div class="foot"><span>Version 0.1</span><span>Up to date</span></div>
+  </div>
+  <p class="note">One window, about 380 px wide, built when opened and gone when closed, so nothing draws in the background.
+  Share with Margin and the leaderboard name stay in the addon, as now.</p>
+</div>
+
+<!-- C: first run -->
+<div>
+  <p class="cap">C &middot; First run</p>
+  <div class="win">
+    <div class="band"><img src="favicon.svg"><span class="t">MARGIN TOOLS</span><span class="x">&times;</span></div>
+    <div class="sec">
+      <div class="lab">Your game</div>
+      <div><span class="ok">&#10003;</span> Found World of Warcraft: Forever</div>
+      <div class="path">C:\World of Warcraft\_forever_</div>
+      <div class="muted" style="margin-top:6px">Margin Tools 1.9.5 &middot; 1 account &middot; 2 characters with saved data</div>
+      <div class="pills"><span class="pill">Choose another folder</span></div>
+    </div>
+    <div class="sec">
+      <div class="lab">What it does</div>
+      <ul class="list">
+        <li><span class="ok">&#10003;</span><span>Puts fresh prices in the addon every hour</span></li>
+        <li><span class="ok">&#10003;</span><span>Sends your scans, nodes and dungeon runs when the game saves them, like the site's auto sync</span></li>
+        <li><span class="muted">&times;</span><span class="muted">Never sends your ledger, mail, settings or character names; never reads anything but Margin's own file</span></li>
+      </ul>
+    </div>
+    <div class="sec" style="display:flex; justify-content:flex-end">
+      <span class="pill solid">Start</span>
+    </div>
+  </div>
+  <p class="note">Shown once. If the folder isn't found it asks for it instead; nothing else to set up.</p>
+</div>
+
+</div></body></html>
