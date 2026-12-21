@@ -1,3 +1,8 @@
+## Margin Tools 1.9.6
+
+Fixed
+- A cleared dungeon run now finishes as soon as you walk out, and any run that's over finishes when you log out or /reload, so it goes up with your next sync or upload. Before, a clear could wait through several reloads before reaching the leaderboards.
+
 ## Margin Tools 1.9.5
 
 Fixed
