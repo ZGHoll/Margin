@@ -1,0 +1,124 @@
+{
+ "updated": "2026-12-21T21:36:25Z",
+ "house": "Gold Market",
+ "faction": "Horde",
+ "crafts": [
+  [
+   "Mooncloth",
+   398902,
+   "Tailoring",
+   230,
+   1,
+   1
+  ],
+  [
+   "Sageblade",
+   330226,
+   "Blacksmithing",
+   300,
+   4,
+   2
+  ],
+  [
+   "Belt of the Archmage",
+   292837,
+   "Tailoring",
+   295,
+   4,
+   1
+  ],
+  [
+   "Demon Forged Breastplate",
+   227427,
+   "Blacksmithing",
+   260,
+   3,
+   2
+  ],
+  [
+   "Felcloth Gloves",
+   193520,
+   "Tailoring",
+   280,
+   3,
+   3
+  ]
+ ],
+ "flips": [
+  [
+   "Superior Frenzy Potion",
+   296374,
+   45,
+   1,
+   54
+  ],
+  [
+   "Glowstar Rod of Healing",
+   138244,
+   45,
+   2,
+   2
+  ],
+  [
+   "Peacebloom",
+   93562,
+   57,
+   1,
+   4233
+  ],
+  [
+   "Schematic: Arcane Bomb",
+   36838,
+   30,
+   2,
+   2
+  ],
+  [
+   "Ring of Precision",
+   27738,
+   31,
+   3,
+   1
+  ]
+ ],
+ "dungeons": [
+  [
+   "Dire Maul: North",
+   412339,
+   5,
+   "55-60"
+  ],
+  [
+   "Dire Maul: East",
+   352643,
+   5,
+   "55-60"
+  ],
+  [
+   "Stratholme: Live",
+   330308,
+   5,
+   "58-60"
+  ]
+ ],
+ "routes": [
+  [
+   "Burning Steppes",
+   "Herbalism",
+   127628,
+   280
+  ],
+  [
+   "Silithus",
+   "Mining",
+   122761,
+   275
+  ],
+  [
+   "Searing Gorge",
+   "Mining",
+   120764,
+   245
+  ]
+ ]
+}
