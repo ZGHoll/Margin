@@ -183,8 +183,8 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
 
 ## Videos
 - **BREAKING: Mages are getting buffed, finished 12/21** (faceless, charcoal, gold label as red is only for Hardcore; Source/n/mg.py). Video in
-  Finished videos, story in Stories, cover in Cover thumbnails, text in the scripts doc. Not posted or scheduled: it says "tomorrow", so post it
-  12/21. Recordings always land in Videos/Raw, newest file.
+  Finished videos, story in Stories, cover in Cover thumbnails, text in the scripts doc. Posted 12/21 about 2 PM on TikTok, YouTube and Instagram from
+  Chrome (Claude in Chrome is set up now, signed in to all three; Zach wants longer, humanized descriptions). Its story is not posted. Recordings always land in Videos/Raw, newest file.
 - **Mage buffs, news idea from the 12/21 1:13 PM blue-post check** (not recorded; rated Strong; no economy angle). Kaivax,
   12/21 10:54 AM Pacific, live with the 12/22 reset (https://us.forums.blizzard.com/en/wow/t/mage-tuning-incoming-december-22/2457893):
   Arcane Wrath +19%, Arcane Blast +14%, Fireball impact +13%, Arcane Missiles +13%, Scorch +12%, Pyroblast impact +11%,
@@ -226,6 +226,7 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
 - **Pictures and icons on the 2.0 home cards** (12/21, Zach asked): mockup `margin-2.0-home-cards.png` in Drive, waiting on his OK. To build: the
   daily price file carries only names for best craft and flip, so their item ids need adding (prices_lua.py); zones have no loading screen of their own, so routes use the zone map.
 - **Site arrows close-up** (12/21): `margin-site-arrows-close.png`, A the 9 px point as in the addon, B 14 px; suggested B.
+  Connected arrows (Zach's idea, each notched into the next): `margin-site-arrows-connected.png`, 1 buttons only (suggested), 2 the section tabs too.
 - **Flat arrow buttons for the site** (12/21, Zach asked): mockup sent, waiting on his OK; nothing in site/ changed. Drive "Buttons and looks/
   margin-site-flat-buttons.png", its styles beside it (.css.txt). When built: c.css, design/tokens.json, a visible keyboard focus (the point clips outlines).
 - **Flat arrow buttons** (12/21, Zach: "Flat"): built in the addon and app 0.1.4, copied to his game (new image files: full
