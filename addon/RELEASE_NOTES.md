@@ -1,3 +1,8 @@
+## Margin Tools 1.9.7
+
+Fixed
+- When you add a craft to your shopping list and already have its materials (in your bags, bank or on an alt), Margin now says so, and the Buy tab reads "Nothing to buy". Before, it said the materials were added and then "Everything on the list is bought" with an empty list.
+
 ## Margin Tools 1.9.6
 
 Fixed
