@@ -47,10 +47,10 @@ Replace this file when it's out of date.
 - **Margin Tools app 0.1** (`app/`, Go, README there): tray icon that puts fresh prices into the addon (from
   margintools.app/addon-prices.lua, published by the hourly update since 12/20) and sends the trimmed saved file when the
   game saves (at most hourly, or Send now; an unsent save goes at once when the app opens). 2.0 look. Running on Zach's PC;
-  `MarginTools-0.1.zip` in Drive "Margin Tools app" for friends. Not done: exe icon (go-winres download was blocked by auto
-  mode), signing, installer, auto-update. Next app build (one batch, after friends' feedback; each new build needs its own Microsoft report):
-  done on Zach's copy, not in the zip yet: Get prices now / Send now say what happened; a save with a new dungeon run, and
-  the last save as the game closes, send at once (others stay hourly). Still to do: the newer Explorer-style folder picker,
+  `MarginTools-0.1.1.zip` in Drive "Margin Tools app" for friends (12/21, replaces 0.1). New in it: Get prices now / Send
+  now say what happened; a save with a new dungeon run, and the last save as the game closes, send at once (others stay
+  hourly); the first screen says when character names go. Not done: exe icon (go-winres download was blocked by auto
+  mode), signing, installer, auto-update. Each new build needs its own Microsoft report (0.1.1: not sent yet). Still to do: the newer Explorer-style folder picker,
   opening at the current folder. A friend's PC said "Cannot run this application" (parked: ask for System type; an ARM PC
   needs the arm64 build, which builds fine). Links and the picker
   checked by Zach 12/20. Opera GX flags the download on its own (Microsoft found nothing, 12/20): use Chrome or Edge.
@@ -178,11 +178,13 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
 ## Videos
 - Raids got easier: posted 12/20 (Suln look).
   WoW Token: TikTok 12/20, YouTube 12/21. Changes won't be the norm: TikTok 12/21 7:35 AM; a YouTube draft that morning.
-- **Proposed timeline, 1 to 2 a day** (12/21, waiting on Zach's OK; TikTok and YouTube checked signed in: nothing
-  scheduled on either). Pacific, both sites: Mon 12/21 6 PM weekly carousel (TikTok photos; YouTube needs a voiceover).
-  Tue 12/22 10 AM Sell and gold on the way, 6 PM Shaper's Terrace. Wed 12/23 10 AM Undercut. Thu 12/24 10 AM Hardcore.
-  Fri 12/25 10 AM Craft all now (finished 12/11, never posted). Market report photo at 6 PM on TikTok Wed and Thu.
-  Then nothing finished is left: record Craft vs buy (Sat 12/26) and Leveling a profession (Sun 12/27), prices refreshed.
+- **Scheduled 12/21 on TikTok and YouTube** (approved by Zach; Pacific): Tue 12/22 10 AM Sell and gold on the way, 6 PM
+  Shaper's Terrace; Wed 12/23 10 AM Undercut; Thu 12/24 10 AM Hardcore; Fri 12/25 10 AM Craft all now. Changes: YouTube
+  12/21 11 AM (set by Zach). Zach's own: carousel 12/21 6 PM (his voiceover), market report photos Wed and Thu 6 PM on
+  TikTok, record Craft vs buy (Sat 12/26) and Leveling a profession (Sun 12/27), prices refreshed. Titles and captions
+  are in the scripts doc.
+- **Instagram** (@sulntv, made 12/21): nothing posted. Instagram's website has no scheduling on a personal account; it
+  needs a free professional account (Zach's call).
 - **Weekly carousel, Mon 12/21**: cards built (not posted), in Drive "Margin videos/Carousel - week of 12-21"; script and captions in the "Margin video scripts" doc.
 - **Logo fix, 12/20**: the target icon sat 5 px low beside the MARGIN wordmark. Checked every video: only covers and the
   second card of the stories have that header; no finished video does. Covers and stories 06 and 08 are fixed from the
