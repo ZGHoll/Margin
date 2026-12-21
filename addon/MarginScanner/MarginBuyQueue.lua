@@ -361,9 +361,14 @@ function BQ.refresh()
     setT(b.text, "Paste a shopping list")
     ready = true
   elseif not x then
-    setT(f.info.text, "Everything on the list is bought. " .. MarginUI.S.gold .. "Clear the list|r")
+    -- nothing to buy: bought here, or you already had it all (bags, bank, alts: 12/20, a list of 8 Runecloth with
+    -- 94 in the bags said "Everything on the list is bought")
+    local l = MS.list()
+    local had = spent == 0 and not (type(l.bought) == "table" and next(l.bought))
+    setT(f.info.text, (had and "You already have everything on the list (bags, bank or alts). "
+      or "Everything on the list is bought. ") .. MarginUI.S.gold .. "Clear the list|r")
     f.info.onClick = function() if MS then MS.clear() end BQ.refresh() end
-    setT(b.text, "List done \194\183 " .. plain(spent))
+    setT(b.text, had and "Nothing to buy" or ("List done \194\183 " .. plain(spent)))
   elseif p and p.id == x.id and p.state == "ready" then
     ready = true
     local e = estFor(x)

@@ -73,6 +73,15 @@ check("classic panel shows", C and C.shown)
 C.add.scripts.OnClick(C.add)
 l = MarginShop.list()
 check("classic: added without the vendor thread", l and #l.buy == 1 and l.buy[1][1] == 14047)
+check("classic: says it was added", lastChat():find("added the materials", 1, true) ~= nil, lastChat())
+-- 12/20: you already have the Runecloth (94 in the bags): it says so, not "added"
+do
+  local own = MarginShop.have
+  MarginShop.have = function(id) return id == 14047 and 94 or 0 end
+  C.add.scripts.OnClick(C.add)
+  check("have it all: says so in chat", lastChat():find("already have the materials", 1, true) ~= nil, lastChat())
+  MarginShop.have = own
+end
 -- a reagent the game lists with a vendor price but that's bought at the auction house (Red Dye): on the list
 MarginPrices.prices = MarginPrices.prices or {}
 MarginPrices.prices["1:113"] = MarginPrices.prices["1:113"] or {}

@@ -184,4 +184,20 @@ do
   check("listed now: Buy", W.button.text.text:find("^Buy 10") ~= nil, W.button.text.text)
   MS.clear()
 end
+-- 12/20: a list you already have (8 Runecloth, 94 in the bags) doesn't say it's bought
+do
+  fireAll("AUCTION_HOUSE_CLOSED")
+  MS.clear()
+  local own = MS.have
+  MS.have = function(id) return id == 14047 and 94 or 0 end
+  MS.add("MARGIN1;house=113;buy=14047x8")
+  fireAll("AUCTION_HOUSE_SHOW")
+  MarginAuction.redraw()
+  BQ.refresh()
+  check("already have it: nothing in the queue", #BQ.queue() == 0)
+  check("already have it: says so", tostring(W.info.text.text):find("already have everything", 1, true) ~= nil, W.info.text.text)
+  check("already have it: Nothing to buy", W.button.text.text == "Nothing to buy", W.button.text.text)
+  MS.have = own
+  MS.clear()
+end
 done()

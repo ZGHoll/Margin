@@ -659,9 +659,18 @@ function MP.add(which)
     return
   end
   MarginShop.addTable({ make = { { r.made or 0, n, (not r.made) and r.name or nil } }, buy = buy })
-  st.added, st.addedFor, st.sig = "Added " .. n .. " \195\151 " .. r.name .. " to your shopping list.", r.name, nil
-  say("added the materials for " .. n .. " \195\151 " .. r.name .. " to your shopping list. Every character on this " ..
-    "account sees it, so a bank alt can buy them: Search and Buy are in the Margin Tools panel at the auction house.")
+  -- already have it all (bags, bank, alts)? Then there's nothing to buy, and it says so (12/20)
+  local toBuy = 0
+  for _, e in ipairs(buy) do toBuy = toBuy + ((MarginShop.missing and MarginShop.missing(e[1])) or e[2]) end
+  if toBuy == 0 then
+    st.added, st.addedFor, st.sig = "You already have the materials for " .. n .. " \195\151 " .. r.name .. ".", r.name, nil
+    say("you already have the materials for " .. n .. " \195\151 " .. r.name .. " (bags, bank or alts), so there's " ..
+      "nothing to buy. It's on your shopping list in case you use them first.")
+  else
+    st.added, st.addedFor, st.sig = "Added " .. n .. " \195\151 " .. r.name .. " to your shopping list.", r.name, nil
+    say("added the materials for " .. n .. " \195\151 " .. r.name .. " to your shopping list. Every character on this " ..
+      "account sees it, so a bank alt can buy them: Search and Buy are in the Margin Tools panel at the auction house.")
+  end
   if MarginHome and MarginHome.refresh then pcall(MarginHome.refresh) end
   MP.redraw(which)   -- the "Added" line shows now, under the button you clicked (it waited for the next redraw)
 end
