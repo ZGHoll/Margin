@@ -2,7 +2,6 @@ package main
 
 import (
 	"os"
-	"os/exec"
 	"time"
 
 	"fyne.io/systray"
@@ -21,8 +20,6 @@ func clockText(ms int64) string {
 	}
 	return t.Format("3:04 PM")
 }
-
-func openLink(url string) { _ = exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Start() }
 
 func setupTray(a *app) {
 	systray.SetIcon(icon("ok"))

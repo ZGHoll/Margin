@@ -233,15 +233,3 @@ func setWindowIcon(w webview2.WebView) {
 		}
 	}
 }
-
-// pickFolder: Windows' own folder picker, through PowerShell (no extra code in the app for a once-only choice).
-func pickFolder() string {
-	out, err := hiddenCommand("powershell", "-NoProfile", "-STA", "-Command",
-		`Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; `+
-			`$d.Description = 'Choose your World of Warcraft: Forever folder (_forever_)'; `+
-			`if ($d.ShowDialog() -eq 'OK') { [Console]::Out.Write($d.SelectedPath) }`).Output()
-	if err != nil || len(out) == 0 {
-		return ""
-	}
-	return filepath.Clean(string(out))
-}
