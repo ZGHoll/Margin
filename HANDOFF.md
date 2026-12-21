@@ -182,6 +182,9 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
   home search speed per keystroke over 5,777 items (code looks fine, not timed).
 
 ## Videos
+- **Mage buffs video, built 12/21** (faceless, charcoal; Source/n/mg.py; script, titles and captions in the scripts doc). Timed draft
+  without a voice: Drive Scripts/DRAFT no voice yet; cover in Cover thumbnails. Waiting on Zach's recording: transcribe to words.json,
+  process the voice, `python mg.py render words.json voice.wav`, then make the story. Live 12/22, so soon. Shorter than the script below.
 - **Mage buffs, news idea from the 12/21 1:13 PM blue-post check** (not recorded; rated Strong; no economy angle). Kaivax,
   12/21 10:54 AM Pacific, live with the 12/22 reset (https://us.forums.blizzard.com/en/wow/t/mage-tuning-incoming-december-22/2457893):
   Arcane Wrath +19%, Arcane Blast +14%, Fireball impact +13%, Arcane Missiles +13%, Scorch +12%, Pyroblast impact +11%,
@@ -220,6 +223,8 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
   -1 is the keyring, which the bank counts used to include: fixed in MarginUI.bankBags), and EllesmereUI's bank is EUI_BankFrame.
   Zach: "Bar looks good" (12/21). The test addon MarginBankTest is deleted. Goes out with the next release he OKs.
 - **Auctions tab** (12/21): Cancel and Keep in a fixed row at the top, no overlap; copied into Zach's game, waiting on his look.
+- **Flat arrow buttons for the site** (12/21, Zach asked): mockup sent, waiting on his OK; nothing in site/ changed. Drive "Buttons and looks/
+  margin-site-flat-buttons.png", its styles beside it (.css.txt). When built: c.css, design/tokens.json, a visible keyboard focus (the point clips outlines).
 - **Flat arrow buttons** (12/21, Zach: "Flat"): built in the addon and app 0.1.4, copied to his game (new image files: full
   restart, not /reload) and `app/MarginTools.exe`. The home window's Start button moved under Route's gold. Not seen in game yet.
 - **The Lit look, calmer, with arrow buttons** (12/21, buttons since flattened): Zach picked it ("Calmer + arrow into both"). Addon: built, copied into
