@@ -79,8 +79,11 @@ check("clear time stays put", tostring(W.time.v.text):find("25:00") ~= nil, W.ti
 IsInInstance = function() return false, "none" end
 fireAll("ZONE_CHANGED_NEW_AREA")
 check("hidden outside", not W.shown)
-d.run.loots, d.run.secs = 5, 1800
-local line = MarginRun.summary(d.run)
+-- (1.9.6) a cleared run is saved as you walk out, not 10 minutes later
+local saved = d.runs[#d.runs]
+check("the cleared run is saved on leaving", d.run == nil and saved and saved.clear == 1500)
+saved.loots, saved.secs = 5, 1800
+local line = MarginRun.summary(saved)
 check("chat line: clear time, bosses, gold", line:find("Deadmines cleared in 25:00, 6 of 6 bosses") ~= nil and line:find("raw gold") ~= nil, line)
 -- a faster clear next time is a new best
 local r2 = { i = "Deadmines", id = 36, secs = 1200, items = {}, money = 0, b = {} }
