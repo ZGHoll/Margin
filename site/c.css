@@ -93,6 +93,8 @@ td.dng-open.dng-faded > * { opacity: 1; }
 }
 
 /* Dungeon leaderboards (1.9): one dungeon picker, This week / All-time, tabs, medals for the top three */
+.lb-back { display: block; margin: 0 0 8px; padding: 0; background: none; border: 0; color: var(--gold-hi, #f3dc9a); font: inherit; font-size: 14px; cursor: pointer; }
+.lb-back:hover { text-decoration: underline; }
 .lb-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin: 4px 0 12px; }
 .lb-pick { min-width: 260px; max-width: 100%; padding: 7px 10px; font-size: 14px; background: var(--input, #0a0e19); color: var(--text-strong, #fff); border: 1px solid var(--line, #2a3250); border-radius: 6px; }
 [data-theme="light"] .lb-pick { background: #fff; color: #222; }
@@ -148,6 +150,8 @@ tr.lb-me > td { background: rgba(var(--gold-hi-rgb, 243, 220, 154), .06); }
 @media (max-width: 640px) { .cp-art { height: 130px; } .cp-body { padding: 0 18px 20px; } .cp h2 { font-size: 1.45rem; } .comp.pic::before { opacity: .22; } }
 .comp .cp-fine { margin: 14px 0 0; font-size: .9rem; color: var(--muted); }
 /* Parties and guilds on the leaderboards (12/20/2026): names in the game's class colours */
+a.lb-p { text-decoration: none; }
+a.lb-p:hover { text-decoration: underline; }
 .lb-party { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 3px; font-size: 13px; }
 .lb-p.lb-hid { font-style: italic; }
 .c-warrior { color: #c69b6d; } .c-paladin { color: #f48cba; } .c-hunter { color: #aad372; } .c-rogue { color: #fff468; } .c-priest { color: #fff; }

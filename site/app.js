@@ -2986,10 +2986,23 @@
     var m = el("div", null, "lb-party");
     (r[3] || []).forEach(function (p) {
       var cls = /^[A-Z]+$/.test(p[1] || "") ? p[1] : "";
-      m.appendChild(el("span", p[0] || (cls ? lbClass(cls) : "A player"), "lb-p" + (cls ? " c-" + cls.toLowerCase() : "") + (p[0] ? "" : " lb-hid")));
+      var k = "lb-p" + (cls ? " c-" + cls.toLowerCase() : "") + (p[0] ? "" : " lb-hid");
+      if (p[0]) {   // a named character opens its armory page (12/20/2026): Forever characters are first-last, no realm
+        var a = el("a", p[0], k);
+        a.href = armoryUrl(p[0]);
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.title = p[0] + " on the armory";
+        a.addEventListener("click", function (e) { e.stopPropagation(); });   // (not the row's own click)
+        m.appendChild(a);
+      } else m.appendChild(el("span", cls ? lbClass(cls) : "A player", k));
     });
     d.appendChild(m);
     return d;
+  }
+  function armoryUrl(name) {
+    var slug = String(name).trim().toLowerCase().replace(/\s+/g, "-");
+    return "https://worldofwarcraft.blizzard.com/en-us/forever/us/armory/character/" + encodeURIComponent(slug).replace(/%2D/gi, "-");
   }
   function lbSide(r) { return [r[1], r[2]].filter(Boolean).join(" \u00b7 "); }   // "Horde \u00b7 PvP", on hover
   function partyBoards(box, data, order, s) {
@@ -3030,6 +3043,7 @@
   function renderBoards(s) {
     var box = $("boardsBody");
     if (!box) return;
+    syncUrl(s);
     placeholder(box);
     Promise.all([loadBoards(), loadDungeons(), loadVerified(), loadCompetition(), loadArt()]).then(function (got) {
       var data = got[0], dj = got[1], vd = (got[2] && got[2].dungeons) || {};
@@ -3050,8 +3064,13 @@
       sel.setAttribute("aria-label", "Dungeon");
       var all = el("option", "All dungeons"); all.value = ""; sel.appendChild(all);
       order.forEach(function (d) { var o = el("option", d.name + "  " + (d.levels || "")); o.value = d.name; sel.appendChild(o); });
+      if (lb.d && order.every(function (d) { return d.name !== lb.d; })) lb.d = "";   // (a dungeon from an old link)
       sel.value = lb.d;
       sel.addEventListener("change", function () { lb.d = sel.value; renderBoards(s); });
+      if (lb.d) {
+        var back = button("< All dungeons", "lb-back", function () { lb.d = ""; renderBoards(s); });
+        box.appendChild(back);
+      }
       bar.appendChild(sel);
       var parties = !!got[3] || hasParties(data), who = parties ? lb.who : "";
       if (parties) {   // only players until there's a party to show
@@ -5153,6 +5172,10 @@
     var hash = activeSection === "crafting"
       ? "#p=" + encodeURIComponent(s.profession) + "&" + place + "&t=" + activeTab
       : "#" + place + (activeSection === "prices" && pricesItem ? "&i=" + pricesItem : "");
+    // Dungeons: the tab (and on Leaderboards the dungeon picked), so a reload comes back to the same board
+    if (activeSection === "dungeons" && activeDtab !== "clears") {
+      hash += "&d=" + activeDtab + (activeDtab === "boards" && lb.d ? "&b=" + encodeURIComponent(lb.d) : "");
+    }
     var path = sectionPath(activeSection);
     if (path === location.pathname && !/^\/?$/.test(path) && SECTIONS.indexOf(path.replace(/^.*\//, "").replace(/\.html$/, "")) === -1) {
       hash = "#s=" + activeSection + "&" + hash.slice(1);   // address can't carry the section: keep it after the #
@@ -5399,6 +5422,10 @@
     var wantSection = sectionFromHash(hash) || saved.section;
     if (hash.t === "cons") wantSection = "raid";   // Raid consumables was a Crafting tab until 12/2026: old links still open it
     activeSection = SECTIONS.indexOf(wantSection) !== -1 ? wantSection : "plan";   // new visitors start with the gold plan
+    if (activeSection === "dungeons" && (hash.d === "solo" || hash.d === "boards")) {
+      activeDtab = hash.d;
+      if (hash.d === "boards" && hash.b) lb.d = hash.b;
+    }
     heroCraftHtml = $("heroText").innerHTML;
     SECTIONS.forEach(function (name) {
       document.querySelector('[data-section="' + name + '"]').addEventListener("click", function () {

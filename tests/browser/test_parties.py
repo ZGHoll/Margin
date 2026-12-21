@@ -36,12 +36,20 @@ with sync_playwright() as p:
         body = pg.locator("#boardsBody")
         ok(f"{L}: opens on Parties", pg.locator(".lb-who .on").inner_text() == "Parties")
         ok(f"{L}: each dungeon's fastest party", "Ashen Vow" in body.inner_text() and "38:12" in body.inner_text())
-        pg.locator("#boardsBody tr.route-row", has_text=D).click()
+        pg.locator("#boardsBody tr.route-row", has_text=D).locator("td").first.click()   # (the names in the row are armory links)
         pg.wait_for_selector("#boardsBody .lb-medal", timeout=5000)
         ok(f"{L}: a dungeon's parties", pg.locator("#boardsBody tbody tr").count() == 4 and "Mixed party" in body.inner_text() and "1:11:30" in body.inner_text())
         first = pg.locator("#boardsBody .lb-party").first
         ok(f"{L}: five names, class only for the hidden one", first.locator(".lb-p").count() == 5 and first.locator(".lb-hid").inner_text() == "Rogue")
         ok(f"{L}: names are plain text", "Di <b>Marsh</b>" in first.inner_text())
+        links = first.locator("a.lb-p")
+        ok(f"{L}: named characters open their armory page", links.count() == 4 and first.locator("span.lb-hid").count() == 1
+           and links.first.get_attribute("target") == "_blank"
+           and links.first.get_attribute("href").startswith("https://worldofwarcraft.blizzard.com/en-us/forever/us/armory/character/"),
+           links.first.get_attribute("href"))
+        ok(f"{L}: a name with markup can't break its link", "%3Cb%3E" in (first.locator("a.lb-p", has_text="Marsh").get_attribute("href") or ""))
+        ok(f"{L}: names keep their class colour", first.locator("a.lb-p.c-warrior, a.lb-p.c-priest, a.lb-p.c-mage, a.lb-p.c-shaman, a.lb-p.c-warlock, a.lb-p.c-druid, a.lb-p.c-hunter, a.lb-p.c-paladin").count() >= 1
+           and all(first.locator("a.lb-p").nth(i).evaluate("e => getComputedStyle(e).color") != "rgb(243, 220, 154)" for i in range(links.count())))
         ok(f"{L}: one board, no gold tabs", pg.locator(".lb-tabs").count() == 0)
         ok(f"{L}: who can win is on the row", "Horde \u00b7 PvP \u00b7 2 uploads agree" == pg.locator("#boardsBody tbody tr").first.get_attribute("title"))
         pick = pg.evaluate("(() => { const e = document.querySelector('.lb-who .on'), c = getComputedStyle(e); return [c.color, c.backgroundColor] })()")
