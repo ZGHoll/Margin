@@ -48,6 +48,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # test_stale_page.py reads an older index.html from git
 
       - name: Install Playwright and Chromium
         run: python3 -m pip install -q playwright && python3 -m playwright install --with-deps chromium
