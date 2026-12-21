@@ -250,3 +250,34 @@ func TestRealPriceFile(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// Opening the app sends a save it hasn't sent, without waiting out the hour; not one it already sent, and not while paused.
+func TestSendOnOpen(t *testing.T) {
+	f := newFake(t)
+	wow, saved := fakeWow(t)
+	a := newApp(t, wow)
+	a.checkFile(saved, false)
+	newer := time.Now().Add(-20 * time.Second)
+	os.Chtimes(saved, newer, newer)
+	a.checkFile(saved, false)
+	if f.uploads.Load() != 1 {
+		t.Fatalf("a newer save went before the hour")
+	}
+	a.s.Paused = true
+	a.onOpen()
+	a.checkFile(saved, false)
+	if f.uploads.Load() != 1 {
+		t.Errorf("sent on open while paused")
+	}
+	a.s.Paused = false
+	a.onOpen()
+	a.checkFile(saved, false)
+	if f.uploads.Load() != 2 {
+		t.Errorf("opening didn't send the unsent save")
+	}
+	a.onOpen()
+	a.checkFile(saved, false)
+	if f.uploads.Load() != 2 {
+		t.Errorf("opening sent the same save again")
+	}
+}

@@ -177,3 +177,23 @@ func (a *app) checkFile(path string, force bool) {
 	}
 	a.s.save()
 }
+
+// onOpen: when the app starts, a save it hasn't sent yet goes at once instead of waiting out the hour since the last
+// send (Zach, 12/20/2026). Paused or switched-off uploads stay that way; the upload service's own 10-minute limit
+// still applies. Prices are fetched at start too (main.go).
+func (a *app) onOpen() {
+	a.s.mu.Lock()
+	defer a.s.mu.Unlock()
+	if !a.s.Started || a.s.Wow == "" || !a.s.Uploads || a.s.Paused {
+		return
+	}
+	for _, path := range savedFiles(a.s.Wow) {
+		st, err := os.Stat(path)
+		if err != nil {
+			continue
+		}
+		if f := a.s.file(path); st.ModTime().UnixMilli() != f.Sent {
+			f.TryAt = 0
+		}
+	}
+}

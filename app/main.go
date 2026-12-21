@@ -121,6 +121,7 @@ func main() {
 			openWindow(a)
 		}
 	}()
+	a.onOpen() // an unsent save goes now, not after the hour
 	go a.watch()
 	systray.Run(func() {
 		setupTray(a)
