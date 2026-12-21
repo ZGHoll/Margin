@@ -80,6 +80,17 @@ function UI.carriedBags()
 end
 function UI.bankBags()
   local BI = bagIndex()
+  -- WoW: Forever's bank is tabs (CharacterBankTab_1 to 9, bags 6 to 14; checked at the bank 12/21/2026), and -1 is the
+  -- keyring there, so the old numbers counted keys as bank. The warband tabs are left out: shared, not this character's.
+  if BI and BI.CharacterBankTab_1 then
+    local t = {}
+    for i = 1, 20 do
+      local b = BI["CharacterBankTab_" .. i]
+      if not b then break end
+      t[#t + 1] = b
+    end
+    return t
+  end
   local t = { (BI and BI.Bank) or BANK_CONTAINER or -1 }
   local first = (BI and BI.BankBag_1) or ((NUM_BAG_SLOTS or 4) + 1 + ((BI and BI.ReagentBag) and 1 or 0))
   for b = first, first + (NUM_BANKBAGSLOTS or 6) - 1 do t[#t + 1] = b end
@@ -586,6 +597,7 @@ function UI.quiet() local d = gdb() return d and d.quiet == true or false end
 -- Stored as false in gold.features[key] when off (nil = on).
 UI.FEATURES = {
   { "ah", "Auction house", "The Margin panel, quick buy and post, undercut check, mail summary" },
+  { "bank", "Bank bar", "Under your bank: what your shopping list needs from it, and what's worth selling" },
   { "craft", "Crafting", "Profit in the profession window, ready to craft, craft timer" },
   { "cds", "Cooldowns", "Mooncloth, transmutes and the like, on every character" },
   { "gather", "Gathering", "Farm routes, the arrow, node sparkle, recording where nodes are" },

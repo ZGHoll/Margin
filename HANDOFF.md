@@ -194,10 +194,10 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
   or lower and nothing needed goes below y 1830; one video then works on TikTok, YouTube and Instagram. Only the phone feed was measured.
   Shaper's Terrace and Hardcore were re-rendered that way 12/21 and swapped into Instagram's schedule (same times, captions and
   covers; the old ones sit in its Drafts). Drive has the new files; build files hrig.py and nrig.py. TikTok and YouTube keep the old.
-- **The bank** (12/21): Zach picked the slim bar (mockup B): two lines under the bank window, shown only when they have something
-  to say; Show/Hide opens the selling list; no "Put away" at first; its own switch in Settings > Features. Not built. First a test in game
-  (temporary addon MarginBankTest on his PC, to be deleted after): may an addon move bank items on a click, how the bank's tabs
-  are numbered, and which window is open (EllesmereUI hides the game's bank and shows its own).
+- **The bank bar** (12/21): built (MarginBank.lua, tests/addon/test_bank.lua), not released; copied into Zach's game (new file:
+  full restart). The in-game test showed one item moves per click (three at once didn't), Forever's bank is tabs (bags 6 to 14,
+  -1 is the keyring, which the bank counts used to include: fixed in MarginUI.bankBags), and EllesmereUI's bank is EUI_BankFrame.
+  Waiting on Zach to try it at the bank. The test addon MarginBankTest is deleted.
 - **Weekly carousel, Mon 12/21**: cards built (not posted), in Drive "Margin videos/Carousel - week of 12-21"; script and captions in the "Margin video scripts" doc.
 - **Logo fix, 12/20**: the target icon sat 5 px low beside the MARGIN wordmark. Checked every video: only covers and the
   second card of the stories have that header; no finished video does. Covers and stories 06 and 08 are fixed from the

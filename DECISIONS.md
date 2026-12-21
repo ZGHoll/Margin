@@ -5,6 +5,12 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Product
 
+- **The bank bar** (12/21/2026, Zach picked the slim bar of five mockups: "I don't want to be intrusive"): a slim bar
+  under the bank with at most two lines, "Your list needs N items from here" [Take out] and "N items worth selling"
+  (a gold or more a stack, not on the list or Never) [Show]; each line only when it has something, no bar otherwise.
+  The game moves one item per click (tested at the bank: several at once didn't move), so each Take out moves one
+  stack, or the part of one the list needs. No "Put away" for now. Its own switch in Settings > Features (Bank bar).
+  Forever's bank is tabs (bags 6 to 14); -1 is the keyring there, not the bank.
 - **Settings can be per character; data never is** (12/18/2026): one line at the top of Settings, "Settings for: All
   characters / Only <name>". Everyone starts on All characters. Only the keys in `MarginUI.SETTINGS` (the switches,
   Features, home tiles, what counts for gold per hour) go per character; prices, routes, runs, nodes, the ledger,
