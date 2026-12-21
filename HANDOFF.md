@@ -134,6 +134,9 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
   the site's sections in its order (Plan, Crafting, Gathering, Prices, Dungeons; Raid night left to the site), then Yours
   (Shopping list, Auctions, Gold), Settings at the bottom. The section you're in is an arrow; tabs in a page stay rounded.
   Not drawn: Yours pages, Settings, Graphite. The 12/19 pictures' flip numbers were wrong (40% below normal, but near it).
+- **1.9.8 is PAUSED by Zach (12/21, 3:37 PM: "Pause release")**, after a "Release 1.9.8": he saw Flip with no icon (Glowstar Rod of
+  Healing: not in that day's price file names, and the file had no ids yet). best.json carries the ids since 3:37 PM, so the next price
+  file has every icon. Needs a new "release it". Today's best cards fade their pictures in from the right (built, seen in game).
 - **1.9.8 is prepared on Zach's PC, uncommitted** (.toc, RELEASE_NOTES.md, whats-new.html): waits for "release it". He saw the arrows
   working in game 12/21. Since then: flat buttons, Start moved.
 - Take the circle (`s.ring`, MarginRoute.lua) off the route arrow (Zach, 12/20). The arrow is placed by it, so anchor
