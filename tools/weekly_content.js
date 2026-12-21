@@ -23,6 +23,7 @@ const sales = read("sales.json");
 const turnover = read("turnover.json");
 const flips = read("flips.json");
 const dungeons = read("dungeons.json");
+const icons = read("icons.json");
 const routes = read("routes.json") || (() => { try { return JSON.parse(fs.readFileSync(path.resolve(__dirname, "../site/routes.json"), "utf8")); } catch (e) { return null; } })();
 const ruleset = data.ruleset;
 const houseId = Number(process.argv[3] || data.default_house);
@@ -33,7 +34,11 @@ const cut = /blackwater|neutral|goblin/i.test(h.name || "") ? 0.15 : (data.ah_cu
 const s = { house: h.id, buyBasis: "p25", sellBasis: "p25", cut: cut, gBasis: "p25", gCut: cut,
             rankBy: "profit", search: "", tier: "", maxSkill: 0, hideIncomplete: true, hideScarce: false, minListings: 3 };
 
+// For the name's colour: icons.json has every item's quality; flips.json only the flips' (12/21/2026: four epic crafts
+// came out white on the card).
 function qualityOf(id) {
+  const q = icons && icons.q && icons.q[String(id)];
+  if (typeof q === "number") return q;
   const it = flips && flips.items && flips.items[String(id)];
   return it ? it[1] : 1;
 }

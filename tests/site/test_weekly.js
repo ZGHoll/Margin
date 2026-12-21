@@ -15,6 +15,7 @@ w("data.json", {
 w("recipes.json", { professions: [{ name: "Tailoring", recipes: [recipe(1, "Stalwart Helm", 10), recipe(2, "Mooncloth Bag", 11),
   recipe(3, "Runecloth Belt", 12), recipe(4, "Runecloth Boots", 13), recipe(5, "Mooncloth Bag", 11)] }] });
 w("sales.json", { days: ["2026-12-06"], hours: [24], houses: { "1:113": { "10": [2], "11": [200], "12": [40], "13": [60] } } });
+w("icons.json", { q: { "11": 4, "12": 0 } });
 w("turnover.json", { houses: { "1:113": {} } });
 // Flips: a named one, and a bigger one whose name never loaded ("Item 99"), which must stay off the card.
 w("flips.json", { items: { "20": ["Light Feather", 1] }, market: { houses: { "1:113": [[20, 10, 100000, 20000, 9, ""], [99, 10, 300000, 50000, 9, ""]] } } });
@@ -27,6 +28,9 @@ check("the slow 700g helm isn't in", names.indexOf("Stalwart Helm") === -1, name
 check("each craft once", names.filter((n) => n === "Mooncloth Bag").length === 1);
 check("profit in copper, profession named", week.crafts[0][1] > 0 && week.crafts[0][2] === "Tailoring");
 check("how many you can sell a day, for the card", week.crafts[0][5] === 20 && week.crafts.every((c) => c.length === 6), JSON.stringify(week.crafts[0]));
+const qual = (n) => (week.crafts.find((c) => c[0] === n) || [])[4];
+check("a craft that isn't a flip gets its real quality", qual("Mooncloth Bag") === 4, String(qual("Mooncloth Bag")));
+check("quality not known: common", qual("Runecloth Boots") === 1, String(qual("Runecloth Boots")));
 check("crafts ranked by profit per craft", week.crafts.every((c, i) => i === 0 || week.crafts[i - 1][1] >= c[1]), JSON.stringify(week.crafts.map((c) => c[1])));
 check("at most 5 of each", week.crafts.length <= 5 && week.flips.length <= 5 && week.dungeons.length <= 3 && week.routes.length <= 3);
 const flipNames = week.flips.map((f) => f[0]);
