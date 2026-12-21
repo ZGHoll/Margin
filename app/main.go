@@ -14,7 +14,7 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-const appVersion = "0.1.0"
+const appVersion = "0.1.1"
 
 //go:embed assets/*.ico ui.html
 var files embed.FS

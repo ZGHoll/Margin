@@ -53,6 +53,7 @@ li .tm { color:var(--grey); width:64px; flex:none; }
 a { color:var(--goldHi); text-decoration:none; cursor:pointer; }
 a:hover { text-decoration:underline; }
 .hide { display:none !important; }
+  #first li { height:auto; align-items:flex-start; padding:3px 0; line-height:20px; white-space:normal; }  /* the first screen shows each line in full */
 </style></head><body>
 <div class="band">
   <svg style="width:22px;height:22px;flex:none" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e2a4"/><stop offset=".55" stop-color="#d9b25e"/><stop offset="1" stop-color="#b8893a"/></linearGradient></defs>
@@ -77,7 +78,7 @@ a:hover { text-decoration:underline; }
     <ul>
       <li><span class="ok">&#10003;</span><span>Puts fresh prices in the addon every hour</span></li>
       <li><span class="ok">&#10003;</span><span>Sends your scans, nodes and dungeon runs when the game saves them, like the site's auto sync</span></li>
-      <li><span style="color:var(--grey)">&times;</span><span style="color:var(--grey)">Never sends your ledger, mail, settings or character names; never reads anything but Margin's own file</span></li>
+      <li><span style="color:var(--grey)">&times;</span><span style="color:var(--grey)">Never sends your ledger, mail or settings; never reads anything but Margin's own file. Character names go only with party runs, and only if you turned on &quot;Show me on the leaderboards&quot;</span></li>
     </ul>
   </div>
   <div style="display:flex; justify-content:flex-end">
