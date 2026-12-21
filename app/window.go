@@ -68,7 +68,7 @@ func (a *app) view() view {
 	}
 	// today's lines, newest first
 	y, mo, d := time.Now().Date()
-	for i := len(a.s.Log) - 1; i >= 0 && len(v.Log) < 30; i-- {
+	for i := len(a.s.Log) - 1; i >= 0 && len(v.Log) < 4; i-- {
 		t := time.UnixMilli(a.s.Log[i].At)
 		if ty, tm, td := t.Date(); ty == y && tm == mo && td == d {
 			v.Log = append(v.Log, event{At: a.s.Log[i].At, Text: t.Format("3:04 PM") + "\t" + a.s.Log[i].Text})
@@ -148,7 +148,7 @@ func openWindow(a *app) {
 		runtime.LockOSThread()
 		data := filepath.Join(stateDir(), "WebView2") // the window's own browser files, not in the app's folder
 		w := webview2.NewWithOptions(webview2.WebViewOptions{AutoFocus: true, DataPath: data,
-			WindowOptions: webview2.WindowOptions{Title: "Margin Tools", Width: 430, Height: 690, Center: true}})
+			WindowOptions: webview2.WindowOptions{Title: "Margin Tools", Width: 430, Height: 636, Center: true}})
 		if w == nil {
 			a.problem("This PC is missing Microsoft Edge WebView2, which the window needs.")
 			return
