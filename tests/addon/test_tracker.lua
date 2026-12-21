@@ -43,6 +43,9 @@ d.run.items[3300] = 2
 for _, id in ipairs({ 2770, 2840, 2318, 6303, 3358 }) do d.run.items[id] = nil end
 MarginRun.refresh()
 check("back to normal", tostring(W.itemRows[2] and W.itemRows[2].l.text):find("Grey items") ~= nil)
+-- a long name stops before its price (12/20/2026: "Plate of the Shaman King" ran under "3g 48s vendor")
+local p1 = W.itemRows[1].l.point
+check("an item's name ends at its price", p1 and p1[1] == "RIGHT" and p1[2] == W.itemRows[1].v and p1[3] == "LEFT", p1 and p1[1])
 check("killed bosses use the game's check texture", tostring(W.bossRows[1].l.text):find("ReadyCheck%-Ready") ~= nil, W.bossRows[1].l.text)
 -- its own size: the corner grip changes only this window
 local before = MarginGold.scale()

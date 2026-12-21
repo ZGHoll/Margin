@@ -383,6 +383,8 @@ end
 local function row(f)
   local l, v = fs(f, 11), fs(f, 11)
   v:SetJustifyH("RIGHT")
+  l:SetJustifyH("LEFT")
+  l:SetWordWrap(false)   -- a long item name ends in "..." before its price instead of running under it
   return { l = l, v = v }
 end
 
@@ -483,7 +485,8 @@ local function tint(i, y, quality)
 end
 local function place(r, y, l, v)
   r.l:ClearAllPoints() r.v:ClearAllPoints()
-  r.l:SetPoint("TOPLEFT", 10, y) r.v:SetPoint("TOPRIGHT", -10, y)
+  r.v:SetPoint("TOPRIGHT", -10, y)
+  r.l:SetPoint("TOPLEFT", 10, y) r.l:SetPoint("RIGHT", r.v, "LEFT", -6, 0)
   r.l:SetText(l) r.v:SetText(v)
   r.l:Show() r.v:Show()
 end
