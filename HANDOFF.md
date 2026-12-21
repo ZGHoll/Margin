@@ -226,15 +226,15 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
 - **Pictures and icons on the 2.0 home cards** (12/21, Zach asked): mockup `margin-2.0-home-cards.png` in Drive, waiting on his OK. To build: the
   daily price file carries only names for best craft and flip, so their item ids need adding (prices_lua.py); zones have no loading screen of their own, so routes use the zone map.
 - **Connected arrows on the site** (12/21, Zach: version 2, "Put them live"): in `site/c.css`, see DECISIONS.md.
-- **Carousel 12/21 numbers went stale by the afternoon** (Sageblade 69g to 33g, another flip, Lower Blackrock Spire on top): new script in the doc;
-  the cards in Drive still have the morning's numbers and must be rebuilt from live prices with his voiceover. Check numbers right before he records.
+- **Weekly gold video, Mon 12/21: built, for 6 PM** (Drive "Finished videos/00 - Mon 12-21 - Weekly gold.mp4", cover, story, new cards; captions in the doc).
+  Prices from 2:36 PM: check them on the site right before posting. Built with Videos\Source\n\wk.py (numbers at the top; run from a work folder).
+  Next weeks: pick a craft with a steady profit in two hourly checks (Sageblade went 69g, 33g, 19g in one day), name no single flip, check numbers right before recording.
 - **Flat arrow buttons** (12/21, Zach: "Flat"): built in the addon and app 0.1.4, copied to his game (new image files: full
   restart, not /reload) and `app/MarginTools.exe`. The home window's Start button moved under Route's gold. Not seen in game yet.
 - **The Lit look, calmer, with arrow buttons** (12/21, buttons since flattened): Zach picked it ("Calmer + arrow into both"). Addon: built, copied into
   his game (new texture files: full restart). App 0.1.3: at `app/MarginTools.exe`, runs once he quits the old one from the
   tray and reopens it. Waiting on his look at both, then "release it" (with the bank bar and the Auctions tab). Drive's zip
   for friends is still 0.1.1. Not on the site: ask him.
-- **Weekly carousel, Mon 12/21**: cards built (not posted), in Drive "Margin videos/Carousel - week of 12-21"; script and captions in the "Margin video scripts" doc.
 - **Logo fix, 12/20**: the target icon sat 5 px low beside the MARGIN wordmark. Checked every video: only covers and the
   second card of the stories have that header; no finished video does. Covers and stories 06 and 08 are fixed from the
   source. The news ones are replaced by the Suln look below.
