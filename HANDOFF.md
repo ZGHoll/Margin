@@ -49,8 +49,8 @@ Replace this file when it's out of date.
   game saves (at most hourly, or Send now; an unsent save goes at once when the app opens). 2.0 look. Running on Zach's PC;
   `MarginTools-0.1.zip` in Drive "Margin Tools app" for friends. Not done: exe icon (go-winres download was blocked by auto
   mode), signing, installer, auto-update. Later: a save with a new run skips the hourly wait (Zach: not needed yet).
-- **Waiting for 1.9.6** (in Zach's game folder, not released): a cleared run closes as you walk out, a finished one at
-  logout, so it's in the next save (`tests/addon/test_run_close.lua`).
+- **1.9.6 released** (f9ab716; CurseForge 10495253, Wago 201; addon-live moved): a cleared run closes as you walk out,
+  a finished one at logout, so it's in the next save (`tests/addon/test_run_close.lua`).
 - Site, live: Leaderboards keep the board through a reload (#d=boards&b=...), "< All dungeons" goes back, and named party
   members link to their Forever armory page (worldofwarcraft.blizzard.com/en-us/forever/us/armory/character/first-last).
 - The first app commit (4129347) has a real name in its test data, replaced in b0f550e; rewriting history needs Zach's OK.
