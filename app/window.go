@@ -68,8 +68,13 @@ func (a *app) view() view {
 	}
 	// today's lines, newest first
 	y, mo, d := time.Now().Date()
+	seen := map[string]bool{} // a repeat (Prices updated, twice an hour) shows once, at its latest time
 	for i := len(a.s.Log) - 1; i >= 0 && len(v.Log) < 4; i-- {
 		t := time.UnixMilli(a.s.Log[i].At)
+		if seen[a.s.Log[i].Text] {
+			continue
+		}
+		seen[a.s.Log[i].Text] = true
 		if ty, tm, td := t.Date(); ty == y && tm == mo && td == d {
 			v.Log = append(v.Log, event{At: a.s.Log[i].At, Text: t.Format("3:04 PM") + "\t" + a.s.Log[i].Text})
 		}
@@ -157,6 +162,13 @@ func openWindow(a *app) {
 		win = w
 		winMu.Unlock()
 		setWindowIcon(w)
+		// Fixed size (12/20/2026): the page is laid out to fit 414 x 597 exactly, and a narrower or shorter window put
+		// Settings under the footer. Scaled for displays above 100%.
+		scale := 1.0
+		if dpi, _, _ := getDpiForWindow.Call(uintptr(w.Window())); dpi > 96 {
+			scale = float64(dpi) / 96
+		}
+		w.SetSize(int(414*scale+0.5), int(597*scale+0.5), webview2.HintFixed)
 		_ = w.Bind("mtState", func() view { return a.view() })
 		_ = w.Bind("mtDo", func(action, value string) (view, error) { return a.do(action, value) })
 		page, _ := files.ReadFile("ui.html")
@@ -191,11 +203,12 @@ func closeWindow() {
 }
 
 var (
-	user32        = syscall.NewLazyDLL("user32.dll")
-	setForeground = user32.NewProc("SetForegroundWindow")
-	showWindow    = user32.NewProc("ShowWindow")
-	sendMessage   = user32.NewProc("SendMessageW")
-	createIconRes = user32.NewProc("CreateIconFromResourceEx")
+	user32          = syscall.NewLazyDLL("user32.dll")
+	setForeground   = user32.NewProc("SetForegroundWindow")
+	showWindow      = user32.NewProc("ShowWindow")
+	sendMessage     = user32.NewProc("SendMessageW")
+	createIconRes   = user32.NewProc("CreateIconFromResourceEx")
+	getDpiForWindow = user32.NewProc("GetDpiForWindow")
 )
 
 func bringToFront(w webview2.WebView) {

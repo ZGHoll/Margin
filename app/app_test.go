@@ -281,3 +281,22 @@ func TestSendOnOpen(t *testing.T) {
 		t.Errorf("opening sent the same save again")
 	}
 }
+
+// Today: a line that repeats (Prices updated, twice an hour) shows once, at its latest time.
+func TestTodayRepeatsOnce(t *testing.T) {
+	newFake(t)
+	wow, _ := fakeWow(t)
+	a := newApp(t, wow)
+	for _, s := range []string{"Sent your file: 2 prices", "Prices updated", "Prices updated", "The game saved your file (1#1)", "Prices updated"} {
+		a.s.note(s)
+	}
+	v := a.view()
+	var texts []string
+	for _, e := range v.Log {
+		texts = append(texts, strings.SplitN(e.Text, "\t", 2)[1])
+	}
+	want := "Prices updated|The game saved your file (1#1)|Sent your file: 2 prices"
+	if strings.Join(texts, "|") != want {
+		t.Errorf("today = %q, want %q", strings.Join(texts, "|"), want)
+	}
+}
