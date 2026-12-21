@@ -253,6 +253,9 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
   Suln header kept on and a larger "made by Suln.". No zoom-and-frame for quotes: they come in at the top like the
   other cards. Covers and stories have no face (Zach didn't like how the camera stills looked): charcoal, headline,
   the evidence card. Builds: Source\n\ft.py, fn.py (videos), fs.py (covers, stories).
+- **Pictures and blocks are always centered** (Zach, 12/21), even if TikTok's buttons cover a little. Source\n\wk.py and mg.py now do
+  it (blocks 110 to 970), chk_safe.py allows it; the news logo sits at 240 (TikTok's search box covered it at 210). Weekly gold 12/21
+  re-rendered centered, in Drive; the posts scheduled for 6 PM still have the first version unless noted here as swapped.
 - **Front-facing news, 12/20**: "WoW Token in Forever's files" and "Changes won't be the norm" are finished in that
   look, with covers and stories, in Drive. The token video now opens on "Someone found…" (he looked off camera on
   "So"); the changes video opens on "Blizzard" (dead air trimmed). Final 12/20: richer grade (grade6), centred captions
