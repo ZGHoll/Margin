@@ -49,11 +49,12 @@ Replace this file when it's out of date.
   game saves (at most hourly, or Send now; an unsent save goes at once when the app opens). 2.0 look. Running on Zach's PC;
   `MarginTools-0.1.zip` in Drive "Margin Tools app" for friends. Not done: exe icon (go-winres download was blocked by auto
   mode), signing, installer, auto-update. Later: a save with a new run skips the hourly wait (Zach: not needed yet).
-- **1.9.6 released** (f9ab716; CurseForge 10495253, Wago 201; addon-live moved): a cleared run closes as you walk out,
+- **1.9.6 released** (0d4a2ea, was f9ab716 before the history rewrite; CurseForge 10495253, Wago 201; addon-live moved): a cleared run closes as you walk out,
   a finished one at logout, so it's in the next save (`tests/addon/test_run_close.lua`).
 - Site, live: Leaderboards keep the board through a reload (#d=boards&b=...), "< All dungeons" goes back, and named party
   members link to their Forever armory page (worldofwarcraft.blizzard.com/en-us/forever/us/armory/character/first-last).
-- The first app commit (4129347) has a real name in its test data, replaced in b0f550e; rewriting history needs Zach's OK.
+- History rewritten 12/20 (Zach's OK): main, restyle-1.9 and addon-live from the first app commit on, so a real name is
+  out of the app's test data. Commit ids from that evening changed (1.9.6 is 0d4a2ea). Other clones need a fresh pull.
 
 ## Waiting on Zach
 - **1.9.1 released 12/20/2026** (CurseForge file 10481407, Wago OK; addon-live = f3228c3): the audit fixes, party runs,
