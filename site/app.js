@@ -5074,10 +5074,12 @@
       if (activeSection === "dungeons") scope = $(activeDtab === "solo" ? "dSolo" : activeDtab === "boards" ? "dBoards" : "dClears");
       $("heroQ").hidden = !(scope && scope.querySelector("p.intro"));
     })();
-    // Dungeons: Full clears and Solo farms as two tabs
-    $("dClears").hidden = activeDtab !== "clears";
-    $("dSolo").hidden = activeDtab !== "solo";
-    $("dBoards").hidden = activeDtab !== "boards";
+    // Dungeons: Full clears, Solo farms and Leaderboards as tabs. A page cached from an older build may lack a
+    // newer tab (12/20/2026: a two-day-old page had no dBoards and every render stopped here), so a missing one is skipped.
+    [["dClears", "clears"], ["dSolo", "solo"], ["dBoards", "boards"]].forEach(function (d) {
+      var el = $(d[0]);
+      if (el) el.hidden = activeDtab !== d[1];
+    });
     Array.prototype.forEach.call(document.querySelectorAll(".sec.dtab"), function (b) {
       var on = activeSection === "dungeons" && activeDtab === b.dataset.dtab;
       b.hidden = activeSection !== "dungeons";
