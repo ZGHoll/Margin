@@ -17,6 +17,8 @@ type fileState struct {
 	TryAt  int64  `json:"tryAt"`  // no send before this (unix ms)
 	SentAt int64  `json:"sentAt"` // when it was last sent
 	What   string `json:"what"`   // what that upload carried ("3 dungeon runs · 41 nodes")
+	Runs   string `json:"runs"`   // a fingerprint of the dungeon runs last sent (a new one goes at once)
+	Wait   int64  `json:"wait"`   // after a failed send: nothing before this, whatever the reason to hurry
 }
 
 type event struct {

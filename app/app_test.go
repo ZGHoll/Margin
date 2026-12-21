@@ -88,6 +88,9 @@ func newApp(t *testing.T, wow string) *app {
 	t.Setenv("MARGIN_APP_DIR", t.TempDir())
 	a := &app{s: loadState(), kick: make(chan bool, 1)}
 	a.s.Wow, a.s.Started = wow, true
+	open := true
+	gameOpen = &open
+	t.Cleanup(func() { gameOpen = nil })
 	return a
 }
 
@@ -347,5 +350,61 @@ func TestClickAnswers(t *testing.T) {
 	}
 	if len(a.view().Said) == 0 {
 		t.Errorf("the window doesn't get the answer")
+	}
+}
+
+// 12/20/2026: the save as the game closes, and a save with a new dungeon run, go at once; others wait out the hour.
+func TestSendAtOnce(t *testing.T) {
+	f := newFake(t)
+	wow, saved := fakeWow(t)
+	a := newApp(t, wow)
+	save := func(text string, ago time.Duration) {
+		if text != "" {
+			os.WriteFile(saved, []byte(text), 0o644)
+		}
+		at := time.Now().Add(-ago)
+		os.Chtimes(saved, at, at)
+	}
+	base, _ := os.ReadFile("testdata/tricky.lua")
+	a.checkFile(saved, false)
+	if f.uploads.Load() != 1 {
+		t.Fatal("first save not sent")
+	}
+	// an ordinary save (same runs) with the game open: waits for the hour
+	save(strings.Replace(string(base), "1796720386", "1796720999", 1), 50*time.Second)
+	a.checkFile(saved, false)
+	if f.uploads.Load() != 1 {
+		t.Errorf("an ordinary save went before the hour")
+	}
+	// the game closes: that save goes now (it was already read)
+	*gameOpen = false
+	a.checkFile(saved, false)
+	if f.uploads.Load() != 2 {
+		t.Errorf("the save as the game closed didn't go")
+	}
+	*gameOpen = true
+	// a new dungeon run in a save: at once, game open or not
+	save(strings.Replace(string(base), "3151", "2999", 1), 40*time.Second)
+	a.checkFile(saved, false)
+	if f.uploads.Load() != 3 {
+		t.Errorf("a save with a new run waited")
+	}
+	// after a failed send, neither reason hurries it (no retry every 5 seconds)
+	f.status.Store(429)
+	save(strings.Replace(string(base), "3151", "2888", 1), 30*time.Second)
+	a.checkFile(saved, false)
+	*gameOpen = false
+	for i := 0; i < 3; i++ {
+		a.checkFile(saved, false)
+	}
+	if n := f.uploads.Load(); n != 4 {
+		t.Errorf("after a 429: %d sends, want 4 (one try, then wait)", n)
+	}
+	// paused: nothing, closed game or not
+	a.s.Paused, a.s.Files[saved].Wait, a.s.Files[saved].TryAt = true, 0, 0
+	f.status.Store(200)
+	a.checkFile(saved, false)
+	if f.uploads.Load() != 4 {
+		t.Errorf("sent while paused")
 	}
 }

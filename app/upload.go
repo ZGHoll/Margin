@@ -7,6 +7,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"hash/crc32"
 	"io"
 	"net/http"
 	"os"
@@ -121,6 +122,12 @@ func (a *app) checkFile(path string, force bool) (said string) {
 	fresh := mt != f.Read
 	due := mt != f.Sent && (force || now.UnixMilli() >= f.TryAt)
 	uploads := a.s.Uploads && !a.s.Paused
+	// (12/20/2026) Two saves don't wait out the hour: the last one before the game closes (a logout or quitting), and
+	// one with a dungeon run not sent yet (checked below, once the file is read).
+	hurry := mt != f.Sent && uploads && now.UnixMilli() >= f.Wait
+	if !due && hurry && !fresh && !gameRunning() {
+		due = true
+	}
 	a.s.mu.Unlock()
 	if !fresh && !(due && (uploads || force)) {
 		return ""
@@ -135,6 +142,10 @@ func (a *app) checkFile(path string, force bool) (said string) {
 	}
 	text := string(b)
 	trimmed, ok := trimFile(text)
+	runs := runsPrint(trimmed)
+	if ok && !due && hurry && (runs != f.Runs || !gameRunning()) {
+		due = true
+	}
 	a.s.mu.Lock()
 	if fresh {
 		f.Read = mt
@@ -157,10 +168,11 @@ func (a *app) checkFile(path string, force bool) (said string) {
 	switch {
 	case err != nil:
 		f.TryAt = time.Now().Add(retry).UnixMilli()
+		f.Wait = f.TryAt
 		a.s.Problem = "Couldn't reach Margin to send your file. Trying again in 10 minutes."
 		said = "Couldn't reach Margin. Trying again in 10 min."
 	case r.OK:
-		f.Sent, f.SentAt, f.What = mt, time.Now().UnixMilli(), describe(r)
+		f.Sent, f.SentAt, f.What, f.Runs = mt, time.Now().UnixMilli(), describe(r), runs
 		f.TryAt = time.Now().Add(sendEvery).UnixMilli()
 		a.s.Problem = ""
 		line := "Sent your file"
@@ -173,11 +185,12 @@ func (a *app) checkFile(path string, force bool) (said string) {
 			said += ": " + f.What
 		}
 	case r.status == 400:
-		f.Sent = mt // nothing Margin can use in this save: not again until the next one
+		f.Sent, f.Runs = mt, runs // nothing Margin can use in this save: not again until the next one
 		a.s.note("Nothing new to send yet (" + strings.TrimSuffix(r.Error, ".") + ")")
 		said = "Nothing Margin can use in this save yet"
 	default: // 429 too soon, 503 full for today, anything else: later
 		f.TryAt = time.Now().Add(retry).UnixMilli()
+		f.Wait = f.TryAt
 		said = "Too soon for Margin. Sends itself at " + time.UnixMilli(f.TryAt).Format("3:04 PM") + "."
 		if r.status == 503 {
 			a.s.Problem = "Margin's uploads are full for today. Your file goes tomorrow."
@@ -239,4 +252,18 @@ func (a *app) sendAll() string {
 		return "Nothing to send yet: /reload in game first."
 	}
 	return strings.Join(out, " · ")
+}
+
+// runsPrint: a short fingerprint of the dungeon runs in a trimmed file ("" without any), to tell a new run from none.
+func runsPrint(trimmed string) string {
+	i := strings.Index(trimmed, `["runs"] = {`)
+	if i < 0 {
+		return ""
+	}
+	open := i + len(`["runs"] = `)
+	end := valueEnd(trimmed, open)
+	if end <= open || end > len(trimmed) {
+		return ""
+	}
+	return fmt.Sprintf("%08x", crc32.ChecksumIEEE([]byte(trimmed[open:end])))
 }
