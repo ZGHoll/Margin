@@ -4,6 +4,9 @@ For the next Claude session (Claude Code or chat). Read CLAUDE.md and DECISIONS.
 Replace this file when it's out of date.
 
 ## Branches
+- **1.9.5 released 12/20** (CurseForge 10494554, Wago OK; addon-live = eae5162): long item names in the run window end
+  in "..." before their price. Also 12/20 on the site: a page cached from an older build no longer stops on a missing
+  dungeon tab (tests/browser/test_stale_page.py), and browser checks never send their own errors to the live alerts.
 - **1.9.2-1.9.4 released 12/20** (CurseForge 10491477, 10492095, 10492815; Wago OK): upload codes carry dungeon
   runs (r=) and the board name (b=); with Share with Margin off a code leaves the class out; a dungeon without wings is
   cleared at its final boss (FINAL in MarginRun.lua, by instance id). Why: 24 uploaded runs, 0 clears, empty boards.
