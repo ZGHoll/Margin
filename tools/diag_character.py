@@ -48,6 +48,33 @@ def main():
         print(f"{sub}: {st} | last changed {mod or '-'}")
         if body:
             print("  ", json.dumps(fields(body))[:1800])
+    # 12/20/2026 (evening): can Blizzard time a dungeon clear without the addon's saved file, as Raider.IO does for
+    # keystones? Only names and how long ago a count changed are printed, never counts or exact times.
+    st, enc, _ = get(tok, f"{base}/encounters/dungeons", ns)
+    print("encounters/dungeons again:", st, "| top-level keys:", sorted(enc) if enc else enc)
+    if enc:
+        for ex in enc.get("expansions") or []:
+            for ins in ex.get("instances") or []:
+                for mode in ins.get("modes") or []:
+                    times = [e.get("last_kill_timestamp") for e in (mode.get("progress") or {}).get("encounters") or []]
+                    times = [t for t in times if t]
+                    print("  ", (ins.get("instance") or {}).get("name"), "| bosses with a last kill time:", len(times),
+                          "| newest", round((time.time() - max(times) / 1000) / 3600, 1) if times else "-", "h ago")
+    st, stats, _ = get(tok, f"{base}/achievements/statistics", ns)
+    print("statistics categories:", [c.get("name") for c in (stats or {}).get("categories") or []])
+
+    def walk(cat, path):
+        for x in cat.get("statistics") or []:
+            ts = x.get("last_updated_timestamp")
+            age = round((time.time() - ts / 1000) / 3600, 1) if ts else None
+            yield path, x.get("name"), age
+        for sub in cat.get("sub_categories") or []:
+            yield from walk(sub, path + " > " + str(sub.get("name")))
+    rows = [r for c in (stats or {}).get("categories") or [] for r in walk(c, str(c.get("name")))]
+    print("statistics in all:", len(rows), "| changed in the last 24 h:", sum(1 for r in rows if r[2] is not None and r[2] < 24))
+    for path, name, age in rows:
+        if re.search(r"dungeon|raid|kill|boss|instance", path + " " + str(name), re.I):
+            print("  ", path, "|", name, "|", "changed %.1f h ago" % age if age is not None else "no time")
     # a name that can't exist: is "not found" told apart from "not allowed"?
     print("made-up name:", get(tok, "/profile/wow/character/zzqxv-zzqxv", ns)[0])
 
