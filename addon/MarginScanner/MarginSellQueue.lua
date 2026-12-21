@@ -501,9 +501,8 @@ local function build(o)
   b:SetPoint("TOPRIGHT", -PAD, by)
   f.footerTop = b   -- a footer (the disenchant queue: key, Skip, Never) goes right under the button
   b:RegisterForClicks(o.secure and "AnyDown" or "AnyUp")   -- secure: once per press, mouse or key
-  -- the button, a pill (1.7.21): solid gold with dark text when it's ready; an outline (a faint gold edge, light
-  -- gold text) while it waits (checking a price, posting)
-  b.fill, b.edge = MarginUI.pill(b, true, true)
+  -- the button: solid gold with dark text when it's ready, an ordinary one while it waits (checking a price, posting)
+  b.fill = MarginUI.pill(b, true, true)
   b.hi = MarginUI.sheen(b, 0.08)
   b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   b.text:SetPoint("CENTER", -2, 0)
@@ -514,7 +513,7 @@ local function build(o)
     if self.lookReady == ready then return end
     self.lookReady = ready
     -- ready: the gold button with dark text; waiting: an ordinary one
-    MarginUI.paint(self.fill, self.edge, ready and "main" or "normal")
+    MarginUI.paint(self.fill, ready and "main" or "normal")
     self.text:SetTextColor(MarginUI.rgb(ready and "onGold" or "btnText", 1))
   end
   if o.click then b:SetScript("OnClick", function() o.click() end) end

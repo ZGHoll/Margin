@@ -385,10 +385,10 @@ function HOME.paintStart()
   local t = tiles and tiles.start
   if not t then return end
   for _, b in ipairs(t.chips) do
-    if not rawget(b, "painted") then b.painted = true b.fill, b.edge = MarginUI.pill(b, false) end
+    if not rawget(b, "painted") then b.painted = true b.fill = MarginUI.pill(b, false) end
     local on = startPicks[b.key] and true or false
-    MarginUI.paint(rawget(b, "fill"), rawget(b, "edge"), on and "on" or "normal")
-    if on then b.label:SetTextColor(1, 1, 1) else b.label:SetTextColor(MarginUI.rgb("btnText")) end
+    MarginUI.paint(rawget(b, "fill"), on and "on" or "normal")
+    if on then b.label:SetTextColor(1, 1, 1) else b.label:SetTextColor(MarginUI.rgb("grey")) end
   end
 end
 local function refreshStart(t)
@@ -559,7 +559,6 @@ local function buildBest(parent)
     c.sub:SetWidth(colW - 8)
     t.cols[i] = c
   end
-  -- Start: a gold link on the ROUTE label line (8 Dec), like "Ledger ›" on the Gold tile; the lines below stay clean
   -- 1.9: a small button like every other (it was a bare gold link)
   -- 1.9: the DUNGEON column opens the best dungeons list
   t.dungeonHit = CreateFrame("Button", nil, t.cols[3])
@@ -573,8 +572,9 @@ local function buildBest(parent)
   end)
   t.dungeonHit:SetScript("OnLeave", function() t.cols[3].name:SetTextColor(1, 1, 1) GameTooltip:Hide() end)
   t.start = button(t.cols[4], "Start", function() end)
-  t.start:SetHeight(16)
-  t.start:SetPoint("RIGHT", t.cols[4], "TOPRIGHT", -6, -1)   -- beside "ROUTE", clear of the name under it (starts at -12)
+  -- under the money, at the right edge "prices updated" ends on (beside ROUTE it was squeezed under that line, 1.9.8)
+  t.start:SetPoint("TOPRIGHT", t.cols[4], "TOPRIGHT", 7, -37)
+  t.cols[4].sub:SetWidth(colW - 6 - (t.start:GetWidth() or 60))
   t.start:Hide()
   -- House picker: shown in place of the columns until a house is chosen, or after "Change house".
   t.picks = {}

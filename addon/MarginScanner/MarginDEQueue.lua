@@ -404,7 +404,7 @@ local function buildMore()
   for i, q in ipairs({ 2, 3, 4 }) do
     local c = CreateFrame("Button", nil, f)
     c:SetSize(56, 20)
-    c.fill, c.edge = MarginUI.pill(c, false)   -- pills, like the Settings chips (1.7.21)
+    c.fill = MarginUI.pill(c, false)   -- pills, like the Settings chips (1.7.21)
     if MarginUI.pad then MarginUI.pad(c, 3) end
     c.text = fs(c, 10)
     MarginUI.buttonFont(c.text, 9)
@@ -418,7 +418,7 @@ local function buildMore()
   local function chip(label, w, onClick)
     local c = CreateFrame("Button", nil, f)
     c:SetSize(w, 20)
-    c.fill, c.edge = MarginUI.pill(c, false)
+    c.fill = MarginUI.pill(c, false)
     if MarginUI.pad then MarginUI.pad(c, 3) end
     c.text = fs(c, 10)
     MarginUI.buttonFont(c.text, 9)
@@ -632,9 +632,9 @@ function Q.refresh()
   if more and more:IsShown() then Q.refreshMore() end
 end
 
--- A rules chip (1.9): the picked one brighter, with a lit gold top edge and white text.
+-- A rules chip (1.9): the picked one brighter, with white text.
 function Q.chipLook(c, on)
-  MarginUI.paint(c.fill, c.edge, on and "on" or "normal")
+  MarginUI.paint(c.fill, on and "on" or "normal")
   if on then c.text:SetTextColor(1, 1, 1) else c.text:SetTextColor(MarginUI.rgb("grey")) end
 end
 

@@ -88,9 +88,10 @@ do
   MarginUI.pill(b, false)
   MarginUI.roundTexture = real
   check("buttons use the window corner", got[1] == MarginUI.BTN and MarginUI.BTN == "button", tostring(got[1]))
-  -- the Lit look (Zach, 12/21/2026): one paint function, light text, gold only on hover, picked and main
-  local fill, edge = MarginUI.pill(b, false)
-  check("an ordinary button is lit", rawget(fill, "art") == "Lit" and fill.color[1] == MarginUI.C.btnLit[1] and edge.color[4] < 0.2, rawget(fill, "art"))
+  -- flat buttons (Zach, 12/21/2026): one solid colour, one paint function, light text, gold words only on hover
+  local C = MarginUI.C
+  local fill, second = MarginUI.pill(b, false)
+  check("an ordinary button is one flat colour", second == nil and fill.color[1] == C.btn[1] and fill.color[4] == 1)
   local lab = b:CreateFontString()
   local tc
   lab.SetTextColor = function(_, r, g, bl) tc = r .. "," .. g .. "," .. bl end
@@ -104,30 +105,38 @@ do
   check("gold words under the mouse", tc == key("goldHi"), tc)
   hooks.OnHide(h)
   check("hidden while hovered: light again when it's back", tc == key("btnText"), tc)
-  fill, edge = MarginUI.pill(b, true)
-  check("the main button has the logo's gold", rawget(fill, "art") == "LitGold", rawget(fill, "art"))
+  fill = MarginUI.pill(b, true)
+  check("the main button has the logo's gold", fill.color[1] == C.btnMain[1] and fill.color[3] == C.btnMain[3])
   check("tabs, chips and tags are rounded, not arrows", MarginUI.tips[fill] == nil)
   -- a button is an arrow: a body and its point, always the same colour (Zach, 12/21/2026)
-  local af, ae = MarginUI.pill(b, false, true)
+  local af = MarginUI.pill(b, false, true)
   local tip = MarginUI.tips[af]
   check("a button has a point", tip ~= nil and af.point[1] == "BOTTOMRIGHT" and af.point[2] < 0)
   for _, st in ipairs({ "normal", "hot", "main", "mainHot" }) do
-    MarginUI.paint(af, ae, st)
+    MarginUI.paint(af, st)
     check("the point matches the body: " .. st, tip.color[1] == af.color[1] and tip.color[2] == af.color[2] and tip.color[3] == af.color[3])
   end
   check("every button made by Margin is an arrow", MarginUI.tips[h.pillFill] ~= nil)
-  fill, edge = MarginUI.tab(b, false)
-  check("a tab you're not on is just its word", fill.color[4] == 0 and edge.color[4] == 0)
-  fill, edge = MarginUI.tab(b, true)
-  check("the tab you're on: gold top edge", edge.color[1] == MarginUI.C.goldHi[1] and edge.color[4] > 0.5)
+  fill = MarginUI.tab(b, false)
+  check("a tab you're not on is just its word", fill.color[4] == 0)
+  fill = MarginUI.tab(b, true)
+  check("the tab you're on: a brighter box", fill.color[1] == C.btnHot[1] and fill.color[4] == 1 and C.btnHot[1] > C.btn[1])
+  -- a client that can't slice textures: a plain box in the same colour, no point
+  local box, plain = CreateFrame("Button", nil, UIParent), {}
+  local make = box.CreateTexture
+  box.CreateTexture = function(self, ...) local t = make(self, ...) t.SetTextureSliceMargins = false plain[#plain + 1] = t return t end
+  local rt, lt = MarginUI.roundTexture, MarginUI.litTexture
+  MarginUI.roundTexture, MarginUI.litTexture = function() return false end, function() return false end
+  fill = MarginUI.pill(box, false, true)
+  MarginUI.roundTexture, MarginUI.litTexture = rt, lt
+  check("no slicing: one plain box", #plain == 1 and MarginUI.tips[fill] == nil and fill.color[1] == C.btn[1])
   -- nobody paints a button on their own
   local own = {}
   for name, src in pairs(files) do
     if name ~= "MarginUI" and src:find('SetVertexColor%(MarginUI%.rgb%(on and "btnOn"') then own[#own + 1] = name end
   end
   check("every button is painted by MarginUI.paint", #own == 0, table.concat(own, " "))
-  for _, n in ipairs({ "Lit", "LitGold", "LitSoft", "LitEdge", "WindowLit", "WindowEdge", "ArrowLit", "ArrowGold", "ArrowSoft", "ArrowEdge",
-    "TipLit", "TipGold", "TipSoft" }) do
+  for _, n in ipairs({ "WindowLit", "WindowEdge", "ButtonBody", "ButtonTip" }) do
     local t = io.open(dir .. "Media/" .. n .. ".tga", "rb")
     check("texture " .. n .. " is there", t ~= nil)
     if t then t:close() end

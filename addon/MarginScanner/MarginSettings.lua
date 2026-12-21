@@ -370,7 +370,7 @@ end
 
 local function makeChip(parent, text)
   local b = CreateFrame("Button", nil, parent)
-  b.fill, b.edge = MarginUI.pill(b, false)
+  b.fill = MarginUI.pill(b, false)
   b.text = fs(b, 10)
   MarginUI.buttonFont(b.text, 9)
   b.text:SetPoint("CENTER", 0, 0)
@@ -379,8 +379,8 @@ local function makeChip(parent, text)
   MarginUI.fit(b, b.text, 18, 34)
   if MarginUI then MarginUI.pad(b, 2) MarginUI.press(b, b.text) end
   function b:Show_(on)
-    -- picked: brighter, with a lit gold top edge and white text
-    MarginUI.paint(self.fill, self.edge, on and "on" or "normal")
+    -- picked: brighter, with white text
+    MarginUI.paint(self.fill, on and "on" or "normal")
     if on then self.text:SetTextColor(1, 1, 1) else self.text:SetTextColor(GREY[1], GREY[2], GREY[3]) end
   end
   return b

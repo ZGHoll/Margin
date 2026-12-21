@@ -130,12 +130,12 @@ Replace this file when it's out of date.
 ## 2.0: the new look, and better routes (Zach, 12/19/2026)
 1.9 ships with its lighter restyle; the large overhaul is for 2.0 ("maybe", so check before starting). Nothing built.
 Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be lost.
-- **Redrawn 12/21/2026 with Lit and the arrows** (`margin-2.0-home-lit.png`, `margin-2.0-pages-lit.png`), waiting on Zach. Sidebar:
+- **Redrawn 12/21/2026 with the flat arrows** (`margin-2.0-home-flat.png`, `margin-2.0-pages-flat.png`), waiting on Zach. Sidebar:
   the site's sections in its order (Plan, Crafting, Gathering, Prices, Dungeons; Raid night left to the site), then Yours
   (Shopping list, Auctions, Gold), Settings at the bottom. The section you're in is an arrow; tabs in a page stay rounded.
   Not drawn: Yours pages, Settings, Graphite. The 12/19 pictures' flip numbers were wrong (40% below normal, but near it).
 - **1.9.8 is prepared on Zach's PC, uncommitted** (.toc, RELEASE_NOTES.md, whats-new.html): waits for "release it". He saw the arrows
-  working in game 12/21. Offered first: the squeezed Start button beside ROUTE in Today's best.
+  working in game 12/21. Since then: flat buttons, Start moved.
 - Take the circle (`s.ring`, MarginRoute.lua) off the route arrow (Zach, 12/20). The arrow is placed by it, so anchor
   it to the window instead.
 - The goal (Zach, 12/19): getting around the addon should feel like getting around the website, but not copy all of it;
@@ -205,7 +205,9 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
   -1 is the keyring, which the bank counts used to include: fixed in MarginUI.bankBags), and EllesmereUI's bank is EUI_BankFrame.
   Zach: "Bar looks good" (12/21). The test addon MarginBankTest is deleted. Goes out with the next release he OKs.
 - **Auctions tab** (12/21): Cancel and Keep in a fixed row at the top, no overlap; copied into Zach's game, waiting on his look.
-- **The Lit look, calmer, with arrow buttons** (12/21): Zach picked it ("Calmer + arrow into both"). Addon: built, copied into
+- **Flat arrow buttons** (12/21, Zach: "Flat"): built in the addon and app 0.1.4, copied to his game (new image files: full
+  restart, not /reload) and `app/MarginTools.exe`. The home window's Start button moved under Route's gold. Not seen in game yet.
+- **The Lit look, calmer, with arrow buttons** (12/21, buttons since flattened): Zach picked it ("Calmer + arrow into both"). Addon: built, copied into
   his game (new texture files: full restart). App 0.1.3: at `app/MarginTools.exe`, runs once he quits the old one from the
   tray and reopens it. Waiting on his look at both, then "release it" (with the bank bar and the Auctions tab). Drive's zip
   for friends is still 0.1.1. Not on the site: ask him.
