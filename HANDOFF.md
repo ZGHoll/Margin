@@ -182,9 +182,9 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
   home search speed per keystroke over 5,777 items (code looks fine, not timed).
 
 ## Videos
-- **BREAKING: Mage buffs video, built 12/21** (Zach: "Treat it as a BREAKING"; gold label, as red is only for Hardcore; it says "tomorrow", so post 12/21, else change that word; faceless, charcoal; Source/n/mg.py; script, titles and captions in the scripts doc). Timed draft
-  without a voice: Drive Scripts/DRAFT no voice yet; cover in Cover thumbnails. Waiting on Zach's recording: transcribe to words.json,
-  process the voice, `python mg.py render words.json voice.wav`, then make the story. Live 12/22, so soon. Shorter than the script below.
+- **BREAKING: Mages are getting buffed, finished 12/21** (faceless, charcoal, gold label as red is only for Hardcore; Source/n/mg.py). Video in
+  Finished videos, story in Stories, cover in Cover thumbnails, text in the scripts doc. Not posted or scheduled: it says "tomorrow", so post it
+  12/21. Recordings always land in Videos/Raw, newest file.
 - **Mage buffs, news idea from the 12/21 1:13 PM blue-post check** (not recorded; rated Strong; no economy angle). Kaivax,
   12/21 10:54 AM Pacific, live with the 12/22 reset (https://us.forums.blizzard.com/en/wow/t/mage-tuning-incoming-december-22/2457893):
   Arcane Wrath +19%, Arcane Blast +14%, Fireball impact +13%, Arcane Missiles +13%, Scorch +12%, Pyroblast impact +11%,
@@ -223,6 +223,9 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
   -1 is the keyring, which the bank counts used to include: fixed in MarginUI.bankBags), and EllesmereUI's bank is EUI_BankFrame.
   Zach: "Bar looks good" (12/21). The test addon MarginBankTest is deleted. Goes out with the next release he OKs.
 - **Auctions tab** (12/21): Cancel and Keep in a fixed row at the top, no overlap; copied into Zach's game, waiting on his look.
+- **Pictures and icons on the 2.0 home cards** (12/21, Zach asked): mockup `margin-2.0-home-cards.png` in Drive, waiting on his OK. To build: the
+  daily price file carries only names for best craft and flip, so their item ids need adding (prices_lua.py); zones have no loading screen of their own, so routes use the zone map.
+- **Site arrows close-up** (12/21): `margin-site-arrows-close.png`, A the 9 px point as in the addon, B 14 px; suggested B.
 - **Flat arrow buttons for the site** (12/21, Zach asked): mockup sent, waiting on his OK; nothing in site/ changed. Drive "Buttons and looks/
   margin-site-flat-buttons.png", its styles beside it (.css.txt). When built: c.css, design/tokens.json, a visible keyboard focus (the point clips outlines).
 - **Flat arrow buttons** (12/21, Zach: "Flat"): built in the addon and app 0.1.4, copied to his game (new image files: full
