@@ -1,6 +1,8 @@
 package main
 
 import (
+	"fmt"
+	"hash/crc32"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -65,12 +67,14 @@ func newFake(t *testing.T) *fake {
 			}
 		case r.URL.Path == "/addon-prices.lua":
 			f.gets.Add(1)
-			if r.Header.Get("If-None-Match") == `"v1"` {
+			body := f.prices.Load().(string)
+			tag := fmt.Sprintf(`"%08x"`, crc32.ChecksumIEEE([]byte(body))) // each file its own tag, like the real site
+			if r.Header.Get("If-None-Match") == tag {
 				w.WriteHeader(304)
 				return
 			}
-			w.Header().Set("ETag", `"v1"`)
-			io.WriteString(w, f.prices.Load().(string))
+			w.Header().Set("ETag", tag)
+			io.WriteString(w, body)
 		default:
 			w.WriteHeader(404)
 		}
@@ -298,5 +302,50 @@ func TestTodayRepeatsOnce(t *testing.T) {
 	want := "Prices updated|The game saved your file (1#1)|Sent your file: 2 prices"
 	if strings.Join(texts, "|") != want {
 		t.Errorf("today = %q, want %q", strings.Join(texts, "|"), want)
+	}
+}
+
+// Get prices now and Send now answer every click: what happened, and red only when something failed.
+func TestClickAnswers(t *testing.T) {
+	f := newFake(t)
+	wow, saved := fakeWow(t)
+	a := newApp(t, wow)
+	got := func(what string) said {
+		a.act(what)
+		return a.said[what]
+	}
+	if s := got("prices"); !strings.HasPrefix(s.Text, "Updated") || s.Bad {
+		t.Errorf("first prices: %+v", s)
+	}
+	if s := got("prices"); s.Text != "Already up to date" || s.Bad {
+		t.Errorf("unchanged prices: %+v", s)
+	}
+	f.prices.Store("<html>404</html>")
+	a.s.PriceTag = ""
+	if s := got("prices"); !s.Bad || !strings.Contains(s.Text, "Kept your prices") {
+		t.Errorf("a bad price file: %+v", s)
+	}
+	if s := got("send"); s.Text != "Sent: 3 dungeon runs · 41 nodes · 1,203 prices" || s.Bad {
+		t.Errorf("first send: %+v", s)
+	}
+	if s := got("send"); !strings.HasPrefix(s.Text, "Already sent at ") || s.Bad {
+		t.Errorf("the same save again: %+v", s)
+	}
+	newer := time.Now().Add(-20 * time.Second)
+	os.Chtimes(saved, newer, newer)
+	f.status.Store(429)
+	if s := got("send"); !strings.HasPrefix(s.Text, "Too soon for Margin. Sends itself at ") || s.Bad {
+		t.Errorf("too soon: %+v", s)
+	}
+	f.status.Store(500)
+	if s := got("send"); !s.Bad || !strings.Contains(s.Text, "(500)") {
+		t.Errorf("a server error: %+v", s)
+	}
+	os.Remove(saved)
+	if s := got("send"); s.Text != "No saved file yet: /reload in game first." {
+		t.Errorf("no file: %+v", s)
+	}
+	if len(a.view().Said) == 0 {
+		t.Errorf("the window doesn't get the answer")
 	}
 }

@@ -108,10 +108,11 @@ func describe(r uploadReply) string {
 }
 
 // checkFile looks at one account's saved file and sends it when it's due. force: "Send now".
-func (a *app) checkFile(path string, force bool) {
+// checkFile returns what happened to this file, in a few words, or "" when nothing was due.
+func (a *app) checkFile(path string, force bool) (said string) {
 	st, err := os.Stat(path)
 	if err != nil {
-		return
+		return ""
 	}
 	mt := st.ModTime().UnixMilli()
 	now := time.Now()
@@ -122,11 +123,11 @@ func (a *app) checkFile(path string, force bool) {
 	uploads := a.s.Uploads && !a.s.Paused
 	a.s.mu.Unlock()
 	if !fresh && !(due && (uploads || force)) {
-		return
+		return ""
 	}
 	// WoW may still be writing it (a /reload or logout): wait until it has stood still for 3 seconds
 	if now.Sub(st.ModTime()) < 3*time.Second && !force {
-		return
+		return ""
 	}
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -145,7 +146,7 @@ func (a *app) checkFile(path string, force bool) {
 	a.s.mu.Unlock()
 	if !ok || !(due && (uploads || force)) {
 		a.changed()
-		return
+		return ""
 	}
 	a.busy(true)
 	r, err := post(trimmed)
@@ -157,6 +158,7 @@ func (a *app) checkFile(path string, force bool) {
 	case err != nil:
 		f.TryAt = time.Now().Add(retry).UnixMilli()
 		a.s.Problem = "Couldn't reach Margin to send your file. Trying again in 10 minutes."
+		said = "Couldn't reach Margin. Trying again in 10 min."
 	case r.OK:
 		f.Sent, f.SentAt, f.What = mt, time.Now().UnixMilli(), describe(r)
 		f.TryAt = time.Now().Add(sendEvery).UnixMilli()
@@ -166,16 +168,26 @@ func (a *app) checkFile(path string, force bool) {
 			line += ": " + f.What
 		}
 		a.s.note(line)
+		said = "Sent"
+		if f.What != "" {
+			said += ": " + f.What
+		}
 	case r.status == 400:
 		f.Sent = mt // nothing Margin can use in this save: not again until the next one
 		a.s.note("Nothing new to send yet (" + strings.TrimSuffix(r.Error, ".") + ")")
+		said = "Nothing Margin can use in this save yet"
 	default: // 429 too soon, 503 full for today, anything else: later
 		f.TryAt = time.Now().Add(retry).UnixMilli()
+		said = "Too soon for Margin. Sends itself at " + time.UnixMilli(f.TryAt).Format("3:04 PM") + "."
 		if r.status == 503 {
 			a.s.Problem = "Margin's uploads are full for today. Your file goes tomorrow."
+			said = a.s.Problem
+		} else if r.status != 429 {
+			said = fmt.Sprintf("Margin couldn't take it (%d). Trying again in 10 min.", r.status)
 		}
 	}
 	a.s.save()
+	return said
 }
 
 // onOpen: when the app starts, a save it hasn't sent yet goes at once instead of waiting out the hour since the last
@@ -196,4 +208,35 @@ func (a *app) onOpen() {
 			f.TryAt = 0
 		}
 	}
+}
+
+// sendNow (the window's Send now): each account's newest save goes at once, whatever the hour; the result is in a few
+// words. A save already sent isn't sent again.
+func (a *app) sendAll() string {
+	a.s.mu.Lock()
+	wow := a.s.Wow
+	a.s.mu.Unlock()
+	files := savedFiles(wow)
+	if len(files) == 0 {
+		return "No saved file yet: /reload in game first."
+	}
+	var out []string
+	var last int64
+	for _, f := range files {
+		if r := a.checkFile(f, true); r != "" {
+			out = append(out, r)
+		}
+		a.s.mu.Lock()
+		if fs := a.s.Files[f]; fs != nil && fs.SentAt > last {
+			last = fs.SentAt
+		}
+		a.s.mu.Unlock()
+	}
+	if len(out) == 0 {
+		if last > 0 {
+			return "Already sent at " + time.UnixMilli(last).Format("3:04 PM") + ". /reload to save again."
+		}
+		return "Nothing to send yet: /reload in game first."
+	}
+	return strings.Join(out, " · ")
 }

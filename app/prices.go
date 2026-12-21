@@ -53,56 +53,50 @@ func writeFile(path string, b []byte) error {
 }
 
 // getPrices fetches the price file and writes it when it's new. force: "Get prices now" (ignores the saved ETag).
-func (a *app) getPrices(force bool) {
+// getPrices returns what happened, in a few words, for the window (empty when it didn't try).
+func (a *app) getPrices(force bool) string {
 	a.s.mu.Lock()
 	wow, tag, on := a.s.Wow, a.s.PriceTag, a.s.Prices
 	a.s.NextPrice = time.Now().Add(priceEvery).UnixMilli()
 	a.s.mu.Unlock()
 	if wow == "" || (!on && !force) {
-		return
+		return ""
 	}
 	if addonVersion(wow) == "" {
-		a.problem("Margin Tools isn't installed in this WoW folder.")
-		return
+		return a.problem("Margin Tools isn't installed in this WoW folder.")
 	}
 	if !readsExtras(wow) {
-		a.problem("Margin Tools 1.9 or newer is needed for hourly prices. Update the addon.")
-		return
+		return a.problem("Margin Tools 1.9 or newer is needed for hourly prices. Update the addon.")
 	}
 	a.busy(true)
 	defer a.busy(false)
 	req, _ := http.NewRequest("GET", fmt.Sprintf("%s/addon-prices.lua?t=%d", siteURL, time.Now().Unix()/60), nil)
 	req.Header.Set("User-Agent", userAgent)
-	if tag != "" && !force {
-		req.Header.Set("If-None-Match", tag)
+	if tag != "" {
+		req.Header.Set("If-None-Match", tag) // (Get prices now too: an unchanged file isn't downloaded again)
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		a.problem("Couldn't reach Margin for prices. Trying again in 30 minutes.")
-		return
+		return a.problem("Couldn't reach Margin for prices. Trying again in 30 minutes.")
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode == http.StatusNotModified {
+	if resp.StatusCode == http.StatusNotModified || (tag != "" && resp.Header.Get("ETag") == tag) {
 		a.ok()
-		return
+		return "Already up to date"
 	}
 	if resp.StatusCode != 200 {
-		a.problem(fmt.Sprintf("Margin's price file isn't available right now (%d).", resp.StatusCode))
-		return
+		return a.problem(fmt.Sprintf("Margin's price file isn't available right now (%d).", resp.StatusCode))
 	}
 	b, err := io.ReadAll(io.LimitReader(resp.Body, 16<<20))
 	if err != nil {
-		a.problem("The price download stopped part way. Trying again in 30 minutes.")
-		return
+		return a.problem("The price download stopped part way. Trying again in 30 minutes.")
 	}
 	date, err := goodPrices(b)
 	if err != nil {
-		a.problem("Kept your prices: " + err.Error() + ".")
-		return
+		return a.problem("Kept your prices: " + err.Error() + ".")
 	}
 	if err := writeFile(filepath.Join(addonDir(wow), "Prices.lua"), b); err != nil {
-		a.problem("Couldn't write Prices.lua in the addon folder: " + err.Error())
-		return
+		return a.problem("Couldn't write Prices.lua in the addon folder: " + err.Error())
 	}
 	a.s.mu.Lock()
 	a.s.PricesAt, a.s.PricesFor, a.s.PriceTag, a.s.Problem = time.Now().UnixMilli(), date, resp.Header.Get("ETag"), ""
@@ -110,14 +104,16 @@ func (a *app) getPrices(force bool) {
 	a.s.save()
 	a.s.mu.Unlock()
 	a.changed()
+	return "Updated · /reload in game to use them"
 }
 
-func (a *app) problem(p string) {
+func (a *app) problem(p string) string {
 	a.s.mu.Lock()
 	a.s.Problem = p
 	a.s.save()
 	a.s.mu.Unlock()
 	a.changed()
+	return p
 }
 
 func (a *app) ok() {

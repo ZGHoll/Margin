@@ -78,9 +78,9 @@ func setupTray(a *app) {
 			case <-open.ClickedCh:
 				openWindow(a)
 			case <-getP.ClickedCh:
-				go a.getPrices(true)
+				go a.act("prices")
 			case <-send.ClickedCh:
-				a.sendNow()
+				go a.act("send")
 			case <-site.ClickedCh:
 				openLink(siteURL)
 			case <-pause.ClickedCh:

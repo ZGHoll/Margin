@@ -6,6 +6,7 @@ package main
 import (
 	"embed"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -24,6 +25,52 @@ type app struct {
 	working  int
 	onChange []func()
 	kick     chan bool // a "look now" for the watcher (true: send now)
+	doing    map[string]bool
+	said     map[string]said
+}
+
+// said: the answer to a click on Get prices now or Send now, shown under its button for a few seconds.
+type said struct {
+	Text string
+	At   time.Time
+	Bad  bool
+}
+
+// act runs Get prices now or Send now in the background (never on the window's thread) and keeps what happened.
+func (a *app) act(what string) {
+	a.mu.Lock()
+	if a.doing == nil {
+		a.doing, a.said = map[string]bool{}, map[string]said{}
+	}
+	if a.doing[what] {
+		a.mu.Unlock()
+		return // already under way: a second click waits for the first
+	}
+	a.doing[what] = true
+	delete(a.said, what)
+	a.mu.Unlock()
+	a.changed()
+	var text string
+	if what == "prices" {
+		text = a.getPrices(true)
+		if text == "" {
+			text = "Choose your WoW folder first."
+		}
+	} else {
+		text = a.sendAll()
+	}
+	a.s.mu.Lock()
+	bad := a.s.Problem != "" && strings.Contains(text, a.s.Problem)
+	a.s.mu.Unlock()
+	if strings.HasPrefix(text, "Couldn't") || strings.HasPrefix(text, "Margin couldn't") || strings.HasPrefix(text, "Kept") {
+		bad = true
+	}
+	a.mu.Lock()
+	a.doing[what] = false
+	a.said[what] = said{Text: text, At: time.Now(), Bad: bad}
+	a.mu.Unlock()
+	a.changed()
+	go func() { time.Sleep(8 * time.Second); a.changed() }() // (the answer goes after 8 seconds)
 }
 
 func (a *app) busy(on bool) {

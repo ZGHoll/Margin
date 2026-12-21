@@ -21,24 +21,26 @@ var (
 )
 
 type view struct {
-	First     bool    `json:"first"`
-	Wow       string  `json:"wow"`
-	WowFound  bool    `json:"wowFound"`
-	Addon     string  `json:"addon"`
-	Accounts  int     `json:"accounts"`
-	Prices    bool    `json:"prices"`
-	Uploads   bool    `json:"uploads"`
-	Paused    bool    `json:"paused"`
-	Startup   bool    `json:"startup"`
-	PricesAt  string  `json:"pricesAt"`
-	PricesFor string  `json:"pricesFor"`
-	NextPrice int     `json:"nextPrice"` // minutes
-	SentAt    string  `json:"sentAt"`
-	What      string  `json:"what"`
-	Problem   string  `json:"problem"`
-	Busy      bool    `json:"busy"`
-	Log       []event `json:"log"`
-	Version   string  `json:"version"`
+	First     bool             `json:"first"`
+	Wow       string           `json:"wow"`
+	WowFound  bool             `json:"wowFound"`
+	Addon     string           `json:"addon"`
+	Accounts  int              `json:"accounts"`
+	Prices    bool             `json:"prices"`
+	Uploads   bool             `json:"uploads"`
+	Paused    bool             `json:"paused"`
+	Startup   bool             `json:"startup"`
+	PricesAt  string           `json:"pricesAt"`
+	PricesFor string           `json:"pricesFor"`
+	NextPrice int              `json:"nextPrice"` // minutes
+	SentAt    string           `json:"sentAt"`
+	What      string           `json:"what"`
+	Problem   string           `json:"problem"`
+	Busy      bool             `json:"busy"`
+	Doing     map[string]bool  `json:"doing"`
+	Said      map[string]said2 `json:"said"`
+	Log       []event          `json:"log"`
+	Version   string           `json:"version"`
 }
 
 func (a *app) view() view {
@@ -81,6 +83,15 @@ func (a *app) view() view {
 	}
 	a.mu.Lock()
 	v.Busy = a.working > 0
+	v.Doing, v.Said = map[string]bool{}, map[string]said2{}
+	for k, d := range a.doing {
+		v.Doing[k] = d
+	}
+	for k, x := range a.said {
+		if time.Since(x.At) < 8*time.Second {
+			v.Said[k] = said2{Text: x.Text, Bad: x.Bad}
+		}
+	}
 	a.mu.Unlock()
 	v.Startup = startsWithWindows()
 	return v
@@ -114,9 +125,9 @@ func (a *app) do(action string, value string) (view, error) {
 			a.problem("Couldn't change Start with Windows: " + err.Error())
 		}
 	case "getPrices":
-		go a.getPrices(true)
+		go a.act("prices")
 	case "send":
-		a.sendNow()
+		go a.act("send")
 	case "site":
 		openLink(siteURL + value)
 	case "folder":
@@ -245,4 +256,9 @@ func setWindowIcon(w webview2.WebView) {
 			sendMessage.Call(uintptr(w.Window()), 0x0080, which, h) // WM_SETICON
 		}
 	}
+}
+
+type said2 struct {
+	Text string `json:"text"`
+	Bad  bool   `json:"bad"`
 }
