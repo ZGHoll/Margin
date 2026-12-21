@@ -226,7 +226,7 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
 - **Pictures and icons on the 2.0 home cards** (12/21, Zach asked): mockup `margin-2.0-home-cards.png` in Drive, waiting on his OK. To build: the
   daily price file carries only names for best craft and flip, so their item ids need adding (prices_lua.py); zones have no loading screen of their own, so routes use the zone map.
 - **Connected arrows on the site** (12/21, Zach: version 2, "Put them live"): in `site/c.css`, see DECISIONS.md.
-- **Weekly gold video, Mon 12/21: built, for 6 PM** (Drive "Finished videos/00 - Mon 12-21 - Weekly gold.mp4", cover, story, new cards; captions in the doc).
+- **Weekly gold video, Mon 12/21: scheduled 12/21 6:00 PM on TikTok, YouTube and Instagram, IG story 6:05 PM** (a price check runs 5:43 PM if the session is open; TikTok story is phone-only, Zach) (Drive "Finished videos/00 - Mon 12-21 - Weekly gold.mp4", cover, story, new cards; captions in the doc).
   Prices from 2:36 PM: check them on the site right before posting. Built with Videos\Source\n\wk.py (numbers at the top; run from a work folder).
   Next weeks: pick a craft with a steady profit in two hourly checks (Sageblade went 69g, 33g, 19g in one day), name no single flip, check numbers right before recording.
 - **Flat arrow buttons** (12/21, Zach: "Flat"): built in the addon and app 0.1.4, copied to his game (new image files: full
