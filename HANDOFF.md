@@ -225,10 +225,9 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
 - **Auctions tab** (12/21): Cancel and Keep in a fixed row at the top, no overlap; copied into Zach's game, waiting on his look.
 - **Pictures and icons on the 2.0 home cards** (12/21, Zach asked): mockup `margin-2.0-home-cards.png` in Drive, waiting on his OK. To build: the
   daily price file carries only names for best craft and flip, so their item ids need adding (prices_lua.py); zones have no loading screen of their own, so routes use the zone map.
-- **Site arrows close-up** (12/21): `margin-site-arrows-close.png`, A the 9 px point as in the addon, B 14 px; suggested B.
-  Connected arrows (Zach's idea, each notched into the next): `margin-site-arrows-connected.png`, 1 buttons only, 2 the section tabs too (suggested).
-- **Flat arrow buttons for the site** (12/21, Zach asked): mockup sent, waiting on his OK; nothing in site/ changed. Drive "Buttons and looks/
-  margin-site-flat-buttons.png", its styles beside it (.css.txt). When built: c.css, design/tokens.json, a visible keyboard focus (the point clips outlines).
+- **Connected arrows on the site** (12/21, Zach: version 2, "Put them live"): in `site/c.css`, see DECISIONS.md.
+- **Carousel 12/21 numbers went stale by the afternoon** (Sageblade 69g to 33g, another flip, Lower Blackrock Spire on top): new script in the doc;
+  the cards in Drive still have the morning's numbers and must be rebuilt from live prices with his voiceover. Check numbers right before he records.
 - **Flat arrow buttons** (12/21, Zach: "Flat"): built in the addon and app 0.1.4, copied to his game (new image files: full
   restart, not /reload) and `app/MarginTools.exe`. The home window's Start button moved under Route's gold. Not seen in game yet.
 - **The Lit look, calmer, with arrow buttons** (12/21, buttons since flattened): Zach picked it ("Calmer + arrow into both"). Addon: built, copied into

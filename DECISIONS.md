@@ -100,6 +100,12 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Look
 
+- **Connected arrows on the site** (12/21/2026, Zach's idea "->>->>->", then "2"): the site has the flat arrow buttons too, and
+  buttons side by side plus the six section tabs join, each point into the next one's back. The site's point is sharper
+  (14 px; its buttons are taller). On phones the tabs stay one joined row, icon over name (two rows of three under 350 px),
+  and the big buttons stack. Chips and the small tabs under a section stay boxes and underlines: they pick, not go. The
+  keyboard's place is an underline, because the shape cuts outlines off. Replaces 1.9's outlined site buttons. Guarded by
+  `tests/browser/test_arrows.py`.
 - **Flat buttons, addon and app** (12/21/2026, Zach: "What if we flatten the buttons a little bit?", then "Flat"): one solid
   navy, no fade, no lit line; brighter with gold words under the mouse. The main button is one solid gold. The picked tab or chip
   is a brighter box with white words, no gold top edge. Still arrows, the same height (slimmer was offered; 20 px is
@@ -110,7 +116,6 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   gold top edge only under the mouse. Picked tab or chip: brighter, gold top edge, white text; tabs you're not on are just
   grey words. The one main button per window: the logo's own gold, light to deep. Graphite the same in grey. Colours in
   `MarginUI.paint` only, windows in `MarginUI.lit`, images from `tools/lit_textures.py`; guarded by `test_looks.lua`.
-  The site still has 1.9's outlined buttons.
 - **Calmer, and buttons are arrows, addon and app** (12/21/2026, Zach: "Something is off about the lit", then "Calmer +
   arrow into both"): the first Lit was glossy next to flat windows (too blue, a steep fade, a shadow, words low). Now a navy
   near the panels, a gentle fade, no shadow. Every button has a point at its right, like the logo's arrow

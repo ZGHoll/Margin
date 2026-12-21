@@ -3,9 +3,9 @@
    cool grey for labels and notes, Cinzel only on the logo and page titles. Loaded after each page's own styles.
    The colours in the three blocks below are written by tools/tokens.py from design/tokens.json (Margin, Graphite); the
    light theme has no addon twin and is set here by hand. */
-:root { --label: #8c96ad; --gold-fill: #f3dc9a; --gold-fill-hot: #ffedbd; --btn: #18213a; --btn-hot: #202b47; --btn-on: #26334f; }
-:root[data-theme="graphite"] { --label: #9a9a9a; --gold-fill: #e0e0e0; --gold-fill-hot: #ffffff; --btn: #262626; --btn-hot: #333333; --btn-on: #404040; }
-:root[data-theme="light"] { --label: #6f6650; --gold-fill: #9a7420; --gold-fill-hot: #b08628; --btn: #f4ecd8; --btn-hot: #ece2c8; --btn-on: #e3d4ac; }
+:root { --label: #8c96ad; --gold-fill: #f3dc9a; --gold-fill-hot: #ffedbd; --btn: #18213a; --btn-hot: #202b47; --btn-on: #26334f; --arrow: #26304b; --arrow-main: #ebcf8a; --arrow-main-hot: #f8e1a5; --arrow-hot: #303b5c; --tab: #1f2741; }
+:root[data-theme="graphite"] { --label: #9a9a9a; --gold-fill: #e0e0e0; --gold-fill-hot: #ffffff; --btn: #262626; --btn-hot: #333333; --btn-on: #404040; --arrow: #373737; --arrow-main: #d9d9d9; --arrow-main-hot: #f5f5f5; --arrow-hot: #4a4a4a; --tab: #262626; }
+:root[data-theme="light"] { --label: #6f6650; --gold-fill: #9a7420; --gold-fill-hot: #b08628; --btn: #f4ecd8; --btn-hot: #ece2c8; --btn-on: #e3d4ac; --arrow: #dccca2; --arrow-main: #8d6919; --arrow-main-hot: #755612; --arrow-hot: #d0bd8c; --tab: #ece2c8; }
 :root[data-theme="light"] .navbtn.primary, :root[data-theme="light"] .btn.primary { color: #fffdf6; }
 
 /* buttons: navy with a light gold edge; plain text, no capitals */
@@ -158,3 +158,69 @@ a.lb-p:hover { text-decoration: underline; }
 .c-shaman { color: #3d94f0; } .c-mage { color: #3fc7eb; } .c-warlock { color: #9a9bf0; } .c-druid { color: #ff7c0a; }
 [data-theme="light"] .lb-p { filter: brightness(.45) saturate(1.2); }
 .lb-note { margin: 10px 2px; font-size: 13px; color: var(--muted); }
+
+/* Flat arrow buttons (12/21/2026), the same as in game and in the app: one solid colour and a point at the right, like the
+   logo's arrow. Buttons side by side, and the section tabs, join into a chain. Everything that picks (chips, the small
+   tabs) stays a box. The point is the see-through right border, so words stay in the middle whatever a button's padding.
+   A clipped shape cuts a focus ring to pieces, so the keyboard's place shows as an underline and the brighter colour. */
+:root { --pt: 14px; }
+.navbtn, .btn, nav a.nav-upload, .sync a.nav-upload, .hm-btn, .bc-go, .bc-plan, .cta, .more-btn, .rc-addbtn, .rc-use {
+  color: var(--text); background: var(--arrow); box-shadow: none; filter: none;
+  border: 0 solid transparent !important; border-right-width: 9px !important; border-radius: 5px 0 0 5px;
+  clip-path: polygon(0 0, calc(100% - var(--pt)) 0, 100% 50%, calc(100% - var(--pt)) 100%, 0 100%);
+}
+.rc-addbtn, .rc-use, .foot-links .navbtn { --pt: 10px; }
+.navbtn:hover, .btn:hover, nav a.nav-upload:hover, .sync a.nav-upload:hover, .bc-plan:hover, .more-btn:hover, .rc-addbtn:hover, .rc-use:hover,
+.navbtn:focus-visible, .btn:focus-visible, nav a.nav-upload:focus-visible, .sync a.nav-upload:focus-visible, .bc-plan:focus-visible,
+.more-btn:focus-visible, .rc-addbtn:focus-visible, .rc-use:focus-visible { color: var(--gold-hi); background: var(--arrow-hot); box-shadow: none; }
+.navbtn.primary, .btn.primary, .hm-btn, .bc-go, .cta,
+:root[data-theme="light"] .navbtn.primary, :root[data-theme="light"] .btn.primary, :root[data-theme="light"] .bc-go { color: var(--on-gold, #1a1405); background: var(--arrow-main); box-shadow: none; }
+:root[data-theme="light"] nav a.nav-upload, :root[data-theme="light"] .sync a.nav-upload { color: var(--text); background: var(--arrow); }
+:root[data-theme="light"] nav a.nav-upload:hover, :root[data-theme="light"] .sync a.nav-upload:hover { color: var(--gold-hi); background: var(--arrow-hot); }
+.navbtn.primary:hover, .btn.primary:hover:not(:disabled), .hm-btn:hover, .bc-go:hover, .cta:hover,
+.navbtn.primary:focus-visible, .btn.primary:focus-visible, .hm-btn:focus-visible, .bc-go:focus-visible, .cta:focus-visible,
+:root[data-theme="light"] .navbtn.primary:hover, :root[data-theme="light"] .btn.primary:hover:not(:disabled), :root[data-theme="light"] .bc-go:hover {
+  color: var(--on-gold, #1a1405); background: var(--arrow-main-hot); box-shadow: none; }
+:root[data-theme="light"] .navbtn.primary, :root[data-theme="light"] .btn.primary:not(:disabled), :root[data-theme="light"] .hm-btn, :root[data-theme="light"] .bc-go { color: #fffdf6; }
+.btn.primary:disabled, :root[data-theme="light"] .btn.primary:disabled { color: var(--muted); background: var(--tab); }
+.navbtn:focus-visible, .btn:focus-visible, nav a.nav-upload:focus-visible, .sync a.nav-upload:focus-visible, .hm-btn:focus-visible, .bc-go:focus-visible,
+.bc-plan:focus-visible, .more-btn:focus-visible, .rc-addbtn:focus-visible, .rc-use:focus-visible {
+  outline: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+
+/* the section tabs: one chain, the one you're on brighter with white words */
+.groups { gap: 0; flex-wrap: nowrap; }
+.groups .grp { color: var(--muted); background: var(--tab); border: 0 solid transparent; border-right-width: 9px; border-left-width: 9px; border-radius: 0;
+  margin-left: -9px; padding: 9px 18px; clip-path: polygon(0 0, calc(100% - var(--pt)) 0, 100% 50%, calc(100% - var(--pt)) 100%, 0 100%, var(--pt) 50%); }
+.groups .grp:first-child { margin-left: 0; border-left-width: 0; border-radius: 5px 0 0 5px;
+  clip-path: polygon(0 0, calc(100% - var(--pt)) 0, 100% 50%, calc(100% - var(--pt)) 100%, 0 100%); }
+.groups .grp:hover, .groups .grp:focus-visible { color: var(--gold-hi); background: var(--arrow); }
+.groups .grp.on { color: #fff; background: var(--arrow-hot); }
+:root[data-theme="light"] .groups .grp.on { color: var(--text); }
+.groups .grp:focus-visible { outline: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+@media (min-width: 641px) and (max-width: 860px) { .groups { --pt: 11px; } .groups .grp { padding: 9px 7px; gap: 6px; margin-left: -6px; }
+  .groups .grp:first-child { margin-left: 0; } }
+
+/* two buttons side by side: the second one's back fits the first one's point */
+@media (min-width: 761px) {
+  .bc-acts, .addon-actions, .auto-btns, .cp-go, .btnrow:not(.wrap) { gap: 0; }
+  .bc-acts > * + *, .addon-actions > .navbtn + .navbtn, .auto-btns > .btn + .btn, .cp-go > .navbtn + .navbtn, .btnrow:not(.wrap) > .navbtn + .navbtn {
+    margin-left: -9px; border-left-width: 11px !important; border-radius: 0;
+    clip-path: polygon(0 0, calc(100% - var(--pt)) 0, 100% 50%, calc(100% - var(--pt)) 100%, 0 100%, var(--pt) 50%); }
+}
+
+/* phones: the chain runs across the screen, icon over label, with a smaller point */
+@media (max-width: 640px) {
+  .groups { --pt: 7px; gap: 0; margin: 10px 0 0; padding: 0; }
+  .groups .grp { padding: 8px 0 7px; margin-left: -4px; border-left-width: 5px; border-right-width: 4px; border-radius: 0; }
+  .groups .grp:first-child { border-radius: 4px 0 0 4px; }
+}
+@media (max-width: 350px) {   /* two rows of three: the second row starts a chain of its own */
+  .groups { row-gap: 4px; }
+  .groups .grp:nth-child(4) { margin-left: 0; border-left-width: 0; border-radius: 4px 0 0 4px;
+    clip-path: polygon(0 0, calc(100% - var(--pt)) 0, 100% 50%, calc(100% - var(--pt)) 100%, 0 100%); }
+}
+
+/* chips: a box without the gold edge; the one you're on is brighter with white words */
+.gchip, .rc-chip { border-color: transparent; }
+.gchip.on, .rc-chip.on { color: #fff; background: var(--arrow-hot); border-color: transparent; }
+:root[data-theme="light"] .gchip.on, :root[data-theme="light"] .rc-chip.on { color: var(--text); background: var(--arrow-hot); }

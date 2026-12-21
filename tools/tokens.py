@@ -14,7 +14,8 @@ TOKENS = os.path.join(ROOT, "design", "tokens.json")
 LUA = os.path.join(ROOT, "addon", "MarginScanner", "MarginUI.lua")
 CSS = os.path.join(ROOT, "site", "style.css")
 CSS_C = os.path.join(ROOT, "site", "c.css")   # the 1.9 look's own variables (buttons, labels, money button)
-C_VARS = {"--label", "--gold-fill", "--gold-fill-hot", "--btn", "--btn-hot", "--btn-on"}
+C_VARS = {"--label", "--gold-fill", "--gold-fill-hot", "--btn", "--btn-hot", "--btn-on",
+          "--arrow", "--arrow-main", "--arrow-main-hot"}
 S_CODES = {"gold": "gold", "goldHi": "goldHi", "grey": "grey", "text": "text"}   # token -> the addon's S.<key>
 
 

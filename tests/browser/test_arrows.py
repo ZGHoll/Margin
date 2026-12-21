@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""The flat arrow buttons and the joined section tabs (12/21/2026): words readable on every button and tab in all three
+themes, nothing cut off, no sideways scrolling, the tabs in one row (two rows of three on the smallest phones), and the
+keyboard's place still visible although the shape cuts outlines off."""
+import sys
+from playwright.sync_api import sync_playwright
+from common import serve_site, say_yes
+
+BAD = """()=>{const N=s=>(s.match(/[\\d.]+/g)||[]).map(Number);
+const L=c=>{const a=c.slice(0,3).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*a[0]+.7152*a[1]+.0722*a[2]};
+return [...document.querySelectorAll('.navbtn,.btn,a.nav-upload,.hm-btn,.bc-go,.bc-plan,.more-btn,.rc-addbtn,.rc-use,.grp')]
+ .filter(e=>e.offsetParent&&!e.disabled).map(e=>{const c=getComputedStyle(e),x=L(N(c.color)),y=L(N(c.backgroundColor));
+ return [e.innerText.slice(0,24),+((Math.max(x,y)+.05)/(Math.min(x,y)+.05)).toFixed(2),e.scrollWidth>e.clientWidth+1,c.clipPath.startsWith('polygon')]})
+ .filter(a=>a[1]<4.5||a[2]||!a[3])}"""
+fails = 0
+
+
+def ok(name, good, got=""):
+    global fails
+    print(("ok   " if good else "FAIL ") + name + ("" if good else "  " + str(got)))
+    fails += 0 if good else 1
+
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    for w, th in [(1280, "dark"), (1280, "light"), (390, "graphite"), (700, "dark"), (320, "light")]:
+        c = b.new_context(viewport={"width": w, "height": 900}, reduced_motion="reduce")
+        c.add_init_script("try{localStorage.setItem('forever-theme','%s')}catch(e){}" % th)
+        serve_site(c)
+        g = c.new_page()
+        g.goto("https://margintools.app/", wait_until="domcontentloaded")
+        g.wait_for_selector(".bc-go", timeout=30000)
+        say_yes(g)
+        g.keyboard.press("Escape")
+        at = f"{w} {th}: "
+        rows = g.evaluate("()=>new Set([...document.querySelectorAll('.grp')].map(e=>Math.round(e.getBoundingClientRect().top))).size")
+        ok(at + "tabs in the right number of rows", rows == (2 if w <= 350 else 1), rows)
+        for s in ("plan", "raid"):
+            g.click(f'.grp[data-group="{s}"]')
+            g.wait_for_timeout(500)
+            g.mouse.move(2, 890)
+            g.wait_for_timeout(250)
+            bad = g.evaluate(BAD)
+            ok(at + s + ": every button readable, whole and an arrow", not bad, bad)
+            over = g.evaluate("document.documentElement.scrollWidth-innerWidth")
+            ok(at + s + ": no sideways scrolling", over <= 0, over)
+        g.focus('.grp[data-group="prices"]')
+        g.keyboard.press("Shift+Tab")
+        line = g.evaluate("()=>getComputedStyle(document.activeElement).textDecorationLine")
+        ok(at + "the keyboard's place is underlined", line == "underline", line)
+        c.close()
+    b.close()
+sys.exit(1 if fails else 0)
