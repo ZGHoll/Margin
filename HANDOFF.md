@@ -160,3 +160,13 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
   the arrow end card, with "made by Suln." under it. The Hardcore date video is news (in red); later Hardcore gold guides are not. Feature demos stay Margin-first.
   Approved 12/20 and in place in Drive (videos, covers, stories). Every new news video starts from these.
   Sources: Documents\Margin Tools\Videos\Source (brand.py holds the header).
+- **News is charcoal and gold from now on** (Zach, 12/20: "For the future let's move to the charcoal color we're using
+  for news. It'll be good especially if I continue doing camera work."). Replaces purple for all news, on camera or
+  voiceover. The look: no boxes, white text on a soft dark shade, a gold rule (#e8c060) on the left of each card, small
+  labels in gold capitals (Source\n\cplus.css). The arrow end card is the same animation recoloured charcoal, with the
+  Suln header kept on and a larger "made by Suln.". No zoom-and-frame for quotes: they come in at the top like the
+  other cards. Covers and stories have no face (Zach didn't like how the camera stills looked): charcoal, headline,
+  the evidence card. Builds: Source\n\ft.py, fn.py (videos), fs.py (covers, stories).
+- **Front-facing news, 12/20**: "WoW Token in Forever's files" and "Changes won't be the norm" are finished in that
+  look, with covers and stories, in Drive. The token video now opens on "Someone found…" (he looked off camera on
+  "So"). Recording tip: Camo over Wi-Fi dropped frames (the hitches); use the USB cable at 1080p.
