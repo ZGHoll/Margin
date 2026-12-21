@@ -157,16 +157,17 @@ do
   show({ craft = { "Linen Bag", 100, "Tailoring", 45, 1, 4238 }, flip = { "Copper Ore", 100, 40, 1 },
     dungeon = { "Blackrock Spire: Lower", 1000, 5, "55-60" }, route = { "t-h", "Durotar", "Herbalism", 500, 1 } })
   local c, f, d, r = B.cols[1], B.cols[2], B.cols[3], B.cols[4]
-  check("craft: its icon, by id", c.icon.shown and c.iconKey == 904238, tostring(c.iconKey))
-  check("flip without an id: its icon, by name", f.icon.shown and f.iconKey == 902770, tostring(f.iconKey))
-  check("craft and flip: no picture", not c.art.shown and not c.shade.shown and not f.shade.shown)
+  check("craft: its icon, by id", c.icon.shown and c.artKey == "icon904238", tostring(c.artKey))
+  check("flip without an id: its icon, by name", f.icon.shown and f.artKey == "icon902770", tostring(f.artKey))
+  check("craft and flip: the icon fades, no painting", not c.art.shown and c.shade.shown and f.shade.shown and c.shade:GetWidth() == c.artH + 1, c.shade:GetWidth())
+  check("dungeon and route: the fade runs the whole card", d.shade:GetWidth() == d.artW and r.shade:GetWidth() == r.artW)
   check("dungeon: its loading screen, no icon", d.art.shown and d.shade.shown and not d.icon.shown)
   check("route: its zone's map", #r.tiles == 2 and r.tiles[1].shown and r.tiles[2].shown and r.shade.shown and not r.art.shown)
   check("two tiles side by side across the card", r.tiles[2].point[4] == r.artW / 2 and r.tiles[1].point[4] == 0, tostring(r.tiles[2].point[4]))
   -- a dungeon and zone without a picture, and an item nobody knows: plain cards, nothing left over
   show({ craft = { "Nothing Known", 100, "Tailoring", 45, 1, 0 }, dungeon = { "Scholomance", 1000, 5, "" }, route = { "gone", "Durotar", "Mining", 500, 0 } })
-  check("unknown item: no icon", not c.icon.shown)
-  check("no flip: no icon", not f.icon.shown)
+  check("unknown item: no icon, no fade", not c.icon.shown and not c.shade.shown)
+  check("no flip: no icon, no fade", not f.icon.shown and not f.shade.shown)
   check("no loading screen: a plain card", not d.art.shown and not d.shade.shown)
   check("no route in this copy: no map left behind", not r.tiles[1].shown and not r.shade.shown)
   check("an \"of the\" name finds the plain item", IT.iconFor(nil, "Copper Ore of the Bear") == 902770)

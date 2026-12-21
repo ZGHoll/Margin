@@ -528,19 +528,29 @@ local function bestFor()
   return key and MarginPrices and MarginPrices.best and MarginPrices.best[key] or nil, key
 end
 
--- The cards' pictures (12/21/2026): the dungeon's loading screen, the zone's map, or an item's icon in the corner.
--- Set only when the pick changed. A picture the game doesn't have leaves the plain card.
-local function cardArt(c, file, block)
-  local key = block and block.files[1] or file or ""
+-- The cards' pictures (12/21/2026): the dungeon's loading screen, the zone's map, or the item's icon as tall as the
+-- card, each fading into the card toward the left, where the words are. Set only when the pick changed. A picture the
+-- game doesn't have leaves the plain card. PICTURE: a little dimmed, so the words read over snow and light paintings too.
+local PICTURE, FADE = 0.7, 0.2
+local function cardArt(c, icon, file, block)
+  local key = icon and ("icon" .. tostring(icon)) or block and block.files[1] or file or ""
   if c.artKey == key then return end
   c.artKey = key
   for _, x in ipairs(c.tiles) do x:Hide() end
-  c.art:Hide()
-  if block then
+  c.art:SetShown(not icon and not block and file ~= nil)
+  c.icon:SetShown(icon ~= nil)
+  c.shade:SetShown(key ~= "")
+  if icon then
+    c.icon:SetTexture(icon)
+  elseif block then
     local w, h = c.artW / block.cols, c.artH / block.rows
     for i, f in ipairs(block.files) do
       local x = c.tiles[i]
-      if not x then x = c:CreateTexture(nil, "BORDER") c.tiles[i] = x end
+      if not x then
+        x = c:CreateTexture(nil, "BORDER")
+        x:SetVertexColor(PICTURE, PICTURE, PICTURE)
+        c.tiles[i] = x
+      end
       x:ClearAllPoints()
       x:SetPoint("TOPLEFT", c.card, "TOPLEFT", ((i - 1) % block.cols) * w, -math.floor((i - 1) / block.cols) * h)
       x:SetSize(w, h)
@@ -550,15 +560,9 @@ local function cardArt(c, file, block)
   elseif file then
     c.art:SetTexture(file)
     c.art:SetTexCoord(0.1, 0.9, 0.22, 0.75)   -- the painting's middle, without its frame
-    c.art:Show()
   end
-  c.shade:SetShown(key ~= "")
-end
-local function cardIcon(c, icon)
-  if c.iconKey == (icon or "") then return end
-  c.iconKey = icon or ""
-  if icon then c.icon:SetTexture(icon) end
-  c.icon:SetShown(icon ~= nil)
+  -- the fade covers the picture and one pixel more on the left, so no edge shows there
+  c.shade:SetWidth(icon and c.artH + 1 or c.artW)
 end
 local function buildCard(c, w, h)
   c.artW, c.artH, c.tiles = w, h, {}
@@ -567,23 +571,30 @@ local function buildCard(c, w, h)
   c.card:SetSize(w, h)
   c.art = c:CreateTexture(nil, "BORDER")
   c.art:SetAllPoints(c.card)
+  c.art:SetVertexColor(PICTURE, PICTURE, PICTURE)
   c.art:Hide()
-  c.shade = c:CreateTexture(nil, "ARTWORK")   -- darker on the left, where the words are
-  c.shade:SetAllPoints(c.card)
-  c.shade:Hide()
-  c.icon = c:CreateTexture(nil, "ARTWORK")
-  c.icon:SetSize(16, 16)
-  c.icon:SetPoint("TOPRIGHT", c.card, "TOPRIGHT", -2, -2)
+  c.icon = c:CreateTexture(nil, "BORDER")
+  c.icon:SetSize(h, h)
+  c.icon:SetPoint("TOPRIGHT", c.card, "TOPRIGHT", 0, 0)
   c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  c.icon:SetVertexColor(PICTURE, PICTURE, PICTURE)
   c.icon:Hide()
+  c.shade = c:CreateTexture(nil, "ARTWORK")
+  c.shade:SetPoint("TOPRIGHT", c.card, "TOPRIGHT", 0, 0)
+  c.shade:SetHeight(h)
+  c.shade:SetWidth(w)
+  c.shade:Hide()
   MarginUI.onTheme(function()
-    c.card:SetColorTexture(MarginUI.rgb("btn", 0.7))
-    local r, g, b = MarginUI.rgb("navy")
+    -- the card's own colour, solid (a little lighter than the window), so the fade starts from exactly it
+    local r, g, b = MarginUI.rgb("btn")
+    local nr, ng, nb = MarginUI.rgb("navy")
+    r, g, b = 0.7 * r + 0.3 * nr, 0.7 * g + 0.3 * ng, 0.7 * b + 0.3 * nb
+    c.card:SetColorTexture(r, g, b, 1)
     if c.shade.SetGradient and CreateColor then
       c.shade:SetColorTexture(1, 1, 1, 1)
-      c.shade:SetGradient("HORIZONTAL", CreateColor(r, g, b, 0.85), CreateColor(r, g, b, 0.5))
+      c.shade:SetGradient("HORIZONTAL", CreateColor(r, g, b, 1), CreateColor(r, g, b, FADE))
     else
-      c.shade:SetColorTexture(r, g, b, 0.72)
+      c.shade:SetColorTexture(r, g, b, 0.7)
     end
   end)
 end
@@ -702,8 +713,7 @@ local function refreshBest(t)
   local cols = t.cols
   local IT = MarginItems
   local function fill(c, name, value, sub, icon, file, block)
-    cardIcon(c, icon)
-    cardArt(c, file, block)
+    cardArt(c, icon, file, block)
     c.name:SetText(name or GREYC .. "-|r")
     c.value:SetText(value or "")
     c.sub:SetText(sub or "")

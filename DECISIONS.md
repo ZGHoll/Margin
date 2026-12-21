@@ -102,7 +102,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 - **Pictures on Today's best** (12/21/2026, Zach: "Build the pictures and icons into the home cards"): in the home window now,
   not only 2.0. The four picks are soft cards: Dungeon has its loading screen, Route the middle of its zone's map (zones have
-  no loading screen), Craft and Flip the item's icon. All from the game's own files, words over a shade, darker on the left.
+  no loading screen), Craft and Flip the item's icon as tall as the card. All four fade in from the right the same way (Zach
+  picked it over small corner icons), dimmed to 70% so words read over snow. All from the game's own files.
   No picture in the game: a plain card. The price file carries the two item ids; older files find the icon by name.
 - **Connected arrows on the site** (12/21/2026, Zach's idea "->>->>->", then "2"): the site has the flat arrow buttons too, and
   buttons side by side plus the six section tabs join, each point into the next one's back. The site's point is sharper
