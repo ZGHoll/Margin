@@ -106,7 +106,7 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   gold top edge only under the mouse. Picked tab or chip: brighter, gold top edge, white text; tabs you're not on are just
   grey words. The one main button per window: the logo's own gold, light to deep. Graphite the same in grey. Colours in
   `MarginUI.paint` only, windows in `MarginUI.lit`, images from `tools/lit_textures.py`; guarded by `test_looks.lua`.
-  The site and the companion app still have 1.9's outlined buttons.
+  The companion app has it too (`app/ui.html`, 0.1.2, 12/21/2026, Zach). The site still has 1.9's outlined buttons.
 - **Look is its own Settings page** (12/18/2026): theme, window size (one slider, every Margin window, 70% to 200%),
   Window positions (Reset: every window back where it started, also `/margin reset windows`), animations, home tiles.
 - **Settings: groups down a sidebar** (12/18/2026), each setting's explanation under it; no settings search. The
