@@ -184,6 +184,10 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Routes and dungeons
 
+- **Board calls** (12/20/2026, Zach): gold per hour stops at the last boss (the clock is the clear time; the value is
+  what was looted by 5 minutes after it, so the final boss's own loot counts). A dungeon's "best" in the Runs tab is
+  its fastest clear. Two uploads from the party that agree are enough proof for the competition, even if one person
+  could upload from two internet addresses.
 - **A full clear ends at the final boss** (12/20/2026, Zach: "Yes", "at least to begin populating the boards"):
   dungeons without wings clear when their final boss dies (Emperor Dagran Thaurissan, Princess Theradras...;
   Ragefire Chasm: all four), as the wings already did. The game's own boss list counts every optional boss and rare,
