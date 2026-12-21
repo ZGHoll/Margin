@@ -183,8 +183,9 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
   12/21 11 AM (set by Zach). Zach's own: carousel 12/21 6 PM (his voiceover), market report photos Wed and Thu 6 PM on
   TikTok, record Craft vs buy (Sat 12/26) and Leveling a profession (Sun 12/27), prices refreshed. Titles and captions
   are in the scripts doc.
-- **Instagram** (@sulntv, made 12/21): nothing posted. Instagram's website has no scheduling on a personal account; it
-  needs a free professional account (Zach's call).
+- **Instagram** (@sulntv): a creator account since 12/21 (Gaming video creator, hidden on the profile; no Facebook linked).
+  Nothing posted or scheduled. instagram.com still has no scheduling; next is Meta Business Suite, where Zach has to click
+  "Continue with Instagram" himself (its pop-up is blocked for Claude), or the phone app. Then the same five videos and times.
 - **Weekly carousel, Mon 12/21**: cards built (not posted), in Drive "Margin videos/Carousel - week of 12-21"; script and captions in the "Margin video scripts" doc.
 - **Logo fix, 12/20**: the target icon sat 5 px low beside the MARGIN wordmark. Checked every video: only covers and the
   second card of the stories have that header; no finished video does. Covers and stories 06 and 08 are fixed from the
