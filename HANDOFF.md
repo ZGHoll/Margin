@@ -177,10 +177,12 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
 
 ## Videos
 - Raids got easier: posted 12/20 (Suln look).
-  Changes won't be the norm: Mon 12/21, 7:35 AM (Zach moved it from 4 PM). Zach schedules every finished video in
-  TikTok Studio on 12/21, and will likely post a photo that evening.
-  Weekly carousel: Mon 12/21. 06 Sell and gold on the way: Tue 12/22. 08 Undercut: Wed 12/23.
-  After that: Shaper's Terrace, then Hardcore. All but the carousel are finished, with covers and stories (in Drive).
+  WoW Token: TikTok 12/20, YouTube 12/21. Changes won't be the norm: TikTok 12/21 7:35 AM; a YouTube draft that morning.
+- **Proposed timeline, 1 to 2 a day** (12/21, waiting on Zach's OK; TikTok and YouTube checked signed in: nothing
+  scheduled on either). Pacific, both sites: Mon 12/21 6 PM weekly carousel (TikTok photos; YouTube needs a voiceover).
+  Tue 12/22 10 AM Sell and gold on the way, 6 PM Shaper's Terrace. Wed 12/23 10 AM Undercut. Thu 12/24 10 AM Hardcore.
+  Fri 12/25 10 AM Craft all now (finished 12/11, never posted). Market report photo at 6 PM on TikTok Wed and Thu.
+  Then nothing finished is left: record Craft vs buy (Sat 12/26) and Leveling a profession (Sun 12/27), prices refreshed.
 - **Weekly carousel, Mon 12/21**: cards built (not posted), in Drive "Margin videos/Carousel - week of 12-21"; script and captions in the "Margin video scripts" doc.
 - **Logo fix, 12/20**: the target icon sat 5 px low beside the MARGIN wordmark. Checked every video: only covers and the
   second card of the stories have that header; no finished video does. Covers and stories 06 and 08 are fixed from the
