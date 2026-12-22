@@ -764,50 +764,80 @@ local function refreshBest(t)
   end
 end
 
--- One chat line at login (Settings: "Today's best in chat at login"). Off for new installs since 1.8.0 (it's on
--- the home screen, and a line at every login is a nudge); players who had it keep it.
-function HOME.bestChatDefault(d)
-  if not d or d.bestChat ~= nil then return end
-  local before = d.house ~= nil or (MarginScannerDB and MarginScannerDB.scanned ~= nil)
-  d.bestChat = before and true or false
+-- One chat line at login (Settings: "Login message"), only when there's something to do: gold waiting in the mail, a
+-- cooldown that came back, old prices, or auctions that were undercut. At most two of them, each once a day per
+-- character (a /reload logs in too), and nothing at all on the other days (Zach, 12/21/2026).
+local loginPending = false
+local function loginOn() local d = gdb() return d and d.loginLine ~= false and d.quiet ~= true or false end
+-- MarginCooldowns.lua asks: a cooldown found ready while this is true goes in the login line instead of its own.
+function HOME.loginPending() return loginPending and loginOn() end
+local function whoAmI() return (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "") end
+-- { what, which one, text }, the most useful first.
+function HOME.loginParts()
+  local out, now = {}, time()
+  local ah = not MarginUI.on or MarginUI.on("ah")
+  if ah and MarginMail and MarginMail.onWay and MarginMail.on() then
+    local n, gold, unknown, newest = 0, 0, 0, 0
+    local _, _, _, _, list = MarginMail.onWay()
+    for _, o in ipairs(list or {}) do
+      local due = o.due or 0
+      if due <= now and now - due < 30 * 86400 then   -- (the game keeps mail 30 days)
+        n, newest = n + 1, math.max(newest, due)
+        if o.gold then gold = gold + o.gold else unknown = unknown + 1 end
+      end
+    end
+    if n > 0 then
+      out[#out + 1] = { "mail", n .. "|" .. newest, (n == 1 and "1 auction sold: " or n .. " auctions sold: ") ..
+        (gold > 0 and ((unknown > 0 and "at least " or "") .. G().coins(gold, true) .. " is") or "the gold is") .. " waiting in your mail." }
+    end
+  end
+  local cds = MarginCooldowns and MarginCooldowns.held or {}
+  if #cds > 0 then
+    out[#out + 1] = { "cd", nil, #cds == 1 and (cds[1].name .. " is ready" .. (cds[1].me and "" or " on " .. cds[1].char) .. ".")
+      or ("Cooldowns ready: " .. (function()
+        local t = {}
+        for k = 1, math.min(#cds, 4) do t[k] = cds[k].name .. (cds[k].me and "" or " on " .. cds[k].char) end
+        return table.concat(t, ", ") .. (#cds > 4 and " and " .. (#cds - 4) .. " more" or "")
+      end)() .. ".") }
+  end
+  local age = G() and G().priceAgeDays and G().priceAgeDays()
+  if age and age >= 3 then
+    out[#out + 1] = { "old", "", string.format("Your prices are %d days old. Update Margin Tools for today's.", age) }
+  end
+  local snap = ah and MarginUndercut and MarginUndercut.on() and MarginUndercut.snapshot() or nil
+  if snap and (snap.under or 0) > 0 and now - (snap.at or 0) < 48 * 3600 then   -- (no auction lasts longer than 48 hours)
+    out[#out + 1] = { "under", tostring(snap.at), snap.under == 1 and "1 item you have up for sale was undercut when you last checked."
+      or snap.under .. " items you have up for sale were undercut when you last checked." }
+  end
+  return out
 end
-local function bestChatLine()
+function HOME.loginLine()
   local d = gdb()
-  if not d or d.bestChat ~= true or d.quiet == true then return end   -- Quiet mode: no chat line either
-  if not d.house then
-    say(("pick your auction house so prices match yours: type " .. MarginUI.S.gold .. "/margin|r and click it at the top."))
-    return
-  end
-  local best = bestFor()
-  if not best then
-    local age = G().priceAgeDays and G().priceAgeDays()
-    if age and age > 3 then say("your prices are " .. age .. " days old. Update Margin Tools in the CurseForge app for today's.") end
-    return
-  end
-  local coins = function(c) return G().coins(c, true) end
+  local on = HOME.loginPending()
+  loginPending = false
+  if not (d and on) then return end
+  d.loginSaid = type(d.loginSaid) == "table" and d.loginSaid or {}
+  local me, today = whoAmI(), date("%Y%m%d")
+  local said = type(d.loginSaid[me]) == "table" and d.loginSaid[me] or {}
+  d.loginSaid[me] = said
   local bits = {}
-  if best.craft then bits[#bits + 1] = best.craft[1] .. " +" .. coins(best.craft[2]) end
-  if best.flip then bits[#bits + 1] = best.flip[1] .. " flip +" .. coins(best.flip[2]) end
-  if best.dungeon then bits[#bits + 1] = best.dungeon[1] .. " ~" .. coins(best.dungeon[2]) .. "/hr" end
-  if best.route then bits[#bits + 1] = best.route[2] .. (best.route[3] == "Mining" and " ore" or " herbs") .. " ~" .. coins(best.route[4]) .. "/hr" end
-  if #bits == 0 then return end
-  local label = (G().houseLabel() or ""):gsub(" %(.-%)$", "")
-  local age = G().priceAgeDays and G().priceAgeDays()
-  local old = age and age > 3 and (" |cffe0a060Prices are " .. age .. " days old: update Margin Tools in CurseForge.|r") or ""
-  say("today's best at " .. label .. ": " .. table.concat(bits, " · ") .. (". " .. MarginUI.S.gold .. "/margin|r for more.") .. old)
+  for _, p in ipairs(HOME.loginParts()) do
+    local key = p[2] and (today .. "|" .. p[2])   -- nil: MarginCooldowns.lua already says each one only once
+    if #bits < 2 and (not key or said[p[1]] ~= key) then
+      if key then said[p[1]] = key end
+      bits[#bits + 1] = p[3]
+    end
+  end
+  if MarginCooldowns then MarginCooldowns.held = nil end
+  if #bits > 0 then say(table.concat(bits, " ")) end
 end
 
 local loginEv = CreateFrame("Frame")
 loginEv:RegisterEvent("PLAYER_LOGIN")
 loginEv:SetScript("OnEvent", function(_, event)
   if event ~= "PLAYER_LOGIN" or not (C_Timer and C_Timer.After) then return end
-  pcall(HOME.bestChatDefault, gdb())
-  C_Timer.After(10, function() pcall(bestChatLine) end)
-  -- Old prices: say so once at login, so nobody prices crafts from a week-old file without knowing.
-  C_Timer.After(12, function()
-    local age = G() and G().priceAgeDays and G().priceAgeDays()
-    if age and age >= 3 then say("your prices are " .. age .. " days old. Update Margin Tools in CurseForge for this week's.") end
-  end)
+  loginPending = true
+  C_Timer.After(10, function() pcall(HOME.loginLine) end)   -- after the login spam, and the cooldown check at 6 seconds
   -- Build Margin's windows quietly a little after login, so the first open (or tab) is instant: one window every
   -- half second, so no single frame carries them all, and never during a fight.
   local steps = {

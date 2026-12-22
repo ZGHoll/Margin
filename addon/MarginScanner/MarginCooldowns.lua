@@ -270,16 +270,22 @@ function CD.check()
   local d = gdb()
   if not d then return end
   d.cdSaid = type(d.cdSaid) == "table" and d.cdSaid or {}
-  local lines = {}
+  local lines, found = {}, {}
   for _, c in ipairs(CD.list()) do
     local id = c.charKey .. "|" .. c.key
     if c.ready and d.cdSaid[id] ~= c.readyAt then
       d.cdSaid[id] = c.readyAt
       lines[#lines + 1] = c.name .. GREYC .. " on |r" .. c.char
+      found[#found + 1] = c
     end
   end
   if #lines == 0 or not CD.alertsOn() then return end
   CD.toast(lines)
+  if MarginHome and MarginHome.loginPending and MarginHome.loginPending() then   -- just logged in: part of that one line
+    CD.held = CD.held or {}
+    for _, c in ipairs(found) do CD.held[#CD.held + 1] = c end
+    return
+  end
   say((#lines == 1 and "cooldown ready: " or "cooldowns ready: ") .. table.concat(lines, ", ") .. ".")
 end
 

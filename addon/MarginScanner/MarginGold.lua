@@ -1705,15 +1705,6 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
     buildAverages()
     fixChosenHouse()
     ownHouse()
-    -- Once per login, a few seconds in (after the login spam): say so if the prices are more than 3 days old.
-    -- (with "Today's best in chat at login" on, this goes in that one line instead: MarginHome.lua)
-    local age = priceAgeDays()
-    if age and age > 3 and C_Timer and C_Timer.After and (db.bestChat ~= true or not db.house) then
-      C_Timer.After(8, function()
-        say(string.format("your prices are %d days old. Update Margin Tools in the CurseForge app for today's, " ..
-          "or paste a session code on %s for live prices.", age, MARGIN_SITE or "margintools.app"))
-      end)
-    end
     -- No house chosen yet: use this server's house when Margin knows it (learned from players' uploads).
     if not db.house and MarginHouse and MarginHouse.houseForMe then
       local mine = MarginHouse.houseForMe()

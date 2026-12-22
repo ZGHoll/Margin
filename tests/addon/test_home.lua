@@ -223,21 +223,6 @@ do
   MarginHome.syncLine = line
   GetNumSkillLines, GetProfessions, GetProfessionInfo, UnitGUID = oldN, oldP, oldI, oldG
 end
--- "Today's best in chat at login": off for a new install, kept on for a player who had it (1.7.23)
-do
-  local fresh = {}
-  local oldDB = MarginScannerDB
-  MarginScannerDB = { gold = fresh }
-  MarginHome.bestChatDefault(fresh)
-  check("new install: today's best line off", fresh.bestChat == false)
-  local had = { house = "1:113" }
-  MarginHome.bestChatDefault(had)
-  check("existing player: kept on", had.bestChat == true)
-  local chose = { house = "1:113", bestChat = false }
-  MarginHome.bestChatDefault(chose)
-  check("a player who turned it off: still off", chose.bestChat == false)
-  MarginScannerDB = oldDB
-end
 -- the Cooldowns tile has Show all (the cooldowns window), so the list is reachable from home
 do
   local opened = false
