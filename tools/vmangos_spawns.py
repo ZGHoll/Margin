@@ -131,7 +131,7 @@ def main(mode, path):
         return round(c, 4)
 
     all_names = names + [n for n in extra if n not in names]
-    spawns, count = [], Counter()
+    spawns, count, back = [], Counter(), defaultdict(Counter)
     seen_guid = set()
     for r in grows:
         try:
@@ -149,8 +149,12 @@ def main(mode, path):
         seen_guid.add(guid)
         name = wanted[entry]
         count[name] += 1
+        if "spawntimesecsmin" in gi:
+            back[name][f"{int(r[gi['spawntimesecsmin']]) / 60:g}-{int(r[gi['spawntimesecsmax']]) / 60:g}"] += 1
         spawns.append([int(r[gmap]), round(float(r[gx]), 1), round(float(r[gy]), 1), [all_names.index(name)], chance(guid)])
     print("Spawns per node:", dict(sorted(count.items())))
+    for name, times in sorted(back.items()):
+        print(f"  Back after (minutes) {name}: {dict(times.most_common(4))}")
 
     # Per zone, with our zone map: where the ore is.
     import build_routes as br
