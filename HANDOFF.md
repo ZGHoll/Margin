@@ -30,7 +30,7 @@ something is done, take it out (git keeps it). The long version, with every fini
 - A friend's PC said "Cannot run this application" (parked: a screenshot, or their System type; ARM needs the arm64 build).
 
 ## Next
-- Dungeon leaderboards video (the boards, not the competition): humanized script first.
+- Dungeon leaderboards + Windows app video: script is in the scripts doc (12/21), waiting on Zach's OK and recording. Recheck the records first.
 - 2.0's item tooltips are built but off (`HB.ITEM_TIPS` in MarginHub.lua): "not worth it yet".
 - Take the circle (`s.ring`, MarginRoute.lua) off the route arrow; the arrow is placed by it, so anchor it to the window.
 - Once 2.0 is out: the old home window in MarginHome.lua (its layout, not the shared pieces) can go, with its tests.
