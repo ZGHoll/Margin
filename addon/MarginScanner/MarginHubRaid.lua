@@ -229,7 +229,7 @@ local function buildRows(p)
     b.value = text(b, 12, nil, "RIGHT")
     b.value:SetPoint("RIGHT", -9, 0)
     b.mid = text(b, 12, nil, "RIGHT")
-    b.mid:SetPoint("RIGHT", -105, 0)
+    b.mid:SetPoint("RIGHT", -118, 0)
     b.use = HB.link(b, "Use this", function() if b.x and b.rank then MarginUI.click() useRank(p, b.x, b.rank) end end)
     b.use:SetPoint("RIGHT", -9, 0)
     -- the last line of an open row: leave it out, and how many
@@ -298,7 +298,7 @@ local function paintRow(p, b, e)
   b.icon:SetAlpha(item and not x.on and 0.4 or 1)
   b.name:ClearAllPoints()
   b.name:SetPoint("LEFT", item and 60 or 68, 0)
-  b.name:SetPoint("RIGHT", -195, 0)
+  b.name:SetPoint("RIGHT", -206, 0)
   local effect = it[3] ~= "" and (S("grey") .. "  " .. it[3] .. "|r") or ""
   if rank then
     set(b.name, it[1] .. effect)
