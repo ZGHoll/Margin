@@ -586,7 +586,7 @@ local function buildCard(c, w, h)
   c.shade:Hide()
   MarginUI.onTheme(function()
     -- the card's own colour, solid (a little lighter than the window), so the fade starts from exactly it
-    local r, g, b = MarginUI.rgb("btn")
+    local r, g, b = MarginUI.rgb("btnFill")
     local nr, ng, nb = MarginUI.rgb("navy")
     r, g, b = 0.7 * r + 0.3 * nr, 0.7 * g + 0.3 * ng, 0.7 * b + 0.3 * nb
     c.card:SetColorTexture(r, g, b, 1)
