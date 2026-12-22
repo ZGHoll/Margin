@@ -1,13 +1,13 @@
 """Copies changed addon files from this checkout into WoW's AddOns folder. Shows the plan only, unless --apply.
 
 python .claude/skills/margin-test-copy/copy_addon.py [--addon MarginScanner] [--apply]
-Never copies Prices.lua or Routes.lua, never deletes anything.
+Never copies Prices.lua, never deletes anything.
 """
 import argparse, os, subprocess, sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 ADDONS = r"C:\World of Warcraft\_forever_\Interface\AddOns"
-NEVER = {"prices.lua", "routes.lua"}
+NEVER = {"prices.lua"}
 TEXT = {".lua", ".toc", ".xml", ".txt", ".md"}
 
 
