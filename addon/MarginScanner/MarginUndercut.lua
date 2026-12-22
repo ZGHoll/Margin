@@ -172,7 +172,13 @@ function MU.saveSnapshot()
   local checked, under = 0, 0
   for _, e in ipairs(S.order) do if e.cheapest then checked = checked + 1 end end
   under = #MU.undercuts()
-  d.myAuctions[who()] = { listed = listed, sold = S.sold or 0, under = under, checked = checked, items = #S.order,
+  -- each item too, for 2.0's Auctions page: { item, how many, your price, 1 undercut / 0 cheapest / nil not looked up }
+  local isUnder, list = {}, {}
+  for _, e in ipairs(MU.undercuts()) do isUnder[e.id] = true end
+  for _, e in ipairs(S.order) do
+    if #list < 60 then list[#list + 1] = { e.id, e.qty, e.mine, isUnder[e.id] and 1 or e.cheapest and 0 or nil } end
+  end
+  d.myAuctions[who()] = { list = list, listed = listed, sold = S.sold or 0, under = under, checked = checked, items = #S.order,
                           at = time(), mail = old.mail, mailAt = old.mailAt, mailCount = old.mailCount }
 end
 function MU.saveMail(gold, count)

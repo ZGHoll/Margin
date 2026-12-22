@@ -328,6 +328,23 @@ function HOME.startShown()
   local d = gdb()
   return d ~= nil and d.startDone ~= true
 end
+local function seedStart()   -- start from what you picked before (the 1.8 picker, or Settings)
+  if HOME.startSeeded then return end
+  HOME.startSeeded = true
+  local d = gdb()
+  for k, v in pairs(d and type(d.doing) == "table" and d.doing or {}) do startPicks[k] = v and true or nil end
+end
+function HOME.startPicked(key) seedStart() return startPicks[key] and true or false end
+function HOME.startPick(key) seedStart() startPicks[key] = not startPicks[key] or nil end
+function HOME.startGot()
+  local d = gdb()
+  if d then d.startDone = true end
+  local any = next(startPicks) ~= nil
+  -- the same picks as before change nothing: what you've since set by hand in Settings stays
+  local had, same = d and type(d.doing) == "table" and d.doing or {}, true
+  for _, k in ipairs({ "gather", "craft", "trade" }) do if (had[k] and true or false) ~= (startPicks[k] and true or false) then same = false end end
+  if any and not same and MarginSettings and MarginSettings.applyDoing then pcall(MarginSettings.applyDoing, startPicks) end
+end
 local function buildStart(parent)
   local t = CreateFrame("Frame", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   t:SetSize(W - 2 * PAD, START_H)
@@ -366,13 +383,7 @@ local function buildStart(parent)
     t.lines[i] = l
   end
   t.got = button(t, "Got it", function()
-    local d = gdb()
-    if d then d.startDone = true end
-    local any = next(startPicks) ~= nil
-    -- the same picks as before change nothing: what you've since set by hand in Settings stays
-    local had, same = d and type(d.doing) == "table" and d.doing or {}, true
-    for _, k in ipairs({ "gather", "craft", "trade" }) do if (had[k] and true or false) ~= (startPicks[k] and true or false) then same = false end end
-    if any and not same and MarginSettings and MarginSettings.applyDoing then pcall(MarginSettings.applyDoing, startPicks) end
+    HOME.startGot()
     HOME.layout()
   end)
   t.got:SetPoint("BOTTOMLEFT", 12, 9)
@@ -414,6 +425,11 @@ end
 local function compEnds(c)
   return "ends " .. (c.ends - time() < 6.5 * 86400 and date("%A", c.ends) or MarginUI.dateText(c.ends))
 end
+HOME.compEnds = compEnds
+function HOME.closeCompetition()
+  local c, d = HOME.competition(), gdb()
+  if c and d then d.compSeen = compKey(c) end
+end
 function HOME.compRules()
   local c = HOME.competition()
   if not c then return end
@@ -433,8 +449,7 @@ local function buildComp(parent)
   t.sub:SetPoint("TOPLEFT", 10, -21)
   t.sub:SetWidth(W - 2 * PAD - 150)
   t.x = MarginUI.close(t, function()
-    local c, d = HOME.competition(), gdb()
-    if c and d then d.compSeen = compKey(c) end
+    HOME.closeCompetition()
     HOME.layout()
   end)
   t.x:ClearAllPoints()
@@ -598,6 +613,7 @@ local function buildCard(c, w, h)
     end
   end)
 end
+HOME.buildCard, HOME.cardArt = buildCard, cardArt   -- 2.0
 
 local function buildBest(parent)
   local t = CreateFrame("Frame", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
@@ -1099,6 +1115,7 @@ local function onWayTooltip(owner, money, tries)
     end)
   end
 end
+HOME.onWayTooltip, HOME.agoFull = onWayTooltip, agoFull   -- 2.0
 local function refreshAuctions(t)
   local s = MarginUndercut and MarginUndercut.snapshot and MarginUndercut.snapshot()
   local coins = G() and G().coins
@@ -1469,10 +1486,10 @@ function HOME.search(text)
   return out
 end
 local SEARCH_ROWS = 7
-local function buildSearch(f)
+local function buildSearch(f, x, y, w, h)   -- (2.0 puts it on its own page, in its own size)
   local box = CreateFrame("EditBox", nil, f, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  box:SetPoint("TOPLEFT", PAD, -44)
-  box:SetSize(W - 2 * PAD, SEARCH_H)
+  box:SetPoint("TOPLEFT", x or PAD, -(y or 44))
+  box:SetSize(w or (W - 2 * PAD), h or SEARCH_H)
   box:SetAutoFocus(false)
   box:SetFontObject(ChatFontNormal or GameFontHighlight)
   box:SetTextInsets(26, 8, 0, 0)
@@ -1575,6 +1592,7 @@ local function buildSearch(f)
   f.search, f.results = box, list
   return box
 end
+HOME.buildSearch = buildSearch
 function HOME.freshSearch() searchIndex, itemEntries = nil, nil end   -- tests
 function HOME.find(text)
   searchIndex = nil   -- fresh: bags and settings may have changed

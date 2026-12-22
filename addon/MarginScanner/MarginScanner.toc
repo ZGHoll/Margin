@@ -46,3 +46,5 @@ MarginDisenchant.lua
 MarginDEQueue.lua
 MarginCraftTime.lua
 MarginNote.lua
+MarginHub.lua
+MarginHubPages.lua

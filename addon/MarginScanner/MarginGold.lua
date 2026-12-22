@@ -1057,6 +1057,7 @@ function MT.summary()
   for _, c in pairs(s.n or {}) do nodes = nodes + c end
   return { rate = perHour(s), total = totalOf(s), secs = activeSeconds(s), zone = topZone(s), nodes = nodes, live = live }
 end
+function MT.statsOf(s) return { rate = perHour(s), total = totalOf(s), secs = activeSeconds(s), zone = topZone(s), start = s.start } end   -- a finished session (2.0)
 MT.coins = function(c, short) return coins(c, short) end
 MT.clock = function(secs) return clock(secs) end
 MT.houseLabel = function() setup() return houseLabel() end

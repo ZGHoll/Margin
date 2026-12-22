@@ -80,6 +80,8 @@ function IT.hist(id, house)
   return c[id]
 end
 
+function IT.hists(house) IT.hist(0, house) return histCache[house or myHouse() or ""] or {} end   -- all of them (2.0's Market page)
+
 -- Names of every priced item: { id, quality, name, low } (read once, when the search first needs them)
 local names, nameOf
 function IT.names()

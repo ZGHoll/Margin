@@ -112,6 +112,7 @@ UI.THEMES = {
     navy = { 0.059, 0.075, 0.129 }, navy2 = { 0.06, 0.09, 0.16 }, navy3 = { 0.05, 0.08, 0.14 },
     line = { 0.165, 0.196, 0.314 }, grey = { 0.608, 0.635, 0.722 }, onGold = { 0.102, 0.078, 0.02 },
     band = { 0.09, 0.13, 0.22 },   -- behind section headers (before 1.9)
+    soft = { 0.082, 0.106, 0.180 },   -- 2.0: a panel on the window
     label = { 0.549, 0.588, 0.678 },  -- section labels (1.9): the same cool grey as notes, one grey family
     btnFill = { 0.094, 0.129, 0.227 }, btnFillHot = { 0.125, 0.169, 0.278 }, btnOn = { 0.149, 0.2, 0.31 },   -- picked rows, sidebar
     btn = { 0.149, 0.188, 0.294 }, btnHot = { 0.188, 0.231, 0.361 }, btnMain = { 0.922, 0.812, 0.541 }, btnMainHot = { 0.973, 0.882, 0.647 }, btnText = { 0.922, 0.91, 0.875 }, lit = { 0.234, 0.325, 0.604 },   -- buttons (flat), and the light on windows
@@ -126,6 +127,7 @@ UI.THEMES = {
     navy = { 0.086, 0.086, 0.086 }, navy2 = { 0.09, 0.09, 0.09 }, navy3 = { 0.07, 0.07, 0.07 },
     line = { 0.22, 0.22, 0.22 }, grey = { 0.635, 0.635, 0.635 }, onGold = { 0.067, 0.067, 0.067 },
     band = { 0.155, 0.155, 0.155 },
+    soft = { 0.114, 0.114, 0.114 },
     label = { 0.604, 0.604, 0.604 },
     btnFill = { 0.149, 0.149, 0.149 }, btnFillHot = { 0.2, 0.2, 0.2 }, btnOn = { 0.251, 0.251, 0.251 },
     btn = { 0.216, 0.216, 0.216 }, btnHot = { 0.29, 0.29, 0.29 }, btnMain = { 0.85, 0.85, 0.85 }, btnMainHot = { 0.96, 0.96, 0.96 }, btnText = { 0.91, 0.91, 0.91 }, lit = { 0.36, 0.36, 0.36 },

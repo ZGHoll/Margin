@@ -15,6 +15,7 @@ local SOURCES = {
   { "mail", "Mail" }, { "ahbuy", "Auction buys and fees" }, { "spent", "Vendors, repairs and training" },
   { "other", "Other" },
 }
+LG.SOURCES = SOURCES
 
 local function say(t) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. t) end
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end

@@ -445,7 +445,13 @@ local function tabName(group)
 end
 
 local function build()
-  local f = CreateFrame("Frame", "MarginToolsSettings", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  -- 2.0: the same pages inside the one window (MS.embed), without a window of their own round them
+  local hub = MarginHub and MarginHub.pages.settings.frame
+  local f = CreateFrame("Frame", hub and "MarginToolsHubSettings" or "MarginToolsSettings", hub or UIParent, not hub and BackdropTemplateMixin and "BackdropTemplate" or nil)
+  if hub then
+    W = 640 - SIDE   -- the page's full width
+    f:SetPoint("TOPLEFT", 0, 34)   -- (its title's room, not used here)
+  else
   f:SetFrameStrata("FULLSCREEN_DIALOG")   -- above the home screen it opens from
   f:SetToplevel(true)
   f:SetClampedToScreen(true)
@@ -465,6 +471,7 @@ local function build()
   if MarginUI then MarginUI.round(f, 6) end
   if MarginUI.escapable then MarginUI.escapable(f) end   -- Esc closes it
   if MarginGold and MarginGold.scale then f:SetScale(MarginGold.scale()) end
+  end
   f:SetWidth(SIDE + W)
   f.title = fs(f, nil, GOLD, "GameFontNormalSmall")
   if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 11, "") end
@@ -476,6 +483,8 @@ local function build()
   top:SetHeight(1)
   top:SetPoint("TOPLEFT", 0, -30)
   top:SetPoint("TOPRIGHT", 0, -30)
+
+  if hub then f.title:Hide() f.close:Hide() top:Hide() end
 
   -- 1.9: whose settings these are. All characters (as always), or only this one.
   f.forLabel = fs(f, 10, GREY)
@@ -878,6 +887,7 @@ end
 function MS.open(anchor, group)
   if MarginUI and MarginUI.used then MarginUI.used("settings") end
   if not gdb() then return end
+  if MarginHub then MarginHub.open("settings", group or gdb().settingsTab) return end
   win = win or build()
   local want = group or (gdb().settingsTab)
   win.selected = rawget(win, "selected") or (win.tabs[1] and win.tabs[1].gi) or 1   -- first time: the first tab
@@ -892,8 +902,18 @@ function MS.open(anchor, group)
   MS.refresh()
 end
 
-function MS.prebuild() if not gdb() then return end win = win or build() win:Hide() end
+function MS.prebuild() if not gdb() or MarginHub then return end win = win or build() win:Hide() end
+-- 2.0: the settings are a page of the one window
+function MS.embed() win = win or build() win:Show() end
+function MS.pick(group)
+  if not win then return end
+  for gi, g in ipairs(MS.GROUPS) do if g[1] == group then win.selected = gi end end
+end
 function MS.toggle(anchor)
+  if MarginHub then
+    if MarginHub.shown() and MarginHub.current() == "settings" then MarginHub.toggle() else MS.open() end
+    return
+  end
   if win and win:IsShown() then
     -- a second click right after opening (a double click, or a click while it was still building) keeps it open
     local t = GetTime and GetTime() or 0

@@ -160,6 +160,12 @@ function HB.rows(panel, opts)
     L.first = L.first - d * 3
     drawRows(L)
   end)
+  function L.show(k)   -- fewer rows than were built (a shorter panel)
+    if L.all == nil then L.all = L.rows end
+    if #L.rows == k then return end
+    L.rows = {}
+    for i, b in ipairs(L.all) do if i <= k then L.rows[i] = b else b.r = nil b:Hide() end end
+  end
   function L.set(data, keep)   -- keep: a redraw of the same list stays where you scrolled to
     L.data = data
     if not keep then L.first = 1 end
@@ -452,6 +458,7 @@ local function build()
   MarginUI.place(f, "hub")
   MarginUI.fade(f)
   f:Hide()
+  MarginToolsHome = f   -- what the rest of the addon knows the home window as
   return f
 end
 local function ensure() frame = frame or build() return frame end
