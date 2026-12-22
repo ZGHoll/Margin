@@ -48,11 +48,19 @@ something is done, take it out (git keeps it). The long version, with every fini
   stretches that force over 200 yards of either are left out (Zach's friend skips those too).
 - In addon-2.0: `MarginLoop.lua` (Short/Full, Focus, skill, avoid a spot or a drawn shape, reverse, also mid-run) and the route page.
   Data: `routes/stops.json` -> Routes.lua `st/ks/sh/fm/fn/sm/sn`, MarginRouteItems, MarginRouteRidges; older addons ignore them.
-- **Needs his OK:** the cleaner running view (mockup in Drive, margin-2.0-routes-cleaner.png: world map, minimap, arrow, gold window
-  with lap time and an Options menu).
-- In his game since 12/21, new Routes.lua too (he OKed copying it, always): waiting on his look at the route page.
-- Then: lap time, average and nodes per lap; skip what you just gathered; own finds added where they add the least running; the farm
-  HUD (mockup first); share codes.
+- **The cleaner running view** (his "Yes", 12/21; mockup margin-2.0-routes-cleaner.png), in addon-2.0's MarginRoute.lua: world map line that
+  fades where you've been, the way ahead on the minimap, distance and herb on the arrow, lap time and herbs in the gold window, the rest in an
+  Options menu. Right-click the arrow skips. The arrow moves on 60 yards from a stop until his tracking is measured: `/margin route range`
+  typed when a dot first shows, then gather it (kept as gold.seeYards).
+- **Learned on the player's PC, never uploaded:** gold.empty (a stop come by 4 to 12 times running with nothing gathered leaves the loop, at
+  most a quarter of them; gathering there or Options > Bring back empty stops returns it) and gold.ways (the way really ridden where the
+  straight line didn't work; the line and arrow follow it). A route starts at the nearest stop, the way you're facing.
+- In his game since 12/21, new Routes.lua too (he OKed copying it, always): waiting on his look at the route page and a real run.
+- Then: a "still gives skill" filter, a goal ("40 Thorium Ore"), picked spots dimmed, herbs and ore in one loop, own finds added where they
+  add the least running, the farm HUD (mockup first), share codes.
+- Mocked up, waiting on his pick: the game's own cursor pictures (flower in a hand, pick) for "herbs"/"ore" in the route lists, right after the
+  name or in a column (margin-2.0-route-icons.png). Atlases `crosshair_gatherherbs_128` and `crosshair_mine_128`, in Forever's files.
+- One-click buy is faster in 2.0 (DECISIONS.md, "Quick clicking on Buy"): waiting on his try at the auction house.
 - Numbers are estimates. Short against Full: herbs +20% nodes an hour, ore +3% (median). Respawn is the guess behind them: 10 minutes
   for herbs, 20 for ore (VMaNGOS, a private server's database: herbs 5, ore 10-45, Black Lotus 60). Nodes per lap will show it.
 - SimpleRoutes and Routes are All Rights Reserved: ideas from their public pages only, never code or data.
