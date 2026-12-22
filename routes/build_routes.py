@@ -126,23 +126,56 @@ def pick_swap(grid, spawns):
 BLOCKED_FACTOR = 25.0
 
 
-def tour(points, blocked=None):
+RIDGE_FACTOR, FAR_FACTOR = 5.0, 1.6   # a yard over a ridge, or over ground far from any node, counts as this many
+
+
+class Ridges:
+    """Where each zone's mountains are (routes/ridges.json, from tools/ridge_maps.py)."""
+
+    def __init__(self):
+        try:
+            d = load("ridges.json")
+            self.cols, self.rows = d["cols"], d["rows"]
+            self.zones = {int(z): [[int(c, 16) >> 2 * (1 - k) & 3 for c in row for k in (0, 1)] for row in rows]
+                          for z, rows in d["zones"].items()}
+        except (OSError, ValueError, KeyError):
+            self.zones = {}
+
+    def factor(self, zone, a, b):
+        """How much longer the leg a-b (zone map percent) is than it looks: 1 = open ground all the way."""
+        cells = self.zones.get(zone)
+        if not cells:
+            return 1.0
+        n = max(2, int(max(abs(a[0] - b[0]) * self.cols, abs(a[1] - b[1]) * self.rows) / 50) + 1)
+        total = 0.0
+        for i in range(n):
+            t = (i + 0.5) / n
+            x = min(self.cols - 1, max(0, int((a[0] + (b[0] - a[0]) * t) * self.cols / 100)))
+            y = min(self.rows - 1, max(0, int((a[1] + (b[1] - a[1]) * t) * self.rows / 100)))
+            total += (1.0, RIDGE_FACTOR, FAR_FACTOR, 1.0)[cells[y][x]]
+        return total / n
+
+
+def tour(points, blocked=None, factor=None):
     """A short closed loop through the points: nearest neighbour, then 2-opt. blocked(i, j) -> True makes the leg
-    between points i and j cost BLOCKED_FACTOR times its length."""
+    between points i and j cost BLOCKED_FACTOR times its length; factor(i, j): how many times its length it costs."""
     if len(points) < 3:
         return list(range(len(points)))
 
     def leg(a, b):
-        dist = math.dist(points[a], points[b])
+        dist = math.dist(points[a], points[b]) * (factor(a, b) if factor else 1)
         return dist * BLOCKED_FACTOR if blocked and blocked(a, b) else dist
 
     # every leg's cost, worked out once: 2-opt asks for the same ones millions of times
-    cost = [[leg(a, b) for b in range(len(points))] for a in range(len(points))]
+    cost = [[0.0] * len(points) for _ in points]
+    for a in range(len(points)):
+        for b in range(a):
+            cost[a][b] = cost[b][a] = leg(a, b)
 
-    if blocked:   # a loop round a blocked leg can hide from 2-opt: try several starts, keep the cheapest
+    if blocked or factor:   # a loop round a ridge can hide from 2-opt: try several starts, keep the cheapest
         best = None
-        for start in range(0, len(points), max(1, len(points) // 12)):
-            order = _two_opt(cost, start)
+        for start in range(0, len(points), max(1, len(points) // 6)):
+            order = _move_runs(cost, _two_opt(cost, start))
             total = sum(cost[order[i]][order[(i + 1) % len(order)]] for i in range(len(order)))
             if best is None or total < best[0] - 1e-9:
                 best = (total, order)
@@ -163,19 +196,52 @@ def _two_opt(cost, start):
         order.append(nxt)
         left.remove(nxt)
 
-    def d(i, j):
-        return cost[order[i % len(order)]][order[j % len(order)]]
-
+    n = len(order)
     improved = True
     while improved:
         improved = False
-        for i in range(len(order) - 1):
-            for j in range(i + 2, len(order)):
-                if i == 0 and j == len(order) - 1:
-                    continue
-                if d(i, i + 1) + d(j, j + 1) > d(i, j) + d(i + 1, j + 1) + 1e-6:
+        for i in range(n - 1):
+            a, b = order[i], order[i + 1]
+            row_a, row_b = cost[a], cost[b]
+            ab = row_a[b]
+            for j in range(i + 2, n - 1 if i == 0 else n):
+                c, e = order[j], order[(j + 1) % n]
+                if ab + cost[c][e] > row_a[c] + row_b[e] + 1e-6:
                     order[i + 1:j + 1] = reversed(order[i + 1:j + 1])
                     improved = True
+                    b = order[i + 1]
+                    row_b, ab = cost[b], row_a[b]
+    return order
+
+
+def _move_runs(cost, order):
+    """After 2-opt: moves runs of one to three stops to where they add the least running."""
+    better = True
+    while better:
+        better = False
+        for size in (1, 2, 3):
+            for i in range(len(order)):
+                if len(order) - size < 3:
+                    return order
+                turned = order[i:] + order[:i]
+                run, rest = turned[:size], turned[size:]
+                gain = cost[rest[-1]][run[0]] + cost[run[-1]][rest[0]] - cost[rest[-1]][rest[0]]
+                if gain < 1:
+                    continue
+                first, last = cost[run[0]], cost[run[-1]]
+                add, at, flip = math.inf, 0, False
+                a = rest[0]
+                for j in range(1, len(rest)):
+                    b = rest[j]
+                    ab = cost[a][b]
+                    if first[a] + last[b] - ab < add:
+                        add, at, flip = first[a] + last[b] - ab, j - 1, False
+                    if last[a] + first[b] - ab < add:
+                        add, at, flip = last[a] + first[b] - ab, j - 1, True
+                    a = b
+                if add < gain - 1:
+                    order = rest[:at + 1] + (run[::-1] if flip else run) + rest[at + 1:]
+                    better = True
     return order
 
 
@@ -207,7 +273,7 @@ def merge_close(spots, limit):
 SNAP = True   # each waypoint sits on a real spawn point (the one nearest the middle of its area), not between them
 
 
-def build_route(pts, types, nodes, snap=None, blocked=None):
+def build_route(pts, types, nodes, snap=None, blocked=None, factor=None):
     """pts: [(x, y, kinds, chance, shares)] for one zone and profession; shares: how often each of the kinds is the one
     that's up there (left out: equally often). blocked((x1, y1), (x2, y2)) -> True for legs to go
     round. Returns the route dict or None."""
@@ -253,7 +319,8 @@ def build_route(pts, types, nodes, snap=None, blocked=None):
         spots = [min(c[4], key=lambda q, m=m: (q[0] - m[0]) ** 2 + (q[1] - m[1]) ** 2) for c, m in zip(chosen, points)]
         points = [(q[0], q[1]) for q in spots]
         point_kinds = [likeliest(q[2]) for q in spots]
-    order = tour(points, (lambda i, j: blocked(points[i], points[j])) if blocked else None)
+    order = tour(points, (lambda i, j: blocked(points[i], points[j])) if blocked else None,
+                 (lambda i, j: factor(points[i], points[j])) if factor else None)
     length = loop_length(points, order) * PATH_FACTOR
     nodes_up = got
     loop_seconds = length / MOUNT_SPEED + nodes_up * GATHER_SECONDS
@@ -275,6 +342,89 @@ def build_route(pts, types, nodes, snap=None, blocked=None):
         "skill": max(nodes[n][1] for n in common),
         "skill_all": max(nodes[n][1] for n in share),
     }
+
+
+# The addon's loops (routes/stops.json, for Margin Tools 2.0): spawn points merged into stops, with what grows at each,
+# so a player can pick a short loop or only some herbs and veins. The site and older addons use the routes above.
+STOP_YARDS = 100
+SHORT_MINUTES = {"Herbalism": (8, 15), "Mining": (10, 20)}   # ore comes back slower, so its loop is longer
+# How long until a node is back. Herbs: our cautious guess. Ore is slower: 10 to 45 minutes in the VMaNGOS database.
+BACK_SECONDS = {"Herbalism": 600, "Mining": 1200}
+
+
+def rate(length, up, back):
+    """(minutes, nodes an hour) for a loop of so many yards with so many nodes expected up."""
+    seconds = length * PATH_FACTOR / MOUNT_SPEED + up * GATHER_SECONDS
+    return seconds / 60, up * min(1.0, seconds / back) * FOUND_SHARE * 3600 / max(seconds, 60)
+
+
+def build_stops(pts, prof, blocked=None, factor=None):
+    """Every stop worth going to in Full loop order, and the Short loop through the best of them:
+    {"stops": [(x, y, {kind: nodes expected up})], "short": [indexes, in running order], ...} or None."""
+    back, (low, high) = BACK_SECONDS[prof], SHORT_MINUTES[prof]
+    spots = merge_close([(x, y, [(k, chance * s) for k, s in zip(kinds, (rest[0] if rest and rest[0] else
+                                                                         [1 / len(kinds)] * len(kinds)))])
+                         for x, y, kinds, chance, *rest in pts], STOP_YARDS)
+    stops = []
+    for x, y, kinds in spots:
+        add = defaultdict(float)
+        for k, c in kinds:
+            add[k] += c
+        stops.append((x, y, dict(add)))
+    # the stops with the most to find, up to COVER of the zone (as the routes above)
+    stops.sort(key=lambda q: -sum(q[2].values()))
+    total, got, n = sum(sum(q[2].values()) for q in stops), 0.0, 0
+    while n < len(stops) and got < total * COVER:
+        got += sum(stops[n][2].values())
+        n += 1
+    stops = stops[:max(n, 5)]
+    if len(stops) < 5:
+        return None
+    P, W = [(q[0], q[1]) for q in stops], [sum(q[2].values()) for q in stops]
+    full = tour(P, (lambda i, j: blocked(P[i], P[j])) if blocked else None,
+                (lambda i, j: factor(P[i], P[j])) if factor else None)
+    stops, P, W = [stops[i] for i in full], [P[i] for i in full], [W[i] for i in full]
+    n = len(P)
+    cost = [[0.0] * n for _ in P]
+    for a in range(n):
+        for b in range(a):
+            c = math.dist(P[a], P[b]) * (factor(P[a], P[b]) if factor else 1)
+            cost[a][b] = cost[b][a] = c * BLOCKED_FACTOR if blocked and blocked(P[a], P[b]) else c
+    f_minutes, f_rate = rate(loop_length(P, range(n)), sum(W), back)
+    best = [0.0, 0.0, None]
+
+    def shorten(order):
+        """Leaves out the stop that saves the most running for each node it gives up, keeping the best loop seen."""
+        dropped = 0
+        while len(order) > 4:
+            minutes, per_hour = rate(loop_length(P, order), sum(W[i] for i in order), back)
+            if minutes < low:
+                break
+            if minutes <= high and per_hour > best[0]:
+                best[:] = per_hour, minutes, list(order)
+            m = len(order)
+            j = max(range(m), key=lambda j: (cost[order[j - 1]][order[j]] + cost[order[j]][order[(j + 1) % m]]
+                                             - cost[order[j - 1]][order[(j + 1) % m]]) / (W[order[j]] + 0.02))
+            order.pop(j)
+            dropped += 1
+            if dropped % 10 == 0 and len(order) > 5:
+                order = again(order)
+
+    def again(order):
+        sub = [[cost[a][b] for b in order] for a in order]
+        return [order[k] for k in _move_runs(sub, _two_opt(sub, 0))]
+
+    if f_minutes > high:
+        shorten(list(range(n)))
+        # A zone in two halves: trimming it all leaves a bit of both, with the long run between. So also start from the
+        # stops round each of a few places (enough of them for about one and a half Short loops).
+        size = max(6, min(n - 1, round(n * 1.5 * high / f_minutes)))
+        for c in range(0, n, max(1, n // 10)):
+            shorten(again(sorted(sorted(range(n), key=lambda i: cost[c][i])[:size])))
+    out = {"stops": stops, "minutes": round(f_minutes, 1), "per_hour": round(f_rate)}
+    if best[2]:
+        out.update({"short": best[2], "short_minutes": round(best[1], 1), "short_per_hour": round(best[0])})
+    return out
 
 
 def blocked_legs():
@@ -312,7 +462,8 @@ def crosses(a, b, line):
     return False
 
 
-def main(blocked=None):
+def main(blocked=None, stops=True):
+    """stops=False: only site/routes.json (the hourly update), without the addon's stops and Short loops."""
     blocked = blocked_legs() if blocked is None else set(blocked)
     drawn = walls()
     nodes = {k: v for k, v in load("nodes.json").items() if not k.startswith("_")}
@@ -321,6 +472,7 @@ def main(blocked=None):
     grid = load("zone_grid.json")
     swap = pick_swap(grid, data["spawns"])
     zm = ZoneMap(grid)
+    ridges = Ridges()
     # Plaguebloom and Black Lotus aren't in spawn pools in the database, so every point looks like it always has a
     # node. Use a typical herb chance for Plaguebloom, and one Black Lotus up at a time per zone.
     POOL_FIX = {"Plaguebloom": 0.2}
@@ -349,7 +501,7 @@ def main(blocked=None):
         for prof, ks in by_prof.items():
             part = sum(s for _, s in ks) or 1
             groups[(zone, prof)].append((x, y, [k for k, _ in ks], chance * part, [s / part for _, s in ks]))
-    routes, shapes = [], {}
+    routes, shapes, loops = [], {}, {}
     for (zone, prof), pts in sorted(groups.items()):
         rid = f"{zone}-{prof[0].lower()}"
         mine = {k.split(",", 1)[1] for k in blocked if k.startswith(rid + ",")}
@@ -362,9 +514,18 @@ def main(blocked=None):
             ka, kb = f"{a[0]:.1f},{a[1]:.1f}", f"{b[0]:.1f},{b[1]:.1f}"
             return f"{ka},{kb}" in mine or f"{kb},{ka}" in mine
 
-        r = build_route(pts, types, nodes, blocked=is_blocked if (mine or lines) else None)
+        def factor(p, q, zone=zone):
+            return ridges.factor(zone, zm.zone_pct(zone, *p), zm.zone_pct(zone, *q))
+
+        go_round = is_blocked if (mine or lines) else None
+        r = build_route(pts, types, nodes, blocked=go_round, factor=factor)
         if not r:
             continue
+        found = build_stops(pts, prof, go_round, factor) if stops else None
+        if found:
+            found["stops"] = [[*zm.zone_pct(zone, x, y), {types[k]: max(0.01, round(c, 2)) for k, c in kinds.items()}]
+                              for x, y, kinds in found["stops"]]
+            loops[rid] = found
         r["waypoints"] = [list(zm.zone_pct(zone, x, y)) for x, y in r["waypoints"]]
         r.update({"id": rid, "zone": zm.zones[zone]["name"], "zone_id": zone, "profession": prof})
         routes.append(r)
@@ -377,6 +538,9 @@ def main(blocked=None):
         "routes": routes,
         "shapes": {str(k): v for k, v in shapes.items()},
     }
+    if stops:
+        (HERE / "stops.json").write_text(json.dumps({"_note": "Made by build_routes.py for the addon (addon/routes_lua.py).",
+                                                     "routes": loops}, separators=(",", ":")), encoding="utf-8")
     (SITE / "routes.json").write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
     if blocked or drawn:
         print(f"Routes go round {len(blocked)} blocked legs and {sum(len(v) for v in drawn.values())} drawn walls.")
