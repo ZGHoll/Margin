@@ -1,5 +1,7 @@
 __pycache__/
 cache/
+# the Windows app's builds on Zach's PC (its code: github.com/ZGHoll/margin-tools-app)
+/app/
 
 # section pages made at publish (tools/section_pages.py)
 site/plan.html

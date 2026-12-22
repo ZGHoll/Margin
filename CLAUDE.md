@@ -23,6 +23,8 @@ Work in flight (what was done last, what waits on Zach): `HANDOFF.md`.
 - `addon/MarginScanner/`: the Margin Tools addon (CurseForge slug `margintools`).
 - `addon/MarginCultivate/`: Margin Tools: Cultivate (CurseForge project 1860155).
 - `addon/NoriHasAVoice/`: Nori's addon (CurseForge project 1860018).
+- The Windows companion app: its own repository, github.com/ZGHoll/margin-tools-app (`C:\Users\zachd\margin-tools-app`). Zach's copy
+  runs from `app/MarginTools.exe` here (not in git). `tests/site/test_app_trim.js` keeps its uploads the same as the site's.
 - `tests/`: addon tests (Lua), data tests (Python), site and worker tests (Node), and browser checks of the site
   (`tests/browser/`, Playwright; code from the repo, prices from the live site, a frozen raid.json).
 
