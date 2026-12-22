@@ -102,7 +102,7 @@ pin = d.run.pin
 for i, b in ipairs(LIVE) do pass(100) d.run.loots = 1 fireAll("BOSS_KILL", i, b) end
 pass(240) fireAll("BOSS_KILL", 20, "Baroness Anastari")
 check("the next wing's own clock: from the last wing's last boss", MarginRun.secs(d.run) == 240, MarginRun.secs(d.run))
-check("the party's: from the first zone-in", d.run.pin == pin, d.run.pin - pin)
+check("the party's too, now the first wing is cleared (12/22/2026)", d.run.pin == pin + #LIVE * 100, d.run.pin - pin)
 
 -- names in two parts, and nothing breaks without the newer functions or when the game refuses a message
 UnitName = function() return "Su", "Ln" end

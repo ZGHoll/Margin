@@ -12,6 +12,7 @@ New
 - Schematics, patterns, recipes and gear can be bought from the Buy button, one click each. It asks again if there's no usual price to compare with, or if it's more than 25% over.
 - Settings > Professions: Disenchant items worth more sold. It's off, so they stay out of the queue until you turn it on.
 - Shopping list: tick Ignore alts/bank to count only what's in your bags and mail.
+- Dungeon timer: run Lower and Upper Blackrock Spire, or Live and Undead Stratholme, without leaving. Once one side is cleared, Start Upper (or Undead) begins the next as its own run, with its own time on the leaderboards. Start over gives you a fresh clock partway through, but that run doesn't count for best times.
 
 Changed
 - Buying is faster. Your whole list is priced when you open the auction house, and a click made while it's busy still counts.

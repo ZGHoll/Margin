@@ -133,7 +133,7 @@ do
   check("before a kill: no total (the wing isn't known)", t0 == nil, t0)
   fireAll("BOSS_KILL", 1, "Pyroguard Emberseer")
   MarginRun.refresh()
-  check("Upper from its first boss", W.title.text == "BLACKROCK SPIRE: UPPER", W.title.text)
+  check("Upper from its first boss", W.title.text == "UPPER SPIRE", W.title.text)
   local list, total = MarginRun.bosses()
   check("Upper's own six bosses", total == 6 and list[1].killed, total)
   fireAll("BOSS_KILL", 2, "Gyth")   -- an extra kill: listed, not counted toward the six

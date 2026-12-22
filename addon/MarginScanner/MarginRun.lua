@@ -115,9 +115,18 @@ local function here()
   if GetMinimapZoneText then names[#names + 1] = GetMinimapZoneText() end
   return mapID, names
 end
-local function wingHere(r)
+-- The wings not cleared yet in this copy of the dungeon (r.past: the ones that are, { name = true }).
+function MR.wingsLeft(r, also)
   local wings = wingsFor(r)
+  if not wings or not (r.past or also) then return wings end
+  local left = {}
+  for _, w in ipairs(wings) do if not (r.past and r.past[w[1]]) and w[1] ~= also then left[#left + 1] = w end end
+  return left
+end
+local function wingHere(r)
+  local wings = MR.wingsLeft(r)
   if not wings then return nil end
+  if r.past and #wings == 1 then r.wby = "left" return wings[1] end   -- the others are done: it's this one
   -- a boss or rare of one wing seen alive (by creature id): the strongest sign before a kill
   if r.wn then for _, w in ipairs(wings) do if w[1] == r.wn then r.wby = "npc" return w end end end
   -- where you stand only counts inside (a run finished after you've left keeps its last guess, r.wg)
@@ -177,6 +186,38 @@ function MR.hasWings(r) return wingsFor(r) ~= nil end
 -- The wing the bosses killed say (nothing else, no side effects): MarginGold splits a run on it.
 function MR.bossWing(r) local w = bossWing(r) return w and w[1] or nil end
 
+-- Several wings in one visit (12/22/2026, Zach): each wing's clock may start when you say so, but never after you
+-- began clearing it. Where each fight starts is noted by the area's name (three fights, so one stray pull or a wrong turn
+-- doesn't count), and a wing's clock goes back to its first one. Not in "fras siabi": Live runs pass the shop.
+function MR.fight()
+  local r = run()
+  local wings = r and r.inAt and wingsFor(r)
+  if not wings then return end
+  local _, names = here()
+  for _, name in ipairs(names) do
+    local low = type(name) == "string" and not (issecretvalue and issecretvalue(name)) and name:lower() or ""
+    for _, w in ipairs(low ~= "" and wings or {}) do
+      for _, p in ipairs(w.places or {}) do
+        if p ~= "fras siabi" and low:find(p, 1, true) then
+          r.fought = r.fought or {}
+          local f = r.fought[w[1]] or { at = time(), n = 0 }
+          f.n = f.n + 1
+          r.fought[w[1]] = f
+          return
+        end
+      end
+    end
+  end
+end
+function MR.fair(r, wing)
+  local f = r and wing and r.fought and r.fought[wing]
+  if not (f and f.n >= 3 and r.start and f.at < r.start) then return end
+  local early = r.start - f.at
+  r.start, r.secs = f.at, (r.secs or 0) + early
+  local pin = f.at + ((GetServerTime and GetServerTime() or time()) - time())
+  if r.pin and pin < r.pin then r.pin = pin end
+end
+
 -- The run's timer. Runs from when you enter until the last boss dies, then stops: that's your clear time, and the
 -- fastest one for each dungeon is kept (per character, by dungeon name). Time spent outside doesn't count.
 local function bestFor(r)
@@ -227,7 +268,7 @@ function MR.checkClear(r, dead, total)
   if MarginGold and MarginGold.runValue then r.cv = MarginGold.runValue(r) end
   if MarginParty then pcall(MarginParty.clear, r) end   -- the party's clock stops too
   local d = gdb()
-  if d and r.i then
+  if d and r.i and not r.re then   -- (started over partway: no full run, no best time)
     local key = MR.name(r)
     d.runBest = type(d.runBest) == "table" and d.runBest or {}
     local old = d.runBest[key]
@@ -316,6 +357,7 @@ end
 
 -- ---------------------------------------------------------------- the window
 local win
+local overSure   -- when "Start over" was first clicked
 -- Its own size (drag the bottom-right corner), separate from the other Margin windows: 60% to 200%, starting at
 -- the size the rest of Margin uses.
 local MIN_SCALE, MAX_SCALE = 0.6, 2
@@ -451,6 +493,30 @@ local function build()
   f.best:SetJustifyH("RIGHT")
   f.best:SetPoint("RIGHT", f.size, "LEFT", -6, 0)
   f.title:SetPoint("RIGHT", f.best, "LEFT", -6, 0)
+  -- a fresh run without leaving (12/22/2026): "Start Upper" once a wing is cleared, a small "Start over" before that
+  f.next = MarginAuction and MarginAuction.goldButton and MarginAuction.goldButton(f, "Start next wing", function() MR.next() end)
+  if f.next then f.next:SetPoint("BOTTOMLEFT", 10, 9) f.next:Hide() end
+  f.over = CreateFrame("Button", nil, f)
+  f.over:SetHeight(14)
+  f.over.t = fs(f.over, 10)
+  if MarginUI.buttonFont then MarginUI.buttonFont(f.over.t, 10) end
+  f.over.t:SetPoint("LEFT")
+  f.over.t:SetTextColor(MarginUI.rgb("gold"))
+  f.over:SetPoint("LEFT", f.time.l, "LEFT", 34, 0)
+  f.over:SetScript("OnClick", function()
+    if overSure and GetTime() - overSure < 5 then overSure = nil MR.next() return end   -- (it ends the run: two clicks)
+    overSure = GetTime()
+    MR.refresh()
+    if C_Timer and C_Timer.After then C_Timer.After(5.1, function() if overSure and GetTime() - overSure >= 5 then overSure = nil MR.refresh() end end) end
+  end)
+  f.over:SetScript("OnEnter", function()
+    GameTooltip:SetOwner(f.over, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Start over")
+    GameTooltip:AddLine("Saves this run and starts a new clock. The new run doesn't count for best times or the leaderboards, because part of the dungeon may be cleared already.", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  f.over:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  MarginUI.press(f.over, f.over.t)
   f.itemBg = {}   -- loot rows tinted by quality
   f.tot.v:SetFontObject(GameFontNormalLarge)
   local font, _, flags = f.tot.v:GetFont()
@@ -504,6 +570,9 @@ local function itemName(id)
   return (hex or S.text) .. (name or ("Item " .. id)) .. "|r"
 end
 
+-- Names too long to stand beside your best time: said shorter in this window, so the wing is always readable.
+local SHORT = { ["Blackrock Spire: Lower"] = "Lower Spire", ["Blackrock Spire: Upper"] = "Upper Spire",
+  ["Stratholme: Live"] = "Strat: Live", ["Stratholme: Undead"] = "Strat: Undead" }
 function MR.refresh()
   local r = run()
   if not (win and r) then return end
@@ -515,7 +584,8 @@ function MR.refresh()
   local bosses, total = MR.bosses(r)
   local dead = 0
   for _, b in ipairs(bosses) do if b.killed and not b.extra then dead = dead + 1 end end
-  win.title:SetText(string.upper(MR.name(r)))
+  local called = MR.name(r)
+  win.title:SetText(string.upper(SHORT[called] or called))
   MarginUI.setText(win.best, (MR.bestText(r):gsub("^%s+", "")))
   MR.checkClear(r, dead, total)
   local y = -30
@@ -524,6 +594,16 @@ function MR.refresh()
   for _, x in ipairs(win.itemRows) do hideRow(x) end
   for _, t in ipairs(win.itemBg) do t:Hide() end
   win.mid:Hide() win.low:Hide() hideRow(win.bossLine) win.bar:Hide() win.fill:Hide()
+  local nextUp = MR.nextLabel(r)
+  local extra = 0
+  if win.next then
+    win.next:SetShown(nextUp ~= nil)
+    if nextUp then win.next:SetLabel(nextUp) extra = 24 end
+  end
+  win.over:SetShown(not r.clear)
+  if r.clear then overSure = nil end
+  MarginUI.setText(win.over.t, overSure and "Save it and start over?" or "Start over")
+  win.over:SetWidth(math.max(20, (win.over.t:GetStringWidth() or 50) + 4))
   local timeLabel = S.grey .. (r.clear and "Cleared in" or "Time") .. "|r"
   if compact then
     place(win.time, y - 2, timeLabel, MR.timeText(r))
@@ -544,7 +624,7 @@ function MR.refresh()
     win.per:ClearAllPoints() win.per:SetPoint("TOPLEFT", 10, y - 2) win.per:SetPoint("TOPRIGHT", -10, y - 2)
     win.per:SetJustifyH("LEFT")
     win.per:SetText(S.grey .. coins(w.money) .. " raw gold \194\183 " .. coins(w.itemsTotal) .. " in items|r")
-    win:SetHeight(-y + 28)   -- room for the resize corner
+    win:SetHeight(-y + 28 + extra)   -- room for the resize corner
     return
   end
   -- the clock, the boss count and its bar
@@ -621,7 +701,19 @@ function MR.refresh()
   y = y - 16
   place(win.tot, y, "Gold earned", coins(w.total))
   win.per:SetText("")   -- gold per hour is in the chat line at the end of the run, not here
-  win:SetHeight(-y + 30)   -- the total, then room for the resize corner
+  win:SetHeight(-y + 30 + extra)   -- the total, then room for the resize corner
+end
+
+-- "Start Upper" (or "Start next wing" with more than one to go), once this wing is cleared; nil otherwise.
+function MR.nextLabel(r)
+  if not (r and r.clear and r.inAt and MR.hasWings(r)) then return nil end
+  local left = MR.wingsLeft(r, MR.name(r))
+  if #left == 0 then return nil end
+  return #left == 1 and ("Start " .. (left[1][1]:match(": (.+)$") or "next wing")) or "Start next wing"
+end
+function MR.next()
+  if not (MarginGold and MarginGold.nextRun and MarginGold.nextRun()) then say("no dungeon run going. Go into a dungeon first.") return end
+  MR.show(true)
 end
 
 -- Shown when a run starts or you go back in (unless you closed it for this run or turned it off).
@@ -673,7 +765,7 @@ function MR.summary(r)
   return text
 end
 
--- /margin tracker [on|off]: no word opens or closes it in a dungeon.
+-- /margin tracker new: a new run without leaving. /margin tracker [on|off]: no word opens or closes it in a dungeon.
 function MR.command(rest)
   local d = gdb()
   if not d then return end
@@ -685,13 +777,14 @@ function MR.command(rest)
   elseif a == "off" then
     d.runTracker = false
     MR.hide()
+  elseif a == "new" or a == "next" then MR.next() return
   elseif r and r.inAt then
     if MR.shown() then r.hideTracker = true MR.hide() return end
     r.hideTracker = nil
     MR.show(true)
     return
   end
-  say("the dungeon tracker " .. (on() and "opens when you enter a dungeon" or "is OFF") .. ". /margin tracker on|off")
+  say("the dungeon tracker " .. (on() and "opens when you enter a dungeon" or "is OFF") .. ". /margin tracker on|off, /margin tracker new starts a fresh run")
 end
 
 -- Walking into another part of the dungeon: the wing (and its bosses) can show before the first kill.
@@ -719,7 +812,7 @@ function MR.seeUnit(unit)
   npc, inst = tonumber(npc), tonumber(inst)
   if inst and r.id and inst ~= r.id then return end   -- (not this dungeon's)
   if zone and zone ~= "" then
-    if not r.zu then r.zu = zone if MarginParty then pcall(MarginParty.copy, r) end
+    if not r.zu then r.zu = zone if MarginGold and MarginGold.samePart then pcall(MarginGold.samePart, r) end if MarginParty then pcall(MarginParty.copy, r) end
     elseif r.zu == zone then r.zuNew, r.zuN, r.wasOut = nil, nil, nil   -- still the same copy
     elseif r.wasOut then   -- (only after you've zoned out: you can't be in a new copy without leaving)
       -- three different creatures in a row from another copy (not one odd read): it's a new instance
@@ -744,6 +837,9 @@ function MR.seeUnit(unit)
     if r.wn ~= wing then r.wn = wing pcall(MR.changed) end
   end
 end
+local fev = CreateFrame("Frame")
+pcall(fev.RegisterEvent, fev, "PLAYER_REGEN_DISABLED")
+fev:SetScript("OnEvent", function() if not MarginUI.on or MarginUI.on("dungeons") then pcall(MR.fight) end end)
 local uev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED" }) do pcall(uev.RegisterEvent, uev, e) end
 uev:SetScript("OnEvent", function(_, event, unit)

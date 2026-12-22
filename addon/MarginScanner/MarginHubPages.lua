@@ -270,7 +270,7 @@ local function runRows(only, long)
       local v, secs = r.value or 0, r.clear or r.secs or 0
       local rate = MarginGold.coinsRound((r.cv or v) * 3600 / math.max(secs, 60))
       out[#out + 1] = { name = only and MarginGold.clock(secs) or MarginGold.runName(r),
-        sub = only and ((r.clear and "" or "not cleared ") .. (r.start and MarginUI.dateText(r.start) or ""))
+        sub = only and ((r.clear and "" or r.re and "started over " or "not cleared ") .. (r.start and MarginUI.dateText(r.start) or ""))
           or (MarginGold.clock(secs) .. (long and ((r.clear and " \194\183 full clear" or "") .. (r.start and (" \194\183 " .. MarginUI.dateText(r.start)) or "")) or "")),
         mid = MarginGold.coinsRound(v), value = grey(rate .. "/hr"), go = not only and function() HB.open("dungeon", r.w or r.i) end or nil }
     end

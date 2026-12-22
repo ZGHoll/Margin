@@ -1371,6 +1371,13 @@ finishRun = function(reason)
   db.run = nil
   if r.inAt then r.secs = (r.secs or 0) + (time() - r.inAt) r.inAt = nil end
   r.outAt = nil
+  -- A wing cleared: what the next one in this same copy needs to know (kept through a /reload or a trip outside)
+  if r.clear and MarginRun and MarginRun.hasWings(r) then
+    local past = {}
+    for w in pairs(r.past or {}) do past[w] = true end
+    past[MarginRun.name(r)] = true
+    db.part = { id = r.id, zu = r.zu, at = r.clearAt or time(), past = past, fought = r.fought }
+  end
   -- nothing at all from it (no loot window, no party coin, no roll won, no boss): not a run
   if ((r.loots or 0) == 0 and (r.money or 0) == 0 and not next(r.items or {}) and not r.b) or (r.secs or 0) < 60 then return end
   r.value = runValue(r)
@@ -1386,7 +1393,7 @@ finishRun = function(reason)
   end
   if MarginParty then pcall(MarginParty.finish, r) end   -- (before the notes below go)
   r.zu, r.zuNew, r.zuN, r.zuLast, r.wg, r.wn, r.wasOut, r.bat = nil, nil, nil, nil, nil, nil, nil, nil   -- (working notes)
-  r.batMoney, r.batItems, r.who = nil, nil, nil
+  r.batMoney, r.batItems, r.who, r.past, r.fought, r.pinned = nil, nil, nil, nil, nil, nil
   table.insert(db.runs, r)
   if MarginUI and MarginUI.used then MarginUI.used("dungeon") end
   while #db.runs > RUNS_KEPT do table.remove(db.runs, 1) end
@@ -1397,6 +1404,45 @@ finishRun = function(reason)
     say(string.format("dungeon run saved%s: %s, %s inside, %s (%s per hour).", reason or "", runName(r),
       clock(r.secs), coins(r.value, true), coins(r.value * 3600 / math.max(r.secs, 60), true)))
   end
+  if r.re then r.clear, r.cv, r.newBest, r.oldBest = nil, nil, nil, nil end   -- started over partway: never a full clear
+end
+
+-- The run goes on from a wing cleared in the same copy: that wing is done, and this one's party clock starts at "at".
+local function goOn(r, part, at)
+  r.past, r.fought = part.past, part.fought
+  r.pin = at + ((GetServerTime and GetServerTime() or time()) - time())
+  r.pinned = true
+end
+-- Back in the same copy after a wing was cleared (you stepped out, or did a /reload): called once the copy is known.
+function MT.samePart(r)
+  local p = db and db.part
+  if type(p) ~= "table" or r.past or r.re or p.id ~= r.id or not p.zu or p.zu ~= r.zu or p.at > (r.start or 0) then return end
+  goOn(r, p, p.at)
+end
+-- A new run without leaving (12/22/2026, Zach: a full Lower and Upper, Live and Undead, in one go). After a cleared wing
+-- it's a full run of the next one, from now, or from when you began clearing it if that was earlier. Partway through a
+-- run it's only a fresh clock: that run is marked (r.re) and never counts as a full clear.
+function MT.nextRun()
+  local r = db and db.run
+  if not (r and r.inAt) then return false end
+  local wings = MarginRun and MarginRun.hasWings(r)
+  local clean = wings and not r.re and (r.clear or (r.past and not r.b)) and true or false
+  if r.re and r.clear and wings then clean = true end   -- (the wing is dead either way: the next one is a full run)
+  local zu, pin, past, fought = r.zu, r.pin, r.past, r.fought
+  finishRun(" (new run)")
+  MT.checkInstance()
+  local n = db.run
+  if not n then return false end
+  n.zu = zu
+  if clean then
+    goOn(n, (r.clear or not past) and db.part or { past = past, fought = fought }, time())
+    local left = MarginRun.wingsLeft(n)
+    if left and #left == 1 then MarginRun.fair(n, left[1][1]) end
+  else
+    n.re, n.pin, n.past, n.fought = true, pin or n.pin, past, fought
+  end
+  if MarginParty then pcall(MarginParty.send, true) end
+  return true
 end
 
 function MT.checkInstance()
@@ -1451,8 +1497,9 @@ function MT.noteBoss(name)
   if MarginRun and MarginRun.bossWing then
     local cur = r.w or MarginRun.bossWing(r)
     local new = MarginRun.bossWing({ i = r.i, id = r.id, b = { name } })
+    if new and r.past and r.past[new] then return end   -- a boss left behind in a wing that's done
     if cur and new and new ~= cur then
-      local from, zu, pin = r.bat, r.zu, r.pin
+      local from, zu, pin, cleared, past, fought = r.bat, r.zu, r.pin, r.clear, r.past, r.fought
       local moneyOn, itemsOn = 0, {}
       if from and r.batMoney then
         moneyOn = math.max(0, (r.money or 0) - r.batMoney)
@@ -1470,11 +1517,14 @@ function MT.noteBoss(name)
       if not r then return end
       -- the new wing's clock runs from the last wing's last boss, not from its own first kill (12/20/2026)
       if from and r.inAt then r.inAt = math.min(r.inAt, math.max(from, r.inAt - 7200)) r.start = r.inAt end
-      r.zu, r.pin = zu, pin or r.pin   -- (the party's clock: from the first zone-in, whatever was cleared)
+      -- the party's clock: from the last wing's last boss once that wing was cleared, else from the first zone-in
+      r.zu, r.pin, r.past, r.fought = zu, pin or r.pin, past, fought
+      if cleared and db.part and from then goOn(r, db.part, from) end
       r.money = (r.money or 0) + moneyOn
       for id, q in pairs(itemsOn) do r.items[id] = (r.items[id] or 0) + q end
       if MarginParty then pcall(MarginParty.copy, r) end
     end
+    if new and not r.b then MarginRun.fair(r, new) end   -- (clearing it began earlier than its clock)
   end
   r.b = r.b or {}
   for _, n in ipairs(r.b) do if n == name then return end end

@@ -107,6 +107,7 @@ function MP.copy(r)
   d.copies = type(d.copies) == "table" and d.copies or {}
   local t = now()
   for k, at in pairs(d.copies) do if type(at) ~= "number" or t - at > COPY_KEPT then d.copies[k] = nil end end
+  if r.pinned then MP.send() return end   -- a later wing of the same visit has its own start (MarginGold.nextRun)
   local key = r.id .. ":" .. r.zu
   if d.copies[key] and d.copies[key] < r.pin then r.pin = d.copies[key] else d.copies[key] = r.pin end
   MP.send()
@@ -131,7 +132,7 @@ end
 -- The run is being saved: what the party's addons said goes in, the working notes go out.
 function MP.finish(r)
   local d = gdb()
-  local ok = d and d.boardOn and r.pin and r.pend and r.pk and r.pl and not r.psw
+  local ok = d and d.boardOn and r.pin and r.pend and r.pk and r.pl and not r.psw and not r.re
   if ok then for _, m in pairs(r.pl) do if not m.near then ok = false end end end
   if ok then
     local me, list = MP.nameOf("player"), {}
