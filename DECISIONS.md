@@ -230,6 +230,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **Quick clicking on Buy** (12/21/2026, Zach: "Prices still update too slow to spam click"; from 2.0): the whole list is priced when the
   house opens, not the next two. A click made while the house is busy counts, once, for the item on the button then, and goes out
   on the house's own "ready". Clicks while one is being checked or bought don't count for the next: a double-click can't buy two things.
+- **The Raid page is yours to change** (12/22/2026, Zach; from 2.0): what you leave out stays in the same panel, grey, to tick again; your own
+  items are kept per spec until Reset; how it works is said beside the spec's name. A list goes to a friend as a code, seen before it's used.
 - **Vendor items on the Shopping list** (12/22/2026, Zach approved the mockup; from 2.0): what vendors always stock sits in its own part,
   "From a vendor", with the vendor's price, unless the auction house is usually cheaper. At a vendor a slim bar buys everything on the
   list it sells with one click (the one place a click buys several things: fixed prices, total on the bar). "Offer to buy at vendors"
