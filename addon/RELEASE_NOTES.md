@@ -1,3 +1,19 @@
+## Margin Tools 1.9.8
+
+New
+- Bank bar: a slim bar under your bank with what your shopping list needs from it, and how many items in there are worth selling. Take out moves one stack per click, or just the part your list needs. With nothing to say, it isn't there. Turn it off in Settings > Features.
+- Today's best has pictures: the dungeon's loading screen, the zone's map behind the route, and the item's icon on the craft and the flip.
+- A new look for every window: soft light from the top, calmer navy, and flat buttons with an arrow's point, like the logo's. The gold button is still the one that spends or posts. Graphite has it too, in grey.
+
+Changed
+- Auctions tab: Cancel and Keep stay in one place at the top, above the list, as in Sell and Buy.
+- Auction houses go by your ruleset: PvP, Normal, RP and RP PvP Market. They were Gold, Silver, Copper and Iron Market.
+
+Fixed
+- Auctions tab: a long item name is cut short instead of pushing Keep past the edge of the window.
+- Items in your bank's tabs are counted as in the bank. Before, Margin looked at your keyring instead.
+- Your profession levels reach margintools.app again when your saved file syncs. Before, they were left out.
+
 ## Margin Tools 1.9.7
 
 Fixed
