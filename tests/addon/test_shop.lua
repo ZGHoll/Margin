@@ -131,7 +131,7 @@ MS.cancel()
 -- paste window: bad paste, good paste
 PANEL.shopBox:SetText("junk")
 PANEL.shopBox.scripts.OnEnterPressed(PANEL.shopBox)
-check("bad paste explains", tostring(MarginToolsPasteStrip.hint.text):find("isn't a Margin list") ~= nil)
+check("bad paste explains", tostring(MarginToolsPasteStrip.hint.text):find("isn't a list Margin can read") ~= nil)
 
 -- finished list clears when the auction house closes
 BAG[2589], BAG[2592] = 99, 99
@@ -217,5 +217,28 @@ do
   check("a house you picked stays", d.house == picked, tostring(d.house))
   d.house = was
   MS.clear()
+end
+-- 12/21: an Auctionator list, by name
+do
+  local own = MarginItems.names
+  local reads = { { id = 2835, low = "rough stone" }, { id = 2589, low = "linen cloth" }, { id = 9, low = "schematic: goblin land mine" } }
+  MarginItems.names = function() return reads end
+  local p = MS.parse('WoWCraft Engineering 1-300^"Rough Stone";;;;;;;;;;;;;46^"Linen Cloth";;;;;;;;;;;;;50^"Schematic: Goblin Land Mine";;;;;;;;;;;;;1^"No Such Thing";;;;;;;;;;;;;3')
+  check("Auctionator: three items", p and #p.buy == 3, p and #p.buy)
+  check("Auctionator: how many", p and p.buy[1][1] == 2835 and p.buy[1][2] == 46 and p.buy[2][2] == 50 and p.buy[3][1] == 9)
+  check("Auctionator: an unknown name is told", p and #p.unknown == 1 and p.unknown[1] == "No Such Thing")
+  p = MS.parse('A^Linen Cloth^"Rough Stone";;;;;;;;;;;;;2\nB^"linen cloth";;;;;;;;;;;;;4')
+  check("Auctionator: two lists, no amount is 1, the same item adds up", p and #p.buy == 2 and p.buy[1][2] == 5, p and p.buy[1][2])
+  check("words with no list: not one", MS.parse("hello there") == nil and MS.parse("a^b") == nil and MS.parse("") == nil)
+  MS.clear()
+  MS.open()
+  local box = _G.MarginToolsShopPaste
+  box.edit:SetText('X^"Rough Stone";;;;;;;;;;;;;46')
+  MS.addFromBox()
+  check("Auctionator: pasted in the box, on the list", MS.list() and MS.list().buy[1][1] == 2835 and MS.list().buy[1][2] == 46)
+  local r = MarginShare.read('X^"Rough Stone";;;;;;;;;;;;;46')
+  check("Auctionator: the search box and Share read it too", r and r.kind == "list" and r.n == 1 and #MarginHome.search('X^"Rough Stone";;;;;;;;;;;;;46') == 1)
+  MS.clear()
+  MarginItems.names = own
 end
 done()

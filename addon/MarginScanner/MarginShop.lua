@@ -2,6 +2,7 @@
 -- auction house materials; in game, /margin list opens a box to paste it. The list shows in the auction house
 -- panel (MarginAuction.lua) with a Search button per material, and counts what's in your bags. It stays until
 -- everything's bought (cleared when you close the auction house) or you clear it.
+-- An Auctionator list works too: Name^"Rough Stone";;;;;;;;;;;;;46^"Linen Cloth";...;50 (names, looked up in the price file).
 -- Code: MARGIN1;house=113;make=<crafted item>x<crafts>,...;buy=<item>x<qty>,...
 
 local MS = {}
@@ -22,7 +23,42 @@ function MS.list()
   return nil
 end
 
+-- Auctionator's export: the list's name, then ^ and an item each: its name (in quotes for an exact search), settings
+-- between semicolons, how many at the end (none: 1). Several lists come a line each. unknown = names Margin doesn't know.
+local byName
+local function idOf(name)
+  if not byName then
+    byName = {}
+    for _, e in ipairs(MarginItems and MarginItems.names() or {}) do byName[e.low] = byName[e.low] or e.id end
+    if not next(byName) then byName = nil return nil end   -- (no price file yet)
+  end
+  return byName[name:lower()]
+end
+local function parseAuctionator(text)
+  if not text:find("%^") or #text > 60000 then return nil end
+  local out, at = { make = {}, buy = {}, unknown = {} }, {}
+  for line in text:gmatch("[^\r\n]+") do
+    local first = true
+    for part in line:gmatch("[^%^]+") do
+      if not first then
+        local name = part:match('^%s*"([^"]*)"') or part:match("^%s*([^;]*)")
+        name = name:gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
+        local n = tonumber(part:match(";%s*(%d+)%s*$")) or 1
+        local id = name ~= "" and idOf(name)
+        if id and n > 0 and n <= 100000 then
+          if at[id] then at[id][2] = at[id][2] + n
+          else at[id] = { id, n } out.buy[#out.buy + 1] = at[id] end
+        elseif name ~= "" then out.unknown[#out.unknown + 1] = name end
+      end
+      first = false
+    end
+  end
+  if #out.buy == 0 then return nil end
+  return out
+end
+
 function MS.parse(text)
+  if not tostring(text or ""):gsub("%s", ""):lower():find("margin1;", 1, true) then return parseAuctionator(tostring(text or "")) end
   text = tostring(text or ""):gsub("%s", "")
   local body = text:match("MARGIN1;(.+)$") or text:match("margin1;(.+)$")
   if not body then return nil end
@@ -57,6 +93,9 @@ function MS.add(text)
   if MarginUI and MarginUI.used then MarginUI.used("list") end
   local p = MS.parse(text)
   local n = MS.addTable(p)
+  if n and p.unknown and #p.unknown > 0 then
+    say("left out, not an item Margin knows: " .. table.concat(p.unknown, ", ", 1, math.min(#p.unknown, 8)) .. (#p.unknown > 8 and " and " .. #p.unknown - 8 .. " more" or "") .. ".")
+  end
   -- the code says which auction house the site priced it at: with none picked here yet, that's yours now (one step
   -- fewer for a new player). A house you picked is never changed by a list.
   local d = db()
@@ -660,7 +699,7 @@ local function build()
   f.help:SetPoint("TOPLEFT", 10, -31)
   f.help:SetWidth(300)
   f.help:SetJustifyH("LEFT")
-  f.help:SetText("On margintools.app, press " .. GOLDC .. "Send to Margin Tools|r on a craft or your shopping list. Then paste it here (Ctrl+V).")
+  f.help:SetText("On margintools.app, press " .. GOLDC .. "Send to Margin Tools|r on a craft or your shopping list. Then paste it here (Ctrl+V). Auctionator lists work too.")
   local e = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
   e:SetSize(206, 22)
   e:SetPoint("TOPLEFT", 16, -64)
@@ -718,7 +757,7 @@ end
 local lastAdded, lastAddedAt = nil, 0
 function MS.addFromBox()
   if not box then return end
-  local text = tostring(box.edit:GetText() or ""):gsub("%s", "")
+  local text = tostring(box.edit:GetText() or "")
   local t = time and time() or 0
   if MS.parse(text) and text == lastAdded and t - lastAddedAt < 300 and not MS.askingAgain then
     MS.askingAgain = true
@@ -729,7 +768,7 @@ function MS.addFromBox()
   local n = MS.add(text)
   if n then lastAdded, lastAddedAt = text, t end
   if not n then
-    box.err:SetText("That isn't a Margin list. Copy it again with Send to Margin Tools, then paste it here.")
+    box.err:SetText("That isn't a list Margin can read. Copy it again from margintools.app or Auctionator, then paste it here.")
     return
   end
   box.edit:SetText("")

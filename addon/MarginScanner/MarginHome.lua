@@ -1451,7 +1451,7 @@ function HOME.search(text)
   local q = (text or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
   if q == "" then return {} end
   -- 1.9: a code pasted here (a shopping list, or a friend's settings) is offered as the one result
-  if q:find("^margin1;") or q:find("^marginset1;") then
+  if q:find("^margin1;") or q:find("^marginset1;") or q:find("^[^%^]*%^.+;") then
     local r = MarginShare and MarginShare.read and MarginShare.read(text)
     if not r then return {} end
     if r.kind == "list" then

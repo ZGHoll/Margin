@@ -174,7 +174,7 @@ end
 function SH.read(text)
   text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
   if text == "" then return nil, "" end
-  if text:gsub("%s", ""):lower():find("^margin1;") then
+  if text:gsub("%s", ""):lower():find("^margin1;") or text:find("^[^%^]*%^.+;") then   -- (or an Auctionator list)
     local p = MarginShop and MarginShop.parse and MarginShop.parse(text)
     if not p then return nil, "That shopping list code has nothing in it." end
     return { kind = "list", list = p, n = #p.buy }

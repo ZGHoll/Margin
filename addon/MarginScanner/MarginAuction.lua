@@ -268,7 +268,7 @@ local function buildStrip()
       shopErr = nil
       pw.open = false
     elseif text ~= "" then
-      shopErr = "That isn't a Margin list. Copy it again with Send to Margin Tools."
+      shopErr = "That isn't a list Margin can read. Copy it again, from margintools.app or Auctionator."
     end
     MA.redraw()
   end
