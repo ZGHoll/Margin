@@ -149,6 +149,27 @@ do
   GameTooltip.AddLine = function() lines = (lines or 0) + 1 end
   GameTooltip.Hide = function() shown, hidden = nil, true end
   every("for the tooltips", { item = 2447, craft = "Runecloth Bag", flip = "Peacebloom", dungeon = "Stratholme: Live", route = r1.id })
+  -- off for now: nothing shows an item, and a row with lines of its own still has them
+  check("item tooltips are off", HB.ITEM_TIPS == false)
+  HB.open("home")
+  do
+    local c = HB.pages.home.frame.cards[1]
+    c.scripts.OnEnter(c)
+    check("a card shows none", shown == nil, shown)
+    c.scripts.OnLeave(c)
+    local L = HB.pages.home.frame.moves.L
+    local b, old = L.rows[1], L.data
+    L.set({ { icon = 1, item = 765, name = "Silverleaf", go = function() end } })
+    b.scripts.OnEnter(b)
+    check("a row shows none", shown == nil, shown)
+    b.scripts.OnLeave(b)
+    L.set({ { icon = 1, item = 765, name = "Silverleaf", tip = function(t) t:AddLine("x") end } })
+    b.scripts.OnEnter(b)
+    check("a row's own lines still show", shown == nil and lines == 1, lines)
+    b.scripts.OnLeave(b)
+    L.set(old)
+  end
+  HB.ITEM_TIPS = true   -- the feature itself stays tested
   local seen, bad = 0, {}
   for key, spec in pairs(HB.pages) do
     HB.open(key, ({ item = 2447, craft = "Runecloth Bag", flip = "Peacebloom", dungeon = "Stratholme: Live", route = r1.id })[key])
@@ -195,6 +216,7 @@ do
   it.spot.scripts.OnEnter(it.spot)
   check("the item page's own icon and name", shown == 2447, shown)
   it.spot.scripts.OnLeave(it.spot)
+  HB.ITEM_TIPS = false
 end
 errs("the end")
 done()

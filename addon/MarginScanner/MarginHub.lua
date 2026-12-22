@@ -80,9 +80,11 @@ function HB.link(parent, label, onClick)
   return b
 end
 
--- The game's own tooltip for an item, with Margin's price lines in it.
+-- The game's own tooltip for an item, with Margin's price lines in it, on rows, cards and the item page. Built and
+-- tested, then turned off after Zach saw it in game (12/21/2026: "not worth it yet"). true brings all of it back.
+HB.ITEM_TIPS = false
 function HB.itemTip(owner, id)
-  if not (id and GameTooltip and GameTooltip.SetItemByID) then return end
+  if not (HB.ITEM_TIPS and id and GameTooltip and GameTooltip.SetItemByID) then return end
   GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
   GameTooltip:SetItemByID(id)
   GameTooltip:Show()
@@ -92,13 +94,13 @@ local function rowTip(b)
   b.tipped = r and (r.item or r.name) or nil
   if not r then GameTooltip:Hide() return end
   if r.item or r.tip then
-    HB.itemTip(b, r.item)
+    if HB.ITEM_TIPS then HB.itemTip(b, r.item) end
     if r.tip then   -- its own lines, under the item's
-      if not r.item then GameTooltip:SetOwner(b, "ANCHOR_RIGHT") end
+      if not (HB.ITEM_TIPS and r.item) then GameTooltip:SetOwner(b, "ANCHOR_RIGHT") end
       pcall(r.tip, GameTooltip, b)
       GameTooltip:Show()
     end
-  elseif b.name.IsTruncated and b.name:IsTruncated() == true then   -- a name cut short, in full
+  elseif HB.ITEM_TIPS and b.name.IsTruncated and b.name:IsTruncated() == true then   -- a name cut short, in full
     GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
     GameTooltip:SetText(b.name:GetText() or "", 1, 1, 1)
     GameTooltip:Show()
@@ -125,7 +127,7 @@ local function drawRows(L)
       MarginUI.setText(b.value, r.value)
       -- the name gets whatever the columns in use leave
       b.name:SetPoint("RIGHT", -9 - ((r.value or "") ~= "" and L.valueW + 6 or 0) - ((r.mid or "") ~= "" and L.midW + 6 or 0), 0)
-      b:EnableMouse((r.go or r.tip or r.item) and true or false)
+      b:EnableMouse((r.go or r.tip or (HB.ITEM_TIPS and r.item)) and true or false)
       b:Show()
       -- scrolled or refreshed under the mouse: the tooltip follows to the item that's there now
       if b.over and b.tipped ~= (r.item or r.name) then rowTip(b) end
