@@ -1310,14 +1310,15 @@ function MA.redraw()
   end
 end
 
--- For the auction house's own events, which come several at a time (a purchase sends four or five): one redraw on the
--- next frame for all of them, not one each (that was the hitch while buying, 12/21).
+-- For the auction house's own events, which come several at a time (a purchase sends four or five): one redraw a
+-- tenth of a second later for all of them, not one each (that was the hitch while buying, 12/21). The Buy tab draws its
+-- own answers at once (BQ.answered).
 local soon
 function MA.redrawSoon()
   if soon then return end
   if not (C_Timer and C_Timer.After) then MA.redraw() return end
   soon = true
-  C_Timer.After(0, function() soon = nil MA.redraw() end)
+  C_Timer.After(0.1, function() soon = nil MA.redraw() end)
 end
 
 local ev = CreateFrame("Frame")

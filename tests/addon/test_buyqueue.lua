@@ -268,4 +268,87 @@ do
   C_Timer.After, MarginAuction.refresh, GetTime = after, own2, gt
   MS.clear()
 end
+-- 12/21: what doesn't stack (schematics, patterns): its cheapest listing is bought from the same button
+do
+  fireAll("AUCTION_HOUSE_CLOSED")
+  MS.clear()
+  local info, gt, t = C_AuctionHouse.GetItemKeyInfo, GetTime, 90000
+  GetTime = function() return t end
+  C_AuctionHouse.IsThrottledMessageSystemReady = function() return true end
+  C_AuctionHouse.GetItemKeyInfo = function(k) return { isCommodity = k.itemID ~= 4406 and k.itemID ~= 4407 } end
+  local S = { [4406] = { { auctionID = 71, buyoutAmount = 5000 }, { auctionID = 72, buyoutAmount = 3800 }, { auctionID = 73, buyoutAmount = 100, containsOwnerItem = true }, { auctionID = 74, buyoutAmount = 0 } } }
+  C_AuctionHouse.GetNumItemSearchResults = function(k) return #(S[k.itemID] or {}) end
+  C_AuctionHouse.GetItemSearchResultInfo = function(k, i) return S[k.itemID][i] end
+  local bids = {}
+  C_AuctionHouse.PlaceBid = function(a, m) bids[#bids + 1] = a .. ":" .. m end
+  local normal, usual = MarginAuction.normal, 4000
+  MarginAuction.normal = function(id) if id == 4406 or id == 4407 then return usual end return normal(id) end
+  MONEY = 1000000
+  MS.add("MARGIN1;house=113;buy=4406x2,4407x1,2589x1")
+  LISTINGS[2589] = { { unitPrice = 100, quantity = 50 } }
+  fireAll("AUCTION_HOUSE_SHOW") MarginAuction.redraw()
+  local W = BQ.window()
+  check("single: being looked up", W.button.text.text == "Checking...", W.button.text.text)
+  for _ = 1, 3 do t = t + 1 BQ.tick() end
+  check("single: looked up ahead like the rest", SEARCHES[#SEARCHES - 2] == 4406 and SEARCHES[#SEARCHES - 1] == 4407 and SEARCHES[#SEARCHES] == 2589, SEARCHES[#SEARCHES])
+  fireAll("ITEM_SEARCH_RESULTS_UPDATED", { itemID = 4406 })
+  fireAll("ITEM_SEARCH_RESULTS_UPDATED", { itemID = 4407 })
+  fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 2589)
+  BQ.refresh()
+  check("single: the cheapest that isn't yours is on the button", W.button.text.text:find("^Buy 1 for 38s") ~= nil, W.button.text.text)
+  local q = BQ.queue()
+  check("single: none listed goes to the end", q[1].id == 4406 and q[2].id == 2589 and q[3].id == 4407, q[2].id)
+  BQ.click()
+  check("single: one click buys that listing at that price", #bids == 1 and bids[1] == "72:3800", bids[1])
+  BQ.click() BQ.click()
+  check("single: more clicks buy nothing while it's on its way", #bids == 1, #bids)
+  fireAll("AUCTION_HOUSE_PURCHASE_COMPLETED", 72)
+  check("single: counted, the next cheapest is up", MS.missing(4406) == 1 and W.button.text.text:find("^Buy 1 for 50s") ~= nil, W.button.text.text)
+  check("single: counted once if chat says it too", (BQ.wonSingle() or true) and MS.missing(4406) == 1 and BQ.state().spent == 3800, BQ.state().spent)
+  -- 50s against a usual 40s is within a quarter over; against 30s it isn't: a second click, after a second
+  usual = 3000 BQ.refresh()
+  BQ.click()
+  check("single: well over its usual price: asks again", #bids == 1 and W.button.text.text:find("^Confirm 50s") ~= nil and W.info.text.text:find("67%% over") ~= nil, W.info.text.text)
+  BQ.click()
+  check("single: a double-click doesn't confirm", #bids == 1)
+  t = t + 1.2 BQ.click()
+  check("single: your second click buys", #bids == 2 and bids[2] == "71:5000", bids[2])
+  -- someone was quicker: looked up again
+  fireAll("AUCTION_HOUSE_SHOW_ERROR", 1)
+  check("single: gone: says so, not counted", MS.pending == nil and MS.missing(4406) == 1)
+  local n = #SEARCHES
+  t = t + 4 BQ.tick()
+  check("single: looked up again", SEARCHES[n + 1] == 4406, SEARCHES[n + 1])
+  usual = nil
+  S[4406] = { { auctionID = 80, buyoutAmount = 9000 } }
+  fireAll("ITEM_SEARCH_RESULTS_UPDATED", { itemID = 4406 }) BQ.refresh()
+  BQ.click()
+  check("single: no usual price: asks again", #bids == 2 and W.info.text.text:find("No usual price", 1, true) ~= nil, W.info.text.text)
+  t = t + 2 BQ.click()
+  check("single: then buys", bids[3] == "80:9000", bids[3])
+  -- no word back: the button is freed, and the listings are read again before anything can be bought
+  t = t + 6 BQ.tick()
+  check("single: no word back: Look again", W.button.text.text == "Look again", W.button.text.text)
+  BQ.click()
+  check("single: which looks, and buys nothing", #bids == 3 and MS.pending == nil and SEARCHES[#SEARCHES] == 4406)
+  -- a cheaper one came in that the button doesn't show yet: the click shows it, and doesn't buy it unseen
+  usual = 9000 BQ.refresh()
+  S[4406] = { { auctionID = 81, buyoutAmount = 8000 }, { auctionID = 80, buyoutAmount = 9000 } }
+  local soonRedraw = MarginAuction.redrawSoon
+  MarginAuction.redrawSoon = function() end
+  local own3 = MarginAuction.redraw MarginAuction.redraw = function() end
+  fireAll("ITEM_SEARCH_RESULTS_UPDATED", { itemID = 4406 })
+  BQ.onButton = 80
+  BQ.click()
+  check("single: only the listing on the button is bought", #bids == 3 and W.button.text.text:find("^Buy 1 for 80s") ~= nil, W.button.text.text)
+  MarginAuction.redrawSoon, MarginAuction.redraw = soonRedraw, own3
+  -- one bought by hand from the auction house's own window counts too
+  fireAll("ITEM_SEARCH_RESULTS_UPDATED", { itemID = 4406 })
+  fireAll("AUCTION_HOUSE_PURCHASE_COMPLETED", 80)
+  check("single: bought by hand counts", MS.missing(4406) == 0)
+  BQ.click() fireAll("COMMODITY_PRICE_UPDATED", 100, 100) fireAll("COMMODITY_PURCHASE_SUCCEEDED") BQ.refresh()
+  check("nothing found for the last one: Show listings", BQ.queue()[1].id == 4407 and W.button.text.text == "Show listings", W.button.text.text)
+  C_AuctionHouse.GetItemKeyInfo, GetTime, MarginAuction.normal = info, gt, normal
+  MS.clear()
+end
 done()

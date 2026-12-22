@@ -271,7 +271,10 @@ wev:SetScript("OnEvent", function(_, event, msg)
     if type(msg) ~= "string" or (issecretvalue and issecretvalue(msg)) then return end   -- a hidden (secret) message: leave it
     for _, p in ipairs(patterns()) do
       if msg:find(p[1]) then
-        if p[2] == "won" then lastWon = GetTime() end
+        if p[2] == "won" then
+          lastWon = GetTime()
+          if MarginBuyQueue and MarginBuyQueue.wonSingle then pcall(MarginBuyQueue.wonSingle) end
+        end
         MM.noteMail(p[2])
         return
       end

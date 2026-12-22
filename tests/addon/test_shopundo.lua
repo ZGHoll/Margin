@@ -16,8 +16,8 @@ check("a list with crafts queued", MS.list() and #MS.crafts() == 1)
 fireAll("AUCTION_HOUSE_SHOW")
 MarginAuction.redraw()
 local W = BQ.window()
-local hb = rawget(W, "headerButton")
-check("Buy window: the title link says Clear", hb and hb.shown and txt(hb.text) == "Clear", txt(hb and hb.text))
+local hb = W.pasteBar.clear
+check("Buy window: Clear beside Paste a list", hb and hb.shown and txt(hb.text) == "Clear", txt(hb and hb.text))
 
 GT = 1000
 hb.scripts.OnClick(hb)

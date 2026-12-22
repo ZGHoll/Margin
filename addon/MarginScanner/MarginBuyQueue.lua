@@ -7,7 +7,9 @@
 -- listings showed, it's bought then and there (BQ.onPrice). The next item slides into place. If the exact price is
 -- over what was looked up (cheap listings sold), the button turns into "Confirm 43g 07s" (or "Confirm anyway", in
 -- orange, when it's well over) and waits for a second click.
--- Gear and other single listings can't be bought by quantity: the button opens their listings instead.
+-- What doesn't stack (schematics, patterns, recipes, gear) is sold listing by listing: the cheapest one is on the button
+-- with its exact price, and the click buys it (12/21; before, the button only opened the listings). With no usual price
+-- to go by, or well over it, a second click is asked for. Nothing found (gear with a random name): opens the listings.
 -- Rows: click to buy it next; right-click to skip it this visit. Key: Key Bindings > Margin Tools > Buy next.
 -- Settings > Auction house > Quick buy window turns it off (the panel's shopping list returns).
 MarginBuyQueue = MarginBuyQueue or {}
@@ -36,6 +38,9 @@ local note
 local lastClick = 0         -- GetTime() of the last click on the button
 local held                  -- { id, at }: a click made while the auction house was busy; it buys that item the moment it can
 local unsure = {}           -- item id -> true: a purchase of it got no answer; the next one waits for Confirm
+local singles = {}          -- item id -> { { auction, price }, ... } cheapest first: what doesn't stack, from its own search
+local check                 -- { id, auction, at }: a listing you're asked to click again for
+local SINGLE_WAIT = 5       -- a single listing bought with no word back after this long
 local BUY_WAIT = 10         -- a purchase with no word back after this long: the button is freed (see BQ.tick)
 
 -- ---------------------------------------------------------------- the list
@@ -65,6 +70,12 @@ end
 
 -- What `need` of it costs from the cheapest listings (yours left out). From the last search results.
 function BQ.costFrom(id, need)
+  if singles[id] then
+    local total, got = 0, 0
+    for i, s in ipairs(singles[id]) do if i > need then break end total, got = total + s.price, got + 1 end
+    if got == 0 then return nil end
+    return { total = total, low = singles[id][1].price, got = got, at = now(), need = need }
+  end
   local AH = C_AuctionHouse
   if not (AH and AH.GetNumCommoditySearchResults and AH.GetCommoditySearchResultInfo) then return nil end
   local n = AH.GetNumCommoditySearchResults(id) or 0
@@ -102,6 +113,7 @@ local function fresh(id) local e = est[id] return e and now() - e.at <= FRESH en
 -- How many one click buys: what you still need, or every one listed when there are fewer than that (asking for more
 -- than is listed gets no price back).
 function BQ.qtyFor(x)
+  if singles[x.id] then return 1 end
   local e = estFor(x)
   if e and e.got and e.got > 0 and e.got < x.need then return e.got end
   return x.need
@@ -145,11 +157,11 @@ function BQ.prefetch(q)
   if not (AH and AH.SendSearchQuery and AH.MakeItemKey) then return end
   for _, x in ipairs(q) do
     local quiet = none[x.id] and t - none[x.id] < 60   -- nothing listed a minute ago: not asked again yet
-    if isCommodity(x.id) ~= false and (not est[x.id] or calm and not fresh(x.id)) and not quiet and (not searched[x.id] or t - searched[x.id] > 6) then
+    if (not est[x.id] or calm and not fresh(x.id)) and not quiet and (not searched[x.id] or t - searched[x.id] > 6) then
       searched[x.id] = t
       local sorts = { { sortOrder = (Enum and Enum.AuctionHouseSortOrder and Enum.AuctionHouseSortOrder.Price) or 0, reverseSort = false } }
       pcall(AH.SendSearchQuery, AH.MakeItemKey(x.id), sorts, true)
-      return
+      return true
     end
   end
 end
@@ -197,6 +209,105 @@ function BQ.onPrice(p)
   MS.confirm()
 end
 
+-- What doesn't stack: the cheapest listing, at exactly the price on the button.
+local DEAR = 1.25
+local function single(x) return singles[x.id] and singles[x.id][1] end
+-- Why this one wants a second look, or nil: no usual price to compare it with, or well over it.
+local function wary(x, s)
+  local normal = MarginAuction and MarginAuction.normal and MarginAuction.normal(x.id)
+  if not (normal and normal > 0) then return "No usual price known for it." end
+  if s.price > normal * DEAR then return "That's " .. math.floor((s.price / normal - 1) * 100 + 0.5) .. "% over its usual price." end
+end
+local function lookAgain(id) singles[id], est[id], none[id], searched[id] = nil, nil, nil, nil end
+function BQ.buySingle(x)
+  local MS, AH = MSh(), C_AuctionHouse
+  local p = MS.pending
+  if p and p.id == x.id and p.single then
+    if p.state == "buying" then return end
+    MS.pending = nil   -- no word back last time: the listings are read again before another click can buy
+    unsure[x.id], note = nil, nil
+    lookAgain(x.id)
+    BQ.prefetch(BQ.queue()) BQ.refresh() return
+  end
+  local s = single(x)
+  if not s then
+    if searched[x.id] and not none[x.id] and now() - searched[x.id] < 6 then return end   -- its listings are on their way
+    if none[x.id] then MS.search(x.id) end   -- nothing Margin can read: its listings, to pick from yourself
+    return
+  end
+  if not (AH and AH.PlaceBid) then MS.search(x.id) return end
+  if BQ.onButton ~= s.auction then BQ.refresh() return end   -- another one just became the cheapest: you see it first
+  if GetMoney and s.price > (GetMoney() or 0) then note = "Not enough gold for it." BQ.refresh() return end
+  if wary(x, s) then
+    if not (check and check.auction == s.auction) then check = { auction = s.auction, at = now() } BQ.refresh() return end
+    if now() - check.at < WARN_HOLD then return end
+  end
+  if not throttleReady() then return end   -- (not kept for later: buying a listing has to come from the click itself)
+  if p then MS.cancel() end
+  check = nil
+  MS.pending = { id = x.id, qty = 1, total = s.price, state = "buying", at = now(), buyAt = now(), single = s.auction }
+  if not pcall(AH.PlaceBid, s.auction, s.price) then
+    MS.pending = nil
+    note = "Couldn't buy it from here."
+    MS.search(x.id)
+  end
+  if MarginUI.used then MarginUI.used("buy") end
+  BQ.refresh()
+end
+-- The auction house says it's yours (its event names the auction; "You won an auction" in chat counts too).
+local function bought(auction)
+  local MS = MSh()
+  local p = MS and MS.pending
+  local id, price
+  for i, list in pairs(singles) do
+    for k, s in ipairs(list) do if s.auction == auction then id, price = i, s.price table.remove(list, k) break end end
+    if id then break end
+  end
+  if not id then return end   -- not from the list, or counted already
+  if p and p.single == auction then MS.pending = nil end
+  if MS.missing(id) > 0 then
+    MS.noteBought(id, 1)
+    MS.justBought = { id = id, qty = 1, total = price }
+  end
+  BQ.answered()
+  local need = MS.missing(id)
+  if need > 0 then est[id] = BQ.costFrom(id, need) if not est[id] then lookAgain(id) end end
+  if MarginAuction.redrawSoon then MarginAuction.redrawSoon() end
+end
+function BQ.wonSingle()
+  local p = MSh() and MSh().pending
+  if p and p.single and p.state == "buying" then bought(p.single) end
+end
+-- It said no (someone was quicker, most likely): that listing goes, and the item is looked up again.
+local function refused()
+  local MS = MSh()
+  local p = MS and MS.pending
+  if not (p and p.single and p.state == "buying") then return end
+  MS.pending = nil
+  lookAgain(p.id)
+  BQ.refresh()
+  note = "That listing is gone. Looking for the next one..."
+end
+-- The listings of something that doesn't stack came in.
+local function readSingles(key)
+  local MS, AH = MSh(), C_AuctionHouse
+  local id = type(key) == "table" and key.itemID
+  if not (id and MS and MS.list() and AH.GetNumItemSearchResults and AH.GetItemSearchResultInfo) then return end
+  if (key.itemSuffix or 0) ~= 0 or MS.missing(id) <= 0 then return end   -- ("of the Bandit": not what a list can ask for)
+  local list = {}
+  for i = 1, math.min(AH.GetNumItemSearchResults(key) or 0, 100) do
+    local r = AH.GetItemSearchResultInfo(key, i)
+    if r and r.auctionID and (r.buyoutAmount or 0) > 0 and (r.quantity or 1) == 1 and not r.containsOwnerItem and not r.containsAccountItem then
+      list[#list + 1] = { auction = r.auctionID, price = r.buyoutAmount }
+    end
+  end
+  table.sort(list, function(a, b) if a.price ~= b.price then return a.price < b.price end return a.auction < b.auction end)
+  if note == "That listing is gone. Looking for the next one..." then note = nil end
+  if #list == 0 then singles[id], est[id], none[id] = nil, nil, now() return end
+  singles[id], none[id] = list, nil
+  est[id] = BQ.costFrom(id, MS.missing(id))
+end
+
 function BQ.click()
   lastClick = now()
   local MS = MSh()
@@ -204,6 +315,7 @@ function BQ.click()
   local q = BQ.queue()
   local x = q[1]
   if not (MS and x) then return end
+  if isCommodity(x.id) == false or singles[x.id] then BQ.buySingle(x) return end
   local p = MS.pending
   if p and p.id == x.id then
     if p.state == "ready" then
@@ -216,7 +328,6 @@ function BQ.click()
     if p.state == "click" then BQ.ask(x) return end
     return   -- asking or buying: wait
   end
-  if isCommodity(x.id) == false then MS.search(x.id) return end   -- gear: open its listings
   if none[x.id] and not est[x.id] then   -- nothing listed last time: look again
     none[x.id], searched[x.id] = nil, nil
     BQ.prefetch(q)
@@ -251,7 +362,8 @@ local function count()
     if front == jb.id then front = nil end
   end
 end
-function BQ.answered() count() BQ.refresh() end
+local rest = 0              -- nothing to look up: not checked again before this
+function BQ.answered() count() rest = 0 BQ.refresh() end
 
 -- ---------------------------------------------------------------- the window
 local function rowClick(self, button)
@@ -309,11 +421,21 @@ local function pasteBar(f)
   end
   if MarginUI.round then MarginUI.round(bar, 6) end
   local G = MarginAuction and MarginAuction.goldButton
-  bar.go = G and G(bar, "Paste a shopping list", function() local MS = MSh() if MS and MS.open then MS.open() end end)
+  bar.go = G and G(bar, "Paste a list", function() local MS = MSh() if MS and MS.open then MS.open() end end)
     or CreateFrame("Button", nil, bar)
   bar.go:SetHeight(20)
   bar.go:SetPoint("LEFT", 8, 0)
-  bar.go:SetPoint("RIGHT", -28, 0)
+  -- Clear beside it, joined like every pair of buttons (it was in the title bar, where the tabs ran into it)
+  bar.clear = G and G(bar, "Clear", function()
+    local MS = MSh()
+    if MS and MS.canUndo and MS.canUndo() then MS.undoClear()   -- (Undo, 10 s after Clear)
+    elseif MS then MS.cancel() MS.clear() end
+    BQ.refresh()
+  end)
+  if bar.clear then
+    bar.clear:SetPoint("RIGHT", -28, 0)
+    MarginUI.before(bar.go, bar.clear)
+  else bar.go:SetPoint("RIGHT", -28, 0) end
   bar.x = MarginUI.close(bar, function() pasteHidden = true bar:Hide() end)
   if bar.x then bar.x:ClearAllPoints() bar.x:SetPoint("RIGHT", -6, 0) end
   return bar
@@ -325,13 +447,7 @@ function BQ.make()
   local f = UIx.build({ name = "MarginToolsBuyQueue", title = "MARGIN", ahTab = "buy", key = "buyQueue",
     hint = "Right-click: skip \194\183 Shift+right-click: remove",
     button = "MarginToolsBuyButton", click = BQ.click, rowClick = rowClick, rowEnter = rowEnter,
-    tick = function() BQ.tick() end, refresh = function() BQ.refresh() end,
-    header = { text = "Clear", onClick = function()
-      local MS = MSh()
-      if MS and MS.canUndo and MS.canUndo() then MS.undoClear()   -- (Undo, 10 s after Clear)
-      elseif MS then MS.cancel() MS.clear() end
-      BQ.refresh()
-    end } })
+    tick = function() BQ.tick() end, refresh = function() BQ.refresh() end })
   if f then f.pasteBar = pasteBar(f) end
   return f
 end
@@ -348,6 +464,7 @@ function BQ.refresh()
     return
   end
   win = win or BQ.make()
+  BQ.drawnAt = now()
   local f = win
   UIx.place(f)
   local setT, coins, plain = UIx.setT, UIx.coins, UIx.plain
@@ -360,7 +477,7 @@ function BQ.refresh()
   UIx.drawRows(f, q, function(y) return y.need end, function(y)
     local e = estFor(y)
     local G = MarginUI.S.grey   -- (the theme's grey: Graphite too)
-    if isCommodity(y.id) == false then return G .. "listings|r" end
+    if isCommodity(y.id) == false and none[y.id] then return G .. "listings|r" end
     if none[y.id] and not e then return G .. "none listed|r" end
     return e and ("~" .. coins(e.total)) or (G .. "...|r")
   end)
@@ -375,12 +492,12 @@ function BQ.refresh()
   f.info.onClick = nil
   -- the paste bar under the tab: while a list is on (with none, the big button already pastes), unless hidden
   local pb = rawget(f, "pasteBar")
-  if pb then pb:SetShown((MS and MS.list()) and not pasteHidden and true or false) end
-  local hb = rawget(f, "headerButton")
   local undo = MS and MS.undoText and MS.undoText()
+  if pb then pb:SetShown((MS and MS.list() or undo) and not pasteHidden and true or false) end
+  local hb = pb and rawget(pb, "clear")
   if hb then   -- Clear only with a list to clear; for 10 s after, Undo in its place (12/16)
     hb:SetShown((MS and MS.list() or undo) and true or false)
-    setT(hb.text, undo and "Undo" or "Clear")
+    hb:SetLabel(undo and "Undo" or "Clear")
   end
   if not (MS and MS.list()) and undo then
     setT(f.info.text, undo .. " " .. MarginUI.S.gold .. "Undo|r")
@@ -415,22 +532,35 @@ function BQ.refresh()
   elseif p and p.id == x.id and p.state == "click" then
     ready = true
     setT(f.info.text, note or "No price came back. Ask again.")
-    setT(b.text, "Get price")
+    setT(b.text, p.single and "Look again" or "Get price")
   elseif p and p.id == x.id and (p.state == "asking" or p.state == "starting") then
     setT(f.info.text, "Getting the exact price...")
     setT(b.text, "Checking...")
   elseif p and p.id == x.id and p.state == "buying" then
     setT(f.info.text, "Buying " .. (p.qty or x.need) .. " " .. UIx.itemName(x.id) .. "...")
     setT(b.text, "Buying...")
+  elseif isCommodity(x.id) == false or singles[x.id] then
+    local s = single(x)
+    if s then
+      local why = wary(x, s)
+      BQ.onButton = s.auction
+      warn = check ~= nil and check.auction == s.auction and why ~= nil
+      ready = throttleReady()
+      setT(f.info.text, note or why and (warn and why .. " Click again to buy it." or why) or ("The cheapest of " .. #singles[x.id] .. " listed" .. (x.need > 1 and (" \194\183 need " .. x.need) or "")))
+      setT(b.text, (warn and "Confirm " or "Buy 1 for ") .. plain(s.price))
+    elseif none[x.id] then
+      ready = true
+      setT(f.info.text, note or "None found to buy from here. See for yourself in the auction house.")
+      setT(b.text, "Show listings")
+    else
+      setT(f.info.text, note or "Finding the cheapest one...")
+      setT(b.text, "Checking...")
+    end
   elseif none[x.id] and not est[x.id] then
     -- only items with nothing listed are left: say so (the button looks again)
     ready = throttleReady()
     setT(f.info.text, note or "None listed at your auction house right now.")
     setT(b.text, "Look again")
-  elseif isCommodity(x.id) == false then
-    ready = true
-    setT(f.info.text, note or "Sold listing by listing: pick one in the auction house.")
-    setT(b.text, "Show listings")
   else
     ready = throttleReady()
     local e = estFor(x)
@@ -463,7 +593,7 @@ function BQ.tick()
   -- (it may have gone through: check your mail first)
   if p and p.state == "buying" then
     p.buyAt = p.buyAt or now()
-    if now() - p.buyAt > BUY_WAIT then
+    if now() - p.buyAt > (p.single and SINGLE_WAIT or BUY_WAIT) then
       unsure[p.id] = true
       p.state = "click"
       note = "No word back on that purchase. Check your mail before buying more."
@@ -472,18 +602,34 @@ function BQ.tick()
   count()
   if held and now() - held.at > HOLD then held = nil end
   if not BQ.shouldShow() then if win then win:Hide() end return end
-  BQ.prefetch(BQ.queue())
-  BQ.refresh()
+  -- the list is gone through for a lookup only when one could go out, and three times a second at most once there was none
+  local t = now()
+  local free = throttleReady()
+  if free and t >= rest and not (MS and (MS.pending or MS.queued)) then
+    if not BQ.prefetch(BQ.queue()) then rest = t + 0.3 end
+  end
+  -- drawn again only when something it shows changed, or once a second (12/21: ten times a second made small hitches)
+  p = MS and MS.pending
+  local look = (p and p.id .. p.state .. (p.total or "") or "") .. "|" .. tostring(free) .. "|" .. tostring(held ~= nil) .. "|" .. (note or "")
+    .. "|" .. (check and check.auction or "") .. "|" .. (front or "")
+  if look ~= BQ.look or t - (BQ.drawnAt or 0) >= 1 or t < (BQ.drawnAt or 0) then
+    BQ.look = look
+    BQ.refresh()
+  end
 end
 
 local ev = CreateFrame("Frame")
-for _, e in ipairs({ "COMMODITY_SEARCH_RESULTS_UPDATED", "AUCTION_HOUSE_THROTTLED_SYSTEM_READY", "AUCTION_HOUSE_CLOSED", "AUCTION_HOUSE_SHOW" }) do pcall(ev.RegisterEvent, ev, e) end
+for _, e in ipairs({ "COMMODITY_SEARCH_RESULTS_UPDATED", "AUCTION_HOUSE_THROTTLED_SYSTEM_READY", "ITEM_SEARCH_RESULTS_UPDATED", "AUCTION_HOUSE_PURCHASE_COMPLETED", "AUCTION_HOUSE_SHOW_ERROR",
+    "AUCTION_HOUSE_CLOSED", "AUCTION_HOUSE_SHOW" }) do pcall(ev.RegisterEvent, ev, e) end
 ev:SetScript("OnEvent", function(_, event, id)
   -- Settings > Features (1.9): off does nothing here, except tidy up when the auction house closes
   if event ~= "AUCTION_HOUSE_CLOSED" and MarginUI.on and not MarginUI.on("ah") then return end
-  if event == "AUCTION_HOUSE_THROTTLED_SYSTEM_READY" then BQ.goHeld() return end
+  if event == "AUCTION_HOUSE_THROTTLED_SYSTEM_READY" then rest = 0 BQ.goHeld() return end
+  if event == "ITEM_SEARCH_RESULTS_UPDATED" then readSingles(id) return end
+  if event == "AUCTION_HOUSE_PURCHASE_COMPLETED" then bought(id) return end   -- (also one you picked by hand)
+  if event == "AUCTION_HOUSE_SHOW_ERROR" then refused() return end
   if event == "AUCTION_HOUSE_CLOSED" then
-    held = nil
+    held, singles, check, rest = nil, {}, nil, 0
     front, skipped, est, searched, spent, note, unsure, none = nil, {}, {}, {}, 0, nil, {}, {}
     pasteHidden = false   -- back next visit
     lastBought = MarginShop and MarginShop.justBought
