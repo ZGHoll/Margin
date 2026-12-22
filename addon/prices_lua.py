@@ -153,6 +153,29 @@ def to_lua(data, extras=True):
         text = lambda k: lua_string(str(c.get(k) or "").replace("|", ""))
         lines.append(f"  competition = {{ dungeon = {text('dungeon')}, prize = {text('prize')}, open = {text('open_to')}, "
                      f"starts = {int(c['starts'])}, ends = {int(c['ends'])} }},")
+    # Raid consumables by class and spec, for 2.0's Raid page (12/21/2026): see addon_raid in update_data.py.
+    r = data.get("raid")
+    if isinstance(r, dict) and r.get("items") and r.get("specs"):
+        num = lambda x: f"{float(x):g}"
+        lines.append(f"  raid = {{ hours = {num(r.get('hours') or 4)},")
+        lines.append("    items = {")
+        for iid, v in sorted(r["items"].items(), key=lambda kv: int(kv[0])):
+            clean = lambda x: str(x or "").replace("|", "/")
+            lines.append(f"      [{int(iid)}] = {{ {lua_string(clean(v[0]))}, {int(v[1])}, {lua_string(clean(v[2]))}, {num(v[3] or 0)}, {lua_string(v[4])}, {int(v[5])} }},")
+        lines.append("    },")
+        lines.append("    specs = {")
+        for cls, spec, role, rows in r["specs"]:
+            cells = ",".join(f"{{{int(a)},{int(b)},{int(c)}}}" for a, b, c in rows)
+            lines.append(f"      {{ {lua_string(cls)}, {lua_string(spec)}, {lua_string(role)}, {{{cells}}} }},")
+        lines.append("    },")
+        cells = ",".join(f"[{int(k)}]={{{','.join(str(int(i)) for i in v)}}}" for k, v in sorted((r.get("subs") or {}).items(), key=lambda kv: int(kv[0])))
+        lines.append(f"    subs = {{{cells}}},")
+        lines.append("    prices = {")
+        for key, text in sorted((r.get("prices") or {}).items()):
+            if _safe_cells(text, ",", 2):
+                lines.append(f"      [{lua_string(key)}] = \"{text}\",")
+        lines.append("    },")
+        lines.append("  },")
     lines.append("  dungeons = {")
     for key, rows in sorted((data.get("dungeons") or {}).items()):
         cells = []

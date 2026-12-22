@@ -133,5 +133,41 @@ check("crafts in Lua, materials and quotes", 'crafts = {{"Say \\"Hi\\" Bag",5,"T
 check("flips in Lua", 'flips = {{"Odd Potion",7,40,1,50,100,200,9}}' in two, two)
 
 # ---- today's best keeps its dungeon list out of "best" but the file carries it
+
+# ---- raid consumables for 2.0's Raid page (12/21/2026)
+for text, want in {
+        "Increases the player's maximum health by 1,200.": "1,200 health",
+        "Increase your Strength by 25 and chance to critically hit by 2%.": "25 Strength, 2% crit",
+        "Increases Agility by 25 and chance to get a critical hit by 2%.": "25 Agility, 2% crit",
+        "Increase your Strength and Agility by 18.": "18 Strength and Agility",
+        "Increases your melee attack power by 35 and size.": "35 attack power",
+        "Increases spell shadow damage by up to 40.": "40 shadow damage",
+        "Regenerate 20 mana every 5 sec.": "20 mana every 5 sec",
+        "Regenerate 12 mana per 5 sec.": "12 mana every 5 sec",
+        "Gain 400 Maximum Health and 500 Armor.": "400 health, 500 armor",
+        "Gain 25 Agility and Intellect.": "25 Agility and Intellect",
+        "Well Fed: 44 Healing Power.": "44 Healing Power",
+        "Increases Rage by 45 to 75 and increases Strength by 60.": "45 to 75 Rage, 60 Strength",
+        "Restores 900 to 1,500 mana at the cost of 600 to 1,000 life.": "900 to 1,500 mana, costs 600 to 1,000 life",
+        "Absorbs 1,950 to 3,250 fire damage.": "absorbs 1,950 to 3,250 fire damage",
+        "While applied to target weapon it restores 15 mana to the caster every 5 seconds and increases the effect of healing spells by up to 30.": "15 mana every 5 sec, 30 healing",
+        "While applied to target weapon it increases spell damage and healing by up to 36 and increases Spell Critical chance by 1%.": "36 spell damage and healing, 1% spell crit",
+        "Turns you into a sheep for 5 sec.": "Turns you into a sheep for 5 sec", "": ""}.items():
+    check(f"raid effect: {text[:40]}", u.raid_short(text).lower() == want.lower(), u.raid_short(text))
+(u.SITE_DIR / "raid.json").unlink(missing_ok=True)
+check("no raid file: nothing in the price file", u.addon_raid() is None and "raid =" not in prices_lua.to_lua({"prices": {}, "raid": u.addon_raid()}))
+u._save_atomic(u.SITE_DIR / "raid.json", {"hours": 4, "items": {
+    "13444": ["Major \"Mana\" Potion", 1, "Restores 1,350 to 2,250 mana.", None, "potion", 0], "13443": ["Superior Mana Potion", 1, "Restores 900 to 1,500 mana.", None, "potion", 0],
+    "7": ["Tea", 1, "Well Fed: 20 Agility.", 0.5, "food", 0], "12662": ["Demonic Rune", 2, "", None, "rune", 1]},
+    "specs": [{"class": "Priest", "spec": "Holy", "role": "Healer", "items": [[13444, 10, 1], [7, 0, 2], [12662, 6, 1]]}, {"class": "Mage", "spec": "Frost", "role": "", "items": []}],
+    "subs": {"13444": [13443]}, "houses": {"1:113": {"13444": [12599, 228], "7": [0, 0]}}})
+r = u.addon_raid()
+check("raid: a spec with no items is left out; an item nobody lists has no price", len(r["specs"]) == 1 and r["prices"] == {"1:113": "13444:12599"}, r)
+lua = prices_lua.to_lua({"prices": {}, "raid": r})
+check("raid: written to Prices.lua", '[13444] = { "Major \\"Mana\\" Potion", 1, "1,350 to 2,250 mana", 0, "potion", 0 },' in lua and "[7] = { \"Tea\", 1, \"20 Agility\", 0.5," in lua
+      and '{ "Priest", "Holy", "Healer", {{13444,10,1},{7,0,2},{12662,6,1}} },' in lua and "subs = {[13444]={13443}}" in lua and '["1:113"] = "13444:12599",' in lua, lua[-900:])
+r["prices"]["1:114"] = 'os.exit()'
+check("raid: a bad price line is left out", "os.exit" not in prices_lua.to_lua({"prices": {}, "raid": r}))
+check("raid: 1.8's file doesn't carry it", "raid =" not in prices_lua.to_lua({"prices": {}, "raid": r}, extras=False))
 print("addon extras: " + ("all passed" if not fails else f"{fails} failed"))
 sys.exit(1 if fails else 0)

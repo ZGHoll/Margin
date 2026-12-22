@@ -121,5 +121,8 @@ check("approved list: only approved ones with a good kind", adds == [{"name": "E
 def boom(req, timeout=0): raise OSError("down")
 u.urllib.request.urlopen = boom
 check("approved list: service down: nothing added, no crash", u.approved_raid_adds({"uploads": {"url": "https://w.test"}}) == [])
+b = lambda t: {"preview_item": {"binding": {"type": t}}}
+check("can't be traded: soulbound, quest, account, conjured", all(u.cant_trade(x) for x in (b("ON_ACQUIRE"), b("QUEST"), b("TO_ACCOUNT"), b("TO_BNETACCOUNT"), {"preview_item": {"conjured_item": "Conjured Item"}})))
+check("can be traded: no binding, bound when equipped or used", not any(u.cant_trade(x) for x in ({}, {"preview_item": {}}, b("ON_EQUIP"), b("ON_USE"))))
 print("raid tests: " + ("all passed" if not fails else f"{fails} failed"))
 sys.exit(1 if fails else 0)
