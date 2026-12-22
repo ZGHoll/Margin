@@ -60,6 +60,7 @@ something is done, take it out (git keeps it). The long version, with every fini
   add the least running, the farm HUD (mockup first), share codes.
 - Mocked up, waiting on his pick: the game's own cursor pictures (flower in a hand, pick) for "herbs"/"ore" in the route lists, right after the
   name or in a column (margin-2.0-route-icons.png). Atlases `crosshair_gatherherbs_128` and `crosshair_mine_128`, in Forever's files.
+- Auctionator lists can be pasted in 2.0 (paste box, search box, Share): names are looked up in the price file (MarginShop.lua).
 - One-click buy is faster in 2.0 (DECISIONS.md, "Quick clicking on Buy"): waiting on his try at the auction house.
 - Numbers are estimates. Short against Full: herbs +20% nodes an hour, ore +3% (median). Respawn is the guess behind them: 10 minutes
   for herbs, 20 for ore (VMaNGOS, a private server's database: herbs 5, ore 10-45, Black Lotus 60). Nodes per lap will show it.
