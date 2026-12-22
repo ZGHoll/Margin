@@ -144,7 +144,7 @@ MS.GROUPS = {
     { kind = "slider", label = "Window size", hint = "Every Margin window at once. Applied when you let go", min = 70, max = 200, step = 10, unit = "%",
       get = function(d) return math.floor((d.scale or 1) * 100 + 0.5) end,
       set = function(_, v) quiet(MarginGold and MarginGold.setScale, v / 100) end },
-    { kind = "button", label = "Window positions", hint = "Every Margin window back where it started, for one that ended up off screen. Also /margin reset windows", text = "Reset positions",
+    { kind = "button", label = "Window positions", hint = "Every Margin window back where it started", text = "Reset positions",
       run = function()
         if not (MarginUI and MarginUI.resetWindows) then return end
         MarginUI.resetWindows()
@@ -352,6 +352,13 @@ local function makeSwitch(parent)
   b.round = MarginUI and MarginUI.roundTexture(b.bg, 4, MarginUI.rgb("switchOn", 1)) and MarginUI.roundTexture(b.knob, 4, NAVY[1], NAVY[2], NAVY[3], 1)
   if MarginUI then MarginUI.pad(b, 4) MarginUI.press(b, nil, b.bg) end
   function b:Show_(on)
+    if MarginHub and self.round then   -- 2.0: navy like the buttons, only the knob is gold (Zach, 12/21/2026)
+      if on then MarginUI.paint(self.bg, "on") else self.bg:SetVertexColor(MarginUI.rgb("navy", 1)) end
+      self.knob:SetVertexColor(MarginUI.rgb(on and "goldHi" or "grey", 1))
+      self.knob:ClearAllPoints()
+      self.knob:SetPoint(on and "RIGHT" or "LEFT", on and -2 or 2, 0)
+      return
+    end
     -- 1.7.21: quiet. On: a gold knob on a dim gold track; off: a grey knob on the line colour. (A window of
     -- solid gold switches was a wall of gold.)
     local c, ca = on and MarginUI.C.switchOn or LINE, on and 0.30 or 1
@@ -450,7 +457,7 @@ local function build()
   local hub = MarginHub and MarginHub.pages.settings.frame
   local f = CreateFrame("Frame", hub and "MarginToolsHubSettings" or "MarginToolsSettings", hub or UIParent, not hub and BackdropTemplateMixin and "BackdropTemplate" or nil)
   if hub then
-    W = 640 - SIDE   -- the page's full width
+    SIDE, W = 144, MarginHub.PW - 144   -- the groups, then their settings in a panel
     f:SetPoint("TOPLEFT", 0, 34)   -- (its title's room, not used here)
   else
   f:SetFrameStrata("FULLSCREEN_DIALOG")   -- above the home screen it opens from
@@ -490,7 +497,8 @@ local function build()
   -- 1.9: whose settings these are. All characters (as always), or only this one.
   f.forLabel = fs(f, 10, GREY)
   MarginUI.menuFont(f.forLabel, 10)
-  f.forLabel:SetPoint("TOPLEFT", PAD, -41)
+  f.forLabel:SetPoint("TOPLEFT", hub and 10 or PAD, -41)
+  if hub then MarginUI.menuFont(f.forLabel, 12) end
   f.forLabel:SetText("Settings for")
   f.forAll = makeChip(f, "All characters")
   f.forAll:SetPoint("LEFT", f.forLabel, "RIGHT", 8, 0)
@@ -518,6 +526,18 @@ local function build()
   forLine:SetHeight(1)
   forLine:SetPoint("TOPLEFT", 0, -60)
   forLine:SetPoint("TOPRIGHT", 0, -60)
+  if hub then
+    -- bigger words, and the one you're not on is just words, like every tab in 2.0
+    for _, c in ipairs({ f.forAll, f.forOwn }) do
+      c:SetHeight(26)
+      MarginUI.buttonFont(c.text, 11)
+      MarginUI.fit(c, c.text, 24, 40)
+      local show = c.Show_
+      function c:Show_(on) show(self, on) self.fill:SetShown(on) end
+    end
+    forLine:Hide()
+    f.box = MarginHub.panel(f, SIDE, 70, W, MarginHub.PH - 36)
+  end
 
   -- the tabs (laid out once the heading font is in: a row that's too wide wraps onto a second line)
   f.tabs, f.pages, f.rows = {}, {}, {}
@@ -536,8 +556,13 @@ local function build()
     t:SetSize(SIDE - 16, 24)
     t.bg = tex(t, MarginUI.C.btnOn, 1, "BACKGROUND")
     t.bg:SetAllPoints()
+    if hub then
+      t:SetSize(SIDE - 10, 30)
+      MarginUI.roundTexture(t.bg, 5)
+      MarginUI.onTheme(function() MarginUI.paint(t.bg, "on") end)
+    end
     t.text = fs(t, 12, GREY)
-    MarginUI.menuFont(t.text, 12)
+    MarginUI.menuFont(t.text, hub and 13 or 12)
     t.text:SetPoint("LEFT", 10, 0)
     t.text:SetText(tabName(MS.GROUPS[gi][1]))
     t.line = tex(t, MarginUI.C.goldHi, 1, "OVERLAY")
@@ -551,40 +576,62 @@ local function build()
   end
   f.tabLine = tex(f, LINE, 1)   -- the sidebar's edge
   f.tabLine:SetWidth(1)
+  if hub then f.tabLine:Hide() end
 
   -- one page per group
   local function changedRow() local d = gdb() if d then MS.refresh() end end
   for gi, group in ipairs(MS.GROUPS) do
     local pg = CreateFrame("Frame", nil, f)
     pg:SetWidth(W)
+    if hub then pg:SetFrameLevel(f.box:GetFrameLevel() + 1) end
     pg:SetPoint("TOPLEFT", 0, -60)   -- a place before its text is set (layoutTabs moves it)
     pg:Hide()
     f.pages[gi] = pg
     local y = -4
     local specs = group[2]
     if group.page then y = -((MarginShare and group.page(pg, W, PAD, makeChip, fs)) or 40) + 6 end
+    -- 2.0: the page has a set height, so its rows are as roomy as their number allows
+    local hintH, plainH = 36, 26
+    local function twoLines(spec)   -- an explanation too long for one line gets a second one instead of "..."
+      return hub and hintH >= 36 and spec.kind == "switch" and MarginHub.wide(spec.hint or "", 11) > W - 2 * PAD - 42
+    end
+    if hub then
+      local room = MarginHub.PH - 36 - 2 + y
+      for _, k in ipairs({ { 44, 36 }, { 40, 32 }, { 36, 28 }, { 33, 26 } }) do
+        hintH, plainH = k[1], k[2]
+        local need = 0
+        for _, spec in ipairs(specs) do
+          need = need + (spec.gapBefore or 0) + ((spec.hint or "") ~= "" and hintH or plainH)
+          if twoLines(spec) then need = need + 14 end
+          if spec.grid then need = need + math.ceil(#(spec.hubOptions or spec.options) / 2) * 18 + 8 end
+        end
+        if need <= room then break end
+      end
+    end
     for si, spec in ipairs(specs) do
       local r = { spec = spec, page = gi }
       y = y - (spec.gapBefore or 0)
       local hasHint = spec.hint and spec.hint ~= ""
-      local h = hasHint and (MarginHub and #group[2] > 11 and 34 or 36) or 26   -- (2.0's page is a set height: 12 switches fit at 34)
+      local h = (hasHint and hintH or plainH) + (hasHint and twoLines(spec) and 14 or 0)
       local mid = y - h / 2   -- the row's middle, where its control sits
       r.label = fs(pg, 11)
-      MarginUI.menuFont(r.label, 11)
+      local tight = hub and hintH < 36   -- (twelve switches: smaller names, so the rows keep some air)
+      MarginUI.menuFont(r.label, hub and (tight and 12 or 13) or 11)
       r.label:SetTextColor(0.92, 0.91, 0.87)
       r.label:SetWordWrap(false)
-      r.label:SetPoint("TOPLEFT", PAD, y - (hasHint and 6 or 7))
+      r.label:SetPoint("TOPLEFT", PAD, y - (hub and (hasHint and (h - (tight and 25 or 28) - (twoLines(spec) and 14 or 0)) / 2 or (h - 14) / 2) or (hasHint and 6 or 7)))
       r.label:SetText(spec.label)
       if hasHint then
         r.hint = CreateFrame("Frame", nil, pg)
         r.hint.text = fs(r.hint, 10, GREY)
-        MarginUI.menuFont(r.hint.text, 10)
+        MarginUI.menuFont(r.hint.text, hub and 11 or 10)
         r.hint.text:SetTextColor(GREY[1], GREY[2], GREY[3])
         r.hint.text:SetWordWrap(false)
         r.hint.text:SetText(spec.hint)
-        r.hint:SetPoint("TOPLEFT", r.label, "BOTTOMLEFT", 0, -2)
-        r.hint:SetSize(1, 12)
+        r.hint:SetPoint("TOPLEFT", r.label, "BOTTOMLEFT", 0, tight and -1 or -2)
+        r.hint:SetSize(1, twoLines(spec) and 27 or 12)
         r.hint.text:SetPoint("LEFT")
+        if twoLines(spec) then r.hint.text:SetWordWrap(true) r.hint.text:SetJustifyH("LEFT") end
         r.hint:EnableMouse(true)   -- a hint cut short shows in full on hover
         r.hint:SetScript("OnEnter", function(self)
           GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -644,12 +691,12 @@ local function build()
           local c = CreateFrame("Button", nil, pg)
           c:SetSize(colW - 6, 16)
           local row, col = math.floor((i - 1) / 2), (i - 1) % 2
-          c:SetPoint("TOPLEFT", PAD + col * colW, y - (hasHint and 38 or 26) - row * 18)
+          c:SetPoint("TOPLEFT", PAD + col * colW, y - (hasHint and (hub and hintH + 2 or 38) or 26) - row * 18)
           c.box = tex(c, LINE, 1)
           c.box:SetSize(10, 10)
           c.box:SetPoint("LEFT", 0, 0)
           c.text = fs(c, 11)
-          MarginUI.menuFont(c.text, 11)
+          MarginUI.menuFont(c.text, hub and 12 or 11)
           c.text:SetPoint("LEFT", c.box, "RIGHT", 7, 0)
           c.text:SetText(o[2])
           function c:Show_(on)
@@ -663,7 +710,7 @@ local function build()
           end)
           r.chips[o[1]] = c
         end
-        h = (hasHint and 38 or 26) + math.ceil(#options / 2) * 18 + 6
+        h = (hasHint and (hub and hintH + 2 or 38) or 26) + math.ceil(#options / 2) * 18 + 6
       elseif spec.kind == "text" then
         -- a short text box (the leaderboard name): saved on Enter or when you click away
         local box = CreateFrame("EditBox", nil, pg, BackdropTemplateMixin and "BackdropTemplate" or nil)
@@ -769,9 +816,10 @@ function MS.layoutTabs()
   local f = win
   if not f then return end
   local top = -64   -- under the title and the "Settings for" line
+  if MarginHub then top = -66 end   -- (2.0: level with the panel the settings sit in)
   for i, t in ipairs(f.tabs) do
     t:ClearAllPoints()
-    t:SetPoint("TOPLEFT", 8, top - 8 - (i - 1) * 27)
+    if MarginHub then t:SetPoint("TOPLEFT", 0, top - 4 - (i - 1) * 33) else t:SetPoint("TOPLEFT", 8, top - 8 - (i - 1) * 27) end
   end
   local sideH = 8 + #f.tabs * 27 + 8
   local sel = rawget(f, "selected") or (f.tabs[1] and f.tabs[1].gi) or 1
@@ -781,7 +829,7 @@ function MS.layoutTabs()
   pg:SetPoint("TOPLEFT", SIDE, top - 4)
   for _, t in ipairs(f.tabs) do
     local on = t.gi == sel
-    t.line:SetShown(on)
+    t.line:SetShown(on and not MarginHub)
     t.bg:SetShown(on)
     if on then t.text:SetTextColor(1, 1, 1) else t.text:SetTextColor(GREY[1], GREY[2], GREY[3]) end
   end

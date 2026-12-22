@@ -92,7 +92,48 @@ check("nodes: Peacebloom twice", rowsOf("nodes")[1].sub:find("2 spots", 1, true)
 HB.open("runs")
 check("a run is listed", #rowsOf("runs") == 1)
 HB.open("boards")
-check("the board's fastest clear", #rowsOf("boards") == 1)
+do   -- the three records side by side, and your own
+  local bp = HB.pages.boards.frame
+  local r = bp.rows[1]
+  check("the board's fastest clear", #bp.data == 1 and r.fast.top:GetText() == "37:20" and r.fast.who:GetText() == "Suln", r.fast.top:GetText())
+  check("no gold record yet: a dash, nobody named", r.gph.top:GetText():find("-", 1, true) and r.gph.who:GetText() == "", r.gph.top:GetText())
+  local was = P.boards
+  P.boards = {}
+  for i = 1, 14 do P.boards[string.format("D%02d", i)] = { fast = { { "", 1000 + i } }, gph = { { "Ann Bee", 743000 } }, gold = { { "Cy", 52345 } } } end
+  HB.refresh(true)
+  check("someone without a name", bp.rows[1].fast.who:GetText() == "A Margin player")
+  check("past 10g no silver; under it, silver too", not bp.rows[1].gph.top:GetText():find("30", 1, true) and bp.rows[1].gold.top:GetText():find("23", 1, true), bp.rows[1].gold.top:GetText())
+  for _ = 1, 9 do bp.box.scripts.OnMouseWheel(bp.box, -1) end
+  check("scrolls to the last one and stops", bp.rows[#bp.rows].x.key == "D14", bp.rows[#bp.rows].x and bp.rows[#bp.rows].x.key)
+  bp.rows[1].scripts.OnClick(bp.rows[1])
+  check("a click opens the dungeon", HB.current() == "dungeon")
+  P.boards = {}
+  HB.open("boards") HB.refresh(true)
+  check("no boards: it says so", bp.empty:GetText():find("No full clears", 1, true) and not bp.rows[1]:IsShown())
+  P.boards = was
+end
+do   -- Your crafts: both parts, either one alone, neither
+  HB.open("yours")
+  local yp = HB.pages.yours.frame
+  check("cooldowns and crafts on one tab", yp.cds:IsShown() and yp.box:IsShown())
+  MarginSettings.setFeature("cds", false) HB.refresh(true)
+  check("cooldowns off: only the crafts", not yp.cds:IsShown() and yp.box:IsShown())
+  MarginSettings.setFeature("cds", true) MarginSettings.setFeature("ah", false) HB.open("yours")
+  check("auction house off: only the cooldowns", yp.cds:IsShown() and not yp.box:IsShown())
+  MarginSettings.setFeature("cds", false)
+  local tabs = {} for _, t in ipairs(HB.tabsOf("crafting")) do tabs[t.key] = true end
+  check("both off: no tab", not tabs.yours)
+  MarginSettings.setFeature("cds", true) MarginSettings.setFeature("ah", true)
+end
+do   -- every Settings page fits the panel it sits in
+  local all = true
+  HB.open("settings")
+  for gi, g in ipairs(MarginSettings.GROUPS) do
+    local pg = MarginToolsHubSettings.pages[gi]
+    if pg.height - 6 > HB.PH - 36 then all = g[1] .. " " .. pg.height end
+  end
+  check("every settings page fits", all == true, all)
+end
 HB.open("auctions")
 check("a sale is listed", #rowsOf("auctions", "D") == 1)
 HB.open("ledger")
@@ -389,7 +430,7 @@ do
   check("flips: an older price file still reads", txt(r[3]) == "30% below normal", txt(r[3]))
   HB.open("flip", "Crimson Silk Robe")
   local F = HB.pages.flip.frame.F.data
-  check("a flip's page: the listing, then the profit on all of it", F[1].name == "This listing" and F[2].name:find("on all 19", 1, true), F[2].name)
+  check("a flip's page: the listing, then the profit on all of it", F[1].name == "All the cheap ones" and F[2].name:find("on all 19", 1, true), F[2].name)
   check("and its price is for one", HB.pages.flip.frame.h.under:GetText():find("^each, normally"), HB.pages.flip.frame.h.under:GetText())
   HB.open("home")
   check("Home's flip says how many", HB.pages.home.frame.cards[2].sub:GetText():find("for 19", 1, true), HB.pages.home.frame.cards[2].sub:GetText())

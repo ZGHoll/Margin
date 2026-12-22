@@ -716,7 +716,7 @@ function UI.quiet() local d = gdb() return d and d.quiet == true or false end
 -- Stored as false in gold.features[key] when off (nil = on).
 UI.FEATURES = {
   { "ah", "Auction house", "The Margin panel, quick buy and post, undercut check, mail summary" },
-  { "bank", "Bank bar", "Under your bank: what your shopping list needs from it, and what's worth selling" },
+  { "bank", "Bank bar", "What your shopping list needs from your bank, and what's worth selling" },
   { "craft", "Crafting", "Profit in the profession window, ready to craft, craft timer" },
   { "cds", "Cooldowns", "Mooncloth, transmutes and the like, on every character" },
   { "gather", "Gathering", "Farm routes, the arrow, node sparkle, recording where nodes are" },

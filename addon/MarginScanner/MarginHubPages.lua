@@ -487,32 +487,40 @@ end, refresh = function(p, name, fresh)
   p.L.set(rows, not fresh)
   if c[7] then p.T.set({ { name = "Materials in all", value = coins(c[7]) }, { name = "Sells for, after the auction house's cut", value = coins(c[8]) } }) end
 end })
-HB.add("crafting", { key = "cooldowns", label = "Cooldowns", feature = "cds", build = function(p)
-  p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "Your cooldowns")
-  p.L = HB.rows(p.box, { valueW = 110, more = p.box.note,
+-- Cooldowns and what your shopping list was for, on one tab (Zach, 12/21/2026: neither filled a page).
+HB.add("crafting", { key = "yours", label = "Your crafts", show = function() return MarginUI.on("cds") or MarginUI.on("ah") end, build = function(p)
+  local h = (PH - p.top - GAP) / 2
+  p.cds = HB.panel(p, 0, p.top, PW, h, "Cooldowns")
+  p.C = HB.rows(p.cds, { valueW = 110, more = p.cds.note,
     empty = "None seen yet. Mooncloth, transmutes, the Salt Shaker and the like show here once each crafter logs in." })
+  p.box = HB.panel(p, 0, p.top + h + GAP, PW, h, "From your shopping list")
+  p.L = HB.rows(p.box, { valueW = 150, more = p.box.note, empty = "Nothing waiting. Add a craft's materials to your list and it shows here until it's made." })
 end, refresh = function(p, _, fresh)
-  local rows = {}
-  for _, c in ipairs(MarginCooldowns.list()) do
-    rows[#rows + 1] = { name = c.name, sub = c.me and "this character" or c.char,
-      value = c.ready and (GREEN .. "Ready|r") or grey("in " .. MarginCooldowns.left(c.readyAt - time())) }
-  end
-  p.L.set(rows, not fresh)
-end })
-HB.add("crafting", { key = "ready", label = "Ready to craft", feature = "ah", build = function(p)
-  p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "What your shopping list was for")
-  p.L = HB.rows(p.box, { valueW = 130, more = p.box.note, empty = "Nothing waiting. Add a craft's materials to your list and it shows here until it's made." })
-end, refresh = function(p, _, fresh)
-  local rows = {}
-  for _, c in ipairs(MarginShop.crafts()) do
-    local left = MarginShop.craftsLeft(c)
-    if left > 0 then
-      rows[#rows + 1] = { icon = icon(c.id, c.name), item = itemId(c.id, c.name), name = c.name or MarginShop.name(c.id), sub = "x" .. left,
-        value = MarginShop.list() and grey("still buying") or (GREEN .. "ready|r"),
-        tip = function(t) t:AddLine("Open its profession: Craft all now is there.", 1, 1, 1) end }
+  local cds, list = MarginUI.on("cds"), MarginUI.on("ah")
+  p.cds:SetShown(cds)
+  p.box:SetShown(list)
+  p.box:SetPoint("TOPLEFT", 0, -p.top - (cds and p.cds.h + GAP or 0))   -- (one part turned off: the other moves up)
+  if cds then
+    local rows = {}
+    for _, c in ipairs(MarginCooldowns.list()) do
+      rows[#rows + 1] = { name = c.name, sub = c.me and "this character" or c.char,
+        value = c.ready and (GREEN .. "Ready|r") or grey("in " .. MarginCooldowns.left(c.readyAt - time())) }
     end
+    p.C.set(rows, not fresh)
   end
-  p.L.set(rows, not fresh)
+  if list then
+    local rows, l = {}, MarginShop.list()
+    local buying = l and #l.buy or 0
+    for _, c in ipairs(MarginShop.crafts()) do
+      local left = MarginShop.craftsLeft(c)
+      if left > 0 then
+        rows[#rows + 1] = { icon = icon(c.id, c.name), item = itemId(c.id, c.name), name = c.name or MarginShop.name(c.id), sub = "x" .. left,
+          value = buying > 0 and grey(plural(buying, "item", "items") .. " to buy") or (GREEN .. "Ready to craft|r"),
+          tip = function(t) t:AddLine("Open its profession: Craft all now is there.", 1, 1, 1) end }
+      end
+    end
+    p.L.set(rows, not fresh)
+  end
 end })
 
 -- ================================================================ Gathering
@@ -822,7 +830,7 @@ local function refreshItem(p, id, fresh, deal)
   p.facts:SetPoint("TOPLEFT", 0, -p.top - 56 - (drawn and 152 or 0))
   local rows = {}
   local cut = MarginGold.cutFor(house() or "")
-  if deal and deal[10] then rows[#rows + 1] = { name = "This listing", value = (deal[9] > 1 and (commas(deal[9]) .. grey(" for ")) or "") .. coins(deal[10]) } end
+  if deal and deal[10] then rows[#rows + 1] = { name = "All the cheap ones", value = (deal[9] > 1 and (commas(deal[9]) .. grey(" for ")) or "") .. coins(deal[10]) } end
   if deal then rows[#rows + 1] = { name = "Profit" .. ((deal[9] or 1) > 1 and (" on all " .. commas(deal[9])) or "") .. " at the normal price, after the " .. math.floor(cut * 100 + 0.5) .. "% cut", value = GREEN .. "+" .. coins(deal[2]) .. "|r" } end
   if h and h.cheapAt and h.cheap then rows[#rows + 1] = { name = "Cheapest market today", value = houseAt(h.cheapAt) .. grey(" \194\183 ") .. coins(h.cheap) } end
   if h then rows[#rows + 1] = { name = "Listed here / everywhere", value = commas(h.here) .. " / " .. commas(h.all) }
@@ -908,21 +916,103 @@ HB.add("dungeons", { key = "runs", label = "Your runs", feature = "dungeons", bu
   p.L = HB.rows(p.box, { valueW = 76, midW = 70, more = p.box.note, empty = "Walk into any dungeon: Margin times the run and counts every coin and drop." })
   p.win = bottomButton(p, "Small window", function() MarginGold.showRuns() end)
 end, refresh = function(p, _, fresh) p.L.set(runRows(nil, true), not fresh) end })
-HB.add("dungeons", { key = "boards", label = "Leaderboards", feature = "dungeons", build = function(p)
-  p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "This week's fastest clears")
-  p.L = HB.rows(p.box, { valueW = 70, midW = 200, more = p.box.note,
-    empty = "No full clears on this week's board yet. Yours counts when it's synced; \"Show me on the leaderboards\" in Settings puts your name on it." })
-end, refresh = function(p, _, fresh)
-  local rows = {}
-  for name, b in pairs(MarginPrices and type(MarginPrices.boards) == "table" and MarginPrices.boards or {}) do
-    local top = b.fast and b.fast[1]
-    if top then
-      rows[#rows + 1] = { key = name, name = WHITE .. name .. "|r", mid = (top[1] or "") ~= "" and top[1] or grey("A Margin player"),
-        value = MarginGold.clock(top[2]), go = function() HB.open("dungeon", name) end }
+-- This week's three records for every dungeon, with who holds each, and your own fastest clear.
+local BOARD_ROW = 40
+local BOARD_COLS = { { "fast", "Fastest clear", 122 }, { "gph", "Gold per hour", 122 }, { "gold", "Gold in one run", 122 }, { "mine", "Your fastest", 82 } }
+local function drawBoards(p)
+  local n = #p.data
+  p.first = math.max(1, math.min(p.first, n - #p.rows + 1))
+  for i, r in ipairs(p.rows) do
+    local x = p.data[p.first + i - 1]
+    r.x = x
+    r:SetShown(x ~= nil)
+    if x then
+      set(r.name, x.name)
+      for _, c in ipairs(BOARD_COLS) do
+        local cell, v = r[c[1]], x[c[1]]
+        set(cell.top, v and v[1] or grey("-"))
+        if cell.who then set(cell.who, v and v[2] or "") end
+      end
     end
   end
-  table.sort(rows, function(a, b) return a.key < b.key end)
-  p.L.set(rows, not fresh)
+  set(p.empty, n == 0 and "No full clears on this week's boards yet. Yours counts when it's synced; \"Show me on the leaderboards\" in Settings puts your name on it." or "")
+  set(p.box.note, n > #p.rows and (p.first .. "-" .. math.min(n, p.first + #p.rows - 1) .. " of " .. n .. " \194\183 scroll") or n > 0 and "click one for its board" or "")
+  for _, t in ipairs(p.heads) do t:SetShown(n > 0) end
+end
+HB.add("dungeons", { key = "boards", label = "Leaderboards", feature = "dungeons", build = function(p)
+  p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "This week's records")
+  p.data, p.first, p.rows, p.heads = {}, 1, {}, {}
+  -- the columns, from the right
+  local at, x = {}, 13
+  for i = #BOARD_COLS, 1, -1 do at[i] = x x = x + BOARD_COLS[i][3] end
+  for i, c in ipairs(BOARD_COLS) do
+    local t = text(p.box, 11, "label", "RIGHT")
+    t:SetPoint("TOPRIGHT", -at[i], -33)
+    t:SetText(c[2])
+    p.heads[i] = t
+  end
+  for i = 1, math.floor((p.box.h - 54) / BOARD_ROW) do
+    local r = CreateFrame("Button", nil, p.box)
+    r:SetHeight(BOARD_ROW)
+    r:SetPoint("TOPLEFT", 4, -50 - (i - 1) * BOARD_ROW)
+    r:SetPoint("TOPRIGHT", -4, -50 - (i - 1) * BOARD_ROW)
+    r.hot = r:CreateTexture(nil, "BORDER")
+    r.hot:SetAllPoints()
+    MarginUI.onTheme(function() r.hot:SetColorTexture(MarginUI.rgb("btn", 0.7)) end)
+    r.hot:Hide()
+    if i > 1 then
+      local line = r:CreateTexture(nil, "BORDER")
+      line:SetHeight(1)
+      line:SetPoint("TOPLEFT", 9, 0)
+      line:SetPoint("TOPRIGHT", -9, 0)
+      MarginUI.onTheme(function() line:SetColorTexture(MarginUI.rgb("line", 0.8)) end)
+    end
+    r.name = text(r, 12)
+    r.name:SetPoint("LEFT", 9, 0)
+    r.name:SetPoint("RIGHT", -(x - 4) - 4, 0)
+    for k, c in ipairs(BOARD_COLS) do
+      local cell = { top = text(r, 12, c[1] == "mine" and "goldHi" or nil, "RIGHT") }
+      if c[1] == "mine" then cell.top:SetPoint("RIGHT", -at[k] + 4, 0) else
+        cell.top:SetPoint("TOPRIGHT", -at[k] + 4, -6)
+        cell.who = text(r, 11, "grey", "RIGHT")
+        cell.who:SetPoint("TOPRIGHT", -at[k] + 4, -22)
+        cell.who:SetWidth(c[3] - 10)   -- a long name is cut short, never under the next column
+      end
+      r[c[1]] = cell
+    end
+    r:SetScript("OnEnter", function(self) self.hot:Show() end)
+    r:SetScript("OnLeave", function(self) self.hot:Hide() end)
+    r:SetScript("OnHide", function(self) self.hot:Hide() end)
+    r:SetScript("OnClick", function(self) if self.x then MarginUI.click() HB.open("dungeon", self.x.key) end end)
+    p.rows[i] = r
+  end
+  p.empty = text(p.box, 12, "grey")
+  p.empty:SetPoint("TOPLEFT", 13, -37)
+  p.empty:SetPoint("RIGHT", -13, 0)
+  p.empty:SetWordWrap(true)
+  p.box:EnableMouseWheel(true)
+  p.box:SetScript("OnMouseWheel", function(_, d)
+    if #p.data > #p.rows then p.first = p.first - d * 3 drawBoards(p) end
+  end)
+end, refresh = function(p, _, fresh)
+  local data = {}
+  local function record(list, show)
+    local e = list and list[1]
+    if e then return { show(e[2]), (e[1] or "") ~= "" and e[1] or "A Margin player" } end
+  end
+  local function money(c) return coins(c >= 100000 and math.floor(c / 10000 + 0.5) * 10000 or c) end   -- (silver says nothing past 10g)
+  for name, b in pairs(MarginPrices and type(MarginPrices.boards) == "table" and MarginPrices.boards or {}) do
+    local x = { key = name, name = WHITE .. name .. "|r", fast = record(b.fast, MarginGold.clock), gph = record(b.gph, money), gold = record(b.gold, money) }
+    if x.fast or x.gph or x.gold then
+      local mine = IT.myBest(name)
+      x.mine = mine and { MarginGold.clock(mine) } or nil
+      data[#data + 1] = x
+    end
+  end
+  table.sort(data, function(a, b) return a.key < b.key end)
+  p.data = data
+  if fresh then p.first = 1 end
+  drawBoards(p)
 end })
 
 -- ================================================================ Yours: shopping list, auctions, gold

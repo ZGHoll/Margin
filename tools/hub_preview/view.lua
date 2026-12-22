@@ -199,9 +199,9 @@ local buy = {} for _, m in ipairs(c[9]) do buy[#buy + 1] = { m[1], m[3] } end
 MarginShop.addTable({ make = { { c[6], 1, c[1] } }, buy = buy })
 BAG[c[9][1][1]] = 99
 local rid = B.route[1]
-for _, x in ipairs({ { "home", "home" }, { "house", "house" }, { "crafts", "crafts" }, { "craft", "craft", c[1] }, { "cooldowns", "cooldowns" }, { "ready", "ready" }, { "routes", "routes" }, { "route", "route", rid }, { "here", "here" }, { "nodes", "nodes" },
+for _, x in ipairs({ { "home", "home" }, { "house", "house" }, { "crafts", "crafts" }, { "craft", "craft", c[1] }, { "yours", "yours" }, { "routes", "routes" }, { "route", "route", rid }, { "here", "here" }, { "nodes", "nodes" },
   { "market", "market" }, { "flips", "flips" }, { "flip", "flip", B.flips[1][1] }, { "item", "item", 13468 }, { "moves", "moves" }, { "de", "de" }, { "dungeons", "dungeons" }, { "dungeon", "dungeon", "Blackrock Spire: Lower" }, { "runs", "runs" }, { "boards", "boards" },
-  { "list", "list" }, { "auctions", "auctions" }, { "gold", "gold" }, { "ledger", "ledger" }, { "settings", "settings", "FEATURES" }, { "settings_look", "settings", "LOOK" } }) do shot(x[1], x[2], x[3]) end
+  { "list", "list" }, { "auctions", "auctions" }, { "gold", "gold" }, { "ledger", "ledger" }, { "settings", "settings", "FEATURES" }, { "settings_look", "settings", "LOOK" }, { "settings_ah", "settings", "AUCTION HOUSE" }, { "settings_prof", "settings", "PROFESSIONS" }, { "settings_gath", "settings", "ROUTES AND GATHERING" }, { "settings_gold", "settings", "GOLD PER HOUR" }, { "settings_share", "settings", "SHARE" }, { "settings_gen", "settings", "GENERAL" }, { "settings_tips", "settings", "TOOLTIPS" } }) do shot(x[1], x[2], x[3]) end
 -- the Raid page: as it opens, a row opened, another class
 UnitClass = function() return "Priest", "PRIEST" end
 BAG[250337], BAG[13444], BAG[20520] = 4, 4, 6
