@@ -1,6 +1,6 @@
 """1.9 addon extras: Moving today / tooltip moves with each item's own swing, the item search's 10-day lines, names,
 and the dungeon list, through to Prices.lua. Run with: python3 tests/data/test_addon_extras.py (from the repo root)."""
-import json, pathlib, sys, tempfile
+import json, pathlib, re, sys, tempfile
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "addon"))
@@ -94,10 +94,38 @@ u.ADDON_HIST_ITEMS, u.ADDON_HIST_SOLD = 1, 2
 _m, h2, ids2 = u.addon_item_extras(normal, order, ["1:1", "1:2"], units, now=NOW, classes=classes)
 u.ADDON_HIST_ITEMS, u.ADDON_HIST_SOLD = keep
 got = [r.split(":")[0] for r in h2["1:1"].split(";")]
-check("busiest by gold, then best sellers, each once", got == ["13468", "2447", "2589"], got)
+check("busiest by gold, best sellers, then the moves, each once", got == ["13468", "2447", "2589", "2770"], got)
 check("a best seller's sold a day", h2["1:1"].split(";")[1].startswith("2447:9000:"), h2["1:1"])
 check("its name goes along", 2447 in ids2)
 check("no sales known: as before", u.addon_item_extras(normal, order, ["1:1"], {}, now=NOW, classes=classes)[1]["1:1"].startswith("13468::"))
+
+# every item in moves, flips and crafts has a line too, on top of those (12/21/2026, for 2.0)
+put(6000, "1:1", ser([700, 800]))            # a flip with two days of history
+put(6001, "1:1", ser([900] * 10))            # a craft
+put(6002, "1:1", ser([900] * 10))            # a flip of "... of the Eagle": the history is of the plain item
+put(6003, "1:2", ser([900] * 10))            # a craft only ever listed at the other market
+put(6004, "1:1", [D - 25, [900] * 5, [5] * 5])   # last listed three weeks ago
+for n, data in shards.items():
+    u._save_atomic(u.PRICE_HISTORY_DIR / f"{n}.json", data)
+def flip(i): return ["F", 1, 30, 1, i, 1, 2, 9, 1, 1]
+def craft(i): return ["C", 1, "Tailoring", 1, 1, i, 1, 2, [], 5]
+today_best = {"1:1": {"flips": [flip(i) for i in (6000, 6002, 13468, 0, 6004)], "crafts": [craft(i) for i in (6001, 6003, 6001, 0, 88888)]},
+              "1:2": {"dungeon": ["D", 1, 5, ""]}, "1:3": {}}
+picked = u.addon_pick_ids(today_best, {"1:1:6002", "1:2:6000"})
+check("picked: flips and crafts once each, no id 0, no random-suffix flip", picked == {"1:1": [6000, 13468, 6004, 6001, 6003, 88888], "1:2": [], "1:3": []}, picked)
+check("picked: nothing without best.json", u.addon_pick_ids({}) == {} and u.addon_pick_ids(None) == {})
+u.ADDON_HIST_ITEMS, u.ADDON_HIST_SOLD = 1, 1
+m3, h3, ids3 = u.addon_item_extras(normal, order, ["1:1", "1:2"], units, now=NOW, classes=classes, picked=picked)
+m4, h4, _i = u.addon_item_extras(normal, order, ["1:1", "1:2"], units, now=NOW, classes=classes)
+u.ADDON_HIST_ITEMS, u.ADDON_HIST_SOLD = keep
+got = [r.split(":")[0] for r in h3["1:1"].split(";")]
+check("busiest, best seller, moves, flips, crafts; none twice, none without data", got == ["13468", "2447", "2770", "6000", "6001"], got)
+check("moves don't change with it; every move has a line", m3 == m4 and {c.split(":")[0] for c in m3["1:1"].split(",")} <= set(got), m3)
+check("no picks: the moves still get theirs", [r.split(":")[0] for r in h4["1:1"].split(";")] == got[:3], h4)
+check("two days of history: the days before are 0", "6000::5:5:1:800:0/0/0/0/0/0/0/0/700/800" in h3["1:1"].split(";"), h3["1:1"])
+check("every row reads as the addon reads it", all(re.fullmatch(r"\d+:\d*:\d+:\d+:\d*:\d*:[\d/]+", r) for t in h3.values() for r in t.split(";")), h3)
+check("their names go along", {6000, 6001} <= ids3 and not {6002, 6003, 6004, 88888} & ids3, ids3)
+check("a market with no picks keeps its rows", h3["1:2"] == h4["1:2"], h3.get("1:2"))
 
 # ---- names and the Lua file
 u.save_json(u.SITE_DIR / "history" / "names.json", {"items": {"990001": ["Test Lotus", 2], "990002": ["Odd | Ore", 1]}})
@@ -127,10 +155,16 @@ except FileNotFoundError:
     pass
 
 # ---- 2.0's lists: the best crafts with their materials, and the best flips
-two = prices_lua.to_lua({"prices": {"1:1": {}}, "best": {"1:1": {"craft": ["Bag", 5, "Tailoring", 260, 1, 9],
-    "crafts": [["Say \"Hi\" Bag", 5, "Tailoring", 260, 1, 9, 10, 15, [[2, "Cloth", 3, 10]]]], "flips": [["Odd Potion", 7, 40, 1, 50, 100, 200, 9]]}}})
-check("crafts in Lua, materials and quotes", 'crafts = {{"Say \\"Hi\\" Bag",5,"Tailoring",260,1,9,10,15,{{2,"Cloth",3,10}}}}' in two, two)
-check("flips in Lua", 'flips = {{"Odd Potion",7,40,1,50,100,200,9}}' in two, two)
+two = {"prices": {"1:1": {}}, "best": {"1:1": {"craft": ["Bag", 5, "Tailoring", 260, 1, 9],
+    "crafts": [["Say \"Hi\" Bag", 5, "Tailoring", 260, 1, 9, 10, 15, [[2, "Cloth", 3, 10]], 1234]],
+    "flip": ["Odd Potion", 7, 40, 1, 50, 100, 200, 9, 3, 300], "flips": [["Odd Potion", 7, 40, 1, 50, 100, 200, 9, 3, 300]]}}}
+two, two_old = prices_lua.to_lua(two), prices_lua.to_lua(two, extras=False)
+check("crafts in Lua, materials and quotes", 'crafts = {{"Say \\"Hi\\" Bag",5,"Tailoring",260,1,9,10,15,{{2,"Cloth",3,10}},1234}}' in two, two)
+check("flips in Lua", 'flips = {{"Odd Potion",7,40,1,50,100,200,9,3,300}}' in two, two)
+check("the headline flip in full", 'flip = { "Odd Potion", 7, 40, 1, 50, 100, 200, 9, 3, 300 }' in two, two)
+check("1.8's rows stay as they were", 'flip = { "Odd Potion", 7, 40, 1, 50 }' in two_old and 'flips = {{"Odd Potion",7,40,1,50,100,200,9}}' in two_old
+      and '{{2,"Cloth",3,10}}}}' in two_old, two_old)
+check("a market with no picks at all", '["1:9"] = {  },' in prices_lua.to_lua({"prices": {"1:9": {}}, "best": {"1:9": {}}}, extras=False))
 
 # ---- today's best keeps its dungeon list out of "best" but the file carries it
 

@@ -43,6 +43,17 @@ def wants_extras(folder=None):
     return ((folder or OUT.parent) / "MarginItems.lua").exists()
 
 
+def _best_1_8(b):
+    """Today's best without what 2.0 added to its rows (12/21/2026), for an addon that doesn't read it."""
+    b = dict(b)
+    if b.get("flip"):
+        b["flip"] = b["flip"][:5]
+    for kind, size in (("flips", 8), ("crafts", 9)):
+        if b.get(kind):
+            b[kind] = [row[:size] for row in b[kind]]
+    return b
+
+
 def to_lua(data, extras=True):
     date = str(data.get("updated") or "")[:10]
     lines = ["-- Margin Tools price file, made by Margin (margintools.app). Do not edit: each release replaces it.",
@@ -65,13 +76,16 @@ def to_lua(data, extras=True):
         lines.append(f"    {{ out = {int(s['out'])}, qty = {int(s.get('qty') or 1)}, reagents = {{{reagents}}} }},")
     lines.append("  },")
     # Today's best per house, for the home screen: craft {name, profit, profession, skill, quality, item id},
-    # flip {name, profit, % below normal, quality, item id}, dungeon {name, gold/hr, players, levels},
-    # route {id, zone, profession, gold/hr, skill}. 2.0's pages: crafts and flips, the 25 best each: a craft as above
-    # + materials cost, sells for after the cut, {{item id, name, how many, cost}, ...}; a flip as above + price each,
-    # normal price each, usually listed.
+    # flip {name, profit, % below normal, quality, item id, price each, normal price each, usually listed, how many,
+    # total buyout}, dungeon {name, gold/hr, players, levels}, route {id, zone, profession, gold/hr, skill}.
+    # 2.0's pages: crafts and flips, the 25 best each: a craft as above + materials cost, sells for after the cut,
+    # {{item id, name, how many, cost}, ...}, units sold a day in tenths (-1 = not known); a flip exactly as above.
+    # A flip's profit, how many and total buyout cover all the cheap listings of it; price each is the cheapest one's.
     cell = lambda x: ("{" + ",".join(cell(y) for y in x) + "}") if isinstance(x, (list, tuple)) else lua_string(x) if isinstance(x, str) else str(int(x))
     lines.append("  best = {")
     for key, b in sorted((data.get("best") or {}).items()):
+        if not extras:
+            b = _best_1_8(b)
         parts = []
         for kind in ("craft", "flip", "dungeon", "route"):
             v = b.get(kind)
@@ -128,7 +142,8 @@ def to_lua(data, extras=True):
         if _safe_cells(text, ",", 3):
             lines.append(f"    [{lua_string(key)}] = \"{text}\",")
     lines.append("  },")
-    # The item search's card for the busiest items: "id:sold:here:all:cheapest house:cheapest price:p1/.../p10;..."
+    # The item search's card for the busiest items and everything in moves, flips and crafts:
+    # "id:sold:here:all:cheapest house:cheapest price:p1/.../p10;..."
     lines.append("  hist = {")
     for key, text in sorted((data.get("hist") or {}).items()):
         if all(c.isdigit() or c in ":;/" for c in str(text)):
