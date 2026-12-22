@@ -255,6 +255,10 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Routes and dungeons
 
+- **Farm routes: short, dense, easy to repeat** (12/21/2026, Zach; from 2.0): Short is the default (herbs up to 15 minutes, ore up to
+  20 because veins come back slower), Full the choice. Focus picks herbs or veins (none ticked = all), also mid-run. A route never
+  runs far over mountains or water: the stops that would force it are left out ("completely ignored ... because it's unreasonable").
+  Areas to avoid are a click or a drawn shape, kept per zone.
 - **Board calls** (12/20/2026, Zach): gold per hour stops at the last boss (the clock is the clear time; the value is
   what was looted by 5 minutes after it, so the final boss's own loot counts). A dungeon's "best" in the Runs tab is
   its fastest clear. Two uploads from the party that agree are enough proof for the competition, even if one person

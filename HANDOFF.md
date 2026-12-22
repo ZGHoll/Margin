@@ -42,36 +42,22 @@ something is done, take it out (git keeps it). The long version, with every fini
   itself (players' spots, refresh the count); the loop (you play, upload, Margin learns, everyone gets it); 2.0 opens and clicks through
   Flip, Craft, Dungeon, Route; a zone that still needs a route. Sketches in Drive "Margin videos/Scripts".
 
-## Better routes (Zach, 12/19): the next big job (picked 12/21), plan waiting on his OK
-- Goal: a 10 to 20 minute loop per zone and profession, the long loop kept as a choice. Score: gold per hour against today's
-  routes, worked out the same way for both, and checked against players' own gathering where there's enough of it (the
-  estimate alone can be fooled: its respawn time and "found" share are guesses). Must not change: blocked legs and walls
-  are still gone round, route ids and the addon's Routes.lua format still work, players' own zones stay.
-- 73 of 74 routes come from the VMaNGOS spawn database; only Mount Hyjal herbs is from players' own spots.
-- Loops are long: 58 of 73 take over 20 minutes while nodes are assumed back after 10. Idea: a tight 10 to 20 minute loop through the
-  best part of each zone, the full loop as a choice.
+## Better routes (Zach, 12/19; "Build it" 12/21): built for 2.0, waiting on his test
+- Live (site, every route): shared spots count each vein's own chance (Truesilver was 47% of Winterspring's ore, now 5%); routes go
+  round mountains and water (`routes/ridges.json` from `tools/ridge_maps.py`: zone maps, spawn spots, five waters outlined by hand);
+  stretches that force over 200 yards of either are left out (Zach's friend skips those too).
+- In addon-2.0: `MarginLoop.lua` (Short/Full, Focus, skill, avoid a spot or a drawn shape, reverse, also mid-run) and the route page.
+  Data: `routes/stops.json` -> Routes.lua `st/ks/sh/fm/fn/sm/sn`, MarginRouteItems, MarginRouteRidges; older addons ignore them.
+- **Needs his OK:** the cleaner running view (mockup in Drive, margin-2.0-routes-cleaner.png: world map, minimap, arrow, gold window
+  with lap time and an Options menu); and copying the new Routes.lua into his game once (the rule says never), without which the new
+  page shows only the map.
+- Then: lap time, average and nodes per lap; skip what you just gathered; own finds added where they add the least running; the farm
+  HUD (mockup first); share codes.
+- Numbers are estimates. Short against Full: herbs +20% nodes an hour, ore +3% (median). Respawn is the guess behind them: 10 minutes
+  for herbs, 20 for ore (VMaNGOS, a private server's database: herbs 5, ore 10-45, Black Lotus 60). Nodes per lap will show it.
+- SimpleRoutes and Routes are All Rights Reserved: ideas from their public pages only, never code or data.
 - Black Lotus's share is an estimate (one up at a time per zone): label it as one.
 - No route yet: Riverglades, Shen'dralas, Deadwind Pass; ore in Mount Hyjal, Blasted Lands, Swamp of Sorrows.
-- He said (12/21): all of it (too long, bad terrain, few nodes, the arrow). He wants the features of SimpleRoutes for GatherMate2
-  (CurseForge, All Rights Reserved: ideas from its public page only, never its code or data): loops cut to a chosen time from the
-  densest stops, avoid areas, reverse, skip what you just gathered, own finds added, lap stats, share codes, a farm HUD.
-- First test (estimate only): 58 of 73 routes run over 20 minutes. Dropping the stops that cost the most running gives a 10-20
-  minute loop for 72 of 73: median +19% nodes an hour if nodes are back in 10 minutes, +13% at 20, but -13% at 30. So the real
-  respawn time decides it, and no player data checks it yet (Zach's own file has 17 spots).
-- Added by him 12/21: focus (pick the herbs or ores you want, also mid-run; stops without them drop out), and routes should be
-  fast, dense and easy to repeat: Short is the default, Full the choice. Mockup in Drive (margin-2.0-routes-focus.png), waiting on OK.
-  Focus needs every kind at a stop in Routes.lua (ni holds one per point today). Azshara: Short 15 min has 1.25 herbs up per
-  minute of lap (Full 1.05); focusing on two herbs finds only about as many of those two an hour, on 33 stops instead of 50.
-- Ore gets all of it too (Zach, 12/21; mockup margin-2.0-routes-focus-ore.png). Six ore zones tested: a Short loop has more veins
-  up per minute of lap than Full in five (not Eastern Plaguelands: offer Full first there).
-- Fix with it: build_route splits a spot that can hold several veins evenly (Mithril / Gold / Truesilver a third each), so Truesilver
-  reads 47% of Winterspring's ore. Likely wrong, and it feeds the ore mix and gold per hour on the site. Look for real spawn
-  chances in the VMaNGOS tables (tools/vmangos_spawns.py ignores any per-spawn chance); check before changing.
-- Routes (Nevcairiel/Xinhuan) is All Rights Reserved too: ideas from its public page only. Two worth having, tested our own way:
-  merging spots within 100 yards (we use 70) gives fewer stops and about 6-17% more nodes an hour on five Short loops (on paper:
-  the detours inside a stop aren't counted, so check it in game), and moving short runs of stops after 2-opt cuts the path by
-  about 4% (25 routes, 0-13%). Also: put a newly found spot where it adds the least running.
-- (Answered above) First: ask Zach what bothers them when they farm (path, gold per hour, arrow) before picking what comes first.
 
 ## Ideas agreed, not built
 - Other languages (text into a table, English first); load-on-demand parts.
