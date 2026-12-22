@@ -5,6 +5,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Product
 
+- **2.0 is one window** (12/21/2026, Zach's mockups; being tested, not released): a sidebar with the site's sections in the
+  site's order, then "Yours" (Shopping list, Auctions, Gold), with Settings as a page inside it. It always opens on Home.
+  Raid isn't in it yet: a consumes page comes after Zach's first test.
 - **The bank bar** (12/21/2026, Zach picked the slim bar of five mockups: "I don't want to be intrusive"): a slim bar
   under the bank with at most two lines, "Your list needs N items from here" [Take out] and "N items worth selling"
   (a gold or more a stack, not on the list or Never) [Show]; each line only when it has something, no bar otherwise.

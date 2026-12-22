@@ -850,7 +850,6 @@ tr.more-hidden { display: none; }
 .auto-sync { padding: 3px 12px; border-radius: 999px; border: 1px solid var(--gold); background: transparent; color: var(--gold-hi); font: 600 0.82rem var(--sans); cursor: pointer; white-space: nowrap; }
 .auto-sync:hover { background: rgba(var(--gold-rgb), 0.12); }
 .auto-sync[hidden] { display: none; }
-@media (max-width: 900px) { .me-profs { display: none; } }   /* small screens: ✓ Synced and your class letter */
 .me-profs { display: inline-flex; align-items: center; gap: 10px; border: 1px solid var(--line2); border-radius: 999px; padding: 4px 12px 4px 6px; background: var(--panel); }
 .me-p { display: inline-flex; align-items: center; gap: 6px; font-size: 0.86rem; }
 .me-ic { width: 24px; height: 24px; border-radius: 6px; background: var(--panel2); color: var(--gold); display: inline-flex; align-items: center; justify-content: center; }
@@ -858,6 +857,7 @@ tr.more-hidden { display: none; }
 .me-av { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--gold); color: var(--gold-hi); background: var(--panel2);
   display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
 .me:hover .me-profs, .me:focus-visible .me-profs { border-color: var(--gold); }
+@media (max-width: 1040px) { .me-profs { display: none; } }   /* small windows: ✓ Synced and your class letter (after the rule above, or it loses to it) */
 .me:focus-visible { outline: none; }
 .me-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; min-width: 230px; background: var(--panel); border: 1px solid var(--line2);
   border-radius: 12px; padding: 12px 14px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); }
@@ -1020,7 +1020,9 @@ body[data-page="plan"] .hero .hero-q { display: none; }
 .mkt-mv .chg .ar.dn { border-top: 8px solid currentColor; }
 .mkt-mv .chg .n { min-width: 4.2em; text-align: right; font-variant-numeric: tabular-nums; }
 /* the search box fills the room between the house chip and your professions */
-.topbar .site-search { max-width: none; flex: 1 1 auto; }
+.topbar .site-search { max-width: none; flex: 1 1 0; min-width: 0; }   /* a narrow window takes its room from the search box, */
+.topbar .housechip { flex-shrink: 0; max-width: 100%; }                  /* never from the market box: its arrow ended up on the edge (12/21/2026) */
+@media (max-width: 360px) { .housechip .hc-age { display: none; } }   /* the smallest phones: the whole name, not a cut-off age */
 .topbar .sync { margin-left: 0; }
 
 /* Buttons, tabs and tags in the heading font: Cinzel, whose small letters are small capitals, the same as Margin
