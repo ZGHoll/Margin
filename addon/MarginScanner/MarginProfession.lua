@@ -195,7 +195,9 @@ local function bestStep(which, job)
     return
   end
   bestJob[which] = nil
-  if MarginRequests and MP.isMine() then pcall(MarginRequests.learn, MP.profName(which), job.byMade, select(2, MP.profName(which))) end   -- (what others can ask you for)
+  local prof, level = MP.profName(which)
+  if prof ~= job.prof then MP.findBest(which) return end   -- another profession was opened meanwhile: read that one
+  if MarginRequests and MP.isMine() then pcall(MarginRequests.learn, prof, job.byMade, level) end   -- (what others can ask you for)
   bestCache[which] = { key = job.key, best = job.best, byMade = job.byMade }
   if MP.redraw then MP.redraw(which) end
 end
@@ -219,7 +221,7 @@ function MP.profName(which)
   return which
 end
 function MP.findBest(which)
-  local job = { ids = bestIds(which), i = 1, key = bestKey(), byMade = {} }
+  local job = { ids = bestIds(which), i = 1, key = bestKey(), byMade = {}, prof = (MP.profName(which)) }
   bestJob[which] = job
   if MarginUI then MarginUI.timed("profession best craft", bestStep, which, job) else bestStep(which, job) end
 end

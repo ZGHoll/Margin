@@ -128,7 +128,7 @@ check("cancelled: everyone's told", SENT[1][2] == "1;X;" .. o.id and RQ.mine() =
 -- who's on, and what they can make
 SENT = {}
 RQ.learn("Alchemy", { [4] = { qty = 2, reagents = { { id = 11, qty = 3 }, { id = 12, qty = 1 } } } }, 285)
-hear("1;Q;1,4,6", nil, "Ann Bell") hear("1;Q;1,4,6", nil, "Ann Bell")
+pass(70) hear("1;Q;1,4,6", nil, "Ann Bell") hear("1;Q;1,4,6", nil, "Ann Bell")
 check("asked who can: your characters' professions, once", #SENT == 1 and SENT[1][2] == "1;K;Alchemy:285:1+4", SENT[1] and SENT[1][2])
 hear("1;K;Alchemy:300:1+4,Cooking:225:", nil, "Tolan Reed") hear("1;K;Alchemy:120:", nil, "Low Bie") hear("1;K;Alchemy:260:4", nil, "Brann Oakes") hear("1;K;junk", nil, "X Y")
 local w, by = RQ.crafters({ { 1, 1 }, { 4, 1 } })
@@ -137,12 +137,58 @@ check("and who for each item", table.concat(by[4], ",") == "Brann Oakes,Tolan Re
 pass(70) SENT = {}
 f = RQ.openAsk(p.spec)
 check("opening the window asks who's on", SENT[1] and SENT[1][2] == "1;Q;1,4", SENT[1] and SENT[1][2])
+check("whoever doesn't answer any more is gone", #RQ.crafters({ { 4, 1 } }) == 0)
+hear("1;K;Alchemy:300:1+4,Cooking:225:", nil, "Tolan Reed") hear("1;K;Alchemy:260:4", nil, "Brann Oakes")
 check("the window lists them", f.folk[1].name:GetText():find("Tolan Reed", 1, true) and f.folk[1].name:GetText():find("Alchemy 300", 1, true) and f.folk[1].value:GetText():find("all of it", 1, true) ~= nil and f.rows[2].value:GetText():find("Brann Oakes +1", 1, true) ~= nil, f.rows[2].value:GetText())
 f:Hide() f = RQ.openAsk(p.spec)
 check("opened again: not asked again right away", #SENT == 1)
 f:Hide()
 d.craftAsk = false SENT = {} hear("1;Q;1,4", nil, "Late Q") d.craftAsk = nil
 check("switched off: nobody hears what you can make", #SENT == 0)
+-- the review's cases (12/22/2026)
+if A():IsShown() then A():Hide() end
+d.req.inb = {} pass(200) SOUNDS = 0
+hear("1;A;51;h;4x5", nil, "Re Ask") hear("1;A;52;h;4x6", nil, "Re Ask") hear("1;X;51", nil, "Re Ask")
+A().scripts.OnUpdate(A(), 1)
+check("asked again while the first is on screen: the new one takes its place", A():IsShown() and A().key == "Re Ask#52" and count(d.req.inb) == 1, A().key)
+hear("1;X;52", nil, "Re Ask") A().scripts.OnUpdate(A(), 1)
+check("taken back while on screen: the alert goes", not A():IsShown())
+hear("1;A;53;h;4x5", nil, "Yes Man") RQ.answer("Yes Man#53") SENT = {} hear("1;A;53;h;4x5", nil, "Yes Man")
+check("they ask again after you said yes: said again", SENT[1] and SENT[1][2] == "1;Y;53;4")
+GetGuildInfo = function() return "Other Guild" end d.req.inb["Yes Man#53"].guild, d.req.inb["Yes Man#53"].yes = "First Guild", nil
+SENT = {} RQ.answer("Yes Man#53")
+check("a character in another guild doesn't answer there", #SENT == 0 and not d.req.inb["Yes Man#53"].yes)
+GetGuildInfo = nil A():Hide() d.req.inb = {}
+-- refused takeback
+d.req.askedAt = nil RQ.ask({ { 4, 1 } }, "GUILD", "h")
+local real, id = C_ChatInfo.SendAddonMessage, RQ.mine().id
+C_ChatInfo.SendAddonMessage = function() return 3 end RQ.cancel() C_ChatInfo.SendAddonMessage = real
+SENT = {} fireAll("PLAYER_REGEN_ENABLED")
+check("a refused takeback is said when it can be, once", RQ.mine() == nil and #SENT == 1 and SENT[1][2] == "1;X;" .. id and d.req.back == nil, #SENT)
+-- the same question from many: one answer; never more than six a minute
+pass(120) SENT = {}
+for i = 1, 30 do hear("1;Q;4", nil, "Asker " .. i) end
+check("the same question from 30 people: one answer", #SENT == 1, #SENT)
+for i = 1, 30 do hear("1;Q;4," .. i, nil, "Asker " .. i) end
+check("at most six answers a minute", #SENT == 6, #SENT)
+-- who's on: only while they are, and only where you ask
+for k in pairs(RQ.folk) do RQ.folk[k] = nil end
+hear("1;K;Schmiedek\195\188nste:200:4", "PARTY", "Party Pal") hear("1;K;Alchemy:300:4", nil, "Guild Pal")
+local all, g = RQ.crafters({ { 4, 1 } }), RQ.crafters({ { 4, 1 } }, "GUILD")
+check("asking the guild lists the guild", #all == 2 and #g == 1 and g[1].name == "Guild Pal")
+check("any language's profession names", RQ.crafters({ { 4, 1 } }, "PARTY")[1].prof == "Schmiedek\195\188nste")
+pass(601)
+check("gone after ten minutes without a word", #RQ.crafters({ { 4, 1 } }) == 0)
+-- a dropped profession
+RQ.learn("Tailoring", { [77] = { qty = 1, reagents = {} } }, 100)
+GetProfessions = function() return nil, nil end RQ.tidy()
+check("the game's list not loaded: nothing goes", RQ.recipe(77) ~= nil)
+GetProfessions = function() return 1, nil, nil, nil end GetProfessionInfo = function() return "Alchemy", 0, 299 end RQ.tidy()
+check("a dropped profession goes, the other has today's level", RQ.recipe(77) == nil and RQ.recipe(4) ~= nil and d.profLevel[MarginBags.who()].Alchemy == 299)
+-- the page stays while you empty it
+hear("1;A;60;h;4x5", nil, "Last One") A():Hide() HB.open("requests") RQ.drop("Last One#60")
+check("removing the last one stays on the page", HB.current() == "requests" and HB.lastError == nil, HB.lastError)
+pass(700)
 SENT = {} RQ.hello() RQ.hello()
 check("hello once, not at every reload", #SENT == 1 and SENT[1][2] == "1;H")
 C_ChatInfo.SendAddonMessage = function() return 3 end

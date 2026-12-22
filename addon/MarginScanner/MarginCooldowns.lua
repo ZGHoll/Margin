@@ -251,11 +251,14 @@ local function buildToast(name, w, title)
   return f
 end
 CD.buildToast = buildToast
--- Shows one, h high; under the cooldown one when that's up.
+-- Shows one, h high; under any other that's up.
+local alerts = {}
 function CD.showToast(f, h)
+  alerts[f] = true
   f:SetHeight(h)
   f.base = (MarginGold and MarginGold.scale and MarginGold.scale()) or 1
-  f.y = -140 - (toast and toast ~= f and toast:IsShown() and toast:GetHeight() + 8 or 0)
+  f.y = -140
+  for o in pairs(alerts) do if o ~= f and o:IsShown() then f.y = math.min(f.y, o.y - o:GetHeight() - 8) end end
   f.age = 0
   f.st.leaving = nil
   f:SetAlpha(0)
