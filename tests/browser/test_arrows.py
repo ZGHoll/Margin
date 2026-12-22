@@ -49,5 +49,25 @@ with sync_playwright() as p:
         line = g.evaluate("()=>getComputedStyle(document.activeElement).textDecorationLine")
         ok(at + "the keyboard's place is underlined", line == "underline", line)
         c.close()
+    # the header once you're synced, from a wide window to a phone: the market box keeps its name and its arrow inside
+    c = b.new_context(viewport={"width": 1280, "height": 700}, reduced_motion="reduce")
+    serve_site(c)
+    g = c.new_page()
+    g.goto("https://margintools.app/")
+    g.wait_for_timeout(1500)
+    say_yes(g)
+    g.wait_for_timeout(500)
+    g.evaluate("""()=>{document.querySelector('#syncBtn').hidden=true;document.querySelector('.me').hidden=false;
+      document.querySelector('#meProfs').innerHTML=['Tailoring 300','Enchanting 300'].map(t=>'<span class="me-p"><span class="me-ic"></span>'+t+'</span>').join('')}""")
+    bad = []
+    for w in (1280, 1100, 1041, 1040, 940, 901, 900, 760, 700, 641, 600, 390, 320):
+        g.set_viewport_size({"width": w, "height": 700})
+        g.wait_for_timeout(60)
+        r = g.evaluate("""()=>{const q=s=>document.querySelector(s).getBoundingClientRect(),h=document.querySelector('#houseBar');
+          return [q('#houseChange').right-q('.hc-caret').right, h.scrollWidth-h.clientWidth, innerWidth-q('#syncBox').right]}""")
+        if r[0] < 10 or r[1] > 1 or r[2] < 8:
+            bad.append((w, r))
+    ok("synced header: the market box's name and arrow fit at every width", not bad, bad)
+    c.close()
     b.close()
 sys.exit(1 if fails else 0)
