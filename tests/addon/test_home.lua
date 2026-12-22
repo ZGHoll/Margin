@@ -195,7 +195,7 @@ check("typo: close match found", r[1] and r[1].name:lower():find("ledger") and r
 check("exact search unchanged", (MarginHome.search("ledger")[1] or {}).kind ~= "Did you mean")
 -- the file carries who you are too (1.7.22): uploading MarginScanner.lua syncs you on margintools.app
 fireAll("PLAYER_LOGOUT")
-check("saved for the site: house, professions, class", MarginScannerDB.sync == "h=1:113;p=Tailoring:175;k=MAGE", MarginScannerDB.sync)
+check("saved for the site: house, professions, class, level", MarginScannerDB.sync == "h=1:113;p=Tailoring:175;k=MAGE;lv=52", MarginScannerDB.sync)
 -- professions as Forever gives them (12/21/2026): by number, and an empty list around loading screens and at logout
 do
   local oldN, oldP, oldI, oldG = GetNumSkillLines, GetProfessions, GetProfessionInfo, UnitGUID
@@ -205,10 +205,10 @@ do
   GetProfessions = function() return 5, nil, nil, 9 end
   GetProfessionInfo = function(i) if i == 5 then return "Schneiderei", 1, rank, 300, 0, 0, 197 end return "Fishing", 1, 40, 75, 0, 0, 356 end
   fireAll("SKILL_LINES_CHANGED")
-  check("a level-up is saved, in any language", MarginScannerDB.sync == "h=1:113;p=Tailoring:176;k=MAGE", MarginScannerDB.sync)
+  check("a level-up is saved, in any language", MarginScannerDB.sync == "h=1:113;p=Tailoring:176;k=MAGE;lv=52", MarginScannerDB.sync)
   GetProfessions = function() end
   fireAll("PLAYER_LOGOUT")
-  check("an empty list at logout keeps the levels", MarginScannerDB.sync == "h=1:113;p=Tailoring:176;k=MAGE", MarginScannerDB.sync)
+  check("an empty list at logout keeps the levels", MarginScannerDB.sync == "h=1:113;p=Tailoring:176;k=MAGE;lv=52", MarginScannerDB.sync)
   -- a new session before the game lists them: the file's own line, for the same character only
   local line = MarginHome.syncLine
   MarginHome.syncLine = function() return "h=1:113;k=MAGE" end

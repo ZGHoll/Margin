@@ -1767,6 +1767,12 @@ end
 -- Who you are, for margintools.app: your auction house, professions and class, the same h=, p= and k= the upload code
 -- carries. Saved in the file as MarginScannerDB.sync, so uploading MarginScanner.lua syncs you too (1.7.22). The
 -- character you last logged out on (or reloaded) is the one the site picks up.
+-- your level, for Dungeons and Plan on margintools.app (nil when the game hasn't said yet)
+function HOME.level()
+  local lv = UnitLevel and UnitLevel("player")
+  if issecretvalue and issecretvalue(lv) then return nil end
+  return type(lv) == "number" and lv >= 1 and lv <= 60 and lv or nil
+end
 function HOME.syncLine()
   local d = gdb()
   local house = d and d.house and tostring(d.house):match("^%d+:%d+$") and d.house or nil
@@ -1777,6 +1783,8 @@ function HOME.syncLine()
   if house then parts[#parts + 1] = "h=" .. house end
   if profs ~= "" then parts[#parts + 1] = "p=" .. profs end
   if type(classToken) == "string" and classToken:match("^%u+$") then parts[#parts + 1] = "k=" .. classToken end
+  local lv = HOME.level()
+  if lv then parts[#parts + 1] = "lv=" .. lv end
   return table.concat(parts, ";")
 end
 function HOME.saveSync()
@@ -1963,6 +1971,8 @@ local function showCode(all)
   local classToken
   if UnitClass then classToken = select(2, UnitClass("player")) end
   local klass = (profs ~= "" and type(classToken) == "string" and classToken:match("^%u+$")) and (";k=" .. classToken) or ""
+  local lv = HOME.level()
+  if lv then klass = klass .. ";lv=" .. lv end
   local extra = (house and (";h=" .. house) or "") .. (profs ~= "" and (";p=" .. profs) or "") .. klass .. (nerrs > 0 and (";e=" .. errs) or "") ..
     (#legs > 0 and (";l=" .. table.concat(legs, "/")) or "") .. (#dex > 0 and (";x=" .. table.concat(dex, "/")) or "")
   -- what you used this week (counts only; with "Share with Margin" on): u=ah:12,gold:5
