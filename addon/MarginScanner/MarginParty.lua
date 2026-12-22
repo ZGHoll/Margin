@@ -129,6 +129,13 @@ function MP.clear(r)
   MP.send(true)
   if C_Timer and C_Timer.After then C_Timer.After(3, function() MP.send(true) end) end   -- (refused in the boss fight)
 end
+-- What the party's addons said, for the next run of the same visit: who has Margin and who hides their name. Without it
+-- someone with "Show me on the leaderboards" off was named in the second wing (12/22/2026). Their clocks aren't kept.
+function MP.said(r)
+  local out
+  for n, m in pairs(r and r.pm or {}) do out = out or {} out[n] = { pin = m.pin, hide = m.hide } end
+  return out
+end
 -- The run is being saved: what the party's addons said goes in, the working notes go out.
 function MP.finish(r)
   local d = gdb()

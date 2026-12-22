@@ -99,10 +99,17 @@ check("off: no names kept", r.pt == nil and r.clear ~= nil)
 d.boardOn = true
 clean() pass(100) go(true) see("60")
 pin = d.run.pin
+told("Bo Reed", pin, "h", "60")
 for i, b in ipairs(LIVE) do pass(100) d.run.loots = 1 fireAll("BOSS_KILL", i, b) end
 pass(240) fireAll("BOSS_KILL", 20, "Baroness Anastari")
 check("the next wing's own clock: from the last wing's last boss", MarginRun.secs(d.run) == 240, MarginRun.secs(d.run))
 check("the party's too, now the first wing is cleared (12/22/2026)", d.run.pin == pin + #LIVE * 100, d.run.pin - pin)
+
+for i, b in ipairs({ "Magistrate Barthilas", "Nerub'enkan", "Maleki the Pallid", "Ramstein the Gorger", "Baron Rivendare" }) do pass(100) d.run.loots = 1 fireAll("BOSS_KILL", 30 + i, b) end
+go(false)
+check("hide my name goes on to the second wing", table.concat(d.runs[#d.runs].pt or {}, "|"):find("Bo Reed;ROGUE;ah", 1, true) ~= nil, table.concat(d.runs[#d.runs].pt or {}, "|"))
+check("without the first wing's clock", d.runs[#d.runs].pin == pin + #LIVE * 100, d.runs[#d.runs].pin - pin)
+go(true)
 
 -- names in two parts, and nothing breaks without the newer functions or when the game refuses a message
 UnitName = function() return "Su", "Ln" end

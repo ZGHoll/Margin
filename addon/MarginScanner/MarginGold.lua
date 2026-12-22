@@ -1365,18 +1365,20 @@ local function runValue(r)
 end
 
 MT.runValue = runValue
+local lastSaid
 finishRun = function(reason)
   local r = db.run
   if not r then return end
   db.run = nil
   if r.inAt then r.secs = (r.secs or 0) + (time() - r.inAt) r.inAt = nil end
   r.outAt = nil
+  lastSaid = MarginParty and MarginParty.said(r) or nil   -- (for a new run in the same visit)
   -- A wing cleared: what the next one in this same copy needs to know (kept through a /reload or a trip outside)
   if r.clear and MarginRun and MarginRun.hasWings(r) then
     local past = {}
     for w in pairs(r.past or {}) do past[w] = true end
     past[MarginRun.name(r)] = true
-    db.part = { id = r.id, zu = r.zu, at = r.clearAt or time(), past = past, fought = r.fought }
+    db.part = { id = r.id, zu = r.zu, at = r.clearAt or time(), past = past, fought = r.fought, said = lastSaid }
   end
   -- nothing at all from it (no loot window, no party coin, no roll won, no boss): not a run
   if ((r.loots or 0) == 0 and (r.money or 0) == 0 and not next(r.items or {}) and not r.b) or (r.secs or 0) < 60 then return end
@@ -1410,6 +1412,7 @@ end
 -- The run goes on from a wing cleared in the same copy: that wing is done, and this one's party clock starts at "at".
 local function goOn(r, part, at)
   r.past, r.fought = part.past, part.fought
+  r.pm = r.pm or part.said
   r.pin = at + ((GetServerTime and GetServerTime() or time()) - time())
   r.pinned = true
 end
@@ -1433,7 +1436,7 @@ function MT.nextRun()
   MT.checkInstance()
   local n = db.run
   if not n then return false end
-  n.zu = zu
+  n.zu, n.pm = zu, lastSaid
   if clean then
     goOn(n, (r.clear or not past) and db.part or { past = past, fought = fought }, time())
     local left = MarginRun.wingsLeft(n)
@@ -1518,7 +1521,7 @@ function MT.noteBoss(name)
       -- the new wing's clock runs from the last wing's last boss, not from its own first kill (12/20/2026)
       if from and r.inAt then r.inAt = math.min(r.inAt, math.max(from, r.inAt - 7200)) r.start = r.inAt end
       -- the party's clock: from the last wing's last boss once that wing was cleared, else from the first zone-in
-      r.zu, r.pin, r.past, r.fought = zu, pin or r.pin, past, fought
+      r.zu, r.pin, r.past, r.fought, r.pm = zu, pin or r.pin, past, fought, lastSaid
       if cleared and db.part and from then goOn(r, db.part, from) end
       r.money = (r.money or 0) + moneyOn
       for id, q in pairs(itemsOn) do r.items[id] = (r.items[id] or 0) + q end
