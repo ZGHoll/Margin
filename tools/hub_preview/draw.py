@@ -42,6 +42,7 @@ def draw(name,ops):
                     else: t=Image.new('RGBA',(w,h),(96,84,70,255))
                 elif o.get('sl'): t=nine(m,w,h,o['sl'])
                 else: t=m.resize((w,h),Image.LANCZOS)
+                if (o.get('uv') or [0,1])[:2]==[1,0]: t=t.transpose(Image.FLIP_LEFT_RIGHT)
             if o.get('g'):
                 d,c0,c1=o['g']; c0=c0+[1]*(4-len(c0)); c1=c1+[1]*(4-len(c1)); g=Image.new('RGBA',(w,1) if d=='HORIZONTAL' else (1,h)); n=max(g.size)
                 for i in range(n):

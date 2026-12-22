@@ -286,6 +286,7 @@ end
 local frame
 local current, currentArg          -- the page on screen
 local lastIn = {}                  -- section -> the tab you were last on
+local past = {}                    -- the pages before this one, for Back: { key, arg, tab }, newest last
 
 local function arrowShape(b, w)    -- the picked section: a body and an 11 px point, like the buttons
   local fill = b:CreateTexture(nil, "BACKGROUND")
@@ -447,7 +448,7 @@ local function build()
     f:SetBackdropBorderColor(MarginUI.rgb("line", 1))
   end
   MarginUI.round(f, 6)
-  -- header: the logo and name, your market, the x
+  -- header: the logo and name, Back; at the right your market, how old the prices are, the x
   f.logo = f:CreateTexture(nil, "ARTWORK")
   f.logo:SetTexture(MarginUI.MEDIA .. "Logo")
   f.logo:SetSize(26, 26)
@@ -457,16 +458,26 @@ local function build()
   f.title:SetTextColor(MarginUI.rgb("goldHi"))
   f.title:SetPoint("LEFT", f.logo, "RIGHT", 9, -1)
   f.title:SetText("Margin Tools")
+  f.back = CreateFrame("Button", nil, f)
+  f.back:SetHeight(26)
+  f.back.text = text(f.back, 11)
+  f.back.text:SetText("Back")
+  MarginUI.backButton(f.back, f.back.text)
+  MarginUI.fit(f.back, f.back.text, 34, 60)
+  f.back:SetPoint("LEFT", f.title, "RIGHT", 18, 1)
+  f.back:SetScript("OnClick", function() MarginUI.click() HB.back() end)
+  MarginUI.press(f.back, f.back.text)
+  f.back:Hide()
+  f.age = text(f, 12, "grey", "RIGHT")
+  f.age:SetPoint("RIGHT", f, "TOPRIGHT", -40, -23)
+  f.change = HB.link(f, "Change", function() HB.pickHouse() end)
+  f.change:SetPoint("RIGHT", f.age, "LEFT", -18, 0)
+  f.market = text(f, 12, nil, "RIGHT")
+  f.market:SetPoint("RIGHT", f.change, "LEFT", -10, 0)
   f.dot = f:CreateTexture(nil, "ARTWORK")
   f.dot:SetTexture(MarginUI.MEDIA .. "Dot")
   f.dot:SetSize(7, 7)
-  f.dot:SetPoint("LEFT", f.title, "RIGHT", 18, 1)
-  f.market = text(f, 12)
-  f.market:SetPoint("LEFT", f.dot, "RIGHT", 7, 0)
-  f.change = HB.link(f, "Change", function() HB.pickHouse() end)
-  f.change:SetPoint("LEFT", f.market, "RIGHT", 10, 0)
-  f.age = text(f, 12, "grey", "RIGHT")
-  f.age:SetPoint("RIGHT", f, "TOPRIGHT", -40, -23)
+  f.dot:SetPoint("RIGHT", f.market, "LEFT", -7, 0)
   f.close = MarginUI.close(f)
   f.close:ClearAllPoints()
   f.close:SetPoint("TOPRIGHT", -14, -15)
@@ -526,11 +537,27 @@ local function ensure() frame = frame or build() return frame end
 local function firstPage()
   for _, s in ipairs(ORDER) do local t = HB.tabsOf(s) if t[1] then return t[1].key end end
 end
-function HB.go(key, arg)
+-- Where Back would go: the newest page before this one that's still there (its part may have been turned off since).
+local function before()
+  while #past > 0 do
+    local e = past[#past]
+    if usable(pages[e.key]) and not (e.key == current and e.arg == currentArg) then return e end
+    past[#past] = nil
+  end
+end
+local currentTab                   -- the tab the page on screen came from (an item's page changes its own)
+function HB.go(key, arg, back)
   local spec = pages[key]
   if not spec or not usable(spec) then key = firstPage() spec, arg = pages[key], nil end
   ensure()
   local was = current and pages[current]
+  if not frame:IsShown() then
+    wipe(past)                     -- (a window just opened has nothing to go back to)
+  elseif was and not back and current ~= "house" and not (current == key and currentArg == arg) then
+    past[#past + 1] = { key = current, arg = currentArg, tab = currentTab }   -- (the auction house picker isn't a stop)
+    if #past > 30 then table.remove(past, 1) end
+  end
+  currentTab = spec.tab
   if was and was.frame and was ~= spec then was.frame:Hide() end
   current, currentArg = key, arg
   if not spec.hidden then lastIn[spec.section] = key end
@@ -549,8 +576,17 @@ function HB.go(key, arg)
   layoutSide()
   layoutTabs()
   HB.paintSide()
-  if frame:IsShown() then HB.refresh(true) end
+  frame.back:SetShown(before() ~= nil)
+  -- back on a list: still scrolled to where you left it
+  if frame:IsShown() then HB.refresh(not back or spec.hidden or key == "settings") end
   return spec.frame
+end
+function HB.back()
+  local e = before()
+  if not e then return end
+  past[#past] = nil
+  if pages[e.key].tab then pages[e.key].tab = e.tab end
+  HB.go(e.key, e.arg, true)
 end
 function HB.section(key)
   local t = HB.tabsOf(key)
@@ -598,6 +634,8 @@ local function header()
   local age = MarginGold.priceAgeDays and MarginGold.priceAgeDays()
   MarginUI.setText(frame.age, not age and "" or age >= 3 and ("|cffe0a060Prices " .. age .. " days old: update Margin Tools|r")
     or age < 1 and "Prices updated today" or age < 2 and "Prices from yesterday" or "Prices 2 days old")
+  frame.change:ClearAllPoints()   -- (an empty text has no place to anchor to)
+  if age then frame.change:SetPoint("RIGHT", frame.age, "LEFT", -18, 0) else frame.change:SetPoint("RIGHT", frame, "TOPRIGHT", -40, -23) end
   local db, nodes, runs = MarginScannerDB, d and #(d.nodes or {}) or 0, d and #(d.runs or {}) or 0
   MarginUI.setText(frame.foot, (db and db.scanned and ("Last scanned " .. MarginUI.dateText(db.scanned)) or "Not scanned yet")
     .. " \194\183 " .. nodes .. (nodes == 1 and " node" or " nodes") .. " \194\183 " .. runs .. (runs == 1 and " run" or " runs"))

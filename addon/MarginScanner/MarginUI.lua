@@ -267,6 +267,36 @@ function UI.pill(b, solid, arrow)
   UI.paint(fill, solid and "main" or "normal")
   return fill
 end
+-- Back: the same arrow turned round, its point at the left (Zach, 12/21/2026). fs: its word, centred past the point.
+function UI.backButton(b, fs)
+  local fill = b:CreateTexture(nil, "BACKGROUND")
+  if UI.roundTexture(fill, UI.BTN) then
+    fill:SetPoint("TOPLEFT", TIP, 0)
+    fill:SetPoint("BOTTOMRIGHT")
+    local tip = b:CreateTexture(nil, "BACKGROUND")
+    tip:SetTexture(UI.MEDIA .. "ButtonTip")
+    tip:SetTexCoord(1, 0, 0, 1)
+    tip:SetPoint("TOPLEFT")
+    tip:SetPoint("BOTTOMLEFT")
+    tip:SetWidth(TIP)
+    local square = b:CreateTexture(nil, "BACKGROUND")   -- over the rounded corners beside the point
+    square:SetColorTexture(1, 1, 1, 1)
+    square:SetPoint("TOPLEFT", TIP, 0)
+    square:SetPoint("BOTTOMLEFT", TIP, 0)
+    square:SetWidth(8)
+    UI.tips[fill], UI.notches[fill] = tip, square
+  else
+    fill:SetAllPoints()
+    fill:SetColorTexture(1, 1, 1, 1)
+  end
+  fs:SetPoint("CENTER", 3, 0)
+  local function rest() UI.paint(fill, "normal") fs:SetTextColor(UI.rgb("btnText")) end
+  b:HookScript("OnEnter", function() UI.paint(fill, "hot") fs:SetTextColor(UI.rgb("goldHi")) end)
+  b:HookScript("OnLeave", rest)
+  b:HookScript("OnHide", rest)
+  UI.onTheme(rest)
+  return fill
+end
 -- Gives a button its notch, or its square back again.
 local function join(b, on)
   on = on and true or false

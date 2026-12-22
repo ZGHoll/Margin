@@ -340,5 +340,40 @@ do
   MarginUI.setFeature("raid", true)
   errs("raid")
 end
+-- Back (Zach, 12/21/2026): the page you were on before, in the header; the market sits at the right
+do
+  local F = MarginToolsHub
+  HB.toggle() if HB.shown() then HB.toggle() end
+  HB.open("home")
+  check("just opened: no Back", not F.back:IsShown())
+  rowsOf("moves") HB.go("moves")
+  HB.open("home") HB.toggle() HB.open("home")
+  local id = 2447
+  HB.pages.item.tab = "moves" HB.open("item", id)
+  check("an item from Home: Back shows", F.back:IsShown())
+  F.back.scripts.OnClick(F.back)
+  check("Back is Home again, and nothing before it", HB.current() == "home" and not F.back:IsShown())
+  HB.go("moves") HB.pages.item.tab = "moves" HB.open("item", id) HB.section("raid")
+  HB.pages.item.tab = "market"
+  HB.back()
+  local key, arg = HB.current()
+  check("back to the same item, under the tab it came from", key == "item" and arg == id and HB.pages.item.tab == "moves", tostring(arg))
+  HB.back() check("then its list", HB.current() == "moves")
+  HB.back() check("then Home", HB.current() == "home" and not F.back:IsShown())
+  HB.go("home") check("the same page again isn't a step", not F.back:IsShown())
+  HB.go("raid") HB.pickHouse() HB.go("home")
+  HB.back() check("the auction house picker isn't a stop", HB.current() == "raid", HB.current())
+  for i = 1, 40 do HB.go(i % 2 == 0 and "market" or "moves") end
+  local n = 0 while F.back:IsShown() and n < 60 do HB.back() n = n + 1 end
+  check("the way back has an end", n == 30, n)
+  HB.toggle() HB.open("home") HB.go("raid") HB.go("market")
+  local on = MarginUI.on
+  MarginUI.on = function(k) if k == HB.pages.raid.feature then return false end return on(k) end
+  HB.back() check("a part turned off since is skipped", HB.pages.raid.feature ~= nil and HB.current() == "home", HB.current())
+  MarginUI.on = on
+  HB.toggle() HB.open("home")
+  check("closed and opened: starts fresh", not F.back:IsShown())
+  errs("Back")
+end
 errs("the end")
 done()
