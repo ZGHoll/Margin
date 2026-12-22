@@ -58,6 +58,10 @@ something is done, take it out (git keeps it). The long version, with every fini
 - First test (estimate only): 58 of 73 routes run over 20 minutes. Dropping the stops that cost the most running gives a 10-20
   minute loop for 72 of 73: median +19% nodes an hour if nodes are back in 10 minutes, +13% at 20, but -13% at 30. So the real
   respawn time decides it, and no player data checks it yet (Zach's own file has 17 spots).
+- Added by him 12/21: focus (pick the herbs or ores you want, also mid-run; stops without them drop out), and routes should be
+  fast, dense and easy to repeat: Short is the default, Full the choice. Mockup in Drive (margin-2.0-routes-focus.png), waiting on OK.
+  Focus needs every kind at a stop in Routes.lua (ni holds one per point today). Azshara: Short 15 min has 1.25 herbs up per
+  minute of lap (Full 1.05); focusing on two herbs finds only about as many of those two an hour, on 33 stops instead of 50.
 - (Answered above) First: ask Zach what bothers them when they farm (path, gold per hour, arrow) before picking what comes first.
 
 ## Ideas agreed, not built
