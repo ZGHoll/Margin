@@ -1335,7 +1335,8 @@ HB.add("list", { key = "list", label = "Shopping list", feature = "ah", build = 
   p.M = HB.rows(p.make, { valueW = 60, empty = "No craft with this list." })
   p.hint = text(p, 12, "grey")
   p.hint:SetPoint("BOTTOMLEFT", 3, 3)
-  p.hint:SetText("At the auction house, Buy goes through this list one click at a time. Auctionator codes can also be pasted.")
+  p.hint:SetPoint("RIGHT", -3, 0)   -- (never past the window)
+  p.hint:SetText("Buy these one click at a time at the auction house. Auctionator codes work too.")
 end, refresh = function(p, _, fresh)
   local MS = MarginShop
   local l = MS.list()
@@ -1377,6 +1378,7 @@ HB.add("auctions", { key = "auctions", label = "Auctions", feature = "ah", build
   p.D = HB.rows(p.sold, { valueW = 100, midW = 100, empty = "Sales show here once you take their gold from the mail." })
   p.hint = text(p, 12, "grey")
   p.hint:SetPoint("BOTTOMLEFT", 3, 3)
+  p.hint:SetPoint("RIGHT", -3, 0)   -- (never past the window)
   p.hint:SetText("Sell, Buy and Cancel stay beside the auction house window, where you use them.")
 end, refresh = function(p, _, fresh)
   local s = MarginUndercut.snapshot()
