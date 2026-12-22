@@ -11,7 +11,7 @@ Replace this file when it's out of date.
   Next after Zach's test: a Raid page (consumes with live costs; the site's lists need to go into the price file).
 - **1.9.8 released** 12/21/2026 (d1eeeb6; CurseForge 10515350, Wago 201; addon-live moved). The first run hit the 5-minute test limit and uploaded nothing; it is 15 now.
 - **2.0's item tooltips are off** (`HB.ITEM_TIPS` in MarginHub.lua, branch addon-2.0): Zach saw them in game, "not worth it yet"; built and tested, true brings them back.
-- **2.0 Raid tab: mockup sent 12/21** (Drive "Margin 2.0 mockups/margin-2.0-raid.png"), waits for his OK. After it is live: a video for the dungeon leaderboards alone (not the competition).
+- **2.0 Raid page is built** (addon-2.0: MarginHubRaid.lua, MarginShop.setPart), copied into Zach's game 12/21 6:03 PM, not seen in game yet. Its lists come in the price file (a33663d, addon_raid), from the 6:37 PM update on. Unlike the site it leaves out items nobody lists instead of pricing their materials. Checked 12/21: of 84 raid items only Demonic Rune can't be traded; Brilliant Wizard Oil, Brilliant Mana Oil, Major Troll's Blood, Mageblood and Lesser Arcane Elixir are tradeable but never listed at any market. Next: a video for the dungeon leaderboards alone (not the competition); only the competition storyboard exists.
 - **Markets go by ruleset** (5d7b137): PvP, Normal, RP, RP PvP Market. Alliance follows Blizzard's numbering, not checked in game.
   The same push adds the 25 best crafts (with materials) and flips to the price file, for 2.0; older versions ignore them.
 - Idea, not decided: the market follows each character by itself ("Use it" switches it for the whole account today).
