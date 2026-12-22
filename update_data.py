@@ -765,6 +765,12 @@ def prune_uploads(scans, now_ms=None):
                 continue
             except OSError:
                 pass
+        # An item scan is about 26,000 rows, and only each player's newest is read (crowd_data, build_verified): an
+        # older copy keeps everything else (12/21/2026: the companion app can send many times a day).
+        if scan.get("items") and id(scan) not in keep_ids:
+            scan["items"] = {}
+            if scan.get("_path"):
+                save_json(scan["_path"], {k: v for k, v in scan.items() if k != "_path"})
         kept.append(scan)
     return kept, removed
 
@@ -872,16 +878,23 @@ _LUA_ENTRY = None
 def lua_items_table(text):
     """The addon's items table as {item id (str): value string}.
     WoW saves a table whose keys run 1, 2, 3... as a plain list (nil for gaps, no [id] keys), and only
-    switches to [id] = "..." after the list ends, so both forms are read here."""
+    switches to [id] = "..." after the list ends, so both forms are read here.
+    A dungeon run has an ["items"] table of its own (its loot, [id] = count), and WoW writes the tables in any order,
+    so every one is looked at and the one with item rows is taken (12/21/2026: the first was, and scans were lost)."""
     import re
     global _LUA_ENTRY
     if _LUA_ENTRY is None:
         _LUA_ENTRY = re.compile(r'\s*(?:--[^\n]*\s*)*(?:\[(\d+)\]\s*=\s*)?(nil|"((?:[^"\\]|\\.)*)")\s*,?[ \t]*(?:--[^\n]*)?')
-    start = re.search(r'\["items"\]\s*=\s*\{', text)
-    out = {}
-    if not start:
-        return out
-    pos, index = start.end(), 0
+    best = {}
+    for start in re.finditer(r'\["items"\]\s*=\s*\{', text):
+        out = _lua_items_at(text, start.end())
+        if len(out) > len(best):
+            best = out
+    return best
+
+
+def _lua_items_at(text, pos):
+    out, index = {}, 0
     while True:
         m = _LUA_ENTRY.match(text, pos)
         if not m or m.end() == pos:

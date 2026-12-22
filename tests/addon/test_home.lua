@@ -196,6 +196,33 @@ check("exact search unchanged", (MarginHome.search("ledger")[1] or {}).kind ~= "
 -- the file carries who you are too (1.7.22): uploading MarginScanner.lua syncs you on margintools.app
 fireAll("PLAYER_LOGOUT")
 check("saved for the site: house, professions, class", MarginScannerDB.sync == "h=1:113;p=Tailoring:175;k=MAGE", MarginScannerDB.sync)
+-- professions as Forever gives them (12/21/2026): by number, and an empty list around loading screens and at logout
+do
+  local oldN, oldP, oldI, oldG = GetNumSkillLines, GetProfessions, GetProfessionInfo, UnitGUID
+  local rank, me = 176, "Player-1-A"
+  UnitGUID = function() return me end
+  GetNumSkillLines = function() return 0 end
+  GetProfessions = function() return 5, nil, nil, 9 end
+  GetProfessionInfo = function(i) if i == 5 then return "Schneiderei", 1, rank, 300, 0, 0, 197 end return "Fishing", 1, 40, 75, 0, 0, 356 end
+  fireAll("SKILL_LINES_CHANGED")
+  check("a level-up is saved, in any language", MarginScannerDB.sync == "h=1:113;p=Tailoring:176;k=MAGE", MarginScannerDB.sync)
+  GetProfessions = function() end
+  fireAll("PLAYER_LOGOUT")
+  check("an empty list at logout keeps the levels", MarginScannerDB.sync == "h=1:113;p=Tailoring:176;k=MAGE", MarginScannerDB.sync)
+  -- a new session before the game lists them: the file's own line, for the same character only
+  local line = MarginHome.syncLine
+  MarginHome.syncLine = function() return "h=1:113;k=MAGE" end
+  MarginHome.saveSync()
+  check("a new session keeps the same character's levels", MarginScannerDB.sync == "h=1:113;p=Tailoring:176;k=MAGE", MarginScannerDB.sync)
+  MarginHome.syncLine = function() return "k=MAGE" end
+  MarginHome.saveSync()
+  check("without a house too", MarginScannerDB.sync == "p=Tailoring:176;k=MAGE", MarginScannerDB.sync)
+  me = "Player-1-B"
+  MarginHome.saveSync()
+  check("another character doesn't take them", MarginScannerDB.sync == "k=MAGE", MarginScannerDB.sync)
+  MarginHome.syncLine = line
+  GetNumSkillLines, GetProfessions, GetProfessionInfo, UnitGUID = oldN, oldP, oldI, oldG
+end
 -- "Today's best in chat at login": off for a new install, kept on for a player who had it (1.7.23)
 do
   local fresh = {}

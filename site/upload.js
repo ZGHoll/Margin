@@ -11,11 +11,15 @@
   var fileName = "";
 
   // Counts the items in the addon's file. WoW saves most of them as a plain list (nil for gaps), not as [id] = "...".
+  // Dungeon runs have an ["items"] table each too (their loot, [id] = count): the one with item rows is the scan.
   function countItems(text) {
-    var start = /\["items"\]\s*=\s*\{/.exec(text);
-    if (!start) return 0;
+    var find = /\["items"\]\s*=\s*\{/g, start, most = 0;
+    while ((start = find.exec(text))) most = Math.max(most, countAt(text, find.lastIndex));
+    return most;
+  }
+  function countAt(text, pos) {
     var entry = /\s*(?:--[^\n]*\s*)*(?:\[\d+\]\s*=\s*)?(nil|"(?:[^"\\]|\\.)*")\s*,?[ \t]*(?:--[^\n]*)?/y;
-    var pos = start.index + start[0].length, n = 0, m;
+    var n = 0, m;
     for (;;) {
       entry.lastIndex = pos;
       m = entry.exec(text);

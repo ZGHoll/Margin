@@ -62,12 +62,15 @@ function countLines(text, from, to, prefix) {
 }
 
 function parseScan(text) {
-  const start = text.indexOf('["items"] = {');
+  // Each dungeon run has an ["items"] table too (its loot, [id] = count), in front of the item scan or behind it: the
+  // scan is the one whose rows are text (12/21/2026).
+  const ITEMS = '["items"] = {';
   let items = 0;
-  if (start !== -1) {
+  for (let start = text.indexOf(ITEMS); start !== -1; start = text.indexOf(ITEMS, start + ITEMS.length)) {
+    if (!/^\s*(nil,|"|\[\d+\] = ")/.test(text.slice(start + ITEMS.length, start + ITEMS.length + 40))) continue;
     let end = text.indexOf("\n}", start);
     if (end === -1) end = text.length;
-    items = countLines(text, start, end, '\n"') + countLines(text, start, end, "\n[");
+    items = Math.max(items, countLines(text, start, end, '\n"') + countLines(text, start, end, "\n["));
   }
   const skills = countLines(text, 0, text.length, '["i:') + countLines(text, 0, text.length, '["n:');
   const tail = text.slice(Math.max(0, text.lastIndexOf('["scanned"]')));
@@ -83,7 +86,18 @@ function parseScan(text) {
     return countLines(text, at, end, '\n"') + countLines(text, at, end, "\n{");
   };
   const nodes = block("nodes");
-  const runs = block("runs");
+  // runs hold tables of their own (loot, bosses), so their end is found by depth, not by the first "}" on a line
+  let runs = 0;
+  const RUNS = '["runs"] = {', rAt = text.indexOf(RUNS);
+  if (rAt !== -1) {
+    let depth = 1;
+    for (let i = rAt + RUNS.length; i < text.length && depth > 0; i++) {
+      const c = text.charCodeAt(i);
+      if (c === 34) { for (i++; i < text.length && text.charCodeAt(i) !== 34; i++) if (text.charCodeAt(i) === 92) i++; }
+      else if (c === 123) { if (depth === 1) runs++; depth++; }
+      else if (c === 125) depth--;
+    }
+  }
   const errors = block("errors");   // Margin Tools error notes (quiet error reports)
   // Route legs followed in game (["legs"] = { ["route,ax,ay,bx,by"] = "slow,ok", ... }): help reorder routes.
   const lAt = text.indexOf('["legs"] = {');

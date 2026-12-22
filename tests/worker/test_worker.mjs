@@ -58,6 +58,12 @@ check("odd usage text: not counted (nothing to send)", r.status === 400, r);
 const runsCode = 'MarginScannerDB = {\n["fromCode"] = 1,\n["gold"] = {\n["board"] = "Suln",\n["runs"] = {\n{\n\t["i"] = "Ragefire Chasm",\n\t["secs"] = 900,\n\t["clear"] = 840,\n\t["b"] = {\n\t"A",\n\t"B",\n\t},\n\t["items"] = {\n\t[2589] = 12,\n\t},\n\t},\n{\n\t["i"] = "Wailing Caverns",\n\t["secs"] = 600,\n\t["items"] = {\n\t},\n\t},\n},\n["nodes"] = {\n},\n},\n}\n';
 r = await upload(runsCode, "6.6.6.11");
 check("dungeon runs from a code: accepted and counted", r.status === 200 && r.body.ok && r.body.runs === 2, r);
+// A saved file as the game writes it (no indent), a run's loot ahead of the item scan (12/21/2026)
+const runFirst = 'MarginScannerDB = {\n["gold"] = {\n["runs"] = {\n{\n["i"] = "Zul\'Farrak",\n["items"] = {\n[3669] = 1,\n[818] = 1,\n},\n["secs"] = 69,\n},\n{\n["i"] = "Odd } \\" {",\n["b"] = {\n"A",\n},\n["secs"] = 70,\n},\n{\n["secs"] = 71,\n},\n},\n},\n'
+  + '["items"] = {\nnil,\n"1,1,1,1,1,,One",\n[25] = "7,1,2,2,7,INVTYPE_WEAPON,Worn Shortsword",\n[35] = "9,1,2,2,10,INVTYPE_2HWEAPON,Bent Staff",\n},\n}\n';
+r = await upload(runFirst, "6.6.6.12");
+check("the item scan is counted, not a run's loot", r.body.items === 3, r);
+check("every run is counted, whatever is in it", r.body.runs === 3, r);
 r = await upload(code(1), "9.9.9.9");
 check("same code twice is a duplicate", r.status === 200 && r.body.duplicate, r);
 r = await worker.fetch(new Request("https://w.test/health"), env);

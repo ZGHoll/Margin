@@ -19,7 +19,8 @@ with sync_playwright() as p:
         serve_site(ctx)
         pg = ctx.new_page()
         errs = []
-        pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
+        # (not Wowhead's own tooltip script, which can throw by itself: 12/21/2026)
+        pg.on("pageerror", lambda e: "wow.zamimg.com" in (e.stack or "") or errs.append(str(e)[:160]))
         pg.goto("https://margintools.app/gathering", wait_until="networkidle")
         say_yes(pg)
         pg.wait_for_timeout(800)

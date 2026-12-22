@@ -1684,16 +1684,21 @@ end
 -- Your crafting professions and skill levels ("Tailoring:175,Enchanting:120"), so the site can rank what you can make.
 local CRAFTS = { Alchemy = 1, Blacksmithing = 1, Cooking = 1, Enchanting = 1, Engineering = 1, Leatherworking = 1,
   Tailoring = 1, ["First Aid"] = 1, Jewelcrafting = 1, Inscription = 1 }
+-- The game's own numbers for them, so a game in another language still reads.
+local LINES = { [171] = "Alchemy", [164] = "Blacksmithing", [185] = "Cooking", [333] = "Enchanting", [202] = "Engineering",
+  [165] = "Leatherworking", [197] = "Tailoring", [129] = "First Aid", [755] = "Jewelcrafting", [773] = "Inscription" }
+local lastProfs   -- the last list the game gave this session
 local function professions()
   local out, seen = {}, {}
-  local function add(name, rank)
+  local function add(name, rank, line)
+    name = LINES[line or 0] or name
     if name and CRAFTS[name] and not seen[name] and (rank or 0) > 0 then seen[name] = true out[#out + 1] = name .. ":" .. math.floor(rank) end
   end
   if GetProfessions and GetProfessionInfo then
     local list = { GetProfessions() }
     for i = 1, 6 do
       local idx = list[i]
-      if idx then local name, _, rank = GetProfessionInfo(idx) add(name, rank) end
+      if idx then local name, _, rank, _, _, _, line = GetProfessionInfo(idx) add(name, rank, line) end
     end
   end
   if GetNumSkillLines and GetSkillLineInfo then
@@ -1702,7 +1707,10 @@ local function professions()
       if not header then add(name, rank) end
     end
   end
-  return table.concat(out, ",")
+  -- Forever's list is empty around a loading screen, so also when the file is saved: keep what it said before
+  -- (12/21/2026: the empty one was saved over it, and no level ever reached the site).
+  if #out > 0 then lastProfs = table.concat(out, ",") end
+  return lastProfs or ""
 end
 
 -- Who you are, for margintools.app: your auction house, professions and class, the same h=, p= and k= the upload code
@@ -1723,7 +1731,17 @@ end
 function HOME.saveSync()
   if type(MarginScannerDB) ~= "table" then return end
   local ok, line = pcall(HOME.syncLine)
-  if ok and line and line ~= "" then MarginScannerDB.sync = line end
+  -- whose line it is (never sent): the same character keeps its professions when the game hasn't listed them yet
+  local me = UnitGUID and UnitGUID("player")
+  if type(me) ~= "string" or (issecretvalue and issecretvalue(me)) then me = nil end
+  if ok and line and line ~= "" then
+    local old = me and MarginScannerDB.syncWho == me and tostring(MarginScannerDB.sync or ""):match("p=[^;]+")
+    if old and not line:find("p=", 1, true) then
+      local h, rest = line:match("^(h=[^;]+;?)(.*)$")
+      line = (h and h:gsub(";$", "") .. ";" or "") .. old .. ((rest or line) ~= "" and ";" .. (rest or line) or "")
+    end
+    MarginScannerDB.sync, MarginScannerDB.syncWho = line, me
+  end
   -- this week's counts for a file upload too (nil when sharing is off or nothing was used)
   local ok2, usage = pcall(MarginUI.usageLine)
   MarginScannerDB.usage = ok2 and usage or nil
@@ -1731,7 +1749,10 @@ end
 do
   local syncEv = CreateFrame("Frame")
   for _, e in ipairs({ "PLAYER_LOGOUT", "PLAYER_ENTERING_WORLD", "SKILL_LINES_CHANGED" }) do pcall(syncEv.RegisterEvent, syncEv, e) end
-  syncEv:SetScript("OnEvent", function() HOME.saveSync() end)
+  syncEv:SetScript("OnEvent", function(_, event)
+    HOME.saveSync()
+    if event == "PLAYER_ENTERING_WORLD" then C_Timer.After(10, HOME.saveSync) end   -- the list arrives a little later
+  end)
 end
 
 -- The two steps under what the code carries, each with a gold numbered circle like the site's.

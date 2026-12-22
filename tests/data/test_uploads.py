@@ -12,6 +12,29 @@ def check(name, ok, detail=None):
         fails += 1
         print("FAIL: " + name + ("" if detail is None else f"  ({detail})"))
 
+# --- the item scan, with a dungeon run's loot written ahead of it (12/21/2026: the scan was lost)
+RUN_FIRST = ('MarginScannerDB = {\n["gold"] = {\n["runs"] = {\n{\n["items"] = {\n[3669] = 1,\n[818] = 1,\n},\n["i"] = "Zul\'Farrak",\n'
+             '["secs"] = 69,\n["start"] = 1800000000,\n},\n},\n},\n["items"] = {\nnil,\n"5,1,1,1,1,,Two",\n'
+             '[25] = "7,1,2,2,7,INVTYPE_WEAPON,Worn Shortsword",\n},\n}\n')
+got = u.parse_scan_text(RUN_FIRST)
+check("item scan read past a run's loot", sorted(got["items"]) == ["2", "25"], got["items"])
+check("the run keeps its own loot", got["runs"] and got["runs"][0]["items"] == {"3669": 1, "818": 1}, got["runs"])
+
+# --- older copies of a player's file drop their item rows, on disk too; the newest keeps them
+import json as _json, tempfile as _tf
+with _tf.TemporaryDirectory() as _d:
+    _now = 1_800_000_000_000
+    _s = []
+    for _i, _who in enumerate(["a", "a", "b"]):
+        _p = pathlib.Path(_d) / f"scan_{_i}.json"
+        _scan = {"key": f"scan:{_now - 1000 + _i}-x", "who": _who, "items": {"25": [1]}, "nodes": [1]}
+        _p.write_text(_json.dumps(_scan))
+        _s.append(dict(_scan, _path=_p))
+    _kept, _ = u.prune_uploads(_s, _now)
+    check("only the newest copy keeps its item rows", [bool(x["items"]) for x in _kept] == [False, True, True], _kept)
+    _old = _json.loads((pathlib.Path(_d) / "scan_0.json").read_text())
+    check("the older file is saved without them, the rest kept", _old["items"] == {} and _old["nodes"] == [1] and "_path" not in _old, _old)
+
 # --- prune_uploads
 DAY = 86400000
 now = 1800000000000
