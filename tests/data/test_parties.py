@@ -138,6 +138,15 @@ u.HIDDEN_CHARACTERS = set()
 # a run from before party tracking changes nothing
 w, a = build(("a", [{"i": "Scholomance", "start": now - 5000, "secs": 1500, "clear": 1500, "size": 5}]))
 check("an older addon: players only", len(w["fast"]) == 1 and not w.get("party"), w)
+# two wings in one visit, from an addon before 2.0: both carry the zone-in as the party's start
+def wing(w, start, secs, clear): return run(start, secs, clear=clear, name="Stratholme", w="Stratholme: " + w)
+two = u.later_wings([wing("Undead", 1800000000, 4013, 2394), wing("Live", 1800000000, 1619, 1619)])
+check("the second wing starts at the first one's last boss", two[0]["pend"] - two[0]["pin"] == 2394, two[0]["pend"] - two[0]["pin"])
+check("the first keeps its zone-in", two[1]["pin"] == 1800000000)
+apart = [wing("Live", 1800000000, 1619, 1619), wing("Undead", 1800009000, 2500, 2400)]
+check("two visits: left alone", u.later_wings(apart) == apart)
+check("one wing twice: left alone", [r["pin"] for r in u.later_wings([wing("Live", 1800000000, 1619, 1619), wing("Live", 1800000000, 4000, 2300)])] == [1800000000] * 2)
+
 # the competition goes into the addon's price file only while there's one
 sys.path.insert(0, str(ROOT / "addon"))
 import prices_lua

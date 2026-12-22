@@ -1216,6 +1216,23 @@ def _party_of(run, now):
     return names, secs
 
 
+def later_wings(runs):
+    """Two wings cleared in one visit (Live, then Undead): before Margin Tools 2.0 the second one's party clock still
+    started at the zone-in, so it had the first wing in it. Same dungeon and the same start means the same visit: the
+    later wing starts at the last boss of the one before (12/22/2026, Zach). Returns the runs, those corrected."""
+    visits = {}
+    for r in runs:
+        if r.get("clear") and r.get("pin") and r.get("pend") and r.get("w"):
+            visits.setdefault((r.get("i"), r["pin"]), []).append(r)
+    starts = {}
+    for rs in visits.values():
+        rs.sort(key=lambda r: r["pend"])
+        for before, r in zip(rs, rs[1:]):
+            if r["w"] != before["w"]:
+                starts[id(r)] = before["pend"]
+    return [dict(r, pin=starts[id(r)]) if id(r) in starts else r for r in runs]
+
+
 def build_parties(scans, dungeon_of, out, now, week):
     """Adds "party" and "guild" (fastest clears) to each dungeon's "week" and "all" in `out`:
     party: [[guild or "", faction, ruleset, [[name or "", class], ...], seconds, start, uploads that agree], ...]
@@ -1227,7 +1244,7 @@ def build_parties(scans, dungeon_of, out, now, week):
         # uploading from two internet addresses (home and phone) is one upload that agrees, not two (12/20/2026)
         board = str(scan.get("board") or "").strip().lower()
         who = ("n:" + board) if board else (scan.get("who") or scan.get("key"))
-        for run in scan.get("runs") or []:
+        for run in later_wings(scan.get("runs") or []):
             got = _party_of(run, now)
             if not got:
                 continue
