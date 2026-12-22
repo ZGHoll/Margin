@@ -1455,51 +1455,55 @@
       detail.hidden = true;
       var dcell = el("td");
       dcell.colSpan = 9;
-      var wrap = el("div", null, "reag");
-      r.reagents.forEach(function (g) {
-        var chip = el("span", g.qty + " x ");
-        chip.appendChild(tipName(g.name, g.id));
-        chip.appendChild(document.createTextNode(g.price === null ? "" : "  " + formatGold(g.price) + " each = " + formatGold(g.price * g.qty) + (g.source === "auction" ? " (" + g.listings + " listed)" : "")));
-        chip.appendChild(el("em", g.source === "missing" ? "no price" : g.source, "src-" + g.source));
-        wrap.appendChild(chip);
-      });
-      if (r.qty > 1) wrap.appendChild(el("span", "Makes " + r.qty + " per craft"));
-      dcell.appendChild(wrap);
-      var wsegs = sourceSegments(r.src);
-      if (wsegs.length) {
-        var wline = el("div", null, "where");
-        wline.appendChild(el("b", "Where to get it: "));
-        wsegs.forEach(function (x) {
-          if (typeof x === "string") { wline.appendChild(document.createTextNode(x)); return; }
-          if (x.i) {
-            var a = document.createElement("a");
-            a.href = npcUrl(x.i); a.target = "_blank"; a.rel = "noopener noreferrer";
-            a.textContent = x.n; a.title = "Open on Wowhead";
-            wline.appendChild(a);
-          } else wline.appendChild(document.createTextNode(x.n));
-          if (x.z) wline.appendChild(document.createTextNode(" (" + x.z + ")"));
+      detail.appendChild(dcell);
+      // What's in it is built when it's first opened: fifty closed ones were half the wait when Crafting opened.
+      function buildDetail() {
+        var wrap = el("div", null, "reag");
+        r.reagents.forEach(function (g) {
+          var chip = el("span", g.qty + " x ");
+          chip.appendChild(tipName(g.name, g.id));
+          chip.appendChild(document.createTextNode(g.price === null ? "" : "  " + formatGold(g.price) + " each = " + formatGold(g.price * g.qty) + (g.source === "auction" ? " (" + g.listings + " listed)" : "")));
+          chip.appendChild(el("em", g.source === "missing" ? "no price" : g.source, "src-" + g.source));
+          wrap.appendChild(chip);
         });
-        if (r.src.b) wline.title = "Taken from Vanilla data, so it is unconfirmed for Forever.";
-        dcell.appendChild(wline);
-      }
-      if (r.reagents.some(function (g) { return g.source !== "vendor"; })) {
-        var srow = el("div", null, "sendrow");
-        srow.appendChild(el("span", "Make", "muted"));
-        var makeN = el("input", null, "qty");
-        makeN.type = "number"; makeN.min = "1"; makeN.step = "1"; makeN.value = "1";
-        makeN.setAttribute("aria-label", "How many " + r.name + " to make");
-        srow.appendChild(makeN);
-        srow.appendChild(sendButton(function () {
-          var n = Math.max(1, Math.floor(parseFloat(makeN.value) || 1));
-          return marginCode(s.house, [{ itemId: r.itemId, qty: n }],
-            r.reagents.map(function (g) { return { id: g.id, qty: g.qty * n, source: g.source }; }));
-        }));
-        dcell.appendChild(srow);
+        if (r.qty > 1) wrap.appendChild(el("span", "Makes " + r.qty + " per craft"));
+        dcell.appendChild(wrap);
+        var wsegs = sourceSegments(r.src);
+        if (wsegs.length) {
+          var wline = el("div", null, "where");
+          wline.appendChild(el("b", "Where to get it: "));
+          wsegs.forEach(function (x) {
+            if (typeof x === "string") { wline.appendChild(document.createTextNode(x)); return; }
+            if (x.i) {
+              var a = document.createElement("a");
+              a.href = npcUrl(x.i); a.target = "_blank"; a.rel = "noopener noreferrer";
+              a.textContent = x.n; a.title = "Open on Wowhead";
+              wline.appendChild(a);
+            } else wline.appendChild(document.createTextNode(x.n));
+            if (x.z) wline.appendChild(document.createTextNode(" (" + x.z + ")"));
+          });
+          if (r.src.b) wline.title = "Taken from Vanilla data, so it is unconfirmed for Forever.";
+          dcell.appendChild(wline);
+        }
+        if (r.reagents.some(function (g) { return g.source !== "vendor"; })) {
+          var srow = el("div", null, "sendrow");
+          srow.appendChild(el("span", "Make", "muted"));
+          var makeN = el("input", null, "qty");
+          makeN.type = "number"; makeN.min = "1"; makeN.step = "1"; makeN.value = "1";
+          makeN.setAttribute("aria-label", "How many " + r.name + " to make");
+          srow.appendChild(makeN);
+          srow.appendChild(sendButton(function () {
+            var n = Math.max(1, Math.floor(parseFloat(makeN.value) || 1));
+            return marginCode(s.house, [{ itemId: r.itemId, qty: n }],
+              r.reagents.map(function (g) { return { id: g.id, qty: g.qty * n, source: g.source }; }));
+          }));
+          dcell.appendChild(srow);
+        }
       }
       var historyBox = null;
-      detail.appendChild(dcell);
 
       function toggle() {
+        if (!dcell.firstChild) buildDetail();
         detail.hidden = !detail.hidden;
         tr.setAttribute("aria-expanded", String(!detail.hidden));
         if (!detail.hidden && !historyBox) { historyBox = historyBlock(r, s); dcell.appendChild(salesBlock(r, s)); dcell.appendChild(historyBox); }
@@ -2775,6 +2779,25 @@
     var file = art && art.zones && art.zones[zone];
     return file && /^[a-z0-9-]+\.(jpg|webp|png)$/.test(file) ? "art/" + file : null;
   }
+  // Fetched ahead while nothing else is going on, so they're there when Dungeons or Routes opens (12/21/2026: they came
+  // in a moment after the rows). Only the ones those lists open with; not in the light theme (it shows none) or when
+  // the browser asks to save data.
+  var artAhead = [], artAsked = false;
+  function fetchArtAhead() {
+    var net = navigator.connection;
+    if (artAsked || document.documentElement.getAttribute("data-theme") === "light") return;
+    if (net && (net.saveData || /2g/.test(net.effectiveType || ""))) return;
+    artAsked = true;
+    Promise.all([loadArt(), loadRoutes(), loadDungeons()]).then(function (got) {
+      var art = got[0], urls = {}, s = currentSettings();
+      if (!art || !got[1] || !got[2]) return;
+      (dungeonRows(got[2], activeRuleset + ":" + s.house, 0, 0, {}) || []).forEach(function (r) { urls[dungeonArt(art, r.d.name)] = 1; });
+      routeRows(got[1], data, s, $("rProf").value, parseInt($("rSkill").value, 10) || 0).slice(0, 12).forEach(function (x) { urls[zoneArt(art, x.route.zone)] = 1; });
+      delete urls["null"];
+      artAhead = Object.keys(urls).map(function (u) { var i = new Image(); i.decoding = "async"; i.fetchPriority = "low"; i.src = u; return i; });
+    }).catch(function () { artAsked = false; /* an extra: the lists still fetch their own */ });
+  }
+  function whenIdle(fn) { if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: 6000 }); else setTimeout(fn, 2500); }
   // A small green check with its details on hover (and on focus, for keyboards and taps).
   function verifiedMark(text) {
     var m = el("span", "\u2713", "vmark");
@@ -3404,11 +3427,12 @@
     if (!base || !base.isConnected) return;   // already taken off the page (a redraw beat us to it): nothing to do
     var walker = document.createTreeWalker(base, NodeFilter.SHOW_TEXT, {
       acceptNode: function (n) {
+        COIN_RE.lastIndex = 0;
+        if (!COIN_RE.test(n.nodeValue)) return NodeFilter.FILTER_SKIP;   // most text has no price: the quick look first
         for (var p = n.parentNode; p && p !== document.body; p = p.parentNode) {
           if (NO_COINS[p.nodeName] || (p.classList && (p.classList.contains("cn") || p.classList.contains("no-coins")))) return NodeFilter.FILTER_REJECT;
         }
-        COIN_RE.lastIndex = 0;
-        return COIN_RE.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+        return NodeFilter.FILTER_ACCEPT;
       }
     });
     var nodes = [];
@@ -5547,7 +5571,7 @@
     $("cut").addEventListener("input", function () { $("ahType").value = ahTypeFromCut(parseFloat($("cut").value)); });
     $("themeBtn").addEventListener("click", function () {
       var now = THEMES.indexOf(document.documentElement.getAttribute("data-theme"));
-      applyTheme(THEMES[(now + 1) % THEMES.length]);
+      applyTheme(THEMES[(now + 1) % THEMES.length]); whenIdle(fetchArtAhead);
     });
     $("shareBtn").addEventListener("click", function () {
       var btn = $("shareBtn");
@@ -5752,7 +5776,7 @@
       }
     })
     .then(function () {
-      init(); pageReady = true; watchCoins(); watchFolds(); watchLists(); setTimeout(loadSideData, 0);
+      init(); pageReady = true; watchCoins(); watchFolds(); watchLists(); setTimeout(loadSideData, 0); whenIdle(fetchArtAhead);
       if (data.recipesFailed) {
         $("updated").textContent += " Recipes didn't load, so Crafting is empty: reload the page to try again.";
         $("updatedBox").className = "status stale";
