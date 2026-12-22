@@ -65,7 +65,7 @@ something is done, take it out (git keeps it). The long version, with every fini
   Left out stays grey in the panel; own items per spec (`gold.raid.c[key].add`); typed amounts; Copy list (MARGINRAID1; code, read by the search box,
   /margin list and Settings > Share); Undo after Reset or a friend's list; outline gavel.
 - **Craft requests** (12/22): built on addon-2.0 (MarginRequests.lua). From the Raid page ("Ask someone to craft"): the window lists who is online with
-  Margin, their profession, level and what they can make; (reviewed, fixed, in his game and in the beta3 test zip) crafters get an alert like the cooldown one with a blip (`/margin crafts test`); answers under
+  Margin, their profession, level and what they can make; (reviewed, fixed, in his game and in the beta4 test zip) crafters get an alert like the cooldown one with a blip (`/margin crafts test`); answers under
   Crafting > Requests. Guild and party only. Not tried in game: whether Forever lets addons message a guild (`/margin crafts` says how the last one went),
   and what a sender's name looks like there. Later: friends outside the guild (whispers between addons), asking from the Shopping list.
 - **Vendor items** (12/22): built on addon-2.0 (MarginVendor.lua), waits on a real try at a vendor. BuyMerchantItem in stacks, bundles one a call.

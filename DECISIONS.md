@@ -232,7 +232,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   on the house's own "ready". Clicks while one is being checked or bought don't count for the next: a double-click can't buy two things.
 - **Craft requests** (12/22/2026, Zach: "Treat it like a profession cooldown, except slightly larger. Maybe have it play a little blip?"; from 2.0): an
   alert on screen until dismissed, only for something your characters can make, never in combat or a dungeon. Player to player in the game, guild and
-  party only, never uploaded. One switch in Settings > Professions turns it all off, so nobody sees what you can make either; the sound has its own.
+  party only, never uploaded. One switch in Settings > Professions turns it all off, so nobody sees what you can make either; the sound has its own. The sound is Margin's own
+  ("Workbench", Zach's pick of six; `tools/craft_sound.py`), never one from another game.
 - **The Raid page is yours to change** (12/22/2026, Zach; from 2.0): what you leave out stays in the same panel, grey, to tick again; your own
   items are kept per spec until Reset; how it works is said beside the spec's name. A list goes to a friend as a code, seen before it's used.
 - **Vendor items on the Shopping list** (12/22/2026, Zach approved the mockup; from 2.0): what vendors always stock sits in its own part,
