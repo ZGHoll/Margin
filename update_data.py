@@ -1260,7 +1260,8 @@ def build_parties(scans, dungeon_of, out, now, week):
             row["ups"][who] = secs
             for name, cls, flags in run["pt"]:
                 old = row["pt"].get(name.strip().lower())
-                row["pt"][name.strip().lower()] = [name.strip(), cls, 1 if "h" in flags or (old and old[2]) else 0]
+                row["pt"][name.strip().lower()] = [name.strip(), cls, 1 if "h" in flags or (old and old[2]) else 0,
+                                                   1 if "a" in flags or (old and old[3:] and old[3]) else 0]   # (their addon was heard)
 
     chars = load_json(CHARACTER_FILE, {}) or {}
     asked, fresh, failed = 0, {}, 0
@@ -1269,7 +1270,7 @@ def build_parties(scans, dungeon_of, out, now, week):
         if "who" in row:   # settled: kept as it was then, whatever guild they're in now
             continue
         found = []
-        for low, (name, _cls, _hide) in row["pt"].items():
+        for low, (name, *_rest) in row["pt"].items():
             c = chars.get(low)
             # not known yet, or last looked up before this run ended: ask. A "no such character" is asked again after
             # 6 hours, not every hour (made-up names in one upload could use every lookup, every hour, for a week)
@@ -1306,10 +1307,18 @@ def build_parties(scans, dungeon_of, out, now, week):
             # the slowest time any of them uploaded: an edited file can't beat the rest of the party's
             by_dungeon.setdefault(row["d"], []).append((key.rsplit("|", 1)[0], max(row["ups"].values()), row))
 
+    # What each player's addon last said about showing their name. It counts for every run: in a run where it wasn't
+    # heard (the second wing of a visit, 12/22/2026) someone who hides was listed by name.
+    said = {}
+    for row in sorted(kept.values(), key=lambda r: r["end"]):
+        for low, p in row["pt"].items():
+            if p[2] or (p[3:] and p[3]):
+                said[low] = bool(p[2])
+
     def shown(row):
         order = {c: i for i, c in enumerate(("WARRIOR", "PALADIN", "DRUID", "PRIEST", "SHAMAN", "ROGUE", "HUNTER", "MAGE", "WARLOCK"))}
         people = sorted(row["pt"].values(), key=lambda p: (order.get(p[1], 99), p[0]))
-        hide = lambda p: p[2] or hashlib.sha256(p[0].lower().encode()).hexdigest() in HIDDEN_CHARACTERS
+        hide = lambda p: p[2] or said.get(p[0].lower()) or hashlib.sha256(p[0].lower().encode()).hexdigest() in HIDDEN_CHARACTERS
         return [["" if hide(p) else p[0], p[1]] for p in people]
 
     for dname, runs in by_dungeon.items():

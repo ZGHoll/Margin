@@ -138,6 +138,15 @@ u.HIDDEN_CHARACTERS = set()
 # a run from before party tracking changes nothing
 w, a = build(("a", [{"i": "Scholomance", "start": now - 5000, "secs": 1500, "clear": 1500, "size": 5}]))
 check("an older addon: players only", len(w["fast"]) == 1 and not w.get("party"), w)
+# hidden in one run, not heard from in the next (the second wing of a visit): hidden in both, also from the saved copy
+w, a = build(("a", [run(now - 9000, 1600, flags={"Bo Reed": "ah", "Ada Vale": "a"}), run(now - 5000, 1500)]))
+site = (tmp / "leaderboards.json").read_text(encoding="utf-8")
+check("hide my name counts where it wasn't heard", "Bo Reed" not in site and "Ada Vale" in site, w["party"])
+w, a = build(("z", []), reset=False)
+check("and later too", "Bo Reed" not in (tmp / "leaderboards.json").read_text(encoding="utf-8"))
+w, a = build(("a", [run(now - 9000, 1500), run(now - 5000, 1600, flags={"Bo Reed": "ah"})]))
+check("whichever run came first", "Bo Reed" not in (tmp / "leaderboards.json").read_text(encoding="utf-8"))
+
 # two wings in one visit, from an addon before 2.0: both carry the zone-in as the party's start
 def wing(w, start, secs, clear): return run(start, secs, clear=clear, name="Stratholme", w="Stratholme: " + w)
 two = u.later_wings([wing("Undead", 1800000000, 4013, 2394), wing("Live", 1800000000, 1619, 1619)])
