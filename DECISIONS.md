@@ -7,6 +7,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 - **2.0 is one window** (12/21/2026, Zach's mockups; being tested, not released): a sidebar with the site's sections in the
   site's order, then "Yours" (Shopping list, Auctions, Gold), with Settings as a page inside it. It always opens on Home.
+- **A route run shows little** (12/21/2026, Zach: "our own UI for the path may also be a little too cluttered", then "Yes" to the mockup): a
+  thin line that fades behind you, the next stop, distance and herb; everything else in one Options menu; right-click the arrow skips.
+  What it learns from your runs (empty stops, ways round) stays on your PC.
 - **Back in 2.0** (12/21/2026, Zach): one Back beside the name, to the page you were on before (its tab and place in the list
   kept), hidden when there's none; opening the window starts fresh. The market and Change moved to the right of the header:
   it's rarely touched. A bracket from the picked section to its page was mocked up and dropped ("not adding anything of worth").
@@ -224,6 +227,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 - **One click per purchase or post; nothing buys or posts without a click** (12/08/2026). An earlier "ask ahead"
   idea was removed because, with one-click confirm, it could buy with no click at all.
+- **Quick clicking on Buy** (12/21/2026, Zach: "Prices still update too slow to spam click"; from 2.0): the whole list is priced when the
+  house opens, not the next two. A click made while the house is busy counts, once, for the item on the button then, and goes out
+  on the house's own "ready". Clicks while one is being checked or bought don't count for the next: a double-click can't buy two things.
 - **One-click buy confirms only at the price the listings showed** (12/08/2026): up to 2% over the estimate (or 5%
   over normal with no estimate), and only with the gold for it. Dearer waits for Confirm.
 - **The vendor warning is yours to answer** (12/08/2026). Margin never answers the game's "are you sure?" for you: a
