@@ -1,297 +1,57 @@
 {
- "_about": "Herb and ore nodes: profession, skill needed to gather, the main item, and the usual yield per node (an estimate). Names match the CMaNGOS gameobject names.",
+ "_about": "Herb and ore nodes: profession, skill needed to gather, the main item, and the usual yield per node. Herbs: 4 since Blizzard's hotfix of 12/17/2026 doubled them (they gave 1 to 3 before, 2 on average, in about 1,200 picks of two open data sets; 4.0 in 120 since). Not doubled, by Blizzard's words: scarce, zone or quest herbs, so Black Lotus stays 1 and the starter zones' own herbs 1. Ghost Mushroom: few picks, twice the 1 seen. Ore: an estimate; players' uploads show 2 to 3 hits a vein, 1 ore each. Names match the CMaNGOS gameobject names.",
  "Wilted Peacebloom": ["Herbalism", 1, 2447, 1],
  "Stunted Silverleaf": ["Herbalism", 1, 765, 1],
  "Poor Copper Vein": ["Mining", 1, 2770, 1],
- "Marefoil": ["Herbalism", 300, 248823, 1.5],
- "Demonsage": ["Herbalism", 300, 248821, 1.5],
+ "Marefoil": ["Herbalism", 300, 248823, 4],
+ "Demonsage": ["Herbalism", 300, 248821, 4],
  "Heavy Thorium Vein": ["Mining", 300, 248815, 2],
- "Peacebloom": [
-  "Herbalism",
-  1,
-  2447,
-  1.5
- ],
- "Silverleaf": [
-  "Herbalism",
-  1,
-  765,
-  1.5
- ],
- "Earthroot": [
-  "Herbalism",
-  15,
-  2449,
-  1.5
- ],
- "Mageroyal": [
-  "Herbalism",
-  50,
-  785,
-  1.5
- ],
- "Briarthorn": [
-  "Herbalism",
-  70,
-  2450,
-  1.5
- ],
- "Stranglekelp": [
-  "Herbalism",
-  85,
-  3820,
-  1.5
- ],
- "Bruiseweed": [
-  "Herbalism",
-  100,
-  2453,
-  1.5
- ],
- "Wild Steelbloom": [
-  "Herbalism",
-  115,
-  3355,
-  1.5
- ],
- "Grave Moss": [
-  "Herbalism",
-  120,
-  3369,
-  1.5
- ],
- "Kingsblood": [
-  "Herbalism",
-  125,
-  3356,
-  1.5
- ],
- "Liferoot": [
-  "Herbalism",
-  150,
-  3357,
-  1.5
- ],
- "Fadeleaf": [
-  "Herbalism",
-  160,
-  3818,
-  1.5
- ],
- "Goldthorn": [
-  "Herbalism",
-  170,
-  3821,
-  1.5
- ],
- "Khadgar's Whisker": [
-  "Herbalism",
-  185,
-  3358,
-  1.5
- ],
- "Wintersbite": [
-  "Herbalism",
-  195,
-  3819,
-  1.5
- ],
- "Firebloom": [
-  "Herbalism",
-  205,
-  4625,
-  1.5
- ],
- "Purple Lotus": [
-  "Herbalism",
-  210,
-  8831,
-  1.5
- ],
- "Arthas' Tears": [
-  "Herbalism",
-  220,
-  8836,
-  1.5
- ],
- "Sungrass": [
-  "Herbalism",
-  230,
-  8838,
-  1.5
- ],
- "Blindweed": [
-  "Herbalism",
-  235,
-  8839,
-  1.5
- ],
- "Ghost Mushroom": [
-  "Herbalism",
-  245,
-  8845,
-  1.5
- ],
- "Gromsblood": [
-  "Herbalism",
-  250,
-  8846,
-  1.5
- ],
- "Golden Sansam": [
-  "Herbalism",
-  260,
-  13464,
-  1.5
- ],
- "Dreamfoil": [
-  "Herbalism",
-  270,
-  13463,
-  1.5
- ],
- "Mountain Silversage": [
-  "Herbalism",
-  280,
-  13465,
-  1.5
- ],
- "Plaguebloom": [
-  "Herbalism",
-  285,
-  13466,
-  1.5
- ],
- "Icecap": [
-  "Herbalism",
-  290,
-  13467,
-  1.5
- ],
- "Black Lotus": [
-  "Herbalism",
-  300,
-  13468,
-  1
- ],
- "Copper Vein": [
-  "Mining",
-  1,
-  2770,
-  2
- ],
- "Tin Vein": [
-  "Mining",
-  65,
-  2771,
-  2
- ],
- "Incendicite Mineral Vein": [
-  "Mining",
-  65,
-  3340,
-  2
- ],
- "Silver Vein": [
-  "Mining",
-  75,
-  2775,
-  1.5
- ],
- "Lesser Bloodstone Deposit": [
-  "Mining",
-  75,
-  4278,
-  2
- ],
- "Iron Deposit": [
-  "Mining",
-  125,
-  2772,
-  2
- ],
- "Indurium Mineral Vein": [
-  "Mining",
-  150,
-  5833,
-  2
- ],
- "Gold Vein": [
-  "Mining",
-  155,
-  2776,
-  1.5
- ],
- "Mithril Deposit": [
-  "Mining",
-  175,
-  3858,
-  2
- ],
- "Truesilver Deposit": [
-  "Mining",
-  230,
-  7911,
-  1.5
- ],
- "Dark Iron Deposit": [
-  "Mining",
-  230,
-  11370,
-  2
- ],
- "Small Thorium Vein": [
-  "Mining",
-  245,
-  10620,
-  2
- ],
- "Rich Thorium Vein": [
-  "Mining",
-  275,
-  10620,
-  3.5
- ],
- "Ooze Covered Silver Vein": [
-  "Mining",
-  75,
-  2775,
-  1.5
- ],
- "Ooze Covered Gold Vein": [
-  "Mining",
-  155,
-  2776,
-  1.5
- ],
- "Ooze Covered Mithril Deposit": [
-  "Mining",
-  175,
-  3858,
-  2
- ],
- "Ooze Covered Truesilver Deposit": [
-  "Mining",
-  230,
-  7911,
-  1.5
- ],
- "Ooze Covered Thorium Vein": [
-  "Mining",
-  245,
-  10620,
-  2
- ],
- "Ooze Covered Rich Thorium Vein": [
-  "Mining",
-  275,
-  10620,
-  3.5
- ],
- "Hakkari Thorium Vein": [
-  "Mining",
-  275,
-  10620,
-  3.5
- ]
+ "Peacebloom": ["Herbalism", 1, 2447, 4],
+ "Silverleaf": ["Herbalism", 1, 765, 4],
+ "Earthroot": ["Herbalism", 15, 2449, 4],
+ "Mageroyal": ["Herbalism", 50, 785, 4],
+ "Briarthorn": ["Herbalism", 70, 2450, 4],
+ "Stranglekelp": ["Herbalism", 85, 3820, 4],
+ "Bruiseweed": ["Herbalism", 100, 2453, 4],
+ "Wild Steelbloom": ["Herbalism", 115, 3355, 4],
+ "Grave Moss": ["Herbalism", 120, 3369, 4],
+ "Kingsblood": ["Herbalism", 125, 3356, 4],
+ "Liferoot": ["Herbalism", 150, 3357, 4],
+ "Fadeleaf": ["Herbalism", 160, 3818, 4],
+ "Goldthorn": ["Herbalism", 170, 3821, 4],
+ "Khadgar's Whisker": ["Herbalism", 185, 3358, 4],
+ "Wintersbite": ["Herbalism", 195, 3819, 4],
+ "Firebloom": ["Herbalism", 205, 4625, 4],
+ "Purple Lotus": ["Herbalism", 210, 8831, 4],
+ "Arthas' Tears": ["Herbalism", 220, 8836, 4],
+ "Sungrass": ["Herbalism", 230, 8838, 4],
+ "Blindweed": ["Herbalism", 235, 8839, 4],
+ "Ghost Mushroom": ["Herbalism", 245, 8845, 2],
+ "Gromsblood": ["Herbalism", 250, 8846, 4],
+ "Golden Sansam": ["Herbalism", 260, 13464, 4],
+ "Dreamfoil": ["Herbalism", 270, 13463, 4],
+ "Mountain Silversage": ["Herbalism", 280, 13465, 4],
+ "Plaguebloom": ["Herbalism", 285, 13466, 4],
+ "Icecap": ["Herbalism", 290, 13467, 4],
+ "Black Lotus": ["Herbalism", 300, 13468, 1],
+ "Copper Vein": ["Mining", 1, 2770, 2],
+ "Tin Vein": ["Mining", 65, 2771, 2],
+ "Incendicite Mineral Vein": ["Mining", 65, 3340, 2],
+ "Silver Vein": ["Mining", 75, 2775, 1.5],
+ "Lesser Bloodstone Deposit": ["Mining", 75, 4278, 2],
+ "Iron Deposit": ["Mining", 125, 2772, 2],
+ "Indurium Mineral Vein": ["Mining", 150, 5833, 2],
+ "Gold Vein": ["Mining", 155, 2776, 1.5],
+ "Mithril Deposit": ["Mining", 175, 3858, 2],
+ "Truesilver Deposit": ["Mining", 230, 7911, 1.5],
+ "Dark Iron Deposit": ["Mining", 230, 11370, 2],
+ "Small Thorium Vein": ["Mining", 245, 10620, 2],
+ "Rich Thorium Vein": ["Mining", 275, 10620, 3.5],
+ "Ooze Covered Silver Vein": ["Mining", 75, 2775, 1.5],
+ "Ooze Covered Gold Vein": ["Mining", 155, 2776, 1.5],
+ "Ooze Covered Mithril Deposit": ["Mining", 175, 3858, 2],
+ "Ooze Covered Truesilver Deposit": ["Mining", 230, 7911, 1.5],
+ "Ooze Covered Thorium Vein": ["Mining", 245, 10620, 2],
+ "Ooze Covered Rich Thorium Vein": ["Mining", 275, 10620, 3.5],
+ "Hakkari Thorium Vein": ["Mining", 275, 10620, 3.5]
 }

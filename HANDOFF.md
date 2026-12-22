@@ -38,7 +38,10 @@ something is done, take it out (git keeps it). The long version, with every fini
   the same node within 15 yards 43% of the time (3% by chance); none lands in the sea or on a cliff. To refresh: run both tools, `tools/ridge_maps.py`,
   `routes/build_routes.py`, tests. Still thin: Mount Hyjal ore (under the 40 a route needs), Riverglades herbs (a sparse route), Teldrassil ore
   (none seen by anyone but GatherMate). Zach could ask: their GatherMate contact, or the Questie team (a private archive of players' sessions).
-  Open: high herbs give 3 to 4 a node in EG Link's counts, Margin assumes 1.5 (`routes/nodes.json`). The scoring tools are on branch node-sources.
+  Ore per vein: uploads show 2.6 hits at 1 ore each (284 veins, but only a few players, no thorium); Margin says 2 (3.5 rich). Recheck with more.
+  Everloot's open records (CC BY-SA 4.0, everloot.app/api/corpus/public?kinds=loot) hold every herb and ore pick with its position: being
+  downloaded 12/22 at their limit of 30 requests an hour, then score and add like EG Link's.
+  The scoring tools are on branch node-sources.
 - Dungeon leaderboards + Windows app video: script is in the scripts doc (12/21), waiting on Zach's OK and recording. Recheck the records first.
 - 2.0's item tooltips are built but off (`HB.ITEM_TIPS` in MarginHub.lua): "not worth it yet".
 - Take the circle (`s.ring`, MarginRoute.lua) off the route arrow; the arrow is placed by it, so anchor it to the window.

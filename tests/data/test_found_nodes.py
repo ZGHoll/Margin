@@ -65,6 +65,8 @@ check("no player in either file", "p1" not in (tmp / "routes.json").read_text() 
 br.forever_spots = open_spots
 check("open spots: on the map, known nodes", len(seen["spots"]) > 3000 and len(captured["spots"]) > 700
       and all(z in zm.zones and 0 <= x <= 100 and 0 <= y <= 100 and n in nodes for z, x, y, n in br.forever_spots()))
+check("herbs a node: 4 since the 12/17/2026 hotfix, not Black Lotus or the starter herbs", nodes["Dreamfoil"][3] == nodes["Peacebloom"][3] == 4
+      and nodes["Black Lotus"][3] == nodes["Wilted Peacebloom"][3] == 1)
 check("and credited", "CC BY 4.0" in seen["_about"] and "GPL-2.0" in captured["_about"])
 check("they aren't counted as uploads", u.build_found([], "now") == 0)
 br.main(set(), stops=False)
