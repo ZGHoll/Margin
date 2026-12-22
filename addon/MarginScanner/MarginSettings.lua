@@ -157,9 +157,10 @@ MS.GROUPS = {
     { kind = "switch", label = "Moving today on the home screen", hint = "Prices that moved more than they usually do since yesterday",
       get = function(d) return d.homeMoves ~= false end,
       set = function(d, v) d.homeMoves = onOrFalse(v) if MarginHome and MarginHome.layout then quiet(MarginHome.layout) end end },
-    { kind = "multi", grid = true, label = "Home screen tiles", hint = "Up to six",
+    { kind = "multi", grid = true, label = "Home screen tiles", hint = "What shows under today's best",
       options = { { "gold", "Gold/hr" }, { "routes", "Routes" }, { "runs", "Runs" }, { "shop", "Shopping" },
         { "cds", "Cooldowns" }, { "auctions", "Auctions" } },
+      hubOptions = { { "gold", "Gold/hr" }, { "auctions", "Auctions" }, { "runs", "Runs" }, { "routes", "Routes" } },   -- (2.0: the rest have pages)
       get = function(_, k) return MarginHome and MarginHome.tileOn and MarginHome.tileOn(k) end,
       set = function(_, k, v) if MarginHome and MarginHome.setTile then MarginHome.setTile(k, v) end end },
   } },
@@ -638,7 +639,8 @@ local function build()
         -- a checklist under the name, two columns (Home screen tiles)
         r.chips = {}
         local colW = (W - 2 * PAD) / 2
-        for i, o in ipairs(spec.options) do
+        local options = hub and spec.hubOptions or spec.options
+        for i, o in ipairs(options) do
           local c = CreateFrame("Button", nil, pg)
           c:SetSize(colW - 6, 16)
           local row, col = math.floor((i - 1) / 2), (i - 1) % 2
@@ -661,7 +663,7 @@ local function build()
           end)
           r.chips[o[1]] = c
         end
-        h = (hasHint and 38 or 26) + math.ceil(#spec.options / 2) * 18 + 6
+        h = (hasHint and 38 or 26) + math.ceil(#options / 2) * 18 + 6
       elseif spec.kind == "text" then
         -- a short text box (the leaderboard name): saved on Enter or when you click away
         local box = CreateFrame("EditBox", nil, pg, BackdropTemplateMixin and "BackdropTemplate" or nil)
@@ -753,6 +755,7 @@ local function build()
   f.change:SetScript("OnClick", function() if MarginHome and MarginHome.pickHouse then quiet(MarginHome.pickHouse) end end)
   f.house:SetPoint("RIGHT", f.change, "LEFT", -8, 0)
   f.house:SetWordWrap(false)
+  if hub then f.foot:Hide() f.house:Hide() f.change:Hide() end   -- (the window's own header has the market and Change)
   f:HookScript("OnShow", function()   -- HookScript: SetScript would wipe the Esc hook added above
     f.openedAt = GetTime and GetTime() or 0
     MS.layoutTabs() MS.freshText() MS.refresh()

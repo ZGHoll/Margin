@@ -19,8 +19,10 @@ HB.S = S
 function HB.coins(c, short) return MarginGold.coins(c, short ~= false) end
 
 -- ---------------------------------------------------------------- pieces
+local made   -- the texts of the page being built (HB.go)
 function HB.text(parent, size, color, justify)
   local f = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  if made then made[#made + 1] = f end
   if MARGIN_TEXT_FONT then f:SetFont(MARGIN_TEXT_FONT, size or 12, "") end
   if f.SetShadowOffset then f:SetShadowOffset(0, 0) end
   f:SetJustifyH(justify or "LEFT")
@@ -185,13 +187,16 @@ function HB.head(p, y)
   h.big:SetPoint("TOPRIGHT", -3, -(y or 0) + 3)
   h.under = text(p, 12, "grey", "RIGHT")
   h.under:SetPoint("TOPRIGHT", -3, -(y or 0) - 28)
-  h.name:SetPoint("RIGHT", h.big, "LEFT", -12, 0)
-  h.sub:SetPoint("RIGHT", h.under, "LEFT", -12, 0)
+  h.left, h.room = 3, 3   -- where the name starts, and what's kept free at the right (a picture, buttons)
   function h.set(name, sub, big, under)
-    MarginUI.setText(h.name, name)
-    MarginUI.setText(h.sub, sub)
     MarginUI.setText(h.big, big)
     MarginUI.setText(h.under, under)
+    -- the name and the line under it stop before the number (measured: an empty number has no place to anchor to)
+    local function room(t, s) return HB.PW - h.left - h.room - ((s or "") ~= "" and t:GetStringWidth() + 14 or 0) end
+    h.name:SetWidth(math.max(60, room(h.big, big)))
+    h.sub:SetWidth(math.max(60, room(h.under, under)))
+    MarginUI.setText(h.name, name)
+    MarginUI.setText(h.sub, sub)
   end
   return h
 end
@@ -325,7 +330,7 @@ function HB.notes()
   MarginUI.setText(frame.nav.list.note, todo > 0 and tostring(todo) or "")
   local s = MarginUndercut and MarginUndercut.snapshot and MarginUndercut.snapshot()
   local under = s and s.at and (s.under or 0) or 0
-  MarginUI.setText(frame.nav.auctions.note, under > 0 and (under .. " undercut") or "")
+  MarginUI.setText(frame.nav.auctions.note, under > 0 and ("|cffff7b7b" .. under .. "|r") or "")   -- (the word doesn't fit beside the name)
 end
 
 -- A page's tabs, along its top (none when its section has just one page).
@@ -481,7 +486,10 @@ function HB.go(key, arg)
     spec.frame = p
     -- where the page starts: under the tabs when its section has some
     p.top = #bySection[spec.section] > 1 and 36 or 0
+    spec.texts = {}
+    made = spec.texts
     guard(spec.build, p)
+    made = nil
   end
   spec.frame:Show()
   layoutSide()
@@ -509,7 +517,7 @@ function HB.open(key, arg)
   if frame.Raise then frame:Raise() end
 end
 function HB.toggle()
-  if HB.shown() then frame:Hide() else HB.open(current or "home") end
+  if HB.shown() then frame:Hide() else HB.open("home") end   -- (always opens on Home)
 end
 function HB.prebuild()
   if not gdb() then return end
@@ -548,6 +556,15 @@ function HB.refresh(fresh)
   guard(HB.notes)
   if spec and spec.frame and spec.refresh then
     MarginUI.timed("2.0 " .. spec.key, function() guard(spec.refresh, spec.frame, currentArg, fresh) end)
+    -- A text with a set width can stay blank in the game when it was first set in the same frame its page got its
+    -- place (12/19/2026, Settings): each page's texts are set once more a frame after it first shows.
+    local again = spec.texts
+    spec.texts = nil
+    if again and C_Timer and C_Timer.After then
+      C_Timer.After(0, function()
+        for _, t in ipairs(again) do local x = t:GetText() if x and x ~= "" then t:SetText("") t:SetText(x) end end
+      end)
+    end
   end
 end
 MarginUI.onFeature(function() if frame and current then layoutSide() layoutTabs() HB.paintSide() HB.refresh() end end)

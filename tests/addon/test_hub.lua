@@ -71,6 +71,21 @@ rowsOf("market")[1].go()
 check("a row opens the item", HB.current() == "item" and select(2, HB.current()) == 2447)
 HB.open("moves") rowsOf("moves")[1].go()
 check("an item from Price moves keeps that tab lit", HB.pages.item.tab == "moves")
+HB.toggle() HB.toggle()
+check("opened again: always on Home", HB.current() == "home")
+HB.open("route", r1.id)
+local opened
+C_Map.OpenWorldMap = function(m) opened = m end
+HB.pages.route.frame.map.scripts.OnClick(HB.pages.route.frame.map)
+check("Show on map: that zone's map, the route on it, Margin out of the way", opened == r1.map and MarginRoute.running().id == r1.id and not HB.shown(), opened)
+MarginRoute.stop()
+HB.open("house")
+local names = {}
+MarginPrices.houses = { { key = "1:124", name = "Horde \194\183 RP PvP Market", ruleset = "medium" }, { key = "1:114", name = "Horde \194\183 Normal Market", ruleset = "busy" }, { key = "1:113", name = "Horde \194\183 PvP Market", ruleset = "busy" }, { key = "1:120", name = "Horde \194\183 RP Market", ruleset = "medium" } }
+for _, h in ipairs(MarginPrices.houses) do MarginPrices.prices[h.key] = MarginPrices.prices[h.key] or { [2447] = 1 } end
+HB.refresh(true)
+for _, r in ipairs(HB.pages.house.frame.L.data) do names[#names + 1] = (r.name:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+check("the four rulesets, in order", table.concat(names, ",") == "PvP,Normal,RP,RP PvP", table.concat(names, ","))
 HB.open("nodes")
 check("nodes: Peacebloom twice", rowsOf("nodes")[1].sub:find("2 spots", 1, true) ~= nil, rowsOf("nodes")[1].sub)
 HB.open("runs")
