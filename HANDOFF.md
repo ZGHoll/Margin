@@ -14,7 +14,12 @@ Replace this file when it's out of date.
 - **2.0 Raid page is built** (addon-2.0: MarginHubRaid.lua, MarginShop.setPart), copied into Zach's game 12/21 6:03 PM, not seen in game yet. Its lists come in the price file (a33663d, addon_raid), live in the price file since 6:38 PM. Unlike the site it leaves out items nobody lists instead of pricing their materials. Checked 12/21: of 84 raid items only Demonic Rune can't be traded; Brilliant Wizard Oil, Brilliant Mana Oil, Major Troll's Blood, Mageblood and Lesser Arcane Elixir are tradeable but never listed at any market. Next: a video for the dungeon leaderboards alone (not the competition); only the competition storyboard exists.
 - **Markets go by ruleset** (5d7b137): PvP, Normal, RP, RP PvP Market. Alliance follows Blizzard's numbering, not checked in game.
   The same push adds the 25 best crafts (with materials) and flips to the price file, for 2.0; older versions ignore them.
-- Idea, not decided: the market follows each character by itself ("Use it" switches it for the whole account today).
+- **2.0's refining round is built** (late evening; addon-2.0, copied into Zach's game, needs /reload, not seen in game): flat windows,
+  Back, search in the header, a market per character, Your crafts, the three-record Leaderboards, Settings in the new style. Flip
+  amounts, crafts sold a day and more item graphs come with the price file (9325988): live from the first hourly update after it.
+- **Companion app 0.1.6** (app/): the logo, "Version X is out" from margintools.app/app.json, messages when it can't start. Built
+  as app/MarginTools.exe. Waiting on Zach: where app.json's link should point (the file doesn't exist yet), signing and an
+  installer. The friends' zip is still 0.1.1. After a version change run `go run ./winres/make` in app/, then build.
 - **Videos:** logo's top edge at y 240 or lower, captions end above 1740. Shaper's Terrace (Tue 12/22 6 PM), Hardcore (Thu 12/24 10 AM)
   and Craft all now (Fri 12/25 10 AM) were swapped for fixed versions on all sites 12/21; one of each is scheduled.
   Builders kept in Videos/Source/n: hrlow.py, nrlow.py, craftlow.py.
