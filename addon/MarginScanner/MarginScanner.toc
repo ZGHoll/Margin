@@ -48,3 +48,4 @@ MarginCraftTime.lua
 MarginNote.lua
 MarginHub.lua
 MarginHubPages.lua
+MarginHubRaid.lua

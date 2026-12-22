@@ -1345,7 +1345,7 @@ local function searchList()
   local out = {}
   -- (a window of a part turned off in Settings > Features isn't offered)
   local WIN_FEATURE = { ["Gold per hour"] = "gold", ["Gold per hour history"] = "gold", ["Gold ledger"] = "ledger",
-    ["Dungeon runs"] = "dungeons", ["Profession cooldowns"] = "cds", ["Shopping list: paste from margintools.app"] = "ah",
+    ["Dungeon runs"] = "dungeons", ["Profession cooldowns"] = "cds", ["Raid consumables"] = "raid", ["Shopping list: paste from margintools.app"] = "ah",
     ["Disenchant queue"] = "de", ["Farm route for this zone"] = "gather" }
   local function add(kind, name, go, sub)
     if kind == "Window" and WIN_FEATURE[name] and not MarginUI.on(WIN_FEATURE[name]) then return end
@@ -1358,6 +1358,7 @@ local function searchList()
   add("Window", "Gold ledger", function() if MarginLedger then MarginLedger.toggle() end end)
   add("Window", "Dungeon runs", function() if G() then G().command("runs", "") end end)
   add("Window", "Profession cooldowns", cmd("cd"))
+  if MarginHubRaid then add("Window", "Raid consumables", function() MarginHub.open("raid") end) end
   add("Window", "Counts on your characters (alts)", cmd("alts"))
   add("Window", "Shopping list: paste from margintools.app", function() if MarginShop then MarginShop.open() end end)
   add("Window", "Upload code", function() HOME.uploadCode() end)

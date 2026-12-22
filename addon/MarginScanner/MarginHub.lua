@@ -234,10 +234,10 @@ end
 
 -- ---------------------------------------------------------------- pages
 -- HB.add(section, { key, label (its tab), feature, show (an extra test), build(p), refresh(p, arg) })
-local ORDER = { "plan", "crafting", "gathering", "prices", "dungeons", "list", "auctions", "gold", "settings" }
+local ORDER = { "plan", "crafting", "gathering", "prices", "dungeons", "raid", "list", "auctions", "gold", "settings" }
 local SECTION = {
   plan = { "Plan", "NavPlan" }, crafting = { "Crafting", "NavCrafting" }, gathering = { "Gathering", "NavGathering" },
-  prices = { "Prices", "NavPrices" }, dungeons = { "Dungeons", "NavDungeons" }, list = { "Shopping list", "NavList" },
+  prices = { "Prices", "NavPrices" }, dungeons = { "Dungeons", "NavDungeons" }, raid = { "Raid", "NavRaid" }, list = { "Shopping list", "NavList" },
   auctions = { "Auctions", "NavAuctions" }, gold = { "Gold", "NavGold" }, settings = { "Settings", "NavSettings" },
 }
 local pages, bySection = {}, {}

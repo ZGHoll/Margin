@@ -82,6 +82,46 @@ function MS.addTable(p)
   return #p.buy
 end
 
+-- A part of the list that belongs to something you can change afterwards (2.0's Raid page: "raid:Priest|Holy"). Setting
+-- it again swaps its old counts for the new ones, so a changed raid never leaves its old items behind or counts twice;
+-- what crafts or a pasted list put there stays. wants: { {id, n}, ... }.
+local function entry(l, id) for i, e in ipairs(l and l.buy or {}) do if e[1] == id then return e, i end end end
+function MS.part(name)
+  local l = MS.list()
+  return l and type(l.parts) == "table" and l.parts[name] or nil
+end
+function MS.setPart(name, wants)
+  local d = db()
+  if not d then return end
+  local l = MS.list() or { make = {}, buy = {} }
+  l.parts = type(l.parts) == "table" and l.parts or {}
+  local old, new, ids, seen = l.parts[name] or {}, {}, {}, {}
+  for _, w in ipairs(wants) do new[w[1]] = w[2] ids[#ids + 1] = w[1] seen[w[1]] = true end
+  for id in pairs(old) do if not seen[id] then ids[#ids + 1] = id end end
+  for _, id in ipairs(ids) do
+    local e, at = entry(l, id)
+    local n = math.max(0, (e and e[2] or 0) - (old[id] or 0)) + (new[id] or 0)   -- (taken off the list by hand: nothing to swap)
+    if e and n == 0 then table.remove(l.buy, at)
+    elseif e then e[2] = n
+    elseif n > 0 then l.buy[#l.buy + 1] = { id, n } end
+  end
+  l.parts[name] = next(new) and new or nil
+  d.shop = #l.buy > 0 and l or nil
+  if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
+end
+-- Whether the list already holds exactly this part.
+function MS.partDone(name, wants)
+  local old, l = MS.part(name), MS.list()
+  if not old or #wants == 0 then return false end
+  local n = 0
+  for _ in pairs(old) do n = n + 1 end
+  for _, w in ipairs(wants) do
+    local e = entry(l, w[1])
+    if old[w[1]] ~= w[2] or not e or e[2] < w[2] then return false end
+  end
+  return n == #wants
+end
+
 -- keepCrafts: the list cleared itself because everything was bought, so what you meant to craft stays queued.
 -- Cleared by you (no keepCrafts): for 10 seconds every Clear link reads Undo and puts it all back (12/16).
 local UNDO_FOR = 10

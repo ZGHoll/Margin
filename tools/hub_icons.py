@@ -1,4 +1,4 @@
-"""The 2.0 window's sidebar icons (addon/MarginScanner/Media/Nav*.tga): the site's own section icons, plus three for
+"""The 2.0 window's sidebar icons (addon/MarginScanner/Media/Nav*.tga, Check.tga): the site's own section icons, plus three for
 "Yours" and Settings in the same line style. White on clear, so the addon colours them (grey, gold when picked).
 Needs Playwright (as the browser tests do). Run from the repo root: python3 tools/hub_icons.py"""
 import io, os, re
@@ -10,12 +10,13 @@ SIZE = 64
 with open(os.path.join(ROOT, "site", "index.html"), encoding="utf-8") as f:
     site = f.read()
 icons = {}
-for g in ("plan", "crafting", "gathering", "prices", "dungeons"):
+for g in ("plan", "crafting", "gathering", "prices", "dungeons", "raid"):
     icons[g.capitalize()] = re.search(r'data-group="%s"[^>]*>(<svg.*?</svg>)' % g, site, re.S).group(1)
 wrap = '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">%s</svg>'
 icons["List"] = wrap % '<path d="M12 8h15M12 16h15M12 24h15"/><path d="M4 8l1.6 1.6L8.500 6.500M4 16l1.6 1.6 2.900-3.100M4 24l1.6 1.6 2.900-3.100"/>'
 icons["Auctions"] = wrap % '<path d="M17 5l8 8M13 9l8 8M19 7l-4 4M23 11l-4 4"/><path d="M16 13L5 24l3 3 11-11"/><path d="M18 28h10"/>'
 icons["Gold"] = wrap % '<ellipse cx="16" cy="9" rx="10" ry="4"/><path d="M6 9v7c0 2.200 4.500 4 10 4s10-1.800 10-4V9"/><path d="M6 16v7c0 2.200 4.500 4 10 4s10-1.800 10-4v-7"/>'
+icons["Check"] = '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17l7 7L26 8"/></svg>'   # the Raid page's ticks
 icons["Settings"] = wrap % '<path d="M4 9h13M25 9h3M4 23h3M15 23h13"/><circle cx="21" cy="9" r="3.600"/><circle cx="11" cy="23" r="3.600"/>'
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -25,6 +26,6 @@ with sync_playwright() as p:
         shot = Image.open(io.BytesIO(q.screenshot(omit_background=True))).convert("RGBA")
         white = Image.new("RGBA", shot.size, (255, 255, 255, 0))   # plain white under the soft edges: no dark rim
         white.putalpha(shot.getchannel("A"))
-        white.save(os.path.join(OUT, "Nav%s.tga" % name))
+        white.save(os.path.join(OUT, ("%s.tga" if name == "Check" else "Nav%s.tga") % name))
     b.close()
 print("icons:", ", ".join(sorted(icons)))

@@ -5,6 +5,7 @@ local ADDON = ROOT .. "/addon/MarginScanner/"
 AuctionHouseFrame = nil
 dofile(ADDON .. "MarginHub.lua")
 dofile(ADDON .. "MarginHubPages.lua")
+dofile(ADDON .. "MarginHubRaid.lua")
 local HB = MarginHub
 local d = MarginGold.db()
 d.startDone = true
@@ -217,6 +218,107 @@ do
   check("the item page's own icon and name", shown == 2447, shown)
   it.spot.scripts.OnLeave(it.spot)
   HB.ITEM_TIPS = false
+end
+-- the Raid page
+do
+  UnitClass = function() return "Priest", "PRIEST" end
+  MarginShop.clear() MarginShop.undo = nil
+  P.raid = nil
+  HB.open("raid")
+  errs("raid: an older price file")
+  local p = HB.pages.raid.frame
+  check("raid: says the lists are coming", p.none:GetText():find("next price update", 1, true) ~= nil and not p.add:IsShown() and not p.box:IsShown())
+  P.raid = { hours = 4,
+    items = { [1] = { "Flask A", 1, "2,000 mana", 120, "flask", 0 }, [2] = { "Tea B", 1, "44 healing", 15, "food", 0 }, [3] = { "Oil C", 1, "15 mana", 30, "weapon", 0 },
+      [4] = { "Potion D", 1, "1,350 mana", 0, "potion", 0 }, [5] = { "Potion D-", 1, "900 mana", 0, "potion", 0 }, [6] = { "Rune E", 2, "900 mana", 0, "rune", 0 }, [7] = { "Demon Rune", 2, "900 mana", 0, "rune", 1 } },
+    specs = { { "Mage", "Fire", "Caster", { { 1, 0, 1 }, { 4, 8, 1 } } }, { "Priest", "Holy", "Healer", { { 1, 0, 1 }, { 2, 0, 1 }, { 3, 0, 2 }, { 4, 10, 1 }, { 6, 6, 1 } } }, { "Priest", "Shadow", "Caster", { { 1, 0, 1 } } } },
+    subs = { [4] = { 5, 99 }, [6] = { 7 } }, prices = { ["1:113"] = "1:200000,2:1000,4:10000,5:4000,6:40000" } }
+  BAG[4], BAG[6] = 4, 6
+  HB.refresh(true)
+  local HR = MarginHubRaid
+  check("raid: opens on your own class", p.spec[1] == "Priest" and p.spec[2] == "Holy")
+  check("raid: its specs are the tabs", p.chips[1]:IsShown() and p.chips[2]:IsShown() and p.chips[1].on and not p.chips[2].on)
+  local L = HR.lines(p.spec)
+  local function n() local o = {} for _, x in ipairs(HR.lines(p.spec)) do o[#o + 1] = x.n end return table.concat(o, ",") end
+  check("raid: counts as the site has them (2 h, 15 min, 30 min on two weapons, fixed)", n() == "2,16,16,10,6", n())
+  check("raid: the night, the flasks, and what's left after your bags", L.total == 400000 + 16000 + 100000 + 240000 and L.flasks == 400000 and L.left == 400000 + 16000 + 60000, L.left)
+  check("raid: an item nobody lists is said, not priced", L.none == 1 and p.foot:GetText():find("1 item isn't listed", 1, true) ~= nil, p.foot:GetText())
+  check("raid: rows", #p.list == 5 and p.rows[4].mid:GetText():find("4 of", 1, true) ~= nil and p.rows[5].mid:GetText():find("have 6", 1, true) ~= nil and p.rows[3].value:GetText():find("none anywhere", 1, true) ~= nil)
+  P.raid.prices["1:114"] = "13:500,3:900" HB.refresh()
+  check("raid: listed at another market only", p.rows[3].value:GetText():find("none listed", 1, true) ~= nil, p.rows[3].value:GetText())
+  P.raid.prices["1:114"] = "13:500" HB.refresh()
+  check("raid: 13 isn't 3", p.rows[3].value:GetText():find("none anywhere", 1, true) ~= nil, p.rows[3].value:GetText())
+  -- longer and shorter nights
+  p.more.scripts.OnClick()
+  check("raid: 4.5 hours", n() == "3,18,18,12,7" and p.len:GetText() == "4.5 hours", n() .. " " .. p.len:GetText())
+  for _ = 1, 40 do p.more.scripts.OnClick() end
+  check("raid: 12 hours at most", d.raid.hours == 12)
+  for _ = 1, 40 do p.less.scripts.OnClick() end
+  check("raid: half an hour at least", d.raid.hours == 0.5 and n() == "1,2,2,2,1", n())
+  d.raid.hours = nil HB.refresh()
+  -- the shopping list: full counts of what's short (the list takes off what you have), once however often it's pressed
+  local function buy() local o = {} for _, e in ipairs((MarginShop.list() or { buy = {} }).buy) do o[#o + 1] = e[1] .. "x" .. e[2] end table.sort(o) return table.concat(o, " ") end
+  MarginShop.addTable({ make = {}, buy = { { 4, 3 } } })   -- a craft wants 3 of them too
+  p.add.scripts.OnClick(p.add)
+  check("raid: what's missing goes on the list", buy() == "1x2 2x16 3x16 4x13", buy())
+  check("raid: the button then opens the list", p.added and p.add.text:GetText() == "Open your shopping list", p.add.text:GetText())
+  -- a cheaper rank, another count, one left out: the list follows, nothing left behind or counted twice
+  local function row(orig) for _, b in ipairs(p.rows) do if rawget(b, "kind") == "item" and b.x.orig == orig and b:IsShown() then return b end end end
+  row(4).scripts.OnClick(row(4))
+  check("raid: a click opens the ranks under it", #p.list == 5 + 2 + 1 and p.open == 4, #p.list)
+  local use
+  for _, b in ipairs(p.rows) do if b.kind == "rank" and b.rank == 5 then use = b end end
+  check("raid: a rank the file doesn't know isn't offered; the one in use has no button", use and use.use:IsShown() and #p.rows[4].x.ranks == 2)
+  use.use.scripts.OnClick()
+  check("raid: the lower rank is used, and the button adds again", HR.lines(p.spec)[4].id == 5 and not p.added and HR.lines(p.spec)[4].short == 10)
+  p.add.scripts.OnClick(p.add)
+  check("raid: swapped on the list, the craft's 3 stay", buy() == "1x2 2x16 3x16 4x3 5x10", buy())
+  local more
+  for _, b in ipairs(p.rows) do if b.kind == "more" then more = b end end
+  more.plus.scripts.OnClick()
+  check("raid: one more", HR.lines(p.spec)[4].n == 11)
+  row(1).tick.scripts.OnClick()
+  check("raid: left out, and out of the price", not HR.lines(p.spec)[1].on and HR.lines(p.spec).flasks == 0 and row(1).value:GetText():find("left out", 1, true) ~= nil)
+  p.add.scripts.OnClick(p.add)
+  check("raid: the list again", buy() == "2x16 3x16 4x3 5x11", buy())
+  -- bought: it stays on the list until the list clears, so nothing jumps
+  BAG[2] = 16 HB.refresh()
+  check("raid: something just bought keeps the list right", p.added and buy() == "2x16 3x16 4x3 5x11", buy())
+  p.reset.scripts.OnClick()
+  check("raid: Reset puts the spec back", d.raid.c["Priest|Holy"] == nil and n() == "2,16,16,10,6" and not p.reset:IsShown(), n())
+  -- a soulbound rank is farmed, never bought
+  BAG[6] = 0
+  d.raid.c["Priest|Holy"] = { sw = { [6] = 7 } } HB.refresh()
+  check("raid: says it can't be traded, and is never on the list", row(6).value:GetText():find("can't be traded", 1, true) ~= nil and buy():find("7x") == nil)
+  p.reset.scripts.OnClick()
+  -- another class, kept for this character
+  p.another.scripts.OnClick()
+  check("raid: every class", p.pick:IsShown() and not p.box:IsShown() and #p.K.data == 2 and not p.add:IsShown())
+  p.K.data[1].go()
+  check("raid: Fire Mage", p.spec[2] == "Fire" and p.box:IsShown() and #p.list == 2)
+  HB.open("home") HB.open("raid")
+  check("raid: still there next time", p.spec[1] == "Mage")
+  p.another.scripts.OnClick() p.K.data[2].go() p.chips[2].scripts.OnClick(p.chips[2])
+  check("raid: another spec by its tab", p.spec[2] == "Shadow")
+  -- everything in your bags
+  BAG[1] = 2 HB.refresh()
+  check("raid: nothing left to buy", p.h.big:GetText():find("Ready", 1, true) ~= nil and not p.add:IsShown(), p.h.big:GetText())
+  -- cleared by hand: the parts go with the list, and it can all be added again
+  MarginShop.clear() MarginShop.undo = nil
+  BAG[1] = 0 HB.refresh()
+  p.add.scripts.OnClick(p.add)
+  check("raid: after a clear", buy() == "1x2", buy())
+  MarginShop.dropBuy(1)
+  HB.refresh()
+  check("raid: taken off by hand, the button adds again", MarginShop.list() == nil and not p.added)
+  -- no auction house yet; the switch
+  d.house = nil HB.refresh()
+  errs("raid: no house")
+  d.house = "1:113"
+  MarginUI.setFeature("raid", false)
+  check("raid off: its page is gone", HB.current() ~= "raid" and not MarginToolsHome.nav.raid:IsShown())
+  MarginUI.setFeature("raid", true)
+  errs("raid")
 end
 errs("the end")
 done()

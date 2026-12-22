@@ -635,6 +635,7 @@ UI.FEATURES = {
   { "gather", "Gathering", "Farm routes, the arrow, node sparkle, recording where nodes are" },
   { "gold", "Gold per hour", "Tracking a farming session's gold" },
   { "dungeons", "Dungeons", "Run tracker, dungeon runs, best dungeons, leaderboards" },
+  { "raid", "Raid", "What a raid night takes for your class and spec, and what's left to buy" },
   { "de", "Disenchanting", "Disenchant value on tooltips and the disenchant queue" },
   { "ledger", "Gold ledger", "Each character's gold changes, kept on your PC" },
   { "moves", "Price moves", "Moving today and the move line on tooltips" },

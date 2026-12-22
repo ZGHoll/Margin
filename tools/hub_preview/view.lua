@@ -122,7 +122,7 @@ if arg[1] == "graphite" then MarginUI.applyTheme("graphite") end
 real(os.getenv("PRICES"))
 MarginGold.renameMarkets()
 MarginItems.reset()
-dofile(A .. "MarginHub.lua") dofile(A .. "MarginHubPages.lua")
+dofile(A .. "MarginHub.lua") dofile(A .. "MarginHubPages.lua") dofile(A .. "MarginHubRaid.lua")
 local d, now = MarginGold.db(), time()
 d.startDone, d.house = true, "1:113"
 MarginScannerDB = MarginScannerDB or {}
@@ -197,5 +197,15 @@ local rid = B.route[1]
 for _, x in ipairs({ { "home", "home" }, { "house", "house" }, { "crafts", "crafts" }, { "craft", "craft", c[1] }, { "cooldowns", "cooldowns" }, { "ready", "ready" }, { "routes", "routes" }, { "route", "route", rid }, { "here", "here" }, { "nodes", "nodes" },
   { "market", "market" }, { "flips", "flips" }, { "flip", "flip", B.flips[1][1] }, { "item", "item", 13468 }, { "moves", "moves" }, { "de", "de" }, { "dungeons", "dungeons" }, { "dungeon", "dungeon", "Blackrock Spire: Lower" }, { "runs", "runs" }, { "boards", "boards" },
   { "list", "list" }, { "auctions", "auctions" }, { "gold", "gold" }, { "ledger", "ledger" }, { "settings", "settings", "FEATURES" }, { "settings_look", "settings", "LOOK" } }) do shot(x[1], x[2], x[3]) end
+-- the Raid page: as it opens, a row opened, another class
+UnitClass = function() return "Priest", "PRIEST" end
+BAG[250337], BAG[13444], BAG[20520] = 4, 4, 6
+d.raid = { who = { [MarginBags.who()] = "Priest|Holy" } }
+shot("raid", "raid")
+local R = MarginHub.pages.raid.frame
+R.open, R.follow = 13444, 13444 MarginHub.refresh() out[#out + 1] = J("raid_open") .. ":" .. J(dump(MarginToolsHub))
+R.add.scripts.OnClick(R.add) d.raid.c = { ["Priest|Holy"] = { off = { [13511] = true }, n = {}, sw = { [13444] = 13443 } } } R.open = nil MarginHub.refresh() out[#out + 1] = J("raid_changed") .. ":" .. J(dump(MarginToolsHub))
+R.choosing = true MarginHub.refresh() out[#out + 1] = J("raid_class") .. ":" .. J(dump(MarginToolsHub))
+d.raid.who[MarginBags.who()] = "Mage|Fire" shot("raid_mage", "raid")
 local f = io.open(HERE .. "/ops.json", "w") f:write("{" .. table.concat(out, ",") .. "}") f:close()
 print("pages", #out)

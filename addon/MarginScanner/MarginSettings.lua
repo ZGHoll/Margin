@@ -567,7 +567,7 @@ local function build()
       local r = { spec = spec, page = gi }
       y = y - (spec.gapBefore or 0)
       local hasHint = spec.hint and spec.hint ~= ""
-      local h = hasHint and 36 or 26
+      local h = hasHint and (MarginHub and #group[2] > 11 and 34 or 36) or 26   -- (2.0's page is a set height: 12 switches fit at 34)
       local mid = y - h / 2   -- the row's middle, where its control sits
       r.label = fs(pg, 11)
       MarginUI.menuFont(r.label, 11)
