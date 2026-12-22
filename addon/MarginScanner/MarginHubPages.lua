@@ -526,7 +526,7 @@ end })
 -- ================================================================ Gathering
 local function routeRow(x)
   local r = x.route
-  return { name = WHITE .. routeName(r) .. "|r", sub = "skill " .. (r.skill or 0) .. "+", mid = math.floor((r.mins or 0) + 0.5) .. grey(" min loop"),
+  return { name = WHITE .. routeName(r) .. "|r", sub = "skill " .. (r.skill or 0) .. "+", mid = math.floor((MarginRoute.info(r) or 0) + 0.5) .. grey(" min loop"),
     value = (x.est or 0) > 0 and perHour(x.est) or grey("no price yet"), go = function() HB.open("route", r.id) end }
 end
 HB.add("gathering", { key = "routes", label = "Routes", feature = "gather", build = function(p)
@@ -537,61 +537,282 @@ end, refresh = function(p, _, fresh)
   for _, x in ipairs(MarginRoute.allRanked()) do rows[#rows + 1] = routeRow(x) end
   p.L.set(rows, not fresh)
 end })
+-- One route (Zach's mockup, 12/21/2026): its loop on the zone's map, and what to go for. Every pick redraws the loop,
+-- also while you're running it.
+local LOOP_W, FOCUS_W = 384, PW - 384 - GAP
+local MAP_W, MAP_H, KINDS = 358, 239, 13
+local avoiding = nil   -- "Avoid an area" is on: a click on the map picks the spot
+local function zoneMap(parent)   -- the zone's map from the game's files, with room for the loop on top
+  local m = CreateFrame("Button", nil, parent)
+  m:SetSize(MAP_W, MAP_H)
+  if m.SetClipsChildren then m:SetClipsChildren(true) end
+  m.art = CreateFrame("Frame", nil, m)
+  m.art:SetAllPoints()
+  m.top = CreateFrame("Frame", nil, m)
+  m.top:SetAllPoints()
+  m.top:SetFrameLevel(m.art:GetFrameLevel() + 2)
+  m.tiles, m.lines, m.dots, m.rings, m.used = {}, {}, {}, {}, 0
+  local function tile(file, x, y, w, h, layer, u, v)
+    m.used = m.used + 1
+    local t = m.tiles[m.used]
+    if not t then t = m.art:CreateTexture(nil, "BACKGROUND") m.tiles[m.used] = t end
+    t:SetDrawLayer("BACKGROUND", layer)
+    t:SetTexture(file)
+    t:SetTexCoord(0, u or 1, 0, v or 1)
+    t:ClearAllPoints()
+    t:SetPoint("TOPLEFT", x, -y)
+    t:SetSize(w, h)
+    t:SetVertexColor(0.72, 0.72, 0.72)
+    t:Show()
+  end
+  function m.zone(map)
+    if m.map == map then return end
+    m.map, m.used = map, 0
+    pcall(function()
+      local L = C_Map.GetMapArtLayers(map)[1]
+      local k = MAP_W / L.layerWidth
+      local cols = math.ceil(L.layerWidth / L.tileWidth)
+      for i, file in ipairs(C_Map.GetMapArtLayerTextures(map, 1)) do
+        tile(file, (i - 1) % cols * L.tileWidth * k, math.floor((i - 1) / cols) * L.tileHeight * k, L.tileWidth * k, L.tileHeight * k, 0)
+      end
+      -- the parts you've explored come as their own pictures
+      for _, e in ipairs(C_MapExplorationInfo and C_MapExplorationInfo.GetExploredMapTextures(map) or {}) do
+        local across, down = math.ceil(e.textureWidth / L.tileWidth), math.ceil(e.textureHeight / L.tileHeight)
+        for r = 0, down - 1 do
+          for c = 0, across - 1 do
+            local w = math.min(L.tileWidth, e.textureWidth - c * L.tileWidth)
+            local h = math.min(L.tileHeight, e.textureHeight - r * L.tileHeight)
+            local fw, fh = 16, 16   -- (the files are a power of two; the picture fills the top left of one)
+            while fw < w do fw = fw * 2 end
+            while fh < h do fh = fh * 2 end
+            tile(e.fileDataIDs[r * across + c + 1], (e.offsetX + c * L.tileWidth) * k, (e.offsetY + r * L.tileHeight) * k, w * k, h * k, 1, w / fw, h / fh)
+          end
+        end
+      end
+    end)
+    for i = m.used + 1, #m.tiles do m.tiles[i]:Hide() end
+  end
+  local function spot(list, i, file, x, y, size, key, alpha)
+    local t = list[i]
+    if not t then t = m.top:CreateTexture(nil, "OVERLAY") t:SetTexture(MarginUI.MEDIA .. file) list[i] = t end
+    t:ClearAllPoints()
+    t:SetPoint("CENTER", m.top, "TOPLEFT", x / 100 * MAP_W, -y / 100 * MAP_H)
+    t:SetSize(size, size)
+    t:SetVertexColor(MarginUI.rgb(key, alpha))
+    t:Show()
+  end
+  -- pts: the loop; all: every stop (the ones left out show faint); avoid: { { x, y } }; yards: the map's width
+  function m.draw(pts, all, avoid, yards)
+    local n, d, on = math.floor(#pts / 2), 0, {}
+    for i = 1, n do on[pts[i * 2 - 1] .. "," .. pts[i * 2]] = true end
+    for _, q in ipairs(all or {}) do
+      if not on[q[1] .. "," .. q[2]] then d = d + 1 spot(m.dots, d, "Dot", q[1], q[2], 4, "grey", 0.55) end
+    end
+    for i = 1, n do
+      local x, y, a = pts[i * 2 - 1], pts[i * 2], i % n + 1
+      local l = m.lines[i]
+      if not l and m.top.CreateLine then l = m.top:CreateLine(nil, "ARTWORK") m.lines[i] = l end
+      if l then
+        l:SetColorTexture(MarginUI.rgb("goldHi", 0.95))
+        l:SetThickness(1.5)
+        l:SetStartPoint("TOPLEFT", m.top, x / 100 * MAP_W, -y / 100 * MAP_H)
+        l:SetEndPoint("TOPLEFT", m.top, pts[a * 2 - 1] / 100 * MAP_W, -pts[a * 2] / 100 * MAP_H)
+        l:Show()
+      end
+      d = d + 1
+      spot(m.dots, d, "Dot", x, y, 5, "goldHi", 1)
+    end
+    for i = n + 1, #m.lines do m.lines[i]:Hide() end
+    for i = d + 1, #m.dots do m.dots[i]:Hide() end
+    for i, a in ipairs(avoid or {}) do
+      spot(m.rings, i, "Ring", a[1], a[2], math.max(14, 2 * MarginLoop.AVOID_YARDS / (yards or 4000) * MAP_W), "white", 1)
+    end
+    for i = #(avoid or {}) + 1, #m.rings do m.rings[i]:Hide() end
+  end
+  return m
+end
+local function tickLine(parent, y, w)   -- a box to tick, its name, a number at the right
+  local b = CreateFrame("Button", nil, parent)
+  b:SetSize(w, 22)
+  b:SetPoint("TOPLEFT", 13, -y)
+  b.tick = MarginHubRaid.tickBox(b)
+  b.tick:ClearAllPoints()
+  b.tick:SetPoint("LEFT", 0, 0)
+  b.tick:EnableMouse(false)
+  b.num = text(b, 12, "grey", "RIGHT")
+  b.num:SetPoint("RIGHT", 0, 0)
+  b.name = text(b, 12)
+  b.name:SetPoint("LEFT", 22, 0)
+  b.name:SetPoint("RIGHT", b.num, "LEFT", -8, 0)
+  b.name:SetWordWrap(false)
+  function b.tint()
+    for _, t in ipairs({ b.name, b.num }) do
+      if b.on then t:SetTextColor(1, 1, 1) else t:SetTextColor(MarginUI.rgb("grey")) end
+    end
+  end
+  function b.set(on, name, num, ticked)   -- on: it counts (bright); ticked: its box (the same unless given)
+    b.on = on
+    if ticked == nil then ticked = on end
+    b.tick.mark:SetShown(ticked and true or false)
+    set(b.name, name)
+    set(b.num, num)
+    b.tint()
+  end
+  b:SetScript("OnEnter", function(self) self.name:SetTextColor(MarginUI.rgb("goldHi")) end)
+  b:SetScript("OnLeave", function(self) self.tint() end)
+  return b
+end
 HB.add("gathering", { key = "route", tab = "routes", hidden = true, feature = "gather", build = function(p)
   p.h = head(p)
-  p.pic = picture(p)
-  p.box = HB.panel(p, 0, p.top + PIC_H + GAP, PW, PH - p.top - PIC_H - 2 * GAP - 26, "What you'll find")
-  p.bars = {}
-  for i = 1, 8 do
-    local b = {}
-    local y = -32 - (i - 1) * 27
-    b.name = text(p.box, 12)
-    b.name:SetPoint("TOPLEFT", 13, y - 6)
-    b.name:SetWidth(170)
-    b.back = p.box:CreateTexture(nil, "ARTWORK")
-    b.back:SetSize(300, 7)
-    b.back:SetPoint("TOPLEFT", 190, y - 10)
-    b.fill = p.box:CreateTexture(nil, "ARTWORK", nil, 1)
-    b.fill:SetHeight(7)
-    b.fill:SetPoint("LEFT", b.back, "LEFT")
-    b.pct = text(p.box, 12, nil, "RIGHT")
-    b.pct:SetPoint("TOPRIGHT", p.box, "TOPLEFT", 540, y - 6)
-    b.price = text(p.box, 12, "grey", "RIGHT")
-    b.price:SetPoint("TOPRIGHT", -13, y - 6)
-    MarginUI.onTheme(function() b.back:SetColorTexture(MarginUI.rgb("navy", 1)) end)
-    p.bars[i] = b
+  local top = p.top + 56
+  local h = PH - top - GAP - 26
+  p.box = HB.panel(p, 0, top, LOOP_W, h, "Your loop")
+  p.map = zoneMap(p.box)
+  p.map:SetPoint("TOPLEFT", 13, -30)
+  local function changed()
+    if p.route then MarginRoute.changed(p.route.map) end
+    HB.refresh()
   end
+  p.map:SetScript("OnClick", function(m)
+    local r = p.route
+    if not (r and avoiding) then return end
+    local s = m:GetEffectiveScale()
+    local cx, cy = GetCursorPosition()
+    local x, y = (cx / s - m:GetLeft()) / MAP_W * 100, (m:GetTop() - cy / s) / MAP_H * 100
+    local size = MarginRoute.mapSize(r.map) or { 4000, 2667 }
+    MarginUI.click()
+    for i, a in ipairs(MarginLoop.avoided(r.map)) do   -- on one already there: take it away
+      local e, n = (a[1] - x) / 100 * size[1], (a[2] - y) / 100 * size[2]
+      if e * e + n * n <= MarginLoop.AVOID_YARDS ^ 2 then
+        table.remove(MarginLoop.avoided(r.map), i)
+        changed()
+        return
+      end
+    end
+    MarginLoop.avoid(r.map, x, y)
+    changed()
+  end)
+  p.len = {}
+  for i, c in ipairs({ { "Short", false }, { "Full", true } }) do
+    local b = CreateFrame("Button", nil, p.box)
+    b.fill = MarginUI.pill(b, false)
+    b.text = text(b, 12, "grey")
+    b.text:SetPoint("CENTER")
+    b.text:SetText(c[1])
+    b.full = c[2]
+    MarginUI.fit(b, b.text, 24, 50)
+    b:SetHeight(24)
+    b:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 1, 1) end)
+    b:SetScript("OnLeave", function(self) if not self.on then self.text:SetTextColor(MarginUI.rgb("grey")) end end)
+    b:SetScript("OnClick", function(self)
+      if not p.route then return end
+      MarginUI.click()
+      MarginLoop.pick(p.route, "full", self.full)
+      changed()
+    end)
+    MarginUI.press(b, b.text)
+    if i == 1 then b:SetPoint("TOPLEFT", p.map, "BOTTOMLEFT", 0, -8) else b:SetPoint("LEFT", p.len[1], "RIGHT", 6, 0) end
+    p.len[i] = b
+  end
+  p.hint = text(p.box, 11, "grey", "RIGHT")
+  p.hint:SetPoint("TOPRIGHT", p.map, "BOTTOMRIGHT", 0, -13)
+  p.focus = HB.panel(p, LOOP_W + GAP, top, FOCUS_W, h, "Focus")
+  p.all = HB.link(p.focus, "Clear", function()
+    if p.route then MarginLoop.pick(p.route, "focus", nil) changed() end
+  end)
+  p.all:SetPoint("TOPRIGHT", -13, -8)
+  p.none = text(p.focus, 12, "grey")
+  p.none:SetPoint("TOPLEFT", 13, -34)
+  p.none:SetWidth(FOCUS_W - 26)
+  p.none:SetWordWrap(true)
+  p.kinds = {}
+  for i = 1, KINDS do
+    local b = tickLine(p.focus, 32 + (i - 1) * 24, FOCUS_W - 26)
+    b:SetScript("OnClick", function(self)
+      local r = p.route
+      if not (r and self.kind) then return end
+      MarginUI.click()
+      MarginLoop.toggleFocus(r, self.kind.name)
+      changed()
+    end)
+    p.kinds[i] = b
+  end
+  p.rule = p.focus:CreateTexture(nil, "ARTWORK")
+  p.rule:SetHeight(1)
+  MarginUI.onTheme(function() p.rule:SetColorTexture(MarginUI.rgb("line", 0.9)) end)
+  p.can = tickLine(p.focus, 0, FOCUS_W - 26)
+  p.can:SetScript("OnClick", function()
+    if not p.route then return end
+    MarginUI.click()
+    MarginLoop.pick(p.route, "all", not MarginLoop.picks(p.route).all)
+    changed()
+  end)
   p.start = bottomButton(p, "Start route", function()
     if MarginRoute.running() and p.route and MarginRoute.running().id == p.route.id then MarginRoute.stop() elseif p.route then MarginRoute.start(p.route) end
     HB.refresh()
   end, true)
-  p.map = bottomButton(p, "Show on map", function() if p.route then HB.showMap(p.route) end end, false, p.start)
-end, refresh = function(p, id)
+  p.show = bottomButton(p, "Show on map", function() if p.route then HB.showMap(p.route) end end, false, p.start)
+  p.turn = bottomButton(p, "Reverse", function()
+    if p.route then MarginLoop.pick(p.route, "reverse", not MarginLoop.picks(p.route).reverse) changed() end
+  end, false, p.show)
+  p.keep = bottomButton(p, "Avoid an area", function() avoiding = not avoiding HB.refresh() end, false, p.turn)
+end, refresh = function(p, id, fresh)
   local r = routeById(id)
+  if fresh or p.route ~= r then avoiding = nil end
   p.route = r
   if not r then HB.go("routes") return end
+  local LP, ore = MarginLoop, r.prof == "Mining"
+  local plan, picks = LP.plan(r), LP.picks(r)
+  local kinds, skill = plan and LP.kinds(r) or {}, LP.skill(r.prof)
+  local pts, mins, nph = nil, MarginRoute.info(r)
+  if plan then pts, mins, nph = plan.pts, plan.mins, plan.nph else pts = MarginRoute.unpackRoute(r).pts end
   local est
   for _, x in ipairs(MarginRoute.allRanked()) do if x.route == r then est = x.est end end
-  headRoom(p.h, p.pic.set(nil, IT.zoneBlock(r.map)))
-  local all = 0
-  for _, m in ipairs(r.mix or {}) do all = all + m[2] end
-  p.h.set(routeName(r), "skill " .. (r.skill or 0) .. "+ \194\183 " .. math.floor((r.mins or 0) + 0.5) .. " min loop",
-    (est or 0) > 0 and perHour(est) or "", (est or 0) > 0 and ("at " .. market()) or "no price yet")
-  set(p.box.note, (r.nph and (math.floor(r.nph + 0.5) .. (r.prof == "Mining" and " veins" or " herbs") .. " an hour \194\183 ") or "") .. "price each")
-  for i, b in ipairs(p.bars) do
-    local m = r.mix and r.mix[i]
-    for _, x in ipairs({ b.name, b.back, b.fill, b.pct, b.price }) do x:SetShown(m ~= nil) end
-    if m then
-      local lotus = m[1] == 13468
-      local share = all > 0 and m[2] / all or 0
-      set(b.name, (lotus and S("goldHi") or S("text")) .. IT.name(m[1]) .. "|r")
-      b.fill:SetWidth(math.max(2, 300 * share / math.max(r.mix[1][2] / math.max(all, 0.001), 0.001)))
-      b.fill:SetColorTexture(MarginUI.rgb(lotus and "goldHi" or "btnHot", 1))
-      set(b.pct, string.format("%.1f%%", share * 100))
-      local each1 = each(m[1])
-      set(b.price, each1 and coins(each1) or "")
+  local picked = 0
+  for _, k in ipairs(kinds) do if picks.focus and picks.focus[k.name] then picked = picked + 1 end end
+  local stops = math.floor(#pts / 2)
+  local many = ore and "veins" or "herbs"
+  p.h.set(routeName(r), "skill " .. (r.skill or 0) .. "+" .. (picked > 0 and (" \194\183 " .. picked .. " of " .. #kinds .. " " .. (ore and "veins" or "herbs") .. " picked") or ""),
+    stops > 0 and (math.floor((mins or 0) + 0.5) .. " min") or "",
+    stops > 0 and ((est or 0) > 0 and (perHour(est) .. " \194\183 ") or "") .. plural(stops, "stop", "stops") .. " \194\183 about " .. math.floor((nph or 0) + 0.5) .. " " .. many .. " an hour" or "")
+  p.map.zone(r.map)
+  p.map.draw(pts, plan and LP.stops(r), LP.avoided(r.map), (MarginRoute.mapSize(r.map) or {})[1])
+  for _, b in ipairs(p.len) do
+    -- a zone whose whole loop is short has only the one
+    b:SetShown(plan ~= nil and (r.sh ~= nil))
+    b.on = (picks.full and true or false) == b.full
+    MarginUI.paint(b.fill, b.on and "on" or "off")
+    if b.on then b.text:SetTextColor(1, 1, 1) else b.text:SetTextColor(MarginUI.rgb("grey")) end
+  end
+  set(p.hint, avoiding and "Click a spot to stay away from it" or stops == 0 and "Nothing left: tick more"
+    or plan and #LP.stops(r) > stops and "faint: stops left out" or "")
+  p.all:SetShown(picked > 0)
+  set(p.focus.note, picked == 0 and plan and "none ticked: all of them" or "")
+  set(p.none, plan and "" or "Picking what to go for comes with the next route update.")
+  local shown = math.min(#kinds, KINDS)
+  local step = math.min(24, math.floor((p.focus.h - 32 - 46) / math.max(shown, 1)))   -- (13 herbs in the Barrens still fit)
+  for i, b in ipairs(p.kinds) do
+    local k = kinds[i]
+    b.kind = k
+    b:SetShown(k ~= nil)
+    if k then
+      b:SetPoint("TOPLEFT", 13, -(32 + (i - 1) * step))
+      b:SetHeight(step)
+      local able = picks.all or not skill or k.skill <= skill
+      b.set(able and (picked == 0 or picks.focus[k.name]) and true or false, k.name, not able and ("needs " .. k.skill) or string.format("%.1f%%", k.share * 100),
+        picks.focus and picks.focus[k.name] or false)
     end
   end
+  p.rule:SetShown(skill ~= nil and plan ~= nil)
+  p.can:SetShown(skill ~= nil and plan ~= nil)
+  p.rule:ClearAllPoints()
+  p.rule:SetPoint("TOPLEFT", 13, -(38 + shown * step))
+  p.rule:SetPoint("RIGHT", -13, 0)
+  p.can:SetPoint("TOPLEFT", 13, -(46 + shown * step))
+  p.can.set(not picks.all, "Only what I can gather", "")
+  p.keep:SetLabel(avoiding and "Done" or "Avoid an area")
+  p.keep:SetShown(plan ~= nil)
+  p.turn:SetShown(plan ~= nil)
   local run = MarginRoute.running()
   p.start:SetLabel(run and run.id == r.id and "Stop route" or "Start route")
 end })

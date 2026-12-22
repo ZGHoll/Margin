@@ -29,6 +29,7 @@ GetTime = function() return GT end
 date = os.date
 C_Timer = { After = function(_, f) f() end }
 InCombatLockdown = function() return false end
+GetCursorPosition = function() return 100, 100 end
 IsInInstance = function() return false, "none" end
 GetInstanceInfo = function() return "x", "none", 0, "", 0, 0, false, 0 end
 UnitClass = function() return "Mage", "MAGE" end
@@ -63,6 +64,7 @@ MarginPrices = { date = "2026-12-03", houses = { { key = "1:113", name = "Horde 
 
 -- ---- load the addon (same order as the .toc)
 dofile(ADDON .. "Routes.lua")
+dofile(ADDON .. "MarginLoop.lua")
 dofile(ADDON .. "MarginUI.lua")
 dofile(ADDON .. "MarginScanner.lua")
 dofile(ADDON .. "MarginErrors.lua")

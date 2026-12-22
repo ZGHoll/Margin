@@ -20,6 +20,7 @@ MarginScanner.lua
 MarginErrors.lua
 Prices.lua
 Routes.lua
+MarginLoop.lua
 MarginGold.lua
 MarginRoute.lua
 MarginHouse.lua

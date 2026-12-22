@@ -96,11 +96,25 @@ local function professions()
 end
 
 -- The route's estimated gold per hour at your auction house: nodes per hour x the usual value of a node.
+-- (2.0) For the loop you'd run: the Short one unless you picked something else for this route.
+local function loopInfo(r)   -- -> minutes, nodes an hour, mix
+  local L = MarginLoop
+  if L and r.st then
+    if next(L.picks(r)) or #L.avoided(r.map) > 0 then
+      local plan = L.plan(r)
+      if plan then return plan.mins, plan.nph, plan.mix end
+    end
+    return r.sm or r.fm or r.mins, r.sn or r.fn or r.nph, r.mix   -- (as it comes: no need to unpack every route)
+  end
+  return r.mins, r.nph, r.mix
+end
+MR.info = loopInfo
 local function estimate(r)
-  if not (r.mix and MarginGold and MarginGold.valueOf) then return nil end
+  local _, nph, mix = loopInfo(r)
+  if not (mix and MarginGold and MarginGold.valueOf) then return nil end
   local per = 0
-  for _, m in ipairs(r.mix) do per = per + MarginGold.valueOf(m[1]) * m[2] end
-  return per * (r.nph or 0)
+  for _, m in ipairs(mix) do per = per + MarginGold.valueOf(m[1]) * m[2] end
+  return per * (nph or 0)
 end
 
 local function coins(c)
@@ -769,7 +783,7 @@ local function updateBody()
     s.bar:SetWidth(math.max(196 * (idx - 1) / n, 1))
     local est = estimate(route)
     setT(s.est, est and est > 0 and (("Route estimate " .. MarginUI.S.text) .. coins(est) .. "/hr|r") or
-      string.format("About %d nodes/hr · loop %d min", route.nph or 0, math.floor((route.mins or 0) + 0.5)))
+      string.format("About %d nodes/hr · loop %d min", math.floor((select(2, loopInfo(route)) or 0) + 0.5), math.floor((loopInfo(route) or 0) + 0.5)))
     local mine, secs
     if MarginGold and MarginGold.rate then mine, secs = MarginGold.rate() end
     if est and est > 0 and mine and secs and secs >= 300 then
@@ -873,19 +887,52 @@ local counted = setmetatable({}, { __mode = "k" })   -- counted once per route (
 local function pointCount(r)
   if type(r.pts) == "table" then return math.floor(#r.pts / 2) end
   if counted[r] then return counted[r] end
+  if MarginLoop and r.st then   -- the loop it would run as it comes: the Short one, else every stop
+    counted[r] = select(2, tostring(r.sh or r.st):gsub(r.sh and "," or ";", "")) + 1
+    return counted[r]
+  end
   local commas = select(2, tostring(r.pts or ""):gsub(",", ","))
   counted[r] = math.floor((commas + 1) / 2)
   return counted[r]
 end
 MR.pointCount = pointCount
 
+-- The points to run: the loop you picked (MarginLoop.lua), or the route's own when it has no stops. False: your picks
+-- leave nothing to run round.
+local function usePlan(r)
+  local plan = MarginLoop and MarginLoop.plan(r)
+  if not plan then unpackRoute(r) return true end
+  if plan.only then return false end
+  r.pts, r.ni = plan.pts, plan.ni
+  return true
+end
+-- A pick changed: a route you're on goes on with the new loop, from the nearest area.
+function MR.changed(map)
+  if not route or (map and route.map ~= map) then return end
+  if not usePlan(route) then
+    MR.stop()
+    say("nothing left on that route with those picks, so it stopped.")
+    return
+  end
+  recent, leg, closest = {}, nil, nil
+  idx = nearestPoint()
+  MR.drawnKey = nil
+  setTomTom()
+  drawWorld()
+  MR.update()
+end
+
 function MR.start(r, quiet)
   if not r or pointCount(r) < 2 then
     if not quiet then say("that route has no areas to walk. Pick another (/margin route list).") end
     return
   end
+  if not usePlan(r) then
+    if not quiet then say("nothing to gather there yet at your skill, or with what you picked. The route's page shows it all.") end
+    return
+  end
   if MarginUI and MarginUI.used then MarginUI.used("route") end
-  route = unpackRoute(r)
+  route = r
   ticker:Show()
   recent = {}
   if MarginSparkle and MarginSparkle.onRoute then pcall(MarginSparkle.onRoute, true) end
@@ -900,7 +947,7 @@ function MR.start(r, quiet)
   MR.update()
   if not quiet then
     say(string.format("%s %s route: %d areas, about %d minutes a loop. Starting at the nearest one. Head for each area and grab what your tracking shows; it moves on once you pass.",
-      r.zone, r.prof == "Mining" and "ore" or "herb", count(), math.floor((r.mins or 0) + 0.5)))
+      r.zone, r.prof == "Mining" and "ore" or "herb", count(), math.floor((loopInfo(r) or 0) + 0.5)))
   end
 end
 
@@ -1046,7 +1093,7 @@ function MR.command(rest)
     for _, r in ipairs(list) do
       local est = estimate(r)
       say(string.format("  %s %s: skill %d+, about %d min a loop%s  " .. GREYC .. "/margin route %s|r",
-        r.zone, r.prof == "Mining" and "ore" or "herbs", r.skill or 0, math.floor((r.mins or 0) + 0.5),
+        r.zone, r.prof == "Mining" and "ore" or "herbs", r.skill or 0, math.floor((loopInfo(r) or 0) + 0.5),
         est and est > 0 and (", about " .. coins(est) .. "/hr") or "", r.id))
     end
     return

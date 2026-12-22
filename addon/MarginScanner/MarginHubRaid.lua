@@ -177,6 +177,7 @@ local function tickBox(b)
   end)
   return t
 end
+HR.tickBox = tickBox   -- (also on a farm route's page)
 
 local function set(f, t) MarginUI.setText(f, t) end
 local draw

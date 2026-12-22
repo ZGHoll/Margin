@@ -3,6 +3,7 @@ dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
 -- a zone about 4,000 yards across, like the game's (the shared setup's is small)
 C_Map.GetWorldPosFromMapPos = function(m, v) return 1, { x = v.x * 4000, y = v.y * 4000 } end
 local r = MarginRoutes[1]
+r.st, r.sh = nil, nil   -- the route's own points, as for a community route (test_loop.lua has the 2.0 loops)
 check("routes load as text (low memory)", type(r.pts) == "string" and type(r.ni) == "string")
 local n = MarginRoute.pointCount(r)
 check("point count from text", n > 2, n)

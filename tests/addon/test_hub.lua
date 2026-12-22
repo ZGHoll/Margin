@@ -77,7 +77,42 @@ check("opened again: always on Home", HB.current() == "home")
 HB.open("route", r1.id)
 local opened
 C_Map.OpenWorldMap = function(m) opened = m end
-HB.pages.route.frame.map.scripts.OnClick(HB.pages.route.frame.map)
+local rp = HB.pages.route.frame
+do   -- its picks: each one changes the loop, and a second click takes it back
+  local L = MarginLoop
+  local function click(b) b.scripts.OnClick(b) end
+  local function stops() return #L.plan(r1).ni end
+  local was = stops()
+  check("route page: what grows there, as boxes", rp.kinds[1].kind and rp.kinds[1]:IsShown() and rp.kinds[1].on and not rp.kinds[1].tick.mark:IsShown())
+  click(rp.kinds[1])
+  check("ticking one: only that one", L.picks(r1).focus[rp.kinds[1].kind.name] and rp.kinds[1].tick.mark:IsShown() and not rp.kinds[2].on and rp.all:IsShown())
+  click(rp.all)
+  check("Clear: back to everything", stops() == was and rp.kinds[2].on and not rp.all:IsShown())
+  if r1.sh then
+    click(rp.len[2])
+    check("Full: more stops", stops() > was and rp.len[2].on and not rp.len[1].on)
+    click(rp.len[1])
+    check("Short again", stops() == was and rp.len[1].on)
+  end
+  local first = L.plan(r1).pts[1]
+  click(rp.turn)
+  check("Reverse", L.plan(r1).pts[1] ~= first and stops() == was)
+  click(rp.turn)
+  click(rp.map)
+  check("the map does nothing until Avoid an area", #L.avoided(r1.map) == 0)
+  local q = L.plan(r1).pts
+  rp.map.GetLeft, rp.map.GetTop, rp.map.GetEffectiveScale = function() return 0 end, function() return 239 end, function() return 1 end
+  local cursor = GetCursorPosition
+  GetCursorPosition = function() return q[1] / 100 * 358, 239 - q[2] / 100 * 239 end
+  click(rp.keep) click(rp.map)
+  check("Avoid an area: the loop stays away", #L.avoided(r1.map) == 1 and L.plan(r1).pts[1] .. "," .. L.plan(r1).pts[2] ~= q[1] .. "," .. q[2])
+  click(rp.map)
+  check("the same spot again: allowed again", #L.avoided(r1.map) == 0 and stops() == was)
+  click(rp.keep)
+  GetCursorPosition = cursor
+  check("nothing left behind", (MarginScannerDB.gold.loops or {})[r1.id] == nil)
+end
+rp.show.scripts.OnClick(rp.show)
 check("Show on map: that zone's map, the route on it, Margin out of the way", opened == r1.map and MarginRoute.running().id == r1.id and not HB.shown(), opened)
 MarginRoute.stop()
 HB.open("house")
