@@ -128,12 +128,28 @@ end
 -- Rows in a panel: { icon, name, sub, mid, value, go, tip, item }. item (an id) shows that item's tooltip.
 -- The value sits in a fixed column at the right and the
 -- middle one left of it, so amounts line up; a long name is cut short instead of running into them. More rows than
--- fit scroll with the wheel. opts: whole (the grey part goes before a name is cut short), top (first row's distance from the panel's top), n (rows), valueW, midW.
+-- fit scroll with the wheel. A row with mark (a picture: { file, left, right, top, bottom }) has it, then its sub, in
+-- columns of their own past the longest name (farm routes). opts: whole (the grey part goes before a name is cut short), top (first row's distance from the panel's top), n (rows), valueW, midW.
 local ROW = 27
 HB.ROW = ROW
+local function markColumn(L, ruler)   -- where the pictures go: past the longest name (measured again when the list changes)
+  local key, wide = #L.data .. (L.data[1] and L.data[1].name or ""), 0
+  if L.markKey == key then return L.markAt end
+  for _, r in ipairs(L.data) do
+    ruler:SetText(r.name or "")
+    wide = math.max(wide, ruler:GetStringWidth())
+  end
+  ruler:SetText("")
+  L.markKey, L.markAt = key, 9 + math.ceil(wide) + 14
+  return L.markAt
+end
 local function drawRows(L)
   local n = #L.data
   L.first = math.max(1, math.min(L.first, n - #L.rows + 1))
+  if n > 0 and L.data[1].mark and L.rows[1] then
+    if not L.ruler then L.ruler = text(L.rows[1], 12) L.ruler:SetAlpha(0) L.ruler:SetPoint("LEFT") end
+    L.markCol = markColumn(L, L.ruler)
+  end
   for i, b in ipairs(L.rows) do
     local r = L.data[L.first + i - 1]
     if r then
@@ -146,8 +162,27 @@ local function drawRows(L)
       -- the name gets whatever the columns in use leave
       local right = 9 + ((r.value or "") ~= "" and L.valueW + 6 or 0) + ((r.mid or "") ~= "" and L.midW + 6 or 0)
       b.name:SetPoint("RIGHT", -right, 0)
-      local full = (r.name or "") .. (r.sub and (S("grey") .. "  " .. r.sub .. "|r") or "")
-      if L.whole and r.sub then full = HB.firstFit(L.whole - 8 - right - (r.icon and 36 or 9), full, r.name or "") end
+      local sub = r.sub
+      if r.mark or b.mark then
+        if not b.mark then
+          b.mark = b:CreateTexture(nil, "ARTWORK")
+          b.mark:SetSize(18, 18)
+          b.tag = text(b, 12, "grey")
+        end
+        b.mark:SetShown(r.mark ~= nil)
+        b.tag:SetShown(r.mark ~= nil)
+        if r.mark then
+          local at = L.markCol
+          b.mark:SetTexture(r.mark[1])
+          b.mark:SetTexCoord(r.mark[2], r.mark[3], r.mark[4], r.mark[5])
+          b.mark:SetPoint("LEFT", at, 0)
+          b.tag:SetPoint("LEFT", at + 26, 0)
+          MarginUI.setText(b.tag, r.sub)
+          sub = nil
+        end
+      end
+      local full = (r.name or "") .. (sub and (S("grey") .. "  " .. sub .. "|r") or "")
+      if L.whole and sub then full = HB.firstFit(L.whole - 8 - right - (r.icon and 36 or 9), full, r.name or "") end
       MarginUI.setText(b.name, full)
       b:EnableMouse((r.go or r.tip or (HB.ITEM_TIPS and r.item)) and true or false)
       b:Show()
@@ -184,6 +219,7 @@ function HB.rows(panel, opts)
     b.icon:SetSize(18, 18)
     b.icon:SetPoint("LEFT", 9, 0)
     b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    b.mark = false
     b.name = text(b, 12)
     b.value = text(b, 12, nil, "RIGHT")
     b.value:SetPoint("RIGHT", -9, 0)

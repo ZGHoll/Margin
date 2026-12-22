@@ -509,4 +509,18 @@ do
   errs("search")
 end
 errs("the end")
+-- 12/21: farm routes have the game's herb or vein picture, then the skill, in columns
+do
+  local p = CreateFrame("Frame")
+  local L = MarginHub.rows(MarginHub.panel(p, 0, 0, 500, 200, "x"), { n = 3, valueW = 90 })
+  local herb, ore = { 1, 0, 1, 0, 1 }, { 2, 0, 1, 0, 1 }
+  L.set({ { name = "Ashenvale", mark = herb, sub = "90+" }, { name = "Eastern Plaguelands", mark = ore, sub = "285+" }, { name = "Plain", sub = "skill 5+" } })
+  local a, b, c = L.rows[1], L.rows[2], L.rows[3]
+  check("route rows: the name alone, skill beside its picture", a.name.text == "Ashenvale" and a.tag.text == "90+" and b.tag.text == "285+", a.name.text)
+  check("route rows: every picture at the same place", L.markCol and L.markCol > 9, L.markCol)
+  check("the measuring text is left empty", (L.ruler:GetText() or "") == "")
+  check("other rows keep theirs beside the name", c.name.text:find("skill 5+", 1, true) and c.mark == false)
+  L.set({ { name = "Plain", sub = "skill 5+" } })
+  check("a row used again without a picture hides it", not a.mark.shown and not a.tag.shown)
+end
 done()

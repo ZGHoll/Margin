@@ -824,7 +824,7 @@ function MA.refresh()
   local pw = s.pasteWin
   if pw then
     setT(pw.hint, shopErr and (ORANGEC .. shopErr .. "|r") or (GREYC .. (list and "Paste another list to add it to yours." or
-      "On margintools.app, press Send to Margin Tools on a craft, then paste it here.") .. "|r"))
+      "On margintools.app, press Send to Margin Tools on a craft, then paste it here.") .. " Auctionator codes can also be used.|r"))
     local open = rawget(pw, "open") or shopErr ~= nil
     for _, w in ipairs({ pw.hint, s.shopBox, s.shopAdd }) do if w:IsShown() ~= open then if open then w:Show() else w:Hide() end end end
     setT(pw.arrow, open and "\226\128\147" or "+")

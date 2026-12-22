@@ -388,7 +388,7 @@ function BQ.refresh()
     setT(b.text, "Paste a shopping list")
     ready = true
   elseif not (MS and MS.list()) then
-    setT(f.info.text, "Send a list from margintools.app, then paste it here.")
+    setT(f.info.text, "Paste a list from margintools.app or Auctionator.")
     setT(b.text, "Paste a shopping list")
     ready = true
   elseif not x then

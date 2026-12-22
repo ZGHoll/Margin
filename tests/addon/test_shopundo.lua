@@ -45,7 +45,7 @@ check("after 10 s: no Undo", not MS.canUndo())
 check("after 10 s: back as before Undo existed", not W.shown, W.shown)
 MarginAuction.pickTab("buy")
 BQ.refresh()
-check("Buy picked: the empty window, no link", W.shown and not hb.shown and txt(W.info.text) == "Send a list from margintools.app, then paste it here.", txt(W.info.text))
+check("Buy picked: the empty window, no link", W.shown and not hb.shown and txt(W.info.text) == "Paste a list from margintools.app or Auctionator.", txt(W.info.text))
 MarginAuction.resetTab()
 check("after 10 s: Undo does nothing", MS.undoClear() == false and MS.list() == nil)
 

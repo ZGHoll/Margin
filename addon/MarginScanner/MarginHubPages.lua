@@ -524,9 +524,12 @@ end, refresh = function(p, _, fresh)
 end })
 
 -- ================================================================ Gathering
+-- The game's own sharp cursor pictures: what you see over an herb or a vein (12/21/2026, Zach). The 64 px one of each sheet.
+local HERB_MARK = { 7958221, 261 / 512, 325 / 512, 1 / 256, 65 / 256 }
+local ORE_MARK = { 7958227, 261 / 512, 325 / 512, 1 / 256, 65 / 256 }
 local function routeRow(x)
   local r = x.route
-  return { name = WHITE .. routeName(r) .. "|r", sub = "skill " .. (r.skill or 0) .. "+", mid = math.floor((MarginRoute.info(r) or 0) + 0.5) .. grey(" min loop"),
+  return { name = WHITE .. r.zone .. "|r", mark = r.prof == "Mining" and ORE_MARK or HERB_MARK, sub = (r.skill or 0) .. "+", mid = math.floor((MarginRoute.info(r) or 0) + 0.5) .. grey(" min loop"),
     value = (x.est or 0) > 0 and perHour(x.est) or grey("no price yet"), go = function() HB.open("route", r.id) end }
 end
 HB.add("gathering", { key = "routes", label = "Routes", feature = "gather", build = function(p)
@@ -1332,7 +1335,7 @@ HB.add("list", { key = "list", label = "Shopping list", feature = "ah", build = 
   p.M = HB.rows(p.make, { valueW = 60, empty = "No craft with this list." })
   p.hint = text(p, 12, "grey")
   p.hint:SetPoint("BOTTOMLEFT", 3, 3)
-  p.hint:SetText("At the auction house, Buy goes through this list one click at a time.")
+  p.hint:SetText("At the auction house, Buy goes through this list one click at a time. Auctionator codes can also be pasted.")
 end, refresh = function(p, _, fresh)
   local MS = MarginShop
   local l = MS.list()
@@ -1351,7 +1354,7 @@ end, refresh = function(p, _, fresh)
   end
   for _, e in ipairs(l and l.make or {}) do make[#make + 1] = { icon = icon(e[1], e[3]), item = itemId(e[1], e[3]), name = e[3] or MS.name(e[1]), value = "x" .. e[2] } end
   local undo = MS.undoText()
-  local line = undo or not l and "Add a craft's materials, or paste a list from margintools.app." or #buy == 0 and "Everything's bought. It clears when you next close the auction house."
+  local line = undo or not l and "Add a craft's materials, or paste a list from margintools.app or Auctionator." or #buy == 0 and "Everything's bought. It clears when you next close the auction house."
     or (#buy .. " of " .. plural(#l.buy, "material", "materials") .. " still to buy" .. (cost > 0 and (", about " .. coins(cost)) or ""))
   p.h.set("Shopping list", line, "", "")
   p.B.emptyText = l and "Nothing left to buy." or "Your list is empty."
