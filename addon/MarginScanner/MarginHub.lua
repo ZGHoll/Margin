@@ -1,0 +1,547 @@
+-- Margin Tools 2.0: one window for everything (Zach's mockups, 12/21/2026). A sidebar with margintools.app's sections in
+-- the site's order, then what's yours; each section's tabs along the top of its page. This file is the window and the
+-- pieces pages are made of; the pages themselves are in MarginHubPages.lua.
+--  * A page is built the first time it's opened and redrawn only while it's on screen.
+--  * Nothing here works anything out: pages read the same functions as the tooltips and the old home window.
+--  * A part turned off in Settings > Features takes its page (or tab) with it.
+
+local HB = {}
+MarginHub = HB
+
+local W, HEAD, MID, FOOT = 840, 46, 474, 44
+local SIDE = 172
+HB.PW, HB.PH = 640, 450      -- a page's own room, inside the padding
+HB.GAP = 10
+
+local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
+local function S(k) return MarginUI.S[k] or "|cffffffff" end
+HB.S = S
+function HB.coins(c, short) return MarginGold.coins(c, short ~= false) end
+
+-- ---------------------------------------------------------------- pieces
+function HB.text(parent, size, color, justify)
+  local f = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  if MARGIN_TEXT_FONT then f:SetFont(MARGIN_TEXT_FONT, size or 12, "") end
+  if f.SetShadowOffset then f:SetShadowOffset(0, 0) end
+  f:SetJustifyH(justify or "LEFT")
+  f:SetWordWrap(false)
+  MarginUI.onTheme(function()
+    if color == "white" then f:SetTextColor(1, 1, 1) else f:SetTextColor(MarginUI.rgb(color or "btnText")) end
+  end)
+  return f
+end
+local text = HB.text
+
+-- A soft panel: a rounded box a little lighter than the window, no edge. label: its small capitals; note: on the right.
+function HB.panel(parent, x, y, w, h, label)
+  local p = CreateFrame("Frame", nil, parent)
+  p:SetSize(w, h)
+  p:SetPoint("TOPLEFT", x, -y)
+  p.w, p.h = w, h
+  p.fill = p:CreateTexture(nil, "BACKGROUND")
+  p.fill:SetAllPoints()
+  MarginUI.onTheme(function()
+    if not MarginUI.roundTexture(p.fill, 6, MarginUI.rgb("soft", 1)) then p.fill:SetColorTexture(MarginUI.rgb("soft", 1)) end
+  end)
+  if label then
+    p.label = text(p, 10, "label")
+    MarginUI.sectionLabel(p.label, 10)
+    p.label:SetPoint("TOPLEFT", 13, -12)
+    p.label:SetText(string.upper(label))
+    p.note = text(p, 11, "grey", "RIGHT")
+    p.note:SetPoint("TOPRIGHT", -13, -11)
+    p.note:SetPoint("LEFT", p.label, "RIGHT", 10, 0)
+  end
+  return p
+end
+
+-- A button (an arrow, like every Margin button), 26 high here. main: the page's one gold button.
+function HB.button(parent, label, onClick, main)
+  local b = MarginAuction.goldButton(parent, label, onClick, nil, main)
+  b:SetHeight(26)
+  MarginUI.buttonFont(b.text, 11)
+  MarginUI.fit(b, b.text, 34, 60)
+  return b
+end
+function HB.link(parent, label, onClick)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetHeight(18)
+  b.text = text(b, 12, "goldHi")
+  b.text:SetPoint("LEFT")
+  b.text:SetText(label)
+  MarginUI.fit(b, b.text, 0, 10)
+  b:SetScript("OnEnter", function() b.text:SetTextColor(1, 1, 1) end)
+  b:SetScript("OnLeave", function() b.text:SetTextColor(MarginUI.rgb("goldHi")) end)
+  b:SetScript("OnClick", onClick)
+  MarginUI.press(b, b.text)
+  MarginUI.pad(b, 4)
+  return b
+end
+
+-- Rows in a panel: { icon, name, sub, mid, value, go, tip }. The value sits in a fixed column at the right and the
+-- middle one left of it, so amounts line up; a long name is cut short instead of running into them. More rows than
+-- fit scroll with the wheel. opts: top (first row's distance from the panel's top), n (rows), valueW, midW.
+local ROW = 27
+HB.ROW = ROW
+local function drawRows(L)
+  local n = #L.data
+  L.first = math.max(1, math.min(L.first, n - #L.rows + 1))
+  for i, b in ipairs(L.rows) do
+    local r = L.data[L.first + i - 1]
+    if r then
+      b.r = r
+      b.icon:SetShown(r.icon ~= nil)
+      if r.icon then b.icon:SetTexture(r.icon) end
+      b.name:SetPoint("LEFT", r.icon and 36 or 9, 0)
+      MarginUI.setText(b.name, (r.name or "") .. (r.sub and (S("grey") .. "  " .. r.sub .. "|r") or ""))
+      MarginUI.setText(b.mid, r.mid)
+      MarginUI.setText(b.value, r.value)
+      -- the name gets whatever the columns in use leave
+      b.name:SetPoint("RIGHT", -9 - ((r.value or "") ~= "" and L.valueW + 6 or 0) - ((r.mid or "") ~= "" and L.midW + 6 or 0), 0)
+      b:EnableMouse((r.go or r.tip) and true or false)
+      b:Show()
+    else
+      b.r = nil
+      b:Hide()
+    end
+  end
+  if L.empty then L.empty:SetText(n == 0 and (L.emptyText or "") or "") end
+  if L.more then
+    L.more:SetText(n > #L.rows and (L.first .. "-" .. math.min(n, L.first + #L.rows - 1) .. " of " .. n .. " \194\183 scroll") or "")
+  end
+end
+function HB.rows(panel, opts)
+  opts = opts or {}
+  local top = opts.top or (panel.label and 32 or 8)
+  local L = { rows = {}, data = {}, first = 1, valueW = opts.valueW or 92, midW = opts.midW or 92, emptyText = opts.empty }
+  local n = opts.n or math.floor((panel.h - top - 6) / ROW)
+  for i = 1, n do
+    local b = CreateFrame("Button", nil, panel)
+    b:SetHeight(ROW)
+    b:SetPoint("TOPLEFT", 4, -top - (i - 1) * ROW)
+    b:SetPoint("TOPRIGHT", -4, -top - (i - 1) * ROW)
+    b.hot = b:CreateTexture(nil, "BORDER")
+    b.hot:SetAllPoints()
+    MarginUI.onTheme(function() b.hot:SetColorTexture(MarginUI.rgb("btn", 0.7)) end)
+    b.hot:Hide()
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetSize(18, 18)
+    b.icon:SetPoint("LEFT", 9, 0)
+    b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    b.name = text(b, 12)
+    b.value = text(b, 12, nil, "RIGHT")
+    b.value:SetPoint("RIGHT", -9, 0)
+    b.mid = text(b, 12, nil, "RIGHT")
+    b.mid:SetPoint("RIGHT", -9 - L.valueW - 6, 0)
+    b:SetScript("OnEnter", function(self)
+      local r = self.r
+      if not r then return end
+      if r.go then self.hot:Show() end
+      if r.tip then
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        pcall(r.tip, GameTooltip, self)
+        GameTooltip:Show()
+      end
+    end)
+    b:SetScript("OnLeave", function(self) self.hot:Hide() GameTooltip:Hide() end)
+    b:SetScript("OnHide", function(self) self.hot:Hide() end)
+    b:SetScript("OnClick", function(self) if self.r and self.r.go then MarginUI.click() self.r.go() end end)
+    b:Hide()
+    L.rows[i] = b
+  end
+  L.empty = text(panel, 12, "grey")
+  L.empty:SetPoint("TOPLEFT", 13, -top - 5)
+  L.empty:SetPoint("RIGHT", -13, 0)
+  L.empty:SetWordWrap(true)
+  if opts.more then L.more = opts.more end
+  panel:EnableMouseWheel(true)
+  panel:SetScript("OnMouseWheel", function(_, d)
+    if #L.data <= #L.rows then return end
+    L.first = L.first - d * 3
+    drawRows(L)
+  end)
+  function L.set(data, keep)   -- keep: a redraw of the same list stays where you scrolled to
+    L.data = data
+    if not keep then L.first = 1 end
+    drawRows(L)
+  end
+  return L
+end
+
+-- A page's heading: a name, a grey line under it, and a big number at the right with its own grey line.
+function HB.head(p, y)
+  local h = {}
+  h.name = text(p, 20, "white")
+  h.name:SetPoint("TOPLEFT", 3, -(y or 0))
+  h.sub = text(p, 12, "grey")
+  h.sub:SetPoint("TOPLEFT", 3, -(y or 0) - 28)
+  h.big = text(p, 26, "white", "RIGHT")
+  h.big:SetPoint("TOPRIGHT", -3, -(y or 0) + 3)
+  h.under = text(p, 12, "grey", "RIGHT")
+  h.under:SetPoint("TOPRIGHT", -3, -(y or 0) - 28)
+  h.name:SetPoint("RIGHT", h.big, "LEFT", -12, 0)
+  h.sub:SetPoint("RIGHT", h.under, "LEFT", -12, 0)
+  function h.set(name, sub, big, under)
+    MarginUI.setText(h.name, name)
+    MarginUI.setText(h.sub, sub)
+    MarginUI.setText(h.big, big)
+    MarginUI.setText(h.under, under)
+  end
+  return h
+end
+
+-- ---------------------------------------------------------------- pages
+-- HB.add(section, { key, label (its tab), feature, show (an extra test), build(p), refresh(p, arg) })
+local ORDER = { "plan", "crafting", "gathering", "prices", "dungeons", "list", "auctions", "gold", "settings" }
+local SECTION = {
+  plan = { "Plan", "NavPlan" }, crafting = { "Crafting", "NavCrafting" }, gathering = { "Gathering", "NavGathering" },
+  prices = { "Prices", "NavPrices" }, dungeons = { "Dungeons", "NavDungeons" }, list = { "Shopping list", "NavList" },
+  auctions = { "Auctions", "NavAuctions" }, gold = { "Gold", "NavGold" }, settings = { "Settings", "NavSettings" },
+}
+local pages, bySection = {}, {}
+for _, s in ipairs(ORDER) do bySection[s] = {} end
+HB.pages, HB.ORDER = pages, ORDER
+function HB.add(section, spec)
+  spec.section = section
+  pages[spec.key] = spec
+  if not spec.hidden then local t = bySection[section] t[#t + 1] = spec end   -- (hidden: opened from another page, no tab)
+end
+local function usable(spec)
+  if spec.feature and not MarginUI.on(spec.feature) then return false end
+  if spec.show and not spec.show() then return false end
+  return true
+end
+function HB.tabsOf(section)
+  local out = {}
+  for _, spec in ipairs(bySection[section] or {}) do if usable(spec) then out[#out + 1] = spec end end
+  return out
+end
+
+-- ---------------------------------------------------------------- the window
+local frame
+local current, currentArg          -- the page on screen
+local lastIn = {}                  -- section -> the tab you were last on
+
+local function arrowShape(b, w)    -- the picked section: a body and an 11 px point, like the buttons
+  local fill = b:CreateTexture(nil, "BACKGROUND")
+  local tip = b:CreateTexture(nil, "BACKGROUND")
+  if MarginUI.litTexture(fill, "ButtonBody", 8, 8, 0, 8) then
+    fill:SetPoint("TOPLEFT")
+    fill:SetPoint("BOTTOMRIGHT", -11, 0)
+    tip:SetTexture(MarginUI.MEDIA .. "ButtonTip")
+    tip:SetPoint("TOPRIGHT")
+    tip:SetPoint("BOTTOMRIGHT")
+    tip:SetWidth(11)
+  else
+    fill:SetAllPoints()
+    fill:SetColorTexture(1, 1, 1, 1)
+    tip:Hide()
+  end
+  return function(state)   -- "on", "hot" or nil
+    local r, g, bl = MarginUI.rgb(state == "on" and "btnHot" or "btn")
+    local a = state == "on" and 1 or state == "hot" and 0.6 or 0
+    fill:SetVertexColor(r, g, bl, a)
+    tip:SetVertexColor(r, g, bl, a)
+  end
+end
+
+local function buildSide(f)
+  f.nav = {}
+  for _, key in ipairs(ORDER) do
+    local spec = SECTION[key]
+    local b = CreateFrame("Button", nil, f)
+    b:SetSize(SIDE - 10, 34)
+    b.key = key
+    b.paint = arrowShape(b)
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetSize(17, 17)
+    b.icon:SetPoint("LEFT", 12, 0)
+    b.icon:SetTexture(MarginUI.MEDIA .. spec[2])
+    b.name = text(b, 13, "grey")
+    b.name:SetPoint("LEFT", 39, 0)
+    b.name:SetText(spec[1])
+    b.note = text(b, 11, "label", "RIGHT")
+    b.note:SetPoint("RIGHT", -16, 0)
+    b:SetScript("OnEnter", function(self) self.hot = true HB.paintSide() end)
+    b:SetScript("OnLeave", function(self) self.hot = nil HB.paintSide() end)
+    b:SetScript("OnHide", function(self) self.hot = nil end)
+    b:SetScript("OnClick", function(self) HB.section(self.key) end)
+    MarginUI.press(b, b.name)
+    f.nav[key] = b
+  end
+  f.yours = text(f, 10, "label")
+  MarginUI.sectionLabel(f.yours, 10)
+  f.yours:SetText("YOURS")
+end
+function HB.paintSide()
+  if not frame then return end
+  local on = current and pages[current] and pages[current].section
+  for key, b in pairs(frame.nav) do
+    local picked, hot = key == on, rawget(b, "hot") == true
+    b.paint(picked and "on" or hot and "hot" or nil)
+    if picked or hot then b.name:SetTextColor(1, 1, 1) else b.name:SetTextColor(MarginUI.rgb("grey")) end
+    if picked then b.icon:SetVertexColor(MarginUI.rgb("goldHi", 1))
+    elseif hot then b.icon:SetVertexColor(1, 1, 1, 1)
+    else b.icon:SetVertexColor(MarginUI.rgb("grey", 1)) end
+  end
+end
+-- Where each section sits: a part that's turned off leaves no hole.
+local function layoutSide()
+  local y = HEAD + 12
+  local yours = false
+  for _, key in ipairs(ORDER) do
+    local b = frame.nav[key]
+    b:ClearAllPoints()
+    if #HB.tabsOf(key) == 0 then
+      b:Hide()
+    elseif key == "settings" then
+      b:SetPoint("BOTTOMLEFT", 10, FOOT + 10)
+      b:Show()
+    else
+      if not yours and (key == "list" or key == "auctions" or key == "gold") then
+        yours = true
+        frame.yours:SetPoint("TOPLEFT", 22, -y - 10)
+        y = y + 30
+      end
+      b:SetPoint("TOPLEFT", 10, -y)
+      b:Show()
+      y = y + 36
+    end
+  end
+  frame.yours:SetShown(yours)
+end
+-- The small notes beside your things: how many on the list, auctions undercut.
+function HB.notes()
+  if not frame then return end
+  local l = MarginShop and MarginShop.list and MarginShop.list()
+  local todo = 0
+  for _, e in ipairs(l and l.buy or {}) do if MarginShop.owned(e[1]) < e[2] then todo = todo + 1 end end
+  MarginUI.setText(frame.nav.list.note, todo > 0 and tostring(todo) or "")
+  local s = MarginUndercut and MarginUndercut.snapshot and MarginUndercut.snapshot()
+  local under = s and s.at and (s.under or 0) or 0
+  MarginUI.setText(frame.nav.auctions.note, under > 0 and (under .. " undercut") or "")
+end
+
+-- A page's tabs, along its top (none when its section has just one page).
+local function layoutTabs()
+  for _, b in ipairs(frame.tabs) do b:Hide() end
+  local spec = pages[current]
+  local list = HB.tabsOf(spec.section)
+  if #list < 2 then return end
+  local on = spec.tab or spec.key          -- (an item's page keeps the tab it came from lit)
+  local x = 0
+  for i, t in ipairs(list) do
+    local b = frame.tabs[i]
+    if not b then
+      b = CreateFrame("Button", nil, frame.main)
+      b:SetHeight(26)
+      b.fill = MarginUI.pill(b, false)
+      b.text = text(b, 12, "grey")
+      b.text:SetPoint("CENTER")
+      b:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 1, 1) end)
+      b:SetScript("OnLeave", function(self) if not self.on then self.text:SetTextColor(MarginUI.rgb("grey")) end end)
+      b:SetScript("OnClick", function(self) HB.go(self.page) end)
+      MarginUI.press(b, b.text)
+      frame.tabs[i] = b
+    end
+    b.page, b.on = t.key, t.key == on
+    b.text:SetText(t.label)
+    MarginUI.fit(b, b.text, 24, 40)
+    b:ClearAllPoints()
+    if i == 1 then b:SetPoint("TOPLEFT") else b:SetPoint("LEFT", frame.tabs[i - 1], "RIGHT", 4, 0) end
+    MarginUI.paint(b.fill, b.on and "on" or "off")
+    if b.on then b.text:SetTextColor(1, 1, 1) else b.text:SetTextColor(MarginUI.rgb("grey")) end
+    b:Show()
+  end
+end
+
+local function say(m) local d = gdb() if d and d.debug then DEFAULT_CHAT_FRAME:AddMessage("Margin 2.0: " .. tostring(m)) end end
+local function guard(fn, ...)
+  local ok, err = pcall(fn, ...)
+  if not ok then
+    HB.lastError = err   -- (tests read it)
+    say(err)
+  end
+  return ok
+end
+
+local function build()
+  local f = CreateFrame("Frame", "MarginToolsHub", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  f:SetSize(W, HEAD + MID + FOOT)
+  f:SetPoint("CENTER", 0, 40)
+  f:SetFrameStrata("FULLSCREEN")   -- as the old home window: over other addons' buttons, under Margin's own pop-ups
+  f:SetClampedToScreen(true)
+  f:EnableMouse(true)
+  f:SetMovable(true)
+  f:RegisterForDrag("LeftButton")
+  f:SetScript("OnDragStart", f.StartMoving)
+  f:SetScript("OnDragStop", f.StopMovingOrSizing)
+  if f.SetBackdrop then
+    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    f:SetBackdropColor(MarginUI.rgb("navy", 0.97))
+    f:SetBackdropBorderColor(MarginUI.rgb("line", 1))
+  end
+  MarginUI.round(f, 6)
+  -- header: the logo and name, your market, the x
+  f.logo = f:CreateTexture(nil, "ARTWORK")
+  f.logo:SetTexture(MarginUI.MEDIA .. "Logo")
+  f.logo:SetSize(26, 26)
+  f.logo:SetPoint("TOPLEFT", 14, -10)
+  f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 18, "") end
+  f.title:SetTextColor(MarginUI.rgb("goldHi"))
+  f.title:SetPoint("LEFT", f.logo, "RIGHT", 9, -1)
+  f.title:SetText("Margin Tools")
+  f.dot = f:CreateTexture(nil, "ARTWORK")
+  f.dot:SetTexture(MarginUI.MEDIA .. "Dot")
+  f.dot:SetSize(7, 7)
+  f.dot:SetPoint("LEFT", f.title, "RIGHT", 18, 1)
+  f.market = text(f, 12)
+  f.market:SetPoint("LEFT", f.dot, "RIGHT", 7, 0)
+  f.change = HB.link(f, "Change", function() HB.pickHouse() end)
+  f.change:SetPoint("LEFT", f.market, "RIGHT", 10, 0)
+  f.age = text(f, 12, "grey", "RIGHT")
+  f.age:SetPoint("RIGHT", f, "TOPRIGHT", -40, -23)
+  f.close = MarginUI.close(f)
+  f.close:ClearAllPoints()
+  f.close:SetPoint("TOPRIGHT", -14, -15)
+  local function hair(y)
+    local t = MarginUI.divider(f, true)
+    t:SetPoint("TOPLEFT", 1, -y)
+    t:SetPoint("TOPRIGHT", -1, -y)
+    return t
+  end
+  f.lineTop, f.lineFoot = hair(HEAD), hair(HEAD + MID)
+  -- footer: what Margin has of yours, and sending it
+  f.foot = text(f, 12, "grey")
+  f.foot:SetPoint("BOTTOMLEFT", 16, 15)
+  f.sync = HB.button(f, "Sync", function() MarginHome.sync() end)
+  f.sync:SetPoint("BOTTOMRIGHT", -24, 9)   -- (room for the resize grip in the corner)
+  f.sync:HookScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText("Sync with margintools.app", 1, 1, 1)
+    local g = MarginUI.C.grey
+    GameTooltip:AddLine("Saves your file by reloading your interface. The Margin app or the site then picks it up.", g[1], g[2], g[3], true)
+    GameTooltip:Show()
+  end)
+  f.sync:HookScript("OnLeave", function() GameTooltip:Hide() end)
+  f.scan = HB.link(f, "Scan now", function() SlashCmdList.MARGINSCANNER("scan") end)
+  f.scan:SetPoint("RIGHT", f.sync, "LEFT", -18, 0)
+  f.code = HB.link(f, "Upload code", function() MarginHome.uploadCode() end)
+  f.code:SetPoint("RIGHT", f.scan, "LEFT", -18, 0)
+  buildSide(f)
+  f.main = CreateFrame("Frame", nil, f)
+  f.main:SetSize(HB.PW, HB.PH)
+  f.main:SetPoint("TOPLEFT", SIDE + 13, -HEAD - 12)
+  f.tabs = {}
+  f:SetScale(MarginGold.scale and MarginGold.scale() or 1)
+  if MarginGold.sizeGrip then f.grip = MarginGold.sizeGrip(f) end
+  local each, full = 0, 0
+  f:SetScript("OnUpdate", function(_, dt)
+    each, full = each + dt, full + dt
+    if full >= 10 then each, full = 0, 0 HB.refresh()
+    elseif each >= 1 then
+      each = 0
+      local spec = pages[current or ""]
+      if spec and spec.tick and spec.frame then guard(spec.tick, spec.frame) end   -- only the numbers that move by the second
+    end
+  end)
+  f:HookScript("OnShow", function() HB.refresh() end)
+  f:HookScript("OnHide", function() if MarginUI.homeClosed then MarginUI.homeClosed() end end)
+  if MarginUI.escapable then MarginUI.escapable(f) end
+  MarginUI.place(f, "hub")
+  MarginUI.fade(f)
+  f:Hide()
+  return f
+end
+local function ensure() frame = frame or build() return frame end
+
+-- ---------------------------------------------------------------- moving about
+local function firstPage()
+  for _, s in ipairs(ORDER) do local t = HB.tabsOf(s) if t[1] then return t[1].key end end
+end
+function HB.go(key, arg)
+  local spec = pages[key]
+  if not spec or not usable(spec) then key = firstPage() spec, arg = pages[key], nil end
+  ensure()
+  local was = current and pages[current]
+  if was and was.frame and was ~= spec then was.frame:Hide() end
+  current, currentArg = key, arg
+  if not spec.hidden then lastIn[spec.section] = key end
+  if not spec.frame then
+    local p = CreateFrame("Frame", nil, frame.main)
+    p:SetAllPoints()
+    spec.frame = p
+    -- where the page starts: under the tabs when its section has some
+    p.top = #bySection[spec.section] > 1 and 36 or 0
+    guard(spec.build, p)
+  end
+  spec.frame:Show()
+  layoutSide()
+  layoutTabs()
+  HB.paintSide()
+  if frame:IsShown() then HB.refresh(true) end
+  return spec.frame
+end
+function HB.section(key)
+  local t = HB.tabsOf(key)
+  if not t[1] then return end
+  local last = lastIn[key]
+  -- the section you're already in: back to its first tab; another one: where you left it
+  if last and pages[last] and usable(pages[last]) and not (current and pages[current].section == key) then HB.go(last) else HB.go(t[1].key) end
+end
+function HB.current() return current, currentArg end
+function HB.shown() return frame and frame:IsShown() or false end
+function HB.open(key, arg)
+  ensure()
+  HB.go(key or current or "home", arg)
+  if not frame:IsShown() then
+    frame:Show()
+    if MarginUI.used then MarginUI.used("home") end
+  end
+  if frame.Raise then frame:Raise() end
+end
+function HB.toggle()
+  if HB.shown() then frame:Hide() else HB.open(current or "home") end
+end
+function HB.prebuild()
+  if not gdb() then return end
+  ensure()
+  HB.go(current or "home")
+end
+function HB.pickHouse() HB.open("house") end
+
+-- ---------------------------------------------------------------- redraw
+local function header()
+  local d = gdb()
+  if d and d.house then
+    local label = tostring(MarginGold.houseLabel() or ""):gsub(" %(.-%)$", "")
+    MarginUI.setText(frame.market, label:match("\194\183 (.+)$") or label)
+    local known = MarginHouse and ((MarginHouse.remembered and MarginHouse.remembered() == d.house) or MarginHouse.detected == d.house)
+    if known then frame.dot:SetVertexColor(MarginUI.rgb("pos", 1)) else frame.dot:SetVertexColor(MarginUI.rgb("grey", 0.8)) end
+    frame.change.text:SetText("Change")
+  else
+    MarginUI.setText(frame.market, "No auction house yet")
+    frame.dot:SetVertexColor(MarginUI.rgb("grey", 0.8))
+    frame.change.text:SetText("Pick yours")
+  end
+  MarginUI.refit(frame.change)
+  local age = MarginGold.priceAgeDays and MarginGold.priceAgeDays()
+  MarginUI.setText(frame.age, not age and "" or age >= 3 and ("|cffe0a060Prices " .. age .. " days old: update Margin Tools|r")
+    or age < 1 and "Prices updated today" or age < 2 and "Prices from yesterday" or "Prices 2 days old")
+  local db, nodes, runs = MarginScannerDB, d and #(d.nodes or {}) or 0, d and #(d.runs or {}) or 0
+  MarginUI.setText(frame.foot, (db and db.scanned and ("Last scanned " .. MarginUI.dateText(db.scanned)) or "Not scanned yet")
+    .. " \194\183 " .. nodes .. (nodes == 1 and " node" or " nodes") .. " \194\183 " .. runs .. (runs == 1 and " run" or " runs"))
+end
+function HB.refresh(fresh)
+  if not HB.shown() then return end
+  local spec = pages[current or ""]
+  if spec and not usable(spec) then HB.go(firstPage()) return end   -- its part was just turned off
+  guard(header)
+  guard(HB.notes)
+  if spec and spec.frame and spec.refresh then
+    MarginUI.timed("2.0 " .. spec.key, function() guard(spec.refresh, spec.frame, currentArg, fresh) end)
+  end
+end
+MarginUI.onFeature(function() if frame and current then layoutSide() layoutTabs() HB.paintSide() HB.refresh() end end)
+MarginUI.afterRefit(function() if frame and current then layoutTabs() end end)
