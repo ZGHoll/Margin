@@ -2807,6 +2807,69 @@ def addon_competition(now=None):
     return {"dungeon": str(c["dungeon"])[:40], "prize": str(c["prize"])[:24], "open_to": str(c.get("open_to") or "")[:60], "starts": starts, "ends": ends}
 
 
+def raid_short(text):
+    """A raid consumable's effect in a few words, for the addon's one-line rows: "Increase your Strength by 25 and chance
+    to critically hit by 2%." -> "25 Strength, 2% crit". Wording it doesn't know stays as the game has it."""
+    t = " ".join(str(text or "").split()).rstrip(".")
+    t = re.sub(r"^(While applied to target weapon it|Well Fed:|Instantly)\s*", "", t)
+    t = re.sub(r"\bby up to\b", "by", t)
+    t = re.sub(r" to the caster\b", "", t).replace(" seconds", " sec")
+    t = re.sub(r" and size$", "", t)
+    n = r"(\d[\d,]*(?:\.\d+)?%?(?: to \d[\d,]*)?)"
+    stat = r"(?:the player's |your |the effect of )?"
+    names = [(r"healing spells|spell healing|healing done(?: by spells(?: and effects)?)?|healing power", "healing"),
+             (r"damage done by magical spells and effects|spell damage and healing", "spell damage and healing"),
+             (r"spell critical chance", "spell crit"),
+             (r"chance to (?:critically hit|get a critical hit)|critical chance on a melee weapon", "crit"),
+             (r"spell (\w+) damage|(\w+) spell damage", None), (r"spell damage", "spell damage"),
+             (r"maximum health", "health"), (r"maximum mana", "mana"), (r"attack power|melee attack power", "attack power"), (r"armor", "armor"),
+             (r"sharp weapon damage", "weapon damage")]
+
+    def name(x):
+        x = re.sub("^" + stat, "", x.strip(), flags=re.I)
+        for pat, short in names:
+            m = re.fullmatch(pat, x, re.I)
+            if m:
+                return short or f"{(m.group(1) or m.group(2)).lower()} damage"
+        return x
+    if re.match(r"(?:Restores|Regenerate|Absorbs) ", t, re.I):
+        t = re.sub(r"^(?:Restores|Regenerate) ", "", t, flags=re.I)
+        t = re.sub(r"^Absorbs ", "absorbs ", t)
+        t = t.replace(" at the cost of ", ", costs ").replace(" per 5 sec", " every 5 sec")
+        t = re.sub(r" and increases (.+?) by " + n + "$", lambda m: f", {m.group(2)} {name(m.group(1))}", t, flags=re.I)
+        return re.sub(r"^restores ", "", t, flags=re.I)
+    m = re.fullmatch(r"Gain (.+)", t, re.I)
+    if m:
+        parts = re.split(r" and (?=\d)", m.group(1))
+        return ", ".join(re.sub(r"^" + n + " (.+)$", lambda k: f"{k.group(1)} {name(k.group(2))}", x) for x in parts)
+    if not re.match(r"Increases? ", t, re.I):
+        return t
+    out = []
+    for part in re.split(r" and increases |(?<=\d) and |(?<=%) and ", re.sub(r"^Increases? ", "", t, flags=re.I)):
+        m = re.fullmatch(r"(.+?) by " + n, part.strip(), re.I)
+        if not m:
+            return t
+        out.append(f"{m.group(2)} {name(m.group(1))}")
+    return ", ".join(out)
+
+
+def addon_raid():
+    """The raid consumables for the addon's Raid page (2.0), from site/raid.json written earlier in the same run:
+    hours; items {id: [name, quality, effect in a few words, minutes, kind, soulbound]}; specs [[class, spec, role,
+    [[id, fixed count, weapons], ...]]]; subs {id: [lower ranks]}; prices {house: "id:copper,..."} of what's listed
+    now, the same prices as the site's Raid page. None when there's nothing to give."""
+    rj = load_json(SITE_DIR / "raid.json", {}) or {}
+    items, specs = rj.get("items") or {}, [s for s in rj.get("specs") or [] if s.get("items")]
+    if not items or not specs:
+        return None
+    return {"hours": rj.get("hours") or 4,
+            "items": {k: [v[0], v[1], raid_short(v[2]), v[3] or 0, v[4], v[5]] for k, v in items.items()},
+            "specs": [[s["class"], s["spec"], s.get("role") or "", s["items"]] for s in specs],
+            "subs": rj.get("subs") or {},
+            "prices": {h: ",".join(f"{int(i)}:{int(p[0])}" for i, p in sorted(row.items(), key=lambda kv: int(kv[0])) if p and p[0] > 0)
+                       for h, row in (rj.get("houses") or {}).items()}}
+
+
 def build_addon_prices(results, ruleset_names, gather, updated):
     """Auction prices (market price: cheapest 20%, in copper) of the Gatherer's Board items at every house, plus the smelting
     recipes, so the addon can value loot and suggest smelting. Small: about 100 items per house."""
@@ -2955,6 +3018,7 @@ def build_addon_prices(results, ruleset_names, gather, updated):
                                                  "crates": crate_fill, "crate_items": crate_items,
                                                  "moves": moves, "hist": hist, "names": addon_names(name_ids),
                                                  "boards": addon_boards(), "competition": addon_competition(),
+                                                 "raid": addon_raid(),
                                                  "dungeons": {k: v.get("dungeons") for k, v in best.items()
                                                               if k in prices and v.get("dungeons")}})
     print(f"Addon price file: {len(ids)} items at {len(houses)} houses; normal prices for "
@@ -3230,6 +3294,14 @@ def approved_raid_adds(config):
     return out
 
 
+def cant_trade(item):
+    """Whether an item (Blizzard's item data) can never be sold to another player: soulbound when picked up, a quest
+    item, bound to the account, or conjured. Bound when equipped or used can still be sold."""
+    prev = item.get("preview_item") or {}
+    bind = str((prev.get("binding") or {}).get("type") or "")
+    return bind in ("ON_ACQUIRE", "QUEST") or "ACCOUNT" in bind or any("conjured" in str(k).lower() and v for k, v in prev.items())
+
+
 def build_raid(token, region, listings, updated, names=None, limit=100, extra=None):
     """Raid consumables by class and spec (data/raid_specs.json) with what each lasts and does, from the game's own
     item data (Blizzard's Forever items: never typed in), and the market price of each at every house.
@@ -3281,8 +3353,8 @@ def build_raid(token, region, listings, updated, names=None, limit=100, extra=No
     fetched = 0
     for iid, (want, _kind) in want_items.items():
         c = cache.get(iid)
-        # v2: looked up again after the 12/11/2026 hotfix, in case Blizzard's item text has the new durations
-        if c and now - c.get("at", 0) < 7 * 86400 and ("bop" in c or c.get("missing")) and c.get("v", 0) >= 2:
+        # v3: looked up again on 12/21/2026 for cant_trade (v2 was the 12/11 hotfix's durations)
+        if c and now - c.get("at", 0) < 7 * 86400 and ("bop" in c or c.get("missing")) and c.get("v", 0) >= 3:
             continue
         if fetched >= limit:
             break
@@ -3290,13 +3362,12 @@ def build_raid(token, region, listings, updated, names=None, limit=100, extra=No
         fetched += 1
         time.sleep(DELAY)
         if not isinstance(data, dict):
-            cache[iid] = {"name": "", "at": now, "missing": True, "v": 2}
+            cache[iid] = {"name": "", "at": now, "missing": True, "v": 3}
             continue
         prev = data.get("preview_item") or {}
         texts = [text_of(sp.get("description")) for sp in (prev.get("spells") or []) if isinstance(sp, dict)]
         text = " ".join(t for t in texts if t)
-        bind = ((data.get("preview_item") or {}).get("binding") or {}).get("type") or ""
-        cache[iid] = {"name": text_of(data.get("name")) or "", "at": now, "text": text, "bop": bind == "ON_ACQUIRE", "v": 2,
+        cache[iid] = {"name": text_of(data.get("name")) or "", "at": now, "text": text, "bop": cant_trade(data), "v": 3,
                       "quality": QUALITY_CODES.get(((data.get("quality") or {}).get("type") or "").upper(), 1)}
     save_json(RAID_CACHE, cache)
     hot_minutes = (load_json(HOTFIX_FILE, {}) or {}).get("raid_minutes") or {}

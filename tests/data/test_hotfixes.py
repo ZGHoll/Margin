@@ -54,12 +54,12 @@ check("1-hour elixir unchanged", it["3"][3] == 60)
 check("food (not an elixir) unchanged", it["4"][3] == 30, it["4"])
 # the cache is looked up again once for the hotfix (v2), and not again after
 c = u.load_json(u.RAID_CACHE)
-check("cache entries marked v2", all(v.get("v") == 2 for v in c.values()), c)
+check("cache entries marked v3", all(v.get("v") == 3 for v in c.values()), c)
 calls = []
 u.api_get = lambda path, *a: calls.append(path) or G.get(path.rsplit("/", 1)[1])
 u.build_raid("t", "us", {}, "x", {})
 check("v2 entries aren't looked up again", calls == [], calls)
-old_cache = {k: {**v, "v": 1} for k, v in c.items()}
+old_cache = {k: {**v, "v": 2} for k, v in c.items()}
 u.save_json(u.RAID_CACHE, old_cache)
 u.build_raid("t", "us", {}, "x", {})
 check("entries from before the hotfix are looked up again", len(calls) == 5, calls)
