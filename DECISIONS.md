@@ -304,6 +304,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   (`tools/eg_link_nodes.py`), then every spot players upload that nothing else has (up to 60 a player per zone and
   profession, no names). Only sources whose license allows it: nothing copied from Wowhead, nothing without a license
   (GatherMate2_Data, GatherLite, Questie's Forever objects), and none of ForeverCore's hand-placed or Wowhead files.
+- **A herb node counts as 4 herbs** (12/22/2026, Zach: "Raise it if it's the accurate data"; was 1.5): Blizzard doubled normal herbs on
+  12/17/2026, and recorded picks went from 2.0 to 4.0. Black Lotus and the starter zones' own herbs stay 1. The hotfix's 1-3% bonus
+  Black Lotus from high-level herbs isn't counted. If a hotfix changes it again: `routes/nodes.json`.
 - **No TomTom needed** (12/03/2026): Margin draws its own arrow and map route. Node positions are recorded by default.
 - **Routes are areas, not points** (12/03/2026): stops are patches of spawn points (70 yards); a route catches up
   forward when you gather off it, never backward.

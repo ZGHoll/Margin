@@ -1793,7 +1793,7 @@ def build_mapping(scans, game_items, updated):
                 if item not in known:
                     row = game_items.get(str(item))
                     name = (row[6] if row and len(row) > 6 and row[6] else f"Item {item}")
-                    nodes.setdefault(name, [prof, 1, item, 1.5])
+                    nodes.setdefault(name, [prof, 1, item, 4 if prof == "Herbalism" else 1.5])
                 if name not in types:
                     types.append(name)
                 kinds.append(types.index(name))
