@@ -42,7 +42,7 @@ something is done, take it out (git keeps it). The long version, with every fini
   itself (players' spots, refresh the count); the loop (you play, upload, Margin learns, everyone gets it); 2.0 opens and clicks through
   Flip, Craft, Dungeon, Route; a zone that still needs a route. Sketches in Drive "Margin videos/Scripts".
 
-## Better routes (Zach, 12/19): the next big job (picked 12/21), waiting on what bothers Zach when farming
+## Better routes (Zach, 12/19): the next big job (picked 12/21), plan waiting on his OK
 - Goal: a 10 to 20 minute loop per zone and profession, the long loop kept as a choice. Score: gold per hour against today's
   routes, worked out the same way for both, and checked against players' own gathering where there's enough of it (the
   estimate alone can be fooled: its respawn time and "found" share are guesses). Must not change: blocked legs and walls
@@ -52,7 +52,13 @@ something is done, take it out (git keeps it). The long version, with every fini
   best part of each zone, the full loop as a choice.
 - Black Lotus's share is an estimate (one up at a time per zone): label it as one.
 - No route yet: Riverglades, Shen'dralas, Deadwind Pass; ore in Mount Hyjal, Blasted Lands, Swamp of Sorrows.
-- First: ask Zach what bothers them when they farm (path, gold per hour, arrow) before picking what comes first.
+- He said (12/21): all of it (too long, bad terrain, few nodes, the arrow). He wants the features of SimpleRoutes for GatherMate2
+  (CurseForge, All Rights Reserved: ideas from its public page only, never its code or data): loops cut to a chosen time from the
+  densest stops, avoid areas, reverse, skip what you just gathered, own finds added, lap stats, share codes, a farm HUD.
+- First test (estimate only): 58 of 73 routes run over 20 minutes. Dropping the stops that cost the most running gives a 10-20
+  minute loop for 72 of 73: median +19% nodes an hour if nodes are back in 10 minutes, +13% at 20, but -13% at 30. So the real
+  respawn time decides it, and no player data checks it yet (Zach's own file has 17 spots).
+- (Answered above) First: ask Zach what bothers them when they farm (path, gold per hour, arrow) before picking what comes first.
 
 ## Ideas agreed, not built
 - Other languages (text into a table, English first); load-on-demand parts.
