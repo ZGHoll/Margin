@@ -208,22 +208,31 @@ SNAP = True   # each waypoint sits on a real spawn point (the one nearest the mi
 
 
 def build_route(pts, types, nodes, snap=None, blocked=None):
-    """pts: [(x, y, kinds, chance)] for one zone and profession. blocked((x1, y1), (x2, y2)) -> True for legs to go
+    """pts: [(x, y, kinds, chance, shares)] for one zone and profession; shares: how often each of the kinds is the one
+    that's up there (left out: equally often). blocked((x1, y1), (x2, y2)) -> True for legs to go
     round. Returns the route dict or None."""
     snap = SNAP if snap is None else snap
+
+    def likeliest(kinds):   # the node shown for a point: the one that's up there most often (then the higher skill)
+        add = defaultdict(float)
+        for k, c in kinds:
+            add[k] += c
+        return types[max(add, key=lambda k: (round(add[k], 6), nodes[types[k]][1]))]
+
     total = sum(p[3] for p in pts)
     if total < MIN_NODES:
         return None
     for cell in (120, 160, 220, 300, 400):
         cells = defaultdict(lambda: [0.0, 0.0, 0.0, defaultdict(float), []])
-        for x, y, kinds, chance in pts:
+        for x, y, kinds, chance, *rest in pts:
+            shares = rest[0] if rest and rest[0] else [1 / len(kinds)] * len(kinds)
             c = cells[(int(x // cell), int(y // cell))]
-            c[4].append((x, y, kinds))
+            c[4].append((x, y, [(k, chance * s) for k, s in zip(kinds, shares)]))
             c[0] += chance
             c[1] += x * chance
             c[2] += y * chance
-            for k in kinds:
-                c[3][k] += chance / len(kinds)
+            for k, s in zip(kinds, shares):
+                c[3][k] += chance * s
         ranked = sorted(cells.values(), key=lambda c: -c[0])
         chosen, got = [], 0.0
         for c in ranked:
@@ -239,12 +248,11 @@ def build_route(pts, types, nodes, snap=None, blocked=None):
     if DENSE:   # every spawn point in the chosen areas, so the route passes each place a node can be
         spots = merge_close([q for c in chosen for q in c[4]], AREA_YARDS)
         points = [(q[0], q[1]) for q in spots]
-        point_kinds = [types[max(q[2], key=lambda k: nodes[types[k]][1])] for q in spots]
+        point_kinds = [likeliest(q[2]) for q in spots]
     elif snap:   # move each waypoint onto the real spawn point nearest the middle of its area
         spots = [min(c[4], key=lambda q, m=m: (q[0] - m[0]) ** 2 + (q[1] - m[1]) ** 2) for c, m in zip(chosen, points)]
         points = [(q[0], q[1]) for q in spots]
-        # The node shown for each point: the one that needs the most skill there (usually the one worth going for).
-        point_kinds = [types[max(q[2], key=lambda k: nodes[types[k]][1])] for q in spots]
+        point_kinds = [likeliest(q[2]) for q in spots]
     order = tour(points, (lambda i, j: blocked(points[i], points[j])) if blocked else None)
     length = loop_length(points, order) * PATH_FACTOR
     nodes_up = got
@@ -318,12 +326,13 @@ def main(blocked=None):
     POOL_FIX = {"Plaguebloom": 0.2}
     ONE_PER_ZONE = {"Black Lotus"}
     lotus_points = defaultdict(int)
-    for map_id, x, y, kinds, chance in data["spawns"]:
+    for map_id, x, y, kinds, *_ in data["spawns"]:
         if any(types[k] in ONE_PER_ZONE for k in kinds):
             lotus_points[zm.zone_of(map_id, x, y)] += 1
     groups = defaultdict(list)
     unplaced = 0
-    for map_id, x, y, kinds, chance in data["spawns"]:
+    for map_id, x, y, kinds, chance, *rest in data["spawns"]:
+        shares = rest[0] if rest else [1 / len(kinds)] * len(kinds)
         zone = zm.zone_of(map_id, x, y)
         if not zone:
             unplaced += 1
@@ -335,10 +344,11 @@ def main(blocked=None):
             elif all(n in POOL_FIX for n in names):
                 chance = POOL_FIX[names[0]]
         by_prof = defaultdict(list)
-        for k in kinds:
-            by_prof[nodes[types[k]][0]].append(k)
+        for k, s in zip(kinds, shares):
+            by_prof[nodes[types[k]][0]].append((k, s))
         for prof, ks in by_prof.items():
-            groups[(zone, prof)].append((x, y, ks, chance))
+            part = sum(s for _, s in ks) or 1
+            groups[(zone, prof)].append((x, y, [k for k, _ in ks], chance * part, [s / part for _, s in ks]))
     routes, shapes = [], {}
     for (zone, prof), pts in sorted(groups.items()):
         rid = f"{zone}-{prof[0].lower()}"
