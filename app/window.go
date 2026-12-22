@@ -13,11 +13,14 @@ import (
 	"unsafe"
 
 	webview2 "github.com/jchv/go-webview2"
+	"github.com/jchv/go-webview2/webviewloader"
+	"golang.org/x/sys/windows"
 )
 
 var (
-	winMu sync.Mutex
-	win   webview2.WebView
+	winMu  sync.Mutex
+	win    webview2.WebView
+	making bool // the window is being made: another click waits for it
 )
 
 type view struct {
@@ -41,6 +44,9 @@ type view struct {
 	Said      map[string]said2 `json:"said"`
 	Log       []event          `json:"log"`
 	Version   string           `json:"version"`
+	Newer     string           `json:"newer"`     // a newer version that's out, or ""
+	NewerNote string           `json:"newerNote"` // a short line about it
+	NewerLink bool             `json:"newerLink"` // it has a page to open
 }
 
 func (a *app) view() view {
@@ -83,6 +89,9 @@ func (a *app) view() view {
 	}
 	a.mu.Lock()
 	v.Busy = a.working > 0
+	if a.newer != nil {
+		v.Newer, v.NewerNote, v.NewerLink = a.newer.Version, a.newer.Note, a.newer.URL != ""
+	}
 	v.Doing, v.Said = map[string]bool{}, map[string]said2{}
 	for k, d := range a.doing {
 		v.Doing[k] = d
@@ -130,6 +139,8 @@ func (a *app) do(action string, value string) (view, error) {
 		go a.act("send")
 	case "site":
 		openLink(siteURL + value)
+	case "update":
+		a.openUpdate()
 	case "folder":
 		if dir := pickFolder(); dir != "" {
 			if !isWow(dir) && isWow(filepath.Join(dir, "_forever_")) {
@@ -159,18 +170,70 @@ func openWindow(a *app) {
 		w.Dispatch(func() { bringToFront(w) })
 		return
 	}
+	if making {
+		winMu.Unlock()
+		return
+	}
+	making = true
 	winMu.Unlock()
 	go func() {
-		runtime.LockOSThread()
-		data := filepath.Join(stateDir(), "WebView2") // the window's own browser files, not in the app's folder
-		w := webview2.NewWithOptions(webview2.WebViewOptions{AutoFocus: true, DataPath: data,
+		runtime.LockOSThread() // (never unlocked: the thread ends with this, and Windows clears its windows away)
+		defer stopped()
+		begun := time.Now()
+		libLog.take()
+		var w webview2.WebView
+		made := false
+		defer func() { // the WebView2 library gives up by panicking (see libraryLog)
+			r := recover()
+			defer func() { // (after any message box, so clicks meanwhile don't start another window)
+				winMu.Lock()
+				if !made {
+					making = false
+				} else if win == w { // (not a newer window's)
+					win = nil
+				}
+				winMu.Unlock()
+			}()
+			if r == nil {
+				return
+			}
+			why, given := r.(windowFailure)
+			if !given && made {
+				panic(r) // the window had opened: an ordinary crash, for stopped()
+			}
+			// Closed by hand before it was ready: nothing to say, unless it had been stuck.
+			if !given && !hideOwnWindow() && time.Since(begun) < 5*time.Second {
+				return
+			}
+			if !given {
+				why = windowFailure(libLog.take())
+			}
+			hideOwnWindow()
+			a.windowFailed(false, string(why))
+		}()
+		if v, err := webviewloader.GetInstalledVersion(); err == nil && v == "" {
+			a.windowFailed(true, "")
+			return
+		}
+		data := windowFolder(windowFolders())
+		if data == "" {
+			a.windowNoFolder()
+			return
+		}
+		slow := time.AfterFunc(time.Minute, func() { // Windows never answered: say so rather than leave it blank
+			a.windowStuck()
+		})
+		defer slow.Stop()
+		w = webview2.NewWithOptions(webview2.WebViewOptions{AutoFocus: true, DataPath: data,
 			WindowOptions: webview2.WindowOptions{Title: "Margin Tools", Width: 430, Height: 636, Center: true}})
+		slow.Stop()
 		if w == nil {
-			a.problem("This PC is missing Microsoft Edge WebView2, which the window needs.")
+			hideOwnWindow()
+			a.windowFailed(false, libLog.take())
 			return
 		}
 		winMu.Lock()
-		win = w
+		win, making, made = w, false, true
 		winMu.Unlock()
 		setWindowIcon(w)
 		// Fixed size (12/20/2026): the page is laid out to fit 414 x 597 exactly, and a narrower or shorter window put
@@ -218,9 +281,26 @@ var (
 	setForeground   = user32.NewProc("SetForegroundWindow")
 	showWindow      = user32.NewProc("ShowWindow")
 	sendMessage     = user32.NewProc("SendMessageW")
+	findWindowEx    = user32.NewProc("FindWindowExW")
 	createIconRes   = user32.NewProc("CreateIconFromResourceEx")
 	getDpiForWindow = user32.NewProc("GetDpiForWindow")
 )
+
+// hideOwnWindow hides a half-made window left on this thread; false when there is none.
+func hideOwnWindow() (found bool) {
+	class, _ := windows.UTF16PtrFromString("webview") // (go-webview2's window class)
+	var h uintptr
+	for {
+		h, _, _ = findWindowEx.Call(0, h, uintptr(unsafe.Pointer(class)), 0)
+		if h == 0 {
+			return
+		}
+		if tid, _ := windows.GetWindowThreadProcessId(windows.HWND(h), nil); tid == windows.GetCurrentThreadId() {
+			found = true
+			showWindow.Call(h, 0) // SW_HIDE
+		}
+	}
+}
 
 func bringToFront(w webview2.WebView) {
 	h := uintptr(w.Window())

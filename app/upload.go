@@ -150,7 +150,7 @@ func (a *app) checkFile(path string, force bool) (said string) {
 	if fresh {
 		f.Read = mt
 		if ok {
-			a.s.note("The game saved your file (" + accountName(path) + ")")
+			a.s.note(savedLine(path, savedFiles(a.s.Wow)))
 		}
 		a.s.save()
 	}

@@ -13,7 +13,8 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-func openLink(url string) {
+// openLink opens an address in the browser (tests replace it).
+var openLink = func(url string) {
 	verb, _ := windows.UTF16PtrFromString("open")
 	u, _ := windows.UTF16PtrFromString(url)
 	_ = windows.ShellExecute(0, verb, u, nil, nil, windows.SW_SHOWNORMAL)

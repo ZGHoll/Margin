@@ -14,7 +14,7 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-const appVersion = "0.1.5"
+const appVersion = "0.1.6"
 
 //go:embed assets/*.ico ui.html
 var files embed.FS
@@ -27,6 +27,7 @@ type app struct {
 	kick     chan bool // a "look now" for the watcher (true: send now)
 	doing    map[string]bool
 	said     map[string]said
+	newer    *newer // a newer version of the app, when there is one (update.go)
 }
 
 // said: the answer to a click on Get prices now or Send now, shown under its button for a few seconds.
@@ -38,6 +39,7 @@ type said struct {
 
 // act runs Get prices now or Send now in the background (never on the window's thread) and keeps what happened.
 func (a *app) act(what string) {
+	defer stopped()
 	a.mu.Lock()
 	if a.doing == nil {
 		a.doing, a.said = map[string]bool{}, map[string]said{}
@@ -114,6 +116,7 @@ func (a *app) listen(f func()) func() {
 // watch: every 5 seconds look at each account's saved file (a stat, no reading unless it changed); prices on their
 // own clock. Nothing else runs in the background.
 func (a *app) watch() {
+	defer stopped()
 	tick := time.NewTicker(5 * time.Second)
 	defer tick.Stop()
 	for {
@@ -138,14 +141,18 @@ func (a *app) watch() {
 }
 
 func main() {
+	defer stopped()
+	libLog.install()
 	// One copy at a time: a second start opens the first one's window instead.
 	name, _ := windows.UTF16PtrFromString("MarginToolsApp.Running")
 	showName, _ := windows.UTF16PtrFromString("MarginToolsApp.Show")
 	m, err := windows.CreateMutex(nil, false, name)
-	if err == windows.ERROR_ALREADY_EXISTS {
+	if err == windows.ERROR_ALREADY_EXISTS || err == windows.ERROR_ACCESS_DENIED { // (denied: it runs as administrator)
 		if ev, err := windows.OpenEvent(windows.EVENT_MODIFY_STATE, false, showName); err == nil {
 			windows.SetEvent(ev)
 			windows.CloseHandle(ev)
+		} else {
+			msgBox("Margin Tools is already running. Click its icon by the clock to open it.", false)
 		}
 		return
 	}
@@ -170,7 +177,9 @@ func main() {
 	}()
 	a.onOpen() // an unsent save goes now, not after the hour
 	go a.watch()
+	go a.watchUpdate()
 	systray.Run(func() {
+		defer stopped()
 		setupTray(a)
 		hidden := len(os.Args) > 1 && os.Args[1] == "--tray" // started with Windows: just the icon
 		if first || !hidden {
