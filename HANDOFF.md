@@ -13,8 +13,9 @@ Replace this file when it's out of date.
 - **Markets go by ruleset** (5d7b137): PvP, Normal, RP, RP PvP Market. Alliance follows Blizzard's numbering, not checked in game.
   The same push adds the 25 best crafts (with materials) and flips to the price file, for 2.0; older versions ignore them.
 - Idea, not decided: the market follows each character by itself ("Use it" switches it for the whole account today).
-- **Videos:** logo's top edge at y 240 or lower, captions end above 1740. Shaper's Terrace, Hardcore and Craft all now have fixed
-  versions (scratchpad fixed1221) but the scheduled posts are the old ones: waiting on Zach's yes to swap.
+- **Videos:** logo's top edge at y 240 or lower, captions end above 1740. Shaper's Terrace (Tue 12/22 6 PM), Hardcore (Thu 12/24 10 AM)
+  and Craft all now (Fri 12/25 10 AM) were swapped for fixed versions on all sites 12/21; one of each is scheduled.
+  Builders kept in Videos/Source/n: hrlow.py, nrlow.py, craftlow.py.
 - Parked until Zach brings it up: leaving their own visits, phone and Claude's tests out of the site's traffic.
 
 ## Branches
