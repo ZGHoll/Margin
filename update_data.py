@@ -4152,7 +4152,7 @@ ITEM_PAGE = """<!doctype html>
 </main>
 <script src="../item.js?v={script}" defer></script>
 <!-- Cloudflare Web Analytics: page views only, no cookies -->
-<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{{"token": "d7aa9e2cabc744f288494bd0410a7e96"}}'></script>
+<script defer src="/count.js"></script>
 </body>
 </html>
 """

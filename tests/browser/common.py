@@ -82,6 +82,8 @@ def block_extras(target):
     """Analytics and Wowhead tooltips aren't part of Margin and can hang a check. (Also serves c.css, the 1.9 look.)"""
     serve_c(target)
     target.route("**/static.cloudflareinsights.com/**", lambda r: r.abort())
+    count = site("count.js")
+    target.route("**/count.js*", lambda r: r.fulfill(body=count, content_type="application/javascript"))
     target.route("**/nether.wowhead.com/**", lambda r: r.abort())
     # a check's own script errors stay in the check: never sent to the live alerts (12/20/2026: a test run without a
     # fix reported "Cannot set properties of null" from app.js:5080 to Discord as if a visitor had hit it)

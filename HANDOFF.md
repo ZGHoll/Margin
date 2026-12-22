@@ -37,7 +37,8 @@ something is done, take it out (git keeps it). The long version, with every fini
 - Once 2.0 is out: the old home window in MarginHome.lua (its layout, not the shared pieces) can go, with its tests.
 - Final bosses for Blackmaw Hold and The Shaper's Terrace (FINAL in MarginRun.lua), from a real run's boss list.
 - App: an installer (after signing), the newer folder picker.
-- Parked until Zach brings it up: leaving their own visits, phone and Claude's tests out of the site's traffic.
+- Traffic: site/count.js counts visits except in automated browsers and ones left out at margintools.app/not-me (12/21). Zach opens that page
+  once in each browser they use, phone included.
 - 2.0 launch video: parked until 2.0 is nearly ready, then video and release together. About 90 seconds: the Mount Hyjal map draws
   itself (players' spots, refresh the count); the loop (you play, upload, Margin learns, everyone gets it); 2.0 opens and clicks through
   Flip, Craft, Dungeon, Route; a zone that still needs a route. Sketches in Drive "Margin videos/Scripts".
