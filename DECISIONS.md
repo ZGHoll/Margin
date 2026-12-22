@@ -7,7 +7,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 - **2.0 is one window** (12/21/2026, Zach's mockups; being tested, not released): a sidebar with the site's sections in the
   site's order, then "Yours" (Shopping list, Auctions, Gold), with Settings as a page inside it. It always opens on Home.
-  Raid isn't in it yet: a consumes page comes after Zach's first test.
+- **Raid is in 2.0** (12/21/2026, Zach approved the mockup): the site's raid lists with what you have taken off, onto the
+  shopping list. "None listed" (your market), "none anywhere" (no market) and "can't be traded" are three different things and
+  must read that way (Zach).
 - **The bank bar** (12/21/2026, Zach picked the slim bar of five mockups: "I don't want to be intrusive"): a slim bar
   under the bank with at most two lines, "Your list needs N items from here" [Take out] and "N items worth selling"
   (a gold or more a stack, not on the list or Never) [Show]; each line only when it has something, no bar otherwise.
@@ -105,6 +107,14 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Look
 
+- **Buttons side by side always slot into each other** (12/21/2026, Zach: "Keep the same styling we have on the website where the
+  arrows push into each other for any buttons that are side by side", "The addon AND the videos"): the one behind has a notch
+  the point in front sits in, 3 px apart. Addon (from 2.0): `MarginUI.after` / `MarginUI.before`, never anchored by hand; videos:
+  `bt(..., true)` in feat.py. Windows in videos are navy, the game's own Tailoring window too.
+- **The videos' end card has the arrow buttons too** (12/21/2026, Zach: "match the outro card with the new button style,
+  instead of the pills"): flat gold margintools.app, quiet CurseForge, button words in Inter. The arrow still flies in and hits,
+  and the buttons slide in from the left with it, no bounce (Zach: "Keep the slide"). Quiet sounds with it: a soft
+  thunk as the arrow lands, a whoosh per button, well under the voice (Zach approved the videos with them).
 - **Pictures on Today's best** (12/21/2026, Zach: "Build the pictures and icons into the home cards"): in the home window now,
   not only 2.0. The four picks are soft cards: Dungeon has its loading screen, Route the middle of its zone's map (zones have
   no loading screen), Craft and Flip the item's icon as tall as the card. All four fade in from the right the same way (Zach
