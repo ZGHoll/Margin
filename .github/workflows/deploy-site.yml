@@ -138,6 +138,7 @@ jobs:
               copy("sales/" + str(key).replace(":", "-") + ".json", False)
           copy("contributors.json", False)
           copy("blocked-legs.json", False)
+          copy("found-nodes.json", False)
           copy("leaderboards.json", False)
           copy("raid.json", False)
           copy("best.json", False)

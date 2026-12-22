@@ -1,5 +1,11 @@
 {
  "_about": "Herb and ore nodes: profession, skill needed to gather, the main item, and the usual yield per node (an estimate). Names match the CMaNGOS gameobject names.",
+ "Wilted Peacebloom": ["Herbalism", 1, 2447, 1],
+ "Stunted Silverleaf": ["Herbalism", 1, 765, 1],
+ "Poor Copper Vein": ["Mining", 1, 2770, 1],
+ "Marefoil": ["Herbalism", 300, 248823, 1.5],
+ "Demonsage": ["Herbalism", 300, 248821, 1.5],
+ "Heavy Thorium Vein": ["Mining", 300, 248815, 2],
  "Peacebloom": [
   "Herbalism",
   1,

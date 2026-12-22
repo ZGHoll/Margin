@@ -10,7 +10,13 @@ def ok(name, good, got=""):
     n[0 if good else 1] += 1
     print(("ok: " if good else "FAIL: ") + name + ("" if good else f"  ({got})"))
 tmp = Path(tempfile.mkdtemp())
-shutil.copy(ROOT / "site" / "routes.json", tmp / "routes.json")
+# as if nothing was known of the island yet: its routes come from Forever's open data (tests/data/test_found_nodes.py)
+routes = json.loads((ROOT / "site" / "routes.json").read_text(encoding="utf-8"))
+routes["routes"] = [r for r in routes["routes"] if r["zone_id"] != 2521]
+(tmp / "routes.json").write_text(json.dumps(routes), encoding="utf-8")
+sys.path.insert(0, str(ROOT / "routes"))
+import build_routes
+build_routes.forever_spots = lambda: []
 u.SITE_DIR = tmp
 read = lambda f: json.loads((tmp / f).read_text(encoding="utf-8"))
 HERB, ORE = 13463, 10620   # Dreamfoil, Thorium Ore
