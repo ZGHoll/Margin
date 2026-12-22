@@ -17,9 +17,13 @@ Replace this file when it's out of date.
 - **2.0's refining round is built** (late evening; addon-2.0, copied into Zach's game, needs /reload, not seen in game): flat windows,
   Back, search in the header, a market per character, Your crafts, the three-record Leaderboards, Settings in the new style. Flip
   amounts, crafts sold a day and more item graphs come with the price file (9325988): live from the first hourly update after it.
-- **Companion app 0.1.6** (app/): the logo, "Version X is out" from margintools.app/app.json, messages when it can't start. Built
-  as app/MarginTools.exe. Waiting on Zach: where app.json's link should point (the file doesn't exist yet), signing and an
-  installer. The friends' zip is still 0.1.1. After a version change run `go run ./winres/make` in app/, then build.
+- **Companion app 0.1.6 has its own repository**: github.com/ZGHoll/margin-tools-app (GPL-3.0, `C:\Users\zachd\margin-tools-app`),
+  built and tested by GitHub on every push. Zach's copy runs from `app/MarginTools.exe` (not in git). Zach is trying 0.1.6; on
+  "looks good": run its Release workflow (makes v0.1.6 with MarginTools.zip), then merge the local branch `app-download`
+  (worktree C:\Users\zachd\Margin-download: site/app.html, app.json, its test) and push, in that order: the page links to the release.
+- **Signing: SignPath Foundation** (free, Zach's pick; the publisher shows as theirs, switchable later). Apply at signpath.org/apply once
+  the app is out and used: they want a reputation. Zach's part: two-factor on GitHub (off on 12/21), the form's name, email, terms and
+  CAPTCHA. After approval: change CODE_SIGNING.md and the page's wording, add their signing step to release.yml.
 - **Videos:** logo's top edge at y 240 or lower, captions end above 1740. Shaper's Terrace (Tue 12/22 6 PM), Hardcore (Thu 12/24 10 AM)
   and Craft all now (Fri 12/25 10 AM) were swapped for fixed versions on all sites 12/21; one of each is scheduled.
   Builders kept in Videos/Source/n: hrlow.py, nrlow.py, craftlow.py.
