@@ -32,7 +32,9 @@ def live(route):
     """A file from the live site, fetched once and kept 15 minutes for every check (they share it): the same prices
     all the way through, without downloading them again at every page load."""
     url = route.request.url.split("#")[0].split("?")[0]
-    if route.request.method != "GET":
+    # not on GitHub: its machines start with nothing kept, and one download at a time there ran pages into their time
+    # limit (12/21/2026); the browser fetches them side by side
+    if route.request.method != "GET" or os.environ.get("GITHUB_ACTIONS"):
         return route.fallback()
     folder = os.path.join(tempfile.gettempdir(), "margin-live")
     path = os.path.join(folder, re.sub(r"[^A-Za-z0-9._-]", "_", url.split("://")[1]))

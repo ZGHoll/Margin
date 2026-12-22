@@ -28,13 +28,23 @@ Work in flight (what was done last, what waits on Zach): `HANDOFF.md`.
 - `tests/`: addon tests (Lua), data tests (Python), site and worker tests (Node), and browser checks of the site
   (`tests/browser/`, Playwright; code from the repo, prices from the live site, a frozen raid.json).
 
-## Two test passes before anything goes to Zach
+## How much to test: match it to the change (Zach, 12/21/2026)
 
-Everything built for the addon or the site is tested twice before it's sent to Zach to try or approve:
-1. It works: the new behaviour does what it should (tests written for it, all suites pass).
-2. A thorough pass: read the change again line by line for bugs, edge cases (combat, empty lists, fast clicks,
-   both themes, another character, a value arriving late), and anything it could break elsewhere; fix what's found
-   and test again.
+- While working: the tests for what changed, once. New behaviour gets a test of its own.
+- Before a push, or before Zach tries it: every test, once. Not again unless something changed since, or it failed.
+- A second, careful pass for releases, uploads and the Worker, prices and data, and anything big: read the change again
+  line by line for bugs, edge cases (combat, empty lists, fast clicks, both themes, another character, a value arriving
+  late) and anything it could break elsewhere; fix what's found and test again.
+- No timing or old-against-new comparisons unless speed or "nothing may change" is the point of the job.
+
+## Extra finds, and a second look (Zach, 12/21/2026)
+
+- A clear bug on the site or in the data, noticed along the way: fix it and say so. Every other idea or cleanup: a short
+  list at the end, left alone.
+- Videos, gallery cards, new site pages and new addon windows: before Zach sees them, a fresh helper that didn't work on
+  them looks at the finished pictures like a picky expert (cut-off text, spacing, what looks dull or off). Fix, then at
+  most one more round. Mockups and small tweaks skip it. Weigh what a helper says; it isn't an order.
+- Big jobs: agree the goal, the score and what must not change first, then find the way.
 
 ## Before every push: all tests
 

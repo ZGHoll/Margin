@@ -69,7 +69,8 @@ def main(mode, path):
     pmin, pmax = gi.get("patch_min"), gi.get("patch_max")
     print(f"gameobject rows: {len(grows)}")
 
-    # Pools: chance a point is up = max_limit / members, up the pool chain.
+    # Pools: a pool keeps max_limit of its members up. A pool of one rolls its members' own chances first (a rare vein
+    # in place of the usual one: "chance" in percent); members without one share what's left equally. Up the pool chain.
     _, ptrows = rows(sql, "pool_template")
     pcols = layout["pool_template"] or ["entry", "max_limit"]
     pi = {c: i for i, c in enumerate(pcols)}
@@ -82,10 +83,12 @@ def main(mode, path):
     pgcols = layout["pool_gameobject"] or ["guid", "pool_entry"]
     pgi = {c: i for i, c in enumerate(pgcols)}
     _, pgrows = rows(sql, "pool_gameobject")
-    pool_of = {}
+    pool_of, own = {}, {}          # own: ("go" or "pool", id) -> its own chance, 0-1
     for r in pgrows:
         try:
             pool_of[int(r[pgi.get("guid", 0)])] = int(r[pgi.get("pool_entry", 1)])
+            if "chance" in pgi:
+                own["go", int(r[pgi.get("guid", 0)])] = float(r[pgi["chance"]]) / 100
         except (IndexError, ValueError):
             pass
     members = Counter(pool_of.values())
@@ -98,20 +101,37 @@ def main(mode, path):
             child, mom = int(r[ppi.get("pool_id", 0)]), int(r[ppi.get("mother_pool", 1)])
             mother[child] = mom
             members[mom] += 1
+            if "chance" in ppi:
+                own["pool", child] = float(r[ppi["chance"]]) / 100
         except (IndexError, ValueError):
             pass
 
+    given, unset = Counter(), Counter()   # pool -> its members' own chances added up, members without one
+    for kind, group in (("go", pool_of), ("pool", mother)):
+        for member, pool in group.items():
+            c = own.get((kind, member), 0)
+            given[pool] += c
+            unset[pool] += c <= 0
+    print(f"Pool members with a chance of their own: {sum(1 for v in own.values() if v > 0)} of {len(own)}")
+
+    def share(kind, member, pool):
+        """Chance this member is one of those up in its pool."""
+        if limit[pool] == 1 and given[pool] > 0:
+            c = own.get((kind, member), 0)
+            return c / max(given[pool], 1) if c > 0 else max(0.0, 1 - given[pool]) / unset[pool]
+        return min(1.0, limit[pool] / members[pool])
+
     def chance(guid):
-        c, pool, seen = 1.0, pool_of.get(guid), set()
+        c, kind, member, pool, seen = 1.0, "go", guid, pool_of.get(guid), set()
         while pool and pool not in seen:
             seen.add(pool)
             if limit.get(pool) and members[pool]:
-                c *= min(1.0, limit[pool] / members[pool])
-            pool = mother.get(pool)
-        return round(c, 2)
+                c *= share(kind, member, pool)
+            kind, member, pool = "pool", pool, mother.get(pool)
+        return round(c, 4)
 
     all_names = names + [n for n in extra if n not in names]
-    spawns, count = [], Counter()
+    spawns, count, back = [], Counter(), defaultdict(Counter)
     seen_guid = set()
     for r in grows:
         try:
@@ -129,8 +149,12 @@ def main(mode, path):
         seen_guid.add(guid)
         name = wanted[entry]
         count[name] += 1
+        if "spawntimesecsmin" in gi:
+            back[name][f"{int(r[gi['spawntimesecsmin']]) / 60:g}-{int(r[gi['spawntimesecsmax']]) / 60:g}"] += 1
         spawns.append([int(r[gmap]), round(float(r[gx]), 1), round(float(r[gy]), 1), [all_names.index(name)], chance(guid)])
     print("Spawns per node:", dict(sorted(count.items())))
+    for name, times in sorted(back.items()):
+        print(f"  Back after (minutes) {name}: {dict(times.most_common(4))}")
 
     # Per zone, with our zone map: where the ore is.
     import build_routes as br
@@ -147,20 +171,26 @@ def main(mode, path):
 
     if mode == "extract":
         # Spots where several node kinds can spawn are one row per kind here: merge them into one point.
+        # A point with more than one kind also says how much of its chance each kind has (0-1, in the same order).
         merged = {}
         for m, x, y, kinds, c in spawns:
-            key = (m, round(x), round(y))
-            if key in merged:
-                pt = merged[key]
-                pt[3] = sorted(set(pt[3]) | set(kinds))
-                pt[4] = round(min(1.0, pt[4] + c), 2)
-            else:
-                merged[key] = [m, x, y, list(kinds), c]
-        spawns = list(merged.values())
+            pt = merged.setdefault((m, round(x), round(y)), [m, x, y, Counter()])
+            pt[3][kinds[0]] += c
+        spawns = []
+        for m, x, y, by in merged.values():
+            kinds, up = sorted(by), sum(by.values())
+            row = [m, x, y, kinds, round(min(1.0, up), 2)]
+            if len(kinds) > 1:
+                row.append([round(by[k] / up, 3) if up else round(1 / len(kinds), 3) for k in kinds])
+            spawns.append(row)
+        for combo, n in Counter(tuple(all_names[k] for k in s[3]) for s in spawns if len(s[3]) > 1).most_common(12):
+            same = [s for s in spawns if tuple(all_names[k] for k in s[3]) == combo]
+            print(f"  {n} spots: " + ", ".join(f"{name} {sum(s[5][i] for s in same) / n:.0%}" for i, name in enumerate(combo)))
         out = {"source": "VMaNGOS world database (GPL-2.0-or-later), " + Path(path).name, "types": all_names,
                # game object ID -> node name, so the addon can recognise a node from its soft-target GUID
                "entries": {str(e): n for e, n in sorted(wanted.items())},
-               "columns": ["map", "x", "y", "node type indexes", "chance the point has a node at any time"],
+               "columns": ["map", "x", "y", "node type indexes", "chance the point has a node at any time",
+                           "each kind's share of that chance (points with more than one kind)"],
                "spawns": spawns}
         (ROOT / "routes" / "node_spawns_vmangos.json").write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
         print(f"Wrote routes/node_spawns_vmangos.json with {len(spawns)} spawn points.")

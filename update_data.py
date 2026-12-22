@@ -1643,7 +1643,7 @@ def build_route_legs(scans, updated):
     import build_routes as br
     if legs:
         br.SITE = SITE_DIR
-        br.main(set(legs))
+        br.main(set(legs), stops=False)
     print(f"Route legs: {len(totals)} legs reported by {len(latest)} players; {len(learned)} learned as blocked, "
           f"{len(manual)} marked by hand.")
 

@@ -1,4 +1,4 @@
-"""The Windows app's download page (site/app.html): fits every width, in every theme, with working links."""
+"""The Windows app's download page (site/client.html; the old /app sends people there): fits every width, in every theme, with working links."""
 import json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import SITE, block_extras, site
@@ -11,10 +11,10 @@ def check(name, ok, got=""):
     else: failed += 1; print("FAIL:", name, got)
 
 app = json.loads(site("app.json"))
-check("app.json opens this page", app["url"] == "https://margintools.app/app")
+check("app.json opens this page", app["url"] == "https://margintools.app/client")
 from PIL import Image
-card = re.search(r'og:image" content="https://margintools\.app/([^"?]+)', site("app.html"))[1]
-check("the link preview is its own card, 1200 x 630", card == "app-card.png" and Image.open(os.path.join(SITE, card)).size == (1200, 630))
+card = re.search(r'og:image" content="https://margintools\.app/([^"?]+)', site("client.html"))[1]
+check("the link preview is its own card, 1200 x 630", card == "client-card.png" and Image.open(os.path.join(SITE, card)).size == (1200, 630))
 with sync_playwright() as p:
     b = p.chromium.launch()
     pg = b.new_page()
@@ -26,14 +26,18 @@ with sync_playwright() as p:
         r.fulfill(path=f) if os.path.isfile(f) else r.abort()
     pg.route("https://margintools.app/**", files)
     pg.route(re.compile(r"^https://margintools\.app/app$"), lambda r: r.fulfill(body=site("app.html"), content_type="text/html"))
+    pg.route(re.compile(r"^https://margintools\.app/client$"), lambda r: r.fulfill(body=site("client.html"), content_type="text/html"))
     block_extras(pg)
     for theme in ("", "light", "graphite"):
         for w in (320, 390, 768, 821, 1180):
             pg.set_viewport_size({"width": w, "height": 800})
-            pg.goto("https://margintools.app/app")
+            pg.goto("https://margintools.app/client")
             pg.evaluate("t => { if (t) document.documentElement.dataset.theme = t }", theme)
             over = pg.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
             check(f"fits {w} px {theme}", over <= 0, over)
+    pg.goto("https://margintools.app/app"); pg.wait_for_url("https://margintools.app/client", timeout=5000)
+    check("the old address opens the new one", pg.locator("#download").count() == 1)
+    check("a link to the old address shows the same card", re.findall(r'og:image".*', site("app.html"))[0] in site("client.html"))
     check("the version is the one app.json says", pg.inner_text("#version") == app["version"])
     check("the picture loads", pg.evaluate("document.querySelector('.shot').naturalWidth") > 0)
     check("the picture isn't stretched", pg.evaluate("(() => { const i = document.querySelector('.shot'), r = i.getBoundingClientRect(); return Math.abs(r.width / r.height - i.naturalWidth / i.naturalHeight) < 0.02 })()"))

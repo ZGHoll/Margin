@@ -22,7 +22,10 @@ with sync_playwright() as p:
         ctx.add_init_script("try{localStorage.setItem('forever-theme','%s')}catch(e){}" % theme)
         serve_site(ctx); serve_c(ctx)
         ctx.route("**/leaderboards.json*", lambda r: r.fulfill(body=json.dumps(lb), content_type="application/json"))
-        if comp: ctx.route("**/competition.json*", lambda r: r.fulfill(body=json.dumps(comp), content_type="application/json"))
+        if comp:
+            ctx.route("**/competition.json*", lambda r: r.fulfill(body=json.dumps(comp), content_type="application/json"))
+            # its popup closed already (test_competition.py checks it): on a busy PC it opened over the tab this clicks
+            ctx.add_init_script("try{localStorage.setItem('%s', %s)}catch(e){}" % ("margin-competition", json.dumps(comp["dungeon"] + "|" + comp["ends"])))
         pg = ctx.new_page(); pg.errs = []
         pg.on("pageerror", lambda e: pg.errs.append(str(e)[:150]))
         pg.goto("https://margintools.app/dungeons", wait_until="networkidle", timeout=60000)
