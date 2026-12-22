@@ -200,4 +200,72 @@ do
   MS.have = own
   MS.clear()
 end
+-- 12/21: quick clicks. The whole list is priced ahead, a click while the auction house is busy still counts
+-- (once, for the item it was made on), and the next item is up the moment a purchase is answered
+do
+  fireAll("AUCTION_HOUSE_CLOSED")
+  MS.clear()
+  local gt, t, ready = GetTime, 50000, true
+  GetTime = function() return t end
+  C_AuctionHouse.IsThrottledMessageSystemReady = function() return ready end
+  for id = 2589, 2595 do LISTINGS[id] = { { unitPrice = 100, quantity = 50 } } end
+  MS.add("MARGIN1;house=113;buy=2589x1,2590x1,2591x1,2592x1,2593x1,2594x1")
+  fireAll("AUCTION_HOUSE_SHOW")
+  MarginAuction.redraw()
+  local n = #SEARCHES
+  for _ = 1, 8 do t = t + 1 BQ.tick() local id = SEARCHES[#SEARCHES] if #SEARCHES > n then fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", id) end end
+  local priced = 0 for _ in pairs(BQ.state().est) do priced = priced + 1 end
+  check("the whole list is priced ahead", priced == 6 and #SEARCHES - n == 6, priced .. " " .. #SEARCHES - n)
+  -- six buys, clicking away all through, the auction house busy after each answer
+  local bought, asks = {}, 0
+  C_AuctionHouse.StartCommoditiesPurchase = function() asks = asks + 1 end
+  C_AuctionHouse.ConfirmCommoditiesPurchase = function(id) bought[#bought + 1] = id end
+  n = #SEARCHES
+  local own = MS.have
+  for k = 1, 6 do
+    local id = BQ.queue()[1].id
+    BQ.click() BQ.click() BQ.click()
+    check("buy " .. k .. ": one ask, however many clicks", asks == k, asks)
+    if not ready then ready = true fireAll("AUCTION_HOUSE_THROTTLED_SYSTEM_READY") end
+    fireAll("COMMODITY_PRICE_UPDATED", 100, 100)
+    BQ.click()   -- while it's buying: doesn't count for the next one
+    ready = false
+    fireAll("COMMODITY_PURCHASE_SUCCEEDED")
+    local x = BQ.queue()[1]
+    if x then
+      check("buy " .. k .. ": the next is up without waiting for a tick", x.id ~= id and W.curId == x.id, W.curId)
+      check("nothing bought on its own", asks == k, asks)
+      BQ.click()
+      check("held while it's busy", asks == k and tostring(W.info.text.text):find("as soon as", 1, true) ~= nil, W.info.text.text)
+      ready = true
+      fireAll("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
+      check("goes out the moment it's ready, once", asks == k + 1, asks)
+      fireAll("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
+      check("and only once", asks == k + 1, asks)
+      MS.pending = nil asks = k   -- start the next round afresh
+    end
+    t = t + 0.2
+  end
+  check("all six bought, no lookups in between", #bought == 6 and #SEARCHES == n, #bought .. " " .. #SEARCHES - n)
+  -- a held click is dropped when another item comes up, or after a few seconds
+  MS.clear() MS.add("MARGIN1;house=113;buy=2589x9,2590x9")
+  ready, asks = false, 0
+  BQ.refresh()
+  BQ.click()
+  W.rows[2].scripts.OnClick(W.rows[2])
+  ready = true fireAll("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
+  check("another item picked: the held click is off", asks == 0, asks)
+  ready = false BQ.click() t = t + 4 ready = true fireAll("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
+  check("too long ago: off too", asks == 0, asks)
+  -- several events in one frame: the panel is drawn once
+  local after, waiting, drawn, own2 = C_Timer.After, {}, 0, MarginAuction.refresh
+  C_Timer.After = function(_, f) waiting[#waiting + 1] = f end
+  MarginAuction.refresh = function() drawn = drawn + 1 end
+  for _ = 1, 5 do fireAll("AUCTION_HOUSE_THROTTLED_SYSTEM_READY") end
+  drawn = 0   -- (fireAll also calls windows that never asked for this event)
+  for _, f in ipairs(waiting) do f() end
+  check("five answers, one redraw", drawn == 1, drawn)
+  C_Timer.After, MarginAuction.refresh, GetTime = after, own2, gt
+  MS.clear()
+end
 done()

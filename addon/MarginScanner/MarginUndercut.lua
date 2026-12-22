@@ -19,7 +19,7 @@ local S = MU.state
 local RECHECK = 120   -- seconds before a new look when you come back to the tab
 
 local function now() return GetTime and GetTime() or 0 end
-local function redraw() if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end end
+local function redraw() if MarginAuction and MarginAuction.redrawSoon then MarginAuction.redrawSoon() end end
 
 local function itemName(id)
   local n = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)

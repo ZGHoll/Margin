@@ -567,7 +567,7 @@ function MS.confirm()
   if not (p and p.state == "ready" and AH and AH.ConfirmCommoditiesPurchase) then return end
   p.state = "buying"
   pcall(AH.ConfirmCommoditiesPurchase, p.id, p.qty)
-  if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
+  if MarginAuction and MarginAuction.redrawSoon then MarginAuction.redrawSoon() end
 end
 
 function MS.cancel()
@@ -593,7 +593,7 @@ buyEv:SetScript("OnEvent", function(_, event, a1, a2)
     local p = MS.pending
     if p and p.state == "starting" and id == p.id then askPrice(p) end
     MS.tick()
-    refreshPanel()
+    MarginAuction.redrawSoon()
     return
   end
   local p = MS.pending
@@ -623,7 +623,9 @@ buyEv:SetScript("OnEvent", function(_, event, a1, a2)
     MS.pending = nil
     MS.justBought = nil
   end
-  if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
+  -- the quick buy window moves on in this very frame (the next item, its price, a button to press)
+  if p.quick and MarginBuyQueue and MarginBuyQueue.answered then pcall(MarginBuyQueue.answered) end
+  MarginAuction.redrawSoon()
 end)
 
 -- ---------------------------------------------------------------- the paste window (/margin list)
