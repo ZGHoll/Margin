@@ -80,7 +80,32 @@ function HB.link(parent, label, onClick)
   return b
 end
 
--- Rows in a panel: { icon, name, sub, mid, value, go, tip }. The value sits in a fixed column at the right and the
+-- The game's own tooltip for an item, with Margin's price lines in it.
+function HB.itemTip(owner, id)
+  if not (id and GameTooltip and GameTooltip.SetItemByID) then return end
+  GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+  GameTooltip:SetItemByID(id)
+  GameTooltip:Show()
+end
+local function rowTip(b)
+  local r = b.r
+  b.tipped = r and (r.item or r.name) or nil
+  if not r then GameTooltip:Hide() return end
+  if r.item or r.tip then
+    HB.itemTip(b, r.item)
+    if r.tip then   -- its own lines, under the item's
+      if not r.item then GameTooltip:SetOwner(b, "ANCHOR_RIGHT") end
+      pcall(r.tip, GameTooltip, b)
+      GameTooltip:Show()
+    end
+  elseif b.name.IsTruncated and b.name:IsTruncated() == true then   -- a name cut short, in full
+    GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
+    GameTooltip:SetText(b.name:GetText() or "", 1, 1, 1)
+    GameTooltip:Show()
+  else GameTooltip:Hide() end
+end
+-- Rows in a panel: { icon, name, sub, mid, value, go, tip, item }. item (an id) shows that item's tooltip.
+-- The value sits in a fixed column at the right and the
 -- middle one left of it, so amounts line up; a long name is cut short instead of running into them. More rows than
 -- fit scroll with the wheel. opts: top (first row's distance from the panel's top), n (rows), valueW, midW.
 local ROW = 27
@@ -100,11 +125,14 @@ local function drawRows(L)
       MarginUI.setText(b.value, r.value)
       -- the name gets whatever the columns in use leave
       b.name:SetPoint("RIGHT", -9 - ((r.value or "") ~= "" and L.valueW + 6 or 0) - ((r.mid or "") ~= "" and L.midW + 6 or 0), 0)
-      b:EnableMouse((r.go or r.tip) and true or false)
+      b:EnableMouse((r.go or r.tip or r.item) and true or false)
       b:Show()
+      -- scrolled or refreshed under the mouse: the tooltip follows to the item that's there now
+      if b.over and b.tipped ~= (r.item or r.name) then rowTip(b) end
     else
       b.r = nil
       b:Hide()
+      if b.over then b.over = false GameTooltip:Hide() end
     end
   end
   if L.empty then L.empty:SetText(n == 0 and (L.emptyText or "") or "") end
@@ -119,6 +147,7 @@ function HB.rows(panel, opts)
   local n = opts.n or math.floor((panel.h - top - 6) / ROW)
   for i = 1, n do
     local b = CreateFrame("Button", nil, panel)
+    b.over = false
     b:SetHeight(ROW)
     b:SetPoint("TOPLEFT", 4, -top - (i - 1) * ROW)
     b:SetPoint("TOPRIGHT", -4, -top - (i - 1) * ROW)
@@ -139,14 +168,14 @@ function HB.rows(panel, opts)
       local r = self.r
       if not r then return end
       if r.go then self.hot:Show() end
-      if r.tip then
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        pcall(r.tip, GameTooltip, self)
-        GameTooltip:Show()
-      end
+      self.over = true
+      rowTip(self)
     end)
-    b:SetScript("OnLeave", function(self) self.hot:Hide() GameTooltip:Hide() end)
-    b:SetScript("OnHide", function(self) self.hot:Hide() end)
+    b:SetScript("OnLeave", function(self) self.over = false self.hot:Hide() GameTooltip:Hide() end)
+    b:SetScript("OnHide", function(self)
+      self.hot:Hide()
+      if self.over then self.over = false GameTooltip:Hide() end
+    end)
     b:SetScript("OnClick", function(self) if self.r and self.r.go then MarginUI.click() self.r.go() end end)
     b:Hide()
     L.rows[i] = b

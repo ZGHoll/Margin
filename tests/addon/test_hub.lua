@@ -141,5 +141,60 @@ HB.refresh(true)
 check("the competition's line", HB.pages.home.frame.comp:IsShown())
 HB.pages.home.frame.comp.x.scripts.OnClick(HB.pages.home.frame.comp.x)
 check("gone with its x", not HB.pages.home.frame.comp:IsShown())
+-- every row, card and item page that names an item shows that item's tooltip
+do
+  local shown, hidden, lines
+  GameTooltip.SetOwner = function() shown, lines = nil, 0 end
+  GameTooltip.SetItemByID = function(_, id) shown = id end
+  GameTooltip.AddLine = function() lines = (lines or 0) + 1 end
+  GameTooltip.Hide = function() shown, hidden = nil, true end
+  every("for the tooltips", { item = 2447, craft = "Runecloth Bag", flip = "Peacebloom", dungeon = "Stratholme: Live", route = r1.id })
+  local seen, bad = 0, {}
+  for key, spec in pairs(HB.pages) do
+    HB.open(key, ({ item = 2447, craft = "Runecloth Bag", flip = "Peacebloom", dungeon = "Stratholme: Live", route = r1.id })[key])
+    local lists = {}
+    local function look(t) for _, v in pairs(t) do if type(v) == "table" and rawget(v, "rows") and rawget(v, "data") and rawget(v, "midW") then lists[v] = true end end end
+    look(spec.frame)
+    for _, v in pairs(spec.frame) do if type(v) == "table" and rawget(v, "L") then look(v) end end
+    for L in pairs(lists) do
+      for _, b in ipairs(L.rows) do
+        local r = rawget(b, "r")
+        if r and r.icon then
+          b.scripts.OnEnter(b)
+          if r.item and shown == r.item then seen = seen + 1 else bad[#bad + 1] = key .. ": " .. tostring(r.name) end
+          b.scripts.OnLeave(b)
+          if shown then bad[#bad + 1] = key .. " stays up" end
+        end
+      end
+    end
+  end
+  check("item rows show their item (" .. seen .. ")", seen >= 10 and #bad == 0, table.concat(bad, "; "))
+  HB.open("home")
+  local h = HB.pages.home.frame
+  for i, id in ipairs({ 14046, 2447 }) do
+    h.cards[i].scripts.OnEnter(h.cards[i])
+    check("card " .. i .. " shows its item", shown == id, shown)
+    h.cards[i].scripts.OnLeave(h.cards[i])
+  end
+  h.cards[3].scripts.OnEnter(h.cards[3])
+  check("a dungeon's card has no item tooltip", shown == nil, shown)
+  h.cards[3].scripts.OnLeave(h.cards[3])
+  -- a list that changes under the mouse
+  local L, b = h.moves.L, h.moves.L.rows[1]
+  local old = L.data
+  L.set({ { icon = 1, item = 2447, name = "Peacebloom" } })
+  b.scripts.OnEnter(b)
+  L.set({ { icon = 1, item = 765, name = "Silverleaf" } }, true)
+  check("the tooltip follows the row", shown == 765, shown)
+  hidden = nil
+  L.set({}, true)
+  check("and goes with it", shown == nil and hidden)
+  L.set(old)
+  HB.open("item", 2447)
+  local it = HB.pages.item.frame
+  it.spot.scripts.OnEnter(it.spot)
+  check("the item page's own icon and name", shown == 2447, shown)
+  it.spot.scripts.OnLeave(it.spot)
+end
 errs("the end")
 done()

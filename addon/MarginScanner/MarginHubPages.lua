@@ -20,6 +20,7 @@ local function market()
 end
 local function grey(t) return S("grey") .. t .. "|r" end
 local function icon(id, name) return IT.iconFor(id, name) end
+local function itemId(id, name) return IT.idFor(id, name) end
 local function each(id) return id and (IT.today(id) or (MarginAuction and MarginAuction.normal and MarginAuction.normal(id))) or nil end
 local function plural(n, one, many) return n .. " " .. (n == 1 and one or many) end
 local function commas(n)
@@ -131,8 +132,8 @@ local function buildHome(p)
     c.hot:SetColorTexture(1, 1, 1, 0.05)
     c.hot:Hide()
     c:SetHitRectInsets(-5, -5, -5, -5)
-    c:SetScript("OnEnter", function(self) if self.go then self.hot:Show() set(self.name, self.plain) self.name:SetTextColor(MarginUI.rgb("goldHi")) end end)
-    c:SetScript("OnLeave", function(self) self.hot:Hide() set(self.name, self.shown) self.name:SetTextColor(1, 1, 1) end)
+    c:SetScript("OnEnter", function(self) if self.go then self.hot:Show() set(self.name, self.plain) self.name:SetTextColor(MarginUI.rgb("goldHi")) end if self.item then HB.itemTip(self, self.item) end end)
+    c:SetScript("OnLeave", function(self) GameTooltip:Hide() self.hot:Hide() set(self.name, self.shown) self.name:SetTextColor(1, 1, 1) end)
     c:SetScript("OnHide", function(self) self.hot:Hide() end)
     c:SetScript("OnClick", function(self) if self.go then MarginUI.click() self.go() end end)
     p.cards[i] = c
@@ -184,7 +185,8 @@ local function buildHome(p)
     r.t:SetPoint("RIGHT", r.all, "LEFT", -10, 0)
   end
 end
-local function fillCard(c, name, value, sub, go, ic, file, block, q)
+local function fillCard(c, name, value, sub, go, ic, file, block, q, item)
+  c.item = item or false
   HOME.cardArt(c, ic, file, block)
   c.plain, c.shown, c.go = name or "-", name and ((QUALITY[q or 1] or WHITE) .. name .. "|r") or grey("-"), go
   if not c.hot:IsShown() then set(c.name, c.shown) end
@@ -240,7 +242,7 @@ local function moveRows(from)
   local out = {}
   for _, id in ipairs(order) do
     local m = by[id]
-    out[#out + 1] = { icon = icon(id), name = IT.colored(id), mid = coins(m[2]), value = WHITE .. IT.pct(m[1], m[2]) .. "|r",
+    out[#out + 1] = { icon = icon(id), item = itemId(id), name = IT.colored(id), mid = coins(m[2]), value = WHITE .. IT.pct(m[1], m[2]) .. "|r",
       go = function() openItem(id, from) end }
   end
   return out
@@ -295,10 +297,10 @@ local function refreshHome(p, _, fresh)
     for i = 2, 4 do fillCard(c[i]) end
   else
     local k = b.craft
-    if k then fillCard(c[1], k[1], "+" .. coins(k[2]) .. " each", k[3] .. (k[4] > 0 and (" " .. k[4]) or ""), function() HB.open("craft", k[1]) end, icon(k[6], k[1]), nil, nil, k[5])
+    if k then fillCard(c[1], k[1], "+" .. coins(k[2]) .. " each", k[3] .. (k[4] > 0 and (" " .. k[4]) or ""), function() HB.open("craft", k[1]) end, icon(k[6], k[1]), nil, nil, k[5], itemId(k[6], k[1]))
     else fillCard(c[1], nil, nil, "no good craft right now") end
     local f = b.flip
-    if f then fillCard(c[2], f[1], "+" .. coins(f[2]), f[3] .. "% below normal", function() HB.open("flip", f[1]) end, icon(f[5], f[1]), nil, nil, f[4])
+    if f then fillCard(c[2], f[1], "+" .. coins(f[2]), f[3] .. "% below normal", function() HB.open("flip", f[1]) end, icon(f[5], f[1]), nil, nil, f[4], itemId(f[5], f[1]))
     else fillCard(c[2], nil, nil, "no good flip right now") end
     local d = b.dungeon
     if d and MarginUI.on("dungeons") then fillCard(c[3], d[1], perHour(d[2]), d[3] .. " players" .. (d[4] ~= "" and (" \194\183 " .. d[4]) or ""), function() HB.open("dungeon", d[1]) end, nil, IT.art(d[1]))
@@ -421,7 +423,7 @@ end, refresh = function(p, _, fresh)
   local list, full = crafts()
   local rows = {}
   for _, c in ipairs(list) do
-    rows[#rows + 1] = { icon = icon(c[6], c[1]), name = (QUALITY[c[5]] or WHITE) .. c[1] .. "|r", mid = grey(c[3] .. (c[4] > 0 and (" " .. c[4]) or "")),
+    rows[#rows + 1] = { icon = icon(c[6], c[1]), item = itemId(c[6], c[1]), name = (QUALITY[c[5]] or WHITE) .. c[1] .. "|r", mid = grey(c[3] .. (c[4] > 0 and (" " .. c[4]) or "")),
       value = GREEN .. "+" .. coins(c[2]) .. "|r", go = function() HB.open("craft", c[1]) end }
   end
   if not full and #rows > 0 then rows[#rows + 1] = { name = grey(OLD_FILE) } end
@@ -461,7 +463,7 @@ end, refresh = function(p, name, fresh)
   set(p.box.note, "prices at " .. market())
   local rows = {}
   for _, m in ipairs(c[9] or {}) do
-    rows[#rows + 1] = { icon = icon(m[1], m[2]), name = m[2], sub = "x" .. m[3], value = (m[4] or 0) > 0 and coins(m[4]) or grey("no price"),
+    rows[#rows + 1] = { icon = icon(m[1], m[2]), item = itemId(m[1], m[2]), name = m[2], sub = "x" .. m[3], value = (m[4] or 0) > 0 and coins(m[4]) or grey("no price"),
       go = (m[1] or 0) > 0 and function() openItem(m[1], "market") end or nil }
   end
   p.L.set(rows, not fresh)
@@ -487,9 +489,9 @@ end, refresh = function(p, _, fresh)
   for _, c in ipairs(MarginShop.crafts()) do
     local left = MarginShop.craftsLeft(c)
     if left > 0 then
-      rows[#rows + 1] = { icon = icon(c.id, c.name), name = c.name or MarginShop.name(c.id), sub = "x" .. left,
+      rows[#rows + 1] = { icon = icon(c.id, c.name), item = itemId(c.id, c.name), name = c.name or MarginShop.name(c.id), sub = "x" .. left,
         value = MarginShop.list() and grey("still buying") or (GREEN .. "ready|r"),
-        tip = function(t) t:SetText("Open its profession: Craft all now is there.", 1, 1, 1) end }
+        tip = function(t) t:AddLine("Open its profession: Craft all now is there.", 1, 1, 1) end }
     end
   end
   p.L.set(rows, not fresh)
@@ -609,7 +611,7 @@ function HB.nodeRows(map)
   local rows = {}
   for _, e in ipairs(order) do
     local c = each(e.id)
-    rows[#rows + 1] = { icon = icon(e.id), name = IT.colored(e.id), sub = plural(e.n, "spot", "spots") .. (not map and e.z > 1 and (" in " .. e.z .. " zones") or ""),
+    rows[#rows + 1] = { icon = icon(e.id), item = itemId(e.id), name = IT.colored(e.id), sub = plural(e.n, "spot", "spots") .. (not map and e.z > 1 and (" in " .. e.z .. " zones") or ""),
       mid = e.at > 0 and grey("last " .. MarginUI.dateText(e.at)) or "", value = c and coins(c) or "", go = function() openItem(e.id, "market") end }
   end
   return rows
@@ -632,7 +634,7 @@ end, refresh = function(p, _, fresh)
     p.rows = {}
     for i = 1, math.min(#list, 200) do
       local id, h = list[i][1], list[i][2]
-      p.rows[i] = { icon = icon(id), name = IT.colored(id), mid = grey("~" .. commas(h.sold) .. " a day"), value = coins(h.line[#h.line]), go = function() openItem(id, "market") end }
+      p.rows[i] = { icon = icon(id), item = itemId(id), name = IT.colored(id), mid = grey("~" .. commas(h.sold) .. " a day"), value = coins(h.line[#h.line]), go = function() openItem(id, "market") end }
     end
   end
   p.L.set(p.rows, not fresh)
@@ -650,7 +652,7 @@ end, refresh = function(p, _, fresh)
   local list, full = flips()
   local rows = {}
   for _, f in ipairs(list) do
-    rows[#rows + 1] = { icon = icon(f[5], f[1]), name = (QUALITY[f[4]] or WHITE) .. f[1] .. "|r", mid = grey(f[3] .. "% below normal"),
+    rows[#rows + 1] = { icon = icon(f[5], f[1]), item = itemId(f[5], f[1]), name = (QUALITY[f[4]] or WHITE) .. f[1] .. "|r", mid = grey(f[3] .. "% below normal"),
       value = GREEN .. "+" .. coins(f[2]) .. "|r", go = function() HB.open("flip", f[1]) end }
   end
   if not full and #rows > 0 then rows[#rows + 1] = { name = grey(OLD_FILE) } end
@@ -680,7 +682,7 @@ HB.add("prices", { key = "de", label = "Disenchant", feature = "de", show = func
     for id, n in pairs(by) do if id > 0 and n > 0 then rows[#rows + 1] = { id = id, n = n, worth = (each(id) or 0) * n } end end
     table.sort(rows, function(a, b) if a.worth ~= b.worth then return a.worth > b.worth end return a.id < b.id end)
     for i, r in ipairs(rows) do
-      rows[i] = { icon = icon(r.id), name = IT.colored(r.id), mid = grey("x" .. r.n), value = r.worth > 0 and coins(r.worth) or "", go = function() openItem(r.id, "de") end }
+      rows[i] = { icon = icon(r.id), item = itemId(r.id), name = IT.colored(r.id), mid = grey("x" .. r.n), value = r.worth > 0 and coins(r.worth) or "", go = function() openItem(r.id, "de") end }
     end
     p.L.set(rows, not fresh)
   end })
@@ -745,6 +747,13 @@ local function buildItem(p)
   p.icon:SetSize(40, 40)
   p.icon:SetPoint("TOPLEFT", 3, -p.top)
   p.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  local spot = CreateFrame("Frame", nil, p)   -- the item's tooltip, on its icon and name
+  spot:SetPoint("TOPLEFT", 3, -p.top)
+  spot:SetSize(300, 40)
+  spot:EnableMouse(true)
+  spot:SetScript("OnEnter", function(self) HB.itemTip(self, p.id) end)
+  spot:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  p.spot = spot
   p.h.left = 54
   p.h.name:SetPoint("TOPLEFT", 54, -p.top)
   p.h.sub:SetPoint("TOPLEFT", 54, -p.top - 28)
@@ -861,7 +870,7 @@ end, refresh = function(p, name, fresh)
     d and perHour(d[2]) or "", d and ("each \194\183 " .. d[4] .. " min" .. (d[7] == 1 and ", from real runs" or ", estimated")) or "")
   set(p.drops.note, "per clear")
   local rows = {}
-  for _, x in ipairs(d and d[8] or {}) do rows[#rows + 1] = { icon = icon(nil, x[1]), name = x[1], value = coins(x[2]) } end
+  for _, x in ipairs(d and d[8] or {}) do rows[#rows + 1] = { icon = icon(nil, x[1]), item = itemId(nil, x[1]), name = x[1], value = coins(x[2]) } end
   p.D.set(rows)
   local fast = IT.myBest(name)
   set(p.mine.note, fast and ("best this week " .. MarginGold.clock(fast)) or "")
@@ -928,13 +937,13 @@ end, refresh = function(p, _, fresh)
     if short > 0 then
       local one = MarginAuction.normal and MarginAuction.normal(id)
       cost = cost + (one or 0) * short
-      buy[#buy + 1] = { icon = icon(id), name = IT.colored(id), sub = MS.whereText(id), mid = tostring(short), value = one and coins(one * short) or grey("no price"),
+      buy[#buy + 1] = { icon = icon(id), item = itemId(id), name = IT.colored(id), sub = MS.whereText(id), mid = tostring(short), value = one and coins(one * short) or grey("no price"),
         go = function() openItem(id, "market") end }
     else
-      have[#have + 1] = { icon = icon(id), name = grey(MS.name(id)), value = GREEN .. math.min(own, e[2]) .. " of " .. e[2] .. "|r" }
+      have[#have + 1] = { icon = icon(id), item = itemId(id), name = grey(MS.name(id)), value = GREEN .. math.min(own, e[2]) .. " of " .. e[2] .. "|r" }
     end
   end
-  for _, e in ipairs(l and l.make or {}) do make[#make + 1] = { icon = icon(e[1], e[3]), name = e[3] or MS.name(e[1]), value = "x" .. e[2] } end
+  for _, e in ipairs(l and l.make or {}) do make[#make + 1] = { icon = icon(e[1], e[3]), item = itemId(e[1], e[3]), name = e[3] or MS.name(e[1]), value = "x" .. e[2] } end
   local undo = MS.undoText()
   local line = undo or not l and "Add a craft's materials, or paste a list from margintools.app." or #buy == 0 and "Everything's bought. It clears when you next close the auction house."
     or (#buy .. " of " .. plural(#l.buy, "material", "materials") .. " still to buy" .. (cost > 0 and (", about " .. coins(cost)) or ""))
@@ -967,7 +976,7 @@ end, refresh = function(p, _, fresh)
     (n or 0) > 0 and ("on the way to your mail" .. (gold > 0 and (unknown or 0) > 0 and (", " .. unknown .. " more") or "")) or s and (s.mail or 0) > 0 and "waiting in the mail" or "")
   local rows = {}
   for _, e in ipairs(s and s.list or {}) do
-    rows[#rows + 1] = { icon = icon(e[1]), name = IT.colored(e[1]), sub = "x" .. e[2],
+    rows[#rows + 1] = { icon = icon(e[1]), item = itemId(e[1]), name = IT.colored(e[1]), sub = "x" .. e[2],
       mid = e[4] == 1 and (RED .. "undercut|r") or e[4] == 0 and grey("cheapest") or "", value = coins(e[3]), go = function() openItem(e[1], "market") end }
   end
   p.L.emptyText = s and s.at and ((s.listed or 0) == 0 and "No auctions listed." or (s.listed .. " listed. Each one shows after your next visit.")) or "Shows after your next visit to the auction house."
@@ -979,7 +988,7 @@ end, refresh = function(p, _, fresh)
     local at, id, q, one = tostring(sales[i]):match("^(%d+),[^,]*,[^,]*,(%d+),(%d+),(%d+)")
     if at and #rows < 30 then
       id, q, one = tonumber(id), tonumber(q), tonumber(one)
-      rows[#rows + 1] = { icon = icon(id), name = IT.colored(id), sub = q > 1 and ("x" .. q) or nil, mid = grey(HOME.agoFull(tonumber(at))), value = coins(one * q),
+      rows[#rows + 1] = { icon = icon(id), item = itemId(id), name = IT.colored(id), sub = q > 1 and ("x" .. q) or nil, mid = grey(HOME.agoFull(tonumber(at))), value = coins(one * q),
         go = function() openItem(id, "market") end }
     end
   end

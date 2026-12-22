@@ -727,8 +727,8 @@ function IT.zoneBlock(map)
   blockCache[map] = pick
   return pick or nil
 end
--- An item's icon by id, or by name when the price file has no id for it (files from before 1.9.8).
-function IT.iconFor(id, name)
+-- An item's id, by name when the price file has no id for it (files from before 1.9.8, a dungeon's drops).
+function IT.idFor(id, name)
   if not (id and id > 0) and type(name) == "string" and name ~= "" then
     local text = MarginPrices and MarginPrices.names
     local function find(n)
@@ -741,7 +741,11 @@ function IT.iconFor(id, name)
       id = plain and find(plain)
     end
   end
-  if not (id and id > 0) then return nil end
+  return id and id > 0 and id or nil
+end
+function IT.iconFor(id, name)
+  id = IT.idFor(id, name)
+  if not id then return nil end
   return (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id)) or (GetItemIcon and GetItemIcon(id)) or nil
 end
 
