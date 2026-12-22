@@ -73,8 +73,22 @@ def run(pw, w, h, theme, label, suggest_mode):
     pg.mouse.click(bb['x']+bb['width']-2, bb['y']+bb['height']/2); pg.wait_for_timeout(120)
     ok(f'{label}: click at the right end: 12 hours', pg.locator('#rcHours').input_value()=='12' and qty('Flask of the Titans')=='6', pg.locator('#rcHours').input_value())
     pg.mouse.move(bb['x']+bb['width']-6, bb['y']+bb['height']/2); pg.mouse.down(); pg.mouse.move(bb['x']+bb['width']*0.3, bb['y']+bb['height']/2, steps=6)
-    mid=pg.locator('.rc-len-v').inner_text(); stillF=qty('Flask of the Titans'); pg.mouse.up(); pg.wait_for_timeout(120)
-    ok(f'{label}: drag: label follows, counts wait for release', mid!='12 hours' and stillF=='6' and qty('Flask of the Titans')!='6', [mid, stillF, qty('Flask of the Titans')])
+    # counts and costs follow the drag, without letting go; letting go changes nothing more
+    SNAP="()=>JSON.stringify([document.querySelector('.rc-len-v').textContent,document.querySelector('.rc-big').textContent,document.querySelector('.rc-mid').textContent,[...document.querySelectorAll('.rc-row')].map(r=>[r.querySelector('.rc-qty').value,r.querySelector('.rc-pr').textContent])])"
+    seen=[]
+    pg.evaluate("()=>{window.__sl=document.getElementById('rcHours')}")
+    for f in (0.7,0.5,0.3):
+        pg.mouse.move(bb['x']+bb['width']*f, bb['y']+bb['height']/2, steps=3); seen.append(est())
+    mid=pg.locator('.rc-len-v').inner_text(); midF=qty('Flask of the Titans'); held=pg.evaluate(SNAP); pg.mouse.up(); pg.wait_for_timeout(120)
+    ok(f'{label}: letting go changes nothing more', pg.evaluate(SNAP)==held)
+    ok(f'{label}: the cost follows the drag', len(set(seen))==3, seen)
+    ok(f'{label}: still the same slider, focused', pg.evaluate("window.__sl===document.getElementById('rcHours') && document.activeElement===window.__sl"))
+    # what a full redraw at that length shows is what the drag showed
+    ck0=pg.locator('.rc-row .rc-ckw').first; ck0.click(); pg.wait_for_timeout(60); pg.locator('.rc-row .rc-ckw').first.click(); pg.wait_for_timeout(80)
+    ok(f'{label}: the same as a full redraw', pg.evaluate(SNAP)==held, [held[:200], pg.evaluate(SNAP)[:200]])
+    ms=pg.evaluate("()=>{const i=document.getElementById('rcHours'),v=i.value,t=performance.now();for(let k=0;k<100;k++){i.value=k%2?2:9;i.dispatchEvent(new Event('input'))}i.value=v;i.dispatchEvent(new Event('input'));return (performance.now()-t)/101}")
+    ok(f'{label}: a step takes well under a frame', ms<8, round(ms,2))
+    ok(f'{label}: drag: label and counts follow', mid!='12 hours' and midF!='6', [mid, midF])
     hours(4)
     e0=est()
     ck=pg.locator('.rc-row', has=pg.locator('.rname', has_text='Flask of the Titans')).first.locator('.rc-ck')

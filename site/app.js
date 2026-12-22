@@ -463,7 +463,9 @@
       if (level > 0 && minLevel > level) return;
       var players = split > 0 ? split : d.players;
       var vr = vd && vd[d.name];
-      var real = vr && vr.runs >= VERIFY.runs && vr.players >= VERIFY.runPlayers && vr.mins > 0 ? vr : null;
+      // a real time is the median of full clears (update_data.py says when there are enough). Partial runs don't count:
+      // 32-minute visits to Blackrock Depths against a full clear's 334g made it 121g an hour everywhere (12/22/2026)
+      var real = vr && vr.real && vr.mins > 0 ? vr : null;
       var minutes = real ? Math.round(real.mins) : d.minutes;
       var hours = Math.max(minutes, 5) / 60;
       rows.push({ d: d, total: v[0], ah: v[1], vendor: v[2], gold: v[3], top: v[4], players: players, minutes: minutes, real: real,
@@ -1960,20 +1962,23 @@
     var cust = raidCustom(specKey);
     var key = activeRuleset + ":" + s.house;
     var crafted = [];
-    var res = raidLines(rj, spec, key, hours, cust, function (id) {
+    var elsewhere = {};   // looked up once per drawing: the slider counts again at every step
+    function fallback(id) { return id in elsewhere ? elsewhere[id] : (elsewhere[id] = priceElsewhere(id)); }
+    function priceElsewhere(id) {
       var f = priceFor(data, s.house, id, s.buyBasis, false);
       if (f) return f.price;
       // none listed (Major Troll's Blood Elixir at every market, 12/2026): what its materials cost to make here
       var c = raidCraftCost(data, s, id);
       if (c !== null && crafted.indexOf(c.name) < 0) crafted.push(c.name + " (" + c.prof + ")");
       return c ? c.each : null;
-    });
+    }
+    var res = raidLines(rj, spec, key, hours, cust, fallback);
     var grid = el("div", null, "rc-grid");
     var sum = el("div", null, "rc-sum");
     var title = spec.spec === spec["class"] ? spec["class"] : spec.spec + " " + spec["class"];
     sum.appendChild(el("div", title, "rc-title"));
-    // Raid length: a slider in half hours (0.5 to 12), the value on the right like the counts. The label follows the
-    // drag; the counts and cost redraw when it's let go (redrawing mid-drag would drop the slider).
+    // Raid length: a slider in half hours (0.5 to 12), the value on the right like the counts. Counts and costs follow
+    // the drag, as in the addon (12/22/2026, Zach): their text changes in place, since a redraw would drop the slider.
     var len = el("div", null, "rc-len");
     var lenTop = el("div", null, "rc-len-top");
     var hId = "rcHours";
@@ -1990,12 +1995,13 @@
     hin.addEventListener("input", function () {
       var t = hText(parseFloat(hin.value));
       hVal.textContent = t; hin.setAttribute("aria-valuetext", t); paint();
+      recount(parseFloat(hin.value));
     });
     hin.addEventListener("change", function () {
       var n = parseFloat(hin.value);
       var v = isNaN(n) ? 4 : Math.min(12, Math.max(0.5, Math.round(n * 2) / 2));
-      raidPrefs.hours = v; redraw();
-      var again = document.getElementById(hId); if (again) again.focus();
+      raidPrefs.hours = v; save();   // (everything on the page already follows it)
+      if (document.activeElement !== hin) hin.focus();
     });
     len.appendChild(hin);
     var ends = el("div", null, "rc-len-ends");
@@ -2003,15 +2009,31 @@
     len.appendChild(ends);
     sum.appendChild(len);
     sum.appendChild(el("div", "Estimated cost", "rc-lbl"));
-    sum.appendChild(el("div", "~" + formatGold(res.total), "rc-big"));
+    var bigEl = el("div", "~" + formatGold(res.total), "rc-big"), midEl = el("div", "~" + formatGold(res.noFlasks), "rc-mid");
+    sum.appendChild(bigEl);
     sum.appendChild(el("div", "Without the flasks", "rc-lbl"));
-    sum.appendChild(el("div", "~" + formatGold(res.noFlasks), "rc-mid"));
+    sum.appendChild(midEl);
     if (crafted.length) sum.appendChild(el("div", "None listed, so counted at what the materials cost to make: " + crafted.join(", ") + ".", "rc-warn"));
     if (res.missing) sum.appendChild(el("div", res.missing + (res.missing === 1 ? " item has" : " items have") + " none listed at your auction house right now, so the estimate leaves " + (res.missing === 1 ? "it" : "them") + " out.", "rc-warn"));
     sum.appendChild(el("div", "An estimate: counts come from how long each one lasts, with no deaths, and potions are a typical night's use scaled to the raid length. Prices are what's listed at your house now (the cheapest 20%) and change through the day.", "rc-note"));
     grid.appendChild(sum);
 
     var listBox = el("div", null, "rc-list");
+    var cells = {};   // each row's count, total and "n × price", for the slider
+    function recount(h) {
+      if (!(h > 0)) return;
+      res = raidLines(rj, spec, key, h, cust, fallback);   // (the shopping list button reads res too)
+      bigEl.textContent = "~" + formatGold(res.total);
+      midEl.textContent = "~" + formatGold(res.noFlasks);
+      res.rows.forEach(function (r) {
+        var c = cells[r.id];
+        if (!c || c.n === r.count) return;
+        c.n = r.count;
+        c.q.value = String(r.count);
+        if (c.tot) c.tot.textContent = "~" + formatGold(r.total);
+        if (c.each) c.each.textContent = r.count + " × " + formatGold(r.unit);
+      });
+    }
     res.rows.forEach(function (r) {
       var row = el("div", null, "rc-row" + (r.on ? "" : " off"));
       var ck = document.createElement("input");
@@ -2044,9 +2066,12 @@
       });
       row.appendChild(q);
       var pr = el("div", null, "rc-pr");
-      pr.appendChild(el("div", r.bound ? "farmed" : r.total === null ? "none listed" : "~" + formatGold(r.total), r.bound ? "rc-unit" : "rc-tot"));
+      var totEl = el("div", r.bound ? "farmed" : r.total === null ? "none listed" : "~" + formatGold(r.total), r.bound ? "rc-unit" : "rc-tot");
+      var eachEl = r.unit === null ? null : el("div", r.count + " × " + formatGold(r.unit), "rc-unit");
+      cells[r.id] = { n: r.count, q: q, tot: r.total === null ? null : totEl, each: eachEl };
+      pr.appendChild(totEl);
       if (r.bound) pr.appendChild(el("div", "can't be traded", "rc-unit"));
-      if (r.unit !== null) pr.appendChild(el("div", r.count + " × " + formatGold(r.unit), "rc-unit"));
+      if (eachEl) pr.appendChild(eachEl);
       row.appendChild(pr);
       row.appendChild(button("×", "rc-x", function () {
         if (r.added) cust.add = cust.add.filter(function (x) { return String(x) !== r.id; });
@@ -2179,9 +2204,11 @@
     bar.appendChild(button("Add", "rc-addbtn", function () { if (hits[pickAt]) addId(hits[pickAt].id); else { addIn.focus(); showSug(); } }, "Add the item"));
     var actions = el("div", null, "rc-actions");
     actions.appendChild(button("Reset", "rc-reset", function () { delete raidPrefs.c[specKey]; redraw(); }, "Reset this spec's list"));
-    var onRows = res.rows.filter(function (r) { return r.on && r.count > 0 && !r.bound; });   // farmed items can't be bought
+    // read again on the click: the slider changes the counts. Farmed items can't be bought
+    var toBuy = function () { return res.rows.filter(function (r) { return r.on && r.count > 0 && !r.bound; }); };
+    var onRows = toBuy();   // (which rows: the same at any length)
     var addBtn = button("Add " + onRows.length + " to shopping list", "navbtn primary", function () {
-      onRows.forEach(function (r) { addItemToList(r.id, r.name || data.names[r.id], r.count, r.unit); });
+      toBuy().forEach(function (r) { addItemToList(r.id, r.name || data.names[r.id], r.count, r.unit); });
       addBtn.textContent = "Added";
       setTimeout(function () { addBtn.textContent = "Add " + onRows.length + " to shopping list"; }, 1500);
     });
@@ -2824,7 +2851,7 @@
         var name = el("div");
         var vr = vd[r.d.name];
         var vtext = vr && vr.runs >= VERIFY.runs && vr.players >= VERIFY.runPlayers ?
-          vr.runs + " runs by " + vr.players + " Forever players" + (vr.mins ? " \u00b7 " + Math.round(vr.mins) + " min each" : "") : "";
+          vr.runs + " runs by " + vr.players + " Forever players" + (vr.real && vr.mins ? " \u00b7 " + Math.round(vr.mins) + " min a full clear" : "") : "";
         var nameLine = el("div", r.d.name, "rname");
         if (vtext) nameLine.appendChild(verifiedMark("Verified on Forever: " + vtext));
         name.appendChild(nameLine);
@@ -2833,9 +2860,9 @@
         var timeCell = el("span", r.real ? mins : "~" + mins);
         if (r.real) {
           timeCell.appendChild(el("span", "real", "hm-new"));
-          timeCell.title = "Median of " + r.real.runs + " runs recorded by " + r.real.players + " Forever players with Margin Tools";
+          timeCell.title = "Median of " + (r.real.clears || 3) + " full clears by Forever players with Margin Tools";
         } else {
-          timeCell.title = "Estimate from the dungeon's mobs; replaced by real runs once players record 3";
+          timeCell.title = "Estimate from the dungeon's mobs; replaced by a real time once players record 3 full clears";
         }
         timeCell.setAttribute("data-sort-text", String(r.minutes).padStart(5, "0"));
         var tr = addRow(t, [name, r.d.levels, timeCell, formatGold(r.total / 10000), formatGold(r.each / 10000), el("span", formatGold(r.perHour / 10000), "pos")]);

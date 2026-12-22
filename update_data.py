@@ -1557,6 +1557,7 @@ def build_verified(scans, updated, house_names=None):
         clear_players = len({r.get("_who") for r in cleared})
         if len(cleared) >= REAL_RUNS and clear_players >= REAL_RUN_PLAYERS and dungeons[name]["mins"] > 0:
             REAL_DUNGEON_MINUTES[name] = max(5, round(dungeons[name]["mins"]))
+            dungeons[name]["real"] = True   # (the site and the price file only use "mins" as a clear time with this)
             if name.split(":")[0] not in known_loot:
                 per = {}
                 for r in cleared:

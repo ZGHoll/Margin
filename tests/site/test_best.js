@@ -76,7 +76,7 @@ check("no sales data: a slow seller (20 h) can't headline", b2 && b2[0] === "Moo
       { name: "Quick Keep", levels: "55-60", players: 5, minutes: 20 } ],
     houses: { "1:113": [[5000000, 4000000, 500000, 500000, [[99, 1.5, 300000]]], [3000000, 2000000, 500000, 500000, []]] },
     items: { "99": ["Briarwood Reed", 3] } });
-  w("verified.json", { dungeons: { "Slow Crypt": { runs: 9, players: 4, mins: 15 } } });
+  w("verified.json", { dungeons: { "Slow Crypt": { runs: 9, players: 4, mins: 15, clears: 9, real: true } } });
   cp.execFileSync("node", [path.resolve(__dirname, "../../tools/best_of_day.js"), dir], { stdio: "pipe" });
   const h = JSON.parse(fs.readFileSync(path.join(dir, "best.json"), "utf8")).houses["1:113"];
   const list = h.dungeons || [];
@@ -85,6 +85,12 @@ check("no sales data: a slow seller (20 h) can't headline", b2 && b2[0] === "Moo
   check("per hour and per run for one player", list[0] && list[0][2] === 1000000 && list[0][1] === 4000000, JSON.stringify(list[0]));
   check("top drop named, its value per clear", list[0] && list[0][7][0][0] === "Briarwood Reed" && list[0][7][0][1] === 300000, JSON.stringify(list[0] && list[0][7]));
   check("today's best dungeon agrees", h.dungeon && h.dungeon[0] === "Slow Crypt");
+  // 12/22/2026: six partial Blackrock Depths runs (32 min, no full clear) timed a 193 min clear
+  w("verified.json", { dungeons: { "Slow Crypt": { runs: 6, players: 3, mins: 15, clears: 0 } } });
+  cp.execFileSync("node", [path.resolve(__dirname, "../../tools/best_of_day.js"), dir], { stdio: "pipe" });
+  const part = JSON.parse(fs.readFileSync(path.join(dir, "best.json"), "utf8")).houses["1:113"].dungeons || [];
+  const slow = part.filter((x) => x[0] === "Slow Crypt")[0];
+  check("partial runs don't time a full clear", slow && slow[3] === 60 && !slow[6], JSON.stringify(slow));
 }
 
 // clearly wrong prices don't headline: one odd listing, or 10x+ its materials; cooldown crafts count once

@@ -73,7 +73,8 @@ RUNS = [{"who": "p1", "key": "r1", "runs": [{"i": "Stratholme", "id": 329, "star
                                             {"i": "Stratholme", "id": 329, "start": 2, "secs": 3000, "clear": 3000, "size": 5, "items": {}}]},
         {"who": "p2", "key": "r2", "runs": [{"i": "Stratholme", "id": 329, "start": 3, "secs": 2700, "clear": 2700, "size": 5, "items": {}},
                                             {"i": "Dire Maul", "id": 429, "start": 4, "secs": 1800, "clear": 1800, "size": 5, "items": {}}]}]
-u.build_verified(RUNS, "now")
+V = u.build_verified(RUNS, "now")
+check("and the site is told so", V["dungeons"]["Stratholme"].get("real") is True and "real" not in V["dungeons"]["Dire Maul"], V["dungeons"])
 check("real clear time from 3 runs by 2 players", u.REAL_DUNGEON_MINUTES.get("Stratholme") == 45, u.REAL_DUNGEON_MINUTES)
 check("one run isn't enough", "Dire Maul" not in u.REAL_DUNGEON_MINUTES)
 # audit 12/20/2026: only full clears time a dungeon (two 1-minute zone-ins made Ragefire Chasm read 5 minutes)
