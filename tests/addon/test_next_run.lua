@@ -78,6 +78,16 @@ MarginRun.next()
 check("saved without a clear", #d.runs == 2 and d.runs[2].clear == nil and d.runs[2].re == true)
 check("the next wing after it is a full run", d.run.re == nil and MarginRun.name(d.run) == "Stratholme: Undead", MarginRun.name(d.run))
 
+-- no button: the last boss's loot stays with its wing, what drops after your next fight goes with the next one
+fresh("12")
+kill(LIVE, 100)
+d.run.items[111] = 1 d.run.money = 500 MarginRun.changed()
+pass(30) fireAll("PLAYER_REGEN_DISABLED")
+d.run.items[222] = 2 d.run.money = 700 MarginRun.changed()
+pass(30) fireAll("BOSS_KILL", 1, UNDEAD[1])
+check("Balnazzar's loot is Live's", d.runs[#d.runs].items[111] == 1 and d.runs[#d.runs].money == 500 and d.run.items[111] == nil, d.runs[#d.runs].money)
+check("the next trash is Undead's", d.run.items[222] == 2 and d.run.money == 200, d.run.money)
+
 -- a trip outside, or a /reload, between the wings: still known, once the copy is
 fresh("10")
 kill(LIVE, 100) local at = NOW

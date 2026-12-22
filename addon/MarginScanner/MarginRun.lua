@@ -193,6 +193,7 @@ function MR.fight()
   local r = run()
   local wings = r and r.inAt and wingsFor(r)
   if not wings then return end
+  if r.clear then r.after = true end
   local _, names = here()
   for _, name in ipairs(names) do
     local low = type(name) == "string" and not (issecretvalue and issecretvalue(name)) and name:lower() or ""
@@ -731,6 +732,11 @@ function MR.changed()
   local cr = run()
   if cr and cr.clearAt and time() - cr.clearAt <= CLEAR_LOOT and MarginGold and MarginGold.runValue then
     cr.cv = MarginGold.runValue(cr)
+    -- the last boss's own loot stays with its wing when the next one starts by itself: up to your next fight (12/22/2026)
+    if cr.batItems and not cr.after then
+      cr.batMoney, cr.batItems = cr.money or 0, {}
+      for id, q in pairs(cr.items or {}) do cr.batItems[id] = q end
+    end
   end
   if win and win:IsShown() then MR.refresh() return end
   local r = run()   -- closed: the clear time is still taken when the last boss dies
