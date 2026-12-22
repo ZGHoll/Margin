@@ -1,4 +1,4 @@
-"""Totals of gathered items in uploads that Margin has no node for, and what the finds add (branch check; no player, no position)."""
+"""How many times players hit one herb or vein: finds of the same item on the same spot within seconds (branch check; totals only)."""
 import json, sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -7,21 +7,17 @@ sys.path[:0] = [str(ROOT), str(ROOT / "routes")]
 import build_routes as br, update_data as u
 scans = [json.loads(f.read_text(encoding="utf-8")) for f in (ROOT / "cache" / "uploads").glob("*.json")]
 nodes = {k: v for k, v in br.load("nodes.json").items() if k[0] != "_"}
-known = {int(v[2]): k for k, v in nodes.items()}
-grid = br.load("zone_grid.json"); name = lambda z: (grid["zones"].get(str(z)) or {}).get("name", f"map {z}")
-c, who, kn = Counter(), defaultdict(set), Counter()
+kind = {int(v[2]): (v[0], k) for k, v in nodes.items()}
+hits, who = defaultdict(Counter), defaultdict(set)
 for w, s in u.newest_scans(scans).items():
-    for m, x, y, item, _ in s.get("nodes") or []:
-        if item in known: kn[item] += 1
-        else: c[item, name(m)] += 1; who[item].add(w)
-print("known-item finds", sum(kn.values()))
-for (item, z), n in c.most_common(80): print(f"  item {item} in {z}: {n} finds; {len(who[item])} players in all")
-hy = defaultdict(Counter)
-for s in u.newest_scans(scans).values():
-    for m, x, y, item, _ in s.get("nodes") or []:
-        if m in (2482, 2521, 2665, 2548, 2652): hy[name(m)][known.get(item, item)] += 1
-for z, k in hy.items(): print(z, dict(k))
-u.SITE_DIR = Path("out"); u.SITE_DIR.mkdir(exist_ok=True)
-print(u.build_found(scans, "now"))
-f = Counter((name(z), nodes[n][0]) for z, _x, _y, n in json.load(open("out/found-nodes.json"))["spots"]); print(f.most_common(30))
-Path("out/found-nodes.json").unlink()
+    last, n = None, 0
+    def close():
+        if last: hits[kind[last[3]]][n] += 1; who[kind[last[3]]].add(w)
+    for x in sorted((x for x in s.get("nodes") or [] if x[3] in kind and x[4]), key=lambda x: x[4]):
+        if last and x[0] == last[0] and x[3] == last[3] and abs(x[1] - last[1]) <= .2 and abs(x[2] - last[2]) <= .2 and x[4] - last[4] <= 15: n += 1
+        else: close(); n = 1
+        last = x
+    close()
+for k, c in sorted(hits.items()):
+    t = sum(c.values())
+    if t >= 5: print("HITS", *k, f"{t} nodes, {len(who[k])} players, {sum(a * b for a, b in c.items()) / t:.2f} hits each", dict(sorted(c.items())))
