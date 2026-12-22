@@ -230,6 +230,12 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **Quick clicking on Buy** (12/21/2026, Zach: "Prices still update too slow to spam click"; from 2.0): the whole list is priced when the
   house opens, not the next two. A click made while the house is busy counts, once, for the item on the button then, and goes out
   on the house's own "ready". Clicks while one is being checked or bought don't count for the next: a double-click can't buy two things.
+- **Craft requests** (12/22/2026, Zach: "Treat it like a profession cooldown, except slightly larger. Maybe have it play a little blip?"; from 2.0): an
+  alert on screen until dismissed, only for something your characters can make, never in combat or a dungeon. Player to player in the game, guild and
+  party only, never uploaded. One switch in Settings > Professions turns it all off, so nobody sees what you can make either; the sound has its own. The sound is Margin's own
+  ("Workbench", Zach's pick of six; `tools/craft_sound.py`), never one from another game.
+- **The Raid page is yours to change** (12/22/2026, Zach; from 2.0): what you leave out stays in the same panel, grey, to tick again; your own
+  items are kept per spec until Reset; how it works is said beside the spec's name. A list goes to a friend as a code, seen before it's used.
 - **Vendor items on the Shopping list** (12/22/2026, Zach approved the mockup; from 2.0): what vendors always stock sits in its own part,
   "From a vendor", with the vendor's price, unless the auction house is usually cheaper. At a vendor a slim bar buys everything on the
   list it sells with one click (the one place a click buys several things: fixed prices, total on the bar). "Offer to buy at vendors"
@@ -293,6 +299,11 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   then skin (matched by the corpse's id, within 5 minutes) move into Skinning, with "(X from the beasts' drops)" on
   the line. Beasts you don't skin stay out (or under Mobs when it's on). Not in dungeons: the run counts everything.
 
+- **Where node spots come from** (12/22/2026, Zach: "as accurate as possible *before* uploads"): VMaNGOS, then what's known of
+  Forever itself: ForeverCore's files made from server captures (`tools/forever_captures.py`) and EG Link's player records
+  (`tools/eg_link_nodes.py`), then every spot players upload that nothing else has (up to 60 a player per zone and
+  profession, no names). Only sources whose license allows it: nothing copied from Wowhead, nothing without a license
+  (GatherMate2_Data, GatherLite, Questie's Forever objects), and none of ForeverCore's hand-placed or Wowhead files.
 - **No TomTom needed** (12/03/2026): Margin draws its own arrow and map route. Node positions are recorded by default.
 - **Routes are areas, not points** (12/03/2026): stops are patches of spawn points (70 yards); a route catches up
   forward when you gather off it, never backward.

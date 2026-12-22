@@ -68,6 +68,10 @@ def main(path):
         continents[str(cid)] = {"name": g.get("name"), "instance": g["instance"], "ax": g["ax"], "ay": g["ay"],
                                 "bx": g["bx"], "by": g["by"], "size": dump["size"], "rows": rows}
     zones = {str(k): v for k, v in dump["zones"].items()}
+    # Zones off both continents (cont 0: Zephras Isle) aren't in a dump. Their edges come from the game's own map list
+    # (UiMapAssignment), so they're kept from the file as it was.
+    old = json.loads((HERE / "zone_grid.json").read_text(encoding="utf-8"))["zones"]
+    zones.update({k: v for k, v in old.items() if k not in zones and not v.get("cont")})
     out = {"made": dump.get("made"), "continents": continents, "zones": zones}
     (HERE / "zone_grid.json").write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
     print(f"zone_grid.json: {len(zones)} zones on {len(continents)} continents.")

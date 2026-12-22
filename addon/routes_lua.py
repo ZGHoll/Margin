@@ -53,7 +53,8 @@ def ridge_lines(zones):
 
 
 def to_lua(data, stops=None):
-    lines = ["-- Margin Tools farm routes, made by Margin (margintools.app) from VMaNGOS spawn data (GPL).",
+    lines = ["-- Margin Tools farm routes, made by Margin (margintools.app) from VMaNGOS spawn data (GPL), nodes players found and",
+             "-- data from Efficient Games (https://efficient.games), licensed under CC BY 4.0, changed.",
              "-- Do not edit: each release replaces it. Points are zone map coordinates (0-100), in route order;",
              "-- ni = the node at each point (index into MarginRouteNodes); mix = {item id, items per node gathered}.",
              "-- pts and ni are text, unpacked only for the route you start (keeps memory low: every route loads at login).",
@@ -94,7 +95,7 @@ def to_lua(data, stops=None):
         f"{{{int(nodes[n].get('item') or 0)},{float(nodes[n].get('yield') or 0):g},{int(nodes[n].get('skill') or 0)}}}" if n in nodes else "{0,0,0}"
         for n in node_names) + " }")
     lines.extend(ridge_lines(zones))
-    # Game object ID -> node name (VMaNGOS): the route sparkle recognises the node the game soft-targets by its ID,
+    # Game object ID -> node name (VMaNGOS, Efficient Games): the route sparkle recognises the node the game soft-targets by its ID,
     # since WoW: Forever doesn't give addons the name of a soft-targeted game object.
     entries_file = HERE.parent / "routes" / "node_entries.json"
     if entries_file.exists():
@@ -137,11 +138,12 @@ def learn_blocked_legs():
     import urllib.request
     try:
         site = (json.loads((HERE.parent / "config.json").read_text(encoding="utf-8")).get("site_url") or "https://margintools.app").rstrip("/")
-        request = urllib.request.Request(f"{site}/blocked-legs.json?t={int(time.time())}", headers={"User-Agent": "margin-release"})
-        with urllib.request.urlopen(request, timeout=30) as response:
-            body = response.read()
-        json.loads(body)
-        (HERE.parent / "site" / "blocked-legs.json").write_bytes(body)
+        for name in ("found-nodes.json", "blocked-legs.json"):   # and the spots players found that the database lacks
+            request = urllib.request.Request(f"{site}/{name}?t={int(time.time())}", headers={"User-Agent": "margin-release"})
+            with urllib.request.urlopen(request, timeout=30) as response:
+                body = response.read()
+            json.loads(body)
+            (HERE.parent / "site" / name).write_bytes(body)
     except Exception as err:   # the drawn walls in the repo still apply
         print(f"Routes: no learned blocked legs ({err}).")
     try:

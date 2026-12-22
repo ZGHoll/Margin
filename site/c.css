@@ -99,7 +99,12 @@ td.dng-open.dng-faded > * { opacity: 1; }
 .lb-pick { min-width: 260px; max-width: 100%; padding: 7px 10px; font-size: 14px; background: var(--input, #0a0e19); color: var(--text-strong, #fff); border: 1px solid var(--line, #2a3250); border-radius: 6px; }
 [data-theme="light"] .lb-pick { background: #fff; color: #222; }
 .lb-right { display: flex; align-items: center; gap: 10px; }
-.lb-reset { font-size: 12px; color: var(--muted, #9ba2b8); }
+.lb-reset { font-size: 12px; color: var(--muted, #9ba2b8); white-space: nowrap; }
+.lb-reset.lb-off { visibility: hidden; }
+@media (min-width: 960px) {   /* the middle switch stays in the middle, whatever is beside it */
+  .lb-bar.lb-three { display: grid; grid-template-columns: 1fr auto 1fr; }
+  .lb-three .lb-pick { justify-self: start; } .lb-three .lb-right { justify-self: end; }
+}
 .seg { display: inline-flex; border: 1px solid rgba(var(--gold-hi-rgb, 243, 220, 154), .5); border-radius: 14px; overflow: hidden; }
 .seg .seg-b { border: 0; border-radius: 0; margin: 0; padding: 4px 12px; background: var(--btn, #18213a); color: var(--gold-hi, #f3dc9a); font-size: 12.5px; cursor: pointer; }
 .seg .seg-b { white-space: nowrap; }

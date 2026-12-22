@@ -33,6 +33,8 @@ with sync_playwright() as p:
         ctx, pg, errs = visit(b, w, theme)
         pg.goto("https://margintools.app/", wait_until="domcontentloaded")
         hero_ready(pg)
+        try: pg.wait_for_function("!document.querySelector('.bc-fly, .bc-counting')", timeout=20000)   # (GitHub's machine is slow: 12/22/2026)
+        except Exception: pass   # still there: the check below says so
         H = pg.evaluate("""() => { const h = document.getElementById('bestCraft'), q = s => h.querySelector(s);
           const r = e => e ? e.getBoundingClientRect() : null;
           return { name: q('.bc-h a') && q('.bc-h a').textContent, profit: q('.bc-profit').textContent.replace(/\\s+/g, ' ').trim(),

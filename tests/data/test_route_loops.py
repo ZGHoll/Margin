@@ -86,7 +86,7 @@ def pts(t):
     return [x.split("pts = ")[1] for x in t.splitlines() if x.startswith("  { id")]
 
 
-check("older addons get the same points as before", len(pts(text)) == count == 73 and pts(text) == pts(old))
+check("older addons get the same points as before", len(pts(text)) == count == len(routes["routes"]) >= 77 and pts(text) == pts(old))
 with tempfile.TemporaryDirectory() as d:
     (Path(d) / "r.lua").write_text(text + '''
 for _, r in ipairs(MarginRoutes) do
@@ -105,5 +105,5 @@ for _, t in pairs(MarginRouteRidges) do z = z + 1; assert(#t == 15 * 39 and not 
 print(z)
 ''', encoding="utf-8")
     p = subprocess.run(["lua", str(Path(d) / "r.lua")], capture_output=True, text=True)
-check("the addon's file loads and adds up " + p.stderr[:200], p.returncode == 0 and p.stdout.strip() == "38")
+check("the addon's file loads and adds up " + p.stderr[:200], p.returncode == 0 and p.stdout.strip() == str(len({r["zone_id"] for r in routes["routes"]})))
 sys.exit(1 if bad else 0)

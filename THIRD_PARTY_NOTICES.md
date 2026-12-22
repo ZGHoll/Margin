@@ -44,6 +44,21 @@ Creature names and zones for "Drops from" entries come from the same sources abo
 
 NPC names in "Where to get it" link to the matching page in Wowhead's WoW Forever database (wowhead.com/forever). Margin only links to those pages; it does not copy or fetch any Wowhead content. Margin is not affiliated with or endorsed by Wowhead.
 
+## Efficient Games / EG Link (herb and ore spots seen by players)
+
+Since 22 Dec 2026 `routes/seen_spots.json` and the object numbers added to `routes/node_entries.json` contain data from
+[Efficient Games](https://efficient.games) ([eg-link-output-wowf](https://github.com/JIVESCORP/eg-link-output-wowf)), licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: only herbs and ore, turned into zone map positions, spots close
+together merged (`tools/eg_link_nodes.py`). The routes on the site and in Margin Tools use them.
+
+## ForeverCore (herb and ore spots from captures of the Forever servers)
+
+Since 22 Dec 2026 `routes/captured_spots.json` is derived from the world data of [ForeverCore](https://github.com/Karrz1/ForeverCore) and,
+through it, the Azeroth project ([Sakhwoow/WoWForever](https://github.com/Sakhwoow/WoWForever)), both built on
+[TrinityCore](https://github.com/TrinityCore/TrinityCore) and licensed under the GNU GPL v2.0 or (at your option) any later version, used
+here under the GPL v3.0. Changed: only herbs and ore, from the files made from packet captures, turned into zone map positions, spots
+close together merged (`tools/forever_captures.py`). The routes on the site and in Margin Tools use them.
+
 ## VMaNGOS world database (herb and ore spawn points for Farm routes)
 
 Since 3 Dec 2026, `routes/node_spawns.json` (where herb and ore nodes can appear, and how often a spot has a node)

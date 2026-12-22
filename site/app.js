@@ -3104,11 +3104,13 @@
           seg0.appendChild(b);
         });
         bar.appendChild(seg0);
+        bar.className += " lb-three";
       }
       var right = el("div", null, "lb-right");
-      if (lb.span === "week" && data.next) {
-        var days = Math.max(0, Math.ceil((data.next * 1000 - Date.now()) / 86400000));
-        right.appendChild(el("span", "Resets Tuesday \u00b7 " + (days <= 1 ? "1 day" : days + " days") + " left", "lb-reset"));
+      if (data.next) {   // on All-time its place stays, empty, so nothing beside it moves when you switch
+        var hours = Math.max(1, Math.ceil((data.next * 1000 - Date.now()) / 3600000)), days = Math.ceil(hours / 24);
+        var left = hours < 24 ? (hours === 1 ? "1 hour" : hours + " hours") : (days === 1 ? "1 day" : days + " days");
+        right.appendChild(el("span", "Resets Tuesday \u00b7 " + left + " left", "lb-reset" + (lb.span === "week" ? "" : " lb-off")));
       }
       var seg = el("div", null, "seg");
       [["week", "This week"], ["all", "All-time"]].forEach(function (x) {
