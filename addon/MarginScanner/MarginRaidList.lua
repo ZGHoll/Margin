@@ -212,7 +212,8 @@ local function itemRow(f, y, onClick)
   b.value = text(b, 12, nil, "RIGHT")
   b.value:SetPoint("RIGHT", -8, 0)
   b.name = text(b, 12)
-  b.name:SetPoint("LEFT", 33, 0)
+  b.left = 33
+  b.name:SetPoint("LEFT", b.left, 0)
   b.name:SetPoint("RIGHT", -106, 0)
   b.id = false
   if onClick then
@@ -228,16 +229,19 @@ local function cost(id, n)
   local u = HR.unit(id)
   return u and coins(u * n) or grey(HR.whyNoPrice(id, it))
 end
-local function paint(b, id, value, many)
+local function paint(b, id, value, many, valueW)   -- valueW: the room kept for the value
   local it = HR.info(id)
   b.id = id
   b.icon:SetTexture(IT.iconFor(id, it[1]))
   set(b.value, value)
   local n = (many and (many .. " ") or "") .. it[1]
-  set(b.name, HB.firstFit(W - 12 - 33 - 106, n .. (it[3] ~= "" and grey("  " .. it[3]) or ""), n))
+  valueW = valueW or 106
+  if valueW ~= 106 then b.name:SetPoint("RIGHT", -valueW, 0) end
+  set(b.name, HB.firstFit(W - 12 - b.left - valueW, n .. (it[3] ~= "" and grey("  " .. it[3]) or ""), n))
   b:Show()
 end
 
+HR.kit = { window = window, show = show, itemRow = itemRow, note = note, paint = paint }   -- (MarginRequests.lua)
 local adding
 function HR.openAdd(spec)
   if not adding then
@@ -279,7 +283,10 @@ end
 local copying
 function HR.openCopy(spec)
   local code = HR.code(spec)
-  if not code then return end
+  return code and HR.showCopy("COPY YOUR LIST", code,
+    "Press Ctrl+C, then send it to a friend. They paste it into the search box in Margin and see your list before using it.") or nil
+end
+function HR.showCopy(title, code, words)
   if not copying then
     local f = window("COPY YOUR LIST", 106)
     f.box = field(f, 32)
@@ -289,9 +296,10 @@ function HR.openCopy(spec)
     f.box:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
     f.box:SetScript("OnMouseUp", function(self) self:HighlightText() end)
     f.note = note(f, 66)
-    f.note:SetText("Press Ctrl+C, then send it to a friend. They paste it into the search box in Margin and see your list before using it.")
     copying = f
   end
+  set(copying.title, title)
+  set(copying.note, words)
   copying.code = code
   copying.box:SetText(code)
   copying.box:SetCursorPosition(0)

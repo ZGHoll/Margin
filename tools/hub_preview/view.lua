@@ -123,7 +123,7 @@ if arg[1] == "graphite" then MarginUI.applyTheme("graphite") end
 real(os.getenv("PRICES"))
 MarginGold.renameMarkets()
 MarginItems.reset()
-dofile(A .. "MarginHub.lua") dofile(A .. "MarginHubPages.lua") dofile(A .. "MarginHubRaid.lua") dofile(A .. "MarginRaidList.lua")
+dofile(A .. "MarginHub.lua") dofile(A .. "MarginHubPages.lua") dofile(A .. "MarginHubRaid.lua") dofile(A .. "MarginRaidList.lua") dofile(A .. "MarginRequests.lua")
 local d, now = MarginGold.db(), time()
 d.startDone, d.house = true, "1:113"
 MarginScannerDB = MarginScannerDB or {}

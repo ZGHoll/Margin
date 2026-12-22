@@ -419,6 +419,8 @@ function HB.notes()
   local todo = 0
   for _, e in ipairs(l and l.buy or {}) do if MarginShop.owned(e[1]) < e[2] then todo = todo + 1 end end
   MarginUI.setText(frame.nav.list.note, todo > 0 and tostring(todo) or "")
+  local asks = MarginRequests and MarginRequests.on() and select(2, MarginRequests.inbox()) or 0
+  MarginUI.setText(frame.nav.crafting.note, asks > 0 and tostring(asks) or "")
   local s = MarginUndercut and MarginUndercut.snapshot and MarginUndercut.snapshot()
   local under = s and s.at and (s.under or 0) or 0
   MarginUI.setText(frame.nav.auctions.note, under > 0 and ("|cffff7b7b" .. under .. "|r") or "")   -- (the word doesn't fit beside the name)

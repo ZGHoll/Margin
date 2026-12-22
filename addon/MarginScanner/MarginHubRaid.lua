@@ -524,6 +524,8 @@ HB.add("raid", { key = "raid", label = "Raid", feature = "raid", build = functio
   buildRows(p)
   p.new = HB.link(p.box, "+ Add an item", function() finish(p) HB.refresh() if p.spec then HR.openAdd(p.spec) end end)
   p.new:SetPoint("BOTTOMLEFT", 13, 5)
+  p.ask = HB.link(p.box, "Ask someone to craft", function() finish(p) HB.refresh() if p.spec then MarginRequests.openAsk(p.spec) end end)
+  p.ask:SetPoint("BOTTOMRIGHT", -13, 5)
   -- another class: every class and its specs, in the same panel's place
   p.pick = HB.panel(p, 0, 94, PW, PH - 94 - 36, "Pick a class")
   p.K = HB.rows(p.pick, { valueW = 10, midW = 10 })
@@ -660,6 +662,7 @@ end, refresh = function(p, _, fresh)
   end
   local h = hours()
   p.slide.show(h)
+  p.ask:SetShown(MarginRequests ~= nil and MarginRequests.on())
   set(p.len, (h == math.floor(h) and string.format("%d", h) or string.format("%.1f", h)) .. (h == 1 and " hour" or " hours"))
   p.list = {}
   local from, to

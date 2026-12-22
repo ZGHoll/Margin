@@ -197,10 +197,11 @@ end
 
 -- ---------------------------------------------------------------- the toast
 local toast
-local baseScale = 1
-local function buildToast()
-  local f = CreateFrame("Frame", "MarginToolsCooldownToast", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  f:SetSize(260, 58)
+-- (a craft request's alert is this one too, a little larger: MarginRequests.lua)
+local function buildToast(name, w, title)
+  local f = CreateFrame("Frame", name, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  f:SetSize(w, 58)
+  f.base, f.y = 1, -140
   f:SetPoint("TOP", UIParent, "TOP", 0, -140)
   f:SetFrameStrata("HIGH")
   if f.SetBackdrop then
@@ -211,7 +212,7 @@ local function buildToast()
   MarginUI.round(f, 6)
   f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 10, "") end
-  f.title:SetText("COOLDOWN READY")
+  f.title:SetText(title)
   f.band = MarginUI.titleBand(f, f.title, 12)
   f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   f.text:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -10)
@@ -242,27 +243,33 @@ local function buildToast()
     local p = math.min(1, self.age / IN)
     local ease = 1 - (1 - p) ^ 4                         -- fast at first, then glides in to rest
     self:SetAlpha(ease)
-    self:SetScale(baseScale * (0.95 + 0.05 * ease))
-    self:SetPoint("TOP", UIParent, "TOP", 0, -140 + DROP * (1 - ease))
+    self:SetScale(self.base * (0.95 + 0.05 * ease))
+    self:SetPoint("TOP", UIParent, "TOP", 0, self.y + DROP * (1 - ease))
   end)
   f:EnableMouse(true)
   f:Hide()
   return f
 end
+CD.buildToast = buildToast
+-- Shows one, h high; under the cooldown one when that's up.
+function CD.showToast(f, h)
+  f:SetHeight(h)
+  f.base = (MarginGold and MarginGold.scale and MarginGold.scale()) or 1
+  f.y = -140 - (toast and toast ~= f and toast:IsShown() and toast:GetHeight() + 8 or 0)
+  f.age = 0
+  f.st.leaving = nil
+  f:SetAlpha(0)
+  f:Show()
+end
 function CD.toast(lines)
   if not lines or #lines == 0 then return end
-  toast = toast or buildToast()
+  toast = toast or buildToast("MarginToolsCooldownToast", 260, "COOLDOWN READY")
   toast.title:SetText(#lines > 1 and "COOLDOWNS READY" or "COOLDOWN READY")
   local shown = {}
   for i = 1, math.min(#lines, 4) do shown[i] = lines[i] end
   if #lines > 4 then shown[5] = GREYC .. "+" .. (#lines - 4) .. " more on the home screen|r" end
   toast.text:SetText(table.concat(shown, "\n"))
-  toast:SetHeight(30 + #shown * 14)
-  baseScale = (MarginGold and MarginGold.scale and MarginGold.scale()) or 1
-  toast.age = 0
-  toast.st.leaving = nil
-  toast:SetAlpha(0)
-  toast:Show()
+  CD.showToast(toast, 30 + #shown * 14)
 end
 
 -- Cooldowns that came back since Margin last said so: one toast and one chat line each time, never twice.

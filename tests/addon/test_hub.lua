@@ -7,6 +7,7 @@ dofile(ADDON .. "MarginHub.lua")
 dofile(ADDON .. "MarginHubPages.lua")
 dofile(ADDON .. "MarginHubRaid.lua")
 dofile(ADDON .. "MarginRaidList.lua")
+dofile(ADDON .. "MarginRequests.lua")
 local HB = MarginHub
 local d = MarginGold.db()
 d.startDone = true
@@ -267,7 +268,7 @@ do
   end
   HB.ITEM_TIPS = true   -- the feature itself stays tested
   local seen, bad = 0, {}
-  for key, spec in pairs(HB.pages) do
+  for key, spec in pairs(HB.pages) do if key ~= "requests" then   -- (a tab only while there are requests: test_requests.lua)
     HB.open(key, ({ item = 2447, craft = "Runecloth Bag", flip = "Peacebloom", dungeon = "Stratholme: Live", route = r1.id })[key])
     local lists = {}
     local function look(t) for _, v in pairs(t) do if type(v) == "table" and rawget(v, "rows") and rawget(v, "data") and rawget(v, "midW") then lists[v] = true end end end
@@ -284,7 +285,7 @@ do
         end
       end
     end
-  end
+  end end
   check("item rows show their item (" .. seen .. ")", seen >= 10 and #bad == 0, table.concat(bad, "; "))
   HB.open("home")
   local h = HB.pages.home.frame

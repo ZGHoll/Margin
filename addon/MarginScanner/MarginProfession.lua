@@ -195,8 +195,28 @@ local function bestStep(which, job)
     return
   end
   bestJob[which] = nil
+  if MarginRequests and MP.isMine() then pcall(MarginRequests.learn, MP.profName(which), job.byMade, select(2, MP.profName(which))) end   -- (what others can ask you for)
   bestCache[which] = { key = job.key, best = job.best, byMade = job.byMade }
   if MP.redraw then MP.redraw(which) end
+end
+-- The open profession is yours, not a link someone posted, a guild's or an NPC's.
+function MP.isMine()
+  local T = C_TradeSkillUI
+  for _, f in ipairs({ "IsTradeSkillLinked", "IsTradeSkillGuild", "IsTradeSkillGuildMember", "IsNPCCrafting" }) do
+    if T and type(T[f]) == "function" then
+      local ok, v = pcall(T[f])
+      if ok and v == true then return false end
+    end
+  end
+  return true
+end
+function MP.profName(which)
+  local T = C_TradeSkillUI
+  if APIS[which].modern and T and type(T.GetBaseProfessionInfo) == "function" then
+    local ok, i = pcall(T.GetBaseProfessionInfo)
+    if ok and type(i) == "table" and type(i.professionName) == "string" and i.professionName ~= "" then return i.professionName, tonumber(i.skillLevel) end
+  end
+  return which
 end
 function MP.findBest(which)
   local job = { ids = bestIds(which), i = 1, key = bestKey(), byMade = {} }
@@ -534,6 +554,14 @@ function MP.refreshReady(which)
 end
 
 MP.closed = {}   -- which -> true: its x was clicked; back when the profession window opens again
+-- With the panel off nothing else reads your recipes: read once for craft requests.
+function MP.learnOpen()
+  if on() then return end
+  for which, api in pairs(APIS) do
+    local host = _G[api.frame]
+    if host and host:IsShown() and not bestJob[which] then MP.findBest(which) end
+  end
+end
 function MP.refreshAll() for which in pairs(panels) do MP.refresh(which) end end
 function MP.refresh(which)
   local p = panels[which]

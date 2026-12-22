@@ -6,6 +6,7 @@ dofile(ADDON .. "MarginHub.lua")
 dofile(ADDON .. "MarginHubPages.lua")
 dofile(ADDON .. "MarginHubRaid.lua")
 dofile(ADDON .. "MarginRaidList.lua")
+dofile(ADDON .. "MarginRequests.lua")
 local V, S = MarginVendor, MarginShop
 local d = MarginGold.db()
 d.startDone, d.house = true, "1:113"

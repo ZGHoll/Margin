@@ -751,7 +751,7 @@ end
 -- gold.settingsOwner (nil: the shared ones); the others wait in gold.sharedSet and gold.charSet[who]. Nothing is
 -- swapped back at logout, so a crash or a failed logout can't mix two characters' settings.
 UI.SETTINGS = {
-  ahHelp = "boolean", altCounts = "boolean", arrow = "boolean", buyQueue = "boolean", cdAlerts = "boolean",
+  ahHelp = "boolean", altCounts = "boolean", arrow = "boolean", buyQueue = "boolean", cdAlerts = "boolean", craftAsk = "boolean", craftBlip = "boolean",
   craftNext = "boolean", craftTimer = "boolean", deFull = "boolean", deTooltip = "boolean",
   ledgerOn = "boolean", mailCollect = "boolean", priceTip = "boolean", profHelp = "boolean", runTracker = "boolean",
   sellQueue = "boolean", shopAlts = "boolean", vendorBuy = "boolean", sparkle = "boolean", undercut = "boolean", homeMoves = "boolean",

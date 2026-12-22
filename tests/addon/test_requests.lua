@@ -1,0 +1,161 @@
+-- Craft requests (12/22/2026): two players on the guild channel. Only what your characters can make, only from guild or
+-- party, one alert at a time, never in combat or a dungeon; nothing kept from people who take it back.
+dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
+local ADDON = ROOT .. "/addon/MarginScanner/"
+AuctionHouseFrame = nil
+local SENT, SOUNDS = {}, 0
+C_ChatInfo = { RegisterAddonMessagePrefix = function() end, SendAddonMessage = function(p, t, c) SENT[#SENT + 1] = { p, t, c } return 0 end }
+IsInGuild = function() return true end
+GetNumGroupMembers = function() return 1 end
+IsInRaid = function() return false end
+PlaySound = function() SOUNDS = SOUNDS + 1 end
+UnitName = function() return "Mira Vale" end
+local clock, tick = 1800000000, 1000
+GetServerTime = function() return clock end
+time = function() return clock end
+GetTime = function() return tick end
+local function pass(s) clock = clock + s tick = tick + s end
+for _, f in ipairs({ "MarginHub", "MarginHubPages", "MarginHubRaid", "MarginRaidList", "MarginRequests" }) do dofile(ADDON .. f .. ".lua") end
+MarginHouse.detected, MarginHouse.confirmed = "1:113", true
+local d, RQ, HB, HR = MarginGold.db(), MarginRequests, MarginHub, MarginHubRaid
+d.house = "1:113"
+MarginPrices.raid = { hours = 4, items = { [1] = { "Flask A", 1, "", 120, "flask", 0 }, [4] = { "Potion D", 1, "", 0, "potion", 0 }, [6] = { "Rune E", 2, "", 0, "rune", 0 }, [7] = { "Bound F", 2, "", 0, "potion", 1 } },
+  specs = { { "Priest", "Holy", "Healer", { { 1, 0, 1 }, { 4, 10, 1 }, { 6, 6, 1 }, { 7, 2, 1 } } } }, prices = {} }
+MarginParty = MarginParty or {}
+MarginParty.nameOf = function() return "Mira Vale" end
+local function hear(t, ch, from) RQ.receive("MarginCraft", t, ch or "GUILD", from or "Brann Oakes") end
+local function count(t) local n = 0 for _ in pairs(t) do n = n + 1 end return n end
+local A = function() return MarginToolsCraftAlert end
+
+-- your recipes
+hear("1;A;111111;h;4x5")
+check("nothing you can make: not kept, no alert", d.req == nil or count(d.req.inb) == 0 and A() == nil)
+RQ.learn("Alchemy", { [4] = { qty = 2, reagents = { { id = 11, qty = 3 }, { id = 12, qty = 1 } } }, [44] = { qty = 1, reagents = {} } })
+local r = RQ.recipe(4)
+check("a recipe is kept with what it takes", r and r.many == 2 and r.mats[1][1] == 11 and r.mats[1][2] == 3 and r.char == nil)
+check("part of an id isn't it", RQ.recipe(44) ~= nil and RQ.recipe(14) == nil and RQ.recipe(444) == nil)
+d.recipes["Zul Reed-Realm"] = { Alchemy = "1=1:9*1" }
+check("an alt's recipe counts, and says whose", RQ.recipe(1).char == "Zul Reed")
+
+-- being asked
+hear("1;A;111111;h;4x5,99x2")
+local key = "Brann Oakes#111111"
+check("asked: kept, only what you can make", d.req.inb[key] and #d.req.inb[key].items == 1 and d.req.inb[key].items[1][2] == 5)
+check("the alert is up, with a blip", A() and A():IsShown() and SOUNDS == 1 and A().line:GetText() == "Brann Oakes needs 5 Potion D", A() and A().line:GetText())
+hear("1;A;111111;h;4x5")
+check("told again: no second alert or blip", SOUNDS == 1 and count(d.req.inb) == 1)
+hear("1;A;222222;p;4x9", "GUILD", "Tolan Reed")
+check("another waits for the first to go", SOUNDS == 1 and A().line:GetText():find("Brann", 1, true))
+SENT = {}
+A().yes.scripts.OnClick(A().yes)
+check("I can make it: said to the guild", SENT[1] and SENT[1][1] == "MarginCraft" and SENT[1][2] == "1;Y;111111;4" and SENT[1][3] == "GUILD" and d.req.inb[key].yes, SENT[1] and SENT[1][2])
+A().scripts.OnUpdate(A(), 1)
+check("then the next one shows", A():IsShown() and A().line:GetText():find("Tolan Reed", 1, true) ~= nil and SOUNDS == 2, A().line:GetText())
+hear("1;X;222222", "GUILD", "Brann Oakes")
+check("only the one who asked can take it back", count(d.req.inb) == 2)
+hear("1;X;222222", "GUILD", "Tolan Reed")
+check("taken back: gone", count(d.req.inb) == 1)
+A():Hide()
+-- a new ask replaces that person's old one; no alert twice in a minute
+hear("1;A;333333;h;4x1")
+check("one ask per person", count(d.req.inb) == 1 and d.req.inb["Brann Oakes#333333"] ~= nil and SOUNDS == 2)
+-- busy
+pass(120)
+InCombatLockdown = function() return true end
+hear("1;A;444444;h;4x1")
+check("in combat it waits", SOUNDS == 2 and not A():IsShown() and d.req.inb["Brann Oakes#444444"] ~= nil)
+InCombatLockdown = function() return false end
+fireAll("PLAYER_REGEN_ENABLED")
+check("... and shows after", SOUNDS == 3 and A():IsShown())
+A():Hide()
+-- what's not an ask
+local before = count(d.req.inb)
+hear("1;A;5;x;4x1", nil, "X Y") hear("2;A;5;h;4x1", nil, "X Y") hear("junk", nil, "X Y") hear("1;A;5;h;4x0", nil, "X Y") hear("1;A;5;h;4x1", "WHISPER", "X Y") hear("1;A;5;h;4x1", nil, "Mira Vale") hear("1;A;5;h;4x1", nil, "Mira Vale-Realm")
+RQ.receive("MarginTools", "1;A;5;h;4x1", "GUILD", "X Y")
+check("junk, other channels and your own echo: nothing", count(d.req.inb) == before)
+hear("1;A;6;h;4x1", nil, "Ann Bell-Forever")
+check("a realm on the name is left off", d.req.inb["Ann Bell#6"] ~= nil)
+A():Hide()
+for i = 1, 30 do hear("1;A;" .. (700 + i) .. ";h;4x1", nil, "Crowd " .. i) pass(1) end
+check("never more than 20 kept", count(d.req.inb) == 20, count(d.req.inb))
+pass(86401)
+check("a day old: gone", #RQ.inbox() == 0)
+d.craftAsk = false
+hear("1;A;8;h;4x1", nil, "Off Test")
+check("switched off: nothing", count(d.req.inb) == 0)
+d.craftAsk = nil
+-- materials onto the shopping list
+MarginShop.clear() MarginShop.undo = nil
+hear("1;A;9;p;4x5", nil, "Pay Er")
+RQ.toCrafts("Pay Er#9")
+local l = MarginShop.list()
+check("add to my crafts: enough crafts, and the materials", l and l.make[1][1] == 4 and l.make[1][2] == 3 and l.buy[1][2] == 9 and l.buy[2][2] == 3 and d.req.inb["Pay Er#9"].added)
+
+-- asking
+if A():IsShown() then A():Hide() end
+MarginToolsHome = nil
+HB.open("raid")
+check("no errors on the Raid page", HB.lastError == nil, HB.lastError)
+local p = HB.pages.raid.frame
+check("the link is there", p.ask and p.ask:IsShown())
+local f = RQ.openAsk(p.spec)
+check("what a crafter could make: no runes, nothing bound", #f.items == 2 and f.items[1][1] == 1 and f.items[2][1] == 4, #f.items)
+SENT = {}
+f.go.scripts.OnClick(f.go)
+check("nothing ticked: said, nothing sent", #SENT == 0 and f.note:GetText():find("Tick", 1, true) ~= nil)
+f.rows[2].tick.scripts.OnClick()
+f.go.scripts.OnClick(f.go)
+local o = RQ.mine()
+check("asked", o and SENT[1][2] == "1;A;" .. o.id .. ";h;4x10" and SENT[1][3] == "GUILD" and not f:IsShown() and HB.current() == "requests", SENT[1] and SENT[1][2])
+check("the Requests page draws", HB.lastError == nil, HB.lastError)
+local ok, why = RQ.ask({ { 4, 1 } }, "GUILD", "h")
+check("not again right away", not ok and why:find("2 min", 1, true) ~= nil, why)
+SOUNDS = 0
+if A():IsShown() then A():Hide() end
+hear("1;Y;" .. o.id .. ";4,1", nil, "Tolan Reed")
+hear("1;Y;" .. o.id .. ";4", nil, "Tolan Reed")
+hear("1;Y;12;4", nil, "Ann Bell")
+check("answered: who, once, and only yours", #o.by[4] == 1 and o.by[4][1] == "Tolan Reed" and o.by[1] == nil and SOUNDS == 1)
+local q = HB.pages.requests.frame
+check("the page says who can", q.out[1].value:GetText():find("Tolan Reed can", 1, true) ~= nil and q.out[1].tell:IsShown(), q.out[1].value:GetText())
+-- someone logs in later
+SENT = {} hear("1;H", nil, "Late Comer")
+check("just asked: a login isn't told twice", #SENT == 0)
+pass(100) hear("1;H", nil, "Late Comer") hear("1;H", nil, "Late Two")
+check("a crafter logging in is told, once for all of them", #SENT == 1 and SENT[1][2]:find("^1;A;" .. o.id) ~= nil, #SENT)
+SENT = {} RQ.cancel()
+check("cancelled: everyone's told", SENT[1][2] == "1;X;" .. o.id and RQ.mine() == nil)
+-- who's on, and what they can make
+SENT = {}
+RQ.learn("Alchemy", { [4] = { qty = 2, reagents = { { id = 11, qty = 3 }, { id = 12, qty = 1 } } } }, 285)
+hear("1;Q;1,4,6", nil, "Ann Bell") hear("1;Q;1,4,6", nil, "Ann Bell")
+check("asked who can: your characters' professions, once", #SENT == 1 and SENT[1][2] == "1;K;Alchemy:285:1+4", SENT[1] and SENT[1][2])
+hear("1;K;Alchemy:300:1+4,Cooking:225:", nil, "Tolan Reed") hear("1;K;Alchemy:120:", nil, "Low Bie") hear("1;K;Alchemy:260:4", nil, "Brann Oakes") hear("1;K;junk", nil, "X Y")
+local w, by = RQ.crafters({ { 1, 1 }, { 4, 1 } })
+check("the ones who can first, with their level", #w == 3 and w[1].name == "Tolan Reed" and w[1].level == 300 and w[1].n == 2 and w[2].name == "Brann Oakes" and w[3].n == 0, #w)
+check("and who for each item", table.concat(by[4], ",") == "Brann Oakes,Tolan Reed" and #by[1] == 1)
+pass(70) SENT = {}
+f = RQ.openAsk(p.spec)
+check("opening the window asks who's on", SENT[1] and SENT[1][2] == "1;Q;1,4", SENT[1] and SENT[1][2])
+check("the window lists them", f.folk[1].name:GetText():find("Tolan Reed", 1, true) and f.folk[1].name:GetText():find("Alchemy 300", 1, true) and f.folk[1].value:GetText():find("all of it", 1, true) ~= nil and f.rows[2].value:GetText():find("Brann Oakes +1", 1, true) ~= nil, f.rows[2].value:GetText())
+f:Hide() f = RQ.openAsk(p.spec)
+check("opened again: not asked again right away", #SENT == 1)
+f:Hide()
+d.craftAsk = false SENT = {} hear("1;Q;1,4", nil, "Late Q") d.craftAsk = nil
+check("switched off: nobody hears what you can make", #SENT == 0)
+SENT = {} RQ.hello() RQ.hello()
+check("hello once, not at every reload", #SENT == 1 and SENT[1][2] == "1;H")
+C_ChatInfo.SendAddonMessage = function() return 3 end
+pass(300)
+ok, why = RQ.ask({ { 4, 1 } }, "GUILD", "h")
+check("the game refuses: said, nothing kept", not ok and why:find("didn't let", 1, true) ~= nil and RQ.mine() == nil)
+C_ChatInfo.SendAddonMessage = function(p, t, c) SENT[#SENT + 1] = { p, t, c } return 0 end
+IsInGuild = function() return false end
+f = RQ.openAsk(p.spec)
+check("no guild or party: said, Discord still works", f.note:GetText():find("Join a guild", 1, true) ~= nil and RQ.words({ { 4, 10 } }, "h") == "Looking for a crafter: 10x Potion D. I have the materials.")
+local long = {}
+for i = 1, 8 do long[i] = { 9999990 + i, 999 } end
+IsInGuild = function() return true end SENT = {}
+RQ.ask(long, "GUILD", "h")
+check("the longest ask fits a message", #SENT[1][2] <= 255, #SENT[1][2])
+done()
