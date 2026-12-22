@@ -49,8 +49,8 @@ something is done, take it out (git keeps it). The long version, with every fini
 - In addon-2.0: `MarginLoop.lua` (Short/Full, Focus, skill, avoid a spot or a drawn shape, reverse, also mid-run) and the route page.
   Data: `routes/stops.json` -> Routes.lua `st/ks/sh/fm/fn/sm/sn`, MarginRouteItems, MarginRouteRidges; older addons ignore them.
 - **Needs his OK:** the cleaner running view (mockup in Drive, margin-2.0-routes-cleaner.png: world map, minimap, arrow, gold window
-  with lap time and an Options menu); and copying the new Routes.lua into his game once (the rule says never), without which the new
-  page shows only the map.
+  with lap time and an Options menu).
+- In his game since 12/21, new Routes.lua too (he OKed copying it, always): waiting on his look at the route page.
 - Then: lap time, average and nodes per lap; skip what you just gathered; own finds added where they add the least running; the farm
   HUD (mockup first); share codes.
 - Numbers are estimates. Short against Full: herbs +20% nodes an hour, ore +3% (median). Respawn is the guess behind them: 10 minutes

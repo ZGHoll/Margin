@@ -29,7 +29,7 @@ Run the `margin-check` skill first.
 4. Tell Zach what went in, what to look at in game, and the one thing to do: `/reload`, or a full restart of the game
    if there were new files.
 
-`Prices.lua` and `Routes.lua` are never copied (CLAUDE.md). If a change can't be tested without a new `Prices.lua`, ask
+`Prices.lua` is never copied (CLAUDE.md); `Routes.lua` is, without asking. If a change can't be tested without a new `Prices.lua`, ask
 Zach first. A build with today's prices comes from the "Build test copy" workflow (the `test-build` branch), not from
 the repo's own `Prices.lua`.
 

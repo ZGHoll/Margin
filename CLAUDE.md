@@ -104,7 +104,7 @@ that isn't an outdated copy of something replaced still needs his OK first.
 ## Zach's test PC
 
 - Addon folder: `C:\World of Warcraft\_forever_\Interface\AddOns\MarginScanner\`
-- Copy changed files there after each change. Never copy `Prices.lua` or `Routes.lua`.
+- Copy changed files there after each change. `Routes.lua` too, without asking (Zach, 12/21/2026). Never copy `Prices.lua`.
 - New files need a full game restart; changed files only `/reload`.
 - The CurseForge app's auto-update overwrites test files (it once deleted the logo). Keep it off while testing.
 
