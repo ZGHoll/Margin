@@ -39,7 +39,7 @@ local function openItem(id, from)
 end
 local function bottomButton(p, label, go, main, prev)
   local b = HB.button(p, label, go, main)
-  if prev then b:SetPoint("LEFT", prev, "RIGHT", 10, 0) else b:SetPoint("BOTTOMLEFT", 0, 0) end
+  if prev then MarginUI.after(b, prev) else b:SetPoint("BOTTOMLEFT", 0, 0) end
   return b
 end
 -- A dungeon's loading screen or a zone's map, beside the big number at the top of its page.
@@ -457,7 +457,7 @@ end, refresh = function(p, name, fresh)
   p.add:SetShown(c ~= nil and c[9] ~= nil and MarginUI.on("ah"))
   p.price:SetShown(c ~= nil and (c[6] or 0) > 0)
   p.price:ClearAllPoints()
-  if p.add:IsShown() then p.price:SetPoint("LEFT", p.add, "RIGHT", 10, 0) else p.price:SetPoint("BOTTOMLEFT") end
+  if p.add:IsShown() then MarginUI.after(p.price, p.add) else p.price:SetPoint("BOTTOMLEFT") end
   if not c then return end
   p.h.set((QUALITY[c[5]] or WHITE) .. c[1] .. "|r", c[3] .. (c[4] > 0 and (" " .. c[4]) or ""), GREEN .. "+" .. coins(c[2]) .. "|r", "profit each")
   set(p.box.note, "prices at " .. market())
@@ -915,7 +915,7 @@ HB.add("list", { key = "list", label = "Shopping list", feature = "ah", build = 
   p.clear:SetPoint("TOPRIGHT", 0, -p.top - 6)
   p.h.room = 190
   p.paste = HB.button(p, "Paste a list", function() MarginShop.open() end)
-  p.paste:SetPoint("RIGHT", p.clear, "LEFT", -10, 0)
+  MarginUI.before(p.paste, p.clear)
   local y = p.top + 56
   p.buy = HB.panel(p, 0, y, PW, 32 + 6 * HB.ROW + 8, "To buy")
   p.B = HB.rows(p.buy, { n = 6, valueW = 100, midW = 50, empty = "" })

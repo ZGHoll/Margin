@@ -360,9 +360,9 @@ local function buildSection(win)
   s.skip = link(s, "Skip area", function() MR.advance(true) end)
   s.skip:SetPoint("TOPLEFT", 9, -86)
   s.other = link(s, "Other route", function() MR.other() end)
-  s.other:SetPoint("LEFT", s.skip, "RIGHT", 6, 0)
+  MarginUI.after(s.other, s.skip)
   s.stop = link(s, "Stop", function() MR.stop() say("route stopped.") end)
-  s.stop:SetPoint("LEFT", s.other, "RIGHT", 6, 0)
+  MarginUI.after(s.stop, s.other)
   s:Hide()
   return s
 end

@@ -141,7 +141,7 @@ local function lay(parent)
   for i, b in ipairs(buttons) do
     b:ClearAllPoints()
     if i == 1 then b:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 10, y or 10)
-    else b:SetPoint("LEFT", buttons[i - 1], "RIGHT", 6, 0) end
+    else MarginUI.after(b, buttons[i - 1]) end
   end
 end
 local function row(buttons, parent, y)
@@ -267,8 +267,8 @@ local function buildHelp(parent)
   t.code = button(t, "Upload code", function() HOME.uploadCode() end)
   t.sync = button(t, "Sync", function() HOME.sync() end)
   t.scan:SetPoint("RIGHT", t, "RIGHT", -8, 0)
-  t.code:SetPoint("RIGHT", t.scan, "LEFT", -8, 0)
-  t.sync:SetPoint("RIGHT", t.code, "LEFT", -8, 0)
+  MarginUI.before(t.code, t.scan)
+  MarginUI.before(t.sync, t.code)
   t.text:SetPoint("RIGHT", t.sync, "LEFT", -8, 0)   -- long counts shorten instead of running under the buttons
   t.text:SetJustifyH("LEFT")
   if t.text.SetWordWrap then t.text:SetWordWrap(false) end
@@ -709,7 +709,7 @@ local function refreshPicker(t)
     MarginUI.menuFont(b.label, 11)   -- a house name is a longer label: Inter, like menus
     MarginUI.fit(b, b.label, 28, 110)
     b:ClearAllPoints()   -- each hangs off the one before, so they stay apart when they're measured again
-    if i == 1 then b:SetPoint("TOPLEFT", 10, -32) else b:SetPoint("LEFT", t.picks[i - 1], "RIGHT", 8, 0) end
+    if i == 1 then b:SetPoint("TOPLEFT", 10, -32) else MarginUI.after(b, t.picks[i - 1]) end
     b:Show()
   end
   if d and d.house then t.keep:Show() end
@@ -1636,7 +1636,7 @@ build = function()
   f.cog:SetPoint("RIGHT", f.close, "LEFT", -2, 0)   -- (the x sits in a 16 px box: the space it leaves is the same 6 px)
   -- The disenchant queue, for characters who can disenchant (shown by HOME.refresh)
   f.de = button(f, "Disenchant", function() if MarginDEQueue then MarginDEQueue.toggle() end end)
-  f.de:SetPoint("RIGHT", f.cog, "LEFT", -6, 0)
+  MarginUI.before(f.de, f.cog)
   f.de:Hide()
   f.date = fontString(f, "GameFontHighlightSmall", 11)
   f.date:SetPoint("RIGHT", f.cog, "LEFT", -10, 0)

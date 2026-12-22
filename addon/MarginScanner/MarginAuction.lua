@@ -318,7 +318,7 @@ local function buildStrip()
   s.underSkip:SetHeight(24)
   s.underSkip:SetPoint("TOPRIGHT", s.under, "TOPRIGHT", -PAD, -28)
   s.underGo:SetPoint("TOPLEFT", s.under, "TOPLEFT", PAD, -28)
-  s.underGo:SetPoint("RIGHT", s.underSkip, "LEFT", -8, 0)
+  MarginUI.before(s.underGo, s.underSkip)
   s.underGo.text:SetWordWrap(false)
   s.underGo:SetScript("OnSizeChanged", function(self, w) self.text:SetWidth(math.max(1, (w or 0) - 16)) end)
   -- Same size as the other Margin Tools windows; drag the corner to resize (it stays pinned to the auction house).
@@ -378,7 +378,7 @@ local function shopRow(sct, i)
   -- the count sits left of the buttons with a clear gap, and the name takes what's left
   r.place = function(withBuy, withSearch)
     r.go:ClearAllPoints()
-    if withBuy then r.go:SetPoint("RIGHT", r.buy, "LEFT", -6, 0) else r.go:SetPoint("RIGHT", r.f, "RIGHT", 0, 0) end
+    if withBuy then MarginUI.before(r.go, r.buy) else r.go:SetPoint("RIGHT", r.f, "RIGHT", 0, 0) end
     r.count:ClearAllPoints()
     if withSearch then r.count:SetPoint("RIGHT", r.go, "LEFT", -14, 0) else r.count:SetPoint("RIGHT", r.f, "RIGHT", 0, 0) end
     r.name:ClearAllPoints()
@@ -423,8 +423,8 @@ local function layout(s)
       if btn then
         for i, b in ipairs(btn) do
           b:ClearAllPoints()
-          if i == 1 then b:SetPoint("TOPLEFT", sct.body, "BOTTOMLEFT", 0, -8)
-          else b:SetPoint("LEFT", btn[i - 1], "RIGHT", 8, 0) end
+          if i == 1 then b:SetPoint("TOPLEFT", sct.body, "BOTTOMLEFT", 0, -8) MarginUI.alone(b)
+          else MarginUI.after(b, btn[i - 1]) end
         end
         if #btn > 0 then h = h + 30 end
       end
@@ -916,8 +916,8 @@ function MA.refresh()
           local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(cur.id) or "it"
           s.bagGo:SetLabel("Next: " .. name)
         end
-        -- three buttons must fit the panel: a long "Next: <name>" becomes just "Next"
-        local room = PANEL_W - 2 * PAD - 16 - s.bagSkip:GetWidth() - s.bagNever:GetWidth()
+        -- three buttons must fit the panel (each slots 5 px into the one before it): a long "Next: <name>" becomes just "Next"
+        local room = PANEL_W - 2 * PAD + 10 - s.bagSkip:GetWidth() - s.bagNever:GetWidth()
         if s.bagGo:GetWidth() > room then
           s.bagGo:SetLabel(loadedId == cur.id and ("Post " .. (qty or cur.count)) or "Next")
         end

@@ -382,7 +382,7 @@ HB.add("raid", { key = "raid", label = "Raid", feature = "raid", build = functio
   p.reset = HB.button(p, "Reset", function()
     if p.spec then saved().c[key(p.spec)] = nil p.open = false HB.refresh() end
   end)
-  p.reset:SetPoint("LEFT", p.add, "RIGHT", 10, 0)
+  MarginUI.after(p.reset, p.add)
   p.foot = text(p, 12, "grey", "RIGHT")
   p.foot:SetPoint("BOTTOMRIGHT", -3, 6)
 end, refresh = function(p, _, fresh)
@@ -450,7 +450,8 @@ end, refresh = function(p, _, fresh)
   end
   p.reset:SetShown(changed and not p.choosing)
   p.reset:ClearAllPoints()
-  if p.add:IsShown() then p.reset:SetPoint("LEFT", p.add, "RIGHT", 10, 0) else p.reset:SetPoint("BOTTOMLEFT", 0, 0) end
+  MarginUI.after(p.reset, p.add)   -- (its notch goes when that one is hidden)
+  if not p.add:IsShown() then p.reset:ClearAllPoints() p.reset:SetPoint("BOTTOMLEFT", 0, 0) end
   set(p.foot, p.choosing and "" or p.added and "On your shopping list"
     or ah and rows.none > 0 and (rows.none .. (rows.none == 1 and " item isn't" or " items aren't") .. " listed now, so not in the price") or "")
 

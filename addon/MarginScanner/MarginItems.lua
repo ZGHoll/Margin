@@ -179,7 +179,7 @@ local function build(f, top)
   v.back:SetPoint("BOTTOMLEFT", PAD + 2, 10)
   if MarginUI.fit then MarginUI.fit(v.back, rawget(v.back, "text"), 24, 50) end
   v.extra = button(v, "", function() end)
-  v.extra:SetPoint("LEFT", v.back, "RIGHT", 6, 0)
+  MarginUI.after(v.extra, v.back)
   v.extra:Hide()
 
   -- the item card

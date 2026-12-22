@@ -434,7 +434,7 @@ local function readyBox(which)
     if C_Timer and C_Timer.After then C_Timer.After(0.3, fill) else fill() end
   end, true) or CreateFrame("Button", nil, b)
   b.show:SetHeight(20)
-  b.show:SetPoint("RIGHT", b.craft, "LEFT", -6, 0)   -- beside Craft all now, on the bottom row
+  MarginUI.before(b.show, b.craft)   -- beside Craft all now, on the bottom row
   b.done = CreateFrame("Button", nil, b)
   b.done:SetSize(34, 14)
   b.done:SetPoint("RIGHT", b.band or b, "RIGHT", -PAD + 2, 0)   -- in the title bar, like Clear

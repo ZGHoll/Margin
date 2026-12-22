@@ -630,9 +630,9 @@ local function buildWelcome()
     self.foot:ClearAllPoints()
     self.foot:SetPoint("TOP", self, "TOP", 0, -h - 6)
     self.open:ClearAllPoints()
-    self.open:SetPoint("TOPRIGHT", self, "TOP", -4, -h - 26)
+    self.open:SetPoint("TOPLEFT", self, "TOP", -102, -h - 26)   -- (the pair is centred)
     self.ok:ClearAllPoints()
-    self.ok:SetPoint("TOPLEFT", self, "TOP", 4, -h - 26)
+    MarginUI.after(self.ok, self.open)
     self:SetHeight(h + 26 + 22 + 16)
   end
   return f

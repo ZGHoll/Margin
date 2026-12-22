@@ -42,7 +42,7 @@ end
 local kp = rawget(keep, "point")
 check("Keep sits inside the right edge", kp[1] == "TOPRIGHT" and kp[2] == PANEL.under and kp[4] == -12 and kp[5] == -28)
 local gp = rawget(go, "point")
-check("Cancel ends where Keep starts", gp[1] == "RIGHT" and gp[2] == keep and gp[3] == "LEFT" and gp[4] == -8)
+check("Cancel's point sits in Keep's notch", gp[1] == "RIGHT" and gp[2] == keep and gp[3] == "LEFT" and gp[4] == 5)
 local bp = rawget(PANEL.under.body, "point")
 check("the list is below the buttons", bp[2] == PANEL.under.label and bp[5] == -42, bp[5])
 go.scripts.OnSizeChanged(go, 180)

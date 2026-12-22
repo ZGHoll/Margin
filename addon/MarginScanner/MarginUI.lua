@@ -206,6 +206,14 @@ local PAINT = { normal = "btn", hot = "btnHot", on = "btnHot", off = "btn", main
 -- images can't hold a slope). Tabs, chips and tags stay rounded: they pick or label, they don't set something going.
 local TIP = 8
 UI.tips = setmetatable({}, { __mode = "k" })   -- a button's fill -> its point
+-- Buttons side by side slot into each other, as on margintools.app (Zach, 12/21/2026): the one behind has a notch at its
+-- left that the point in front of it sits in. UI.after / UI.before place such a pair; never anchor one by hand.
+UI.notches = setmetatable({}, { __mode = "k" })   -- a button's fill -> its notch
+local pieces = setmetatable({}, { __mode = "k" })   -- button -> its arrows ({ body, tip, notch }: the fill, the sheen)
+local joined = setmetatable({}, { __mode = "k" })   -- button -> true while it has its notch
+local front = setmetatable({}, { __mode = "k" })    -- button -> the one its notch is for
+local words = setmetatable({}, { __mode = "k" })    -- button -> its centred label
+local GAP = 3   -- between a point and the notch round it
 function UI.paint(fill, state)
   if not fill then return end
   local r, g, b = UI.rgb(PAINT[state] or "btn", 1)
@@ -213,6 +221,8 @@ function UI.paint(fill, state)
   fill:SetVertexColor(r, g, b, a)
   local tip = UI.tips[fill]
   if tip then tip:SetVertexColor(r, g, b, a) end
+  local notch = UI.notches[fill]
+  if notch then notch:SetVertexColor(r, g, b, a) end
 end
 -- A tab: the one you're on is a brighter box with white text; the others are just their words.
 function UI.tab(b, active)
@@ -239,6 +249,8 @@ local function shape(b, t, layer)
   tip:SetPoint("TOPRIGHT")
   tip:SetPoint("BOTTOMRIGHT")
   tip:SetWidth(TIP)
+  pieces[b] = pieces[b] or {}
+  table.insert(pieces[b], { body = t, tip = tip, layer = layer })
   return tip
 end
 -- The panel behind a button (20 px tall), returned. arrow: true for a button (pointed at the right); without it,
@@ -255,6 +267,49 @@ function UI.pill(b, solid, arrow)
   UI.paint(fill, solid and "main" or "normal")
   return fill
 end
+-- Gives a button its notch, or its square back again.
+local function join(b, on)
+  on = on and true or false
+  if (joined[b] or false) == on or not pieces[b] then return end
+  joined[b] = on or nil
+  for _, p in ipairs(pieces[b]) do
+    if on and not p.notch then
+      p.notch = b:CreateTexture(nil, p.layer)
+      p.notch:SetTexture(UI.MEDIA .. "ButtonNotch")
+      p.notch:SetPoint("TOPLEFT")
+      p.notch:SetPoint("BOTTOMLEFT")
+      p.notch:SetWidth(TIP)
+      p.notch:SetVertexColor(p.body:GetVertexColor())
+      if UI.tips[p.body] then UI.notches[p.body] = p.notch end
+    end
+    if p.notch then p.notch:SetShown(on) end
+    UI.litTexture(p.body, on and "ButtonMid" or "ButtonBody", 8, 8, 0, 8)
+    p.body:SetPoint("TOPLEFT", on and TIP or 0, 0)
+  end
+  if words[b] then words[b]:SetPoint("CENTER", on and 1 or -2, 0) end
+  UI.refit(b)
+end
+local function rejoin(b) join(b, front[b] ~= nil and front[b]:IsShown()) end
+local watched = setmetatable({}, { __mode = "k" })
+local function pair(b, prev)   -- b's notch follows whether the button in front of it is showing
+  front[b] = prev
+  if not watched[b] then watched[b] = {} b:HookScript("OnShow", rejoin) end
+  if not watched[b][prev] then
+    watched[b][prev] = true
+    local function look() if front[b] == prev then rejoin(b) end end
+    prev:HookScript("OnShow", look)
+    prev:HookScript("OnHide", look)
+  end
+  rejoin(b)
+  return pieces[b] and pieces[prev] and GAP - TIP or 6   -- (plain boxes on a client that can't slice: a gap)
+end
+-- Puts b right behind prev (to its right), its notch round prev's point.
+function UI.after(b, prev) b:SetPoint("LEFT", prev, "RIGHT", pair(b, prev), 0) end
+-- Puts b in front of nxt (to its left), for a row that hangs off its right end.
+function UI.before(b, nxt) b:SetPoint("RIGHT", nxt, "LEFT", -pair(nxt, b), 0) end
+-- The first of a row (or on its own again): square at its left.
+function UI.alone(b) front[b] = nil join(b, false) end
+function UI.isJoined(b) return joined[b] == true end
 -- A light sheen over an arrow button under the mouse, in its shape.
 function UI.sheen(b, a)
   local hi = b:CreateTexture(nil, "HIGHLIGHT")
@@ -332,7 +387,7 @@ end
 local function flatButton(b, fs, solid)
   local fill = UI.pill(b, solid, true)
   b.pillFill = fill
-  if fs and UI.tips[fill] and fs:GetPoint() == "CENTER" then fs:SetPoint("CENTER", -2, 0) end   -- the middle of the body, not the point
+  if fs and UI.tips[fill] and fs:GetPoint() == "CENTER" then words[b] = fs fs:SetPoint("CENTER", -2, 0) end   -- the middle of the body, not the point
   if fs and fs.SetShadowOffset then fs:SetShadowOffset(0, 0) end
   local function paint(hot)
     UI.paint(fill, solid and (hot and "mainHot" or "main") or (hot and "hot" or "normal"))
@@ -361,7 +416,7 @@ local fitted = setmetatable({}, { __mode = "k" })
 local function refit(b)
   local f = fitted[b]
   if not f then return end
-  local w = math.max(f.min or 0, math.ceil((f.fs:GetStringWidth() or 0) + f.pad))
+  local w = math.max(f.min or 0, math.ceil((f.fs:GetStringWidth() or 0) + f.pad + (joined[b] and 6 or 0)))
   if math.abs((b:GetWidth() or 0) - w) > 0.5 then b:SetWidth(w) end
 end
 UI.refit = refit
@@ -449,12 +504,14 @@ function UI.press(b, label, shade)
     end
     if p.shade and p.shade.SetAlpha then p.shade:SetAlpha(0.75) end
     if p.shade and UI.tips[p.shade] then UI.tips[p.shade]:SetAlpha(0.75) end
+    if p.shade and UI.notches[p.shade] then UI.notches[p.shade]:SetAlpha(0.75) end
   end)
   b:HookScript("OnMouseUp", function(self)
     local p = pressedBy[self]
     if p.label and p.at then p.label:SetPoint(p.at[1], p.at[2], p.at[3], p.at[4], p.at[5]) p.at = nil end
     if p.shade and p.shade.SetAlpha then p.shade:SetAlpha(1) end
     if p.shade and UI.tips[p.shade] then UI.tips[p.shade]:SetAlpha(1) end
+    if p.shade and UI.notches[p.shade] then UI.notches[p.shade]:SetAlpha(1) end
   end)
   b:HookScript("OnClick", UI.click)
   return b

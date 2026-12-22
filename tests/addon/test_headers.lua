@@ -28,7 +28,7 @@ do
     f.cog:SetWidth(70)   -- (the mock counts the gear icon's code as letters)
     local cp, dp = rawget(f.cog, "point"), rawget(f.de, "point")
     check("Settings 6 px from the x (2 + the x box's own space)", cp and cp[2] == f.close and cp[4] == -2, cp and tostring(cp[4]))
-    check("Disenchant 6 px from Settings", dp and dp[2] == f.cog and dp[4] == -6, dp and tostring(dp[4]))
+    check("Disenchant slots into Settings", dp and dp[2] == f.cog and dp[4] == 5, dp and tostring(dp[4]))
     f.chipParts = { icon = "", name = string.rep("Very Long Auction House Name ", 4) }
     MarginHome.layoutHeader(f)
     local t = tostring(f.chip.label.text)

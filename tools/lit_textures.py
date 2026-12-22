@@ -18,6 +18,9 @@ def point(x, y):
     return 255 * sum((x + (i + .5) / n) / 16 <= 1 - abs((y + (j + .5) / n) / 16 - 1) for i in range(n) for j in range(n)) / n / n
 save("ButtonBody", 32, lambda x, y: (255, 255, 255, A(fill, min(x, 15), y)))
 save("ButtonTip", 32, lambda x, y: (255, 255, 255, point(x, y)), 16)
+# a button behind another one (side by side): square at both ends, and the notch the other's point sits in
+save("ButtonMid", 32, lambda x, y: (255, 255, 255, 255))
+save("ButtonNotch", 32, lambda x, y: (255, 255, 255, 255 - point(x, y)), 16)
 # windows, 64 rows cut 12 / stretch: a glow under the top edge, and the edge itself catching the light
 corner = lambda m, x, y: A(m, x, min(y, 15))
 save("WindowLit", 64, lambda x, y: (255, 255, 255, corner(fill, x, y) * lerp(1, 0, (y if y < 12 else 12 + (y - 12) * 40 / 51) / 52)))

@@ -117,6 +117,31 @@ do
     check("the point matches the body: " .. st, tip.color[1] == af.color[1] and tip.color[2] == af.color[2] and tip.color[3] == af.color[3])
   end
   check("every button made by Margin is an arrow", MarginUI.tips[h.pillFill] ~= nil)
+  -- side by side, they slot into each other like the site's (Zach, 12/21/2026)
+  do
+    local function mk() local n = CreateFrame("Button", nil, UIParent) local fs = n:CreateFontString() fs:SetPoint("CENTER") MarginUI.solidButton(n, fs) MarginUI.fit(n, fs, 20) n:Show() return n end
+    local one, two = mk(), mk()
+    local w = two:GetWidth()
+    local at
+    two.SetPoint = function(_, ...) at = { ... } end
+    MarginUI.after(two, one)
+    local notch = MarginUI.notches[two.pillFill]
+    check("the one behind has a notch", MarginUI.isJoined(two) and notch ~= nil and not MarginUI.isJoined(one))
+    check("and sits against the point", at[1] == "LEFT" and at[2] == one and at[4] == -5, tostring(at[4]))
+    check("with room for its words", two:GetWidth() == w + 6, two:GetWidth() .. " " .. w)
+    MarginUI.paint(two.pillFill, "main")
+    check("the notch has the button's colour", notch.color[1] == two.pillFill.color[1] and notch.color[1] == C.btnMain[1])
+    one:Hide()
+    MarginUI.after(two, one)
+    check("the one in front is hidden: square again", not MarginUI.isJoined(two) and two:GetWidth() == w)
+    one:Show()
+    MarginUI.after(two, one)
+    check("and back", MarginUI.isJoined(two))
+    MarginUI.alone(two)
+    check("alone: square", not MarginUI.isJoined(two))
+    MarginUI.before(one, two)
+    check("placed from the right end: the same pair", MarginUI.isJoined(two))
+  end
   fill = MarginUI.tab(b, false)
   check("a tab you're not on is just its word", fill.color[4] == 0)
   fill = MarginUI.tab(b, true)
@@ -136,7 +161,7 @@ do
     if name ~= "MarginUI" and src:find('SetVertexColor%(MarginUI%.rgb%(on and "btnOn"') then own[#own + 1] = name end
   end
   check("every button is painted by MarginUI.paint", #own == 0, table.concat(own, " "))
-  for _, n in ipairs({ "WindowLit", "WindowEdge", "ButtonBody", "ButtonTip" }) do
+  for _, n in ipairs({ "WindowLit", "WindowEdge", "ButtonBody", "ButtonTip", "ButtonMid", "ButtonNotch" }) do
     local t = io.open(dir .. "Media/" .. n .. ".tga", "rb")
     check("texture " .. n .. " is there", t ~= nil)
     if t then t:close() end
