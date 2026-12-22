@@ -84,9 +84,11 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Names and wording
 
-- **Auction houses are markets** (12/04/2026): Gold, Silver, Copper and Iron Market. Forever players pick a ruleset,
-  not a server, so server names and Blizzard's house numbers ("113") mean nothing to them. The realm type step and
-  server picker were retired.
+- **Markets go by ruleset** (12/21/2026, Zach: "it will make explaining markets much easier"; replaces Gold, Silver, Copper
+  and Iron Market): PvP Market, Normal Market, RP Market, RP PvP Market, one of each for Alliance, Horde and Blackwater.
+  Forever players pick a ruleset, not a server, so everyone knows theirs. Pickers just say PvP, Normal, RP, RP PvP.
+  Checked in game with Horde characters: PvP 113, Normal 114, RP 120; RP PvP (124) is the one left. Alliance
+  (110/111/119/123) and Blackwater (116/117/121/125) follow Blizzard's numbering, not checked in game yet.
 - **`/margin` only, never `/mt`** (12/03/2026). `/mt` is the game's main tank command. 1.4.1 shipped with it; 1.4.2
   removed it.
 - **The addon is Margin Tools** (12/02/2026), file `MarginTools-<version>.zip`, CurseForge slug `margintools`. The site
@@ -207,7 +209,7 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   taken out before anything prices it; that market has no price for it until a normal listing appears (not the other
   markets' price, which you couldn't sell at there). They aren't counted as sales. **4 to 10 listed** (12/19/2026) come
   out too, but only at 30x or more the middle price and with 5+ other markets to compare: all 4 Runecloth at the
-  Blackwater Copper Market were 7-10g (5s elsewhere), so Blackrock Depths read 3,162g a clear. Over 10 listed is left
+  Blackwater RP Market were 7-10g (5s elsewhere), so Blackrock Depths read 3,162g a clear. Over 10 listed is left
   alone: the cheapest-20% price already skips a few. The hourly log lists each one.
 - **Sales counts leave out expiries and relisted gear** (12/10/2026, after a day side by side): a listing gone with
   under 2 hours left ran out; gear sells cheapest first within each version, and a piece reposted at about its price
@@ -284,7 +286,7 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   under Normal is a different house from 113 under PvP", 11/30, was wrong). The 15 are five sets of Alliance, Horde,
   Blackwater: 110/113/116, 111/114/117, 119/120/121, 123/124/125 with listings, 112/115/118 empty. No auction id is
   ever in two houses, commodities included: twelve separate markets. Four rulesets and four live sets suggests one set
-  per ruleset, but only the game can confirm which (a character on each ruleset, at the auction house).
+  per ruleset, and the game confirmed it on 12/21/2026 (see "Markets go by ruleset").
 
 - **Addons can't copy to the clipboard or open links.** CopyToClipboard exists but is Blizzard-only (tested 12/17/2026:
   "ForceTaint_Strong has been blocked"). Players press Ctrl+C; the site reads the saved file instead (auto sync).

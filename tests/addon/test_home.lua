@@ -8,7 +8,7 @@ local T = MarginHome.tiles()
 check("no house: title bar asks to pick one", tostring(MarginToolsHome.chip.label.text):find("Pick your auction house") ~= nil)
 MarginScannerDB.gold.house = "1:113"
 MarginHome.refresh()
-check("house in the title bar", tostring(MarginToolsHome.chip.label.text):find("Gold Market") ~= nil, MarginToolsHome.chip.label.text)
+check("house in the title bar", tostring(MarginToolsHome.chip.label.text):find("PvP Market") ~= nil, MarginToolsHome.chip.label.text)
 check("empty shopping tile explains", T.shop.lines[1].text == "Nothing on your list.", T.shop.lines[1].text)
 MarginShop.add("MARGIN1;house=113;make=2996x3;buy=2589x6")
 MarginHome.refresh()

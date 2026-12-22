@@ -53,7 +53,7 @@ end
 -- Blackwater's cut is 15%, a faction house's 5% (12/11/2026: everything was valued at 5%)
 do
   local old = MarginPrices
-  MarginPrices = { houses = { { key = "1:116", name = "Blackwater \194\183 Gold Market" }, { key = "1:113", name = "Horde \194\183 Gold Market" } },
+  MarginPrices = { houses = { { key = "1:116", name = "Blackwater \194\183 PvP Market" }, { key = "1:113", name = "Horde \194\183 PvP Market" } },
     prices = { ["1:116"] = { [12359] = 10000 }, ["1:113"] = { [12359] = 10000 } }, smelting = {} }
   check("Blackwater cut 15%", MarginGold.cutFor("1:116") == 0.15)
   check("faction house cut 5%", MarginGold.cutFor("1:113") == 0.05)

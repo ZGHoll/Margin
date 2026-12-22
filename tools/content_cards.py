@@ -154,10 +154,9 @@ def build(week, out, credit="by Suln"):
 
     # 1 cover: the house, and the week's headline number big (what the voiceover opens on)
     img, d = canvas("MARGIN", when, credit)
-    # Not "Gold Market" in promo: outside Margin it reads as "the market for gold". Markets are named busiest
-    # first, so say which one it is in plain words.
-    rank = {"gold": "BUSIEST", "silver": "2ND BUSIEST", "copper": "3RD BUSIEST", "iron": "4TH BUSIEST"}
-    which = rank.get(house.split()[0].lower()) if house.lower().endswith(" market") else None
+    # In promo, say which one it is in plain words.
+    rank = {"pvp": "BUSIEST", "normal": "2ND BUSIEST", "rp": "3RD BUSIEST", "rp pvp": "4TH BUSIEST"}
+    which = rank.get(house[:-len(" market")].lower()) if house.lower().endswith(" market") else None
     if which:
         d.text((LEFT, 470), "THIS WEEK AT WOW: FOREVER'S", font=name_font(d, "THIS WEEK AT WOW: FOREVER'S", "title", 52, RIGHT - LEFT), fill=GOLD_HI)
         lines = [which, "AUCTION HOUSE"]

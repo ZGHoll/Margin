@@ -1,7 +1,7 @@
 -- The profession window panel: the newer window (WoW: Forever) and the classic one.
 dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
 MarginScannerDB.gold.house = "1:113"
--- normal prices at Gold Market: the cloak sells for 1g 20s; silk 15s a bolt, mana potion 4s; thread from a vendor 4s 50c
+-- normal prices at PvP Market: the cloak sells for 1g 20s; silk 15s a bolt, mana potion 4s; thread from a vendor 4s 50c
 MarginPrices.normal["1:113"] = MarginPrices.normal["1:113"] .. ",4326:12000,4305:1500,3827:400,7048:20000"
 
 -- newer window (ProfessionsFrame + C_TradeSkillUI)

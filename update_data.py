@@ -1156,6 +1156,14 @@ BOARD_WEEK_START = (1, 16)   # Tuesday (Monday = 0) 16:00 UTC: 8 AM Pacific in w
 BOARD_MIN_SECS = 180         # nothing clears a dungeon in under 3 minutes
 BOARD_FAST_SHARE = 0.4       # a clear under 40% of the dungeon's median full clear (5+ clears known) is left out
 BOARD_GOLD_TIMES = 8         # a run worth over 8x the dungeon's median run (5+ known) is left out
+MARKETS_WERE = {"Gold": "PvP", "Silver": "Normal", "Copper": "RP", "Iron": "RP PvP"}   # until 12/21/2026
+
+
+def market_now(name):
+    """A market's name today: runs kept from before 12/21/2026 were saved as "Horde · Gold Market" and so on."""
+    return re.sub(r"\b(Gold|Silver|Copper|Iron) Market$", lambda m: MARKETS_WERE[m.group(1)] + " Market", str(name or ""))
+
+
 BOARD_BEST_FILE = CACHE_DIR / "leaderboard_best.json"   # all-time: every player's best per board, kept for good. The
                              # addon keeps a player's last 100 runs and old uploads are pruned, so without this an
                              # all-time record would vanish once its run dropped out of that player's file.
@@ -1406,6 +1414,7 @@ def build_leaderboards(scans, updated, house_names=None, dungeon_of=None, now=No
                         if not old or (row[4] < old[4] if kind == "fast" else row[4] > old[4]):
                             kept[who] = row
                     for who, row in kept.items():
+                        row[3] = market_now(row[3])
                         if who in names:   # still uploading: the name they choose now (or none)
                             row[0] = names[who]
                     top = sorted(kept.items(), key=lambda kv: kv[1][4], reverse=(kind != "fast"))[:BOARD_BEST_KEPT]
@@ -2831,7 +2840,7 @@ def build_addon_prices(results, ruleset_names, gather, updated):
             if row:
                 # Realm types share their auction houses, so with one realm type listed the house ID tells
                 # same-named houses apart (shown in brackets by /margin house).
-                if single:   # "Horde · Gold Market" (busy), like the page
+                if single:   # "Horde · PvP Market" (busy), like the page
                     faction = str(house.get("name", "")).split(" ")[0]
                     base = house.get("label") or f"House {house['id']}"
                     name = f"{faction} \u00b7 {base}" if faction in faction_order else f"{house['name']} {house['id']}"
@@ -3625,7 +3634,7 @@ def _slug(name):
 
 
 def _house_label(h):
-    """Like the site: "Horde · Gold Market" (faction from Blizzard's name, market from config house_labels)."""
+    """Like the site: "Horde · PvP Market" (faction from Blizzard's name, market from config house_labels)."""
     name = str(h.get("name") or "")
     faction = next((f for f in ("Alliance", "Horde", "Blackwater") if name.lower().startswith(f.lower())), "")
     base = h.get("label") or f"House {h.get('id')}"
@@ -4483,7 +4492,7 @@ def main():
     for rid, (rs_prices, rs_houses) in results.items():
         if rid != default_rs:
             apply_labels(rid, rs_houses)
-    # house names for the upload page's "You're synced" line: "ruleset:house" -> "Horde · Gold Market"
+    # house names for the upload page's "You're synced" line: "ruleset:house" -> "Horde · PvP Market"
     house_names = {}
     for rid, (_, rs_houses) in results.items():
         for h in (houses if rid == default_rs else rs_houses):

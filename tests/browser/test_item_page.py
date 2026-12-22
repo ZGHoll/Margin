@@ -26,7 +26,7 @@ for n in range(u.PRICE_HISTORY_SHARDS):
     u.save_json(u.PRICE_HISTORY_DIR / f"{n}.json", {"items": {"14047": by} if n == 0 else {}})
 u.save_json(u.SITE_DIR / "sales.json", {"hours": [24] * 7, "houses": {"1:113": {"14047": [62506] * 7}}})
 u.build_item_pages({"ruleset": 1, "default_house": 113, "prices": {}, "names": {}},
-                   {1: [{"id": 113, "name": "Horde Auction House", "label": "Gold Market"}, {"id": 120, "name": "Alliance Auction House", "label": "Iron Market"}]},
+                   {1: [{"id": 113, "name": "Horde Auction House", "label": "PvP Market"}, {"id": 120, "name": "Alliance Auction House", "label": "RP PvP Market"}]},
                    [], {}, {"site_url": "https://margintools.app"}, now=now)
 page = (u.SITE_DIR / "item" / "runecloth.html").as_uri()
 assert (u.SITE_DIR / "item.js").exists()

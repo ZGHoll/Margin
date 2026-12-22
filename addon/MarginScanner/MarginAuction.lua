@@ -38,7 +38,7 @@ local function houseName(key)
     if h.key == key then
       local id = tostring(key):match(":(%d+)$") or "?"
       local name = tostring(h.name or "")
-      if name:find("\194\183", 1, true) then return name end   -- "Horde · Gold Market"
+      if name:find("\194\183", 1, true) then return name end   -- "Horde · PvP Market"
       return (name:match("^(%a+)") or "House") .. " \194\183 House " .. id
     end
   end

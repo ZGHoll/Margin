@@ -11,7 +11,7 @@ const recipe = (id, name, item, sell) => ({ id, name, item: name, item_id: item,
   reagents: [{ id: 2, name: "Cloth", qty: 1 }] });
 w("data.json", {
   updated: "2026-12-07T00:00:00Z", ruleset: 1, ah_cut: 0.05, default_house: 113, recipes_v: "x",
-  houses: [{ id: 113, name: "Horde Auction House", label: "Gold Market", items: 10, listings: 10 }],
+  houses: [{ id: 113, name: "Horde Auction House", label: "PvP Market", items: 10, listings: 10 }],
   names: {}, vendor: {}, overrides: {},
   prices: { "113": { "2": [1, 1, 1, 100], "10": [700, 700, 700, 6], "11": [10, 10, 10, 50] } },
 });
@@ -26,6 +26,22 @@ check("recipes read from recipes.json: there is a craft pick", !!craft, JSON.str
 check("the pick sells (Mooncloth Bag), not the slow 700g helm", craft && craft[0] === "Mooncloth Bag", craft && craft[0]);
 
 check("the craft carries its item id, for its icon", craft && craft.length === 6 && craft[5] === 11, JSON.stringify(craft));
+
+{   // 2.0: the best crafts with what goes in, best first; the headline is the first of them
+  const list = best.houses["1:113"].crafts || [], c = list[0] || [];
+  check("crafts: best first, the headline on top", c[0] === craft[0] && c[1] === craft[1], JSON.stringify(list));
+  check("crafts: cost + profit = what it sells for", c[6] === 10000 && c[7] === c[6] + c[1], JSON.stringify(c));
+  check("crafts: its materials", JSON.stringify(c[8]) === JSON.stringify([[2, "Cloth", 1, 10000]]), JSON.stringify(c[8]));
+}
+{   // flips the same way: price, normal price and how many are usually listed
+  w("flips.json", { items: { "50": ["Odd Potion", 1], "51": ["Dear Potion", 2] }, versions: {}, houses: {},
+    market: { houses: { "1:113": [[50, 2, 20000, 20000, 9], [51, 1, 60000, 100000, 12], [52, 1, 10, 90000, 12]] } } });
+  cp.execFileSync("node", [path.resolve(__dirname, "../../tools/best_of_day.js"), dir], { stdio: "pipe" });
+  const h = JSON.parse(fs.readFileSync(path.join(dir, "best.json"), "utf8")).houses["1:113"], f = h.flips || [];
+  check("flips: doubtful ones left out, best first", f.length === 2 && f[0][0] === "Dear Potion" && h.flip[0] === "Dear Potion", JSON.stringify(f));
+  check("flips: price each, normal, listed", f[1] && f[1][5] === 10000 && f[1][6] === 20000 && f[1][7] === 9, JSON.stringify(f[1]));
+  fs.unlinkSync(path.join(dir, "flips.json"));
+}
 
 // without sales data: only quick sellers (turnover under 8 hours)
 w("sales.json", { days: [], hours: [], houses: {} });

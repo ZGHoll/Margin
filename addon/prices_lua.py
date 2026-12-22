@@ -66,7 +66,10 @@ def to_lua(data, extras=True):
     lines.append("  },")
     # Today's best per house, for the home screen: craft {name, profit, profession, skill, quality, item id},
     # flip {name, profit, % below normal, quality, item id}, dungeon {name, gold/hr, players, levels},
-    # route {id, zone, profession, gold/hr, skill}.
+    # route {id, zone, profession, gold/hr, skill}. 2.0's pages: crafts and flips, the 25 best each: a craft as above
+    # + materials cost, sells for after the cut, {{item id, name, how many, cost}, ...}; a flip as above + price each,
+    # normal price each, usually listed.
+    cell = lambda x: ("{" + ",".join(cell(y) for y in x) + "}") if isinstance(x, (list, tuple)) else lua_string(x) if isinstance(x, str) else str(int(x))
     lines.append("  best = {")
     for key, b in sorted((data.get("best") or {}).items()):
         parts = []
@@ -74,6 +77,9 @@ def to_lua(data, extras=True):
             v = b.get(kind)
             if v:
                 parts.append(f"{kind} = {{ " + ", ".join(lua_string(x) if isinstance(x, str) else str(int(x)) for x in v) + " }")
+        for kind in ("crafts", "flips"):
+            if b.get(kind):
+                parts.append(f"{kind} = {cell(b[kind])}")
         lines.append(f"    [{lua_string(key)}] = {{ " + ", ".join(parts) + " },")
     lines.append("  },")
     # Normal prices per house (copper) for deal highlights and the pricing helper at the auction house.

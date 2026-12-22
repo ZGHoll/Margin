@@ -10,7 +10,7 @@ D = "Stratholme: Live"
 FIVE = [["Ada Vale", "MAGE"], ["", "ROGUE"], ["Cy Holt", "WARRIOR"], ["Di <b>Marsh</b>", "DRUID"], ["Su Ln", "PRIEST"]]
 row = lambda g, secs, n, five=FIVE: [g, "Horde", "PvP", five, secs, now - 7200, n]
 EMPTY = {"fast": [], "gph": [], "gold": []}
-PLAYERS = {"fast": [["Thornwick", "ROGUE", 5, "Gold Market", 2400, now - 3600]], "gph": [], "gold": []}
+PLAYERS = {"fast": [["Thornwick", "ROGUE", 5, "PvP Market", 2400, now - 3600]], "gph": [], "gold": []}
 LB = {"updated": "x", "week": now - 86400, "next": now + 3 * 86400, "dungeons": {D: {
     "week": dict(PLAYERS, party=[row("Ashen Vow", 2292, 2), row("", 2507, 1), row("Ironbrew", 4290, 1), row("", 4300, 1)], guild=[row("Ashen Vow", 2292, 14)]),
     "all": dict(PLAYERS, party=[row("Night Market", 2100, 1)], guild=[])}}}
