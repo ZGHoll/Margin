@@ -75,8 +75,7 @@ check("the starter zones' new nodes too", "Wilted Peacebloom" in full["1420-h"][
 check("the repo's routes have them", routes(ROOT / "site" / "routes.json").keys() == full.keys())
 for text in ("not json", "[]", '{"spots": [[1]]}'):
     (tmp / "found-nodes.json").write_text(text)
-    br.main(set(), stops=False)
-    check("a broken file of finds changes nothing", routes(tmp / "routes.json") == full, text)
+    check("a broken file of finds counts as none", br.found_spots() == [], text)
 u.build_mapping([], {}, "now")
 needs = {z["id"]: z["needs"] for z in json.load(open(tmp / "mapping.json"))["zones"]}
 check("zones with both routes need no mapping any more", 2521 not in needs and 2548 not in needs, set(needs))

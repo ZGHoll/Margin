@@ -299,6 +299,11 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   then skin (matched by the corpse's id, within 5 minutes) move into Skinning, with "(X from the beasts' drops)" on
   the line. Beasts you don't skin stay out (or under Mobs when it's on). Not in dungeons: the run counts everything.
 
+- **Where node spots come from** (12/22/2026, Zach: "as accurate as possible *before* uploads"): VMaNGOS, then what's known of
+  Forever itself: ForeverCore's files made from server captures (`tools/forever_captures.py`) and EG Link's player records
+  (`tools/eg_link_nodes.py`), then every spot players upload that nothing else has (up to 60 a player per zone and
+  profession, no names). Only sources whose license allows it: nothing copied from Wowhead, nothing without a license
+  (GatherMate2_Data, GatherLite, Questie's Forever objects), and none of ForeverCore's hand-placed or Wowhead files.
 - **No TomTom needed** (12/03/2026): Margin draws its own arrow and map route. Node positions are recorded by default.
 - **Routes are areas, not points** (12/03/2026): stops are patches of spawn points (70 yards); a route catches up
   forward when you gather off it, never backward.

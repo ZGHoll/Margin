@@ -32,10 +32,13 @@ something is done, take it out (git keeps it). The long version, with every fini
 - A friend's PC said "Cannot run this application" (parked: a screenshot, or their System type; ARM needs the arm64 build).
 
 ## Next
-- Nodes we're missing (12/22, measured against GatherMate2_Data's Forever file; it has no license and is a Wowhead dump: nothing of it is kept or used
-  without permission): over 90% of our spots are near theirs. Zephras Isle (2521, also 2665) was unknown to Margin: added, players' nodes count now.
-  Ideas: let players' finds add spots in zones that already have routes (Mulgore, Durotar, Elwynn look short); Teldrassil ore, if seen in game
-  (NO_HELP in update_data.py says none).
+- Nodes (12/22): 1,517 spots added that VMaNGOS doesn't have (853 from ForeverCore's captures, 664 from EG Link; 788 of them on Zephras Isle),
+  plus about 150 from uploads each hour (`site/found-nodes.json`). 73 routes became 78: Zephras Isle and Riverglades (herbs, ore), Swamp of Sorrows ore.
+  How they were checked: opened nodes in EG Link are within 10 yards of a spot we know 86% of the time; Zephras captures and EG Link agree on
+  the same node within 15 yards 43% of the time (3% by chance); none lands in the sea or on a cliff. To refresh: run both tools, `tools/ridge_maps.py`,
+  `routes/build_routes.py`, tests. Still thin: Mount Hyjal ore (under the 40 a route needs), Riverglades herbs (a sparse route), Teldrassil ore
+  (none seen by anyone but GatherMate). Zach could ask: their GatherMate contact, or the Questie team (a private archive of players' sessions).
+  Open: high herbs give 3 to 4 a node in EG Link's counts, Margin assumes 1.5 (`routes/nodes.json`). The scoring tools are on branch node-sources.
 - Dungeon leaderboards + Windows app video: script is in the scripts doc (12/21), waiting on Zach's OK and recording. Recheck the records first.
 - 2.0's item tooltips are built but off (`HB.ITEM_TIPS` in MarginHub.lua): "not worth it yet".
 - Take the circle (`s.ring`, MarginRoute.lua) off the route arrow; the arrow is placed by it, so anchor it to the window.
