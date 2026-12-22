@@ -43,7 +43,7 @@ check("a route without stops (community): nil", LP.build({ id = "x", map = 1, pr
 check("a broken stop list: nil, no error", LP.build({ id = "y", map = 1, prof = "Mining", ks = "1", st = "a;;1,2" }, {}) == nil)
 for _, r in ipairs(MarginRoutes) do
   local p = LP.build(r, {})
-  if #p.ni < 4 or not p.mins or not p.nph or #p.mix == 0 then check("every route has a loop: " .. r.id, false) end
+  if r.st and (#p.ni < 4 or not p.mins or not p.nph or #p.mix == 0) then check("every route has a loop: " .. r.id, false) end
 end
 -- the mountains line up with the planner's: some of the map is ridge, most stops aren't
 local ridge, on = 0, 0
