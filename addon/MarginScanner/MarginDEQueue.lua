@@ -12,7 +12,7 @@ local win, queue, sold = nil, {}, {}
 local more   -- the details window above it: better sold, rules, this session, odds
 
 local DE_SPELL = 13262
-local W, PAD = 320, 12
+local W, PAD = 320, 8
 local MAX_ROWS, MAX_SOLD = 5, 3
 local LOG_MAX = 500
 local S = MarginUI.S
@@ -343,20 +343,6 @@ function Q.disarm()
   b:SetAttribute("target-slot", nil)
 end
 
-local function sectionBand(f, key, label)
-  local band = f:CreateTexture(nil, "BORDER")
-  band:SetColorTexture(MarginUI.rgb("band", 0))   -- 1.9: no shaded strip; a section label
-  band:SetHeight(20)
-  local t = fs(f, 10)
-  MarginUI.sectionLabel(t, 10)
-  t:SetPoint("LEFT", band, "LEFT", PAD - 1, 0)
-  local note = fs(f, 10)
-  note:SetJustifyH("RIGHT")
-  note:SetPoint("RIGHT", band, "RIGHT", -PAD + 1, 0)
-  f.bands[key] = { band = band, title = t, note = note }
-  t:SetText(label)
-end
-
 local function textButton(parent, label, onClick)
   local b = CreateFrame("Button", nil, parent)
   b:SetHeight(14)
@@ -371,6 +357,7 @@ local function textButton(parent, label, onClick)
   return b
 end
 
+local CHIP_X = 84   -- where the chips start, after "Better sold"
 local function buildMore()
   local f = CreateFrame("Frame", "MarginToolsDisenchantMore", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   f:SetSize(W, 300)
@@ -383,21 +370,26 @@ local function buildMore()
     f:SetBackdropBorderColor(MarginUI.rgb("line", 1))
   end
   MarginUI.round(f, 6)
-  f.bands = {}
+  -- 2.0 (12/22): a title like every window, two rows of chips, then one line each; what's empty isn't there
+  f.title = fs(f, 10, "GameFontNormal")
+  f.title:SetText("RULES")
+  MarginUI.titleBand(f, f.title)
   f.close = MarginUI.close(f)
-  sectionBand(f, "sold", "BETTER SOLD")
-  sectionBand(f, "rules", "RULES")
-  sectionBand(f, "session", "THIS SESSION")
-  sectionBand(f, "odds", "HELP CHECK FOREVER'S ODDS")
-  f.soldRows = {}
-  for i = 1, MAX_SOLD do
-    local l, v = fs(f, 11), fs(f, 11)
-    v:SetJustifyH("RIGHT")
-    l:SetWordWrap(false)
-    f.soldRows[i] = { l = l, v = v }
+  f.lines = {}
+  for i = 1, 2 do
+    f.lines[i] = f:CreateTexture(nil, "ARTWORK")
+    f.lines[i]:SetColorTexture(MarginUI.rgb("line", 1))
+    f.lines[i]:SetHeight(1)
   end
-  f.soldNote = fs(f, 10)
-  f.soldNote:SetText(S.grey .. "These show in Sell your bags at the auction house.|r")
+  local function row()
+    local r = { l = fs(f, 11), v = fs(f, 11) }
+    r.v:SetJustifyH("RIGHT")
+    r.l:SetWordWrap(false)
+    return r
+  end
+  f.soldHead = fs(f, 10)
+  f.soldRows = {}
+  for i = 1, MAX_SOLD do f.soldRows[i] = row() end
 
   -- rules: quality chips
   f.chips = {}
@@ -429,39 +421,48 @@ local function buildMore()
   end
   f.soldChips = { chip("Keep out", 78, function() Q.setIgnoreSold(false) end),
     chip("Disenchant", 78, function() Q.setIgnoreSold(true) end) }
-  f.soldLabel = fs(f, 11)
-  f.soldAnyway = textButton(f, "Disenchant anyway", function() Q.setIgnoreSold(true) end)
-  f.rulesLabel = fs(f, 11)
+  f.soldLabel, f.rulesLabel = fs(f, 11), fs(f, 11)
+  f.rulesLabel:SetText("Qualities")
+  f.soldLabel:SetText("Better sold")
   f.rulesNote = fs(f, 10)
-  f.rulesNote:SetText(S.grey .. "Skips equipped items, equipment sets and your Never list|r")
-  f.sessLine, f.sessMats = { l = fs(f, 11), v = fs(f, 11) }, fs(f, 10)
-  f.sessLine.v:SetJustifyH("RIGHT")
-  f.sessMats:SetWordWrap(true)
-  f.oddsLine, f.oddsNote = { l = fs(f, 11), v = fs(f, 11) }, fs(f, 10)
-  f.oddsLine.v:SetJustifyH("RIGHT")
-  f.oddsNote:SetWordWrap(true)
-  f.oddsNote:SetText(S.grey .. "Sent with your next upload, so the odds on margintools.app come from what players really get.|r")
+  f.rulesNote:SetText(S.grey .. "Skips equipped items, equipment sets and Never.|r")
+  f.sessLine, f.sessMats, f.oddsLine = row(), fs(f, 10), row()
   if MarginGold and MarginGold.scale then f:SetScale(MarginGold.scale()) end
   f:HookScript("OnShow", function() Q.refresh() end)
   f:Hide()
   return f
 end
 
-local function placeBand(key, y)
-  local B = more.bands[key]
-  B.band:ClearAllPoints()
-  B.band:SetPoint("TOPLEFT", 1, y)
-  B.band:SetPoint("TOPRIGHT", -1, y)
-  B.band:Show() B.title:Show() B.note:Show()
-  return y - 27   -- the band, then 7 px of air before its first line
-end
 local function placeRow(r, y, l, v)
   r.l:ClearAllPoints() r.v:ClearAllPoints()
-  r.l:SetPoint("TOPLEFT", PAD, y)
-  r.l:SetPoint("RIGHT", more, "RIGHT", -PAD - 90, 0)
   r.v:SetPoint("TOPRIGHT", -PAD, y)
+  r.l:SetPoint("TOPLEFT", PAD, y)
+  r.l:SetPoint("RIGHT", r.v, "LEFT", -6, 0)
   r.l:SetText(l) r.v:SetText(v)
   r.l:Show() r.v:Show()
+end
+local function placeLine(i, y)
+  local t = more.lines[i]
+  t:ClearAllPoints()
+  t:SetPoint("TOPLEFT", PAD, y)
+  t:SetPoint("TOPRIGHT", -PAD, y)
+  t:Show()
+  return y - 10
+end
+-- a row of chips from the labels' column to the right edge, all as wide
+local function placeChips(chips, label, y, on)
+  local w = more.GetWidth and tonumber((more:GetWidth())) or W
+  local each = (w - PAD - CHIP_X - 4 * (#chips - 1)) / #chips
+  label:ClearAllPoints()
+  label:SetPoint("LEFT", more, "TOPLEFT", PAD, y - 10)
+  for i, c in ipairs(chips) do
+    c:ClearAllPoints()
+    c:SetWidth(each)
+    c:SetHeight(20)
+    c:SetPoint("TOPLEFT", CHIP_X + (i - 1) * (each + 4), y)
+    Q.chipLook(c, on(i, c) and true or false)
+  end
+  return y - 26
 end
 local function hideRow(r) r.l:Hide() r.v:Hide() end
 local function placeText(t, y, w)
@@ -476,10 +477,13 @@ local function placeText(t, y, w)
   return y - math.max(12, t:GetStringHeight() or 12) - 4
 end
 
--- "Set a key binding" until there's a key, then "Current bind - F7" (click either to change it)
+-- "Set a key binding" until there's a key, then "Key: F7" (click either to change it)
 local function bindingText()
   local k = Q.key()
-  if k then return S.grey .. "Current bind - |r" .. S.gold .. k .. "|r" end
+  if k then
+    local ok, name = pcall(GetBindingText or tostring, k)   -- "Page Down", not PAGEDOWN
+    return S.grey .. "Key: |r" .. S.gold .. (ok and type(name) == "string" and name ~= "" and name or k) .. "|r"
+  end
   return S.gold .. "Set a key binding|r"
 end
 -- Opens Margin's Settings at the key row, ready for the key
@@ -487,7 +491,7 @@ function Q.openKeySetting() Q.captureKey() end
 
 -- The window (1.7.21): the shared quick window (MarginSellQueue.ui), like Sell your bags: the item up next at the
 -- bottom, tinted by quality, right above one gold button that never moves (a secure one: a click or its key casts
--- Disenchant on that item). Under it: your key, Skip, Never. "Rules" in the title bar (or the "worth more sold"
+-- Disenchant on that item). Under it: your key, Skip, Never. "Rules" in the title bar (or the "better sold"
 -- link) opens the details above it: better sold, rules, this session, odds.
 Q.front = nil   -- "bag:slot" clicked to go next
 local function rowClick(self, button)
@@ -528,14 +532,38 @@ function Q.toggleMore()
   Q.refreshMore()
 end
 
+-- The line under the key only says why there's nothing to do; with items it isn't there and the list moves up.
+-- Not in combat: the window can't change size then (its button is a secure one).
+local function layout(f, message, better)
+  if inCombat() then return end
+  local sig = tostring(message ~= nil) .. tostring(better)
+  if f.laid == sig then return end
+  f.laid = sig
+  f.info:SetShown(message ~= nil)
+  local y = message and -42 or -26
+  f.sep:ClearAllPoints()
+  f.sep:SetPoint("TOPLEFT", f.button, "BOTTOMLEFT", -8, y)
+  f.sep:SetPoint("TOPRIGHT", f.button, "BOTTOMRIGHT", 8, y)
+  f.better:SetShown(better)
+  f.fixed = f.fixedAll - (message and 0 or 16) + (better and 18 or 0)
+end
+
 local function build()
   local UIx = MarginSellQueue and MarginSellQueue.ui
   local f = UIx.build({ name = "MarginToolsDisenchant", title = "DISENCHANT", key = "deQueue", button = "MarginToolsDEButton",
     secure = true, movable = true, close = true, footer = true, strata = "MEDIUM",
-    hint = "Right-click: skip \194\183 Shift+right-click: never",
     rowClick = rowClick, rowEnter = rowEnter, tick = function() end, refresh = function() Q.refresh() end,
     header = { text = "Rules", onClick = function() Q.toggleMore() end } })
   f:SetWidth(260)
+  -- 2.0 (12/22, Zach: "a little crowded"): the count beside the title, Rules by the x, no line that repeats the row
+  f.left:ClearAllPoints()
+  f.left:SetPoint("LEFT", f.title, "RIGHT", 8, 0)
+  f.headerButton:ClearAllPoints()
+  f.headerButton:SetPoint("TOPRIGHT", -28, -4)
+  f.sep:SetAlpha(0)
+  f.better = textButton(f, "", function() Q.toggleMore() end)   -- "2 better sold", under the list
+  f.better:SetPoint("BOTTOM", 0, 6)
+  f.fixedAll = f.fixed
   UIx.place(f)
   if MarginUI.escapable then MarginUI.escapable(f) end
   f.go = f.button
@@ -569,7 +597,7 @@ local function build()
     end
     Q.refresh()
   end)
-  f.never:SetPoint("TOPRIGHT", f.footerTop or f.button, "BOTTOMRIGHT", -2, -3)
+  f.never:SetPoint("TOPRIGHT", f.footerTop or f.button, "BOTTOMRIGHT", -2, -4)
   f.skip:SetPoint("RIGHT", f.never, "LEFT", -10, 0)
   f.info.onClick = nil
   f:HookScript("OnShow", function() Q.refresh() end)
@@ -601,21 +629,19 @@ function Q.refresh()
   local total = 0
   for _, e in ipairs(queue) do total = total + e.de end
   local rows = knowsDE() and queue or {}
+  local message = not knowsDE() and "This character doesn't know Disenchant (Enchanting)." or #rows == 0 and "Nothing in your bags to disenchant." or nil
+  setT(win.info.text, message or "")
+  layout(win, message, #sold > 0)
   UIx.drawRows(win, rows, function() return 1 end, function(e) return "~" .. coins(e.de) end)
   -- just the count: the key is under the button ("Current bind - F7"), and both in a 260-wide title bar ran into
   -- DISENCHANT and Rules (12/10/2026)
   setT(win.left, #rows > 0 and (#rows .. " left") or "")
   UIx.progress(win, "Worth so far", Q.session.value, Q.session.value + total)
-  -- the line above the button
   local cur = rows[1]
-  local soldLink = #sold > 0 and (S.gold .. #sold .. " worth more sold|r") or nil
-  win.info.onClick = #sold > 0 and function() Q.toggleMore() end or nil
-  if not knowsDE() then
-    setT(win.info.text, S.grey .. "This character doesn't know Disenchant (Enchanting).|r")
-  elseif not cur then
-    setT(win.info.text, "Nothing in your bags to disenchant." .. (soldLink and (" \194\183 " .. soldLink) or ""))
-  else
-    setT(win.info.text, "About " .. coins(cur.de) .. " in materials" .. (soldLink and (" \194\183 " .. soldLink) or ""))
+  if win.better.n ~= #sold then
+    win.better.n = #sold
+    win.better.text:SetText(S.gold .. #sold .. " better sold|r")
+    MarginUI.fit(win.better, win.better.text, 4)
   end
   -- the button: its text changes any time; what it casts on (Q.arm) only out of combat
   local b = win.go
@@ -641,81 +667,44 @@ end
 -- The details above the window: better sold, rules, this session, odds.
 function Q.refreshMore()
   if not more then return end
-  local y = -8
-  -- better sold
+  local quals, anyway = Q.qualities(), Q.ignoreSold()
+  local y = placeChips(more.chips, more.rulesLabel, -30, function(_, c) return quals[c.q] end)
+  y = placeChips(more.soldChips, more.soldLabel, y, function(i) return (i == 2) == anyway end)
+  y = placeText(more.rulesNote, y - 1) - 4
+  -- better sold: only when something is
   for _, r in ipairs(more.soldRows) do hideRow(r) end
-  more.soldNote:Hide()
-  local B = more.bands.sold
+  more.lines[2]:Hide()
+  more.soldHead:SetShown(#sold > 0)
   if #sold > 0 then
-    B.title:SetText("BETTER SOLD \194\183 " .. #sold)
-    y = placeBand("sold", y)
-    B.note:SetText("")
-    more.soldAnyway:ClearAllPoints()
-    more.soldAnyway:SetPoint("RIGHT", B.band, "RIGHT", -PAD + 1, 0)
-    more.soldAnyway:Show()
+    y = placeLine(1, y)
+    more.soldHead:SetText(S.grey .. "Better sold \194\183 " .. #sold .. "|r")
+    y = placeText(more.soldHead, y)
     for i = 1, math.min(#sold, MAX_SOLD) do
       local e = sold[i]
-      placeRow(more.soldRows[i], y, qualityText(e.quality, nameOf(e)),
-        coins(e.sell) .. S.grey .. " " .. e.how .. " \194\183 DE " .. coins(e.de) .. "|r")
-      y = y - 15
+      placeRow(more.soldRows[i], y, qualityText(e.quality, nameOf(e)), coins(e.sell) .. S.grey .. " vs |r" .. coins(e.de))
+      y = y - 17
     end
-    y = placeText(more.soldNote, y)
+    y = placeLine(2, y - 5)
   else
-    B.band:Hide() B.title:Hide() B.note:Hide()
-    more.soldAnyway:Hide()
+    y = placeLine(1, y)
   end
-  -- rules
-  y = placeBand("rules", y - 6)
-  local quals = Q.qualities()
-  local x = -PAD
-  for i = #more.chips, 1, -1 do
-    local c = more.chips[i]
-    c:ClearAllPoints()
-    c:SetPoint("TOPRIGHT", x, y + 2)   -- level with "Qualities"
-    x = x - 60
-    local on = quals[c.q]
-    Q.chipLook(c, on)
-  end
-  more.rulesLabel:ClearAllPoints()
-  more.rulesLabel:SetPoint("TOPLEFT", PAD, y)
-  more.rulesLabel:SetText("Qualities")
-  y = y - 21
-  -- Better sold: Keep out / Disenchant
-  local anyway = Q.ignoreSold()
-  more.soldLabel:ClearAllPoints()
-  more.soldLabel:SetPoint("TOPLEFT", PAD, y)
-  more.soldLabel:SetText("Better sold")
-  x = -PAD
-  for i = #more.soldChips, 1, -1 do
-    local c = more.soldChips[i]
-    c:ClearAllPoints()
-    c:SetPoint("TOPRIGHT", x, y + 2)
-    x = x - 86
-    local on = (i == 2) == anyway
-    Q.chipLook(c, on)
-  end
-  y = y - 21
-  y = placeText(more.rulesNote, y)
-  -- this session
-  y = placeBand("session", y - 6)
+  -- this session, and what's saved for the site's odds
   local s = Q.session
-  more.sessLine.l:ClearAllPoints() more.sessLine.v:ClearAllPoints()
-  placeRow(more.sessLine, y, "Disenchanted " .. s.n .. (s.n == 1 and " item" or " items"),
-    s.n > 0 and ("|cff6bd978+" .. coins(s.value) .. "|r") or "")
-  y = y - 15
+  placeRow(more.sessLine, y, S.grey .. "This session|r", s.n .. (s.n == 1 and " item" or " items")
+    .. ((s.n > 0 and s.value > 0) and (S.grey .. " \194\183 |r|cff6bd978+" .. coins(s.value) .. "|r") or ""))
+  y = y - 17
   local mats = {}
   for mid, n in pairs(s.mats) do mats[#mats + 1] = { n = n, name = (getInfo(mid)) or ("Item " .. mid) } end
   table.sort(mats, function(a, b) return a.n > b.n end)
   local list = {}
   for i = 1, math.min(#mats, 5) do list[#list + 1] = mats[i].n .. " " .. mats[i].name end
-  more.sessMats:SetText(S.grey .. (#list > 0 and table.concat(list, " \194\183 ") or "What you get shows here.") .. "|r")
-  y = placeText(more.sessMats, y)
-  -- odds
-  y = placeBand("odds", y - 6)
-  placeRow(more.oddsLine, y, "Results saved", Q.logCount() .. (Q.logCount() == 1 and " disenchant" or " disenchants"))
-  y = y - 15
-  y = placeText(more.oddsNote, y)
-  more:SetHeight(-y + 10)
+  more.sessMats:SetShown(#list > 0)
+  if #list > 0 then
+    more.sessMats:SetText(S.grey .. table.concat(list, " \194\183 ") .. "|r")
+    y = placeText(more.sessMats, y) - 2
+  end
+  placeRow(more.oddsLine, y, S.grey .. "Results saved for the site|r", tostring(Q.logCount()))
+  more:SetHeight(-(y - 17) + 7)
 end
 
 function Q.open()

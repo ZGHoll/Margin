@@ -69,7 +69,8 @@ do
     check("two items to test with", false, #q)
   end
 end
-check("worth more sold: a link above the button", tostring(DQ.info.text.text):find("1 worth more sold", 1, true) ~= nil, DQ.info.text.text)
+check("better sold: a link under the list", DQ.better.shown and tostring(DQ.better.text.text):find("1 better sold", 1, true) ~= nil, DQ.better.text.text)
+check("with items: no line that repeats what the row says", not DQ.info.shown)
 -- the title bar holds only the count (the key is under the button), so "Rules" and DISENCHANT never overlap
 do
   local gbk = GetBindingKey
@@ -86,10 +87,14 @@ check("Rules opens the details above it", MarginToolsDisenchantMore and MarginTo
 do
   local M = MarginToolsDisenchantMore
   local pw = M:GetWidth()
-  local function fits(t) local w = rawget(t, "_w") return w ~= nil and w <= pw - 24 + 0.01 and w > 0 end
+  local function fits(t) local w = rawget(t, "_w") return w ~= nil and w <= pw - 16 + 0.01 and w > 0 end
   check("Rules: the rules note fits inside the panel", fits(M.rulesNote), tostring(rawget(M.rulesNote, "_w")) .. " in " .. tostring(pw))
-  check("Rules: the odds note fits inside the panel", fits(M.oddsNote), tostring(rawget(M.oddsNote, "_w")) .. " in " .. tostring(pw))
-  check("Rules: the session line fits too", fits(M.sessMats), tostring(rawget(M.sessMats, "_w")))
+  check("Rules: what's empty isn't there", not M.sessMats.shown and M.sessLine.v.text == "0 items", M.sessLine.v.text)
+  check("Rules: the chips fill the row, inside the panel", M.chips[1]:GetWidth() > 40 and 84 + 3 * M.chips[1]:GetWidth() + 8 <= pw - 8 + 0.01, M.chips[1]:GetWidth())
+  check("Rules: better sold lists the item with both values", M.soldRows[1].l.shown and tostring(M.soldRows[1].v.text):find(" vs ", 1, true) ~= nil and not M.soldRows[2].l.shown)
+  MarginDEQueue.setIgnoreSold(true)
+  check("nothing better sold: its part is gone, line and all", not M.soldHead.shown and not M.lines[2].shown and not M.soldRows[1].l.shown and not DQ.better.shown)
+  MarginDEQueue.setIgnoreSold(false)
 end
 DQ.headerButton.scripts.OnClick(DQ.headerButton)
 check("and closes them", not MarginToolsDisenchantMore:IsShown())
@@ -152,6 +157,8 @@ local saved = ITEMS
 ITEMS = { [0] = {}, [1] = {} }
 MarginDEQueue.noteResult(1001, { [10940] = 1 })
 MarginDEQueue.noteResult(1001, { [10940] = 1 })
+MarginDEQueue.refresh()
+check("nothing to disenchant: the window says so", MarginToolsDisenchant.info.shown and tostring(MarginToolsDisenchant.info.text.text):find("Nothing in your bags", 1, true) ~= nil)
 check("nothing left: stays closed", not MarginToolsDisenchant:IsShown())
 ITEMS = saved
 MarginDEQueue.session = { n = 0, value = 0, mats = {} }
@@ -198,7 +205,7 @@ KP.scripts.OnKeyDown(KP, "F8")
 check("changed: the old key is cleared", BINDS.F8 == "CLICK MarginToolsDEButton:LeftButton" and BINDS.F7 == nil)
 KP.done.scripts.OnClick(KP.done)
 check("Settings shows the new key", keyRow.ctl.text.text == "F8", keyRow.ctl.text.text)
-check("under the button: Current bind - F8", tostring(DW.key.text):find("Current bind %- ") ~= nil and tostring(DW.key.text):find("F8") ~= nil, DW.key.text)
+check("under the button: Key: F8", tostring(DW.key.text):find("Key: ", 1, true) ~= nil and tostring(DW.key.text):find("F8") ~= nil, DW.key.text)
 -- Enter taken by an earlier test copy: given back to the chat at login
 BINDS = { ENTER = "CLICK MarginToolsDEButton:LeftButton" }
 fireAll("PLAYER_LOGIN")
