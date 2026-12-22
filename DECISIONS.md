@@ -7,6 +7,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 - **2.0 is one window** (12/21/2026, Zach's mockups; being tested, not released): a sidebar with the site's sections in the
   site's order, then "Yours" (Shopping list, Auctions, Gold), with Settings as a page inside it. It always opens on Home.
+- **Back in 2.0** (12/21/2026, Zach): one Back beside the name, to the page you were on before (its tab and place in the list
+  kept), hidden when there's none; opening the window starts fresh. The market and Change moved to the right of the header:
+  it's rarely touched. A bracket from the picked section to its page was mocked up and dropped ("not adding anything of worth").
 - **Raid is in 2.0** (12/21/2026, Zach approved the mockup): the site's raid lists with what you have taken off, onto the
   shopping list. "None listed" (your market), "none anywhere" (no market) and "can't be traded" are three different things and
   must read that way (Zach).
