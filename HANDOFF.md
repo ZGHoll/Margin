@@ -3,6 +3,20 @@
 For the next Claude session (Claude Code or chat). Read CLAUDE.md and DECISIONS.md first; this is only what's in flight.
 Replace this file when it's out of date.
 
+## 12/21/2026 evening (newest)
+- **2.0 is built** on branch `addon-2.0` (worktree C:\Users\zachd\Margin-2.0, local only, not pushed): MarginHub.lua (the window),
+  MarginHubPages.lua (every page), tests/addon/test_hub.lua. Copied into Zach's game 12/21 4:53 PM; needs a full WoW restart;
+  not seen in game yet. `tools/hub_preview` (that branch) draws every page from the real code: run it after layout changes.
+  To go back to 1.9.8: run copy_addon.py from main, and take MarginHub*.lua out of the game's .toc (main's .toc does).
+  Next after Zach's test: a Raid page (consumes with live costs; the site's lists need to go into the price file).
+- **1.9.8 is paused** until a new "release it". Its .toc, RELEASE_NOTES.md and whats-new.html changes are uncommitted on purpose.
+- **Markets go by ruleset** (5d7b137): PvP, Normal, RP, RP PvP Market. Alliance follows Blizzard's numbering, not checked in game.
+  The same push adds the 25 best crafts (with materials) and flips to the price file, for 2.0; older versions ignore them.
+- Idea, not decided: the market follows each character by itself ("Use it" switches it for the whole account today).
+- **Videos:** logo's top edge at y 240 or lower, captions end above 1740. Shaper's Terrace, Hardcore and Craft all now have fixed
+  versions (scratchpad fixed1221) but the scheduled posts are the old ones: waiting on Zach's yes to swap.
+- Parked until Zach brings it up: leaving their own visits, phone and Claude's tests out of the site's traffic.
+
 ## Branches
 - **1.9.5 released 12/20** (CurseForge 10494554, Wago OK; addon-live = eae5162): long item names in the run window end
   in "..." before their price. Also 12/20 on the site: a page cached from an older build no longer stops on a missing
