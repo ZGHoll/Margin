@@ -5,7 +5,8 @@ description: Test a Margin change (addon, site, worker or data) the way CLAUDE.m
 
 # Checking a Margin change
 
-Two passes, in this order. Both are needed before anything is pushed or handed to Zach.
+Part 1 is for every change. Part 2 is for releases, uploads and the Worker, prices and data, and anything big (CLAUDE.md, "How
+much to test"). Run each once; again only after a change or a failure.
 
 ## 1. It works
 
