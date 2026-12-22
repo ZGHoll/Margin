@@ -16,6 +16,8 @@ something is done, take it out (git keeps it). The long version, with every fini
 ## Waiting on Zach
 - **2.0, to look at in game** (all built and tested, not all seen): Back, search in the header, a market per character, Your crafts,
   Leaderboards with three records, Settings, the login message, flat windows, slotted buttons, the Raid page with its length slider. Then the "release it".
+- **2.0's notes** (12/22): drafted on addon-2.0 (addon/RELEASE_NOTES.md, site/whats-new.html), waiting on his OK. On release day: put the date in
+  whats-new (it says MM/DD/YYYY), set the .toc to 2.0.0, and take the craft requests lines out if guild messages turn out not to work.
 - **SignPath** (free signing, DECISIONS.md): two-factor on GitHub is on (12/21). Apply at signpath.org/apply once people use the app: they want
   proof of a reputation. Zach's part: name, email, terms, CAPTCHA. After approval: CODE_SIGNING.md, the page's wording, release.yml.
 - Gallery cards: ten in Drive "Margin gallery cards/1.9.8 look" to put on CurseForge and Wago. The raid night card waits for 2.0;
