@@ -6,6 +6,7 @@ AuctionHouseFrame = nil
 dofile(ADDON .. "MarginHub.lua")
 dofile(ADDON .. "MarginHubPages.lua")
 dofile(ADDON .. "MarginHubRaid.lua")
+dofile(ADDON .. "MarginRaidList.lua")
 local HB = MarginHub
 local d = MarginGold.db()
 d.startDone = true
@@ -379,7 +380,7 @@ do
   -- a cheaper rank, another count, one left out: the list follows, nothing left behind or counted twice
   local function row(orig) for _, b in ipairs(p.rows) do if rawget(b, "kind") == "item" and b.x.orig == orig and b:IsShown() then return b end end end
   row(4).scripts.OnClick(row(4))
-  check("raid: a click opens the ranks under it", #p.list == 5 + 2 + 1 and p.open == 4, #p.list)
+  check("raid: a click opens the ranks under it", #p.list == 5 + 2 and p.open == 4, #p.list)
   local use
   for _, b in ipairs(p.rows) do if b.kind == "rank" and b.rank == 5 then use = b end end
   check("raid: a rank the file doesn't know isn't offered; the one in use has no button", use and use.use:IsShown() and #p.rows[4].x.ranks == 2)
@@ -387,12 +388,28 @@ do
   check("raid: the lower rank is used, and the button adds again", HR.lines(p.spec)[4].id == 5 and not p.added and HR.lines(p.spec)[4].short == 10)
   p.add.scripts.OnClick(p.add)
   check("raid: swapped on the list, the craft's 3 stay", buy() == "1x2 2x16 3x16 4x3 5x10", buy())
-  local more
-  for _, b in ipairs(p.rows) do if b.kind == "more" then more = b end end
-  more.plus.scripts.OnClick()
-  check("raid: one more", HR.lines(p.spec)[4].n == 11)
+  -- the number, typed
+  local function num(orig, v, how)
+    local e = row(orig).num
+    e.scripts.OnEditFocusGained(e) if v then e:SetText(v) end
+    if how == "esc" then e.scripts.OnEscapePressed(e) elseif how == "away" then e.scripts.OnEditFocusLost(e) else e.scripts.OnEnterPressed(e) end
+  end
+  local C = function() return d.raid.c["Priest|Holy"] end
+  num(4, "25", "esc")
+  check("raid: Esc keeps the old number, and shows it", HR.lines(p.spec)[4].n == 10 and row(4).num:GetText() == "10", row(4).num:GetText())
+  num(4)
+  check("raid: clicked and left alone, it still follows the raid's length", C().n[4] == nil)
+  num(4, "11", "away")
+  check("raid: a typed number is kept", HR.lines(p.spec)[4].n == 11 and C().n[4] == 11 and row(4).num:GetText() == "11")
+  num(3, "") num(3, "7") num(3, "0")
+  check("raid: emptied or 0, it's worked out again", C().n[3] == nil and HR.lines(p.spec)[3].n == 16)
+  do local e = row(2).num e.scripts.OnEditFocusGained(e) e:SetText("5") HB.refresh()
+    check("raid: a refresh never writes over what you're typing", e:GetText() == "5" and p.editing and p.editing.orig == 2)
+    row(3).tick.scripts.OnClick()
+    check("raid: a click elsewhere keeps it", C().n[2] == 5 and p.editing == false and not HR.lines(p.spec)[3].on)
+    row(3).tick.scripts.OnClick() num(2, "") end
   row(1).tick.scripts.OnClick()
-  check("raid: left out, and out of the price", not HR.lines(p.spec)[1].on and HR.lines(p.spec).flasks == 0 and row(1).value:GetText():find("left out", 1, true) ~= nil)
+  check("raid: left out, and out of the price", not HR.lines(p.spec)[1].on and HR.lines(p.spec).flasks == 0 and p.list[#p.list - 1].kind == "head" and p.list[#p.list].x.orig == 1 and row(1).tick:IsShown() and (row(1).value:GetText() or "") == "")
   p.add.scripts.OnClick(p.add)
   check("raid: the list again", buy() == "2x16 3x16 4x3 5x11", buy())
   -- bought: it stays on the list until the list clears, so nothing jumps
@@ -400,6 +417,74 @@ do
   check("raid: something just bought keeps the list right", p.added and buy() == "2x16 3x16 4x3 5x11", buy())
   p.reset.scripts.OnClick()
   check("raid: Reset puts the spec back", d.raid.c["Priest|Holy"] == nil and n() == "2,16,16,10,6" and not p.reset:IsShown(), n())
+  check("raid: Reset can be undone", p.undo:IsShown())
+  p.undo.scripts.OnClick()
+  check("raid: ... and it's all back", C() and C().n[4] == 11 and C().off[1] == true and C().sw[4] == 5 and not p.undo:IsShown())
+  p.reset.scripts.OnClick()
+  -- an item of your own
+  local names = MarginPrices.names
+  MarginPrices.names = (names or "") .. "|7001^1^Juju Test|7002^2^Grand Juju Test" MarginItems.reset()
+  p.new.scripts.OnClick()
+  local A = HR.windows()
+  check("raid: add an item: the usual ones it doesn't have, first", A:IsShown() and A.rows[1].id and HR.find("", p.spec)[1].id ~= 1)
+  A.box:SetText("juju") A.box.scripts.OnTextChanged(A.box)
+  check("raid: found by name, the shorter first", A.rows[1].id == 7001 and A.rows[2].id == 7002 and not A.rows[3]:IsShown(), A.rows[1].id)
+  A.rows[1].scripts.OnClick(A.rows[1])
+  local L2 = HR.lines(p.spec)
+  check("raid: it's on the list, marked yours, one to start with", #L2 == 6 and L2[6].id == 7001 and L2[6].own and L2[6].n == 1 and row(7001).name:GetText():find("yours", 1, true) ~= nil)
+  check("raid: the window says so", A.rows[1].value:GetText():find("on your list", 1, true) ~= nil)
+  A.rows[1].scripts.OnClick(A.rows[1])
+  check("raid: never twice", #HR.lines(p.spec) == 6)
+  A:Hide()
+  num(7001, "4") row(1).tick.scripts.OnClick()
+  HB.open("home") HB.open("raid")
+  check("raid: kept, with its number", C().add[1] == 7001 and C().n[7001] == 4 and C().off[1])
+  p.add.scripts.OnClick(p.add)
+  check("raid: goes on the shopping list too", buy():find("7001x4", 1, true) ~= nil and not buy():find("1x2 ", 1, true), buy())
+  HR.addItem(p.spec, 1)
+  check("raid: adding something left out ticks it again", HR.lines(p.spec)[1].on and #C().add == 1)
+  -- a list for a friend
+  p.copy.scripts.OnClick(p.copy)
+  local _, K = HR.windows()
+  local code = K.box:GetText()
+  check("raid: the code", code == "MARGINRAID1;Priest/Holy;1x2,2x16,3x16,4x10,6x6,7001x4;6", code)
+  K.box:SetText("oops") K.box.scripts.OnTextChanged(K.box, true)
+  check("raid: typing over the code brings it back", K.box:GetText() == code)
+  K:Hide()
+  p.reset.scripts.OnClick()
+  local shared = "MARGINRAID1;priest/holy;5x3,3x16,7001x4,6x9;4"
+  check("raid: a cut code is refused", HR.read(shared:sub(1, 34)) == nil and HR.read("MARGINRAID1;priest/holy;5x3,3x16;4") == nil and HR.read("MARGINRAID1;Bard/Loud;5x3;1") == nil)
+  check("raid: a broken paste says why", select(2, HR.paste("MARGINRAID1;x")):find("missing", 1, true) ~= nil)
+  check("raid: a plain list isn't a raid list", HR.paste("MARGIN1;buy=1x2") == nil and MarginShop.parse(shared) == nil)
+  local hit = MarginHome.search(shared)[1]
+  check("raid: the search box offers it", hit and hit.name == "Raid list for Holy Priest (4 items)", hit and hit.name)
+  hit.go()
+  local _, _, O = HR.windows()
+  check("raid: shown first, nothing changed yet", O:IsShown() and C() == nil and O.rows[4]:IsShown() and not O.rows[5]:IsShown() and O.sum:GetText():find("4 items", 1, true) ~= nil, O.sum:GetText())
+  O.use.scripts.OnClick(O.use)
+  local got = {}
+  for _, x in ipairs(HR.lines(p.spec)) do if x.on then got[#got + 1] = x.id .. "x" .. x.n end end
+  table.sort(got)
+  check("raid: used, exactly their list", table.concat(got, " ") == "3x16 5x3 6x9 7001x4", table.concat(got, " "))
+  check("raid: a lower rank stays under its item, the same number still follows the raid", C().sw[4] == 5 and C().n[3] == nil and C().off[1] and C().off[2])
+  check("raid: a round trip gives the same code", HR.read(HR.code(p.spec)) ~= nil and #HR.read(HR.code(p.spec)).items == 4)
+  p.undo.scripts.OnClick()
+  check("raid: undone, yours is back", C() == nil and n() == "2,16,16,10,6")
+  -- taken off for good
+  HR.addItem(p.spec, 7001) HB.refresh()
+  row(7001).scripts.OnClick(row(7001))
+  local out
+  for _, b in ipairs(p.rows) do if b.kind == "more" then out = b end end
+  out.out.scripts.OnClick()
+  check("raid: removed, nothing kept", C() == nil and #HR.lines(p.spec) == 5)
+  row(1).scripts.OnClick(row(1))
+  check("raid: an item with nothing under it doesn't open", #p.list == 5 and not p.open)
+  check("raid: the line beside the spec's name", (p.hint:GetText() or ""):find("Click", 1, true) ~= nil, p.hint:GetText())
+  errs("raid: own items and lists")
+  MarginPrices.names = names MarginItems.reset()
+  MarginShop.clear() MarginShop.undo = nil
+  MarginShop.addTable({ make = {}, buy = { { 4, 3 } } })
+  p.add.scripts.OnClick(p.add)
   -- a soulbound rank is farmed, never bought
   BAG[6] = 0
   d.raid.c["Priest|Holy"] = { sw = { [6] = 7 } } HB.refresh()

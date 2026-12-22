@@ -179,6 +179,12 @@ function SH.read(text)
     if not p then return nil, "That shopping list code has nothing in it." end
     return { kind = "list", list = p, n = #p.buy }
   end
+  if MarginHubRaid and MarginHubRaid.isCode and MarginHubRaid.isCode(text) then
+    if not UI.on("raid") then return nil, "Turn on Raid in Settings to use a raid list." end
+    local l, no = MarginHubRaid.read(text)
+    if not l then return nil, no end
+    return { kind = "raid", l = l, text = text, n = #l.items }
+  end
   local t, why = SH.decode(text)
   if not t then return nil, why end
   local d = gdb()
@@ -204,6 +210,9 @@ function SH.describe(r)
   if r.kind == "list" then
     return string.format("A shopping list: %d %s.", r.n, r.n == 1 and "item" or "items"), "Added to yours; nothing is removed."
   end
+  if r.kind == "raid" then
+    return string.format("A raid list for %s %s: %d %s.", r.l.spec[2], r.l.spec[1], r.n, r.n == 1 and "item" or "items"), "You'll see it before anything changes."
+  end
   if r.changes == 0 then return "These are the settings you already have.", "" end
   local parts = {}
   if #r.off > 0 then parts[#parts + 1] = "Turns off: " .. table.concat(r.off, ", ") .. "." end
@@ -218,6 +227,7 @@ function SH.apply(r)
     if not (MarginShop and MarginShop.addTable) then return false end
     return MarginShop.addTable(r.list) ~= nil
   end
+  if r.kind == "raid" then return MarginHubRaid.paste(r.text) == true end
   SH.before = UI.takeSettings(d)
   local was = MarginSettings and MarginSettings.featuresNow and MarginSettings.featuresNow()
   UI.putSettings(d, r.set)
@@ -313,8 +323,8 @@ function SH.refresh()
   if r then
     local a, b = SH.describe(r)
     p.what:SetText(UI.S.text .. a .. "|r" .. (b ~= "" and ("\n" .. b) or ""))
-    p.go.text:SetText(r.kind == "list" and "Add to my list" or "Use these settings")
-    p.go:SetShown(r.kind == "list" or r.changes > 0)
+    p.go.text:SetText(r.kind == "list" and "Add to my list" or r.kind == "raid" and "Look at it" or "Use these settings")
+    p.go:SetShown(r.kind ~= "settings" or r.changes > 0)
   else
     p.what:SetText(p.done or (why ~= "" and why) or "Their settings or their shopping list. You'll see what it does before anything changes.")
     p.go:Hide()
@@ -385,6 +395,7 @@ function SH.buildPage(pg, W, PAD, chip, fs)
     local r = p.readNow
     if not (r and SH.apply(r)) then return end
     p.inp:SetText("")
+    if r.kind == "raid" then SH.refresh() return end   -- (its own window asks the rest)
     if r.kind == "list" then
       p.done = string.format("Added %d %s to your shopping list.", r.n, r.n == 1 and "item" or "items")
     else

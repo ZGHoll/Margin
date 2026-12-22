@@ -5,6 +5,7 @@ local ADDON = arg[0]:match("^(.*)/") .. "/../../addon/MarginScanner/"
 dofile(ADDON .. "MarginHub.lua")
 dofile(ADDON .. "MarginHubPages.lua")
 dofile(ADDON .. "MarginHubRaid.lua")
+dofile(ADDON .. "MarginRaidList.lua")
 local V, S = MarginVendor, MarginShop
 local d = MarginGold.db()
 d.startDone, d.house = true, "1:113"

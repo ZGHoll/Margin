@@ -1451,6 +1451,12 @@ function HOME.search(text)
   local q = (text or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
   if q == "" then return {} end
   -- 1.9: a code pasted here (a shopping list, or a friend's settings) is offered as the one result
+  if MarginHubRaid and MarginHubRaid.isCode and MarginHubRaid.isCode(text) then   -- 2.0: a friend's raid list, looked at first
+    if not MarginUI.on("raid") then return {} end
+    local l, why = MarginHubRaid.read(text)
+    local name = l and string.format("Raid list for %s %s (%d %s)", l.spec[2], l.spec[1], #l.items, #l.items == 1 and "item" or "items") or why
+    return { { kind = "Code", name = name, low = name:lower(), go = function() if l then MarginHubRaid.paste(text) end end } }
+  end
   if q:find("^margin1;") or q:find("^marginset1;") or q:find("^[^%^]*%^.+;") then
     local r = MarginShare and MarginShare.read and MarginShare.read(text)
     if not r then return {} end

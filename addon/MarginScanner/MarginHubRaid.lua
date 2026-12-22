@@ -2,7 +2,8 @@
 -- you already have, priced at your market: the same lists, effects and prices as margintools.app's Raid page, from the
 -- price file (MarginPrices.raid, made by addon_raid in update_data.py).
 --  * It opens on the character you're playing; which spec you last picked is kept per character.
---  * Changes (a lower rank, another count, left out) are kept per spec, like on the site.
+--  * Changes (a lower rank, another count, left out, items of your own) are kept per spec until Reset. What's left out
+--    stays in the panel, grey, under its own heading (Zach, 12/22/2026). Adding, sharing: MarginRaidList.lua.
 --  * "Add what's missing" puts the full counts on the shopping list, which takes off what you have by itself. Pressed
 --    again after a change it brings the list up to date instead of adding everything twice (MarginShop.setPart).
 
@@ -13,7 +14,7 @@ local IT = MarginItems
 local text, coins, S = HB.text, HB.coins, HB.S
 local PW, PH = HB.PW, HB.PH
 local GREEN = "|cff72d68f"
-local ROW, ROWS = 28, 10
+local ROW, ROWS = 24, 11     -- (the line under them holds "Add an item")
 local MIN_H, MAX_H = 0.5, 12
 
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
@@ -37,18 +38,18 @@ local function hours()
 end
 local function key(spec) return spec[1] .. "|" .. spec[2] end
 local NONE = {}
-local function changes(k, make)   -- a spec's own changes: off, n, sw (each by the list's own item)
+local function changes(k, make)   -- a spec's own changes: off, n, sw (each by the list's own item), and add (your own items' ids, in order)
   local c = saved().c
   if make then
     c[k] = type(c[k]) == "table" and c[k] or {}
-    for _, f in ipairs({ "off", "n", "sw" }) do c[k][f] = c[k][f] or {} end
+    for _, f in ipairs({ "off", "n", "sw", "add" }) do c[k][f] = c[k][f] or {} end
   end
   return c[k] or NONE
 end
 local function tidy(k)   -- a spec put back as it was keeps nothing
   local c = saved().c
   local x = c[k]
-  if x and not next(x.off or NONE) and not next(x.n or NONE) and not next(x.sw or NONE) then c[k] = nil end
+  if x and not next(x.off or NONE) and not next(x.n or NONE) and not next(x.sw or NONE) and not next(x.add or NONE) then c[k] = nil end
 end
 local function who() return (MarginBags and MarginBags.who and MarginBags.who()) or "?" end
 local function myClass() return UnitClass and select(2, UnitClass("player")) or nil end   -- "PRIEST"
@@ -86,33 +87,46 @@ local function noPrice(id, it)
   end
   return "none anywhere"
 end
--- How many of one the night takes, as the site counts it (raidLines in app.js): your own count, else a fixed count
+-- An item as the raid lists have it; one of your own that no list has gets its name from the price file.
+local function info(id)
+  local r = data()
+  local it = r and r.items[id]
+  if it then return it end
+  local n, q = IT.name(id)
+  return { n, q or 1, "", 0, "own", 0 }
+end
+local function unitPrice(id)
+  if data().items[id] then return price(id) end
+  return MarginAuction and MarginAuction.normal and MarginAuction.normal(id, house()) or nil
+end
+local function whyNoPrice(id, it) return it[5] == "own" and "no price" or noPrice(id, it) end
+HR.key, HR.changes, HR.tidy, HR.info, HR.unit, HR.whyNoPrice, HR.data, HR.saved = key, changes, tidy, info, unitPrice, whyNoPrice, data, saved
+-- How many of one the night takes, as the site counts it (raidLines in app.js): a fixed count
 -- scaled to the raid's length, else the length divided by how long it lasts.
-local function count(it, fixed, weapons, mine)
-  if mine and mine > 0 then return mine end
+local function count(it, fixed, weapons)
   local r = data()
   if fixed > 0 then return math.max(1, math.ceil(fixed * hours() / (r.hours or 4) - 1e-9)) end
   if it[4] > 0 then return math.ceil(hours() * 60 / it[4] - 1e-9) * math.max(weapons, 1) end
   return 1
 end
--- rows: { orig, id, it, n, have, short, unit, on, bound, ranks }, and the totals in copper.
+-- rows: { orig, id, it, n, auto, have, short, unit, on, bound, own, ranks }, and the totals in copper.
 function HR.lines(spec)
   local r = data()
   local out, seen = { total = 0, flasks = 0, left = 0, short = 0, none = 0 }, {}
   if not (r and spec) then return out end
   local c = changes(key(spec))
-  for _, e in ipairs(spec[4]) do
-    local orig = e[1]
+  local function one(orig, fixed, weapons, own)
     local id = c.sw and c.sw[orig] or orig
     if not r.items[id] then id = orig end   -- a rank the newest file no longer has
-    local it = r.items[id]
+    local it = own and info(id) or r.items[id]
     if it and not seen[id] then
       seen[id] = true
-      local x = { orig = orig, id = id, it = it, bound = it[6] == 1, on = not (c.off and c.off[orig]), ranks = {} }
-      x.n = count(it, e[2] or 0, e[3] or 1, c.n and c.n[orig])
+      local x = { orig = orig, id = id, it = it, own = own, bound = it[6] == 1, on = not (c.off and c.off[orig]), ranks = {} }
+      x.auto = count(it, fixed, weapons)
+      x.n = c.n and c.n[orig] or x.auto
       x.have = MarginShop and MarginShop.owned and MarginShop.owned(id) or 0
       x.short = math.max(0, x.n - x.have)
-      x.unit = not x.bound and price(id) or nil
+      x.unit = not x.bound and unitPrice(id) or nil
       x.ranks[1] = orig
       for _, s in ipairs(r.subs and r.subs[orig] or NONE) do if r.items[s] then x.ranks[#x.ranks + 1] = s end end
       out[#out + 1] = x
@@ -126,6 +140,8 @@ function HR.lines(spec)
       end
     end
   end
+  for _, e in ipairs(spec[4]) do one(e[1], e[2] or 0, e[3] or 1) end
+  for _, id in ipairs(c.add or NONE) do one(id, 0, 1, true) end
   return out
 end
 -- What goes on the shopping list for a spec: the full count of everything you're short of (the list takes off what you
@@ -140,20 +156,6 @@ function HR.wants(spec, rows)
 end
 
 -- ---------------------------------------------------------------- the page
-local function small(parent, label, onClick)   -- the - and + beside a number
-  local b = CreateFrame("Button", nil, parent)
-  b:SetSize(20, 20)
-  b.fill = MarginUI.pill(b, false)
-  b.text = text(b, 13, "goldHi", "CENTER")
-  b.text:SetPoint("CENTER", 0, 0)
-  b.text:SetText(label)
-  b:SetScript("OnEnter", function() b.text:SetTextColor(1, 1, 1) end)
-  b:SetScript("OnLeave", function() b.text:SetTextColor(MarginUI.rgb("goldHi")) end)
-  b:SetScript("OnClick", onClick)
-  MarginUI.press(b, b.text)
-  MarginUI.pad(b, 3)
-  return b
-end
 local function sameRow(p, x) return p.open == x.orig end
 
 local function tickBox(b)
@@ -182,25 +184,101 @@ HR.tickBox = tickBox   -- (also on a farm route's page)
 local function set(f, t) MarginUI.setText(f, t) end
 local draw
 
+-- A number being typed: kept with Enter or by going on to anything else, dropped with Esc. Emptied, it's worked out from
+-- the raid's length again. p.editing = { box, k (the spec), orig, was }
+local function finish(p, drop)
+  local e = p.editing
+  if not e then return end
+  p.editing = false
+  if not drop then
+    local v = tonumber(e.box:GetText() or "") or 0
+    if v ~= e.was then
+      changes(e.k, true).n[e.orig] = v > 0 and math.min(999, math.floor(v)) or nil
+      tidy(e.k)
+    end
+  end
+  e.box:ClearFocus()
+end
+HR.finish = finish
 local function toggleRow(p, x)
+  finish(p)
   local k = key(p.spec)
   local c = changes(k, true)
   if x.on then c.off[x.orig] = true else c.off[x.orig] = nil end
   tidy(k)
   HB.refresh()
 end
-local function setCount(p, x, n)
-  local k = key(p.spec)
-  changes(k, true).n[x.orig] = math.max(1, math.min(999, n))
-  HB.refresh()
-end
 local function useRank(p, x, id)
+  finish(p)
   local k = key(p.spec)
-  local c = changes(k, true)
-  c.sw[x.orig] = id ~= x.orig and id or nil
-  c.n[x.orig] = c.n[x.orig]   -- (your own count stays)
+  changes(k, true).sw[x.orig] = id ~= x.orig and id or nil
   tidy(k)
   HB.refresh()
+end
+-- One of your own items: put on a spec's list (or ticked again if it's there), and taken off for good.
+function HR.addItem(spec, id)
+  local k = key(spec)
+  local c = changes(k, true)
+  for _, x in ipairs(HR.lines(spec)) do
+    if x.id == id or x.orig == id then c.off[x.orig] = nil tidy(k) return false end
+  end
+  c.add[#c.add + 1] = id
+  return true
+end
+function HR.dropItem(spec, id)
+  local k = key(spec)
+  local c = changes(k, true)
+  for i = #c.add, 1, -1 do if c.add[i] == id then table.remove(c.add, i) end end
+  c.off[id], c.n[id], c.sw[id] = nil, nil, nil
+  tidy(k)
+end
+-- Reset and a friend's list replace what you had: one step back, until you log out.
+local before
+function HR.remember(k)
+  local function copy(t) if type(t) ~= "table" then return t end local o = {} for a, b in pairs(t) do o[a] = copy(b) end return o end
+  before = { k = k, c = copy(saved().c[k]) }
+end
+function HR.canUndo(k) return before ~= nil and before.k == k end
+function HR.undo()
+  if not before then return end
+  saved().c[before.k] = before.c
+  before = nil
+end
+
+local function opens(x) return #x.ranks > 1 or x.own end   -- has something under it
+local function numberBox(p, b)
+  local e = CreateFrame("EditBox", nil, b)
+  e:SetSize(40, 20)
+  e:SetAutoFocus(false)
+  e:SetFontObject(ChatFontNormal or GameFontHighlight)
+  if MARGIN_TEXT_FONT then e:SetFont(MARGIN_TEXT_FONT, 12, "") end
+  e:SetJustifyH("CENTER")
+  e:SetNumeric(true)
+  e:SetMaxLetters(3)
+  e.edge = e:CreateTexture(nil, "BACKGROUND")
+  e.edge:SetAllPoints()
+  e.hole = e:CreateTexture(nil, "BORDER")
+  e.hole:SetPoint("TOPLEFT", 1, -1)
+  e.hole:SetPoint("BOTTOMRIGHT", -1, 1)
+  local function look(hot) e.edge:SetColorTexture(MarginUI.rgb(hot and "goldHi" or "btnHot", 1)) end
+  MarginUI.onTheme(function() look(false) e.hole:SetColorTexture(MarginUI.rgb("navy", 1)) end)
+  e:SetScript("OnEditFocusGained", function(self)
+    finish(p)
+    if not b.x then return end
+    p.editing = { box = self, k = key(p.spec), orig = b.x.orig, was = b.x.n }
+    look(true)
+    self:HighlightText()
+  end)
+  e:SetScript("OnEditFocusLost", function(self)
+    look(false)
+    self:HighlightText(0, 0)
+    if p.editing and p.editing.box == self then finish(p) HB.refresh() end
+  end)
+  e:SetScript("OnEnterPressed", function() finish(p) HB.refresh() end)
+  e:SetScript("OnEscapePressed", function() finish(p, true) HB.refresh() end)
+  e:SetScript("OnEnter", function() look(true) end)
+  e:SetScript("OnLeave", function(self) look(p.editing and p.editing.box == self) end)
+  return e
 end
 
 local function buildRows(p)
@@ -229,27 +307,31 @@ local function buildRows(p)
     b.name = text(b, 12)
     b.value = text(b, 12, nil, "RIGHT")
     b.value:SetPoint("RIGHT", -9, 0)
-    b.mid = text(b, 12, nil, "RIGHT")
-    b.mid:SetPoint("RIGHT", -118, 0)
+    b.num = numberBox(p, b)
+    b.num:SetPoint("RIGHT", -116, 0)
+    b.mid = text(b, 12, nil, "RIGHT")       -- "4 of", "have 6" before the number; a rank's price
+    b.sep = b:CreateTexture(nil, "ARTWORK") -- "Left out"
+    b.sep:SetHeight(1)
+    b.sep:SetPoint("TOPLEFT", 9, -3)
+    b.sep:SetPoint("TOPRIGHT", -9, -3)
+    MarginUI.onTheme(function() b.sep:SetColorTexture(MarginUI.rgb("btnHot", 0.7)) end)
+    b.head = text(b, 10, "grey")
+    b.head:SetPoint("LEFT", 9, -3)
+    MarginUI.sectionLabel(b.head, 10)
+    b.head:SetText("LEFT OUT")
+    b.more = text(b, 12, "grey")            -- there are ranks under it
     b.use = HB.link(b, "Use this", function() if b.x and b.rank then MarginUI.click() useRank(p, b.x, b.rank) end end)
     b.use:SetPoint("RIGHT", -9, 0)
-    -- the last line of an open row: leave it out, and how many
-    b.out = HB.link(b, "Leave it out", function() if b.x then MarginUI.click() toggleRow(p, b.x) end end)
+    b.out = HB.link(b, "Remove from this list", function()   -- the last line of an open item of your own
+      if b.x then MarginUI.click() finish(p) p.open = false HR.dropItem(p.spec, b.x.orig) HB.refresh() end
+    end)
     b.out:SetPoint("LEFT", 42, 0)
-    b.many = text(b, 12, "grey")
-    b.many:SetPoint("LEFT", b.out, "RIGHT", 18, 0)
-    b.many:SetText("How many")
-    b.less = small(b, "-", function() if b.x then setCount(p, b.x, b.x.n - 1) end end)
-    b.less:SetPoint("LEFT", b.many, "RIGHT", 10, 0)
-    b.n = text(b, 12, "white", "CENTER")
-    b.n:SetWidth(34)
-    b.n:SetPoint("LEFT", b.less, "RIGHT", 2, 0)
-    b.plus = small(b, "+", function() if b.x then setCount(p, b.x, b.x.n + 1) end end)
-    b.plus:SetPoint("LEFT", b.n, "RIGHT", 2, 0)
-    b:SetScript("OnEnter", function(self) if self.kind == "item" then self.back:Show() end end)
+    b:SetScript("OnEnter", function(self) if self.kind == "item" and opens(self.x) then self.back:Show() end end)
     b:SetScript("OnLeave", function(self) if not (self.x and sameRow(p, self.x)) then self.back:Hide() end end)
     b:SetScript("OnClick", function(self)
       if self.kind ~= "item" or not self.x then return end
+      finish(p)
+      if not opens(self.x) then HB.refresh() return end
       MarginUI.click()
       p.open = not sameRow(p, self.x) and self.x.orig or false
       p.follow = p.open
@@ -262,6 +344,7 @@ local function buildRows(p)
   p.box:EnableMouseWheel(true)
   p.box:SetScript("OnMouseWheel", function(_, d)
     if #p.list <= ROWS then return end
+    finish(p)
     p.first = p.first - d * 3
     draw(p)
   end)
@@ -272,54 +355,62 @@ local function paintRow(p, b, e)
   local x = e.x
   b.kind, b.x, b.rank = e.kind, x, e.rank or false
   local item, rank, more = e.kind == "item", e.kind == "rank", e.kind == "more"
+  b.sep:SetShown(e.kind == "head")
+  b.head:SetShown(e.kind == "head")
+  b.num:SetShown(item)
+  b.more:SetShown(item and opens(x))
   b.tick:SetShown(item)
   b.icon:SetShown(item or rank)
   b.name:SetShown(item or rank)
   b.value:SetShown(item or rank)
   b.mid:SetShown(item or rank)
   b.out:SetShown(more)
-  b.many:SetShown(more)
-  b.less:SetShown(more)
-  b.n:SetShown(more)
-  b.plus:SetShown(more)
   b.use:SetShown(rank and e.rank ~= x.id)
-  b.inner:SetShown(not item)
-  b.back:SetShown(item and (sameRow(p, x) or (b.IsMouseOver and b:IsMouseOver() == true)))
-  if more then
-    set(b.out.text, x.on and "Leave it out" or "Put it back")
-    MarginUI.refit(b.out)
-    set(b.n, tostring(x.n))
-    return
-  end
+  b.inner:SetShown(rank or more)
+  b.back:SetShown(item and opens(x) and (sameRow(p, x) or (b.IsMouseOver and b:IsMouseOver() == true)))
+  if not (item or rank) then return end
   local id = item and x.id or e.rank
-  local it = data().items[id]
+  local it = info(id)
   b.icon:ClearAllPoints()
   b.icon:SetPoint("LEFT", item and 34 or 42, 0)
   b.icon:SetTexture(IT.iconFor(id, it[1]))
   b.icon:SetAlpha(item and not x.on and 0.4 or 1)
   b.name:ClearAllPoints()
   b.name:SetPoint("LEFT", item and 60 or 68, 0)
-  b.name:SetPoint("RIGHT", -206, 0)
+  b.name:SetPoint("RIGHT", rank and -206 or -240, 0)
+  b.mid:ClearAllPoints()
+  if rank then b.mid:SetPoint("RIGHT", -118, 0) else b.mid:SetPoint("RIGHT", b.num, "LEFT", -7, 0) end
   local effect = it[3] ~= "" and (S("grey") .. "  " .. it[3] .. "|r") or ""
   if rank then
     set(b.name, it[1] .. effect)
     local c = price(id)
-    set(b.mid, c and (coins(c) .. grey(" each")) or grey(noPrice(id, it)))
+    set(b.mid, c and (coins(c) .. grey(" each")) or grey(whyNoPrice(id, it)))
     set(b.value, id == x.id and grey("in use") or "")
     return
   end
   b.tick.mark:SetShown(x.on)
   local quiet = not x.on or x.short == 0
-  set(b.name, (quiet and grey(it[1]) or it[1]) .. effect)
+  local full = (quiet and grey(it[1]) or it[1]) .. (x.own and effect .. S("goldHi") .. "  yours|r" or effect)
+  set(b.name, full)
+  b.name:SetAlpha(x.on and 1 or 0.6)
+  if opens(x) then   -- right behind the words (they're cut before the number)
+    b.more:ClearAllPoints()
+    b.more:SetPoint("LEFT", 60 + math.min(HB.wide(full), PW - 8 - 60 - 240) + 7, 0)
+    set(b.more, (sameRow(p, x) and S("goldHi") or S("grey")) .. ">|r")
+  end
+  if not (p.editing and p.editing.box == b.num) then
+    if b.num:GetText() ~= tostring(x.n) then b.num:SetText(tostring(x.n)) b.num:SetCursorPosition(0) end
+  end
+  b.num:SetAlpha(x.on and 1 or 0.45)
   if not x.on then
-    set(b.mid, grey(tostring(x.n)))
-    set(b.value, grey("left out"))
+    set(b.mid, "")
+    set(b.value, "")
   elseif x.short == 0 then
-    set(b.mid, GREEN .. "have " .. x.n .. "|r")
+    set(b.mid, GREEN .. "have " .. x.have .. "|r")
     set(b.value, grey("-"))
   else
-    set(b.mid, (x.have > 0 and grey(x.have .. " of ") or "") .. x.n)
-    set(b.value, x.unit and coins(x.unit * x.short) or grey(noPrice(id, it)))
+    set(b.mid, (x.have > 0 and grey(x.have .. " of") or ""))
+    set(b.value, x.unit and coins(x.unit * x.short) or grey(whyNoPrice(id, it)))
   end
 end
 function draw(p)
@@ -379,17 +470,20 @@ local function slider(parent)
   return s
 end
 local function pickSpec(p, s)
+  finish(p)
+  if HR.hideWindows then HR.hideWindows() end
   saved().who[who()] = key(s)
   p.open, p.first, p.choosing = false, 1, false
   HB.refresh()
 end
 
 HB.add("raid", { key = "raid", label = "Raid", feature = "raid", build = function(p)
-  p.first, p.list, p.choosing, p.open, p.follow, p.added, p.spec = 1, {}, false, false, false, false, false
+  p.first, p.list, p.choosing, p.open, p.follow, p.added, p.spec, p.editing = 1, {}, false, false, false, false, false, false
   p.chips = {}
-  p.another = HB.link(p, "Another class", function() p.choosing = not p.choosing HB.refresh() end)
+  p.another = HB.link(p, "Another class", function() finish(p) p.choosing = not p.choosing HB.refresh() end)
   p.another:SetPoint("TOPRIGHT", -3, -4)
   p.h = HB.head(p, 40)
+  p.hint = text(p, 12, "grey")   -- beside the spec's name, on its line (Zach, 12/22/2026)
   p.box = HB.panel(p, 0, 94, PW, PH - 94 - 36, "What to bring")
   p.scroll = text(p.box, 11, "grey")
   p.scroll:SetPoint("LEFT", p.box.label, "RIGHT", 12, 0)
@@ -403,6 +497,8 @@ HB.add("raid", { key = "raid", label = "Raid", feature = "raid", build = functio
   p.lenLabel:SetPoint("RIGHT", p.slide, "LEFT", -11, 0)
   p.lenLabel:SetText("Raid length")
   buildRows(p)
+  p.new = HB.link(p.box, "+ Add an item", function() finish(p) if p.spec then HR.openAdd(p.spec) end end)
+  p.new:SetPoint("BOTTOMLEFT", 13, 5)
   -- another class: every class and its specs, in the same panel's place
   p.pick = HB.panel(p, 0, 94, PW, PH - 94 - 36, "Pick a class")
   p.K = HB.rows(p.pick, { valueW = 10, midW = 10 })
@@ -414,15 +510,22 @@ HB.add("raid", { key = "raid", label = "Raid", feature = "raid", build = functio
   -- the bottom: one gold button, and putting a changed list back
   p.add = HB.button(p, "Add what's missing to shopping list", function()
     if not p.spec then return end
+    finish(p)
     if p.added then HB.go("list") return end
     MarginShop.setPart("raid:" .. key(p.spec), HR.wants(p.spec, HR.lines(p.spec)))
     HB.refresh()
   end, true)
-  p.add:SetPoint("BOTTOMLEFT", 0, 0)
+  p.copy = HB.button(p, "Copy list", function() finish(p) HB.refresh() if p.spec then HR.openCopy(p.spec) end end)
   p.reset = HB.button(p, "Reset", function()
-    if p.spec then saved().c[key(p.spec)] = nil p.open = false HB.refresh() end
+    if not p.spec then return end
+    finish(p, true)
+    HR.remember(key(p.spec))
+    saved().c[key(p.spec)] = nil
+    p.open = false
+    HB.refresh()
   end)
-  MarginUI.after(p.reset, p.add)
+  p.undo = HB.button(p, "Undo", function() finish(p, true) HR.undo() p.open = false HB.refresh() end)
+  p:HookScript("OnHide", function() finish(p) if HR.hideWindows then HR.hideWindows() end end)   -- another page: its small windows go too
   p.foot = text(p, 12, "grey", "RIGHT")
   p.foot:SetPoint("BOTTOMRIGHT", -3, 6)
 end, refresh = function(p, _, fresh)
@@ -437,7 +540,7 @@ end, refresh = function(p, _, fresh)
   p.none:SetText(ok and "" or "The raid lists come with the next price update.")
   if not ok then
     for _, b in ipairs(p.chips) do b:Hide() end
-    p.add:Hide() p.reset:Hide() p.foot:SetText("")
+    p.add:Hide() p.copy:Hide() p.reset:Hide() p.undo:Hide() p.hint:SetText("") p.foot:SetText("")
     p.h.set("Raid", "What a raid night takes, by class and spec", "", "")
     return
   end
@@ -479,6 +582,15 @@ end, refresh = function(p, _, fresh)
     not ah and "Pick your auction house at the top for prices."
       or "A full night: about " .. coins(rows.total) .. (rows.flasks > 0 and (" \194\183 " .. coins(rows.total - rows.flasks) .. " without the flasks") or ""),
     ah and (rows.short > 0 and coins(rows.left) or GREEN .. "Ready|r") or "", ah and (rows.short > 0 and "left to buy" or "you have everything") or "")
+  -- how it works, in what's left between the name and the number
+  local ranks, room = false, HB.wide(ah and (rows.short > 0 and coins(rows.left) or "Ready") or "", 26)
+  for _, e in ipairs(rows) do ranks = ranks or #e.ranks > 1 end
+  local wide = HB.wide(spec[2] .. " " .. spec[1], 20)
+  p.hint:ClearAllPoints()
+  p.hint:SetPoint("BOTTOMLEFT", p.h.name, "BOTTOMLEFT", wide + 12, 2)
+  set(p.hint, p.choosing and "" or HB.firstFit(PW - 6 - wide - 12 - room - 16,
+    ranks and "Click an item for lower ranks, or a number to change it." or "Click a number to change it.",
+    ranks and "Click an item for ranks, a number to change it." or "", "Click a number to change it.", ""))
   local changed = saved().c[key(spec)] ~= nil
   local wants = HR.wants(spec, rows)
   local list = MarginUI.on("ah")
@@ -488,12 +600,22 @@ end, refresh = function(p, _, fresh)
     set(p.add.text, p.added and "Open your shopping list" or "Add what's missing to shopping list")
     MarginUI.refit(p.add)
   end
+  local any = false
+  for _, e in ipairs(rows) do any = any or e.on end
+  p.copy:SetShown(any and not p.choosing)
   p.reset:SetShown(changed and not p.choosing)
-  p.reset:ClearAllPoints()
-  MarginUI.after(p.reset, p.add)   -- (its notch goes when that one is hidden)
-  if not p.add:IsShown() then p.reset:ClearAllPoints() p.reset:SetPoint("BOTTOMLEFT", 0, 0) end
-  set(p.foot, p.choosing and "" or p.added and "On your shopping list"
-    or ah and rows.none > 0 and (rows.none .. (rows.none == 1 and " item isn't" or " items aren't") .. " listed now, so not in the price") or "")
+  p.undo:SetShown(HR.canUndo(key(spec)) and not p.choosing)
+  local last, used = nil, 0
+  for _, b in ipairs({ p.add, p.copy, p.reset, p.undo }) do
+    b:ClearAllPoints()
+    if b:IsShown() then
+      if last then MarginUI.after(b, last) else MarginUI.alone(b) b:SetPoint("BOTTOMLEFT", 0, 0) end
+      last, used = b, used + b:GetWidth()
+    end
+  end
+  local none = rows.none .. (rows.none == 1 and " item isn't" or " items aren't") .. " listed now"
+  set(p.foot, p.choosing and "" or p.added and HB.firstFit(PW - used - 16, "On your shopping list", "")
+    or ah and rows.none > 0 and HB.firstFit(PW - used - 16, none .. ", so not in the price", none, "") or "")
 
   if p.choosing then
     local classes, by = {}, {}
@@ -515,13 +637,21 @@ end, refresh = function(p, _, fresh)
   set(p.len, (h == math.floor(h) and string.format("%d", h) or string.format("%.1f", h)) .. (h == 1 and " hour" or " hours"))
   p.list = {}
   local from, to
-  for _, e in ipairs(rows) do
+  local function put(e)
     p.list[#p.list + 1] = { kind = "item", x = e }
-    if sameRow(p, e) then
+    if sameRow(p, e) and opens(e) then
       from = #p.list
       if #e.ranks > 1 then for _, id in ipairs(e.ranks) do p.list[#p.list + 1] = { kind = "rank", x = e, rank = id } end end
-      p.list[#p.list + 1] = { kind = "more", x = e }
+      if e.own then p.list[#p.list + 1] = { kind = "more", x = e } end
       to = #p.list
+    end
+  end
+  for _, e in ipairs(rows) do if e.on then put(e) end end
+  local off = false
+  for _, e in ipairs(rows) do
+    if not e.on then
+      if not off then off = true p.list[#p.list + 1] = { kind = "head", x = false } end
+      put(e)
     end
   end
   if p.follow and from then   -- just opened: all of it on screen

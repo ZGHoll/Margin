@@ -14,7 +14,7 @@ for g in ("plan", "crafting", "gathering", "prices", "dungeons", "raid"):
     icons[g.capitalize()] = re.search(r'data-group="%s"[^>]*>(<svg.*?</svg>)' % g, site, re.S).group(1)
 wrap = '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">%s</svg>'
 icons["List"] = wrap % '<path d="M12 8h15M12 16h15M12 24h15"/><path d="M4 8l1.6 1.6L8.500 6.500M4 16l1.6 1.6 2.900-3.100M4 24l1.6 1.6 2.900-3.100"/>'
-icons["Auctions"] = wrap % '<path d="M17 5l8 8M13 9l8 8M19 7l-4 4M23 11l-4 4"/><path d="M16 13L5 24l3 3 11-11"/><path d="M18 28h10"/>'
+icons["Auctions"] = wrap % '<g transform="rotate(-40 13 12)"><rect x="8" y="7" width="11" height="9"/><path d="M6 5.5v12M21 5.500v12"/><path d="M13.500 16v13.500" stroke-width="2.800"/></g><path d="M4 28.500h11"/>'   # a gavel (Zach picked the outline, 12/22/2026)
 icons["Gold"] = wrap % '<ellipse cx="16" cy="9" rx="10" ry="4"/><path d="M6 9v7c0 2.200 4.500 4 10 4s10-1.800 10-4V9"/><path d="M6 16v7c0 2.200 4.500 4 10 4s10-1.800 10-4v-7"/>'
 icons["Check"] = '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17l7 7L26 8"/></svg>'   # the Raid page's ticks
 icons["Settings"] = wrap % '<path d="M4 9h13M25 9h3M4 23h3M15 23h13"/><circle cx="21" cy="9" r="3.600"/><circle cx="11" cy="23" r="3.600"/>'

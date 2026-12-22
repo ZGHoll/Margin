@@ -713,7 +713,7 @@ local function build()
     local t = self:GetText() or ""
     local grew = #t - (MS.pasteLen or 0)
     MS.pasteLen = #t
-    if user and grew >= 8 and not MS.askingAgain and MS.parse(t) then MS.addFromBox() end
+    if user and grew >= 8 and not MS.askingAgain and (MS.parse(t) or MarginHubRaid and MarginHubRaid.isCode and MarginHubRaid.isCode(t)) then MS.addFromBox() end
   end)
   f.add = MA and MA.goldButton and MA.goldButton(f, "Add", function() MS.addFromBox() end) or CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
   if not (MA and MA.goldButton) then f.add:SetSize(70, 22) f.add:SetText("Add") f.add:SetScript("OnClick", function() MS.addFromBox() end) end
@@ -761,6 +761,11 @@ local lastAdded, lastAddedAt = nil, 0
 function MS.addFromBox()
   if not box then return end
   local text = tostring(box.edit:GetText() or "")
+  if MarginHubRaid and MarginHubRaid.paste then   -- a friend's raid list: shown before anything is added
+    local ok, why = MarginHubRaid.paste(text)
+    if ok then box.edit:SetText("") box:Hide() return end
+    if why then box.err:SetText(why) return end
+  end
   local t = time and time() or 0
   if MS.parse(text) and text == lastAdded and t - lastAddedAt < 300 and not MS.askingAgain then
     MS.askingAgain = true
