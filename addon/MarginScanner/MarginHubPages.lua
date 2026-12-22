@@ -1328,6 +1328,18 @@ HB.add("list", { key = "list", label = "Shopping list", feature = "ah", build = 
   local y = p.top + 56
   p.buy = HB.panel(p, 0, y, PW, 32 + 6 * HB.ROW + 8, "To buy")
   p.B = HB.rows(p.buy, { n = 6, valueW = 100, midW = 50, empty = "" })
+  -- the same choice as Settings > Auction house > Count your bank and alts (12/22, Zach)
+  p.bags = tickLine(p.buy, 0, 128)
+  p.bags:ClearAllPoints()
+  p.bags:SetPoint("TOPRIGHT", -13, -6)
+  p.bags:SetScript("OnClick", function()
+    local d = gdb()
+    if not d then return end
+    MarginUI.click()
+    if d.shopAlts == false then d.shopAlts = nil else d.shopAlts = false end
+    if MarginAuction and MarginAuction.redrawSoon then MarginAuction.redrawSoon() end
+    HB.refresh()
+  end)
   y = y + 202 + GAP
   p.have = HB.panel(p, 0, y, HALF, PH - y - 26, "You have")
   p.H = HB.rows(p.have, { valueW = 80, empty = "Nothing yet." })
@@ -1359,6 +1371,8 @@ end, refresh = function(p, _, fresh)
     or (#buy .. " of " .. plural(#l.buy, "material", "materials") .. " still to buy" .. (cost > 0 and (", about " .. coins(cost)) or ""))
   p.h.set("Shopping list", line, "", "")
   p.B.emptyText = l and "Nothing left to buy." or "Your list is empty."
+  p.bags.set((gdb() or {}).shopAlts == false, "Ignore alts/bank", "")
+  p.bags:SetShown(l ~= nil and MarginBags ~= nil and MarginBags.on ~= nil and MarginBags.on() and true or false)   -- (nothing counted: nothing to ignore)
   p.clear:SetLabel(MS.canUndo() and "Undo" or "Clear")
   p.clear:SetShown(l ~= nil or undo ~= nil)
   p.paste:ClearAllPoints()   -- (no Clear: Paste a list takes its place)

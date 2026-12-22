@@ -523,4 +523,26 @@ do
   L.set({ { name = "Plain", sub = "skill 5+" } })
   check("a row used again without a picture hides it", not a.mark.shown and not a.tag.shown)
 end
+-- 12/22: Ignore alts/bank on the Shopping list page
+do
+  local d = MarginGold.db()
+  local me = (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "")
+  local inv, list, alts = d.inv, d.shop, d.shopAlts
+  local had = MarginShop.list()
+  if had then MarginShop.clear() end
+  d.shopAlts, d.altCounts = nil, nil
+  d.inv = { [me] = { bags = {}, bank = { [2589] = 5 } } }
+  MarginShop.addTable({ make = {}, buy = { { 2589, 6 } } })
+  HB.open("list")
+  local p = HB.pages.list.frame
+  local before = MarginShop.missing(2589)
+  check("shopping list: the tick box shows, unticked", p.bags.shown and p.bags.on == false)
+  p.bags.scripts.OnClick(p.bags)
+  check("ticked: what's in the bank no longer counts", d.shopAlts == false and MarginShop.missing(2589) == before + 5 and p.bags.on == true, MarginShop.missing(2589))
+  p.bags.scripts.OnClick(p.bags)
+  check("unticked: it counts again, same as the setting", d.shopAlts == nil and MarginShop.missing(2589) == before)
+  d.altCounts = false HB.refresh()
+  check("counts off in Settings: no tick box", not p.bags.shown)
+  d.altCounts, d.inv, d.shopAlts = nil, inv, alts
+end
 done()
