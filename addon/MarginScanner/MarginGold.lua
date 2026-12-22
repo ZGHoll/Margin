@@ -121,7 +121,16 @@ end
 
 local ACTIVITY = { busy = true, medium = true, quiet = true }
 
--- "Horde · Gold Market" (price files from 4 Dec 2026), "Horde · House 113" (older ones), or for the oldest files,
+-- Price files from before 12/21/2026 call the markets Gold, Silver, Copper and Iron; they're one per ruleset.
+local MARKETS_WERE = { Gold = "PvP", Silver = "Normal", Copper = "RP", Iron = "RP PvP" }
+function MT.renameMarkets()
+  for _, h in ipairs((MarginPrices and MarginPrices.houses) or {}) do
+    h.name = tostring(h.name or ""):gsub("(%a+) Market$", function(w) return MARKETS_WERE[w] and (MARKETS_WERE[w] .. " Market") or nil end)
+  end
+end
+MT.renameMarkets()
+
+-- "Horde · PvP Market" (price files from 4 Dec 2026), "Horde · House 113" (older ones), or for the oldest files,
 -- which named every house "Horde Auction House", the faction and the house number.
 local function houseName(h)
   local id = tostring(h.key):match(":(%d+)$") or "?"

@@ -65,7 +65,7 @@ out = os.path.join(site, "out")
 rep, png = mr.build(site, out)
 check(not rep["quiet"] and png and os.path.exists(png), "the board is drawn (icons can't load: drawn without them)")
 check(rep["caption"].endswith("#wowforever #worldofwarcraft #wowgold #goldmaking") and "fell from about" in rep["caption"], "caption wording")
-check("Gold Market" not in rep["caption"] and "busiest auction house" in rep["caption"], "says busiest auction house")
+check("PvP Market" not in rep["caption"] and "busiest auction house" in rep["caption"], "says busiest auction house")
 
 # 12/19: a smaller drop "just got cheaper" (not "sliding"), drawn in gold
 check(mr.headline("herbs", "down", [{"change": -0.2}] * 5) == ("HERBS", "JUST GOT CHEAPER"), "a small drop is 'just got cheaper'")

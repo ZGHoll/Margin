@@ -879,8 +879,8 @@
     var m = String(h.name || "").match(/^(Alliance|Horde|Blackwater)\b/i);
     return m ? m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase() : "";
   }
-  // Houses are named by market (config.json house_labels: Gold, Silver, Copper and Iron Market), with the faction:
-  // "Horde · Gold Market". The house ID only shows for a house without a market name.
+  // Houses are named by market (config.json house_labels: PvP, Normal, RP and RP PvP Market), with the faction:
+  // "Horde · PvP Market". The house ID only shows for a house without a market name.
   function houseLabel(h) {
     var f = houseFaction(h);
     var base = h.label || ("House " + h.id);
@@ -915,7 +915,7 @@
       .then(function (rd) { rd.ruleset = id; rulesetData[id] = rd; return rd; });
   }
   // Servers Margin has matched to their houses (data.realms, learned from players' uploads): house id -> names.
-  // Forever players pick a ruleset, not a server, so houses go by market name (Gold, Silver, Copper, Iron). The
+  // Forever players pick a ruleset, not a server, so houses go by its name (PvP, Normal, RP, RP PvP). The
   // "pick your server" list was removed on 5 Dec 2026; the addon still learns servers from uploads.
   function fillHouses(preferred) {
     var sel = $("house");
@@ -925,15 +925,15 @@
     groups.forEach(function (g) {
       var list = data.houses.filter(function (h) { return houseFaction(h) === g[0]; });
       if (!list.length) return;
-      // Markets in their fixed order (Gold, Silver, Copper, Iron), so every faction's list reads the same.
-      var order = ["Gold", "Silver", "Copper", "Iron"];
-      var rank = function (h) { var i = order.indexOf(String(h.label || "").split(" ")[0]); return i === -1 ? 9 : i; };
+      // Markets in their fixed order (PvP, Normal, RP, RP PvP), so every faction's list reads the same.
+      var order = ["PvP", "Normal", "RP", "RP PvP"];
+      var rank = function (h) { var i = order.indexOf(String(h.label || "").replace(/ Market$/, "")); return i === -1 ? 9 : i; };
       list.sort(function (a, b) { return rank(a) - rank(b) || (b.listings || 0) - (a.listings || 0) || a.id - b.id; });
       var box = document.createElement("optgroup");
       box.label = g[1];
       list.forEach(function (h) {
         var busy = houseBusy(h);
-        var short = (g[0] ? (h.label || "House " + h.id) : houseLabel(h)) + (busy ? " \u00b7 " + busy : "");
+        var short = (g[0] ? String(h.label || "House " + h.id).replace(/ Market$/, "") : houseLabel(h)) + (busy ? " \u00b7 " + busy : "");
         var option = el("option", short);
         option.value = String(h.id);
         option.setAttribute("data-short", short);
@@ -945,7 +945,7 @@
     sel.value = preferred && data.prices[String(preferred)] ? String(preferred) : String(data.default_house);
     markChosenHouse();
   }
-  // The closed box shows only the chosen option, so that one also names its faction ("Horde · Gold Market · busy").
+  // The closed box shows only the chosen option, so that one also names its faction ("Horde · PvP · busy").
   // The auction cut in Crafting's and Gathering's settings follows the market (15% at Blackwater, 5% at a faction
   // house), unless you typed a cut of your own (anything but 5 or 15). They read 5% at Blackwater before (12/20/2026).
   function followCut() {
@@ -4467,7 +4467,7 @@
         var started = new Date(idx.started * 1000);
         body.appendChild(note("Margin has price history for " + Object.keys(histNames).length.toLocaleString() +
           " items at every auction house, recorded every hour since " + mdy(started) +
-          " (Gold Market has older history too). Each item keeps 30 days."));
+          " (the Horde PvP Market has older history too). Each item keeps 30 days."));
         return;
       }
       var id = String(pricesItem);

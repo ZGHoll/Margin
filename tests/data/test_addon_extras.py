@@ -126,6 +126,12 @@ try:
 except FileNotFoundError:
     pass
 
+# ---- 2.0's lists: the best crafts with their materials, and the best flips
+two = prices_lua.to_lua({"prices": {"1:1": {}}, "best": {"1:1": {"craft": ["Bag", 5, "Tailoring", 260, 1, 9],
+    "crafts": [["Say \"Hi\" Bag", 5, "Tailoring", 260, 1, 9, 10, 15, [[2, "Cloth", 3, 10]]]], "flips": [["Odd Potion", 7, 40, 1, 50, 100, 200, 9]]}}})
+check("crafts in Lua, materials and quotes", 'crafts = {{"Say \\"Hi\\" Bag",5,"Tailoring",260,1,9,10,15,{{2,"Cloth",3,10}}}}' in two, two)
+check("flips in Lua", 'flips = {{"Odd Potion",7,40,1,50,100,200,9}}' in two, two)
+
 # ---- today's best keeps its dungeon list out of "best" but the file carries it
 print("addon extras: " + ("all passed" if not fails else f"{fails} failed"))
 sys.exit(1 if fails else 0)

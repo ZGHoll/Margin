@@ -387,7 +387,7 @@
   :root[data-theme="light"] .sec.on { background: var(--gold); }
   .section[hidden] { display: none; }
   .housebar[hidden], .picker-row[hidden], .picker[hidden], .divider[hidden] { display: none; }
-  /* Once a house is confirmed: one thin line under the section tabs ("Prices for Horde · Gold Market  Change"). */
+  /* Once a house is confirmed: one thin line under the section tabs ("Prices for Horde · PvP Market  Change"). */
   .housebar { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; padding: 7px 12px; font-size: 0.86rem; color: var(--muted);
     border-top: 1px solid var(--line2); border-bottom: 1px solid var(--line2); }
   .housebar b { color: var(--gold-hi); font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

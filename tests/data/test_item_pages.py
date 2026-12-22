@@ -37,7 +37,7 @@ def run(listed):
     for n in range(u.PRICE_HISTORY_SHARDS):
         u.save_json(u.PRICE_HISTORY_DIR / f"{n}.json", {"items": order if n == 0 else {}})
     data = {"ruleset": 1, "default_house": 110, "prices": {}, "names": {}}
-    u.build_item_pages(data, {1: [{"id": 110, "name": "Gold Market"}]}, [], {}, {"site_url": "https://m.test"}, now=now)
+    u.build_item_pages(data, {1: [{"id": 110, "name": "PvP Market"}]}, [], {}, {"site_url": "https://m.test"}, now=now)
     return sorted(p.name for p in (u.SITE_DIR / "item").glob("*.html")), (u.SITE_DIR / "sitemap.xml").read_text()
 
 files, sm = run({"101", "202", "303", "404"})
@@ -62,7 +62,7 @@ def run_without_303():
     items = {k: {"1:110": [today, [600], [3]]} for k in names}
     for n in range(u.PRICE_HISTORY_SHARDS):
         u.save_json(u.PRICE_HISTORY_DIR / f"{n}.json", {"items": items if n == 0 else {}})
-    u.build_item_pages({"ruleset": 1, "default_house": 110, "prices": {}, "names": {}}, {1: [{"id": 110, "name": "Gold Market"}]}, [], {}, {"site_url": "https://m.test"}, now=now)
+    u.build_item_pages({"ruleset": 1, "default_house": 110, "prices": {}, "names": {}}, {1: [{"id": 110, "name": "PvP Market"}]}, [], {}, {"site_url": "https://m.test"}, now=now)
 run_without_303()
 old = (u.SITE_DIR / "item" / "arena-bands.html")
 check("history gone: the page is still there, with its name", old.exists() and "Arena Bands" in old.read_text() and "noindex" in old.read_text())
@@ -99,15 +99,15 @@ def run_top(now_price, normal_price, sold_per_day=None, icons=True, second_marke
     elif (u.SITE_DIR / "sales.json").exists():
         (u.SITE_DIR / "sales.json").unlink()
     u.build_item_pages({"ruleset": 1, "default_house": 110, "prices": {}, "names": {}},
-                       {1: [{"id": 110, "name": "Horde Auction House", "label": "Gold Market"}, {"id": 111, "name": "Alliance Auction House", "label": "Iron Market"}]},
+                       {1: [{"id": 110, "name": "Horde Auction House", "label": "PvP Market"}, {"id": 111, "name": "Alliance Auction House", "label": "RP PvP Market"}]},
                        [], {}, {"site_url": "https://m.test"}, now=now)
     return (u.SITE_DIR / "item" / "runecloth.html").read_text()
 
 pg = run_top(516, 502, sold_per_day=62506)
 check("top: the price big, with coins", '<div class="ibig">5<i class="cn s">s</i> 16<i class="cn c">c</i></div>' in pg, pg[pg.find('class="inow"'):][:300])
 check("top: 3% above its normal price", "<b>3% above</b> its normal price of 5<i" in pg)
-check("top: market price at your market", "Market price at Horde · Gold Market" in pg)
-check("top: cheapest market today", "Cheapest market today</small><b>5<i class=\"cn s\">s</i> 3<i class=\"cn c\">c</i></b><em>Alliance · Iron Market</em>" in pg)
+check("top: market price at your market", "Market price at Horde · PvP Market" in pg)
+check("top: cheapest market today", "Cheapest market today</small><b>5<i class=\"cn s\">s</i> 3<i class=\"cn c\">c</i></b><em>Alliance · RP PvP Market</em>" in pg)
 check("top: listed here, and in all markets with a comma", "<small>Listed here</small><b>286</b><em>across all 2 markets: 2,132</em>" in pg)
 check("top: sold a day with a comma", "about 62,506" in pg, pg[pg.find("Sold a day"):][:120])
 check("top: the item's icon", 'class="ii q1b iicon"><img src="https://render.worldofwarcraft.com/forever-us/icons/56/1.jpg"' in pg)

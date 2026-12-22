@@ -53,7 +53,7 @@ scans = [
     {"key": "scan:6", "who": "f", "board": "Quick", "runs": [run(t - 100, 120, 100000)]},               # under 3 minutes
     {"key": "scan:7", "who": "g", "board": "Partial", "runs": [run(t - 100, 1000, 100000, full=False)]},  # not a full clear
 ]
-out = u.build_leaderboards(scans, "x", {"1:113": "Gold Market"}, None, now=t)
+out = u.build_leaderboards(scans, "x", {"1:113": "PvP Market"}, None, now=t)
 sch = out.get("Scholomance") or {}
 fast = sch.get("week", {}).get("fast") or []
 check("fastest this week first", fast and fast[0][0] == "Thornwick" and fast[0][4] == 1500, fast[:2])
@@ -63,7 +63,8 @@ check("last week's run not in this week", all(x[4] != 1200 for x in fast), fast)
 check("last week's run in all-time", any(x[4] == 1200 for x in sch["all"]["fast"]), sch["all"]["fast"])
 check("under 3 minutes left out", all(x[4] != 120 for x in sch["all"]["fast"]))
 check("only full clears", all(x[4] != 1000 for x in sch["all"]["fast"]))
-check("market and class", fast[0][3] == "Gold Market" and fast[0][1] == "ROGUE", fast[0])
+check("a run saved under the old name shows the new one", u.market_now("Horde · Iron Market") == "Horde · RP PvP Market" and u.market_now("PvP Market") == "PvP Market" and u.market_now("") == "")
+check("market and class", fast[0][3] == "PvP Market" and fast[0][1] == "ROGUE", fast[0])
 gold = sch["week"]["gold"]
 check("gold in one run: biggest first (player's best)", gold[0][0] == "Thornwick" and gold[0][4] == 900000, gold[:2])
 gph = sch["week"]["gph"]
@@ -73,7 +74,7 @@ check("gold per hour: the player's best rate", gph[0][4] == max(round(900000 * 3
 # who turns their name off is blank from then on
 later = [{"key": "scan:9", "who": "c", "board": None, "runs": [run(t - 600, 1900, 100000, "WARRIOR")]},
          {"key": "scan:8", "who": "a", "board": None, "runs": []}]
-out_later = u.build_leaderboards(later, "x", {"1:113": "Gold Market"}, None, now=t)
+out_later = u.build_leaderboards(later, "x", {"1:113": "PvP Market"}, None, now=t)
 allf = out_later["Scholomance"]["all"]["fast"]
 check("all-time: last week's record is still there", any(x[4] == 1200 for x in allf), allf)
 check("all-time: a player's earlier best beats their newer, slower run", any(x[4] == 1650 for x in allf) and not any(x[4] == 1900 for x in allf), allf)
@@ -135,7 +136,7 @@ check("only error-shaped text from error reports", [e[3] for e in bad.get("error
 check("Prices.lua strings carry no control characters", prices_lua.lua_string("Dead\rmines\n") == '"Dead mines "', prices_lua.lua_string("Dead\rmines\n"))
 
 # the addon's copy: this week's boards, into Prices.lua
-u.build_leaderboards(scans, "x", {"1:113": "Gold Market"}, None, now=t)
+u.build_leaderboards(scans, "x", {"1:113": "PvP Market"}, None, now=t)
 boards = u.addon_boards()
 check("addon boards: this week, name and value", boards.get("Scholomance", {}).get("fast", [[None]])[0] == ["Thornwick", 1500], boards)
 lua = prices_lua.to_lua({"prices": {"1:113": {}}, "boards": boards})

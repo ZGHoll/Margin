@@ -3,7 +3,7 @@
 dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
 local IT = MarginItems
 MarginScannerDB.gold.house = "1:113"
-MarginPrices.houses[2] = { key = "1:114", name = "Horde \194\183 Copper Market", ruleset = "busy" }
+MarginPrices.houses[2] = { key = "1:114", name = "Horde \194\183 RP Market", ruleset = "busy" }
 MarginPrices.moves = { ["1:113"] = "13468:189800:101000,2770:20:24" }
 MarginPrices.hist = { ["1:113"] = "13468:40:64:213:2:94000:150000/151000/0/150000/152000/151000/150000/153000/189800/101000;2770::5:9:::20/20" }
 MarginPrices.names = "13468^2^Black Lotus|2770^1^Copper Ore|8846^1^Gromsblood"
@@ -54,7 +54,7 @@ check("card: move and normal", tostring(V.card.vs.text):find("-47% today", 1, tr
 local facts = {}
 for _, r in ipairs(V.card.facts) do facts[#facts + 1] = tostring(r[1].text) .. "=" .. tostring(r[2].text) end
 local ft = table.concat(facts, "; ")
-check("card: cheapest market by name", ft:find("Cheapest market today=Copper Market", 1, true), ft)
+check("card: cheapest market by name", ft:find("Cheapest market today=RP Market", 1, true), ft)
 check("card: listed here / everywhere", ft:find("64 / 213", 1, true), ft)
 check("card: sold a day", ft:find("about 40", 1, true), ft)
 check("card: 10-day line drawn", V.card.chart.shown and V.card.span.text == "Last 10 days", V.card.span.text)
@@ -223,4 +223,8 @@ check("an item has its icon, and its name starts after it", rows[1].icon.shown a
 rows = typed("gold ledger")
 check("no items: no icons, names at the edge", not rows[1].icon.shown and rows[1].name.point[2] == 6, rows[1].name.point[2])
 check("a window has no rarity", colourOf("ledger", "Gold ledger"):find("^Gold ledger") ~= nil, colourOf("ledger", "Gold ledger"))
+-- a price file from before 12/21/2026: its markets get their ruleset names
+MarginPrices.houses = { { key = "1:113", name = "Horde \194\183 Gold Market" }, { key = "1:124", name = "Horde \194\183 Iron Market" }, { key = "1:9", name = "Horde \194\183 House 9" } }
+MarginGold.renameMarkets() MarginGold.renameMarkets()
+check("old market names become rulesets", MarginPrices.houses[1].name == "Horde \194\183 PvP Market" and MarginPrices.houses[2].name == "Horde \194\183 RP PvP Market" and MarginPrices.houses[3].name == "Horde \194\183 House 9", MarginPrices.houses[2].name)
 done()

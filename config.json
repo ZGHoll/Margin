@@ -80,18 +80,18 @@
     "hours_between_posts": 24
   },
   "house_labels": {
-    "110": "Gold Market",
-    "113": "Gold Market",
-    "116": "Gold Market",
-    "111": "Silver Market",
-    "114": "Silver Market",
-    "117": "Silver Market",
-    "119": "Copper Market",
-    "120": "Copper Market",
-    "121": "Copper Market",
-    "123": "Iron Market",
-    "124": "Iron Market",
-    "125": "Iron Market"
+    "110": "PvP Market",
+    "113": "PvP Market",
+    "116": "PvP Market",
+    "111": "Normal Market",
+    "114": "Normal Market",
+    "117": "Normal Market",
+    "119": "RP Market",
+    "120": "RP Market",
+    "121": "RP Market",
+    "123": "RP PvP Market",
+    "124": "RP PvP Market",
+    "125": "RP PvP Market"
   },
   "uploads": {
     "url": "https://margin-upload.margintoolsapp.workers.dev",
@@ -102,5 +102,5 @@
     "block_words": [],
     "hide_names": []
   },
-  "_house_labels_note": "Friendly names for the auction houses (3 Dec 2026): each set of three (Alliance, Horde, Blackwater) is one market, named after a metal. Busiest first: Gold, Silver, Copper, Iron. Shown as 'Horde · Gold Market'; house IDs stay in links and data files only."
+  "_house_labels_note": "The auction houses by ruleset (12/21/2026, checked in game with a Horde character on PvP, Normal and RP; RP PvP is the one left, and the Alliance and Blackwater houses follow Blizzard's numbering). Shown as 'Horde · PvP Market'; house IDs stay in links and data files only."
 }

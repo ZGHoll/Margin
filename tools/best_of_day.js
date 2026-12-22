@@ -4,7 +4,10 @@
 //   {"houses": {"1:113": {"craft": [name, profit copper, profession, skill, item quality, item id],
 //                         "flip": [name, profit copper, % below normal, quality, item id],
 //                         "dungeon": [name, gold per hour per player in copper, players, levels],
-//                         "route": [route id, zone, profession, gold per hour in copper, skill]}}}
+//                         "route": [route id, zone, profession, gold per hour in copper, skill],
+//                         "crafts": the 25 best, each a craft as above + [materials cost, sells for after the cut,
+//                                   [[item id, name, how many, cost], ...]] (all for one craft, in copper),
+//                         "flips": the 25 best, each a flip as above + [price each, normal price each, usually listed]}}}
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -67,16 +70,23 @@ for (const h of data.houses) {
   // Craft: the same pick as the site's "Best right now" (site/app.js bestCraft): named items only, profit times
   // how many sell in a few hours (sales data), or, without enough sales data, only quick sellers.
   let craft = null;
+  const crafts = [];   // 2.0: the addon's Best crafts page
   for (const p of data.professions || []) {
     const rows = m.computeRows(data, Object.assign({}, s, { profession: p.name }));
     for (const r of rows.filter((x) => m.craftBelievable(x) && x.name && !/^Item \d+$/.test(x.name)).slice(0, 40)) {
       const score = craftScore(r, key);
-      if (score !== null && (!craft || score > craft.score)) craft = { prof: p.name, row: r, score: score };
+      if (score === null) continue;
+      crafts.push({ prof: p.name, row: r, score: score });
+      if (!craft || score > craft.score) craft = crafts[crafts.length - 1];
     }
   }
   if (craft) {
-    best.craft = [craft.row.name, Math.round(craft.row.profit * 10000), craft.prof, craft.row.skill || 0,   // profit: the site works in gold
-                  craft.row.itemId ? qualityOf(craft.row.itemId) : 1, Number(craft.row.itemId) || 0];   // the id: its icon (1.9.8)
+    const cells = (c) => [c.row.name, Math.round(c.row.profit * 10000), c.prof, c.row.skill || 0,   // profit: the site works in gold
+                          c.row.itemId ? qualityOf(c.row.itemId) : 1, Number(c.row.itemId) || 0];   // the id: its icon (1.9.8)
+    best.craft = cells(craft);
+    best.crafts = crafts.sort((a, b) => b.score - a.score).slice(0, 25).map((c) => cells(c).concat([
+      Math.round(c.row.cost * 10000), Math.round((c.row.profit + c.row.cost) * 10000),
+      c.row.reagents.map((g) => [Number(g.id) || 0, g.name, g.qty, Math.round((g.price || 0) * g.qty * 10000)])]));
   }
   // Flip: the best market flip right now.
   if (flips) {
@@ -85,7 +95,11 @@ for (const h of data.houses) {
     const f = m.flipRows(flips, key, 5000, "", cut, data.names).market
       .filter((r) => (r.listings || 0) >= 5 && r.below <= 0.75 && !/^Waylaid Crate/i.test(r.name));
     f.sort((a, b) => b.profit - a.profit);
-    if (f[0]) best.flip = [f[0].name, Math.round(f[0].profit * 10000), Math.round(f[0].below * 100), f[0].quality || 1, parseInt(f[0].id, 10) || 0];
+    const cells = (r) => [r.name, Math.round(r.profit * 10000), Math.round(r.below * 100), r.quality || 1, parseInt(r.id, 10) || 0];
+    if (f[0]) {
+      best.flip = cells(f[0]);
+      best.flips = f.slice(0, 25).map((r) => cells(r).concat([Math.round(r.minEach * 10000), Math.round(r.normal * 10000), Math.round(r.listings)]));
+    }
   }
   // Dungeon: the best gold per hour per player (usual group).
   if (dungeons) {
