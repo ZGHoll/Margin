@@ -58,8 +58,8 @@ something is done, take it out (git keeps it). The long version, with every fini
 - In his game since 12/21, new Routes.lua too (he OKed copying it, always): waiting on his look at the route page and a real run.
 - Then: a "still gives skill" filter, a goal ("40 Thorium Ore"), picked spots dimmed, herbs and ore in one loop, own finds added where they
   add the least running, the farm HUD (mockup first), share codes.
-- Mocked up, waiting on his pick: the game's own cursor pictures (flower in a hand, pick) for "herbs"/"ore" in the route lists, right after the
-  name or in a column (margin-2.0-route-icons.png). Atlases `crosshair_gatherherbs_128` and `crosshair_mine_128`, in Forever's files.
+- The route lists show the game's own cursor pictures (flower in a hand, pick) and the skill in columns (his "2", 12/21): file ids 7958221 and
+  7958227 in Forever's files. Waiting on his look in game.
 - Auctionator lists can be pasted in 2.0 (paste box, search box, Share): names are looked up in the price file (MarginShop.lua).
 - One-click buy is faster in 2.0 (DECISIONS.md, "Quick clicking on Buy"): waiting on his try at the auction house.
 - Numbers are estimates. Short against Full: herbs +20% nodes an hour, ore +3% (median). Respawn is the guess behind them: 10 minutes
