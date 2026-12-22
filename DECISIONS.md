@@ -107,6 +107,10 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Look
 
+- **Buttons side by side always slot into each other** (12/21/2026, Zach: "Keep the same styling we have on the website where the
+  arrows push into each other for any buttons that are side by side", "The addon AND the videos"): the one behind has a notch
+  the point in front sits in, 3 px apart. Addon (from 2.0): `MarginUI.after` / `MarginUI.before`, never anchored by hand; videos:
+  `bt(..., true)` in feat.py. Windows in videos are navy, the game's own Tailoring window too.
 - **The videos' end card has the arrow buttons too** (12/21/2026, Zach: "match the outro card with the new button style,
   instead of the pills"): flat gold margintools.app, quiet CurseForge, button words in Inter. The arrow still flies in and hits,
   and the buttons slide in from the left with it, no bounce (Zach: "Keep the slide").
