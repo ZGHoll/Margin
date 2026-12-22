@@ -184,6 +184,10 @@ HR.tickBox = tickBox   -- (also on a farm route's page)
 local function set(f, t) MarginUI.setText(f, t) end
 local draw
 
+-- What a list was before Reset or a friend's list replaced it (HR.undo). Any change made after that keeps itself: the
+-- step back is gone, so Undo can never throw newer work away.
+local before
+local function edited(k) if before and before.k == k then before = nil end end
 -- A number being typed: kept with Enter or by going on to anything else, dropped with Esc. Emptied, it's worked out from
 -- the raid's length again. p.editing = { box, k (the spec), orig, was }
 local function finish(p, drop)
@@ -193,6 +197,7 @@ local function finish(p, drop)
   if not drop then
     local v = tonumber(e.box:GetText() or "") or 0
     if v ~= e.was then
+      edited(e.k)
       changes(e.k, true).n[e.orig] = v > 0 and math.min(999, math.floor(v)) or nil
       tidy(e.k)
     end
@@ -204,6 +209,7 @@ local function toggleRow(p, x)
   finish(p)
   local k = key(p.spec)
   local c = changes(k, true)
+  edited(k)
   if x.on then c.off[x.orig] = true else c.off[x.orig] = nil end
   tidy(k)
   HB.refresh()
@@ -211,7 +217,17 @@ end
 local function useRank(p, x, id)
   finish(p)
   local k = key(p.spec)
-  changes(k, true).sw[x.orig] = id ~= x.orig and id or nil
+  edited(k)
+  local c = changes(k, true)
+  for _, o in ipairs(HR.lines(p.spec)) do   -- that rank is also an item of your own: one row, both amounts
+    if o.own and o.id == id and o.orig ~= x.orig then
+      c.n[x.orig] = math.min(999, x.n + (o.on and o.n or 0))
+      HR.dropItem(p.spec, o.orig)
+      c = changes(k, true)
+      break
+    end
+  end
+  c.sw[x.orig] = id ~= x.orig and id or nil
   tidy(k)
   HB.refresh()
 end
@@ -220,20 +236,27 @@ function HR.addItem(spec, id)
   local k = key(spec)
   local c = changes(k, true)
   for _, x in ipairs(HR.lines(spec)) do
-    if x.id == id or x.orig == id then c.off[x.orig] = nil tidy(k) return false end
+    if x.id == id or x.orig == id then   -- (its lower rank was in use: this one again)
+      edited(k)
+      if x.id ~= id then c.sw[x.orig] = nil end
+      c.off[x.orig] = nil
+      tidy(k)
+      return false
+    end
   end
+  edited(k)
   c.add[#c.add + 1] = id
   return true
 end
 function HR.dropItem(spec, id)
   local k = key(spec)
   local c = changes(k, true)
+  edited(k)
   for i = #c.add, 1, -1 do if c.add[i] == id then table.remove(c.add, i) end end
   c.off[id], c.n[id], c.sw[id] = nil, nil, nil
   tidy(k)
 end
--- Reset and a friend's list replace what you had: one step back, until you log out.
-local before
+-- One step back after Reset or a friend's list, until you log out.
 function HR.remember(k)
   local function copy(t) if type(t) ~= "table" then return t end local o = {} for a, b in pairs(t) do o[a] = copy(b) end return o end
   before = { k = k, c = copy(saved().c[k]) }
@@ -344,9 +367,10 @@ local function buildRows(p)
   p.box:EnableMouseWheel(true)
   p.box:SetScript("OnMouseWheel", function(_, d)
     if #p.list <= ROWS then return end
+    local typed = p.editing
     finish(p)
     p.first = p.first - d * 3
-    draw(p)
+    if typed then HB.refresh() else draw(p) end
   end)
 end
 
@@ -390,7 +414,8 @@ local function paintRow(p, b, e)
   end
   b.tick.mark:SetShown(x.on)
   local quiet = not x.on or x.short == 0
-  local full = (quiet and grey(it[1]) or it[1]) .. (x.own and effect .. S("goldHi") .. "  yours|r" or effect)
+  local own, bare = x.own and S("goldHi") .. "  yours|r" or "", quiet and grey(it[1]) or it[1]
+  local full = HB.firstFit(PW - 8 - 60 - 240, bare .. effect .. own, bare .. own)   -- (its effect goes before it's cut)
   set(b.name, full)
   b.name:SetAlpha(x.on and 1 or 0.6)
   if opens(x) then   -- right behind the words (they're cut before the number)
@@ -497,7 +522,7 @@ HB.add("raid", { key = "raid", label = "Raid", feature = "raid", build = functio
   p.lenLabel:SetPoint("RIGHT", p.slide, "LEFT", -11, 0)
   p.lenLabel:SetText("Raid length")
   buildRows(p)
-  p.new = HB.link(p.box, "+ Add an item", function() finish(p) if p.spec then HR.openAdd(p.spec) end end)
+  p.new = HB.link(p.box, "+ Add an item", function() finish(p) HB.refresh() if p.spec then HR.openAdd(p.spec) end end)
   p.new:SetPoint("BOTTOMLEFT", 13, 5)
   -- another class: every class and its specs, in the same panel's place
   p.pick = HB.panel(p, 0, 94, PW, PH - 94 - 36, "Pick a class")
@@ -511,8 +536,9 @@ HB.add("raid", { key = "raid", label = "Raid", feature = "raid", build = functio
   p.add = HB.button(p, "Add what's missing to shopping list", function()
     if not p.spec then return end
     finish(p)
-    if p.added then HB.go("list") return end
-    MarginShop.setPart("raid:" .. key(p.spec), HR.wants(p.spec, HR.lines(p.spec)))
+    local part, wants = "raid:" .. key(p.spec), HR.wants(p.spec, HR.lines(p.spec))
+    if p.added and MarginShop.partDone(part, wants) then HB.go("list") return end   -- (a number just typed goes on it first)
+    MarginShop.setPart(part, wants)
     HB.refresh()
   end, true)
   p.copy = HB.button(p, "Copy list", function() finish(p) HB.refresh() if p.spec then HR.openCopy(p.spec) end end)
@@ -613,9 +639,9 @@ end, refresh = function(p, _, fresh)
       last, used = b, used + b:GetWidth()
     end
   end
-  local none = rows.none .. (rows.none == 1 and " item isn't" or " items aren't") .. " listed now"
+  local none = rows.none .. (rows.none == 1 and " item" or " items") .. " without a price"
   set(p.foot, p.choosing and "" or p.added and HB.firstFit(PW - used - 16, "On your shopping list", "")
-    or ah and rows.none > 0 and HB.firstFit(PW - used - 16, none .. ", so not in the price", none, "") or "")
+    or ah and rows.none > 0 and HB.firstFit(PW - used - 16, none .. ", so not counted", none, "") or "")
 
   if p.choosing then
     local classes, by = {}, {}

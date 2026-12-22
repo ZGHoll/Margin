@@ -8,7 +8,7 @@ local HB, HR = MarginHub, MarginHubRaid
 local IT = MarginItems
 local text, coins, S = HB.text, HB.coins, HB.S
 local PREFIX, MOST, LONGEST = "MARGINRAID1;", 40, 2000
-local W, ROW, ROWS = 400, 26, 6
+local W, ROW, ROWS = 440, 26, 6
 local function grey(t) return S("grey") .. t .. "|r" end
 local function set(f, t) MarginUI.setText(f, t) end
 
@@ -35,6 +35,9 @@ function HR.read(t)
     if s[1]:gsub("%s", ""):lower() == class:lower() and s[2]:gsub("%s", ""):lower() == name:lower() then spec = s end
   end
   if not spec then return nil, "That raid list is for a spec this version of Margin Tools doesn't have." end
+  for piece in (body .. ","):gmatch("([^,]*),") do
+    if not piece:find("^%d+x%d+$") then return nil, "Part of that code is missing. Copy the whole code and try again." end
+  end
   local items, seen = {}, {}
   for id, many in body:gmatch("(%d+)x(%d+)") do
     id, many = tonumber(id), tonumber(many)
@@ -97,7 +100,8 @@ function HR.find(q, spec, max)
   q = tostring(q or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
   max = max or ROWS
   local have, out, words = {}, {}, {}
-  for _, x in ipairs(HR.lines(spec)) do have[x.id] = x.on and "on" or "off" have[x.orig] = have[x.id] end
+  for _, x in ipairs(HR.lines(spec)) do have[x.id] = x.on and "on" or "off" end
+  for _, x in ipairs(HR.lines(spec)) do have[x.orig] = have[x.orig] or "back" end   -- a lower rank is in use instead
   if q == "" then
     for _, e in ipairs(commonItems()) do
       if #out < max and not have[e.id] then out[#out + 1] = { id = e.id } end
@@ -129,7 +133,7 @@ function HR.find(q, spec, max)
     if #a.name ~= #b.name then return #a.name < #b.name end
     return a.name == b.name and a.id < b.id or a.name < b.name
   end)
-  for i = 1, math.min(max, #hits) do out[i] = { id = hits[i].id, on = have[hits[i].id] == "on" } end
+  for i = 1, math.min(max, #hits) do out[i] = { id = hits[i].id, on = have[hits[i].id] == "on", back = have[hits[i].id] == "back" } end
   return out
 end
 
@@ -229,7 +233,8 @@ local function paint(b, id, value, many)
   b.id = id
   b.icon:SetTexture(IT.iconFor(id, it[1]))
   set(b.value, value)
-  set(b.name, (many and (many .. " ") or "") .. it[1] .. (it[3] ~= "" and grey("  " .. it[3]) or ""))
+  local n = (many and (many .. " ") or "") .. it[1]
+  set(b.name, HB.firstFit(W - 12 - 33 - 106, n .. (it[3] ~= "" and grey("  " .. it[3]) or ""), n))
   b:Show()
 end
 
@@ -246,7 +251,7 @@ function HR.openAdd(spec)
       local hits = HR.find(f.box:GetText(), f.spec)
       for i, b in ipairs(f.rows) do
         local h = hits[i]
-        if h then paint(b, h.id, h.on and grey("on your list") or cost(h.id, 1)) else b.id = false b:Hide() end
+        if h then paint(b, h.id, h.on and grey("on your list") or h.back and grey("switch back") or cost(h.id, 1)) else b.id = false b:Hide() end
       end
       set(f.none, #hits == 0 and "Nothing by that name has a price yet." or "")
     end
@@ -331,12 +336,14 @@ function HR.openOffer(l)
   local f = offer
   f.l = l
   set(f.title, "A RAID LIST FOR " .. (l.spec[2] .. " " .. l.spec[1]):upper())
-  local total, n = 0, #l.items
+  local total, n, none = 0, #l.items, 0
   for _, e in ipairs(l.items) do
     local it = HR.info(e[1])
-    total = total + (it[6] ~= 1 and HR.unit(e[1]) or 0) * e[2]
+    local u = it[6] ~= 1 and HR.unit(e[1])
+    total = total + (u or 0) * e[2]
+    if it[6] ~= 1 and not u then none = none + 1 end
   end
-  set(f.sum, n .. (n == 1 and " item" or " items") .. (total > 0 and (", about " .. coins(total) .. " at your market") or ""))
+  set(f.sum, n .. (n == 1 and " item" or " items") .. (total > 0 and (", about " .. coins(total)) or "") .. (none > 0 and grey("  " .. none .. " without a price") or ""))
   for i, b in ipairs(f.rows) do
     local e = l.items[i]
     if e then paint(b, e[1], cost(e[1], e[2]), e[2]) else b.id = false b:Hide() end
@@ -348,7 +355,7 @@ function HR.openOffer(l)
   if n > SHOWN then y = y + 20 end
   f.note:ClearAllPoints()
   f.note:SetPoint("TOPLEFT", 13, -y - 4)
-  set(f.note, "Using it replaces your own changes for this spec. You can undo it until you log out.")
+  set(f.note, "Using it replaces your own changes for this spec. Undo brings them back, until you change something or log out.")
   f.buy:SetShown(MarginUI.on("ah"))
   f:SetHeight(y + 4 + 32 + 12 + 26 + 12)
   show(f)

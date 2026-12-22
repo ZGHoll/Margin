@@ -337,7 +337,7 @@ do
   local function n() local o = {} for _, x in ipairs(HR.lines(p.spec)) do o[#o + 1] = x.n end return table.concat(o, ",") end
   check("raid: counts as the site has them (2 h, 15 min, 30 min on two weapons, fixed)", n() == "2,16,16,10,6", n())
   check("raid: the night, the flasks, and what's left after your bags", L.total == 400000 + 16000 + 100000 + 240000 and L.flasks == 400000 and L.left == 400000 + 16000 + 60000, L.left)
-  check("raid: an item nobody lists is said, not priced", L.none == 1 and p.foot:GetText():find("1 item isn't listed", 1, true) ~= nil, p.foot:GetText())
+  check("raid: an item nobody lists is said, not priced", L.none == 1 and p.foot:GetText():find("1 item without a price", 1, true) ~= nil, p.foot:GetText())
   check("raid: rows", #p.list == 5 and p.rows[4].mid:GetText():find("4 of", 1, true) ~= nil and p.rows[5].mid:GetText():find("have 6", 1, true) ~= nil and p.rows[3].value:GetText():find("none anywhere", 1, true) ~= nil)
   P.raid.prices["1:114"] = "13:500,3:900" HB.refresh()
   check("raid: listed at another market only", p.rows[3].value:GetText():find("none listed", 1, true) ~= nil, p.rows[3].value:GetText())
@@ -443,6 +443,18 @@ do
   check("raid: goes on the shopping list too", buy():find("7001x4", 1, true) ~= nil and not buy():find("1x2 ", 1, true), buy())
   HR.addItem(p.spec, 1)
   check("raid: adding something left out ticks it again", HR.lines(p.spec)[1].on and #C().add == 1)
+  -- typed right before the gold button: the new number goes on the list first
+  do local e = row(7001).num e.scripts.OnEditFocusGained(e) e:SetText("9")
+    p.add.scripts.OnClick(p.add)
+    check("raid: a number just typed reaches the shopping list", HB.current() == "raid" and buy():find("7001x9", 1, true) ~= nil, buy())
+    num(7001, "4") end
+  -- a lower rank that's also an item of your own
+  C().n[4] = nil HR.addItem(p.spec, 5) HB.refresh() num(5, "7")
+  row(4).scripts.OnClick(row(4))
+  for _, b in ipairs(p.rows) do if b.kind == "rank" and b.rank == 5 then b.use.scripts.OnClick() break end end
+  check("raid: switched to a rank that was yours: one row, both amounts", HR.lines(p.spec)[4].id == 5 and HR.lines(p.spec)[4].n == 17 and #C().add == 1, HR.lines(p.spec)[4].n)
+  check("raid: the first rank can be switched back to", HR.find("potion d", p.spec)[1].back == true and HR.addItem(p.spec, 4) == false and HR.lines(p.spec)[4].id == 4)
+  num(4, "") p.open = false HB.refresh()
   -- a list for a friend
   p.copy.scripts.OnClick(p.copy)
   local _, K = HR.windows()
@@ -454,6 +466,7 @@ do
   p.reset.scripts.OnClick()
   local shared = "MARGINRAID1;priest/holy;5x3,3x16,7001x4,6x9;4"
   check("raid: a cut code is refused", HR.read(shared:sub(1, 34)) == nil and HR.read("MARGINRAID1;priest/holy;5x3,3x16;4") == nil and HR.read("MARGINRAID1;Bard/Loud;5x3;1") == nil)
+  check("raid: stray pieces are refused", HR.read("MARGINRAID1;Priest/Holy;5x3,x5;1") == nil and HR.read("MARGINRAID1;Priest/Holy;1x2,;1") == nil)
   check("raid: a broken paste says why", select(2, HR.paste("MARGINRAID1;x")):find("missing", 1, true) ~= nil)
   check("raid: a plain list isn't a raid list", HR.paste("MARGIN1;buy=1x2") == nil and MarginShop.parse(shared) == nil)
   local hit = MarginHome.search(shared)[1]
@@ -470,6 +483,11 @@ do
   check("raid: a round trip gives the same code", HR.read(HR.code(p.spec)) ~= nil and #HR.read(HR.code(p.spec)).items == 4)
   p.undo.scripts.OnClick()
   check("raid: undone, yours is back", C() == nil and n() == "2,16,16,10,6")
+  p.reset.scripts.OnClick() num(4, "12") p.reset.scripts.OnClick()
+  check("raid: Undo after Reset", p.undo:IsShown())
+  num(3, "9")
+  check("raid: ... but never over newer changes", not p.undo:IsShown() and C().n[3] == 9)
+  p.reset.scripts.OnClick()
   -- taken off for good
   HR.addItem(p.spec, 7001) HB.refresh()
   row(7001).scripts.OnClick(row(7001))
