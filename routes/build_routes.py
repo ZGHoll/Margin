@@ -74,6 +74,17 @@ class ZoneMap:
         u, v = self.uv(self.zones[zone_id], px, py)
         return round(u * 100, 1), round(v * 100, 1)
 
+    def world(self, zone_id, u, v):
+        """Zone map percent -> world position (zone_pct the other way round)."""
+        r = self.zones[zone_id]
+        px, py = r["ax"] + v / 100 * (r["bx"] - r["ax"]), r["ay"] + u / 100 * (r["by"] - r["ay"])
+        return (py, px) if self.swap else (px, py)
+
+    def yards(self, zone_id, u, v):
+        """Zone map percent -> yards from the map's top left corner."""
+        r = self.zones[zone_id]
+        return u / 100 * abs(r["by"] - r["ay"]), v / 100 * abs(r["bx"] - r["ax"])
+
     def outline(self, zone_id):
         """The zone's shape as runs of map cells, in the zone's own percent coordinates: [[x, y, w, h], ...]."""
         z = self.zones[zone_id]
@@ -507,6 +518,35 @@ def blocked_legs():
     return keys
 
 
+FOUND_NEAR = 30          # yards: a player's find this close to a known spot is that spot
+FOUND_SAME = 12          # yards: two finds this close together are one new spot
+
+
+def add_found(groups, types, nodes, zm):
+    """Spots players gathered at that the spawn database doesn't have (site/found-nodes.json, from the hourly update):
+    adds them to their zone's points. Only zones and professions with known spots: the rest are community routes."""
+    try:
+        spots = json.loads((SITE / "found-nodes.json").read_text(encoding="utf-8")).get("spots") or []
+    except (OSError, ValueError):
+        return 0
+    chances = defaultdict(list)
+    for (zone, prof), pts in groups.items():
+        for _x, _y, kinds, chance, _s in pts:
+            chances[zone, prof].append(chance)
+            for k in kinds:
+                chances[zone, prof, types[k]].append(chance)
+    added = 0
+    for zone, u, v, name in spots:
+        prof = nodes[name][0] if name in nodes else None
+        if name not in types or not chances.get((zone, prof)):
+            continue
+        # how often a node is up there isn't known: the middle value of that node's other spots in the zone
+        usual = sorted(chances.get((zone, prof, name)) or chances[zone, prof])
+        groups[zone, prof].append((*zm.world(zone, u, v), [types.index(name)], usual[len(usual) // 2], [1.0]))
+        added += 1
+    return added
+
+
 def walls():
     """Ridges and cliffs drawn by hand (routes/blocked_legs.json "walls"): {zone id: [[x1, y1, x2, y2, ...], ...]}
     in zone map percent. Any leg crossing one is blocked."""
@@ -569,6 +609,7 @@ def main(blocked=None, stops=True):
         for prof, ks in by_prof.items():
             part = sum(s for _, s in ks) or 1
             groups[(zone, prof)].append((x, y, [k for k, _ in ks], chance * part, [s / part for _, s in ks]))
+    found_spots = add_found(groups, types, nodes, zm)
     routes, shapes, loops = [], {}, {}
     for (zone, prof), pts in sorted(groups.items()):
         rid = f"{zone}-{prof[0].lower()}"
@@ -603,7 +644,7 @@ def main(blocked=None, stops=True):
         if zone not in shapes:
             shapes[zone] = zm.outline(zone)
     out = {
-        "source": "Node spawn points: VMaNGOS world database (GPL-2.0-or-later). Zone map: recorded in WoW Forever. Routes: Margin.",
+        "source": "Node spawn points: VMaNGOS world database (GPL-2.0-or-later), and nodes Margin players gathered. Zone map: recorded in WoW Forever. Routes: Margin.",
         "speed_yards_per_second": MOUNT_SPEED,
         "nodes": {n: {"profession": v[0], "skill": v[1], "item": v[2], "yield": v[3]} for n, v in nodes.items()},
         "routes": routes,
@@ -613,6 +654,8 @@ def main(blocked=None, stops=True):
         (HERE / "stops.json").write_text(json.dumps({"_note": "Made by build_routes.py for the addon (addon/routes_lua.py).",
                                                      "routes": loops}, separators=(",", ":")), encoding="utf-8")
     (SITE / "routes.json").write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
+    if found_spots:
+        print(f"{found_spots} spots players found are in the routes too.")
     if blocked or drawn:
         print(f"Routes go round {len(blocked)} blocked legs and {sum(len(v) for v in drawn.values())} drawn walls.")
     print(f"{len(routes)} routes in {len(shapes)} zones written to site/routes.json "

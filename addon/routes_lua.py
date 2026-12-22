@@ -137,11 +137,12 @@ def learn_blocked_legs():
     import urllib.request
     try:
         site = (json.loads((HERE.parent / "config.json").read_text(encoding="utf-8")).get("site_url") or "https://margintools.app").rstrip("/")
-        request = urllib.request.Request(f"{site}/blocked-legs.json?t={int(time.time())}", headers={"User-Agent": "margin-release"})
-        with urllib.request.urlopen(request, timeout=30) as response:
-            body = response.read()
-        json.loads(body)
-        (HERE.parent / "site" / "blocked-legs.json").write_bytes(body)
+        for name in ("found-nodes.json", "blocked-legs.json"):   # and the spots players found that the database lacks
+            request = urllib.request.Request(f"{site}/{name}?t={int(time.time())}", headers={"User-Agent": "margin-release"})
+            with urllib.request.urlopen(request, timeout=30) as response:
+                body = response.read()
+            json.loads(body)
+            (HERE.parent / "site" / name).write_bytes(body)
     except Exception as err:   # the drawn walls in the repo still apply
         print(f"Routes: no learned blocked legs ({err}).")
     try:

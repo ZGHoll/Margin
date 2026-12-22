@@ -28,6 +28,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -1637,11 +1638,16 @@ def build_route_legs(scans, updated):
     learned = sorted(k for k, (slow, ok, _p) in totals.items() if slow >= LEG_MIN_SLOW and slow >= 2 * ok)
     manual = (load_json(Path(__file__).resolve().parent / "routes" / "blocked_legs.json", {}) or {}).get("legs") or []
     legs = sorted(set(learned) | {str(k) for k in manual})
+    try:
+        found = build_found(scans, updated)
+    except Exception as err:   # the routes still work without them
+        found = 0
+        print(f"WARNING: players' node spots skipped: {err}", file=sys.stderr)
     save_json(SITE_DIR / "blocked-legs.json", {"updated": updated, "legs": legs, "learned": len(learned),
                                                 "manual": len(manual), "reports": totals})
     sys.path.insert(0, str(Path(__file__).resolve().parent / "routes"))
     import build_routes as br
-    if legs:
+    if legs or found:
         br.SITE = SITE_DIR
         br.main(set(legs), stops=False)
     print(f"Route legs: {len(totals)} legs reported by {len(latest)} players; {len(learned)} learned as blocked, "
@@ -1653,8 +1659,66 @@ MAPPING_NEED = 40                       # distinct spawn spots a zone needs (per
 NEW_ZONES = {2548, 2482, 2652, 2521}    # Forever's new zones: Riverglades, Mount Hyjal, Shen'dralas, Zephras Isle
 SAME_ZONE = {2665: 2521}                # the game has Zephras Isle's map twice, same edges
 NO_HELP_ZONES = {1453, 1454, 1455, 1456, 1457, 1458, 1450}   # capital cities and Moonglade: almost no nodes
-NO_HELP = {(1438, "Mining")}            # Teldrassil has no ore
+NO_HELP = {(1438, "Mining")}            # Teldrassil: no ore in the original game; not listed until a player finds some
+FOUND_PER_PLAYER = 60                   # new spots one player can add to a zone's herbs or ore
 SPOT_MERGE = 0.8                        # node positions closer than this (zone map %) count as one spawn spot
+
+
+def newest_scans(scans):
+    """{player: their newest upload} (older ones hold the same positions again)."""
+    latest = {}
+    for scan in scans:
+        who = scan.get("who") or scan.get("key")
+        if who not in latest or scan.get("key", "") > latest[who].get("key", ""):
+            latest[who] = scan
+    return latest
+
+
+def build_found(scans, updated):
+    """Herbs and ore players gathered where the spawn database has no spot -> site/found-nodes.json ([zone, x, y, node],
+    nothing about who), which routes/build_routes.py adds to the farm routes. Returns how many."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "routes"))
+    import build_routes as br
+    data, grid = br.load("node_spawns.json"), br.load("zone_grid.json")
+    br.pick_swap(grid, data["spawns"])
+    zm = br.ZoneMap(grid)
+    nodes = {k: v for k, v in br.load("nodes.json").items() if not k.startswith("_")}
+    names = {}                                   # item -> the nodes that give it
+    for name, v in nodes.items():
+        names.setdefault(int(v[2]), []).append(name)
+    known, common = {}, Counter()
+    for m, x, y, kinds, *_ in data["spawns"]:
+        zone = zm.zone_of(m, x, y)
+        if zone:
+            at = zm.yards(zone, *zm.zone_pct(zone, x, y))
+            for name in {data["types"][k] for k in kinds}:
+                common[zone, name] += 1
+                known.setdefault((zone, nodes[name][0]), []).append(at)
+
+    def close(at, others, yards):
+        return any((at[0] - o[0]) ** 2 + (at[1] - o[1]) ** 2 <= yards * yards for o in others)
+
+    spots, new = [], {}
+    for scan in newest_scans(scans).values():
+        mine = Counter()
+        for m, x, y, item, _when in scan.get("nodes") or []:
+            zone = SAME_ZONE.get(m, m)
+            if item not in names or not (0 <= x <= 100 and 0 <= y <= 100):
+                continue
+            # an ore can come from several veins: the one this zone has most of
+            name = max(names[item], key=lambda n: common[zone, n])
+            key = (zone, nodes[name][0])
+            if key not in known or mine[key] >= FOUND_PER_PLAYER:
+                continue
+            at = zm.yards(zone, x, y)
+            if close(at, known[key], br.FOUND_NEAR) or close(at, new.get(key, ()), br.FOUND_SAME):
+                continue
+            new.setdefault(key, []).append(at)
+            mine[key] += 1
+            spots.append([zone, x, y, name])
+    save_json(SITE_DIR / "found-nodes.json", {"updated": updated, "spots": sorted(spots)})
+    print(f"Found nodes: {len(spots)} spots players gathered at that the spawn database doesn't have, in {len(new)} zone/profession pairs.")
+    return len(spots)
 
 
 def build_mapping(scans, game_items, updated):
@@ -1684,16 +1748,11 @@ def build_mapping(scans, game_items, updated):
         if zid in NO_HELP_ZONES:
             continue
         for prof in ("Herbalism", "Mining"):
-            if (zid, prof) not in have and (zid, prof) not in NO_HELP:
+            if (zid, prof) not in have:
                 wanted.append((zid, prof))
     wanted_set = set(wanted)
 
-    # Each player's newest file only (older files hold the same positions again).
-    latest = {}
-    for scan in scans:
-        who = scan.get("who") or scan.get("key")
-        if who not in latest or scan.get("key", "") > latest[who].get("key", ""):
-            latest[who] = scan
+    latest = newest_scans(scans)
     spots = {}      # (zone, prof) -> [[x, y, {items}, {players}]]
     for who, scan in latest.items():
         for m, x, y, item, _when in scan.get("nodes") or []:
@@ -1712,6 +1771,8 @@ def build_mapping(scans, game_items, updated):
 
     zones_out = {}
     for zid, prof in wanted:
+        if (zid, prof) in NO_HELP and not spots.get((zid, prof)):
+            continue
         z = zones_out.setdefault(zid, {"id": zid, "name": zm.zones[zid]["name"], "new": zid in NEW_ZONES, "needs": {}})
         group = spots.get((zid, prof), [])
         players = set().union(*[sp[3] for sp in group]) if group else set()
