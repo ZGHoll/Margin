@@ -1315,6 +1315,22 @@ end, refresh = function(p, _, fresh)
 end })
 
 -- ================================================================ Yours: shopping list, auctions, gold
+local function cornerTick(panel, w, onClick)   -- a box to tick at a panel's top right
+  local t = tickLine(panel, 0, w)
+  t:ClearAllPoints()
+  t:SetPoint("TOPRIGHT", -13, -6)
+  t:SetScript("OnClick", function() MarginUI.click() onClick() HB.refresh() end)
+  return t
+end
+-- Counting your bank and alts or not: the same choice as Settings > Auction house (12/22, Zach)
+local function altsTick(panel)
+  return cornerTick(panel, 128, function()
+    local d = gdb()
+    if not d then return end
+    if d.shopAlts == false then d.shopAlts = nil else d.shopAlts = false end
+    if MarginAuction and MarginAuction.redrawSoon then MarginAuction.redrawSoon() end
+  end)
+end
 HB.add("list", { key = "list", label = "Shopping list", feature = "ah", build = function(p)
   p.h = head(p)
   p.clear = HB.button(p, "Clear", function()
@@ -1328,23 +1344,29 @@ HB.add("list", { key = "list", label = "Shopping list", feature = "ah", build = 
   local y = p.top + 56
   p.buy = HB.panel(p, 0, y, PW, 32 + 6 * HB.ROW + 8, "To buy")
   p.B = HB.rows(p.buy, { n = 6, valueW = 100, midW = 50, empty = "" })
-  -- the same choice as Settings > Auction house > Count your bank and alts (12/22, Zach)
-  p.bags = tickLine(p.buy, 0, 128)
-  p.bags:ClearAllPoints()
-  p.bags:SetPoint("TOPRIGHT", -13, -6)
-  p.bags:SetScript("OnClick", function()
-    local d = gdb()
-    if not d then return end
-    MarginUI.click()
-    if d.shopAlts == false then d.shopAlts = nil else d.shopAlts = false end
-    if MarginAuction and MarginAuction.redrawSoon then MarginAuction.redrawSoon() end
-    HB.refresh()
-  end)
+  p.bags = altsTick(p.buy)
   y = y + 202 + GAP
   p.have = HB.panel(p, 0, y, HALF, PH - y - 26, "You have")
   p.H = HB.rows(p.have, { valueW = 80, empty = "Nothing yet." })
   p.make = HB.panel(p, HALF + GAP, y, HALF, PH - y - 26, "To craft")
   p.M = HB.rows(p.make, { valueW = 60, empty = "No craft with this list." })
+  -- with something a vendor sells on the list (12/22, Zach's mockup): that in a part of its own, everything else shorter
+  y = p.top + 56
+  local v = CreateFrame("Frame", nil, p)
+  v:SetAllPoints()
+  p.split = v
+  v.buy = HB.panel(v, 0, y, PW, 32 + 4 * HB.ROW + 8, "At the auction house")
+  v.B = HB.rows(v.buy, { n = 4, valueW = 100, midW = 50, empty = "Nothing left to buy there." })
+  v.bags = altsTick(v.buy)
+  y = y + 148 + GAP
+  v.shop = HB.panel(v, 0, y, PW, 32 + 3 * HB.ROW + 8, "From a vendor")
+  v.V = HB.rows(v.shop, { n = 3, valueW = 100, midW = 50, empty = "" })
+  v.offer = cornerTick(v.shop, 170, function() MarginVendor.set(not MarginVendor.on()) end)
+  y = y + 121 + GAP
+  v.have = HB.panel(v, 0, y, HALF, PH - y - 26, "You have")
+  v.H = HB.rows(v.have, { valueW = 80, empty = "Nothing yet." })
+  v.make = HB.panel(v, HALF + GAP, y, HALF, PH - y - 26, "To craft")
+  v.M = HB.rows(v.make, { valueW = 60, empty = "No craft with this list." })
   p.hint = text(p, 12, "grey")
   p.hint:SetPoint("BOTTOMLEFT", 3, 3)
   p.hint:SetPoint("RIGHT", -3, 0)   -- (never past the window)
@@ -1352,34 +1374,48 @@ HB.add("list", { key = "list", label = "Shopping list", feature = "ah", build = 
 end, refresh = function(p, _, fresh)
   local MS = MarginShop
   local l = MS.list()
-  local buy, have, make, cost = {}, {}, {}, 0
+  local buy, have, make, shop, cost = {}, {}, {}, {}, 0
   for _, e in ipairs(l and l.buy or {}) do
     local id, own = e[1], MS.owned(e[1])
     local short = e[2] - own
     if short > 0 then
-      local one = MarginAuction.normal and MarginAuction.normal(id)
+      local sold = MarginVendor and MarginVendor.from(id)
+      local one = sold or MarginAuction.normal and MarginAuction.normal(id)
       cost = cost + (one or 0) * short
+      if sold then
+        shop[#shop + 1] = { icon = icon(id), item = itemId(id), name = IT.colored(id), sub = coins(sold) .. grey(" each"), mid = tostring(short), value = coins(sold * short),
+          go = function() openItem(id, "market") end }
+      else
       buy[#buy + 1] = { icon = icon(id), item = itemId(id), name = IT.colored(id), sub = MS.whereText(id), mid = tostring(short), value = one and coins(one * short) or grey("no price"),
         go = function() openItem(id, "market") end }
+      end
     else
       have[#have + 1] = { icon = icon(id), item = itemId(id), name = grey(MS.name(id)), value = GREEN .. math.min(own, e[2]) .. " of " .. e[2] .. "|r" }
     end
   end
   for _, e in ipairs(l and l.make or {}) do make[#make + 1] = { icon = icon(e[1], e[3]), item = itemId(e[1], e[3]), name = e[3] or MS.name(e[1]), value = "x" .. e[2] } end
   local undo = MS.undoText()
-  local line = undo or not l and "Add a craft's materials, or paste a list from margintools.app or Auctionator." or #buy == 0 and "Everything's bought. It clears when you next close the auction house."
-    or (#buy .. " of " .. plural(#l.buy, "material", "materials") .. " still to buy" .. (cost > 0 and (", about " .. coins(cost)) or ""))
+  local line = undo or not l and "Add a craft's materials, or paste a list from margintools.app or Auctionator." or #buy + #shop == 0 and "Everything's bought. It clears when you next close the auction house."
+    or (#buy + #shop .. " of " .. plural(#l.buy, "material", "materials") .. " still to buy" .. (cost > 0 and (", about " .. coins(cost)) or ""))
   p.h.set("Shopping list", line, "", "")
   p.B.emptyText = l and "Nothing left to buy." or "Your list is empty."
-  p.bags.set((gdb() or {}).shopAlts == false, "Ignore alts/bank", "")
-  p.bags:SetShown(l ~= nil and MarginBags ~= nil and MarginBags.on ~= nil and MarginBags.on() and true or false)   -- (nothing counted: nothing to ignore)
+  local two = #shop > 0
+  local at = two and p.split or p
+  p.split:SetShown(two)
+  p.buy:SetShown(not two) p.have:SetShown(not two) p.make:SetShown(not two)
+  at.bags.set((gdb() or {}).shopAlts == false, "Ignore alts/bank", "")
+  at.bags:SetShown(l ~= nil and MarginBags ~= nil and MarginBags.on ~= nil and MarginBags.on() and true or false)   -- (nothing counted: nothing to ignore)
+  if two then
+    p.split.offer.set(MarginVendor.on(), "Offer to buy at vendors", "")
+    p.split.V.set(shop, not fresh)
+  end
   p.clear:SetLabel(MS.canUndo() and "Undo" or "Clear")
   p.clear:SetShown(l ~= nil or undo ~= nil)
   p.paste:ClearAllPoints()   -- (no Clear: Paste a list takes its place)
   if p.clear:IsShown() then MarginUI.before(p.paste, p.clear) else p.paste:SetPoint("TOPRIGHT", 0, -p.top - 6) end
-  p.B.set(buy, not fresh)
-  p.H.set(have, not fresh)
-  p.M.set(make, not fresh)
+  at.B.set(buy, not fresh)
+  at.H.set(have, not fresh)
+  at.M.set(make, not fresh)
 end })
 
 HB.add("auctions", { key = "auctions", label = "Auctions", feature = "ah", build = function(p)

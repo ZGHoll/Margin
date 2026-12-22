@@ -49,9 +49,12 @@ function BQ.queue()
   local l = MS and MS.list()
   if not l then return {} end
   local out = {}
+  local MV = MarginVendor
+  BQ.atVendor = 0   -- left for a vendor (2.0): not bought here
   for _, e in ipairs(l.buy) do
     local need = MS.missing(e[1])
-    if need > 0 and not skipped[e[1]] then out[#out + 1] = { id = e[1], need = need, want = e[2] } end
+    if need > 0 and MV and MV.handles(e[1]) then BQ.atVendor = BQ.atVendor + 1
+    elseif need > 0 and not skipped[e[1]] then out[#out + 1] = { id = e[1], need = need, want = e[2] } end
   end
   -- nothing listed for it: to the end, so the button goes to something you can buy (8 Dec: it sat on top)
   local listed, empty = {}, {}
@@ -508,6 +511,9 @@ function BQ.refresh()
     setT(f.info.text, "Paste a list from margintools.app or Auctionator.")
     setT(b.text, "Paste a shopping list")
     ready = true
+  elseif not x and (BQ.atVendor or 0) > 0 then
+    setT(f.info.text, BQ.atVendor .. (BQ.atVendor == 1 and " item" or " items") .. " left to buy from a vendor.")
+    setT(b.text, spent > 0 and ("Done here \194\183 " .. plain(spent)) or "Nothing to buy here")
   elseif not x then
     -- nothing to buy: bought here, or you already had it all (bags, bank, alts: 12/20, a list of 8 Runecloth with
     -- 94 in the bags said "Everything on the list is bought")

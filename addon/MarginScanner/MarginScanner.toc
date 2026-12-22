@@ -37,6 +37,7 @@ MarginRun.lua
 MarginParty.lua
 MarginBags.lua
 MarginBank.lua
+MarginVendor.lua
 MarginCooldowns.lua
 MarginItems.lua
 MarginShare.lua

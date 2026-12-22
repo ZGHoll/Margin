@@ -595,7 +595,7 @@ function MS.nextToBuy()
   local l = MS.list()
   if not l then return nil end
   for _, e in ipairs(l.buy) do
-    if MS.missing(e[1]) > 0 and MS.isCommodity(e[1]) == true then return e[1] end
+    if MS.missing(e[1]) > 0 and MS.isCommodity(e[1]) == true and not (MarginVendor and MarginVendor.handles(e[1])) then return e[1] end
   end
   return nil
 end

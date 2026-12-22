@@ -754,7 +754,7 @@ UI.SETTINGS = {
   ahHelp = "boolean", altCounts = "boolean", arrow = "boolean", buyQueue = "boolean", cdAlerts = "boolean",
   craftNext = "boolean", craftTimer = "boolean", deFull = "boolean", deTooltip = "boolean",
   ledgerOn = "boolean", mailCollect = "boolean", priceTip = "boolean", profHelp = "boolean", runTracker = "boolean",
-  sellQueue = "boolean", shopAlts = "boolean", sparkle = "boolean", undercut = "boolean", homeMoves = "boolean",
+  sellQueue = "boolean", shopAlts = "boolean", vendorBuy = "boolean", sparkle = "boolean", undercut = "boolean", homeMoves = "boolean",
   quiet = "boolean", loginLine = "boolean", bestChat = "boolean" --[[ gone in 2.0; settings codes from 1.9 carry it ]], fade = "boolean", clickSound = "boolean", minimap = "boolean",
   sparkleRange = "number",
   sources = "table", features = "table", homeTiles = "table", doing = "table", doingOff = "table",
