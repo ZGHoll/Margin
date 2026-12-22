@@ -34,6 +34,7 @@ WATER = {
     "Feralas": [(34, 39), (43, 51), (44, 70), (40, 97), (33, 97), (33, 62)],
     "Loch Modan": [(41, 13), (52, 13), (62, 39), (62, 58), (54, 70), (45, 66), (41, 42)],
     "Redridge Mountains": [(28, 44), (35, 43), (49, 54), (55, 57), (51, 69), (35, 70), (28, 63)],
+    "Zephras Isle": [(45, 41), (51, 39), (57, 43), (58, 50), (55, 56), (53, 53), (50, 49), (46, 50), (42, 51), (43, 46)],
     "Tirisfal Glades": [(66, 38), (72, 36), (73, 48), (70, 54), (66, 50)],
 }
 
@@ -80,6 +81,8 @@ def main(folder=None):
         z = zm.zone_of(m, x, y)
         if z:
             spots.setdefault(z, []).append(zm.zone_pct(z, x, y))
+    for z, x, y, _node in br.forever_spots():      # and what's known of Forever itself: the new zones have only these
+        spots.setdefault(z, []).append((x, y))
     art = json.loads((ROOT / "site" / "art" / "dungeons.json").read_text(encoding="utf-8"))["zones"]
     out = {}
     for z, info in sorted(zm.zones.items()):

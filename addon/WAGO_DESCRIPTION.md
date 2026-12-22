@@ -113,4 +113,4 @@ Margin Tools gets a **new price file every day**, so keep it updated in the Wago
 
 ---
 
-*Free and open source (GPL-3.0), no paywall. Made by Suln for [Margin](https://margintools.app). Herb and ore spawn points come from the VMaNGOS world database (GPL). Not affiliated with Blizzard Entertainment.*
+*Free and open source (GPL-3.0), no paywall. Made by Suln for [Margin](https://margintools.app). Herb and ore spawn points come from the VMaNGOS world database and ForeverCore (GPL), and data from [Efficient Games](https://efficient.games), licensed under CC BY 4.0. Not affiliated with Blizzard Entertainment.*

@@ -519,32 +519,111 @@ def blocked_legs():
 
 
 FOUND_NEAR = 30          # yards: a player's find this close to a known spot is that spot
+NEW_ZONE_NEED = 40       # spots a zone the database knows nothing of needs for a route (as MAPPING_NEED for uploads)
+NEW_ZONE_CHANCE = 0.35   # how often a spot there has a node: the usual for herbs and ore
 FOUND_SAME = 12          # yards: two finds this close together are one new spot
 
 
-def add_found(groups, types, nodes, zm):
-    """Spots players gathered at that the spawn database doesn't have (site/found-nodes.json, from the hourly update):
-    adds them to their zone's points. Only zones and professions with known spots: the rest are community routes."""
-    try:
-        spots = json.loads((SITE / "found-nodes.json").read_text(encoding="utf-8")).get("spots") or []
-    except (OSError, ValueError):
-        return 0
+class Near:
+    """Points in 30-yard squares, so asking what's near one looks at the squares round it, not at every point."""
+    SIDE = 30
+
+    def __init__(self, points=()):
+        self.cells = defaultdict(list)
+        for at in points:
+            self.add(at)
+
+    def add(self, at):
+        self.cells[int(at[0] // self.SIDE), int(at[1] // self.SIDE)].append(at)
+
+    def within(self, at, yards):
+        """yards: up to SIDE"""
+        cx, cy = int(at[0] // self.SIDE), int(at[1] // self.SIDE)
+        return any((at[0] - o[0]) ** 2 + (at[1] - o[1]) ** 2 <= yards * yards
+                   for x in (cx - 1, cx, cx + 1) for y in (cy - 1, cy, cy + 1) for o in self.cells.get((x, y), ()))
+
+
+def forever_spots():
+    """Spots known from Forever itself [zone, x, y, node]: server captures (exact), then where players saw one."""
+    return load("captured_spots.json")["spots"] + load("seen_spots.json")["spots"]
+
+
+def add_spots(groups, types, nodes, zm, spots, start=None):
+    """Adds the spots [zone, x, y, node] that have no known spot of that profession near them to the zones' points.
+    A zone the spawn database has nothing for starts with them if there are at least `start`; without start it's left
+    alone. Returns the ones added."""
+    known = {key: Near(zm.yards(key[0], *zm.zone_pct(key[0], p[0], p[1])) for p in pts) for key, pts in groups.items()}
     chances = defaultdict(list)
     for (zone, prof), pts in groups.items():
         for _x, _y, kinds, chance, _s in pts:
             chances[zone, prof].append(chance)
             for k in kinds:
                 chances[zone, prof, types[k]].append(chance)
-    added = 0
-    for zone, u, v, name in spots:
-        prof = nodes[name][0] if name in nodes else None
-        if name not in types or not chances.get((zone, prof)):
+    new, near = defaultdict(list), defaultdict(Near)
+    for zone, x, y, name in spots:
+        if name not in nodes or zone not in zm.zones:
             continue
-        # how often a node is up there isn't known: the middle value of that node's other spots in the zone
-        usual = sorted(chances.get((zone, prof, name)) or chances[zone, prof])
-        groups[zone, prof].append((*zm.world(zone, u, v), [types.index(name)], usual[len(usual) // 2], [1.0]))
-        added += 1
+        key, at = (zone, nodes[name][0]), zm.yards(zone, x, y)
+        if not (key in known and known[key].within(at, FOUND_NEAR)) and not near[key].within(at, FOUND_SAME):
+            near[key].add(at)
+            new[key].append([zone, x, y, name])
+    added = []
+    for (zone, prof), rows in sorted(new.items()):
+        if (zone, prof) not in known and (start is None or len(rows) < start):
+            continue
+        for row in sorted(rows):
+            _z, x, y, name = row
+            if name not in types:
+                types.append(name)
+            # how often a node is up there isn't known: the middle value of that node's other spots in the zone
+            usual = sorted(chances.get((zone, prof, name)) or chances.get((zone, prof)) or [NEW_ZONE_CHANCE])
+            groups[zone, prof].append((*zm.world(zone, x, y), [types.index(name)], usual[len(usual) // 2], [1.0]))
+            added.append(row)
     return added
+
+
+def found_spots():
+    """Spots Margin players gathered at that nothing else knows (site/found-nodes.json, from the hourly update)."""
+    try:
+        return [[int(z), float(x), float(y), str(n)] for z, x, y, n in
+                json.loads((SITE / "found-nodes.json").read_text(encoding="utf-8"))["spots"]]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
+def known_groups(data, nodes, zm):
+    """{(zone, profession): [(x, y, [types], chance a node is up, [shares])]} from the spawn database and what's known
+    of Forever itself; how many of the database's points are outside the maps, how many of Forever's were added."""
+    types = data["types"]
+    # Plaguebloom and Black Lotus aren't in spawn pools in the database, so every point looks like it always has a
+    # node. Use a typical herb chance for Plaguebloom, and one Black Lotus up at a time per zone.
+    POOL_FIX = {"Plaguebloom": 0.2}
+    ONE_PER_ZONE = {"Black Lotus"}
+    lotus_points = defaultdict(int)
+    for map_id, x, y, kinds, *_ in data["spawns"]:
+        if any(types[k] in ONE_PER_ZONE for k in kinds):
+            lotus_points[zm.zone_of(map_id, x, y)] += 1
+    groups = defaultdict(list)
+    unplaced = 0
+    for map_id, x, y, kinds, chance, *rest in data["spawns"]:
+        shares = rest[0] if rest else [1 / len(kinds)] * len(kinds)
+        zone = zm.zone_of(map_id, x, y)
+        if not zone:
+            unplaced += 1
+            continue
+        names = [types[k] for k in kinds]
+        if chance >= 1:
+            if all(n in ONE_PER_ZONE for n in names):
+                chance = 1 / max(lotus_points[zone], 1)
+            elif all(n in POOL_FIX for n in names):
+                chance = POOL_FIX[names[0]]
+        by_prof = defaultdict(list)
+        for k, s in zip(kinds, shares):
+            by_prof[nodes[types[k]][0]].append((k, s))
+        for prof, ks in by_prof.items():
+            part = sum(s for _, s in ks) or 1
+            groups[(zone, prof)].append((x, y, [k for k, _ in ks], chance * part, [s / part for _, s in ks]))
+    return groups, unplaced, len(add_spots(groups, types, nodes, zm, forever_spots(), NEW_ZONE_NEED))
 
 
 def walls():
@@ -581,35 +660,8 @@ def main(blocked=None, stops=True):
     swap = pick_swap(grid, data["spawns"])
     zm = ZoneMap(grid)
     ridges = Ridges()
-    # Plaguebloom and Black Lotus aren't in spawn pools in the database, so every point looks like it always has a
-    # node. Use a typical herb chance for Plaguebloom, and one Black Lotus up at a time per zone.
-    POOL_FIX = {"Plaguebloom": 0.2}
-    ONE_PER_ZONE = {"Black Lotus"}
-    lotus_points = defaultdict(int)
-    for map_id, x, y, kinds, *_ in data["spawns"]:
-        if any(types[k] in ONE_PER_ZONE for k in kinds):
-            lotus_points[zm.zone_of(map_id, x, y)] += 1
-    groups = defaultdict(list)
-    unplaced = 0
-    for map_id, x, y, kinds, chance, *rest in data["spawns"]:
-        shares = rest[0] if rest else [1 / len(kinds)] * len(kinds)
-        zone = zm.zone_of(map_id, x, y)
-        if not zone:
-            unplaced += 1
-            continue
-        names = [types[k] for k in kinds]
-        if chance >= 1:
-            if all(n in ONE_PER_ZONE for n in names):
-                chance = 1 / max(lotus_points[zone], 1)
-            elif all(n in POOL_FIX for n in names):
-                chance = POOL_FIX[names[0]]
-        by_prof = defaultdict(list)
-        for k, s in zip(kinds, shares):
-            by_prof[nodes[types[k]][0]].append((k, s))
-        for prof, ks in by_prof.items():
-            part = sum(s for _, s in ks) or 1
-            groups[(zone, prof)].append((x, y, [k for k, _ in ks], chance * part, [s / part for _, s in ks]))
-    found_spots = add_found(groups, types, nodes, zm)
+    groups, unplaced, open_spots = known_groups(data, nodes, zm)
+    player_spots = len(add_spots(groups, types, nodes, zm, found_spots()))
     routes, shapes, loops = [], {}, {}
     for (zone, prof), pts in sorted(groups.items()):
         rid = f"{zone}-{prof[0].lower()}"
@@ -644,7 +696,7 @@ def main(blocked=None, stops=True):
         if zone not in shapes:
             shapes[zone] = zm.outline(zone)
     out = {
-        "source": "Node spawn points: VMaNGOS world database (GPL-2.0-or-later), and nodes Margin players gathered. Zone map: recorded in WoW Forever. Routes: Margin.",
+        "source": "Node spawn points: VMaNGOS world database (GPL-2.0-or-later), ForeverCore (GPL-2.0), Efficient Games (https://efficient.games, CC BY 4.0), and nodes Margin players gathered. Zone map: recorded in WoW Forever. Routes: Margin.",
         "speed_yards_per_second": MOUNT_SPEED,
         "nodes": {n: {"profession": v[0], "skill": v[1], "item": v[2], "yield": v[3]} for n, v in nodes.items()},
         "routes": routes,
@@ -654,8 +706,7 @@ def main(blocked=None, stops=True):
         (HERE / "stops.json").write_text(json.dumps({"_note": "Made by build_routes.py for the addon (addon/routes_lua.py).",
                                                      "routes": loops}, separators=(",", ":")), encoding="utf-8")
     (SITE / "routes.json").write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
-    if found_spots:
-        print(f"{found_spots} spots players found are in the routes too.")
+    print(f"{open_spots} spots from Forever's open data and {player_spots} from Margin players that the spawn database doesn't have.")
     if blocked or drawn:
         print(f"Routes go round {len(blocked)} blocked legs and {sum(len(v) for v in drawn.values())} drawn walls.")
     print(f"{len(routes)} routes in {len(shapes)} zones written to site/routes.json "

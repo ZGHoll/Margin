@@ -33,6 +33,9 @@ tmp = pathlib.Path(tempfile.mkdtemp())
 u.SITE_DIR = tmp
 shutil.copy(ROOT / "site" / "routes.json", tmp / "routes.json")
 d = item("Dreamfoil")
+seen, captured = br.load("seen_spots.json"), br.load("captured_spots.json")
+open_spots = br.forever_spots
+br.forever_spots = lambda: []     # only the uploads first
 scans = [{"key": "scan_1", "who": "p1", "nodes": [[ZONE, *new, d, 1], [ZONE, *known[0], d, 1], [ZONE, 200, 5, d, 1], [ZONE, 5, 5, 0, 1],
                                                  [2482, 50, 50, d, 1]]},
          {"key": "scan_2", "who": "p2", "nodes": [[ZONE, new[0] + 0.1, new[1], d, 1]]}]
@@ -42,19 +45,42 @@ check("the new one: once, no player, not the known one, not a zone without known
 many = [[ZONE, a / 1, b / 1, d, 1] for a in range(0, 100, 2) for b in range(0, 100, 2)]
 check("one player can't flood a zone", u.build_found([{"key": "s", "who": "p1", "nodes": many}], "now") == u.FOUND_PER_PLAYER)
 
-# in the route: a cluster of new spots gets a stop there
-cluster = [[ZONE, new[0] + i * 0.4, new[1] + j * 0.6, d, 1] for i in range(3) for j in range(3)]
-u.build_route_legs([{"key": "scan_1", "who": "p1", "nodes": cluster}], "now")
-def value(path):
-    r = [r for r in json.load(open(path))["routes"] if r["id"] == f"{ZONE}-h"][0]
-    a = zm.yards(ZONE, *new)
-    return min(((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5 for b in (zm.yards(ZONE, *w) for w in r["waypoints"]))
-check("the route goes there", value(tmp / "routes.json") < 150 < value(ROOT / "site" / "routes.json") or value(tmp / "routes.json") < value(ROOT / "site" / "routes.json"),
-      (value(tmp / "routes.json"), value(ROOT / "site" / "routes.json")))
-(tmp / "found-nodes.json").write_text("not json")
+# in the route: a dense patch of new spots changes that zone's route, and only that one
+def routes(path):
+    return {r["id"]: r for r in json.load(open(path))["routes"]}
 br.SITE = tmp
+(tmp / "found-nodes.json").write_text('{"spots": []}')
 br.main(set(), stops=False)
-check("a broken file changes nothing", json.load(open(tmp / "routes.json"))["routes"] == json.load(open(ROOT / "site" / "routes.json"))["routes"] or br.blocked_legs())
+before = routes(tmp / "routes.json")
+step = 40 / zm.yards(ZONE, 1, 0)[0], 40 / zm.yards(ZONE, 0, 1)[1]
+patch = [[ZONE, round(new[0] + i * step[0], 1), round(new[1] + j * step[1], 1), d, 1] for i in range(6) for j in range(6)]
+u.build_route_legs([{"key": "scan_1", "who": "p1", "nodes": patch}], "now")
+after = routes(tmp / "routes.json")
+rid = f"{ZONE}-h"
+check("the zone's route takes them in", after[rid] != before[rid])
+check("and only that one", all(after[k] == before[k] for k in before if k != rid))
+check("no player in either file", "p1" not in (tmp / "routes.json").read_text() + (tmp / "found-nodes.json").read_text())
+
+# what Forever's open data knows, with no upload at all
+br.forever_spots = open_spots
+check("open spots: on the map, known nodes", len(seen["spots"]) > 3000 and len(captured["spots"]) > 700
+      and all(z in zm.zones and 0 <= x <= 100 and 0 <= y <= 100 and n in nodes for z, x, y, n in br.forever_spots()))
+check("and credited", "CC BY 4.0" in seen["_about"] and "GPL-2.0" in captured["_about"])
+check("they aren't counted as uploads", u.build_found([], "now") == 0)
+br.main(set(), stops=False)
+full = routes(tmp / "routes.json")
+check("Zephras Isle and Riverglades get their herb and ore routes, Swamp of Sorrows its ore", {"2521-h", "2521-m", "2548-h", "2548-m", "1435-m"} <= set(full), set(full))
+check("made of what grows there", "Copper Vein" in full["2521-m"]["mix"] and "Iron Deposit" in full["2548-m"]["mix"] and "Peacebloom" in full["2521-h"]["mix"], full["2548-m"]["mix"])
+check("the starter zones' new nodes too", "Wilted Peacebloom" in full["1420-h"]["mix"] or "Stunted Silverleaf" in full["1420-h"]["mix"], full["1420-h"]["mix"])
+check("the repo's routes have them", routes(ROOT / "site" / "routes.json").keys() == full.keys())
+for text in ("not json", "[]", '{"spots": [[1]]}'):
+    (tmp / "found-nodes.json").write_text(text)
+    br.main(set(), stops=False)
+    check("a broken file of finds changes nothing", routes(tmp / "routes.json") == full, text)
+u.build_mapping([], {}, "now")
+needs = {z["id"]: z["needs"] for z in json.load(open(tmp / "mapping.json"))["zones"]}
+check("zones with both routes need no mapping any more", 2521 not in needs and 2548 not in needs, set(needs))
+check("Mount Hyjal's ore counts towards its route, with nobody's upload", needs[2482]["Mining"]["spots"] >= 20 and needs[2482]["Mining"]["players"] == 0, needs[2482])
 
 print(f"test_found_nodes.py: {'all passed' if not fails else str(fails) + ' failed'}")
 sys.exit(1 if fails else 0)

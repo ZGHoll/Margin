@@ -53,7 +53,8 @@ def ridge_lines(zones):
 
 
 def to_lua(data, stops=None):
-    lines = ["-- Margin Tools farm routes, made by Margin (margintools.app) from VMaNGOS spawn data (GPL).",
+    lines = ["-- Margin Tools farm routes, made by Margin (margintools.app) from VMaNGOS spawn data (GPL), nodes players found and",
+             "-- data from Efficient Games (https://efficient.games), licensed under CC BY 4.0, changed.",
              "-- Do not edit: each release replaces it. Points are zone map coordinates (0-100), in route order;",
              "-- ni = the node at each point (index into MarginRouteNodes); mix = {item id, items per node gathered}.",
              "-- pts and ni are text, unpacked only for the route you start (keeps memory low: every route loads at login).",
@@ -94,7 +95,7 @@ def to_lua(data, stops=None):
         f"{{{int(nodes[n].get('item') or 0)},{float(nodes[n].get('yield') or 0):g},{int(nodes[n].get('skill') or 0)}}}" if n in nodes else "{0,0,0}"
         for n in node_names) + " }")
     lines.extend(ridge_lines(zones))
-    # Game object ID -> node name (VMaNGOS): the route sparkle recognises the node the game soft-targets by its ID,
+    # Game object ID -> node name (VMaNGOS, Efficient Games): the route sparkle recognises the node the game soft-targets by its ID,
     # since WoW: Forever doesn't give addons the name of a soft-targeted game object.
     entries_file = HERE.parent / "routes" / "node_entries.json"
     if entries_file.exists():
