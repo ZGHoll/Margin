@@ -277,7 +277,7 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 - **Several wings in one visit** (12/22/2026, Zach: "a full LBRS/UBRS Live/Undead without leaving the dungeon"; from 2.0): once a wing is
   cleared, "Start Upper" (Undead...) begins the next as its own full run, party clock too. Without the button, its clock runs from the
-  last wing's final boss. It never starts after you began clearing that wing (three fights in its area). "Start over" partway asks
+  last wing's final boss. It never starts after you began clearing that wing (three fights in its area). "Start over" before any fight is just a fresh clock; partway it asks
   first, and that run never counts for best times, the boards or a dungeon's real time. Replaces "from the first zone-in" for later wings.
 - **Farm routes: short, dense, easy to repeat** (12/21/2026, Zach; from 2.0): Short is the default (herbs up to 15 minutes, ore up to
   20 because veins come back slower), Full the choice. Focus picks herbs or veins (none ticked = all), also mid-run. A route never

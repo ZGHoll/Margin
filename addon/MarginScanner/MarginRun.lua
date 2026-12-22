@@ -191,6 +191,7 @@ function MR.bossWing(r) local w = bossWing(r) return w and w[1] or nil end
 -- doesn't count), and a wing's clock goes back to its first one. Not in "fras siabi": Live runs pass the shop.
 function MR.fight()
   local r = run()
+  if r and r.inAt then r.hit = true end   -- (nothing fought yet: starting over is still a full run)
   local wings = r and r.inAt and wingsFor(r)
   if not wings then return end
   if r.clear then r.after = true end
@@ -513,7 +514,9 @@ local function build()
   f.over:SetScript("OnEnter", function()
     GameTooltip:SetOwner(f.over, "ANCHOR_RIGHT")
     GameTooltip:SetText("Start over")
-    GameTooltip:AddLine("Saves this run and starts a new clock. The new run doesn't count for best times or the leaderboards, because part of the dungeon may be cleared already.", 1, 1, 1, true)
+    local r0 = run()
+    GameTooltip:AddLine((r0 and not (r0.hit or r0.b or r0.re)) and "Starts the clock again from now. Nothing has been fought yet, so it still counts as a full run."
+      or "Saves this run and starts a new clock. The new run doesn't count for best times or the leaderboards, because part of the dungeon may be cleared already.", 1, 1, 1, true)
     GameTooltip:Show()
   end)
   f.over:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -605,7 +608,7 @@ function MR.refresh()
   if r.clear then overSure = nil end
   MarginUI.setText(win.over.t, overSure and "Save it and start over?" or "Start over")
   win.over:SetWidth(math.max(20, (win.over.t:GetStringWidth() or 50) + 4))
-  local timeLabel = S.grey .. (r.clear and "Cleared in" or "Time") .. "|r"
+  local timeLabel = S.grey .. (r.clear and (r.re and "Done, started over" or "Cleared in") or "Time") .. "|r"
   if compact then
     place(win.time, y - 2, timeLabel, MR.timeText(r))
     y = y - 22
@@ -761,6 +764,7 @@ function MR.summary(r)
       r.newBest and (r.oldBest and (" (new best, was " .. MarginGold.clock(r.oldBest) .. ")") or "") or "")
     or string.format("%s done in %s", MR.name(r), MarginGold.clock(r.secs or 0)) }
   if dead > 0 then parts[1] = parts[1] .. ", " .. (total and (dead .. " of " .. total) or dead) .. (((total or dead) == 1) and " boss" or " bosses") end
+  if r.re then parts[1] = parts[1] .. " (started over partway, so it isn't a full run)" end
   local text = parts[1] .. ". " .. coins(w.total) .. " earned (" .. coins(w.money) .. " raw gold + " .. coins(w.itemsTotal) ..
     " in items) \194\183 " .. coins(w.total * 3600 / secs) .. "/hr."
   local best = w.items[1]

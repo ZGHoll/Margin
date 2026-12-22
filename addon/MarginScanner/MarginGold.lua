@@ -1395,7 +1395,7 @@ finishRun = function(reason)
   end
   if MarginParty then pcall(MarginParty.finish, r) end   -- (before the notes below go)
   r.zu, r.zuNew, r.zuN, r.zuLast, r.wg, r.wn, r.wasOut, r.bat = nil, nil, nil, nil, nil, nil, nil, nil   -- (working notes)
-  r.batMoney, r.batItems, r.who, r.past, r.fought, r.pinned, r.after = nil, nil, nil, nil, nil, nil, nil
+  r.batMoney, r.batItems, r.who, r.past, r.fought, r.pinned, r.after, r.hit = nil, nil, nil, nil, nil, nil, nil, nil
   table.insert(db.runs, r)
   if MarginUI and MarginUI.used then MarginUI.used("dungeon") end
   while #db.runs > RUNS_KEPT do table.remove(db.runs, 1) end
@@ -1432,6 +1432,11 @@ function MT.nextRun()
   local clean = wings and not r.re and (r.clear or (r.past and not r.b)) and true or false
   if r.re and r.clear and wings then clean = true end   -- (the wing is dead either way: the next one is a full run)
   local zu, pin, past, fought = r.zu, r.pin, r.past, r.fought
+  -- Nothing fought yet and this copy's first run: just the clock again, and still a full run (12/22/2026: a click near
+  -- the start cost a whole Scholomance clear its time)
+  local key = zu and r.id and (r.id .. ":" .. zu)
+  local first = not key or type(db.copies) ~= "table" or not db.copies[key] or db.copies[key] == pin
+  local untouched = not (r.re or r.hit or r.b or past or (r.loots or 0) > 0) and first
   finishRun(" (new run)")
   MT.checkInstance()
   local n = db.run
@@ -1441,6 +1446,9 @@ function MT.nextRun()
     goOn(n, (r.clear or not past) and db.part or { past = past, fought = fought }, time())
     local left = MarginRun.wingsLeft(n)
     if left and #left == 1 then MarginRun.fair(n, left[1][1]) end
+  elseif untouched then
+    n.pin = (GetServerTime and GetServerTime() or time())
+    if key and type(db.copies) == "table" then db.copies[key] = n.pin end
   else
     n.re, n.pin, n.past, n.fought = true, pin or n.pin, past, fought
   end

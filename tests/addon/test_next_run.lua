@@ -88,6 +88,19 @@ pass(30) fireAll("BOSS_KILL", 1, UNDEAD[1])
 check("Balnazzar's loot is Live's", d.runs[#d.runs].items[111] == 1 and d.runs[#d.runs].money == 500 and d.run.items[111] == nil, d.runs[#d.runs].money)
 check("the next trash is Undead's", d.run.items[222] == 2 and d.run.money == 200, d.run.money)
 
+-- Start over before the first fight: only the clock, still a full run; after one fight, not
+id, name = 289, "Scholomance"
+fresh("40") pass(45) MarginRun.next()
+check("nothing fought: still a full run", d.run.re == nil and MarginRun.secs(d.run) == 0 and d.run.pin == NOW, NOW - d.run.pin)
+check("nothing saved for it", #d.runs == 0)
+fireAll("PLAYER_REGEN_DISABLED") pass(1200) d.run.loots = 1 fireAll("BOSS_KILL", 1, "Darkmaster Gandling")
+check("its clear counts", d.run.clear == 1200, d.run.clear)
+go(false)
+check("saved with it", d.runs[1].clear == 1200 and d.runs[1].hit == nil, d.runs[1].clear)
+fresh("41") fireAll("PLAYER_REGEN_DISABLED") pass(45) MarginRun.next()
+check("one fight in: marked", d.run.re == true)
+id, name = 329, "Stratholme"
+
 -- a trip outside, or a /reload, between the wings: still known, once the copy is
 fresh("10")
 kill(LIVE, 100) local at = NOW
