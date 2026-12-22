@@ -6,6 +6,7 @@ local function byId(id) for _, r in ipairs(MarginRoutes) do if r.id == id then r
 local az = byId("1447-h")
 local g = MarginScannerDB.gold
 GetNumSkillLines = function() return 0 end
+GetPlayerFacing = function() return nil end   -- (which way round to start: test_route_run.lua)
 
 local short, full = LP.build(az, {}), LP.build(az, { full = true })
 check("Short is shorter than Full", #short.ni < #full.ni and short.mins < full.mins and short.kind == "short", #short.ni)

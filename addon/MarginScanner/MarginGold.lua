@@ -703,6 +703,9 @@ local function onLootOpen()
     db.run.loots = (db.run.loots or 0) + 1
     db.run.size = math.max(db.run.size or 1, GetNumGroupMembers and GetNumGroupMembers() or 1)
   end
+  if src == "gather" and MarginRoute and MarginRoute.gathered then
+    MarginRoute.gathered(lootItemIds())
+  end
   if src == "gather" and db.nodeLog and MarginUI.on("gather") then MT.recordNode() end
 end
 

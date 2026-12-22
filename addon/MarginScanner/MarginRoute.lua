@@ -1,17 +1,23 @@
 -- Margin Tools: farm routes. /margin route picks a herb or ore route for the zone you're in (Routes.lua, the same
 -- routes as Farm routes on margintools.app) and walks you round it, with no other addons needed:
---   * a ROUTE section in the gold window: an arrow to the next point, its node, distance and direction, a progress
---     bar round the loop, and the route's estimated gold per hour next to yours;
---   * a floating gold arrow (drag it anywhere; /margin arrow off hides it);
---   * the route on the minimap and the world map.
+--   * a part of the gold window: an arrow to the next stop, its node and distance, a bar round the loop, your lap's
+--     time and nodes, and Options (skip, reverse, avoid, focus, loop length, stop);
+--   * a floating gold arrow (drag it anywhere, right-click skips a stop; /margin arrow off hides it);
+--   * the route on the minimap (the way ahead) and the world map (what you've done fades).
+-- Kept quiet on purpose (Zach, 12/21/2026: "a little too cluttered"): the line and your next stop, the rest in the menu.
+-- It learns from your runs: stops that keep being empty drop out (MarginLoop.lua), and where the straight line didn't
+-- work, the way you really rode is what the line and the arrow follow next time (gold.ways). Both stay on your PC.
 -- TomTom's arrow can be added as well (/margin route tomtom on), but isn't needed.
 -- Updates ten times a second only while a route is running.
 
 local MR = {}
 MarginRoute = MR
 
-local ARRIVE_YARDS = 45            -- an area counts as reached within 45 yards of its middle (your tracking shows the rest)
-local AREA_RADIUS = 50             -- how big the ring around the next area is drawn on the minimap
+local ARRIVE_YARDS = 45            -- standing in a stop: within 45 yards of its middle
+-- The arrow moves on before that, once your tracking shows what's there. How far tracking reaches isn't something the
+-- game tells an addon (people quote 100 to 185 yards), so it starts careful; /margin route range measures yours. A
+-- stop's nodes can be STOP_SPREAD yards from its middle, so that much comes off.
+local NEAR_YARDS, STOP_SPREAD = 60, 45
 -- Your herb and ore tracking shows a node well before you reach it, so you can tell a spot is empty from a distance.
 -- Once you've come within SEEN_YARDS of the point and then head away from it (PASSED_YARDS further than your
 -- closest), Margin takes it as checked and moves on, so you never have to drive onto an empty spot.
@@ -20,13 +26,13 @@ local PASSED_YARDS = 20
 local closest                      -- your closest distance so far to the current point
 local TICK = 0.1
 local MEDIA = "Interface\\AddOns\\MarginScanner\\Media\\"
-local GOLD = MarginUI.C.gold
 local GREY = MarginUI.C.grey
+local GOLD_HI = MarginUI.C.goldHi
 local GOLDC = "|cffd6b26a"
 MarginUI.onTheme(function(S) GOLDC = S.gold end)   -- colour theme
 local GREYC = "|cff9ba2b8"
 MarginUI.onTheme(function(S) GREYC = S.grey end)   -- colour theme
-local SECTION_HEIGHT = 104
+local SECTION_HEIGHT = 58
 local atan2 = math.atan2 or math.atan
 local TWO_PI = 2 * math.pi
 
@@ -34,7 +40,10 @@ local route, idx, loops, startedAt
 local section, floater, mini, worldLayer, tomtomUid
 local arrowLive = { section = false, floater = false }   -- which arrows point somewhere (they turn every frame)
 local sizes = {}                   -- map id -> { width, height } in yards
-local worldDots, worldLines = {}, {}
+local world = { under = {}, over = {}, tips = {} }   -- the world map's pieces, reused
+local origin = 1                   -- the stop this run started at: passing it again is a lap
+local away                         -- started from another zone: it begins once you get there
+local lap = { t = 0, n = 0 }       -- this lap: when it began, nodes gathered
 local drawWorld                    -- defined with the world map pieces below
 
 local function say(msg)
@@ -124,29 +133,74 @@ local function coins(c)
   return s .. "s"
 end
 
-local COMPASS = { "north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest" }
+-- The way you really rode from one stop to the next, when it wasn't the straight line (either way round), or nil.
+local function wayBetween(a, b)
+  local d = db()
+  if not (d and d.ways and next(d.ways)) then return nil end
+  local ax, ay = point(a)
+  local bx, by = point(b)
+  local there = d.ways[string.format("%s,%.1f,%.1f,%.1f,%.1f", route.id, ax, ay, bx, by)]
+  local back = not there and d.ways[string.format("%s,%.1f,%.1f,%.1f,%.1f", route.id, bx, by, ax, ay)]
+  local nums = {}
+  for v in (tostring(there or back or ""):match(";(.*)$") or ""):gmatch("[^,]+") do nums[#nums + 1] = tonumber(v) end
+  local out = {}
+  for i = 1, #nums - 1, 2 do
+    local k = back and #nums - i or i
+    out[#out + 1] = { nums[k], nums[k + 1] }
+  end
+  return out[1] and out or nil
+end
+MR.wayBetween = function(...) return wayBetween(...) end   -- for tests
 
--- Where the next point is: yards away, compass word, angle to turn (radians, + = left), or nil off the map.
-local lastBearing = nil   -- toward the next area, from the last full update (the arrow turns every frame from it)
+local function yardsApart(ax, ay, bx, by)   -- between two places on the route's map (map %)
+  local size = mapSize(route.map)
+  if not size then return nil end
+  local e, s = (bx - ax) / 100 * size[1], (by - ay) / 100 * size[2]
+  return math.sqrt(e * e + s * s)
+end
+
+-- What the arrow aims at: the next stop, or the next bend of the way you rode there before.
+local way                          -- { to = stop, at = bend, the bends }
+local function aim(px, py)
+  local n = count()
+  local tx, ty = point(idx)
+  if not way or way.to ~= idx then
+    way = wayBetween((idx - 2) % n + 1, idx) or {}
+    way.to, way.at = idx, 1
+  end
+  while way[way.at] do
+    local b = way[way.at]
+    local after = way[way.at + 1] or { tx, ty }
+    local here = yardsApart(px, py, b[1], b[2])
+    -- there, or already nearer to what comes after it than it is: on to the next
+    if not here or (here > 30 and yardsApart(px, py, after[1], after[2]) > yardsApart(b[1], b[2], after[1], after[2])) then break end
+    way.at = way.at + 1
+  end
+  local b = way[way.at]
+  return b and b[1] or tx, b and b[2] or ty
+end
+
+-- Where the next stop is: yards away, angle to turn (radians, + = left), or nil off the map.
+local lastBearing = nil   -- toward it, from the last full update (the arrow turns every frame from it)
 local function guidance()
   lastBearing = nil
   local map, px, py = playerPos()
   if not px or map ~= route.map then return nil end
-  local tx, ty = point(idx)
   local size = mapSize(route.map)
   if not size then return nil end
+  local sx, sy = point(idx)
+  local dist = yardsApart(px * 100, py * 100, sx, sy)
+  local tx, ty = aim(px * 100, py * 100)
   local east = (tx / 100 - px) * size[1]
   local north = -(ty / 100 - py) * size[2]
-  local dist = math.sqrt(east * east + north * north)
   local bearing = atan2(east, north)                                -- clockwise from north
   lastBearing = bearing
-  local compass = COMPASS[(math.floor(bearing / TWO_PI * 8 + 0.5) % 8) + 1]
   local facing = GetPlayerFacing and GetPlayerFacing()
   local rel
   if facing then                                                      -- WoW facing runs counter-clockwise from north
     rel = ((-bearing) - facing + math.pi) % TWO_PI - math.pi
   end
-  return dist, compass, rel
+  return dist, rel
 end
 
 -- Yards from you to route point i (nil when you're not in the route's zone).
@@ -169,6 +223,10 @@ local LEG_SLOW, LEG_OK = 2.0, 1.5  -- travelled / straight: 2x or more is a deto
 local LEG_MAX_SECONDS = 600        -- longer than this: you stopped for something else
 local LEG_STEP_MAX = 60            -- one tick moving further than this: a teleport or flight path, not travel
 local LEG_KEEP = 300               -- legs kept in your saved file
+-- Where it wasn't the straight line, the way you rode is kept too, and followed next time.
+local WAY_FROM, WAY_MOST = 1.3, 4   -- travelled / straight: less is as good as straight, more is wandering about
+local WAY_STEP, WAY_TOLERANCE = 15, 18   -- yards between the points noted, and how far a bend must stick out
+local WAY_BENDS, WAYS_KEEP = 10, 200
 local leg                          -- the leg in progress: { from, to, t, travelled, x, y, spoiled }
 local function legKey(a, b)
   local ax, ay = point(a)
@@ -184,7 +242,8 @@ local function legYards(a, b)
   return math.sqrt(e * e + s * s)
 end
 local function legStart(from, to)
-  leg = { from = from, to = to, t = GetTime and GetTime() or 0, travelled = 0 }
+  -- (the arrow moves on before you stand on a stop: the yards you were still short of it aren't a detour)
+  leg = { from = from, to = to, t = GetTime and GetTime() or 0, travelled = 0, lead = yardsTo(from) or 0 }
 end
 local function legTrack(map, px, py)
   if not leg then return end
@@ -198,6 +257,59 @@ local function legTrack(map, px, py)
     if step > LEG_STEP_MAX then leg.spoiled = true else leg.travelled = leg.travelled + step end
   end
   leg.x, leg.y = px, py
+  leg.path = leg.path or {}
+  if not leg.kept or leg.travelled - leg.kept >= WAY_STEP then
+    leg.kept = leg.travelled
+    if #leg.path < 200 then leg.path[#leg.path + 1] = { px * 100, py * 100 } end
+  end
+end
+-- The bends that matter in a ridden path: points more than WAY_TOLERANCE yards off the line without them.
+local function bends(path, first, last, out)
+  local a, b = path[first], path[last]
+  local size = mapSize(route.map)
+  local ax, ay, bx, by = a[1] * size[1] / 100, a[2] * size[2] / 100, b[1] * size[1] / 100, b[2] * size[2] / 100
+  local dx, dy = bx - ax, by - ay
+  local len = dx * dx + dy * dy
+  local far, at = WAY_TOLERANCE, nil
+  for i = first + 1, last - 1 do
+    local x, y = path[i][1] * size[1] / 100 - ax, path[i][2] * size[2] / 100 - ay
+    local t = len > 0 and math.max(0, math.min(1, (x * dx + y * dy) / len)) or 0
+    local d = math.sqrt((x - dx * t) ^ 2 + (y - dy * t) ^ 2)
+    if d > far then far, at = d, i end
+  end
+  if at then
+    bends(path, first, at, out)
+    out[#out + 1] = path[at]
+    bends(path, at, last, out)
+  end
+  return out
+end
+local function keepWay(l, straight)
+  local d, ratio = db(), l.travelled / straight
+  local key = legKey(l.from, l.to)
+  local ax, ay = point(l.from)
+  local bx, by = point(l.to)
+  local back = string.format("%s,%.1f,%.1f,%.1f,%.1f", route.id, bx, by, ax, ay)
+  if ratio < WAY_FROM then   -- the straight line works after all: forget the way round
+    if d.ways then d.ways[key], d.ways[back] = nil, nil end
+    return
+  end
+  if ratio > WAY_MOST or not l.path or #l.path < 3 then return end
+  d.ways = d.ways or {}
+  local old = d.ways[key] or d.ways[back]
+  local before = old and tonumber(old:match("^(%d+)"))
+  if before and l.travelled > before * 0.95 then return end   -- (kept: the shortest you've ridden)
+  local list = bends(l.path, 1, #l.path, {})
+  if #list == 0 or #list > WAY_BENDS then return end
+  if not old then
+    local n = 0
+    for _ in pairs(d.ways) do n = n + 1 end
+    if n >= WAYS_KEEP then d.ways[next(d.ways)] = nil end   -- (full: one makes room)
+  end
+  local t = {}
+  for _, q in ipairs(list) do t[#t + 1] = string.format("%.1f,%.1f", q[1], q[2]) end
+  d.ways[back] = nil
+  d.ways[key] = string.format("%d;%s", math.floor(l.travelled + 0.5), table.concat(t, ","))
 end
 -- The leg ends at the area it was heading for: note it as slow or ok.
 local function legFinish(reached)
@@ -208,6 +320,8 @@ local function legFinish(reached)
   local straight = legYards(l.from, l.to)
   local secs = (GetTime and GetTime() or 0) - l.t
   if not straight or straight < LEG_MIN_YARDS or secs > LEG_MAX_SECONDS then return end
+  l.travelled = math.max(straight, l.travelled + (yardsTo(reached) or 0) - l.lead)   -- (and reached before you stand on it)
+  keepWay(l, straight)
   local ratio = l.travelled / straight
   local slow = ratio >= LEG_SLOW
   if not slow and ratio > LEG_OK then return end   -- in between: says nothing either way
@@ -238,6 +352,50 @@ local function wasRecent(i)
   for _, r in ipairs(recent) do if r == i then return true end end
   return false
 end
+-- On to another stop. Passing the place this run began ends the lap; true when that changed the loop (empty stops
+-- left out).
+local lapDone
+local function moveTo(new)
+  local n = count()
+  local toStart, step = (origin - idx) % n, (new - idx) % n
+  idx = new
+  if toStart > 0 and toStart <= step then return lapDone() end
+end
+-- You came by a stop: note it as empty unless you gathered there (MR.gathered) or did so too recently for it to be back.
+local found = {}                   -- stop -> when you last gathered there, or it was last counted (this session)
+local fresh                        -- just started or re-picked: the stop you happen to stand on doesn't count
+local BACK_SECONDS = { Herbalism = 600, Mining = 1200 }
+local EMPTY_KEEP = 400
+local function cameBy(i)
+  local d = db()
+  if fresh or not (d and MarginLoop and route.st) then fresh = nil return end
+  local x, y = point(i)
+  local key = MarginLoop.emptyKey(route, x, y)
+  -- with a Focus, or mostly nodes above your skill there, gathering nothing says nothing about the stop
+  if next(MarginLoop.picks(route).focus or {}) then return end
+  local skill = MarginLoop.skill(route.prof)
+  if not skill then return end   -- (a character that can't gather it learns nothing for the ones that can)
+  for _, q in ipairs(MarginLoop.stops(route) or {}) do
+    if q[1] == x and q[2] == y then
+      local can = 0
+      for node, up in pairs(q[3]) do
+        local info = MarginRouteItems and MarginRouteItems[node]
+        if not (info and (info[3] or 0) > skill) then can = can + up end
+      end
+      if can < q[4] * 0.6 then return end
+    end
+  end
+  local now = GetTime and GetTime() or 0
+  if found[key] and now - found[key] < (BACK_SECONDS[route.prof] or 600) then return end
+  found[key] = now
+  d.empty = d.empty or {}
+  if not d.empty[key] then
+    local n, least = 0, nil
+    for k, v in pairs(d.empty) do n = n + 1 if not least or v < d.empty[least] then least = k end end
+    if n >= EMPTY_KEEP then d.empty[least] = nil end   -- (full: the one that says least makes room)
+  end
+  d.empty[key] = math.min((d.empty[key] or 0) + 1, 99)
+end
 local function catchUp()
   local here = yardsTo(idx)
   if not here or here <= ARRIVE_YARDS then return end
@@ -255,10 +413,8 @@ local function catchUp()
   end
   if inside then   -- reached: point at the area after it (once per update, no chain reaction)
     noteReached(inside)
-    local new = inside % n + 1
-    if new < idx then loops = loops + 1 end   -- went past the end of the loop
-    idx = new
-    legStart(inside, idx)
+    cameBy(inside)
+    if not moveTo(inside % n + 1) then legStart(inside, idx) end
     closest = nil
     if MR.retarget then MR.retarget() end
     drawWorld()
@@ -268,24 +424,14 @@ local function catchUp()
   for k = 1, math.min(LOOK_AHEAD, n - 1) do
     local i = (idx - 1 + k) % n + 1
     local d = yardsTo(i)
-    if d and d < bestD then best, bestD = i, d end
+    if d and d < bestD and not wasRecent(i) then best, bestD = i, d end   -- (never back to one you just left)
   end
   if best then
-    if best < idx then loops = loops + 1 end
-    idx = best
+    moveTo(best)
     leg = nil   -- skipped ahead: this leg isn't the one between two neighbours any more
     closest = nil
     drawWorld()
   end
-end
-
-local function turnWords(rel)
-  if not rel then return nil end
-  local a = math.abs(rel)
-  if a < math.pi / 12 then return "ahead"
-  elseif a > math.pi * 11 / 12 then return "behind you"
-  elseif a < math.pi / 3 then return rel > 0 and "slightly left" or "slightly right"
-  else return rel > 0 and "to your left" or "to your right" end
 end
 
 -- ---------------------------------------------------------------- shared pieces
@@ -300,25 +446,6 @@ local function fontString(parent, template, size, color)
   return fs
 end
 
-local function titleFont(fs, size)
-  if MARGIN_TITLE_FONT then fs:SetFont(MARGIN_TITLE_FONT, size, "") end
-  fs:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
-end
-
--- A button (1.9: the same navy-and-light-gold button as every other; these were bare gold links).
-local function link(parent, label, onClick)
-  local b = CreateFrame("Button", nil, parent)
-  b.label = fontString(b, "GameFontHighlightSmall", nil, GOLD)
-  if MarginUI and MarginUI.buttonFont then MarginUI.buttonFont(b.label, 10) end   -- (every link: the button font at 10)
-  b.label:SetPoint("CENTER")
-  b.label:SetText(label)
-  b:SetHeight(18)
-  if MarginUI then MarginUI.fit(b, b.label, 18) MarginUI.solidButton(b, b.label) end
-  b:SetScript("OnClick", onClick)
-  if MarginUI then MarginUI.press(b, b.label) MarginUI.pad(b, 2) end
-  return b
-end
-
 local function arrowTexture(parent, size)
   local t = parent:CreateTexture(nil, "ARTWORK")
   t:SetTexture(MEDIA .. "Arrow")
@@ -326,7 +453,153 @@ local function arrowTexture(parent, size)
   return t
 end
 
--- ---------------------------------------------------------------- C: the ROUTE section in the gold window
+-- Your next stop on a map: a bright ring round a dot, dark between, so it reads over any ground. (The Dot picture has
+-- a dark rim of its own.)
+local function nextMark(parent)
+  local parts = {}
+  for i, look in ipairs({ { 1, GOLD_HI }, { 0.5, { MarginUI.rgb("navy") } }, { 0.3, GOLD_HI } }) do
+    local t = parent:CreateTexture(nil, "OVERLAY", nil, i)
+    t:SetTexture(MEDIA .. "Dot")
+    t:SetVertexColor(look[2][1], look[2][2], look[2][3], 1)
+    t.part = look[1]
+    parts[i] = t
+  end
+  local mark = {}
+  function mark.show(to, corner, x, y, size)
+    for _, t in ipairs(parts) do
+      t:SetSize(size * t.part, size * t.part)
+      t:ClearAllPoints()
+      t:SetPoint("CENTER", to, corner, x, y)
+      t:Show()
+    end
+  end
+  function mark.hide() for _, t in ipairs(parts) do t:Hide() end end
+  return mark
+end
+
+-- ---------------------------------------------------------------- Options: everything that isn't the next stop
+local menu
+local MENU_W, MENU_ROW = 214, 22
+-- What's in it now: { label, note, what it does }.
+function MR.menuItems()
+  local LP, r = MarginLoop, route
+  if not r then return {} end
+  local list = { { "Skip this stop", "", function() MR.advance(true) end } }
+  if LP and LP.stops(r) then
+    local picks = LP.picks(r)
+    local names = {}
+    for name in pairs(picks.focus or {}) do names[#names + 1] = name end
+    table.sort(names)
+    list[#list + 1] = { "Reverse", "", function() LP.turn(r) MR.changed() end }
+    local map, px, py = playerPos()
+    if px and map == r.map then
+      list[#list + 1] = { "Avoid where I am", "", function()
+        LP.avoid(r.map, px * 100, py * 100)
+        MR.changed(r.map)
+      end }
+    end
+    list[#list + 1] = { "Focus", #names == 0 and "all" or #names == 1 and names[1] or #names .. " picked",
+      function() if MarginHub then MarginHub.open("route", r.id) end end }
+    local mins = picks.full and r.sm or r.fm
+    list[#list + 1] = { picks.full and "Short loop" or "Full loop", mins and next(picks.focus or {}) == nil and math.floor(mins + 0.5) .. " min" or "",
+      function() LP.pick(r, "full", not picks.full) MR.changed() end }
+    local _, gone = LP.empties(r)
+    if gone > 0 then
+      list[#list + 1] = { "Bring back empty stops", tostring(gone), function() LP.forgetEmpties(r) MR.changed() end }
+    end
+  end
+  if MR.hasOther() then list[#list + 1] = { "Other route", r.prof == "Mining" and "herbs" or "ore", function() MR.other() end } end
+  list[#list + 1] = { "Stop route", "", function() MR.stop() end, true }   -- (true: under a line)
+  return list
+end
+local function buildMenu()
+  local UI = MarginUI
+  local f = CreateFrame("Frame", "MarginToolsRouteMenu", UIParent)
+  f:SetFrameStrata("FULLSCREEN_DIALOG")
+  f:SetClampedToScreen(true)
+  f:EnableMouse(true)
+  local edge = f:CreateTexture(nil, "BACKGROUND")
+  edge:SetAllPoints()
+  edge:SetColorTexture(UI.rgb("line", 1))
+  local bg = f:CreateTexture(nil, "BORDER")
+  bg:SetPoint("TOPLEFT", 1, -1)
+  bg:SetPoint("BOTTOMRIGHT", -1, 1)
+  bg:SetColorTexture(UI.rgb("navy", 1))
+  if UI.roundTexture and UI.roundTexture(edge, 6, UI.rgb("line", 1)) then UI.roundTexture(bg, 6, UI.rgb("navy", 1)) end
+  f.rule = f:CreateTexture(nil, "ARTWORK")
+  f.rule:SetColorTexture(UI.rgb("line", 1))
+  f.rule:SetHeight(1)
+  f.items = {}
+  if UI.escapable then UI.escapable(f) end
+  pcall(f.RegisterEvent, f, "GLOBAL_MOUSE_DOWN")   -- a click anywhere else closes it
+  f:SetScript("OnEvent", function(self)
+    if self:IsShown() and not (self.IsMouseOver and self:IsMouseOver())
+      and not (section and section.options.IsMouseOver and section.options:IsMouseOver()) then self:Hide() end
+  end)
+  f:Hide()
+  return f
+end
+local function menuRow(f, i)
+  local b = f.items[i]
+  if b then return b end
+  b = CreateFrame("Button", nil, f)
+  b:SetHeight(MENU_ROW)
+  b.hot = b:CreateTexture(nil, "ARTWORK")
+  b.hot:SetAllPoints()
+  b.hot:SetColorTexture(MarginUI.rgb("btnOn", 1))
+  b.hot:Hide()
+  b.note = fontString(b, "GameFontHighlightSmall")
+  MarginUI.menuFont(b.note, 10)
+  b.note:SetTextColor(MarginUI.rgb("grey"))
+  b.note:SetPoint("RIGHT", -8, 0)
+  b.text = fontString(b, "GameFontHighlightSmall")
+  MarginUI.menuFont(b.text, 12)
+  b.text:SetPoint("LEFT", 9, 0)
+  b:SetScript("OnEnter", function() b.hot:Show() end)
+  b:SetScript("OnLeave", function() b.hot:Hide() end)
+  b:SetScript("OnClick", function()
+    f:Hide()
+    MarginUI.click()
+    b.go()
+  end)
+  f.items[i] = b
+  return b
+end
+function MR.menu(anchor)
+  menu = menu or buildMenu()
+  if menu:IsShown() then menu:Hide() return menu end
+  local list = MR.menuItems()
+  if #list == 0 then return menu end
+  local y = -5
+  for i, m in ipairs(list) do
+    local b = menuRow(menu, i)
+    if m[4] then
+      menu.rule:ClearAllPoints()
+      menu.rule:SetPoint("TOPLEFT", 9, y - 4)
+      menu.rule:SetPoint("TOPRIGHT", -9, y - 4)
+      y = y - 9
+    end
+    b:ClearAllPoints()
+    b:SetPoint("TOPLEFT", 5, y)
+    b:SetPoint("TOPRIGHT", -5, y)
+    y = y - MENU_ROW
+    b.text:SetText(m[1])
+    b.note:SetText(m[2])
+    b.go = m[3]
+    b:Show()
+  end
+  for i = #list + 1, #menu.items do menu.items[i]:Hide() end
+  menu:SetSize(MENU_W, 5 - y)
+  menu:SetScale(MarginGold and MarginGold.scale and MarginGold.scale() or 1)
+  menu:ClearAllPoints()
+  if anchor then menu:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -4) else menu:SetPoint("CENTER") end
+  menu:Show()
+  if menu.Raise then menu:Raise() end
+  return menu
+end
+
+-- ---------------------------------------------------------------- C: the route's part of the gold window
+local BAR_W = 213                  -- the window is 270 wide: 48 in, 9 from its right edge
 local function buildSection(win)
   local s = CreateFrame("Frame", nil, win)
   s:SetPoint("TOPLEFT", 0, -66)
@@ -337,46 +610,42 @@ local function buildSection(win)
   s.line:SetPoint("TOPLEFT", 8, 0)
   s.line:SetPoint("TOPRIGHT", -8, 0)
   s.line:SetHeight(1)
-  s.title = fontString(s, "GameFontNormalSmall")
-  MarginUI.sectionLabel(s.title, 10)   -- 1.9: a section label, like the home screen's
-  s.title:SetPoint("TOPLEFT", 9, -7)
-  s.loop = fontString(s, "GameFontHighlightSmall", nil, GREY)
-  s.loop:SetPoint("TOPRIGHT", -9, -7)
-  s.loop:SetJustifyH("RIGHT")
-  s.ring = s:CreateTexture(nil, "BORDER")
-  s.ring:SetTexture(MEDIA .. "Ring")
-  s.ring:SetSize(44, 44)
-  s.ring:SetAlpha(0)   -- 2.0: no circle round the arrow (it still holds the arrow's place)
-  s.ring:SetPoint("TOPLEFT", 9, -22)
-  s.arrow = arrowTexture(s, 26)
-  s.arrow:SetPoint("CENTER", s.ring, "CENTER")
-  s.next = fontString(s, "GameFontHighlight", 12)
-  s.next:SetPoint("TOPLEFT", s.ring, "TOPRIGHT", 10, -3)
-  s.next:SetWidth(196)
+  s.arrow = arrowTexture(s, 28)
+  s.arrow:SetPoint("CENTER", s, "TOPLEFT", 25, -29)
+  s.dist = fontString(s, "GameFontHighlight", 13)
+  s.dist:SetPoint("TOPRIGHT", -9, -9)
+  s.dist:SetJustifyH("RIGHT")
+  s.next = fontString(s, "GameFontHighlight", 13)
+  s.next:SetPoint("TOPLEFT", 48, -9)
+  s.next:SetPoint("TOPRIGHT", s.dist, "TOPLEFT", -8, 0)
   s.next:SetWordWrap(false)
-  s.where = fontString(s, "GameFontHighlightSmall", nil, GREY)
-  s.where:SetPoint("TOPLEFT", s.next, "BOTTOMLEFT", 0, -3)
-  s.where:SetWidth(196)
-  s.where:SetWordWrap(false)
   s.barBg = s:CreateTexture(nil, "BORDER")
   s.barBg:SetColorTexture(MarginUI.rgb("bar", 1))
-  s.barBg:SetPoint("TOPLEFT", s.where, "BOTTOMLEFT", 0, -6)
-  s.barBg:SetSize(196, 4)
+  s.barBg:SetPoint("TOPLEFT", 48, -28)
+  s.barBg:SetSize(BAR_W, 4)
   s.bar = s:CreateTexture(nil, "ARTWORK")
   s.bar:SetColorTexture(MarginUI.rgb("goldFill", 1))
   s.bar:SetPoint("TOPLEFT", s.barBg, "TOPLEFT")
   s.bar:SetHeight(4)
-  s.est = fontString(s, "GameFontHighlightSmall", nil, GREY)
-  s.est:SetPoint("TOPLEFT", 9, -72)
-  s.you = fontString(s, "GameFontHighlightSmall")
-  s.you:SetPoint("TOPRIGHT", -9, -72)
-  s.you:SetJustifyH("RIGHT")
-  s.skip = link(s, "Skip area", function() MR.advance(true) end)
-  s.skip:SetPoint("TOPLEFT", 9, -86)
-  s.other = link(s, "Other route", function() MR.other() end)
-  MarginUI.after(s.other, s.skip)
-  s.stop = link(s, "Stop", function() MR.stop() say("route stopped.") end)
-  MarginUI.after(s.stop, s.other)
+  s.lap = fontString(s, "GameFontHighlightSmall", nil, GREY)
+  s.lap:SetPoint("TOPLEFT", 48, -38)
+  s.options = CreateFrame("Button", nil, s)
+  s.options:SetHeight(18)
+  s.options:SetPoint("TOPRIGHT", -9, -36)
+  s.options.text = fontString(s.options, "GameFontHighlightSmall")
+  MarginUI.buttonFont(s.options.text, 10)
+  s.options.text:SetTextColor(MarginUI.rgb("goldHi"))
+  s.options.text:SetPoint("RIGHT", -11, 0)
+  s.options.text:SetText("Options")
+  MarginUI.fit(s.options, s.options.text, 11, 10)
+  local down = arrowTexture(s.options, 9)   -- it opens a menu
+  down:SetPoint("RIGHT", 0, 0)
+  down:SetRotation(math.pi)
+  s.options:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 1, 1) end)
+  s.options:SetScript("OnLeave", function(self) self.text:SetTextColor(MarginUI.rgb("goldHi")) end)
+  s.options:SetScript("OnClick", function(self) MarginUI.click() MR.menu(self) end)
+  MarginUI.press(s.options, s.options.text)
+  MarginUI.pad(s.options, 4)
   s:Hide()
   return s
 end
@@ -416,15 +685,21 @@ local function buildFloater()
   f.glow:SetPoint("TOP", 0, 2)
   f.arrow = arrowTexture(f, 60)
   f.arrow:SetPoint("CENTER", f.glow, "CENTER")
-  f.title = fontString(f, "GameFontNormal")
-  titleFont(f.title, 12)
-  f.title:SetPoint("TOP", f.glow, "BOTTOM", 0, -2)
-  f.title:SetJustifyH("CENTER")
-  f.title:SetShadowOffset(1, -1)
-  f.dist = fontString(f, "GameFontHighlight", 13)
-  f.dist:SetPoint("TOP", f.title, "BOTTOM", 0, -2)
+  f.dist = fontString(f, "GameFontHighlight", 16)
+  f.dist:SetPoint("TOP", f.glow, "BOTTOM", 0, 0)
   f.dist:SetJustifyH("CENTER")
   f.dist:SetShadowOffset(1, -1)
+  f.title = fontString(f, "GameFontHighlight", 12)
+  f.title:SetPoint("TOP", f.dist, "BOTTOM", 0, -3)
+  f.title:SetJustifyH("CENTER")
+  f.title:SetShadowOffset(1, -1)
+  f:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine("Right-click to skip this stop", 1, 1, 1)
+    GameTooltip:AddLine("Drag to move the arrow", MarginUI.rgb("grey"))
+    GameTooltip:Show()
+  end)
+  f:SetScript("OnLeave", function() GameTooltip:Hide() end)
   f:SetScript("OnMouseUp", function(_, button)
     if button == "RightButton" then MR.advance(true) end
   end)
@@ -437,7 +712,7 @@ end
 -- Minimap sizes in yards across, by zoom level (indoor and outdoor), as the game draws them.
 local MINI_INDOOR = { [0] = 300, 240, 180, 120, 80, 50 }
 local MINI_OUTDOOR = { [0] = 466 + 2 / 3, 400, 333 + 1 / 3, 266 + 2 / 3, 200, 133 + 1 / 3 }
-local MINI_DOTS = 6                -- points drawn ahead of you (and the last one passed)
+local MINI_AHEAD, MINI_LINES = 4, 16   -- stops drawn ahead of you, and lines at most (a way with bends takes several)
 
 local function minimapRadius()
   local zoom = Minimap:GetZoom()
@@ -451,27 +726,19 @@ local function buildMini()
   local m = CreateFrame("Frame", nil, Minimap)
   m:SetAllPoints()
   m:SetFrameLevel(Minimap:GetFrameLevel() + 5)
-  local dots, lines = {}, {}
-  m.dots, m.lines = dots, lines
-  for i = 1, MINI_DOTS + 1 do
-    local d = m:CreateTexture(nil, "OVERLAY")
-    d:SetTexture(MEDIA .. "Dot")
-    m.dots[i] = d
-    if m.CreateLine then
+  m.lines = {}
+  if m.CreateLine then
+    for i = 1, MINI_LINES do
       local l = m:CreateLine(nil, "ARTWORK")
-      l:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.75)
-      l:SetThickness(2)
+      l:SetThickness(1.5)
+      l:Hide()
       m.lines[i] = l
     end
   end
-  m.ring = m:CreateTexture(nil, "OVERLAY")
-  m.ring:SetTexture(MEDIA .. "Ring")
-  m.ring:SetSize(16, 16)
-  if m.CreateLine then           -- a fainter line from you to the next area, so you always see which way to go
-    m.lead = m:CreateLine(nil, "ARTWORK")
-    m.lead:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.45)
-    m.lead:SetThickness(2)
-  end
+  m.next = nextMark(m)
+  m.dot = m:CreateTexture(nil, "OVERLAY")   -- the next stop when it's off the minimap: at its edge, the right way
+  m.dot:SetTexture(MEDIA .. "Dot")
+  m.dot:SetSize(8, 8)
   return m
 end
 
@@ -503,73 +770,45 @@ local function updateMini(px, py)
   local rotate = GetCVar and GetCVar("rotateMinimap") == "1"
   local facing = rotate and GetPlayerFacing and GetPlayerFacing() or 0
   local cosF, sinF = math.cos(facing), math.sin(facing)
-  local n = count()
-  local spots = {}
-  for k = 0, MINI_DOTS do                     -- k = 0 is the last point passed, 1 the next, then the ones after
-    local i = ((idx - 1 + k - 1) % n) + 1
-    local x, y = point(i)
-    local east = (x / 100 - px) * size[1]
-    local south = (y / 100 - py) * size[2]
+  local function place(x, y)   -- map % -> pixels from the minimap's middle
+    local east, south = (x / 100 - px) * size[1], (y / 100 - py) * size[2]
     if rotate then east, south = east * cosF - south * sinF, east * sinF + south * cosF end
-    local ox, oy = east * scale, -south * scale
-    spots[k] = { ox, oy, math.sqrt(ox * ox + oy * oy) <= half - 4 }
+    return east * scale, -south * scale
   end
-  for k = 0, MINI_DOTS do
-    local d, s = mini.dots[k + 1], spots[k]
-    if s[3] then
-      d:ClearAllPoints()
-      d:SetPoint("CENTER", Minimap, "CENTER", s[1], s[2])
-      local big = k == 1
-      d:SetSize(big and 9 or 7, big and 9 or 7)
-      if k == 0 then d:SetVertexColor(0.55, 0.57, 0.64, 0.9)
-      else d:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], big and 1 or 0.7) end
-      d:Show()
-    else
-      d:Hide()
+  -- from you, along the way ahead: the next stop, then the few after it
+  local n, used = count(), 0
+  local fx, fy = 0, 0
+  local function to(x, y, alpha)
+    local tx, ty = place(x, y)
+    local l = mini.lines[used + 1]
+    local x1, y1, x2, y2 = clip(fx, fy, tx, ty, half - 4)
+    if l and x1 then
+      used = used + 1
+      l:SetColorTexture(GOLD_HI[1], GOLD_HI[2], GOLD_HI[3], alpha)
+      l:SetStartPoint("CENTER", Minimap, x1, y1)
+      l:SetEndPoint("CENTER", Minimap, x2, y2)
+      l:Show()
     end
-    local l = mini.lines[k + 1]
-    if l then
-      local nxt = spots[k + 1]
-      local x1, y1, x2, y2
-      if nxt then x1, y1, x2, y2 = clip(s[1], s[2], nxt[1], nxt[2], half - 4) end
-      if x1 then
-        l:SetStartPoint("CENTER", Minimap, x1, y1)
-        l:SetEndPoint("CENTER", Minimap, x2, y2)
-        l:Show()
-      else
-        l:Hide()
-      end
-    end
+    fx, fy = tx, ty
   end
-  local s = spots[1]
-  if mini.lead then
-    local x1, y1, x2, y2 = clip(0, 0, s[1], s[2], half - 4)
-    if x1 then
-      mini.lead:SetStartPoint("CENTER", Minimap, x1, y1)
-      mini.lead:SetEndPoint("CENTER", Minimap, x2, y2)
-      mini.lead:Show()
-    else
-      mini.lead:Hide()
-    end
+  for k = 0, math.min(MINI_AHEAD, n - 1) - 1 do
+    local i = (idx - 1 + k) % n + 1
+    local bent = k == 0 and way and way.to == idx and way or k > 0 and wayBetween((i - 2) % n + 1, i) or nil
+    for b = k == 0 and bent and bent.at or 1, bent and #bent or 0 do to(bent[b][1], bent[b][2], 0.8) end
+    local x, y = point(i)
+    to(x, y, 0.8)
   end
-  -- The next area off the edge of the minimap: show its dot pinned to the edge, in the right direction.
-  local d1 = mini.dots[2]
-  if not s[3] then
-    local len = math.sqrt(s[1] * s[1] + s[2] * s[2])
-    if len > 0 then
-      local k = (half - 6) / len
-      d1:ClearAllPoints()
-      d1:SetPoint("CENTER", Minimap, "CENTER", s[1] * k, s[2] * k)
-      d1:SetSize(9, 9)
-      d1:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 1)
-      d1:Show()
-    end
-  end
-  mini.ring:ClearAllPoints()
-  mini.ring:SetPoint("CENTER", Minimap, "CENTER", s[1], s[2])
-  local ring = math.max(16, AREA_RADIUS * 2 * scale)
-  mini.ring:SetSize(ring, ring)
-  mini.ring:SetShown(s[3])
+  for i = used + 1, #mini.lines do mini.lines[i]:Hide() end
+  local sx, sy = place(point(idx))
+  local far = math.sqrt(sx * sx + sy * sy)
+  local on = far <= half - 8
+  mini.dot:SetShown(not on)
+  if on then mini.next.show(Minimap, "CENTER", sx, sy, 16) return end
+  mini.next.hide()
+  local k = (half - 6) / far
+  mini.dot:SetVertexColor(GOLD_HI[1], GOLD_HI[2], GOLD_HI[3], 1)
+  mini.dot:ClearAllPoints()
+  mini.dot:SetPoint("CENTER", Minimap, "CENTER", sx * k, sy * k)
 end
 
 -- ---------------------------------------------------------------- B: the route on the world map
@@ -602,9 +841,8 @@ local function worldOrder()
   return swapAxes
 end
 
--- Where route point i goes on the canvas: x, y in 0..1 from the canvas's top left (nil if unknown).
-local function canvasSpot(i, OM)
-  local x, y = point(i)
+-- Where a place on the route's map (map %) goes on the canvas: x, y in 0..1 from the canvas's top left (nil if unknown).
+local function canvasSpot(x, y, OM)
   if not OM then return x / 100, y / 100 end
   local cont, w = C_Map.GetWorldPosFromMapPos(route.map, vec(x / 100, y / 100))
   if not (cont and w) then return nil end
@@ -638,50 +876,72 @@ function drawWorld()
     visible = worldLayer.IsVisible and worldLayer:IsVisible() or false }
   if w == 0 then return end
   local n = count()
-  local spots = {}
-  for i = 1, n do
-    local sx, sy = canvasSpot(i, OM)
-    spots[i] = sx and { sx * w, -sy * h } or false
+  local thin = OM and 1.5 or math.max(w / 620, 1.5)
+  local lines, tips = 0, 0
+  local function place(x, y)
+    local sx, sy = canvasSpot(x, y, OM)
+    if sx then return { sx * w, -sy * h } end
   end
-  local size = OM and 8 or math.max(w / 160, 6)
-  for i = 1, math.max(n, #worldDots) do
-    local d, l = worldDots[i], worldLines[i]
-    if i > n then
-      if d then d:Hide() end
-      if l then l:Hide() end
-    else
-      if not d then
-        d = worldLayer:CreateTexture(nil, "OVERLAY")
-        d:SetTexture(MEDIA .. "Dot")
-        worldDots[i] = d
-      end
-      if not l and worldLayer.CreateLine then
-        l = worldLayer:CreateLine(nil, "ARTWORK")
-        l:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.8)
-        worldLines[i] = l
-      end
-      local a, b = spots[i], spots[i % n + 1]
-      if a then
-        d:SetSize(i == idx and size * 1.6 or size, i == idx and size * 1.6 or size)
-        d:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 1)
-        d:ClearAllPoints()
-        d:SetPoint("CENTER", worldLayer, "TOPLEFT", a[1], a[2])
-        d:Show()
-      else
-        d:Hide()
-      end
-      if l then
-        if a and b then
-          l:SetThickness(OM and 2 or math.max(w / 500, 2))
-          l:SetStartPoint("TOPLEFT", worldLayer, a[1], a[2])
-          l:SetEndPoint("TOPLEFT", worldLayer, b[1], b[2])
-          l:Show()
+  local function stroke(list, i, layer, a, b, thick, red, green, blue, alpha)
+    local l = list[i]
+    if not l then l = worldLayer:CreateLine(nil, layer) list[i] = l end
+    l:SetColorTexture(red, green, blue, alpha)
+    l:SetThickness(thick)
+    l:SetStartPoint("TOPLEFT", worldLayer, a[1], a[2])
+    l:SetEndPoint("TOPLEFT", worldLayer, b[1], b[2])
+    l:Show()
+  end
+  -- a thin line with a dark edge, an arrowhead now and then; what you've done this lap fades
+  local cur, since = (idx - origin) % n, 1e9
+  local apart, longer = w * 0.09, w * 0.012
+  for k = 0, n - 1 do
+    local i = (origin - 1 + k) % n + 1
+    local done = k < cur - 1
+    local x, y = point(i)
+    local from = place(x, y)
+    local path = wayBetween(i, i % n + 1) or {}
+    path[#path + 1] = { point(i % n + 1) }
+    for _, q in ipairs(path) do
+      local to = place(q[1], q[2])
+      if from and to and worldLayer.CreateLine then
+        lines = lines + 1
+        if done then
+          stroke(world.under, lines, "BORDER", from, to, thin * 2.2, 0, 0, 0, 0.2)
+          stroke(world.over, lines, "ARTWORK", from, to, thin, GOLD_HI[1], GOLD_HI[2], GOLD_HI[3], 0.45)
         else
-          l:Hide()
+          stroke(world.under, lines, "BORDER", from, to, thin * 2.2, 0, 0, 0, 0.45)
+          stroke(world.over, lines, "ARTWORK", from, to, thin, GOLD_HI[1], GOLD_HI[2], GOLD_HI[3], 0.95)
+        end
+        local e, up = to[1] - from[1], to[2] - from[2]
+        local len = math.sqrt(e * e + up * up)
+        since = since + len
+        if not done and since >= apart and len >= longer then
+          since, tips = 0, tips + 1
+          local t = world.tips[tips]
+          if not t then
+            t = worldLayer:CreateTexture(nil, "OVERLAY")
+            t:SetTexture(MEDIA .. "Arrow")
+            world.tips[tips] = t
+          end
+          t:SetSize(thin * 8, thin * 8)
+          t:SetRotation(-atan2(e, up))
+          t:ClearAllPoints()
+          t:SetPoint("CENTER", worldLayer, "TOPLEFT", (from[1] + to[1]) / 2, (from[2] + to[2]) / 2)
+          t:Show()
         end
       end
+      from = to
     end
   end
+  for i = lines + 1, #world.over do
+    world.over[i]:Hide()
+    if world.under[i] then world.under[i]:Hide() end
+  end
+  for i = tips + 1, #world.tips do world.tips[i]:Hide() end
+  -- your next stop
+  world.next = world.next or nextMark(worldLayer)
+  local at = place(point(idx))
+  if at then world.next.show(worldLayer, "TOPLEFT", at[1], at[2], thin * 11) else world.next.hide() end
 end
 
 local function buildWorld()
@@ -716,7 +976,7 @@ local function setTomTom()
   if not (route and db() and db().tomtom and TomTom and TomTom.AddWaypoint) then return end
   local x, y = point(idx)
   local ok, uid = pcall(TomTom.AddWaypoint, TomTom, route.map, x / 100, y / 100, {
-    title = string.format("Margin route: area %d of %d", idx, count()),
+    title = string.format("Margin route: stop %d of %d", idx, count()),
     persistent = false, minimap = false, world = false, crazy = true, from = "Margin Tools",
   })
   if ok then tomtomUid = uid end
@@ -747,66 +1007,64 @@ local function paused()
   return ((UnitOnTaxi and UnitOnTaxi("player")) or (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player"))) and true or false
 end
 MR.paused = paused
+-- How near a stop the arrow moves on: careful until /margin route range has measured your tracking.
+function MR.nearYards()
+  local seen = db() and tonumber(db().seeYards)
+  return seen and math.max(ARRIVE_YARDS, math.min(seen - STOP_SPREAD, 110)) or NEAR_YARDS
+end
+function MR.lapClock(secs)
+  secs = math.floor(secs or (GetTime and GetTime() or 0) - lap.t)
+  return string.format("%d:%02d", math.floor(secs / 60), secs % 60)
+end
+function MR.countText(n)
+  local ore = route and route.prof == "Mining"
+  return n .. " " .. (ore and (n == 1 and "vein" or "veins") or (n == 1 and "herb" or "herbs"))
+end
 local function updateBody()
   if not route then return end
+  if away then MR.arrive() end
   do local m, x, y = playerPos() legTrack(m, x, y) end
   local hold = paused()
   if hold then closest = nil else catchUp() end
-  local dist, compass, rel = guidance()
+  if not route then return end
+  local dist, rel = guidance()
   local map, px, py = playerPos()
   local n = count()
-  local x, y = point(idx)
   local node = nodeName(idx)
-  if dist and dist <= ARRIVE_YARDS and not hold then MR.advance() return end
+  local here = MarginSparkle and MarginSparkle.here   -- the game has picked out a route node near you
+  -- close enough for tracking to show what's there: on to the next (but not away from a node you're standing by)
+  if dist and dist <= MR.nearYards() and not here and not hold then MR.advance() return end
   if dist and not hold then
     closest = math.min(closest or dist, dist)
     if closest <= SEEN_YARDS and dist >= closest + PASSED_YARDS then MR.advance(false, true) return end
   end
   local rot = rel or 0
+  local name = node or "Next stop"
   if section and section:IsShown() then
     local s = section
-    setT(s.title, "ROUTE " .. GREYC .. "·|r " .. string.upper(route.zone .. " " .. (route.prof == "Mining" and "ore" or "herbs")))
-    setT(s.loop, "loop " .. loops)
-    setT(s.next, string.format("Next area: |cffffffff%d of %d|r%s", idx, n, node and (GREYC .. " · " .. node .. "|r") or ""))
-    if dist then
-      local turn = turnWords(rel)
-      setT(s.where, string.format("%d yd %s · %.1f, %.1f", math.floor(dist + 0.5), turn or compass, x, y))
-      s.arrow:SetRotation(rot)
-      s.arrow:SetVertexColor(1, 1, 1, 1)
-      arrowLive.section = true
-    else
-      arrowLive.section = false
-      setT(s.where, string.format("Go to %s (starts at %.1f, %.1f)", route.zone, x, y))
-      s.arrow:SetRotation(0)
-      s.arrow:SetVertexColor(0.6, 0.6, 0.6, 0.6)
-    end
-    s.bar:SetWidth(math.max(196 * (idx - 1) / n, 1))
-    local est = estimate(route)
-    setT(s.est, est and est > 0 and (("Route estimate " .. MarginUI.S.text) .. coins(est) .. "/hr|r") or
-      string.format("About %d nodes/hr · loop %d min", math.floor((select(2, loopInfo(route)) or 0) + 0.5), math.floor((loopInfo(route) or 0) + 0.5)))
-    local mine, secs
-    if MarginGold and MarginGold.rate then mine, secs = MarginGold.rate() end
-    if est and est > 0 and mine and secs and secs >= 300 then
-      local pct = math.floor((mine / est - 1) * 100 + 0.5)
-      setT(s.you, pct >= 0 and string.format("|cff6bd978You: %d%% above|r", pct) or string.format("|cffe0a060You: %d%% below|r", -pct))
-    else
-      setT(s.you, "")
-    end
+    arrowLive.section = dist ~= nil
+    setT(s.next, dist and name or "Go to " .. route.zone)
+    setT(s.dist, dist and math.floor(dist + 0.5) .. " yd" or "")
+    s.arrow:SetRotation(dist and rot or 0)
+    if dist then s.arrow:SetVertexColor(1, 1, 1, 1) else s.arrow:SetVertexColor(0.6, 0.6, 0.6, 0.6) end
+    s.bar:SetWidth(math.max(BAR_W * ((idx - origin) % n) / n, 1))
+    setT(s.lap, away and "" or "Lap " .. loops .. " · " .. MR.lapClock() .. " · " .. MR.countText(lap.n))
   end
   if floater and floater:IsShown() then
-    local here = MarginSparkle and MarginSparkle.here
-    setT(floater.title, string.upper(string.format("Area %d of %d%s", idx, n, node and (" · " .. node) or "")))
     arrowLive.floater = (not here) and dist ~= nil
-    if here then   -- the game has picked out a route node near you: you're there
-      setT(floater.dist, GOLDC_HERE .. "Here: " .. here .. "|r")
+    if here then   -- you're there
+      setT(floater.dist, GOLDC_HERE .. "Here|r")
+      setT(floater.title, here)
       floater.arrow:SetRotation(0)
       floater.arrow:SetVertexColor(1, 0.86, 0.45, 1)
     elseif dist then
-      setT(floater.dist, string.format("%d yd", math.floor(dist + 0.5)))
+      setT(floater.dist, math.floor(dist + 0.5) .. " yd")
+      setT(floater.title, name)
       floater.arrow:SetRotation(rot)
       floater.arrow:SetVertexColor(1, 1, 1, 1)
     else
       setT(floater.dist, "Go to " .. route.zone)
+      setT(floater.title, "")
       floater.arrow:SetRotation(0)
       floater.arrow:SetVertexColor(0.6, 0.6, 0.6, 0.6)
     end
@@ -831,7 +1089,7 @@ local function nearestPoint()
   local best, bestD = 1, math.huge
   for i = 1, count() do
     local x, y = point(i)
-    local d = (x / 100 - px) ^ 2 + (y / 100 - py) ^ 2
+    local d = yardsApart(px * 100, py * 100, x, y) or (x / 100 - px) ^ 2 + (y / 100 - py) ^ 2
     if d < bestD then best, bestD = i, d end
   end
   return best
@@ -899,12 +1157,133 @@ MR.pointCount = pointCount
 
 -- The points to run: the loop you picked (MarginLoop.lua), or the route's own when it has no stops. False: your picks
 -- leave nothing to run round.
+local using                        -- the plan the route runs now, and how many empty stops it left out
+local usingGone = 0
 local function usePlan(r)
   local plan = MarginLoop and MarginLoop.plan(r)
+  using, usingGone = plan, plan and select(2, MarginLoop.empties(r)) or 0
   if not plan then unpackRoute(r) return true end
   if plan.only then return false end
   r.pts, r.ni = plan.pts, plan.ni
   return true
+end
+-- Which way round to start: the one that goes on the way you're facing. Not when you picked Reverse by hand.
+local function faceForward()
+  local LP = MarginLoop
+  if not (LP and LP.stops(route)) or LP.turned[route.id] or count() < 3 then return end
+  local map, px = playerPos()
+  local size, facing = mapSize(route.map), GetPlayerFacing and GetPlayerFacing()
+  if not (px and size and facing and map == route.map) then return end
+  local n = count()
+  local x, y = point(idx)
+  local function along(i)   -- 1: straight ahead of you, -1: behind you
+    local tx, ty = point(i)
+    local e, up = (tx - x) * size[1], -(ty - y) * size[2]
+    local len = math.sqrt(e * e + up * up)
+    return len > 0 and (e * -math.sin(facing) + up * math.cos(facing)) / len or 0
+  end
+  if along((idx - 2) % n + 1) > along(idx % n + 1) + 0.3 then
+    LP.pick(route, "reverse", not LP.picks(route).reverse)
+    usePlan(route)
+    idx = nearestPoint()
+  end
+end
+local function newLap()
+  lap.t, lap.n = GetTime and GetTime() or 0, 0
+end
+-- Does this loop go round the other way than the one you're on? (A loop worked out again can come out either way.)
+local function otherWay(pts)
+  local at = {}
+  for i = 1, count() do at[MarginLoop.spot(point(i))] = i end
+  local n, sum, last = count(), 0, nil
+  for i = 1, #pts, 2 do
+    local here = at[MarginLoop.spot(pts[i], pts[i + 1])]
+    if here and last then sum = sum + ((here - last) % n <= n / 2 and 1 or -1) end
+    last = here or last
+  end
+  return sum < 0
+end
+-- Round once: say how it went, and leave out what your runs have shown to be empty.
+function lapDone()
+  say("lap " .. loops .. ": " .. MR.lapClock() .. ", " .. MR.countText(lap.n) .. ".")
+  loops = loops + 1
+  newLap()
+  local plan = MarginLoop and MarginLoop.plan(route)
+  if plan and not plan.only and plan ~= using then
+    if otherWay(plan.pts) then
+      MarginLoop.pick(route, "reverse", not MarginLoop.picks(route).reverse)
+      plan = MarginLoop.plan(route)
+    end
+    local x, y = point(idx)
+    local gone = select(2, MarginLoop.empties(route)) - usingGone
+    using, usingGone = plan, usingGone + gone
+    route.pts, route.ni = plan.pts, plan.ni
+    local best, bestD = 1, math.huge   -- carry on at the stop you were headed for, or the one nearest to it
+    for i = 1, count() do
+      local a, b = point(i)
+      local d = yardsApart(x, y, a, b) or 0
+      if d < bestD then best, bestD = i, d end
+    end
+    idx, origin, recent, leg, way = best, best, {}, nil, nil
+    if gone > 0 then say(gone .. (gone == 1 and " stop that keeps" or " stops that keep") .. " being empty left out. Options brings " .. (gone == 1 and "it" or "them") .. " back.") end
+    return true
+  end
+  origin = idx
+end
+-- You gathered something (MarginGold.lua, ids = what was in it): it counts for this lap, and the stop there isn't empty.
+local lastNode                     -- { x, y, when }: a vein that takes several hits is one vein
+function MR.gathered(ids)
+  if not route then return end
+  local LP, d = MarginLoop, db()
+  local map, px, py = playerPos()
+  if MR.measuring and px and map == route.map then
+    local yards = yardsApart(MR.measuring[1], MR.measuring[2], px * 100, py * 100)
+    MR.measuring = nil
+    if d and yards and yards >= 30 and yards <= 250 then
+      d.seeYards = math.floor(yards + 0.5)
+      say("you saw it from " .. d.seeYards .. " yards. The arrow now moves on " .. math.floor(MR.nearYards() + 0.5) .. " yards from a stop.")
+    else
+      say("that didn't look right (" .. math.floor((yards or 0) + 0.5) .. " yards), so nothing changed. /margin route range to try again.")
+    end
+  end
+  local now = GetTime and GetTime() or 0
+  if px and lastNode and now - lastNode[3] < 20 and (yardsApart(lastNode[1], lastNode[2], px * 100, py * 100) or 99) < 4 then
+    lastNode[3] = now
+    return
+  end
+  if LP and LP.stops(route) then   -- an ore vein on a herb route doesn't count (a gem or a stone with the ore is fine)
+    local grows = #(ids or {}) == 0
+    for _, k in ipairs(LP.kinds(route)) do
+      for _, id in ipairs(ids or {}) do if k.item == id then grows = true end end
+    end
+    if not grows then return end
+  end
+  lastNode = px and { px * 100, py * 100, now } or nil
+  lap.n = lap.n + 1
+  if not (LP and LP.stops(route) and px and map == route.map) then return end
+  local best, bestD = nil, 130
+  for _, q in ipairs(LP.stops(route)) do
+    local yards = yardsApart(px * 100, py * 100, q[1], q[2])
+    if yards and yards < bestD then best, bestD = q, yards end
+  end
+  if best then
+    local key = LP.emptyKey(route, best[1], best[2])
+    found[key] = GetTime and GetTime() or 0
+    if d and d.empty then d.empty[key] = nil end
+  end
+end
+-- Started from another zone, and now you're there: that's where it begins.
+function MR.arrive()
+  local map, px = playerPos()
+  if not px or map ~= route.map then return end
+  local how = away
+  away = nil
+  idx = nearestPoint()
+  if how == "start" then faceForward() end
+  origin, fresh, recent, leg, way, closest = idx, true, {}, nil, nil, nil
+  newLap()
+  MR.drawnKey = nil
+  drawWorld()
 end
 -- A pick changed: a route you're on goes on with the new loop, from the nearest area.
 function MR.changed(map)
@@ -914,15 +1293,17 @@ function MR.changed(map)
     say("nothing left on that route with those picks, so it stopped.")
     return
   end
-  recent, leg, closest = {}, nil, nil
+  recent, leg, closest, way = {}, nil, nil, nil
   idx = nearestPoint()
+  origin, fresh = idx, true
+  newLap()
   MR.drawnKey = nil
   setTomTom()
   drawWorld()
   MR.update()
 end
 
-function MR.start(r, quiet)
+function MR.start(r, quiet, resume)   -- resume: after a /reload, the way round stays as it was
   if not r or pointCount(r) < 2 then
     if not quiet then say("that route has no areas to walk. Pick another (/margin route list).") end
     return
@@ -937,8 +1318,12 @@ function MR.start(r, quiet)
   recent = {}
   if MarginSparkle and MarginSparkle.onRoute then pcall(MarginSparkle.onRoute, true) end
   idx = nearestPoint()
-  leg = nil
+  away = playerPos() ~= r.map and (resume and "resume" or "start") or nil
+  if not resume then faceForward() end
+  origin, fresh = idx, true
+  leg, way = nil, nil
   loops = 1
+  newLap()
   closest = nil
   startedAt = time()
   if db() then db().route = r.id end
@@ -946,8 +1331,8 @@ function MR.start(r, quiet)
   setTomTom()
   MR.update()
   if not quiet then
-    say(string.format("%s %s route: %d areas, about %d minutes a loop. Starting at the nearest one. Head for each area and grab what your tracking shows; it moves on once you pass.",
-      r.zone, r.prof == "Mining" and "ore" or "herb", count(), math.floor((loopInfo(r) or 0) + 0.5)))
+    say(string.format("%s %s: %d stops, about %d minutes a lap. Right-click the arrow to skip a stop.",
+      r.zone, r.prof == "Mining" and "ore" or "herbs", count(), math.floor((loopInfo(r) or 0) + 0.5)))
   end
 end
 
@@ -961,12 +1346,9 @@ function MR.advance(skipped, passed)
   closest = nil
   local reached = idx
   if skipped or passed then leg = nil else legFinish(reached) end
-  idx = idx % count() + 1
-  if not (skipped or passed) then legStart(reached, idx) end
-  if idx == 1 then
-    loops = loops + 1
-    if not skipped then say("loop finished, starting loop " .. loops .. ".") end
-  end
+  if not skipped then cameBy(reached) end
+  local changed = moveTo(idx % count() + 1)
+  if not (skipped or passed or changed) then legStart(reached, idx) end
   setTomTom()
   drawWorld()
   MR.update()
@@ -975,7 +1357,8 @@ end
 function MR.stop()
   clearTomTom()
   route = nil
-  leg = nil
+  leg, way, away, MR.measuring = nil, nil, nil, nil
+  if menu then menu:Hide() end
   if MarginSparkle and MarginSparkle.onRoute then pcall(MarginSparkle.onRoute, false) end
   if section then section:Hide() end
   if floater then floater:Hide() end
@@ -1020,6 +1403,7 @@ function MR.allRanked()
   return list
 end
 
+function MR.hasOther() return route ~= nil and #routesFor(route.map) > 1 end
 function MR.other()
   if not route then return end
   local list = routesFor(route.map)
@@ -1041,7 +1425,7 @@ function MR.arrowCommand(rest)
   if db() and v ~= nil then db().arrow = v end
   local on = not (db() and db().arrow == false)
   if floater and route then floater:SetShown(on) end
-  say("floating route arrow " .. (on and "ON" or "OFF") .. ". Drag it to move it; right-click it to skip an area. /margin arrow on|off")
+  say("floating route arrow " .. (on and "ON" or "OFF") .. ". Drag it to move it; right-click it to skip a stop. /margin arrow on|off")
 end
 
 function MR.command(rest)
@@ -1049,21 +1433,35 @@ function MR.command(rest)
   a = (a or ""):lower()
   if a == "stop" then MR.stop() say("route stopped.") return end
   if a == "skip" then MR.advance(true) return end
+  if a == "range" then   -- how far your tracking shows a herb: stand where its dot first appears, then go and pick it
+    local map, px, py = playerPos()
+    if b == "off" then
+      if db() then db().seeYards = nil end
+      MR.measuring = nil
+      say("back to moving on " .. NEAR_YARDS .. " yards from a stop.")
+    elseif not (route and px and map == route.map) then
+      say("start a route and type this in its zone.")
+    else
+      MR.measuring = { px * 100, py * 100 }
+      say("noted. Type this the moment a dot shows up at the edge of your tracking, then ride straight to it and gather it.")
+    end
+    return
+  end
   if a == "debug" then
     local map, px, py = playerPos()
     local function shown(list) local n = 0 for _, x in pairs(list or {}) do if x:IsShown() then n = n + 1 end end return n end
     say(string.format("route %s · you on map %s at %s · CreateLine %s · rotate %s",
       route and route.id or "none", tostring(map), px and string.format("%.3f,%.3f", px, py) or "?",
       tostring(Minimap and Minimap.CreateLine ~= nil), tostring(GetCVar and GetCVar("rotateMinimap"))))
-    say(string.format("minimap: layer %s, dots %d, lines %d/%d, radius %s",
-      tostring(mini and mini:IsShown()), mini and shown(mini.dots) or 0, mini and shown(mini.lines) or 0,
+    say(string.format("minimap: layer %s, lines %d/%d, radius %s",
+      tostring(mini and mini:IsShown()), mini and shown(mini.lines) or 0,
       mini and #mini.lines or 0, tostring(Minimap and minimapRadius())))
     local wm = WorldMapFrame
     say("OpenMap: " .. (OpenMapAPI and ("v" .. tostring(OpenMapAPI.version) .. (openMap() and ", stitched" or ", not stitched")) or "not loaded") ..
       " · axes swapped " .. tostring(swapAxes))
-    say(string.format("world map: open %s, map %s, layer %s, size %s, dots %d, lines %d",
+    say(string.format("world map: open %s, map %s, layer %s, size %s, lines %d",
       tostring(wm and wm:IsShown()), tostring(wm and wm.GetMapID and wm:GetMapID()), tostring(worldLayer and worldLayer:IsShown()),
-      worldLayer and string.format("%dx%d", worldLayer:GetWidth(), worldLayer:GetHeight()) or "-", shown(worldDots), shown(worldLines)))
+      worldLayer and string.format("%dx%d", worldLayer:GetWidth(), worldLayer:GetHeight()) or "-", shown(world.over)))
     local lm = MR.lastMap
     if lm then
       say(string.format("last time the world map showed this route (%ds ago): map %s, size %dx%d, layer level %d, visible %s, alpha %.2f",
@@ -1113,7 +1511,7 @@ ev:SetScript("OnEvent", function()
   local id = db() and db().route
   if id and not route then
     for _, r in ipairs(MarginRoutes or {}) do
-      if r.id == id then MR.start(r, true) return end
+      if r.id == id then MR.start(r, true, true) return end
     end
   end
 end)

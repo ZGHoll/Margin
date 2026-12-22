@@ -820,7 +820,7 @@ HB.add("gathering", { key = "route", tab = "routes", hidden = true, feature = "g
   end, true)
   p.show = bottomButton(p, "Show on map", function() if p.route then HB.showMap(p.route) end end, false, p.start)
   p.turn = bottomButton(p, "Reverse", function()
-    if p.route then MarginLoop.pick(p.route, "reverse", not MarginLoop.picks(p.route).reverse) changed() end
+    if p.route then MarginLoop.turn(p.route) changed() end
   end, false, p.show)
   p.keep = bottomButton(p, "Avoid an area", function() avoiding = not avoiding HB.refresh() end, false, p.turn)
 end, refresh = function(p, id, fresh)

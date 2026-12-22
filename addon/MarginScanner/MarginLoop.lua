@@ -169,8 +169,12 @@ local function measure(yards, stops, order, back)
   return secs / 60, up * math.min(1, secs / back) * FOUND * 3600 / math.max(secs, 60)
 end
 
+-- A stop's place as text: how the things learned on your runs name it.
+function LP.spot(x, y) return string.format("%.1f,%.1f", x, y) end
+
 -- ---------------------------------------------------------------- the loop you asked for
--- o: { full = true, focus = { [node number] = true }, skill = your skill, avoid = { areas }, reverse = true }
+-- o: { full = true, focus = { [node number] = true }, skill = your skill, avoid = { areas }, reverse = true,
+--      skip = { [stop] = true } (kept turning up empty), ways = { { x, y, x2, y2, yards you really rode } } }
 -- Returns { pts = { x, y, ... }, ni = { node number, ... }, mins, nph, mix = { { item, per node } }, kind = "short" or
 -- "full", only = "why there's nothing" } or nil when the route has no stops of its own.
 function LP.build(r, o)
@@ -202,6 +206,10 @@ function LP.build(r, o)
     end
     if clear then list[#list + 1] = { i = i, x = q[1], y = q[2], up = up, top = top, at = q[3] } end
   end
+  local skip = o.skip and next(o.skip) and o.skip or nil
+  if custom and skip then   -- (a loop as it comes keeps its order: the empty ones are taken out of it below)
+    for k = #list, 1, -1 do if skip[list[k].i] then table.remove(list, k) end end
+  end
   local back, want = BACK[r.prof] or 600, SHORT[r.prof] or SHORT.Herbalism
   local order, mins, nph, kind = {}, nil, nil, "full"
   if not custom then   -- as it comes from the file
@@ -211,6 +219,26 @@ function LP.build(r, o)
     else
       for i = 1, #list do order[i] = i end
       mins, nph = r.fm, r.fn
+    end
+    if skip then
+      local kept = {}
+      for _, i in ipairs(order) do if not skip[i] then kept[#kept + 1] = i end end
+      if #kept < #order and #kept > 3 then
+        local text = MarginRouteRidges and MarginRouteRidges[r.map]
+        local function time(loop)
+          local length, up = 0, 0
+          for k, i in ipairs(loop) do
+            local a, b = list[i], list[loop[k % #loop + 1]]
+            local e, w = (a.x - b.x) / 100 * size[1], (a.y - b.y) / 100 * size[2]
+            length, up = length + math.sqrt(e * e + w * w) * groundCost(text, { a.x, a.y }, { b.x, b.y }), up + a.up
+          end
+          local secs = length * PATH / SPEED + up * GATHER
+          return secs, up * math.min(1, secs / back) / secs
+        end
+        local s0, n0 = time(order)
+        local s1, n1 = time(kept)
+        order, mins, nph = kept, mins and mins * s1 / s0, nph and nph * n1 / n0
+      end
     end
   elseif #list < 3 then
     return { only = #list == 0 and "none" or "few", pts = {}, ni = {}, mins = 0, nph = 0, mix = {}, kind = "full" }
@@ -229,6 +257,14 @@ function LP.build(r, o)
           if goesThrough(v, p.x, p.y, q.x, q.y, size) then c = c * 8 break end
         end
         yards[a][b], yards[b][a], cost[a][b], cost[b][a] = d, d, c, c
+      end
+    end
+    if o.ways and #o.ways > 0 then   -- a leg you had to go the long way round for costs what you really rode
+      local at = {}
+      for i, q in ipairs(list) do at[LP.spot(q.x, q.y)] = i end
+      for _, w in ipairs(o.ways) do
+        local a, b = at[LP.spot(w[1], w[2])], at[LP.spot(w[3], w[4])]
+        if a and b and a ~= b and w[5] > cost[a][b] then cost[a][b], cost[b][a] = w[5], w[5] end
       end
     end
     local whole = {}
@@ -358,6 +394,47 @@ function LP.clearAvoided(map)
   if g and g.avoid then g.avoid[map] = nil end
 end
 
+-- Reverse picked by hand: that way round is kept when the route starts (else it starts the way you're facing).
+LP.turned = {}
+function LP.turn(r)
+  LP.turned[r.id] = true
+  LP.pick(r, "reverse", not LP.picks(r).reverse)
+end
+
+-- ---------------------------------------------------------------- learned on your own runs (stays on your PC)
+-- gold.empty["route id|x,y"] = times in a row you came by and gathered nothing. A stop leaves the loop once that's
+-- more than bad luck: the fewer herbs it usually has up, the more visits it takes. Gathering there brings it back.
+-- gold.ways["route id,ax,ay,bx,by"] = "yards;x,y,x,y...": how you really got from one stop to the next where the
+-- straight line didn't work (MarginRoute.lua records and follows them).
+local EMPTY_MIN, EMPTY_MAX, EMPTY_SHARE = 4, 12, 0.25
+function LP.emptyKey(r, x, y) return r.id .. "|" .. LP.spot(x, y) end
+function LP.empties(r)   -- -> { [stop] = true }, how many
+  local g, stops = gold(), LP.stops(r)
+  local out, n = {}, 0
+  if not (g and g.empty and next(g.empty) and stops) then return out, n end
+  for i, q in ipairs(stops) do
+    local times = g.empty[LP.emptyKey(r, q[1], q[2])]
+    local need = math.max(EMPTY_MIN, math.min(EMPTY_MAX, math.ceil(3 / (FOUND * math.max(q[4], 0.05)))))
+    if times and times >= need and n < math.floor(#stops * EMPTY_SHARE) then out[i] = true n = n + 1 end
+  end
+  return out, n
+end
+function LP.forgetEmpties(r)
+  local g = gold()
+  for key in pairs(g and g.empty or {}) do
+    if key:sub(1, #r.id + 1) == r.id .. "|" then g.empty[key] = nil end
+  end
+end
+local function waysOf(r)
+  local out, g = {}, gold()
+  for key, v in pairs(g and g.ways or {}) do
+    local ax, ay, bx, by = key:match("^" .. r.id:gsub("%p", "%%%0") .. ",([%d.]+),([%d.]+),([%d.]+),([%d.]+)$")
+    local yards = tonumber(tostring(v):match("^(%d+)"))
+    if ax and yards then out[#out + 1] = { tonumber(ax), tonumber(ay), tonumber(bx), tonumber(by), yards } end
+  end
+  return out
+end
+
 -- Your skill in a gathering profession, or nil when you don't have it (then nothing is left out).
 function LP.skill(prof)
   if not (GetNumSkillLines and GetSkillLineInfo) then return nil end
@@ -381,10 +458,14 @@ function LP.plan(r)
   if skill then for _, k in ipairs(LP.kinds(r)) do if k.skill <= skill and k.skill > top then top = k.skill end end end
   local spots = {}
   for _, a in ipairs(LP.avoided(r.map)) do spots[#spots + 1] = table.concat(a, ",") end
-  local key = table.concat({ p.full and "full" or "short", p.reverse and "back" or "", skill and top or "all", table.concat(names, "."), table.concat(spots, ";") }, "|")
+  local skip = LP.empties(r)
+  local gone = {}
+  for i in pairs(skip) do gone[#gone + 1] = i end
+  table.sort(gone)
+  local key = table.concat({ p.full and "full" or "short", p.reverse and "back" or "", skill and top or "all", table.concat(names, "."), table.concat(spots, ";"), table.concat(gone, ".") }, "|")
   local m = made[r]
   if m and m.key == key then return m.plan end
-  local plan = LP.build(r, { full = p.full, reverse = p.reverse, skill = skill, focus = focus, avoid = LP.avoided(r.map) })
+  local plan = LP.build(r, { full = p.full, reverse = p.reverse, skill = skill, focus = focus, avoid = LP.avoided(r.map), skip = skip, ways = waysOf(r) })
   made[r] = { key = key, plan = plan }
   return plan
 end
