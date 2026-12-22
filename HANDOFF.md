@@ -61,6 +61,8 @@ something is done, take it out (git keeps it). The long version, with every fini
 - The route lists show the game's own cursor pictures (flower in a hand, pick) and the skill in columns (his "2", 12/21): file ids 7958221 and
   7958227 in Forever's files. Waiting on his look in game.
 - Auctionator lists can be pasted in 2.0 (paste box, search box, Share): names are looked up in the price file (MarginShop.lua).
+- **2.0.0-beta1 zip** for a tester (12/21): Drive "Margin 2.0 test". Packed from addon-2.0 in a scratch copy with release.py's build_zip, live
+  prices and routes (config.json is needed there, or players' blocked paths are missed). Their errors come in as version 2.0.0-beta1.
 - One-click buy is faster in 2.0 (DECISIONS.md, "Quick clicking on Buy"): waiting on his try at the auction house.
 - Numbers are estimates. Short against Full: herbs +20% nodes an hour, ore +3% (median). Respawn is the guess behind them: 10 minutes
   for herbs, 20 for ore (VMaNGOS, a private server's database: herbs 5, ore 10-45, Black Lotus 60). Nodes per lap will show it.
