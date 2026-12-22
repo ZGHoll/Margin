@@ -70,6 +70,7 @@ local east = d.run
 east.loots = 5
 for _, b in ipairs({ "Zevrim Thornhoof", "Hydrospawn", "Lethtendris", "Alzzin the Wildshaper" }) do NOW = NOW + 300 fireAll("BOSS_KILL", 1, b) end
 local lastBoss = NOW
+fireAll("PLAYER_REGEN_DISABLED")   -- (on to West's trash: loot is East's up to this fight)
 for _ = 1, 5 do NOW = NOW + 300 fireAll("CHAT_MSG_LOOT", "You receive loot: |cff1eff00|Hitem:4326::::::::60:::::|h[Long Silken Cloak]|h|r.") end
 NOW = NOW + 60
 fireAll("BOSS_KILL", 2, "Tendris Warpwood")
