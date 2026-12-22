@@ -107,6 +107,10 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Look
 
+- **Flat windows too, from 2.0 and the companion app** (12/21/2026, Zach picked "1 Flat" of three recoloured screenshots: "Too
+  soft? Maybe flatten it a bit to match the buttons"): one solid navy, no glow, nothing of the game showing through, and
+  panels a clear step lighter in the buttons' navy. Graphite the same in grey. Text that didn't fit gives up its least useful
+  part (or a size) instead of ending in "...". Replaces the windows' light in the Lit entries below; 1.9.8 still has it.
 - **Buttons side by side always slot into each other** (12/21/2026, Zach: "Keep the same styling we have on the website where the
   arrows push into each other for any buttons that are side by side", "The addon AND the videos"): the one behind has a notch
   the point in front sits in, 3 px apart. Addon (from 2.0): `MarginUI.after` / `MarginUI.before`, never anchored by hand; videos:
