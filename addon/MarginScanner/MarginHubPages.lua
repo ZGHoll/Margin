@@ -532,12 +532,70 @@ local function routeRow(x)
   return { name = WHITE .. r.zone .. "|r", mark = r.prof == "Mining" and ORE_MARK or HERB_MARK, sub = (r.skill or 0) .. "+", mid = math.floor((MarginRoute.info(r) or 0) + 0.5) .. grey(" min loop"),
     value = (x.est or 0) > 0 and perHour(x.est) or grey("no price yet"), go = function() HB.open("route", r.id) end }
 end
+-- Herbs / Ore / Both (Zach, 12/22/2026): beside the tabs of every Gathering page, remembered per character.
+local function gatherKind()
+  local s = (gdb() or {}).gatherShow
+  return s and s[MarginBags.who()] or nil   -- "herb", "ore", or nil for both
+end
+local function wanted(r) local k = gatherKind() return not k or (r.prof == "Mining") == (k == "ore") end
+local kindOf   -- item id -> "herb" or "ore": what the routes of each profession give
+local function itemKind(id)
+  if not kindOf then
+    kindOf = {}
+    for _, r in ipairs(MarginRoutes or {}) do
+      for _, m in ipairs(r.mix or {}) do kindOf[m[1]] = r.prof == "Mining" and "ore" or "herb" end
+    end
+  end
+  if kindOf[id] == nil and C_Item and C_Item.GetItemInfoInstant then   -- not on any route: the game's own item kinds
+    local _, _, _, _, _, class, sub = C_Item.GetItemInfoInstant(id)
+    kindOf[id] = class == 7 and sub == 9 and "herb" or (class == 3 or class == 7 and sub == 7) and "ore" or false
+  end
+  return kindOf[id]
+end
+local function kindPicker(p)
+  p.kinds = {}
+  for i, c in ipairs({ { "Both" }, { "Ore", "ore" }, { "Herbs", "herb" } }) do   -- (placed from the right edge)
+    local b = CreateFrame("Button", nil, p)
+    b.fill = MarginUI.pill(b, false)
+    b.text = text(b, 12, "grey")
+    b.text:SetPoint("CENTER")
+    b.text:SetText(c[1])
+    b.kind = c[2] or false
+    MarginUI.fit(b, b.text, 24, 50)
+    b:SetHeight(24)
+    b:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 1, 1) end)
+    b:SetScript("OnLeave", function(self) if not self.on then self.text:SetTextColor(MarginUI.rgb("grey")) end end)
+    b:SetScript("OnClick", function(self)
+      local d = gdb()
+      if not d or (gatherKind() or false) == self.kind then return end
+      MarginUI.click()
+      d.gatherShow = d.gatherShow or {}
+      d.gatherShow[MarginBags.who()] = self.kind or nil
+      HB.open(HB.current())
+    end)
+    MarginUI.press(b, b.text)
+    if i == 1 then b:SetPoint("TOPRIGHT", 0, -1) else b:SetPoint("RIGHT", p.kinds[i - 1], "LEFT", -6, 0) end
+    p.kinds[i] = b
+  end
+end
+local function showKind(p)
+  local k = gatherKind() or false
+  for _, b in ipairs(p.kinds) do
+    b.on = b.kind == k
+    MarginUI.paint(b.fill, b.on and "on" or "off")
+    if b.on then b.text:SetTextColor(1, 1, 1) else b.text:SetTextColor(MarginUI.rgb("grey")) end
+  end
+  return k
+end
+local KIND = { herb = "herb", ore = "ore" }
 HB.add("gathering", { key = "routes", label = "Routes", feature = "gather", build = function(p)
+  kindPicker(p)
   p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "Farm routes, best first")
   p.L = HB.rows(p.box, { valueW = 110, midW = 90, more = p.box.note, empty = "No routes in this copy. Update Margin Tools to get them." })
 end, refresh = function(p, _, fresh)
   local rows = {}
-  for _, x in ipairs(MarginRoute.allRanked()) do rows[#rows + 1] = routeRow(x) end
+  showKind(p)
+  for _, x in ipairs(MarginRoute.allRanked()) do if wanted(x.route) then rows[#rows + 1] = routeRow(x) end end
   p.L.set(rows, not fresh)
 end })
 -- One route (Zach's mockup, 12/21/2026): its loop on the zone's map, and what to go for. Every pick redraws the loop,
@@ -907,6 +965,7 @@ function HB.showMap(r)
   HB.refresh()
 end
 HB.add("gathering", { key = "here", label = "In this zone", feature = "gather", build = function(p)
+  kindPicker(p)
   p.box = HB.panel(p, 0, p.top, PW, 120, "Routes here")
   p.L = HB.rows(p.box, { n = 3, valueW = 110, midW = 90, empty = "No route for this zone yet. New ones come from the spots players upload." })
   p.found = HB.panel(p, 0, p.top + 120 + GAP, PW, PH - p.top - 130, "What you've found here")
@@ -914,18 +973,21 @@ HB.add("gathering", { key = "here", label = "In this zone", feature = "gather", 
 end, refresh = function(p, _, fresh)
   set(p.box.note, GetZoneText and GetZoneText() or "")
   local rows = {}
-  for _, x in ipairs(MarginRoute.routesHere()) do rows[#rows + 1] = routeRow(x) end
+  local k, all = showKind(p), MarginRoute.routesHere()
+  for _, x in ipairs(all) do if wanted(x.route) then rows[#rows + 1] = routeRow(x) end end
+  p.L.emptyText = #all > 0 and k and ("No " .. KIND[k] .. " route for this zone yet.") or "No route for this zone yet. New ones come from the spots players upload."
+  p.F.emptyText = k and ("No " .. (k == "herb" and "herbs" or "ore") .. " gathered here yet.") or "Nothing gathered here yet."
   p.L.set(rows, not fresh)
   local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
-  p.F.set(HB.nodeRows(map), not fresh)
+  p.F.set(HB.nodeRows(map, gatherKind()), not fresh)
 end })
 -- Your saved spots ("map,x,y,item,time"), counted by what grew there: all of them, or one zone's.
-function HB.nodeRows(map)
+function HB.nodeRows(map, kind)   -- kind: only "herb" or "ore"
   local by, order = {}, {}
   for _, n in ipairs((gdb() or {}).nodes or {}) do
     local m, id, at = tostring(n):match("^(%d+),[^,]*,[^,]*,(%d+),?(%d*)")
     m, id = tonumber(m), tonumber(id)
-    if id and (not map or m == map) then
+    if id and (not map or m == map) and (not kind or itemKind(id) == kind) then
       local e = by[id]
       if not e then e = { id = id, n = 0, at = 0, zones = {}, z = 0 } by[id] = e order[#order + 1] = e end
       e.n, e.at = e.n + 1, math.max(e.at, tonumber(at) or 0)
@@ -942,9 +1004,14 @@ function HB.nodeRows(map)
   return rows
 end
 HB.add("gathering", { key = "nodes", label = "Your nodes", feature = "gather", build = function(p)
+  kindPicker(p)
   p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "Everything you've gathered")
   p.L = HB.rows(p.box, { valueW = 90, midW = 110, more = p.box.note, empty = "Herbs and ore you gather are saved here, spot by spot, and make the routes better for everyone." })
-end, refresh = function(p, _, fresh) p.L.set(HB.nodeRows(), not fresh) end })
+end, refresh = function(p, _, fresh)
+  local k = showKind(p)
+  p.L.emptyText = k and ("No " .. (k == "herb" and "herbs" or "ore") .. " gathered yet.") or "Herbs and ore you gather are saved here, spot by spot, and make the routes better for everyone."
+  p.L.set(HB.nodeRows(nil, k or nil), not fresh)
+end })
 
 -- ================================================================ Prices
 HB.add("prices", { key = "market", label = "Market", build = function(p)

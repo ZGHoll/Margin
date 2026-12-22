@@ -627,6 +627,37 @@ do
   L.set({ { name = "Plain", sub = "skill 5+" } })
   check("a row used again without a picture hides it", not a.mark.shown and not a.tag.shown)
 end
+-- 12/22: Herbs / Ore / Both on every Gathering page, remembered per character
+do
+  local d = MarginGold.db()
+  local had, show = d.nodes, d.gatherShow
+  d.gatherShow, d.nodes = nil, { "1411,10.0,10.0,2447,1", "1411,11.0,10.0,2770,1", "1411,12.0,10.0,2770,1", "1411,13.0,10.0,99999991,1" }
+  HB.open("routes")
+  local p = HB.pages.routes.frame
+  local both, ore, herb = p.kinds[1], p.kinds[2], p.kinds[3]
+  local all = #rowsOf("routes")
+  check("routes: Both to begin with", both.on and not ore.on and not herb.on and all == #MarginRoute.allRanked())
+  herb.scripts.OnClick(herb)
+  local herbs = #rowsOf("routes")
+  check("Herbs: herb routes only", herb.on and not both.on and herbs > 0 and herbs < all, herbs)
+  ore.scripts.OnClick(ore)
+  check("Ore: the rest", ore.on and #rowsOf("routes") == all - herbs)
+  HB.open("nodes")
+  local rows = rowsOf("nodes")
+  check("the other tabs keep the pick", HB.pages.nodes.frame.kinds[2].on and #rows == 1 and rows[1].sub:find("2 spots", 1, true), #rows)
+  HB.open("here") errs("in this zone, ore only")
+  local who = MarginBags.who
+  MarginBags.who = function() return "Someone-Else" end
+  HB.open("nodes")
+  check("another character has its own pick", #rowsOf("nodes") == 3 and HB.pages.nodes.frame.kinds[1].on, #rowsOf("nodes"))
+  MarginBags.who = who
+  HB.open("nodes")
+  local b = HB.pages.nodes.frame.kinds[1]
+  b.scripts.OnClick(b)
+  check("Both: everything, unknown items too", #rowsOf("nodes") == 3 and next(d.gatherShow) == nil)
+  d.nodes, d.gatherShow = had, show
+  errs("Herbs / Ore / Both")
+end
 -- 12/22: Ignore alts/bank on the Shopping list page
 do
   local d = MarginGold.db()

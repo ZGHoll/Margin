@@ -6,7 +6,7 @@ New
 - One window: Plan, Crafting, Gathering, Prices, Dungeons, Raid, your shopping list, auctions, gold and settings. Back takes you to the page you were on, and you can search from any page.
 - Raid: pick your class and spec to see what to bring for the night and what it costs, minus what you already have. Set how long you raid, leave items out, add your own or change the amounts, and it's saved for that spec. Send what's missing to your shopping list, or the whole list to a friend as a code.
 - Craft requests: ask your guild or party to make something from your raid list. You see who's online with Margin and what they can make, and they get an alert with a sound. Everyone needs 2.0, and crafters have to open their profession once first. Turn it off in Settings > Professions.
-- Farm routes: short loops by default that are quicker to repeat, or the full loop if you want it. Pick the herbs or ore you're after and the route is redrawn around them. You can also reverse it, or click or draw an area to avoid.
+- Farm routes: short loops by default that are quicker to repeat, or the full loop if you want it. Pick the herbs or ore you're after and the route is redrawn around them. You can also reverse it, or click or draw an area to avoid. Herbs, Ore or Both filters every Gathering page, and each character keeps its own pick.
 - Vendor items: things like Weak Flux have their own part of your shopping list with the vendor's price. At the vendor, Buy all gets everything on your list they sell, in one click.
 - Auctionator shopping lists can be pasted into Margin.
 - Schematics, patterns, recipes and gear can be bought from the Buy button, one click each. It asks again if there's no usual price to compare with, or if it's more than 25% over.
