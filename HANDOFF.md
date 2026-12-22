@@ -32,6 +32,10 @@ something is done, take it out (git keeps it). The long version, with every fini
 - A friend's PC said "Cannot run this application" (parked: a screenshot, or their System type; ARM needs the arm64 build).
 
 ## Next
+- Nodes we're missing (12/22, measured against GatherMate2_Data's Forever file; it has no license and is a Wowhead dump: nothing of it is kept or used
+  without permission): over 90% of our spots are near theirs. Zephras Isle (2521, also 2665) was unknown to Margin: added, players' nodes count now.
+  Ideas: let players' finds add spots in zones that already have routes (Mulgore, Durotar, Elwynn look short); Teldrassil ore, if seen in game
+  (NO_HELP in update_data.py says none).
 - Dungeon leaderboards + Windows app video: script is in the scripts doc (12/21), waiting on Zach's OK and recording. Recheck the records first.
 - 2.0's item tooltips are built but off (`HB.ITEM_TIPS` in MarginHub.lua): "not worth it yet".
 - Take the circle (`s.ring`, MarginRoute.lua) off the route arrow; the arrow is placed by it, so anchor it to the window.

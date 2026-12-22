@@ -1650,7 +1650,8 @@ def build_route_legs(scans, updated):
 
 # ---------------------------------------------------------------- mapping zones from players' node positions
 MAPPING_NEED = 40                       # distinct spawn spots a zone needs (per profession) before it gets a route
-NEW_ZONES = {2548, 2482, 2652}          # Forever's new zones: Riverglades, Mount Hyjal, Shen'dralas
+NEW_ZONES = {2548, 2482, 2652, 2521}    # Forever's new zones: Riverglades, Mount Hyjal, Shen'dralas, Zephras Isle
+SAME_ZONE = {2665: 2521}                # the game has Zephras Isle's map twice, same edges
 NO_HELP_ZONES = {1453, 1454, 1455, 1456, 1457, 1458, 1450}   # capital cities and Moonglade: almost no nodes
 NO_HELP = {(1438, "Mining")}            # Teldrassil has no ore
 SPOT_MERGE = 0.8                        # node positions closer than this (zone map %) count as one spawn spot
@@ -1696,6 +1697,7 @@ def build_mapping(scans, game_items, updated):
     spots = {}      # (zone, prof) -> [[x, y, {items}, {players}]]
     for who, scan in latest.items():
         for m, x, y, item, _when in scan.get("nodes") or []:
+            m = SAME_ZONE.get(m, m)
             prof = profession(item)
             if not prof or (m, prof) not in wanted_set:
                 continue
