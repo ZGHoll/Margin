@@ -61,7 +61,7 @@
 :root[data-theme="light"] .navbtn.primary, :root[data-theme="light"] .bc-go { color: #fffdf6; background: var(--gold-fill); }
 
 /* labels: section headings, table headings, small captions; Inter capitals in the label grey (Cinzel stays on titles) */
-.sub-h, .adv-body legend, .picker-label, .medal .rank, th, .ingame .ig-l, .side-l, .ptop-h, .group-h, .bc-sh {
+.sub-h, .adv-body legend, .picker-label, .medal .rank, th, .ingame .ig-l, .side-l, .group-h, .bc-sh {
   font-family: var(--sans); font-weight: 600; font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--label);
 }
 th { background: transparent; }

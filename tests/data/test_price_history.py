@@ -1,6 +1,6 @@
 """Price history: daily points per item per house from hourly runs (cache/price_history -> site/history).
 Run with: python3 tests/data/test_price_history.py (from the repo root)."""
-import json, pathlib, sys, tempfile
+import io, json, pathlib, sys, tempfile
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 import update_data as u
@@ -11,6 +11,12 @@ def check(name, ok, detail=None):
     if not ok:
         fails += 1
         print("FAIL: " + name + ("" if detail is None else f"  ({detail})"))
+
+# the live site's addresses (a first run starts from them): two of them, not its 6,000 over the internet
+class _R(io.BytesIO):
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+u.urllib.request.urlopen = lambda url, timeout=0: _R(json.dumps({"items": {"2770": ["Copper Ore", 1, "copper-ore"], "55": ["Old Thing", 1, "old-thing"]}}).encode())
 
 tmp = pathlib.Path(tempfile.mkdtemp())
 u.CACHE_DIR, u.SITE_DIR = tmp / "cache", tmp / "site"
@@ -76,6 +82,8 @@ check("item page written", page.exists())
 txt = page.read_text() if page.exists() else ""
 check("page title for search", "<title>Copper Ore price in WoW Forever | Margin</title>" in txt)
 check("crafts into listed", "Copper Bar" in txt)
+check("an item not listed lately keeps its address, out of the sitemap", (u.SITE_DIR / "item" / "old-thing.html").exists()
+      and "old-thing" not in (u.SITE_DIR / "sitemap.xml").read_text())
 check("in the sitemap", "https://margintools.app/item/copper-ore" in (u.SITE_DIR / "sitemap.xml").read_text())
 check("search index knows the page", json.load(open(u.SITE_DIR / "history" / "names.json"))["items"]["2770"][2] == "copper-ore")
 

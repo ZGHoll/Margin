@@ -744,19 +744,22 @@ def prune_uploads(scans, now_ms=None):
     older ones add nothing after a while; keeping them made every hourly run slower. Returns (kept, removed)."""
     now_ms = now_ms if now_ms is not None else int(time.time() * 1000)
     cutoff = now_ms - UPLOAD_KEEP_DAYS * 86400000
-    newest = {}
+    newest, named = {}, {}   # named: the newest that says what name to credit (the Windows app's uploads don't)
     for scan in scans:
         who = scan.get("who") or scan.get("key")
         if who not in newest or scan.get("key", "") > newest[who].get("key", ""):
             newest[who] = scan
+        if scan.get("name", "") is not None and (who not in named or scan.get("key", "") > named[who].get("key", "")):
+            named[who] = scan
     keep_ids = {id(s) for s in newest.values()}
+    name_ids = {id(s) for s in named.values() if s.get("name")}
     kept, removed = [], 0
     for scan in scans:
         try:
             at = int(str(scan.get("key", "")).split(":", 1)[1].split("-", 1)[0])
         except (IndexError, ValueError):
             at = now_ms
-        if at < cutoff and id(scan) not in keep_ids:
+        if at < cutoff and id(scan) not in keep_ids | name_ids:
             path = scan.get("_path")
             try:
                 if path:
@@ -857,11 +860,13 @@ def contributors(scans, hidden, allow=(), extra_blocked=()):
     Names with blocked words, links or reserved names (Suln, Margin, Blizzard, admin...) are left off, as are names
     listed in config "hide_names". config "allow_names" lets a reserved name through (for example your own)."""
     hidden = {str(n).lower() for n in hidden or []}
-    latest = {}
+    latest, named = {}, {}
     for scan in sorted(scans, key=lambda x: x.get("key", "")):
         latest[scan.get("who") or scan.get("key")] = scan
+        if scan.get("name", "") is not None:   # None: sent by the Windows app, which leaves the name as it was
+            named[scan.get("who") or scan.get("key")] = scan
     names = []
-    for scan in sorted(latest.values(), key=lambda x: x.get("key", ""), reverse=True):
+    for scan in sorted(named.values(), key=lambda x: x.get("key", ""), reverse=True):
         name = str(scan.get("name") or "").strip()
         if name and name.lower() not in hidden and name not in names:
             problem = name_problem(name, allow, extra_blocked)

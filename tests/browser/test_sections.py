@@ -4,6 +4,8 @@
 - no NaN, undefined or Infinity on screen
 - every table's number headings end where their numbers do (the 12/16 fix: the sort arrow sits on the left)
 These are the weekly audit's page checks, so they run on every push instead of once a week."""
+# parts: 375-dark 1280-dark 375-light 1280-light
+import sys
 from playwright.sync_api import sync_playwright
 from common import serve_site, say_yes, SECTIONS, Results
 
@@ -41,6 +43,8 @@ CHECK = r"""() => {
 with sync_playwright() as p:
     b = p.chromium.launch()
     for w, theme in [(375, "dark"), (1280, "dark"), (375, "light"), (1280, "light")]:
+        if sys.argv[1:] and f"{w}-{theme}" not in sys.argv[1:]:
+            continue
         ctx = b.new_context(viewport={"width": w, "height": 900}, is_mobile=(w < 500), has_touch=(w < 500))
         if theme == "light":
             ctx.add_init_script("try{localStorage.setItem('forever-theme','light')}catch(e){}")

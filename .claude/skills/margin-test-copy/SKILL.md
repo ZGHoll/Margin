@@ -8,8 +8,8 @@ description: Put addon changes into Zach's WoW AddOns folder so he can test them
 Zach's standing OK (12/18/2026): copying addon changes into his AddOns folder for testing needs no permission.
 Run the `margin-check` skill first.
 
-1. Know which version he's testing. The script copies the branch that's checked out. If 1.9 (`restyle-1.9`) is
-   installed, copying from `main` takes 1.9 away from him. The script stops when the game folder has code files the
+1. Know which version he's testing. The script copies the branch that's checked out. If 2.0 (branch
+   `addon-2.0`, in `C:\Users\zachd\Margin-2.0`) is installed, copying from `main` takes 2.0 away from him. The script stops when the game folder has code files the
    branch lacks; add `--older-ok` only if he asked to go back.
 2. Look first. This changes nothing:
 

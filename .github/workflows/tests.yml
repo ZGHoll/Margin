@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
   workflow_call:   # "Release Margin Scanner" runs these first and stops if any fail
     inputs:
-      addon_only:     # addon releases skip the browser checks (site only, and they take ~6 minutes)
+      addon_only:     # addon releases skip the browser checks (site only, and they take the longest)
         type: boolean
         default: true
 
@@ -28,17 +28,9 @@ jobs:
       - name: Install Lua, Pillow and numpy
         run: sudo apt-get update -qq && sudo apt-get install -y -qq lua5.3 && python3 -m pip install -q pillow numpy
 
-      - name: Addon tests
-        run: sh tests/addon/run.sh
-
-      - name: Site code checks
-        run: for f in tests/site/test_*.js; do echo "== $f"; node "$f" || exit 1; done
-
-      - name: Upload data checks
-        run: for f in tests/data/test_*.py; do echo "== $f"; python3 "$f" || exit 1; done
-
-      - name: Upload service checks
-        run: for f in tests/worker/test_*.mjs; do echo "== $f"; node "$f" || exit 1; done
+      - name: Addon, data, site and upload service tests
+        env: { MARGIN_JOBS: 4 }
+        run: python3 tests/run.py
 
   # The site in a real browser (Chromium), with this push's code: every section at phone and desktop width in both
   # themes, Raid, the upload page and the review page. Was only in Claude's workspace until 12/16.
@@ -52,11 +44,11 @@ jobs:
           fetch-depth: 0   # test_stale_page.py reads an older index.html from git
 
       - name: Install Playwright and Chromium
-        run: python3 -m pip install -q playwright && python3 -m playwright install --with-deps chromium
+        run: python3 -m pip install -q playwright pillow && python3 -m playwright install --with-deps chromium
 
       - name: Browser checks
-        working-directory: tests/browser
-        run: for f in test_*.py; do echo "== $f"; python3 "$f" || exit 1; done
+        env: { MARGIN_JOBS: 3 }
+        run: python3 tests/run.py browser
 
   # Tests failed unnoticed for two days (12/09-12/11) and would have blocked a release: Discord hears about it now,
   # once when main goes red and once when it's green again (not on every push in between).

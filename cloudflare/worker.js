@@ -198,6 +198,9 @@ async function handleUpload(request, env) {
   const key = "scan:" + Date.now().toString().padStart(14, "0") + "-" + digest.slice(0, 6);
   // The site sends the name URI-encoded (a header can't carry letters past Latin-1: "Łukasz" made the browser refuse
   // the whole upload); an older page's plain name, or one with a bare %, is taken as it came.
+  // No header at all (the Windows app): it has nothing to say about the name, so the one given before stays (null).
+  // An empty one is someone clearing theirs on the Upload page.
+  const saysName = request.headers.get("X-Contributor") !== null;
   let rawName = (request.headers.get("X-Contributor") || "").slice(0, 400);
   try { rawName = decodeURIComponent(rawName); } catch (e) { /* not encoded */ }
   rawName = rawName.slice(0, 60);
@@ -205,7 +208,7 @@ async function handleUpload(request, env) {
   const nameRejected = !!name && (nameBlocked(rawName) || nameBlocked(name));
   if (nameRejected) name = "";  // the scan still counts; the name is simply not kept
   const record = {
-    key, at: now, who, name,
+    key, at: now, who, name: saysName ? name : null,
     scanned: scan.scanned, build: scan.build, counts: { items: itemCount, skills: skillCount, nodes: scan.nodes, runs: scan.runs },
     raw: text,  // the hourly job reads the items and skill levels from this
   };

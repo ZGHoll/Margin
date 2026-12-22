@@ -10,7 +10,7 @@ description: Change margintools.app and put it live (site/, and the upload Worke
 - **Doesn't change the look** (bugs, data, speed, wording fixes, accessibility that isn't visible): push without asking
   (his standing OK, 12/18/2026).
 - **Changes the look** (colours, fonts, spacing, layout, motion, a new visible element): show a mockup and wait for his
-  OK. The 1.9 look lives on `restyle-1.9` (`site/c.css`), not on `main`.
+  OK. The look is in `site/c.css`, over the base styles in `site/style.css`.
 - **Not sure**: it counts as a look change. Show it.
 
 Read DECISIONS.md ("Look", "Names and wording") before either.
@@ -26,7 +26,6 @@ Read DECISIONS.md ("Look", "Names and wording") before either.
    run from one push.
 5. Give it about 10 minutes, then open the live page and confirm the change is there. If the run failed, fix it
    without asking and tell Zach afterwards.
-6. Merge `main` into `restyle-1.9`, so 1.9 doesn't fall behind (HANDOFF.md).
 
 Worker changes also touch players' uploads: keep to the free limits in DECISIONS.md (KV writes), never log or store
 what it says stays on the player's PC, and test an old-format upload as well as a new one.

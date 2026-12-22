@@ -7,7 +7,7 @@ its counts are fixed.
 
 Run one file:  python3 tests/browser/test_raid.py      (needs: pip install playwright && playwright install chromium)
 """
-import os, re, sys
+import json, os, re, sys, tempfile, time, urllib.error, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SITE = os.path.join(ROOT, "site")
@@ -28,8 +28,40 @@ def fixture(name):
     return read(os.path.join(FIX, name))
 
 
+def live(route):
+    """A file from the live site, fetched once and kept 15 minutes for every check (they share it): the same prices
+    all the way through, without downloading them again at every page load."""
+    url = route.request.url.split("#")[0].split("?")[0]
+    if route.request.method != "GET":
+        return route.fallback()
+    folder = os.path.join(tempfile.gettempdir(), "margin-live")
+    path = os.path.join(folder, re.sub(r"[^A-Za-z0-9._-]", "_", url.split("://")[1]))
+    if not (os.path.exists(path) and time.time() - os.path.getmtime(path) < 900):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "margin-tests"}), timeout=30) as r:
+                status, kind, body = r.status, r.headers.get("Content-Type", ""), r.read()
+        except urllib.error.HTTPError as e:
+            status, kind, body = e.code, e.headers.get("Content-Type", ""), e.read()
+        except OSError:
+            return route.fallback()   # let the browser try (and the check fail) as it would have
+        os.makedirs(folder, exist_ok=True)
+        mine = f"{path}.{os.getpid()}"
+        with open(mine, "wb") as f:   # the first line says what it is
+            f.write(json.dumps([status, kind]).encode() + b"\n" + body)
+        try:
+            os.replace(mine, path)
+        except OSError:   # another check is reading it: theirs is as good
+            os.remove(mine)
+    else:
+        with open(path, "rb") as f:
+            head, body = f.read().split(b"\n", 1)
+        status, kind = json.loads(head)
+    route.fulfill(status=status, body=body, content_type=kind)
+
+
 def serve_site(target, pages=r"(%s)?" % "|".join(SECTIONS)):
     """Serve index.html, app.js, style.css and theme.js from the repo. target: a page or a browser context."""
+    target.route(re.compile(r"^https://margintools\.app/"), live)   # first: everything below goes before it
     html, app, css, theme, sync = site("index.html"), site("app.js"), site("style.css"), site("theme.js"), site("sync.js")
     target.route(re.compile(r"^https://margintools\.app/%s([?#].*)?$" % pages), lambda r: r.fulfill(body=html, content_type="text/html"))
     target.route("**/app.js*", lambda r: r.fulfill(body=app, content_type="application/javascript"))

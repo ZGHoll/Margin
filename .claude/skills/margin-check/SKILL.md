@@ -15,9 +15,10 @@ Write or extend a test for the new behaviour first (`tests/addon`, `tests/site`,
 Then, from the repo root:
 
 ```
-python .claude/skills/margin-check/check.py              # everything except the browser checks
-python .claude/skills/margin-check/check.py addon data   # only some groups: addon, syntax, data, site, worker, browser
-python .claude/skills/margin-check/check.py all          # with the browser checks (~6 min): for any site change
+python3 tests/run.py              # everything except the browser checks (~20 seconds)
+python3 tests/run.py addon data   # only some groups: addon, data, site, worker, browser
+python3 tests/run.py raid         # only tests with "raid" in their name
+python3 tests/run.py all          # with the browser checks (~2 minutes): for any site change
 ```
 
 It ends with one line per group: passed, FAILED or SKIPPED. **Skipped is not passed.** A group is skipped when this
@@ -25,8 +26,7 @@ computer lacks its tool (Lua, Node, Playwright). Then either ask Zach to let you
 than main and read the "Tests" workflow there (it runs every group on a push that touches code). Say which of the two
 the result came from.
 
-New addon code also needs the global check from CLAUDE.md (`texluac -l -p File.lua`, look at the SETTABUP lines), and
-on `restyle-1.9` `tests/addon/lint.py` runs as part of `run.sh`: run it as well there.
+New addon code also needs the global check from CLAUDE.md (`luac -l -p File.lua`, look at the SETTABUP lines).
 
 ## 2. The thorough pass
 
