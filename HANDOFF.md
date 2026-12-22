@@ -9,7 +9,9 @@ Replace this file when it's out of date.
   not seen in game yet. `tools/hub_preview` (that branch) draws every page from the real code: run it after layout changes.
   To go back to 1.9.8: run copy_addon.py from main, and take MarginHub*.lua out of the game's .toc (main's .toc does).
   Next after Zach's test: a Raid page (consumes with live costs; the site's lists need to go into the price file).
-- **1.9.8 is paused** until a new "release it". Its .toc, RELEASE_NOTES.md and whats-new.html changes are uncommitted on purpose.
+- **1.9.8 released** 12/21/2026 (d1eeeb6; CurseForge 10515350, Wago 201; addon-live moved). The first run hit the 5-minute test limit and uploaded nothing; it is 15 now.
+- **2.0's item tooltips are off** (`HB.ITEM_TIPS` in MarginHub.lua, branch addon-2.0): Zach saw them in game, "not worth it yet"; built and tested, true brings them back.
+- **2.0 Raid tab: mockup sent 12/21** (Drive "Margin 2.0 mockups/margin-2.0-raid.png"), waits for his OK. After it is live: a video for the dungeon leaderboards alone (not the competition).
 - **Markets go by ruleset** (5d7b137): PvP, Normal, RP, RP PvP Market. Alliance follows Blizzard's numbering, not checked in game.
   The same push adds the 25 best crafts (with materials) and flips to the price file, for 2.0; older versions ignore them.
 - Idea, not decided: the market follows each character by itself ("Use it" switches it for the whole account today).
@@ -149,10 +151,10 @@ Mockups: Google Drive, `Margin 2.0 mockups`. Nothing the addon does now may be l
   the site's sections in its order (Plan, Crafting, Gathering, Prices, Dungeons; Raid night left to the site), then Yours
   (Shopping list, Auctions, Gold), Settings at the bottom. The section you're in is an arrow; tabs in a page stay rounded.
   Not drawn: Yours pages, Settings, Graphite. The 12/19 pictures' flip numbers were wrong (40% below normal, but near it).
-- **1.9.8 is PAUSED by Zach (12/21, 3:37 PM: "Pause release")**, after a "Release 1.9.8": he saw Flip with no icon (Glowstar Rod of
+- (Old, since released) **1.9.8 was paused by Zach (12/21, 3:37 PM: "Pause release")**, after a "Release 1.9.8": he saw Flip with no icon (Glowstar Rod of
   Healing: not in that day's price file names, and the file had no ids yet). best.json carries the ids since 3:37 PM, so the next price
   file has every icon. Needs a new "release it". Today's best cards fade their pictures in from the right (built, seen in game).
-- **1.9.8 is prepared on Zach's PC, uncommitted** (.toc, RELEASE_NOTES.md, whats-new.html): waits for "release it". He saw the arrows
+- (Old, since released) **1.9.8 was prepared on Zach's PC** (.toc, RELEASE_NOTES.md, whats-new.html): waits for "release it". He saw the arrows
   working in game 12/21. Since then: flat buttons, Start moved.
 - Take the circle (`s.ring`, MarginRoute.lua) off the route arrow (Zach, 12/20). The arrow is placed by it, so anchor
   it to the window instead.
