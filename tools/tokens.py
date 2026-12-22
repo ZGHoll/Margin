@@ -15,7 +15,7 @@ LUA = os.path.join(ROOT, "addon", "MarginScanner", "MarginUI.lua")
 CSS = os.path.join(ROOT, "site", "style.css")
 CSS_C = os.path.join(ROOT, "site", "c.css")   # the 1.9 look's own variables (buttons, labels, money button)
 C_VARS = {"--label", "--gold-fill", "--gold-fill-hot", "--btn", "--btn-hot", "--btn-on",
-          "--arrow", "--arrow-main", "--arrow-main-hot"}
+          "--arrow", "--arrow-main", "--arrow-main-hot", "--arrow-hot"}
 S_CODES = {"gold": "gold", "goldHi": "goldHi", "grey": "grey", "text": "text"}   # token -> the addon's S.<key>
 
 
@@ -75,6 +75,11 @@ def diffs(t):
         cssc = f.read()
     out = []
     for theme in ("margin", "graphite"):
+        # a colour named twice in one theme: Lua quietly keeps the last (12/21/2026: every button was too dark)
+        a, b = lua_block(lua, theme)
+        names = re.findall(r"\b(\w+) = \{ *[\d.]+,", lua[a:b])
+        for n in sorted({n for n in names if names.count(n) > 1}):
+            out.append("addon %s.%s is set %d times: only the last one counts" % (theme, n, names.count(n)))
         for tok, (akey, cvar) in t["_map"].items():
             want = t[theme][tok].lower()
             if tok != "text":

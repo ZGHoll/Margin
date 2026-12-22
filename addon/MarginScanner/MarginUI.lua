@@ -113,9 +113,9 @@ UI.THEMES = {
     line = { 0.165, 0.196, 0.314 }, grey = { 0.608, 0.635, 0.722 }, onGold = { 0.102, 0.078, 0.02 },
     band = { 0.09, 0.13, 0.22 },   -- behind section headers (before 1.9)
     label = { 0.549, 0.588, 0.678 },  -- section labels (1.9): the same cool grey as notes, one grey family
-    btnFill = { 0.094, 0.129, 0.227 }, btnHot = { 0.125, 0.169, 0.278 }, btnOn = { 0.149, 0.2, 0.31 },   -- picked rows, sidebar
+    btnFill = { 0.094, 0.129, 0.227 }, btnFillHot = { 0.125, 0.169, 0.278 }, btnOn = { 0.149, 0.2, 0.31 },   -- picked rows, sidebar
     btn = { 0.149, 0.188, 0.294 }, btnHot = { 0.188, 0.231, 0.361 }, btnMain = { 0.922, 0.812, 0.541 }, btnMainHot = { 0.973, 0.882, 0.647 }, btnText = { 0.922, 0.91, 0.875 }, lit = { 0.234, 0.325, 0.604 },   -- buttons (flat), and the light on windows
-    gradTop = { 0.95, 0.83, 0.52 }, gradBottom = { 0.78, 0.60, 0.28 }, btn = { 0.10, 0.14, 0.22 }, btn2 = { 0.08, 0.11, 0.18 }, bar = { 0.11, 0.15, 0.25 }, switchOn = { 0.84, 0.70, 0.42 },
+    gradTop = { 0.95, 0.83, 0.52 }, gradBottom = { 0.78, 0.60, 0.28 }, btn2 = { 0.08, 0.11, 0.18 }, bar = { 0.11, 0.15, 0.25 }, switchOn = { 0.84, 0.70, 0.42 },
     S = { gold = "|cffd6b26a", goldHi = "|cfff3dc9a", grey = "|cff9ba2b8", warm = "|cffaaa48f", text = "|cffebe8df", soft = "|cffc7c7cf" },
   },
   graphite = {
@@ -127,9 +127,9 @@ UI.THEMES = {
     line = { 0.22, 0.22, 0.22 }, grey = { 0.635, 0.635, 0.635 }, onGold = { 0.067, 0.067, 0.067 },
     band = { 0.155, 0.155, 0.155 },
     label = { 0.604, 0.604, 0.604 },
-    btnFill = { 0.149, 0.149, 0.149 }, btnHot = { 0.2, 0.2, 0.2 }, btnOn = { 0.251, 0.251, 0.251 },
+    btnFill = { 0.149, 0.149, 0.149 }, btnFillHot = { 0.2, 0.2, 0.2 }, btnOn = { 0.251, 0.251, 0.251 },
     btn = { 0.216, 0.216, 0.216 }, btnHot = { 0.29, 0.29, 0.29 }, btnMain = { 0.85, 0.85, 0.85 }, btnMainHot = { 0.96, 0.96, 0.96 }, btnText = { 0.91, 0.91, 0.91 }, lit = { 0.36, 0.36, 0.36 },
-    gradTop = { 0.96, 0.96, 0.96 }, gradBottom = { 0.76, 0.76, 0.76 }, btn = { 0.15, 0.15, 0.15 }, btn2 = { 0.13, 0.13, 0.13 }, bar = { 0.18, 0.18, 0.18 }, switchOn = { 1, 1, 1 },
+    gradTop = { 0.96, 0.96, 0.96 }, gradBottom = { 0.76, 0.76, 0.76 }, btn2 = { 0.13, 0.13, 0.13 }, bar = { 0.18, 0.18, 0.18 }, switchOn = { 1, 1, 1 },
     S = { gold = "|cffd4d4d4", goldHi = "|cfff0f0f0", grey = "|cffa2a2a2", warm = "|cffb0b0b0", text = "|cffe8e8e8", soft = "|cffc8c8c8" },
   },
 }
