@@ -210,7 +210,7 @@ local function build()
   b:SetClampedToScreen(true)
   if b.SetBackdrop then
     b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    b:SetBackdropColor(MarginUI.rgb("navy", 0.97))
+    b:SetBackdropColor(MarginUI.rgb("navy", 1))
     b:SetBackdropBorderColor(MarginUI.rgb("line", 1))
   end
   MarginUI.round(b, 6)

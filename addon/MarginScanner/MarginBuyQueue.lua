@@ -273,7 +273,7 @@ local function pasteBar(f)
   bar:SetHeight(30)
   if bar.SetBackdrop then
     bar:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    bar:SetBackdropColor(MarginUI.rgb("navy", 0.97))
+    bar:SetBackdropColor(MarginUI.rgb("navy", 1))
     bar:SetBackdropBorderColor(MarginUI.rgb("line", 1))
   end
   if MarginUI.round then MarginUI.round(bar, 6) end

@@ -600,10 +600,7 @@ local function buildCard(c, w, h)
   c.shade:SetWidth(w)
   c.shade:Hide()
   MarginUI.onTheme(function()
-    -- the card's own colour, solid (a little lighter than the window), so the fade starts from exactly it
-    local r, g, b = MarginUI.rgb("btnFill")
-    local nr, ng, nb = MarginUI.rgb("navy")
-    r, g, b = 0.7 * r + 0.3 * nr, 0.7 * g + 0.3 * ng, 0.7 * b + 0.3 * nb
+    local r, g, b = MarginUI.rgb("soft")   -- the panels' own colour, solid, so the fade starts from exactly it
     c.card:SetColorTexture(r, g, b, 1)
     if c.shade.SetGradient and CreateColor then
       c.shade:SetColorTexture(1, 1, 1, 1)
@@ -1502,6 +1499,10 @@ local function buildSearch(f, x, y, w, h)   -- (2.0 puts it on its own page, in 
   box.hint = fontString(box, "GameFontHighlightSmall", 11, GREY)
   box.hint:SetPoint("LEFT", 26, 0)
   box.hint:SetText("Search items, windows, settings and routes")
+  if w and MARGIN_TEXT_FONT then   -- 2.0: the window's own font
+    box:SetFont(MARGIN_TEXT_FONT, 13, "")
+    box.hint:SetFont(MARGIN_TEXT_FONT, 12, "")
+  end
   local list = CreateFrame("Frame", nil, f, BackdropTemplateMixin and "BackdropTemplate" or nil)
   list:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 0, -2)
   list:SetPoint("TOPRIGHT", box, "BOTTOMRIGHT", 0, -2)

@@ -112,10 +112,10 @@ UI.THEMES = {
     navy = { 0.059, 0.075, 0.129 }, navy2 = { 0.06, 0.09, 0.16 }, navy3 = { 0.05, 0.08, 0.14 },
     line = { 0.165, 0.196, 0.314 }, grey = { 0.608, 0.635, 0.722 }, onGold = { 0.102, 0.078, 0.02 },
     band = { 0.09, 0.13, 0.22 },   -- behind section headers (before 1.9)
-    soft = { 0.082, 0.106, 0.180 },   -- 2.0: a panel on the window
+    soft = { 0.110, 0.137, 0.216 },   -- 2.0: a panel on the window, a clear step up (games draw the darkest colours darker still)
     label = { 0.549, 0.588, 0.678 },  -- section labels (1.9): the same cool grey as notes, one grey family
     btnFill = { 0.094, 0.129, 0.227 }, btnFillHot = { 0.125, 0.169, 0.278 }, btnOn = { 0.149, 0.2, 0.31 },   -- picked rows, sidebar
-    btn = { 0.149, 0.188, 0.294 }, btnHot = { 0.188, 0.231, 0.361 }, btnMain = { 0.922, 0.812, 0.541 }, btnMainHot = { 0.973, 0.882, 0.647 }, btnText = { 0.922, 0.91, 0.875 }, lit = { 0.234, 0.325, 0.604 },   -- buttons (flat), and the light on windows
+    btn = { 0.149, 0.188, 0.294 }, btnHot = { 0.188, 0.231, 0.361 }, btnMain = { 0.922, 0.812, 0.541 }, btnMainHot = { 0.973, 0.882, 0.647 }, btnText = { 0.922, 0.91, 0.875 },   -- buttons (flat), and the light on windows
     gradTop = { 0.95, 0.83, 0.52 }, gradBottom = { 0.78, 0.60, 0.28 }, btn2 = { 0.08, 0.11, 0.18 }, bar = { 0.11, 0.15, 0.25 }, switchOn = { 0.84, 0.70, 0.42 },
     S = { gold = "|cffd6b26a", goldHi = "|cfff3dc9a", grey = "|cff9ba2b8", warm = "|cffaaa48f", text = "|cffebe8df", soft = "|cffc7c7cf" },
   },
@@ -127,10 +127,10 @@ UI.THEMES = {
     navy = { 0.086, 0.086, 0.086 }, navy2 = { 0.09, 0.09, 0.09 }, navy3 = { 0.07, 0.07, 0.07 },
     line = { 0.22, 0.22, 0.22 }, grey = { 0.635, 0.635, 0.635 }, onGold = { 0.067, 0.067, 0.067 },
     band = { 0.155, 0.155, 0.155 },
-    soft = { 0.114, 0.114, 0.114 },
+    soft = { 0.153, 0.153, 0.153 },
     label = { 0.604, 0.604, 0.604 },
     btnFill = { 0.149, 0.149, 0.149 }, btnFillHot = { 0.2, 0.2, 0.2 }, btnOn = { 0.251, 0.251, 0.251 },
-    btn = { 0.216, 0.216, 0.216 }, btnHot = { 0.29, 0.29, 0.29 }, btnMain = { 0.85, 0.85, 0.85 }, btnMainHot = { 0.96, 0.96, 0.96 }, btnText = { 0.91, 0.91, 0.91 }, lit = { 0.36, 0.36, 0.36 },
+    btn = { 0.216, 0.216, 0.216 }, btnHot = { 0.29, 0.29, 0.29 }, btnMain = { 0.85, 0.85, 0.85 }, btnMainHot = { 0.96, 0.96, 0.96 }, btnText = { 0.91, 0.91, 0.91 },
     gradTop = { 0.96, 0.96, 0.96 }, gradBottom = { 0.76, 0.76, 0.76 }, btn2 = { 0.13, 0.13, 0.13 }, bar = { 0.18, 0.18, 0.18 }, switchOn = { 1, 1, 1 },
     S = { gold = "|cffd4d4d4", goldHi = "|cfff0f0f0", grey = "|cffa2a2a2", warm = "|cffb0b0b0", text = "|cffe8e8e8", soft = "|cffc8c8c8" },
   },
@@ -149,7 +149,7 @@ local function copyTheme(name)
   for k, v in pairs(t.S) do UI.S[k] = v end
 end
 copyTheme("margin")
--- r, g, b (and a, when given) of a theme colour, for SetBackdropColor(MarginUI.rgb("navy", 0.97)) and the like.
+-- r, g, b (and a, when given) of a theme colour, for SetBackdropColor(MarginUI.rgb("navy", 1)) and the like.
 function UI.rgb(key, a)
   local c = UI.C[key] or UI.C.gold
   return c[1], c[2], c[3], a
@@ -198,7 +198,7 @@ function UI.buttonFont(fs, size)
   if fs.SetShadowOffset then fs:SetShadowOffset(0, 0) end
 end
 -- Buttons are flat (Zach, 12/21/2026): one solid colour, light text, no fade, no lit line, no outline. Gold words only
--- under the mouse, and the logo's gold on the main button. (The light falls on the windows: UI.lit.)
+-- under the mouse, and the logo's gold on the main button. Windows are flat too: solid, no glow, nothing showing through.
 -- UI.paint(fill, state): the one place that colours a button. States: "normal", "hot" (mouse over), "on" (the picked
 -- tab or chip), "off" (a tab you're not on: just its word), "main", "mainHot".
 local PAINT = { normal = "btn", hot = "btnHot", on = "btnHot", off = "btn", main = "btnMain", mainHot = "btnMainHot" }
@@ -1056,7 +1056,7 @@ function UI.reloadPrompt(title, text)
     f:EnableMouse(true)
     if f.SetBackdrop then
       f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-      f:SetBackdropColor(UI.rgb("navy", 0.97))
+      f:SetBackdropColor(UI.rgb("navy", 1))
       f:SetBackdropBorderColor(UI.rgb("line", 1))
     end
     UI.round(f, 6)
@@ -1159,35 +1159,6 @@ function UI.litTexture(t, name, l, top, r, bottom)
   if t.SetTextureSliceMode and Enum and Enum.UITextureSliceMode then t:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched) end
   return true
 end
--- The light on a window: a soft glow under its top edge, and the edge itself catching it. Shorter on a small bar.
--- layer: the layer the window's own fill is on ("BACKGROUND" unless it's drawn by hand).
-function UI.lit(f, layer, sub)
-  if not f or rawget(f, "litGlow") then return end
-  layer, sub = layer or "BACKGROUND", sub or -6
-  local glow = f:CreateTexture(nil, layer, nil, sub)
-  if not sliceable(glow) then glow:Hide() return end
-  local edge = f:CreateTexture(nil, layer, nil, sub + 1)
-  UI.litTexture(glow, "WindowLit", 12, 12, 12, 0)
-  UI.litTexture(edge, "WindowEdge", 12, 12, 12, 0)
-  for _, t in ipairs({ glow, edge }) do t:SetPoint("TOPLEFT") t:SetPoint("TOPRIGHT") end
-  local function tint()
-    local r, g, b = UI.rgb("lit", 1)
-    glow:SetVertexColor(r, g, b, 0.2)
-    r, g, b = UI.rgb("goldHi", 1)
-    edge:SetVertexColor(r, g, b, 0.28)
-  end
-  local function size()
-    local h = f:GetHeight() or 0
-    if h <= 0 then h = 54 end
-    glow:SetHeight(math.min(52, math.max(13, h - 2)))
-    edge:SetHeight(math.min(34, math.max(13, h - 2)))
-  end
-  tint() size()
-  UI.onTheme(tint)
-  f:HookScript("OnSizeChanged", size)
-  f.litGlow, f.litEdge = glow, edge
-end
-
 -- A frame drawn with SetBackdrop (plain colour + 1 px edge): the same look with rounded corners. Colour changes
 -- made later through SetBackdropColor / SetBackdropBorderColor keep working.
 function UI.round(f, radius)
@@ -1195,7 +1166,7 @@ function UI.round(f, radius)
   local probe = f:CreateTexture(nil, "BACKGROUND", nil, -8)
   if not sliceable(probe) then probe:Hide() return end
   radius = radius or (((f:GetHeight() or 0) > 0 and (f:GetHeight() or 0) <= 26) and 4 or 6)
-  local br, bg_, bb, ba = UI.rgb("navy", 0.97)
+  local br, bg_, bb, ba = UI.rgb("navy", 1)
   local er, eg, eb, ea = UI.rgb("line", 1)   -- no gold trim on windows: a 1 px gold line rounds away at some sizes
   if f.GetBackdropColor then local r, g, b, a = f:GetBackdropColor() if r then br, bg_, bb, ba = r, g, b, a end end
   if f.GetBackdropBorderColor then local r, g, b, a = f:GetBackdropBorderColor() if r then er, eg, eb, ea = r, g, b, a end end
@@ -1206,7 +1177,6 @@ function UI.round(f, radius)
   UI.roundTexture(edge, radius, er, eg, eb, ea, true)
   edge:SetAllPoints()
   UI.rounded[f] = { edge = edge, fill = fill }
-  if f:GetParent() == UIParent then UI.lit(f) end   -- a window of its own (not a tile, box or button inside one)
   f.SetBackdropColor = function(_, r, g, b, a) fill:SetVertexColor(r, g, b, a or 1) end
   f.SetBackdropBorderColor = function(_, r, g, b, a) edge:SetVertexColor(r, g, b, a or 1) end
   f.GetBackdropColor = function() return fill:GetVertexColor() end

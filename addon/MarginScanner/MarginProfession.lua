@@ -269,8 +269,8 @@ local function build(which)
   local bg = p:CreateTexture(nil, "BORDER")
   bg:SetPoint("TOPLEFT", 1, -1)
   bg:SetPoint("BOTTOMRIGHT", -1, 1)
-  bg:SetColorTexture(MarginUI.rgb("navy", 0.97))
-  if MarginUI and MarginUI.roundTexture(edge, 6, MarginUI.rgb("line", 1)) then MarginUI.roundTexture(bg, 6, MarginUI.rgb("navy", 0.97)) MarginUI.lit(p, "BORDER", 1) end
+  bg:SetColorTexture(MarginUI.rgb("navy", 1))
+  if MarginUI and MarginUI.roundTexture(edge, 6, MarginUI.rgb("line", 1)) then MarginUI.roundTexture(bg, 6, MarginUI.rgb("navy", 1)) end
   p.title = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   if MARGIN_TITLE_FONT then p.title:SetFont(MARGIN_TITLE_FONT, 9, "") end
   p.title:SetText("MARGIN TOOLS " .. GREYC .. "\194\183 SHOPPING LIST|r")
@@ -396,10 +396,10 @@ local function readyBox(which)
   b:SetHeight(50)
   if b.SetBackdrop then
     b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    b:SetBackdropColor(MarginUI.rgb("navy", 0.97))
+    b:SetBackdropColor(MarginUI.rgb("navy", 1))
     b:SetBackdropBorderColor(MarginUI.rgb("line", 1))
   end
-  if MarginUI then MarginUI.round(b, 6) MarginUI.lit(b) end   -- (it hangs on the profession window, so lit by hand)
+  if MarginUI then MarginUI.round(b, 6) end
   b.title = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   if MARGIN_TITLE_FONT then b.title:SetFont(MARGIN_TITLE_FONT, 9, "") end
   b.band = MarginUI.titleBand(b, b.title, PAD)

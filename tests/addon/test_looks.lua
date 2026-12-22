@@ -19,8 +19,8 @@ for name, src in pairs(files) do
   for n in src:gmatch("titleBand%([^)]-, *%d+, *(%d+)%)") do sizes[n] = (sizes[n] or 0) + 1 end
 end
 local badFill = {}
-for _, x in ipairs(fills) do if not x:match(":0%.97$") then badFill[#badFill + 1] = x end end
-check("every window: the theme's navy at 97%", #badFill == 0, table.concat(badFill, " "))
+for _, x in ipairs(fills) do if not x:match(":1$") then badFill[#badFill + 1] = x end end
+check("every window: the theme's navy, solid", #badFill == 0, table.concat(badFill, " "))
 check("one grey: the theme's", #greys == 0, table.concat(greys, " "))
 check("title bands: 11 or the default", next(sizes) == nil or (sizes["11"] and not next(sizes, next(sizes))), "")
 check("Settings title at 11", files.MarginSettings:find('SetFont(MARGIN_TITLE_FONT, 11, "")', 1, true) ~= nil)
@@ -161,19 +161,26 @@ do
     if name ~= "MarginUI" and src:find('SetVertexColor%(MarginUI%.rgb%(on and "btnOn"') then own[#own + 1] = name end
   end
   check("every button is painted by MarginUI.paint", #own == 0, table.concat(own, " "))
-  for _, n in ipairs({ "WindowLit", "WindowEdge", "ButtonBody", "ButtonTip", "ButtonMid", "ButtonNotch" }) do
+  for _, n in ipairs({ "ButtonBody", "ButtonTip", "ButtonMid", "ButtonNotch" }) do
     local t = io.open(dir .. "Media/" .. n .. ".tga", "rb")
     check("texture " .. n .. " is there", t ~= nil)
     if t then t:close() end
   end
-  -- windows are lit once, tiles inside them aren't
+  -- windows are flat (Zach, 12/21/2026): solid, no glow, and a panel on them is a clear step lighter
   local w = CreateFrame("Frame", nil, UIParent)
   w.GetParent = function() return UIParent end
   MarginUI.round(w, 6)
   local tile = CreateFrame("Frame", nil, w)
   tile.GetParent = function() return w end
   MarginUI.round(tile, 6)
-  check("a window is lit, a tile in it isn't", rawget(w, "litGlow") and not rawget(tile, "litGlow"))
+  check("no glow on a window", MarginUI.lit == nil and rawget(w, "litGlow") == nil)
+  local thin = {}
+  for name, src in pairs(files) do if src:find('rgb%("navy", 0%.9%d*%)') then thin[#thin + 1] = name end end
+  check("nothing shows through a window", #thin == 0, table.concat(thin, " "))
+  for key, t in pairs(MarginUI.THEMES) do
+    local step = (t.soft[1] + t.soft[2] + t.soft[3] - t.navy[1] - t.navy[2] - t.navy[3]) / 3 * 255
+    check("a panel stands out from the window: " .. key, step >= 14, step)
+  end
   check("the button corner is the windows' art", files.MarginUI:find('button = { MEDIA .. "Round6", MEDIA .. "RoundEdge6"', 1, true) ~= nil)
 end
 done()

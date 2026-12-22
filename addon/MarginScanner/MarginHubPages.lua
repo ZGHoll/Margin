@@ -168,7 +168,7 @@ local function buildHome(p)
   p.moves = HB.panel(p, 0, 0, HALF, 121, "Moving today")
   p.moves.L = HB.rows(p.moves, { n = 3, valueW = 46, midW = 84, empty = "Nothing moved more than it usually does since yesterday." })
   p.runs = HB.panel(p, 0, 0, HALF, 121, "Dungeon runs")
-  p.runs.L = HB.rows(p.runs, { n = 3, valueW = 62, midW = 52, empty = "Walk into any dungeon: Margin times the run and counts every coin and drop." })
+  p.runs.L = HB.rows(p.runs, { n = 3, valueW = 62, midW = 52, whole = true, empty = "Walk into any dungeon: Margin times the run and counts every coin and drop." })
   p.route = HB.panel(p, 0, 0, PW, 42)
   do
     local r = p.route
@@ -185,10 +185,17 @@ local function buildHome(p)
     r.t:SetPoint("RIGHT", r.all, "LEFT", -10, 0)
   end
 end
+-- On a card a name sits over its picture: the game's blue and purple are too dark there, so a lighter blue and purple.
+local ON_ART = { [3] = "|cff5aa9ff", [4] = "|cffc98bff" }
 local function fillCard(c, name, value, sub, go, ic, file, block, q, item)
   c.item = item or false
   HOME.cardArt(c, ic, file, block)
-  c.plain, c.shown, c.go = name or "-", name and ((QUALITY[q or 1] or WHITE) .. name .. "|r") or grey("-"), go
+  c.plain, c.shown, c.go = name or "-", name and ((ON_ART[q or 1] or QUALITY[q or 1] or WHITE) .. name .. "|r") or grey("-"), go
+  if MARGIN_TEXT_FONT then   -- a long name in a smaller size, so all of it shows
+    local size = 12
+    while size > 10 and HB.wide(c.plain, size) > CARD_W - 20 do size = size - 1 end
+    c.name:SetFont(MARGIN_TEXT_FONT, size, "")
+  end
   if not c.hot:IsShown() then set(c.name, c.shown) end
   set(c.value, value)
   set(c.sub, sub)
@@ -204,7 +211,10 @@ local function goldPanel(b)
     b.line:SetPoint("TOPLEFT", 13, -66)
     set(b.big, coins(s.rate))
     set(b.note, (s.zone or "?") .. " \194\183 " .. MarginGold.clock(s.secs) .. (s.live and "" or " \194\183 last"))
-    set(b.line, "Earned " .. coins(s.total) .. (s.nodes > 0 and (" \194\183 " .. plural(s.nodes, "node", "nodes")) or "") .. (week and (grey(" \194\183 ") .. week) or ""))
+    local earned = "Earned " .. coins(s.total)
+    local nodes = s.nodes > 0 and (" \194\183 " .. plural(s.nodes, "node", "nodes")) or ""
+    week = week and (grey(" \194\183 ") .. week) or ""
+    set(b.line, HB.firstFit(HALF - 23, earned .. nodes .. week, earned .. week, earned))
   else
     set(b.big, "")
     set(b.note, "")

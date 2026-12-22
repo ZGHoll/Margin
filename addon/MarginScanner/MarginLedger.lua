@@ -169,7 +169,7 @@ local function build()
   if MarginUI then MarginUI.place(f, "ledger") MarginUI.fade(f) end
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    f:SetBackdropColor(MarginUI.rgb("navy", 0.97))
+    f:SetBackdropColor(MarginUI.rgb("navy", 1))
     f:SetBackdropBorderColor(MarginUI.rgb("line", 1))
   end
   if MarginUI then MarginUI.round(f, 6) end

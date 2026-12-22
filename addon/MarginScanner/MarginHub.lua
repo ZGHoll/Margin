@@ -33,6 +33,25 @@ function HB.text(parent, size, color, justify)
   return f
 end
 local text = HB.text
+-- How wide a line would be with all the room it wants (a text with a set width can measure as what's shown of it).
+local ruler
+function HB.wide(t, size)
+  if not ruler then
+    ruler = UIParent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    ruler:Hide()
+  end
+  if MARGIN_TEXT_FONT then ruler:SetFont(MARGIN_TEXT_FONT, size or 12, "") end
+  ruler:SetText(t or "")
+  return ruler:GetStringWidth() or 0
+end
+-- The first of these that fits, else the last: a line loses its least useful part instead of ending in "...".
+function HB.firstFit(room, ...)
+  local n = select("#", ...)
+  for i = 1, n do
+    local t = select(i, ...)
+    if i == n or HB.wide(t) <= room then return t end
+  end
+end
 
 -- A soft panel: a rounded box a little lighter than the window, no edge. label: its small capitals; note: on the right.
 function HB.panel(parent, x, y, w, h, label)
@@ -109,7 +128,7 @@ end
 -- Rows in a panel: { icon, name, sub, mid, value, go, tip, item }. item (an id) shows that item's tooltip.
 -- The value sits in a fixed column at the right and the
 -- middle one left of it, so amounts line up; a long name is cut short instead of running into them. More rows than
--- fit scroll with the wheel. opts: top (first row's distance from the panel's top), n (rows), valueW, midW.
+-- fit scroll with the wheel. opts: whole (the grey part goes before a name is cut short), top (first row's distance from the panel's top), n (rows), valueW, midW.
 local ROW = 27
 HB.ROW = ROW
 local function drawRows(L)
@@ -122,11 +141,14 @@ local function drawRows(L)
       b.icon:SetShown(r.icon ~= nil)
       if r.icon then b.icon:SetTexture(r.icon) end
       b.name:SetPoint("LEFT", r.icon and 36 or 9, 0)
-      MarginUI.setText(b.name, (r.name or "") .. (r.sub and (S("grey") .. "  " .. r.sub .. "|r") or ""))
       MarginUI.setText(b.mid, r.mid)
       MarginUI.setText(b.value, r.value)
       -- the name gets whatever the columns in use leave
-      b.name:SetPoint("RIGHT", -9 - ((r.value or "") ~= "" and L.valueW + 6 or 0) - ((r.mid or "") ~= "" and L.midW + 6 or 0), 0)
+      local right = 9 + ((r.value or "") ~= "" and L.valueW + 6 or 0) + ((r.mid or "") ~= "" and L.midW + 6 or 0)
+      b.name:SetPoint("RIGHT", -right, 0)
+      local full = (r.name or "") .. (r.sub and (S("grey") .. "  " .. r.sub .. "|r") or "")
+      if L.whole and r.sub then full = HB.firstFit(L.whole - 8 - right - (r.icon and 36 or 9), full, r.name or "") end
+      MarginUI.setText(b.name, full)
       b:EnableMouse((r.go or r.tip or (HB.ITEM_TIPS and r.item)) and true or false)
       b:Show()
       -- scrolled or refreshed under the mouse: the tooltip follows to the item that's there now
@@ -145,7 +167,8 @@ end
 function HB.rows(panel, opts)
   opts = opts or {}
   local top = opts.top or (panel.label and 32 or 8)
-  local L = { rows = {}, data = {}, first = 1, valueW = opts.valueW or 92, midW = opts.midW or 92, emptyText = opts.empty }
+  local L = { rows = {}, data = {}, first = 1, valueW = opts.valueW or 92, midW = opts.midW or 92, emptyText = opts.empty,
+    whole = opts.whole and panel.w or nil }
   local n = opts.n or math.floor((panel.h - top - 6) / ROW)
   for i = 1, n do
     local b = CreateFrame("Button", nil, panel)
@@ -420,7 +443,7 @@ local function build()
   f:SetScript("OnDragStop", f.StopMovingOrSizing)
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    f:SetBackdropColor(MarginUI.rgb("navy", 0.97))
+    f:SetBackdropColor(MarginUI.rgb("navy", 1))
     f:SetBackdropBorderColor(MarginUI.rgb("line", 1))
   end
   MarginUI.round(f, 6)
@@ -599,4 +622,4 @@ function HB.refresh(fresh)
   end
 end
 MarginUI.onFeature(function() if frame and current then layoutSide() layoutTabs() HB.paintSide() HB.refresh() end end)
-MarginUI.afterRefit(function() if frame and current then layoutTabs() end end)
+MarginUI.afterRefit(function() if frame and current then layoutTabs() HB.refresh() end end)
