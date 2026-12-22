@@ -4,8 +4,10 @@ package main
 // ever read or written.
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"golang.org/x/sys/windows/registry"
@@ -78,7 +80,27 @@ func readsExtras(wow string) bool {
 	return err == nil
 }
 
-// accountName: the account folder's name ("53750971#1"), for the activity list.
-func accountName(saved string) string {
-	return filepath.Base(filepath.Dir(filepath.Dir(saved)))
+// savedLine: the activity line for a save. Several accounts are told apart as 1, 2... in the folders' own order;
+// their real names (numbers, for WoW) mean nothing to anyone and are never written down.
+func savedLine(path string, all []string) string {
+	if len(all) > 1 {
+		for i, f := range all { // (savedFiles comes sorted)
+			if strings.EqualFold(f, path) {
+				return fmt.Sprintf("%s (account %d)", savedText, i+1)
+			}
+		}
+	}
+	return savedText
+}
+
+const savedText = "The game saved your file"
+
+var plainAccount = regexp.MustCompile(`^ \(account \d+\)$`)
+
+// cleanLine: lines written before 0.1.6 have the account folder's name in them; it's dropped.
+func cleanLine(text string) string {
+	if rest, ok := strings.CutPrefix(text, savedText); ok && !plainAccount.MatchString(rest) {
+		return savedText
+	}
+	return text
 }

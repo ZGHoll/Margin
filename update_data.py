@@ -2657,14 +2657,34 @@ def move_threshold(prices, today_index):
     return max(MOVE_FLOOR, MOVE_SWING_TIMES * median)
 
 
-def addon_item_extras(normal, order, house_keys, sales, now=None, classes=None):
+def addon_pick_ids(best, versioned=()):
+    """{house: [item id, ...]}: the items in today's best flips and crafts (site/best.json), which get a history line in
+    the addon's price file. Flips of items with random suffixes ("of the Eagle") are left out: the history is of the
+    plain item, not of the version for sale (`versioned`: "house:item id" of the items that have versions)."""
+    out = {}
+    for house, b in (best or {}).items():
+        ids = []
+        for kind, at in (("flips", 4), ("crafts", 5)):
+            for row in (b or {}).get(kind) or []:
+                item_id = row[at] if len(row) > at else 0
+                if not item_id or (kind == "flips" and f"{house}:{item_id}" in versioned):
+                    continue
+                if item_id not in ids:
+                    ids.append(item_id)
+        out[house] = ids
+    return out
+
+
+def addon_item_extras(normal, order, house_keys, sales, now=None, classes=None, picked=None):
     """From the price history (cache/price_history) and sales.json, for the addon:
     moves: {house: "id:yesterday:today,..."}: materials and consumables (MOVE_CLASSES, from the game scan; `classes`
            item id -> class id) with a Solid normal price, MOVE_MIN_LISTED+ listed today and yesterday, whose price
            since yesterday moved more than their own usual swing (move_threshold);
     hist:  {house: "id:sold:here:all:cheapest house index:cheapest price:p1/p2/...;..."} for the ADDON_HIST_ITEMS
-           busiest items (order: busiest first) and the ADDON_HIST_SOLD that sell the most units a day: sold a day (blank if unknown), listed here and at every market today,
-           the cheapest market today (1-based in house_keys) and the last ADDON_HIST_DAYS daily prices (0 = none);
+           busiest items (order: busiest first), the ADDON_HIST_SOLD that sell the most units a day, and every item in
+           this house's moves and today's best flips and crafts (`picked`, from addon_pick_ids), each once. An item with
+           no price in those days has no row. Sold a day (blank if unknown), listed here and at every market today, the
+           cheapest market today (1-based in house_keys) and the last ADDON_HIST_DAYS daily prices (0 = none);
     ids:   every item id in either (for the names list)."""
     today = day_number(now if now is not None else time.time())
     first_day = today - ADDON_HIST_DAYS + 1
@@ -2685,6 +2705,7 @@ def addon_item_extras(normal, order, house_keys, sales, now=None, classes=None):
         rates = sorted((r for r in rates if r[0] > 0), key=lambda r: (-r[0], int(r[1])))
         best_sellers[house] = [i for _rate, i in rates[:ADDON_HIST_SOLD]]
         want.update(best_sellers[house])
+        want.update(str(i) for i in (picked or {}).get(house) or [])
     series = {}   # item id -> {house: (start, prices, counts)}
     for n in range(PRICE_HISTORY_SHARDS):
         shard = _load_shard(PRICE_HISTORY_DIR / f"{n}.json") or {}
@@ -2726,10 +2747,9 @@ def addon_item_extras(normal, order, house_keys, sales, now=None, classes=None):
             moves[house] = ",".join(f"{i}:{b}:{p}" for _c, i, b, p in cells[:300])
             ids.update(i for _c, i, _b, _p in cells[:300])
         rows = []
-        picks = [str(i) for i in (order.get(house) or [])[:ADDON_HIST_ITEMS]]
-        have = set(picks)
-        picks += [i for i in best_sellers[house] if i not in have]
-        for item_id in picks:
+        picks = [str(i) for i in (order.get(house) or [])[:ADDON_HIST_ITEMS]] + best_sellers[house]
+        picks += [str(i) for _c, i, _b, _p in cells[:300]] + [str(i) for i in (picked or {}).get(house) or []]
+        for item_id in dict.fromkeys(picks):   # each once, in this order
             by_house = series.get(str(item_id)) or {}
             ser = by_house.get(house)
             if not ser:
@@ -2960,7 +2980,8 @@ def build_addon_prices(results, ruleset_names, gather, updated):
             game_items = {}
         moves, hist, extra_ids = addon_item_extras(normal, order, [h["key"] for h in houses],
                                                    load_json(SITE_DIR / "sales.json", None) or {},
-                                                   classes={k: v[3] for k, v in game_items.items()})
+                                                   classes={k: v[3] for k, v in game_items.items()},
+                                                   picked=addon_pick_ids(best, versioned))   # best.json is this run's: made just before
     except Exception as err:   # extras: the price file goes out without them
         print(f"WARNING: addon moves and item history skipped: {err}", file=sys.stderr)
         moves, hist, extra_ids = {}, {}, set()

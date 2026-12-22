@@ -7,6 +7,16 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 - **2.0 is one window** (12/21/2026, Zach's mockups; being tested, not released): a sidebar with the site's sections in the
   site's order, then "Yours" (Shopping list, Auctions, Gold), with Settings as a page inside it. It always opens on Home.
+- **Back in 2.0** (12/21/2026, Zach): one Back beside the name, to the page you were on before (its tab and place in the list
+  kept), hidden when there's none; opening the window starts fresh. The market and Change moved to the right of the header:
+  it's rarely touched. A bracket from the picked section to its page was mocked up and dropped ("not adding anything of worth").
+- **2.0's refining round** (12/21/2026, Zach: "All mockups look good"): each character remembers its own auction house. A
+  flip always says how many it's for and what they cost in all, because its profit is for all of them; crafts say how many
+  sell a day, because that's half of their order. Search is in the header of every page (Plan has its big one). Cooldowns
+  and the shopping list's crafts share one tab, "Your crafts". Leaderboards shows the three records side by side. Settings'
+  switches are navy with a gold knob, its rows as roomy as each page allows.
+- **The companion app only tells you about a new version** (12/21/2026): one line with a link, from margintools.app/app.json.
+  It never downloads or runs anything itself. Every build carries the logo (Zach).
 - **Raid is in 2.0** (12/21/2026, Zach approved the mockup): the site's raid lists with what you have taken off, onto the
   shopping list. "None listed" (your market), "none anywhere" (no market) and "can't be traded" are three different things and
   must read that way (Zach).
@@ -107,6 +117,10 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Look
 
+- **Flat windows too, from 2.0 and the companion app** (12/21/2026, Zach picked "1 Flat" of three recoloured screenshots: "Too
+  soft? Maybe flatten it a bit to match the buttons"): one solid navy, no glow, nothing of the game showing through, and
+  panels a clear step lighter in the buttons' navy. Graphite the same in grey. Text that didn't fit gives up its least useful
+  part (or a size) instead of ending in "...". Replaces the windows' light in the Lit entries below; 1.9.8 still has it.
 - **Buttons side by side always slot into each other** (12/21/2026, Zach: "Keep the same styling we have on the website where the
   arrows push into each other for any buttons that are side by side", "The addon AND the videos"): the one behind has a notch
   the point in front sits in, 3 px apart. Addon (from 2.0): `MarginUI.after` / `MarginUI.before`, never anchored by hand; videos:

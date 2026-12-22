@@ -58,6 +58,9 @@ func loadState() *state {
 	if b, err := os.ReadFile(filepath.Join(stateDir(), "state.json")); err == nil {
 		_ = json.Unmarshal(b, s)
 	}
+	for i := range s.Log {
+		s.Log[i].Text = cleanLine(s.Log[i].Text)
+	}
 	if s.Files == nil {
 		s.Files = map[string]*fileState{}
 	}

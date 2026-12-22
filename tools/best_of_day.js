@@ -2,12 +2,17 @@
 // dungeon and farm route, worked out with the site's own functions (site/app.js) so the addon and the site agree.
 // Run by update_data.py (needs Node): node tools/best_of_day.js site  ->  site/best.json
 //   {"houses": {"1:113": {"craft": [name, profit copper, profession, skill, item quality, item id],
-//                         "flip": [name, profit copper, % below normal, quality, item id],
+//                         "flip": the best of "flips", all ten values,
 //                         "dungeon": [name, gold per hour per player in copper, players, levels],
 //                         "route": [route id, zone, profession, gold per hour in copper, skill],
 //                         "crafts": the 25 best, each a craft as above + [materials cost, sells for after the cut,
-//                                   [[item id, name, how many, cost], ...]] (all for one craft, in copper),
-//                         "flips": the 25 best, each a flip as above + [price each, normal price each, usually listed]}}}
+//                                   [[item id, name, how many, cost], ...]] (all for one craft, in copper)
+//                                   + [units sold a day in tenths, -1 = not known],
+//                         "flips": the 25 best, each [name, profit copper, % below normal, quality, item id, price each,
+//                                  normal price each, usually listed, how many, total buyout copper]}}}
+// A flip can be several cheap listings of one item (the site groups them too): how many, the total buyout and the
+// profit are for all of them, the price each and % below are the cheapest one's.
+// Profit = how many x normal price each x (1 - the house's cut) - total buyout.
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -46,6 +51,11 @@ function soldPerDay(itemId, key) {
   let units = 0, watched = 0;
   for (let i = from; i < n; i++) { units += series ? series[i] || 0 : 0; watched += hours[i] || 0; }
   return watched < 12 ? null : units / watched * 24;
+}
+// The same for the addon: tenths of a unit a day (whole numbers only there), -1 when it isn't known.
+function soldTenths(itemId, key) {
+  const avg = sales && sales.houses && sales.houses[key] ? soldPerDay(itemId, key) : null;
+  return avg === null ? -1 : Math.round(avg * 10);
 }
 // How good a headline craft is (gold), or null when it shouldn't headline.
 const QUICK_HOURS = 8;   // without sales data: listings must usually sell within 8 hours
@@ -86,7 +96,8 @@ for (const h of data.houses) {
     best.craft = cells(craft);
     best.crafts = crafts.sort((a, b) => b.score - a.score).slice(0, 25).map((c) => cells(c).concat([
       Math.round(c.row.cost * 10000), Math.round((c.row.profit + c.row.cost) * 10000),
-      c.row.reagents.map((g) => [Number(g.id) || 0, g.name, g.qty, Math.round((g.price || 0) * g.qty * 10000)])]));
+      c.row.reagents.map((g) => [Number(g.id) || 0, g.name, g.qty, Math.round((g.price || 0) * g.qty * 10000)]),
+      soldTenths(c.row.itemId, key)]));
   }
   // Flip: the best market flip right now.
   if (flips) {
@@ -95,10 +106,11 @@ for (const h of data.houses) {
     const f = m.flipRows(flips, key, 5000, "", cut, data.names).market
       .filter((r) => (r.listings || 0) >= 5 && r.below <= 0.75 && !/^Waylaid Crate/i.test(r.name));
     f.sort((a, b) => b.profit - a.profit);
-    const cells = (r) => [r.name, Math.round(r.profit * 10000), Math.round(r.below * 100), r.quality || 1, parseInt(r.id, 10) || 0];
+    const cells = (r) => [r.name, Math.round(r.profit * 10000), Math.round(r.below * 100), r.quality || 1, parseInt(r.id, 10) || 0,
+      Math.round(r.minEach * 10000), Math.round(r.normal * 10000), Math.round(r.listings), r.qty, Math.round(r.buyout * 10000)];
     if (f[0]) {
       best.flip = cells(f[0]);
-      best.flips = f.slice(0, 25).map((r) => cells(r).concat([Math.round(r.minEach * 10000), Math.round(r.normal * 10000), Math.round(r.listings)]));
+      best.flips = f.slice(0, 25).map(cells);
     }
   }
   // Dungeon: the best gold per hour per player (usual group).

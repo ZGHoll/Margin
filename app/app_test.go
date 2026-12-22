@@ -223,8 +223,8 @@ func TestFindsWow(t *testing.T) {
 	if fs := savedFiles(wow); len(fs) != 1 || fs[0] != saved {
 		t.Errorf("savedFiles = %v", fs)
 	}
-	if addonVersion(wow) != "1.9.5" || accountName(saved) != "12345#1" {
-		t.Errorf("version %q account %q", addonVersion(wow), accountName(saved))
+	if addonVersion(wow) != "1.9.5" {
+		t.Errorf("version %q", addonVersion(wow))
 	}
 }
 
@@ -294,7 +294,7 @@ func TestTodayRepeatsOnce(t *testing.T) {
 	newFake(t)
 	wow, _ := fakeWow(t)
 	a := newApp(t, wow)
-	for _, s := range []string{"Sent your file: 2 prices", "Prices updated", "Prices updated", "The game saved your file (1#1)", "Prices updated"} {
+	for _, s := range []string{"Sent your file: 2 prices", "Prices updated", "Prices updated", "The game saved your file", "Prices updated"} {
 		a.s.note(s)
 	}
 	v := a.view()
@@ -302,7 +302,7 @@ func TestTodayRepeatsOnce(t *testing.T) {
 	for _, e := range v.Log {
 		texts = append(texts, strings.SplitN(e.Text, "\t", 2)[1])
 	}
-	want := "Prices updated|The game saved your file (1#1)|Sent your file: 2 prices"
+	want := "Prices updated|The game saved your file|Sent your file: 2 prices"
 	if strings.Join(texts, "|") != want {
 		t.Errorf("today = %q, want %q", strings.Join(texts, "|"), want)
 	}
@@ -406,5 +406,46 @@ func TestSendAtOnce(t *testing.T) {
 	a.checkFile(saved, false)
 	if f.uploads.Load() != 4 {
 		t.Errorf("sent while paused")
+	}
+}
+
+// 12/21/2026: a save's line never shows the account folder; several accounts are told apart as 1 and 2.
+func TestSavedLine(t *testing.T) {
+	newFake(t)
+	wow, saved := fakeWow(t)
+	a := newApp(t, wow)
+	a.checkFile(saved, false)
+	if got := a.s.Log[0].Text; got != "The game saved your file" {
+		t.Errorf("one account: %q", got)
+	}
+	second := filepath.Join(wow, "WTF", "Account", "99999#1", "SavedVariables", "MarginScanner.lua")
+	os.MkdirAll(filepath.Dir(second), 0o755)
+	b, _ := os.ReadFile(saved)
+	os.WriteFile(second, b, 0o644)
+	all := savedFiles(wow)
+	if one, two := savedLine(saved, all), savedLine(second, all); one != "The game saved your file (account 1)" || two != "The game saved your file (account 2)" {
+		t.Errorf("two accounts: %q, %q", one, two)
+	}
+	if got := savedLine("elsewhere", all); got != "The game saved your file" {
+		t.Errorf("a file not in the list: %q", got)
+	}
+}
+
+// Lines stored by 0.1.5 and older lose the number when the app starts; other lines stay as they are.
+func TestOldLinesCleaned(t *testing.T) {
+	t.Setenv("MARGIN_APP_DIR", t.TempDir())
+	s := loadState()
+	for _, l := range []string{"The game saved your file (12345#1)", "The game saved your file (OLD NAME)", "The game saved your file (account 2)",
+		"The game saved your file", "Sent your file: 2 prices", "Nothing new to send yet (Nothing to send)"} {
+		s.note(l)
+	}
+	s.save()
+	var got []string
+	for _, e := range loadState().Log {
+		got = append(got, e.Text)
+	}
+	want := "The game saved your file|The game saved your file|The game saved your file (account 2)|The game saved your file|Sent your file: 2 prices|Nothing new to send yet (Nothing to send)"
+	if strings.Join(got, "|") != want {
+		t.Errorf("got %q", got)
 	}
 }

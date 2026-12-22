@@ -31,15 +31,19 @@ check("the craft carries its item id, for its icon", craft && craft.length === 6
   const list = best.houses["1:113"].crafts || [], c = list[0] || [];
   check("crafts: best first, the headline on top", c[0] === craft[0] && c[1] === craft[1], JSON.stringify(list));
   check("crafts: cost + profit = what it sells for", c[6] === 10000 && c[7] === c[6] + c[1], JSON.stringify(c));
+  check("crafts: sold a day in tenths", c.length === 10 && c[9] === 2000, JSON.stringify(c));
   check("crafts: its materials", JSON.stringify(c[8]) === JSON.stringify([[2, "Cloth", 1, 10000]]), JSON.stringify(c[8]));
 }
 {   // flips the same way: price, normal price and how many are usually listed
   w("flips.json", { items: { "50": ["Odd Potion", 1], "51": ["Dear Potion", 2] }, versions: {}, houses: {},
-    market: { houses: { "1:113": [[50, 2, 20000, 20000, 9], [51, 1, 60000, 100000, 12], [52, 1, 10, 90000, 12]] } } });
+    market: { houses: { "1:113": [[50, 2, 20000, 20000, 9], [51, 1, 60000, 100000, 12], [52, 1, 10, 90000, 12], [50, 1, 13000, 20000, 9]] } } });
   cp.execFileSync("node", [path.resolve(__dirname, "../../tools/best_of_day.js"), dir], { stdio: "pipe" });
   const h = JSON.parse(fs.readFileSync(path.join(dir, "best.json"), "utf8")).houses["1:113"], f = h.flips || [];
   check("flips: doubtful ones left out, best first", f.length === 2 && f[0][0] === "Dear Potion" && h.flip[0] === "Dear Potion", JSON.stringify(f));
   check("flips: price each, normal, listed", f[1] && f[1][5] === 10000 && f[1][6] === 20000 && f[1][7] === 9, JSON.stringify(f[1]));
+  check("flips: how many and the total buyout, over all its cheap listings", f[1] && f[1].length === 10 && f[1][8] === 3 && f[1][9] === 33000, JSON.stringify(f[1]));
+  check("flips: profit = how many x normal x (1 - cut) - total", f.every((r) => r[1] === Math.round(r[8] * r[6] * 0.95 - r[9])), JSON.stringify(f));
+  check("flips: the headline is the first row in full", JSON.stringify(h.flip) === JSON.stringify(f[0]), JSON.stringify(h.flip));
   fs.unlinkSync(path.join(dir, "flips.json"));
 }
 
@@ -49,6 +53,21 @@ w("turnover.json", { houses: { "1:113": { "10": 20, "11": 3 } } });
 cp.execFileSync("node", [path.resolve(__dirname, "../../tools/best_of_day.js"), dir], { stdio: "pipe" });
 const b2 = JSON.parse(fs.readFileSync(path.join(dir, "best.json"), "utf8")).houses["1:113"].craft;
 check("no sales data: a slow seller (20 h) can't headline", b2 && b2[0] === "Mooncloth Bag", b2 && b2[0]);
+{
+  const h = JSON.parse(fs.readFileSync(path.join(dir, "best.json"), "utf8")).houses["1:113"];
+  check("no sales data: sold a day is -1, not 0", h.crafts.length === 1 && h.crafts[0][9] === -1, JSON.stringify(h.crafts));
+  check("no flips.json: no flips", h.flip === undefined && h.flips === undefined);
+  // sales known, but none for this market: still not known
+  w("sales.json", { days: ["2026-12-06"], hours: [24], houses: {} });
+  w("recipes.json", { professions: [{ name: "Tailoring", recipes: [recipe(3, "Mooncloth", 11)] }] });
+  const run = () => { cp.execFileSync("node", [path.resolve(__dirname, "../../tools/best_of_day.js"), dir], { stdio: "pipe" });
+    return JSON.parse(fs.readFileSync(path.join(dir, "best.json"), "utf8")).houses["1:113"].crafts || []; };
+  let c = run();
+  check("a market with no sales counted: -1", c.length === 1 && c[0][9] === -1, JSON.stringify(c));
+  w("sales.json", { days: ["2026-12-06"], hours: [24], houses: { "1:113": { "2": [5] } } });
+  c = run();
+  check("watched a day and none sold: 0", c.length === 1 && c[0][9] === 0, JSON.stringify(c));
+}
 
 // 1.9: the addon's dungeon list, best gold per hour first, with real clear times once recorded and the top drops
 {
