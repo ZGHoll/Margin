@@ -67,6 +67,10 @@ something is done, take it out (git keeps it). The long version, with every fini
 - Fix with it: build_route splits a spot that can hold several veins evenly (Mithril / Gold / Truesilver a third each), so Truesilver
   reads 47% of Winterspring's ore. Likely wrong, and it feeds the ore mix and gold per hour on the site. Look for real spawn
   chances in the VMaNGOS tables (tools/vmangos_spawns.py ignores any per-spawn chance); check before changing.
+- Routes (Nevcairiel/Xinhuan) is All Rights Reserved too: ideas from its public page only. Two worth having, tested our own way:
+  merging spots within 100 yards (we use 70) gives fewer stops and about 6-17% more nodes an hour on five Short loops (on paper:
+  the detours inside a stop aren't counted, so check it in game), and moving short runs of stops after 2-opt cuts the path by
+  about 4% (25 routes, 0-13%). Also: put a newly found spot where it adds the least running.
 - (Answered above) First: ask Zach what bothers them when they farm (path, gold per hour, arrow) before picking what comes first.
 
 ## Ideas agreed, not built
