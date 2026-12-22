@@ -113,7 +113,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   `bt(..., true)` in feat.py. Windows in videos are navy, the game's own Tailoring window too.
 - **The videos' end card has the arrow buttons too** (12/21/2026, Zach: "match the outro card with the new button style,
   instead of the pills"): flat gold margintools.app, quiet CurseForge, button words in Inter. The arrow still flies in and hits,
-  and the buttons slide in from the left with it, no bounce (Zach: "Keep the slide").
+  and the buttons slide in from the left with it, no bounce (Zach: "Keep the slide"). Quiet sounds with it: a soft
+  thunk as the arrow lands, a whoosh per button, well under the voice (Zach approved the videos with them).
 - **Pictures on Today's best** (12/21/2026, Zach: "Build the pictures and icons into the home cards"): in the home window now,
   not only 2.0. The four picks are soft cards: Dungeon has its loading screen, Route the middle of its zone's map (zones have
   no loading screen), Craft and Flip the item's icon as tall as the card. All four fade in from the right the same way (Zach
