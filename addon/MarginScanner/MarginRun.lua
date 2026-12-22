@@ -845,7 +845,7 @@ function MR.seeUnit(unit)
 end
 local fev = CreateFrame("Frame")
 pcall(fev.RegisterEvent, fev, "PLAYER_REGEN_DISABLED")
-fev:SetScript("OnEvent", function() if not MarginUI.on or MarginUI.on("dungeons") then pcall(MR.fight) end end)
+fev:SetScript("OnEvent", function(_, event) if event == "PLAYER_REGEN_DISABLED" and (not MarginUI.on or MarginUI.on("dungeons")) then pcall(MR.fight) end end)
 local uev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED" }) do pcall(uev.RegisterEvent, uev, e) end
 uev:SetScript("OnEvent", function(_, event, unit)
