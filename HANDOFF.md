@@ -61,17 +61,17 @@ something is done, take it out (git keeps it). The long version, with every fini
 - The route lists show the game's own cursor pictures (flower in a hand, pick) and the skill in columns (his "2", 12/21): file ids 7958221 and
   7958227 in Forever's files. Waiting on his look in game.
 - Auctionator lists can be pasted in 2.0 (paste box, search box, Share): names are looked up in the price file (MarginShop.lua).
-- **Raid page changes** (12/22): built on addon-2.0 (MarginHubRaid.lua, new MarginRaidList.lua), reviewed, copied to the game, not seen in game.
+- **Raid page changes** (12/22): built on addon-2.0 (MarginHubRaid.lua, new MarginRaidList.lua), reviewed, in his game: leaving out, adding, amounts passed (Zach, 12/22).
   Left out stays grey in the panel; own items per spec (`gold.raid.c[key].add`); typed amounts; Copy list (MARGINRAID1; code, read by the search box,
   /margin list and Settings > Share); Undo after Reset or a friend's list; outline gavel.
 - **Craft requests** (12/22): built on addon-2.0 (MarginRequests.lua). From the Raid page ("Ask someone to craft"): the window lists who is online with
   Margin, their profession, level and what they can make; (reviewed, fixed, in his game and in the beta4 test zip) crafters get an alert like the cooldown one with a blip (`/margin crafts test`); answers under
-  Crafting > Requests. Guild and party only. Not tried in game: whether Forever lets addons message a guild (`/margin crafts` says how the last one went),
+  Crafting > Requests. Guild and party only. The alert and its sound passed (`/margin crafts test`, 12/22). Not tried between two players: whether Forever lets addons message a guild (`/margin crafts` says how the last one went),
   and what a sender's name looks like there. Later: friends outside the guild (whispers between addons), asking from the Shopping list.
-- **Vendor items** (12/22): built on addon-2.0 (MarginVendor.lua), waits on a real try at a vendor. BuyMerchantItem in stacks, bundles one a call.
+- **Vendor items** (12/22): built on addon-2.0 (MarginVendor.lua), Buy all passed at a vendor (Zach, 12/22). BuyMerchantItem in stacks, bundles one a call.
 - **After beta2, in Zach's game only**: the cleaner Disenchant window, "Disenchant items worth more sold", "Ignore alts/bank" on the Shopping list.
 - **2.0.0-beta2 zip** for a tester (12/21): Drive "Margin 2.0 test". Packed from addon-2.0 in a scratch copy with release.py's build_zip, live
-  prices and routes (config.json is needed there, or players' blocked paths are missed). Their errors come in as version 2.0.0-beta2. Schematics are bought with C_AuctionHouse.PlaceBid: waiting on a real try in game.
+  prices and routes (config.json is needed there, or players' blocked paths are missed). Their errors come in as version 2.0.0-beta2. Schematics are bought with C_AuctionHouse.PlaceBid: passed in game (Zach, 12/22).
 - One-click buy is faster in 2.0 (DECISIONS.md, "Quick clicking on Buy"): waiting on his try at the auction house.
 - Numbers are estimates. Short against Full: herbs +20% nodes an hour, ore +3% (median). Respawn is the guess behind them: 10 minutes
   for herbs, 20 for ore (VMaNGOS, a private server's database: herbs 5, ore 10-45, Black Lotus 60). Nodes per lap will show it.
