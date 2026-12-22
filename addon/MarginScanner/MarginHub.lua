@@ -468,6 +468,17 @@ local function build()
   f.back:SetScript("OnClick", function() MarginUI.click() HB.back() end)
   MarginUI.press(f.back, f.back.text)
   f.back:Hide()
+  -- search, on every page but Home (which has the big one): between Back and the market, its results wider than it
+  local find = MarginHome.buildSearch(f, 0, 0, 120, 26)
+  find:ClearAllPoints()
+  find:SetPoint("LEFT", f.back, "RIGHT", 14, 0)
+  find.hint:SetText("Search")
+  f.results:ClearAllPoints()
+  f.results:SetPoint("TOPLEFT", find, "BOTTOMLEFT", 0, -2)
+  f.results:SetWidth(380)
+  f.results:SetFrameLevel(f:GetFrameLevel() + 60)   -- over the page under it
+  f.find = find
+  find:Hide()
   f.age = text(f, 12, "grey", "RIGHT")
   f.age:SetPoint("RIGHT", f, "TOPRIGHT", -40, -23)
   f.change = HB.link(f, "Change", function() HB.pickHouse() end)
@@ -577,6 +588,8 @@ function HB.go(key, arg, back)
   layoutTabs()
   HB.paintSide()
   frame.back:SetShown(before() ~= nil)
+  frame.results:Hide()
+  frame.find:SetShown(key ~= "home")
   -- back on a list: still scrolled to where you left it
   if frame:IsShown() then HB.refresh(not back or spec.hidden or key == "settings") end
   return spec.frame
@@ -636,6 +649,10 @@ local function header()
     or age < 1 and "Prices updated today" or age < 2 and "Prices from yesterday" or "Prices 2 days old")
   frame.change:ClearAllPoints()   -- (an empty text has no place to anchor to)
   if age then frame.change:SetPoint("RIGHT", frame.age, "LEFT", -18, 0) else frame.change:SetPoint("RIGHT", frame, "TOPRIGHT", -40, -23) end
+  -- the search box gets what the market leaves it (its word goes first)
+  local used = 40 + (age and frame.age:GetStringWidth() + 18 or 0) + frame.change:GetWidth() + 10 + frame.market:GetStringWidth() + 14
+  local left = 14 + 26 + 9 + frame.title:GetStringWidth() + 18 + frame.back:GetWidth() + 14
+  frame.find:SetWidth(math.max(80, math.min(220, W - used - left - 18)))
   local db, nodes, runs = MarginScannerDB, d and #(d.nodes or {}) or 0, d and #(d.runs or {}) or 0
   MarginUI.setText(frame.foot, (db and db.scanned and ("Last scanned " .. MarginUI.dateText(db.scanned)) or "Not scanned yet")
     .. " \194\183 " .. nodes .. (nodes == 1 and " node" or " nodes") .. " \194\183 " .. runs .. (runs == 1 and " run" or " runs"))

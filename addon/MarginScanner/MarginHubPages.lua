@@ -176,7 +176,7 @@ local function buildHome(p)
     MarginUI.sectionLabel(r.label, 10)
     r.label:SetPoint("LEFT", 13, 0)
     r.label:SetText("FARM ROUTES")
-    r.start = HB.button(r, "Start", function() end)
+    r.start = HB.button(r, "Start", function() end, true)   -- (the page's one gold button)
     r.start:SetPoint("RIGHT", -10, 0)
     r.all = HB.link(r, "All routes", function() HB.go("routes") end)
     r.all:SetPoint("RIGHT", r.start, "LEFT", -14, 0)
@@ -310,7 +310,7 @@ local function refreshHome(p, _, fresh)
     if k then fillCard(c[1], k[1], "+" .. coins(k[2]) .. " each", k[3] .. (k[4] > 0 and (" " .. k[4]) or ""), function() HB.open("craft", k[1]) end, icon(k[6], k[1]), nil, nil, k[5], itemId(k[6], k[1]))
     else fillCard(c[1], nil, nil, "no good craft right now") end
     local f = b.flip
-    if f then fillCard(c[2], f[1], "+" .. coins(f[2]), f[3] .. "% below normal", function() HB.open("flip", f[1]) end, icon(f[5], f[1]), nil, nil, f[4], itemId(f[5], f[1]))
+    if f then fillCard(c[2], f[1], "+" .. coins(f[2]), (f[9] or 1) > 1 and HB.firstFit(CARD_W - 20, "for " .. f[9] .. " \194\183 " .. f[3] .. "% below normal", "for " .. f[9] .. " \194\183 " .. f[3] .. "% below") or f[3] .. "% below normal", function() HB.open("flip", f[1]) end, icon(f[5], f[1]), nil, nil, f[4], itemId(f[5], f[1]))
     else fillCard(c[2], nil, nil, "no good flip right now") end
     local d = b.dungeon
     if d and MarginUI.on("dungeons") then fillCard(c[3], d[1], perHour(d[2]), d[3] .. " players" .. (d[4] ~= "" and (" \194\183 " .. d[4]) or ""), function() HB.open("dungeon", d[1]) end, nil, IT.art(d[1]))
@@ -420,20 +420,27 @@ end })
 
 -- ================================================================ Crafting
 -- MarginPrices.best[house].crafts (2.0's price files): { name, profit, profession, skill, quality, item id, materials cost,
--- sells for after the cut, { { item id, name, how many, cost }, ... } }. Older files have only the best one.
+-- sells for after the cut, { { item id, name, how many, cost }, ... }, sold a day in tenths (-1: not known) }. Older files
+-- have only the best one. They're ranked by profit and how many sell, so the list says both.
 local function crafts()
   local b = best()
   if b and type(b.crafts) == "table" then return b.crafts, true end
   return b and b.craft and { b.craft } or {}, false
 end
+local function soldText(c)
+  local n = c[10]
+  if not n or n < 0 then return nil end
+  return n < 10 and "under 1 a day" or ("~" .. commas(n / 10) .. " a day")
+end
 HB.add("crafting", { key = "crafts", label = "Best crafts", build = function(p)
-  p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "Best crafts today")
-  p.L = HB.rows(p.box, { valueW = 110, midW = 150, empty = "No craft prices for this market yet.", more = p.box.note })
+  p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "Best crafts today, by profit and how many sell")
+  p.L = HB.rows(p.box, { valueW = 100, midW = 110, whole = true, empty = "No craft prices for this market yet.", more = p.box.note })
 end, refresh = function(p, _, fresh)
   local list, full = crafts()
   local rows = {}
   for _, c in ipairs(list) do
-    rows[#rows + 1] = { icon = icon(c[6], c[1]), item = itemId(c[6], c[1]), name = (QUALITY[c[5]] or WHITE) .. c[1] .. "|r", mid = grey(c[3] .. (c[4] > 0 and (" " .. c[4]) or "")),
+    rows[#rows + 1] = { icon = icon(c[6], c[1]), item = itemId(c[6], c[1]), name = (QUALITY[c[5]] or WHITE) .. c[1] .. "|r",
+      sub = c[3] .. (c[4] > 0 and (" " .. c[4]) or ""), mid = soldText(c) and grey(soldText(c)) or "",
       value = GREEN .. "+" .. coins(c[2]) .. "|r", go = function() HB.open("craft", c[1]) end }
   end
   if not full and #rows > 0 then rows[#rows + 1] = { name = grey(OLD_FILE) } end
@@ -469,7 +476,8 @@ end, refresh = function(p, name, fresh)
   p.price:ClearAllPoints()
   if p.add:IsShown() then MarginUI.after(p.price, p.add) else p.price:SetPoint("BOTTOMLEFT") end
   if not c then return end
-  p.h.set((QUALITY[c[5]] or WHITE) .. c[1] .. "|r", c[3] .. (c[4] > 0 and (" " .. c[4]) or ""), GREEN .. "+" .. coins(c[2]) .. "|r", "profit each")
+  local sold = soldText(c)
+  p.h.set((QUALITY[c[5]] or WHITE) .. c[1] .. "|r", c[3] .. (c[4] > 0 and (" " .. c[4]) or "") .. (sold and (" \194\183 sells " .. sold) or ""), GREEN .. "+" .. coins(c[2]) .. "|r", "profit each")
   set(p.box.note, "prices at " .. market())
   local rows = {}
   for _, m in ipairs(c[9] or {}) do
@@ -649,7 +657,8 @@ end, refresh = function(p, _, fresh)
   end
   p.L.set(p.rows, not fresh)
 end })
--- MarginPrices.best[house].flips (2.0's price files): { name, profit, % below, quality, item id, price, normal, listed }
+-- MarginPrices.best[house].flips (2.0's price files): { name, profit, % below, quality, item id, price each,
+-- normal each, usually listed, how many in this listing, its total price }. The profit is for the whole listing.
 local function flips()
   local b = best()
   if b and type(b.flips) == "table" then return b.flips, true end
@@ -657,12 +666,12 @@ local function flips()
 end
 HB.add("prices", { key = "flips", label = "Flips", feature = "ah", build = function(p)
   p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "Listed well under its usual price")
-  p.L = HB.rows(p.box, { valueW = 100, midW = 150, more = p.box.note, empty = "No good flips at this market right now." })
+  p.L = HB.rows(p.box, { valueW = 90, midW = 190, more = p.box.note, empty = "No good flips at this market right now." })
 end, refresh = function(p, _, fresh)
   local list, full = flips()
   local rows = {}
   for _, f in ipairs(list) do
-    rows[#rows + 1] = { icon = icon(f[5], f[1]), item = itemId(f[5], f[1]), name = (QUALITY[f[4]] or WHITE) .. f[1] .. "|r", mid = grey(f[3] .. "% below normal"),
+    rows[#rows + 1] = { icon = icon(f[5], f[1]), item = itemId(f[5], f[1]), name = (QUALITY[f[4]] or WHITE) .. f[1] .. "|r", mid = f[10] and ((f[9] > 1 and (commas(f[9]) .. grey(" for ")) or "") .. coins(f[10]) .. grey(" \194\183 " .. f[3] .. "% below")) or grey(f[3] .. "% below normal"),
       value = GREEN .. "+" .. coins(f[2]) .. "|r", go = function() HB.open("flip", f[1]) end }
   end
   if not full and #rows > 0 then rows[#rows + 1] = { name = grey(OLD_FILE) } end
@@ -791,7 +800,7 @@ local function refreshItem(p, id, fresh, deal)
   local shown = price or normal
   p.icon:SetTexture(icon(id, deal and deal[1]) or "Interface\\Icons\\INV_Misc_QuestionMark")
   local sub
-  if deal then sub = "Market price at " .. market() .. " \194\183 " .. deal[3] .. "% below normal"
+  if deal then sub = "Listed at " .. market() .. " \194\183 " .. deal[3] .. "% below normal"
   elseif today then
     sub = "Market price at " .. market()
     if usual and sure ~= "rough" then
@@ -801,7 +810,7 @@ local function refreshItem(p, id, fresh, deal)
   elseif normal then sub = (sure == "rough" and "Around this at " or "Usually this at ") .. market()
   else sub = "Not traded at " .. market() .. " lately" end
   p.h.set(deal and ((QUALITY[deal[4]] or WHITE) .. deal[1] .. "|r") or IT.colored(id), sub, shown and coins(shown) or "",
-    price and usual and sure ~= "rough" and ("normally " .. coins(usual)) or was and today and (IT.pct(was, today) .. " today") or "")
+    price and usual and (deal or sure ~= "rough") and ((deal and (deal[9] or 1) > 1 and "each, " or "") .. "normally " .. coins(usual)) or was and today and (IT.pct(was, today) .. " today") or "")
   local drawn, lo, hi = p.g.draw(h and h.line)
   p.chart:SetShown(drawn and true or false)
   if drawn then
@@ -813,7 +822,8 @@ local function refreshItem(p, id, fresh, deal)
   p.facts:SetPoint("TOPLEFT", 0, -p.top - 56 - (drawn and 152 or 0))
   local rows = {}
   local cut = MarginGold.cutFor(house() or "")
-  if deal then rows[#rows + 1] = { name = "Profit at the normal price, after the " .. math.floor(cut * 100 + 0.5) .. "% cut", value = GREEN .. "+" .. coins(deal[2]) .. "|r" } end
+  if deal and deal[10] then rows[#rows + 1] = { name = "This listing", value = (deal[9] > 1 and (commas(deal[9]) .. grey(" for ")) or "") .. coins(deal[10]) } end
+  if deal then rows[#rows + 1] = { name = "Profit" .. ((deal[9] or 1) > 1 and (" on all " .. commas(deal[9])) or "") .. " at the normal price, after the " .. math.floor(cut * 100 + 0.5) .. "% cut", value = GREEN .. "+" .. coins(deal[2]) .. "|r" } end
   if h and h.cheapAt and h.cheap then rows[#rows + 1] = { name = "Cheapest market today", value = houseAt(h.cheapAt) .. grey(" \194\183 ") .. coins(h.cheap) } end
   if h then rows[#rows + 1] = { name = "Listed here / everywhere", value = commas(h.here) .. " / " .. commas(h.all) }
   elseif deal and deal[8] then rows[#rows + 1] = { name = "Usually listed here", value = "about " .. deal[8] } end
@@ -961,6 +971,8 @@ end, refresh = function(p, _, fresh)
   p.B.emptyText = l and "Nothing left to buy." or "Your list is empty."
   p.clear:SetLabel(MS.canUndo() and "Undo" or "Clear")
   p.clear:SetShown(l ~= nil or undo ~= nil)
+  p.paste:ClearAllPoints()   -- (no Clear: Paste a list takes its place)
+  if p.clear:IsShown() then MarginUI.before(p.paste, p.clear) else p.paste:SetPoint("TOPRIGHT", 0, -p.top - 6) end
   p.B.set(buy, not fresh)
   p.H.set(have, not fresh)
   p.M.set(make, not fresh)

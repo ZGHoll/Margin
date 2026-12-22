@@ -173,6 +173,10 @@ local out = {}
 local function shot(name, key, a) HB_ = MarginHub MarginHub.open(key, a) if MarginHub.lastError then print("ERROR", key, MarginHub.lastError) MarginHub.lastError = nil end
   out[#out + 1] = J(name) .. ":" .. J(dump(MarginToolsHub)) end
 local B = MarginPrices.best["1:113"]
+-- a price file from before 12/21/2026: made-up amounts, so the pages can be looked at
+for i, f in ipairs(B.flips or {}) do if not f[9] then f[9] = (i * 7) % 23 + 1 f[10] = f[9] * f[6] end end
+if B.flip and not B.flip[9] and B.flips then B.flip = B.flips[1] end
+for i, c in ipairs(B.crafts or {}) do if not c[10] then c[10] = i % 9 == 0 and -1 or i % 5 == 0 and 4 or 30 + i * 13 end end
 if arg[1] ~= "graphite" then
   d.startDone = nil shot("start", "home") d.startDone = true
   shot("empty_home", "home") shot("empty_gold", "gold") shot("empty_auctions", "auctions") shot("empty_list", "list")

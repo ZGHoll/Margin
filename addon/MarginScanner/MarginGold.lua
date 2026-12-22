@@ -119,6 +119,35 @@ local function fixChosenHouse()
   end
 end
 
+-- Each character has its own market (12/21/2026): a pick on one no longer moves the others. db.house stays the one in use;
+-- db.houseOf[character] is what that character picked, db.houseBase the first pick of all, for characters without one
+-- (the same ruleset's market of their own faction).
+local function ownHouse()
+  local who = MarginHouse and MarginHouse.who and MarginHouse.who()
+  if not (db and who) then return end
+  local mine = type(db.houseOf) == "table" and db.houseOf[who]
+  if mine then
+    if houseInfo(mine) then db.house = mine end
+    return
+  end
+  if db.houseBase == nil then db.houseBase = db.house end
+  local base = db.houseBase and houseInfo(db.houseBase)
+  if not base then return end
+  db.house = db.houseBase
+  local faction, market = UnitFactionGroup("player"), tostring(base.name or ""):match("^%a+ \194\183 (.+)$")
+  local of = tostring(base.name or ""):match("^%a+")
+  if market and (of == "Horde" or of == "Alliance") and of ~= faction then
+    for _, h in ipairs(MarginPrices.houses) do if h.name == faction .. " \194\183 " .. market then db.house = h.key end end
+  end
+end
+local function keepHouse()   -- this character's own pick
+  local who = MarginHouse and MarginHouse.who and MarginHouse.who()
+  if not (db and who) then return end
+  if type(db.houseOf) ~= "table" then db.houseOf = {} end
+  db.houseOf[who] = db.house
+  if db.houseBase == nil then db.houseBase = db.house end
+end
+
 local ACTIVITY = { busy = true, medium = true, quiet = true }
 
 -- Price files from before 12/21/2026 call the markets Gold, Silver, Copper and Iron; they're one per ruleset.
@@ -222,7 +251,7 @@ local function coinParts(copper, short)
   copper = math.floor(copper or 0)
   local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
   local parts = {}
-  if g > 0 then parts[#parts + 1] = { g, "g" } end
+  if g > 0 then parts[#parts + 1] = { g >= 1000 and (tostring(g):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")) or g, "g" } end   -- 1,080
   if s > 0 and g < 1000 and not (short and g >= 100) then parts[#parts + 1] = { s, "s" } end
   if c > 0 and g < 10 and not (short and g > 0) then parts[#parts + 1] = { c, "c" } end
   if #parts == 0 then parts[1] = { 0, "s" } end
@@ -1089,6 +1118,7 @@ MT.houseChoices = function() setup() return houseChoices() end
 MT.setHouse = function(key)
   setup()
   db.house = key
+  keepHouse()
   say("prices now from: " .. houseLabel() .. ". New loot uses these prices.")
   if refreshItems then refreshItems() end
 end
@@ -1256,9 +1286,12 @@ function MT.command(cmd, rest)
     if #choices == 0 then say("this copy has no auction prices yet, so items count at vendor prices.") return true end
     local n = tonumber(a)
     if a == "avg" or a == "average" or a == "auto" then
-      db.house = nil
+      db.house, db.houseBase = nil, nil
+      local who = MarginHouse and MarginHouse.who and MarginHouse.who()
+      if who and type(db.houseOf) == "table" then db.houseOf[who] = nil end
     elseif n and choices[n] then
       db.house = choices[n].key
+      keepHouse()
     else
       if MarginHome and MarginHome.pickHouse then
         MarginHome.pickHouse()
@@ -1671,6 +1704,7 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
     learnCastNames()
     buildAverages()
     fixChosenHouse()
+    ownHouse()
     -- Once per login, a few seconds in (after the login spam): say so if the prices are more than 3 days old.
     -- (with "Today's best in chat at login" on, this goes in that one line instead: MarginHome.lua)
     local age = priceAgeDays()

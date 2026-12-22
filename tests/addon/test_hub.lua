@@ -375,5 +375,44 @@ do
   check("closed and opened: starts fresh", not F.back:IsShown())
   errs("Back")
 end
+-- what the numbers are for (12/21/2026): a flip's profit is for the whole listing, crafts are ranked by profit and sales
+do
+  local d = MarginGold.db()
+  local B = MarginPrices.best[d.house]
+  local flip, flips, craft, crafts = B.flip, B.flips, B.craft, B.crafts
+  local f = { "Crimson Silk Robe", 188500, 36, 2, 7063, 20000, 31400, 58, 19, 380000 }
+  B.flip, B.flips = f, { f, { "Six Demon Bag", 25300, 41, 3, 7734, 100000, 131900, 9, 1, 100000 }, { "Old Row", 100, 30, 1, 1, 200, 300, 5 } }
+  local function txt(r) return (r.mid or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") end
+  HB.open("flips") local r = rowsOf("flips")
+  check("flips: how many, for how much", txt(r[1]):find("^19 for ") and txt(r[1]):find("36%% below"), txt(r[1]))
+  check("flips: just one needs no count", not txt(r[2]):find(" for "), txt(r[2]))
+  check("flips: an older price file still reads", txt(r[3]) == "30% below normal", txt(r[3]))
+  HB.open("flip", "Crimson Silk Robe")
+  local F = HB.pages.flip.frame.F.data
+  check("a flip's page: the listing, then the profit on all of it", F[1].name == "This listing" and F[2].name:find("on all 19", 1, true), F[2].name)
+  check("and its price is for one", HB.pages.flip.frame.h.under:GetText():find("^each, normally"), HB.pages.flip.frame.h.under:GetText())
+  HB.open("home")
+  check("Home's flip says how many", HB.pages.home.frame.cards[2].sub:GetText():find("for 19", 1, true), HB.pages.home.frame.cards[2].sub:GetText())
+  B.crafts = { { "A", 34300, "Leatherworking", 300, 1, 11, 1, 2, {}, 412 }, { "B", 335200, "Blacksmithing", 300, 1, 12, 1, 2, {}, 4 }, { "C", 1, "Tailoring", 0, 1, 13, 1, 2, {}, -1 }, { "D", 1, "Tailoring", 0, 1, 14, 1, 2, {} } }
+  HB.open("crafts") r = rowsOf("crafts")
+  check("crafts say how many sell", txt(r[1]) == "~41 a day" and txt(r[2]) == "under 1 a day" and txt(r[3]) == "" and txt(r[4]) == "", txt(r[1]) .. "/" .. txt(r[2]))
+  HB.open("craft", "A")
+  check("so does a craft's page", HB.pages.craft.frame.h.sub:GetText():find("sells ~41 a day", 1, true), HB.pages.craft.frame.h.sub:GetText())
+  B.flip, B.flips, B.craft, B.crafts = flip, flips, craft, crafts
+  check("gold has commas", MarginGold.coins(10800000, true):find("^1,080|T") and MarginGold.coins(12345670000, true):find("^1,234,567|T") and MarginGold.coins(9990000, true):find("^999|T"), MarginGold.coins(10800000, true))
+  errs("flips and crafts")
+end
+-- search on every page but Home
+do
+  local F = MarginToolsHub
+  HB.open("home") check("Home has its own search", not F.find:IsShown())
+  HB.open("raid") check("every other page: one in the header", F.find:IsShown() and F.search == F.find)
+  F.find:SetText("ledger") F.find.scripts.OnTextChanged(F.find)
+  check("it finds things", F.results:IsShown() and #F.results.hits > 0)
+  check("Home's own box is another one", HB.pages.home.frame.results ~= F.results and not HB.pages.home.frame.results:IsShown())
+  F.find.scripts.OnEnterPressed(F.find)
+  check("and goes there, box empty again", F.find:GetText() == "" and not F.results:IsShown())
+  errs("search")
+end
 errs("the end")
 done()

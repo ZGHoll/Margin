@@ -1518,6 +1518,9 @@ local function buildSearch(f, x, y, w, h)   -- (2.0 puts it on its own page, in 
     list:Hide()
     pcall(x.go)
   end
+  local function mark()
+    for i, b in ipairs(list.rows) do if i == list.sel then b.bg:Show() else b.bg:Hide() end end
+  end
   for i = 1, SEARCH_ROWS do
     local b = CreateFrame("Button", nil, list)
     b:SetHeight(20)
@@ -1537,11 +1540,8 @@ local function buildSearch(f, x, y, w, h)   -- (2.0 puts it on its own page, in 
     b.kind = fontString(b, "GameFontHighlightSmall", 9, GOLD)
     b.kind:SetPoint("RIGHT", -6, 0)
     b:SetScript("OnClick", function() pick(i) end)
-    b:SetScript("OnEnter", function() list.sel = i HOME.searchMark() end)
+    b:SetScript("OnEnter", function() list.sel = i mark() end)
     list.rows[i] = b
-  end
-  function HOME.searchMark()
-    for i, b in ipairs(list.rows) do if i == list.sel then b.bg:Show() else b.bg:Hide() end end
   end
   local function update()
     local text = box:GetText() or ""
@@ -1578,7 +1578,7 @@ local function buildSearch(f, x, y, w, h)   -- (2.0 puts it on its own page, in 
     end
     list:SetHeight(8 + #list.hits * 20)
     list:Show()
-    HOME.searchMark()
+    mark()
   end
   box:SetScript("OnTextChanged", update)
   box:SetScript("OnEditFocusGained", function() searchIndex = nil box.hint:Hide() update() end)   -- fresh each time
@@ -1587,8 +1587,8 @@ local function buildSearch(f, x, y, w, h)   -- (2.0 puts it on its own page, in 
   box:SetScript("OnEnterPressed", function() pick(list.sel) end)
   box:SetScript("OnKeyDown", function(_, key)
     if not list:IsShown() then return end
-    if key == "DOWN" then list.sel = math.min(#list.hits, list.sel + 1) HOME.searchMark()
-    elseif key == "UP" then list.sel = math.max(1, list.sel - 1) HOME.searchMark() end
+    if key == "DOWN" then list.sel = math.min(#list.hits, list.sel + 1) mark()
+    elseif key == "UP" then list.sel = math.max(1, list.sel - 1) mark() end
   end)
   if box.SetPropagateKeyboardInput then box:SetPropagateKeyboardInput(false) end
   f.search, f.results = box, list

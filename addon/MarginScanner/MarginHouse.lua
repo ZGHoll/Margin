@@ -169,6 +169,7 @@ local function charKey()
   local name = UnitName and UnitName("player") or nil
   return name and ("@" .. name .. "|" .. faction) or nil
 end
+MH.who = charKey
 local function remember(house)
   local d, key = db(), charKey()
   if not (d and key and house) then return end
