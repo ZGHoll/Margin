@@ -56,6 +56,15 @@ something is done, take it out (git keeps it). The long version, with every fini
 - Numbers are estimates. Short against Full: herbs +20% nodes an hour, ore +3% (median). Respawn is the guess behind them: 10 minutes
   for herbs, 20 for ore (VMaNGOS, a private server's database: herbs 5, ore 10-45, Black Lotus 60). Nodes per lap will show it.
 - SimpleRoutes and Routes are All Rights Reserved: ideas from their public pages only, never code or data.
+- Other gathering route addons (Zach's CurseForge list, public pages read 12/21; no code or data taken). Worth building, in this order,
+  after his OK: (1) move on once a stop is in tracking range, and pass near stops instead of onto them (GatherPath, GatherRoutes, Routely;
+  the range is claimed as 100 to 185 yards: measure it in game first); (2) learn from the run: remember the ways really ridden, drop
+  stops that keep being empty or skipped (GatherRoutes, Gathercraft); (3) start at the nearest stop, in the direction you face
+  (GatherPath); (4) a "still gives skill" filter (most of them); (5) a goal, "40 Thorium Ore", with time left (Gather Me, Recolte);
+  (6) picked spots dimmed until they could be back; (7) herbs and ore in one loop. Several have a farm HUD.
+- Licences as their pages state them: MIT: GatherRoutes, Routely, Viliari, Farm Route Planner. GPL: Resource Survey (3.0), BV Gather Data (2, the
+  same VMaNGOS spots as ours), Routely Data (3.0, from QuestieDB: ore and herb spots, could check ours; its count may repeat spots).
+  All Rights Reserved: Gatherly, Xal's, BV Routing. GatherPath, Gathercraft and the rest: no licence seen, treat as reserved.
 - Black Lotus's share is an estimate (one up at a time per zone): label it as one.
 - No route yet: Riverglades, Shen'dralas, Deadwind Pass; ore in Mount Hyjal, Blasted Lands, Swamp of Sorrows.
 
