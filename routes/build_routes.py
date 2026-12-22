@@ -141,19 +141,63 @@ class Ridges:
         except (OSError, ValueError, KeyError):
             self.zones = {}
 
-    def factor(self, zone, a, b):
+    def factor(self, zone, a, b, costs=(1.0, RIDGE_FACTOR, FAR_FACTOR, 1.0)):
         """How much longer the leg a-b (zone map percent) is than it looks: 1 = open ground all the way."""
         cells = self.zones.get(zone)
         if not cells:
-            return 1.0
+            return costs[0]
         n = max(2, int(max(abs(a[0] - b[0]) * self.cols, abs(a[1] - b[1]) * self.rows) / 50) + 1)
         total = 0.0
         for i in range(n):
             t = (i + 0.5) / n
             x = min(self.cols - 1, max(0, int((a[0] + (b[0] - a[0]) * t) * self.cols / 100)))
             y = min(self.rows - 1, max(0, int((a[1] + (b[1] - a[1]) * t) * self.rows / 100)))
-            total += (1.0, RIDGE_FACTOR, FAR_FACTOR, 1.0)[cells[y][x]]
+            total += costs[cells[y][x]]
         return total / n
+
+    def over(self, zone, a, b):
+        """The share of the leg a-b that's over mountains or water."""
+        return self.factor(zone, a, b, (0.0, 1.0, 0.0, 0.0))
+
+
+CROSS_YARDS = 200     # a leg with more than this over mountains or water: nobody runs it
+CROSS_KEEP = 0.55     # but a route keeps at least this share of its nodes
+
+
+def drop_far_off(points, worth, order, over, retour):
+    """Leaves out the stretches of a loop that force a run over mountains or water (a player skips those too): the
+    fewest nodes given up for each yard of it saved. over(i, j): how many such yards; retour(order): the best way
+    round what's left."""
+    def bad(a, b):
+        y = over(a, b)
+        return y if y > CROSS_YARDS else 0.0
+
+    total = sum(worth[i] for i in order)
+    for _ in range(12):
+        n = len(order)
+        legs = [bad(order[i], order[(i + 1) % n]) for i in range(n)]
+        if not any(legs) or n < 8:
+            break
+        kept, best = sum(worth[i] for i in order), None
+        for k in range(n):
+            if not legs[k]:
+                continue
+            for step in (1, -1):   # the stretch after the crossing, and the one before it
+                lost, saved, at = 0.0, legs[k], (k + 1 if step > 0 else k)
+                for size in range(1, n - 5):
+                    i = (at + step * (size - 1)) % n
+                    lost += worth[order[i]]
+                    if kept - lost < total * CROSS_KEEP:
+                        break
+                    saved += legs[i if step > 0 else (i - 1) % n]
+                    near = order[k if step > 0 else (k + 1) % n]
+                    gain = saved - bad(near, order[(i + step) % n])
+                    if gain > 0 and (best is None or gain / (lost + 0.1) > best[0]):
+                        best = (gain / (lost + 0.1), {(at + step * q) % n for q in range(size)})
+        if not best:
+            break
+        order = retour([q for i, q in enumerate(order) if i not in best[1]])
+    return order
 
 
 def tour(points, blocked=None, factor=None):
@@ -273,7 +317,7 @@ def merge_close(spots, limit):
 SNAP = True   # each waypoint sits on a real spawn point (the one nearest the middle of its area), not between them
 
 
-def build_route(pts, types, nodes, snap=None, blocked=None, factor=None):
+def build_route(pts, types, nodes, snap=None, blocked=None, factor=None, over=None):
     """pts: [(x, y, kinds, chance, shares)] for one zone and profession; shares: how often each of the kinds is the one
     that's up there (left out: equally often). blocked((x1, y1), (x2, y2)) -> True for legs to go
     round. Returns the route dict or None."""
@@ -321,15 +365,29 @@ def build_route(pts, types, nodes, snap=None, blocked=None, factor=None):
         point_kinds = [likeliest(q[2]) for q in spots]
     order = tour(points, (lambda i, j: blocked(points[i], points[j])) if blocked else None,
                  (lambda i, j: factor(points[i], points[j])) if factor else None)
+    mix = defaultdict(float)
+    for c in chosen:
+        for k, v in c[3].items():
+            mix[types[k]] += v
+    if over and DENSE:
+        def retour(some):
+            sub = [points[i] for i in some]
+            again = tour(sub, (lambda i, j: blocked(sub[i], sub[j])) if blocked else None,
+                         (lambda i, j: factor(sub[i], sub[j])) if factor else None)
+            return [some[i] for i in again]
+        order = drop_far_off(points, [sum(c for _, c in q[2]) for q in spots], order,
+                             lambda i, j: over(points[i], points[j]) * math.dist(points[i], points[j]), retour)
+        if len(order) < len(points):
+            mix = defaultdict(float)
+            for i in order:
+                for k, c in spots[i][2]:
+                    mix[types[k]] += c
+            got = sum(mix.values())
     length = loop_length(points, order) * PATH_FACTOR
     nodes_up = got
     loop_seconds = length / MOUNT_SPEED + nodes_up * GATHER_SECONDS
     found = nodes_up * min(1.0, loop_seconds / RESPAWN_SECONDS) * FOUND_SHARE
     per_hour = found * 3600 / max(loop_seconds, 60)
-    mix = defaultdict(float)
-    for c in chosen:
-        for k, v in c[3].items():
-            mix[types[k]] += v
     share = {n: round(v / got, 3) for n, v in sorted(mix.items(), key=lambda kv: -kv[1]) if v / got >= 0.01}
     common = [n for n, s in share.items() if s >= 0.10] or list(share)[:1]
     return {
@@ -358,7 +416,7 @@ def rate(length, up, back):
     return seconds / 60, up * min(1.0, seconds / back) * FOUND_SHARE * 3600 / max(seconds, 60)
 
 
-def build_stops(pts, prof, blocked=None, factor=None):
+def build_stops(pts, prof, blocked=None, factor=None, over=None):
     """Every stop worth going to in Full loop order, and the Short loop through the best of them:
     {"stops": [(x, y, {kind: nodes expected up})], "short": [indexes, in running order], ...} or None."""
     back, (low, high) = BACK_SECONDS[prof], SHORT_MINUTES[prof]
@@ -383,6 +441,12 @@ def build_stops(pts, prof, blocked=None, factor=None):
     P, W = [(q[0], q[1]) for q in stops], [sum(q[2].values()) for q in stops]
     full = tour(P, (lambda i, j: blocked(P[i], P[j])) if blocked else None,
                 (lambda i, j: factor(P[i], P[j])) if factor else None)
+    if over:
+        def retour(some):
+            sub = [P[i] for i in some]
+            return [some[i] for i in tour(sub, (lambda i, j: blocked(sub[i], sub[j])) if blocked else None,
+                                          (lambda i, j: factor(sub[i], sub[j])) if factor else None)]
+        full = drop_far_off(P, W, full, lambda i, j: over(P[i], P[j]) * math.dist(P[i], P[j]), retour)
     stops, P, W = [stops[i] for i in full], [P[i] for i in full], [W[i] for i in full]
     n = len(P)
     cost = [[0.0] * n for _ in P]
@@ -391,17 +455,21 @@ def build_stops(pts, prof, blocked=None, factor=None):
             c = math.dist(P[a], P[b]) * (factor(P[a], P[b]) if factor else 1)
             cost[a][b] = cost[b][a] = c * BLOCKED_FACTOR if blocked and blocked(P[a], P[b]) else c
     f_minutes, f_rate = rate(loop_length(P, range(n)), sum(W), back)
-    best = [0.0, 0.0, None]
+    best = [(False, 0.0), 0.0, None]
+
+    def clear(order):   # no long run over mountains or water
+        return not over or all(over(P[a], P[b]) * math.dist(P[a], P[b]) <= CROSS_YARDS for a, b in zip(order, order[1:] + order[:1]))
 
     def shorten(order):
         """Leaves out the stop that saves the most running for each node it gives up, keeping the best loop seen."""
         dropped = 0
         while len(order) > 4:
-            minutes, per_hour = rate(loop_length(P, order), sum(W[i] for i in order), back)
+            # (timed with the ways round: a run over a ridge isn't the short cut it looks)
+            minutes, per_hour = rate(sum(cost[a][b] for a, b in zip(order, order[1:] + order[:1])), sum(W[i] for i in order), back)
             if minutes < low:
                 break
-            if minutes <= high and per_hour > best[0]:
-                best[:] = per_hour, minutes, list(order)
+            if minutes <= high and (True, per_hour) > best[0] and (clear(order), per_hour) > best[0]:
+                best[:] = (clear(order), per_hour), minutes, list(order)
             m = len(order)
             j = max(range(m), key=lambda j: (cost[order[j - 1]][order[j]] + cost[order[j]][order[(j + 1) % m]]
                                              - cost[order[j - 1]][order[(j + 1) % m]]) / (W[order[j]] + 0.02))
@@ -423,7 +491,7 @@ def build_stops(pts, prof, blocked=None, factor=None):
             shorten(again(sorted(sorted(range(n), key=lambda i: cost[c][i])[:size])))
     out = {"stops": stops, "minutes": round(f_minutes, 1), "per_hour": round(f_rate)}
     if best[2]:
-        out.update({"short": best[2], "short_minutes": round(best[1], 1), "short_per_hour": round(best[0])})
+        out.update({"short": best[2], "short_minutes": round(best[1], 1), "short_per_hour": round(best[0][1])})
     return out
 
 
@@ -517,11 +585,14 @@ def main(blocked=None, stops=True):
         def factor(p, q, zone=zone):
             return ridges.factor(zone, zm.zone_pct(zone, *p), zm.zone_pct(zone, *q))
 
+        def over(p, q, zone=zone):
+            return ridges.over(zone, zm.zone_pct(zone, *p), zm.zone_pct(zone, *q))
+
         go_round = is_blocked if (mine or lines) else None
-        r = build_route(pts, types, nodes, blocked=go_round, factor=factor)
+        r = build_route(pts, types, nodes, blocked=go_round, factor=factor, over=over)
         if not r:
             continue
-        found = build_stops(pts, prof, go_round, factor) if stops else None
+        found = build_stops(pts, prof, go_round, factor, over) if stops else None
         if found:
             found["stops"] = [[*zm.zone_pct(zone, x, y), {types[k]: max(0.01, round(c, 2)) for k, c in kinds.items()}]
                               for x, y, kinds in found["stops"]]

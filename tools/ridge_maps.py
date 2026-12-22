@@ -27,6 +27,17 @@ BY_EYE = {"Silithus": 11, "Tanaris": 13, "The Barrens": 13, "Badlands": 9, "Thou
           "Swamp of Sorrows": 10, "Silverpine Forest": 9, "Darkshore": 9}
 
 
+# Lakes and sea that routes used to cut across, outlined by eye on the zone maps (map percent). The painted water is too
+# close in colour to the ground to find by itself. Counted like a ridge; ground near a herb or vein stays open.
+WATER = {
+    "Azshara": [(51, 37), (57, 32), (70, 35), (74, 44), (70, 52), (70, 69), (64, 77), (55, 70), (49, 59), (49, 48)],
+    "Feralas": [(34, 39), (43, 51), (44, 70), (40, 97), (33, 97), (33, 62)],
+    "Loch Modan": [(41, 13), (52, 13), (62, 39), (62, 58), (54, 70), (45, 66), (41, 42)],
+    "Redridge Mountains": [(28, 44), (35, 43), (49, 54), (55, 57), (51, 69), (35, 70), (28, 63)],
+    "Tirisfal Glades": [(66, 38), (72, 36), (73, 48), (70, 54), (66, 50)],
+}
+
+
 def blur(a, k):
     return np.asarray(Image.fromarray(np.clip(a, 0, 255).astype("uint8")).filter(ImageFilter.BoxBlur(k)), float)
 
@@ -52,6 +63,10 @@ def ridges(im, spots, name):
     g = np.asarray(im.convert("L"), float)
     strokes = np.sqrt(blur((blur(g, 1) - blur(g, 4)) ** 2 / 3, 6) * 3) > BY_EYE.get(name, STROKES)
     wide = grow(grow(grow(grow(strokes, 2), -2), -4), 4)      # small gaps closed, then only wide areas kept
+    if name in WATER:
+        im = Image.new("L", SIZE, 0)
+        ImageDraw.Draw(im).polygon([(x * SIZE[0] / 100, y * SIZE[1] / 100) for x, y in WATER[name]], fill=255)
+        wide = wide | (np.asarray(im) > 0)
     ridge = grow(grow(wide & ~circles(spots, 9), -1), 1)
     return ridge, ~circles(spots, 30)                          # and ground far from any node: nobody knows
 

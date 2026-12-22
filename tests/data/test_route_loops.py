@@ -42,12 +42,42 @@ check("too few spots: no loop", br.build_stops(pts[:3], "Mining") is None)
 tiny = br.build_stops(pts[:12], "Herbalism")
 check("a zone already short has only its one loop", tiny and "short" not in tiny)
 
+# a loop with a few stops across a lake: they go; half the nodes over there: they stay
+def crossing(far):
+    P = [(x * 100, y * 100) for x in range(6) for y in (0, 3)] + [(5000 + x * 100, 0) for x in range(far)]
+    order = br.tour(P)
+    return P, br.drop_far_off(P, [1.0] * len(P), order, lambda a, b: 4000 if abs(P[a][0] - P[b][0]) > 3000 else 0,
+                              lambda some: [some[i] for i in br.tour([P[i] for i in some])])
+
+
+P, left = crossing(3)
+check("a few stops across the water are left out", len(left) == 12 and all(P[i][0] < 1000 for i in left))
+P, left = crossing(12)
+check("never more than about half the nodes", len(left) >= len(P) * 0.5)
+
 # the real files
 stops = json.loads((ROOT / "routes" / "stops.json").read_text(encoding="utf-8"))["routes"]
 routes = json.loads((ROOT / "site" / "routes.json").read_text(encoding="utf-8"))
 check("every route has its stops", {x["id"] for x in routes["routes"]} == set(stops))
 check("no Short loop much worse than Full", all(v.get("short_per_hour", 9e9) >= 0.85 * v["per_hour"] for v in stops.values()))
 check("Short loops keep to their length", all(8 <= v.get("short_minutes", 10) <= 20 for v in stops.values()))
+check("nearly every spot of a zone is still on some route", sum(len(x["waypoints"]) for x in routes["routes"]) > 3000)
+grid = br.load("zone_grid.json")
+br.pick_swap(grid, br.load("node_spawns.json")["spawns"])
+zm, ridges = br.ZoneMap(grid), br.Ridges()
+
+
+def worst(zone, w):
+    q = zm.zones[zone]
+    W, H = abs(q["by"] - q["ay"]), abs(q["bx"] - q["ax"])
+    return max(ridges.over(zone, a, b) * math.hypot((a[0] - b[0]) * W / 100, (a[1] - b[1]) * H / 100) for a, b in zip(w, w[1:] + w[:1]))
+
+
+long_ones = [x["id"] for x in routes["routes"] if worst(x["zone_id"], x["waypoints"]) > br.CROSS_YARDS + 25]
+check(f"no route runs far over mountains or water {long_ones}", len(long_ones) <= 1)
+short_ones = [x["id"] for x in routes["routes"] if "short" in stops[x["id"]]
+              and worst(x["zone_id"], [stops[x["id"]]["stops"][i][:2] for i in stops[x["id"]]["short"]]) > br.CROSS_YARDS + 25]
+check(f"nor a Short loop {short_ones}", len(short_ones) <= 1)
 check("every stop has something growing", all(q[2] and -1 <= q[0] <= 101 and -1 <= q[1] <= 101 for v in stops.values() for q in v["stops"]))
 
 text, count = routes_lua.to_lua(routes, stops)
