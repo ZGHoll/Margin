@@ -320,7 +320,6 @@ function MB.refresh()
   b:Show()
 end
 function MB.bar() return bar end
-function MB.isOpen() return open end
 
 -- ---------------------------------------------------------------- events
 local ev = CreateFrame("Frame")

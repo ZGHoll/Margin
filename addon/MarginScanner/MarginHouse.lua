@@ -11,7 +11,6 @@
 local MH = {}
 MarginHouse = MH
 
-local KEEP = 30                      -- auction IDs kept per server and faction (the newest)
 
 local function db()
   return MarginScannerDB
@@ -22,28 +21,6 @@ local function realmKey()
   local faction = UnitFactionGroup and UnitFactionGroup("player") or nil
   if not realm or realm == "" or not faction then return nil end
   return realm .. "|" .. faction
-end
-
--- Saved as ["Realm|Faction"] = "time:id,id,id" (newest first).
-local function note(ids)
-  local d = db()
-  local key = realmKey()
-  if not (d and key) or #ids == 0 then return end
-  if type(d.ahSeen) ~= "table" then d.ahSeen = {} end
-  local old = d.ahSeen[key]
-  local list, seen = {}, {}
-  for _, id in ipairs(ids) do
-    if not seen[id] then seen[id] = true list[#list + 1] = id end
-  end
-  if type(old) == "string" then
-    for id in (old:match("^%d+:(.*)$") or ""):gmatch("%d+") do
-      id = tonumber(id)
-      if #list >= KEEP then break end
-      if id and not seen[id] then seen[id] = true list[#list + 1] = id end
-    end
-  end
-  while #list > KEEP do table.remove(list) end
-  d.ahSeen[key] = time() .. ":" .. table.concat(list, ",")
 end
 
 -- auction ID -> house key, from the price file (read once, when first needed).

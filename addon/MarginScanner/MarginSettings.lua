@@ -432,7 +432,6 @@ end
 
 -- ---------------------------------------------------------------- the window
 local win
-local keyRow   -- the Disenchant key row (Settings > Professions)
 local function houseText()
   local d = gdb()
   local key = d and d.house
@@ -740,7 +739,6 @@ local function build()
         r.ctl:Show_(true)
         r.ctl:SetPoint("RIGHT", pg, "TOPRIGHT", -PAD, mid)
         r.ctl:SetScript("OnClick", function() MS.captureRow(r) end)
-        if not spec.which then keyRow = r end
         leftmost = r.ctl
       elseif spec.kind == "button" then
         r.ctl = makeChip(pg, spec.text)
@@ -928,12 +926,6 @@ function MS.captureRow(r)
   local ok = MarginDEQueue.captureKey(function() r.listening = nil MS.refresh() end, r.spec.which)
   if not ok then r.listening = nil MS.refresh() end
 end
--- From the disenchant queue's "Set a key binding": Settings opens beside it, already listening for the key.
-function MS.setDEKey(anchor)
-  MS.open(anchor)
-  if keyRow then MS.captureRow(keyRow) end
-end
-
 -- anchor (optional): a window to open beside, top edges level (the home window's ALL SETTINGS does this).
 function MS.open(anchor, group)
   if MarginUI and MarginUI.used then MarginUI.used("settings") end

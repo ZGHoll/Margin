@@ -30,11 +30,6 @@ local frame, tiles
 local build   -- the panel (below); declared here for the search's /margin find
 
 local MONTHS = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }
-local function priceDate()   -- "2026-12-03" -> "12/03/2026"
-  local y, m, d = tostring(MarginPrices and MarginPrices.date or ""):match("^(%d+)-(%d+)-(%d+)")
-  return y and (m .. "/" .. d .. "/" .. y) or "?"
-end
-
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. msg) end
 local function G() return MarginGold end
 local function gdb() return G() and G().db and G().db() end
