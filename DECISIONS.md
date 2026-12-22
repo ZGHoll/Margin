@@ -102,6 +102,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 - **Entering the competition** (12/20/2026): a full party of five, at least two on Margin Tools with names on, and their
   two uploads agree. That's the proof; no video is asked for.
+- **News videos are faceless** (12/22/2026, Zach: "The front facing news videos didn't do well"): voiceover, with art, icons and numbers
+  filling the middle of the screen. Same charcoal and gold look, Suln header and end card.
 - **News videos are Suln's, features are Margin's** (12/20/2026): news (the Hardcore
   release date too; red is only the Hardcore colour, a Hardcore gold guide isn't news) has the Suln logo and "WoW: Forever
   News" on top; Margin Tools is in the footer and on the arrow end card, with "made by Suln." under it.
