@@ -89,6 +89,40 @@ local function gap(px, py, ax, ay, bx, by)
   return math.sqrt(ex * ex + ey * ey)
 end
 
+-- An avoided area is a spot { x, y } (a circle, AVOID_YARDS round it) or a shape you drew { x1, y1, x2, y2, x3, y3, ... }.
+local function inShape(a, x, y)
+  local inside, n = false, #a / 2
+  local jx, jy = a[n * 2 - 1], a[n * 2]
+  for i = 1, n do
+    local ix, iy = a[i * 2 - 1], a[i * 2]
+    if (iy > y) ~= (jy > y) and x < (jx - ix) * (y - iy) / (jy - iy) + ix then inside = not inside end
+    jx, jy = ix, iy
+  end
+  return inside
+end
+function LP.covers(a, x, y, size)
+  if #a >= 6 then return inShape(a, x, y) end
+  local e, s = (x - a[1]) / 100 * size[1], (y - a[2]) / 100 * size[2]
+  return e * e + s * s <= AVOID_YARDS * AVOID_YARDS
+end
+local function side(ax, ay, bx, by, x, y) return (bx - ax) * (y - ay) - (by - ay) * (x - ax) end
+-- Does the leg p-q go through it?
+local function goesThrough(a, px, py, qx, qy, size)
+  if #a < 6 then
+    return gap(a[1] / 100 * size[1], a[2] / 100 * size[2], px / 100 * size[1], py / 100 * size[2],
+      qx / 100 * size[1], qy / 100 * size[2]) < AVOID_YARDS
+  end
+  local n = #a / 2
+  local jx, jy = a[n * 2 - 1], a[n * 2]
+  for i = 1, n do
+    local ix, iy = a[i * 2 - 1], a[i * 2]
+    if side(px, py, qx, qy, jx, jy) * side(px, py, qx, qy, ix, iy) < 0
+      and side(jx, jy, ix, iy, px, py) * side(jx, jy, ix, iy, qx, qy) < 0 then return true end
+    jx, jy = ix, iy
+  end
+  return false
+end
+
 -- ---------------------------------------------------------------- the shortest way round
 local function twoOpt(cost, order)
   local n = #order
@@ -136,7 +170,7 @@ local function measure(yards, stops, order, back)
 end
 
 -- ---------------------------------------------------------------- the loop you asked for
--- o: { full = true, focus = { [node number] = true }, skill = your skill, avoid = { { x, y } }, reverse = true }
+-- o: { full = true, focus = { [node number] = true }, skill = your skill, avoid = { areas }, reverse = true }
 -- Returns { pts = { x, y, ... }, ni = { node number, ... }, mins, nph, mix = { { item, per node } }, kind = "short" or
 -- "full", only = "why there's nothing" } or nil when the route has no stops of its own.
 function LP.build(r, o)
@@ -164,8 +198,7 @@ function LP.build(r, o)
     end
     local clear = up > 0
     for _, a in ipairs(clear and avoid or {}) do
-      local e, s = (q[1] - a[1]) / 100 * size[1], (q[2] - a[2]) / 100 * size[2]
-      if e * e + s * s <= AVOID_YARDS * AVOID_YARDS then clear = false break end
+      if LP.covers(a, q[1], q[2], size) then clear = false break end
     end
     if clear then list[#list + 1] = { i = i, x = q[1], y = q[2], up = up, top = top, at = q[3] } end
   end
@@ -193,8 +226,7 @@ function LP.build(r, o)
         local d = math.sqrt(e * e + s * s)
         local c = d * groundCost(text, { p.x, p.y }, { q.x, q.y })
         for _, v in ipairs(avoid or {}) do
-          if gap(v[1] / 100 * size[1], v[2] / 100 * size[2], p.x / 100 * size[1], p.y / 100 * size[2],
-            q.x / 100 * size[1], q.y / 100 * size[2]) < AVOID_YARDS then c = c * 8 break end
+          if goesThrough(v, p.x, p.y, q.x, q.y, size) then c = c * 8 break end
         end
         yards[a][b], yards[b][a], cost[a][b], cost[b][a] = d, d, c, c
       end
@@ -209,7 +241,7 @@ function LP.build(r, o)
       local function shorten(loop)   -- leave out the stop that saves the most running for each node it gives up
         local dropped = 0
         while #loop > 4 do
-          local m, per = measure(yards, list, loop, back)
+          local m, per = measure(cost, list, loop, back)   -- (timed with the ways round, as the ready-made ones)
           if m < want[1] then return end
           if m <= want[2] and per > best then
             best, keep = per, { mins = m }
@@ -267,7 +299,7 @@ end
 
 -- ---------------------------------------------------------------- what you picked, per route
 -- gold.loops[route id] = { full, reverse, all (show what's above your skill too), focus = { node name = true } }
--- gold.avoid[map] = { { x, y }, ... }: for the zone, so both of its routes stay clear.
+-- gold.avoid[map] = { { x, y } or { x1, y1, x2, y2, ... }, ... }: for the zone, so both of its routes stay clear.
 local function gold() return MarginScannerDB and MarginScannerDB.gold end
 function LP.picks(r)
   local g = gold()
@@ -291,14 +323,35 @@ function LP.avoided(map)
   local g = gold()
   return g and g.avoid and g.avoid[map] or {}
 end
-function LP.avoid(map, x, y)
+local function tenth(v) return math.floor(v * 10 + 0.5) / 10 end
+local function keepArea(map, area)
   local g = gold()
-  if not (g and map and x) then return end
+  if not (g and map) then return end
   g.avoid = g.avoid or {}
   local list = g.avoid[map] or {}
   g.avoid[map] = list
-  list[#list + 1] = { math.floor(x * 10 + 0.5) / 10, math.floor(y * 10 + 0.5) / 10 }
+  list[#list + 1] = area
   while #list > AVOID_KEEP do table.remove(list, 1) end
+end
+function LP.avoid(map, x, y) if x then keepArea(map, { tenth(x), tenth(y) }) end end
+-- A shape drawn on the map (x, y, ... as the mouse went). Kept with at most SHAPE_POINTS corners. False when it's too
+-- small to be a shape: a click, or a shaky one.
+local SHAPE_POINTS = 24
+function LP.avoidShape(map, drawn)
+  local x0, x1, y0, y1 = 100, 0, 100, 0
+  for i = 1, #drawn, 2 do
+    x0, x1 = math.min(x0, drawn[i]), math.max(x1, drawn[i])
+    y0, y1 = math.min(y0, drawn[i + 1]), math.max(y1, drawn[i + 1])
+  end
+  if #drawn < 6 or x1 - x0 < 1.5 or y1 - y0 < 1.5 then return false end
+  local n = #drawn / 2
+  local step, area = math.max(1, n / SHAPE_POINTS), {}
+  for k = 0, math.min(n, SHAPE_POINTS) - 1 do
+    local i = math.floor(k * step)
+    area[#area + 1], area[#area + 2] = tenth(drawn[i * 2 + 1]), tenth(drawn[i * 2 + 2])
+  end
+  keepArea(map, area)
+  return true
 end
 function LP.clearAvoided(map)
   local g = gold()
@@ -327,7 +380,7 @@ function LP.plan(r)
   local top = 0   -- only the skill steps on this route matter: a skill-up rarely changes the loop
   if skill then for _, k in ipairs(LP.kinds(r)) do if k.skill <= skill and k.skill > top then top = k.skill end end end
   local spots = {}
-  for _, a in ipairs(LP.avoided(r.map)) do spots[#spots + 1] = a[1] .. "," .. a[2] end
+  for _, a in ipairs(LP.avoided(r.map)) do spots[#spots + 1] = table.concat(a, ",") end
   local key = table.concat({ p.full and "full" or "short", p.reverse and "back" or "", skill and top or "all", table.concat(names, "."), table.concat(spots, ";") }, "|")
   local m = made[r]
   if m and m.key == key then return m.plan end

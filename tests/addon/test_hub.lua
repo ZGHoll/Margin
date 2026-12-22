@@ -98,16 +98,34 @@ do   -- its picks: each one changes the loop, and a second click takes it back
   click(rp.turn)
   check("Reverse", L.plan(r1).pts[1] ~= first and stops() == was)
   click(rp.turn)
-  click(rp.map)
+  local function press(path)   -- the mouse down on the map, along these spots, and up
+    local M = rp.map
+    M.scripts.OnMouseDown(M, "LeftButton")
+    for _, q in ipairs(path or {}) do
+      GetCursorPosition = function() return q[1] / 100 * 358, 239 - q[2] / 100 * 239 end
+      if M.scripts.OnUpdate then M.scripts.OnUpdate(M, 0.02) end
+    end
+    M.scripts.OnMouseUp(M, "LeftButton")
+  end
+  press()
   check("the map does nothing until Avoid an area", #L.avoided(r1.map) == 0)
   local q = L.plan(r1).pts
   rp.map.GetLeft, rp.map.GetTop, rp.map.GetEffectiveScale = function() return 0 end, function() return 239 end, function() return 1 end
   local cursor = GetCursorPosition
   GetCursorPosition = function() return q[1] / 100 * 358, 239 - q[2] / 100 * 239 end
-  click(rp.keep) click(rp.map)
+  click(rp.keep) press()
   check("Avoid an area: the loop stays away", #L.avoided(r1.map) == 1 and L.plan(r1).pts[1] .. "," .. L.plan(r1).pts[2] ~= q[1] .. "," .. q[2])
-  click(rp.map)
+  press()
   check("the same spot again: allowed again", #L.avoided(r1.map) == 0 and stops() == was)
+  GetCursorPosition = function() return (q[1] - 3) / 100 * 358, 239 - (q[2] - 3) / 100 * 239 end
+  press({ { q[1] + 3, q[2] - 3 }, { q[1] + 3, q[2] + 3 }, { q[1] - 3, q[2] + 3 } })
+  local shape = L.avoided(r1.map)[1]
+  check("drawing a shape: kept, and the loop stays out of it", shape and #shape == 8 and L.covers(shape, q[1], q[2], { 4000, 2667 })
+    and L.plan(r1).pts[1] .. "," .. L.plan(r1).pts[2] ~= q[1] .. "," .. q[2], shape and #shape)
+  check("nothing followed once the button is up", rp.map.scripts.OnUpdate == nil)
+  GetCursorPosition = function() return q[1] / 100 * 358, 239 - q[2] / 100 * 239 end
+  press()
+  check("a click inside the shape takes it away", #L.avoided(r1.map) == 0 and stops() == was)
   click(rp.keep)
   GetCursorPosition = cursor
   check("nothing left behind", (MarginScannerDB.gold.loops or {})[r1.id] == nil)

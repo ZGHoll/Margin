@@ -551,7 +551,7 @@ local function zoneMap(parent)   -- the zone's map from the game's files, with r
   m.top = CreateFrame("Frame", nil, m)
   m.top:SetAllPoints()
   m.top:SetFrameLevel(m.art:GetFrameLevel() + 2)
-  m.tiles, m.lines, m.dots, m.rings, m.used = {}, {}, {}, {}, 0
+  m.tiles, m.lines, m.dots, m.rings, m.edges, m.pen, m.tips, m.used = {}, {}, {}, {}, {}, {}, {}, 0
   local function tile(file, x, y, w, h, layer, u, v)
     m.used = m.used + 1
     local t = m.tiles[m.used]
@@ -601,33 +601,72 @@ local function zoneMap(parent)   -- the zone's map from the game's files, with r
     t:SetVertexColor(MarginUI.rgb(key, alpha))
     t:Show()
   end
-  -- pts: the loop; all: every stop (the ones left out show faint); avoid: { { x, y } }; yards: the map's width
-  function m.draw(pts, all, avoid, yards)
+  local function edge(list, i, layer, x, y, x2, y2, thick, ...)
+    local l = list[i]
+    if not l and m.top.CreateLine then l = m.top:CreateLine(nil, layer) list[i] = l end
+    if not l then return end
+    l:SetColorTexture(...)
+    l:SetThickness(thick)
+    l:SetStartPoint("TOPLEFT", m.top, x / 100 * MAP_W, -y / 100 * MAP_H)
+    l:SetEndPoint("TOPLEFT", m.top, x2 / 100 * MAP_W, -y2 / 100 * MAP_H)
+    l:Show()
+  end
+  local function hideFrom(list, n) for i = n + 1, #list do list[i]:Hide() end end
+  -- an avoided area: a dark line under a light one, so it reads on any map
+  local function outline(list, n, a, closed)
+    local c = #a / 2
+    for k = 1, closed and c or c - 1 do
+      local b = k % c + 1
+      edge(list, n + 1, "BORDER", a[k * 2 - 1], a[k * 2], a[b * 2 - 1], a[b * 2], 4, 0, 0, 0, 0.65)
+      edge(list, n + 2, "OVERLAY", a[k * 2 - 1], a[k * 2], a[b * 2 - 1], a[b * 2], 2, MarginUI.rgb("neg", 1))
+      n = n + 2
+    end
+    return n
+  end
+  function m.sketch(a) hideFrom(m.pen, a and #a >= 4 and outline(m.pen, 0, a, false) or 0) end   -- while you draw
+  -- pts: the loop; all: every stop (the ones left out show small and grey); avoid: the avoided areas; size: the zone in yards
+  function m.draw(pts, all, avoid, size)
     local n, d, on = math.floor(#pts / 2), 0, {}
     for i = 1, n do on[pts[i * 2 - 1] .. "," .. pts[i * 2]] = true end
     for _, q in ipairs(all or {}) do
-      if not on[q[1] .. "," .. q[2]] then d = d + 1 spot(m.dots, d, "Dot", q[1], q[2], 4, "grey", 0.55) end
+      if not on[q[1] .. "," .. q[2]] then
+        spot(m.dots, d + 1, "Dot", q[1], q[2], 5, "navy", 0.8)
+        spot(m.dots, d + 2, "Dot", q[1], q[2], 3, "white", 0.8)
+        d = d + 2
+      end
     end
+    -- which way round: an arrowhead on a few of the longer legs, spread over the loop
+    local tips, apart, since = 0, math.max(3, math.floor(n / 6)), 99
     for i = 1, n do
       local x, y, a = pts[i * 2 - 1], pts[i * 2], i % n + 1
-      local l = m.lines[i]
-      if not l and m.top.CreateLine then l = m.top:CreateLine(nil, "ARTWORK") m.lines[i] = l end
-      if l then
-        l:SetColorTexture(MarginUI.rgb("goldHi", 0.95))
-        l:SetThickness(1.5)
-        l:SetStartPoint("TOPLEFT", m.top, x / 100 * MAP_W, -y / 100 * MAP_H)
-        l:SetEndPoint("TOPLEFT", m.top, pts[a * 2 - 1] / 100 * MAP_W, -pts[a * 2] / 100 * MAP_H)
-        l:Show()
+      local x2, y2 = pts[a * 2 - 1], pts[a * 2]
+      edge(m.lines, i, "ARTWORK", x, y, x2, y2, 1.5, MarginUI.rgb("goldHi", 0.95))
+      local e, w = (x2 - x) / 100 * MAP_W, (y2 - y) / 100 * MAP_H
+      since = since + 1
+      if since >= apart and e * e + w * w >= 14 * 14 then
+        since, tips = 0, tips + 1
+        spot(m.tips, tips, "Arrow", (x + x2) / 2, (y + y2) / 2, 13, "goldHi", 1)
+        m.tips[tips]:SetRotation(-(math.atan2 or math.atan)(e, -w))
       end
       d = d + 1
       spot(m.dots, d, "Dot", x, y, 5, "goldHi", 1)
     end
-    for i = n + 1, #m.lines do m.lines[i]:Hide() end
-    for i = d + 1, #m.dots do m.dots[i]:Hide() end
-    for i, a in ipairs(avoid or {}) do
-      spot(m.rings, i, "Ring", a[1], a[2], math.max(14, 2 * MarginLoop.AVOID_YARDS / (yards or 4000) * MAP_W), "white", 1)
+    hideFrom(m.lines, n)
+    hideFrom(m.dots, d)
+    hideFrom(m.tips, tips)
+    local e = 0
+    for _, a in ipairs(avoid or {}) do
+      if #a < 6 then   -- a spot: a circle round it
+        local round, rx, ry = {}, MarginLoop.AVOID_YARDS / size[1] * 100, MarginLoop.AVOID_YARDS / size[2] * 100
+        for k = 1, 20 do
+          local t = k / 20 * 2 * math.pi
+          round[k * 2 - 1], round[k * 2] = a[1] + rx * math.cos(t), a[2] + ry * math.sin(t)
+        end
+        a = round
+      end
+      e = outline(m.edges, e, a, true)
     end
-    for i = #(avoid or {}) + 1, #m.rings do m.rings[i]:Hide() end
+    hideFrom(m.edges, e)
   end
   return m
 end
@@ -673,25 +712,53 @@ HB.add("gathering", { key = "route", tab = "routes", hidden = true, feature = "g
     if p.route then MarginRoute.changed(p.route.map) end
     HB.refresh()
   end
-  p.map:SetScript("OnClick", function(m)
-    local r = p.route
-    if not (r and avoiding) then return end
+  -- Avoid an area: a click picks a spot, holding the button down draws a shape; on one already there, takes it away.
+  local drawn, last
+  local function cursor(m)
     local s = m:GetEffectiveScale()
     local cx, cy = GetCursorPosition()
     local x, y = (cx / s - m:GetLeft()) / MAP_W * 100, (m:GetTop() - cy / s) / MAP_H * 100
-    local size = MarginRoute.mapSize(r.map) or { 4000, 2667 }
+    return math.max(0, math.min(100, x)), math.max(0, math.min(100, y))
+  end
+  local function follow(m)
+    if not drawn then return end
+    local x, y = cursor(m)
+    if (x - last[1]) ^ 2 + (y - last[2]) ^ 2 < 0.6 then return end   -- (a point about every 3 pixels)
+    last = { x, y }
+    drawn[#drawn + 1], drawn[#drawn + 2] = x, y
+    m.sketch(drawn)
+  end
+  local function drop(m)
+    drawn, last = nil, nil
+    m:SetScript("OnUpdate", nil)
+    m.sketch(nil)
+  end
+  p.map:SetScript("OnMouseDown", function(m, button)
+    if not (p.route and avoiding) or button == "RightButton" then return end
+    local x, y = cursor(m)
+    drawn, last = { x, y }, { x, y }
+    m:SetScript("OnUpdate", follow)
+  end)
+  p.map:SetScript("OnMouseUp", function(m)
+    local shape, r = drawn, p.route
+    if not shape then return end
+    drop(m)
+    if not (r and avoiding) then return end
     MarginUI.click()
-    for i, a in ipairs(MarginLoop.avoided(r.map)) do   -- on one already there: take it away
-      local e, n = (a[1] - x) / 100 * size[1], (a[2] - y) / 100 * size[2]
-      if e * e + n * n <= MarginLoop.AVOID_YARDS ^ 2 then
-        table.remove(MarginLoop.avoided(r.map), i)
-        changed()
-        return
+    if not MarginLoop.avoidShape(r.map, shape) then
+      local size = MarginRoute.mapSize(r.map) or { 4000, 2667 }
+      for i, a in ipairs(MarginLoop.avoided(r.map)) do
+        if MarginLoop.covers(a, shape[1], shape[2], size) then
+          table.remove(MarginLoop.avoided(r.map), i)
+          changed()
+          return
+        end
       end
+      MarginLoop.avoid(r.map, shape[1], shape[2])
     end
-    MarginLoop.avoid(r.map, x, y)
     changed()
   end)
+  p.map:SetScript("OnHide", drop)
   p.len = {}
   for i, c in ipairs({ { "Short", false }, { "Full", true } }) do
     local b = CreateFrame("Button", nil, p.box)
@@ -771,12 +838,18 @@ end, refresh = function(p, id, fresh)
   local picked = 0
   for _, k in ipairs(kinds) do if picks.focus and picks.focus[k.name] then picked = picked + 1 end end
   local stops = math.floor(#pts / 2)
+  -- the skill it takes: for everything ticked, or for what's common there
+  local need = 0
+  for _, k in ipairs(kinds) do
+    if (picked > 0 and picks.focus[k.name] or picked == 0 and k.share >= 0.1) and k.skill > need then need = k.skill end
+  end
+  if #kinds == 0 then need = r.skill or 0 end
   local many = ore and "veins" or "herbs"
-  p.h.set(routeName(r), "skill " .. (r.skill or 0) .. "+" .. (picked > 0 and (" \194\183 " .. picked .. " of " .. #kinds .. " " .. (ore and "veins" or "herbs") .. " picked") or ""),
-    stops > 0 and (math.floor((mins or 0) + 0.5) .. " min") or "",
+  p.h.set(routeName(r), picked > 0 and ("skill " .. need .. " \194\183 " .. picked .. " of " .. #kinds .. " " .. many .. " picked") or ("skill " .. need .. " gets most of it"),
+    stops > 0 and (math.floor((mins or 0) + 0.5) .. " min a loop") or "",
     stops > 0 and ((est or 0) > 0 and (perHour(est) .. " \194\183 ") or "") .. plural(stops, "stop", "stops") .. " \194\183 about " .. math.floor((nph or 0) + 0.5) .. " " .. many .. " an hour" or "")
   p.map.zone(r.map)
-  p.map.draw(pts, plan and LP.stops(r), LP.avoided(r.map), (MarginRoute.mapSize(r.map) or {})[1])
+  p.map.draw(pts, plan and LP.stops(r), LP.avoided(r.map), MarginRoute.mapSize(r.map) or { 4000, 2667 })
   for _, b in ipairs(p.len) do
     -- a zone whose whole loop is short has only the one
     b:SetShown(plan ~= nil and (r.sh ~= nil))
@@ -784,10 +857,10 @@ end, refresh = function(p, id, fresh)
     MarginUI.paint(b.fill, b.on and "on" or "off")
     if b.on then b.text:SetTextColor(1, 1, 1) else b.text:SetTextColor(MarginUI.rgb("grey")) end
   end
-  set(p.hint, avoiding and "Click a spot to stay away from it" or stops == 0 and "Nothing left: tick more"
-    or plan and #LP.stops(r) > stops and "faint: stops left out" or "")
+  set(p.hint, avoiding and "Click or draw to avoid. Click it to undo." or stops == 0 and "Nothing left: tick more"
+    or plan and #LP.stops(r) > stops and "Small dots: not on this loop" or "")
   p.all:SetShown(picked > 0)
-  set(p.focus.note, picked == 0 and plan and "none ticked: all of them" or "")
+  set(p.focus.note, picked == 0 and plan and "leave empty for all" or "")
   set(p.none, plan and "" or "Picking what to go for comes with the next route update.")
   local shown = math.min(#kinds, KINDS)
   local step = math.min(24, math.floor((p.focus.h - 32 - 46) / math.max(shown, 1)))   -- (13 herbs in the Barrens still fit)
@@ -798,8 +871,9 @@ end, refresh = function(p, id, fresh)
     if k then
       b:SetPoint("TOPLEFT", 13, -(32 + (i - 1) * step))
       b:SetHeight(step)
+      b.tick:SetSize(math.min(16, step - 5), math.min(16, step - 5))
       local able = picks.all or not skill or k.skill <= skill
-      b.set(able and (picked == 0 or picks.focus[k.name]) and true or false, k.name, not able and ("needs " .. k.skill) or string.format("%.1f%%", k.share * 100),
+      b.set(able and (picked == 0 or picks.focus[k.name]) and true or false, k.name, not able and ("needs " .. k.skill) or (k.share < 0.01 and "under 1%" or math.floor(k.share * 100 + 0.5) .. "%"),
         picks.focus and picks.focus[k.name] or false)
     end
   end
@@ -815,6 +889,7 @@ end, refresh = function(p, id, fresh)
   p.turn:SetShown(plan ~= nil)
   local run = MarginRoute.running()
   p.start:SetLabel(run and run.id == r.id and "Stop route" or "Start route")
+  for _, b in ipairs({ p.start, p.keep }) do MarginUI.fit(b, b.text, 34, 60) end   -- (a new label keeps the row's padding)
 end })
 -- The zone's map with the route on it: the route has to be running for Margin to draw it.
 function HB.showMap(r)

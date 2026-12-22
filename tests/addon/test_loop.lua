@@ -81,6 +81,16 @@ check("avoided spots are kept for the zone", LP.avoided(az.map)[1][1] == 50 and 
 for i = 1, 20 do LP.avoid(az.map, i, i) end
 check("only the latest are kept", #LP.avoided(az.map) == 12)
 LP.clearAvoided(az.map)
+-- a shape you draw
+check("a shaky click isn't a shape", LP.avoidShape(az.map, { 50, 50, 50.3, 50.2, 50.1, 50.4 }) == false and #LP.avoided(az.map) == 0)
+local ring = {}
+for k = 1, 90 do ring[#ring + 1] = 40 + 12 * math.cos(k / 90 * 2 * math.pi) ring[#ring + 1] = 60 + 12 * math.sin(k / 90 * 2 * math.pi) end
+check("a long drawing is kept small", LP.avoidShape(az.map, ring) == true and #LP.avoided(az.map)[1] <= 48, #(LP.avoided(az.map)[1] or {}))
+local plan, into = LP.plan(az), 0
+for i = 1, #plan.ni do if LP.covers(LP.avoided(az.map)[1], plan.pts[i * 2 - 1], plan.pts[i * 2], size) then into = into + 1 end end
+check("no stop inside the shape", into == 0 and #plan.ni > 3, into)
+check("outside it is outside", not LP.covers(LP.avoided(az.map)[1], 80, 20, size))
+LP.clearAvoided(az.map)
 local list = MR.allRanked()
 check("the list still ranks every route", #list == #MarginRoutes and list[1].est >= list[#list].est)
 done()
