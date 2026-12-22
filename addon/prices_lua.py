@@ -118,6 +118,10 @@ def to_lua(data, extras=True):
     else:                        # older files: just the item IDs
         cells = ",".join(str(int(i)) for i in vend if str(i).isdigit())
     lines.append("  vendor = \"" + cells + "\",")
+    # What vendors really keep in stock, with the price each: 2.0's Shopping list sends these to a vendor.
+    stock = data.get("stock") or {}
+    if stock:
+        lines.append("  stock = \"" + ",".join(f"{int(k)}:{int(v)}" for k, v in sorted(stock.items(), key=lambda kv: int(kv[0]))) + "\",")
     lines.append("  realms = {")   # "Realm|Faction" -> house key, for picking the player's house by itself
     for key, house in sorted((data.get("realms") or {}).items()):
         lines.append(f"    [{lua_string(key)}] = {lua_string(house)},")

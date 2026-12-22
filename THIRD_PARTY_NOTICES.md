@@ -53,6 +53,7 @@ the GPL v3.0. It replaced CMaNGOS classic-db for spawn points because classic-db
 The routes on the site and in Margin Tools are built from it, so they are shared under the GPL v3.0. Credit goes
 to the VMaNGOS contributors (and the MaNGOS, Nostalrius and Elysium projects before them).
 `tools/vmangos_spawns.py` and the "VMaNGOS spawn data" workflow extract it.
+Since 22 Dec 2026 `data/vendor_stock.json` (what vendors always stock, item ids and prices) comes from its vendor and item tables too.
 
 ## CMaNGOS classic-db (dungeon loot; formerly spawn points)
 

@@ -203,5 +203,11 @@ check("raid: written to Prices.lua", '[13444] = { "Major \\"Mana\\" Potion", 1, 
 r["prices"]["1:114"] = 'os.exit()'
 check("raid: a bad price line is left out", "os.exit" not in prices_lua.to_lua({"prices": {}, "raid": r}))
 check("raid: 1.8's file doesn't carry it", "raid =" not in prices_lua.to_lua({"prices": {}, "raid": r}, extras=False))
+# what vendors stock (12/22/2026): Forever's price over the file's; nothing a vendor doesn't sell
+u.ADDON_VENDOR = {2880: 90, 765: 40}
+st = u.addon_stock()
+check("stock: Forever's own price wins, the file's fills in", st[2880] == 90 and st[3371] == 4, (st.get(2880), st.get(3371)))
+check("stock: a purchase price alone isn't stock (Silverleaf), nor Red Dye", 765 not in st and 2604 not in st)
+check("stock: written to Prices.lua", ",2880:90," in prices_lua.to_lua({"prices": {}, "stock": st}) and "stock =" not in prices_lua.to_lua({"prices": {}}))
 print("addon extras: " + ("all passed" if not fails else f"{fails} failed"))
 sys.exit(1 if fails else 0)
