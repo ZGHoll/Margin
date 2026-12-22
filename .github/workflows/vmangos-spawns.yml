@@ -1,60 +1,38 @@
 name: VMaNGOS spawn data
-
-# Started by hand from the Actions tab. Downloads the VMaNGOS world database (GPL-2.0-or-later, release "db_latest"
-# of github.com/vmangos/core) and reports how many herb and ore spawns it has per zone ("explore"), or also saves
-# them as routes/node_spawns_vmangos.json on the separate "vmangos-data" branch for review ("extract"). Never touches main.
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "explore (report only), extract (also save the spawn file), or vendors (print what vendors always stock)"
         default: explore
-        type: choice
-        options: [explore, extract, vendors]
-
 permissions:
-  contents: write   # extract: puts the spawn file on the separate "vmangos-data" branch for review (never main)
-
+  contents: read
 jobs:
-  spawns:
+  sources:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-
-      - name: Download the VMaNGOS world database
+      - uses: actions/cache/restore@v4
+        with:
+          path: cache
+          key: recipe-cache-none
+          restore-keys: recipe-cache-
+      - name: Download and cut out the tables
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p /tmp/vm && cd /tmp/vm
-          gh release view db_latest -R vmangos/core --json assets --jq '.assets[] | "\(.name) \(.size)"'
-          gh release download db_latest -R vmangos/core --pattern '*' --clobber
-          ls -la
-          for f in *; do
-            case "$f" in
-              *.7z) 7z x -y "$f" >/dev/null ;;
-              *.zip) unzip -o -q "$f" ;;
-              *.tar.gz|*.tgz) tar -xzf "$f" ;;
-              *.gz) gunzip -kf "$f" ;;
-            esac
-          done
-          find /tmp/vm -name '*.sql' -printf '%s %p\n' | sort -n | tail -5
-
-      - name: Read the herb and ore spawns
-        run: |
-          WORLD=$(find /tmp/vm -name '*.sql' -printf '%s %p\n' | sort -n | tail -1 | cut -d' ' -f2-)
-          echo "World database: $WORLD"
-          python3 tools/vmangos_spawns.py "${{ inputs.mode }}" "$WORLD"
-
-      - name: Put the spawn file on the vmangos-data branch
-        if: inputs.mode == 'extract'
-        run: |
-          cp routes/node_spawns_vmangos.json /tmp/node_spawns_vmangos.json
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan vmangos-data
-          git rm -rq --cached .
-          mkdir -p routes && cp /tmp/node_spawns_vmangos.json routes/node_spawns_vmangos.json
-          git add routes/node_spawns_vmangos.json
-          git commit -qm "VMaNGOS herb and ore spawn points (GPL-2.0-or-later), for review"
-          git push -f origin vmangos-data
+          mkdir -p /tmp/db && cd /tmp/db
+          get() { mkdir -p raw_$1 cut_$1; gh release download "$3" -R "$2" --pattern "$4" -D raw_$1; cd raw_$1; for f in *; do case $f in *.7z) 7z x -y "$f" >/dev/null;; *.zip) unzip -oq "$f";; esac; done; cd ..
+            for t in gameobject gameobject_template gameobject_spawn_entry; do
+              find raw_$1 -name '*.sql' -print0 | xargs -0 -r sed -n -e "/^CREATE TABLE \`$t\` (/,/^)/p" -e "/^INSERT INTO \`$t\` /,/;\s*\$/p" > cut_$1/$t.sql; done; rm -rf raw_$1; du -sh cut_$1; }
+          get vmangos vmangos/core db_latest '*' &
+          get cmangos cmangos/classic-db latest 'classic-world-db.zip' &
+          get wotlk335 TrinityCore/TrinityCore TDB335.26091 '*.7z' &
+          get cata442 TrinityCore/TrinityCore TDB442.26081 '*.7z' &
+          get cata434 The-Cataclysm-Preservation-Project/TrinityCore TDB434.22011 '*.7z' &
+          wait
+      - run: |
+          pip -q install numpy
+          python3 tools/node_sources.py vmangos=/tmp/db/cut_vmangos cmangos=/tmp/db/cut_cmangos wotlk335=/tmp/db/cut_wotlk335 cata442=/tmp/db/cut_cata442 cata434=/tmp/db/cut_cata434
+      - uses: actions/upload-artifact@v4
+        with: { name: sources, path: out, retention-days: 3 }
