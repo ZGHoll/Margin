@@ -68,6 +68,21 @@ with sync_playwright() as p:
         ok(f"{L}: players as before", "Thornwick" in body.inner_text() and pg.locator(".lb-tabs").count() == 1)
         ok(f"{L}: no script errors", not pg.errs, pg.errs[:2])
         ctx.close()
+    # 12/22/2026 (Zach's recording): Parties/Guilds/Players jumped sideways between This week and All-time
+    soon = json.loads(json.dumps(LB)); soon["next"] = now + 7 * 3600 - 60
+    ctx, pg = visit(1180, "dark", soon)
+    ok("the last day counts in hours", "Resets Tuesday \u00b7 7 hours left" in pg.locator(".lb-reset").inner_text(), pg.locator(".lb-reset").inner_text())
+    where = "() => [...document.querySelectorAll('.lb-bar .seg, .lb-pick, #boardsBody table')].map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top + scrollY)] })"
+    for w in (1180, 1000, 940, 800, 640, 390, 320):
+        pg.set_viewport_size({"width": w, "height": 900})
+        got = []
+        for name in ("This week", "All-time", "This week"):
+            pg.locator(".seg-b", has_text=name).click()
+            got.append(pg.evaluate(where))
+        ok(f"{w}px: nothing moves between This week and All-time", got[0] == got[1] == got[2] and len(got[0]) >= 3, got[:2])
+        ok(f"{w}px: it fits", pg.evaluate("document.documentElement.scrollWidth") <= w + 1)
+        if w in (1180, 390): pg.locator(".lb-bar").screenshot(path=f"{tempfile.gettempdir()}/lbbar-{w}.png")
+    ctx.close()
     ctx, pg = visit(1280, "dark", OLD)
     ok("no parties yet: players only, no switch", pg.locator(".lb-who").count() == 0 and "Thornwick" in pg.locator("#boardsBody").inner_text())
     ctx.close()
