@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="darkreader-lock">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src https://cloudflareinsights.com; base-uri 'none'; form-action 'none'">
+<script src="theme.js"></script>
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="description" content="A small free Windows app that keeps the Margin Tools addon's WoW Forever prices fresh and sends your scans to Margin by itself.">
+<link rel="canonical" href="https://margintools.app/client">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Margin">
+<meta property="og:title" content="Margin Tools for Windows">
+<meta property="og:description" content="A small free Windows app that keeps the Margin Tools addon's WoW Forever prices fresh and sends your scans to Margin by itself.">
+<meta property="og:url" content="https://margintools.app/client">
+<meta property="og:image" content="https://margintools.app/client-card.png">
+<meta property="og:image:alt" content="Margin Tools for Windows: fresh addon prices every hour, your scans upload by themselves. Next to it, the app's window">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg?v=4" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png?v=4" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4" sizes="180x180">
+<title>Margin Tools for Windows - Margin</title>
+<style>
+  :root {
+    --bg0: #0a0d18; --bg1: #0f1322; --panel: #0f1321; --panel2: #131929; --line: #2a3250; --line2: #3a4468;
+    --gold: #d6b26a; --gold-hi: #f3dc9a; --gold-lo: #8c6d2e; --gold-rgb: 214, 178, 106;
+    --text: #ebe8df; --muted: #9ba2b8; --faint: #6d748b; --body2: #c9ccd8;
+    --pos: #72d68f; --neg: #ff7b7b; --warn: #e8b45a; --arcane: #8798ff;
+    --topbar: rgba(9, 11, 18, 0.82); color-scheme: dark;
+    --serif: "Cinzel", "Trajan Pro", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  :root[data-theme="light"] {
+    --bg0: #ece4d0; --bg1: #f8f3e6; --panel: #fffdf6; --panel2: #f4ecd8; --line: #d8ccae; --line2: #bfae84;
+    --gold: #9a7420; --gold-hi: #6f4f0e; --gold-lo: #b89a54;
+    --text: #2a2418; --muted: #5d5442; --faint: #807559; --body2: #3d3626;
+    --pos: #1d7a3c; --neg: #b3261e; --warn: #8a5a00; --arcane: #3f51b5;
+    --topbar: rgba(248, 243, 230, 0.88); color-scheme: light;
+  }
+  :root[data-theme="graphite"] {
+    --bg0: #0a0a0a; --bg1: #121212; --panel: #181818; --panel2: #202020; --line: #2e2e2e; --line2: #474747;
+    --gold: #c4c4c4; --gold-hi: #f0f0f0; --gold-lo: #6e6e6e; --gold-rgb: 196, 196, 196;
+    --text: #e8e8e8; --muted: #a2a2a2; --faint: #727272; --body2: #cfcfcf;
+    --topbar: rgba(14, 14, 14, 0.86); color-scheme: dark;
+  }
+  :root[data-theme="graphite"] body { background: linear-gradient(180deg, var(--bg1), var(--bg0) 480px); }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--text); font: 15px/1.55 var(--sans); min-height: 100vh;
+    background: radial-gradient(1200px 520px at 50% -140px, rgba(135, 152, 255, 0.16), transparent 70%), linear-gradient(180deg, var(--bg1), var(--bg0) 480px);
+    background-attachment: fixed; }
+  a { color: var(--gold-hi); }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 18px; }
+  .topbar { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(10px); background: var(--topbar); border-bottom: 1px solid var(--line); }
+  .topbar .wrap { display: flex; align-items: center; gap: 14px; height: 58px; max-width: 1120px; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); }
+  .brand svg { width: 34px; height: 34px; flex: none; }
+  .brand b { font: 700 1.05rem var(--serif); letter-spacing: 0.12em; color: var(--gold-hi); }
+  .brand small { display: block; font: 0.62rem var(--sans); letter-spacing: 0.22em; color: var(--muted); text-transform: uppercase; margin-top: -2px; }
+  .topbar nav { margin-left: auto; }
+  .topbar nav a { color: var(--muted); text-decoration: none; font-size: 0.9rem; }
+  .topbar nav a:hover { color: var(--gold-hi); }
+  h1 { font: 700 clamp(1.5rem, 4.2vw, 2.1rem)/1.2 var(--serif); letter-spacing: 0.04em; color: var(--gold-hi); text-align: center; margin: 34px 0 8px; }
+  .lead { text-align: center; color: var(--muted); max-width: 640px; margin: 0 auto 24px; }
+  .panel { background: linear-gradient(180deg, var(--panel2), var(--panel)); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
+  .panel h2 { font: 700 0.9rem var(--serif); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); margin: 0 0 12px; }
+  ol { margin: 0; padding-left: 20px; color: var(--body2); }
+  li { margin-bottom: 8px; }
+  code { font: 0.86rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--gold-hi); }
+  .path { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0 2px; }
+  .path code { flex: 1 1 320px; display: block; background: var(--bg1); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; word-break: break-all; }
+  .btn { font: inherit; font-size: 0.88rem; font-weight: 600; color: var(--gold-hi); background: transparent; border: 1px solid var(--line2); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+  .btn:hover, .btn:focus-visible { border-color: var(--gold); background: rgba(var(--gold-rgb), 0.12); outline: none; }
+  .btn.primary { color: #1a1405; background: linear-gradient(180deg, var(--gold-hi), var(--gold)); border-color: var(--gold); padding: 10px 22px; font-size: 1rem; }
+  :root[data-theme="light"] .btn.primary { color: #fffdf6; background: var(--gold); }
+  .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  /* a main button waits dim until there's something to send, then lights up in the theme's accent */
+  .btn.primary:disabled, :root[data-theme="light"] .btn.primary:disabled { opacity: 1; color: var(--faint); background: var(--panel2); border-color: var(--line2); }
+  .panel h2 .num { display: inline-flex; align-items: center; justify-content: center; width: 1.6em; height: 1.6em; margin-right: 0.55em;
+    border-radius: 50%; background: var(--gold); color: var(--on-gold, #1a1405); font: 700 0.8rem var(--sans, inherit); letter-spacing: 0; vertical-align: 0.05em; }
+  :root[data-theme="light"] .panel h2 .num { color: #fffdf6; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .muted { color: var(--muted); }
+  footer { margin: 30px 0; text-align: center; color: var(--faint); font-size: 0.78rem; }
+  @font-face { font-family: "Cinzel"; src: url("fonts/cinzel-margin.woff") format("woff"); font-weight: 400 900; font-display: swap; }
+.app{max-width:980px}.hero{display:grid;grid-template-columns:1fr 372px;gap:44px;align-items:center;margin:34px 0 34px}
+  .hero h1{text-align:left;margin:0 0 10px}.hero .lead{text-align:left;margin:0 0 22px;max-width:none;font-size:1.02rem}
+  .shot{width:100%;height:auto;display:block;border-radius:10px;border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.35)}
+  .fact{color:var(--muted);font-size:.86rem;margin:12px 0 0}
+  .does{list-style:none;margin:0 0 24px;padding:0}.does li{margin:0 0 10px;padding-left:26px;position:relative;color:var(--body2)}.does li b{color:var(--text)}
+  .does li::before{content:"";position:absolute;left:3px;top:7px;width:9px;height:5px;border-left:2px solid var(--gold);border-bottom:2px solid var(--gold);transform:rotate(-45deg)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel p{margin:0 0 8px;color:var(--body2)}.panel p:last-child{margin:0}.hero .btn.primary{display:inline-block;text-decoration:none}.panel ol{padding-left:18px}
+  @media(max-width:820px){.hero{grid-template-columns:1fr;gap:24px;margin-top:22px}.shot{max-width:372px;margin:0 auto}.two{grid-template-columns:1fr;gap:0}.hero .btn.primary{width:100%}}
+  </style>
+<link rel="stylesheet" href="/c.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="Margin home">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+  <defs><linearGradient id="mtgold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e2a4"/><stop offset="0.55" stop-color="#d9b25e"/><stop offset="1" stop-color="#b8893a"/></linearGradient></defs>
+  <g fill="none" stroke="url(#mtgold)" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="26" cy="38" r="21" stroke-width="4.4"/>
+    <circle cx="26" cy="38" r="11.5" stroke-width="4.4"/>
+    <path d="M32.4 31.6 L50.7 13.3" stroke-width="3.6"/>
+    <path d="M43.3 20.7 L50.7 20.3 M43.3 20.7 L43.7 13.3 M46.9 17.1 L54.3 16.8 M46.9 17.1 L47.2 9.7 " stroke-width="2.6"/>
+  </g>
+  <circle cx="26" cy="38" r="5" fill="url(#mtgold)"/>
+  <path d="M26.0 38.0 L36.6 34.5 L29.5 27.4 Z" fill="url(#mtgold)" stroke="url(#mtgold)" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>
+      <span><b>MARGIN</b><small>A tool by Suln</small></span>
+    </a>
+    <nav><a href="./">Back to Margin</a></nav>
+  </div>
+</header>
+
+<main class="wrap app"><div class="hero"><div>
+<h1>Margin Tools for Windows</h1>
+<p class="lead">A small app that keeps the addon's prices fresh and sends your scans for you, so you never have to paste a code.</p>
+<ul class="does">
+<li><b>Fresh prices every hour.</b> Just /reload to use them.</li>
+<li><b>Uploads by itself</b> when the game saves: scans, nodes and dungeon runs.</li>
+<li><b>Stays out of the way</b> by the clock.</li></ul>
+<a class="btn primary" id="download" href="https://github.com/ZGHoll/margin-tools-app/releases/latest/download/MarginTools.zip">Download for Windows</a>
+<p class="fact">Version <span id="version">0.1.7</span> (early) &middot; 12/21/2026 &middot; free &middot; 64-bit Windows 10 or 11</p></div>
+<img class="shot" src="/windows-app.webp" width="828" height="1194" alt="The app's window: when prices and uploads last went through, what it did today, and its settings"></div>
+<div class="two">
+<section class="panel"><h2>Getting started</h2><ol>
+<li>Install the <a href="https://www.curseforge.com/wow/addons/margintools" rel="noopener">Margin Tools addon</a> and log in once.</li>
+<li>Unzip the app somewhere you'll keep it, then open it.</li>
+<li>It finds your game by itself. Click Start.</li></ol></section>
+<section class="panel"><h2>What it sends</h2><p>Only what the site's sync sends: prices, nodes, dungeon runs and auction sales. Never your ledger, mail or settings.</p><p>Character names go only with party runs, and only if you turned on "Show me on the leaderboards". <a href="/upload.html#what">See the full list</a></p></section></div>
+<section class="panel"><h2>If Windows warns you</h2><p>The app is new and isn't signed yet, so Windows or your browser may say it doesn't recognize it. Only download it from this page. If you'd rather wait, the addon works fine without it: its prices update every day through CurseForge or Wago.</p></section>
+<section class="panel" id="signing"><h2>Code signing policy</h2><p>Builds aren't signed yet. We plan to apply for free code signing provided by <a href="https://about.signpath.io" rel="noopener">SignPath.io</a>, certificate by <a href="https://signpath.org" rel="noopener">SignPath Foundation</a>. Who approves each release: <a href="https://github.com/ZGHoll/margin-tools-app/blob/main/CODE_SIGNING.md" rel="noopener">the full policy</a>.</p>
+<p>The app is open source (GPL-3.0): <a href="https://github.com/ZGHoll/margin-tools-app" rel="noopener">its code</a>, <a href="https://github.com/ZGHoll/margin-tools-app/blob/main/PRIVACY.md" rel="noopener">privacy</a>, <a href="https://github.com/ZGHoll/margin-tools-app#uninstall" rel="noopener">how to uninstall</a>. Something wrong? <a href="https://github.com/ZGHoll/Margin/issues/new" rel="noopener">Report a bug or suggest an idea</a>.</p></section>
+</main>
+
+<footer>Margin, a free tool by Suln, is an unofficial fan-made tool. It is not affiliated with or endorsed by Blizzard Entertainment.</footer>
+<!-- Cloudflare Web Analytics: page views only, no cookies (count.js; leave a browser out: /not-me) -->
+<script defer src="/count.js"></script>
+</body>
+</html>

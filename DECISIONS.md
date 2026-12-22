@@ -19,6 +19,10 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   It never downloads or runs anything itself. Every build carries the logo (Zach).
   Its own public repository under GPL-3.0 (12/21/2026), so it can be signed for free by SignPath Foundation (Zach: "Whatever is
   free"): their name shows as the publisher, never Zach's.
+- **The login chat line speaks only when useful** (12/21/2026, Zach: "Only when useful"; from 2.0): one line, at most two things to act on
+  (gold in the mail, a cooldown, old prices, undercuts), each once a day per character. Replaces "today's best" and the old-price lines.
+- **The app's page is margintools.app/client** (12/21/2026, Zach: ".app/app" felt weird, "Maybe /client?"). /app forwards there for good:
+  app 0.1.7 and shared links open it.
 - **Raid is in 2.0** (12/21/2026, Zach approved the mockup): the site's raid lists with what you have taken off, onto the
   shopping list. "None listed" (your market), "none anywhere" (no market) and "can't be traded" are three different things and
   must read that way (Zach).

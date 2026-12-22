@@ -8,17 +8,16 @@ something is done, take it out (git keeps it). The long version, with every fini
 - **2.0** is built on branch `addon-2.0` (worktree C:\Users\zachd\Margin-2.0, local only) and in Zach's game. It holds
   everything from 1.9.8. `tools/hub_preview` there draws every page from the real code: run it after layout changes.
   Back to 1.9.8: run copy_addon.py from main.
-- **Windows app 0.1.7** is public since 12/21: margintools.app/app (not in the site's menu), code and releases at
+- **Windows app 0.1.7** is public since 12/21: margintools.app/client (/app forwards there; not in the site's menu), code and releases at
   github.com/ZGHoll/margin-tools-app (`C:\Users\zachd\margin-tools-app`). New version: bump `appVersion`, `go run ./winres/make`,
-  push, run its Release workflow, then `site/app.json` and the version on `site/app.html`. Zach's copy: `app/MarginTools.exe`.
+  push, run its Release workflow, then `site/app.json` and the version on `site/client.html`. Zach's copy: `app/MarginTools.exe`.
 - `main`: the live site, hourly data, release workflows. `restyle-1.9` is finished: nothing left on it.
 
 ## Waiting on Zach
 - **2.0, to look at in game** (all built and tested, not all seen): Back, search in the header, a market per character, Your crafts,
-  Leaderboards with three records, Settings, flat windows, slotted buttons, the Raid page with its length slider. Then the "release it".
+  Leaderboards with three records, Settings, the login message, flat windows, slotted buttons, the Raid page with its length slider. Then the "release it".
 - **SignPath** (free signing, DECISIONS.md): two-factor on GitHub is on (12/21). Apply at signpath.org/apply once people use the app: they want
   proof of a reputation. Zach's part: name, email, terms, CAPTCHA. After approval: CODE_SIGNING.md, the page's wording, release.yml.
-- The login chat line: Zach wants something better than today's best (12/21); ideas sent, waiting on the pick.
 - Gallery cards: ten in Drive "Margin gallery cards/1.9.8 look" to put on CurseForge and Wago. The raid night card waits for 2.0;
   redo home, dungeons and settings then (Videos\Source\n\gallery\cards.py).
 - TikTok stories (phone only): the mage one and the weekly gold one.
