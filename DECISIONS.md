@@ -230,6 +230,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **Quick clicking on Buy** (12/21/2026, Zach: "Prices still update too slow to spam click"; from 2.0): the whole list is priced when the
   house opens, not the next two. A click made while the house is busy counts, once, for the item on the button then, and goes out
   on the house's own "ready". Clicks while one is being checked or bought don't count for the next: a double-click can't buy two things.
+- **Schematics, patterns and gear are bought from the Buy button too** (12/21/2026, Zach: "won't purchase. They stall on Show
+  listings"; from 2.0): the cheapest listing, at the exact price on the button, one click each. A second click only when there's no
+  usual price to compare with, or it's over 25% above it. Clear sits beside Paste a list (the tabs ran into it in the title bar).
 - **One-click buy confirms only at the price the listings showed** (12/08/2026): up to 2% over the estimate (or 5%
   over normal with no estimate), and only with the gold for it. Dearer waits for Confirm.
 - **The vendor warning is yours to answer** (12/08/2026). Margin never answers the game's "are you sure?" for you: a
