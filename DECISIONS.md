@@ -277,6 +277,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Routes and dungeons
 
+- **Dungeons keeps your picks** (12/22/2026, Zach: "This resets every time"): the site opens it as you left it. The first time it's the
+  usual group (a 5-man, 10 for Upper Spire); Plan's "Solo" no longer changes it. Your level comes with a sync (2.0's line, `lv=`; before
+  that, the newest run of your class) into Dungeons and Plan, and only a changed level replaces what you typed.
 - **Farm routes: short, dense, easy to repeat** (12/21/2026, Zach; from 2.0): Short is the default (herbs up to 15 minutes, ore up to
   20 because veins come back slower), Full the choice. Focus picks herbs or veins (none ticked = all), also mid-run. A route never
   runs far over mountains or water: the stops that would force it are left out ("completely ignored ... because it's unreasonable").

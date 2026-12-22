@@ -853,6 +853,7 @@
       dSearch: $("dSearch") ? $("dSearch").value : "",
       dSkill: $("dSkill") ? parseInt($("dSkill").value, 10) : 999,
       houseConfirmed: houseConfirmed,
+      dunSplit: $("dSplit").value, dunLevel: $("dLevel").value, myLevel: syncMeta.myLevel,   // Dungeons: your picks, and the level last synced
       mySkills: mySkills,   // from an upload code: { Tailoring: 175, ... } (kept as it is)
       myClass: syncMeta.myClass, syncedAt: syncMeta.syncedAt,   // from the code too, for the header
       ruleset: activeRuleset,
@@ -4244,7 +4245,7 @@
       var v = Math.min(300, mySkills[n] || 0);
       if (v > 0 && (fresh || (p.skills[n] > 0 && v > p.skills[n]))) p.skills[n] = v;
     });
-    if (!p.level) p.level = 60;
+    if (!p.level) p.level = syncMeta.myLevel || 60;
     if (!p.group) p.group = "solo";
     return p;
   }
@@ -5292,7 +5293,8 @@
     if (!pageReady) { pendingSync = true; return; }
     var s = loadSettings();
     mySkills = s.mySkills && typeof s.mySkills === "object" ? s.mySkills : mySkills;
-    syncMeta = { myClass: s.myClass || syncMeta.myClass, syncedAt: s.syncedAt || syncMeta.syncedAt };
+    if (s.myLevel && s.myLevel !== syncMeta.myLevel) $("dLevel").value = s.dunLevel || String(s.myLevel);
+    syncMeta = { myClass: s.myClass || syncMeta.myClass, syncedAt: s.syncedAt || syncMeta.syncedAt, myLevel: s.myLevel || syncMeta.myLevel };
     Object.keys(s.houses || {}).forEach(function (r) { if (String(r) !== String(activeRuleset)) houseMap[r] = s.houses[r]; });
     Object.keys(s.confirmed || {}).forEach(function (r) { if (String(r) !== String(activeRuleset)) confirmedMap[r] = s.confirmed[r]; });
     var h = s.houses && s.houses[activeRuleset];
@@ -5325,7 +5327,7 @@
   function savedPlan() {   // only what you actually saved in Plan, not its defaults
     try { return JSON.parse(localStorage.getItem("margin-plan") || "null") || {}; } catch (e) { return {}; }
   }
-  // Plan's professions, level and group start the other sections, so you never type them twice.
+  // Plan's professions start Gathering, so you never type them twice (Dungeons: see dunLevel, where settings load).
   function seedFromPlan() {
     var p = savedPlan(), sk = p.skills || {};
     var gath = ["Herbalism", "Mining"].filter(function (n) { return sk[n] > 0; });
@@ -5333,8 +5335,6 @@
       if (gath.length === 1) $("rProf").value = gath[0];
       $("rSkill").value = String(Math.max.apply(null, gath.map(function (n) { return skillFor(n); })));
     }
-    if ($("dLevel") && !$("dLevel").value && p.level > 0) $("dLevel").value = String(p.level);
-    if ($("dSplit") && !$("dSplit").value && p.group === "solo") $("dSplit").value = "1";
   }
   function applyMySkill(prof) {
     var v = skillFor(prof);
@@ -5429,7 +5429,11 @@
       professionSelect.appendChild(option);
     });
     mySkills = saved.mySkills && typeof saved.mySkills === "object" ? saved.mySkills : {};
-    syncMeta = { myClass: saved.myClass, syncedAt: saved.syncedAt };
+    syncMeta = { myClass: saved.myClass, syncedAt: saved.syncedAt, myLevel: saved.myLevel };
+    // Dungeons opens as you left it; the first time with the usual group (a 5-man) and your level
+    $("dSplit").value = saved.dunSplit || "";
+    if (saved.dunLevel !== undefined) $("dLevel").value = saved.dunLevel;
+    else if (saved.myLevel || savedPlan().level > 0) $("dLevel").value = String(saved.myLevel || savedPlan().level);
     if (!saved.profession && !hash.p) {   // first visit after pasting a code: start on your best crafting profession
       var best = names.filter(function (n) { return skillFor(n) > 0; }).sort(function (a, b) { return skillFor(b) - skillFor(a); })[0];
       if (best) saved.profession = best;

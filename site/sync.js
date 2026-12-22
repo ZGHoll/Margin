@@ -53,7 +53,7 @@
     code = String(code || "").replace(/[\r\n\t]+/g, "").trim();   // keep spaces: "First Aid"
     var m = /^MARGINUP1;(.*)$/i.exec(code);
     if (!m) return null;
-    var nodes = [], house = null, skills = null, errors = [], legs = [], dex = [], myClass = null, usage = null, sales = [], runs = [], board = null;
+    var nodes = [], house = null, skills = null, errors = [], legs = [], dex = [], myClass = null, usage = null, sales = [], runs = [], board = null, level = 0;
     m[1].split(";").forEach(function (part) {
       var kv = /^([a-z]+)=(.*)$/i.exec(part);
       if (kv && kv[1].toLowerCase() === "n") {
@@ -101,6 +101,8 @@
       if (kv && kv[1].toLowerCase() === "b") { var bn = unesc(kv[2]); if (bn && bn.length <= 24) board = bn; }
       // k=MAGE: your class (shown as the coloured initial in the site's header; stays on this device)
       if (kv && kv[1].toLowerCase() === "k" && /^[A-Z]{4,12}$/.test(kv[2])) myClass = kv[2];
+      // lv=53: your level (Margin Tools 2.0+), for Dungeons and Plan; stays on this device
+      if (kv && kv[1].toLowerCase() === "lv" && /^\d{1,2}$/.test(kv[2]) && +kv[2] >= 1 && +kv[2] <= 60) level = +kv[2];
       // p=Tailoring:175,Enchanting:120: your crafting professions and skill levels
       if (kv && kv[1].toLowerCase() === "p") {
         kv[2].split(",").forEach(function (x) {
@@ -111,7 +113,7 @@
     });
     if (!nodes.length && !house && !skills && !errors.length && !legs.length && !dex.length && !usage && !sales.length && !runs.length) return null;
     var send = nodes.length || errors.length || legs.length || dex.length || usage || sales.length || runs.length;
-    return { count: nodes.length, errors: errors.length, legs: legs.length, dex: dex.length, usage: usage, sales: sales.length, runs: runs.length, house: house, skills: skills, myClass: myClass, text: !send ? null : "MarginScannerDB = {\n[\"fromCode\"] = 1,\n" +
+    return { count: nodes.length, errors: errors.length, legs: legs.length, dex: dex.length, usage: usage, sales: sales.length, runs: runs.length, house: house, skills: skills, myClass: myClass, level: level, text: !send ? null : "MarginScannerDB = {\n[\"fromCode\"] = 1,\n" +
       (sales.length ? "[\"sales\"] = {\n" + sales.map(function (x) { return "\"" + x + "\",\n"; }).join("") + "},\n" : "") +
       (usage ? "[\"usage\"] = \"" + usage + "\",\n" : "") +
       (dex.length ? "[\"disenchant\"] = {\n" + dex.map(function (m) { return "[\"d:" + m[1] + "\"] = \"" + m[2] + ";" + m[3] + "\",\n"; }).join("") + "},\n" : "") +
@@ -125,7 +127,7 @@
       nodes.map(function (n) { return "\"" + n + "\",\n"; }).join("") + "},\n},\n}\n" };
   }
   // The code's house becomes your auction house on margintools.app too (the same setting the site's picker saves).
-  function rememberHouse(h, skills, myClass) {
+  function rememberHouse(h, skills, myClass, level) {
     try { localStorage.setItem("margin-used-code", "1"); } catch (e) { /* ignore */ }   // they use Margin Tools: no addon nudge on the site
     if (!h && !skills) return false;
     try {
@@ -133,6 +135,12 @@
       if (skills) s.mySkills = Object.assign(s.mySkills || {}, skills);
       s.syncedAt = Date.now();   // the header's "Synced" (here and on the main page)
       if (myClass) s.myClass = myClass;
+      // A level that changed since the last sync goes into Dungeons and Plan; the same one leaves what you typed there.
+      if (level && level !== s.myLevel) {
+        s.myLevel = level; s.dunLevel = String(level);
+        var plan = JSON.parse(localStorage.getItem("margin-plan") || "null");
+        if (plan && typeof plan === "object") { plan.level = level; localStorage.setItem("margin-plan", JSON.stringify(plan)); }
+      }
       if (!h) { localStorage.setItem("forever-settings", JSON.stringify(s)); return true; }
       s.houses = s.houses || {}; s.confirmed = s.confirmed || {};
       s.houses[h.ruleset] = h.house;
@@ -149,7 +157,21 @@
   var SYNC = /\["sync"\]\s*=\s*"([^"\\]{0,400})",?[ \t]*\r?\n?/;
   function fileSync(text) {
     var m = SYNC.exec(text || "");
-    return m ? codeToFile("MARGINUP1;" + m[1]) : null;
+    var c = m ? codeToFile("MARGINUP1;" + m[1]) : null;
+    if (c && !c.level) c.level = runLevel(text, c.myClass);
+    return c;
+  }
+  // Before Margin Tools 2.0 the line has no level: your newest dungeon run says it (of the same class, so an alt's
+  // run doesn't count). 0 when there's none.
+  function runLevel(text, cls) {
+    var at = text.indexOf('["runs"] = {');
+    if (at < 0 || !cls) return 0;
+    var best = 0, level = 0;
+    text.slice(at, at + 2000000).split(/\r?\n\t*\{[ \t]*\r?\n/).forEach(function (b) {
+      var st = /\["start"\]\s*=\s*(\d{9,11})/.exec(b), lv = /\["lvl"\]\s*=\s*(\d{1,2})\b/.exec(b), k = /\["cls"\]\s*=\s*"([A-Z]+)"/.exec(b);
+      if (st && lv && k && k[1] === cls && +st[1] > best && +lv[1] >= 1 && +lv[1] <= 60) { best = +st[1]; level = +lv[1]; }
+    });
+    return level;
   }
 
 
@@ -403,7 +425,7 @@
         var c = fileSync(text);
         rememberRuns(text);
         if (fresh || opts.force) {
-          if (c && rememberHouse(c.house, c.skills, c.myClass)) {
+          if (c && rememberHouse(c.house, c.skills, c.myClass, c.level)) {
             try { window.dispatchEvent(new CustomEvent("margin:synced", { detail: { house: c.house, skills: c.skills, myClass: c.myClass } })); } catch (e) { /* ignore */ }
           }
           st.read = mt;
