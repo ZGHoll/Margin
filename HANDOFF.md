@@ -62,6 +62,11 @@ something is done, take it out (git keeps it). The long version, with every fini
   fast, dense and easy to repeat: Short is the default, Full the choice. Mockup in Drive (margin-2.0-routes-focus.png), waiting on OK.
   Focus needs every kind at a stop in Routes.lua (ni holds one per point today). Azshara: Short 15 min has 1.25 herbs up per
   minute of lap (Full 1.05); focusing on two herbs finds only about as many of those two an hour, on 33 stops instead of 50.
+- Ore gets all of it too (Zach, 12/21; mockup margin-2.0-routes-focus-ore.png). Six ore zones tested: a Short loop has more veins
+  up per minute of lap than Full in five (not Eastern Plaguelands: offer Full first there).
+- Fix with it: build_route splits a spot that can hold several veins evenly (Mithril / Gold / Truesilver a third each), so Truesilver
+  reads 47% of Winterspring's ore. Likely wrong, and it feeds the ore mix and gold per hour on the site. Look for real spawn
+  chances in the VMaNGOS tables (tools/vmangos_spawns.py ignores any per-spawn chance); check before changing.
 - (Answered above) First: ask Zach what bothers them when they farm (path, gold per hour, arrow) before picking what comes first.
 
 ## Ideas agreed, not built
