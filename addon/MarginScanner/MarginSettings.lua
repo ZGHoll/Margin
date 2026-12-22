@@ -84,6 +84,10 @@ MS.GROUPS = {
     { kind = "switch", label = "Time to finish", hint = "When you make several at once: a bar with the time until the last one is done",
       get = function(d) return d.craftTimer ~= false end,
       set = function(d, v) d.craftTimer = onOrFalse(v) if not v and MarginToolsCraftTime then MarginToolsCraftTime:Hide() end end },
+    -- the same choice as Rules > Better sold in the Disenchant window (never in a settings code: it breaks things up)
+    { kind = "switch", label = "Disenchant items worth more sold", hint = "Off: they stay out of the disenchant queue, so you can sell them",
+      get = function(d) return d.deIgnoreSold == true end,
+      set = function(d, v) d.deIgnoreSold = v and true or nil quiet(MarginDEQueue and MarginDEQueue.refresh) end },
     { kind = "key", id = "deKey", label = "Disenchant key", hint = "One press disenchants the next item in the disenchant queue" },
   } },
   { "ROUTES AND GATHERING", {

@@ -226,4 +226,15 @@ do
   local p = MarginGold.db().pos.deQueue
   check("drag: saved by its top edge", p and p[2] == 500 and p[3] == "top", p and p[2])
 end
+-- 12/21: the same choice in Settings > Professions
+do
+  local row
+  for _, g in ipairs(MarginSettings.GROUPS) do for _, r in ipairs(g[2]) do if r.label == "Disenchant items worth more sold" then row = r end end end
+  local d = MarginScannerDB.gold
+  row.set(d, true)
+  check("Settings: on, and the window's own choice follows", row.get(d) and MarginDEQueue.ignoreSold())
+  MarginDEQueue.setIgnoreSold(false)
+  check("changed in the window: Settings follows", row.get(d) == false and d.deIgnoreSold == nil)
+  check("never carried by a settings code", MarginUI.SETTINGS.deIgnoreSold == nil)
+end
 done()
