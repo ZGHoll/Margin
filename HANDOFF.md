@@ -61,6 +61,9 @@ something is done, take it out (git keeps it). The long version, with every fini
 - The route lists show the game's own cursor pictures (flower in a hand, pick) and the skill in columns (his "2", 12/21): file ids 7958221 and
   7958227 in Forever's files. Waiting on his look in game.
 - Auctionator lists can be pasted in 2.0 (paste box, search box, Share): names are looked up in the price file (MarginShop.lua).
+- **Raid page changes** (12/22): mocked up (Drive "Margin 2.0 mockups": margin-2.0-raid-changes.png, margin-2.0-gavel.png), waits on Zach: left out
+  items gray under "Left out", add your own (kept per spec until Reset), type an amount, Copy list (MARGINRAID1; code), a hint line, a new gavel.
+- **Craft request ping** (Zach's idea, 12/22): suggested in game first (addon messages to guild or party), the companion app later (needs a server).
 - **Vendor items** (12/22): built on addon-2.0 (MarginVendor.lua), waits on a real try at a vendor. BuyMerchantItem in stacks, bundles one a call.
 - **After beta2, in Zach's game only**: the cleaner Disenchant window, "Disenchant items worth more sold", "Ignore alts/bank" on the Shopping list.
 - **2.0.0-beta2 zip** for a tester (12/21): Drive "Margin 2.0 test". Packed from addon-2.0 in a scratch copy with release.py's build_zip, live
