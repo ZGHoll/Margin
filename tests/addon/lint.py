@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A code check for the Margin Tools addon (12/18/2026). Run by tests/addon/run.sh.
+"""A code check for the Margin Tools addon (12/18/2026). Run by tests/run.py.
 
 Catches what the tests can miss: a misspelled game function or widget method only fails in the game, on the one
 path that calls it. Every global the addon reads or sets, and every widget method it calls (frame:SetPoint(...)),

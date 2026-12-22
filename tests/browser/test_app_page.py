@@ -12,6 +12,9 @@ def check(name, ok, got=""):
 
 app = json.loads(site("app.json"))
 check("app.json opens this page", app["url"] == "https://margintools.app/app")
+from PIL import Image
+card = re.search(r'og:image" content="https://margintools\.app/([^"?]+)', site("app.html"))[1]
+check("the link preview is its own card, 1200 x 630", card == "app-card.png" and Image.open(os.path.join(SITE, card)).size == (1200, 630))
 with sync_playwright() as p:
     b = p.chromium.launch()
     pg = b.new_page()

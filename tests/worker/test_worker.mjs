@@ -255,6 +255,12 @@ check("no GitHub token: only tells Discord", !w.restarted && !calls.some((c) => 
   await new Promise((r) => setTimeout(r, 5));
   const pct = await nm("100%", "9.9.9.333");
   check("name: a bare % isn't an error", pct.ok, pct);
+  await new Promise((r) => setTimeout(r, 5));
+  const cleared = await nm("", "9.9.9.4444");
+  check("name: an empty one from the site clears it", cleared.ok && newest() === "", newest());
+  await new Promise((r) => setTimeout(r, 5));
+  const app = await upload('MarginScannerDB = {\n["gold"] = {\n["nodes"] = {\n"1415,0.3,0.3,2447,1800000300",\n},\n},\n}\n', "9.9.9.5");
+  check("name: none sent at all (the Windows app) says nothing about it", app.body.ok && newest() === null, newest());
 }
 // KV's free writes used up: a plain message, and nothing half-stored
 {

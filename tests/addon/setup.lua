@@ -1,5 +1,5 @@
 -- Shared set-up for the Margin Tools tests: loads the addon with a small fake price file and a fake auction house.
--- Run a test with:  lua tests/addon/test_shop.lua   (from the repo root; tests/addon/run.sh runs them all)
+-- Run a test with:  lua tests/addon/test_shop.lua   (from the repo root; python3 tests/run.py addon runs them all)
 ROOT = (arg and arg[0] or ""):match("^(.*)/tests/addon/") or "."
 local ADDON = ROOT .. "/addon/MarginScanner/"
 dofile(ROOT .. "/tests/addon/wow.lua")

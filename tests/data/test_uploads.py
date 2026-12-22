@@ -82,5 +82,14 @@ check("kinds no longer reported are dropped", "old-gone" not in seen)
 u.check_site_errors({"uploads": {"url": "https://up.test"}})
 check("the other 2 go out next time", len(posted) == 2 and posted[1]["content"].count("\n- ") == 2, posted[-1]["content"])
 
+# --- the Windows app sends no name (None): the one given on the Upload page stays; an empty one from the site clears it
+_c = lambda *names: u.contributors([{"key": f"scan:{i}", "who": "a", "name": n} for i, n in enumerate(names)], [])
+check("the app's uploads keep the credit name", _c("Ann", None, None)["names"] == ["Ann"], _c("Ann", None, None))
+check("clearing the name on the site still works", _c("Ann", "", None)["names"] == [], _c("Ann", "", None))
+_old = [{"key": "scan:00000000001000-a", "who": "a", "name": "Ann"}, {"key": "scan:00000000000900-a", "who": "a", "name": "An"}, {"key": "scan:09999999999999-a", "who": "a", "name": None}]
+_kept, _gone = u.prune_uploads(_old, now_ms=9999999999999)
+check("an old upload stays while it holds the credit name", [s["name"] for s in _kept] == ["Ann", None] and _gone == 1, _kept)
+check("app only: counted, no name", _c(None) == {"players": 1, "scans": 1, "names": []}, _c(None))
+
 print("Upload tests: " + ("all passed" if not fails else f"{fails} failed"))
 sys.exit(1 if fails else 0)

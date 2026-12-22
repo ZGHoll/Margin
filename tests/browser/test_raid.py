@@ -1,7 +1,8 @@
 """Raid section: every spec, the length slider, ticks, counts, search, lower ranks, the shopping list, the spec menu,
 the missing-item form (with the server answering ok / 429 / 500 / not at all), and remembering your choices.
 Four runs: desktop, phone, light theme and reduced motion."""
-import json, re, time
+# parts: desk phone light desk-rm
+import json, re, sys, time
 from playwright.sync_api import sync_playwright
 from common import serve_site, fixture, say_yes, Results
 rj = fixture("raid.json")
@@ -202,5 +203,5 @@ def run(pw, w, h, theme, label, suggest_mode):
     b.close()
 with sync_playwright() as pw:
     for w,h,theme,label in ((1280,900,'dark','desk'),(390,844,'dark','phone'),(1280,900,'light','light'),(1280,900,'dark','desk-rm')):
-        run(pw,w,h,theme,label,['ok'])
+        if not sys.argv[1:] or label in sys.argv[1:]: run(pw,w,h,theme,label,['ok'])
 R.done()

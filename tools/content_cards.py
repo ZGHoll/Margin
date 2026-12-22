@@ -9,6 +9,7 @@ import json
 import os
 import sys
 from datetime import datetime
+from functools import lru_cache
 
 try:
     import numpy as np
@@ -94,13 +95,19 @@ def smooth_blend(img, colour, mask):
     return Image.fromarray(np.clip(np.rint(out), 0, 255).astype(np.uint8), "RGB")
 
 
-def canvas(heading, when, credit=None):
+@lru_cache(maxsize=1)
+def background():
+    """Navy with the glow: the same behind every card, so drawn once (draw on a copy)."""
     img = Image.new("RGB", (W, H), NAVY)
     # a soft glow behind the content (the eye goes there first), faded out well before the edges
     glow = Image.new("L", (W, H), 0)
     ImageDraw.Draw(glow).ellipse([LEFT - 120, TOP + 120, RIGHT + 40, TOP + 1000], fill=150)
     glow = glow.filter(ImageFilter.GaussianBlur(170))
-    img = smooth_blend(img, GLOW, glow)
+    return smooth_blend(img, GLOW, glow)
+
+
+def canvas(heading, when, credit=None):
+    img = background().copy()
     d = ImageDraw.Draw(img)
     # 1.9 look: no shaded band, just a hairline under the heading
     d.line([LEFT, TOP + 110, RIGHT, TOP + 110], fill=LINE, width=2)
@@ -278,9 +285,12 @@ def build(week, out, credit="by Suln"):
     return files
 
 
+PNG = {"optimize": True}   # the smallest files (about 3 seconds a card)
+
+
 def save(img, out, n):
     p = os.path.join(out, f"margin-week-{n}.png")
-    img.save(p, optimize=True)
+    img.save(p, **PNG)
     return p
 
 

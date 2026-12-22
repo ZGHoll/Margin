@@ -41,21 +41,18 @@ Everything built for the addon or the site is tested twice before it's sent to Z
 From the repo root:
 
 ```
-sh tests/addon/run.sh
-for t in tests/data/test_*.py; do python3 $t; done
-for t in tests/site/test_*.js; do node $t; done
-node tests/worker/test_worker.mjs
-(cd tests/browser && for t in test_*.py; do python3 $t; done)   # site changes: the site in a real browser, ~6 min
-for f in addon/MarginScanner/*.lua; do texluac -p $f; done
+python3 tests/run.py            # everything except the browser checks, ~20 seconds
+python3 tests/run.py all        # with them: the site in a real browser, for any site change, ~2 minutes
+python3 tests/run.py addon      # one group (addon, data, site, worker, browser), or part of a test's name
 ```
 
-`run.sh` ends with the code check (`tests/addon/lint.py`): every global the addon reads or sets and every widget
+The addon group has the code check (`tests/addon/lint.py`): every global the addon reads or sets and every widget
 method it calls must be in `tests/addon/known_names.txt`. A new name fails until it's added there, after checking it's
 a real WoW: Forever function (`python3 tests/addon/lint.py --update` rewrites the file: read the diff).
 
-One addon test on its own: `texlua tests/addon/test_x.lua` (from the root). Wrap it in `xpcall` for a traceback.
+One addon test on its own: `lua tests/addon/test_x.lua` (from the root). Wrap it in `xpcall` for a traceback.
 
-New addon code also gets a global check: `texluac -l -p File.lua | grep SETTABUP` should show only the file's own
+New addon code also gets a global check: `luac -l -p File.lua | grep SETTABUP` should show only the file's own
 global (e.g. `MarginShop`), and any lowercase global it reads should be a real Lua or WoW function (a local used
 before it's defined shows up here).
 

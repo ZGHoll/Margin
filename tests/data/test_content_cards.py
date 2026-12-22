@@ -16,6 +16,10 @@ week = {"updated": "2026-12-09T17:00:00Z", "house": "PvP Market", "faction": "Ho
         "flips": [["Jungle Necklace of the Tiger", 34693, 37, 2]] * 5,
         "dungeons": [["Blackrock Spire: Lower", 850512, 5, "55-60"]] * 3,
         "routes": [["Eastern Plaguelands", "Herbalism", 367541, 230]] * 3}
+# the real save, once, on a small picture; the cards below are checked by their pixels, so they save the quick way
+small, there = Image.effect_noise((60, 60), 40).convert("RGB"), tempfile.mkdtemp()
+check("saved small, nothing lost", cc.PNG == {"optimize": True} and list(Image.open(cc.save(small, there, 9)).getdata()) == list(small.getdata()))
+cc.PNG = {"compress_level": 1}
 out = tempfile.mkdtemp()
 files = cc.build(week, out)
 # the longest market name on the cover, too

@@ -28,7 +28,7 @@ rm -rf /tmp/tbtest && mkdir -p /tmp/tbtest/addon
 cp -r tests /tmp/tbtest/
 cp -r /tmp/tb/MarginScanner /tmp/tbtest/addon/
 cp -r addon/MarginCultivate /tmp/tbtest/addon/ 2>/dev/null || true   # (Cultivate's test loads it too)
-sh /tmp/tbtest/tests/addon/run.sh
+python3 /tmp/tbtest/tests/run.py addon
 
 echo "== Staging it"
 rm -rf "$OUT" && mkdir -p "$OUT"

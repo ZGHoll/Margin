@@ -69,10 +69,8 @@ Reagents come from the auction house, then vendors; hand-set prices override bot
 ## Testing
 
 ```
-sh tests/addon/run.sh
-node tests/site/test_codes.js
-node tests/worker/test_worker.mjs
-python3 tests/data/test_verified.py && python3 tests/data/test_sales.py
+python3 tests/run.py        # the addon, the data, the site's code and the upload service
+python3 tests/run.py all    # with the site in a real browser (needs Playwright)
 ```
 
 ## Good to know

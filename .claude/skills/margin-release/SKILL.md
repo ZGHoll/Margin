@@ -33,6 +33,5 @@ the release is out, and a second run would upload it twice. A Wago failure is a 
 - Both lines in the log: `Uploaded to CurseForge: file id` and `Uploaded to Wago`.
 - Move `addon-live` to the released commit (step 7 in CLAUDE.md). If this is forgotten, the daily price release ships
   the old code.
-- Merge `main` into `restyle-1.9`.
 - Bring HANDOFF.md up to date: released version, what's still waiting.
 - Give Zach the Discord post in a code block. A tweet only if he asks.

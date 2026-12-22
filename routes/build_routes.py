@@ -132,35 +132,39 @@ def tour(points, blocked=None):
     if len(points) < 3:
         return list(range(len(points)))
 
-    def cost(a, b):
+    def leg(a, b):
         dist = math.dist(points[a], points[b])
         return dist * BLOCKED_FACTOR if blocked and blocked(a, b) else dist
+
+    # every leg's cost, worked out once: 2-opt asks for the same ones millions of times
+    cost = [[leg(a, b) for b in range(len(points))] for a in range(len(points))]
 
     if blocked:   # a loop round a blocked leg can hide from 2-opt: try several starts, keep the cheapest
         best = None
         for start in range(0, len(points), max(1, len(points) // 12)):
-            order = _two_opt(points, cost, start)
-            total = sum(cost(order[i], order[(i + 1) % len(order)]) for i in range(len(order)))
+            order = _two_opt(cost, start)
+            total = sum(cost[order[i]][order[(i + 1) % len(order)]] for i in range(len(order)))
             if best is None or total < best[0] - 1e-9:
                 best = (total, order)
         order = best[1]
         while order[0] != 0:   # same starting point as before, whatever start won
             order = order[1:] + order[:1]
         return order
-    return _two_opt(points, cost, 0)
+    return _two_opt(cost, 0)
 
 
-def _two_opt(points, cost, start):
-    left = set(range(len(points))) - {start}
+def _two_opt(cost, start):
+    """cost[a][b]: what the leg between points a and b costs."""
+    left = set(range(len(cost))) - {start}
     order = [start]
     while left:
         last = order[-1]
-        nxt = min(left, key=lambda i: cost(last, i))
+        nxt = min(left, key=cost[last].__getitem__)
         order.append(nxt)
         left.remove(nxt)
 
     def d(i, j):
-        return cost(order[i % len(order)], order[j % len(order)])
+        return cost[order[i % len(order)]][order[j % len(order)]]
 
     improved = True
     while improved:
