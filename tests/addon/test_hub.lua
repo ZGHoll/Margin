@@ -249,11 +249,31 @@ do
   P.raid.prices["1:114"] = "13:500" HB.refresh()
   check("raid: 13 isn't 3", p.rows[3].value:GetText():find("none anywhere", 1, true) ~= nil, p.rows[3].value:GetText())
   -- longer and shorter nights
-  p.more.scripts.OnClick()
+  local realCursor, cursor, sl = GetCursorPosition, 0, p.slide
+  GetCursorPosition = function() return cursor end
+  sl.GetEffectiveScale = function() return 2 end
+  sl.GetLeft = function() return 100 end
+  local function at(h) cursor = (100 + 4 + (h - 0.5) / 11.5 * 142) * 2 end   -- the mouse over that many hours
+  local drawn, real = 0, HB.refresh
+  HB.refresh = function(...) drawn = drawn + 1 return real(...) end
+  at(4.5) sl.scripts.OnMouseDown(sl, "LeftButton")
   check("raid: 4.5 hours", n() == "3,18,18,12,7" and p.len:GetText() == "4.5 hours", n() .. " " .. p.len:GetText())
-  for _ = 1, 40 do p.more.scripts.OnClick() end
+  local before = p.h.big:GetText()
+  at(6) sl.scripts.OnUpdate(sl)
+  check("raid: counts and cost follow the slider while it's held", d.raid.hours == 6 and p.len:GetText() == "6 hours" and p.h.big:GetText() ~= before, p.h.big:GetText())
+  drawn = 0
+  sl.scripts.OnUpdate(sl) at(6.1) sl.scripts.OnUpdate(sl)
+  check("raid: nothing redrawn between half hours", drawn == 0 and d.raid.hours == 6, drawn)
+  cursor = 99999 sl.scripts.OnUpdate(sl)
   check("raid: 12 hours at most", d.raid.hours == 12)
-  for _ = 1, 40 do p.less.scripts.OnClick() end
+  sl.scripts.OnMouseUp(sl)
+  check("raid: let go, it stops watching the mouse", rawget(sl.scripts, "OnUpdate") == nil)
+  sl.scripts.OnMouseWheel(sl, -1)
+  check("raid: the wheel moves half an hour", d.raid.hours == 11.5)
+  sl.scripts.OnMouseDown(sl, "LeftButton") sl.scripts.OnHide(sl)
+  check("raid: closed while held, it stops too", rawget(sl.scripts, "OnUpdate") == nil)
+  cursor = -500 sl.scripts.OnMouseDown(sl, "LeftButton") sl.scripts.OnMouseUp(sl)
+  GetCursorPosition, HB.refresh = realCursor, real
   check("raid: half an hour at least", d.raid.hours == 0.5 and n() == "1,2,2,2,1", n())
   d.raid.hours = nil HB.refresh()
   -- the shopping list: full counts of what's short (the list takes off what you have), once however often it's pressed

@@ -331,10 +331,51 @@ function draw(p)
   set(p.scroll, n > ROWS and (p.first .. "-" .. math.min(n, p.first + ROWS - 1) .. " of " .. n .. " \194\183 scroll") or "")
 end
 
-local function step(d)
-  local h = math.max(MIN_H, math.min(MAX_H, hours() + d))
+-- Raid length: a slider in half hours, as on the site (Zach, 12/21/2026). The counts and the cost follow it while it
+-- moves; nothing is redrawn until it reaches another half hour, and it only watches the mouse while you hold it.
+local SLIDE = 150
+local function setHours(h)
+  h = math.max(MIN_H, math.min(MAX_H, math.floor(h * 2 + 0.5) / 2))
+  if h == hours() then return end
   saved().hours = h
   HB.refresh()
+end
+local function slider(parent)
+  local s = CreateFrame("Frame", nil, parent)
+  s:SetSize(SLIDE, 14)
+  s:EnableMouse(true)
+  s:EnableMouseWheel(true)
+  MarginUI.pad(s, 6)
+  s.track = s:CreateTexture(nil, "BORDER")
+  s.track:SetHeight(4)
+  s.track:SetPoint("LEFT")
+  s.track:SetPoint("RIGHT")
+  s.fill = s:CreateTexture(nil, "ARTWORK")
+  s.fill:SetHeight(4)
+  s.fill:SetPoint("LEFT")
+  s.knob = s:CreateTexture(nil, "OVERLAY")
+  s.knob:SetSize(8, 14)
+  MarginUI.onTheme(function()
+    s.track:SetColorTexture(MarginUI.rgb("btnHot", 1))
+    s.fill:SetColorTexture(MarginUI.rgb("gold", 1))
+    s.knob:SetColorTexture(MarginUI.rgb("goldHi", 1))
+  end)
+  function s.show(h)
+    local x = (h - MIN_H) / (MAX_H - MIN_H) * (SLIDE - 8)
+    s.fill:SetWidth(math.max(1, x))
+    s.knob:ClearAllPoints()
+    s.knob:SetPoint("LEFT", x, 0)
+  end
+  local function follow()
+    local x = GetCursorPosition() / (s:GetEffectiveScale() or 1) - (s:GetLeft() or 0)
+    setHours(MIN_H + (x - 4) / (SLIDE - 8) * (MAX_H - MIN_H))
+  end
+  local function stop() s:SetScript("OnUpdate", nil) end
+  s:SetScript("OnMouseDown", function() follow() s:SetScript("OnUpdate", follow) end)
+  s:SetScript("OnMouseUp", stop)
+  s:SetScript("OnHide", stop)   -- the window closed while it was held
+  s:SetScript("OnMouseWheel", function(_, d) setHours(hours() + d * 0.5) end)
+  return s
 end
 local function pickSpec(p, s)
   saved().who[who()] = key(s)
@@ -352,15 +393,13 @@ HB.add("raid", { key = "raid", label = "Raid", feature = "raid", build = functio
   p.scroll = text(p.box, 11, "grey")
   p.scroll:SetPoint("LEFT", p.box.label, "RIGHT", 12, 0)
   -- raid length, at the panel's right
-  p.more = small(p.box, "+", function() step(0.5) end)
-  p.more:SetPoint("TOPRIGHT", -12, -7)
-  p.len = text(p.box, 12, "white", "CENTER")
+  p.len = text(p.box, 12, "white", "RIGHT")
   p.len:SetWidth(62)
-  p.len:SetPoint("RIGHT", p.more, "LEFT", -3, 0)
-  p.less = small(p.box, "-", function() step(-0.5) end)
-  p.less:SetPoint("RIGHT", p.len, "LEFT", -3, 0)
+  p.len:SetPoint("TOPRIGHT", -12, -10)
+  p.slide = slider(p.box)
+  p.slide:SetPoint("RIGHT", p.len, "LEFT", -6, 0)
   p.lenLabel = text(p.box, 12, "grey", "RIGHT")
-  p.lenLabel:SetPoint("RIGHT", p.less, "LEFT", -9, 0)
+  p.lenLabel:SetPoint("RIGHT", p.slide, "LEFT", -11, 0)
   p.lenLabel:SetText("Raid length")
   buildRows(p)
   -- another class: every class and its specs, in the same panel's place
@@ -471,6 +510,7 @@ end, refresh = function(p, _, fresh)
     return
   end
   local h = hours()
+  p.slide.show(h)
   set(p.len, (h == math.floor(h) and string.format("%d", h) or string.format("%.1f", h)) .. (h == 1 and " hour" or " hours"))
   p.list = {}
   local from, to
