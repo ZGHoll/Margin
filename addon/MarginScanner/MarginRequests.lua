@@ -7,7 +7,7 @@
 --  * Off: Settings > Professions > Craft requests (nothing is shown, and nobody hears what you can make).
 -- Messages (prefix MarginCraft): "1;A;<ask>;<h|p>;<item>x<n>,..." asks (h: has the materials, p: pays for yours),
 -- "1;Q;<item>,..." who can make these? and "1;K;<profession>:<level>:<item>+<item>,..." what my characters can,
--- "1;Y;<ask>;<item>,..." I can make these, "1;X;<ask>" taken back, "1;H" just logged in, any asks?
+-- "1;Y;<ask>;<item>,..." I can make these, "1;X;<ask>" taken back, "1;S;<name>#<ask>,..." still wanted?, "1;H" just logged in, any asks?
 -- Kept in gold.req: out (your ask), inb (the ones you got). gold.recipes[character][profession]: what each can make,
 -- gold.profLevel the same way: its level when last opened.
 
@@ -254,9 +254,22 @@ function RQ.again()
   if now() - (b.at or 0) > KEPT then store().back = nil return end
   if b.me == me() and send("X;" .. b.id, b.ch) then store().back = nil end
 end
+-- Taken back while a crafter was offline: they'd never hear. So it's said once more each time you log in, for as long as
+-- they could still have it, and answered when they ask at their own login (RQ.check).
+function RQ.sayGone()
+  local st = store()
+  for id, g in pairs(type(st.gone) == "table" and st.gone or {}) do
+    if now() - (g.at or 0) > KEPT then st.gone[id] = nil elseif g.me == me() then send("X;" .. id, g.ch) end
+  end
+end
 function RQ.cancel()
   local o = RQ.mine()
-  if o then takeBack(o) end
+  if o then
+    takeBack(o)
+    local st = store()
+    st.gone = type(st.gone) == "table" and st.gone or {}
+    st.gone[o.id] = { ch = o.ch, me = o.me, at = now() }
+  end
   store().out = nil
   redraw()
 end
@@ -270,6 +283,27 @@ local function sendYes(e)
   local ids = {}
   for _, x in ipairs(e.items) do ids[#ids + 1] = x[1] end
   return RQ.reach(e) and send("Y;" .. e.id .. ";" .. table.concat(ids, ","), e.ch)
+end
+-- At login: are the ones on your list still wanted? Only whoever asked answers, and only when it isn't.
+function RQ.check()
+  local by = {}
+  for _, e in pairs(store().inb) do if RQ.reach(e) then
+    local l, one = by[e.ch] or {}, e.who .. "#" .. e.id
+    by[e.ch] = l
+    if #l > 0 and #l[#l] + #one < 230 then l[#l] = l[#l] .. "," .. one else l[#l + 1] = one end
+  end end
+  for ch, l in pairs(by) do for _, line in ipairs(l) do send("S;" .. line, ch) end end
+end
+local saidGone = {}
+local function gotS(channel, list)
+  for name, id in list:gmatch("([^,#]+)#(%d+)") do
+    id = tonumber(id)
+    local o = RQ.mine()
+    if name == me() and not (o and o.id == id) and GetTime() - (saidGone[id] or -999) > 30 then
+      saidGone[id] = GetTime()
+      C_Timer.After(1 + math.random() * 2, function() send("X;" .. id, channel) end)
+    end
+  end
 end
 function RQ.answer(key)
   local e = store().inb[key]
@@ -335,11 +369,11 @@ end
 RQ.listText = listText
 
 -- ---------------------------------------------------------------- the alert
-local BLIP = (SOUNDKIT and SOUNDKIT.UI_BNET_TOAST) or 18019
+local SOUND = "Interface\\AddOns\\MarginScanner\\Media\\Craft.ogg"   -- our own (tools/craft_sound.py)
 local function blip()
   local d = gdb()
   if d and d.craftBlip == false then return end
-  if PlaySound then pcall(PlaySound, BLIP, "SFX") end
+  if PlaySoundFile then pcall(PlaySoundFile, SOUND, "SFX") end
 end
 local queue, alert = {}, nil
 local function busy()
@@ -477,6 +511,8 @@ function RQ.receive(prefix, msg, channel, sender)
   elseif kind == "Y" then
     local id, list = rest:match("^(%d+);([%d,]+)$")
     if id then gotYes(sender, tonumber(id), list) end
+  elseif kind == "S" then
+    gotS(channel, rest)
   elseif kind == "Q" then
     if rest:find("^[%d,]+$") then gotQ(channel, rest) end
   elseif kind == "K" then
@@ -510,7 +546,13 @@ function RQ.tidy()
 end
 function RQ.hello()
   local st = store()
-  if not (RQ.on() and knowsAny()) then return end
+  if not RQ.on() then return end
+  if not (st.login and now() - st.login < 600 and now() >= st.login) then
+    st.login = now()
+    RQ.sayGone()
+    RQ.check()
+  end
+  if not knowsAny() then return end
   if st.hello and now() - st.hello < 600 and now() >= st.hello then return end   -- (a /reload isn't a login)
   if send("H", "GUILD") then st.hello = now() end
 end

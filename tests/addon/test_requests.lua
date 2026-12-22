@@ -8,7 +8,7 @@ C_ChatInfo = { RegisterAddonMessagePrefix = function() end, SendAddonMessage = f
 IsInGuild = function() return true end
 GetNumGroupMembers = function() return 1 end
 IsInRaid = function() return false end
-PlaySound = function() SOUNDS = SOUNDS + 1 end
+PlaySoundFile = function(f) SOUNDS = SOUNDS + 1 SOUNDFILE = f end
 UnitName = function() return "Mira Vale" end
 local clock, tick = 1800000000, 1000
 GetServerTime = function() return clock end
@@ -185,6 +185,27 @@ GetProfessions = function() return nil, nil end RQ.tidy()
 check("the game's list not loaded: nothing goes", RQ.recipe(77) ~= nil)
 GetProfessions = function() return 1, nil, nil, nil end GetProfessionInfo = function() return "Alchemy", 0, 299 end RQ.tidy()
 check("a dropped profession goes, the other has today's level", RQ.recipe(77) == nil and RQ.recipe(4) ~= nil and d.profLevel[MarginBags.who()].Alchemy == 299)
+-- cancelled while the other one was offline
+d.req = nil SENT = {}
+hear("1;A;70;h;4x5", nil, "Off Line") hear("1;A;71;h;4x5", "PARTY", "Pal Two") if A():IsShown() then A():Hide() end
+RQ.check()
+local said = {} for _, m in ipairs(SENT) do said[m[3]] = m[2] end
+check("at login: are these still wanted?", said.GUILD == "1;S;Off Line#70" and (said.PARTY == nil or said.PARTY == "1;S;Pal Two#71"), said.GUILD)
+hear("1;X;70", nil, "Off Line")
+check("no longer: it goes, the other stays", d.req.inb["Off Line#70"] == nil and d.req.inb["Pal Two#71"] ~= nil)
+d.req.askedAt = nil pass(200) RQ.ask({ { 4, 1 } }, "GUILD", "h")
+local ME, id = RQ.mine().me, RQ.mine().id
+SENT = {} hear("1;S;" .. ME .. "#" .. id .. ",Some One#5", nil, "Craft Er")
+check("still wanted: nothing said, and not for somebody else's", #SENT == 0)
+RQ.cancel() SENT = {} hear("1;S;" .. ME .. "#" .. id, nil, "Craft Er") hear("1;S;" .. ME .. "#" .. id, nil, "Craft Er")
+check("cancelled: said once", #SENT == 1 and SENT[1][2] == "1;X;" .. id, #SENT)
+SENT = {} RQ.sayGone()
+check("you log in later: said again", #SENT == 1 and SENT[1][2] == "1;X;" .. id)
+d.req.gone[id].at = d.req.gone[id].at - 90000 SENT = {} RQ.sayGone()
+check("after a day it's forgotten", #SENT == 0 and next(d.req.gone) == nil)
+local fh = io.open((SOUNDFILE:gsub("\\", "/"):gsub("^Interface/AddOns", "addon")), "rb")
+check("the sound is ours and in the download", fh ~= nil, SOUNDFILE) if fh then fh:close() end
+d.req = nil
 -- the page stays while you empty it
 hear("1;A;60;h;4x5", nil, "Last One") A():Hide() HB.open("requests") RQ.drop("Last One#60")
 check("removing the last one stays on the page", HB.current() == "requests" and HB.lastError == nil, HB.lastError)
