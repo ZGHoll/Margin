@@ -2878,6 +2878,13 @@ def raid_short(text):
     return ", ".join(out)
 
 
+def addon_stock():
+    """What vendors always stock, for the addon's Shopping list (2.0): {item: copper each}, data/vendor_stock.json with
+    Forever's own purchase price where the game gives one."""
+    raw = (load_json(DATA_DIR / "vendor_stock.json", {}) or {}).get("items") or {}
+    return {int(k): ADDON_VENDOR.get(int(k)) or int(v) for k, v in raw.items()}
+
+
 def addon_raid():
     """The raid consumables for the addon's Raid page (2.0), from site/raid.json written earlier in the same run:
     hours; items {id: [name, quality, effect in a few words, minutes, kind, soulbound]}; specs [[class, spec, role,
@@ -3040,7 +3047,7 @@ def build_addon_prices(results, ruleset_names, gather, updated):
     save_json(SITE_DIR / "addon-prices.json", {"updated": updated, "houses": houses, "prices": prices,
                                                  "smelting": smelting, "realms": realm_map,
                                                  "best": {k: {kind: v[kind] for kind in v if kind != "dungeons"} for k, v in best.items() if k in prices},
-                                                 "normal": normal, "ids": fingerprints, "vendor": ADDON_VENDOR,
+                                                 "normal": normal, "ids": fingerprints, "vendor": ADDON_VENDOR, "stock": addon_stock(),
                                                  "crates": crate_fill, "crate_items": crate_items,
                                                  "moves": moves, "hist": hist, "names": addon_names(name_ids),
                                                  "boards": addon_boards(), "competition": addon_competition(),

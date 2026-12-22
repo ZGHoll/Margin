@@ -35,8 +35,41 @@ def rows(sql, table):
     return cols, ex.table_rows(sql, table)
 
 
+def vendors(sql):
+    """Prints what vendors always stock (no limited supply): consumables, reagents, trade goods and recipes' odds and
+    ends, as "id:copper each:vendors:name". The addon's Shopping list needs it: the game lists a purchase price for things no
+    vendor sells (Silverleaf), so a price alone doesn't say it's sold. Kept in data/vendor_stock.json (ids only)."""
+    cols = create_columns(sql, "item_template") or []
+    at = {c: i for i, c in enumerate(cols)}
+    items = {}
+    for r in rows(sql, "item_template")[1]:
+        try:
+            items[int(r[at["entry"]])] = (int(r[at["class"]]), int(r[at["buy_price"]]), max(1, int(r[at["buy_count"]])), r[at["name"]])
+        except (KeyError, IndexError, ValueError):
+            pass
+    sold = defaultdict(set)
+    for table in ("npc_vendor", "npc_vendor_template"):
+        cols = create_columns(sql, table) or []
+        at = {c: i for i, c in enumerate(cols)}
+        print(f"{table}: {cols}")
+        if "item" not in at:
+            continue
+        for r in rows(sql, table)[1]:
+            if int(r[at["maxcount"]]) == 0:
+                sold[int(r[at["item"]])].add((table, r[at["entry"]]))
+    n = 0
+    for i in sorted(sold):
+        cls, price, each, name = items.get(i, (None, 0, 1, "?"))
+        if cls in (0, 5, 7, 15) and price > 0:
+            n += 1
+            print(f"STOCK {i}:{round(price / each)}:{len(sold[i])}:{cls}:{name}")
+    print(f"Always in stock: {n} items (items known: {len(items)})")
+
+
 def main(mode, path):
     sql = Path(path).read_text(encoding="utf-8", errors="replace")
+    if mode == "vendors":
+        return vendors(sql)
     tables = ["gameobject", "gameobject_template", "pool_gameobject", "pool_template", "pool_pool", "gameobject_spawn_entry"]
     layout = {}
     for t in tables:

@@ -7,10 +7,10 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "explore (report only) or extract (also save the spawn file as a download)"
+        description: "explore (report only), extract (also save the spawn file), or vendors (print what vendors always stock)"
         default: explore
         type: choice
-        options: [explore, extract]
+        options: [explore, extract, vendors]
 
 permissions:
   contents: write   # extract: puts the spawn file on the separate "vmangos-data" branch for review (never main)
