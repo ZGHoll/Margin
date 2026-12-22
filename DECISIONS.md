@@ -17,6 +17,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   switches are navy with a gold knob, its rows as roomy as each page allows.
 - **The companion app only tells you about a new version** (12/21/2026): one line with a link, from margintools.app/app.json.
   It never downloads or runs anything itself. Every build carries the logo (Zach).
+  Its own public repository under GPL-3.0 (12/21/2026), so it can be signed for free by SignPath Foundation (Zach: "Whatever is
+  free"): their name shows as the publisher, never Zach's.
 - **Raid is in 2.0** (12/21/2026, Zach approved the mockup): the site's raid lists with what you have taken off, onto the
   shopping list. "None listed" (your market), "none anywhere" (no market) and "can't be traded" are three different things and
   must read that way (Zach).

@@ -1,0 +1,44 @@
+"""The Windows app's download page (site/app.html): fits every width, in every theme, with working links."""
+import json, os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from common import SITE, block_extras, site
+from playwright.sync_api import sync_playwright
+
+passed = failed = 0
+def check(name, ok, got=""):
+    global passed, failed
+    if ok: passed += 1
+    else: failed += 1; print("FAIL:", name, got)
+
+app = json.loads(site("app.json"))
+check("app.json opens this page", app["url"] == "https://margintools.app/app")
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    pg = b.new_page()
+    errors = []
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.on("console", lambda m: errors.append(m.text) if m.type == "error" and "ERR_FAILED" not in m.text else None)
+    def files(r):
+        f = os.path.join(SITE, r.request.url.split("margintools.app/")[1].split("?")[0])
+        r.fulfill(path=f) if os.path.isfile(f) else r.abort()
+    pg.route("https://margintools.app/**", files)
+    pg.route(re.compile(r"^https://margintools\.app/app$"), lambda r: r.fulfill(body=site("app.html"), content_type="text/html"))
+    block_extras(pg)
+    for theme in ("", "light", "graphite"):
+        for w in (320, 390, 768, 821, 1180):
+            pg.set_viewport_size({"width": w, "height": 800})
+            pg.goto("https://margintools.app/app")
+            pg.evaluate("t => { if (t) document.documentElement.dataset.theme = t }", theme)
+            over = pg.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+            check(f"fits {w} px {theme}", over <= 0, over)
+    check("the version is the one app.json says", pg.inner_text("#version") == app["version"])
+    check("the picture loads", pg.evaluate("document.querySelector('.shot').naturalWidth") > 0)
+    check("the picture isn't stretched", pg.evaluate("(() => { const i = document.querySelector('.shot'), r = i.getBoundingClientRect(); return Math.abs(r.width / r.height - i.naturalWidth / i.naturalHeight) < 0.02 })()"))
+    check("the download is the newest release", pg.get_attribute("#download", "href").endswith("/releases/latest/download/MarginTools.zip"))
+    links = pg.eval_on_selector_all("main a", "a => a.map(x => x.getAttribute('href'))")
+    check("no empty links", all(l and l != "#" for l in links), links)
+    check("What gets sent is a real place", 'id="what"' in site("upload.html"))
+    check("no errors", not errors, errors)
+    b.close()
+print(f"test_app_page.py: {passed} passed, {failed} failed")
+sys.exit(1 if failed else 0)
