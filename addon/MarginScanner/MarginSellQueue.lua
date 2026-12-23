@@ -340,16 +340,19 @@ local function rowClick(self, button)
   end
   SQ.refresh()
 end
-local function rowEnter(self)
-  if not (self.entry and GameTooltip) then return end
-  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-  if GameTooltip.SetItemByID then GameTooltip:SetItemByID(self.entry.id) end
-  GameTooltip:AddLine(" ")
-  GameTooltip:AddLine("Click: post this next", 0.84, 0.70, 0.42)
-  GameTooltip:AddLine("Right-click: skip it this visit", 0.61, 0.64, 0.72)
-  GameTooltip:AddLine("Shift+right-click: never sell it", 0.61, 0.64, 0.72)
-  GameTooltip:Show()
+-- Margin's card for the row under the mouse (MarginItems.lua)
+local function cardInfo(e)
+  local each = SQ.priceFor(e.id) or e.each
+  local about, many = known(e.id) and "" or "~", e.count > 1   -- (~: not looked up here yet)
+  local rows = { { many and "You post each at" or "You post it at", about .. coins(each) } }
+  MarginItems.cardPrices(rows, e.id)
+  local cut = MarginAuction and MarginAuction.cut and MarginAuction.cut() or 0.05
+  cut = math.floor(cut * 100 + 0.5)
+  rows[#rows + 1] = { (many and "All " .. e.count .. ", after the " or "After the ") .. cut .. "% cut", about .. coins(math.floor(each * e.count * (100 - cut) / 100)) }
+  return { id = e.id, bag = e.bag, slot = e.slot, rows = rows }
 end
+SQ.cardInfo = cardInfo   -- tests
+local function rowEnter(self) if MarginItems then MarginItems.card(self, cardInfo) end end
 
 -- The window, shared by Sell your bags, Buy your list (MarginBuyQueue.lua) and the disenchant queue
 -- (MarginDEQueue.lua). o: name, title, key (saved size), button (its global name, for a key binding), click,
@@ -621,7 +624,7 @@ local function build(o)
     r.hi:SetColorTexture(1, 1, 1, 0.06)
     r:SetScript("OnClick", o.rowClick)
     r:SetScript("OnEnter", o.rowEnter)
-    r:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    r:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end if MarginItems then MarginItems.cardHide(r) end end)
     r:Hide()
     f.rows[i] = r
   end
@@ -811,6 +814,23 @@ function SQ.shouldShow()
   return not (MA and MA.tab) or MA.tab() == "sell"   -- the Sell tab of the auction house window (8 Dec)
 end
 
+-- The first of these that fits the line under the button, or nil: without room the deposit goes (in whole silver first)
+-- instead of ending in "...". Measured once per text.
+local ruler, wide, measured = nil, {}, 0
+function SQ.fits(f, ...)
+  local room = tonumber((f.info:GetWidth())) or 0
+  for i = 1, select("#", ...) do
+    local t = select(i, ...)
+    if not wide[t] then
+      ruler = ruler or fs(f, 10)
+      ruler:Hide()
+      ruler:SetText(t)
+      if measured >= 60 then wide, measured = {}, 0 end
+      wide[t], measured = tonumber((ruler:GetStringWidth())) or 0, measured + 1
+    end
+    if room <= 0 or wide[t] <= room then return t end
+  end
+end
 local lastKey
 function SQ.refresh()
   if not SQ.shouldShow() then
@@ -887,9 +907,9 @@ function SQ.refresh()
       end
     end
     local full = function(c) return MarginGold and MarginGold.coins and MarginGold.coins(c) or plain(c) end   -- with copper
-    local line = note or ((low and ("Lowest " .. full(low) .. " \194\183 you " .. full(each) .. " each")
-      or ((known(e.id) and "None listed" or "Not checked") .. " \194\183 Margin price " .. coins(each))) .. (dep and (" \194\183 deposit " .. coins(dep)) or ""))
-    setT(f.info.text, line)
+    local line = low and ("Lowest " .. full(low) .. " \194\183 you " .. full(each) .. " each")
+      or ((known(e.id) and "None listed" or "Not checked") .. " \194\183 Margin price " .. coins(each))
+    setT(f.info.text, note or (dep and SQ.fits(f, line .. " \194\183 deposit " .. coins(dep), line .. " \194\183 deposit " .. coins(math.ceil(dep / 100) * 100))) or line)
     setT(b.text, "Post " .. (qty > 1 and (qty .. " ") or "") .. "for " .. plain(each * qty))
   end
   b.ready = ready

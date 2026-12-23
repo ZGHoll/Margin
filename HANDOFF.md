@@ -57,10 +57,8 @@ something is done, take it out (git keeps it). The long version, with every fini
 - `main`: the live site, hourly data, release workflows. `restyle-1.9` is finished: nothing left on it.
 
 ## Waiting on Zach
-- **Buying and selling speed** (12/23/2026): buying timed again after the fix: 1.7 to 1.9 s, one click each (was 2.4 to 6.4 s). Selling lost a click when Margin asked for his
-  auctions between posts on the Auctions tab: that now waits until 3 s after the last click; in his game after /reload, not timed again. `/margin ah timer` turns the timer off.
-- **Plan's cooldowns and shopping list row** (12/23/2026): built, in his game after /reload, goes out with 2.0.3.
-- **Arrows everywhere in the addon** (12/23/2026): in his game after /reload, goes out with 2.0.3.
+- **2.0.3** (12/23/2026): seen in game: buying at 1.7 to 1.9 s, one click each. Not yet: posting and canceling without lost clicks (`/margin ah timer` turns the timer off),
+  the item card on Buy and Sell rows, Plan's bottom row, the arrows, Report a bug.
 - **2.0, to look at in game** (all built and tested, not all seen): Back, search in the header, a market per character, Your crafts,
   Leaderboards with three records, Settings, the login message, flat windows, slotted buttons, the Raid page with its length slider. Then the "release it".
 - Not tried in game yet: the dungeon timer's Start Upper / Start Undead / Start over, and a full farm route.

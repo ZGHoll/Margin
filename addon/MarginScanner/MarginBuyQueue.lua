@@ -393,20 +393,19 @@ local function rowClick(self, button)
   if MS and MS.pending and MS.pending.id ~= (BQ.queue()[1] or {}).id then MS.cancel() end
   BQ.refresh()
 end
-local function rowEnter(self)
-  local x = self.entry
-  if not (x and GameTooltip) then return end
-  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-  if GameTooltip.SetItemByID then GameTooltip:SetItemByID(x.id) end
-  GameTooltip:AddLine(" ")
-  local MS = MSh()
-  GameTooltip:AddLine("Need " .. x.want .. ", have " .. (x.want - x.need), 0.92, 0.91, 0.87)
+-- Margin's card for the row under the mouse (MarginItems.lua)
+local function cardInfo(x)
+  local MS, coins = MSh(), MarginSellQueue.ui.coins
+  local e = estFor(x)
+  local low = e and e.low or MarginAuction and MarginAuction.seenLow and MarginAuction.seenLow(x.id)
+  local rows = { { "Cheapest now", none[x.id] and not e and "none listed" or low and coins(low) or "..." } }
+  MarginItems.cardPrices(rows, x.id)
+  rows[#rows + 1] = { "You have", (x.want - x.need) .. " of " .. x.want }
   local where = MS and MS.whereText and MS.whereText(x.id)
-  if where then GameTooltip:AddLine("Counting " .. where, 0.61, 0.64, 0.72, true) end
-  GameTooltip:AddLine("Click: buy this next", 0.84, 0.70, 0.42)
-  GameTooltip:AddLine("Right-click: skip it this visit", 0.61, 0.64, 0.72)
-  GameTooltip:Show()
+  return { id = x.id, rows = rows, note = where and ("Includes " .. where) or nil }
 end
+BQ.cardInfo = cardInfo   -- tests
+local function rowEnter(self) if MarginItems then MarginItems.card(self, cardInfo) end end
 
 function BQ.shouldShow()
   if not BQ.on() then return false end

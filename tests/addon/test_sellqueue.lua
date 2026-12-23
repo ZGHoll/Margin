@@ -30,6 +30,7 @@ local W = SQ.window()
 check("window shows on the Sell tab", W and W.shown)
 check("old bags section stays hidden", not PANEL.bags.shown)
 check("same width as the Margin panel", W:GetWidth() == MarginAuction.panelWidth(), W:GetWidth())
+W.info:SetWidth(2000)   -- (the mock counts a coin icon as its letters)
 SELL:Hide()
 MarginAuction.redraw()
 check("there on the other tabs too", W.shown)
@@ -52,6 +53,14 @@ check("both priced from that one search, no more lookups", #searches == 0 and Ma
 MarginHouse.setLow(10620, 15037)
 SQ.refresh()
 check("button names the stack and price", W.button.text.text == "Post 20 for 30g", W.button.text.text)
+do   -- no room for all of it: the deposit in whole silver, then no deposit, never "..."
+  local all, silver, none = "Lowest 1 · you 1 · deposit 4s 80c", "Lowest 1 · you 1 · deposit 5s", nil
+  local len = function(t) local r = CreateFrame("Frame"):CreateFontString() r:SetText(t) return r:GetStringWidth() end
+  W.info:SetWidth(len(all)) check("deposit: in full with room", SQ.fits(W, all, silver) == all)
+  W.info:SetWidth(len(all) - 1) check("deposit: whole silver with less", SQ.fits(W, all, silver) == silver)
+  W.info:SetWidth(len(silver) - 1) check("deposit: gone with none", SQ.fits(W, all, silver) == none)
+  W.info:SetWidth(2000)
+end
 check("info line shows the lowest and deposit", tostring(W.info.text.text):find("Lowest", 1, true) ~= nil and tostring(W.info.text.text):find("deposit", 1, true) ~= nil, W.info.text.text)
 check("current row at the bottom, quality tint, gold edge", W.rows[1].entry.id == 10620 and W.rows[1].edge.shown and W.rows[2].entry.id == 2589)
 W.button.scripts.OnClick(W.button)

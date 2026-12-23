@@ -268,6 +268,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   2 seconds after a purchase nothing of Margin's goes out, and your own auctions are only asked for on the Auctions tab, 3 seconds after your last click on Buy,
   Post or Cancel (the game says "auction canceled" after every purchase, and asking then kept the house busy). Timed after it: 1.7 to 1.9 s a purchase, one
   click each (6 of 6). Selling runs at the house's own pace, about a second a post.
+- **Hovering a Buy or Sell row shows Margin's own card** (12/23/2026, Zach: "Add tooltips to hovered items in the buy and sell list", then "Use Margin's own card"):
+  beside the window, never over the button. The game's own text for the item, then at most four lines that help you buy or sell it. Not the game's tooltip,
+  which gets long with other addons' lines. The main window's rows still have none (`HB.ITEM_TIPS`: "not worth it yet").
 - **Who you picked stays lit when asking for crafts** (12/22/2026, Zach: "keep their name highlighted", "Arrow style, like normal"; from 2.0.2):
   the crafter you click to whisper, as an arrow, until the window opens again. Ask still goes to everyone who can make it, and the window says so.
 - **Craft requests** (12/22/2026, Zach: "Treat it like a profession cooldown, except slightly larger. Maybe have it play a little blip?"; from 2.0): an

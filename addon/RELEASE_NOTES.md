@@ -1,3 +1,19 @@
+## Margin Tools 2.0.3
+
+New
+- Auction house: hover an item in the Buy or Sell list for a card with what it does, its usual price and how many sell a day. Buying, it also shows the cheapest one listed and how many you have. Selling, it shows your price and what you'd get after the cut.
+- Plan: your cooldowns and shopping list sit side by side at the bottom of the Home page, with a picture of what each cooldown makes. Turn it off in Settings > Look.
+- Report a bug: a button at the bottom of Settings, or /margin bug. It has the address of Margin's new Discord and a short summary to paste there. Your character's name and gold are never in it.
+
+Changed
+- Buying is faster, with one click per item. Margin's own lookups no longer get in the way between your clicks, and that goes for posting and canceling too. While the auction house is busy the button is grey, and a click only counts once it lights up again.
+- Auction houses go by faction and ruleset, like Horde PvP or Alliance RP, without the word Market.
+- Tabs and small buttons are arrows now, like the rest of Margin.
+
+Fixed
+- Items no auction house sells, like Brilliant Mana Oil, no longer sit in the Buy list. At the end it tells you if any are left.
+- Sell: the deposit under the button is no longer cut off.
+
 ## Margin Tools 2.0.2
 
 Fixed

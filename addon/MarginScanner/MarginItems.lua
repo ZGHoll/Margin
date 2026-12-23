@@ -519,6 +519,224 @@ local ART_NAMES = {
 }
 local EJ_NAMES = { ["Sunken Temple"] = "Atal'Hakkar", ["The Stockade"] = "Stockade" }
 local artCache, tileCache, blockCache = {}, {}, {}
+-- ---------------------------------------------------------------- the item card (Zach, 12/23/2026: "Use Margin's own card")
+-- Beside a row of the auction house window's Buy and Sell lists while the mouse is on it: what the item does (the game's
+-- own lines) and what helps you buy or sell it. info(entry) gives { id, bag, slot, rows = { { label, value }, ... }, note }.
+-- One frame, made the first time; it follows the list, so when the row gets another item the card does too.
+local CARD_W, CARD_PAD, CARD_LINES, CARD_ROWS = 240, 11, 18, 4
+local card
+local function lineColor(c)
+  local r, g, b = c and c.r or 1, c and c.g or 1, c and c.b or 1
+  if g > 0.9 and r < 0.3 and b < 0.3 then return MarginUI.rgb("pos") end        -- Use:, Equip:
+  if r > 0.9 and g < 0.3 and b < 0.3 then return MarginUI.rgb("neg") end        -- what you can't use yet
+  if r > 0.9 and g > 0.9 and b > 0.9 then return MarginUI.rgb("btnText") end
+  if r == g and g == b then return MarginUI.rgb("grey") end
+  return r, g, b
+end
+-- The game's lines for it, without its vendor price: { { left, color, right, rightColor }, ... }, whether the game is still
+-- fetching them, and its name in full. From the bag slot when there is one: gear "of the Owl" differs from piece to piece.
+local function cardLines(id, bag, slot)
+  local T, data = C_TooltipInfo, nil
+  if not T then return {}, false end
+  if bag and slot and T.GetBagItem then
+    local ok, d = pcall(T.GetBagItem, bag, slot)
+    if ok and type(d) == "table" and d.id == id then data = d end
+  end
+  if not data and T.GetItemByID then
+    local ok, d = pcall(T.GetItemByID, id)
+    if ok and type(d) == "table" then data = d end
+  end
+  if not (data and type(data.lines) == "table" and data.lines[1]) then return {}, true end
+  local kinds = Enum and Enum.TooltipDataLineType
+  local price, fetching = kinds and kinds.SellPrice, rawget(_G, "RETRIEVING_ITEM_INFO") or "Retrieving item information"
+  local out, loading, title = {}, false, nil
+  for i, l in ipairs(data.lines) do
+    if TooltipUtil and TooltipUtil.SurfaceArgs then pcall(TooltipUtil.SurfaceArgs, l) end
+    local left, right = l.leftText, l.rightText
+    if issecretvalue and (issecretvalue(left) or issecretvalue(right)) then left = nil end
+    if type(left) == "string" then
+      if left:find(fetching, 1, true) then loading = true
+      elseif i == 1 then
+        local c = l.leftColor
+        local function hex(v) return math.max(0, math.min(255, math.floor((v or 1) * 255 + 0.5))) end
+        title = c and string.format("|cff%02x%02x%02x%s|r", hex(c.r), hex(c.g), hex(c.b), (left:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))) or nil
+      elseif i > 1 and not (price and l.type == price) and #out < CARD_LINES then
+        left = left:gsub("^%s+", ""):gsub("%s+$", "")
+        if left ~= "" then
+          out[#out + 1] = { left, l.leftColor, type(right) == "string" and right ~= "" and right or nil, l.rightColor }
+        end
+      end
+    end
+  end
+  return out, loading, title
+end
+local function makeCard()
+  local f = CreateFrame("Frame", "MarginToolsItemCard", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  f:SetFrameStrata("TOOLTIP")
+  f:SetClampedToScreen(true)
+  f:SetWidth(CARD_W)
+  f:SetHeight(100)
+  if f.SetBackdrop then
+    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    f:SetBackdropColor(MarginUI.rgb("navy", 1))
+    f:SetBackdropBorderColor(MarginUI.rgb("line", 1))
+  end
+  if MarginUI.round then MarginUI.round(f, 6) end
+  f.icon = f:CreateTexture(nil, "ARTWORK")
+  f.icon:SetSize(28, 28)
+  f.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)   -- without the icon's own border
+  f.icon:SetPoint("TOPLEFT", CARD_PAD, -10)
+  f.name = fs(f, 13)
+  f.name:SetWordWrap(true)
+  f.name:SetWidth(CARD_W - 2 * CARD_PAD - 37)
+  f.name:SetPoint("LEFT", f.icon, "RIGHT", 9, 0)
+  -- the lighter part under it: rounded with the card's corners, its top squared off by a plain strip
+  f.low = f:CreateTexture(nil, "BACKGROUND", nil, -5)
+  f.low:SetPoint("BOTTOMLEFT", 1, 1)
+  f.low:SetPoint("BOTTOMRIGHT", -1, 1)
+  if not (MarginUI.roundTexture and MarginUI.roundTexture(f.low, 6, MarginUI.rgb("soft", 1))) then f.low:SetColorTexture(MarginUI.rgb("soft", 1)) end
+  f.lowTop = f:CreateTexture(nil, "BACKGROUND", nil, -4)
+  f.lowTop:SetPoint("TOPLEFT", f.low, "TOPLEFT")
+  f.lowTop:SetPoint("TOPRIGHT", f.low, "TOPRIGHT")
+  f.lowTop:SetHeight(8)
+  f.lowTop:SetColorTexture(MarginUI.rgb("soft", 1))
+  f.rule = f:CreateTexture(nil, "ARTWORK")
+  f.rule:SetPoint("TOPLEFT", f.low, "TOPLEFT")
+  f.rule:SetPoint("TOPRIGHT", f.low, "TOPRIGHT")
+  f.rule:SetHeight(1)
+  f.rule:SetColorTexture(MarginUI.rgb("line", 1))
+  f.lines, f.rows = {}, {}
+  for i = 1, CARD_ROWS do
+    local r = { label = fs(f, 11), value = fs(f, 11) }
+    r.label:SetTextColor(MarginUI.rgb("grey"))
+    r.value:SetTextColor(1, 1, 1)
+    r.value:SetJustifyH("RIGHT")
+    r.label:SetPoint("TOPLEFT", f.low, "TOPLEFT", CARD_PAD - 1, -8 - (i - 1) * 18)
+    r.value:SetPoint("TOPRIGHT", f.low, "TOPRIGHT", 1 - CARD_PAD, -8 - (i - 1) * 18)
+    f.rows[i] = r
+  end
+  f.note = fs(f, 10)
+  f.note:SetTextColor(MarginUI.rgb("grey"))
+  f.note:SetWordWrap(true)
+  f.note:SetWidth(CARD_W - 2 * CARD_PAD)
+  f:Hide()
+  return f
+end
+-- The item's own lines, from the top down; returns how far down they end, and whether a line couldn't be measured yet.
+local function drawLines(f, list)
+  local y, unsure = 46, false
+  y = math.max(y, 18 + (f.name:GetStringHeight() or 0))   -- (a long name on two or three lines)
+  for i = 1, math.max(#list, #f.lines) do
+    local l, t = f.lines[i], list[i]
+    if t and not l then
+      l = { left = fs(f, 11), right = fs(f, 11) }
+      l.left:SetWordWrap(true)
+      l.right:SetJustifyH("RIGHT")
+      f.lines[i] = l
+    end
+    if t then
+      l.right:SetText(t[3] or "")
+      l.right:SetTextColor(lineColor(t[4]))
+      l.left:SetWidth(CARD_W - 2 * CARD_PAD - (t[3] and (l.right:GetStringWidth() or 0) + 8 or 0))
+      l.left:SetText(t[1])
+      -- "(2 Min Cooldown)" on a line of its own rather than split over two, when that takes no more room
+      local head, tail = t[1]:match("^(.+%S)%s+(%([^()]+%))$")
+      if head then
+        local tall = l.left:GetStringHeight() or 0
+        l.left:SetText(head .. "\n" .. tail)
+        if (l.left:GetStringHeight() or 0) > tall + 1 then l.left:SetText(t[1]) end
+      end
+      l.left:SetTextColor(lineColor(t[2]))
+      l.left:ClearAllPoints() l.left:SetPoint("TOPLEFT", CARD_PAD, -y)
+      l.right:ClearAllPoints() l.right:SetPoint("TOPRIGHT", -CARD_PAD, -y)
+      l.left:Show() l.right:Show()
+      local h = l.left:GetStringHeight() or 0
+      if h < 1 then h, unsure = 13, true end
+      y = y + h + 3
+    else l.left:Hide() l.right:Hide() end
+  end
+  return y + (list[1] and 5 or 2), unsure
+end
+local now = {}   -- what it shows: the row and its info, the item, its text, when it was drawn
+local function drawCard(f)
+  local e = now.row and rawget(now.row, "entry")
+  now.entry, now.drawnAt = e and e.id, GetTime()
+  local ok, d = pcall(now.info, e)
+  if not (e and ok and type(d) == "table") then f:Hide() return end
+  -- its text: read when the item changes, and again while the game is still fetching it
+  local key = d.id .. ":" .. tostring(d.bag) .. ":" .. tostring(d.slot)
+  if now.key ~= key then now.key, now.list, now.loading, now.tries = key, nil, nil, 0 end
+  if not now.list or (now.loading and now.tries < 20) then
+    now.list, now.loading, now.title = cardLines(d.id, d.bag, d.slot)
+    now.tries = now.tries + 1
+  end
+  local name = now.title or IT.colored(d.id)
+  local pic = IT.iconFor(d.id)
+  local sig = { key, name, tostring(pic), now.loading and "" or #now.list, d.note or "" }
+  for _, l in ipairs(now.list) do sig[#sig + 1] = l[1] end
+  for _, r in ipairs(d.rows) do sig[#sig + 1] = r[1] sig[#sig + 1] = r[2] end
+  sig = table.concat(sig, "|")
+  if now.sig == sig then return end
+  now.sig = sig
+  f.icon:SetTexture(pic or 134400)
+  f.name:SetText(name)
+  local y, unsure = drawLines(f, now.list)
+  if unsure then now.sig = nil end   -- (laid out again next time)
+  for i, r in ipairs(f.rows) do
+    local v = d.rows[i]
+    r.label:SetText(v and v[1] or "") r.value:SetText(v and v[2] or "")
+  end
+  local low = 11 + #d.rows * 18
+  f.note:SetText(d.note or "")
+  if d.note then
+    f.note:ClearAllPoints()
+    f.note:SetPoint("TOPLEFT", f.low, "TOPLEFT", CARD_PAD - 1, -10 - #d.rows * 18)
+    low = low + (f.note:GetStringHeight() or 12) + 8
+  end
+  f.low:SetHeight(low)
+  f:SetHeight(y + low + 1)
+end
+function IT.cardHide(row) if card and (not row or now.row == row) then now.row = nil card:Hide() end end
+function IT.card(row, info)
+  if not (row and rawget(row, "entry")) then return end
+  if not card then
+    card = makeCard()
+    local since = 0
+    card:SetScript("OnUpdate", function(f, dt)
+      since = since + (dt or 0)
+      if since < 0.1 then return end
+      since = 0
+      local r = now.row
+      if not (r and r:IsVisible() and r:IsMouseOver()) then IT.cardHide() return end   -- (closed, or the list got shorter)
+      local e = rawget(r, "entry")
+      if (e and e.id) ~= now.entry or GetTime() - now.drawnAt >= 0.5 then drawCard(f) end   -- (another item in this row: at once)
+    end)
+  end
+  local f = card
+  now.row, now.info = row, info
+  -- as big as the window it's beside, level with the row; on the window's other side when there's no room
+  local mine, whole = tonumber((row:GetEffectiveScale())) or 1, tonumber((UIParent:GetEffectiveScale())) or 1
+  f:SetScale(whole > 0 and mine / whole or 1)
+  local right, edge = tonumber((row:GetRight())), tonumber((UIParent:GetRight()))
+  f:ClearAllPoints()
+  if right and edge and (right + 12 + CARD_W) * mine > edge * whole then f:SetPoint("RIGHT", row, "LEFT", -12, 0)
+  else f:SetPoint("LEFT", row, "RIGHT", 12, 0) end
+  f:Show()
+  drawCard(f)
+end
+IT.cardFrame = function() return card end   -- tests
+-- The lines Buy and Sell share: the usual price here and how many sell a day (the market's busiest items only).
+function IT.cardPrices(rows, id)
+  local usual, sure = nil, nil
+  if MarginAuction and MarginAuction.normal then usual, sure = MarginAuction.normal(id) end
+  if usual then rows[#rows + 1] = { "Usual price", (sure == "rough" and "~" or "") .. coins(usual) } end
+  local h = IT.hist(id)
+  if h and h.sold and h.sold > 0 then
+    rows[#rows + 1] = { "Sold a day", (tostring(math.floor(h.sold)):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")) }
+  end
+  return rows
+end
+
 function IT.reset() moveCache, histCache, names, nameOf, artCache, tileCache, blockCache = {}, {}, nil, nil, {}, {}, {} end   -- tests
 local function ejArt(base)
   if not (EJ_GetNumTiers and EJ_SelectTier and EJ_GetInstanceByIndex) then return nil end
