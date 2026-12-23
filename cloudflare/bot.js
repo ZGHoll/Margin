@@ -40,29 +40,48 @@ async function load(path) {
   return r.json();
 }
 
-// The item names, kept while this copy of the worker is awake: every letter typed in /price asks for them.
+// The item names, {"items":{"13468":["Black Lotus",2,"black-lotus"],...}}, searched as text and never unpacked: the free
+// plan allows about 10 ms of work a call, and unpacking 6,000 names alone took that (/price didn't answer, 12/23/2026).
 let names = null, namesAt = 0;
 async function itemNames() {
   if (!names || Date.now() - namesAt > 3600e3) {
-    const items = (await load("history/names.json")).items || {};
-    names = Object.entries(items).map(([id, v]) => ({ id, name: v[0], low: plain(v[0]), slug: v[2] }));
+    const r = await fetch(SITE + "/history/names.json", { cf: { cacheTtl: 300, cacheEverything: true } });
+    if (!r.ok) throw new Error("names: " + r.status);
+    names = await r.text();
     namesAt = Date.now();
   }
   return names;
 }
-const plain = (s) => String(s).toLowerCase().replace(/[’']/g, "").trim();
+export function byId(text, id) {
+  const at = text.indexOf(`"${id}":["`);
+  return at < 0 ? null : entry(text, at);
+}
+function entry(text, at) {   // the item written at this place
+  const colon = text.indexOf(":", at), row = JSON.parse(text.slice(colon + 1, text.indexOf('"]', colon) + 2));
+  return { id: text.slice(at + 1, colon - 1), name: row[0], slug: row[2] };
+}
 
 // Best matches first: the exact name, names that start with it, names with a word that starts with it, then the rest.
-export function match(list, text, max = 25) {
-  const q = plain(text);
+// It compares with the last part ("black-lotus"), where "Wizard's" is "wizard-s": 's is
+// joined on both sides, so capitals and a left-out apostrophe don't matter.
+export function match(text, typed, max = 25) {
+  const q = String(typed).toLowerCase().replace(/[’']s(?![a-z])/g, "s").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   if (!q) return [];
-  const words = q.split(/\s+/), found = [];
-  for (const it of list) {
-    if (!words.every((w) => it.low.includes(w))) continue;
-    const at = it.low.indexOf(q);
-    found.push([it.low === q ? 0 : at === 0 ? 1 : it.low.includes(" " + q) ? 2 : at > 0 ? 3 : 4, it.low.length, it]);
+  const words = q.split("-"), found = [];
+  // one or two letters are in nearly every name: then only names that start with them
+  const look = q.length < 3 ? ',"' + q : words.reduce((a, b) => (b.length > a.length ? b : a)).replace(/(.{2})s$/, "$1");
+  for (let at = text.indexOf(look); at >= 0; at = text.indexOf(look, at + 1)) {
+    const end = text.indexOf('"', at + (q.length < 3 ? 2 : 0));
+    if (text[end + 1] !== "]") continue;   // not in the last part
+    const slug = text.slice(text.lastIndexOf('"', end - 1) + 1, end).replace(/-s(?=-|$)/g, "s");
+    if (words.every((w) => slug.includes(w))) {
+      const i = slug.indexOf(q);
+      found.push([slug === q ? 0 : i === 0 ? 1 : slug.includes("-" + q) ? 2 : i > 0 ? 3 : 4, slug.length, slug, end]);
+    }
+    at = end;
   }
-  return found.sort((a, b) => a[0] - b[0] || a[1] - b[1] || (a[2].low < b[2].low ? -1 : 1)).slice(0, max).map((f) => f[2]);
+  return found.sort((a, b) => a[0] - b[0] || a[1] - b[1] || (a[2] < b[2] ? -1 : 1)).slice(0, max)
+    .map((f) => entry(text, text.lastIndexOf('"', text.lastIndexOf('":["', f[3]) - 1)));
 }
 
 // Today's price and listings, and the usual price (the middle of the last 14 days), as the site's Prices page does it.
@@ -80,9 +99,9 @@ export function priceNow(series, today) {
 async function price(options) {
   const text = String((options.item || "")).slice(0, 80);
   const list = await itemNames();
-  const item = /^id:\d+$/.test(text) ? list.find((i) => i.id === text.slice(3)) : match(list, text, 1)[0];
+  const item = /^id:\d+$/.test(text) ? byId(list, text.slice(3)) : match(list, text, 1)[0];
   if (!item) return quiet(`I don't know an item called "${text.replace(/[`*_~|<>@\\]/g, "")}". Start typing its name and pick it from the list.`);
-  const [index, shard] = await Promise.all([load("history/index.json"), load(`history/${Number(item.id) % (await shards())}.json`)]);
+  const index = await load("history/index.json"), shard = await load(`history/${Number(item.id) % index.shards}.json`);
   const series = (shard.items || {})[item.id] || {};
   let cheapest = null;
   const fields = HOUSES.map(([side, houses]) => ({
@@ -102,8 +121,6 @@ async function price(options) {
     footer: { text: "Market prices. The % is against the usual price there. Updated" }, timestamp: index.updated,
   }] });
 }
-let shardCount = 0;
-async function shards() { return shardCount || (shardCount = (await load("history/index.json")).shards || 256); }
 
 async function best(options) {
   const id = Number(options.market), name = houseName(id);

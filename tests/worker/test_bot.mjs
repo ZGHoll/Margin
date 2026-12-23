@@ -20,7 +20,7 @@ const env = { PUBLIC_KEY: toHex(await crypto.subtle.exportKey("raw", keys.public
 const today = 20810;
 const files = {
   "history/names.json": { items: { 13468: ["Black Lotus", 2, "black-lotus"], 1: ["Lotus Root", 1, "lotus-root"],
-    2: ["Wizard's Black Hat", 2, "wizards-black-hat"], 3: ["Black Lotus Extract", 1, "black-lotus-extract"], 4: ["Rare Thing", 3, "rare-thing"] } },
+    2: ["Wizard's Black Hat", 2, "wizard-s-black-hat"], 3: ["Black Lotus Extract", 1, "black-lotus-extract"], 4: ["Rare Thing", 3, "rare-thing"] } },
   "history/index.json": { updated: "2026-12-23T17:23:45Z", today, shards: 256 },
   "best.json": { updated: "2026-12-23T17:23:45Z", houses: {
     "1:113": { craft: ["Felblood Soul Bag", 216280, "Tailoring", 300, 1, 279271], flip: ["Codex of Defense", 138357, 35, 3, 18357, 170000, 262293, 25, 2, 360000],
@@ -62,6 +62,9 @@ check("typing offers items, closest first", r.body.type === 8 && r.body.data.cho
 r = await send({ type: 4, data: { name: "price", options: [{ name: "item", value: "wizards", focused: true }] } });
 check("the apostrophe can be left out", r.body.data.choices[0].name === "Wizard's Black Hat", r);
 r = await send({ type: 4, data: { name: "price", options: [{ name: "item", value: "", focused: true }] } });
+for (const text of ["Wizard's Black Hat", "WIZARD\u2019S BLACK", "hat wizard"])
+  check("found by: " + text, bot.match(JSON.stringify(files["history/names.json"]), text)[0]?.id === "2");
+check("one letter: only names that start with it", bot.match(JSON.stringify(files["history/names.json"]), "l").map((i) => i.name).join() === "Lotus Root");
 check("nothing typed yet: no list", r.body.data.choices.length === 0, r);
 
 for (const item of ["id:13468", "black lotus"]) {
