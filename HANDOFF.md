@@ -3,6 +3,15 @@
 For the next Claude session. Read CLAUDE.md and DECISIONS.md first; this is only what's in flight. Keep it short: when
 something is done, take it out (git keeps it). The long version, with every finished item: `git show f76d786:HANDOFF.md`.
 
+## Margin's Discord (12/23/2026)
+
+- Server "Margin", invite that never expires: https://discord.gg/xarY7NYtBb (lands in #welcome). Not yet linked from the site, app or addon.
+- #welcome and #updates are read-only; #general, #bug-reports and #ideas (forums, "Fixed" and "Added" tags are moderators-only).
+- Members can't ping everyone, make private threads, add emoji, use outside apps or create events. Verified email, account over 5 minutes old, image filter on.
+- Roles Testers, Supporters, Users: name tags, no permissions. Users isn't given out by itself (needs a bot or Discord's Community onboarding).
+- Supporters from Ko-fi (ko-fi.com/sulntv): waits on Zach approving Ko-fi's bot. Its role must sit above Supporters.
+- Artwork: Drive "Margin Discord".
+
 ## Where things are
 - **Addon 2.0.2** is out (CurseForge and Wago, 12/22, `addon-live` = 46a3a69): the crafter you pick stays lit, arrows in that window.
 - **2.0.1**, the same evening: craft request fixes (not tried between two real players yet) and the Everloot route spots.
