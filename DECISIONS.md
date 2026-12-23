@@ -5,6 +5,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Product
 
+- **Your big drops in the Windows app** (12/23/2026, Zach: "Just mine/the user", "2 Beside Today"; app 0.1.8 with the next addon): Looted, a tab
+  beside Today, there only when there's something: every epic you loot, and BoE gear, bags and recipes worth 10g or more, the last 7 days.
+  Never anyone else's drops, never uploaded. It fills when the game saves (/reload, logout, exit), so it can't be live.
 - **2.0 is one window** (12/21/2026, Zach's mockups; released 12/22/2026): a sidebar with the site's sections in the
   site's order, then "Yours" (Shopping list, Auctions, Gold), with Settings as a page inside it. It always opens on Home.
 - **A route run shows little** (12/21/2026, Zach: "our own UI for the path may also be a little too cluttered", then "Yes" to the mockup): a

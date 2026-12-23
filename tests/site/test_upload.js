@@ -60,6 +60,7 @@ check("a level that can't be is left out", codeToFile("MARGINUP1;h=1:113;lv=99")
     '},',
     '["usage"] = "ah:12,gold:5",',
     '["gold"] = {',
+    '["drops"] = { { ["t"] = 1800000000, ["n"] = "Big Epic", ["q"] = 4, ["v"] = 100000, }, },',
     '["ledger"] = {',
     '["2026-12-17"] = {',
     '["Norilline Fyrwen"] = { ["ah"] = 120000, },',
@@ -96,7 +97,7 @@ check("a level that can't be is left out", codeToFile("MARGINUP1;h=1:113;lv=99")
     '["d:10123"]', 'attempt to index nil {x}', '["usage"] = "ah:12,gold:5"', '"1411,52.1,70.2,2447,1800000000"', '["felwood-1,10.0,20.0,30.0,40.0"]',
     '["i"] = "Ragefire Chasm"', '[2589] = 4', '"1800000000,1,H,7054,1,60000"', '["1:113"] = "1800000000:2589,2592"', '["board"] = "Thornwick"'])
     check("trim keeps " + keep, t.includes(keep), t);
-  for (const gone of ["ledger", "Norilline", "Lori Ninne", "altCounts", "mailWaiting", "Someone Else", "welcomed", "debug", "secret", '["sync"]', "MAGE", '["house"]'])
+  for (const gone of ["drops", "Big Epic", "ledger", "Norilline", "Lori Ninne", "altCounts", "mailWaiting", "Someone Else", "welcomed", "debug", "secret", '["sync"]', "MAGE", '["house"]'])
     check("trim leaves out " + gone, !t.includes(gone), t);
   // braces balance, so the file still reads as one table
   const bal = t.replace(/"(?:[^"\\]|\\.)*"/g, "").split("").reduce((d, ch) => d + (ch === "{") - (ch === "}"), 0);
