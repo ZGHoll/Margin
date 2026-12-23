@@ -18,7 +18,7 @@ Work in flight (what was done last, what waits on Zach): `HANDOFF.md`.
 ## What's here
 
 - `site/`: margintools.app (static site, deployed by `deploy-site.yml`, live in about 10 minutes after a push to main).
-- `cloudflare/`: the Worker (uploads, codes). Deployed by `deploy-worker.yml`.
+- `cloudflare/`: the Worker (uploads, codes), deployed by `deploy-worker.yml`, and the Discord bot (`bot.js`, `deploy-bot.yml`).
 - `update_data.py` and `data/`: the hourly price and data update (`update.yml`), and `daily-prices.yml`.
 - `addon/MarginScanner/`: the Margin Tools addon (CurseForge slug `margintools`).
 - `addon/MarginCultivate/`: Margin Tools: Cultivate (CurseForge project 1860155).
@@ -127,7 +127,7 @@ that isn't an outdated copy of something replaced still needs his OK first.
 ## Never
 
 - Secrets in files or chat. They live only in GitHub or Cloudflare (Blizzard client id/secret, PULL_KEY,
-  CURSEFORGE_API_TOKEN, WAGO_API_TOKEN, Discord webhooks, CLOUDFLARE_API_TOKEN / ACCOUNT_ID, WATCHDOG_GH_TOKEN). The Cloudflare
+  CURSEFORGE_API_TOKEN, WAGO_API_TOKEN, DISCORD_BOT_TOKEN, Discord webhooks, CLOUDFLARE_API_TOKEN / ACCOUNT_ID, WATCHDOG_GH_TOKEN). The Cloudflare
   analytics token in the site is public by design.
 - Scraping or redistributing All-Rights-Reserved data or code. Naowh Forever is ARR: learn techniques, never copy.
 - `/mt` as a slash command.

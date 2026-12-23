@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Margin's Discord bot, everything around cloudflare/bot.js. Run by GitHub (deploy-bot.yml, release-scanner.yml).
+
+    python3 tools/discord_bot.py setup           put the bot live: the worker, its commands, picture and #welcome button
+    python3 tools/discord_bot.py announce addon  post the newest addon version in #updates (once per version)
+    python3 tools/discord_bot.py announce app    the same for the Windows app (site/app.json)
+    python3 tools/discord_bot.py show            print what would be sent; needs no token
+
+Needs DISCORD_BOT_TOKEN, and for setup CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. Ids are looked up by name, so
+nothing secret is written here. Without a bot token it says so and stops without failing.
+"""
+import base64, json, os, re, sys, time, urllib.error, urllib.request, uuid
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+GUILD = "1585338797430935564"   # Margin's server
+WORKER = "margin-bot"
+GOLD = 0xD6B26A
+TOKEN = os.environ.get("DISCORD_BOT_TOKEN", "").strip()
+
+
+def commands():
+    source = (ROOT / "cloudflare" / "bot.js").read_text(encoding="utf-8")
+    choices = [{"name": f"{side} {kind}", "value": number}
+               for side, row in re.findall(r'\["(Horde|Alliance|Blackwater)", \[(.+)\]\],', source)
+               for kind, number in re.findall(r'\["([^"]+)", (\d+)\]', row)]
+    return [
+        {"name": "price", "type": 1, "description": "An item's price at every auction house",
+         "options": [{"type": 3, "name": "item", "description": "Start typing its name", "required": True, "autocomplete": True}]},
+        {"name": "best", "type": 1, "description": "Today's best craft, flip, dungeon and farm route",
+         "options": [{"type": 3, "name": "market", "description": "Your auction house", "required": True, "choices": choices}]},
+    ]
+
+
+def addon_post():
+    notes = (ROOT / "addon" / "RELEASE_NOTES.md").read_text(encoding="utf-8")
+    title, body = re.match(r"\s*## (.+?)\n(.*?)(?=\n## |\Z)", notes, re.S).groups()
+    body = re.sub(r"^(New|Changed|Fixed)$", r"**\1**", body.strip(), flags=re.M)
+    if len(body) > 3500:
+        body = body[:3500].rsplit("\n", 1)[0] + "\n[The rest is on the What's new page](https://margintools.app/whats-new.html)"
+    links = ("[CurseForge](https://www.curseforge.com/wow/addons/margintools) · [Wago](https://addons.wago.io/addons/margin-tools)"
+             "\nIt can take a few minutes to show up in your addon app.")
+    return {"embeds": [{"title": title.strip() + " is out", "color": GOLD, "description": body + "\n\n" + links}]}
+
+
+def app_post():
+    app = json.loads((ROOT / "site" / "app.json").read_text(encoding="utf-8"))
+    note = (app.get("note") or "").strip()
+    return {"embeds": [{"title": f"Margin for Windows {app['version']} is out", "color": GOLD,
+                        "description": (note + "\n\n" if note else "") + "[Download it](https://margintools.app/client)"}]}
+
+
+def welcome_post():
+    return {"content": "Using Margin? Press the button and you'll get the Users role.",
+            "components": [{"type": 1, "components": [{"type": 2, "style": 2, "label": "Get the Users role", "custom_id": "role:users"}]}]}
+
+
+def call(method, url, body=None, headers=None, raw=None):
+    data = raw if raw is not None else (json.dumps(body).encode() if body is not None else None)
+    head = {"Content-Type": "application/json", **(headers or {})}
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, data, head, method=method), timeout=30) as r:
+                text = r.read()
+                return json.loads(text) if text else None
+        except urllib.error.HTTPError as e:
+            answer = e.read().decode("utf-8", "replace")[:400]
+            if e.code == 429 and attempt < 3:
+                time.sleep(min(20, float(e.headers.get("Retry-After") or 2)))
+                continue
+            sys.exit(f"ERROR: {method} {re.sub(r'accounts/[^/]+', 'accounts/...', url)}: HTTP {e.code} {answer}")
+
+
+def discord(method, path, body=None):
+    return call(method, "https://discord.com/api/v10" + path, body,
+                {"Authorization": "Bot " + TOKEN, "User-Agent": "DiscordBot (https://margintools.app, 1)"})
+
+
+def channel(name):
+    found = [c["id"] for c in discord("GET", f"/guilds/{GUILD}/channels") if c["name"] == name and c["type"] in (0, 5)]
+    return found[0] if found else sys.exit(f"ERROR: no #{name} channel")
+
+
+def post_once(name, message, same, limit=100):
+    """Posts it unless one of the bot's own messages there already is the same (same(message) says so)."""
+    where, me = channel(name), discord("GET", "/users/@me")["id"]
+    if any(m["author"]["id"] == me and same(m) for m in discord("GET", f"/channels/{where}/messages?limit={limit}")):
+        print(f"#{name}: already there, nothing posted")
+        return
+    discord("POST", f"/channels/{where}/messages", {"allowed_mentions": {"parse": []}, **message})
+    print(f"#{name}: posted")
+
+
+def announce(what):
+    message = addon_post() if what == "addon" else app_post()
+    title = message["embeds"][0]["title"]
+    post_once("updates", message, lambda m: any(e.get("title") == title for e in m.get("embeds", [])))
+
+
+def setup():
+    account = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "")
+    api = f"https://api.cloudflare.com/client/v4/accounts/{account}/workers"
+    auth = {"Authorization": "Bearer " + os.environ.get("CLOUDFLARE_API_TOKEN", "")}
+    app = discord("GET", "/applications/@me")
+    role = next((r["id"] for r in discord("GET", f"/guilds/{GUILD}/roles") if r["name"] == "Users"), None) or sys.exit("ERROR: no Users role")
+
+    meta = {"main_module": "bot.js", "compatibility_date": "2026-12-01", "bindings": [
+        {"type": "plain_text", "name": "PUBLIC_KEY", "text": app["verify_key"]},
+        {"type": "plain_text", "name": "GUILD_ID", "text": GUILD},
+        {"type": "plain_text", "name": "USERS_ROLE", "text": role},
+        {"type": "secret_text", "name": "BOT_TOKEN", "text": TOKEN}]}
+    edge = uuid.uuid4().hex
+    parts = [('name="metadata"', "application/json", json.dumps(meta)),
+             ('name="bot.js"; filename="bot.js"', "application/javascript+module", (ROOT / "cloudflare" / "bot.js").read_text(encoding="utf-8"))]
+    raw = "".join(f"--{edge}\r\nContent-Disposition: form-data; {n}\r\nContent-Type: {t}\r\n\r\n{b}\r\n" for n, t, b in parts) + f"--{edge}--\r\n"
+    call("PUT", f"{api}/scripts/{WORKER}", raw=raw.encode(), headers={**auth, "Content-Type": "multipart/form-data; boundary=" + edge})
+    call("POST", f"{api}/scripts/{WORKER}/subdomain", {"enabled": True}, auth)
+    url = f"https://{WORKER}.{call('GET', f'{api}/subdomain', headers=auth)['result']['subdomain']}.workers.dev"
+    print("Worker:", url)
+    for _ in range(20):   # a new address takes a moment to answer
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "margin-setup"}), timeout=10) as r:
+                if b"margin-bot" in r.read():
+                    break
+        except OSError:
+            pass
+        time.sleep(3)
+    if app.get("interactions_endpoint_url") != url:   # Discord checks the address with signed test calls before taking it
+        discord("PATCH", "/applications/@me", {"interactions_endpoint_url": url})
+    discord("PUT", f"/applications/{app['id']}/guilds/{GUILD}/commands", commands())
+    print("Commands: /price, /best")
+    if not discord("GET", "/users/@me").get("avatar"):
+        picture = base64.b64encode((ROOT / "site" / "icon-512.png").read_bytes()).decode()
+        discord("PATCH", "/users/@me", {"avatar": "data:image/png;base64," + picture})
+        print("Picture: set")
+    post_once("welcome", welcome_post(), lambda m: any(b.get("custom_id") == "role:users" for r in m.get("components", []) for b in r.get("components", [])))
+
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    if args == ["show"]:
+        print(json.dumps({"commands": commands(), "addon": addon_post(), "app": app_post(), "welcome": welcome_post()}, indent=1))
+    elif args not in (["setup"], ["announce", "addon"], ["announce", "app"]):
+        sys.exit(__doc__)
+    elif not TOKEN:
+        print("::warning::DISCORD_BOT_TOKEN isn't set yet, so the bot was left alone.")
+    elif args == ["setup"]:
+        setup()
+    else:
+        announce(args[1])

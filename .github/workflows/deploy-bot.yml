@@ -1,0 +1,41 @@
+name: Update the Discord bot
+
+# Puts Margin's Discord bot live (cloudflare/bot.js, its commands, picture and #welcome button) whenever it changes or
+# when started by hand, and posts a new Windows app version in #updates when site/app.json changes. New addon versions
+# are posted by release-scanner.yml. Everything can run again safely: nothing is posted twice.
+# Needs the secret DISCORD_BOT_TOKEN (Zach adds it in GitHub) and the two Cloudflare secrets.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'cloudflare/bot.js'
+      - 'tools/discord_bot.py'
+      - 'site/app.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: discord-bot
+  cancel-in-progress: false
+
+jobs:
+  bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Put the bot live
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 tools/discord_bot.py setup
+      - name: Post a new Windows app version
+        if: github.event_name == 'push'
+        run: |
+          if git diff --name-only HEAD~1 HEAD | grep -qx site/app.json; then python3 tools/discord_bot.py announce app; fi

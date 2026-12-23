@@ -14,6 +14,10 @@ something is done, take it out (git keeps it). The long version, with every fini
 - Role colours (Zach, 12/23/2026): Creator (only Suln, no permissions, top of the list) Margin's gold `d6b26a`; Testers a lighter navy
   `6a8fc8` (the real navy can't be read on Discord's dark background); Supporters sage green `9caf88`; Users left alone.
 - #new-members (read-only) gets Discord's own "just joined" and boost messages, not #general (Zach, 12/23/2026).
+- Example posts are pinned in #bug-reports and #ideas.
+- The Margin bot: `cloudflare/bot.js` (its own Worker, margin-bot), `tools/discord_bot.py`, "Update the Discord bot" workflow. `/price`,
+  `/best`, a Users role button in #welcome, and new addon and app versions posted in #updates, once each. Waiting on Zach: the
+  DISCORD_BOT_TOKEN secret and adding the bot to the server. It needs Send Messages in #welcome and #updates, and its role above Users.
 - The Discord link (12/23/2026): on the site; in the app and the addon (`MarginReport.lua`, Settings > Report a bug, `/margin bug`) it goes out with 0.1.8 and 2.0.3.
 - Animated server icon: `Margin Discord/margin-discord-icon-animated.gif` in Drive. Needs Boost Level 1 (2 boosts) before Discord takes it.
 - Artwork: Drive "Margin Discord".

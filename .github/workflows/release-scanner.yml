@@ -66,6 +66,14 @@ jobs:
           curl -sS -m 30 -H "Content-Type: application/json" \
             -d "{\"username\":\"Margin alerts\",\"content\":\"Margin Tools: the Wago upload FAILED (CurseForge is a separate step). Details: $RUN_URL\"}" "$HOOK" || true
 
+      # #updates in Margin's Discord. Never fails the run (see Wago above), and posts a version only once.
+      - name: Post it in Discord
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        continue-on-error: true
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: python3 tools/discord_bot.py announce addon
+
       - name: Keep the zip as a download
         if: always()
         uses: actions/upload-artifact@v4
