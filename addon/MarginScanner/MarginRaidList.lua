@@ -241,7 +241,7 @@ local function paint(b, id, value, many, valueW)   -- valueW: the room kept for 
   b:Show()
 end
 
-HR.kit = { window = window, show = show, itemRow = itemRow, note = note, paint = paint }   -- (MarginRequests.lua)
+HR.kit = { window = window, show = show, itemRow = itemRow, note = note, paint = paint, field = field, text = text, W = W }   -- (MarginRequests.lua)
 local adding
 function HR.openAdd(spec)
   if not adding then

@@ -914,7 +914,7 @@ end
 -- anything else that isn't a command is searched for (/margin runecloth = /margin find runecloth).
 local KNOWN = { "find", "gold", "route", "arrow", "minimap", "ah", "ledger", "undercut", "mail", "settings", "cd",
   "alts", "dock", "theme", "sparkle", "prof", "upload", "list", "de", "house", "runs", "tracker", "nodes", "scan", "stop",
-  "status", "auto", "recipes", "about", "trainer", "tip", "errors", "size", "craftnext", "art", "help" }
+  "status", "auto", "recipes", "about", "trainer", "tip", "errors", "bug", "size", "craftnext", "art", "help" }
 local function editDistance(a, b)
   local prev = {}
   for j = 0, #b do prev[j] = j end
@@ -1087,6 +1087,7 @@ SlashCmdList.MARGINSCANNER = function(msg)
       line("/margin status · stop · auto on|off", "the item scan")
       line("/margin ledger on|off", "the gold ledger")
       line("/margin about", "welcome window")
+      line("/margin bug", "report a bug on Margin's Discord")
       line("/margin errors · errors clear", "Margin Tools errors noted for your next upload")
       line("/margin perf · perf reset", "how much time and memory Margin Tools uses")
       line("/margin clear · recipes · trainer · debug on|off", "troubleshooting")

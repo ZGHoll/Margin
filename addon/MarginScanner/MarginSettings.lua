@@ -588,7 +588,11 @@ local function build()
   end
   f.tabLine = tex(f, LINE, 1)   -- the sidebar's edge
   f.tabLine:SetWidth(1)
-  if hub then f.tabLine:Hide() end
+  if hub then
+    f.tabLine:Hide()
+    f.report = MarginHub.link(f, "Report a bug", function() if MarginReport then MarginReport.open() end end)
+    f.report:SetPoint("BOTTOMLEFT", f.box, "BOTTOMLEFT", 10 - SIDE, 7)
+  end
 
   -- one page per group
   local function changedRow() local d = gdb() if d then MS.refresh() end end

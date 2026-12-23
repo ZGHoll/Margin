@@ -1188,6 +1188,7 @@ function MT.command(cmd, rest)
   if cmd == "minimap" then setup() if MarginMinimap then MarginMinimap.command(rest) end return true end
   if cmd == "ah" then setup() if MarginAuction then MarginAuction.command(rest) end return true end
   if cmd == "ledger" then setup() if MarginLedger then MarginLedger.command(rest) end return true end
+  if cmd == "bug" or cmd == "report" then setup() if MarginReport then MarginReport.open() end return true end
   if cmd == "errors" then
     setup()
     local E = MarginErrors

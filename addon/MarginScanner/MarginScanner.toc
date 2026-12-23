@@ -54,3 +54,4 @@ MarginHubPages.lua
 MarginHubRaid.lua
 MarginRaidList.lua
 MarginRequests.lua
+MarginReport.lua

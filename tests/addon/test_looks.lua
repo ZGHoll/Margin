@@ -4,7 +4,7 @@ dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
 local dir = (arg[0]:match("^(.*)/tests/") or ".") .. "/addon/MarginScanner/"
 local files = {}
 for _, f in ipairs({ "MarginAuction", "MarginBank", "MarginBuyQueue", "MarginCooldowns", "MarginCraftTime", "MarginDEQueue", "MarginDisenchant",
-    "MarginGold", "MarginHome", "MarginHub", "MarginHubPages", "MarginHubRaid", "MarginRaidList", "MarginRequests", "MarginLedger", "MarginMail", "MarginNote", "MarginProfession", "MarginRun", "MarginScanner",
+    "MarginGold", "MarginHome", "MarginHub", "MarginHubPages", "MarginHubRaid", "MarginRaidList", "MarginRequests", "MarginReport", "MarginLedger", "MarginMail", "MarginNote", "MarginProfession", "MarginRun", "MarginScanner",
     "MarginSellQueue", "MarginSettings", "MarginShop", "MarginUI" }) do
   local h = io.open(dir .. f .. ".lua") if h then files[f] = h:read("a") h:close() end
 end
