@@ -26,8 +26,8 @@ something is done, take it out (git keeps it). The long version, with every fini
   Icons in `design/bot-emoji`: coins, sections, Horde and Alliance (Blizzard's crests from the game files), Blackwater (drawn by us).
 - `/movers` and `/dungeon` (12/23/2026): on, the full list of commands is posted in #updates (again by itself whenever the commands change), pictures hourly from
   `tools/bot_lists.py`. The week's records were tried in #bot-testing (posted once) and are set for Mondays 8 PM Pacific in #dungeon-runs: first real one 12/28.
-- Monday's post: `weekPost` in bot.js, Cloudflare's clock, `0 4 * * TUE` UTC (Monday 8 PM Pacific), #dungeon-runs, once a week, none without runs. Not seen live
-  yet: try it with the workflow's `test` box, `{"WEEK_CHANNEL": "bot-testing", "WEEK_CRON": "<minute> <hour> * * *"}`, then a normal run **after** it finishes.
+- Monday's post: `weekPost` in bot.js, Cloudflare's clock, `0 4 * * TUE` UTC (Monday 8 PM Pacific), #dungeon-runs, once a week, none without runs. To
+  try it again: the workflow's `test` box, `{"WEEK_CHANNEL": "bot-testing", "WEEK_CRON": "<minute> <hour> * * *"}`, then a normal run **after** it finishes.
 - A file that hangs: bot.js asks again after 0.5 and 1.2 s; past 2 s it says "thinking" and fills in the answer (tried live with `{"WAIT_MS": 1}`).
 - "Brag" section, open to everyone: #big-flips, #mail-hauls, #big-drops, #dungeon-runs (Zach, 12/23/2026).
 - The Discord link (12/23/2026): on the site; in the app and the addon (`MarginReport.lua`, Settings > Report a bug, `/margin bug`) it goes out with 0.1.8 and 2.0.3.
