@@ -5,6 +5,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Product
 
+- **Bugs go to Margin's Discord** (12/23/2026, Zach: "maybe a Discord would be easier to manage", "Build it"): "Report a bug" on the site, in the app and in the
+  addon all lead to margintools.app/discord, not GitHub. The addon's window adds a summary to paste: never a character name or gold.
 - **Your big drops in the Windows app** (12/23/2026, Zach: "Just mine/the user", "2 Beside Today"; app 0.1.8 with the next addon): Looted, a tab
   beside Today, there only when there's something: every epic you loot, and BoE gear, bags and recipes worth 10g or more, the last 7 days.
   Never anyone else's drops, never uploaded. It fills when the game saves (/reload, logout, exit), so it can't be live.

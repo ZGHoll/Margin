@@ -5,14 +5,17 @@ something is done, take it out (git keeps it). The long version, with every fini
 
 ## Margin's Discord (12/23/2026)
 
-- Server "Margin", invite that never expires: https://discord.gg/xarY7NYtBb (lands in #welcome). Not yet linked from the site, app or addon.
+- Server "Margin", invite that never expires: https://discord.gg/xarY7NYtBb (lands in #welcome). The invite is written once, in `site/discord.html`
+  (margintools.app/discord); the site, app and addon all link there.
 - #welcome and #updates are read-only; #general, #bug-reports and #ideas (forums, "Fixed" and "Added" tags are moderators-only).
 - Members can't ping everyone, make private threads, add emoji, use outside apps or create events. Verified email, account over 5 minutes old, image filter on.
 - Roles Testers, Supporters, Users: name tags, no permissions. Users isn't given out by itself (needs a bot or Discord's Community onboarding).
 - Ko-fi (ko-fi.com/sulntv) gives Supporters to anyone who supports, one-time or monthly; it stays until removed by hand. Its bot has Manage Roles and Create Invite only, and its role must stay above Supporters. Not tried with a real donation yet.
 - Role colours (Zach, 12/23/2026): Creator (only Suln, no permissions, top of the list) Margin's gold `d6b26a`; Testers a lighter navy
   `6a8fc8` (the real navy can't be read on Discord's dark background); Supporters sage green `9caf88`; Users left alone.
-- Waiting on Zach: the Discord link for the site, app and addon (mockup `margin-discord-link.png` in Drive, Margin 2.0 mockups). Nothing built.
+- #new-members (read-only) gets Discord's own "just joined" and boost messages, not #general (Zach, 12/23/2026).
+- The Discord link (12/23/2026): on the site; in the app and the addon (`MarginReport.lua`, Settings > Report a bug, `/margin bug`) it goes out with 0.1.8 and 2.0.3.
+- Animated server icon: `Margin Discord/margin-discord-icon-animated.gif` in Drive. Needs Boost Level 1 (2 boosts) before Discord takes it.
 - Artwork: Drive "Margin Discord".
 
 ## Where things are

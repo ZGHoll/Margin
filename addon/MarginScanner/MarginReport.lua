@@ -62,7 +62,7 @@ local function build()
     b:SetPoint("TOPRIGHT", -13, -y)
     b:SetText(hint)
   end
-  step(38, "1. Open Margin's Discord", "Ctrl+C to copy")
+  step(38, "1. Open Margin's Discord in your browser", "Ctrl+C to copy")
   f.box = K.field(f, 56)
   copyOnly(f.box, function() return MR.LINK end)
   step(96, "2. Paste this into your post in #bug-reports", "Click, then Ctrl+C")
@@ -93,7 +93,7 @@ local function build()
   f.panel, f.text = b, e
   f.note = K.text(f, 11, "grey")
   f.note:SetPoint("TOPLEFT", b, "BOTTOMLEFT", 1, -9)
-  f.note:SetText("No character name and no gold in it.")
+  f.note:SetText("Then add what happened. Your character's name and gold aren't in it.")
   return f
 end
 
