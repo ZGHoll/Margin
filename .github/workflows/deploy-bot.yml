@@ -39,7 +39,7 @@ jobs:
         if: inputs.look != ''
         env:
           LOOK: ${{ inputs.look }}
-        run: python3 tools/bot_looks.py "$LOOK"
+        run: python3 tools/bot_looks.py $LOOK
       - name: Put the bot live
         if: inputs.look == ''
         env:

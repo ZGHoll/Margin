@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tries out how the Discord bot's replies could look: posts one design, with live prices, in the private #bot-testing.
 
-    python3 tools/bot_looks.py price1            post it (run by GitHub: deploy-bot.yml with "look" filled in)
+    python3 tools/bot_looks.py price1 best2      post them in that order (run by GitHub: deploy-bot.yml with "look" filled in)
     python3 tools/bot_looks.py show price1       print what would be sent; needs no token
 
 Designs: price1, price2, price3, best1, best2, best3. The one Zach picks goes into cloudflare/bot.js.
@@ -124,13 +124,16 @@ def best(n, house=113, name="Horde PvP"):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    show, look = args[:1] == ["show"], args[-1] if args else ""
-    if look not in ("price1", "price2", "price3", "best1", "best2", "best3"):
+    show = args[:1] == ["show"]
+    looks = args[show:]
+    if not looks or any(x not in ("price1", "price2", "price3", "best1", "best2", "best3") for x in looks):
         sys.exit(__doc__)
     emojis(not show)
-    body = (price if look[:-1] == "price" else best)(int(look[-1]))
-    if show:
-        print(json.dumps(body, indent=1, ensure_ascii=False))
-    else:
-        bot.discord("POST", f"/channels/{bot.channel('bot-testing')}/messages", {"allowed_mentions": {"parse": []}, **body})
-        print("#bot-testing: posted", look)
+    where = None if show else bot.channel("bot-testing")
+    for look in looks:
+        body = (price if look[:-1] == "price" else best)(int(look[-1]))
+        if show:
+            print(json.dumps(body, indent=1, ensure_ascii=False))
+        else:
+            bot.discord("POST", f"/channels/{where}/messages", {"allowed_mentions": {"parse": []}, **body})
+            print("#bot-testing: posted", look)
