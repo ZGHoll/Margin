@@ -26,6 +26,14 @@ check("not sent: the sync line is taken out", !/sync|Tailoring|MAGE|113/.test(se
 check("the rest is sent as it was", /\["items"\]/.test(sent) && /\["gold"\]/.test(sent) && sent.length === file.length - '["sync"] = "h=1:113;p=Tailoring:300,Enchanting:250;k=MAGE",\n'.length);
 check("an older file (no sync line): nothing to sync", fileSync('MarginScannerDB = {\n["items"] = {},\n}\n') === null);
 
+// your level: the sync line's (2.0), or else the newest run of the same class
+const run = (at, lv, cls) => '\t{\n\t["start"] = ' + at + ',\n\t["items"] = {\n\t[1] = 2,\n\t},\n\t["lvl"] = ' + lv + ',\n\t["cls"] = "' + cls + '",\n\t},\n';
+const withRuns = (line) => 'MarginScannerDB = {\n["sync"] = "' + line + '",\n["gold"] = {\n["runs"] = {\n' + run(1800000300, 53, "MAGE") + run(1800000100, 50, "MAGE") + run(1800000900, 12, "PRIEST") + '},\n},\n}\n';
+check("level from the sync line", fileSync(withRuns("h=1:113;p=Tailoring:300;k=MAGE;lv=54")).level === 54);
+check("no level there: the newest run of your class", fileSync(withRuns("h=1:113;p=Tailoring:300;k=MAGE")).level === 53, fileSync(withRuns("h=1:113;p=Tailoring:300;k=MAGE")).level);
+check("no runs of your class: no level", fileSync(withRuns("h=1:113;p=Tailoring:300;k=ROGUE")).level === 0);
+check("a level that can't be is left out", codeToFile("MARGINUP1;h=1:113;lv=99").level === 0);
+
 // trimFile (12/17/2026): only what Margin reads leaves your PC. The gold ledger, character names, mail and settings stay.
 {
   const trimFile = new Function(grab("\n  // ---- trimFile", "function trimEnd") + "; return trimFile;")();

@@ -112,7 +112,7 @@ something is done, take it out (git keeps it). The long version, with every fini
   Hardcore, Thu 12/24 10 AM; Craft all now, Fri 12/25 10 AM. Zach's own: market report photos Wed and Thu 6 PM; records Craft vs buy Sat 12/26
   and Leveling a profession Sun 12/27 (refresh the prices). Next weekly gold: Mon 12/28.
 - Captions and titles: the "Margin video scripts" Google Doc. Set covers before posting. Uploads through Chrome take 10 MB at most.
-- Builders in Documents\Margin Tools\Videos\Source\n: wk.py (weekly gold), mg.py (faceless news), ft.py and fn.py (on camera), fs.py (covers,
+- Builders in Documents\Margin Tools\Videos\Source\n: wk.py (weekly gold), mg.py and sd.py (faceless news; sd.py "Is this slowing down?" is done, scheduled 12/22 3:00 PM on all three, Instagram story 3:05), ft.py and fn.py (on camera), fs.py (covers,
   stories), feat.py (feature demos), endcard.py and swapend.py (the ending), chk_safe.py (nothing under the apps' buttons), brand.py (logo header).
 - Rules: blocks centered (110 to 970), the logo's top edge at y 240 or lower, captions end above 1740; news charcoal and gold with Suln on
   top, market videos navy, Hardcore red. Weekly gold: pick a craft whose profit held over two hourly checks, name no single flip.

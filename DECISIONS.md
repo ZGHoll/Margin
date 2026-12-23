@@ -102,6 +102,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 - **Entering the competition** (12/20/2026): a full party of five, at least two on Margin Tools with names on, and their
   two uploads agree. That's the proof; no video is asked for.
+- **News videos are faceless** (12/22/2026, Zach: "The front facing news videos didn't do well"): voiceover, with art, icons and numbers
+  filling the middle of the screen. Same charcoal and gold look, Suln header and end card.
 - **News videos are Suln's, features are Margin's** (12/20/2026): news (the Hardcore
   release date too; red is only the Hardcore colour, a Hardcore gold guide isn't news) has the Suln logo and "WoW: Forever
   News" on top; Margin Tools is in the footer and on the arrow end card, with "made by Suln." under it.
@@ -275,10 +277,16 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Routes and dungeons
 
+<<<<<<< HEAD
 - **Several wings in one visit** (12/22/2026, Zach: "a full LBRS/UBRS Live/Undead without leaving the dungeon"; from 2.0): once a wing is
   cleared, "Start Upper" (Undead...) begins the next as its own full run, party clock too. Without the button, its clock runs from the
   last wing's final boss. It never starts after you began clearing that wing (three fights in its area). "Start over" before any fight is just a fresh clock; partway it asks
   first, and that run never counts for best times, the boards or a dungeon's real time. Replaces "from the first zone-in" for later wings.
+=======
+- **Dungeons keeps your picks** (12/22/2026, Zach: "This resets every time"): the site opens it as you left it. The first time it's the
+  usual group (a 5-man, 10 for Upper Spire); Plan's "Solo" no longer changes it. Your level comes with a sync (2.0's line, `lv=`; before
+  that, the newest run of your class) into Dungeons and Plan, and only a changed level replaces what you typed.
+>>>>>>> main
 - **Farm routes: short, dense, easy to repeat** (12/21/2026, Zach; from 2.0): Short is the default (herbs up to 15 minutes, ore up to
   20 because veins come back slower), Full the choice. Focus picks herbs or veins (none ticked = all), also mid-run. A route never
   runs far over mountains or water: the stops that would force it are left out ("completely ignored ... because it's unreasonable").

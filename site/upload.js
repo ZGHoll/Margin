@@ -109,12 +109,13 @@
     if (c.house) out.push(houseNames[c.house.ruleset + ":" + c.house.house] || ("House " + c.house.house));
     Object.keys(c.skills || {}).forEach(function (k) { out.push(k + " " + c.skills[k]); });
     if (c.myClass) out.push(CLASS[c.myClass] || c.myClass);
+    if (c.level) out.push("Level " + c.level);
     return out;
   }
   // Sets you up on this device. Returns the chips to show, or [] when there was nothing to set.
   function sync(c) {
     if (!c || !(c.house || c.skills || c.myClass)) return [];
-    return rememberHouse(c.house, c.skills, c.myClass) ? syncChips(c) : [];
+    return rememberHouse(c.house, c.skills, c.myClass, c.level) ? syncChips(c) : [];
   }
 
   // ---- what the button will send: a code in the box, else the chosen file
