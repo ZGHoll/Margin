@@ -90,11 +90,11 @@ def price(n, item="13468"):
                 row += (G + t + X if (s, k) == (side, kind) else t) + " " * max(0, w - len(t))
             rows.append(row.rstrip())
         return message("### /price, option 1: one table", card(QUALITY[quality], top, line(), text("```ansi\n" + "\n".join(rows) + "\n```"), updated), more)
-    if n == 2:      # by ruleset, a colour for each side
-        dot = {"Horde": "🔴", "Alliance": "🔵", "Blackwater": "⚫"}
-        rows = [f"**{k}**\n" + "\u2003".join(f"{dot[s]} {coins(P[s, k][0]) if P[s, k] else 'none'}" for s in HOUSES) for k in KINDS]
-        return message("### /price, option 2: by ruleset, a color per side",
-                       card(QUALITY[quality], top, line(), text("\n".join(rows)), line(), text(f"-# 🔴 Horde  🔵 Alliance  ⚫ Blackwater · updated {ago(index['updated'])}")), more)
+    if n == 2:      # by ruleset, with each side's icon (Blizzard's crests; Blackwater's is ours)
+        rows = [text(f"**{k}**\n" + "\u2003".join(f"{EMOJI[s.lower()]} {coins(P[s, k][0]) if P[s, k] else 'none'}" for s in HOUSES)) for k in KINDS]
+        return message("### /price, option 2: by ruleset, an icon per side",
+                       card(QUALITY[quality], top, line(), *rows, line(),
+                            text("-# " + "\u2002".join(f"{EMOJI[s.lower()]} {s}" for s in HOUSES) + f"\n-# Updated {ago(index['updated'])}")), more)
     return message("### /price, option 3: just the answer",   # the rest is a click away
                    card(QUALITY[quality], section(f"## {name}\nCheapest: {coins(low)} at {side} {kind}\nHighest: {coins(high)} at {hside} {hkind}\n{usually.replace('there', f'at {side} {kind}')}", icon), updated),
                    links(("All 12 auction houses", f"{SITE}/item/{slug}")))
@@ -135,5 +135,8 @@ if __name__ == "__main__":
         if show:
             print(json.dumps(body, indent=1, ensure_ascii=False))
         else:
-            bot.discord("POST", f"/channels/{where}/messages", {"allowed_mentions": {"parse": []}, **body})
-            print("#bot-testing: posted", look)
+            start = body["components"][0]["content"].split(":")[0]   # "### /price, option 2": already there, so change that one
+            old = next((m["id"] for m in bot.discord("GET", f"/channels/{where}/messages?limit=50") if m["author"].get("bot")
+                        and m.get("components") and str(m["components"][0].get("content", "")).startswith(start + ":")), None)
+            bot.discord("PATCH" if old else "POST", f"/channels/{where}/messages" + (f"/{old}" if old else ""), {"allowed_mentions": {"parse": []}, **body})
+            print("#bot-testing: " + ("changed" if old else "posted"), look)
