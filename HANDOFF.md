@@ -9,7 +9,7 @@ something is done, take it out (git keeps it). The long version, with every fini
 - #welcome and #updates are read-only; #general, #bug-reports and #ideas (forums, "Fixed" and "Added" tags are moderators-only).
 - Members can't ping everyone, make private threads, add emoji, use outside apps or create events. Verified email, account over 5 minutes old, image filter on.
 - Roles Testers, Supporters, Users: name tags, no permissions. Users isn't given out by itself (needs a bot or Discord's Community onboarding).
-- Supporters from Ko-fi (ko-fi.com/sulntv): waits on Zach approving Ko-fi's bot. Its role must sit above Supporters.
+- Ko-fi (ko-fi.com/sulntv) gives Supporters to anyone who supports, one-time or monthly; it stays until removed by hand. Its bot has Manage Roles and Create Invite only, and its role must stay above Supporters. Not tried with a real donation yet.
 - Artwork: Drive "Margin Discord".
 
 ## Where things are
