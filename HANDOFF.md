@@ -4,7 +4,8 @@ For the next Claude session. Read CLAUDE.md and DECISIONS.md first; this is only
 something is done, take it out (git keeps it). The long version, with every finished item: `git show f76d786:HANDOFF.md`.
 
 ## Where things are
-- **Addon 2.0.1** is out (CurseForge and Wago, 12/22, `addon-live` = b1bb695): craft request fixes (not tried between two real players yet) and the Everloot route spots.
+- **Addon 2.0.2** is out (CurseForge and Wago, 12/22, `addon-live` = 46a3a69): the crafter you pick stays lit, arrows in that window.
+- **2.0.1**, the same evening: craft request fixes (not tried between two real players yet) and the Everloot route spots.
   Store page text can't be changed by either store's API: it's pasted by hand or in Chrome, signed in (texts: Drive "Margin store pages").
   hello@margintools.app forwards to the project's own Gmail, which can also send as it. Creator list and messages: Drive "Margin outreach". Six sent 12/22; two more are written and wait for 12/23 (addresses from their YouTube pages, Zach does the CAPTCHA).
 - **Addon 2.0.0** came out the same day. `main` has all of it; the next addon change starts from `main`.
