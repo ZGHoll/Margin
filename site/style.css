@@ -1035,13 +1035,17 @@ body[data-page="plan"] .hero .hero-q { display: none; }
 .rc-chip:hover, .rc-chip:focus-visible { color: var(--gold-hi); outline: none; }
 .rc-chip.on { color: var(--on-gold); background: linear-gradient(180deg, var(--gold-hi), var(--gold)); border-color: var(--gold); }
 :root[data-theme="light"] .rc-chip.on { color: #fffdf6; background: var(--gold); }
-.rc-grid { display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 16px; margin-top: 10px; align-items: start; }
-.rc-sum, .rc-list { border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); }
-.rc-sum { padding: 16px; }
-.rc-title { font: 700 1.1rem var(--serif); letter-spacing: 0.06em; color: var(--gold-hi); text-transform: uppercase; margin-bottom: 12px; }
-.rc-len { margin-bottom: 16px; }
-.rc-len-top { display: flex; align-items: baseline; justify-content: space-between; color: var(--muted); font-size: 0.9rem; }
-.rc-len-v { color: var(--gold); font-weight: 600; font-variant-numeric: tabular-nums; }
+/* one bar on top (spec, length, cost), then one line an item (12/23/2026) */
+/* (the costs have a set width, or the slider would move under your finger as the price changes) */
+.rc-top { display: grid; grid-template-columns: auto minmax(160px, 1fr) 250px 196px; align-items: center; gap: 8px 22px; padding: 10px 14px;
+  border: 1px solid var(--line2); border-radius: 10px 10px 0 0; background: var(--panel); }
+.rc-list { border: 1px solid var(--line2); border-top: 0; border-radius: 0 0 10px 10px; background: var(--panel); }
+.rc-title { font: 700 1.1rem var(--serif); letter-spacing: 0.06em; color: var(--gold-hi); text-transform: uppercase; }
+.rc-len { display: flex; align-items: center; gap: 12px; min-width: 0; color: var(--muted); font-size: 0.88rem; white-space: nowrap; }
+.rc-len .rc-range { flex: 1; width: auto; min-width: 60px; margin: 0; }
+.rc-len-v { min-width: 5em; text-align: right; color: var(--gold); font-weight: 600; font-variant-numeric: tabular-nums; }
+.rc-cost { display: flex; justify-content: flex-end; align-items: baseline; gap: 9px; white-space: nowrap; }
+.rc-cost[hidden] { display: none; }
 .rc-range { --p: 30%; width: 100%; margin: 10px 0 4px; height: 22px; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; }
 .rc-range::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--gold) var(--p), var(--line2) var(--p)); }
 .rc-range::-moz-range-track { height: 6px; border-radius: 3px; background: var(--line2); }
@@ -1050,24 +1054,27 @@ body[data-page="plan"] .hero .hero-q { display: none; }
 .rc-range::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--gold); border: 2px solid var(--bg1); box-shadow: 0 0 0 1px var(--gold); }
 .rc-range:focus-visible { outline: none; }
 .rc-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgba(214,178,106,.45); }
-.rc-len-ends { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.75rem; }
-.rc-lbl { color: var(--muted); font-size: 0.88rem; margin-top: 6px; }
-.rc-big { font-size: 2.2rem; font-weight: 700; color: var(--gold-hi); margin: 2px 0 10px; }
-.rc-mid { font-size: 1.3rem; font-weight: 600; color: var(--gold-hi); }
-.rc-warn { color: var(--warn); font-size: 0.82rem; margin-top: 10px; }
-.rc-note { color: var(--faint, var(--muted)); font-size: 0.8rem; line-height: 1.45; margin-top: 14px; }
-.rc-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) 76px 128px 28px; gap: 12px; align-items: center; padding: 9px 12px;
+.rc-lbl { color: var(--muted); font-size: 0.84rem; }
+.rc-big { font-size: 1.4rem; font-weight: 700; color: var(--gold-hi); font-variant-numeric: tabular-nums; }
+.rc-mid { font-size: 0.95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rc-notes { padding: 0 2px; }
+.rc-warn { color: var(--warn); font-size: 0.82rem; margin-top: 8px; }
+.rc-note { color: var(--muted); font-size: 0.8rem; margin-top: 8px; }
+.rc-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) 64px 132px 24px; gap: 12px; align-items: center; min-height: 40px; padding: 3px 12px;
   border-bottom: 1px solid var(--rowline, var(--line2)); }
+.rc-row .ii, .rc-sub .ii { width: 26px; height: 26px; }
+.rc-line { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.rc-line .rname { flex: none; }
 .rc-row.off { opacity: 0.5; }
 .rc-ck { width: 18px; height: 18px; margin: 0; accent-color: var(--gold); cursor: pointer; }
 .rc-ckw { position: relative; display: grid; place-items: center; width: 22px; height: 22px; cursor: pointer; }
 .rc-ckw::after { content: ""; position: absolute; inset: -9px; }
-.rc-eff { color: var(--pos); font-size: 0.82rem; margin-top: 2px; }
-.rc-row input.rc-qty { width: 76px; justify-self: end; }
+.rc-eff { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 0.82rem; }
+.rc-row input.rc-qty { width: 64px; height: 30px; min-height: 0; padding: 2px 6px; justify-self: end; }
 .rc-pr { text-align: right; white-space: nowrap; }
 .rc-tot { color: var(--gold-hi); font-weight: 700; }
 .rc-unit { color: var(--muted); font-size: 0.8rem; }
-.rc-x { background: none; border: 0; color: var(--muted); font-size: 1.2rem; cursor: pointer; min-height: 36px; }
+.rc-x { background: none; border: 0; padding: 0; color: var(--muted); font-size: 1.2rem; cursor: pointer; min-height: 32px; }
 .rc-x:hover { color: var(--neg); }
 .rc-bar { position: relative; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px; background: none; border-top: 1px solid var(--line2); }
 .rc-bar .navbtn { min-height: 38px; }
@@ -1090,23 +1097,52 @@ body[data-page="plan"] .hero .hero-q { display: none; }
 .rc-reset { background: none; border: 0; color: var(--gold); cursor: pointer; font: inherit; font-size: 0.85rem; min-height: 36px; }
 .rc-foot { color: var(--muted); font-size: 0.8rem; padding: 0 12px 12px; }
 @media (max-width: 760px) {
-  .rc-grid { grid-template-columns: 1fr; }
-  .rc-row { grid-template-columns: 22px minmax(0, 1fr) 64px 26px; row-gap: 4px; }
-  .rc-row .rc-pr { grid-row: 2; grid-column: 2 / 4; text-align: left; padding-left: 46px; }
-  .rc-row .rc-x { grid-row: 1; grid-column: 4; }
-  .rc-row input.rc-qty { width: 64px; }
+  /* an item is two short lines: its name, then what it does, the count and the price; opening it shows the rest */
+  .rc-row { grid-template-columns: 22px 28px minmax(0, 1fr) 46px auto; gap: 1px 9px; padding: 7px 10px; }
+  .rc-row .rc-ckw { grid-row: 1 / 3; }
+  .rc-row > .nm, .rc-row .rc-line { display: contents; }
+  .rc-row > .nm > .ii { grid-area: 1 / 2 / 3 / 3; align-self: center; }
+  .rc-row .rname { grid-area: 1 / 3 / 2 / 6; padding-right: 58px; font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rc-row .rc-eff, .rc-row .rc-inst { grid-area: 2 / 3 / 3 / 4; align-self: center; }
+  .rc-row .rc-inst + .rc-eff { display: none; }
+  .rc-row input.rc-qty { grid-area: 2 / 4 / 3 / 5; width: 46px; height: 30px; }
+  .rc-row .rc-pr { grid-area: 2 / 5 / 3 / 6; align-self: center; min-width: 92px; font-size: 0.86rem; }
+  .rc-row .rc-ranks { grid-area: 1 / 5 / 2 / 6; justify-self: end; }
+  .rc-row .rc-x { display: none; }
+  .rc-subs { padding: 8px 10px 8px 41px; }
+  .rc-sub { gap: 9px; }
+  .rc-sub .rc-line { flex-direction: column; align-items: stretch; gap: 1px; }
+  .rc-full { flex-wrap: wrap; }
   .rc-actions { margin-left: 0; width: 100%; justify-content: space-between; }
   .rc-addwrap { position: static; }   /* the suggestions use the bar's whole width */
   .rc-sug { left: 8px; right: 8px; bottom: calc(100% - 4px); }
   .rc-opt { gap: 8px; }
   .rc-op { font-size: 0.74rem; }
 }
-.rc-inst { color: var(--muted); font-size: 0.78rem; margin-top: 2px; }
-.rc-ranks { display: block; background: none; border: 0; padding: 4px 0 0; margin: 0; font: 600 0.78rem var(--sans); color: var(--gold); cursor: pointer; min-height: 28px; }
+.rc-inst { flex: 0 0.3 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 0.78rem; }
+.rc-ranks { position: relative; flex: none; background: none; border: 0; padding: 2px 0; margin: 0; font: 600 0.78rem var(--sans); color: var(--gold); cursor: pointer; white-space: nowrap; }
+.rc-ranks::after { content: ""; position: absolute; inset: -8px -10px; }   /* easier to tap, without moving anything */
 .rc-ranks:hover, .rc-ranks:focus-visible, .rc-ranks.on { color: var(--gold-hi); text-decoration: underline; text-underline-offset: 3px; outline: none; }
+.rc-slim { display: none; }
+@media (min-width: 761px) { .rc-plain, .rc-rm { display: none; } }   /* nothing to open there: it's all on the line */
+@media (max-width: 760px) { .rc-wide { display: none; } .rc-slim { display: inline; } }
+.rc-full { display: flex; align-items: baseline; gap: 4px 14px; padding: 6px 0; color: var(--muted); font-size: 0.82rem; }
+.rc-each { white-space: nowrap; }
+.rc-rm { margin-left: auto; background: none; border: 0; padding: 6px 0; font: 600 0.8rem var(--sans); color: var(--neg); cursor: pointer; }
+.rc-rm:hover, .rc-rm:focus-visible { text-decoration: underline; text-underline-offset: 3px; outline: none; }
+@media (max-width: 1040px) {   /* narrow windows: the length under the name and the costs */
+  .rc-top { grid-template-columns: 1fr auto auto; }
+  .rc-len { grid-area: 2 / 1 / 3 / -1; }
+}
+@media (max-width: 640px) {
+  .rc-top { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 10px 12px; }
+  .rc-cost .rc-lbl { display: none; }
+  .rc-cost2 { grid-column: 1 / -1; justify-content: flex-start; } .rc-cost2 .rc-lbl { display: inline; }
+  .rc-big { font-size: 1.25rem; }
+}
+@media (max-width: 360px) { .rc-row .rname { white-space: normal; } }   /* the smallest phones: a long name takes two lines */
 .rc-subs { background: var(--bg1); border-bottom: 1px solid var(--line2); padding: 4px 12px 8px 44px; }
-.rc-sub { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 7px 0; border-bottom: 1px dashed var(--line2); }
-.rc-sub:last-child { border-bottom: 0; }
+.rc-sub { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 5px 0; border-top: 1px dashed var(--line2); }
 .rc-use { font: 600 0.72rem var(--serif); letter-spacing: 0.06em; color: var(--gold-hi); background: var(--panel); border: 1px solid var(--line2);
   border-radius: 8px; padding: 0 12px; min-height: 34px; cursor: pointer; white-space: nowrap; }
 .rc-use:hover, .rc-use:focus-visible { border-color: var(--gold); outline: none; }

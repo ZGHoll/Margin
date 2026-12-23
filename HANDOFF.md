@@ -59,8 +59,6 @@ something is done, take it out (git keeps it). The long version, with every fini
 ## Waiting on Zach
 - **Buying speed** (12/23/2026): fixed from his first timer run (DECISIONS.md, Quick clicking on Buy), in his game after /reload, not timed again yet. Before: 2.4 to 2.8 s
   a purchase, 4.5 to 6.4 s after an early click. His next run is in gold.ahTimes of his save (`/margin ah timer` stays on until turned off).
-- **A slimmer raid page on the site** (12/23/2026): mocked up (Drive "Margin 2.0 mockups", site-raid-slimmer.png), waits for Zach's OK. One bar on top
-  (spec, length, cost, without flasks), one line an item; phones: name, then effect, count and price; "More"/"Ranks" opens the rest.
 - **Plan's cooldowns and shopping list row** (12/23/2026): built, in his game after /reload, goes out with 2.0.3.
 - **Arrows everywhere in the addon** (12/23/2026): in his game after /reload, goes out with 2.0.3.
 - **2.0, to look at in game** (all built and tested, not all seen): Back, search in the header, a market per character, Your crafts,

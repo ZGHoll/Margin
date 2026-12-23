@@ -1973,20 +1973,18 @@
       return c ? c.each : null;
     }
     var res = raidLines(rj, spec, key, hours, cust, fallback);
-    var grid = el("div", null, "rc-grid");
-    var sum = el("div", null, "rc-sum");
+    // One slim bar on top: the spec, the raid length and what it costs (12/23/2026, Zach: "How can we condense the raid page?")
+    var sum = el("div", null, "rc-top");
     var title = spec.spec === spec["class"] ? spec["class"] : spec.spec + " " + spec["class"];
     sum.appendChild(el("div", title, "rc-title"));
-    // Raid length: a slider in half hours (0.5 to 12), the value on the right like the counts. Counts and costs follow
+    // Raid length: a slider in half hours (0.5 to 12), the value on its right. Counts and costs follow
     // the drag, as in the addon (12/22/2026, Zach): their text changes in place, since a redraw would drop the slider.
     var len = el("div", null, "rc-len");
-    var lenTop = el("div", null, "rc-len-top");
     var hId = "rcHours";
     var hLbl = el("label", "Raid length", "rc-len-l"); hLbl.htmlFor = hId;
     var hText = function (v) { return (v === 1 ? "1 hour" : (v === 0.5 ? "\u00bd hour" : String(v).replace(".5", "\u00bd") + " hours")); };
     var hVal = el("span", hText(hours), "rc-len-v");
-    lenTop.appendChild(hLbl); lenTop.appendChild(hVal);
-    len.appendChild(lenTop);
+    len.appendChild(hLbl);
     var hin = el("input", null, "rc-range");
     hin.id = hId; hin.type = "range"; hin.min = "0.5"; hin.max = "12"; hin.step = "0.5"; hin.value = String(hours);
     var paint = function () { hin.style.setProperty("--p", ((parseFloat(hin.value) - 0.5) / 11.5 * 100) + "%"); };
@@ -2003,20 +2001,19 @@
       raidPrefs.hours = v; save();   // (everything on the page already follows it)
       if (document.activeElement !== hin) hin.focus();
     });
-    len.appendChild(hin);
-    var ends = el("div", null, "rc-len-ends");
-    ends.appendChild(el("span", "\u00bd h")); ends.appendChild(el("span", "12 h"));
-    len.appendChild(ends);
+    len.appendChild(hin); len.appendChild(hVal);
     sum.appendChild(len);
-    sum.appendChild(el("div", "Estimated cost", "rc-lbl"));
-    var bigEl = el("div", "~" + formatGold(res.total), "rc-big"), midEl = el("div", "~" + formatGold(res.noFlasks), "rc-mid");
-    sum.appendChild(bigEl);
-    sum.appendChild(el("div", "Without the flasks", "rc-lbl"));
-    sum.appendChild(midEl);
-    if (crafted.length) sum.appendChild(el("div", "None listed, so counted at what the materials cost to make: " + crafted.join(", ") + ".", "rc-warn"));
-    if (res.missing) sum.appendChild(el("div", res.missing + (res.missing === 1 ? " item has" : " items have") + " none listed at your auction house right now, so the estimate leaves " + (res.missing === 1 ? "it" : "them") + " out.", "rc-warn"));
-    sum.appendChild(el("div", "An estimate: counts come from how long each one lasts, with no deaths, and potions are a typical night's use scaled to the raid length. Prices are what's listed at your house now (the cheapest 20%) and change through the day.", "rc-note"));
-    grid.appendChild(sum);
+    var bigEl = el("span", "~" + formatGold(res.total), "rc-big"), midEl = el("span", "~" + formatGold(res.noFlasks), "rc-mid");
+    var cost = el("div", null, "rc-cost"), cost2 = el("div", null, "rc-cost rc-cost2");
+    cost.appendChild(el("span", "Estimated cost", "rc-lbl")); cost.appendChild(bigEl);
+    cost2.appendChild(el("span", "Without flasks", "rc-lbl")); cost2.appendChild(midEl);
+    cost2.hidden = res.total === res.noFlasks;   // no flask on the list
+    sum.appendChild(cost); sum.appendChild(cost2);
+    box.appendChild(sum);
+    var notes = el("div", null, "rc-notes");   // under the list
+    if (crafted.length) notes.appendChild(el("div", "None listed, so counted at what the materials cost to make: " + crafted.join(", ") + ".", "rc-warn"));
+    if (res.missing) notes.appendChild(el("div", res.missing + (res.missing === 1 ? " item has" : " items have") + " none listed at your auction house right now, so the estimate leaves " + (res.missing === 1 ? "it" : "them") + " out.", "rc-warn"));
+    notes.appendChild(el("div", "An estimate, with no deaths, at your auction house's prices right now.", "rc-note"));
 
     var listBox = el("div", null, "rc-list");
     var cells = {};   // each row's count, total and "n × price", for the slider
@@ -2030,7 +2027,7 @@
         if (!c || c.n === r.count) return;
         c.n = r.count;
         c.q.value = String(r.count);
-        if (c.tot) c.tot.textContent = "~" + formatGold(r.total);
+        if (c.tot) { c.tot.textContent = "~" + formatGold(r.total); c.tot.title = r.count + " × " + formatGold(r.unit); }
         if (c.each) c.each.textContent = r.count + " × " + formatGold(r.unit);
       });
     }
@@ -2044,17 +2041,23 @@
       ckw.appendChild(ck);
       row.appendChild(ckw);
       var name = r.name || data.names[r.id] || ("Item " + r.id);
-      var nm = el("div");
+      // one line: the name, what it does (cut short if it must be; whole on hover and when opened), its other ranks.
+      // Phones: the name above, the rest below, and every item opens (there's no room for its x)
+      var open = !!raidOpen[r.orig], ranks = r.others.length;
+      var nm = el("div", null, "rc-line");
       nm.appendChild(tipName(name, r.id, "rname q" + Math.max(0, Math.min(5, r.quality || 1))));
       var sub = [String(r.effect || "").replace(/\.$/, ""), r.mins ? raidLasts(r.mins) + (r.weapons > 1 ? ", both weapons" : "") : ""].filter(Boolean).join(" · ");
-      if (sub) nm.appendChild(el("div", sub, "rc-eff"));
-      if (r.orig !== r.id) nm.appendChild(el("div", "Instead of " + ((rj.items[r.orig] || [])[0] || "the usual one"), "rc-inst"));
-      if (r.others.length) {
-        var lk = button((raidOpen[r.orig] ? "Hide ranks" : (r.orig !== r.id ? "Other ranks" : "Lower ranks")) + " (" + r.others.length + ")",
-          "rc-ranks" + (raidOpen[r.orig] ? " on" : ""), function () { raidOpen[r.orig] = !raidOpen[r.orig]; renderCons(s); });
-        lk.setAttribute("aria-expanded", raidOpen[r.orig] ? "true" : "false");
-        nm.appendChild(lk);
+      if (r.orig !== r.id) {
+        var inst = el("span", "Instead of " + ((rj.items[r.orig] || [])[0] || "the usual one"), "rc-inst");
+        inst.title = inst.textContent; nm.appendChild(inst);
       }
+      if (sub) { var eff = el("span", sub, "rc-eff"); eff.title = sub; nm.appendChild(eff); }
+      var lk = button("", "rc-ranks" + (ranks ? "" : " rc-plain") + (open ? " on" : ""), function () { raidOpen[r.orig] = !raidOpen[r.orig]; renderCons(s); },
+        ranks ? (r.orig !== r.id ? "Other ranks" : "Lower ranks") + " (" + ranks + ") of " + name : "More about " + name);
+      if (ranks) lk.appendChild(el("span", (open ? "Hide ranks" : r.orig !== r.id ? "Other ranks" : "Lower ranks") + " (" + ranks + ")", "rc-wide"));
+      lk.appendChild(el("span", (open ? "Hide" : ranks ? "Ranks" : "More") + (open ? " \u25b4" : " \u25be"), "rc-slim"));
+      lk.setAttribute("aria-expanded", open ? "true" : "false");
+      nm.appendChild(lk);
       row.appendChild(withIcon(Number(r.id), r.quality || 1, nm, name));
       var q = el("input", null, "qty rc-qty");
       q.type = "number"; q.min = "1"; q.step = "1"; q.value = String(r.count);
@@ -2066,34 +2069,40 @@
       });
       row.appendChild(q);
       var pr = el("div", null, "rc-pr");
-      var totEl = el("div", r.bound ? "farmed" : r.total === null ? "none listed" : "~" + formatGold(r.total), r.bound ? "rc-unit" : "rc-tot");
-      var eachEl = r.unit === null ? null : el("div", r.count + " × " + formatGold(r.unit), "rc-unit");
+      var totEl = el("div", r.bound ? "can't be traded" : r.total === null ? "none listed" : "~" + formatGold(r.total), r.bound || r.total === null ? "rc-unit" : "rc-tot");
+      var eachEl = r.unit === null ? null : el("span", r.count + " × " + formatGold(r.unit), "rc-each");   // in what opens, and on hover
+      if (r.bound) totEl.title = "Farmed: you can't buy it";
+      else if (eachEl) totEl.title = r.count + " × " + formatGold(r.unit);
       cells[r.id] = { n: r.count, q: q, tot: r.total === null ? null : totEl, each: eachEl };
       pr.appendChild(totEl);
-      if (r.bound) pr.appendChild(el("div", "can't be traded", "rc-unit"));
-      if (eachEl) pr.appendChild(eachEl);
       row.appendChild(pr);
-      row.appendChild(button("×", "rc-x", function () {
+      var remove = function () {
         if (r.added) cust.add = cust.add.filter(function (x) { return String(x) !== r.id; });
         else { cust.gone[r.orig] = 1; delete cust.sw[r.orig]; }
-        delete cust.off[r.id]; delete cust.n[r.id];
+        delete cust.off[r.id]; delete cust.n[r.id]; delete raidOpen[r.orig];
         redraw();
-      }, "Remove " + name));
+      };
+      row.appendChild(button("×", "rc-x", remove, "Remove " + name));
       listBox.appendChild(row);
-      if (r.others.length && raidOpen[r.orig]) {
-        var subBox = el("div", null, "rc-subs");
+      if (open) {
+        var subBox = el("div", null, "rc-subs" + (ranks ? "" : " rc-plain"));
+        var more = el("div", null, "rc-full");
+        more.appendChild(el("span", (sub || name) + (r.bound ? " · farmed, can't be traded" : "")));
+        if (eachEl) more.appendChild(eachEl);
+        more.appendChild(button("Remove", "rc-rm", remove, "Remove " + name));
+        subBox.appendChild(more);
         r.others.forEach(function (sid) {
           var it = rj.items[sid];
           var sr = el("div", null, "rc-sub");
-          var snm = el("div");
+          var snm = el("div", null, "rc-line");
           snm.appendChild(tipName(it[0], sid, "rname q" + Math.max(0, Math.min(5, it[1] || 1))));
           var sdur = it[3] ? raidLasts(it[3]) : "";
           var ssub = [String(it[2] || "").replace(/\.$/, ""), sdur].filter(Boolean).join(" \u00b7 ");
-          if (ssub) snm.appendChild(el("div", ssub, "rc-eff"));
+          if (ssub) { var seff = el("span", ssub, "rc-eff"); seff.title = ssub; snm.appendChild(seff); }
           sr.appendChild(withIcon(Number(sid), it[1] || 1, snm, it[0]));
           var sp = (rj.houses && rj.houses[key] && rj.houses[key][sid]);
           var sf = sp && sp[0] > 0 ? sp[0] / 10000 : (function () { var f = priceFor(data, s.house, sid, s.buyBasis, false); return f ? f.price : null; })();
-          sr.appendChild(el("div", it[5] === 1 ? "farmed" : sf === null ? "none listed" : formatGold(sf) + " each", "rc-unit"));
+          sr.appendChild(el("div", it[5] === 1 ? "can't be traded" : sf === null ? "none listed" : formatGold(sf) + " each", "rc-unit"));
           sr.appendChild(button(sid === r.orig ? "Back to this" : "Use instead", "rc-use", function () {
             if (sid === r.orig) delete cust.sw[r.orig]; else cust.sw[r.orig] = sid;
             delete cust.n[r.id]; delete cust.n[sid];
@@ -2216,7 +2225,11 @@
     actions.appendChild(addBtn);
     bar.appendChild(actions);
     listBox.appendChild(bar);
-    listBox.appendChild(el("div", "Untick an item to leave it out of the estimate and the list; × removes it. Your changes are kept for each spec. The shopping list goes to the game with /margin list.", "rc-foot"));
+    var foot = el("div", null, "rc-foot");
+    foot.appendChild(el("span", "Untick an item to leave it out of the estimate and the list; × removes it.", "rc-wide"));
+    foot.appendChild(el("span", "Untick an item to leave it out of the estimate and the list. Open it to remove it.", "rc-slim"));
+    foot.appendChild(document.createTextNode(" Your changes are kept for each spec. The shopping list goes to the game with /margin list."));
+    listBox.appendChild(foot);
     // "Is your consumable missing?": item, the class and spec it's for (this one to start with), a note. Suln checks
     // each one before it's added for everyone.
     var miss = el("div", null, "rc-miss");
@@ -2282,8 +2295,8 @@
       miss.appendChild(form);
     }
     listBox.appendChild(miss);
-    grid.appendChild(listBox);
-    box.appendChild(grid);
+    box.appendChild(listBox);
+    box.appendChild(notes);
   }
 
   // ---- tab: leveling helper

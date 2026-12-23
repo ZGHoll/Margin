@@ -146,6 +146,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Look
 
+- **The site's raid page is slim** (12/23/2026, Zach: "How can we condense the raid page? The stacking feels jarring", then "Build it"): one bar on top (spec, raid
+  length, cost, without flasks) and one line an item, its effect beside the name in grey. Phones: two short lines an item, and "Ranks" or "More" opens the full
+  effect, the other ranks and Remove. The price of one shows on hover, or when opened. Farmed items say "can't be traded".
 - **The site's pills are arrows too** (12/23/2026, Zach: "Should we style on the rest of the pills on the site as arrows as well?", "Just push when done"): the leaderboard
   switches, raid classes, gathering picks, market box, "Price settings", Sync and the floating shopping list button; side by side they join. Labels stay
   rounded, fields stay boxes, the small tabs under a section stay underlines. Replaces "chips stay boxes" in "Connected arrows on the site".

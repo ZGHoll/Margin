@@ -64,7 +64,7 @@
 }
 th { background: transparent; }
 .helpmap h3 { font-family: var(--sans); letter-spacing: 0; }
-.rc-title { font: 700 0.95rem var(--sans); letter-spacing: 0.04em; color: var(--text); }
+.rc-title { font: 700 1rem var(--sans); letter-spacing: 0.04em; color: var(--text); }
 
 /* buttons and chips in plain text (no Cinzel capitals) */
 .navbtn, nav a.nav-upload, .grp, .sec, .tab, .shop-pill, .more-btn, .rc-chip, .rc-addbtn, .rc-use, .gchip, .bc-go, .bc-plan {

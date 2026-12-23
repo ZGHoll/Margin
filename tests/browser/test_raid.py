@@ -67,6 +67,16 @@ def run(pw, w, h, theme, label, suggest_mode):
     v=hours(0); ok(f'{label}: 0 stays 0.5', v=='0.5', v)
     v=hours(3.3); ok(f'{label}: 3.3h snaps to 3.5', v=='3.5' and pg.locator('.rc-len-v').inner_text()=='3\u00bd hours', [v,pg.locator('.rc-len-v').inner_text()])
     hours(1); ok(f'{label}: 1 hour singular, read out too', pg.locator('.rc-len-v').inner_text()=='1 hour' and pg.locator('#rcHours').get_attribute('aria-valuetext')=='1 hour')
+    # the slider stays where it is, however long the cost gets
+    at=lambda: pg.evaluate("()=>{const r=document.getElementById('rcHours').getBoundingClientRect();return [Math.round(r.left),Math.round(r.width)]}")
+    hours(0.5); a0=at(); hours(12); ok(f'{label}: the slider keeps its place and width', at()==a0, [a0, at()])
+    # one line an item (two on phones), nothing cut that matters: names whole, the effect whole on hover
+    tall=pg.locator('.rc-row').evaluate_all("els=>Math.max(...els.map(e=>e.offsetHeight))")
+    ok(f'{label}: slim rows', tall<=(44 if w>760 else 72), tall)
+    cut=pg.locator('.rc-row').evaluate_all("els=>els.filter(e=>{const n=e.querySelector('.rname'),f=e.querySelector('.rc-eff');return n.scrollWidth>n.clientWidth+1||(f&&f.title!==f.textContent)}).map(e=>e.innerText)")
+    ok(f'{label}: names whole, effects whole on hover', not cut, cut)
+    first=pg.locator('.rc-row').first
+    ok(f'{label}: x beside the item on a computer, More on a phone', first.locator('.rc-x').is_visible()==(w>760) and first.locator('.rc-ranks').is_visible()==(w<=760))
     hours(4); pg.locator('#rcHours').focus(); pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(100)
     ok(f'{label}: arrow key: +half hour, recounts, keeps focus', pg.locator('#rcHours').input_value()=='4.5' and pg.evaluate("document.activeElement.id")=='rcHours' and qty('Elixir of the Grizzly')=='9', [pg.locator('#rcHours').input_value(), qty('Elixir of the Grizzly')])
     sl=pg.locator('#rcHours'); sl.scroll_into_view_if_needed(); bb=sl.bounding_box()
@@ -108,7 +118,10 @@ def run(pw, w, h, theme, label, suggest_mode):
     hours(4)
     # remove all, reset
     n=pg.locator('.rc-row').count()
-    while pg.locator('.rc-row').count(): pg.locator('.rc-row .rc-x').first.click(); pg.wait_for_timeout(40)
+    while pg.locator('.rc-row').count():
+        if w>760: pg.locator('.rc-row .rc-x').first.click()
+        else: pg.locator('.rc-row .rc-ranks').first.click(); pg.wait_for_timeout(40); pg.locator('.rc-rm').first.click()   # phones: open it, Remove
+        pg.wait_for_timeout(40)
     ok(f'{label}: all removed: estimate ~0, button disabled', est().startswith('~0') and pg.locator('.rc-actions .navbtn').is_disabled(), est())
     pg.locator('.rc-reset').click(); pg.wait_for_timeout(100)
     ok(f'{label}: Reset brings the list back', pg.locator('.rc-row').count()==n)
@@ -157,7 +170,7 @@ def run(pw, w, h, theme, label, suggest_mode):
     pg.locator('.rc-sub', has_text='Demonic Rune').locator('.rc-use').click(); pg.wait_for_timeout(100)
     drow=pg.locator('.rc-row', has=pg.locator('.rname', has_text='Demonic Rune')).first.inner_text()
     nb=pg.locator('.rc-actions .navbtn').inner_text()
-    ok(f'{label}: farmed Demonic Rune: shows farmed, left out of Add N', 'farmed' in drow and str(pg.locator('.rc-row').count()-1) in nb, (drow[-40:], nb))
+    ok(f'{label}: farmed Demonic Rune: says it can\'t be traded, left out of Add N', "can't be traded" in drow and str(pg.locator('.rc-row').count()-1) in nb, (drow[-40:], nb))
     # dropdown behaviour
     pg.locator('#consBody .rc-chip', has_text='Paladin').first.click(); pg.wait_for_timeout(80)
     mb=pg.locator('.rc-menu').bounding_box(); vw=pg.evaluate('innerWidth')
