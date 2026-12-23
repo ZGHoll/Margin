@@ -1946,7 +1946,7 @@
         });
         b.parentNode.insertBefore(m, b.nextSibling);
         // under its button; near the right edge, lined up with the button's right side instead (stays on the page)
-        var left = b.offsetLeft;
+        var left = Math.max(0, b.offsetLeft);   // (a row's first arrow starts just outside, its notch cut off)
         if (left + m.offsetWidth > cls.clientWidth) left = Math.max(0, b.offsetLeft + b.offsetWidth - m.offsetWidth);
         m.style.left = left + "px";
         m.style.top = (b.offsetTop + b.offsetHeight + 4) + "px";
