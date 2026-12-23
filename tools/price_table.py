@@ -5,7 +5,8 @@ colours, so bot.js only copies pieces. Run again after changing the look: python
 
 The file: 4 bytes (how long the next part is), JSON (sizes, places, colours), then one byte per dot.
 """
-import base64, json, struct
+import base64, hashlib, json, struct
+from pathlib import Path
 from PIL import Image, ImageDraw
 from best_pictures import GOLD, GREY, WHITE, emblem, font
 from discord_bot import ROOT
@@ -63,6 +64,10 @@ def pieces(back):   # digits, coins and "none", ready on the colour they'll stan
     return out
 
 
+def look():   # which version of this file the table was made with (the test compares it; the same on every machine)
+    return hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()[:16]
+
+
 def build():
     parts = {"table": table(), "frame": frame(), **pieces(BACK), **{"*" + k: v for k, v in pieces(MARK).items()}}
     wide, y, at = max(p.width for p in parts.values()), 0, {}
@@ -82,7 +87,7 @@ def build():
     first = (COL - 2 * pair - gap) // 2
     head = json.dumps({"width": W, "height": H, "left": LEFT, "col": COL, "top": HEAD, "row": ROW, "digit": DIGIT, "coin": COIN,
                        "ends": [first + 2 * DIGIT, first + pair + gap + 2 * DIGIT],   # where each number ends; its coin follows
-                       "colours": base64.b64encode(bytes(colours)).decode(), "parts": places}, separators=(",", ":")).encode()
+                       "look": look(), "colours": base64.b64encode(bytes(colours)).decode(), "parts": places}, separators=(",", ":")).encode()
     return struct.pack("<I", len(head)) + head + data
 
 
