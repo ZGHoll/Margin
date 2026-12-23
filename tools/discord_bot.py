@@ -143,6 +143,15 @@ def setup():
     if not me.get("avatar") or not me.get("banner"):   # only once: Discord limits how often a picture can change
         discord("PATCH", "/users/@me", {"avatar": logo, "banner": picture("design/bot-banner.png")})
         print("Logo and banner: set")
+    for name in ("welcome", "updates"):   # read-only for everyone, so the bot lets only itself post there
+        where = channel(name)
+        if not any(o["id"] == me["id"] for o in discord("GET", f"/channels/{where}").get("permission_overwrites", [])):
+            discord("PUT", f"/channels/{where}/permissions/{me['id']}", {"type": 1, "allow": str(1024 | 2048 | 16384 | 65536)})
+            print(f"#{name}: the bot can post")
+    roles = {r["id"]: r for r in discord("GET", f"/guilds/{GUILD}/roles")}
+    top = max((roles[r]["position"] for r in discord("GET", f"/guilds/{GUILD}/members/{me['id']}")["roles"]), default=0)
+    if top <= roles[role]["position"]:
+        print("::warning::The bot's role must be above Users in Server Settings > Roles, or its button can't give the role.")
     post_once("welcome", welcome_post(), lambda m: any(b.get("custom_id") == "role:users" for r in m.get("components", []) for b in r.get("components", [])))
 
 
