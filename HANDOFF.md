@@ -20,6 +20,9 @@ something is done, take it out (git keeps it). The long version, with every fini
   Live and tried in the server (12/23/2026): both commands and the button. Not yet seen: a release post (first: 2.0.3 and 0.1.8).
   Each call must stay under about 10 ms of work (Cloudflare's free plan), so bot.js searches names.json as text.
   Banner: `tools/bot_banner.py`. The Margin role may post in #welcome and #updates and sits above Users.
+- #bot-testing (private: Zach, Testers, the bot): six designs for cleaner replies posted 12/23/2026, waiting on Zach's pick (price1-3, best1-3).
+  `gh workflow run deploy-bot.yml -f look="price2 best1"` posts or changes them (`tools/bot_looks.py`); the pick then goes into bot.js.
+  Icons in `design/bot-emoji`: coins, sections, Horde and Alliance (Blizzard's crests from the game files), Blackwater (drawn by us).
 - "Brag" section, open to everyone: #big-flips, #mail-hauls, #big-drops, #dungeon-runs (Zach, 12/23/2026).
 - The Discord link (12/23/2026): on the site; in the app and the addon (`MarginReport.lua`, Settings > Report a bug, `/margin bug`) it goes out with 0.1.8 and 2.0.3.
 - Animated server icon: `Margin Discord/margin-discord-icon-animated.gif` in Drive. Needs Boost Level 1 (2 boosts) before Discord takes it.
