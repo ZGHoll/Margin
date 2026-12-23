@@ -500,6 +500,24 @@ function MS.missing(id)
   return 0
 end
 
+-- Whether any auction house has a price for it. What none has ever had (Brilliant Mana Oil, 12/23/2026) can't be bought
+-- there. Remembered for as long as the price file is the same.
+local anywhere, anywhereFrom = {}, nil
+function MS.soldAnywhere(id)
+  if anywhereFrom ~= MarginPrices then anywhere, anywhereFrom = {}, MarginPrices end
+  if anywhere[id] == nil then
+    local P, found = MarginPrices or {}, false
+    for _, t in ipairs({ P.normal or {}, type(P.raid) == "table" and P.raid.prices or {} }) do
+      for _, line in pairs(t) do
+        if type(line) == "string" and (line:find("," .. id .. ":", 1, true) or line:find("^" .. id .. ":")) then found = true break end
+      end
+    end
+    for _, row in pairs(P.prices or {}) do if type(row) == "table" and row[id] then found = true break end end
+    anywhere[id] = found
+  end
+  return anywhere[id]
+end
+
 -- Is it a commodity (cloth, ore, herbs...: bought by quantity, not listing by listing)? nil while the game looks it up.
 function MS.isCommodity(id)
   local AH = C_AuctionHouse
@@ -646,6 +664,7 @@ buyEv:SetScript("OnEvent", function(_, event, a1, a2)
   elseif event == "COMMODITY_PRICE_UPDATED" and p.state == "asking" then
     p.unit, p.total, p.state = a1, a2, "ready"
     -- the quick buy window buys right away when the price is what the listings showed (MarginBuyQueue.onPrice)
+    if MarginHouse.time then MarginHouse.time("buy", "price", p.id) end
     if p.quick and MarginBuyQueue and MarginBuyQueue.onPrice then pcall(MarginBuyQueue.onPrice, p) end
   elseif event == "COMMODITY_PRICE_UNAVAILABLE" then
     MS.pending = nil
@@ -654,6 +673,7 @@ buyEv:SetScript("OnEvent", function(_, event, a1, a2)
     MS.pending = nil
     noteBought(p.id, p.qty)
     MS.justBought = { id = p.id, qty = p.qty, total = p.total }
+    if MarginHouse.time then MarginHouse.time("buy", "done", p.id) end
     say("bought " .. p.qty .. " " .. MS.name(p.id) .. (p.total and (" for " .. ((MarginGold and MarginGold.coins and MarginGold.coins(p.total, true)) or p.total)) or "") .. ".")
   elseif event == "COMMODITY_PURCHASE_FAILED" then
     MS.pending = nil

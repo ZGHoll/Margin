@@ -283,6 +283,8 @@ do
   C_AuctionHouse.PlaceBid = function(a, m) bids[#bids + 1] = a .. ":" .. m end
   local normal, usual = MarginAuction.normal, 4000
   MarginAuction.normal = function(id) if id == 4406 or id == 4407 then return usual end return normal(id) end
+  local anywhere = MS.soldAnywhere
+  MS.soldAnywhere = function(id) return id == 4406 or id == 4407 or anywhere(id) end
   MONEY = 1000000
   MS.add("MARGIN1;house=113;buy=4406x2,4407x1,2589x1")
   LISTINGS[2589] = { { unitPrice = 100, quantity = 50 } }
@@ -348,7 +350,46 @@ do
   check("single: bought by hand counts", MS.missing(4406) == 0)
   BQ.click() fireAll("COMMODITY_PRICE_UPDATED", 100, 100) fireAll("COMMODITY_PURCHASE_SUCCEEDED") BQ.refresh()
   check("nothing found for the last one: Show listings", BQ.queue()[1].id == 4407 and W.button.text.text == "Show listings", W.button.text.text)
+  -- 12/23: what no auction house has ever sold (Brilliant Mana Oil) leaves the window once its search finds nothing
+  MS.soldAnywhere = anywhere
+  BQ.refresh()
+  check("sold nowhere: out of the window, and said once", #BQ.queue() == 0 and W.info.text.text:find("isn't sold at any auction house", 1, true) ~= nil, W.info.text.text)
+  check("sold nowhere: no Show listings", W.button.text.text:find("^Done here") ~= nil or W.button.text.text == "Nothing to buy here", W.button.text.text)
+  n = #SEARCHES
+  t = t + 200 for _ = 1, 5 do t = t + 1 BQ.tick() end
+  check("sold nowhere: not looked up again and again", #SEARCHES == n, #SEARCHES - n)
+  check("sold somewhere: known from the price file", MS.soldAnywhere(2592) and MS.soldAnywhere(10620) and not MS.soldAnywhere(592) and not MS.soldAnywhere(259))
+  local slot = C_Item.GetItemInfoInstant
+  C_Item.GetItemInfoInstant = function(id) return id, "", "", "INVTYPE_CHEST" end
+  check("gear stays (it can be listed as \"of the Bandit\")", BQ.queue()[1].id == 4407)
+  C_Item.GetItemInfoInstant = slot
   C_AuctionHouse.GetItemKeyInfo, GetTime, MarginAuction.normal = info, gt, normal
+  MS.clear()
+end
+-- 12/23: a click that went out on the house's "ready" and got no answer is asked again by the next click after a second
+do
+  fireAll("AUCTION_HOUSE_CLOSED")
+  local gt, t, ready, asks = GetTime, 95000, true, 0
+  GetTime = function() return t end
+  C_AuctionHouse.IsThrottledMessageSystemReady = function() return ready end
+  C_AuctionHouse.StartCommoditiesPurchase = function() asks = asks + 1 end
+  local bought = 0
+  C_AuctionHouse.ConfirmCommoditiesPurchase = function() bought = bought + 1 end
+  LISTINGS[2589] = { { unitPrice = 100, quantity = 50 } }
+  MS.add("MARGIN1;house=113;buy=2589x1") fireAll("AUCTION_HOUSE_SHOW") MarginAuction.redraw()
+  t = t + 1 BQ.tick() fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 2589) t = t + 1
+  ready = false BQ.click() ready = true fireAll("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
+  check("held click went out", asks == 1, asks)
+  t = t + 0.5 BQ.click()
+  check("half a second on: still waiting for that one", asks == 1, asks)
+  t = t + 0.6 BQ.click()
+  check("over a second with no answer: the click asks again", asks == 2, asks)
+  t = t + 1.2 BQ.click()
+  check("one asked from a click isn't asked again so soon", asks == 2, asks)
+  fireAll("COMMODITY_PRICE_UPDATED", 100, 100) fireAll("COMMODITY_PRICE_UPDATED", 100, 100)
+  check("two answers, one purchase", bought == 1, bought)
+  fireAll("COMMODITY_PURCHASE_SUCCEEDED")
+  GetTime = gt
   MS.clear()
 end
 done()

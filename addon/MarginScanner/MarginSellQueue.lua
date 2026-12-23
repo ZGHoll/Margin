@@ -938,7 +938,11 @@ function SQ.post()
   end
   local q = SQ.queue()
   local e = q[1]
-  if not SQ.ready(e) then return false end
+  local go = SQ.ready(e)
+  if e and MarginHouse.time and not (posting and posting.id ~= e.id) then
+    MarginHouse.time("sell", "click", e.id, not go and (posting and "the last post was still on its way" or not priced(e) and "no price yet" or "the house was busy") or nil)
+  end
+  if not go then return false end
   local loc = locFor(e)
   if not (AH and loc) then return false end
   -- the slot must still hold this item: a bag moved since the list was made could put something else there,
@@ -990,6 +994,7 @@ function SQ.post()
     return false
   end
   if not ok then note = "Couldn't post that one. Right-click it to skip." SQ.refresh() return false end
+  if MarginHouse.time then MarginHouse.time("sell", "sent", e.id, isC and "stack" or "one item") end
   posting = { at = GetTime(), id = e.id, value = each * qty, commodity = isC, multi = (not isC) and qty > 1 }
   SQ.refresh()
   return true
@@ -1003,6 +1008,7 @@ local function posted(p)
     posting = nil
   end
   postedTotal = postedTotal + p.value
+  if MarginHouse.time then MarginHouse.time("sell", "done", p.id) end
   if MarginUI and MarginUI.used then MarginUI.used("sell") end
   local MA = MarginAuction
   if MA then

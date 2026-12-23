@@ -1452,7 +1452,7 @@ end, refresh = function(p, _, fresh)
         shop[#shop + 1] = { icon = icon(id), item = itemId(id), name = IT.colored(id), sub = coins(sold) .. grey(" each"), mid = tostring(short), value = coins(sold * short),
           go = function() openItem(id, "market") end }
       else
-      buy[#buy + 1] = { icon = icon(id), item = itemId(id), name = IT.colored(id), sub = MS.whereText(id), mid = tostring(short), value = one and coins(one * short) or grey("no price"),
+      buy[#buy + 1] = { icon = icon(id), item = itemId(id), name = IT.colored(id), sub = MS.whereText(id), mid = tostring(short), value = one and coins(one * short) or grey(MS.soldAnywhere(id) and "none listed" or "none anywhere"),
         go = function() openItem(id, "market") end }
       end
     else

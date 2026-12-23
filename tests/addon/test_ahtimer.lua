@@ -1,0 +1,53 @@
+-- /margin ah timer (12/23/2026): each one-click buy or post says where its time went, only while it's on.
+dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
+local MS, BQ, MH = MarginShop, MarginBuyQueue, MarginHouse
+MONEY = 1e8
+local t, ready, said = 1000, true, {}
+GetTime = function() return t end
+DEFAULT_CHAT_FRAME.AddMessage = function(_, m) said[#said + 1] = m end
+local function last() for i = #said, 1, -1 do if said[i]:find("Margin timer", 1, true) then return said[i], i end end return "" end
+local hooks = {}
+hooksecurefunc = function(_, name, f) hooks[name] = f end
+debugstack = function() return '[string "@Interface/AddOns/MarginScanner/MarginHouse.lua"]:300: in function\n[string "@Interface/AddOns/OtherAddon/Core/Scan.lua"]:42: in function' end
+for _, n in ipairs({ "SendSearchQuery", "CancelCommoditiesPurchase" }) do if not rawget(C_AuctionHouse, n) then C_AuctionHouse[n] = function() end end end
+C_AuctionHouse.IsThrottledMessageSystemReady = function() return ready end
+C_AuctionHouse.StartCommoditiesPurchase = function() end
+C_AuctionHouse.ConfirmCommoditiesPurchase = function() end
+for id = 2589, 2592 do LISTINGS[id] = { { unitPrice = 100, quantity = 50 } } end
+local function buyOne(id)
+  BQ.click() t = t + 0.2
+  fireAll("COMMODITY_PRICE_UPDATED", 100, 100) t = t + 0.3
+  ready = false
+  fireAll("COMMODITY_PURCHASE_SUCCEEDED") t = t + 0.25
+  ready = true fireAll("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
+end
+MS.add("MARGIN1;house=113;buy=2589x1,2590x1,2592x1")
+fireAll("AUCTION_HOUSE_SHOW") MarginAuction.redraw()
+for _ = 1, 3 do t = t + 1 BQ.tick() if SEARCHES[#SEARCHES] then fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", SEARCHES[#SEARCHES]) end end
+buyOne()
+check("off: says and keeps nothing", last() == "" and MarginGold.db().ahTimes == nil and next(hooks) == nil)
+SlashCmdList.MARGINSCANNER("ah timer")
+check("turned on", MH.timing() and said[#said]:find("ON", 1, true) ~= nil, said[#said])
+t = t + 1
+BQ.click()
+check("sees what else is sent", hooks.SendSearchQuery ~= nil)
+hooks.SendSearchQuery()
+t = t + 0.2 fireAll("COMMODITY_PRICE_UPDATED", 100, 100)
+t = t + 0.3 ready = false fireAll("COMMODITY_PURCHASE_SUCCEEDED")
+t = t + 0.25 ready = true fireAll("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
+t = t + 0.4 BQ.click()   -- the next one: the last is written down
+local line = last()
+check("price, bought, ready again", line:find("price 0.20s", 1, true) and line:find("bought 0.50s", 1, true) and line:find("ready again 0.75s", 1, true), line)
+check("the other request is counted", line:find("1 other request", 1, true) ~= nil, line)
+local kept = MarginGold.db().ahTimes
+check("kept, with who sent it", #kept == 1 and kept[1]:find("SendSearchQuery +0.00 OtherAddon/Scan.lua:42", 1, true) ~= nil, kept[1])
+t = t + 0.3 BQ.click()   -- once more on the same item, no answer
+fireAll("AUCTION_HOUSE_CLOSED")
+line = last()
+check("no answer: says so, with the clicks and the time between them", line:find("no answer", 1, true) and line:find("2 clicks", 1, true) and line:find("1.15s after the last click", 1, true), line)
+for i = 1, 80 do MH.time("sell", "click", 1000 + i) MH.time("sell", "sent", 1000 + i) t = t + 0.1 MH.time("sell", "done", 1000 + i) end
+check("the last 60 kept", #MarginGold.db().ahTimes == 60, #MarginGold.db().ahTimes)
+check("a post reads as one", last():find("posted 0.10s", 1, true) ~= nil and last():find("ready again 0.10s", 1, true) ~= nil, last())
+SlashCmdList.MARGINSCANNER("ah timer")
+check("off again: nothing left behind", not MH.timing() and MarginGold.db().ahTimes == nil and MarginGold.db().ahTimer == nil)
+done()

@@ -41,7 +41,18 @@ local unsure = {}           -- item id -> true: a purchase of it got no answer; 
 local singles = {}          -- item id -> { { auction, price }, ... } cheapest first: what doesn't stack, from its own search
 local check                 -- { id, auction, at }: a listing you're asked to click again for
 local SINGLE_WAIT = 5       -- a single listing bought with no word back after this long
+local RETRY = 1             -- an ask that went out on the house's "ready" with no answer after this long: a click asks again
 local BUY_WAIT = 10         -- a purchase with no word back after this long: the button is freed (see BQ.tick)
+
+-- Never listed at any auction house, and its own search here found nothing: left out of the window, and said once at the
+-- end (Zach, 12/23/2026: Brilliant Mana Oil sat there with "Show listings"). Gear stays: "of the Bandit" can be listed.
+local function notSold(id)
+  if not none[id] or id == front then return false end
+  local MS = MSh()
+  if not (MS and MS.soldAnywhere) or MS.soldAnywhere(id) then return false end
+  local slot = C_Item and C_Item.GetItemInfoInstant and select(4, C_Item.GetItemInfoInstant(id)) or ""
+  return slot == "" or slot == "INVTYPE_NON_EQUIP_IGNORE" or slot == "INVTYPE_NON_EQUIP"
+end
 
 -- ---------------------------------------------------------------- the list
 function BQ.queue()
@@ -50,10 +61,11 @@ function BQ.queue()
   if not l then return {} end
   local out = {}
   local MV = MarginVendor
-  BQ.atVendor = 0   -- left for a vendor (2.0): not bought here
+  BQ.atVendor, BQ.unsold = 0, {}   -- left for a vendor (2.0), and what no auction house sells: not bought here
   for _, e in ipairs(l.buy) do
     local need = MS.missing(e[1])
     if need > 0 and MV and MV.handles(e[1]) then BQ.atVendor = BQ.atVendor + 1
+    elseif need > 0 and notSold(e[1]) then BQ.unsold[#BQ.unsold + 1] = e[1]
     elseif need > 0 and not skipped[e[1]] then out[#out + 1] = { id = e[1], need = need, want = e[2] } end
   end
   -- nothing listed for it: to the end, so the button goes to something you can buy (8 Dec: it sat on top)
@@ -172,17 +184,18 @@ end
 -- ---------------------------------------------------------------- buying
 -- The first click asks for the exact price, from the click itself (on Forever an ask from a timer can go
 -- unanswered). MarginShop's events fill in the price (state "ready") and finish the purchase.
-function BQ.ask(x)
+function BQ.ask(x, late)   -- late: a click made while the house was busy, sent on its "ready"
   local MS, AH = MSh(), C_AuctionHouse
   if not (MS and AH and AH.StartCommoditiesPurchase) then return false end
   if MS.pending and AH.CancelCommoditiesPurchase then pcall(AH.CancelCommoditiesPurchase) end
   local n = BQ.qtyFor(x)
-  local p = { id = x.id, qty = n, state = "asking", at = now(), askedAt = now(), quick = true }
+  local p = { id = x.id, qty = n, state = "asking", at = now(), askedAt = now(), quick = true, late = late }
   MS.pending = p
   -- the unit price the listings showed goes with the ask (what the auction house expects, as its own window does)
   local e = estFor(x)
   local unit = e and e.total and e.total > 0 and math.ceil(e.total / math.max(1, n)) or nil
   local ok = pcall(AH.StartCommoditiesPurchase, x.id, n, unit)
+  if MarginHouse.time then MarginHouse.time("buy", "sent", x.id, late and "waited for the house" or "from the click") end
   if not ok then MS.pending = nil note = "Couldn't ask for a price. Right-click it to skip." end
   BQ.refresh()
   return ok
@@ -248,6 +261,7 @@ function BQ.buySingle(x)
   if not throttleReady() then return end   -- (not kept for later: buying a listing has to come from the click itself)
   if p then MS.cancel() end
   check = nil
+  if MarginHouse.time then MarginHouse.time("buy", "sent", x.id, "one listing") end
   MS.pending = { id = x.id, qty = 1, total = s.price, state = "buying", at = now(), buyAt = now(), single = s.auction }
   if not pcall(AH.PlaceBid, s.auction, s.price) then
     MS.pending = nil
@@ -268,6 +282,7 @@ local function bought(auction)
   end
   if not id then return end   -- not from the list, or counted already
   if p and p.single == auction then MS.pending = nil end
+  if MarginHouse.time then MarginHouse.time("buy", "done", id) end
   if MS.missing(id) > 0 then
     MS.noteBought(id, 1)
     MS.justBought = { id = id, qty = 1, total = price }
@@ -318,6 +333,9 @@ function BQ.click()
   local q = BQ.queue()
   local x = q[1]
   if not (MS and x) then return end
+  if MarginHouse.time and not (MS.pending and MS.pending.id ~= x.id) then
+    MarginHouse.time("buy", "click", x.id, not throttleReady() and "the house was busy" or not est[x.id] and "no price yet" or nil)
+  end
   if isCommodity(x.id) == false or singles[x.id] then BQ.buySingle(x) return end
   local p = MS.pending
   if p and p.id == x.id then
@@ -329,6 +347,8 @@ function BQ.click()
       MS.confirm() BQ.refresh() return
     end
     if p.state == "click" then BQ.ask(x) return end
+    -- sent on the house's "ready" and still no answer: the game may have ignored it, so this click asks again
+    if p.state == "asking" and p.late and now() - p.askedAt > RETRY and throttleReady() then BQ.ask(x) return end
     return   -- asking or buying: wait
   end
   if none[x.id] and not est[x.id] then   -- nothing listed last time: look again
@@ -352,7 +372,7 @@ function BQ.goHeld()
   if now() - h.at > HOLD or not (x and x.id == h.id) or (MS and MS.pending) or not BQ.shouldShow() then held = nil return end
   if not throttleReady() then return end
   held = nil
-  BQ.ask(x)
+  BQ.ask(x, true)
 end
 -- The auction house answered about a purchase (MarginShop.lua): count it and show what's next right away.
 local function count()
@@ -511,8 +531,11 @@ function BQ.refresh()
     setT(f.info.text, "Paste a list from margintools.app or Auctionator.")
     setT(b.text, "Paste a shopping list")
     ready = true
-  elseif not x and (BQ.atVendor or 0) > 0 then
-    setT(f.info.text, BQ.atVendor .. (BQ.atVendor == 1 and " item" or " items") .. " left to buy from a vendor.")
+  elseif not x and ((BQ.atVendor or 0) > 0 or #BQ.unsold > 0) then
+    local v, u = BQ.atVendor or 0, #BQ.unsold
+    setT(f.info.text, u == 0 and v .. (v == 1 and " item" or " items") .. " left to buy from a vendor."
+      or v == 0 and (u == 1 and UIx.itemName(BQ.unsold[1]) .. " isn't sold at any auction house." or u .. " items aren't sold at any auction house.")
+      or v .. " left for a vendor, " .. u .. " not sold at any auction house.")
     setT(b.text, spent > 0 and ("Done here \194\183 " .. plain(spent)) or "Nothing to buy here")
   elseif not x then
     -- nothing to buy: bought here, or you already had it all (bags, bank, alts: 12/20, a list of 8 Runecloth with

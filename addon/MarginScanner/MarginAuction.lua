@@ -1368,6 +1368,7 @@ function MA.command(rest)
     say("sell: " .. at(_G.MarginToolsSellQueue) .. " · buy: " .. at(_G.MarginToolsBuyQueue))
     return
   end
+  if a == "timer" then if MarginHouse and MarginHouse.timerCommand then MarginHouse.timerCommand() end return end
   if a == "preview" then   -- tag every listing at or under normal, to see how deal tags look (until /reload)
     MA.preview = not MA.preview
     DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: deal tag preview " .. (MA.preview and "ON: anything up to 50% over its normal price is tagged, just to show where tags go. Search something to see it." or "OFF.") )

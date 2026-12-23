@@ -204,3 +204,109 @@ ev:SetScript("OnEvent", function(_, event, a1)
   end)
   if ok and ids then match(ids) end   -- (no server notes: WoW Forever gives addons no server name)
 end)
+
+-- ---------------------------------------------------------------- /margin ah timer
+-- Where the time of a one-click buy or post goes (Zach, 12/23/2026: "Can we add a timer to show between clicks?"). Off
+-- unless turned on. One chat line each: from the click to the price, to bought or posted, to the auction house taking the
+-- next one, with what else was sent meanwhile and by whom. The last 60 are kept in gold.ahTimes (never uploaded).
+local clock = { frame = CreateFrame("Frame") }
+clock.frame:Hide()
+local SENDS = { "SendSearchQuery", "SearchForItemKeys", "SendBrowseQuery", "QueryOwnedAuctions", "QueryBids", "RequestMoreCommoditySearchResults",
+  "RequestMoreItemSearchResults", "RequestMoreBrowseResults", "CancelCommoditiesPurchase" }
+local function goldDb() return MarginGold and MarginGold.db and MarginGold.db() end
+function MH.timing() local d = goldDb() return d and d.ahTimer == true or false end
+-- "MarginScanner/MarginBuyQueue.lua:166": the first addon file in a stack that isn't this one.
+local function sender()
+  for addon, file, line in tostring(debugstack and debugstack(3, 12, 0) or ""):gmatch("AddOns/([^/\n]+)/([^\n]-%.lua)[^\n]-:(%d+)") do
+    if file ~= "MarginHouse.lua" then return addon .. "/" .. file:match("[^/]*$") .. ":" .. line end
+  end
+  return "the game"
+end
+local function hookSends()
+  local AH = C_AuctionHouse
+  if clock.hooked or not (AH and hooksecurefunc and MH.timing()) then return end
+  clock.hooked = true
+  for _, n in ipairs(SENDS) do
+    if type(AH[n]) == "function" then
+      pcall(hooksecurefunc, AH, n, function()
+        local r = clock.run
+        if r and #r.sent < 8 then r.sent[#r.sent + 1] = string.format("%s +%.2f %s", n, GetTime() - r.at.click, sender()) end
+      end)
+    end
+  end
+end
+local WORDS = { buy = { "Buy", "bought" }, sell = { "Sell", "posted" } }
+local function finish()
+  local r = clock.run
+  if not r then return end
+  clock.run = nil
+  clock.frame:Hide()
+  local d = goldDb()
+  if not d then return end
+  local a, w = r.at, WORDS[r.kind]
+  local function from(stage) return a[stage] and string.format("%.2fs", a[stage] - a.click) end
+  local bits = {}
+  local function add(t) bits[#bits + 1] = t end
+  if a.sent and a.sent - a.click > 0.01 then add("sent " .. from("sent")) end
+  if a.price then add("price " .. from("price")) end
+  add(a.done and (w[2] .. " " .. from("done")) or ("no answer" .. (r.why and (" (" .. r.why .. ")") or "")))
+  if a.free then add("ready again " .. from("free")) end
+  if r.clicks > 1 then add(r.clicks .. " clicks") end
+  if r.gap then add(string.format("%.2fs after the last click", r.gap)) end
+  if r.worst > 0.05 then add(string.format("slowest frame %d ms", r.worst * 1000 + 0.5)) end
+  if r.dropped > 0 then add(r.dropped .. " dropped by the auction house") end
+  if #r.sent > 0 then add(#r.sent .. " other " .. (#r.sent == 1 and "request" or "requests")) end
+  local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(r.id) or ("Item " .. tostring(r.id))
+  local line = w[1] .. " " .. name .. ": " .. table.concat(bits, " \194\183 ")
+  DEFAULT_CHAT_FRAME:AddMessage(MarginUI.S.gold .. "Margin timer|r: " .. line)
+  d.ahTimes = type(d.ahTimes) == "table" and d.ahTimes or {}
+  table.insert(d.ahTimes, date("%H:%M:%S ") .. line .. (#r.sent > 0 and (" [" .. table.concat(r.sent, "; ") .. "]") or "") .. (r.how and (" {" .. r.how .. "}") or ""))
+  while #d.ahTimes > 60 do table.remove(d.ahTimes, 1) end
+end
+clock.frame:SetScript("OnUpdate", function(_, dt)
+  local r = clock.run
+  if not r then clock.frame:Hide() return end
+  if dt > r.worst and GetTime() > r.at.click then r.worst = dt end
+  if r.at.free and GetTime() - r.at.free > 1 or GetTime() - r.at.click > 12 then finish() end
+end)
+local function houseReady()
+  local AH = C_AuctionHouse
+  local ok, v = pcall(AH and AH.IsThrottledMessageSystemReady or function() return true end)
+  return not ok or v ~= false
+end
+-- stage: "click" (a new one, or one more on the same), "sent", "price", "done". how/why: a word on it.
+function MH.time(kind, stage, id, word)
+  if not MH.timing() then return end
+  local t, r = GetTime(), clock.run
+  if stage == "click" then
+    hookSends()
+    if r and r.kind == kind and r.id == id and not r.at.done then r.clicks = r.clicks + 1
+    else
+      finish()
+      r = { kind = kind, id = id, at = { click = t }, clicks = 1, worst = 0, dropped = 0, sent = {}, gap = clock.last and t - clock.last < 60 and t - clock.last or nil }
+      clock.run = r
+      clock.frame:Show()
+    end
+    r.why = word or r.why
+    clock.last = t
+    return
+  end
+  if not (r and r.kind == kind and r.id == id) or r.at[stage] then return end
+  r.at[stage] = t
+  if stage == "sent" then r.how, r.why = word, nil end
+  if stage == "done" and houseReady() then r.at.free = t end
+end
+for _, e in ipairs({ "AUCTION_HOUSE_THROTTLED_SYSTEM_READY", "AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED", "AUCTION_HOUSE_CLOSED" }) do pcall(clock.frame.RegisterEvent, clock.frame, e) end
+clock.frame:SetScript("OnEvent", function(_, event)
+  local r = clock.run
+  if not r then return end
+  if event == "AUCTION_HOUSE_CLOSED" then finish()
+  elseif event == "AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED" then r.dropped = r.dropped + 1
+  elseif event == "AUCTION_HOUSE_THROTTLED_SYSTEM_READY" and r.at.done and not r.at.free then r.at.free = GetTime() end
+end)
+function MH.timerCommand()
+  local d = goldDb()
+  if not d then return end
+  if d.ahTimer then finish() d.ahTimer, d.ahTimes = nil, nil else d.ahTimer = true end
+  DEFAULT_CHAT_FRAME:AddMessage(MarginUI.S.gold .. "Margin Tools|r: the auction house timer is " .. (d.ahTimer and "ON: buy or post with one click and each one's times show here. /margin ah timer turns it off." or "OFF."))
+end
