@@ -271,7 +271,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   early click and sending it on the house's "ready" never worked in game (0 of 3 answered, from a click 4 of 4) and cost 2 to 3 seconds each time. For
   2 seconds after a purchase nothing of Margin's goes out, and your own auctions are only asked for on the Auctions tab, 3 seconds after your last click on Buy,
   Post or Cancel (the game says "auction canceled" after every purchase, and asking then kept the house busy). Timed after it: 1.7 to 1.9 s a purchase, one
-  click each (6 of 6). Selling runs at the house's own pace, about a second a post.
+  click each (6 of 6). Selling runs at the house's own pace, about a second a post; prices are
+  looked up ahead there only while you're not about to click (3 seconds without one, the mouse off the button, no key set for it).
 - **Hovering a Buy or Sell row shows Margin's own card** (12/23/2026, Zach: "Add tooltips to hovered items in the buy and sell list", then "Use Margin's own card"):
   beside the window, never over the button. The game's own text for the item, then at most four lines that help you buy or sell it. Not the game's tooltip,
   which gets long with other addons' lines. The main window's rows still have none (`HB.ITEM_TIPS`: "not worth it yet").
