@@ -4,9 +4,9 @@
     python3 tools/bot_looks.py price1 best2      post them in that order (run by GitHub: deploy-bot.yml with "look" filled in)
     python3 tools/bot_looks.py show price1       print what would be sent; needs no token
 
-Designs: price1, price2, price3, best1 to best5. The one Zach picks goes into cloudflare/bot.js.
+Designs: price1 to price6, best1 to best5. The drawn ones show a sample picture (design/bot-samples). The one Zach picks goes into cloudflare/bot.js.
 """
-import base64, json, sys, urllib.request
+import base64, json, os, sys, urllib.request
 from pathlib import Path
 import discord_bot as bot
 
@@ -57,6 +57,9 @@ def now(series, today):
 def text(t): return {"type": 10, "content": t}
 def line(): return {"type": 14, "divider": True, "spacing": 1}
 def section(t, picture): return {"type": 9, "components": [text(t)], "accessory": {"type": 11, "media": {"url": picture}}}
+def picture(name, words):
+    at = os.environ.get("GITHUB_SHA", "main")   # the commit in the address: a redrawn sample isn't served from Discord's memory
+    return {"type": 12, "items": [{"media": {"url": f"https://raw.githubusercontent.com/ZGHoll/Margin/{at}/design/bot-samples/{name}.png"}, "description": words}]}
 def links(*rows): return {"type": 1, "components": [{"type": 2, "style": 5, "label": a, "url": b} for a, b in rows]}
 def card(color, *parts): return {"type": 17, "accent_color": color, "components": list(parts)}
 def message(title, *parts): return {"flags": 1 << 15, "components": [text(title), *parts]}
@@ -95,6 +98,9 @@ def price(n, item="13468"):
         return message("### /price, option 2: by ruleset, an icon per side",
                        card(QUALITY[quality], top, line(), *rows, line(),
                             text("-# " + "\u2002".join(f"{EMOJI[s.lower()]} {s}" for s in HOUSES) + f"\n-# Updated {ago(index['updated'])}")), more)
+    if n > 3:       # drawn like /best's picture: the bot would draw it from the prices when someone asks
+        what = {4: "a drawn table", 5: "a drawn card per side", 6: "drawn, with the last 2 weeks"}[n]
+        return message(f"### /price, option {n}: {what}", card(QUALITY[quality], top, picture(f"price{n}", f"{name}'s price at every auction house"), updated), more)
     return message("### /price, option 3: just the answer",   # the rest is a click away
                    card(QUALITY[quality], section(f"## {name}\nCheapest: {coins(low)} at {side} {kind}\nHighest: {coins(high)} at {hside} {hkind}\n{usually.replace('there', f'at {side} {kind}')}", icon), updated),
                    links(("All 12 auction houses", f"{SITE}/item/{slug}")))
@@ -126,9 +132,7 @@ def best(n, house=113, name="Horde PvP"):
         return {"content": "### /best, option 4: 2x2 with icons", "embeds": [{"title": title[3:], "url": SITE, "color": GOLD, "fields": fields,
                 "footer": {"text": "Estimates. Updated"}, "timestamp": data["updated"]}]}
     if n == 5:      # one picture (a sample drawn by hand; the real one would be drawn with the hourly prices)
-        sample = "https://raw.githubusercontent.com/ZGHoll/Margin/main/design/bot-best-sample.png"
-        return message("### /best, option 5: 2x2 picture", card(GOLD, {"type": 12, "items": [{"media": {"url": sample}, "description":
-                       ". ".join(f"{p[1]}: {p[2]}" for p in picks)}]}, foot), more)
+        return message("### /best, option 5: 2x2 picture", card(GOLD, picture("best5", ". ".join(f"{p[1]}: {p[2]}" for p in picks)), foot), more)
     return message("### /best, option 3: four colored cards", text(title),
                    *[card(color, section(f"{EMOJI[key]} {label}\n### {what}\n{gold}\n-# {small}", picture)) for key, label, what, gold, small, picture, color in picks], foot, more)
 
@@ -137,7 +141,7 @@ if __name__ == "__main__":
     args = sys.argv[1:]
     show = args[:1] == ["show"]
     looks = args[show:]
-    if not looks or any(x not in ("price1", "price2", "price3", "best1", "best2", "best3", "best4", "best5") for x in looks):
+    if not looks or any(x not in [f"price{i}" for i in range(1, 7)] + [f"best{i}" for i in range(1, 6)] for x in looks):
         sys.exit(__doc__)
     emojis(not show)
     where = None if show else bot.channel("bot-testing")
