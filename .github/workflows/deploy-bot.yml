@@ -41,22 +41,26 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
+      - name: What this push changes (it can be several commits, not only the last one)
+        run: |
+          B="${{ github.event.before }}"
+          if [ -n "$B" ] && git fetch -q --depth=1 origin "$B"; then echo "$B" > before; else echo HEAD~1 > before; fi
       - name: Put the bot live
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           BOT_TEST: ${{ inputs.test }}
         run: |
-          if git diff --name-only HEAD~1 HEAD | grep -qx design/bot-banner.png; then export NEW_PICTURES=1; fi
+          if git diff --name-only $(cat before) HEAD | grep -qx design/bot-banner.png; then export NEW_PICTURES=1; fi
           python3 tools/discord_bot.py setup
       - name: Post the commands in #updates when there's a new one
         env:
           BOT_TEST: ${{ inputs.test }}
-        run: python3 tools/discord_bot.py announce commands
+        run: python3 -m pip install -q pillow && python3 tools/discord_bot.py announce commands
       - name: Post the list pictures in #bot-testing
         if: inputs.samples
         run: python3 -m pip install -q pillow && python3 tools/discord_bot.py samples
       - name: Post a new Windows app version
         if: github.event_name == 'push'
         run: |
-          if git diff --name-only HEAD~1 HEAD | grep -qx site/app.json; then python3 tools/discord_bot.py announce app; fi
+          if git diff --name-only $(cat before) HEAD | grep -qx site/app.json; then python3 tools/discord_bot.py announce app; fi

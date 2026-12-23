@@ -11,7 +11,7 @@
 Needs DISCORD_BOT_TOKEN, and for setup CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. Ids are looked up by name, so
 nothing secret is written here. Without a bot token it says so and stops without failing.
 """
-import base64, json, os, re, sys, time, urllib.error, urllib.request, uuid
+import base64, io, json, os, re, sys, time, urllib.error, urllib.request, uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -120,7 +120,7 @@ def commands_post():
     lines = "\n".join(f"**/{c['name']}** {c['description']}" for c in commands())
     return {"flags": 1 << 15, "components": [{"type": 17, "accent_color": GOLD, "components": [
         {"type": 10, "content": f"## What the Margin bot can do\n{lines}"},
-        {"type": 12, "items": [{"media": {"url": f"attachment://{c['name']}.{'png' if c['name'] == 'price' else 'jpg'}"}, "description": c["description"]} for c in commands()]},
+        {"type": 12, "items": [{"media": {"url": f"attachment://{c['name']}.png"}, "description": c["description"]} for c in commands()]},
         {"type": 10, "content": "-# Type / in any channel you can write in and pick one. Prices are from the hourly update."}]}]}
 
 
@@ -189,8 +189,20 @@ def fetch(url):
 
 def examples():
     """An example of each command, as it looks right now: Black Lotus, and the Horde PvP auction house."""
-    return {"price.png": fetch(PICTURES + "/price/13468.png"), "best.jpg": fetch("https://margintools.app/best/113.jpg"),
-            "movers.jpg": fetch("https://margintools.app/best/113-movers.jpg"), "dungeon.jpg": fetch("https://margintools.app/best/113-dungeons.jpg")}
+    return {name: whole(fetch(url)) for name, url in (("price.png", PICTURES + "/price/13468.png"), ("best.png", "https://margintools.app/best/113.jpg"),
+            ("movers.png", "https://margintools.app/best/113-movers.jpg"), ("dungeon.png", "https://margintools.app/best/113-dungeons.jpg"))}
+
+
+def whole(picture):
+    """The picture on a 16:9 card in its own background: Discord fills each place of a four-picture post and cuts off the rest."""
+    from PIL import Image   # (only this post needs it)
+    im = Image.open(io.BytesIO(picture)).convert("RGB")
+    w, h = max(im.width, round(im.height * 16 / 9)), max(im.height, round(im.width * 9 / 16))
+    card = Image.new("RGB", (w, h), im.getpixel((2, im.height // 2)))
+    card.paste(im, ((w - im.width) // 2, (h - im.height) // 2))
+    out = io.BytesIO()
+    card.save(out, "PNG", optimize=True)
+    return out.getvalue()
 
 
 def steady(url):
