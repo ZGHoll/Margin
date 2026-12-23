@@ -53,7 +53,10 @@ def live(route):
         try:
             os.replace(mine, path)
         except OSError:   # another check is reading it: theirs is as good
-            os.remove(mine)
+            try:
+                os.remove(mine)
+            except OSError:   # (Windows can still be looking at it: a stray file in the temp folder harms nothing)
+                pass
     else:
         with open(path, "rb") as f:
             head, body = f.read().split(b"\n", 1)

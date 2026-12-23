@@ -72,9 +72,14 @@ def run(pw, w, h, theme, label, suggest_mode):
     hours(0.5); a0=at(); hours(12); ok(f'{label}: the slider keeps its place and width', at()==a0, [a0, at()])
     # one line an item (two on phones), nothing cut that matters: names whole, the effect whole on hover
     tall=pg.locator('.rc-row').evaluate_all("els=>Math.max(...els.map(e=>e.offsetHeight))")
-    ok(f'{label}: slim rows', tall<=(44 if w>760 else 72), tall)
+    ok(f'{label}: slim rows', tall<=(44 if w>760 else 92), tall)
     cut=pg.locator('.rc-row').evaluate_all("els=>els.filter(e=>{const n=e.querySelector('.rname'),f=e.querySelector('.rc-eff');return n.scrollWidth>n.clientWidth+1||(f&&f.title!==f.textContent)}).map(e=>e.innerText)")
     ok(f'{label}: names whole, effects whole on hover', not cut, cut)
+    if w<=760:   # a phone with a wide font: long names wrap, nothing runs off or into the count
+        pg.evaluate("()=>{const s=document.createElement('style');s.id='wide';s.textContent='.rc-row *{font-family:Verdana,\"DejaVu Sans\",sans-serif!important}';document.head.append(s)}")
+        off=pg.locator('.rc-row').evaluate_all("els=>els.filter(e=>{const b=e.getBoundingClientRect(),n=e.querySelector('.rname'),R=x=>x.getBoundingClientRect();return n.scrollWidth>n.clientWidth+1||R(n).bottom>R(e.querySelector('.rc-qty')).top+2||[...e.querySelectorAll('.rc-pr,.rc-ranks,.rc-qty')].some(x=>R(x).right>b.right+1)}).map(e=>e.innerText)")
+        ok(f'{label}: fits with a wide font too', not off and pg.evaluate('document.documentElement.scrollWidth-innerWidth')<=0, off)
+        pg.evaluate("()=>document.getElementById('wide').remove()")
     first=pg.locator('.rc-row').first
     ok(f'{label}: x beside the item on a computer, More on a phone', first.locator('.rc-x').is_visible()==(w>760) and first.locator('.rc-ranks').is_visible()==(w<=760))
     hours(4); pg.locator('#rcHours').focus(); pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(100)

@@ -1102,7 +1102,7 @@ body[data-page="plan"] .hero .hero-q { display: none; }
   .rc-row .rc-ckw { grid-row: 1 / 3; }
   .rc-row > .nm, .rc-row .rc-line { display: contents; }
   .rc-row > .nm > .ii { grid-area: 1 / 2 / 3 / 3; align-self: center; }
-  .rc-row .rname { grid-area: 1 / 3 / 2 / 6; padding-right: 58px; font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rc-row .rname { grid-area: 1 / 3 / 2 / 6; padding-right: 58px; font-size: 0.92rem; line-height: 1.3; }   /* (a long name takes two lines: phones' fonts differ in width) */
   .rc-row .rc-eff, .rc-row .rc-inst { grid-area: 2 / 3 / 3 / 4; align-self: center; }
   .rc-row .rc-inst + .rc-eff { display: none; }
   .rc-row input.rc-qty { grid-area: 2 / 4 / 3 / 5; width: 46px; height: 30px; }
@@ -1140,7 +1140,6 @@ body[data-page="plan"] .hero .hero-q { display: none; }
   .rc-cost2 { grid-column: 1 / -1; justify-content: flex-start; } .rc-cost2 .rc-lbl { display: inline; }
   .rc-big { font-size: 1.25rem; }
 }
-@media (max-width: 360px) { .rc-row .rname { white-space: normal; } }   /* the smallest phones: a long name takes two lines */
 .rc-subs { background: var(--bg1); border-bottom: 1px solid var(--line2); padding: 4px 12px 8px 44px; }
 .rc-sub { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 5px 0; border-top: 1px dashed var(--line2); }
 .rc-use { font: 600 0.72rem var(--serif); letter-spacing: 0.06em; color: var(--gold-hi); background: var(--panel); border: 1px solid var(--line2);
