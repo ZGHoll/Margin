@@ -68,6 +68,7 @@ dofile(ADDON .. "MarginLoop.lua")
 dofile(ADDON .. "MarginUI.lua")
 dofile(ADDON .. "MarginScanner.lua")
 dofile(ADDON .. "MarginErrors.lua")
+dofile(ADDON .. "MarginController.lua")
 dofile(ADDON .. "MarginGold.lua")
 EV_GOLD = FRAMES[#FRAMES]
 Minimap = CreateFrame("Frame"); Minimap.GetZoom = function() return 0 end; Minimap.GetWidth = function() return 140 end

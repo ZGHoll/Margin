@@ -187,6 +187,7 @@ local function buildStrip()
   s.title:SetText("MARGIN TOOLS")
   -- x: close it for this visit; it's back the next time the auction house opens
   s.close = MarginUI.close(s, function() MA.closedVisit = true s:Hide() end)
+  MarginController.add(s, { close = function() HideUIPanel(AuctionHouseFrame) end })
   if s.close then s.close:ClearAllPoints() s.close:SetPoint("RIGHT", s, "TOPRIGHT", -PAD + 2, -20) end
   -- 1.7.21: once your house is recognised it's a small tag here instead of a whole section
   if MarginUI.ahTabs then MarginUI.ahTabs(s, "auctions") end   -- Sell · Buy · Auctions (8 Dec)

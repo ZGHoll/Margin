@@ -707,13 +707,14 @@ function IT.card(row, info)
       if since < 0.1 then return end
       since = 0
       local r = now.row
-      if not (r and r:IsVisible() and r:IsMouseOver()) then IT.cardHide() return end   -- (closed, or the list got shorter)
+      if not (r and r:IsVisible() and (now.pad or r:IsMouseOver())) then IT.cardHide() return end   -- (closed, or the list got shorter)
       local e = rawget(r, "entry")
       if (e and e.id) ~= now.entry or GetTime() - now.drawnAt >= 0.5 then drawCard(f) end   -- (another item in this row: at once)
     end)
   end
   local f = card
   now.row, now.info = row, info
+  now.pad = not row:IsMouseOver()   -- reached with a controller: it stays until the D-pad moves on
   -- as big as the window it's beside, level with the row; on the window's other side when there's no room
   local mine, whole = tonumber((row:GetEffectiveScale())) or 1, tonumber((UIParent:GetEffectiveScale())) or 1
   f:SetScale(whole > 0 and mine / whole or 1)

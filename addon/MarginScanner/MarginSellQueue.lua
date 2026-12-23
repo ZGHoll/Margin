@@ -637,6 +637,7 @@ local function build(o)
     f.hint:SetTextColor(MarginUI.rgb("grey"))
     f.hint:SetWordWrap(false)
     f.hint:SetText(o.hint)
+    f:HookScript("OnShow", function() MarginUI.setText(f.hint, MarginController.hint(o.hint, "skip")) end)
   end
 
   local acc = 0
@@ -647,6 +648,11 @@ local function build(o)
     o.tick()
   end)
   f:Hide()
+  MarginController.ignore(f.grip)
+  -- (B at the auction house closes it, as in the game's own window)
+  MarginController.add(f, { rows = true, focus = not o.ahTab, close = function()
+    if o.ahTab and AuctionHouseFrame then HideUIPanel(AuctionHouseFrame) else f:Hide() end
+  end })
   return f
 end
 

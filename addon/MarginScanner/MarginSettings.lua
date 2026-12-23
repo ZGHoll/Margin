@@ -422,6 +422,7 @@ local function makeSlider(parent, spec, onChange)
   s.fill:SetHeight(4)
   s.fill:SetPoint("LEFT")
   function s:Show_(v)
+    s.value = v
     local f = (v - spec.min) / (spec.max - spec.min)
     self.fill:SetWidth(math.max(1, 90 * math.max(0, math.min(1, f))))
   end
@@ -442,6 +443,10 @@ local function makeSlider(parent, spec, onChange)
     s.dragging = false
     s:SetScript("OnUpdate", nil)
     if s.last then onChange(s.last, true) end
+  end)
+  MarginController.slider(s, function(d)
+    local v = math.max(spec.min, math.min(spec.max, (s.value or spec.min) + d * spec.step))
+    if v ~= s.value then onChange(v, true) end
   end)
   return s
 end

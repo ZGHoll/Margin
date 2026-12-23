@@ -141,6 +141,20 @@ s.entry = nil tick(0.2)
 check("the row emptied: gone", not C.shown)
 IT.card(s, SQ.cardInfo)
 check("an empty row opens nothing", not C.shown)
+-- with a controller the mouse is somewhere else: the card stays until the D-pad leaves the row (12/23/2026)
+do
+  local r = row({ id = 13444, count = 15, each = 13600, bag = 0, slot = 8 })
+  over = false
+  IT.card(r, SQ.cardInfo) tick(0.2) tick(1)
+  check("reached with a controller: it stays", C.shown)
+  IT.cardHide(r)
+  check("and goes as the D-pad leaves", not C.shown)
+  over = true
+  IT.card(r, SQ.cardInfo) tick(0.2)
+  over = false tick(0.2)
+  check("with the mouse it still goes by itself", not C.shown)
+  over = true
+end
 -- a client without the tooltip data still gets the prices
 C_TooltipInfo = nil
 s.entry = { id = 13444, count = 15, each = 13600, bag = 0, slot = 9 }

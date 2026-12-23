@@ -18,6 +18,7 @@
 MarginUI.lua
 MarginScanner.lua
 MarginErrors.lua
+MarginController.lua
 Prices.lua
 Routes.lua
 MarginLoop.lua

@@ -364,6 +364,14 @@ local function buildRows(p)
     b:Hide()
     p.rows[i] = b
   end
+  MarginController.list(p.rows, function() return p.rows end, function(d)
+    local to = math.max(1, math.min(p.first + d, #p.list - ROWS + 1))
+    if to == p.first then return false end
+    finish(p)
+    p.first = to
+    draw(p)
+    return true
+  end)
   p.box:EnableMouseWheel(true)
   p.box:SetScript("OnMouseWheel", function(_, d)
     if #p.list <= ROWS then return end
@@ -492,6 +500,7 @@ local function slider(parent)
   s:SetScript("OnMouseUp", stop)
   s:SetScript("OnHide", stop)   -- the window closed while it was held
   s:SetScript("OnMouseWheel", function(_, d) setHours(hours() + d * 0.5) end)
+  MarginController.slider(s, function(d) setHours(hours() + d * 0.5) end)
   return s
 end
 local function pickSpec(p, s)

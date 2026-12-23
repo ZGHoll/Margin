@@ -5,6 +5,10 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Product
 
+- **Playing with a controller** (12/23/2026, Zach: "Are our buttons pressable with a controller?", "I think a tester does though"): built, not released, waits
+  for a tester. `MarginController.lua` signs the main window, Sell, Buy, Auctions, Disenchant and Cooldowns up with Forever's own Gamepad mode and ConsolePort:
+  D-pad moves, A presses, B closes (at the auction house: the house), X skips a row, lists scroll at their ends, left and right move sliders. Never in a
+  fight: all windows are signed off as one starts, or they'd keep the D-pad. It does nothing with a mouse and keyboard. Read from the game's code, not tried.
 - **The bot also has /movers and /dungeon, and posts the week's records** (12/23/2026, Zach: "Have the bot populate the biggest movers as well", "Dungeon as
   well. Weekly leaderboard post on Monday nights would be great too", then "Turn them on"): pictures drawn each hour (`tools/bot_lists.py`), in /best's look. The
   records go in #dungeon-runs on Mondays at 8 PM Pacific, the night before the boards start over; only names people chose to show. No post in a week without runs.
@@ -406,6 +410,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   ever in two houses, commodities included: twelve separate markets. Four rulesets and four live sets suggests one set
   per ruleset, and the game confirmed it on 12/21/2026 (see "Markets go by ruleset").
 
+- **A right-click from the controller.** The game's mode has no button for it and an addon may not send mouse presses, so X runs the row's own skip instead.
+  Shift+right-click (never, remove) and dragging on the map still need a mouse.
 - **Addons can't copy to the clipboard or open links.** CopyToClipboard exists but is Blizzard-only (tested 12/17/2026:
   "ForceTaint_Strong has been blocked"). Players press Ctrl+C; the site reads the saved file instead (auto sync).
 - **A price ask from a timer can go unanswered.** Ask from a click (or right after the house's "ready" event), with a

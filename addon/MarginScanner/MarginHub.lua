@@ -260,6 +260,13 @@ function HB.rows(panel, opts)
   L.empty:SetPoint("RIGHT", -13, 0)
   L.empty:SetWordWrap(true)
   if opts.more then L.more = opts.more end
+  MarginController.list(L.rows, function() return L.rows end, function(d)   -- (L.rows: fewer after L.show)
+    local to = math.max(1, math.min(L.first + d, #L.data - #L.rows + 1))
+    if to == L.first then return false end
+    L.first = to
+    drawRows(L)
+    return true
+  end)
   panel:EnableMouseWheel(true)
   panel:SetScript("OnMouseWheel", function(_, d)
     if #L.data <= #L.rows then return end
@@ -581,6 +588,8 @@ local function build()
   f:HookScript("OnShow", function() HB.refresh() end)
   f:HookScript("OnHide", function() if MarginUI.homeClosed then MarginUI.homeClosed() end end)
   if MarginUI.escapable then MarginUI.escapable(f) end
+  MarginController.add(f, { focus = true, close = function() f:Hide() end })
+  MarginController.ignore(f.grip)
   MarginUI.place(f, "hub")
   MarginUI.fade(f)
   f:Hide()
