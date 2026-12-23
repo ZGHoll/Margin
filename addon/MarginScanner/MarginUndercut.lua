@@ -36,17 +36,10 @@ function MU.readOwned()
     if ok and type(a) == "table" and a.itemKey and a.itemKey.itemID then
       if a.status == 1 then
         sold = sold + 1   -- sold, waiting in the mail
-        -- a commodity's buyout is its price each (as for listed ones below): the sale is that times how many
-        local qty, buyout = math.max(a.quantity or 1, 1), a.buyoutAmount or a.bidAmount
-        local isC
-        if A.GetItemKeyInfo then
-          local okK, info = pcall(A.GetItemKeyInfo, a.itemKey)
-          if okK and type(info) == "table" and info.isCommodity ~= nil then isC = info.isCommodity == true end
-        end
-        if isC == nil and MarginShop and MarginShop.isCommodity then isC = MarginShop.isCommodity(a.itemKey.itemID) == true end
-        if isC and buyout then buyout = buyout * qty end
+        -- (its amount is for the whole sale, stacks of commodities too, unlike a listed one's price each: 63 Runecloth
+        -- sold read 2g 52s in the game's own list, 12/22/2026)
         soldList[#soldList + 1] = { id = a.auctionID, item = a.itemKey.itemID, name = itemName(a.itemKey.itemID),
-          qty = qty, buyout = buyout }
+          qty = math.max(a.quantity or 1, 1), buyout = a.buyoutAmount or a.bidAmount, left = a.timeLeftSeconds }
       elseif (a.buyoutAmount or 0) > 0 then
         local id = a.itemKey.itemID
         local qty = math.max(a.quantity or 1, 1)

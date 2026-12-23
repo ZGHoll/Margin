@@ -90,7 +90,8 @@ do
   local function fits(t) local w = rawget(t, "_w") return w ~= nil and w <= pw - 16 + 0.01 and w > 0 end
   check("Rules: the rules note fits inside the panel", fits(M.rulesNote), tostring(rawget(M.rulesNote, "_w")) .. " in " .. tostring(pw))
   check("Rules: what's empty isn't there", not M.sessMats.shown and M.sessLine.v.text == "0 items", M.sessLine.v.text)
-  check("Rules: the chips fill the row, inside the panel", M.chips[1]:GetWidth() > 40 and 84 + 3 * M.chips[1]:GetWidth() + 8 <= pw - 8 + 0.01, M.chips[1]:GetWidth())
+  check("Rules: the chips fill the row, inside the panel", M.chips[1]:GetWidth() > 40 and math.abs(84 + 3 * M.chips[1]:GetWidth() - 2 * MarginUI.overlap(M.chips[1]) - (pw - 8)) < 0.01, M.chips[1]:GetWidth())
+  check("Rules: its buttons are arrows, joined", MarginUI.tips[M.chips[1].fill] ~= nil and MarginUI.isJoined(M.chips[2]) and MarginUI.isJoined(M.chips[3]) and MarginUI.isJoined(M.soldChips[2]) and not MarginUI.isJoined(M.chips[1]))
   check("Rules: better sold lists the item with both values", M.soldRows[1].l.shown and tostring(M.soldRows[1].v.text):find(" vs ", 1, true) ~= nil and not M.soldRows[2].l.shown)
   MarginDEQueue.setIgnoreSold(true)
   check("nothing better sold: its part is gone, line and all", not M.soldHead.shown and not M.lines[2].shown and not M.soldRows[1].l.shown and not DQ.better.shown)

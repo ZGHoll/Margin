@@ -396,11 +396,11 @@ local function buildMore()
   for i, q in ipairs({ 2, 3, 4 }) do
     local c = CreateFrame("Button", nil, f)
     c:SetSize(56, 20)
-    c.fill = MarginUI.pill(c, false)   -- pills, like the Settings chips (1.7.21)
+    c.fill = MarginUI.pill(c, false, true)   -- arrows, joined (Zach, 12/22/2026)
     if MarginUI.pad then MarginUI.pad(c, 3) end
     c.text = fs(c, 10)
     MarginUI.buttonFont(c.text, 9)
-    c.text:SetPoint("CENTER")
+    MarginUI.word(c, c.text)
     c.text:SetText(({ "", "Green", "Blue", "Purple" })[q])
     c:SetScript("OnClick", function() Q.setQuality(q, not Q.qualities()[q]) end)
     c.q = q
@@ -410,11 +410,11 @@ local function buildMore()
   local function chip(label, w, onClick)
     local c = CreateFrame("Button", nil, f)
     c:SetSize(w, 20)
-    c.fill = MarginUI.pill(c, false)
+    c.fill = MarginUI.pill(c, false, true)
     if MarginUI.pad then MarginUI.pad(c, 3) end
     c.text = fs(c, 10)
     MarginUI.buttonFont(c.text, 9)
-    c.text:SetPoint("CENTER")
+    MarginUI.word(c, c.text)
     c.text:SetText(label)
     c:SetScript("OnClick", onClick)
     return c
@@ -452,14 +452,15 @@ end
 -- a row of chips from the labels' column to the right edge, all as wide
 local function placeChips(chips, label, y, on)
   local w = more.GetWidth and tonumber((more:GetWidth())) or W
-  local each = (w - PAD - CHIP_X - 4 * (#chips - 1)) / #chips
+  local each = (w - PAD - CHIP_X + MarginUI.overlap(chips[1]) * (#chips - 1)) / #chips
   label:ClearAllPoints()
   label:SetPoint("LEFT", more, "TOPLEFT", PAD, y - 10)
   for i, c in ipairs(chips) do
     c:ClearAllPoints()
     c:SetWidth(each)
     c:SetHeight(20)
-    c:SetPoint("TOPLEFT", CHIP_X + (i - 1) * (each + 4), y)
+    c:Show()
+    if i == 1 then c:SetPoint("TOPLEFT", CHIP_X, y) else MarginUI.after(c, chips[i - 1]) end
     Q.chipLook(c, on(i, c) and true or false)
   end
   return y - 26

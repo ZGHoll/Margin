@@ -23,6 +23,9 @@ Changed
 - The Disenchant window and its Rules are simpler.
 - The chat message at login only shows when there's something to do, like gold waiting in your mail.
 
+Fixed
+- Gold on the way was far too high after you sold stacks. It counted the stack size twice, and it left out some sales of the same item.
+
 ## Margin Tools 1.9.8
 
 New

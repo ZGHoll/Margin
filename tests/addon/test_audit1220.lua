@@ -112,7 +112,7 @@ do
   MarginPrices.normal[hk] = keepN
   d.house = keepH
 end
--- a sold stack of a commodity: its buyout is the price of one, so "gold on the way" is that times how many
+-- a sold stack: the house gives the whole sale's amount, commodities too (12/22/2026: 63 Runecloth read 150g instead of 2g 39s)
 C_AuctionHouse.GetNumOwnedAuctions = function() return 1 end
 C_AuctionHouse.GetOwnedAuctionInfo = function() return { auctionID = 77, itemKey = { itemID = 14047 }, status = 1, quantity = 20, buyoutAmount = 1000 } end
 C_AuctionHouse.GetItemKeyInfo = function() return { isCommodity = true } end
@@ -121,6 +121,23 @@ local keep = MarginMail.noteOwned
 MarginMail.noteOwned = function(order, sold) got = sold end
 MarginUndercut.readOwned()
 MarginMail.noteOwned = keep
-check("a sold stack counts all 20", got and got[1] and got[1].buyout == 20000, got and got[1] and got[1].buyout)
+check("a sold stack is what the house says, not times 20 again", got and got[1] and got[1].buyout == 1000, got and got[1] and got[1].buyout)
+-- Zach's own list (12/22/2026): 15 sales, 24g 51s 44c before the cut; four Lobster Stew sales with one id
+do
+  local L = { { 1, 3, 600 }, { 2, 1, 11700 }, { 3, 2, 59400 }, { 4, 1, 300 }, { 4, 1, 300 }, { 5, 4, 9600 }, { 6, 6, 110400 }, { 7, 11, 7700 }, { 7, 3, 2100 },
+    { 7, 6, 4200 }, { 7, 9, 6300 }, { 8, 2, 5400 }, { 9, 6, 144 }, { 10, 63, 25200 }, { 11, 2, 1800 } }
+  C_AuctionHouse.GetNumOwnedAuctions = function() return #L end
+  C_AuctionHouse.GetOwnedAuctionInfo = function(i) local l = L[i] return { auctionID = 900 + l[1], itemKey = { itemID = 70000 + l[1] }, status = 1, quantity = l[2], buyoutAmount = l[3], timeLeftSeconds = 3400 } end
+  local w = MarginMail.onWay and select(5, MarginMail.onWay()) or {}
+  for i = #w, 1, -1 do table.remove(w, i) end
+  MarginMail.noteSale("Item 70007")   -- heard in chat first: no amount yet
+  for _ = 1, 3 do MarginUndercut.readOwned() end
+  local gold, n, unknown, due = MarginMail.onWay()
+  local want, cut = 0, (MarginAuction and MarginAuction.cut and MarginAuction.cut()) or 0.05
+  for _, l in ipairs(L) do want = want + math.floor(l[3] * (1 - cut)) end
+  check("gold on the way: every sale once, however often it's read", n == 15 and unknown == 0, tostring(n) .. ", " .. tostring(unknown) .. " unknown")
+  check("gold on the way: the right total", gold == want and gold < 240000, tostring(gold) .. " want " .. want)
+  check("due when the house says", due and due <= 3400, due)
+end
 
 done()

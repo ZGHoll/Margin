@@ -340,6 +340,13 @@ function UI.before(b, nxt) b:SetPoint("RIGHT", nxt, "LEFT", -pair(nxt, b), 0) en
 -- The first of a row (or on its own again): square at its left.
 function UI.alone(b) front[b] = nil join(b, false) end
 function UI.isJoined(b) return joined[b] == true end
+-- How far a joined button reaches into the one in front of it (less than nothing: a gap, where there are no arrows).
+function UI.overlap(b) return pieces[b] and TIP - GAP or -6 end
+-- fs is b's word, centred: in the middle of the arrow's body, also when the button gets its notch.
+function UI.word(b, fs)
+  words[b] = fs
+  fs:SetPoint("CENTER", pieces[b] and (joined[b] and 1 or -2) or 0, 0)
+end
 -- A light sheen over an arrow button under the mouse, in its shape.
 function UI.sheen(b, a)
   local hi = b:CreateTexture(nil, "HIGHLIGHT")

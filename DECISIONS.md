@@ -161,6 +161,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   gold top edge only under the mouse. Picked tab or chip: brighter, gold top edge, white text; tabs you're not on are just
   grey words. The one main button per window: the logo's own gold, light to deep. Graphite the same in grey. Colours in
   `MarginUI.paint` only, windows in `MarginUI.lit`, images from `tools/lit_textures.py`; guarded by `test_looks.lua`.
+- **Disenchant's Rules buttons are arrows too, joined** (12/22/2026, Zach: "they need the arrow styling"; from 2.0): Qualities and Better
+  sold. The other picks (tabs, chips) stay rounded.
 - **Calmer, and buttons are arrows, addon and app** (12/21/2026, Zach: "Something is off about the lit", then "Calmer +
   arrow into both"): the first Lit was glossy next to flat windows (too blue, a steep fade, a shadow, words low). Now a navy
   near the panels, a gentle fade, no shadow. Every button has a point at its right, like the logo's arrow
@@ -277,16 +279,13 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Routes and dungeons
 
-<<<<<<< HEAD
 - **Several wings in one visit** (12/22/2026, Zach: "a full LBRS/UBRS Live/Undead without leaving the dungeon"; from 2.0): once a wing is
   cleared, "Start Upper" (Undead...) begins the next as its own full run, party clock too. Without the button, its clock runs from the
   last wing's final boss. It never starts after you began clearing that wing (three fights in its area). "Start over" before any fight is just a fresh clock; partway it asks
   first, and that run never counts for best times, the boards or a dungeon's real time. Replaces "from the first zone-in" for later wings.
-=======
 - **Dungeons keeps your picks** (12/22/2026, Zach: "This resets every time"): the site opens it as you left it. The first time it's the
   usual group (a 5-man, 10 for Upper Spire); Plan's "Solo" no longer changes it. Your level comes with a sync (2.0's line, `lv=`; before
   that, the newest run of your class) into Dungeons and Plan, and only a changed level replaces what you typed.
->>>>>>> main
 - **Farm routes: short, dense, easy to repeat** (12/21/2026, Zach; from 2.0): Short is the default (herbs up to 15 minutes, ore up to
   20 because veins come back slower), Full the choice. Focus picks herbs or veins (none ticked = all), also mid-run. A route never
   runs far over mountains or water: the stops that would force it are left out ("completely ignored ... because it's unreasonable").

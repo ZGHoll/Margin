@@ -316,18 +316,32 @@ function MM.noteOwned(order, soldList)
     if e.name then listed[e.name] = t end
   end
   w.listed = listed
-  for _, sd in ipairs(soldList or {}) do
-    local gold = sd.buyout and math.floor(sd.buyout * (1 - cut)) or nil
-    local found
-    for _, o in ipairs(w.onway) do
-      if (o.auction and o.auction == sd.id) or (not o.exact and o.name == sd.name and not o.auction) then found = o break end
+  -- Each sale the house lists goes with one line of ours, never two with the same line: several sales of one item
+  -- can carry the same auction id. Best match first: the same sale, then its id, then a sale of that item we only
+  -- heard about in chat (which listing sold is a guess then).
+  local taken, match = {}, {}
+  local function pass(fits)
+    for i, sd in ipairs(soldList or {}) do
+      if not match[i] then
+        for _, o in ipairs(w.onway) do
+          if not taken[o] and fits(o, sd) then taken[o], match[i] = true, o break end
+        end
+      end
     end
+  end
+  pass(function(o, sd) return o.auction and o.auction == sd.id and o.qty == sd.qty end)
+  pass(function(o, sd) return o.auction and o.auction == sd.id end)
+  pass(function(o, sd) return not o.exact and (o.name == sd.name or (o.item and o.item == sd.item)) end)
+  for i, sd in ipairs(soldList or {}) do
+    local gold = sd.buyout and math.floor(sd.buyout * (1 - cut)) or nil
+    local found = match[i]
     if found then
       if gold then found.gold, found.exact = gold, true end
-      found.auction, found.item = sd.id, found.item or sd.item
+      found.auction, found.item, found.qty = sd.id, found.item or sd.item, sd.qty
     else
       -- the item id goes with it: its name is looked up when shown (it may not be loaded yet now: "Item 12345")
-      w.onway[#w.onway + 1] = { name = sd.name, item = sd.item, qty = sd.qty, gold = gold, exact = gold ~= nil, auction = sd.id, due = time() + DELAY }
+      w.onway[#w.onway + 1] = { name = sd.name, item = sd.item, qty = sd.qty, gold = gold, exact = gold ~= nil, auction = sd.id,
+        due = time() + ((type(sd.left) == "number" and sd.left > 0 and sd.left <= DELAY) and sd.left or DELAY) }
     end
   end
 end
