@@ -28,10 +28,17 @@ def names():
         if out.returncode != 0:
             print(f"lint: {f.name} does not compile: {out.stderr.strip()}")
             sys.exit(1)
-        for line in out.stdout.splitlines():
+        lines = out.stdout.splitlines()
+        for i, line in enumerate(lines):
             m = re.search(r'\b(GETTABUP|SETTABUP)\b.*;\s*_ENV\s+"([A-Za-z_][A-Za-z0-9_]*)"', line)
             if m:
                 (reads if m.group(1) == "GETTABUP" else writes).setdefault(m.group(2), f.name)
+                continue
+            # Lua 5.4 (Zach's PC) fetches a name of over 40 letters in three steps; 5.3 (GitHub) in one
+            m = re.search(r'\bLOADK\b.*;\s*"([A-Za-z_][A-Za-z0-9_]{40,})"', line)
+            if m and i and re.search(r"\bGETUPVAL\b.*;\s*_ENV", lines[i - 1]):
+                after = lines[i + 1] if i + 1 < len(lines) else ""
+                (reads if re.search(r"\bGETTABLE\b", after) else writes).setdefault(m.group(1), f.name)
         src = re.sub(r"--[^\n]*", "", f.read_text(encoding="utf-8"))
         for m in re.finditer(r":([A-Z][A-Za-z0-9_]*)\s*\(", src):
             methods.setdefault(m.group(1), f.name)
