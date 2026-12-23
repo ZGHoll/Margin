@@ -12,6 +12,8 @@ def check(name, ok, got=""):
 
 app = json.loads(site("app.json"))
 check("app.json opens this page", app["url"] == "https://margintools.app/client")
+check("its fingerprint, if any, is a SHA-256", "sha256" not in app or __import__("re").fullmatch("[0-9a-f]{64}", app["sha256"]) is not None)
+check("its note fits the app", len(app.get("note", "")) <= 100)
 from PIL import Image
 card = re.search(r'og:image" content="https://margintools\.app/([^"?]+)', site("client.html"))[1]
 check("the link preview is its own card, 1200 x 630", card == "client-card.png" and Image.open(os.path.join(SITE, card)).size == (1200, 630))

@@ -21,8 +21,10 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   sell a day, because that's half of their order. Search is in the header of every page (Plan has its big one). Cooldowns
   and the shopping list's crafts share one tab, "Your crafts". Leaderboards shows the three records side by side. Settings'
   switches are navy with a gold knob, its rows as roomy as each page allows.
-- **The companion app only tells you about a new version** (12/21/2026): one line with a link, from margintools.app/app.json.
-  It never downloads or runs anything itself. Every build carries the logo (Zach).
+- **The companion app updates with one click** (12/23/2026, Zach: "they can just click 'Update'"; from 0.1.8; replaces "only tells you"): when it
+  starts and a newer version is out, it asks once, Update or Later; hidden by the clock, its window opens for that once per version, never
+  while the game runs. Nothing is downloaded before the click. Only from its own GitHub releases, only if the zip matches `sha256` in
+  margintools.app/app.json, and the old version goes back if the new one doesn't start. No `sha256`: only a link. Every build carries the logo (Zach).
   Its own public repository under GPL-3.0 (12/21/2026), so it can be signed for free by SignPath Foundation (Zach: "Whatever is
   free"): their name shows as the publisher, never Zach's.
 - **The login chat line speaks only when useful** (12/21/2026, Zach: "Only when useful"; from 2.0): one line, at most two things to act on

@@ -18,10 +18,11 @@ something is done, take it out (git keeps it). The long version, with every fini
 - Worktree C:\Users\zachd\Margin-2.0 (branch addon-2.0) is merged; `tools/hub_preview` draws every 2.0 page from the real code: run it after
   layout changes. HILLS in `tools/ridge_maps.py` marks ranges with nodes on top, by eye (Hinterlands so far).
 - **Looted tab** (12/23): built and pushed, not released: `MarginDrops.lua` on `main` (goes out with the next addon), app 0.1.8 in its own repo.
-  Waits on Zach: a try in game (full restart, loot, /reload). The one-click update prompt is mocked up (Drive, margin-app-update-prompt.png), waits on his OK.
+  Waits on Zach: a try in game (full restart, loot, /reload). The one-click update prompt is in 0.1.8 too, tested with real copies (`selfupdate.go`).
 - **Windows app 0.1.7** is public since 12/21: margintools.app/client (/app forwards there; not in the site's menu), code and releases at
   github.com/ZGHoll/margin-tools-app (`C:\Users\zachd\margin-tools-app`). New version: bump `appVersion`, `go run ./winres/make`,
-  push, run its Release workflow, then `site/app.json` and the version on `site/client.html`. Zach's copy: `app/MarginTools.exe`.
+  push, run its Release workflow, then `site/app.json` (version, a note up to 100 letters, and from 0.1.8 on `sha256`: MarginTools.zip's, from
+  the release's checksums.txt, checked against the zip itself) and the version on `site/client.html`. Zach's copy: `app/MarginTools.exe`.
 - `main`: the live site, hourly data, release workflows. `restyle-1.9` is finished: nothing left on it.
 
 ## Waiting on Zach
