@@ -5,7 +5,7 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Product
 
-- **2.0 is one window** (12/21/2026, Zach's mockups; being tested, not released): a sidebar with the site's sections in the
+- **2.0 is one window** (12/21/2026, Zach's mockups; released 12/22/2026): a sidebar with the site's sections in the
   site's order, then "Yours" (Shopping list, Auctions, Gold), with Settings as a page inside it. It always opens on Home.
 - **A route run shows little** (12/21/2026, Zach: "our own UI for the path may also be a little too cluttered", then "Yes" to the mockup): a
   thin line that fades behind you, the next stop, distance and herb; everything else in one Options menu; right-click the arrow skips.

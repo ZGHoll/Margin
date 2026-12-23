@@ -4,7 +4,10 @@ For the next Claude session. Read CLAUDE.md and DECISIONS.md first; this is only
 something is done, take it out (git keeps it). The long version, with every finished item: `git show f76d786:HANDOFF.md`.
 
 ## Where things are
-- **Addon 2.0.0** is out (CurseForge and Wago, 12/22, `addon-live` = fd42731). `main` has all of it; the next addon change starts from `main`.
+- **Addon 2.0.1** is out (CurseForge and Wago, 12/22, `addon-live` = b1bb695): craft request fixes (not tried between two real players yet) and the Everloot route spots.
+  Store page text can't be changed by either store's API: it's pasted by hand or in Chrome, signed in (texts: Drive "Margin store pages").
+  hello@margintools.app forwards to the project's own Gmail, which can also send as it. Creator list and messages: Drive "Margin outreach".
+- **Addon 2.0.0** came out the same day. `main` has all of it; the next addon change starts from `main`.
 - Passed in game (Zach, 12/22): gold on the way, the Disenchant window with its arrows.
 - **2.0's video** is set for Wed 12/23 10:00 AM (Instagram story 10:05), TikTok, YouTube, Instagram; Undercut moved to Wed 6:00 PM. Builder:
   Videos\Source\n\l20.py with launch\scenes.js.
