@@ -136,6 +136,53 @@ e = r.body.data.embeds[0];
 check("best: a missing part is left out", e.fields.map((f) => f.name).join() === "Craft,Farm route" && e.fields[1].value.includes("Silithus** ore") && !e.fields[0].value.includes(" 0"), e);
 check("best: an unknown market", (await use("best", { market: "9" })).body.data.flags === 64);
 
+// /movers, /dungeon and Monday night's post (pictures: tools/bot_lists.py)
+r = await use("movers", { market: "113" });
+check("lists: not there yet", r.body.data.flags === 64 && /next hourly update/.test(r.body.data.content), r.body);
+const week = { start: 1797955200, next: 1798560000, dungeons: 1, says: "Scholomance: fastest 55:42 by A Margin player" };
+files["best/lists.json"] = { updated: "2026-12-23T17:23:45Z", movers: { 113: "Up: Thorium Grenade +133% to 1g 1s" }, dungeons: { 113: "Blackrock Spire: Lower about 57g an hour" }, week };
+r = await use("movers", { market: "113" }); let part = r.body.data.components;
+check("movers: its picture, words and link", part[0].components[0].items[0].media.url === "https://margintools.app/best/113-movers.jpg?v=" + Date.parse("2026-12-23T17:23:45Z")
+  && part[0].components[0].items[0].description === "Biggest movers at Horde PvP. Up: Thorium Grenade +133% to 1g 1s" && part[1].components[0].url === "https://margintools.app/prices", r.body);
+r = await use("dungeon", { market: "113" }); part = r.body.data.components;
+check("dungeon: its picture, words and link", part[0].components[0].items[0].media.url.includes("/best/113-dungeons.jpg?v=") && part[0].components[0].items[0].description.startsWith("Best dungeons at Horde PvP. Blackrock")
+  && part[1].components[0].url === "https://margintools.app/dungeons", r.body);
+check("movers: none today", /Nothing moved more than it usually does at Horde RP today/.test((await use("movers", { market: "120" })).body.data.content));
+check("movers: an unknown market", (await use("movers", { market: "9" })).body.data.flags === 64);
+
+const usual = globalThis.fetch;
+let there = [], sent = [], jpg = true, answer = 200;
+globalThis.fetch = async (url, o = {}) => {
+  url = String(url);
+  if (url.includes("/channels/88/messages")) {
+    if (o.method === "POST") { sent.push([o.headers.Authorization, JSON.parse(o.body.get("payload_json")), o.body.get("files[0]")]); return new Response("{}", { status: answer }); }
+    return new Response(JSON.stringify(there));
+  }
+  if (url.includes("/best/week.jpg")) return new Response(jpg ? new Uint8Array([1, 2, 3]) : "no", { status: jpg ? 200 : 404 });
+  return usual(url.replace(/\?t=\d+$/, ""), o);
+};
+const post = (now) => bot.weekPost({ BOT_TOKEN: "test", WEEK_CHANNEL: "88" }, now);
+const monday = 1798560000 - 12 * 3600;
+check("the week: posted", await post(monday) === "posted" && sent.length === 1 && sent[0][0] === "Bot test" && sent[0][2].name === "week.jpg" && sent[0][2].size === 3, sent);
+part = sent[0][1];
+check("the week: names nobody by a ping, says which week", part.allowed_mentions.parse.length === 0 && JSON.stringify(part).includes("Week of 12/22/2026") && JSON.stringify(part).includes("<t:1798560000:R>") && part.components[0].components[0].items[0].media.url === "attachment://week.jpg", part);
+there = [{ author: { bot: true }, components: part.components }];
+check("the week: never twice", await post(monday + 60) === "already posted" && sent.length === 1);
+there = [{ author: { bot: false }, components: part.components }, { author: { bot: true }, components: [{ content: "Week of 12/15/2026" }] }];
+check("the week: last week's post doesn't stop it", await post(monday) === "posted" && sent.length === 2);
+check("the week: a late start doesn't post the old week", await post(1798560000 + 5) === "no records this week" && sent.length === 2);
+files["best/lists.json"].week = null;
+check("the week: none played, nothing posted", await post(monday) === "no records this week" && sent.length === 2);
+files["best/lists.json"].week = week; there = []; jpg = false;
+check("the week: no picture, nothing posted", await post(monday).catch((e) => e.message) === "the picture: 404" && sent.length === 2);
+jpg = true; answer = 403;
+check("the week: Discord says no: it's an error in the log", await post(monday).catch((e) => e.message) === "posting: 403");
+let waited = null; answer = 200; there = [];
+bot.default.scheduled({}, { BOT_TOKEN: "test", WEEK_CHANNEL: "88" }, { waitUntil: (p) => { waited = p.catch(() => "x"); } });
+await waited;
+check("the clock starts it", waited !== null);
+globalThis.fetch = usual;
+
 const press = (over = {}) => send({ type: 3, guild_id: "77", member: { user: { id: "42" }, roles: [] }, data: { custom_id: "role:users" }, ...over });
 r = await press();
 check("the button gives the presser the Users role", calls.length === 1 && calls[0][0] === "PUT" && calls[0][1].endsWith("/guilds/77/members/42/roles/5") && r.body.data.flags === 64 && /have the Users role now/.test(r.body.data.content), [calls, r]);

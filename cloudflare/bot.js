@@ -221,6 +221,48 @@ async function best(options) {
     footer: { text: "Estimates from auction house prices. Updated" }, timestamp: data.updated }] });
 }
 
+// /movers and /dungeon: a picture made every hour (tools/bot_lists.py), with what it says in words for screen readers.
+const LISTS = { movers: ["Biggest movers at", "Nothing moved more than it usually does at", "All prices", SITE + "/prices"],
+  dungeons: ["Best dungeons at", "There's no dungeon list for", "All dungeons", SITE + "/dungeons"] };
+async function list(kind, options) {
+  const id = Number(options.market), name = houseName(id), [title, none, label, url] = LISTS[kind];
+  if (!name) return quiet("Pick one of the auction houses from the list.");
+  const made = await load("best/lists.json").catch(() => null);
+  if (!made) return quiet("That list isn't there right now. Try again after the next hourly update.");
+  const says = (made[kind] || {})[id], at = Date.parse(made.updated);
+  if (!says) return quiet(`${none} ${name} today.`);
+  return card(GOLD, [
+    { type: 12, items: [{ media: { url: `${SITE}/best/${id}-${kind}.jpg?v=${at}` }, description: `${title} ${name}. ${says}`.slice(0, 1000) }] },
+    { type: 10, content: `-# ${kind === "movers" ? "Moves bigger than each item's usual day to day" : "Estimates"} \u00b7 updated <t:${Math.floor(at / 1000)}:R>` },
+  ], label, url);
+}
+
+// Monday night (the times are in tools/discord_bot.py): this week's dungeon records, in #dungeon-runs, before the boards
+// start over on Tuesday. Once a week, and not at all in a week without runs. Only names players chose to show.
+export const day = (secs) => { const d = new Date(secs * 1000), two = (n) => String(n).padStart(2, "0"); return `${two(d.getUTCMonth() + 1)}/${two(d.getUTCDate())}/${d.getUTCFullYear()}`; };
+export async function weekPost(env, now = Date.now() / 1000) {
+  const fresh = (path) => fetch(`${SITE}/${path}?t=${Math.floor(now)}`, { cf: { cacheTtl: 0 } });
+  const made = await fresh("best/lists.json"), week = made.ok && (await made.json()).week;
+  if (!week || now < week.start || now >= week.next) return "no records this week";
+  const api = `https://discord.com/api/v10/channels/${env.WEEK_CHANNEL}/messages`, mark = `Week of ${day(week.start)}`;
+  const headers = { Authorization: "Bot " + env.BOT_TOKEN, "User-Agent": "DiscordBot (https://margintools.app, 1)" };
+  const before = await fetch(api + "?limit=50", { headers });
+  if (!before.ok) throw new Error("the channel: " + before.status);
+  if ((await before.json()).some((m) => m.author && m.author.bot && JSON.stringify(m.components || []).includes(mark))) return "already posted";
+  const picture = await fresh("best/week.jpg");
+  if (!picture.ok) throw new Error("the picture: " + picture.status);
+  const body = new FormData();
+  body.append("payload_json", JSON.stringify({ flags: 1 << 15, allowed_mentions: { parse: [] }, components: [
+    { type: 17, accent_color: GOLD, components: [
+      { type: 12, items: [{ media: { url: "attachment://week.jpg" }, description: `This week's dungeon records. ${week.says}`.slice(0, 1000) }] },
+      { type: 10, content: `-# ${mark} \u00b7 the boards start over <t:${week.next}:R>\n-# Want your name on them? Turn on "Show me on the leaderboards" in Margin Tools.` }] },
+    { type: 1, components: [{ type: 2, style: 5, label: "All leaderboards", url: SITE + "/dungeons#d=boards" }] }] }));
+  body.append("files[0]", new Blob([await picture.arrayBuffer()], { type: "image/jpeg" }), "week.jpg");
+  const sent = await fetch(api, { method: "POST", headers, body });
+  if (!sent.ok) throw new Error("posting: " + sent.status);
+  return "posted";
+}
+
 async function giveRole(body, env) {
   const member = body.member;
   if (!member || body.guild_id !== env.GUILD_ID) return quiet("That button only works in Margin's server.");
@@ -265,10 +307,13 @@ export default {
       if (body.type === 3 && data.custom_id === "role:users") return await giveRole(body, env);
       if (body.type === 2 && data.name === "price") return await price(options, env, url.origin);
       if (body.type === 2 && data.name === "best") return await best(options);
+      if (body.type === 2 && data.name === "movers") return await list("movers", options);
+      if (body.type === 2 && data.name === "dungeon") return await list("dungeons", options);
     } catch (e) {
       if (body.type === 4) return json({ type: 8, data: { choices: [] } });
       return quiet("Margin's prices didn't load. Try again in a minute.");
     }
     return quiet("I don't know that one.");
   },
+  scheduled(event, env, ctx) { ctx.waitUntil(weekPost(env).then((what) => console.log("Week: " + what))); },
 };
