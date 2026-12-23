@@ -19,10 +19,13 @@ WORKER = "margin-bot"
 GOLD = 0xD6B26A
 BOARDS = "dungeons#d=boards"   # the site's Leaderboards tab
 TOKEN = os.environ.get("DISCORD_BOT_TOKEN", "").strip()
+# A test run (deploy-bot.yml's "test") can change these for the live bot; the next normal run puts them back.
+TEST = json.loads(os.environ.get("BOT_TEST") or "{}")
 # The week's dungeon records (weekPost in cloudflare/bot.js): Monday 8 PM Pacific (9 PM in summer), 12 hours before the
-# boards start over. A test run can name another channel and time; the next normal run puts these back.
-WEEK_CHANNEL = os.environ.get("WEEK_CHANNEL") or "dungeon-runs"
-WEEK_CRON = os.environ.get("WEEK_CRON") or "0 4 * * TUE"
+# boards start over.
+WEEK_CHANNEL = TEST.get("WEEK_CHANNEL", "dungeon-runs")
+WEEK_CRON = TEST.get("WEEK_CRON", "0 4 * * TUE")
+WAIT_MS = TEST.get("WAIT_MS", 2000)   # an answer slower than this says "thinking" first (Discord gives up at 3000)
 
 
 ABOUT = ("Free gold-making tools for WoW: Forever.\n\n/price: an item's price at every auction house\n"
@@ -190,6 +193,7 @@ def setup():
         {"type": "plain_text", "name": "GUILD_ID", "text": GUILD},
         {"type": "plain_text", "name": "USERS_ROLE", "text": role},
         {"type": "plain_text", "name": "WEEK_CHANNEL", "text": channel(WEEK_CHANNEL)},
+        {"type": "plain_text", "name": "WAIT_MS", "text": str(WAIT_MS)},
         {"type": "plain_text", "name": "COINS", "text": json.dumps(coin_icons(app["id"]))},
         {"type": "secret_text", "name": "BOT_TOKEN", "text": TOKEN}]}
     head, raw = parts([('name="metadata"', "application/json", json.dumps(meta).encode()),

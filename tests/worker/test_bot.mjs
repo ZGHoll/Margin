@@ -150,6 +150,45 @@ check("dungeon: its picture, words and link", part[0].components[0].items[0].med
 check("movers: none today", /Nothing moved more than it usually does at Horde RP today/.test((await use("movers", { market: "120" })).body.data.content));
 check("movers: an unknown market", (await use("movers", { market: "9" })).body.data.flags === 64);
 
+// The site hangs now and then: a second try answers, and Discord's 3 seconds are never missed
+{
+  const real = globalThis.fetch; let asked = [], late = [], hang = () => false;
+  globalThis.fetch = async (url, o = {}) => {
+    url = String(url); asked.push(url);
+    if (url.includes("/webhooks/")) { late.push([o.method, url, JSON.parse(o.body)]); return new Response("{}"); }
+    if (hang(url)) return new Promise(() => {});
+    return real(url.replace(/\?again=\d$/, ""), o);
+  };
+  const timed = async (f) => { const t = Date.now(), v = await f(); return [v, Date.now() - t]; };
+  hang = (url) => !url.includes("again=");   // every first try hangs
+  let [a, ms] = await timed(() => use("dungeon", { market: "113" }));
+  check("a hanging first try: the second answers, well in time", ms < 1500 && a.body.type === 4 && a.body.data.components[0].components[0].items[0].media.url.includes("113-dungeons"), [ms, a.body]);
+  hang = (url) => !url.includes("again=2");
+  [a, ms] = await timed(() => use("best", { market: "113" }));
+  check("two hang: the third answers", ms < 2000 && a.body.type === 4, [ms, a.body]);
+  hang = () => false; asked = [];
+  [a, ms] = await timed(() => use("best", { market: "113" }));
+  check("nothing hangs: each file is asked for once", ms < 400 && asked.length === 2 && !asked.some((u) => u.includes("again")), [ms, asked]);
+
+  const waits = [];
+  const slow = async (body, WAIT_MS) => {
+    const text = JSON.stringify({ application_id: "9", token: "tok", ...body }), at = "1800000000";
+    const sig = toHex(await crypto.subtle.sign({ name: "Ed25519" }, keys.privateKey, new TextEncoder().encode(at + text)));
+    const res = await bot.default.fetch(new Request("https://b.test/", { method: "POST", body: text, headers: { "X-Signature-Ed25519": sig, "X-Signature-Timestamp": at } }),
+      { ...env, WAIT_MS }, { waitUntil: (p) => waits.push(p) });
+    return res.json();
+  };
+  hang = (url) => !url.includes("again=");
+  a = await slow({ type: 2, data: { name: "price", options: [{ name: "item", value: "id:13468" }] } }, "100");
+  check("still not there in time: it says it's thinking", a.type === 5 && waits.length === 1, a);
+  await Promise.all(waits);
+  check("then the answer takes its place", late.length === 1 && late[0][0] === "PATCH" && late[0][1] === "https://discord.com/api/v10/webhooks/9/tok/messages/@original"
+    && late[0][2].flags === 1 << 15 && JSON.stringify(late[0][2]).includes("## Black Lotus") && late[0][2].allowed_mentions.parse.length === 0, late);
+  a = await slow({ type: 2, data: { name: "dungeon", options: [{ name: "market", value: "120" }] } }, "100"); await Promise.all(waits);
+  check("a late \"nothing here\" isn't left hanging", a.type === 5 && late.length === 2 && late[1][2].flags === 0 && /no dungeon list for Horde RP/.test(late[1][2].content), late[1]);
+  globalThis.fetch = real;
+}
+
 const usual = globalThis.fetch;
 let there = [], sent = [], jpg = true, answer = 200;
 globalThis.fetch = async (url, o = {}) => {

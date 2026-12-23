@@ -45,20 +45,37 @@ export function houseName(id) {
   return null;
 }
 
-async function load(path) {
-  const r = await fetch(SITE + "/" + path, { cf: { cacheTtl: 300, cacheEverything: true } });
-  if (!r.ok) throw new Error(path + ": " + r.status);
-  return r.json();
+// One file from the site, as text. Now and then a fetch of the site hangs for 20 seconds while the next one answers at
+// once (seen 12/23/2026), and Discord waits 3: so a second try starts after half a second, a third after that, and the
+// first to answer wins. They ask by another address, or Cloudflare would make them wait for the one that hangs; the
+// losers are let go, because only six can be open at once.
+const TRIES = [0, 500, 1200], pause = (ms) => new Promise((r) => setTimeout(r, ms));
+async function get(path) {
+  let done = false;
+  const stop = TRIES.map(() => new AbortController());
+  const one = async (wait, n) => {
+    if (wait) await pause(wait);
+    if (done) throw new Error("not needed");
+    if (n > 1) stop[n - 2].abort();
+    const r = await fetch(`${SITE}/${path}` + (n ? `?again=${n}` : ""), { signal: stop[n].signal, cf: { cacheTtl: 300, cacheEverything: true } });
+    if (!r.ok && r.status !== 404) throw new Error(path + ": " + r.status);
+    const text = r.ok ? await r.text() : null;   // not there at all: no use asking again
+    done = true;
+    stop.forEach((s, k) => k === n || s.abort());
+    return { text };
+  };
+  const { text } = await Promise.any(TRIES.map(one)).catch(() => ({ text: null }));
+  if (text == null) throw new Error(path + " didn't load");
+  return text;
 }
+const load = async (path) => JSON.parse(await get(path));
 
 // The item names, {"items":{"13468":["Black Lotus",2,"black-lotus"],...}}, searched as text and never unpacked: the free
 // plan allows about 10 ms of work a call, and unpacking 6,000 names alone took that (/price didn't answer, 12/23/2026).
 let names = null, namesAt = 0;
 async function itemNames() {
   if (!names || Date.now() - namesAt > 3600e3) {
-    const r = await fetch(SITE + "/history/names.json", { cf: { cacheTtl: 300, cacheEverything: true } });
-    if (!r.ok) throw new Error("names: " + r.status);
-    names = await r.text();
+    names = await get("history/names.json");
     namesAt = Date.now();
   }
   return names;
@@ -156,7 +173,9 @@ export async function drawPrices(prices) {   // prices: [Horde, Alliance, Blackw
 }
 
 async function pricesOf(id) {   // an item's prices in the table's order, from the hourly files
-  const index = await load("history/index.json"), shard = await load(`history/${Number(id) % index.shards}.json`);
+  const piece = (of) => load(`history/${Number(id) % of}.json`);
+  const [index, usual] = await Promise.all([load("history/index.json"), piece(256).catch(() => null)]);   // both at once
+  const shard = index.shards === 256 && usual || await piece(index.shards);
   const series = (shard.items || {})[id] || {};
   return { updated: index.updated, all: HOUSES.map(([, houses]) => houses.map(([, house]) => priceNow(series["1:" + house], index.today))) };
 }
@@ -164,9 +183,7 @@ async function pricesOf(id) {   // an item's prices in the table's order, from t
 let icons = null, iconsAt = 0;
 async function iconOf(id) {   // icons.json as text too, for the same reason as the names
   if (!icons || Date.now() - iconsAt > 3600e3) {
-    const r = await fetch(SITE + "/icons.json", { cf: { cacheTtl: 300, cacheEverything: true } });
-    if (!r.ok) return null;
-    icons = await r.text();
+    icons = await get("icons.json");
     iconsAt = Date.now();
   }
   const m = new RegExp(`"${Number(id)}":"([a-z0-9/_.-]+)"`, "i").exec(icons);
@@ -178,7 +195,8 @@ async function price(options, env, origin) {
   const list = await itemNames();
   const item = /^id:\d+$/.test(text) ? byId(list, text.slice(3)) : match(list, text, 1)[0];
   if (!item) return quiet(`I don't know an item called "${text.replace(/[`*_~|<>@\\]/g, "")}". Start typing its name and pick it from the list.`);
-  const { updated, all } = await pricesOf(item.id), at = Date.parse(updated), page = item.slug ? `${SITE}/item/${item.slug}` : SITE;
+  const [{ updated, all }, icon] = await Promise.all([pricesOf(item.id), iconOf(item.id).catch(() => null)]);
+  const at = Date.parse(updated), page = item.slug ? `${SITE}/item/${item.slug}` : SITE;
   let low = null;
   all.forEach((side, i) => side.forEach((p, k) => {
     if (p && p.now && (!low || p.now < low.now)) low = { ...p, name: `${HOUSES[i][0]} ${HOUSES[i][1][k][0]}` };
@@ -187,7 +205,6 @@ async function price(options, env, origin) {
   const words = { type: 10, content: `## ${item.name}\n` + (low
     ? `Cheapest: ${coinText(low.now, env)} at ${low.name}` + (Math.abs(off) >= 10 ? `\n-# ${off > 0 ? "▲" : "▼"} ${Math.abs(off)}% ${off > 0 ? "above" : "below"} its usual price there` : "")
     : "None listed at any auction house right now.") };
-  const icon = await iconOf(item.id).catch(() => null);
   const parts = [icon ? { type: 9, components: [words], accessory: { type: 11, media: { url: icon } } } : words];
   if (low) parts.push({ type: 12, items: [{ media: { url: `${origin}/price/${item.id}.png?v=${at}` }, description: `${item.name}: ` +
     HOUSES.map(([side, houses], i) => `${side} ` + houses.map(([kind], k) => `${kind} ${all[i][k] && all[i][k].now ? coins(all[i][k].now) : "none"}`).join(", ")).join(". ") }] });
@@ -198,10 +215,9 @@ async function price(options, env, origin) {
 async function best(options) {
   const id = Number(options.market), name = houseName(id);
   if (!name) return quiet("Pick one of the auction houses from the list.");
-  const data = await load("best.json"), h = (data.houses || {})["1:" + id];
+  const [data, made] = await Promise.all([load("best.json"), load("best/index.json").catch(() => null)]), h = (data.houses || {})["1:" + id];
   if (!h) return quiet(`There's nothing for ${name} right now. Try again after the next hourly update.`);
   // The 2x2 picture (tools/best_pictures.py), if it shows these same prices; otherwise the words below.
-  const made = await load("best/index.json").catch(() => null);
   if (made && made.updated === data.updated && made.houses.includes(id)) {
     const at = Date.parse(data.updated), parts = [["Craft", h.craft && h.craft[0]], ["Flip", h.flip && h.flip[0]],
       ["Dungeon", h.dungeon && h.dungeon[0]], ["Farm route", h.route && `${h.route[1]} ${h.route[2] === "Mining" ? "ore" : "herbs"}`]];
@@ -263,6 +279,14 @@ export async function weekPost(env, now = Date.now() / 1000) {
   return "posted";
 }
 
+async function fillIn(body, answer) {   // puts a late answer in place of "thinking" (it can't be for one person's eyes any more)
+  const { flags = 0, ...data } = (await answer.json()).data;
+  const r = await fetch(`https://discord.com/api/v10/webhooks/${body.application_id}/${body.token}/messages/@original`, { method: "PATCH",
+    headers: { "Content-Type": "application/json", "User-Agent": "DiscordBot (https://margintools.app, 1)" },
+    body: JSON.stringify({ ...data, flags: flags & ~64 }) });
+  if (!r.ok) console.log("A late answer wasn't taken: " + r.status);
+}
+
 async function giveRole(body, env) {
   const member = body.member;
   if (!member || body.guild_id !== env.GUILD_ID) return quiet("That button only works in Margin's server.");
@@ -284,7 +308,7 @@ async function fromDiscord(request, text, env) {   // Discord signs every call; 
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url), picture = /^\/price\/(\d{1,7})\.png$/.exec(url.pathname);
     if (picture && request.method === "GET") {   // the picture in a /price answer; Discord fetches it once and keeps it
       try {
@@ -299,21 +323,19 @@ export default {
     const body = JSON.parse(text), data = body.data || {};
     if (body.type === 1) return json({ type: 1 });
     const options = Object.fromEntries((data.options || []).map((o) => [o.name, o.value]));
-    try {
-      if (body.type === 4) {   // letters typed in /price
-        const found = match(await itemNames(), options.item || "");
-        return json({ type: 8, data: { choices: found.map((i) => ({ name: i.name.slice(0, 100), value: "id:" + i.id })) } });
-      }
-      if (body.type === 3 && data.custom_id === "role:users") return await giveRole(body, env);
-      if (body.type === 2 && data.name === "price") return await price(options, env, url.origin);
-      if (body.type === 2 && data.name === "best") return await best(options);
-      if (body.type === 2 && data.name === "movers") return await list("movers", options);
-      if (body.type === 2 && data.name === "dungeon") return await list("dungeons", options);
-    } catch (e) {
-      if (body.type === 4) return json({ type: 8, data: { choices: [] } });
-      return quiet("Margin's prices didn't load. Try again in a minute.");
+    if (body.type === 4) {   // letters typed in /price
+      const found = await itemNames().then((all) => match(all, options.item || "")).catch(() => []);
+      return json({ type: 8, data: { choices: found.map((i) => ({ name: i.name.slice(0, 100), value: "id:" + i.id })) } });
     }
-    return quiet("I don't know that one.");
+    if (body.type === 3 && data.custom_id === "role:users") return giveRole(body, env);
+    const command = body.type === 2 && { price: () => price(options, env, url.origin), best: () => best(options),
+      movers: () => list("movers", options), dungeon: () => list("dungeons", options) }[data.name];
+    if (!command) return quiet("I don't know that one.");
+    const answer = command().catch(() => quiet("Margin's prices didn't load. Try again in a minute."));
+    const inTime = await Promise.race([answer, pause(Number(env.WAIT_MS || 2000))]);
+    if (inTime) return inTime;
+    ctx.waitUntil(answer.then((a) => fillIn(body, a)));   // Discord shows "Margin is thinking..." until then
+    return json({ type: 5 });
   },
   scheduled(event, env, ctx) { ctx.waitUntil(weekPost(env).then((what) => console.log("Week: " + what))); },
 };
