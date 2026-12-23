@@ -148,11 +148,6 @@ def setup():
     if not me.get("avatar") or not me.get("banner"):   # only once: Discord limits how often a picture can change
         discord("PATCH", "/users/@me", {"avatar": logo, "banner": picture("design/bot-banner.png")})
         print("Logo and banner: set")
-    for name in ("welcome", "updates"):   # read-only for everyone, so the bot lets only itself post there
-        where = channel(name)
-        if not any(o["id"] == me["id"] for o in discord("GET", f"/channels/{where}").get("permission_overwrites", [])):
-            discord("PUT", f"/channels/{where}/permissions/{me['id']}", {"type": 1, "allow": str(1024 | 2048 | 16384 | 65536)})
-            print(f"#{name}: the bot can post")
     roles = {r["id"]: r for r in discord("GET", f"/guilds/{GUILD}/roles")}
     top = max((roles[r]["position"] for r in discord("GET", f"/guilds/{GUILD}/members/{me['id']}")["roles"]), default=0)
     if top <= roles[role]["position"]:
@@ -161,7 +156,10 @@ def setup():
         steady(url)
         discord("PATCH", "/applications/@me", {"interactions_endpoint_url": url})
         print("Discord took the address")
-    post_once("welcome", welcome_post(), lambda m: any(b.get("custom_id") == "role:users" for r in m.get("components", []) for b in r.get("components", [])))
+    try:
+        post_once("welcome", welcome_post(), lambda m: any(b.get("custom_id") == "role:users" for r in m.get("components", []) for b in r.get("components", [])))
+    except SystemExit as e:   # #welcome and #updates are read-only: the bot's role is let in by hand in their settings
+        print(f"::warning::The button isn't in #welcome yet: {e}")
 
 
 if __name__ == "__main__":
