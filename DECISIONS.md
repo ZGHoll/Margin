@@ -349,6 +349,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Releases and data
 
+- **margintools.app's DNS at Namecheap** (12/23/2026, Zach's OK): GitHub's four A and four AAAA records, `www` as a CNAME to zgholl.github.io, two TXT, and
+  email forwarding. Never a "URL Redirect Record": it adds Namecheap's own address, which doesn't answer https, so about one IPv4 visit in five stalled
+  20 seconds and https://www.margintools.app never loaded. GitHub sends www to the main address by itself.
 - **Wago Addons too, never at CurseForge's expense** (12/18/2026): every release (code and daily prices) uploads the
   same zip, name and notes to Wago (`addon/wago.py`, game type `forever`) as its own step after CurseForge. A Wago
   failure is a warning and a Discord alert, never a failed run: a failed run would let the next automatic start upload

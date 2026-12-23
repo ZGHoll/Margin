@@ -58,10 +58,6 @@ something is done, take it out (git keeps it). The long version, with every fini
 - `main`: the live site, hourly data, release workflows. `restyle-1.9` is finished: nothing left on it.
 
 ## Waiting on Zach
-- **A wrong DNS record on margintools.app** (found 12/23/2026): besides GitHub's four A records there's Namecheap's forwarding server, 192.64.119.31,
-  which never answers https. Over IPv4 the site stalls about 1 time in 5 (20 seconds) and https://www.margintools.app never loads; IPv6 is fine. Fix in
-  Namecheap > Advanced DNS: delete the URL Redirect records for `@` and `www`; keep the four A, the four AAAA and the www CNAME to zgholl.github.io.
-  Email forwarding (hello@) is separate: don't touch. Needs his sign-in and his yes.
 - **Buying speed** (12/23/2026): his `/margin ah timer` run, then read gold.ahTimes from his save.
 - **Plan's cooldowns row**: mockup margin-plan-cooldowns.png in Drive (3 versions), nothing built.
 - **Arrows everywhere in the addon** (12/23/2026): in his game after /reload, goes out with 2.0.3.
