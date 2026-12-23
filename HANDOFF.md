@@ -5,6 +5,9 @@ something is done, take it out (git keeps it). The long version, with every fini
 
 ## Where things are
 - **Addon 1.9.8** is out (CurseForge and Wago, 12/21, `addon-live` = d1eeeb6).
+- **2.0 tonight (Zach, 12/22): launch, then its video Wed 12/23 morning.** Version 2.0.0, dated notes and every test are done on addon-2.0; it waits on
+  his OK of the notes and a last look in game. Then: merge addon-2.0 into main, push, release-scanner, addon-live. The video script (2.0 + Windows app)
+  is in the doc for him to record; Undercut (Wed 10 AM) moves to make room once he says when. Shaper's Terrace is charcoal now, swapped on all three sites.
 - **2.0** is built on branch `addon-2.0` (worktree C:\Users\zachd\Margin-2.0, local only) and in Zach's game. It holds
   everything from 1.9.8. `tools/hub_preview` there draws every page from the real code: run it after layout changes.
   Back to 1.9.8: run copy_addon.py from main.
