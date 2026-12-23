@@ -70,6 +70,7 @@ jobs:
           done
           if [ -d /tmp/hourly/history ]; then cp -r /tmp/hourly/history site/ && echo "Took the price history files."; fi
           if [ -d /tmp/hourly/item ]; then cp -r /tmp/hourly/item site/ && echo "Took the item pages."; fi
+          if [ -d /tmp/hourly/best ]; then cp -r /tmp/hourly/best site/ && echo "Took the bot's pictures."; fi
           if [ -d /tmp/hourly/sales ]; then cp -r /tmp/hourly/sales site/ && echo "Took the per-market sales files."; fi
           if [ -d /tmp/hourly/art ] && [ ! -d site/art ]; then cp -r /tmp/hourly/art site/; fi
           if [ -f /tmp/hourly/sitemap.xml ]; then cp /tmp/hourly/sitemap.xml site/; fi

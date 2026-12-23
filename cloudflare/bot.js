@@ -18,6 +18,9 @@ export const HOUSES = [   // the same names as config.json's house_labels (tests
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const say = (data) => json({ type: 4, data: { allowed_mentions: { parse: [] }, ...data } });
+// Discord's newer message kind: a card with a coloured edge (parts: 10 text, 12 pictures) and a link button under it
+const card = (color, parts, label, url) => say({ flags: 1 << 15, components: [{ type: 17, accent_color: color, components: parts },
+  { type: 1, components: [{ type: 2, style: 5, label, url }] }] });
 const quiet = (content) => say({ content, flags: 64 });   // only the person who asked sees it
 
 export function coins(copper) {
@@ -127,6 +130,16 @@ async function best(options) {
   if (!name) return quiet("Pick one of the auction houses from the list.");
   const data = await load("best.json"), h = (data.houses || {})["1:" + id];
   if (!h) return quiet(`There's nothing for ${name} right now. Try again after the next hourly update.`);
+  // The 2x2 picture (tools/best_pictures.py), if it shows these same prices; otherwise the words below.
+  const made = await load("best/index.json").catch(() => null);
+  if (made && made.updated === data.updated && made.houses.includes(id)) {
+    const at = Date.parse(data.updated), parts = [["Craft", h.craft && h.craft[0]], ["Flip", h.flip && h.flip[0]],
+      ["Dungeon", h.dungeon && h.dungeon[0]], ["Farm route", h.route && `${h.route[1]} ${h.route[2] === "Mining" ? "ore" : "herbs"}`]];
+    return card(GOLD, [
+      { type: 12, items: [{ media: { url: `${SITE}/best/${id}.jpg?v=${at}` }, description: `Today's best at ${name}. ` + parts.filter((p) => p[1]).map((p) => p.join(": ")).join(". ") }] },
+      { type: 10, content: `-# Estimates · updated <t:${Math.floor(at / 1000)}:R>` },
+    ], "Open Margin", SITE);
+  }
   const fields = [];
   const add = (title, row, text) => { if (row) fields.push({ name: title, value: text(row) }); };
   add("Craft", h.craft, (c) => `**${c[0]}**: ${coins(c[1])} profit each\n${c[2]}${c[3] ? " " + c[3] : ""}`);

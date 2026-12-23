@@ -55,6 +55,11 @@ jobs:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           DISCORD_ALERT_WEBHOOK_URL: ${{ secrets.DISCORD_ALERT_WEBHOOK_URL }}
 
+      - name: Draw the Discord bot's pictures of today's best
+        continue-on-error: true   # without them the bot answers in words; prices never wait for a picture
+        timeout-minutes: 3
+        run: python3 -m pip install -q pillow && python3 tools/best_pictures.py site
+
       - name: Shrink the page scripts (smaller downloads; the repo keeps the readable versions)
         run: sh tools/shrink_site.sh
 

@@ -57,7 +57,7 @@ def now(series, today):
 def text(t): return {"type": 10, "content": t}
 def line(): return {"type": 14, "divider": True, "spacing": 1}
 def section(t, picture): return {"type": 9, "components": [text(t)], "accessory": {"type": 11, "media": {"url": picture}}}
-def picture(name, words):
+def drawn(name, words):
     at = os.environ.get("GITHUB_SHA", "main")   # the commit in the address: a redrawn sample isn't served from Discord's memory
     return {"type": 12, "items": [{"media": {"url": f"https://raw.githubusercontent.com/ZGHoll/Margin/{at}/design/bot-samples/{name}.png"}, "description": words}]}
 def links(*rows): return {"type": 1, "components": [{"type": 2, "style": 5, "label": a, "url": b} for a, b in rows]}
@@ -100,7 +100,7 @@ def price(n, item="13468"):
                             text("-# " + "\u2002".join(f"{EMOJI[s.lower()]} {s}" for s in HOUSES) + f"\n-# Updated {ago(index['updated'])}")), more)
     if n > 3:       # drawn like /best's picture: the bot would draw it from the prices when someone asks
         what = {4: "a drawn table", 5: "a drawn card per side", 6: "drawn, with the last 2 weeks"}[n]
-        return message(f"### /price, option {n}: {what}", card(QUALITY[quality], top, picture(f"price{n}", f"{name}'s price at every auction house"), updated), more)
+        return message(f"### /price, option {n}: {what}", card(QUALITY[quality], top, drawn(f"price{n}", f"{name}'s price at every auction house"), updated), more)
     return message("### /price, option 3: just the answer",   # the rest is a click away
                    card(QUALITY[quality], section(f"## {name}\nCheapest: {coins(low)} at {side} {kind}\nHighest: {coins(high)} at {hside} {hkind}\n{usually.replace('there', f'at {side} {kind}')}", icon), updated),
                    links(("All 12 auction houses", f"{SITE}/item/{slug}")))
@@ -132,7 +132,7 @@ def best(n, house=113, name="Horde PvP"):
         return {"content": "### /best, option 4: 2x2 with icons", "embeds": [{"title": title[3:], "url": SITE, "color": GOLD, "fields": fields,
                 "footer": {"text": "Estimates. Updated"}, "timestamp": data["updated"]}]}
     if n == 5:      # one picture (a sample drawn by hand; the real one would be drawn with the hourly prices)
-        return message("### /best, option 5: 2x2 picture", card(GOLD, picture("best5", ". ".join(f"{p[1]}: {p[2]}" for p in picks)), foot), more)
+        return message("### /best, option 5: 2x2 picture", card(GOLD, drawn("best5", ". ".join(f"{p[1]}: {p[2]}" for p in picks)), foot), more)
     return message("### /best, option 3: four colored cards", text(title),
                    *[card(color, section(f"{EMOJI[key]} {label}\n### {what}\n{gold}\n-# {small}", picture)) for key, label, what, gold, small, picture, color in picks], foot, more)
 

@@ -14,3 +14,6 @@ site/disenchant.html
 site/crates.html
 site/prices.html
 release-info.json
+# the Discord bot's /best pictures, drawn every hour
+site/best/
+

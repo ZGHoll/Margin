@@ -85,6 +85,17 @@ r = await use("best", { market: "113" });
 let e = r.body.data.embeds[0];
 check("best: four parts", e.title === "Today's best at Horde PvP" && e.fields.map((f) => f.name).join() === "Craft,Flip,Dungeon,Farm route", e);
 check("best: a flip says how many it's for and the cost", e.fields[1].value.includes("13g 83s profit for all 2, about 36g to buy"), e.fields[1].value);
+const pictures = (updated, houses) => { files["best/index.json"] = { updated, houses }; };
+pictures("2026-12-23T17:23:45Z", [113]);
+r = await use("best", { market: "113" });
+let box = r.body.data.components;
+check("best: the picture, with these prices' time in its address", r.body.data.flags === 1 << 15 && !r.body.data.embeds && box[0].type === 17
+  && box[0].components[0].items[0].media.url === "https://margintools.app/best/113.jpg?v=" + Date.parse("2026-12-23T17:23:45Z") && box[1].components[0].url === "https://margintools.app", r.body);
+check("best: the picture is described in words", box[0].components[0].items[0].description === "Today's best at Horde PvP. Craft: Felblood Soul Bag. Flip: Codex of Defense. Dungeon: Blackrock Spire: Lower. Farm route: Blasted Lands herbs", box);
+check("best: no picture for this one: words", !!(await use("best", { market: "125" })).body.data.embeds);
+pictures("2026-12-23T16:23:45Z", [113]);
+check("best: an older picture isn't shown as today's: words", !!(await use("best", { market: "113" })).body.data.embeds);
+delete files["best/index.json"];
 r = await use("best", { market: "125" });
 e = r.body.data.embeds[0];
 check("best: a missing part is left out", e.fields.map((f) => f.name).join() === "Craft,Farm route" && e.fields[1].value.includes("Silithus** ore") && !e.fields[0].value.includes(" 0"), e);

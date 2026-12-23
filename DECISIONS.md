@@ -7,6 +7,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 - **The Margin bot on Discord** (12/23/2026, Zach: "create our own Margin bot for the server", "Let's build out the bot"): called Margin.
   Prices, today's best, release posts and the Users role; it never reads messages. Separate from the uploads Worker so neither breaks the other.
+- **The bot's /best is one drawn 2x2 picture** (12/23/2026, Zach: "Best option 5 for sure"): in the look of the addon's home cards, drawn each hour
+  for every auction house (`tools/best_pictures.py`), with a button to Margin. No picture for the current prices: the bot answers in words.
 - **Bugs go to Margin's Discord** (12/23/2026, Zach: "maybe a Discord would be easier to manage", "Build it"): "Report a bug" on the site, in the app and in the
   addon all lead to margintools.app/discord, not GitHub. The addon's window adds a summary to paste: never a character name or gold.
 - **Your big drops in the Windows app** (12/23/2026, Zach: "Just mine/the user", "2 Beside Today"; app 0.1.8 with the next addon): Looted, a tab
