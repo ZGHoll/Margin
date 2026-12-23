@@ -225,6 +225,18 @@ local function tell(o)
   for _, e in ipairs(o.items) do items[#items + 1] = e[1] .. "x" .. e[2] end
   return send("A;" .. o.id .. ";" .. o.mats .. ";" .. table.concat(items, ","), o.ch)
 end
+-- Someone just came online or joined the party: said again for them, once for everyone who did, a minute apart at most.
+-- (Inside that minute it waits for its turn. Before 2.0.1 it was dropped, and they never heard.)
+local telling = false
+local function tellSoon()
+  if telling then return end
+  telling = true
+  C_Timer.After(math.max(0, 60 - (GetTime() - lastTold)) + 2 + math.random() * 4, function()
+    telling = false
+    local o = RQ.on() and RQ.mine()
+    if o then tell(o) end
+  end)
+end
 -- items: { { id, n } }. True, or nil and why not.
 function RQ.ask(items, channel, mats)
   local st, old = store(), RQ.mine()
@@ -312,7 +324,15 @@ function RQ.answer(key)
   else say("the game didn't let that through. Whisper " .. e.who .. " instead, or try again outside a dungeon.") end
   redraw()
 end
-function RQ.drop(key) store().inb[key] = nil redraw() end
+-- Removed stays removed, however often they say it again (as long as an ask lasts).
+function RQ.drop(key)
+  local st = store()
+  st.inb[key] = nil
+  st.no = type(st.no) == "table" and st.no or {}
+  for k, at in pairs(st.no) do if now() - at > KEPT then st.no[k] = nil end end
+  st.no[key] = now()
+  redraw()
+end
 function RQ.whisper(name)
   local f = (ChatFrameUtil and ChatFrameUtil.SendTell) or ChatFrame_SendTell
   if f then pcall(f, name) end
@@ -408,7 +428,9 @@ end
 function RQ.flush()
   if #queue == 0 or busy() or (alert and alert:IsShown()) then return end
   local q = table.remove(queue, 1)
-  if q.key and not store().inb[q.key] then return RQ.flush() end   -- taken back meanwhile
+  local e = q.key and store().inb[q.key]
+  if q.key and not e then return RQ.flush() end   -- taken back meanwhile
+  if e then e.seen = type(e.seen) == "table" and e.seen or {} e.seen[who()] = true end
   alert = alert or buildAlert()
   local f = alert
   f.key = q.key or false
@@ -442,12 +464,45 @@ local function readItems(t)
   end
   return out
 end
-local function gotAsk(sender, channel, id, mats, list)
-  local st, items, alt = store(), {}, nil
-  for _, x in ipairs(readItems(list)) do
+-- Which of your other characters makes it (nil: this one). Asked for when it's shown: it depends on who you're on.
+local function maker(items)
+  for _, x in ipairs(items) do
     local r = RQ.recipe(x[1])
-    if r then items[#items + 1] = x alt = alt or r.char end
+    if r and r.char then return r.char end
   end
+end
+RQ.maker = maker
+-- An ask you haven't answered shows once on each of your characters that can answer it (a player saw one on an alt,
+-- then nothing on the main, 12/22/2026). more: how many others wait beside it.
+local function raise(key, e, more)
+  if e.yes or not RQ.reach(e) or type(e.seen) == "table" and e.seen[who()] then return end
+  if alert and alert:IsShown() and alert.key == key then return end
+  for _, q in ipairs(queue) do if q.key == key then return end end
+  local alt = maker(e.items)
+  local sub = (e.mats == "h" and "Has the materials." or "Pays for your materials.") .. " " .. (alt and ("Your " .. alt .. " can make it.") or "You can make it.")
+  notify({ key = key, title = "CRAFT REQUEST", icon = e.items[1][1], line = e.who .. " needs " .. listText(e.items, 1), sub = sub,
+    yes = "I can make it", no = "Not now", act = function() RQ.answer(key) end,
+    say = e.who .. " needs " .. listText(e.items) .. ". It's under Crafting > Requests" .. (more and more > 0 and (", with " .. more .. " more") or "") .. "." })
+end
+-- At login: the newest one this character hasn't shown yet, never a row of them.
+function RQ.remind()
+  if not RQ.on() then return end
+  local new = {}
+  for _, x in ipairs((RQ.inbox())) do
+    local e = x.e
+    if not e.yes and RQ.reach(e) and not (type(e.seen) == "table" and e.seen[who()]) then new[#new + 1] = x end
+  end
+  if #new == 0 then return end
+  for i = 2, #new do
+    local e = new[i].e
+    e.seen = type(e.seen) == "table" and e.seen or {}
+    e.seen[who()] = true
+  end
+  raise(new[1].key, new[1].e, #new - 1)
+end
+local function gotAsk(sender, channel, id, mats, list)
+  local st, items = store(), {}
+  for _, x in ipairs(readItems(list)) do if RQ.recipe(x[1]) then items[#items + 1] = x end end
   local key, before, gone = sender .. "#" .. id, nil, {}
   for k, e in pairs(st.inb) do
     if e.who == sender then if k == key then before = e else st.inb[k] = nil gone[k] = true end end
@@ -456,22 +511,19 @@ local function gotAsk(sender, channel, id, mats, list)
   local up = alert and alert:IsShown() and gone[alert.key]
   for i = #queue, 1, -1 do if gone[queue[i].key] then up = true table.remove(queue, i) end end
   if alert and alert:IsShown() and gone[alert.key] then alert.act = false alert.dismiss() end
-  if #items == 0 then return end
+  if #items == 0 or type(st.no) == "table" and st.no[key] and now() - st.no[key] < KEPT then return end
   if before then   -- told again (they or you just logged in): your yes again too, they may have missed it
     before.at = now()
-    if before.yes then C_Timer.After(1 + math.random() * 3, function() sendYes(before) end) end
+    if before.yes then C_Timer.After(1 + math.random() * 3, function() sendYes(before) end) else raise(key, before) end
     return
   end
   local all = RQ.inbox()
   if #all >= INBOX then st.inb[all[#all].key] = nil end
-  st.inb[key] = { who = sender, id = id, at = now(), ch = channel, mats = mats, items = items, alt = alt, me = me(), guild = channel == "GUILD" and guild() or nil }
+  st.inb[key] = { who = sender, id = id, at = now(), ch = channel, mats = mats, items = items, me = me(), guild = channel == "GUILD" and guild() or nil }
   redraw()
   if not up and alerted[sender] and GetTime() - alerted[sender] < 60 then return end
   alerted[sender] = GetTime()
-  local sub = (mats == "h" and "Has the materials." or "Pays for your materials.") .. " " .. (alt and ("Your " .. alt .. " can make it.") or "You can make it.")
-  notify({ key = key, title = "CRAFT REQUEST", icon = items[1][1], line = sender .. " needs " .. listText(items, 1), sub = sub,
-    yes = "I can make it", no = "Not now", act = function() RQ.answer(key) end,
-    say = sender .. " needs " .. listText(items) .. ". It's under Crafting > Requests." })
+  raise(key, st.inb[key])
 end
 local function gotYes(sender, id, list)
   local o = RQ.mine()
@@ -519,10 +571,7 @@ function RQ.receive(prefix, msg, channel, sender)
     gotK(sender, channel, rest)
   elseif kind == "H" then
     local o = RQ.mine()
-    if o and o.ch == channel and GetTime() - lastTold > 60 then
-      lastTold = GetTime()   -- (several log in at once: told once)
-      C_Timer.After(2 + math.random() * 4, function() local x = RQ.mine() if x then tell(x) end end)
-    end
+    if o and o.ch == channel then tellSoon() end
   end
 end
 -- At login: professions this character no longer has go, and the levels are today's. Only when the game's list is there
@@ -544,17 +593,18 @@ function RQ.tidy()
     if not has[prof] then mine[prof], lv[prof] = nil, nil elseif has[prof] > 0 then lv[prof] = has[prof] end
   end
 end
+-- (A /reload isn't a login, so not again within 10 minutes; another character always is one.)
 function RQ.hello()
   local st = store()
   if not RQ.on() then return end
-  if not (st.login and now() - st.login < 600 and now() >= st.login) then
-    st.login = now()
+  if not (st.login and st.loginBy == who() and now() - st.login < 600 and now() >= st.login) then
+    st.login, st.loginBy = now(), who()
     RQ.sayGone()
     RQ.check()
   end
   if not knowsAny() then return end
-  if st.hello and now() - st.hello < 600 and now() >= st.hello then return end   -- (a /reload isn't a login)
-  if send("H", "GUILD") then st.hello = now() end
+  if st.hello and st.helloBy == who() and now() - st.hello < 600 and now() >= st.hello then return end
+  if send("H", "GUILD") then st.hello, st.helloBy = now(), who() end
 end
 
 -- ---------------------------------------------------------------- asking: from the Raid page
@@ -820,7 +870,7 @@ end, refresh = function(p)
     if x then
       local e = x.e
       b.icon:SetTexture(IT.iconFor(e.items[1][1], itemName(e.items[1][1])))
-      local reach = RQ.reach(e)   -- (asked in another character's guild or party: only a whisper gets there)
+      local reach, alt = RQ.reach(e), RQ.maker(e.items)   -- (asked in another character's guild or party: only a whisper gets there)
       b.yes:SetShown(not e.yes and reach)
       b.tell:SetShown(e.yes == true or not reach)
       b.add:SetShown(e.yes == true and not e.added and MarginUI.on("ah"))
@@ -835,7 +885,7 @@ end, refresh = function(p)
       local cost = e.mats == "p" and RQ.cost(e.items)
       set(b.name, listText(e.items))
       set(b.sub, e.who .. ", " .. (e.mats == "h" and "has the materials" or cost and ("pays for yours: about " .. coins(cost)) or "pays for yours")
-        .. (e.alt and (", " .. e.alt .. " can make it") or "") .. grey(" \194\183 " .. ago(e.at)))
+        .. (alt and (", " .. alt .. " can make it") or "") .. grey(" \194\183 " .. ago(e.at)))
     end
   end
 end })
@@ -865,6 +915,7 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
   if event == "PLAYER_LOGIN" then
     if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then pcall(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX) end
     C_Timer.After(15, function() pcall(RQ.tidy) pcall(RQ.again) pcall(RQ.hello) end)
+    C_Timer.After(25, function() pcall(RQ.remind) end)   -- (after they've had time to say it's no longer wanted)
   elseif event == "TRADE_SKILL_SHOW" then
     if RQ.on() then C_Timer.After(2, function() pcall(MarginProfession.learnOpen) end) end
   elseif event == "CHAT_MSG_ADDON" then
@@ -873,7 +924,7 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
     local n = GetNumGroupMembers and GetNumGroupMembers() or 0
     local o = n > party and RQ.on() and RQ.mine()
     party = n
-    if o and o.ch == "PARTY" and GetTime() - lastTold > 60 and not busy() then tell(o) end   -- someone new in the party
+    if o and o.ch == "PARTY" and not busy() then tellSoon() end   -- someone new in the party
   else   -- out of the fight, or somewhere else
     local st = gdb() and store()
     if #queue > 0 or st and st.back then C_Timer.After(3, function() pcall(RQ.flush) if not busy() then pcall(RQ.again) end end) end

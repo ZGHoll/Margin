@@ -119,10 +119,19 @@ check("answered: who, once, and only yours", #o.by[4] == 1 and o.by[4][1] == "To
 local q = HB.pages.requests.frame
 check("the page says who can", q.out[1].value:GetText():find("Tolan Reed can", 1, true) ~= nil and q.out[1].tell:IsShown(), q.out[1].value:GetText())
 -- someone logs in later
-SENT = {} hear("1;H", nil, "Late Comer")
-check("just asked: a login isn't told twice", #SENT == 0)
-pass(100) hear("1;H", nil, "Late Comer") hear("1;H", nil, "Late Two")
-check("a crafter logging in is told, once for all of them", #SENT == 1 and SENT[1][2]:find("^1;A;" .. o.id) ~= nil, #SENT)
+local After, waits = C_Timer.After, {}
+C_Timer.After = function(s, fn) waits[#waits + 1] = { s, fn } end
+pass(20) SENT = {} hear("1;H", nil, "Late Comer") hear("1;H", nil, "Late Two")
+check("just asked: a login isn't told at once, but isn't forgotten", #SENT == 0 and #waits == 1 and waits[1][1] >= 42 and waits[1][1] <= 46, #waits)
+pass(45) waits[1][2]()
+check("... it's told when the minute is up", #SENT == 1 and SENT[1][2]:find("^1;A;" .. o.id) ~= nil, #SENT)
+pass(5) SENT, waits = {}, {} hear("1;H", nil, "Late Three")
+check("one more right after: told too", #waits == 1)
+RQ.mine().ch = "PARTY" waits[1][2]() RQ.mine().ch = "GUILD"
+C_Timer.After = After
+SENT = {}
+pass(100) hear("1;H", nil, "Late Comer")
+check("a crafter logging in is told", #SENT == 1 and SENT[1][2]:find("^1;A;" .. o.id) ~= nil, #SENT)
 SENT = {} RQ.cancel()
 check("cancelled: everyone's told", SENT[1][2] == "1;X;" .. o.id and RQ.mine() == nil)
 -- who's on, and what they can make
@@ -212,6 +221,63 @@ check("removing the last one stays on the page", HB.current() == "requests" and 
 pass(700)
 SENT = {} RQ.hello() RQ.hello()
 check("hello once, not at every reload", #SENT == 1 and SENT[1][2] == "1;H")
+-- your other characters (a player got one on an alt, not on the main)
+do
+  local whoWas, nameWas, guildWas = MarginBags.who, MarginParty.nameOf, GetGuildInfo
+  local char, g = "Alt Reed", "Alpha"
+  MarginBags.who = function() return char .. "-Realm" end
+  MarginParty.nameOf = function() return char end
+  GetGuildInfo = function() return g end
+  d.req, d.recipes = nil, { ["Alt Reed-Realm"] = { Alchemy = "4=2:11*3" } }
+  local function hellos() SENT = {} RQ.hello() local n = 0 for _, x in ipairs(SENT) do if x[2] == "1;H" then n = n + 1 end end return n end
+  check("the alt says hello, not again at a reload", hellos() == 1 and hellos() == 0)
+  pass(60) char = "Main Vale"
+  check("the main does too, a minute later", hellos() == 1 and hellos() == 0)
+  pass(60) char = "Alt Reed"
+  check("and the alt when you're back on it", hellos() == 1)
+  A():Hide() pass(700)
+  hear("1;A;901;h;4x5", nil, "Asker Two")
+  check("shown on the alt", A():IsShown() and A().sub:GetText():find("You can make it", 1, true) ~= nil, A().sub:GetText())
+  A():Hide() local n = SOUNDS
+  hear("1;A;901;h;4x5", nil, "Asker Two") RQ.remind()
+  check("once there", not A():IsShown() and SOUNDS == n)
+  char = "Main Vale" RQ.remind()
+  check("then once on the main, saying whose recipe it is", A():IsShown() and SOUNDS == n + 1 and A().sub:GetText():find("Your Alt Reed can make it", 1, true) ~= nil, A().sub:GetText())
+  A():Hide() RQ.remind() hear("1;A;901;h;4x5", nil, "Asker Two")
+  check("not again after that", not A():IsShown() and SOUNDS == n + 1)
+  char, g = "Third One", "Beta" RQ.remind()
+  check("not on a character in another guild", not A():IsShown())
+  char, g = "Fourth One", "Alpha" hear("1;A;901;h;4x5", nil, "Asker Two") RQ.remind()
+  check("told again by them: once too", A():IsShown() and SOUNDS == n + 2, SOUNDS - n)
+  A():Hide()
+  -- one that waited in a dungeon and was lost with the logout
+  local inWas = IsInInstance
+  IsInInstance = function() return true end
+  pass(100) hear("1;A;902;h;4x1", nil, "Asker Three")
+  check("in a dungeon it isn't counted as seen", not A():IsShown() and not (d.req.inb["Asker Three#902"].seen or {})["Fourth One-Realm"])
+  hear("1;A;902;h;4x1", nil, "Asker Three")
+  IsInInstance = inWas
+  RQ.flush()
+  check("shown once when you're out", A():IsShown() and SOUNDS == n + 3)
+  A():Hide()
+  check("... not twice", not A():IsShown() and SOUNDS == n + 3)
+  -- several at login: one alert
+  char = "Fifth One" n = SOUNDS RQ.remind() A():Hide() RQ.remind()
+  check("several waiting at login: one alert", SOUNDS == n + 1, SOUNDS - n)
+  -- answered or removed: over, on every character
+  RQ.answer("Asker Three#902") RQ.drop("Asker Two#901")
+  char = "Sixth One" RQ.remind()
+  check("answered or removed: no alert on the next character", not A():IsShown())
+  hear("1;A;901;h;4x5", nil, "Asker Two")
+  check("removed stays removed when they say it again", d.req.inb["Asker Two#901"] == nil and not A():IsShown())
+  pass(100) hear("1;A;903;h;4x5", nil, "Asker Two")
+  check("a new one from them does show", d.req.inb["Asker Two#903"] ~= nil and A():IsShown())
+  pass(90000) hear("1;A;904;h;4x5", nil, "Asker Two") RQ.drop("Asker Two#904")
+  check("what you removed is forgotten after a day", d.req.no["Asker Two#901"] == nil and d.req.no["Asker Two#904"] ~= nil)
+  A():Hide()
+  MarginBags.who, MarginParty.nameOf, GetGuildInfo = whoWas, nameWas, guildWas
+  d.req = nil RQ.learn("Alchemy", { [4] = { qty = 2, reagents = { { id = 11, qty = 3 } } } })
+end
 C_ChatInfo.SendAddonMessage = function() return 3 end
 pass(300)
 ok, why = RQ.ask({ { 4, 1 } }, "GUILD", "h")
