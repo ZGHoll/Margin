@@ -19,6 +19,14 @@ GOLD = 0xD6B26A
 TOKEN = os.environ.get("DISCORD_BOT_TOKEN", "").strip()
 
 
+ABOUT = ("Free gold-making tools for WoW: Forever.\n\n/price: an item's price at every auction house\n"
+         "/best: today's best craft, flip, dungeon and farm route\n\nhttps://margintools.app")
+
+
+def picture(path):
+    return "data:image/png;base64," + base64.b64encode((ROOT / path).read_bytes()).decode()
+
+
 def commands():
     source = (ROOT / "cloudflare" / "bot.js").read_text(encoding="utf-8")
     choices = [{"name": f"{side} {kind}", "value": number}
@@ -129,10 +137,12 @@ def setup():
         discord("PATCH", "/applications/@me", {"interactions_endpoint_url": url})
     discord("PUT", f"/applications/{app['id']}/guilds/{GUILD}/commands", commands())
     print("Commands: /price, /best")
-    if not discord("GET", "/users/@me").get("avatar"):
-        picture = base64.b64encode((ROOT / "site" / "icon-512.png").read_bytes()).decode()
-        discord("PATCH", "/users/@me", {"avatar": "data:image/png;base64," + picture})
-        print("Picture: set")
+    logo, me = picture("site/icon-512.png"), discord("GET", "/users/@me")
+    if app.get("description") != ABOUT or not app.get("icon"):
+        discord("PATCH", "/applications/@me", {"description": ABOUT, "icon": logo})
+    if not me.get("avatar") or not me.get("banner"):   # only once: Discord limits how often a picture can change
+        discord("PATCH", "/users/@me", {"avatar": logo, "banner": picture("design/bot-banner.png")})
+        print("Logo and banner: set")
     post_once("welcome", welcome_post(), lambda m: any(b.get("custom_id") == "role:users" for r in m.get("components", []) for b in r.get("components", [])))
 
 
