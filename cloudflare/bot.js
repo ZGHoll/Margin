@@ -1,15 +1,19 @@
 // Margin's Discord bot: a small Cloudflare Worker of its own (margin-bot), apart from the uploads one, so neither can
 // break the other. Discord calls it only when someone uses a command or presses its button; it never sees messages.
 //
-// /price item     The market price of an item at every auction house (from margintools.app/history, updated hourly).
+// /price item     The market price of an item at every auction house (from margintools.app/history, updated hourly), as a
+//                 table this worker draws itself at /price/<item>.png.
 // /best market    Today's best craft, flip, dungeon and farm route at one auction house (margintools.app/best.json).
 // "Get the Users role" button (in #welcome): gives the person who pressed it that role, nothing else.
 //
 // Put live by .github/workflows/deploy-bot.yml, which runs tools/discord_bot.py. Needs: PUBLIC_KEY, GUILD_ID and
 // USERS_ROLE (plain text, looked up by that script) and the secret BOT_TOKEN.
 
+import TABLE from "./price-table.bin";   // the empty price table and its digits and coins (tools/price_table.py)
+
 const SITE = "https://margintools.app";
 const GOLD = 0xD6B26A;
+const QUALITY = [0x9D9D9D, 0xFFFFFF, 0x1EFF00, 0x0070DD, 0xA335EE, 0xFF8000];   // a card's edge: the item's colour
 export const HOUSES = [   // the same names as config.json's house_labels (tests/worker/test_bot.mjs checks)
   ["Horde", [["PvP", 113], ["Normal", 114], ["RP", 120], ["RP PvP", 124]]],
   ["Alliance", [["PvP", 110], ["Normal", 111], ["RP", 119], ["RP PvP", 123]]],
@@ -23,13 +27,17 @@ const card = (color, parts, label, url) => say({ flags: 1 << 15, components: [{ 
   { type: 1, components: [{ type: 2, style: 5, label, url }] }] });
 const quiet = (content) => say({ content, flags: 64 });   // only the person who asked sees it
 
-export function coins(copper) {
+function coinParts(copper) {   // the two biggest coins; whole gold from 100 up
   copper = Math.max(0, Math.round(copper || 0));
   const g = Math.floor(copper / 10000), s = Math.floor(copper / 100) % 100, c = copper % 100;
-  if (g >= 100) return g.toLocaleString("en-US") + "g";
-  if (g) return g + "g" + (s ? " " + s + "s" : "");
-  if (s) return s + "s" + (c ? " " + c + "c" : "");
-  return c + "c";
+  if (g) return [[g, "gold"], ...(s && g < 100 ? [[s, "silver"]] : [])];
+  if (s) return [[s, "silver"], ...(c ? [[c, "copper"]] : [])];
+  return [[c, "copper"]];
+}
+export const coins = (copper) => coinParts(copper).map(([n, coin]) => n.toLocaleString("en-US") + coin[0]).join(" ");
+function coinText(copper, env) {   // with Margin's coin icons, once tools/discord_bot.py has put them on the bot
+  const have = JSON.parse(env.COINS || "{}");
+  return coinParts(copper).map(([n, coin]) => `**${n.toLocaleString("en-US")}**` + (have[coin] ? `<:${coin}:${have[coin]}>` : coin[0])).join(" ");
 }
 
 export function houseName(id) {
@@ -61,7 +69,7 @@ export function byId(text, id) {
 }
 function entry(text, at) {   // the item written at this place
   const colon = text.indexOf(":", at), row = JSON.parse(text.slice(colon + 1, text.indexOf('"]', colon) + 2));
-  return { id: text.slice(at + 1, colon - 1), name: row[0], slug: row[2] };
+  return { id: text.slice(at + 1, colon - 1), name: row[0], quality: row[1], slug: row[2] };
 }
 
 // Best matches first: the exact name, names that start with it, names with a word that starts with it, then the rest.
@@ -99,30 +107,92 @@ export function priceNow(series, today) {
   return { now: last.day >= today - 1 ? last.price : null, listed: last.listed, normal: sorted[Math.floor((sorted.length - 1) / 2)] };
 }
 
-async function price(options) {
+// The price table as a PNG, put together from ready-made pieces: about 2 ms of work, well under the free plan's 10.
+let kit = null;
+const CRC = new Uint32Array(256).map((_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n; });
+function chunk(type, data) {
+  const out = new Uint8Array(data.length + 12), view = new DataView(out.buffer);
+  view.setUint32(0, data.length);
+  for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
+  out.set(data, 8);
+  let c = ~0;
+  for (let i = 4; i < data.length + 8; i++) c = CRC[(c ^ out[i]) & 255] ^ (c >>> 8);
+  view.setUint32(data.length + 8, ~c >>> 0);
+  return out;
+}
+export async function drawPrices(prices) {   // prices: [Horde, Alliance, Blackwater], each with its four, null for none
+  if (!kit) {
+    const size = new DataView(TABLE).getUint32(0, true);
+    kit = { ...JSON.parse(new TextDecoder().decode(new Uint8Array(TABLE, 4, size))), dots: new Uint8Array(TABLE, 4 + size) };
+    const line = kit.width + 1;   // a PNG has one extra byte in front of every line
+    kit.blank = new Uint8Array(line * kit.height);
+    for (let y = 0; y < kit.height; y++) kit.blank.set(kit.dots.subarray(y * kit.width, (y + 1) * kit.width), y * line + 1);
+  }
+  const line = kit.width + 1, out = kit.blank.slice();
+  const put = (name, x, y) => {
+    const [at, w, h] = kit.parts[name];
+    for (let r = 0; r < h; r++) out.set(kit.dots.subarray(at + r * w, at + (r + 1) * w), (y + r) * line + 1 + x);
+  };
+  const low = Math.min(...prices.flat().filter((p) => p !== null));
+  let marked = false;
+  prices.forEach((side, i) => side.forEach((copper, k) => {
+    const x = kit.left + i * kit.col, y = kit.top + k * kit.row, mid = y + (kit.row - kit.parts.gold[2]) / 2 + 1;
+    const mark = copper === low && !marked;   // the first of equals, the one named above the table
+    if (mark) { marked = true; put("frame", x + (kit.col - kit.parts.frame[1]) / 2, y + (kit.row - kit.parts.frame[2]) / 2 + 1); }
+    const on = mark ? "*" : "";
+    if (copper === null) return put("none", x + ((kit.col - kit.parts.none[1]) >> 1), mid);
+    coinParts(copper).forEach(([n, coin], part) => {
+      const text = n.toLocaleString("en-US"), wide = [...text].reduce((sum, c) => sum + kit.parts[c][1], 0);
+      let at = Math.max(x + 26, x + kit.ends[part] - wide);
+      for (const c of text) { put(on + c, at, mid); at += kit.parts[c][1]; }
+      put(on + coin, at + 3, mid);
+    });
+  }));
+  const packed = new Uint8Array(await new Response(new Blob([out]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer());
+  const head = new Uint8Array(13), view = new DataView(head.buffer);
+  view.setUint32(0, kit.width); view.setUint32(4, kit.height); head.set([8, 3, 0, 0, 0], 8);
+  return new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head),
+    chunk("PLTE", Uint8Array.from(atob(kit.colours), (c) => c.charCodeAt(0))), chunk("IDAT", packed), chunk("IEND", new Uint8Array(0))]);
+}
+
+async function pricesOf(id) {   // an item's prices in the table's order, from the hourly files
+  const index = await load("history/index.json"), shard = await load(`history/${Number(id) % index.shards}.json`);
+  const series = (shard.items || {})[id] || {};
+  return { updated: index.updated, all: HOUSES.map(([, houses]) => houses.map(([, house]) => priceNow(series["1:" + house], index.today))) };
+}
+
+let icons = null, iconsAt = 0;
+async function iconOf(id) {   // icons.json as text too, for the same reason as the names
+  if (!icons || Date.now() - iconsAt > 3600e3) {
+    const r = await fetch(SITE + "/icons.json", { cf: { cacheTtl: 300, cacheEverything: true } });
+    if (!r.ok) return null;
+    icons = await r.text();
+    iconsAt = Date.now();
+  }
+  const m = new RegExp(`"${Number(id)}":"([a-z0-9/_.-]+)"`, "i").exec(icons);
+  return m && "https://render.worldofwarcraft.com/" + m[1];
+}
+
+async function price(options, env, origin) {
   const text = String((options.item || "")).slice(0, 80);
   const list = await itemNames();
   const item = /^id:\d+$/.test(text) ? byId(list, text.slice(3)) : match(list, text, 1)[0];
   if (!item) return quiet(`I don't know an item called "${text.replace(/[`*_~|<>@\\]/g, "")}". Start typing its name and pick it from the list.`);
-  const index = await load("history/index.json"), shard = await load(`history/${Number(item.id) % index.shards}.json`);
-  const series = (shard.items || {})[item.id] || {};
-  let cheapest = null;
-  const fields = HOUSES.map(([side, houses]) => ({
-    name: side, inline: true,
-    value: houses.map(([kind, id]) => {
-      const p = priceNow(series["1:" + id], index.today);
-      if (!p || !p.now) return `${kind}: none listed`;
-      if (!cheapest || p.now < cheapest.now) cheapest = { now: p.now, id };
-      const off = p.normal ? Math.round((p.now / p.normal - 1) * 100) : 0;
-      return `${kind}: **${coins(p.now)}**` + (Math.abs(off) >= 10 ? ` (${off > 0 ? "+" : ""}${off}%)` : "");
-    }).join("\n"),
+  const { updated, all } = await pricesOf(item.id), at = Date.parse(updated), page = item.slug ? `${SITE}/item/${item.slug}` : SITE;
+  let low = null;
+  all.forEach((side, i) => side.forEach((p, k) => {
+    if (p && p.now && (!low || p.now < low.now)) low = { ...p, name: `${HOUSES[i][0]} ${HOUSES[i][1][k][0]}` };
   }));
-  return say({ embeds: [{
-    title: item.name, url: item.slug ? `${SITE}/item/${item.slug}` : SITE, color: GOLD,
-    description: cheapest ? `Cheapest at ${houseName(cheapest.id)}: **${coins(cheapest.now)}**` : "None listed at any auction house right now.",
-    fields: cheapest ? fields : [],
-    footer: { text: "Market prices. The % is against the usual price there. Updated" }, timestamp: index.updated,
-  }] });
+  const off = low && low.normal ? Math.round((low.now / low.normal - 1) * 100) : 0;
+  const words = { type: 10, content: `## ${item.name}\n` + (low
+    ? `Cheapest: ${coinText(low.now, env)} at ${low.name}` + (Math.abs(off) >= 10 ? `\n-# ${off > 0 ? "▲" : "▼"} ${Math.abs(off)}% ${off > 0 ? "above" : "below"} its usual price there` : "")
+    : "None listed at any auction house right now.") };
+  const icon = await iconOf(item.id).catch(() => null);
+  const parts = [icon ? { type: 9, components: [words], accessory: { type: 11, media: { url: icon } } } : words];
+  if (low) parts.push({ type: 12, items: [{ media: { url: `${origin}/price/${item.id}.png?v=${at}` }, description: `${item.name}: ` +
+    HOUSES.map(([side, houses], i) => `${side} ` + houses.map(([kind], k) => `${kind} ${all[i][k] && all[i][k].now ? coins(all[i][k].now) : "none"}`).join(", ")).join(". ") }] });
+  parts.push({ type: 10, content: `-# Updated <t:${Math.floor(at / 1000)}:R>` });
+  return card(QUALITY[item.quality] || GOLD, parts, "Price history", page);
 }
 
 async function best(options) {
@@ -173,6 +243,14 @@ async function fromDiscord(request, text, env) {   // Discord signs every call; 
 
 export default {
   async fetch(request, env) {
+    const url = new URL(request.url), picture = /^\/price\/(\d{1,7})\.png$/.exec(url.pathname);
+    if (picture && request.method === "GET") {   // the picture in a /price answer; Discord fetches it once and keeps it
+      try {
+        const { all } = await pricesOf(picture[1]);
+        if (!all.flat().some((p) => p && p.now)) return json({ error: "none listed" }, 404);
+        return new Response(await drawPrices(all.map((side) => side.map((p) => (p && p.now) || null))), { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600" } });
+      } catch (e) { return json({ error: "no prices" }, 503); }
+    }
     if (request.method !== "POST") return json({ ok: true, service: "margin-bot" });
     const text = await request.text();
     if (!(await fromDiscord(request, text, env))) return json({ error: "not from Discord" }, 401);
@@ -185,7 +263,7 @@ export default {
         return json({ type: 8, data: { choices: found.map((i) => ({ name: i.name.slice(0, 100), value: "id:" + i.id })) } });
       }
       if (body.type === 3 && data.custom_id === "role:users") return await giveRole(body, env);
-      if (body.type === 2 && data.name === "price") return await price(options);
+      if (body.type === 2 && data.name === "price") return await price(options, env, url.origin);
       if (body.type === 2 && data.name === "best") return await best(options);
     } catch (e) {
       if (body.type === 4) return json({ type: 8, data: { choices: [] } });

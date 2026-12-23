@@ -9,14 +9,11 @@ on:
     branches: [main]
     paths:
       - 'cloudflare/bot.js'
+      - 'cloudflare/price-table.bin'
       - 'tools/discord_bot.py'
       - 'design/bot-banner.png'
       - 'site/app.json'
   workflow_dispatch:
-    inputs:
-      look:
-        description: 'Only post this design in #bot-testing (price1 ... best3, see tools/bot_looks.py)'
-        default: ''
 
 permissions:
   contents: read
@@ -35,13 +32,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
-      - name: Post a design in #bot-testing
-        if: inputs.look != ''
-        env:
-          LOOK: ${{ inputs.look }}
-        run: python3 tools/bot_looks.py $LOOK
       - name: Put the bot live
-        if: inputs.look == ''
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

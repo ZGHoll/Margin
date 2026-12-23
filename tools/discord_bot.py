@@ -120,6 +120,15 @@ def steady(url):
     print("The address answers" if good >= 10 else "::warning::The address isn't steady yet")
 
 
+def coin_icons(app):
+    """Margin's coins as the bot's own emoji (design/bot-emoji), put on it once: {"gold": id, ...}."""
+    have = {e["name"]: e["id"] for e in discord("GET", f"/applications/{app}/emojis")["items"]}
+    for name in ("gold", "silver", "copper"):
+        if name not in have:
+            have[name] = discord("POST", f"/applications/{app}/emojis", {"name": name, "image": picture(f"design/bot-emoji/{name}.png")})["id"]
+    return {name: have[name] for name in ("gold", "silver", "copper")}
+
+
 def setup():
     account = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "")
     api = f"https://api.cloudflare.com/client/v4/accounts/{account}/workers"
@@ -131,12 +140,14 @@ def setup():
         {"type": "plain_text", "name": "PUBLIC_KEY", "text": app["verify_key"]},
         {"type": "plain_text", "name": "GUILD_ID", "text": GUILD},
         {"type": "plain_text", "name": "USERS_ROLE", "text": role},
+        {"type": "plain_text", "name": "COINS", "text": json.dumps(coin_icons(app["id"]))},
         {"type": "secret_text", "name": "BOT_TOKEN", "text": TOKEN}]}
     edge = uuid.uuid4().hex
-    parts = [('name="metadata"', "application/json", json.dumps(meta)),
-             ('name="bot.js"; filename="bot.js"', "application/javascript+module", (ROOT / "cloudflare" / "bot.js").read_text(encoding="utf-8"))]
-    raw = "".join(f"--{edge}\r\nContent-Disposition: form-data; {n}\r\nContent-Type: {t}\r\n\r\n{b}\r\n" for n, t, b in parts) + f"--{edge}--\r\n"
-    call("PUT", f"{api}/scripts/{WORKER}", raw=raw.encode(), headers={**auth, "Content-Type": "multipart/form-data; boundary=" + edge})
+    parts = [('name="metadata"', "application/json", json.dumps(meta).encode()),
+             ('name="bot.js"; filename="bot.js"', "application/javascript+module", (ROOT / "cloudflare" / "bot.js").read_bytes()),
+             ('name="./price-table.bin"; filename="./price-table.bin"', "application/octet-stream", (ROOT / "cloudflare" / "price-table.bin").read_bytes())]
+    raw = b"".join(f"--{edge}\r\nContent-Disposition: form-data; {n}\r\nContent-Type: {t}\r\n\r\n".encode() + b + b"\r\n" for n, t, b in parts) + f"--{edge}--\r\n".encode()
+    call("PUT", f"{api}/scripts/{WORKER}", raw=raw, headers={**auth, "Content-Type": "multipart/form-data; boundary=" + edge})
     call("POST", f"{api}/scripts/{WORKER}/subdomain", {"enabled": True}, auth)
     url = f"https://{WORKER}.{call('GET', f'{api}/subdomain', headers=auth)['result']['subdomain']}.workers.dev"
     print("Worker:", url)

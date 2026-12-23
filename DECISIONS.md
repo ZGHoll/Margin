@@ -7,6 +7,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 - **The Margin bot on Discord** (12/23/2026, Zach: "create our own Margin bot for the server", "Let's build out the bot"): called Margin.
   Prices, today's best, release posts and the Users role; it never reads messages. Separate from the uploads Worker so neither breaks the other.
+- **The bot's /price is a table, without percentages** (12/23/2026, Zach: "Go with the 4, the table, but clean up the image itself"): one flat panel, coins
+  lined up, the cheapest framed in gold; above it the name, the cheapest price and where, and one small line only when that's 10% or more off its usual price.
 - **The bot's /best is one drawn 2x2 picture** (12/23/2026, Zach: "Best option 5 for sure"): in the look of the addon's home cards, drawn each hour
   for every auction house (`tools/best_pictures.py`), with a button to Margin. No picture for the current prices: the bot answers in words.
 - **Bugs go to Margin's Discord** (12/23/2026, Zach: "maybe a Discord would be easier to manage", "Build it"): "Report a bug" on the site, in the app and in the

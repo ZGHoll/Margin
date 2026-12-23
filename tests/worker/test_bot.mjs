@@ -4,10 +4,13 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { execFileSync } from "node:child_process";
+import { inflateSync, crc32 } from "node:zlib";
 
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, "../..");
 const tmp = join(mkdtempSync(join(tmpdir(), "mb-")), "bot.mjs");
-writeFileSync(tmp, readFileSync(join(root, "cloudflare/bot.js"), "utf8"));
+// Cloudflare hands the table's file over as bytes; Node needs it read
+writeFileSync(tmp, readFileSync(join(root, "cloudflare/bot.js"), "utf8").replace(/import TABLE from "\.\/price-table\.bin";.*/,
+  `import { readFileSync } from "node:fs"; const TABLE = new Uint8Array(readFileSync(${JSON.stringify(join(root, "cloudflare/price-table.bin"))})).buffer;`));
 const bot = await import(pathToFileURL(tmp).href);
 
 let passed = 0, failed = 0;
@@ -15,7 +18,7 @@ function check(name, ok, extra) { if (ok) passed++; else { failed++; console.log
 
 const keys = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
 const toHex = (b) => Buffer.from(b).toString("hex");
-const env = { PUBLIC_KEY: toHex(await crypto.subtle.exportKey("raw", keys.publicKey)), GUILD_ID: "77", USERS_ROLE: "5", BOT_TOKEN: "test" };
+const env = { PUBLIC_KEY: toHex(await crypto.subtle.exportKey("raw", keys.publicKey)), GUILD_ID: "77", USERS_ROLE: "5", BOT_TOKEN: "test", COINS: '{"gold":"1","silver":"2","copper":"3"}' };
 
 const today = 20810;
 const files = {
@@ -31,6 +34,7 @@ files["history/" + (13468 % 256) + ".json"] = { items: { 13468: {
   "1:113": [today - 3, [100000, 100000, 100000, 84100], [5, 5, 5, 5]], "1:124": [today - 1, [34300, 34300], [9, 9]],
   "1:110": [today - 5, [90000, 0, 0, 0, 0, 0], [5, 0, 0, 0, 0, 0]] } } };
 files["history/4.json"] = { items: {} };
+files["icons.json"] = { host: "https://render.worldofwarcraft.com/", icons: { 13468: "us/icons/56/lotus.jpg" }, q: { 13468: 2, 4: 3 } };
 let down = false, calls = [], roleStatus = 204;
 globalThis.fetch = async (url, o = {}) => {
   if (String(url).startsWith("https://discord.com/")) { calls.push([o.method, String(url), o.headers.Authorization]); return new Response(null, { status: roleStatus }); }
@@ -69,15 +73,46 @@ check("nothing typed yet: no list", r.body.data.choices.length === 0, r);
 
 for (const item of ["id:13468", "black lotus"]) {
   r = await use("price", { item });
-  const e = r.body.data.embeds[0], horde = e.fields[0].value;
-  check(item + ": the item and its page", e.title === "Black Lotus" && e.url === "https://margintools.app/item/black-lotus" && !r.body.data.flags, e);
-  check(item + ": price and how far from usual", horde.includes("PvP: **8g 41s** (-16%)"), horde);
-  check(item + ": near its usual price: no %", horde.includes("RP PvP: **3g 43s**\n") || horde.endsWith("RP PvP: **3g 43s**"), horde);
-  check(item + ": an old listing isn't today's price", e.fields[1].value.startsWith("PvP: none listed"), e.fields[1].value);
-  check(item + ": cheapest named in full", e.description === "Cheapest at Horde RP PvP: **3g 43s**", e.description);
+  const [box, row] = r.body.data.components, [top, table, foot] = box.components;
+  check(item + ": a card in the item's colour, for everyone", r.body.data.flags === 1 << 15 && box.accent_color === 0x1EFF00, r.body);
+  check(item + ": name, cheapest and where, with coin icons", top.components[0].content === "## Black Lotus\nCheapest: **3**<:gold:1> **43**<:silver:2> at Horde RP PvP", top);
+  check(item + ": its icon", top.accessory.media.url === "https://render.worldofwarcraft.com/us/icons/56/lotus.jpg", top);
+  check(item + ": the table, with these prices' time", table.items[0].media.url === "https://b.test/price/13468.png?v=" + Date.parse("2026-12-23T17:23:45Z"), table);
+  check(item + ": the table in words", table.items[0].description.startsWith("Black Lotus: Horde PvP 8g 41s, Normal none, RP none, RP PvP 3g 43s. Alliance PvP none"), table.items[0].description);
+  check(item + ": when, and a button to its page", foot.content === `-# Updated <t:${Date.parse("2026-12-23T17:23:45Z") / 1000}:R>` && row.components[0].url === "https://margintools.app/item/black-lotus", [foot, row]);
 }
+const lotus = files["history/" + (13468 % 256) + ".json"].items[13468], before = lotus["1:124"];
+lotus["1:124"] = [today - 3, [50000, 50000, 50000, 30000], [9, 9, 9, 9]];
+r = await use("price", { item: "id:13468" });
+check("far below its usual price: one small line says so", r.body.data.components[0].components[0].components[0].content.endsWith("\n-# ▼ 40% below its usual price there"), r.body);
+lotus["1:124"] = before;
 r = await use("price", { item: "Rare Thing" });
-check("listed nowhere", /None listed at any/.test(r.body.data.embeds[0].description) && r.body.data.embeds[0].fields.length === 0, r);
+check("listed nowhere: words only, no icon needed", /None listed at any/.test(r.body.data.components[0].components[0].content) && r.body.data.components[0].components.length === 2, r.body);
+
+// the table itself: a real PNG, with the right pieces in the right places
+const get = (path) => bot.default.fetch(new Request("https://b.test" + path), env);
+let p = await get("/price/13468.png?v=1");
+const png = Buffer.from(await p.arrayBuffer()), chunks = {};
+for (let at = 8; at < png.length;) { const n = png.readUInt32BE(at), type = png.toString("latin1", at + 4, at + 8);
+  check("a sound " + type, crc32(png.subarray(at + 4, at + 8 + n)) === png.readUInt32BE(at + 8 + n)); chunks[type] = png.subarray(at + 8, at + 8 + n); at += 12 + n; }
+const file = readFileSync(join(root, "cloudflare/price-table.bin")), kit = JSON.parse(file.toString("utf8", 4, 4 + file.readUInt32LE(0))), dots = file.subarray(4 + file.readUInt32LE(0));
+const wide = chunks.IHDR.readUInt32BE(0), high = chunks.IHDR.readUInt32BE(4), pixels = inflateSync(chunks.IDAT);
+check("the picture's kind and size", p.headers.get("Content-Type") === "image/png" && wide === kit.width && high === kit.height && pixels.length === (wide + 1) * high, [wide, high, pixels.length]);
+const has = (name, x, y) => { const [at, w, h] = kit.parts[name]; for (let r = 0; r < h; r++) if (!dots.subarray(at + r * w, at + (r + 1) * w).equals(pixels.subarray((y + r) * (wide + 1) + 1 + x, (y + r) * (wide + 1) + 1 + x + w))) return false; return true; };
+const cell = (i, k) => [kit.left + i * kit.col, kit.top + k * kit.row + (kit.row - kit.parts.gold[2]) / 2 + 1], [ax, bx] = kit.ends, D = kit.digit;
+let [x, y] = cell(0, 0);
+check("Horde PvP reads 8g 41s", has("8", x + ax - D, y) && has("gold", x + ax + 3, y) && has("4", x + bx - 2 * D, y) && has("1", x + bx - D, y) && has("silver", x + bx + 3, y));
+[x, y] = cell(0, 3);
+check("the cheapest is marked", has("*3", x + ax - D, y) && has("*gold", x + ax + 3, y) && has("*4", x + bx - 2 * D, y) && has("*3", x + bx - D, y));
+[x, y] = cell(1, 0);
+check("not listed: none", has("none", x + ((kit.col - kit.parts.none[1]) >> 1), y));
+const odd = Buffer.from(await (await bot.drawPrices([[123456789, 1000000, 5, 5], [null, null, null, null], [99990000, 9999, 100, 999999]])).arrayBuffer());
+check("very big and very small prices still draw", odd.length > 5000);
+check("the same picture twice (nothing left over from the last one)", png.equals(Buffer.from(await (await get("/price/13468.png")).arrayBuffer())));
+check("no picture for an item listed nowhere, or a made-up address", (await get("/price/4.png")).status === 404 && (await (await get("/price/x.png")).json()).ok);
+down = true;
+check("prices not loading: no picture, no crash", (await get("/price/13468.png")).status === 503);
+down = false;
 r = await use("price", { item: "@everyone **zzz**" });
 check("an unknown item, said quietly and harmlessly", r.body.data.flags === 64 && !/[@*]/.test(r.body.data.content) && r.body.data.allowed_mentions.parse.length === 0, r);
 
