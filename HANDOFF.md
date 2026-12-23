@@ -10,6 +10,9 @@ something is done, take it out (git keeps it). The long version, with every fini
 - Members can't ping everyone, make private threads, add emoji, use outside apps or create events. Verified email, account over 5 minutes old, image filter on.
 - Roles Testers, Supporters, Users: name tags, no permissions. Users isn't given out by itself (needs a bot or Discord's Community onboarding).
 - Ko-fi (ko-fi.com/sulntv) gives Supporters to anyone who supports, one-time or monthly; it stays until removed by hand. Its bot has Manage Roles and Create Invite only, and its role must stay above Supporters. Not tried with a real donation yet.
+- Role colours (Zach, 12/23/2026): Creator (only Suln, no permissions, top of the list) Margin's gold `d6b26a`; Testers a lighter navy
+  `6a8fc8` (the real navy can't be read on Discord's dark background); Supporters sage green `9caf88`; Users left alone.
+- Waiting on Zach: the Discord link for the site, app and addon (mockup `margin-discord-link.png` in Drive, Margin 2.0 mockups). Nothing built.
 - Artwork: Drive "Margin Discord".
 
 ## Where things are
