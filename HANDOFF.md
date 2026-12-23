@@ -24,9 +24,8 @@ something is done, take it out (git keeps it). The long version, with every fini
 - The bot's replies (Zach's picks, 12/23/2026): /best is a 2x2 picture drawn each hour (`tools/best_pictures.py`, site/best/); /price is a card
   with a table the bot draws itself (`tools/price_table.py` makes cloudflare/price-table.bin; run it after changing the look).
   Icons in `design/bot-emoji`: coins, sections, Horde and Alliance (Blizzard's crests from the game files), Blackwater (drawn by us).
-- **Waiting on Zach's OK, posted in #bot-testing 12/23/2026:** `/movers`, `/dungeon` and Monday night's records. bot.js already answers both; on his OK
-  add them to `commands()` and ABOUT in tools/discord_bot.py (and /best's test in test_bot.mjs, which reads commands[1]), put the four-command banner in
-  `tools/bot_banner.py` (drawn: scratchpad bot/banner4.py, 2x2 joined arrows), post the command list in #updates. Pictures: `tools/bot_lists.py`, hourly.
+- `/movers` and `/dungeon` (Zach's OK, 12/23/2026): pictures from `tools/bot_lists.py`, hourly. The bot posts its list of commands in #updates whenever the
+  list changes (`announce commands`), and the banner (`tools/bot_banner.py`) shows all four.
 - Monday's post: `weekPost` in bot.js, Cloudflare's clock, `0 4 * * TUE` UTC (Monday 8 PM Pacific), #dungeon-runs, once a week, none without runs. Not seen live
   yet: try it with the workflow's `test` box, `{"WEEK_CHANNEL": "bot-testing", "WEEK_CRON": "<minute> <hour> * * *"}`, then a normal run **after** it finishes.
 - A file that hangs: bot.js asks again after 0.5 and 1.2 s; past 2 s it says "thinking" and fills in the answer (tried live with `{"WAIT_MS": 1}`).
@@ -58,7 +57,8 @@ something is done, take it out (git keeps it). The long version, with every fini
 - `main`: the live site, hourly data, release workflows. `restyle-1.9` is finished: nothing left on it.
 
 ## Waiting on Zach
-- **Buying speed** (12/23/2026): his `/margin ah timer` run, then read gold.ahTimes from his save.
+- **Buying and selling speed** (12/23/2026): his `/margin ah timer` run, then read gold.ahTimes from his save (slowest frame, other requests, waits). Margin's own
+  part, measured outside the game with his prices: about 1.5 ms a step buying; selling about 9 ms a post over four events, worst step 6 ms, no extra requests.
 - **Plan's cooldowns row**: mockup margin-plan-cooldowns.png in Drive (3 versions), nothing built.
 - **Arrows everywhere in the addon** (12/23/2026): in his game after /reload, goes out with 2.0.3.
 - **2.0, to look at in game** (all built and tested, not all seen): Back, search in the header, a market per character, Your crafts,

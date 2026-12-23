@@ -249,6 +249,13 @@ check("coins", bot.coins(1234567) === "123g" && bot.coins(12345678) === "1,234g"
 const shown = JSON.parse(execFileSync(process.platform === "win32" ? "python" : "python3", ["tools/discord_bot.py", "show"], { cwd: root, encoding: "utf8", env: { ...process.env, DISCORD_BOT_TOKEN: "", PYTHONIOENCODING: "utf-8" } }));
 const market = shown.commands[1].options[0].choices;
 check("/best offers all 12", market.length === 12 && market.every((c) => bot.houseName(Number(c.value)) === c.name), market);
+const listed = shown.commands.map((c) => c.name), inList = JSON.stringify(shown.list);
+check("the commands: these four, each with its auction house or item", listed.join() === "price,best,movers,dungeon" && shown.commands.slice(1).every((c) => c.options[0].choices.length === 12));
+check("the list in #updates has every command and a picture of each", listed.every((n) => inList.includes(`**/${n}**`) && inList.includes(`attachment://${n}.`)) && shown.list.flags === 1 << 15, shown.list);
+for (const c of shown.commands) {   // the bot answers every command it lists
+  const got = await use(c.name, c.name === "price" ? { item: "Black Lotus" } : { market: "113" });
+  check(`/${c.name} is answered`, got.body.type === 4 && !/don't know that one/.test(got.body.data.content || ""), got.body);
+}
 check("the release post is the newest version only", /^Margin Tools \d+\.\d+\.\d+ is out$/.test(shown.addon.embeds[0].title) && !shown.addon.embeds[0].description.includes("## ") && shown.addon.embeds[0].description.length < 4096, shown.addon);
 check("the button is the one the bot answers", shown.welcome.components[0].components[0].custom_id === "role:users");
 

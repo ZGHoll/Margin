@@ -4,6 +4,7 @@
     python3 tools/discord_bot.py setup           put the bot live: the worker, its commands, picture and #welcome button
     python3 tools/discord_bot.py announce addon  post the newest addon version in #updates (once per version)
     python3 tools/discord_bot.py announce app    the same for the Windows app (site/app.json)
+    python3 tools/discord_bot.py announce commands   the list of commands, with an example of each (once per list)
     python3 tools/discord_bot.py samples         post the list pictures, drawn from today's data, in #bot-testing
     python3 tools/discord_bot.py show            print what would be sent; needs no token
 
@@ -17,10 +18,12 @@ ROOT = Path(__file__).resolve().parent.parent
 GUILD = "1585338797430935564"   # Margin's server
 WORKER = "margin-bot"
 GOLD = 0xD6B26A
+PICTURES = "https://margin-bot.margintoolsapp.workers.dev"   # the bot's own address, which draws /price's table
 BOARDS = "dungeons#d=boards"   # the site's Leaderboards tab
 TOKEN = os.environ.get("DISCORD_BOT_TOKEN", "").strip()
 # A test run (deploy-bot.yml's "test") can change these for the live bot; the next normal run puts them back.
 TEST = json.loads(os.environ.get("BOT_TEST") or "{}")
+UPDATES = TEST.get("UPDATES", "updates")
 # The week's dungeon records (weekPost in cloudflare/bot.js): Monday 8 PM Pacific (9 PM in summer), 12 hours before the
 # boards start over.
 WEEK_CHANNEL = TEST.get("WEEK_CHANNEL", "dungeon-runs")
@@ -29,7 +32,8 @@ WAIT_MS = TEST.get("WAIT_MS", 2000)   # an answer slower than this says "thinkin
 
 
 ABOUT = ("Free gold-making tools for WoW: Forever.\n\n/price: an item's price at every auction house\n"
-         "/best: today's best craft, flip, dungeon and farm route\n\nhttps://margintools.app")
+         "/best: today's best craft, flip, dungeon and farm route\n/movers: the biggest price moves since yesterday\n"
+         "/dungeon: the best dungeons for gold per hour\n\nhttps://margintools.app")
 
 
 def picture(path):
@@ -41,11 +45,13 @@ def commands():
     choices = [{"name": f"{side} {kind}", "value": number}
                for side, row in re.findall(r'\["(Horde|Alliance|Blackwater)", \[(.+)\]\],', source)
                for kind, number in re.findall(r'\["([^"]+)", (\d+)\]', row)]
+    yours = [{"type": 3, "name": "market", "description": "Your auction house", "required": True, "choices": choices}]
     return [
         {"name": "price", "type": 1, "description": "An item's price at every auction house",
          "options": [{"type": 3, "name": "item", "description": "Start typing its name", "required": True, "autocomplete": True}]},
-        {"name": "best", "type": 1, "description": "Today's best craft, flip, dungeon and farm route",
-         "options": [{"type": 3, "name": "market", "description": "Your auction house", "required": True, "choices": choices}]},
+        {"name": "best", "type": 1, "description": "Today's best craft, flip, dungeon and farm route", "options": yours},
+        {"name": "movers", "type": 1, "description": "The biggest price moves since yesterday", "options": yours},
+        {"name": "dungeon", "type": 1, "description": "The best dungeons for gold per hour", "options": yours},
     ]
 
 
@@ -76,8 +82,7 @@ def samples():
         shutil.copytree(ROOT / "site" / "art", site / "art")
         for name in ("addon-prices.json", "leaderboards.json", "icons.json", "history/names.json"):
             (site / name).parent.mkdir(exist_ok=True)
-            with urllib.request.urlopen(urllib.request.Request(f"https://margintools.app/{name}", headers={"User-Agent": "margin-setup"}), timeout=60) as r:
-                (site / name).write_bytes(r.read())
+            (site / name).write_bytes(fetch(f"https://margintools.app/{name}"))
         bot_lists.main(site)
         says = json.loads((site / "best" / "lists.json").read_text(encoding="utf-8"))
         at = f"<t:{calendar.timegm(time.strptime(says['updated'], '%Y-%m-%dT%H:%M:%SZ'))}:R>"
@@ -92,13 +97,13 @@ def samples():
                     {"type": 17, "accent_color": GOLD, "components": [
                         {"type": 12, "items": [{"media": {"url": "attachment://" + file}}]}, {"type": 10, "content": small}]},
                     {"type": 1, "components": [{"type": 2, "style": 5, "label": label, "url": "https://margintools.app/" + url}]}]},
-                    file, (site / "best" / file).read_bytes())
+                    {file: (site / "best" / file).read_bytes()})
                 print("#bot-testing:", title)
 
 
-def upload(where, message, file, data):
-    head, raw = parts([('name="payload_json"', "application/json", json.dumps(message).encode()),
-                       (f'name="files[0]"; filename="{file}"', "image/jpeg", data)])
+def upload(where, message, files):
+    head, raw = parts([('name="payload_json"', "application/json", json.dumps(message).encode())] +
+                      [(f'name="files[{i}]"; filename="{name}"', "image/png" if name.endswith("png") else "image/jpeg", data) for i, (name, data) in enumerate(files.items())])
     call("POST", f"https://discord.com/api/v10/channels/{where}/messages", raw=raw,
          headers={"Authorization": "Bot " + TOKEN, "User-Agent": "DiscordBot (https://margintools.app, 1)", **head})
 
@@ -108,6 +113,15 @@ def parts(pieces):
     edge = uuid.uuid4().hex
     raw = b"".join(f"--{edge}\r\nContent-Disposition: form-data; {n}\r\nContent-Type: {t}\r\n\r\n".encode() + b + b"\r\n" for n, t, b in pieces)
     return {"Content-Type": "multipart/form-data; boundary=" + edge}, raw + f"--{edge}--\r\n".encode()
+
+
+def commands_post():
+    """Every command with what it does, and an example picture of each."""
+    lines = "\n".join(f"**/{c['name']}** {c['description']}" for c in commands())
+    return {"flags": 1 << 15, "components": [{"type": 17, "accent_color": GOLD, "components": [
+        {"type": 10, "content": f"## What the Margin bot can do\n{lines}"},
+        {"type": 12, "items": [{"media": {"url": f"attachment://{c['name']}.{'png' if c['name'] == 'price' else 'jpg'}"}, "description": c["description"]} for c in commands()]},
+        {"type": 10, "content": "-# Type / in any channel you can write in and pick one. Prices are from the hourly update."}]}]}
 
 
 def welcome_post():
@@ -141,20 +155,42 @@ def channel(name):
     return found[0] if found else sys.exit(f"ERROR: no #{name} channel")
 
 
-def post_once(name, message, same, limit=100):
-    """Posts it unless one of the bot's own messages there already is the same (same(message) says so)."""
+def post_once(name, message, same, limit=100, files=None):
+    """Posts it unless one of the bot's own messages there already is the same (same(message) says so). files() -> {name: bytes}."""
     where, me = channel(name), discord("GET", "/users/@me")["id"]
     if any(m["author"]["id"] == me and same(m) for m in discord("GET", f"/channels/{where}/messages?limit={limit}")):
         print(f"#{name}: already there, nothing posted")
         return
-    discord("POST", f"/channels/{where}/messages", {"allowed_mentions": {"parse": []}, **message})
+    message = {"allowed_mentions": {"parse": []}, **message}
+    if files:
+        upload(where, message, files())
+    else:
+        discord("POST", f"/channels/{where}/messages", message)
     print(f"#{name}: posted")
 
 
 def announce(what):
+    if what == "commands":
+        listed = lambda m: set(re.findall(r"\*\*/(\w+)\*\*", json.dumps(m.get("components", []))))
+        try:
+            post_once(UPDATES, commands_post(), lambda m: listed(m) == {c["name"] for c in commands()}, files=examples)
+        except OSError as e:   # a picture that isn't there yet: the next run posts it
+            print(f"::warning::The list of commands isn't posted yet: {e}")
+        return
     message = addon_post() if what == "addon" else app_post()
     title = message["embeds"][0]["title"]
-    post_once("updates", message, lambda m: any(e.get("title") == title for e in m.get("embeds", [])))
+    post_once(UPDATES, message, lambda m: any(e.get("title") == title for e in m.get("embeds", [])))
+
+
+def fetch(url):
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "margin-setup"}), timeout=60) as r:
+        return r.read()
+
+
+def examples():
+    """An example of each command, as it looks right now: Black Lotus, and the Horde PvP auction house."""
+    return {"price.png": fetch(PICTURES + "/price/13468.png"), "best.jpg": fetch("https://margintools.app/best/113.jpg"),
+            "movers.jpg": fetch("https://margintools.app/best/113-movers.jpg"), "dungeon.jpg": fetch("https://margintools.app/best/113-dungeons.jpg")}
 
 
 def steady(url):
@@ -230,8 +266,8 @@ def setup():
 if __name__ == "__main__":
     args = sys.argv[1:]
     if args == ["show"]:
-        print(json.dumps({"commands": commands(), "addon": addon_post(), "app": app_post(), "welcome": welcome_post()}, indent=1))
-    elif args not in (["setup"], ["samples"], ["announce", "addon"], ["announce", "app"]):
+        print(json.dumps({"commands": commands(), "addon": addon_post(), "app": app_post(), "welcome": welcome_post(), "list": commands_post()}, indent=1))
+    elif args not in (["setup"], ["samples"], ["announce", "addon"], ["announce", "app"], ["announce", "commands"]):
         sys.exit(__doc__)
     elif not TOKEN:
         print("::warning::DISCORD_BOT_TOKEN isn't set yet, so the bot was left alone.")
