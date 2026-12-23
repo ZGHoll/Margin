@@ -4,7 +4,7 @@
     python3 tools/bot_looks.py price1 best2      post them in that order (run by GitHub: deploy-bot.yml with "look" filled in)
     python3 tools/bot_looks.py show price1       print what would be sent; needs no token
 
-Designs: price1, price2, price3, best1, best2, best3. The one Zach picks goes into cloudflare/bot.js.
+Designs: price1, price2, price3, best1 to best5. The one Zach picks goes into cloudflare/bot.js.
 """
 import base64, json, sys, urllib.request
 from pathlib import Path
@@ -118,6 +118,17 @@ def best(n, house=113, name="Horde PvP"):
     if n == 2:      # short
         rows = [f"{EMOJI[key]} **{what}**\n{gold} · {small}" for key, label, what, gold, small, _, _ in picks]
         return message("### /best, option 2: short", card(GOLD, text(title), line(), text("\n\n".join(rows)), foot), more)
+    if n == 4:      # two columns: only an old-style embed has them, and a blank third field ends each row
+        cell = lambda p: {"name": f"{EMOJI[p[0]]} {p[1]}", "value": f"**{p[2]}**\n{p[3]}\n-# {p[4]}", "inline": True}
+        blank, fields = {"name": "\u200b", "value": "\u200b", "inline": True}, []
+        for i in range(0, len(picks), 2):
+            fields += [cell(p) for p in picks[i:i + 2]] + [blank]
+        return {"content": "### /best, option 4: 2x2 with icons", "embeds": [{"title": title[3:], "url": SITE, "color": GOLD, "fields": fields,
+                "footer": {"text": "Estimates. Updated"}, "timestamp": data["updated"]}]}
+    if n == 5:      # one picture (a sample drawn by hand; the real one would be drawn with the hourly prices)
+        sample = "https://raw.githubusercontent.com/ZGHoll/Margin/main/design/bot-best-sample.png"
+        return message("### /best, option 5: 2x2 picture", card(GOLD, {"type": 12, "items": [{"media": {"url": sample}, "description":
+                       ". ".join(f"{p[1]}: {p[2]}" for p in picks)}]}, foot), more)
     return message("### /best, option 3: four colored cards", text(title),
                    *[card(color, section(f"{EMOJI[key]} {label}\n### {what}\n{gold}\n-# {small}", picture)) for key, label, what, gold, small, picture, color in picks], foot, more)
 
@@ -126,7 +137,7 @@ if __name__ == "__main__":
     args = sys.argv[1:]
     show = args[:1] == ["show"]
     looks = args[show:]
-    if not looks or any(x not in ("price1", "price2", "price3", "best1", "best2", "best3") for x in looks):
+    if not looks or any(x not in ("price1", "price2", "price3", "best1", "best2", "best3", "best4", "best5") for x in looks):
         sys.exit(__doc__)
     emojis(not show)
     where = None if show else bot.channel("bot-testing")
@@ -135,8 +146,9 @@ if __name__ == "__main__":
         if show:
             print(json.dumps(body, indent=1, ensure_ascii=False))
         else:
-            start = body["components"][0]["content"].split(":")[0]   # "### /price, option 2": already there, so change that one
+            head = lambda m: m.get("content") or str(next(iter(m.get("components") or []), {}).get("content", ""))
+            start = head(body).split(":")[0]   # "### /price, option 2": already there, so change that one
             old = next((m["id"] for m in bot.discord("GET", f"/channels/{where}/messages?limit=50") if m["author"].get("bot")
-                        and m.get("components") and str(m["components"][0].get("content", "")).startswith(start + ":")), None)
+                        and head(m).startswith(start + ":")), None)
             bot.discord("PATCH" if old else "POST", f"/channels/{where}/messages" + (f"/{old}" if old else ""), {"allowed_mentions": {"parse": []}, **body})
             print("#bot-testing: " + ("changed" if old else "posted"), look)
