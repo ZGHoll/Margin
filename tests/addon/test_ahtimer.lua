@@ -57,6 +57,30 @@ SlashCmdList.MARGINSCANNER("ah timer")
 check("on again the same day: still there", MH.timing() and #MarginGold.db().ahTimes == 60)
 fireAll("AUCTION_HOUSE_SHOW")
 check("on: says so when the auction house opens", last():find("running", 1, true) ~= nil, last())
+-- Cancel is timed too, and a click that finds the house busy stops the lookups that keep it busy
+do
+  local MU, gone, looks = MarginUndercut, {}, 0
+  AuctionHouseFrame.AuctionsFrame = CreateFrame("Frame") AuctionHouseFrame.AuctionsFrame:Show()
+  C_AuctionHouse.CancelAuction = function(id) gone[#gone + 1] = id end
+  C_AuctionHouse.SendSearchQuery = function() looks = looks + 1 end
+  C_AuctionHouse.QueryOwnedAuctions = function() end
+  local function listed(id, x) return { id = id, name = "Item " .. id, qty = 1, mine = 900, cheapest = x, mineFirst = false, key = { itemID = id }, auctions = { { id = id * 10, each = 900, qty = 1 } } } end
+  local a, b, c = listed(2589, 100), listed(2590, 500), listed(2592)
+  MU.state.items, MU.state.order, MU.state.queue, MU.state.checking = { [2589] = a, [2590] = b, [2592] = c }, { a, b, c }, { c }, nil
+  t = t + 60 ready, MH.clicked = false, nil
+  MU.cancelNext()
+  check("the house is busy: nothing is canceled", #gone == 0)
+  ready = true MU.step()
+  check("and no lookup takes its next free moment", looks == 0, looks)
+  t = t + 0.7 MU.cancelNext()
+  check("so the next click goes through", #gone == 1 and gone[1] == 25890, gone[1])
+  t = t + 0.4 fireAll("AUCTION_CANCELED", 25890) t = t + 1.2
+  for _, f in ipairs(FRAMES) do local s = rawget(f, "scripts") if s and s.OnUpdate and f.shown then pcall(s.OnUpdate, f, 0.01) end end
+  fireAll("AUCTION_HOUSE_CLOSED")
+  check("its time shows", last():find("Cancel ", 1, true) and last():find("canceled 1.10s", 1, true) and last():find("2 clicks", 1, true), last())
+  t = t + 5 MU.state.queue = { c } MU.step()
+  check("the lookups go on once you've stopped", looks == 1, looks)
+end
 SlashCmdList.MARGINSCANNER("ah timer")
 MarginGold.db().ahTimes = { "01/01 10:00:00 Buy something" }
 SlashCmdList.MARGINSCANNER("ah timer")

@@ -400,6 +400,43 @@ do
   GetItemInfo = oldInfo2
   C_Map.GetBestMapForUnit, C_Map.GetMapInfo = old, oldInfo
 end
+-- 12/23/2026, timed in game: items whose cheapest listing is your own need a look of their own; looked up as each came up,
+-- it cost about a second and a lost click each. Now they're looked up before you start, never while you're about to click.
+do
+  fireAll("AUCTION_HOUSE_CLOSED") fireAll("AUCTION_HOUSE_SHOW")
+  BAGS = { [0] = { { itemID = 10620, stackCount = 20 }, { itemID = 2589, stackCount = 6 }, { itemID = 2447, stackCount = 10 } } }
+  MarginAuction.bags.posted, MarginAuction.bags.skipped = {}, {} MarginAuction.bagsChanged()
+  MarginHouse.lowest, MarginHouse.seenAt, MarginHouse.clicked = {}, {}, nil
+  local oldTime, w, on = time, SQ.window(), false
+  w.button.IsMouseOver = function() return on end
+  GT = GT + 100
+  SQ.refresh() SQ.tick()
+  local list = {}
+  for _, e in ipairs(SQ.queue()) do list[#list + 1] = e.id end
+  check("three to post", #list == 3, #list)
+  -- the one search comes back: the first has someone else's price, the other two only yours
+  local was = AH.GetBrowseResults
+  AH.GetBrowseResults = function() return { { itemKey = { itemID = list[1] }, minPrice = 15000 },
+    { itemKey = { itemID = list[2] }, minPrice = 700, containsOwnerItem = true }, { itemKey = { itemID = list[3] }, minPrice = 700, containsOwnerItem = true } } end
+  fireAll("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+  AH.GetBrowseResults = was
+  local n = #searches
+  on = true SQ.tick()
+  check("the mouse on the button: no lookups", #searches == n)
+  on = false MarginHouse.clicked = GT - 1 SQ.tick()
+  check("just clicked: none either", #searches == n)
+  local key = GetBindingKey
+  MarginHouse.clicked = nil GetBindingKey = function() return "F" end SQ.tick()
+  check("posting with a key: none", #searches == n)
+  GetBindingKey = key SQ.tick()
+  check("otherwise the next one's looked up ahead", #searches == n + 1 and searches[#searches] == list[2], searches[#searches])
+  SQ.tick()
+  check("not twice", searches[#searches] ~= list[2] or #searches == n + 1)
+  MarginHouse.setLow(list[2], 700) SQ.tick()
+  check("then the one after it", #searches == n + 2 and searches[#searches] == list[3], #searches - n)
+  MarginHouse.setLow(list[3], 700) GT = GT + 10 SQ.tick()
+  check("and no more", #searches == n + 2)
+end
 MarginScannerDB.gold.sellQueue = false
 fireAll("AUCTION_HOUSE_SHOW")
 MarginAuction.redraw()

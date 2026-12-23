@@ -220,19 +220,29 @@ local function browseIn()
   browse.done = true
 end
 
+-- You aren't about to post: 3 seconds without a click, the mouse not on the button, no key set for it. A lookup
+-- keeps the house busy for about half a second, and a click in that time does nothing.
+function SQ.idle()
+  if GetTime() - math.max(lastClick, MarginHouse and MarginHouse.clicked or 0) < 3 then return false end
+  local b = win and win.button
+  return b and not b:IsMouseOver() and not (GetBindingKey and GetBindingKey(BIND)) and true or false
+end
 function SQ.prefetch(q)
   if posting or not throttleReady() or browsing() then return end
   if MarginBuyQueue and MarginBuyQueue.wantsHouse and MarginBuyQueue.wantsHouse() then return end
   -- the whole list in one search first; until it's back (3 s at most), nothing else goes out
   if not browse then SQ.browseAll(q) return end
   if not browse.done and GetTime() - browse.at < 3 then return end
-  -- after that, one item's own search only for the item up now, only while it has no price: the house stays free
-  -- for your clicks
-  if not q[1] or known(q[1].id) or (tries[q[1].id] or 0) >= TRIES then return end
+  -- after that, one item's own search for the item up now while it has no price (its cheapest listing is your own).
+  -- The ones after it only while you're not posting (12/23/2026, timed: looked up as each came up, every one of them
+  -- cost about a second, and a click that found the house busy).
+  if not q[1] then return end
+  local settled = known(q[1].id) or (tries[q[1].id] or 0) >= TRIES
+  if settled and not SQ.idle() then return end
   local AH = C_AuctionHouse
   if not (AH and AH.SendSearchQuery and AH.MakeItemKey) then return end
   local now = GetTime()
-  for i = 1, math.min(1, #q) do
+  for i = settled and 2 or 1, settled and #q or 1 do
     local id = q[i].id
     if not known(id) and (tries[id] or 0) < TRIES and (not searched[id] or now - searched[id] > 3) then
       searched[id] = now

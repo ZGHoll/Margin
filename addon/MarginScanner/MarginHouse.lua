@@ -236,7 +236,7 @@ local function hookSends()
     end
   end
 end
-local WORDS = { buy = { "Buy", "bought" }, sell = { "Sell", "posted" } }
+local WORDS = { buy = { "Buy", "bought" }, sell = { "Sell", "posted" }, cancel = { "Cancel", "canceled" } }
 local function finish()
   local r = clock.run
   if not r then return end
@@ -301,7 +301,7 @@ for _, e in ipairs({ "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_THROTTLED_SYSTEM_READY
 clock.frame:SetScript("OnEvent", function(_, event)
   local r = clock.run
   if event == "AUCTION_HOUSE_SHOW" then   -- so you know it's running before you click
-    if MH.timing() then DEFAULT_CHAT_FRAME:AddMessage(MarginUI.S.gold .. "Margin timer|r: running. Buy or post and each one's times show here.") end
+    if MH.timing() then DEFAULT_CHAT_FRAME:AddMessage(MarginUI.S.gold .. "Margin timer|r: running. Buy, post or cancel and each one's times show here.") end
     return
   end
   if not r then return end

@@ -199,16 +199,27 @@ end
 
 -- Cancel the auctions of the first undercut item (a click: the game needs one per cancel).
 local lastCancel = -10
+local canceling = nil   -- the item last cancelled, for /margin ah timer
 function MU.cancelNext()
-  if now() - lastCancel < 0.6 or not ready() then return end   -- a double-click would cancel the next item's too
+  if now() - lastCancel < 0.6 then return end   -- a double-click would cancel the next item's too
   local e = MU.undercuts()[1]
   if not e then return end
   local A = AH()
   if not (A and A.CancelAuction) then return end
+  -- a click that finds the house busy counts too: the lookups that keep it busy stop, so the next one goes through
+  local free = ready()
+  if MarginHouse then
+    MarginHouse.clicked = now()
+    if MarginHouse.time then MarginHouse.time("cancel", "click", e.id, not free and "the house was busy" or nil) end
+  end
+  if not free then return end
   lastCancel = now()
-  if MarginHouse then MarginHouse.clicked = lastCancel end
   local a = table.remove(e.auctions, 1)
-  if a then pcall(A.CancelAuction, a.id) end
+  if a then
+    pcall(A.CancelAuction, a.id)
+    canceling = e.id
+    if MarginHouse and MarginHouse.time then MarginHouse.time("cancel", "sent", e.id, "one auction") end
+  end
   if #e.auctions == 0 then S.items[e.id] = nil
     for i, x in ipairs(S.order) do if x == e then table.remove(S.order, i) break end end
   end
@@ -253,6 +264,7 @@ ev:SetScript("OnEvent", function(_, event, a1)
   elseif event == "ITEM_SEARCH_RESULTS_UPDATED" then
     MU.onItem(a1) MU.step()
   elseif event == "AUCTION_CANCELED" then
+    if canceling and MarginHouse and MarginHouse.time then MarginHouse.time("cancel", "done", canceling) end
     -- (The game sends this after every purchase too: asking for your auctions then kept the house busy for over a second,
     -- right when you wanted to buy the next one. Timed 12/23/2026.) Away from the Auctions tab it waits until you're there.
     if MU.tabShown() then MU.check(true) else S.checkedAt = 0 end
