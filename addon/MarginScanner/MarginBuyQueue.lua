@@ -36,12 +36,13 @@ local spent = 0             -- gold spent this visit (copper)
 local lastBought            -- the MarginShop.justBought already counted
 local note
 local lastClick = 0         -- GetTime() of the last click on the button
-local held                  -- { id, at }: a click made while the auction house was busy; it buys that item the moment it can
+local doneAt = 0            -- GetTime() when the last purchase was answered
+local ROOM = 2              -- after a purchase the auction house is left to your next click for this long
 local unsure = {}           -- item id -> true: a purchase of it got no answer; the next one waits for Confirm
 local singles = {}          -- item id -> { { auction, price }, ... } cheapest first: what doesn't stack, from its own search
 local check                 -- { id, auction, at }: a listing you're asked to click again for
 local SINGLE_WAIT = 5       -- a single listing bought with no word back after this long
-local RETRY = 1             -- an ask that went out on the house's "ready" with no answer after this long: a click asks again
+local RETRY = 1             -- an ask with no answer after this long: a click asks again (answers take 0.2 to 0.5 s, timed 12/23/2026)
 local BUY_WAIT = 10         -- a purchase with no word back after this long: the button is freed (see BQ.tick)
 
 -- Never listed at any auction house, and its own search here found nothing: left out of the window, and said once at the
@@ -161,12 +162,12 @@ function BQ.prefetch(q)
   if (MS and (MS.pending or MS.queued)) or not throttleReady() then return end
   -- The whole list, so every item is ready when it comes up (12/21: it was the next two only, and none while you
   -- clicked, so quick clicks ran out of prices). With the item up now priced, a lookup waits for half a second
-  -- without a click, and one that's only for a newer price until you've stopped: one out would hold up your next buy.
+  -- without a click and stays out of the way after a purchase (12/23/2026, timed: it went out the moment the house was
+  -- free again, and held up the next click for 0.7 s); one that's only for a newer price waits until you've stopped.
   local t = now()
-  if held then return end
   local ahead = q[1] and est[q[1].id]
-  if ahead and t - lastClick < 0.5 then return end
-  local calm = t - lastClick >= CALM
+  if ahead and (t - lastClick < 0.5 or t - doneAt < ROOM) then return end
+  local calm = t - math.max(lastClick, doneAt) >= CALM
   if MarginSellQueue and MarginSellQueue.wantsHouse and MarginSellQueue.wantsHouse() then return end
   local AH = C_AuctionHouse
   if not (AH and AH.SendSearchQuery and AH.MakeItemKey) then return end
@@ -184,18 +185,18 @@ end
 -- ---------------------------------------------------------------- buying
 -- The first click asks for the exact price, from the click itself (on Forever an ask from a timer can go
 -- unanswered). MarginShop's events fill in the price (state "ready") and finish the purchase.
-function BQ.ask(x, late)   -- late: a click made while the house was busy, sent on its "ready"
+function BQ.ask(x)
   local MS, AH = MSh(), C_AuctionHouse
   if not (MS and AH and AH.StartCommoditiesPurchase) then return false end
   if MS.pending and AH.CancelCommoditiesPurchase then pcall(AH.CancelCommoditiesPurchase) end
   local n = BQ.qtyFor(x)
-  local p = { id = x.id, qty = n, state = "asking", at = now(), askedAt = now(), quick = true, late = late }
+  local p = { id = x.id, qty = n, state = "asking", at = now(), askedAt = now(), quick = true }
   MS.pending = p
   -- the unit price the listings showed goes with the ask (what the auction house expects, as its own window does)
   local e = estFor(x)
   local unit = e and e.total and e.total > 0 and math.ceil(e.total / math.max(1, n)) or nil
   local ok = pcall(AH.StartCommoditiesPurchase, x.id, n, unit)
-  if MarginHouse.time then MarginHouse.time("buy", "sent", x.id, late and "waited for the house" or "from the click") end
+  if MarginHouse.time then MarginHouse.time("buy", "sent", x.id, "stack") end
   if not ok then MS.pending = nil note = "Couldn't ask for a price. Right-click it to skip." end
   BQ.refresh()
   return ok
@@ -347,8 +348,8 @@ function BQ.click()
       MS.confirm() BQ.refresh() return
     end
     if p.state == "click" then BQ.ask(x) return end
-    -- sent on the house's "ready" and still no answer: the game may have ignored it, so this click asks again
-    if p.state == "asking" and p.late and now() - p.askedAt > RETRY and throttleReady() then BQ.ask(x) return end
+    -- still no answer though the house is free: the game may have ignored it, so this click asks again
+    if p.state == "asking" and now() - p.askedAt > RETRY and throttleReady() then BQ.ask(x) return end
     return   -- asking or buying: wait
   end
   if none[x.id] and not est[x.id] then   -- nothing listed last time: look again
@@ -357,22 +358,11 @@ function BQ.click()
     BQ.refresh()
     return
   end
-  -- the auction house is still busy: this click counts, and buys this item as soon as it's ready (BQ.goHeld)
-  if not throttleReady() then held = { id = x.id, at = now() } BQ.refresh() return end
-  held = nil
-  BQ.ask(x)
-end
--- A click that was made too early goes out on the auction house's own "ready" (an ask from a timer can go unanswered).
--- One click, one purchase: only the item that was on the button then, and only within a few seconds of the click.
-local HOLD = 3
-function BQ.goHeld()
-  local h, MS = held, MSh()
-  if not h then return end
-  local x = BQ.queue()[1]
-  if now() - h.at > HOLD or not (x and x.id == h.id) or (MS and MS.pending) or not BQ.shouldShow() then held = nil return end
+  -- Still busy: the button is grey, and the click that finds it free buys. (Until 12/23/2026 an early click was kept and
+  -- sent on the house's "ready", but the game only answers an ask that comes straight from a click: 0 of 3 against 4 of 4
+  -- in Zach's timings, and each one that went unanswered cost him 2 to 3 seconds.)
   if not throttleReady() then return end
-  held = nil
-  BQ.ask(x, true)
+  BQ.ask(x)
 end
 -- The auction house answered about a purchase (MarginShop.lua): count it and show what's next right away.
 local function count()
@@ -380,6 +370,7 @@ local function count()
   local jb = MS and MS.justBought
   if jb and jb ~= lastBought then
     lastBought = jb
+    doneAt = now()
     spent = spent + (jb.total or 0)
     est[jb.id] = nil
     if front == jb.id then front = nil end
@@ -398,7 +389,6 @@ local function rowClick(self, button)
     else skipped[x.id] = true end
     if front == x.id then front = nil end
   else front = x.id end
-  held = nil
   if MS and MS.pending and MS.pending.id ~= (BQ.queue()[1] or {}).id then MS.cancel() end
   BQ.refresh()
 end
@@ -595,8 +585,7 @@ function BQ.refresh()
     local e = estFor(x)
     local have = x.want - x.need
     local line = "Need " .. x.need .. (have > 0 and (" (have " .. have .. ")") or "")
-    if held and held.id == x.id then ready, line = false, "Buying it as soon as the auction house is ready..."
-    elseif e then
+    if e then
       line = line .. " \194\183 cheapest " .. coins(e.low) .. " each"
       if e.got < x.need then line = line .. " \194\183 |cffff9040only " .. e.got .. " listed|r" end
     end
@@ -629,7 +618,6 @@ function BQ.tick()
     end
   end
   count()
-  if held and now() - held.at > HOLD then held = nil end
   if not BQ.shouldShow() then if win then win:Hide() end return end
   -- the list is gone through for a lookup only when one could go out, and three times a second at most once there was none
   local t = now()
@@ -639,7 +627,7 @@ function BQ.tick()
   end
   -- drawn again only when something it shows changed, or once a second (12/21: ten times a second made small hitches)
   p = MS and MS.pending
-  local look = (p and p.id .. p.state .. (p.total or "") or "") .. "|" .. tostring(free) .. "|" .. tostring(held ~= nil) .. "|" .. (note or "")
+  local look = (p and p.id .. p.state .. (p.total or "") or "") .. "|" .. tostring(free) .. "|" .. (note or "")
     .. "|" .. (check and check.auction or "") .. "|" .. (front or "")
   if look ~= BQ.look or t - (BQ.drawnAt or 0) >= 1 or t < (BQ.drawnAt or 0) then
     BQ.look = look
@@ -653,12 +641,12 @@ for _, e in ipairs({ "COMMODITY_SEARCH_RESULTS_UPDATED", "AUCTION_HOUSE_THROTTLE
 ev:SetScript("OnEvent", function(_, event, id)
   -- Settings > Features (1.9): off does nothing here, except tidy up when the auction house closes
   if event ~= "AUCTION_HOUSE_CLOSED" and MarginUI.on and not MarginUI.on("ah") then return end
-  if event == "AUCTION_HOUSE_THROTTLED_SYSTEM_READY" then rest = 0 BQ.goHeld() return end
+  if event == "AUCTION_HOUSE_THROTTLED_SYSTEM_READY" then rest = 0 return end
   if event == "ITEM_SEARCH_RESULTS_UPDATED" then readSingles(id) return end
   if event == "AUCTION_HOUSE_PURCHASE_COMPLETED" then bought(id) return end   -- (also one you picked by hand)
   if event == "AUCTION_HOUSE_SHOW_ERROR" then refused() return end
   if event == "AUCTION_HOUSE_CLOSED" then
-    held, singles, check, rest = nil, {}, nil, 0
+    singles, check, rest, doneAt = {}, nil, 0, 0
     front, skipped, est, searched, spent, note, unsure, none = nil, {}, {}, {}, 0, nil, {}, {}
     pasteHidden = false   -- back next visit
     lastBought = MarginShop and MarginShop.justBought

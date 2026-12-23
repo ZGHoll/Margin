@@ -208,7 +208,8 @@ end)
 -- ---------------------------------------------------------------- /margin ah timer
 -- Where the time of a one-click buy or post goes (Zach, 12/23/2026: "Can we add a timer to show between clicks?"). Off
 -- unless turned on. One chat line each: from the click to the price, to bought or posted, to the auction house taking the
--- next one, with what else was sent meanwhile and by whom. The last 60 are kept in gold.ahTimes (never uploaded).
+-- next one, with what else was sent meanwhile and by whom. The last 60 are kept in gold.ahTimes (never uploaded), also
+-- when it's turned off: a second press by mistake doesn't lose them. Turned on another day, it starts over.
 local clock = { frame = CreateFrame("Frame") }
 clock.frame:Hide()
 local SENDS = { "SendSearchQuery", "SearchForItemKeys", "SendBrowseQuery", "QueryOwnedAuctions", "QueryBids", "RequestMoreCommoditySearchResults",
@@ -260,7 +261,7 @@ local function finish()
   local line = w[1] .. " " .. name .. ": " .. table.concat(bits, " \194\183 ")
   DEFAULT_CHAT_FRAME:AddMessage(MarginUI.S.gold .. "Margin timer|r: " .. line)
   d.ahTimes = type(d.ahTimes) == "table" and d.ahTimes or {}
-  table.insert(d.ahTimes, date("%H:%M:%S ") .. line .. (#r.sent > 0 and (" [" .. table.concat(r.sent, "; ") .. "]") or "") .. (r.how and (" {" .. r.how .. "}") or ""))
+  table.insert(d.ahTimes, date("%m/%d %H:%M:%S ") .. line .. (#r.sent > 0 and (" [" .. table.concat(r.sent, "; ") .. "]") or "") .. (r.how and (" {" .. r.how .. "}") or ""))
   while #d.ahTimes > 60 do table.remove(d.ahTimes, 1) end
 end
 clock.frame:SetScript("OnUpdate", function(_, dt)
@@ -296,9 +297,13 @@ function MH.time(kind, stage, id, word)
   if stage == "sent" then r.how, r.why = word, nil end
   if stage == "done" and houseReady() then r.at.free = t end
 end
-for _, e in ipairs({ "AUCTION_HOUSE_THROTTLED_SYSTEM_READY", "AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED", "AUCTION_HOUSE_CLOSED" }) do pcall(clock.frame.RegisterEvent, clock.frame, e) end
+for _, e in ipairs({ "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_THROTTLED_SYSTEM_READY", "AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED", "AUCTION_HOUSE_CLOSED" }) do pcall(clock.frame.RegisterEvent, clock.frame, e) end
 clock.frame:SetScript("OnEvent", function(_, event)
   local r = clock.run
+  if event == "AUCTION_HOUSE_SHOW" then   -- so you know it's running before you click
+    if MH.timing() then DEFAULT_CHAT_FRAME:AddMessage(MarginUI.S.gold .. "Margin timer|r: running. Buy or post and each one's times show here.") end
+    return
+  end
   if not r then return end
   if event == "AUCTION_HOUSE_CLOSED" then finish()
   elseif event == "AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED" then r.dropped = r.dropped + 1
@@ -307,6 +312,11 @@ end)
 function MH.timerCommand()
   local d = goldDb()
   if not d then return end
-  if d.ahTimer then finish() d.ahTimer, d.ahTimes = nil, nil else d.ahTimer = true end
+  if d.ahTimer then finish() d.ahTimer = nil
+  else
+    d.ahTimer = true
+    local lastOne = type(d.ahTimes) == "table" and d.ahTimes[#d.ahTimes]
+    if type(lastOne) ~= "string" or lastOne:sub(1, 5) ~= date("%m/%d") then d.ahTimes = nil end
+  end
   DEFAULT_CHAT_FRAME:AddMessage(MarginUI.S.gold .. "Margin Tools|r: the auction house timer is " .. (d.ahTimer and "ON: buy or post with one click and each one's times show here. /margin ah timer turns it off." or "OFF."))
 end

@@ -134,6 +134,18 @@ check("Clear list drops the crafts too", #MS.crafts() == 0)
 -- nothing listed (all sold): the panel's redraws mustn't ask the game for your auctions again and again
 local asked = 0
 C_AuctionHouse.QueryOwnedAuctions = function() asked = asked + 1 end
+do   -- 12/23/2026: the game says "auction canceled" after every purchase; your auctions are only asked for on their tab
+  local up = AUCTIONS:IsShown()
+  AUCTIONS:Hide() MarginUndercut.state.checkedAt = GetTime() asked = 0
+  fireAll("AUCTION_CANCELED", 0)
+  check("away from the Auctions tab: not asked for", asked == 0, asked)
+  check("but as soon as you're there", MarginUndercut.state.checkedAt == 0)
+  AUCTIONS:Show()
+  fireAll("AUCTION_CANCELED", 7)
+  check("on the Auctions tab: asked right away", asked >= 1, asked)
+  if not up then AUCTIONS:Hide() end
+  asked = 0
+end
 MarginUndercut.state.checkedAt = 0
 MarginUndercut.state.order = {}
 for _ = 1, 30 do MarginUndercut.check() end

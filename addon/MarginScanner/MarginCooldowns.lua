@@ -22,6 +22,10 @@ local SPELLS = {
 }
 local TRANSMUTES = { 17187, 11479, 11480, 17564, 17563, 17560, 17561, 17566, 17565, 17559, 17562, 25146 }
 for _, id in ipairs(TRANSMUTES) do SPELLS[#SPELLS + 1] = { transmute = true, ids = { id } } end
+-- What each one makes, for its picture (Zach, 12/23/2026: "Mooncloth icon for mooncloth, etc.").
+local MAKES = { [17187] = 12360, [11479] = 3577, [11480] = 6037, [17564] = 12808, [17563] = 7080, [17560] = 7076, [17561] = 7080, [17566] = 12803,
+  [17565] = 7076, [17559] = 7078, [17562] = 7082, [25146] = 7068 }
+local MAKES_KEY = { mooncloth = 14342, saltshaker = 15846 }
 -- The Salt Shaker's cooldown sits on the character (the spell it casts), not on the item: hand the shaker to
 -- another character and they can use it. The item's own reading can still say "cooling down" while the game lets
 -- you use it (a player's report, 12/11/2026), so the character's spell cooldown decides when the game gives one.
@@ -77,7 +81,7 @@ local function mine()
   d.cds[key] = type(d.cds[key]) == "table" and d.cds[key] or {}
   return d.cds[key]
 end
-local function note(e, key, name, left)
+local function note(e, key, name, left, icon)
   if left > WRAP then left = left - WRAP end   -- the profession window's figure can carry the same clock wrap
   if left > 14 * 86400 then return end          -- still impossible: skip rather than save a wrong time
   local readyAt = time() + math.floor(left + 0.5)
@@ -87,7 +91,7 @@ local function note(e, key, name, left)
   -- ready now and already ready before: the same "ready", not a new one (otherwise every scan, up to once a
   -- second, saved "ready at now" and the toast and chat line came back each time)
   if left <= 0 and old and old.readyAt and old.readyAt <= time() then readyAt = old.readyAt end
-  e[key] = { name = name, readyAt = readyAt }
+  e[key] = { name = name, readyAt = readyAt, icon = icon or old and old.icon or nil }
 end
 
 -- This character's known cooldowns: spells and items any time, plus whatever the open profession window lists.
@@ -148,7 +152,7 @@ function CD.scanProfession()
       local okI, info = pcall(T.GetRecipeInfo, rid)
       if okI and type(info) == "table" and info.learned ~= false and info.name and okC and type(left) == "number" then
         local key, name = groupOf(info.name)
-        if left > 0 or e[key] then note(e, key, name, left) end
+        if left > 0 or e[key] then note(e, key, name, left, type(info.icon) == "number" and info.icon or nil) end
       end
     end
   elseif GetNumTradeSkills and GetTradeSkillCooldown and GetTradeSkillInfo then
@@ -176,7 +180,7 @@ function CD.list()
         e[key] = nil   -- saved from the clock wrap above ("51 days"): wrong, dropped until the next scan
       elseif type(c) == "table" and c.readyAt then
         out[#out + 1] = { key = key, name = c.name or key, charKey = charKey, char = shortName(charKey),
-                          readyAt = c.readyAt, ready = c.readyAt <= now, me = charKey == me }
+                          readyAt = c.readyAt, ready = c.readyAt <= now, me = charKey == me, icon = c.icon }
       end
     end
   end
@@ -194,6 +198,24 @@ function CD.left(secs)
   if h > 0 then return h .. "h " .. m .. "m" end
   return math.max(m, 1) .. "m"
 end
+
+-- ---- its picture: what it makes; else what the profession window showed; else a stand-in
+local ICONS = { mooncloth = "Interface\\Icons\\INV_Fabric_Moonrag_01" }
+function CD.item(c)
+  if MAKES_KEY[c.key] then return MAKES_KEY[c.key] end
+  for spell, item in pairs(MAKES) do   -- (saved by the name the game gives the spell)
+    local ok, name = pcall(GetSpellInfo or function() end, spell)
+    if ok and name and name == c.name then return item end
+  end
+end
+function CD.icon(c)
+  local id = CD.item(c)
+  return id and MarginItems and MarginItems.iconFor and MarginItems.iconFor(id) or c.icon or ICONS[c.key]
+    or (tostring(c.key):find("^r:Transmute") and "Interface\\Icons\\Trade_Alchemy")
+    or (tostring(c.key):find("^r:") and "Interface\\Icons\\Trade_Engineering") or "Interface\\Icons\\INV_Misc_PocketWatch_01"
+end
+-- "Transmute: Arcanite" is "Arcanite" where there's little room.
+function CD.short(c) return tostring(c.key):find("^r:") and c.name:match("^[^:]+:%s*(.+)$") or c.name end
 
 -- ---------------------------------------------------------------- the toast
 local toast
@@ -280,12 +302,13 @@ function CD.check()
   local d = gdb()
   if not d then return end
   d.cdSaid = type(d.cdSaid) == "table" and d.cdSaid or {}
-  local lines, found = {}, {}
+  local lines, plain, found = {}, {}, {}
   for _, c in ipairs(CD.list()) do
     local id = c.charKey .. "|" .. c.key
     if c.ready and d.cdSaid[id] ~= c.readyAt then
       d.cdSaid[id] = c.readyAt
-      lines[#lines + 1] = c.name .. GREYC .. " on |r" .. c.char
+      lines[#lines + 1] = "|T" .. CD.icon(c) .. ":14:14:0:0:64:64:5:59:5:59|t " .. c.name .. GREYC .. " on |r" .. c.char
+      plain[#plain + 1] = c.name .. GREYC .. " on |r" .. c.char
       found[#found + 1] = c
     end
   end
@@ -296,18 +319,13 @@ function CD.check()
     for _, c in ipairs(found) do CD.held[#CD.held + 1] = c end
     return
   end
-  say((#lines == 1 and "cooldown ready: " or "cooldowns ready: ") .. table.concat(lines, ", ") .. ".")
+  say((#lines == 1 and "cooldown ready: " or "cooldowns ready: ") .. table.concat(plain, ", ") .. ".")
 end
 
 -- ---------------------------------------------------------------- the window (1.7.21)
 -- The quick-window list (MarginSellQueue.ui): one row per cooldown on every character, ready ones first in
 -- green, then the soonest. /margin cd opens it (the home screen and the minimap button too).
 local win
-local ICONS = { mooncloth = "Interface\\Icons\\INV_Fabric_Moonrag_01", transmute = "Interface\\Icons\\Trade_Alchemy" }
-local function iconFor(key)
-  if tostring(key):find("^r:Transmute") then return ICONS.transmute end
-  return ICONS[key] or (tostring(key):find("^r:") and "Interface\\Icons\\Trade_Engineering") or "Interface\\Icons\\INV_Misc_PocketWatch_01"
-end
 function CD.refreshWindow()
   local UIx = MarginSellQueue and MarginSellQueue.ui
   if not (win and UIx) then return end
@@ -315,7 +333,7 @@ function CD.refreshWindow()
   local rows = {}
   for _, c in ipairs(list) do
     chars[c.char] = true
-    rows[#rows + 1] = { label = c.name .. GREYC .. " \194\183 " .. c.char .. "|r", icon = iconFor(c.key),
+    rows[#rows + 1] = { label = c.name .. GREYC .. " \194\183 " .. c.char .. "|r", icon = CD.icon(c),
       color = { 0.92, 0.91, 0.87 }, tint = c.ready and { 0.37, 0.82, 0.41, 0.14 } or { 1, 1, 1, 0.05 },
       edge = c.ready and { 0.37, 0.82, 0.41 } or false,
       value = c.ready and (GREENC .. "Ready|r") or CD.left(c.readyAt - now) }
@@ -402,6 +420,7 @@ local function soon()
     pcall(CD.scan)
     pcall(CD.check)
     if MarginHome and MarginHome.refresh then pcall(MarginHome.refresh) end
+    if MarginHub and MarginHub.refresh then pcall(MarginHub.refresh) end
   end
   if C_Timer and C_Timer.After then C_Timer.After(1, run) else run() end
 end

@@ -193,7 +193,7 @@ d.ledger = {} for i = 0, 29 do d.ledger[date("%Y-%m-%d", now - i * 86400)] = { [
 d.myAuctions = { ["Suln-"] = { listed = 9, sold = 1, under = 2, checked = 4, items = 4, at = now - 4000, mail = 0, list = { { 13468, 1, 1530000, 1 }, { 13463, 20, 15300, 0 }, { 14047, 40, 2300 }, { 13510, 2, 990000, 1 } } } }
 MarginMail.onWay = function() return 1234500, 3, 1, 900, {} end
 MarginScannerDB.disenchant = { ["d:1"] = "3;11176:7:3,16204:4:2", ["d:2"] = "3;14344:2:2" }
-MarginCooldowns.list = function() return { { name = "Mooncloth", char = "Alt", readyAt = now + 90000 }, { name = "Transmute: Arcanite", char = "Suln", me = true, ready = true, readyAt = now } } end
+MarginCooldowns.list = function() return { { key = "mooncloth", name = "Mooncloth", char = "Alt", readyAt = now + 90000 }, { key = "r:Transmute: Arcanite", name = "Transmute: Arcanite", char = "Suln", me = true, ready = true, readyAt = now } } end
 local c = B.crafts[1]
 local buy = {} for _, m in ipairs(c[9]) do buy[#buy + 1] = { m[1], m[3] } end
 MarginShop.addTable({ make = { { c[6], 1, c[1] } }, buy = buy })

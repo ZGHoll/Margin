@@ -38,6 +38,17 @@ check("toast stays up until dismissed", TT.shown)
 TT.close.scripts.OnClick(TT.close)
 for _ = 1, 10 do TT.scripts.OnUpdate(TT, 0.1) end
 check("the X dismisses it (fades out)", not TT.shown)
+-- pictures: what each one makes (Zach, 12/23/2026)
+check("Mooncloth and the Salt Shaker have their own", CD.item({ key = "mooncloth", name = "Mooncloth" }) == 14342 and CD.item({ key = "saltshaker", name = "Salt Shaker" }) == 15846)
+do
+  local was = GetSpellInfo
+  GetSpellInfo = function(id) if id == 17187 then return "Transmute: Arcanite" end end
+  check("a transmute has what it makes", CD.item({ key = "r:Transmute: Arcanite", name = "Transmute: Arcanite" }) == 12360)
+  check("and goes by it", CD.short({ key = "r:Transmute: Arcanite", name = "Transmute: Arcanite" }) == "Arcanite" and CD.short({ key = "mooncloth", name = "Mooncloth" }) == "Mooncloth")
+  GetSpellInfo = was
+  check("one Margin doesn't know: the profession window's picture, else a stand-in", CD.icon({ key = "r:X", name = "X", icon = 77 }) == 77 and CD.icon({ key = "r:X", name = "X" }):find("Engineering") ~= nil)
+end
+check("the toast shows it", tostring(MarginToolsCooldownToast.text.text):find("|T", 1, true) ~= nil and not lastChat():find("|T", 1, true), MarginToolsCooldownToast.text.text)
 -- alerts off: no toast
 d.cds["Zachalt-"].transmute.readyAt = NOW - 10
 MarginToolsCooldownToast:Hide()

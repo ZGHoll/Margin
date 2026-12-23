@@ -57,9 +57,9 @@ something is done, take it out (git keeps it). The long version, with every fini
 - `main`: the live site, hourly data, release workflows. `restyle-1.9` is finished: nothing left on it.
 
 ## Waiting on Zach
-- **Buying and selling speed** (12/23/2026): his `/margin ah timer` run, then read gold.ahTimes from his save (slowest frame, other requests, waits). Margin's own
-  part, measured outside the game with his prices: about 1.5 ms a step buying; selling about 9 ms a post over four events, worst step 6 ms, no extra requests.
-- **Plan's cooldowns row**: mockup margin-plan-cooldowns.png in Drive (3 versions), nothing built.
+- **Buying speed** (12/23/2026): fixed from his first timer run (DECISIONS.md, Quick clicking on Buy), in his game after /reload, not timed again yet. Before: 2.4 to 2.8 s
+  a purchase, 4.5 to 6.4 s after an early click. His next run is in gold.ahTimes of his save (`/margin ah timer` stays on until turned off).
+- **Plan's cooldowns and shopping list row** (12/23/2026): built, in his game after /reload, goes out with 2.0.3.
 - **Arrows everywhere in the addon** (12/23/2026): in his game after /reload, goes out with 2.0.3.
 - **2.0, to look at in game** (all built and tested, not all seen): Back, search in the header, a market per character, Your crafts,
   Leaderboards with three records, Settings, the login message, flat windows, slotted buttons, the Raid page with its length slider. Then the "release it".

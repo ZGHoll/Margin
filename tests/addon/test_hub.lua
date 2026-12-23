@@ -167,6 +167,39 @@ do   -- the three records side by side, and your own
   check("no boards: it says so", bp.empty:GetText():find("No full clears", 1, true) and not bp.rows[1]:IsShown())
   P.boards = was
 end
+do   -- Home's bottom row: cooldowns beside the shopping list, the zone's route where one has nothing (12/23/2026)
+  local h, d2 = HB.pages.home.frame, MarginGold.db()
+  local wasCds, wasShop, wasTiles, hereWas = d2.cds, d2.shop, d2.homeTiles, MarginRoute.routesHere
+  local function on(k) return h[k]:IsShown() and true or false end
+  local function draw() HB.open("home") HB.refresh(true) return (on("cds") and "c" or "") .. (on("shop") and "s" or "") .. (on("near") and "n" or "") .. (on("route") and "R" or "") end
+  d2.homeTiles = { gold = true, auctions = true, runs = true }   -- (the old home screen's own picks for these two don't count)
+  d2.cds = { ["Me-"] = { mooncloth = { name = "Mooncloth", readyAt = time() - 5 }, ["r:Transmute: Arcanite"] = { name = "Transmute: Arcanite", readyAt = time() + 100800 } },
+    ["Alt-"] = { mooncloth = { name = "Mooncloth", readyAt = time() - 9 }, saltshaker = { name = "Salt Shaker", readyAt = time() + 200000 } } }
+  MarginShop.clear() d2.shop = nil
+  MarginShop.add("MARGIN1;house=113;buy=2589x5,2592x2")
+  check("both: cooldowns and the shopping list", draw() == "cs", draw())
+  local c = h.cds.cells
+  check("the same one on two characters is one", c[1].name:GetText() == "Mooncloth" and c[1].state:GetText():find("2 ready", 1, true) ~= nil, c[1].state:GetText())
+  check("a transmute goes by what it makes, with its time", c[2].name:GetText() == "Arcanite" and c[2].state:GetText():find("1d 4h", 1, true) ~= nil, c[2].name:GetText())
+  check("what doesn't fit is counted", h.cds.note:GetText() == (c[3].name:IsShown() and "" or "+1 more"), h.cds.note:GetText())
+  check("the list says how many", h.shop.t:GetText():find("2 to buy", 1, true) ~= nil, h.shop.t:GetText())
+  h.shop.go.scripts.OnClick(h.shop.go) check("Open is the shopping list", HB.current() == "list")
+  HB.open("home") h.cds.scripts.OnMouseUp(h.cds) check("a click on cooldowns opens Your crafts", HB.current() == "yours")
+  MarginShop.clear() d2.shop = nil
+  check("no list: cooldowns alone, the whole width", draw() == "c" and h.cds:GetWidth() == HB.PW, draw())
+  d2.homeTiles.routes = true
+  MarginRoute.routesHere = function() return { { route = r1, est = 50000 } } end
+  check("no list, a route here: beside it", draw() == "cn" and h.near.go.text:GetText() == "Start", draw())
+  d2.cds = {}
+  check("neither: the routes as they were", draw() == "R", draw())
+  d2.cds = { ["Me-"] = { mooncloth = { name = "Mooncloth", readyAt = time() - 5 } } }
+  d2.homeRow = false
+  check("switched off in Settings: gone", draw() == "R", draw())
+  d2.homeRow = nil
+  MarginSettings.setFeature("cds", false) check("Cooldowns off in Features: gone", draw() == "R", draw()) MarginSettings.setFeature("cds", true)
+  d2.cds, d2.shop, d2.homeTiles, MarginRoute.routesHere = wasCds, wasShop, wasTiles, hereWas
+  HB.refresh(true)
+end
 do   -- Your crafts: both parts, either one alone, neither
   HB.open("yours")
   local yp = HB.pages.yours.frame

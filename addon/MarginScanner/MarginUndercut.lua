@@ -242,7 +242,9 @@ ev:SetScript("OnEvent", function(_, event, a1)
   elseif event == "ITEM_SEARCH_RESULTS_UPDATED" then
     MU.onItem(a1) MU.step()
   elseif event == "AUCTION_CANCELED" then
-    MU.check(true)
+    -- (The game sends this after every purchase too: asking for your auctions then kept the house busy for over a second,
+    -- right when you wanted to buy the next one. Timed 12/23/2026.) Away from the Auctions tab it waits until you're there.
+    if MU.tabShown() then MU.check(true) else S.checkedAt = 0 end
   else
     MU.step()
   end

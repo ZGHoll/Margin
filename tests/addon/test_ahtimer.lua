@@ -49,5 +49,16 @@ for i = 1, 80 do MH.time("sell", "click", 1000 + i) MH.time("sell", "sent", 1000
 check("the last 60 kept", #MarginGold.db().ahTimes == 60, #MarginGold.db().ahTimes)
 check("a post reads as one", last():find("posted 0.10s", 1, true) ~= nil and last():find("ready again 0.10s", 1, true) ~= nil, last())
 SlashCmdList.MARGINSCANNER("ah timer")
-check("off again: nothing left behind", not MH.timing() and MarginGold.db().ahTimes == nil and MarginGold.db().ahTimer == nil)
+check("off again, by mistake too: today's times stay", not MH.timing() and MarginGold.db().ahTimer == nil and #MarginGold.db().ahTimes == 60)
+local before = #said
+fireAll("AUCTION_HOUSE_SHOW")
+check("off: the auction house opens without a word from it", #said == before or not said[#said]:find("Margin timer", 1, true), said[#said])
+SlashCmdList.MARGINSCANNER("ah timer")
+check("on again the same day: still there", MH.timing() and #MarginGold.db().ahTimes == 60)
+fireAll("AUCTION_HOUSE_SHOW")
+check("on: says so when the auction house opens", last():find("running", 1, true) ~= nil, last())
+SlashCmdList.MARGINSCANNER("ah timer")
+MarginGold.db().ahTimes = { "01/01 10:00:00 Buy something" }
+SlashCmdList.MARGINSCANNER("ah timer")
+check("on another day: starts over", MH.timing() and MarginGold.db().ahTimes == nil)
 done()

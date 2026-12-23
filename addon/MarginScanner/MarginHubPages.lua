@@ -176,6 +176,36 @@ local function buildHome(p)
     r.t:SetPoint("LEFT", r.label, "RIGHT", 14, 0)
     r.t:SetPoint("RIGHT", r.all, "LEFT", -10, 0)
   end
+  -- the bottom row: cooldowns beside the shopping list, or this zone's route where one of them has nothing
+  p.cds = HB.panel(p, 0, 0, HALF, 64, "Cooldowns")
+  p.cds.cells = {}
+  for i = 1, 6 do
+    local c = { icon = p.cds:CreateTexture(nil, "ARTWORK"), name = text(p.cds, 12, "white"), state = text(p.cds, 12) }
+    c.icon:SetSize(18, 18)
+    c.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    c.name:SetPoint("LEFT", c.icon, "RIGHT", 6, 0)
+    c.state:SetPoint("LEFT", c.name, "RIGHT", 5, 0)
+    p.cds.cells[i] = c
+  end
+  p.cds:SetScript("OnEnter", function(self)   -- every one of them, and on which character
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText("Cooldowns", 1, 1, 1)
+    for _, c in ipairs(MarginCooldowns.list()) do
+      GameTooltip:AddDoubleLine(c.name .. grey(" \194\183 " .. (c.me and "this character" or c.char)), c.ready and (GREEN .. "Ready|r") or grey(MarginCooldowns.left(c.readyAt - time())), 1, 1, 1, 1, 1, 1)
+    end
+    GameTooltip:Show()
+  end)
+  p.cds:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  clicky(p.cds, function() HB.go("yours") end)
+  local function small(key, label, word, go)
+    local b = HB.panel(p, 0, 0, HALF, 64, label)
+    b.go = HB.link(b, word, go)
+    b.t = text(b, 12)
+    b.t:SetPoint("RIGHT", b.go, "LEFT", -10, 0)
+    p[key] = b
+  end
+  small("shop", "Shopping list", "Open", function() HB.go("list") end)
+  small("near", "Farm route", "Start", function() end)
 end
 -- On a card a name sits over its picture: the game's blue and purple are too dark there, so a lighter blue and purple.
 local ON_ART = { [3] = "|cff5aa9ff", [4] = "|cffc98bff" }
@@ -195,6 +225,53 @@ end
 local function routeById(id) for _, r in ipairs(MarginRoutes or {}) do if r.id == id then return r end end end
 local function routeName(r) return r.zone .. (r.prof == "Mining" and " ore" or " herbs") end
 HB.routeName = routeName
+-- One of an item at the vendor who always has it, else at your auction house (second: the vendor's price, if it's that one).
+local function priceOf(id)
+  local sold = MarginVendor and MarginVendor.from(id)
+  return sold or MarginAuction.normal and MarginAuction.normal(id), sold
+end
+
+-- ---- the bottom row
+-- One per kind, the same one on two characters counted together; as many as there's room for.
+local function cooldownPanel(b, w)
+  local groups, by = {}, {}
+  for _, c in ipairs(MarginCooldowns.list()) do
+    local g = by[c.key]
+    if not g then g = { c = c, ready = 0 } by[c.key] = g groups[#groups + 1] = g end
+    if c.ready then g.ready = g.ready + 1 end
+  end
+  b.min = math.floor(time() / 60)
+  local x, shown = 13, 0
+  for i, c in ipairs(b.cells) do
+    local g = shown == i - 1 and groups[i]
+    local name = g and MarginCooldowns.short(g.c)
+    local state = g and (g.ready > 1 and g.ready .. " ready" or g.ready == 1 and "Ready" or MarginCooldowns.left(g.c.readyAt - time()))
+    local need = g and 18 + 6 + HB.wide(name) + 5 + HB.wide(state)
+    local more = #groups > i and HB.wide("+" .. (#groups - i)) + 14 or 0
+    local on = g and (i == 1 or x + need + more <= w - 13) and true or false
+    c.icon:SetShown(on) c.name:SetShown(on) c.state:SetShown(on)
+    if on then
+      shown = i
+      c.icon:SetTexture(MarginCooldowns.icon(g.c))
+      c.icon:ClearAllPoints()
+      c.icon:SetPoint("LEFT", b, "BOTTOMLEFT", x, b.mid)
+      set(c.name, name)
+      set(c.state, g.ready > 0 and (GREEN .. state .. "|r") or grey(state))
+      x = x + need + 16
+    end
+  end
+  set(b.note, #groups > shown and ("+" .. (#groups - shown) .. " more") or "")
+end
+local function listPanel(b, w)
+  local n, cost = 0, 0
+  for _, e in ipairs(MarginShop.list().buy) do
+    local short = e[2] - MarginShop.owned(e[1])
+    if short > 0 then n, cost = n + 1, cost + (priceOf(e[1]) or 0) * short end
+  end
+  if n == 0 then set(b.t, GREEN .. "Everything's bought|r") return end
+  local first = n .. " to buy"
+  set(b.t, HB.firstFit(w - 26 - b.go:GetWidth() - 10, first .. grey(" \194\183 about ") .. (cost > 0 and coins(cost) or grey("no price yet")), first))
+end
 
 local function goldPanel(b)
   local s = MarginGold.summary()
@@ -319,7 +396,17 @@ local function refreshHome(p, _, fresh)
   want(p.moves, HOME.movesOn())
   want(p.runs, HOME.tileOn("runs"))
   local routes = HOME.tileOn("routes")
-  local room = PH - (routes and 52 or 0)
+  local run, here = MarginRoute.running(), MarginRoute.routesHere()[1]
+  -- the bottom row: cooldowns and the shopping list, each only when there is one; with just one of them, this zone's
+  -- route beside it. Neither: the routes have the whole width.
+  local row = {}
+  if HOME.rowOn() then
+    if MarginUI.on("cds") and MarginCooldowns.list()[1] then row[1] = p.cds end
+    if MarginUI.on("ah") and MarginShop.list() then row[#row + 1] = p.shop end
+    if #row == 1 and routes and (run or here) then row[2] = p.near end
+  end
+  if row[1] then routes = false end
+  local room = PH - (row[1] and 54 + GAP or routes and 52 or 0)
   local n = 1
   while list[n] do
     local a, z = list[n], list[n + 1]
@@ -345,13 +432,34 @@ local function refreshHome(p, _, fresh)
     set(p.runs.note, #rows > 0 and ("last " .. math.min(#rows, 3)) or "")
     p.runs.L.set(rows, not fresh)
   end
+  p.cds:Hide() p.shop:Hide() p.near:Hide()
+  local tall, w = math.min(64, PH - y), row[2] and HALF or PW
+  for i, b in ipairs(tall >= 54 and row or {}) do
+    b:ClearAllPoints()
+    b:SetPoint("TOPLEFT", (i - 1) * (HALF + GAP), -y)
+    b:SetWidth(w)
+    b:SetHeight(tall)
+    b.mid = tall >= 60 and 23 or 18   -- the line's middle, from the bottom
+    if b ~= p.cds then
+      b.go:ClearAllPoints()
+      b.go:SetPoint("RIGHT", b, "BOTTOMRIGHT", -12, b.mid)
+      b.t:SetPoint("LEFT", b, "BOTTOMLEFT", 13, b.mid)
+    end
+    b:Show()
+  end
+  if p.cds:IsShown() then cooldownPanel(p.cds, w) end
+  if p.shop:IsShown() then listPanel(p.shop, w) end
+  if p.near:IsShown() then
+    local b, x = p.near, run or here.route
+    set(b.t, run and (GREEN .. routeName(x) .. "|r") or routeName(x) .. grey(" \194\183 " .. math.floor((x.mins or 0) + 0.5) .. " min"))
+    b.go:SetLabel(run and "Stop" or "Start")
+    b.go:SetScript("OnClick", function() MarginUI.click() if run then MarginRoute.stop() else MarginRoute.start(x) end HB.refresh() end)
+  end
   p.route:SetShown(routes)
   if routes then
     local r = p.route
     r:ClearAllPoints()
     r:SetPoint("TOPLEFT", 0, -y)
-    local run = MarginRoute.running()
-    local here = MarginRoute.routesHere()[1]
     if run then
       set(r.t, GREEN .. "Running: " .. routeName(run) .. "|r")
       r.start:SetLabel("Stop")
@@ -370,7 +478,10 @@ local function refreshHome(p, _, fresh)
   end
 end
 HB.add("plan", { key = "home", label = "Home", build = buildHome, refresh = refreshHome,
-  tick = function(p) if p.gold:IsShown() then goldPanel(p.gold) end end })
+  tick = function(p)
+    if p.gold:IsShown() then goldPanel(p.gold) end
+    if p.cds:IsShown() and p.cds.min ~= math.floor(time() / 60) then cooldownPanel(p.cds, p.cds:GetWidth()) end
+  end })
 
 -- ---- picking your auction house
 HB.add("plan", { key = "house", hidden = true, build = function(p)
@@ -493,7 +604,7 @@ end, refresh = function(p, _, fresh)
   if cds then
     local rows = {}
     for _, c in ipairs(MarginCooldowns.list()) do
-      rows[#rows + 1] = { name = c.name, sub = c.me and "this character" or c.char,
+      rows[#rows + 1] = { icon = MarginCooldowns.icon(c), item = MarginCooldowns.item(c), name = c.name, sub = c.me and "this character" or c.char,
         value = c.ready and (GREEN .. "Ready|r") or grey("in " .. MarginCooldowns.left(c.readyAt - time())) }
     end
     p.C.set(rows, not fresh)
@@ -1414,8 +1525,7 @@ end, refresh = function(p, _, fresh)
     local id, own = e[1], MS.owned(e[1])
     local short = e[2] - own
     if short > 0 then
-      local sold = MarginVendor and MarginVendor.from(id)
-      local one = sold or MarginAuction.normal and MarginAuction.normal(id)
+      local one, sold = priceOf(id)
       cost = cost + (one or 0) * short
       if sold then
         shop[#shop + 1] = { icon = icon(id), item = itemId(id), name = IT.colored(id), sub = coins(sold) .. grey(" each"), mid = tostring(short), value = coins(sold * short),

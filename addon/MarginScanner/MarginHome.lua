@@ -468,6 +468,11 @@ function HOME.movesOn()
   local d = gdb()
   return not (d and d.homeMoves == false)
 end
+-- The row under it: cooldowns beside the shopping list (Zach, 12/23/2026).
+function HOME.rowOn()
+  local d = gdb()
+  return not (d and d.homeRow == false)
+end
 local function buildMoves(parent)
   local t = CreateFrame("Frame", nil, parent)
   t:SetSize(W - 2 * PAD, MOVES_H)

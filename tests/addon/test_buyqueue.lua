@@ -200,8 +200,8 @@ do
   MS.have = own
   MS.clear()
 end
--- 12/21: quick clicks. The whole list is priced ahead, a click while the auction house is busy still counts
--- (once, for the item it was made on), and the next item is up the moment a purchase is answered
+-- 12/21: quick clicks. The whole list is priced ahead and the next item is up the moment a purchase is answered. A click
+-- while the auction house is busy does nothing: the game only answers an ask straight from a click (timed 12/23/2026)
 do
   fireAll("AUCTION_HOUSE_CLOSED")
   MS.clear()
@@ -236,27 +236,42 @@ do
       check("buy " .. k .. ": the next is up without waiting for a tick", x.id ~= id and W.curId == x.id, W.curId)
       check("nothing bought on its own", asks == k, asks)
       BQ.click()
-      check("held while it's busy", asks == k and tostring(W.info.text.text):find("as soon as", 1, true) ~= nil, W.info.text.text)
+      check("busy: the click does nothing, the button is grey", asks == k and not W.button.ready, asks)
       ready = true
       fireAll("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
-      check("goes out the moment it's ready, once", asks == k + 1, asks)
-      fireAll("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
-      check("and only once", asks == k + 1, asks)
+      BQ.tick()
+      check("ready: nothing goes out on its own, the button is gold", asks == k and W.button.ready == true, asks)
+      BQ.click()
+      check("the next click asks at once", asks == k + 1, asks)
       MS.pending = nil asks = k   -- start the next round afresh
     end
     t = t + 0.2
   end
   check("all six bought, no lookups in between", #bought == 6 and #SEARCHES == n, #bought .. " " .. #SEARCHES - n)
-  -- a held click is dropped when another item comes up, or after a few seconds
+  -- no answer to an ask: a click asks again after a second, not before, and only when the house is free
   MS.clear() MS.add("MARGIN1;house=113;buy=2589x9,2590x9")
-  ready, asks = false, 0
+  ready, asks, t = true, 0, t + 10
   BQ.refresh()
-  BQ.click()
-  W.rows[2].scripts.OnClick(W.rows[2])
-  ready = true fireAll("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
-  check("another item picked: the held click is off", asks == 0, asks)
-  ready = false BQ.click() t = t + 4 ready = true fireAll("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
-  check("too long ago: off too", asks == 0, asks)
+  BQ.click() t = t + 0.6 BQ.click()
+  check("waiting for its price: one ask", asks == 1, asks)
+  t = t + 0.6 ready = false BQ.click()
+  check("over a second, but the house is busy: still one", asks == 1, asks)
+  ready = true BQ.click()
+  check("over a second and free: asked again", asks == 2, asks)
+  MS.cancel()
+  -- after a purchase the house is left to your next click: a lookup waits two seconds
+  fireAll("AUCTION_HOUSE_CLOSED") MS.clear()
+  t = t + 100
+  MS.add("MARGIN1;house=113;buy=2589x1,2590x1,2591x1")
+  fireAll("AUCTION_HOUSE_SHOW") MarginAuction.redraw()
+  for _, id in ipairs({ 2589, 2590 }) do fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", id) end
+  BQ.click() t = t + 2.4
+  fireAll("COMMODITY_PRICE_UPDATED", 100, 100) fireAll("COMMODITY_PURCHASE_SUCCEEDED")
+  n = #SEARCHES
+  fireAll("AUCTION_HOUSE_THROTTLED_SYSTEM_READY") BQ.tick() t = t + 1.5 BQ.tick()
+  check("just bought: no lookup in your way", #SEARCHES == n, #SEARCHES - n)
+  t = t + 0.6 BQ.tick()
+  check("two seconds later: the one without a price is looked up", SEARCHES[#SEARCHES] == 2591 and #SEARCHES == n + 1, SEARCHES[#SEARCHES])
   -- several events in one frame: the panel is drawn once
   local after, waiting, drawn, own2 = C_Timer.After, {}, 0, MarginAuction.refresh
   C_Timer.After = function(_, f) waiting[#waiting + 1] = f end
@@ -366,7 +381,7 @@ do
   C_AuctionHouse.GetItemKeyInfo, GetTime, MarginAuction.normal = info, gt, normal
   MS.clear()
 end
--- 12/23: a click that went out on the house's "ready" and got no answer is asked again by the next click after a second
+-- 12/23: an ask that got no answer is asked again by the next click after a second, and two answers buy once
 do
   fireAll("AUCTION_HOUSE_CLOSED")
   local gt, t, ready, asks = GetTime, 95000, true, 0
@@ -379,13 +394,13 @@ do
   MS.add("MARGIN1;house=113;buy=2589x1") fireAll("AUCTION_HOUSE_SHOW") MarginAuction.redraw()
   t = t + 1 BQ.tick() fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 2589) t = t + 1
   ready = false BQ.click() ready = true fireAll("AUCTION_HOUSE_THROTTLED_SYSTEM_READY")
-  check("held click went out", asks == 1, asks)
+  check("an early click isn't sent later on its own", asks == 0, asks)
+  BQ.click()
+  check("the next one is, from the click", asks == 1, asks)
   t = t + 0.5 BQ.click()
   check("half a second on: still waiting for that one", asks == 1, asks)
   t = t + 0.6 BQ.click()
   check("over a second with no answer: the click asks again", asks == 2, asks)
-  t = t + 1.2 BQ.click()
-  check("one asked from a click isn't asked again so soon", asks == 2, asks)
   fireAll("COMMODITY_PRICE_UPDATED", 100, 100) fireAll("COMMODITY_PRICE_UPDATED", 100, 100)
   check("two answers, one purchase", bought == 1, bought)
   fireAll("COMMODITY_PURCHASE_SUCCEEDED")
