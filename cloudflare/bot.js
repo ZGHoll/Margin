@@ -281,10 +281,14 @@ export async function weekPost(env, now = Date.now() / 1000) {
 
 async function fillIn(body, answer) {   // puts a late answer in place of "thinking" (it can't be for one person's eyes any more)
   const { flags = 0, ...data } = (await answer.json()).data;
-  const r = await fetch(`https://discord.com/api/v10/webhooks/${body.application_id}/${body.token}/messages/@original`, { method: "PATCH",
-    headers: { "Content-Type": "application/json", "User-Agent": "DiscordBot (https://margintools.app, 1)" },
-    body: JSON.stringify({ ...data, flags: flags & ~64 }) });
-  if (!r.ok) console.log("A late answer wasn't taken: " + r.status);
+  const put = (what) => fetch(`https://discord.com/api/v10/webhooks/${body.application_id}/${body.token}/messages/@original`, { method: "PATCH",
+    headers: { "Content-Type": "application/json", "User-Agent": "DiscordBot (https://margintools.app, 1)" }, body: JSON.stringify(what) });
+  let r = await put({ ...data, flags: flags & ~64 });
+  if (r.status === 404) { await pause(1000); r = await put({ ...data, flags: flags & ~64 }); }   // it was quicker than Discord's own "thinking"
+  if (r.ok) return;
+  const why = await r.json().catch(() => ({}));   // never left at "thinking"
+  console.log("A late answer wasn't taken: " + r.status + " " + JSON.stringify(why).slice(0, 500));
+  await put({ content: `That answer didn't come through. Please try again.\n-# Discord said ${r.status}, ${why.code || "no reason"}` });
 }
 
 async function giveRole(body, env) {

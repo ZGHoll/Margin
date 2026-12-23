@@ -186,6 +186,15 @@ check("movers: an unknown market", (await use("movers", { market: "9" })).body.d
     && late[0][2].flags === 1 << 15 && JSON.stringify(late[0][2]).includes("## Black Lotus") && late[0][2].allowed_mentions.parse.length === 0, late);
   a = await slow({ type: 2, data: { name: "dungeon", options: [{ name: "market", value: "120" }] } }, "100"); await Promise.all(waits);
   check("a late \"nothing here\" isn't left hanging", a.type === 5 && late.length === 2 && late[1][2].flags === 0 && /no dungeon list for Horde RP/.test(late[1][2].content), late[1]);
+  // refused by Discord: once more when it says there's no such message yet, then a plain sentence instead of "thinking"
+  const replies = [], before = globalThis.fetch;
+  globalThis.fetch = async (url, o = {}) => { if (!String(url).includes("/webhooks/")) return before(url, o); late.push(["PATCH", String(url), JSON.parse(o.body)]); const [code, why] = replies.shift() || [200, {}]; return new Response(JSON.stringify(why), { status: code }); };
+  late = []; replies.push([404, { code: 10015 }]);
+  await slow({ type: 2, data: { name: "dungeon", options: [{ name: "market", value: "113" }] } }, "100"); await Promise.all(waits);
+  check("too quick for Discord: the same answer again", late.length === 2 && JSON.stringify(late[0][2]) === JSON.stringify(late[1][2]), late);
+  late = []; replies.push([400, { code: 50035 }]);
+  await slow({ type: 2, data: { name: "dungeon", options: [{ name: "market", value: "113" }] } }, "100"); await Promise.all(waits);
+  check("refused: it says so in words", late.length === 2 && /didn't come through/.test(late[1][2].content) && late[1][2].content.includes("400, 50035"), late);
   globalThis.fetch = real;
 }
 
