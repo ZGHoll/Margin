@@ -24,6 +24,12 @@ something is done, take it out (git keeps it). The long version, with every fini
 - The bot's replies (Zach's picks, 12/23/2026): /best is a 2x2 picture drawn each hour (`tools/best_pictures.py`, site/best/); /price is a card
   with a table the bot draws itself (`tools/price_table.py` makes cloudflare/price-table.bin; run it after changing the look).
   Icons in `design/bot-emoji`: coins, sections, Horde and Alliance (Blizzard's crests from the game files), Blackwater (drawn by us).
+- **Waiting on Zach's OK, posted in #bot-testing 12/23/2026:** `/movers`, `/dungeon` and Monday night's records. bot.js already answers both; on his OK
+  add them to `commands()` and ABOUT in tools/discord_bot.py (and /best's test in test_bot.mjs, which reads commands[1]), put the four-command banner in
+  `tools/bot_banner.py` (drawn: scratchpad bot/banner4.py, 2x2 joined arrows), post the command list in #updates. Pictures: `tools/bot_lists.py`, hourly.
+- Monday's post: `weekPost` in bot.js, Cloudflare's clock, `0 4 * * TUE` UTC (Monday 8 PM Pacific), #dungeon-runs, once a week, none without runs. Not seen live
+  yet: try it with the workflow's `test` box, `{"WEEK_CHANNEL": "bot-testing", "WEEK_CRON": "<minute> <hour> * * *"}`, then a normal run **after** it finishes.
+- A file that hangs: bot.js asks again after 0.5 and 1.2 s; past 2 s it says "thinking" and fills in the answer (tried live with `{"WAIT_MS": 1}`).
 - "Brag" section, open to everyone: #big-flips, #mail-hauls, #big-drops, #dungeon-runs (Zach, 12/23/2026).
 - The Discord link (12/23/2026): on the site; in the app and the addon (`MarginReport.lua`, Settings > Report a bug, `/margin bug`) it goes out with 0.1.8 and 2.0.3.
 - Animated server icon: `Margin Discord/margin-discord-icon-animated.gif` in Drive. Needs Boost Level 1 (2 boosts) before Discord takes it.
@@ -52,6 +58,13 @@ something is done, take it out (git keeps it). The long version, with every fini
 - `main`: the live site, hourly data, release workflows. `restyle-1.9` is finished: nothing left on it.
 
 ## Waiting on Zach
+- **A wrong DNS record on margintools.app** (found 12/23/2026): besides GitHub's four A records there's Namecheap's forwarding server, 192.64.119.31,
+  which never answers https. Over IPv4 the site stalls about 1 time in 5 (20 seconds) and https://www.margintools.app never loads; IPv6 is fine. Fix in
+  Namecheap > Advanced DNS: delete the URL Redirect records for `@` and `www`; keep the four A, the four AAAA and the www CNAME to zgholl.github.io.
+  Email forwarding (hello@) is separate: don't touch. Needs his sign-in and his yes.
+- **Buying speed** (12/23/2026): his `/margin ah timer` run, then read gold.ahTimes from his save.
+- **Plan's cooldowns row**: mockup margin-plan-cooldowns.png in Drive (3 versions), nothing built.
+- **Arrows everywhere in the addon** (12/23/2026): in his game after /reload, goes out with 2.0.3.
 - **2.0, to look at in game** (all built and tested, not all seen): Back, search in the header, a market per character, Your crafts,
   Leaderboards with three records, Settings, the login message, flat windows, slotted buttons, the Raid page with its length slider. Then the "release it".
 - Not tried in game yet: the dungeon timer's Start Upper / Start Undead / Start over, and a full farm route.
