@@ -33,7 +33,7 @@ tmp = pathlib.Path(tempfile.mkdtemp())
 u.SITE_DIR = tmp
 shutil.copy(ROOT / "site" / "routes.json", tmp / "routes.json")
 d = item("Dreamfoil")
-seen, captured = br.load("seen_spots.json"), br.load("captured_spots.json")
+seen, captured, picked = br.load("seen_spots.json"), br.load("captured_spots.json"), br.load("everloot_spots.json")
 open_spots = br.forever_spots
 br.forever_spots = lambda: []     # only the uploads first
 scans = [{"key": "scan_1", "who": "p1", "nodes": [[ZONE, *new, d, 1], [ZONE, *known[0], d, 1], [ZONE, 200, 5, d, 1], [ZONE, 5, 5, 0, 1],
@@ -63,11 +63,18 @@ check("no player in either file", "p1" not in (tmp / "routes.json").read_text() 
 
 # what Forever's open data knows, with no upload at all
 br.forever_spots = open_spots
-check("open spots: on the map, known nodes", len(seen["spots"]) > 3000 and len(captured["spots"]) > 700
+check("open spots: on the map, known nodes", len(seen["spots"]) > 3000 and len(captured["spots"]) > 700 and len(picked["spots"]) > 1500
       and all(z in zm.zones and 0 <= x <= 100 and 0 <= y <= 100 and n in nodes for z, x, y, n in br.forever_spots()))
 check("herbs a node: 4 since the 12/17/2026 hotfix, not Black Lotus or the starter herbs", nodes["Dreamfoil"][3] == nodes["Peacebloom"][3] == 4
       and nodes["Black Lotus"][3] == nodes["Wilted Peacebloom"][3] == 1)
-check("and credited", "CC BY 4.0" in seen["_about"] and "GPL-2.0" in captured["_about"])
+check("and credited", "CC BY 4.0" in seen["_about"] and "GPL-2.0" in captured["_about"] and "CC BY-SA 4.0" in picked["_about"])
+check("nothing about a player in the picked spots", set(picked) == {"_about", "date", "spots"} and all(len(q) == 4 for q in picked["spots"]))
+sys.path.insert(0, str(ROOT / "tools"))
+import everloot_nodes as ev
+pk = lambda x, i, name, zone=ZONE: {"mapId": zone, "x": x, "y": 50, "sourceObjectId": i, "sourceObjectName": name}
+ivy = next(k for k, n in br.load("node_entries.json")["entries"].items() if n == "Dreamfoil")
+got = ev.spots([pk(40, int(ivy), "Feuillerêve"), pk(40.01, int(ivy), "Dreamfoil"), pk(60, 1, "Old Chest"), {"sourceObjectId": int(ivy)}], zm, nodes, br.load("node_entries.json")["entries"])
+check("Everloot: a French name counts by its id, the same spot once, chests and picks without a place don't", got == [[ZONE, 40, 50, "Dreamfoil"]], got)
 check("they aren't counted as uploads", u.build_found([], "now") == 0)
 br.main(set(), stops=False)
 full = routes(tmp / "routes.json")
@@ -81,7 +88,8 @@ for text in ("not json", "[]", '{"spots": [[1]]}'):
 u.build_mapping([], {}, "now")
 needs = {z["id"]: z["needs"] for z in json.load(open(tmp / "mapping.json"))["zones"]}
 check("zones with both routes need no mapping any more", 2521 not in needs and 2548 not in needs, set(needs))
-check("Mount Hyjal's ore counts towards its route, with nobody's upload", needs[2482]["Mining"]["spots"] >= 20 and needs[2482]["Mining"]["players"] == 0, needs[2482])
+check("Mount Hyjal's ore has its route now", "2482-m" in full and "Mining" not in needs.get(2482, {}), needs.get(2482))
+check("Shen'dralas' herbs count towards its route, with nobody's upload", needs[2652]["Herbalism"]["spots"] >= 5 and needs[2652]["Herbalism"]["players"] == 0, needs[2652])
 
 print(f"test_found_nodes.py: {'all passed' if not fails else str(fails) + ' failed'}")
 sys.exit(1 if fails else 0)

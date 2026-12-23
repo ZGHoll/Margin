@@ -312,7 +312,7 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 - **Where node spots come from** (12/22/2026, Zach: "as accurate as possible *before* uploads"): VMaNGOS, then what's known of
   Forever itself: ForeverCore's files made from server captures (`tools/forever_captures.py`) and EG Link's player records
-  (`tools/eg_link_nodes.py`), then every spot players upload that nothing else has (up to 60 a player per zone and
+  (`tools/eg_link_nodes.py`) and Everloot's (`tools/everloot_nodes.py`), then every spot players upload that nothing else has (up to 60 a player per zone and
   profession, no names). Only sources whose license allows it: nothing copied from Wowhead, nothing without a license
   (GatherMate2_Data, GatherLite, Questie's Forever objects), and none of ForeverCore's hand-placed or Wowhead files.
 - **A herb node counts as 4 herbs** (12/22/2026, Zach: "Raise it if it's the accurate data"; was 1.5): Blizzard doubled normal herbs on

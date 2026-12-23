@@ -54,7 +54,7 @@ def ridge_lines(zones):
 
 def to_lua(data, stops=None):
     lines = ["-- Margin Tools farm routes, made by Margin (margintools.app) from VMaNGOS spawn data (GPL), nodes players found and",
-             "-- data from Efficient Games (https://efficient.games), licensed under CC BY 4.0, changed.",
+             "-- data from Efficient Games (https://efficient.games), licensed under CC BY 4.0, and Everloot (https://everloot.app), CC BY-SA 4.0, changed.",
              "-- Do not edit: each release replaces it. Points are zone map coordinates (0-100), in route order;",
              "-- ni = the node at each point (index into MarginRouteNodes); mix = {item id, items per node gathered}.",
              "-- pts and ni are text, unpacked only for the route you start (keeps memory low: every route loads at login).",

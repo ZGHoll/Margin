@@ -8,6 +8,9 @@ something is done, take it out (git keeps it). The long version, with every fini
 - Passed in game (Zach, 12/22): gold on the way, the Disenchant window with its arrows.
 - **2.0's video** is set for Wed 12/23 10:00 AM (Instagram story 10:05), TikTok, YouTube, Instagram; Undercut moved to Wed 6:00 PM. Builder:
   Videos\Source\n\l20.py with launch\scenes.js.
+- Node spots: Everloot is in (12/22, tools/everloot_nodes.py: 1,840 spots, 89% within 12 yards of a known one; Mount Hyjal has ore now). The addon
+  gets them with its next code release. Blasted Lands ore and Shen'dralas still have too few.
+- Store pages for 2.0: addon/CURSEFORGE_DESCRIPTION.md and WAGO_DESCRIPTION.md, for Zach to paste.
 - Worktree C:\Users\zachd\Margin-2.0 (branch addon-2.0) is merged; `tools/hub_preview` draws every 2.0 page from the real code: run it after
   layout changes. HILLS in `tools/ridge_maps.py` marks ranges with nodes on top, by eye (Hinterlands so far).
 - **Windows app 0.1.7** is public since 12/21: margintools.app/client (/app forwards there; not in the site's menu), code and releases at

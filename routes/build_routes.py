@@ -545,7 +545,7 @@ class Near:
 
 def forever_spots():
     """Spots known from Forever itself [zone, x, y, node]: server captures (exact), then where players saw one."""
-    return load("captured_spots.json")["spots"] + load("seen_spots.json")["spots"]
+    return load("captured_spots.json")["spots"] + load("seen_spots.json")["spots"] + load("everloot_spots.json")["spots"]
 
 
 def add_spots(groups, types, nodes, zm, spots, start=None):
@@ -696,7 +696,7 @@ def main(blocked=None, stops=True):
         if zone not in shapes:
             shapes[zone] = zm.outline(zone)
     out = {
-        "source": "Node spawn points: VMaNGOS world database (GPL-2.0-or-later), ForeverCore (GPL-2.0), Efficient Games (https://efficient.games, CC BY 4.0), and nodes Margin players gathered. Zone map: recorded in WoW Forever. Routes: Margin.",
+        "source": "Node spawn points: VMaNGOS world database (GPL-2.0-or-later), ForeverCore (GPL-2.0), Efficient Games (https://efficient.games, CC BY 4.0), Everloot (https://everloot.app, CC BY-SA 4.0), and nodes Margin players gathered. Zone map: recorded in WoW Forever. Routes: Margin.",
         "speed_yards_per_second": MOUNT_SPEED,
         "nodes": {n: {"profession": v[0], "skill": v[1], "item": v[2], "yield": v[3]} for n, v in nodes.items()},
         "routes": routes,

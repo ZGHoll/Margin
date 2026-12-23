@@ -51,6 +51,12 @@ Since 22 Dec 2026 `routes/seen_spots.json` and the object numbers added to `rout
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: only herbs and ore, turned into zone map positions, spots close
 together merged (`tools/eg_link_nodes.py`). The routes on the site and in Margin Tools use them.
 
+## Everloot (herb and ore spots picked by players)
+
+Since 22 Dec 2026 `routes/everloot_spots.json` contains data from [Everloot](https://everloot.app), licensed under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); that file is under the same license. Changed: only herbs and ore,
+spots close together merged, nothing about any player (`tools/everloot_nodes.py`). The routes on the site and in Margin Tools use them.
+
 ## ForeverCore (herb and ore spots from captures of the Forever servers)
 
 Since 22 Dec 2026 `routes/captured_spots.json` is derived from the world data of [ForeverCore](https://github.com/Karrz1/ForeverCore) and,

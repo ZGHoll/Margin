@@ -77,5 +77,5 @@ python3 tests/run.py all    # with the site in a real browser (needs Playwright)
 
 - Blizzard's Forever API isn't officially documented and can change. If it breaks, the hourly job fails and the site keeps the last good data.
 - Item icons and tooltips on the site come from Wowhead; Margin isn't affiliated with Wowhead.
-- Credits and licences: `THIRD_PARTY_NOTICES.md` (LibProfessionDB, QuestieDB, VMaNGOS, ForeverCore, Efficient Games, CMaNGOS, Cinzel, Wowhead links).
+- Credits and licences: `THIRD_PARTY_NOTICES.md` (LibProfessionDB, QuestieDB, VMaNGOS, ForeverCore, Efficient Games, Everloot, CMaNGOS, Cinzel, Wowhead links).
 - Detailed history: `CHANGELOG.md`.
