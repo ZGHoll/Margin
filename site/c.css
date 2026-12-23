@@ -38,15 +38,14 @@
 .grp { background: transparent; border-color: transparent; color: var(--muted); }
 .grp:hover, .grp:focus-visible { color: var(--gold-hi); }
 .sec { background: var(--btn); border-color: rgba(var(--gold-hi-rgb, 243, 220, 154), 0.35); }
-.grp.on, .sec.on, .gchip.on, .rc-chip.on, .ftag {
+.grp.on, .sec.on, .ftag {
   color: #fff; background: var(--btn-on); border: 1px solid var(--gold-hi); box-shadow: none; font-family: var(--sans);
 }
 .sec.on svg, .grp.on svg, :root[data-theme="light"] .grp.on svg { color: var(--gold-hi); }
 /* the small tabs under a section (Full clears, Solo farms, ...): an underline, not a button */
 .sections .sec, .sections .sec.on { background: none; border: 0; border-bottom: 2px solid transparent; }
 .sections .sec.on { color: var(--gold-hi); border-bottom-color: var(--gold-hi); }
-:root[data-theme="light"] .grp.on, :root[data-theme="light"] .sec.on, :root[data-theme="light"] .gchip.on,
-:root[data-theme="light"] .rc-chip.on, :root[data-theme="light"] .ftag { color: var(--text); }
+:root[data-theme="light"] .grp.on, :root[data-theme="light"] .sec.on, :root[data-theme="light"] .ftag { color: var(--text); }
 .tab.on { color: var(--text); background: transparent; border-bottom-color: var(--gold-hi); }
 
 /* the header's Upload: an ordinary button now (auto sync does most uploads) */
@@ -55,8 +54,7 @@
 :root[data-theme="light"] nav a.nav-upload, :root[data-theme="light"] .sync a.nav-upload { color: var(--gold-hi); background: var(--btn); }
 
 /* light theme: the picked tab or chip and the main button follow the same rules (they were solid gold) */
-:root[data-theme="light"] .sec.on, :root[data-theme="light"] .grp.on, :root[data-theme="light"] .rc-chip.on,
-:root[data-theme="light"] .gchip.on { color: var(--text); background: var(--btn-on); }
+:root[data-theme="light"] .sec.on, :root[data-theme="light"] .grp.on { color: var(--text); background: var(--btn-on); }
 :root[data-theme="light"] .sections .sec.on { background: none; color: var(--gold-hi); }
 :root[data-theme="light"] .navbtn.primary, :root[data-theme="light"] .bc-go { color: #fffdf6; background: var(--gold-fill); }
 
@@ -105,11 +103,9 @@ td.dng-open.dng-faded > * { opacity: 1; }
   .lb-bar.lb-three { display: grid; grid-template-columns: 1fr auto 1fr; }
   .lb-three .lb-pick { justify-self: start; } .lb-three .lb-right { justify-self: end; }
 }
-.seg { display: inline-flex; border: 1px solid rgba(var(--gold-hi-rgb, 243, 220, 154), .5); border-radius: 14px; overflow: hidden; }
-.seg .seg-b { border: 0; border-radius: 0; margin: 0; padding: 4px 12px; background: var(--btn, #18213a); color: var(--gold-hi, #f3dc9a); font-size: 12.5px; cursor: pointer; }
-.seg .seg-b { white-space: nowrap; }
-.seg .seg-b.on { background: var(--btn-on, #26334f); color: #fff; }
-[data-theme="light"] .seg .seg-b.on, [data-theme="light"] .lb-tabs .lb-tab.on { color: var(--text); }   /* (was white on beige) */
+.seg { display: inline-flex; }   /* its arrows: with the others, at "picks" */
+.seg-b { padding: 5px 8px; font: inherit; font-size: 12.5px; white-space: nowrap; cursor: pointer; }
+[data-theme="light"] .lb-tabs .lb-tab.on { color: var(--text); }   /* (was white on beige) */
 .lb-tabs { display: flex; gap: 0; border-bottom: 1px solid var(--line, #2a3250); margin: 0 0 4px; }
 .lb-tabs .lb-tab { border: 0; background: none; padding: 7px 14px; font-size: 13px; color: var(--muted, #9ba2b8); cursor: pointer; border-radius: 0; }
 .lb-tabs .lb-tab.on { color: var(--text-strong, #fff); box-shadow: inset 0 -2px var(--gold-hi, #f3dc9a); }
@@ -165,8 +161,8 @@ a.lb-p:hover { text-decoration: underline; }
 .lb-note { margin: 10px 2px; font-size: 13px; color: var(--muted); }
 
 /* Flat arrow buttons (12/21/2026), the same as in game and in the app: one solid colour and a point at the right, like the
-   logo's arrow. Buttons side by side, and the section tabs, join into a chain. Everything that picks (chips, the small
-   tabs) stays a box. The point is the see-through right border, so words stay in the middle whatever a button's padding.
+   logo's arrow. Buttons side by side, the section tabs and the picks (12/23/2026) join into a chain. Only labels stay
+   rounded, and fields stay boxes. The point is the see-through right border, so words stay in the middle whatever a button's padding.
    A clipped shape cuts a focus ring to pieces, so the keyboard's place shows as an underline and the brighter colour. */
 :root { --pt: 14px; }
 .navbtn, .btn, nav a.nav-upload, .sync a.nav-upload, .hm-btn, .bc-go, .bc-plan, .cta, .more-btn, .rc-addbtn, .rc-use {
@@ -225,7 +221,36 @@ a.lb-p:hover { text-decoration: underline; }
     clip-path: polygon(0 0, calc(100% - var(--pt)) 0, 100% 50%, calc(100% - var(--pt)) 100%, 0 100%); }
 }
 
-/* chips: a box without the gold edge; the one you're on is brighter with white words */
-.gchip, .rc-chip { border-color: transparent; }
-.gchip.on, .rc-chip.on { color: #fff; background: var(--arrow-hot); border-color: transparent; }
-:root[data-theme="light"] .gchip.on, :root[data-theme="light"] .rc-chip.on { color: var(--text); background: var(--arrow-hot); }
+/* picks (12/23/2026, Zach: the rest of the pills too): a chain like the section tabs, the one you're on brighter with white words */
+.seg-b, .gchip, .rc-chip { --pt: 9px; color: var(--muted); background: var(--tab); border: 0 solid transparent; border-width: 0 7px; border-radius: 0;
+  margin-left: calc(4px - var(--pt)); clip-path: polygon(0 0, calc(100% - var(--pt)) 0, 100% 50%, calc(100% - var(--pt)) 100%, 0 100%, var(--pt) 50%); }
+.seg-b:first-child, .gchip:first-child { margin-left: 0; border-left-width: 2px; border-radius: 5px 0 0 5px;
+  clip-path: polygon(0 0, calc(100% - var(--pt)) 0, 100% 50%, calc(100% - var(--pt)) 100%, 0 100%); }
+.gchip, .rc-chip { --pt: 11px; }
+.gchips { gap: 0; }
+/* the raid classes wrap: every row starts straight because the row's first notch is cut off at the edge */
+.rc-chips { gap: 5px 4px; z-index: 5; clip-path: inset(-9999px -9999px -9999px 0); }
+.rc-chips .rc-chip { margin-left: calc(-1 * var(--pt)); padding: 7px 10px 7px 14px; }
+@media (max-width: 640px) { .rc-chips .rc-chip { padding: 7px 4px 7px 9px; gap: 6px; } }
+.seg-b:hover, .gchip:hover, .rc-chip:hover, .seg-b:focus-visible, .gchip:focus-visible, .rc-chip:focus-visible { color: var(--gold-hi); background: var(--arrow); }
+.seg-b.on, .gchip.on, .rc-chip.on { color: #fff; background: var(--arrow-hot); border-color: transparent; }
+:root[data-theme="light"] .seg-b.on, :root[data-theme="light"] .gchip.on, :root[data-theme="light"] .rc-chip.on { color: var(--text); background: var(--arrow-hot); }
+
+/* the small ones on their own: your market, your professions, the sync button, "Price settings", the in-game command */
+.housechip, .me-profs, .auto-sync, .gamecmd, details.adv summary {
+  --pt: 11px; color: var(--text); background: var(--arrow); border: 0 solid transparent; border-right-width: 9px; border-radius: 5px 0 0 5px;
+  clip-path: polygon(0 0, calc(100% - var(--pt)) 0, 100% 50%, calc(100% - var(--pt)) 100%, 0 100%); }
+.housechip:hover, .housechip:focus-visible, .me:hover .me-profs, .me:focus-visible .me-profs, .auto-sync:hover, .auto-sync:focus-visible,
+.gamecmd:hover, .gamecmd:focus-visible, details.adv summary:hover, details.adv summary:focus-visible { color: var(--gold-hi); background: var(--arrow-hot); }
+.housechip .hc-age, .housechip .hc-caret { color: inherit; opacity: .8; }
+.seg-b:focus-visible, .gchip:focus-visible, .rc-chip:focus-visible, .housechip:focus-visible, .auto-sync:focus-visible, .gamecmd:focus-visible,
+details.adv summary:focus-visible, .shop-pill:focus-visible { outline: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+/* the shopping list button floats over the page: the shape is drawn behind it, so its shadow isn't cut off */
+.shop-pill { --pt: 13px; color: var(--text); background: none; border: 0; padding: 11px 24px 11px 16px; box-shadow: none; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .5)); }
+.shop-pill::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--arrow-hot); border-radius: 5px 0 0 5px;
+  clip-path: polygon(0 0, calc(100% - var(--pt)) 0, 100% 50%, calc(100% - var(--pt)) 100%, 0 100%); }
+.shop-pill:hover, .shop-pill:focus-visible { color: var(--gold-hi); background: none; }
+.site-search { border-radius: 6px; }   /* a field, like the others */
+
+/* the top crafts' names: Wowhead's tooltip styles colour .r1, .r2 and .r3 too (orange, yellow, green: unreadable on light) */
+.medal h3 { color: var(--text); }

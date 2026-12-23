@@ -146,13 +146,16 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Look
 
+- **The site's pills are arrows too** (12/23/2026, Zach: "Should we style on the rest of the pills on the site as arrows as well?", "Just push when done"): the leaderboard
+  switches, raid classes, gathering picks, market box, "Price settings", Sync and the floating shopping list button; side by side they join. Labels stay
+  rounded, fields stay boxes, the small tabs under a section stay underlines. Replaces "chips stay boxes" in "Connected arrows on the site".
 - **Plan's bottom row: cooldowns beside the shopping list** (12/23/2026, Zach picked "1" of three mockups): each cooldown with the icon of what it makes, one per
   kind ("2 ready" for two characters), hover for every character. With only one of the two, the zone's farm route sits beside it (if Routes is a home tile),
   else it has the whole width. Its own switch in Settings > Look, on by default: the old home screen's tile picks for these two don't count.
 - **Arrows everywhere in the addon** (12/23/2026, Zach: "Inconsistent buttons. Needs the arrows"): tabs, picks (chips) and the small gold word
   buttons (Rules, Skip, Never, Clear) are arrows too, and side by side they join. The one you're on is the brighter one with white words. Only labels stay
   rounded (NEXT). Upload code and Scan now in the footer are gold and push into Sync: Zach's own exception to "one gold button per window".
-  Replaces "tabs and chips stay rounded" below, for the addon; the site's chips stay as they are.
+  Replaces "tabs and chips stay rounded" below, for the addon.
 - **Flat windows too, from 2.0 and the companion app** (12/21/2026, Zach picked "1 Flat" of three recoloured screenshots: "Too
   soft? Maybe flatten it a bit to match the buttons"): one solid navy, no glow, nothing of the game showing through, and
   panels a clear step lighter in the buttons' navy. Graphite the same in grey. Text that didn't fit gives up its least useful
