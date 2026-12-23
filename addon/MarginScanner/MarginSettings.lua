@@ -391,13 +391,13 @@ end
 
 local function makeChip(parent, text)
   local b = CreateFrame("Button", nil, parent)
-  b.fill = MarginUI.pill(b, false)
+  b.fill = MarginUI.tab(b, false)
   b.text = fs(b, 10)
   MarginUI.buttonFont(b.text, 9)
-  b.text:SetPoint("CENTER", 0, 0)
+  MarginUI.word(b, b.text)
   b.text:SetText(text)
   b:SetHeight(20)
-  MarginUI.fit(b, b.text, 18, 34)
+  MarginUI.fit(b, b.text, 24, 38)
   if MarginUI then MarginUI.pad(b, 2) MarginUI.press(b, b.text) end
   function b:Show_(on)
     -- picked: brighter, with white text
@@ -515,7 +515,7 @@ local function build()
   f.forAll = makeChip(f, "All characters")
   f.forAll:SetPoint("LEFT", f.forLabel, "RIGHT", 8, 0)
   f.forOwn = makeChip(f, "Only this character")
-  f.forOwn:SetPoint("LEFT", f.forAll, "RIGHT", 4, 0)
+  MarginUI.after(f.forOwn, f.forAll)
   local function pickFor(own)
     if not MarginUI.setSettingsOwn or MarginUI.settingsOwn() == own then return end
     local changed = MarginUI.setSettingsOwn(own)
@@ -539,13 +539,11 @@ local function build()
   forLine:SetPoint("TOPLEFT", 0, -60)
   forLine:SetPoint("TOPRIGHT", 0, -60)
   if hub then
-    -- bigger words, and the one you're not on is just words, like every tab in 2.0
+    -- bigger words, like the pages' own tabs
     for _, c in ipairs({ f.forAll, f.forOwn }) do
       c:SetHeight(26)
       MarginUI.buttonFont(c.text, 11)
       MarginUI.fit(c, c.text, 24, 40)
-      local show = c.Show_
-      function c:Show_(on) show(self, on) self.fill:SetShown(on) end
     end
     forLine:Hide()
     f.box = MarginHub.panel(f, SIDE, 70, W, MarginHub.PH - 36)
@@ -570,8 +568,10 @@ local function build()
     t.bg:SetAllPoints()
     if hub then
       t:SetSize(SIDE - 10, 30)
-      MarginUI.roundTexture(t.bg, 5)
-      MarginUI.onTheme(function() MarginUI.paint(t.bg, "on") end)
+      t.bg:Hide()
+      t.bg = MarginUI.pill(t, false, true)   -- the page you're on is an arrow, like the sidebar's section beside it
+      MarginUI.paint(t.bg, "off")
+      MarginUI.onTheme(function() MarginUI.paint(t.bg, t.on and "on" or "off") end)
     end
     t.text = fs(t, 12, GREY)
     MarginUI.menuFont(t.text, hub and 13 or 12)
@@ -687,7 +687,7 @@ local function build()
         for i = #spec.options, 1, -1 do
           local o = spec.options[i]
           local c = makeChip(pg, o[2])
-          if prev then c:SetPoint("RIGHT", prev, "LEFT", -3, 0) else c:SetPoint("RIGHT", pg, "TOPRIGHT", -PAD, mid) end
+          if prev then MarginUI.before(c, prev) else c:SetPoint("RIGHT", pg, "TOPRIGHT", -PAD, mid) end
           prev = c
           c:SetScript("OnClick", function()
             local d = gdb()
@@ -845,7 +845,8 @@ function MS.layoutTabs()
   for _, t in ipairs(f.tabs) do
     local on = t.gi == sel
     t.line:SetShown(on and not MarginHub)
-    t.bg:SetShown(on)
+    t.on = on and true or false
+    if MarginHub then MarginUI.paint(t.bg, on and "on" or "off") else t.bg:SetShown(on) end
     if on then t.text:SetTextColor(1, 1, 1) else t.text:SetTextColor(GREY[1], GREY[2], GREY[3]) end
   end
   local footY = top - math.max(sideH, (pg.height or 100) + 4)
@@ -928,7 +929,7 @@ function MS.refresh()
   local own = MarginUI.settingsOwn and MarginUI.settingsOwn() or false
   local me = UnitName and UnitName("player")
   win.forOwn.text:SetText(type(me) == "string" and me ~= "" and ("Only " .. me) or "Only this character")
-  MarginUI.fit(win.forOwn, win.forOwn.text, 18, 34)
+  MarginUI.refit(win.forOwn)
   win.forAll:Show_(not own)
   win.forOwn:Show_(own)
   if MarginShare and MarginShare.refresh and MarginShare.page and MarginShare.page() then quiet(MarginShare.refresh) end

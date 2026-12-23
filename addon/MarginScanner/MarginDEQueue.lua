@@ -344,16 +344,16 @@ function Q.disarm()
 end
 
 local function textButton(parent, label, onClick)
-  local b = CreateFrame("Button", nil, parent)
-  b:SetHeight(14)
+  local b = CreateFrame("Button", nil, parent)   -- a small arrow, like every button (gold words until 12/23/2026)
+  b:SetHeight(17)
   b.text = fs(b, 11)
-  MarginUI.buttonFont(b.text, 10)
-  b.text:SetPoint("LEFT")
-  b.text:SetText(S.gold .. label .. "|r")
-  MarginUI.fit(b, b.text, 4)
+  MarginUI.buttonFont(b.text, 9)
+  MarginUI.solidButton(b, b.text)
+  MarginUI.word(b, b.text)
+  b.text:SetText(label)
+  MarginUI.fit(b, b.text, 20, 34)
   b:SetScript("OnClick", onClick)
   if MarginUI.press then MarginUI.press(b, b.text) end
-  if MarginUI.pad then MarginUI.pad(b, 3) end
   return b
 end
 
@@ -546,7 +546,7 @@ local function layout(f, message, better)
   f.sep:SetPoint("TOPLEFT", f.button, "BOTTOMLEFT", -8, y)
   f.sep:SetPoint("TOPRIGHT", f.button, "BOTTOMRIGHT", 8, y)
   f.better:SetShown(better)
-  f.fixed = f.fixedAll - (message and 0 or 16) + (better and 18 or 0)
+  f.fixed = f.fixedAll - (message and 0 or 16) + (better and 22 or 0)
 end
 
 local function build()
@@ -598,8 +598,8 @@ local function build()
     end
     Q.refresh()
   end)
-  f.never:SetPoint("TOPRIGHT", f.footerTop or f.button, "BOTTOMRIGHT", -2, -4)
-  f.skip:SetPoint("RIGHT", f.never, "LEFT", -10, 0)
+  f.never:SetPoint("TOPRIGHT", f.footerTop or f.button, "BOTTOMRIGHT", 0, -3)
+  MarginUI.before(f.skip, f.never)
   f.info.onClick = nil
   f:HookScript("OnShow", function() Q.refresh() end)
   f:HookScript("OnHide", function() if more then more:Hide() end end)
@@ -641,8 +641,8 @@ function Q.refresh()
   local cur = rows[1]
   if win.better.n ~= #sold then
     win.better.n = #sold
-    win.better.text:SetText(S.gold .. #sold .. " better sold|r")
-    MarginUI.fit(win.better, win.better.text, 4)
+    win.better.text:SetText(#sold .. " better sold")
+    MarginUI.refit(win.better)
   end
   -- the button: its text changes any time; what it casts on (Q.arm) only out of combat
   local b = win.go

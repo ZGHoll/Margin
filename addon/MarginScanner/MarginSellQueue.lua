@@ -421,18 +421,17 @@ local function build(o)
       if d then d.pos = type(d.pos) == "table" and d.pos or {} d.pos[o.key] = { math.floor(l + 0.5), math.floor(t + 0.5), "top" } end
     end)
   end
-  if o.header then   -- a small link in the title bar (Buy your list: Clear)
+  if o.header then   -- a small button in the title bar (Disenchant: Rules)
     local hb = CreateFrame("Button", nil, f)
-    hb:SetSize(44, 16)
+    hb:SetHeight(17)
     hb.text = fs(hb, 10)
-    MarginUI.buttonFont(hb.text, 10)
-    hb.text:SetPoint("RIGHT")
+    MarginUI.buttonFont(hb.text, 9)
+    MarginUI.solidButton(hb, hb.text)
+    MarginUI.word(hb, hb.text)
     hb.text:SetText(o.header.text)
-    hb.text:SetTextColor(MarginUI.rgb("gold"))
+    MarginUI.fit(hb, hb.text, 20, 34)
     hb:SetPoint("RIGHT", f.left, "LEFT", -8, 0)
     hb:SetScript("OnClick", o.header.onClick)
-    hb:SetScript("OnEnter", function(self) self.text:SetTextColor(MarginUI.rgb("goldHi")) end)
-    hb:SetScript("OnLeave", function(self) self.text:SetTextColor(MarginUI.rgb("gold")) end)
     f.headerButton = hb
   end
 

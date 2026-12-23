@@ -203,7 +203,7 @@ end
 -- tab or chip), "off" (a tab you're not on: just its word), "main", "mainHot".
 local PAINT = { normal = "btn", hot = "btnHot", on = "btnHot", off = "btn", main = "btnMain", mainHot = "btnMainHot" }
 -- A button is an arrow, like the logo's (Zach, 12/21/2026): its body plus a point at the right, its own texture (sliced
--- images can't hold a slope). Tabs, chips and tags stay rounded: they pick or label, they don't set something going.
+-- images can't hold a slope). Tabs and picks too (Zach, 12/23/2026); only tags ("NEXT") stay rounded: they're labels.
 local TIP = 8
 UI.tips = setmetatable({}, { __mode = "k" })   -- a button's fill -> its point
 -- Buttons side by side slot into each other, as on margintools.app (Zach, 12/21/2026): the one behind has a notch at its
@@ -224,10 +224,11 @@ function UI.paint(fill, state)
   local notch = UI.notches[fill]
   if notch then notch:SetVertexColor(r, g, b, a) end
 end
--- A tab: the one you're on is a brighter box with white text; the others are just their words.
+-- A tab or a pick: an arrow like every button, joined to the ones beside it (Zach, 12/23/2026: "Inconsistent buttons.
+-- Needs the arrows"). The one you're on is brighter with white text, the others an ordinary button with grey text.
 function UI.tab(b, active)
-  local fill = UI.pill(b, false)
-  UI.paint(fill, active and "on" or "off")
+  local fill = UI.pill(b, false, true)
+  UI.paint(fill, active and "on" or "normal")
   return fill
 end
 function UI.tabText(b, fs, active)   -- its word: white when picked, grey otherwise (white under the mouse)
@@ -374,13 +375,13 @@ function UI.goldTabs(f, which)
     b.fill = UI.tab(b, d[1] == which)
     b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     UI.buttonFont(b.label, 9)
-    b.label:SetPoint("CENTER", 0, 0)
+    UI.word(b, b.label)
     b.label:SetText(d[2])
     UI.tabText(b, b.label, d[1] == which)
-    UI.fit(b, b.label, 12, 30)
+    UI.fit(b, b.label, 16, 30)
     -- 1.9: the tabs are the title (the word GOLD left too little room for them beside the pause and x)
     -- the same spot in all three halves (their titles sat at different heights, so the tabs jumped on each click)
-    if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT", f, "TOPLEFT", 7, -3) end
+    if prev then UI.after(b, prev) else b:SetPoint("TOPLEFT", f, "TOPLEFT", 7, -3) end
     if d[1] ~= which then b:SetScript("OnClick", function() UI.goldSwitch(f, d[1]) end) UI.press(b, b.label) end
     f.tabs[d[1]] = b
     prev = b
@@ -619,10 +620,10 @@ function UI.ahTabs(f, which, anchor)
     b.fill = UI.tab(b, b.active)
     b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     UI.buttonFont(b.label, 9)
-    b.label:SetPoint("CENTER", 0, 0)
+    UI.word(b, b.label)
     b.label:SetText(d[2])
     UI.tabText(b, b.label, b.active)
-    UI.fit(b, b.label, 12, 30)
+    UI.fit(b, b.label, 16, 30)
     b:SetScript("OnClick", function() if MarginAuction and MarginAuction.pickTab then MarginAuction.pickTab(d[1]) end end)
     if not b.active then UI.press(b, b.label) end   -- the same press and click as every Margin button
     f.ahTabs[d[1]] = b
@@ -645,13 +646,13 @@ function UI.ahTabsUpdate(f, anchor)
     if MA and MA.tabInfo then show, label = MA.tabInfo(d[1]) end
     if count < 2 then show = false end
     if show then
-      if b.label:GetText() ~= label then b.label:SetText(label) UI.fit(b, b.label, 12, 30) end
+      if b.label:GetText() ~= label then b.label:SetText(label) UI.fit(b, b.label, 16, 30) end
       -- re-anchored only when the tab before it changes (a tab came or went), not on every update (smooth)
       local after = prev or anchor or f.title
       if rawget(b, "after") ~= after then
         b.after = after
         b:ClearAllPoints()
-        if prev then b:SetPoint("LEFT", prev, "RIGHT", 3, 0) else b:SetPoint("LEFT", after, "RIGHT", 8, 0) end
+        if prev then UI.after(b, prev) else UI.alone(b) b:SetPoint("LEFT", after, "RIGHT", 8, 0) end
       end
       if not b:IsShown() then b:Show() end
       prev = b

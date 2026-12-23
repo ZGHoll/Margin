@@ -887,7 +887,7 @@ end, refresh = function(p)
       MarginUI.refit(b.last)
       local prev = b.last
       for _, l in ipairs({ b.yes, b.tell, b.add }) do
-        if l:IsShown() then l:ClearAllPoints() l:SetPoint("RIGHT", prev, "LEFT", -14, 0) prev = l end
+        if l:IsShown() then l:ClearAllPoints() MarginUI.before(l, prev) prev = l end
       end
       b.name:SetPoint("RIGHT", prev, "LEFT", -12, 0)
       b.sub:SetPoint("RIGHT", prev, "LEFT", -12, 0)

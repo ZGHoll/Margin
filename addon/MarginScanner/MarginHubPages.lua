@@ -87,17 +87,10 @@ local function buildHome(p)
     s.h:SetText("Start here: what do you do for gold?")
     s.chips = {}
     for i, c in ipairs({ { "gather", "Gather" }, { "craft", "Craft" }, { "trade", "Trade" } }) do
-      local b = CreateFrame("Button", nil, s)
-      b:SetHeight(24)
+      local b = HB.pick(s, c[2])
       b.key = c[1]
-      b.fill = MarginUI.pill(b, false)
-      b.text = text(b, 12, "grey")
-      b.text:SetPoint("CENTER")
-      b.text:SetText(c[2])
-      MarginUI.fit(b, b.text, 24, 60)
-      if i == 1 then b:SetPoint("TOPLEFT", 12, -38) else b:SetPoint("LEFT", s.chips[i - 1], "RIGHT", 6, 0) end
+      if i == 1 then b:SetPoint("TOPLEFT", 12, -38) else MarginUI.after(b, s.chips[i - 1]) end
       b:SetScript("OnClick", function() HOME.startPick(c[1]) HB.refresh() end)
-      MarginUI.press(b, b.text)
       s.chips[i] = b
     end
     s.t = text(s, 12, "grey")
@@ -177,8 +170,8 @@ local function buildHome(p)
     r.label:SetText("FARM ROUTES")
     r.start = HB.button(r, "Start", function() end, true)   -- (the page's one gold button)
     r.start:SetPoint("RIGHT", -10, 0)
-    r.all = HB.link(r, "All routes", function() HB.go("routes") end)
-    r.all:SetPoint("RIGHT", r.start, "LEFT", -14, 0)
+    r.all = HB.button(r, "All routes", function() HB.go("routes") end)
+    MarginUI.before(r.all, r.start)
     r.t = text(r, 12)
     r.t:SetPoint("LEFT", r.label, "RIGHT", 14, 0)
     r.t:SetPoint("RIGHT", r.all, "LEFT", -10, 0)
@@ -284,9 +277,7 @@ local function refreshHome(p, _, fresh)
   p.comp:SetShown(comp ~= nil and not starting)
   if starting then
     for _, b in ipairs(p.start.chips) do
-      local on = HOME.startPicked(b.key)
-      MarginUI.paint(b.fill, on and "on" or "normal")
-      if on then b.text:SetTextColor(1, 1, 1) else b.text:SetTextColor(MarginUI.rgb("grey")) end
+      b.pick(HOME.startPicked(b.key))
     end
     y = y + 112 + GAP
   elseif comp then
@@ -554,16 +545,8 @@ end
 local function kindPicker(p)
   p.kinds = {}
   for i, c in ipairs({ { "Both" }, { "Ore", "ore" }, { "Herbs", "herb" } }) do   -- (placed from the right edge)
-    local b = CreateFrame("Button", nil, p)
-    b.fill = MarginUI.pill(b, false)
-    b.text = text(b, 12, "grey")
-    b.text:SetPoint("CENTER")
-    b.text:SetText(c[1])
+    local b = HB.pick(p, c[1])
     b.kind = c[2] or false
-    MarginUI.fit(b, b.text, 24, 50)
-    b:SetHeight(24)
-    b:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 1, 1) end)
-    b:SetScript("OnLeave", function(self) if not self.on then self.text:SetTextColor(MarginUI.rgb("grey")) end end)
     b:SetScript("OnClick", function(self)
       local d = gdb()
       if not d or (gatherKind() or false) == self.kind then return end
@@ -572,17 +555,14 @@ local function kindPicker(p)
       d.gatherShow[MarginBags.who()] = self.kind or nil
       HB.open(HB.current())
     end)
-    MarginUI.press(b, b.text)
-    if i == 1 then b:SetPoint("TOPRIGHT", 0, -1) else b:SetPoint("RIGHT", p.kinds[i - 1], "LEFT", -6, 0) end
+    if i == 1 then b:SetPoint("TOPRIGHT", 0, -1) else MarginUI.before(b, p.kinds[i - 1]) end
     p.kinds[i] = b
   end
 end
 local function showKind(p)
   local k = gatherKind() or false
   for _, b in ipairs(p.kinds) do
-    b.on = b.kind == k
-    MarginUI.paint(b.fill, b.on and "on" or "off")
-    if b.on then b.text:SetTextColor(1, 1, 1) else b.text:SetTextColor(MarginUI.rgb("grey")) end
+    b.pick(b.kind == k)
   end
   return k
 end
@@ -821,24 +801,15 @@ HB.add("gathering", { key = "route", tab = "routes", hidden = true, feature = "g
   p.map:SetScript("OnHide", drop)
   p.len = {}
   for i, c in ipairs({ { "Short", false }, { "Full", true } }) do
-    local b = CreateFrame("Button", nil, p.box)
-    b.fill = MarginUI.pill(b, false)
-    b.text = text(b, 12, "grey")
-    b.text:SetPoint("CENTER")
-    b.text:SetText(c[1])
+    local b = HB.pick(p.box, c[1])
     b.full = c[2]
-    MarginUI.fit(b, b.text, 24, 50)
-    b:SetHeight(24)
-    b:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 1, 1) end)
-    b:SetScript("OnLeave", function(self) if not self.on then self.text:SetTextColor(MarginUI.rgb("grey")) end end)
     b:SetScript("OnClick", function(self)
       if not p.route then return end
       MarginUI.click()
       MarginLoop.pick(p.route, "full", self.full)
       changed()
     end)
-    MarginUI.press(b, b.text)
-    if i == 1 then b:SetPoint("TOPLEFT", p.map, "BOTTOMLEFT", 0, -8) else b:SetPoint("LEFT", p.len[1], "RIGHT", 6, 0) end
+    if i == 1 then b:SetPoint("TOPLEFT", p.map, "BOTTOMLEFT", 0, -8) else MarginUI.after(b, p.len[1]) end
     p.len[i] = b
   end
   p.hint = text(p.box, 11, "grey", "RIGHT")
@@ -913,9 +884,7 @@ end, refresh = function(p, id, fresh)
   for _, b in ipairs(p.len) do
     -- a zone whose whole loop is short has only the one
     b:SetShown(plan ~= nil and (r.sh ~= nil))
-    b.on = (picks.full and true or false) == b.full
-    MarginUI.paint(b.fill, b.on and "on" or "off")
-    if b.on then b.text:SetTextColor(1, 1, 1) else b.text:SetTextColor(MarginUI.rgb("grey")) end
+    b.pick((picks.full and true or false) == b.full)
   end
   set(p.hint, avoiding and "Click or draw to avoid. Click it to undo." or stops == 0 and "Nothing left: tick more"
     or plan and #LP.stops(r) > stops and "Small dots: not on this loop" or "")

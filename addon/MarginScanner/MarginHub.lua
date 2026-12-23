@@ -84,18 +84,32 @@ function HB.button(parent, label, onClick, main)
   MarginUI.fit(b, b.text, 34, 60)
   return b
 end
+-- A smaller one, 20 high, for inside panels and rows (gold words until 12/23/2026).
 function HB.link(parent, label, onClick)
+  local b = MarginAuction.goldButton(parent, label, onClick)
+  b:SetHeight(20)
+  MarginUI.buttonFont(b.text, 10)
+  MarginUI.fit(b, b.text, 24, 34)
+  return b
+end
+-- One pick of a row of them (a tab, a spec, Herbs / Ore / Both): b.text is its word, b.pick(on) shows whether it's picked.
+function HB.pick(parent, label, h)
   local b = CreateFrame("Button", nil, parent)
-  b:SetHeight(18)
-  b.text = text(b, 12, "goldHi")
-  b.text:SetPoint("LEFT")
-  b.text:SetText(label)
-  MarginUI.fit(b, b.text, 0, 10)
+  b:SetHeight(h or 24)
+  b.fill = MarginUI.tab(b, false)
+  b.text = text(b, 12, "grey")
+  MarginUI.word(b, b.text)
+  b.text:SetText(label or "")
+  MarginUI.fit(b, b.text, 30, 50)
+  b.on = false
+  function b.pick(on)
+    b.on = on and true or false
+    MarginUI.paint(b.fill, on and "on" or "normal")
+    if on then b.text:SetTextColor(1, 1, 1) else b.text:SetTextColor(MarginUI.rgb("grey")) end
+  end
   b:SetScript("OnEnter", function() b.text:SetTextColor(1, 1, 1) end)
-  b:SetScript("OnLeave", function() b.text:SetTextColor(MarginUI.rgb("goldHi")) end)
-  b:SetScript("OnClick", onClick)
+  b:SetScript("OnLeave", function() if not b.on then b.text:SetTextColor(MarginUI.rgb("grey")) end end)
   MarginUI.press(b, b.text)
-  MarginUI.pad(b, 4)
   return b
 end
 
@@ -437,24 +451,16 @@ local function layoutTabs()
   for i, t in ipairs(list) do
     local b = frame.tabs[i]
     if not b then
-      b = CreateFrame("Button", nil, frame.main)
-      b:SetHeight(26)
-      b.fill = MarginUI.pill(b, false)
-      b.text = text(b, 12, "grey")
-      b.text:SetPoint("CENTER")
-      b:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 1, 1) end)
-      b:SetScript("OnLeave", function(self) if not self.on then self.text:SetTextColor(MarginUI.rgb("grey")) end end)
+      b = HB.pick(frame.main, nil, 26)
       b:SetScript("OnClick", function(self) HB.go(self.page) end)
-      MarginUI.press(b, b.text)
       frame.tabs[i] = b
     end
-    b.page, b.on = t.key, t.key == on
+    b.page = t.key
     b.text:SetText(t.label)
-    MarginUI.fit(b, b.text, 24, 40)
+    MarginUI.refit(b)
+    b.pick(t.key == on)
     b:ClearAllPoints()
-    if i == 1 then b:SetPoint("TOPLEFT") else b:SetPoint("LEFT", frame.tabs[i - 1], "RIGHT", 4, 0) end
-    MarginUI.paint(b.fill, b.on and "on" or "off")
-    if b.on then b.text:SetTextColor(1, 1, 1) else b.text:SetTextColor(MarginUI.rgb("grey")) end
+    if i == 1 then b:SetPoint("TOPLEFT") else MarginUI.after(b, frame.tabs[i - 1]) end
     b:Show()
   end
 end
@@ -550,10 +556,11 @@ local function build()
     GameTooltip:Show()
   end)
   f.sync:HookScript("OnLeave", function() GameTooltip:Hide() end)
-  f.scan = HB.link(f, "Scan now", function() SlashCmdList.MARGINSCANNER("scan") end)
-  f.scan:SetPoint("RIGHT", f.sync, "LEFT", -18, 0)
-  f.code = HB.link(f, "Upload code", function() MarginHome.uploadCode() end)
-  f.code:SetPoint("RIGHT", f.scan, "LEFT", -18, 0)
+  -- gold arrows that slot into Sync (Zach, 12/23/2026)
+  f.scan = HB.button(f, "Scan now", function() SlashCmdList.MARGINSCANNER("scan") end, true)
+  MarginUI.before(f.scan, f.sync)
+  f.code = HB.button(f, "Upload code", function() MarginHome.uploadCode() end, true)
+  MarginUI.before(f.code, f.scan)
   buildSide(f)
   f.main = CreateFrame("Frame", nil, f)
   f.main:SetSize(HB.PW, HB.PH)

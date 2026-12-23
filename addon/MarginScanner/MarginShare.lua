@@ -350,7 +350,7 @@ function SH.buildPage(pg, W, PAD, chip, fs)
   p.setChip = chip(pg, "My settings")
   p.setChip:SetPoint("TOPLEFT", PAD, y)
   p.listChip = chip(pg, "My shopping list")
-  p.listChip:SetPoint("LEFT", p.setChip, "RIGHT", 4, 0)
+  MarginUI.after(p.listChip, p.setChip)
   p.setChip:SetScript("OnClick", function() p.kind = "settings" SH.refresh() selectCode() end)
   p.listChip:SetScript("OnClick", function()
     if SH.listCount() == 0 then return end

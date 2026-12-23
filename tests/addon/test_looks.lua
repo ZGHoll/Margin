@@ -107,7 +107,7 @@ do
   check("hidden while hovered: light again when it's back", tc == key("btnText"), tc)
   fill = MarginUI.pill(b, true)
   check("the main button has the logo's gold", fill.color[1] == C.btnMain[1] and fill.color[3] == C.btnMain[3])
-  check("tabs, chips and tags are rounded, not arrows", MarginUI.tips[fill] == nil)
+  check("a tag is rounded, not an arrow", MarginUI.tips[fill] == nil)
   -- a button is an arrow: a body and its point, always the same colour (Zach, 12/21/2026)
   local af = MarginUI.pill(b, false, true)
   local tip = MarginUI.tips[af]
@@ -143,7 +143,7 @@ do
     check("placed from the right end: the same pair", MarginUI.isJoined(two))
   end
   fill = MarginUI.tab(b, false)
-  check("a tab you're not on is just its word", fill.color[4] == 0)
+  check("a tab is an arrow; one you're not on is an ordinary button (Zach, 12/23/2026)", MarginUI.tips[fill] ~= nil and fill.color[1] == C.btn[1] and fill.color[4] == 1)
   fill = MarginUI.tab(b, true)
   check("the tab you're on: a brighter box", fill.color[1] == C.btnHot[1] and fill.color[4] == 1 and C.btnHot[1] > C.btn[1])
   -- a client that can't slice textures: a plain box in the same colour, no point

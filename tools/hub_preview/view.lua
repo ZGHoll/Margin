@@ -9,7 +9,7 @@ local function strip(t) return tostring(t or "") end
 local function twidth(o)
   local t = strip(o.text)
   local size, f = o.F and o.F[2] or 12, (o.F and tostring(o.F[1]):find("Cinzel")) and WID.C or WID.I
-  t = t:gsub("|T[^|]-:(%d+):?(%d*)[^|]*|t", function(h, w) return string.rep("\1", math.floor(tonumber(w ~= "" and w or h) or 12)) end)
+  t = t:gsub("|T[^|]-:(%d+):?(%d*)[^|]*|t", function(h, w) local n = tonumber(w ~= "" and w or h) or 0 return string.rep("\1", math.floor(n > 0 and n or 12)) end)
   t = t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
   local w = 0
   for ch in t:gmatch("[%z\1-\127\194-\244][\128-\191]*") do w = w + (ch == "\1" and 1 or (f[ch] or 0.6) * size) end

@@ -506,7 +506,7 @@ HB.add("raid", { key = "raid", label = "Raid", feature = "raid", build = functio
   p.first, p.list, p.choosing, p.open, p.follow, p.added, p.spec, p.editing = 1, {}, false, false, false, false, false, false
   p.chips = {}
   p.another = HB.link(p, "Another class", function() finish(p) p.choosing = not p.choosing HB.refresh() end)
-  p.another:SetPoint("TOPRIGHT", -3, -4)
+  p.another:SetPoint("TOPRIGHT", 0, -3)
   p.h = HB.head(p, 40)
   p.hint = text(p, 12, "grey")   -- beside the spec's name, on its line (Zach, 12/22/2026)
   p.box = HB.panel(p, 0, 94, PW, PH - 94 - 36, "What to bring")
@@ -579,24 +579,15 @@ end, refresh = function(p, _, fresh)
       x = x + 1
       local b = p.chips[x]
       if not b then
-        b = CreateFrame("Button", nil, p)
-        b:SetHeight(26)
-        b.fill = MarginUI.pill(b, false)
-        b.text = text(b, 12, "grey")
-        b.text:SetPoint("CENTER")
-        b.on = false
-        b:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 1, 1) end)
-        b:SetScript("OnLeave", function(self) if not self.on then self.text:SetTextColor(MarginUI.rgb("grey")) end end)
+        b = HB.pick(p, nil, 26)
         b:SetScript("OnClick", function(self) MarginUI.click() pickSpec(p, self.spec) end)
-        MarginUI.press(b, b.text)
-        if x == 1 then b:SetPoint("TOPLEFT") else b:SetPoint("LEFT", p.chips[x - 1], "RIGHT", 4, 0) end
+        if x == 1 then b:SetPoint("TOPLEFT") else MarginUI.after(b, p.chips[x - 1]) end
         p.chips[x] = b
       end
-      b.spec, b.on = s, s == spec
+      b.spec = s
       set(b.text, s[2])
-      MarginUI.fit(b, b.text, 24, 40)
-      MarginUI.paint(b.fill, b.on and "on" or "off")
-      if b.on then b.text:SetTextColor(1, 1, 1) else b.text:SetTextColor(MarginUI.rgb("grey")) end
+      MarginUI.refit(b)
+      b.pick(s == spec)
       b:Show()
     end
   end
