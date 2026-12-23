@@ -80,8 +80,14 @@ local function ready()
   end
   return true
 end
+-- You're buying, posting or cancelling (a click in the last 3 seconds): the house is yours, nothing of this file's goes out.
+-- (12/23/2026, timed: on the Auctions tab it asked for your auctions between posts, and the next click found the house busy.)
+local function clicking()
+  local at = MarginHouse and rawget(MarginHouse, "clicked")
+  return at and now() - at < 3 or false
+end
 function MU.step()
-  if not (MU.on() and MU.tabShown()) then return end
+  if not (MU.on() and MU.tabShown()) or clicking() then return end
   if S.checking and now() - S.checking.at < 3 then return end   -- still waiting for an answer
   if not ready() then return end
   local e = table.remove(S.queue, 1)
@@ -96,7 +102,11 @@ function MU.check(force)
   if not MU.on() then return end
   -- Once per RECHECK, even when nothing is listed: asking the game again on every redraw (the panel redraws each
   -- second and on each answer) made a loop of queries and answers that slowly dragged the frame rate down.
-  if not force and S.checkedAt > 0 and now() - S.checkedAt < RECHECK then return end
+  if not force and S.checkedAt > 0 and now() - S.checkedAt < RECHECK then
+    if S.queue[1] and MU.tabShown() then MU.step() end   -- lookups that waited for your clicks go on
+    return
+  end
+  if clicking() then S.checkedAt = 0 return end   -- the panel is drawn again each second: it asks once you've stopped
   S.checkedAt = now()
   local A = AH()
   if A and A.QueryOwnedAuctions then pcall(A.QueryOwnedAuctions, {}) end
@@ -196,6 +206,7 @@ function MU.cancelNext()
   local A = AH()
   if not (A and A.CancelAuction) then return end
   lastCancel = now()
+  if MarginHouse then MarginHouse.clicked = lastCancel end
   local a = table.remove(e.auctions, 1)
   if a then pcall(A.CancelAuction, a.id) end
   if #e.auctions == 0 then S.items[e.id] = nil

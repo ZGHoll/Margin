@@ -329,6 +329,7 @@ end
 
 function BQ.click()
   lastClick = now()
+  MarginHouse.clicked = lastClick   -- (your auctions aren't asked for while you're clicking: MarginUndercut.lua)
   local MS = MSh()
   if MS and not MS.list() then if MS.open then MS.open() end return end   -- no list yet: paste one
   local q = BQ.queue()

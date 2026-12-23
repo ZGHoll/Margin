@@ -265,8 +265,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **Quick clicking on Buy** (12/21/2026, Zach: "Prices still update too slow to spam click"; reworked 12/23/2026 from his `/margin ah timer` run): the whole list
   is priced when the house opens. A click while the house is busy does nothing: the button is grey, and the first click that finds it free buys. Keeping an
   early click and sending it on the house's "ready" never worked in game (0 of 3 answered, from a click 4 of 4) and cost 2 to 3 seconds each time. For
-  2 seconds after a purchase nothing of Margin's goes out, and your own auctions are only asked for on the Auctions tab (the game says "auction canceled"
-  after every purchase, and asking then kept the house busy). Selling runs at the house's own pace, about a second a post.
+  2 seconds after a purchase nothing of Margin's goes out, and your own auctions are only asked for on the Auctions tab, 3 seconds after your last click on Buy,
+  Post or Cancel (the game says "auction canceled" after every purchase, and asking then kept the house busy). Timed after it: 1.7 to 1.9 s a purchase, one
+  click each (6 of 6). Selling runs at the house's own pace, about a second a post.
 - **Who you picked stays lit when asking for crafts** (12/22/2026, Zach: "keep their name highlighted", "Arrow style, like normal"; from 2.0.2):
   the crafter you click to whisper, as an arrow, until the window opens again. Ask still goes to everyone who can make it, and the window says so.
 - **Craft requests** (12/22/2026, Zach: "Treat it like a profession cooldown, except slightly larger. Maybe have it play a little blip?"; from 2.0): an

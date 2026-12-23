@@ -938,6 +938,7 @@ function SQ.post()
   local q = SQ.queue()
   local e = q[1]
   local go = SQ.ready(e)
+  MarginHouse.clicked = GetTime()   -- (your auctions aren't asked for while you're clicking: MarginUndercut.lua)
   if e and MarginHouse.time and not (posting and posting.id ~= e.id) then
     MarginHouse.time("sell", "click", e.id, not go and (posting and "the last post was still on its way" or not priced(e) and "no price yet" or "the house was busy") or nil)
   end

@@ -141,8 +141,29 @@ do   -- 12/23/2026: the game says "auction canceled" after every purchase; your 
   check("away from the Auctions tab: not asked for", asked == 0, asked)
   check("but as soon as you're there", MarginUndercut.state.checkedAt == 0)
   AUCTIONS:Show()
+  MarginHouse.clicked = nil
   fireAll("AUCTION_CANCELED", 7)
   check("on the Auctions tab: asked right away", asked >= 1, asked)
+  -- while you're clicking (posts, purchases, cancels) nothing of it goes out; it catches up 3 seconds after the last one
+  local gt, t, MU, sent = GetTime, GetTime() + 500, MarginUndercut, 0
+  local search = C_AuctionHouse.SendSearchQuery
+  GetTime = function() return t end
+  C_AuctionHouse.SendSearchQuery = function() sent = sent + 1 end
+  asked, MarginHouse.clicked = 0, t
+  for _ = 1, 3 do fireAll("AUCTION_CANCELED", 7) t = t + 0.9 MarginHouse.clicked = t MU.check() end
+  check("clicking away: your auctions aren't asked for", asked == 0, asked)
+  t = t + 2.9 MU.check()
+  check("not yet at 2.9 seconds", asked == 0, asked)
+  t = t + 0.2 MU.check() MU.check()
+  check("asked once when you've stopped", asked == 1, asked)
+  local q, ch = MU.state.queue, MU.state.checking
+  MU.state.queue, MU.state.checking = { { id = 2589, key = { itemID = 2589 } } }, nil
+  MarginHouse.clicked = t MU.step()
+  check("clicking: no price lookup for your auctions either", sent == 0 and #MU.state.queue == 1, sent)
+  t = t + 3.1 MU.check()
+  check("the lookup goes on once you've stopped", sent == 1 and #MU.state.queue == 0, sent)
+  MU.state.queue, MU.state.checking = q, ch
+  C_AuctionHouse.SendSearchQuery, GetTime, MarginHouse.clicked = search, gt, nil
   if not up then AUCTIONS:Hide() end
   asked = 0
 end

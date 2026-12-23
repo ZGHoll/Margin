@@ -57,8 +57,8 @@ something is done, take it out (git keeps it). The long version, with every fini
 - `main`: the live site, hourly data, release workflows. `restyle-1.9` is finished: nothing left on it.
 
 ## Waiting on Zach
-- **Buying speed** (12/23/2026): fixed from his first timer run (DECISIONS.md, Quick clicking on Buy), in his game after /reload, not timed again yet. Before: 2.4 to 2.8 s
-  a purchase, 4.5 to 6.4 s after an early click. His next run is in gold.ahTimes of his save (`/margin ah timer` stays on until turned off).
+- **Buying and selling speed** (12/23/2026): buying timed again after the fix: 1.7 to 1.9 s, one click each (was 2.4 to 6.4 s). Selling lost a click when Margin asked for his
+  auctions between posts on the Auctions tab: that now waits until 3 s after the last click; in his game after /reload, not timed again. `/margin ah timer` turns the timer off.
 - **Plan's cooldowns and shopping list row** (12/23/2026): built, in his game after /reload, goes out with 2.0.3.
 - **Arrows everywhere in the addon** (12/23/2026): in his game after /reload, goes out with 2.0.3.
 - **2.0, to look at in game** (all built and tested, not all seen): Back, search in the header, a market per character, Your crafts,
