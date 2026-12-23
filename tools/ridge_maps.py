@@ -38,6 +38,13 @@ WATER = {
     "Tirisfal Glades": [(66, 38), (72, 36), (73, 48), (70, 54), (66, 50)],
 }
 
+# Heights with herbs or veins on top, outlined by eye: nodes there would mark the whole height as open ground, and a
+# loop ran straight over it. Closed whatever grows there (reaching those nodes is a climb, not a stop on a loop).
+HILLS = {
+    # the range north and west of Jintha'Alor; the city itself is walked into from the east (Zach, 12/22/2026)
+    "The Hinterlands": [(51.0, 56.0), (53.5, 54.5), (58.0, 53.8), (62.5, 55.0), (65.0, 59.0), (64.5, 64.5), (59.5, 66.0), (57.5, 70.0), (57.5, 81.0), (54.0, 77.0), (52.0, 70.0)],
+}
+
 
 def blur(a, k):
     return np.asarray(Image.fromarray(np.clip(a, 0, 255).astype("uint8")).filter(ImageFilter.BoxBlur(k)), float)
@@ -69,6 +76,10 @@ def ridges(im, spots, name):
         ImageDraw.Draw(im).polygon([(x * SIZE[0] / 100, y * SIZE[1] / 100) for x, y in WATER[name]], fill=255)
         wide = wide | (np.asarray(im) > 0)
     ridge = grow(grow(wide & ~circles(spots, 9), -1), 1)
+    if name in HILLS:
+        im = Image.new("L", SIZE, 0)
+        ImageDraw.Draw(im).polygon([(x * SIZE[0] / 100, y * SIZE[1] / 100) for x, y in HILLS[name]], fill=255)
+        ridge = ridge | (np.asarray(im) > 0)
     return ridge, ~circles(spots, 30)                          # and ground far from any node: nobody knows
 
 
