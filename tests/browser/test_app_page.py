@@ -44,6 +44,8 @@ with sync_playwright() as p:
     check("the old address opens the new one", pg.locator("#download").count() == 1)
     check("a link to the old address shows the same card", re.findall(r'og:image".*', site("app.html"))[0] in site("client.html"))
     check("the version is the one app.json says", pg.inner_text("#version") == app["version"])
+    check("says how to update by hand, and from which version it does it itself", pg.inner_text("#update").startswith("Updating from 0.1.7? Quit Margin"))
+    check("bugs go to Margin's Discord", pg.locator('main a[href="/discord"]').count() == 1 and pg.locator('main a[href*="issues/new"]').count() == 0)
     check("the picture loads", pg.evaluate("document.querySelector('.shot').naturalWidth") > 0)
     check("the picture isn't stretched", pg.evaluate("(() => { const i = document.querySelector('.shot'), r = i.getBoundingClientRect(); return Math.abs(r.width / r.height - i.naturalWidth / i.naturalHeight) < 0.02 })()"))
     check("the download is the newest release", pg.get_attribute("#download", "href").endswith("/releases/latest/download/MarginTools.zip"))

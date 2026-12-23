@@ -30,7 +30,7 @@ something is done, take it out (git keeps it). The long version, with every fini
   try it again: the workflow's `test` box, `{"WEEK_CHANNEL": "bot-testing", "WEEK_CRON": "<minute> <hour> * * *"}`, then a normal run **after** it finishes.
 - A file that hangs: bot.js asks again after 0.5 and 1.2 s; past 2 s it says "thinking" and fills in the answer (tried live with `{"WAIT_MS": 1}`).
 - "Brag" section, open to everyone: #big-flips, #mail-hauls, #big-drops, #dungeon-runs (Zach, 12/23/2026).
-- The Discord link (12/23/2026): on the site; in the app and the addon (`MarginReport.lua`, Settings > Report a bug, `/margin bug`) out with 2.0.3; the app's with 0.1.8.
+- The Discord link (12/23/2026): on the site; in the app and the addon (`MarginReport.lua`, Settings > Report a bug, `/margin bug`) out with 2.0.3 and app 0.1.8.
 - Animated server icon: `Margin Discord/margin-discord-icon-animated.gif` in Drive. Needs Boost Level 1 (2 boosts) before Discord takes it.
 - Artwork: Drive "Margin Discord".
 
@@ -48,9 +48,9 @@ something is done, take it out (git keeps it). The long version, with every fini
 - Store pages for 2.0: addon/CURSEFORGE_DESCRIPTION.md and WAGO_DESCRIPTION.md, for Zach to paste.
 - Worktree C:\Users\zachd\Margin-2.0 (branch addon-2.0) is merged; `tools/hub_preview` draws every 2.0 page from the real code: run it after
   layout changes. HILLS in `tools/ridge_maps.py` marks ranges with nodes on top, by eye (Hinterlands so far).
-- **Looted tab** (12/23): `MarginDrops.lua` is out with 2.0.3; app 0.1.8 is built in its own repo, not released.
-  Waits on Zach: a try in game (full restart, loot, /reload). The one-click update prompt is in 0.1.8 too, tested with real copies (`selfupdate.go`).
-- **Windows app 0.1.7** is public since 12/21: margintools.app/client (/app forwards there; not in the site's menu), code and releases at
+- **Windows app 0.1.8** is out (12/23): Looted (his first real drop saved right, 12/23), one-click updates, bugs to Discord. 0.1.7 can't ask by itself: it shows
+  "Version 0.1.8 is out: Get it" in its window (10 downloads at most), and the page says how to update by hand. The first real one-click update will be 0.1.9.
+- The app is public since 12/21: margintools.app/client (/app forwards there; not in the site's menu), code and releases at
   github.com/ZGHoll/margin-tools-app (`C:\Users\zachd\margin-tools-app`). New version: bump `appVersion`, `go run ./winres/make`,
   push, run its Release workflow, then `site/app.json` (version, a note up to 100 letters, and from 0.1.8 on `sha256`: MarginTools.zip's, from
   the release's checksums.txt, checked against the zip itself) and the version on `site/client.html`. Zach's copy: `app/MarginTools.exe`.
