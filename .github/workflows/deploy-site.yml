@@ -65,7 +65,9 @@ jobs:
           n=0
           for f in /tmp/hourly/*.json; do
             name=$(basename "$f")
-            case "$name" in routes.json|competition.json) continue;; esac   # these come from the repo, keep the committed ones
+            # What the repo keeps (routes, competition, the app's version) stays as committed. (12/23/2026: app.json wasn't
+            # left out here, so a new app version only went live with the next hourly run.)
+            if git ls-files --error-unmatch "site/$name" > /dev/null 2>&1; then continue; fi
             cp "$f" "site/$name"; n=$((n+1))
           done
           if [ -d /tmp/hourly/history ]; then cp -r /tmp/hourly/history site/ && echo "Took the price history files."; fi
