@@ -15,7 +15,7 @@ d.house, d.features = "1:113", { note = false }
 for i = 1, 5 do MarginErrors.note("Interface/AddOns/MarginScanner/MarginHub.lua:" .. i .. ": attempt to index a nil value") end
 MarginScannerDB.errors[1] = "2|1.0|1|an old one"
 s = MR.summary()
-check("the market, without the house in brackets", s:find("PvP Market", 1, true) and not s:find("(", 1, true), s)
+check("the market, without the house in brackets", s:find("Horde PvP", 1, true) and not s:find("(", 1, true), s)
 check("what's turned off, by its own name", s:find("Turned off: Sticky note", 1, true), s)
 check("this week's errors counted, the newest three shown", s:find("Margin errors: 4 this week", 1, true) and select(2, s:gsub("1x in ", "")) == 3 and not s:find("an old one", 1, true), s)
 check("no name in it", not s:find("Mira", 1, true) and not s:find("Vale", 1, true), s)

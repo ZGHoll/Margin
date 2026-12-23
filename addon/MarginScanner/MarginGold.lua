@@ -150,16 +150,17 @@ end
 
 local ACTIVITY = { busy = true, medium = true, quiet = true }
 
--- Price files from before 12/21/2026 call the markets Gold, Silver, Copper and Iron; they're one per ruleset.
+-- Price files from before 12/21/2026 call the markets Gold, Silver, Copper and Iron, those until 12/23 "PvP Market"; it's
+-- just the ruleset now: "Horde · PvP" (Zach: "It can be dropped everywhere".)
 local MARKETS_WERE = { Gold = "PvP", Silver = "Normal", Copper = "RP", Iron = "RP PvP" }
 function MT.renameMarkets()
   for _, h in ipairs((MarginPrices and MarginPrices.houses) or {}) do
-    h.name = tostring(h.name or ""):gsub("(%a+) Market$", function(w) return MARKETS_WERE[w] and (MARKETS_WERE[w] .. " Market") or nil end)
+    h.name = tostring(h.name or ""):gsub("(%a+) Market$", function(w) return MARKETS_WERE[w] or w end)
   end
 end
 MT.renameMarkets()
 
--- "Horde · PvP Market" (price files from 4 Dec 2026), "Horde · House 113" (older ones), or for the oldest files,
+-- "Horde · PvP" (price files from 4 Dec 2026), "Horde · House 113" (older ones), or for the oldest files,
 -- which named every house "Horde Auction House", the faction and the house number.
 local function houseName(h)
   local id = tostring(h.key):match(":(%d+)$") or "?"
@@ -1102,6 +1103,8 @@ function MT.statsOf(s) return { rate = perHour(s), total = totalOf(s), secs = ac
 MT.coins = function(c, short) return coins(c, short) end
 MT.clock = function(secs) return clock(secs) end
 MT.houseLabel = function() setup() return houseLabel() end
+-- In a sentence or a small space: "Horde PvP" (the ruleset alone wouldn't say what it is).
+MT.houseShort = function(name) return (tostring(name or MT.houseLabel()):gsub(" %(.-%)$", ""):gsub(" \194\183 ", " ")) end
 -- Window size (Settings -/+ on the home screen, /margin size): one scale for every Margin Tools window, for big
 -- screens like 1440p and 4K. Stored as db.scale, 0.7 to 2.
 local SCALED = { "MarginToolsSettings", "MarginToolsNote", "MarginToolsDisenchantMore", "MarginToolsHome", "MarginToolsGold", "MarginToolsArrow", "MarginToolsAuctionStrip", "MarginToolsShopPaste", "MarginToolsProfessiontrade", "MarginToolsProfessioncraft", "MarginToolsProfessionmodern", "MarginToolsUploadCode", "MarginToolsLedger", "MarginToolsRuns", "MarginToolsWelcome" }

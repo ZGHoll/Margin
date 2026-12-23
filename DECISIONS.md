@@ -117,6 +117,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Names and wording
 
+- **No "Market" in the names** (12/23/2026, Zach: "It can be dropped everywhere", "it's just Horde - PVP, Normal, RPPVP, RP"): "Horde · PvP" in lists and titles,
+  "Horde PvP" in a sentence. The Market tab and "market price" stay: they mean something else.
 - **Markets go by ruleset** (12/21/2026, Zach: "it will make explaining markets much easier"; replaces Gold, Silver, Copper
   and Iron Market): PvP Market, Normal Market, RP Market, RP PvP Market, one of each for Alliance, Horde and Blackwater.
   Forever players pick a ruleset, not a server, so everyone knows theirs. Pickers just say PvP, Normal, RP, RP PvP.

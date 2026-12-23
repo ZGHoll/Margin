@@ -1,6 +1,6 @@
 name: Weekly content data
 
-# The weekly content kit (9 Dec): the week's top crafts, flips, dungeons and routes at the PvP Market, picked with
+# The weekly content kit (9 Dec): the week's top crafts, flips, dungeons and routes at Horde PvP, picked with
 # the site's own rules (tools/weekly_content.js) from the newest hourly prices, saved as week.json on the
 # content-data branch. A weekly Claude task reads it from there, makes the carousel cards and writes the voiceover.
 # Reads prices only: it touches nothing on the site, the addon or the hourly update.
@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       house:
-        description: 'House id (blank: the default house, the PvP Market)'
+        description: 'House id (blank: the default house, Horde PvP)'
         required: false
         default: ''
 

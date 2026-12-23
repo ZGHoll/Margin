@@ -8,7 +8,7 @@ const w = (f, o) => fs.writeFileSync(path.join(dir, f), JSON.stringify(o));
 const recipe = (id, name, item) => ({ id, name, item: name, item_id: item, qty: 1, skill: 250, reagents: [{ id: 2, name: "Cloth", qty: 1 }] });
 w("data.json", {
   updated: "2026-12-07T00:00:00Z", ruleset: 1, ah_cut: 0.05, default_house: 113, recipes_v: "x",
-  houses: [{ id: 113, name: "Horde Auction House", label: "PvP Market", items: 10, listings: 10 }],
+  houses: [{ id: 113, name: "Horde Auction House", label: "PvP", items: 10, listings: 10 }],
   names: {}, vendor: {}, overrides: {},
   prices: { "113": { "2": [1, 1, 1, 100], "10": [700, 700, 700, 6], "11": [10, 10, 10, 50], "12": [6, 6, 6, 40], "13": [4, 4, 4, 30] } },
 });
@@ -22,7 +22,7 @@ w("flips.json", { items: { "20": ["Light Feather", 1] }, market: { houses: { "1:
 cp.execFileSync("node", [path.resolve(__dirname, "../../tools/weekly_content.js"), dir], { stdio: "pipe" });
 const week = JSON.parse(fs.readFileSync(path.join(dir, "week.json"), "utf8"));
 const names = week.crafts.map((c) => c[0]);
-check("house by its market name", week.house === "PvP Market" && week.faction === "Horde", week.house + " " + week.faction);
+check("house by its market name", week.house === "PvP" && week.faction === "Horde", week.house + " " + week.faction);
 check("crafts that sell, best first", names[0] === "Mooncloth Bag", names.join(", "));
 check("the slow 700g helm isn't in", names.indexOf("Stalwart Helm") === -1, names.join(", "));
 check("each craft once", names.filter((n) => n === "Mooncloth Bag").length === 1);

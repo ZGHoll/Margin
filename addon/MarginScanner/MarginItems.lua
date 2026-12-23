@@ -310,7 +310,7 @@ end
 local function houseLabel(i)
   local h = MarginPrices and MarginPrices.houses and MarginPrices.houses[i]
   local n = h and tostring(h.name or "") or ""
-  return n:match("\194\183 (.+)$") or n
+  return MarginGold and MarginGold.houseShort and MarginGold.houseShort(n) or n
 end
 local function drawLine(card, pts)
   for _, s in ipairs(card.segs) do s:Hide() end
@@ -349,8 +349,7 @@ function IT.showItem(id)
   v.note:SetText("")
   local c = v.card
   local house = myHouse()
-  local hl = MarginGold and MarginGold.houseLabel and MarginGold.houseLabel() or ""
-  hl = tostring(hl):gsub(" %(.-%)$", "")
+  local hl = MarginGold and MarginGold.houseShort and MarginGold.houseShort() or ""
   local icon = (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id)) or (GetItemIcon and GetItemIcon(id))
   c.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
   c.name:SetText(IT.colored(id))

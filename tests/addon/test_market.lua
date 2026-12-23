@@ -5,8 +5,8 @@ local who, faction = "Suln", "Horde"
 UnitName = function() return who end
 GetRealmName = function() return "" end
 UnitFactionGroup = function() return faction end
-MarginPrices.houses = { { key = "1:113", name = "Horde \194\183 PvP Market", ruleset = "busy" }, { key = "1:114", name = "Horde \194\183 Normal Market", ruleset = "busy" },
-  { key = "1:110", name = "Alliance \194\183 PvP Market", ruleset = "busy" }, { key = "1:116", name = "Blackwater \194\183 PvP Market", ruleset = "quiet" } }
+MarginPrices.houses = { { key = "1:113", name = "Horde \194\183 PvP", ruleset = "busy" }, { key = "1:114", name = "Horde \194\183 Normal", ruleset = "busy" },
+  { key = "1:110", name = "Alliance \194\183 PvP", ruleset = "busy" }, { key = "1:116", name = "Blackwater \194\183 PvP", ruleset = "quiet" } }
 local function login(n, f) who, faction = n, f or "Horde" fireAll("PLAYER_LOGIN") end
 d.houseOf, d.houseBase, d.house = nil, nil, "1:113"
 login("Main") check("nothing changes for the character you play", d.house == "1:113" and d.houseBase == "1:113")

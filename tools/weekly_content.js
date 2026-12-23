@@ -1,7 +1,7 @@
 // The weekly content kit's data (9 Dec): the week's highlights at one auction house, picked with the site's own
 // functions (site/app.js), like Today's best (tools/best_of_day.js) but the top few of each, for a carousel post.
 //   node tools/weekly_content.js <dir with the site's data files> [house id]  ->  <dir>/week.json
-//   {"updated", "house": "PvP Market", "faction": "Horde",
+//   {"updated", "house": "PvP", "faction": "Horde",
 //    "crafts":   [[name, profit copper, profession, skill, quality, how many you can sell a day (null: not known)], ...]   (up to 5, ones that actually sell)
 //    "flips":    [[name, profit copper (buying every cheap one), % below normal, quality, how many that is], ...]     (up to 5, believable ones)
 //    "dungeons": [[name, gold per hour per player in copper, players, levels], ...]   (up to 3)

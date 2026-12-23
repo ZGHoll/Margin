@@ -56,7 +56,7 @@ NAMES = { [2589] = "Linen Cloth", [2592] = "Wool Cloth", [2770] = "Copper Ore", 
   [4305] = "Bolt of Silk Cloth", [3827] = "Mana Potion", [4291] = "Silken Thread", [4326] = "Long Silken Cloak" }
 C_Item = { GetItemID = function() return 10620 end, GetItemCount = function(id) return BAG[id] or 0 end,
   GetItemNameByID = function(id) return NAMES[id] end }
-MarginPrices = { date = "2026-12-03", houses = { { key = "1:113", name = "Horde \194\183 PvP Market", ruleset = "busy" } },
+MarginPrices = { date = "2026-12-03", houses = { { key = "1:113", name = "Horde \194\183 PvP", ruleset = "busy" } },
   prices = { ["1:113"] = { [2447] = 1500, [765] = 900 } },
   normal = { ["1:113"] = "10620:15200,2447:1600,2589:30f,2592:60,2770:20" },
   ids = { ["1:113"] = "349250960,349250961", ["1:114"] = "349111111" },

@@ -6,7 +6,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var MAX_BYTES = 8 * 1024 * 1024;
   var uploadUrl = "";
-  var houseNames = {};   // "ruleset:house" -> "Horde · PvP Market" (contributors.json)
+  var houseNames = {};   // "ruleset:house" -> "Horde · PvP" (contributors.json)
   var fileText = null;   // the chosen file, ready to send
   var fileName = "";
 

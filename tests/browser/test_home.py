@@ -51,7 +51,7 @@ with sync_playwright() as p:
         ok(f"{label}: the hero names a craft", bool(H["name"]) and not re.match(r"^Item \d+$", H["name"]), H["name"])
         ok(f"{label}: the profit reads as money", bool(MONEY.match(H["profit"])), H["profit"])
         ok(f"{label}: with coins", H["coins"] >= 1, H["coins"])
-        ok(f"{label}: says which market", "Market" in H["kick"] and "right now" in H["kick"], H["kick"])
+        ok(f"{label}: says which market", "Horde · " in H["kick"] and "Market" not in H["kick"] and "right now" in H["kick"], H["kick"])
         ok(f"{label}: says it's after the cut, at today's prices", "auction cut, at today's prices." in H["cap"], H["cap"])
         ok(f"{label}: materials, sells for, listed", H["ledger"][:1] == ["Materials"] and any(x.startswith("Sells for") for x in H["ledger"]), H["ledger"])
         ok(f"{label}: buttons", H["go"] and H["plan"])

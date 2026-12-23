@@ -1017,8 +1017,7 @@ if MarginUI and MarginUI.afterRefit then MarginUI.afterRefit(function() if frame
 local function refreshHeader(f)
   local d = gdb()
   if d and d.house then
-    local label = (G() and G().houseLabel and G().houseLabel() or "?"):gsub(" %(.-%)$", "")
-    label = label:match("\194\183 (.+)$") or label
+    local label = G() and G().houseShort and G().houseShort() or "?"
     local known = (MarginHouse and MarginHouse.remembered and MarginHouse.remembered() == d.house)
       or (MarginHouse and MarginHouse.detected == d.house)
     -- dark text on the solid gold pill (8 Dec): no colour codes, they'd vanish on gold

@@ -11,7 +11,7 @@ def check(name, ok, detail=""):
     if ok: passed += 1
     else: failed += 1; print("FAIL: " + name + (f"  ({detail})" if detail else ""))
 
-week = {"updated": "2026-12-09T17:00:00Z", "house": "PvP Market", "faction": "Horde",
+week = {"updated": "2026-12-09T17:00:00Z", "house": "PvP", "faction": "Horde",
         "crafts": [["Enchant Bracer - Superior Stamina of the Very Long Name", 1234567, "Blacksmithing", 300, 2]] * 5,
         "flips": [["Jungle Necklace of the Tiger", 34693, 37, 2]] * 5,
         "dungeons": [["Blackrock Spire: Lower", 850512, 5, "55-60"]] * 3,
@@ -23,7 +23,7 @@ cc.PNG = {"compress_level": 1}
 out = tempfile.mkdtemp()
 files = cc.build(week, out)
 # the longest market name on the cover, too
-files_c = cc.build(dict(week, house="RP Market"), tempfile.mkdtemp())
+files_c = cc.build(dict(week, house="RP"), tempfile.mkdtemp())
 check("five cards", len(files) == 5, len(files))
 for f in files + files_c[:1]:
     im = Image.open(f).convert("RGB")
@@ -42,7 +42,7 @@ check("farming card: a gap above the footer", gap(im))
 im = Image.open(files[1]).convert("RGB")
 check("crafts card: a gap above the footer", gap(im))
 # a week without flips or farming: those cards are skipped, the rest still made
-files2 = cc.build({"updated": "", "house": "PvP Market", "crafts": week["crafts"]}, tempfile.mkdtemp())
+files2 = cc.build({"updated": "", "house": "PvP", "crafts": week["crafts"]}, tempfile.mkdtemp())
 check("missing sections skipped", len(files2) == 3, len(files2))
 check("cover credit", True)
 check("coins", cc.coins(1234567) == "123g" and cc.coins(2150000) == "215g" and cc.coins(9400) == "94s" and cc.coins(10000) == "1g", cc.coins(1234567))
@@ -64,7 +64,7 @@ imq = Image.open(fq[2]).convert("RGB")
 c = imq.crop((cc.RIGHT + 4, cc.TOP + 120, 1080, cc.BOTTOM)).getcolors(1 << 24)
 check("flip counts stay clear of TikTok's buttons", c is not None and all(max(col) < 90 for _, col in c))
 # other markets and unknown names still build a cover
-for h in ("Normal Market", "Ironforge"):
+for h in ("Normal", "Ironforge"):
     check("cover for " + h, len(cc.build(dict(week, house=h), tempfile.mkdtemp())) == 5)
 print(f"test_content_cards.py: {passed} passed, {failed} failed")
 sys.exit(1 if failed else 0)

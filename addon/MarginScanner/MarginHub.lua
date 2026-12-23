@@ -671,8 +671,7 @@ function HB.pickHouse() HB.open("house") end
 local function header()
   local d = gdb()
   if d and d.house then
-    local label = tostring(MarginGold.houseLabel() or ""):gsub(" %(.-%)$", "")
-    MarginUI.setText(frame.market, label:match("\194\183 (.+)$") or label)
+    MarginUI.setText(frame.market, MarginGold.houseShort())
     local known = MarginHouse and ((MarginHouse.remembered and MarginHouse.remembered() == d.house) or MarginHouse.detected == d.house)
     if known then frame.dot:SetVertexColor(MarginUI.rgb("pos", 1)) else frame.dot:SetVertexColor(MarginUI.rgb("grey", 0.8)) end
     frame.change.text:SetText("Change")

@@ -7,6 +7,7 @@ Content stays inside TikTok's safe area: clear of the caption at the bottom and 
 """
 import json
 import os
+import re
 import sys
 from datetime import datetime
 from functools import lru_cache
@@ -163,7 +164,7 @@ def build(week, out, credit="by Suln"):
     img, d = canvas("MARGIN", when, credit)
     # In promo, say which one it is in plain words.
     rank = {"pvp": "BUSIEST", "normal": "2ND BUSIEST", "rp": "3RD BUSIEST", "rp pvp": "4TH BUSIEST"}
-    which = rank.get(house[:-len(" market")].lower()) if house.lower().endswith(" market") else None
+    which = rank.get(re.sub(r" market$", "", house.lower()))   # ("PvP"; "PvP Market" until 12/23/2026)
     if which:
         d.text((LEFT, 470), "THIS WEEK AT WOW: FOREVER'S", font=name_font(d, "THIS WEEK AT WOW: FOREVER'S", "title", 52, RIGHT - LEFT), fill=GOLD_HI)
         lines = [which, "AUCTION HOUSE"]

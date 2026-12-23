@@ -9,11 +9,11 @@ ok = R.ok
 now = int(time.time())
 LB = {"updated": "x", "week": now - 86400, "next": now + 5 * 86400, "dungeons": {
     "Blackrock Spire: Lower": {"week": {
-        "fast": [["Thornwick", "ROGUE", 5, "PvP Market", 1122, now - 3600], ["", "WARRIOR", 5, "PvP Market", 1231, now - 7200],
-                 ["Velaine", "MAGE", 5, "Normal Market", 6960, now - 9000], ["", "PRIEST", 5, "PvP Market", 1450, 1800000123]],
-        "gph": [["Velaine", "MAGE", 5, "Normal Market", 2120000, now - 9000]],
-        "gold": [["", "WARRIOR", 5, "PvP Market", 880000, now - 7200]]},
-        "all": {"fast": [["Thornwick", "ROGUE", 5, "PvP Market", 1100, now - 900000]], "gph": [], "gold": []}}}}
+        "fast": [["Thornwick", "ROGUE", 5, "PvP", 1122, now - 3600], ["", "WARRIOR", 5, "PvP", 1231, now - 7200],
+                 ["Velaine", "MAGE", 5, "Normal", 6960, now - 9000], ["", "PRIEST", 5, "PvP", 1450, 1800000123]],
+        "gph": [["Velaine", "MAGE", 5, "Normal", 2120000, now - 9000]],
+        "gold": [["", "WARRIOR", 5, "PvP", 880000, now - 7200]]},
+        "all": {"fast": [["Thornwick", "ROGUE", 5, "PvP", 1100, now - 900000]], "gph": [], "gold": []}}}}
 with sync_playwright() as p:
     b = p.chromium.launch()
     for w, theme in [(1280, "dark"), (375, "dark"), (1280, "light")]:

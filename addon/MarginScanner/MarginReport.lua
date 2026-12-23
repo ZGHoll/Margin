@@ -20,8 +20,8 @@ function MR.summary()
   local who = {}
   local level, class = UnitLevel and UnitLevel("player"), UnitClass and UnitClass("player")
   if level and class then who[1] = "Level " .. level .. " " .. class end
-  local label = MarginScannerDB and MarginScannerDB.gold and MarginScannerDB.gold.house and MarginGold.houseLabel and MarginGold.houseLabel()
-  who[#who + 1] = label and tostring(label):gsub(" %(.-%)$", "") or "No auction house picked"
+  local label = MarginScannerDB and MarginScannerDB.gold and MarginScannerDB.gold.house and MarginGold.houseShort()
+  who[#who + 1] = label or "No auction house picked"
   out[2] = table.concat(who, " \194\183 ")
   local off = {}
   for _, f in ipairs(MarginUI.FEATURES or {}) do if not MarginUI.on(f[1]) then off[#off + 1] = f[2] end end

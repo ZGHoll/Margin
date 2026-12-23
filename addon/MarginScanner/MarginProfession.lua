@@ -598,7 +598,7 @@ function MP.refresh(which)
   else
     p.profit:SetText("")
   end
-  local marketName = MarginGold and MarginGold.houseLabel and (MarginGold.houseLabel():gsub(" %(.-%)$", ""):match("\194\183 (.+)$")) or nil
+  local marketName = MarginGold and MarginGold.db().house and MarginGold.houseShort() or nil
   p.sub:SetText(sell and (GREYC .. "Sells for ~" .. coins(sell * r.qty) .. (marketName and (" at " .. marketName) or "") ..
     (r.qty > 1 and (" (" .. r.qty .. " per craft)") or "") .. (unpriced and " \194\183 some materials have no price" or "") .. "|r")
     or (GREYC .. (r.made and "No auction price for what it makes yet." or "Makes no item to sell.") .. "|r"))
@@ -635,7 +635,7 @@ function MP.refresh(which)
     elseif each then total = total + each * need else unpriced = true end
   end
   local extra = #r.reagents > MAX_ROWS and (#r.reagents - MAX_ROWS) or 0
-  local market = MarginAuction and MarginGold and MarginGold.houseLabel and (MarginGold.houseLabel():gsub(" %(.-%)$", ""):match("\194\183 (.+)$")) or nil
+  local market = MarginAuction and MarginGold and MarginGold.db().house and MarginGold.houseShort() or nil
   local lines = {}
   if total > 0 then
     lines[1] = "Materials: about " .. GOLDC .. coins(total) .. "|r" .. (market and (GREYC .. " at " .. market .. "|r") or "") ..

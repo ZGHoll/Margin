@@ -882,11 +882,11 @@
     var m = String(h.name || "").match(/^(Alliance|Horde|Blackwater)\b/i);
     return m ? m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase() : "";
   }
-  // Houses are named by market (config.json house_labels: PvP, Normal, RP and RP PvP Market), with the faction:
-  // "Horde · PvP Market". The house ID only shows for a house without a market name.
+  // Houses are named by market (config.json house_labels: PvP, Normal, RP and RP PvP), with the faction:
+  // "Horde · PvP". The house ID only shows for a house without a name.
   function houseLabel(h) {
     var f = houseFaction(h);
-    var base = h.label || ("House " + h.id);
+    var base = String(h.label || "House " + h.id).replace(/ Market$/, "");   // (data from before 12/23/2026)
     return f ? f + " \u00b7 " + base : (h.name || "House") + " \u00b7 " + base;
   }
   function houseBusy(h) {   // busy / medium / quiet, from the number of listings compared with the busiest house
@@ -4521,7 +4521,7 @@
         var started = new Date(idx.started * 1000);
         body.appendChild(note("Margin has price history for " + Object.keys(histNames).length.toLocaleString() +
           " items at every auction house, recorded every hour since " + mdy(started) +
-          " (the Horde PvP Market has older history too). Each item keeps 30 days."));
+          " (Horde PvP has older history too). Each item keeps 30 days."));
         return;
       }
       var id = String(pricesItem);

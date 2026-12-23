@@ -137,7 +137,7 @@ check("Show on map: that zone's map, the route on it, Margin out of the way", op
 MarginRoute.stop()
 HB.open("house")
 local names = {}
-MarginPrices.houses = { { key = "1:124", name = "Horde \194\183 RP PvP Market", ruleset = "medium" }, { key = "1:114", name = "Horde \194\183 Normal Market", ruleset = "busy" }, { key = "1:113", name = "Horde \194\183 PvP Market", ruleset = "busy" }, { key = "1:120", name = "Horde \194\183 RP Market", ruleset = "medium" } }
+MarginPrices.houses = { { key = "1:124", name = "Horde \194\183 RP PvP", ruleset = "medium" }, { key = "1:114", name = "Horde \194\183 Normal", ruleset = "busy" }, { key = "1:113", name = "Horde \194\183 PvP", ruleset = "busy" }, { key = "1:120", name = "Horde \194\183 RP", ruleset = "medium" } }
 for _, h in ipairs(MarginPrices.houses) do MarginPrices.prices[h.key] = MarginPrices.prices[h.key] or { [2447] = 1 } end
 HB.refresh(true)
 for _, r in ipairs(HB.pages.house.frame.L.data) do names[#names + 1] = (r.name:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end

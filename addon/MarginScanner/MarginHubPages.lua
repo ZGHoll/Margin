@@ -15,8 +15,7 @@ local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
 local function house() local d = gdb() return (d and d.house) or (MarginHouse and MarginHouse.detected) end
 local function best() local h = house() return h and MarginPrices and MarginPrices.best and MarginPrices.best[h] or nil end
 local function market()
-  local l = tostring(MarginGold.houseLabel and MarginGold.houseLabel() or ""):gsub(" %(.-%)$", "")
-  return l:match("\194\183 (.+)$") or l
+  return MarginGold.houseShort and MarginGold.houseShort() or ""
 end
 local function grey(t) return S("grey") .. t .. "|r" end
 local function icon(id, name) return IT.iconFor(id, name) end
@@ -399,7 +398,7 @@ end, refresh = function(p)
   local rank = { ["PvP"] = 1, ["Normal"] = 2, ["RP"] = 3, ["RP PvP"] = 4 }
   local list = {}
   for _, h in ipairs(MarginGold.houseChoices()) do
-    local short = (tostring(h.name):match("\194\183 (.+)$") or ("House " .. h.id)):gsub(" Market$", "")
+    local short = (tostring(h.name):match("\194\183 (.+)$") or ("House " .. h.id))
     list[#list + 1] = { h = h, short = short, r = rank[short] or 9 }
   end
   table.sort(list, function(a, b) if a.r ~= b.r then return a.r < b.r end return a.h.key < b.h.key end)
@@ -1132,7 +1131,7 @@ end
 local function houseAt(i)
   local h = MarginPrices and MarginPrices.houses and MarginPrices.houses[i]
   local n = h and tostring(h.name or "") or ""
-  return n:match("\194\183 (.+)$") or n
+  return MarginGold.houseShort(n)
 end
 local function buildItem(p)
   p.h = head(p)

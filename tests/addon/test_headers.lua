@@ -33,9 +33,9 @@ do
     MarginHome.layoutHeader(f)
     local t = tostring(f.chip.label.text)
     check("too long: Change dropped and the name shortened", not t:find("Change", 1, true) and t:find("...", 1, true) ~= nil, t)
-    f.chipParts = { icon = "", name = "PvP Market" }
+    f.chipParts = { icon = "", name = "PvP" }
     MarginHome.layoutHeader(f)
-    check("fits: the whole label", tostring(f.chip.label.text):find("PvP Market  \194\183 Change", 1, true) ~= nil, f.chip.label.text)
+    check("fits: the whole label", tostring(f.chip.label.text):find("PvP  \194\183 Change", 1, true) ~= nil, f.chip.label.text)
   else
     check("home screen to test", false)
   end

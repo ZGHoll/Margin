@@ -11,7 +11,7 @@ const recipe = (id, name, item, sell) => ({ id, name, item: name, item_id: item,
   reagents: [{ id: 2, name: "Cloth", qty: 1 }] });
 w("data.json", {
   updated: "2026-12-07T00:00:00Z", ruleset: 1, ah_cut: 0.05, default_house: 113, recipes_v: "x",
-  houses: [{ id: 113, name: "Horde Auction House", label: "PvP Market", items: 10, listings: 10 }],
+  houses: [{ id: 113, name: "Horde Auction House", label: "PvP", items: 10, listings: 10 }],
   names: {}, vendor: {}, overrides: {},
   prices: { "113": { "2": [1, 1, 1, 100], "10": [700, 700, 700, 6], "11": [10, 10, 10, 50] } },
 });

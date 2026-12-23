@@ -38,7 +38,7 @@ local function houseName(key)
     if h.key == key then
       local id = tostring(key):match(":(%d+)$") or "?"
       local name = tostring(h.name or "")
-      if name:find("\194\183", 1, true) then return name end   -- "Horde · PvP Market"
+      if name:find("\194\183", 1, true) then return name end   -- "Horde · PvP"
       return (name:match("^(%a+)") or "House") .. " \194\183 House " .. id
     end
   end
@@ -1239,7 +1239,7 @@ local function tooltipLine(tooltip, noShow)
   if not (normal or seen) then return end
   if normal then
     tooltip:AddDoubleLine(GOLDC .. (sure == "rough" and "Margin: around|r" or "Margin: usually|r"), coins(normal) ..
-      GREYC .. (sure == "rough" and " at " or " each at ") .. (houseName(myHouse()):match("\194\183 (.+)$") or "your house") .. "|r")
+      GREYC .. (sure == "rough" and " at " or " each at ") .. (myHouse() and MarginGold.houseShort(houseName(myHouse())) or "your house") .. "|r")
     -- 1.9: the price since yesterday, when it moved more than this item usually does (MarginItems)
     if sure ~= "rough" and MarginItems and MarginItems.moveLine then pcall(MarginItems.moveLine, tooltip, itemId) end
     if SURE[sure] then tooltip:AddLine(SURE[sure]) end

@@ -80,18 +80,18 @@
     "hours_between_posts": 24
   },
   "house_labels": {
-    "110": "PvP Market",
-    "113": "PvP Market",
-    "116": "PvP Market",
-    "111": "Normal Market",
-    "114": "Normal Market",
-    "117": "Normal Market",
-    "119": "RP Market",
-    "120": "RP Market",
-    "121": "RP Market",
-    "123": "RP PvP Market",
-    "124": "RP PvP Market",
-    "125": "RP PvP Market"
+    "110": "PvP",
+    "113": "PvP",
+    "116": "PvP",
+    "111": "Normal",
+    "114": "Normal",
+    "117": "Normal",
+    "119": "RP",
+    "120": "RP",
+    "121": "RP",
+    "123": "RP PvP",
+    "124": "RP PvP",
+    "125": "RP PvP"
   },
   "uploads": {
     "url": "https://margin-upload.margintoolsapp.workers.dev",
@@ -102,5 +102,5 @@
     "block_words": [],
     "hide_names": []
   },
-  "_house_labels_note": "The auction houses by ruleset (12/21/2026, checked in game with a Horde character on PvP, Normal and RP; RP PvP is the one left, and the Alliance and Blackwater houses follow Blizzard's numbering). Shown as 'Horde · PvP Market'; house IDs stay in links and data files only."
+  "_house_labels_note": "The auction houses by ruleset (12/21/2026, checked in game with a Horde character on PvP, Normal and RP; RP PvP is the one left, and the Alliance and Blackwater houses follow Blizzard's numbering). Shown as 'Horde · PvP' ('Market' dropped 12/23/2026); house IDs stay in links and data files only."
 }

@@ -39,7 +39,7 @@ Ask your **guild or party** to make something from your raid list. You see who's
 One Margin window beside the auction house, with three tabs: **Sell · Buy · Auctions**. It opens on the one that fits and stays one size, so nothing jumps.
 - **Sell:** everything worth posting from your bags, most valuable first, priced a step under the cheapest listing. **One click, one post**, and the next item slides in. **Warns before posting under what a vendor pays.** Right-click skips, Shift+right-click never sells it.
 - **Buy:** your shopping list, all priced when you open the auction house. **One click buys** the next thing when the price is what the listings showed; a price that went up waits for **Confirm**. Schematics, patterns, recipes and gear too.
-- **Auctions:** your auction house, recognised by itself (like **"PvP Market"**), the **undercut check** with **Cancel** stepping through what's been undercut, and **pricing help** when you put an item in Blizzard's sell box.
+- **Auctions:** your auction house, recognised by itself (like **"Horde PvP"**), the **undercut check** with **Cancel** stepping through what's been undercut, and **pricing help** when you put an item in Blizzard's sell box.
 - **Deal tags:** listings well under their normal price get a green row and a "-38%" tag.
 - Set a key for **Post next** and **Buy next** in Key Bindings > Margin Tools.
 - **Normal prices on every item tooltip** (bags, loot, chat links) with how solid the price is (**Solid**, **Fair** or **Rough**), and how many you have across your characters.
