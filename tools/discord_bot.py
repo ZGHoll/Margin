@@ -105,6 +105,21 @@ def announce(what):
     post_once("updates", message, lambda m: any(e.get("title") == title for e in m.get("embeds", [])))
 
 
+def steady(url):
+    """Waits (up to 5 minutes) until a new worker address answers everywhere: 10 refusals in a row to unsigned calls."""
+    good, until = 0, time.time() + 300
+    while good < 10 and time.time() < until:
+        try:
+            urllib.request.urlopen(urllib.request.Request(url, b"{}", {"User-Agent": "margin-setup"}), timeout=10)
+            good = 0
+        except urllib.error.HTTPError as e:
+            good = good + 1 if e.code == 401 else 0
+        except OSError:
+            good = 0
+        time.sleep(1 if good else 5)
+    print("The address answers" if good >= 10 else "::warning::The address isn't steady yet")
+
+
 def setup():
     account = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "")
     api = f"https://api.cloudflare.com/client/v4/accounts/{account}/workers"
@@ -125,16 +140,6 @@ def setup():
     call("POST", f"{api}/scripts/{WORKER}/subdomain", {"enabled": True}, auth)
     url = f"https://{WORKER}.{call('GET', f'{api}/subdomain', headers=auth)['result']['subdomain']}.workers.dev"
     print("Worker:", url)
-    for _ in range(20):   # a new address takes a moment to answer
-        try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "margin-setup"}), timeout=10) as r:
-                if b"margin-bot" in r.read():
-                    break
-        except OSError:
-            pass
-        time.sleep(3)
-    if app.get("interactions_endpoint_url") != url:   # Discord checks the address with signed test calls before taking it
-        discord("PATCH", "/applications/@me", {"interactions_endpoint_url": url})
     discord("PUT", f"/applications/{app['id']}/guilds/{GUILD}/commands", commands())
     print("Commands: /price, /best")
     logo, me = picture("site/icon-512.png"), discord("GET", "/users/@me")
@@ -152,6 +157,10 @@ def setup():
     top = max((roles[r]["position"] for r in discord("GET", f"/guilds/{GUILD}/members/{me['id']}")["roles"]), default=0)
     if top <= roles[role]["position"]:
         print("::warning::The bot's role must be above Users in Server Settings > Roles, or its button can't give the role.")
+    if app.get("interactions_endpoint_url") != url:   # Discord checks the address with signed test calls before taking it
+        steady(url)
+        discord("PATCH", "/applications/@me", {"interactions_endpoint_url": url})
+        print("Discord took the address")
     post_once("welcome", welcome_post(), lambda m: any(b.get("custom_id") == "role:users" for r in m.get("components", []) for b in r.get("components", [])))
 
 
