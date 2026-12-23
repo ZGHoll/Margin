@@ -17,7 +17,7 @@ something is done, take it out (git keeps it). The long version, with every fini
 - Example posts are pinned in #bug-reports and #ideas.
 - The Margin bot: `cloudflare/bot.js` (its own Worker, margin-bot), `tools/discord_bot.py`, "Update the Discord bot" workflow. `/price`,
   `/best`, a Users role button in #welcome, and new addon and app versions posted in #updates, once each.
-  Live and tried in the server (12/23/2026): both commands and the button. Not yet seen: a release post (first: 2.0.3 and 0.1.8).
+  Live and tried in the server (12/23/2026): both commands and the button. Its release post works (2.0.3, 12/23). Not yet seen: one for the app (0.1.8).
   Each call must stay under about 10 ms of work (Cloudflare's free plan), so bot.js searches names.json as text.
   Banner: `tools/bot_banner.py`. The Margin role may post in #welcome and #updates and sits above Users.
 - #bot-testing (private: Zach, Testers, the bot): for trying the commands and new looks. Trial designs from 12/23/2026 are still posted there.
@@ -30,12 +30,12 @@ something is done, take it out (git keeps it). The long version, with every fini
   try it again: the workflow's `test` box, `{"WEEK_CHANNEL": "bot-testing", "WEEK_CRON": "<minute> <hour> * * *"}`, then a normal run **after** it finishes.
 - A file that hangs: bot.js asks again after 0.5 and 1.2 s; past 2 s it says "thinking" and fills in the answer (tried live with `{"WAIT_MS": 1}`).
 - "Brag" section, open to everyone: #big-flips, #mail-hauls, #big-drops, #dungeon-runs (Zach, 12/23/2026).
-- The Discord link (12/23/2026): on the site; in the app and the addon (`MarginReport.lua`, Settings > Report a bug, `/margin bug`) it goes out with 0.1.8 and 2.0.3.
+- The Discord link (12/23/2026): on the site; in the app and the addon (`MarginReport.lua`, Settings > Report a bug, `/margin bug`) out with 2.0.3; the app's with 0.1.8.
 - Animated server icon: `Margin Discord/margin-discord-icon-animated.gif` in Drive. Needs Boost Level 1 (2 boosts) before Discord takes it.
 - Artwork: Drive "Margin Discord".
 
 ## Where things are
-- **Addon 2.0.2** is out (CurseForge and Wago, 12/22, `addon-live` = 46a3a69): the crafter you pick stays lit, arrows in that window.
+- **Addon 2.0.3** is out (CurseForge file 10561575 and Wago, 12/23, `addon-live` = 487c15d). 2.0.2 (12/22): the crafter you pick stays lit, arrows in that window.
 - **2.0.1**, the same evening: craft request fixes (not tried between two real players yet) and the Everloot route spots.
   Store page text can't be changed by either store's API: it's pasted by hand or in Chrome, signed in (texts: Drive "Margin store pages").
   hello@margintools.app forwards to the project's own Gmail, which can also send as it. Creator list and messages: Drive "Margin outreach". Six sent 12/22; two more are written and wait for 12/23 (addresses from their YouTube pages, Zach does the CAPTCHA).
@@ -48,7 +48,7 @@ something is done, take it out (git keeps it). The long version, with every fini
 - Store pages for 2.0: addon/CURSEFORGE_DESCRIPTION.md and WAGO_DESCRIPTION.md, for Zach to paste.
 - Worktree C:\Users\zachd\Margin-2.0 (branch addon-2.0) is merged; `tools/hub_preview` draws every 2.0 page from the real code: run it after
   layout changes. HILLS in `tools/ridge_maps.py` marks ranges with nodes on top, by eye (Hinterlands so far).
-- **Looted tab** (12/23): built and pushed, not released: `MarginDrops.lua` on `main` (goes out with the next addon), app 0.1.8 in its own repo.
+- **Looted tab** (12/23): `MarginDrops.lua` is out with 2.0.3; app 0.1.8 is built in its own repo, not released.
   Waits on Zach: a try in game (full restart, loot, /reload). The one-click update prompt is in 0.1.8 too, tested with real copies (`selfupdate.go`).
 - **Windows app 0.1.7** is public since 12/21: margintools.app/client (/app forwards there; not in the site's menu), code and releases at
   github.com/ZGHoll/margin-tools-app (`C:\Users\zachd\margin-tools-app`). New version: bump `appVersion`, `go run ./winres/make`,
