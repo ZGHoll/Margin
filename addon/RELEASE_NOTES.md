@@ -1,3 +1,9 @@
+## Margin Tools 2.0.2
+
+Fixed
+- Craft requests: the crafter you click to whisper stays highlighted in the list, so you can see who you picked. The window also reminds you that Ask goes to everyone here who can make it, not only them.
+- Craft requests: that window's buttons are arrows now, like the rest of Margin.
+
 ## Margin Tools 2.0.1
 
 New

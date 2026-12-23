@@ -234,6 +234,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **Quick clicking on Buy** (12/21/2026, Zach: "Prices still update too slow to spam click"; from 2.0): the whole list is priced when the
   house opens, not the next two. A click made while the house is busy counts, once, for the item on the button then, and goes out
   on the house's own "ready". Clicks while one is being checked or bought don't count for the next: a double-click can't buy two things.
+- **Who you picked stays lit when asking for crafts** (12/22/2026, Zach: "keep their name highlighted", "Arrow style, like normal"; from 2.0.2):
+  the crafter you click to whisper, as an arrow, until the window opens again. Ask still goes to everyone who can make it, and the window says so.
 - **Craft requests** (12/22/2026, Zach: "Treat it like a profession cooldown, except slightly larger. Maybe have it play a little blip?"; from 2.0): an
   alert on screen until dismissed, only for something your characters can make, never in combat or a dungeon. Player to player in the game, guild and
   party only, never uploaded. One switch in Settings > Professions turns it all off, so nobody sees what you can make either; the sound has its own. The sound is Margin's own

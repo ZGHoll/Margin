@@ -149,7 +149,25 @@ check("opening the window asks who's on", SENT[1] and SENT[1][2] == "1;Q;1,4", S
 check("whoever doesn't answer any more is gone", #RQ.crafters({ { 4, 1 } }) == 0)
 hear("1;K;Alchemy:300:1+4,Cooking:225:", nil, "Tolan Reed") hear("1;K;Alchemy:260:4", nil, "Brann Oakes")
 check("the window lists them", f.folk[1].name:GetText():find("Tolan Reed", 1, true) and f.folk[1].name:GetText():find("Alchemy 300", 1, true) and f.folk[1].value:GetText():find("all of it", 1, true) ~= nil and f.rows[2].value:GetText():find("Brann Oakes +1", 1, true) ~= nil, f.rows[2].value:GetText())
+-- the one you click stays picked (Zach, 12/22/2026)
+local painted, paintWas, whispered, whisperWas = {}, MarginUI.paint, nil, RQ.whisper
+MarginUI.paint = function(fill, st) painted[fill] = st return paintWas(fill, st) end
+RQ.whisper = function(n) whispered = n end
+local function lit() local o = {} for i, b in ipairs(f.folk) do if painted[b.fill] == "on" then o[#o + 1] = b.id end end return table.concat(o, ",") end
+f.draw()
+check("nobody picked at first", lit() == "", lit())
+f.folk[2].scripts.OnClick(f.folk[2])
+check("a click whispers them and keeps them lit", whispered == "Brann Oakes" and lit() == "Brann Oakes", lit())
+check("and says who Ask goes to", f.note:GetText():find("Whispering Brann Oakes", 1, true) and f.note:GetText():find("everyone here", 1, true) ~= nil, f.note:GetText())
+hear("1;K;Alchemy:300:1+4", nil, "Aaa First")
+check("still the same person when the list moves", lit() == "Brann Oakes" and f.folk[3].id == "Brann Oakes", lit())
+f.folk[1].scripts.OnClick(f.folk[1])
+check("another click moves it", whispered == "Aaa First" and lit() == "Aaa First", lit())
+RQ.folk["Aaa First"] = nil f.draw()
+check("gone offline: nobody lit, the usual note", lit() == "" and f.note:GetText():find("Whispering", 1, true) == nil, f.note:GetText())
 f:Hide() f = RQ.openAsk(p.spec)
+check("opened again: nobody picked", lit() == "", lit())
+MarginUI.paint, RQ.whisper = paintWas, whisperWas
 check("opened again: not asked again right away", #SENT == 1)
 f:Hide()
 d.craftAsk = false SENT = {} hear("1;Q;1,4", nil, "Late Q") d.craftAsk = nil

@@ -613,15 +613,15 @@ local asking
 local function chip(f, label, onClick)
   local b = CreateFrame("Button", nil, f)
   b:SetHeight(24)
-  b.fill = MarginUI.pill(b, false)
+  b.fill = MarginUI.pill(b, false, true)   -- arrows, joined (Zach, 12/22/2026)
   b.text = text(b, 12, "grey")
-  b.text:SetPoint("CENTER")
+  MarginUI.word(b, b.text)
   b.text:SetText(label)
   MarginUI.fit(b, b.text, 22, 40)
   b:SetScript("OnClick", function() MarginUI.click() onClick() end)
   MarginUI.press(b, b.text)
   function b.lit(on, can)
-    MarginUI.paint(b.fill, on and "on" or "off")
+    MarginUI.paint(b.fill, on and "on" or "normal")
     if on then b.text:SetTextColor(1, 1, 1) else b.text:SetTextColor(MarginUI.rgb("grey")) end
     b:SetAlpha(can == false and 0.4 or 1)
   end
@@ -659,7 +659,7 @@ function RQ.openAsk(spec)
       b.name:SetPoint("LEFT", b.left, 0)
       f.rows[i] = b
     end
-    -- who's on: a click whispers them
+    -- who's on: a click whispers them and keeps them picked (f.sel, by name: the list can move), until the window opens again
     f.whoL = text(f, 10, "grey")
     MarginUI.sectionLabel(f.whoL, 10)
     f.whoL:SetText("ONLINE WITH MARGIN")
@@ -667,7 +667,12 @@ function RQ.openAsk(spec)
     f.whoNone = text(f, 12, "grey")
     f.folk = {}
     for i = 1, FOLKROWS do
-      local b = K.itemRow(f, 0, function(name) RQ.whisper(name) end)
+      local b = K.itemRow(f, 0, function(name) f.sel = name f.draw() RQ.whisper(name) end)
+      b.fill = MarginUI.pill(b, false, true)   -- an arrow: brighter when picked, dimmer under the mouse
+      function b.lit(hot) MarginUI.paint(b.fill, b.id and b.id == f.sel and "on" or hot and "normal" or "off") end
+      b:SetScript("OnEnter", function() b.lit(true) end)
+      b:SetScript("OnLeave", function() b.lit() end)
+      b.value:SetPoint("RIGHT", -14, 0)
       b.icon:Hide()
       b.name:SetPoint("LEFT", 7, 0)
       f.folk[i] = b
@@ -675,11 +680,11 @@ function RQ.openAsk(spec)
     f.askL = text(f, 12, "grey") f.askL:SetText("Ask")
     f.guild = chip(f, "Guild", function() f.ch = "GUILD" f.why = false f.draw() end)
     f.party = chip(f, "Party", function() f.ch = "PARTY" f.why = false f.draw() end)
-    f.party:SetPoint("LEFT", f.guild, "RIGHT", 4, 0)
+    MarginUI.after(f.party, f.guild)
     f.matL = text(f, 12, "grey") f.matL:SetText("Materials")
     f.have = chip(f, "I have them", function() f.mats = "h" f.draw() end)
     f.pay = chip(f, "I'll pay for yours", function() f.mats = "p" f.draw() end)
-    f.pay:SetPoint("LEFT", f.have, "RIGHT", 4, 0)
+    MarginUI.after(f.pay, f.have)
     f.note = K.note(f, 0)
     f.first, f.firstF = 1, 1
     f.rowsMore = text(f, 11, "grey", "RIGHT")
@@ -724,10 +729,13 @@ function RQ.openAsk(spec)
       f.whoL:ClearAllPoints() f.whoL:SetPoint("TOPLEFT", 13, -y)
       f.whoMore:ClearAllPoints() f.whoMore:SetPoint("TOPRIGHT", -13, -y)
       y = y + 18
+      local sel = false
+      for _, w in ipairs(people) do sel = sel or w.name == f.sel end
       for i, b in ipairs(f.folk) do
         local w = people[f.firstF + i - 1]
         b:SetShown(w ~= nil)
         b.id = w and w.name or false
+        b.lit(b:IsMouseOver())
         if w then
           b:ClearAllPoints()
           b:SetPoint("TOPLEFT", 6, -y - (i - 1) * 24) b:SetPoint("TOPRIGHT", -6, -y - (i - 1) * 24)
@@ -750,6 +758,7 @@ function RQ.openAsk(spec)
       f.pay.lit(f.mats == "p")
       local any = can.GUILD or can.PARTY
       set(f.note, f.why or (not any and "Join a guild or party to ask here, or copy it for Discord.")
+        or sel and ("Whispering " .. f.sel .. ".\nAsk still goes to everyone here who can make it.")
         or "Players here with Margin who know the recipe get it. They see your name and what you need.")
       f.note:ClearAllPoints()
       f.note:SetPoint("TOPLEFT", 13, -y - 62)
@@ -759,7 +768,7 @@ function RQ.openAsk(spec)
     asking = f
   end
   local f = asking
-  f.items, f.why, f.first, f.firstF = {}, false, 1, 1
+  f.items, f.why, f.first, f.firstF, f.sel = {}, false, 1, 1, nil
   for _, x in ipairs(HR.lines(spec)) do
     if x.on and not x.bound and x.short > 0 and x.it[5] ~= "rune" then f.items[#f.items + 1] = { x.id, x.short } end
   end
