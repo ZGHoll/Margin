@@ -145,7 +145,7 @@ def setup():
     logo, me = picture("site/icon-512.png"), discord("GET", "/users/@me")
     if app.get("description") != ABOUT or not app.get("icon"):
         discord("PATCH", "/applications/@me", {"description": ABOUT, "icon": logo})
-    if not me.get("avatar") or not me.get("banner"):   # only once: Discord limits how often a picture can change
+    if not me.get("avatar") or not me.get("banner") or os.environ.get("NEW_PICTURES"):   # Discord limits how often they can change
         discord("PATCH", "/users/@me", {"avatar": logo, "banner": picture("design/bot-banner.png")})
         print("Logo and banner: set")
     roles = {r["id"]: r for r in discord("GET", f"/guilds/{GUILD}/roles")}
