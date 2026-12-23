@@ -10,6 +10,9 @@ def check(name, ok, got=""):
     if ok: passed += 1
     else: failed += 1; print("FAIL:", name, got)
 
+inv = re.findall(r"https://discord\.gg/[A-Za-z0-9]+", site("discord.html"))
+check("/discord sends people to one invite", len(inv) == 2 and len(set(inv)) == 1 and 'http-equiv="refresh" content="0; url=' + inv[0] in site("discord.html"), inv)
+check("the site's Discord links all go through it", site("index.html").count('href="/discord"') == 3 and "discord.gg" not in site("index.html"))
 app = json.loads(site("app.json"))
 check("app.json opens this page", app["url"] == "https://margintools.app/client")
 check("its fingerprint, if any, is a SHA-256", "sha256" not in app or __import__("re").fullmatch("[0-9a-f]{64}", app["sha256"]) is not None)

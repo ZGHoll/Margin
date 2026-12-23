@@ -5701,11 +5701,6 @@
         out.appendChild(card);
       });
     });
-    if (data.repo) {
-      var fb = $("feedbackLink");
-      fb.href = "https://github.com/" + data.repo + "/issues/new";
-      fb.hidden = false;
-    }
 
     ["house", "buyBasis", "sellBasis", "cut", "rankBy", "minListings", "maxSkill", "tier", "hideIncomplete", "hideScarce", "favOnly"].forEach(function (id) {
       $(id).addEventListener("change", render);
