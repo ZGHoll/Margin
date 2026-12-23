@@ -16,8 +16,11 @@ something is done, take it out (git keeps it). The long version, with every fini
 - #new-members (read-only) gets Discord's own "just joined" and boost messages, not #general (Zach, 12/23/2026).
 - Example posts are pinned in #bug-reports and #ideas.
 - The Margin bot: `cloudflare/bot.js` (its own Worker, margin-bot), `tools/discord_bot.py`, "Update the Discord bot" workflow. `/price`,
-  `/best`, a Users role button in #welcome, and new addon and app versions posted in #updates, once each. Waiting on Zach: the
-  letting its role post in #welcome and #updates, and its role above Users.
+  `/best`, a Users role button in #welcome, and new addon and app versions posted in #updates, once each.
+  Live and tried in the server (12/23/2026): both commands and the button. Not yet seen: a release post (first: 2.0.3 and 0.1.8).
+  Each call must stay under about 10 ms of work (Cloudflare's free plan), so bot.js searches names.json as text.
+  Banner: `tools/bot_banner.py`. The Margin role may post in #welcome and #updates and sits above Users.
+- "Brag" section, open to everyone: #big-flips, #mail-hauls, #big-drops, #dungeon-runs (Zach, 12/23/2026).
 - The Discord link (12/23/2026): on the site; in the app and the addon (`MarginReport.lua`, Settings > Report a bug, `/margin bug`) it goes out with 0.1.8 and 2.0.3.
 - Animated server icon: `Margin Discord/margin-discord-icon-animated.gif` in Drive. Needs Boost Level 1 (2 boosts) before Discord takes it.
 - Artwork: Drive "Margin Discord".
