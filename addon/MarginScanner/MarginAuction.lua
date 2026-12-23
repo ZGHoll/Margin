@@ -539,8 +539,8 @@ function MA.tabInfo(key)
   end
   if not panelOn() then return false end   -- the panel is off in Settings: no Auctions tab
   local MU = MarginUndercut
-  local _, under = 0, 0
-  if MU and MU.counts then local ok, a, b = pcall(MU.counts) if ok then _, under = a, b end end
+  local under = 0
+  if MU and MU.counts then local ok, _, _, n = pcall(MU.counts) if ok then under = n end end   -- listed, checked, undercut
   return true, (tonumber(under) or 0) > 0 and "|cffff9040Auctions|r" or "Auctions"
 end
 local function autoTab()
