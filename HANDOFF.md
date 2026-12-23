@@ -1,17 +1,15 @@
-# Handoff: where Margin stands (12/21/2026, late evening)
+# Handoff: where Margin stands (12/22/2026, evening)
 
 For the next Claude session. Read CLAUDE.md and DECISIONS.md first; this is only what's in flight. Keep it short: when
 something is done, take it out (git keeps it). The long version, with every finished item: `git show f76d786:HANDOFF.md`.
 
 ## Where things are
-- **Addon 1.9.8** is out (CurseForge and Wago, 12/21, `addon-live` = d1eeeb6).
+- **Addon 2.0.0** is out (CurseForge and Wago, 12/22, `addon-live` = fd42731). `main` has all of it; the next addon change starts from `main`.
 - Passed in game (Zach, 12/22): gold on the way, the Disenchant window with its arrows.
-- **2.0 tonight (Zach, 12/22): launch, then its video Wed 12/23 morning.** Version 2.0.0, dated notes and every test are done on addon-2.0; it waits on
-  his OK of the notes and a last look in game. Then: merge addon-2.0 into main, push, release-scanner, addon-live. The video script (2.0 + Windows app)
-  is in the doc for him to record; Undercut (Wed 10 AM) moves to make room once he says when. Shaper's Terrace is charcoal now, swapped on all three sites.
-- **2.0** is built on branch `addon-2.0` (worktree C:\Users\zachd\Margin-2.0, local only) and in Zach's game. It holds
-  everything from 1.9.8. `tools/hub_preview` there draws every page from the real code: run it after layout changes.
-  Back to 1.9.8: run copy_addon.py from main.
+- **2.0's video** is set for Wed 12/23 10:00 AM (Instagram story 10:05), TikTok, YouTube, Instagram; Undercut moved to Wed 6:00 PM. Builder:
+  Videos\Source\n\l20.py with launch\scenes.js.
+- Worktree C:\Users\zachd\Margin-2.0 (branch addon-2.0) is merged; `tools/hub_preview` draws every 2.0 page from the real code: run it after
+  layout changes. HILLS in `tools/ridge_maps.py` marks ranges with nodes on top, by eye (Hinterlands so far).
 - **Windows app 0.1.7** is public since 12/21: margintools.app/client (/app forwards there; not in the site's menu), code and releases at
   github.com/ZGHoll/margin-tools-app (`C:\Users\zachd\margin-tools-app`). New version: bump `appVersion`, `go run ./winres/make`,
   push, run its Release workflow, then `site/app.json` and the version on `site/client.html`. Zach's copy: `app/MarginTools.exe`.
@@ -20,12 +18,10 @@ something is done, take it out (git keeps it). The long version, with every fini
 ## Waiting on Zach
 - **2.0, to look at in game** (all built and tested, not all seen): Back, search in the header, a market per character, Your crafts,
   Leaderboards with three records, Settings, the login message, flat windows, slotted buttons, the Raid page with its length slider. Then the "release it".
-- **2.0's notes** (12/22): drafted on addon-2.0 (addon/RELEASE_NOTES.md, site/whats-new.html), waiting on his OK. On release day: put the date in
-  whats-new (it says MM/DD/YYYY), set the .toc to 2.0.0, and take the craft requests lines out if guild messages turn out not to work.
+- Not tried in game yet: the dungeon timer's Start Upper / Start Undead / Start over, and a full farm route.
 - **SignPath** (free signing, DECISIONS.md): two-factor on GitHub is on (12/21). Apply at signpath.org/apply once people use the app: they want
   proof of a reputation. Zach's part: name, email, terms, CAPTCHA. After approval: CODE_SIGNING.md, the page's wording, release.yml.
-- Gallery cards: ten in Drive "Margin gallery cards/1.9.8 look" to put on CurseForge and Wago. The raid night card waits for 2.0;
-  redo home, dungeons and settings then (Videos\Source\n\gallery\cards.py).
+- Gallery cards: 13 in Drive "Margin gallery cards/2.0", to put on CurseForge and Wago (Videos\Source\n\gallery\cards20.py).
 - TikTok stories (phone only): the mage one and the weekly gold one.
 - In game only: does a copper price under 10g post; is a sold commodity's buyoutAmount each or in all; party tracking in a real group
   (`/margin party`, a full clear, an upload); a character on RP PvP and on the Alliance side to confirm those two market sets.
@@ -54,11 +50,6 @@ something is done, take it out (git keeps it). The long version, with every fini
 - App: an installer (after signing), the newer folder picker.
 - Traffic: site/count.js counts visits except in automated browsers and ones left out at margintools.app/not-me (12/21). Zach opens that page
   once in each browser they use, phone included.
-- 2.0 launch video: parked until 2.0 is nearly ready, then video and release together. About 90 seconds: the Mount Hyjal map draws
-  itself (players' spots, refresh the count); the loop (you play, upload, Margin learns, everyone gets it); 2.0 opens and clicks through
-  Flip, Craft, Dungeon, Route; a zone that still needs a route. Sketches in Drive "Margin videos/Scripts".
-
-## Better routes (Zach, 12/19; "Build it" 12/21): built for 2.0, waiting on his test
 - Live (site, every route): shared spots count each vein's own chance (Truesilver was 47% of Winterspring's ore, now 5%); routes go
   round mountains and water (`routes/ridges.json` from `tools/ridge_maps.py`: zone maps, spawn spots, five waters outlined by hand);
   stretches that force over 200 yards of either are left out (Zach's friend skips those too).
@@ -112,7 +103,7 @@ something is done, take it out (git keeps it). The long version, with every fini
 - Not checked: a Features part switched back on without a reload (cooldowns, craft timer); Opera's auto sync in a real Opera.
 
 ## Videos
-- Scheduled on TikTok, YouTube and Instagram (Pacific): Sell, Tue 12/22 10 AM; Shaper's Terrace, Tue 6 PM; Undercut, Wed 12/23 10 AM;
+- Scheduled on TikTok, YouTube and Instagram (Pacific): Sell, Tue 12/22 10 AM; Shaper's Terrace, Tue 6 PM; 2.0, Wed 12/23 10 AM; Undercut, Wed 6 PM;
   Hardcore, Thu 12/24 10 AM; Craft all now, Fri 12/25 10 AM. Zach's own: market report photos Wed and Thu 6 PM; records Craft vs buy Sat 12/26
   and Leveling a profession Sun 12/27 (refresh the prices). Next weekly gold: Mon 12/28.
 - Captions and titles: the "Margin video scripts" Google Doc. Set covers before posting. Uploads through Chrome take 10 MB at most.
