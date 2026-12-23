@@ -6,7 +6,7 @@
 ## AddonCompartmentFunc: MarginTools_OnAddonCompartmentClick
 ## AddonCompartmentFuncOnEnter: MarginTools_OnAddonCompartmentEnter
 ## AddonCompartmentFuncOnLeave: MarginTools_OnAddonCompartmentLeave
-## Version: 2.0.0
+## Version: 2.0.1
 ## SavedVariables: MarginScannerDB
 ## OptionalDeps: TomTom
 ## X-Website: https://margintools.app

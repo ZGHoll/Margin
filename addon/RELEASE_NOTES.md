@@ -1,3 +1,15 @@
+## Margin Tools 2.0.1
+
+New
+- Farm routes: more herb and ore spots across the zones, and an ore route for Mount Hyjal.
+
+Changed
+- Craft requests: one you haven't answered shows once on each of your characters that can answer it. Before, it showed on the first character only, and was just listed under Crafting > Requests on the others. If several are waiting when you log in, you get one alert.
+
+Fixed
+- Craft requests: a request could be missed when you switched characters within 10 minutes, or logged in within a minute of it being sent.
+- Craft requests: one you removed could come back.
+
 ## Margin Tools 2.0.0
 
 Margin is one window now. Everything is in a menu down the left side, in the same order as margintools.app.
