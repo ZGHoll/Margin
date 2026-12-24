@@ -382,6 +382,11 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **Daily price-only releases go out by themselves; code releases wait for Zach** (12/2026).
 - **One price release a day, whatever starts it** (12/04/2026); a backup run at 23:41 UTC releases only if the day's
   run didn't. GitHub's schedule once ran 13 hours late.
+- **The Windows app looks for new prices every 10 minutes** (12/23/2026, Zach: "Build it"; from 0.1.9, was 30): it reads a tiny file with the price file's
+  fingerprint (`addon-prices.txt`) and downloads the 2 MB of prices only when the addon has other ones. The file's tag (ETag) alone won't do: GitHub's two
+  servers tag the same file differently, so the app had it again every half hour.
+- **Prices never wait for recipes** (12/23/2026): recipes, vendor prices and item info are downloaded 8 at a time, one profession an hour, and the last ones are
+  kept when Blizzard doesn't answer. One by one they held up about four hourly updates a day by 2 to 15 minutes.
 - **Prices sync about 3 minutes after Blizzard's hourly update** (12/02/2026).
 - **Big batched patches suit 1.8.x / 1.9.x; much bigger changes for 1.9 and 2.0** (12/09/2026).
 - **Upload codes carry every saved spot** (12/04/2026): the hourly update uses each player's latest upload, so codes

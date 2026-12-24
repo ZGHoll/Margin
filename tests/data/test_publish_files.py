@@ -31,5 +31,25 @@ if loop and bash:
         check("runs", r.returncode == 0 and r.stdout.strip() == "took 2", r.stdout + r.stderr)
         for n in kept: check(n + " stays as the repo has it", said(n) == "from the repo", said(n))
         for n in ("data.json", "addon-prices.json"): check(n + " comes from the hourly run", said(n) == "from the hourly run", said(n))
+# the Windows app's price file and its stamp (addon-prices.txt): a page change and the hourly run write the same one
+import hashlib, json, pathlib
+take = re.search(r"( *)if \[ -f /tmp/hourly/addon-prices\.lua \].*?\n\1fi\n", flow, re.S)
+check("the price file's lines are there", take is not None)
+sys.path.insert(0, ROOT)
+import update_data as u
+with tempfile.TemporaryDirectory() as d:
+    hourly = pathlib.Path(d) / "hourly"; hourly.mkdir(); (pathlib.Path(d) / "site").mkdir()
+    u.SITE_DIR = hourly
+    u.save_json(hourly / "addon-prices.json", {"updated": "2026-12-23T23:20:00Z", "houses": [{"key": "1:113", "name": "Horde · PvP"}], "prices": {"1:113": {"2589": 5}}})
+    u.write_addon_lua()
+    lua, stamp = hourly / "addon-prices.lua", hourly / "addon-prices.txt"
+    want = hashlib.sha256(lua.read_bytes()).hexdigest() if lua.is_file() else None
+    check("the hourly run writes the stamp", want and stamp.read_text() == want + "\n", stamp.is_file() and stamp.read_text())
+    check("the price file has plain line ends", want and b"\r" not in lua.read_bytes())
+    if take and bash and want:
+        stamp.unlink()   # (an hourly run from before the stamp)
+        r = subprocess.run([bash, "-c", "set -eo pipefail\n" + take[0].replace("/tmp/hourly", "hourly")], cwd=d, capture_output=True, text=True)
+        out = pathlib.Path(d) / "site" / "addon-prices.txt"
+        check("a page change writes the same stamp", r.returncode == 0 and out.is_file() and out.read_text() == want + "\n", r.stderr)
 print(f"test_publish_files.py: {passed} passed, {failed} failed")
 sys.exit(1 if failed else 0)

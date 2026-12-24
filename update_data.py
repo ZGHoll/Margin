@@ -3190,12 +3190,16 @@ def build_addon_prices(results, ruleset_names, gather, updated):
 def write_addon_lua():
     """site/addon-prices.lua: the same file as the addon's Prices.lua, ready to drop in, for the Margin Tools app
     (12/20/2026), which puts fresh prices into the addon every hour. Made by addon/prices_lua.py, so there is one
-    way to write it."""
+    way to write it. Beside it addon-prices.txt, its SHA-256: the app reads that small file every 10 minutes and
+    downloads the prices only when the addon has other ones (12/23/2026; the site's two servers tag the same file
+    differently, so the tag alone made it download again and again)."""
     try:
         sys.path.insert(0, str(Path(__file__).resolve().parent / "addon"))
         import prices_lua
         data = json.loads((SITE_DIR / "addon-prices.json").read_text(encoding="utf-8"))
-        (SITE_DIR / "addon-prices.lua").write_text(prices_lua.to_lua(data, True), encoding="utf-8", newline="\n")
+        text = prices_lua.to_lua(data, True).encode("utf-8")
+        (SITE_DIR / "addon-prices.lua").write_bytes(text)
+        (SITE_DIR / "addon-prices.txt").write_bytes(hashlib.sha256(text).hexdigest().encode() + b"\n")
     except Exception as err:   # the app keeps the prices it has; nothing else depends on this file
         print(f"WARNING: could not write addon-prices.lua: {err}")
 

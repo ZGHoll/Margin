@@ -77,7 +77,9 @@ jobs:
           if [ -d /tmp/hourly/art ] && [ ! -d site/art ]; then cp -r /tmp/hourly/art site/; fi
           if [ -f /tmp/hourly/sitemap.xml ]; then cp /tmp/hourly/sitemap.xml site/; fi
           if [ -f /tmp/hourly/item.js ]; then cp /tmp/hourly/item.js site/; fi   # the item pages' script, same run as them
-          if [ -f /tmp/hourly/addon-prices.lua ]; then cp /tmp/hourly/addon-prices.lua site/; fi   # the Margin Tools app's Prices.lua
+          if [ -f /tmp/hourly/addon-prices.lua ]; then   # the Margin Tools app's Prices.lua, and its stamp
+            cp /tmp/hourly/addon-prices.lua site/ && sha256sum < site/addon-prices.lua | cut -c1-64 > site/addon-prices.txt
+          fi
           [ -f site/data.json ] || { echo "Hourly artifact had no data.json"; exit 1; }
           echo "Took $n price files from hourly artifact $art."
 
@@ -85,7 +87,7 @@ jobs:
         if: steps.fromrun.outcome != 'success'
         run: |
           python3 - <<'EOF'
-          import json, pathlib, time, urllib.request
+          import hashlib, json, pathlib, time, urllib.request
           config = json.load(open("config.json", encoding="utf-8"))
           base = (config.get("site_url") or "https://margintools.app").rstrip("/")
           site = pathlib.Path("site")
@@ -120,7 +122,9 @@ jobs:
           copy("addon-prices.json", False)
           try:   # the Margin Tools app's ready-made Prices.lua, from the price file just copied (12/20/2026)
               import sys as _s; _s.path.insert(0, "addon"); import prices_lua
-              (site / "addon-prices.lua").write_text(prices_lua.to_lua(json.loads((site / "addon-prices.json").read_text(encoding="utf-8")), True), encoding="utf-8")
+              text = prices_lua.to_lua(json.loads((site / "addon-prices.json").read_text(encoding="utf-8")), True).encode("utf-8")
+              (site / "addon-prices.lua").write_bytes(text)
+              (site / "addon-prices.txt").write_text(hashlib.sha256(text).hexdigest() + "\n")
               print("Wrote addon-prices.lua")
           except Exception as err:
               print(f"Skipped addon-prices.lua: {err}")

@@ -50,6 +50,8 @@ something is done, take it out (git keeps it). The long version, with every fini
   layout changes. HILLS in `tools/ridge_maps.py` marks ranges with nodes on top, by eye (Hinterlands so far).
 - **Windows app 0.1.8** is out (12/23): Looted (his first real drop saved right, 12/23), one-click updates, bugs to Discord. 0.1.7 can't ask by itself: it shows
   "Version 0.1.8 is out: Get it" in its window (10 downloads at most), and the page says how to update by hand. The first real one-click update will be 0.1.9.
+- **Windows app 0.1.9** is built and tested (12/23), not released: new prices looked for every 10 minutes (DECISIONS.md). Releasing it is also the first real
+  one-click update (0.1.8 asks by itself).
 - The app is public since 12/21: margintools.app/client (/app forwards there; not in the site's menu), code and releases at
   github.com/ZGHoll/margin-tools-app (`C:\Users\zachd\margin-tools-app`). New version: bump `appVersion`, `go run ./winres/make`,
   push, run its Release workflow, then `site/app.json` (version, a note up to 100 letters, and from 0.1.8 on `sha256`: MarginTools.zip's, from
