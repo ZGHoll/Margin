@@ -16,6 +16,7 @@ local SQ = MarginSellQueue
 
 local W, ROW_H, ROWS, PAD = 232, 24, 7, 8
 local MAX_ROWS = 20         -- the most rows a resized window shows
+local WAIT_MAX = 4         -- the gold line on Buy and Post gives up after this many seconds
 local NEXT_H = ROW_H + 8    -- the item up next: a taller row, outlined, with a NEXT tag
 local MORE_H = 14           -- the "+N more" line above the rows
 local HINT_H = 14           -- the grey line at the bottom: what clicking a row does
@@ -517,7 +518,7 @@ local function build(o)
   b.fill = MarginUI.pill(b, true, true)
   b.hi = MarginUI.sheen(b, 0.08)
   b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  b.text:SetPoint("CENTER", -2, 0)
+  MarginUI.word(b, b.text)
   MarginUI.buttonFont(b.text, 11)
   b.text:SetShadowOffset(0, 0)
   b.text:SetWordWrap(false)
@@ -529,6 +530,31 @@ local function build(o)
     self.text:SetTextColor(MarginUI.rgb(ready and "onGold" or "btnText", 1))
   end
   if o.click then b:SetScript("OnClick", function() o.click() end) end
+  MarginUI.press(b, b.text)
+  -- A thin gold line along the button's foot (Zach, 12/23/2026), so you see your click landed: it fills while the auction
+  -- house answers, as fast as it usually does (o.wait seconds), and goes when the button is yours again.
+  b.line = b:CreateTexture(nil, "ARTWORK")
+  b.line:SetPoint("BOTTOMLEFT", 3, 0)
+  b.line:SetHeight(2)
+  b.line:SetColorTexture(MarginUI.rgb("btnMain", 1))
+  b.line:Hide()
+  b.waiting = false
+  local function fill(v) b.line:SetWidth(math.max(1, v * ((b:GetWidth() or 0) - 11))) end   -- (3 at the left, the point's 8 at the right)
+  -- state: true = a click of yours is on its way, false = it isn't, nil = the house is still busy with the last one
+  function b:wait(state)
+    if state == nil and self.waiting and GetTime() - self.waiting > WAIT_MAX then state = false end
+    if state and not self.waiting then
+      if not MarginUI.motion() then return end
+      self.waiting = GetTime()
+      self.line:Show()
+      MarginUI.tween(self.line, 0, 0.92, o.wait or 1, fill)
+    elseif state == false and self.waiting then
+      self.waiting = false
+      self.line:Hide()
+      MarginUI.tween(self.line, 0, 0, 0, fill)
+    end
+  end
+  b:HookScript("OnHide", function() b:wait(false) end)
   f.button = b
 
   -- the info line under it (and under a footer): lowest listing, your price, deposit
@@ -930,6 +956,7 @@ function SQ.refresh()
   end
   b.ready = ready
   b:look(ready)
+  if posting then b:wait(true) elseif ready or not e then b:wait(false) else b:wait() end
   if not f:IsShown() then f:Show() end
 end
 

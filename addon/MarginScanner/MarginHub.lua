@@ -360,6 +360,13 @@ local function arrowShape(b, w)    -- the picked section: a body and an 11 px po
     fill:SetColorTexture(1, 1, 1, 1)
     tip:Hide()
   end
+  MarginUI.dipAs(b, function(y)
+    fill:SetPoint("TOPLEFT", 0, y)
+    fill:SetPoint("BOTTOMRIGHT", tip:IsShown() and -11 or 0, y)
+    tip:SetPoint("TOPRIGHT", 0, y)
+    tip:SetPoint("BOTTOMRIGHT", 0, y)
+    if rawget(b, "icon") then b.icon:SetPoint("LEFT", 12, y) end
+  end, function(on) if on then MarginUI.darker(fill) MarginUI.darker(tip) else HB.paintSide() end end)
   return function(state)   -- "on", "hot" or nil
     local r, g, bl = MarginUI.rgb(state == "on" and "btnHot" or "btn")
     local a = state == "on" and 1 or state == "hot" and 0.6 or 0

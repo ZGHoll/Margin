@@ -675,6 +675,7 @@ function RQ.openAsk(spec)
       b.value:SetPoint("RIGHT", -14, 0)
       b.icon:Hide()
       b.name:SetPoint("LEFT", 7, 0)
+      MarginUI.press(b, b.name)
       f.folk[i] = b
     end
     f.askL = text(f, 12, "grey") f.askL:SetText("Ask")

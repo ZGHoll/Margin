@@ -66,6 +66,7 @@ check("current row at the bottom, quality tint, gold edge", W.rows[1].entry.id =
 W.button.scripts.OnClick(W.button)
 check("posts straight to the auction house", #posts == 1 and posts[1].qty == 20 and posts[1].price == 15000 and posts[1].dur == 2, posts[1] and posts[1].price)
 check("button waits while posting", W.button.text.text == "Posting...")
+check("the gold line runs while it does", W.button.waiting and W.button.line.shown)
 W.button.scripts.OnClick(W.button)
 check("a second click mid-post does nothing", #posts == 1)
 fireAll("AUCTION_HOUSE_AUCTION_CREATED")
@@ -74,6 +75,7 @@ q = SQ.queue()
 check("next item slides into place", q[1].id == 2589 and W.rows[1].entry.id == 2589)
 -- priced by the one search (none listed: Margin's price): ready at once, no wait
 check("next item ready at once", W.button.text.text:find("^Post 6 for") ~= nil, W.button.text.text)
+check("and the line is gone", W.button.waiting == false and not W.button.line.shown)
 -- rows: right-click skips, click moves to the front
 BAGS[0][1] = nil   -- Thorium sold out of the bags
 MarginAuction.bagsChanged()

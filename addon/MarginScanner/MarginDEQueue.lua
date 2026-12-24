@@ -403,6 +403,7 @@ local function buildMore()
     MarginUI.word(c, c.text)
     c.text:SetText(({ "", "Green", "Blue", "Purple" })[q])
     c:SetScript("OnClick", function() Q.setQuality(q, not Q.qualities()[q]) end)
+    MarginUI.press(c, c.text)
     c.q = q
     f.chips[i] = c
   end
@@ -417,6 +418,7 @@ local function buildMore()
     MarginUI.word(c, c.text)
     c.text:SetText(label)
     c:SetScript("OnClick", onClick)
+    MarginUI.press(c, c.text)
     return c
   end
   f.soldChips = { chip("Keep out", 78, function() Q.setIgnoreSold(false) end),

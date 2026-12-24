@@ -397,6 +397,7 @@ local function promptButton(parent, label, width, choice)
   fs:SetText(label)
   MarginUI.fit(b, fs, 16, width)
   b:SetScript("OnClick", function() answer(choice) end)
+  MarginUI.press(b, fs)
   return b
 end
 

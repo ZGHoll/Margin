@@ -150,6 +150,10 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Look
 
+- **Dip** (12/23/2026, Zach: "Maybe "feel" to how buttons are pressed", then "1 Dip", picked from three on a page with real presses): a held button, tab or pick sinks a pixel and
+  darkens, arrow and word together (`UI.dips`, on every arrow by itself). Buy and Post didn't react at all before. A thin gold line on those two fills while
+  the auction house answers: it shows your click landed, it doesn't make it faster. "Animations and sounds" now plays its soft click from the start, as the
+  switch says (it showed on while the sound was off); off means no sound, no line and nothing moving, only the darkening.
 - **The site's raid page is slim** (12/23/2026, Zach: "How can we condense the raid page? The stacking feels jarring", then "Build it"): one bar on top (spec, raid
   length, cost, without flasks) and one line an item, its effect beside the name in grey. Phones: two short lines an item, and "Ranks" or "More" opens the full
   effect, the other ranks and Remove. The price of one shows on hover, or when opened. Farmed items say "can't be traded".

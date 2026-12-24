@@ -87,14 +87,24 @@ UI.itemTooltip(tip)
 check("price line added", lines[1] and lines[1]:find("Margin: usually") ~= nil, lines[1])
 check("one redraw", shows == 1, shows)
 
--- click sound only when switched on
-local played = 0
+-- the click sound: on with Animations and sounds, as its switch in Settings says (until 12/23/2026 it stayed off by itself)
+local played, when = 0, GetTime
 PlaySound = function() played = played + 1 end
+local at = GetTime()
+GetTime = function() at = at + 1 return at end
+d.clickSound, d.fade = nil, nil
 UI.click()
-check("no sound by default", played == 0)
-d.clickSound = true
+check("sound from the start", played == 1, played)
+d.fade = false
 UI.click()
-check("sound when on", played == 1)
+check("none when switched off", played == 1, played)
+d.fade, d.clickSound = true, true
+UI.click()
+check("sound when switched on again", played == 2, played)
+GetTime = function() return at + 1 end
+UI.click() UI.click()
+check("one click, one sound", played == 3, played)
+GetTime, d.fade, d.clickSound = when, nil, nil
 -- Esc: closes the Margin window opened last, one per press
 local w1, w2 = CreateFrame("Frame"), CreateFrame("Frame")
 UI.escapable(w1) UI.escapable(w2)

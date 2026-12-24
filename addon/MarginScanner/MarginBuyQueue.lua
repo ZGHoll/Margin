@@ -457,7 +457,7 @@ end
 function BQ.make()
   local UIx = MarginSellQueue and MarginSellQueue.ui
   if not UIx then return nil end
-  local f = UIx.build({ name = "MarginToolsBuyQueue", title = "MARGIN", ahTab = "buy", key = "buyQueue",
+  local f = UIx.build({ name = "MarginToolsBuyQueue", title = "MARGIN", ahTab = "buy", key = "buyQueue", wait = 1.7,
     hint = "Right-click: skip \194\183 Shift+right-click: remove",
     button = "MarginToolsBuyButton", click = BQ.click, rowClick = rowClick, rowEnter = rowEnter,
     tick = function() BQ.tick() end, refresh = function() BQ.refresh() end })
@@ -594,6 +594,8 @@ function BQ.refresh()
   end
   b.ready = ready
   b:look(ready)
+  local sent = p and x and p.id == x.id and (p.state == "asking" or p.state == "starting" or p.state == "buying")
+  if sent then b:wait(true) elseif ready or not x then b:wait(false) else b:wait() end
   if warn and ready then b.text:SetTextColor(0.55, 0.16, 0.02, 1) end   -- dark red on the light gold (never on navy)
   if not f:IsShown() then f:Show() end
 end

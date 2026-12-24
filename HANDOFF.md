@@ -59,6 +59,9 @@ something is done, take it out (git keeps it). The long version, with every fini
 - `main`: the live site, hourly data, release workflows. `restyle-1.9` is finished: nothing left on it.
 
 ## Waiting on Zach
+- **Dip, the gold line and the click sound** (12/23/2026): on `main` and in Zach's game, not released, not seen in game yet. Goes out with 2.0.4.
+- **The faster hourly update** (12/23/2026): live, a normal run took 57 s. Not proven yet on the runs that used to be slow (a profession's recipes or vendor
+  prices are due): the next ones are 12/24 from about 9:20 AM Pacific. Look for "of N in M s" in the log of "Download recipes and prices".
 - **Controller support** (12/23/2026): on `main`, not released; nobody has tried it on a real controller. Test zip and the tester's list: Drive
   "Margin controller test". The big unknown is whether A on Buy, Post and Cancel counts as a real click for the game.
 - **2.0.3** (12/23/2026): seen in game: buying at 1.7 to 1.9 s, one click each. Selling (3:49 PM): 7 of 7 posted, 1.2 to 2.4 s

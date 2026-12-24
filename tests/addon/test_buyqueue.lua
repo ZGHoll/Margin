@@ -34,26 +34,38 @@ check("row shows the cost", tostring(W.rows[1].value.text):find("~", 1, true) ~=
 W.button.scripts.OnClick(W.button)
 check("click asks the exact price", started == "2589x30", started)
 check("waits for it", W.button.text.text == "Checking...", W.button.text.text)
+local B = W.button   -- its gold line: there from your click until the button is yours again
+check("the gold line starts with the click", B.waiting and B.line.shown)
 -- not enough gold for it: the button waits on Confirm (the auction house would say no)
 local money = MONEY
 MONEY = 1000
 fireAll("COMMODITY_PRICE_UPDATED", 45, 1350)
 BQ.refresh()
 check("short of gold: Confirm with the exact total", W.button.text.text == "Confirm 13s" and confirmed == nil, W.button.text.text)
+check("the button waits for you: no line", B.waiting == false and not B.line.shown)
 MarginShop.cancel()
 -- 8 Dec, one click: the price comes back at what the listings showed, so it's bought from the answer
 MONEY = 100000
 W.button.scripts.OnClick(W.button)
+local starts, show = 0, B.line.Show
+rawset(B.line, "Show", function(s) starts = starts + 1 show(s) end)
 fireAll("COMMODITY_PRICE_UPDATED", 45, 1350)
 BQ.refresh()
 check("one click: bought from the price's answer", confirmed == "2589x30", confirmed)
 check("one click: says Buying", W.button.text.text == "Buying...", W.button.text.text)
+check("one line for the whole purchase", B.waiting and B.line.shown and starts == 0, starts)
+C_AuctionHouse.IsThrottledMessageSystemReady = function() return false end
 -- bought: it counts, the next slides in
 local have = 0
 C_Item = C_Item or {}
 local oldCount = C_Item.GetItemCount
 fireAll("COMMODITY_PURCHASE_SUCCEEDED")
+BQ.refresh()
+check("bought, the house still busy: the line stays", B.waiting and B.line.shown)
+C_AuctionHouse.IsThrottledMessageSystemReady = function() return true end
 BQ.tick()
+BQ.refresh()
+check("yours again: it's gone", B.waiting == false and not B.line.shown)
 check("spent counts it", BQ.state().spent == 1350, BQ.state().spent)
 check("next item up", BQ.queue()[1].id == 2592, BQ.queue()[1] and BQ.queue()[1].id)
 -- a little dearer than the listings showed (some sold): waits for a click on Confirm

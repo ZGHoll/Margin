@@ -214,6 +214,13 @@ local joined = setmetatable({}, { __mode = "k" })   -- button -> true while it h
 local front = setmetatable({}, { __mode = "k" })    -- button -> the one its notch is for
 local words = setmetatable({}, { __mode = "k" })    -- button -> its centred label
 local GAP = 3   -- between a point and the notch round it
+-- Dip (Zach, 12/23/2026: "1 Dip"): while it's held, a button sinks a pixel and darkens, its arrow and its word together.
+-- The mouse alone does this, on every arrow (UI.pill). Each piece is placed from scratch, never nudged from where it was,
+-- so a redraw in between can't leave a button a pixel off.
+local DIM = 0.26
+local held = setmetatable({}, { __mode = "k" })     -- button -> true while it's held down
+local shades = setmetatable({}, { __mode = "k" })   -- button -> its dark arrow, made at the first press
+local own = setmetatable({}, { __mode = "k" })      -- an arrow drawn its own way (Back, the sidebar) -> { move, dark }
 function UI.paint(fill, state)
   if not fill then return end
   local r, g, b = UI.rgb(PAINT[state] or "btn", 1)
@@ -261,6 +268,7 @@ function UI.pill(b, solid, arrow)
   local tip = arrow and shape(b, fill, "BACKGROUND")
   if tip then
     UI.tips[fill] = tip
+    UI.dips(b)
   else
     fill:SetAllPoints()
     if not UI.roundTexture(fill, UI.BTN) then fill:SetColorTexture(1, 1, 1, 1) end
@@ -272,25 +280,33 @@ end
 function UI.backButton(b, fs)
   local fill = b:CreateTexture(nil, "BACKGROUND")
   if UI.roundTexture(fill, UI.BTN) then
-    fill:SetPoint("TOPLEFT", TIP, 0)
-    fill:SetPoint("BOTTOMRIGHT")
     local tip = b:CreateTexture(nil, "BACKGROUND")
     tip:SetTexture(UI.MEDIA .. "ButtonTip")
     tip:SetTexCoord(1, 0, 0, 1)
-    tip:SetPoint("TOPLEFT")
-    tip:SetPoint("BOTTOMLEFT")
     tip:SetWidth(TIP)
     local square = b:CreateTexture(nil, "BACKGROUND")   -- over the rounded corners beside the point
     square:SetColorTexture(1, 1, 1, 1)
-    square:SetPoint("TOPLEFT", TIP, 0)
-    square:SetPoint("BOTTOMLEFT", TIP, 0)
     square:SetWidth(8)
     UI.tips[fill], UI.notches[fill] = tip, square
+    local function move(y)
+      fill:SetPoint("TOPLEFT", TIP, y)
+      fill:SetPoint("BOTTOMRIGHT", 0, y)
+      tip:SetPoint("TOPLEFT", 0, y)
+      tip:SetPoint("BOTTOMLEFT", 0, y)
+      square:SetPoint("TOPLEFT", TIP, y)
+      square:SetPoint("BOTTOMLEFT", TIP, y)
+      fs:SetPoint("CENTER", 3, y)
+    end
+    move(0)
+    UI.dipAs(b, move, function(on)
+      if not on then UI.paint(fill, b.IsMouseOver and b:IsMouseOver() and "hot" or "normal") return end
+      UI.darker(fill) UI.darker(tip) UI.darker(square)
+    end, fs)
   else
     fill:SetAllPoints()
     fill:SetColorTexture(1, 1, 1, 1)
+    fs:SetPoint("CENTER", 3, 0)
   end
-  fs:SetPoint("CENTER", 3, 0)
   local function rest() UI.paint(fill, "normal") fs:SetTextColor(UI.rgb("btnText")) end
   b:HookScript("OnEnter", function() UI.paint(fill, "hot") fs:SetTextColor(UI.rgb("goldHi")) end)
   b:HookScript("OnLeave", rest)
@@ -298,28 +314,97 @@ function UI.backButton(b, fs)
   UI.onTheme(rest)
   return fill
 end
+-- Puts a button's pieces and its word where they belong: a pixel lower while it's held.
+local function sit(b)
+  local on, y = joined[b], held[b] and UI.motion() and -1 or 0
+  if own[b] then own[b].move(y) end
+  for _, p in ipairs(pieces[b] or {}) do
+    p.body:SetPoint("TOPLEFT", on and TIP or 0, y)
+    p.body:SetPoint("BOTTOMRIGHT", -TIP, y)
+    p.tip:SetPoint("TOPRIGHT", 0, y)
+    p.tip:SetPoint("BOTTOMRIGHT", 0, y)
+    if p.notch then
+      p.notch:SetPoint("TOPLEFT", 0, y)
+      p.notch:SetPoint("BOTTOMLEFT", 0, y)
+    end
+  end
+  if words[b] then words[b]:SetPoint("CENTER", pieces[b] and (on and 1 or -2) or 0, y) end
+end
+-- Cuts the notch out of one of a button's arrows (the fill, the sheen, the shade), or fills it in again.
+local function cut(b, p, on)
+  if on and not p.notch then
+    p.notch = b:CreateTexture(nil, p.layer)
+    p.notch:SetTexture(UI.MEDIA .. "ButtonNotch")
+    p.notch:SetWidth(TIP)
+    p.notch:SetVertexColor(p.body:GetVertexColor())
+    if UI.tips[p.body] then UI.notches[p.body] = p.notch end
+  end
+  if p.notch then p.notch:SetShown(on) end
+  UI.litTexture(p.body, on and "ButtonMid" or "ButtonBody", 8, 8, 0, 8)
+end
 -- Gives a button its notch, or its square back again.
 local function join(b, on)
   on = on and true or false
   if (joined[b] or false) == on or not pieces[b] then return end
   joined[b] = on or nil
-  for _, p in ipairs(pieces[b]) do
-    if on and not p.notch then
-      p.notch = b:CreateTexture(nil, p.layer)
-      p.notch:SetTexture(UI.MEDIA .. "ButtonNotch")
-      p.notch:SetPoint("TOPLEFT")
-      p.notch:SetPoint("BOTTOMLEFT")
-      p.notch:SetWidth(TIP)
-      p.notch:SetVertexColor(p.body:GetVertexColor())
-      if UI.tips[p.body] then UI.notches[p.body] = p.notch end
-    end
-    if p.notch then p.notch:SetShown(on) end
-    UI.litTexture(p.body, on and "ButtonMid" or "ButtonBody", 8, 8, 0, 8)
-    p.body:SetPoint("TOPLEFT", on and TIP or 0, 0)
-  end
-  if words[b] then words[b]:SetPoint("CENTER", on and 1 or -2, 0) end
+  for _, p in ipairs(pieces[b]) do cut(b, p, on) end
+  sit(b)
   UI.refit(b)
 end
+-- The dark arrow over a held button, under its word.
+local function shadeOn(b, on)
+  if own[b] then own[b].dark(on) return end
+  local s = shades[b]
+  if not s then
+    if not (on and pieces[b]) then return end
+    shape(b, b:CreateTexture(nil, "ARTWORK"), "ARTWORK")
+    s = pieces[b][#pieces[b]]
+    shades[b] = s
+    if joined[b] then cut(b, s, true) end
+  end
+  local a = on and DIM or 0
+  s.body:SetVertexColor(0, 0, 0, a)
+  s.tip:SetVertexColor(0, 0, 0, a)
+  if s.notch then s.notch:SetVertexColor(0, 0, 0, a) end
+end
+function UI.darker(t)
+  local r, g, b, a = t:GetVertexColor()
+  t:SetVertexColor((r or 1) * (1 - DIM), (g or 1) * (1 - DIM), (b or 1) * (1 - DIM), a or 1)
+end
+local labels = setmetatable({}, { __mode = "k" })   -- button -> a word with a place of its own (at the left)
+local was = setmetatable({}, { __mode = "k" })      -- that word -> where it goes back to
+local function hold(b, on)
+  if (held[b] or false) == on then return end
+  if on and InCombatLockdown and InCombatLockdown() and b.IsProtected and b:IsProtected() then return end   -- (Disenchant's)
+  held[b] = on or nil
+  shadeOn(b, on)
+  sit(b)
+  local l = labels[b]
+  if not l or l == words[b] or own[b] and own[b].word == l then return end
+  if on and UI.motion() then
+    local pt, rel, rp, x, y = l:GetPoint()
+    if pt then was[l] = { pt, rel, rp, x or 0, y or 0 } l:SetPoint(pt, rel, rp, x or 0, (y or 0) - 1) end
+  elseif was[l] then
+    l:SetPoint(was[l][1], was[l][2], was[l][3], was[l][4], was[l][5])
+    was[l] = nil
+  end
+end
+local dipping = setmetatable({}, { __mode = "k" })
+local function down(b) hold(b, true) end
+local function up(b) hold(b, false) end
+function UI.dips(b)
+  if dipping[b] or not b.HookScript then return end
+  dipping[b] = true
+  b:HookScript("OnMouseDown", down)
+  b:HookScript("OnMouseUp", up)
+  b:HookScript("OnHide", up)   -- (a click that closes its own window)
+end
+-- An arrow drawn its own way: move(y) puts its pieces y lower, dark(on) darkens it. word: a label move() already places.
+function UI.dipAs(b, move, dark, word)
+  own[b] = { move = move, dark = dark, word = word }
+  UI.dips(b)
+end
+function UI.isHeld(b) return held[b] == true end
 local function rejoin(b) join(b, front[b] ~= nil and front[b]:IsShown()) end
 local watched = setmetatable({}, { __mode = "k" })
 local function pair(b, prev)   -- b's notch follows whether the button in front of it is showing
@@ -346,7 +431,7 @@ function UI.overlap(b) return pieces[b] and TIP - GAP or -6 end
 -- fs is b's word, centred: in the middle of the arrow's body, also when the button gets its notch.
 function UI.word(b, fs)
   words[b] = fs
-  fs:SetPoint("CENTER", pieces[b] and (joined[b] and 1 or -2) or 0, 0)
+  sit(b)
 end
 -- A light sheen over an arrow button under the mouse, in its shape.
 function UI.sheen(b, a)
@@ -524,16 +609,29 @@ end
 
 -- ---------------------------------------------------------------- pressed look and click sound
 local SOUND = (SOUNDKIT and SOUNDKIT.U_CHAT_SCROLL_BUTTON) or 1115
+local clickAt
+-- On with "Animations and sounds", which is on until you switch it off. (Until 12/23/2026 the switch showed on while the
+-- sound stayed off, until you'd switched it off and on again.)
 function UI.click()
   local d = gdb()
-  if d and d.clickSound and PlaySound then pcall(PlaySound, SOUND, "SFX") end
+  if not (d and PlaySound) or not (d.clickSound or d.clickSound == nil and d.fade ~= false) then return end
+  local t = GetTime and GetTime()
+  if t and t == clickAt then return end   -- one click, one sound (a button and what it calls may both ask)
+  clickAt = t
+  pcall(PlaySound, SOUND, "SFX")
 end
 
 local pressedBy = setmetatable({}, { __mode = "k" })
--- label: the button's font string (nudged 1 px down-right while pressed); shade: a texture darkened while pressed
+-- label: the button's font string (nudged 1 px down-right while pressed); shade: a texture darkened while pressed.
+-- An arrow dips instead, the whole of it (UI.dips): its label goes down with it.
 function UI.press(b, label, shade)
   if not (b and b.HookScript) or pressedBy[b] then return b end
   pressedBy[b] = { label = label, shade = shade }
+  if dipping[b] then
+    labels[b] = label
+    b:HookScript("OnClick", UI.click)
+    return b
+  end
   b:HookScript("OnMouseDown", function(self)
     local p = pressedBy[self]
     if p.label then
@@ -541,15 +639,11 @@ function UI.press(b, label, shade)
       if pt then p.at = { pt, rel, rp, x or 0, y or 0 } p.label:SetPoint(pt, rel, rp, (x or 0) + 1, (y or 0) - 1) end
     end
     if p.shade and p.shade.SetAlpha then p.shade:SetAlpha(0.75) end
-    if p.shade and UI.tips[p.shade] then UI.tips[p.shade]:SetAlpha(0.75) end
-    if p.shade and UI.notches[p.shade] then UI.notches[p.shade]:SetAlpha(0.75) end
   end)
   b:HookScript("OnMouseUp", function(self)
     local p = pressedBy[self]
     if p.label and p.at then p.label:SetPoint(p.at[1], p.at[2], p.at[3], p.at[4], p.at[5]) p.at = nil end
     if p.shade and p.shade.SetAlpha then p.shade:SetAlpha(1) end
-    if p.shade and UI.tips[p.shade] then UI.tips[p.shade]:SetAlpha(1) end
-    if p.shade and UI.notches[p.shade] then UI.notches[p.shade]:SetAlpha(1) end
   end)
   b:HookScript("OnClick", UI.click)
   return b
