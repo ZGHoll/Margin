@@ -3046,7 +3046,7 @@
   }
   function lbParty(r) {   // [guild, faction, ruleset, [[name, class], ...], seconds, start, uploads or clears]
     var d = el("div");
-    d.appendChild(el("div", r[0] || "Mixed party", r[0] ? "lb-name" : "lb-anon"));
+    d.appendChild(el("div", r[0] ? "<" + r[0] + ">" : "Mixed party", r[0] ? "lb-name" : "lb-anon"));   // <Guild>, as in the game (Zach, 12/23/2026)
     var m = el("div", null, "lb-party");
     (r[3] || []).forEach(function (p) {
       var cls = /^[A-Z]+$/.test(p[1] || "") ? p[1] : "";

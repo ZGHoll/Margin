@@ -58,6 +58,19 @@ something is done, take it out (git keeps it). The long version, with every fini
   the release's checksums.txt, checked against the zip itself) and the version on `site/client.html`. Zach's copy: `app/MarginTools.exe`.
 - `main`: the live site, hourly data, release workflows. `restyle-1.9` is finished: nothing left on it.
 
+## Europe (12/23/2026, Zach picked it; not built yet)
+- Every price in Margin is from the US. Asked Blizzard's API (`tools/diag_regions.py` on branch `europe`, worktree `C:\Users\zachd\Margin-europe`): Europe has
+  the same four rulesets and the same 15 house numbers (12 with listings, 1.45 million of them, as many as the US), and not one listing id in common. Korea and
+  Taiwan have their own too, PvP and Normal only. The numbers are the same as the US ones, so a house key says nothing about its region.
+- Until it's built the site's picker says "Prices are from the US auction houses; Europe's aren't in yet." Take that out with it. The addon doesn't say it yet.
+- Trial (that branch's "Auction house check" run, publishes nothing): `update_data.py` with `region` "eu" works as it is, 52 seconds, 842 MB. Traps: with an
+  empty cache it takes the US sales history and item page list from the live site, so Europe needs its own cache folder and must never do that; sales a day and
+  normal prices need a few days of its own history; uploads don't say their region yet (an "eu" mark from the addon, else their sales would count as US).
+- Plan: a second run each hour into `site/eu/` with its own cache; the site loads from there when an EU house is picked (a visitor whose clock is on European time
+  starts there). Addon: a second price file, used when `GetCurrentRegionName()` says EU (about 11 ms more at login, 2 MB more to download). The Windows app gets
+  the matching file. Then the bot. Must not change: US numbers and files, the site's speed, hourly prices if Europe's run fails.
+- Someone who plays in Europe has to confirm once which number is which ruleset (only the US Horde ones were checked in game).
+
 ## Waiting on Zach
 - **Addon 2.0.4, on `main` and in Zach's game, not released:** Dip, the gold line and the click sound (tried 12/23: "Feels good"), the Sell and Cancel fix
   (timed 12/23, 6:20 PM: 13 of 14 posts on one click, ready again after about 0.9 s), controller support (nobody has tried it), and the Auctions tab with
