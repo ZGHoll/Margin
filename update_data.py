@@ -112,14 +112,19 @@ def get_token(client_id, client_secret):
 AUCTION_HEADERS = {}  # path -> Last-Modified header of each auction download (for the snapshot timing log)
 
 
+# How long each try waits for Blizzard, in seconds. A connection now and then hangs without a word: at 180 for every try,
+# one of them held a whole update up by 3 minutes (12/23/2026, 5:19 PM). The last try waits as long as every try used to.
+API_WAITS = (30, 60, 120, 180)
+
+
 def api_get(path, token, region, namespace):
     """Fetch one address. Returns parsed JSON, or None if Blizzard answers 404."""
     query = urllib.parse.urlencode({"namespace": namespace, "locale": "en_US"})
     url = f"https://{region}.api.blizzard.com{path}?{query}"
     request = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
-    for attempt in range(4):
+    for attempt, wait in enumerate(API_WAITS):
         try:
-            with urllib.request.urlopen(request, timeout=180) as response:
+            with urllib.request.urlopen(request, timeout=wait) as response:
                 if "/auctions/" in path:
                     AUCTION_HEADERS[path] = response.headers.get("Last-Modified") or ""
                 return json.load(response)
@@ -136,13 +141,14 @@ def api_get(path, token, region, namespace):
                                   "The namespace or region may be wrong, or this data is not available yet.")
             raise UpdateError(f"Request failed (HTTP {err.code}) for {path}.")
         except urllib.error.URLError as err:
-            if attempt == 3:
+            if attempt == len(API_WAITS) - 1:
                 raise UpdateError(f"Could not reach Blizzard: {err.reason}")
+            print(f"No answer for {path} ({err.reason}); trying again.", file=sys.stderr)
             time.sleep(3)
         except (http.client.IncompleteRead, http.client.HTTPException, ConnectionError, TimeoutError, ValueError) as err:
             # Blizzard sometimes drops the connection partway through a big download (1 Dec, 9:13 pm run):
             # wait a little and download it again instead of failing the whole update.
-            if attempt == 3:
+            if attempt == len(API_WAITS) - 1:
                 raise UpdateError(f"Blizzard kept cutting off the download of {path} ({type(err).__name__}).")
             print(f"Download of {path} was cut off ({type(err).__name__}); trying again.", file=sys.stderr)
             time.sleep(5 * (attempt + 1))

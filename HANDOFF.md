@@ -62,7 +62,8 @@ something is done, take it out (git keeps it). The long version, with every fini
 - **Dip, the gold line and the click sound** (12/23/2026): on `main` and in Zach's game, not released, not seen in game yet. Goes out with 2.0.4.
 - **The site opens faster, on one finished screen** (12/23/2026): on a computer 0.64 s to the finished first screen (was 0.93), on a slow phone 2.1 s (was
   2.5), both measured side by side on Zach's PC. Anything a visitor reports as "blank under the tabs" is this: look at `lift` and `firstScreen` in app.js.
-- **The faster hourly update** (12/23/2026): live, a normal run took 57 s. Not proven yet on the runs that used to be slow (a profession's recipes or vendor
+- **The faster hourly update** (12/23/2026): live, a normal run took 57 s. One at 5:19 PM took 4 minutes: a connection to Blizzard hung for the
+  full 180 s. Now the first try waits 30 s, then 60, 120, 180 (`API_WAITS`), and the log lines carry their real times. Not proven yet on the runs that used to be slow (a profession's recipes or vendor
   prices are due): the next ones are 12/24 from about 9:20 AM Pacific. Look for "of N in M s" in the log of "Download recipes and prices".
 - **Controller support** (12/23/2026): on `main`, not released; nobody has tried it on a real controller. Test zip and the tester's list: Drive
   "Margin controller test". The big unknown is whether A on Buy, Post and Cancel counts as a real click for the game.

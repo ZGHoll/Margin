@@ -23,6 +23,7 @@ def fake_get(path, token, region, namespace):
         calls.append(path); now_on[0] += 1; most[0] = max(most[0], now_on[0])
     try:
         if down[0]:
+            time.sleep(0.01)   # (a real request takes a moment too: instant ones raced past before the rest could be stopped)
             raise u.UpdateError("Gave up after repeated errors.")
         part = path.strip("/").split("/")
         n = int(part[-1]) if part[-1].isdigit() else 0

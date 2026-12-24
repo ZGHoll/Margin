@@ -46,7 +46,7 @@ jobs:
 
       - name: Download recipes and prices
         run: |
-          python3 update_data.py
+          python3 -u update_data.py   # (-u: each line in the log carries the time it really happened)
           python3 tools/apply_site_url.py
         env:
           BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
