@@ -187,6 +187,8 @@ something is done, take it out (git keeps it). The long version, with every fini
   Dungeons by level Fri 1/1, Leveling Sat 1/2. Zach told me to schedule 454 and Europe; the others need their OK. Weekly gold, Mon 12/28, is written and recorded that day.
 - Their builder is Videos\Source\n\next: `nx.py <name> sheet | check | cover | render | story | sound` (`sound` changes only the sound, in seconds), one `v_<name>.py` each.
   `prices.py` says whether every spoken price still holds: run it before each one goes out. `take/<name>.num.json` keeps the prices as recorded.
+- Zach, 12/23/2026: "Feel free to mess around and add more edits, tweak things, experiment." The builder has small pieces for it: `fx` (embers, smoke, falling and flying
+  coins, coin stacks, a pulse, dust), `glow`, `ig` (an icon that catches the light), `wipe` (a window opening behind an arrow), `spot`. One per moment, on the word, text holds still.
 - Captions and titles: the "Margin video scripts" Google Doc. Set covers before posting. Uploads through Chrome take 10 MB at most.
 - Builders in Documents\Margin Tools\Videos\Source\n: wk.py (weekly gold), mg.py and sd.py (faceless news; sd.py "Is this slowing down?" is done, scheduled 12/22 3:00 PM on all three, Instagram story 3:05), ft.py and fn.py (on camera), fs.py (covers,
   stories), feat.py (feature demos), endcard.py and swapend.py (the ending), chk_safe.py (nothing under the apps' buttons), brand.py (logo header).
