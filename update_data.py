@@ -4773,7 +4773,7 @@ def main():
         print(f"WARNING: route legs skipped: {err}", file=sys.stderr)
     global CHARACTER_LOOKUP, HIDDEN_CHARACTERS
     HIDDEN_CHARACTERS = {str(h).lower() for h in config.get("hide_characters") or []}
-    CHARACTER_LOOKUP = lambda name: api_get("/profile/wow/character/" + urllib.parse.quote(name.lower().replace(" ", "-")),
+    CHARACTER_LOOKUP = None if config.get("character_lookups") is False else lambda name: api_get("/profile/wow/character/" + urllib.parse.quote(name.lower().replace(" ", "-")),
                                             token, region, f"profile-forever-{region}")
     try:
         build_verified(UPLOADED["scans"], data["updated"],

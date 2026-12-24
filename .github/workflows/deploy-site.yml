@@ -74,6 +74,7 @@ jobs:
           if [ -d /tmp/hourly/item ]; then cp -r /tmp/hourly/item site/ && echo "Took the item pages."; fi
           if [ -d /tmp/hourly/best ]; then cp -r /tmp/hourly/best site/ && echo "Took the bot's pictures."; fi
           if [ -d /tmp/hourly/sales ]; then cp -r /tmp/hourly/sales site/ && echo "Took the per-market sales files."; fi
+          if [ -d /tmp/hourly/eu ]; then cp -r /tmp/hourly/eu site/ && echo "Took Europe's prices."; fi
           if [ -d /tmp/hourly/art ] && [ ! -d site/art ]; then cp -r /tmp/hourly/art site/; fi
           if [ -f /tmp/hourly/sitemap.xml ]; then cp /tmp/hourly/sitemap.xml site/; fi
           if [ -f /tmp/hourly/item.js ]; then cp /tmp/hourly/item.js site/; fi   # the item pages' script, same run as them
@@ -99,6 +100,7 @@ jobs:
                   with urllib.request.urlopen(request, timeout=60) as response:
                       body = response.read()
                   parsed = json.loads(body)
+                  (site / name).parent.mkdir(parents=True, exist_ok=True)
                   (site / name).write_bytes(body)
                   print(f"Copied {name} ({len(body) // 1024} KB)")
                   return parsed
@@ -150,6 +152,21 @@ jobs:
           copy("raid.json", False)
           copy("best.json", False)
           copy("history/names.json", False)
+          # Europe's prices (12/23/2026): the same files under eu/
+          if copy("eu/data.json", False):
+              for name in ("flips", "dungeons", "disenchant", "crates", "turnover", "raid", "best", "history", "snapshot-times", "addon-prices",
+                           "history/names", "history/index"):
+                  copy(f"eu/{name}.json", False)
+              for n in range((json.loads((site / "eu/history/index.json").read_text()) if (site / "eu/history/index.json").exists() else {}).get("shards", 0)):
+                  copy(f"eu/history/{n}.json", False)
+              for key in ((copy("eu/sales.json", False) or {}).get("houses") or {}):
+                  copy("eu/sales/" + str(key).replace(":", "-") + ".json", False)
+              try:
+                  text = prices_lua.to_lua(json.loads((site / "eu/addon-prices.json").read_text(encoding="utf-8")), True).encode("utf-8")
+                  (site / "eu/addon-prices.lua").write_bytes(text)
+                  (site / "eu/addon-prices.txt").write_text(hashlib.sha256(text).hexdigest() + "\n")
+              except Exception as err:
+                  print(f"Skipped eu/addon-prices.lua: {err}")
           EOF
 
       - name: Rebuild the farm routes round blocked legs
