@@ -182,10 +182,11 @@ something is done, take it out (git keeps it). The long version, with every fini
 ## Videos
 - Scheduled on TikTok, YouTube and Instagram (Pacific): Sell, Tue 12/22 10 AM; Shaper's Terrace, Tue 6 PM; 2.0, Wed 12/23 10 AM; Undercut, Wed 6 PM;
   Hardcore, Thu 12/24 10 AM; Craft all now, Fri 12/25 10 AM. Zach's own: market report photo Thu 6 PM.
-- **Next nine, scripts and captions in the doc ("To record next"), not recorded yet** (12/23/2026, Zach: "We're also running out of videos"), one a day: Not in the patch
-  notes Sat 12/26 (news, goes stale first), 454 gold don't make it 12/27, Weekly gold Mon 12/28 (written that day), Europe 12/29, Craft vs buy 12/30, Gold before 300
-  12/31, Dungeons by level 1/1, Leveling 1/2, Prices in Discord 1/3. Prices are from 12/23: refresh each before Zach records it. Skill 1 Linen Cloak looks like
-  a great craft at Horde PvP (2g) and isn't: one seller, 2s everywhere else.
+- **Eight new videos, all recorded** (12/23/2026; Zach: "Build whatever you can that doesn't get messed up by numbers changing"): 454 gold Thu 12/24 2:00 PM, Not in the patch
+  notes Sat 12/26 (news: recheck its facts that morning), Margin has Europe Sun 12/27 10:00 AM, Margin's Discord Mon 12/28, Gold before 300 Tue 12/29, Craft vs buy Wed 12/30,
+  Dungeons by level Fri 1/1, Leveling Sat 1/2. Zach told me to schedule 454 and Europe; the others need their OK. Weekly gold, Mon 12/28, is written and recorded that day.
+- Their builder is Videos\Source\n\next: `nx.py <name> sheet | check | cover | render | story | sound` (`sound` changes only the sound, in seconds), one `v_<name>.py` each.
+  `prices.py` says whether every spoken price still holds: run it before each one goes out. `take/<name>.num.json` keeps the prices as recorded.
 - Captions and titles: the "Margin video scripts" Google Doc. Set covers before posting. Uploads through Chrome take 10 MB at most.
 - Builders in Documents\Margin Tools\Videos\Source\n: wk.py (weekly gold), mg.py and sd.py (faceless news; sd.py "Is this slowing down?" is done, scheduled 12/22 3:00 PM on all three, Instagram story 3:05), ft.py and fn.py (on camera), fs.py (covers,
   stories), feat.py (feature demos), endcard.py and swapend.py (the ending), chk_safe.py (nothing under the apps' buttons), brand.py (logo header).
