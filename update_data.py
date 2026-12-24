@@ -37,6 +37,7 @@ CACHE_DIR = ROOT / "cache"
 SITE_DIR = ROOT / "site"
 COPPER_PER_GOLD = 10000
 DELAY = 0.1  # seconds between small requests
+AT_ONCE = 8  # small requests going at the same time (in_parallel); Blizzard allows 100 a second
 MAX_REAGENTS = 12
 RULESET_NAMES = {1: "PvP", 2: "Normal", 3: "Roleplay", 15: "Roleplay PvP"}
 
@@ -148,6 +149,26 @@ def api_get(path, token, region, namespace):
     raise UpdateError(f"Gave up after repeated errors for {path}.")
 
 
+def in_parallel(work, items):
+    """work(item) for every item, several at a time; the answers in the items' order. The first error stops the rest.
+    12/23/2026: four or five hourly updates a day waited 4 to 15 minutes while recipes came in one by one."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def one(item):
+        out = work(item)
+        time.sleep(DELAY)
+        return out
+
+    with ThreadPoolExecutor(max_workers=AT_ONCE) as pool:
+        futures = [pool.submit(one, item) for item in items]
+        try:
+            return [f.result() for f in futures]
+        except BaseException:
+            for f in futures:
+                f.cancel()
+            raise
+
+
 # ----------------------------------------------------------------------------
 # Recipes
 # ----------------------------------------------------------------------------
@@ -255,28 +276,45 @@ def get_recipes(token, region, config, profession):
     return recipes
 
 
+RECIPES_REFRESHED = []  # professions downloaded this run
+
+
 def _get_recipes(token, region, config, profession):
+    """A profession's recipes, from the cache or downloaded again once a day. One profession an hour (the others wait for
+    a later run, a day at most), and yesterday's when Blizzard doesn't answer: prices never wait for recipes."""
     name = profession["name"]
-    cache_file = CACHE_DIR / f"recipes-{slug(name)}.json"
-    cache = load_json(cache_file)
-    if is_fresh(cache, config.get("refresh_recipes_hours", 24)):
+    cache = load_json(CACHE_DIR / f"recipes-{slug(name)}.json")
+    hours = config.get("refresh_recipes_hours", 24)
+    if is_fresh(cache, hours):
         print(f"{name}: using {len(cache['recipes'])} cached recipes.")
         return cache["recipes"]
+    if RECIPES_REFRESHED and is_fresh(cache, 2 * hours):
+        print(f"{name}: using {len(cache['recipes'])} cached recipes (new ones in a later run: {RECIPES_REFRESHED[0]} was this run's).")
+        return cache["recipes"]
+    try:
+        recipes = download_recipes(token, region, profession)
+    except UpdateError as err:
+        if not is_fresh(cache, 14 * 24):
+            raise
+        print(f"WARNING: {err} Using the last {len(cache['recipes'])} recipes.", file=sys.stderr)
+        return cache["recipes"]
+    RECIPES_REFRESHED.append(name)
+    return recipes
 
+
+def download_recipes(token, region, profession):
+    name = profession["name"]
+    cache_file = CACHE_DIR / f"recipes-{slug(name)}.json"
     namespace = f"static-forever-{region}"
     profession_id = find_profession_id(token, region, namespace, name, profession.get("fallback_id"))
     recipe_list = collect_recipe_list(token, region, namespace, profession_id, name)
     if not recipe_list:
         raise UpdateError(f"{name}: no recipes were found. Forever's recipe data may not be available through the API yet.")
     print(f"{name}: downloading {len(recipe_list)} recipes...")
-    recipes = []
-    for number, (recipe_id, recipe_name, tier) in enumerate(recipe_list, start=1):
-        recipe = read_recipe(recipe_id, recipe_name, tier, token, region, namespace)
-        if recipe:
-            recipes.append(recipe)
-        time.sleep(DELAY)
-        if number % 50 == 0:
-            print(f"  {number}/{len(recipe_list)}")
+    began = time.time()
+    found = in_parallel(lambda r: read_recipe(r[0], r[1], r[2], token, region, namespace), recipe_list)
+    recipes = [r for r in found if r]
+    print(f"  {len(recipes)} of {len(recipe_list)} in {time.time() - began:.0f} s")
     if not recipes:
         raise UpdateError(f"{name}: recipes were found but none had reagent data.")
     save_json(cache_file, {"fetched": time.time(), "recipes": recipes})
@@ -295,14 +333,14 @@ def get_vendor_prices(token, region, config, item_ids):
     namespace = f"static-forever-{region}"
     print(f"Looking up vendor prices for {len(item_ids)} reagents...")
     prices = {}
-    for item_id in sorted(item_ids):
-        data = api_get(f"/data/wow/item/{item_id}", token, region, namespace)
+    wanted = sorted(item_ids)
+    answers = in_parallel(lambda i: api_get(f"/data/wow/item/{i}", token, region, namespace), wanted)
+    for item_id, data in zip(wanted, answers):
         price = 0
         if data:
             stack = data.get("purchase_quantity") or 1
             price = (data.get("purchase_price") or 0) / max(stack, 1) / COPPER_PER_GOLD
         prices[str(item_id)] = round(price, 6)
-        time.sleep(DELAY)
     save_json(cache_file, {"fetched": time.time(), "prices": prices})
     return {int(k): v for k, v in prices.items()}
 
@@ -657,8 +695,9 @@ def get_item_info(token, region, item_ids, limit, recheck_days=7):
             if str(i) not in items or (items[str(i)][0] is None and now - items[str(i)][3] > recheck_days * 86400)]
     namespace = f"static-forever-{region}"
     done = 0
-    for item_id in todo[:max(0, int(limit))]:
-        data = api_get(f"/data/wow/item/{item_id}", token, region, namespace)
+    batch = todo[:max(0, int(limit))]
+    answers = in_parallel(lambda i: api_get(f"/data/wow/item/{i}", token, region, namespace), batch)
+    for item_id, data in zip(batch, answers):
         sell = name = None
         quality = 1
         if isinstance(data, dict):
@@ -667,7 +706,6 @@ def get_item_info(token, region, item_ids, limit, recheck_days=7):
             name = text_of(data.get("name")) or None
         items[str(item_id)] = [sell, quality, name or "", now]
         done += 1
-        time.sleep(DELAY)
     save_json(ITEM_CACHE, {"items": items})
     known = sum(1 for i in item_ids if str(i) in items and items[str(i)][0] is not None)
     left = max(0, len(todo) - done)
