@@ -181,13 +181,16 @@ something is done, take it out (git keeps it). The long version, with every fini
 
 ## Videos
 - Scheduled on TikTok, YouTube and Instagram (Pacific): Sell, Tue 12/22 10 AM; Shaper's Terrace, Tue 6 PM; 2.0, Wed 12/23 10 AM; Undercut, Wed 6 PM;
-  Hardcore, Thu 12/24 10 AM; Craft all now, Fri 12/25 10 AM. Zach's own: market report photo Thu 6 PM.
-- **Set on TikTok, YouTube and Instagram, stories on Instagram 5 minutes later** (Pacific): 454 gold Thu 12/24 2:00 PM, then 10:00 AM each: Europe Sun 12/27, Margin's
-  Discord Mon 12/28, Gold before 300 Tue 12/29, Craft vs buy Wed 12/30, Dungeons by level Fri 1/1. TikTok stories are Zach's, from the phone (Drive "Finished videos", "00 story").
-- **Done, not scheduled**: Not in the patch notes (for Sat 12/26; recheck its facts and the soul bag's price that morning). Leaderboards (waits for the competition's prize and date, and
-  its first sentence recorded again: others hold records without a name, so "I hold every record" isn't true). Self-Found, two edits: Zach's voice (`v_sf.py`) and a guest's
+  Hardcore, Thu 12/24 10 AM; Craft all now, Sat 12/26 10 AM (no story). Zach's own: market report photo Thu 6 PM.
+- **Set on TikTok, YouTube and Instagram, stories on Instagram 5 minutes later** (Pacific): 454 gold Thu 12/24 2:00 PM, then 10:00 AM each: Not in the patch notes
+  Fri 12/25 (swapped with Craft all now, Zach 12/24), Europe Sun 12/27, Margin's Discord Mon 12/28, Gold before 300 Tue 12/29, Craft vs buy Wed 12/30, Dungeons by level
+  Fri 1/1, Leveling Sat 1/2, Leaderboards Tue 1/5 (the boards start over that morning). Free: Thu 12/31. TikTok stories are Zach's, from the phone (Drive "Finished videos", "00 story").
+- **Leaderboards is scheduled with a first sentence that isn't true** ("I hold every record": others hold records without a name). The line to record is in the scripts doc; once Zach
+  has, render it and replace the post on all three sites before 1/5. TikTok can't edit or move a scheduled post: upload again, then delete the old one (Zach's OK each time).
+- **Done, not scheduled**: Self-Found, two edits: Zach's voice (`v_sf.py`) and a guest's
   (`v_sfs.py`); Zach picks one, first week of February, after a dungeon run or two on the PTR. Zach, 12/23: "Don't schedule the self found videos yet". Both are in Drive, with their stories and covers.
-- **Leveling (Sat 1/2) is held**: the Steel Breastplate it names dropped from about 5g to 3g70. Weekly gold, Mon 12/28, is written and recorded that day.
+- **Leveling (Sat 1/2) says the Steel Breastplate sells for around 5g; on 12/24 it was 3g26** (captions leave the price out). Zach: keep it scheduled, keep checking. The scheduled
+  task "Leveling video: daily price check" runs at 8 AM until it posts and only tells Zach, never touches the post. Delete the task after 1/2. Weekly gold, Mon 12/28, is written and recorded that day.
 - Their builder is Videos\Source\n\next: `nx.py <name> sheet | check | cover | render | story | sound` (`sound` changes only the sound, in seconds), one `v_<name>.py` each.
   Sounds per moment: `SND` in each `v_<name>.py`, made in `sfx.py`; the mixer sets how loud each is heard (`lev.py <name> next/take/<name>.wav` lists them).
   Navy music is `Music/margin-lofi-soft.mp3`: the same lo-fi with only its crackle 4 dB lower (`mus/soft.py`).
