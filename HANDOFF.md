@@ -31,18 +31,18 @@ something is done, take it out (git keeps it). The long version, with every fini
 - A file that hangs: bot.js asks again after 0.5 and 1.2 s; past 2 s it says "thinking" and fills in the answer (tried live with `{"WAIT_MS": 1}`).
 - "Brag" section, open to everyone: #big-flips, #mail-hauls, #big-drops, #dungeon-runs (Zach, 12/23/2026).
 - The Discord link (12/23/2026): on the site; in the app and the addon (`MarginReport.lua`, Settings > Report a bug, `/margin bug`) out with 2.0.3 and app 0.1.8.
-- Animated server icon: `Margin Discord/margin-discord-icon-animated.gif` in Drive. Needs Boost Level 1 (2 boosts) before Discord takes it.
-- Artwork: Drive "Margin Discord".
+- Animated server icon: `5 Logos and banners/margin-discord-icon-animated.gif`. Needs Boost Level 1 (2 boosts) before Discord takes it.
+- Artwork: `5 Logos and banners`.
 
 ## Where things are
 - **Addon 2.0.3** is out (CurseForge file 10561575 and Wago, 12/23, `addon-live` = 487c15d). 2.0.2 (12/22): the crafter you pick stays lit, arrows in that window.
 - **2.0.1**, the same evening: craft request fixes (not tried between two real players yet) and the Everloot route spots.
-  Store page text can't be changed by either store's API: it's pasted by hand or in Chrome, signed in (texts: Drive "Margin store pages").
-  hello@margintools.app forwards to the project's own Gmail, which can also send as it. Creator list and messages: Drive "Margin outreach". Six sent 12/22; two more are written and wait for 12/23 (addresses from their YouTube pages, Zach does the CAPTCHA).
+  Store page text can't be changed by either store's API: it's pasted by hand or in Chrome, signed in (texts: `7 Store pages`).
+  hello@margintools.app forwards to the project's own Gmail, which can also send as it. Creator list and messages: `Creator outreach.md` beside the scripts doc. Six sent 12/22; two more are written and wait for 12/23 (addresses from their YouTube pages, Zach does the CAPTCHA).
 - **Addon 2.0.0** came out the same day. `main` has all of it; the next addon change starts from `main`.
 - Passed in game (Zach, 12/22): gold on the way, the Disenchant window with its arrows.
 - **2.0's video** is set for Wed 12/23 10:00 AM (Instagram story 10:05), TikTok, YouTube, Instagram; Undercut moved to Wed 6:00 PM. Builder:
-  Videos\Source\n\l20.py with launch\scenes.js.
+  Video tools\n\l20.py with launch\scenes.js.
 - Node spots: Everloot is in (12/22, tools/everloot_nodes.py: 1,840 spots, 89% within 12 yards of a known one; Mount Hyjal has ore now). The addon
   gets them with its next code release. Blasted Lands ore and Shen'dralas still have too few.
 - Store pages for 2.0: addon/CURSEFORGE_DESCRIPTION.md and WAGO_DESCRIPTION.md, for Zach to paste.
@@ -88,7 +88,7 @@ something is done, take it out (git keeps it). The long version, with every fini
   full 180 s. Now the first try waits 30 s, then 60, 120, 180 (`API_WAITS`), and the log lines carry their real times. Not proven yet on the runs that used to be slow (a profession's recipes or vendor
   prices are due): the next ones are 12/24 from about 9:20 AM Pacific. Look for "of N in M s" in the log of "Download recipes and prices".
 - **Controller support** (12/23/2026): on `main`, not released; nobody has tried it on a real controller. Test zip and the tester's list: Drive
-  "Margin controller test". The big unknown is whether A on Buy, Post and Cancel counts as a real click for the game.
+  "8 Mockups and tests/Controller test". The big unknown is whether A on Buy, Post and Cancel counts as a real click for the game.
 - **2.0.3** (12/23/2026): seen in game: buying at 1.7 to 1.9 s, one click each. Selling (3:49 PM): 7 of 7 posted, 1.2 to 2.4 s
   apart, one needed a second click (fixed for 2.0.4). Not yet:
   the item card on Buy and Sell rows, Plan's bottom row, the arrows, Report a bug.
@@ -97,7 +97,7 @@ something is done, take it out (git keeps it). The long version, with every fini
 - Not tried in game yet: the dungeon timer's Start Upper / Start Undead / Start over, and a full farm route.
 - **SignPath** (free signing, DECISIONS.md): two-factor on GitHub is on (12/21). Apply at signpath.org/apply once people use the app: they want
   proof of a reputation. Zach's part: name, email, terms, CAPTCHA. After approval: CODE_SIGNING.md, the page's wording, release.yml.
-- Gallery cards: done 12/23/2026. The 13 in the 2.0.3 look (Drive "Margin gallery cards/2.0", Videos\Source\n\gallery\cards20.py) are on CurseForge
+- Gallery cards: done 12/23/2026. The 13 in the 2.0.3 look (`7 Store pages/Gallery cards`, Video tools\n\gallery\cards20.py) are on CurseForge
   (first five featured) and Wago (shows the newest first), older ones deleted on both. Next look change: redraw, upload, delete the old.
 - TikTok stories (phone only): the mage one and the weekly gold one.
 - In game only: does a copper price under 10g post; is a sold commodity's buyoutAmount each or in all; party tracking in a real group
@@ -179,19 +179,29 @@ something is done, take it out (git keeps it). The long version, with every fini
   first); one-folder pick; QR from addon to phone.
 - Not checked: a Features part switched back on without a reload (cooldowns, craft timer); Opera's auto sync in a real Opera.
 
+## Files: the same folders on Zach's PC and the Drive (12/24/2026)
+- PC: `C:\Users\zachd\OneDrive\Documents\Margin Tools`. Drive: `G:\My Drive\Margin Tools`. In both: 1 Ready to post, 2 Posted, 3 Recordings, 4 Photo posts, 5 Logos and
+  banners, 6 Music and art, 7 Store pages, 8 Mockups and tests, 9 Old, with the scripts doc and `Creator outreach.md` beside them.
+- A video, its cover and its story share one name: `2026-12-25 Not in the patch notes.mp4`, `... - cover.png`, `... - story.mp4`. Its recording has it too, in 3 Recordings.
+  A new video goes in 1 Ready to post on both sides; once it's posted, move all three to 2 Posted on both. A new version replaces the old one, which goes to 9 Old.
+- OBS saves into 3 Recordings on the PC. Only the takes that were used go on the Drive, renamed after their video (on the PC too).
+- Only on the PC: `Video tools` (the video builders), unused recordings, extra old copies in 9 Old. `Video tools\both_sides.py` lists what one side lacks; with `go` it copies it.
+- `4 Photo posts/Market reports` on the Drive: the nightly cloud task finds it by its folder id, so move it whole, never make a new one.
+- Every move of 12/24 is listed in `9 Old\What moved on 2026-12-24.txt` on the PC.
+
 ## Videos
 - Scheduled on TikTok, YouTube and Instagram (Pacific): Sell, Tue 12/22 10 AM; Shaper's Terrace, Tue 6 PM; 2.0, Wed 12/23 10 AM; Undercut, Wed 6 PM;
   Hardcore, Thu 12/24 10 AM; Craft all now, Sat 12/26 10 AM (no story). Zach's own: market report photo Thu 6 PM.
 - **Set on TikTok, YouTube and Instagram, stories on Instagram 5 minutes later** (Pacific): 454 gold Thu 12/24 2:00 PM, then 10:00 AM each: Not in the patch notes
   Fri 12/25 (swapped with Craft all now, Zach 12/24), Europe Sun 12/27, Margin's Discord Mon 12/28, Gold before 300 Tue 12/29, Craft vs buy Wed 12/30, Dungeons by level
-  Fri 1/1, Leveling Sat 1/2, Leaderboards Tue 1/5 (the boards start over that morning). Free: Thu 12/31. TikTok stories are Zach's, from the phone (Drive "Finished videos", "00 story").
+  Fri 1/1, Leveling Sat 1/2, Leaderboards Tue 1/5 (the boards start over that morning). Free: Thu 12/31. TikTok stories are Zach's, from the phone (`1 Ready to post`, "- story").
 - **Leaderboards is scheduled with a first sentence that isn't true** ("I hold every record": others hold records without a name). The line to record is in the scripts doc; once Zach
   has, render it and replace the post on all three sites before 1/5. TikTok can't edit or move a scheduled post: upload again, then delete the old one (Zach's OK each time).
 - **Done, not scheduled**: Self-Found, two edits: Zach's voice (`v_sf.py`) and a guest's
   (`v_sfs.py`); Zach picks one, first week of February, after a dungeon run or two on the PTR. Zach, 12/23: "Don't schedule the self found videos yet". Both are in Drive, with their stories and covers.
 - **Leveling (Sat 1/2) says the Steel Breastplate sells for around 5g; on 12/24 it was 3g26** (captions leave the price out). Zach: keep it scheduled, keep checking. The scheduled
   task "Leveling video: daily price check" runs at 8 AM until it posts and only tells Zach, never touches the post. Delete the task after 1/2. Weekly gold, Mon 12/28, is written and recorded that day.
-- Their builder is Videos\Source\n\next: `nx.py <name> sheet | check | cover | render | story | sound` (`sound` changes only the sound, in seconds), one `v_<name>.py` each.
+- Their builder is Video tools\n\next: `nx.py <name> sheet | check | cover | render | story | sound` (`sound` changes only the sound, in seconds), one `v_<name>.py` each.
   Sounds per moment: `SND` in each `v_<name>.py`, made in `sfx.py`; the mixer sets how loud each is heard (`lev.py <name> next/take/<name>.wav` lists them).
   Navy music is `Music/margin-lofi-soft.mp3`: the same lo-fi with only its crackle 4 dB lower (`mus/soft.py`).
   Panels (`pn`, `win`, `img`) are lit, never one flat color (Zach: "REALLY flat"): a soft gradient, a light top edge, a shadow, the item's own color behind its icon.
@@ -205,7 +215,7 @@ something is done, take it out (git keeps it). The long version, with every fini
   Posted videos (newest first) and Posted news videos. Under each video's title and date, every text sits in its own paragraph below a gold label, always in this order: Script, Title, Caption
   (hashtags under it), Story caption, YouTube title, YouTube description, Sources, Notes. New videos go in the same way; after a video posts, move it to Posted and take its row out of the table.
 - Captions and titles: the "Margin video scripts" Google Doc. Set covers before posting. Uploads through Chrome take 10 MB at most.
-- Builders in Documents\Margin Tools\Videos\Source\n: wk.py (weekly gold), mg.py and sd.py (faceless news; sd.py "Is this slowing down?" is done, scheduled 12/22 3:00 PM on all three, Instagram story 3:05), ft.py and fn.py (on camera), fs.py (covers,
+- Builders in Documents\Margin Tools\Video tools\n: wk.py (weekly gold), mg.py and sd.py (faceless news; sd.py "Is this slowing down?" is done, scheduled 12/22 3:00 PM on all three, Instagram story 3:05), ft.py and fn.py (on camera), fs.py (covers,
   stories), feat.py (feature demos), endcard.py and swapend.py (the ending), chk_safe.py (nothing under the apps' buttons), brand.py (logo header).
 - Rules: blocks centered (110 to 970), the logo's top edge at y 240 or lower, captions end above 1740; news charcoal and gold with Suln on
   top, market videos navy, Hardcore red. Weekly gold: pick a craft whose profit held over two hourly checks, name no single flip.

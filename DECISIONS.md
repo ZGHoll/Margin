@@ -214,7 +214,7 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   navy, no fade, no lit line; brighter with gold words under the mouse. The main button is one solid gold. The picked tab or chip
   is a brighter box with white words, no gold top edge. Still arrows, the same height (slimmer was offered; 20 px is
   small enough to click). The windows keep their light. Replaces the button parts of the two entries below.
-- **The Lit look, addon** (12/21/2026, Zach picked "1 Lit" of four whole-window mockups; Drive "Margin 2.0 mockups/Buttons
+- **The Lit look, addon** (12/21/2026, Zach picked "1 Lit" of four whole-window mockups; Drive "8 Mockups and tests/Buttons
   and looks"): light falls from the top on everything. Windows: a soft glow under a top edge that catches the light.
   Buttons: a lit navy panel, light text, **no outline** (replaces 1.9's light gold edge and gold text); gold words and a
   gold top edge only under the mouse. Picked tab or chip: brighter, gold top edge, white text; tabs you're not on are just
