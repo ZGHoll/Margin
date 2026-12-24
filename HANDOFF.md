@@ -77,6 +77,10 @@ something is done, take it out (git keeps it). The long version, with every fini
 - **Addon 2.0.4, on `main` and in Zach's game, not released:** Dip, the gold line and the click sound (tried 12/23: "Feels good"), the Sell and Cancel fix
   (timed 12/23, 6:20 PM: 13 of 14 posts on one click, ready again after about 0.9 s), controller support (nobody has tried it), and the Auctions tab with
   everything you have listed (12/23, not seen in game yet). Zach tries the list first, then his OK.
+- **Canceling with the new Auctions tab, timed 12/23, 8:03 PM:** 4 of 4 on the first click, canceled in about 0.45 s, free again after about 1 s. Not tried yet: clicking a row
+  nobody undercut (they had none up). Home counted the 4 as still listed when the house was closed right after: fixed, in the game.
+- **Mocked up 12/23, waits for Zach's pick:** the site's auction house picker (US or Europe first, then all twelve houses at once) and a slimmer Crafting page (1 one line
+  each, 2 the same with three that sell every day on top). Drive "Margin 2.0 mockups": margin-market-picker, margin-crafting-desktop, margin-crafting-phone.
 - **Canceling, timed 12/23** (before the new list): 4 cancels took 1, 2, 3 and 2 clicks. After each one the game's own Auctions tab reads its list again and
   keeps the house busy for 1 to 3 seconds; that part can't be sped up. Cancel is grey for it now. To check: `/margin ah timer`, a few cancels, `/reload`.
 - **The site opens faster, on one finished screen** (12/23/2026): on a computer 0.64 s to the finished first screen (was 0.93), on a slow phone 2.1 s (was
