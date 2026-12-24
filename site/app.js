@@ -712,9 +712,6 @@
   var activeTab = "rank";
   var houseConfirmed = false;
   var rulesetData = {}, activeRuleset = null, baseRuleset = null, confirmedMap = {}, houseMap = {}, finderNames = {};
-  var houseSnoozed = false;
-  var pickerOpen = false;   // the realm type / house picker is shown in full even though a house is confirmed
-  var slimOpened = false;   // the picker was opened from Plan's one line (Change)
   var rsMulti = false;      // more than one realm type to choose from
   var TABS = ["rank", "cvb", "hunt", "lvl"];   // the shopping list moved to the corner drawer (shopPill)
   // Top-level switch. "crafting" is the original Margin page.
@@ -895,12 +892,6 @@
     var base = String(h.label || "House " + h.id).replace(/ Market$/, "");   // (data from before 12/23/2026)
     return f ? f + " \u00b7 " + base : (h.name || "House") + " \u00b7 " + base;
   }
-  function houseBusy(h, among) {   // busy / medium / quiet, from the number of listings compared with the busiest house
-    var most = Math.max.apply(null, (among || data.houses).map(function (x) { return x.listings || 0; }));
-    if (!h.listings || !most) return "";
-    var share = h.listings / most;
-    return share >= 0.5 ? "busy" : share >= 0.08 ? "medium" : "quiet";
-  }
   function houseName(id) {
     var h = data.houses.filter(function (x) { return String(x.id) === String(id); })[0];
     return h ? houseLabel(h) : "house " + id;
@@ -929,12 +920,10 @@
   function fillHouses(preferred) {
     var sel = $("house");
     sel.textContent = "";
-    // Grouped by faction (most players know theirs), busiest houses first.
+    // Grouped by faction (most players know theirs). Nobody sees this list: the panel under the market box sets it.
     var groups = [["Alliance", "Alliance"], ["Horde", "Horde"], ["Blackwater", "Blackwater (neutral, 15% cut)"], ["", "Other"]];
     // The other region's houses are in the list too (the US ones first, always): picking one opens the page there.
-    var sides = {};
-    sides[region] = data.houses;
-    ["us", "eu"].forEach(function (r) { if (r !== region && (data.other_houses || {})[r]) sides[r] = data.other_houses[r]; });
+    var sides = houseSides();
     groups.forEach(function (g) {
       var box = document.createElement("optgroup");
       box.label = g[1];
@@ -944,15 +933,24 @@
     sel.value = preferred && data.prices[String(preferred)] ? String(preferred) : String(data.default_house);
     markChosenHouse();
   }
-  function fillSide(box, faction, side, houses) {
-    var list = houses.filter(function (h) { return houseFaction(h) === faction; });
-    // Markets in their fixed order (PvP, Normal, RP, RP PvP), so every faction's list reads the same.
+  function houseSides() {   // { us: [houses], eu: [houses] }: this page's own region, and the other one when the data has it
+    var sides = {};
+    sides[region] = data.houses;
+    ["us", "eu"].forEach(function (r) { if (r !== region && (data.other_houses || {})[r]) sides[r] = data.other_houses[r]; });
+    return sides;
+  }
+  function houseRule(h) { return String(h.label || "House " + h.id).replace(/ Market$|^EU /g, ""); }   // PvP, Normal, RP, RP PvP
+  // One faction's houses, in their fixed order, so every faction's row reads the same.
+  function factionHouses(faction, houses) {
     var order = ["PvP", "Normal", "RP", "RP PvP"];
-    var rank = function (h) { var i = order.indexOf(String(h.label || "").replace(/ Market$|^EU /g, "")); return i === -1 ? 9 : i; };
-    list.sort(function (a, b) { return rank(a) - rank(b) || (b.listings || 0) - (a.listings || 0) || a.id - b.id; });
+    var rank = function (h) { var i = order.indexOf(houseRule(h)); return i === -1 ? 9 : i; };
+    return houses.filter(function (h) { return houseFaction(h) === faction; })
+      .sort(function (a, b) { return rank(a) - rank(b) || (b.listings || 0) - (a.listings || 0) || a.id - b.id; });
+  }
+  function fillSide(box, faction, side, houses) {
+    var list = factionHouses(faction, houses);
     list.forEach(function (h) {
-      var busy = houseBusy(h, houses);
-      var short = (faction ? String(h.label || "House " + h.id).replace(/ Market$/, "") : houseLabel(h)) + (busy ? " \u00b7 " + busy : "");
+      var short = faction ? String(h.label || "House " + h.id).replace(/ Market$/, "") : houseLabel(h);
       var option = el("option", short);
       option.value = (side === region ? "" : side + ":") + h.id;
       option.setAttribute("data-short", short);
@@ -977,7 +975,93 @@
     try { history.replaceState(null, "", location.pathname + location.search + "#" + rest.join("&")); } catch (e) { /* what's saved says it */ }
     location.reload();
   }
-  // The closed box shows only the chosen option, so that one also names its faction ("Horde · PvP · busy").
+  // The picker (12/23/2026, Zach: "easier to have a 2-option region selection, and then AH selection"): a panel under the
+  // market box with US or Europe on top, then every house of that region in view, a faction a row. One click picks.
+  var hpSide = "us";   // the region whose houses it shows
+  function pick(text, on, fn) {
+    var b = button(text, "seg-b hp-b" + (on ? " on" : ""), fn);
+    b.setAttribute("aria-pressed", String(!!on));
+    return b;
+  }
+  function drawHousePop() {
+    var sides = houseSides(), set = $("hpSides"), box = $("hpHouses"), now = String($("house").value);
+    if (!sides[hpSide]) hpSide = region;
+    $("hpRegion").hidden = !(sides.us && sides.eu);
+    set.textContent = ""; box.textContent = "";
+    [["us", "US"], ["eu", "Europe"]].forEach(function (r) {
+      if (sides[r[0]]) set.appendChild(pick(r[1], hpSide === r[0], function () {
+        hpSide = r[0];
+        drawHousePop();
+        $("hpSides").querySelector(".on").focus();
+      }));
+    });
+    [["Alliance", "Alliance"], ["Horde", "Horde"], ["Blackwater", "Blackwater"], ["", "Other"]].forEach(function (f) {
+      var list = factionHouses(f[0], sides[hpSide]);
+      if (!list.length) return;
+      var row = el("div", null, "hp-row hp-side"), name = el("span", null, "hp-l"), houses = el("span", null, "hp-set");
+      if (f[0]) {
+        var img = document.createElement("img");
+        img.src = "/art/" + { Alliance: "side-alliance.webp", Horde: "side-horde.webp", Blackwater: "side-blackwater.webp" }[f[0]]; img.alt = ""; img.width = img.height = 24;
+        name.appendChild(img);
+      }
+      name.appendChild(document.createTextNode(f[1]));
+      if (f[0] === "Blackwater") name.appendChild(el("small", "15% cut"));
+      list.forEach(function (h) {
+        var b = pick(f[0] ? houseRule(h) : houseLabel(h), hpSide === region && String(h.id) === now, function () { chooseHouse((hpSide === region ? "" : hpSide + ":") + h.id); });
+        b.setAttribute("aria-label", f[1] + ", " + (hpSide === "eu" ? "Europe, " : "") + b.textContent);
+        houses.appendChild(b);
+      });
+      row.appendChild(name); row.appendChild(houses);
+      box.appendChild(row);
+    });
+    // By price: it compares with the prices this page has. The addon knows the US houses only, for now.
+    var byPrice = hpSide === region, byAddon = hpSide === "us";
+    $("hpFoot").hidden = !byPrice && !byAddon;
+    $("hpFind").hidden = !byPrice;
+    $("hpAddon").hidden = !byAddon;
+    $("hpDot").hidden = byPrice;
+    $("hpOr").hidden = !byAddon;
+  }
+  function chooseHouse(value) {
+    housePop(false, true);
+    $("house").value = value;
+    $("house").dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  function placeHousePop() {
+    var pop = $("housePop"), bar = document.querySelector(".topbar").getBoundingClientRect(), chip = $("houseChange").getBoundingClientRect();
+    var top = chip.bottom - bar.top + 8;
+    pop.style.top = top + "px";
+    pop.style.left = Math.max(12, Math.min(chip.left, document.documentElement.clientWidth - pop.offsetWidth - 12)) + "px";
+    pop.style.maxHeight = Math.max(200, window.innerHeight - Math.max(0, bar.top) - top - 12) + "px";
+  }
+  function housePop(open, back) {
+    var pop = $("housePop");
+    if (open === !pop.hidden) return;
+    pop.hidden = !open;
+    $("houseDim").hidden = !open;
+    $("houseChange").setAttribute("aria-expanded", String(open));
+    if (open) {
+      hpSide = region;
+      drawHousePop();
+      placeHousePop();
+      (pop.querySelector(".hp-side .on") || pop.querySelector(".hp-b")).focus({ preventScroll: true });
+    } else if (back) $("houseChange").focus({ preventScroll: true });
+  }
+  function wireHousePop() {
+    $("houseChange").addEventListener("click", function () { housePop($("housePop").hidden, true); });
+    $("houseDim").addEventListener("click", function () { housePop(false, true); });
+    window.addEventListener("resize", function () { if (!$("housePop").hidden) placeHousePop(); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !$("housePop").hidden) { e.stopPropagation(); housePop(false, true); }
+    });
+    // a click or a tab to something else in the header closes it too
+    ["pointerdown", "focusin"].forEach(function (ev) {
+      document.addEventListener(ev, function (e) {
+        if (!$("housePop").hidden && !$("housePop").contains(e.target) && !$("houseChange").contains(e.target)) housePop(false);
+      });
+    });
+  }
+  // The chosen option also names its faction ("Horde · PvP").
   // The auction cut in Crafting's and Gathering's settings follows the market (15% at Blackwater, 5% at a faction
   // house), unless you typed a cut of your own (anything but 5 or 15). They read 5% at Blackwater before (12/20/2026).
   function followCut() {
@@ -1001,7 +1085,7 @@
     $("rulesetLine").textContent = (data.rulesets || []).length > 1
       ? "This page shows " + String(data.region || "us").toUpperCase() + " " + rulesetName(data.ruleset) + " auction houses (" + data.houses.length + " of them)."
       : "This page shows all " + data.houses.length + " " + String(data.region || "us").toUpperCase() + " auction houses. Every realm type (Normal, PvP, Roleplay) shares them." +
-        (!data.other_houses ? "" : region === "eu" ? " Playing in the US? Pick one without EU in its name above first." : " Playing in Europe? Pick one of the EU houses above first.");
+        (!data.other_houses ? "" : region === "eu" ? " Playing in the US? Pick US under your auction house at the top first." : " Playing in Europe? Pick Europe under your auction house at the top first.");
     finderNames = {};
     var datalist = $("findItems");
     datalist.textContent = "";
@@ -1160,16 +1244,10 @@
     tierSelect.value = keep && tiers.indexOf(keep) !== -1 ? keep : "";
     var multi = tiers.length > 1;
     $("tierField").hidden = !multi;
-    $("toolbar").classList.toggle("four", multi);
   }
 
   function professionNames() {
     return (data.professions || [{ name: data.profession || "Tailoring" }]).map(function (p) { return p.name; });
-  }
-
-  function renderHint() {
-    var n = professionNames().length;
-    $("profHint").textContent = n + (n === 1 ? " profession" : " professions") + " available. Open the box to see them all.";
   }
 
   // Custom profession menu so every profession shows its icon.
@@ -1334,25 +1412,31 @@
   }
 
   // ---- tab: rankings
-  function podiumCard(r, place) {
-    var card = el("div", null, "medal r" + place);
-    card.appendChild(el("div", "#" + place + " best craft", "rank"));
-    card.appendChild(el("h3", r.name));
-    card.appendChild(el("div", [r.tierLabel, skillText(r)].filter(Boolean).join(" · ") || " ", "tier"));
-    card.appendChild(el("div", formatGold(r.profit), "big"));
-    card.appendChild(el("div", "profit per craft" + (r.roi === null ? "" : " - " + Math.round(r.roi * 100) + "% return"), "sub"));
-    card.appendChild(el("div", "Tap to see reagents ↓", "go"));
-    card.tabIndex = 0;
-    card.setAttribute("role", "button");
-    card.setAttribute("aria-label", "Show reagents for " + r.name + " in the list below");
-    card.addEventListener("click", function () { showRecipe(r.key); });
-    card.addEventListener("keydown", function (e) {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showRecipe(r.key); }
+  // "Sells every day": the three best profits among crafts that sell at least one a day. By profit alone the top of the
+  // list is often something that sits (12/23/2026: Tailoring's first eight all sold under one a day). Nothing sells
+  // daily, or it's the list's own first rows: no strip.
+  function drawQuick(rows, s) {
+    var box = $("quick"), byProfit = rows.filter(function (r) { return r.profit > 0; }).sort(function (a, b) { return b.profit - a.profit; });
+    var picks = byProfit.filter(function (r) { return r.sold !== null && r.sold >= 1; }).slice(0, 3);
+    box.textContent = "";
+    box.hidden = !picks.length || !!(s.search || "").trim() || picks.every(function (r, i) { return r === byProfit[i]; });
+    if (box.hidden) return;
+    box.appendChild(el("span", "Sells every day", "cq-l"));
+    picks.forEach(function (r) {
+      var b = button("", "cq-b", function () { showRecipe(r.key); }, "Show " + r.name + " in the list: " + formatGold(r.profit) + " profit, " + formatCount(r.sold) + " sold a day");
+      var text = el("span", null, "cq-t");
+      text.appendChild(el("b", r.name, "q" + Math.max(0, Math.min(5, qualityOf(r.itemId)))));
+      text.appendChild(el("small", formatCount(r.sold) + " sold a day"));
+      var pic = el("span", null, "ii q" + Math.max(0, Math.min(5, qualityOf(r.itemId))) + "b");
+      fillIcon(pic, r.itemId, iconFor(s.profession));
+      b.appendChild(pic);
+      b.appendChild(text);
+      b.appendChild(el("span", formatGold(r.profit), "pos"));
+      box.appendChild(b);
     });
-    return card;
   }
 
-  // Row handles, rebuilt on every render, so a podium card can open its recipe in the list.
+  // Row handles, rebuilt on every render, so "Sells every day" and Plan can open a recipe in the list.
   var rowHandles = {};
   function showRecipe(key) {
     if (!rowHandles[key]) { rankLimit = 1000000; render(); }
@@ -1368,6 +1452,11 @@
   var rankSort = null; // { col, dir } from clicking the rankings headings
   var RANK_KEYS = ["rank", "name", "profit", "roi", "sell", "listings", "sold", "cost"];
 
+  // Filters is lit while something in it narrows the list, so a short list never looks like all there is.
+  function markFilters(s) {
+    $("toolbar").classList.toggle("has-q", !!(s.search || "").trim());
+    $("advBtn").classList.toggle("on", !!(s.search || "").trim() || !!s.tier || s.minListings > 0 || !!s.hideScarce || !!s.favOnly || !s.hideIncomplete);
+  }
   function renderRank(s) {
     var rows = computeRows(data, s);
     rows.forEach(function (r, i) { r.rank = i + 1; r.key = s.profession + ":" + r.id; var sd = soldFor(r.itemId, s.house); r.sold = sd ? sd.avg : null; });
@@ -1378,12 +1467,7 @@
     var incomplete = computeRows(data, Object.assign({}, s, { hideIncomplete: false, search: "", tier: "", minListings: 0, maxSkill: 0, hideScarce: false }))
       .filter(function (r) { return r.status !== "ok"; }).length;
 
-    var podium = $("podium");
-    podium.textContent = "";
-    var best = rows.filter(function (r) { return r.profit !== null; }).slice(0, 3);
-    best.forEach(function (r, i) { podium.appendChild(podiumCard(r, i + 1)); });
-    $("podiumSection").hidden = best.length === 0;
-    if ($("podiumHead")) $("podiumHead").hidden = best.length === 0;
+    drawQuick(rows, s);
 
     if (rankSort && RANK_KEYS[rankSort.col]) {
       var rk = RANK_KEYS[rankSort.col];
@@ -1402,13 +1486,10 @@
     var showAll = !!(s.search || "").trim() || s.favOnly;
     var visible = showAll ? rows : pinned.concat(others.slice(0, rankLimit));
     var hiddenCount = rows.length - visible.length;
-    $("summary").textContent = rows.length + (rows.length === 1 ? " recipe" : " recipes") +
-      (hiddenCount > 0 ? " - showing " + visible.length : "") +
-      (incomplete ? " - " + incomplete + " recipes in total are missing a price" : "") +
-      (Object.keys(favs).length ? " - favorites are pinned to the top" : "");
-
-    var maxProfit = 0;
-    rows.forEach(function (r) { if (r.profit !== null && r.profit > maxProfit) maxProfit = r.profit; });
+    var order = rankSort ? "" : { profit: "best profit first", roi: "best return first", depth: "most listed first" }[s.rankBy];
+    $("heroText").textContent = rows.length + (rows.length === 1 ? " recipe" : " recipes");
+    if (order) $("heroText").appendChild(el("span", ", " + order + (rows.some(function (r) { return favs[r.key]; }) ? ", favorites on top" : ""), "lg"));
+    $("rankMissing").textContent = s.hideIncomplete && incomplete ? " " + incomplete + (incomplete === 1 ? " recipe has" : " recipes have") + " no price right now and " + (incomplete === 1 ? "isn't" : "aren't") + " shown." : "";
 
     if (!rows.length) {
       var emptyRow = el("tr");
@@ -1438,50 +1519,57 @@
       var nameCell = el("td");
       var nameInfo = nameBlock(r.name, r.itemId);
       nameCell.appendChild(withIcon(r.itemId, qualityOf(r.itemId), nameInfo, r.name, iconFor(s.profession)));
-      var sub = [r.tierLabel, skillText(r)].filter(Boolean).join(" · ");
-      var speed = speedTag(r.itemId, s.house);
-      if (speed) nameInfo.firstChild.appendChild(speed.cloneNode(true)).classList.add("spd-wide");   // beside the name
-      if (sub || speed) {
-        var tierLine = el("div", sub, "rtier");
-        if (speed) { speed.classList.add("spd-narrow"); tierLine.appendChild(speed); }   // on the skill line (phones)
-        nameInfo.appendChild(tierLine);
-      }
-      if (r.status !== "ok") nameInfo.appendChild(el("div", r.status, "warn"));
-      if (r.scarce.length) nameInfo.appendChild(el("span", "Scarce reagent: " + r.scarce.join(", "), "badge"));
-      if (r.status === "ok" && r.listings < 3) nameInfo.appendChild(el("span", "Thin market (" + r.listings + " listed)", "badge"));
+      // One line: the skill in grey behind the name. What used to be labels under it is a colour now, on the number it's
+      // about (few listed, a scarce reagent), and in words when the recipe is opened.
+      nameInfo.className = "rk-n";
+      if (favs[r.key]) nameInfo.firstChild.appendChild(el("span", " ★", "rk-fav"));   // phones: the star is behind the name
+      var skill = el("span", [r.tierLabel, skillText(r).replace("Skill ", "")].filter(Boolean).join(" · "), "rtier");
+      skill.title = skillText(r);
+      nameInfo.appendChild(skill);
+      if (r.status !== "ok") nameInfo.appendChild(el("span", r.status, "warn"));
+      var speed = speedTag(r.itemId, s.house), thin = r.status === "ok" && r.listings < SCARCE;
+      var soldText = r.sold === null ? "" : r.sold > 0 && r.sold < 1 ? "under 1 sold a day" : formatCount(r.sold) + " sold a day";
+      var small = el("small", null, "rk-sm");   // phones: what the hidden columns say
+      small.appendChild(el("span", r.listings + " listed", thin ? "thin" : ""));
+      if (soldText) small.appendChild(document.createTextNode(" · " + soldText));
+      nameInfo.appendChild(small);
       tr.appendChild(nameCell);
 
       var profit = el("td", null, "num");
       profit.appendChild(el("span", formatGold(r.profit), r.profit !== null ? (r.profit >= 0 ? "pos" : "neg") : ""));
-      if (r.profit !== null && r.profit > 0 && maxProfit > 0) {
-        var bar = el("div", null, "bar");
-        var fill = el("i");
-        fill.style.width = Math.max(2, Math.round(r.profit / maxProfit * 100)) + "%";
-        bar.appendChild(fill);
-        profit.appendChild(bar);
-      }
+      if (r.roi !== null) profit.appendChild(el("small", Math.round(r.roi * 100) + "% return", "rk-sm"));
       tr.appendChild(profit);
       tr.appendChild(el("td", r.roi === null ? "-" : Math.round(r.roi * 100) + "%", "num"));
       tr.appendChild(el("td", formatGold(r.sell), "num hide-sm"));
-      tr.appendChild(el("td", String(r.listings), "num hide-sm"));
-      var soldCell = el("td", r.sold === null ? "-" : formatCount(r.sold), "num hide-sm");
-      soldCell.title = r.sold === null ? "Not enough sales data yet" : "Estimated sold per day at this auction house (average of the last 7 days)";
+      var listedCell = el("td", String(r.listings), "num hide-sm" + (thin ? " thin" : ""));
+      if (thin) listedCell.title = "Fewer than " + SCARCE + " listed, so the price may not hold";
+      tr.appendChild(listedCell);
+      var soldCell = el("td", r.sold === null ? "-" : formatCount(r.sold), "num hide-sm" + (r.sold === null || r.sold < 1 ? " few" : ""));
+      soldCell.title = (r.sold === null ? "Not enough sales data yet" : "Estimated sold per day at this auction house (average of the last 7 days)") + (speed ? ". " + speed.title : "");
       tr.appendChild(soldCell);
-      tr.appendChild(el("td", formatGold(r.cost), "num"));
+      var costCell = el("td", formatGold(r.cost), "num" + (r.scarce.length ? " thin" : ""));
+      if (r.scarce.length) costCell.title = "Fewer than " + SCARCE + " listed: " + r.scarce.join(", ");
+      tr.appendChild(costCell);
 
       var actions = el("td", null, "acts");
       var isFav = !!favs[r.key];
-      actions.appendChild(button(isFav ? "★" : "☆", "icon-btn" + (isFav ? " on" : ""), function () {
-        if (favs[r.key]) delete favs[r.key]; else favs[r.key] = 1;
-        saveObj("forever-favs", favs);
-        render();
-      }, isFav ? "Remove " + r.name + " from favorites" : "Add " + r.name + " to favorites"));
-      var plus = button("+", "icon-btn", function () {
-        addToList(r.key);
-        plus.textContent = "✓";
-        setTimeout(function () { plus.textContent = "+"; }, 1200);
-      }, "Add " + r.name + " to the shopping list");
-      actions.appendChild(plus);
+      function favButton(text, cls) {
+        return button(text, cls, function () {
+          if (favs[r.key]) delete favs[r.key]; else favs[r.key] = 1;
+          saveObj("forever-favs", favs);
+          render();
+        }, isFav ? "Remove " + r.name + " from favorites" : "Add " + r.name + " to favorites");
+      }
+      function listButton(text, cls, done) {
+        var plus = button(text, cls, function () {
+          addToList(r.key);
+          plus.textContent = done;
+          setTimeout(function () { plus.textContent = text; }, 1200);
+        }, "Add " + r.name + " to the shopping list");
+        return plus;
+      }
+      actions.appendChild(favButton(isFav ? "★" : "☆", "icon-btn" + (isFav ? " on" : "")));
+      actions.appendChild(listButton("+", "icon-btn", "✓"));
       tr.appendChild(actions);
 
       var detail = el("tr", null, "detail");
@@ -1491,11 +1579,25 @@
       detail.appendChild(dcell);
       // What's in it is built when it's first opened: fifty closed ones were half the wait when Crafting opened.
       function buildDetail() {
+        var say = [];
+        if (thin) say.push(r.listings ? "Only " + r.listings + " listed, so the price may not hold." : "None listed right now.");
+        if (r.scarce.length) say.push("Hard to buy right now, fewer than " + SCARCE + " listed: " + r.scarce.join(", ") + ".");
+        if (speed && (r.sold === null || r.sold >= 1)) say.push(speed.title + ".");
+        if (say.length) dcell.appendChild(el("p", say.join(" "), "rk-say"));
+        var both = el("div", null, "btnrow rk-acts");   // phones: the row's own two buttons
+        both.appendChild(listButton("Add to shopping list", "navbtn", "Added"));
+        both.appendChild(favButton(isFav ? "Remove favorite" : "Favorite", "navbtn"));
+        dcell.appendChild(both);
         var wrap = el("div", null, "reag");
         r.reagents.forEach(function (g) {
           var chip = el("span", g.qty + " x ");
           chip.appendChild(tipName(g.name, g.id));
-          chip.appendChild(document.createTextNode(g.price === null ? "" : "  " + formatGold(g.price) + " each = " + formatGold(g.price * g.qty) + (g.source === "auction" ? " (" + g.listings + " listed)" : "")));
+          if (g.price !== null) {   // each part stays whole when the box wraps (a price and its coin came apart on phones)
+            [formatGold(g.price) + " each", "= " + formatGold(g.price * g.qty)].concat(g.source === "auction" ? "(" + g.listings + " listed)" : []).forEach(function (part) {
+              chip.appendChild(document.createTextNode(" "));
+              chip.appendChild(el("span", part, "nw"));
+            });
+          }
           chip.appendChild(el("em", g.source === "missing" ? "no price" : g.source, "src-" + g.source));
           wrap.appendChild(chip);
         });
@@ -3338,6 +3440,12 @@
       box.tabIndex = -1;
       box.addEventListener("click", function (e) { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) e.preventDefault(); });
     }
+    fillIcon(box, id, fallbackSvg);
+    wrap.appendChild(box);
+    wrap.appendChild(content);
+    return wrap;
+  }
+  function fillIcon(box, id, fallbackSvg) {
     var path = id ? iconData.icons[String(id)] : null;
     function fallback() {
       if (!fallbackSvg) return;
@@ -3350,9 +3458,6 @@
       img.addEventListener("error", function () { img.remove(); fallback(); });
       box.appendChild(img);
     } else fallback();
-    wrap.appendChild(box);
-    wrap.appendChild(content);
-    return wrap;
   }
 
   // Sell speed (turnover.json, from the hourly job): how quickly this item's listings usually disappear at a house.
@@ -5133,8 +5238,12 @@
     syncUrl(s);
     updateListCount();
     if (shopOpen) try { renderList(s); } catch (e) { /* the list is an extra */ }
-    $("houseNotice").hidden = houseConfirmed || houseSnoozed;
+    // One line until you've said which house is yours ("Showing Horde · PvP, US. Is that yours?"), and the finder when it's open.
+    $("houseNotice").hidden = houseConfirmed;
     $("houseNoticeName").textContent = houseName(s.house) + ((data.rulesets || []).length > 1 ? " (" + rulesetName(activeRuleset) + ")" : "");
+    $("houseNoticeRegion").textContent = region === "us" && (data.other_houses || {}).eu ? ", US" : "";
+    $("picker").hidden = houseConfirmed && !$("houseHelp").open;
+    $("houseBarName").textContent = (rsMulti ? rulesetName(activeRuleset) + " \u00b7 " : "") + houseName(s.house);
 
     var crafting = activeSection === "crafting";
     SECTIONS.forEach(function (name) {
@@ -5182,27 +5291,7 @@
       var left = nav.scrollLeft + on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
       try { nav.scrollTo({ left: Math.max(0, left), behavior: "smooth" }); } catch (e) { nav.scrollLeft = Math.max(0, left); }
     }); }
-    // Once a house is confirmed, the realm type and house pickers fold into one slim line with a Change button.
-    var collapsed = houseConfirmed && !pickerOpen;
-    // Plan, house not confirmed yet: just the one line "Showing prices for X. Is that yours?" (12/17/2026); Change
-    // opens the full picker.
-    var slim = activeSection === "plan" && !houseConfirmed && !pickerOpen && !houseSnoozed;
-    document.querySelector(".picker").classList.toggle("slim", slim);
-    var row = document.querySelector(".picker-row");
-    $("profBlock").hidden = !crafting;
-    $("rulesetBlock").hidden = !rsMulti || collapsed;
-    $("houseBlock").hidden = collapsed;
-    var shown = (rsMulti && !collapsed ? 1 : 0) + (collapsed ? 0 : 1);   // (the profession sits in Crafting's filter row)
-    row.hidden = shown === 0 || slim;
-    row.classList.toggle("three", shown === 3);
-    row.classList.toggle("one", shown === 1);
-    $("rulesetStep").textContent = "1";
-    $("houseStep").textContent = String(1 + (rsMulti ? 1 : 0));
-    $("houseBarName").textContent = houseConfirmed ? (rsMulti ? rulesetName(activeRuleset) + " \u00b7 " : "") + houseName(s.house) : "Choose your auction house";
-    $("houseDone").hidden = !houseConfirmed || collapsed;
-    // Only the profession picker is left once the house is set (the house is the thin bar under the tabs).
-    document.querySelector(".picker").hidden = collapsed;
-    $("pickerDivider").hidden = collapsed || slim;
+    $("rulesetBlock").hidden = !rsMulti;
     // the header's "?" opens the tab's longer intro, where it has one
     (function () {
       var scope = crafting ? $("tab-" + activeTab) : $("sec-" + activeSection);
@@ -5257,10 +5346,10 @@
     $("title").textContent = ct[0] || (s.profession + (activeTab === "lvl" ? " leveling" : " profits"));
     $("heroText").textContent = ct[1];
     $("profIcon").innerHTML = iconFor(s.profession);
-    renderHint();
     $("profBtnLabel").textContent = s.profession;
     Array.prototype.forEach.call($("profMenu").children, function (li) { li.setAttribute("aria-selected", String(li.dataset.value === s.profession)); });
     $("rankField").hidden = activeTab !== "rank";
+    markFilters(s);
     TABS.forEach(function (t) {
       $("tab-" + t).hidden = t !== activeTab;
       var b = document.querySelector('[data-tab="' + t + '"]');
@@ -5535,7 +5624,6 @@
     buildProfMenu();
 
     houseConfirmed = !!confirmedMap[sideKey(activeRuleset)];
-    try { houseSnoozed = sessionStorage.getItem("forever-house-later") === "1"; } catch (e) { /* ignore */ }
     var wantTab = hash.t || saved.tab;
     if (wantTab === "list") setTimeout(function () { setShop(true); }, 0);   // old links to the Shopping list tab
     activeTab = TABS.indexOf(wantTab) !== -1 ? wantTab : "rank";
@@ -5561,8 +5649,6 @@
       document.body.classList.toggle("show-intro", open);
       $("heroQ").setAttribute("aria-expanded", String(open));
     });
-    // Crafting: the profession box joins the filter row (Profession · Search · My skill · Rank by)
-    if ($("toolbar") && $("profBlock")) $("toolbar").insertBefore($("profBlock"), $("toolbar").firstChild);
     Array.prototype.forEach.call(document.querySelectorAll(".sec.ctab"), function (b) {
       b.addEventListener("click", function () { activeSection = "crafting"; activeTab = b.dataset.ctab; render(); });
     });
@@ -5698,32 +5784,25 @@
       if (String($("house").value).indexOf(":") > 0) { e.stopImmediatePropagation(); crossOver($("house").value); return; }
       houseConfirmed = true;
       keepSide();
-      if (slimOpened) { slimOpened = false; pickerOpen = false; }   // opened from Plan's one line: close it again once picked
       markChosenHouse();
     });
-    $("confirmHouse").addEventListener("click", function () { houseConfirmed = true; keepSide(); pickerOpen = false; render(); });
-    $("houseChange").addEventListener("click", function () {
-      pickerOpen = true;
-      render();
-      try { document.querySelector(".picker").scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) { /* ignore */ }
-      try { $("house").focus({ preventScroll: true }); } catch (e) { $("house").focus(); }
-    });
-    $("houseDone").addEventListener("click", function () { pickerOpen = false; $("houseHelp").open = false; render(); });
-
-    function openFinder() {
-      var panel = $("houseHelp");
-      panel.open = true;
-      panel.scrollIntoView({ behavior: "smooth", block: "start" });
+    $("confirmHouse").addEventListener("click", function () { houseConfirmed = true; keepSide(); render(); });
+    $("findHouseBtn").addEventListener("click", function () { housePop(true); });   // "Change"
+    wireHousePop();
+    function finder(open) { $("houseHelp").open = open; render(); }
+    $("houseLinkBtn").addEventListener("click", function () {
+      housePop(false);
+      finder(true);
+      $("picker").scrollIntoView({ behavior: "smooth", block: "start" });
       setTimeout(function () { $("findItem1").focus({ preventScroll: true }); }, 350);
-    }
-    $("findHouseBtn").addEventListener("click", function () {   // "Change": straight to the house list (with "find it" under it)
-      if (document.querySelector(".picker.slim")) { pickerOpen = true; slimOpened = true; render(); }
-      try { document.querySelector(".picker").scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) { /* ignore */ }
-      try { $("house").focus({ preventScroll: true }); } catch (e) { $("house").focus(); }
-      try { if ($("house").showPicker) $("house").showPicker(); } catch (e) { /* not allowed here: focus is enough */ }
     });
-    $("houseLinkBtn").addEventListener("click", openFinder);
-    $("closeFinder").addEventListener("click", function () { $("houseHelp").open = false; $("houseLinkBtn").focus(); });
+    $("closeFinder").addEventListener("click", function () { finder(false); $("houseChange").focus({ preventScroll: true }); });
+    $("advBtn").addEventListener("click", function () {   // (phones: Rank by and the search are in here too)
+      var open = $("advBody").hidden;
+      $("advBody").hidden = !open;
+      $("toolbar").classList.toggle("open", open);
+      $("advBtn").setAttribute("aria-expanded", String(open));
+    });
     buildFinder();
     [1, 2, 3, 4, 5].forEach(function (n) {
       var box = $("findItem" + n);
@@ -5752,7 +5831,7 @@
         var head = el("div", null, "fhead");
         head.appendChild(el("span", houseLabel(f.house), "hname"));
         if (clear && i === 0) head.appendChild(el("span", "Best match", "ftag"));
-        head.appendChild(button("Use this house", "navbtn", function () { $("house").value = String(f.house.id); markChosenHouse(); houseConfirmed = true; keepSide(); pickerOpen = false; $("houseHelp").open = false; render(); }));
+        head.appendChild(button("Use this house", "navbtn", function () { $("house").value = String(f.house.id); markChosenHouse(); houseConfirmed = true; keepSide(); finder(false); }));
         card.appendChild(head);
         card.appendChild(el("div", f.exact + " of " + f.entries + " exact", "htext"));
         f.details.forEach(function (d) {
@@ -5858,6 +5937,17 @@
     if (!document.documentElement.classList.contains("opening")) return;
     if (sideWaits) { sideWaits = false; render(); }
     if (document.hidden || !window.requestAnimationFrame) lift(); else requestAnimationFrame(lift);
+  }
+  // An older copy of the page with this newer script (browsers keep one for days sometimes): ask for the new page. Still the
+  // old one (the minutes in which a new version goes live): say so, rather than draw half a page.
+  if (!$("housePop")) {
+    try {
+      if (Date.now() - (+sessionStorage.getItem("margin-new-page") || 0) > 60000) { sessionStorage.setItem("margin-new-page", String(Date.now())); location.reload(); return; }
+    } catch (e) { /* no storage: just the message */ }
+    lift();
+    $("errors").hidden = false;
+    $("errors").textContent = "Margin was just updated. Reload the page in a minute to get the new version.";
+    return;
   }
   // What the first screen needs besides the prices comes in beside them, not after the first drawing (12/23/2026).
   loadTurnover();

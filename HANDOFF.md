@@ -68,6 +68,7 @@ something is done, take it out (git keeps it). The long version, with every fini
   empty one: US prices) takes the place of `Prices.lua` when `MarginUI.region()` is "eu"; about 17 ms more at login, 2 MB more to download. Sync lines and codes say
   `h=eu:1:113`; the site's half of that (`sync.js`, `applySync`) is on the branch too. New file: a full restart in game. Release after 12/26, when Europe has normal
   prices. Take "Margin Tools in game still has the US prices for now" out of What's new with it. No one here can try it in game: it needs a European player.
+- With it: `drawHousePop` in `app.js` says "The Margin Tools addon tells you" for the US only (`byAddon`): Europe too once the addon knows its houses.
 - Then: the Windows app writes `PricesEU.lua` too (`Config.wtf`'s portal says the region), and the bot. European parties can't get on the party boards yet (names are looked
   up in the US). The competition's popup and line leave Europe out: the prize is handed over in game.
 - US only so far: item pages, the bot, market report, leaderboards' "armory" links. Korea and Taiwan have houses too (PvP and Normal only): left out.
@@ -79,8 +80,6 @@ something is done, take it out (git keeps it). The long version, with every fini
   everything you have listed (12/23, not seen in game yet). Zach tries the list first, then his OK.
 - **Canceling with the new Auctions tab, timed 12/23, 8:03 PM:** 4 of 4 on the first click, canceled in about 0.45 s, free again after about 1 s. Not tried yet: clicking a row
   nobody undercut (they had none up). Home counted the 4 as still listed when the house was closed right after: fixed, in the game.
-- **Mocked up 12/23, waits for Zach's pick:** the site's auction house picker (US or Europe first, then all twelve houses at once) and a slimmer Crafting page (1 one line
-  each, 2 the same with three that sell every day on top). Drive "Margin 2.0 mockups": margin-market-picker, margin-crafting-desktop, margin-crafting-phone.
 - **Canceling, timed 12/23** (before the new list): 4 cancels took 1, 2, 3 and 2 clicks. After each one the game's own Auctions tab reads its list again and
   keeps the house busy for 1 to 3 seconds; that part can't be sped up. Cancel is grey for it now. To check: `/margin ah timer`, a few cancels, `/reload`.
 - **The site opens faster, on one finished screen** (12/23/2026): on a computer 0.64 s to the finished first screen (was 0.93), on a slow phone 2.1 s (was

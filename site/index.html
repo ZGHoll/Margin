@@ -51,11 +51,18 @@
 </svg>
       <span><b>MARGIN</b><small>A tool by Suln</small></span>
     </a>
-    <button type="button" class="housechip" id="houseChange" aria-label="Change your auction house">
+    <button type="button" class="housechip" id="houseChange" aria-label="Change your auction house" aria-haspopup="dialog" aria-expanded="false" aria-controls="housePop">
       <span id="updatedBox" class="status"><span class="dot"></span><span id="updated" class="sr">Loading prices...</span></span>
       <span id="houseBar"><b id="houseBarName">Choose your auction house</b></span><span class="hc-age" id="updAge"></span>
       <svg class="hc-caret" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 7l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
+    <div class="hp" id="housePop" role="dialog" aria-label="Choose your auction house" hidden>
+      <div class="hp-row" id="hpRegion"><span class="hp-l">Where you play</span><span class="hp-set" id="hpSides"></span></div>
+      <label class="hp-row" id="rulesetBlock" hidden><span class="hp-l">Realm type</span><select id="ruleset" aria-label="Realm type"></select></label>
+      <div id="hpHouses"></div>
+      <p class="hp-foot" id="hpFoot">Not sure? <span id="hpAddon">The <a href="https://www.curseforge.com/wow/addons/margintools" target="_blank" rel="noopener noreferrer">Margin Tools addon</a> tells you<span id="hpDot">.</span></span><span id="hpFind"><span id="hpOr">, or </span><button type="button" class="linkish" id="houseLinkBtn">find it by price</button>.</span></p>
+      <select id="house" class="sr-select" tabindex="-1" aria-hidden="true"></select>
+    </div>
     <div class="site-search" role="search">
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     <input id="siteSearch" type="search" autocomplete="off" spellcheck="false" placeholder="Search items, recipes, routes…"
@@ -71,6 +78,7 @@
     </div>
   </div>
 </header>
+<div class="hp-dim" id="houseDim" hidden></div>
 
 <main class="wrap" id="top">
   <nav class="groups" aria-label="Margin sections">
@@ -103,56 +111,9 @@
   </nav>
   </div>
 
-  <section class="hero">
-    <h1 id="title">WoW: Forever crafting profits</h1><button type="button" class="hq hero-q" id="heroQ" aria-label="More about this" aria-expanded="false">?</button>
-    <p id="heroText">Every recipe ranked by profit at your auction house, updated hourly.</p>
-    <p class="best" id="bestNow" hidden></p>
-    <div class="ingame" id="inGame">
-      <span class="ig-l">In game</span><span class="ig-t" id="inGameText"></span><code class="ig-cmd" id="inGameCmd"></code>
-      <a class="ig-get" id="inGameGet" href="https://www.curseforge.com/wow/addons/margintools" target="_blank" rel="noopener noreferrer">Get Margin Tools &rarr;</a>
-    </div>
-    <div id="errors" hidden></div>
-    <div class="promo" id="addonPromo" hidden>
-      <p><b>Margin Tools</b> brings Margin into the game: shopping lists, profit per craft, farm routes and gold per hour.</p>
-      <a class="promo-get" href="https://www.curseforge.com/wow/addons/margintools" target="_blank" rel="noopener noreferrer">Get it</a>
-      <button type="button" class="promo-x" id="addonPromoClose" aria-label="Hide this message">&times;</button>
-    </div>
-  </section>
-
-  <div class="divider" id="pickerDivider" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M9 1l2.600 6.400L18 9l-6.400 2.600L9 18l-2.600-6.400L0 9l6.400-1.600z" fill="currentColor"/></svg></div>
-
-  <section class="panel picker" aria-label="Choose profession and auction house">
-    <div class="picker-row">
-      <div id="profBlock">
-        <div class="picker-label"><span class="step">1</span> Choose a profession</div>
-        <div class="select-wrap prof" id="profWrap">
-          <span class="icon" id="profIcon" aria-hidden="true"></span>
-          <button type="button" id="profBtn" class="prof-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="profMenu"><span id="profBtnLabel">Profession</span></button>
-          <span class="caret" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M3 6l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-          <ul id="profMenu" class="prof-menu" role="listbox" aria-label="Professions" hidden></ul>
-          <select id="profession" class="sr-select" tabindex="-1" aria-hidden="true"></select>
-        </div>
-        <p class="picker-hint" id="profHint"></p>
-      </div>
-      <div id="rulesetBlock" hidden>
-          <div class="picker-label"><span class="step" id="rulesetStep">2</span> Choose your realm type</div>
-          <div class="select-wrap house-select">
-            <select id="ruleset" aria-label="Realm type"></select>
-            <span class="caret" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M3 6l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-          </div>
-          <p class="picker-hint" id="rulesetHint">Each realm type has its own prices.</p>
-        </div>
-      <div id="houseBlock">
-        <div class="picker-label" id="houseLabelRow"><span class="step" id="houseStep">2</span> Choose your auction house</div>
-        <div class="select-wrap house-select">
-          <select id="house" aria-label="Auction house"></select>
-          <span class="caret" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M3 6l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        </div>
-        <p class="picker-hint">Not sure which is yours? Open the auction house with <b>Margin Tools</b> and it tells you, or <button type="button" class="linkish" id="houseLinkBtn">find it</button> by typing a few prices you see in game.<span id="houseDone" hidden> · <button type="button" class="linkish">Done</button></span></p>
-      </div>
-    </div>
-    <div class="notice house-line" id="houseNotice" hidden>
-      <p>Showing prices for <b id="houseNoticeName"></b>. Is that yours?</p>
+  <section class="picker" id="picker" aria-label="Your auction house">
+    <div class="house-line" id="houseNotice" hidden>
+      <p>Showing <b id="houseNoticeName"></b><span id="houseNoticeRegion"></span>. Is that yours?</p>
       <div class="btnrow">
         <button type="button" class="navbtn primary" id="confirmHouse">Yes</button>
         <button type="button" class="navbtn" id="findHouseBtn">Change</button>
@@ -161,7 +122,7 @@
     <details class="finder" id="houseHelp">
       <summary class="sr">Auction house finder</summary>
       <div class="help-body">
-        <p>Each ID in the list is a separate auction house with its own prices. The number alone does not say which one you play on, so use the finder below. It compares prices you can see in game with the prices on this page and points to the closest house.</p>
+        <p>Every auction house has its own prices. This compares a few you see in game with the ones on this page and points to the closest house.</p>
         <p id="rulesetLine"></p>
         <ol class="help-steps">
           <li>In game, open the auction house you use and find an item that is listed. Note its <b>lowest price for one item</b>.</li>
@@ -182,6 +143,22 @@
         <div class="btnrow"><button type="button" class="navbtn" id="closeFinder">Close the finder</button></div>
       </div>
     </details>
+  </section>
+
+  <section class="hero">
+    <h1 id="title">WoW: Forever crafting profits</h1><button type="button" class="hq hero-q" id="heroQ" aria-label="More about this" aria-expanded="false">?</button>
+    <p id="heroText">Every recipe ranked by profit at your auction house, updated hourly.</p>
+    <p class="best" id="bestNow" hidden></p>
+    <div class="ingame" id="inGame">
+      <span class="ig-l">In game</span><span class="ig-t" id="inGameText"></span><code class="ig-cmd" id="inGameCmd"></code>
+      <a class="ig-get" id="inGameGet" href="https://www.curseforge.com/wow/addons/margintools" target="_blank" rel="noopener noreferrer">Get Margin Tools &rarr;</a>
+    </div>
+    <div id="errors" hidden></div>
+    <div class="promo" id="addonPromo" hidden>
+      <p><b>Margin Tools</b> brings Margin into the game: shopping lists, profit per craft, farm routes and gold per hour.</p>
+      <a class="promo-get" href="https://www.curseforge.com/wow/addons/margintools" target="_blank" rel="noopener noreferrer">Get it</a>
+      <button type="button" class="promo-x" id="addonPromoClose" aria-label="Hide this message">&times;</button>
+    </div>
   </section>
 
   <div class="bc" id="bestCraft" hidden></div>
@@ -208,58 +185,59 @@
     <button type="button" role="tab" class="tab" data-tab="lvl">Leveling helper</button>
   </div>
 
-  <div class="toolbar" id="toolbar">
-    <label class="field grow">Search recipes <input id="search" type="search" placeholder="Recipe name"></label>
-    <label class="field" id="tierField" hidden>Skill tier <select id="tier"><option value="">All</option></select></label>
-    <label class="field" id="skillField">My skill (hides crafts above it) <input id="maxSkill" type="number" min="0" max="300" step="1" placeholder="Show all"></label>
-    <label class="field" id="rankField">Rank by
-      <select id="rankBy"><option value="profit">Profit per craft</option><option value="roi">Return on cost (%)</option><option value="depth">Most listed (market depth)</option></select>
-    </label>
-    <details class="adv" id="adv">
-      <summary>Price settings &amp; filters</summary>
-      <div class="adv-body">
-        <fieldset>
-          <legend>Prices</legend>
-          <label class="field">Buy reagents at
-            <select id="buyBasis"><option value="lowest">Lowest</option><option value="p25">Market price</option><option value="median">Median</option></select>
-          </label>
-          <label class="field">Sell crafts at
-            <select id="sellBasis"><option value="lowest">Lowest</option><option value="p25">Market price</option><option value="median">Median</option></select>
-          </label>
-          <label class="field">Auction house type
-            <select id="ahType"><option value="faction">Faction house (5% cut)</option><option value="neutral">Neutral house (15% cut)</option><option value="custom">Custom cut</option></select>
-          </label>
-          <label class="field">Auction house cut (%) <input id="cut" type="number" min="0" max="50" step="0.5"></label>
-        </fieldset>
-        <fieldset>
-          <legend>Show only</legend>
-          <label class="field">Min. listings of the item <input id="minListings" type="number" min="0" step="1"></label>
-          <label class="field check"><input id="hideIncomplete" type="checkbox" checked> Hide recipes missing a price</label>
-          <label class="field check"><input id="hideScarce" type="checkbox"> Hide crafts needing a scarce reagent</label>
-          <label class="field check"><input id="favOnly" type="checkbox"> Show favorites only</label>
-        </fieldset>
+  <div class="cbar" id="toolbar">
+    <div id="profBlock">
+      <div class="select-wrap prof" id="profWrap">
+        <span class="icon" id="profIcon" aria-hidden="true"></span>
+        <button type="button" id="profBtn" class="prof-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="profMenu"><span id="profBtnLabel">Profession</span></button>
+        <span class="caret" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M3 6l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <ul id="profMenu" class="prof-menu" role="listbox" aria-label="Professions" hidden></ul>
+        <select id="profession" class="sr-select" tabindex="-1" aria-hidden="true"></select>
       </div>
-    </details>
+    </div>
+    <label class="field cb-in" id="skillField" title="Recipes above your skill are hidden"><span class="lg">My skill</span><span class="sm">Skill</span> <input id="maxSkill" type="number" min="0" max="300" step="1" placeholder="All" aria-label="My skill (hides recipes above it)"></label>
+    <label class="field cb-in cb-pick cb-more" id="rankField"><span>Rank by</span>
+      <select id="rankBy"><option value="profit">Profit</option><option value="roi">Return</option><option value="depth">Most listed</option></select>
+    </label>
+    <label class="field cb-find cb-more"><span class="sr">Search recipes</span> <input id="search" type="search" placeholder="Search recipes"></label>
+    <button type="button" class="navbtn" id="advBtn" aria-expanded="false" aria-controls="advBody">Filters</button>
+    <div class="adv-body" id="advBody" hidden>
+    <fieldset>
+      <legend>Prices</legend>
+      <label class="field">Buy reagents at
+        <select id="buyBasis"><option value="lowest">Lowest</option><option value="p25">Market price</option><option value="median">Median</option></select>
+      </label>
+      <label class="field">Sell crafts at
+        <select id="sellBasis"><option value="lowest">Lowest</option><option value="p25">Market price</option><option value="median">Median</option></select>
+      </label>
+      <label class="field">Auction house type
+        <select id="ahType"><option value="faction">Faction (5%)</option><option value="neutral">Blackwater (15%)</option><option value="custom">Custom</option></select>
+      </label>
+      <label class="field">Auction house cut (%) <input id="cut" type="number" min="0" max="50" step="0.5"></label>
+    </fieldset>
+    <fieldset>
+      <legend>Show only</legend>
+      <label class="field" id="tierField" hidden>Skill tier <select id="tier"><option value="">All</option></select></label>
+      <label class="field">Min. listings of the item <input id="minListings" type="number" min="0" step="1"></label>
+      <label class="field check"><input id="hideIncomplete" type="checkbox" checked> Hide recipes missing a price</label>
+      <label class="field check"><input id="hideScarce" type="checkbox"> Hide crafts needing a scarce reagent</label>
+      <label class="field check"><input id="favOnly" type="checkbox"> Show favorites only</label>
+    </fieldset>
+    </div>
   </div>
 
   <div id="tab-rank" class="tabpanel">
-  <h2 class="sub-h" id="podiumHead" style="margin-top:8px">Top crafts</h2>
-  <section id="podiumSection" aria-label="Top crafts">
-    <div class="podium" id="podium"></div>
-  </section>
-
-  <h2 class="sub-h" style="margin-top:22px">All recipes</h2>
-  <div id="summary"></div>
+  <div class="cq" id="quick" hidden></div>
   <div class="tablewrap">
     <table>
       <thead>
-        <tr><th class="num">#</th><th>Recipe</th><th class="num">Profit</th><th class="num">Return</th><th class="num hide-sm">Sells for</th><th class="num hide-sm">Listed</th><th class="num hide-sm" title="Estimated sold per day at this auction house (last 7 days)">Sold/day</th><th class="num">Reagent cost</th><th data-nosort="1"><span class="sr">Favorite and add to list</span></th></tr>
+        <tr><th class="num">#</th><th>Recipe</th><th class="num">Profit</th><th class="num">Return</th><th class="num hide-sm">Sells for</th><th class="num hide-sm">Listed</th><th class="num hide-sm" title="Estimated sold per day at this auction house (last 7 days)">Sold/day</th><th class="num">Reagents</th><th data-nosort="1"><span class="sr">Favorite and add to list</span></th></tr>
       </thead>
       <tbody id="rows"></tbody>
     </table>
   </div>
   <div id="rankMore" class="more-wrap" hidden></div>
-  <p class="hint">Click a recipe to see its reagents and where each price came from. "Scarce" and "thin market" mean fewer than 3 items are listed, so the price may not hold. "Skill" is the profession skill needed to craft it, and "Where to get it" says where the recipe is learned; a ? means that information is unconfirmed. Estimates only: deposits are not included.</p>
+  <p class="hint">Click a recipe for its reagents, where to learn it and its price history. Orange: fewer than 3 are listed, so the price may not hold. A ? after the skill means it isn't confirmed. Estimates only: deposits aren't included.<span id="rankMissing"></span></p>
 
   </div>
 

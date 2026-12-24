@@ -172,20 +172,10 @@
   .toolbar { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: end; margin-bottom: 16px; }
   .toolbar.four { grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); }
   .toolbar[hidden] { display: none; }
-  .toolbar .field[hidden] { display: none; }
-  details.adv { grid-column: 1 / -1; }
-  details.adv summary { display: inline-block; list-style: none; cursor: pointer; user-select: none; font-size: 0.86rem; color: var(--gold-hi); padding: 6px 12px; border: 1px solid var(--line2); border-radius: 999px; }
-  details.adv summary::-webkit-details-marker { display: none; }
-  details.adv summary::before { content: "\25B8"; margin-right: 8px; color: var(--gold); display: inline-block; transition: transform .15s; }
-  details.adv[open] summary::before { transform: rotate(90deg); }
-  details.adv summary:hover, details.adv summary:focus-visible { border-color: var(--gold); outline: none; }
+  .field[hidden] { display: none !important; }
   .adv-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 12px; }
   .adv-body fieldset { margin: 0; padding: 12px 14px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px 12px; }
   .adv-body legend { padding: 0 8px; font: 700 0.72rem var(--serif); letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
-  .divider { display: flex; align-items: center; gap: 12px; margin: 22px 0; color: var(--gold-lo); }
-  .divider::before, .divider::after { content: ""; height: 1px; flex: 1; background: linear-gradient(90deg, transparent, var(--gold-lo)); }
-  .divider::after { background: linear-gradient(270deg, transparent, var(--gold-lo)); }
-  .divider svg { width: 18px; height: 18px; }
 
   /* ---------- panels ---------- */
   .panel { position: relative; background: linear-gradient(180deg, var(--panel2), var(--panel) 160px); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
@@ -193,13 +183,13 @@
   .panel h2 { font: 700 0.95rem var(--serif); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); margin: 0 0 12px; }
 
   /* ---------- profession picker (the big obvious one) ---------- */
-  .picker { border: 1px solid var(--gold-lo); background:
-      linear-gradient(180deg, rgba(var(--gold-rgb), 0.10), rgba(var(--gold-rgb), 0.03)), var(--panel);
-    box-shadow: 0 0 0 1px rgba(var(--gold-rgb), 0.08), 0 10px 40px rgba(0, 0, 0, 0.35), 0 0 36px rgba(var(--gold-rgb), 0.08); }
-  .picker-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
   .picker-label { font: 700 0.78rem var(--serif); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
   .picker-label { min-height: 20px; }  /* same height with or without the step number, so side-by-side boxes line up */
-  .picker-label .step { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--gold); color: var(--on-gold); font: 700 0.72rem var(--sans); letter-spacing: 0; }
+  .divider { display: flex; align-items: center; gap: 12px; margin: 22px 0; color: var(--gold-lo); }
+  .divider::before, .divider::after { content: ""; height: 1px; flex: 1; background: linear-gradient(90deg, transparent, var(--gold-lo)); }
+  .divider::after { background: linear-gradient(270deg, transparent, var(--gold-lo)); }
+  .divider svg { width: 18px; height: 18px; }
+  .divider[hidden] { display: none; }
   .select-wrap { position: relative; }
   .select-wrap select { appearance: none; -webkit-appearance: none; width: 100%; font: 600 1.15rem var(--sans); color: var(--text); cursor: pointer;
     background: var(--bg1); border: 2px solid var(--gold); border-radius: 10px; padding: 14px 56px 14px 58px; min-height: 58px; }
@@ -210,10 +200,6 @@
   .select-wrap .caret { position: absolute; right: 0; top: 0; bottom: 0; width: 50px; display: grid; place-items: center; pointer-events: none;
     background: linear-gradient(180deg, var(--gold-hi), var(--gold)); border-radius: 0 8px 8px 0; margin: 2px; color: var(--on-gold); }
   .select-wrap .caret svg { width: 18px; height: 18px; }
-  .picker-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  @media (max-width: 1000px) { .picker-row.three { grid-template-columns: repeat(2, minmax(0, 1fr)); } .picker-row.three > :last-child { grid-column: 1 / -1; } }
-  .house-select select { font-size: 1rem; border-width: 1px; border-color: var(--line2); padding-left: 14px; min-height: 58px; }
-  .house-select .caret { background: var(--panel2); color: var(--gold-hi); border: 1px solid var(--line2); border-left: 0; margin: 1px; }
   .picker-hint { margin: 10px 0 0; color: var(--muted); font-size: 0.84rem; display: block; text-align: center; }
   @keyframes nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
   .select-wrap:not(.touched) .caret svg { animation: nudge 1.6s ease-in-out infinite; }
@@ -232,21 +218,6 @@
   label.check { flex-direction: row; align-items: center; gap: 8px; font-size: 0.88rem; color: var(--text); align-self: end; min-height: 38px; }
   label.check input { width: 18px; height: 18px; accent-color: var(--gold); }
 
-  /* ---------- podium ---------- */
-  .podium { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-  .medal { position: relative; padding: 16px; border-radius: 12px; background: linear-gradient(180deg, var(--panel2), var(--panel)); border: 1px solid var(--line); overflow: hidden; }
-  .medal.r1 { border-color: var(--gold); box-shadow: 0 0 30px rgba(var(--gold-rgb), 0.14); }
-  .medal .rank { font: 700 0.72rem var(--serif); letter-spacing: 0.2em; color: var(--gold); text-transform: uppercase; }
-  .medal h3 { margin: 6px 0 2px; font: 600 1.05rem var(--sans); }
-  .medal { cursor: pointer; transition: border-color .15s, transform .15s; }
-  .medal:hover { border-color: var(--gold); transform: translateY(-2px); }
-  .medal:focus-visible { outline: 2px solid var(--arcane); outline-offset: 2px; }
-  .medal .go { margin-top: 8px; font-size: 0.76rem; color: var(--gold-hi); }
-  @media (prefers-reduced-motion: reduce) { .medal, .medal:hover { transition: none; transform: none; } }
-  .medal .tier { color: var(--faint); font-size: 0.8rem; }
-  .medal .big { margin-top: 10px; font: 700 1.6rem var(--sans); color: var(--pos); font-variant-numeric: tabular-nums; }
-  .medal .sub { color: var(--muted); font-size: 0.82rem; margin-top: 2px; }
-  .medal::after { content: ""; position: absolute; right: -28px; top: -28px; width: 90px; height: 90px; border-radius: 50%; background: radial-gradient(circle, rgba(var(--gold-rgb), 0.18), transparent 70%); }
 
   /* ---------- table ---------- */
   .tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
@@ -304,7 +275,6 @@
   .src-override { background: rgba(var(--gold-rgb), 0.18); color: var(--gold-hi); }
   .src-missing { background: rgba(255, 123, 123, 0.15); color: var(--neg); }
   .empty { padding: 28px; text-align: center; color: var(--muted); }
-  #summary { color: var(--muted); font-size: 0.85rem; margin: 18px 2px 8px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
   .hint { color: var(--faint); font-size: 0.8rem; margin: 8px 2px 0; }
 
   /* ---------- about ---------- */
@@ -380,10 +350,8 @@
   :root[data-theme="light"] .sec.on, :root[data-theme="light"] .sec.on svg { color: #fffdf6; }
   :root[data-theme="light"] .sec.on { background: var(--gold); }
   .section[hidden] { display: none; }
-  .picker-row[hidden], .picker[hidden], .divider[hidden] { display: none; }
   /* Once a house is confirmed: one thin line under the section tabs ("Prices for Horde · PvP Market  Change"). */
 
-  .picker-row.one { grid-template-columns: minmax(0, 1fr); max-width: 560px; margin: 0 auto; }
   .trend-up { color: var(--pos); font-weight: 600; white-space: nowrap; }
   .trend-down { color: var(--neg); font-weight: 600; white-space: nowrap; }
   .trend-flat { color: var(--muted); white-space: nowrap; }
@@ -400,8 +368,6 @@
   .spd.fast { color: #6bd978; border: 1px solid rgba(107, 217, 120, 0.45); background: rgba(107, 217, 120, 0.08); }
   .spd.steady { color: var(--muted); border: 1px solid var(--line); }
   .spd.slow { color: #e0a060; border: 1px solid rgba(224, 160, 96, 0.45); background: rgba(224, 160, 96, 0.07); }
-  .spd-narrow { display: none; }
-  @media (max-width: 560px) { .spd-wide { display: none; } .spd-narrow { display: block; width: max-content; margin: 4px 0 0; } }
   .routejump { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 22px; padding: 12px 16px; border: 1px solid rgba(var(--gold-rgb), 0.45); border-radius: 12px; background: linear-gradient(180deg, rgba(var(--gold-rgb), 0.1), rgba(var(--gold-rgb), 0.03)); color: var(--muted); text-decoration: none; font-size: 0.92rem; }
   .routejump:hover { border-color: var(--gold); }
   .routejump > svg { width: 24px; height: 24px; color: var(--gold); flex: none; }
@@ -490,11 +456,7 @@
     .session-add .grow { grid-column: 1 / -1; }
     .toolbar.four { grid-template-columns: 1fr 1fr; }
     .gtools > :nth-child(2) { grid-column: 1 / -1; }
-    .picker-row, .picker-row.three { grid-template-columns: 1fr; }
-    .picker-row.three > :last-child { grid-column: auto; }
     .toolbar { grid-template-columns: 1fr 1fr; }
-    .toolbar .grow { grid-column: 1 / -1; }
-    .podium { grid-template-columns: 1fr; }
     .brand small { display: none; }
     .select-wrap select, .prof-btn { font-size: 1.05rem; }
     th, td { padding: 9px 8px; }
@@ -684,17 +646,10 @@ html, body { overflow-x: clip; }
 /* The addon line sits inside the Best right now band (one top line, one bottom line), not floating under it */
 
 /* The auction house check: one line */
-.notice.house-line[hidden] { display: none; }
-.notice.house-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 14px; }
-.notice.house-line p { margin: 0; }
-.notice.house-line .btnrow { margin: 0; flex-wrap: nowrap; }
-.notice.house-line .navbtn { padding: 6px 14px; min-height: 34px; }
 /* About lives behind the footer links */
 .foot-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; max-width: 100%; box-sizing: border-box; margin: 0 auto 14px; padding: 0 14px; font-size: .95rem; }
 .foot-links a { color: var(--gold-hi); white-space: nowrap; padding: 4px 0; }
 /* Returning visitors: the band's line under Best right now is the break; no second, starred one under it (same as every other section) */
-.hero.compact + #pickerDivider { display: none; }
-.hero.compact + #pickerDivider + .picker { margin-top: 18px; }
 
 /* Best right now: a small heading, then one row per pick */
 .best .best-r { display: flex; align-items: baseline; gap: 10px; max-width: 520px; margin: 0 auto; padding: 3px 0; text-align: left; }
@@ -752,16 +707,6 @@ html, body { overflow-x: clip; }
 /* Crafting tabs: all three fit on a phone */
 @media (max-width: 430px) { .tab { padding: 9px 9px; font-size: .84rem; } }
 /* Top crafts on phones: compact rows instead of tall cards */
-@media (max-width: 560px) {
-  .podium { gap: 8px; }
-  .medal { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 10px; padding: 10px 12px; }
-  .medal .rank { grid-column: 1 / -1; font-size: .66rem; }
-  .medal h3 { margin: 2px 0 0; font-size: .98rem; grid-column: 1; }
-  .medal .tier { grid-column: 1; }
-  .medal .big { grid-column: 2; grid-row: 2 / span 2; font-size: 1.15rem; text-align: right; margin: 0; }
-  .medal .sub { grid-column: 1 / -1; font-size: .76rem; }
-  .medal .go { display: none; }
-}
 /* Long lists: show the first rows, then "Show all" */
 tr.more-hidden { display: none; }
 .showall { display: block; width: 100%; margin: 8px 0 0; padding: 10px; border: 1px dashed var(--line2); border-radius: 10px; background: none; color: var(--gold-hi); font: 600 .9rem var(--sans); cursor: pointer; }
@@ -777,14 +722,12 @@ tr.more-hidden { display: none; }
 
 /* Phones: tap targets at least 44 px tall, small tags readable (desktop unchanged). */
 @media (max-width: 600px) {
-  .notice.house-line .navbtn { min-height: 44px; padding: 0 16px; }
   .best .best-r { position: relative; align-items: center; min-height: 44px; padding: 0; border-bottom: 1px solid var(--line, rgba(255,255,255,.08)); }
   .best .best-r:last-child { border-bottom: 0; }
   .best .best-r a.best-n::after { content: ""; position: absolute; inset: 0; }
   .foot-links { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; max-width: 420px; }
   .foot-links a { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 6px; white-space: normal; text-align: center; }
   .hm-new { font-size: 12px; padding: 1px 7px; }
-  .medal .rank { font-size: 12px; letter-spacing: .12em; }
 }
 
 /* Disenchant: material prices folded under the deals' header */
@@ -910,7 +853,6 @@ footer .foot-links .navbtn { margin: 0 4px; }
 .section p.lead.clamp { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
 .section p.lead.clamp:hover { color: var(--body2); }
 .tabs[hidden] { display: none; }
-#sec-crafting .toolbar { margin-top: 18px; }
 /* Plan: one column for your plan, a side column for Margin Tools (below it on phones) */
 body[data-page="plan"] #heroText, body[data-page="plan"] #inGame { display: none; }
 /* Plan's heading stays for screen readers and search engines, out of sight (12/18/2026: it was display: none) */
@@ -961,13 +903,6 @@ body.show-intro .hero .hero-q { color: var(--gold-hi); border-color: var(--gold)
 body.show-intro .section p.lead.intro { display: block; margin: 0 0 14px; padding: 10px 14px; border-left: 3px solid var(--line2); background: var(--panel); border-radius: 0 8px 8px 0; font-size: 0.9rem; }
 body[data-page="plan"] .hero .hero-q { display: none; }
 /* Crafting: the profession as the first box in the filter row */
-#toolbar { grid-template-columns: minmax(0, 1.3fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); }
-#toolbar #profBlock .picker-label { font: inherit; font-size: 0.8rem; letter-spacing: 0; text-transform: none; color: var(--muted); margin-bottom: 6px; min-height: 0; }
-#toolbar #profBlock .picker-label .step, #toolbar #profBlock .picker-hint { display: none; }
-#toolbar #profBlock .prof-btn { font-size: 0.95rem; min-height: 40px; padding: 8px 44px 8px 42px; border-width: 1px; }
-#toolbar #profBlock .select-wrap .icon { width: 22px; height: 22px; left: 11px; }
-#toolbar #profBlock .select-wrap .caret { width: 36px; }
-@media (max-width: 760px) { #toolbar { grid-template-columns: 1fr 1fr; } #toolbar #profBlock { grid-column: 1 / -1; } }
 /* Prices > Market: the lookup across the page, no centred box */
 .psearch-panel { max-width: none !important; margin: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
 .psearch-panel .picker-label { display: none; }
@@ -1257,10 +1192,6 @@ body[data-page="plan"] .hero .hero-q { display: none; }
 .bc-more { display: inline-block; margin-top: 14px; color: var(--gold-hi); font-weight: 600; font-size: 0.9rem; text-decoration: none; }
 .bc-more:hover, .bc-more:focus-visible { text-decoration: underline; outline: none; }
 /* the house question as one line on Plan until it's answered */
-.picker.slim { padding: 0; border: 0; background: none; box-shadow: none; margin-top: 10px; }
-.picker.slim .notice.house-line { max-width: 1084px; margin: 0 auto; padding: 10px 0; border: 0; border-bottom: 1px solid var(--line);
-  border-radius: 0; background: none; color: var(--body2); }
-.picker.slim .notice.house-line b { color: var(--text); }
 @media (max-width: 760px) {
   .bc { grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 10px; }
   .bc-h { font-size: 1.65rem; }
@@ -1271,7 +1202,6 @@ body[data-page="plan"] .hero .hero-q { display: none; }
   .bc-acts { flex-direction: column; }
   .bc-go, .bc-plan { width: 100%; min-height: 46px; }
   .bc-side { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 14px; }
-  .picker.slim .notice.house-line { padding: 10px 0; }
 }
 
 /* the first-visit arrow (Plan): drawn over the page, never in the way */
@@ -1306,3 +1236,165 @@ td.dng-open.dng-faded > * { opacity: 1; }
 
 /* While the page opens (theme.js, app.js's lift): the header and tabs show, the rest once the first screen is finished */
 html.opening #top > :not(.groups), html.opening footer, html.opening #houseBar, html.opening #updAge { visibility: hidden; }
+
+/* The auction house picker (12/23/2026): a panel under the market box. US or Europe on top, then every house of that
+   region in view, a faction a row. */
+.hp { position: absolute; z-index: 60; width: min(668px, calc(100vw - 24px)); overflow-y: auto; padding: 16px 18px 13px; border: 1px solid var(--line2); border-radius: 6px;
+  background: var(--panel); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55); text-align: left; }
+.hp[hidden], .hp-row[hidden], .hp-dim[hidden], .picker[hidden], .house-line[hidden] { display: none; }
+.hp-dim { position: fixed; inset: 0; z-index: 9; background: rgba(5, 7, 14, 0.55); }
+:root[data-theme="light"] .hp-dim { background: rgba(60, 48, 20, 0.28); }
+.hp-row { display: flex; align-items: center; margin-top: 8px; }
+#hpRegion { margin: 0 0 14px; }
+.hp-l { flex: none; display: flex; align-items: center; gap: 9px; width: 172px; color: var(--muted); font-size: 0.86rem; }
+.hp-side .hp-l { color: var(--text); font-size: 0.95rem; font-weight: 600; }
+.hp-l img { width: 24px; height: 24px; }
+.hp-l small { margin-left: -2px; color: var(--muted); font-size: 0.76rem; font-weight: 400; white-space: nowrap; }
+.hp-set { display: flex; flex: 1; min-width: 0; }
+#hpSides { flex: 0 1 262px; }
+.hp-b { flex: 1; min-height: 38px; padding: 0 6px; }
+.hp-foot a { color: var(--gold-hi); }
+.hp-foot { margin: 15px 0 0; padding-top: 11px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.84rem; }
+@media (max-width: 640px) {
+  .hp { left: 12px !important; right: 12px; width: auto; padding: 14px 14px 12px; }
+  .hp-row { display: block; margin-top: 13px; }
+  #hpRegion .hp-l { display: none; }
+  .hp-side .hp-l { width: auto; margin-bottom: 7px; }
+  .hp-b { min-height: 44px; padding: 0 2px; }
+}
+/* the one question until you've said which house is yours */
+.picker { margin: 14px 0 0; }
+.house-line { display: flex; align-items: center; justify-content: space-between; gap: 8px 14px; flex-wrap: wrap; padding: 8px 8px 8px 14px;
+  border: 1px solid var(--line2); border-radius: 6px; background: var(--panel2); }
+.house-line p { margin: 0; font-size: 0.93rem; color: var(--body2); }
+.house-line b { color: var(--text); }
+.house-line .btnrow { margin: 0; flex-wrap: nowrap; }
+.house-line .navbtn { padding: 6px 16px; min-height: 34px; }
+@media (max-width: 640px) { .house-line { padding: 10px 12px; } .house-line .navbtn { min-height: 44px; } }
+
+/* Crafting (12/23/2026): the title, one bar, then a line a recipe */
+.sm { display: none; }
+body[data-page="crafting"] .hero { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; padding: 18px 0 10px; }
+body[data-page="crafting"] .hero h1 { margin: 0; }
+body[data-page="crafting"] .hero .hero-q { margin-left: -4px; align-self: center; }
+body[data-page="crafting"] .hero #heroText { margin: 0; font-size: 0.86rem; }
+body[data-page="crafting"] .hero > #errors, body[data-page="crafting"] .hero > .promo { flex: 1 0 100%; }
+body[data-page="crafting"] .ingame { margin: 0 0 0 auto; padding: 0; border: 0; gap: 7px; font-size: 0.82rem; flex-wrap: nowrap; }
+body[data-page="crafting"] .ingame .ig-l { font: inherit; letter-spacing: 0; text-transform: none; color: var(--muted); }
+body[data-page="crafting"] .ingame .ig-t { display: none; }
+body[data-page="crafting"] .ingame .ig-cmd { padding: 0; border: 0; background: none; font-size: 0.8rem; }
+body[data-page="crafting"] .ingame:has(.ig-get:not([hidden])) .ig-l, body[data-page="crafting"] .ingame:has(.ig-get:not([hidden])) .ig-cmd { display: none; }
+.cbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; }
+.cbar #profBlock { flex: 0 0 200px; }
+.cbar .prof-btn { min-height: 38px; padding: 6px 36px 6px 42px; border: 1px solid var(--line2); border-radius: 6px; background: var(--panel); font-size: 0.93rem; }
+.cbar .prof-btn:hover { border-color: var(--gold); }
+.cbar .select-wrap .icon { left: 12px; width: 20px; height: 20px; }
+.cbar .select-wrap .caret { width: 34px; border: 0; background: none; color: var(--gold-hi); }
+.cbar .select-wrap .caret svg { width: 14px; height: 14px; animation: none; }
+.cbar .prof-menu { right: auto; min-width: 100%; width: max-content; border-color: var(--line2); border-radius: 6px; }
+.cbar > .field[hidden] { display: none; }
+.cbar > .field.cb-in { flex-direction: row; align-items: baseline; gap: 8px; min-height: 38px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 6px; background: var(--panel); font-size: 0.84rem; letter-spacing: 0; }
+.cbar > .field.cb-in:focus-within { border-color: var(--gold); }
+.cbar > .field.cb-in input, .cbar > .field.cb-in select { width: auto; min-height: 36px; padding: 0; border: 0; border-radius: 0; background: none; outline: none; font-size: 0.93rem; }
+.cbar > .field.cb-in input { width: 2.3em; appearance: textfield; -moz-appearance: textfield; }
+.cbar > .field.cb-in input::-webkit-inner-spin-button, .cbar > .field.cb-in input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.cbar > .field.cb-pick { position: relative; padding-right: 0; }
+.cbar > .field.cb-pick select { appearance: none; -webkit-appearance: none; padding-right: 30px; cursor: pointer; }
+.cbar > .field.cb-pick::after { content: ""; position: absolute; right: 13px; top: 50%; width: 6px; height: 6px; margin-top: -5px; border: solid var(--gold-hi); border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
+.cbar > .cb-find { flex: 1 1 160px; }
+.cbar > .cb-find input[type=search] { min-height: 38px; padding: 6px 12px; border-radius: 6px; background: var(--panel); }
+.cbar #advBtn { min-height: 38px; padding: 6px 12px 6px 16px; font-size: 0.88rem; }
+.cbar #advBtn.on, .cbar #advBtn[aria-expanded="true"] { color: #fff; background: var(--arrow-hot); }
+:root[data-theme="light"] .cbar #advBtn.on, :root[data-theme="light"] .cbar #advBtn[aria-expanded="true"] { color: var(--text); }
+.cbar .adv-body { flex: 1 0 100%; margin: 2px 0 0; }
+.cbar .adv-body[hidden] { display: none; }
+.cbar .adv-body fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; border-radius: 6px; }
+.cbar .adv-body #tierField[hidden] + .field, .cbar .adv-body .check { grid-column: 1 / -1; }
+.cbar .adv-body .check { align-self: start; min-height: 26px; margin: 0; }
+.cbar .adv-body .check input { flex: none; margin: 0; }
+.cbar .adv-body .field:has(select) { position: relative; }
+.cbar .adv-body select { appearance: none; -webkit-appearance: none; padding-right: 30px; }
+.cbar .adv-body .field:has(select)::after { content: ""; position: absolute; right: 14px; bottom: 17px; width: 6px; height: 6px; border: solid var(--gold-hi); border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
+/* "Sells every day" */
+.cq { display: flex; align-items: center; gap: 6px 10px; margin: 0 0 12px; padding: 5px 6px 5px 14px; border: 1px solid var(--line2); border-radius: 6px; background: var(--panel2); }
+.cq[hidden] { display: none; }
+.cq-l { flex: none; width: 84px; font: 600 0.7rem/1.5 var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--label); }
+.cq-b { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: 30px auto 1fr; align-items: center; gap: 0 10px; line-height: 1.35; padding: 5px 8px; border: 0; border-radius: 6px; background: none; color: var(--text); font: 400 0.9rem var(--sans); text-align: left; cursor: pointer; }
+.cq-b:hover, .cq-b:focus-visible { background: var(--btn-on); outline: none; }
+.cq-b .ii { grid-row: 1 / 3; width: 30px; height: 30px; }
+.cq-t { display: contents; }   /* the name over its profit and what sells */
+.cq-t b { grid-column: 2 / 4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.cq-t small { grid-area: 2 / 3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 0.8rem; }
+.cq-b .pos { grid-area: 2 / 2; white-space: nowrap; }
+/* the list */
+#tab-rank .tablewrap { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
+#tab-rank table { min-width: 0; table-layout: fixed; }   /* (an opened recipe can't move the columns) */
+#tab-rank th:nth-child(3), #tab-rank th:nth-child(5), #tab-rank th:nth-child(8) { width: 122px; }
+#tab-rank th:nth-child(4), #tab-rank th:nth-child(6) { width: 86px; }
+#tab-rank th:nth-child(7) { width: 104px; }
+#tab-rank th:last-child { width: 88px; }
+#tab-rank th { padding: 8px 10px; background: none; }
+#tab-rank tr.main > td { height: 45px; padding: 3px 10px; }
+#tab-rank th:first-child, #tab-rank tr.main > td.rk { width: 34px; padding-left: 2px; text-align: left; font-size: 0.85rem; }
+#tab-rank th:last-child, #tab-rank tr.main > td.acts { padding-right: 0; }
+#tab-rank .nm .ii { width: 30px; height: 30px; }
+#tab-rank .nm > div { min-width: 0; }
+.rk-n { display: flex; align-items: baseline; gap: 0 9px; white-space: nowrap; }
+.rk-n .rname { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rk-n .rname + .rtier, .rk-n .rtier { flex: none; }
+.rk-sm, .rk-acts, .rk-fav { display: none; }
+:root[data-theme="light"] #tab-rank { --rowline: var(--line); }
+#tab-rank .thin { color: var(--warn); }
+#tab-rank .few { color: var(--faint); }
+#tab-rank .icon-btn { width: 32px; height: 32px; margin: 0; border: 0; background: none; color: var(--muted); font-size: 1.1rem; font-weight: 400; }
+#tab-rank .icon-btn.on { color: var(--gold-hi); }
+#tab-rank .icon-btn:hover, #tab-rank .icon-btn:focus-visible { background: var(--btn-on); }
+#tab-rank .hint { margin-left: 0; color: var(--muted); }
+.reag span.nw { display: inline; padding: 0; border: 0; border-radius: 0; background: none; white-space: nowrap; }
+.rk-say { margin: 2px 0 10px; color: var(--body2); font-size: 0.86rem; }
+@media (max-width: 960px) {   /* the price it sells for goes first: the profit has it in it */
+  #tab-rank th:nth-child(5), #tab-rank tr.main > td:nth-child(5) { display: none; }
+  #tab-rank th { padding: 8px 5px; letter-spacing: 0.06em; }
+  #tab-rank tr.main > td { padding: 3px 5px; }
+  #tab-rank th:nth-child(3), #tab-rank th:nth-child(8) { width: 98px; }
+  #tab-rank th:nth-child(4), #tab-rank th:nth-child(6) { width: 62px; }
+  #tab-rank th:nth-child(7) { width: 78px; }
+  #tab-rank th:last-child { width: 74px; }
+}
+@media (max-width: 760px) {
+  .lg { display: none; }
+  .sm { display: inline; }
+  body[data-page="crafting"] .hero { padding: 14px 0 9px; }
+  body[data-page="crafting"] .ingame { display: none; }
+  .cbar { gap: 7px; margin-bottom: 8px; }
+  .cbar #profBlock { flex: 1 1 0; min-width: 0; }
+  .cbar .prof-btn, .cbar > .field.cb-in, .cbar > .cb-find input[type=search], .cbar #advBtn { min-height: 42px; }
+  .cbar .prof-btn { padding: 6px 28px 6px 38px; }
+  .cbar #advBtn { padding: 6px 8px 6px 13px; }
+  .cbar > .field.cb-in input, .cbar > .field.cb-in select { min-height: 40px; }
+  .cbar .cb-more { display: none; }              /* in Filters */
+  .cbar.has-q > .cb-find { display: flex; flex: 1 0 100%; order: 1; }   /* a search stays in sight, with its x */
+  .cbar.open .cb-more:not([hidden]) { display: flex; flex: 1 0 100%; order: 1; }
+  .cbar.open .adv-body { order: 2; }
+  .cq { display: block; padding: 9px 4px 5px; }
+  .cq-l { width: auto; padding-left: 8px; }
+  .cq-b { display: flex; width: 100%; }
+  .cq-t { display: block; flex: 1; min-width: 0; }
+  .cq-t b { display: block; }
+  #tab-rank thead { display: none; }
+  #tab-rank tr.main { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 6px 0; border-bottom: 1px solid var(--rowline); }
+  #tab-rank tr.main > td { display: none; height: auto; padding: 0; border: 0; }
+  #tab-rank tr.main > td:nth-child(2) { display: block; flex: 1; min-width: 0; }
+  #tab-rank tr.main > td:nth-child(3) { display: block; line-height: 1.35; }
+  #tab-rank .nm { gap: 11px; }
+  #tab-rank .nm .ii { width: 36px; height: 36px; }
+  .rk-n { display: block; line-height: 1.35; white-space: normal; }
+  .rk-n .rtier { display: none; }
+  .rk-sm { display: block; color: var(--muted); font-size: 0.8rem; font-weight: 400; }
+  .rk-fav { display: inline; color: var(--gold-hi); }
+  .rk-acts { display: flex; margin: 0 0 12px; }
+  .rk-acts .navbtn { min-height: 42px; font-size: 0.86rem; }
+  #tab-rank tr.detail:not([hidden]) { display: block; }
+  #tab-rank tr.detail > td { display: block; padding: 12px; }
+  #tab-rank td.empty { display: block; }
+}

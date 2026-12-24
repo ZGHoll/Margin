@@ -80,7 +80,14 @@ with sync_playwright() as p:
     pg.evaluate("() => document.querySelector('[data-section=\"prices\"]').click()")
     pg.wait_for_timeout(400)
     asked.clear()
-    cross(pg, "eu:114")
+    pg.click("#houseChange")
+    pg.click("#hpSides button >> text=Europe")
+    ok("the panel: Europe's houses, and the page still shows the US", pg.evaluate("() => [...document.querySelectorAll('#hpHouses button')].map(b => b.textContent).join(' ')") == " ".join(["PvP Normal RP RP PvP"] * 3)
+       and pg.evaluate("() => [document.getElementById('house').value, !!document.querySelector('#hpHouses .on'), document.getElementById('hpFind').hidden]") == ["113", False, True])
+    asked.clear()
+    pg.click('#hpHouses button[aria-label="Horde, Europe, Normal"]')
+    pg.wait_for_function("() => window.marginRegion === 'eu' && document.getElementById('houseBarName') && document.getElementById('houseBarName').textContent && !document.documentElement.classList.contains('opening')", timeout=30000)
+    pg.wait_for_load_state("networkidle")
     s = pg.evaluate(state)
     ok("picked: the European house is yours", s["house"] == "114" and s["bar"].startswith("Horde \u00b7 EU Normal") and s["ask"] is None, s)
     ok("picked: the same tab, and the link says Europe", s["path"] == "/prices" and "h=114" in s["hash"] and "g=eu" in s["hash"], s)
@@ -125,6 +132,7 @@ with sync_playwright() as p:
         if kw.get("missing"):
             ok("missing: says so", "Europe's prices didn't load" in s["errors"], s)
         if kw.get("old"):
+            ok("old: no region to pick", pg.evaluate("() => { document.getElementById('houseChange').click(); return document.getElementById('hpRegion').hidden && document.querySelectorAll('#hpHouses button').length; }") == len(us["houses"]))
             ok("old: only US houses", pg.evaluate("() => document.querySelectorAll('#house option').length") == len(us["houses"]))
         ok(label + ": no script errors", not pg.errs, pg.errs[:2])
         ctx.close()

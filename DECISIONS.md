@@ -152,6 +152,13 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Look
 
+- **The site's auction house picker: US or Europe first, then every house at once** (12/23/2026, Zach: "easier to have a 2-option region selection, and then AH selection",
+  "Instead of scrolling through all of them"): a panel under the header's box, Alliance, Horde and Blackwater a row each, one click picks. The same on phones. A first
+  visit gets one line on every page ("Showing Horde · PvP, US. Is that yours?"), never the whole picker in the way. "Busy" and "quiet" are gone.
+- **Crafting is a line a recipe, with "Sells every day" on top** (12/23/2026, Zach: "a redraft of ... the crafting page", then "Yep" to the mockup with what sells):
+  one bar (profession, skill, order, search, Filters), and the three best profits that sell at least one a day, because the list's own top often sits for days. That
+  strip hides when nothing sells daily or it would only repeat the list. The three big cards and the labels under names are gone: an orange number says fewer than 3
+  listed, and opening the recipe says it in words. Phones: profit always in view, the search and the order inside Filters.
 - **The site opens on one finished screen** (12/23/2026, Zach: "Look deeper into speed and performance on all ends"): the header and tabs show at once, the space under
   them stays empty until the first screen is done (never over 5 seconds). Before, a slower connection showed Crafting's picker, Plan's picker and half a Plan
   first, and the page jumped each time. The price files are asked for at the top of the page (`theme.js`), not when `app.js` runs, so `app.js` stays the last thing

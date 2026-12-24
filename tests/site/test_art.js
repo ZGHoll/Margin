@@ -27,7 +27,8 @@ const bad = listed.filter((f) => {
   return b.toString("latin1", 0, 4) !== "RIFF" || b.toString("latin1", 8, 12) !== "WEBP" || b.length > 160 * 1024;
 });
 check("each file is there, a WebP, under 160 KB", !bad.length, bad.join(", "));
-const extra = fs.readdirSync(dir).filter((f) => f !== "dungeons.json" && !listed.includes(f));
+const app = fs.readFileSync(path.join(__dirname, "../../site/app.js"), "utf8");   // (the three sides' crests are named there)
+const extra = fs.readdirSync(dir).filter((f) => f !== "dungeons.json" && !listed.includes(f) && !app.includes('"' + f + '"'));
 check("no unused pictures", !extra.length, extra.join(", "));
 
 console.log("test_art.js: " + passes + " passed, " + fails + " failed");
