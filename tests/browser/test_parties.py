@@ -38,7 +38,7 @@ with sync_playwright() as p:
         ctx, pg = visit(w, theme, LB)
         body = pg.locator("#boardsBody")
         ok(f"{L}: opens on Parties", pg.locator(".lb-who .on").inner_text() == "Parties")
-        ok(f"{L}: each dungeon's fastest party", "Ashen Vow" in body.inner_text() and "38:12" in body.inner_text())
+        ok(f"{L}: each dungeon's fastest party", "<Ashen Vow>" in body.inner_text() and "38:12" in body.inner_text())
         pg.locator("#boardsBody tr.route-row", has_text=D).locator("td").first.click()   # (the names in the row are armory links)
         pg.wait_for_selector("#boardsBody .lb-medal", timeout=5000)
         ok(f"{L}: a dungeon's parties", pg.locator("#boardsBody tbody tr").count() == 4 and "Mixed party" in body.inner_text() and "1:11:30" in body.inner_text())
