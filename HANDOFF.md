@@ -201,6 +201,9 @@ something is done, take it out (git keeps it). The long version, with every fini
   `prices.py` says whether every spoken price still holds: run it before each one goes out. `take/<name>.num.json` keeps the prices as recorded.
 - Zach, 12/23/2026: "Feel free to mess around and add more edits, tweak things, experiment." The builder has small pieces for it: `fx` (embers, smoke, falling and flying
   coins, coin stacks, a pulse, dust), `glow`, `ig` (an icon that catches the light), `wipe` (a window opening behind an arrow), `spot`. One per moment, on the word, text holds still.
+- **The scripts doc has one layout since 12/24/2026** (Zach: "Header title, organized captions/titles underneath"): a Schedule table, then Scheduled videos in posting order, Not scheduled yet,
+  Posted videos (newest first) and Posted news videos. Under each video's title and date, every text sits in its own paragraph below a gold label, always in this order: Script, Title, Caption
+  (hashtags under it), Story caption, YouTube title, YouTube description, Sources, Notes. New videos go in the same way; after a video posts, move it to Posted and take its row out of the table.
 - Captions and titles: the "Margin video scripts" Google Doc. Set covers before posting. Uploads through Chrome take 10 MB at most.
 - Builders in Documents\Margin Tools\Videos\Source\n: wk.py (weekly gold), mg.py and sd.py (faceless news; sd.py "Is this slowing down?" is done, scheduled 12/22 3:00 PM on all three, Instagram story 3:05), ft.py and fn.py (on camera), fs.py (covers,
   stories), feat.py (feature demos), endcard.py and swapend.py (the ending), chk_safe.py (nothing under the apps' buttons), brand.py (logo header).
