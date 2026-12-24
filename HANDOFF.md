@@ -182,15 +182,19 @@ something is done, take it out (git keeps it). The long version, with every fini
 ## Videos
 - Scheduled on TikTok, YouTube and Instagram (Pacific): Sell, Tue 12/22 10 AM; Shaper's Terrace, Tue 6 PM; 2.0, Wed 12/23 10 AM; Undercut, Wed 6 PM;
   Hardcore, Thu 12/24 10 AM; Craft all now, Fri 12/25 10 AM. Zach's own: market report photo Thu 6 PM.
-- **Eight new videos, all recorded** (12/23/2026; Zach: "Build whatever you can that doesn't get messed up by numbers changing"): 454 gold Thu 12/24 2:00 PM, Not in the patch
-  notes Sat 12/26 (news: recheck its facts that morning), Margin has Europe Sun 12/27 10:00 AM, Margin's Discord Mon 12/28, Gold before 300 Tue 12/29, Craft vs buy Wed 12/30,
-  Dungeons by level Fri 1/1, Leveling Sat 1/2. 454 is scheduled on TikTok, YouTube and Instagram for 2:00 PM, its Instagram story 2:05. Europe waits for Zach's look; the others need their OK. Prices that moved: steel (Leveling), soul bag (news). Weekly gold, Mon 12/28, is written and recorded that day.
+- **Set on TikTok, YouTube and Instagram, stories on Instagram 5 minutes later** (Pacific): 454 gold Thu 12/24 2:00 PM, then 10:00 AM each: Europe Sun 12/27, Margin's
+  Discord Mon 12/28, Gold before 300 Tue 12/29, Craft vs buy Wed 12/30, Dungeons by level Fri 1/1. TikTok stories are Zach's, from the phone (Drive "Finished videos", "00 story").
+- **Done, not scheduled**: Not in the patch notes (for Sat 12/26; recheck its facts and the soul bag's price that morning). Leaderboards (waits for the competition's prize and date, and
+  its first sentence recorded again: others hold records without a name, so "I hold every record" isn't true). Self-Found, two edits: Zach's voice (`v_sf.py`) and a guest's
+  (`v_sfs.py`); Zach picks one, first week of February, after a dungeon run or two on the PTR. Zach, 12/23: "Don't schedule the self found videos yet".
+- **Leveling (Sat 1/2) is held**: the Steel Breastplate it names dropped from about 5g to 3g70. Weekly gold, Mon 12/28, is written and recorded that day.
 - Their builder is Videos\Source\n\next: `nx.py <name> sheet | check | cover | render | story | sound` (`sound` changes only the sound, in seconds), one `v_<name>.py` each.
   Sounds per moment: `SND` in each `v_<name>.py`, made in `sfx.py`; the mixer sets how loud each is heard (`lev.py <name> next/take/<name>.wav` lists them).
   Navy music is `Music/margin-lofi-soft.mp3`: the same lo-fi with only its crackle 4 dB lower (`mus/soft.py`).
   Panels (`pn`, `win`, `img`) are lit, never one flat color (Zach: "REALLY flat"): a soft gradient, a light top edge, a shadow, the item's own color behind its icon.
-- **Suln x Margin** (12/23/2026): eight header and outro pairs for news videos sent to Zach (`Source/n/sxm/make.py`; Drive "Margin 2.0 mockups"). Waits for their pick;
-  then "Not in the patch notes" (Sat 12/26, new scenes done, not rendered) gets that header and outro, and its facts are checked again.
+- News videos open and close on **Suln x Margin**, side by side (`brand.py`, `endcard.py` "slotted", frames `end/slotted`).
+- Checks before anyone sees a video: `measure.py <name> [story|cover]` (centering and spacing), `curcheck.py <name>` (the cursor glides, never snaps), then a fresh look.
+  `v_*.py` can set `THEME = 'red'` (Hardcore: red, its music and end card) and `PAGES = 1` (scenes turn like pages). `boards.py` and `lbshots.py` read and photograph the leaderboards.
   `prices.py` says whether every spoken price still holds: run it before each one goes out. `take/<name>.num.json` keeps the prices as recorded.
 - Zach, 12/23/2026: "Feel free to mess around and add more edits, tweak things, experiment." The builder has small pieces for it: `fx` (embers, smoke, falling and flying
   coins, coin stacks, a pulse, dust), `glow`, `ig` (an icon that catches the light), `wipe` (a window opening behind an arrow), `spot`. One per moment, on the word, text holds still.

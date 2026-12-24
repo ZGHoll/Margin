@@ -127,6 +127,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **News videos are Suln's, features are Margin's** (12/20/2026): news (the Hardcore
   release date too; red is only the Hardcore colour, a Hardcore gold guide isn't news) has the Suln logo and "WoW: Forever
   News" on top; Margin Tools is in the footer and on the arrow end card, with "made by Suln." under it.
+- **Suln and Margin slot into each other in news videos** (12/23/2026, Zach: "Something to show that the brand is me, and the tool is Margin", then "2 Side by side"):
+  the header is two joined arrows, Suln's into Margin's, the size of the cards under them, without "The news" and "The tool"; the end card joins the same two. Replaces
+  the Suln header and "made by Suln." above. Features stay Margin's.
 
 ## Names and wording
 
