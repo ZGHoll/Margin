@@ -307,20 +307,6 @@ local function buildStrip()
   s.bagUnhide:SetScript("OnClick", function() MA.bagsUnhide() MA.redraw() end)
   if MarginUI then MarginUI.press(s.bagUnhide, s.bagUnhide.text) MarginUI.pad(s.bagUnhide, 3) end
   s.bagUnhide:Hide()
-  -- Undercut check (Auctions tab, MarginUndercut.lua): one Cancel button that steps through the undercut items.
-  s.under = section(s, "YOUR AUCTIONS")
-  s.underGo = goldButton(s.under, "Cancel", function() if MarginUndercut then MarginUndercut.cancelNext() end end)
-  s.underSkip = goldButton(s.under, "Keep", function() if MarginUndercut then MarginUndercut.skipNext() end end, true)
-  -- Right under the heading, above the list, and never re-anchored: the button stays put as the list changes, like
-  -- Sell and Buy (Zach, 12/21/2026). Keep sits at the right edge, Cancel takes the rest of the row; a long item name
-  -- is cut short inside it (it used to push Keep past the panel's edge).
-  s.underGo:SetHeight(24)
-  s.underSkip:SetHeight(24)
-  s.underSkip:SetPoint("TOPRIGHT", s.under, "TOPRIGHT", -PAD, -28)
-  s.underGo:SetPoint("TOPLEFT", s.under, "TOPLEFT", PAD, -28)
-  MarginUI.before(s.underGo, s.underSkip)
-  s.underGo.text:SetWordWrap(false)
-  s.underGo:SetScript("OnSizeChanged", function(self, w) self.text:SetWidth(math.max(1, (w or 0) - 16)) end)
   -- Same size as the other Margin Tools windows; drag the corner to resize (it stays pinned to the auction house).
   if G() and G().scale then s:SetScale(G().scale()) end
   if G() and G().sizeGrip then s.grip = G().sizeGrip(s, true) end
@@ -397,13 +383,12 @@ local function layout(s)
   -- Only re-arrange when something changed: re-anchoring the buttons four times a second could swallow a click
   -- that landed between mouse-down and mouse-up.
   local sig = {}
-  for _, sct in ipairs({ s.house, s.shop, s.sell, s.bags, s.under, s.page }) do
+  for _, sct in ipairs({ s.house, s.shop, s.sell, s.bags, s.page }) do
     -- the measured heights too: the text font can load after the first layout, and wrapped text then grows taller
     sig[#sig + 1] = tostring(sct:IsShown()) .. (sct.body:GetText() or "") .. (sct.label:GetText() or "") ..
       (sct == s.shop and shopSig or "") .. math.floor((sct.body:GetStringHeight() or 0) + 0.5) ..
       math.floor((sct.label:GetStringHeight() or 0) + 0.5)
     for _, b in ipairs(sectionButtons[sct] or {}) do sig[#sig + 1] = b.text:GetText() or "" end
-    if sct == s.under then sig[#sig + 1] = tostring(s.underGo:IsShown()) end
     if sct == s.bags then sig[#sig + 1] = s.bagUnhide:IsShown() and (s.bagUnhide.text:GetText() or "") or "" end
   end
   -- tabbed: at least as tall as the Sell and Buy tabs, so switching tabs never resizes the window (8 Dec)
@@ -413,10 +398,8 @@ local function layout(s)
   if sig == lastLayout then return end
   lastLayout = sig
   -- tabbed (8 Dec): your house sits on its own line under the title bar
-  -- (its line is kept free while your auctions show, and they come first: the Cancel button must not jump when the
-  -- house is recognised a moment later)
-  local y = s.tabbedLook and (28 + (((s.houseTag:GetText() or "") ~= "" or s.under:IsShown()) and 16 or 0)) or 40
-  for _, sct in ipairs({ s.under, s.house, s.shop, s.sell, s.bags, s.page }) do
+  local y = s.tabbedLook and (28 + ((s.houseTag:GetText() or "") ~= "" and 16 or 0)) or 40
+  for _, sct in ipairs({ s.house, s.shop, s.sell, s.bags, s.page }) do
     if sct:IsShown() then
       local h = 7 + sct.label:GetStringHeight() + 10 + sct.body:GetStringHeight() + 10 + (sct == s.shop and shopH or 0)
       local btn = sectionButtons[sct]
@@ -427,12 +410,6 @@ local function layout(s)
           else MarginUI.after(b, btn[i - 1]) end
         end
         if #btn > 0 then h = h + 30 end
-      end
-      if sct == s.under then   -- the list goes below its buttons
-        local row = s.underGo:IsShown() and 32 or 0
-        sct.body:ClearAllPoints()
-        sct.body:SetPoint("TOPLEFT", sct.label, "BOTTOMLEFT", 0, -10 - row)
-        h = h + row
       end
       if sct == s.bags and s.bagUnhide:IsShown() then
         s.bagUnhide:ClearAllPoints()
@@ -563,8 +540,10 @@ function MA.tab()
 end
 function MA.pickTab(key)
   picked = key
+  if key == "auctions" and MarginUndercut then MarginUndercut.lookAgain() end
   MA.redraw()
 end
+function MA.pickedTab() return picked end
 function MA.resetTab() picked = nil end
 -- The column beside the auction house (this panel, then the paste window under it): the quick post window
 -- (MarginSellQueue.lua) sits under it, the same width.
@@ -604,6 +583,25 @@ local function dealsOnPage()
   end
   return n
 end
+
+-- The Auctions tab is the list of everything you have listed (MarginUndercut.lua, 12/23/2026). This panel takes its place
+-- only for what the list hasn't got: a house to set or still to be recognised, the price helper for an item in the
+-- game's own sell box, and your bags, shopping list and its paste box when their windows are off. The game's own Auctions
+-- tab always has the list, unless the house has to be settled first.
+function MA.listTab()
+  local MU = MarginUndercut
+  if not (MU and MU.on() and panelOn()) or MA.closedVisit or not (AuctionHouseFrame and AuctionHouseFrame:IsShown()) then return false end
+  if MA.tab() ~= "auctions" then return false end
+  local state = houseState()
+  if state == "set" or state == "differs" then return false end
+  if MU.tabShown() then return true end
+  if not MA.tabbed() or MA.sellItemNow() then return false end
+  if sellFrame() and not (MarginSellQueue and MarginSellQueue.on()) then return false end
+  if not buyOn() then return false end
+  return picked == "auctions" or state == "confirmed"
+end
+-- How many deals are tagged on the page you're looking at (0 on the game's Sell tab).
+function MA.dealsHere() return sellFrame() and 0 or dealsOnPage() end
 
 function MA.refresh()
   local s = strip
@@ -649,6 +647,7 @@ function MA.refresh()
   end
   mode, offer = state, house
   if (state == "hint" or state == "using") and (MarginHouse and MarginHouse.how ~= "listings") then startAutoCheck() end
+  if MA.listTab() then s:Hide() return end
   -- your auction house
   local hs = s.house
   sectionButtons[hs] = nil
@@ -936,43 +935,6 @@ function MA.refresh()
   end
   for _, b in ipairs({ s.use, s.post, s.bagGo, s.bagSkip, s.bagNever }) do
     local w = sellWant[b] == true
-    if b:IsShown() ~= w then b:SetShown(w) end
-  end
-  -- your auctions: undercut check (Auctions tab)
-  local us = s.under
-  local underWant = {}
-  local MU = MarginUndercut
-  if MU and MU.on() and MU.tabShown() then
-    MU.check()
-    local listed, checked, nUnder, sold, left = MU.counts()
-    local list = MU.undercuts()
-    if listed == 0 and left == 0 then
-      setT(us.label, "YOUR AUCTIONS")
-      setT(us.body, GREYC .. (sold > 0 and (sold .. " sold, waiting in your mail. ") or "") .. "Nothing listed right now.|r")
-    else
-      setT(us.label, "YOUR AUCTIONS \194\183 " .. (nUnder > 0 and (nUnder .. " OF " .. listed .. " UNDERCUT") or (listed .. " LISTED")))
-      local lines = {}
-      for i, e in ipairs(list) do
-        if i > 5 then lines[#lines + 1] = GREYC .. "+ " .. (#list - 5) .. " more|r" break end
-        lines[#lines + 1] = (i == 1 and (GOLDC .. ">|r ") or "") .. e.name .. " \195\151" .. e.qty .. "\n   " .. GREYC .. "yours " ..
-          coins(e.mine) .. " \194\183 |r|cffe0806bcheapest " .. coins(e.cheapest) .. "|r"
-      end
-      if left > 0 then lines[#lines + 1] = GREYC .. "Checking " .. (checked + 1) .. " of " .. listed .. "...|r"
-      elseif nUnder == 0 then lines[#lines + 1] = GREENC .. "You're the cheapest on everything you listed.|r" end
-      if sold > 0 then lines[#lines + 1] = GREYC .. sold .. " sold since you last collected your mail.|r" end
-      if nUnder > 0 then lines[#lines + 1] = GREYC .. "Cancelled auctions come back by mail (you lose the deposit); Sell your bags posts them again.|r" end
-      setT(us.body, table.concat(lines, "\n"))
-      if list[1] then
-        s.underGo:SetLabel("Cancel " .. list[1].name)
-        underWant[s.underGo], underWant[s.underSkip] = true, true
-      end
-    end
-    us:Show()
-  else
-    us:Hide()
-  end
-  for _, b in ipairs({ s.underGo, s.underSkip }) do
-    local w = underWant[b] == true
     if b:IsShown() ~= w then b:SetShown(w) end
   end
   -- deals on this page
@@ -1301,8 +1263,8 @@ function MA.redraw()
     if MarginUI then MarginUI.timed("auction house panel", MA.refresh) else MA.refresh() end
   end)
   if not ok then MA.lastError = err if MarginErrors then pcall(MarginErrors.note, err) end end
-  -- the quick buy and post windows; a failure is kept (it used to vanish, 8 Dec)
-  for _, w in ipairs({ MarginBuyQueue, MarginSellQueue }) do
+  -- the quick buy and post windows, and your auctions; a failure is kept (it used to vanish, 8 Dec)
+  for _, w in ipairs({ MarginBuyQueue, MarginSellQueue, MarginUndercut }) do
     if w and w.refresh then
       local ok2, err2 = pcall(w.refresh)
       if not ok2 then MA.lastError = err2 if MarginErrors then pcall(MarginErrors.note, err2) end end
@@ -1329,10 +1291,9 @@ ev:SetScript("OnEvent", function(_, event, name)
   if event == "ADDON_LOADED" and name ~= "Blizzard_AuctionHouseUI" then return end
   local ok, err = pcall(hookAuctionUI)
   if not ok then MA.lastError = err if MarginErrors then pcall(MarginErrors.note, err) end end
-  ok, err = pcall(MA.refresh)
-  if not ok then MA.lastError = err if MarginErrors then pcall(MarginErrors.note, err) end end
+  MA.redraw()   -- (all of it: the panel makes way for your auctions, which have to come in the same moment)
 end)
-if MarginHouse and MarginHouse.onDetect then MarginHouse.onDetect(function() pcall(MA.refresh) end) end
+if MarginHouse and MarginHouse.onDetect then MarginHouse.onDetect(function() MA.redraw() end) end
 
 -- /margin ah on|off
 function MA.command(rest)
@@ -1365,7 +1326,7 @@ function MA.command(rest)
       tostring(MA.tab()), tostring(picked), tostring(MA.tabbed()), tostring(sellReady()), tostring(buyReady()),
       tostring(MA.closedVisit), tostring(on())))
     say("AH: " .. at(AuctionHouseFrame) .. " · panel: " .. at(strip))
-    say("sell: " .. at(_G.MarginToolsSellQueue) .. " · buy: " .. at(_G.MarginToolsBuyQueue))
+    say("sell: " .. at(_G.MarginToolsSellQueue) .. " · buy: " .. at(_G.MarginToolsBuyQueue) .. " · auctions: " .. at(_G.MarginToolsAuctionsList))
     return
   end
   if a == "timer" then if MarginHouse and MarginHouse.timerCommand then MarginHouse.timerCommand() end return end

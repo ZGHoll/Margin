@@ -38,10 +38,15 @@ check("Buy tab: the buy window shows", MA.tab() == "buy" and B and B.shown and n
 local pb = rawget(B, "point")
 check("Buy sits at the panel's spot too", pb and pb[2] == PANEL, pb and tostring(pb[2]))
 
--- pick Auctions: the panel, with the same tabs
+-- pick Auctions: what you have listed, with the same tabs at the same spot
 B.ahTabs.auctions.scripts.OnClick(B.ahTabs.auctions)
-check("Auctions tab: the panel shows", MA.tab() == "auctions" and PANEL.shown and not S.shown and not B.shown)
-check("the panel is titled MARGIN too", PANEL.title.text == "MARGIN")
+local L = MarginUndercut.window()
+check("Auctions tab: your auctions show", MA.tab() == "auctions" and L and L.shown and not S.shown and not B.shown and not PANEL.shown)
+check("titled MARGIN too, with the tabs", L.title.text == "MARGIN" and L.ahTabs.sell.shown and L.ahTabs.buy.shown)
+local pl = rawget(L, "point")
+check("Auctions sits at the panel's spot too", pl and pl[2] == PANEL, pl and tostring(pl[2]))
+check("the same height as Sell and Buy", SQ.tabHeight(L) == SQ.tabHeight(S))
+check("the panel is titled MARGIN too", PANEL.title.text == "MARGIN" or PANEL.title.text == "MARGIN TOOLS")
 
 -- the pick lasts the visit; a new visit opens on the tab that fits again
 MA.redraw()
@@ -53,7 +58,7 @@ check("a new visit: back on Sell", MA.tab() == "sell")
 
 -- the x closes the whole window for this visit
 S.close.scripts.OnClick(S.close)
-check("x: everything hidden for the visit", not S.shown and not (B and B.shown) and not PANEL.shown)
+check("x: everything hidden for the visit", not S.shown and not (B and B.shown) and not PANEL.shown and not L.shown)
 fireAll("AUCTION_HOUSE_CLOSED")
 fireAll("AUCTION_HOUSE_SHOW")
 MA.redraw()

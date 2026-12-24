@@ -473,7 +473,7 @@ local function build(o)
     if d then d.size = type(d.size) == "table" and d.size or {} d.size[o.key] = { 0, f.maxRows } end
     if o.ahTab then   -- the other tab takes the same size, so switching doesn't resize
       if d then d.size.ahTabs = { 0, f.maxRows } end
-      for _, name in ipairs({ "MarginToolsSellQueue", "MarginToolsBuyQueue" }) do
+      for _, name in ipairs({ "MarginToolsSellQueue", "MarginToolsBuyQueue", "MarginToolsAuctionsList" }) do
         local w = _G[name]
         if w and w ~= f then w.maxRows = f.maxRows end
       end
@@ -673,7 +673,7 @@ local function build(o)
     f.hint:SetTextColor(MarginUI.rgb("grey"))
     f.hint:SetWordWrap(false)
     f.hint:SetText(o.hint)
-    f:HookScript("OnShow", function() MarginUI.setText(f.hint, MarginController.hint(o.hint, "skip")) end)
+    f:HookScript("OnShow", function() MarginUI.setText(f.hint, MarginController.hint(o.hint, o.skipWord or "skip")) end)
   end
 
   local acc = 0
@@ -705,7 +705,7 @@ local function slideRows(f, from)
       local r = rows[i]
       local y = (r.baseY or 0) + off
       r:SetPoint("TOPLEFT", f.sep, "BOTTOMLEFT", 4, -y)
-      r:SetPoint("TOPRIGHT", f.sep, "BOTTOMRIGHT", -4, -y)
+      r:SetPoint("TOPRIGHT", f.sep, "BOTTOMRIGHT", -(rawget(f, "inset") or 4), -y)   -- (inset: room for a scroll bar)
     end
   end
   MarginUI.tween(f, from, 0, SLIDE, at)
@@ -745,17 +745,17 @@ local function drawRows(f, q, count, value)
       local sig = tostring(x.id) .. "|" .. tostring(x.label) .. "|" .. tostring(tex) .. "|" .. c .. "|" .. v .. "|" ..
         qr .. qg .. qb .. "|" ..
         (x.color and table.concat(x.color, ",") or "") .. "|" .. (x.tint and table.concat(x.tint, ",") or "") .. "|" ..
-        (x.edge and table.concat(x.edge, ",") or tostring(x.edge)) .. "|" .. i
+        (x.edge and table.concat(x.edge, ",") or tostring(x.edge)) .. "|" .. i .. (x.alpha or "") .. (rawget(f, "idle") and "idle" or "")
       if rawget(r, "sig") ~= sig then
       r.sig = sig
       -- an item (x.id), or a plain row: x.label, x.icon, x.color {r,g,b}, x.tint {r,g,b,a}, x.edge {r,g,b}
       local cr, cg, cb
       if x.color then cr, cg, cb = x.color[1], x.color[2], x.color[3] else cr, cg, cb = quality(x.id) end
       if x.tint then r.bg:SetColorTexture(x.tint[1], x.tint[2], x.tint[3], x.tint[4] or 0.10)
-      else r.bg:SetColorTexture(cr, cg, cb, i == 1 and 0.22 or 0.10) end
-      if r.ring and not r.noRing then
+      else r.bg:SetColorTexture(cr, cg, cb, i == 1 and not rawget(f, "idle") and 0.22 or 0.10) end   -- (idle: nothing is up next)
+      if r.ring and not r.noRing and not rawget(f, "idle") then
         r.edge:Hide()   -- the outline marks it
-      elseif r.ring then
+      elseif r.ring and not rawget(f, "idle") then
         r.edge:SetColorTexture(MarginUI.rgb("gold", 1)) r.edge:Show()
       elseif x.edge ~= nil or x.label then
         if x.edge then r.edge:SetColorTexture(x.edge[1], x.edge[2], x.edge[3], 1) end
@@ -772,7 +772,7 @@ local function drawRows(f, q, count, value)
       r.name:SetTextColor(cr, cg, cb)
       setT(r.value, v)
       -- behind the next one: a little dimmer, so the eye lands on what the button does
-      r:SetAlpha((f.static and i > 1) and 0.6 or 1)
+      r:SetAlpha(x.alpha or (f.static and i > 1) and 0.6 or 1)
       end
       if not r:IsShown() then r:Show() end
     elseif r:IsShown() then

@@ -304,10 +304,15 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   over normal with no estimate), and only with the gold for it. Dearer waits for Confirm.
 - **The vendor warning is yours to answer** (12/08/2026). Margin never answers the game's "are you sure?" for you: a
   player's posts went up below vendor price when it did. The cut is 5%, 15% at Blackwater.
+- **The Auctions tab lists everything you have up** (12/23/2026, Zach: "We need to show ALL auctions in the auctions tab, not just undercuts", then
+  "1 One line each"): the same window as Sell and Buy, one line an item, your price for one at the right. Undercut ones first, in red, then the rest by price,
+  dimmer. The first is on Cancel; click any row to put that one there, even one nobody undercut. Keep or a right-click leaves one up. One auction a click;
+  Cancel is grey while the house is busy, like Buy, never gold. If someone has bid, canceling costs gold: it says so and takes a second click. Prices are
+  only looked up once you pick the tab ("Check prices" otherwise): asking by itself would hold up your own searches. The old panel is still there for what
+  the list hasn't got: a house to set, the price helper for the game's sell box, and bags, list and paste box with the quick windows off.
 - **Cancel sits at the top of Auctions and never moves** (12/21/2026, Zach: "to match the other windows"): under the
-  heading, above the list, as in Sell and Buy; Keep at its right edge, long item names cut short. Your auctions come
-  first in the panel, so recognising the house can't push the button. No "new price" in the rows: it didn't fit, and
-  Sell sets the price when you repost (1 silver under).
+  heading, above the list, as in Sell and Buy; Keep at its right edge. A name too long for the button reads "Cancel this auction". No "new price" in the
+  rows: it didn't fit, and Sell sets the price when you repost (1 silver under).
 - **One browse search per visit for Sell** (12/08/2026), not one search per item (21 items took about 8 seconds).
 - **Sell and Buy keep one height** (12/08/2026) so the button never moves as rows go.
 - **Market flips use the cheapest-20% market price as "normal"**, not the median listing (12/02/2026); deals start

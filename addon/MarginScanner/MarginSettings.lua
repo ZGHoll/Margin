@@ -61,7 +61,7 @@ MS.GROUPS = {
     { kind = "switch", label = "Quick post window at the auction house", hint = "Sell your bags: one button, click, posted, next",
       get = function(d) return d.sellQueue ~= false end,
       set = function(d, v) d.sellQueue = onOrFalse(v) quiet(MarginAuction and MarginAuction.redraw) end },
-    { kind = "switch", label = "Undercut check on the Auctions tab",
+    { kind = "switch", label = "Undercut check on the Auctions tab", hint = "Everything you have listed, undercut ones first",
       get = function(d) return d.undercut ~= false end,
       set = function(d, v) d.undercut = onOrFalse(v) quiet(MarginAuction and MarginAuction.redraw) end },
     { kind = "switch", label = "Auction mail summary at the mailbox", hint = "Sold, gold, bought and returned, under the mailbox",
@@ -231,7 +231,7 @@ function MS.setFeature(key, v)
     if key == "de" and MarginToolsDisenchant and MarginToolsDisenchant:IsShown() then quiet(MarginDEQueue.toggle) end
     if key == "de" and MarginDEQueue and MarginDEQueue.disarm then quiet(MarginDEQueue.disarm) end   -- its key does nothing now
     if key == "ah" then   -- the quick windows, if the auction house is open
-      for _, n in ipairs({ "MarginToolsSellQueue", "MarginToolsBuyQueue" }) do local w = _G[n] if w and w.IsShown and w:IsShown() then pcall(w.Hide, w) end end
+      for _, n in ipairs({ "MarginToolsSellQueue", "MarginToolsBuyQueue", "MarginToolsAuctionsList" }) do local w = _G[n] if w and w.IsShown and w:IsShown() then pcall(w.Hide, w) end end
     end
     if key == "ah" then quiet(MarginAuction and MarginAuction.redraw) end
     if key == "craft" and MarginProfession and MarginProfession.redraw then

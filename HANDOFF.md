@@ -59,7 +59,11 @@ something is done, take it out (git keeps it). The long version, with every fini
 - `main`: the live site, hourly data, release workflows. `restyle-1.9` is finished: nothing left on it.
 
 ## Waiting on Zach
-- **Dip, the gold line and the click sound** (12/23/2026): on `main` and in Zach's game, not released, not seen in game yet. Goes out with 2.0.4.
+- **Addon 2.0.4, on `main` and in Zach's game, not released:** Dip, the gold line and the click sound (tried 12/23: "Feels good"), the Sell and Cancel fix
+  (timed 12/23, 6:20 PM: 13 of 14 posts on one click, ready again after about 0.9 s), controller support (nobody has tried it), and the Auctions tab with
+  everything you have listed (12/23, not seen in game yet). Zach tries the list first, then his OK.
+- **Canceling, timed 12/23** (before the new list): 4 cancels took 1, 2, 3 and 2 clicks. After each one the game's own Auctions tab reads its list again and
+  keeps the house busy for 1 to 3 seconds; that part can't be sped up. Cancel is grey for it now. To check: `/margin ah timer`, a few cancels, `/reload`.
 - **The site opens faster, on one finished screen** (12/23/2026): on a computer 0.64 s to the finished first screen (was 0.93), on a slow phone 2.1 s (was
   2.5), both measured side by side on Zach's PC. Anything a visitor reports as "blank under the tabs" is this: look at `lift` and `firstScreen` in app.js.
 - **The faster hourly update** (12/23/2026): live, a normal run took 57 s. One at 5:19 PM took 4 minutes: a connection to Blizzard hung for the
@@ -68,8 +72,7 @@ something is done, take it out (git keeps it). The long version, with every fini
 - **Controller support** (12/23/2026): on `main`, not released; nobody has tried it on a real controller. Test zip and the tester's list: Drive
   "Margin controller test". The big unknown is whether A on Buy, Post and Cancel counts as a real click for the game.
 - **2.0.3** (12/23/2026): seen in game: buying at 1.7 to 1.9 s, one click each. Selling (3:49 PM): 7 of 7 posted, 1.2 to 2.4 s
-  apart, one needed a second click. Fixed after it, on `main`, not released, not tried: items whose cheapest listing is your own are looked up before you
-  start instead of as each comes up, and a Cancel click that finds the house busy stops the lookups. Cancels are timed now too (`/margin ah timer`). Not yet:
+  apart, one needed a second click (fixed for 2.0.4). Not yet:
   the item card on Buy and Sell rows, Plan's bottom row, the arrows, Report a bug.
 - **2.0, to look at in game** (all built and tested, not all seen): Back, search in the header, a market per character, Your crafts,
   Leaderboards with three records, Settings, the login message, flat windows, slotted buttons, the Raid page with its length slider. Then the "release it".

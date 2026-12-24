@@ -140,7 +140,8 @@ check("x: panel closed", not PANEL.shown)
 fireAll("AUCTION_HOUSE_CLOSED")
 fireAll("AUCTION_HOUSE_SHOW")
 MarginAuction.refresh()
-check("back on the next visit", PANEL.shown)
+check("back on the next visit: what you have listed", MarginUndercut.showing() and not PANEL.shown)
+MarginScannerDB.gold.buyQueue = false   -- (without the Buy window the panel is where a list is pasted)
 -- 1.7.21 slimmer panel: a recognised house is a tag in the title bar; the paste box is one line until clicked
 MarginHouse.detected, MarginHouse.how = "1:113", "saved"
 MarginAuction.refresh()
@@ -150,4 +151,5 @@ check("paste box folded to one line", not PANEL.shopBox.shown)
 PW.scripts.OnMouseUp(PW)
 MarginAuction.refresh()
 check("click: it opens", PANEL.shopBox.shown)
+MarginScannerDB.gold.buyQueue = nil
 done()

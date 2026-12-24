@@ -30,36 +30,20 @@ fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 2589)
 local u = MU.undercuts()
 check("the Auctions tab is orange while one is undercut", #u > 0 and select(2, MarginAuction.tabInfo("auctions")):find("ff9040", 1, true) ~= nil)
 check("finds the undercut", #u == 1 and u[1].id == 2770 and u[1].cheapest == 900 and u[1].newPrice == 899, #u)
-MarginAuction.refresh()
-check("panel shows it", PANEL.under.shown and tostring(PANEL.under.label.text):find("1 OF 2 UNDERCUT") ~= nil, PANEL.under.label.text)
-check("Cancel button names it", tostring(PANEL.underGo.text.text):find("Cancel") ~= nil and PANEL.underGo.shown, PANEL.underGo.text.text)
--- Cancel and Keep: a fixed row under the heading, above the list, inside the panel (Zach, 12/21/2026)
-local go, keep = PANEL.underGo, PANEL.underSkip
-local moved = 0
-for _, b in ipairs({ go, keep }) do
-  local real = b.SetPoint
-  b.SetPoint = function(...) moved = moved + 1 return real(...) end
-end
-local kp = rawget(keep, "point")
-check("Keep sits inside the right edge", kp[1] == "TOPRIGHT" and kp[2] == PANEL.under and kp[4] == -12 and kp[5] == -28)
-local gp = rawget(go, "point")
-check("Cancel's point sits in Keep's notch", gp[1] == "RIGHT" and gp[2] == keep and gp[3] == "LEFT" and gp[4] == 5)
-local bp = rawget(PANEL.under.body, "point")
-check("the list is below the buttons", bp[2] == PANEL.under.label and bp[5] == -42, bp[5])
-go.scripts.OnSizeChanged(go, 180)
-check("a long name is cut to the button", rawget(go.text, "_w") == 164, rawget(go.text, "_w"))
-MU.state.order[1].name = "Greater Eternal Essence of the Longest Name"
 MarginAuction.redraw()
-check("another item: the label changes, the buttons don't move", tostring(go.text:GetText()):find("Longest") and moved == 0, moved)
-check("each row fits: no new price", not tostring(PANEL.under.body.text):find("new price", 1, true))
-PANEL.underGo.scripts.OnClick(PANEL.underGo)
+local L = MU.window()   -- (the list itself: test_auctions.lua)
+check("your auctions show it", L and L.shown and tostring(L.done.text):find("1 undercut", 1, true) ~= nil, L and L.done.text)
+check("each row fits: no new price", not tostring(L.info.text.text):find("new price", 1, true))
+MarginHouse.clicked = nil
+L.button.scripts.OnClick(L.button)
 check("Cancel cancels that auction", cancelled[1] == 11, cancelled[1])
 check("then nothing left undercut", #MU.undercuts() == 0)
 check("checked but none undercut: the Auctions tab is plain", select(2, MU.counts()) > 0 and select(2, MarginAuction.tabInfo("auctions")) == "Auctions", select(2, MarginAuction.tabInfo("auctions")))
 MarginScannerDB.gold.undercut = false
-MarginAuction.refresh()
-check("switch off hides it", not PANEL.under.shown)
+MarginAuction.redraw()
+check("switch off hides it", not L.shown)
 MarginScannerDB.gold.undercut = nil
+MarginHouse.clicked = nil
 AUCTIONS:Hide()
 
 -- ---- mailbox

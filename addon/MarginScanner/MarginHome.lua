@@ -852,6 +852,7 @@ loginEv:SetScript("OnEvent", function(_, event)
     function() if MarginGold and MarginGold.prebuildRuns then MarginGold.prebuildRuns() end end,
     function() if MarginSellQueue and MarginSellQueue.prebuild then MarginSellQueue.prebuild() end end,
     function() if MarginBuyQueue and MarginBuyQueue.prebuild then MarginBuyQueue.prebuild() end end,
+    function() if MarginUndercut and MarginUndercut.prebuild then MarginUndercut.prebuild() end end,
   }
   local i = 0
   local function prebuild()
