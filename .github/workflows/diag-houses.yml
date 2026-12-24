@@ -13,7 +13,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - name: The hourly update's cache (read only)
@@ -23,14 +23,16 @@ jobs:
           key: recipe-cache-none
           restore-keys: |
             recipe-cache-
-      - name: The hourly update, pointed at Europe (nothing is published)
+      - name: Report
         env:
           BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
           BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
         run: |
-          mkdir -p keep && for f in cache/recipes*.json cache/vendor.json cache/items.json cache/icons.json cache/raid_items.json; do [ -f "$f" ] && cp "$f" keep/; done
-          rm -rf cache && mv keep cache && ls cache
-          sed -i 's/"region": "us"/"region": "eu"/' config.json && grep '"region"' config.json
-          git stash list >/dev/null; /usr/bin/time -v python3 -u update_data.py 2>&1 | tail -150
-          echo "== files"; find site -name '*.json' -newer config.json -size +3k -printf '%s %p\n' | sort -rn | head -40; ls -la site/addon-prices.* || true
-          echo "== gzip"; for f in site/data.json site/addon-prices.lua site/sales.json; do [ -f $f ] && echo "$f $(gzip -c $f | wc -c)"; done
+          mkdir -p cache
+          python3 tools/diag_houses.py cache /tmp/houses.json
+          mkdir -p /tmp/out && cp /tmp/houses.json /tmp/out/houses.json && cd /tmp/out
+          git init -q -b diag-data
+          git config user.name "margin-bot"
+          git config user.email "margin-bot@users.noreply.github.com"
+          git add houses.json && git commit -q -m "Auction house check $(date -u +%m/%d/%Y)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" diag-data
