@@ -1058,7 +1058,7 @@ function SQ.post()
   end
   if not ok then note = "Couldn't post that one. Right-click it to skip." SQ.refresh() return false end
   if MarginHouse.time then MarginHouse.time("sell", "sent", e.id, isC and "stack" or "one item") end
-  posting = { at = GetTime(), id = e.id, value = each * qty, commodity = isC, multi = (not isC) and qty > 1 }
+  posting = { at = GetTime(), id = e.id, value = each * qty, qty = qty, each = each, commodity = isC, multi = (not isC) and qty > 1 }
   SQ.refresh()
   return true
 end
@@ -1072,6 +1072,7 @@ local function posted(p)
   end
   postedTotal = postedTotal + p.value
   if MarginHouse.time then MarginHouse.time("sell", "done", p.id) end
+  if MarginUndercut and MarginUndercut.notePosted then pcall(MarginUndercut.notePosted, p.id, p.qty, p.each, p.commodity and 1 or p.qty) end
   if MarginUI and MarginUI.used then MarginUI.used("sell") end
   local MA = MarginAuction
   if MA then

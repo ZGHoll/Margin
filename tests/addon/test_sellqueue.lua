@@ -69,8 +69,13 @@ check("button waits while posting", W.button.text.text == "Posting...")
 check("the gold line runs while it does", W.button.waiting and W.button.line.shown)
 W.button.scripts.OnClick(W.button)
 check("a second click mid-post does nothing", #posts == 1)
+local noted = {}
+local note0 = MarginUndercut.notePosted
+MarginUndercut.notePosted = function(...) noted[#noted + 1] = { ... } return note0(...) end
 fireAll("AUCTION_HOUSE_AUCTION_CREATED")
 check("posted total counts it", SQ.state().total == 300000, SQ.state().total)
+check("your auctions hear of it at once", #noted == 1 and noted[1][1] == 10620 and noted[1][2] == 20 and noted[1][3] == 15000 and noted[1][4] == 1, noted[1] and noted[1][3])
+MarginUndercut.notePosted = note0
 q = SQ.queue()
 check("next item slides into place", q[1].id == 2589 and W.rows[1].entry.id == 2589)
 -- priced by the one search (none listed: Margin's price): ready at once, no wait
