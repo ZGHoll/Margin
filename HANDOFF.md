@@ -75,8 +75,8 @@ something is done, take it out (git keeps it). The long version, with every fini
 - Not tried in game yet: the dungeon timer's Start Upper / Start Undead / Start over, and a full farm route.
 - **SignPath** (free signing, DECISIONS.md): two-factor on GitHub is on (12/21). Apply at signpath.org/apply once people use the app: they want
   proof of a reputation. Zach's part: name, email, terms, CAPTCHA. After approval: CODE_SIGNING.md, the page's wording, release.yml.
-- Gallery cards: redrawn 12/23/2026 in the 2.0.3 look (Drive "Margin gallery cards/2.0", Videos\Source\n\gallery\cards20.py). The 13 are on CurseForge
-  (the older ones deleted, the first five featured) and on Wago, where 7 older ones still follow them (his OK to delete those).
+- Gallery cards: done 12/23/2026. The 13 in the 2.0.3 look (Drive "Margin gallery cards/2.0", Videos\Source\n\gallery\cards20.py) are on CurseForge
+  (first five featured) and Wago (shows the newest first), older ones deleted on both. Next look change: redraw, upload, delete the old.
 - TikTok stories (phone only): the mage one and the weekly gold one.
 - In game only: does a copper price under 10g post; is a sold commodity's buyoutAmount each or in all; party tracking in a real group
   (`/margin party`, a full clear, an upload); a character on RP PvP and on the Alliance side to confirm those two market sets.
