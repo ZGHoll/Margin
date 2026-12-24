@@ -184,7 +184,7 @@ something is done, take it out (git keeps it). The long version, with every fini
   Hardcore, Thu 12/24 10 AM; Craft all now, Fri 12/25 10 AM. Zach's own: market report photo Thu 6 PM.
 - **Eight new videos, all recorded** (12/23/2026; Zach: "Build whatever you can that doesn't get messed up by numbers changing"): 454 gold Thu 12/24 2:00 PM, Not in the patch
   notes Sat 12/26 (news: recheck its facts that morning), Margin has Europe Sun 12/27 10:00 AM, Margin's Discord Mon 12/28, Gold before 300 Tue 12/29, Craft vs buy Wed 12/30,
-  Dungeons by level Fri 1/1, Leveling Sat 1/2. Zach told me to schedule 454 and Europe; the others need their OK. Weekly gold, Mon 12/28, is written and recorded that day.
+  Dungeons by level Fri 1/1, Leveling Sat 1/2. 454 is scheduled on TikTok, YouTube and Instagram for 2:00 PM, its Instagram story 2:05. Europe waits for Zach's look; the others need their OK. Prices that moved: steel (Leveling), soul bag (news). Weekly gold, Mon 12/28, is written and recorded that day.
 - Their builder is Videos\Source\n\next: `nx.py <name> sheet | check | cover | render | story | sound` (`sound` changes only the sound, in seconds), one `v_<name>.py` each.
   Sounds per moment: `SND` in each `v_<name>.py`, made in `sfx.py`; the mixer sets how loud each is heard (`lev.py <name> next/take/<name>.wav` lists them).
   Navy music is `Music/margin-lofi-soft.mp3`: the same lo-fi with only its crackle 4 dB lower (`mus/soft.py`).
