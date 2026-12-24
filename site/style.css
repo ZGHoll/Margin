@@ -1329,9 +1329,10 @@ body[data-page="crafting"] .ingame:has(.ig-get:not([hidden])) .ig-l, body[data-p
 /* the list */
 #tab-rank .tablewrap { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
 #tab-rank table { min-width: 0; table-layout: fixed; }   /* (an opened recipe can't move the columns) */
-#tab-rank th:nth-child(3), #tab-rank th:nth-child(5), #tab-rank th:nth-child(8) { width: 122px; }
-#tab-rank th:nth-child(4), #tab-rank th:nth-child(6) { width: 86px; }
-#tab-rank th:nth-child(7) { width: 104px; }
+#tab-rank th:nth-child(3), #tab-rank th:nth-child(5), #tab-rank th:nth-child(8) { width: 126px; }
+#tab-rank th:nth-child(4), #tab-rank th:nth-child(6) { width: 94px; }
+#tab-rank th:nth-child(7) { width: 114px; }
+#tab-rank th .sort-arrow:empty { min-width: 0; margin: 0; }   /* no room kept for an arrow that isn't there: a wider font (Mac, Linux) ran out of the column */
 #tab-rank th:last-child { width: 88px; }
 #tab-rank th { padding: 8px 10px; background: none; }
 #tab-rank tr.main > td { height: 45px; padding: 3px 10px; }
@@ -1354,7 +1355,7 @@ body[data-page="crafting"] .ingame:has(.ig-get:not([hidden])) .ig-l, body[data-p
 .rk-say { margin: 2px 0 10px; color: var(--body2); font-size: 0.86rem; }
 @media (max-width: 960px) {   /* the price it sells for goes first: the profit has it in it */
   #tab-rank th:nth-child(5), #tab-rank tr.main > td:nth-child(5) { display: none; }
-  #tab-rank th { padding: 8px 5px; letter-spacing: 0.06em; }
+  #tab-rank th { padding: 8px 5px; font-size: 0.66rem; letter-spacing: 0.04em; }
   #tab-rank tr.main > td { padding: 3px 5px; }
   #tab-rank th:nth-child(3), #tab-rank th:nth-child(8) { width: 98px; }
   #tab-rank th:nth-child(4), #tab-rank th:nth-child(6) { width: 62px; }

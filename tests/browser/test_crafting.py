@@ -101,6 +101,16 @@ with sync_playwright() as p:
         ok(name, pg.evaluate(QUICK) is None, pg.evaluate(QUICK))
         ctx.close()
 
+    # a much wider font (Verdana): the headings still end where their numbers do
+    LINED = """() => { const end = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().right; };
+        const tr = document.querySelector('#rows tr.main'); return [...document.querySelectorAll('#tab-rank th.num')].map((h, i) => [h.innerText, h.offsetWidth ? Math.round(end(h) - end(tr.cells[h.cellIndex])) : 0]).filter(x => Math.abs(x[1]) > 4); }"""
+    for w in (1280, 820):
+        ctx, pg = visit(w)
+        ok(f"{w}: headings over their numbers", pg.evaluate(LINED) == [], pg.evaluate(LINED))
+        pg.add_style_tag(content=":root { --sans: Verdana, 'DejaVu Sans', sans-serif !important; }")
+        ok(f"{w}: with a wide font too", pg.evaluate(LINED) == [], pg.evaluate(LINED))
+        ctx.close()
+
     # in between: still a line a recipe, long names shortened
     ctx, pg = visit(820)
     rows = pg.evaluate(ROWS)
