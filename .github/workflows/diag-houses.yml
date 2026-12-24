@@ -13,7 +13,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - name: The hourly update's cache (read only)
@@ -29,7 +29,7 @@ jobs:
           BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
         run: |
           mkdir -p cache
-          python3 tools/diag_houses.py cache /tmp/houses.json
+          python3 tools/diag_regions.py /tmp/houses.json
           mkdir -p /tmp/out && cp /tmp/houses.json /tmp/out/houses.json && cd /tmp/out
           git init -q -b diag-data
           git config user.name "margin-bot"
