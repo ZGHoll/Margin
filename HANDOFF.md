@@ -194,7 +194,7 @@ something is done, take it out (git keeps it). The long version, with every fini
   Hardcore, Thu 12/24 10 AM (reposted 1:50 PM on TikTok and YouTube, Zach; Instagram kept the 10 AM one; YouTube's first upload is private, not deleted); Craft all now, Sat 12/26 10 AM (no story). Zach's own: market report photo Thu 6 PM.
 - **Set on TikTok, YouTube and Instagram, stories on Instagram 5 minutes later** (Pacific): all at 10:00 AM: Not in the patch notes
   Fri 12/25 (swapped with Craft all now, Zach 12/24), Europe Sun 12/27, Margin's Discord Mon 12/28, Gold before 300 Tue 12/29, Craft vs buy Wed 12/30, 454 gold Thu 12/31 (moved from 12/24, Zach;
-  run `next/prices.py` that morning), Dungeons by level
+  the daily check `leveling-video-price-check` watches its prices until then), Dungeons by level
   Fri 1/1, Leveling Sat 1/2, Leaderboards Tue 1/5 (the boards start over that morning). TikTok stories are Zach's, from the phone (`1 Ready to post`, "- story").
 - **Leaderboards is scheduled with a first sentence that isn't true** ("I hold every record": others hold records without a name). The line to record is in the scripts doc; once Zach
   has, render it and replace the post on all three sites before 1/5. TikTok can't edit or move a scheduled post: upload again, then delete the old one (Zach's OK each time).
