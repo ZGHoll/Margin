@@ -63,9 +63,13 @@ something is done, take it out (git keeps it). The long version, with every fini
   Trials: about 65 seconds, done when the US run is, US run not slower, every US file the same. Files in `site/eu/`, memory in `cache/eu/` (with last hour's files).
   Tests: `tests/data/test_europe.py`, `tests/browser/test_europe.py`.
 - Check on 12/26: flips and sales a day have filled in, then first visits on European time start there by themselves (`EU_FROM`, `site/theme.js`; take the date out later).
-- **Next, for the version after 2.0.4: the addon.** A second price file (`site/eu/addon-prices.lua` is already made every hour), used when `GetCurrentRegionName()`
-  says EU (about 11 ms more at login, 2 MB more to download), and a region mark in uploads and sync codes: until then the site takes a synced house as a US one,
-  except for someone who picked an EU house, and lists sent from an EU house leave the house out. Then the Windows app's matching file, then the bot.
+- **The addon part: built and tested, on branch `europe`** (worktree `C:\Users\zachd\Margin-europe`), not on main so 2.0.4 can go out first. After 2.0.4: merge main
+  into it, every test, merge it into main, then the next version. `PricesEU.lua` (packed by `release.py` from `site/eu/addon-prices.json`, up to 48 hours old, else the
+  empty one: US prices) takes the place of `Prices.lua` when `MarginUI.region()` is "eu"; about 17 ms more at login, 2 MB more to download. Sync lines and codes say
+  `h=eu:1:113`; the site's half of that (`sync.js`, `applySync`) is on the branch too. New file: a full restart in game. Release after 12/26, when Europe has normal
+  prices. Take "Margin Tools in game still has the US prices for now" out of What's new with it. No one here can try it in game: it needs a European player.
+- Then: the Windows app writes `PricesEU.lua` too (`Config.wtf`'s portal says the region), and the bot. European parties can't get on the party boards yet (names are looked
+  up in the US). The competition's popup and line leave Europe out: the prize is handed over in game.
 - US only so far: item pages, the bot, market report, leaderboards' "armory" links. Korea and Taiwan have houses too (PvP and Normal only): left out.
 - Someone who plays in Europe has to confirm once which number is which ruleset (only the US Horde ones were checked in game).
 
