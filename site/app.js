@@ -945,20 +945,20 @@
     markChosenHouse();
   }
   function fillSide(box, faction, side, houses) {
-      var list = houses.filter(function (h) { return houseFaction(h) === faction; });
-      // Markets in their fixed order (PvP, Normal, RP, RP PvP), so every faction's list reads the same.
-      var order = ["PvP", "Normal", "RP", "RP PvP"];
-      var rank = function (h) { var i = order.indexOf(String(h.label || "").replace(/ Market$|^EU /g, "")); return i === -1 ? 9 : i; };
-      list.sort(function (a, b) { return rank(a) - rank(b) || (b.listings || 0) - (a.listings || 0) || a.id - b.id; });
-      list.forEach(function (h) {
-        var busy = houseBusy(h, houses);
-        var short = (faction ? String(h.label || "House " + h.id).replace(/ Market$/, "") : houseLabel(h)) + (busy ? " \u00b7 " + busy : "");
-        var option = el("option", short);
-        option.value = (side === region ? "" : side + ":") + h.id;
-        option.setAttribute("data-short", short);
-        option.setAttribute("data-full", (faction ? faction + " \u00b7 " : "") + short);
-        box.appendChild(option);
-      });
+    var list = houses.filter(function (h) { return houseFaction(h) === faction; });
+    // Markets in their fixed order (PvP, Normal, RP, RP PvP), so every faction's list reads the same.
+    var order = ["PvP", "Normal", "RP", "RP PvP"];
+    var rank = function (h) { var i = order.indexOf(String(h.label || "").replace(/ Market$|^EU /g, "")); return i === -1 ? 9 : i; };
+    list.sort(function (a, b) { return rank(a) - rank(b) || (b.listings || 0) - (a.listings || 0) || a.id - b.id; });
+    list.forEach(function (h) {
+      var busy = houseBusy(h, houses);
+      var short = (faction ? String(h.label || "House " + h.id).replace(/ Market$/, "") : houseLabel(h)) + (busy ? " \u00b7 " + busy : "");
+      var option = el("option", short);
+      option.value = (side === region ? "" : side + ":") + h.id;
+      option.setAttribute("data-short", short);
+      option.setAttribute("data-full", (faction ? faction + " \u00b7 " : "") + short);
+      box.appendChild(option);
+    });
   }
   // A house in the other region ("eu:113"): every price on the page is another one, so the page opens again there, on
   // the same tab, with that house set as yours.
@@ -969,6 +969,7 @@
     houseMap[key] = to[1]; confirmedMap[key] = true;
     saveSettings(s);
     keepSide(to[0]);
+    try { sessionStorage.removeItem("margin-eu-missing"); } catch (e) { /* fine */ }   // (asked for by hand: look again)
     leaving = true;
     var rest = String(location.hash || "").replace(/^#/, "").split("&").filter(function (p) { return p && !/^[rhg]=/.test(p); });
     rest.push("r=" + encodeURIComponent(activeRuleset), "h=" + encodeURIComponent(to[1]));
@@ -4602,7 +4603,7 @@
         titleCol.appendChild(withIcon(Number(id), quality, nameCol, name, iconFor("_")));   // a stand-in until its icon is looked up
         head.appendChild(titleCol);
         var slug = histNames[id] && histNames[id][2];
-        if (slug && region === "us") {   // (the item pages have the US prices)   // its own page (for sharing and search engines)
+        if (slug && region === "us") {   // its own page (for sharing and search engines); those have the US prices
           var pageLink = el("a", "Item page \u2192", "ppage");
           pageLink.href = "item/" + slug;
           head.appendChild(pageLink);

@@ -16,4 +16,5 @@ site/prices.html
 release-info.json
 # the Discord bot's /best pictures, drawn every hour
 site/best/
-
+# Europe's prices, made every hour (tools/europe.py)
+site/eu/

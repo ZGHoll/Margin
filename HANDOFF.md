@@ -58,17 +58,15 @@ something is done, take it out (git keeps it). The long version, with every fini
   the release's checksums.txt, checked against the zip itself) and the version on `site/client.html`. Zach's copy: `app/MarginTools.exe`.
 - `main`: the live site, hourly data, release workflows. `restyle-1.9` is finished: nothing left on it.
 
-## Europe (12/23/2026, Zach picked it; not built yet)
-- Every price in Margin is from the US. Asked Blizzard's API (`tools/diag_regions.py` on branch `europe`, worktree `C:\Users\zachd\Margin-europe`): Europe has
-  the same four rulesets and the same 15 house numbers (12 with listings, 1.45 million of them, as many as the US), and not one listing id in common. Korea and
-  Taiwan have their own too, PvP and Normal only. The numbers are the same as the US ones, so a house key says nothing about its region.
-- Until it's built the site's picker says "Prices are from the US auction houses; Europe's aren't in yet." Take that out with it. The addon doesn't say it yet.
-- Trial (that branch's "Auction house check" run, publishes nothing): `update_data.py` with `region` "eu" works as it is, 52 seconds, 842 MB. Traps: with an
-  empty cache it takes the US sales history and item page list from the live site, so Europe needs its own cache folder and must never do that; sales a day and
-  normal prices need a few days of its own history; uploads don't say their region yet (an "eu" mark from the addon, else their sales would count as US).
-- Plan: a second run each hour into `site/eu/` with its own cache; the site loads from there when an EU house is picked (a visitor whose clock is on European time
-  starts there). Addon: a second price file, used when `GetCurrentRegionName()` says EU (about 11 ms more at login, 2 MB more to download). The Windows app gets
-  the matching file. Then the bot. Must not change: US numbers and files, the site's speed, hourly prices if Europe's run fails.
+## Europe (12/23/2026, Zach: "Build it"; website first)
+- **Website and hourly prices: built.** `tools/europe.py` (prepare, run, finish) beside `update_data.py` in the hourly run; its log is in the step "Europe's prices".
+  Trials: about 65 seconds, done when the US run is, US run not slower, every US file the same. Files in `site/eu/`, memory in `cache/eu/` (with last hour's files).
+  Tests: `tests/data/test_europe.py`, `tests/browser/test_europe.py`.
+- Check on 12/26: flips and sales a day have filled in, then first visits on European time start there by themselves (`EU_FROM`, `site/theme.js`; take the date out later).
+- **Next, for the version after 2.0.4: the addon.** A second price file (`site/eu/addon-prices.lua` is already made every hour), used when `GetCurrentRegionName()`
+  says EU (about 11 ms more at login, 2 MB more to download), and a region mark in uploads and sync codes: until then the site takes a synced house as a US one,
+  except for someone who picked an EU house, and lists sent from an EU house leave the house out. Then the Windows app's matching file, then the bot.
+- US only so far: item pages, the bot, market report, leaderboards' "armory" links. Korea and Taiwan have houses too (PvP and Normal only): left out.
 - Someone who plays in Europe has to confirm once which number is which ruleset (only the US Horde ones were checked in game).
 
 ## Waiting on Zach

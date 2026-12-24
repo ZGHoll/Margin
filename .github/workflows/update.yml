@@ -58,13 +58,6 @@ jobs:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           DISCORD_ALERT_WEBHOOK_URL: ${{ secrets.DISCORD_ALERT_WEBHOOK_URL }}
 
-      - name: Europe's prices (site/eu; last hour's when they didn't work out)
-        continue-on-error: true   # never holds up the US ones
-        timeout-minutes: 3
-        run: |
-          python3 tools/europe.py finish 45 || python3 tools/europe.py finish 0
-          echo "::group::Europe's own log"; tail -120 /tmp/europe.log || true; echo "::endgroup::"
-
       - name: Draw the Discord bot's pictures (today's best, movers, dungeons, the week's records)
         continue-on-error: true   # without them the bot answers in words; prices never wait for a picture
         timeout-minutes: 3
@@ -81,6 +74,13 @@ jobs:
           v=$(git rev-parse --short HEAD)
           sed -i -E "s#src=\"(/?[a-z-]+)\.js\"#src=\"\1.js?v=$v\"#g; s#href=\"(/?[a-z-]+)\.(css|js)\"#href=\"\1.\2?v=$v\"#g" site/*.html
           grep -hoE '(src|href)="/?[a-z-]*\.(js|css)\?v=[0-9a-f]*"' site/*.html
+
+      - name: Europe's prices (site/eu; last hour's when they didn't work out)
+        continue-on-error: true   # never holds up the US ones
+        timeout-minutes: 3
+        run: |
+          python3 tools/europe.py finish 45 || python3 tools/europe.py finish 0
+          echo "::group::Europe's own log"; tail -120 /tmp/europe.log || true; echo "::endgroup::"
 
       - uses: actions/configure-pages@v5
 

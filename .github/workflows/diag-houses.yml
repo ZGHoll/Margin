@@ -1,11 +1,13 @@
 name: Auction house check
 
-# Trial (branch europe only): the hourly update's own steps with Europe beside it. Publishes nothing, saves no cache.
+# A one-off look (12/18/2026): how many auction houses does a WoW: Forever ruleset have? Asks Blizzard's API for every
+# ruleset number and house, and reads the hourly update's cache of uploads. Reads only; writes a report (counts and
+# ids, no listings, no names) to the diag-data branch. Touches nothing on the site, the addon or the hourly update.
 on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   actions: read
 
 jobs:
@@ -14,29 +16,23 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache/restore@v4
+      - name: The hourly update's cache (read only)
+        uses: actions/cache/restore@v4
         with:
           path: cache
           key: recipe-cache-none
           restore-keys: |
             recipe-cache-
-      - name: Both regions
+      - name: Report
         env:
           BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
           BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
         run: |
-          date +%T; python3 tools/europe.py prepare; date +%T
-          (timeout 600 /usr/bin/time -v python3 tools/europe.py run > /tmp/europe.log 2>&1 &)
-          python3 -u update_data.py 2>&1 | awk '{ print strftime("%H:%M:%S"), $0; fflush() }' > /tmp/us.log; date +%T
-          cp -r site /tmp/us-before
-      - name: Pick up
-        run: |
-          date +%T; python3 tools/europe.py finish 300; date +%T
-          mkdir -p /tmp/out; diff -rq /tmp/us-before site | head -50 | tee /tmp/out/diff.txt
-          cp /tmp/europe.log /tmp/us.log /tmp/out/; mkdir /tmp/out/us; cp site/*.json /tmp/out/us/; cp -r site/history /tmp/out/us/; cp -r site/eu /tmp/out/eu
-          du -sh cache cache/eu site/eu; free -m
-      - uses: actions/upload-artifact@v4
-        with:
-          name: trial
-          path: /tmp/out
-          retention-days: 1
+          mkdir -p cache
+          python3 tools/diag_houses.py cache /tmp/houses.json
+          mkdir -p /tmp/out && cp /tmp/houses.json /tmp/out/houses.json && cd /tmp/out
+          git init -q -b diag-data
+          git config user.name "margin-bot"
+          git config user.email "margin-bot@users.noreply.github.com"
+          git add houses.json && git commit -q -m "Auction house check $(date -u +%m/%d/%Y)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" diag-data

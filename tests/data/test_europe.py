@@ -100,7 +100,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check("nothing yet and an error: no Europe, no picker entry, no failure", c.returncode == 0 and same and got("site/data.json") == US and not (repo / "site/eu").exists(), c.stdout + c.stderr)
 
 flow = (ROOT / ".github/workflows/update.yml").read_text(encoding="utf-8")
-step = flow[flow.index("- name: Europe's prices"):flow.index("- name: Draw the Discord bot's pictures")]
+step = flow[flow.index("- name: Europe's prices"):flow.index("- uses: actions/configure-pages")]
 check("Europe can't fail the hourly run, nor hold it up", "continue-on-error: true" in step and "timeout-minutes: 3" in step)
 main = (ROOT / "update_data.py").read_text(encoding="utf-8")
 check("Europe skips what the US run makes for both", all(f"if shared: {f}(" in main for f in ("build_mapping", "build_route_legs", "build_error_report", "build_usage_report"))
