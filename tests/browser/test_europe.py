@@ -58,6 +58,12 @@ with sync_playwright() as p:
         errors: document.getElementById('errors').hidden ? '' : document.getElementById('errors').textContent })"""
     pick = "v => { const h = document.getElementById('house'); h.value = v; h.dispatchEvent(new Event('change', { bubbles: true })); }"
 
+    def cross(pg, value):   # (the address changes just before the page opens again: only the new page's own region counts)
+        pg.evaluate(pick, value)
+        pg.wait_for_function("r => window.marginRegion === r && document.getElementById('houseBarName') && document.getElementById('houseBarName').textContent && "
+                             "!document.documentElement.classList.contains('opening')", arg=value[:2], timeout=30000)
+        pg.wait_for_load_state("networkidle")
+
     # a US visitor: as before, the EU houses only in the list
     ctx, pg, asked = visit()
     s = pg.evaluate(state)
@@ -74,9 +80,7 @@ with sync_playwright() as p:
     pg.evaluate("() => document.querySelector('[data-section=\"prices\"]').click()")
     pg.wait_for_timeout(400)
     asked.clear()
-    with pg.expect_navigation(wait_until="networkidle"):
-        pg.evaluate(pick, "eu:114")
-    pg.wait_for_selector("html:not(.opening)", state="attached")
+    cross(pg, "eu:114")
     s = pg.evaluate(state)
     ok("picked: the European house is yours", s["house"] == "114" and s["bar"].startswith("Horde \u00b7 EU Normal") and s["ask"] is None, s)
     ok("picked: the same tab, and the link says Europe", s["path"] == "/prices" and "h=114" in s["hash"] and "g=eu" in s["hash"], s)
@@ -93,9 +97,7 @@ with sync_playwright() as p:
     ok("a sync: your professions, not another house", s["house"] == "114" and s["saved"]["houses"] == {"1": "111", "eu:1": "114"} and s["saved"]["mySkills"] == {"Tailoring": 300}, s["saved"])
     # and back
     asked.clear()
-    with pg.expect_navigation(wait_until="networkidle"):
-        pg.evaluate(pick, "us:120")
-    pg.wait_for_selector("html:not(.opening)", state="attached")
+    cross(pg, "us:120")
     s = pg.evaluate(state)
     ok("back: the US house", s["house"] == "120" and s["bar"].startswith("Horde \u00b7 RP") and "EU" not in s["bar"] and "g=" not in s["hash"] and s["kept"] == "us", s)
     ok("back: the US files", asked and not [a for a in asked if a.startswith("eu/")], asked)
