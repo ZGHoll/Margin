@@ -27,11 +27,11 @@ jobs:
         run: |
           date +%T; python3 tools/europe.py prepare; date +%T
           (timeout 600 /usr/bin/time -v python3 tools/europe.py run > /tmp/europe.log 2>&1 &)
-          python3 -u update_data.py > /tmp/us.log 2>&1; date +%T
+          python3 -u update_data.py 2>&1 | awk '{ print strftime("%H:%M:%S"), $0; fflush() }' > /tmp/us.log; date +%T
           cp -r site /tmp/us-before
       - name: Pick up
         run: |
-          date +%T; python3 tools/europe.py finish 200; date +%T
+          date +%T; python3 tools/europe.py finish 300; date +%T
           mkdir -p /tmp/out; diff -rq /tmp/us-before site | head -50 | tee /tmp/out/diff.txt
           cp /tmp/europe.log /tmp/us.log /tmp/out/; mkdir /tmp/out/us; cp site/*.json /tmp/out/us/; cp -r site/history /tmp/out/us/; cp -r site/eu /tmp/out/eu
           du -sh cache cache/eu site/eu; free -m

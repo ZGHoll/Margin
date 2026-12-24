@@ -83,7 +83,6 @@ with tempfile.TemporaryDirectory() as tmp:
     check("Europe's prices are Europe's", e["region"] == "eu" and e["prices"]["113"]["1"] == [11300, 113, 113, 9])
     check("one set of recipes, uploads and contributors", e["recipes_v"] == "us-own" and e["upload_url"] == "https://up" and e["contributors"] == [1])
     check("names from both", e["names"] == {"1": "One", "2": "Two", "900": "Only in Europe"}, e["names"])
-    check("item pages' addresses", got("site/eu/history/names.json")["items"] == {"1": ["One", 1, "one"], "900": ["Only in Europe", 1]})
     check("files without prices don't come back", not (repo / "site/eu/recipes.json").exists() and not (repo / "site/eu/verified.json").exists() and not (repo / "site/recipes.json").exists())
     check("an item only Europe has is learned, a known one isn't changed", got("cache/items.json")["items"] == {"1": [1, 1, "One", 1], "900": [5, 1, "Only in Europe", 1]})
 

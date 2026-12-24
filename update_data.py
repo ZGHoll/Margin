@@ -132,6 +132,7 @@ def api_get(path, token, region, namespace):
             if err.code == 404:
                 return None
             if err.code == 429 or err.code >= 500:
+                print(f"HTTP {err.code} for {path}; trying again in {5 * (attempt + 1)} s.", file=sys.stderr)
                 time.sleep(5 * (attempt + 1))
                 continue
             if err.code == 401:
@@ -565,12 +566,13 @@ def get_auction_prices(token, region, ruleset, wanted_ids, listings=None):
     if not houses:
         raise UpdateError(f"No auction houses were returned for ruleset {ruleset}. "
                           "The API may have changed, or the ruleset number in config.json is wrong.")
-    prices, house_list = {}, []
+    prices, house_list, began, slowest = {}, [], time.time(), (0, "")
     for house in houses:
-        house_id = house["id"]
+        house_id, asked = house["id"], time.time()
         print(f"Downloading auction house {house_id} ({house.get('name', '')})...")
         house_data = api_get(f"/data/wow/ruleset/{ruleset}/auctions/{house_id}", token, region, dynamic)
         commodity_data = api_get(f"/data/wow/ruleset/{ruleset}/auctions/{house_id}/commodities", token, region, dynamic)
+        slowest = max(slowest, (round(time.time() - asked, 1), house_id))
         summary = summarize_house(house_data, commodity_data, wanted_ids)
         auctions = (house_data or {}).get("auctions")
         ids = [a.get("id") or 0 for a in auctions] if isinstance(auctions, list) else []
@@ -588,6 +590,7 @@ def get_auction_prices(token, region, ruleset, wanted_ids, listings=None):
             count = len(ids) + (len(commodities) if isinstance(commodities, list) else 0)
             house_list.append({"id": house_id, "name": house.get("name", f"House {house_id}"), "items": len(summary),
                                "listings": count})  # how busy the house is (busy / medium / quiet on the page)
+    print(f"{len(houses)} auction houses read in {time.time() - began:.0f} s (the slowest, {slowest[1]}: {slowest[0]} s).")
     if not prices:
         raise UpdateError("Auction data was downloaded but none of it matched your recipes' items.")
     return prices, house_list

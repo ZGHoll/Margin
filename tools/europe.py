@@ -91,7 +91,11 @@ def prepare():
 def run():
     BEGUN.write_text(str(int(time.time())))
     env = {k: v for k, v in os.environ.items() if k not in ("MARGIN_PULL_KEY", "DISCORD_WEBHOOK_URL", "DISCORD_ALERT_WEBHOOK_URL")}
-    code = subprocess.run([sys.executable, "-u", "update_data.py"], cwd=WORK, env=env).returncode
+    job = subprocess.Popen([sys.executable, "-u", "update_data.py"], cwd=WORK, env=env, text=True, encoding="utf-8", errors="replace",
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    for line in job.stdout:                   # (its log is shown later, in one piece: the real times go with it)
+        print(time.strftime("%H:%M:%S"), line, end="", flush=True)
+    code = job.wait()
     DONE.write_text(str(code))
     return code
 
@@ -149,13 +153,6 @@ def join(us, eu):
     save(eu / "data.json", there)
     here["other_houses"] = {REGION: listed(there)}
     save(us / "data.json", here)
-    names, known = load(eu / "history" / "names.json", {}), (load(us / "history" / "names.json", {}) or {}).get("items") or {}
-    rows = (names or {}).get("items") or {}
-    for item, row in rows.items():                       # the address of the item's page
-        if isinstance(row, list) and len(row) == 2 and len(known.get(item) or []) > 2:
-            row.append(known[item][2])
-    if rows:
-        save(eu / "history" / "names.json", names)
 
 
 def learned(name, field):

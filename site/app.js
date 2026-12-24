@@ -826,6 +826,12 @@
   var session = loadObj("margin-gather-session");
   var savedSessions = loadObj("margin-gather-saved");
   if (!Array.isArray(savedSessions.list)) savedSessions = { list: [] };
+  // The US or Europe (theme.js decides). Both have rulesets and houses under the same numbers, so everything that's
+  // remembered per ruleset is kept apart by sideKey, and links to a European house carry &g=eu.
+  var region = window.marginRegion === "eu" ? "eu" : "us", leaving = false;
+  function sideKey(ruleset, side) { return ((side || region) === "eu" ? "eu:" : "") + ruleset; }
+  function sidePart() { return region === "eu" ? "&g=eu" : ""; }
+  function keepSide(side) { try { localStorage.setItem("margin-region", side || region); } catch (e) { /* private mode: the link says it */ } }
   function loadSettings() { return loadObj("forever-settings"); }
   function saveSettings(s) { saveObj("forever-settings", s); }
 
@@ -859,8 +865,8 @@
       mySkills: mySkills,   // from an upload code: { Tailoring: 175, ... } (kept as it is)
       myClass: syncMeta.myClass, syncedAt: syncMeta.syncedAt,   // from the code too, for the header
       ruleset: activeRuleset,
-      houses: (houseMap[activeRuleset] = $("house").value, houseMap),
-      confirmed: (confirmedMap[activeRuleset] = houseConfirmed, confirmedMap),
+      houses: (houseMap[sideKey(activeRuleset)] = $("house").value, houseMap),
+      confirmed: (confirmedMap[sideKey(activeRuleset)] = houseConfirmed, confirmedMap),
     };
   }
 
@@ -889,8 +895,8 @@
     var base = String(h.label || "House " + h.id).replace(/ Market$/, "");   // (data from before 12/23/2026)
     return f ? f + " \u00b7 " + base : (h.name || "House") + " \u00b7 " + base;
   }
-  function houseBusy(h) {   // busy / medium / quiet, from the number of listings compared with the busiest house
-    var most = Math.max.apply(null, data.houses.map(function (x) { return x.listings || 0; }));
+  function houseBusy(h, among) {   // busy / medium / quiet, from the number of listings compared with the busiest house
+    var most = Math.max.apply(null, (among || data.houses).map(function (x) { return x.listings || 0; }));
     if (!h.listings || !most) return "";
     var share = h.listings / most;
     return share >= 0.5 ? "busy" : share >= 0.08 ? "medium" : "quiet";
@@ -925,28 +931,50 @@
     sel.textContent = "";
     // Grouped by faction (most players know theirs), busiest houses first.
     var groups = [["Alliance", "Alliance"], ["Horde", "Horde"], ["Blackwater", "Blackwater (neutral, 15% cut)"], ["", "Other"]];
+    // The other region's houses are in the list too (the US ones first, always): picking one opens the page there.
+    var sides = {};
+    sides[region] = data.houses;
+    ["us", "eu"].forEach(function (r) { if (r !== region && (data.other_houses || {})[r]) sides[r] = data.other_houses[r]; });
     groups.forEach(function (g) {
-      var list = data.houses.filter(function (h) { return houseFaction(h) === g[0]; });
-      if (!list.length) return;
-      // Markets in their fixed order (PvP, Normal, RP, RP PvP), so every faction's list reads the same.
-      var order = ["PvP", "Normal", "RP", "RP PvP"];
-      var rank = function (h) { var i = order.indexOf(String(h.label || "").replace(/ Market$/, "")); return i === -1 ? 9 : i; };
-      list.sort(function (a, b) { return rank(a) - rank(b) || (b.listings || 0) - (a.listings || 0) || a.id - b.id; });
       var box = document.createElement("optgroup");
       box.label = g[1];
-      list.forEach(function (h) {
-        var busy = houseBusy(h);
-        var short = (g[0] ? String(h.label || "House " + h.id).replace(/ Market$/, "") : houseLabel(h)) + (busy ? " \u00b7 " + busy : "");
-        var option = el("option", short);
-        option.value = String(h.id);
-        option.setAttribute("data-short", short);
-        option.setAttribute("data-full", (g[0] ? g[0] + " \u00b7 " : "") + short);
-        box.appendChild(option);
-      });
-      sel.appendChild(box);
+      ["us", "eu"].forEach(function (r) { if (sides[r]) fillSide(box, g[0], r, sides[r]); });
+      if (box.children.length) sel.appendChild(box);
     });
     sel.value = preferred && data.prices[String(preferred)] ? String(preferred) : String(data.default_house);
     markChosenHouse();
+  }
+  function fillSide(box, faction, side, houses) {
+      var list = houses.filter(function (h) { return houseFaction(h) === faction; });
+      // Markets in their fixed order (PvP, Normal, RP, RP PvP), so every faction's list reads the same.
+      var order = ["PvP", "Normal", "RP", "RP PvP"];
+      var rank = function (h) { var i = order.indexOf(String(h.label || "").replace(/ Market$|^EU /g, "")); return i === -1 ? 9 : i; };
+      list.sort(function (a, b) { return rank(a) - rank(b) || (b.listings || 0) - (a.listings || 0) || a.id - b.id; });
+      list.forEach(function (h) {
+        var busy = houseBusy(h, houses);
+        var short = (faction ? String(h.label || "House " + h.id).replace(/ Market$/, "") : houseLabel(h)) + (busy ? " \u00b7 " + busy : "");
+        var option = el("option", short);
+        option.value = (side === region ? "" : side + ":") + h.id;
+        option.setAttribute("data-short", short);
+        option.setAttribute("data-full", (faction ? faction + " \u00b7 " : "") + short);
+        box.appendChild(option);
+      });
+  }
+  // A house in the other region ("eu:113"): every price on the page is another one, so the page opens again there, on
+  // the same tab, with that house set as yours.
+  function crossOver(value) {
+    var to = value.split(":"), key = sideKey(activeRuleset, to[0]);
+    $("house").value = houseMap[sideKey(activeRuleset)];
+    var s = currentSettings();
+    houseMap[key] = to[1]; confirmedMap[key] = true;
+    saveSettings(s);
+    keepSide(to[0]);
+    leaving = true;
+    var rest = String(location.hash || "").replace(/^#/, "").split("&").filter(function (p) { return p && !/^[rhg]=/.test(p); });
+    rest.push("r=" + encodeURIComponent(activeRuleset), "h=" + encodeURIComponent(to[1]));
+    if (to[0] === "eu") rest.push("g=eu");
+    try { history.replaceState(null, "", location.pathname + location.search + "#" + rest.join("&")); } catch (e) { /* what's saved says it */ }
+    location.reload();
   }
   // The closed box shows only the chosen option, so that one also names its faction ("Horde · PvP · busy").
   // The auction cut in Crafting's and Gathering's settings follows the market (15% at Blackwater, 5% at a faction
@@ -971,7 +999,8 @@
   function buildFinder() {
     $("rulesetLine").textContent = (data.rulesets || []).length > 1
       ? "This page shows " + String(data.region || "us").toUpperCase() + " " + rulesetName(data.ruleset) + " auction houses (" + data.houses.length + " of them)."
-      : "This page shows all " + data.houses.length + " " + String(data.region || "us").toUpperCase() + " auction houses. Every realm type (Normal, PvP, Roleplay) shares them.";
+      : "This page shows all " + data.houses.length + " " + String(data.region || "us").toUpperCase() + " auction houses. Every realm type (Normal, PvP, Roleplay) shares them." +
+        (!data.other_houses ? "" : region === "eu" ? " Playing in the US? Pick one without EU in its name above first." : " Playing in Europe? Pick one of the EU houses above first.");
     finderNames = {};
     var datalist = $("findItems");
     datalist.textContent = "";
@@ -1536,7 +1565,8 @@
     var make = makes.filter(function (m) { return m.itemId && m.qty > 0; }).map(function (m) { return m.itemId + "x" + Math.ceil(m.qty); });
     var buy = reagents.filter(function (g) { return g.source !== "vendor" && g.qty > 0; }).map(function (g) { return g.id + "x" + Math.ceil(g.qty); });
     if (!buy.length) return null;
-    return "MARGIN1;house=" + house + (make.length ? ";make=" + make.join(",") : "") + ";buy=" + buy.join(",");
+    // (a European house's number is a US one's too: left out until the addon knows Europe)
+    return "MARGIN1;" + (region === "eu" ? "" : "house=" + house + ";") + (make.length ? "make=" + make.join(",") + ";" : "") + "buy=" + buy.join(",");
   }
   function sendButton(getCode) {
     var label = "Send to Margin Tools";
@@ -3272,7 +3302,12 @@
   var iconData = { host: "", icons: {}, q: {} };
   // Data files: always the newest copy, but the browser asks "changed?" first, so an unchanged file costs a few bytes
   // instead of a full download (GitHub Pages answers with "not modified").
-  function freshJson(name) { return early(name) || fetch(name, { cache: "no-cache" }); }
+  // The files with prices in them have a European twin under eu/; the rest (icons, routes, art, leaderboards) is one set.
+  var SIDED = /^(data|flips|dungeons|crates|raid|disenchant|turnover|sales|history|prices-\d+)\.json$|^(sales|history)\//;
+  function freshJson(name) {
+    if (region === "eu" && SIDED.test(name)) name = "eu/" + name;
+    return early(name) || fetch(name, { cache: "no-cache" });
+  }
   // What theme.js already asked for at the top of the page: taken once, so asking again later is a new request.
   function early(name) {
     var all = window.marginEarly, p = all && all[name];
@@ -4325,7 +4360,7 @@
         if (n < 1) return;
         out.push({ kind: "craft", title: "Craft and sell: " + r.name + (craftCooldown(r) ? " (cooldown, one at a time)" : " ×" + n), value: r.profit * n * 10000, per: "",
           sub: prof + " " + (r.skill || "") + " · +" + formatGold(r.profit) + " each · about " + formatCount(sd.avg) + " sell a day there",
-          go: "Open in Crafting", href: "#p=" + encodeURIComponent(prof) + "&r=" + activeRuleset + "&h=" + s.house + "&t=rank", search: r.name,
+          go: "Open in Crafting", href: "#p=" + encodeURIComponent(prof) + "&r=" + activeRuleset + "&h=" + s.house + sidePart() + "&t=rank", search: r.name,
           listKey: prof + ":" + r.id, listN: n, item: r.name });
       });
     });
@@ -4337,7 +4372,7 @@
         if (!(r.perHour > 0)) return;
         out.push({ kind: "route", title: "Farm route: " + r.route.zone + (prof === "Mining" ? " ore" : " herbs"), value: r.perHour * 10000, per: "/hr",
           sub: prof + " " + r.route.skill + "+ · about " + r.route.nodes_per_hour + " nodes an hour · follow it in game with Margin Tools",
-          go: "See the route", href: "#s=routes&r=" + activeRuleset + "&h=" + s.house });
+          go: "See the route", href: "#s=routes&r=" + activeRuleset + "&h=" + s.house + sidePart() });
       });
     });
     // dungeons and solo farms
@@ -4347,13 +4382,13 @@
         drows.slice(0, 2).forEach(function (r) {
           out.push({ kind: "dungeon", title: "Dungeon: " + r.d.name, value: r.perHour, per: "/hr",
             sub: "Group of " + r.players + " · " + (r.real ? "real clear time " : "about ") + r.minutes + " min · gold per hour each",
-            go: "See dungeons", href: "#s=dungeons&r=" + activeRuleset + "&h=" + s.house });
+            go: "See dungeons", href: "#s=dungeons&r=" + activeRuleset + "&h=" + s.house + sidePart() });
         });
       }
       (soloFarmRows(dj, key) || []).filter(function (r) { return r.perHour > 0 && (!r.f.level || r.f.level <= p.level); }).slice(0, 1).forEach(function (r) {
         out.push({ kind: "farm", title: "Solo farm: " + r.f.name, value: r.perHour, per: "/hr",
           sub: (r.f["class"] ? r.f["class"] + " · " : "") + "up to 5 runs an hour · from guides, not yet measured",
-          go: "See solo farms", href: "#s=dungeons&r=" + activeRuleset + "&h=" + s.house });
+          go: "See solo farms", href: "#s=dungeons&r=" + activeRuleset + "&h=" + s.house + sidePart() });
       });
     }
     // flips (once, not per hour)
@@ -4363,7 +4398,7 @@
       if (total > 0) {
         out.push({ kind: "flips", title: "Flips at " + houseName(s.house), value: total * 10000, per: "",
           sub: good.length + (good.length === 1 ? " listing" : " listings") + " below what it sells for, right now · a few minutes of work, once",
-          go: "See flips", href: "#s=flips&r=" + activeRuleset + "&h=" + s.house });
+          go: "See flips", href: "#s=flips&r=" + activeRuleset + "&h=" + s.house + sidePart() });
       }
     }
     out.sort(function (a, b) { return b.value - a.value; });
@@ -4567,7 +4602,7 @@
         titleCol.appendChild(withIcon(Number(id), quality, nameCol, name, iconFor("_")));   // a stand-in until its icon is looked up
         head.appendChild(titleCol);
         var slug = histNames[id] && histNames[id][2];
-        if (slug) {   // its own page (for sharing and search engines)
+        if (slug && region === "us") {   // (the item pages have the US prices)   // its own page (for sharing and search engines)
           var pageLink = el("a", "Item page \u2192", "ppage");
           pageLink.href = "item/" + slug;
           head.appendChild(pageLink);
@@ -5086,6 +5121,7 @@
 
   // ---- main render
   function render() {
+    if (leaving) return;   // on the way to the other region: what's saved and the address are its own already
     addonLineFor(activeSection);
     var s = currentSettings();
     if (document.body.getAttribute("data-page") !== activeSection) document.body.setAttribute("data-page", activeSection);
@@ -5247,7 +5283,7 @@
     return base + name;
   }
   function syncUrl(s) {
-    var place = "r=" + encodeURIComponent(activeRuleset) + "&h=" + encodeURIComponent(s.house);
+    var place = "r=" + encodeURIComponent(activeRuleset) + "&h=" + encodeURIComponent(s.house) + sidePart();
     var hash = activeSection === "crafting"
       ? "#p=" + encodeURIComponent(s.profession) + "&" + place + "&t=" + activeTab
       : "#" + place + (activeSection === "prices" && pricesItem ? "&i=" + pricesItem : "");
@@ -5347,15 +5383,16 @@
     mySkills = s.mySkills && typeof s.mySkills === "object" ? s.mySkills : mySkills;
     if (s.myLevel && s.myLevel !== syncMeta.myLevel) $("dLevel").value = s.dunLevel || String(s.myLevel);
     syncMeta = { myClass: s.myClass || syncMeta.myClass, syncedAt: s.syncedAt || syncMeta.syncedAt, myLevel: s.myLevel || syncMeta.myLevel };
-    Object.keys(s.houses || {}).forEach(function (r) { if (String(r) !== String(activeRuleset)) houseMap[r] = s.houses[r]; });
-    Object.keys(s.confirmed || {}).forEach(function (r) { if (String(r) !== String(activeRuleset)) confirmedMap[r] = s.confirmed[r]; });
-    var h = s.houses && s.houses[activeRuleset];
+    var here = sideKey(activeRuleset);   // (the addon only knows US houses so far: in Europe your house stays)
+    Object.keys(s.houses || {}).forEach(function (r) { if (r !== here) houseMap[r] = s.houses[r]; });
+    Object.keys(s.confirmed || {}).forEach(function (r) { if (r !== here) confirmedMap[r] = s.confirmed[r]; });
+    var h = s.houses && s.houses[here];
     var sel = $("house");
     if (h && sel && String(h) !== sel.value && Array.prototype.some.call(sel.options, function (o) { return o.value === String(h); })) {
       sel.value = String(h);
       markChosenHouse();
     }
-    if (h && s.confirmed && s.confirmed[activeRuleset]) houseConfirmed = true;
+    if (h && s.confirmed && s.confirmed[here]) houseConfirmed = true;
     renderMe();
     render();
   }
@@ -5434,8 +5471,8 @@
       houseMap[activeRuleset] = houseMap[saved.ruleset];
       if (confirmedMap[saved.ruleset]) confirmedMap[activeRuleset] = true;
     }
-    if (hash.h && (oneSet || !hash.r || String(hash.r) === String(activeRuleset)) && data.prices[hash.h]) houseMap[activeRuleset] = hash.h;
-    fillHouses(houseMap[activeRuleset]);
+    if (hash.h && (oneSet || !hash.r || String(hash.r) === String(activeRuleset)) && data.prices[hash.h]) houseMap[sideKey(activeRuleset)] = hash.h;
+    fillHouses(houseMap[sideKey(activeRuleset)]);
 
     var rsList = data.rulesets || [];
     if (rsList.length > 1) {
@@ -5448,13 +5485,13 @@
       rsMulti = true;
       $("ruleset").addEventListener("change", function () {
         var sel = $("ruleset"), id = parseInt(sel.value, 10);
-        houseMap[activeRuleset] = $("house").value;
-        confirmedMap[activeRuleset] = houseConfirmed;
+        houseMap[sideKey(activeRuleset)] = $("house").value;
+        confirmedMap[sideKey(activeRuleset)] = houseConfirmed;
         sel.disabled = true;
         loadRuleset(id).then(function (rd) {
           applyRuleset(rd);
-          fillHouses(houseMap[id]);
-          houseConfirmed = !!confirmedMap[id];
+          fillHouses(houseMap[sideKey(id)]);
+          houseConfirmed = !!confirmedMap[sideKey(id)];
           buildFinder();
           rankLimit = RANK_PAGE;
           sel.disabled = false;
@@ -5496,7 +5533,7 @@
     fillTiers(professionSelect.value, saved.tier);
     buildProfMenu();
 
-    houseConfirmed = !!confirmedMap[activeRuleset];
+    houseConfirmed = !!confirmedMap[sideKey(activeRuleset)];
     try { houseSnoozed = sessionStorage.getItem("forever-house-later") === "1"; } catch (e) { /* ignore */ }
     var wantTab = hash.t || saved.tab;
     if (wantTab === "list") setTimeout(function () { setShop(true); }, 0);   // old links to the Shopping list tab
@@ -5656,12 +5693,14 @@
     });
     $("cvbOnly").addEventListener("change", render);
     $("huntHave").addEventListener("change", render);
-    $("house").addEventListener("change", function () {
+    $("house").addEventListener("change", function (e) {
+      if (String($("house").value).indexOf(":") > 0) { e.stopImmediatePropagation(); crossOver($("house").value); return; }
       houseConfirmed = true;
+      keepSide();
       if (slimOpened) { slimOpened = false; pickerOpen = false; }   // opened from Plan's one line: close it again once picked
       markChosenHouse();
     });
-    $("confirmHouse").addEventListener("click", function () { houseConfirmed = true; pickerOpen = false; render(); });
+    $("confirmHouse").addEventListener("click", function () { houseConfirmed = true; keepSide(); pickerOpen = false; render(); });
     $("houseChange").addEventListener("click", function () {
       pickerOpen = true;
       render();
@@ -5712,7 +5751,7 @@
         var head = el("div", null, "fhead");
         head.appendChild(el("span", houseLabel(f.house), "hname"));
         if (clear && i === 0) head.appendChild(el("span", "Best match", "ftag"));
-        head.appendChild(button("Use this house", "navbtn", function () { $("house").value = String(f.house.id); markChosenHouse(); houseConfirmed = true; pickerOpen = false; $("houseHelp").open = false; render(); }));
+        head.appendChild(button("Use this house", "navbtn", function () { $("house").value = String(f.house.id); markChosenHouse(); houseConfirmed = true; keepSide(); pickerOpen = false; $("houseHelp").open = false; render(); }));
         card.appendChild(head);
         card.appendChild(el("div", f.exact + " of " + f.entries + " exact", "htext"));
         f.details.forEach(function (d) {
@@ -5743,6 +5782,10 @@
     $("houseChange").title = $("updated").textContent;
     if (ageHours > 4) $("updatedBox").className = "status stale";
     else $("updatedBox").title = "Synced about 3 minutes after Blizzard publishes each hourly auction snapshot.";   // only claim fresh data when it is
+    if (window.marginNoEurope) {
+      $("errors").textContent = "Europe's prices didn't load, so these are the US ones. Try again in about 10 minutes.";
+      $("errors").hidden = false;
+    }
     if (data.errors && data.errors.length) {
       var errBox = $("errors");
       errBox.textContent = "Some data could not be loaded and is missing from this page: " + data.errors.join(" | ");
@@ -5817,10 +5860,17 @@
   }
   // What the first screen needs besides the prices comes in beside them, not after the first drawing (12/23/2026).
   loadTurnover();
-  try { var was = loadSettings(); loadSales((was.houses || {})[was.ruleset] || was.house); } catch (e) { /* asked for after the prices */ }
+  try { var was = loadSettings(); loadSales((was.houses || {})[sideKey(was.ruleset)] || was.house); } catch (e) { /* asked for after the prices */ }
   if (/^\/(plan)?$/.test(location.pathname) && !location.hash) { loadFlips(); loadRoutes(); loadDungeons(); loadVerified(); }
   freshJson("data.json")
-    .then(function (response) { if (!response.ok) throw new Error("HTTP " + response.status); return response.json(); })
+    .then(function (response) {
+      if (response.ok) return response.json();
+      if (region === "eu") {   // Europe's files aren't there (its part of the hourly update has its own troubles): the US ones, once
+        try { sessionStorage.setItem("margin-eu-missing", String(Date.now())); } catch (e) { /* no storage: the message below */ }
+        if (sessionStorage.getItem("margin-eu-missing")) { leaving = true; location.reload(); return new Promise(function () {}); }
+      }
+      throw new Error("HTTP " + response.status);
+    })
     .then(function (json) {
       // the recipes live in recipes.json (they rarely change, so the browser keeps them between hourly updates)
       if (json && !json.professions && json.recipes_v) {
