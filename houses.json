@@ -1,0 +1,1238 @@
+{
+ "us": {
+  "ruleset_index": 200,
+  "rulesets": [
+   {
+    "id": 1,
+    "name": null
+   },
+   {
+    "id": 15,
+    "name": null
+   },
+   {
+    "id": 3,
+    "name": null
+   },
+   {
+    "id": 2,
+    "name": null
+   }
+  ],
+  "houses": [
+   {
+    "id": 110,
+    "name": "Alliance Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 156657,
+    "commodities": 105021,
+    "updated": [
+     "Thu, 24 Dec 2026 03:16:03 GMT",
+     "Thu, 24 Dec 2026 03:16:03 GMT"
+    ],
+    "copper_each": {
+     "Black Lotus": 64916,
+     "Large Brilliant Shard": 19930,
+     "Dreamfoil": 4275,
+     "Linen Cloth": 42,
+     "Runecloth": 512,
+     "Thorium Bar": 1820
+    }
+   },
+   {
+    "id": 111,
+    "name": "Alliance Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 174703,
+    "commodities": 115357,
+    "updated": [
+     "Thu, 24 Dec 2026 03:16:06 GMT",
+     "Thu, 24 Dec 2026 03:16:06 GMT"
+    ],
+    "copper_each": {
+     "Large Brilliant Shard": 18720,
+     "Linen Cloth": 22,
+     "Black Lotus": 88232,
+     "Runecloth": 496,
+     "Dreamfoil": 3994,
+     "Thorium Bar": 2491
+    }
+   },
+   {
+    "id": 112,
+    "name": "Alliance Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 0,
+    "commodities": 0,
+    "updated": [
+     "Thu, 24 Dec 2026 03:15:45 GMT",
+     "Thu, 24 Dec 2026 03:15:45 GMT"
+    ],
+    "copper_each": {}
+   },
+   {
+    "id": 113,
+    "name": "Horde Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 166676,
+    "commodities": 115512,
+    "updated": [
+     "Thu, 24 Dec 2026 03:16:05 GMT",
+     "Thu, 24 Dec 2026 03:16:05 GMT"
+    ],
+    "copper_each": {
+     "Large Brilliant Shard": 19585,
+     "Black Lotus": 64873,
+     "Dreamfoil": 4873,
+     "Runecloth": 498,
+     "Linen Cloth": 23,
+     "Thorium Bar": 1938
+    }
+   },
+   {
+    "id": 114,
+    "name": "Horde Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 182646,
+    "commodities": 117187,
+    "updated": [
+     "Thu, 24 Dec 2026 03:16:06 GMT",
+     "Thu, 24 Dec 2026 03:16:06 GMT"
+    ],
+    "copper_each": {
+     "Black Lotus": 86064,
+     "Linen Cloth": 22,
+     "Dreamfoil": 4183,
+     "Runecloth": 493,
+     "Large Brilliant Shard": 19178,
+     "Thorium Bar": 2639
+    }
+   },
+   {
+    "id": 115,
+    "name": "Horde Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 0,
+    "commodities": 0,
+    "updated": [
+     "Thu, 24 Dec 2026 03:15:45 GMT",
+     "Thu, 24 Dec 2026 03:15:45 GMT"
+    ],
+    "copper_each": {}
+   },
+   {
+    "id": 116,
+    "name": "Blackwater Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 12289,
+    "commodities": 20245,
+    "updated": [
+     "Thu, 24 Dec 2026 03:15:47 GMT",
+     "Thu, 24 Dec 2026 03:15:47 GMT"
+    ],
+    "copper_each": {
+     "Black Lotus": 63635,
+     "Large Brilliant Shard": 18154,
+     "Linen Cloth": 29,
+     "Runecloth": 480,
+     "Thorium Bar": 2497,
+     "Dreamfoil": 4445
+    }
+   },
+   {
+    "id": 117,
+    "name": "Blackwater Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 19350,
+    "commodities": 27140,
+    "updated": [
+     "Thu, 24 Dec 2026 03:15:48 GMT",
+     "Thu, 24 Dec 2026 03:15:48 GMT"
+    ],
+    "copper_each": {
+     "Dreamfoil": 3970,
+     "Black Lotus": 88788,
+     "Linen Cloth": 20,
+     "Large Brilliant Shard": 17817,
+     "Runecloth": 473,
+     "Thorium Bar": 2995
+    }
+   },
+   {
+    "id": 118,
+    "name": "Blackwater Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 0,
+    "commodities": 0,
+    "updated": [
+     "Thu, 24 Dec 2026 03:15:45 GMT",
+     "Thu, 24 Dec 2026 03:15:45 GMT"
+    ],
+    "copper_each": {}
+   },
+   {
+    "id": 119,
+    "name": "Alliance Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 38597,
+    "commodities": 34369,
+    "updated": [
+     "Thu, 24 Dec 2026 03:15:51 GMT",
+     "Thu, 24 Dec 2026 03:15:51 GMT"
+    ],
+    "copper_each": {
+     "Large Brilliant Shard": 19804,
+     "Thorium Bar": 3269,
+     "Black Lotus": 33096,
+     "Linen Cloth": 22,
+     "Runecloth": 495,
+     "Dreamfoil": 3106
+    }
+   },
+   {
+    "id": 120,
+    "name": "Horde Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 26347,
+    "commodities": 26557,
+    "updated": [
+     "Thu, 24 Dec 2026 03:15:49 GMT",
+     "Thu, 24 Dec 2026 03:15:49 GMT"
+    ],
+    "copper_each": {
+     "Linen Cloth": 24,
+     "Large Brilliant Shard": 21492,
+     "Dreamfoil": 2390,
+     "Black Lotus": 57218,
+     "Thorium Bar": 3734,
+     "Runecloth": 500
+    }
+   },
+   {
+    "id": 121,
+    "name": "Blackwater Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 786,
+    "commodities": 1658,
+    "updated": [
+     "Thu, 24 Dec 2026 03:15:45 GMT",
+     "Thu, 24 Dec 2026 03:15:45 GMT"
+    ],
+    "copper_each": {
+     "Runecloth": 685,
+     "Black Lotus": 91600,
+     "Thorium Bar": 8096,
+     "Linen Cloth": 75,
+     "Large Brilliant Shard": 40100
+    }
+   },
+   {
+    "id": 123,
+    "name": "Alliance Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 34330,
+    "commodities": 32896,
+    "updated": [
+     "Thu, 24 Dec 2026 03:15:50 GMT",
+     "Thu, 24 Dec 2026 03:15:50 GMT"
+    ],
+    "copper_each": {
+     "Large Brilliant Shard": 19998,
+     "Black Lotus": 39456,
+     "Dreamfoil": 4406,
+     "Linen Cloth": 21,
+     "Runecloth": 530,
+     "Thorium Bar": 2968
+    }
+   },
+   {
+    "id": 124,
+    "name": "Horde Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 37494,
+    "commodities": 34053,
+    "updated": [
+     "Thu, 24 Dec 2026 03:15:51 GMT",
+     "Thu, 24 Dec 2026 03:15:51 GMT"
+    ],
+    "copper_each": {
+     "Dreamfoil": 4348,
+     "Black Lotus": 44971,
+     "Runecloth": 494,
+     "Large Brilliant Shard": 21767,
+     "Linen Cloth": 28,
+     "Thorium Bar": 2281
+    }
+   },
+   {
+    "id": 125,
+    "name": "Blackwater Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 891,
+    "commodities": 2255,
+    "updated": [
+     "Thu, 24 Dec 2026 03:15:45 GMT",
+     "Thu, 24 Dec 2026 03:15:45 GMT"
+    ],
+    "copper_each": {
+     "Dreamfoil": 7080,
+     "Large Brilliant Shard": 31482,
+     "Black Lotus": 49999,
+     "Runecloth": 1987,
+     "Linen Cloth": 375,
+     "Thorium Bar": 8000
+    }
+   }
+  ],
+  "auction_index": 200
+ },
+ "eu": {
+  "ruleset_index": 200,
+  "rulesets": [
+   {
+    "id": 1,
+    "name": null
+   },
+   {
+    "id": 15,
+    "name": null
+   },
+   {
+    "id": 3,
+    "name": null
+   },
+   {
+    "id": 2,
+    "name": null
+   }
+  ],
+  "houses": [
+   {
+    "id": 110,
+    "name": "Alliance Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 177929,
+    "commodities": 115808,
+    "updated": [
+     "Thu, 24 Dec 2026 03:14:30 GMT",
+     "Thu, 24 Dec 2026 03:14:30 GMT"
+    ],
+    "copper_each": {
+     "Linen Cloth": 24,
+     "Large Brilliant Shard": 17475,
+     "Black Lotus": 59314,
+     "Dreamfoil": 3741,
+     "Thorium Bar": 1786,
+     "Runecloth": 498
+    }
+   },
+   {
+    "id": 111,
+    "name": "Alliance Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 179563,
+    "commodities": 125900,
+    "updated": [
+     "Thu, 24 Dec 2026 03:14:32 GMT",
+     "Thu, 24 Dec 2026 03:14:32 GMT"
+    ],
+    "copper_each": {
+     "Large Brilliant Shard": 17051,
+     "Black Lotus": 86959,
+     "Dreamfoil": 3379,
+     "Linen Cloth": 22,
+     "Runecloth": 488,
+     "Thorium Bar": 2389
+    }
+   },
+   {
+    "id": 112,
+    "name": "Alliance Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 0,
+    "commodities": 0,
+    "updated": [
+     "Thu, 24 Dec 2026 03:14:21 GMT",
+     "Thu, 24 Dec 2026 03:14:21 GMT"
+    ],
+    "copper_each": {}
+   },
+   {
+    "id": 113,
+    "name": "Horde Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 180267,
+    "commodities": 124950,
+    "updated": [
+     "Thu, 24 Dec 2026 03:14:32 GMT",
+     "Thu, 24 Dec 2026 03:14:32 GMT"
+    ],
+    "copper_each": {
+     "Black Lotus": 60136,
+     "Large Brilliant Shard": 17766,
+     "Dreamfoil": 3987,
+     "Thorium Bar": 1635,
+     "Runecloth": 493,
+     "Linen Cloth": 38
+    }
+   },
+   {
+    "id": 114,
+    "name": "Horde Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 177256,
+    "commodities": 117919,
+    "updated": [
+     "Thu, 24 Dec 2026 03:14:31 GMT",
+     "Thu, 24 Dec 2026 03:14:31 GMT"
+    ],
+    "copper_each": {
+     "Linen Cloth": 23,
+     "Dreamfoil": 3371,
+     "Large Brilliant Shard": 17045,
+     "Black Lotus": 83819,
+     "Runecloth": 494,
+     "Thorium Bar": 2342
+    }
+   },
+   {
+    "id": 115,
+    "name": "Horde Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 0,
+    "commodities": 0,
+    "updated": [
+     "Thu, 24 Dec 2026 03:14:21 GMT",
+     "Thu, 24 Dec 2026 03:14:21 GMT"
+    ],
+    "copper_each": {}
+   },
+   {
+    "id": 116,
+    "name": "Blackwater Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 17855,
+    "commodities": 28360,
+    "updated": [
+     "Thu, 24 Dec 2026 03:14:23 GMT",
+     "Thu, 24 Dec 2026 03:14:23 GMT"
+    ],
+    "copper_each": {
+     "Runecloth": 483,
+     "Dreamfoil": 4062,
+     "Black Lotus": 61962,
+     "Large Brilliant Shard": 17848,
+     "Thorium Bar": 2101,
+     "Linen Cloth": 102
+    }
+   },
+   {
+    "id": 117,
+    "name": "Blackwater Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 22752,
+    "commodities": 30822,
+    "updated": [
+     "Thu, 24 Dec 2026 03:14:23 GMT",
+     "Thu, 24 Dec 2026 03:14:23 GMT"
+    ],
+    "copper_each": {
+     "Runecloth": 485,
+     "Linen Cloth": 21,
+     "Large Brilliant Shard": 15719,
+     "Black Lotus": 84771,
+     "Dreamfoil": 3324,
+     "Thorium Bar": 2997
+    }
+   },
+   {
+    "id": 118,
+    "name": "Blackwater Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 0,
+    "commodities": 0,
+    "updated": [
+     "Thu, 24 Dec 2026 03:14:21 GMT",
+     "Thu, 24 Dec 2026 03:14:21 GMT"
+    ],
+    "copper_each": {}
+   },
+   {
+    "id": 119,
+    "name": "Alliance Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 24025,
+    "commodities": 23961,
+    "updated": [
+     "Thu, 24 Dec 2026 03:14:23 GMT",
+     "Thu, 24 Dec 2026 03:14:23 GMT"
+    ],
+    "copper_each": {
+     "Black Lotus": 30700,
+     "Linen Cloth": 22,
+     "Thorium Bar": 2677,
+     "Runecloth": 501,
+     "Large Brilliant Shard": 21418,
+     "Dreamfoil": 2552
+    }
+   },
+   {
+    "id": 120,
+    "name": "Horde Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 13463,
+    "commodities": 15253,
+    "updated": [
+     "Thu, 24 Dec 2026 03:14:22 GMT",
+     "Thu, 24 Dec 2026 03:14:22 GMT"
+    ],
+    "copper_each": {
+     "Black Lotus": 39599,
+     "Runecloth": 499,
+     "Thorium Bar": 3334,
+     "Large Brilliant Shard": 19857,
+     "Linen Cloth": 28,
+     "Dreamfoil": 2426
+    }
+   },
+   {
+    "id": 121,
+    "name": "Blackwater Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 469,
+    "commodities": 1461,
+    "updated": [
+     "Thu, 24 Dec 2026 03:14:21 GMT",
+     "Thu, 24 Dec 2026 03:14:21 GMT"
+    ],
+    "copper_each": {
+     "Large Brilliant Shard": 44544,
+     "Black Lotus": 52500,
+     "Runecloth": 795,
+     "Linen Cloth": 250,
+     "Thorium Bar": 9900
+    }
+   },
+   {
+    "id": 123,
+    "name": "Alliance Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 16056,
+    "commodities": 20848,
+    "updated": [
+     "Thu, 24 Dec 2026 03:14:23 GMT",
+     "Thu, 24 Dec 2026 03:14:23 GMT"
+    ],
+    "copper_each": {
+     "Thorium Bar": 1995,
+     "Black Lotus": 34781,
+     "Runecloth": 496,
+     "Dreamfoil": 2997,
+     "Linen Cloth": 24,
+     "Large Brilliant Shard": 21749
+    }
+   },
+   {
+    "id": 124,
+    "name": "Horde Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 16050,
+    "commodities": 20319,
+    "updated": [
+     "Thu, 24 Dec 2026 03:14:23 GMT",
+     "Thu, 24 Dec 2026 03:14:23 GMT"
+    ],
+    "copper_each": {
+     "Large Brilliant Shard": 21500,
+     "Black Lotus": 38538,
+     "Runecloth": 530,
+     "Linen Cloth": 25,
+     "Dreamfoil": 3576,
+     "Thorium Bar": 1890
+    }
+   },
+   {
+    "id": 125,
+    "name": "Blackwater Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 339,
+    "commodities": 1013,
+    "updated": [
+     "Thu, 24 Dec 2026 03:14:21 GMT",
+     "Thu, 24 Dec 2026 03:14:21 GMT"
+    ],
+    "copper_each": {
+     "Dreamfoil": 5000,
+     "Runecloth": 1000,
+     "Black Lotus": 81666,
+     "Large Brilliant Shard": 100100,
+     "Linen Cloth": 79,
+     "Thorium Bar": 4000
+    }
+   }
+  ],
+  "auction_index": 200,
+  "listing_ids_shared_with_us": [
+   0,
+   1452638
+  ]
+ },
+ "kr": {
+  "ruleset_index": 200,
+  "rulesets": [
+   {
+    "id": 1,
+    "name": null
+   },
+   {
+    "id": 2,
+    "name": null
+   }
+  ],
+  "houses": [
+   {
+    "id": 110,
+    "name": "Alliance Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 31247,
+    "commodities": 32599,
+    "updated": [
+     "Thu, 24 Dec 2026 03:13:06 GMT",
+     "Thu, 24 Dec 2026 03:13:07 GMT"
+    ],
+    "copper_each": {
+     "Runecloth": 603,
+     "Linen Cloth": 28,
+     "Large Brilliant Shard": 20666,
+     "Black Lotus": 80328,
+     "Thorium Bar": 2008,
+     "Dreamfoil": 4418
+    }
+   },
+   {
+    "id": 111,
+    "name": "Alliance Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 7680,
+    "commodities": 10819,
+    "updated": [
+     "Thu, 24 Dec 2026 03:13:05 GMT",
+     "Thu, 24 Dec 2026 03:13:05 GMT"
+    ],
+    "copper_each": {
+     "Linen Cloth": 20,
+     "Runecloth": 506,
+     "Dreamfoil": 1618,
+     "Large Brilliant Shard": 29831,
+     "Black Lotus": 61883,
+     "Thorium Bar": 1500
+    }
+   },
+   {
+    "id": 112,
+    "name": "Alliance Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 0,
+    "commodities": 0,
+    "updated": [
+     "Thu, 24 Dec 2026 03:13:04 GMT",
+     "Thu, 24 Dec 2026 03:13:04 GMT"
+    ],
+    "copper_each": {}
+   },
+   {
+    "id": 113,
+    "name": "Horde Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 29454,
+    "commodities": 34881,
+    "updated": [
+     "Thu, 24 Dec 2026 03:13:06 GMT",
+     "Thu, 24 Dec 2026 03:13:06 GMT"
+    ],
+    "copper_each": {
+     "Runecloth": 482,
+     "Dreamfoil": 3348,
+     "Thorium Bar": 1840,
+     "Large Brilliant Shard": 20725,
+     "Black Lotus": 70791,
+     "Linen Cloth": 173
+    }
+   },
+   {
+    "id": 114,
+    "name": "Horde Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 3219,
+    "commodities": 5271,
+    "updated": [
+     "Thu, 24 Dec 2026 03:13:05 GMT",
+     "Thu, 24 Dec 2026 03:13:05 GMT"
+    ],
+    "copper_each": {
+     "Linen Cloth": 38,
+     "Runecloth": 499,
+     "Thorium Bar": 3040,
+     "Dreamfoil": 2499,
+     "Large Brilliant Shard": 26042,
+     "Black Lotus": 39271
+    }
+   },
+   {
+    "id": 115,
+    "name": "Horde Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 0,
+    "commodities": 0,
+    "updated": [
+     "Thu, 24 Dec 2026 03:13:04 GMT",
+     "Thu, 24 Dec 2026 03:13:04 GMT"
+    ],
+    "copper_each": {}
+   },
+   {
+    "id": 116,
+    "name": "Blackwater Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 2485,
+    "commodities": 4349,
+    "updated": [
+     "Thu, 24 Dec 2026 03:13:04 GMT",
+     "Thu, 24 Dec 2026 03:13:04 GMT"
+    ],
+    "copper_each": {
+     "Dreamfoil": 3800,
+     "Thorium Bar": 3850,
+     "Large Brilliant Shard": 27090,
+     "Black Lotus": 93900,
+     "Runecloth": 2000
+    }
+   },
+   {
+    "id": 117,
+    "name": "Blackwater Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 468,
+    "commodities": 869,
+    "updated": [
+     "Thu, 24 Dec 2026 03:13:04 GMT",
+     "Thu, 24 Dec 2026 03:13:04 GMT"
+    ],
+    "copper_each": {
+     "Linen Cloth": 1000,
+     "Runecloth": 655,
+     "Dreamfoil": 2000,
+     "Black Lotus": 73500
+    }
+   },
+   {
+    "id": 118,
+    "name": "Blackwater Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 0,
+    "commodities": 0,
+    "updated": [
+     "Thu, 24 Dec 2026 03:13:04 GMT",
+     "Thu, 24 Dec 2026 03:13:04 GMT"
+    ],
+    "copper_each": {}
+   },
+   {
+    "id": 119,
+    "name": "Alliance Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 0,
+    "commodities": 0,
+    "updated": [
+     "Thu, 24 Dec 2026 03:13:04 GMT",
+     "Thu, 24 Dec 2026 03:13:04 GMT"
+    ],
+    "copper_each": {}
+   },
+   {
+    "id": 120,
+    "name": "Horde Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 0,
+    "commodities": 0,
+    "updated": [
+     "Thu, 24 Dec 2026 03:13:04 GMT",
+     "Thu, 24 Dec 2026 03:13:04 GMT"
+    ],
+    "copper_each": {}
+   },
+   {
+    "id": 121,
+    "name": "Blackwater Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 0,
+    "commodities": 0,
+    "updated": [
+     "Thu, 24 Dec 2026 03:13:04 GMT",
+     "Thu, 24 Dec 2026 03:13:04 GMT"
+    ],
+    "copper_each": {}
+   },
+   {
+    "id": 123,
+    "name": "Alliance Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 0,
+    "commodities": 0,
+    "updated": [
+     "Thu, 24 Dec 2026 03:13:04 GMT",
+     "Thu, 24 Dec 2026 03:13:04 GMT"
+    ],
+    "copper_each": {}
+   },
+   {
+    "id": 124,
+    "name": "Horde Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 0,
+    "commodities": 0,
+    "updated": [
+     "Thu, 24 Dec 2026 03:13:04 GMT",
+     "Thu, 24 Dec 2026 03:13:04 GMT"
+    ],
+    "copper_each": {}
+   },
+   {
+    "id": 125,
+    "name": "Blackwater Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 0,
+    "commodities": 0,
+    "updated": [
+     "Thu, 24 Dec 2026 03:13:04 GMT",
+     "Thu, 24 Dec 2026 03:13:04 GMT"
+    ],
+    "copper_each": {}
+   }
+  ],
+  "auction_index": 200,
+  "listing_ids_shared_with_us": [
+   0,
+   163341
+  ]
+ },
+ "tw": {
+  "ruleset_index": 200,
+  "rulesets": [
+   {
+    "id": 1,
+    "name": null
+   },
+   {
+    "id": 2,
+    "name": null
+   }
+  ],
+  "houses": [
+   {
+    "id": 110,
+    "name": "Alliance Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 12278,
+    "commodities": 15962,
+    "updated": [
+     "Thu, 24 Dec 2026 03:14:03 GMT",
+     "Thu, 24 Dec 2026 03:14:00 GMT"
+    ],
+    "copper_each": {
+     "Thorium Bar": 1446,
+     "Dreamfoil": 2824,
+     "Runecloth": 489,
+     "Large Brilliant Shard": 21209,
+     "Linen Cloth": 51,
+     "Black Lotus": 75004
+    }
+   },
+   {
+    "id": 111,
+    "name": "Alliance Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 8567,
+    "commodities": 12178,
+    "updated": [
+     "Thu, 24 Dec 2026 03:13:59 GMT",
+     "Thu, 24 Dec 2026 03:14:00 GMT"
+    ],
+    "copper_each": {
+     "Runecloth": 509,
+     "Black Lotus": 75058,
+     "Large Brilliant Shard": 20611,
+     "Dreamfoil": 1946,
+     "Thorium Bar": 1574
+    }
+   },
+   {
+    "id": 112,
+    "name": "Alliance Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 0,
+    "commodities": 0,
+    "updated": [
+     "Thu, 24 Dec 2026 03:13:58 GMT",
+     "Thu, 24 Dec 2026 03:13:58 GMT"
+    ],
+    "copper_each": {}
+   },
+   {
+    "id": 113,
+    "name": "Horde Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 13601,
+    "commodities": 17398,
+    "updated": [
+     "Thu, 24 Dec 2026 03:14:00 GMT",
+     "Thu, 24 Dec 2026 03:13:59 GMT"
+    ],
+    "copper_each": {
+     "Linen Cloth": 24,
+     "Runecloth": 494,
+     "Dreamfoil": 2551,
+     "Black Lotus": 36966,
+     "Large Brilliant Shard": 19499,
+     "Thorium Bar": 1500
+    }
+   },
+   {
+    "id": 114,
+    "name": "Horde Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 6626,
+    "commodities": 9260,
+    "updated": [
+     "Thu, 24 Dec 2026 03:13:59 GMT",
+     "Thu, 24 Dec 2026 03:13:59 GMT"
+    ],
+    "copper_each": {
+     "Dreamfoil": 1495,
+     "Runecloth": 495,
+     "Thorium Bar": 2038,
+     "Linen Cloth": 41,
+     "Black Lotus": 60902,
+     "Large Brilliant Shard": 23439
+    }
+   },
+   {
+    "id": 115,
+    "name": "Horde Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 0,
+    "commodities": 0,
+    "updated": [
+     "Thu, 24 Dec 2026 03:13:58 GMT",
+     "Thu, 24 Dec 2026 03:13:58 GMT"
+    ],
+    "copper_each": {}
+   },
+   {
+    "id": 116,
+    "name": "Blackwater Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 422,
+    "commodities": 1606,
+    "updated": [
+     "Thu, 24 Dec 2026 03:13:59 GMT",
+     "Thu, 24 Dec 2026 03:13:59 GMT"
+    ],
+    "copper_each": {
+     "Runecloth": 609,
+     "Thorium Bar": 2049,
+     "Dreamfoil": 2684,
+     "Large Brilliant Shard": 49900,
+     "Linen Cloth": 40,
+     "Black Lotus": 62000
+    }
+   },
+   {
+    "id": 117,
+    "name": "Blackwater Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 293,
+    "commodities": 663,
+    "updated": [
+     "Thu, 24 Dec 2026 03:13:58 GMT",
+     "Thu, 24 Dec 2026 03:13:59 GMT"
+    ],
+    "copper_each": {
+     "Dreamfoil": 2000,
+     "Large Brilliant Shard": 24400,
+     "Linen Cloth": 90,
+     "Runecloth": 700
+    }
+   },
+   {
+    "id": 118,
+    "name": "Blackwater Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 0,
+    "commodities": 0,
+    "updated": [
+     "Thu, 24 Dec 2026 03:13:58 GMT",
+     "Thu, 24 Dec 2026 03:13:58 GMT"
+    ],
+    "copper_each": {}
+   },
+   {
+    "id": 119,
+    "name": "Alliance Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 0,
+    "commodities": 0,
+    "updated": [
+     "Thu, 24 Dec 2026 03:13:58 GMT",
+     "Thu, 24 Dec 2026 03:13:58 GMT"
+    ],
+    "copper_each": {}
+   },
+   {
+    "id": 120,
+    "name": "Horde Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 0,
+    "commodities": 0,
+    "updated": [
+     "Thu, 24 Dec 2026 03:13:58 GMT",
+     "Thu, 24 Dec 2026 03:13:58 GMT"
+    ],
+    "copper_each": {}
+   },
+   {
+    "id": 121,
+    "name": "Blackwater Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 0,
+    "commodities": 0,
+    "updated": [
+     "Thu, 24 Dec 2026 03:13:58 GMT",
+     "Thu, 24 Dec 2026 03:13:58 GMT"
+    ],
+    "copper_each": {}
+   },
+   {
+    "id": 123,
+    "name": "Alliance Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 0,
+    "commodities": 0,
+    "updated": [
+     "Thu, 24 Dec 2026 03:13:58 GMT",
+     "Thu, 24 Dec 2026 03:13:58 GMT"
+    ],
+    "copper_each": {}
+   },
+   {
+    "id": 124,
+    "name": "Horde Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 0,
+    "commodities": 0,
+    "updated": [
+     "Thu, 24 Dec 2026 03:13:58 GMT",
+     "Thu, 24 Dec 2026 03:13:58 GMT"
+    ],
+    "copper_each": {}
+   },
+   {
+    "id": 125,
+    "name": "Blackwater Auction House",
+    "status": [
+     200,
+     200
+    ],
+    "listings": 0,
+    "commodities": 0,
+    "updated": [
+     "Thu, 24 Dec 2026 03:13:58 GMT",
+     "Thu, 24 Dec 2026 03:13:58 GMT"
+    ],
+    "copper_each": {}
+   }
+  ],
+  "auction_index": 200,
+  "listing_ids_shared_with_us": [
+   0,
+   98854
+  ]
+ }
+}
