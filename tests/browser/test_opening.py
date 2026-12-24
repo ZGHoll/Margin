@@ -1,0 +1,73 @@
+"""Opening the page (12/23/2026): one finished screen, not three half-drawn ones; prices that arrive before app.js or
+after it; and never a covered page for good."""
+import os, sys, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from common import Results, serve_site, site
+from playwright.sync_api import sync_playwright
+
+R = Results("opening")
+# every different screen that shows, once a frame: what's under the tabs, where, and which auction house the header says
+WATCH = """window.__seen=[];(function w(){const m=document.getElementById('top');
+if(m&&!document.documentElement.classList.contains('opening')){const k=[...m.children].filter(e=>e.offsetParent&&!e.classList.contains('groups')).map(e=>e.id||e.className).join('|')+'@'+document.getElementById('houseBarName').textContent;
+if(window.__seen[window.__seen.length-1]!==k)window.__seen.push(k)}requestAnimationFrame(w)})()"""
+BEFORE = """localStorage.setItem('margin-visited','1');localStorage.setItem('margin-landed','1');
+localStorage.setItem('forever-settings',JSON.stringify({profession:'Tailoring',house:'113',houseConfirmed:true,ruleset:1}))"""
+OPEN = "document.documentElement.classList.contains('opening')"
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    first = b.new_context(); serve_site(first); g = first.new_page(); g.goto("https://margintools.app/about-nothing", wait_until="commit")
+    VERSION = g.evaluate("fetch('/data.json').then(r => r.json()).then(j => j.recipes_v)"); first.close()   # (the publish run writes it in)
+
+    def page(path="/", before=True, slow=(), broken=(), wait=True):
+        """slow: files that come half a second late. broken: files that never come."""
+        c = b.new_context(viewport={"width": 390, "height": 844}); serve_site(c); asked, errors = [], []
+        html = site("index.html").replace('name="recipes-v" content=""', 'name="recipes-v" content="%s"' % VERSION)
+        c.route("https://margintools.app" + path, lambda r: r.fulfill(body=html, content_type="text/html"))
+        c.on("request", lambda r: asked.append(r.url.split("margintools.app")[-1]))
+        def late(r): time.sleep(0.5); r.fallback()
+        for f in slow: c.route("**/" + f + "*", late)
+        for f in broken: c.route("**/" + f + "*", lambda r: r.abort())
+        c.add_init_script(WATCH)
+        if before: c.add_init_script(BEFORE)
+        pg = c.new_page(); pg.on("pageerror", lambda e: errors.append(str(e)))
+        pg.goto("https://margintools.app" + path, timeout=60000)
+        if wait: pg.wait_for_selector("html:not(.opening)", state="attached")
+        return pg, asked, errors
+
+    pg, asked, errors = page()
+    pg.wait_for_timeout(1200)
+    seen = pg.evaluate("window.__seen")
+    R.ok("one screen, from the first moment it shows", len(seen) == 1, seen)
+    R.ok("it's Plan, with your auction house", "sec-plan" in seen[0] and "Choose" not in seen[0], seen)
+    for f in ("/data.json", "/icons.json", "/recipes.json", "/turnover.json", "/flips.json"):
+        n = [a for a in asked if a.split("?")[0] == f]
+        R.ok(f + " is asked for once", len(n) == 1, n)
+    R.ok("no script errors", not errors, errors)
+
+    # the prices beat app.js (a slow phone): 12/23/2026, caught before it went live, this read "Could not load the price data"
+    pg, asked, errors = page(slow=("app.js",))
+    R.ok("prices first, app.js after: the page works", "Could not load" not in pg.inner_text("#updatedBox") and not errors, (pg.inner_text("#updatedBox"), errors))
+    R.ok("the best craft shows", pg.locator("#bestCraft").is_visible() or pg.locator("#planBody").is_visible())
+
+    # sell speed and sales late: the page doesn't wait for ever, and they're drawn when they come
+    pg, asked, errors = page(slow=("turnover.json", "sales/"))
+    pg.wait_for_timeout(900)
+    R.ok("late sales: no errors, nothing covered", not errors and not pg.evaluate(OPEN), errors)
+
+    # nothing comes: the reason shows, uncovered
+    pg, asked, errors = page(broken=("data.json",))
+    R.ok("no prices: the page says so", "Could not load" in pg.inner_text("body"))
+    pg, asked, errors = page(broken=("app.js",), wait=False)
+    R.ok("no app.js: covered at first", pg.evaluate(OPEN))
+    pg.wait_for_selector("html:not(.opening)", state="attached", timeout=7000)
+    R.ok("and shown after 5 seconds all the same", pg.locator("#title").is_visible())
+
+    # a section's own address, and someone's first visit
+    pg, asked, errors = page("/dungeons")
+    pg.wait_for_timeout(700)
+    R.ok("a section opens as itself", pg.locator("#sec-dungeons").is_visible() and all("sec-crafting" not in s for s in pg.evaluate("window.__seen")), pg.evaluate("window.__seen"))
+    pg, asked, errors = page(before=False)
+    R.ok("a first visit works too", pg.locator("#sec-plan, #bestCraft").first.is_visible() and not errors, errors)
+    b.close()
+R.done()

@@ -3272,7 +3272,13 @@
   var iconData = { host: "", icons: {}, q: {} };
   // Data files: always the newest copy, but the browser asks "changed?" first, so an unchanged file costs a few bytes
   // instead of a full download (GitHub Pages answers with "not modified").
-  function freshJson(name) { return fetch(name, { cache: "no-cache" }); }
+  function freshJson(name) { return early(name) || fetch(name, { cache: "no-cache" }); }
+  // What theme.js already asked for at the top of the page: taken once, so asking again later is a new request.
+  function early(name) {
+    var all = window.marginEarly, p = all && all[name];
+    if (p) delete all[name];
+    return p;
+  }
   function loadIcons() {
     return freshJson("icons.json")
       .then(function (r) { if (!r.ok) throw new Error("none"); return r.json(); })
@@ -3317,14 +3323,19 @@
   var turnover = null, pageReady = false;   // render only after init(): an early render would rewrite the link's hash
   // Sell speed and sold per day are extras on top of the prices: they load once the page has drawn, so they don't
   // hold up the first screen (most of all on phones), and the page redraws when they arrive.
-  var sideStarted = false;
+  var turnoverPromise = null;
+  function loadTurnover() {
+    if (!turnoverPromise) {
+      turnoverPromise = freshJson("turnover.json").then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (t) { turnover = t && t.houses; if (turnover) sideIn(); })
+        .catch(function () { /* no sell speed yet */ });
+    }
+    return turnoverPromise;
+  }
   function loadSideData() {
-    if (sideStarted) return;
-    sideStarted = true;
-    freshJson("turnover.json").then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (t) { turnover = t && t.houses; if (turnover && pageReady) render(); })
-      .catch(function () { /* no sell speed yet */ });
-    try { loadSales(currentSettings().house); } catch (e) { /* asked for again when something needs it */ }
+    var s = null;
+    try { s = loadSales(currentSettings().house); } catch (e) { /* asked for again when something needs it */ }
+    return Promise.all([loadTurnover(), s]);
   }
   // Sold per day comes one market at a time (sales/<ruleset>-<house>.json, about 30 KB; 12/18/2026: every page used
   // to download all twelve, about 300 KB). A market's file is fetched the first time something asks for it; where
@@ -3334,13 +3345,13 @@
     if (!(t && t.days && t.days.length)) return;
     if (!sales) sales = { days: t.days, hours: t.hours || [], houses: {} };
     Object.keys(t.houses || {}).forEach(function (k) { sales.houses[k] = t.houses[k]; });
-    if (pageReady) render();
+    sideIn();
   }
   function loadSales(house) {
-    var key = (data.ruleset || 1) + ":" + house;
-    if (!house || salesAsked[key]) return;
-    salesAsked[key] = true;
-    freshJson("sales/" + key.replace(":", "-") + ".json").then(function (r) {
+    var key = ((data && data.ruleset) || 1) + ":" + house;   // (asked for before the prices are in, too: the opening)
+    if (!house) return null;
+    if (salesAsked[key]) return salesAsked[key];
+    return salesAsked[key] = freshJson("sales/" + key.replace(":", "-") + ".json").then(function (r) {
       if (r.ok) return r.json();
       if (!salesWhole) salesWhole = freshJson("sales.json").then(function (w) { return w.ok ? w.json() : null; });
       return salesWhole;
@@ -3366,7 +3377,7 @@
   // {days, hours, series, avg} for one item at one house, or null. avg = sold per day over the last 7 days,
   // counting only the hours that were watched (a day with gaps would otherwise read low).
   function soldFor(itemId, house) {
-    if (sideStarted) loadSales(house);   // (another market than yours: fetched once, the page redraws when it's in)
+    if (pageReady) loadSales(house);   // (another market than yours: fetched once, the page redraws when it's in)
     if (!sales || !itemId) return null;
     var h = sales.houses[(data.ruleset || 1) + ":" + house] || {};
     var series = h[String(itemId)] || null;
@@ -3528,14 +3539,14 @@
     foldKey(h);   // (names it before the "?" joins its text)
     if (h.classList.contains("group-h") || h.classList.contains("sub-h")) tuckHint(h);
     var shut = !!folded[foldKey(h)];
-    h.classList.add("foldable");
-    h.classList.toggle("folded", shut);
+    if (!h.classList.contains("foldable")) h.classList.add("foldable");
+    if (h.classList.contains("folded") !== shut) h.classList.toggle("folded", shut);
     if (!h.hasAttribute("tabindex")) { h.tabIndex = 0; h.setAttribute("role", "button"); }
-    h.setAttribute("aria-expanded", String(!shut));
+    if (h.getAttribute("aria-expanded") !== String(!shut)) h.setAttribute("aria-expanded", String(!shut));   // (this runs on every change)
     var level = h.tagName;
     for (var n = h.nextElementSibling; n; n = n.nextElementSibling) {
       if (n.matches(FOLD_SEL) && (n.tagName === level || n.tagName === "H2")) break;
-      n.classList.toggle("fold-hidden", shut);
+      if (n.classList.contains("fold-hidden") !== shut) n.classList.toggle("fold-hidden", shut);
     }
   }
   var foldQueued = false;
@@ -4013,7 +4024,7 @@
   // Most traded at your house: gold changing hands a day (estimated sold per day x market price), top 10, for the
   // Prices tab before anything is searched.
   function topTraded(s, n) {
-    if (sideStarted) loadSales(s.house);
+    if (pageReady) loadSales(s.house);
     if (!sales) return [];
     var h = sales.houses[(data.ruleset || 1) + ":" + s.house] || {};
     var prices = data.prices[String(s.house)] || {};
@@ -4954,6 +4965,7 @@
       if (localStorage.getItem(LANDED_KEY) === "1") return;
       localStorage.setItem(LANDED_KEY, "1");
     } catch (e) { return; }   // no storage: it couldn't stay once-only, so it doesn't play
+    lift();   // (never behind the cover)
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     var final = parseFloat(num.getAttribute("data-gold"));
     if (!(final > 0)) return;
@@ -5779,15 +5791,34 @@
   try { startTheme = localStorage.getItem("forever-theme") || "dark"; } catch (e) { /* ignore */ }
   applyTheme(startTheme);
 
-  var iconsReady = loadIcons();   // icons fill in when they arrive; the page doesn't wait for them
+  var iconsReady = loadIcons(), iconsIn = false;   // icons fill in when they arrive; the page doesn't wait for them
+  iconsReady.then(function () { iconsIn = true; });
   // The page carries the recipes' version (written at publish), so recipes.json starts loading with data.json.
   var earlyV = "", earlyRecipes = null;
   try { earlyV = (document.querySelector('meta[name="recipes-v"]') || {}).content || ""; } catch (e) { /* ignore */ }
   function getRecipes(v) {
-    return fetch("recipes.json?v=" + encodeURIComponent(v))
+    var name = "recipes.json?v=" + encodeURIComponent(v);
+    return (early(name) || fetch(name))
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status + " (recipes)"); return r.json(); });
   }
   if (earlyV) { earlyRecipes = getRecipes(earlyV); earlyRecipes.catch(function () { /* used (or retried) below */ }); }
+  // Shows the page: theme.js covers what's under the tabs until the first screen is finished.
+  function lift() { document.documentElement.classList.remove("opening"); }
+  // Sell speed or sales came in. Behind the cover they wait for each other and are drawn once, together.
+  var sideWaits = false;
+  function sideIn() {
+    if (!pageReady) return;   // the first drawing has them
+    if (document.documentElement.classList.contains("opening")) sideWaits = true; else render();
+  }
+  function firstScreen() {
+    if (!document.documentElement.classList.contains("opening")) return;
+    if (sideWaits) { sideWaits = false; render(); }
+    if (document.hidden || !window.requestAnimationFrame) lift(); else requestAnimationFrame(lift);
+  }
+  // What the first screen needs besides the prices comes in beside them, not after the first drawing (12/23/2026).
+  loadTurnover();
+  try { var was = loadSettings(); loadSales((was.houses || {})[was.ruleset] || was.house); } catch (e) { /* asked for after the prices */ }
+  if (/^\/(plan)?$/.test(location.pathname) && !location.hash) { loadFlips(); loadRoutes(); loadDungeons(); loadVerified(); }
   freshJson("data.json")
     .then(function (response) { if (!response.ok) throw new Error("HTTP " + response.status); return response.json(); })
     .then(function (json) {
@@ -5817,16 +5848,24 @@
       }
     })
     .then(function () {
-      init(); pageReady = true; watchCoins(); watchFolds(); watchLists(); setTimeout(loadSideData, 0); whenIdle(fetchArtAhead);
+      var hadIcons = iconsIn;   // then the first drawing has them already: no second one
+      init(); pageReady = true; watchCoins(); watchFolds(); watchLists(); whenIdle(fetchArtAhead);
+      var side = loadSideData();
+      if (activeSection !== "plan") lift();
+      else {   // Plan is finished when its lists and its best craft are
+        Promise.all([side, loadFlips(), loadRoutes(), loadDungeons(), loadVerified()]).then(firstScreen, firstScreen);
+        setTimeout(firstScreen, 1500);
+      }
       if (data.recipesFailed) {
         $("updated").textContent += " Recipes didn't load, so Crafting is empty: reload the page to try again.";
         $("updatedBox").className = "status stale";
       }
       setTimeout(compPopup, 1500);   // after the page is up, and never in its way
       if (pendingSync) { pendingSync = false; applySync(); }
-      iconsReady.then(function () { if (Object.keys(iconData.icons).length) render(); });
+      if (!hadIcons) iconsReady.then(function () { if (Object.keys(iconData.icons).length) render(); });
     })
     .catch(function (err) {
+      lift();
       $("updated").textContent = "Could not load the price data (" + err.message + "). If this page was just set up, wait for the first update to finish.";
       $("updatedBox").className = "status stale";
       if (window.console) console.error(err);

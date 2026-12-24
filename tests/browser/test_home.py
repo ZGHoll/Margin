@@ -123,15 +123,14 @@ with sync_playwright() as p:
     # the moment: plays once, counts to the right number, cleans up; never with reduced motion
     for w in (1280, 390):
         ctx, pg, errs = visit(b, w)
+        # every frame, from inside the page: the count starts the moment the page shows, so looking in now and then missed it
+        ctx.add_init_script("""window.__m={fly:false,values:[]};(function w(){const n=document.querySelector('#bestCraft:not([hidden]) .bc-profit');
+            if(n&&!document.documentElement.classList.contains('opening')){if(document.querySelector('.bc-fly'))window.__m.fly=true;
+            if(!window.__m.values.includes(n.textContent))window.__m.values.push(n.textContent)}requestAnimationFrame(w)})()""")
         pg.goto("https://margintools.app/", wait_until="domcontentloaded")
         pg.wait_for_selector("#bestCraft:not([hidden]) .bc-profit", timeout=60000)
-        seen, values = False, set()
-        for _ in range(30):
-            st = pg.evaluate("[!!document.querySelector('.bc-fly'), document.querySelector('.bc-profit').textContent]")
-            seen = seen or st[0]
-            values.add(st[1])
-            pg.wait_for_timeout(60)
-        pg.wait_for_timeout(2600)
+        pg.wait_for_timeout(4400)
+        seen, values = pg.evaluate("[window.__m.fly, window.__m.values]")
         final = pg.evaluate("[document.querySelector('.bc-profit').textContent, document.querySelector('.bc-profit').getAttribute('data-gold'), !!document.querySelector('.bc-fly'), document.querySelector('.bc-profit').className, document.querySelectorAll('.bc-profit .cn').length]")
         ok(f"moment {w}px: the arrow flew", seen)
         ok(f"moment {w}px: the number counted up", len(values) >= 3, list(values)[:5])

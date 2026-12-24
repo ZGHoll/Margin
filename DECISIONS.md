@@ -150,6 +150,10 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Look
 
+- **The site opens on one finished screen** (12/23/2026, Zach: "Look deeper into speed and performance on all ends"): the header and tabs show at once, the space under
+  them stays empty until the first screen is done (never over 5 seconds). Before, a slower connection showed Crafting's picker, Plan's picker and half a Plan
+  first, and the page jumped each time. The price files are asked for at the top of the page (`theme.js`), not when `app.js` runs, so `app.js` stays the last thing
+  on the page. Crafting still draws its 50 rows at once: fewer first would be quicker, but columns would shift when the rest came (Alchemy, on a phone).
 - **Dip** (12/23/2026, Zach: "Maybe "feel" to how buttons are pressed", then "1 Dip", picked from three on a page with real presses): a held button, tab or pick sinks a pixel and
   darkens, arrow and word together (`UI.dips`, on every arrow by itself). Buy and Post didn't react at all before. A thin gold line on those two fills while
   the auction house answers: it shows your click landed, it doesn't make it faster. "Animations and sounds" now plays its soft click from the start, as the

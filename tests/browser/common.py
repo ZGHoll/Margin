@@ -97,6 +97,7 @@ def block_extras(target):
 
 def say_yes(pg):
     """The first-visit question ('Is this your first time?') sits over the page: answer it if it's there."""
+    pg.wait_for_selector("html:not(.opening)", state="attached")   # (covered until its first screen is done)
     y = pg.get_by_role("button", name="Yes")
     if y.count() and y.first.is_visible():
         y.first.click()

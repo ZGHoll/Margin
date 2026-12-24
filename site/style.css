@@ -1303,3 +1303,6 @@ td.dng-open.dng-faded > * { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   td.dng-open > *, td.dng-open::before { transition: none; }
 }
+
+/* While the page opens (theme.js, app.js's lift): the header and tabs show, the rest once the first screen is finished */
+html.opening #top > :not(.groups), html.opening footer, html.opening #houseBar, html.opening #updAge { visibility: hidden; }

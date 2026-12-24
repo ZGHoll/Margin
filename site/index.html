@@ -6,6 +6,8 @@
 <meta name="color-scheme" content="dark light">
 <meta name="darkreader-lock">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://wow.zamimg.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://wow.zamimg.com; img-src 'self' data: https://render.worldofwarcraft.com https://wow.zamimg.com; font-src 'self' https://wow.zamimg.com; connect-src 'self' https://nether.wowhead.com https://*.workers.dev https://cloudflareinsights.com; base-uri 'none'; form-action 'none'">
+<meta name="recipes-v" content="">
+<link rel="preload" href="app.js" as="script">
 <script src="theme.js"></script>
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="description" content="Margin: free gold-making tools for WoW Forever. Crafting profits, gathering prices, farm routes, auction flips, dungeon gold and disenchant values for every auction house, updated hourly, plus the Margin Tools addon. A free tool by Suln.">
@@ -508,8 +510,6 @@
   <div class="wrap">Margin, a free tool by Suln, is an unofficial fan-made tool. It is not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft and related names are trademarks of their owners. <a href="whats-new.html">What's new</a> <a href="/discord" target="_blank" rel="noopener">Report a bug or suggest an idea</a></div>
 </footer>
 
-<script src="sync.js"></script>
-<script src="app.js"></script>
 <!-- The shopping list: one list for the whole site (crafts from Crafting, items from Prices), opened from the corner -->
 <button type="button" id="shopPill" class="shop-pill" hidden aria-controls="shopDrawer" aria-expanded="false">
   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5h2l2 10h10l2-7H7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="19" r="1.6" fill="currentColor"/><circle cx="17" cy="19" r="1.6" fill="currentColor"/></svg>
@@ -519,6 +519,9 @@
   <div class="shop-head"><h2>Shopping list</h2><button type="button" id="shopClose" class="shop-x" aria-label="Close the shopping list">&times;</button></div>
   <div id="listBody"></div>
 </div>
+<!-- After everything on the page: the prices can be here before app.js is, and it needs all of the page then -->
+<script src="sync.js"></script>
+<script src="app.js"></script>
 <!-- Cloudflare Web Analytics: page views only, no cookies (count.js; leave a browser out: /not-me) -->
 <script defer src="/count.js"></script>
 </body>
