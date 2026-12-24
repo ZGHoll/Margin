@@ -60,9 +60,9 @@ jobs:
 
       - name: Europe's prices (site/eu; last hour's when they didn't work out)
         continue-on-error: true   # never holds up the US ones
-        timeout-minutes: 5
+        timeout-minutes: 3
         run: |
-          python3 tools/europe.py finish 200 || python3 tools/europe.py finish 0
+          python3 tools/europe.py finish 45 || python3 tools/europe.py finish 0
           echo "::group::Europe's own log"; tail -120 /tmp/europe.log || true; echo "::endgroup::"
 
       - name: Draw the Discord bot's pictures (today's best, movers, dungeons, the week's records)

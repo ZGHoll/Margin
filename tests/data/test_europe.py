@@ -34,7 +34,7 @@ for f in ("flips", "dungeons", "sales", "best", "addon-prices"): put(f"site/{f}.
 put("site/history/names.json", {"items": {"1": ["One", 1], "900": ["Only in Europe", 1]}})
 put("site/history/0.json", {"region": c["region"]})
 put("site/addon-prices.lua", "MarginPrices = {}")
-put("said.txt", json.dumps({"site": c["site_url"], "pages": c["item_pages"], "discord": c["discord"], "names": c["character_lookups"],
+put("said.txt", json.dumps({"site": c["site_url"], "pages": c["item_pages"], "discord": c["discord"], "shared": c["shared_files"],
     "key": os.environ.get("MARGIN_PULL_KEY"), "hook": os.environ.get("DISCORD_WEBHOOK_URL"), "secret": os.environ.get("BLIZZARD_CLIENT_ID")}))
 '''
 CONFIG = {"region": "us", "site_url": "https://margintools.app", "house_labels": {str(i): "PvP" for i in (110, 113, 116, 111, 114, 117, 119, 120)},
@@ -71,8 +71,8 @@ with tempfile.TemporaryDirectory() as tmp:
     check("the first hour works", a.returncode == 0 and b.returncode == 0 and c.returncode == 0, a.stderr + b.stderr + c.stderr)
     check("the US files and histories are untouched", same)
     said = json.loads((work / "said.txt").read_text())
-    check("Europe's own history address, no item pages, no Discord, no names looked up",
-          said["site"] == "https://margintools.app/eu" and said["pages"]["enabled"] is False and said["discord"] == {"enabled": False} and said["names"] is False, said)
+    check("Europe's own history address, no item pages, no Discord, no reports or name lookups",
+          said["site"] == "https://margintools.app/eu" and said["pages"]["enabled"] is False and said["discord"] == {"enabled": False} and said["shared"] is False, said)
     check("no upload key and no Discord address in Europe's run", said["key"] is None and said["hook"] is None and said["secret"] == "id", said)
     check("the US history isn't Europe's start", json.loads((work / "cache/market.json").read_text()) == {"hours": 1, "region": "eu"} and not (work / "cache/sales_state.json").exists())
     check("players' uploads come along", (work / "cache/uploads/scan_1.json").exists())
@@ -101,7 +101,10 @@ with tempfile.TemporaryDirectory() as tmp:
 
 flow = (ROOT / ".github/workflows/update.yml").read_text(encoding="utf-8")
 step = flow[flow.index("- name: Europe's prices"):flow.index("- name: Draw the Discord bot's pictures")]
-check("Europe can't fail the hourly run, nor hold it up", "continue-on-error: true" in step and "timeout-minutes: 5" in step)
+check("Europe can't fail the hourly run, nor hold it up", "continue-on-error: true" in step and "timeout-minutes: 3" in step)
+main = (ROOT / "update_data.py").read_text(encoding="utf-8")
+check("Europe skips what the US run makes for both", all(f"if shared: {f}(" in main for f in ("build_mapping", "build_route_legs", "build_error_report", "build_usage_report"))
+      and "CHARACTER_LOOKUP = None if not shared" in main and 'listings, config) if shared else None' in main and 'config.get("shared_files", True)' in main)
 check("the US update comes first in the log and isn't waited on", flow.index("europe.py run") < flow.index("python3 -u update_data.py") < flow.index("europe.py finish") and "2>&1 &)" in flow)
 page = (ROOT / ".github/workflows/deploy-site.yml").read_text(encoding="utf-8")
 check("a page change keeps Europe's prices", "cp -r /tmp/hourly/eu site/" in page and 'copy("eu/data.json", False)' in page)

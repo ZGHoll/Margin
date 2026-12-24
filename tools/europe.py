@@ -69,7 +69,7 @@ def settings(config):
     c["refresh_recipes_hours"] = 24 * 60      # recipes and vendor prices: whatever the US run has
     c["item_pages"] = dict(config.get("item_pages") or {}, enabled=False)   # one set of item pages, the US run's
     c["discord"] = {"enabled": False}
-    c["character_lookups"] = False            # the leaderboards are the US run's: names would be looked up in the wrong region
+    c["shared_files"] = False                 # routes, reports and the boards' name lookups: the US run's, once is enough
     return c
 
 

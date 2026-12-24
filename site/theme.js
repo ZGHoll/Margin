@@ -4,13 +4,14 @@ try { var t = localStorage.getItem("forever-theme"); if (t === "light" || t === 
 // Which side of the ocean (12/23/2026): Europe has its own auction houses, under the same numbers as the US ones, and
 // its files are the same ones under eu/. A link says it (&g=eu), then your own pick, then: a US house you've said is
 // yours, or a link to one, stays US, and a first visit on European time starts in Europe. The clock's place is read here
-// and goes nowhere.
+// and goes nowhere. Not in the first days: until then Europe has no best craft, flips or sales yet, only prices.
 window.marginRegion = "us";
+var EU_FROM = Date.UTC(2026, 11, 26, 12);
 try {
   var says = /[#&]g=(eu|us)(&|$)/.exec(location.hash), mine = localStorage.getItem("margin-region");
   if (says) window.marginRegion = says[1];
   else if (mine === "eu" || mine === "us") window.marginRegion = mine;
-  else if (!/[#&]h=\d/.test(location.hash) && !((JSON.parse(localStorage.getItem("forever-settings") || "{}") || {}).confirmed || {})["1"] &&
+  else if (Date.now() > EU_FROM && !/[#&]h=\d/.test(location.hash) && !((JSON.parse(localStorage.getItem("forever-settings") || "{}") || {}).confirmed || {})["1"] &&
            /^(Europe\/|Atlantic\/(Azores|Canary|Faroe|Madeira|Reykjavik)|Africa\/Ceuta|Arctic\/|Asia\/(Nicosia|Famagusta))/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || "")) window.marginRegion = "eu";
   // Europe's prices weren't there a moment ago (app.js): the US ones for now, and it says so
   if (window.marginRegion === "eu" && Date.now() - (+sessionStorage.getItem("margin-eu-missing") || 0) < 6e5) { window.marginRegion = "us"; window.marginNoEurope = true; }

@@ -16,6 +16,7 @@ with an error, and the website keeps showing the last good data.
 """
 
 import base64
+import gzip
 import http.client
 import hashlib
 import json
@@ -27,6 +28,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zlib
 from datetime import datetime, timedelta, timezone
 from collections import Counter
 from pathlib import Path
@@ -122,11 +124,15 @@ def api_get(path, token, region, namespace):
     query = urllib.parse.urlencode({"namespace": namespace, "locale": "en_US"})
     url = f"https://{region}.api.blizzard.com{path}?{query}"
     request = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+    if region != "us":   # a long way from GitHub's machines: compressed (45 seconds for 15 houses without, 12/23/2026)
+        request.add_header("Accept-Encoding", "gzip")
     for attempt, wait in enumerate(API_WAITS):
         try:
             with urllib.request.urlopen(request, timeout=wait) as response:
                 if "/auctions/" in path:
                     AUCTION_HEADERS[path] = response.headers.get("Last-Modified") or ""
+                if response.headers.get("Content-Encoding") == "gzip":
+                    return json.loads(gzip.decompress(response.read()))
                 return json.load(response)
         except urllib.error.HTTPError as err:
             if err.code == 404:
@@ -146,7 +152,8 @@ def api_get(path, token, region, namespace):
                 raise UpdateError(f"Could not reach Blizzard: {err.reason}")
             print(f"No answer for {path} ({err.reason}); trying again.", file=sys.stderr)
             time.sleep(3)
-        except (http.client.IncompleteRead, http.client.HTTPException, ConnectionError, TimeoutError, ValueError) as err:
+        except (http.client.IncompleteRead, http.client.HTTPException, ConnectionError, TimeoutError, ValueError,
+                EOFError, zlib.error, gzip.BadGzipFile) as err:
             # Blizzard sometimes drops the connection partway through a big download (1 Dec, 9:13 pm run):
             # wait a little and download it again instead of failing the whole update.
             if attempt == len(API_WAITS) - 1:
@@ -4759,24 +4766,25 @@ def main():
             "houses": rs_houses,
             "prices": rs_prices,
         })
+    shared = config.get("shared_files", True)   # (Europe's run, tools/europe.py: routes and reports are the US run's)
     try:
-        realms = learn_realms(UPLOADED["scans"], listings, config)
+        realms = learn_realms(UPLOADED["scans"], listings, config) if shared else None
         if realms:
             data["realms"] = realms
             save_site_data(data)
     except Exception as err:  # matching servers to houses is an extra
         print(f"WARNING: server matching skipped: {err}", file=sys.stderr)
     try:
-        build_mapping(UPLOADED["scans"], load_game_items()[0], data["updated"])
+        if shared: build_mapping(UPLOADED["scans"], load_game_items()[0], data["updated"])
     except Exception as err:  # mapping help is an extra
         print(f"WARNING: zone mapping skipped: {err}", file=sys.stderr)
     try:
-        build_route_legs(UPLOADED["scans"], data["updated"])
+        if shared: build_route_legs(UPLOADED["scans"], data["updated"])
     except Exception as err:  # route reordering is an extra
         print(f"WARNING: route legs skipped: {err}", file=sys.stderr)
     global CHARACTER_LOOKUP, HIDDEN_CHARACTERS
     HIDDEN_CHARACTERS = {str(h).lower() for h in config.get("hide_characters") or []}
-    CHARACTER_LOOKUP = None if config.get("character_lookups") is False else lambda name: api_get("/profile/wow/character/" + urllib.parse.quote(name.lower().replace(" ", "-")),
+    CHARACTER_LOOKUP = None if not shared else lambda name: api_get("/profile/wow/character/" + urllib.parse.quote(name.lower().replace(" ", "-")),
                                             token, region, f"profile-forever-{region}")
     try:
         build_verified(UPLOADED["scans"], data["updated"],
@@ -4784,11 +4792,11 @@ def main():
     except Exception as err:  # "Verified on Forever" is an extra
         print(f"WARNING: verified data skipped: {err}", file=sys.stderr)
     try:
-        build_error_report(UPLOADED["scans"], data["updated"])
+        if shared: build_error_report(UPLOADED["scans"], data["updated"])
     except Exception as err:  # error reports are an extra
         print(f"WARNING: addon error reports skipped: {err}", file=sys.stderr)
     try:
-        build_usage_report(UPLOADED["scans"], data["updated"])
+        if shared: build_usage_report(UPLOADED["scans"], data["updated"])
     except Exception as err:  # usage counts are an extra
         print(f"WARNING: addon usage skipped: {err}", file=sys.stderr)
     global ADDON_LISTINGS, ADDON_VENDOR

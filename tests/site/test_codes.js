@@ -15,10 +15,12 @@ function grab(file, from, to) {
 
 // Send to Margin Tools (site/app.js)
 const appSrc = grab("site/app.js", "function marginCode", "function sendButton");
-const marginCode = new Function(appSrc + "; return marginCode;")();
+const marginCodeIn = (region) => new Function("region", appSrc + "; return marginCode;")(region);
+const marginCode = marginCodeIn("us");
 const code = marginCode(113, [{ itemId: 14342, qty: 5 }, { itemId: null, qty: 1 }],
   [{ id: 14047, qty: 25, source: "auction" }, { id: 14341, qty: 5, source: "vendor" }, { id: 4291, qty: 5, source: "missing" }]);
 check("site code format", code === "MARGIN1;house=113;make=14342x5;buy=14047x25,4291x5", code);
+check("a European house isn't sent as a US one", marginCodeIn("eu")(113, [{ itemId: 14342, qty: 5 }], [{ id: 14047, qty: 25, source: "auction" }]) === "MARGIN1;make=14342x5;buy=14047x25");
 check("only vendor materials: no code", marginCode(113, [], [{ id: 1, qty: 2, source: "vendor" }]) === null);
 
 // Upload codes (site/sync.js, shared by the Upload page and the main page). A renamed function fails here instead of skipping its checks.

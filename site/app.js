@@ -4580,7 +4580,7 @@
         var started = new Date(idx.started * 1000);
         body.appendChild(note("Margin has price history for " + Object.keys(histNames).length.toLocaleString() +
           " items at every auction house, recorded every hour since " + mdy(started) +
-          " (Horde PvP has older history too). Each item keeps 30 days."));
+          (region === "us" ? " (Horde PvP has older history too)" : "") + ". Each item keeps 30 days."));
         return;
       }
       var id = String(pricesItem);
