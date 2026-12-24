@@ -1,0 +1,2 @@
+-- Margin Tools price file for Europe, made by Margin (margintools.app). Each release replaces it with that day's prices.
+-- This copy is empty, so European players see the US prices from Prices.lua.

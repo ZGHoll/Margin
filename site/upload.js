@@ -106,7 +106,10 @@
   function syncChips(c) {
     if (!c) return [];
     var out = [];
-    if (c.house) out.push(houseNames[c.house.ruleset + ":" + c.house.house] || ("House " + c.house.house));
+    if (c.house) {
+      var hn = houseNames[c.house.ruleset + ":" + c.house.house] || ("House " + c.house.house);
+      out.push(c.house.side === "eu" ? hn.replace(/^(.* \u00b7 )?/, "$1EU ") : hn);
+    }
     Object.keys(c.skills || {}).forEach(function (k) { out.push(k + " " + c.skills[k]); });
     if (c.myClass) out.push(CLASS[c.myClass] || c.myClass);
     if (c.level) out.push("Level " + c.level);

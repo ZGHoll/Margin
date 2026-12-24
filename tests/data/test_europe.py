@@ -51,6 +51,7 @@ with tempfile.TemporaryDirectory() as tmp:
     (repo / "tools").mkdir(parents=True)
     (repo / "tools" / "europe.py").write_text((ROOT / "tools" / "europe.py").read_text(encoding="utf-8"), encoding="utf-8")
     put("update_data.py", STAND_IN); put("config.json", CONFIG); put("mode.txt", "fine")
+    put("site/competition.json", {"dungeon": "Scholomance"})
     put("cache/items.json", {"items": {"1": [1, 1, "One", 1]}}); put("cache/market.json", {"hours": 500, "region": "us"})
     put("cache/uploads/scan_1.json", {"who": "a"}); put("cache/sales_state.json", {"region": "us"})
     def us():   # the US run, over last hour's files
@@ -75,6 +76,7 @@ with tempfile.TemporaryDirectory() as tmp:
           said["site"] == "https://margintools.app/eu" and said["pages"]["enabled"] is False and said["discord"] == {"enabled": False} and said["shared"] is False, said)
     check("no upload key and no Discord address in Europe's run", said["key"] is None and said["hook"] is None and said["secret"] == "id", said)
     check("the US history isn't Europe's start", json.loads((work / "cache/market.json").read_text()) == {"hours": 1, "region": "eu"} and not (work / "cache/sales_state.json").exists())
+    check("the US competition isn't Europe's", not (work / "site/competition.json").exists() and (repo / "site/competition.json").exists())
     check("players' uploads come along", (work / "cache/uploads/scan_1.json").exists())
     d, e = got("site/data.json"), got("site/eu/data.json")
     check("only other_houses is new in the US data", {k: v for k, v in d.items() if k != "other_houses"} == US, d)
@@ -111,5 +113,35 @@ check("a page change keeps Europe's prices", "cp -r /tmp/hourly/eu site/" in pag
 spec = importlib.util.spec_from_file_location("europe", ROOT / "tools" / "europe.py"); eu = importlib.util.module_from_spec(spec); spec.loader.exec_module(eu)
 real = json.loads((ROOT / "config.json").read_text(encoding="utf-8")); mine = eu.settings(real)
 check("the real settings: EU PvP, EU Normal, EU RP, EU RP PvP", sorted(set(mine["house_labels"].values())) == ["EU Normal", "EU PvP", "EU RP", "EU RP PvP"] and mine["region"] == "eu" and real["region"] == "us")
+# the addon's file: Europe's prices behind a line that leaves them alone anywhere else
+sys.path.insert(0, str(ROOT / "addon"))
+import contextlib, io, shutil
+import prices_lua
+with tempfile.TemporaryDirectory() as tmp:
+    src, out = pathlib.Path(tmp) / "addon-prices.json", pathlib.Path(tmp) / "PricesEU.lua"
+    prices_lua.OUT_EU, before = out, prices_lua.OUT.read_bytes()
+    def write(hours_old, prices={"1:113": {"2589": 77}}):
+        src.write_text(json.dumps({"updated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - hours_old * 3600)),
+                                   "houses": [{"key": "1:113", "name": "Horde \u00b7 EU PvP"}], "prices": prices}), encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            return prices_lua.write_europe(str(src)), said.getvalue()
+    ok, said = write(30)
+    text = out.read_text(encoding="utf-8")
+    check("written, a day-old one too", ok and "PricesEU.lua: 1 houses" in said and "EU PvP" in text and "[2589]=77" in text, said)
+    check("the line that guards it comes first", text.index('MarginUI.region() == "eu") then return end') < text.index("MarginPrices = {"))
+    check("the US file isn't touched", prices_lua.OUT.read_bytes() == before)
+    lua = shutil.which("lua")
+    if lua:
+        run = lambda r: subprocess.run([lua, "-e", f'MarginUI = {{ region = function() return "{r}" end }} MarginPrices = "the US ones" dofile("{out.as_posix()}") '
+                                        'print(type(MarginPrices) == "table" and MarginPrices.prices["1:113"][2589] or MarginPrices)'], capture_output=True, text=True).stdout.strip()
+        check("read in Europe only", run("eu") == "77" and run("us") == "the US ones", [run("eu"), run("us")])
+    out.unlink()
+    for name, args in (("three days old", (72,)), ("no prices", (0, {}))):
+        ok, said = write(*args)
+        check(f"{name}: no file, a warning, the release goes on", ok is False and not out.exists() and "could not update PricesEU.lua" in said, said)
+stub = (ROOT / "addon/MarginScanner/PricesEU.lua").read_text(encoding="utf-8")
+check("the repo's own copy is empty", not [l for l in stub.splitlines() if l.strip() and not l.startswith("--")])
+toc = (ROOT / "addon/MarginScanner/MarginScanner.toc").read_text(encoding="utf-8").split()
+check("loaded after the US file and MarginUI, before what reads them", toc.index("MarginUI.lua") < toc.index("Prices.lua") < toc.index("PricesEU.lua") < toc.index("MarginGold.lua"))
 print(f"test_europe.py: {passed} passed, {failed} failed")
 sys.exit(1 if failed else 0)

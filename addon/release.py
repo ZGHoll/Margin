@@ -141,9 +141,10 @@ def main():
     if tag and tag != f"scanner-v{version}":
         fail(f"The tag is {tag}, but MarginScanner.toc says version {version} (expected tag scanner-v{version}).")
     prices_only = os.environ.get("PRICES_ONLY", "") in ("1", "true")
-    from prices_lua import write_prices
+    from prices_lua import write_europe, write_prices
     if not write_prices() and prices_only:   # today's prices for Margin Tools
         fail("Could not get today's prices, so there is nothing new to release.")
+    write_europe()   # PricesEU.lua, for players on the European servers
     from routes_lua import write_routes
     write_routes()  # farm routes for /margin route, from site/routes.json, reordered round legs players found blocked
     display, notes, suffix = None, None, ""

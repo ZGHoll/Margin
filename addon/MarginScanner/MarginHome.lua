@@ -1780,7 +1780,7 @@ function HOME.level()
 end
 function HOME.syncLine()
   local d = gdb()
-  local house = d and d.house and tostring(d.house):match("^%d+:%d+$") and d.house or nil
+  local house = MarginUI.houseMark(d and d.house)
   local profs = professions()
   local classToken
   if UnitClass then classToken = select(2, UnitClass("player")) end
@@ -1954,7 +1954,7 @@ local function showCode(all)
   local f = codeWin
   local parts, newest, total = buildCode(all)
   -- The code also carries your auction house, so pasting it sets your market on margintools.app too.
-  local house = d.house and tostring(d.house):match("^%d+:%d+$") and d.house or nil
+  local house = MarginUI.houseMark(d.house)
   local profs = professions()
   local errs, nerrs = "", 0
   if MarginErrors and MarginErrors.code then errs, nerrs = MarginErrors.code() end

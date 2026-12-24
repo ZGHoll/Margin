@@ -79,6 +79,7 @@ def prepare():
     skip = shutil.ignore_patterns(".git", "cache", "app", "item", "__pycache__", REGION)
     shutil.copytree(ROOT, WORK, ignore=skip)
     (WORK / "cache").mkdir()
+    (WORK / "site" / "competition.json").unlink(missing_ok=True)   # its prize is handed over in game, on the US servers
     for pattern in SHARED:
         for f in sorted((ROOT / "cache").glob(pattern)):
             take(f, WORK / "cache" / f.name)

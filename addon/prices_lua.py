@@ -1,7 +1,8 @@
 """
 Turns Margin's addon price file (https://margintools.app/addon-prices.json, written by update_data.py every run)
 into MarginScanner/Prices.lua for Margin Tools. release.py runs this before packaging, so each release carries
-that day's prices.
+that day's prices. Europe's (site/eu/addon-prices.json, tools/europe.py) go into PricesEU.lua, the same table behind a
+line that leaves it alone anywhere else.
 
 Run by hand:  python addon/prices_lua.py [path or URL of addon-prices.json]
 """
@@ -18,6 +19,12 @@ try:  # the site address lives in config.json ("site_url")
 except (OSError, ValueError):
     _SITE = "https://margintools.app"
 DEFAULT_SOURCE = _SITE + "/addon-prices.json"
+OUT_EU = HERE / "MarginScanner" / "PricesEU.lua"
+SOURCE_EU = _SITE + "/eu/addon-prices.json"
+# (a "return" and not an "if" round it all: Lua can't jump over a table this long)
+ONLY_EU = """-- Europe's prices: read only on the European servers, where they take the place of Prices.lua's.
+if not (MarginUI and MarginUI.region and MarginUI.region() == "eu") then return end
+"""
 
 
 def lua_string(text):
@@ -218,8 +225,19 @@ def load(source):
     return json.loads(Path(source).read_text(encoding="utf-8"))
 
 
-def write_prices(source=DEFAULT_SOURCE):
+def write_europe(source=SOURCE_EU):
+    """Writes PricesEU.lua. Without it (its part of the hourly update failed for days) the repo's empty file goes out and
+    European players see the US prices: never a reason to hold a release back."""
+    try:
+        return write_prices(source, OUT_EU, ONLY_EU, 48)
+    except Exception as err:
+        print(f"WARNING: Europe's prices skipped: {err}")
+        return False
+
+
+def write_prices(source=DEFAULT_SOURCE, out=None, head="", hours=6):
     """Writes Prices.lua. Returns True when it worked; on failure the existing file is kept."""
+    out = out or OUT
     try:
         data = load(source)
         if not data.get("prices"):
@@ -231,16 +249,18 @@ def write_prices(source=DEFAULT_SOURCE):
             made = datetime.datetime.strptime(str(data.get("updated")), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
         except ValueError:
             made = None
-        if made and (datetime.datetime.now(datetime.timezone.utc) - made).total_seconds() > 6 * 3600:
-            raise ValueError(f"the prices are from {data.get('updated')}, over 6 hours old")
+        if made and (datetime.datetime.now(datetime.timezone.utc) - made).total_seconds() > hours * 3600:
+            raise ValueError(f"the prices are from {data.get('updated')}, over {hours} hours old")
     except Exception as err:
-        print(f"WARNING: could not update Prices.lua from {source}: {err}. Keeping the existing file.")
+        print(f"WARNING: could not update {out.name} from {source}: {err}. Keeping the existing file.")
         return False
-    OUT.write_text(to_lua(data, wants_extras()), encoding="utf-8")
-    print(f"Prices.lua: {len(data.get('houses') or [])} houses, dated {str(data.get('updated'))[:10]} "
-          f"({OUT.stat().st_size // 1024} KB).")
+    out.write_text(head + to_lua(data, wants_extras()), encoding="utf-8")
+    print(f"{out.name}: {len(data.get('houses') or [])} houses, dated {str(data.get('updated'))[:10]} "
+          f"({out.stat().st_size // 1024} KB).")
     return True
 
 
 if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        write_europe()
     sys.exit(0 if write_prices(sys.argv[1] if len(sys.argv) > 1 else DEFAULT_SOURCE) else 1)

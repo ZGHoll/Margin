@@ -1,7 +1,7 @@
 """Copies changed addon files from this checkout into WoW's AddOns folder. Shows the plan only, unless --apply.
 
 python .claude/skills/margin-test-copy/copy_addon.py [--addon MarginScanner] [--apply]
-Never copies Prices.lua, never deletes anything.
+Never copies Prices.lua (nor PricesEU.lua, once it's there), never deletes anything.
 """
 import argparse, os, subprocess, sys
 
@@ -58,6 +58,8 @@ def main():
             continue
         if rel not in installed:
             new.append(rel)
+        elif os.path.basename(rel).lower() == "priceseu.lua":
+            continue   # (real prices from a release or the app: the repo's is empty)
         elif content(path) != content(installed[rel]):
             changed.append(rel)
     for rel in new:

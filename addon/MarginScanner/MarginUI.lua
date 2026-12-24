@@ -11,6 +11,19 @@
 MarginUI = MarginUI or {}
 local UI = MarginUI
 
+-- "eu" for a player on the European servers, "us" for everyone else. Europe has its own auction houses under the same
+-- numbers as the US ones (12/23/2026), so PricesEU.lua takes Prices.lua's place there, and what's sent says it.
+function UI.region()
+  local name = GetCurrentRegionName and GetCurrentRegionName()
+  if name == nil and GetCurrentRegion then name = GetCurrentRegion() == 3 and "EU" or "US" end
+  return name == "EU" and "eu" or "us"
+end
+-- A house as the site and the upload read it: "1:113", or "eu:1:113" for a European one. nil when it isn't a house.
+function UI.houseMark(house)
+  house = house and tostring(house):match("^%d+:%d+$")
+  return house and ((UI.region() == "eu" and "eu:" or "") .. house) or nil
+end
+
 -- Section header (1.9, 12/17/2026, "Option C"): where a lighter strip used to sit behind a title, there's now just a
 -- hairline under it (the theme's line colour), so windows read as one clean panel. The strip itself stays as an
 -- invisible anchor of the same size, so everything placed against it keeps its spot. inset: the frame's border.

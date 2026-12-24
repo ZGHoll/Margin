@@ -2978,7 +2978,7 @@
     return ul;
   }
   function compPopup() {
-    if (compShown) return;
+    if (compShown || region === "eu") return;   // (its prize is handed over in game, on the US servers)
     Promise.all([loadCompetition(), loadArt()]).then(function (got) {
       var c = got[0];
       if (!c || compShown) return;
@@ -5378,9 +5378,11 @@
   // Auto sync (sync.js) read your MarginScanner.lua and set who you are on this device: take it in here too, or the
   // next save of the page's settings would put the old values back. Your house changes only when the file says so.
   var pendingSync = false;
-  function applySync() {
-    if (!pageReady) { pendingSync = true; return; }
-    var s = loadSettings();
+  function applySync(e) {
+    if (!pageReady) { pendingSync = e || true; return; }
+    var s = loadSettings(), came = e && e.detail && e.detail.house;
+    // Margin Tools says you play in Europe and the page shows the US: open it there
+    if (came && came.side === "eu" && region !== "eu" && !window.marginNoEurope) { crossOver("eu:" + came.house); return; }
     mySkills = s.mySkills && typeof s.mySkills === "object" ? s.mySkills : mySkills;
     if (s.myLevel && s.myLevel !== syncMeta.myLevel) $("dLevel").value = s.dunLevel || String(s.myLevel);
     syncMeta = { myClass: s.myClass || syncMeta.myClass, syncedAt: s.syncedAt || syncMeta.syncedAt, myLevel: s.myLevel || syncMeta.myLevel };
@@ -5912,7 +5914,7 @@
         $("updatedBox").className = "status stale";
       }
       setTimeout(compPopup, 1500);   // after the page is up, and never in its way
-      if (pendingSync) { pendingSync = false; applySync(); }
+      if (pendingSync) { var late = pendingSync; pendingSync = false; applySync(late); }
       if (!hadIcons) iconsReady.then(function () { if (Object.keys(iconData.icons).length) render(); });
     })
     .catch(function (err) {

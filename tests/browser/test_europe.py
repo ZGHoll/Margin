@@ -104,6 +104,18 @@ with sync_playwright() as p:
     ok("back: no script errors", not pg.errs, pg.errs[:2])
     ctx.close()
 
+    # an addon that knows it's in Europe syncs while the page shows the US: it opens there
+    ctx, pg, asked = visit(path="/dungeons")
+    asked.clear()
+    pg.evaluate("""() => { const s = JSON.parse(localStorage.getItem('forever-settings')); s.houses['eu:1'] = '119'; s.confirmed['eu:1'] = true;
+        localStorage.setItem('forever-settings', JSON.stringify(s)); localStorage.setItem('margin-region', 'eu');
+        window.dispatchEvent(new CustomEvent('margin:synced', { detail: { house: { ruleset: '1', house: '119', side: 'eu' } } })); }""")
+    pg.wait_for_function("() => window.marginRegion === 'eu' && document.getElementById('houseBarName') && document.getElementById('houseBarName').textContent", timeout=30000)
+    pg.wait_for_load_state("networkidle")
+    s = pg.evaluate(state)
+    ok("a European addon's sync opens Europe, on the same tab", s["house"] == "119" and s["bar"].startswith("Alliance \u00b7 EU RP") and s["path"] == "/dungeons" and all(a.startswith("eu/") for a in asked), [s, asked])
+    ctx.close()
+
     # who starts where
     for label, kw, house, bar in (
         ("a first visit on European time", dict(zone="Europe/Berlin"), "113", "Horde \u00b7 EU PvP"),

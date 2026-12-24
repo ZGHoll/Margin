@@ -59,9 +59,9 @@
       if (kv && kv[1].toLowerCase() === "n") {
         kv[2].split("/").forEach(function (n) { if (NODE.test(n) && nodes.length < 5000) nodes.push(n); });
       }
-      // h=1:113: the auction house Margin Tools recognised in game (ruleset:house)
-      var h = kv && kv[1].toLowerCase() === "h" && /^(\d{1,3}):(\d{1,6})$/.exec(kv[2]);
-      if (h) house = { ruleset: h[1], house: h[2] };
+      // h=1:113: the auction house Margin Tools recognised in game (ruleset:house); eu:1:113 is a European one
+      var h = kv && kv[1].toLowerCase() === "h" && /^(eu:)?(\d{1,3}):(\d{1,6})$/.exec(kv[2]);
+      if (h) house = h[1] ? { ruleset: h[2], house: h[3], side: "eu" } : { ruleset: h[2], house: h[3] };
       // e=count*version*time*message~...: Margin Tools errors from this week (quiet error reports)
       if (kv && kv[1].toLowerCase() === "e") {
         kv[2].split("~").forEach(function (x) {
@@ -143,8 +143,10 @@
       }
       if (!h) { localStorage.setItem("forever-settings", JSON.stringify(s)); return true; }
       s.houses = s.houses || {}; s.confirmed = s.confirmed || {};
-      s.houses[h.ruleset] = h.house;
-      s.confirmed[h.ruleset] = true;
+      var key = (h.side === "eu" ? "eu:" : "") + h.ruleset;   // (as app.js keeps them: sideKey)
+      s.houses[key] = h.house;
+      s.confirmed[key] = true;
+      if (h.side === "eu") localStorage.setItem("margin-region", "eu");   // a US house doesn't say so: older addons call every one that
       if (s.ruleset === undefined) s.ruleset = parseInt(h.ruleset, 10);
       localStorage.setItem("forever-settings", JSON.stringify(s));
       return true;

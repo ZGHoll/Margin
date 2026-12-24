@@ -21,6 +21,19 @@ const code = marginCode(113, [{ itemId: 14342, qty: 5 }, { itemId: null, qty: 1 
   [{ id: 14047, qty: 25, source: "auction" }, { id: 14341, qty: 5, source: "vendor" }, { id: 4291, qty: 5, source: "missing" }]);
 check("site code format", code === "MARGIN1;house=113;make=14342x5;buy=14047x25,4291x5", code);
 check("a European house isn't sent as a US one", marginCodeIn("eu")(113, [{ itemId: 14342, qty: 5 }], [{ id: 14047, qty: 25, source: "auction" }]) === "MARGIN1;make=14342x5;buy=14047x25");
+{
+  const read = new Function(grab("site/sync.js", "var NODE =", "function codeReaderEnd") + "; return codeToFile;")();
+  const us = read("MARGINUP1;v=2.0.4;h=1:113;p=Tailoring:300"), eu = read("MARGINUP1;v=2.0.5;h=eu:1:113;p=Tailoring:300");
+  check("a US house from the addon", us && us.house.ruleset === "1" && us.house.house === "113" && us.house.side === undefined, JSON.stringify(us && us.house));
+  check("a European one says so", eu && eu.house.ruleset === "1" && eu.house.house === "113" && eu.house.side === "eu", JSON.stringify(eu && eu.house));
+  const kept = {}, box = { getItem: (k) => (k in kept ? kept[k] : null), setItem: (k, v) => { kept[k] = String(v); } };
+  const remember = new Function("localStorage", grab("site/sync.js", "function rememberHouse", "function codeReaderEnd") + "; return rememberHouse;")(box);
+  remember(us.house, us.skills); remember(eu.house, eu.skills);
+  const s = JSON.parse(kept["forever-settings"]);
+  check("each region's house is kept", s.houses["1"] === "113" && s.houses["eu:1"] === "113" && s.confirmed["eu:1"] === true && kept["margin-region"] === "eu", JSON.stringify(kept));
+  remember(us.house, us.skills);
+  check("a US one (every older addon says that) doesn't take you out of Europe", kept["margin-region"] === "eu");
+}
 check("only vendor materials: no code", marginCode(113, [], [{ id: 1, qty: 2, source: "vendor" }]) === null);
 
 // Upload codes (site/sync.js, shared by the Upload page and the main page). A renamed function fails here instead of skipping its checks.
