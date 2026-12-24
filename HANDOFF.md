@@ -188,6 +188,7 @@ something is done, take it out (git keeps it). The long version, with every fini
 - Their builder is Videos\Source\n\next: `nx.py <name> sheet | check | cover | render | story | sound` (`sound` changes only the sound, in seconds), one `v_<name>.py` each.
   Sounds per moment: `SND` in each `v_<name>.py`, made in `sfx.py`; the mixer sets how loud each is heard (`lev.py <name> next/take/<name>.wav` lists them).
   Navy music is `Music/margin-lofi-soft.mp3`: the same lo-fi with only its crackle 4 dB lower (`mus/soft.py`).
+  Panels (`pn`, `win`, `img`) are lit, never one flat color (Zach: "REALLY flat"): a soft gradient, a light top edge, a shadow, the item's own color behind its icon.
 - **Suln x Margin** (12/23/2026): eight header and outro pairs for news videos sent to Zach (`Source/n/sxm/make.py`; Drive "Margin 2.0 mockups"). Waits for their pick;
   then "Not in the patch notes" (Sat 12/26, new scenes done, not rendered) gets that header and outro, and its facts are checked again.
   `prices.py` says whether every spoken price still holds: run it before each one goes out. `take/<name>.num.json` keeps the prices as recorded.
