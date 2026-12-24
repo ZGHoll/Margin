@@ -186,6 +186,10 @@ something is done, take it out (git keeps it). The long version, with every fini
   notes Sat 12/26 (news: recheck its facts that morning), Margin has Europe Sun 12/27 10:00 AM, Margin's Discord Mon 12/28, Gold before 300 Tue 12/29, Craft vs buy Wed 12/30,
   Dungeons by level Fri 1/1, Leveling Sat 1/2. Zach told me to schedule 454 and Europe; the others need their OK. Weekly gold, Mon 12/28, is written and recorded that day.
 - Their builder is Videos\Source\n\next: `nx.py <name> sheet | check | cover | render | story | sound` (`sound` changes only the sound, in seconds), one `v_<name>.py` each.
+  Sounds per moment: `SND` in each `v_<name>.py`, made in `sfx.py`; the mixer sets how loud each is heard (`lev.py <name> next/take/<name>.wav` lists them).
+  Navy music is `Music/margin-lofi-soft.mp3`: the same lo-fi with only its crackle 4 dB lower (`mus/soft.py`).
+- **Suln x Margin** (12/23/2026): eight header and outro pairs for news videos sent to Zach (`Source/n/sxm/make.py`; Drive "Margin 2.0 mockups"). Waits for their pick;
+  then "Not in the patch notes" (Sat 12/26, new scenes done, not rendered) gets that header and outro, and its facts are checked again.
   `prices.py` says whether every spoken price still holds: run it before each one goes out. `take/<name>.num.json` keeps the prices as recorded.
 - Zach, 12/23/2026: "Feel free to mess around and add more edits, tweak things, experiment." The builder has small pieces for it: `fx` (embers, smoke, falling and flying
   coins, coin stacks, a pulse, dust), `glow`, `ig` (an icon that catches the light), `wipe` (a window opening behind an arrow), `spot`. One per moment, on the word, text holds still.

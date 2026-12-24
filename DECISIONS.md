@@ -188,6 +188,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   arrows push into each other for any buttons that are side by side", "The addon AND the videos"): the one behind has a notch
   the point in front sits in, 3 px apart. Addon (from 2.0): `MarginUI.after` / `MarginUI.before`, never anchored by hand; videos:
   `bt(..., true)` in feat.py. Windows in videos are navy, the game's own Tailoring window too.
+- **Every moment in a video sounds different, and the music keeps its crackle, quietly** (12/23/2026, Zach: "Chimes all feel the same. Repetitive", "we can keep the crackle ... It just seemed
+  much louder than normal"): coins, reels, a stamp, typing, paper; a chime once a video. Navy videos keep the lo-fi of the posts that did well with its crackle 4 dB lower; news music has none.
 - **Videos have small sounds on their moments again** (12/23/2026, Zach: "A swoosh, a blip sound, and some chimes. Where are they in these edits?", "Not distracting but enough
   to hear"): a swoosh as scenes change, a blip on a click or a row, a chime on the number that matters, in the music's key. Made by us (`next/sfx.py`), dropped by accident on 12/19.
 - **The videos' end card has the arrow buttons too** (12/21/2026, Zach: "match the outro card with the new button style,
