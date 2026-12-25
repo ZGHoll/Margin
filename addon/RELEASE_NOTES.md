@@ -1,3 +1,19 @@
+## Margin Tools 2.0.4
+
+New
+- Cooldowns on your other WoW accounts: with the Margin Tools app on your PC, characters on a second account show in Crafting > Your crafts, under their account's own line, and in Plan's cooldown row. Click an account's line to give it a name. They update when that character logs out or types /reload. Turn it off in Settings > Professions.
+- Auctions: the tab lists everything you have up, one line each. Undercut ones come first in red. Click any row to cancel that one.
+- Buttons answer your press: a held button sinks a little, and Buy and Post show a thin gold line while the auction house answers.
+- Playing with a controller: Margin's windows work with the game's gamepad mode and ConsolePort. The D-pad moves, A presses, B closes. It's new: tell us on Discord how it goes.
+
+Changed
+- Sell looks up prices before you start, not between posts, so each post takes one click.
+- Cancel is grey while the auction house is busy, like Buy, so no click is lost.
+- The click sound plays when "Animations and sounds" is on, as the switch says.
+
+Fixed
+- Home counts your auctions right after a cancel or a post, also when you close the auction house straight away.
+
 ## Margin Tools 2.0.3
 
 New
