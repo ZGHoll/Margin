@@ -75,7 +75,9 @@ something is done, take it out (git keeps it). The long version, with every fini
 - Someone who plays in Europe has to confirm once which number is which ruleset (only the US Horde ones were checked in game).
 
 ## Waiting on Zach
-- **Addon 2.0.4, on `main` and in Zach's game, not released:** Dip, the gold line and the click sound (tried 12/23: "Feels good"), the Sell and Cancel fix
+- **Addon 2.0.4 released 12/25/2026** (CurseForge file 10611152, Wago; addon-live moved), with Windows app 0.1.9 (one-click update offered to 0.1.8):
+  Zach: "Just release as is. Tony can test." New in it: other accounts' cooldowns (the app writes Accounts.lua; DECISIONS.md), for Tony to try on two subs.
+  Was waiting before the release: Dip, the gold line and the click sound (tried 12/23: "Feels good"), the Sell and Cancel fix
   (timed 12/23, 6:20 PM: 13 of 14 posts on one click, ready again after about 0.9 s), controller support (nobody has tried it), and the Auctions tab with
   everything you have listed (12/23, not seen in game yet). Zach tries the list first, then his OK.
 - **Canceling with the new Auctions tab, timed 12/23, 8:03 PM:** 4 of 4 on the first click, canceled in about 0.45 s, free again after about 1 s. Not tried yet: clicking a row
