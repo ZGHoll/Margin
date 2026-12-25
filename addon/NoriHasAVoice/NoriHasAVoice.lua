@@ -1,5 +1,6 @@
 -- NoriHasAVoice: reads everything the characters you pick say in chat out loud (whispers, guild, party, raid, say,
--- yell, emotes, channels), in a voice for each one's race and gender.
+-- yell, emotes, channels), in a voice for each one's race and gender. From 1.7 also Battle.net whispers from the friends
+-- you pick by BattleTag (/nv add Name#1234), wherever they write from, while you're in the game.
 -- Nori's characters are on the list from the start, on every install (taking one off with /nv remove sticks).
 -- Add more in game with /nv add <name> (see /nv), or list them here.
 local START = { "Norilline Fyrwen", "Lori Ninne" }   -- WoW: Forever names are first and last
@@ -103,16 +104,88 @@ local function listText()
   return #t > 0 and table.concat(t, ", ") or "nobody yet"
 end
 
+-- ---------------------------------------------------------------- Battle.net friends (1.7, 12/25/2026)
+-- A Battle.net whisper reaches the game while you're in it, from the desktop app, another game or WoW. Its sender comes
+-- as a protected tag addons can't read, so the friend is looked up by the whisper's account id: their BattleTag, and,
+-- when they're in WoW, the character they're on. A BattleTag on the list ("tony#1234") or that character reads it out.
+-- Battle.net whispers can be turned off with /nv bnet off. Nothing works while the game is closed: addons only run in it.
+local function isTag(n) return type(n) == "string" and n:find("#%d+$") ~= nil end
+local function bnetOn() return not (NoriHasAVoiceDB and NoriHasAVoiceDB.bnet == false) end
+-- What the game knows of a Battle.net account: { tag = "Tony#1234", char = "Thornwick Vale", race = "Troll", guid = ... }
+local function bnetFriend(id)
+  if type(id) ~= "number" then return nil end
+  if C_BattleNet and C_BattleNet.GetAccountInfoByID then
+    local ok, a = pcall(C_BattleNet.GetAccountInfoByID, id)
+    if ok and type(a) == "table" then
+      local g = type(a.gameAccountInfo) == "table" and a.gameAccountInfo or {}
+      local char = g.characterName
+      if type(char) ~= "string" or char == "" then char = nil end
+      return { tag = a.battleTag, char = char, race = g.raceName, guid = g.playerGuid }
+    end
+  end
+  if BNGetFriendInfoByID then   -- older clients
+    local ok, _, _, tag, _, char = pcall(BNGetFriendInfoByID, id)
+    if ok and tag then return { tag = tag, char = (type(char) == "string" and char ~= "") and char or nil } end
+  end
+end
+-- The list entry a Battle.net friend matches: their BattleTag, else the character they're on. nil when neither is on it.
+local function listedFriend(friend)
+  if not friend then return nil end
+  if type(friend.tag) == "string" and names()[key(friend.tag)] then return key(friend.tag) end
+  if friend.char then return listed(friend.char) end
+end
+-- Online Battle.net friends, for /nv friends: { { tag, char }, ... }
+local function onlineFriends()
+  local out = {}
+  local n = BNGetNumFriends and select(1, BNGetNumFriends()) or 0
+  for i = 1, n do
+    local ok, a = pcall(C_BattleNet and C_BattleNet.GetFriendAccountInfo or function() end, i)
+    if ok and type(a) == "table" and a.battleTag then
+      local g = type(a.gameAccountInfo) == "table" and a.gameAccountInfo or {}
+      if g.isOnline or a.lastOnlineTime == nil then   -- (lastOnlineTime is only set for friends who are offline)
+        out[#out + 1] = { tag = a.battleTag, char = (type(g.characterName) == "string" and g.characterName ~= "") and g.characterName or nil }
+      end
+    end
+  end
+  table.sort(out, function(x, y) return x.tag:lower() < y.tag:lower() end)
+  return out
+end
+
 local f = CreateFrame("Frame")
 -- Every kind of chat a player can type in. (Their text emotes, like /dance, aren't read: those are game lines.)
 for _, e in ipairs({ "CHAT_MSG_WHISPER", "CHAT_MSG_SAY", "CHAT_MSG_YELL", "CHAT_MSG_EMOTE", "CHAT_MSG_GUILD",
     "CHAT_MSG_OFFICER", "CHAT_MSG_PARTY", "CHAT_MSG_PARTY_LEADER", "CHAT_MSG_RAID", "CHAT_MSG_RAID_LEADER",
-    "CHAT_MSG_RAID_WARNING", "CHAT_MSG_INSTANCE_CHAT", "CHAT_MSG_INSTANCE_CHAT_LEADER", "CHAT_MSG_CHANNEL" }) do
+    "CHAT_MSG_RAID_WARNING", "CHAT_MSG_INSTANCE_CHAT", "CHAT_MSG_INSTANCE_CHAT_LEADER", "CHAT_MSG_CHANNEL",
+    "CHAT_MSG_BN_WHISPER" }) do
   pcall(f.RegisterEvent, f, e)
 end
 -- On this client a chat line can come in hidden (a "secret" value, e.g. in an instance); those are left alone.
 local function hidden(v) return issecretvalue and v ~= nil and issecretvalue(v) end
-f:SetScript("OnEvent", function(_, _, text, sender, _, _, _, _, _, _, _, _, _, guid)
+-- Race and gender from a character's id: race "" and female when the game can't say.
+local function raceOf(guid)
+  if guid and GetPlayerInfoByGUID and not hidden(guid) then
+    local ok, _, _, _, englishRace, sex = pcall(GetPlayerInfoByGUID, guid)
+    if ok then return englishRace or "", sex ~= 2 end
+  end
+  return "", true
+end
+-- A Battle.net whisper (arg 13 is the sender's account id; their name, arg 2, is a tag addons can't read).
+local function bnetWhisper(text, id)
+  if not bnetOn() or hidden(text) or hidden(id) or type(text) ~= "string" then return end
+  local friend = bnetFriend(id)
+  local who = listedFriend(friend)
+  if not who then return end
+  local race, female = raceOf(friend.guid)
+  if race == "" and type(friend.race) == "string" then race = friend.race end   -- in WoW but not seen yet: their race's name
+  -- a voice picked for the BattleTag, else for the character they're on, else for race and gender
+  local id2 = chosen()[who] or (friend.char and chosen()[listed(friend.char) or key(friend.char)])
+  local voice
+  if id2 then for _, v in ipairs(voices()) do if v.voiceID == id2 then voice = v end end end
+  local ok, err = pcall(speak, voice or pickVoice(race, female), clean(text))
+  if not ok then say("couldn't speak (" .. tostring(err) .. ").") end
+end
+f:SetScript("OnEvent", function(_, event, text, sender, _, _, _, _, _, _, _, _, _, guid, bnID)
+  if event == "CHAT_MSG_BN_WHISPER" then return bnetWhisper(text, bnID) end
   if hidden(text) or hidden(sender) or hidden(guid) then return end
   if type(sender) ~= "string" or type(text) ~= "string" then return end
   local who = listed(sender)
@@ -134,10 +207,23 @@ SlashCmdList.NORIHASAVOICE = function(msg)
   cmd = (cmd or ""):lower()
   if cmd == "add" or cmd == "remove" then
     local n = key(rest ~= "" and rest or (UnitIsPlayer and UnitIsPlayer("target") and UnitName("target")) or "")
-    if n == "" then say("/nv " .. cmd .. " <name>, or target them first.") return end
+    if n == "" then say("/nv " .. cmd .. " <name>, or target them first. A Battle.net friend: /nv " .. cmd .. " Name#1234 (/nv friends).") return end
     names()[n] = (cmd == "add") or nil
     NoriHasAVoiceDB.removed[n] = (cmd == "remove") or nil
     say((cmd == "add" and "reading chat from " or "no longer reading ") .. cap(n) .. ". Now: " .. listText() .. ".")
+    if cmd == "add" and isTag(n) and not bnetOn() then say("Battle.net whispers are off: /nv bnet on.") end
+  elseif cmd == "friends" then   -- online Battle.net friends, with the BattleTag to add them by
+    local list = onlineFriends()
+    if #list == 0 then say("no Battle.net friends online.") return end
+    for _, x in ipairs(list) do
+      say((names()[key(x.tag)] and "[on the list] " or "") .. x.tag .. (x.char and (" (on " .. x.char .. ")") or ""))
+    end
+    say("add one: /nv add Name#1234")
+  elseif cmd == "bnet" then   -- /nv bnet on|off
+    NoriHasAVoiceDB = NoriHasAVoiceDB or {}
+    local v = rest:lower()
+    if v == "on" then NoriHasAVoiceDB.bnet = nil elseif v == "off" then NoriHasAVoiceDB.bnet = false end
+    say("Battle.net whispers are " .. (bnetOn() and "on" or "off") .. ". /nv bnet on|off")
   elseif cmd == "voices" then
     for _, v in ipairs(voices()) do say(v.voiceID .. ": " .. tostring(v.name)) end
     if #voices() == 0 then say("no voices found.") end
@@ -182,6 +268,7 @@ SlashCmdList.NORIHASAVOICE = function(msg)
   else
     say("reading chat from " .. listText() .. ".")
     say("/nv add <name> · /nv remove <name> · /nv list (add or remove with no name uses your target)")
+    say("Battle.net friends: /nv add Name#1234 · /nv friends · /nv bnet on|off (" .. (bnetOn() and "on" or "off") .. ")")
     say("/nv volume 0-200 · /nv speed -10 to 10 · /nv voices · /nv voice <name> <number> · /nv hear <name> · /nv test [race]")
   end
 end
