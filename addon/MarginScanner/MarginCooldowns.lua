@@ -169,11 +169,99 @@ function CD.scanProfession()
   end
 end
 
+-- ---------------------------------------------------------------- other WoW accounts on this PC (12/25/2026)
+-- The game keeps addon data per WoW account, so a second sub's characters never reach this file. The Margin Tools app
+-- reads every account's saved file on the PC and writes their cooldowns into the addon's Accounts.lua
+-- (MarginAccounts = { at, list = { { n, saved, cds = { [charKey] = { [key] = { name, readyAt, icon } } } } } }),
+-- read at login and /reload. A character this account has itself is always taken from here, never from that file,
+-- so only the other accounts' characters come from it. They're as fresh as that account's last save (logout, /reload).
+-- Accounts are numbered as the app numbers them (1, 2... in the folders' order); each can be given a name.
+function CD.othersOn()
+  local d = gdb()
+  return not (d and d.cdOther == false) and (not MarginUI.on or MarginUI.on("cds"))
+end
+function CD.accountName(n)
+  local d = gdb()
+  local names = d and type(d.accountNames) == "table" and d.accountNames
+  local v = names and names[n]
+  return type(v) == "string" and v ~= "" and v or ("Account " .. tostring(n))
+end
+function CD.setAccountName(n, name)
+  local d = gdb()
+  n = tonumber(n)
+  if not (d and n) then return end
+  d.accountNames = type(d.accountNames) == "table" and d.accountNames or {}
+  name = tostring(name or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|", ""):gsub("^%s+", ""):gsub("%s+$", ""):sub(1, 24)
+  d.accountNames[n] = name ~= "" and name or nil
+  if not next(d.accountNames) then d.accountNames = nil end
+end
+-- What the app wrote, checked: { { n, saved, cds } } in the app's order. Anything malformed is left out.
+function CD.allAccounts()
+  local A = rawget(_G, "MarginAccounts")
+  local out = {}
+  if type(A) ~= "table" or type(A.list) ~= "table" then return out end
+  for _, a in ipairs(A.list) do
+    local n = type(a) == "table" and tonumber(a.n)
+    if n and n >= 1 and n <= 16 and type(a.cds) == "table" then
+      out[#out + 1] = { n = math.floor(n), saved = tonumber(a.saved), cds = a.cds }
+    end
+  end
+  return out
+end
+-- The other accounts: those with a character this account doesn't have. { { n, saved, name, chars = { "Thornwick", ... } } }
+function CD.accounts()
+  local d = gdb()
+  local own = d and type(d.cds) == "table" and d.cds or {}
+  local out = {}
+  for _, a in ipairs(CD.allAccounts()) do
+    local chars = {}
+    for charKey, e in pairs(a.cds) do
+      if type(charKey) == "string" and type(e) == "table" and own[charKey] == nil then chars[#chars + 1] = shortName(charKey) end
+    end
+    if #chars > 0 then
+      table.sort(chars)
+      out[#out + 1] = { n = a.n, saved = a.saved, name = CD.accountName(a.n), chars = chars }
+    end
+  end
+  return out
+end
+-- "today, 2:41 PM", "yesterday, 9:05 AM", "12/23/2026" for when an account last saved.
+function CD.savedText(t)
+  if not t then return "" end
+  local now = time()
+  local day, today = date("%Y-%m-%d", t), date("%Y-%m-%d", now)
+  local clock = date("%I:%M %p", t):gsub("^0", "")
+  if day == today then return "today, " .. clock end
+  if day == date("%Y-%m-%d", now - 86400) then return "yesterday, " .. clock end
+  return (MarginUI and MarginUI.dateText and MarginUI.dateText(t)) or date("%m/%d/%Y", t)
+end
+
 -- ---------------------------------------------------------------- reading what's saved
 -- Every character's cooldowns, ready ones first, then soonest. { name, char, readyAt, ready, me }
+-- A character on another account also has acct (its number), acctName and plain (the name without the account),
+-- and char reads "Thornwick (Alt sub)".
 function CD.list()
   local d = gdb()
   local out, now, me = {}, time(), who()
+  if CD.othersOn() then
+    local own = d and type(d.cds) == "table" and d.cds or {}
+    for _, a in ipairs(CD.allAccounts()) do
+      local acctName = CD.accountName(a.n)
+      for charKey, e in pairs(a.cds) do
+        if type(charKey) == "string" and type(e) == "table" and own[charKey] == nil then
+          local plain = shortName(charKey)
+          for key, c in pairs(e) do
+            local at = type(c) == "table" and tonumber(c.readyAt)
+            if type(key) == "string" and at and at - now <= 14 * 86400 then
+              out[#out + 1] = { key = key, name = type(c.name) == "string" and c.name or key, charKey = charKey,
+                char = plain .. " (" .. acctName .. ")", plain = plain, acct = a.n, acctName = acctName, saved = a.saved,
+                readyAt = at, ready = at <= now, me = false, icon = c.icon }
+            end
+          end
+        end
+      end
+    end
+  end
   for charKey, e in pairs(d and type(d.cds) == "table" and d.cds or {}) do
     for key, c in pairs(e) do
       if type(c) == "table" and c.readyAt and c.readyAt - now > 14 * 86400 then

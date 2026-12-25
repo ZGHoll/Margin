@@ -235,16 +235,19 @@ end
 -- One per kind, the same one on two characters counted together; as many as there's room for.
 local function cooldownPanel(b, w)
   local groups, by = {}, {}
+  local others = {}
   for _, c in ipairs(MarginCooldowns.list()) do
-    local g = by[c.key]
-    if not g then g = { c = c, ready = 0 } by[c.key] = g groups[#groups + 1] = g end
+    local id = (c.acct or 0) .. "|" .. c.key   -- another account's never counted in with this one's (Zach, 12/25/2026)
+    local g = by[id]
+    if not g then g = { c = c, ready = 0 } by[id] = g table.insert(c.acct and others or groups, g) end
     if c.ready then g.ready = g.ready + 1 end
   end
+  for _, g in ipairs(others) do groups[#groups + 1] = g end
   b.min = math.floor(time() / 60)
   local x, shown = 13, 0
   for i, c in ipairs(b.cells) do
     local g = shown == i - 1 and groups[i]
-    local name = g and MarginCooldowns.short(g.c)
+    local name = g and (MarginCooldowns.short(g.c) .. (g.c.acct and grey(" \194\183 " .. g.c.acctName) or ""))
     local state = g and (g.ready > 1 and g.ready .. " ready" or g.ready == 1 and "Ready" or MarginCooldowns.left(g.c.readyAt - time()))
     local need = g and 18 + 6 + HB.wide(name) + 5 + HB.wide(state)
     local more = #groups > i and HB.wide("+" .. (#groups - i)) + 14 or 0
@@ -594,6 +597,45 @@ HB.add("crafting", { key = "yours", label = "Your crafts", show = function() ret
   p.cds = HB.panel(p, 0, p.top, PW, h, "Cooldowns")
   p.C = HB.rows(p.cds, { valueW = 110, more = p.cds.note,
     empty = "None seen yet. Mooncloth, transmutes, the Salt Shaker and the like show here once each crafter logs in." })
+  -- an account's name, typed over its line (Enter keeps it, Esc leaves it; empty goes back to "Account 2")
+  local e = CreateFrame("EditBox", nil, p.cds)
+  e:SetSize(180, 20)
+  e:SetAutoFocus(false)
+  e:SetFontObject(ChatFontNormal or GameFontHighlight)
+  if MARGIN_TEXT_FONT then e:SetFont(MARGIN_TEXT_FONT, 12, "") end
+  e:SetTextInsets(6, 6, 0, 0)
+  e:SetMaxLetters(24)
+  e:SetFrameLevel(p.cds:GetFrameLevel() + 10)
+  e.edge = e:CreateTexture(nil, "BACKGROUND")
+  e.edge:SetAllPoints()
+  e.hole = e:CreateTexture(nil, "BORDER")
+  e.hole:SetPoint("TOPLEFT", 1, -1)
+  e.hole:SetPoint("BOTTOMRIGHT", -1, 1)
+  MarginUI.onTheme(function() e.edge:SetColorTexture(MarginUI.rgb("goldHi", 1)) e.hole:SetColorTexture(MarginUI.rgb("navy", 1)) end)
+  e:Hide()
+  local function done(keep)
+    if keep and e.n then MarginCooldowns.setAccountName(e.n, e:GetText()) end
+    e.n = nil
+    e:ClearFocus()
+    e:Hide()
+    if keep then HB.refresh() end
+  end
+  e:SetScript("OnEnterPressed", function() done(true) end)
+  e:SetScript("OnEscapePressed", function() done(false) end)
+  e:SetScript("OnEditFocusLost", function() if e.n then done(true) end end)
+  function p.renameAccount(n)
+    local at
+    for _, b in ipairs(p.C.rows) do local r = rawget(b, "r") if type(r) == "table" and r.acct == n and b:IsShown() then at = b end end
+    e:ClearAllPoints()
+    if at then e:SetPoint("LEFT", at, "LEFT", 4, 0) else e:SetPoint("TOPRIGHT", p.cds, "TOPRIGHT", -9, -6) end
+    e.n = n
+    local d = gdb()
+    local named = d and type(d.accountNames) == "table" and d.accountNames[n]
+    e:SetText(type(named) == "string" and named or "")
+    e:Show()
+    e:SetFocus()
+    if e.HighlightText then e:HighlightText() end
+  end
   p.box = HB.panel(p, 0, p.top + h + GAP, PW, h, "From your shopping list")
   p.L = HB.rows(p.box, { valueW = 150, more = p.box.note, empty = "Nothing waiting. Add a craft's materials to your list and it shows here until it's made." })
 end, refresh = function(p, _, fresh)
@@ -602,10 +644,21 @@ end, refresh = function(p, _, fresh)
   p.box:SetShown(list)
   p.box:SetPoint("TOPLEFT", 0, -p.top - (cds and p.cds.h + GAP or 0))   -- (one part turned off: the other moves up)
   if cds then
-    local rows = {}
-    for _, c in ipairs(MarginCooldowns.list()) do
-      rows[#rows + 1] = { icon = MarginCooldowns.icon(c), item = MarginCooldowns.item(c), name = c.name, sub = c.me and "this character" or c.char,
+    -- this account's first; each other account (from the Margin Tools app) under its own line, never mixed in (Zach, 12/25/2026)
+    local rows, by = {}, {}
+    local function row(c)
+      return { icon = MarginCooldowns.icon(c), item = MarginCooldowns.item(c), name = c.name, sub = c.me and "this character" or c.plain or c.char,
         value = c.ready and (GREEN .. "Ready|r") or grey("in " .. MarginCooldowns.left(c.readyAt - time())) }
+    end
+    for _, c in ipairs(MarginCooldowns.list()) do
+      if c.acct then by[c.acct] = by[c.acct] or {} table.insert(by[c.acct], c) else rows[#rows + 1] = row(c) end
+    end
+    for _, a in ipairs(MarginCooldowns.othersOn() and MarginCooldowns.accounts() or {}) do
+      local n = a.n
+      rows[#rows + 1] = { name = WHITE .. a.name .. "|r", sub = a.saved and ("saved " .. MarginCooldowns.savedText(a.saved)) or nil,
+        value = grey("Rename"), acct = n, go = function() p.renameAccount(n) end,
+        tip = function(t) t:AddLine("From the Margin Tools app on this PC. Updates when that character logs out or types /reload.", 1, 1, 1, true) end }
+      for _, c in ipairs(by[n] or {}) do rows[#rows + 1] = row(c) end
     end
     p.C.set(rows, not fresh)
   end

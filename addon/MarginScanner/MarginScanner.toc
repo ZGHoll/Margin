@@ -21,6 +21,7 @@ MarginErrors.lua
 MarginController.lua
 Prices.lua
 Routes.lua
+Accounts.lua
 MarginLoop.lua
 MarginGold.lua
 MarginRoute.lua

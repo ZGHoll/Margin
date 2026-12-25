@@ -5,6 +5,12 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Product
 
+- **Cooldowns on other WoW accounts** (12/25/2026, Zach: "IE: mooncloth on a character from a different sub", then "Build it with the ability to rename
+  accounts, draw it separately as well instead of bundling"): the Windows app reads every account's saved file on the PC and writes their cooldowns into the
+  addon's `Accounts.lua` (not shipped in the zip: the app writes it, and again after an update takes it away; only with 2+ accounts). This account's own
+  characters always come from its own data. Other accounts are never counted in with this one: Your crafts lists them under their own line ("Account 2 ·
+  saved today, 2:41 PM", Rename), Plan's row gives them their own cells. Numbered as the app numbers them; a name is typed over the line. Settings >
+  Professions "Cooldowns from other accounts" turns it off. As fresh as that account's last save (logout, /reload).
 - **Playing with a controller** (12/23/2026, Zach: "Are our buttons pressable with a controller?", "I think a tester does though"): built, not released, waits
   for a tester. `MarginController.lua` signs the main window, Sell, Buy, Auctions, Disenchant and Cooldowns up with Forever's own Gamepad mode and ConsolePort:
   D-pad moves, A presses, B closes (at the auction house: the house), X skips a row, lists scroll at their ends, left and right move sliders. Never in a
