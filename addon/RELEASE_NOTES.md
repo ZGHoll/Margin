@@ -1,3 +1,11 @@
+## Margin Tools 2.0.6
+
+New
+- /margin cd check says in one line why another WoW account's cooldowns aren't showing.
+
+Fixed
+- Cooldowns on your other WoW accounts: a character with the same first name on both accounts was hidden. Update the Margin Tools app to 0.2.1 too, then /reload once on each account.
+
 ## Margin Tools 2.0.5
 
 Fixed
