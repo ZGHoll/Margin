@@ -79,11 +79,25 @@ check("real clear time from 3 runs by 2 players", u.REAL_DUNGEON_MINUTES.get("St
 check("one run isn't enough", "Dire Maul" not in u.REAL_DUNGEON_MINUTES)
 # 12/26/2026: one player farming a dungeon alone (20 quick solo clears of Zul'Farrak) counts once, not 20 times: it read 10 minutes
 u.REAL_DUNGEON_MINUTES.clear()
-farm = [{"i": "Zul'Farrak", "id": 209, "start": 100 + k, "secs": 640, "clear": 600 + k, "size": 1, "items": {}} for k in range(20)]
-grp = lambda who, st, clear: {"who": who, "key": who, "runs": [{"i": "Zul'Farrak", "id": 209, "start": st, "secs": clear, "clear": clear, "size": 5, "items": {}}]}
+zfb = ["Antu'sul", "Theka the Martyr", "Witch Doctor Zum'rah", "Hydromancer Velratha", "Chief Ukorz Sandscalp"]
+farm = [{"i": "Zul'Farrak", "id": 209, "start": 100 + k, "secs": 640, "clear": 600 + k, "size": 1, "items": {}, "b": zfb} for k in range(20)]
+grp = lambda who, st, clear: {"who": who, "key": who, "runs": [{"i": "Zul'Farrak", "id": 209, "start": st, "secs": clear, "clear": clear, "size": 5, "items": {}, "b": zfb}]}
 Z = u.build_verified([{"who": "solo", "key": "solo", "runs": farm}, grp("g1", 1, 2100), grp("g2", 2, 2760)], "now")["dungeons"]["Zul'Farrak"]
 check("a solo farmer's many runs count as one player", Z["mins"] == 35.0 and u.REAL_DUNGEON_MINUTES.get("Zul'Farrak") == 35, Z)
 check("every clear is still counted", Z["clears"] == 22 and Z["players"] == 3, Z)
+# 12/26/2026: a rush to the last boss skips what the dungeon's gold comes from, and one run sent from three addresses is one
+u.REAL_DUNGEON_MINUTES.clear()
+brd = lambda who, st, clear, b: {"who": who, "key": who, "runs": [{"i": "Blackrock Depths", "id": 230, "start": st, "secs": clear + 5, "clear": clear, "size": 5, "items": {}, "b": b}]}
+most = ["Lord Roccor", "Houndmaster Grebmar", "Bael'Gar", "General Angerforge", "Golem Lord Argelmach", "Magmus", "Emperor Dagran Thaurissan"]
+rush = ["Magmus", "Emperor Dagran Thaurissan"]
+B = u.build_verified([brd("home", 1, 948, rush), brd("phone", 1, 948, rush), brd("cafe", 1, 948, rush), brd("x", 2, 9469, most)], "now")["dungeons"]["Blackrock Depths"]
+check("rushes don't time a dungeon", "Blackrock Depths" not in u.REAL_DUNGEON_MINUTES and "real" not in B, B)
+check("the same run from three addresses is one run", B["runs"] == 2 and B["clears"] == 2, B)
+B = u.build_verified([brd("a", 1, 948, rush), brd("b", 2, 7200, most), brd("c", 3, 6000, most), brd("d", 4, 6600, most)], "now")["dungeons"]["Blackrock Depths"]
+check("three whole clears do, the rush left out", B.get("real") is True and u.REAL_DUNGEON_MINUTES.get("Blackrock Depths") == 110 and B["clears"] == 4, B)
+u.REAL_DUNGEON_MINUTES.clear()
+u.build_verified([{"who": w, "key": w, "runs": [{"i": "The Shaper's Terrace", "start": n, "secs": 1500, "clear": 1500, "size": 5, "items": {}}]} for n, w in enumerate("abc", 1)], "now")
+check("a dungeon with no boss list: every clear", u.REAL_DUNGEON_MINUTES.get("The Shaper's Terrace") == 25, u.REAL_DUNGEON_MINUTES)
 # audit 12/20/2026: only full clears time a dungeon (two 1-minute zone-ins made Ragefire Chasm read 5 minutes)
 u.REAL_DUNGEON_MINUTES.clear()
 u.build_verified([{"who": "z1", "key": "z1", "runs": [{"i": "Ragefire Chasm", "id": 389, "start": 1, "secs": 66, "size": 5, "items": {}}]},
@@ -93,7 +107,7 @@ check("zone-ins without a clear don't time a dungeon", "Ragefire Chasm" not in u
 # wings: a run counts for a wing when every boss it killed is from that wing
 u.REAL_DUNGEON_MINUTES.clear()
 mk = lambda who, st, secs, b: {"who": who, "key": who + str(st), "runs": [{"i": "Stratholme", "id": 329, "start": st, "secs": secs, "clear": secs, "size": 5, "items": {}, "b": b}]}
-out = u.build_verified([mk("a", 1, 2400, ["Baron Rivendare"]), mk("a", 2, 3000, ["Maleki the Pallid"]), mk("b", 3, 2700, ["Baron Rivendare"]),
+out = u.build_verified([mk("a", 1, 2400, ["Baron Rivendare", "Nerub'enkan"]), mk("a", 2, 3000, ["Maleki the Pallid", "Baron Rivendare"]), mk("b", 3, 2700, ["Baron Rivendare", "Baroness Anastari"]),
                         mk("b", 4, 3600, ["The Unforgiven", "Baron Rivendare"])], "now")
 check("Undead wing gets its real time", u.REAL_DUNGEON_MINUTES.get("Stratholme: Undead") == 45, u.REAL_DUNGEON_MINUTES)
 check("a run through both wings isn't given to one", "Stratholme: Live" not in u.REAL_DUNGEON_MINUTES)
