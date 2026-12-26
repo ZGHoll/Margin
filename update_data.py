@@ -1063,6 +1063,7 @@ def parse_scan_text(text):
             usage[k] = int(v)
     # Auction sales from the player's mail (12/09/2026, ["sales"] = { "time,ruleset,market,item,qty,each", ... }): real
     # sales, to correct the hourly snapshot counts. Item is an id, or a name while the addon didn't know the id.
+    # A ruleset over 100 is a European one (101 = EU PvP, Margin Tools 2.0.8): never to be counted in with the US ones.
     sales = []
     start = text.find('["sales"] = {')
     if start != -1:
@@ -1112,7 +1113,7 @@ def parse_runs(text):
             m = re.search(r'\["cls"\]\s*=\s*"([A-Z]{4,12})"', body)   # the class (when the player records it)
             if m:
                 run["cls"] = m.group(1)
-            m = re.search(r'\["house"\]\s*=\s*"(\d{1,3}:\d{1,6})"', body)   # the market it was priced at
+            m = re.search(r'\["house"\]\s*=\s*"((?:eu:)?\d{1,3}:\d{1,6}|eu:avg)"', body)   # the market it was priced at ("eu:1:113": Europe's)
             if m:
                 run["house"] = m.group(1)
             m = re.search(r'\["w"\]\s*=\s*"((?:[^"\\\x00-\x1f]|\\[^\x00-\x1f]){1,60})"', body)   # the wing (Margin Tools 1.8.1+)
@@ -1306,13 +1307,14 @@ def build_parties(scans, dungeon_of, out, now, week):
             if not got:
                 continue
             names, secs = got
-            base = (dungeon_of(run) if dungeon_of else run["i"]) + "|" + ";".join(sorted(n.lower() for n in names)) + "|"
+            side = "eu:" if str(run.get("house") or "").startswith("eu:") else ""   # (the same names can exist on both sides)
+            base = (dungeon_of(run) if dungeon_of else run["i"]) + "|" + side + ";".join(sorted(n.lower() for n in names)) + "|"
             # the same run in another member's upload: the same five, the last boss at the same time (two minutes' leeway)
             key = next((k for k in (f"{base}{run['pend'] // 120 + o}" for o in (0, -1, 1))
                         if k in kept and abs(kept[k]["end"] - run["pend"]) <= 120), None)
             if key is None:
                 key = f"{base}{run['pend'] // 120}"
-                kept[key] = {"d": base.split("|")[0], "end": run["pend"], "ups": {}, "pt": {}}
+                kept[key] = dict({"d": base.split("|")[0], "end": run["pend"], "ups": {}, "pt": {}}, **({"side": side} if side else {}))
             row = kept[key]
             row["ups"][who] = secs
             for name, cls, flags in run["pt"]:
@@ -1326,8 +1328,9 @@ def build_parties(scans, dungeon_of, out, now, week):
     for row in sorted(kept.values(), key=lambda r: -r["end"]):
         if "who" in row:   # settled: kept as it was then, whatever guild they're in now
             continue
-        found = []
+        found, side = [], row.get("side", "")
         for low, (name, *_rest) in row["pt"].items():
+            low = side + low
             c = chars.get(low)
             # not known yet, or last looked up before this run ended: ask. A "no such character" is asked again after
             # 6 hours, not every hour (made-up names in one upload could use every lookup, every hour, for a week)
@@ -1335,18 +1338,19 @@ def build_parties(scans, dungeon_of, out, now, week):
             if CHARACTER_LOOKUP and row["end"] > now - 7 * 86400 and (not c or not c.get("ok") or c["at"] < row["end"]) and not unknown_wait and low not in fresh and asked < PARTY_LOOKUPS and failed < 3:
                 asked += 1
                 try:
-                    me = CHARACTER_LOOKUP(name)
+                    me = CHARACTER_LOOKUP(name, "eu") if side else CHARACTER_LOOKUP(name)
                 except Exception as err:
                     print(f"Party boards: a character lookup failed ({type(err).__name__}); trying again next update.", file=sys.stderr)
                     me, failed = False, failed + 1   # (three: it's down, and each try can take minutes)
                 if me is not False:
                     fresh[low] = chars[low] = {"at": now, "ok": bool(me)} if not me else {
                         "at": now, "ok": True, "cls": CHARACTER_CLASS.get((me.get("character_class") or {}).get("id"), ""),
-                        "faction": (me.get("faction") or {}).get("name") or "", "ruleset": (me.get("ruleset") or {}).get("name") or "",
+                        "faction": (me.get("faction") or {}).get("name") or "",
+                        "ruleset": (("EU " if side else "") + ((me.get("ruleset") or {}).get("name") or "")).strip(),   # (as its houses are named)
                         "guild": (me.get("guild") or {}).get("name") or ""}
             c = chars.get(low)
             if c and c.get("ok"):
-                found.append((low, c))
+                found.append((low[len(side):], c))
         if len(found) == 5 and all(not row["pt"][low][1] or row["pt"][low][1] == c["cls"] for low, c in found):
             one = lambda field: found[0][1][field] if len({c[field] for _l, c in found}) == 1 else ""
             row["who"] = [one("guild"), one("faction"), one("ruleset")]
@@ -1370,12 +1374,12 @@ def build_parties(scans, dungeon_of, out, now, week):
     for row in sorted(kept.values(), key=lambda r: r["end"]):
         for low, p in row["pt"].items():
             if p[2] or (p[3:] and p[3]):
-                said[low] = bool(p[2])
+                said[row.get("side", "") + low] = bool(p[2])
 
     def shown(row):
         order = {c: i for i, c in enumerate(("WARRIOR", "PALADIN", "DRUID", "PRIEST", "SHAMAN", "ROGUE", "HUNTER", "MAGE", "WARLOCK"))}
         people = sorted(row["pt"].values(), key=lambda p: (order.get(p[1], 99), p[0]))
-        hide = lambda p: p[2] or said.get(p[0].lower()) or hashlib.sha256(p[0].lower().encode()).hexdigest() in HIDDEN_CHARACTERS
+        hide = lambda p: p[2] or said.get(row.get("side", "") + p[0].lower()) or hashlib.sha256(p[0].lower().encode()).hexdigest() in HIDDEN_CHARACTERS
         return [["" if hide(p) else p[0], p[1]] for p in people]
 
     for dname, runs in by_dungeon.items():
@@ -3050,7 +3054,7 @@ def addon_raid():
                        for h, row in (rj.get("houses") or {}).items()}}
 
 
-def build_addon_prices(results, ruleset_names, gather, updated):
+def build_addon_prices(results, ruleset_names, gather, updated, region="us"):
     """Auction prices (market price: cheapest 20%, in copper) of the Gatherer's Board items at every house, plus the smelting
     recipes, so the addon can value loot and suggest smelting. Small: about 100 items per house."""
     ids = sorted({int(item["id"]) for section in gather.get("sections") or [] for item in section["items"]}
@@ -3204,20 +3208,20 @@ def build_addon_prices(results, ruleset_names, gather, updated):
                                                               if k in prices and v.get("dungeons")}})
     print(f"Addon price file: {len(ids)} items at {len(houses)} houses; normal prices for "
           f"{sum(len(v) for v in normal.values())} item/house pairs; {sum(len(v) for v in fingerprints.values())} auction ID fingerprints.")
-    write_addon_lua()
+    write_addon_lua(region)
 
 
-def write_addon_lua():
+def write_addon_lua(region="us"):
     """site/addon-prices.lua: the same file as the addon's Prices.lua, ready to drop in, for the Margin Tools app
     (12/20/2026), which puts fresh prices into the addon every hour. Made by addon/prices_lua.py, so there is one
     way to write it. Beside it addon-prices.txt, its SHA-256: the app reads that small file every 10 minutes and
     downloads the prices only when the addon has other ones (12/23/2026; the site's two servers tag the same file
-    differently, so the tag alone made it download again and again)."""
+    differently, so the tag alone made it download again and again). Europe's is the addon's PricesEU.lua."""
     try:
         sys.path.insert(0, str(Path(__file__).resolve().parent / "addon"))
         import prices_lua
         data = json.loads((SITE_DIR / "addon-prices.json").read_text(encoding="utf-8"))
-        text = prices_lua.to_lua(data, True).encode("utf-8")
+        text = prices_lua.to_lua(data, True, region == "eu").encode("utf-8")
         (SITE_DIR / "addon-prices.lua").write_bytes(text)
         (SITE_DIR / "addon-prices.txt").write_bytes(hashlib.sha256(text).hexdigest().encode() + b"\n")
     except Exception as err:   # the app keeps the prices it has; nothing else depends on this file
@@ -4788,11 +4792,12 @@ def main():
         print(f"WARNING: route legs skipped: {err}", file=sys.stderr)
     global CHARACTER_LOOKUP, HIDDEN_CHARACTERS
     HIDDEN_CHARACTERS = {str(h).lower() for h in config.get("hide_characters") or []}
-    CHARACTER_LOOKUP = None if not shared else lambda name: api_get("/profile/wow/character/" + urllib.parse.quote(name.lower().replace(" ", "-")),
-                                            token, region, f"profile-forever-{region}")
+    CHARACTER_LOOKUP = None if not shared else lambda name, at=region: api_get("/profile/wow/character/" + urllib.parse.quote(name.lower().replace(" ", "-")),
+                                            token, at, f"profile-forever-{at}")
     try:
         build_verified(UPLOADED["scans"], data["updated"],
-                       {f"{data.get('ruleset')}:{h['id']}": _house_label(h).split(" · ", 1)[-1] for h in data.get("houses") or []})
+                       {side + f"{data.get('ruleset')}:{h['id']}": mark + _house_label(h).split(" · ", 1)[-1]
+                        for h in data.get("houses") or [] for side, mark in (("", ""), ("eu:", "EU "))})   # (Europe's have the same numbers)
     except Exception as err:  # "Verified on Forever" is an extra
         print(f"WARNING: verified data skipped: {err}", file=sys.stderr)
     try:
@@ -4857,7 +4862,7 @@ def main():
     except Exception as err:
         print(f"WARNING: today's best skipped: {err}", file=sys.stderr)
     try:
-        build_addon_prices(results, ruleset_names, gather, data["updated"])
+        build_addon_prices(results, ruleset_names, gather, data["updated"], region)
     except Exception as err:  # the addon's price file is an extra
         print(f"WARNING: addon price file skipped: {err}", file=sys.stderr)
     try:

@@ -111,6 +111,31 @@ w, a = build(("a", [run(now - 5000, 1500)]))
 check("not all in one guild: a mixed party", w["party"][0][0] == "" and w["guild"] == [], w)
 GUILD["Di Marsh"] = "Ashen Vow"
 
+# Europe (12/26/2026): its characters are other people, even by the same name, so they're looked up there and never mix
+at = []
+def both(name, side="us"):
+    at.append((name, side))
+    me = lookup(name)
+    if side == "eu" and me:
+        me = dict(me, guild={"name": "Ashen Vow"})
+    return me
+w, a = build(("a", [run(now - 5000, 1500, house="1:113")]), ("b", [run(now - 5000, 1450, house="eu:1:113")]), look=both)
+check("the same names on both sides: two parties", [(p[2], p[4]) for p in w["party"]] == [("EU PvP", 1450), ("PvP", 1500)], w["party"])
+check("two guilds by the same name, too", [(g[0], g[2], g[6]) for g in w["guild"]] == [("Ashen Vow", "EU PvP", 1), ("Ashen Vow", "PvP", 1)], w["guild"])
+check("each asked on its own side, once", sorted(at) == sorted([(n, s) for n in FIVE for s in ("us", "eu")]), at)
+at.clear()
+w, a = build(("z", []), reset=False, look=both)
+check("both kept, nobody asked again", len(w["party"]) == 2 and not at, w)
+w, a = build(("a", [run(now - 5000, 1500, flags={"Bo Reed": "ah"}, house="1:113")]), ("b", [run(now - 4000, 1450, flags={"Bo Reed": "a"}, house="eu:1:113")]), ("c", [run(now - 3000, 1700, house="1:113")]), look=both)
+hid = {p[2]: ["", "ROGUE"] in p[3] for p in w["party"]}
+check("hiding on one side isn't undone by the other", hid == {"PvP": True, "EU PvP": False}, w["party"])
+w, a = build(("a", [run(now - 5000, 1500, house="eu:avg")]), look=both)
+check("no house picked in Europe: still looked up there", w["party"][0][2] == "EU PvP", w["party"])
+r = u.parse_scan_text(text.replace('["secs"] = 2000,', '["secs"] = 2000,\n["house"] = "eu:1:113",'))["runs"][0]
+check("the file's own mark is read", r.get("house") == "eu:1:113", r)
+r = u.parse_scan_text('["runs"] = {\n{\n["i"] = "Scholomance",\n["secs"] = 5,\n["house"] = "eu:avg",\n},\n}')["runs"][0]
+check("with no house too", r.get("house") == "eu:avg", r)
+
 # never shown: people who don't exist, a wrong class, and times that can't be
 def none(why, *runs, **kw):
     w, a = build(("a", list(runs)), **kw)

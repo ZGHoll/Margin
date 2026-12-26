@@ -22,9 +22,8 @@ DEFAULT_SOURCE = _SITE + "/addon-prices.json"
 OUT_EU = HERE / "MarginScanner" / "PricesEU.lua"
 SOURCE_EU = _SITE + "/eu/addon-prices.json"
 # (a "return" and not an "if" round it all: Lua can't jump over a table this long)
-ONLY_EU = """-- Europe's prices: read only on the European servers, where they take the place of Prices.lua's.
-if not (MarginUI and MarginUI.region and MarginUI.region() == "eu") then return end
-"""
+ONLY_EU = ["-- Europe's prices: read only on the European servers, where they take the place of Prices.lua's.",
+           'if not (MarginUI and MarginUI.region and MarginUI.region() == "eu") then return end']
 
 
 def lua_string(text):
@@ -61,10 +60,12 @@ def _best_1_8(b):
     return b
 
 
-def to_lua(data, extras=True):
+def to_lua(data, extras=True, europe=False):
+    """The whole file. europe: PricesEU.lua, which does nothing anywhere else (the Windows app writes the same one)."""
     date = str(data.get("updated") or "")[:10]
     lines = ["-- Margin Tools price file, made by Margin (margintools.app). Do not edit: each release replaces it.",
              "-- Prices are auction house prices (market price: the cheapest 20% listed, in copper) on the date below.",
+             *(ONLY_EU if europe else []),
              "MarginPrices = {",
              f"  date = {lua_string(date)},",
              "  houses = {"]
@@ -227,15 +228,19 @@ def load(source):
 
 def write_europe(source=SOURCE_EU):
     """Writes PricesEU.lua. Without it (its part of the hourly update failed for days) the repo's empty file goes out and
-    European players see the US prices: never a reason to hold a release back."""
+    European players see the US prices: never a reason to hold a release back. Only into an addon that reads it: the daily
+    price releases put today's prices in the last released version, which may be older than this script."""
+    if OUT_EU.name not in (OUT_EU.parent / "MarginScanner.toc").read_text(encoding="utf-8").split():
+        print(f"No {OUT_EU.name}: this version of the addon doesn't read it.")
+        return False
     try:
-        return write_prices(source, OUT_EU, ONLY_EU, 48)
+        return write_prices(source, OUT_EU, True, 48)
     except Exception as err:
         print(f"WARNING: Europe's prices skipped: {err}")
         return False
 
 
-def write_prices(source=DEFAULT_SOURCE, out=None, head="", hours=6):
+def write_prices(source=DEFAULT_SOURCE, out=None, europe=False, hours=6):
     """Writes Prices.lua. Returns True when it worked; on failure the existing file is kept."""
     out = out or OUT
     try:
@@ -254,7 +259,7 @@ def write_prices(source=DEFAULT_SOURCE, out=None, head="", hours=6):
     except Exception as err:
         print(f"WARNING: could not update {out.name} from {source}: {err}. Keeping the existing file.")
         return False
-    out.write_text(head + to_lua(data, wants_extras()), encoding="utf-8")
+    out.write_text(to_lua(data, wants_extras(), europe), encoding="utf-8")
     print(f"{out.name}: {len(data.get('houses') or [])} houses, dated {str(data.get('updated'))[:10]} "
           f"({out.stat().st_size // 1024} KB).")
     return True

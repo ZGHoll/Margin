@@ -1392,7 +1392,7 @@ finishRun = function(reason)
   -- after that counts in the run, not on the gold per hour and gold boards
   if r.clear and not r.cv then r.cv = r.value end
   r.clearAt = nil
-  r.house = db.house or "avg"
+  r.house = (MarginUI.region() == "eu" and "eu:" or "") .. (db.house or "avg")   -- ("eu:1:113": the party boards look its names up there)
   -- the wing it was (Dire Maul East...), and how Margin knew: a boss killed, a boss seen, a learned map or the area
   if MarginRun and MarginRun.hasWings and MarginRun.hasWings(r) then
     local ok, n = pcall(MarginRun.name, r)

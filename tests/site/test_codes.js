@@ -20,7 +20,7 @@ const marginCode = marginCodeIn("us");
 const code = marginCode(113, [{ itemId: 14342, qty: 5 }, { itemId: null, qty: 1 }],
   [{ id: 14047, qty: 25, source: "auction" }, { id: 14341, qty: 5, source: "vendor" }, { id: 4291, qty: 5, source: "missing" }]);
 check("site code format", code === "MARGIN1;house=113;make=14342x5;buy=14047x25,4291x5", code);
-check("a European house isn't sent as a US one", marginCodeIn("eu")(113, [{ itemId: 14342, qty: 5 }], [{ id: 14047, qty: 25, source: "auction" }]) === "MARGIN1;make=14342x5;buy=14047x25");
+check("a European house isn't sent as a US one", marginCodeIn("eu")(113, [{ itemId: 14342, qty: 5 }], [{ id: 14047, qty: 25, source: "auction" }]) === "MARGIN1;house=eu:113;make=14342x5;buy=14047x25");
 {
   const read = new Function(grab("site/sync.js", "var NODE =", "function codeReaderEnd") + "; return codeToFile;")();
   const us = read("MARGINUP1;v=2.0.4;h=1:113;p=Tailoring:300"), eu = read("MARGINUP1;v=2.0.5;h=eu:1:113;p=Tailoring:300");
@@ -85,6 +85,8 @@ for (const need of ["function codeToFile", "rememberHouse", "skills"]) check("sy
   check("runs: party names kept, a quote in one drops it", c && c.text.includes('"Zach Holl;PRIEST;h"') && !c.text.includes("A\"b"), c && c.text);
   check("runs: a wing", c && c.text.includes('\t["w"] = "Dire Maul: East",'), c && c.text);
   check("runs: the leaderboard name", c && c.text.includes('["board"] = "Su\u00f1n",'), c && c.text);
+  const eu = codeToFile("MARGINUP1;v=2.0.8;h=eu:1:113;r=Ragefire Chasm,,,,900,,,,,,,,,,PRIEST,eu:1:113,,,/Ragefire Chasm,,,,901,,,,,,,,,,PRIEST,eu:avg,,,/Ragefire Chasm,,,,902,,,,,,,,,,PRIEST,xx:1:113,,,");
+  check("runs: a European one says so", eu && eu.runs === 3 && eu.text.includes('["house"] = "eu:1:113",') && eu.text.includes('["house"] = "eu:avg",') && !eu.text.includes("xx:"), eu && eu.text);
   const only = codeToFile("MARGINUP1;v=1.9.2;r=Ragefire Chasm,,,,900,,,,,,,,,,,,,,");
   check("runs alone are sent", only && only.text && only.runs === 1, only);
 }

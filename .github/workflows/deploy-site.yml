@@ -162,7 +162,7 @@ jobs:
               for key in ((copy("eu/sales.json", False) or {}).get("houses") or {}):
                   copy("eu/sales/" + str(key).replace(":", "-") + ".json", False)
               try:
-                  text = prices_lua.to_lua(json.loads((site / "eu/addon-prices.json").read_text(encoding="utf-8")), True).encode("utf-8")
+                  text = prices_lua.to_lua(json.loads((site / "eu/addon-prices.json").read_text(encoding="utf-8")), True, True).encode("utf-8")
                   (site / "eu/addon-prices.lua").write_bytes(text)
                   (site / "eu/addon-prices.txt").write_text(hashlib.sha256(text).hexdigest() + "\n")
               except Exception as err:

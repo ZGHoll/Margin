@@ -446,6 +446,8 @@ function MM.saleOf(i)
   if item == "" then return nil end
   local d = gdb()
   local ruleset = d and tostring(d.house or ""):match("^(%d+):") or "0"
+  -- Europe's sales can't be told from the US ones by their numbers: 100 more says so (101 is EU PvP), 12/26/2026
+  if MarginUI.region() == "eu" then ruleset = tostring(100 + tonumber(ruleset)) end
   local key = tostring(sender) .. "|" .. subject .. "|" .. tostring(money) .. "|" .. tostring(daysLeft)
   return string.format("%d,%s,%s,%s,%d,%d", time(), ruleset, marketOf(sender), item, qty, each), key
 end

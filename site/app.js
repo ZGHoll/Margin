@@ -1655,7 +1655,7 @@
 
   // ---- Send to Margin Tools: a short code the addon reads (in game: /margin list, then paste). Only materials
   // bought at the auction house go in; vendor ones are left out. Format:
-  //   MARGIN1;house=113;make=<crafted item>x<crafts>,...;buy=<item>x<qty>,...
+  //   MARGIN1;house=113;make=<crafted item>x<crafts>,...;buy=<item>x<qty>,...   (house=eu:113 for a European house)
   // A row that opens on a click opens from the keyboard too (Tab to it, Enter or Space), like Crafting's rows.
   function keyRow(tr) {
     tr.tabIndex = 0;
@@ -1668,8 +1668,8 @@
     var make = makes.filter(function (m) { return m.itemId && m.qty > 0; }).map(function (m) { return m.itemId + "x" + Math.ceil(m.qty); });
     var buy = reagents.filter(function (g) { return g.source !== "vendor" && g.qty > 0; }).map(function (g) { return g.id + "x" + Math.ceil(g.qty); });
     if (!buy.length) return null;
-    // (a European house's number is a US one's too: left out until the addon knows Europe)
-    return "MARGIN1;" + (region === "eu" ? "" : "house=" + house + ";") + (make.length ? "make=" + make.join(",") + ";" : "") + "buy=" + buy.join(",");
+    // (a European house's number is a US one's too, so it says so; addons before 2.0.8 read no house from it)
+    return "MARGIN1;house=" + (region === "eu" ? "eu:" : "") + house + ";" + (make.length ? "make=" + make.join(",") + ";" : "") + "buy=" + buy.join(",");
   }
   function sendButton(getCode) {
     var label = "Send to Margin Tools";
@@ -3187,7 +3187,7 @@
       var k = "lb-p" + (cls ? " c-" + cls.toLowerCase() : "") + (p[0] ? "" : " lb-hid");
       if (p[0]) {   // a named character opens its armory page (12/20/2026): Forever characters are first-last, no realm
         var a = el("a", p[0], k);
-        a.href = armoryUrl(p[0]);
+        a.href = armoryUrl(p[0], /^EU\b/.test(r[2] || ""));
         a.target = "_blank";
         a.rel = "noopener";
         a.title = p[0] + " on the armory";
@@ -3198,9 +3198,9 @@
     d.appendChild(m);
     return d;
   }
-  function armoryUrl(name) {
+  function armoryUrl(name, eu) {
     var slug = String(name).trim().toLowerCase().replace(/\s+/g, "-");
-    return "https://worldofwarcraft.blizzard.com/en-us/forever/us/armory/character/" + encodeURIComponent(slug).replace(/%2D/gi, "-");
+    return "https://worldofwarcraft.blizzard.com/" + (eu ? "en-gb/forever/eu" : "en-us/forever/us") + "/armory/character/" + encodeURIComponent(slug).replace(/%2D/gi, "-");
   }
   function lbSide(r) { return [r[1], r[2]].filter(Boolean).join(" \u00b7 "); }   // "Horde \u00b7 PvP", on hover
   function partyBoards(box, data, order, s) {
@@ -5476,7 +5476,7 @@
     mySkills = s.mySkills && typeof s.mySkills === "object" ? s.mySkills : mySkills;
     if (s.myLevel && s.myLevel !== syncMeta.myLevel) $("dLevel").value = s.dunLevel || String(s.myLevel);
     syncMeta = { myClass: s.myClass || syncMeta.myClass, syncedAt: s.syncedAt || syncMeta.syncedAt, myLevel: s.myLevel || syncMeta.myLevel };
-    var here = sideKey(activeRuleset);   // (the addon only knows US houses so far: in Europe your house stays)
+    var here = sideKey(activeRuleset);   // (a sync from the other side of the ocean leaves the house you see alone)
     Object.keys(s.houses || {}).forEach(function (r) { if (r !== here) houseMap[r] = s.houses[r]; });
     Object.keys(s.confirmed || {}).forEach(function (r) { if (r !== here) confirmedMap[r] = s.confirmed[r]; });
     var h = s.houses && s.houses[here];

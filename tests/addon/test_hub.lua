@@ -753,6 +753,20 @@ do
   check("and goes there, box empty again", F.find:GetText() == "" and not F.results:IsShown())
   errs("search")
 end
+-- old prices beside the longest name: the warning gives up its second half before the name runs under the search box
+do
+  local F, was, short = MarginToolsHub, MarginGold.priceAgeDays, MarginGold.houseShort
+  MarginGold.priceAgeDays = function() return 19 end
+  MarginGold.houseShort = function() return "Horde PvP" end HB.open("raid") HB.refresh()
+  local long = F.age:GetText()
+  MarginGold.houseShort = function() return "Blackwater EU RP PvP and then some more" end HB.refresh()
+  check("a short name: the whole warning", long:find("19 days old: update Margin Tools", 1, true) ~= nil, long)
+  check("a long one: just the days", F.age:GetText():find("Prices 19 days old|r", 1, true) ~= nil, F.age:GetText())
+  MarginGold.houseShort = function() return "Horde PvP" end HB.refresh()
+  check("and back", F.age:GetText() == long, F.age:GetText())
+  MarginGold.priceAgeDays, MarginGold.houseShort = was, short HB.refresh()
+  errs("a long name")
+end
 errs("the end")
 -- 12/21: farm routes have the game's herb or vein picture, then the skill, in columns
 do

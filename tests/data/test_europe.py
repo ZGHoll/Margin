@@ -114,22 +114,37 @@ spec = importlib.util.spec_from_file_location("europe", ROOT / "tools" / "europe
 real = json.loads((ROOT / "config.json").read_text(encoding="utf-8")); mine = eu.settings(real)
 check("the real settings: EU PvP, EU Normal, EU RP, EU RP PvP", sorted(set(mine["house_labels"].values())) == ["EU Normal", "EU PvP", "EU RP", "EU RP PvP"] and mine["region"] == "eu" and real["region"] == "us")
 # the addon's file: Europe's prices behind a line that leaves them alone anywhere else
-sys.path.insert(0, str(ROOT / "addon"))
+sys.path[:0] = [str(ROOT / "addon"), str(ROOT)]
 import contextlib, io, shutil
 import prices_lua
 with tempfile.TemporaryDirectory() as tmp:
     src, out = pathlib.Path(tmp) / "addon-prices.json", pathlib.Path(tmp) / "PricesEU.lua"
     prices_lua.OUT_EU, before = out, prices_lua.OUT.read_bytes()
+    toc = pathlib.Path(tmp) / "MarginScanner.toc"
+    toc.write_text("## Version: 2.0.7\nPrices.lua\nMarginGold.lua\n", encoding="utf-8")
     def write(hours_old, prices={"1:113": {"2589": 77}}):
         src.write_text(json.dumps({"updated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - hours_old * 3600)),
                                    "houses": [{"key": "1:113", "name": "Horde \u00b7 EU PvP"}], "prices": prices}), encoding="utf-8")
         with contextlib.redirect_stdout(io.StringIO()) as said:
             return prices_lua.write_europe(str(src)), said.getvalue()
+    ok, said = write(1)
+    check("a released addon from before: no file it wouldn't read", ok is False and not out.exists() and "doesn't read it" in said, said)
+    toc.write_text("## Version: 2.0.8\nPrices.lua\nPricesEU.lua\nMarginGold.lua\n", encoding="utf-8")
     ok, said = write(30)
     text = out.read_text(encoding="utf-8")
     check("written, a day-old one too", ok and "PricesEU.lua: 1 houses" in said and "EU PvP" in text and "[2589]=77" in text, said)
     check("the line that guards it comes first", text.index('MarginUI.region() == "eu") then return end') < text.index("MarginPrices = {"))
     check("the US file isn't touched", prices_lua.OUT.read_bytes() == before)
+    check("begins like any price file (the Windows app looks at that)", text.startswith("-- Margin Tools price file") and "\nMarginPrices = {\n" in text and text.endswith("\n}\n"))
+    # the hourly run writes the same file for the Windows app, with the same line in it
+    import update_data as u
+    u.SITE_DIR = pathlib.Path(tmp)
+    (pathlib.Path(tmp) / "addon-prices.json").write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
+    guard, hourly = 'MarginUI.region() == "eu") then return end', pathlib.Path(tmp) / "addon-prices.lua"
+    u.write_addon_lua("eu"); eu_text = hourly.read_text(encoding="utf-8")
+    u.write_addon_lua("us"); us_text = hourly.read_text(encoding="utf-8")
+    u.write_addon_lua(); check("the hourly files: Europe's is guarded, the US one isn't", guard in eu_text and guard not in us_text and hourly.read_text(encoding="utf-8") == us_text)
+    check("a page change writes Europe's with it too", '(site / "eu/addon-prices.json").read_text(encoding="utf-8")), True, True)' in (ROOT / ".github/workflows/deploy-site.yml").read_text(encoding="utf-8"))
     lua = shutil.which("lua")
     if lua:
         run = lambda r: subprocess.run([lua, "-e", f'MarginUI = {{ region = function() return "{r}" end }} MarginPrices = "the US ones" dofile("{out.as_posix()}") '

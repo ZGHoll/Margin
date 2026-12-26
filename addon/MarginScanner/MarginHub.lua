@@ -710,9 +710,11 @@ local function header()
   frame.change:ClearAllPoints()   -- (an empty text has no place to anchor to)
   if age then frame.change:SetPoint("RIGHT", frame.age, "LEFT", -18, 0) else frame.change:SetPoint("RIGHT", frame, "TOPRIGHT", -40, -23) end
   -- the search box gets what the market leaves it (its word goes first)
-  local used = 40 + (age and frame.age:GetStringWidth() + 18 or 0) + frame.change:GetWidth() + 10 + frame.market:GetStringWidth() + 14
   local left = 14 + 26 + 9 + frame.title:GetStringWidth() + 18 + frame.back:GetWidth() + 14
-  frame.find:SetWidth(math.max(80, math.min(220, W - used - left - 18)))
+  local function room() return W - left - 18 - (40 + (age and frame.age:GetStringWidth() + 18 or 0) + frame.change:GetWidth() + 10 + frame.market:GetStringWidth() + 14) end
+  -- old prices beside a long name ("Blackwater EU RP PvP" ran under the box, 12/26/2026): the warning says less
+  if age and age >= 3 and room() < 80 then MarginUI.setText(frame.age, "|cffe0a060Prices " .. age .. " days old|r") end
+  frame.find:SetWidth(math.max(80, math.min(220, room())))
   local db, nodes, runs = MarginScannerDB, d and #(d.nodes or {}) or 0, d and #(d.runs or {}) or 0
   MarginUI.setText(frame.foot, (db and db.scanned and ("Last scanned " .. MarginUI.dateText(db.scanned)) or "Not scanned yet")
     .. " \194\183 " .. nodes .. (nodes == 1 and " node" or " nodes") .. " \194\183 " .. runs .. (runs == 1 and " run" or " runs"))

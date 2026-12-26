@@ -36,7 +36,7 @@
     if (!/^\d+$/.test(f[4])) return null;   // secs: every run has it
     if (/^[A-Z]{4,12}$/.test(f[14])) out += "[\"cls\"] = \"" + f[14] + "\",\n";
     var house = unesc(f[15]);
-    if (house && /^(\d{1,3}:\d{1,6}|avg)$/.test(house)) out += "[\"house\"] = \"" + house + "\",\n";
+    if (house && /^(eu:)?(\d{1,3}:\d{1,6}|avg)$/.test(house)) out += "[\"house\"] = \"" + house + "\",\n";
     var b = f[16] ? f[16].split("+").map(unesc).filter(function (n) { return n && n.length <= 60; }).slice(0, 20) : [];
     if (b.length) out += "[\"b\"] = {\n" + b.map(function (n) { return q(n) + ",\n"; }).join("") + "},\n";
     var items = f[17] ? f[17].split("+").filter(function (t) { return /^\d{1,8}:\d{1,6}$/.test(t); }).slice(0, 400) : [];

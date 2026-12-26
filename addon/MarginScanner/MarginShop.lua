@@ -3,7 +3,7 @@
 -- panel (MarginAuction.lua) with a Search button per material, and counts what's in your bags. It stays until
 -- everything's bought (cleared when you close the auction house) or you clear it.
 -- An Auctionator list works too: Name^"Rough Stone";;;;;;;;;;;;;46^"Linen Cloth";...;50 (names, looked up in the price file).
--- Code: MARGIN1;house=113;make=<crafted item>x<crafts>,...;buy=<item>x<qty>,...
+-- Code (house=eu:113 for a European one): MARGIN1;house=113;make=<crafted item>x<crafts>,...;buy=<item>x<qty>,...
 
 local MS = {}
 -- Forever has only C_Item.GetItemInfo (the old global is gone); older clients and the tests the global.
@@ -66,7 +66,9 @@ function MS.parse(text)
   for part in body:gmatch("[^;]+") do
     local key, val = part:match("^(%a+)=(.*)$")
     key = key and key:lower()
-    if key == "house" then out.house = tonumber(val)   -- the site's house (used if you haven't picked one here)
+    if key == "house" then   -- the site's house (used if you haven't picked one here); "eu:113" is a European one
+      local side, n = val:lower():match("^(%a*):?(%d+)$")
+      if n and (side == "eu") == (MarginUI.region() == "eu") then out.house = tonumber(n) end
     elseif key == "make" or key == "buy" then
       for id, n in val:gmatch("(%d+)[xX](%d+)") do
         id, n = tonumber(id), tonumber(n)
