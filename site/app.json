@@ -1,1 +1,1 @@
-{"version": "0.2.1", "url": "https://margintools.app/client", "note": "Fixes cooldowns from your other WoW accounts (with Margin Tools 2.0.6).", "sha256": "7c0c85734c79d8ce734b201577f8e54a6e3520bf65150d7cab6321f06d755126"}
+{"version": "0.2.2", "url": "https://margintools.app/client", "note": "Brings in your other WoW accounts' cooldowns sooner after a save.", "sha256": "9c1272bf45b76364e788f988393d48606b5e89f4b90c6309a54276a995e77791"}

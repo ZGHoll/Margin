@@ -1,3 +1,11 @@
+## Margin Tools 2.0.7
+
+Fixed
+- Names you give your other WoW accounts stay with the right account when you add another one.
+- Those names can be 24 letters long in any language: accented letters no longer get cut off.
+- Clicking Rename on another account keeps what you typed for the first one.
+- /margin cd check no longer says "only one account" while the other one is showing.
+
 ## Margin Tools 2.0.6
 
 New

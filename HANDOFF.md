@@ -49,7 +49,7 @@ something is done, take it out (git keeps it). The long version, with every fini
 - Store pages for 2.0: addon/CURSEFORGE_DESCRIPTION.md and WAGO_DESCRIPTION.md, for Zach to paste.
 - Worktree C:\Users\zachd\Margin-2.0 (branch addon-2.0) is merged; `tools/hub_preview` draws every 2.0 page from the real code: run it after
   layout changes. HILLS in `tools/ridge_maps.py` marks ranges with nodes on top, by eye (Hinterlands so far).
-- **Windows app 0.2.1** is out (12/26) and on Zach's PC (it wrote Accounts.lua there, 12/26 10:13 AM). 12/25: 0.1.9 (new prices looked for every 10 minutes)
+- **Windows app 0.2.2** is out (12/26). 0.2.1 (12/26) is on Zach's PC (it wrote Accounts.lua there, 12/26 10:13 AM). 12/25: 0.1.9 (new prices looked for every 10 minutes)
   and 0.2.0. Versions before 0.2.1 ask about an update only right after they start, and not while the game is open: someone stuck on one has to quit it and
   open it with WoW closed, or download it from margintools.app/client.
 - **NoriHasAVoice 1.7** is out (12/25, CurseForge file 10607031): Battle.net whispers from friends on the list. Waiting on a tester.
@@ -86,7 +86,7 @@ something is done, take it out (git keeps it). The long version, with every fini
   - What was fixed on the way: Accounts.lua ships with the addon (2.0.5: the game loads only files there when it started; read as the cause at the time, not proven),
     the same first name on both accounts hid one (2.0.6), the update prompt (app 0.2.1). `/margin cd check` says which step is missing.
     The whole chain passes here with a real save file and two made-up accounts.
-  - Gone over line by line 12/26 (Zach: "Double check it"), **on both mains, not released** (the next addon version and app 0.2.2). Addon: a given name is kept by the
+  - Gone over line by line 12/26 (Zach: "Double check it"), released as 2.0.7 and app 0.2.2 the same day. Addon: a given name is kept by the
     account's id, not its number (a third account's folder could move it to the wrong one); 24 whole letters (an accented one could be cut in half); clicking another
     account's Rename keeps what was typed; `/margin cd check` no longer says "only one account" before this one's first save. App: nothing written before Start;
     Accounts.lua written before the upload, not after it; "Couldn't write Accounts.lua" goes away once it's right. Three made-up accounts pass through both.
