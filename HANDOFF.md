@@ -77,7 +77,7 @@ something is done, take it out (git keeps it). The long version, with every fini
 
 ## Waiting on Zach
 - **Cooldowns on other WoW accounts: still not seen working in game.** Looked at Zach's PC on 12/26, 11 AM:
-  - `C:\World of Warcraft\_forever_\WTF\Account` has **one** account, `53750971#1`. The app reads one WoW folder on one PC, so there is no second account for it
+  - `C:\World of Warcraft\_forever_\WTF\Account` has **one** account. The app reads one WoW folder on one PC, so there is no second account for it
     to share, and it says so (`files = 1` in Accounts.lua). That account last saved 12/24, 12:46 PM, so the screenshot of 12/25 with two clients
     side by side wasn't played from this folder.
   - Ask Zach where those two clients run: another WoW folder on this PC (then the app has to read more than one folder, not built), another PC

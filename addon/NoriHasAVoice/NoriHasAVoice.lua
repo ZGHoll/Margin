@@ -111,7 +111,7 @@ end
 -- Battle.net whispers can be turned off with /nv bnet off. Nothing works while the game is closed: addons only run in it.
 local function isTag(n) return type(n) == "string" and n:find("#%d+$") ~= nil end
 local function bnetOn() return not (NoriHasAVoiceDB and NoriHasAVoiceDB.bnet == false) end
--- What the game knows of a Battle.net account: { tag = "Tony#1234", char = "Thornwick Vale", race = "Troll", guid = ... }
+-- What the game knows of a Battle.net account: { tag = "Friend#1234", char = "Thornwick Vale", race = "Troll", guid = ... }
 local function bnetFriend(id)
   if type(id) ~= "number" then return nil end
   if C_BattleNet and C_BattleNet.GetAccountInfoByID then
