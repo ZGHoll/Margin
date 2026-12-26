@@ -64,14 +64,15 @@ something is done, take it out (git keeps it). The long version, with every fini
   Trials: about 65 seconds, done when the US run is, US run not slower, every US file the same. Files in `site/eu/`, memory in `cache/eu/` (with last hour's files).
   Tests: `tests/data/test_europe.py`, `tests/browser/test_europe.py`.
 - Checked live 12/26: flips, sales a day and best crafts have filled in, and a first visit on European time starts on Horde · EU PvP by itself (`EU_FROM`, `site/theme.js`; take the date out later).
-- **The addon part: built and tested, on branch `europe`** (worktree `C:\Users\zachd\Margin-europe`), not on main. 2.0.4 to 2.0.7 are out, so its turn is next (30 commits behind on 12/26): merge main
-  into it, every test, merge it into main, then the next version. `PricesEU.lua` (packed by `release.py` from `site/eu/addon-prices.json`, up to 48 hours old, else the
-  empty one: US prices) takes the place of `Prices.lua` when `MarginUI.region()` is "eu"; about 17 ms more at login, 2 MB more to download. Sync lines and codes say
-  `h=eu:1:113`; the site's half of that (`sync.js`, `applySync`) is on the branch too. New file: a full restart in game. Release after 12/26, when Europe has normal
-  prices. Take "Margin Tools in game still has the US prices for now" out of What's new with it. No one here can try it in game: it needs a European player.
-- With it: `drawHousePop` in `app.js` says "The Margin Tools addon tells you" for the US only (`byAddon`): Europe too once the addon knows its houses.
-- Then: the Windows app writes `PricesEU.lua` too (`Config.wtf`'s portal says the region), and the bot. European parties can't get on the party boards yet (names are looked
-  up in the US). The competition's popup and line leave Europe out: the prize is handed over in game.
+- **The addon part: on main since 12/26/2026, not released** (Zach: "Let's finish Europe in the addon"). `PricesEU.lua` (packed by `release.py` from `site/eu/addon-prices.json`, up to 48 hours
+  old, else the empty one: US prices) takes the place of `Prices.lua` when `MarginUI.region()` is "eu"; about 17 ms more at login, 0.5 MB more to download. It says which side it's from
+  in everything it sends: sync lines and codes `h=eu:1:113`, a run's `house` "eu:1:113" (or "eu:avg"), a mail sale's ruleset 101 instead of 1. European parties are looked up in Blizzard's
+  European data (`profile-forever-eu`, not seen answering yet) and shown as "EU PvP", with links to the European armory. The site's half of all that is live.
+- **To release it (waits for Zach's "release it"):** 2.0.8's version and notes; in `site/whats-new.html` a 2.0.8 entry, and take "Margin Tools in game still has the US prices for now." out of the
+  12/23 one; in `app.js` `drawHousePop` let `byAddon` be true for Europe too. Then app 0.2.3 (its code is on main in its repo): a game whose `WTF\Config.wtf` says `portal "EU"` gets
+  `eu/addon-prices.lua` as `PricesEU.lua`, only once the addon has that file. Order: addon first. New file: a full restart in game.
+- The daily price release packs `PricesEU.lua` only into an addon whose .toc lists it, so 2.0.7's stay as they were.
+- Moving today is empty in Europe until its prices are 4 days old (Sunday 12/27, evening), and until then every European price reads "fair", not "solid".
 - US only so far: item pages, the bot, market report, leaderboards' "armory" links. Korea and Taiwan have houses too (PvP and Normal only): left out.
 - Someone who plays in Europe has to confirm once which number is which ruleset (only the US Horde ones were checked in game).
 

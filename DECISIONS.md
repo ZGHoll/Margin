@@ -420,6 +420,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   never share a file, a cache or a link: `tools/europe.py` makes `site/eu/` in a copy of the repo, picked houses are saved as "eu:1", links say `&g=eu`. The US
   files only gain the list of EU houses. When Europe's run fails or is slow, its last hour's prices stay and the US ones go out on time. First visits on European
   time start in Europe from 12/26/2026 (`EU_FROM` in `theme.js`: before that it has no best craft, flips or sales); a US house someone said is theirs stays.
+- **Europe in the addon goes by the game's own region** (12/26/2026, Zach: "Let's finish Europe in the addon"): no question asked, no switch. A European client reads
+  `PricesEU.lua` over the US file, and everything it sends says so ("eu:" before a house, 100 added to a sale's ruleset), because both sides have the same house numbers and can have
+  the same character names. Older addons call every house a US one, so a US house in a sync never takes someone out of Europe on the site.
 - **margintools.app's DNS at Namecheap** (12/23/2026, Zach's OK): GitHub's four A and four AAAA records, `www` as a CNAME to zgholl.github.io, two TXT, and
   email forwarding. Never a "URL Redirect Record": it adds Namecheap's own address, which doesn't answer https, so about one IPv4 visit in five stalled
   20 seconds and https://www.margintools.app never loaded. GitHub sends www to the main address by itself.
