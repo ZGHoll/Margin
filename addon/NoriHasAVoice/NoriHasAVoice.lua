@@ -107,7 +107,7 @@ end
 -- ---------------------------------------------------------------- Battle.net friends (1.7, 12/25/2026)
 -- A Battle.net whisper reaches the game while you're in it, from the desktop app, another game or WoW. Its sender comes
 -- as a protected tag addons can't read, so the friend is looked up by the whisper's account id: their BattleTag, and,
--- when they're in WoW, the character they're on. A BattleTag on the list ("tony#1234") or that character reads it out.
+-- when they're in WoW, the character they're on. A BattleTag on the list ("friend#1234") or that character reads it out.
 -- Battle.net whispers can be turned off with /nv bnet off. Nothing works while the game is closed: addons only run in it.
 local function isTag(n) return type(n) == "string" and n:find("#%d+$") ~= nil end
 local function bnetOn() return not (NoriHasAVoiceDB and NoriHasAVoiceDB.bnet == false) end

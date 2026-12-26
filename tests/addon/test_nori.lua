@@ -59,8 +59,8 @@ check("no character: the first female voice", lastSpoken().id == 1, lastSpoken()
 nv("voice Friend#1234 2")
 chat("CHAT_MSG_BN_WHISPER", "now as David", "|Kq7|k", "", 7)
 check("a voice picked for the BattleTag is used", lastSpoken().id == 2 and lastSpoken().text == "now as David", lastSpoken().id)
-nv("add tony#1234")
-check("BattleTags are matched whatever the case", NoriHasAVoiceDB.names["tony#1234"] == true)
+nv("add friend#1234")
+check("BattleTags are matched whatever the case", NoriHasAVoiceDB.names["friend#1234"] == true)
 
 chat("CHAT_MSG_BN_WHISPER", "in game", "|Kq8|k", "", 8)
 check("a friend in WoW on a listed character is read (no BattleTag needed)", lastSpoken().text == "in game")
@@ -122,7 +122,7 @@ C_BattleNet = { GetAccountInfoByID = function(id) return ACCOUNTS[id] end }
 nv("remove Friend#1234")
 n = #SPOKEN
 chat("CHAT_MSG_BN_WHISPER", "gone", "|Kq7|k", "", 7)
-check("removed: not read", #SPOKEN == n and NoriHasAVoiceDB.names["tony#1234"] == nil)
+check("removed: not read", #SPOKEN == n and NoriHasAVoiceDB.names["friend#1234"] == nil)
 SAID = {}
 nv("")
 check("/nv help mentions Battle.net", table.concat(SAID, "\n"):find("Name#1234", 1, true) ~= nil)
