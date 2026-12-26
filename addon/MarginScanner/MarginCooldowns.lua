@@ -175,24 +175,45 @@ end
 -- (MarginAccounts = { at, list = { { n, saved, cds = { [charKey] = { [key] = { name, readyAt, icon } } } } } }),
 -- read at login and /reload. A character this account has itself is always taken from here, never from that file,
 -- so only the other accounts' characters come from it. They're as fresh as that account's last save (logout, /reload).
--- Accounts are numbered as the app numbers them (1, 2... in the folders' order); each can be given a name.
+-- Accounts are numbered as the app numbers them (1, 2... in the folders' order); each can be given a name, kept under
+-- its id: a new account's folder can come before it, and every number after that one moves up (12/26/2026).
 function CD.othersOn()
   local d = gdb()
   return not (d and d.cdOther == false) and (not MarginUI.on or MarginUI.on("cds"))
 end
-function CD.accountName(n)
+local function nameKey(n)   -- its id; its number while an older addon or app gives none
+  for _, a in ipairs(CD.allAccounts()) do if a.n == n then return a.id or n end end
+  return n
+end
+-- The name it was given, or nil.
+function CD.givenName(n)
+  local d = gdb()
+  local v = d and type(d.accountNames) == "table" and d.accountNames[nameKey(n)]
+  return type(v) == "string" and v ~= "" and v or nil
+end
+function CD.accountName(n) return CD.givenName(n) or ("Account " .. tostring(n)) end
+-- Names given by number (up to 2.0.6) go to the account's id, once it has one.
+function CD.moveNames()
   local d = gdb()
   local names = d and type(d.accountNames) == "table" and d.accountNames
-  local v = names and names[n]
-  return type(v) == "string" and v ~= "" and v or ("Account " .. tostring(n))
+  if not names then return end
+  for _, a in ipairs(CD.allAccounts()) do
+    if a.id and names[a.n] then
+      names[a.id] = names[a.id] or names[a.n]
+      names[a.n] = nil
+    end
+  end
 end
 function CD.setAccountName(n, name)
   local d = gdb()
   n = tonumber(n)
   if not (d and n) then return end
   d.accountNames = type(d.accountNames) == "table" and d.accountNames or {}
-  name = tostring(name or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|", ""):gsub("^%s+", ""):gsub("%s+$", ""):sub(1, 24)
-  d.accountNames[n] = name ~= "" and name or nil
+  name = tostring(name or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|", ""):gsub("^%s+", ""):gsub("%s+$", "")
+  local letters = {}   -- 24 at most, as the box takes; whole ones (an accented letter is two bytes or more)
+  for l in name:gmatch("[^\128-\191][\128-\191]*") do if #letters < 24 then letters[#letters + 1] = l end end
+  name = table.concat(letters)
+  d.accountNames[nameKey(n)] = name ~= "" and name or nil
   if not next(d.accountNames) then d.accountNames = nil end
 end
 -- This account's own made-up id, kept in its saved data and copied by the app (0.2.1): how its own entry is told from
@@ -251,8 +272,8 @@ function CD.whyNone()
     return "the Margin Tools app hasn't written anything yet. Open the app (0.2.1 or newer) on this PC, check it has this WoW folder, then /reload."
   end
   local ver = type(A.app) == "string" and " (app " .. A.app .. ")" or " (an older app: update it to 0.2.1)"
-  if #A.list < 2 then return "the app finds only one WoW account with Margin Tools in this WoW folder" .. ver .. ". Log in on the other one with Margin Tools on, then log out." end
   local list = CD.accounts()
+  if #list == 0 and #A.list < 2 then return "the app finds only one WoW account with Margin Tools in this WoW folder" .. ver .. ". Log in on the other one with Margin Tools on, then log out." end
   if #list == 0 then
     return "the app reads " .. #A.list .. " accounts" .. ver .. ", but no cooldowns from the other one. On its crafter, open the profession, then /reload there, wait 10 seconds and /reload here."
   end
@@ -553,6 +574,7 @@ ev:SetScript("OnEvent", function(_, event)
   if event == "TRADE_SKILL_SHOW" or event == "TRADE_SKILL_UPDATE" or event == "TRADE_SKILL_LIST_UPDATE" then pcall(CD.scanProfession) end
   if event == "PLAYER_LOGIN" then
     pcall(CD.ownId)   -- there for the next save, whatever else happens
+    pcall(CD.moveNames)
     -- a few seconds in, so the toast isn't lost in the login rush
     if C_Timer and C_Timer.After then C_Timer.After(6, function() pcall(CD.scan) pcall(CD.check) end) else pcall(CD.scan) pcall(CD.check) end
     if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(CHECK_EVERY, function() pcall(CD.check) end) end

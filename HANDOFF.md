@@ -86,6 +86,10 @@ something is done, take it out (git keeps it). The long version, with every fini
   - What was fixed on the way: Accounts.lua ships with the addon (2.0.5: the game loads only files there when it started; read as the cause at the time, not proven),
     the same first name on both accounts hid one (2.0.6), the update prompt (app 0.2.1). `/margin cd check` says which step is missing.
     The whole chain passes here with a real save file and two made-up accounts.
+  - Gone over line by line 12/26 (Zach: "Double check it"), **on both mains, not released** (the next addon version and app 0.2.2). Addon: a given name is kept by the
+    account's id, not its number (a third account's folder could move it to the wrong one); 24 whole letters (an accented one could be cut in half); clicking another
+    account's Rename keeps what was typed; `/margin cd check` no longer says "only one account" before this one's first save. App: nothing written before Start;
+    Accounts.lua written before the upload, not after it; "Couldn't write Accounts.lua" goes away once it's right. Three made-up accounts pass through both.
 - **Went out with 2.0.4 without being seen in game** (Zach: "Just release as is"): the Auctions tab with everything you have listed, and controller support.
   Tried before it: Dip, the gold line and the click sound ("Feels good"), the Sell and Cancel fix (13 of 14 posts on one click).
 - **Canceling with the new Auctions tab, timed 12/23, 8:03 PM:** 4 of 4 on the first click, canceled in about 0.45 s, free again after about 1 s. Not tried yet: clicking a row

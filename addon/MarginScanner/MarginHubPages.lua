@@ -624,14 +624,15 @@ HB.add("crafting", { key = "yours", label = "Your crafts", show = function() ret
   e:SetScript("OnEscapePressed", function() done(false) end)
   e:SetScript("OnEditFocusLost", function() if e.n then done(true) end end)
   function p.renameAccount(n)
+    local was = e.n
+    if was then done(true) end   -- typed for another account and not entered: kept; the same Rename again closes it
+    if was == n then return end
     local at
     for _, b in ipairs(p.C.rows) do local r = rawget(b, "r") if type(r) == "table" and r.acct == n and b:IsShown() then at = b end end
     e:ClearAllPoints()
     if at then e:SetPoint("LEFT", at, "LEFT", 4, 0) else e:SetPoint("TOPRIGHT", p.cds, "TOPRIGHT", -9, -6) end
     e.n = n
-    local d = gdb()
-    local named = d and type(d.accountNames) == "table" and d.accountNames[n]
-    e:SetText(type(named) == "string" and named or "")
+    e:SetText(MarginCooldowns.givenName(n) or "")
     e:Show()
     e:SetFocus()
     if e.HighlightText then e:HighlightText() end

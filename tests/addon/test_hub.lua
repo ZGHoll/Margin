@@ -278,6 +278,31 @@ do   -- Cooldowns on other WoW accounts, from the app's Accounts.lua (12/25/2026
     check("both ready: said once, not every 30 seconds", n == 1, n)
     CD.toast = wasT
   end
+  do   -- a name belongs to the account, not to its number (12/26/2026): a new account's folder can come before it
+    local two, new = MarginAccounts.list[2], { n = 2, id = "aaaa1111aaaa", saved = time(), cds = { ["Newalt-"] = { mooncloth = { name = "Mooncloth", readyAt = time() + 60 } } } }
+    CD.setAccountName(2, "Alt sub")
+    MarginAccounts.list[2], MarginAccounts.list[3], two.n = new, two, 3
+    check("a new account in between: the name stays with its account", CD.accountName(3) == "Alt sub" and CD.accountName(2) == "Account 2", CD.accountName(2) .. " / " .. CD.accountName(3))
+    -- two boxes: clicking the other account's Rename keeps what was typed for the first
+    HB.open("yours") HB.refresh(true)
+    local bx yp.renameAccount(2) for _, f in ipairs(FRAMES) do if rawget(f, "n") == 2 and f.SetMaxLetters then bx = f end end
+    bx = bx or box
+    bx:SetText("Bank") yp.renameAccount(3)
+    check("typed for one, then Rename on the other: kept", CD.accountName(2) == "Bank" and box.n == 3, CD.accountName(2))
+    box.scripts.OnEscapePressed(box)
+    CD.setAccountName(2, "") CD.setAccountName(3, "")
+    check("both cleared", d2.accountNames == nil)
+    MarginAccounts.list[2], MarginAccounts.list[3], two.n = two, nil, 2
+    -- names given by number before there were ids move to the id once it's known
+    d2.accountNames = { [2] = "Old name" }
+    if CD.moveNames then CD.moveNames() end
+    check("a name from 2.0.6 is kept, by id", CD.accountName(2) == "Old name" and d2.accountNames[2] == nil and d2.accountNames["zzzz9999zzzz"] == "Old name", CD.accountName(2))
+    CD.setAccountName(2, "")
+    -- letters past ASCII are more than one byte each: 24 letters, never half of one
+    CD.setAccountName(2, ("\195\169"):rep(30))
+    check("24 letters, none cut in half", CD.accountName(2) == ("\195\169"):rep(24), #CD.accountName(2))
+    CD.setAccountName(2, "")
+  end
   MarginAccounts.list[2].id = nil
   check("no id from it yet: names decide, never this account twice", #CD.list() == 1)
   MarginAccounts.list[2].id = id
@@ -286,6 +311,8 @@ do   -- Cooldowns on other WoW accounts, from the app's Accounts.lua (12/25/2026
   check("check: nothing saved there", CD.whyNone():find("no cooldowns from the other one", 1, true), CD.whyNone())
   MarginAccounts.list[2] = nil
   check("check: one account", CD.whyNone():find("only one WoW account", 1, true), CD.whyNone())
+  MarginAccounts.list[1] = { n = 1, id = "zzzz9999zzzz", saved = time(), cds = moon(60) }
+  check("check: this account hasn't saved yet, the other one shows", #CD.list() == 2 and CD.whyNone():find("^working"), CD.whyNone())
   MarginAccounts = { v = 1, list = {} }
   check("check: the app never wrote", CD.whyNone():find("hasn't written", 1, true), CD.whyNone())
   MarginAccounts = nil
