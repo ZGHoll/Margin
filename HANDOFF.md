@@ -76,13 +76,11 @@ something is done, take it out (git keeps it). The long version, with every fini
 - Someone who plays in Europe has to confirm once which number is which ruleset (only the US Horde ones were checked in game).
 
 ## Waiting on Zach
-- **Cooldowns on other WoW accounts: still not seen working in game.** Looked at Zach's PC on 12/26, 11 AM:
-  - `C:\World of Warcraft\_forever_\WTF\Account` has **one** account. The app reads one WoW folder on one PC, so there is no second account for it
-    to share, and it says so (`files = 1` in Accounts.lua). That account last saved 12/24, 12:46 PM, so the screenshot of 12/25 with two clients
-    side by side wasn't played from this folder.
-  - Ask Zach where those two clients run: another WoW folder on this PC (then the app has to read more than one folder, not built), another PC
-    (needs a way between PCs, not built), or someone else's PC (then check that PC: app version, addon version, one WoW folder).
-  - The addon in that folder is 2.0.7 since 12/26, noon (copied in, the app's Accounts.lua kept). It needs a full restart of the game.
+- **Cooldowns on other WoW accounts: waits for a tester with two accounts.** It's for players with a second sub; Zach has one account (12/26: "My account isn't a second one. It's
+  other users."), so it can't be tried on Zach's PC. The screenshot of 12/25 with two clients was a tester's, on 2.0.5, and showed nothing from the other account.
+  - Next: that tester on 2.0.7 and app 0.2.2 (the steps were given to Zach 12/26). If it's still empty: the line `/margin cd check` gives. "Only one WoW account" there would mean
+    the two clients run from two WoW folders or PCs: the app reads one folder on one PC, anything else isn't built.
+  - Zach's game folder has 2.0.7 since 12/26, noon (copied in, the app's Accounts.lua kept). It needs a full restart of the game.
   - What was fixed on the way: Accounts.lua ships with the addon (2.0.5: the game loads only files there when it started; read as the cause at the time, not proven),
     the same first name on both accounts hid one (2.0.6), the update prompt (app 0.2.1). `/margin cd check` says which step is missing.
     The whole chain passes here with a real save file and two made-up accounts.
