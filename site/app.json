@@ -1,1 +1,1 @@
-{"version": "0.1.9", "url": "https://margintools.app/client", "note": "Cooldowns from your other WoW accounts, and new prices looked for every 10 minutes.", "sha256": "a02e4c400950c25070630154e9b655b14900a3304653ee32c1ff611259cb3b95"}
+{"version": "0.2.0", "url": "https://margintools.app/client", "note": "Fixes cooldowns from your other WoW accounts (with Margin Tools 2.0.5).", "sha256": "56e3f223b8eb64a29a56298a1e4496231a6397cd50a4c0b293d7ee36fd097a1e"}
