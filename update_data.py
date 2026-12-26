@@ -29,6 +29,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zlib
+import statistics
 from datetime import datetime, timedelta, timezone
 from collections import Counter
 from pathlib import Path
@@ -1605,8 +1606,11 @@ def build_verified(scans, updated, house_names=None):
                 drops[item] = drops.get(item, 0) + count
         cleared = [r for r in runs if r.get("clear") and r["clear"] >= BOARD_MIN_SECS]
         timed = cleared or [r for r in runs if (r.get("secs") or 0) >= BOARD_MIN_SECS]
+        own = {}   # each player's own median first, as on the leaderboards: one player farming it alone can't set the time
+        for r in timed:
+            own.setdefault(r.get("_who"), []).append(r.get("clear") or r.get("secs"))
         dungeons[name] = {"id": d["id"], "runs": len(runs), "players": len(d["players"]),
-                          "mins": round((median([r.get("clear") or r.get("secs") for r in timed]) or 0) / 60, 1),
+                          "mins": round((statistics.median([statistics.median(v) for v in own.values()]) if own else 0) / 60, 1),
                           "clears": len(cleared),
                           "size": median([r.get("size") for r in runs]),
                           "drops": {k: round(v / len(runs), 3) for k, v in sorted(drops.items(), key=lambda kv: -kv[1])[:40]}}

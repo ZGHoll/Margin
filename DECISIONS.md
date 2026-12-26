@@ -385,7 +385,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   Runs played before can't be re-timed: a run keeps which bosses died, not when.
 - **Real dungeon times come from full clears only** (12/20/2026, audit): the "real" time that replaces a dungeon's
   estimate is the median clear of 3+ full clears by 2+ players. Zone-ins and partial runs (two 1-minute visits)
-  no longer count, which would have made Ragefire Chasm read 5 minutes and top every gold per hour list.
+  no longer count, which would have made Ragefire Chasm read 5 minutes and top every gold per hour list. Each player
+  counts once, with their own median (12/26/2026): one warrior farming Zul'Farrak alone, over and over, had made it read
+  10 minutes for a group of five.
 - **Leaderboard checks hold for every board, every hour** (12/20/2026, audit): a start in the future is left out,
   the same run from two internet addresses counts once, the medians are each player's own (one uploader can't set
   them), and all-time rows that fail the checks later are taken out. Names follow the same allow, block and hide

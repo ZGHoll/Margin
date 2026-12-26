@@ -63,7 +63,7 @@ something is done, take it out (git keeps it). The long version, with every fini
 - **Website and hourly prices: built.** `tools/europe.py` (prepare, run, finish) beside `update_data.py` in the hourly run; its log is in the step "Europe's prices".
   Trials: about 65 seconds, done when the US run is, US run not slower, every US file the same. Files in `site/eu/`, memory in `cache/eu/` (with last hour's files).
   Tests: `tests/data/test_europe.py`, `tests/browser/test_europe.py`.
-- Due now (12/26), not checked yet: flips and sales a day have filled in, then first visits on European time start there by themselves (`EU_FROM`, `site/theme.js`; take the date out later).
+- Checked live 12/26: flips, sales a day and best crafts have filled in, and a first visit on European time starts on Horde · EU PvP by itself (`EU_FROM`, `site/theme.js`; take the date out later).
 - **The addon part: built and tested, on branch `europe`** (worktree `C:\Users\zachd\Margin-europe`), not on main. 2.0.4 to 2.0.6 are out, so its turn is next (30 commits behind on 12/26): merge main
   into it, every test, merge it into main, then the next version. `PricesEU.lua` (packed by `release.py` from `site/eu/addon-prices.json`, up to 48 hours old, else the
   empty one: US prices) takes the place of `Prices.lua` when `MarginUI.region()` is "eu"; about 17 ms more at login, 2 MB more to download. Sync lines and codes say
@@ -200,12 +200,14 @@ something is done, take it out (git keeps it). The long version, with every fini
 - Every move of 12/24 is listed in `9 Old\What moved on 2026-12-24.txt` on the PC.
 
 ## Videos
-- Scheduled on TikTok, YouTube and Instagram (Pacific): Sell, Tue 12/22 10 AM; Shaper's Terrace, Tue 6 PM; 2.0, Wed 12/23 10 AM; Undercut, Wed 6 PM;
-  Hardcore, Thu 12/24 10 AM (reposted 1:50 PM on TikTok and YouTube, Zach; Instagram kept the 10 AM one; YouTube's first upload is private, not deleted); Craft all now, Sat 12/26 10 AM (no story). Zach's own: market report photo Thu 6 PM.
-- **Set on TikTok, YouTube and Instagram, stories on Instagram 5 minutes later** (Pacific): all at 10:00 AM: Not in the patch notes
-  Fri 12/25 (swapped with Craft all now, Zach 12/24), Europe Sun 12/27, Margin's Discord Mon 12/28, Gold before 300 Tue 12/29, Craft vs buy Wed 12/30, 454 gold Thu 12/31 (moved from 12/24, Zach;
-  the daily check `leveling-video-price-check` watches its prices until then), Dungeons by level
-  Fri 1/1, Leveling Sat 1/2, Leaderboards Tue 1/5 (the boards start over that morning). TikTok stories are Zach's, from the phone (`1 Ready to post`, "- story").
+- Out: everything up to Craft all now (Sat 12/26 10 AM); their files are in `2 Posted`, their texts under Posted in the scripts doc. Hardcore was reposted 12/24 1:50 PM on TikTok and
+  YouTube (YouTube's first upload is private, not deleted). Zach's own on YouTube, 12/25: a holiday gold guide.
+- **Set on TikTok, YouTube and Instagram, stories on Instagram 5 minutes later** (Pacific), all at 10:00 AM: Europe Sun 12/27, Margin's Discord Mon 12/28, Gold before 300 Tue 12/29,
+  Craft vs buy Wed 12/30, 454 gold Thu 12/31, Dungeons by level Fri 1/1, Leveling Sat 1/2, Leaderboards Tue 1/5 (the boards start over that morning). TikTok stories are Zach's, from the
+  phone (`1 Ready to post`, "- story").
+- **Prices moved since they were recorded (12/26, `next/prices.py`), waiting on Zach:** 454 gold is wrong now (the listing is 555g55s55c, the profit 174g, still none sold). Said against today:
+  Craft vs buy saves "about 100 gold": 66g. Gold before 300: Lil' Smoky sells for "around 17": 14g85; Helm of Fire 9g of mats, sells 22: 11g and 17g; Shadoweave Mask "about 2 gold": 95s.
+  Dungeons by level: Shadowfang Keep "about 7 gold an hour": 12; Stratholme Live is ahead of Lower Spire now. The daily check `leveling-video-price-check` watches 454 gold and Leveling.
 - **Leaderboards is scheduled with a first sentence that isn't true** ("I hold every record": others hold records without a name). The line to record is in the scripts doc; once Zach
   has, render it and replace the post on all three sites before 1/5. TikTok can't edit or move a scheduled post: upload again, then delete the old one (Zach's OK each time).
 - **Done, not scheduled**: Self-Found, two edits: Zach's voice (`v_sf.py`) and a guest's
