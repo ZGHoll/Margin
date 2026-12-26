@@ -35,7 +35,7 @@ something is done, take it out (git keeps it). The long version, with every fini
 - Artwork: `5 Logos and banners`.
 
 ## Where things are
-- **Addon 2.0.6** is out (12/26, CurseForge file 10628089 and Wago, `addon-live` = 2529d77). 12/25: 2.0.4 (everything that was waiting on `main`) and 2.0.5.
+- **Addon 2.0.7** is out (12/26, noon, CurseForge file 10632163 and Wago, `addon-live` = 832259c). 2.0.6 the same morning. 12/25: 2.0.4 (everything that was waiting on `main`) and 2.0.5.
 - **2.0.3** (12/23) and 2.0.2 (12/22: the crafter you pick stays lit, arrows in that window) came before.
 - **2.0.1**, the same evening: craft request fixes (not tried between two real players yet) and the Everloot route spots.
   Store page text can't be changed by either store's API: it's pasted by hand or in Chrome, signed in (texts: `7 Store pages`).
@@ -64,7 +64,7 @@ something is done, take it out (git keeps it). The long version, with every fini
   Trials: about 65 seconds, done when the US run is, US run not slower, every US file the same. Files in `site/eu/`, memory in `cache/eu/` (with last hour's files).
   Tests: `tests/data/test_europe.py`, `tests/browser/test_europe.py`.
 - Checked live 12/26: flips, sales a day and best crafts have filled in, and a first visit on European time starts on Horde · EU PvP by itself (`EU_FROM`, `site/theme.js`; take the date out later).
-- **The addon part: built and tested, on branch `europe`** (worktree `C:\Users\zachd\Margin-europe`), not on main. 2.0.4 to 2.0.6 are out, so its turn is next (30 commits behind on 12/26): merge main
+- **The addon part: built and tested, on branch `europe`** (worktree `C:\Users\zachd\Margin-europe`), not on main. 2.0.4 to 2.0.7 are out, so its turn is next (30 commits behind on 12/26): merge main
   into it, every test, merge it into main, then the next version. `PricesEU.lua` (packed by `release.py` from `site/eu/addon-prices.json`, up to 48 hours old, else the
   empty one: US prices) takes the place of `Prices.lua` when `MarginUI.region()` is "eu"; about 17 ms more at login, 2 MB more to download. Sync lines and codes say
   `h=eu:1:113`; the site's half of that (`sync.js`, `applySync`) is on the branch too. New file: a full restart in game. Release after 12/26, when Europe has normal
@@ -82,7 +82,7 @@ something is done, take it out (git keeps it). The long version, with every fini
     side by side wasn't played from this folder.
   - Ask Zach where those two clients run: another WoW folder on this PC (then the app has to read more than one folder, not built), another PC
     (needs a way between PCs, not built), or someone else's PC (then check that PC: app version, addon version, one WoW folder).
-  - The addon in that folder is 2.0.6 since 12/26, 11:30 AM (copied in, the app's Accounts.lua kept). It needs a full restart of the game.
+  - The addon in that folder is 2.0.7 since 12/26, noon (copied in, the app's Accounts.lua kept). It needs a full restart of the game.
   - What was fixed on the way: Accounts.lua ships with the addon (2.0.5: the game loads only files there when it started; read as the cause at the time, not proven),
     the same first name on both accounts hid one (2.0.6), the update prompt (app 0.2.1). `/margin cd check` says which step is missing.
     The whole chain passes here with a real save file and two made-up accounts.
