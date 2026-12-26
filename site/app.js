@@ -2946,7 +2946,8 @@
   }
   function dungeonArt(art, name) {
     var base = String(name).split(":")[0];
-    var file = art && art.files && art.files[base];
+    // players' runs name some dungeons as the game does ("Deadmines" for The Deadmines, 12/25/2026)
+    var file = art && art.files && (art.files[base] || art.files["The " + base]);
     return file && /^[a-z0-9-]+\.(jpg|webp|png)$/.test(file) ? "art/" + file : null;
   }
   function zoneArt(art, zone) {
