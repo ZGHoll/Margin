@@ -359,6 +359,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Routes and dungeons
 
+- **Players' "Deadmines" stays its own row** (12/25/2026, Zach: "Stay separate yes"): high-level players' runs (level 57, about 21 minutes) come in under the
+  game's name "Deadmines" and are listed apart from The Deadmines, so they never change the levelling times. It shows The Deadmines' picture.
 - **Several wings in one visit** (12/22/2026, Zach: "a full LBRS/UBRS Live/Undead without leaving the dungeon"; from 2.0): once a wing is
   cleared, "Start Upper" (Undead...) begins the next as its own full run, party clock too. Without the button, its clock runs from the
   last wing's final boss. It never starts after you began clearing that wing (three fights in its area). "Start over" before any fight is just a fresh clock; partway it asks
