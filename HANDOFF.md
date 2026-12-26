@@ -75,6 +75,8 @@ something is done, take it out (git keeps it). The long version, with every fini
 - Someone who plays in Europe has to confirm once which number is which ruleset (only the US Horde ones were checked in game).
 
 ## Waiting on Zach
+- **Addon 2.0.6 and app 0.2.1 released 12/26/2026** (CurseForge 10628089, Wago; addon-live moved): accounts told apart by id, not first name; the app asks about
+  updates that come out while it runs. Not confirmed in game yet: Zach's two accounts still showed nothing on 2.0.5. If so again: `/margin cd check` on the empty one.
 - **Addon 2.0.5 and app 0.2.0 released 12/25/2026, 10:30 PM** (CurseForge 10616876): Accounts.lua ships empty, the app fills it (2.0.4 never loaded it:
   the game loads only files there at start). Zach: update the app, restart the game once. Tony tests on two subs.
 - **Addon 2.0.4 released 12/25/2026** (CurseForge file 10611152, Wago; addon-live moved), with Windows app 0.1.9 (one-click update offered to 0.1.8):
