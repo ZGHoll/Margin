@@ -82,7 +82,7 @@ something is done, take it out (git keeps it). The long version, with every fini
     side by side wasn't played from this folder.
   - Ask Zach where those two clients run: another WoW folder on this PC (then the app has to read more than one folder, not built), another PC
     (needs a way between PCs, not built), or someone else's PC (then check that PC: app version, addon version, one WoW folder).
-  - The addon in that folder is still **2.0.3** test files from 12/23: update it to 2.0.6, then a full restart.
+  - The addon in that folder is 2.0.6 since 12/26, 11:30 AM (copied in, the app's Accounts.lua kept). It needs a full restart of the game.
   - What was fixed on the way: Accounts.lua ships with the addon (2.0.5: the game loads only files there when it started; read as the cause at the time, not proven),
     the same first name on both accounts hid one (2.0.6), the update prompt (app 0.2.1). `/margin cd check` says which step is missing.
     The whole chain passes here with a real save file and two made-up accounts.
