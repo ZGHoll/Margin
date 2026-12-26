@@ -387,7 +387,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   estimate is the median clear of 3+ full clears by 2+ players. Zone-ins and partial runs (two 1-minute visits)
   no longer count, which would have made Ragefire Chasm read 5 minutes and top every gold per hour list. Each player
   counts once, with their own median (12/26/2026): one warrior farming Zul'Farrak alone, over and over, had made it read
-  10 minutes for a group of five.
+  10 minutes for a group of five. And only clears that killed at least a third of the dungeon's bosses set its time
+  (12/26/2026): the gold per run is all of its drops, so a 15 minute rush to Blackrock Depths' Emperor, for 1 gold, read 269g
+  an hour. The leaderboards keep such runs: they're about the clock. One run sent from several addresses is one run.
 - **Leaderboard checks hold for every board, every hour** (12/20/2026, audit): a start in the future is left out,
   the same run from two internet addresses counts once, the medians are each player's own (one uploader can't set
   them), and all-time rows that fail the checks later are taken out. Names follow the same allow, block and hide

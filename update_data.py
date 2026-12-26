@@ -1203,6 +1203,8 @@ def build_usage_report(scans, updated):
 # Real clear times from players' recorded runs (filled by build_verified, used by build_dungeons): a dungeon with
 # 3+ runs by 2+ players gets its median clear time instead of the estimate from mob health. Same rule as the site.
 REAL_RUNS, REAL_RUN_PLAYERS = 3, 2
+REAL_BOSS_SHARE = 1 / 3   # a clear sets a dungeon's time only with this much of its boss list killed: its gold per run is
+                          # all of its drops, and a 15 minute rush to Blackrock Depths' Emperor for 1 gold read 269g an hour (12/26/2026)
 # Dungeons new to Forever (not in the CMaNGOS loot database: The Shaper's Terrace, Blackmaw Hold, 12/2026), valued
 # from players' own full clears once there are as many as a real time needs: build_verified fills it, build_dungeons
 # lists them. {name: {"levels", "level", "size", "bosses", "gold" (copper), "drops": {item: per clear}, "clears"}}
@@ -1510,6 +1512,14 @@ def build_leaderboards(scans, updated, house_names=None, dungeon_of=None, now=No
                         row[3] = market_now(row[3])
                         if who in names:   # still uploading: the name they choose now (or none)
                             row[0] = names[who]
+                    # one player from several addresses (home, a phone, a new modem) is one row: the same run, or the same
+                    # name's better one; the address still uploading stays (12/26/2026: three rows of one run on every board)
+                    ranked, met = sorted(kept.items(), key=lambda kv: (kv[1][4] if kind == "fast" else -kv[1][4], kv[0] not in names)), set()
+                    for who, row in ranked:
+                        same = {("run", row[1], row[2], row[4], row[5])} | ({("name", row[0].lower())} if row[0] else set())
+                        if same & met:
+                            del kept[who]
+                        met |= same
                     top = sorted(kept.items(), key=lambda kv: kv[1][4], reverse=(kind != "fast"))[:BOARD_BEST_KEPT]
                     best_all[dname][kind] = dict(top)
                     rows = [[who, row] for who, row in top]
@@ -1583,13 +1593,16 @@ def build_verified(scans, updated, house_names=None):
                 return hit.pop()
         return name
 
-    known_loot = {d["name"].split(":")[0] for d in (load_json(ROOT / "dungeons" / "dungeon_loot.json", {}) or {}).get("dungeons", [])}
+    loot_list = (load_json(ROOT / "dungeons" / "dungeon_loot.json", {}) or {}).get("dungeons", [])
+    known_loot = {d["name"].split(":")[0] for d in loot_list}
+    boss_list = {d["name"]: set(d.get("bosses") or []) for d in loot_list}
     PLAYER_DUNGEONS.clear()
     runs_seen, by_dungeon = set(), {}
-    for scan in scans:
+    for scan in sorted(scans, key=lambda x: x.get("key", ""), reverse=True):   # (newest first: it has all of that player's runs)
         who = scan.get("who") or scan.get("key")
         for run in scan.get("runs") or []:
-            key = (who, run.get("start"), run.get("id"), run.get("i"))
+            # one run is one run, whichever address it came from (home, then a phone: "who" is another, 12/26/2026)
+            key = (run.get("start") or who, run.get("id"), run.get("i"), run.get("secs"))
             if key in runs_seen:
                 continue
             runs_seen.add(key)
@@ -1609,13 +1622,19 @@ def build_verified(scans, updated, house_names=None):
             for item, count in (run.get("items") or {}).items():
                 drops[item] = drops.get(item, 0) + count
         cleared = [r for r in runs if r.get("clear") and r["clear"] >= BOARD_MIN_SECS]
+        need, clears = len(boss_list.get(name) or ()) * REAL_BOSS_SHARE, len(cleared)
+        whole = [r for r in cleared if len(boss_list.get(name, set()) & set(r.get("b") or [])) >= need]
+        if len(whole) < clears:
+            print(f"Dungeon times: {name}: {len(whole)} of {clears} clears killed a third of its bosses "
+                  f"({', '.join(str(round(r['clear'] / 60)) + ' min, ' + str(len(r.get('b') or [])) for r in cleared[:12])}).")
+        cleared = whole
         timed = cleared or [r for r in runs if (r.get("secs") or 0) >= BOARD_MIN_SECS]
         own = {}   # each player's own median first, as on the leaderboards: one player farming it alone can't set the time
         for r in timed:
             own.setdefault(r.get("_who"), []).append(r.get("clear") or r.get("secs"))
         dungeons[name] = {"id": d["id"], "runs": len(runs), "players": len(d["players"]),
                           "mins": round((statistics.median([statistics.median(v) for v in own.values()]) if own else 0) / 60, 1),
-                          "clears": len(cleared),
+                          "clears": clears,
                           "size": median([r.get("size") for r in runs]),
                           "drops": {k: round(v / len(runs), 3) for k, v in sorted(drops.items(), key=lambda kv: -kv[1])[:40]}}
         clear_players = len({r.get("_who") for r in cleared})

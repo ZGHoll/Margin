@@ -1,6 +1,6 @@
 """Dungeon leaderboards (1.9): full clears only, best run per player, weekly + all-time, opt-in names through the
 name rules, impossible runs left out, and the addon's copy. Run with: python3 tests/data/test_leaderboards.py"""
-import pathlib, sys, tempfile
+import json, pathlib, sys, tempfile
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "addon"))
@@ -80,6 +80,21 @@ check("all-time: last week's record is still there", any(x[4] == 1200 for x in a
 check("all-time: a player's earlier best beats their newer, slower run", any(x[4] == 1650 for x in allf) and not any(x[4] == 1900 for x in allf), allf)
 check("all-time: a name turned off goes blank", all(x[0] != "Thornwick" for x in allf), allf)
 check("all-time: a player without a new upload keeps the name they chose", any(x[0] == "Velaine" for x in allf), allf)
+u.BOARD_BEST_FILE.unlink(missing_ok=True)
+
+# 12/26/2026: a player whose address changes (home, a phone, a new modem) had the same record on a board three times
+one = lambda who, board, key, *runs: {"key": key, "who": who, "board": board, "runs": list(runs)}
+rec, slower = run(t - 9000, 1500, 600000), run(t - 5000, 1700, 500000)
+for n, (who, board) in enumerate((("home", ""), ("phone", ""), ("cafe", "Velaine"))):   # an hour each, from another address
+    out4 = u.build_leaderboards([one(who, board, f"scan:{n}", rec), one("other", "", f"scan:o{n}", run(t - 9001, 1501, 600000, "ROGUE"))], "x", {}, None, now=t)
+for kind in ("fast", "gph", "gold"):
+    rows = out4["Scholomance"]["all"][kind]
+    check(f"all-time {kind}: one run, one row, with the name chosen now", len(rows) == 2 and sorted((x[0], x[1]) for x in rows) == [("", "ROGUE"), ("Velaine", "MAGE")], rows)
+out4 = u.build_leaderboards([one("train", "Velaine", "scan:9", slower)], "x", {}, None, now=t)
+rows = out4["Scholomance"]["all"]["fast"]
+check("all-time: the same name's better run only", [x[4] for x in rows if x[0] == "Velaine"] == [1500] and len(rows) == 2, rows)
+kept = json.loads(u.BOARD_BEST_FILE.read_text(encoding="utf-8"))["Scholomance"]["fast"]
+check("and the doubles are gone from what's kept", len(kept) == 2, kept)
 u.BOARD_BEST_FILE.unlink(missing_ok=True)
 
 # a too-fast clear against a known median is left out
