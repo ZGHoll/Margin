@@ -262,7 +262,34 @@ do   -- Cooldowns on other WoW accounts, from the app's Accounts.lua (12/25/2026
   HB.open("yours") HB.refresh(true)
   check("switch off: no account line", #yp.C.data == 1)
   d2.cdOther = nil
+  -- the same first name on both accounts: the ids tell them apart (12/26/2026, reproduced: the other one was hidden)
+  local id = CD.ownId()
+  check("the account's id is made once and kept", id:match("^[a-z0-9]+$") and #id >= 8 and #id <= 32 and CD.ownId() == id and d2.acctId == id, id)
+  local function moon(left) return { ["Suln-"] = { mooncloth = { name = "Mooncloth", readyAt = time() + left } } } end
+  MarginAccounts = { v = 1, app = "0.2.1", files = 2, list = { { n = 1, id = id, saved = time(), cds = moon(50) }, { n = 2, id = "zzzz9999zzzz", saved = time(), cds = moon(3600) } } }
+  L = CD.list()
+  check("same name, other id: both show, once each", #L == 2 and #CD.accounts() == 1 and CD.accounts()[1].n == 2, #L)
+  check("check says it works", CD.whyNone():find("^working") and CD.whyNone():find("Account 2: Suln", 1, true), CD.whyNone())
+  do
+    local wasT, n = CD.toast, 0
+    CD.toast = function() n = n + 1 end
+    d2.cds["Suln-"].mooncloth.readyAt, MarginAccounts.list[2].cds["Suln-"].mooncloth.readyAt = time() - 40, time() - 90
+    CD.check() CD.check() CD.check()
+    check("both ready: said once, not every 30 seconds", n == 1, n)
+    CD.toast = wasT
+  end
+  MarginAccounts.list[2].id = nil
+  check("no id from it yet: names decide, never this account twice", #CD.list() == 1)
+  MarginAccounts.list[2].id = id
+  check("a copied folder (same id): names decide", #CD.list() == 1)
+  MarginAccounts.list[2] = { n = 2, id = "zzzz9999zzzz", cds = {} }
+  check("check: nothing saved there", CD.whyNone():find("no cooldowns from the other one", 1, true), CD.whyNone())
+  MarginAccounts.list[2] = nil
+  check("check: one account", CD.whyNone():find("only one WoW account", 1, true), CD.whyNone())
+  MarginAccounts = { v = 1, list = {} }
+  check("check: the app never wrote", CD.whyNone():find("hasn't written", 1, true), CD.whyNone())
   MarginAccounts = nil
+  check("check: the file isn't loaded", CD.whyNone():find("didn't load", 1, true), CD.whyNone())
   check("no app file: only this account", #CD.list() == 1 and #CD.accounts() == 0)
   d2.cds = wasCds
   HB.refresh(true)

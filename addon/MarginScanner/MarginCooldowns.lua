@@ -195,6 +195,23 @@ function CD.setAccountName(n, name)
   d.accountNames[n] = name ~= "" and name or nil
   if not next(d.accountNames) then d.accountNames = nil end
 end
+-- This account's own made-up id, kept in its saved data and copied by the app (0.2.1): how its own entry is told from
+-- another account's. By name alone it can't be: the game gives addons only a first name and no realm, so a "Suln" on
+-- each account looked like one character, and the other account's stayed hidden (12/26/2026). Never uploaded.
+function CD.ownId()
+  local d = gdb()
+  if not d then return nil end
+  if type(d.acctId) ~= "string" or not d.acctId:match("^[a-z0-9]+$") then
+    d.acctId = string.format("%x%06x%06x", time(), math.random(0, 0xffffff), math.random(0, 0xffffff))
+  end
+  return d.acctId
+end
+-- Is this character of entry a another account's? With no id yet, or the same one (a copied WTF folder), names decide.
+local function others(a, charKey, own)
+  local id = CD.ownId()
+  if a.id and id and a.id ~= id then return true end
+  return own[charKey] == nil
+end
 -- What the app wrote, checked: { { n, saved, cds } } in the app's order. Anything malformed is left out.
 function CD.allAccounts()
   local A = rawget(_G, "MarginAccounts")
@@ -203,7 +220,7 @@ function CD.allAccounts()
   for _, a in ipairs(A.list) do
     local n = type(a) == "table" and tonumber(a.n)
     if n and n >= 1 and n <= 16 and type(a.cds) == "table" then
-      out[#out + 1] = { n = math.floor(n), saved = tonumber(a.saved), cds = a.cds }
+      out[#out + 1] = { n = math.floor(n), saved = tonumber(a.saved), cds = a.cds, id = type(a.id) == "string" and a.id or nil }
     end
   end
   return out
@@ -216,7 +233,7 @@ function CD.accounts()
   for _, a in ipairs(CD.allAccounts()) do
     local chars = {}
     for charKey, e in pairs(a.cds) do
-      if type(charKey) == "string" and type(e) == "table" and own[charKey] == nil then chars[#chars + 1] = shortName(charKey) end
+      if type(charKey) == "string" and type(e) == "table" and others(a, charKey, own) then chars[#chars + 1] = shortName(charKey) end
     end
     if #chars > 0 then
       table.sort(chars)
@@ -224,6 +241,24 @@ function CD.accounts()
     end
   end
   return out
+end
+-- /margin cd check: the first step that's missing between the other account and this window, in one line.
+function CD.whyNone()
+  local A = rawget(_G, "MarginAccounts")
+  if not CD.othersOn() then return "Cooldowns from other accounts is off. Settings > Professions." end
+  if type(A) ~= "table" then return "the game didn't load Accounts.lua. Update Margin Tools, then close the game fully and start it again." end
+  if type(A.list) ~= "table" or #A.list == 0 then
+    return "the Margin Tools app hasn't written anything yet. Open the app (0.2.1 or newer) on this PC, check it has this WoW folder, then /reload."
+  end
+  local ver = type(A.app) == "string" and " (app " .. A.app .. ")" or " (an older app: update it to 0.2.1)"
+  if #A.list < 2 then return "the app finds only one WoW account with Margin Tools in this WoW folder" .. ver .. ". Log in on the other one with Margin Tools on, then log out." end
+  local list = CD.accounts()
+  if #list == 0 then
+    return "the app reads " .. #A.list .. " accounts" .. ver .. ", but no cooldowns from the other one. On its crafter, open the profession, then /reload there, wait 10 seconds and /reload here."
+  end
+  local t = {}
+  for _, a in ipairs(list) do t[#t + 1] = a.name .. ": " .. table.concat(a.chars, ", ") .. ", saved " .. CD.savedText(a.saved) end
+  return "working" .. ver .. ". " .. table.concat(t, " / ")
 end
 -- "today, 2:41 PM", "yesterday, 9:05 AM", "12/23/2026" for when an account last saved.
 function CD.savedText(t)
@@ -248,7 +283,7 @@ function CD.list()
     for _, a in ipairs(CD.allAccounts()) do
       local acctName = CD.accountName(a.n)
       for charKey, e in pairs(a.cds) do
-        if type(charKey) == "string" and type(e) == "table" and own[charKey] == nil then
+        if type(charKey) == "string" and type(e) == "table" and others(a, charKey, own) then
           local plain = shortName(charKey)
           for key, c in pairs(e) do
             local at = type(c) == "table" and tonumber(c.readyAt)
@@ -392,7 +427,7 @@ function CD.check()
   d.cdSaid = type(d.cdSaid) == "table" and d.cdSaid or {}
   local lines, plain, found = {}, {}, {}
   for _, c in ipairs(CD.list()) do
-    local id = c.charKey .. "|" .. c.key
+    local id = (c.acct and "a" .. c.acct .. "|" or "") .. c.charKey .. "|" .. c.key   -- (two accounts can each have a "Suln")
     if c.ready and d.cdSaid[id] ~= c.readyAt then
       d.cdSaid[id] = c.readyAt
       lines[#lines + 1] = "|T" .. CD.icon(c) .. ":14:14:0:0:64:64:5:59:5:59|t " .. c.name .. GREYC .. " on |r" .. c.char
@@ -484,6 +519,7 @@ function CD.command(rest)
     end
     return
   end
+  if a == "check" then CD.ownId() say("other accounts: " .. CD.whyNone()) return end
   if a == "test" then CD.toast({ "Mooncloth ready on " .. ((UnitName and UnitName("player")) or "you") .. GREYC .. " (test)|r" }) return end
   CD.scan()
   local list = CD.list()
@@ -491,7 +527,7 @@ function CD.command(rest)
   for _, c in ipairs(list) do
     say(c.name .. " (" .. c.char .. "): " .. (c.ready and (GREENC .. "ready|r") or ("in " .. CD.left(c.readyAt - time()))))
   end
-  say("/margin cd: the window · /margin cd on|off: the ready toast and chat line · /margin cd test: show the toast")
+  say("/margin cd: the window · /margin cd on|off: the ready toast and chat line · /margin cd test: show the toast · /margin cd check: why another WoW account isn't showing")
 end
 
 -- ---------------------------------------------------------------- wiring
@@ -516,6 +552,7 @@ ev:SetScript("OnEvent", function(_, event)
   if MarginUI.on and not MarginUI.on("cds") then return end   -- Settings > Features (1.9)
   if event == "TRADE_SKILL_SHOW" or event == "TRADE_SKILL_UPDATE" or event == "TRADE_SKILL_LIST_UPDATE" then pcall(CD.scanProfession) end
   if event == "PLAYER_LOGIN" then
+    pcall(CD.ownId)   -- there for the next save, whatever else happens
     -- a few seconds in, so the toast isn't lost in the login rush
     if C_Timer and C_Timer.After then C_Timer.After(6, function() pcall(CD.scan) pcall(CD.check) end) else pcall(CD.scan) pcall(CD.check) end
     if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(CHECK_EVERY, function() pcall(CD.check) end) end

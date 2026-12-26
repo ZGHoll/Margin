@@ -12,6 +12,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   characters always come from its own data. Other accounts are never counted in with this one: Your crafts lists them under their own line ("Account 2 ·
   saved today, 2:41 PM", Rename), Plan's row gives them their own cells. Numbered as the app numbers them; a name is typed over the line. Settings >
   Professions "Cooldowns from other accounts" turns it off. As fresh as that account's last save (logout, /reload).
+  Accounts are told apart by a made-up id in each one's saved data (`gold.acctId`, copied by app 0.2.1; 12/26/2026): the game gives only a first name and no
+  realm ("Suln-"), so the same first name on both accounts hid the other one. `/margin cd check` says which step is missing.
 - **Playing with a controller** (12/23/2026, Zach: "Are our buttons pressable with a controller?", "I think a tester does though"): built, not released, waits
   for a tester. `MarginController.lua` signs the main window, Sell, Buy, Auctions, Disenchant and Cooldowns up with Forever's own Gamepad mode and ConsolePort:
   D-pad moves, A presses, B closes (at the auction house: the house), X skips a row, lists scroll at their ends, left and right move sliders. Never in a
