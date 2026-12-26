@@ -213,6 +213,114 @@ do   -- Your crafts: both parts, either one alone, neither
   check("both off: no tab", not tabs.yours)
   MarginSettings.setFeature("cds", true) MarginSettings.setFeature("ah", true)
 end
+do   -- Cooldowns on other WoW accounts, from the app's Accounts.lua (12/25/2026)
+  local CD, d2 = MarginCooldowns, MarginGold.db()
+  local wasCds = d2.cds
+  d2.cds = { ["Suln-"] = { mooncloth = { name = "Mooncloth", readyAt = time() - 5 } } }
+  MarginAccounts = { v = 1, list = {
+    { n = 1, saved = time() - 60, cds = { ["Suln-"] = { mooncloth = { name = "Mooncloth", readyAt = time() + 999 } } } },   -- this account, older
+    { n = 2, saved = time() - 120, cds = { ["Thornwick Vale-"] = { mooncloth = { name = "Mooncloth", readyAt = time() - 30 },
+      ["r:Transmute: Arcanite"] = { name = "Transmute: Arcanite", readyAt = time() + 7200 } }, ["Bad-"] = "x" } },
+    { n = "x", cds = {} }, "junk" } }
+  local L = CD.list()
+  local mine, other = 0, 0
+  for _, c in ipairs(L) do if c.acct then other = other + 1 else mine = mine + 1 end end
+  check("this account's own come from its own data, not the app's older copy", mine == 1 and L[1].charKey == "Suln-" or L[2].charKey == "Suln-", mine)
+  check("the other account's two, with its name", other == 2, other)
+  local th for _, c in ipairs(L) do if c.acct == 2 and c.key == "mooncloth" then th = c end end
+  check("named by account", th and th.char == "Thornwick Vale (Account 2)" and th.plain == "Thornwick Vale" and th.ready, th and th.char)
+  local accts = CD.accounts()
+  check("one other account listed", #accts == 1 and accts[1].n == 2 and accts[1].name == "Account 2", #accts)
+  -- Your crafts: this account's first, then the other under its own line
+  HB.open("yours") HB.refresh(true)
+  local yp = HB.pages.yours.frame
+  local rows = yp.C.data
+  check("this account first", rows[1].sub == "this character", rows[1].sub)
+  check("then the account's line, with when it saved and Rename", rows[2].acct == 2 and rows[2].name:find("Account 2", 1, true) and rows[2].sub:find("^saved %a")
+    and rows[2].value:find("Rename", 1, true), rows[2].name)
+  check("its characters under it, by name alone", rows[3].sub == "Thornwick Vale" and rows[4].sub == "Thornwick Vale" and #rows == 4, #rows)
+  -- renaming: typed over the line, Enter keeps it
+  yp.renameAccount(2)
+  local box for _, c in ipairs(FRAMES) do if c.n == 2 and c.SetMaxLetters then box = c end end
+  box = box or yp.C.rows[1]:GetParent()
+  check("the name box opens", box and box.n == 2, box and box.n)
+  box:SetText("  Alt sub|r  ") box.scripts.OnEnterPressed(box)
+  check("kept, trimmed, no codes", CD.accountName(2) == "Alt sub", CD.accountName(2))
+  check("the line and the rows say it", yp.C.data[2].name:find("Alt sub", 1, true) ~= nil)
+  check("the toast name too", (function() for _, c in ipairs(CD.list()) do if c.acct == 2 then return c.char == "Thornwick Vale (Alt sub)" end end end)())
+  CD.setAccountName(2, "") check("empty: back to Account 2", CD.accountName(2) == "Account 2" and d2.accountNames == nil)
+  -- Plan's row: the other account's Mooncloth is its own cell, after this account's
+  local h = HB.pages.home.frame
+  d2.homeTiles = d2.homeTiles or {}
+  HB.open("home") HB.refresh(true)
+  local c = h.cds.cells
+  check("not counted together", c[1].name:GetText() == "Mooncloth" and c[1].state:GetText():find("Ready", 1, true) and not c[1].state:GetText():find("2 ready", 1, true), c[1].state:GetText())
+  check("the other account's own cell, named", c[2].name:GetText():find("Account 2", 1, true) ~= nil or h.cds.note:GetText():find("more", 1, true) ~= nil, c[2].name:GetText())
+  -- switched off: gone everywhere
+  d2.cdOther = false
+  check("switch off: only this account", #CD.list() == 1 and CD.list()[1].charKey == "Suln-")
+  HB.open("yours") HB.refresh(true)
+  check("switch off: no account line", #yp.C.data == 1)
+  d2.cdOther = nil
+  -- the same first name on both accounts: the ids tell them apart (12/26/2026, reproduced: the other one was hidden)
+  local id = CD.ownId()
+  check("the account's id is made once and kept", id:match("^[a-z0-9]+$") and #id >= 8 and #id <= 32 and CD.ownId() == id and d2.acctId == id, id)
+  local function moon(left) return { ["Suln-"] = { mooncloth = { name = "Mooncloth", readyAt = time() + left } } } end
+  MarginAccounts = { v = 1, app = "0.2.1", files = 2, list = { { n = 1, id = id, saved = time(), cds = moon(50) }, { n = 2, id = "zzzz9999zzzz", saved = time(), cds = moon(3600) } } }
+  L = CD.list()
+  check("same name, other id: both show, once each", #L == 2 and #CD.accounts() == 1 and CD.accounts()[1].n == 2, #L)
+  check("check says it works", CD.whyNone():find("^working") and CD.whyNone():find("Account 2: Suln", 1, true), CD.whyNone())
+  do
+    local wasT, n = CD.toast, 0
+    CD.toast = function() n = n + 1 end
+    d2.cds["Suln-"].mooncloth.readyAt, MarginAccounts.list[2].cds["Suln-"].mooncloth.readyAt = time() - 40, time() - 90
+    CD.check() CD.check() CD.check()
+    check("both ready: said once, not every 30 seconds", n == 1, n)
+    CD.toast = wasT
+  end
+  do   -- a name belongs to the account, not to its number (12/26/2026): a new account's folder can come before it
+    local two, new = MarginAccounts.list[2], { n = 2, id = "aaaa1111aaaa", saved = time(), cds = { ["Newalt-"] = { mooncloth = { name = "Mooncloth", readyAt = time() + 60 } } } }
+    CD.setAccountName(2, "Alt sub")
+    MarginAccounts.list[2], MarginAccounts.list[3], two.n = new, two, 3
+    check("a new account in between: the name stays with its account", CD.accountName(3) == "Alt sub" and CD.accountName(2) == "Account 2", CD.accountName(2) .. " / " .. CD.accountName(3))
+    -- two boxes: clicking the other account's Rename keeps what was typed for the first
+    HB.open("yours") HB.refresh(true)
+    local bx yp.renameAccount(2) for _, f in ipairs(FRAMES) do if rawget(f, "n") == 2 and f.SetMaxLetters then bx = f end end
+    bx = bx or box
+    bx:SetText("Bank") yp.renameAccount(3)
+    check("typed for one, then Rename on the other: kept", CD.accountName(2) == "Bank" and box.n == 3, CD.accountName(2))
+    box.scripts.OnEscapePressed(box)
+    CD.setAccountName(2, "") CD.setAccountName(3, "")
+    check("both cleared", d2.accountNames == nil)
+    MarginAccounts.list[2], MarginAccounts.list[3], two.n = two, nil, 2
+    -- names given by number before there were ids move to the id once it's known
+    d2.accountNames = { [2] = "Old name" }
+    if CD.moveNames then CD.moveNames() end
+    check("a name from 2.0.6 is kept, by id", CD.accountName(2) == "Old name" and d2.accountNames[2] == nil and d2.accountNames["zzzz9999zzzz"] == "Old name", CD.accountName(2))
+    CD.setAccountName(2, "")
+    -- letters past ASCII are more than one byte each: 24 letters, never half of one
+    CD.setAccountName(2, ("\195\169"):rep(30))
+    check("24 letters, none cut in half", CD.accountName(2) == ("\195\169"):rep(24), #CD.accountName(2))
+    CD.setAccountName(2, "")
+  end
+  MarginAccounts.list[2].id = nil
+  check("no id from it yet: names decide, never this account twice", #CD.list() == 1)
+  MarginAccounts.list[2].id = id
+  check("a copied folder (same id): names decide", #CD.list() == 1)
+  MarginAccounts.list[2] = { n = 2, id = "zzzz9999zzzz", cds = {} }
+  check("check: nothing saved there", CD.whyNone():find("no cooldowns from the other one", 1, true), CD.whyNone())
+  MarginAccounts.list[2] = nil
+  check("check: one account", CD.whyNone():find("only one WoW account", 1, true), CD.whyNone())
+  MarginAccounts.list[1] = { n = 1, id = "zzzz9999zzzz", saved = time(), cds = moon(60) }
+  check("check: this account hasn't saved yet, the other one shows", #CD.list() == 2 and CD.whyNone():find("^working"), CD.whyNone())
+  MarginAccounts = { v = 1, list = {} }
+  check("check: the app never wrote", CD.whyNone():find("hasn't written", 1, true), CD.whyNone())
+  MarginAccounts = nil
+  check("check: the file isn't loaded", CD.whyNone():find("didn't load", 1, true), CD.whyNone())
+  check("no app file: only this account", #CD.list() == 1 and #CD.accounts() == 0)
+  d2.cds = wasCds
+  HB.refresh(true)
+end
 do   -- every Settings page fits the panel it sits in
   local all = true
   HB.open("settings")

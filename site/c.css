@@ -59,7 +59,7 @@
 :root[data-theme="light"] .navbtn.primary, :root[data-theme="light"] .bc-go { color: #fffdf6; background: var(--gold-fill); }
 
 /* labels: section headings, table headings, small captions; Inter capitals in the label grey (Cinzel stays on titles) */
-.sub-h, .adv-body legend, .picker-label, .medal .rank, th, .ingame .ig-l, .side-l, .group-h, .bc-sh {
+.sub-h, .adv-body legend, .picker-label, th, .ingame .ig-l, .side-l, .group-h, .bc-sh {
   font-family: var(--sans); font-weight: 600; font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--label);
 }
 th { background: transparent; }
@@ -236,21 +236,23 @@ a.lb-p:hover { text-decoration: underline; }
 .seg-b.on, .gchip.on, .rc-chip.on { color: #fff; background: var(--arrow-hot); border-color: transparent; }
 :root[data-theme="light"] .seg-b.on, :root[data-theme="light"] .gchip.on, :root[data-theme="light"] .rc-chip.on { color: var(--text); background: var(--arrow-hot); }
 
-/* the small ones on their own: your market, your professions, the sync button, "Price settings", the in-game command */
-.housechip, .me-profs, .auto-sync, .gamecmd, details.adv summary {
+/* the small ones on their own: your market, your professions, the sync button, the in-game command */
+.housechip, .me-profs, .auto-sync, .gamecmd {
   --pt: 11px; color: var(--text); background: var(--arrow); border: 0 solid transparent; border-right-width: 9px; border-radius: 5px 0 0 5px;
   clip-path: polygon(0 0, calc(100% - var(--pt)) 0, 100% 50%, calc(100% - var(--pt)) 100%, 0 100%); }
 .housechip:hover, .housechip:focus-visible, .me:hover .me-profs, .me:focus-visible .me-profs, .auto-sync:hover, .auto-sync:focus-visible,
-.gamecmd:hover, .gamecmd:focus-visible, details.adv summary:hover, details.adv summary:focus-visible { color: var(--gold-hi); background: var(--arrow-hot); }
+.gamecmd:hover, .gamecmd:focus-visible { color: var(--gold-hi); background: var(--arrow-hot); }
 .housechip .hc-age, .housechip .hc-caret { color: inherit; opacity: .8; }
 .seg-b:focus-visible, .gchip:focus-visible, .rc-chip:focus-visible, .housechip:focus-visible, .auto-sync:focus-visible, .gamecmd:focus-visible,
-details.adv summary:focus-visible, .shop-pill:focus-visible { outline: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.shop-pill:focus-visible { outline: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 /* the shopping list button floats over the page: the shape is drawn behind it, so its shadow isn't cut off */
 .shop-pill { --pt: 13px; color: var(--text); background: none; border: 0; padding: 11px 24px 11px 16px; box-shadow: none; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .5)); }
 .shop-pill::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--arrow-hot); border-radius: 5px 0 0 5px;
   clip-path: polygon(0 0, calc(100% - var(--pt)) 0, 100% 50%, calc(100% - var(--pt)) 100%, 0 100%); }
 .shop-pill:hover, .shop-pill:focus-visible { color: var(--gold-hi); background: none; }
 .site-search { border-radius: 6px; }   /* a field, like the others */
-
-/* the top crafts' names: Wowhead's tooltip styles colour .r1, .r2 and .r3 too (orange, yellow, green: unreadable on light) */
-.medal h3 { color: var(--text); }
+.hp-b { font: 600 0.9rem var(--sans); color: var(--body2); }   /* twelve to choose between: lighter than tabs you're not on */
+/* two buttons that sit side by side on phones too */
+.house-line .btnrow, .rk-acts { gap: 0; }
+.house-line .navbtn + .navbtn, .rk-acts .navbtn + .navbtn { margin-left: -9px; border-left-width: 11px !important; border-radius: 0;
+  clip-path: polygon(0 0, calc(100% - var(--pt)) 0, 100% 50%, calc(100% - var(--pt)) 100%, 0 100%, var(--pt) 50%); }

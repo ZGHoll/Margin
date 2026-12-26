@@ -43,8 +43,7 @@ with sync_playwright() as p:
             side: [...h.querySelectorAll('.bc-row .bc-t')].map(x => x.textContent), go: !!q('.bc-go'), plan: !!q('.bc-plan'),
             icon: !!q('.bc-name .ii'), top: r(h).top, line: r(document.getElementById('houseNotice')),
             lineShown: !document.getElementById('houseNotice').hidden && getComputedStyle(document.getElementById('houseNotice')).display !== 'none',
-            picker: document.querySelector('.picker').classList.contains('slim'),
-            rowHidden: document.querySelector('.picker-row').hidden, strip: document.getElementById('bestNow').hidden,
+            asks: document.getElementById('houseNotice').textContent.replace(/\\s+/g, ' ').trim(), panel: document.getElementById('housePop').hidden, strip: document.getElementById('bestNow').hidden,
             scrollW: document.documentElement.scrollWidth, layer: !!document.querySelector('.bc-fly'),
             profitColor: getComputedStyle(q('.bc-profit')).color, profitSize: parseFloat(getComputedStyle(q('.bc-profit')).fontSize) }; }""")
         ok(f"{label}: no script errors", not errs, errs[:2])
@@ -58,30 +57,28 @@ with sync_playwright() as p:
         ok(f"{label}: icon box", H["icon"])
         ok(f"{label}: flips beside it", len(H["side"]) >= 1, H["side"])
         ok(f"{label}: the old strip is hidden", H["strip"])
-        ok(f"{label}: the house question as one line, above the hero", H["picker"] and H["rowHidden"] and H["lineShown"] and H["line"]["bottom"] <= H["top"] + 1, (H["line"], H["top"]))
+        ok(f"{label}: the house question as one line, above the hero", H["asks"].startswith("Showing Horde \u00b7 PvP, US. Is that yours?") and H["panel"] and H["lineShown"] and H["line"]["bottom"] <= H["top"] + 1, (H["asks"], H["line"], H["top"]))
         ok(f"{label}: no sideways scrolling", H["scrollW"] <= w + 1, H["scrollW"])
         ok(f"{label}: the arrow layer is gone", not H["layer"])
         ok(f"{label}: the profit is the big thing", H["profitSize"] >= (48 if w < 500 else 60), H["profitSize"])
         # Yes: the line goes, the hero stays
         pg.click("#confirmHouse")
         pg.wait_for_timeout(300)
-        st = pg.evaluate("[document.getElementById('houseNotice').hidden, document.querySelector('.picker').classList.contains('slim'), document.getElementById('bestCraft').hidden, document.querySelector('.picker').hidden]")
-        ok(f"{label}: Yes: line gone, picker folded, hero stays", st[0] and not st[1] and not st[2] and st[3], st)
+        st = pg.evaluate("[document.getElementById('houseNotice').hidden, document.getElementById('bestCraft').hidden, document.getElementById('picker').hidden]")
+        ok(f"{label}: Yes: line gone, picker folded, hero stays", st[0] and not st[1] and st[2], st)
         ctx.close()
 
-    # Change: the full picker; picking a house closes it and the hero follows the house
+    # Change: every house in one panel; picking one closes it and the hero follows the house
     ctx, pg, errs = visit(b, 1280)
     pg.goto("https://margintools.app/", wait_until="domcontentloaded")
     hero_ready(pg)
     pg.click("#findHouseBtn")
-    pg.wait_for_timeout(300)
-    st = pg.evaluate("[document.querySelector('.picker').classList.contains('slim'), document.getElementById('houseBlock').hidden, document.querySelector('.picker-row').hidden]")
-    ok("Change: the full house picker opens", not st[0] and not st[1] and not st[2], st)
-    other = pg.evaluate("""() => { const s = document.getElementById('house'); const o = [...s.options].find(o => o.value !== s.value && /Alliance/.test(o.textContent)) || [...s.options].find(o => o.value !== s.value); return o.value; }""")
-    pg.select_option("#house", other)
+    pg.wait_for_timeout(200)
+    ok("Change: the panel opens", pg.is_visible("#housePop") and pg.is_visible("#houseDim"))
+    pg.click('#hpHouses button[aria-label="Alliance, Normal"]')
     pg.wait_for_timeout(1500)
-    st = pg.evaluate("[document.querySelector('.picker').hidden, document.getElementById('bestCraft').hidden, document.querySelector('#bestCraft .bc-kick') && document.querySelector('#bestCraft .bc-kick').textContent, document.getElementById('house').selectedOptions[0].textContent]")
-    ok("picked: the picker folds again", st[0], st)
+    st = pg.evaluate("[document.getElementById('housePop').hidden && document.getElementById('picker').hidden, document.getElementById('bestCraft').hidden, document.querySelector('#bestCraft .bc-kick') && document.querySelector('#bestCraft .bc-kick').textContent, document.getElementById('house').selectedOptions[0].textContent]")
+    ok("picked: the panel and the question are gone", st[0] and st[3] == "Alliance \u00b7 Normal", st)
     ok("picked: the hero is for the new house", not st[1] and st[2] and st[2].split(" right now")[0].split(" at ")[-1].strip().split(" · ")[0] in st[3], st)
     ok("Change and pick: no script errors", not errs, errs[:2])
     # See the recipe: Crafting, with the recipe open

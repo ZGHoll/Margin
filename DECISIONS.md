@@ -5,7 +5,16 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Product
 
-- **Playing with a controller** (12/23/2026, Zach: "Are our buttons pressable with a controller?", "I think a tester does though"): built, not released, waits
+- **Cooldowns on other WoW accounts** (12/25/2026, Zach: "IE: mooncloth on a character from a different sub", then "Build it with the ability to rename
+  accounts, draw it separately as well instead of bundling"): the Windows app reads every account's saved file on the PC and writes their cooldowns into the
+  addon's `Accounts.lua`. From 2.0.5 the zip ships it empty and the app (0.2.0) only rewrites what's in it: the game loads only files that were
+  there when it started, so a file the app made later was never read, even after /reload (2.0.4, a tester's two clients). With one account it lists only that one. This account's own
+  characters always come from its own data. Other accounts are never counted in with this one: Your crafts lists them under their own line ("Account 2 ·
+  saved today, 2:41 PM", Rename), Plan's row gives them their own cells. Numbered as the app numbers them; a name is typed over the line and kept by the account's id, because the numbers can move. Settings >
+  Professions "Cooldowns from other accounts" turns it off. As fresh as that account's last save (logout, /reload).
+  Accounts are told apart by a made-up id in each one's saved data (`gold.acctId`, copied by app 0.2.1; 12/26/2026): the game gives only a first name and no
+  realm ("Suln-"), so the same first name on both accounts hid the other one. `/margin cd check` says which step is missing.
+- **Playing with a controller** (12/23/2026, Zach: "Are our buttons pressable with a controller?", "I think a tester does though"): out since 2.0.4, still waits
   for a tester. `MarginController.lua` signs the main window, Sell, Buy, Auctions, Disenchant and Cooldowns up with Forever's own Gamepad mode and ConsolePort:
   D-pad moves, A presses, B closes (at the auction house: the house), X skips a row, lists scroll at their ends, left and right move sliders. Never in a
   fight: all windows are signed off as one starts, or they'd keep the D-pad. It does nothing with a mouse and keyboard. Read from the game's code, not tried.
@@ -127,6 +136,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **News videos are Suln's, features are Margin's** (12/20/2026): news (the Hardcore
   release date too; red is only the Hardcore colour, a Hardcore gold guide isn't news) has the Suln logo and "WoW: Forever
   News" on top; Margin Tools is in the footer and on the arrow end card, with "made by Suln." under it.
+- **Suln and Margin slot into each other in news videos** (12/23/2026, Zach: "Something to show that the brand is me, and the tool is Margin", then "2 Side by side"):
+  the header is two joined arrows, Suln's into Margin's, the size of the cards under them, without "The news" and "The tool"; the end card joins the same two. Replaces
+  the Suln header and "made by Suln." above. Features stay Margin's.
 
 ## Names and wording
 
@@ -152,6 +164,13 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Look
 
+- **The site's auction house picker: US or Europe first, then every house at once** (12/23/2026, Zach: "easier to have a 2-option region selection, and then AH selection",
+  "Instead of scrolling through all of them"): a panel under the header's box, Alliance, Horde and Blackwater a row each, one click picks. The same on phones. A first
+  visit gets one line on every page ("Showing Horde · PvP, US. Is that yours?"), never the whole picker in the way. "Busy" and "quiet" are gone.
+- **Crafting is a line a recipe, with "Sells every day" on top** (12/23/2026, Zach: "a redraft of ... the crafting page", then "Yep" to the mockup with what sells):
+  one bar (profession, skill, order, search, Filters), and the three best profits that sell at least one a day, because the list's own top often sits for days. That
+  strip hides when nothing sells daily or it would only repeat the list. The three big cards and the labels under names are gone: an orange number says fewer than 3
+  listed, and opening the recipe says it in words. Phones: profit always in view, the search and the order inside Filters.
 - **The site opens on one finished screen** (12/23/2026, Zach: "Look deeper into speed and performance on all ends"): the header and tabs show at once, the space under
   them stays empty until the first screen is done (never over 5 seconds). Before, a slower connection showed Crafting's picker, Plan's picker and half a Plan
   first, and the page jumped each time. The price files are asked for at the top of the page (`theme.js`), not when `app.js` runs, so `app.js` stays the last thing
@@ -181,6 +200,10 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   arrows push into each other for any buttons that are side by side", "The addon AND the videos"): the one behind has a notch
   the point in front sits in, 3 px apart. Addon (from 2.0): `MarginUI.after` / `MarginUI.before`, never anchored by hand; videos:
   `bt(..., true)` in feat.py. Windows in videos are navy, the game's own Tailoring window too.
+- **Every moment in a video sounds different, and the music keeps its crackle, quietly** (12/23/2026, Zach: "Chimes all feel the same. Repetitive", "we can keep the crackle ... It just seemed
+  much louder than normal"): coins, reels, a stamp, typing, paper; a chime once a video. Navy videos keep the lo-fi of the posts that did well with its crackle 4 dB lower; news music has none.
+- **Videos have small sounds on their moments again** (12/23/2026, Zach: "A swoosh, a blip sound, and some chimes. Where are they in these edits?", "Not distracting but enough
+  to hear"): a swoosh as scenes change, a blip on a click or a row, a chime on the number that matters, in the music's key. Made by us (`next/sfx.py`), dropped by accident on 12/19.
 - **The videos' end card has the arrow buttons too** (12/21/2026, Zach: "match the outro card with the new button style,
   instead of the pills"): flat gold margintools.app, quiet CurseForge, button words in Inter. The arrow still flies in and hits,
   and the buttons slide in from the left with it, no bounce (Zach: "Keep the slide"). Quiet sounds with it: a soft
@@ -200,7 +223,7 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   navy, no fade, no lit line; brighter with gold words under the mouse. The main button is one solid gold. The picked tab or chip
   is a brighter box with white words, no gold top edge. Still arrows, the same height (slimmer was offered; 20 px is
   small enough to click). The windows keep their light. Replaces the button parts of the two entries below.
-- **The Lit look, addon** (12/21/2026, Zach picked "1 Lit" of four whole-window mockups; Drive "Margin 2.0 mockups/Buttons
+- **The Lit look, addon** (12/21/2026, Zach picked "1 Lit" of four whole-window mockups; Drive "8 Mockups and tests/Buttons
   and looks"): light falls from the top on everything. Windows: a soft glow under a top edge that catches the light.
   Buttons: a lit navy panel, light text, **no outline** (replaces 1.9's light gold edge and gold text); gold words and a
   gold top edge only under the mouse. Picked tab or chip: brighter, gold top edge, white text; tabs you're not on are just
@@ -338,6 +361,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Routes and dungeons
 
+- **Players' "Deadmines" stays its own row** (12/25/2026, Zach: "Stay separate yes"): high-level players' runs (level 57, about 21 minutes) come in under the
+  game's name "Deadmines" and are listed apart from The Deadmines, so they never change the levelling times. It shows The Deadmines' picture.
 - **Several wings in one visit** (12/22/2026, Zach: "a full LBRS/UBRS Live/Undead without leaving the dungeon"; from 2.0): once a wing is
   cleared, "Start Upper" (Undead...) begins the next as its own full run, party clock too. Without the button, its clock runs from the
   last wing's final boss. It never starts after you began clearing that wing (three fights in its area). "Start over" before any fight is just a fresh clock; partway it asks
@@ -360,7 +385,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   Runs played before can't be re-timed: a run keeps which bosses died, not when.
 - **Real dungeon times come from full clears only** (12/20/2026, audit): the "real" time that replaces a dungeon's
   estimate is the median clear of 3+ full clears by 2+ players. Zone-ins and partial runs (two 1-minute visits)
-  no longer count, which would have made Ragefire Chasm read 5 minutes and top every gold per hour list.
+  no longer count, which would have made Ragefire Chasm read 5 minutes and top every gold per hour list. Each player
+  counts once, with their own median (12/26/2026): one warrior farming Zul'Farrak alone, over and over, had made it read
+  10 minutes for a group of five.
 - **Leaderboard checks hold for every board, every hour** (12/20/2026, audit): a start in the future is left out,
   the same run from two internet addresses counts once, the medians are each player's own (one uploader can't set
   them), and all-time rows that fail the checks later are taken out. Names follow the same allow, block and hide

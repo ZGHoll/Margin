@@ -1,4 +1,4 @@
-# Handoff: where Margin stands (12/22/2026, evening)
+# Handoff: where Margin stands (12/26/2026, 11 AM)
 
 For the next Claude session. Read CLAUDE.md and DECISIONS.md first; this is only what's in flight. Keep it short: when
 something is done, take it out (git keeps it). The long version, with every finished item: `git show f76d786:HANDOFF.md`.
@@ -31,27 +31,28 @@ something is done, take it out (git keeps it). The long version, with every fini
 - A file that hangs: bot.js asks again after 0.5 and 1.2 s; past 2 s it says "thinking" and fills in the answer (tried live with `{"WAIT_MS": 1}`).
 - "Brag" section, open to everyone: #big-flips, #mail-hauls, #big-drops, #dungeon-runs (Zach, 12/23/2026).
 - The Discord link (12/23/2026): on the site; in the app and the addon (`MarginReport.lua`, Settings > Report a bug, `/margin bug`) out with 2.0.3 and app 0.1.8.
-- Animated server icon: `Margin Discord/margin-discord-icon-animated.gif` in Drive. Needs Boost Level 1 (2 boosts) before Discord takes it.
-- Artwork: Drive "Margin Discord".
+- Animated server icon: `5 Logos and banners/margin-discord-icon-animated.gif`. Needs Boost Level 1 (2 boosts) before Discord takes it.
+- Artwork: `5 Logos and banners`.
 
 ## Where things are
-- **Addon 2.0.3** is out (CurseForge file 10561575 and Wago, 12/23, `addon-live` = 487c15d). 2.0.2 (12/22): the crafter you pick stays lit, arrows in that window.
+- **Addon 2.0.7** is out (12/26, noon, CurseForge file 10632163 and Wago, `addon-live` = 832259c). 2.0.6 the same morning. 12/25: 2.0.4 (everything that was waiting on `main`) and 2.0.5.
+- **2.0.3** (12/23) and 2.0.2 (12/22: the crafter you pick stays lit, arrows in that window) came before.
 - **2.0.1**, the same evening: craft request fixes (not tried between two real players yet) and the Everloot route spots.
-  Store page text can't be changed by either store's API: it's pasted by hand or in Chrome, signed in (texts: Drive "Margin store pages").
-  hello@margintools.app forwards to the project's own Gmail, which can also send as it. Creator list and messages: Drive "Margin outreach". Six sent 12/22; two more are written and wait for 12/23 (addresses from their YouTube pages, Zach does the CAPTCHA).
+  Store page text can't be changed by either store's API: it's pasted by hand or in Chrome, signed in (texts: `7 Store pages`).
+  hello@margintools.app forwards to the project's own Gmail, which can also send as it. Creator list and messages: `Creator outreach.md` beside the scripts doc. Six sent 12/22; two more are written and wait for 12/23 (addresses from their YouTube pages, Zach does the CAPTCHA).
 - **Addon 2.0.0** came out the same day. `main` has all of it; the next addon change starts from `main`.
 - Passed in game (Zach, 12/22): gold on the way, the Disenchant window with its arrows.
 - **2.0's video** is set for Wed 12/23 10:00 AM (Instagram story 10:05), TikTok, YouTube, Instagram; Undercut moved to Wed 6:00 PM. Builder:
-  Videos\Source\n\l20.py with launch\scenes.js.
+  Video tools\n\l20.py with launch\scenes.js.
 - Node spots: Everloot is in (12/22, tools/everloot_nodes.py: 1,840 spots, 89% within 12 yards of a known one; Mount Hyjal has ore now). The addon
   gets them with its next code release. Blasted Lands ore and Shen'dralas still have too few.
 - Store pages for 2.0: addon/CURSEFORGE_DESCRIPTION.md and WAGO_DESCRIPTION.md, for Zach to paste.
 - Worktree C:\Users\zachd\Margin-2.0 (branch addon-2.0) is merged; `tools/hub_preview` draws every 2.0 page from the real code: run it after
   layout changes. HILLS in `tools/ridge_maps.py` marks ranges with nodes on top, by eye (Hinterlands so far).
-- **Windows app 0.1.8** is out (12/23): Looted (his first real drop saved right, 12/23), one-click updates, bugs to Discord. 0.1.7 can't ask by itself: it shows
-  "Version 0.1.8 is out: Get it" in its window (10 downloads at most), and the page says how to update by hand. The first real one-click update will be 0.1.9.
-- **Windows app 0.1.9** is built and tested (12/23), not released: new prices looked for every 10 minutes (DECISIONS.md). Releasing it is also the first real
-  one-click update (0.1.8 asks by itself).
+- **Windows app 0.2.2** is out (12/26). 0.2.1 (12/26) is on Zach's PC (it wrote Accounts.lua there, 12/26 10:13 AM). 12/25: 0.1.9 (new prices looked for every 10 minutes)
+  and 0.2.0. Versions before 0.2.1 ask about an update only right after they start, and not while the game is open: someone stuck on one has to quit it and
+  open it with WoW closed, or download it from margintools.app/client.
+- **NoriHasAVoice 1.7** is out (12/25, CurseForge file 10607031): Battle.net whispers from friends on the list. Waiting on a tester.
 - The app is public since 12/21: margintools.app/client (/app forwards there; not in the site's menu), code and releases at
   github.com/ZGHoll/margin-tools-app (`C:\Users\zachd\margin-tools-app`). New version: bump `appVersion`, `go run ./winres/make`,
   push, run its Release workflow, then `site/app.json` (version, a note up to 100 letters, and from 0.1.8 on `sha256`: MarginTools.zip's, from
@@ -62,17 +63,35 @@ something is done, take it out (git keeps it). The long version, with every fini
 - **Website and hourly prices: built.** `tools/europe.py` (prepare, run, finish) beside `update_data.py` in the hourly run; its log is in the step "Europe's prices".
   Trials: about 65 seconds, done when the US run is, US run not slower, every US file the same. Files in `site/eu/`, memory in `cache/eu/` (with last hour's files).
   Tests: `tests/data/test_europe.py`, `tests/browser/test_europe.py`.
-- Check on 12/26: flips and sales a day have filled in, then first visits on European time start there by themselves (`EU_FROM`, `site/theme.js`; take the date out later).
-- **Next, for the version after 2.0.4: the addon.** A second price file (`site/eu/addon-prices.lua` is already made every hour), used when `GetCurrentRegionName()`
-  says EU (about 11 ms more at login, 2 MB more to download), and a region mark in uploads and sync codes: until then the site takes a synced house as a US one,
-  except for someone who picked an EU house, and lists sent from an EU house leave the house out. Then the Windows app's matching file, then the bot.
+- Checked live 12/26: flips, sales a day and best crafts have filled in, and a first visit on European time starts on Horde · EU PvP by itself (`EU_FROM`, `site/theme.js`; take the date out later).
+- **The addon part: built and tested, on branch `europe`** (worktree `C:\Users\zachd\Margin-europe`), not on main. 2.0.4 to 2.0.7 are out, so its turn is next (30 commits behind on 12/26): merge main
+  into it, every test, merge it into main, then the next version. `PricesEU.lua` (packed by `release.py` from `site/eu/addon-prices.json`, up to 48 hours old, else the
+  empty one: US prices) takes the place of `Prices.lua` when `MarginUI.region()` is "eu"; about 17 ms more at login, 2 MB more to download. Sync lines and codes say
+  `h=eu:1:113`; the site's half of that (`sync.js`, `applySync`) is on the branch too. New file: a full restart in game. Release after 12/26, when Europe has normal
+  prices. Take "Margin Tools in game still has the US prices for now" out of What's new with it. No one here can try it in game: it needs a European player.
+- With it: `drawHousePop` in `app.js` says "The Margin Tools addon tells you" for the US only (`byAddon`): Europe too once the addon knows its houses.
+- Then: the Windows app writes `PricesEU.lua` too (`Config.wtf`'s portal says the region), and the bot. European parties can't get on the party boards yet (names are looked
+  up in the US). The competition's popup and line leave Europe out: the prize is handed over in game.
 - US only so far: item pages, the bot, market report, leaderboards' "armory" links. Korea and Taiwan have houses too (PvP and Normal only): left out.
 - Someone who plays in Europe has to confirm once which number is which ruleset (only the US Horde ones were checked in game).
 
 ## Waiting on Zach
-- **Addon 2.0.4, on `main` and in Zach's game, not released:** Dip, the gold line and the click sound (tried 12/23: "Feels good"), the Sell and Cancel fix
-  (timed 12/23, 6:20 PM: 13 of 14 posts on one click, ready again after about 0.9 s), controller support (nobody has tried it), and the Auctions tab with
-  everything you have listed (12/23, not seen in game yet). Zach tries the list first, then his OK.
+- **Cooldowns on other WoW accounts: waits for a tester with two accounts.** It's for players with a second sub; Zach has one account (12/26: "My account isn't a second one. It's
+  other users."), so it can't be tried on Zach's PC. The screenshot of 12/25 with two clients was a tester's, on 2.0.5, and showed nothing from the other account.
+  - Next: that tester on 2.0.7 and app 0.2.2 (the steps were given to Zach 12/26). If it's still empty: the line `/margin cd check` gives. "Only one WoW account" there would mean
+    the two clients run from two WoW folders or PCs: the app reads one folder on one PC, anything else isn't built.
+  - Zach's game folder has 2.0.7 since 12/26, noon (copied in, the app's Accounts.lua kept). It needs a full restart of the game.
+  - What was fixed on the way: Accounts.lua ships with the addon (2.0.5: the game loads only files there when it started; read as the cause at the time, not proven),
+    the same first name on both accounts hid one (2.0.6), the update prompt (app 0.2.1). `/margin cd check` says which step is missing.
+    The whole chain passes here with a real save file and two made-up accounts.
+  - Gone over line by line 12/26 (Zach: "Double check it"), released as 2.0.7 and app 0.2.2 the same day. Addon: a given name is kept by the
+    account's id, not its number (a third account's folder could move it to the wrong one); 24 whole letters (an accented one could be cut in half); clicking another
+    account's Rename keeps what was typed; `/margin cd check` no longer says "only one account" before this one's first save. App: nothing written before Start;
+    Accounts.lua written before the upload, not after it; "Couldn't write Accounts.lua" goes away once it's right. Three made-up accounts pass through both.
+- **Went out with 2.0.4 without being seen in game** (Zach: "Just release as is"): the Auctions tab with everything you have listed, and controller support.
+  Tried before it: Dip, the gold line and the click sound ("Feels good"), the Sell and Cancel fix (13 of 14 posts on one click).
+- **Canceling with the new Auctions tab, timed 12/23, 8:03 PM:** 4 of 4 on the first click, canceled in about 0.45 s, free again after about 1 s. Not tried yet: clicking a row
+  nobody undercut (they had none up). Home counted the 4 as still listed when the house was closed right after: fixed, in the game.
 - **Canceling, timed 12/23** (before the new list): 4 cancels took 1, 2, 3 and 2 clicks. After each one the game's own Auctions tab reads its list again and
   keeps the house busy for 1 to 3 seconds; that part can't be sped up. Cancel is grey for it now. To check: `/margin ah timer`, a few cancels, `/reload`.
 - **The site opens faster, on one finished screen** (12/23/2026): on a computer 0.64 s to the finished first screen (was 0.93), on a slow phone 2.1 s (was
@@ -80,17 +99,17 @@ something is done, take it out (git keeps it). The long version, with every fini
 - **The faster hourly update** (12/23/2026): live, a normal run took 57 s. One at 5:19 PM took 4 minutes: a connection to Blizzard hung for the
   full 180 s. Now the first try waits 30 s, then 60, 120, 180 (`API_WAITS`), and the log lines carry their real times. Not proven yet on the runs that used to be slow (a profession's recipes or vendor
   prices are due): the next ones are 12/24 from about 9:20 AM Pacific. Look for "of N in M s" in the log of "Download recipes and prices".
-- **Controller support** (12/23/2026): on `main`, not released; nobody has tried it on a real controller. Test zip and the tester's list: Drive
-  "Margin controller test". The big unknown is whether A on Buy, Post and Cancel counts as a real click for the game.
+- **Controller support** (out since 2.0.4, 12/25/2026): nobody has tried it on a real controller. Test zip and the tester's list: Drive
+  "8 Mockups and tests/Controller test". The big unknown is whether A on Buy, Post and Cancel counts as a real click for the game.
 - **2.0.3** (12/23/2026): seen in game: buying at 1.7 to 1.9 s, one click each. Selling (3:49 PM): 7 of 7 posted, 1.2 to 2.4 s
-  apart, one needed a second click (fixed for 2.0.4). Not yet:
+  apart, one needed a second click (fixed in 2.0.4). Not yet:
   the item card on Buy and Sell rows, Plan's bottom row, the arrows, Report a bug.
 - **2.0, to look at in game** (all built and tested, not all seen): Back, search in the header, a market per character, Your crafts,
   Leaderboards with three records, Settings, the login message, flat windows, slotted buttons, the Raid page with its length slider. Then the "release it".
 - Not tried in game yet: the dungeon timer's Start Upper / Start Undead / Start over, and a full farm route.
 - **SignPath** (free signing, DECISIONS.md): two-factor on GitHub is on (12/21). Apply at signpath.org/apply once people use the app: they want
   proof of a reputation. Zach's part: name, email, terms, CAPTCHA. After approval: CODE_SIGNING.md, the page's wording, release.yml.
-- Gallery cards: done 12/23/2026. The 13 in the 2.0.3 look (Drive "Margin gallery cards/2.0", Videos\Source\n\gallery\cards20.py) are on CurseForge
+- Gallery cards: done 12/23/2026. The 13 in the 2.0.3 look (`7 Store pages/Gallery cards`, Video tools\n\gallery\cards20.py) are on CurseForge
   (first five featured) and Wago (shows the newest first), older ones deleted on both. Next look change: redraw, upload, delete the old.
 - TikTok stories (phone only): the mage one and the weekly gold one.
 - In game only: does a copper price under 10g post; is a sold commodity's buyoutAmount each or in all; party tracking in a real group
@@ -172,12 +191,47 @@ something is done, take it out (git keeps it). The long version, with every fini
   first); one-folder pick; QR from addon to phone.
 - Not checked: a Features part switched back on without a reload (cooldowns, craft timer); Opera's auto sync in a real Opera.
 
+## Files: the same folders on Zach's PC and the Drive (12/24/2026)
+- PC: `C:\Users\zachd\OneDrive\Documents\Margin Tools`. Drive: `G:\My Drive\Margin Tools`. In both: 1 Ready to post, 2 Posted, 3 Recordings, 4 Photo posts, 5 Logos and
+  banners, 6 Music and art, 7 Store pages, 8 Mockups and tests, 9 Old, with the scripts doc and `Creator outreach.md` beside them.
+- A video, its cover and its story share one name: `2026-12-25 Not in the patch notes.mp4`, `... - cover.png`, `... - story.mp4`. Its recording has it too, in 3 Recordings.
+  A new video goes in 1 Ready to post on both sides; once it's posted, move all three to 2 Posted on both. A new version replaces the old one, which goes to 9 Old.
+- OBS saves into 3 Recordings on the PC. Only the takes that were used go on the Drive, renamed after their video (on the PC too).
+- Only on the PC: `Video tools` (the video builders), unused recordings, extra old copies in 9 Old. `Video tools\both_sides.py` lists what one side lacks; with `go` it copies it.
+- `4 Photo posts/Market reports` on the Drive: the nightly cloud task finds it by its folder id, so move it whole, never make a new one.
+- Every move of 12/24 is listed in `9 Old\What moved on 2026-12-24.txt` on the PC.
+
 ## Videos
-- Scheduled on TikTok, YouTube and Instagram (Pacific): Sell, Tue 12/22 10 AM; Shaper's Terrace, Tue 6 PM; 2.0, Wed 12/23 10 AM; Undercut, Wed 6 PM;
-  Hardcore, Thu 12/24 10 AM; Craft all now, Fri 12/25 10 AM. Zach's own: market report photos Wed and Thu 6 PM; records Craft vs buy Sat 12/26
-  and Leveling a profession Sun 12/27 (refresh the prices). Next weekly gold: Mon 12/28.
+- Out: everything up to Craft all now (Sat 12/26 10 AM); their files are in `2 Posted`, their texts under Posted in the scripts doc. Hardcore was reposted 12/24 1:50 PM on TikTok and
+  YouTube (YouTube's first upload is private, not deleted). Zach's own on YouTube, 12/25: a holiday gold guide.
+- **Set on TikTok, YouTube and Instagram, stories on Instagram 5 minutes later** (Pacific), all at 10:00 AM: Europe Sun 12/27, Margin's Discord Mon 12/28, Gold before 300 Tue 12/29,
+  Craft vs buy Wed 12/30, 454 gold Thu 12/31, Dungeons by level Fri 1/1, Leveling Sat 1/2, Leaderboards Tue 1/5 (the boards start over that morning). TikTok stories are Zach's, from the
+  phone (`1 Ready to post`, "- story").
+- **Prices moved since they were recorded (12/26, `next/prices.py`), waiting on Zach:** 454 gold's old video is wrong now (555g55s55c, profit 174g, none sold); the new script (888 to 777,
+  666, 555 in four days; Soul Bags sell instead) is in the scripts doc for Zach to record, then rebuild video, cover and story and replace the 12/31 posts. Said against today:
+  Craft vs buy saves "about 100 gold": 66g. Gold before 300: Lil' Smoky sells for "around 17": 14g85; Helm of Fire 9g of mats, sells 22: 11g and 17g; Shadoweave Mask "about 2 gold": 95s.
+  Dungeons by level: Shadowfang Keep "about 7 gold an hour": 12; Stratholme Live is ahead of Lower Spire now. The daily check `leveling-video-price-check` watches 454 gold and Leveling.
+- **Leaderboards is scheduled with a first sentence that isn't true** ("I hold every record": others hold records without a name). The line to record is in the scripts doc; once Zach
+  has, render it and replace the post on all three sites before 1/5. TikTok can't edit or move a scheduled post: upload again, then delete the old one (Zach's OK each time).
+- **Done, not scheduled**: Self-Found, two edits: Zach's voice (`v_sf.py`) and a guest's
+  (`v_sfs.py`); Zach picks one, first week of February, after a dungeon run or two on the PTR. Zach, 12/23: "Don't schedule the self found videos yet". Both are in Drive, with their stories and covers.
+- **Leveling (Sat 1/2) says the Steel Breastplate sells for around 5g; on 12/24 it was 3g26** (captions leave the price out). Zach: keep it scheduled, keep checking. The scheduled
+  task "Leveling video: daily price check" runs at 8 AM until it posts and only tells Zach, never touches the post. Delete the task after 1/2. Weekly gold, Mon 12/28, is written and recorded that day.
+- Their builder is Video tools\n\next: `nx.py <name> sheet | check | cover | render | story | sound` (`sound` changes only the sound, in seconds), one `v_<name>.py` each.
+  Sounds per moment: `SND` in each `v_<name>.py`, made in `sfx.py`; the mixer sets how loud each is heard (`lev.py <name> next/take/<name>.wav` lists them).
+  Navy music is `Music/margin-lofi-soft.mp3`: the same lo-fi with only its crackle 4 dB lower (`mus/soft.py`).
+  Panels (`pn`, `win`, `img`) are lit, never one flat color (Zach: "REALLY flat"): a soft gradient, a light top edge, a shadow, the item's own color behind its icon.
+- News videos open and close on **Suln x Margin**, side by side (`brand.py`, `endcard.py` "slotted", frames `end/slotted`).
+- Checks before anyone sees a video: `measure.py <name> [story|cover]` (centering and spacing), `curcheck.py <name>` (the cursor glides, never snaps), then a fresh look.
+  `v_*.py` can set `THEME = 'red'` (Hardcore: red, its music and end card) and `PAGES = 1` (scenes turn like pages), `SQ = [n]` (scene n waits until the one before is gone, so two titles never overlap). `boards.py` and `lbshots.py` read and photograph the leaderboards.
+  `prices.py` says whether every spoken price still holds: run it before each one goes out. `take/<name>.num.json` keeps the prices as recorded.
+- Zach, 12/23/2026: "Feel free to mess around and add more edits, tweak things, experiment." The builder has small pieces for it: `fx` (embers, smoke, falling and flying
+  coins, coin stacks, a pulse, dust), `glow`, `ig` (an icon that catches the light), `wipe` (a window opening behind an arrow), `spot`. One per moment, on the word, text holds still.
+- **The scripts doc has one layout since 12/24/2026** (Zach: "Header title, organized captions/titles underneath"): a Schedule table, then Scheduled videos in posting order, Not scheduled yet,
+  Posted videos (newest first) and Posted news videos. Under each video's title and date, every text sits in its own paragraph below a gold label, always in this order: Script, Title, Caption
+  (hashtags under it), Story caption, YouTube title, YouTube description, Sources, Notes. New videos go in the same way; after a video posts, move it to Posted and take its row out of the table.
 - Captions and titles: the "Margin video scripts" Google Doc. Set covers before posting. Uploads through Chrome take 10 MB at most.
-- Builders in Documents\Margin Tools\Videos\Source\n: wk.py (weekly gold), mg.py and sd.py (faceless news; sd.py "Is this slowing down?" is done, scheduled 12/22 3:00 PM on all three, Instagram story 3:05), ft.py and fn.py (on camera), fs.py (covers,
+- Builders in Documents\Margin Tools\Video tools\n: wk.py (weekly gold), mg.py and sd.py (faceless news; sd.py "Is this slowing down?" is done, scheduled 12/22 3:00 PM on all three, Instagram story 3:05), ft.py and fn.py (on camera), fs.py (covers,
   stories), feat.py (feature demos), endcard.py and swapend.py (the ending), chk_safe.py (nothing under the apps' buttons), brand.py (logo header).
 - Rules: blocks centered (110 to 970), the logo's top edge at y 240 or lower, captions end above 1740; news charcoal and gold with Suln on
   top, market videos navy, Hardcore red. Weekly gold: pick a craft whose profit held over two hourly checks, name no single flip.

@@ -77,6 +77,13 @@ V = u.build_verified(RUNS, "now")
 check("and the site is told so", V["dungeons"]["Stratholme"].get("real") is True and "real" not in V["dungeons"]["Dire Maul"], V["dungeons"])
 check("real clear time from 3 runs by 2 players", u.REAL_DUNGEON_MINUTES.get("Stratholme") == 45, u.REAL_DUNGEON_MINUTES)
 check("one run isn't enough", "Dire Maul" not in u.REAL_DUNGEON_MINUTES)
+# 12/26/2026: one player farming a dungeon alone (20 quick solo clears of Zul'Farrak) counts once, not 20 times: it read 10 minutes
+u.REAL_DUNGEON_MINUTES.clear()
+farm = [{"i": "Zul'Farrak", "id": 209, "start": 100 + k, "secs": 640, "clear": 600 + k, "size": 1, "items": {}} for k in range(20)]
+grp = lambda who, st, clear: {"who": who, "key": who, "runs": [{"i": "Zul'Farrak", "id": 209, "start": st, "secs": clear, "clear": clear, "size": 5, "items": {}}]}
+Z = u.build_verified([{"who": "solo", "key": "solo", "runs": farm}, grp("g1", 1, 2100), grp("g2", 2, 2760)], "now")["dungeons"]["Zul'Farrak"]
+check("a solo farmer's many runs count as one player", Z["mins"] == 35.0 and u.REAL_DUNGEON_MINUTES.get("Zul'Farrak") == 35, Z)
+check("every clear is still counted", Z["clears"] == 22 and Z["players"] == 3, Z)
 # audit 12/20/2026: only full clears time a dungeon (two 1-minute zone-ins made Ragefire Chasm read 5 minutes)
 u.REAL_DUNGEON_MINUTES.clear()
 u.build_verified([{"who": "z1", "key": "z1", "runs": [{"i": "Ragefire Chasm", "id": 389, "start": 1, "secs": 66, "size": 5, "items": {}}]},

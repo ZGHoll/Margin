@@ -73,6 +73,7 @@ def serve_site(target, pages=r"(%s)?" % "|".join(SECTIONS)):
     target.route("**/style.css*", lambda r: r.fulfill(body=css, content_type="text/css"))
     target.route("**/theme.js*", lambda r: r.fulfill(body=theme, content_type="application/javascript"))
     target.route("**/sync.js*", lambda r: r.fulfill(body=sync, content_type="application/javascript"))
+    target.route("**/art/side-*.webp*", lambda r: r.fulfill(path=os.path.join(SITE, "art", r.request.url.split("/")[-1].split("?")[0]), content_type="image/webp"))
     serve_c(target)
     block_extras(target)
 

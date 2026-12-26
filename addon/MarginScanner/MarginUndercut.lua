@@ -214,6 +214,18 @@ function MU.saveSnapshot()
   d.myAuctions[who()] = { list = list, listed = listed, sold = S.sold or 0, under = under, checked = checked, items = #S.order,
                           at = time(), mail = old.mail, mailAt = old.mailAt, mailCount = old.mailCount }
 end
+-- One you just posted (MarginSellQueue): in the saved list at once. The house is only asked again once you've stopped
+-- clicking for 3 seconds, and by then you may have closed it (12/23/2026: Home counted 4 up after all 4 were canceled).
+function MU.notePosted(id, qty, each, auctions)
+  local s = MU.on() and MU.snapshot()
+  if not (s and type(s.list) == "table" and id and (qty or 0) > 0) then return end
+  s.listed, s.at = (s.listed or 0) + (auctions or 1), time()
+  for _, e in ipairs(s.list) do
+    if e[1] == id then e[2], e[3] = (e[2] or 0) + qty, math.min(e[3] or each, each) return end
+  end
+  s.items = (s.items or 0) + 1
+  if #s.list < 60 then s.list[#s.list + 1] = { id, qty, each } end
+end
 function MU.saveMail(gold, count)
   local d = gdb()
   if not d then return end
@@ -619,6 +631,7 @@ ev:SetScript("OnEvent", function(_, event, a1)
   elseif event == "AUCTION_CANCELED" then
     local mine = S.sent ~= nil   -- (one you canceled here)
     S.sent = nil
+    if mine then pcall(MU.saveSnapshot) end   -- (now, not after the next look: you may close the house before that)
     if canceling and MarginHouse and MarginHouse.time then MarginHouse.time("cancel", "done", canceling) end
     -- (The game sends this after every purchase too: asking for your auctions then kept the house busy for over a second,
     -- right when you wanted to buy the next one. Timed 12/23/2026.) Away from the Auctions tab it waits until you're there.

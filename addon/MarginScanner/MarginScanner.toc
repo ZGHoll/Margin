@@ -6,7 +6,7 @@
 ## AddonCompartmentFunc: MarginTools_OnAddonCompartmentClick
 ## AddonCompartmentFuncOnEnter: MarginTools_OnAddonCompartmentEnter
 ## AddonCompartmentFuncOnLeave: MarginTools_OnAddonCompartmentLeave
-## Version: 2.0.3
+## Version: 2.0.7
 ## SavedVariables: MarginScannerDB
 ## OptionalDeps: TomTom
 ## X-Website: https://margintools.app
@@ -22,6 +22,7 @@ MarginController.lua
 Prices.lua
 PricesEU.lua
 Routes.lua
+Accounts.lua
 MarginLoop.lua
 MarginGold.lua
 MarginRoute.lua
