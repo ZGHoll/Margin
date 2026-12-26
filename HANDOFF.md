@@ -1,4 +1,4 @@
-# Handoff: where Margin stands (12/22/2026, evening)
+# Handoff: where Margin stands (12/26/2026, 11 AM)
 
 For the next Claude session. Read CLAUDE.md and DECISIONS.md first; this is only what's in flight. Keep it short: when
 something is done, take it out (git keeps it). The long version, with every finished item: `git show f76d786:HANDOFF.md`.
@@ -35,7 +35,8 @@ something is done, take it out (git keeps it). The long version, with every fini
 - Artwork: `5 Logos and banners`.
 
 ## Where things are
-- **Addon 2.0.3** is out (CurseForge file 10561575 and Wago, 12/23, `addon-live` = 487c15d). 2.0.2 (12/22): the crafter you pick stays lit, arrows in that window.
+- **Addon 2.0.6** is out (12/26, CurseForge file 10628089 and Wago, `addon-live` = 2529d77). 12/25: 2.0.4 (everything that was waiting on `main`) and 2.0.5.
+- **2.0.3** (12/23) and 2.0.2 (12/22: the crafter you pick stays lit, arrows in that window) came before.
 - **2.0.1**, the same evening: craft request fixes (not tried between two real players yet) and the Everloot route spots.
   Store page text can't be changed by either store's API: it's pasted by hand or in Chrome, signed in (texts: `7 Store pages`).
   hello@margintools.app forwards to the project's own Gmail, which can also send as it. Creator list and messages: `Creator outreach.md` beside the scripts doc. Six sent 12/22; two more are written and wait for 12/23 (addresses from their YouTube pages, Zach does the CAPTCHA).
@@ -48,10 +49,10 @@ something is done, take it out (git keeps it). The long version, with every fini
 - Store pages for 2.0: addon/CURSEFORGE_DESCRIPTION.md and WAGO_DESCRIPTION.md, for Zach to paste.
 - Worktree C:\Users\zachd\Margin-2.0 (branch addon-2.0) is merged; `tools/hub_preview` draws every 2.0 page from the real code: run it after
   layout changes. HILLS in `tools/ridge_maps.py` marks ranges with nodes on top, by eye (Hinterlands so far).
-- **Windows app 0.1.8** is out (12/23): Looted (his first real drop saved right, 12/23), one-click updates, bugs to Discord. 0.1.7 can't ask by itself: it shows
-  "Version 0.1.8 is out: Get it" in its window (10 downloads at most), and the page says how to update by hand. The first real one-click update will be 0.1.9.
-- **Windows app 0.1.9** is built and tested (12/23), not released: new prices looked for every 10 minutes (DECISIONS.md). Releasing it is also the first real
-  one-click update (0.1.8 asks by itself).
+- **Windows app 0.2.1** is out (12/26) and on Zach's PC (it wrote Accounts.lua there, 12/26 10:13 AM). 12/25: 0.1.9 (new prices looked for every 10 minutes)
+  and 0.2.0. Versions before 0.2.1 ask about an update only right after they start, and not while the game is open: someone stuck on one has to quit it and
+  open it with WoW closed, or download it from margintools.app/client.
+- **NoriHasAVoice 1.7** is out (12/25, CurseForge file 10607031): Battle.net whispers from friends on the list. Waiting on a tester.
 - The app is public since 12/21: margintools.app/client (/app forwards there; not in the site's menu), code and releases at
   github.com/ZGHoll/margin-tools-app (`C:\Users\zachd\margin-tools-app`). New version: bump `appVersion`, `go run ./winres/make`,
   push, run its Release workflow, then `site/app.json` (version, a note up to 100 letters, and from 0.1.8 on `sha256`: MarginTools.zip's, from
@@ -62,8 +63,8 @@ something is done, take it out (git keeps it). The long version, with every fini
 - **Website and hourly prices: built.** `tools/europe.py` (prepare, run, finish) beside `update_data.py` in the hourly run; its log is in the step "Europe's prices".
   Trials: about 65 seconds, done when the US run is, US run not slower, every US file the same. Files in `site/eu/`, memory in `cache/eu/` (with last hour's files).
   Tests: `tests/data/test_europe.py`, `tests/browser/test_europe.py`.
-- Check on 12/26: flips and sales a day have filled in, then first visits on European time start there by themselves (`EU_FROM`, `site/theme.js`; take the date out later).
-- **The addon part: built and tested, on branch `europe`** (worktree `C:\Users\zachd\Margin-europe`), not on main so 2.0.4 can go out first. After 2.0.4: merge main
+- Due now (12/26), not checked yet: flips and sales a day have filled in, then first visits on European time start there by themselves (`EU_FROM`, `site/theme.js`; take the date out later).
+- **The addon part: built and tested, on branch `europe`** (worktree `C:\Users\zachd\Margin-europe`), not on main. 2.0.4 to 2.0.6 are out, so its turn is next (30 commits behind on 12/26): merge main
   into it, every test, merge it into main, then the next version. `PricesEU.lua` (packed by `release.py` from `site/eu/addon-prices.json`, up to 48 hours old, else the
   empty one: US prices) takes the place of `Prices.lua` when `MarginUI.region()` is "eu"; about 17 ms more at login, 2 MB more to download. Sync lines and codes say
   `h=eu:1:113`; the site's half of that (`sync.js`, `applySync`) is on the branch too. New file: a full restart in game. Release after 12/26, when Europe has normal
@@ -75,15 +76,18 @@ something is done, take it out (git keeps it). The long version, with every fini
 - Someone who plays in Europe has to confirm once which number is which ruleset (only the US Horde ones were checked in game).
 
 ## Waiting on Zach
-- **Addon 2.0.6 and app 0.2.1 released 12/26/2026** (CurseForge 10628089, Wago; addon-live moved): accounts told apart by id, not first name; the app asks about
-  updates that come out while it runs. Not confirmed in game yet: Zach's two accounts still showed nothing on 2.0.5. If so again: `/margin cd check` on the empty one.
-- **Addon 2.0.5 and app 0.2.0 released 12/25/2026, 10:30 PM** (CurseForge 10616876): Accounts.lua ships empty, the app fills it (2.0.4 never loaded it:
-  the game loads only files there at start). Zach: update the app, restart the game once. Tony tests on two subs.
-- **Addon 2.0.4 released 12/25/2026** (CurseForge file 10611152, Wago; addon-live moved), with Windows app 0.1.9 (one-click update offered to 0.1.8):
-  Zach: "Just release as is. Tony can test." New in it: other accounts' cooldowns (the app writes Accounts.lua; DECISIONS.md), for Tony to try on two subs.
-  Was waiting before the release: Dip, the gold line and the click sound (tried 12/23: "Feels good"), the Sell and Cancel fix
-  (timed 12/23, 6:20 PM: 13 of 14 posts on one click, ready again after about 0.9 s), controller support (nobody has tried it), and the Auctions tab with
-  everything you have listed (12/23, not seen in game yet). Zach tries the list first, then his OK.
+- **Cooldowns on other WoW accounts: still not seen working in game.** Looked at Zach's PC on 12/26, 11 AM:
+  - `C:\World of Warcraft\_forever_\WTF\Account` has **one** account, `53750971#1`. The app reads one WoW folder on one PC, so there is no second account for it
+    to share, and it says so (`files = 1` in Accounts.lua). That account last saved 12/24, 12:46 PM, so the screenshot of 12/25 with two clients
+    side by side wasn't played from this folder.
+  - Ask Zach where those two clients run: another WoW folder on this PC (then the app has to read more than one folder, not built), another PC
+    (needs a way between PCs, not built), or someone else's PC (then check that PC: app version, addon version, one WoW folder).
+  - The addon in that folder is still **2.0.3** test files from 12/23: update it to 2.0.6, then a full restart.
+  - What was fixed on the way: Accounts.lua ships with the addon (2.0.5: the game loads only files there when it started; read as the cause at the time, not proven),
+    the same first name on both accounts hid one (2.0.6), the update prompt (app 0.2.1). `/margin cd check` says which step is missing.
+    The whole chain passes here with a real save file and two made-up accounts.
+- **Went out with 2.0.4 without being seen in game** (Zach: "Just release as is"): the Auctions tab with everything you have listed, and controller support.
+  Tried before it: Dip, the gold line and the click sound ("Feels good"), the Sell and Cancel fix (13 of 14 posts on one click).
 - **Canceling with the new Auctions tab, timed 12/23, 8:03 PM:** 4 of 4 on the first click, canceled in about 0.45 s, free again after about 1 s. Not tried yet: clicking a row
   nobody undercut (they had none up). Home counted the 4 as still listed when the house was closed right after: fixed, in the game.
 - **Canceling, timed 12/23** (before the new list): 4 cancels took 1, 2, 3 and 2 clicks. After each one the game's own Auctions tab reads its list again and
@@ -93,10 +97,10 @@ something is done, take it out (git keeps it). The long version, with every fini
 - **The faster hourly update** (12/23/2026): live, a normal run took 57 s. One at 5:19 PM took 4 minutes: a connection to Blizzard hung for the
   full 180 s. Now the first try waits 30 s, then 60, 120, 180 (`API_WAITS`), and the log lines carry their real times. Not proven yet on the runs that used to be slow (a profession's recipes or vendor
   prices are due): the next ones are 12/24 from about 9:20 AM Pacific. Look for "of N in M s" in the log of "Download recipes and prices".
-- **Controller support** (12/23/2026): on `main`, not released; nobody has tried it on a real controller. Test zip and the tester's list: Drive
+- **Controller support** (out since 2.0.4, 12/25/2026): nobody has tried it on a real controller. Test zip and the tester's list: Drive
   "8 Mockups and tests/Controller test". The big unknown is whether A on Buy, Post and Cancel counts as a real click for the game.
 - **2.0.3** (12/23/2026): seen in game: buying at 1.7 to 1.9 s, one click each. Selling (3:49 PM): 7 of 7 posted, 1.2 to 2.4 s
-  apart, one needed a second click (fixed for 2.0.4). Not yet:
+  apart, one needed a second click (fixed in 2.0.4). Not yet:
   the item card on Buy and Sell rows, Plan's bottom row, the arrows, Report a bug.
 - **2.0, to look at in game** (all built and tested, not all seen): Back, search in the header, a market per character, Your crafts,
   Leaderboards with three records, Settings, the login message, flat windows, slotted buttons, the Raid page with its length slider. Then the "release it".
