@@ -7,7 +7,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 - **Cooldowns on other WoW accounts** (12/25/2026, Zach: "IE: mooncloth on a character from a different sub", then "Build it with the ability to rename
   accounts, draw it separately as well instead of bundling"): the Windows app reads every account's saved file on the PC and writes their cooldowns into the
-  addon's `Accounts.lua` (not shipped in the zip: the app writes it, and again after an update takes it away; only with 2+ accounts). This account's own
+  addon's `Accounts.lua`. From 2.0.5 the zip ships it empty and the app (0.2.0) only rewrites what's in it: the game loads only files that were
+  there when it started, so a file the app made later was never read, even after /reload (2.0.4, Zach's two clients). With one account it's the empty one. This account's own
   characters always come from its own data. Other accounts are never counted in with this one: Your crafts lists them under their own line ("Account 2 ·
   saved today, 2:41 PM", Rename), Plan's row gives them their own cells. Numbered as the app numbers them; a name is typed over the line. Settings >
   Professions "Cooldowns from other accounts" turns it off. As fresh as that account's last save (logout, /reload).

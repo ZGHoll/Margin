@@ -1,3 +1,8 @@
+## Margin Tools 2.0.5
+
+Fixed
+- Cooldowns on your other WoW accounts now show up. They need the Margin Tools app 0.2.0: update it, restart the game once, and after that a /reload brings in the other account's latest cooldowns.
+
 ## Margin Tools 2.0.4
 
 New
