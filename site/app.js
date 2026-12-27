@@ -1014,13 +1014,10 @@
       row.appendChild(name); row.appendChild(houses);
       box.appendChild(row);
     });
-    // By price: it compares with the prices this page has. The addon knows the US houses only, for now.
-    var byPrice = hpSide === region, byAddon = hpSide === "us";
-    $("hpFoot").hidden = !byPrice && !byAddon;
+    // By price: it compares with the prices this page has.
+    var byPrice = hpSide === region;
     $("hpFind").hidden = !byPrice;
-    $("hpAddon").hidden = !byAddon;
     $("hpDot").hidden = byPrice;
-    $("hpOr").hidden = !byAddon;
   }
   function chooseHouse(value) {
     housePop(false, true);

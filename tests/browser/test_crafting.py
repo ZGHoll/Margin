@@ -153,7 +153,7 @@ with sync_playwright() as p:
         foot = lambda: re.sub(r"\s+", " ", pg.inner_text("#housePop .hp-foot")) if pg.is_visible("#hpFoot") else None
         at_home = foot()
         pg.click("#hpSides button >> text=Europe")
-        ok(f"{w}: the way to find yours: the addon or by price; Europe, from here: neither", at_home == "Not sure? The Margin Tools addon tells you, or find it by price." and foot() is None, [at_home, foot()])
+        ok(f"{w}: the way to find yours: the addon or by price; Europe, from here: the addon", at_home == "Not sure? The Margin Tools addon tells you, or find it by price." and foot() == "Not sure? The Margin Tools addon tells you.", [at_home, foot()])
         pg.keyboard.press("Escape")
         ok(f"{w}: Escape closes it, back to the button", not pg.is_visible("#housePop") and not pg.is_visible("#houseDim") and pg.evaluate("() => document.activeElement.id") == "houseChange")
         pg.click("#houseChange"); pg.mouse.click(w // 2, 690)

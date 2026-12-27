@@ -1,3 +1,12 @@
+## Margin Tools 2.0.8
+
+New
+- Europe: on the European servers, Margin now uses your own auction houses' prices for flips, crafts, dungeons and everything else. It happens by itself. Restart the game once after updating.
+- With the Margin Tools app 0.2.3, European prices stay fresh all day.
+
+Fixed
+- A long auction house name no longer runs under the search box when your prices are old.
+
 ## Margin Tools 2.0.7
 
 Fixed
