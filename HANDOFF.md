@@ -52,6 +52,8 @@ something is done, take it out (git keeps it). The long version, with every fini
 - **Windows app 0.2.3** is out (12/26, European prices). 0.2.2 the same day. 0.2.1 (12/26) is on Zach's PC (it wrote Accounts.lua there, 12/26 10:13 AM). 12/25: 0.1.9 (new prices looked for every 10 minutes)
   and 0.2.0. Versions before 0.2.1 ask about an update only right after they start, and not while the game is open: someone stuck on one has to quit it and
   open it with WoW closed, or download it from margintools.app/client.
+- **margintools.app/testers** (12/26/2026, Zach: "Put it live"): test versions for people with the link. `site/t/*.bin` is encrypted and made outside this repository;
+  the key is the part of the link after `#`. Nothing here may say the key or what's in it. The page isn't counted (count.js), because its address holds the key.
 - **NoriHasAVoice 1.7** is out (12/25, CurseForge file 10607031): Battle.net whispers from friends on the list. Waiting on a tester.
 - The app is public since 12/21: margintools.app/client (/app forwards there; not in the site's menu), code and releases at
   github.com/ZGHoll/margin-tools-app (`C:\Users\zachd\margin-tools-app`). New version: bump `appVersion`, `go run ./winres/make`,
