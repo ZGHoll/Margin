@@ -206,6 +206,8 @@ something is done, take it out (git keeps it). The long version, with every fini
 - **Set on TikTok, YouTube and Instagram, stories on Instagram 5 minutes later** (Pacific), all at 10:00 AM: Europe Sun 12/27, Margin's Discord Mon 12/28, Gold before 300 Tue 12/29,
   Craft vs buy Wed 12/30, 454 gold Thu 12/31, Dungeons by level Fri 1/1, Leveling Sat 1/2, Leaderboards Tue 1/5 (the boards start over that morning). TikTok stories are Zach's, from the
   phone (`1 Ready to post`, "- story").
+  Europe was replaced on all three 12/26: "The addon still has US prices for now" is cut out and its last scene says the addon has Europe too (YouTube XW7L-1hMUXE; the first upload,
+  Ns73LdiwWQo, is private, not deleted). Meta's "Move to Drafts" left the old reel in the list as "Failed to publish", so it was deleted.
 - **Prices moved since they were recorded (12/26, `next/prices.py`), waiting on Zach:** 454 gold's old video is wrong now (555g55s55c, profit 174g, none sold); the new script (888 to 777,
   666, 555 in four days; Soul Bags sell instead) is in the scripts doc for Zach to record, then rebuild video, cover and story and replace the 12/31 posts. Said against today:
   Craft vs buy saves "about 100 gold": 66g. Gold before 300: Lil' Smoky sells for "around 17": 14g85; Helm of Fire 9g of mats, sells 22: 11g and 17g; Shadoweave Mask "about 2 gold": 95s.
