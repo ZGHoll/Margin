@@ -13,7 +13,9 @@ def check(name, ok, got=""):
 for f in glob.glob(os.path.join(SITE, "*.html")):
     page = os.path.basename(f); html = site(page)
     check(page + " counts through count.js only", "beacon.min.js" not in html)
-    if page not in ("review.html", "app.html", "discord.html"):   # the last two only send people on
+    if page == "testers.html":   # its address holds the key to it, which the counter could pass on
+        check(page + " isn't counted", "count.js" not in html)
+    elif page not in ("review.html", "app.html", "discord.html"):   # the last two only send people on
         check(page + " loads count.js", '/count.js"' in html)
 
 with sync_playwright() as p:
