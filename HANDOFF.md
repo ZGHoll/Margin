@@ -35,7 +35,7 @@ something is done, take it out (git keeps it). The long version, with every fini
 - Artwork: `5 Logos and banners`.
 
 ## Where things are
-- **Addon 2.0.7** is out (12/26, noon, CurseForge file 10632163 and Wago, `addon-live` = 832259c). 2.0.6 the same morning. 12/25: 2.0.4 (everything that was waiting on `main`) and 2.0.5.
+- **Addon 2.0.8** is out (12/26, 4:30 PM, Europe; CurseForge file 10638168 and Wago, `addon-live` = c936cc6). 2.0.7 at noon, 2.0.6 the same morning. 12/25: 2.0.4 (everything that was waiting on `main`) and 2.0.5.
 - **2.0.3** (12/23) and 2.0.2 (12/22: the crafter you pick stays lit, arrows in that window) came before.
 - **2.0.1**, the same evening: craft request fixes (not tried between two real players yet) and the Everloot route spots.
   Store page text can't be changed by either store's API: it's pasted by hand or in Chrome, signed in (texts: `7 Store pages`).
@@ -49,7 +49,7 @@ something is done, take it out (git keeps it). The long version, with every fini
 - Store pages for 2.0: addon/CURSEFORGE_DESCRIPTION.md and WAGO_DESCRIPTION.md, for Zach to paste.
 - Worktree C:\Users\zachd\Margin-2.0 (branch addon-2.0) is merged; `tools/hub_preview` draws every 2.0 page from the real code: run it after
   layout changes. HILLS in `tools/ridge_maps.py` marks ranges with nodes on top, by eye (Hinterlands so far).
-- **Windows app 0.2.2** is out (12/26). 0.2.1 (12/26) is on Zach's PC (it wrote Accounts.lua there, 12/26 10:13 AM). 12/25: 0.1.9 (new prices looked for every 10 minutes)
+- **Windows app 0.2.3** is out (12/26, European prices). 0.2.2 the same day. 0.2.1 (12/26) is on Zach's PC (it wrote Accounts.lua there, 12/26 10:13 AM). 12/25: 0.1.9 (new prices looked for every 10 minutes)
   and 0.2.0. Versions before 0.2.1 ask about an update only right after they start, and not while the game is open: someone stuck on one has to quit it and
   open it with WoW closed, or download it from margintools.app/client.
 - **NoriHasAVoice 1.7** is out (12/25, CurseForge file 10607031): Battle.net whispers from friends on the list. Waiting on a tester.
@@ -64,13 +64,11 @@ something is done, take it out (git keeps it). The long version, with every fini
   Trials: about 65 seconds, done when the US run is, US run not slower, every US file the same. Files in `site/eu/`, memory in `cache/eu/` (with last hour's files).
   Tests: `tests/data/test_europe.py`, `tests/browser/test_europe.py`.
 - Checked live 12/26: flips, sales a day and best crafts have filled in, and a first visit on European time starts on Horde · EU PvP by itself (`EU_FROM`, `site/theme.js`; take the date out later).
-- **The addon part: on main since 12/26/2026, not released** (Zach: "Let's finish Europe in the addon"). `PricesEU.lua` (packed by `release.py` from `site/eu/addon-prices.json`, up to 48 hours
+- **The addon part: released 12/26/2026 in 2.0.8, with app 0.2.3** (Zach: "Go ahead and release the EU update"). `PricesEU.lua` (packed by `release.py` from `site/eu/addon-prices.json`, up to 48 hours
   old, else the empty one: US prices) takes the place of `Prices.lua` when `MarginUI.region()` is "eu"; about 17 ms more at login, 0.5 MB more to download. It says which side it's from
   in everything it sends: sync lines and codes `h=eu:1:113`, a run's `house` "eu:1:113" (or "eu:avg"), a mail sale's ruleset 101 instead of 1. European parties are looked up in Blizzard's
-  European data (`profile-forever-eu`, not seen answering yet) and shown as "EU PvP", with links to the European armory. The site's half of all that is live.
-- **To release it (waits for Zach's "release it"):** 2.0.8's version and notes; in `site/whats-new.html` a 2.0.8 entry, and take "Margin Tools in game still has the US prices for now." out of the
-  12/23 one; in `app.js` `drawHousePop` let `byAddon` be true for Europe too. Then app 0.2.3 (its code is on main in its repo): a game whose `WTF\Config.wtf` says `portal "EU"` gets
-  `eu/addon-prices.lua` as `PricesEU.lua`, only once the addon has that file. Order: addon first. New file: a full restart in game.
+  European data (`profile-forever-eu`, not seen answering yet) and shown as "EU PvP", with links to the European armory. The app: a game whose `WTF\Config.wtf` says `portal "EU"` gets
+  `eu/addon-prices.lua` as `PricesEU.lua`. **No European player has confirmed any of it yet**: if one says they see US prices, `GetCurrentRegionName()` and that line in Config.wtf are the first things to ask for.
 - The daily price release packs `PricesEU.lua` only into an addon whose .toc lists it, so 2.0.7's stay as they were.
 - Moving today is empty in Europe until its prices are 4 days old (Sunday 12/27, evening), and until then every European price reads "fair", not "solid".
 - US only so far: item pages, the bot, market report, leaderboards' "armory" links. Korea and Taiwan have houses too (PvP and Normal only): left out.
@@ -81,7 +79,7 @@ something is done, take it out (git keeps it). The long version, with every fini
   other users."), so it can't be tried on Zach's PC. The screenshot of 12/25 with two clients was a tester's, on 2.0.5, and showed nothing from the other account.
   - Next: that tester on 2.0.7 and app 0.2.2 (the steps were given to Zach 12/26). If it's still empty: the line `/margin cd check` gives. "Only one WoW account" there would mean
     the two clients run from two WoW folders or PCs: the app reads one folder on one PC, anything else isn't built.
-  - Zach's game folder has 2.0.7 since 12/26, noon (copied in, the app's Accounts.lua kept). It needs a full restart of the game.
+  - Zach's game folder has 2.0.8 since 12/26, 4:35 PM (copied in, the app's Accounts.lua kept). It needs a full restart of the game.
   - What was fixed on the way: Accounts.lua ships with the addon (2.0.5: the game loads only files there when it started; read as the cause at the time, not proven),
     the same first name on both accounts hid one (2.0.6), the update prompt (app 0.2.1). `/margin cd check` says which step is missing.
     The whole chain passes here with a real save file and two made-up accounts.
