@@ -212,8 +212,8 @@ something is done, take it out (git keeps it). The long version, with every fini
   Ns73LdiwWQo, is private, not deleted). Meta's "Move to Drafts" left the old reel in the list as "Failed to publish", so it was deleted.
 - **Zach's voice sounds off in the raw takes, not in the finished videos (12/26; Zach: "Save this. We'll sort it tomorrow").** Most likely OBS's noise gate on Mic/Aux: it goes
   to total silence between words, 10 to 28 times a minute in 12 of 14 takes; the two without it are from the evening of 12/19. The new Focusrite mic (12/24) is quieter, so the
-  same gate cuts far more. To do before the next recordings (454 gold, Leveling, Leaderboards): gate off (Zach was asked whether Claude should do it, with OBS closed and a backup
-  of its scene file), gain up to about -12 dB on loud words, sound in both ears, then a 20 second test to measure.
+  same gate cuts far more. To do before the next recordings (454 gold, Leveling, Leaderboards): the gate is off since 12/27, 1:20 PM (Zach: "Turn it off"; the settings from before are in
+  `C:\Users\zachd\obs-settings-backup`). Still to do: gain up to about -12 dB on loud words, sound in both ears, then a 20 second test to measure.
 - **Prices moved since they were recorded (12/26, `next/prices.py`), waiting on Zach:** 454 gold's old video is wrong now (555g55s55c, profit 174g, none sold); the new script (888 to 777,
   666, 555 in four days; Soul Bags sell instead) is in the scripts doc for Zach to record, then rebuild video, cover and story and replace the 12/31 posts. Said against today:
   Craft vs buy saves "about 100 gold": 66g. Gold before 300: Lil' Smoky sells for "around 17": 14g85; Helm of Fire 9g of mats, sells 22: 11g and 17g; Shadoweave Mask "about 2 gold": 95s.
