@@ -5,6 +5,11 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Product
 
+- **Margin Certified crafters** (12/27/2026, Zach: "Crafters that have consistently crafted items for players and haven't scammed", "Mock it up", then "1 Seal"): the badge is a gold
+  seal with a check beside the name. It goes by finished trades that both players' addons saw, never star ratings or comments: the one who got the items is asked once, "Was everything as
+  agreed?". Nobody is ever listed as a scammer: a crafter with problems only loses the badge, and nobody else sees why. "Goes by past crafts. It's not a guarantee." is always said with it.
+  First part, in the addon only, nothing uploaded: your own record, the question, "made 2 for you" when you ask. The badge comes after (your name shown only if you choose to); starting numbers:
+  25 crafts, 10 different players, 3 weeks, 95% finished. Crafts sent by mail aren't seen yet, so no share of finished ones is shown until they are.
 - **Cooldowns on other WoW accounts** (12/25/2026, Zach: "IE: mooncloth on a character from a different sub", then "Build it with the ability to rename
   accounts, draw it separately as well instead of bundling"): the Windows app reads every account's saved file on the PC and writes their cooldowns into the
   addon's `Accounts.lua`. From 2.0.5 the zip ships it empty and the app (0.2.0) only rewrites what's in it: the game loads only files that were

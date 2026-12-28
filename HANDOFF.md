@@ -35,6 +35,13 @@ something is done, take it out (git keeps it). The long version, with every fini
 - Animated server icon: `5 Logos and banners/margin-discord-icon-animated.gif`. Needs Boost Level 1 (2 boosts) before Discord takes it.
 - Artwork: `5 Logos and banners`.
 
+## Margin Certified (12/27/2026)
+
+- First part built on the branch `certified` (folder `C:\Users\zachd\Margin-certified`), not on `main`: 2.0.9 can go out without it. New file `MarginCrafters.lua` + `test_crafters.lua`.
+- Waits on one real trade in game: does the game say "Trade complete", do the bags agree, is the other player's whole name there? After any trade, `/margin crafts trade` prints it.
+  `/margin crafts trade test` shows the question. Then two players: ask, make, trade (the one who asked gets the question).
+- After that: the badge, the card and the progress bar as in the mockup (`8 Mockups and tests/Margin Certified crafters`; testers were asked in #general-testing), which needs uploads, name rules and mail.
+
 ## Where things are
 - **Next: addon 2.0.9, on `main`, not released.** In it: the new craft requests, auction house times to copy, Everloot's newest spots and the weekly audit's addon fixes (12/27).
   Test version 3 is with the testers (#general-testing) and the same files are in Zach's game folder. Needs their results, then Zach's "release it".
