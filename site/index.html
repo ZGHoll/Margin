@@ -32,6 +32,9 @@
 <title>WoW Forever gold tools | Margin</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="c.css">
+<link rel="preload" href="fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/barlow-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="look.css">
 </head>
 <body>
 
@@ -49,8 +52,10 @@
   <circle cx="26" cy="38" r="5" fill="url(#mtgold)"/>
   <path d="M26.0 38.0 L36.6 34.5 L29.5 27.4 Z" fill="url(#mtgold)" stroke="url(#mtgold)" stroke-width="1.5" stroke-linejoin="round"/>
 </svg>
-      <span><b>MARGIN</b><small>A tool by Suln</small></span>
+      <b>MARGIN</b>
     </a>
+    <nav class="groups" aria-label="Margin sections"><span class="gl" aria-hidden="true"></span><button type="button" class="grp" data-group="plan" aria-pressed="false">Plan</button><button type="button" class="grp" data-group="crafting" aria-pressed="false">Crafting</button><button type="button" class="grp" data-group="gathering" aria-pressed="false">Gathering</button><button type="button" class="grp" data-group="prices" aria-pressed="false">Prices</button><button type="button" class="grp" data-group="dungeons" aria-pressed="false">Dungeons</button><button type="button" class="grp" data-group="raid" aria-pressed="false">Raid</button></nav>
+    <button type="button" class="ss-open" id="ssOpen" aria-label="Search"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Search</span></button>
     <button type="button" class="housechip" id="houseChange" aria-label="Change your auction house" aria-haspopup="dialog" aria-expanded="false" aria-controls="housePop">
       <span id="updatedBox" class="status"><span class="dot"></span><span id="updated" class="sr">Loading prices...</span></span>
       <span id="houseBar"><b id="houseBarName">Choose your auction house</b></span><span class="hc-age" id="updAge"></span>
@@ -70,7 +75,7 @@
     <kbd class="ss-key" aria-hidden="true">/</kbd>
     <div id="siteResults" class="site-results" role="listbox" hidden></div>
   </div>
-    <button type="button" class="ss-open" id="ssOpen" aria-label="Search"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <button type="button" class="get-addon" id="getAddon">Get the addon</button>
     <div class="sync" id="syncBox">
       <a href="upload.html" class="nav-upload" id="syncBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>Upload</span></a>
       <button type="button" class="me" id="meBtn" hidden aria-haspopup="true" aria-expanded="false" aria-controls="meMenu"><span class="me-ok"><span aria-hidden="true">✓</span> Synced</span><span class="me-profs" id="meProfs"></span><span class="me-av" id="meAv">M</span></button>
@@ -80,19 +85,19 @@
 </header>
 <div class="hp-dim" id="houseDim" hidden></div>
 
-<main class="wrap" id="top">
-  <nav class="groups" aria-label="Margin sections">
-    <button type="button" class="grp" data-group="plan" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="17" r="11"/><path d="M16 10v7l5 3"/><path d="M12 3h8"/></svg>Plan</button>
-    <button type="button" class="grp" data-group="crafting" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h17c0 4-3 6-7 6v3h5v4H9v-4h5v-3C9 15 6 13 4 9z"/><path d="M21 9h6c-1 3-3 4-6 4"/><path d="M8 27h16"/></svg>Crafting</button>
-    <button type="button" class="grp" data-group="gathering" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 27c0-11 7-19 21-21-1 13-9 20-19 20"/><path d="M6 27 18 15"/></svg>Gathering</button>
-    <button type="button" class="grp" data-group="prices" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 26h24"/><path d="M5 21l6-7 6 4 9-11"/><path d="M21 7h5v5"/></svg>Prices</button>
-    <button type="button" class="grp" data-group="dungeons" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 28V10l3-3 3 3v3h3V9l2-3 2 3v4h3v-3l3-3 3 3v18"/><path d="M5 28h22"/><path d="M13 28v-6a3 3 0 0 1 6 0v6"/></svg>Dungeons</button>
-    <button type="button" class="grp" data-group="raid" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4c-6 0-10 4-10 10 0 3 1.5 5.5 4 7v4h12v-4c2.5-1.5 4-4 4-7 0-6-4-10-10-10z"/><circle cx="12" cy="14" r="2.4"/><circle cx="20" cy="14" r="2.4"/><path d="M14 25v3M18 25v3M16 18l-1.2 3h2.4z"/></svg>Raid</button>
-  </nav>
-  <div class="sec-wrap">
+<main>
+<div class="k-top" id="lookBar">
+  <div class="house-line" id="houseNotice" hidden>
+    <p>Showing <b id="houseNoticeName"></b><span id="houseNoticeRegion"></span>. Is that yours?</p>
+    <div class="btnrow">
+      <button type="button" class="navbtn primary" id="confirmHouse">Yes</button>
+      <button type="button" class="navbtn" id="findHouseBtn">Change</button>
+    </div>
+  </div>
+  <div class="sec-wrap"><div class="sec-in">
   <nav class="sections" aria-label="In this section">
     <button type="button" class="sec" data-section="crafting" aria-pressed="false">Recipes</button>
-    <button type="button" class="sec ctab" data-ctab="rank" aria-pressed="false">Rankings</button>
+    <button type="button" class="sec ctab" data-ctab="rank" aria-pressed="false">Profits</button>
     <button type="button" class="sec ctab" data-ctab="cvb" aria-pressed="false">Craft vs buy</button>
     <button type="button" class="sec ctab" data-ctab="hunt" aria-pressed="false">Recipes to hunt</button>
     <button type="button" class="sec ctab" data-ctab="lvl" aria-pressed="false">Leveling</button>
@@ -108,17 +113,16 @@
     <button type="button" class="sec dtab" data-dtab="clears" aria-pressed="false">Full clears</button>
     <button type="button" class="sec dtab" data-dtab="solo" aria-pressed="false">Solo farms</button>
     <button type="button" class="sec dtab" data-dtab="boards" aria-pressed="false">Leaderboards</button>
+    <button type="button" class="sec" data-section="call" aria-pressed="false">Call tomorrow</button>
+    <button type="button" class="sec" data-section="addon" aria-pressed="false">The addon</button>
   </nav>
-  </div>
+  </div></div>
+</div>
+<!-- The pages with the new look are drawn in here (look.js); every other page is below, in #top -->
+<div id="look" hidden></div>
+<div class="wrap" id="top">
 
   <section class="picker" id="picker" aria-label="Your auction house">
-    <div class="house-line" id="houseNotice" hidden>
-      <p>Showing <b id="houseNoticeName"></b><span id="houseNoticeRegion"></span>. Is that yours?</p>
-      <div class="btnrow">
-        <button type="button" class="navbtn primary" id="confirmHouse">Yes</button>
-        <button type="button" class="navbtn" id="findHouseBtn">Change</button>
-      </div>
-    </div>
     <details class="finder" id="houseHelp">
       <summary class="sr">Auction house finder</summary>
       <div class="help-body">
@@ -381,6 +385,9 @@
 
   <div class="divider" id="aboutDivider" hidden aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M9 1l2.600 6.400L18 9l-6.400 2.600L9 18l-2.600-6.400L0 9l6.400-1.600z" fill="currentColor"/></svg></div>
 
+  <div id="sec-call" class="section" hidden></div>
+  <div id="sec-addon" class="section" hidden></div>
+
   <section id="about" aria-labelledby="aboutTitle" hidden>
     <h2 id="aboutTitle" style="font:700 1.3rem var(--serif);letter-spacing:.12em;color:var(--gold-hi);text-align:center;margin:0 0 10px">About Margin</h2>
     <div class="about-grid about-flow">
@@ -481,6 +488,7 @@
     </div>
     <p style="text-align:center;margin-top:16px"><a href="#top">Back to the top &uarr;</a></p>
   </section>
+</div>
 </main>
 
 <footer>
@@ -500,6 +508,9 @@
 <!-- After everything on the page: the prices can be here before app.js is, and it needs all of the page then -->
 <script src="sync.js"></script>
 <script src="app.js"></script>
+<script src="look.js"></script>
+<script src="pages.js"></script>
+<script src="pages2.js"></script>
 <!-- Cloudflare Web Analytics: page views only, no cookies (count.js; leave a browser out: /not-me) -->
 <script defer src="/count.js"></script>
 </body>

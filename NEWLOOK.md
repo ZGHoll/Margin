@@ -1,0 +1,32 @@
+# The new look, being built (branch `new-look`, never `main` until Zach says so)
+
+Zach, 12/27/2026: "start building it. Add all the missing stuff, refine the things shown in the video, smooth all
+transitions immensely so there's no choppiness at all. Continue to look for additions as you do so. Again; memorable,
+functional. Reasons to come back."
+
+## How it's put together
+
+- `site/app.js` stays the engine: data, settings, address, shopping list, sync, search, and the pages that keep their old
+  drawing (Craft vs buy, Recipes to hunt, Leveling, Crates, Materials, Flips, Disenchant, Solo farms, Leaderboards). It
+  hands its helpers over as `window.MarginApp`, and `render()` asks `window.MarginLook` first.
+- `site/look.js`: the motion (springs), the shared pieces (picks, the arrow, the stage) and the six drawn pages: Plan,
+  Crafting, Routes, Market, Full clears, Raid. `site/look.css`: the look, for the new pages and the old ones.
+- `update_data.py`: `history/month-<ruleset>-<house>.json`, a month of the busiest items' prices in one small file.
+- `art/dungeon-*-l.webp`: the paintings at the game's full size (2048 wide), for big screens.
+- `tools/preview.py`: the site from this folder at http://localhost:8790, prices from the live site.
+
+## Rules for motion
+
+- Only `transform` and `opacity` move. Never width, height, top, left or filter on something big.
+- Everything can be interrupted: a new goal is taken from where the thing is, at the speed it has (springs in look.js).
+- Pictures are decoded before they're shown. Hovering never builds a page's worth of elements.
+- Reduced motion: everything lands at once.
+- The one moment on a first visit stays Plan's; nothing else moves by itself.
+
+## Zach's rules for this look
+
+- The site must never read as an ad for the addon: one quiet header button, its own page, a route command, "Copy for the
+  addon". Panels show the site's own numbers. Pictures melt into the page, never picture then flat navy.
+- Brand navy and gold only. The arrow: fades in from the list, lit from above, gold only at the very tip.
+- Not cartoony. Calm, minimal, built with purpose.
+- Nothing about this goes to Discord.

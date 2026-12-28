@@ -721,7 +721,7 @@
   var rsMulti = false;      // more than one realm type to choose from
   var TABS = ["rank", "cvb", "hunt", "lvl"];   // the shopping list moved to the corner drawer (shopPill)
   // Top-level switch. "crafting" is the original Margin page.
-  var SECTIONS = ["plan", "crafting", "gathering", "routes", "flips", "dungeons", "raid", "disenchant", "crates", "prices"];   // every section (each has its own address)
+  var SECTIONS = ["plan", "crafting", "gathering", "routes", "flips", "dungeons", "raid", "disenchant", "crates", "prices", "call", "addon"];   // every section (each has its own address)
   // The second tab row scrolls sideways when it's wider than the screen: fade its right edge with an arrow until
   // it's scrolled to the end, so the tabs past the edge aren't a secret. Read after the frame is drawn (the row's
   // tabs were just shown or hidden), and only touch the classes when the answer changes.
@@ -744,7 +744,7 @@
   })();
 
   // The five tabs at the top, and the sections inside each (shown as a second row when there's more than one).
-  var GROUPS = { plan: ["plan"], crafting: ["crafting", "crates"], gathering: ["routes", "gathering"], prices: ["prices", "flips", "disenchant"], dungeons: ["dungeons"], raid: ["raid"] };
+  var GROUPS = { plan: ["plan"], crafting: ["crafting", "crates"], gathering: ["routes", "gathering"], prices: ["prices", "flips", "disenchant", "call"], dungeons: ["dungeons"], raid: ["raid"], addon: ["addon"] };
   function groupOf(sec) { for (var g in GROUPS) if (GROUPS[g].indexOf(sec) !== -1) return g; return "plan"; }
   var lastInGroup = {}, lastGroupShown = null;
   var activeSection = "crafting";
@@ -778,6 +778,10 @@
       text: "The cheapest way to fill each Waylaid crate, by gold per Merchant's Favor." },
     flips: { title: "Vendor flips in WoW: Forever",
       text: "Listings under what a vendor pays, or far under their normal price." },
+    call: { title: "Call tomorrow's prices in WoW: Forever",
+      text: "Five items a day: up or down tomorrow? Come back and see if you were right." },
+    addon: { title: "Margin Tools, the WoW: Forever addon",
+      text: "Everything on Margin, inside the game." },
     raid: { title: "Raid consumables in WoW: Forever",
       text: "What a raid night takes for your class and spec, and an estimate of the cost at your auction house." }
   };
@@ -3763,7 +3767,9 @@
     disenchant: "WoW Forever: disenchant or sell? | Margin",
     crates: "WoW Forever Waylaid crates: cheapest fill | Margin",
     prices: "WoW Forever price history for every item | Margin",
-    raid: "WoW Forever raid consumables by class and spec, with costs | Margin"
+    raid: "WoW Forever raid consumables by class and spec, with costs | Margin",
+    call: "Call tomorrow's WoW Forever prices | Margin",
+    addon: "Margin Tools, the WoW Forever gold addon | Margin"
   };
   // A list is remembered by the heading above it (not its position), so after a house or filter change the
   // "Show all" you opened stays with that list and doesn't jump to another one.
@@ -4302,7 +4308,7 @@
   // the sections themselves. Its lists load the first time the box is used; picking a result opens the right place.
   var siteIndex = null, siteSel = -1;
   var SECTION_LABELS = { plan: "Plan", crafting: "Crafting", gathering: "Gathering", routes: "Farm routes", flips: "Flips",
-    dungeons: "Dungeons", raid: "Raid consumables", disenchant: "Disenchant", crates: "Crates", prices: "Prices" };
+    dungeons: "Dungeons", raid: "Raid consumables", disenchant: "Disenchant", crates: "Crates", prices: "Prices", call: "Call tomorrow", addon: "The addon" };
   function loadSiteIndex() {
     if (siteIndex) return siteIndex;
     var out = [];
@@ -4396,11 +4402,13 @@
   function openRecipe(prof, name) {
     if ($("profession").value !== prof) { $("profession").value = prof; onProfessionChange(); }
     activeTab = "rank";
+    if (window.MarginLook) { window.MarginLook.pick("recipe", prof, name); openSection("crafting"); return; }
     if ($("search")) $("search").value = name;
     openSection("crafting");
   }
   // A route or dungeon: open its section, then find its row (they draw once their data is in) and open or show it.
   function openRow(section, kind, key) {
+    if (window.MarginLook) { if (section === "dungeons") activeDtab = "clears"; window.MarginLook.pick(kind, key); openSection(section); return; }
     openSection(section);
     var tries = 0;
     (function look() {
@@ -5344,6 +5352,14 @@
       b.setAttribute("aria-pressed", String(on));
     });
     if (activeSection === "dungeons" && document.querySelector(".sections")) { document.querySelector(".sections").hidden = false; subNavHint(); }
+    // The pages with the new look draw themselves (look.js); the rest are drawn here, as before.
+    var look = window.MarginLook, own = look && look.owns(activeSection, crafting ? activeTab : activeSection === "dungeons" ? activeDtab : "");
+    if (look) look.turn(own, activeSection + "/" + (crafting ? activeTab : activeSection === "dungeons" ? activeDtab : ""));
+    if (own) {
+      document.title = crafting ? "WoW Forever " + s.profession + " profits | Margin" : PAGE_TITLES[activeSection];
+      look.draw(own, s);
+      return;
+    }
     if (!crafting) {
       var info = SECTION_INFO[activeSection];
       document.title = PAGE_TITLES[activeSection] || ("Margin - " + info.title);
@@ -5950,6 +5966,28 @@
     window.scrollTo(0, 0);
   }
 
+  // What look.js draws its pages with: the data, the sums and the lists above, so both always show the same numbers.
+  window.MarginApp = {
+    get data() { return data; }, get icons() { return iconData; }, get names() { return histNames; }, get region() { return region; },
+    get usesAddon() { return usesAddon; }, get mySkills() { return mySkills; }, get me() { return syncMeta; }, get sales() { return sales; },
+    get section() { return activeSection; }, get item() { return pricesItem; }, set item(v) { pricesItem = v; },
+    key: function () { return activeRuleset + ":" + $("house").value; }, place: function () { return (region === "eu" ? "eu:" : "") + $("house").value; },
+    settings: currentSettings, render: render, freshJson: freshJson, load: loadObj, save: saveObj, agoText: agoText,
+    go: function (sec, tab) { activeSection = sec; if (sec === "crafting") activeTab = tab || "rank"; if (sec === "dungeons") activeDtab = tab || "clears"; render(); },
+    openItem: openItem, openRecipe: openRecipe, houseName: houseName, houseCut: houseCut, houseLabelFor: houseLabelFor, priceFor: priceFor,
+    computeRows: computeRows, believable: craftBelievable, cooldown: craftCooldown, craftCount: craftCount, soldFor: soldFor, count: formatCount,
+    skillText: skillText, sourceSegments: sourceSegments, npcUrl: npcUrl, itemUrl: wowheadItem, speedText: speedText, profIcon: iconFor, quality: qualityOf,
+    professions: professionNames, setProfession: function (n) { $("profession").value = n; onProfessionChange(); },
+    routeRows: routeRows, dungeonRows: dungeonRows, soloFarmRows: soloFarmRows, flipRows: flipRows, flipTotal: flipTotal, tomtom: tomtomLines,
+    routes: loadRoutes, dungeons: loadDungeons, flips: loadFlips, verified: loadVerified, art: loadArt, boards: loadBoards, clock: lbClock, mapping: mappingCard,
+    dungeonArt: dungeonArt, zoneArt: zoneArt, histIndex: loadHistIndex, shard: loadShard, series: seriesInfo, topTraded: topTraded,
+    raidLines: raidLines, raidCraft: raidCraftCost, raidLasts: raidLasts, raidThanks: raidThanks, raidCustom: raidCustom, raidPrefs: raidPrefs,
+    saveRaid: function () { saveObj("forever-raid2", raidPrefs); }, suggest: function () { return errorUrl + "/suggest"; },
+    planPrefs: planPrefs, savePlan: savePlan, skillFor: skillFor, favs: favs, saveFavs: function () { saveObj("forever-favs", favs); },
+    addCraft: function (key, n) { list[key] = (list[key] || 0) + (n || 1); saveObj("forever-list", list); updateListCount(); bumpPill(); if (shopOpen) render(); },
+    addItem: addItemToList, code: marginCode, updated: function () { return new Date(data.updated); }
+  };
+
   var startTheme = "dark";
   try { startTheme = localStorage.getItem("forever-theme") || "dark"; } catch (e) { /* ignore */ }
   applyTheme(startTheme);
@@ -6027,6 +6065,9 @@
       if (known && want !== data.ruleset) {
         return loadRuleset(want).then(applyRuleset).catch(function () { /* stay on the default realm type */ });
       }
+    })
+    .then(function () {   // look.js comes right after this script: the prices can be in before it is
+      return document.readyState !== "loading" ? null : new Promise(function (go) { document.addEventListener("DOMContentLoaded", go); });
     })
     .then(function () {
       var hadIcons = iconsIn;   // then the first drawing has them already: no second one

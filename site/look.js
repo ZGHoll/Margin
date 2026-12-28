@@ -1,0 +1,404 @@
+// Margin's new look: the motion, the shared pieces and the pages drawn with them (Plan, Crafting's profits, Market,
+// Full clears, Routes, Raid, Call tomorrow, the addon). app.js has the data and the sums and hands them over as
+// window.MarginApp; its render() asks MarginLook.owns() first and draws every other page itself.
+(function () {
+  "use strict";
+  const A = window.MarginApp, look = document.getElementById("look"), old = document.getElementById("top");
+  if (!A || !look) return;
+  const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+  const calmQ = matchMedia("(prefers-reduced-motion: reduce)"), phoneQ = matchMedia("(max-width: 860px)"), touch = matchMedia("(hover: none)").matches;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wait = ms => new Promise(r => setTimeout(r, ms));
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const plural = (n, a, b) => n + " " + (n === 1 ? a : b || a + "s");
+
+  // ------------------------------------------------------------------ motion
+  // One loop moves everything that moves. A spring has a place, a speed and a goal: a new goal in the middle of a move is
+  // taken from where it is, at the speed it has, so nothing ever jumps or starts over. Worked out exactly for any time
+  // between two frames, so it's the same at 60 and 144 Hz, and never swings past its goal.
+  const moving = new Set();
+  let before = 0, frame = 0;
+  function tick(t) {
+    const dt = clamp((t - before) / 1000, 0.001, 0.032);
+    before = t;
+    moving.forEach(s => s.step(dt));
+    frame = moving.size ? requestAnimationFrame(tick) : 0;
+  }
+  class Spring {
+    constructor(draw, at, speed) { this.draw = draw; this.x = this.to = at || 0; this.v = 0; this.w = speed || 22; this.end = 0.02; }
+    go(to, now) {
+      this.to = to;
+      if (now || calmQ.matches || document.hidden) { this.x = to; this.v = 0; moving.delete(this); this.draw(to); if (this.done) this.done(); return; }
+      if (to === this.x && !this.v) return;
+      moving.add(this);
+      if (!frame) { before = performance.now(); frame = requestAnimationFrame(tick); }
+    }
+    step(dt) {
+      const d = this.x - this.to, e = Math.exp(-this.w * dt), n = (this.v + this.w * d) * dt;
+      this.x = this.to + (d + n) * e;
+      this.v = (this.v - this.w * n) * e;
+      if (Math.abs(this.x - this.to) < this.end && Math.abs(this.v) < this.end * 20) { this.x = this.to; this.v = 0; moving.delete(this); }
+      this.draw(this.x);
+      if (this.x === this.to && this.done) this.done();
+    }
+  }
+  // Something that runs its course once (a route drawing itself). Returns what stops it.
+  function run(ms, draw, end) {
+    if (calmQ.matches) { draw(1); if (end) end(); return () => {}; }
+    let start = 0, on = true;
+    const step = t => { if (!on) return; start = start || t; const x = Math.min(1, (t - start) / ms); draw(x); if (x < 1) requestAnimationFrame(step); else if (end) end(); };
+    requestAnimationFrame(step);
+    return () => { on = false; };
+  }
+  // Pictures are ready before they're shown
+  const ready = {};
+  function picture(url) {
+    if (!url) return Promise.resolve();
+    if (ready[url]) return ready[url];
+    const i = new Image(), p = ready[url] = new Promise(done => {
+      i.onload = () => (i.decode ? i.decode() : Promise.resolve()).then(done, done);
+      i.onerror = done;
+    }).then(() => { p.in = true; });
+    p.img = i;   // (held, so the browser keeps it decoded)
+    i.src = url;
+    return p;
+  }
+  const big = () => innerWidth * (window.devicePixelRatio || 1) > 1300;
+  const painting = file => file && (big() ? file.replace(/\.webp$/, "-l.webp") : file);
+
+  // ------------------------------------------------------------------ words and numbers
+  const coin = k => `<i class="cn ${k}">${k}</i>`;
+  const M = v => {   // copper as gold and silver; copper only under a gold
+    v = Math.round(v);
+    const s = v < 0 ? "-" : "";
+    v = Math.abs(v);
+    const g = Math.floor(v / 1e4), b = Math.floor(v / 100) % 100, c = v % 100;
+    return s + ([g ? g.toLocaleString("en-US") + coin("g") : "", b ? b + coin("s") : "", c && !g ? c + coin("c") : ""].filter(Boolean).join(" ") || "0" + coin("c"));
+  };
+  const nb = h => `<span class="k-nb">${h}</span>`;
+  const G = v => { const g = v / 1e4; return g >= 1 ? Math.round(g).toLocaleString("en-US") + " gold" : Math.max(1, Math.round(v / 100)) + " silver"; };
+  const pct = r => (r >= 1 ? "+" : "-") + Math.abs(Math.round((r - 1) * 100)).toLocaleString("en-US") + "%";
+  const hm = m => { m = Math.round(m); return m < 60 ? plural(m, "minute") : Math.floor(m / 60) + (m < 120 ? " hour" : " hours") + (m % 60 ? " " + plural(m % 60, "minute") : ""); };
+  const hs = m => ((m >= 60 ? Math.floor(m / 60) + "h " : "") + (m % 60 ? m % 60 + "m" : "")).trim();
+  const TIMES = ["no", "once", "twice", "three times", "four times", "five times", "six times", "seven times", "eight times", "nine times", "ten times"];
+  const iconUrl = id => { const p = id && A.icons.icons[String(id)]; return p && /^https:\/\/render\.worldofwarcraft\.com\//.test(A.icons.host) ? A.icons.host + p : ""; };
+  const ico = id => { const u = iconUrl(id); return u ? `<img class="k-i" src="${u}" alt="" decoding="async">` : '<span class="k-i"></span>'; };
+  const nameOf = id => (A.data.names || {})[id] || (A.names && A.names[id] && A.names[id][0]) || "Item " + id;
+  const tip = (id, name) => `<a class="k-tip" href="${A.itemUrl(id)}" target="_blank" rel="noopener noreferrer">${esc(name)}</a>`;
+  const store = { get: (k, d) => { try { const v = JSON.parse(localStorage.getItem("margin-" + k)); return v === null ? d : v; } catch (e) { return d; } },
+    set: (k, v) => { try { localStorage.setItem("margin-" + k, JSON.stringify(v)); } catch (e) { /* private mode */ } } };
+  const prefs = Object.assign({ time: 120, group: 0, gp: "Herbalism", sk: {} }, store.get("look", {}));
+  const keepPrefs = () => store.set("look", prefs);
+
+  // ------------------------------------------------------------------ days
+  // Day numbers are Unix days, as the price history has them. Your last visit: the last time you were here before this
+  // visit (6 hours apart or more). It stays on this device.
+  const today = Math.floor(Date.now() / 864e5), dayDate = d => new Date(d * 864e5 + 432e5);
+  const visits = (() => {
+    const v = store.get("visits", {}), now = Date.now();
+    if (!v.now || now - v.now > 216e5) { v.last = v.now || 0; v.first = !v.now; }
+    v.now = now;
+    store.set("visits", v);
+    return v;
+  })();
+  const lastDay = visits.last ? Math.floor(visits.last / 864e5) : null;
+  const md = d => dayDate(d).toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", timeZone: "UTC" });
+  const since = d => d >= today ? "Today" : d === today - 1 ? "Since yesterday" : d > today - 7 ? "Since " + dayDate(d).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" })
+    : "Since " + dayDate(d).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
+
+  // One market's last month (history/month-<ruleset>-<house>.json): {first, n, items, by}, or null
+  const months = {};
+  function month() {
+    const key = A.key();
+    return months[key] || (months[key] = A.freshJson("history/month-" + key.replace(":", "-") + ".json").then(r => r.ok ? r.json() : null).then(m => {
+      if (!m || !(m.items || []).length) return null;
+      const items = m.items.map(x => ({ id: String(x[0]), name: x[1], q: x[2], listed: x[3], swing: x[4], line: x[5] })), by = new Map(items.map(x => [x.id, x]));
+      return { first: m.first, n: m.days - 1, items, by };
+    }).catch(() => null));
+  }
+  // Any item's last month at this market: {first, line, listed (a day)}; a day nobody listed it carries the day before
+  function history(id) {
+    return A.histIndex().then(ix => ix && A.shard(Number(id) % ix.shards).then(sh => {
+      const all = (sh && sh.items && sh.items[id]) || {}, ser = all[A.key()];
+      if (!ser) return { all };
+      const from = Math.max(ser[0], ix.today - 27), n = ix.today - from, line = [], listed = [];
+      for (let k = 0; k <= n; k++) { const at = from + k - ser[0], p = ser[1][at] || 0; line.push(p || line[k - 1] || ser[1].find(Boolean)); listed.push(ser[2][at] || 0); }
+      return { all, first: from, line, listed, today: ix.today };
+    }));
+  }
+
+  // ------------------------------------------------------------------ pieces
+  // A row of picks joined like the site's tabs, with a highlight that glides
+  class Seg {
+    constructor(el, options, value, pick, label) {
+      this.el = el; this.pick = pick;
+      el.classList.add("k-seg"); if (el.dataset.cls) el.classList.add(el.dataset.cls);
+      el.setAttribute("role", "group");
+      if (label) el.setAttribute("aria-label", label);
+      this.fill(options, value);
+      el.addEventListener("click", e => { const b = e.target.closest("button"); if (b && !b.classList.contains("on")) { this.set(b.dataset.k); this.pick(b.dataset.k); } });
+      el.addEventListener("pointerover", e => { const b = e.target.closest("button"); if (b && !touch) this.glide(b); });
+      el.addEventListener("pointerleave", () => this.glide());
+      segs.add(this);
+    }
+    fill(options, value) {
+      this.el.innerHTML = '<span class="k-gl" aria-hidden="true"></span>' + options.map(o => `<button type="button" data-k="${esc(o[0])}"${o[2] ? ` title="${esc(o[2])}" aria-label="${esc(o[2])}"` : ""}>${o[1]}</button>`).join("");
+      const g = this.el.firstChild;
+      this.x = new Spring(v => { g.style.transform = `translate3d(${v.toFixed(1)}px,${(this.y || 0)}px,0)`; }, 0, 28);
+      this.w = new Spring(v => { g.style.width = v.toFixed(1) + "px"; }, 0, 28);
+      this.fresh = true;
+      this.set(value, true);
+    }
+    set(k, now) {
+      this.value = String(k);
+      $$("button", this.el).forEach(b => { const on = b.dataset.k === this.value; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+      this.glide(null, now);
+    }
+    glide(b, now) {
+      b = b || $("button.on", this.el);
+      if (!b || !this.el.offsetParent) { this.fresh = true; return; }
+      now = now || this.fresh;
+      this.fresh = false;
+      const g = this.el.firstChild;
+      if (this.y !== b.offsetTop) { this.y = b.offsetTop; g.style.height = b.offsetHeight + "px"; this.x.draw(this.x.x); }
+      this.x.go(b.offsetLeft, now); this.w.go(b.offsetWidth, now);
+    }
+  }
+  const segs = new Set();
+  // The header's six tabs glide the same way
+  const nav = $(".groups"), navGl = nav && $(".gl", nav);
+  const navX = new Spring(v => { navGl.style.transform = `translate3d(${v.toFixed(1)}px,0,0)`; }, 0, 24), navW = new Spring(v => { navGl.style.width = v.toFixed(1) + "px"; }, 0, 24);
+  let navOn = false;
+  function navGlide(b, now) {
+    b = b || $(".grp.on", nav);
+    navGl.style.opacity = b ? 1 : 0;
+    if (!b) { navOn = false; return; }
+    navX.go(b.offsetLeft, now || !navOn); navW.go(b.offsetWidth, now || !navOn);
+    navOn = true;
+  }
+  if (nav) {
+    nav.addEventListener("pointerover", e => { const b = e.target.closest(".grp"); if (b && !touch) navGlide(b); });
+    nav.addEventListener("pointerleave", () => navGlide());
+  }
+
+  // The arrow that points from a list into the stage
+  const ARROW = '<span class="k-ptr" aria-hidden="true"><i class="sh"></i><i class="hd"></i></span>';
+  class Arrow {
+    constructor(box) { this.el = $(".k-ptr", box); this.box = box; this.y = new Spring(v => { this.el.style.transform = `translate3d(0,${v.toFixed(2)}px,0)`; }, 0, 27); this.off = true; }
+    to(y, now) { this.el.style.opacity = 1; this.y.go(y, now || this.off); this.off = false; }
+    hide() { this.el.style.opacity = 0; this.off = true; }
+  }
+
+  // A list whose rows are told apart by a key: they glide to their new place, fade in and fade out
+  class Rows {
+    constructor(ul, make, fill) { this.ul = ul; this.make = make; this.fill = fill; this.map = new Map(); this.keys = []; }
+    get h() { return parseFloat(getComputedStyle(this.ul).getPropertyValue("--row")) || 62; }
+    set(items, now) {
+      const h = this.h, first = !this.keys.length, seen = new Set(), born = [];
+      items.forEach((it, i) => {
+        let r = this.map.get(it.k);
+        if (r && r.gone) { clearTimeout(r.gone); r.gone = 0; r.li.classList.remove("out"); }
+        if (!r) {
+          const li = document.createElement("li");
+          li.dataset.k = it.k;
+          li.innerHTML = this.make(it);
+          r = { li, y: new Spring(v => { li.style.transform = `translate3d(0,${v.toFixed(1)}px,0)`; }, i * h, 21) };
+          r.y.draw(i * h);
+          if (!first && !now) { li.className = "in"; born.push(li); }
+          this.map.set(it.k, r);
+          this.ul.append(li);
+        }
+        // (rows far below the fold just take their place)
+        r.y.go(i * h, first || now || (i * h > 1400 && r.y.x > 1400));
+        r.it = it;
+        if (this.fill) this.fill(r.li, it, i);
+        seen.add(it.k);
+      });
+      this.map.forEach((r, k) => { if (!seen.has(k) && !r.gone) { r.li.classList.add("out"); r.gone = setTimeout(() => { r.li.remove(); this.map.delete(k); }, now ? 0 : 240); } });
+      if (born.length) { this.ul.offsetWidth; born.forEach(li => li.classList.remove("in")); }
+      this.keys = items.map(x => x.k);
+      this.ul.style.height = items.length * h + "px";
+      clearTimeout(this.sort);   // the page's own order follows once things have settled (Tab, screen readers)
+      this.sort = setTimeout(() => { if (!this.ul.contains(document.activeElement)) this.keys.forEach(k => { const r = this.map.get(k); if (r) this.ul.append(r.li); }); }, 900);
+    }
+    at(k) { return this.keys.indexOf(k); }
+    li(k) { const r = this.map.get(k); return r && r.li; }
+    on(k) { this.map.forEach((r, key) => { const b = r.li.firstElementChild; b.classList.toggle("on", key === k); }); }
+    place(k) { return this.ul.offsetTop + this.at(k) * this.h; }
+  }
+
+  // The big picture beside a list. Each thing pointed at has a layer of its own, kept once made; the next one fades in
+  // over the last when its picture is ready.
+  class Stage {
+    constructor(el) { this.el = el; this.map = new Map(); }
+    show(k, build, then) {
+      if (this.k === k) return;
+      this.k = k;
+      let l = this.map.get(k);
+      if (!l) {
+        l = document.createElement("div");
+        l.className = "k-ly";
+        l.innerHTML = build();
+        this.el.append(l);
+        this.map.set(k, l);
+        if (this.map.size > 16) { const [key, gone] = [...this.map].find(x => x[0] !== k && !x[1].classList.contains("on")); gone.remove(); this.map.delete(key); }
+      }
+      const urls = $$("[data-pic]", l).map(e => e.dataset.pic), go = () => {
+        if (this.k !== k) return;
+        $$("[data-pic]", l).forEach(e => { if (!e.style.backgroundImage) e.style.backgroundImage = `url("${e.dataset.pic}")`; });
+        l.offsetWidth;
+        this.map.forEach((x, key) => { x.classList.toggle("on", key === k); x.inert = key !== k; });
+        if (then) then(l);
+      };
+      if (urls.every(u => ready[u] && ready[u].in)) go();
+      else Promise.race([Promise.all(urls.map(picture)), wait(900)]).then(go);
+    }
+    clear() { this.map.forEach(l => l.remove()); this.map.clear(); this.k = null; }
+  }
+
+  // Phones: what the stage says on a big screen comes up from the bottom, and goes back down with a finger
+  const sheet = (() => {
+    const el = document.createElement("div");
+    el.className = "k-sheet";
+    el.innerHTML = '<div class="k-sh-in" role="dialog" aria-modal="false"><button type="button" class="k-grip" aria-label="Close"></button><div class="k-sh-b"></div></div>';
+    document.body.append(el);
+    const box = $(".k-sh-in", el), body = $(".k-sh-b", el);
+    let open = false, h = 0, from = null, y0 = 0, t0 = 0;
+    const y = new Spring(v => { box.style.transform = `translate3d(0,${v.toFixed(1)}px,0)`; }, 900, 20);
+    y.done = () => { if (!open) { el.classList.remove("on"); body.textContent = ""; } };
+    const close = () => { if (!open) return; open = false; el.classList.remove("up"); y.go(h + 30); };
+    const drag = e => { const t = e.touches[0]; if (from === null) return; const d = t.clientY - from; if (d > 0) { y.go(d, true); if (e.cancelable) e.preventDefault(); } };
+    box.addEventListener("touchstart", e => { from = body.scrollTop <= 0 || e.target.closest(".k-grip") ? e.touches[0].clientY : null; y0 = from; t0 = Date.now(); }, { passive: true });
+    box.addEventListener("touchmove", e => { if (from !== null && e.touches[0].clientY < from) { if (y.x <= 0) from = null; } drag(e); }, { passive: false });
+    box.addEventListener("touchend", e => { if (from === null) return; const d = e.changedTouches[0].clientY - y0, fast = d / Math.max(1, Date.now() - t0); from = null; if (d > h * 0.3 || (d > 24 && fast > 0.5)) close(); else y.go(0); });
+    $(".k-grip", el).addEventListener("click", close);
+    document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+    document.addEventListener("click", e => { if (open && !box.contains(e.target) && !e.target.closest("[data-sheet]") && document.contains(e.target)) close(); });
+    return { close, get on() { return open; }, show(html, then) {
+      body.innerHTML = html;
+      body.scrollTop = 0;
+      el.classList.add("on");
+      h = box.offsetHeight;
+      if (!open) y.go(h + 30, true);
+      open = true;
+      el.offsetWidth;
+      el.classList.add("up");
+      y.go(0);
+      if (then) then(body);
+    }, body };
+  })();
+
+  // A panel that opens under its button: your professions, Crafting's filters
+  let popOpen = null;
+  function popover(btn, box, onOpen) {
+    const set = on => {
+      if (on && popOpen && popOpen !== set) popOpen(false);
+      popOpen = on ? set : popOpen === set ? null : popOpen;
+      if (on && onOpen) onOpen();
+      box.classList.toggle("on", on);
+      box.inert = !on;
+      btn.setAttribute("aria-expanded", String(on));
+      if (on) segs.forEach(s => { if (box.contains(s.el)) s.glide(null, true); });
+    };
+    box.inert = true;
+    btn.setAttribute("aria-expanded", "false");
+    btn.addEventListener("click", e => { e.stopPropagation(); set(!box.classList.contains("on")); });
+    box.addEventListener("click", e => e.stopPropagation());
+    return set;
+  }
+  document.addEventListener("click", e => { if (popOpen && document.contains(e.target)) popOpen(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && popOpen) popOpen(false); });
+
+  // Pointing at a row moves the arrow at once; the stage follows when the mouse rests on it for a moment
+  let restT = 0;
+  const rest = (fn, now) => { clearTimeout(restT); if (now) fn(); else restT = setTimeout(fn, 55); };
+  function said(b, text) {   // "Copied" in the button's own place, its width kept
+    if (b.dataset.was) return;
+    b.dataset.was = b.innerHTML;
+    b.style.minWidth = b.offsetWidth + "px";
+    b.textContent = text;
+    setTimeout(() => { b.innerHTML = b.dataset.was; delete b.dataset.was; b.style.minWidth = ""; }, 1500);
+  }
+  const copy = (b, text) => { const no = () => said(b, "Press Ctrl+C"); try { navigator.clipboard.writeText(text).then(() => said(b, "Copied"), no); } catch (e) { no(); } };
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-copy]"), g = e.target.closest("[data-to]");
+    if (b) copy(b, b.dataset.copy);
+    if (g) { e.preventDefault(); const [sec, tab] = g.dataset.to.split("/"); if (g.dataset.pick) MarginLook.pick(sec, g.dataset.pick); A.go(sec, tab); }
+  });
+  const table = (rows, a, b, c) => `<div class="k-tb"><div class="k-th"><span>${a}</span><span>${b}</span><span>${c}</span></div>` +
+    rows.map(r => `<div class="k-tr"${r.d === undefined ? "" : ` data-h="${r.d}"`}>${ico(r.id)}<b>${r.id ? tip(r.id, r.n) : esc(r.n)}</b><span class="k-soft">${r.q || ""}</span><span class="k-w">${r.w}</span></div>`).join("") + "</div>";
+
+  // ------------------------------------------------------------------ pages
+  const pages = {}, wants = {};
+  let now, nowOwn = null, turning = 0;
+  function page(name, html, start, draw, extra) { pages[name] = Object.assign({ html, start, draw }, extra); }
+  function made(name) {
+    const p = pages[name];
+    if (!p.el) {
+      p.el = document.createElement("div");
+      p.el.className = "k-page";
+      p.el.hidden = true;
+      p.el.innerHTML = p.html;
+      look.append(p.el);
+      p.start(p.el);
+    }
+    return p.el;
+  }
+  // From one page to the next: the last one fades where it stood while the new one comes up in its place
+  function turn(own, key) {
+    navGlide();
+    if (key === now) return;
+    const from = now === undefined ? null : nowOwn ? pages[nowOwn].el : old, to = own ? made(own) : old, y = scrollY;
+    const first = now === undefined;
+    if (nowOwn && pages[nowOwn].left) pages[nowOwn].left();
+    now = key; nowOwn = own;
+    sheet.close();
+    if (popOpen) popOpen(false);
+    document.body.classList.toggle("k-own", !!own);
+    look.hidden = false; old.hidden = false;
+    clearTimeout(turning);
+    [...look.children, old].forEach(e => { if (e !== from && e !== to) { e.hidden = true; e.classList.remove("k-go", "k-come"); } });
+    to.classList.remove("k-go");
+    to.hidden = false;
+    if (first) { old.hidden = to !== old; look.hidden = !own; return; }
+    if (y) window.scrollTo({ top: 0, behavior: "instant" });
+    if (calmQ.matches) { if (from && from !== to) from.hidden = true; look.hidden = !own; old.hidden = !!own; return; }
+    if (from && from !== to) { from.style.setProperty("--y", y + "px"); from.classList.remove("k-come"); from.classList.add("k-go"); }
+    to.classList.add("k-come");
+    to.offsetWidth;
+    requestAnimationFrame(() => requestAnimationFrame(() => to.classList.remove("k-come")));
+    turning = setTimeout(() => { if (from && from !== to) { from.hidden = true; from.classList.remove("k-go"); } look.hidden = !nowOwn; old.hidden = !!nowOwn; }, 260);
+  }
+  let drawn = {};
+  const MarginLook = window.MarginLook = {
+    owns: (sec, tab) => sec === "crafting" ? (tab === "rank" ? "crafting" : null) : sec === "dungeons" ? (tab === "clears" ? "dungeons" : null) : pages[sec] ? sec : null,
+    turn,
+    draw(name, s) { drawn[name] = s; made(name); pages[name].draw(s); segs.forEach(g => { if (g.fresh) g.glide(null, true); }); },
+    pick(kind, a, b) { wants[kind === "recipe" ? "crafting" : kind === "route" ? "routes" : kind === "dungeon" ? "dungeons" : kind] = b === undefined ? a : [a, b]; },
+    get page() { return nowOwn; }, Spring, moving
+  };
+  let sizeT = 0;
+  addEventListener("resize", () => {
+    clearTimeout(sizeT);
+    sizeT = setTimeout(() => { navGlide(null, true); segs.forEach(g => g.glide(null, true)); if (nowOwn && pages[nowOwn].size) pages[nowOwn].size(); }, 90);
+  });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { navGlide(null, true); segs.forEach(g => g.glide(null, true)); });
+  // The search: a line across the header, its answers under it, the page dimmed behind
+  const top = $(".topbar"), find = document.getElementById("siteSearch"), dim = document.createElement("div");
+  dim.className = "ss-dim";
+  document.body.append(dim);
+  const seek = on => { top.classList.toggle("searching", on); dim.classList.toggle("on", on); if (on) requestAnimationFrame(() => find.focus({ preventScroll: true })); else find.blur(); };
+  if (find) {
+    document.getElementById("ssOpen").addEventListener("click", () => seek(true));
+    dim.addEventListener("click", () => seek(false));
+    find.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== find && !document.getElementById("siteResults").contains(document.activeElement)) seek(false); }, 180));
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") seek(false);
+      if ((e.key === "/" || (e.key === "k" && (e.ctrlKey || e.metaKey))) && !/^(input|textarea|select)$/i.test((document.activeElement || {}).tagName || "")) { e.preventDefault(); seek(true); }
+    });
+  }
+  const addBtn = document.getElementById("getAddon");
+  if (addBtn) addBtn.addEventListener("click", () => A.go("addon"));
+
+  window.MarginKit = { A, $, $$, calmQ, phoneQ, touch, clamp, wait, esc, plural, Spring, run, picture, painting, big, M, nb, G, pct, hm, hs, TIMES, iconUrl, ico, nameOf, tip, store, prefs, keepPrefs,
+    today, dayDate, visits, lastDay, md, since, month, history, Seg, ARROW, Arrow, Rows, Stage, sheet, popover, rest, said, copy, table, page, pages, wants };
+})();

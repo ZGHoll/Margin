@@ -3809,6 +3809,42 @@ def seed_price_history(shards, config):
     return seeded
 
 
+MONTH_DAYS, MONTH_ITEMS = 28, 420
+
+
+def month_rows(shards, names, house, today, days=MONTH_DAYS, most=MONTH_ITEMS):
+    """One house's last month in one small file, for the Prices page (pull the day back and see what moved since).
+    {"first": day number, "days": n, "items": [[id, name, quality, usually listed, usual day-to-day move, [copper a day]]]}.
+    Only what trades steadily: priced on nearly every day, 10 or more usually listed, worth 20 silver or more; the 420
+    with the most gold up. A day nobody listed it carries the day before."""
+    lists = [(i, by[house]) for shard in shards.values() for i, by in shard.get("items", {}).items() if house in by]
+    if not lists:
+        return None
+    first = max(today - days + 1, min(ser[0] for _, ser in lists))
+    n = today - first + 1
+    if n < 2:
+        return None
+    rows = []
+    for item_id, (start, prices, counts) in lists:
+        def on(values, day):
+            k = day - start
+            return values[k] if 0 <= k < len(values) else 0
+        line = [on(prices, first + k) for k in range(n)]
+        have = [x for x in line if x]
+        if item_id not in names or not line[-1] or len(have) < n * 0.85:
+            continue
+        listed = statistics.median([on(counts, first + k) for k in range(max(0, n - 10), n)])
+        if listed < 10 or statistics.median(have) < 2000:
+            continue
+        line[0] = line[0] or have[0]
+        for k in range(1, n):
+            line[k] = line[k] or line[k - 1]
+        swing = statistics.median([abs(line[k] / line[k - 1] - 1) for k in range(1, n)])
+        rows.append((line[-1] * listed, [int(item_id), names[item_id][0], names[item_id][1], round(listed), round(swing, 3), line]))
+    rows.sort(key=lambda r: -r[0])
+    return {"first": first, "days": n, "items": [r[1] for r in rows[:most]]}
+
+
 def build_price_history(listings, config, updated, now=None, extra_names=None):
     """Keeps a daily point (average market price and listings over the day's hourly runs) for every item at every house,
     for the last `price_history.days` days (30), in cache/price_history/ (kept between runs). Today's point is updated in
@@ -3907,6 +3943,13 @@ def build_price_history(listings, config, updated, now=None, extra_names=None):
         else:
             unnamed += 1
     save_json(site_dir / "names.json", {"items": names})
+    for house in sorted(houses):   # the Prices page's month, one file a house
+        try:
+            month = month_rows(shards, names, house, today)
+            if month:
+                save_json(site_dir / f"month-{house.replace(':', '-')}.json", month)
+        except Exception as err:   # an extra: the page works without it
+            print(f"WARNING: the month file for {house} was skipped: {err}", file=sys.stderr)
     if count_this_run:
         meta["last"] = now
     meta["day"] = today
