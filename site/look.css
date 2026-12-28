@@ -76,7 +76,7 @@ header.topbar > .wrap { display: flex; align-items: center; gap: 18px; max-width
 .sec-wrap.more::after { display: none; }
 .sections, .sections.more { display: inline-flex; gap: 22px; margin: 0; padding: 14px 0 0 var(--L); border: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: none; mask-image: none; }
 .sections .sec, .sections .sec.on { padding: 3px 0 5px; border: 0; color: var(--k-soft); font: 400 16.5px/1.3 var(--sans); background: linear-gradient(var(--k-track), var(--k-track)) left bottom / 0 2px no-repeat; transition: color .16s, background-size .28s var(--e); }
-@media (hover: hover) { .sections .sec:hover { color: var(--k-hi); } } .sections .sec.on, :root[data-theme="light"] .sections .sec.on { color: var(--k-hi); background: linear-gradient(var(--k-track), var(--k-track)) left bottom / 100% 2px no-repeat; }
+.sections .sec:not(.on):hover, :root[data-theme="light"] .sections .sec:not(.on):hover { color: var(--k-soft); } @media (hover: hover) { .sections .sec:not(.on):hover, :root[data-theme="light"] .sections .sec:not(.on):hover { color: var(--k-hi); } } .sections .sec.on, :root[data-theme="light"] .sections .sec.on { color: var(--k-hi); background: linear-gradient(var(--k-track), var(--k-track)) left bottom / 100% 2px no-repeat; }
 .sections .sec[hidden] { display: none; }
 /* (coming in, they wait for the page that's fading out: its title stands where they go) */
 .sections { animation: k-tabs .36s linear; } .sections .sec { animation: k-tab .2s linear; } .opening .sections, .opening .sections .sec { animation: none; } @keyframes k-tabs { 0%, 45% { opacity: 0; } } @keyframes k-tab { 0% { opacity: 0; } }
