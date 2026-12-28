@@ -3773,8 +3773,8 @@
     crates: "WoW Forever Waylaid crates: cheapest fill | Margin",
     prices: "WoW Forever price history for every item | Margin",
     raid: "WoW Forever raid consumables by class and spec, with costs | Margin",
-    call: "Call tomorrow's WoW Forever prices | Margin",
-    addon: "Margin Tools, the WoW Forever gold addon | Margin"
+    call: "Will it go up or down tomorrow? WoW Forever prices | Margin",
+    addon: "Margin Tools, the free WoW Forever gold addon | Margin"
   };
   // A list is remembered by the heading above it (not its position), so after a house or filter change the
   // "Show all" you opened stays with that list and doesn't jump to another one.
@@ -4399,7 +4399,7 @@
     function pick(x) { siteClose(); $("siteSearch").value = ""; $("siteSearch").blur(); x.go(); }
   }
   // A tab was clicked: the page you're on starts to fade right away, while the next one is made (look.js)
-  function startLeaving(go) { if (window.MarginLook) window.MarginLook.leave(go); else go(); }
+  function startLeaving(go) { if ($("about")) $("about").hidden = true; if (window.MarginLook) window.MarginLook.leave(go); else go(); }
   function openSection(n) { activeSection = n; render(); window.scrollTo(0, 0); }
   function openItem(id, name) {
     pricesItem = String(id);
@@ -5290,7 +5290,8 @@
     $("houseNotice").hidden = houseConfirmed;
     $("houseNoticeName").textContent = houseName(s.house) + ((data.rulesets || []).length > 1 ? " (" + rulesetName(activeRuleset) + ")" : "");
     $("houseNoticeRegion").textContent = region === "us" && (data.other_houses || {}).eu ? ", US" : "";
-    $("picker").hidden = houseConfirmed && !$("houseHelp").open;
+    $("picker").hidden = !$("houseHelp").open;
+    if ($("picker").hidden && $("housePop").hidden) $("houseDim").hidden = true;
     $("houseBarName").textContent = (rsMulti ? rulesetName(activeRuleset) + " \u00b7 " : "") + houseName(s.house);
 
     var crafting = activeSection === "crafting";
@@ -5511,6 +5512,7 @@
     var synced = profs.length > 0 || !!st.syncedAt;
     // Upload stays in the header either way (8 Dec): once you've uploaded, "✓ Synced" sits beside it
     $("meBtn").hidden = !synced;
+    document.querySelector(".topbar").classList.toggle("synced", !!synced);   // (then "Get the addon" makes room: they have it)
     if (!synced) return;
     var box = $("meProfs");
     box.textContent = "";
@@ -5863,12 +5865,13 @@
     $("confirmHouse").addEventListener("click", function () { houseConfirmed = true; keepSide(); render(); });
     $("findHouseBtn").addEventListener("click", function () { housePop(true); });   // "Change"
     wireHousePop();
-    function finder(open) { $("houseHelp").open = open; render(); }
+    function finder(open) { $("houseHelp").open = open; $("picker").hidden = !open; $("houseDim").hidden = !open; render(); }
+    $("houseDim").addEventListener("click", function () { if (!$("picker").hidden) finder(false); });
+    $("picker").addEventListener("keydown", function (e) { if (e.key === "Escape") { finder(false); $("houseChange").focus({ preventScroll: true }); } });
     $("houseLinkBtn").addEventListener("click", function () {
       housePop(false);
       finder(true);
-      $("picker").scrollIntoView({ behavior: "smooth", block: "start" });
-      setTimeout(function () { $("findItem1").focus({ preventScroll: true }); }, 350);
+      setTimeout(function () { $("findItem1").focus({ preventScroll: true }); }, 60);
     });
     $("closeFinder").addEventListener("click", function () { finder(false); $("houseChange").focus({ preventScroll: true }); });
     $("advBtn").addEventListener("click", function () {   // (phones: Rank by and the search are in here too)
@@ -5955,7 +5958,7 @@
   // About Margin sits folded away; the footer links (and any link into it, like #addon) open it there and jump.
   function showAbout() {
     var a = document.getElementById("about");
-    if (a && a.hidden) { a.hidden = false; if (document.getElementById("aboutDivider")) document.getElementById("aboutDivider").hidden = false; }
+    if (a) a.hidden = false;
   }
   function inAbout(t) { var a = document.getElementById("about"); return !!(a && t && (t === a || a.contains(t))); }
   document.addEventListener("click", function (e) {
@@ -5966,6 +5969,7 @@
       if (sb) { e.preventDefault(); sb.click(); window.scrollTo({ top: 0, behavior: "smooth" }); }
       return;
     }
+    if (link.getAttribute("href") === "#top") { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
     var t = document.getElementById(link.getAttribute("href").slice(1));
     if (!inAbout(t)) return;
     e.preventDefault();

@@ -84,9 +84,38 @@
   </div>
 </header>
 <div class="hp-dim" id="houseDim" hidden></div>
+<!-- "Find it by price", from the auction house panel: over whichever page you are on -->
+  <section class="picker" id="picker" role="dialog" aria-label="Find your auction house by price" hidden>
+    <details class="finder" id="houseHelp">
+      <summary class="sr">Auction house finder</summary>
+      <div class="help-body">
+        <h2>Find your house by price</h2>
+        <p>Every auction house has its own prices. This compares a few you see in game with the ones on this page and points to the closest house.</p>
+        <p id="rulesetLine"></p>
+        <ol class="help-steps">
+          <li>In game, open the auction house you use and find an item that is listed. Note its <b>lowest price for one item</b>.</li>
+          <li><b>Click the item box</b> to open a list of items (or start typing to search it), pick one, then enter its lowest price in gold, silver and copper. Leave a box empty if it is zero. Use three to five items. Cheap items look alike on every house, so pricier or rarely listed ones tell houses apart best.</li>
+          <li>Press <b>Find my house</b>, then <b>Use this house</b> on the best match.</li>
+        </ol>
+        <datalist id="findItems"></datalist>
+        <div class="find-grid">
+          <input id="findItem1" list="findItems" placeholder="Click for a list, or type to search" aria-label="Item 1 name"><label class="coin"><input id="findG1" type="number" min="0" step="1" placeholder="0" aria-label="Item 1 gold"><span class="cg">g</span></label><label class="coin"><input id="findS1" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 1 silver"><span class="cs">s</span></label><label class="coin"><input id="findC1" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 1 copper"><span class="cc">c</span></label>
+          <input id="findItem2" list="findItems" placeholder="Optional: click for a list or type" aria-label="Item 2 name"><label class="coin"><input id="findG2" type="number" min="0" step="1" placeholder="0" aria-label="Item 2 gold"><span class="cg">g</span></label><label class="coin"><input id="findS2" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 2 silver"><span class="cs">s</span></label><label class="coin"><input id="findC2" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 2 copper"><span class="cc">c</span></label>
+          <input id="findItem3" list="findItems" placeholder="Optional: click for a list or type" aria-label="Item 3 name"><label class="coin"><input id="findG3" type="number" min="0" step="1" placeholder="0" aria-label="Item 3 gold"><span class="cg">g</span></label><label class="coin"><input id="findS3" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 3 silver"><span class="cs">s</span></label><label class="coin"><input id="findC3" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 3 copper"><span class="cc">c</span></label>
+          <input id="findItem4" list="findItems" placeholder="Optional: click for a list or type" aria-label="Item 4 name"><label class="coin"><input id="findG4" type="number" min="0" step="1" placeholder="0" aria-label="Item 4 gold"><span class="cg">g</span></label><label class="coin"><input id="findS4" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 4 silver"><span class="cs">s</span></label><label class="coin"><input id="findC4" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 4 copper"><span class="cc">c</span></label>
+          <input id="findItem5" list="findItems" placeholder="Optional: click for a list or type" aria-label="Item 5 name"><label class="coin"><input id="findG5" type="number" min="0" step="1" placeholder="0" aria-label="Item 5 gold"><span class="cg">g</span></label><label class="coin"><input id="findS5" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 5 silver"><span class="cs">s</span></label><label class="coin"><input id="findC5" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 5 copper"><span class="cc">c</span></label>
+        </div>
+        <div class="btnrow"><button type="button" class="navbtn" id="findBtn">Find my house</button></div>
+        <div id="findResults"></div>
+        <p class="hint">Faction houses take a 5% cut and the neutral ones (Gadgetzan, Booty Bay, Everlook) take 15%. Prices move, so a match is a best guess, not a certainty.</p>
+        <div class="btnrow"><button type="button" class="navbtn" id="closeFinder">Close the finder</button></div>
+      </div>
+    </details>
+  </section>
 
 <main>
 <div class="k-top" id="lookBar">
+  <div id="errors" role="alert" hidden></div>
   <div class="house-line" id="houseNotice" hidden>
     <p>Showing <b id="houseNoticeName"></b><span id="houseNoticeRegion"></span>. Is that yours?</p>
     <div class="btnrow">
@@ -122,33 +151,6 @@
 <div id="look" hidden></div>
 <div class="wrap" id="top">
 
-  <section class="picker" id="picker" aria-label="Your auction house">
-    <details class="finder" id="houseHelp">
-      <summary class="sr">Auction house finder</summary>
-      <div class="help-body">
-        <p>Every auction house has its own prices. This compares a few you see in game with the ones on this page and points to the closest house.</p>
-        <p id="rulesetLine"></p>
-        <ol class="help-steps">
-          <li>In game, open the auction house you use and find an item that is listed. Note its <b>lowest price for one item</b>.</li>
-          <li><b>Click the item box</b> to open a list of items (or start typing to search it), pick one, then enter its lowest price in gold, silver and copper. Leave a box empty if it is zero. Use three to five items. Cheap items look alike on every house, so pricier or rarely listed ones tell houses apart best.</li>
-          <li>Press <b>Find my house</b>, then <b>Use this house</b> on the best match.</li>
-        </ol>
-        <datalist id="findItems"></datalist>
-        <div class="find-grid">
-          <input id="findItem1" list="findItems" placeholder="Click for a list, or type to search" aria-label="Item 1 name"><label class="coin"><input id="findG1" type="number" min="0" step="1" placeholder="0" aria-label="Item 1 gold"><span class="cg">g</span></label><label class="coin"><input id="findS1" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 1 silver"><span class="cs">s</span></label><label class="coin"><input id="findC1" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 1 copper"><span class="cc">c</span></label>
-          <input id="findItem2" list="findItems" placeholder="Optional: click for a list or type" aria-label="Item 2 name"><label class="coin"><input id="findG2" type="number" min="0" step="1" placeholder="0" aria-label="Item 2 gold"><span class="cg">g</span></label><label class="coin"><input id="findS2" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 2 silver"><span class="cs">s</span></label><label class="coin"><input id="findC2" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 2 copper"><span class="cc">c</span></label>
-          <input id="findItem3" list="findItems" placeholder="Optional: click for a list or type" aria-label="Item 3 name"><label class="coin"><input id="findG3" type="number" min="0" step="1" placeholder="0" aria-label="Item 3 gold"><span class="cg">g</span></label><label class="coin"><input id="findS3" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 3 silver"><span class="cs">s</span></label><label class="coin"><input id="findC3" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 3 copper"><span class="cc">c</span></label>
-          <input id="findItem4" list="findItems" placeholder="Optional: click for a list or type" aria-label="Item 4 name"><label class="coin"><input id="findG4" type="number" min="0" step="1" placeholder="0" aria-label="Item 4 gold"><span class="cg">g</span></label><label class="coin"><input id="findS4" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 4 silver"><span class="cs">s</span></label><label class="coin"><input id="findC4" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 4 copper"><span class="cc">c</span></label>
-          <input id="findItem5" list="findItems" placeholder="Optional: click for a list or type" aria-label="Item 5 name"><label class="coin"><input id="findG5" type="number" min="0" step="1" placeholder="0" aria-label="Item 5 gold"><span class="cg">g</span></label><label class="coin"><input id="findS5" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 5 silver"><span class="cs">s</span></label><label class="coin"><input id="findC5" type="number" min="0" max="99" step="1" placeholder="0" aria-label="Item 5 copper"><span class="cc">c</span></label>
-        </div>
-        <div class="btnrow"><button type="button" class="navbtn" id="findBtn">Find my house</button></div>
-        <div id="findResults"></div>
-        <p class="hint">Faction houses take a 5% cut and the neutral ones (Gadgetzan, Booty Bay, Everlook) take 15%. Prices move, so a match is a best guess, not a certainty.</p>
-        <div class="btnrow"><button type="button" class="navbtn" id="closeFinder">Close the finder</button></div>
-      </div>
-    </details>
-  </section>
-
   <section class="hero">
     <h1 id="title">WoW: Forever crafting profits</h1><button type="button" class="hq hero-q" id="heroQ" aria-label="More about this" aria-expanded="false">?</button>
     <p id="heroText">Every recipe ranked by profit at your auction house, updated hourly.</p>
@@ -157,7 +159,7 @@
       <span class="ig-l">In game</span><span class="ig-t" id="inGameText"></span><code class="ig-cmd" id="inGameCmd"></code>
       <a class="ig-get" id="inGameGet" href="https://www.curseforge.com/wow/addons/margintools" target="_blank" rel="noopener noreferrer">Get Margin Tools &rarr;</a>
     </div>
-    <div id="errors" hidden></div>
+
     <div class="promo" id="addonPromo" hidden>
       <p><b>Margin Tools</b> brings Margin into the game: shopping lists, profit per craft, farm routes and gold per hour.</p>
       <a class="promo-get" href="https://www.curseforge.com/wow/addons/margintools" target="_blank" rel="noopener noreferrer">Get it</a>
@@ -383,13 +385,13 @@
     <p class="hint">Prices are hourly snapshots of the auction house chosen above. Listings without a buyout are left out.</p>
   </div>
 
-  <div class="divider" id="aboutDivider" hidden aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M9 1l2.600 6.400L18 9l-6.400 2.600L9 18l-2.600-6.400L0 9l6.400-1.600z" fill="currentColor"/></svg></div>
 
   <div id="sec-call" class="section" hidden></div>
   <div id="sec-addon" class="section" hidden></div>
-
+</div>
+<!-- About Margin: under whichever page you are on, opened from the footer -->
   <section id="about" aria-labelledby="aboutTitle" hidden>
-    <h2 id="aboutTitle" style="font:700 1.3rem var(--serif);letter-spacing:.12em;color:var(--gold-hi);text-align:center;margin:0 0 10px">About Margin</h2>
+    <h2 id="aboutTitle">About Margin</h2>
     <div class="about-grid about-flow">
       <p class="about-intro">Free gold-making tools for WoW: Forever. Margin reads every auction house each hour, about 3 minutes after Blizzard publishes new data, and turns the prices into answers. Pick your auction house at the top; everything else updates on its own.</p>
       <div class="about-tiles">
@@ -486,9 +488,8 @@
         <p class="thanks-line" id="thanksList">Special thanks to <b>Steffanie</b>, my fiancée and lifelong gaming partner; my friends at <b>&lt;Aggressive Lusting&gt;</b> and <b>&lt;Casual at Best&gt;</b>; the testers who try every feature first; Ko-fi supporters for keeping Margin free; <b id="thanksUploaders">everyone who uploads</b>, who make the prices, routes and dungeons more accurate; and the hair I used to have.</p>
       </div>
     </div>
-    <p style="text-align:center;margin-top:16px"><a href="#top">Back to the top &uarr;</a></p>
+    <p class="about-up"><a href="#top">Back to the top</a></p>
   </section>
-</div>
 </main>
 
 <footer>

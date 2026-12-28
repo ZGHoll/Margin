@@ -442,7 +442,7 @@
   page("routes", `<div class="k-two k-far"><section class="k-lf">${ARROW}<h1>Where to farm</h1><div class="k-ctl"><div class="k-prf"></div><label class="k-sk"><span>Your skill <b></b></span><input type="range" min="1" max="300" step="1" aria-label="Your skill"></label></div><ul class="k-ul"></ul><p class="k-next k-soft"></p></section><section class="k-st"></section></div><div class="k-wrap k-mapus"></div>`,
   function (el) {
     const P = this, lf = $(".k-lf", el);
-    P.list = new Rows($("ul", el), x => row(loopIcon(x.route), esc(x.route.zone), `${x.route.community ? "Mapped by players, skill" : "Skill"} ${x.route.skill}, ${Math.round(x.route.loop_minutes)} minute loop`, M(x.perHour), "pos"), (li, x) => { const v = $(".k-v", li), h = M(x.perHour); if (v.innerHTML !== h) v.innerHTML = h; });
+    P.list = new Rows($("ul", el), x => row(loopIcon(x.route), esc(x.route.zone), `Skill ${x.route.skill}, ${Math.round(x.route.loop_minutes)}${phone() ? "m" : " minute loop"}${x.route.community ? ", by players" : ""}`, M(x.perHour), "pos"), (li, x) => { const v = $(".k-v", li), h = M(x.perHour); if (v.innerHTML !== h) v.innerHTML = h; });
     P.arrow = new Arrow(lf);
     P.stage = new Stage($(".k-st", el));
     P.seg = new Seg($(".k-prf", el), [["Herbalism", "Herbs"], ["Mining", "Ore"]], prefs.gp, k => { prefs.gp = k; keepPrefs(); P.on = null; P.relist(); }, "What to gather");

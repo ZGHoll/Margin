@@ -9,8 +9,14 @@ functional. Reasons to come back."
 - `site/app.js` stays the engine: data, settings, address, shopping list, sync, search, and the pages that keep their old
   drawing (Craft vs buy, Recipes to hunt, Leveling, Crates, Materials, Flips, Disenchant, Solo farms, Leaderboards). It
   hands its helpers over as `window.MarginApp`, and `render()` asks `window.MarginLook` first.
-- `site/look.js`: the motion (springs), the shared pieces (picks, the arrow, the stage) and the six drawn pages: Plan,
-  Crafting, Routes, Market, Full clears, Raid. `site/look.css`: the look, for the new pages and the old ones.
+- `site/look.js`: the motion (springs), the shared pieces (picks, the arrow, the stage), which page shows and when.
+  `site/pages.js`: Plan, Crafting, Prices and the call for tomorrow. `site/places.js`: Full clears, Routes, Raid and the addon's page.
+  `site/look.css`: the look, for the new pages and the old ones; `site/doc.css`: item pages, Upload, What's new.
+- New site files need names without digits: the publish step only versions `[a-z-]+` names.
+- The old page sits in `#top`, which is hidden on the drawn pages. Anything every page needs (the house finder, About, error
+  lines) must sit outside it: three of them were in there and did nothing on the new pages (12/28/2026).
+- Before going live: the old pages' drawing code that nothing shows any more (rank table, old hero, full clears table,
+  routes table, raid list) can come out of app.js and index.html.
 - `update_data.py`: `history/month-<ruleset>-<house>.json`, a month of the busiest items' prices in one small file.
 - `art/dungeon-*-l.webp`: the paintings at the game's full size (2048 wide), for big screens.
 - `tools/preview.py`: the site from this folder at http://localhost:8790, prices from the live site.
