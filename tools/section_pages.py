@@ -38,6 +38,10 @@ SECTIONS = {
                "The cheapest way to fill each WoW Forever Waylaid crate at your auction house, updated hourly."),
     "prices": ("WoW Forever price history for every item | Margin",
                "30 days of prices for any WoW Forever item at every auction house, updated hourly."),
+    "call": ("Will it go up or down tomorrow? WoW Forever prices | Margin",
+             "Five WoW Forever items a day from your auction house: call whether each one is up or down tomorrow, and see how you did."),
+    "addon": ("Margin Tools, the free WoW Forever gold addon | Margin",
+              "Prices, crafting profits, farm routes, shopping lists and one-click buying and selling inside WoW Forever. Free, on CurseForge and Wago."),
     "raid": ("WoW Forever raid consumables by class and spec, with costs | Margin",
              "Every WoW Forever class and spec's raid-night flasks, elixirs, food and potions, with what they cost at your auction house and a shopping list."),
 }

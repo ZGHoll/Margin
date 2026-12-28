@@ -25,7 +25,7 @@ body::before, body::after { display: none; }
 header.topbar { position: static; height: var(--H); background: var(--k-page); border: 0; box-shadow: none; backdrop-filter: none; }
 header.topbar::after, header.topbar::before { display: none; }
 header.topbar > .wrap { display: flex; align-items: center; gap: 18px; max-width: none; height: 100%; margin: 0; padding: 0 var(--L); flex-wrap: nowrap; }
-.topbar .brand { flex: none; display: flex; align-items: center; gap: 10px; text-decoration: none; } .topbar .brand svg { width: 34px; height: 34px; } .topbar .brand small { display: none; }
+.topbar .brand { flex: none; display: flex; align-items: center; gap: 10px; text-decoration: none; } .topbar .brand svg { width: 34px; height: 34px; transform: translateY(-3.5px); } .topbar .brand small { display: none; }
 .topbar .brand b { font: 700 25px/1 var(--serif); letter-spacing: .03em; color: var(--k-gtx); background: none; -webkit-text-fill-color: currentColor; }
 .topbar nav, .topbar nav.to { display: flex; align-items: center; gap: 26px; margin: 0 0 0 19px; } .topbar nav + nav { margin-left: auto; }
 .topbar nav a { padding: 6px 0; margin: 0; border: 0; background: none; color: var(--k-b); font: 400 17px/1.35 var(--sans); text-decoration: none; } .topbar nav a:hover { color: var(--k-hi); } .topbar .synced { color: var(--k-pos); font-size: 16px; }
@@ -59,3 +59,4 @@ html main .up .go { display: flex; justify-content: flex-start; align-items: cen
 html main summary { color: var(--k-tx); font: 600 18px var(--sans); letter-spacing: 0; text-transform: none; }
 html main ol li::marker { color: var(--k-soft); }
 @media (max-width: 860px) { :root { --L: 18px; --H: 62px; } header.topbar { height: auto; } header.topbar > .wrap { flex-wrap: wrap; gap: 4px 14px; padding: 12px var(--L) 6px; } .topbar .brand svg { width: 28px; height: 28px; } .topbar .brand b { font-size: 21px; } .topbar nav.to { order: 3; flex: 1 1 100%; justify-content: space-between; gap: 6px; margin: 0; } .topbar nav.to a { font-size: 16px; } .topbar .isearch { flex: 1 1 120px; } html main, html main.wrap, html main.ipage { padding-top: 16px; } html main h1 { font-size: 30px; } .ipage .ibig { font-size: 44px; } }
+@media (max-width: 350px) { .topbar nav.to { gap: 3px; } .topbar nav.to a { font-size: 14px; } }

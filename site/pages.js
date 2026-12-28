@@ -151,6 +151,42 @@
   }
 
   // ------------------------------------------------------------------ Plan
+  // The first visit's one moment (once a device, never with less motion): the logo's arrow flies out and becomes the
+  // arrow on the best row, as that row's number counts up. The number ends on what it was; nothing waits for it.
+  function land(P, el) {
+    const root = document.documentElement, logo = $(".topbar .brand svg"), li = $("ul.a li", el) || $("ul.b li", el), num = li && $(".k-v", li), ptr = $(".k-ptr", el), v = P.items[0].v;
+    if (!num || !(v > 0) || !logo || !num.animate) return;
+    try { if (localStorage.getItem("margin-landed2")) return; localStorage.setItem("margin-landed2", "1"); } catch (e) { return; }   // (no storage: it couldn't stay once)
+    if (calmQ.matches) return;
+    const fly = () => {
+      const a = logo.getBoundingClientRect(), shown = ptr && getComputedStyle(ptr).display !== "none", b = (shown ? ptr : num).getBoundingClientRect();
+      if (document.hidden || !a.width || !b.width || b.bottom > innerHeight || !num.isConnected) return;
+      const x0 = a.left + a.width * .78, y0 = a.top + a.height * .22, x3 = b.right - (shown ? 1 : -8), y3 = b.top + b.height / 2, up = Math.min(y0, y3) - 6;
+      // a curve from the logo to the tip; the arrow points the way it's going
+      const at = t => { const u = 1 - t, c1 = [x0 + (x3 - x0) * .55, up], c2 = [x3 - 150, y3]; return [0, 1].map(i => u * u * u * [x0, y0][i] + 3 * u * u * t * c1[i] + 3 * u * t * t * c2[i] + t * t * t * [x3, y3][i]); };
+      const steps = Array.from({ length: 25 }, (_, i) => { const t = i / 24, p = at(t), q = at(Math.min(1, t + .02)), r = at(Math.max(0, t - .02)); return { transform: `translate3d(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px,0) rotate(${Math.atan2(q[1] - r[1], q[0] - r[0]).toFixed(3)}rad)`, opacity: i ? 1 : 0, offset: t }; });
+      const box = document.createElement("div");
+      box.className = "k-land";
+      box.setAttribute("aria-hidden", "true");
+      box.innerHTML = '<svg viewBox="-60 -10 64 20"><path d="M-46 0H0M0 0l-11-6M0 0l-11 6M-46 0l-8-6M-46 0l-8 6M-40 0l-8-6M-40 0l-8 6"/></svg>';
+      document.body.append(box);
+      const TIME = 900, ease = "cubic-bezier(.45,.05,.35,1)", done = () => box.remove(), html = num.innerHTML, from = performance.now();
+      if (shown) ptr.animate([{ opacity: 0 }, { opacity: 0, offset: .72 }, { opacity: 1 }], { duration: TIME * 1.12 });
+      box.firstChild.animate(steps, { duration: TIME, easing: ease, fill: "forwards" }).onfinish = () => { box.firstChild.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: "forwards" }).onfinish = done; };
+      setTimeout(done, 2400);
+      addEventListener("scroll", done, { once: true, passive: true });
+      num.style.minWidth = num.offsetWidth + "px";
+      const tick = () => {
+        const k = Math.min(1, (performance.now() - from) / TIME);
+        if (!num.isConnected) return;
+        if (k < 1) { num.innerHTML = M(v * (1 - Math.pow(1 - k, 3))); requestAnimationFrame(tick); } else { num.innerHTML = html; num.style.minWidth = ""; }
+      };
+      tick();
+    };
+    // (never behind the cover, and once the first pictures have settled)
+    const wait = n => { if (root.classList.contains("opening") && n < 120) setTimeout(() => wait(n + 1), 50); else setTimeout(fly, 220); };
+    wait(0);
+  }
   page("plan", `<div class="k-two k-plan"><section class="k-lf">${ARROW}<h1>What pays right now</h1><p class="k-sub"><span class="k-for"></span> <button type="button" class="k-lk k-you">Make it yours</button></p>
     <div class="k-pop k-me"></div><p class="k-since" hidden></p><h3 class="a">Gold an hour, each</h3><ul class="k-ul a"></ul><h3 class="b">Profit on one craft</h3><ul class="k-ul b"></ul></section><section class="k-st"></section></div>`,
   function (el) {
@@ -256,6 +292,7 @@
       sinceLine($(".k-since", el), mo);
       P.arrow.off = P.fresh = !was;
       if (P.items.length) P.point(P.items.some(x => x.k === was) ? was : P.items[0].k, true); else P.arrow.hide();
+      if (!was && P.items.length) land(P, el);
       P.stage.warm(P.items.filter(x => x.k !== P.on).map(it => [it.k, () => P.art(it), it.warm]));
     });
   }, { size() { const P = this; if (!P.items || !P.on) return; const l = P.lists.find(x => x.at(P.on) >= 0); P.lists.forEach(x => x.set(x.keys.map(k => x.map.get(k).it), true)); if (l) P.arrow.to(l.place(P.on), true); } });

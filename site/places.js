@@ -487,7 +487,8 @@
   const CLASS_IC = c => "https://render.worldofwarcraft.com/us/icons/56/classicon_" + c.toLowerCase() + ".jpg";
   const lasts = m => m < 1 ? Math.round(m * 60) + " seconds" : m < 60 ? m + " minutes" : m === 60 ? "1 hour" : m / 60 + " hours";
   let raidP = null, bagFull = false;
-  const raidIn = () => raidP || (raidP = A.freshJson("raid.json").then(r => r.ok ? r.json() : null).catch(() => null));
+  const raidIn = () => raidP || (raidP = A.freshJson("raid.json").then(r => r.ok ? r.json() : null).catch(() => null).then(j => { if (!j) raidP = null; return j; }));   // (one that didn't come is asked for again)
+  K.needed.raid = () => [raidIn(), month()];
   page("raid", `<div class="k-raid"><div class="k-wrap"><h1>Pack for raid night</h1><div class="k-cls" data-cls="ic"></div><div class="k-ctl"><div class="k-spec"></div><label class="k-sk k-hrs"><span>Raid length <b></b></span><input type="range" min="0.5" max="12" step="0.5" aria-label="Raid length in hours"></label></div></div><div class="k-two"><section class="k-lf">${ARROW}<ul class="k-ul"></ul><div class="k-radd"><input type="search" class="k-in" placeholder="Add a consumable" aria-label="Add a consumable" autocomplete="off"><div class="k-sug" hidden></div></div><p class="k-rnote k-soft"></p><button type="button" class="k-lk k-miss">Is something missing for your class?</button><form class="k-mf" hidden novalidate></form></section>
     <section class="k-st flat"><div class="k-side"><div class="k-bag"></div><div class="k-act"></div><p class="k-night k-soft"></p></div></section></div></div>`,
   function (el) {
@@ -496,6 +497,11 @@
     P.list = new Rows($("ul", el), l => `<div class="k-rrow"><button type="button" class="k-row"><span class="k-t">${ico(l.id)}</span><span class="k-nm"><b>${esc(l.name || nameOf(l.id))}</b><span class="k-soft"></span></span><span class="k-v w0"></span></button><button type="button" class="k-ed" aria-label="Change ${esc(l.name || nameOf(l.id))}">Change</button></div>`, (li, l) => {
       const b = $(".k-row", li), inn = P.pk().includes(l.id), sub = (l.orig !== l.id ? `Instead of ${(P.rj.items[l.orig] || [])[0]}. ` : "") + (l.cheap ? `${l.cheap}% under its usual price. ` : "") + String(l.effect || "").replace(/\.$/, "");
       const v = l.bound ? "<small>can't be traded</small>" : l.total === null ? "<small>none listed</small>" : M(l.total * 1e4) + `<small>${l.count === 1 ? "one" : l.count + " of them"}</small>`;
+      if (li.dataset.id !== l.id) {   // (another rank in the same place: its own icon and name)
+        const n = l.name || nameOf(l.id);
+        if (li.dataset.id) { $(".k-t", li).innerHTML = ico(l.id); $(".k-nm b", li).textContent = n; $(".k-ed", li).setAttribute("aria-label", "Change " + n); }
+        li.dataset.id = l.id;
+      }
       li.classList.toggle("packed", inn);
       b.setAttribute("aria-pressed", String(inn));
       const u = $(".k-nm .k-soft", li), w = $(".w0", li);

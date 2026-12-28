@@ -28,7 +28,14 @@ const bad = listed.filter((f) => {
 });
 check("each file is there, a WebP, under 160 KB", !bad.length, bad.join(", "));
 const app = fs.readFileSync(path.join(__dirname, "../../site/app.js"), "utf8");   // (the three sides' crests are named there)
-const extra = fs.readdirSync(dir).filter((f) => f !== "dungeons.json" && !listed.includes(f) && !app.includes('"' + f + '"'));
+const places = fs.readFileSync(path.join(__dirname, "../../site/places.js"), "utf8");   // (the addon page names its windows: "home", "buy"...)
+const large = fs.readdirSync(dir).filter((f) => /-l\.webp$/.test(f));   // the wide painting big screens get beside the small one
+gone = Object.values(art.files).filter((f) => !large.includes(f.replace(/\.webp$/, "-l.webp")));
+check("every dungeon has its wide painting too", !gone.length, gone.join(", "));
+const heavy = large.concat(fs.readdirSync(dir).filter((f) => /^addon-/.test(f))).filter((f) => fs.statSync(path.join(dir, f)).size > 420 * 1024);
+check("the wide paintings and the addon's windows stay under 420 KB", !heavy.length, heavy.join(", "));
+const used = (f) => listed.includes(f) || app.includes('"' + f + '"') || listed.includes(f.replace(/-l\.webp$/, ".webp")) || (/^addon-(\w+)\.webp$/.test(f) && places.includes('"' + f.slice(6, -5) + '"'));
+const extra = fs.readdirSync(dir).filter((f) => f !== "dungeons.json" && !used(f));
 check("no unused pictures", !extra.length, extra.join(", "));
 
 console.log("test_art.js: " + passes + " passed, " + fails + " failed");

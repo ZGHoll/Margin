@@ -414,11 +414,22 @@
     requestAnimationFrame(() => setTimeout(() => { go(); if (now === was) { from.classList.remove("k-out"); from.style.removeProperty("--S"); } }));
   }
   let drawn = {};
+  const needed = { plan: () => [A.art(), A.boards(), month()], prices: () => [month()], call: () => [month()], routes: () => [A.routes(), A.art()],
+    dungeons: () => [A.dungeons(), A.verified(), A.art(), A.boards()] };
   const MarginLook = window.MarginLook = {
     owns: (sec, tab) => sec === "crafting" ? (tab === "rank" ? "crafting" : null) : sec === "dungeons" ? (tab === "clears" ? "dungeons" : null) : pages[sec] ? sec : null,
     turn, leave,
     draw(name, s) { drawn[name] = s; made(name); const p = pages[name], v = innerWidth + "x" + innerHeight; if (p.at === undefined) p.at = v; p.draw(s); segs.forEach(g => { if (g.fresh) g.glide(null, true); }); },
     pick(kind, a, b) { wants[kind === "recipe" ? "crafting" : kind === "route" ? "routes" : kind === "dungeon" ? "dungeons" : kind] = b === undefined ? a : [a, b]; },
+    needs: sec => Promise.all((needed[sec] || (() => []))()),   // (what a page shows besides the prices: app.js lifts the cover once it's all in)
+    // The prices didn't come: one plain page that says so, instead of a page with nothing in it
+    none() {
+      if (now !== undefined) return;
+      if (tabs) tabs.hidden = true;
+      old.hidden = true; look.hidden = false;
+      look.innerHTML = '<div class="k-page"><div class="k-none"><h1>The prices didn\'t load</h1><p class="k-sub">Check your connection, then try again. If Margin itself is having trouble, it usually passes within the hour.</p><button type="button" class="k-btn">Try again</button></div></div>';
+      $(".k-none .k-btn").addEventListener("click", () => location.reload());
+    },
     get page() { return nowOwn; }, Spring, moving
   };
   let sizeT = 0;
@@ -444,6 +455,6 @@
   const addBtn = document.getElementById("getAddon");
   if (addBtn) addBtn.addEventListener("click", () => leave(() => A.go("addon")));
 
-  window.MarginKit = { A, $, $$, calmQ, phoneQ, touch, clamp, wait, esc, plural, Spring, run, picture, painting, big, M, nb, G, pct, hm, hs, TIMES, iconUrl, ico, nameOf, tip, store, prefs, keepPrefs,
+  window.MarginKit = { needed, A, $, $$, calmQ, phoneQ, touch, clamp, wait, esc, plural, Spring, run, picture, painting, big, M, nb, G, pct, hm, hs, TIMES, iconUrl, ico, nameOf, tip, store, prefs, keepPrefs,
     today, dayDate, visits, lastDay, md, since, month, history, Seg, ARROW, Arrow, Rows, Stage, sheet, popover, idle, saver, rest, said, copy, table, page, pages, wants };
 })();

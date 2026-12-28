@@ -751,7 +751,7 @@
   var heroCraftHtml = "";
   // The header on each tab: a short name, and one line about it (the longer intro sits behind its "?").
   var SHORT_TITLE = { gathering: "Materials", routes: "Farm routes", disenchant: "Disenchant or sell", dungeons: "Dungeons",
-    plan: "Your next hour", prices: "Market", crates: "Waylaid crates", flips: "Flips", raid: "Raid consumables" };
+    plan: "Your next hour", prices: "Market", crates: "Waylaid crates", flips: "Flips", raid: "Raid consumables", call: "Up or down tomorrow?", addon: "Margin Tools" };
   var CRAFT_TAB = {
     rank: [null, "Every recipe ranked by profit at your auction house, updated hourly."],
     cvb: ["Craft vs buy", "What a recipe costs to make, against buying the finished item."],
@@ -5276,7 +5276,7 @@
     if (document.body.getAttribute("data-page") !== activeSection) document.body.setAttribute("data-page", activeSection);
     // Best right now is for people Plan doesn't know yet; once you've set professions, your ranked list is the answer.
     var planKnowsYou = Object.keys(planPrefs().skills).length > 0;
-    if (activeSection === "plan" && !planKnowsYou) try { renderBest(s); } catch (e) { /* the strip is an extra */ }
+    if (activeSection === "plan" && !planKnowsYou && !window.MarginLook) try { renderBest(s); } catch (e) { /* the strip is an extra */ }
     saveSettings(s);
     syncUrl(s);
     updateListCount();
@@ -6014,7 +6014,7 @@
   }
   // An older copy of the page with this newer script (browsers keep one for days sometimes): ask for the new page. Still the
   // old one (the minutes in which a new version goes live): say so, rather than draw half a page.
-  if (!$("housePop")) {
+  if (!$("housePop") || !$("look")) {
     try {
       if (Date.now() - (+sessionStorage.getItem("margin-new-page") || 0) > 60000) { sessionStorage.setItem("margin-new-page", String(Date.now())); location.reload(); return; }
     } catch (e) { /* no storage: just the message */ }
@@ -6069,10 +6069,14 @@
       var hadIcons = iconsIn;   // then the first drawing has them already: no second one
       init(); pageReady = true; watchCoins(); watchFolds(); watchLists();
       var side = loadSideData();
-      if (activeSection !== "plan") lift();
+      if (activeSection !== "plan" && !window.MarginLook) lift();
+      else if (activeSection !== "plan") {
+        window.MarginLook.needs(activeSection).then(function () { requestAnimationFrame(lift); }, lift);
+        setTimeout(lift, 2200);
+      }
       else {   // Plan is finished when its lists and its best craft are
-        Promise.all([side, loadFlips(), loadRoutes(), loadDungeons(), loadVerified()]).then(firstScreen, firstScreen);
-        setTimeout(firstScreen, 1500);
+        Promise.all([side, loadFlips(), loadRoutes(), loadDungeons(), loadVerified(), window.MarginLook && window.MarginLook.needs("plan")]).then(firstScreen, firstScreen);
+        setTimeout(firstScreen, 2200);
       }
       if (data.recipesFailed) {
         $("updated").textContent += " Recipes didn't load, so Crafting is empty: reload the page to try again.";
@@ -6083,7 +6087,8 @@
       if (!hadIcons) iconsReady.then(function () { if (Object.keys(iconData.icons).length) render(); });
     })
     .catch(function (err) {
-      lift();
+      var none = function () { if (window.MarginLook) window.MarginLook.none(); lift(); };   // (look.js may not be in yet)
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", none); else none();
       $("updated").textContent = "Could not load the price data (" + err.message + "). If this page was just set up, wait for the first update to finish.";
       $("updatedBox").className = "status stale";
       if (window.console) console.error(err);
