@@ -27,6 +27,13 @@ functional. Reasons to come back."
 - Everything can be interrupted: a new goal is taken from where the thing is, at the speed it has (springs in look.js).
 - Pictures are decoded before they're shown. Hovering never builds a page's worth of elements.
 - Reduced motion: everything lands at once.
+- Lists (`Rows` in look.js): rows that keep their order glide, after the leaving ones are gone; one that would have to cross
+  another fades out and comes back in its place. While the day is dragged on Prices the rows hold still and only their numbers
+  run. `test_newlook_moves.py` measures that no name ever lies on another.
+- Pointing at a row picks it, except on the way to that row's own panel (`hover` in look.js).
+- On a phone an open sheet is a step in the browser's history: Back closes it.
+- Known and left: the first time a browser ever opens Prices or packs an item, its graphics card stops for about a tenth of a
+  second to learn the new shapes. Browsers remember it. `stamps` in places.js takes away the others (Raid, Dungeons).
 - The one moment on a first visit stays Plan's; nothing else moves by itself.
 
 ## Zach's rules for this look

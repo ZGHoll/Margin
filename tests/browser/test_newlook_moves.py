@@ -21,6 +21,34 @@ def visit(b, w, h, phone=False):
     return c, pg
 
 
+# how much of a row lies under another one while both can be read, at worst (0 to 1)
+PILE = """s => { window.PILE = 0; window.PILING = true; const f = () => {
+  const L = [...document.querySelectorAll(s + ' .k-ul li')].map(l => [l.getBoundingClientRect().top, +getComputedStyle(l).opacity, l.offsetHeight]).filter(x => x[1] > .3).sort((a, b) => a[0] - b[0]);
+  for (let i = 1; i < L.length; i++) PILE = Math.max(PILE, (L[i - 1][0] + L[i - 1][2] - L[i][0]) / L[i][2] * Math.min(L[i][1], L[i - 1][1]));
+  if (window.PILING) requestAnimationFrame(f); }; requestAnimationFrame(f); }"""
+
+
+def piles(pg, mid):
+    """The day dragged through the month: the rows hold still, then find their order once, never on top of each other."""
+    chart, hold = pg.locator(".k-page .k-ch").bounding_box(), pg.locator(".k-page .k-hold").bounding_box()
+    y = hold["y"] + hold["height"] - 12
+    x = lambda t: chart["x"] + chart["width"] * t
+    names = lambda: pg.evaluate("[...document.querySelectorAll('.k-mkt li:not(.out)')].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).map(l => l.querySelector('b').textContent)")
+    held, item = names(), pg.evaluate(HEAD, ".k-mkt .k-px h2")
+    pg.evaluate(PILE, ".k-mkt")
+    pg.mouse.move(hold["x"] + hold["width"] / 2, y); pg.mouse.down()
+    for i in range(1, 41):
+        pg.mouse.move(x(.95 - .8 * i / 40), y); pg.wait_for_timeout(9)
+        if i == 25: R.ok("prices: the rows hold still while the day moves", names() == held, (held[:4], names()[:4]))
+    pg.wait_for_timeout(900)
+    R.ok("prices: and find their order when it rests", names() != held and len(names()) == len(held), names())
+    R.ok("prices: the item you're looking at stays", pg.evaluate(HEAD, ".k-mkt .k-px h2") == item and item in names(), (item, names()))
+    pg.mouse.up(); pg.wait_for_timeout(500)
+    worst = pg.evaluate("() => { PILING = false; return PILE; }")
+    R.ok("prices: no name on top of another", worst < .3, round(worst, 2))
+    pg.keyboard.press("End"); pg.wait_for_timeout(200)
+
+
 def desk(b):
     c, pg = visit(b, 1440, 900)
 
@@ -50,7 +78,8 @@ def desk(b):
         move(a, mid(row, 3), 300); pg.wait_for_timeout(400)
         R.ok(f"{name}: moving down the list still picks", pg.evaluate(HEAD, head) != was, was)
         if name == "prices":
-            t = pg.inner_text(".k-mkt")
+            piles(pg, mid)
+            t = pg.evaluate("T => document.querySelector(T).innerText", ".k-page:not([hidden])")
             R.ok("prices: a first visit isn't told about a last one", "last visit" not in t, t[:200])
     pg.keyboard.press("/"); pg.wait_for_timeout(200); pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
     R.ok("Escape in the search goes back to its button", pg.evaluate("document.activeElement.id") == "ssOpen")

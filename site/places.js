@@ -64,8 +64,17 @@
       if (!x || !x.line) return;
       $(".v1", el).innerHTML = M(x.line[P.d]); $(".v2", el).innerHTML = M(x.line[P.n]); $(".v3", el).textContent = P.d === P.n ? "none" : pct(x.line[P.n] / x.line[P.d]);
     };
-    let sayT = 0;
-    P.dayTurned = () => { P.numbers(); P.relist(false, true); };
+    // While the day is moving the rows hold still and only their numbers run. When it rests they find their order, once.
+    let sayT = 0, restT = 0;
+    P.dayTurned = () => {
+      P.numbers();
+      if (!P.playing && !P.q && P.f !== "busy" && P.items && P.items.length) {
+        if (!P.held) P.held = P.items.filter(o => o.x.line).map(o => o.k);
+        clearTimeout(restT);
+        restT = setTimeout(() => { if (P.playing) return; P.held = null; P.relist(false, true); }, 200);
+      }
+      P.relist(false, true);
+    };
     P.which = () => {
       const mo = P.mo, d = P.d, r = x => ({ k: x.id, x, r: x.line ? x.line[P.n] / x.line[d] : 1 });
       if (P.q) return P.found.map(r);
@@ -76,6 +85,11 @@
     P.relist = (now, same) => {
       if (!P.mo) return;
       const L = P.held ? P.held.map(id => { const x = P.mo.by.get(id) || P.seen.get(id); return { k: id, x, r: x.line[P.n] / x.line[P.d] }; }) : P.which(), none = $(".k-empty", el);
+      // (the item whose line you're holding stays in the list, whatever the day does)
+      if (same && !P.held && !P.q && (P.f === "all" || P.f === "up" || P.f === "down") && !L.some(o => o.k === P.on)) {
+        const x = P.mo.by.get(P.on);
+        if (x && x.line) { if (L.length > 8) L.pop(); L.push({ k: P.on, x, r: x.line[P.n] / x.line[P.d] }); }
+      }
       P.items = L;
       $("h1", el).textContent = P.q ? "Any item" : P.f === "busy" ? "Where the gold is" : P.f === "watch" ? "Watching" : since(P.first + P.d);
       $(".k-sub", el).textContent = P.q ? "Prices at " + A.houseName(A.settings().house) : P.f === "busy" ? "The most gold changing hands a day" : P.f === "watch" ? "Kept on this device" : P.d === P.n ? "Pull the day back to see what moved" : P.d === P.last && visits.last ? "What moved since your last visit" : "What moved more than it usually does";
@@ -154,7 +168,7 @@
     $(".k-in", el).addEventListener("input", e => { clearTimeout(typing); typing = setTimeout(() => { P.stop(); P.find(e.target.value); }, 140); });
     // the month, played through once
     const play = $(".k-play", el);
-    P.stop = () => { if (!P.playing) return; P.playing(); P.playing = null; P.held = null; play.textContent = "Play the month"; };
+    P.stop = () => { clearTimeout(restT); P.held = null; if (!P.playing) return; P.playing(); P.playing = null; P.held = null; play.textContent = "Play the month"; };
     play.addEventListener("click", () => {
       if (P.playing) { P.stop(); P.x.go(P.d); P.relist(); return; }
       const back = P.d === P.n ? P.last : P.d, n = P.n;
