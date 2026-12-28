@@ -210,10 +210,11 @@ something is done, take it out (git keeps it). The long version, with every fini
   phone (`1 Ready to post`, "- story").
   Europe was replaced on all three 12/26: "The addon still has US prices for now" is cut out and its last scene says the addon has Europe too (YouTube XW7L-1hMUXE; the first upload,
   Ns73LdiwWQo, is private, not deleted). Meta's "Move to Drafts" left the old reel in the list as "Failed to publish", so it was deleted.
-- **Zach's voice in the raw takes: fixed at the source 12/27, the video clean-up isn't yet.** Two causes: OBS's noise gate (dead silence between words) and the mic standing straight up
-  instead of pointing at the mouth (hollow, room sound). Zach's pick by ear: Noise Suppression on, Noise Gate off, 3-Band Equalizer off, Compressor and Limiter on, mic's top aimed at the
-  mouth from close up; Focusrite's Air, 48V and Direct off. Backup: `C:\Users\zachd\obs-settings-backup`, the 1407 file. Still to do: Zach finds the voice too loud after the clean-up
-  (`vc.py`, made for the old sound), which brings up everything under it. A gentler one is with Zach to judge; put it in the tools before the next recordings (weekly gold, 454 gold).
+- **Zach's voice in the raw takes: PINNED 12/27 (Zach: "Pin those settings. We'll revisit it").** Better, not done: still a little hollow next to the 12/19 takes. Found so far: OBS's noise
+  gate chopped it (off), the mic stood upright instead of pointing at the mouth, and OBS's AAC added static (it records lossless ALAC now). To try next: the K688's top about 3 inches from
+  the mouth; Focusrite gain up about 9 dB (loudest words at -12 on Analogue 2), Air and 48V off; OBS: Noise Suppression on, Gate off, 3-Band Equalizer Low +2 / Mid 0 / High 0,
+  Compressor 4:1 with output gain 0, Limiter -2. Then read the 12/19 opening lines (Raids got easier) to compare. Still hollow: the K688 by USB, without the Focusrite.
+  OBS backups: `C:\Users\zachd\obs-settings-backup` (1407 = Zach's pick). The gentler clean-up and its test clips: `Video tools\n\voice tests 12-27`; `vc.py` isn't changed.
 - **Prices moved since they were recorded (12/26, `next/prices.py`), waiting on Zach:** 454 gold's old video is wrong now (555g55s55c, profit 174g, none sold); the new script (888 to 777,
   666, 555 in four days; Soul Bags sell instead) is in the scripts doc for Zach to record, then rebuild video, cover and story and replace the 12/31 posts. Said against today:
   Craft vs buy saves "about 100 gold": 66g. Gold before 300: Lil' Smoky sells for "around 17": 14g85; Helm of Fire 9g of mats, sells 22: 11g and 17g; Shadoweave Mask "about 2 gold": 95s.
