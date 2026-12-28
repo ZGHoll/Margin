@@ -367,7 +367,7 @@ local function buildStart(parent)
   t.lines = {}
   local text = {
     "1. " .. GOLDC .. "Today's best|r just below: the best craft, flip, dungeon and route at your market now.",
-    "2. " .. GOLDC .. "Moving today|r: what got cheaper or dearer since yesterday (hotfixes show up here).",
+    "2. " .. GOLDC .. "Moving today|r: what went up or down since yesterday (hotfixes show up here).",
     "3. " .. GOLDC .. "Hover any item|r for its usual price. Type an item above for its full price.",
   }
   for i = 1, 3 do
