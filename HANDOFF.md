@@ -77,6 +77,35 @@ something is done, take it out (git keeps it). The long version, with every fini
 - US only so far: item pages, the bot, market report, leaderboards' "armory" links. Korea and Taiwan have houses too (PvP and Normal only): left out.
 - Someone who plays in Europe has to confirm once which number is which ruleset (only the US Horde ones were checked in game).
 
+## Weekly audit, 12/27/2026: findings waiting on Zach's pick
+Full report: the Project's `margin/AUDIT_27_DEC.md` (numbers, file and line for each). Nothing was changed. Suggested: 1 and 5 in the next addon release, then 2, 3, 4.
+Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addresses checked answer. Hourly 205 of 205 green. One CurseForge and one Wago upload a day. Tests green.
+24 players uploaded this week (9 the week before), about 312 real site visits (about 200 the week before), and 19 dungeons have a record.
+1. **Addon, H:** `MarginAuction.lua:569` `sellInfo` still calls `C_Item.GetItemID(loc)` without `loc:IsValid()`. In 2.0 it runs on every auction house tick (`MU.shouldShow` → `listTab` → `sellItemNow`). One player hit it 154 times on 1.7.22.
+2. **Site, M:** `fetchArtAhead` (app.js:2958) fetches 32 dungeon and zone pictures on every first visit, phones too. That's 1.7 MB of Plan's 2.4 MB, while Routes and Dungeons had 110 of 1,158 views. Fetch only once one of those opens, or desktop only.
+3. **Site, M:** Leveling (Tailoring, Skill All) opens on skill-300 epics whose "net cost" reads as a profit of up to 292g. Mantle of Conviction comes from 4 identical listings and sold 2 in 18 days. On phones the Net cost column is cut off, and the page is 17,350 px.
+4. **Site, M:**
+   - "Sells fast" (`speedTag`, from turnover) is on 46 crafts that sell under 1 a day (house 114).
+   - `sales/<market>.json` holds every kept day (now 62 KB compressed, going to about 95 KB) while the site reads 14: write only 14 there.
+5. **Addon, M:**
+   - FINAL in MarginRun.lua still has no The Stockade (34, Bazil Thredd).
+   - Craft requests, unconfirmed until two players try it: your own guild messages may come back (the sender is "Suln-", compared with "First Last").
+   - Craft requests: "S" messages can make you answer without an overall cap (cap it at about 6 a minute, and answer only known ids).
+   - The vendor bar still learns with its Feature off (MarginVendor.lua:223).
+6. **Smaller:**
+   - Phones: tab labels 9.9 px, "?" buttons 20 px. Plan's Materials coins wrap mid-price.
+   - Upload page line 245 doesn't mention dungeon runs and auction sales.
+   - CSS: dng-art rules duplicated in style.css and c.css; 4 unused groups.
+   - A slow phone can miss sold a day and the speed tags (`firstScreen` and `sideWaits`).
+   - New links never say `g=us`.
+   - Europe reuses last hour's prices with no age limit.
+   - `test_route_loops.py` calls plain `lua`.
+7. **Watch:**
+   - No new addon error reports since 12/13, with 24 players on 2.0: force one error and upload it to check.
+   - Ammo's sold a day looks high (Crafted Solid Shot about 232,700 a day at 114).
+   - /item/13468x and /item/999999999 are still 20% of visits. Probably older test copies in the other folders on Zach's PC; unconfirmed.
+   - Pushes went out with Tests red 34 times this week (fixed within hours).
+
 ## Waiting on Zach
 - **Cooldowns on other WoW accounts: waits for a tester with two accounts.** It's for players with a second sub; Zach has one account (12/26: "My account isn't a second one. It's
   other users."), so it can't be tried on Zach's PC. The screenshot of 12/25 with two clients was a tester's, on 2.0.5, and showed nothing from the other account.
