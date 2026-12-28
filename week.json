@@ -1,0 +1,124 @@
+{
+ "updated": "2026-12-28T23:20:06Z",
+ "house": "PvP",
+ "faction": "Horde",
+ "crafts": [
+  [
+   "Ironwood Blade",
+   360965,
+   "Blacksmithing",
+   300,
+   4,
+   1
+  ],
+  [
+   "Evergreen Shield",
+   354437,
+   "Blacksmithing",
+   300,
+   4,
+   1
+  ],
+  [
+   "Mooncloth",
+   343878,
+   "Tailoring",
+   230,
+   1,
+   1
+  ],
+  [
+   "Demon Forged Breastplate",
+   325011,
+   "Blacksmithing",
+   260,
+   3,
+   1
+  ],
+  [
+   "Greenhammer",
+   259582,
+   "Blacksmithing",
+   300,
+   4,
+   1
+  ]
+ ],
+ "flips": [
+  [
+   "Glowstar Rod of Healing",
+   45890,
+   47,
+   2,
+   1
+  ],
+  [
+   "Recipe: Transmute Life to Earth",
+   37057,
+   45,
+   2,
+   1
+  ],
+  [
+   "Gnomish Harm Prevention Belt",
+   32570,
+   33,
+   2,
+   4
+  ],
+  [
+   "Scaled Leather Headband of the Bandit",
+   19785,
+   32,
+   2,
+   1
+  ],
+  [
+   "Cuergo's Treasure Map",
+   12748,
+   70,
+   1,
+   1
+  ]
+ ],
+ "dungeons": [
+  [
+   "Stratholme: Live",
+   794551,
+   5,
+   "58-60"
+  ],
+  [
+   "Blackrock Spire: Lower",
+   619146,
+   5,
+   "55-60"
+  ],
+  [
+   "Stratholme: Undead",
+   469959,
+   5,
+   "58-60"
+  ]
+ ],
+ "routes": [
+  [
+   "The Hinterlands",
+   "Herbalism",
+   337469,
+   230
+  ],
+  [
+   "Blasted Lands",
+   "Herbalism",
+   321657,
+   250
+  ],
+  [
+   "Felwood",
+   "Herbalism",
+   272259,
+   285
+  ]
+ ]
+}
