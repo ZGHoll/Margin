@@ -343,6 +343,22 @@
   document.addEventListener("click", e => { if (popOpen && document.contains(e.target)) popOpen(false); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && popOpen) popOpen(false); });
 
+  // A page can change or scroll under a mouse that lies still. That isn't pointing at anything, until it moves.
+  let mx = -1, my = -1, under = null;
+  document.addEventListener("pointerover", e => {
+    if (e.pointerType !== "mouse" || !e.isTrusted) return;
+    under = mx < 0 || (e.clientX === mx && e.clientY === my) ? e.target : null;
+    if (under) e.stopPropagation();
+  }, true);
+  document.addEventListener("pointermove", e => {
+    if (e.pointerType !== "mouse" || (e.clientX === mx && e.clientY === my)) return;
+    mx = e.clientX; my = e.clientY;
+    if (!under) return;
+    const t = under;
+    under = null;
+    if (t.isConnected) t.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse", clientX: mx, clientY: my }));
+  }, { capture: true, passive: true });
+
   // Pointing at a row moves the arrow at once; the stage follows when the mouse rests on it for a moment
   let restT = 0;
   const rest = (fn, now) => { clearTimeout(restT); if (now) fn(); else restT = setTimeout(fn, 55); };
@@ -414,6 +430,7 @@
     requestAnimationFrame(() => setTimeout(() => { go(); if (now === was) { from.classList.remove("k-out"); from.style.removeProperty("--S"); } }));
   }
   let drawn = {};
+  const ahead = {};   // the pictures a page opens with, asked for as the mouse rests on its tab
   const needed = { plan: () => [A.art(), A.boards(), month()], prices: () => [month()], call: () => [month()], routes: () => [A.routes(), A.art()],
     dungeons: () => [A.dungeons(), A.verified(), A.art(), A.boards()] };
   const MarginLook = window.MarginLook = {
@@ -422,6 +439,7 @@
     draw(name, s) { drawn[name] = s; made(name); const p = pages[name], v = innerWidth + "x" + innerHeight; if (p.at === undefined) p.at = v; p.draw(s); segs.forEach(g => { if (g.fresh) g.glide(null, true); }); },
     pick(kind, a, b) { wants[kind === "recipe" ? "crafting" : kind === "route" ? "routes" : kind === "dungeon" ? "dungeons" : kind] = b === undefined ? a : [a, b]; },
     needs: sec => Promise.all((needed[sec] || (() => []))()),   // (what a page shows besides the prices: app.js lifts the cover once it's all in)
+    ahead: sec => Promise.resolve(ahead[sec] ? ahead[sec]() : []).then(u => u.filter(Boolean)),
     // The prices didn't come: one plain page that says so, instead of a page with nothing in it
     none() {
       if (now !== undefined) return;
@@ -455,6 +473,6 @@
   const addBtn = document.getElementById("getAddon");
   if (addBtn) addBtn.addEventListener("click", () => leave(() => A.go("addon")));
 
-  window.MarginKit = { needed, A, $, $$, calmQ, phoneQ, touch, clamp, wait, esc, plural, Spring, run, picture, painting, big, M, nb, G, pct, hm, hs, TIMES, iconUrl, ico, nameOf, tip, store, prefs, keepPrefs,
+  window.MarginKit = { needed, ahead, A, $, $$, calmQ, phoneQ, touch, clamp, wait, esc, plural, Spring, run, picture, painting, big, M, nb, G, pct, hm, hs, TIMES, iconUrl, ico, nameOf, tip, store, prefs, keepPrefs,
     today, dayDate, visits, lastDay, md, since, month, history, Seg, ARROW, Arrow, Rows, Stage, sheet, popover, idle, saver, rest, said, copy, table, page, pages, wants };
 })();

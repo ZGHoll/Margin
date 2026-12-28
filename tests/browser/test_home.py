@@ -1,19 +1,19 @@
-"""Plan's first screen (12/17/2026): today's best craft at your market as the hero, the flips beside it, the house
-question as one line above it, and the one-time arrow moment. Also: a search typed on an item page (?find=) opens
-the header search. Phone and desktop, dark and light, reduced motion."""
-import re
+"""Plan, the first page (the new look, 12/28/2026): what pays right now at your auction house, the house question as one line
+above it, the first visit's arrow (once, on the right number, never with less motion), your own professions, and the way from
+a craft to its recipe. Also: a search typed on an item page (?find=) opens the header search."""
+import json, re
 from playwright.sync_api import sync_playwright
 from common import serve_site, Results
 
 R = Results("home")
 ok = R.ok
-MONEY = re.compile(r"^\+\d[\d,]*g( \d+s)?( \d+c)?$|^\+\d+s( \d+c)?$|^\+\d+c$")
+Q = """window.Q = s => document.querySelector(".k-page:not([hidden]) " + s);"""
 
 
 def visit(b, w, theme="dark", init="", reduced=False):
     ctx = b.new_context(viewport={"width": w, "height": 900 if w > 500 else 844}, is_mobile=w < 500, has_touch=w < 500,
                         reduced_motion="reduce" if reduced else "no-preference")
-    ctx.add_init_script("try{localStorage.setItem('forever-theme','%s');%s}catch(e){}" % (theme, init))
+    ctx.add_init_script(Q + "try{localStorage.setItem('forever-theme','%s');%s}catch(e){}" % (theme, init))
     serve_site(ctx)
     pg = ctx.new_page()
     errs = []
@@ -21,148 +21,86 @@ def visit(b, w, theme="dark", init="", reduced=False):
     return ctx, pg, errs
 
 
-def hero_ready(pg):
-    pg.wait_for_selector("#bestCraft:not([hidden]) .bc-profit", timeout=60000)
-    pg.wait_for_timeout(1800)   # the first-visit moment is over by then
+def ready(pg, path=""):
+    pg.goto("https://margintools.app/" + path, wait_until="domcontentloaded")
+    pg.wait_for_function("() => document.querySelectorAll('.k-page:not([hidden]) ul.a li, .k-page:not([hidden]) ul.b li').length > 2", timeout=60000)
 
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for w, theme in [(1280, "dark"), (390, "dark"), (1280, "light"), (390, "light"), (1280, "graphite")]:
+    for w, theme in [(1280, "dark"), (390, "dark"), (1280, "light"), (390, "graphite")]:
         label = f"{w}px {theme}"
         ctx, pg, errs = visit(b, w, theme)
-        pg.goto("https://margintools.app/", wait_until="domcontentloaded")
-        hero_ready(pg)
-        try: pg.wait_for_function("!document.querySelector('.bc-fly, .bc-counting')", timeout=20000)   # (GitHub's machine is slow: 12/22/2026)
-        except Exception: pass   # still there: the check below says so
-        H = pg.evaluate("""() => { const h = document.getElementById('bestCraft'), q = s => h.querySelector(s);
-          const r = e => e ? e.getBoundingClientRect() : null;
-          return { name: q('.bc-h a') && q('.bc-h a').textContent, profit: q('.bc-profit').textContent.replace(/\\s+/g, ' ').trim(),
-            coins: h.querySelectorAll('.bc-profit .cn').length, kick: q('.bc-kick').textContent,
-            cap: q('.bc-cap').textContent, ledger: [...h.querySelectorAll('.bc-ledger small')].map(x => x.textContent),
-            side: [...h.querySelectorAll('.bc-row .bc-t')].map(x => x.textContent), go: !!q('.bc-go'), plan: !!q('.bc-plan'),
-            icon: !!q('.bc-name .ii'), top: r(h).top, line: r(document.getElementById('houseNotice')),
-            lineShown: !document.getElementById('houseNotice').hidden && getComputedStyle(document.getElementById('houseNotice')).display !== 'none',
-            asks: document.getElementById('houseNotice').textContent.replace(/\\s+/g, ' ').trim(), panel: document.getElementById('housePop').hidden, strip: document.getElementById('bestNow').hidden,
-            scrollW: document.documentElement.scrollWidth, layer: !!document.querySelector('.bc-fly'),
-            profitColor: getComputedStyle(q('.bc-profit')).color, profitSize: parseFloat(getComputedStyle(q('.bc-profit')).fontSize) }; }""")
+        ready(pg)
+        pg.wait_for_timeout(1900)
+        H = pg.evaluate(r"""() => { const n = document.getElementById('houseNotice'), r = e => e.getBoundingClientRect();
+          return { h1: Q('h1').textContent, who: Q('.k-for').textContent, hours: [...document.querySelectorAll('.k-page:not([hidden]) ul.a li b')].map(x => x.textContent),
+            once: [...document.querySelectorAll('.k-page:not([hidden]) ul.b li b')].map(x => x.textContent), coins: document.querySelectorAll('.k-page:not([hidden]) li .cn').length,
+            asks: n.textContent.replace(/\s+/g, ' ').trim(), line: !n.hidden && r(n).bottom <= r(Q('h1')).top + 1, panel: document.getElementById('housePop').hidden,
+            over: document.documentElement.scrollWidth, fly: document.querySelectorAll('.k-land, .bc-fly').length, ads: (document.getElementById('look').innerText.match(/addon/gi) || []).length }; }""")
         ok(f"{label}: no script errors", not errs, errs[:2])
-        ok(f"{label}: the hero names a craft", bool(H["name"]) and not re.match(r"^Item \d+$", H["name"]), H["name"])
-        ok(f"{label}: the profit reads as money", bool(MONEY.match(H["profit"])), H["profit"])
-        ok(f"{label}: with coins", H["coins"] >= 1, H["coins"])
-        ok(f"{label}: says which market", "Horde · " in H["kick"] and "Market" not in H["kick"] and "right now" in H["kick"], H["kick"])
-        ok(f"{label}: says it's after the cut, at today's prices", "auction cut, at today's prices." in H["cap"], H["cap"])
-        ok(f"{label}: materials, sells for, listed", H["ledger"][:1] == ["Materials"] and any(x.startswith("Sells for") for x in H["ledger"]), H["ledger"])
-        ok(f"{label}: buttons", H["go"] and H["plan"])
-        ok(f"{label}: icon box", H["icon"])
-        ok(f"{label}: flips beside it", len(H["side"]) >= 1, H["side"])
-        ok(f"{label}: the old strip is hidden", H["strip"])
-        ok(f"{label}: the house question as one line, above the hero", H["asks"].startswith("Showing Horde \u00b7 PvP, US. Is that yours?") and H["panel"] and H["lineShown"] and H["line"]["bottom"] <= H["top"] + 1, (H["asks"], H["line"], H["top"]))
-        ok(f"{label}: no sideways scrolling", H["scrollW"] <= w + 1, H["scrollW"])
-        ok(f"{label}: the arrow layer is gone", not H["layer"])
-        ok(f"{label}: the profit is the big thing", H["profitSize"] >= (48 if w < 500 else 60), H["profitSize"])
-        # Yes: the line goes, the hero stays
-        pg.click("#confirmHouse")
-        pg.wait_for_timeout(300)
-        st = pg.evaluate("[document.getElementById('houseNotice').hidden, document.getElementById('bestCraft').hidden, document.getElementById('picker').hidden]")
-        ok(f"{label}: Yes: line gone, picker folded, hero stays", st[0] and not st[1] and st[2], st)
+        ok(f"{label}: what pays, in gold an hour and per craft", len(H["hours"]) == 5 and len(H["once"]) >= 2 and H["coins"] >= 10, H)
+        ok(f"{label}: real names", not [x for x in H["hours"] + H["once"] if re.match(r"^Item \d+$", x)], H)
+        ok(f"{label}: says who it's for", H["who"].startswith("For a group at level 60"), H["who"])
+        ok(f"{label}: the house question as one line above it", H["asks"].startswith("Showing Horde \u00b7 PvP, US. Is that yours?") and H["line"] and H["panel"], H["asks"])
+        ok(f"{label}: not an ad for the addon (Zach, 12/28/2026)", H["ads"] == 0, H["ads"])
+        ok(f"{label}: no sideways scrolling, nothing left of the arrow's flight", H["over"] <= w + 1 and not H["fly"], H)
+        pg.click("#confirmHouse"); pg.wait_for_timeout(300)
+        ok(f"{label}: Yes: the line goes, Plan stays", pg.evaluate("document.getElementById('houseNotice').hidden && MarginLook.page === 'plan'"))
         ctx.close()
 
-    # Change: every house in one panel; picking one closes it and the hero follows the house
+    # Change: every house in one panel; picking one closes it and Plan follows the house
     ctx, pg, errs = visit(b, 1280)
-    pg.goto("https://margintools.app/", wait_until="domcontentloaded")
-    hero_ready(pg)
-    pg.click("#findHouseBtn")
-    pg.wait_for_timeout(200)
+    ready(pg); pg.wait_for_timeout(1500)
+    was = pg.evaluate("[...document.querySelectorAll('.k-page:not([hidden]) li .k-v')].map(x => x.textContent).join()")
+    pg.click("#findHouseBtn"); pg.wait_for_timeout(200)
     ok("Change: the panel opens", pg.is_visible("#housePop") and pg.is_visible("#houseDim"))
     pg.click('#hpHouses button[aria-label="Alliance, Normal"]')
-    pg.wait_for_timeout(1500)
-    st = pg.evaluate("[document.getElementById('housePop').hidden && document.getElementById('picker').hidden, document.getElementById('bestCraft').hidden, document.querySelector('#bestCraft .bc-kick') && document.querySelector('#bestCraft .bc-kick').textContent, document.getElementById('house').selectedOptions[0].textContent]")
-    ok("picked: the panel and the question are gone", st[0] and st[3] == "Alliance \u00b7 Normal", st)
-    ok("picked: the hero is for the new house", not st[1] and st[2] and st[2].split(" right now")[0].split(" at ")[-1].strip().split(" · ")[0] in st[3], st)
-    ok("Change and pick: no script errors", not errs, errs[:2])
-    # See the recipe: Crafting, with the recipe open
-    name = pg.evaluate("document.querySelector('#bestCraft .bc-h a').textContent")
-    pg.click("#bestCraft .bc-go")
-    pg.wait_for_timeout(800)
-    st = pg.evaluate("[document.body.getAttribute('data-page'), document.getElementById('bestCraft').hidden]")
-    ok("See the recipe: opens Crafting", st[0] == "crafting" and st[1], st)
-    st = pg.evaluate("[document.activeElement && document.activeElement.tagName, document.activeElement && document.activeElement.innerText.slice(0, 80)]")
-    ok("See the recipe: its row is open and in focus", st[0] == "TR" and name in (st[1] or ""), (name, st))
-    # back to Plan: the hero is there again, without replaying the moment
-    pg.click('.grp[data-group="plan"]')
-    pg.wait_for_timeout(600)
-    st = pg.evaluate("[document.getElementById('bestCraft').hidden, !!document.querySelector('.bc-fly'), localStorage.getItem('margin-landed')]")
-    ok("back on Plan: hero, no replay", not st[0] and not st[1] and st[2] == "1", st)
-    # a flip row opens Flips
-    if pg.locator("#bestCraft .bc-row").count():
-        pg.click("#bestCraft .bc-row >> nth=0")
-        pg.wait_for_timeout(600)
-        ok("a flip row opens Flips", pg.evaluate("document.body.getAttribute('data-page')") == "flips")
+    pg.wait_for_timeout(1800)
+    st = pg.evaluate("[document.getElementById('housePop').hidden, document.getElementById('houseNotice').hidden, document.getElementById('houseBarName').textContent, [...document.querySelectorAll('.k-page:not([hidden]) li .k-v')].map(x => x.textContent).join()]")
+    ok("picked: the panel and the question are gone, the header says it", st[0] and st[1] and st[2] == "Alliance \u00b7 Normal", st[:3])
+    ok("picked: Plan has that house's prices", st[3] != was)
+    # a craft's own button: Crafting, with that recipe on the stage
+    craft = pg.locator(".k-page:not([hidden]) ul.b li[data-k^='c:']").first
+    craft.hover(); pg.wait_for_timeout(600)
+    name = craft.locator("b").inner_text()
+    pg.locator(".k-page:not([hidden]) .k-ly.on [data-to='crafting']").click()
+    pg.wait_for_timeout(1300)
+    ok("Open in Crafting: that recipe is on the stage", pg.evaluate("MarginLook.page") == "crafting" and pg.evaluate("Q('.k-ly.on h2').textContent") == name, (name, pg.evaluate("Q('.k-ly.on h2').textContent")))
+    pg.click('.grp[data-group="plan"]'); pg.wait_for_timeout(700)
+    ok("back on Plan, no arrow in flight again", pg.evaluate("MarginLook.page") == "plan" and not pg.evaluate("document.querySelectorAll('.k-land').length"))
+    ok("no script errors", not errs, errs[:2])
     ctx.close()
 
-    # someone Plan knows (professions set): their list, no hero
-    ctx, pg, errs = visit(b, 1280, init="localStorage.setItem('margin-plan', JSON.stringify({skills:{Tailoring:300}}));")
-    pg.goto("https://margintools.app/", wait_until="networkidle")
-    pg.wait_for_timeout(1200)
-    ok("Plan knows you: no hero", pg.evaluate("document.getElementById('bestCraft').hidden"))
+    # someone Plan knows
+    ctx, pg, errs = visit(b, 1280, init="localStorage.setItem('margin-plan', JSON.stringify({skills:{Tailoring:300,Herbalism:200},level:60}));")
+    ready(pg); pg.wait_for_timeout(900)
+    subs = pg.evaluate("[...document.querySelectorAll('.k-page:not([hidden]) li .k-nm .k-soft')].map(x => x.textContent)")
+    ok("Plan knows you: says so", pg.evaluate("Q('.k-for').textContent") == "For Tailoring 300, Herbalism 200, level 60, in a group.", pg.evaluate("Q('.k-for').textContent"))
+    ok("Plan knows you: your crafts and routes only", not [x for x in subs if re.match(r"(Alchemy|Blacksmithing|Leatherworking|Engineering|Enchanting|Cooking|Mining) \d", x)], subs)
+    ok("Plan knows you: routes within your skill", not [x for x in subs if re.match(r"Herbalism (2[0-9][1-9]|2[1-9]0|300)", x)], subs)
     ok("Plan knows you: no errors", not errs, errs[:2])
     ctx.close()
 
-    # other sections: no hero
-    ctx, pg, errs = visit(b, 1280)
-    for sec in ["crafting", "gathering", "prices", "raid"]:
-        pg.goto("https://margintools.app/" + sec, wait_until="networkidle")
-        pg.wait_for_timeout(500)
-        ok(f"{sec}: no hero", pg.evaluate("document.getElementById('bestCraft').hidden"))
-    ctx.close()
-
-    # the moment: plays once, counts to the right number, cleans up; never with reduced motion
+    # the first visit's arrow: out of the logo, onto the best row's tip, its number counting up to what it was; once
+    WATCH = """window.__m=[];(function w(){const f=document.querySelector('.k-land svg'),n=document.querySelector('.k-page:not([hidden]) ul.a li .k-v');
+        if(f&&n)window.__m.push([f.getBoundingClientRect().right,n.textContent]);requestAnimationFrame(w)})()"""
     for w in (1280, 390):
         ctx, pg, errs = visit(b, w)
-        # every frame, from inside the page: the count starts the moment the page shows, so looking in now and then missed it
-        ctx.add_init_script("""window.__m={fly:false,values:[]};(function w(){const n=document.querySelector('#bestCraft:not([hidden]) .bc-profit');
-            if(n&&!document.documentElement.classList.contains('opening')){if(document.querySelector('.bc-fly'))window.__m.fly=true;
-            if(!window.__m.values.includes(n.textContent))window.__m.values.push(n.textContent)}requestAnimationFrame(w)})()""")
-        pg.goto("https://margintools.app/", wait_until="domcontentloaded")
-        pg.wait_for_selector("#bestCraft:not([hidden]) .bc-profit", timeout=60000)
-        pg.wait_for_timeout(4400)
-        seen, values = pg.evaluate("[window.__m.fly, window.__m.values]")
-        final = pg.evaluate("[document.querySelector('.bc-profit').textContent, document.querySelector('.bc-profit').getAttribute('data-gold'), !!document.querySelector('.bc-fly'), document.querySelector('.bc-profit').className, document.querySelectorAll('.bc-profit .cn').length]")
-        ok(f"moment {w}px: the arrow flew", seen)
-        ok(f"moment {w}px: the number counted up", len(values) >= 3, list(values)[:5])
-        ok(f"moment {w}px: ends on the right number, with coins", MONEY.match(final[0]) and final[3] == "bc-profit pos" and final[4] >= 1 and not final[2], final)
-        ok(f"moment {w}px: no errors", not errs, errs[:2])
-        pg.reload(wait_until="domcontentloaded")
-        pg.wait_for_selector("#bestCraft:not([hidden]) .bc-profit", timeout=60000)
-        seen = False
-        for _ in range(20):
-            seen = seen or pg.evaluate("!!document.querySelector('.bc-fly')")
-            pg.wait_for_timeout(60)
-        ok(f"moment {w}px: not again on the next visit", not seen)
+        ctx.add_init_script(WATCH)
+        ready(pg); pg.wait_for_timeout(3000)
+        seen = pg.evaluate("window.__m")
+        end = pg.evaluate("[Q('ul.a li .k-v').textContent, Q('ul.a li .k-v').querySelectorAll('.cn').length, document.querySelectorAll('.k-land').length, Q('ul.a li .k-v').style.minWidth]")
+        ok(f"first visit {w}px: the arrow flew", len(seen) >= 5, len(seen))
+        ok(f"first visit {w}px: the number counted up, and ends right", len({x[1] for x in seen}) >= 3 and seen[-1][1] == end[0] and end[1:] == [2, 0, ""], (seen[-1:], end))
+        ok(f"first visit {w}px: no errors", not errs, errs[:2])
+        pg.reload(wait_until="domcontentloaded"); pg.wait_for_timeout(2500)
+        ok(f"first visit {w}px: not again on the next one", not pg.evaluate("window.__m.length"))
         ctx.close()
     ctx, pg, errs = visit(b, 1280, reduced=True)
-    pg.goto("https://margintools.app/", wait_until="domcontentloaded")
-    pg.wait_for_selector("#bestCraft:not([hidden]) .bc-profit", timeout=60000)
-    seen = False
-    for _ in range(40):
-        seen = seen or pg.evaluate("!!document.querySelector('.bc-fly') || document.querySelector('.bc-profit').classList.contains('bc-counting')")
-        pg.wait_for_timeout(50)
-    ok("reduced motion: no moment", not seen)
-    ctx.close()
-    # scrolled away while it plays: cleaned up at once
-    ctx, pg, errs = visit(b, 1280)
-    pg.goto("https://margintools.app/", wait_until="domcontentloaded")
-    pg.wait_for_selector("#bestCraft:not([hidden]) .bc-profit", timeout=60000)
-    for _ in range(40):
-        if pg.evaluate("!!document.querySelector('.bc-fly')"):
-            break
-        pg.wait_for_timeout(40)
-    pg.mouse.wheel(0, 600)
-    pg.wait_for_timeout(200)
-    ok("scrolling during the moment clears the arrow", not pg.evaluate("!!document.querySelector('.bc-fly')"))
-    pg.wait_for_timeout(1200)
-    ok("and the number still ends right", bool(MONEY.match(pg.evaluate("document.querySelector('.bc-profit').textContent"))))
+    ctx.add_init_script(WATCH)
+    ready(pg); pg.wait_for_timeout(2000)
+    ok("less motion: no flight", not pg.evaluate("window.__m.length"))
     ctx.close()
 
     # ?find= from an item page: the header search opens with it, and the address is cleaned up

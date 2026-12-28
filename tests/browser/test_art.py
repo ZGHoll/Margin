@@ -1,68 +1,66 @@
-"""Dungeon loading screens and zone maps (1.9): dim behind each row, in full when a row opens, then faded back so the
-text reads; none in the light theme; credited to Blizzard; no sideways scrolling. Desktop and phone.
-MARGIN_SHOTS=<folder> also saves screenshots there."""
-import json
-import os
+"""The dungeon paintings and zone maps (the new look, 12/28/2026): a first visit fetches only what it shows, the big ones only
+for big screens, a tab's own pictures as the mouse rests on it (not when it only passes over), every slice and stage has one
+that loads, all three themes show them, and Blizzard is credited."""
+import json, os, re
 from playwright.sync_api import sync_playwright
 from common import serve_site, say_yes, Results, SITE
 R = Results("art")
 ok = R.ok
-SHOTS = os.environ.get("MARGIN_SHOTS")
-
-
-def local(name):
-    with open(os.path.join(SITE, name), "rb") as f:
-        return f.read()
-
+with open(os.path.join(SITE, "art", "dungeons.json"), encoding="utf-8") as f:
+    ART = json.load(f)
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for w, theme in [(1280, "dark"), (375, "dark"), (1280, "light")]:
-        ctx = b.new_context(viewport={"width": w, "height": 900}, is_mobile=(w < 500), has_touch=(w < 500))
-        if theme == "light":
-            ctx.add_init_script("try{localStorage.setItem('forever-theme','light')}catch(e){}")
-        serve_site(ctx)
-        got = []
 
-        def picture(r):
-            name = r.request.url.split("/art/")[1].split("?")[0]
-            got.append(name)
-            r.fulfill(body=local("art/" + name), content_type="application/json" if name.endswith(".json") else "image/webp")
-        ctx.route("**/art/*", picture)
-        ctx.route("**/routes.json*", lambda r: r.fulfill(body=local("routes.json"), content_type="application/json"))
-        for page, box, prefix in [("dungeons", "#dungeonsBody", "dungeon-"), ("routes", "#routesBody", "zone-")]:
-            label = f"{page} {w}px {theme}"
-            pg = ctx.new_page()
-            errs = []
-            pg.on("pageerror", lambda e: errs.append(str(e)[:150]))
-            got.clear()
-            pg.goto("https://margintools.app/" + page, wait_until="networkidle", timeout=60000)
-            say_yes(pg)
-            pg.wait_for_selector(box + " tr.route-row", timeout=15000)
-            rows, dim = pg.locator(box + " tr.route-row").count(), pg.locator(box + " tr.route-row.dng-art").count()
-            # a dungeon only players' runs know (a raid like Onyxia's Lair) may have no loading screen in site/art yet: never drawn
-            bare = pg.eval_on_selector_all(box + " tr.route-row:not(.dng-art)", "rs => rs.map(r => r.dataset.dungeon || r.innerText.split('\\n')[0])")
-            art = json.loads(local("art/dungeons.json"))
-            missing = [n for n in bare if page != "dungeons" or n.split(":")[0] in art["files"] or "The " + n.split(":")[0] in art["files"]]
-            ok(f"{label}: every row with a picture shows it", rows > 5 and dim >= rows - len(bare) and not missing and dim >= rows - 3, (dim, rows, bare))
-            back = pg.locator(box + " tr.route-row").first.evaluate("e => getComputedStyle(e).backgroundImage")
-            if theme == "light":
-                ok(f"{label}: no pictures", back == "none" and not [g for g in got if g.endswith(".webp")], (back[:80], got[:4]))
-            else:
-                ok(f"{label}: drawn behind the row", prefix in back, back[:200])
-                ok(f"{label}: pictures load", any(g.startswith(prefix) for g in got), got[:4])
-            ok(f"{label}: credited to Blizzard", "\u00a9 Blizzard Entertainment" in pg.locator(box).inner_text())
-            if SHOTS: pg.locator(box).scroll_into_view_if_needed(); pg.screenshot(path=os.path.join(SHOTS, f"{page}-{w}-{theme}.png"))
-            first = pg.locator(box + " tr.route-row").first
-            first.click()
-            pg.wait_for_selector(box + " td.dng-open.dng-faded", timeout=5000)
-            if SHOTS: pg.wait_for_timeout(60); pg.screenshot(path=os.path.join(SHOTS, f"{page}-{w}-{theme}-opening.png"))
-            pg.wait_for_timeout(1000)
-            ok(f"{label}: the details come up", pg.locator(box + " td.dng-open > *").first.evaluate("e => getComputedStyle(e).opacity") == "1")
-            if SHOTS: pg.screenshot(path=os.path.join(SHOTS, f"{page}-{w}-{theme}-open.png"))
-            ok(f"{label}: no sideways scrolling", pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
-            ok(f"{label}: no script errors", not errs, errs)
-            pg.close()
-        ctx.close()
+    def visit(w, h, path, theme="dark", phone=False):
+        ctx = b.new_context(viewport={"width": w, "height": h}, is_mobile=phone, has_touch=phone)
+        ctx.add_init_script(f"try{{localStorage.setItem('forever-theme','{theme}')}}catch(e){{}}")
+        serve_site(ctx)
+        pg = ctx.new_page()
+        pg.errs, pg.art, pg.bad = [], [], []
+        pg.on("pageerror", lambda e: pg.errs.append(str(e)[:150]))
+        pg.on("request", lambda r: pg.art.append(r.url.split("/")[-1].split("?")[0]) if re.search(r"/art/.*\.(webp|jpg|png)", r.url) else None)
+        pg.on("response", lambda r: pg.bad.append(r.url) if "/art/" in r.url and r.status != 200 else None)
+        pg.goto("https://margintools.app" + path, wait_until="domcontentloaded")
+        say_yes(pg)
+        pg.wait_for_timeout(2500)
+        return ctx, pg
+
+    # a first visit, and the tabs
+    ctx, pg = visit(1280, 900, "/")
+    n = len(set(pg.art))
+    ok("a first visit fetches only what Plan shows", 1 <= n <= 8, sorted(set(pg.art)))
+    ok("and no big ones on a small screen", not [a for a in pg.art if a.endswith("-l.webp")], pg.art)
+    box = pg.locator('.grp[data-group="dungeons"]').bounding_box()
+    pg.mouse.move(box["x"] + 30, box["y"] + 12); pg.mouse.move(box["x"] + 30, box["y"] + 260)
+    pg.wait_for_timeout(500)
+    ok("passing over a tab fetches none", len(set(pg.art)) <= n + 1, sorted(set(pg.art)))
+    pg.mouse.move(box["x"] + 30, box["y"] + 12)
+    pg.wait_for_timeout(1200)
+    ahead = set(pg.art)
+    pg.mouse.click(box["x"] + 30, box["y"] + 12)
+    pg.wait_for_function("() => document.querySelectorAll('.k-hl').length > 3")
+    pg.wait_for_timeout(700)
+    shown = pg.evaluate("[...document.querySelectorAll('.k-hp')].map(e => (e.style.backgroundImage.match(/art\\/([^\"']+)/) || [])[1])")
+    ok("Dungeons: every slice has its painting, there before it opened", len(shown) > 3 and all(shown) and set(shown) <= ahead, (shown, sorted(ahead)))
+    pg.locator('.grp[data-group="gathering"]').hover()
+    pg.wait_for_timeout(900)
+    ok("Gathering: the first map comes as the mouse rests on it", any(a.startswith("zone-") for a in set(pg.art) - ahead) or any(a.startswith("zone-") for a in ahead), sorted(set(pg.art) - ahead))
+    ok("nothing missing, no script errors", not pg.bad and not pg.errs, (pg.bad, pg.errs))
+    ok("credited to Blizzard", "Blizzard Entertainment" in pg.locator("footer").inner_text())
+    ctx.close()
+
+    # every theme and size shows them
+    for w, h, theme, phone in ((1920, 1000, "graphite", False), (1280, 900, "light", False), (390, 844, "dark", True)):
+        for path, sel in (("/dungeons", ".k-hp"), ("/routes", ".k-ly.on .k-zone"), ("/", ".k-ly.on .k-pic")):
+            ctx, pg = visit(w, h, path, theme, phone)
+            got = pg.evaluate("s => [...document.querySelectorAll('.k-page:not([hidden]) ' + s)].map(e => getComputedStyle(e).backgroundImage).filter(x => /art\\//.test(x)).length", sel)
+            ok(f"{w} {theme} {path}: pictures", got >= (4 if path == "/dungeons" else 1), got)
+            ok(f"{w} {theme} {path}: all there, no script errors", not pg.bad and not pg.errs and pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), (pg.bad, pg.errs))
+            if w == 1920 and path == "/dungeons": ok("the big paintings on a big screen", all(a.endswith("-l.webp") for a in pg.art if a.startswith("dungeon-")), pg.art)
+            ctx.close()
+    # every dungeon's painting has its big one
+    miss = [f for f in set(ART["files"].values()) if not os.path.exists(os.path.join(SITE, "art", f.replace(".webp", "-l.webp")))]
+    ok("every painting has its big one", not miss, miss)
     b.close()
 R.done()

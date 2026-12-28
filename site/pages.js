@@ -217,7 +217,7 @@
       pop.innerHTML = `<h4>Your professions</h4><div class="k-profs">${all.map(n => `<label class="k-prof${p.skills[n] > 0 ? " on" : ""}"><input type="checkbox" value="${n}"${p.skills[n] > 0 ? " checked" : ""}><span class="k-pi">${A.profIcon(n)}</span><span>${n}</span><input type="text" inputmode="numeric" maxlength="3" value="${p.skills[n] || 300}" aria-label="${n} skill"></label>`).join("")}</div>
         <div class="k-line"><label>Level <input type="text" inputmode="numeric" maxlength="2" class="k-lv" value="${p.level}"></label><div class="k-grp"></div></div><div class="k-line">${btn("Show me", 'data-done="1"', "")}<span class="k-soft">Kept on this device.</span></div>`;
       let group = p.group;
-      new Seg($(".k-grp", pop), [["group", "In a group"], ["solo", "On my own"]], group === "solo" && !Object.keys(p.skills).length ? "group" : group, v => { group = v; }, "How you play");
+      new Seg($(".k-grp", pop), [["group", "In a group"], ["solo", "On my own"]], group = p.set ? group : "group", v => { group = v; }, "How you play");
       $$(".k-prof", pop).forEach(l => $("input", l).addEventListener("change", e => l.classList.toggle("on", e.target.checked)));
       $("[data-done]", pop).addEventListener("click", () => {
         const q = A.planPrefs();
@@ -235,12 +235,12 @@
   function (s) {
     const P = this, t = P.turn = (P.turn || 0) + 1, el = P.el;
     s = Object.assign({}, s, { cut: cutOf(s) });
-    Promise.all([A.dungeons(), A.routes(), A.flips(), A.verified(), A.art(), A.boards(), month()]).then(got => {
+    Promise.all([A.dungeons(), A.routes(), A.flips(), A.verified(), A.art(), A.boards(), month(), A.salesFor(s.house)]).then(got => {
       if (t !== P.turn) return;
-      const p = A.planPrefs(), key = sig(base(s), p);
+      const p = A.planPrefs(), key = sig(base(s), !!A.sales, p);
       if (key === P.key) { P.fit(); return; }
       P.key = key;
-      const [dj, rd, flips, vd, art, boards, mo] = got, knows = Object.keys(p.skills), mine = knows.length > 0 || p.set, group = !mine || p.group !== "solo", hours = [], once = [];
+      const [dj, rd, flips, vd, art, boards, mo] = got, knows = Object.keys(p.skills), mine = knows.length > 0 || p.set, group = !p.set || p.group !== "solo", hours = [], once = [];
       const thumb = (file, x) => `<span class="k-pt" style="background-image:url('${file}');background-position:${x}% 50%"></span>`;
       if (dj) (A.dungeonRows(dj, A.key(), 0, p.level, (vd || {}).dungeons) || []).filter(() => group).slice(0, 4).forEach(r => {
         const n = r.d.name, file = A.dungeonArt(art, n);

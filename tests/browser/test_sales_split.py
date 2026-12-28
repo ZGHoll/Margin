@@ -5,6 +5,10 @@ from playwright.sync_api import sync_playwright
 from common import serve_site, say_yes, Results
 R = Results("sales split")
 ok = R.ok
+def lotus(pg):   # Market, one item: what it says about it
+    find = pg.locator(".k-page:not([hidden]) .k-find")
+    find.fill(""); pg.wait_for_timeout(300); find.fill("black lotus"); pg.wait_for_timeout(1900)
+    return pg.locator(".k-page:not([hidden]) .k-px").inner_text()
 def one(house):
     return json.dumps({"days": ["2026-12-17", "2026-12-18"], "hours": [24, 24], "houses": {"1:" + house: {"13468": [777, 777]}}})
 with sync_playwright() as p:
@@ -30,7 +34,7 @@ with sync_playwright() as p:
         pg.goto("https://margintools.app/prices", wait_until="networkidle", timeout=60000)
         say_yes(pg)
         pg.wait_for_timeout(800)
-        txt = pg.locator("body").inner_text()
+        txt = lotus(pg)
         if mode == "split":
             ok("split: only your market's file is asked for", asked == ["split:113"], asked)
             ok("split: its numbers show (Black Lotus about 777 a day)", "777" in txt, txt[:200])
@@ -56,7 +60,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(500)
     pg.evaluate("() => { const h = document.getElementById('house'); h.value = '114'; h.dispatchEvent(new Event('change', { bubbles: true })); }")
     pg.wait_for_timeout(1200)
-    txt = pg.locator("body").inner_text()
+    txt = lotus(pg)
     ok("14 and 18 days together: the last 7 are the last 7", "333" in txt, [l for l in txt.split("\n") if "a day" in l][:4])
     ctx.close()
     b.close()

@@ -2985,16 +2985,21 @@
   var artAhead = {};
   function fetchArtAhead(sec) {
     var net = navigator.connection;
-    if (artAhead[sec] || !pageReady || document.documentElement.getAttribute("data-theme") === "light") return;
+    if (artAhead[sec] || !pageReady || (!window.MarginLook && document.documentElement.getAttribute("data-theme") === "light")) return;
     if (net && (net.saveData || /2g/.test(net.effectiveType || ""))) return;
     artAhead[sec] = [];
+    var ask = function (u) { var i = new Image(); i.decoding = "async"; i.src = u; return i; };
+    if (window.MarginLook) {   // (the page itself says which ones it opens with)
+      window.MarginLook.ahead(sec).then(function (urls) { artAhead[sec] = urls.map(ask); }).catch(function () { artAhead[sec] = null; });
+      return;
+    }
     Promise.all([loadArt(), sec === "routes" ? loadRoutes() : loadDungeons()]).then(function (got) {
       var art = got[0], urls = {}, s = currentSettings();
       if (!art || !got[1]) { artAhead[sec] = null; return; }
       if (sec === "routes") routeRows(got[1], data, s, $("rProf").value, parseInt($("rSkill").value, 10) || 0).slice(0, 12).forEach(function (x) { urls[zoneArt(art, x.route.zone)] = 1; });
       else (dungeonRows(got[1], activeRuleset + ":" + s.house, 0, 0, {}) || []).forEach(function (r) { urls[dungeonArt(art, r.d.name)] = 1; });
       delete urls["null"];
-      artAhead[sec] = Object.keys(urls).map(function (u) { var i = new Image(); i.decoding = "async"; i.src = u; return i; });
+      artAhead[sec] = Object.keys(urls).map(ask);
     }).catch(function () { artAhead[sec] = null; /* an extra: the lists still fetch their own */ });
   }
   // which(): the section this button would open
@@ -5436,8 +5441,25 @@
     if (path === location.pathname && !/^\/?$/.test(path) && SECTIONS.indexOf(path.replace(/^.*\//, "").replace(/\.html$/, "")) === -1) {
       hash = "#s=" + activeSection + "&" + hash.slice(1);   // address can't carry the section: keep it after the #
     }
-    try { history.replaceState(null, "", path + hash); } catch (e) { /* ignore */ }
+    // Another page is a step the browser's Back can undo (12/28/2026: it used to leave the site); a new choice on the same
+    // page only changes the address.
+    var at = { s: activeSection, t: activeTab, d: activeDtab },
+      moved = placed && !steppingBack && (at.s !== placed.s || (at.s === "crafting" && at.t !== placed.t) || (at.s === "dungeons" && at.d !== placed.d));
+    placed = at;
+    try { history[moved ? "pushState" : "replaceState"](at, "", path + hash); } catch (e) { /* ignore */ }
   }
+  var placed = null, steppingBack = false;
+  window.addEventListener("popstate", function (e) {
+    var to = e.state;
+    if (!to || !to.s || !pageReady || SECTIONS.indexOf(to.s) < 0) return;
+    startLeaving(function () {
+      activeSection = to.s;
+      if (to.s === "crafting" && to.t) activeTab = to.t;
+      if (to.s === "dungeons" && to.d) activeDtab = to.d;
+      steppingBack = true;
+      try { render(); } finally { steppingBack = false; }
+    });
+  });
   // The section named by the address's path (/crafting, /prices.html), or null.
   function sectionFromPath() {
     var leaf = location.pathname.replace(/^.*\//, "").replace(/\.html$/, "").toLowerCase();
@@ -5965,7 +5987,8 @@
   // What look.js draws its pages with: the data, the sums and the lists above, so both always show the same numbers.
   window.MarginApp = {
     get data() { return data; }, get icons() { return iconData; }, get names() { return histNames; }, get region() { return region; },
-    get usesAddon() { return usesAddon; }, get mySkills() { return mySkills; }, get me() { return syncMeta; }, get sales() { return sales; },
+    get usesAddon() { return usesAddon; }, get mySkills() { return mySkills; }, get me() { return syncMeta; }, get sales() { return sales && sales.houses[(data.ruleset || 1) + ":" + currentSettings().house] ? sales : null; },   // your house's, not just anyone's
+    salesFor: function (house) { return Promise.race([Promise.resolve(loadSales(house)).catch(function () {}), new Promise(function (go) { setTimeout(go, 1500); })]); },
     get section() { return activeSection; }, get item() { return pricesItem; }, set item(v) { pricesItem = v; },
     key: function () { return activeRuleset + ":" + $("house").value; }, place: function () { return (region === "eu" ? "eu:" : "") + $("house").value; },
     settings: currentSettings, render: render, freshJson: freshJson, load: loadObj, save: saveObj, agoText: agoText,

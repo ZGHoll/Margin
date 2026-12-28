@@ -299,18 +299,24 @@
   }, { size() { (this.lays || []).forEach(f => f()); } });
 
   // ------------------------------------------------------------------ Full clears: how long you've got decides which one is worth it
+  const span = d => { const a = String(d.levels).split("-").map(Number); return [a[0] || 1, a[1] || a[0] || 60]; };
+  const atLevel = (dj, vd, lv) => (A.dungeonRows(dj, A.key(), prefs.group, 0, (vd || {}).dungeons) || []).filter(r => { const [a, b] = span(r.d); return a <= lv + 2 && b >= lv - 2 && r.total > 0; });
+  const fits = rows => rows.map(r => ({ r, c: Math.floor(prefs.time / r.minutes) })).sort((a, b) => b.c * b.r.each - a.c * a.r.each || a.r.minutes - b.r.minutes);   // how often each fits, the best first
+  const slices = () => phone() ? 8 : innerWidth < 1180 ? 6 : 7, pictured = (L, art) => L.filter(o => A.dungeonArt(art, o.r.d.name) && !/^Onyxia/.test(o.r.d.name));
+  // Your level (Plan's, or the last sync's) is one of the choices. What you pick stays picked, on every visit, until your
+  // own level changes (Zach, 12/22/2026: "This resets every time").
+  const levelNow = () => { const l = A.planPrefs().level; return prefs.lv > 0 && prefs.lvOf === l ? prefs.lv : l; };
+  K.ahead.dungeons = () => Promise.all([A.dungeons(), A.verified(), A.art()]).then(([dj, vd, art]) => !dj || !art ? [] : pictured(fits(atLevel(dj, vd, levelNow())), art).slice(0, slices()).map(o => painting(A.dungeonArt(art, o.r.d.name))));
   page("dungeons", `<div class="k-dun"><div class="k-wrap"><h1>How long have you got?</h1><div class="k-ctl"><div class="k-time"></div></div><div class="k-ctl"><span class="k-pair"><span class="k-lab">Level</span><div class="k-lvl"></div></span><span class="k-pair"><span class="k-lab">Split</span><div class="k-spl"></div></span></div><p class="k-ans" aria-live="polite"></p></div><div class="k-hall"></div><div class="k-wrap k-dd"></div><div class="k-wrap k-rest"></div></div>`,
   function (el) {
     const P = this;
     P.cache = new Map();
-    const p = A.planPrefs(), levels = [60, 50, 40, 30, 20], near = levels.reduce((a, b) => Math.abs(b - p.level) < Math.abs(a - p.level) ? b : a);
-    P.level = near;
+    P.lvls = () => { const l = P.own = A.planPrefs().level; P.level = levelNow(); return [...new Set([60, 50, 40, 30, 20, l, P.level])].sort((a, b) => b - a).map(x => [x, x]); };
     new Seg($(".k-time", el), [[30, "30 min"], [60, "1 hour"], [120, "2 hours"], [180, "3 hours"], [300, "5 hours"]], prefs.time, k => { prefs.time = +k; keepPrefs(); P.build(); }, "How long you have");
-    P.lv = new Seg($(".k-lvl", el), levels.map(x => [x, x]), near, k => { P.level = +k; P.build(); }, "Level");
+    P.lv = new Seg($(".k-lvl", el), P.lvls(), P.level, k => { P.level = prefs.lv = +k; prefs.lvOf = P.own; keepPrefs(); P.build(); }, "Level");
     new Seg($(".k-spl", el), [[0, "Usual group"], [1, "Solo"], [2, "2 ways"], [3, "3 ways"]], prefs.group, k => { prefs.group = +k; keepPrefs(); P.build(); }, "How many share the gold");
     P.build = pick => {
-      const all = P.rows(P.level).map(r => ({ r, c: Math.floor(prefs.time / r.minutes) })).sort((a, b) => b.c * b.r.each - a.c * a.r.each || a.r.minutes - b.r.minutes);
-      const most = phone() ? 8 : innerWidth < 1180 ? 6 : 7, seen = all.filter(o => A.dungeonArt(P.art, o.r.d.name) && !/^Onyxia/.test(o.r.d.name));
+      const all = fits(P.rows(P.level)), most = slices(), seen = pictured(all, P.art);
       let show = seen.slice(0, most), rest_ = all.filter(o => !show.includes(o));
       if (pick) { const f = all.find(o => o.r.d.name === pick); if (f && !show.includes(f)) { show = show.slice(0, most - 1).concat(f); rest_ = all.filter(o => !show.includes(o)); } }
       P.L = show;
@@ -406,16 +412,16 @@
     const P = this, t = P.turn = (P.turn || 0) + 1;
     Promise.all([A.dungeons(), A.verified(), A.art(), A.boards()]).then(([dj, vd, art, boards]) => {
       if (t !== P.turn) return;
-      const want = wants.dungeons, key = sig(A.key(), A.region, Object.keys(A.icons.icons).length);
+      const want = wants.dungeons, own = A.planPrefs().level, key = sig(A.key(), A.region, Object.keys(A.icons.icons).length, own);
       delete wants.dungeons;
       if (key === P.key && !want) { P.fit(); return; }
       if (!dj || !A.dungeonRows(dj, A.key(), 0, 0, {})) { $(".k-ans", P.el).textContent = "The dungeon values fill in after the next hourly update."; return; }
       P.key = key; P.dj = dj; P.art = art; P.boards = boards;
-      const span = d => { const a = String(d.levels).split("-").map(Number); return [a[0] || 1, a[1] || a[0] || 60]; };
-      P.rows = lv => A.dungeonRows(dj, A.key(), prefs.group, 0, (vd || {}).dungeons).filter(r => { const [a, b] = span(r.d); return a <= lv + 2 && b >= lv - 2 && r.total > 0; });
+      if (own !== P.own) { const o = P.lvls(); P.lv.fill(o, P.level); }   // (a level-up came in with a sync)
+      P.rows = lv => atLevel(dj, vd, lv);
       if (want) {
         const d = dj.dungeons.find(x => x.name === want);
-        if (d && !P.rows(P.level).some(r => r.d.name === want)) { const [, b] = span(d); P.level = [20, 30, 40, 50, 60].find(l => l >= b - 2) || 60; P.lv.set(P.level, true); }
+        if (d && !P.rows(P.level).some(r => r.d.name === want)) { const [, b] = span(d); P.level = [20, 30, 40, 50, 60].find(l => l >= b - 2) || 60; P.lv.set(P.level, true); }   // (just to show it: your own pick is kept)
       }
       $(".k-dd", P.el).dataset.k = "";
       P.build(want);
@@ -428,6 +434,11 @@
   }
 
   // ------------------------------------------------------------------ Routes: your skill opens the map up
+  K.ahead.routes = () => Promise.all([A.routes(), A.art()]).then(([rd, art]) => {
+    if (!rd || !art) return [];
+    const s = A.settings(), x = A.routeRows(rd, A.data, Object.assign({}, s, { gBasis: "p25", gCut: cutOf(s) }), prefs.gp, prefs.sk[prefs.gp] || A.skillFor(prefs.gp) || 300)[0];
+    return x ? [A.zoneArt(art, x.route.zone)] : [];
+  });
   page("routes", `<div class="k-two k-far"><section class="k-lf">${ARROW}<h1>Where to farm</h1><div class="k-ctl"><div class="k-prf"></div><label class="k-sk"><span>Your skill <b></b></span><input type="range" min="1" max="300" step="1" aria-label="Your skill"></label></div><ul class="k-ul"></ul><p class="k-next k-soft"></p></section><section class="k-st"></section></div><div class="k-wrap k-mapus"></div>`,
   function (el) {
     const P = this, lf = $(".k-lf", el);
