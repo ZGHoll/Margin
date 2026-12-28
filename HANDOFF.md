@@ -126,7 +126,13 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 - Picked so far: the list on the left points into a big picture on the right (a dungeon's painting, the zone's map with its route, or what a craft is made of), Crafting as bars
   (materials, the house's cut, yours), hover effects, and an addon page that changes as you scroll. The arrow is a bar that fades in from the list, lit from above, with gold only at its tip.
 - The demo: `margin-new-site-demo.html` in `8 Mockups and tests/Website without the AI look` (PC and Drive; how it's made in `source` on the PC). One file, real prices of 12/27.
-- Not drawn yet: Gathering, Prices, Dungeons, Raid, the filters, Graphite and the light theme. Then a separate copy of the site first, never `main`. It needs the
+- All six pages are drawn (12/27, Zach: "expand and experiment", "memorable and worth coming back to see"), each with one idea of its own:
+  - Plan: one line with what moved since your last visit. Prices: "Since Thursday", pull the day back and the whole page goes with it, or play the month. It opens on your last visit.
+  - Dungeons: "How long have you got?" Whole clears only, so the best one changes with the time (30 min Dire Maul: North, 1 hour Lower Spire, 2 hours Stratholme: Live). The paintings are joined arrows.
+  - Gathering: a skill slider, what opens next, the route draws itself with what one loop pays, a herb's own stops light up. Raid: a bag you pack, kept on the device until you empty it.
+  - The last visit and the packed bag stay in the browser, never sent. In the demo the last visit is made up (12/24).
+- Bring the ideas into the addon too, without crowding it (Zach); the website comes first. Suggested, not agreed: the time picks on Dungeons, the raid bag filled from your real bags, "next up at skill 250" on Gathering.
+- Not drawn yet: the filters, search, uploads, Graphite and the light theme. Then a separate copy of the site first, never `main`. It needs the
   font on the site itself, larger paintings (these are the site's small ones, enlarged), DECISIONS "Look" brought up to date, and Zach's OK before anything goes live.
 
 ## Waiting on Zach
