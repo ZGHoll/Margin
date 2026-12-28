@@ -286,11 +286,11 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 - **The site on a 4K monitor: live 12/28** (Zach: "Put it live"). From 2100 px wide the page grows with the window (`NEWLOOK.md`, `tests/browser/test_big.py`).
 - **Item rarities and tooltips on the site: live 12/28** (Zach: "Tooltips need to work and item rarity colors need to be populated throughout"). `tests/browser/test_items.py`. After a big patch run
   `tools/item_quality.py` with the new build's item table: anything a live update adds is unknown to Blizzard's web data, and shows in plain text until then.
-- **Video ideas** (12/28, Zach: "continue coming up with a LOT of video ideas"): 66 ideas and a posting calendar for 1/3 to 1/31 in the Google Doc "Margin video ideas" (Margin Tools folder).
-  Ten scripts are written, in the scripts doc under Not scheduled yet: Hyjal bag (bag and trinket checked by Zach in game), Zul'Farrak alone (to try first), and eight that need no game clips. Nothing is booked:
-  the calendar is a proposal. Sell matches the lowest price since 12/28/2026 (on main, goes out with 2.0.9), as the undercut video says. All eight scripts of the first batch and Hyjal are recorded (12/28/2026) and being edited; everything not about gold per hour, profits or a feature is Suln x Margin (`BRAND = 'sxm'` in the video builder). Zach moves on 01/08/2027 and wants a big backlog before then. The 12/24 Hardcore video said a dead
-  character is gone for good; Blizzard's post says it can move to another ruleset and resurrect: the new Hardcore script corrects it. The Darkmoon Faire script (posts 1/4) isn't written.
-  The builder still needs a piece that plays game footage in a frame. No repeats of launch-week tips (Zach: "far too saturated").
+- **A big backlog before the move** (12/28, Zach: "I move on the 8th so I will need to have a large backlog of videos ready to go"): 66 ideas and a posting calendar for 1/3 to 1/31 in the Google Doc
+  "Margin video ideas" (a proposal, nothing is booked by it). Scripts are written ten at a time into the scripts doc under Ready to record (each with its captions, what to check in game, what to recheck) and posted to Zach in chat.
+  **Hyjal bag: scheduled Fri 1/8 at 10:00 AM** on TikTok, YouTube (6fYqIW2lwm4) and Instagram, IG story 10:05; its TikTok story is Zach's to post. Recorded 12/28 and being edited: undercut, red bag, goblin, patch notes,
+  stranger's mail, Hardcore, one hour, two pets. Each goes to Zach once a fresh look has passed it; none is scheduled before Zach says so. Red bag and one hour need a price check before they post.
+  Zul'Farrak alone: to try in game first. Sell matches the lowest price since 12/28/2026 (on main, goes out with 2.0.9), as the undercut video says.
 - `next/prices.py` reads `MarginApp` on the live site since 12/28 (the new look hid the tables it used to read) and takes 5 seconds; `next/shots.py` still needs the old site's selectors replaced.
 - **Next, Zach 12/28: "branch out into tips and tricks for the game as well".** First ideas were given that day (camping, Legacy, the built-in tools); Zach picks. Facts from Blizzard's posts on
   Camping (news/24301516) and Legacy (news/24307383); anything only one fan site says gets tried in game first.
