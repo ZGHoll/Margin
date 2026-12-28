@@ -237,6 +237,7 @@ local FINAL = {
   [43] = { "Mutanus the Devourer" },          -- Wailing Caverns
   [33] = { "Archmage Arugal" },               -- Shadowfang Keep
   [48] = { "Aku'mai" },                       -- Blackfathom Deeps
+  [34] = { "Bazil Thredd" },                  -- The Stockade
   [90] = { "Mekgineer Thermaplugg" },         -- Gnomeregan
   [47] = { "Charlga Razorflank" },            -- Razorfen Kraul
   [129] = { "Amnennar the Coldbringer" },     -- Razorfen Downs

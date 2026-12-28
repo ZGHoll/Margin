@@ -43,7 +43,7 @@ with tempfile.TemporaryDirectory() as d:
     site = Path(d)
     (site / "art").mkdir(); (site / "history").mkdir()
     write = lambda name, what: (site / name).write_text(json.dumps(what), encoding="utf-8")
-    write("art/dungeons.json", {"files": {"Blackrock Spire": "d.webp"}, "zones": {}})
+    write("art/dungeons.json", {"files": {"Blackrock Spire": "d.webp", "The Stockade": "d.webp"}, "zones": {}})
     Image.new("RGB", (600, 300), (30, 200, 30)).save(site / "art" / "d.webp")
     write("addon-prices.json", prices); write("leaderboards.json", boards)
     write("history/names.json", {"items": names}); write("icons.json", {"icons": {"1": "a.jpg", "2": "bad.jpg"}})
@@ -58,6 +58,11 @@ with tempfile.TemporaryDirectory() as d:
     im = Image.open(site / "best" / "113-dungeons.jpg")
     check("dungeons: a wing has its dungeon's picture", im.size == (1100, 100 + 200 + 26) and im.getpixel((160, 152))[1] > 150 and near(im.getpixel((160, 248)), B.CARD), (im.size, im.getpixel((160, 152))))
     check("the week is drawn", Image.open(site / "best" / "week.jpg").size == (1100, 100 + 62 + 2 * 96 + 8 + 26))
+    drawn = {}
+    draw, L.draw_week = L.draw_week, lambda records, arts: drawn.update(arts) or draw(records, arts)
+    write("leaderboards.json", {**boards, "dungeons": {"Stormwind Stockade": boards["dungeons"]["Scholomance"]}})
+    L.main(site); L.draw_week = draw
+    check("the game's own name for The Stockade has its picture too", "Stormwind Stockade" in drawn, list(drawn))
     for name in ("leaderboards.json", "icons.json", "history/names.json", "art/dungeons.json"): (site / name).unlink()
     L.main(site)
     says = json.loads((site / "best" / "lists.json").read_text(encoding="utf-8"))

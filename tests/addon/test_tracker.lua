@@ -103,6 +103,11 @@ check("BRD: the Emperor ends the clear, 3 of 21 down", bd.clear == 3700, bd.clea
 local bd2 = { i = "Blackrock Depths", id = 230, secs = 900, items = {}, money = 0, b = { "Emperor Dagran Thaurissan" } }
 MarginRun.checkClear(bd2, 1, nil)
 check("the final boss counts even with no boss list from the game", bd2.clear == 900, bd2.clear)
+local jail = { i = "Stormwind Stockade", id = 34, secs = 600, items = {}, money = 0, b = { "Hamhock" } }
+MarginRun.checkClear(jail, 1, 6)
+check("The Stockade isn't over before Bazil Thredd", jail.clear == nil)
+jail.b = { "Hamhock", "Bazil Thredd" } MarginRun.checkClear(jail, 2, 6)
+check("The Stockade ends with Bazil Thredd, whatever the game calls it", jail.clear == 600, jail.clear)
 local rfc = { i = "Ragefire Chasm", id = 389, secs = 700, items = {}, money = 0, b = { "Oggleflint", "Taragaman the Hungerer", "Bazzalan" } }
 MarginRun.checkClear(rfc, 3, nil)
 check("Ragefire Chasm: all four main bosses", rfc.clear == nil, rfc.clear)

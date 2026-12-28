@@ -220,18 +220,25 @@ local function soon()   -- bag and vendor events come in bursts: one redraw afte
   local function go() pending = false MarginUI.timed("vendor bar", MV.refresh) end
   if C_Timer and C_Timer.After then C_Timer.After(0.15, go) else go() end
 end
+-- (Settings > Features, Auction house off: nothing is read or remembered, only whether a vendor is open)
+local function off() return MarginUI.on and not MarginUI.on("ah") end
 ev:SetScript("OnEvent", function(_, event)
   if event == "MERCHANT_SHOW" then
     open, sent, note = true, nil, nil
+    if off() then return end
     learn()
     soon()
   elseif event == "MERCHANT_CLOSED" then
     open, sent, note = false, nil, nil
     if bar then bar:Hide() end
-  elseif open then
+  elseif open and not off() then
     if event == "MERCHANT_UPDATE" then learn() end
     soon()
   end
 end)
 for _, e in ipairs({ "MERCHANT_SHOW", "MERCHANT_CLOSED", "MERCHANT_UPDATE", "BAG_UPDATE_DELAYED" }) do ev:RegisterEvent(e) end
-if MarginUI.onFeature then MarginUI.onFeature(function(key) if key == "ah" then MV.refresh() end end) end
+if MarginUI.onFeature then MarginUI.onFeature(function(key)
+  if key ~= "ah" then return end
+  if open and not off() then learn() end   -- turned on with a vendor open
+  MV.refresh()
+end) end

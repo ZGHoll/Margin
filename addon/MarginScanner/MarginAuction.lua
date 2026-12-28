@@ -562,11 +562,21 @@ local function houseState()
   return "hint"
 end
 
+-- The item in the game's own sell box. Just posted or moved, the box can still point at the slot it was in, and the game
+-- throws an error when asked what's in an empty slot (one player's game did 154 times): that's no item.
+local function sellItem(loc)
+  if not (loc and C_Item and C_Item.GetItemID) then return nil end
+  if C_Item.DoesItemExist then
+    local ok, there = pcall(C_Item.DoesItemExist, loc)
+    if not (ok and there) then return nil end
+  end
+  local ok, id = pcall(C_Item.GetItemID, loc)
+  return ok and id or nil
+end
 local function sellInfo()
   local f = sellFrame()
   if not f or not f.GetItem then return nil end
-  local loc = f:GetItem()
-  local itemID = loc and C_Item and C_Item.GetItemID and C_Item.GetItemID(loc)
+  local itemID = sellItem(f:GetItem())
   if not itemID then return nil end
   local each = f.PriceInput and f.PriceInput.GetAmount and f.PriceInput:GetAmount() or 0
   local qty = f.GetQuantity and f:GetQuantity() or 1

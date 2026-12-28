@@ -1,4 +1,4 @@
-# Handoff: where Margin stands (12/26/2026, 11 AM)
+# Handoff: where Margin stands (12/27/2026, 8 PM)
 
 For the next Claude session. Read CLAUDE.md and DECISIONS.md first; this is only what's in flight. Keep it short: when
 something is done, take it out (git keeps it). The long version, with every finished item: `git show f76d786:HANDOFF.md`.
@@ -36,18 +36,14 @@ something is done, take it out (git keeps it). The long version, with every fini
 - Artwork: `5 Logos and banners`.
 
 ## Where things are
+- **Next: addon 2.0.9, on `main`, not released.** In it: the new craft requests, auction house times to copy, Everloot's newest spots and the weekly audit's addon fixes (12/27).
+  Test version 3 is with the testers (#general-testing) and the same files are in Zach's game folder. Needs their results, then Zach's "release it".
 - **Addon 2.0.8** is out (12/26, 4:30 PM, Europe; CurseForge file 10638168 and Wago, `addon-live` = c936cc6). 2.0.7 at noon, 2.0.6 the same morning. 12/25: 2.0.4 (everything that was waiting on `main`) and 2.0.5.
-- **2.0.3** (12/23) and 2.0.2 (12/22: the crafter you pick stays lit, arrows in that window) came before.
-- **2.0.1**, the same evening: craft request fixes (not tried between two real players yet) and the Everloot route spots.
-  Store page text can't be changed by either store's API: it's pasted by hand or in Chrome, signed in (texts: `7 Store pages`).
+- Store page text can't be changed by either store's API: it's pasted by hand or in Chrome, signed in (texts: `7 Store pages`).
   hello@margintools.app forwards to the project's own Gmail, which can also send as it. Creator list and messages: `Creator outreach.md` beside the scripts doc. Six sent 12/22; two more are written and wait for 12/23 (addresses from their YouTube pages, Zach does the CAPTCHA).
-- **Addon 2.0.0** came out the same day. `main` has all of it; the next addon change starts from `main`.
 - Passed in game (Zach, 12/22): gold on the way, the Disenchant window with its arrows.
-- **2.0's video** is set for Wed 12/23 10:00 AM (Instagram story 10:05), TikTok, YouTube, Instagram; Undercut moved to Wed 6:00 PM. Builder:
-  Video tools\n\l20.py with launch\scenes.js.
-- Node spots: Everloot is in (12/22, tools/everloot_nodes.py: 1,840 spots, 89% within 12 yards of a known one; Mount Hyjal has ore now). The addon
-  gets them with its next code release. Blasted Lands ore and Shen'dralas still have too few.
-- Store pages for 2.0: addon/CURSEFORGE_DESCRIPTION.md and WAGO_DESCRIPTION.md, for Zach to paste.
+- Node spots: Everloot is in (12/22, tools/everloot_nodes.py: 1,840 spots, 89% within 12 yards of a known one; Mount Hyjal has ore now), in the addon
+  since 2.0.1. Blasted Lands ore and Shen'dralas still have too few.
 - Worktree C:\Users\zachd\Margin-2.0 (branch addon-2.0) is merged; `tools/hub_preview` draws every 2.0 page from the real code: run it after
   layout changes. HILLS in `tools/ridge_maps.py` marks ranges with nodes on top, by eye (Hinterlands so far).
 - **Windows app 0.2.3** is out (12/26, European prices). 0.2.2 the same day. 0.2.1 (12/26) is on Zach's PC (it wrote Accounts.lua there, 12/26 10:13 AM). 12/25: 0.1.9 (new prices looked for every 10 minutes)
@@ -77,21 +73,20 @@ something is done, take it out (git keeps it). The long version, with every fini
 - US only so far: item pages, the bot, market report, leaderboards' "armory" links. Korea and Taiwan have houses too (PvP and Normal only): left out.
 - Someone who plays in Europe has to confirm once which number is which ruleset (only the US Horde ones were checked in game).
 
-## Weekly audit, 12/27/2026: findings waiting on Zach's pick
-Full report: the Project's `margin/AUDIT_27_DEC.md` (numbers, file and line for each). Nothing was changed. Suggested: 1 and 5 in the next addon release, then 2, 3, 4.
+## Weekly audit, 12/27/2026: the addon's are fixed, the site's wait on Zach's pick
+Full report: the Project's `margin/AUDIT_27_DEC.md` (numbers, file and line for each). 1 and 5 were fixed 12/27 (Zach: "Fix them"), on `main` for 2.0.9. Left: 2, 3, 4, then 6.
 Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addresses checked answer. Hourly 205 of 205 green. One CurseForge and one Wago upload a day. Tests green.
 24 players uploaded this week (9 the week before), about 312 real site visits (about 200 the week before), and 19 dungeons have a record.
-1. **Addon, H:** `MarginAuction.lua:569` `sellInfo` still calls `C_Item.GetItemID(loc)` without `loc:IsValid()`. In 2.0 it runs on every auction house tick (`MU.shouldShow` → `listTab` → `sellItemNow`). One player hit it 154 times on 1.7.22.
+1. **Fixed.** The sell box pointing at an empty slot threw an error (`sellItem` in MarginAuction.lua asks first now).
 2. **Site, M:** `fetchArtAhead` (app.js:2958) fetches 32 dungeon and zone pictures on every first visit, phones too. That's 1.7 MB of Plan's 2.4 MB, while Routes and Dungeons had 110 of 1,158 views. Fetch only once one of those opens, or desktop only.
 3. **Site, M:** Leveling (Tailoring, Skill All) opens on skill-300 epics whose "net cost" reads as a profit of up to 292g. Mantle of Conviction comes from 4 identical listings and sold 2 in 18 days. On phones the Net cost column is cut off, and the page is 17,350 px.
 4. **Site, M:**
    - "Sells fast" (`speedTag`, from turnover) is on 46 crafts that sell under 1 a day (house 114).
    - `sales/<market>.json` holds every kept day (now 62 KB compressed, going to about 95 KB) while the site reads 14: write only 14 there.
-5. **Addon, M:**
-   - FINAL in MarginRun.lua still has no The Stockade (34, Bazil Thredd).
-   - Craft requests, unconfirmed until two players try it: your own guild messages may come back (the sender is "Suln-", compared with "First Last").
-   - Craft requests: "S" messages can make you answer without an overall cap (cap it at about 6 a minute, and answer only known ids).
-   - The vendor bar still learns with its Feature off (MarginVendor.lua:223).
+5. **Fixed.** The Stockade ends with Bazil Thredd (from the classic boss list, not from a run). Your own craft messages coming back are known by what was sent in the last minute, whatever part
+   of your name the game gives. Automatic answers: 6 a minute at most, only about asks that are over. The vendor bar learns nothing with Auction house off.
+   Still not known: what a sender's name looks like in the game. Forever's own code joins names as "First Last" (UnitName gives the last name second); `isMine` in MarginRequests.lua takes either.
+   Found with it: players' runs call it "Stormwind Stockade", so it had no picture on the site, in the addon or in the Discord records. It has now.
 6. **Smaller:**
    - Phones: tab labels 9.9 px, "?" buttons 20 px. Plan's Materials coins wrap mid-price.
    - Upload page line 245 doesn't mention dungeon runs and auction sales.
@@ -111,7 +106,7 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
   other users."), so it can't be tried on Zach's PC. The screenshot of 12/25 with two clients was a tester's, on 2.0.5, and showed nothing from the other account.
   - Next: that tester on 2.0.7 and app 0.2.2 (the steps were given to Zach 12/26). If it's still empty: the line `/margin cd check` gives. "Only one WoW account" there would mean
     the two clients run from two WoW folders or PCs: the app reads one folder on one PC, anything else isn't built.
-  - Zach's game folder has 2.0.8 since 12/26, 4:35 PM (copied in, the app's Accounts.lua kept). It needs a full restart of the game.
+  - Zach's game folder has `main` of 12/27 (2.0.9 to be; the app's Accounts.lua kept).
   - What was fixed on the way: Accounts.lua ships with the addon (2.0.5: the game loads only files there when it started; read as the cause at the time, not proven),
     the same first name on both accounts hid one (2.0.6), the update prompt (app 0.2.1). `/margin cd check` says which step is missing.
     The whole chain passes here with a real save file and two made-up accounts.
@@ -197,8 +192,6 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
   and what a sender's name looks like there. Later: friends outside the guild (whispers between addons), asking from the Shopping list.
 - **Vendor items** (12/22): built on addon-2.0 (MarginVendor.lua), Buy all passed at a vendor (Zach, 12/22). BuyMerchantItem in stacks, bundles one a call.
 - **After beta2, in Zach's game only**: the cleaner Disenchant window, "Disenchant items worth more sold", "Ignore alts/bank" on the Shopping list.
-- **2.0.0-beta2 zip** for a tester (12/21): Drive "Margin 2.0 test". Packed from addon-2.0 in a scratch copy with release.py's build_zip, live
-  prices and routes (config.json is needed there, or players' blocked paths are missed). Their errors come in as version 2.0.0-beta2. Schematics are bought with C_AuctionHouse.PlaceBid: passed in game (Zach, 12/22).
 - One-click buy is faster in 2.0 (DECISIONS.md, "Quick clicking on Buy"): waiting on his try at the auction house.
 - Numbers are estimates. Short against Full: herbs +20% nodes an hour, ore +3% (median). Respawn is the guess behind them: 10 minutes
   for herbs, 20 for ore (VMaNGOS, a private server's database: herbs 5, ore 10-45, Black Lotus 60). Nodes per lap will show it.
@@ -237,7 +230,8 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 ## Videos
 - Out: everything up to Craft all now (Sat 12/26 10 AM); their files are in `2 Posted`, their texts under Posted in the scripts doc. Hardcore was reposted 12/24 1:50 PM on TikTok and
   YouTube (YouTube's first upload is private, not deleted). Zach's own on YouTube, 12/25: a holiday gold guide.
-- **Set on TikTok, YouTube and Instagram, stories on Instagram 5 minutes later** (Pacific), all at 10:00 AM: Europe Sun 12/27, Margin's Discord Mon 12/28, Gold before 300 Tue 12/29,
+- **Set on TikTok, YouTube and Instagram, stories on Instagram 5 minutes later** (Pacific), all at 10:00 AM: Europe Sun 12/27 (out on YouTube, seen; its files stay in
+  `1 Ready to post` until Zach has posted the TikTok story), Margin's Discord Mon 12/28, Gold before 300 Tue 12/29,
   Craft vs buy Wed 12/30, 454 gold Thu 12/31, Dungeons by level Fri 1/1, Leveling Sat 1/2, Leaderboards Tue 1/5 (the boards start over that morning). TikTok stories are Zach's, from the
   phone (`1 Ready to post`, "- story").
   Europe was replaced on all three 12/26: "The addon still has US prices for now" is cut out and its last scene says the addon has Europe too (YouTube XW7L-1hMUXE; the first upload,
@@ -248,7 +242,7 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
   Raid items' recipes come with the hourly price file (`raid.recipes`, `raid_recipes` in update_data.py): until a price file with them is in the game, there's no "Some of each".
   To see it alone: `/margin crafts test` puts up a pretend request (alert, page, Add to my crafts, Shopping list, Buy); nothing of it is sent. Still open: between two real players, and
   with one of them on 2.0.8 (should read "pays for yours"). Needs "release it".
-  Test zip and what to try: "8 Mockups and tests/Craft requests test" (PC and Drive), MarginTools-2.0.9-test2.zip, made 12/27 from main with that hour's prices.
+  Test zip and what to try: "8 Mockups and tests/Craft requests test" (PC and Drive), MarginTools-2.0.9-test3.zip, made 12/27 from main with that hour's prices.
 - **Auction house times from testers** (12/27, on main, not released): `/margin ah timer`, buy, post or cancel, then `/margin ah timer` again: a window opens with the times, selected to copy
   (`/margin ah timer copy` shows it any time). They paste it in #general-testing. Never ask a tester for their saved file: names, mail and gold are in it.
 - **Zach's voice in the raw takes: PINNED 12/27 (Zach: "Pin those settings. We'll revisit it").** Better, not done: still a little hollow next to the 12/19 takes. Found so far: OBS's noise

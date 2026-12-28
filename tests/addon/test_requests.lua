@@ -311,4 +311,44 @@ for i = 1, 8 do long[i] = { 9999990 + i, 999 } end
 IsInGuild = function() return true end SENT = {}
 RQ.ask(long, "GUILD", "h")
 check("the longest ask fits a message", #SENT[1][2] <= 255, #SENT[1][2])
+-- 12/27/2026: your own messages come back to you, maybe under your first name only
+IsInGuild = function() return true end
+d.req = nil pass(400) SENT = {}
+if A() and A():IsShown() then A():Hide() end
+MarginParty.nameOf = function() return "Mira Vale" end
+RQ.ask({ { 4, 2 } }, "GUILD", "h")
+local mine = SENT[#SENT][2]
+hear(mine, nil, "Mira Vale") hear(mine, nil, "Mira") hear(mine, nil, "Mira-") hear(mine, nil, "Mira-Realm")
+check("your own ask coming back isn't a request, whatever part of your name it carries", count(d.req.inb) == 0 and not (A() and A():IsShown()), count(d.req.inb))
+hear(mine, nil, "Mira Stone")
+check("somebody else with your first name still counts", d.req.inb["Mira Stone#" .. RQ.mine().id] ~= nil)
+d.req.inb = {} if A():IsShown() then A():Hide() end
+pass(61) hear("1;A;999111;h;4x1", nil, "Mira")
+check("and a first name alone with something you didn't say", d.req.inb["Mira#999111"] ~= nil)
+d.req.inb = {} if A():IsShown() then A():Hide() end
+-- a list of asks can't make you send a row of messages
+SENT = {} pass(100)
+local made = {} for i = 1, 25 do made[i] = "Mira Vale#" .. (700000 + i) end
+hear("1;S;" .. table.concat(made, ","), nil, "Craft Er")
+check("asks you never made: no answer", #SENT == 0, #SENT)
+d.req.gone = {} for i = 1, 25 do d.req.gone[700000 + i] = { ch = "GUILD", me = "Mira Vale", at = clock } end
+hear("1;S;" .. table.concat(made, ","), nil, "Craft Er")
+check("asks that are over: 6 answers a minute at most", #SENT == 6, #SENT)
+hear("1;S;" .. table.concat(made, ","), nil, "Craft Er")
+check("asked again at once: still 6", #SENT == 6, #SENT)
+pass(61) SENT = {} hear("1;S;Mira#700020", nil, "Craft Er")
+check("a minute later again, and by first name too", #SENT == 1 and SENT[1][2] == "1;X;700020", #SENT)
+-- a new ask takes the old one's place: who was offline and asks about the old one hears it's over
+d.req = nil pass(400) SENT = {}
+RQ.ask({ { 4, 1 } }, "GUILD", "h") local first = RQ.mine().id
+pass(400) RQ.ask({ { 4, 3 } }, "GUILD", "h") local second = RQ.mine().id
+SENT = {} hear("1;S;Mira Vale#" .. first .. ",Mira Vale#" .. second, nil, "Craft Er")
+check("replaced: over; the new one isn't", #SENT == 1 and SENT[1][2] == "1;X;" .. first, SENT[1] and SENT[1][2])
+SENT = {} RQ.sayGone()
+check("a replaced one isn't said again at every login", #SENT == 0, #SENT)
+-- your yes again, when they say it again: 6 a minute at most as well
+d.req = nil pass(400)
+for i = 1, 9 do hear("1;A;" .. (800000 + i) .. ";h;4x1", nil, "Buyer " .. string.char(64 + i)) if A():IsShown() then A():Hide() end RQ.answer("Buyer " .. string.char(64 + i) .. "#" .. (800000 + i)) end
+SENT = {} for i = 1, 9 do hear("1;A;" .. (800000 + i) .. ";h;4x1", nil, "Buyer " .. string.char(64 + i)) end
+check("nine say theirs again at once: six yeses", #SENT == 6 and SENT[1][2]:find("^1;Y;"), #SENT)
 done()

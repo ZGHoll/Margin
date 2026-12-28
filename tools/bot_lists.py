@@ -202,7 +202,8 @@ def main(site):
                 w, h = im.size
                 arts[item] = im.crop((w // 14, h // 14, w - w // 14, h - h // 14))
     for name in {row[0] for rows in [*best.values(), records] for row in rows}:   # a wing has its dungeon's picture
-        file = art.get(name) or art.get(name.split(":")[0])
+        base = name.split(":")[0]   # (players' runs carry the game's names: "Deadmines", "Stormwind Stockade")
+        file = art.get(name) or art.get(base) or art.get("The " + base.removeprefix("Stormwind "))
         if file and (site / "art" / file).exists():
             arts[name] = Image.open(site / "art" / file).convert("RGB")
     out = site / "best"

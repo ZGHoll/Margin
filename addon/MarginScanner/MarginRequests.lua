@@ -116,12 +116,39 @@ end
 
 -- ---------------------------------------------------------------- sending
 local lastResult = "nothing sent yet"
+-- Your own guild and party messages come back to you. The game may give the sender's first name only, while your own
+-- name here has the last name too (not seen yet which, 12/27/2026), so a name alone can't always tell: what was sent in the
+-- last minute is kept to compare with.
+local echo = {}
+local function sameName(a, b)
+  if not (a and b) then return false end
+  if a == b then return true end
+  if a:find(" ", 1, true) and b:find(" ", 1, true) then return false end   -- two whole names, and not the same one
+  return a:match("^[^ ]+") == b:match("^[^ ]+")
+end
+local function isMine(sender, msg, channel)
+  if sender == me() then return true end
+  local at = echo[channel .. ";" .. msg]
+  return at ~= nil and GetTime() - at < 60 and sameName(sender, me())
+end
+-- Answers that go out by themselves: 6 a minute at most, however often someone asks.
+local answers = {}
+local function room(list)
+  local t = GetTime()
+  while list[1] and t - list[1] > 60 do table.remove(list, 1) end
+  return #list < 6
+end
 local function send(body, channel)
   if channel == "GUILD" and not (IsInGuild and IsInGuild()) then return false end
   if channel == "PARTY" and ((GetNumGroupMembers and GetNumGroupMembers() or 0) < 2 or (IsInRaid and IsInRaid())) then return false end
   if not (C_ChatInfo and C_ChatInfo.SendAddonMessage) then return false end
+  local t, key = GetTime(), channel .. ";" .. V .. ";" .. body
+  for k, at in pairs(echo) do if t - at > 60 then echo[k] = nil end end
+  local was = echo[key]
+  echo[key] = t   -- (before it goes out: it could come back within the call)
   local ok, res = pcall(C_ChatInfo.SendAddonMessage, PREFIX, V .. ";" .. body, channel)
   local good = ok and (res == nil or res == true or res == 0)
+  if not good then echo[key] = was end
   lastResult = good and "sent" or ("refused (" .. tostring(res) .. ")")
   return good
 end
@@ -191,8 +218,7 @@ local said, times = {}, {}
 local function gotQ(channel, list)
   local t, key = GetTime(), channel .. list
   if said[key] and t - said[key] < 60 then return end
-  while times[1] and t - times[1] > 60 do table.remove(times, 1) end
-  if #times >= 6 then return end
+  if not room(times) then return end
   local mine = mySkills(list)
   if mine == "" then return end
   said[key] = t
@@ -281,6 +307,14 @@ local function tellSoon()
     if o then tell(o) end
   end)
 end
+-- An ask that's over (taken back, or a new one took its place): known for as long as a crafter could still have it, so
+-- Margin can tell them when they ask. Only taken back ones are also said again at your next logins (RQ.sayGone).
+local function over(o, replaced)
+  local st = store()
+  st.gone = type(st.gone) == "table" and st.gone or {}
+  for id, g in pairs(st.gone) do if now() - (g.at or 0) > KEPT then st.gone[id] = nil end end
+  st.gone[o.id] = { ch = o.ch, me = o.me, at = now(), new = replaced or nil }
+end
 -- items: { { id, n } }; mats: "h" (you have them), "p" (you pay for theirs) or "s" (you bring some: brings, their ids).
 -- True, or nil and why not.
 function RQ.ask(items, channel, mats, brings)
@@ -298,6 +332,7 @@ function RQ.ask(items, channel, mats, brings)
   for i, e in ipairs(items) do o.items[i] = { e[1], e[2] } end
   if not tell(o) then return nil, "The game didn't let that through. Try again outside a dungeon." end
   if old then send("X;" .. old.id, old.ch) end   -- (a new ask replaces it on their side anyway)
+  if type(st.out) == "table" and st.out.id then over(st.out, true) end
   st.out, st.askedAt = o, now()
   redraw()
   return true
@@ -318,16 +353,14 @@ end
 function RQ.sayGone()
   local st = store()
   for id, g in pairs(type(st.gone) == "table" and st.gone or {}) do
-    if now() - (g.at or 0) > KEPT then st.gone[id] = nil elseif g.me == me() then send("X;" .. id, g.ch) end
+    if now() - (g.at or 0) > KEPT then st.gone[id] = nil elseif g.me == me() and not g.new then send("X;" .. id, g.ch) end
   end
 end
 function RQ.cancel()
   local o = RQ.mine()
   if o then
     takeBack(o)
-    local st = store()
-    st.gone = type(st.gone) == "table" and st.gone or {}
-    st.gone[o.id] = { ch = o.ch, me = o.me, at = now() }
+    over(o)
   end
   store().out = nil
   redraw()
@@ -344,7 +377,8 @@ local function sendYes(e)
   for _, x in ipairs(e.items) do ids[#ids + 1] = x[1] end
   return RQ.reach(e) and send("Y;" .. e.id .. ";" .. table.concat(ids, ","), e.ch)
 end
--- At login: are the ones on your list still wanted? Only whoever asked answers, and only when it isn't.
+-- At login: are the ones on your list still wanted? Only whoever asked answers, only about an ask Margin knows is over,
+-- and 6 times a minute at most (a made-up list of asks can't make your game send a row of messages).
 function RQ.check()
   local by = {}
   for _, e in pairs(store().inb) do if RQ.reach(e) and not e.test then
@@ -358,9 +392,12 @@ local saidGone = {}
 local function gotS(channel, list)
   for name, id in list:gmatch("([^,#]+)#(%d+)") do
     id = tonumber(id)
-    local o = RQ.mine()
-    if name == me() and not (o and o.id == id) and GetTime() - (saidGone[id] or -999) > 30 then
+    local gone = store().gone
+    local g = type(gone) == "table" and gone[id]
+    if type(g) == "table" and g.me == me() and now() - (g.at or 0) <= KEPT and sameName(name, me())
+      and GetTime() - (saidGone[id] or -999) > 30 and room(answers) then
       saidGone[id] = GetTime()
+      answers[#answers + 1] = GetTime()
       C_Timer.After(1 + math.random() * 2, function() send("X;" .. id, channel) end)
     end
   end
@@ -670,7 +707,11 @@ local function gotAsk(sender, channel, id, mats, list)
   if #items == 0 or type(st.no) == "table" and st.no[key] and now() - st.no[key] < KEPT then return end
   if before then   -- told again (they or you just logged in): your yes again too, they may have missed it
     before.at = now()
-    if before.yes then C_Timer.After(1 + math.random() * 3, function() sendYes(before) end) else raise(key, before) end
+    if not before.yes then raise(key, before)
+    elseif room(answers) then
+      answers[#answers + 1] = GetTime()
+      C_Timer.After(1 + math.random() * 3, function() sendYes(before) end)
+    end
     return
   end
   local all = RQ.inbox()
@@ -706,8 +747,8 @@ end
 function RQ.receive(prefix, msg, channel, sender)
   if hidden(prefix) or hidden(msg) or hidden(channel) or hidden(sender) then return end
   if prefix ~= PREFIX or (channel ~= "GUILD" and channel ~= "PARTY") or type(msg) ~= "string" or type(sender) ~= "string" then return end
-  sender = sender:gsub("%-[^%- ]+$", ""):gsub('[;|"\\%c]', "")
-  if sender == "" or sender == me() or not RQ.on() then return end
+  sender = sender:gsub("%-[^%- ]*$", ""):gsub('[;|"\\%c]', "")
+  if sender == "" or not RQ.on() or isMine(sender, msg, channel) then return end
   local v, kind, rest = msg:match("^(%w+);(%u);?(.*)$")
   if v ~= V then return end
   if kind == "A" then

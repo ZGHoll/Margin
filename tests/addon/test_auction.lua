@@ -152,4 +152,19 @@ PW.scripts.OnMouseUp(PW)
 MarginAuction.refresh()
 check("click: it opens", PANEL.shopBox.shown)
 MarginScannerDB.gold.buyQueue = nil
+-- 12/27/2026: an item just posted or moved leaves the game's sell box pointing at an empty slot, and the game throws an
+-- error when asked what's in it (a player's report, 154 times on 1.7.22). It's simply no item.
+SELL:Show()
+local oldID, oldThere, asks = C_Item.GetItemID, C_Item.DoesItemExist, 0
+C_Item.GetItemID = function() asks = asks + 1 error("bad argument #1 to 'GetItemID' (Usage: local itemID = C_Item.GetItemID(itemLocation))") end
+C_Item.DoesItemExist = function() return false end
+local ok, there = pcall(MarginAuction.sellItemNow)
+check("empty slot in the sell box: no error, no item, not even asked", ok and there == false and asks == 0, there)
+check("and the panel still draws", (pcall(MarginAuction.refresh)) and (pcall(MarginAuction.listTab)))
+C_Item.DoesItemExist = nil
+ok, there = pcall(MarginAuction.sellItemNow)
+check("the same if the game throws anyway", ok and there == false and asks == 1, there)
+C_Item.GetItemID, C_Item.DoesItemExist = oldID, function() return true end
+check("an item in the box is still seen", MarginAuction.sellItemNow() == true)
+C_Item.DoesItemExist = oldThere SELL:Hide()
 done()

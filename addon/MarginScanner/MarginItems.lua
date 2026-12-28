@@ -514,10 +514,11 @@ local ART_NAMES = {
   ["Scarlet Monastery"] = { "ScarletMonastery" }, ["Zul'Farrak"] = { "ZulFarrak" }, ["Sunken Temple"] = { "SunkenTemple", "TempleOfAtalHakkar" },
   ["Maraudon"] = { "Maraudon" }, ["Uldaman"] = { "Uldaman" }, ["Razorfen Downs"] = { "RazorfenDowns" },
   ["Razorfen Kraul"] = { "RazorfenKraul" }, ["Gnomeregan"] = { "Gnomeregan" }, ["The Stockade"] = { "Stockade", "StormwindStockade" },
+  ["Stormwind Stockade"] = { "Stockade", "StormwindStockade" },   -- (the game's own name for it, in players' runs)
   ["Blackfathom Deeps"] = { "BlackfathomDeeps" }, ["Shadowfang Keep"] = { "ShadowfangKeep", "Shadowfang" },
   ["The Deadmines"] = { "Deadmines" }, ["Wailing Caverns"] = { "WailingCaverns" }, ["Ragefire Chasm"] = { "RagefireChasm", "OrgrimmarInstance" },
 }
-local EJ_NAMES = { ["Sunken Temple"] = "Atal'Hakkar", ["The Stockade"] = "Stockade" }
+local EJ_NAMES = { ["Sunken Temple"] = "Atal'Hakkar", ["The Stockade"] = "Stockade", ["Stormwind Stockade"] = "Stockade" }
 local artCache, tileCache, blockCache = {}, {}, {}
 -- ---------------------------------------------------------------- the item card (Zach, 12/23/2026: "Use Margin's own card")
 -- Beside a row of the auction house window's Buy and Sell lists while the mouse is on it: what the item does (the game's

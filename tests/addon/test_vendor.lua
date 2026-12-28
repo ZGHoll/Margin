@@ -109,4 +109,17 @@ check("auction house: nothing to buy there, not 'all bought'", #MarginBuyQueue.q
 -- an older price file without the stock list
 MarginPrices.stock = nil
 check("no stock list: nothing is sent to a vendor", V.from(FLUX) == nil)
+-- 12/27/2026: Settings > Features, Auction house off: nothing is remembered at vendors either
+S.clear() fireAll("MERCHANT_CLOSED")
+d.vendorSeen = nil
+MarginUI.setFeature("ah", false)
+fireAll("MERCHANT_SHOW") fireAll("MERCHANT_UPDATE") fireAll("BAG_UPDATE_DELAYED")
+check("feature off: nothing learned, no bar", d.vendorSeen == nil and not B:IsShown())
+MarginUI.setFeature("ah", true)
+check("turned on with the vendor open: learned then", d.vendorSeen and d.vendorSeen[7002] == 20)
+fireAll("MERCHANT_CLOSED")
+d.vendorSeen, d.vendorBuy = nil, false
+fireAll("MERCHANT_SHOW")
+check("only the bar off: still learned, for the Shopping list's prices", d.vendorSeen and d.vendorSeen[7002] == 20 and not B:IsShown())
+d.vendorBuy = nil fireAll("MERCHANT_CLOSED")
 done()

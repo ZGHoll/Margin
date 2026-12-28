@@ -123,6 +123,10 @@ GetFileIDFromPath = function(p) return p:find("LoadScreenBlackrockSpire", 1, tru
 IT.reset()
 check("art: the loading screen when the game has it", IT.art("Blackrock Spire: Upper") == "Interface\\Glues\\LoadingScreens\\LoadScreenBlackrockSpire")
 check("art: none when the game hasn't", IT.art("Scholomance") == nil)
+local was = GetFileIDFromPath
+GetFileIDFromPath = function(p) return p:find("LoadScreenStockade$") and 9 or nil end
+check("art: The Stockade by either name", IT.art("The Stockade") ~= nil and IT.art("The Stockade") == IT.art("Stormwind Stockade"), IT.art("Stormwind Stockade"))
+GetFileIDFromPath = was
 IT.showDungeons()
 check("row art shown", V.rows[1].art.shown and not V.rows[2].art.shown)
 V.rows[1].scripts.OnClick(V.rows[1])
