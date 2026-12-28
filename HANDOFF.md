@@ -210,6 +210,12 @@ something is done, take it out (git keeps it). The long version, with every fini
   phone (`1 Ready to post`, "- story").
   Europe was replaced on all three 12/26: "The addon still has US prices for now" is cut out and its last scene says the addon has Europe too (YouTube XW7L-1hMUXE; the first upload,
   Ns73LdiwWQo, is private, not deleted). Meta's "Move to Drafts" left the old reel in the list as "Failed to publish", so it was deleted.
+- **Craft requests, a tester's list (12/27), compared with the code; nothing changed yet, a mockup comes first.** Asked for: every item before accepting; materials under each craft, times the
+  crafts; who supplies each material; a clickable list at the auction house, by craft. Today: a request lists 2 items ("and 3 more"), the alert 1, no hover; "To craft" has no materials;
+  one choice for the whole request (`h` or `p`); the Buy window already lists what's left to buy and a click on a row puts it on the button, not by craft.
+  Bugs found: (1) "has the materials" on an empty shopping list: `MS.list()` is nil with nothing to buy, so Shopping list shows no crafts and the next add replaces them (they only show
+  under Your crafts, as "Ready to craft"). (2) "To craft" shows 4 rows, 1 with the vendor part, and scrolls without saying so. For per-material choices: the buyer's addon doesn't
+  know recipes, but the hourly update does (84 raid items: small enough for the price file), and an extra message kind keeps older versions working (they ignore kinds they don't know).
 - **Zach's voice in the raw takes: PINNED 12/27 (Zach: "Pin those settings. We'll revisit it").** Better, not done: still a little hollow next to the 12/19 takes. Found so far: OBS's noise
   gate chopped it (off), the mic stood upright instead of pointing at the mouth, and OBS's AAC added static (it records lossless ALAC now). To try next: the K688's top about 3 inches from
   the mouth; Focusrite gain up about 9 dB (loudest words at -12 on Analogue 2), Air and 48V off; OBS: Noise Suppression on, Gate off, 3-Band Equalizer Low +2 / Mid 0 / High 0,
