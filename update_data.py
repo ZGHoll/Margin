@@ -3056,11 +3056,26 @@ def addon_stock():
     return {int(k): ADDON_VENDOR.get(int(k)) or int(v) for k, v in raw.items()}
 
 
-def addon_raid():
+def raid_recipes(items, recipes):
+    """What each raid consumable is made of, for the addon's craft requests (12/27/2026): the one asking picks which materials
+    to bring, and usually can't make it, so their addon never saw the recipe. {id: "made:material*count+..."}, the same
+    form as gold.recipes. An item with several recipes gets the one with the fewest materials."""
+    out = {}
+    for r in recipes or []:
+        iid, mats = str(r.get("item_id") or ""), r.get("reagents") or []
+        if iid not in items or not mats:
+            continue
+        text = f"{max(1, int(r.get('qty') or 1))}:" + "+".join(f"{int(m['id'])}*{max(1, int(m.get('qty') or 1))}" for m in mats)
+        if iid not in out or text.count("*") < out[iid].count("*"):
+            out[iid] = text
+    return out
+
+
+def addon_raid(recipes=None):
     """The raid consumables for the addon's Raid page (2.0), from site/raid.json written earlier in the same run:
     hours; items {id: [name, quality, effect in a few words, minutes, kind, soulbound]}; specs [[class, spec, role,
-    [[id, fixed count, weapons], ...]]]; subs {id: [lower ranks]}; prices {house: "id:copper,..."} of what's listed
-    now, the same prices as the site's Raid page. None when there's nothing to give."""
+    [[id, fixed count, weapons], ...]]]; subs {id: [lower ranks]}; recipes (raid_recipes); prices {house: "id:copper,..."}
+    of what's listed now, the same prices as the site's Raid page. None when there's nothing to give."""
     rj = load_json(SITE_DIR / "raid.json", {}) or {}
     items, specs = rj.get("items") or {}, [s for s in rj.get("specs") or [] if s.get("items")]
     if not items or not specs:
@@ -3069,11 +3084,12 @@ def addon_raid():
             "items": {k: [v[0], v[1], raid_short(v[2]), v[3] or 0, v[4], v[5]] for k, v in items.items()},
             "specs": [[s["class"], s["spec"], s.get("role") or "", s["items"]] for s in specs],
             "subs": rj.get("subs") or {},
+            "recipes": raid_recipes(items, recipes),
             "prices": {h: ",".join(f"{int(i)}:{int(p[0])}" for i, p in sorted(row.items(), key=lambda kv: int(kv[0])) if p and p[0] > 0)
                        for h, row in (rj.get("houses") or {}).items()}}
 
 
-def build_addon_prices(results, ruleset_names, gather, updated, region="us"):
+def build_addon_prices(results, ruleset_names, gather, updated, region="us", recipes=None):
     """Auction prices (market price: cheapest 20%, in copper) of the Gatherer's Board items at every house, plus the smelting
     recipes, so the addon can value loot and suggest smelting. Small: about 100 items per house."""
     ids = sorted({int(item["id"]) for section in gather.get("sections") or [] for item in section["items"]}
@@ -3222,7 +3238,7 @@ def build_addon_prices(results, ruleset_names, gather, updated, region="us"):
                                                  "crates": crate_fill, "crate_items": crate_items,
                                                  "moves": moves, "hist": hist, "names": addon_names(name_ids),
                                                  "boards": addon_boards(), "competition": addon_competition(),
-                                                 "raid": addon_raid(),
+                                                 "raid": addon_raid(recipes),
                                                  "dungeons": {k: v.get("dungeons") for k, v in best.items()
                                                               if k in prices and v.get("dungeons")}})
     print(f"Addon price file: {len(ids)} items at {len(houses)} houses; normal prices for "
@@ -4881,7 +4897,7 @@ def main():
     except Exception as err:
         print(f"WARNING: today's best skipped: {err}", file=sys.stderr)
     try:
-        build_addon_prices(results, ruleset_names, gather, data["updated"], region)
+        build_addon_prices(results, ruleset_names, gather, data["updated"], region, all_recipes)
     except Exception as err:  # the addon's price file is an extra
         print(f"WARNING: addon price file skipped: {err}", file=sys.stderr)
     try:

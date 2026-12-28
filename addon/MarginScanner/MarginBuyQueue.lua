@@ -402,7 +402,11 @@ local function cardInfo(x)
   MarginItems.cardPrices(rows, x.id)
   rows[#rows + 1] = { "You have", (x.want - x.need) .. " of " .. x.want }
   local where = MS and MS.whereText and MS.whereText(x.id)
-  return { id = x.id, rows = rows, note = where and ("Includes " .. where) or nil }
+  local note = where and ("Includes " .. where) or nil
+  local _, crafts = nil, nil
+  if MS and MS.forText then _, crafts = MS.forText(x.id) end
+  if crafts and #crafts > 1 then note = "For " .. table.concat(crafts, ", ") .. (note and ". " .. note or "") end   -- (the row only says how many)
+  return { id = x.id, rows = rows, note = note }
 end
 BQ.cardInfo = cardInfo   -- tests
 local function rowEnter(self) if MarginItems then MarginItems.card(self, cardInfo) end end
@@ -486,7 +490,11 @@ function BQ.refresh()
   if (x and x.id) ~= f.curId then f.curId, note = x and x.id, nil end
 
   local left = 0
-  for _, y in ipairs(q) do local e = estFor(y) if e then left = left + e.total end end
+  for _, y in ipairs(q) do
+    local e = estFor(y)
+    if e then left = left + e.total end
+    y.under = MSh().forText and MSh().forText(y.id) or nil   -- "for Major Mana Potion", "for 2 crafts"
+  end
   UIx.drawRows(f, q, function(y) return y.need end, function(y)
     local e = estFor(y)
     local G = MarginUI.S.grey   -- (the theme's grey: Graphite too)

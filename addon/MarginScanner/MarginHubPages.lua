@@ -666,11 +666,15 @@ end, refresh = function(p, _, fresh)
   if list then
     local rows, l = {}, MarginShop.list()
     local buying = l and #l.buy or 0
-    for _, c in ipairs(MarginShop.crafts()) do
-      local left = MarginShop.craftsLeft(c)
-      if left > 0 then
-        rows[#rows + 1] = { icon = icon(c.id, c.name), item = itemId(c.id, c.name), name = c.name or MarginShop.name(c.id), sub = "x" .. left,
-          value = buying > 0 and grey(plural(buying, "item", "items") .. " to buy") or (GREEN .. "Ready to craft|r"),
+    for _, c in ipairs(MarginShop.toCraft()) do
+      if c.id > 0 then
+        -- by its own materials when Margin knows them, else by what's left on the list
+        local short, wait = c.mats and 0 or buying, false
+        for _, m in ipairs(c.mats or {}) do
+          if m[3] == "buy" then short = short + 1 elseif m[3] == "bring" and not m.got then wait = true end
+        end
+        rows[#rows + 1] = { icon = icon(c.id, c.name), item = itemId(c.id, c.name), name = c.name or MarginShop.name(c.id), sub = "x" .. c.n * c.many .. (c.who and (" for " .. c.who) or ""),
+          value = short > 0 and grey(plural(short, "material", "materials") .. " to buy") or wait and grey("waiting for materials") or (GREEN .. "Ready to craft|r"),
           tip = function(t) t:AddLine("Open its profession: Craft all now is there.", 1, 1, 1) end }
       end
     end
@@ -1531,6 +1535,92 @@ local function altsTick(panel)
     if MarginAuction and MarginAuction.redrawSoon then MarginAuction.redrawSoon() end
   end)
 end
+-- What's left to craft (MarginShop.toCraft), two lines each: the craft and whose it is, then its materials, coloured by
+-- who has them (option 1 of the mockup Zach picked, 12/27/2026). A closer row when they'd not all fit otherwise.
+local CRAFT_H, CRAFT_LOW, CRAFTS = 45, 36, 9
+local HOW = { have = { GREEN, "you have it" }, buy = { WHITE, "to buy" }, bring = { false, "they bring it" } }
+local function howColor(k) return HOW[k][1] or S("grey") end
+local function craftName(c) return (c.n * (c.many or 1)) .. " " .. (c.name or MarginShop.name(c.id)) end
+local function craftRows(p)
+  p.C, p.craftFirst, p.crafts = {}, 1, {}
+  for i = 1, CRAFTS do
+    local b = CreateFrame("Frame", nil, p.craft)
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetPoint("LEFT", 13, 0)
+    b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    b.who = text(b, 12, "grey", "RIGHT")
+    b.who:SetPoint("RIGHT", -13, 0)
+    b.name = text(b, 12)
+    b.mats = text(b, 12, "grey")
+    b.c = false
+    b:EnableMouse(true)
+    b:SetScript("OnEnter", function(self)   -- the same in words, and in full when the line was too long
+      local c = self.c
+      if not (c and c.mats and GameTooltip) then return end
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      GameTooltip:AddLine(craftName(c), 1, 1, 1)
+      for _, m in ipairs(c.mats) do
+        GameTooltip:AddDoubleLine(m[2] .. " " .. MarginShop.name(m[1]), howColor(m[3]) .. (m[3] == "bring" and (c.who .. " brings it") or HOW[m[3]][2]) .. "|r", 1, 1, 1)
+      end
+      GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    b:Hide()
+    p.C[i] = b
+  end
+  p.craft.more = text(p.craft, 11, "grey")
+  p.craft.more:SetPoint("LEFT", p.craft.label, "RIGHT", 12, 0)
+  p.craft:EnableMouseWheel(true)
+  p.craft:SetScript("OnMouseWheel", function(_, d) p.craftFirst = p.craftFirst - d HB.refresh() end)
+end
+local function drawCrafts(p, n, h)
+  local list = p.crafts
+  p.craftFirst = math.max(1, math.min(p.craftFirst, #list - n + 1))
+  local brings, any = false, false
+  for i, b in ipairs(p.C) do
+    local c = i <= n and list[p.craftFirst + i - 1] or false
+    b.c = c
+    b:SetShown(c and true or false)
+    if c then
+      local tall = h == CRAFT_H
+      b:SetHeight(h)
+      b:SetPoint("TOPLEFT", 0, -32 - (i - 1) * h)
+      b:SetPoint("TOPRIGHT", 0, -32 - (i - 1) * h)
+      b.icon:SetSize(28, 28)
+      b.icon:SetTexture(icon(c.id, c.name))
+      local two = c.mats and #c.mats > 0
+      b.name:ClearAllPoints()
+      if two then b.name:SetPoint("TOPLEFT", 51, tall and -6 or -3) else b.name:SetPoint("LEFT", 51, 0) end
+      b.mats:SetPoint("TOPLEFT", 51, tall and -23 or -18)
+      set(b.who, c.who and ("for " .. c.who) or "")
+      local room = PW - 51 - 13 - (c.who and b.who:GetStringWidth() + 14 or 0)
+      b.name:SetWidth(room)
+      b.mats:SetWidth(room)
+      set(b.name, craftName(c))
+      local t = {}
+      for k, m in ipairs(two and c.mats or {}) do t[k] = howColor(m[3]) .. m[2] .. " " .. MarginShop.name(m[1]) .. "|r" end
+      set(b.mats, table.concat(t, grey(", ")))
+    end
+  end
+  for _, c in ipairs(list) do for _, m in ipairs(c.mats or {}) do any, brings = true, brings or m[3] == "bring" end end
+  set(p.craft.note, not any and "" or GREEN .. "you have it|r   " .. WHITE .. "to buy|r" .. (brings and "   they bring it" or ""))
+  set(p.craft.more, #list > n and (p.craftFirst .. "-" .. (p.craftFirst + n - 1) .. " of " .. #list .. " \194\183 scroll") or "")
+end
+-- How many rows each part gets: { want, least, height of one, height without rows }. Too much for the room: the part that
+-- takes the most gives one up, until it fits.
+local function share(room, parts)
+  local n, sum = {}, 0
+  for i, x in ipairs(parts) do n[i] = x[1] sum = sum + (x[1] > 0 and x[1] * x[3] + x[4] or 0) end
+  while sum > room do
+    local at
+    for i, x in ipairs(parts) do if n[i] > x[2] and (not at or n[i] * x[3] > n[at] * parts[at][3]) then at = i end end
+    if not at then break end
+    n[at] = n[at] - 1
+    sum = sum - parts[at][3]
+  end
+  return n, sum <= room
+end
+local BUYROWS, SHOPROWS = 10, 6
 HB.add("list", { key = "list", label = "Shopping list", feature = "ah", build = function(p)
   p.h = head(p)
   p.clear = HB.button(p, "Clear", function()
@@ -1542,31 +1632,22 @@ HB.add("list", { key = "list", label = "Shopping list", feature = "ah", build = 
   p.paste = HB.button(p, "Paste a list", function() MarginShop.open() end)
   MarginUI.before(p.paste, p.clear)
   local y = p.top + 56
-  p.buy = HB.panel(p, 0, y, PW, 32 + 6 * HB.ROW + 8, "To buy")
-  p.B = HB.rows(p.buy, { n = 6, valueW = 100, midW = 50, empty = "" })
+  -- what's left to buy; with something a vendor sells on the list (12/22, Zach's mockup), that in a part of its own; then
+  -- the crafts with their materials, or what you already have when it's for no craft
+  p.buy = HB.panel(p, 0, y, PW, 32 + BUYROWS * HB.ROW + 8, "To buy")
+  p.buy.more = text(p.buy, 11, "grey")
+  p.buy.more:SetPoint("LEFT", p.buy.label, "RIGHT", 12, 0)
+  p.B = HB.rows(p.buy, { n = BUYROWS, valueW = 100, midW = 50, empty = "", more = p.buy.more })
   p.bags = altsTick(p.buy)
-  y = y + 202 + GAP
-  p.have = HB.panel(p, 0, y, HALF, PH - y - 26, "You have")
-  p.H = HB.rows(p.have, { valueW = 80, empty = "Nothing yet." })
-  p.make = HB.panel(p, HALF + GAP, y, HALF, PH - y - 26, "To craft")
-  p.M = HB.rows(p.make, { valueW = 60, empty = "No craft with this list." })
-  -- with something a vendor sells on the list (12/22, Zach's mockup): that in a part of its own, everything else shorter
-  y = p.top + 56
-  local v = CreateFrame("Frame", nil, p)
-  v:SetAllPoints()
-  p.split = v
-  v.buy = HB.panel(v, 0, y, PW, 32 + 4 * HB.ROW + 8, "At the auction house")
-  v.B = HB.rows(v.buy, { n = 4, valueW = 100, midW = 50, empty = "Nothing left to buy there." })
-  v.bags = altsTick(v.buy)
-  y = y + 148 + GAP
-  v.shop = HB.panel(v, 0, y, PW, 32 + 3 * HB.ROW + 8, "From a vendor")
-  v.V = HB.rows(v.shop, { n = 3, valueW = 100, midW = 50, empty = "" })
-  v.offer = cornerTick(v.shop, 170, function() MarginVendor.set(not MarginVendor.on()) end)
-  y = y + 121 + GAP
-  v.have = HB.panel(v, 0, y, HALF, PH - y - 26, "You have")
-  v.H = HB.rows(v.have, { valueW = 80, empty = "Nothing yet." })
-  v.make = HB.panel(v, HALF + GAP, y, HALF, PH - y - 26, "To craft")
-  v.M = HB.rows(v.make, { valueW = 60, empty = "No craft with this list." })
+  p.shop = HB.panel(p, 0, y, PW, 32 + SHOPROWS * HB.ROW + 8, "From a vendor")
+  p.shop.more = text(p.shop, 11, "grey")
+  p.shop.more:SetPoint("LEFT", p.shop.label, "RIGHT", 12, 0)
+  p.V = HB.rows(p.shop, { n = SHOPROWS, valueW = 100, midW = 50, empty = "", more = p.shop.more })
+  p.offer = cornerTick(p.shop, 170, function() MarginVendor.set(not MarginVendor.on()) end)
+  p.have = HB.panel(p, 0, y, PW, 120, "You have")
+  p.H = HB.rows(p.have, { n = 12, valueW = 80, empty = "Nothing yet.", more = p.have.note })
+  p.craft = HB.panel(p, 0, y, PW, 120, "To craft")
+  craftRows(p)
   p.hint = text(p, 12, "grey")
   p.hint:SetPoint("BOTTOMLEFT", 3, 3)
   p.hint:SetPoint("RIGHT", -3, 0)   -- (never past the window)
@@ -1574,7 +1655,7 @@ HB.add("list", { key = "list", label = "Shopping list", feature = "ah", build = 
 end, refresh = function(p, _, fresh)
   local MS = MarginShop
   local l = MS.list()
-  local buy, have, make, shop, cost = {}, {}, {}, {}, 0
+  local buy, have, shop, cost = {}, {}, {}, 0
   for _, e in ipairs(l and l.buy or {}) do
     local id, own = e[1], MS.owned(e[1])
     local short = e[2] - own
@@ -1592,29 +1673,62 @@ end, refresh = function(p, _, fresh)
       have[#have + 1] = { icon = icon(id), item = itemId(id), name = grey(MS.name(id)), value = GREEN .. math.min(own, e[2]) .. " of " .. e[2] .. "|r" }
     end
   end
-  for _, e in ipairs(l and l.make or {}) do make[#make + 1] = { icon = icon(e[1], e[3]), item = itemId(e[1], e[3]), name = e[3] or MS.name(e[1]), value = "x" .. e[2] } end
-  local undo = MS.undoText()
-  local line = undo or not l and "Add a craft's materials, or paste a list from margintools.app or Auctionator." or #buy + #shop == 0 and "Everything's bought. It clears when you next close the auction house."
+  p.crafts = MS.toCraft()
+  if fresh then p.craftFirst = 1 end
+  local nc, undo = #p.crafts, MS.undoText()
+  local line = undo or not l and nc == 0 and "Add a craft's materials, or paste a list from margintools.app or Auctionator."
+    or not l and "Nothing to buy. " .. plural(nc, "craft", "crafts") .. " to make."
+    or #buy + #shop == 0 and "Everything's bought. It clears when you next close the auction house."
     or (#buy + #shop .. " of " .. plural(#l.buy, "material", "materials") .. " still to buy" .. (cost > 0 and (", about " .. coins(cost)) or ""))
   p.h.set("Shopping list", line, "", "")
-  p.B.emptyText = l and "Nothing left to buy." or "Your list is empty."
-  local two = #shop > 0
-  local at = two and p.split or p
-  p.split:SetShown(two)
-  p.buy:SetShown(not two) p.have:SetShown(not two) p.make:SetShown(not two)
-  at.bags.set((gdb() or {}).shopAlts == false, "Ignore alts/bank", "")
-  at.bags:SetShown(l ~= nil and MarginBags ~= nil and MarginBags.on ~= nil and MarginBags.on() and true or false)   -- (nothing counted: nothing to ignore)
-  if two then
-    p.split.offer.set(MarginVendor.on(), "Offer to buy at vendors", "")
-    p.split.V.set(shop, not fresh)
+  p.B.emptyText = l and (#shop > 0 and "Nothing left to buy there." or "Nothing left to buy.") or nc > 0 and "Nothing to buy." or "Your list is empty."
+  -- the rows each part gets
+  local top, low = p.top + 56, nc > 0 and 0 or 26   -- (the hint under it, when there are no crafts)
+  local gaps = (#shop > 0 and 10 or 0) + 10
+  local nb, ns = math.min(math.max(1, #buy), BUYROWS), math.min(#shop, SHOPROWS)
+  local n, ok, h
+  if nc > 0 then
+    for _, try in ipairs({ CRAFT_H, CRAFT_LOW }) do
+      h = try
+      n, ok = share(PH - top - gaps, { { nb, math.min(nb, 3), HB.ROW, 40 }, { ns, math.min(ns, 2), HB.ROW, 40 }, { math.min(nc, CRAFTS), try == CRAFT_H and math.min(nc, CRAFTS) or math.min(nc, 2), try, try == CRAFT_H and 36 or 33 } })
+      if ok then break end
+    end
+  else n = share(PH - top - low - gaps, { { math.max(nb, l and 6 or 4), 4, HB.ROW, 40 }, { ns, math.min(ns, 3), HB.ROW, 40 }, { 3, 3, HB.ROW, 40 } }) end
+  local y = top
+  local function put(panel, tall)
+    panel:SetPoint("TOPLEFT", 0, -y)
+    panel:SetHeight(tall)
+    y = y + tall + 10
   end
+  set(p.buy.label, #shop > 0 and "AT THE AUCTION HOUSE" or "TO BUY")
+  p.B.show(n[1])
+  put(p.buy, 40 + n[1] * HB.ROW)
+  p.shop:SetShown(#shop > 0)
+  if #shop > 0 then
+    p.V.show(n[2])
+    put(p.shop, 40 + n[2] * HB.ROW)
+    p.offer.set(MarginVendor.on(), "Offer to buy at vendors", "")
+    p.V.set(shop, not fresh)
+  end
+  p.craft:SetShown(nc > 0)
+  p.have:SetShown(nc == 0)
+  p.hint:SetShown(nc == 0)
+  local left = PH - low - y
+  if nc > 0 then
+    put(p.craft, left)
+    drawCrafts(p, n[3], h)
+  else
+    p.H.show(math.max(1, math.min(12, math.floor((left - 38) / HB.ROW))))
+    put(p.have, left)
+    p.H.set(have, not fresh)
+  end
+  p.bags.set((gdb() or {}).shopAlts == false, "Ignore alts/bank", "")
+  p.bags:SetShown((l ~= nil or nc > 0) and MarginBags ~= nil and MarginBags.on ~= nil and MarginBags.on() and true or false)   -- (nothing counted: nothing to ignore)
   p.clear:SetLabel(MS.canUndo() and "Undo" or "Clear")
-  p.clear:SetShown(l ~= nil or undo ~= nil)
+  p.clear:SetShown(l ~= nil or undo ~= nil or nc > 0)
   p.paste:ClearAllPoints()   -- (no Clear: Paste a list takes its place)
   if p.clear:IsShown() then MarginUI.before(p.paste, p.clear) else p.paste:SetPoint("TOPRIGHT", 0, -p.top - 6) end
-  at.B.set(buy, not fresh)
-  at.H.set(have, not fresh)
-  at.M.set(make, not fresh)
+  p.B.set(buy, not fresh)
 end })
 
 HB.add("auctions", { key = "auctions", label = "Auctions", feature = "ah", build = function(p)

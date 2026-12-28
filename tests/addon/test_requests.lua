@@ -41,7 +41,9 @@ check("an alt's recipe counts, and says whose", RQ.recipe(1).char == "Zul Reed")
 hear("1;A;111111;h;4x5,99x2")
 local key = "Brann Oakes#111111"
 check("asked: kept, only what you can make", d.req.inb[key] and #d.req.inb[key].items == 1 and d.req.inb[key].items[1][2] == 5)
-check("the alert is up, with a blip", A() and A():IsShown() and SOUNDS == 1 and A().line:GetText() == "Brann Oakes needs 5 Potion D", A() and A().line:GetText())
+check("the alert is up, with a blip", A() and A():IsShown() and SOUNDS == 1 and A().line:GetText() == "Brann Oakes needs 2 items", A() and A().line:GetText())
+check("both items on it, the one you can't make dim, and it says so", A().strip[1].n:GetText() == "5" and A().strip[2].n:GetText() == "2" and A().strip[2].icon.shown and not A().strip[3].icon.shown
+  and A().sub:GetText() == "Brings all the materials. You can make 1 of the 2." and A().yes.text:GetText() == "I can make 1", A().sub:GetText())
 hear("1;A;111111;h;4x5")
 check("told again: no second alert or blip", SOUNDS == 1 and count(d.req.inb) == 1)
 hear("1;A;222222;p;4x9", "GUILD", "Tolan Reed")

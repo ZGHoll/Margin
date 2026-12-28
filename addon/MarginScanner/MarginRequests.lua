@@ -6,6 +6,8 @@
 --  * Never in combat, a dungeon or a raid: it waits until you're out.
 --  * Off: Settings > Professions > Craft requests (nothing is shown, and nobody hears what you can make).
 -- Messages (prefix MarginCraft): "1;A;<ask>;<h|p>;<item>x<n>,..." asks (h: has the materials, p: pays for yours),
+-- "1;M;<ask>;<material>,..." just before an ask with p: brings these, pays for the rest (versions before 2.0.9 don't know
+-- it, so there it reads as p),
 -- "1;Q;<item>,..." who can make these? and "1;K;<profession>:<level>:<item>+<item>,..." what my characters can,
 -- "1;Y;<ask>;<item>,..." I can make these, "1;X;<ask>" taken back, "1;S;<name>#<ask>,..." still wanted?, "1;H" just logged in, any asks?
 -- Kept in gold.req: out (your ask), inb (the ones you got). gold.recipes[character][profession]: what each can make,
@@ -41,6 +43,8 @@ function RQ.on() local d = gdb() return MarginUI.on("craft") and not (d and d.cr
 
 -- ---------------------------------------------------------------- what your characters can make
 -- Read when you open a profession (MarginProfession has just been through its recipes): "made=many:item*n+item*n|..."
+local known, knownOf, knownBy = {}, nil, nil   -- (what RQ.recipe found)
+local function relearn() known = {} end
 function RQ.learn(prof, byMade, level)
   local d = gdb()
   if not (d and byMade and next(byMade)) then return end
@@ -55,13 +59,18 @@ function RQ.learn(prof, byMade, level)
   end
   table.sort(out)
   mine[prof or "?"] = table.concat(out, "|")
+  relearn()
   d.profLevel = type(d.profLevel) == "table" and d.profLevel or {}
   d.profLevel[who()] = type(d.profLevel[who()]) == "table" and d.profLevel[who()] or {}
   d.profLevel[who()][prof or "?"] = level and level > 0 and level or nil
 end
 -- { char (nil: this one), many, mats = { { id, n } } } for an item one of your characters can make, else nil.
+-- Remembered once looked up (with ten characters' recipes one look takes over a millisecond, and a page asks for dozens),
+-- until you open a profession or log in with another character.
 function RQ.recipe(id)
   local d = gdb()
+  if knownOf ~= (d and d.recipes) or knownBy ~= who() then known, knownOf, knownBy = {}, d and d.recipes, who() end
+  if known[id] ~= nil then return known[id] or nil end
   local found
   for key, profs in pairs(d and type(d.recipes) == "table" and d.recipes or {}) do
     for _, line in pairs(type(profs) == "table" and profs or {}) do
@@ -72,7 +81,33 @@ function RQ.recipe(id)
       end
     end
   end
+  known[id] = found or false
   return found
+end
+-- What an item is made of, also when none of your characters can make it: raid items' recipes come with the prices.
+function RQ.matsOf(id)
+  local r = RQ.recipe(id)
+  if r then return r end
+  local raid = MarginPrices and type(MarginPrices.raid) == "table" and MarginPrices.raid.recipes
+  local many, list = tostring(type(raid) == "table" and raid[id] or ""):match("^(%d+):([%d%*%+]+)$")
+  if not many then return nil end
+  r = { many = math.max(1, tonumber(many)), mats = {} }
+  for i, n in list:gmatch("(%d+)%*(%d+)") do r.mats[#r.mats + 1] = { tonumber(i), tonumber(n) } end
+  return r
+end
+-- Every material of these items, counted together: { { id, n }, ... } in the recipes' order; and the items Margin has no
+-- recipe for.
+function RQ.materials(items)
+  local out, at, unknown = {}, {}, {}
+  for _, x in ipairs(items) do
+    local r = RQ.matsOf(x[1])
+    if not r or #r.mats == 0 then unknown[#unknown + 1] = x end
+    for _, m in ipairs(r and r.mats or {}) do
+      if not at[m[1]] then out[#out + 1] = { m[1], 0 } at[m[1]] = out[#out] end
+      at[m[1]][2] = at[m[1]][2] + m[2] * math.ceil(x[2] / r.many)
+    end
+  end
+  return out, unknown
 end
 local function knowsAny()
   local d = gdb()
@@ -221,9 +256,18 @@ end
 local lastTold = -999
 local function tell(o)
   lastTold = GetTime()
-  local items = {}
+  local items, line = {}, ""
   for _, e in ipairs(o.items) do items[#items + 1] = e[1] .. "x" .. e[2] end
-  return send("A;" .. o.id .. ";" .. o.mats .. ";" .. table.concat(items, ","), o.ch)
+  if o.mats == "s" then   -- first what they bring, in as many messages as it takes (255 letters each at most)
+    for i, id in ipairs(o.brings) do
+      line = line .. (line ~= "" and "," or "") .. id
+      if #line > 215 or i == #o.brings then
+        if not send("M;" .. o.id .. ";" .. line, o.ch) then return false end
+        line = ""
+      end
+    end
+  end
+  return send("A;" .. o.id .. ";" .. (o.mats == "h" and "h" or "p") .. ";" .. table.concat(items, ","), o.ch)
 end
 -- Someone just came online or joined the party: said again for them, once for everyone who did, a minute apart at most.
 -- (Inside that minute it waits for its turn. Before 2.0.1 it was dropped, and they never heard.)
@@ -237,8 +281,9 @@ local function tellSoon()
     if o then tell(o) end
   end)
 end
--- items: { { id, n } }. True, or nil and why not.
-function RQ.ask(items, channel, mats)
+-- items: { { id, n } }; mats: "h" (you have them), "p" (you pay for theirs) or "s" (you bring some: brings, their ids).
+-- True, or nil and why not.
+function RQ.ask(items, channel, mats, brings)
   local st, old = store(), RQ.mine()
   if #items == 0 then return nil, "Tick what you need first." end
   if #items > MOST then return nil, "Up to " .. MOST .. " items at a time." end
@@ -247,7 +292,9 @@ function RQ.ask(items, channel, mats)
   end
   local name = me()
   if not name then return nil, "The game hasn't said your name yet. Try again." end
-  local o = { id = math.random(100000, 999999), at = now(), me = name, ch = channel, mats = mats == "p" and "p" or "h", items = {}, by = {} }
+  if mats == "s" and #(brings or {}) == 0 then mats = "p" end
+  local o = { id = math.random(100000, 999999), at = now(), me = name, ch = channel, mats = (mats == "p" or mats == "s") and mats or "h", items = {}, by = {},
+    brings = mats == "s" and brings or nil }
   for i, e in ipairs(items) do o.items[i] = { e[1], e[2] } end
   if not tell(o) then return nil, "The game didn't let that through. Try again outside a dungeon." end
   if old then send("X;" .. old.id, old.ch) end   -- (a new ask replaces it on their side anyway)
@@ -292,6 +339,7 @@ function RQ.reach(e)
   return e.me == nil or e.me == me()
 end
 local function sendYes(e)
+  if e.test then return true end   -- (/margin crafts test: nobody there to tell)
   local ids = {}
   for _, x in ipairs(e.items) do ids[#ids + 1] = x[1] end
   return RQ.reach(e) and send("Y;" .. e.id .. ";" .. table.concat(ids, ","), e.ch)
@@ -299,7 +347,7 @@ end
 -- At login: are the ones on your list still wanted? Only whoever asked answers, and only when it isn't.
 function RQ.check()
   local by = {}
-  for _, e in pairs(store().inb) do if RQ.reach(e) then
+  for _, e in pairs(store().inb) do if RQ.reach(e) and not e.test then
     local l, one = by[e.ch] or {}, e.who .. "#" .. e.id
     by[e.ch] = l
     if #l > 0 and #l[#l] + #one < 230 then l[#l] = l[#l] .. "," .. one else l[#l + 1] = one end
@@ -327,6 +375,7 @@ end
 -- Removed stays removed, however often they say it again (as long as an ask lasts).
 function RQ.drop(key)
   local st = store()
+  if st.inb[key] and st.inb[key].added and MarginShop and MarginShop.dropAsk then MarginShop.dropAsk(key) end   -- its crafts too
   st.inb[key] = nil
   st.no = type(st.no) == "table" and st.no or {}
   for k, at in pairs(st.no) do if now() - at > KEPT then st.no[k] = nil end end
@@ -337,17 +386,23 @@ function RQ.whisper(name)
   local f = (ChatFrameUtil and ChatFrameUtil.SendTell) or ChatFrame_SendTell
   if f then pcall(f, name) end
 end
--- What you said yes to, onto your shopping list: its materials to buy (when they pay for yours) and the craft itself.
+-- Whether whoever asked brings this material themselves.
+function RQ.brings(e, id)
+  if e.mats == "h" then return true end
+  return e.mats == "s" and type(e.brings) == "table" and e.brings[id] == true
+end
+-- What you said yes to, onto your shopping list: the crafts, and the materials they don't bring.
 function RQ.toCrafts(key)
   local e = store().inb[key]
   if not e or not MarginShop then return end
   local make, buy = {}, {}
+  local ask = { key = key, who = e.who, mats = e.mats, brings = e.brings }
   for _, x in ipairs(e.items) do
-    local r = RQ.recipe(x[1])
+    local r = RQ.matsOf(x[1])   -- (you can make them all; the test one's come from the price file)
     if r then
       local crafts = math.ceil(x[2] / r.many)
-      make[#make + 1] = { x[1], crafts }
-      if e.mats == "p" then for _, m in ipairs(r.mats) do buy[#buy + 1] = { m[1], m[2] * crafts } end end
+      make[#make + 1] = { x[1], crafts, nil, ask }
+      for _, m in ipairs(r.mats) do if not RQ.brings(e, m[1]) then buy[#buy + 1] = { m[1], m[2] * crafts } end end
     end
   end
   if #make == 0 then return end
@@ -355,19 +410,36 @@ function RQ.toCrafts(key)
   e.added = true
   redraw()
 end
--- What the materials come to at your market, or nil when one has no price.
-function RQ.cost(items)
+-- What one of a material costs at your market, or nil.
+local function each(id)
+  local u = MarginAuction.normal(id) or (MarginProfession and MarginProfession.vendorPrice(id))
+  return u and u > 0 and u or nil
+end
+-- What the materials come to at your market, or nil when one has no price. skip(id): the ones that don't count.
+function RQ.cost(items, skip)
   local sum = 0
-  for _, x in ipairs(items) do
-    local r = RQ.recipe(x[1])
-    for _, m in ipairs(r and r.mats or {}) do
-      local u = MarginAuction.normal(m[1]) or (MarginProfession and MarginProfession.vendorPrice(m[1]))
-      if not u or u == 0 then return nil end
-      sum = sum + u * m[2] * math.ceil(x[2] / r.many)
+  for _, m in ipairs((RQ.materials(items))) do
+    if not (skip and skip(m[1])) then
+      local u = each(m[1])
+      if not u then return nil end
+      sum = sum + u * m[2]
     end
   end
   return sum > 0 and sum or nil
 end
+-- "brings all the materials", "brings 6 of 10 materials" or "pays for yours: about 4g 33s", and the same as a sentence.
+local function matsWords(e)
+  if e.mats == "h" then return "brings all the materials", "Brings all the materials." end
+  if e.mats == "s" then
+    local all, n = RQ.materials(e.items), 0
+    for _, m in ipairs(all) do if RQ.brings(e, m[1]) then n = n + 1 end end
+    if n > 0 and n == #all then return "brings all the materials", "Brings all the materials." end
+    if n > 0 then return "brings " .. n .. " of " .. #all .. " materials", "Brings " .. n .. " of " .. #all .. " materials." end
+  end
+  local cost = RQ.cost(e.items)
+  return cost and ("pays for yours: about " .. coins(cost)) or "pays for yours", "Pays for your materials."
+end
+RQ.matsWords = matsWords
 -- The asks you have, newest first; waiting: the ones you haven't answered.
 function RQ.inbox()
   local out, waiting, st = {}, 0, store()
@@ -381,10 +453,17 @@ function RQ.inbox()
   table.sort(out, function(a, b) if a.e.at ~= b.e.at then return a.e.at > b.e.at end return a.key < b.key end)
   return out, waiting
 end
-local function listText(items, most)
+local function listText(items)   -- all of them, always (a tester, 12/27/2026: "and 3 more" hid what they'd say yes to)
   local t = {}
-  for i = 1, math.min(#items, most or 2) do t[i] = items[i][2] .. " " .. itemName(items[i][1]) end
-  return table.concat(t, ", ") .. (#items > #t and (" and " .. (#items - #t) .. " more") or "")
+  for i, x in ipairs(items) do t[i] = x[2] .. " " .. itemName(x[1]) end
+  return table.concat(t, ", ")
+end
+-- Everything they asked for: what your characters can make first, then what they can't.
+local function everything(e)
+  local out = {}
+  for _, x in ipairs(e.items) do out[#out + 1] = x end
+  for _, x in ipairs(type(e.other) == "table" and e.other or {}) do out[#out + 1] = x end
+  return out, #e.items
 end
 RQ.listText = listText
 
@@ -416,10 +495,21 @@ local function buildAlert()
   f.sub = text(f, 12, "grey")
   f.sub:SetPoint("TOPLEFT", f.line, "BOTTOMLEFT", 0, -4)
   f.sub:SetWidth(AW - 64)
+  -- several items: a picture and a count each, five to a line
+  f.strip = {}
+  for i = 1, MOST do
+    local c = { icon = f:CreateTexture(nil, "ARTWORK"), n = text(f, 13, "white") }
+    c.icon:SetSize(26, 26)
+    c.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    c.icon:SetPoint("TOPLEFT", 14 + (i - 1) % 5 * 62, -56 - math.floor((i - 1) / 5) * 32)
+    c.n:SetPoint("LEFT", c.icon, "RIGHT", 6, 0)
+    f.strip[i] = c
+  end
   f.yes = HB.button(f, "I can make it", function() local a = f.act f.dismiss() if a then a() end end, true)
   f.yes:SetPoint("BOTTOMLEFT", 12, 12)
+  f.see = HB.button(f, "See it all", function() local k = f.key f.dismiss() if k then HB.open("requests", k) end end)
+  MarginUI.after(f.see, f.yes)
   f.no = HB.button(f, "Not now", function() f.dismiss() end)
-  MarginUI.after(f.no, f.yes)
   f.act = false
   f:HookScript("OnHide", function() if RQ.flush then RQ.flush() end end)
   return f
@@ -435,7 +525,29 @@ function RQ.flush()
   local f = alert
   f.key = q.key or false
   f.title:SetText(q.title)
+  local all, can = {}, 0
+  if e then all, can = everything(e) end
+  local many = #all > 1
+  f.icon:SetShown(not many)
   f.icon:SetTexture(IT.iconFor(q.icon, itemName(q.icon)))
+  for i, c in ipairs(f.strip) do
+    local x = many and all[i]
+    c.icon:SetShown(x and true or false)
+    c.n:SetShown(x and true or false)
+    if x then
+      c.icon:SetTexture(IT.iconFor(x[1], itemName(x[1])))
+      c.icon:SetAlpha(i <= can and 1 or 0.35)   -- (dim: not one you can make)
+      c.n:SetAlpha(i <= can and 1 or 0.35)
+      set(c.n, tostring(x[2]))
+    end
+  end
+  f.line:ClearAllPoints()
+  f.line:SetPoint("TOPLEFT", many and 14 or 52, -31)
+  f.line:SetWidth(AW - (many and 28 or 64))
+  f.sub:SetWidth(AW - (many and 28 or 64))
+  f.see:SetShown(q.key ~= nil)
+  f.no:ClearAllPoints()
+  MarginUI.after(f.no, q.key and f.see or f.yes)
   set(f.line, q.line)
   set(f.sub, q.sub)
   set(f.yes.text, q.yes)
@@ -443,8 +555,18 @@ function RQ.flush()
   set(f.no.text, q.no)
   MarginUI.refit(f.no)
   f.act = q.act
-  local lines = HB.wide(q.line, 13) > AW - 70 and 2 or 1   -- (a line wraps a little before its edge)
-  CD.showToast(f, 31 + math.max(30, math.max(f.line:GetStringHeight() or 0, lines * 16) + 4 + 14) + 12 + 26 + 12)
+  f.sub:ClearAllPoints()
+  if many then   -- one line of words, the pictures, then what they bring and what you can make
+    local under = 56 + math.ceil(#all / 5) * 32 + 4
+    f.sub:SetPoint("TOPLEFT", 14, -under)
+    local two = HB.wide(q.sub, 12) > AW - 34 and 2 or 1
+    CD.showToast(f, under + two * 15 + 12 + 26 + 12)
+  else
+    f.sub:SetPoint("TOPLEFT", f.line, "BOTTOMLEFT", 0, -4)
+    local lines = HB.wide(q.line, 13) > AW - 70 and 2 or 1   -- (a line wraps a little before its edge)
+    local two = HB.wide(q.sub, 12) > AW - 70 and 2 or 1
+    CD.showToast(f, 31 + math.max(30, math.max(f.line:GetStringHeight() or 0, lines * 16) + 4 + two * 14) + 12 + 26 + 12)
+  end
   blip()
   if q.say then say(q.say) end
 end
@@ -472,17 +594,49 @@ local function maker(items)
   end
 end
 RQ.maker = maker
+-- "You can make it.", "You can make all of it.", "You can make 4 of the 5.", "Your Suln can make it."
+function RQ.canWords(e)
+  local all, can = everything(e)
+  local alt = maker(e.items)
+  local what = can < #all and (can .. " of the " .. #all) or #all > 1 and "all of it" or "it"
+  return (alt and ("Your " .. alt) or "You") .. " can make " .. what .. "."
+end
+-- What someone brings, heard just before their ask: early["Name#ask"] = { at, ids = { [material] = true }, n }.
+local early = {}
+local function gotBrings(sender, id, list)
+  local key, st = sender .. "#" .. id, store()
+  local e, into = st.inb[key], nil
+  if e then
+    if e.mats == "h" then return end
+    e.mats, e.brings = "s", type(e.brings) == "table" and e.brings or {}
+    into = e.brings
+  else
+    if not knowsAny() then return end
+    local n = 0
+    for k, x in pairs(early) do if GetTime() - x.at > 60 then early[k] = nil else n = n + 1 end end
+    if n >= INBOX and not early[key] then return end
+    early[key] = early[key] or { at = GetTime(), ids = {} }
+    into = early[key].ids
+  end
+  local n, new = 0, false
+  for _ in pairs(into) do n = n + 1 end
+  for x in list:gmatch("%d+") do
+    x = tonumber(x)
+    if x > 0 and x < 10000000 and n < 64 and not into[x] then into[x] = true n = n + 1 new = true end
+  end
+  if e and new then redraw() end
+end
 -- An ask you haven't answered shows once on each of your characters that can answer it (a player saw one on an alt,
 -- then nothing on the main, 12/22/2026). more: how many others wait beside it.
 local function raise(key, e, more)
   if e.yes or not RQ.reach(e) or type(e.seen) == "table" and e.seen[who()] then return end
   if alert and alert:IsShown() and alert.key == key then return end
   for _, q in ipairs(queue) do if q.key == key then return end end
-  local alt = maker(e.items)
-  local sub = (e.mats == "h" and "Has the materials." or "Pays for your materials.") .. " " .. (alt and ("Your " .. alt .. " can make it.") or "You can make it.")
-  notify({ key = key, title = "CRAFT REQUEST", icon = e.items[1][1], line = e.who .. " needs " .. listText(e.items, 1), sub = sub,
-    yes = "I can make it", no = "Not now", act = function() RQ.answer(key) end,
-    say = e.who .. " needs " .. listText(e.items) .. ". It's under Crafting > Requests" .. (more and more > 0 and (", with " .. more .. " more") or "") .. "." })
+  local all, can = everything(e)
+  local sub = select(2, matsWords(e)) .. " " .. RQ.canWords(e)
+  notify({ key = key, title = "CRAFT REQUEST", icon = e.items[1][1], line = e.who .. " needs " .. (#all > 1 and (#all .. " items") or listText(all)), sub = sub,
+    yes = can < #all and "I can make " .. can or "I can make it", no = "Not now", act = function() RQ.answer(key) end,
+    say = e.who .. " needs " .. listText(all) .. ". It's under Crafting > Requests" .. (more and more > 0 and (", with " .. more .. " more") or "") .. "." })
 end
 -- At login: the newest one this character hasn't shown yet, never a row of them.
 function RQ.remind()
@@ -501,9 +655,11 @@ function RQ.remind()
   raise(new[1].key, new[1].e, #new - 1)
 end
 local function gotAsk(sender, channel, id, mats, list)
-  local st, items = store(), {}
-  for _, x in ipairs(readItems(list)) do if RQ.recipe(x[1]) then items[#items + 1] = x end end
+  local st, items, other = store(), {}, {}
+  for _, x in ipairs(readItems(list)) do local t = RQ.recipe(x[1]) and items or other t[#t + 1] = x end
   local key, before, gone = sender .. "#" .. id, nil, {}
+  local some = early[key]
+  early[key] = nil
   for k, e in pairs(st.inb) do
     if e.who == sender then if k == key then before = e else st.inb[k] = nil gone[k] = true end end
   end
@@ -519,7 +675,8 @@ local function gotAsk(sender, channel, id, mats, list)
   end
   local all = RQ.inbox()
   if #all >= INBOX then st.inb[all[#all].key] = nil end
-  st.inb[key] = { who = sender, id = id, at = now(), ch = channel, mats = mats, items = items, me = me(), guild = channel == "GUILD" and guild() or nil }
+  st.inb[key] = { who = sender, id = id, at = now(), ch = channel, mats = some and mats == "p" and "s" or mats, items = items, me = me(), guild = channel == "GUILD" and guild() or nil,
+    brings = some and mats == "p" and some.ids or nil, other = #other > 0 and other or nil }
   redraw()
   if not up and alerted[sender] and GetTime() - alerted[sender] < 60 then return end
   alerted[sender] = GetTime()
@@ -556,6 +713,9 @@ function RQ.receive(prefix, msg, channel, sender)
   if kind == "A" then
     local id, mats, list = rest:match("^(%d+);([hp]);([%dx,]+)$")
     if id then gotAsk(sender, channel, tonumber(id), mats, list) end
+  elseif kind == "M" then
+    local id, list = rest:match("^(%d+);([%d,]+)$")
+    if id then gotBrings(sender, id, list) end
   elseif kind == "X" then
     local key = sender .. "#" .. (rest:match("^%d+$") or "")
     if alert and alert:IsShown() and alert.key == key then alert.act = false alert.dismiss() end
@@ -590,7 +750,7 @@ function RQ.tidy()
   if not agree then return end
   local lv = type(d.profLevel) == "table" and type(d.profLevel[who()]) == "table" and d.profLevel[who()] or {}
   for prof in pairs(mine) do
-    if not has[prof] then mine[prof], lv[prof] = nil, nil elseif has[prof] > 0 then lv[prof] = has[prof] end
+    if not has[prof] then mine[prof], lv[prof] = nil, nil relearn() elseif has[prof] > 0 then lv[prof] = has[prof] end
   end
 end
 -- (A /reload isn't a login, so not again within 10 minutes; another character always is one.)
@@ -627,17 +787,100 @@ local function chip(f, label, onClick)
   end
   return b
 end
--- The same words for people without Margin.
-function RQ.words(items, mats)
-  local t = {}
+-- The same words for people without Margin. brings: the ids of what you bring, when it's some of each.
+function RQ.words(items, mats, brings)
+  local t, mine, on = {}, {}, {}
   for i, e in ipairs(items) do t[i] = e[2] .. "x " .. itemName(e[1]) end
-  return "Looking for a crafter: " .. table.concat(t, ", ") .. (mats == "h" and ". I have the materials." or ". I'll pay for your materials.")
+  for _, id in ipairs(mats == "s" and brings or {}) do on[id] = true end
+  for _, m in ipairs(mats == "s" and RQ.materials(items) or {}) do if on[m[1]] then mine[#mine + 1] = m[2] .. "x " .. itemName(m[1]) end end
+  return "Looking for a crafter: " .. table.concat(t, ", ") .. (mats == "h" and ". I have the materials."
+    or #mine > 0 and (". I'll bring " .. table.concat(mine, ", ") .. " and pay for the rest.") or ". I'll pay for your materials.")
 end
 local ASKROWS, FOLKROWS = 10, 4
+-- "Some of each" (a tester's request, Zach's OK on the mockup, 12/27/2026): beside the window, every material of what you
+-- ticked, with a tick for the ones you bring. What you have enough of is ticked until you say otherwise (f.bring).
+local BRINGROWS, BRINGW = 12, 300
+local function owned(id) return MarginShop and (MarginShop.have(id) + (MarginShop.elsewhere(id))) or 0 end
+local function bringWindow(f, picked)
+  local g = K.window("WHAT YOU BRING", 200)
+  g:SetParent(f)
+  g:SetWidth(BRINGW)
+  g:SetFrameLevel(f:GetFrameLevel() + 5)
+  g.first, g.rows = 1, {}
+  g.top = text(g, 12, "grey")
+  g.top:SetPoint("TOPLEFT", 13, -34)
+  g.more = text(g, 11, "grey", "RIGHT")
+  g.more:SetPoint("TOPRIGHT", -13, -35)
+  local function turn(id) f.bring[id] = not f.brings(id) f.draw() end
+  for i = 1, BRINGROWS do
+    local b = K.itemRow(g, 54 + (i - 1) * 25, turn)
+    b:SetHeight(25)
+    b.tick = HR.tickBox(b)
+    b.tick:ClearAllPoints()
+    b.tick:SetPoint("LEFT", 7, 0)
+    b.tick:SetScript("OnClick", function() if b.id then MarginUI.click() turn(b.id) end end)
+    b.icon:ClearAllPoints()
+    b.icon:SetPoint("LEFT", 32, 0)
+    b.name:SetPoint("LEFT", 58, 0)
+    b:EnableMouseWheel(true)
+    b:SetScript("OnMouseWheel", function(_, d) g.first = g.first - d f.draw() end)
+    g.rows[i] = b
+  end
+  g.line = g:CreateTexture(nil, "BORDER")
+  g.line:SetHeight(1)
+  MarginUI.onTheme(function() g.line:SetColorTexture(MarginUI.rgb("line", 0.8)) end)
+  g.sum = text(g, 12, "grey")
+  g.cost = text(g, 12, "white", "RIGHT")
+  g:HookScript("OnHide", function() f.side = false end)   -- (its own x or Esc; Some of each opens it again)
+  function g.draw()
+    local items = picked()
+    local list, unknown = f.count()
+    g.first = math.max(1, math.min(g.first, #list - BRINGROWS + 1))
+    local n, all, cost, sure = math.min(#list, BRINGROWS), 0, 0, #unknown == 0
+    for _, m in ipairs(list) do
+      if f.brings(m[1]) then all = all + 1
+      else local u = each(m[1]) if u then cost = cost + u * m[2] else sure = false end end
+    end
+    for i, b in ipairs(g.rows) do
+      local m = list[g.first + i - 1]
+      b.id = m and m[1] or false
+      b:SetShown(m ~= nil)
+      if m then
+        local have = owned(m[1])
+        b.tick.mark:SetShown(f.brings(m[1]))
+        b.icon:SetTexture(IT.iconFor(m[1], itemName(m[1])))
+        set(b.value, have >= m[2] and (GREEN .. "you have " .. have .. "|r") or have > 0 and grey("you have " .. have) or grey("none"))
+        b.name:SetPoint("RIGHT", -8 - b.value:GetStringWidth() - 10, 0)
+        set(b.name, m[2] .. " " .. itemName(m[1]))
+      end
+    end
+    set(g.top, #items == 0 and "Tick what you need crafted first." or #list > BRINGROWS and "Tick what you'll bring." or "Tick what you'll bring. They buy the rest.")
+    set(g.more, #list > BRINGROWS and (g.first .. "-" .. (g.first + BRINGROWS - 1) .. " of " .. #list .. " \194\183 scroll") or "")
+    local y = 54 + n * 25 + (n > 0 and 10 or 0)
+    g.line:SetShown(n > 0)
+    g.line:SetPoint("TOPLEFT", 13, -y)
+    g.line:SetPoint("TOPRIGHT", -13, -y)
+    g.sum:SetPoint("TOPLEFT", 13, -y - 12)
+    g.cost:SetPoint("TOPRIGHT", -13, -y - 12)
+    set(g.sum, n == 0 and "" or #unknown > 0 and (#unknown == 1 and "They buy what " .. itemName(unknown[1][1]) .. " takes, too." or "They buy the materials of " .. #unknown .. " more.")
+      or all == #list and "You bring all of it." or "You pay them back about")
+    set(g.cost, n > 0 and #unknown == 0 and all < #list and (sure and coins(cost) or grey("no price")) or "")
+    g:SetHeight(y + (n > 0 and 38 or 0))
+  end
+  function g.open()   -- on the right, or on the left when the screen ends there
+    g:ClearAllPoints()
+    local right, edge = tonumber((f:GetRight())), tonumber((UIParent:GetRight()))
+    local mine, whole = tonumber((f:GetEffectiveScale())) or 1, tonumber((UIParent:GetEffectiveScale())) or 1
+    if right and edge and (right + 8 + BRINGW) * mine > edge * whole then g:SetPoint("TOPRIGHT", f, "TOPLEFT", -8, 0)
+    else g:SetPoint("TOPLEFT", f, "TOPRIGHT", 8, 0) end
+    g:Show()
+  end
+  return g
+end
 function RQ.openAsk(spec)
   if not asking then
     local f = K.window("ASK FOR CRAFTS", 200)
-    f.rows, f.want, f.mats, f.ch = {}, {}, "h", "GUILD"
+    f.rows, f.want, f.mats, f.ch, f.bring, f.need, f.side = {}, {}, "h", "GUILD", {}, {}, false
     f.none = text(f, 12, "grey")
     f.none:SetPoint("TOPLEFT", 13, -36)
     f.none:SetText("Nothing on this list needs crafting: you have it all.")
@@ -683,9 +926,30 @@ function RQ.openAsk(spec)
     f.party = chip(f, "Party", function() f.ch = "PARTY" f.why = false f.draw() end)
     MarginUI.after(f.party, f.guild)
     f.matL = text(f, 12, "grey") f.matL:SetText("Materials")
-    f.have = chip(f, "I have them", function() f.mats = "h" f.draw() end)
-    f.pay = chip(f, "I'll pay for yours", function() f.mats = "p" f.draw() end)
+    f.have = chip(f, "I have them", function() f.mats, f.side = "h", false f.draw() end)
+    f.pay = chip(f, "I'll pay for yours", function() f.mats, f.side = "p", false f.draw() end)
     MarginUI.after(f.pay, f.have)
+    f.some = chip(f, "Some of each", function() f.side = f.mats ~= "s" or not f.side f.mats = "s" f.draw() end)
+    MarginUI.after(f.some, f.pay)
+    function f.count()   -- every material of what's ticked, and how many each
+      local list, unknown = RQ.materials(picked())
+      f.need = {}
+      for _, m in ipairs(list) do f.need[m[1]] = m[2] end
+      return list, unknown
+    end
+    function f.brings(id)
+      if f.bring[id] ~= nil then return f.bring[id] end
+      return f.need[id] ~= nil and owned(id) >= f.need[id]
+    end
+    -- what goes out: "h", "p", or "s" with the ids you bring
+    function f.deal()
+      if f.mats ~= "s" then return f.mats end
+      local list, unknown = f.count()
+      local ids = {}
+      for _, m in ipairs(list) do if f.brings(m[1]) then ids[#ids + 1] = m[1] end end
+      if #ids == 0 then return "p" elseif #ids == #list and #unknown == 0 then return "h" end
+      return "s", ids
+    end
     f.note = K.note(f, 0)
     f.first, f.firstF = 1, 1
     f.rowsMore = text(f, 11, "grey", "RIGHT")
@@ -698,14 +962,14 @@ function RQ.openAsk(spec)
       b:SetScript("OnMouseWheel", function(_, d) f.firstF = f.firstF - d f.draw() end)
     end
     f.go = HB.button(f, "Ask", function()
-      local ok, why = RQ.ask(picked(), f.ch, f.mats)
+      local ok, why = RQ.ask(picked(), f.ch, f.deal())
       if ok then f:Hide() HB.open("requests") else f.why = why f.draw() end
     end, true)
     f.go:SetPoint("BOTTOMLEFT", 12, 12)
     f.words = HB.button(f, "Copy for Discord", function()
       local l = picked()
       if #l == 0 then f.why = "Tick what you need first." f.draw() return end
-      HR.showCopy("COPY FOR DISCORD", RQ.words(l, f.mats), "Press Ctrl+C, then paste it anywhere: for people without Margin.")
+      HR.showCopy("COPY FOR DISCORD", RQ.words(l, f.deal()), "Press Ctrl+C, then paste it anywhere: for people without Margin.")
     end)
     MarginUI.after(f.words, f.go)
     function f.draw()
@@ -755,21 +1019,36 @@ function RQ.openAsk(spec)
       f.have:ClearAllPoints() f.have:SetPoint("TOPLEFT", 82, -y - 30)
       f.guild.lit(can[f.ch] and f.ch == "GUILD", can.GUILD)
       f.party.lit(can[f.ch] and f.ch == "PARTY", can.PARTY)
+      -- (only when Margin knows what something on the list is made of: the recipes come with the prices from 2.0.9 on)
+      local known = false
+      for _, e in ipairs(f.items) do local r = not known and RQ.matsOf(e[1]) known = known or r and #r.mats > 0 or false end
+      f.some:SetShown(known)
+      if not known and f.mats == "s" then f.mats, f.side = "h", false end
       f.have.lit(f.mats == "h")
       f.pay.lit(f.mats == "p")
+      f.some.lit(f.mats == "s")
       local any = can.GUILD or can.PARTY
       set(f.note, f.why or (not any and "Join a guild or party to ask here, or copy it for Discord.")
         or sel and ("Whispering " .. f.sel .. ".\nAsk still goes to everyone here who can make it.")
+        or f.mats == "s" and "They see what you bring and what they'd buy. If their Margin Tools is older, it only says that you pay."
         or "Players here with Margin who know the recipe get it. They see your name and what you need.")
       f.note:ClearAllPoints()
       f.note:SetPoint("TOPLEFT", 13, -y - 62)
       f.go:SetAlpha(any and 1 or 0.4)
       f:SetHeight(y + 62 + 32 + 10 + 26 + 12)
+      local g = f.beside
+      if f.side then
+        if not g then g = bringWindow(f, picked) f.beside = g end
+        g.draw()
+        if not g:IsShown() then g.open() end
+      elseif g and g:IsShown() then g:Hide() end
     end
+    f.beside = false
+    f:HookScript("OnHide", function() f.side = false if f.beside then f.beside:Hide() end end)
     asking = f
   end
   local f = asking
-  f.items, f.why, f.first, f.firstF, f.sel = {}, false, 1, 1, nil
+  f.items, f.why, f.first, f.firstF, f.sel, f.bring, f.side = {}, false, 1, 1, nil, {}, f.mats == "s"
   for _, x in ipairs(HR.lines(spec)) do
     if x.on and not x.bound and x.short > 0 and x.it[5] ~= "rune" then f.items[#f.items + 1] = { x.id, x.short } end
   end
@@ -791,14 +1070,76 @@ local function ago(at)
   local m = math.max(0, math.floor((now() - at) / 60))
   return m < 1 and "just now" or m < 60 and (m .. " min ago") or (math.floor(m / 60) .. "h ago")
 end
-local IN_H, OUT_H = 44, 26
+local IN_H, OUT_H, LINE_H = 44, 26, 23
+-- An ask, opened: what to make at the left, its materials at the right (what you buy, then what they bring), line by line.
+local function details(e)
+  local L, R = { { label = "TO MAKE" } }, {}
+  local all, can = everything(e)
+  for i, x in ipairs(all) do
+    local r = i <= can and RQ.recipe(x[1])
+    L[#L + 1] = { id = x[1], n = x[2], dim = i > can, value = i > can and grey("you can't make it") or r and r.char and grey(r.char .. " makes it") or "" }
+  end
+  L[#L + 1] = { text = (can == #all and GREEN or "") .. RQ.canWords(e) .. (can == #all and "|r" or "") }
+  local yours, theirs, cost, sure = {}, {}, 0, true
+  for _, m in ipairs((RQ.materials(e.items))) do
+    if RQ.brings(e, m[1]) then theirs[#theirs + 1] = { id = m[1], n = m[2], value = "" }
+    else
+      local u = each(m[1])
+      if u then cost = cost + u * m[2] else sure = false end
+      yours[#yours + 1] = { id = m[1], n = m[2], value = u and coins(u * m[2]) or grey("no price"), has = owned(m[1]) >= m[2] }
+    end
+  end
+  if #yours > 0 then
+    R[1] = { label = "YOU BUY, THEY PAY YOU BACK", value = sure and ("about " .. coins(cost)) or "" }
+    for _, x in ipairs(yours) do R[#R + 1] = x end
+  end
+  if #theirs > 0 then
+    R[#R + 1] = { label = string.upper(e.who) .. " BRINGS", low = #R > 0 }
+    for _, x in ipairs(theirs) do R[#R + 1] = x end
+  end
+  return L, R
+end
+local function cell(p, x, w)
+  local c = CreateFrame("Frame", nil, p)
+  c:SetSize(w, LINE_H)
+  c:SetPoint("LEFT", x, 0)
+  c.icon = c:CreateTexture(nil, "ARTWORK")
+  c.icon:SetSize(18, 18)
+  c.icon:SetPoint("LEFT", 0, 0)
+  c.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  c.label = text(c, 10, "label")
+  MarginUI.sectionLabel(c.label, 10)
+  c.label:SetPoint("LEFT", 0, 0)
+  c.value = text(c, 12, nil, "RIGHT")
+  c.value:SetPoint("RIGHT", 0, 0)
+  c.name = text(c, 12)
+  function c.set(d)
+    c:SetShown(d ~= nil)
+    if not d then return end
+    c.icon:SetShown(d.id ~= nil)
+    if d.id then
+      c.icon:SetTexture(IT.iconFor(d.id, itemName(d.id)))
+      c.icon:SetAlpha(d.dim and 0.4 or 1)
+    end
+    set(c.label, d.label or "")
+    c.label:SetPoint("LEFT", 0, d.low and -2 or 0)   -- (a second heading: a little off the list above it)
+    set(c.value, d.value or "")
+    c.name:SetPoint("LEFT", d.id and 26 or 0, 0)
+    c.name:SetPoint("RIGHT", (d.value or "") ~= "" and -c.value:GetStringWidth() - 10 or 0, 0)
+    local t = d.text or d.id and (d.n .. " " .. itemName(d.id)) or ""
+    set(c.name, d.dim and grey(t) or t .. (d.has and (GREEN .. "  you have it|r") or ""))
+  end
+  return c
+end
 HB.add("crafting", { key = "requests", label = "Requests", show = function()
   return RQ.on() and (RQ.mine() ~= nil or next(store().inb) ~= nil or HB.current() == "requests")   -- (emptied while you look: it stays)
 end, build = function(p)
   p.mine = HB.panel(p, 0, p.top, PW, 32 + MOST * OUT_H + 8, "You asked for")
   p.cancel = HB.link(p.mine, "Cancel request", function() MarginUI.click() RQ.cancel() end)
   p.cancel:SetPoint("TOPRIGHT", -10, -7)
-  p.out = {}
+  p.mine.note:ClearAllPoints()
+  p.mine.note:SetPoint("RIGHT", p.cancel, "LEFT", -12, 0)
+  p.out, p.outFirst = {}, 1
   for i = 1, MOST do
     local b = K.itemRow(p.mine, 32 + (i - 1) * OUT_H)
     b.tell = HB.link(b, "Whisper", function() if b.name1 then MarginUI.click() RQ.whisper(b.name1) end end)
@@ -814,13 +1155,25 @@ end, build = function(p)
     b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     p.out[i] = b
   end
+  p.mine:EnableMouseWheel(true)
+  p.mine:SetScript("OnMouseWheel", function(_, d) p.outFirst = p.outFirst - d HB.refresh() end)
   p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "For you to make")
-  p.rows, p.first, p.data = {}, 1, {}
+  p.rows, p.first, p.open, p.lineFirst = {}, 1, false, 1
+  -- the opened one: a shade behind it, and its lines (a click on a request opens it, or closes it)
+  p.shade = p.box:CreateTexture(nil, "BORDER")
+  p.split = p.box:CreateTexture(nil, "ARTWORK")
+  p.split:SetWidth(1)
+  MarginUI.onTheme(function()
+    p.shade:SetColorTexture(MarginUI.rgb("btn", 0.28))
+    p.split:SetColorTexture(MarginUI.rgb("line", 0.8))
+  end)
   for i = 1, 8 do
-    local b = CreateFrame("Frame", nil, p.box)
+    local b = CreateFrame("Button", nil, p.box)
     b:SetHeight(IN_H)
-    b:SetPoint("TOPLEFT", 4, -30 - (i - 1) * IN_H)
-    b:SetPoint("TOPRIGHT", -4, -30 - (i - 1) * IN_H)
+    b.hot = b:CreateTexture(nil, "BACKGROUND")
+    b.hot:SetAllPoints()
+    MarginUI.onTheme(function() b.hot:SetColorTexture(MarginUI.rgb("btn", 0.45)) end)
+    b.hot:Hide()
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetSize(28, 28)
     b.icon:SetPoint("LEFT", 9, 0)
@@ -830,6 +1183,15 @@ end, build = function(p)
     b.sub = text(b, 12, "grey")
     b.sub:SetPoint("TOPLEFT", 47, -24)
     b.key = false
+    b:SetScript("OnEnter", function(self) self.hot:Show() end)
+    b:SetScript("OnLeave", function(self) self.hot:Hide() end)
+    b:SetScript("OnHide", function(self) self.hot:Hide() end)
+    b:SetScript("OnClick", function(self)
+      if not self.key then return end
+      MarginUI.click()
+      p.open, p.lineFirst = p.open ~= self.key and self.key or false, 1
+      HB.refresh()
+    end)
     local function act(fn) return function() if b.key then MarginUI.click() fn(b.key) end end end
     b.last = HB.link(b, "Remove", act(RQ.drop))
     b.last:SetPoint("RIGHT", -6, 0)
@@ -838,17 +1200,34 @@ end, build = function(p)
     b.add = HB.link(b, "Add to my crafts", act(RQ.toCrafts))
     p.rows[i] = b
   end
+  p.lines = {}
+  for i = 1, 16 do
+    local l = CreateFrame("Frame", nil, p.box)
+    l:SetSize(PW, LINE_H)
+    l.L, l.R = cell(l, 13, 290), cell(l, 330, PW - 330 - 13)
+    p.lines[i] = l
+  end
   p.none = text(p.box, 12, "grey")
   p.none:SetPoint("TOPLEFT", 13, -36)
   p.none:SetText("Nobody has asked for something you can make.")
   p.box:EnableMouseWheel(true)
-  p.box:SetScript("OnMouseWheel", function(_, d) p.first = math.max(1, p.first - d) HB.refresh() end)
-end, refresh = function(p)
-  local o, y = RQ.mine(), p.top
+  p.box:SetScript("OnMouseWheel", function(_, d)   -- a long request scrolls first, then the list
+    if p.lineMax and p.lineMax > 1 then
+      local to = math.max(1, math.min(p.lineMax, p.lineFirst - d))
+      if to ~= p.lineFirst then p.lineFirst = to HB.refresh() return end
+    end
+    p.first = math.max(1, p.first - d)
+    HB.refresh()
+  end)
+end, refresh = function(p, key, fresh)
+  local o, y, list = RQ.mine(), p.top, RQ.inbox()
   p.mine:SetShown(o ~= nil)
   if o then
+    -- with asks of others under it, yours keeps to four lines and scrolls
+    local shown = math.min(#o.items, #list > 0 and 4 or MOST)
+    p.outFirst = math.max(1, math.min(p.outFirst, #o.items - shown + 1))
     for i, b in ipairs(p.out) do
-      local e = o.items[i]
+      local e = i <= shown and o.items[p.outFirst + i - 1]
       if e then
         local by = type(o.by[e[1]]) == "table" and o.by[e[1]] or {}
         K.paint(b, e[1], "", e[2])
@@ -860,52 +1239,130 @@ end, refresh = function(p)
         set(b.value, by[1] and (GREEN .. by[1] .. (#by > 1 and (" and " .. (#by - 1) .. " more") or "") .. " can|r") or grey("waiting"))
       else b.id, b.name1 = false, false b:Hide() end
     end
-    local h = 32 + #o.items * OUT_H + 8
+    set(p.mine.note, #o.items > shown and (p.outFirst .. "-" .. (p.outFirst + shown - 1) .. " of " .. #o.items .. " \194\183 scroll") or "")
+    local h = 32 + shown * OUT_H + 8
     p.mine:SetHeight(h)
     y = y + h + GAP
   end
-  local list = RQ.inbox()
   local room = PH - y
-  local fits = math.max(1, math.min(#p.rows, math.floor((room - 36) / IN_H)))
   p.box:ClearAllPoints()
   p.box:SetPoint("TOPLEFT", 0, -y)
   p.box:SetHeight(room)
-  p.first = math.max(1, math.min(p.first, #list - fits + 1))
   p.none:SetShown(#list == 0)
-  if p.box.note then set(p.box.note, #list > fits and (p.first .. "-" .. math.min(#list, p.first + fits - 1) .. " of " .. #list .. " \194\183 scroll") or "") end
+  -- which one is open: the one you came for, else the newest; closed by hand stays closed
+  local there = {}
+  for i, x in ipairs(list) do there[x.key] = i end
+  if fresh then p.open, p.first, p.lineFirst = key and there[key] and key or list[1] and list[1].key or false, 1, 1
+  elseif p.open and not there[p.open] then p.open, p.lineFirst = list[1] and list[1].key or false, 1 end
+  if fresh and p.open and there[p.open] > 1 then p.first = there[p.open] end
+  local L, R
+  if p.open then L, R = details(list[there[p.open]].e) end
+  local tall = L and math.max(#L, #R) or 0
+  local bottom = room - 6
+  -- from p.first down, as many as fit; the opened one takes its lines right under it, cut short (and scrolled) only when
+  -- even alone it wouldn't fit
+  local function place(first)
+    local at, out = 30, {}
+    for i = first, #list do
+      local open = list[i].key == p.open
+      if at + IN_H > bottom or #out >= #p.rows then break end
+      local n = 0
+      if open then
+        n = math.min(tall, #p.lines, math.floor((bottom - at - IN_H - 8) / LINE_H))
+        if n < tall and i > first then break end
+      end
+      out[#out + 1] = { x = list[i], y = at, open = open, n = n }
+      at = at + IN_H + (open and n * LINE_H + 12 or 0)
+    end
+    return out
+  end
+  p.first = math.max(1, math.min(p.first, #list))
+  local out = place(p.first)
+  while p.first > 1 and p.first + #out - 1 == #list do   -- (never an empty end: start higher while everything still fits)
+    local more = place(p.first - 1)
+    if p.first - 1 + #more - 1 < #list then break end
+    p.first, out = p.first - 1, more
+  end
+  if p.open and there[p.open] and #out == 0 and #list > 0 then out = place(p.first) end
+  local seen = p.first + #out - 1
+  local openAt
   for i, b in ipairs(p.rows) do
-    local x = i <= fits and list[p.first + i - 1]
-    b.key = x and x.key or false
-    b:SetShown(x and true or false)
-    if x then
-      local e = x.e
+    local s = out[i]
+    b.key = s and s.x.key or false
+    b:SetShown(s ~= nil)
+    if s then
+      local e = s.x.e
+      b:SetPoint("TOPLEFT", 4, -s.y)
+      b:SetPoint("TOPRIGHT", -4, -s.y)
       b.icon:SetTexture(IT.iconFor(e.items[1][1], itemName(e.items[1][1])))
-      local reach, alt = RQ.reach(e), RQ.maker(e.items)   -- (asked in another character's guild or party: only a whisper gets there)
+      local reach, all, can = RQ.reach(e), everything(e)   -- (asked in another character's guild or party: only a whisper gets there)
       b.yes:SetShown(not e.yes and reach)
+      set(b.yes.text, can < #all and "I can make " .. can or "I can make it")
+      MarginUI.refit(b.yes)
       b.tell:SetShown(e.yes == true or not reach)
       b.add:SetShown(e.yes == true and not e.added and MarginUI.on("ah"))
       set(b.last.text, e.yes and "Done" or "Remove")
       MarginUI.refit(b.last)
-      local prev = b.last
+      local prev, w = b.last, 47 + 8 + 6 + b.last:GetWidth() + 12
       for _, l in ipairs({ b.yes, b.tell, b.add }) do
-        if l:IsShown() then l:ClearAllPoints() MarginUI.before(l, prev) prev = l end
+        if l:IsShown() then l:ClearAllPoints() MarginUI.before(l, prev) prev = l w = w + l:GetWidth() + 3 end
       end
       b.name:SetPoint("RIGHT", prev, "LEFT", -12, 0)
       b.sub:SetPoint("RIGHT", prev, "LEFT", -12, 0)
-      local cost = e.mats == "p" and RQ.cost(e.items)
-      set(b.name, listText(e.items))
-      set(b.sub, e.who .. ", " .. (e.mats == "h" and "has the materials" or cost and ("pays for yours: about " .. coins(cost)) or "pays for yours")
-        .. (alt and (", " .. alt .. " can make it") or "") .. grey(" \194\183 " .. ago(e.at)))
+      w = PW - w
+      local names, short = listText(all), e.who .. " needs " .. #all .. " items"
+      local full = not s.open and (#all == 1 or HB.wide(names) <= w)
+      local when, mats = grey(" \194\183 " .. ago(e.at)), matsWords(e)
+      local alt = #all == 1 and RQ.maker(e.items)
+      set(b.name, #all == 1 and names or full and names or short)
+      local lead = (full or #all == 1) and (e.who .. ", ") or ""
+      if e.yes then lead = lead .. GREEN .. "you said yes|r" .. grey(", ") end
+      set(b.sub, HB.firstFit(w, lead .. mats .. (alt and (", " .. alt .. " can make it") or "") .. when, lead .. mats .. when, lead .. mats))
+      if s.open then openAt = s end
     end
   end
+  p.lineMax = openAt and tall - openAt.n + 1 or 1
+  p.lineFirst = math.max(1, math.min(p.lineFirst, p.lineMax))
+  for i, l in ipairs(p.lines) do
+    local on = openAt and i <= openAt.n
+    l:SetShown(on and true or false)
+    if on then
+      l:SetPoint("TOPLEFT", 0, -(openAt.y + IN_H + 4 + (i - 1) * LINE_H))
+      l.L.set(L[p.lineFirst + i - 1])
+      l.R.set(R[p.lineFirst + i - 1])
+    end
+  end
+  p.shade:SetShown(openAt ~= nil)
+  p.split:SetShown(openAt ~= nil and openAt.n > 0 and #R > 0)
+  if openAt then
+    p.shade:SetPoint("TOPLEFT", 4, -openAt.y)
+    p.shade:SetPoint("TOPRIGHT", -4, -openAt.y)
+    p.shade:SetHeight(IN_H + openAt.n * LINE_H + 10)
+    p.split:SetPoint("TOPLEFT", 316, -(openAt.y + IN_H + 8))
+    p.split:SetHeight(math.max(1, openAt.n * LINE_H - 8))
+  end
+  set(p.box.note, p.lineMax > 1 and ("lines " .. p.lineFirst .. "-" .. (p.lineFirst + openAt.n - 1) .. " of " .. tall .. " \194\183 scroll")
+    or #out < #list and (p.first .. "-" .. seen .. " of " .. #list .. " \194\183 scroll") or "")
 end })
 
 -- ---------------------------------------------------------------- wiring
 -- /margin crafts: what was sent last, and a test alert.
 local function command(rest)
   if tostring(rest or ""):lower():find("test") then
-    notify({ title = "CRAFT REQUEST", icon = 13444, line = "Test Player needs 4 Major Mana Potion", sub = "Has the materials. You can make it.",
-      yes = "I can make it", no = "Not now", act = function() end })
+    -- a pretend request, from start to finish: the alert, the page, your crafts and the shopping list (nobody hears of it)
+    local items, brings = {}, {}
+    for _, id in ipairs({ 13510, 250329, 13453, 13452, 13444 }) do if RQ.matsOf(id) then items[#items + 1] = { id, id == 13510 and 2 or 5 } end end
+    if #items > 1 then
+      for i, m in ipairs((RQ.materials(items))) do if i % 2 == 1 then brings[m[1]] = true end end
+      RQ.drop("Test Player#0")
+      if alert and alert:IsShown() and alert.key == "Test Player#0" then alert.act = false alert.dismiss() end
+      store().inb["Test Player#0"] = { who = "Test Player", id = 0, at = now(), ch = "TEST", me = me(), mats = "s", brings = brings, items = items, test = true }
+      redraw()
+      raise("Test Player#0", store().inb["Test Player#0"])
+    else   -- (a price file from before the recipes)
+      notify({ title = "CRAFT REQUEST", icon = 13444, line = "Test Player needs 4 Major Mana Potion", sub = "Brings all the materials. You can make it.",
+        yes = "I can make it", no = "Not now", act = function() end })
+    end
     if busy() then say("the test alert shows once you're out of combat and out of the dungeon.") end
     return
   end
@@ -916,7 +1373,7 @@ local function command(rest)
 end
 RQ.command = command
 if MarginCommands then
-  MarginCommands.crafts = { run = command, help = { "/margin crafts", "craft requests: what Margin knows you can make; /margin crafts test shows the alert" } }
+  MarginCommands.crafts = { run = command, help = { "/margin crafts", "craft requests: what Margin knows you can make; /margin crafts test shows a pretend one" } }
 end
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "CHAT_MSG_ADDON", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_UPDATE", "TRADE_SKILL_SHOW" }) do pcall(ev.RegisterEvent, ev, e) end

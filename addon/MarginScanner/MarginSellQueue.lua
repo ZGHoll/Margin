@@ -18,6 +18,7 @@ local W, ROW_H, ROWS, PAD = 232, 24, 7, 8
 local MAX_ROWS = 20         -- the most rows a resized window shows
 local WAIT_MAX = 4         -- the gold line on Buy and Post gives up after this many seconds
 local NEXT_H = ROW_H + 8    -- the item up next: a taller row, outlined, with a NEXT tag
+local TALL_H, TALL_NEXT = 30, 38   -- the same two with a grey line under the name (Buy: which crafts it's for, 12/27/2026)
 local MORE_H = 14           -- the "+N more" line above the rows
 local HINT_H = 14           -- the grey line at the bottom: what clicking a row does
 local FIXED = 50 + 3 + 1 + 5 + 14 + 5 + 26 + PAD + 2   -- everything but the rows: header, progress, info, button
@@ -711,16 +712,54 @@ local function slideRows(f, from)
   MarginUI.tween(f, from, 0, SLIDE, at)
 end
 
+-- Rows with a second line, or back to one: taller, so fewer fit; the window's height stays.
+local function setTall(f, on)
+  if (rawget(f, "tall") or false) == on then return end
+  f.tall = on
+  local first, h = on and TALL_NEXT or NEXT_H, on and TALL_H or ROW_H
+  for i, r in ipairs(f.rows) do
+    r.baseY = 3 + (i == 1 and 0 or (first + 2 + (i - 2) * (h + 2)))
+    r:SetHeight(i == 1 and first or h)
+    r:SetPoint("TOPLEFT", f.sep, "BOTTOMLEFT", 4, -r.baseY)
+    r:SetPoint("TOPRIGHT", f.sep, "BOTTOMRIGHT", -4, -r.baseY)
+    if on and not rawget(r, "under") then
+      r.under = fs(r, 10)
+      r.under:SetJustifyH("LEFT")
+      r.under:SetWordWrap(false)
+      r.under:SetTextColor(MarginUI.rgb("grey"))
+      r.under:SetPoint("BOTTOMLEFT", r.icon, "BOTTOMRIGHT", 6, i == 1 and -2 or -3)
+      r.under:SetPoint("RIGHT", i == 1 and rawget(r, "tagBg") or r.value, "LEFT", -6, 0)
+    end
+    if rawget(r, "under") then r.under:SetShown(on) end
+    r.name:ClearAllPoints()
+    if on then r.name:SetPoint("TOPLEFT", r.icon, "TOPRIGHT", 6, i == 1 and 1 or 2)
+    else r.name:SetPoint("LEFT", r.icon, "RIGHT", 6, 0) end
+    r.name:SetPoint("RIGHT", i == 1 and rawget(r, "tagBg") or r.value, "LEFT", -6, 0)
+    r.sig = nil
+  end
+end
+-- How many rows fit the height f.maxRows one-line rows take.
+local function rowsFor(f)
+  local n = f.maxRows or ROWS
+  if not rawget(f, "tall") then return n end
+  return math.max(1, 1 + math.floor((n * (ROW_H + 2) + NEXT_H - ROW_H - TALL_NEXT - 2) / (TALL_H + 2)))
+end
+
 -- A row's identity for the slide: item and bag slot (two copies of one item are two rows, so disenchanting one of
 -- them still slides).
 local function rowKey(x) return x and x.id and (tostring(x.id) .. ":" .. tostring(x.bag or "") .. ":" .. tostring(x.slot or "")) or nil end
 local function drawRows(f, q, count, value)
+  if f.static then   -- (x.under: a grey line under the name)
+    local two = false
+    for _, x in ipairs(q) do two = two or x.under ~= nil end
+    setTall(f, two)
+  end
   -- moved up one since last time: slide (only lists drawn top-down, and only when it's the same items, one on)
   if f.static and MarginUI.tween then
     local prev = rawget(f, "shownIds")
     local k1 = rowKey(q[1])
     if prev and prev[1] and k1 and k1 ~= prev[1] and k1 == prev[2] and (not q[2] or rowKey(q[2]) == prev[3]) then
-      slideRows(f, (f.static and NEXT_H or ROW_H) + 2)
+      slideRows(f, (rawget(f, "tall") and TALL_NEXT or f.static and NEXT_H or ROW_H) + 2)
     end
     local ids = {}
     for i = 1, 3 do ids[i] = rowKey(q[i]) end
@@ -731,7 +770,7 @@ local function drawRows(f, q, count, value)
     local t = GetTime and GetTime() or 0
     if t - (rawget(f, "tabsAt") or -1) >= 0.5 then f.tabsAt = t MarginUI.ahTabsUpdate(f) end
   end
-  local rowsMax = f.maxRows or ROWS
+  local rowsMax = rowsFor(f)
   local n = math.min(#q, rowsMax)
   for i = 1, MAX_ROWS do
     local r, x = f.rows[i], q[i]
@@ -745,7 +784,7 @@ local function drawRows(f, q, count, value)
       local sig = tostring(x.id) .. "|" .. tostring(x.label) .. "|" .. tostring(tex) .. "|" .. c .. "|" .. v .. "|" ..
         qr .. qg .. qb .. "|" ..
         (x.color and table.concat(x.color, ",") or "") .. "|" .. (x.tint and table.concat(x.tint, ",") or "") .. "|" ..
-        (x.edge and table.concat(x.edge, ",") or tostring(x.edge)) .. "|" .. i .. (x.alpha or "") .. (rawget(f, "idle") and "idle" or "")
+        (x.edge and table.concat(x.edge, ",") or tostring(x.edge)) .. "|" .. i .. (x.alpha or "") .. (rawget(f, "idle") and "idle" or "") .. (x.under or "")
       if rawget(r, "sig") ~= sig then
       r.sig = sig
       -- an item (x.id), or a plain row: x.label, x.icon, x.color {r,g,b}, x.tint {r,g,b,a}, x.edge {r,g,b}
@@ -771,6 +810,7 @@ local function drawRows(f, q, count, value)
       if nm:match("^Item %d+$") then r.sig = nil end   -- the name isn't in yet: look again next time
       r.name:SetTextColor(cr, cg, cb)
       setT(r.value, v)
+      if rawget(r, "under") then setT(r.under, x.under or "") end
       -- behind the next one: a little dimmer, so the eye lands on what the button does
       r:SetAlpha(x.alpha or (f.static and i > 1) and 0.6 or 1)
       end

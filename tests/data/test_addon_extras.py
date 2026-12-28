@@ -201,6 +201,14 @@ lua = prices_lua.to_lua({"prices": {}, "raid": r})
 check("raid: written to Prices.lua", '[13444] = { "Major \\"Mana\\" Potion", 1, "1,350 to 2,250 mana", 0, "potion", 0 },' in lua and "[7] = { \"Tea\", 1, \"20 Agility\", 0.5," in lua
       and '{ "Priest", "Holy", "Healer", {{13444,10,1},{7,0,2},{12662,6,1}} },' in lua and "subs = {[13444]={13443}}" in lua and '["1:113"] = "13444:12599",' in lua, lua[-900:])
 r["prices"]["1:114"] = 'os.exit()'
+made = u.raid_recipes({"13444": 1, "7": 1, "8": 1}, [
+    {"item_id": 13444, "qty": 1.0, "reagents": [{"id": 13463, "qty": 2}, {"id": 13467, "qty": 1}, {"id": 8925, "qty": 1}]},
+    {"item_id": 7, "qty": 2, "reagents": [{"id": 1, "qty": 5}, {"id": 2, "qty": 1}]}, {"item_id": 7, "qty": 1, "reagents": [{"id": 3, "qty": 4}]},
+    {"item_id": 99, "qty": 1, "reagents": [{"id": 1, "qty": 1}]}, {"item_id": None, "reagents": [{"id": 1, "qty": 1}]}, {"item_id": 8, "reagents": []}])
+check("raid recipes: only the page's own items, the shortest of two, none without materials", made == {"13444": "1:13463*2+13467*1+8925*1", "7": "1:3*4"}, made)
+lua = prices_lua.to_lua({"prices": {}, "raid": {**r, "recipes": {**made, "8": "1:2*3}, os.exit()"}}})
+check("raid recipes: in Prices.lua, a bad one left out", 'recipes = {[7]="1:3*4",[13444]="1:13463*2+13467*1+8925*1"},' in lua and "os.exit" not in lua, lua[lua.find("recipes"):][:120])
+check("no recipes handed over: an empty list, never an error", u.addon_raid()["recipes"] == {})
 check("raid: a bad price line is left out", "os.exit" not in prices_lua.to_lua({"prices": {}, "raid": r}))
 check("raid: 1.8's file doesn't carry it", "raid =" not in prices_lua.to_lua({"prices": {}, "raid": r}, extras=False))
 # what vendors stock (12/22/2026): Forever's price over the file's; nothing a vendor doesn't sell

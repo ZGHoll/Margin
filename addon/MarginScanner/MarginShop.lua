@@ -110,14 +110,15 @@ function MS.add(text)
   return n
 end
 
--- Adds { make = { {id, n, name?}, ... }, buy = { {id, n}, ... } } (a pasted code, or a recipe from the profession window).
+-- Adds { make = { {id, n, name?, ask?}, ... }, buy = { {id, n}, ... } } (a pasted code, a recipe from the profession window,
+-- or a craft request: ask = { key, who, mats, brings }, whose craft it is and what they bring).
 function MS.addTable(p)
   local d = db()
   if not (p and d) then return nil end
   local l = MS.list() or { make = {}, buy = {} }
   merge(l.make, p.make)
   merge(l.buy, p.buy)
-  d.shop = l
+  d.shop = #l.buy > 0 and l or nil   -- (crafts whose buyer brings everything: nothing to buy, they're in MS.crafts)
   MS.addCrafts(p.make)
   if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
   return #p.buy
@@ -183,13 +184,15 @@ end
 function MS.canUndo()
   local u = MS.undo
   if not u then return false end
-  if MS.list() or now() - u.at > UNDO_FOR then MS.undo = nil return false end   -- a new list ends it too
+  local d = db()
+  if MS.list() or d and type(d.crafts) == "table" and #d.crafts > 0 or now() - u.at > UNDO_FOR then MS.undo = nil return false end   -- a new list ends it too
   return true
 end
 -- "List cleared (3 materials)."
 function MS.undoText()
   local u = MS.canUndo() and MS.undo
   if not u then return nil end
+  if u.n == 0 then return "Crafts cleared." end
   return "List cleared (" .. u.n .. (u.n == 1 and " material" or " materials") .. ")."
 end
 function MS.undoClear()
@@ -198,15 +201,16 @@ function MS.undoClear()
   MS.undo = nil
   if not d then return false end
   d.shop, d.crafts = u.shop, u.crafts
+  MS.forgetFor()
   MS.redrawAll()
   return true
 end
 function MS.clear(keepCrafts)
   MS.justBought = nil
   local d = db()
-  if not keepCrafts and d and MS.list() then
+  if not keepCrafts and d and (MS.list() or #MS.crafts() > 0) then
     local at = now()
-    MS.undo = { shop = copy(d.shop), crafts = copy(d.crafts), n = #d.shop.buy, at = at }
+    MS.undo = { shop = copy(d.shop), crafts = copy(d.crafts), n = MS.list() and #d.shop.buy or 0, at = at }
     if C_Timer and C_Timer.After then
       C_Timer.After(UNDO_FOR + 0.1, function()
         if MS.undo and MS.undo.at == at and now() - at >= UNDO_FOR then MS.undo = nil MS.redrawAll() end
@@ -214,14 +218,16 @@ function MS.clear(keepCrafts)
     end
   end
   if d then d.shop = nil if not keepCrafts then d.crafts = nil end end
+  MS.forgetFor()
   MS.lastSearch = nil
   if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
 end
 
 -- ---------------------------------------------------------------- crafts to make (1.6.0, "Ready to craft")
--- What the shopping list was for: { {id = crafted item, n = crafts, name?, base = how many you had, at = time}, ... }.
--- Kept after the list itself is bought and cleared; an entry goes when you've crafted it (your bags show the items),
--- when you dismiss it, or after 7 days. Shared by your characters like the list.
+-- What the shopping list was for: { {id = crafted item, n = crafts, name?, made = items made since, last = { [character] =
+-- how many they had when last looked }, at = time, asks = { { key, who, mats, brings, n }, ... } }, ... }: asks are the
+-- crafts among n that a craft request is for. Kept after the list itself is bought and cleared; an entry goes when you've
+-- crafted it (your bags show the items), when you dismiss it, or after 7 days. Shared by your characters like the list.
 function MS.crafts()
   local d = db()
   if not d then return {} end
@@ -232,6 +238,25 @@ function MS.crafts()
   end
   return d.crafts
 end
+-- Counted as your bags change, each character from what they had: handing the potions over doesn't bring the craft back, and
+-- switching to a character who carries some doesn't finish it. (With the bank: putting some away and back isn't making them.)
+local meKey   -- (below)
+local function held(id)
+  local all = (C_Item and C_Item.GetItemCount and C_Item.GetItemCount(id, true)) or (GetItemCount and GetItemCount(id, true)) or 0
+  return math.max(MS.have(id), tonumber(all) or 0)
+end
+local function fresh(c)   -- made since it was last looked at
+  if MS.loading then return 0 end   -- (just logged in: the counts can still be 0)
+  local me, n = meKey() or "?", held(c.id)
+  if type(c.last) ~= "table" then c.last = {} c.made = math.max(0, MS.have(c.id) - (c.base or 0)) end   -- (from before 2.0.9)
+  c.last[me] = c.last[me] or n
+  return math.max(0, n - c.last[me])
+end
+local function tally(c)
+  if MS.loading then return end
+  c.made = (tonumber(c.made) or 0) + fresh(c)
+  c.last[meKey() or "?"] = held(c.id)
+end
 function MS.addCrafts(make)
   local list = MS.crafts()
   for _, e in ipairs(make or {}) do
@@ -240,14 +265,118 @@ function MS.addCrafts(make)
       local found
       for _, c in ipairs(list) do if c.id == id then found = c break end end
       if found then found.n, found.at = found.n + n, time()
-      else list[#list + 1] = { id = id, n = n, name = e[3], base = MS.have(id), at = time() } end
+      else found = { id = id, n = n, name = e[3], base = MS.have(id), made = 0, last = { [meKey() or "?"] = held(id) }, at = time() } list[#list + 1] = found end
+      local a = e[4]
+      if type(a) == "table" then
+        found.asks = type(found.asks) == "table" and found.asks or {}
+        found.asks[#found.asks + 1] = { key = a.key, who = a.who, mats = a.mats, brings = a.brings, n = n }
+      end
     end
   end
+  MS.forgetFor()
 end
+-- What an item is made of, when Margin knows: { many, mats = { { id, n }, ... } }.
+local function recipeOf(id) return MarginRequests and MarginRequests.matsOf and MarginRequests.matsOf(id) or nil end
 -- Crafts still to make of an entry, given how many the recipe makes each time.
 function MS.craftsLeft(c, perCraft)
-  local made = math.max(0, MS.have(c.id) - (c.base or 0))
-  return math.max(0, c.n - math.floor(made / math.max(perCraft or 1, 1)))
+  if not perCraft then local r = recipeOf(c.id) perCraft = r and r.many end
+  local more = fresh(c)   -- (first: it brings an older entry up to date)
+  return math.max(0, c.n - math.floor(((tonumber(c.made) or 0) + more) / math.max(perCraft or 1, 1)))
+end
+-- A request that's done (or no longer yours to do): its crafts go, and what you had made of them.
+function MS.dropAsk(key)
+  local list = MS.crafts()
+  for i = #list, 1, -1 do
+    local c = list[i]
+    local r = type(c.asks) == "table" and recipeOf(c.id)
+    local many = r and r.many or 1
+    tally(c)
+    local made = c.n - MS.craftsLeft(c, many)
+    for k = 1, type(c.asks) == "table" and #c.asks or 0 do
+      local a = c.asks[k]
+      if a and a.key == key then
+        local mine = math.min(made, a.n)   -- (the oldest ask's are made first, as MS.toCraft counts them)
+        c.n, c.made = c.n - a.n, math.max(0, (c.made or 0) - mine * many)
+        table.remove(c.asks, k)
+        break
+      end
+      made = math.max(0, made - a.n)
+    end
+    if c.n <= 0 then table.remove(list, i) end
+  end
+  MS.forgetFor()
+end
+-- What's left to craft, a line per craft and buyer, with its materials (option 1 of Zach's mockup, 12/27/2026):
+-- { { id, name?, n = crafts, many, who?, mats? = { { id, n, how }, ... } }, ... }. how: "bring" (the buyer brings it),
+-- "have" (you do, not counted twice between crafts) or "buy". got: a "bring" you could already make it with.
+function MS.toCraft()
+  local out, pool = {}, {}
+  local function line(c, r, n, a)
+    if n <= 0 then return end
+    local x = { id = c.id, name = c.name, n = n, many = r and r.many or 1, who = a and a.who or nil }
+    out[#out + 1] = x
+    if not r or #r.mats == 0 then return end
+    x.mats = {}
+    for i, m in ipairs(r.mats) do
+      local id, need = m[1], m[2] * n
+      local bring = a and (a.mats == "h" or a.mats == "s" and type(a.brings) == "table" and a.brings[id] == true) or false
+      x.mats[i] = { id, need, bring and "bring" or "buy" }
+      pool[id] = pool[id] or MS.owned(id)
+    end
+  end
+  for _, c in ipairs(MS.crafts()) do
+    local r = recipeOf(c.id)
+    local made, own = c.n - MS.craftsLeft(c, r and r.many), c.n
+    for _, a in ipairs(type(c.asks) == "table" and c.asks or {}) do
+      local done = math.min(made, a.n)
+      made, own = made - done, own - a.n
+      line(c, r, a.n - done, a)
+    end
+    line(c, r, own - math.min(made, math.max(0, own)))
+  end
+  -- what you own goes to the crafts you supply yourself first, in order; what's over could stand in for a buyer's
+  for _, how in ipairs({ "buy", "bring" }) do
+    for _, x in ipairs(out) do for _, m in ipairs(x.mats or {}) do
+      if m[3] == how and pool[m[1]] >= m[2] then
+        pool[m[1]] = pool[m[1]] - m[2]
+        if how == "buy" then m[3] = "have" else m.got = true end
+      end
+    end end
+  end
+  -- crafts with no item of their own (enchants) are only on the list itself
+  local l = MS.list()
+  for _, e in ipairs(l and l.make or {}) do
+    if not (tonumber(e[1]) and tonumber(e[1]) > 0) then out[#out + 1] = { id = 0, name = e[3], n = e[2], many = 1 } end
+  end
+  return out
+end
+-- What a material on the list is for: "for Major Mana Potion", "for 2 crafts", nil when it's for no craft Margin knows.
+-- Buy redraws many times a second, so it's worked out when the crafts change, else every 5 seconds (names load late).
+local forWhat, forAt
+function MS.forgetFor() forWhat = nil end
+function MS.forText(id)
+  if not forWhat or now() - forAt > 5 or now() < forAt then
+    forWhat, forAt = {}, now()
+    local crafts, by, all = MS.toCraft(), {}, 0
+    local seen = {}
+    for _, x in ipairs(crafts) do
+      if not seen[x.id .. (x.name or "")] then seen[x.id .. (x.name or "")] = true all = all + 1 end
+      for _, m in ipairs(x.mats or {}) do
+        if m[3] ~= "bring" then
+          by[m[1]] = by[m[1]] or {}
+          local t = by[m[1]]
+          if t[#t] ~= x.id then t[#t + 1] = x.id end
+        end
+      end
+    end
+    for mat, t in pairs(by) do
+      local names = {}
+      for i, c in ipairs(t) do names[i] = MS.name(c) end
+      forWhat[mat] = { #t == 1 and ("for " .. names[1]) or #t == all and all > 2 and ("for all " .. all .. " crafts") or ("for " .. #t .. " crafts"), names }
+    end
+  end
+  local f = forWhat[id]
+  if f then return f[1], f[2] end
 end
 -- Takes one material off the list (Buy your list: Shift+right-click). The list clears itself once nothing's left.
 function MS.dropBuy(id)
@@ -260,6 +389,7 @@ end
 function MS.dropCraft(id)
   local list = MS.crafts()
   for i = #list, 1, -1 do if list[i].id == id then table.remove(list, i) end end
+  MS.forgetFor()
 end
 
 function MS.name(id)
@@ -304,7 +434,7 @@ function MS.elsewhere(id)
   end
   return n, where, byKey
 end
-local function meKey() return MarginBags and MarginBags.who and MarginBags.who() or nil end
+function meKey() return MarginBags and MarginBags.who and MarginBags.who() or nil end
 local function altsOn()
   local d = db()
   return not (d and d.shopAlts == false) and MarginBags and MarginBags.counts and MarginBags.on and MarginBags.on() and true or false
@@ -369,6 +499,11 @@ MS.noteBought = noteBought
 -- Bags changed (mail collected, items mailed on): purchases that have arrived let go now, before they could move on
 -- to another character and be counted twice.
 function MS.settle()
+  local crafts = MS.crafts()
+  for i = #crafts, 1, -1 do
+    tally(crafts[i])
+    if recipeOf(crafts[i].id) and MS.craftsLeft(crafts[i]) == 0 then table.remove(crafts, i) MS.forgetFor() end   -- all made
+  end
   local l = MS.list()
   if not (l and type(l.bought) == "table") then return end
   for id in pairs(l.bought) do MS.owned(id) end
@@ -833,7 +968,13 @@ end
 local ev = CreateFrame("Frame")
 pcall(ev.RegisterEvent, ev, "AUCTION_HOUSE_CLOSED")
 pcall(ev.RegisterEvent, ev, "BAG_UPDATE_DELAYED")
+pcall(ev.RegisterEvent, ev, "PLAYER_LOGIN")
 ev:SetScript("OnEvent", function(_, event)
+  if event == "PLAYER_LOGIN" then
+    MS.loading = true
+    C_Timer.After(5, function() MS.loading = nil end)
+    return
+  end
   if event == "BAG_UPDATE_DELAYED" then pcall(MS.settle) return end
   if MS.done() then
     MS.clear(true)

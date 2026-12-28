@@ -8,6 +8,7 @@ Run by hand:  python addon/prices_lua.py [path or URL of addon-prices.json]
 """
 
 import json
+import re
 import sys
 import urllib.request
 from pathlib import Path
@@ -197,6 +198,10 @@ def to_lua(data, extras=True, europe=False):
         lines.append("    },")
         cells = ",".join(f"[{int(k)}]={{{','.join(str(int(i)) for i in v)}}}" for k, v in sorted((r.get("subs") or {}).items(), key=lambda kv: int(kv[0])))
         lines.append(f"    subs = {{{cells}}},")
+        # what each is made of, for craft requests: { [item] = "made:material*count+..." }
+        made = {k: v for k, v in (r.get("recipes") or {}).items() if re.fullmatch(r"\d+:\d+\*\d+(\+\d+\*\d+)*", str(v))}
+        cells = ",".join(f'[{int(k)}]="{v}"' for k, v in sorted(made.items(), key=lambda kv: int(kv[0])))
+        lines.append(f"    recipes = {{{cells}}},")
         lines.append("    prices = {")
         for key, text in sorted((r.get("prices") or {}).items()):
             if _safe_cells(text, ",", 2):

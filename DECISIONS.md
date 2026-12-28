@@ -309,6 +309,10 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **Hovering a Buy or Sell row shows Margin's own card** (12/23/2026, Zach: "Add tooltips to hovered items in the buy and sell list", then "Use Margin's own card"):
   beside the window, never over the button. The game's own text for the item, then at most four lines that help you buy or sell it. Not the game's tooltip,
   which gets long with other addons' lines. The main window's rows still have none (`HB.ITEM_TIPS`: "not worth it yet").
+- **A craft request shows everything before you say yes** (12/27/2026, a tester's list, Zach: "Mock it up", "Build with option 1"; from 2.0.9): every item, never "and 3 more", and what the
+  buyer brings. The buyer can tick material by material ("Some of each"; what they have enough of is ticked for them). The Shopping list has each craft with its own materials under it, whose
+  it is, and green / white / grey for you have it / to buy / they bring it ("You have" is only there without crafts). Only what they don't bring is bought. The Buy tab stays one list,
+  with "for 2 crafts" under each name: the tester asked for groups by craft, but the same herb is often for several. An addon from before 2.0.9 reads it as "pays for yours".
 - **Who you picked stays lit when asking for crafts** (12/22/2026, Zach: "keep their name highlighted", "Arrow style, like normal"; from 2.0.2):
   the crafter you click to whisper, as an arrow, until the window opens again. Ask still goes to everyone who can make it, and the window says so.
 - **Craft requests** (12/22/2026, Zach: "Treat it like a profession cooldown, except slightly larger. Maybe have it play a little blip?"; from 2.0): an

@@ -65,7 +65,12 @@ MS.add("MARGIN1;house=113;make=2996x1;buy=2589x5")
 MS.dropBuy(2589)
 check("the last item taken off: cleared, no Undo", MS.list() == nil and not MS.canUndo())
 MS.clear()
-check("Clear with no list: nothing to undo", not MS.canUndo())
+check("Clear with only crafts left: they go, with Undo", #MS.crafts() == 0 and MS.canUndo() and MS.undoText() == "Crafts cleared.", MS.undoText())
+MS.undoClear()
+check("and they come back", #MS.crafts() == 1 and MS.list() == nil)
+MS.clear() MS.undo = nil
+MS.clear()
+check("Clear with nothing: nothing to undo", not MS.canUndo())
 
 -- Home tile
 MS.add("MARGIN1;house=113;make=2996x1;buy=2589x5,2592x1")
