@@ -261,7 +261,7 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 - Out: everything up to Craft all now (Sat 12/26 10 AM); their files are in `2 Posted`, their texts under Posted in the scripts doc. Hardcore was reposted 12/24 1:50 PM on TikTok and
   YouTube (YouTube's first upload is private, not deleted). Zach's own on YouTube, 12/25: a holiday gold guide.
 - **Set on TikTok, YouTube and Instagram, stories on Instagram 5 minutes later** (Pacific), all at 10:00 AM: Europe Sun 12/27 (out on YouTube, seen; its files stay in
-  `1 Ready to post` until Zach has posted the TikTok story), Margin's Discord Mon 12/28, Gold before 300 Tue 12/29,
+  `1 Ready to post` until Zach has posted the TikTok story), Margin's Discord Mon 12/28, (Gold before 300, Tue 12/29, was taken off every site by Zach 12/27: its prices no longer held; it needs an edit and a new date, so 12/29 is empty),
   Craft vs buy Wed 12/30, 454 gold Thu 12/31, Dungeons by level Fri 1/1, Leveling Sat 1/2, Leaderboards Tue 1/5 (the boards start over that morning). TikTok stories are Zach's, from the
   phone (`1 Ready to post`, "- story").
   Europe was replaced on all three 12/26: "The addon still has US prices for now" is cut out and its last scene says the addon has Europe too (YouTube XW7L-1hMUXE; the first upload,
