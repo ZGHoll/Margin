@@ -31,6 +31,7 @@ local function who() return MarginBags and MarginBags.who and MarginBags.who() o
 local function say(t) DEFAULT_CHAT_FRAME:AddMessage(MarginUI.S.gold .. "Margin Tools|r: " .. t) end
 local function itemName(id) return HR.info(id)[1] end
 local function redraw() if HB.shown and HB.shown() then HB.refresh() end end
+local function keep(e, own) if MarginCrafters then MarginCrafters.keep(e, own) end end   -- (it can still end in a trade)
 
 local function store()
   local d = gdb()
@@ -126,6 +127,7 @@ local function sameName(a, b)
   if a:find(" ", 1, true) and b:find(" ", 1, true) then return false end   -- two whole names, and not the same one
   return a:match("^[^ ]+") == b:match("^[^ ]+")
 end
+RQ.sameName = sameName
 local function isMine(sender, msg, channel)
   if sender == me() then return true end
   local at = echo[channel .. ";" .. msg]
@@ -332,7 +334,7 @@ function RQ.ask(items, channel, mats, brings)
   for i, e in ipairs(items) do o.items[i] = { e[1], e[2] } end
   if not tell(o) then return nil, "The game didn't let that through. Try again outside a dungeon." end
   if old then send("X;" .. old.id, old.ch) end   -- (a new ask replaces it on their side anyway)
-  if type(st.out) == "table" and st.out.id then over(st.out, true) end
+  if type(st.out) == "table" and st.out.id then over(st.out, true) keep(st.out, true) end
   st.out, st.askedAt = o, now()
   redraw()
   return true
@@ -361,6 +363,7 @@ function RQ.cancel()
   if o then
     takeBack(o)
     over(o)
+    keep(o, true)
   end
   store().out = nil
   redraw()
@@ -413,6 +416,7 @@ end
 function RQ.drop(key)
   local st = store()
   if st.inb[key] and st.inb[key].added and MarginShop and MarginShop.dropAsk then MarginShop.dropAsk(key) end   -- its crafts too
+  keep(st.inb[key])
   st.inb[key] = nil
   st.no = type(st.no) == "table" and st.no or {}
   for k, at in pairs(st.no) do if now() - at > KEPT then st.no[k] = nil end end
@@ -477,6 +481,7 @@ local function matsWords(e)
   return cost and ("pays for yours: about " .. coins(cost)) or "pays for yours", "Pays for your materials."
 end
 RQ.matsWords = matsWords
+function RQ.asks() return store().inb end
 -- The asks you have, newest first; waiting: the ones you haven't answered.
 function RQ.inbox()
   local out, waiting, st = {}, 0, store()
@@ -516,6 +521,7 @@ local function busy()
   if InCombatLockdown and InCombatLockdown() then return true end
   return IsInInstance and IsInInstance() and true or false
 end
+RQ.busy = busy
 local AW = 340   -- (the cooldown alert is 260)
 local function buildAlert()
   local f = CD.buildToast("MarginToolsCraftAlert", AW, "CRAFT REQUEST")
@@ -698,7 +704,7 @@ local function gotAsk(sender, channel, id, mats, list)
   local some = early[key]
   early[key] = nil
   for k, e in pairs(st.inb) do
-    if e.who == sender then if k == key then before = e else st.inb[k] = nil gone[k] = true end end
+    if e.who == sender then if k == key then before = e else keep(e) st.inb[k] = nil gone[k] = true end end
   end
   -- their old ask still on screen or waiting its turn: this one takes its place
   local up = alert and alert:IsShown() and gone[alert.key]
@@ -760,7 +766,7 @@ function RQ.receive(prefix, msg, channel, sender)
   elseif kind == "X" then
     local key = sender .. "#" .. (rest:match("^%d+$") or "")
     if alert and alert:IsShown() and alert.key == key then alert.act = false alert.dismiss() end
-    if store().inb[key] then store().inb[key] = nil redraw() end
+    if store().inb[key] then keep(store().inb[key]) store().inb[key] = nil redraw() end
   elseif kind == "Y" then
     local id, list = rest:match("^(%d+);([%d,]+)$")
     if id then gotYes(sender, tonumber(id), list) end
@@ -1045,8 +1051,9 @@ function RQ.openAsk(spec)
         if w then
           b:ClearAllPoints()
           b:SetPoint("TOPLEFT", 6, -y - (i - 1) * 24) b:SetPoint("TOPRIGHT", -6, -y - (i - 1) * 24)
-          set(b.name, w.name .. grey("  " .. w.prof .. (w.level > 0 and (" " .. w.level) or "")))
           set(b.value, w.n > 0 and (GREEN .. "can make " .. (w.n == n and n > 1 and "all of it" or w.n) .. "|r") or grey("none of these"))
+          local with, base = MarginCrafters and MarginCrafters.with(w.name), w.name .. grey("  " .. w.prof .. (w.level > 0 and (" " .. w.level) or ""))
+          set(b.name, with and HB.firstFit(b:GetWidth() - 7 - 14 - b.value:GetStringWidth() - 12, base .. grey(" \194\183 " .. with), w.name .. grey("  " .. with)) or base)
         end
       end
       set(f.whoL, #people > 0 and "ONLINE WITH MARGIN, CLICK TO WHISPER" or "ONLINE WITH MARGIN")
@@ -1173,8 +1180,11 @@ local function cell(p, x, w)
   return c
 end
 HB.add("crafting", { key = "requests", label = "Requests", show = function()
-  return RQ.on() and (RQ.mine() ~= nil or next(store().inb) ~= nil or HB.current() == "requests")   -- (emptied while you look: it stays)
+  return RQ.on() and (RQ.mine() ~= nil or next(store().inb) ~= nil or HB.current() == "requests"   -- (emptied while you look: it stays)
+    or MarginCrafters ~= nil and MarginCrafters.record() > 0)
 end, build = function(p)
+  p.rec = text(p, 12, "grey", "RIGHT")   -- your record (Margin Certified's first part), beside the tabs: it takes no room from the requests
+  p.rec:SetPoint("TOPRIGHT", -2, -7)
   p.mine = HB.panel(p, 0, p.top, PW, 32 + MOST * OUT_H + 8, "You asked for")
   p.cancel = HB.link(p.mine, "Cancel request", function() MarginUI.click() RQ.cancel() end)
   p.cancel:SetPoint("TOPRIGHT", -10, -7)
@@ -1262,6 +1272,10 @@ end, build = function(p)
   end)
 end, refresh = function(p, key, fresh)
   local o, y, list = RQ.mine(), p.top, RQ.inbox()
+  local crafts, people = 0, 0
+  if MarginCrafters then crafts, people = MarginCrafters.record() end
+  set(p.rec, crafts > 0 and ("You've done |cffffffff" .. crafts .. (crafts == 1 and " craft|r" or " crafts|r") .. " for " .. people .. (people == 1 and " player" or " players")
+    .. " \194\183 only you see this") or "")
   p.mine:SetShown(o ~= nil)
   if o then
     -- with asks of others under it, yours keeps to four lines and scrolls
@@ -1389,6 +1403,7 @@ end })
 -- ---------------------------------------------------------------- wiring
 -- /margin crafts: what was sent last, and a test alert.
 local function command(rest)
+  if MarginCrafters and tostring(rest or ""):lower():find("trade") then MarginCrafters.command(tostring(rest):lower()) return end
   if tostring(rest or ""):lower():find("test") then
     -- a pretend request, from start to finish: the alert, the page, your crafts and the shopping list (nobody hears of it)
     local items, brings = {}, {}
@@ -1414,7 +1429,7 @@ local function command(rest)
 end
 RQ.command = command
 if MarginCommands then
-  MarginCommands.crafts = { run = command, help = { "/margin crafts", "craft requests: what Margin knows you can make; /margin crafts test shows a pretend one" } }
+  MarginCommands.crafts = { run = command, help = { "/margin crafts", "craft requests: what Margin knows you can make; /margin crafts test shows a pretend one, /margin crafts trade your last trade as Margin saw it" } }
 end
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "CHAT_MSG_ADDON", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_UPDATE", "TRADE_SKILL_SHOW" }) do pcall(ev.RegisterEvent, ev, e) end
