@@ -117,23 +117,19 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
    - /item/13468x and /item/999999999 are still 20% of visits. Probably older test copies in the other folders on Zach's PC; unconfirmed.
    - Pushes went out with Tests red 34 times this week (fixed within hours).
 
-## A new look for the website (12/27/2026: mockups only, nothing on the site has changed)
-- Zach wants a refresh without the usual AI-made traits, that stands out, stays calm ("It feels cartoony" ended the first ones) and leads people to the addon. The brand's navy
-  and gold stay exactly as they are. No Discord posts for this one.
-- It must never read as an ad for the addon (Zach: "it can't feel like that"): the addon has one quiet button in the header, its own page, and a line only where it's of use (a route's
-  command, "Copy for the addon"). The space beside the list is the site's own numbers: best drops, the herbs on the way, materials, price history, "Add to shopping list".
-- A picture melts into the page, never a flat box under it ("Image -> flat navy" felt choppy).
-- Picked so far: the list on the left points into a big picture on the right (a dungeon's painting, the zone's map with its route, or what a craft is made of), Crafting as bars
-  (materials, the house's cut, yours), hover effects, and an addon page that changes as you scroll. The arrow is a bar that fades in from the list, lit from above, with gold only at its tip.
-- The demo: `margin-new-site-demo.html` in `8 Mockups and tests/Website without the AI look` (PC and Drive; how it's made in `source` on the PC). One file, real prices of 12/27.
-- All six pages are drawn (12/27, Zach: "expand and experiment", "memorable and worth coming back to see"), each with one idea of its own:
-  - Plan: one line with what moved since your last visit. Prices: "Since Thursday", pull the day back and the whole page goes with it, or play the month. It opens on your last visit.
-  - Dungeons: "How long have you got?" Whole clears only, so the best one changes with the time (30 min Dire Maul: North, 1 hour Lower Spire, 2 hours Stratholme: Live). The paintings are joined arrows.
-  - Gathering: a skill slider, what opens next, the route draws itself with what one loop pays, a herb's own stops light up. Raid: a bag you pack, kept on the device until you empty it.
-  - The last visit and the packed bag stay in the browser, never sent. In the demo the last visit is made up (12/24).
+## A new look for the website (built on the branch `new-look`, waiting for Zach's OK; nothing on the site has changed)
+- Zach, 12/28/2026: "start building it. Add all the missing stuff, refine the things shown in the video, smooth all transitions immensely so there's no choppiness at all." It's the whole
+  site, not a demo: every page, both other themes, phones. In the folder `C:\Users\zachd\Margin-newlook`; `NEWLOOK.md` there says how it's put together and the rules for motion.
+  To look at it: `python3 tools/preview.py 8790` in that folder, then http://localhost:8790 (prices from the live site).
+- Zach's rules for it: stays calm ("It feels cartoony" ended the first ones), the brand's navy and gold exactly as they are, never reads as an ad for the addon ("it can't feel like that"),
+  pictures melt into the page ("Image -> flat navy" felt choppy), never the word "dearer". No Discord posts for this one.
+- Each page has one idea of its own: Plan points into a big picture; Prices opens on your last visit and the day can be pulled back or the month played; Call tomorrow (five items a day, up
+  or down, kept on the device); Dungeons asks how long you've got; Gathering has the skill slider and draws the route; Raid is a bag you pack; Crafting is bars; the addon's page scrolls.
+- A fresh helper went over it 12/28 (20 findings, 19 fixed, one meant that way). Left as they are: the older pages are plain tables in the new colors; the first time a browser ever opens Prices or
+  packs an item there's a stop of about a tenth of a second.
+- Before it goes live: Zach's OK, DECISIONS "Look" brought up to date, the old pages' unused drawing code out of app.js and index.html, main merged in, every test, and a second pass.
 - Bring the ideas into the addon too, without crowding it (Zach); the website comes first. Suggested, not agreed: the time picks on Dungeons, the raid bag filled from your real bags, "next up at skill 250" on Gathering.
-- Not drawn yet: the filters, search, uploads, Graphite and the light theme. Then a separate copy of the site first, never `main`. It needs the
-  font on the site itself, larger paintings (these are the site's small ones, enlarged), DECISIONS "Look" brought up to date, and Zach's OK before anything goes live.
+- The first demo and the tour video: `8 Mockups and tests/Website without the AI look` (PC and Drive).
 
 ## Waiting on Zach
 - **Cooldowns on other WoW accounts: waits for a tester with two accounts.** It's for players with a second sub; Zach has one account (12/26: "My account isn't a second one. It's
@@ -265,7 +261,7 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 - Out: everything up to Craft all now (Sat 12/26 10 AM); their files are in `2 Posted`, their texts under Posted in the scripts doc. Hardcore was reposted 12/24 1:50 PM on TikTok and
   YouTube (YouTube's first upload is private, not deleted). Zach's own on YouTube, 12/25: a holiday gold guide.
 - **Set on TikTok, YouTube and Instagram, stories on Instagram 5 minutes later** (Pacific), all at 10:00 AM: Europe Sun 12/27 (out on YouTube, seen; its files stay in
-  `1 Ready to post` until Zach has posted the TikTok story), Margin's Discord Mon 12/28, Gold before 300 Tue 12/29,
+  `1 Ready to post` until Zach has posted the TikTok story), Margin's Discord Mon 12/28, (Gold before 300, Tue 12/29, was taken off every site by Zach 12/27: its prices no longer held; it needs an edit and a new date, so 12/29 is empty),
   Craft vs buy Wed 12/30, 454 gold Thu 12/31, Dungeons by level Fri 1/1, Leveling Sat 1/2, Leaderboards Tue 1/5 (the boards start over that morning). TikTok stories are Zach's, from the
   phone (`1 Ready to post`, "- story").
   Europe was replaced on all three 12/26: "The addon still has US prices for now" is cut out and its last scene says the addon has Europe too (YouTube XW7L-1hMUXE; the first upload,
