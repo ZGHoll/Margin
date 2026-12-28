@@ -4393,6 +4393,8 @@
     });
     function pick(x) { siteClose(); $("siteSearch").value = ""; $("siteSearch").blur(); x.go(); }
   }
+  // A tab was clicked: the page you're on starts to fade right away, while the next one is made (look.js)
+  function startLeaving(go) { if (window.MarginLook) window.MarginLook.leave(go); else go(); }
   function openSection(n) { activeSection = n; render(); window.scrollTo(0, 0); }
   function openItem(id, name) {
     pricesItem = String(id);
@@ -5688,14 +5690,11 @@
     heroCraftHtml = $("heroText").innerHTML;
     SECTIONS.forEach(function (name) {
       var sb = document.querySelector('[data-section="' + name + '"]');
-      sb.addEventListener("click", function () {
-        activeSection = name;
-        render();
-      });
+      sb.addEventListener("click", function () { startLeaving(function () { activeSection = name; render(); }); });
       artOnTheWay(sb, function () { return name; });
     });
     Array.prototype.forEach.call(document.querySelectorAll(".sec.dtab"), function (b) {
-      b.addEventListener("click", function () { activeSection = "dungeons"; activeDtab = b.dataset.dtab; render(); });
+      b.addEventListener("click", function () { startLeaving(function () { activeSection = "dungeons"; activeDtab = b.dataset.dtab; render(); }); });
     });
     $("heroQ").addEventListener("click", function () {
       var open = !document.body.classList.contains("show-intro");
@@ -5703,16 +5702,13 @@
       $("heroQ").setAttribute("aria-expanded", String(open));
     });
     Array.prototype.forEach.call(document.querySelectorAll(".sec.ctab"), function (b) {
-      b.addEventListener("click", function () { activeSection = "crafting"; activeTab = b.dataset.ctab; render(); });
+      b.addEventListener("click", function () { startLeaving(function () { activeSection = "crafting"; activeTab = b.dataset.ctab; render(); }); });
     });
     Object.keys(GROUPS).forEach(function (g) {
       var gb = document.querySelector('.grp[data-group="' + g + '"]');
       if (!gb) return;
       var opens = function () { return lastInGroup[g] || GROUPS[g][0]; };
-      gb.addEventListener("click", function () {
-        activeSection = opens();
-        render();
-      });
+      gb.addEventListener("click", function () { startLeaving(function () { activeSection = opens(); render(); }); });
       artOnTheWay(gb, opens);
     });
     setupGather(saved);

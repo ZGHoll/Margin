@@ -3,7 +3,7 @@
   "use strict";
   const K = window.MarginKit, P0 = window.MarginPages;
   if (!K || !P0) return;
-  const { A, $, $$, calmQ, phoneQ, touch, clamp, esc, plural, Spring, run, picture, painting, M, nb, G, pct, hm, hs, TIMES, ico, nameOf, tip, store, prefs, keepPrefs,
+  const { A, $, $$, calmQ, phoneQ, touch, clamp, esc, plural, Spring, run, picture, painting, M, nb, G, pct, hm, hs, TIMES, ico, nameOf, tip, store, prefs, keepPrefs, idle, saver,
     today, visits, lastDay, md, since, month, history, Seg, ARROW, Arrow, Rows, Stage, sheet, rest, said, copy, table, page, pages, wants } = K;
   const { row, foot, btn, code, sig, base, phone, cutOf, focus, record, dropRows, timed, loopIcon, nodesOf, mapArt, walk, lightNodes, watch, moved, dayBack } = P0;
   const CF = "https://www.curseforge.com/wow/addons/margintools", WAGO = "https://addons.wago.io/addons/margin-tools";
@@ -41,8 +41,9 @@
     P.morph.end = 0.001;
     P.draw2 = now => {
       const x = P.cur;
-      P.w = c.clientWidth;
-      const h = svg.clientHeight || 260;
+      const at_ = innerWidth + "x" + innerHeight;   // (measured once a window size: this runs while the month plays)
+      if (P.wat !== at_ || !P.w) { P.wat = at_; P.w = c.clientWidth; P.hh = svg.clientHeight || 260; }
+      const h = P.hh;
       if (!x || !x.line || !P.w) return;
       svg.setAttribute("viewBox", `0 0 ${P.w} ${h}`);
       $(".g", svg).setAttribute("d", `M0 ${h - 1}H${P.w}`);
@@ -64,7 +65,7 @@
       $(".v1", el).innerHTML = M(x.line[P.d]); $(".v2", el).innerHTML = M(x.line[P.n]); $(".v3", el).textContent = P.d === P.n ? "none" : pct(x.line[P.n] / x.line[P.d]);
     };
     let sayT = 0;
-    P.dayTurned = () => { P.numbers(); P.relist(); };
+    P.dayTurned = () => { P.numbers(); P.relist(false, true); };
     P.which = () => {
       const mo = P.mo, d = P.d, r = x => ({ k: x.id, x, r: x.line ? x.line[P.n] / x.line[d] : 1 });
       if (P.q) return P.found.map(r);
@@ -72,24 +73,24 @@
       if (P.f === "busy") return P.busy.map(r);
       return moved(mo, d, P.f === "all" ? "" : P.f).slice(0, 9).map(o => ({ k: o.x.id, x: o.x, r: o.r }));
     };
-    P.relist = now => {
+    P.relist = (now, same) => {
       if (!P.mo) return;
       const L = P.held ? P.held.map(id => { const x = P.mo.by.get(id); return { k: id, x, r: x.line[P.n] / x.line[P.d] }; }) : P.which(), none = $(".k-none", el);
       P.items = L;
-      $("h1", el).textContent = P.q ? "Any item" : P.f === "busy" ? "Where the gold is" : P.f === "watch" ? "What you're watching" : since(P.first + P.d);
+      $("h1", el).textContent = P.q ? "Any item" : P.f === "busy" ? "Where the gold is" : P.f === "watch" ? "Watching" : since(P.first + P.d);
       $(".k-sub", el).textContent = P.q ? "Prices at " + A.houseName(A.settings().house) : P.f === "busy" ? "The most gold changing hands a day" : P.f === "watch" ? "Kept on this device" : P.d === P.n ? "Pull the day back to see what moved" : P.d === P.last ? "What moved since your last visit" : "What moved more than it usually does";
       P.list.set(L, now);
       none.hidden = L.length > 0;
       none.textContent = P.q ? (P.busyFind ? "Looking..." : "No item with that name.") : P.f === "watch" ? "Nothing yet. Open any item and choose Watch it: it shows up here, and on Plan when its price moves." : "Nothing moved more than it usually does. Pull the day further back.";
       if (!L.length) { P.arrow.hide(); return; }
-      P.point(L.some(o => o.k === P.on) ? P.on : L[0].k, true);
+      P.point(L.some(o => o.k === P.on) ? P.on : L[0].k, true, same);
     };
-    P.point = (k, at) => {
+    P.point = (k, at, same) => {
       const o = P.items.find(x => x.k === k);
       if (!o) return;
       P.on = k;
       P.list.on(k);
-      P.arrow.to(P.list.place(k));
+      P.arrow.to(P.list.place(k, same));
       rest(() => P.open(o.x), at);
     };
     P.open = x => {
@@ -251,7 +252,7 @@
       let y1 = 0, x1 = 0;
       const ang = new Spring(v => { aim.style.transform = `translate3d(${x1.toFixed(1)}px,${y1.toFixed(1)}px,0) rotate(${v.toFixed(2)}deg)`; }, 0, 15);
       const lay = () => {
-        const W = c.clientWidth, H = c.clientHeight, v = x.line.slice(-12), lo = Math.min(...v), hi = Math.max(...v), n = v.length - 1, end = W - 104, Y = p => 26 + (H - 52) * (hi > lo ? 1 - (p - lo) / (hi - lo) : 0.5);
+        const W = c.clientWidth, H = c.clientHeight, v = x.line.slice(-12), lo = Math.min(...v), hi = Math.max(...v), n = v.length - 1, end = W - 104, Y = p => 60 + (H - 120) * (hi > lo ? 1 - (p - lo) / (hi - lo) : 0.5);
         svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
         $(".a", svg).setAttribute("d", v.map((p, k) => (k ? "L" : "M") + (4 + (end - 4) * k / n).toFixed(1) + " " + Y(p).toFixed(1)).join(""));
         x1 = end; y1 = Y(v[n]);
@@ -278,7 +279,7 @@
   },
   function (s) {
     const P = this, el = P.el, key = sig(A.key(), A.region, Object.keys(A.icons.icons).length);
-    if (key === P.key) { P.size(); return; }
+    if (key === P.key) { P.fit(); return; }
     month().then(mo => {
       P.key = key; P.lays = [];
       const box = $(".k-five", el), past = $(".k-past", el);
@@ -309,8 +310,8 @@
     new Seg($(".k-spl", el), [[0, "Usual group"], [1, "Solo"], [2, "2 ways"], [3, "3 ways"]], prefs.group, k => { prefs.group = +k; keepPrefs(); P.build(); }, "How many share the gold");
     P.build = pick => {
       const all = P.rows(P.level).map(r => ({ r, c: Math.floor(prefs.time / r.minutes) })).sort((a, b) => b.c * b.r.each - a.c * a.r.each || a.r.minutes - b.r.minutes);
-      const most = phone() ? 8 : innerWidth < 1180 ? 6 : 7;
-      let show = all.slice(0, most), rest_ = all.slice(most);
+      const most = phone() ? 8 : innerWidth < 1180 ? 6 : 7, seen = all.filter(o => A.dungeonArt(P.art, o.r.d.name) && !/^Onyxia/.test(o.r.d.name));
+      let show = seen.slice(0, most), rest_ = all.filter(o => !show.includes(o));
       if (pick) { const f = all.find(o => o.r.d.name === pick); if (f && !show.includes(f)) { show = show.slice(0, most - 1).concat(f); rest_ = all.filter(o => !show.includes(o)); } }
       P.L = show;
       const hall = $(".k-hall", el), was = $(".k-hin", hall), n = document.createElement("div");
@@ -407,7 +408,7 @@
       if (t !== P.turn) return;
       const want = wants.dungeons, key = sig(A.key(), A.region, Object.keys(A.icons.icons).length);
       delete wants.dungeons;
-      if (key === P.key && !want) { P.size(); return; }
+      if (key === P.key && !want) { P.fit(); return; }
       if (!dj || !A.dungeonRows(dj, A.key(), 0, 0, {})) { $(".k-ans", P.el).textContent = "The dungeon values fill in after the next hourly update."; return; }
       P.key = key; P.dj = dj; P.art = art; P.boards = boards;
       const span = d => { const a = String(d.levels).split("-").map(Number); return [a[0] || 1, a[1] || a[0] || 60]; };
@@ -472,7 +473,7 @@
       if (t !== P.turn) return;
       const want = wants.routes, key = sig(base(s));
       delete wants.routes;
-      if (key === P.key && !want) { P.size(); return; }
+      if (key === P.key && !want) { P.fit(); return; }
       if (!rd || !(rd.routes || []).length) { $(".k-next", P.el).textContent = "The routes fill in after the next hourly update."; return; }
       if (key !== P.key) { P.stage.clear(); const m = $(".k-mapus", P.el), c = A.mapping(rd.mapping); m.textContent = ""; if (c) m.append(c); }
       const fresh = !P.key;
@@ -486,6 +487,7 @@
   const CLASS_IC = c => "https://render.worldofwarcraft.com/us/icons/56/classicon_" + c.toLowerCase() + ".jpg";
   const lasts = m => m < 1 ? Math.round(m * 60) + " seconds" : m < 60 ? m + " minutes" : m === 60 ? "1 hour" : m / 60 + " hours";
   let raidP = null, bagFull = false;
+  const raidIn = () => raidP || (raidP = A.freshJson("raid.json").then(r => r.ok ? r.json() : null).catch(() => null));
   page("raid", `<div class="k-raid"><div class="k-wrap"><h1>Pack for raid night</h1><div class="k-cls" data-cls="ic"></div><div class="k-ctl"><div class="k-spec"></div><label class="k-sk k-hrs"><span>Raid length <b></b></span><input type="range" min="0.5" max="12" step="0.5" aria-label="Raid length in hours"></label></div></div><div class="k-two"><section class="k-lf">${ARROW}<ul class="k-ul"></ul><div class="k-radd"><input type="search" class="k-in" placeholder="Add a consumable" aria-label="Add a consumable" autocomplete="off"><div class="k-sug" hidden></div></div><p class="k-rnote k-soft"></p><button type="button" class="k-lk k-miss">Is something missing for your class?</button><form class="k-mf" hidden novalidate></form></section>
     <section class="k-st flat"><div class="k-side"><div class="k-bag"></div><div class="k-act"></div><p class="k-night k-soft"></p></div></section></div></div>`,
   function (el) {
@@ -494,7 +496,7 @@
     P.list = new Rows($("ul", el), l => `<div class="k-rrow"><button type="button" class="k-row"><span class="k-t">${ico(l.id)}</span><span class="k-nm"><b>${esc(l.name || nameOf(l.id))}</b><span class="k-soft"></span></span><span class="k-v w0"></span></button><button type="button" class="k-ed" aria-label="Change ${esc(l.name || nameOf(l.id))}">Change</button></div>`, (li, l) => {
       const b = $(".k-row", li), inn = P.pk().includes(l.id), sub = (l.orig !== l.id ? `Instead of ${(P.rj.items[l.orig] || [])[0]}. ` : "") + (l.cheap ? `${l.cheap}% under its usual price. ` : "") + String(l.effect || "").replace(/\.$/, "");
       const v = l.bound ? "<small>can't be traded</small>" : l.total === null ? "<small>none listed</small>" : M(l.total * 1e4) + `<small>${l.count === 1 ? "one" : l.count + " of them"}</small>`;
-      li.classList.toggle("in", inn);   // (packed)
+      li.classList.toggle("packed", inn);
       b.setAttribute("aria-pressed", String(inn));
       const u = $(".k-nm .k-soft", li), w = $(".w0", li);
       if (u.textContent !== sub) u.textContent = sub;
@@ -638,11 +640,11 @@
   },
   function (s) {
     const P = this, el = P.el, R = A.raidPrefs;
-    raidP = raidP || A.freshJson("raid.json").then(r => r.ok ? r.json() : null).catch(() => null);
+    raidIn();
     Promise.all([raidP, month()]).then(([rj, mo]) => {
       if (!rj || !(rj.specs || []).length) { $(".k-rnote", el).textContent = "Raid consumables fill in after the next hourly update."; return; }
       const key = sig(base(s)), fresh = !P.rj;
-      if (key === P.key) { P.size(); return; }
+      if (key === P.key) { P.fit(); return; }
       P.key = key; P.rj = rj; P.mo = mo; P.else_ = {}; P.made = {}; P.bagIds = "";
       const classes = [...new Set(rj.specs.map(x => x["class"]))], pick = (k, first) => {
         const [c, sp] = String(k || "Warrior|Fury").split("|"), of = rj.specs.filter(x => x["class"] === c), old_ = P.sk;
@@ -681,4 +683,7 @@
     P.io = new IntersectionObserver(E => { E.forEach(e => { if (e.isIntersecting) P.show(+e.target.dataset.i); }); }, { rootMargin: "-46% 0px -46% 0px" });
     S.forEach(x => P.io.observe(x));
   }, function () { if (this.on < 0) this.show(0); STEPS.forEach(t => picture("art/addon-" + t[2] + ".webp")); });
+
+  // Once the first page has settled, what the other pages need comes in by itself: they open finished, not in pieces
+  if (!saver) setTimeout(() => idle(() => { month(); raidIn(); A.dungeons(); A.verified(); A.boards(); idle(() => A.routes()); }), 3500);
 })();

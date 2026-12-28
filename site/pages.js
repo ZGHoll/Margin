@@ -53,40 +53,66 @@
     const x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), aw = W - (phone() ? 52 : 150), ah = Math.max(120, H - top - bottom);
     const mw = Math.min(aw / Math.max(0.05, (x1 - x0) / 100), ah / Math.max(0.05, (y1 - y0) / 100 * RATIO), Math.max(W * 1.9, 1500)), mh = mw * RATIO;
     const L = (phone() ? W / 2 : W / 2 + 26) - (x0 + x1) / 200 * mw, T = top + ah / 2 - (y0 + y1) / 200 * mh;
-    const pts = wp.map(p => [L + p[0] / 100 * mw, T + p[1] / 100 * mh]), d = "M" + pts.concat([pts[0]]).map(p => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L");
+    const pts = wp.map(p => [L + p[0] / 100 * mw, T + p[1] / 100 * mh]);
     const kinds = Object.keys(r.mix).sort((a, b) => r.mix[b] - r.mix[a]), size = pts.length > 90 ? 3 : pts.length > 45 ? 3.8 : 4.8, file = A.zoneArt(art, r.zone);
     const h = Math.max(H * 0.5, Math.min(H, T + y1 / 100 * mh + 110));
-    x.pts = pts;
-    return `<div class="k-pw k-map" style="height:${h.toFixed(0)}px">${file ? `<div class="k-zone" data-pic="${file}" style="left:${L.toFixed(1)}px;top:${T.toFixed(1)}px;width:${mw.toFixed(1)}px;height:${mh.toFixed(1)}px"></div>` : ""}</div>` +
-      `<svg class="k-rt" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><path class="u" d="${d}"/><path class="l" d="${d}"/>${pts.map((p, k) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${size}" data-h="${kinds.indexOf((r.point_nodes || [])[k])}"/>`).join("")}<circle class="me" r="6.5"/></svg>`;
+    const at = [0];
+    for (let n = 1; n <= pts.length; n++) { const a = pts[n - 1], b = pts[n % pts.length]; at[n] = at[n - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]); }
+    x.loop = { pts, at, W, H, size, kind: pts.map((p, n) => kinds.indexOf((r.point_nodes || [])[n])), far: at[pts.length], me: 0, pick: 0 };
+    return `<div class="k-pw k-map" style="height:${h.toFixed(0)}px">${file ? `<div class="k-zone" data-pic="${file}" style="left:${L.toFixed(1)}px;top:${T.toFixed(1)}px;width:${mw.toFixed(1)}px;height:${mh.toFixed(1)}px"></div>` : ""}</div><canvas class="k-rt" aria-hidden="true"></canvas>`;
   }
-  // The loop draws itself, a dot walks it, and what one loop pays counts up with it
+  // The loop draws itself, a dot walks it, and what one loop pays counts up with it. On a canvas of its own: the map
+  // under it is never painted again.
   let walking = () => {};
+  function drawLoop(cv) {
+    const o = cv.loop, c = cv.getContext("2d"), px = Math.min(window.devicePixelRatio || 1, 2), P = o.pts, n = P.length, grey = document.documentElement.dataset.theme === "graphite";
+    const line = grey ? "#f0f0f0" : "#ebcf8a", dark = grey ? "#161616" : "#131929", idle = grey ? "#404040" : "#303b5c";
+    if (cv.width !== Math.round(o.W * px)) { cv.width = Math.round(o.W * px); cv.height = Math.round(o.H * px); cv.style.width = o.W + "px"; cv.style.height = o.H + "px"; }
+    c.setTransform(px, 0, 0, px, 0, 0);
+    c.clearRect(0, 0, o.W, o.H);
+    let x = P[0][0], y = P[0][1];
+    c.beginPath(); c.moveTo(x, y);
+    for (let k = 1; k <= n && o.at[k - 1] < o.far; k++) {
+      const a = P[k - 1], b = P[k % n], t = Math.min(1, (o.far - o.at[k - 1]) / Math.max(0.001, o.at[k] - o.at[k - 1]));
+      c.lineTo(x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t);
+    }
+    c.lineJoin = c.lineCap = "round";
+    c.globalAlpha = 0.8; c.strokeStyle = dark; c.lineWidth = 7; c.stroke();
+    c.globalAlpha = 1; c.strokeStyle = line; c.lineWidth = 3.4; c.stroke();
+    for (let k = 0; k < n; k++) {
+      const by = o.far - o.at[k] + 1, hit = by >= 0, lit = o.pick && o.kind[k] === o.of, bump = hit ? clamp(1 - by / 70, 0, 1) * (o.me ? 1 : 0) : 0;   // (each stop swells a little as the dot passes)
+      c.globalAlpha = lit ? 1 : 1 - 0.75 * o.pick;
+      c.fillStyle = lit ? "#fff" : hit ? line : idle; c.strokeStyle = hit ? dark : line; c.lineWidth = 1.6;
+      c.beginPath(); c.arc(P[k][0], P[k][1], o.size * (1 + 0.55 * bump + (lit ? 0.25 * o.pick : 0)), 0, 6.2832); c.fill(); c.stroke();
+    }
+    if (o.me) { c.globalAlpha = o.me; c.fillStyle = "#fff"; c.strokeStyle = dark; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, 6.5, 0, 6.2832); c.fill(); c.stroke(); }
+    c.globalAlpha = 1;
+  }
+  new MutationObserver(() => $$("canvas.k-rt").forEach(cv => { if (cv.loop) drawLoop(cv); })).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   function walk(l, x, count) {
     walking();
-    const svg = $(".k-rt", l);
-    if (!svg) return;
-    const a = $(".l", svg), b = $(".u", svg), me = $(".me", svg), dots = $$("circle:not(.me)", svg), len = a.getTotalLength(), P = x.pts, at = [0];
-    for (let k = 1; k < P.length; k++) at[k] = at[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]);
-    [a, b].forEach(p => { p.style.strokeDasharray = len + " " + len; p.style.strokeDashoffset = len; });
-    dots.forEach(c => c.classList.remove("hit"));
-    me.style.opacity = 1;
-    let hit = 0;
-    walking = run(clamp(1500 + P.length * 9, 1700, 3000), t => {
-      const e = t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2, far = len * e, p = a.getPointAtLength(far);
-      a.style.strokeDashoffset = b.style.strokeDashoffset = (len - far).toFixed(1);
-      me.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
-      while (hit < P.length && at[hit] <= far + 1) dots[hit++].classList.add("hit");
+    const cv = $(".k-rt", l);
+    if (!cv) return;
+    const o = cv.loop = cv.loop || x.loop, len = o.at[o.pts.length];
+    o.far = 0; o.me = 1;
+    drawLoop(cv);
+    walking = run(clamp(1500 + o.pts.length * 9, 1700, 3000), t => {
+      const e = t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
+      o.far = len * e;
+      o.me = t > 0.93 ? (1 - t) / 0.07 : 1;
+      drawLoop(cv);
       if (count) count(e);
-    }, () => { me.style.opacity = 0; });
+    }, () => { o.me = 0; o.far = len; drawLoop(cv); });
   }
   function lightNodes(l) {   // pointing at a herb lights its own stops
-    const svg = $(".k-rt", l);
-    if (!svg || l.lit) return;
+    const cv = $(".k-rt", l);
+    if (!cv || l.lit) return;
     l.lit = true;
+    const s = new Spring(v => { cv.loop.pick = v; drawLoop(cv); }, 0, 24);
+    s.end = 0.004;
     $$(".k-tr[data-h]", l).forEach(t => {
-      t.addEventListener("pointerenter", () => { svg.classList.add("pick"); $$("circle[data-h]", svg).forEach(c => c.classList.toggle("lit", c.dataset.h === t.dataset.h)); });
-      t.addEventListener("pointerleave", () => svg.classList.remove("pick"));
+      t.addEventListener("pointerenter", () => { cv.loop.of = +t.dataset.h; s.go(1); });
+      t.addEventListener("pointerleave", () => s.go(0));
     });
   }
 
@@ -140,10 +166,11 @@
       P.lists.forEach(l => l.on(k));
       P.arrow.to(list.place(k), P.fresh);
       P.fresh = false;
-      rest(() => P.stage.show(k, () => it.art() + cap(it.title || esc(it.name), it.text, it.body()), l => { if (it.shown) it.shown(l); }), now);
+      rest(() => P.stage.show(k, () => P.art(it), l => { if (it.shown) it.shown(l); }), now);
       if (open && phone()) sheet.show(`<h2>${it.title || esc(it.name)}</h2><p>${it.text}</p>` + it.body(), b => { if (it.opened) it.opened(b); });
     };
     P.point = point;
+    P.art = it => it.art() + cap(it.title || esc(it.name), it.text, it.body());
     lf.addEventListener("pointerover", e => { const b = e.target.closest(".k-row"); if (b && !touch) point(b.parentNode.dataset.k); });
     lf.addEventListener("focusin", e => { const b = e.target.closest(".k-row"); if (b) point(b.parentNode.dataset.k); });
     lf.addEventListener("click", e => { const b = e.target.closest(".k-row"); if (b) { point(b.parentNode.dataset.k, true, true); } });
@@ -175,7 +202,7 @@
     Promise.all([A.dungeons(), A.routes(), A.flips(), A.verified(), A.art(), A.boards(), month()]).then(got => {
       if (t !== P.turn) return;
       const p = A.planPrefs(), key = sig(base(s), p);
-      if (key === P.key) { P.size(); return; }
+      if (key === P.key) { P.fit(); return; }
       P.key = key;
       const [dj, rd, flips, vd, art, boards, mo] = got, knows = Object.keys(p.skills), mine = knows.length > 0 || p.set, group = !mine || p.group !== "solo", hours = [], once = [];
       const thumb = (file, x) => `<span class="k-pt" style="background-image:url('${file}');background-position:${x}% 50%"></span>`;
@@ -213,11 +240,11 @@
         const key = prof + ":" + r.id;
         once.push({ k: "c:" + key, name: r.name, thumb: ico(r.itemId), sub: `${prof} ${r.skill || ""}, ${cnt(sold)} sold a day`, value: M(r.profit * 1e4), title: tip(r.itemId, r.name),
           text: `Sells for ${nb(M(r.sell * r.qty * 1e4))}. ${r.listings.toLocaleString("en-US")} listed now, about ${cnt(sold)} sold a day.${A.cooldown(r) ? " It's on a cooldown, so one at a time." : ""}`, art: () => craftArt(r, s),
-          body: () => matsTable(r, 5) + foot(btn("Open in Crafting", `data-to="crafting" data-pick="${esc(key)}"`), btn("Add to shopping list", `data-craft="${esc(key)}"`, "lk")), shown: l => craftChart(l, r, s) });
+          body: () => matsTable(r, 5) + foot(btn("Open in Crafting", `data-to="crafting" data-pick="${esc(key)}"`), `<button type="button" class="k-lk" data-craft="${esc(key)}">Add to shopping list</button>`), shown: l => craftChart(l, r, s), warm: l => craftChart(l, r, s) });
       });
       const res = flips && A.flipRows(flips, A.key(), 0, "", s.cut, A.data.names), ft = A.flipTotal(res);
       if (ft.total > 0) once.push({ k: "f", name: "Flips", thumb: ico(ft.good[0].id), sub: `${plural(ft.good.length, "listing")} under what they sell for`, value: M(ft.total * 1e4),
-        text: `Buy them, list them again at the usual price. Done once, not every hour.`, art: () => '<div class="k-flat"></div>',
+        text: `Buy them, list them again at the usual price. Done once, not every hour.`, art: () => { const cost = ft.good.reduce((a, f) => a + f.buyout, 0) * 1e4, mine = ft.total * 1e4, sell = (cost + mine) / (1 - s.cut); return stack(mine, sell - cost - mine, cost, sell, "yours, if you buy and sell them all", "to buy them all"); },
         body: () => table(ft.good.slice(0, 6).map(f => ({ id: f.id, n: f.name, q: `${f.count > 1 ? f.qty + " for " : ""}${nb(M(f.buyout * 1e4))}`, w: "+" + M(f.profit * 1e4) })), "Listed now", "costs", "profit") + foot(btn("Every flip", 'data-to="flips"')) });
       P.items = hours.slice(0, 5).concat(once);
       P.stage.clear();
@@ -229,12 +256,20 @@
       sinceLine($(".k-since", el), mo);
       P.arrow.off = P.fresh = !was;
       if (P.items.length) P.point(P.items.some(x => x.k === was) ? was : P.items[0].k, true); else P.arrow.hide();
+      P.stage.warm(P.items.filter(x => x.k !== P.on).map(it => [it.k, () => P.art(it), it.warm]));
     });
   }, { size() { const P = this; if (!P.items || !P.on) return; const l = P.lists.find(x => x.at(P.on) >= 0); P.lists.forEach(x => x.set(x.keys.map(k => x.map.get(k).it), true)); if (l) P.arrow.to(l.place(P.on), true); } });
 
   // What moved since you were last here: what you're watching first, then the biggest move each way
   const watch = store.get("watch", {});
-  const moved = (mo, d, f) => mo.items.map(x => ({ x, r: x.line[mo.n] / x.line[d] })).filter(o => o.x.listed >= 20 && Math.abs(o.r - 1) > Math.max(0.05, 2.5 * o.x.swing) && o.r < 5 && o.r > 0.05 && (!f || f === (o.r < 1 ? "down" : "up")))
+  // (a price nobody pays isn't news: only what sells at least twice a day, once the sales are in)
+  // One day's answer is worked out once: Play the month asks for all of them.
+  const sells = (id, house) => { const sd = A.sales && A.soldFor(Number(id), house); return !sd || sd.avg >= 2; };
+  const moved = (mo, d, f) => {
+    if (mo.with !== A.sales) { mo.with = A.sales; mo.days = {}; const house = A.settings().house; mo.live = mo.items.filter(x => x.listed >= 20 && sells(x.id, house)); }
+    return mo.days[d + (f || "")] || (mo.days[d + (f || "")] = movedOn(mo, d, f));
+  };
+  const movedOn = (mo, d, f) => mo.live.map(x => ({ x, r: x.line[mo.n] / x.line[d] })).filter(o => Math.abs(o.r - 1) > Math.max(0.05, 2.5 * o.x.swing) && o.r < 5 && o.r > 0.05 && (!f || f === (o.r < 1 ? "down" : "up")))
     .sort((a, b) => Math.abs(Math.log(b.r)) - Math.abs(Math.log(a.r)));
   const dayBack = mo => clamp((lastDay === null || lastDay >= today ? today - 1 : lastDay) - mo.first, 0, mo.n - 1);
   function sinceLine(p, mo) {
@@ -249,10 +284,14 @@
   }
 
   // ------------------------------------------------------------------ Crafting
+  function stack(mine, cut, cost, all, a, b) {
+    const part = (v, label, k) => `<div class="k-sg ${k}${v / all < 0.13 ? " one" : ""}" style="height:${(100 * v / all).toFixed(2)}%"><i></i><span><b>${M(v)}</b>${label}</span></div>`;
+    return `<div class="k-flat"></div><div class="k-stk">${part(mine, a, "y")}${part(cut, "auction house cut", "x")}${part(cost, b, "z")}</div>`;
+  }
   const totals = (r, s) => { const sell = r.sell * r.qty * 1e4, cut = sell * s.cut; return { sell, cut, mats: r.cost * 1e4, mine: r.profit * 1e4 }; };
   function craftArt(r, s) {   // what one sells for, as a stack: materials, the auction house's cut, yours
-    const t = totals(r, s), all = Math.max(t.sell, t.mats + t.cut), part = (v, label, k) => `<div class="k-sg ${k}${v / all < 0.13 ? " one" : ""}" style="height:${(100 * v / all).toFixed(2)}%"><i></i><span><b>${M(v)}</b>${label}</span></div>`;
-    return `<div class="k-flat"></div><div class="k-stk">${part(Math.max(0, t.mine), "yours to keep", "y")}${part(t.cut, "auction house cut", "x")}${part(t.mats, "materials", "z")}</div><div class="k-hs"><div class="k-hh"><b>Profit by day</b></div><div class="k-chart"></div><p class="k-soft"></p></div>`;
+    const t = totals(r, s);
+    return stack(Math.max(0, t.mine), t.cut, t.mats, Math.max(t.sell, t.mats + t.cut), "yours to keep", "materials") + `<div class="k-hs"><div class="k-hh"><b>Profit by day</b></div><div class="k-chart"></div><p class="k-soft"></p></div>`;
   }
   function craftChart(l, r, s, h) {
     const box = $(".k-hs", l);
@@ -327,20 +366,20 @@
       const r = it.r, t = it.t, src = A.sourceSegments(r.src).map(x => typeof x === "string" ? esc(x) : (x.i ? `<a href="${A.npcUrl(x.i)}" target="_blank" rel="noopener noreferrer">${esc(x.n)}</a>` : esc(x.n)) + (x.z ? ` (${esc(x.z)})` : "")).join("");
       const speed = it.sold >= 5 ? A.speedText(r.itemId, A.settings().house) : "";
       return `<div class="k-det" data-n="1"><h2>${tip(r.itemId, r.name)}</h2><p>${A.skillText(r)}. ${it.sold === null ? "" : `About ${it.sold < 1 ? "one every " + (it.sold > 0 ? Math.min(30, Math.round(1 / it.sold)) + " days" : "month or less") : cnt(it.sold) + " sold a day"}, `}${r.listings.toLocaleString("en-US")} listed now.${speed ? " " + speed + "." : ""}${r.listings < 3 ? ' <span class="warn">Few are listed, so the price may not hold.</span>' : ""}</p>
-        <div class="k-hs"><div class="k-hh"><b>Profit by day</b></div><div class="k-chart"></div><p class="k-soft"></p></div>${matsTable(r, phone() ? 12 : clamp(Math.floor((P.stage.el.clientHeight - 520) / 38), 3, 10))}
+        <div class="k-hs"><div class="k-hh"><b>Profit by day</b></div><div class="k-chart"></div><p class="k-soft"></p></div>${matsTable(r, phone() ? 12 : clamp(Math.floor((P.stage.el.clientHeight - 600) / 38), 3, 10))}
         <div class="k-sum"><div><span>Sells for${r.qty > 1 ? " (" + r.qty + ")" : ""}</span><b>${M(t.sell)}</b></div><div><span>Auction house cut</span><b>${M(t.cut)}</b></div><div class="y"><span>${t.mine < 0 ? "You lose" : "You keep"}</span><b>${M(Math.abs(t.mine))}</b></div></div>
-        <div class="k-ft"><span class="k-step"><button type="button" aria-label="One fewer">-</button><b>1</b><button type="button" aria-label="One more">+</button></span>${btn("Add to shopping list", `data-craft="${esc(it.k)}"`, "")}<button type="button" class="k-lk cp">Copy for the addon</button><button type="button" class="k-lk fv"></button></div>${src ? `<p class="k-src"><b>Where to get it.</b> ${src}</p>` : ""}</div>`;
+        <div class="k-ft"><span class="k-step"><button type="button" aria-label="One fewer">-</button><b>1</b><button type="button" aria-label="One more">+</button></span>${btn("Add to shopping list", `data-craft="${esc(it.k)}"`, "")}<button type="button" class="k-lk k-copy">Copy for the addon</button><button type="button" class="k-lk k-fav"></button></div>${src ? `<p class="k-src"><b>Where to get it.</b> ${src}</p>` : ""}</div>`;
     };
     const wire = (l, it) => {
       const box = $(".k-det", l);
       craftChart(l, it.r, A.settings(), 104);
-      const fv = $(".fv", l), says = () => { fv.textContent = A.favs[it.k] ? "Remove favorite" : "Favorite"; };
+      const fv = $(".k-fav", l), says = () => { fv.textContent = A.favs[it.k] ? "Remove favorite" : "Favorite"; };
       says();
       if (box.wired) return;
       box.wired = true;
       const [a, b] = $$(".k-step button", l), n = $(".k-step b", l), step = d => { box.dataset.n = clamp((+box.dataset.n || 1) + d, 1, 200); n.textContent = box.dataset.n; };
       a.addEventListener("click", () => step(-1)); b.addEventListener("click", () => step(1));
-      $(".cp", l).addEventListener("click", e => { const c = +box.dataset.n || 1; copy(e.target, A.code(A.settings().house, [{ itemId: it.r.itemId, qty: c }], it.r.reagents.map(g => ({ id: g.id, qty: g.qty * c, source: g.source }))) || ""); });
+      $(".k-copy", l).addEventListener("click", e => { const c = +box.dataset.n || 1; copy(e.target, A.code(A.settings().house, [{ itemId: it.r.itemId, qty: c }], it.r.reagents.map(g => ({ id: g.id, qty: g.qty * c, source: g.source }))) || ""); });
       fv.addEventListener("click", () => { if (A.favs[it.k]) delete A.favs[it.k]; else A.favs[it.k] = 1; A.saveFavs(); says(); P.key = ""; A.render(); });
     };
   },

@@ -1,0 +1,61 @@
+/* The separate pages in the new look: Upload, the Windows app, What's new, 404 and every item's own page. Light on
+   purpose (an item page is often someone's first), so it doesn't load look.css. The first blocks are the same colours
+   as look.css, word for word: tests/data/test_look.py says when they differ. */
+@font-face { font-family: Barlow; font-weight: 400; font-display: swap; src: url(fonts/barlow-400.woff2) format("woff2"); }
+@font-face { font-family: Barlow; font-weight: 500; font-display: swap; src: url(fonts/barlow-500.woff2) format("woff2"); }
+@font-face { font-family: Barlow; font-weight: 600 700; font-display: swap; src: url(fonts/barlow-600.woff2) format("woff2"); }
+:root {
+  --sans: Barlow, "Segoe UI", system-ui, sans-serif; --L: max(24px, calc(50vw - 576px)); --H: 72px; --S: 0px; --e: cubic-bezier(.2,.7,.2,1);
+  --k-page: #131929; --k-flat: #1b2440; --k-line: #2a3250; --k-line2: #3a4468; --k-ahi: #465485; --k-a: #303b5c; --k-alo: #222b46; --k-seg: #202b47; --k-hot: #3f4d78;
+  --k-tx: #ebe8df; --k-hi: #fff; --k-b: #d5d8e2; --k-soft: #b3b9ca; --k-gold: #ebcf8a; --k-goldhot: #f8e1a5; --k-ink: #1a1405; --k-gtx: #f3dc9a; --k-ring: #e2c17c; --k-track: #d6b26a;
+  --k-mat: #5a6a9f; --k-cut: #a6adc0; --k-you: #ebcf8a; --k-pos: #72d68f; --k-warn: #e8b45a; --k-sh1: #050812a8; --k-sh2: #05081270; --k-veil: 10, 13, 24; --k-over: #26334f66; --k-slot: #0f1321;
+}
+:root[data-theme="graphite"] {
+  --k-page: #161616; --k-flat: #232323; --k-line: #363636; --k-line2: #4c4c4c; --k-ahi: #5e5e5e; --k-a: #404040; --k-alo: #2c2c2c; --k-seg: #282828; --k-hot: #525252;
+  --k-tx: #e8e8e8; --k-b: #d6d6d6; --k-soft: #b2b2b2; --k-gold: #d9d9d9; --k-goldhot: #f5f5f5; --k-ink: #111; --k-gtx: #f0f0f0; --k-ring: #d4d4d4; --k-track: #bdbdbd;
+  --k-mat: #6c6c6c; --k-cut: #a2a2a2; --k-you: #e8e8e8; --k-sh1: #000000a0; --k-sh2: #00000070; --k-veil: 10, 10, 10; --k-over: #40404066; --k-slot: #0e0e0e;
+}
+:root[data-theme="light"] {
+  --k-page: #f8f3e6; --k-flat: #efe6cf; --k-line: #ddd1b4; --k-line2: #bfae84; --k-ahi: #f6ecd0; --k-a: #e4d6b0; --k-alo: #d4c294; --k-seg: #ebe1c7; --k-hot: #d3c08f;
+  --k-tx: #2a2418; --k-hi: #17130a; --k-b: #3d3626; --k-soft: #5d5442; --k-gold: #8d6919; --k-goldhot: #755612; --k-ink: #fffdf6; --k-gtx: #6f4f0e; --k-ring: #9a7420; --k-track: #9a7420;
+  --k-mat: #8a93b3; --k-cut: #c3b68f; --k-you: #a87d1f; --k-pos: #1d7a3c; --k-warn: #8a5a00; --k-sh1: #5d4a1c40; --k-sh2: #5d4a1c30; --k-veil: 24, 19, 8; --k-over: #e3d4ac66; --k-slot: #fffdf6;
+}
+html, html body, html[data-theme] body { background: var(--k-page); color: var(--k-tx); font: 400 17.5px/1.5 var(--sans); }
+body::before, body::after { display: none; }
+header.topbar { position: static; height: var(--H); background: var(--k-page); border: 0; box-shadow: none; backdrop-filter: none; }
+header.topbar::after, header.topbar::before { display: none; }
+header.topbar > .wrap { display: flex; align-items: center; gap: 18px; max-width: none; height: 100%; margin: 0; padding: 0 var(--L); flex-wrap: nowrap; }
+.topbar .brand { flex: none; display: flex; align-items: center; gap: 10px; text-decoration: none; } .topbar .brand svg { width: 34px; height: 34px; } .topbar .brand small { display: none; }
+.topbar .brand b { font: 700 25px/1 var(--serif); letter-spacing: .03em; color: var(--k-gtx); background: none; -webkit-text-fill-color: currentColor; }
+.topbar nav, .topbar nav.to { display: flex; align-items: center; gap: 26px; margin: 0 0 0 19px; } .topbar nav + nav { margin-left: auto; }
+.topbar nav a { padding: 6px 0; margin: 0; border: 0; background: none; color: var(--k-b); font: 400 17px/1.35 var(--sans); text-decoration: none; } .topbar nav a:hover { color: var(--k-hi); } .topbar .synced { color: var(--k-pos); font-size: 16px; }
+.topbar .isearch { flex: 0 1 300px; min-width: 0; max-width: none; margin-left: auto; } .topbar .isearch input { width: 100%; padding: 8px 12px; border: 0; border-radius: 3px; background: var(--k-seg); color: var(--k-hi); font: 400 17px/1.35 var(--sans); } .topbar .isearch input::placeholder { color: var(--k-soft); }
+html main, html main.wrap, html main.ipage { max-width: none; margin: 0; padding: 26px var(--L) 60px; text-align: left; }
+html main > *, html main section { max-width: 780px; margin-left: 0; margin-right: 0; }
+html main h1 { margin: 0 0 6px; font: 600 38px/1.15 var(--sans); letter-spacing: -.005em; text-transform: none; text-align: left; color: var(--k-tx); background: none; -webkit-text-fill-color: currentColor; text-shadow: none; }
+html main h2, html main h2.group-h, html main .panel h2 { margin: 30px 0 6px; padding: 0; border: 0; font: 600 22px/1.3 var(--sans); letter-spacing: 0; text-transform: none; color: var(--k-tx); } html main h3 { font: 600 18px/1.35 var(--sans); letter-spacing: 0; text-transform: none; color: var(--k-tx); }
+html main .lead { margin: 0 0 10px; font-size: 18.5px; text-align: left; color: var(--k-soft); } html main p, html main li { color: var(--k-b); } html main .muted, html main .hint, html main .small-note { font-size: 16px; color: var(--k-soft); } html main strong, html main b { font-weight: 600; color: var(--k-tx); }
+html main a:not(.btn):not(.cta):not([class^="q"]) { color: var(--k-tx); font-weight: 500; text-decoration: underline; text-decoration-color: var(--k-line2); text-underline-offset: 3px; } html main a:not(.btn):not(.cta):hover { text-decoration-color: var(--k-gtx); }
+html main code { padding: 0; border: 0; background: none; color: var(--k-gtx); font: 400 .93em Consolas, monospace; }
+html main .panel, html main section.panel { margin-top: 26px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+html main .btn, html main .cta { display: inline-block; padding: 9px 31px 9px 17px; border: 0; border-radius: 0; box-shadow: none; clip-path: polygon(0 0,calc(100% - 13px) 0,100% 50%,calc(100% - 13px) 100%,0 100%); background: var(--k-a); color: var(--k-hi); font: 500 17px/1.35 var(--sans); letter-spacing: 0; text-transform: none; text-decoration: none; cursor: pointer; transition: background-color .16s; } html main .btn:hover, html main .cta:hover { background: var(--k-hot); }
+html main .btn.primary, html main .cta { background: var(--k-gold); color: var(--k-ink); font-weight: 600; } html main .btn.primary:hover, html main .cta:hover { background: var(--k-goldhot); } html main .btn:disabled { opacity: .55; cursor: default; }
+html main input[type="text"], html main input[type="search"], html main textarea { border: 0; border-radius: 3px; background: var(--k-seg); box-shadow: none; color: var(--k-hi); font: 400 17px/1.45 var(--sans); padding: 11px 13px; } html main ::placeholder { color: var(--k-soft); opacity: 1; }
+html main .tag { padding: 0; border: 0; border-radius: 0; background: none; font: 400 17px var(--sans); letter-spacing: 0; text-transform: none; color: var(--k-soft); }
+footer { max-width: none; margin: 0; padding: 22px var(--L) 34px; border-top: 1px solid var(--k-line); text-align: left; font-size: 16px; color: var(--k-soft); }
+:focus-visible { outline: 2px solid var(--k-gtx); outline-offset: 2px; }
+/* What's new */
+html main .log h2, html main h2:has(.tag) { font-size: 21px; margin-top: 26px; } html main ul { padding-left: 20px; } html main li { margin: 4px 0; } html main li::marker { color: var(--k-line2); }
+/* an item's own page */
+.ipage .crumbs { margin: 0 0 14px; font-size: 16px; color: var(--k-soft); } html .ipage .crumbs a:not(.btn) { color: var(--k-b); font-weight: 400; } .ipage .ihead { gap: 16px; } .ipage .iicon { width: 58px; height: 58px; border-radius: 3px; } html .ipage h1[class] { margin: 0; } .ipage h1.q1 { color: var(--k-tx); } .ipage .sub { color: var(--k-soft); }
+.ipage .ibig { font: 600 54px/1 var(--sans); color: var(--k-hi); } .ipage .ivs { font-size: 18px; color: var(--k-b); } .ipage .ivs b { color: var(--k-hi); } .ipage .iat, .ipage .ifacts small, .ipage .ifacts em { font-size: 16px; color: var(--k-soft); } .ipage .ifacts { border-color: var(--k-line); } .ipage .ifacts div + div { border-color: var(--k-line); } .ipage .ifacts b { font-size: 20px; }
+.ipage .ichart .p { stroke: var(--k-hi); stroke-width: 2.4; } .ipage .ichart .n { stroke: var(--k-line2); } .ipage .ichart .hd { fill: var(--k-gold); } .ipage .itip { border: 1px solid var(--k-line2); border-radius: 4px; background: var(--k-flat); font-size: 16px; } .ipage .itable { font-size: 17px; } .ipage .itable th { padding: 8px 10px; border: 0; background: none; font: 400 16px var(--sans); letter-spacing: 0; text-transform: none; color: var(--k-soft); } .ipage .itable td { border: 0; border-top: 1px solid var(--k-line); } .ipage .itable th:first-child, .ipage .itable td:first-child { padding-left: 0; } .ipage .itable th:last-child, .ipage .itable td:last-child { padding-right: 0; } .ipage .cta { margin-top: 26px; }
+html main h2, html main section h2, html main .ver h2 { font-family: var(--sans) !important; } html body main h2 .tag, html body main .tag { margin-left: 8px; padding: 0 !important; border: 0 !important; background: none !important; font: 400 17px var(--sans) !important; color: var(--k-soft) !important; }
+html body main.ipage h1[class^="q"] { font: 600 38px/1.15 var(--sans); letter-spacing: -.005em; text-transform: none; font-variant: normal; }
+html main [hidden] { display: none !important; }
+html main.wrap .news h2, html main.wrap .panel h2 { font: 600 21px/1.3 var(--sans) !important; letter-spacing: 0; text-transform: none; color: var(--k-tx); }
+html main .up .drop { padding: 0; border: 0; border-radius: 0; background: none; text-align: left; } html main .up .drop textarea { display: block; min-height: 104px; border: 1.5px dashed var(--k-line2); background: var(--k-seg); font-size: 16.5px; } html main .up .drop:hover textarea, html main .up .drop.over textarea { border-color: var(--k-gtx); } html main .up .or { margin: 9px 0 0; font-size: 16.5px; color: var(--k-soft); } html main .linkbtn { padding: 0; border: 0; background: none; color: var(--k-tx); font: 500 16.5px var(--sans); text-decoration: underline; text-decoration-color: var(--k-line2); text-underline-offset: 3px; cursor: pointer; }
+html main .up .go { display: flex; justify-content: flex-start; align-items: center; gap: 14px; margin: 18px 0 8px; } html main .up .go .btn { min-width: 0; } html main .up #hint { text-align: left; } html main .ways { margin-top: 26px; } html main .way { padding: 0; border: 0; } html main .way h3 { margin: 0 0 3px; color: var(--k-tx); } html main .way p { font-size: 16.5px; }
+html main summary { color: var(--k-tx); font: 600 18px var(--sans); letter-spacing: 0; text-transform: none; }
+html main ol li::marker { color: var(--k-soft); }
+@media (max-width: 860px) { :root { --L: 18px; --H: 62px; } header.topbar { height: auto; } header.topbar > .wrap { flex-wrap: wrap; gap: 4px 14px; padding: 12px var(--L) 6px; } .topbar .brand svg { width: 28px; height: 28px; } .topbar .brand b { font-size: 21px; } .topbar nav.to { order: 3; flex: 1 1 100%; justify-content: space-between; gap: 6px; margin: 0; } .topbar nav.to a { font-size: 16px; } .topbar .isearch { flex: 1 1 120px; } html main, html main.wrap, html main.ipage { padding-top: 16px; } html main h1 { font-size: 30px; } .ipage .ibig { font-size: 44px; } }

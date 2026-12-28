@@ -14,6 +14,7 @@ SITE, LIVE, KEEP = os.path.join(ROOT, "site"), "https://margintools.app/", os.pa
 PAGES = {"", "plan", "crafting", "gathering", "routes", "flips", "dungeons", "raid", "disenchant", "crates", "prices", "addon", "call"}
 TYPES = {".json": "application/json", ".js": "text/javascript", ".css": "text/css", ".html": "text/html; charset=utf-8", ".webp": "image/webp",
          ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".woff": "font/woff", ".txt": "text/plain", ".ico": "image/x-icon"}
+NAV = b'<nav class="to" aria-label="Margin sections"><a href="../plan">Plan</a><a href="../crafting">Crafting</a><a href="../routes">Gathering</a><a href="../prices">Prices</a><a href="../dungeons">Dungeons</a><a href="../raid">Raid</a></nav>'
 lock, months = threading.Lock(), {}
 
 
@@ -75,6 +76,8 @@ class Handler(SimpleHTTPRequestHandler):
             with open(file, "rb") as f:
                 return self.send(200, f.read(), os.path.splitext(file)[1])
         status, body = live(name)
+        if name.startswith("item/") and b"doc.css" not in body:   # (until the live pages are made with the new look)
+            body = body.replace(b'<link rel="stylesheet" href="../c.css">', b'<link rel="stylesheet" href="../c.css"><link rel="stylesheet" href="../doc.css">').replace(b'</a><form class="isearch"', b'</a>' + NAV + b'<form class="isearch"')
         self.send(status, body, os.path.splitext(name)[1] or ".html")
 
     def send(self, status, body, ext):

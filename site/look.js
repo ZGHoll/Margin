@@ -101,9 +101,10 @@
     return v;
   })();
   const lastDay = visits.last ? Math.floor(visits.last / 864e5) : null;
-  const md = d => dayDate(d).toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", timeZone: "UTC" });
-  const since = d => d >= today ? "Today" : d === today - 1 ? "Since yesterday" : d > today - 7 ? "Since " + dayDate(d).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" })
-    : "Since " + dayDate(d).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
+  const kept = f => { const m = {}; return d => m[d] || (m[d] = f(d)); };   // (dates are slow to write out, and Play the month asks for one a frame)
+  const md = kept(d => dayDate(d).toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", timeZone: "UTC" }));
+  const since = kept(d => d >= today ? "Today" : d === today - 1 ? "Since yesterday" : d > today - 7 ? "Since " + dayDate(d).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" })
+    : "Since " + dayDate(d).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" }));
 
   // One market's last month (history/month-<ruleset>-<house>.json): {first, n, items, by}, or null
   const months = {};
@@ -127,6 +128,18 @@
   }
 
   // ------------------------------------------------------------------ pieces
+  // The highlight under a pick or a tab: a bar that stretches and a point that rides on its end. Both are moved by the
+  // graphics card, so it keeps gliding while the page behind it is being made.
+  class Glide {
+    constructor(g) { g.innerHTML = "<i></i><i></i>"; [this.bar, this.tip] = g.children; this.g = g; }
+    to(b, now) {
+      const x = b.offsetLeft, y = b.offsetTop, w = b.offsetWidth, h = b.offsetHeight, p = Math.round(h * 0.36);
+      if (this.h !== h) { this.h = h; this.g.style.height = h + "px"; this.g.style.setProperty("--p", p + 1 + "px"); }
+      if (now) { this.g.classList.add("now"); requestAnimationFrame(() => requestAnimationFrame(() => this.g.classList.remove("now"))); }
+      this.bar.style.transform = `translate3d(${x}px,${y}px,0) scaleX(${(w - p) / 100})`;
+      this.tip.style.transform = `translate3d(${x + w - p - 1}px,${y}px,0)`;
+    }
+  }
   // A row of picks joined like the site's tabs, with a highlight that glides
   class Seg {
     constructor(el, options, value, pick, label) {
@@ -142,9 +155,7 @@
     }
     fill(options, value) {
       this.el.innerHTML = '<span class="k-gl" aria-hidden="true"></span>' + options.map(o => `<button type="button" data-k="${esc(o[0])}"${o[2] ? ` title="${esc(o[2])}" aria-label="${esc(o[2])}"` : ""}>${o[1]}</button>`).join("");
-      const g = this.el.firstChild;
-      this.x = new Spring(v => { g.style.transform = `translate3d(${v.toFixed(1)}px,${(this.y || 0)}px,0)`; }, 0, 28);
-      this.w = new Spring(v => { g.style.width = v.toFixed(1) + "px"; }, 0, 28);
+      this.gl = new Glide(this.el.firstChild);
       this.fresh = true;
       this.set(value, true);
     }
@@ -158,21 +169,24 @@
       if (!b || !this.el.offsetParent) { this.fresh = true; return; }
       now = now || this.fresh;
       this.fresh = false;
-      const g = this.el.firstChild;
-      if (this.y !== b.offsetTop) { this.y = b.offsetTop; g.style.height = b.offsetHeight + "px"; this.x.draw(this.x.x); }
-      this.x.go(b.offsetLeft, now); this.w.go(b.offsetWidth, now);
+      this.gl.to(b, now);
     }
   }
   const segs = new Set();
   // The header's six tabs glide the same way
+  // Whether the small tabs and the "Is that yours?" line are there (a class, because :has() would be worked out again
+  // for every little change on the page)
+  const main = $("main"), tabs = $(".sections"), note = $(".house-line"), seen = () => { main.classList.toggle("tabbed", !!tabs && !tabs.hidden); main.classList.toggle("noted", !!note && !note.hidden); };
+  [tabs, note].forEach(e => { if (e) new MutationObserver(seen).observe(e, { attributes: true, attributeFilter: ["hidden"] }); });
+  seen();
   const nav = $(".groups"), navGl = nav && $(".gl", nav);
-  const navX = new Spring(v => { navGl.style.transform = `translate3d(${v.toFixed(1)}px,0,0)`; }, 0, 24), navW = new Spring(v => { navGl.style.width = v.toFixed(1) + "px"; }, 0, 24);
+  const navG = navGl && new Glide(navGl);
   let navOn = false;
   function navGlide(b, now) {
     b = b || $(".grp.on", nav);
     navGl.style.opacity = b ? 1 : 0;
     if (!b) { navOn = false; return; }
-    navX.go(b.offsetLeft, now || !navOn); navW.go(b.offsetWidth, now || !navOn);
+    navG.to(b, now || !navOn);
     navOn = true;
   }
   if (nav) {
@@ -189,11 +203,13 @@
   }
 
   // A list whose rows are told apart by a key: they glide to their new place, fade in and fade out
+  let wide = innerWidth;
+  addEventListener("resize", () => { wide = innerWidth; });
   class Rows {
     constructor(ul, make, fill) { this.ul = ul; this.make = make; this.fill = fill; this.map = new Map(); this.keys = []; }
-    get h() { return parseFloat(getComputedStyle(this.ul).getPropertyValue("--row")) || 62; }
+    get h() { if (this.hv !== wide) { this.hv = wide; this.ht = parseFloat(getComputedStyle(this.ul).getPropertyValue("--row")) || 62; } return this.ht; }
     set(items, now) {
-      const h = this.h, first = !this.keys.length, seen = new Set(), born = [];
+      const h = this.h, first = !this.keys.length, seen = new Set(), tall = items.length * h + "px";
       items.forEach((it, i) => {
         let r = this.map.get(it.k);
         if (r && r.gone) { clearTimeout(r.gone); r.gone = 0; r.li.classList.remove("out"); }
@@ -203,7 +219,7 @@
           li.innerHTML = this.make(it);
           r = { li, y: new Spring(v => { li.style.transform = `translate3d(0,${v.toFixed(1)}px,0)`; }, i * h, 21) };
           r.y.draw(i * h);
-          if (!first && !now) { li.className = "in"; born.push(li); }
+          if (!first && !now) li.className = "in";   // (fades in by itself: an animation, so nothing has to be measured)
           this.map.set(it.k, r);
           this.ul.append(li);
         }
@@ -214,45 +230,63 @@
         seen.add(it.k);
       });
       this.map.forEach((r, k) => { if (!seen.has(k) && !r.gone) { r.li.classList.add("out"); r.gone = setTimeout(() => { r.li.remove(); this.map.delete(k); }, now ? 0 : 240); } });
-      if (born.length) { this.ul.offsetWidth; born.forEach(li => li.classList.remove("in")); }
       this.keys = items.map(x => x.k);
-      this.ul.style.height = items.length * h + "px";
+      if (this.ul.style.height !== tall) this.ul.style.height = tall;
       clearTimeout(this.sort);   // the page's own order follows once things have settled (Tab, screen readers)
-      this.sort = setTimeout(() => { if (!this.ul.contains(document.activeElement)) this.keys.forEach(k => { const r = this.map.get(k); if (r) this.ul.append(r.li); }); }, 900);
+      this.sort = setTimeout(() => { if (!this.ul.contains(document.activeElement) && this.keys.some((k, i) => this.ul.children[i] !== this.li(k))) this.keys.forEach(k => { const r = this.map.get(k); if (r) this.ul.append(r.li); }); }, 900);
     }
     at(k) { return this.keys.indexOf(k); }
     li(k) { const r = this.map.get(k); return r && r.li; }
     on(k) { this.map.forEach((r, key) => { const b = r.li.firstElementChild; b.classList.toggle("on", key === k); }); }
-    place(k) { return this.ul.offsetTop + this.at(k) * this.h; }
+    place(k, same) { if (!same || this.top === undefined) this.top = this.ul.offsetTop; return this.top + this.at(k) * this.h; }   // (same: nothing above the list has changed)
   }
 
   // The big picture beside a list. Each thing pointed at has a layer of its own, kept once made; the next one fades in
   // over the last when its picture is ready.
+  const saver = !!(navigator.connection && navigator.connection.saveData), idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 60));
   class Stage {
     constructor(el) { this.el = el; this.map = new Map(); }
+    make(k, build) {
+      const l = document.createElement("div");
+      l.className = "k-ly";
+      l.inert = true;
+      l.innerHTML = build();
+      this.el.append(l);
+      this.map.set(k, l);
+      if (this.map.size > 16) { const [key, gone] = [...this.map].find(x => x[0] !== k && !x[1].classList.contains("on")); gone.remove(); this.map.delete(key); }
+      return l;
+    }
+    // Makes the next ones while nothing else is happening, so pointing at them only has to fade them in: [[key, build, then]]
+    warm(L) {
+      if (saver) return;
+      const id = this.warming = {}, next = () => {
+        if (this.warming !== id || !L.length) return;
+        if (moving.size || document.hidden) { setTimeout(next, 250); return; }
+        const [k, build, then] = L.shift();
+        if (!this.map.has(k)) { const l = this.make(k, build); $$("[data-pic]", l).forEach(e => picture(e.dataset.pic).then(() => { e.style.backgroundImage = `url("${e.dataset.pic}")`; })); if (then) then(l); }
+        idle(next);
+      };
+      idle(next);
+    }
     show(k, build, then) {
       if (this.k === k) return;
       this.k = k;
       let l = this.map.get(k);
       if (!l) {
-        l = document.createElement("div");
-        l.className = "k-ly";
-        l.innerHTML = build();
-        this.el.append(l);
-        this.map.set(k, l);
-        if (this.map.size > 16) { const [key, gone] = [...this.map].find(x => x[0] !== k && !x[1].classList.contains("on")); gone.remove(); this.map.delete(key); }
+        l = this.make(k, build);
       }
       const urls = $$("[data-pic]", l).map(e => e.dataset.pic), go = () => {
         if (this.k !== k) return;
         $$("[data-pic]", l).forEach(e => { if (!e.style.backgroundImage) e.style.backgroundImage = `url("${e.dataset.pic}")`; });
-        l.offsetWidth;
+        const cap = $(".k-cap", l), stk = $(".k-stk", l);
+        if (cap && stk) stk.style.setProperty("--c", cap.offsetHeight + "px"); else l.offsetWidth;
         this.map.forEach((x, key) => { x.classList.toggle("on", key === k); x.inert = key !== k; });
         if (then) then(l);
       };
       if (urls.every(u => ready[u] && ready[u].in)) go();
       else Promise.race([Promise.all(urls.map(picture)), wait(900)]).then(go);
     }
-    clear() { this.map.forEach(l => l.remove()); this.map.clear(); this.k = null; }
+    clear() { this.warming = null; this.map.forEach(l => l.remove()); this.map.clear(); this.k = null; }
   }
 
   // Phones: what the stage says on a big screen comes up from the bottom, and goes back down with a finger
@@ -272,14 +306,15 @@
     box.addEventListener("touchend", e => { if (from === null) return; const d = e.changedTouches[0].clientY - y0, fast = d / Math.max(1, Date.now() - t0); from = null; if (d > h * 0.3 || (d > 24 && fast > 0.5)) close(); else y.go(0); });
     $(".k-grip", el).addEventListener("click", close);
     document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
-    document.addEventListener("click", e => { if (open && !box.contains(e.target) && !e.target.closest("[data-sheet]") && document.contains(e.target)) close(); });
+    document.addEventListener("click", e => { if (open && !box.contains(e.target) && !e.target.closest("[data-sheet], .k-row, .k-ed") && document.contains(e.target)) close(); });
     return { close, get on() { return open; }, show(html, then) {
       body.innerHTML = html;
       body.scrollTop = 0;
       el.classList.add("on");
       h = box.offsetHeight;
-      if (!open) y.go(h + 30, true);
-      open = true;
+      const was = open;
+      open = true;   // (first: the spring's end clears a closed sheet)
+      if (!was) y.go(h + 30, true);
       el.offsetWidth;
       el.classList.add("up");
       y.go(0);
@@ -322,7 +357,7 @@
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-copy]"), g = e.target.closest("[data-to]");
     if (b) copy(b, b.dataset.copy);
-    if (g) { e.preventDefault(); const [sec, tab] = g.dataset.to.split("/"); if (g.dataset.pick) MarginLook.pick(sec, g.dataset.pick); A.go(sec, tab); }
+    if (g) { e.preventDefault(); const [sec, tab] = g.dataset.to.split("/"); if (g.dataset.pick) MarginLook.pick(sec, g.dataset.pick); leave(() => A.go(sec, tab)); }
   });
   const table = (rows, a, b, c) => `<div class="k-tb"><div class="k-th"><span>${a}</span><span>${b}</span><span>${c}</span></div>` +
     rows.map(r => `<div class="k-tr"${r.d === undefined ? "" : ` data-h="${r.d}"`}>${ico(r.id)}<b>${r.id ? tip(r.id, r.n) : esc(r.n)}</b><span class="k-soft">${r.q || ""}</span><span class="k-w">${r.w}</span></div>`).join("") + "</div>";
@@ -330,7 +365,7 @@
   // ------------------------------------------------------------------ pages
   const pages = {}, wants = {};
   let now, nowOwn = null, turning = 0;
-  function page(name, html, start, draw, extra) { pages[name] = Object.assign({ html, start, draw }, extra); }
+  function page(name, html, start, draw, extra) { pages[name] = Object.assign({ html, start, draw, fit() { const v = innerWidth + "x" + innerHeight; if (this.at !== v && this.size) this.size(); this.at = v; } }, extra); }   // (fit: only when the window changed)
   function made(name) {
     const p = pages[name];
     if (!p.el) {
@@ -345,6 +380,7 @@
   }
   // From one page to the next: the last one fades where it stood while the new one comes up in its place
   function turn(own, key) {
+    seen();
     navGlide();
     if (key === now) return;
     const from = now === undefined ? null : nowOwn ? pages[nowOwn].el : old, to = own ? made(own) : old, y = scrollY;
@@ -356,30 +392,39 @@
     document.body.classList.toggle("k-own", !!own);
     look.hidden = false; old.hidden = false;
     clearTimeout(turning);
-    [...look.children, old].forEach(e => { if (e !== from && e !== to) { e.hidden = true; e.classList.remove("k-go", "k-come"); } });
-    to.classList.remove("k-go");
+    [...look.children, old].forEach(e => { if (e !== from && e !== to) { e.hidden = true; e.classList.remove("k-go", "k-come", "k-out"); } });
+    to.classList.remove("k-go", "k-out");
+    to.style.removeProperty("--S");
     to.hidden = false;
     if (first) { old.hidden = to !== old; look.hidden = !own; return; }
     if (y) window.scrollTo({ top: 0, behavior: "instant" });
     if (calmQ.matches) { if (from && from !== to) from.hidden = true; look.hidden = !own; old.hidden = !!own; return; }
-    if (from && from !== to) { from.style.setProperty("--y", y + "px"); from.classList.remove("k-come"); from.classList.add("k-go"); }
+    if (from && from !== to) { from.style.setProperty("--y", y + "px"); from.classList.remove("k-come"); from.classList.add("k-go"); from.classList.remove("k-out"); }
     to.classList.add("k-come");
     to.offsetWidth;
     requestAnimationFrame(() => requestAnimationFrame(() => to.classList.remove("k-come")));
     turning = setTimeout(() => { if (from && from !== to) { from.hidden = true; from.classList.remove("k-go"); } look.hidden = !nowOwn; old.hidden = !!nowOwn; }, 260);
   }
+  // A click on a tab: the page you're on starts fading at once, and the next one is made while it does
+  function leave(go) {
+    const from = now === undefined ? null : nowOwn ? pages[nowOwn].el : old, was = now;
+    if (!from || calmQ.matches) { go(); return; }
+    from.style.setProperty("--S", getComputedStyle(from).getPropertyValue("--S"));   // (the small tabs may come or go: what's fading stays where it was)
+    from.classList.add("k-out");
+    requestAnimationFrame(() => setTimeout(() => { go(); if (now === was) { from.classList.remove("k-out"); from.style.removeProperty("--S"); } }));
+  }
   let drawn = {};
   const MarginLook = window.MarginLook = {
     owns: (sec, tab) => sec === "crafting" ? (tab === "rank" ? "crafting" : null) : sec === "dungeons" ? (tab === "clears" ? "dungeons" : null) : pages[sec] ? sec : null,
-    turn,
-    draw(name, s) { drawn[name] = s; made(name); pages[name].draw(s); segs.forEach(g => { if (g.fresh) g.glide(null, true); }); },
+    turn, leave,
+    draw(name, s) { drawn[name] = s; made(name); const p = pages[name], v = innerWidth + "x" + innerHeight; if (p.at === undefined) p.at = v; p.draw(s); segs.forEach(g => { if (g.fresh) g.glide(null, true); }); },
     pick(kind, a, b) { wants[kind === "recipe" ? "crafting" : kind === "route" ? "routes" : kind === "dungeon" ? "dungeons" : kind] = b === undefined ? a : [a, b]; },
     get page() { return nowOwn; }, Spring, moving
   };
   let sizeT = 0;
   addEventListener("resize", () => {
     clearTimeout(sizeT);
-    sizeT = setTimeout(() => { navGlide(null, true); segs.forEach(g => g.glide(null, true)); if (nowOwn && pages[nowOwn].size) pages[nowOwn].size(); }, 90);
+    sizeT = setTimeout(() => { navGlide(null, true); segs.forEach(g => g.glide(null, true)); if (nowOwn) pages[nowOwn].fit(); }, 90);
   });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { navGlide(null, true); segs.forEach(g => g.glide(null, true)); });
   // The search: a line across the header, its answers under it, the page dimmed behind
@@ -397,8 +442,8 @@
     });
   }
   const addBtn = document.getElementById("getAddon");
-  if (addBtn) addBtn.addEventListener("click", () => A.go("addon"));
+  if (addBtn) addBtn.addEventListener("click", () => leave(() => A.go("addon")));
 
   window.MarginKit = { A, $, $$, calmQ, phoneQ, touch, clamp, wait, esc, plural, Spring, run, picture, painting, big, M, nb, G, pct, hm, hs, TIMES, iconUrl, ico, nameOf, tip, store, prefs, keepPrefs,
-    today, dayDate, visits, lastDay, md, since, month, history, Seg, ARROW, Arrow, Rows, Stage, sheet, popover, rest, said, copy, table, page, pages, wants };
+    today, dayDate, visits, lastDay, md, since, month, history, Seg, ARROW, Arrow, Rows, Stage, sheet, popover, idle, saver, rest, said, copy, table, page, pages, wants };
 })();
