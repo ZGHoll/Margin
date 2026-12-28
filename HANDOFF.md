@@ -120,6 +120,9 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 ## A new look for the website (12/27/2026: mockups only, nothing on the site has changed)
 - Zach wants a refresh without the usual AI-made traits, that stands out, stays calm ("It feels cartoony" ended the first ones) and leads people to the addon. The brand's navy
   and gold stay exactly as they are. No Discord posts for this one.
+- It must never read as an ad for the addon (Zach: "it can't feel like that"): the addon has one quiet button in the header, its own page, and a line only where it's of use (a route's
+  command, "Copy for the addon"). The space beside the list is the site's own numbers: best drops, the herbs on the way, materials, price history, "Add to shopping list".
+- A picture melts into the page, never a flat box under it ("Image -> flat navy" felt choppy).
 - Picked so far: the list on the left points into a big picture on the right (a dungeon's painting, the zone's map with its route, or what a craft is made of), Crafting as bars
   (materials, the house's cut, yours), hover effects, and an addon page that changes as you scroll. The arrow is a bar that fades in from the list, lit from above, with gold only at its tip.
 - The demo: `margin-new-site-demo.html` in `8 Mockups and tests/Website without the AI look` (PC and Drive; how it's made in `source` on the PC). One file, real prices of 12/27.
