@@ -22,5 +22,11 @@ check("one market: days and hours come along", one["days"] == hist["days"] and o
 check("empty markets get no file", not (u.SITE_DIR / "sales" / "1-112.json").exists())
 check("odd keys never become file names", sorted(p.name for p in (u.SITE_DIR / "sales").iterdir()) == ["1-113.json", "1-114.json"],
       sorted(p.name for p in (u.SITE_DIR / "sales").iterdir()))
+long = {"days": [f"2026-12-{d:02d}" for d in range(1, 21)], "hours": [24] * 20, "method": 4, "houses": {"1:113": {"2770": list(range(20)), "9": [1, 2]}}}
+u.publish_sales(long)
+one = json.loads((u.SITE_DIR / "sales" / "1-113.json").read_text())
+check("one market: the last 14 days", one["days"] == long["days"][-14:] and len(one["hours"]) == 14 and one["houses"]["1:113"]["2770"] == list(range(6, 20)), one)
+check("one market: a row of another length is left as it is", one["houses"]["1:113"]["9"] == [1, 2])
+check("the whole file keeps every day", json.loads((u.SITE_DIR / "sales.json").read_text()) == long and long["houses"]["1:113"]["2770"] == list(range(20)))
 print("sales split: " + ("all passed" if not fails else f"{fails} failed"))
 sys.exit(1 if fails else 0)

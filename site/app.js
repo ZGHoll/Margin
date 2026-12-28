@@ -296,11 +296,17 @@
     return out;
   }
 
-  function levelingRows(data, s) {
+  // A recipe that needs the top skill can't raise it. What it sells for only counts when you'd get that: a few listed
+  // and at least one sold a day (sold(itemId): a day's sales, or null when there's no telling yet). Skill 300 epics with
+  // four matching listings and two sales in 18 days used to lead the list as a "profit" of 250g (12/27/2026).
+  var TOP_SKILL = 300;
+  function levelingRows(data, s, sold) {
     var rows = computeRows(data, Object.assign({}, s, { hideIncomplete: false, hideScarce: false, minListings: 0 }));
-    return rows.filter(function (r) { return r.rawCost !== null; }).map(function (r) {
-      var resale = r.sell !== null ? r.qty * r.sell * (1 - s.cut) : 0;
-      return { id: r.id, itemId: r.itemId, name: r.name, tier: r.tier, tierLabel: r.tierLabel, skill: r.skill, skillNote: r.skillNote, cost: r.rawCost, resale: resale, net: r.rawCost - resale, sellable: r.sell !== null };
+    return rows.filter(function (r) { return r.rawCost !== null && !(r.skill >= TOP_SKILL); }).map(function (r) {
+      var day = sold ? sold(r.itemId) : null;
+      var why = r.sell === null ? "no auction price" : r.sellSource !== "auction" ? "" : r.listings < SCARCE ? "only " + r.listings + " listed" : day !== null && day < 1 ? "under 1 sold a day" : "";
+      var resale = why ? 0 : r.qty * r.sell * (1 - s.cut);
+      return { id: r.id, itemId: r.itemId, name: r.name, tier: r.tier, tierLabel: r.tierLabel, skill: r.skill, skillNote: r.skillNote, cost: r.rawCost, resale: resale, net: r.rawCost - resale, sellable: !why, why: why };
     }).sort(function (a, b) { return a.net - b.net; });
   }
 
@@ -1524,7 +1530,7 @@
       skill.title = skillText(r);
       nameInfo.appendChild(skill);
       if (r.status !== "ok") nameInfo.appendChild(el("span", r.status, "warn"));
-      var speed = speedTag(r.itemId, s.house), thin = r.status === "ok" && r.listings < SCARCE;
+      var speed = r.sold === null || r.sold >= 1 ? speedText(r.itemId, s.house) : "", thin = r.status === "ok" && r.listings < SCARCE;
       var soldText = r.sold === null ? "" : r.sold > 0 && r.sold < 1 ? "under 1 sold a day" : formatCount(r.sold) + " sold a day";
       var small = el("small", null, "rk-sm");   // phones: what the hidden columns say
       small.appendChild(el("span", r.listings + " listed", thin ? "thin" : ""));
@@ -1542,7 +1548,7 @@
       if (thin) listedCell.title = "Fewer than " + SCARCE + " listed, so the price may not hold";
       tr.appendChild(listedCell);
       var soldCell = el("td", r.sold === null ? "-" : formatCount(r.sold), "num hide-sm" + (r.sold === null || r.sold < 1 ? " few" : ""));
-      soldCell.title = (r.sold === null ? "Not enough sales data yet" : "Estimated sold per day at this auction house (average of the last 7 days)") + (speed ? ". " + speed.title : "");
+      soldCell.title = (r.sold === null ? "Not enough sales data yet" : "Estimated sold per day at this auction house (average of the last 7 days)") + (speed ? ". " + speed : "");
       tr.appendChild(soldCell);
       var costCell = el("td", formatGold(r.cost), "num" + (r.scarce.length ? " thin" : ""));
       if (r.scarce.length) costCell.title = "Fewer than " + SCARCE + " listed: " + r.scarce.join(", ");
@@ -1579,7 +1585,7 @@
         var say = [];
         if (thin) say.push(r.listings ? "Only " + r.listings + " listed, so the price may not hold." : "None listed right now.");
         if (r.scarce.length) say.push("Hard to buy right now, fewer than " + SCARCE + " listed: " + r.scarce.join(", ") + ".");
-        if (speed && (r.sold === null || r.sold >= 1)) say.push(speed.title + ".");
+        if (speed) say.push(speed + ".");
         if (say.length) dcell.appendChild(el("p", say.join(" "), "rk-say"));
         var both = el("div", null, "btnrow rk-acts");   // phones: the row's own two buttons
         both.appendChild(listButton("Add to shopping list", "navbtn", "Added"));
@@ -2430,19 +2436,36 @@
   }
 
   // ---- tab: leveling helper
+  var lvlLimit = RANK_PAGE, lvlSig = "";
   function renderLvl(s) {
     var box = $("lvlBody");
     box.textContent = "";
-    var rows = levelingRows(data, s);
+    var rows = levelingRows(data, s, function (id) { var sd = soldFor(id, s.house); return sd ? sd.avg : null; }).slice(0, 200);
     if (!rows.length) { box.appendChild(note("No priced recipes found. Try clearing the filters.", "empty")); return; }
-    var t = makeTable([{ label: "Recipe" }, { label: "Reagent cost", num: true }, { label: "Resale value", num: true, hideSm: true }, { label: "Net cost", num: true }]);
-    rows.slice(0, 200).forEach(function (r) {
-      var name = nameBlock(r.name, r.itemId);
-      var sub = [r.tierLabel, skillText(r)].filter(Boolean).join(" · ") + (r.sellable ? "" : " - " + "no auction price, counted as not resellable");
-      if (sub) name.appendChild(el("div", sub, "rtier"));
-      addRow(t, [withIcon(r.itemId, qualityOf(r.itemId), name, r.name, iconFor(s.profession)), formatGold(r.cost), r.sellable ? formatGold(r.resale) : "-", el("span", formatGold(r.net), r.net <= 0 ? "pos" : "")]);
-    });
+    var sig = JSON.stringify(s);
+    if (sig !== lvlSig) { lvlSig = sig; lvlLimit = RANK_PAGE; }
+    var t = makeTable([{ label: "Recipe" }, { label: "Reagent cost", num: true, hideSm: true }, { label: "Resale value", num: true, hideSm: true }, { label: "Net cost", num: true }]);
+    if (tableSorts[t.key]) lvlLimit = rows.length;   // sorted by a column: all of them, or it would only sort the ones showing
+    var more = el("div", null, "more-wrap"), shown = 0;
+    function show(upTo) {
+      rows.slice(shown, upTo).forEach(function (r) {
+        var name = nameBlock(r.name, r.itemId);
+        var sub = [r.tierLabel, skillText(r)].filter(Boolean).join(" · ") + (r.sellable ? "" : " - " + r.why + ", so resale isn't counted");
+        if (sub) name.appendChild(el("div", sub, "rtier"));
+        name.appendChild(el("small", formatGold(r.cost) + " to make", "rk-sm"));   // phones: what the hidden column says
+        addRow(t, [withIcon(r.itemId, qualityOf(r.itemId), name, r.name, iconFor(s.profession)), formatGold(r.cost), r.sellable ? formatGold(r.resale) : "-", el("span", formatGold(r.net), r.net <= 0 ? "pos" : "")]);
+      });
+      shown = lvlLimit = Math.min(upTo, rows.length);
+      more.textContent = "";
+      more.hidden = shown >= rows.length;
+      if (more.hidden) return;
+      more.appendChild(el("p", "Showing the " + shown + " cheapest of " + rows.length + " recipes."));
+      more.appendChild(button("Show " + Math.min(RANK_PAGE, rows.length - shown) + " more", "more-btn", function () { show(shown + RANK_PAGE); }));
+    }
+    show(lvlLimit);
+    t.wrap.querySelector("thead").addEventListener("click", function () { show(rows.length); }, true);   // (before the sort itself)
     box.appendChild(t.wrap);
+    box.appendChild(more);
   }
 
   // ---- section: Gathering
@@ -2951,25 +2974,32 @@
     var file = art && art.zones && art.zones[zone];
     return file && /^[a-z0-9-]+\.(jpg|webp|png)$/.test(file) ? "art/" + file : null;
   }
-  // Fetched ahead while nothing else is going on, so they're there when Dungeons or Routes opens (12/21/2026: they came
-  // in a moment after the rows). Only the ones those lists open with; not in the light theme (it shows none) or when
-  // the browser asks to save data.
-  var artAhead = [], artAsked = false;
-  function fetchArtAhead() {
+  // Fetched a moment before Dungeons or Routes opens, as the mouse comes to rest on its tab or a finger touches it, so
+  // they don't come in after the rows (12/21/2026). Until 12/27/2026 every first visit fetched them all, 1.7 of its 2.5 MB,
+  // and one visit in ten opens either. Only the ones that list opens with; not in the light theme (it shows none) or
+  // when the browser asks to save data.
+  var artAhead = {};
+  function fetchArtAhead(sec) {
     var net = navigator.connection;
-    if (artAsked || document.documentElement.getAttribute("data-theme") === "light") return;
+    if (artAhead[sec] || !pageReady || document.documentElement.getAttribute("data-theme") === "light") return;
     if (net && (net.saveData || /2g/.test(net.effectiveType || ""))) return;
-    artAsked = true;
-    Promise.all([loadArt(), loadRoutes(), loadDungeons()]).then(function (got) {
+    artAhead[sec] = [];
+    Promise.all([loadArt(), sec === "routes" ? loadRoutes() : loadDungeons()]).then(function (got) {
       var art = got[0], urls = {}, s = currentSettings();
-      if (!art || !got[1] || !got[2]) return;
-      (dungeonRows(got[2], activeRuleset + ":" + s.house, 0, 0, {}) || []).forEach(function (r) { urls[dungeonArt(art, r.d.name)] = 1; });
-      routeRows(got[1], data, s, $("rProf").value, parseInt($("rSkill").value, 10) || 0).slice(0, 12).forEach(function (x) { urls[zoneArt(art, x.route.zone)] = 1; });
+      if (!art || !got[1]) { artAhead[sec] = null; return; }
+      if (sec === "routes") routeRows(got[1], data, s, $("rProf").value, parseInt($("rSkill").value, 10) || 0).slice(0, 12).forEach(function (x) { urls[zoneArt(art, x.route.zone)] = 1; });
+      else (dungeonRows(got[1], activeRuleset + ":" + s.house, 0, 0, {}) || []).forEach(function (r) { urls[dungeonArt(art, r.d.name)] = 1; });
       delete urls["null"];
-      artAhead = Object.keys(urls).map(function (u) { var i = new Image(); i.decoding = "async"; i.fetchPriority = "low"; i.src = u; return i; });
-    }).catch(function () { artAsked = false; /* an extra: the lists still fetch their own */ });
+      artAhead[sec] = Object.keys(urls).map(function (u) { var i = new Image(); i.decoding = "async"; i.src = u; return i; });
+    }).catch(function () { artAhead[sec] = null; /* an extra: the lists still fetch their own */ });
   }
-  function whenIdle(fn) { if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: 6000 }); else setTimeout(fn, 2500); }
+  // which(): the section this button would open
+  function artOnTheWay(b, which) {
+    var t = null, go = function () { var sec = which(); if (sec === "routes" || sec === "dungeons") fetchArtAhead(sec); };
+    b.addEventListener("pointerenter", function () { clearTimeout(t); t = setTimeout(go, 80); });   // (not when only passing over it)
+    b.addEventListener("pointerleave", function () { clearTimeout(t); });
+    b.addEventListener("pointerdown", go);
+  }
   // A small green check with its details on hover (and on focus, for keyboards and taps).
   function verifiedMark(text) {
     var m = el("span", "\u2713", "vmark");
@@ -3482,8 +3512,15 @@
   var salesAsked = {}, salesWhole = null;
   function takeSales(t) {
     if (!(t && t.days && t.days.length)) return;
-    if (!sales) sales = { days: t.days, hours: t.hours || [], houses: {} };
-    Object.keys(t.houses || {}).forEach(function (k) { sales.houses[k] = t.houses[k]; });
+    // The last 14 days, which is all a page shows. A market's file has only those, the whole one has more, and every
+    // market has to line up with the same days.
+    var n = t.days.length, last = function (a) { return a && a.length === n ? a.slice(-14) : a; };
+    if (!sales) sales = { days: last(t.days), hours: last(t.hours || []), houses: {} };
+    Object.keys(t.houses || {}).forEach(function (k) {
+      var rows = t.houses[k], out = {};
+      Object.keys(rows).forEach(function (id) { out[id] = last(rows[id]); });
+      sales.houses[k] = out;
+    });
     sideIn();
   }
   function loadSales(house) {
@@ -3497,17 +3534,15 @@
     }).then(takeSales).catch(function () { /* no sales data yet */ });
   }
 
-  function speedTag(itemId, house) {
-    if (!turnover || !itemId) return null;
-    var h = turnover[(data.ruleset || 1) + ":" + house];
+  // In words, or "". Only for what sells at least once a day: the hours come from listings that went away, which can't
+  // tell a sale from someone taking theirs down, so the rarely sold read as "within an hour" too (12/27/2026).
+  function speedText(itemId, house) {
+    var h = turnover && itemId && turnover[(data.ruleset || 1) + ":" + house];
     var hours = h && h[String(itemId)];
-    if (hours === undefined || hours === null) return null;
-    var kind = hours <= 6 ? "fast" : hours <= 24 ? "steady" : "slow";
-    var tag = el("span", kind === "fast" ? "Sells fast" : kind === "steady" ? "Steady" : "Slow", "spd " + kind);
-    tag.title = hours >= 999 ? "Listings rarely sell" : hours < 1.5 ? "Listings usually sell within an hour or so" :
+    if (hours === undefined || hours === null || hours === "") return "";
+    return hours >= 999 ? "Listings rarely sell" : hours < 1.5 ? "Listings usually sell within an hour or so" :
       hours <= 48 ? "Listings usually sell within about " + Math.round(hours) + " hours" :
       "Listings usually take about " + Math.round(hours / 24) + " days to sell";
-    return tag;
   }
 
   // Sold per day (sales.json, from the hourly job): estimated units sold each day, per item and auction house.
@@ -5636,10 +5671,12 @@
     }
     heroCraftHtml = $("heroText").innerHTML;
     SECTIONS.forEach(function (name) {
-      document.querySelector('[data-section="' + name + '"]').addEventListener("click", function () {
+      var sb = document.querySelector('[data-section="' + name + '"]');
+      sb.addEventListener("click", function () {
         activeSection = name;
         render();
       });
+      artOnTheWay(sb, function () { return name; });
     });
     Array.prototype.forEach.call(document.querySelectorAll(".sec.dtab"), function (b) {
       b.addEventListener("click", function () { activeSection = "dungeons"; activeDtab = b.dataset.dtab; render(); });
@@ -5654,10 +5691,13 @@
     });
     Object.keys(GROUPS).forEach(function (g) {
       var gb = document.querySelector('.grp[data-group="' + g + '"]');
-      if (gb) gb.addEventListener("click", function () {
-        activeSection = lastInGroup[g] || GROUPS[g][0];
+      if (!gb) return;
+      var opens = function () { return lastInGroup[g] || GROUPS[g][0]; };
+      gb.addEventListener("click", function () {
+        activeSection = opens();
         render();
       });
+      artOnTheWay(gb, opens);
     });
     setupGather(saved);
     setupSiteSearch();
@@ -5753,7 +5793,7 @@
     $("cut").addEventListener("input", function () { $("ahType").value = ahTypeFromCut(parseFloat($("cut").value)); });
     $("themeBtn").addEventListener("click", function () {
       var now = THEMES.indexOf(document.documentElement.getAttribute("data-theme"));
-      applyTheme(THEMES[(now + 1) % THEMES.length]); whenIdle(fetchArtAhead);
+      applyTheme(THEMES[(now + 1) % THEMES.length]);
     });
     $("shareBtn").addEventListener("click", function () {
       var btn = $("shareBtn");
@@ -5990,7 +6030,7 @@
     })
     .then(function () {
       var hadIcons = iconsIn;   // then the first drawing has them already: no second one
-      init(); pageReady = true; watchCoins(); watchFolds(); watchLists(); whenIdle(fetchArtAhead);
+      init(); pageReady = true; watchCoins(); watchFolds(); watchLists();
       var side = loadSideData();
       if (activeSection !== "plan") lift();
       else {   // Plan is finished when its lists and its best craft are

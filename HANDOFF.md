@@ -73,24 +73,24 @@ something is done, take it out (git keeps it). The long version, with every fini
 - US only so far: item pages, the bot, market report, leaderboards' "armory" links. Korea and Taiwan have houses too (PvP and Normal only): left out.
 - Someone who plays in Europe has to confirm once which number is which ruleset (only the US Horde ones were checked in game).
 
-## Weekly audit, 12/27/2026: the addon's are fixed, the site's wait on Zach's pick
-Full report: the Project's `margin/AUDIT_27_DEC.md` (numbers, file and line for each). 1 and 5 were fixed 12/27 (Zach: "Fix them"), on `main` for 2.0.9. Left: 2, 3, 4, then 6.
+## Weekly audit, 12/27/2026: fixed, but for the smaller ones (6)
+Full report: the Project's `margin/AUDIT_27_DEC.md` (numbers, file and line for each). 1 and 5 were fixed 12/27 (Zach: "Fix them"), on `main` for 2.0.9; 2, 3 and 4 the same evening ("Fix the site ones"), live. Left: 6.
 Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addresses checked answer. Hourly 205 of 205 green. One CurseForge and one Wago upload a day. Tests green.
 24 players uploaded this week (9 the week before), about 312 real site visits (about 200 the week before), and 19 dungeons have a record.
 1. **Fixed.** The sell box pointing at an empty slot threw an error (`sellItem` in MarginAuction.lua asks first now).
-2. **Site, M:** `fetchArtAhead` (app.js:2958) fetches 32 dungeon and zone pictures on every first visit, phones too. That's 1.7 MB of Plan's 2.4 MB, while Routes and Dungeons had 110 of 1,158 views. Fetch only once one of those opens, or desktop only.
-3. **Site, M:** Leveling (Tailoring, Skill All) opens on skill-300 epics whose "net cost" reads as a profit of up to 292g. Mantle of Conviction comes from 4 identical listings and sold 2 in 18 days. On phones the Net cost column is cut off, and the page is 17,350 px.
-4. **Site, M:**
-   - "Sells fast" (`speedTag`, from turnover) is on 46 crafts that sell under 1 a day (house 114).
-   - `sales/<market>.json` holds every kept day (now 62 KB compressed, going to about 95 KB) while the site reads 14: write only 14 there.
+2. **Fixed.** A first visit no longer fetches the dungeon and zone pictures (1.7 of its 2.5 MB). They come as the mouse rests on Dungeons or Gathering, or a finger touches it (`artOnTheWay`), so they're
+   still there when it opens.
+3. **Fixed.** Leveling leaves out recipes that need 300 (they can't raise a skill), and counts resale only with 3 or more listed and at least one sold a day; a price you set yourself always counts.
+   50 recipes, the rest on a button. Phones: Net cost fits, what it costs to make is under the name.
+4. **Fixed.** The "Sells fast" label itself went with Crafting's redraw on 12/23; what was left was the hover on Sold a day ("usually sell within an hour" on things that hardly sell). It shows only from one sold
+   a day now (`speedText`). `sales/<market>.json` has 14 days (`SALES_SHOWN`); `sales.json` keeps them all.
 5. **Fixed.** The Stockade ends with Bazil Thredd (from the classic boss list, not from a run). Your own craft messages coming back are known by what was sent in the last minute, whatever part
    of your name the game gives. Automatic answers: 6 a minute at most, only about asks that are over. The vendor bar learns nothing with Auction house off.
    Still not known: what a sender's name looks like in the game. Forever's own code joins names as "First Last" (UnitName gives the last name second); `isMine` in MarginRequests.lua takes either.
    Found with it: players' runs call it "Stormwind Stockade", so it had no picture on the site, in the addon or in the Discord records. It has now.
 6. **Smaller:**
    - Phones: tab labels 9.9 px, "?" buttons 20 px. Plan's Materials coins wrap mid-price.
-   - Upload page line 245 doesn't mention dungeon runs and auction sales.
-   - CSS: dng-art rules duplicated in style.css and c.css; 4 unused groups.
+   - CSS: dng-art rules duplicated in style.css and c.css; unused groups.
    - A slow phone can miss sold a day and the speed tags (`firstScreen` and `sideWaits`).
    - New links never say `g=us`.
    - Europe reuses last hour's prices with no age limit.

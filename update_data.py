@@ -1999,20 +1999,24 @@ def _write_turnover(stats, updated):
 SALES_STATE = CACHE_DIR / "sales_state.json"   # last run's listings, to compare with
 SALES_FILE = CACHE_DIR / "sales.json"          # the daily history (also published as site/sales.json)
 SALES_DAYS = 28
+SALES_SHOWN = 14   # the site's own files: its bars show 14 days and its averages are over 7
 SALES_METHOD = 4   # 4: stacks reposted cheaper aren't sales either (12/10/2026); 3: expiries, relisted gear, cancels
 SALES_TZ = "America/Los_Angeles"   # days run midnight to midnight Pacific (US server time)
 
 
 def publish_sales(hist):
     """site/sales.json (everything: the next run and the item pages read it) and site/sales/<ruleset>-<house>.json,
-    one market each, which is what a visitor's page downloads (12/18/2026: about 30 KB instead of 300)."""
+    one market each with the last 14 days, which is what a visitor's page downloads (12/18/2026)."""
     save_json(SITE_DIR / "sales.json", hist)
     folder = SITE_DIR / "sales"
     folder.mkdir(parents=True, exist_ok=True)
-    head = {k: v for k, v in hist.items() if k != "houses"}
+    n = len(hist.get("days") or [])
+    # (a list as long as the days is one number a day; anything else is left as it is)
+    last = lambda v: v[-SALES_SHOWN:] if isinstance(v, list) and len(v) == n else v
+    head = {k: last(v) for k, v in hist.items() if k != "houses"}
     for key, rows in (hist.get("houses") or {}).items():
         if rows and re.fullmatch(r"\d{1,3}:\d{1,6}", str(key)):
-            save_json(folder / (str(key).replace(":", "-") + ".json"), dict(head, houses={key: rows}))
+            save_json(folder / (str(key).replace(":", "-") + ".json"), dict(head, houses={key: {i: last(v) for i, v in rows.items()}}))
 
 
 def sales_day(ts):

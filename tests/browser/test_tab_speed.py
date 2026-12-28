@@ -1,5 +1,5 @@
-"""Changing tabs: the pictures of Dungeons and Routes are there before they're opened, and a recipe's details are built
-when it's opened, with the same content and coins."""
+"""Changing tabs: the pictures of Dungeons and Routes are asked for as the mouse rests on their tab (12/27/2026; before that on
+every visit, 1.7 MB), so they're there when it opens, and a recipe's details are built when it's opened, with the same content and coins."""
 import os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import SITE, say_yes, serve_site
@@ -27,13 +27,17 @@ with sync_playwright() as p:
         return pg, pics, errors
 
     pg, pics, errors = page()
-    for _ in range(60):
-        n = len(pics); pg.wait_for_timeout(250)
-        if n and n == len(pics): break
-    ahead = set(pics)
-    check("pictures come before a list is opened", len(ahead) >= 10, sorted(ahead))
+    pg.wait_for_timeout(2500)
+    check("a visit alone fetches no pictures", not pics, sorted(set(pics)))
     shown = "() => [...document.querySelectorAll('tr.dng-art')].filter(t => t.offsetParent).map(t => t.style.getPropertyValue('--art').match(/art\\/([^\"]+)/)[1])"
     for tab in ("dungeons", "gathering"):
+        had, before = set(pics), len(pics)
+        pg.locator(f'.grp[data-group="{tab}"]').hover()
+        for _ in range(40):
+            n = len(pics); pg.wait_for_timeout(250)
+            if n > before and n == len(pics): break
+        ahead = set(pics)
+        check(tab + ": they come before it's opened", len(ahead - had) >= 5, sorted(ahead - had))
         pg.evaluate(GO, tab); pg.wait_for_function("document.querySelectorAll('tr.dng-art').length && [...document.querySelectorAll('tr.dng-art')].some(t => t.offsetParent)")
         now = set(pg.evaluate(shown))
         check(tab + ": every picture was already there", now and now <= ahead, sorted(now - ahead))
@@ -56,6 +60,7 @@ with sync_playwright() as p:
     check("no script errors", not errors, errors)
 
     pg, pics, errors = page("light")
+    pg.locator('.grp[data-group="dungeons"]').hover()
     pg.wait_for_timeout(2500)
     check("light theme: no pictures fetched", not pics and not errors, (pics, errors))
     b.close()
