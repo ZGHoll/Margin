@@ -1,0 +1,31 @@
+name: Post mockups in Discord
+run-name: Mockups ${{ inputs.draft }}
+
+# Posts pictures with their notes in #general-testing. Started by tools/post_mockups.py, which puts them in a draft
+# release first (the bot's token is only here) and deletes it afterwards.
+on:
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: "The draft release with posts.json and the pictures"
+        required: true
+
+permissions:
+  contents: write   # (a draft release can't be read with less)
+
+concurrency:
+  group: post-mockups
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Post them
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          DRAFT: ${{ inputs.draft }}
+        run: python3 tools/post_mockups.py github "$DRAFT"

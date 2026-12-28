@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Mockups into Discord's #general-testing, each with a note (Zach, 12/27/2026: "post mockups as they are created, with
+notes"). On this PC:
+
+    python3 tools/post_mockups.py <folder>
+
+The folder has the pictures and a posts.json: [{"title": "...", "note": "...", "files": ["a.png"]}, ...], posted in that
+order. The bot's token is only on GitHub, and this repository is public, so the pictures travel as a draft release (only
+people who can write here see one): this makes it, starts "Post mockups in Discord" (post-mockups.yml), waits, and the draft
+is deleted again either way. The same title and note is never posted twice, so a run that broke halfway can run again.
+There: python3 tools/post_mockups.py github <draft>, with DISCORD_BOT_TOKEN and GH_TOKEN.
+"""
+import json, os, subprocess, sys, tempfile, time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import discord_bot as bot
+
+REPO, FLOW = "ZGHoll/Margin", "post-mockups.yml"
+MOST = 9_500_000   # bytes in one post (Discord takes 10 MB from a bot)
+
+
+def read(folder):
+    """posts.json, checked: every picture is there and nothing is too big for Discord."""
+    folder = Path(folder)
+    posts = json.loads((folder / "posts.json").read_text(encoding="utf-8"))
+    assert isinstance(posts, list) and posts, "posts.json has no posts"
+    for p in posts:
+        assert p.get("title") and p.get("note") and p.get("files"), f"a post needs a title, a note and files: {p}"
+        assert len(p["title"]) + len(p["note"]) < 3500 and len(p["files"]) <= 10, f"too long, or over 10 pictures: {p['title']}"
+        for f in p["files"]:
+            assert f == Path(f).name and Path(f).suffix.lower() in (".png", ".jpg"), f"not a picture beside posts.json: {f}"
+            assert (folder / f).is_file(), f"no such picture: {f}"
+        assert sum((folder / f).stat().st_size for f in p["files"]) < MOST, f"over 10 MB together: {p['title']}"
+    return posts
+
+
+def text(post):
+    return f"### {post['title']}\n{post['note']}"
+
+
+def message(post):
+    return {"flags": 1 << 15, "allowed_mentions": {"parse": []}, "components": [{"type": 17, "accent_color": bot.GOLD, "components": [
+        {"type": 10, "content": text(post)},
+        {"type": 12, "items": [{"media": {"url": "attachment://" + f}, "description": post["title"][:200]} for f in post["files"]]}]}]}
+
+
+def texts(m):
+    """Every text in one of the bot's messages."""
+    out = []
+    def walk(c):
+        if c.get("type") == 10:
+            out.append(c.get("content", ""))
+        for x in c.get("components", []):
+            walk(x)
+    walk(m)
+    return out
+
+
+def post(folder):
+    posts, where, me = read(folder), bot.channel(bot.TESTING), bot.discord("GET", "/users/@me")["id"]
+    there = {t.strip() for m in bot.discord("GET", f"/channels/{where}/messages?limit=100") if m["author"]["id"] == me for t in texts(m)}
+    done = 0
+    for p in posts:
+        if text(p).strip() in there:
+            continue
+        bot.upload(where, message(p), {f: (Path(folder) / f).read_bytes() for f in p["files"]})
+        done += 1
+        time.sleep(1)
+    print(f"#{bot.TESTING}: {done} posted, {len(posts) - done} already there")
+
+
+def gh(*args, check=True):
+    r = subprocess.run(["gh", *args, "-R", REPO], capture_output=True, text=True, encoding="utf-8")
+    if check and r.returncode:
+        sys.exit(f"ERROR: gh {args[0]} {args[1]}: {r.stderr.strip()[:400]}")
+    return r.stdout.strip()
+
+
+def send(folder):
+    posts = read(folder)
+    files = sorted({f for p in posts for f in p["files"]})
+    draft = "mockups-" + time.strftime("%Y%m%d-%H%M%S")
+    gh("release", "create", draft, "--draft", "--title", draft, "--notes", "Pictures on their way to Discord.", str(Path(folder) / "posts.json"), *[str(Path(folder) / f) for f in files])
+    try:
+        gh("workflow", "run", FLOW, "--ref", "main", "-f", "draft=" + draft)
+        run = None
+        for _ in range(60):   # (about 5 minutes)
+            time.sleep(5)
+            runs = json.loads(gh("run", "list", "--workflow", FLOW, "-L", "5", "--json", "databaseId,status,conclusion,displayTitle"))
+            run = next((r for r in runs if draft in r["displayTitle"]), None)
+            if run and run["status"] == "completed":
+                break
+        if not run or run["status"] != "completed":
+            sys.exit("ERROR: the run isn't done after 5 minutes: look at it before trying again")
+        log = gh("run", "view", str(run["databaseId"]), "--log", check=False)
+        print("\n".join(l.split("Z ", 1)[-1] for l in log.splitlines() if "ERROR" in l or f"#{bot.TESTING}:" in l) or run["conclusion"])
+        if run["conclusion"] != "success":
+            sys.exit(1)
+    finally:
+        gh("release", "delete", draft, "--yes", check=False)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "github":
+        if not bot.TOKEN:
+            sys.exit("ERROR: DISCORD_BOT_TOKEN isn't set")
+        with tempfile.TemporaryDirectory() as d:
+            gh("release", "download", sys.argv[2], "-D", d)
+            post(d)
+    elif len(sys.argv) == 2:
+        send(sys.argv[1])
+    else:
+        sys.exit(__doc__)

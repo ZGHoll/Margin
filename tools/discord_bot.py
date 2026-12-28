@@ -5,7 +5,7 @@
     python3 tools/discord_bot.py announce addon  post the newest addon version in #updates (once per version)
     python3 tools/discord_bot.py announce app    the same for the Windows app (site/app.json)
     python3 tools/discord_bot.py announce commands   the list of commands, with an example of each (once per list)
-    python3 tools/discord_bot.py samples         post the list pictures, drawn from today's data, in #bot-testing
+    python3 tools/discord_bot.py samples         post the list pictures, drawn from today's data, in #general-testing
     python3 tools/discord_bot.py show            print what would be sent; needs no token
 
 Needs DISCORD_BOT_TOKEN, and for setup CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. Ids are looked up by name, so
@@ -24,6 +24,7 @@ TOKEN = os.environ.get("DISCORD_BOT_TOKEN", "").strip()
 # A test run (deploy-bot.yml's "test") can change these for the live bot; the next normal run puts them back.
 TEST = json.loads(os.environ.get("BOT_TEST") or "{}")
 UPDATES = TEST.get("UPDATES", "updates")
+TESTING = "general-testing"   # Zach, Testers and the bot (#bot-testing until 12/27/2026)
 # The week's dungeon records (weekPost in cloudflare/bot.js): Monday 8 PM Pacific (9 PM in summer), 12 hours before the
 # boards start over.
 WEEK_CHANNEL = TEST.get("WEEK_CHANNEL", "dungeon-runs")
@@ -74,7 +75,7 @@ def app_post():
 
 
 def samples():
-    """The three list pictures as the bot would send them, from the live site's data, into #bot-testing."""
+    """The three list pictures as the bot would send them, from the live site's data, into #general-testing."""
     import calendar, shutil, tempfile
     import bot_lists
     with tempfile.TemporaryDirectory() as d:
@@ -86,7 +87,7 @@ def samples():
         bot_lists.main(site)
         says = json.loads((site / "best" / "lists.json").read_text(encoding="utf-8"))
         at = f"<t:{calendar.timegm(time.strptime(says['updated'], '%Y-%m-%dT%H:%M:%SZ'))}:R>"
-        where = channel("bot-testing")
+        where = channel(TESTING)
         for title, file, small, label, url in (
                 ("/movers", "113-movers.jpg", f"-# Moves bigger than each item's usual day to day · updated {at}", "All prices", "prices"),
                 ("/dungeon", "113-dungeons.jpg", f"-# Estimates · updated {at}", "All dungeons", "dungeons"),
@@ -98,7 +99,7 @@ def samples():
                         {"type": 12, "items": [{"media": {"url": "attachment://" + file}}]}, {"type": 10, "content": small}]},
                     {"type": 1, "components": [{"type": 2, "style": 5, "label": label, "url": "https://margintools.app/" + url}]}]},
                     {file: (site / "best" / file).read_bytes()})
-                print("#bot-testing:", title)
+                print(f"#{TESTING}:", title)
 
 
 def upload(where, message, files):

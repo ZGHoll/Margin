@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       samples:
-        description: "Also post the list pictures in #bot-testing"
+        description: "Also post the list pictures in #general-testing"
         type: boolean
         default: false
       test:
@@ -57,7 +57,7 @@ jobs:
         env:
           BOT_TEST: ${{ inputs.test }}
         run: python3 -m pip install -q pillow && python3 tools/discord_bot.py announce commands
-      - name: Post the list pictures in #bot-testing
+      - name: Post the list pictures in #general-testing
         if: inputs.samples
         run: python3 -m pip install -q pillow && python3 tools/discord_bot.py samples
       - name: Post a new Windows app version
