@@ -284,10 +284,10 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
   has, render it and replace the post on all three sites before 1/5. TikTok can't edit or move a scheduled post: upload again, then delete the old one (Zach's OK each time).
 - **Weekly gold ("Go use your cooldowns", Tue 12/29 10 AM): scheduled on TikTok, YouTube (l1bxIm1jNm8) and Instagram (story 10:05), 12/28.** Its TikTok story is Zach's to post.
 - **The site on a 4K monitor: live 12/28** (Zach: "Put it live"). From 2100 px wide the page grows with the window (`NEWLOOK.md`, `tests/browser/test_big.py`).
-- **Tips and tricks videos** (12/28, Zach: the first batch was "far too saturated"; wants class tricks, zone things you can't miss, quest bags, macros, "easy to explain"). Candidates sent 12/28, each to be tried
-  in game before recording: Hyjal's 18 slot bag and speed trinket (method.gg), the Red Bag from Tanaris (method.gg), the Badlands' Nifty Stopwatch (magicgameworld.com), library books (method.gg), one bane and one
-  curse (warcrafttavern.com), mouseover casting without a macro (it's in the game's own Combat options), quest bags by level (method.gg), /sing for a pet on Zephras Isle (one source only).
-  Upload copies must be under 10 MB (the file is 21). `v_gold.py` draws its own scenes: Zach wants videos edited, not cards ("We need to keep users engaged"). Voice: `voice2.py`, the softer clean-up.
+- **Item rarities and tooltips on the site: live 12/28** (Zach: "Tooltips need to work and item rarity colors need to be populated throughout"). `tests/browser/test_items.py`. After a big patch run
+  `tools/item_quality.py` with the new build's item table: anything a live update adds is unknown to Blizzard's web data, and shows in plain text until then.
+- **Tip videos** (12/28, Zach: "We can do the Hyjal bag guide", then solo dungeon farms "like ZF", then "a LOT of video ideas"): Hyjal bag and Zul'Farrak alone are written, in the scripts doc under Not scheduled yet.
+  Zach tries both in game and films clips before recording. More ideas are being collected. The builder still needs a piece that plays game footage in a frame.
 - `next/prices.py` reads `MarginApp` on the live site since 12/28 (the new look hid the tables it used to read) and takes 5 seconds; `next/shots.py` still needs the old site's selectors replaced.
 - **Next, Zach 12/28: "branch out into tips and tricks for the game as well".** First ideas were given that day (camping, Legacy, the built-in tools); Zach picks. Facts from Blizzard's posts on
   Camping (news/24301516) and Legacy (news/24307383); anything only one fan site says gets tried in game first.
