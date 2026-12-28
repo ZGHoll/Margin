@@ -212,12 +212,14 @@
   // ------------------------------------------------------------------ Call tomorrow: five items a day, the same five for everyone at your house
   const calls = store.get("calls", {});   // {"1:113": {day: {id: [1 or -1, copper then]}}}
   const five = (mo, day) => {
-    // the same for everyone: picked by the day and the house, from items that are always listed and do move
-    let h = 2166136261;
-    for (const ch of day + "|" + A.key() + "|" + A.region) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
-    const next = () => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return h / 4294967296; };
-    const pool = mo.items.filter(x => x.listed >= 25 && x.swing >= 0.02 && x.swing <= 0.3 && x.line[mo.n] >= 5000).sort((a, b) => a.id - b.id), out = [];
-    while (pool.length && out.length < 5) out.push(pool.splice(Math.floor(next() * pool.length), 1)[0]);
+    // The same for everyone at a house, and the same all day: every item draws a number from the day, the house and itself,
+    // and the five lowest are it. So an item more or less in the running changes nothing for the rest; judged by
+    // yesterday's price, which stands still. What was picked is kept, so today's five never change under your calls.
+    const kept = store.get("five", {}), k = A.region + "|" + A.key(), had = kept[k] && kept[k][0] === day ? kept[k][1].map(id => mo.by.get(String(id))) : [];
+    if (had.length === 5 && had.every(Boolean)) return had;
+    const draw = id => { let h = 2166136261; for (const ch of day + "|" + k + "|" + id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822507) >>> 0; return (h ^ (h >>> 13)) >>> 0; };
+    const out = mo.items.filter(x => x.listed >= 25 && x.swing >= 0.02 && x.swing <= 0.3 && x.line[mo.n - 1] >= 5000).map(x => [draw(x.id), x]).sort((a, b) => a[0] - b[0]).slice(0, 5).map(x => x[1]);
+    if (out.length === 5) { Object.keys(kept).forEach(x => { if (kept[x][0] < day) delete kept[x]; }); kept[k] = [day, out.map(x => x.id)]; store.set("five", kept); }
     return out;
   };
   // how a day's calls went: the next day's price against the price when you called. Yesterday's stay open until today is over.

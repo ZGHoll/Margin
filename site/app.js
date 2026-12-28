@@ -6003,6 +6003,15 @@
     window.scrollTo(0, 0);
   }
 
+  // A tab left open: coming back to it after an hour or more gets the new prices, on the page you were on. Never while
+  // something is typed or the shopping list is open.
+  var awaySince = 0;
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden") { awaySince = Date.now(); return; }
+    var f = document.activeElement, typed = f && /^(input|textarea)$/i.test(f.tagName) && !/^(checkbox|radio|range)$/.test(f.type) && f.value;
+    if (awaySince && data && Date.now() - awaySince > 36e5 && Date.now() - new Date(data.updated).getTime() > 39e5 && !shopOpen && !typed && navigator.onLine !== false) location.reload();
+  });
+
   // What look.js draws its pages with: the data, the sums and the lists above, so both always show the same numbers.
   window.MarginApp = {
     get data() { return data; }, get icons() { return iconData; }, get names() { return histNames; }, get region() { return region; },

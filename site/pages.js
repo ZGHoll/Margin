@@ -389,7 +389,7 @@
       const s = A.settings();
       fil.innerHTML = `<div class="k-line"><span>Order</span><div class="o"></div></div><div class="k-line"><span>My skill</span><input type="text" inputmode="numeric" maxlength="3" class="k-num sk" placeholder="Any" value="${s.maxSkill || ""}" aria-label="My skill"><span>At least</span><input type="text" inputmode="numeric" maxlength="3" class="k-num ml" placeholder="0" value="${s.minListings || ""}" aria-label="At least this many listed"><span>listed</span></div>
         <div class="k-line"><span>Buy at</span><div class="b"></div></div><div class="k-line"><span>Sell at</span><div class="c"></div></div><div class="k-line"><span>Cut</span><div class="d"></div></div>
-        ${[["hideIncomplete", "Hide recipes missing a price"], ["hideScarce", "Hide what needs a scarce material"], ["favOnly", "Favorites only"]].map(x => `<label class="k-sw"><input type="checkbox" data-f="${x[0]}"${s[x[0]] ? " checked" : ""}><i></i>${x[1]}</label>`).join("")}`;
+        ${[["hideScarce", "Hide what needs a scarce material"], ["favOnly", "Favorites only"]].map(x => `<label class="k-sw"><input type="checkbox" data-f="${x[0]}"${s[x[0]] ? " checked" : ""}><i></i>${x[1]}</label>`).join("")}`;
       const basis = [["lowest", "Lowest"], ["p25", "Market price"], ["median", "Median"]];
       new Seg($(".o", fil), [["profit", "Profit"], ["roi", "Return"], ["sold", "Sold a day"], ["depth", "Listed"]], prefs.order || s.rankBy, v => { prefs.order = v; keepPrefs(); P.key = ""; field("rankBy", v === "sold" ? "profit" : v); }, "Order");
       new Seg($(".b", fil), basis, s.buyBasis, v => field("buyBasis", v), "Buy materials at");
@@ -432,7 +432,7 @@
     const key = sig(base(s), s, P.most, prefs.order, Object.keys(A.favs).length, P.find);
     if (key === P.key) return;
     P.key = key;
-    let rows = A.computeRows(A.data, s).filter(r => r.status === "ok" || !s.hideIncomplete).filter(r => r.status === "ok");
+    let rows = A.computeRows(A.data, s).filter(r => r.status === "ok");
     rows = rows.map(r => { const sd = A.soldFor(r.itemId, s.house); return { r, k: s.profession + ":" + r.id, sold: sd ? sd.avg : null, t: totals(r, s) }; });
     if (prefs.order === "sold") rows.sort((a, b) => (b.sold || 0) - (a.sold || 0));
     if (s.favOnly) rows = rows.filter(x => A.favs[x.k]);
@@ -450,8 +450,15 @@
     const more = $(".k-more", el);
     more.hidden = rows.length <= most;
     more.textContent = `Show ${Math.min(38, rows.length - most)} more`;
-    $(".k-filt", el).classList.toggle("on", !!(s.minListings > 0 || s.hideScarce || s.favOnly || !s.hideIncomplete || s.maxSkill || (prefs.order && prefs.order !== "profit")));
-    if (!show.length) { P.arrow.hide(); P.stage.clear(); more.hidden = false; more.textContent = "No recipes match. Clear the search"; more.onclick = () => { $(".k-in", el).value = ""; field("search", ""); more.onclick = null; }; return; }
+    $(".k-filt", el).classList.toggle("on", !!(s.minListings > 0 || s.hideScarce || s.favOnly || s.maxSkill || (prefs.order && prefs.order !== "profit")));
+    more.onclick = null;
+    if (!show.length) {
+      const typed = !!(s.search || "").trim();
+      P.arrow.hide(); P.stage.clear(); more.hidden = false;
+      more.textContent = typed ? "No recipes match. Clear the search" : "No recipes match your filters. Clear them";
+      more.onclick = () => { if (typed) { $(".k-in", el).value = ""; field("search", ""); } else { field("favOnly", false); field("hideScarce", false); field("minListings", 0); field("maxSkill", ""); } };
+      return;
+    }
     P.point(show.some(x => x.k === on) ? on : show[0].k, true, false);
     if (P.scroll) { P.scroll = false; const y = P.list.li(P.on).getBoundingClientRect().top; if (y > innerHeight - 160) scrollTo({ top: scrollY + y - 260, behavior: calmQ.matches ? "auto" : "smooth" }); if (phone()) P.point(P.on, true, true); }
   }, { size() { if (!this.items || !this.on) return; this.list.set(this.list.keys.map(k => this.list.map.get(k).it), true); this.arrow.to(this.list.place(this.on), true); this.stage.clear(); this.point(this.on, true); } });

@@ -186,6 +186,9 @@ with sync_playwright() as p:
     pg.evaluate("T.all('.k-c5')[1].querySelector('[data-v=\"-1\"]').click()")
     pg.wait_for_timeout(500)
     ok("Call: says how many are left", "3 left" in pg.evaluate("T.q('.k-sub').textContent"), pg.evaluate("T.q('.k-sub').textContent"))
+    # the five hold still all day: prices change every hour, and a house's items with them
+    kept = pg.evaluate("""() => { const f = JSON.parse(localStorage.getItem('margin-five')), k = Object.keys(f)[0]; return [k, f[k][1].length]; }""")
+    ok("Call: today's five are kept", kept[1] == 5 and kept[0].endswith(pg.evaluate("MarginApp.key()")), kept)
     ok("Call: never says dearer (Zach)", "earer" not in pg.evaluate("document.body.innerText"))
 
     # ------------------------------------------------------------ Full clears

@@ -64,6 +64,19 @@ with sync_playwright() as p:
     pg.wait_for_selector("html:not(.opening)", state="attached", timeout=7000)
     R.ok("and shown after 5 seconds all the same", pg.locator("main").is_visible() and pg.locator(".topbar").is_visible())
 
+    # a tab left open: back after two hours with old prices, it gets the new ones by itself, where you were
+    pg, asked, errors = page("/dungeons")
+    away = """([mins, old]) => { window.__here = 1; const real = Date.now, set = v => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
+      MarginApp.data.updated = new Date(real() - old * 6e4).toISOString(); set('hidden'); Date.now = () => real() + mins * 6e4; set('visible'); }"""
+    pg.evaluate(away, [10, 10]); pg.wait_for_timeout(300)
+    R.ok("back after 10 minutes: nothing happens", pg.evaluate("window.__here") == 1)
+    pg.evaluate(away, [120, 10]); pg.wait_for_function("() => !window.__here && !!window.MarginLook && MarginLook.page === 'dungeons'", timeout=9000)
+    R.ok("back after 2 hours: new prices, on the same page", pg.url.split("margintools.app")[1].startswith("/dungeons"), pg.url)
+    pg.wait_for_selector("html:not(.opening)", state="attached")
+    pg.evaluate("() => { const i = document.getElementById('siteSearch'); document.getElementById('ssOpen').click(); i.focus(); i.value = 'rune'; }"); pg.wait_for_timeout(200)
+    pg.evaluate("() => document.getElementById('siteSearch').focus()"); pg.evaluate(away, [120, 10]); pg.wait_for_timeout(500)
+    R.ok("never while something is typed", pg.evaluate("window.__here") == 1)
+
     # a section's own address, and someone's first visit
     pg, asked, errors = page("/dungeons")
     pg.wait_for_timeout(700)
