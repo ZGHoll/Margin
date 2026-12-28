@@ -302,7 +302,7 @@
   const span = d => { const a = String(d.levels).split("-").map(Number); return [a[0] || 1, a[1] || a[0] || 60]; };
   const atLevel = (dj, vd, lv) => (A.dungeonRows(dj, A.key(), prefs.group, 0, (vd || {}).dungeons) || []).filter(r => { const [a, b] = span(r.d); return a <= lv + 2 && b >= lv - 2 && r.total > 0; });
   const fits = rows => rows.map(r => ({ r, c: Math.floor(prefs.time / r.minutes) })).sort((a, b) => b.c * b.r.each - a.c * a.r.each || a.r.minutes - b.r.minutes);   // how often each fits, the best first
-  const slices = () => phone() ? 8 : innerWidth < 1180 ? 6 : 7, pictured = (L, art) => L.filter(o => A.dungeonArt(art, o.r.d.name) && !/^Onyxia/.test(o.r.d.name));
+  const slices = () => phone() ? 8 : innerWidth < 1100 ? 5 : innerWidth < 1180 ? 6 : 7, pictured = (L, art) => L.filter(o => A.dungeonArt(art, o.r.d.name) && !/^Onyxia/.test(o.r.d.name));
   // Your level (Plan's, or the last sync's) is one of the choices. What you pick stays picked, on every visit, until your
   // own level changes (Zach, 12/22/2026: "This resets every time").
   const levelNow = () => { const l = A.planPrefs().level; return prefs.lv > 0 && prefs.lvOf === l ? prefs.lv : l; };
@@ -442,7 +442,7 @@
   page("routes", `<div class="k-two k-far"><section class="k-lf">${ARROW}<h1>Where to farm</h1><div class="k-ctl"><div class="k-prf"></div><label class="k-sk"><span>Your skill <b></b></span><input type="range" min="1" max="300" step="1" aria-label="Your skill"></label></div><ul class="k-ul"></ul><p class="k-next k-soft"></p></section><section class="k-st"></section></div><div class="k-wrap k-mapus"></div>`,
   function (el) {
     const P = this, lf = $(".k-lf", el);
-    P.list = new Rows($("ul", el), x => row(loopIcon(x.route), esc(x.route.zone), `Skill ${x.route.skill}, ${Math.round(x.route.loop_minutes)}${phone() ? "m" : " minute loop"}${x.route.community ? ", by players" : ""}`, M(x.perHour), "pos"), (li, x) => { const v = $(".k-v", li), h = M(x.perHour); if (v.innerHTML !== h) v.innerHTML = h; });
+    P.list = new Rows($("ul", el), x => row(loopIcon(x.route), esc(x.route.zone), `Skill ${x.route.skill}, ${Math.round(x.route.loop_minutes)}${phone() ? "m" : innerWidth < 1180 ? " min loop" : " minute loop"}${x.route.community ? ", by players" : ""}`, M(x.perHour), "pos"), (li, x) => { const v = $(".k-v", li), h = M(x.perHour); if (v.innerHTML !== h) v.innerHTML = h; });
     P.arrow = new Arrow(lf);
     P.stage = new Stage($(".k-st", el));
     P.seg = new Seg($(".k-prf", el), [["Herbalism", "Herbs"], ["Mining", "Ore"]], prefs.gp, k => { prefs.gp = k; keepPrefs(); P.on = null; P.relist(); }, "What to gather");

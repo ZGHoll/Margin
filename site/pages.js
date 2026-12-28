@@ -428,7 +428,7 @@
       else { const prof = want.split(":")[0]; P.find = want; $(".k-in", el).value = document.getElementById("search").value = ""; if (prof !== s.profession) { A.setProfession(prof); return; } s = A.settings(); }
     }
     if (P.prof.value !== s.profession) P.prof.set(s.profession);
-    $(".k-sub", el).textContent = (phone() ? s.profession + ". " : "") + "Each bar is what a craft sells for. The gold part is yours.";
+    $(".k-sub", el).textContent = (phone() ? s.profession + ". " : "") + "Each bar is what a craft sells for. The last part is yours.";
     const key = sig(base(s), s, P.most, prefs.order, Object.keys(A.favs).length, P.find);
     if (key === P.key) return;
     P.key = key;

@@ -1819,11 +1819,12 @@
     var rows = craftVsBuyRows(data, s);
     if ($("cvbOnly").checked) rows = rows.filter(function (r) { return r.save > 0; });
     if (!rows.length) { box.appendChild(note("Nothing to show for " + s.profession + " here. Crafting is not cheaper than buying for any priced recipe, or prices are missing.", "empty")); return; }
-    var t = makeTable([{ label: "Recipe" }, { label: "Craft cost", num: true }, { label: "Buy it for", num: true }, { label: "You save", num: true }, { label: "Saving", num: true, hideSm: true }]);
+    var t = makeTable([{ label: "Recipe" }, { label: "Craft cost", num: true, hideSm: true }, { label: "Buy it for", num: true, hideSm: true }, { label: "You save", num: true }, { label: "Saving", num: true, hideSm: true }]);
     rows.slice(0, 200).forEach(function (r) {
       var name = nameBlock(r.name, r.itemId);
       var cvbSub = [r.tierLabel, skillText(r)].filter(Boolean).join(" · ");
       if (cvbSub) name.appendChild(el("div", cvbSub, "rtier"));
+      name.appendChild(el("div", "Make " + formatGold(r.craft) + ", buy " + formatGold(r.buy), "rtier show-sm"));
       addRow(t, [withIcon(r.itemId, qualityOf(r.itemId), name, r.name, iconFor(s.profession)), formatGold(r.craft), formatGold(r.buy), el("span", formatGold(r.save), r.save >= 0 ? "pos" : "neg"), pct(r.pct)]);
     });
     box.appendChild(t.wrap);
@@ -1858,7 +1859,7 @@
         (showHave ? "." : ", apart from ones you've marked as known."), "empty"));
       return;
     }
-    var t = makeTable([{ label: "Recipe" }, { label: "Pattern", num: true }, { label: "Profit per craft", num: true, hideSm: true },
+    var t = makeTable([{ label: "Recipe" }, { label: "Pattern", num: true, hideSm: true }, { label: "Profit per craft", num: true, hideSm: true },
       { label: "Pays back", num: true }]);
     rows.slice(0, 150).forEach(function (h) {
       var r = h.r;
@@ -1883,6 +1884,9 @@
       pat.href = "https://www.wowhead.com/forever/item=" + r.pattern;
       pat.target = "_blank"; pat.rel = "noopener noreferrer";
       pat.textContent = formatGold(h.price);
+      var pat2 = el("div", null, "rtier show-sm");
+      pat2.appendChild(pat.cloneNode(true)); pat2.appendChild(document.createTextNode(" for the pattern"));
+      name.appendChild(pat2);
       addRow(t, [withIcon(r.itemId, qualityOf(r.itemId), name, r.name, iconFor(s.profession)), pat,
         el("span", "+" + formatGold(r.profit), "pos"), pay]);
     });
@@ -3677,13 +3681,15 @@
     nodes.forEach(function (n) {
       if (!n.parentNode) return;
       var text = n.nodeValue, frag = document.createDocumentFragment(), last = 0, m;
+      var words = /[a-z]{2}/i.test(text);   // in a sentence a number and its coin stay on one line
       COIN_RE.lastIndex = 0;
       while ((m = COIN_RE.exec(text))) {
-        frag.appendChild(document.createTextNode(text.slice(last, m.index) + m[1]));
+        frag.appendChild(document.createTextNode(text.slice(last, m.index) + (words ? "" : m[1])));
         var coin = document.createElement("i");
         coin.className = "cn " + m[2];
         coin.textContent = m[2];
-        frag.appendChild(coin);
+        if (words) { var both = document.createElement("span"); both.style.whiteSpace = "nowrap"; both.textContent = m[1]; both.appendChild(coin); frag.appendChild(both); }
+        else frag.appendChild(coin);
         last = m.index + m[0].length;
       }
       frag.appendChild(document.createTextNode(text.slice(last)));
@@ -3932,7 +3938,7 @@
         return;
       }
       var lt = makeTable([{ label: "Item" }, { label: "Vendor", num: true, hideSm: true }, { label: "Auction", num: true },
-        { label: "Disenchant", num: true }, { label: "Best" }]);
+        { label: "Disenchant", num: true }, { label: "Best", hideSm: true }]);
       res.lookup.forEach(function (r) {
         var name = el("div");
         name.appendChild(itemLink(r));
@@ -3940,6 +3946,7 @@
         var best = el("div");
         best.appendChild(el("b", r.best, r.best === "Disenchant" ? "pos" : ""));
         if (r.runnerUp && r.margin > 0) best.appendChild(el("div", "+" + formatGold(r.margin / 10000) + " over " + r.runnerUp.toLowerCase(), "rtier"));
+        name.appendChild(el("div", "Best: " + r.best.toLowerCase(), "rtier show-sm"));
         addRow(lt, [name, formatGold(r.vendor / 10000), r.auction === undefined ? el("span", "not listed", "rtier") : formatGold(r.auction / 10000),
           r.value === null ? el("span", "-", "rtier") : formatGold(r.value / 10000), best]);
       });
@@ -4399,6 +4406,13 @@
     function pick(x) { siteClose(); $("siteSearch").value = ""; $("siteSearch").blur(); x.go(); }
   }
   // A tab was clicked: the page you're on starts to fade right away, while the next one is made (look.js)
+  // The tab you're on is always in view, on phones where the row is wider than the screen
+  var tabSeen = [];
+  function tabInView() {
+    var row = document.querySelector(".sections"), on = row && row.querySelector('.sec[aria-pressed="true"]:not([hidden])');
+    if (!on || row.scrollWidth <= row.clientWidth) return;
+    row.scrollTo({ left: Math.max(0, on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2), behavior: "smooth" });
+  }
   function startLeaving(go) { if ($("about")) $("about").hidden = true; if (window.MarginLook) window.MarginLook.leave(go); else go(); }
   function openSection(n) { activeSection = n; render(); window.scrollTo(0, 0); }
   function openItem(id, name) {
@@ -5362,6 +5376,7 @@
     if (activeSection === "dungeons" && document.querySelector(".sections")) { document.querySelector(".sections").hidden = false; subNavHint(); }
     // The pages with the new look draw themselves (look.js); the rest are drawn here, as before.
     var look = window.MarginLook, own = look && look.owns(activeSection, crafting ? activeTab : activeSection === "dungeons" ? activeDtab : "");
+    if (activeSection !== tabSeen[0] || activeTab !== tabSeen[1] || activeDtab !== tabSeen[2]) { tabSeen = [activeSection, activeTab, activeDtab]; requestAnimationFrame(tabInView); }
     if (look) look.turn(own, activeSection + "/" + (crafting ? activeTab : activeSection === "dungeons" ? activeDtab : ""));
     if (own) {
       document.title = crafting ? "WoW Forever " + s.profession + " profits | Margin" : PAGE_TITLES[activeSection];
