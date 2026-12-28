@@ -20,7 +20,10 @@
   function tick(t) {
     const dt = clamp((t - before) / 1000, 0.001, 0.032);
     before = t;
-    moving.forEach(s => s.step(dt));
+    moving.forEach(s => {
+      // (one that breaks stops alone: everything else keeps moving, and the error is still reported)
+      try { s.step(dt); } catch (e) { moving.delete(s); setTimeout(() => { throw e; }); }
+    });
     frame = moving.size ? requestAnimationFrame(tick) : 0;
   }
   class Spring {
@@ -105,6 +108,17 @@
   const md = kept(d => dayDate(d).toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", timeZone: "UTC" }));
   const since = kept(d => d >= today ? "Today" : d === today - 1 ? "Since yesterday" : d > today - 7 ? "Since " + dayDate(d).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" })
     : "Since " + dayDate(d).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" }));
+
+  // What a page can do without for a moment (records, pictures, the month) is never waited for longer than this. Gives
+  // [what came, null for the rest]; again() runs once the late ones are in, to draw the page with them.
+  const LATE = {};
+  function extras(list, again) {
+    const safe = list.map(p => Promise.resolve(p).catch(() => null)), stop = new Promise(go => setTimeout(() => go(LATE), 1500));
+    return Promise.all(safe.map(p => Promise.race([p, stop]))).then(got => {
+      if (got.includes(LATE)) Promise.all(safe).then(again);
+      return got.map(v => v === LATE ? null : v);
+    });
+  }
 
   // One market's last month (history/month-<ruleset>-<house>.json): {first, n, items, by}, or null
   const months = {};
@@ -374,7 +388,7 @@
     const set = on => {
       if (on && popOpen && popOpen !== set) popOpen(false);
       popOpen = on ? set : popOpen === set ? null : popOpen;
-      if (on && onOpen) onOpen();
+      if (on && onOpen) { segs.forEach(s => { if (box.contains(s.el)) segs.delete(s); }); onOpen(); }   // (it's filled afresh each time)
       box.classList.toggle("on", on);
       box.inert = !on;
       btn.setAttribute("aria-expanded", String(on));
@@ -550,6 +564,6 @@
   const addBtn = document.getElementById("getAddon");
   if (addBtn) addBtn.addEventListener("click", () => leave(() => A.go("addon")));
 
-  window.MarginKit = { moving, needed, ahead, A, $, $$, calmQ, phoneQ, touch, clamp, wait, esc, plural, Spring, run, picture, painting, big, M, nb, G, pct, hm, hs, TIMES, iconUrl, ico, nameOf, tip, store, prefs, keepPrefs,
+  window.MarginKit = { extras, moving, needed, ahead, A, $, $$, calmQ, phoneQ, touch, clamp, wait, esc, plural, Spring, run, picture, painting, big, M, nb, G, pct, hm, hs, TIMES, iconUrl, ico, nameOf, tip, store, prefs, keepPrefs,
     today, dayDate, visits, lastDay, md, since, month, history, Seg, ARROW, Arrow, Rows, Stage, sheet, popover, idle, saver, rest, hover, said, copy, table, page, pages, wants };
 })();

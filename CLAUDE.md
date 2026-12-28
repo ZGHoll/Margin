@@ -18,6 +18,7 @@ Work in flight (what was done last, what waits on Zach): `HANDOFF.md`.
 ## What's here
 
 - `site/`: margintools.app (static site, deployed by `deploy-site.yml`, live in about 10 minutes after a push to main).
+  How its look is put together, and the rules for motion: `NEWLOOK.md`.
 - `cloudflare/`: the Worker (uploads, codes), deployed by `deploy-worker.yml`, and the Discord bot (`bot.js`, `deploy-bot.yml`).
 - `update_data.py` and `data/`: the hourly price and data update (`update.yml`), and `daily-prices.yml`.
 - `addon/MarginScanner/`: the Margin Tools addon (CurseForge slug `margintools`).

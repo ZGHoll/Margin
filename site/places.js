@@ -4,7 +4,7 @@
   const K = window.MarginKit, P0 = window.MarginPages;
   if (!K || !P0) return;
   const { A, $, $$, calmQ, phoneQ, touch, clamp, esc, plural, Spring, run, picture, painting, M, nb, G, pct, hm, hs, TIMES, ico, nameOf, tip, store, prefs, keepPrefs, idle, saver,
-    today, visits, lastDay, md, since, month, history, Seg, ARROW, Arrow, Rows, Stage, sheet, rest, hover, said, copy, table, page, pages, wants } = K;
+    today, visits, lastDay, md, since, month, history, extras, Seg, ARROW, Arrow, Rows, Stage, sheet, rest, hover, said, copy, table, page, pages, wants } = K;
   const { row, foot, btn, code, sig, base, phone, cutOf, focus, record, dropRows, timed, loopIcon, nodesOf, mapArt, walk, lightNodes, watch, moved, dayBack } = P0;
   const CF = "https://www.curseforge.com/wow/addons/margintools", WAGO = "https://addons.wago.io/addons/margin-tools";
   const cnt = P0.cnt, usual = v => { const s = v.filter(Boolean).slice(-15, -1).sort((a, b) => a - b); return s.length ? s[Math.floor((s.length - 1) / 2)] : null; };
@@ -77,7 +77,7 @@
     };
     P.which = () => {
       const mo = P.mo, d = P.d, r = x => ({ k: x.id, x, r: x.line ? x.line[P.n] / x.line[d] : 1 });
-      if (P.q) return P.found.map(r);
+      if (P.q) return (P.found || []).map(r);
       if (P.f === "watch") return Object.keys(watch).map(id => mo.by.get(id) || P.seen.get(id)).filter(Boolean).map(r).sort((a, b) => Math.abs(Math.log(b.r)) - Math.abs(Math.log(a.r)));
       if (P.f === "busy") return P.busy.map(r);
       return moved(mo, d, P.f === "all" ? "" : P.f).slice(0, 9).map(o => ({ k: o.x.id, x: o.x, r: o.r }));
@@ -205,6 +205,7 @@
       const key = sig(A.key(), A.region, Object.keys(A.icons.icons).length, !!A.sales), fresh = key !== P.key, want = wants.prices || A.item;
       delete wants.prices;
       if (fresh) {
+        P.stop();   // (a month still playing, or rows being held, belong to the last auction house)
         P.key = key; P.mo = mo; P.first = mo.first; P.n = mo.n; P.last = dayBack(mo); P.cur = null; P.Y = null; P.seen.clear();
         P.list.set([], true); P.list.map.forEach(r => r.li.remove()); P.list.map.clear(); P.list.keys = [];
         $(".k-ch", el).setAttribute("aria-valuemax", P.n);
@@ -226,12 +227,13 @@
   }, { size() { if (!this.items) return; this.draw2(true); this.list.set(this.items, true); if (this.on && this.list.at(this.on) >= 0) this.arrow.to(this.list.place(this.on), true); }, left() { this.stop(); } });
 
   // ------------------------------------------------------------------ Call tomorrow: five items a day, the same five for everyone at your house
-  const calls = store.get("calls", {});   // {"1:113": {day: {id: [1 or -1, copper then]}}}
+  const calls = store.get("calls", {});   // {"us|1:113": {day: {id: [1 or -1, copper then]}}}
+  const at = () => A.region + "|" + A.key();   // (the US and Europe have the same house numbers)
   const five = (mo, day) => {
     // The same for everyone at a house, and the same all day: every item draws a number from the day, the house and itself,
     // and the five lowest are it. So an item more or less in the running changes nothing for the rest; judged by
     // yesterday's price, which stands still. What was picked is kept, so today's five never change under your calls.
-    const kept = store.get("five", {}), k = A.region + "|" + A.key(), had = kept[k] && kept[k][0] === day ? kept[k][1].map(id => mo.by.get(String(id))) : [];
+    const kept = store.get("five", {}), k = at(), had = kept[k] && kept[k][0] === day ? kept[k][1].map(id => mo.by.get(String(id))) : [];
     if (had.length === 5 && had.every(Boolean)) return had;
     const draw = id => { let h = 2166136261; for (const ch of day + "|" + k + "|" + id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822507) >>> 0; return (h ^ (h >>> 13)) >>> 0; };
     const out = mo.items.filter(x => x.listed >= 25 && x.swing >= 0.02 && x.swing <= 0.3 && x.line[mo.n - 1] >= 5000).map(x => [draw(x.id), x]).sort((a, b) => a[0] - b[0]).slice(0, 5).map(x => x[1]);
@@ -240,21 +242,21 @@
   };
   // how a day's calls went: the next day's price against the price when you called. Yesterday's stay open until today is over.
   const judged = (mo, day) => {
-    const c = (calls[A.key()] || {})[day] || {}, k = day + 1 - mo.first;
+    const c = (calls[at()] || {})[day] || {}, k = day + 1 - mo.first;
     return Object.keys(c).map(id => {
       const x = mo.by.get(id), then = c[id][1], now = x && k >= 0 && k <= mo.n ? x.line[k] : null;
       return { id, x, dir: c[id][0], then, now, right: now === null || now === then ? null : (now > then) === (c[id][0] > 0) };
     }).filter(r => r.x && r.now !== null);
   };
   const tally = mo => {
-    const days = Object.keys(calls[A.key()] || {}).map(Number).filter(d => d + 1 < today).sort((a, b) => a - b), t = store.get("tally", {});
-    const mine = t[A.key()] || (t[A.key()] = { r: 0, n: 0, best: 0, run: 0, upTo: 0 });
+    const days = Object.keys(calls[at()] || {}).map(Number).filter(d => d + 1 < today).sort((a, b) => a - b), t = store.get("tally", {});
+    const mine = t[at()] || (t[at()] = { r: 0, n: 0, best: 0, run: 0, upTo: 0 });
     days.filter(d => d > mine.upTo).forEach(d => { judged(mo, d).forEach(j => { if (j.right === null) return; mine.n++; if (j.right) { mine.r++; mine.run++; mine.best = Math.max(mine.best, mine.run); } else mine.run = 0; }); mine.upTo = d; });
     store.set("tally", t);
     return mine;
   };
   window.MarginCalls = { news(mo) {
-    const y = judged(mo, today - 1), done = y.length ? y : null, t = (calls[A.key()] || {})[today];
+    const y = judged(mo, today - 1), done = y.length ? y : null, t = (calls[at()] || {})[today];
     if (done) return `Your calls yesterday: ${y.filter(j => j.right).length} of ${y.length} right so far. <button type="button" class="k-lk" data-to="call">${t ? "See them" : "Call tomorrow"}</button>`;
     return "";
   } };
@@ -277,9 +279,9 @@
         $("circle", svg).setAttribute("transform", `translate(${x1} ${y1})`);
         ang.draw(ang.x);
       };
-      const mine = () => ((calls[A.key()] || {})[today] || {})[x.id], show = (dir, set) => { ang.go(dir ? -dir * 32 : 0); d.classList.toggle("set", !!set); $$(".k-ud button", d).forEach(b => { const on = set && +b.dataset.v === dir; b.classList.toggle("on", !!on); b.setAttribute("aria-pressed", String(!!on)); }); };
+      const mine = () => ((calls[at()] || {})[today] || {})[x.id], show = (dir, set) => { ang.go(dir ? -dir * 32 : 0); d.classList.toggle("set", !!set); $$(".k-ud button", d).forEach(b => { const on = set && +b.dataset.v === dir; b.classList.toggle("on", !!on); b.setAttribute("aria-pressed", String(!!on)); }); };
       const back = () => { const m = mine(); show(m ? m[0] : 0, m); };
-      const call = dir => { const h = calls[A.key()] || (calls[A.key()] = {}), day = h[today] || (h[today] = {}); if (day[x.id] && day[x.id][0] === dir) delete day[x.id]; else day[x.id] = [dir, nowP]; Object.keys(h).filter(k => +k < today - 26).forEach(k => delete h[k]); store.set("calls", calls); back(); P.says(); };
+      const call = dir => { const h = calls[at()] || (calls[at()] = {}), day = h[today] || (h[today] = {}); if (day[x.id] && day[x.id][0] === dir) delete day[x.id]; else day[x.id] = [dir, nowP]; Object.keys(h).filter(k => +k < today - 26).forEach(k => delete h[k]); store.set("calls", calls); back(); P.says(); };
       const side = e => { const q = c.getBoundingClientRect(); return e.clientY - q.top < y1 ? 1 : -1; };
       c.addEventListener("pointermove", e => { if (e.pointerType !== "touch" && !mine()) ang.go(-side(e) * 32); });
       c.addEventListener("pointerleave", back);
@@ -290,7 +292,7 @@
       if (!mine()) ang.go(0, true); else ang.go(-mine()[0] * 32, true);
     };
     P.says = () => {
-      const c = (calls[A.key()] || {})[today] || {}, n = Object.keys(c).length, t = P.t;
+      const c = (calls[at()] || {})[today] || {}, n = Object.keys(c).length, t = P.t;
       $(".k-sub", el).innerHTML = (n < 5 ? (n ? `${5 - n} left to call. ` : "Five items at your auction house, new every day. Point the arrow, then come back tomorrow. ") : "All five called. Come back tomorrow to see how you did. ") +
         (t.n ? `<b>${t.r} of ${t.n} right so far</b>${t.best > 2 ? `, ${t.best} in a row at best` : ""}. ` : "") + "Kept on this device.";
     };
@@ -303,6 +305,7 @@
       const box = $(".k-five", el), past = $(".k-past", el);
       box.textContent = "";
       const L = mo ? five(mo, today) : [];
+      if (!mo) { P.key = ""; $(".k-sub", el).textContent = "The last month's prices didn't load, so there's nothing to call yet. Reload the page in a few minutes."; past.hidden = true; return; }
       if (L.length < 5) { $(".k-sub", el).textContent = "Too few items are listed every day at this auction house to call. Try a busier one."; past.hidden = true; return; }
       P.t = tally(mo);
       L.forEach(x => P.card(x, mo, box));
@@ -338,7 +341,7 @@
       let show = seen.slice(0, most), rest_ = all.filter(o => !show.includes(o));
       if (pick) { const f = all.find(o => o.r.d.name === pick); if (f && !show.includes(f)) { show = show.slice(0, most - 1).concat(f); rest_ = all.filter(o => !show.includes(o)); } }
       P.L = show;
-      const hall = $(".k-hall", el), was = $(".k-hin", hall), n = document.createElement("div");
+      const hall = $(".k-hall", el), was = $$(".k-hin", hall), n = document.createElement("div");
       n.className = "k-hin";
       n.innerHTML = show.map((o, k) => {
         const file = A.dungeonArt(P.art, o.r.d.name), pay = o.c ? M(o.c * o.r.each) : hs(o.r.minutes), short = o.r.d.name.replace("Blackrock Spire: ", "Spire: ").replace("Scarlet Monastery: ", "Scarlet ").replace("Blackfathom ", "Black\u00adfathom ").replace("Scholomance", "Scholo\u00admance").replace("Gnomeregan", "Gnome\u00adregan").replace("Dire Maul: ", "Dire Maul ");
@@ -351,7 +354,11 @@
       let on = Math.max(0, show.findIndex(o => o.r.d.name === (pick || P.on)));
       if (!pick) on = 0;
       P.go(on, true);
-      if (was) { n.classList.add("new"); n.offsetWidth; n.classList.remove("new"); setTimeout(() => was.remove(), 300); }
+      if (was.length) {   // (every older one: with quick picks there can be more than one still leaving)
+        was.forEach(x => { x.style.pointerEvents = "none"; x.inert = true; });
+        n.classList.add("new"); n.offsetWidth; n.classList.remove("new");
+        setTimeout(() => was.forEach(x => x.parentNode && x.parentNode.removeChild(x)), 300);
+      }
       const rs = $(".k-rest", el);
       rs.innerHTML = rest_.length ? `<h3>Every other dungeon at this level</h3><div class="k-rl">${rest_.map(o => `<button type="button" class="k-rr" data-n="${esc(o.r.d.name)}"><b>${esc(o.r.d.name)}</b><span class="k-soft">${o.r.real ? "" : "about "}${hs(o.r.minutes)}</span><span>${M(o.r.each)} <span class="k-soft">each</span></span></button>`).join("")}</div>` : "";
     };
@@ -428,9 +435,14 @@
   },
   function (s) {
     const P = this, t = P.turn = (P.turn || 0) + 1;
-    Promise.all([A.dungeons(), A.verified(), A.art(), A.boards()]).then(([dj, vd, art, boards]) => {
+    const more = extras([A.verified(), A.art(), A.boards()], () => {   // (what you had open stays open)
+      if (!P.el.offsetParent) return;
+      if (P.open > 0 && P.L[P.open]) wants.dungeons = P.L[P.open].r.d.name;
+      A.render();
+    });
+    Promise.all([A.dungeons(), more]).then(([dj, [vd, art, boards]]) => {
       if (t !== P.turn) return;
-      const want = wants.dungeons, own = A.planPrefs().level, key = sig(A.key(), A.region, Object.keys(A.icons.icons).length, own);
+      const want = wants.dungeons, own = A.planPrefs().level, key = sig(A.key(), A.region, Object.keys(A.icons.icons).length, own, !!vd, !!art, !!boards);
       delete wants.dungeons;
       if (key === P.key && !want) { P.fit(); return; }
       if (!dj || !A.dungeonRows(dj, A.key(), 0, 0, {})) { $(".k-ans", P.el).textContent = "The dungeon values fill in after the next hourly update."; return; }
@@ -679,9 +691,11 @@
   function (s) {
     const P = this, el = P.el, R = A.raidPrefs;
     raidIn();
-    Promise.all([raidP, month()]).then(([rj, mo]) => {
+    const t = P.turn = (P.turn || 0) + 1, more = extras([month()], () => { if (el.offsetParent) A.render(); });
+    Promise.all([raidP, more]).then(([rj, [mo]]) => {
+      if (t !== P.turn) return;
       if (!rj || !(rj.specs || []).length) { $(".k-rnote", el).textContent = "Raid consumables fill in after the next hourly update."; return; }
-      const key = sig(base(s)), fresh = !P.rj;
+      const key = sig(base(s), !!mo), fresh = !P.rj;
       if (key === P.key) { P.fit(); return; }
       P.key = key; P.rj = rj; P.mo = mo; P.else_ = {}; P.made = {}; P.bagIds = "";
       const classes = [...new Set(rj.specs.map(x => x["class"]))], pick = (k, first) => {
@@ -740,8 +754,9 @@
     };
     idle(next);
   };
-  if (!saver && !calmQ.matches) setTimeout(stamps, 2200);
+  const withPrices = f => { if (A.data) f(); else setTimeout(() => withPrices(f), 500); };   // (nothing to get ready for until they're in)
+  if (!saver && !calmQ.matches) setTimeout(() => withPrices(stamps), 2200);
 
   // Once the first page has settled, what the other pages need comes in by itself: they open finished, not in pieces
-  if (!saver) setTimeout(() => idle(() => { month(); raidIn(); A.dungeons(); A.verified(); A.boards(); idle(() => A.routes()); }), 3500);
+  if (!saver) setTimeout(() => withPrices(() => idle(() => { month(); raidIn(); A.dungeons(); A.verified(); A.boards(); idle(() => A.routes()); })), 3500);
 })();

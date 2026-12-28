@@ -3128,7 +3128,7 @@
       var id = c.dungeon + "|" + c.ends;
       try { if (localStorage.getItem(COMP_KEY) === id) return; } catch (e) { /* no storage: once per page load */ }
       if (activeSection === "dungeons" && activeDtab === "boards") return;   // the rules are already on the page
-      if (document.querySelector(".bc-fly, .bc-counting")) { setTimeout(compPopup, 500); return; }   // after the first-visit arrow
+      if (document.querySelector(".bc-fly, .bc-counting, .k-land")) { setTimeout(compPopup, 500); return; }   // after the first-visit arrow
       var dlg = el("dialog", null, "cp");
       if (!dlg.showModal) return;   // a very old browser: the Leaderboards page still has it
       compShown = true;
@@ -5967,7 +5967,7 @@
       errBox.hidden = false;
     }
     render();
-    if (anchorTarget) anchorTarget.scrollIntoView(); else window.scrollTo(0, 0);
+    if (anchorTarget && !(anchorTarget.id === "addon" && window.MarginLook)) anchorTarget.scrollIntoView(); else window.scrollTo(0, 0);   // (#addon is a page of its own now)
   }
 
   // Reloading should start at the top, not wherever the browser last was. A link to a real

@@ -4,7 +4,7 @@
   const K = window.MarginKit;
   if (!K) return;
   const { A, $, $$, calmQ, phoneQ, touch, clamp, wait, esc, plural, Spring, run, picture, painting, M, nb, G, pct, hm, hs, TIMES, iconUrl, ico, nameOf, tip, store, prefs, keepPrefs,
-    today, visits, lastDay, md, since, month, history, Seg, ARROW, Arrow, Rows, Stage, sheet, popover, rest, hover, said, copy, table, page, pages, wants } = K;
+    today, visits, lastDay, md, since, month, history, extras, Seg, ARROW, Arrow, Rows, Stage, sheet, popover, rest, hover, said, copy, table, page, pages, wants } = K;
   const phone = () => phoneQ.matches;
   const cnt = v => A.count(v).replace(/\.0$/, "");
   const cutOf = s => A.houseCut(s.house);
@@ -236,12 +236,13 @@
   function (s) {
     const P = this, t = P.turn = (P.turn || 0) + 1, el = P.el;
     s = Object.assign({}, s, { cut: cutOf(s) });
-    Promise.all([A.dungeons(), A.routes(), A.flips(), A.verified(), A.art(), A.boards(), month(), A.salesFor(s.house)]).then(got => {
+    const more = extras([A.verified(), A.art(), A.boards(), month()], () => { if (el.offsetParent) A.render(); });
+    Promise.all([A.dungeons(), A.routes(), A.flips(), more, A.salesFor(s.house)]).then(got => {
       if (t !== P.turn) return;
-      const p = A.planPrefs(), key = sig(base(s), !!A.sales, p);
+      const p = A.planPrefs(), key = sig(base(s), !!A.sales, p, got[3].map(Boolean));
       if (key === P.key) { P.fit(); return; }
       P.key = key;
-      const [dj, rd, flips, vd, art, boards, mo] = got, knows = Object.keys(p.skills), mine = knows.length > 0 || p.set, group = !p.set || p.group !== "solo", hours = [], once = [];
+      const [dj, rd, flips, [vd, art, boards, mo]] = got, knows = Object.keys(p.skills), mine = knows.length > 0 || p.set, group = !p.set || p.group !== "solo", hours = [], once = [];
       const thumb = (file, x) => `<span class="k-pt" style="background-image:url('${file}');background-position:${x}% 50%"></span>`;
       if (dj) (A.dungeonRows(dj, A.key(), 0, p.level, (vd || {}).dungeons) || []).filter(() => group).slice(0, 4).forEach(r => {
         const n = r.d.name, file = A.dungeonArt(art, n);
@@ -384,7 +385,7 @@
     P.show = new Seg($(".k-show", el), [["daily", "Sells daily"], ["all", "Everything"]], prefs.show || "daily", v => { prefs.show = v; keepPrefs(); P.most = 12; P.key = ""; A.render(); }, "Which crafts");
     let typing = 0;
     $(".k-in", el).addEventListener("input", e => { clearTimeout(typing); typing = setTimeout(() => { document.getElementById("search").value = e.target.value; document.getElementById("search").dispatchEvent(new Event("input")); }, 130); });
-    $(".k-more", el).addEventListener("click", () => { P.most += 38; P.key = ""; A.render(); });
+    $(".k-more", el).addEventListener("click", () => { if (P.clear) { P.clear(); return; } P.most += 38; P.key = ""; A.render(); });
     const fil = $(".k-fil", el);
     popover($(".k-filt", el), fil, () => {
       const s = A.settings();
@@ -433,7 +434,7 @@
     const key = sig(base(s), s, P.most, prefs.order, Object.keys(A.favs).length, P.find);
     if (key === P.key) return;
     P.key = key;
-    let rows = A.computeRows(A.data, s).filter(r => r.status === "ok");
+    let rows = A.computeRows(A.data, Object.assign({}, s, { tier: "" })).filter(r => r.status === "ok");   // (the old page's kind of recipe has no pick here, so one kept from before hides nothing)
     rows = rows.map(r => { const sd = A.soldFor(r.itemId, s.house); return { r, k: s.profession + ":" + r.id, sold: sd ? sd.avg : null, t: totals(r, s) }; });
     if (prefs.order === "sold") rows.sort((a, b) => (b.sold || 0) - (a.sold || 0));
     if (s.favOnly) rows = rows.filter(x => A.favs[x.k]);
@@ -452,12 +453,12 @@
     more.hidden = rows.length <= most;
     more.textContent = `Show ${Math.min(38, rows.length - most)} more`;
     $(".k-filt", el).classList.toggle("on", !!(s.minListings > 0 || s.hideScarce || s.favOnly || s.maxSkill || (prefs.order && prefs.order !== "profit")));
-    more.onclick = null;
+    P.clear = null;   // (what the button does when nothing matches)
     if (!show.length) {
       const typed = !!(s.search || "").trim();
       P.arrow.hide(); P.stage.clear(); more.hidden = false;
       more.textContent = typed ? "No recipes match. Clear the search" : "No recipes match your filters. Clear them";
-      more.onclick = () => { if (typed) { $(".k-in", el).value = ""; field("search", ""); } else { field("favOnly", false); field("hideScarce", false); field("minListings", 0); field("maxSkill", ""); } };
+      P.clear = () => { if (typed) { $(".k-in", el).value = ""; const q = document.getElementById("search"); q.value = ""; q.dispatchEvent(new Event("input")); } else { field("favOnly", false); field("hideScarce", false); field("minListings", 0); field("maxSkill", ""); } };
       return;
     }
     P.point(show.some(x => x.k === on) ? on : show[0].k, true, false);

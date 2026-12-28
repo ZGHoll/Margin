@@ -1,4 +1,4 @@
-# The new look, being built (branch `new-look`, never `main` until Zach says so)
+# The website's new look (live since 12/28/2026)
 
 Zach, 12/27/2026: "start building it. Add all the missing stuff, refine the things shown in the video, smooth all
 transitions immensely so there's no choppiness at all. Continue to look for additions as you do so. Again; memorable,
@@ -15,8 +15,8 @@ functional. Reasons to come back."
 - New site files need names without digits: the publish step only versions `[a-z-]+` names.
 - The old page sits in `#top`, which is hidden on the drawn pages. Anything every page needs (the house finder, About, error
   lines) must sit outside it: three of them were in there and did nothing on the new pages (12/28/2026).
-- Before going live: the old pages' drawing code that nothing shows any more (rank table, old hero, full clears table,
-  routes table, raid list) can come out of app.js and index.html.
+- The old pages' own drawing code (rank table, old hero, full clears table, routes table, raid list) is still in app.js and
+  index.html: the way back if `look.js` doesn't load.
 - `update_data.py`: `history/month-<ruleset>-<house>.json`, a month of the busiest items' prices in one small file.
 - `art/dungeon-*-l.webp`: the paintings at the game's full size (2048 wide), for big screens.
 - `tools/preview.py`: the site from this folder at http://localhost:8790, prices from the live site.

@@ -117,19 +117,15 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
    - /item/13468x and /item/999999999 are still 20% of visits. Probably older test copies in the other folders on Zach's PC; unconfirmed.
    - Pushes went out with Tests red 34 times this week (fixed within hours).
 
-## A new look for the website (built on the branch `new-look`, waiting for Zach's OK; nothing on the site has changed)
-- Zach, 12/28/2026: "start building it. Add all the missing stuff, refine the things shown in the video, smooth all transitions immensely so there's no choppiness at all." It's the whole
-  site, not a demo: every page, both other themes, phones. In the folder `C:\Users\zachd\Margin-newlook`; `NEWLOOK.md` there says how it's put together and the rules for motion.
-  To look at it: `python3 tools/preview.py 8790` in that folder, then http://localhost:8790 (prices from the live site).
-- Zach's rules for it: stays calm ("It feels cartoony" ended the first ones), the brand's navy and gold exactly as they are, never reads as an ad for the addon ("it can't feel like that"),
-  pictures melt into the page ("Image -> flat navy" felt choppy), never the word "dearer". No Discord posts for this one.
-- Each page has one idea of its own: Plan points into a big picture; Prices opens on your last visit and the day can be pulled back or the month played; Call tomorrow (five items a day, up
-  or down, kept on the device); Dungeons asks how long you've got; Gathering has the skill slider and draws the route; Raid is a bag you pack; Crafting is bars; the addon's page scrolls.
-- A fresh helper went over it 12/28 (20 findings, 19 fixed, one meant that way). Left as they are: the older pages are plain tables in the new colors; the first time a browser ever opens Prices or
-  packs an item there's a stop of about a tenth of a second.
-- Before it goes live: Zach's OK, DECISIONS "Look" brought up to date, the old pages' unused drawing code out of app.js and index.html, main merged in, every test, and a second pass.
-- Bring the ideas into the addon too, without crowding it (Zach); the website comes first. Suggested, not agreed: the time picks on Dungeons, the raid bag filled from your real bags, "next up at skill 250" on Gathering.
-- The first demo and the tour video: `8 Mockups and tests/Website without the AI look` (PC and Drive).
+## The website's new look (live since 12/28/2026, Zach: "run one final sweep of the new website and then push it live")
+- `NEWLOOK.md` says how it's put together and the rules for motion; DECISIONS "Look" has the why. `python3 tools/preview.py 8790`: the site from this folder with the live prices.
+- The hourly run writes `history/month-<house>.json` for the Prices page since 12/28 (it went out an hour before the page, so the files were there).
+- The old pages' drawing code is still in app.js and index.html: nothing shows it unless `look.js` fails to load, and then the old pages still work. It can come out once the new look has proven itself.
+- Left as they are: the older pages (Flips, Leveling, Leaderboards, Materials, Craft vs buy, Disenchant, Crates) are plain tables in the new colors; the first time a browser ever opens Prices or packs an item
+  there's a stop of about a tenth of a second.
+- Videos made before 12/28 show the old site: Craft vs buy, 454 gold, Dungeons by level, Leveling, Leaderboards. `next/shots.py` takes the pictures again (its selectors are the old site's).
+- Next: the ideas in the addon too, without crowding it (Zach); mockup first. Suggested, not agreed: the time picks on Dungeons, the raid bag filled from your real bags, "next up at skill 250" on Gathering.
+- The first demo and the tour video: `8 Mockups and tests/Website without the AI look` (PC and Drive). No Discord posts for this one (Zach).
 
 ## Waiting on Zach
 - **Cooldowns on other WoW accounts: waits for a tester with two accounts.** It's for players with a second sub; Zach has one account (12/26: "My account isn't a second one. It's
