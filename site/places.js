@@ -465,7 +465,11 @@
     P.stage = new Stage($(".k-st", el));
     P.seg = new Seg($(".k-prf", el), [["Herbalism", "Herbs"], ["Mining", "Ore"]], prefs.gp, k => { prefs.gp = k; keepPrefs(); P.on = null; P.relist(); }, "What to gather");
     const g = $("input", el);
-    g.addEventListener("input", () => { prefs.sk[prefs.gp] = +g.value; P.relist(); });
+    // while the skill moves the list follows in calm steps, each one finished before the next begins
+    const label = () => { g.style.setProperty("--v", (P.skill() - 1) / 2.99 + "%"); g.setAttribute("aria-valuetext", "skill " + P.skill()); $(".k-sk b", el).textContent = P.skill(); };
+    let turned = 0, turn = 0;
+    const follow = () => { clearTimeout(turn); const left = turned + 360 - performance.now(); if (left > 0) { turn = setTimeout(follow, left); return; } turned = performance.now(); P.relist(); };
+    g.addEventListener("input", () => { prefs.sk[prefs.gp] = +g.value; label(); follow(); });
     g.addEventListener("change", keepPrefs);
     P.skill = () => prefs.sk[prefs.gp] || A.skillFor(prefs.gp) || 300;
     P.relist = now => {
@@ -473,8 +477,7 @@
       all.forEach(x => { x.perHour *= 1e4; x.perNode *= 1e4; x.k = x.route.id; });
       const L = all.filter(x => x.route.skill <= sk).slice(0, 8), top = L[0] ? L[0].perHour : 0, next = all.filter(x => x.route.skill > sk && x.perHour > top).sort((a, b) => a.route.skill - b.route.skill || b.perHour - a.perHour)[0];
       if (P.want) { const w = all.find(x => x.k === P.want); if (w && !L.includes(w)) { L.pop(); L.push(w); } P.on = P.want; if (w && w.route.skill > sk) prefs.sk[prefs.gp] = w.route.skill; P.want = null; }
-      g.value = P.skill(); g.style.setProperty("--v", (P.skill() - 1) / 2.99 + "%"); g.setAttribute("aria-valuetext", "skill " + P.skill());
-      $(".k-sk b", el).textContent = P.skill();
+      g.value = P.skill(); label();
       P.items = L;
       P.list.set(L, now);
       $(".k-next", el).innerHTML = next ? `Next up: <b>${esc(next.route.zone)}</b> at skill ${next.route.skill}, ${nb(M(next.perHour))} an hour.` : `Skill ${sk} opens every route.`;

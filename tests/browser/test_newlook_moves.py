@@ -81,6 +81,18 @@ def desk(b):
             piles(pg, mid)
             t = pg.evaluate("T => document.querySelector(T).innerText", ".k-page:not([hidden])")
             R.ok("prices: a first visit isn't told about a last one", "last visit" not in t, t[:200])
+    # the skill slider: the list follows, and once it rests it stays put (it blinked when the rows were put in order, 12/28/2026)
+    pg.evaluate("MarginApp.go('routes')"); pg.wait_for_timeout(1500)
+    q = pg.locator(".k-far input[type=range]").bounding_box()
+    y, at = q["y"] + q["height"] / 2, lambda t: q["x"] + 9 + (q["width"] - 18) * t
+    pg.mouse.move(at(1), y); pg.mouse.down()
+    for i in range(1, 51): pg.mouse.move(at(1 - .5 * i / 50), y); pg.wait_for_timeout(9)
+    pg.wait_for_timeout(500)
+    for i in range(1, 31): pg.mouse.move(at(.5 + .3 * i / 30), y); pg.wait_for_timeout(9)
+    pg.mouse.up(); pg.wait_for_timeout(800)
+    low = pg.evaluate("""() => new Promise(done => { let low = 1; const t = performance.now(), f = () => { document.querySelectorAll('.k-far .k-ul li').forEach(l => { low = Math.min(low, +getComputedStyle(l).opacity); });
+      if (performance.now() - t < 1300) requestAnimationFrame(f); else done(low); }; f(); })""")
+    R.ok("gathering: the list doesn't blink after the slider rests", low > .98, low)
     pg.keyboard.press("/"); pg.wait_for_timeout(200); pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
     R.ok("Escape in the search goes back to its button", pg.evaluate("document.activeElement.id") == "ssOpen")
     R.ok("desk: no script errors", not pg.errs, pg.errs[:2])

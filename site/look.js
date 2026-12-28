@@ -230,10 +230,12 @@
     set(items, now) {
       const h = this.h, first = !this.keys.length, seen = new Set(), tall = items.length * h + "px", was = new Map(this.keys.map((k, i) => [k, i]));
       const stay = first || now ? null : steady(items.map(it => was.has(it.k) ? was.get(it.k) : -1));
+      if (stay && stay.size * 2 < items.length) stay.clear();   // (when fewer than half stay, it's a new list: all at once, no waiting)
+      const all = stay && !stay.size;
       // (when some leave or fade over, the others wait for them to be gone before they move up)
       const wait = stay && (stay.size < items.filter(it => this.map.has(it.k)).length || this.keys.length > stay.size), glide = r => r.y.go(r.to, r.to > 1400 && r.y.x > 1400);
       if (!stay) { clearTimeout(this.late); this.late = 0; }
-      this.ul.classList.toggle("all", !!stay && !stay.size);   // (a whole new list doesn't wait)
+      this.ul.classList.toggle("all", !!all);
       items.forEach((it, i) => {
         let r = this.map.get(it.k);
         const old = !!r, back = r && r.gone;
@@ -255,7 +257,7 @@
           if (stay && old && (back || !stay.has(i)) && Math.abs(r.y.x - r.to) > 2) {
             r.li.classList.add("hop");
             const o = r;
-            r.hop = setTimeout(() => { o.hop = 0; o.y.go(o.to, true); o.li.classList.remove("hop"); }, 250);
+            r.hop = setTimeout(() => { o.hop = 0; o.y.go(o.to, true); o.li.classList.remove("hop"); }, all ? 105 : 250);
           } else if (!stay) r.y.go(r.to, true);
           else if (!wait && !this.late) glide(r);
         }
@@ -268,7 +270,7 @@
       if (wait && !this.late) this.late = setTimeout(() => { this.late = 0; this.map.forEach(r => { if (!r.gone && !r.hop) glide(r); }); }, 95);
       if (this.ul.style.height !== tall) this.ul.style.height = tall;
       clearTimeout(this.sort);   // the page's own order follows once things have settled (Tab, screen readers)
-      this.sort = setTimeout(() => { if (!this.ul.contains(document.activeElement) && this.keys.some((k, i) => this.ul.children[i] !== this.li(k))) this.keys.forEach(k => { const r = this.map.get(k); if (r) this.ul.append(r.li); }); }, 900);
+      this.sort = setTimeout(() => { if (!this.ul.contains(document.activeElement) && this.keys.some((k, i) => this.ul.children[i] !== this.li(k))) this.keys.forEach(k => { const r = this.map.get(k); if (r) { r.li.classList.remove("in"); this.ul.append(r.li); } }); }, 900);   // (without "in": put back, its fade would start over and the list blink)
     }
     at(k) { return this.keys.indexOf(k); }
     li(k) { const r = this.map.get(k); return r && r.li; }
@@ -542,7 +544,7 @@
     find.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== find && !document.getElementById("siteResults").contains(document.activeElement)) seek(false); }, 180));
     document.addEventListener("keydown", e => {
       if (e.key === "Escape") { const was = top.classList.contains("searching"); seek(false); if (was) document.getElementById("ssOpen").focus({ preventScroll: true }); }
-      if ((e.key === "/" || (e.key === "k" && (e.ctrlKey || e.metaKey))) && !/^(input|textarea|select)$/i.test((document.activeElement || {}).tagName || "")) { e.preventDefault(); seek(true); }
+      if ((e.key === "/" || (e.key === "k" && (e.ctrlKey || e.metaKey))) && !(document.activeElement || document.body).matches("input:not([type=range]):not([type=checkbox]), textarea, select")) { e.preventDefault(); seek(true); }
     });
   }
   const addBtn = document.getElementById("getAddon");
