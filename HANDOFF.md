@@ -290,6 +290,8 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
   "Margin video ideas" (a proposal, nothing is booked by it). Scripts are written ten at a time into the scripts doc under Ready to record (each with its captions, what to check in game, what to recheck) and posted to Zach in chat.
   **Hyjal bag: scheduled Fri 1/8 at 10:00 AM** on TikTok, YouTube (6fYqIW2lwm4) and Instagram, IG story 10:05; its TikTok story is Zach's to post. Recorded 12/28 and being edited: undercut, red bag, goblin, patch notes,
   stranger's mail, Hardcore, one hour, two pets. Each goes to Zach once a fresh look has passed it; none is scheduled before Zach says so. Red bag and one hour need a price check before they post.
+  The 12/24 Hardcore video said a dead character is gone for good; Blizzard's post says it can move to another ruleset and resurrect: the new Hardcore video corrects it, so it goes up early.
+  The builder still needs a piece that plays game footage in a frame. No repeats of launch-week tips (Zach: "far too saturated").
   Zul'Farrak alone: to try in game first. Sell matches the lowest price since 12/28/2026 (on main, goes out with 2.0.9), as the undercut video says.
 - `next/prices.py` reads `MarginApp` on the live site since 12/28 (the new look hid the tables it used to read) and takes 5 seconds; `next/shots.py` still needs the old site's selectors replaced.
 - **Next, Zach 12/28: "branch out into tips and tricks for the game as well".** First ideas were given that day (camping, Legacy, the built-in tools); Zach picks. Facts from Blizzard's posts on
