@@ -3,7 +3,7 @@
   "use strict";
   const K = window.MarginKit;
   if (!K) return;
-  const { A, $, $$, calmQ, phoneQ, touch, clamp, wait, esc, plural, Spring, run, picture, painting, M, nb, G, pct, hm, hs, TIMES, iconUrl, ico, nameOf, tip, store, prefs, keepPrefs,
+  const { A, $, $$, calmQ, phoneQ, touch, clamp, wait, esc, plural, Spring, run, picture, painting, scale, spot, M, nb, G, pct, hm, hs, TIMES, iconUrl, ico, nameOf, tip, store, prefs, keepPrefs,
     today, visits, lastDay, md, since, month, history, extras, Seg, ARROW, Arrow, Rows, Stage, sheet, popover, rest, hover, said, copy, table, page, pages, wants } = K;
   const phone = () => phoneQ.matches;
   const cnt = v => A.count(v).replace(/\.0$/, "");
@@ -127,7 +127,7 @@
     const t = $(".t", el), c = $("circle", el), read = $(".k-read", el);
     const show = k => { c.setAttribute("transform", `translate(${X(k).toFixed(1)} ${Y(vals[k]).toFixed(1)})`); t.setAttribute("transform", `translate(${X(k).toFixed(1)} 0)`); read.innerHTML = `${first + k >= today ? "Today" : md(first + k)} <b>${M(vals[k])}</b>`; };
     show(n);
-    el.onpointermove = e => { const q = el.getBoundingClientRect(); el.classList.add("in"); show(clamp(Math.round((e.clientX - q.left - 3) / (W - 9) * n), 0, n)); };
+    el.onpointermove = e => { const q = el.getBoundingClientRect(); el.classList.add("in"); show(clamp(Math.round(((e.clientX - q.left) / scale() - 3) / (W - 9) * n), 0, n)); };
     el.onpointerleave = () => { el.classList.remove("in"); show(n); };
   }
   // What a craft made, day by day: each day's average prices, for what it sells for and every material
@@ -160,8 +160,8 @@
     try { if (localStorage.getItem("margin-landed2")) return; localStorage.setItem("margin-landed2", "1"); } catch (e) { return; }   // (no storage: it couldn't stay once)
     if (calmQ.matches) return;
     const fly = () => {
-      const a = logo.getBoundingClientRect(), shown = ptr && getComputedStyle(ptr).display !== "none", b = (shown ? ptr : num).getBoundingClientRect();
-      if (document.hidden || !a.width || !b.width || b.bottom > innerHeight || !num.isConnected) return;
+      const a = spot(logo), shown = ptr && getComputedStyle(ptr).display !== "none", b = spot(shown ? ptr : num);
+      if (document.hidden || !a.width || !b.width || b.bottom > innerHeight / scale() || !num.isConnected) return;
       const x0 = a.left + a.width * .78, y0 = a.top + a.height * .22, x3 = b.right - (shown ? 1 : -8), y3 = b.top + b.height / 2, up = Math.min(y0, y3) - 6;
       // a curve from the logo to the tip; the arrow points the way it's going
       const at = t => { const u = 1 - t, c1 = [x0 + (x3 - x0) * .55, up], c2 = [x3 - 150, y3]; return [0, 1].map(i => u * u * u * [x0, y0][i] + 3 * u * u * t * c1[i] + 3 * u * t * t * c2[i] + t * t * t * [x3, y3][i]); };

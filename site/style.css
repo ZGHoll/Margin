@@ -29,7 +29,7 @@
   select, option, optgroup { color: var(--text); background-color: var(--bg1); }
   html { scroll-behavior: smooth; scroll-padding-top: 70px; }
   body {
-    margin: 0; color: var(--text); font: 15px/1.5 var(--sans); min-height: 100vh;
+    margin: 0; color: var(--text); font: 15px/1.5 var(--sans); min-height: calc(100 * var(--vh));
     background:
       radial-gradient(1200px 520px at 50% -140px, rgba(135, 152, 255, 0.16), transparent 70%),
       radial-gradient(700px 400px at 90% 8%, rgba(var(--gold-rgb), 0.09), transparent 70%),
@@ -71,7 +71,7 @@
 
   /* ---------- hero ---------- */
   .hero { text-align: center; padding: 34px 0 10px; }
-  .hero h1 { font: 700 clamp(1.5rem, 4.2vw, 2.3rem)/1.15 var(--serif); letter-spacing: 0.04em; margin: 0 0 8px;
+  .hero h1 { font: 700 clamp(1.5rem, 4.2 * var(--vw), 2.3rem)/1.15 var(--serif); letter-spacing: 0.04em; margin: 0 0 8px;
     color: var(--gold-hi); text-shadow: 0 2px 22px rgba(var(--gold-rgb), 0.28); }
   .hero p { margin: 0 auto; max-width: 620px; color: var(--muted); }
   .status { display: inline-flex; align-items: center; gap: 10px; font-size: 1rem; color: var(--text);
@@ -158,7 +158,7 @@
   .prof-btn:hover { background: var(--panel2); }
   .prof-btn:focus-visible { outline: 3px solid rgba(var(--gold-hi-rgb), 0.5); outline-offset: 2px; }
   .prof-menu { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px); margin: 0; padding: 6px; list-style: none;
-    background: var(--panel2); border: 1px solid var(--gold); border-radius: 12px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5); max-height: 70vh; overflow-y: auto; }
+    background: var(--panel2); border: 1px solid var(--gold); border-radius: 12px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5); max-height: calc(70 * var(--vh)); overflow-y: auto; }
   .prof-menu[hidden] { display: none; }
   .prof-menu li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; }
   .prof-menu li svg { width: 26px; height: 26px; color: var(--gold-hi); flex: none; }
@@ -562,8 +562,8 @@
 .shop-pill .count { margin-left: 0; }
 .shop-pill.pop { animation: shopPop 0.35s ease-out; }
 @keyframes shopPop { 0% { transform: scale(0.9); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
-.shop-drawer { position: fixed; right: 20px; bottom: 78px; z-index: 61; width: min(560px, calc(100vw - 40px));
-  max-height: calc(100vh - 120px); overflow: auto; background: var(--panel); border: 1.5px solid var(--gold); border-radius: 14px;
+.shop-drawer { position: fixed; right: 20px; bottom: 78px; z-index: 61; width: min(560px, calc(100 * var(--vw) - 40px));
+  max-height: calc(100 * var(--vh) - 120px); overflow: auto; background: var(--panel); border: 1.5px solid var(--gold); border-radius: 14px;
   padding: 14px 16px 16px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); }
 .shop-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .shop-head h2 { margin: 0; font-size: 1.05rem; color: rgb(var(--gold-hi-rgb)); }
@@ -574,7 +574,7 @@
 .padd input.qty { width: 70px; }
 @media (max-width: 640px) {
   .shop-pill { right: 12px; bottom: 12px; }
-  .shop-drawer { left: 0; right: 0; bottom: 0; width: auto; max-height: 80vh; border-radius: 16px 16px 0 0; border-bottom: 0; }
+  .shop-drawer { left: 0; right: 0; bottom: 0; width: auto; max-height: calc(80 * var(--vh)); border-radius: 16px 16px 0 0; border-bottom: 0; }
 }
 .shop-drawer table { min-width: 0; width: 100%; }
 .shop-drawer .hide-sm { display: none; }
@@ -590,7 +590,7 @@
 .site-search input::-webkit-search-cancel-button { filter: grayscale(1); }
 .ss-key { font: 600 0.75rem inherit; color: var(--faint); border: 1px solid var(--line2); border-radius: 5px; padding: 1px 6px; }
 .site-search:focus-within .ss-key { display: none; }
-.site-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 55; max-height: 60vh; overflow: auto;
+.site-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 55; max-height: calc(60 * var(--vh)); overflow: auto;
   background: var(--panel); border: 1px solid var(--line2); border-radius: 14px; padding: 6px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); }
 .ss-hit { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; text-align: left; font: inherit;
   color: var(--text); background: none; border: 0; border-radius: 10px; padding: 8px 10px; cursor: pointer; }
@@ -1235,7 +1235,7 @@ html.opening #top > :not(.groups), html.opening footer, html.opening #houseBar, 
 
 /* The auction house picker (12/23/2026): a panel under the market box. US or Europe on top, then every house of that
    region in view, a faction a row. */
-.hp { position: absolute; z-index: 60; width: min(668px, calc(100vw - 24px)); overflow-y: auto; padding: 16px 18px 13px; border: 1px solid var(--line2); border-radius: 6px;
+.hp { position: absolute; z-index: 60; width: min(668px, calc(100 * var(--vw) - 24px)); overflow-y: auto; padding: 16px 18px 13px; border: 1px solid var(--line2); border-radius: 6px;
   background: var(--panel); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55); text-align: left; }
 .hp[hidden], .hp-row[hidden], .hp-dim[hidden], .picker[hidden], .house-line[hidden] { display: none; }
 .hp-dim { position: fixed; inset: 0; z-index: 9; background: rgba(5, 7, 14, 0.55); }

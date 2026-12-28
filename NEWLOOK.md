@@ -19,6 +19,10 @@ functional. Reasons to come back."
   index.html: the way back if `look.js` doesn't load.
 - `update_data.py`: `history/month-<ruleset>-<house>.json`, a month of the busiest items' prices in one small file.
 - `art/dungeon-*-l.webp`: the paintings at the game's full size (2048 wide), for big screens.
+- Big monitors (12/28/2026): from 2100 px wide (and 980 high) the whole page is scaled up (`zoom` in `c.css`, on when `theme.js`
+  finds a browser that scales by the standard), so a 4K window looks like a normal one instead of a small column. In the styles use
+  `var(--vw)` / `var(--vh)`, never plain `vw` / `vh`. In scripts, `spot(e)` instead of `getBoundingClientRect` when a position
+  becomes a size, and divide `clientX` by `scale()`. Guarded by `tests/browser/test_big.py`.
 - `tools/preview.py`: the site from this folder at http://localhost:8790, prices from the live site.
 
 ## Rules for motion

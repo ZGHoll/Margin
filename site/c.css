@@ -8,6 +8,23 @@
 :root[data-theme="light"] { --label: #6f6650; --gold-fill: #9a7420; --gold-fill-hot: #b08628; --btn: #f4ecd8; --btn-hot: #ece2c8; --btn-on: #e3d4ac; --arrow: #dccca2; --arrow-main: #8d6919; --arrow-main-hot: #755612; --arrow-hot: #d0bd8c; --tab: #ece2c8; }
 :root[data-theme="light"] .navbtn.primary, :root[data-theme="light"] .btn.primary { color: #fffdf6; }
 
+/* Big monitors (12/28/2026, Zach at 4K: "looks... not great"). Everything here is sized for a window of about 1500 to
+   2000 px; on a 4K one the same page was a small column with half the screen empty beside it. So the whole page grows
+   with the window instead, always to about what it looks like at 1800 px wide. Only where theme.js found a browser that
+   scales the way the standard says ("grows"). Under it a plain vw or vh is too big: use var(--vw) and var(--vh). In
+   scripts, screen positions (getBoundingClientRect, clientX) are divided by MarginLook's scale() before they become
+   sizes. Sized by height too, so a very wide, low window keeps its pages on one screen. */
+:root { --z: 1; --vw: 1vw; --vh: 1vh; }
+:root.grows { zoom: var(--z); }
+@media (min-width: 2100px) and (min-height: 980px) { :root.grows { --z: 1.15; --vw: calc(1vw / 1.15); --vh: calc(1vh / 1.15); } }
+@media (min-width: 2350px) and (min-height: 1060px) { :root.grows { --z: 1.3; --vw: calc(1vw / 1.3); --vh: calc(1vh / 1.3); } }
+@media (min-width: 2520px) and (min-height: 1140px) { :root.grows { --z: 1.4; --vw: calc(1vw / 1.4); --vh: calc(1vh / 1.4); } }
+@media (min-width: 2850px) and (min-height: 1290px) { :root.grows { --z: 1.6; --vw: calc(1vw / 1.6); --vh: calc(1vh / 1.6); } }
+@media (min-width: 3250px) and (min-height: 1480px) { :root.grows { --z: 1.8; --vw: calc(1vw / 1.8); --vh: calc(1vh / 1.8); } }
+@media (min-width: 3700px) and (min-height: 1680px) { :root.grows { --z: 2.05; --vw: calc(1vw / 2.05); --vh: calc(1vh / 2.05); } }
+@media (min-width: 4400px) and (min-height: 2000px) { :root.grows { --z: 2.45; --vw: calc(1vw / 2.45); --vh: calc(1vh / 2.45); } }
+@media (min-width: 5000px) and (min-height: 2300px) { :root.grows { --z: 2.8; --vw: calc(1vw / 2.8); --vh: calc(1vh / 2.8); } }
+
 /* buttons: navy with a light gold edge; plain text, no capitals */
 .navbtn, .btn, nav a.nav-upload {
   font-family: var(--sans); text-transform: none; letter-spacing: 0; font-weight: 600;
@@ -118,7 +135,7 @@ td.dng-open.dng-faded > * { opacity: 1; }
 tr.lb-me > td { background: rgba(var(--gold-hi-rgb, 243, 220, 154), .06); }
 
 /* The weekly dungeon competition (12/19/2026): the popup on a visit, and the card on top of the Leaderboards page */
-.cp { width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; margin: auto; padding: 0; background: var(--panel); color: var(--text);
+.cp { width: min(520px, calc(100 * var(--vw) - 32px)); max-height: calc(100dvh / var(--z) - 32px); overflow: auto; margin: auto; padding: 0; background: var(--panel); color: var(--text);
   border: 1px solid var(--line2); border-radius: 14px; box-shadow: 0 24px 70px rgba(0, 0, 0, .6); text-align: center; }
 .cp::backdrop { background: rgba(4, 6, 14, .72); }
 .cp-art { height: 170px; background: center 45% / cover no-repeat; -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); }

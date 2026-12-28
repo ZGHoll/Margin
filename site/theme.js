@@ -1,6 +1,9 @@
 // Runs in the page head, before anything is drawn, so a Graphite or Light visitor never sees a flash of the
 // navy theme while the rest of the page loads (app.js sets the theme again later, the same way).
 try { var t = localStorage.getItem("forever-theme"); if (t === "light" || t === "graphite") document.documentElement.setAttribute("data-theme", t); } catch (e) { /* private mode */ }
+// Big monitors: the page grows with the window (c.css), only in browsers that scale a page the way the standard says
+// (they're the ones that can tell an element's scale). Others show it at its normal size.
+if ("currentCSSZoom" in Element.prototype) document.documentElement.classList.add("grows");
 // Which side of the ocean (12/23/2026): Europe has its own auction houses, under the same numbers as the US ones, and
 // its files are the same ones under eu/. A link says it (&g=eu), then your own pick, then: a US house you've said is
 // yours, or a link to one, stays US, and a first visit on European time starts in Europe. The clock's place is read here
