@@ -199,7 +199,9 @@ something is done, take it out (git keeps it). The long version, with every fini
 - A video, its cover and its story share one name: `2026-12-25 Not in the patch notes.mp4`, `... - cover.png`, `... - story.mp4`. Its recording has it too, in 3 Recordings.
   A new video goes in 1 Ready to post on both sides; once it's posted, move all three to 2 Posted on both. A new version replaces the old one, which goes to 9 Old.
 - OBS saves into 3 Recordings on the PC. Only the takes that were used go on the Drive, renamed after their video (on the PC too).
-- Only on the PC: `Video tools` (the video builders), unused recordings, extra old copies in 9 Old. `Video tools\both_sides.py` lists what one side lacks; with `go` it copies it.
+- Not in the Drive's Margin Tools: `Video tools` (the video builders), unused recordings, extra old copies in 9 Old. They're still backed up: Drive's app copies
+  Documents, Desktop and Downloads by itself (drive.google.com > Computers > My Computer). Checked 12/27/2026: all 1,179 files of Video tools and
+  all 250 videos and recordings are there. `Video tools\both_sides.py` lists what one side lacks; with `go` it copies it.
 - `4 Photo posts/Market reports` on the Drive: the nightly cloud task finds it by its folder id, so move it whole, never make a new one.
 - Every move of 12/24 is listed in `9 Old\What moved on 2026-12-24.txt` on the PC.
 
