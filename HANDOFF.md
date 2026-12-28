@@ -286,8 +286,11 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 - **The site on a 4K monitor: live 12/28** (Zach: "Put it live"). From 2100 px wide the page grows with the window (`NEWLOOK.md`, `tests/browser/test_big.py`).
 - **Item rarities and tooltips on the site: live 12/28** (Zach: "Tooltips need to work and item rarity colors need to be populated throughout"). `tests/browser/test_items.py`. After a big patch run
   `tools/item_quality.py` with the new build's item table: anything a live update adds is unknown to Blizzard's web data, and shows in plain text until then.
-- **Tip videos** (12/28, Zach: "We can do the Hyjal bag guide", then solo dungeon farms "like ZF", then "a LOT of video ideas"): Hyjal bag and Zul'Farrak alone are written, in the scripts doc under Not scheduled yet.
-  Zach tries both in game and films clips before recording. More ideas are being collected. The builder still needs a piece that plays game footage in a frame.
+- **Video ideas** (12/28, Zach: "continue coming up with a LOT of video ideas"): 66 ideas and a posting calendar for 1/3 to 1/31 in the Google Doc "Margin video ideas" (Margin Tools folder).
+  Ten scripts are written, in the scripts doc under Not scheduled yet: Hyjal bag (bag and trinket checked by Zach in game), Zul'Farrak alone (to try first), and eight that need no game clips. Nothing is booked:
+  the calendar is a proposal. Waits on Zach: whether Sell should match the lowest price instead of going 1 silver under (the undercut video says you don't need to). The 12/24 Hardcore video said a dead
+  character is gone for good; Blizzard's post says it can move to another ruleset and resurrect: the new Hardcore script corrects it. The Darkmoon Faire script (posts 1/4) isn't written.
+  The builder still needs a piece that plays game footage in a frame. No repeats of launch-week tips (Zach: "far too saturated").
 - `next/prices.py` reads `MarginApp` on the live site since 12/28 (the new look hid the tables it used to read) and takes 5 seconds; `next/shots.py` still needs the old site's selectors replaced.
 - **Next, Zach 12/28: "branch out into tips and tricks for the game as well".** First ideas were given that day (camping, Legacy, the built-in tools); Zach picks. Facts from Blizzard's posts on
   Camping (news/24301516) and Legacy (news/24307383); anything only one fan site says gets tried in game first.
