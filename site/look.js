@@ -90,7 +90,14 @@
   const iconUrl = id => { const p = id && A.icons.icons[String(id)]; return p && /^https:\/\/render\.worldofwarcraft\.com\//.test(A.icons.host) ? A.icons.host + p : ""; };
   const ico = id => { const u = iconUrl(id); return u ? `<img class="k-i" src="${u}" alt="" decoding="async">` : '<span class="k-i"></span>'; };
   const nameOf = id => (A.data.names || {})[id] || (A.names && A.names[id] && A.names[id][0]) || "Item " + id;
-  const tip = (id, name) => `<a class="k-tip" href="${A.itemUrl(id)}" target="_blank" rel="noopener noreferrer">${esc(name)}</a>`;
+  // An item's name in its rarity's colour, with its tooltip (Wowhead's script needs a link to the item). In a row or a button
+  // it's the same link, but a click does what the row does; there the icon shows the tooltip too. q: a rarity to fall back on.
+  const rare = (id, q) => "q" + clamp(+A.quality(id, q === undefined ? 1 : q) || 0, 0, 5);
+  const link = (id, q, cls, more, inner) => `<a class="k-tip${cls} ${rare(id, q)}" href="${A.itemUrl(id)}" target="_blank" rel="noopener noreferrer"${more}>${inner}</a>`;
+  const tip = (id, name, q) => link(id, q, "", "", esc(name));
+  const QUIET = ' tabindex="-1" draggable="false" data-disable-wowhead-touch-tooltip="true"';
+  const named = (id, name, q) => id ? link(id, q, " k-nl", QUIET, esc(name)) : esc(name);
+  const pic = id => link(id, 1, " k-nl", QUIET + ' aria-hidden="true"', ico(id));
   const store = { get: (k, d) => { try { const v = JSON.parse(localStorage.getItem("margin-" + k)); return v === null ? d : v; } catch (e) { return d; } },
     set: (k, v) => { try { localStorage.setItem("margin-" + k, JSON.stringify(v)); } catch (e) { /* private mode */ } } };
   const prefs = Object.assign({ time: 120, group: 0, gp: "Herbalism", sk: {} }, store.get("look", {}));
@@ -262,12 +269,13 @@
           const li = document.createElement("li");
           li.dataset.k = it.k;
           li.innerHTML = this.make(it);
-          r = { li, y: new Spring(v => { li.style.transform = `translate3d(0,${v.toFixed(1)}px,0)`; }, i * h, 21) };
+          r = { li, ic: A.icons, y: new Spring(v => { li.style.transform = `translate3d(0,${v.toFixed(1)}px,0)`; }, i * h, 21) };
           r.y.draw(i * h);
           if (!first && !now) li.className = "in";   // (fades in by itself: an animation, so nothing has to be measured)
           this.map.set(it.k, r);
           this.ul.append(li);
         }
+        else if (r.ic !== A.icons) { r.ic = A.icons; r.li.innerHTML = this.make(it); delete r.li.dataset.id; }   // (drawn before the icons and rarities were in)
         // (rows far below the fold just take their place)
         r.to = i * h;
         if (!stay && r.hop) { clearTimeout(r.hop); r.hop = 0; r.li.classList.remove("hop"); }
@@ -414,13 +422,22 @@
     under = mx < 0 || (e.clientX === mx && e.clientY === my) ? e.target : null;
     if (under) e.stopPropagation();
   }, true);
+  // (the same for the item tooltips. One whose name was just redrawn has nothing left to leave, so it's put away here)
+  let tipped = null;
+  const untip = () => { tipped = null; try { window.WH.Tooltips.hide(); } catch (e) { /* its script isn't in */ } };
+  document.addEventListener("mouseover", e => {
+    if (tipped && !tipped.isConnected) untip();
+    if (under && e.isTrusted) e.stopPropagation(); else tipped = e.target.closest("a.k-tip, a.tip");
+  }, true);
   document.addEventListener("pointermove", e => {
     if (e.pointerType !== "mouse" || (e.clientX === mx && e.clientY === my)) return;
     mx = e.clientX; my = e.clientY;
     if (!under) return;
     const t = under;
     under = null;
-    if (t.isConnected) t.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse", clientX: mx, clientY: my }));
+    if (!t.isConnected) return;
+    t.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse", clientX: mx, clientY: my }));
+    t.dispatchEvent(new MouseEvent("mouseover", { bubbles: true, clientX: mx, clientY: my }));
   }, { capture: true, passive: true });
 
   // On the way from a row to its own panel the mouse crosses the rows in between. While it's headed for the panel (inside
@@ -464,13 +481,15 @@
     setTimeout(() => { b.innerHTML = b.dataset.was; delete b.dataset.was; b.style.minWidth = ""; }, 1500);
   }
   const copy = (b, text) => { const no = () => said(b, "Press Ctrl+C"); try { navigator.clipboard.writeText(text).then(() => said(b, "Copied"), no); } catch (e) { no(); } };
+  document.addEventListener("click", e => { if (e.target.closest(".k-nl") && !e.ctrlKey && !e.metaKey && !e.shiftKey) e.preventDefault(); }, true);
+  document.addEventListener("focusin", e => { const b = e.target.closest(".k-nl") && e.target.closest("button"); if (b) b.focus({ preventScroll: true }); });
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-copy]"), g = e.target.closest("[data-to]");
     if (b) copy(b, b.dataset.copy);
     if (g) { e.preventDefault(); const [sec, tab] = g.dataset.to.split("/"); if (g.dataset.pick) MarginLook.pick(sec, g.dataset.pick); leave(() => A.go(sec, tab)); }
   });
   const table = (rows, a, b, c) => `<div class="k-tb"><div class="k-th"><span>${a}</span><span>${b}</span><span>${c}</span></div>` +
-    rows.map(r => `<div class="k-tr"${r.d === undefined ? "" : ` data-h="${r.d}"`}>${ico(r.id)}<b>${r.id ? tip(r.id, r.n) : esc(r.n)}</b><span class="k-soft">${r.q || ""}</span><span class="k-w">${r.w}</span></div>`).join("") + "</div>";
+    rows.map(r => `<div class="k-tr"${r.d === undefined ? "" : ` data-h="${r.d}"`}>${ico(r.id)}<b>${r.id ? tip(r.id, r.n, r.rq) : esc(r.n)}</b><span class="k-soft">${r.q || ""}</span><span class="k-w">${r.w}</span></div>`).join("") + "</div>";
 
   // ------------------------------------------------------------------ pages
   const pages = {}, wants = {};
@@ -491,6 +510,7 @@
   // From one page to the next: the last one fades where it stood while the new one comes up in its place
   function turn(own, key) {
     seen();
+    untip();
     navGlide();
     if (key === now) return;
     const from = now === undefined ? null : nowOwn ? pages[nowOwn].el : old, to = own ? made(own) : old, y = scrollY;
@@ -568,6 +588,6 @@
   const addBtn = document.getElementById("getAddon");
   if (addBtn) addBtn.addEventListener("click", () => leave(() => A.go("addon")));
 
-  window.MarginKit = { extras, moving, needed, ahead, A, $, $$, calmQ, phoneQ, touch, clamp, wait, esc, plural, Spring, run, picture, painting, big, scale, spot, M, nb, G, pct, hm, hs, TIMES, iconUrl, ico, nameOf, tip, store, prefs, keepPrefs,
+  window.MarginKit = { extras, moving, needed, ahead, A, $, $$, calmQ, phoneQ, touch, clamp, wait, esc, plural, Spring, run, picture, painting, big, scale, spot, M, nb, G, pct, hm, hs, TIMES, iconUrl, ico, nameOf, tip, named, pic, untip, store, prefs, keepPrefs,
     today, dayDate, visits, lastDay, md, since, month, history, Seg, ARROW, Arrow, Rows, Stage, sheet, popover, idle, saver, rest, hover, said, copy, table, page, pages, wants };
 })();

@@ -27,7 +27,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(700)
         return ctx, pg
 
-    LIST = """() => [...document.querySelectorAll('.k-craft ul.bars li:not(.out)')].map(l => ({ name: l.querySelector('b').firstChild.data, k: l.dataset.k, text: l.innerText, h: Math.round(l.getBoundingClientRect().height) }))"""
+    LIST = """() => [...document.querySelectorAll('.k-craft ul.bars li:not(.out)')].map(l => ({ name: l.querySelector('b .k-tip').textContent, k: l.dataset.k, text: l.innerText, h: Math.round(l.getBoundingClientRect().height) }))"""
     say = lambda t: pg.evaluate("t => [...document.querySelectorAll('.k-craft .k-seg button')].find(b => b.textContent === t).click()", t) or pg.wait_for_timeout(700)
     lit = lambda t: pg.evaluate("t => [...document.querySelectorAll('.k-craft .k-seg button')].find(b => b.textContent === t).classList.contains('on')", t)
 
