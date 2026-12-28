@@ -1,4 +1,4 @@
-# Handoff: where Margin stands (12/27/2026, 8 PM)
+# Handoff: where Margin stands (12/28/2026, 11 AM)
 
 For the next Claude session. Read CLAUDE.md and DECISIONS.md first; this is only what's in flight. Keep it short: when
 something is done, take it out (git keeps it). The long version, with every finished item: `git show f76d786:HANDOFF.md`.
@@ -119,7 +119,7 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 
 ## The website's new look (live since 12/28/2026, Zach: "run one final sweep of the new website and then push it live")
 - `NEWLOOK.md` says how it's put together and the rules for motion; DECISIONS "Look" has the why. `python3 tools/preview.py 8790`: the site from this folder with the live prices.
-- The hourly run writes `history/month-<house>.json` for the Prices page since 12/28 (it went out an hour before the page, so the files were there).
+- The hourly run writes `history/month-<house>.json` for the Prices page since 12/28 (live for all 24 houses before the page went out). Item pages take the new look from the first hourly run after 10:54 AM that day.
 - The old pages' drawing code is still in app.js and index.html: nothing shows it unless `look.js` fails to load, and then the old pages still work. It can come out once the new look has proven itself.
 - Left as they are: the older pages (Flips, Leveling, Leaderboards, Materials, Craft vs buy, Disenchant, Crates) are plain tables in the new colors; the first time a browser ever opens Prices or packs an item
   there's a stop of about a tenth of a second.
@@ -257,7 +257,7 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 - Out: everything up to Craft all now (Sat 12/26 10 AM); their files are in `2 Posted`, their texts under Posted in the scripts doc. Hardcore was reposted 12/24 1:50 PM on TikTok and
   YouTube (YouTube's first upload is private, not deleted). Zach's own on YouTube, 12/25: a holiday gold guide.
 - **Set on TikTok, YouTube and Instagram, stories on Instagram 5 minutes later** (Pacific), all at 10:00 AM: Europe Sun 12/27 (out on YouTube, seen; its files stay in
-  `1 Ready to post` until Zach has posted the TikTok story), Margin's Discord Mon 12/28, (Gold before 300, Tue 12/29, was taken off every site by Zach 12/27: its prices no longer held; it needs an edit and a new date, so 12/29 is empty),
+  `1 Ready to post` until Zach has posted the TikTok story), Margin's Discord Mon 12/28, (Gold before 300 was taken off every site by Zach 12/27: its prices no longer held; it needs an edit and a new date),
   Craft vs buy Wed 12/30, 454 gold Thu 12/31, Dungeons by level Fri 1/1, Leveling Sat 1/2, Leaderboards Tue 1/5 (the boards start over that morning). TikTok stories are Zach's, from the
   phone (`1 Ready to post`, "- story").
   Europe was replaced on all three 12/26: "The addon still has US prices for now" is cut out and its last scene says the addon has Europe too (YouTube XW7L-1hMUXE; the first upload,
@@ -282,10 +282,15 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
   Dungeons by level: Shadowfang Keep "about 7 gold an hour": 12; Stratholme Live is ahead of Lower Spire now. The daily check `leveling-video-price-check` watches 454 gold and Leveling.
 - **Leaderboards is scheduled with a first sentence that isn't true** ("I hold every record": others hold records without a name). The line to record is in the scripts doc; once Zach
   has, render it and replace the post on all three sites before 1/5. TikTok can't edit or move a scheduled post: upload again, then delete the old one (Zach's OK each time).
+- **Weekly gold ("Go use your cooldowns", Tue 12/29 10 AM): built on Zach's take of 12/28, sent to them, not scheduled.** Schedule on all three sites once Zach has said yes (Instagram story 10:05).
+  Upload copies must be under 10 MB (the file is 21). `v_gold.py` draws its own scenes: Zach wants videos edited, not cards ("We need to keep users engaged"). Voice: `voice2.py`, the softer clean-up.
+- `next/prices.py` reads `MarginApp` on the live site since 12/28 (the new look hid the tables it used to read) and takes 5 seconds; `next/shots.py` still needs the old site's selectors replaced.
+- **Next, Zach 12/28: "branch out into tips and tricks for the game as well".** First ideas were given that day (camping, Legacy, the built-in tools); Zach picks. Facts from Blizzard's posts on
+  Camping (news/24301516) and Legacy (news/24307383); anything only one fan site says gets tried in game first.
 - **Done, not scheduled**: Self-Found, two edits: Zach's voice (`v_sf.py`) and a guest's
   (`v_sfs.py`); Zach picks one, first week of February, after a dungeon run or two on the PTR. Zach, 12/23: "Don't schedule the self found videos yet". Both are in Drive, with their stories and covers.
 - **Leveling (Sat 1/2) says the Steel Breastplate sells for around 5g; on 12/24 it was 3g26** (captions leave the price out). Zach: keep it scheduled, keep checking. The scheduled
-  task "Leveling video: daily price check" runs at 8 AM until it posts and only tells Zach, never touches the post. Delete the task after 1/2. Weekly gold, Mon 12/28, is written and recorded that day.
+  task "Leveling video: daily price check" runs at 8 AM until it posts and only tells Zach, never touches the post. Delete the task after 1/2. 
 - Their builder is Video tools\n\next: `nx.py <name> sheet | check | cover | render | story | sound` (`sound` changes only the sound, in seconds), one `v_<name>.py` each.
   Sounds per moment: `SND` in each `v_<name>.py`, made in `sfx.py`; the mixer sets how loud each is heard (`lev.py <name> next/take/<name>.wav` lists them).
   Navy music is `Music/margin-lofi-soft.mp3`: the same lo-fi with only its crackle 4 dB lower (`mus/soft.py`).
