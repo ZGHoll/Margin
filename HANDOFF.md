@@ -282,7 +282,12 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
   Dungeons by level: Shadowfang Keep "about 7 gold an hour": 12; Stratholme Live is ahead of Lower Spire now. The daily check `leveling-video-price-check` watches 454 gold and Leveling.
 - **Leaderboards is scheduled with a first sentence that isn't true** ("I hold every record": others hold records without a name). The line to record is in the scripts doc; once Zach
   has, render it and replace the post on all three sites before 1/5. TikTok can't edit or move a scheduled post: upload again, then delete the old one (Zach's OK each time).
-- **Weekly gold ("Go use your cooldowns", Tue 12/29 10 AM): built on Zach's take of 12/28, sent to them, not scheduled.** Schedule on all three sites once Zach has said yes (Instagram story 10:05).
+- **Weekly gold ("Go use your cooldowns", Tue 12/29 10 AM): scheduled on TikTok, YouTube (l1bxIm1jNm8) and Instagram (story 10:05), 12/28.** Its TikTok story is Zach's to post.
+- **The site on a 4K monitor: built, waits for Zach's OK** (12/28, "looks... not great"). Branch `big-screens` (in `Margin-newlook`): the page grows with the window, checked in Chrome and Firefox,
+  every test green. To put it live: merge into main and push. The item pages get it with the next hourly run.
+- **Tips and tricks videos** (12/28, Zach: the first batch was "far too saturated"; wants class tricks, zone things you can't miss, quest bags, macros, "easy to explain"). Candidates sent 12/28, each to be tried
+  in game before recording: Hyjal's 18 slot bag and speed trinket (method.gg), the Red Bag from Tanaris (method.gg), the Badlands' Nifty Stopwatch (magicgameworld.com), library books (method.gg), one bane and one
+  curse (warcrafttavern.com), mouseover casting without a macro (it's in the game's own Combat options), quest bags by level (method.gg), /sing for a pet on Zephras Isle (one source only).
   Upload copies must be under 10 MB (the file is 21). `v_gold.py` draws its own scenes: Zach wants videos edited, not cards ("We need to keep users engaged"). Voice: `voice2.py`, the softer clean-up.
 - `next/prices.py` reads `MarginApp` on the live site since 12/28 (the new look hid the tables it used to read) and takes 5 seconds; `next/shots.py` still needs the old site's selectors replaced.
 - **Next, Zach 12/28: "branch out into tips and tricks for the game as well".** First ideas were given that day (camping, Legacy, the built-in tools); Zach picks. Facts from Blizzard's posts on
