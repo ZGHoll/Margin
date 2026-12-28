@@ -177,6 +177,10 @@
   // Whether the small tabs and the "Is that yours?" line are there (a class, because :has() would be worked out again
   // for every little change on the page)
   const main = $("main"), tabs = $(".sections"), note = $(".house-line"), seen = () => { main.classList.toggle("tabbed", !!tabs && !tabs.hidden); main.classList.toggle("noted", !!note && !note.hidden); };
+  let noteH = 0;   // when that line goes, the page slides up into its place
+  if (note) note.addEventListener("pointerdown", () => { noteH = note.offsetHeight; });
+  const noteGone = () => { if (!note.hidden || !noteH || calmQ.matches || !main.animate || scrollY > 4) return; [look, old, tabs && tabs.closest(".sec-wrap")].forEach(e => { if (e && !e.hidden) e.animate([{ transform: `translateY(${noteH}px)` }, { transform: "none" }], { duration: 240, easing: "cubic-bezier(.2,.7,.2,1)" }); }); noteH = 0; };
+  if (note) new MutationObserver(noteGone).observe(note, { attributes: true, attributeFilter: ["hidden"] });
   [tabs, note].forEach(e => { if (e) new MutationObserver(seen).observe(e, { attributes: true, attributeFilter: ["hidden"] }); });
   seen();
   const nav = $(".groups"), navGl = nav && $(".gl", nav);
@@ -238,7 +242,12 @@
     at(k) { return this.keys.indexOf(k); }
     li(k) { const r = this.map.get(k); return r && r.li; }
     on(k) { this.map.forEach((r, key) => { const b = r.li.firstElementChild; b.classList.toggle("on", key === k); }); }
-    place(k, same) { if (!same || this.top === undefined) this.top = this.ul.offsetTop; return this.top + this.at(k) * this.h; }   // (same: nothing above the list has changed)
+    // (on a whole pixel: between two, small letters smear)
+    snap() {
+      const u = this.ul, p = u.closest(".k-page"), f = u.getBoundingClientRect().top - p.getBoundingClientRect().top - (this.off || 0), off = Math.round(f) - f;
+      if (Math.abs(off - (this.off || 0)) > 0.01) { this.off = off; u.style.top = off.toFixed(3) + "px"; }
+    }
+    place(k, same) { if (!same || this.top === undefined) { this.snap(); this.top = Math.round(this.ul.getBoundingClientRect().top - this.ul.offsetParent.getBoundingClientRect().top); } return this.top + this.at(k) * this.h; }   // (same: nothing above the list has changed)
   }
 
   // The big picture beside a list. Each thing pointed at has a layer of its own, kept once made; the next one fades in
@@ -296,10 +305,11 @@
     el.innerHTML = '<div class="k-sh-in" role="dialog" aria-modal="false"><button type="button" class="k-grip" aria-label="Close"></button><div class="k-sh-b"></div></div>';
     document.body.append(el);
     const box = $(".k-sh-in", el), body = $(".k-sh-b", el);
-    let open = false, h = 0, from = null, y0 = 0, t0 = 0;
+    let open = false, h = 0, from = null, y0 = 0, t0 = 0, step = false, skip = 0;   // (step: the browser's Back closes it, 12/28/2026)
     const y = new Spring(v => { box.style.transform = `translate3d(0,${v.toFixed(1)}px,0)`; }, 900, 20);
     y.done = () => { if (!open) { el.classList.remove("on"); body.textContent = ""; } };
-    const close = () => { if (!open) return; open = false; el.classList.remove("up"); y.go(h + 30); };
+    const shut = () => { if (!open) return; open = false; el.classList.remove("up"); y.go(h + 30); };
+    const close = () => { shut(); if (step) { step = false; skip++; window.history.back(); } };
     const drag = e => { const t = e.touches[0]; if (from === null) return; const d = t.clientY - from; if (d > 0) { y.go(d, true); if (e.cancelable) e.preventDefault(); } };
     box.addEventListener("touchstart", e => { from = body.scrollTop <= 0 || e.target.closest(".k-grip") ? e.touches[0].clientY : null; y0 = from; t0 = Date.now(); }, { passive: true });
     box.addEventListener("touchmove", e => { if (from !== null && e.touches[0].clientY < from) { if (y.x <= 0) from = null; } drag(e); }, { passive: false });
@@ -307,14 +317,17 @@
     $(".k-grip", el).addEventListener("click", close);
     document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
     document.addEventListener("click", e => { if (open && !box.contains(e.target) && !e.target.closest("[data-sheet], .k-row, .k-ed") && document.contains(e.target)) close(); });
-    return { close, get on() { return open; }, show(html, then) {
+    return { close, get on() { return open; },
+      stepped() { if (skip) { skip--; return true; } if (!step) return false; step = false; shut(); return true; },   // Back was pressed: ours?
+      took() { const was = step; step = false; return was; },   // another page takes the sheet's step over
+      show(html, then) {
       body.innerHTML = html;
       body.scrollTop = 0;
       el.classList.add("on");
       h = box.offsetHeight;
       const was = open;
       open = true;   // (first: the spring's end clears a closed sheet)
-      if (!was) y.go(h + 30, true);
+      if (!was) { y.go(h + 30, true); if (!step) { step = true; window.history.pushState(window.history.state, ""); } }
       el.offsetWidth;
       el.classList.add("up");
       y.go(0);
@@ -358,6 +371,36 @@
     under = null;
     if (t.isConnected) t.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse", clientX: mx, clientY: my }));
   }, { capture: true, passive: true });
+
+  // On the way from a row to its own panel the mouse crosses the rows in between. While it's headed for the panel (inside
+  // the wedge from where it was to the panel's near corners) they're left alone; a row it stops or turns on is picked.
+  function hover(box, panel, sel, pick) {
+    if (touch) return;
+    const trail = [];
+    let t = 0, want = null, last = 0;
+    const bound = () => {
+      const a = trail[0], p = trail[trail.length - 1];
+      if (phoneQ.matches || trail.length < 2 || p.x - a.x < 4) return false;
+      const q = panel.getBoundingClientRect(), far = q.left - a.x, s = (p.y - a.y) / (p.x - a.x);
+      return far > 0 && s > (Math.max(q.top, 0) - 40 - a.y) / far && s < (Math.min(q.bottom, innerHeight) + 40 - a.y) / far;
+    };
+    const take = () => { const b = want; want = null; clearTimeout(t); if (b && b.isConnected) pick(b); };
+    const later = () => { clearTimeout(t); t = setTimeout(() => { if (!want) return; if (performance.now() - last < 90 && bound()) later(); else take(); }, 100); };
+    box.addEventListener("pointermove", e => {
+      last = performance.now();
+      trail.push({ x: e.clientX, y: e.clientY, t: last });
+      while (trail.length > 2 && last - trail[0].t > 130) trail.shift();
+      if (want && !bound()) take();
+    }, { passive: true });
+    box.addEventListener("pointerover", e => {
+      const b = e.target.closest(sel);
+      if (!b) return;
+      if (e.isTrusted) { const now_ = performance.now(); if (now_ - last > 200) trail.length = 0; trail.push({ x: e.clientX, y: e.clientY, t: now_ }); last = now_; }
+      want = b;
+      if (e.isTrusted && bound()) later(); else take();
+    });
+    box.addEventListener("pointerleave", () => { want = null; trail.length = 0; clearTimeout(t); });
+  }
 
   // Pointing at a row moves the arrow at once; the stage follows when the mouse rests on it for a moment
   let restT = 0;
@@ -448,6 +491,7 @@
       look.innerHTML = '<div class="k-page"><div class="k-none"><h1>The prices didn\'t load</h1><p class="k-sub">Check your connection, then try again. If Margin itself is having trouble, it usually passes within the hour.</p><button type="button" class="k-btn">Try again</button></div></div>';
       $(".k-none .k-btn").addEventListener("click", () => location.reload());
     },
+    stepped: () => sheet.stepped(), took: () => sheet.took(),
     get page() { return nowOwn; }, Spring, moving
   };
   let sizeT = 0;
@@ -466,13 +510,13 @@
     dim.addEventListener("click", () => seek(false));
     find.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== find && !document.getElementById("siteResults").contains(document.activeElement)) seek(false); }, 180));
     document.addEventListener("keydown", e => {
-      if (e.key === "Escape") seek(false);
+      if (e.key === "Escape") { const was = top.classList.contains("searching"); seek(false); if (was) document.getElementById("ssOpen").focus({ preventScroll: true }); }
       if ((e.key === "/" || (e.key === "k" && (e.ctrlKey || e.metaKey))) && !/^(input|textarea|select)$/i.test((document.activeElement || {}).tagName || "")) { e.preventDefault(); seek(true); }
     });
   }
   const addBtn = document.getElementById("getAddon");
   if (addBtn) addBtn.addEventListener("click", () => leave(() => A.go("addon")));
 
-  window.MarginKit = { needed, ahead, A, $, $$, calmQ, phoneQ, touch, clamp, wait, esc, plural, Spring, run, picture, painting, big, M, nb, G, pct, hm, hs, TIMES, iconUrl, ico, nameOf, tip, store, prefs, keepPrefs,
-    today, dayDate, visits, lastDay, md, since, month, history, Seg, ARROW, Arrow, Rows, Stage, sheet, popover, idle, saver, rest, said, copy, table, page, pages, wants };
+  window.MarginKit = { moving, needed, ahead, A, $, $$, calmQ, phoneQ, touch, clamp, wait, esc, plural, Spring, run, picture, painting, big, M, nb, G, pct, hm, hs, TIMES, iconUrl, ico, nameOf, tip, store, prefs, keepPrefs,
+    today, dayDate, visits, lastDay, md, since, month, history, Seg, ARROW, Arrow, Rows, Stage, sheet, popover, idle, saver, rest, hover, said, copy, table, page, pages, wants };
 })();

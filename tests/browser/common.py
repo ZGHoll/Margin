@@ -115,7 +115,7 @@ def say_yes(pg):
     y = pg.get_by_role("button", name="Yes")
     if y.count() and y.first.is_visible():
         y.first.click()
-        pg.wait_for_timeout(200)
+        pg.wait_for_timeout(340)   # (the page slides up into the line's place)
 
 
 class Results:

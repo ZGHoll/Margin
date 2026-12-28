@@ -4,7 +4,7 @@
   const K = window.MarginKit;
   if (!K) return;
   const { A, $, $$, calmQ, phoneQ, touch, clamp, wait, esc, plural, Spring, run, picture, painting, M, nb, G, pct, hm, hs, TIMES, iconUrl, ico, nameOf, tip, store, prefs, keepPrefs,
-    today, visits, lastDay, md, since, month, history, Seg, ARROW, Arrow, Rows, Stage, sheet, popover, rest, said, copy, table, page, pages, wants } = K;
+    today, visits, lastDay, md, since, month, history, Seg, ARROW, Arrow, Rows, Stage, sheet, popover, rest, hover, said, copy, table, page, pages, wants } = K;
   const phone = () => phoneQ.matches;
   const cnt = v => A.count(v).replace(/\.0$/, "");
   const cutOf = s => A.houseCut(s.house);
@@ -26,7 +26,8 @@
     if (!boards) return "";
     const f = w && (w.fast || [])[0], p = w && (w.party || [])[0];
     if (!f && !p) return "Nobody has cleared it on the boards this week yet.";
-    return !f || (p && p[4] < f[4]) ? `This week's fastest clear is ${A.clock(p[4])}, by ${p[0] ? "&lt;" + esc(p[0]) + "&gt;" : "a mixed party"}.` : `This week's fastest clear is ${A.clock(f[4])}, by ${f[0] ? esc(f[0]) : f[1] ? who(f[1]) : "a Margin player"}.`;
+    const one = f && `${A.clock(f[4])}, by ${f[0] ? esc(f[0]) : "a Margin player" + (f[1] ? " (" + f[1].charAt(0) + f[1].slice(1).toLowerCase() + ")" : "")}`, all = p && `${A.clock(p[4])}, by ${p[0] ? "&lt;" + esc(p[0]) + "&gt;" : "a mixed party"}`;
+    return !f || (p && p[4] <= f[4]) ? `This week's fastest clear is ${all}.` : `This week's fastest clear is ${one}.${p ? ` Fastest full party: ${all}.` : ""}`;
   }
   const dropRows = (dj, top, n) => (top || []).slice(0, n || 5).map(x => {
     const it = (dj.items || {})[String(x[0])] || [nameOf(x[0]), 1];
@@ -188,7 +189,7 @@
     wait(0);
   }
   page("plan", `<div class="k-two k-plan"><section class="k-lf">${ARROW}<h1>What pays right now</h1><p class="k-sub"><span class="k-for"></span> <button type="button" class="k-lk k-you">Make it yours</button></p>
-    <div class="k-pop k-me"></div><p class="k-since" hidden></p><h3 class="a">Gold an hour, each</h3><ul class="k-ul a"></ul><h3 class="b">Profit on one craft</h3><ul class="k-ul b"></ul></section><section class="k-st"></section></div>`,
+    <div class="k-pop k-me"></div><p class="k-since" hidden></p><h3 class="a">Gold an hour, each</h3><ul class="k-ul a"></ul><h3 class="b">Profit in one go</h3><ul class="k-ul b"></ul></section><section class="k-st"></section></div>`,
   function (el) {
     const lf = $(".k-lf", el), P = this;
     P.lists = [$("ul.a", el), $("ul.b", el)].map(ul => new Rows(ul, it => row(it.thumb, esc(it.name), it.sub, it.value, "pos"), (li, it) => { const v = $(".k-v", li), u = $(".k-soft", li); if (v.innerHTML !== it.value) v.innerHTML = it.value; if (u.innerHTML !== it.sub) u.innerHTML = it.sub; }));
@@ -207,7 +208,7 @@
     };
     P.point = point;
     P.art = it => it.art() + cap(it.title || esc(it.name), it.text, it.body());
-    lf.addEventListener("pointerover", e => { const b = e.target.closest(".k-row"); if (b && !touch) point(b.parentNode.dataset.k); });
+    hover(lf, P.stage.el, ".k-row", b => point(b.parentNode.dataset.k));
     lf.addEventListener("focusin", e => { const b = e.target.closest(".k-row"); if (b) point(b.parentNode.dataset.k); });
     lf.addEventListener("click", e => { const b = e.target.closest(".k-row"); if (b) { point(b.parentNode.dataset.k, true, true); } });
     // who it's for: professions with their skill, level, on your own or in a group
@@ -246,16 +247,16 @@
         const n = r.d.name, file = A.dungeonArt(art, n);
         hours.push({ k: "d:" + n, name: n, v: r.perHour, thumb: file ? thumb(file, focus(n)) : "", sub: hs(r.minutes) + (r.players === 5 ? ", group of five" : ", group of " + r.players), value: M(r.perHour),
           text: `${G(r.total)} a clear, about ${G(r.each)} each. ${timed(r)}`, art: () => `<div class="k-pw"><div class="k-pic" data-pic="${painting(file) || ""}" style="background-position:${focus(n)}% 50%"></div></div>`,
-          body: () => table(dropRows(dj, r.top), "Best drops", "a clear", "worth") + foot(btn("Open the dungeon", `data-to="dungeons" data-pick="${esc(n)}"`), `<span class="k-soft">${record(boards, n)}</span>`) });
+          body: () => table(dropRows(dj, r.top), "Best drops", "a clear", "adds") + foot(btn("Open the dungeon", `data-to="dungeons" data-pick="${esc(n)}"`), `<span class="k-soft">${record(boards, n)}</span>`) });
       });
       if (dj && !group) (A.soloFarmRows(dj, A.key()) || []).filter(r => r.perHour > 0 && (parseInt(r.f.level, 10) || 0) <= p.level).slice(0, 3).forEach(r => {
-        const file = A.dungeonArt(art, r.f.name.replace(/ (AoE|solo|boss|chest|stealth|farm|pull).*$/i, ""));
-        hours.push({ k: "s:" + r.f.id, name: r.f.name, v: r.perHour, thumb: file ? thumb(file, 50) : "", sub: esc(r.f["class"] || "Solo") + (r.f.minutes ? ", " + hs(r.f.minutes) + " a run" : ""), value: M(r.perHour),
+        const plain = n => n.replace(/[:']/g, "").toLowerCase(), of = dj.dungeons.map(d => d.name).filter(n => plain(r.f.name).includes(plain(n)) || (/: Lower$/.test(n) && /^Lower Blackrock/.test(r.f.name))).sort((a, b) => b.length - a.length)[0], file = A.dungeonArt(art, of || r.f.name.replace(/ (AoE|solo|boss|chest|stealth|farm|pull|mobs|pick).*$/i, ""));
+        hours.push({ k: "s:" + r.f.id, name: r.f.name, v: r.perHour, thumb: file ? thumb(file, focus(of || "")) : "", sub: "Guides say" + (r.f.minutes ? " " + hs(Math.round(r.f.minutes)) + " a run" : "") + ". " + esc(r.f["class"] || "Solo"), value: M(r.perHour),
           text: `${G(r.total)} a run, five runs an hour at most. From players' guides, not measured by Margin yet.`, art: () => file ? `<div class="k-pw"><div class="k-pic" data-pic="${painting(file)}"></div></div>` : '<div class="k-flat"></div>',
-          body: () => table(dropRows(dj, r.v && r.v[4]), "Best drops", "a run", "worth") + foot(btn("Every solo farm", 'data-to="dungeons/solo"')) });
+          body: () => table(dropRows(dj, r.v && r.v[4]), "Best drops", "a run", "adds") + foot(btn("Every solo farm", 'data-to="dungeons/solo"')) });
       });
       ["Herbalism", "Mining"].forEach(prof => {
-        if (!rd || (mine && !(p.skills[prof] > 0))) return;
+        if (!rd || (knows.length && !(p.skills[prof] > 0))) return;
         A.routeRows(rd, A.data, Object.assign({}, s, { gBasis: "p25", gCut: s.cut }), prof, p.skills[prof] || 300).slice(0, 2).forEach(x => {
           const r = x.route;
           if (!(x.perHour > 0)) return;
@@ -268,7 +269,7 @@
       hours.sort((a, b) => b.v - a.v);
       // crafts: the best profits that sell at least one a day (the same rule as Crafting's own strip)
       const crafts = [];
-      (mine ? knows.filter(n => A.professions().includes(n)) : A.professions()).forEach(prof => {
+      (knows.length ? knows.filter(n => A.professions().includes(n)) : A.professions()).forEach(prof => {
         A.computeRows(A.data, Object.assign({}, s, { profession: prof, rankBy: "profit", search: "", tier: "", maxSkill: p.skills[prof] || 0, hideIncomplete: true, hideScarce: false, minListings: 3 }))
           .filter(r => A.believable(r) && !/^Item \d+$/.test(r.name)).slice(0, 40).forEach(r => { const sd = A.soldFor(r.itemId, s.house); if (sd && sd.avg >= 1) crafts.push({ r, prof, sold: sd.avg }); });
       });
@@ -287,7 +288,7 @@
       const was = P.on;
       P.lists[0].set(hours.slice(0, 5)); P.lists[1].set(once);
       $("h3.a", el).hidden = !hours.length; $("h3.b", el).hidden = !once.length;
-      $(".k-for", el).textContent = mine ? `For ${knows.map(n => n + " " + p.skills[n]).join(", ") || "you"}, level ${p.level}, ${group ? "in a group" : "on your own"}.` : "For a group at level 60, any profession.";
+      $(".k-for", el).textContent = mine ? `For ${knows.map(n => n + " " + p.skills[n]).join(", ") || "any profession"}, level ${p.level}, ${group ? "in a group" : "on your own"}.` : "For a group at level 60, any profession.";
       $(".k-you", el).textContent = mine ? "Change" : "Make it yours";
       sinceLine($(".k-since", el), mo);
       P.arrow.off = P.fresh = !was;
@@ -375,8 +376,8 @@
       if (!phone()) rest(() => P.stage.show(k, () => detail(it), l => wire(l, it)), nowIt);
       if (open && phone()) sheet.show(detail(it), b => wire(b, it));
     };
-    const over = e => { const b = e.target.closest(".k-row"); if (b && !(e.type === "pointerover" && touch)) P.point(b.parentNode.dataset.k); };
-    lf.addEventListener("pointerover", over); lf.addEventListener("focusin", over);
+    hover(lf, P.stage.el, ".k-row", b => P.point(b.parentNode.dataset.k));
+    lf.addEventListener("focusin", e => { const b = e.target.closest(".k-row"); if (b) P.point(b.parentNode.dataset.k); });
     lf.addEventListener("click", e => { const b = e.target.closest(".k-row"); if (b) P.point(b.parentNode.dataset.k, true, true); });
     P.prof = new Seg($(".k-profsel", el), A.professions().map(n => [n, `<span class="k-pi">${A.profIcon(n)}</span><span>${n}</span>`, n]), A.settings().profession, n => { P.most = 12; $(".k-in", el).value = ""; document.getElementById("search").value = ""; A.setProfession(n); }, "Profession");
     // by profit alone the top of the list often sits for days, so it opens on what sells every day (12/23/2026)

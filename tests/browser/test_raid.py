@@ -9,7 +9,7 @@ from common import serve_site, fixture, say_yes, Results
 rj = fixture("raid.json")
 RJ = json.loads(rj)
 R = Results("raid")
-HELP = """window.T = { q: s => document.querySelector(".k-raid " + s), all: s => [...document.querySelectorAll(".k-raid " + s)],
+HELP = """window.T = { q: s => document.querySelector(":not(.k-warm) > .k-raid " + s), all: s => [...document.querySelectorAll(":not(.k-warm) > .k-raid " + s)],
   row: n => T.all("li:not(.out)").find(l => l.querySelector("b").textContent === n),
   money(e) { let v = 0, n = ""; e.childNodes.forEach(x => { if (x.nodeType === 3) n += x.data; else { const k = x.className || "", f = /\\bg\\b/.test(k) ? 1e4 : /\\bs\\b/.test(k) ? 100 : /\\bc\\b/.test(k) ? 1 : 0; v += (parseInt(n.replace(/[^\\d]/g, ""), 10) || 0) * f; n = ""; } }); return v; },
   n(name) { const r = T.row(name), t = r && (r.querySelector(".k-v small") || {}).textContent || ""; return /^one/.test(t) ? 1 : parseInt(t, 10) || t; } };"""
@@ -70,7 +70,7 @@ def run(pw, w, h, theme, label):
         if sp["class"] not in t or (sp["spec"] != sp["class"] and sp["spec"] not in t): bad.append((sp["class"], sp["spec"], t))
         pg.wait_for_timeout(260)
         if sorted(names()) != sorted(want): bad.append((sp["spec"], len(got), len(want)))
-        if re.search(r"undefined|NaN|null|\[object|Use:", pg.evaluate("document.querySelector('.k-raid').innerText")): bad.append((sp["spec"], "bad words"))
+        if re.search(r"undefined|NaN|null|\[object|Use:", pg.evaluate("document.querySelector(':not(.k-warm) > .k-raid').innerText")): bad.append((sp["spec"], "bad words"))
     ok(f"all {len(RJ['specs'])} specs", not bad, bad[:4])
 
     spec("Warrior", "Fury"); hours(4)

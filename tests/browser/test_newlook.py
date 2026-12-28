@@ -210,11 +210,11 @@ with sync_playwright() as p:
         ok("and its drops come up", "Best drops" in pg.locator(".k-sh-b").inner_text())
         pg.locator(".k-grip").tap()
         pg.wait_for_timeout(600)
-    pg.evaluate("T.all('.k-seg button').find(x => x.textContent === 'Solo').click()")
+    pg.evaluate("T.all('.k-seg button').find(x => x.textContent === 'All yours').click()")
     pg.wait_for_timeout(900)
     pg.reload()
     pg.wait_for_timeout(2500)
-    ok("Full clears: your split is remembered", pg.evaluate("T.all('.k-seg button.on').map(x => x.textContent)").count("Solo") == 1, pg.evaluate("T.all('.k-seg button.on').map(x => x.textContent)"))
+    ok("Full clears: your split is remembered", pg.evaluate("T.all('.k-seg button.on').map(x => x.textContent)").count("All yours") == 1, pg.evaluate("T.all('.k-seg button.on').map(x => x.textContent)"))
     pg.evaluate("T.all('.k-seg button').find(x => x.textContent === 'Usual group').click()")
 
     # ------------------------------------------------------------ Routes

@@ -4,13 +4,13 @@
   const K = window.MarginKit, P0 = window.MarginPages;
   if (!K || !P0) return;
   const { A, $, $$, calmQ, phoneQ, touch, clamp, esc, plural, Spring, run, picture, painting, M, nb, G, pct, hm, hs, TIMES, ico, nameOf, tip, store, prefs, keepPrefs, idle, saver,
-    today, visits, lastDay, md, since, month, history, Seg, ARROW, Arrow, Rows, Stage, sheet, rest, said, copy, table, page, pages, wants } = K;
+    today, visits, lastDay, md, since, month, history, Seg, ARROW, Arrow, Rows, Stage, sheet, rest, hover, said, copy, table, page, pages, wants } = K;
   const { row, foot, btn, code, sig, base, phone, cutOf, focus, record, dropRows, timed, loopIcon, nodesOf, mapArt, walk, lightNodes, watch, moved, dayBack } = P0;
   const CF = "https://www.curseforge.com/wow/addons/margintools", WAGO = "https://addons.wago.io/addons/margin-tools";
   const cnt = P0.cnt, usual = v => { const s = v.filter(Boolean).slice(-15, -1).sort((a, b) => a - b); return s.length ? s[Math.floor((s.length - 1) / 2)] : null; };
 
   // ------------------------------------------------------------------ Market: pull the day back, and the page goes with it
-  page("prices", `<div class="k-two k-mkt"><section class="k-lf">${ARROW}<input type="search" class="k-in k-find" placeholder="Any item" aria-label="Find any item"><h1></h1><p class="k-sub"></p><div class="k-ctl"><div class="k-which"></div></div><ul class="k-ul"></ul><p class="k-none k-soft" hidden></p></section>
+  page("prices", `<div class="k-two k-mkt"><section class="k-lf">${ARROW}<input type="search" class="k-in k-find" placeholder="Any item" aria-label="Find any item"><h1></h1><p class="k-sub"></p><div class="k-ctl"><div class="k-which"></div></div><ul class="k-ul"></ul><p class="k-empty k-soft" hidden></p></section>
     <section class="k-st flat"><div class="k-px"><h2></h2><div class="k-tri"><div><span class="k-soft t0"></span><b class="v1"></b></div><div><span class="k-soft">Now</span><b class="v2"></b></div><div><span class="k-soft">Change</span><b class="v3"></b></div></div>
     <div class="k-ch" role="slider" tabindex="0" aria-label="Day to compare with" aria-valuemin="0"><svg aria-hidden="true"><defs><clipPath id="kAfter"><rect x="0" y="-40" width="4000" height="1200"/></clipPath></defs><path class="g"/><path class="o"/><g clip-path="url(#kAfter)"><path class="n"/></g><circle class="d" r="6.5"/><circle class="e" r="6.5"/></svg><div class="k-hold"><span></span><i></i></div><div class="k-ax"></div></div>
     <div class="k-under"><button type="button" class="k-btn nv k-play">Play the month</button><p class="k-soft"></p></div><div class="k-more2"></div></div></section></div>`,
@@ -54,7 +54,7 @@
       P.morph.go(1, now || !P.Y);
       P.x.draw(P.x.x);
       const at = d => `${P.w * d / P.n}px`, ld = P.last;
-      $(".k-ax", c).innerHTML = `<span style="left:0;transform:none">${md(P.first)}</span>` + (ld > P.n * 0.3 && ld < P.n - 2 ? `<span class="me" style="left:${Math.min(P.w * ld / P.n + 20, P.w - 54)}px;transform:translateX(-100%)">${P.w < 460 ? "" : "your "}last visit</span>` : `<span style="left:${at(Math.round(P.n / 2))}">${md(P.first + Math.round(P.n / 2))}</span>`) + `<span style="left:${P.w}px;transform:translateX(-100%)">today</span>`;
+      $(".k-ax", c).innerHTML = `<span style="left:0;transform:none">${md(P.first)}</span>` + (ld > P.n * 0.3 && ld < P.n - 2 ? `<span class="me" style="left:${Math.min(P.w * ld / P.n + 20, P.w - 54)}px;transform:translateX(-100%)">${!visits.last ? "yesterday" : P.w < 460 ? "last visit" : "your last visit"}</span>` : `<span style="left:${at(Math.round(P.n / 2))}">${md(P.first + Math.round(P.n / 2))}</span>`) + `<span style="left:${P.w}px;transform:translateX(-100%)">today</span>`;
     };
     P.numbers = () => {
       const x = P.cur;
@@ -75,10 +75,10 @@
     };
     P.relist = (now, same) => {
       if (!P.mo) return;
-      const L = P.held ? P.held.map(id => { const x = P.mo.by.get(id); return { k: id, x, r: x.line[P.n] / x.line[P.d] }; }) : P.which(), none = $(".k-none", el);
+      const L = P.held ? P.held.map(id => { const x = P.mo.by.get(id) || P.seen.get(id); return { k: id, x, r: x.line[P.n] / x.line[P.d] }; }) : P.which(), none = $(".k-empty", el);
       P.items = L;
       $("h1", el).textContent = P.q ? "Any item" : P.f === "busy" ? "Where the gold is" : P.f === "watch" ? "Watching" : since(P.first + P.d);
-      $(".k-sub", el).textContent = P.q ? "Prices at " + A.houseName(A.settings().house) : P.f === "busy" ? "The most gold changing hands a day" : P.f === "watch" ? "Kept on this device" : P.d === P.n ? "Pull the day back to see what moved" : P.d === P.last ? "What moved since your last visit" : "What moved more than it usually does";
+      $(".k-sub", el).textContent = P.q ? "Prices at " + A.houseName(A.settings().house) : P.f === "busy" ? "The most gold changing hands a day" : P.f === "watch" ? "Kept on this device" : P.d === P.n ? "Pull the day back to see what moved" : P.d === P.last && visits.last ? "What moved since your last visit" : "What moved more than it usually does";
       P.list.set(L, now);
       none.hidden = L.length > 0;
       none.textContent = P.q ? (P.busyFind ? "Looking..." : "No item with that name.") : P.f === "watch" ? "Nothing yet. Open any item and choose Watch it: it shows up here, and on Plan when its price moves." : "Nothing moved more than it usually does. Pull the day further back.";
@@ -146,12 +146,12 @@
         Promise.all(hits.map(h => known(h[0]) || P.look(h[0]))).then(all => { if (turnNo !== P.fn) return; P.busyFind = false; P.found = all; P.relist(); });
       });
     };
-    const lf = $(".k-lf", el), over = e => { const b = e.target.closest(".k-row"); if (b && !(e.type === "pointerover" && touch) && !P.held && !P.down) P.point(b.parentNode.dataset.k); };
-    lf.addEventListener("pointerover", over); lf.addEventListener("focusin", over);
+    const lf = $(".k-lf", el), over = b => { if (b && !P.held && !P.down) P.point(b.parentNode.dataset.k); };
+    hover(lf, $(".k-st", el), ".k-row", over); lf.addEventListener("focusin", e => over(e.target.closest(".k-row")));
     lf.addEventListener("click", e => { const b = e.target.closest(".k-row"); if (b) P.point(b.parentNode.dataset.k, true); });
-    P.seg = new Seg($(".k-which", el), [["all", "Moves"], ["up", "Up"], ["down", "Down"], ["busy", "Busiest"], ["watch", "Watching"]], "all", k => { P.f = k; P.q = ""; $(".k-in", el).value = ""; P.relist(); }, "Which items");
+    P.seg = new Seg($(".k-which", el), [["all", "Moves"], ["up", "Up"], ["down", "Down"], ["busy", "Busiest"], ["watch", "Watching"]], "all", k => { P.stop(); P.f = k; P.q = ""; $(".k-in", el).value = ""; P.relist(); }, "Which items");
     let typing = 0;
-    $(".k-in", el).addEventListener("input", e => { clearTimeout(typing); typing = setTimeout(() => P.find(e.target.value), 140); });
+    $(".k-in", el).addEventListener("input", e => { clearTimeout(typing); typing = setTimeout(() => { P.stop(); P.find(e.target.value); }, 140); });
     // the month, played through once
     const play = $(".k-play", el);
     P.stop = () => { if (!P.playing) return; P.playing(); P.playing = null; P.held = null; play.textContent = "Play the month"; };
@@ -159,6 +159,8 @@
       if (P.playing) { P.stop(); P.x.go(P.d); P.relist(); return; }
       const back = P.d === P.n ? P.last : P.d, n = P.n;
       play.textContent = "Stop";
+      P.held = P.items.map(o => o.k).filter(id => { const x = P.mo.by.get(id) || P.seen.get(id); return x && x.line; });   // (the same rows all month: only their numbers run; they find their order when it ends)
+      if (!P.held.length) P.held = null;
       if (calmQ.matches) { P.x.go(0, true); P.playing = () => {}; let d = 0; const t = setInterval(() => { if (!P.playing) return clearInterval(t); d++; P.x.go(d, true); if (d >= n) { clearInterval(t); P.stop(); } }, 420); return; }
       let start = null;
       const from = P.x.x, id = {}, step = t => {
@@ -316,7 +318,7 @@
     P.lvls = () => { const l = P.own = A.planPrefs().level; P.level = levelNow(); return [...new Set([60, 50, 40, 30, 20, l, P.level])].sort((a, b) => b - a).map(x => [x, x]); };
     new Seg($(".k-time", el), [[30, "30 min"], [60, "1 hour"], [120, "2 hours"], [180, "3 hours"], [300, "5 hours"]], prefs.time, k => { prefs.time = +k; keepPrefs(); P.build(); }, "How long you have");
     P.lv = new Seg($(".k-lvl", el), P.lvls(), P.level, k => { P.level = prefs.lv = +k; prefs.lvOf = P.own; keepPrefs(); P.build(); }, "Level");
-    new Seg($(".k-spl", el), [[0, "Usual group"], [1, "Solo"], [2, "2 ways"], [3, "3 ways"]], prefs.group, k => { prefs.group = +k; keepPrefs(); P.build(); }, "How many share the gold");
+    new Seg($(".k-spl", el), [[0, "Usual group"], [1, "All yours"], [2, "2 ways"], [3, "3 ways"]], prefs.group, k => { prefs.group = +k; keepPrefs(); P.build(); }, "How many share the gold");
     P.build = pick => {
       const all = fits(P.rows(P.level)), most = slices(), seen = pictured(all, P.art);
       let show = seen.slice(0, most), rest_ = all.filter(o => !show.includes(o));
@@ -382,7 +384,7 @@
     };
     P.detail = (o, k) => {
       const d = o.r.d, left = prefs.time - o.c * o.r.minutes, about = o.r.real ? "" : "about ";
-      $(".k-ans", el).innerHTML = o.c ? `<b>${esc(d.name)}, ${TIMES[o.c] || o.c + " times"}.</b> About ${G(o.c * o.r.each)} each, ${left < 3 ? "and that fills it" : "with " + hm(left) + " to spare"}.${k ? "" : ` Nothing pays more in ${prefs.time === 60 ? "an hour" : prefs.time === 30 ? "half an hour" : hm(prefs.time)}.`}`
+      $(".k-ans", el).innerHTML = o.c ? `<b>${esc(d.name)}, ${TIMES[o.c] || o.c + " times"}.</b> About ${G(o.c * o.r.each)}${prefs.group === 1 ? `, if you clear it alone as fast as a group (${hm(o.r.minutes)})` : " each, " + (left < 3 ? "and that fills it" : "with " + hm(left) + " to spare")}.${k || prefs.group === 1 ? "" : ` Nothing pays more in ${prefs.time === 60 ? "an hour" : prefs.time === 30 ? "half an hour" : hm(prefs.time)}.`}`
         : P.L.some(x => x.c) ? `<b>${esc(d.name)}</b> won't fit: a clear takes ${about}${hm(o.r.minutes)}.` : `Nothing fits in ${prefs.time === 30 ? "half an hour" : hm(prefs.time)} at this level. <b>${esc(d.name)}</b> takes ${about}${hm(o.r.minutes)}.`;
       const box = $(".k-dd", el), key = d.name;
       if (box.dataset.k === key + prefs.group) return;
@@ -398,9 +400,9 @@
     };
     P.says = o => {
       const r = o.r, d = r.d, sum = r.ah + r.vendor + r.gold || 1, w = v => (100 * v / sum).toFixed(1), mine = myBest(P.boards, d.name), rec = record(P.boards, d.name);
-      return `<div><h2>${M(r.total)} a clear</h2><p>${nb(M(r.each) + " each")}, split ${r.players === 1 ? "one way" : r.players + " ways"}. ${timed(r)}</p><div class="k-pb"><i class="z" style="width:${w(r.ah)}%"></i><i class="x" style="width:${w(r.vendor)}%"></i><i class="y" style="width:${w(r.gold)}%"></i></div>
+      return `<div><h2>${M(r.total)} a clear</h2><p>${r.players === 1 ? "All of it yours." : nb(M(r.each) + " each") + `, split ${r.players} ways.`} ${timed(r)}</p><div class="k-pb"><i class="z" style="width:${w(r.ah)}%"></i><i class="x" style="width:${w(r.vendor)}%"></i><i class="y" style="width:${w(r.gold)}%"></i></div>
         <div class="k-pk"><div><i class="z"></i>Drops you sell<b>${M(r.ah)}</b></div><div><i class="x"></i>Drops for the vendor<b>${M(r.vendor)}</b></div><div><i class="y"></i>Gold from mobs<b>${M(r.gold)}</b></div></div><p class="k-rec">${rec}${mine ? ` Your best is ${A.clock(mine)}.` : ""} <button type="button" class="k-lk" data-to="dungeons/boards">Leaderboards</button></p></div>
-        <div>${table(dropRows(P.dj, r.top, 6), "Best drops", "a clear", "worth")}</div>`;
+        <div>${table(dropRows(P.dj, r.top, 6), "Best drops", "a clear", "adds")}</div>`;
     };
     const hall = $(".k-hall", el), hov = e => { const b = e.target.closest(".k-hl"); return b && !b.closest(".new") ? +b.dataset.k : null; };
     hall.addEventListener("pointerover", e => { const k = hov(e); if (k === null || touch) return; P.S.forEach((s, i) => s.h.go(i === k ? 1 : 0)); rest(() => { P.go(k); }); });
@@ -461,12 +463,12 @@
       $(".k-sk b", el).textContent = P.skill();
       P.items = L;
       P.list.set(L, now);
-      $(".k-next", el).innerHTML = next ? `Next up: <b>${esc(next.route.zone)}</b> at skill ${next.route.skill}, ${nb(M(next.perHour))} an hour.` : "That opens every route Margin knows.";
+      $(".k-next", el).innerHTML = next ? `Next up: <b>${esc(next.route.zone)}</b> at skill ${next.route.skill}, ${nb(M(next.perHour))} an hour.` : `Skill ${sk} opens every route.`;
       if (L.length) P.point(L.some(x => x.k === P.on) ? P.on : L[0].k, true); else P.arrow.hide();
     };
     const says = x => {
       const r = x.route;
-      return `<div class="k-cap"><p class="k-one">One loop <b></b></p><h2>${esc(r.zone)}</h2><p>${r.waypoints.length} stops in ${Math.round(r.loop_minutes)} minutes. ${r.nodes_per_hour} nodes an hour, ${nb(M(x.perNode))} each.${r.skill_all > r.skill ? ` Some nodes need skill ${r.skill_all}.` : ""}${r.community ? ` Built from ${r.spots} spots players recorded.` : ""}</p>${table(nodesOf(P.rd, r, A.settings()), "On the way", "", "each")}${foot(btn("Copy the route", `data-copy="/margin route ${r.id}"`), `<span class="k-soft">Paste it in game chat. ${r.community ? "It needs the newest addon." : ""}</span>`, `<button type="button" class="k-lk" data-copy="${esc(A.tomtom(r))}">For TomTom</button>`)}</div>`;
+      return `<div class="k-cap"><p class="k-one">One loop <b></b></p><h2>${esc(r.zone)}</h2><p>${r.waypoints.length} places to check in ${Math.round(r.loop_minutes)} minutes. About ${r.nodes_per_hour} nodes an hour, ${nb(M(x.perNode))} a node.${r.skill_all > r.skill ? ` Some nodes need skill ${r.skill_all}.` : ""}${r.community ? ` Built from ${r.spots} spots players recorded.` : ""}</p>${table(nodesOf(P.rd, r, A.settings()), "On the way", "", "each")}${foot(btn("Copy the route", `data-copy="/margin route ${r.id}"`), `<span class="k-soft">Paste it in game chat. ${r.community ? "It needs the newest addon." : ""}</span>`, `<button type="button" class="k-lk" data-copy="${esc(A.tomtom(r))}">For TomTom</button>`)}</div>`;
     };
     P.point = (k, now, open) => {
       const x = P.items.find(y => y.k === k);
@@ -476,8 +478,8 @@
       rest(() => P.stage.show(k + Math.round(x.perHour), () => mapArt(x, P.art, P.stage.el, phone() ? 14 : 34, phone() ? 84 : 420) + says(x), l => { const b = $(".k-one b", l); walk(l, x, e => { b.innerHTML = M(Math.round(loop * e / 100) * 100); }); lightNodes(l); }), now);
       if (open && phone()) sheet.show(says(x).replace('class="k-cap"', ""), b => { $(".k-one b", b).innerHTML = M(loop); });
     };
-    const over = e => { const b = e.target.closest(".k-row"); if (b && !(e.type === "pointerover" && touch)) P.point(b.parentNode.dataset.k); };
-    lf.addEventListener("pointerover", over); lf.addEventListener("focusin", over);
+    hover(lf, P.stage.el, ".k-row", b => P.point(b.parentNode.dataset.k));
+    lf.addEventListener("focusin", e => { const b = e.target.closest(".k-row"); if (b) P.point(b.parentNode.dataset.k); });
     lf.addEventListener("click", e => { const b = e.target.closest(".k-row"); if (b) P.point(b.parentNode.dataset.k, true, true); });
   },
   function (s) {
@@ -608,7 +610,7 @@
     P.sayH = sayH;
     h.addEventListener("input", () => { P.hours = +h.value; sayH(); P.again(); });
     h.addEventListener("change", () => { R.hours = P.hours; A.saveRaid(); });
-    lf.addEventListener("pointerover", e => { const b = e.target.closest(".k-rrow"); if (b && !touch) P.point(b.parentNode.dataset.k); });
+    hover(lf, $(".k-side", el), ".k-rrow", b => P.point(b.parentNode.dataset.k));
     lf.addEventListener("focusin", e => { const b = e.target.closest(".k-rrow"); if (b) P.point(b.parentNode.dataset.k); });
     lf.addEventListener("click", e => {
       const b = e.target.closest(".k-rrow"), li = b && b.parentNode;
@@ -702,6 +704,26 @@
     P.io = new IntersectionObserver(E => { E.forEach(e => { if (e.isIntersecting) P.show(+e.target.dataset.i); }); }, { rootMargin: "-46% 0px -46% 0px" });
     S.forEach(x => P.io.observe(x));
   }, function () { if (this.on < 0) this.show(0); STEPS.forEach(t => picture("art/addon-" + t[2] + ".webp")); });
+
+  // The first time a graphics card draws a new kind of thing it stops for a moment to get it ready (browsers remember it for
+  // next time). So a stamp of each is drawn out of sight, one by one, while nothing on the page moves.
+  const stamps = () => {
+    const pic = (A.data.names && ico(Object.keys(A.icons.icons || {})[0])) || "", box = document.createElement("div"), slot = c => `<button type="button" class="k-s ${c}" tabindex="-1">${pic}<em>4</em></button>`;
+    box.className = "k-warm"; box.inert = true; box.setAttribute("aria-hidden", "true");
+    const L = [
+      `<div class="k-mkt"><div class="k-ch" style="width:300px"><svg viewBox="0 0 300 200"><defs><clipPath id="kWarm"><rect x="90" y="-40" width="400" height="400"/></clipPath></defs><path class="g" d="M0 199H300"/><path class="o" d="M0 60L70 20L150 160L300 40"/><g clip-path="url(#kWarm)"><path class="n" d="M0 60L70 20L150 160L300 40"/></g><circle class="d" r="6.5" cx="90" cy="60"/></svg><div class="k-hold" style="transform:translate3d(90px,0,0)"><span>12/24</span><i></i></div></div></div>`,
+      `<div class="k-raid"><ul class="k-ul" style="height:62px"><li class="packed"><div class="k-rrow"><span class="k-row"><span class="k-t">${pic}</span><span class="k-nm"><b>Flask</b><span class="k-soft">1</span></span></span></div></li></ul><div class="k-bag" style="width:300px"><h2>Bag<span>1 of 2</span></h2><div class="k-sl">${slot("in") + slot("in hv") + slot("") + slot("hv")}</div></div></div>`,
+      `<div class="k-raid"><div class="k-bag done" style="width:300px"><div class="k-sl">${slot("in") + slot("")}</div></div><button type="button" class="k-btn" tabindex="-1">Add</button></div>`];
+    document.body.append(box);
+    const next = () => {
+      if (!L.length) { box.remove(); return; }
+      if (K.moving.size || document.hidden) { setTimeout(next, 400); return; }
+      box.innerHTML = L.shift();
+      setTimeout(() => idle(next), 260);
+    };
+    idle(next);
+  };
+  if (!saver && !calmQ.matches) setTimeout(stamps, 2200);
 
   // Once the first page has settled, what the other pages need comes in by itself: they open finished, not in pieces
   if (!saver) setTimeout(() => idle(() => { month(); raidIn(); A.dungeons(); A.verified(); A.boards(); idle(() => A.routes()); }), 3500);

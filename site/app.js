@@ -1809,7 +1809,7 @@
     var gc = el("div", null, "btnrow wrap");
     gc.appendChild(gameCmd("/margin list", "Then in game"));
     box.appendChild(gc);
-    box.appendChild(note("Prices use " + houseName(s.house) + " and the \"Buy reagents at\" setting. Send to Margin Tools copies everything to buy at the auction house for the addon: in game, type /margin list and paste."));
+    box.appendChild(note("Prices use " + houseName(s.house) + " and Crafting's \"Buy at\" filter. Send to Margin Tools copies everything to buy at the auction house for the addon: in game, type /margin list and paste."));
   }
 
   // ---- tab: craft vs buy
@@ -2528,7 +2528,7 @@
     var need = m.need || 40;
     var card = el("div", null, "panel helpmap");
     card.appendChild(el("h3", "Help us map these zones"));
-    card.appendChild(el("p", "These zones have no farm route yet, because nobody has recorded where their herbs and ore spawn. " +
+    card.appendChild(el("p", "These zones came without a map of where their herbs and ore spawn, so players are making one. " +
       "Every node you gather there with Margin Tools brings a route closer, for everyone.", "lead"));
     var grid = el("div", null, "hm-grid"), small = [];
     var both = function (z) { return Object.keys(z.needs).length === 2; };
@@ -2551,7 +2551,7 @@
         fill.style.width = Math.min(100, n / need * 100) + "%";
         bar.appendChild(fill);
         box.appendChild(bar);
-        box.appendChild(el("div", z.needs[p].route ? "Route ready, thanks to " + z.needs[p].players + (z.needs[p].players === 1 ? " player" : " players") +
+        box.appendChild(el("div", z.needs[p].route ? "On the list above now, thanks to " + z.needs[p].players + (z.needs[p].players === 1 ? " player" : " players") +
           ": " + n + " spawn spots (/margin route " + z.needs[p].route + ")" :
           n + " of about " + need + " spawn spots recorded" +
           (z.needs[p].players ? " by " + z.needs[p].players + (z.needs[p].players === 1 ? " player" : " players") : ""), "hm-count"));
@@ -3858,13 +3858,13 @@
   function watchCoins() {
     var main = document.getElementById("top");
     if (!main || !window.MutationObserver) return;
-    coinify(main);
-    new MutationObserver(function (list) {
+    var mo = new MutationObserver(function (list) {
       list.forEach(function (m) {
         if (m.type === "characterData") coinify(m.target);
         else m.addedNodes.forEach(function (n) { coinify(n); });
       });
-    }).observe(main, { childList: true, subtree: true, characterData: true });
+    });
+    [main, $("shopDrawer"), $("picker")].forEach(function (e) { if (e) { coinify(e); mo.observe(e, { childList: true, subtree: true, characterData: true }); } });
   }
 
   var disenchantPromise = null;
@@ -5462,11 +5462,14 @@
     var at = { s: activeSection, t: activeTab, d: activeDtab },
       moved = placed && !steppingBack && (at.s !== placed.s || (at.s === "crafting" && at.t !== placed.t) || (at.s === "dungeons" && at.d !== placed.d));
     placed = at;
-    try { history[moved ? "pushState" : "replaceState"](at, "", path + hash); } catch (e) { /* ignore */ }
+    var own = moved && window.MarginLook && window.MarginLook.took();   // (a phone's open sheet was a step already)
+    try { history[moved && !own ? "pushState" : "replaceState"](at, "", path + hash); } catch (e) { /* ignore */ }
   }
   var placed = null, steppingBack = false;
   window.addEventListener("popstate", function (e) {
     var to = e.state;
+    if (window.MarginLook && window.MarginLook.stepped()) return;   // (it closed the sheet on a phone)
+    if (to && to.s === activeSection && (to.s !== "crafting" || to.t === activeTab) && (to.s !== "dungeons" || to.d === activeDtab)) return;
     if (!to || !to.s || !pageReady || SECTIONS.indexOf(to.s) < 0) return;
     startLeaving(function () {
       activeSection = to.s;
@@ -6023,7 +6026,7 @@
     go: function (sec, tab) { activeSection = sec; if (sec === "crafting") activeTab = tab || "rank"; if (sec === "dungeons") activeDtab = tab || "clears"; render(); },
     openItem: openItem, openRecipe: openRecipe, houseName: houseName, houseCut: houseCut, houseLabelFor: houseLabelFor, priceFor: priceFor,
     computeRows: computeRows, believable: craftBelievable, cooldown: craftCooldown, craftCount: craftCount, soldFor: soldFor, count: formatCount,
-    skillText: skillText, sourceSegments: sourceSegments, npcUrl: npcUrl, itemUrl: wowheadItem, speedText: speedText, profIcon: iconFor, quality: qualityOf,
+    skillText: skillText, sourceSegments: sourceSegments, npcUrl: npcUrl, itemUrl: wowheadItem, speedText: speedText, profIcon: function (n) { return ICONS[n] || KIND_ICONS[n === "Mining" ? "ore" : n === "Herbalism" ? "herb" : ""] || ICONS._; }, quality: qualityOf,
     professions: professionNames, setProfession: function (n) { $("profession").value = n; onProfessionChange(); },
     routeRows: routeRows, dungeonRows: dungeonRows, soloFarmRows: soloFarmRows, flipRows: flipRows, flipTotal: flipTotal, tomtom: tomtomLines,
     routes: loadRoutes, dungeons: loadDungeons, flips: loadFlips, verified: loadVerified, art: loadArt, boards: loadBoards, clock: lbClock, mapping: mappingCard,
