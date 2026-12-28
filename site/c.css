@@ -24,6 +24,9 @@
 @media (min-width: 3700px) and (min-height: 1680px) { :root.grows { --z: 2.05; --vw: calc(1vw / 2.05); --vh: calc(1vh / 2.05); } }
 @media (min-width: 4400px) and (min-height: 2000px) { :root.grows { --z: 2.45; --vw: calc(1vw / 2.45); --vh: calc(1vh / 2.45); } }
 @media (min-width: 5000px) and (min-height: 2300px) { :root.grows { --z: 2.8; --vw: calc(1vw / 2.8); --vh: calc(1vh / 2.8); } }
+/* Wowhead's tooltip script puts its box where the mouse is, in window pixels: the box itself isn't scaled, what's in it is */
+:root.grows .wowhead-tooltip { zoom: calc(1 / var(--z)); } :root.grows .wowhead-tooltip > * { zoom: var(--z); }
+@media (min-width: 2100px) { :root.grows .wowhead-tooltip:not(:has([data-whtt-wide])) { max-width: calc(320px * var(--z)) !important; } }
 
 /* buttons: navy with a light gold edge; plain text, no capitals */
 .navbtn, .btn, nav a.nav-upload {

@@ -547,7 +547,7 @@
     var q = (search || "").trim().toLowerCase();
     function info(id) {
       var x = items[String(id)] || [];
-      return { name: x[0] || (fallbackNames || {})[String(id)] || "Item " + id, quality: x[1] === undefined ? 1 : x[1] };
+      return { name: x[0] || (fallbackNames || {})[String(id)] || "Item " + id, quality: qualityOf(id, x[1] === undefined ? 1 : x[1]) };
     }
     function keep(row) { return !q || row.name.toLowerCase().indexOf(q) !== -1; }
     var now = (house.now || []).map(function (r) {
@@ -658,10 +658,10 @@
     var skill = mySkill === undefined ? 999 : mySkill;
     function info(id) {
       var it = dj.items[String(id)];
-      return { id: id, name: it[0], quality: it[1], level: it[2], vendor: it[4], skill: it[5], kind: it[6] === "w" ? "weapon" : "armor" };
+      return { id: id, name: it[0], quality: qualityOf(id, it[1]), level: it[2], vendor: it[4], skill: it[5], kind: it[6] === "w" ? "weapon" : "armor" };
     }
     var mats = Object.keys(dj.mats).filter(function (m) { return house.mats[m] !== undefined; })
-      .map(function (m) { return { id: +m, name: dj.mats[m][0], quality: dj.mats[m][1], price: house.mats[m] }; })
+      .map(function (m) { return { id: +m, name: dj.mats[m][0], quality: qualityOf(m, dj.mats[m][1]), price: house.mats[m] }; })
       .sort(function (a, b) { return a.quality - b.quality || a.id - b.id; });   // dusts, essences, shards
     var cheap = (house.cheap || []).map(function (r) {
       var it = info(r[0]), ev = disenchantValue(dj, house, r[0], cut);
@@ -1947,7 +1947,7 @@
       else count = 1;
       var p = prices[id];
       var unit = bound ? null : (p && p[0] > 0 ? p[0] / 10000 : (fallback ? fallback(id) : null));
-      rows.push({ id: id, name: it[0], quality: it[1], effect: it[2], mins: it[3], kind: it[4], count: count,
+      rows.push({ id: id, name: it[0], quality: qualityOf(id, it[1]), effect: it[2], mins: it[3], kind: it[4], count: count,
         unit: unit, total: unit === null ? null : unit * count, on: !(cust.off && cust.off[id]), added: !!added, bound: bound,
         listings: p ? p[1] : 0, weapons: weapons || 1, orig: orig,
         // the other ranks to pick from: the spec's own item first if a lower one is in use, then its lower ranks
@@ -2240,11 +2240,11 @@
           var it = rj.items[sid];
           var sr = el("div", null, "rc-sub");
           var snm = el("div", null, "rc-line");
-          snm.appendChild(tipName(it[0], sid, "rname q" + Math.max(0, Math.min(5, it[1] || 1))));
+          snm.appendChild(tipName(it[0], sid, "rname q" + Math.max(0, Math.min(5, qualityOf(sid, it[1] || 1)))));
           var sdur = it[3] ? raidLasts(it[3]) : "";
           var ssub = [String(it[2] || "").replace(/\.$/, ""), sdur].filter(Boolean).join(" \u00b7 ");
           if (ssub) { var seff = el("span", ssub, "rc-eff"); seff.title = ssub; snm.appendChild(seff); }
-          sr.appendChild(withIcon(Number(sid), it[1] || 1, snm, it[0]));
+          sr.appendChild(withIcon(Number(sid), qualityOf(sid, it[1] || 1), snm, it[0]));
           var sp = (rj.houses && rj.houses[key] && rj.houses[key][sid]);
           var sf = sp && sp[0] > 0 ? sp[0] / 10000 : (function () { var f = priceFor(data, s.house, sid, s.buyBasis, false); return f ? f.price : null; })();
           sr.appendChild(el("div", it[5] === 1 ? "can't be traded" : sf === null ? "none listed" : formatGold(sf) + " each", "rc-unit"));
@@ -3466,7 +3466,7 @@
       .catch(function () { /* the page works without icons */ });
   }
   function qualityOf(id, fallback) {
-    var q = iconData.q[String(id)];
+    var q = iconData && iconData.q[String(id)];   // (none when the hourly job runs this without a page)
     return q === undefined ? (fallback === undefined ? 1 : fallback) : q;
   }
   // Icon square with a border in the item's quality colour, then the given content. Sorting uses the name.
@@ -4208,7 +4208,7 @@
         box.hidden = true;
         render();
       });
-      b.appendChild(el("span", it[1], "q" + Math.max(0, Math.min(5, it[3]))));
+      b.appendChild(el("span", it[1], "q" + Math.max(0, Math.min(5, qualityOf(it[0], it[3])))));
       box.appendChild(b);
     });
     box.hidden = false;
@@ -4247,7 +4247,7 @@
     var list = el("div", null, "plan-list mkt-list");
     top.forEach(function (t, i) {
       var name = data.names[t.id] || (histNames && histNames[t.id] && histNames[t.id][0]) || ("Item " + t.id);
-      var q = histNames && histNames[t.id] ? histNames[t.id][1] : qualityOf(Number(t.id));
+      var q = qualityOf(t.id, histNames && histNames[t.id] ? histNames[t.id][1] : 1);
       var row = el("a", null, "plan-pick");
       row.href = "#";
       row.addEventListener("click", function (e) { e.preventDefault(); pricesItem = t.id; $("pSearch").value = name; render(); window.scrollTo(0, 0); });
@@ -4757,7 +4757,7 @@
         if (token !== pricesToken) return;
         body.textContent = "";
         var name = histNames[id] ? histNames[id][0] : "Item " + id;
-        var quality = histNames[id] ? histNames[id][1] : 1;
+        var quality = qualityOf(id, histNames[id] ? histNames[id][1] : 1);
         if ($("pSearch").value === "") $("pSearch").value = name;
         // One card: name with where and how sure under it (Item page on the right), then Add, then the numbers.
         var card = el("div", null, "pcard");
@@ -4992,7 +4992,7 @@
   // Market movers and out of stock (flips.json "movers", copper): prices far from normal, and usually-listed items with none up.
   function moverItem(flips, id) {
     var it = (flips.items && flips.items[id]) || [];
-    return { id: id, name: it[0] || data.names[String(id)] || "Item " + id, quality: it[1] === undefined ? 1 : it[1] };
+    return { id: id, name: it[0] || data.names[String(id)] || "Item " + id, quality: qualityOf(id, it[1] === undefined ? 1 : it[1]) };
   }
   function moversBox(flips, key, search) {
     var wrap = el("div");

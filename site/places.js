@@ -3,7 +3,7 @@
   "use strict";
   const K = window.MarginKit, P0 = window.MarginPages;
   if (!K || !P0) return;
-  const { A, $, $$, calmQ, phoneQ, touch, clamp, esc, plural, Spring, run, picture, painting, scale, spot, M, nb, G, pct, hm, hs, TIMES, ico, nameOf, tip, store, prefs, keepPrefs, idle, saver,
+  const { A, $, $$, calmQ, phoneQ, touch, clamp, esc, plural, Spring, run, picture, painting, scale, spot, M, nb, G, pct, hm, hs, TIMES, ico, nameOf, tip, named, pic, store, prefs, keepPrefs, idle, saver,
     today, visits, lastDay, md, since, month, history, extras, Seg, ARROW, Arrow, Rows, Stage, sheet, rest, hover, said, copy, table, page, pages, wants } = K;
   const { row, foot, btn, code, sig, base, phone, cutOf, focus, record, dropRows, timed, loopIcon, nodesOf, mapArt, walk, lightNodes, watch, moved, dayBack } = P0;
   const CF = "https://www.curseforge.com/wow/addons/margintools", WAGO = "https://addons.wago.io/addons/margin-tools";
@@ -17,7 +17,7 @@
   function (el) {
     const P = this, c = $(".k-ch", el), svg = $("svg", c), hold = $(".k-hold", c), clip = $("#kAfter rect", c);
     P.f = "all"; P.q = ""; P.seen = new Map();
-    P.list = new Rows($("ul", el), x => row(ico(x.x.id), esc(x.x.name), "", "", "ch"), (li, o) => {
+    P.list = new Rows($("ul", el), x => row(pic(x.x.id), named(x.x.id, x.x.name, x.x.q), "", "", "ch"), (li, o) => {
       const u = $(".k-soft", li), v = $(".k-v", li), then = o.x.line ? `${M(o.x.line[P.d])} then, ${M(o.x.line[P.n])} now` : o.x.none ? "not listed here lately" : "", ch = o.x.line ? (P.d === P.n ? "" : pct(o.r)) : "";
       if (u.innerHTML !== then) u.innerHTML = then;
       if (v.textContent !== ch) v.textContent = ch;
@@ -110,7 +110,7 @@
     P.open = x => {
       if (P.cur === x) return;
       P.cur = x;
-      $("h2", el).innerHTML = tip(x.id, x.name);
+      $("h2", el).innerHTML = tip(x.id, x.name, x.q);
       const px = $(".k-px", el);
       px.classList.toggle("bare", !x.line);
       if (x.line) {
@@ -266,7 +266,7 @@
     P.card = (x, mo, box) => {
       const d = document.createElement("article"), nowP = x.line[mo.n];
       d.className = "k-c5";
-      d.innerHTML = `<h2>${ico(x.id)}${tip(x.id, x.name)}</h2><p><b>${M(nowP)}</b> <span class="k-soft">today</span></p><div class="k-cc"><svg aria-hidden="true"><path class="a"/><circle r="5"/></svg><span class="k-ptr k-aim" aria-hidden="true"><i class="sh"></i><i class="hd"></i></span></div><div class="k-seg k-ud" role="group" aria-label="${esc(x.name)} tomorrow"><button type="button" data-v="1">Up</button><button type="button" data-v="-1">Down</button></div>`;
+      d.innerHTML = `<h2>${ico(x.id)}${tip(x.id, x.name, x.q)}</h2><p><b>${M(nowP)}</b> <span class="k-soft">today</span></p><div class="k-cc"><svg aria-hidden="true"><path class="a"/><circle r="5"/></svg><span class="k-ptr k-aim" aria-hidden="true"><i class="sh"></i><i class="hd"></i></span></div><div class="k-seg k-ud" role="group" aria-label="${esc(x.name)} tomorrow"><button type="button" data-v="1">Up</button><button type="button" data-v="-1">Down</button></div>`;
       box.append(d);
       const c = $(".k-cc", d), aim = $(".k-aim", d), svg = $("svg", c);
       let y1 = 0, x1 = 0;
@@ -315,7 +315,7 @@
       past.hidden = !days.length;
       $("h3", past).textContent = "How you did";
       $(".k-pl", past).innerHTML = days.map(([d, j]) => `<div><p><b>${d === today - 1 ? "Yesterday" : md(d)}</b> <span class="k-soft">${j.filter(r => r.right).length} of ${j.length} right${d === today - 1 ? " so far" : ""}</span></p>` +
-        table(j.map(r => ({ id: r.id, n: r.x.name, q: `you said ${r.dir > 0 ? "up" : "down"}`, w: r.right === null ? "no change" : `<span class="${r.right ? "ok" : "no"}">${pct(r.now / r.then)}</span>` })), "Item", "", "since") + "</div>").join("");
+        table(j.map(r => ({ id: r.id, n: r.x.name, rq: r.x.q, q: `you said ${r.dir > 0 ? "up" : "down"}`, w: r.right === null ? "no change" : `<span class="${r.right ? "ok" : "no"}">${pct(r.now / r.then)}</span>` })), "Item", "", "since") + "</div>").join("");
     });
   }, { size() { (this.lays || []).forEach(f => f()); } });
 
@@ -538,24 +538,25 @@
   function (el) {
     const P = this, lf = $(".k-lf", el), R = A.raidPrefs;
     P.pk = () => { R.pk = R.pk || {}; return R.pk[P.sk] || (R.pk[P.sk] = []); };
-    P.list = new Rows($("ul", el), l => `<div class="k-rrow"><button type="button" class="k-row"><span class="k-t">${ico(l.id)}</span><span class="k-nm"><b>${esc(l.name || nameOf(l.id))}</b><span class="k-soft"></span></span><span class="k-v w0"></span></button><button type="button" class="k-ed" aria-label="Change ${esc(l.name || nameOf(l.id))}">Change</button></div>`, (li, l) => {
-      const b = $(".k-row", li), inn = P.pk().includes(l.id), sub = (l.orig !== l.id ? `Instead of ${(P.rj.items[l.orig] || [])[0]}. ` : "") + (l.cheap ? `${l.cheap}% under its usual price. ` : "") + String(l.effect || "").replace(/\.$/, "");
+    P.rq = id => ((P.rj.items || {})[id] || [])[1];
+    P.list = new Rows($("ul", el), l => `<div class="k-rrow"><button type="button" class="k-row"><span class="k-t">${pic(l.id)}</span><span class="k-nm"><b>${named(l.id, l.name || nameOf(l.id), P.rq(l.id))}</b><span class="k-soft"></span></span><span class="k-v w0"></span></button><button type="button" class="k-ed" aria-label="Change ${esc(l.name || nameOf(l.id))}">Change</button></div>`, (li, l) => {
+      const b = $(".k-row", li), inn = P.pk().includes(l.id), sub = (l.orig !== l.id ? `Instead of ${named(l.orig, (P.rj.items[l.orig] || [])[0] || nameOf(l.orig), P.rq(l.orig))}. ` : "") + (l.cheap ? `${l.cheap}% under its usual price. ` : "") + esc(String(l.effect || "").replace(/\.$/, ""));
       const v = l.bound ? "<small>can't be traded</small>" : l.total === null ? "<small>none listed</small>" : M(l.total * 1e4) + `<small>${l.count === 1 ? "one" : l.count + " of them"}</small>`;
       if (li.dataset.id !== l.id) {   // (another rank in the same place: its own icon and name)
         const n = l.name || nameOf(l.id);
-        if (li.dataset.id) { $(".k-t", li).innerHTML = ico(l.id); $(".k-nm b", li).textContent = n; $(".k-ed", li).setAttribute("aria-label", "Change " + n); }
-        li.dataset.id = l.id;
+        if (li.dataset.id) { $(".k-t", li).innerHTML = pic(l.id); $(".k-nm b", li).innerHTML = named(l.id, n, P.rq(l.id)); $(".k-ed", li).setAttribute("aria-label", "Change " + n); }
+        li.dataset.id = l.id; li.sub = null;
       }
       li.classList.toggle("packed", inn);
       b.setAttribute("aria-pressed", String(inn));
       const u = $(".k-nm .k-soft", li), w = $(".w0", li);
-      if (u.textContent !== sub) u.textContent = sub;
+      if (li.sub !== sub) { li.sub = sub; u.innerHTML = sub; }
       if (w.innerHTML !== v) w.innerHTML = v;
     });
     P.arrow = new Arrow(lf);
     P.lines = () => {
       const s = A.settings(), key = A.key(), crafted = [];
-      const back = id => { if (id in P.else_) return P.else_[id]; const f = A.priceFor(A.data, s.house, id, s.buyBasis, false); let p = f ? f.price : null; if (p === null) { const c = A.raidCraft(A.data, s, id); if (c) { p = c.each; P.made[id] = c.name + " (" + c.prof + ")"; } } return (P.else_[id] = p); };
+      const back = id => { if (id in P.else_) return P.else_[id]; const f = A.priceFor(A.data, s.house, id, s.buyBasis, false); let p = f ? f.price : null; if (p === null) { const c = A.raidCraft(A.data, s, id); if (c) { p = c.each; P.made[id] = `${tip(id, c.name, P.rq(id))} (${esc(c.prof)})`; } } return (P.else_[id] = p); };
       const res = A.raidLines(P.rj, P.spec, key, P.hours, A.raidCustom(P.sk), back);
       res.rows = res.rows.filter(l => l.on);
       res.rows.forEach(l => { l.k = l.orig; const x = P.mo && P.mo.by.get(l.id), u = x && usual(x.line); l.cheap = u && l.unit && l.unit * 1e4 < u * 0.88 ? Math.round((1 - l.unit * 1e4 / u) * 100) : 0; if (P.made[l.id]) crafted.push(P.made[l.id]); });
@@ -566,7 +567,7 @@
       const n = Math.max(12, Math.ceil(L.length / 4) * 4), ids = L.map(l => l.id).join();
       if (P.bagIds !== ids) {
         P.bagIds = ids;
-        $(".k-bag", el).innerHTML = `<h2>${esc(P.spec.spec === P.spec["class"] ? P.spec["class"] : P.spec.spec + " " + P.spec["class"])}<span></span></h2><div class="k-sl">${Array.from({ length: n }, (_, k) => L[k] ? `<button type="button" class="k-s" data-k="${L[k].k}" aria-label="${esc(L[k].name || nameOf(L[k].id))}">${ico(L[k].id)}<em></em></button>` : '<span class="k-s"></span>').join("")}</div><div class="k-eff"></div><div class="k-pur"><span></span><b></b></div><div class="k-shine"></div>`;
+        $(".k-bag", el).innerHTML = `<h2>${esc(P.spec.spec === P.spec["class"] ? P.spec["class"] : P.spec.spec + " " + P.spec["class"])}<span></span></h2><div class="k-sl">${Array.from({ length: n }, (_, k) => L[k] ? `<button type="button" class="k-s" data-k="${L[k].k}" aria-label="${esc(L[k].name || nameOf(L[k].id))}">${pic(L[k].id)}<em></em></button>` : '<span class="k-s"></span>').join("")}</div><div class="k-eff"></div><div class="k-pur"><span></span><b></b></div><div class="k-shine"></div>`;
       }
       let sum = 0, inn = 0;
       L.forEach(l => { const e = $(`.k-s[data-k="${l.k}"]`, el), i = P.pk().includes(l.id); e.classList.toggle("in", i); $("em", e).textContent = l.count > 1 ? l.count : ""; if (i) inn++; else sum += l.total || 0; });
@@ -587,7 +588,7 @@
       const res = P.res = P.lines(), L = res.rows, cust = A.raidCustom(P.sk), out = Object.keys(cust.off || {}).length + Object.keys(cust.gone || {}).length, changed = out || Object.keys(cust.n || {}).length || Object.keys(cust.sw).length || (cust.add || []).length;
       P.list.set(L, now);
       P.bag(L);
-      $(".k-night", el).innerHTML = `The whole night is about ${nb(M(res.total * 1e4))}${res.noFlasks < res.total ? `, or ${nb(M(res.noFlasks * 1e4))} without flasks` : ""}.${res.crafted.length ? ` None listed, so counted at what the materials cost: ${[...new Set(res.crafted)].map(esc).join(", ")}.` : ""}${res.missing ? ` ${plural(res.missing, "item has", "items have")} none listed right now.` : ""}`;
+      $(".k-night", el).innerHTML = `The whole night is about ${nb(M(res.total * 1e4))}${res.noFlasks < res.total ? `, or ${nb(M(res.noFlasks * 1e4))} without flasks` : ""}.${res.crafted.length ? ` None listed, so counted at what the materials cost: ${[...new Set(res.crafted)].join(", ")}.` : ""}${res.missing ? ` ${plural(res.missing, "item has", "items have")} none listed right now.` : ""}`;
       $(".k-rnote", el).innerHTML = (out ? `${plural(out, "item")} left out. ` : "") + (changed ? '<button type="button" class="k-lk reset">Back to the usual list</button>' : "Change how many, use a lower rank or leave something out: it's kept for each spec.");
       if (L.length) P.point(L.some(l => l.k === P.on) ? P.on : L[0].k); else P.arrow.hide();
       P.ready = true;
@@ -598,10 +599,10 @@
       if (!l) return;
       P.on = k; P.list.on(k); P.arrow.to(P.list.place(k));
       $$(".k-s", el).forEach(e => e.classList.toggle("hv", e.dataset.k === k));
-      if (!P.edit) $(".k-eff", el).innerHTML = `<b>${tip(l.id, l.name || nameOf(l.id))}.</b> ${esc(String(l.effect || "").replace(/\.$/, ""))}${l.mins ? `, ${l.kind === "potion" ? "for" : "lasts"} ${lasts(l.mins)}` : ""}.`;
+      if (!P.edit) $(".k-eff", el).innerHTML = `<b>${tip(l.id, l.name || nameOf(l.id), P.rq(l.id))}.</b> ${esc(String(l.effect || "").replace(/\.$/, ""))}${l.mins ? `, ${l.kind === "potion" ? "for" : "lasts"} ${lasts(l.mins)}` : ""}.`;
     };
     P.change = l => {   // how many, which rank, or not at all
-      const c = A.raidCustom(P.sk), html = `<div class="k-chg"><p><b>${esc(l.name || nameOf(l.id))}</b></p><div class="k-line"><span class="k-step"><button type="button" aria-label="One fewer">-</button><b>${l.count}</b><button type="button" aria-label="One more">+</button></span><button type="button" class="k-lk out">Leave it out</button></div>${l.others.map(id => { const it = P.rj.items[id], f = ((P.rj.houses || {})[A.key()] || {})[id], p = f && f[0] > 0 ? f[0] : null; return `<button type="button" class="k-alt" data-id="${id}">${ico(id)}<span><b>${esc(it[0])}</b><span class="k-soft">${esc(String(it[2] || "").replace(/\.$/, ""))}</span></span><span>${it[5] === 1 ? "can't be traded" : p ? M(p) : "none listed"}</span></button>`; }).join("")}<div class="k-line">${btn("Done", "", "nv ok")}</div></div>`;
+      const c = A.raidCustom(P.sk), html = `<div class="k-chg"><p><b>${tip(l.id, l.name || nameOf(l.id), P.rq(l.id))}</b></p><div class="k-line"><span class="k-step"><button type="button" aria-label="One fewer">-</button><b>${l.count}</b><button type="button" aria-label="One more">+</button></span><button type="button" class="k-lk out">Leave it out</button></div>${l.others.map(id => { const it = P.rj.items[id], f = ((P.rj.houses || {})[A.key()] || {})[id], p = f && f[0] > 0 ? f[0] : null; return `<button type="button" class="k-alt" data-id="${id}">${pic(id)}<span><b>${named(id, it[0], it[1])}</b><span class="k-soft">${esc(String(it[2] || "").replace(/\.$/, ""))}</span></span><span>${it[5] === 1 ? "can't be traded" : p ? M(p) : "none listed"}</span></button>`; }).join("")}<div class="k-line">${btn("Done", "", "nv ok")}</div></div>`;
       const wire = (b, close) => {
         const n = $(".k-step b", b), step = d => { const v = clamp((+n.textContent || 1) + d, 1, 200); n.textContent = v; c.n[l.id] = v; A.saveRaid(); P.again(); }, [x, y] = $$(".k-step button", b);
         x.addEventListener("click", () => step(-1)); y.addEventListener("click", () => step(1));
@@ -667,7 +668,7 @@
     inp.addEventListener("input", () => {
       const q = inp.value.trim().toLowerCase(), have = new Set(P.res.rows.map(l => l.id)), hits = q.length < 2 ? [] : P.pool().filter(x => x[2].includes(q) && !have.has(x[0])).sort((a, b) => (a[2].indexOf(q) - b[2].indexOf(q)) || a[1].length - b[1].length).slice(0, 7);
       sug.hidden = !hits.length;
-      sug.innerHTML = hits.map(x => { const f = A.priceFor(A.data, A.settings().house, x[0], "p25", false); return `<button type="button" class="k-alt" data-id="${x[0]}">${ico(x[0])}<span><b>${esc(x[1])}</b></span><span>${f ? M(f.price * 1e4) : "none listed"}</span></button>`; }).join("");
+      sug.innerHTML = hits.map(x => { const f = A.priceFor(A.data, A.settings().house, x[0], "p25", false); return `<button type="button" class="k-alt" data-id="${x[0]}">${pic(x[0])}<span><b>${named(x[0], x[1], P.rq(x[0]))}</b></span><span>${f ? M(f.price * 1e4) : "none listed"}</span></button>`; }).join("");
     });
     inp.addEventListener("keydown", e => { if (e.key === "Enter") { const b = $(".k-alt", sug); if (b) add(b.dataset.id); } if (e.key === "Escape") sug.hidden = true; });
     sug.addEventListener("click", e => { const b = e.target.closest(".k-alt"); if (b) add(b.dataset.id); });

@@ -731,6 +731,27 @@ def get_item_info(token, region, item_ids, limit, recheck_days=7):
     return items, known, left
 
 
+_RARITIES = {}
+
+
+def item_quality(item_id, game, item_cache):
+    """An item's rarity (0 to 5), or None when nobody knows it: the in-game scan, then data/item_quality.json (from the
+    game's own files, tools/item_quality.py), then Blizzard's web data. An empty name there means Blizzard didn't know the
+    item, and the 1 saved with it was only a guess: 482 items, all the raid gear too, showed as common (12/28/2026)."""
+    key = str(item_id)
+    row = (game or {}).get(key)
+    if row and isinstance(row[1], int):
+        return row[1]
+    if not _RARITIES:
+        for q, ids in ((load_json(DATA_DIR / "item_quality.json", {}) or {}).get("q") or {}).items():
+            _RARITIES.update((str(i), int(q)) for i in ids)
+        _RARITIES[""] = 0   # (read once, even when the file isn't there)
+    if key in _RARITIES:
+        return _RARITIES[key]
+    row = (item_cache or {}).get(key)
+    return row[1] if row and len(row) > 2 and row[2] and isinstance(row[1], int) else None
+
+
 GAME_DATA_DIR = ROOT / "game-data"
 UPLOADS_DIR = CACHE_DIR / "uploads"
 UPLOADED = {"scans": [], "items": {}, "skills": {}, "stats": {}}  # filled by pull_uploads()
@@ -2714,7 +2735,7 @@ ICON_HOST = "https://render.worldofwarcraft.com/"  # the page's security setting
 def build_icons(token, region, config, data):
     """Writes site/icons.json: {"icons": {item id: icon address}, "q": {item id: quality 0-5}} for every item the page
     can show. Icon addresses come from Blizzard's item media (looked up a batch per run and kept in cache/icons.json);
-    quality comes from the game scan, then from the item cache."""
+    quality comes from item_quality(); an item nobody knows is left out (the page shows it in plain text)."""
     settings = config.get("icons") or {}
     if settings.get("enabled", True) is False:
         return
@@ -2787,11 +2808,9 @@ def build_icons(token, region, config, data):
     item_cache = (load_json(ITEM_CACHE, {}) or {}).get("items") or {}
     quality = {}
     for item_id in ids:
-        key = str(item_id)
-        if key in game:
-            quality[key] = game[key][1]
-        elif key in item_cache and len(item_cache[key]) > 1:
-            quality[key] = item_cache[key][1]
+        known = item_quality(item_id, game, item_cache)
+        if known is not None:
+            quality[str(item_id)] = known
     out = {str(i): icons[str(i)][0][len(ICON_HOST):] for i in ids if str(i) in icons and icons[str(i)][0]}
     save_json(SITE_DIR / "icons.json", {"host": ICON_HOST, "icons": out, "q": quality})
     left = sum(1 for i in ids if str(i) not in icons)
@@ -3936,10 +3955,11 @@ def build_price_history(listings, config, updated, now=None, extra_names=None):
         if row and row[6]:
             names[item_id] = [row[6], row[1] if isinstance(row[1], int) else 1]
         elif extra_names and extra_names.get(item_id):
-            names[item_id] = [extra_names[item_id], 1]
+            q = item_quality(item_id, game, blizzard)
+            names[item_id] = [extra_names[item_id], 1 if q is None else q]
         elif blizzard.get(item_id) and blizzard[item_id][2]:   # Blizzard's item lookups (made for the flips)
-            q = blizzard[item_id][1]
-            names[item_id] = [blizzard[item_id][2], q if isinstance(q, int) else 1]
+            q = item_quality(item_id, game, blizzard)
+            names[item_id] = [blizzard[item_id][2], 1 if q is None else q]
         else:
             unnamed += 1
     save_json(site_dir / "names.json", {"items": names})

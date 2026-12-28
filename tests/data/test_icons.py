@@ -37,6 +37,22 @@ check("Market-only items get icons too", out["icons"].get("900") == "forever-us/
 check("an item with no media is left out", "901" not in out["icons"])
 check("each item looked up once", sorted(calls) == [10, 11, 900, 901], sorted(calls))
 
+# Rarities (12/28/2026): the in-game scan first, then the game's own files (data/item_quality.json), then Blizzard's answer.
+# An item Blizzard didn't know was saved as "common" with no name: every raid piece showed white. Unknown stays unknown.
+game = {"10": [5, 2, 0, 0, 0, "", "Scanned"]}
+cache = {"10": [5, 1, "Scanned", 0], "273940": [None, 1, "", 0], "999999990": [None, 1, "", 0], "999999991": [7, 3, "Named", 0]}
+check("the scan's rarity wins", u.item_quality(10, game, cache) == 2)
+check("the raid gear is epic", all(u.item_quality(i, game, cache) == 4 for i in (273940, 273907, 273934)), u.item_quality(273940, game, cache))
+check("a named answer from Blizzard counts", u.item_quality("999999991", game, cache) == 3)
+check("a guess doesn't", u.item_quality("999999990", game, cache) is None)
+known = json.load(open(ROOT / "data" / "item_quality.json"))["q"]
+check("each item has one rarity", sum(map(len, known.values())) == len({i for ids in known.values() for i in ids}))
+u.save_json(u.ITEM_CACHE, {"items": {"900": [None, 1, "", 0], "10": [7, 3, "Named", 0]}})
+u.build_icons("t", "us", {}, data)
+out = json.load(open(tmp / "site" / "icons.json"))
+check("icons.json leaves out a rarity nobody knows", "900" not in out["q"] and out["q"].get("10") == 3, out["q"])
+calls.clear()
+
 # Blizzard fails partway: what came back is kept, the rest waits for the next run
 u.ICON_CACHE.unlink()
 calls.clear()

@@ -3,7 +3,7 @@
   "use strict";
   const K = window.MarginKit;
   if (!K) return;
-  const { A, $, $$, calmQ, phoneQ, touch, clamp, wait, esc, plural, Spring, run, picture, painting, scale, spot, M, nb, G, pct, hm, hs, TIMES, iconUrl, ico, nameOf, tip, store, prefs, keepPrefs,
+  const { A, $, $$, calmQ, phoneQ, touch, clamp, wait, esc, plural, Spring, run, picture, painting, scale, spot, M, nb, G, pct, hm, hs, TIMES, iconUrl, ico, nameOf, tip, named, pic, store, prefs, keepPrefs,
     today, visits, lastDay, md, since, month, history, extras, Seg, ARROW, Arrow, Rows, Stage, sheet, popover, rest, hover, said, copy, table, page, pages, wants } = K;
   const phone = () => phoneQ.matches;
   const cnt = v => A.count(v).replace(/\.0$/, "");
@@ -31,7 +31,7 @@
   }
   const dropRows = (dj, top, n) => (top || []).slice(0, n || 5).map(x => {
     const it = (dj.items || {})[String(x[0])] || [nameOf(x[0]), 1];
-    return { id: x[0], n: it[0], q: x[1] >= 10 ? Math.round(x[1]) : x[1] >= 1 ? x[1].toFixed(1) : (x[1] * 100 < 1 ? "under 1" : Math.round(x[1] * 100)) + "% chance", w: M(x[2]) };
+    return { id: x[0], n: it[0], rq: it[1], q: x[1] >= 10 ? Math.round(x[1]) : x[1] >= 1 ? x[1].toFixed(1) : (x[1] * 100 < 1 ? "under 1" : Math.round(x[1] * 100)) + "% chance", w: M(x[2]) };
   });
   const timed = r => r.real ? `Timed from ${plural(r.real.clears || r.real.runs || 3, "full clear")} by players.` : "The time is an estimate until players record three full clears.";
 
@@ -192,7 +192,7 @@
     <div class="k-pop k-me"></div><p class="k-since" hidden></p><h3 class="a">Gold an hour, each</h3><ul class="k-ul a"></ul><h3 class="b">Profit in one go</h3><ul class="k-ul b"></ul></section><section class="k-st"></section></div>`,
   function (el) {
     const lf = $(".k-lf", el), P = this;
-    P.lists = [$("ul.a", el), $("ul.b", el)].map(ul => new Rows(ul, it => row(it.thumb, esc(it.name), it.sub, it.value, "pos"), (li, it) => { const v = $(".k-v", li), u = $(".k-soft", li); if (v.innerHTML !== it.value) v.innerHTML = it.value; if (u.innerHTML !== it.sub) u.innerHTML = it.sub; }));
+    P.lists = [$("ul.a", el), $("ul.b", el)].map(ul => new Rows(ul, it => row(it.thumb, named(it.id, it.name), it.sub, it.value, "pos"), (li, it) => { const v = $(".k-v", li), u = $(".k-soft", li); if (v.innerHTML !== it.value) v.innerHTML = it.value; if (u.innerHTML !== it.sub) u.innerHTML = it.sub; }));
     P.arrow = new Arrow(lf);
     P.stage = new Stage($(".k-st", el));
     const point = (k, now, open) => {
@@ -276,7 +276,7 @@
       });
       crafts.sort((a, b) => b.r.profit - a.r.profit).slice(0, 3).forEach(({ r, prof, sold }) => {
         const key = prof + ":" + r.id;
-        once.push({ k: "c:" + key, name: r.name, thumb: ico(r.itemId), sub: `${prof} ${r.skill || ""}, ${cnt(sold)} sold a day`, value: M(r.profit * 1e4), title: tip(r.itemId, r.name),
+        once.push({ k: "c:" + key, id: r.itemId, name: r.name, thumb: pic(r.itemId), sub: `${prof} ${r.skill || ""}, ${cnt(sold)} sold a day`, value: M(r.profit * 1e4), title: tip(r.itemId, r.name),
           text: `Sells for ${nb(M(r.sell * r.qty * 1e4))}. ${r.listings.toLocaleString("en-US")} listed now, about ${cnt(sold)} sold a day.${A.cooldown(r) ? " It's on a cooldown, so one at a time." : ""}`, art: () => craftArt(r, s),
           body: () => matsTable(r, 5) + foot(btn("Open in Crafting", `data-to="crafting" data-pick="${esc(key)}"`), `<button type="button" class="k-lk" data-craft="${esc(key)}">Add to shopping list</button>`), shown: l => craftChart(l, r, s), warm: l => craftChart(l, r, s) });
       });
@@ -314,7 +314,7 @@
   function sinceLine(p, mo) {
     p.hidden = !mo;
     if (!mo) return;
-    const d = dayBack(mo), says = o => `<b>${esc(o.x.name)}</b> went from ${nb(M(o.x.line[d]))} to ${nb(M(o.x.line[mo.n]))}`;
+    const d = dayBack(mo), says = o => `<b>${tip(o.x.id, o.x.name, o.x.q).replace("<a ", `<a data-to="prices" data-pick="${esc(o.x.id)}" `)}</b> went from ${nb(M(o.x.line[d]))} to ${nb(M(o.x.line[mo.n]))}`;
     const mine = Object.keys(watch).map(id => mo.by.get(id)).filter(Boolean).map(x => ({ x, r: x.line[mo.n] / x.line[d] })).filter(o => Math.abs(o.r - 1) > 0.03).sort((a, b) => Math.abs(Math.log(b.r)) - Math.abs(Math.log(a.r)));
     const all = moved(mo, d), two = mine.slice(0, 2);
     if (two.length < 2) { const up = all.find(o => o.r > 1), dn = all.find(o => o.r < 1); [up, dn].forEach(o => { if (o && two.length < 2 && !two.some(z => z.x === o.x)) two.push(o); }); }
@@ -357,7 +357,7 @@
   function (el) {
     const P = this, lf = $(".k-lf", el);
     P.most = 12;
-    P.list = new Rows($("ul", el), it => `<button type="button" class="k-row k-cb"><span class="k-t">${ico(it.r.itemId)}</span><span class="k-nm"><b>${esc(it.r.name)}<i class="k-star" aria-label="Favorite">★</i></b><span class="k-soft a"></span><span class="k-soft h"></span></span><span class="k-v"></span><span class="k-bar"><i class="z"></i><i class="x"></i><i class="y"></i></span></button>`,
+    P.list = new Rows($("ul", el), it => `<button type="button" class="k-row k-cb"><span class="k-t">${pic(it.r.itemId)}</span><span class="k-nm"><b>${named(it.r.itemId, it.r.name)}<i class="k-star" aria-label="Favorite">★</i></b><span class="k-soft a"></span><span class="k-soft h"></span></span><span class="k-v"></span><span class="k-bar"><i class="z"></i><i class="x"></i><i class="y"></i></span></button>`,
       (li, it) => {
         const t = it.t, w = v => (100 * Math.max(0, v) / it.max).toFixed(2) + "%", B = $$(".k-bar i", li), v = $(".k-v", li);
         [Math.min(t.mats, Math.max(t.sell - t.cut, 0) || t.mats), t.cut, t.mine].forEach((x, k) => { const width = w(x); if (B[k].style.width !== width) B[k].style.width = width; });
