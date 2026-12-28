@@ -217,6 +217,7 @@ something is done, take it out (git keeps it). The long version, with every fini
   Raid items' recipes come with the hourly price file (`raid.recipes`, `raid_recipes` in update_data.py): until a price file with them is in the game, there's no "Some of each".
   To see it alone: `/margin crafts test` puts up a pretend request (alert, page, Add to my crafts, Shopping list, Buy); nothing of it is sent. Still open: between two real players, and
   with one of them on 2.0.8 (should read "pays for yours"). Needs "release it".
+  Test zip and what to try: "8 Mockups and tests/Craft requests test" (PC and Drive), MarginTools-2.0.9-test1.zip, made 12/27 from main with that hour's prices.
 - **Zach's voice in the raw takes: PINNED 12/27 (Zach: "Pin those settings. We'll revisit it").** Better, not done: still a little hollow next to the 12/19 takes. Found so far: OBS's noise
   gate chopped it (off), the mic stood upright instead of pointing at the mouth, and OBS's AAC added static (it records lossless ALAC now). To try next: the K688's top about 3 inches from
   the mouth; Focusrite gain up about 9 dB (loudest words at -12 on Analogue 2), Air and 48V off; OBS: Noise Suppression on, Gate off, 3-Band Equalizer Low +2 / Mid 0 / High 0,
