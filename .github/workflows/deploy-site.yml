@@ -137,6 +137,8 @@ jobs:
           index = copy("history/index.json", False)
           for n in range((index or {}).get("shards", 0)):
               copy(f"history/{n}.json", False)
+          for key in (index or {}).get("houses") or []:   # a month of the busiest items, for the Prices page (12/28/2026)
+              copy("history/month-" + str(key).replace(":", "-") + ".json", False)
           copy("mapping.json", False)
           copy("community-routes.json", False)
           copy("turnover.json", False)
@@ -157,8 +159,11 @@ jobs:
               for name in ("flips", "dungeons", "disenchant", "crates", "turnover", "raid", "best", "history", "snapshot-times", "addon-prices",
                            "history/names", "history/index"):
                   copy(f"eu/{name}.json", False)
-              for n in range((json.loads((site / "eu/history/index.json").read_text()) if (site / "eu/history/index.json").exists() else {}).get("shards", 0)):
+              eu_index = json.loads((site / "eu/history/index.json").read_text()) if (site / "eu/history/index.json").exists() else {}
+              for n in range(eu_index.get("shards", 0)):
                   copy(f"eu/history/{n}.json", False)
+              for key in eu_index.get("houses") or []:
+                  copy("eu/history/month-" + str(key).replace(":", "-") + ".json", False)
               for key in ((copy("eu/sales.json", False) or {}).get("houses") or {}):
                   copy("eu/sales/" + str(key).replace(":", "-") + ".json", False)
               try:

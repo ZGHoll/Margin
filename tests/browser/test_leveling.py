@@ -1,5 +1,5 @@
-"""Leveling (12/27/2026): 50 recipes and the rest on a button, nothing cut off on phones, sorting sorts all of them. And the
-dungeon and zone pictures: none on a first visit, fetched as a tab is about to be opened."""
+"""Leveling (12/27/2026): 50 recipes and the rest on a button, nothing cut off on phones, sorting sorts all of them.
+(The pictures have a check of their own: test_art.py.)"""
 import json, re
 from playwright.sync_api import sync_playwright
 from common import serve_site, Results
@@ -53,32 +53,5 @@ with sync_playwright() as p:
             ok("drawn again: still sorted, still all of them", len(pg.evaluate(ROWS)) == total, len(pg.evaluate(ROWS)))
         ctx.close()
 
-    # pictures
-    ctx, pg = visit(1280, 900, "/")
-    pg.wait_for_timeout(1500)
-    ok("a first visit fetches no pictures", not pg.art, pg.art[:4])
-    box = pg.locator('.grp[data-group="dungeons"]').bounding_box()
-    pg.mouse.move(box["x"] + 30, box["y"] + 12)
-    pg.mouse.move(box["x"] + 30, box["y"] - 200)
-    pg.wait_for_timeout(500)
-    ok("passing over the tab fetches none", not pg.art, pg.art[:4])
-    pg.mouse.move(box["x"] + 30, box["y"] + 12)
-    pg.wait_for_timeout(900)
-    n = len(pg.art)
-    ok("the mouse resting on Dungeons: its pictures", n >= 10 and not [a for a in pg.art if a.startswith("zone")], pg.art[:6])
-    pg.mouse.click(box["x"] + 30, box["y"] + 12)
-    pg.wait_for_selector("#dungeonsBody tr.route-row.dng-art")
-    pg.wait_for_timeout(500)
-    ok("opened: they were all there already", set(pg.art[n:]) <= set(pg.art[:n]), pg.art[n:])
-    pg.locator('.grp[data-group="gathering"]').hover()
-    pg.wait_for_timeout(900)
-    ok("Gathering: the zones' maps", len(set(pg.art)) > len(set(pg.art[:n])), len(set(pg.art)))
-    ok("no script errors", not pg.errs, pg.errs)
-    ctx.close()
-    ctx, pg = visit(1280, 900, "/", "light")
-    pg.locator('.grp[data-group="dungeons"]').hover()
-    pg.wait_for_timeout(900)
-    ok("the light theme shows none and fetches none", not pg.art, pg.art[:4])
-    ctx.close()
     b.close()
 R.done()

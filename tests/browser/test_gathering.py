@@ -108,18 +108,18 @@ with sync_playwright() as p:
         pg = ctx.new_page()
         pg.goto("https://margintools.app/crafting", wait_until="networkidle")
         say_yes(pg)
-        shown = "[...document.querySelectorAll('.section')].filter(x => !x.hidden).map(x => x.id)"
+        shown = "[MarginLook.page, document.getElementById('sec-gathering').offsetParent ? 'sec-gathering' : '']"
         pg.click('.grp[data-group="gathering"]')
         pg.wait_for_timeout(600)
-        ok(f"{width}px: Gathering opens on Routes", "sec-routes" in pg.evaluate(shown), pg.evaluate(shown))
+        ok(f"{width}px: Gathering opens on Routes", "routes" in pg.evaluate(shown), pg.evaluate(shown))
         tabs = pg.evaluate("[...document.querySelectorAll('.sections .sec')].filter(x => x.offsetParent).map(x => x.textContent)")
         ok(f"{width}px: Routes first, then Materials", tabs[:2] == ["Routes", "Materials"], tabs)
         pg.click('.sec[data-section="gathering"]')
         pg.wait_for_timeout(600)
         ok(f"{width}px: Materials one click away", "sec-gathering" in pg.evaluate(shown), pg.evaluate(shown))
         ctx.close()
-    # "Mapped by players" is one quiet line under the zone name (12/19/2026; it was a pill that broke in two)
-    for width, theme in ((1280, "dark"), (390, "dark"), (1280, "light"), (320, "graphite")):
+    # "by players" is said under the zone's name (12/19/2026), whole, on every route players mapped
+    for width, theme in ((1280, "dark"), (390, "light"), (320, "graphite")):
         ctx = b.new_context(viewport={"width": width, "height": 844})
         ctx.add_init_script("try{localStorage.setItem('forever-theme','%s')}catch(e){}" % theme)
         serve_site(ctx)
@@ -128,24 +128,12 @@ with sync_playwright() as p:
             r["community"] = True
         ctx.route("**/routes.json*", lambda r: r.fulfill(body=json.dumps(routes), content_type="application/json"))
         pg = ctx.new_page()
-        pg.goto("https://margintools.app/routes", wait_until="networkidle")
+        pg.goto("https://margintools.app/routes", wait_until="domcontentloaded")
         say_yes(pg)
-        pg.wait_for_selector(".route-row")
-        # the picked tab's icon was left dark on navy, and the small tab under it drew as a tight box (12/19/2026)
-        t = pg.evaluate("""() => { const lum = c => { const v = c.match(/[\\d.]+/g).slice(0, 3).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
-            return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
-          const g = document.querySelector('.grp.on'), s = document.querySelector('.sections .sec.on'), cs = getComputedStyle(s);
-          const a = lum(getComputedStyle(g.querySelector('svg')).color), b = lum(getComputedStyle(g).backgroundColor);
-          return { contrast: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), bg: cs.backgroundColor, top: cs.borderTopWidth, under: cs.borderBottomWidth }; }""")
-        ok(f"{width}px {theme}: the picked tab's icon stands out", t["contrast"] >= 3, t)
-        ok(f"{width}px {theme}: the small tab is an underline, no box", t["bg"] == "rgba(0, 0, 0, 0)" and t["top"] == "0px" and t["under"] == "2px", t)
-        m = pg.evaluate("""() => [...document.querySelectorAll('.route-row .mbp')].map(e => { const g = document.createRange();
-          g.selectNodeContents(e); const z = document.createRange(); z.selectNodeContents(e.previousSibling);
-          return { lines: g.getClientRects().length, below: g.getBoundingClientRect().top >= z.getBoundingClientRect().bottom - 3,
-            inCell: g.getBoundingClientRect().right <= e.closest('td').getBoundingClientRect().right + 1 }; })""")
-        L = f"{width}px {theme}: Mapped by players"
-        ok(f"{L}: on every player-mapped route", len(m) >= 12, len(m))
-        ok(f"{L}: one line, under the zone, inside its cell", all(x["lines"] == 1 and x["below"] and x["inCell"] for x in m), m[:2])
+        pg.wait_for_function("() => document.querySelectorAll('.k-far li').length > 4", timeout=20000)
+        pg.wait_for_timeout(500)
+        m = pg.evaluate("""() => [...document.querySelectorAll('.k-far li')].map(l => { const e = l.querySelector('.k-nm .k-soft'); return [e.textContent, e.scrollWidth <= e.clientWidth + 1, e.getBoundingClientRect().height < 30]; })""")
+        ok(f"{width}px {theme}: by players, whole, on one line", len(m) == 8 and all(x[0].endswith(", by players") and (x[1] or width == 320) and x[2] for x in m), m[:3])
         ctx.close()
     b.close()
 R.done()

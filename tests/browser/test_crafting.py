@@ -1,16 +1,10 @@
-"""Crafting's list and the auction house panel (12/23/2026): one bar, a line a recipe, "Sells every day" on top; US or Europe
-first, then every house at once."""
+"""Crafting's list (the new look, 12/28/2026): what sells daily first, Everything, the filters, every width. And the auction
+house panel (12/23/2026): US or Europe first, then every house at once."""
 import json, re
 from playwright.sync_api import sync_playwright
 from common import serve_site, site, Results
 R = Results("crafting")
 ok = R.ok
-ROWS = """() => [...document.querySelectorAll('#rows tr.main')].map(t => { const c = t.cells, q = s => t.querySelector(s); return {
-  name: q('.rname').firstChild.textContent, h: Math.round(t.getBoundingClientRect().height), listed: +c[5].textContent, thin: c[5].classList.contains('thin'),
-  sold: c[6].textContent, few: c[6].classList.contains('few'), scarce: c[7].classList.contains('thin'), why: c[7].title,
-  right: Math.round(c[2].getBoundingClientRect().right), left: Math.round(q('.rname').getBoundingClientRect().left), small: q('.rk-sm').innerText, end: Math.round(q('.rname').getBoundingClientRect().right), pl: Math.round(c[2].getBoundingClientRect().left) }; })"""
-QUICK = "() => document.getElementById('quick').hidden ? null : [...document.querySelectorAll('.cq-b')].map(b => [b.querySelector('b').textContent, b.querySelector('small').textContent])"
-
 with sync_playwright() as p:
     b = p.chromium.launch()
 
@@ -30,112 +24,65 @@ with sync_playwright() as p:
         pg.on("pageerror", lambda e: pg.errs.append(str(e)[:150]))
         pg.goto("https://margintools.app" + path, wait_until="networkidle", timeout=60000)
         pg.wait_for_selector("html:not(.opening)", state="attached")
+        pg.wait_for_timeout(700)
         return ctx, pg
 
+    LIST = """() => [...document.querySelectorAll('.k-craft ul.bars li:not(.out)')].map(l => ({ name: l.querySelector('b').firstChild.data, k: l.dataset.k, text: l.innerText, h: Math.round(l.getBoundingClientRect().height) }))"""
+    say = lambda t: pg.evaluate("t => [...document.querySelectorAll('.k-craft .k-seg button')].find(b => b.textContent === t).click()", t) or pg.wait_for_timeout(700)
+    lit = lambda t: pg.evaluate("t => [...document.querySelectorAll('.k-craft .k-seg button')].find(b => b.textContent === t).classList.contains('on')", t)
+
+    def filters(sel, value):   # one of the Filters' boxes
+        if "on" not in pg.get_attribute(".k-craft .k-fil", "class").split(): pg.click(".k-craft .k-filt"); pg.wait_for_timeout(200)
+        if value is None: pg.evaluate("s => document.querySelector('.k-craft .k-fil ' + s).click()", sel)
+        else: pg.fill(".k-craft .k-fil " + sel, value); pg.dispatch_event(".k-craft .k-fil " + sel, "change")
+        pg.wait_for_timeout(700)
+
     ctx, pg = visit()
-    rows = pg.evaluate(ROWS)
-    ok("a line a recipe", rows and max(r["h"] for r in rows[:30]) <= 48, sorted({r["h"] for r in rows}))
-    ok("the first recipe is on the first screen", pg.evaluate("() => document.querySelector('#rows tr.main').getBoundingClientRect().top") < 420)
-    ok("orange: fewer than 3 listed, nothing else", all(r["thin"] == (r["listed"] < 3) for r in rows), [r for r in rows if r["thin"] != (r["listed"] < 3)][:3])
-    ok("orange materials say which", all(bool(r["why"]) == r["scarce"] for r in rows) and all("Fewer than 3 listed: " in r["why"] for r in rows if r["scarce"]))
-    ok("grey: under one sold a day", all(r["few"] == (r["sold"] in ("0", "<1", "-")) for r in rows), [r["sold"] for r in rows][:9])
-    ok("how many, and in what order", re.fullmatch(r"\d+ recipes, best profit first", pg.inner_text("#heroText")), pg.inner_text("#heroText"))
-    pg.select_option("#rankBy", "roi")
-    ok("another order says so", pg.inner_text("#heroText").endswith("best return first"), pg.inner_text("#heroText"))
-    pg.select_option("#rankBy", "profit")
-    ok("no labels, bars or cards left", pg.evaluate("() => document.querySelectorAll('#tab-rank .badge, #tab-rank .spd, #tab-rank .bar, .medal').length") == 0)
-    # a recipe opened says in words what the colours mean
-    n = next((i for i, r in enumerate(rows) if r["thin"] and r["scarce"]), None)
-    if n is not None:
-        pg.locator("#rows tr.main").nth(n).click()
-        say = pg.locator("#rows tr.detail").nth(n).locator(".rk-say").inner_text()
-        ok("opened: why it's orange", re.match(r"Only [12] listed, so the price may not hold\. Hard to buy right now, fewer than 3 listed: .+\.", say), say)
-        boxes = pg.evaluate("i => [...document.querySelectorAll('#rows tr.detail')][i].querySelectorAll('.reag .nw').length && [...[...document.querySelectorAll('#rows tr.detail')][i].querySelectorAll('.reag .nw')].map(e => [getComputedStyle(e).whiteSpace, getComputedStyle(e).borderTopWidth])", n)
-        ok("a price stays with its coin, without a box of its own", boxes and all(x == ["nowrap", "0px"] for x in boxes), boxes)
-        ok("computers: the row's own buttons, not twice", not pg.locator("#rows tr.detail").nth(n).locator(".rk-acts").is_visible())
-    # Filters
-    edge = "() => [...document.querySelectorAll('#tab-rank th')].map(t => Math.round(t.getBoundingClientRect().right))"
-    was = pg.evaluate(edge)
-    pg.locator("#rows tr.main").nth(2).click()
-    ok("opening a recipe moves no column", pg.evaluate(edge) == was, [was, pg.evaluate(edge)])
-    ok("Filters: closed and unlit", not pg.is_visible("#advBody") and "on" not in pg.get_attribute("#advBtn", "class").split())
-    pg.click("#advBtn")
-    ok("Filters: opens", pg.is_visible("#minListings") and pg.get_attribute("#advBtn", "aria-expanded") == "true")
-    ok("Filters: no empty Skill tier", pg.is_visible("#tierField") == (pg.evaluate("() => document.getElementById('tier').options.length") > 2))
-    pg.fill("#minListings", "20"); pg.dispatch_event("#minListings", "change")
-    ok("Filters: lit while it hides something", "on" in pg.get_attribute("#advBtn", "class").split() and all(r["listed"] >= 20 for r in pg.evaluate(ROWS)))
-    pg.fill("#minListings", "0"); pg.dispatch_event("#minListings", "change")
-    pg.click("#advBtn")
-    pg.fill("#search", "conviction")
-    ok("a search: no strip, and the count follows", pg.evaluate(QUICK) is None and re.match(r"\d+ recipes?", pg.inner_text("#heroText")) and all("onviction" in r["name"] for r in pg.evaluate(ROWS)))
-    pg.fill("#search", "")
+    ok("Tailoring, as you left it", pg.locator(".k-craft .k-seg.ic button.on").first.inner_text().strip() == "Tailoring" and pg.evaluate("document.title") == "WoW Forever Tailoring profits | Margin")
+    ok("Sells daily is on, and everything listed does", lit("Sells daily") and all("sold a day" in r["text"] or r["name"] in r["text"].split("materials")[0] and "materials" in r["text"] for r in pg.evaluate(LIST)), [r["text"] for r in pg.evaluate(LIST)][:3])
+    say("Everything")
+    whole = pg.evaluate(LIST)
+    more = pg.locator(".k-craft .k-more")
+    ok("Everything: more than the first screen, on a button", len(whole) >= 10 and more.is_visible(), len(whole))
+    more.click(); pg.wait_for_timeout(500)
+    ok("the button brings more", len(pg.evaluate(LIST)) > len(whole), (len(whole), len(pg.evaluate(LIST))))
+    filters(".ml", "20")
+    listed = pg.evaluate("n => { const s = MarginApp.settings(), R = MarginApp.computeRows(MarginApp.data, Object.assign({}, s, { minListings: 0 })); return n.map(x => (R.find(r => r.name === x) || {}).listings); }", [r["name"] for r in pg.evaluate(LIST)])
+    ok("Filters: at least 20 listed", listed and min(listed) >= 20, listed)
+    pg.keyboard.press("Escape")
+    ok("Filters: lit while it hides something", "on" in pg.get_attribute(".k-craft .k-filt", "class").split())
+    filters(".ml", "0"); filters(".sk", "150")
+    ok("Filters: only what your skill makes", pg.evaluate("n => { const R = MarginApp.computeRows(MarginApp.data, Object.assign({}, MarginApp.settings(), { maxSkill: 0 })); return n.every(x => (R.find(r => r.name === x) || {}).skill <= 150); }", [r["name"] for r in pg.evaluate(LIST)]))
+    filters(".sk", ""); pg.keyboard.press("Escape")
     ok("no script errors", not pg.errs, pg.errs[:2])
     ctx.close()
 
-    # Sells every day: three best profits that sell; hidden when it would only repeat the list, or nothing sells
-    def only(names_at):   # sold per day set by hand: recipe number -> a day
+    # Sells daily, with sold per day set by hand: exactly those; with fewer than three it would hide too much, so it shows everything
+    def only(names_at):   # recipe's item -> a day
         def change(d):
-            days, hours = len(d["days"]), d.get("hours") or []
+            days = len(d["days"])
             for house in d["houses"].values():
                 for k in list(house): house[k] = [0] * days
                 for k, v in names_at.items(): house[k] = [v] * days
             d["hours"] = [24] * days
             return d
         return change
-    ids = None
     ctx, pg = visit()
-    ids = pg.evaluate("() => [...document.querySelectorAll('#rows tr.main .rname')].map(a => [a.firstChild.textContent, (a.href.match(/item=(\\d+)/) || [])[1]])")
+    best = pg.evaluate("() => MarginApp.computeRows(MarginApp.data, MarginApp.settings()).filter(r => r.status === 'ok' && r.profit > 0).sort((a, b) => b.profit - a.profit).slice(0, 14).map(r => [r.name, String(r.itemId)])")
     ctx.close()
-    at = lambda *n: {ids[i][1]: 3 for i in n}
-    ctx, pg = visit(sales=only(at(4, 6, 9, 12)))
-    ok("the three best that sell", pg.evaluate(QUICK) == [[ids[i][0], "3.0 sold a day"] for i in (4, 6, 9)], pg.evaluate(QUICK))
-    pg.locator(".cq-b").nth(1).click()
-    st = pg.evaluate("() => [document.activeElement.tagName, document.activeElement.innerText, document.activeElement.getAttribute('aria-expanded')]")
-    ok("a click opens it in the list", st[0] == "TR" and ids[6][0] in st[1] and st[2] == "true", st)
+    at = lambda *n: {best[i][1]: 3 for i in n}
+    ctx, pg = visit(sales=only(at(2, 5, 6, 9)))
+    ok("Sells daily: the four that do, best first", [r["name"] for r in pg.evaluate(LIST)] == [best[i][0] for i in (2, 5, 6, 9)], ([r["name"] for r in pg.evaluate(LIST)], [best[i][0] for i in (2, 5, 6, 9)]))
     ctx.close()
-    ctx, pg = visit(sales=only(at(7)))
-    ok("one that sells: just that one", pg.evaluate(QUICK) == [[ids[7][0], "3.0 sold a day"]], pg.evaluate(QUICK))
-    ctx.close()
-    for name, which in (("nothing sells daily: no strip", {}), ("the list's own first three: no strip", at(0, 1, 2))):
-        ctx, pg = visit(sales=only(which))
-        ok(name, pg.evaluate(QUICK) is None, pg.evaluate(QUICK))
-        ctx.close()
-
-    # a much wider font (Verdana): the headings still end where their numbers do
-    LINED = """() => { const end = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().right; };
-        const tr = document.querySelector('#rows tr.main'); return [...document.querySelectorAll('#tab-rank th.num')].map((h, i) => [h.innerText, h.offsetWidth ? Math.round(end(h) - end(tr.cells[h.cellIndex])) : 0]).filter(x => Math.abs(x[1]) > 4); }"""
-    for w in (1280, 820):
-        ctx, pg = visit(w)
-        ok(f"{w}: headings over their numbers", pg.evaluate(LINED) == [], pg.evaluate(LINED))
-        pg.add_style_tag(content=":root { --sans: Verdana, 'DejaVu Sans', sans-serif !important; }")
-        ok(f"{w}: with a wide font too", pg.evaluate(LINED) == [], pg.evaluate(LINED))
-        ctx.close()
-
-    # in between: still a line a recipe, long names shortened
-    ctx, pg = visit(820)
-    rows = pg.evaluate(ROWS)
-    ok("820: a line a recipe, nothing under the next column", max(r["h"] for r in rows) <= 48 and all(r["end"] <= r["pl"] for r in rows) and pg.evaluate("() => document.documentElement.scrollWidth - innerWidth") <= 0, [r for r in rows if r["h"] > 48 or r["end"] > r["pl"]][:2])
+    ctx, pg = visit(sales=only(at(3)))
+    ok("only one does: everything is shown instead", lit("Everything") and len(pg.evaluate(LIST)) >= 10, len(pg.evaluate(LIST)))
     ctx.close()
 
-    # phones
-    for w in (700, 390, 320):
+    for w in (1100, 820, 390, 320):
         ctx, pg = visit(w, 844)
-        rows = pg.evaluate(ROWS)
-        ok(f"{w}: nothing off the side", pg.evaluate("() => document.documentElement.scrollWidth - innerWidth") <= 0 and all(r["right"] <= w and r["end"] <= r["pl"] for r in rows), [r for r in rows if r["right"] > w or r["end"] > r["pl"]][:2])
-        ok(f"{w}: listed and sold under the name", all(re.match(r"\d+ listed( · (under 1|[\d,.]+) sold a day)?$", r["small"].strip()) for r in rows), [r["small"] for r in rows][:4])
-        ok(f"{w}: one bar", len({round(y) for y in pg.evaluate("() => ['#profBtn', '#skillField', '#advBtn'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return r.top + r.height / 2; })")}) == 1 and not pg.is_visible("#search") and not pg.is_visible("#rankBy"))
-        pg.click("#advBtn")
-        ok(f"{w}: Filters has the search and the order", pg.is_visible("#search") and pg.is_visible("#rankBy") and pg.evaluate("() => document.documentElement.scrollWidth - innerWidth") <= 0)
-        pg.fill("#search", "manaflare")
-        pg.click("#advBtn")
-        ok(f"{w}: a search stays in sight with Filters closed", pg.is_visible("#search") and not pg.is_visible("#rankBy"))
-        pg.fill("#search", "")
-        ok(f"{w}: cleared: out of the way again", not pg.is_visible("#search"))
-        pg.locator("#rows tr.main").nth(1).click()
-        d = pg.locator("#rows tr.detail").nth(1)
-        ok(f"{w}: opened, with its two buttons", d.locator(".rk-acts .navbtn").count() == 2 and d.locator(".rk-acts").is_visible())
-        d.locator(".rk-acts .navbtn").nth(1).click()
-        ok(f"{w}: a favorite is on top, with its star", pg.evaluate(ROWS)[0]["name"] == rows[1]["name"] and pg.locator("#rows tr.main").first.locator(".rk-fav").is_visible(), pg.evaluate(ROWS)[0])
+        ok(f"{w}: nothing off the side, every row as tall as the next", pg.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0 and len({r["h"] for r in pg.evaluate(LIST)}) == 1, {r["h"] for r in pg.evaluate(LIST)})
+        cut = pg.evaluate("() => [...document.querySelectorAll('.k-craft ul.bars li')].filter(l => { const n = l.querySelector('.k-nm b').getBoundingClientRect(), v = l.querySelector('.k-v').getBoundingClientRect(); return n.right > v.left + 1 || v.right > innerWidth; }).map(l => l.innerText)")
+        ok(f"{w}: no name runs into its profit", not cut, cut[:2])
         ok(f"{w}: no script errors", not pg.errs, pg.errs[:2])
         ctx.close()
 
@@ -185,7 +132,7 @@ with sync_playwright() as p:
             ctx.route(re.compile(r"^https://margintools\.app/crafting$"), go)
         ctx, pg = visit(page=old)
         pg.wait_for_timeout(300)
-        ok(name, len(n) == 2 and not pg.errs and (pg.is_visible("#errors") if keeps else pg.locator("#rows tr.main").count() > 9), [len(n), pg.errs[:1]])
+        ok(name, len(n) == 2 and not pg.errs and (pg.is_visible("#errors") if keeps else pg.locator(".k-craft ul.bars li").count() > 3), [len(n), pg.errs[:1]])
         ctx.close()
     b.close()
 R.done()

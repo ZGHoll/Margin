@@ -32,6 +32,7 @@ with sync_playwright() as p:
         say_yes(pg)
         pg.locator('.sec.dtab[data-dtab="boards"]').click()
         pg.wait_for_selector("#boardsBody .lb-bar", timeout=15000)
+        pg.wait_for_function("() => !document.querySelector('#top.k-come') && !document.getElementById('top').getAnimations().length")   # (it rises 7px as it fades in)
         return ctx, pg
     for w, theme in ((1280, "dark"), (390, "dark"), (1280, "light"), (320, "graphite")):
         L = f"{w}px {theme}"

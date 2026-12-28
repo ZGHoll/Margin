@@ -12,7 +12,7 @@ import json, os, re, sys, tempfile, time, urllib.error, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SITE = os.path.join(ROOT, "site")
 FIX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
-SECTIONS = ["plan", "crafting", "gathering", "routes", "flips", "dungeons", "raid", "disenchant", "crates", "prices"]
+SECTIONS = ["plan", "crafting", "gathering", "routes", "flips", "dungeons", "raid", "disenchant", "crates", "prices", "call", "addon"]
 
 
 def read(path):
@@ -74,8 +74,21 @@ def serve_site(target, pages=r"(%s)?" % "|".join(SECTIONS)):
     target.route("**/theme.js*", lambda r: r.fulfill(body=theme, content_type="application/javascript"))
     target.route("**/sync.js*", lambda r: r.fulfill(body=sync, content_type="application/javascript"))
     target.route("**/art/side-*.webp*", lambda r: r.fulfill(path=os.path.join(SITE, "art", r.request.url.split("/")[-1].split("?")[0]), content_type="image/webp"))
+    # the new look (12/28/2026): its scripts and styles, and its pictures and fonts, straight from the folder
+    for name, kind in (("look.js", "application/javascript"), ("pages.js", "application/javascript"), ("places.js", "application/javascript"), ("look.css", "text/css"), ("doc.css", "text/css")):
+        target.route(f"**/{name}*", (lambda body, kind: lambda r: r.fulfill(body=body, content_type=kind))(site(name), kind))
+    target.route(re.compile(r"^https://margintools\.app/(art|fonts)/[a-z0-9.-]+(\?.*)?$"), own)
+    target.route(re.compile(r"^https://margintools\.app/(eu/)?history/month-\d+-\d+\.json"), lambda r: r.fulfill(body=fixture("month.json"), content_type="application/json"))
     serve_c(target)
     block_extras(target)
+
+
+def own(route):
+    path = os.path.join(SITE, *route.request.url.split("?")[0].split("/")[-2:])
+    if os.path.exists(path):
+        route.fulfill(path=path, content_type={"webp": "image/webp", "woff2": "font/woff2", "json": "application/json"}.get(path.rsplit(".", 1)[-1], "application/octet-stream"))
+    else:
+        route.fallback()
 
 
 def serve_c(target):
@@ -102,7 +115,7 @@ def say_yes(pg):
     y = pg.get_by_role("button", name="Yes")
     if y.count() and y.first.is_visible():
         y.first.click()
-        pg.wait_for_timeout(200)
+        pg.wait_for_timeout(340)   # (the page slides up into the line's place)
 
 
 class Results:

@@ -169,6 +169,12 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Look
 
+- **The website's new look** (12/28/2026, Zach: "start building it ... memorable, functional. Reasons to come back.", then "push it live"): made to not look like every other AI-made site. Brand navy and
+  gold exactly as they were, Barlow instead of Inter on the site, calm ("It feels cartoony" ended the first tries). It never reads as an ad for the addon ("it can't feel like that"): one quiet header button and its own
+  page. Pictures melt into the page, never a picture and then flat navy. A picked row is a bar with an arrow that fades in from the list, lit from above, gold only at the very tip ("1 Fades"). Everything that
+  moves can be interrupted, and only position and opacity move ("no choppiness at all"). Each page has one idea of its own: Plan points into a big picture, Prices opens on your last visit and the day can be pulled
+  back, Call tomorrow (kept on the device), Dungeons asks how long you've got, Gathering has the skill slider and draws the route, Raid is a bag you pack, Crafting is bars. Never the word "dearer". How it's put
+  together and the rules for motion: `NEWLOOK.md`. Replaces, for the site: the header tabs as joined arrows, "Sells every day" on top of Crafting, Raid's bar and lines, and Crafting's three best crafts.
 - **The site's auction house picker: US or Europe first, then every house at once** (12/23/2026, Zach: "easier to have a 2-option region selection, and then AH selection",
   "Instead of scrolling through all of them"): a panel under the header's box, Alliance, Horde and Blackwater a row each, one click picks. The same on phones. A first
   visit gets one line on every page ("Showing Horde · PvP, US. Is that yours?"), never the whole picker in the way. "Busy" and "quiet" are gone.

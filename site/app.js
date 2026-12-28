@@ -721,7 +721,7 @@
   var rsMulti = false;      // more than one realm type to choose from
   var TABS = ["rank", "cvb", "hunt", "lvl"];   // the shopping list moved to the corner drawer (shopPill)
   // Top-level switch. "crafting" is the original Margin page.
-  var SECTIONS = ["plan", "crafting", "gathering", "routes", "flips", "dungeons", "raid", "disenchant", "crates", "prices"];   // every section (each has its own address)
+  var SECTIONS = ["plan", "crafting", "gathering", "routes", "flips", "dungeons", "raid", "disenchant", "crates", "prices", "call", "addon"];   // every section (each has its own address)
   // The second tab row scrolls sideways when it's wider than the screen: fade its right edge with an arrow until
   // it's scrolled to the end, so the tabs past the edge aren't a secret. Read after the frame is drawn (the row's
   // tabs were just shown or hidden), and only touch the classes when the answer changes.
@@ -744,14 +744,14 @@
   })();
 
   // The five tabs at the top, and the sections inside each (shown as a second row when there's more than one).
-  var GROUPS = { plan: ["plan"], crafting: ["crafting", "crates"], gathering: ["routes", "gathering"], prices: ["prices", "flips", "disenchant"], dungeons: ["dungeons"], raid: ["raid"] };
+  var GROUPS = { plan: ["plan"], crafting: ["crafting", "crates"], gathering: ["routes", "gathering"], prices: ["prices", "flips", "disenchant", "call"], dungeons: ["dungeons"], raid: ["raid"], addon: ["addon"] };
   function groupOf(sec) { for (var g in GROUPS) if (GROUPS[g].indexOf(sec) !== -1) return g; return "plan"; }
   var lastInGroup = {}, lastGroupShown = null;
   var activeSection = "crafting";
   var heroCraftHtml = "";
   // The header on each tab: a short name, and one line about it (the longer intro sits behind its "?").
   var SHORT_TITLE = { gathering: "Materials", routes: "Farm routes", disenchant: "Disenchant or sell", dungeons: "Dungeons",
-    plan: "Your next hour", prices: "Market", crates: "Waylaid crates", flips: "Flips", raid: "Raid consumables" };
+    plan: "Your next hour", prices: "Market", crates: "Waylaid crates", flips: "Flips", raid: "Raid consumables", call: "Up or down tomorrow?", addon: "Margin Tools" };
   var CRAFT_TAB = {
     rank: [null, "Every recipe ranked by profit at your auction house, updated hourly."],
     cvb: ["Craft vs buy", "What a recipe costs to make, against buying the finished item."],
@@ -778,6 +778,10 @@
       text: "The cheapest way to fill each Waylaid crate, by gold per Merchant's Favor." },
     flips: { title: "Vendor flips in WoW: Forever",
       text: "Listings under what a vendor pays, or far under their normal price." },
+    call: { title: "Call tomorrow's prices in WoW: Forever",
+      text: "Five items a day: up or down tomorrow? Come back and see if you were right." },
+    addon: { title: "Margin Tools, the WoW: Forever addon",
+      text: "Everything on Margin, inside the game." },
     raid: { title: "Raid consumables in WoW: Forever",
       text: "What a raid night takes for your class and spec, and an estimate of the cost at your auction house." }
   };
@@ -1805,7 +1809,7 @@
     var gc = el("div", null, "btnrow wrap");
     gc.appendChild(gameCmd("/margin list", "Then in game"));
     box.appendChild(gc);
-    box.appendChild(note("Prices use " + houseName(s.house) + " and the \"Buy reagents at\" setting. Send to Margin Tools copies everything to buy at the auction house for the addon: in game, type /margin list and paste."));
+    box.appendChild(note("Prices use " + houseName(s.house) + " and Crafting's \"Buy at\" filter. Send to Margin Tools copies everything to buy at the auction house for the addon: in game, type /margin list and paste."));
   }
 
   // ---- tab: craft vs buy
@@ -1815,11 +1819,12 @@
     var rows = craftVsBuyRows(data, s);
     if ($("cvbOnly").checked) rows = rows.filter(function (r) { return r.save > 0; });
     if (!rows.length) { box.appendChild(note("Nothing to show for " + s.profession + " here. Crafting is not cheaper than buying for any priced recipe, or prices are missing.", "empty")); return; }
-    var t = makeTable([{ label: "Recipe" }, { label: "Craft cost", num: true }, { label: "Buy it for", num: true }, { label: "You save", num: true }, { label: "Saving", num: true, hideSm: true }]);
+    var t = makeTable([{ label: "Recipe" }, { label: "Craft cost", num: true, hideSm: true }, { label: "Buy it for", num: true, hideSm: true }, { label: "You save", num: true }, { label: "Saving", num: true, hideSm: true }]);
     rows.slice(0, 200).forEach(function (r) {
       var name = nameBlock(r.name, r.itemId);
       var cvbSub = [r.tierLabel, skillText(r)].filter(Boolean).join(" · ");
       if (cvbSub) name.appendChild(el("div", cvbSub, "rtier"));
+      name.appendChild(el("div", "Make " + formatGold(r.craft) + ", buy " + formatGold(r.buy), "rtier show-sm"));
       addRow(t, [withIcon(r.itemId, qualityOf(r.itemId), name, r.name, iconFor(s.profession)), formatGold(r.craft), formatGold(r.buy), el("span", formatGold(r.save), r.save >= 0 ? "pos" : "neg"), pct(r.pct)]);
     });
     box.appendChild(t.wrap);
@@ -1854,7 +1859,7 @@
         (showHave ? "." : ", apart from ones you've marked as known."), "empty"));
       return;
     }
-    var t = makeTable([{ label: "Recipe" }, { label: "Pattern", num: true }, { label: "Profit per craft", num: true, hideSm: true },
+    var t = makeTable([{ label: "Recipe" }, { label: "Pattern", num: true, hideSm: true }, { label: "Profit per craft", num: true, hideSm: true },
       { label: "Pays back", num: true }]);
     rows.slice(0, 150).forEach(function (h) {
       var r = h.r;
@@ -1879,6 +1884,9 @@
       pat.href = "https://www.wowhead.com/forever/item=" + r.pattern;
       pat.target = "_blank"; pat.rel = "noopener noreferrer";
       pat.textContent = formatGold(h.price);
+      var pat2 = el("div", null, "rtier show-sm");
+      pat2.appendChild(pat.cloneNode(true)); pat2.appendChild(document.createTextNode(" for the pattern"));
+      name.appendChild(pat2);
       addRow(t, [withIcon(r.itemId, qualityOf(r.itemId), name, r.name, iconFor(s.profession)), pat,
         el("span", "+" + formatGold(r.profit), "pos"), pay]);
     });
@@ -2520,7 +2528,7 @@
     var need = m.need || 40;
     var card = el("div", null, "panel helpmap");
     card.appendChild(el("h3", "Help us map these zones"));
-    card.appendChild(el("p", "These zones have no farm route yet, because nobody has recorded where their herbs and ore spawn. " +
+    card.appendChild(el("p", "These zones came without a map of where their herbs and ore spawn, so players are making one. " +
       "Every node you gather there with Margin Tools brings a route closer, for everyone.", "lead"));
     var grid = el("div", null, "hm-grid"), small = [];
     var both = function (z) { return Object.keys(z.needs).length === 2; };
@@ -2543,7 +2551,7 @@
         fill.style.width = Math.min(100, n / need * 100) + "%";
         bar.appendChild(fill);
         box.appendChild(bar);
-        box.appendChild(el("div", z.needs[p].route ? "Route ready, thanks to " + z.needs[p].players + (z.needs[p].players === 1 ? " player" : " players") +
+        box.appendChild(el("div", z.needs[p].route ? "On the list above now, thanks to " + z.needs[p].players + (z.needs[p].players === 1 ? " player" : " players") +
           ": " + n + " spawn spots (/margin route " + z.needs[p].route + ")" :
           n + " of about " + need + " spawn spots recorded" +
           (z.needs[p].players ? " by " + z.needs[p].players + (z.needs[p].players === 1 ? " player" : " players") : ""), "hm-count"));
@@ -2981,16 +2989,21 @@
   var artAhead = {};
   function fetchArtAhead(sec) {
     var net = navigator.connection;
-    if (artAhead[sec] || !pageReady || document.documentElement.getAttribute("data-theme") === "light") return;
+    if (artAhead[sec] || !pageReady || (!window.MarginLook && document.documentElement.getAttribute("data-theme") === "light")) return;
     if (net && (net.saveData || /2g/.test(net.effectiveType || ""))) return;
     artAhead[sec] = [];
+    var ask = function (u) { var i = new Image(); i.decoding = "async"; i.src = u; return i; };
+    if (window.MarginLook) {   // (the page itself says which ones it opens with)
+      window.MarginLook.ahead(sec).then(function (urls) { artAhead[sec] = urls.map(ask); }).catch(function () { artAhead[sec] = null; });
+      return;
+    }
     Promise.all([loadArt(), sec === "routes" ? loadRoutes() : loadDungeons()]).then(function (got) {
       var art = got[0], urls = {}, s = currentSettings();
       if (!art || !got[1]) { artAhead[sec] = null; return; }
       if (sec === "routes") routeRows(got[1], data, s, $("rProf").value, parseInt($("rSkill").value, 10) || 0).slice(0, 12).forEach(function (x) { urls[zoneArt(art, x.route.zone)] = 1; });
       else (dungeonRows(got[1], activeRuleset + ":" + s.house, 0, 0, {}) || []).forEach(function (r) { urls[dungeonArt(art, r.d.name)] = 1; });
       delete urls["null"];
-      artAhead[sec] = Object.keys(urls).map(function (u) { var i = new Image(); i.decoding = "async"; i.src = u; return i; });
+      artAhead[sec] = Object.keys(urls).map(ask);
     }).catch(function () { artAhead[sec] = null; /* an extra: the lists still fetch their own */ });
   }
   // which(): the section this button would open
@@ -3115,7 +3128,7 @@
       var id = c.dungeon + "|" + c.ends;
       try { if (localStorage.getItem(COMP_KEY) === id) return; } catch (e) { /* no storage: once per page load */ }
       if (activeSection === "dungeons" && activeDtab === "boards") return;   // the rules are already on the page
-      if (document.querySelector(".bc-fly, .bc-counting")) { setTimeout(compPopup, 500); return; }   // after the first-visit arrow
+      if (document.querySelector(".bc-fly, .bc-counting, .k-land")) { setTimeout(compPopup, 500); return; }   // after the first-visit arrow
       var dlg = el("dialog", null, "cp");
       if (!dlg.showModal) return;   // a very old browser: the Leaderboards page still has it
       compShown = true;
@@ -3668,13 +3681,15 @@
     nodes.forEach(function (n) {
       if (!n.parentNode) return;
       var text = n.nodeValue, frag = document.createDocumentFragment(), last = 0, m;
+      var words = /[a-z]{2}/i.test(text);   // in a sentence a number and its coin stay on one line
       COIN_RE.lastIndex = 0;
       while ((m = COIN_RE.exec(text))) {
-        frag.appendChild(document.createTextNode(text.slice(last, m.index) + m[1]));
+        frag.appendChild(document.createTextNode(text.slice(last, m.index) + (words ? "" : m[1])));
         var coin = document.createElement("i");
         coin.className = "cn " + m[2];
         coin.textContent = m[2];
-        frag.appendChild(coin);
+        if (words) { var both = document.createElement("span"); both.style.whiteSpace = "nowrap"; both.textContent = m[1]; both.appendChild(coin); frag.appendChild(both); }
+        else frag.appendChild(coin);
         last = m.index + m[0].length;
       }
       frag.appendChild(document.createTextNode(text.slice(last)));
@@ -3763,7 +3778,9 @@
     disenchant: "WoW Forever: disenchant or sell? | Margin",
     crates: "WoW Forever Waylaid crates: cheapest fill | Margin",
     prices: "WoW Forever price history for every item | Margin",
-    raid: "WoW Forever raid consumables by class and spec, with costs | Margin"
+    raid: "WoW Forever raid consumables by class and spec, with costs | Margin",
+    call: "Will it go up or down tomorrow? WoW Forever prices | Margin",
+    addon: "Margin Tools, the free WoW Forever gold addon | Margin"
   };
   // A list is remembered by the heading above it (not its position), so after a house or filter change the
   // "Show all" you opened stays with that list and doesn't jump to another one.
@@ -3841,13 +3858,13 @@
   function watchCoins() {
     var main = document.getElementById("top");
     if (!main || !window.MutationObserver) return;
-    coinify(main);
-    new MutationObserver(function (list) {
+    var mo = new MutationObserver(function (list) {
       list.forEach(function (m) {
         if (m.type === "characterData") coinify(m.target);
         else m.addedNodes.forEach(function (n) { coinify(n); });
       });
-    }).observe(main, { childList: true, subtree: true, characterData: true });
+    });
+    [main, $("shopDrawer"), $("picker")].forEach(function (e) { if (e) { coinify(e); mo.observe(e, { childList: true, subtree: true, characterData: true }); } });
   }
 
   var disenchantPromise = null;
@@ -3921,7 +3938,7 @@
         return;
       }
       var lt = makeTable([{ label: "Item" }, { label: "Vendor", num: true, hideSm: true }, { label: "Auction", num: true },
-        { label: "Disenchant", num: true }, { label: "Best" }]);
+        { label: "Disenchant", num: true }, { label: "Best", hideSm: true }]);
       res.lookup.forEach(function (r) {
         var name = el("div");
         name.appendChild(itemLink(r));
@@ -3929,6 +3946,7 @@
         var best = el("div");
         best.appendChild(el("b", r.best, r.best === "Disenchant" ? "pos" : ""));
         if (r.runnerUp && r.margin > 0) best.appendChild(el("div", "+" + formatGold(r.margin / 10000) + " over " + r.runnerUp.toLowerCase(), "rtier"));
+        name.appendChild(el("div", "Best: " + r.best.toLowerCase(), "rtier show-sm"));
         addRow(lt, [name, formatGold(r.vendor / 10000), r.auction === undefined ? el("span", "not listed", "rtier") : formatGold(r.auction / 10000),
           r.value === null ? el("span", "-", "rtier") : formatGold(r.value / 10000), best]);
       });
@@ -4302,7 +4320,7 @@
   // the sections themselves. Its lists load the first time the box is used; picking a result opens the right place.
   var siteIndex = null, siteSel = -1;
   var SECTION_LABELS = { plan: "Plan", crafting: "Crafting", gathering: "Gathering", routes: "Farm routes", flips: "Flips",
-    dungeons: "Dungeons", raid: "Raid consumables", disenchant: "Disenchant", crates: "Crates", prices: "Prices" };
+    dungeons: "Dungeons", raid: "Raid consumables", disenchant: "Disenchant", crates: "Crates", prices: "Prices", call: "Call tomorrow", addon: "The addon" };
   function loadSiteIndex() {
     if (siteIndex) return siteIndex;
     var out = [];
@@ -4387,6 +4405,15 @@
     });
     function pick(x) { siteClose(); $("siteSearch").value = ""; $("siteSearch").blur(); x.go(); }
   }
+  // A tab was clicked: the page you're on starts to fade right away, while the next one is made (look.js)
+  // The tab you're on is always in view, on phones where the row is wider than the screen
+  var tabSeen = [];
+  function tabInView() {
+    var row = document.querySelector(".sections"), on = row && row.querySelector('.sec[aria-pressed="true"]:not([hidden])');
+    if (!on || row.scrollWidth <= row.clientWidth) return;
+    row.scrollTo({ left: Math.max(0, on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2), behavior: "smooth" });
+  }
+  function startLeaving(go) { if ($("about")) $("about").hidden = true; if (window.MarginLook) window.MarginLook.leave(go); else go(); }
   function openSection(n) { activeSection = n; render(); window.scrollTo(0, 0); }
   function openItem(id, name) {
     pricesItem = String(id);
@@ -4396,11 +4423,13 @@
   function openRecipe(prof, name) {
     if ($("profession").value !== prof) { $("profession").value = prof; onProfessionChange(); }
     activeTab = "rank";
+    if (window.MarginLook) { window.MarginLook.pick("recipe", prof, name); openSection("crafting"); return; }
     if ($("search")) $("search").value = name;
     openSection("crafting");
   }
   // A route or dungeon: open its section, then find its row (they draw once their data is in) and open or show it.
   function openRow(section, kind, key) {
+    if (window.MarginLook) { if (section === "dungeons") activeDtab = "clears"; window.MarginLook.pick(kind, key); openSection(section); return; }
     openSection(section);
     var tries = 0;
     (function look() {
@@ -5266,7 +5295,7 @@
     if (document.body.getAttribute("data-page") !== activeSection) document.body.setAttribute("data-page", activeSection);
     // Best right now is for people Plan doesn't know yet; once you've set professions, your ranked list is the answer.
     var planKnowsYou = Object.keys(planPrefs().skills).length > 0;
-    if (activeSection === "plan" && !planKnowsYou) try { renderBest(s); } catch (e) { /* the strip is an extra */ }
+    if (activeSection === "plan" && !planKnowsYou && !window.MarginLook) try { renderBest(s); } catch (e) { /* the strip is an extra */ }
     saveSettings(s);
     syncUrl(s);
     updateListCount();
@@ -5275,7 +5304,8 @@
     $("houseNotice").hidden = houseConfirmed;
     $("houseNoticeName").textContent = houseName(s.house) + ((data.rulesets || []).length > 1 ? " (" + rulesetName(activeRuleset) + ")" : "");
     $("houseNoticeRegion").textContent = region === "us" && (data.other_houses || {}).eu ? ", US" : "";
-    $("picker").hidden = houseConfirmed && !$("houseHelp").open;
+    $("picker").hidden = !$("houseHelp").open;
+    if ($("picker").hidden && $("housePop").hidden) $("houseDim").hidden = true;
     $("houseBarName").textContent = (rsMulti ? rulesetName(activeRuleset) + " \u00b7 " : "") + houseName(s.house);
 
     var crafting = activeSection === "crafting";
@@ -5344,6 +5374,15 @@
       b.setAttribute("aria-pressed", String(on));
     });
     if (activeSection === "dungeons" && document.querySelector(".sections")) { document.querySelector(".sections").hidden = false; subNavHint(); }
+    // The pages with the new look draw themselves (look.js); the rest are drawn here, as before.
+    var look = window.MarginLook, own = look && look.owns(activeSection, crafting ? activeTab : activeSection === "dungeons" ? activeDtab : "");
+    if (activeSection !== tabSeen[0] || activeTab !== tabSeen[1] || activeDtab !== tabSeen[2]) { tabSeen = [activeSection, activeTab, activeDtab]; requestAnimationFrame(tabInView); }
+    if (look) look.turn(own, activeSection + "/" + (crafting ? activeTab : activeSection === "dungeons" ? activeDtab : ""));
+    if (own) {
+      document.title = crafting ? "WoW Forever " + s.profession + " profits | Margin" : PAGE_TITLES[activeSection];
+      look.draw(own, s);
+      return;
+    }
     if (!crafting) {
       var info = SECTION_INFO[activeSection];
       document.title = PAGE_TITLES[activeSection] || ("Margin - " + info.title);
@@ -5418,8 +5457,28 @@
     if (path === location.pathname && !/^\/?$/.test(path) && SECTIONS.indexOf(path.replace(/^.*\//, "").replace(/\.html$/, "")) === -1) {
       hash = "#s=" + activeSection + "&" + hash.slice(1);   // address can't carry the section: keep it after the #
     }
-    try { history.replaceState(null, "", path + hash); } catch (e) { /* ignore */ }
+    // Another page is a step the browser's Back can undo (12/28/2026: it used to leave the site); a new choice on the same
+    // page only changes the address.
+    var at = { s: activeSection, t: activeTab, d: activeDtab },
+      moved = placed && !steppingBack && (at.s !== placed.s || (at.s === "crafting" && at.t !== placed.t) || (at.s === "dungeons" && at.d !== placed.d));
+    placed = at;
+    var own = moved && window.MarginLook && window.MarginLook.took();   // (a phone's open sheet was a step already)
+    try { history[moved && !own ? "pushState" : "replaceState"](at, "", path + hash); } catch (e) { /* ignore */ }
   }
+  var placed = null, steppingBack = false;
+  window.addEventListener("popstate", function (e) {
+    var to = e.state;
+    if (window.MarginLook && window.MarginLook.stepped()) return;   // (it closed the sheet on a phone)
+    if (to && to.s === activeSection && (to.s !== "crafting" || to.t === activeTab) && (to.s !== "dungeons" || to.d === activeDtab)) return;
+    if (!to || !to.s || !pageReady || SECTIONS.indexOf(to.s) < 0) return;
+    startLeaving(function () {
+      activeSection = to.s;
+      if (to.s === "crafting" && to.t) activeTab = to.t;
+      if (to.s === "dungeons" && to.d) activeDtab = to.d;
+      steppingBack = true;
+      try { render(); } finally { steppingBack = false; }
+    });
+  });
   // The section named by the address's path (/crafting, /prices.html), or null.
   function sectionFromPath() {
     var leaf = location.pathname.replace(/^.*\//, "").replace(/\.html$/, "").toLowerCase();
@@ -5471,6 +5530,7 @@
     var synced = profs.length > 0 || !!st.syncedAt;
     // Upload stays in the header either way (8 Dec): once you've uploaded, "✓ Synced" sits beside it
     $("meBtn").hidden = !synced;
+    document.querySelector(".topbar").classList.toggle("synced", !!synced);   // (then "Get the addon" makes room: they have it)
     if (!synced) return;
     var box = $("meProfs");
     box.textContent = "";
@@ -5672,14 +5732,11 @@
     heroCraftHtml = $("heroText").innerHTML;
     SECTIONS.forEach(function (name) {
       var sb = document.querySelector('[data-section="' + name + '"]');
-      sb.addEventListener("click", function () {
-        activeSection = name;
-        render();
-      });
+      sb.addEventListener("click", function () { startLeaving(function () { activeSection = name; render(); }); });
       artOnTheWay(sb, function () { return name; });
     });
     Array.prototype.forEach.call(document.querySelectorAll(".sec.dtab"), function (b) {
-      b.addEventListener("click", function () { activeSection = "dungeons"; activeDtab = b.dataset.dtab; render(); });
+      b.addEventListener("click", function () { startLeaving(function () { activeSection = "dungeons"; activeDtab = b.dataset.dtab; render(); }); });
     });
     $("heroQ").addEventListener("click", function () {
       var open = !document.body.classList.contains("show-intro");
@@ -5687,16 +5744,13 @@
       $("heroQ").setAttribute("aria-expanded", String(open));
     });
     Array.prototype.forEach.call(document.querySelectorAll(".sec.ctab"), function (b) {
-      b.addEventListener("click", function () { activeSection = "crafting"; activeTab = b.dataset.ctab; render(); });
+      b.addEventListener("click", function () { startLeaving(function () { activeSection = "crafting"; activeTab = b.dataset.ctab; render(); }); });
     });
     Object.keys(GROUPS).forEach(function (g) {
       var gb = document.querySelector('.grp[data-group="' + g + '"]');
       if (!gb) return;
       var opens = function () { return lastInGroup[g] || GROUPS[g][0]; };
-      gb.addEventListener("click", function () {
-        activeSection = opens();
-        render();
-      });
+      gb.addEventListener("click", function () { startLeaving(function () { activeSection = opens(); render(); }); });
       artOnTheWay(gb, opens);
     });
     setupGather(saved);
@@ -5829,12 +5883,13 @@
     $("confirmHouse").addEventListener("click", function () { houseConfirmed = true; keepSide(); render(); });
     $("findHouseBtn").addEventListener("click", function () { housePop(true); });   // "Change"
     wireHousePop();
-    function finder(open) { $("houseHelp").open = open; render(); }
+    function finder(open) { $("houseHelp").open = open; $("picker").hidden = !open; $("houseDim").hidden = !open; render(); }
+    $("houseDim").addEventListener("click", function () { if (!$("picker").hidden) finder(false); });
+    $("picker").addEventListener("keydown", function (e) { if (e.key === "Escape") { finder(false); $("houseChange").focus({ preventScroll: true }); } });
     $("houseLinkBtn").addEventListener("click", function () {
       housePop(false);
       finder(true);
-      $("picker").scrollIntoView({ behavior: "smooth", block: "start" });
-      setTimeout(function () { $("findItem1").focus({ preventScroll: true }); }, 350);
+      setTimeout(function () { $("findItem1").focus({ preventScroll: true }); }, 60);
     });
     $("closeFinder").addEventListener("click", function () { finder(false); $("houseChange").focus({ preventScroll: true }); });
     $("advBtn").addEventListener("click", function () {   // (phones: Rank by and the search are in here too)
@@ -5912,7 +5967,7 @@
       errBox.hidden = false;
     }
     render();
-    if (anchorTarget) anchorTarget.scrollIntoView(); else window.scrollTo(0, 0);
+    if (anchorTarget && !(anchorTarget.id === "addon" && window.MarginLook)) anchorTarget.scrollIntoView(); else window.scrollTo(0, 0);   // (#addon is a page of its own now)
   }
 
   // Reloading should start at the top, not wherever the browser last was. A link to a real
@@ -5921,7 +5976,7 @@
   // About Margin sits folded away; the footer links (and any link into it, like #addon) open it there and jump.
   function showAbout() {
     var a = document.getElementById("about");
-    if (a && a.hidden) { a.hidden = false; if (document.getElementById("aboutDivider")) document.getElementById("aboutDivider").hidden = false; }
+    if (a) a.hidden = false;
   }
   function inAbout(t) { var a = document.getElementById("about"); return !!(a && t && (t === a || a.contains(t))); }
   document.addEventListener("click", function (e) {
@@ -5932,6 +5987,7 @@
       if (sb) { e.preventDefault(); sb.click(); window.scrollTo({ top: 0, behavior: "smooth" }); }
       return;
     }
+    if (link.getAttribute("href") === "#top") { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
     var t = document.getElementById(link.getAttribute("href").slice(1));
     if (!inAbout(t)) return;
     e.preventDefault();
@@ -5949,6 +6005,38 @@
     try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) { /* ignore */ }
     window.scrollTo(0, 0);
   }
+
+  // A tab left open: coming back to it after an hour or more gets the new prices, on the page you were on. Never while
+  // something is typed or the shopping list is open.
+  var awaySince = 0;
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden") { awaySince = Date.now(); return; }
+    var f = document.activeElement, typed = f && /^(input|textarea)$/i.test(f.tagName) && !/^(checkbox|radio|range)$/.test(f.type) && f.value;
+    if (awaySince && data && Date.now() - awaySince > 36e5 && Date.now() - new Date(data.updated).getTime() > 39e5 && !shopOpen && !typed && navigator.onLine !== false) location.reload();
+  });
+
+  // What look.js draws its pages with: the data, the sums and the lists above, so both always show the same numbers.
+  window.MarginApp = {
+    get data() { return data; }, get icons() { return iconData; }, get names() { return histNames; }, get region() { return region; },
+    get usesAddon() { return usesAddon; }, get mySkills() { return mySkills; }, get me() { return syncMeta; }, get sales() { return sales && sales.houses[(data.ruleset || 1) + ":" + currentSettings().house] ? sales : null; },   // your house's, not just anyone's
+    salesFor: function (house) { return Promise.race([Promise.resolve(loadSales(house)).catch(function () {}), new Promise(function (go) { setTimeout(go, 1500); })]); },
+    get section() { return activeSection; }, get item() { return pricesItem; }, set item(v) { pricesItem = v; },
+    key: function () { return activeRuleset + ":" + $("house").value; }, place: function () { return (region === "eu" ? "eu:" : "") + $("house").value; },
+    settings: currentSettings, render: render, freshJson: freshJson, load: loadObj, save: saveObj, agoText: agoText,
+    go: function (sec, tab) { activeSection = sec; if (sec === "crafting") activeTab = tab || "rank"; if (sec === "dungeons") activeDtab = tab || "clears"; render(); },
+    openItem: openItem, openRecipe: openRecipe, houseName: houseName, houseCut: houseCut, houseLabelFor: houseLabelFor, priceFor: priceFor,
+    computeRows: computeRows, believable: craftBelievable, cooldown: craftCooldown, craftCount: craftCount, soldFor: soldFor, count: formatCount,
+    skillText: skillText, sourceSegments: sourceSegments, npcUrl: npcUrl, itemUrl: wowheadItem, speedText: speedText, profIcon: function (n) { return ICONS[n] || KIND_ICONS[n === "Mining" ? "ore" : n === "Herbalism" ? "herb" : ""] || ICONS._; }, quality: qualityOf,
+    professions: professionNames, setProfession: function (n) { $("profession").value = n; onProfessionChange(); },
+    routeRows: routeRows, dungeonRows: dungeonRows, soloFarmRows: soloFarmRows, flipRows: flipRows, flipTotal: flipTotal, tomtom: tomtomLines,
+    routes: loadRoutes, dungeons: loadDungeons, flips: loadFlips, verified: loadVerified, art: loadArt, boards: loadBoards, clock: lbClock, mapping: mappingCard,
+    dungeonArt: dungeonArt, zoneArt: zoneArt, histIndex: loadHistIndex, shard: loadShard, series: seriesInfo, topTraded: topTraded,
+    raidLines: raidLines, raidCraft: raidCraftCost, raidLasts: raidLasts, raidThanks: raidThanks, raidCustom: raidCustom, raidPrefs: raidPrefs,
+    saveRaid: function () { saveObj("forever-raid2", raidPrefs); }, suggest: function () { return errorUrl + "/suggest"; },
+    planPrefs: planPrefs, savePlan: savePlan, skillFor: skillFor, favs: favs, saveFavs: function () { saveObj("forever-favs", favs); },
+    addCraft: function (key, n) { list[key] = (list[key] || 0) + (n || 1); saveObj("forever-list", list); updateListCount(); bumpPill(); if (shopOpen) render(); },
+    addItem: addItemToList, code: marginCode, updated: function () { return new Date(data.updated); }
+  };
 
   var startTheme = "dark";
   try { startTheme = localStorage.getItem("forever-theme") || "dark"; } catch (e) { /* ignore */ }
@@ -5980,7 +6068,7 @@
   }
   // An older copy of the page with this newer script (browsers keep one for days sometimes): ask for the new page. Still the
   // old one (the minutes in which a new version goes live): say so, rather than draw half a page.
-  if (!$("housePop")) {
+  if (!$("housePop") || !$("look")) {
     try {
       if (Date.now() - (+sessionStorage.getItem("margin-new-page") || 0) > 60000) { sessionStorage.setItem("margin-new-page", String(Date.now())); location.reload(); return; }
     } catch (e) { /* no storage: just the message */ }
@@ -6028,14 +6116,21 @@
         return loadRuleset(want).then(applyRuleset).catch(function () { /* stay on the default realm type */ });
       }
     })
+    .then(function () {   // look.js comes right after this script: the prices can be in before it is
+      return document.readyState !== "loading" ? null : new Promise(function (go) { document.addEventListener("DOMContentLoaded", go); });
+    })
     .then(function () {
       var hadIcons = iconsIn;   // then the first drawing has them already: no second one
       init(); pageReady = true; watchCoins(); watchFolds(); watchLists();
       var side = loadSideData();
-      if (activeSection !== "plan") lift();
+      if (activeSection !== "plan" && !window.MarginLook) lift();
+      else if (activeSection !== "plan") {
+        window.MarginLook.needs(activeSection).then(function () { requestAnimationFrame(lift); }, lift);
+        setTimeout(lift, 2200);
+      }
       else {   // Plan is finished when its lists and its best craft are
-        Promise.all([side, loadFlips(), loadRoutes(), loadDungeons(), loadVerified()]).then(firstScreen, firstScreen);
-        setTimeout(firstScreen, 1500);
+        Promise.all([side, loadFlips(), loadRoutes(), loadDungeons(), loadVerified(), window.MarginLook && window.MarginLook.needs("plan")]).then(firstScreen, firstScreen);
+        setTimeout(firstScreen, 2200);
       }
       if (data.recipesFailed) {
         $("updated").textContent += " Recipes didn't load, so Crafting is empty: reload the page to try again.";
@@ -6046,7 +6141,8 @@
       if (!hadIcons) iconsReady.then(function () { if (Object.keys(iconData.icons).length) render(); });
     })
     .catch(function (err) {
-      lift();
+      var none = function () { if (window.MarginLook) window.MarginLook.none(); lift(); };   // (look.js may not be in yet)
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", none); else none();
       $("updated").textContent = "Could not load the price data (" + err.message + "). If this page was just set up, wait for the first update to finish.";
       $("updatedBox").className = "status stale";
       if (window.console) console.error(err);
