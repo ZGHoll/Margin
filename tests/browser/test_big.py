@@ -1,0 +1,95 @@
+"""Big monitors (12/28/2026, Zach at 4K: "looks... not great"): the page grows with the window (c.css, "grows"), fills it like a
+normal one, and everything that follows the mouse or sits under a button is still in the right place."""
+from playwright.sync_api import sync_playwright
+from common import *
+
+R = Results("big monitors")
+BOX = """s => { const e = [...document.querySelectorAll(s)].find(e => e.getBoundingClientRect().width && !e.closest('[hidden]')); if (!e) return null; const q = e.getBoundingClientRect(); return { l: q.left, t: q.top, r: q.right, b: q.bottom, w: q.width, h: q.height }; }"""
+Z = "document.documentElement.currentCSSZoom || 1"
+
+
+def visit(b, path, w, h, old=False, first=False):
+    c = b.new_context(viewport=dict(width=w, height=h))
+    serve_site(c)
+    c.add_init_script("try { %slocalStorage.setItem('forever-region-yes', '1'); } catch (e) {}" % ("" if first else "localStorage.setItem('margin-landed2', '1'); "))
+    if old: c.add_init_script("delete Element.prototype.currentCSSZoom")
+    pg = c.new_page(); pg.errs = []
+    pg.on("pageerror", lambda e: pg.errs.append(str(e)))
+    pg.goto("https://margintools.app/" + path, wait_until="domcontentloaded")
+    if not first: say_yes(pg); pg.wait_for_timeout(700)
+    return c, pg
+
+
+def near(a, b, by): return a is not None and b is not None and abs(a - b) <= by
+
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    # a normal window: nothing is scaled
+    c, pg = visit(b, "plan", 1920, 950)
+    R.ok("1920: as it was", pg.evaluate(Z) == 1); c.close()
+    # each big one: scaled, no sideways scroll, the arrow on its row, the first screen of Plan whole
+    for w, h, want in ((2560, 1284, 1.4), (3840, 1950, 2.05), (3440, 1300, 1.6), (2560, 900, 1)):
+        c, pg = visit(b, "plan", w, h)
+        z, m = pg.evaluate(Z), f"{w}x{h}"
+        R.ok(f"{m}: grows", near(z, want, 0.01), z)
+        for n in ("plan", "crafting", "routes", "prices", "dungeons", "raid", "call", "addon"):
+            if n != "plan": pg.goto("https://margintools.app/" + n, wait_until="domcontentloaded"); say_yes(pg); pg.wait_for_timeout(450)
+            R.ok(f"{m} {n}: no sideways scroll", pg.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0)
+            bar = pg.evaluate(BOX, "header.topbar"); R.ok(f"{m} {n}: the header is the window's width", near(bar["w"], pg.evaluate("document.documentElement.clientWidth"), 1.5), bar)
+            on, ptr = pg.evaluate(BOX, ".k-page ul .on"), pg.evaluate(BOX, ".k-page .k-ptr")
+            if on and ptr and n != "call": R.ok(f"{m} {n}: the arrow is on its row", near((on["t"] + on["b"]) / 2, (ptr["t"] + ptr["b"]) / 2, 2), (on, ptr))
+            if n == "plan" and z > 1:
+                st = pg.evaluate(BOX, ".k-page .k-st"); R.ok(f"{m}: the picture ends with the window", near(st["b"], h, 2) and near(st["r"], w, 20), st)
+                cap = pg.evaluate(BOX, ".k-page .k-cap"); R.ok(f"{m}: its details are in view", cap["b"] <= h and cap["t"] > st["t"], cap)
+                R.ok(f"{m}: over half the window is used", (cap["r"] - on["l"]) / w > (0.5 if w == 3440 else 0.6), (on["l"], cap["r"]))
+        R.ok(f"{m}: no errors", not pg.errs, pg.errs[:2]); c.close()
+
+    # what follows the mouse, at Zach's size
+    c, pg = visit(b, "crafting", 2560, 1284)
+    z = pg.evaluate(Z)
+    pg.click("#houseChange"); pg.wait_for_timeout(350)
+    chip, pop = pg.evaluate(BOX, "#houseChange"), pg.evaluate(BOX, "#housePop")
+    R.ok("the auction house panel opens under its button", pop and (near(pop["l"], chip["l"], 3) or near(pop["r"], 2560 - 12 * z, 3) and pop["l"] < chip["l"]) and 0 < pop["t"] - chip["b"] < 30 and pop["b"] <= 1284, (chip, pop))
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(250)
+    ch = pg.evaluate(BOX, ".k-page .k-chart svg")
+    for f in (0.25, 0.8):
+        x = ch["l"] + ch["w"] * f
+        pg.mouse.move(x, ch["t"] + ch["h"] / 2, steps=3); pg.wait_for_timeout(120)
+        dot = pg.evaluate(BOX, ".k-page .k-chart circle")
+        R.ok(f"the profit line's dot is under the mouse at {f}", dot and near((dot["l"] + dot["r"]) / 2, x, ch["w"] / 27), (x, dot))
+    row = pg.locator(".k-page ul li button").nth(4); q = row.bounding_box()
+    pg.mouse.move(q["x"] + 60, q["y"] + q["height"] / 2, steps=4); pg.wait_for_timeout(700)
+    ptr = pg.evaluate(BOX, ".k-page .k-ptr"); R.ok("the arrow follows to another row", near((ptr["t"] + ptr["b"]) / 2, q["y"] + q["height"] / 2, 2), (q, ptr))
+    # a smaller window again: back to normal, everything still lined up
+    pg.set_viewport_size(dict(width=1500, height=900)); pg.wait_for_timeout(900)
+    on, ptr = pg.evaluate(BOX, ".k-page ul .on"), pg.evaluate(BOX, ".k-page .k-ptr")
+    R.ok("made smaller: normal size, arrow on its row", pg.evaluate(Z) == 1 and near((on["t"] + on["b"]) / 2, (ptr["t"] + ptr["b"]) / 2, 2), (on, ptr))
+    R.ok("no errors", not pg.errs, pg.errs[:2]); c.close()
+
+    c, pg = visit(b, "prices", 2560, 1284)
+    ch = pg.locator(".k-ch[role=slider]").bounding_box(); x = ch["x"] + ch["width"] * 0.4
+    pg.mouse.move(ch["x"] + ch["width"] - 8, ch["y"] + 120); pg.mouse.down(); pg.mouse.move(x, ch["y"] + 120, steps=8); pg.wait_for_timeout(500)
+    v = pg.locator(".k-ch[role=slider]"); now, top = float(v.get_attribute("aria-valuenow")), float(v.get_attribute("aria-valuemax"))
+    pg.mouse.up()
+    R.ok("the day pulled back is the one under the mouse", abs(now / top - 0.4) < 0.06, (now, top)); R.ok("no errors", not pg.errs, pg.errs[:2]); c.close()
+
+    c, pg = visit(b, "raid", 2560, 1284)
+    src, slot = pg.evaluate(BOX, ".k-raid ul li img"), pg.evaluate(BOX, ".k-raid .k-s[data-k]")
+    fly = pg.evaluate("""() => new Promise(r => { new MutationObserver((m, o) => { const f = document.querySelector('.k-fly'); if (!f) return; o.disconnect(); f.getAnimations().forEach(a => a.pause()); requestAnimationFrame(() => {
+      const an = f.getAnimations()[0]; an.currentTime = 0; const s = f.getBoundingClientRect(); an.currentTime = 379.9; const e = f.getBoundingClientRect(); an.play(); r([s.left, s.top, s.width, e.left, e.top, e.width]); }); }).observe(document.body, { childList: true });
+      document.querySelector('.k-raid ul li .k-t, .k-raid ul li button').click(); setTimeout(() => r(null), 1500); })""")
+    R.ok("an item packed flies from its row to its slot", fly and near(fly[0], src["l"], 4) and near(fly[1], src["t"], 4) and near(fly[3], slot["l"], 4) and near(fly[4], slot["t"], 4), (src, slot, fly))
+    R.ok("no errors", not pg.errs, pg.errs[:2]); c.close()
+
+    # the first visit's arrow lands on the tip of the row's own
+    c, pg = visit(b, "plan", 2560, 1284, first=True)
+    end = pg.evaluate("""() => new Promise(r => { const t = Date.now(), go = () => { const s = document.querySelector('.k-land svg'); const a = s && s.getAnimations()[0]; if (!a) { Date.now() - t > 9000 ? r(null) : requestAnimationFrame(go); return; }
+      const f = a.effect.getKeyframes().pop().transform.match(/-?[\\d.]+/g).map(Number), z = document.documentElement.currentCSSZoom || 1, q = document.querySelector('.k-plan .k-ptr').getBoundingClientRect(); r([f[1] * z, f[2] * z, q.right, q.top + q.height / 2]); }; go(); })""")
+    R.ok("the first arrow lands on the tip", end and near(end[0], end[2], 6) and near(end[1], end[3], 6), end); c.close()
+
+    # a browser that scales in its own way: left at its normal size
+    c, pg = visit(b, "plan", 2560, 1284, old=True)
+    R.ok("an older browser: normal size, no sideways scroll", pg.evaluate("getComputedStyle(document.documentElement).zoom") == "1" and pg.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0); c.close()
+    b.close()
+R.done()

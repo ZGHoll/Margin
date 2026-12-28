@@ -169,6 +169,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Look
 
+- **The site fills a big monitor** (12/28/2026, Zach at 4K: "looks... not great"): from 2100 px wide the whole page grows with the window, so 4K shows what a normal
+  monitor shows, bigger, instead of a small column with half the screen empty. Up to a 1920 monitor nothing changes. How: `NEWLOOK.md`.
 - **The website's new look** (12/28/2026, Zach: "start building it ... memorable, functional. Reasons to come back.", then "push it live"): made to not look like every other AI-made site. Brand navy and
   gold exactly as they were, Barlow instead of Inter on the site, calm ("It feels cartoony" ended the first tries). It never reads as an ad for the addon ("it can't feel like that"): one quiet header button and its own
   page. Pictures melt into the page, never a picture and then flat navy. A picked row is a bar with an arrow that fades in from the list, lit from above, gold only at the very tip ("1 Fades"). Everything that

@@ -4344,7 +4344,7 @@ ITEM_PAGE = """<!doctype html>
 <link rel="icon" href="/favicon-32.png?v=4" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4" sizes="180x180">
 <link rel="stylesheet" href="../style.css">
-<script>try{{var t=localStorage.getItem("forever-theme");if(t==="light"||t==="graphite")document.documentElement.setAttribute("data-theme",t)}}catch(e){{}}</script>
+<script>try{{var t=localStorage.getItem("forever-theme");if(t==="light"||t==="graphite")document.documentElement.setAttribute("data-theme",t)}}catch(e){{}}if("currentCSSZoom" in Element.prototype)document.documentElement.classList.add("grows")</script>
 <style>
 .ipage{{max-width:860px;margin:0 auto;padding:28px 18px 60px}}
 .ipage h1{{font:700 2rem var(--serif);letter-spacing:.02em;color:var(--gold-hi);margin:0 0 6px}}

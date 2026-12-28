@@ -65,6 +65,10 @@
     i.src = url;
     return p;
   }
+  // How far the page is scaled up on a big monitor (c.css), 1 otherwise. Screen positions count in the window's pixels,
+  // sizes in the page's own: spot(e) gives an element's place in the page's.
+  const scale = () => document.documentElement.currentCSSZoom || 1;
+  const spot = e => { const q = e.getBoundingClientRect(), z = scale(); return { left: q.left / z, top: q.top / z, right: q.right / z, bottom: q.bottom / z, width: q.width / z, height: q.height / z }; };
   const big = () => innerWidth * (window.devicePixelRatio || 1) > 1300;
   const painting = file => file && (big() ? file.replace(/\.webp$/, "-l.webp") : file);
 
@@ -291,10 +295,10 @@
     on(k) { this.map.forEach((r, key) => { const b = r.li.firstElementChild; b.classList.toggle("on", key === k); }); }
     // (on a whole pixel: between two, small letters smear)
     snap() {
-      const u = this.ul, p = u.closest(".k-page"), f = u.getBoundingClientRect().top - p.getBoundingClientRect().top - (this.off || 0), off = Math.round(f) - f;
+      const u = this.ul, p = u.closest(".k-page"), z = scale(), f = spot(u).top - spot(p).top - (this.off || 0), off = Math.round(f * z) / z - f;
       if (Math.abs(off - (this.off || 0)) > 0.01) { this.off = off; u.style.top = off.toFixed(3) + "px"; }
     }
-    place(k, same) { if (!same || this.top === undefined) { this.snap(); this.top = Math.round(this.ul.getBoundingClientRect().top - this.ul.offsetParent.getBoundingClientRect().top); } return this.top + this.at(k) * this.h; }   // (same: nothing above the list has changed)
+    place(k, same) { if (!same || this.top === undefined) { this.snap(); const z = this.z = scale(); this.top = Math.round((spot(this.ul).top - spot(this.ul.offsetParent).top) * z) / z; } return Math.round((this.top + this.at(k) * this.h) * this.z) / this.z; }   // (same: nothing above the list has changed)
   }
 
   // The big picture beside a list. Each thing pointed at has a layer of its own, kept once made; the next one fades in
@@ -564,6 +568,6 @@
   const addBtn = document.getElementById("getAddon");
   if (addBtn) addBtn.addEventListener("click", () => leave(() => A.go("addon")));
 
-  window.MarginKit = { extras, moving, needed, ahead, A, $, $$, calmQ, phoneQ, touch, clamp, wait, esc, plural, Spring, run, picture, painting, big, M, nb, G, pct, hm, hs, TIMES, iconUrl, ico, nameOf, tip, store, prefs, keepPrefs,
+  window.MarginKit = { extras, moving, needed, ahead, A, $, $$, calmQ, phoneQ, touch, clamp, wait, esc, plural, Spring, run, picture, painting, big, scale, spot, M, nb, G, pct, hm, hs, TIMES, iconUrl, ico, nameOf, tip, store, prefs, keepPrefs,
     today, dayDate, visits, lastDay, md, since, month, history, Seg, ARROW, Arrow, Rows, Stage, sheet, popover, idle, saver, rest, hover, said, copy, table, page, pages, wants };
 })();

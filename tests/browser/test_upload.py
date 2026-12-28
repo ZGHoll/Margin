@@ -34,8 +34,8 @@ with sync_playwright() as p:
     ok(f'{label}: target centred over the text', abs(cx-tx)<2, (cx,tx))
     ok(f'{label}: logo on screen', box['x']>=0 and box['x']+box['width']<=w)
     lines=round(tb['height']/(1.1*16*1.45))
-    # one line on Windows (any width) and on Mac fonts at desktop width; wider Linux fonts wrap it to two (balanced), which is fine
-    ok(f'{label}: text lines ({lines})', 1 <= lines <= 2 and (lines==2 if w<500 and os.name!='nt' else True), tb)
+    # (the page brings its own font since 12/28/2026, so it's one line on every computer; two is fine too)
+    ok(f'{label}: text lines ({lines})', 1 <= lines <= 2, tb)
     if motion=='reduce':
       ok(f'{label}: no animations running', len(pg.evaluate("document.getAnimations().filter(a=>a.playState==='running')"))==0)
     pg.keyboard.press('Escape'); pg.wait_for_timeout(400)

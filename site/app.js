@@ -1036,10 +1036,11 @@
   }
   function placeHousePop() {
     var pop = $("housePop"), bar = document.querySelector(".topbar").getBoundingClientRect(), chip = $("houseChange").getBoundingClientRect();
-    var top = chip.bottom - bar.top + 8;
+    var z = document.documentElement.currentCSSZoom || 1;   // (a big monitor: c.css; positions are the window's pixels, sizes the page's)
+    var top = (chip.bottom - bar.top) / z + 8;
     pop.style.top = top + "px";
-    pop.style.left = Math.max(12, Math.min(chip.left, document.documentElement.clientWidth - pop.offsetWidth - 12)) + "px";
-    pop.style.maxHeight = Math.max(200, window.innerHeight - Math.max(0, bar.top) - top - 12) + "px";
+    pop.style.left = Math.max(12, Math.min(chip.left / z, document.documentElement.clientWidth / z - pop.offsetWidth - 12)) + "px";
+    pop.style.maxHeight = Math.max(200, (window.innerHeight - Math.max(0, bar.top)) / z - top - 12) + "px";
   }
   function housePop(open, back) {
     var pop = $("housePop");

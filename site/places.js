@@ -3,7 +3,7 @@
   "use strict";
   const K = window.MarginKit, P0 = window.MarginPages;
   if (!K || !P0) return;
-  const { A, $, $$, calmQ, phoneQ, touch, clamp, esc, plural, Spring, run, picture, painting, M, nb, G, pct, hm, hs, TIMES, ico, nameOf, tip, store, prefs, keepPrefs, idle, saver,
+  const { A, $, $$, calmQ, phoneQ, touch, clamp, esc, plural, Spring, run, picture, painting, scale, spot, M, nb, G, pct, hm, hs, TIMES, ico, nameOf, tip, store, prefs, keepPrefs, idle, saver,
     today, visits, lastDay, md, since, month, history, extras, Seg, ARROW, Arrow, Rows, Stage, sheet, rest, hover, said, copy, table, page, pages, wants } = K;
   const { row, foot, btn, code, sig, base, phone, cutOf, focus, record, dropRows, timed, loopIcon, nodesOf, mapArt, walk, lightNodes, watch, moved, dayBack } = P0;
   const CF = "https://www.curseforge.com/wow/addons/margintools", WAGO = "https://addons.wago.io/addons/margin-tools";
@@ -282,7 +282,7 @@
       const mine = () => ((calls[at()] || {})[today] || {})[x.id], show = (dir, set) => { ang.go(dir ? -dir * 32 : 0); d.classList.toggle("set", !!set); $$(".k-ud button", d).forEach(b => { const on = set && +b.dataset.v === dir; b.classList.toggle("on", !!on); b.setAttribute("aria-pressed", String(!!on)); }); };
       const back = () => { const m = mine(); show(m ? m[0] : 0, m); };
       const call = dir => { const h = calls[at()] || (calls[at()] = {}), day = h[today] || (h[today] = {}); if (day[x.id] && day[x.id][0] === dir) delete day[x.id]; else day[x.id] = [dir, nowP]; Object.keys(h).filter(k => +k < today - 26).forEach(k => delete h[k]); store.set("calls", calls); back(); P.says(); };
-      const side = e => { const q = c.getBoundingClientRect(); return e.clientY - q.top < y1 ? 1 : -1; };
+      const side = e => { const q = c.getBoundingClientRect(); return (e.clientY - q.top) / scale() < y1 ? 1 : -1; };
       c.addEventListener("pointermove", e => { if (e.pointerType !== "touch" && !mine()) ang.go(-side(e) * 32); });
       c.addEventListener("pointerleave", back);
       c.addEventListener("click", e => call(side(e)));
@@ -623,8 +623,8 @@
       A.saveRaid();
       const land = () => { P.list.fill(P.list.li(k), l); P.bag(P.res.rows); };
       if (i >= 0 || calmQ.matches || !src || !slot) { land(); return; }
-      const s = src.getBoundingClientRect(), z = slot.getBoundingClientRect();
-      if (z.top > innerHeight || z.bottom < 0) { land(); return; }
+      const s = spot(src), z = spot(slot);
+      if (z.top > innerHeight / scale() || z.bottom < 0) { land(); return; }
       const f = src.cloneNode();
       f.className = "k-fly";
       f.style.cssText = `left:${z.left}px;top:${z.top}px;width:${z.width}px;height:${z.height}px`;

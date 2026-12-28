@@ -37,7 +37,7 @@ jobs:
   browser:
     if: ${{ !inputs.addon_only }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30   # (12/28/2026: installing the browser took 14 minutes once, and the checks were cut off at 20)
     steps:
       - uses: actions/checkout@v4
         with:
