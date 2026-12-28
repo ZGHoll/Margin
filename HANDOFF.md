@@ -41,6 +41,15 @@ something is done, take it out (git keeps it). The long version, with every fini
 - Waits on one real trade in game: does the game say "Trade complete", do the bags agree, is the other player's whole name there? After any trade, `/margin crafts trade` prints it.
   `/margin crafts trade test` shows the question. Then two players: ask, make, trade (the one who asked gets the question).
 - After that: the badge, the card and the progress bar as in the mockup (`8 Mockups and tests/Margin Certified crafters`; testers were asked in #general-testing), which needs uploads, name rules and mail.
+- **Promoting it: pinned by Zach (12/27/2026: "Pin that, I want to expand once we've tested").** Bring it back up once the trade check in game has passed. The plan so far:
+  1. Guilds first (requests only reach guild and party today): ask a few guild leaders to have their crafters try it.
+  2. 10 to 20 first crafters from Discord, ideally all on Horde PvP. They earn the badge like everyone else; none is given away.
+  3. Crafters promote themselves: a picture of their record to share, and a line they can paste into trade chat ("Alchemy 300, Margin Certified, 34 crafts done").
+  4. A video that opens on handing a stranger 60g of materials.
+  5. One Reddit post at launch, as the maker, with a picture, asking "How would you cheat this?"; also Blizzard's WoW: Forever forum.
+  - Video and Reddit wait until about 10 people have earned the badge, and until requests can reach strangers.
+  - Never in the addon: Blizzard's addon policy bans ads and advertising goods or services, so no trade chat messages from Margin and no pushing the badge.
+  - r/wow: your own work at most once every 7 days. The rules of a WoW: Forever subreddit weren't found: read its sidebar first.
 
 ## Where things are
 - **Next: addon 2.0.9, on `main`, not released.** In it: the new craft requests, auction house times to copy, Everloot's newest spots and the weekly audit's addon fixes (12/27).
