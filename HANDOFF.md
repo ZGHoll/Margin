@@ -283,8 +283,7 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 - **Leaderboards is scheduled with a first sentence that isn't true** ("I hold every record": others hold records without a name). The line to record is in the scripts doc; once Zach
   has, render it and replace the post on all three sites before 1/5. TikTok can't edit or move a scheduled post: upload again, then delete the old one (Zach's OK each time).
 - **Weekly gold ("Go use your cooldowns", Tue 12/29 10 AM): scheduled on TikTok, YouTube (l1bxIm1jNm8) and Instagram (story 10:05), 12/28.** Its TikTok story is Zach's to post.
-- **The site on a 4K monitor: built, waits for Zach's OK** (12/28, "looks... not great"). Branch `big-screens` (in `Margin-newlook`): the page grows with the window, checked in Chrome and Firefox,
-  every test green. To put it live: merge into main and push. The item pages get it with the next hourly run.
+- **The site on a 4K monitor: live 12/28** (Zach: "Put it live"). From 2100 px wide the page grows with the window (`NEWLOOK.md`, `tests/browser/test_big.py`).
 - **Tips and tricks videos** (12/28, Zach: the first batch was "far too saturated"; wants class tricks, zone things you can't miss, quest bags, macros, "easy to explain"). Candidates sent 12/28, each to be tried
   in game before recording: Hyjal's 18 slot bag and speed trinket (method.gg), the Red Bag from Tanaris (method.gg), the Badlands' Nifty Stopwatch (magicgameworld.com), library books (method.gg), one bane and one
   curse (warcrafttavern.com), mouseover casting without a macro (it's in the game's own Combat options), quest bags by level (method.gg), /sing for a pet on Zephras Isle (one source only).
