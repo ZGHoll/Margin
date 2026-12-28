@@ -5,18 +5,19 @@ notes"). On this PC:
     python3 tools/post_mockups.py <folder>
 
 The folder has the pictures and a posts.json: [{"title": "...", "note": "...", "files": ["a.png"]}, ...], posted in that
-order. The bot's token is only on GitHub, and this repository is public, so the pictures travel as a draft release (only
+order. A test version's zip and its .txt go the same way (under the text, to download). The bot's token is only on GitHub, and this repository is public, so the pictures travel as a draft release (only
 people who can write here see one): this makes it, starts "Post mockups in Discord" (post-mockups.yml), waits, and the draft
 is deleted again either way. The same title and note is never posted twice, so a run that broke halfway can run again.
 There: python3 tools/post_mockups.py github <draft>, with DISCORD_BOT_TOKEN and GH_TOKEN.
 """
-import json, os, subprocess, sys, tempfile, time
+import json, re, subprocess, sys, tempfile, time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import discord_bot as bot
 
 REPO, FLOW = "ZGHoll/Margin", "post-mockups.yml"
+PICTURES, FILES = (".png", ".jpg"), (".zip", ".txt")
 MOST = 9_500_000   # bytes in one post (Discord takes 10 MB from a bot)
 
 
@@ -29,8 +30,9 @@ def read(folder):
         assert p.get("title") and p.get("note") and p.get("files"), f"a post needs a title, a note and files: {p}"
         assert len(p["title"]) + len(p["note"]) < 3500 and len(p["files"]) <= 10, f"too long, or over 10 pictures: {p['title']}"
         for f in p["files"]:
-            assert f == Path(f).name and Path(f).suffix.lower() in (".png", ".jpg"), f"not a picture beside posts.json: {f}"
-            assert (folder / f).is_file(), f"no such picture: {f}"
+            assert f == Path(f).name and Path(f).suffix.lower() in PICTURES + FILES, f"not a picture, zip or text beside posts.json: {f}"
+            assert re.fullmatch(r"[\w.-]+", f), f"letters, numbers, . - and _ only in the name (Discord changes the rest): {f}"
+            assert (folder / f).is_file(), f"no such file: {f}"
         assert sum((folder / f).stat().st_size for f in p["files"]) < MOST, f"over 10 MB together: {p['title']}"
     return posts
 
@@ -40,9 +42,12 @@ def text(post):
 
 
 def message(post):
-    return {"flags": 1 << 15, "allowed_mentions": {"parse": []}, "components": [{"type": 17, "accent_color": bot.GOLD, "components": [
-        {"type": 10, "content": text(post)},
-        {"type": 12, "items": [{"media": {"url": "attachment://" + f}, "description": post["title"][:200]} for f in post["files"]]}]}]}
+    shown = [f for f in post["files"] if Path(f).suffix.lower() in PICTURES]
+    inside = [{"type": 10, "content": text(post)}]
+    if shown:
+        inside.append({"type": 12, "items": [{"media": {"url": "attachment://" + f}, "description": post["title"][:200]} for f in shown]})
+    inside += [{"type": 13, "file": {"url": "attachment://" + f}} for f in post["files"] if f not in shown]
+    return {"flags": 1 << 15, "allowed_mentions": {"parse": []}, "components": [{"type": 17, "accent_color": bot.GOLD, "components": inside}]}
 
 
 def texts(m):

@@ -36,6 +36,14 @@ with tempfile.TemporaryDirectory() as d:
     check("good ones are read", len(pm.read(d)) == 2)
     m = pm.message(two)
     check("nobody is pinged, and every picture is in it", m["allowed_mentions"] == {"parse": []} and [i["media"]["url"] for i in m["components"][0]["components"][1]["items"]] == ["attachment://b.png", "attachment://a.png"])
+    (d / "Test 2.zip").write_bytes(b"x")
+    check("a name Discord would change (a space): refused", refused([{**one, "files": ["Test 2.zip"]}]))
+    (d / "t.zip").write_bytes(b"x"); (d / "t.txt").write_bytes(b"x")
+    put([{**one, "files": ["t.zip", "a.png", "t.txt"]}])
+    m = pm.message(pm.read(d)[0])["components"][0]["components"]
+    check("a zip and its text go under the picture, to download", [c["type"] for c in m] == [10, 12, 13, 13] and m[2]["file"]["url"] == "attachment://t.zip" and len(m[1]["items"]) == 1, m)
+    check("sent as what they are", pm.bot.KINDS[".zip"] == "application/zip" and pm.bot.KINDS[".png"] == "image/png")
+    put([one, two])
     sent, there = [], []
     pm.bot.channel = lambda name: name
     pm.bot.discord = lambda method, path, body=None: {"id": "me"} if path == "/users/@me" else there

@@ -102,9 +102,12 @@ def samples():
                 print(f"#{TESTING}:", title)
 
 
+KINDS = {".png": "image/png", ".jpg": "image/jpeg", ".zip": "application/zip", ".txt": "text/plain; charset=utf-8"}
+
+
 def upload(where, message, files):
     head, raw = parts([('name="payload_json"', "application/json", json.dumps(message).encode())] +
-                      [(f'name="files[{i}]"; filename="{name}"', "image/png" if name.endswith("png") else "image/jpeg", data) for i, (name, data) in enumerate(files.items())])
+                      [(f'name="files[{i}]"; filename="{name}"', KINDS.get(name[-4:].lower(), "application/octet-stream"), data) for i, (name, data) in enumerate(files.items())])
     call("POST", f"https://discord.com/api/v10/channels/{where}/messages", raw=raw,
          headers={"Authorization": "Bot " + TOKEN, "User-Agent": "DiscordBot (https://margintools.app, 1)", **head})
 
