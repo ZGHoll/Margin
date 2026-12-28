@@ -117,6 +117,15 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
    - /item/13468x and /item/999999999 are still 20% of visits. Probably older test copies in the other folders on Zach's PC; unconfirmed.
    - Pushes went out with Tests red 34 times this week (fixed within hours).
 
+## A new look for the website (12/27/2026: mockups only, nothing on the site has changed)
+- Zach wants a refresh without the usual AI-made traits, that stands out, stays calm ("It feels cartoony" ended the first ones) and leads people to the addon. The brand's navy
+  and gold stay exactly as they are. No Discord posts for this one.
+- Picked so far: the list on the left points into a big picture on the right (a dungeon's painting, the zone's map with its route, or what a craft is made of), Crafting as bars
+  (materials, the house's cut, yours), hover effects, and an addon page that changes as you scroll. The arrow is a bar that fades in from the list, lit from above, with gold only at its tip.
+- The demo: `margin-new-site-demo.html` in `8 Mockups and tests/Website without the AI look` (PC and Drive; how it's made in `source` on the PC). One file, real prices of 12/27.
+- Not drawn yet: Gathering, Prices, Dungeons, Raid, the filters, Graphite and the light theme. Then a separate copy of the site first, never `main`. It needs the
+  font on the site itself, larger paintings (these are the site's small ones, enlarged), DECISIONS "Look" brought up to date, and Zach's OK before anything goes live.
+
 ## Waiting on Zach
 - **Cooldowns on other WoW accounts: waits for a tester with two accounts.** It's for players with a second sub; Zach has one account (12/26: "My account isn't a second one. It's
   other users."), so it can't be tried on Zach's PC. The screenshot of 12/25 with two clients was a tester's, on 2.0.5, and showed nothing from the other account.
