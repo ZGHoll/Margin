@@ -1,6 +1,6 @@
 -- Margin Tools: Report a bug (Zach, 12/23/2026). A small window with Margin's Discord to copy (addons can't open links)
 -- and a short summary for the post: version, prices, level, class, market, what's turned off, Margin's own errors.
--- Never a character name or gold. Opened from the bottom of Settings, or /margin bug.
+-- Never a character name or gold. Opened from the bottom of Settings, or /margin bug. And the auction house timer's times.
 MarginReport = MarginReport or {}
 local MR = MarginReport
 local HB, K = MarginHub, MarginHubRaid and MarginHubRaid.kit
@@ -114,3 +114,113 @@ function MR.open()
   return win
 end
 MR.window = function() return win end
+
+-- ---------------------------------------------------------------- the auction house timer's times, to paste in Discord
+-- For testers (Zach, 12/27/2026: "How can a tester provide the input?"): their saved file has names, mail and gold in it, so
+-- it's never the thing to send. This has item names, times and which addon asked for something in between; nothing else.
+-- /margin ah timer copy, and by itself when the timer is turned off.
+local KINDS = { { "Buy", "bought" }, { "Sell", "posted" }, { "Cancel", "canceled" } }
+local TIMESH = 12   -- lines the box shows; the rest scrolls
+local function saved()
+  local d = MarginGold and MarginGold.db and MarginGold.db()
+  return d and type(d.ahTimes) == "table" and d.ahTimes or {}
+end
+function MR.times()
+  local list, out = saved(), {}
+  if #list == 0 then return nil end
+  local head = { "Margin timer", tostring(meta("Version")) }
+  if MarginScannerDB and MarginScannerDB.gold and MarginScannerDB.gold.house then head[#head + 1] = MarginGold.houseShort() end
+  out[1] = table.concat(head, " \194\183 ")
+  local _, home, world
+  if GetNetStats then _, _, home, world = GetNetStats() end
+  local fps = GetFramerate and GetFramerate()
+  if home and world and fps then out[2] = string.format("Latency %.0f ms home, %.0f ms world \194\183 %.0f fps", home, world, fps) end
+  for _, k in ipairs(KINDS) do
+    local t, none = {}, 0
+    for _, l in ipairs(list) do
+      if l:find("^%S+ %S+ " .. k[1] .. " ") then
+        local s = tonumber(l:match(k[2] .. " (%d+%.%d+)s"))
+        if s then t[#t + 1] = s else none = none + 1 end
+      end
+    end
+    table.sort(t)
+    if #t + none > 0 then
+      out[#out + 1] = k[1] .. " " .. (#t + none) .. ": " .. (#t > 1 and string.format("usually %.2fs, slowest %.2fs", t[math.ceil(#t / 2)], t[#t]) or t[1] and string.format("%.2fs", t[1]) or "none answered")
+        .. (#t > 0 and none > 0 and (", " .. none .. " without an answer") or "")
+    end
+  end
+  out[#out + 1] = ""
+  for _, l in ipairs(list) do out[#out + 1] = (l:gsub("|", "")) end
+  return table.concat(out, "\n")
+end
+
+local slow
+local function buildTimes()
+  local f = K.window("AUCTION HOUSE TIMES", 240)
+  f:SetParent(UIParent)   -- (at the auction house, with Margin's own window closed)
+  f:SetFrameStrata("FULLSCREEN_DIALOG")
+  f:ClearAllPoints()
+  f:SetPoint("CENTER", UIParent, "CENTER", 0, 60)
+  local b = CreateFrame("Frame", nil, f)
+  b:SetPoint("TOPLEFT", 12, -36)
+  b:SetPoint("TOPRIGHT", -12, -36)
+  b:EnableMouse(true)
+  b.edge = b:CreateTexture(nil, "BACKGROUND")
+  b.edge:SetAllPoints()
+  b.hole = b:CreateTexture(nil, "BORDER")
+  b.hole:SetPoint("TOPLEFT", 1, -1)
+  b.hole:SetPoint("BOTTOMRIGHT", -1, 1)
+  MarginUI.onTheme(function()
+    b.edge:SetColorTexture(MarginUI.rgb("btnHot", 1))
+    b.hole:SetColorTexture(MarginUI.rgb("navy", 1))
+  end)
+  local sf = CreateFrame("ScrollFrame", nil, b)
+  sf:SetPoint("TOPLEFT", 8, -8)
+  sf:SetPoint("BOTTOMRIGHT", -8, 8)
+  local e = CreateFrame("EditBox", nil, sf)
+  e:SetMultiLine(true)
+  e:SetAutoFocus(false)
+  e:SetFontObject(ChatFontNormal or GameFontHighlight)
+  if MARGIN_TEXT_FONT then e:SetFont(MARGIN_TEXT_FONT, 12, "") end
+  e:SetWidth(K.W - 24 - 16)
+  sf:SetScrollChild(e)
+  copyOnly(e, function() return f.said end)
+  e:SetScript("OnEscapePressed", function() f:Hide() end)
+  b:SetScript("OnMouseDown", function() e:SetFocus() e:HighlightText() end)
+  f.at = 0
+  local function wheel(_, d)
+    f.at = math.max(0, math.min(f.at - d * LINE_H * 3, sf:GetVerticalScrollRange() or 0))
+    sf:SetVerticalScroll(f.at)
+  end
+  for _, x in ipairs({ b, e }) do x:EnableMouseWheel(true) x:SetScript("OnMouseWheel", wheel) end
+  f.panel, f.scroll, f.text = b, sf, e
+  f.note = K.text(f, 12, "grey")
+  f.note:SetPoint("TOPLEFT", b, "BOTTOMLEFT", 1, -10)
+  f.note:SetPoint("RIGHT", f, "RIGHT", -13, 0)
+  f.note:SetWordWrap(true)
+  f.note:SetText("Press Ctrl+C, then paste it in Margin's Discord.\nIt has item names, times and addon names. Not your name or gold.")
+  return f
+end
+MR.timesWindow = function() return slow end
+function MR.openTimes()
+  if not (HB and K) then return end
+  local t = MR.times()
+  if not t then
+    DEFAULT_CHAT_FRAME:AddMessage(MarginUI.S.gold .. "Margin Tools|r: no times yet. Turn it on with /margin ah timer, then buy, post or cancel at the auction house.")
+    return
+  end
+  slow = slow or buildTimes()
+  slow:SetScale(MarginGold.scale and MarginGold.scale() or 1)
+  slow.said = t
+  slow.text:SetText(t)
+  slow.text:SetCursorPosition(0)
+  slow.at = 0
+  slow.scroll:SetVerticalScroll(0)
+  local h = math.min(TIMESH, lines(t)) * LINE_H + 16
+  slow.panel:SetHeight(h)
+  slow:SetHeight(36 + h + 10 + 32 + 12)
+  K.show(slow)
+  slow.text:SetFocus()
+  slow.text:HighlightText()
+  return slow
+end

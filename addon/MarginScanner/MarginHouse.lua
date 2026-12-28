@@ -318,5 +318,6 @@ function MH.timerCommand()
     local lastOne = type(d.ahTimes) == "table" and d.ahTimes[#d.ahTimes]
     if type(lastOne) ~= "string" or lastOne:sub(1, 5) ~= date("%m/%d") then d.ahTimes = nil end
   end
-  DEFAULT_CHAT_FRAME:AddMessage(MarginUI.S.gold .. "Margin Tools|r: the auction house timer is " .. (d.ahTimer and "ON: buy or post with one click and each one's times show here. /margin ah timer turns it off." or "OFF."))
+  DEFAULT_CHAT_FRAME:AddMessage(MarginUI.S.gold .. "Margin Tools|r: the auction house timer is " .. (d.ahTimer and "ON: buy or post with one click and each one's times show here. /margin ah timer again when you're done: it opens your times, ready to copy." or "OFF."))
+  if not d.ahTimer and type(d.ahTimes) == "table" and #d.ahTimes > 0 and MarginReport and MarginReport.openTimes then MarginReport.openTimes() end
 end

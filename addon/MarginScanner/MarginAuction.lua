@@ -1329,6 +1329,7 @@ function MA.command(rest)
     say("sell: " .. at(_G.MarginToolsSellQueue) .. " · buy: " .. at(_G.MarginToolsBuyQueue) .. " · auctions: " .. at(_G.MarginToolsAuctionsList))
     return
   end
+  if a == "timer" and rest:lower():find("copy", 1, true) then if MarginReport and MarginReport.openTimes then MarginReport.openTimes() end return end
   if a == "timer" then if MarginHouse and MarginHouse.timerCommand then MarginHouse.timerCommand() end return end
   if a == "preview" then   -- tag every listing at or under normal, to see how deal tags look (until /reload)
     MA.preview = not MA.preview

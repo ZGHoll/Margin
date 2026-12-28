@@ -1,6 +1,9 @@
 -- /margin ah timer (12/23/2026): each one-click buy or post says where its time went, only while it's on.
 dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
-local MS, BQ, MH = MarginShop, MarginBuyQueue, MarginHouse
+for _, f in ipairs({ "MarginHub", "MarginHubPages", "MarginHubRaid", "MarginRaidList", "MarginReport" }) do dofile(ROOT .. "/addon/MarginScanner/" .. f .. ".lua") end
+local MS, BQ, MH, MR = MarginShop, MarginBuyQueue, MarginHouse, MarginReport
+SlashCmdList.MARGINSCANNER("ah timer copy")
+check("nothing timed yet: it says how, and opens nothing", MR.times() == nil and MarginToolsHub == nil)
 MONEY = 1e8
 local t, ready, said = 1000, true, {}
 GetTime = function() return t end
@@ -81,7 +84,34 @@ do
   t = t + 5 MU.state.queue = { c } MU.step()
   check("the lookups go on once you've stopped", looks == 1, looks)
 end
-SlashCmdList.MARGINSCANNER("ah timer")
+-- to paste in Discord: item names, times and addon names, nothing of the player's
+do
+  local d = MarginGold.db()
+  UnitName = function() return "Mira Vale" end
+  GetNetStats = function() return 1, 2, 38, 41 end
+  GetFramerate = function() return 89.6 end
+  d.ledger = { ["Mira Vale-Forever"] = { 5 } }
+  d.ahTimes = {
+    "12/27 17:20:11 Buy Crystal Vial: sent 0.05s \194\183 price 0.60s \194\183 bought 1.80s \194\183 ready again 2.40s [SendSearchQuery +0.90 OtherAddon/Scan.lua:42]",
+    "12/27 17:20:14 Buy Icecap: price 0.70s \194\183 bought 2.60s \194\183 3 clicks",
+    "12/27 17:20:20 Buy Plaguebloom: no answer (the house was busy)",
+    "12/27 17:20:30 Buy Buy|Order: price 0.40s \194\183 bought 1.70s",
+    "12/27 17:21:00 Sell Dreamfoil: posted 0.94s",
+  }
+  local text = MR.times()
+  check("the middle and the slowest of each kind, and how many went unanswered", text:find("Buy 4: usually 1.80s, slowest 2.60s, 1 without an answer\nSell 1: 0.94s\n\n12/27", 1, true) ~= nil and not text:find("Cancel", 1, true), text)
+  check("the connection, and every line in full with who else asked", text:find("Latency 38 ms home, 41 ms world \194\183 90 fps", 1, true) ~= nil and text:find("OtherAddon/Scan.lua:42", 1, true) ~= nil and text:find("Buy BuyOrder", 1, true) ~= nil)
+  check("no character name", not text:find("Mira", 1, true) and not text:find("Vale-", 1, true))
+  SlashCmdList.MARGINSCANNER("ah timer copy")
+  local w = MarginReport.timesWindow()
+  check("the window opens with all of it, the timer still on", w and w:IsShown() and w.said == text and MH.timing())
+  w:Hide()
+  SlashCmdList.MARGINSCANNER("ah timer")
+  check("turned off: it opens by itself", w:IsShown() and not MH.timing())
+  w:Hide()
+  GetNetStats, GetFramerate, d.ahTimes = nil, nil, { "12/27 17:21:00 Cancel Dreamfoil: no answer" }
+  check("only one, unanswered", MR.times():find("Cancel 1: none answered", 1, true) ~= nil, MR.times())
+end
 MarginGold.db().ahTimes = { "01/01 10:00:00 Buy something" }
 SlashCmdList.MARGINSCANNER("ah timer")
 check("on another day: starts over", MH.timing() and MarginGold.db().ahTimes == nil)
