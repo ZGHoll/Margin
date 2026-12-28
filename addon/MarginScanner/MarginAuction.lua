@@ -859,7 +859,7 @@ function MA.refresh()
         "No normal price for this item yet: Margin learns one after a couple of days of listings.|r")
     else
       local low = MA.seenLow(itemId)
-      local fair = (low and low >= normal * 0.8 and low < normal * 1.5) and math.max(1, math.floor(low) - 1) or normal
+      local fair = MA.fairPrice(itemId)
       local _, sure = MA.normal(itemId)
       local text = "Usually sells for " .. GOLDC .. coins(normal) .. "|r each." ..
         (low and ("\n" .. GREYC .. "Cheapest listed: " .. coins(low) .. "|r") or "") ..
@@ -982,11 +982,14 @@ local function numSlots(bag)
   if C and C.GetContainerNumSlots then return C.GetContainerNumSlots(bag) or 0 end
   return GetContainerNumSlots and GetContainerNumSlots(bag) or 0
 end
+-- What to ask for one: the same as the lowest listing, never under it (12/28/2026, Zach: "Match the Margin sell button").
+-- The auction house sells the newest of equal prices first, so there's nothing to gain by going lower. A lowest listing
+-- far from the item's usual price isn't followed at all.
 local function fairPrice(id)
   local normal = MA.normal(id)
   if not normal then return nil end
   local low = MA.seenLow(id)
-  return (low and low >= normal * 0.8 and low < normal * 1.5) and math.max(1, math.floor(low) - 1) or normal
+  return (low and low >= normal * 0.8 and low < normal * 1.5) and math.max(1, math.floor(low)) or normal
 end
 MA.fairPrice = fairPrice
 local function neverList()

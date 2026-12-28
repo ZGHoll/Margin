@@ -129,6 +129,13 @@ check("a later search replaces it (cheap ones sold)", MarginHouse.lowest[14047] 
 results = { { auctionID = 5, unitPrice = 600, containsOwnerItem = true }, { auctionID = 6, unitPrice = 640 } }
 fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 14047)
 check("your own listing isn't the price to beat", MarginHouse.lowest[14047] == 640, MarginHouse.lowest[14047])
+-- you matched someone: the game puts both of you on one line. Theirs still counts, or your next stack would go up at the line above
+results = { { auctionID = 8, unitPrice = 600, quantity = 30, numOwnerItems = 20, containsOwnerItem = true }, { auctionID = 9, unitPrice = 640, quantity = 5 } }
+fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 14047)
+check("a price you share with someone is still the lowest", MarginHouse.lowest[14047] == 600, MarginHouse.lowest[14047])
+results = { { auctionID = 8, unitPrice = 600, quantity = 20, numOwnerItems = 20, containsOwnerItem = true }, { auctionID = 9, unitPrice = 640, quantity = 5 } }
+fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 14047)
+check("once it's all yours, the next one is", MarginHouse.lowest[14047] == 640, MarginHouse.lowest[14047])
 results = { { auctionID = 7, unitPrice = 600, containsOwnerItem = true } }   -- only yours left
 fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 14047)
 check("only your own listings: no old cheapest price kept", MarginHouse.lowest[14047] == nil and MarginAuction.seenLow(14047) == nil,

@@ -4,7 +4,7 @@
 -- bottom, right above one gold button that never moves: "Post 20 for 22g". Click it and Margin posts straight to
 -- the auction house (no sell box, no confirm), the row drops away and the next item slides into its place.
 -- Speed: while you click, Margin looks up the next items' lowest listings in the background, so the button is
--- ready the moment the last post goes through. Price: 1 silver under the lowest listing when that's a sane price,
+-- ready the moment the last post goes through. Price: the same as the lowest listing when that's a sane price,
 -- else Margin's normal price (MarginAuction.fairPrice), in whole silver (copper for things under a silver each).
 -- Rows: click one to post it next; right-click to skip it this visit; Shift+right-click never sells it.
 -- Height: drag the grip in its bottom corner for more or fewer rows.

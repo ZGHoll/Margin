@@ -178,7 +178,6 @@ function MU.undercuts()
   local out = {}
   for _, e in ipairs(S.order) do
     if e.cheapest and not e.mineFirst and e.cheapest < e.mine and not S.skipped[e.id] then
-      e.newPrice = math.max(1, e.cheapest - 1)
       out[#out + 1] = e
     end
   end

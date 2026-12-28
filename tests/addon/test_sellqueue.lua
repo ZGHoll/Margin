@@ -49,10 +49,17 @@ fireAll("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
 AH.GetBrowseResults = oldBrowse
 SQ.tick()
 check("both priced from that one search, no more lookups", #searches == 0 and MarginHouse.seenAt[2589] ~= nil, #searches)
--- the lowest Thorium listing comes back (1g 50s 37c): post 1 silver-ish under, in whole silver
+-- the lowest Thorium listing comes back (1g 50s 37c): post at the same price, in whole silver
 MarginHouse.setLow(10620, 15037)
 SQ.refresh()
 check("button names the stack and price", W.button.text.text == "Post 20 for 30g", W.button.text.text)
+do   -- 12/28/2026: the same price as the lowest one, never under it (a silver less gains nothing: equal prices sell newest first)
+  local n = MarginAuction.normal(10620)
+  for _, low in ipairs({ 15000, 15100, 16200 }) do MarginHouse.setLow(10620, low) check("matches the lowest: " .. low, SQ.priceFor(10620) == low, SQ.priceFor(10620)) end
+  MarginHouse.setLow(10620, math.floor(n * 0.79)) check("far under its usual price: not followed", SQ.priceFor(10620) == math.floor(n / 100) * 100, SQ.priceFor(10620))
+  MarginHouse.setLow(10620, math.ceil(n * 1.51)) check("far over it: not followed either", SQ.priceFor(10620) == math.floor(n / 100) * 100, SQ.priceFor(10620))
+  MarginHouse.setLow(10620, 15037) SQ.refresh()
+end
 do   -- no room for all of it: the deposit in whole silver, then no deposit, never "..."
   local all, silver, none = "Lowest 1 · you 1 · deposit 4s 80c", "Lowest 1 · you 1 · deposit 5s", nil
   local len = function(t) local r = CreateFrame("Frame"):CreateFontString() r:SetText(t) return r:GetStringWidth() end

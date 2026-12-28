@@ -48,6 +48,14 @@ local function setLow(itemID, each)
 end
 MH.setLow = setLow
 
+-- The game puts everyone asking the same price on one line, yours included. That line still counts when someone else is on
+-- it (12/28/2026: Sell matches the lowest price now, so your next stack would have been priced off the line above).
+local function others(info)
+  if not info.containsOwnerItem then return true end
+  if info.numOwnerItems then return (info.quantity or 1) > info.numOwnerItems end
+  return (info.totalNumberOfOwners or 1) > 1
+end
+
 local function fromItemSearch(itemKey)
   local out = {}
   local AH = C_AuctionHouse
@@ -57,7 +65,7 @@ local function fromItemSearch(itemKey)
     local info = AH.GetItemSearchResultInfo(itemKey, i)
     if info then
       if info.auctionID then out[#out + 1] = info.auctionID end
-      if info.buyoutAmount and not info.containsOwnerItem then
+      if info.buyoutAmount and others(info) then
         local each = info.buyoutAmount / math.max(info.quantity or 1, 1)
         if not best or each < best then best = each end
       end
@@ -81,7 +89,7 @@ local function fromCommoditySearch(itemID)
     local info = AH.GetCommoditySearchResultInfo(itemID, i)
     if info then
       if info.auctionID then out[#out + 1] = info.auctionID end
-      if info.unitPrice and not info.containsOwnerItem and (not best or info.unitPrice < best) then best = info.unitPrice end
+      if info.unitPrice and others(info) and (not best or info.unitPrice < best) then best = info.unitPrice end
     end
   end
   setLow(itemID, best)

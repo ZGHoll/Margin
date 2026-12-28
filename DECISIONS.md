@@ -357,7 +357,10 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   the list hasn't got: a house to set, the price helper for the game's sell box, and bags, list and paste box with the quick windows off.
 - **Cancel sits at the top of Auctions and never moves** (12/21/2026, Zach: "to match the other windows"): under the
   heading, above the list, as in Sell and Buy; Keep at its right edge. A name too long for the button reads "Cancel this auction". No "new price" in the
-  rows: it didn't fit, and Sell sets the price when you repost (1 silver under).
+  rows: it didn't fit, and Sell sets the price when you repost.
+- **Sell matches the lowest price, it never undercuts** (12/28/2026, Zach: "Match the Margin sell button to keep it accurate.", after the video about not undercutting):
+  the auction house sells the newest of equal prices first (the game's own tip on its sell window says so), so a copper less gains nothing and pulls everyone's price
+  down. Was 1 silver under. The price in Blizzard's own sell box ("Use") follows the same rule. A lowest listing under 80% or over 150% of the usual price still isn't followed.
 - **One browse search per visit for Sell** (12/08/2026), not one search per item (21 items took about 8 seconds).
 - **Sell and Buy keep one height** (12/08/2026) so the button never moves as rows go.
 - **Market flips use the cheapest-20% market price as "normal"**, not the median listing (12/02/2026); deals start
