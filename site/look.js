@@ -492,9 +492,9 @@
     rows.map(r => `<div class="k-tr"${r.d === undefined ? "" : ` data-h="${r.d}"`}>${ico(r.id)}<b>${r.id ? tip(r.id, r.n, r.rq) : esc(r.n)}</b><span class="k-soft">${r.q || ""}</span><span class="k-w">${r.w}</span></div>`).join("") + "</div>";
 
   // ------------------------------------------------------------------ pages
-  const pages = {}, wants = {};
+  const pages = {}, wants = {}, room = () => look.clientWidth + "x" + innerHeight + "x" + innerWidth;
   let now, nowOwn = null, turning = 0;
-  function page(name, html, start, draw, extra) { pages[name] = Object.assign({ html, start, draw, fit() { const v = innerWidth + "x" + innerHeight; if (this.at !== v && this.size) this.size(); this.at = v; } }, extra); }   // (fit: only when the window changed)
+  function page(name, html, start, draw, extra) { pages[name] = Object.assign({ html, start, draw, fit() { const v = room(); if (this.at !== v && this.size) this.size(); this.at = v; } }, extra); }   // (fit: only when the window changed)
   function made(name) {
     const p = pages[name];
     if (!p.el) {
@@ -550,7 +550,7 @@
   const MarginLook = window.MarginLook = {
     owns: (sec, tab) => sec === "crafting" ? (tab === "rank" ? "crafting" : null) : sec === "dungeons" ? (tab === "clears" ? "dungeons" : null) : pages[sec] ? sec : null,
     turn, leave,
-    draw(name, s) { drawn[name] = s; made(name); const p = pages[name], v = innerWidth + "x" + innerHeight; if (p.at === undefined) p.at = v; p.draw(s); segs.forEach(g => { if (g.fresh) g.glide(null, true); }); },
+    draw(name, s) { drawn[name] = s; made(name); const p = pages[name], v = room(); if (p.at === undefined) p.at = v; p.draw(s); segs.forEach(g => { if (g.fresh) g.glide(null, true); }); },
     pick(kind, a, b) { wants[kind === "recipe" ? "crafting" : kind === "route" ? "routes" : kind === "dungeon" ? "dungeons" : kind] = b === undefined ? a : [a, b]; },
     needs: sec => Promise.all((needed[sec] || (() => []))()),   // (what a page shows besides the prices: app.js lifts the cover once it's all in)
     ahead: sec => Promise.resolve(ahead[sec] ? ahead[sec]() : []).then(u => u.filter(Boolean)),
@@ -565,11 +565,13 @@
     stepped: () => sheet.stepped(), took: () => sheet.took(),
     get page() { return nowOwn; }, Spring, moving
   };
-  let sizeT = 0;
-  addEventListener("resize", () => {
+  let sizeT = 0, roomy = 0;
+  const sized = () => {
     clearTimeout(sizeT);
     sizeT = setTimeout(() => { navGlide(null, true); segs.forEach(g => g.glide(null, true)); if (nowOwn) pages[nowOwn].fit(); }, 90);
-  });
+  };
+  addEventListener("resize", sized);
+  new ResizeObserver(() => { const w = look.clientWidth; if (w && w !== roomy) { roomy = w; sized(); } }).observe(look);   // (its width can come after the window's own word of it)
   // The page's own letters can come after it's drawn, a pixel or two taller or shorter than the ones standing in for them:
   // everything placed by measure is placed again (the arrow stood 1 to 2 pixels off its row, Linux and slow connections, 12/29/2026)
   const lettersIn = () => { navGlide(null, true); segs.forEach(g => g.glide(null, true)); if (nowOwn && pages[nowOwn].size) pages[nowOwn].size(); };

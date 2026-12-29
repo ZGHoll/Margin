@@ -41,8 +41,7 @@
     P.morph.end = 0.001;
     P.draw2 = now => {
       const x = P.cur;
-      const at_ = innerWidth + "x" + innerHeight;   // (measured once a window size: this runs while the month plays)
-      if (P.wat !== at_ || !P.w) { P.wat = at_; P.w = c.clientWidth; P.hh = svg.clientHeight || 260; }
+      if (!P.w) { P.w = c.clientWidth; P.hh = svg.clientHeight || 260; }   // (once, then when its room changes, below: this runs while the month plays)
       const h = P.hh;
       if (!x || !x.line || !P.w) return;
       svg.setAttribute("viewBox", `0 0 ${P.w} ${h}`);
@@ -56,6 +55,9 @@
       const at = d => `${P.w * d / P.n}px`, ld = P.last;
       $(".k-ax", c).innerHTML = `<span style="left:0;transform:none">${md(P.first)}</span>` + (ld > P.n * 0.3 && ld < P.n - 2 ? `<span class="me" style="left:${Math.min(P.w * ld / P.n + 20, P.w - 54)}px;transform:translateX(-100%)">${!visits.last ? "yesterday" : P.w < 460 ? "last visit" : "your last visit"}</span>` : `<span style="left:${at(Math.round(P.n / 2))}">${md(P.first + Math.round(P.n / 2))}</span>`) + `<span style="left:${P.w}px;transform:translateX(-100%)">today</span>`;
     };
+    // Its own room, not the window's: the line once kept a small window's width in a big one, beside its marker and dates
+    // (12/29/2026, Zach: "Is our line supposed to match the dot?")
+    new ResizeObserver(() => { if (c.clientWidth === P.w && svg.clientHeight === P.hh) return; P.w = 0; P.draw2(true); }).observe(c);
     P.numbers = () => {
       const x = P.cur;
       $(".t0", el).textContent = P.d === P.n ? "Today" : md(P.first + P.d);
