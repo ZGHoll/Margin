@@ -65,6 +65,8 @@ something is done, take it out (git keeps it). The long version, with every fini
   Second try, 8:35 PM: the game kept its speed (22 ms a frame, 21 before), but it sat at 81% in armor (50 small pages, 41 s), "Checking price..." flashed on Sell with every page, and hovering a long list of green
   gear stuttered, also after the scan. Fixed 8:40 PM: green and white gear left out, progress from the last scan's page counts, buttons steady (`MH.looksFree`), it waits while the mouse moves over Margin's windows,
   tooltips no longer laid out twice. Margin's own tooltip work is 0.05 ms an item, so the hover stutter may be another addon: `/margin lag` measures every addon for 20 seconds (`lagLog` in the saved file).
+  First lag test, 8:47 PM: 97 of 319 frames slow, the worst 886 ms, all addons together 3% of it (Margin 2%), the rest the game itself. But video renders of this session ran at the same time at normal priority,
+  so it has to be done again without them (and the evening's earlier stutters may have been partly theirs). From now on they run at the lowest priority (`turn.py`), and a file `nxpause` in the temp folder holds them.
   **Two videos ready, not scheduled (12/28):** "The biggest regular bag" and "Stop disenchanting green weapons" (its first line says "about half" for armor too, where it's about a third; Zach knows). In
   "1 Ready to post" as "No date yet".
   **Waiting on Zach:** `/reload`, open the auction house, let it scan, then `/margin lag` while hovering the green gear, `/reload`. Then: two players in one guild for sharing, a mockup of a small "Prices 2h ago, Reload" link, merge `scan` into `main`.
