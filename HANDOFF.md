@@ -60,6 +60,10 @@ something is done, take it out (git keeps it). The long version, with every fini
   stuttering"). Now it's the game's browse search by category, a page at a time, about 7,000 lines in 16 or so requests; at most 5 ms of Margin's own work in a frame (measured outside the game). A line has only the
   cheapest price, so the market price is worked out with `low` in the price file (on `main`, a letter an item: how far under its price the cheapest one was) and `SC.guess` (`SC.PULL` 0.5: not yet checked against
   two hourly files in a row, `low1.lua` and `low2.lua` in the temp folder). Each scan leaves a line in the saved file, `scanLog`: frame times before and during, slowest frame, pages.
+  First try, 8:27 PM: stuck at 0%, because it waited for the game's Buy list to go away, and the auction house always opens with it. Now it runs beside that list and keeps out of it (`hush`); a `/reload` in the
+  middle of a scan is logged with where it was.
+  **Two videos ready, not scheduled (12/28):** "The biggest regular bag" and "Stop disenchanting green weapons" (its first line says "about half" for armor too, where it's about a third; Zach knows). In
+  "1 Ready to post" as "No date yet".
   **Waiting on Zach:** `/reload`, open the auction house, leave it for half a minute, `/reload`. Then: two players in one guild for sharing, a mockup of a small "Prices 2h ago, Reload" link, merge `scan` into `main`.
 - **Next: addon 2.0.9, on `main`, not released.** In it: the new craft requests, auction house times to copy, item tooltips in one line, today's price first, the rest with Shift (12/28), Everloot's newest spots and the weekly audit's addon fixes (12/27).
   Test version 3 is with the testers (#general-testing) and the same files are in Zach's game folder. Needs their results, then Zach's "release it".
