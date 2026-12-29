@@ -191,6 +191,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Look
 
+- **Every address has a link card of its own** (12/29/2026, Zach: "all url pages on the site (Ledger, DE, etc) need embed cards", then "Put them live" to the set): the new look, one arrow with the page's name pointing at its own picture, no prices or dates in it. A pasted item shows its icon beside the words.
+  A new page needs one: `tools/share_cards.py`, guarded by `tests/data/test_share_cards.py`. The testers' page has the plain one, saying nothing about itself.
 - **Item names wear their rarity everywhere on the site, with a tooltip** (12/28/2026, Zach: "Tooltips need to work and item rarity colors need to be populated throughout"): names and
   icons, in rows too, where a click still does what the row does. Rarity comes from the in-game scan, then the game's own files (`data/item_quality.json`, `tools/item_quality.py`: run it
   after a big patch), then Blizzard's web data, which knows nothing added by a live update (the raid gear). An item nobody knows stays in plain text; it's never called common.
