@@ -810,6 +810,11 @@ function HOME.loginParts()
         return table.concat(t, ", ") .. (#cds > 4 and " and " .. (#cds - 4) .. " more" or "")
       end)() .. ".") }
   end
+  local watched, which = 0, nil
+  if MarginWatch and MarginWatch.hits then watched, which = MarginWatch.hits() end
+  if watched > 0 then
+    out[#out + 1] = { "watch", which, watched == 1 and "1 item you watch is under your price." or watched .. " items you watch are under your price." }
+  end
   local age = G() and G().priceAgeDays and G().priceAgeDays()
   if age and age >= 3 then
     out[#out + 1] = { "old", "", string.format("Your prices are %d days old. Update Margin Tools for today's.", age) }

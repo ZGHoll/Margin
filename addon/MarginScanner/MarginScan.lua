@@ -746,6 +746,14 @@ SC.barText = barText
 
 local function drawBar(bar)
   local text, part = barText()
+  local watch = part == nil and MarginWatch and MarginWatch.bar and MarginWatch.bar() or nil   -- "2 you watch are cheap now" [Show]
+  if watch then text = MarginUI.S.goldHi .. watch .. "|r" end
+  bar.show:SetShown(watch ~= nil)
+  local side = watch and bar.show or bar.go
+  if bar.side ~= side then
+    bar.side = side
+    bar.text:SetPoint("RIGHT", side, "LEFT", -6, 0)
+  end
   MarginUI.setText(bar.text, text)
   local idle = part == nil
   if bar.idle ~= idle then
@@ -783,6 +791,10 @@ function SC.bar(host, over)
   if MarginUI.round then MarginUI.round(bar, 6) end
   bar.go = MarginAuction.goldButton(bar, "Scan", function() SC.start() end)
   bar.go:SetPoint("RIGHT", -8, 0)
+  bar.show = MarginAuction.goldButton(bar, "Show", function() MarginWatch.show() end)
+  MarginUI.before(bar.show, bar.go)
+  bar.show:Hide()
+  bar.side = false
   bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   local font, _, flags = bar.text:GetFont()
   if font then bar.text:SetFont(font, 10, flags) end

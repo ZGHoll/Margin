@@ -408,7 +408,11 @@ HB.pages, HB.ORDER = pages, ORDER
 function HB.add(section, spec)
   spec.section = section
   pages[spec.key] = spec
-  if not spec.hidden then local t = bySection[section] t[#t + 1] = spec end   -- (hidden: opened from another page, no tab)
+  if spec.hidden then return end   -- (opened from another page, no tab)
+  local t = bySection[section]
+  local at = #t + 1
+  for i, s in ipairs(t) do if s.key == spec.after then at = i + 1 end end   -- (after: the tab it goes behind)
+  table.insert(t, at, spec)
 end
 local function usable(spec)
   if spec.feature and not MarginUI.on(spec.feature) then return false end

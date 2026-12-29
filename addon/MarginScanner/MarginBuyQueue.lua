@@ -405,6 +405,7 @@ end
 local rest = 0              -- nothing to look up: not checked again before this
 function BQ.answered() count() rest = 0 BQ.refresh() end
 
+function BQ.first(id) skipped[id] = nil front = id end   -- the next one on the button
 -- ---------------------------------------------------------------- the window
 local function rowClick(self, button)
   local x = self.entry
