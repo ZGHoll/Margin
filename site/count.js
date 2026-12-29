@@ -23,10 +23,14 @@
     return;   // this page itself is never counted
   }
 
-  if (out || navigator.webdriver) return;
+  // (app.js waits for this on margintools.app/tiktok and the like)
+  function told() { window.marginCounted = true; try { window.dispatchEvent(new Event("margin:counted")); } catch (e) { /* an old browser keeps the address */ } }
+  if (out || navigator.webdriver) { told(); return; }
   var s = document.createElement("script");
   s.defer = true;
   s.src = "https://static.cloudflareinsights.com/beacon.min.js";
   s.setAttribute("data-cf-beacon", '{"token": "d7aa9e2cabc744f288494bd0410a7e96"}');
+  s.onerror = told;   // (an ad blocker)
+  s.onload = function () { if (document.readyState === "complete") setTimeout(told, 900); else window.addEventListener("load", function () { setTimeout(told, 900); }); };   // (it sends the visit once the page has loaded)
   document.body.appendChild(s);
 })();

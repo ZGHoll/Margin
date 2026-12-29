@@ -64,7 +64,7 @@ def live(route):
     route.fulfill(status=status, body=body, content_type=kind)
 
 
-def serve_site(target, pages=r"(%s)?" % "|".join(SECTIONS)):
+def serve_site(target, pages=r"(%s)?" % "|".join(SECTIONS + ["tiktok", "youtube", "instagram"])):
     """Serve index.html, app.js, style.css and theme.js from the repo. target: a page or a browser context."""
     target.route(re.compile(r"^https://margintools\.app/"), live)   # first: everything below goes before it
     html, app, css, theme, sync = site("index.html"), site("app.js"), site("style.css"), site("theme.js"), site("sync.js")

@@ -21,7 +21,7 @@ QUERY = """query($acct: String!, $site: String!, $from: Time!, $to: Time!) {
   viewer { accounts(filter: {accountTag: $acct}) {
     total: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $site, datetime_geq: $from, datetime_lt: $to}, limit: 1) { count sum { visits } }
     days: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $site, datetime_geq: $from, datetime_lt: $to}, limit: 31, orderBy: [date_ASC]) { count sum { visits } dimensions { date } }
-    pages: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $site, datetime_geq: $from, datetime_lt: $to}, limit: 25, orderBy: [count_DESC]) { count sum { visits } dimensions { requestPath } }
+    pages: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $site, datetime_geq: $from, datetime_lt: $to}, limit: 100, orderBy: [count_DESC]) { count sum { visits } dimensions { requestPath } }
     devices: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $site, datetime_geq: $from, datetime_lt: $to}, limit: 5, orderBy: [count_DESC]) { count sum { visits } dimensions { deviceType } }
     countries: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $site, datetime_geq: $from, datetime_lt: $to}, limit: 10, orderBy: [count_DESC]) { count sum { visits } dimensions { countryName } }
     referers: rumPageloadEventsAdaptiveGroups(filter: {siteTag: $site, datetime_geq: $from, datetime_lt: $to}, limit: 12, orderBy: [count_DESC]) { count sum { visits } dimensions { refererHost } }
@@ -46,11 +46,20 @@ def tidy(rows, key):
     return [{"name": (r.get("dimensions") or {}).get(key) or "(none)", "views": r["count"], "visits": r["sum"]["visits"]} for r in rows]
 
 
+FROM = ("tiktok", "youtube", "instagram")   # margintools.app/tiktok ...: each profile's own link (section_pages.py)
+
+
+def came(pages):
+    """Visits that started on each profile's own link. Zero counts too: a link nobody follows is worth knowing."""
+    n = {p["name"].strip("/").replace(".html", ""): p for p in pages}
+    return [{"name": f, "views": n.get(f, {}).get("views", 0), "visits": n.get(f, {}).get("visits", 0)} for f in FROM]
+
+
 def summarise(raw):
     t = raw["total"][0] if raw["total"] else {"count": 0, "sum": {"visits": 0}}
     return {"views": t["count"], "visits": t["sum"]["visits"], "days": tidy(raw["days"], "date"),
             "pages": tidy(raw["pages"], "requestPath"), "devices": tidy(raw["devices"], "deviceType"),
-            "countries": tidy(raw["countries"], "countryName"), "referers": tidy(raw["referers"], "refererHost")}
+            "countries": tidy(raw["countries"], "countryName"), "referers": tidy(raw["referers"], "refererHost"), "links": came(tidy(raw["pages"], "requestPath"))}
 
 
 def main():
@@ -83,9 +92,9 @@ def main():
              f"- Last 7 days: **{week['visits']:,} visits**, {week['views']:,} page views", "",
              "| Day | Visits | Views |", "|---|---|---|"]
     lines += [f"| {d['name']} | {d['visits']:,} | {d['views']:,} |" for d in week["days"]]
-    for title, key in (("Top pages (7 days)", "pages"), ("Devices", "devices"), ("Countries", "countries"), ("Came from", "referers")):
+    for title, key in (("Your links (7 days)", "links"), ("Top pages (7 days)", "pages"), ("Devices", "devices"), ("Countries", "countries"), ("Came from", "referers")):
         lines += ["", f"### {title}", "", "| | Visits | Views |", "|---|---|---|"]
-        lines += [f"| {r['name']} | {r['visits']:,} | {r['views']:,} |" for r in week[key]]
+        lines += [f"| {r['name']} | {r['visits']:,} | {r['views']:,} |" for r in week[key][:25]]
     text = "\n".join(lines) + "\n"
     print(text)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
