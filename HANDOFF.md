@@ -227,7 +227,7 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 - Once 2.0 is out: the old home window in MarginHome.lua (its layout, not the shared pieces) can go, with its tests.
 - Final bosses for Blackmaw Hold and The Shaper's Terrace (FINAL in MarginRun.lua), from a real run's boss list.
 - App: an installer (after signing), the newer folder picker.
-- Traffic: site/count.js counts visits except in automated browsers and ones left out at margintools.app/not-me (12/21). Zach opens that page
+- Traffic: site/count.js counts visits except in automated browsers and ones left out at margintools.app/not-me (12/21). **Counts from before 12/22 are too high**: our own checks were in them (12/18 to 12/21, over half of all visits came from the two made-up addresses /item/999999999 and /item/13468x alone). Zach opens that page
   once in each browser they use, phone included.
 - Live (site, every route): shared spots count each vein's own chance (Truesilver was 47% of Winterspring's ore, now 5%); routes go
   round mountains and water (`routes/ridges.json` from `tools/ridge_maps.py`: zone maps, spawn spots, five waters outlined by hand);
