@@ -114,7 +114,10 @@ def say_yes(pg):
     pg.wait_for_selector("html:not(.opening)", state="attached")   # (covered until its first screen is done)
     y = pg.get_by_role("button", name="Yes")
     if y.count() and y.first.is_visible():
-        y.first.click()
+        try: y.first.click(timeout=3000)
+        except Exception:   # (the Windows app's answer can close the question first, 12/29/2026; still there and not clickable is a real fault)
+            if y.first.is_visible(): raise
+            return
         pg.wait_for_timeout(340)   # (the page slides up into the line's place)
 
 
