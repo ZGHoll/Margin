@@ -1,3 +1,23 @@
+## Margin Tools 2.0.9
+
+New
+- Craft requests show every item and how many, before you say yes.
+- Asking for crafts: pick "Some of each" and tick the materials you'll bring. What you already have enough of is ticked for you.
+- The Shopping list shows each craft with its own materials and who it's for, and only has you buy what they don't bring. In Buy, each material says which craft it's for.
+- /margin ah timer: buy, post or cancel a few times, type it again, and a window opens with your times, ready to copy.
+
+Changed
+- Item tooltips are one line now: today's price, and how far it is from the usual one. Hold Shift for everything else.
+- Sell asks the same price as the lowest listing instead of a silver less. The auction house sells the newest of equal prices first, so going lower only cost you gold.
+
+Fixed
+- No more hitch on the first item you point at after logging in.
+- An error on the game's own Sell tab right after posting something.
+- A craft request where the buyer brings everything now shows its crafts on the Shopping list.
+- Your own craft request can no longer come back to you as an alert.
+- The Stockade counts as a full clear when Bazil Thredd dies.
+- Stratholme and Scarlet Monastery show their pictures.
+
 ## Margin Tools 2.0.8
 
 New
