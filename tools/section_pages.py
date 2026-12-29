@@ -16,7 +16,7 @@ try:
 except Exception:
     pass
 
-CARD_V = 2   # bump when the share cards change, so Discord and X fetch the new ones
+CARD_V = 3   # bump when the share cards change, so Discord and X fetch the new ones
 
 # section -> (title, description)
 SECTIONS = {
@@ -60,7 +60,7 @@ def page_for(src, name, title, desc):
     out = re.sub(r'(<meta name="twitter:title" content=")[^"]*(")', lambda m: m.group(1) + t + m.group(2), out, count=1)
     if name in PRIVATE:
         out = out.replace("</head>", '<meta name="robots" content="noindex">\n</head>', 1)
-    # its own share card (site/og/<section>.jpg, made once and kept in the repo)
+    # its own share card (site/og/<section>.jpg, drawn by tools/share_cards.py and kept in the repo)
     if (SITE / "og" / f"{name}.jpg").exists():
         img = f"{URL}/og/{name}.jpg?v={CARD_V}"
         alt = html.escape(f"Margin: {title.split(' | ')[0]}", quote=True)

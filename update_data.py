@@ -4312,6 +4312,7 @@ def build_item_pages(data, house_lists, all_recipes, profession_data, config, no
                  + f'<div class="iat">{where}</div></div>' + (f'<div class="ifacts">{"".join(facts)}</div>' if facts else ""))
         page = ITEM_PAGE.format(
             name=H.escape(name), name_json=json.dumps(name)[1:-1].replace("<", "\\u003c"), home=site_url, q=max(0, min(5, int(quality or 1))), desc=H.escape(desc), url=f"{site_url}/item/{slug}",
+            card=H.escape(icon_host + ipath) if ipath else f"{site_url}/og/prices.jpg?v=3", cardkind="summary" if ipath else "summary_large_image",   # (a pasted item link shows the item's own icon)
             id=item_id, stats=stats, chart=chart, rows=rows, icon=icon, ts=now, script=script_v,
             crafts=(f'<h2 class="group-h">Made from</h2><ul class="ilist">{made_html}</ul>' if made_html else "")
             + (f'<h2 class="group-h">Used to craft</h2><ul class="ilist">{craft_html}</ul>' if craft_html else ""),
@@ -4337,7 +4338,8 @@ def build_item_pages(data, house_lists, all_recipes, profession_data, config, no
             name=H.escape(nm), name_json=json.dumps(nm)[1:-1].replace("<", "\\u003c"), home=site_url, q=max(0, min(5, int(q))),
             desc=H.escape(f"{nm} isn't listed at any WoW Forever market right now. Margin shows its price again once it is."),
             url=f"{site_url}/item/{slug}", id=iid, stats=f'<div class="stats">{note}</div>', chart="", rows="", crafts="",
-            related="", drops="", icon="", ts=now, script=script_v, updated=_date_text(now))
+            related="", drops="", icon="", ts=now, script=script_v, updated=_date_text(now),
+        card=f"{site_url}/og/prices.jpg?v=3", cardkind="summary_large_image")
         page = page.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex">', 1)
         (out_dir / f"{slug}.html").write_text(page, encoding="utf-8")
         slug_of[iid] = slug
@@ -4393,7 +4395,9 @@ ITEM_PAGE = """<!doctype html>
 <link rel="canonical" href="{url}">
 <meta property="og:title" content="{name} price in WoW Forever">
 <meta property="og:description" content="{desc}">
-<meta property="og:image" content="https://margintools.app/og-image.png?v=7">
+<meta property="og:site_name" content="Margin">
+<meta property="og:image" content="{card}">
+<meta name="twitter:card" content="{cardkind}">
 <script type="application/ld+json">{{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{{"@type":"ListItem","position":1,"name":"Margin","item":"{home}/"}},{{"@type":"ListItem","position":2,"name":"Prices","item":"{home}/#s=prices"}},{{"@type":"ListItem","position":3,"name":"{name_json}","item":"{url}"}}]}}</script>
 <link rel="icon" href="/favicon.svg?v=4" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png?v=4" type="image/png" sizes="32x32">
