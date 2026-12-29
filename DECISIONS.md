@@ -5,6 +5,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Product
 
+- **Today's AH Ledger in Gold** (12/28/2026, Zach: "exactly what you've spent on the AH today and what you've earned from the AH", "Side by side looks best", then "One bar, but stylize it a bit"; after 2.0.9):
+  earned against spent in one bar of Margin's arrows, the side that's ahead pushing into the other; sold and bought under it, one line an item, deposits and fees included. The numbers are always the gold that really moved. A sale counts
+  when its gold is taken from the mail; until then it's "on its way, not counted yet". Today only, on purpose: week, month and lifetime are for the website ("too cluttered in the addon").
 - **Three of the site's ideas in the addon** (12/28/2026, Zach: "Whatever features we add here, we should attempt to also bring into the addon, but still keeping the addon functional and not
   overwhelming", then "Beside the list but make it more obvious something is missing", and for the route card "Similar to how we have the dungeon artwork, yes"; after 2.0.9). **Raid**: your bag
   beside the list, a place for everything ticked: red with "need 3" and grey until you have it all, the bright part is the share you have, full colour with a check when packed. **Dungeons**: "how
