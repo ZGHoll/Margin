@@ -123,6 +123,13 @@ check("one market: no 'cheapest' box, no 'across all'", "Cheapest market today" 
 check("no sales: no sold a day", "Sold a day" not in pg)
 check("no icon file: no icon, no broken image", "iicon\"><img" not in pg)
 check("no icon file: its link shows the Prices card", 'og:image" content="https://m.test/og/prices.jpg' in pg and 'twitter:card" content="summary_large_image"' in pg)
+# (on the server the pages come before this run's icons.json, so the icon is always the cache's: until 12/29/2026 none was found there)
+u.ICON_CACHE = u.CACHE_DIR / "icons.json"
+u.save_json(u.ICON_CACHE, {"icons": {"909": ["https://render.worldofwarcraft.com/forever-us/icons/56/7.jpg", 1], "910": ["", 1]}})
+check("the kept lookups: only icons that were found, without the server's name", u.icon_addresses() == {"909": "forever-us/icons/56/7.jpg"}, u.icon_addresses())
+pg = run_top(500, 502, icons=False, second_market=False)
+check("no icons.json yet: the icon comes from the kept lookups", 'iicon"><img src="https://render.worldofwarcraft.com/forever-us/icons/56/7.jpg"' in pg and 'og:image" content="https://render.worldofwarcraft.com/forever-us/icons/56/7.jpg"' in pg)
+u.ICON_CACHE.unlink()
 pg = run_top(400, 502, icons=False)
 check("below normal", "<b>20% below</b>" in pg)
 repo_js = (pathlib.Path(__file__).resolve().parents[2] / "site" / "item.js").read_text()

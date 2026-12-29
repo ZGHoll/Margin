@@ -2732,6 +2732,17 @@ ICON_CACHE = CACHE_DIR / "icons.json"
 ICON_HOST = "https://render.worldofwarcraft.com/"  # the page's security settings allow images from here only
 
 
+def icon_addresses():
+    """{item id: icon address after ICON_HOST}, from site/icons.json, else from the lookups kept in the cache. The item pages are
+    made before this run's icons.json, so on the server it's always the cache, which has whole addresses and when each was looked up
+    (read as if it were icons.json until 12/29/2026: no item page had an icon)."""
+    ready = load_json(SITE_DIR / "icons.json", None) or {}
+    if ready.get("host") == ICON_HOST and ready.get("icons"):
+        return ready["icons"]
+    kept = (load_json(ICON_CACHE, None) or {}).get("icons") or {}
+    return {i: v[0][len(ICON_HOST):] for i, v in kept.items() if isinstance(v, list) and v and str(v[0]).startswith(ICON_HOST)}
+
+
 def build_icons(token, region, config, data):
     """Writes site/icons.json: {"icons": {item id: icon address}, "q": {item id: quality 0-5}} for every item the page
     can show. Icon addresses come from Blizzard's item media (looked up a batch per run and kept in cache/icons.json);
@@ -4088,9 +4099,7 @@ def build_item_pages(data, house_lists, all_recipes, profession_data, config, no
     default_key = f"{data.get('ruleset')}:{data.get('default_house')}"
     default_label = labels.get(default_key, "your auction house")
     sales = load_json(SITE_DIR / "sales.json", None) or {}
-    icon_file = load_json(SITE_DIR / "icons.json", None) or load_json(CACHE_DIR / "icons.json", None) or {}
-    icon_host = str(icon_file.get("host") or "")
-    icon_paths = (icon_file.get("icons") or {}) if icon_host.startswith("https://render.worldofwarcraft.com/") else {}
+    icon_host, icon_paths = ICON_HOST, icon_addresses()
     sold_default = ((sales.get("houses") or {}).get(default_key)) or {}
     sold_hours = sales.get("hours") or []
     # what each item crafts into (default house prices, 25th percentile, 5% cut) and which profession
