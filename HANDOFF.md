@@ -156,6 +156,8 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
   Lines are kept for today only; after 30 days a day keeps its two totals (`gold.ahDays`), from now on, so a lifetime can be shown later.
 - **Next, not built, needs Zach's OK first: the AH history on the website** (today, week, month, lifetime; "strictly for the website via companion. I think it's too cluttered in the addon"), without an account. Possible with the connection of app 0.2.4 (`/me`, a random number): about 2 KB a player, so size is no problem;
   KV writes are (1,000 a day), so it goes along with the write it already does. It would change "the ledger never leaves your PC" (DECISIONS.md) and `/me`'s "no gold": its own switch, off by default; mockup first. The PC keeps the history, the site only shows a copy.
+  **Mocked up 12/29, waits for Zach's pick:** a tab "Your ledger" in Prices, only there when it's on. "1 Pick a stretch" (Today, week, month, since you started as rows; the arrow opens one, a bar a day) or "2 The climb" (one line of how far ahead you are). Switch in the app under "Keep margintools.app up to date":
+  "Add my auction house gold to it", off by default. To build: the addon has to keep totals per item (it keeps items for today only; day totals go back 30 days), and whoever has the app's "Copy link" sees the gold too, which the switch must say.
 - The first demo and the tour video: `8 Mockups and tests/Website without the AI look` (PC and Drive). No Discord posts for this one (Zach).
 
 ## Waiting on Zach
