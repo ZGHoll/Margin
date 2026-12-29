@@ -298,7 +298,19 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 - WoWInterface, once it's clear it lists WoW: Forever.
 - Site: data.json prices split by market; phone tap targets and the cut-off gold per hour column of Dungeons and Farm routes (mockups
   first); one-folder pick; QR from addon to phone.
-- Not checked: a Features part switched back on without a reload (cooldowns, craft timer); Opera's auto sync in a real Opera.
+- Not checked: Opera's auto sync in a real Opera. (A Features part switched back on: it asks for a reload, checked 12/29/2026.)
+
+### Addon review, 12/29/2026 (Zach: "See what can be refined, adjusted, improved, or added"): waits for Zach's picks
+Every page of the newest build drawn and read, against usage (24 players, week of 12/21) and Horde PvP's numbers. Each visual one needs a mockup first.
+1. **Gear with random names ("of the Bear") has no Margin price**: nothing on its tooltip, not on Sell, and the disenchant queue can't say it's worth more sold. 2,816 of 4,088 green
+   weapons and armor have no usual price (part of them are just never listed). The hourly data already keeps one per version (`market_key`, "12031~b12740"); the game gives a bag item's version
+   (`GetItemKeyFromItem`).
+2. **Flips from your own scan**: the page has 10 from the price file, up to a day old; the 12:31 scan had 73 well-known items 25%+ under usual for 1g+ profit each, 17 of them among the 500 busiest.
+3. **Best crafts: yours first.** Recipes are saved per character (`gold.recipes`); of the page's 25, Zach's tailor can make 1.
+4. Two things are called Scan (the footer's reads items and professions, the auction house's reads prices). 5. Market sorts by units, so 8 of its first 13 are ammo: by gold changing hands instead.
+6. The craft page adds one at a time and doesn't say what you have. 7. "Tell me under this price", checked by each scan. 8. A floor price on Sell. 9. Settings in odd places (Share with Margin under
+   Gathering; Dungeon tracker and leaderboards under Gold). 10. Count which 2.0 pages get opened (all of them count as "home" now).
+Fixed on the way (hub-ideas a33e5e0): with several versions of an item listed, its lowest price came from the dearest.
 
 ## Files: the same folders on Zach's PC and the Drive (12/24/2026)
 - PC: `C:\Users\zachd\OneDrive\Documents\Margin Tools`. Drive: `G:\My Drive\Margin Tools`. In both: 1 Ready to post, 2 Posted, 3 Recordings, 4 Photo posts, 5 Logos and
