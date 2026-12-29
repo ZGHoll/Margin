@@ -147,7 +147,8 @@ do
   for i = 1, 8 do rows[i] = { itemKey = { itemID = 2000 + i }, minPrice = at[i], totalQuantity = 3, containsOwnerItem = i == 6 or nil } end
   rows[9] = { itemKey = { itemID = 2008, itemSuffix = 4 }, minPrice = 70000, totalQuantity = 1 }
   CLASS[2008] = 4 RARE[2008] = true
-  local was = MH.confirmed
+  local was, B = MH.confirmed, MP.best
+  MP.best = { ["1:909"] = { flips = { { "Little history, in the file", 20000, 40, 1, 2005, 60000, 100000 } } } }
   MH.confirmed = "1:909"
   T = T + 1000 SC.start() run()
   local d = SC.deals("1:909")
@@ -166,10 +167,23 @@ do
   local made = MP.time
   MP.time = C - 60
   check("deals: ...not once the prices are newer", SC.deals("1:909") == nil)
-  C, MP.time = C - 4 * 3600, C - 4 * 3600 - 60
-  check("deals: a scan of today beside newer prices counts", SC.deals("1:909") ~= nil)
-  MP.time = made
-  MH.confirmed, MP.normal, MP.now = was, keep[1], keep[2]
+  C, MP.time = C - 4 * 3600, C - 5 * 3600
+  -- one of the price file's: still there, gone, or not looked at since
+  check("a flip of the price file: still at that price", SC.still(2005, 1, 60000, "1:909") == "yes")
+  check("...gone when it costs more", SC.still(2005, 1, 50000, "1:909") == "no" and SC.still(2999, 1, 50000, "1:909") == "no")
+  check("...green gear a scan leaves out: can't tell", SC.still(2008, 2, 1, "1:909") == nil)
+  CLASS[2010] = 4
+  check("...green gear not in it", SC.still(2010, 2, 60000, "1:909") == nil)
+  check("...rare gear not in it: gone", SC.still(2010, 3, 60000, "1:909") == "no")
+  MP.time = C + 60
+  check("...nor when the file is newer than the scan", SC.still(2005, 1, 60000, "1:909") == nil)
+  MP.time = C - 5 * 3600
+  MH.setLow(2005, nil)
+  check("...bought since", SC.still(2005, 1, 60000, "1:909") == "no")
+  MarginScannerDB.deals["1:909"][3].t = 1
+  check("...part of the house scanned: not told", SC.still(2999, 1, 50000, "1:909") == nil)
+  CLASS[2010], MP.time = nil, made
+  MH.confirmed, MP.normal, MP.now, MP.best = was, keep[1], keep[2], B
   MA.fileOf(nil) CLASS[2008], RARE[2008] = nil, nil
 end
 

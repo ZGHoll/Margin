@@ -212,9 +212,9 @@ SC.DEAL, SC.BAIT, SC.FELL, SC.LEAST = 0.75, 0.25, 0.7, 5000   -- (LEAST: 50 silv
 local function cheap(low, usual, now)
   return low <= math.min(usual, now or usual) * SC.DEAL and low >= usual * SC.BAIT and (now or usual) >= usual * SC.FELL
 end
-local OLD = 3 * 3600   -- a scan older than this only counts when the price file is older still
 local found, foundSig = nil, nil
--- { { id, low, usual, gain }, ... }, the most profit on one first, and when it was scanned. nil: no scan that counts.
+-- { { id, low, usual, gain }, ... }, the most profit on one first, and when it was scanned. nil: no scan newer than the
+-- price file (which has read the whole house itself, and knows how many are that cheap).
 function SC.deals(house)
   local all = type(MarginScannerDB) == "table" and type(MarginScannerDB.deals) == "table" and MarginScannerDB.deals[house or ""]
   if type(all) ~= "table" then return nil end
@@ -222,7 +222,7 @@ function SC.deals(house)
   for i = 1, #CLASSES do
     local c = all[i]
     local t = type(c) == "table" and type(c.p) == "string" and tonumber(c.t) or nil
-    if t and (t >= made or clock() - t < OLD) then at = math.min(at or t, t) sig[#sig + 1] = i .. "@" .. t end
+    if t and t >= made then at = math.min(at or t, t) sig[#sig + 1] = i .. "@" .. t end
   end
   if not at then return nil end
   sig = table.concat(sig, " ")
@@ -244,6 +244,26 @@ function SC.deals(house)
   table.sort(list, function(a, b) if a.gain ~= b.gain then return a.gain > b.gain end return a.id < b.id end)
   found, foundSig = list, sig
   return list, at
+end
+
+-- Is one of the price file's own flips still there? id, its quality and what each cost then. "yes": a scan since saw it at
+-- that price, "no": it's gone, nil: no scan since has looked (most green gear is left out of a scan).
+function SC.still(id, q, each, house)
+  local all = type(MarginScannerDB) == "table" and type(MarginScannerDB.deals) == "table" and MarginScannerDB.deals[house or ""]
+  if type(all) ~= "table" then return nil end
+  local MH, made, whole = MarginHouse, tonumber(MarginPrices and MarginPrices.time) or 0, true
+  for i = 1, #CLASSES do
+    local c = all[i]
+    if type(c) == "table" and type(c.p) == "string" and (tonumber(c.t) or 0) >= made then
+      local low = tonumber(("," .. c.p .. ","):match("," .. id .. ":(%d+),"))
+      if low then
+        if MH.confirmed == house and (MH.seenAt[id] or 0) - (time() - clock()) >= c.t then low = MH.lowest[id] end   -- (looked at since)
+        return low and low <= each * 1.001 and "yes" or "no"
+      end
+    else whole = false end
+  end
+  if gear(id) and (q or 0) < 3 then return nil end
+  return whole and "no" or nil
 end
 
 local function log(j, how)
@@ -405,6 +425,9 @@ local function settle(j)
   -- what each goes for, from the price file's own order; all the categories so far when the house was only told now
   local todo, map, deals = j.told and low or j.low, {}, {}
   for i = j.told and j.class or 1, j.class do deals[j.order[i]] = {} end
+  local best = MarginPrices and type(MarginPrices.best) == "table" and MarginPrices.best[j.house]
+  local flips = {}   -- the price file's own: what each costs now is kept either way, to tell whether it's still there
+  for _, f in ipairs(type(best) == "table" and type(best.flips) == "table" and best.flips or {}) do flips[f[5] or 0] = true end
   j.told = true
   local was = MarginAuction.fileOf(j.house)
   n = 0
@@ -417,7 +440,7 @@ local function settle(j)
       map[id], j.made[id] = each, each
     end
     -- (yours may be the cheapest; and a kind of gear in several versions has no one usual price)
-    if sure == "solid" and not m[3] and not (m[4] and gear(id)) and deals[m[5]] and cheap(m[1], usually, w and w[1]) then
+    if not m[3] and not (m[4] and gear(id)) and deals[m[5]] and (flips[id] or sure == "solid" and cheap(m[1], usually, w and w[1])) then
       table.insert(deals[m[5]], id .. ":" .. math.floor(m[1]))
     end
     n = n + 1

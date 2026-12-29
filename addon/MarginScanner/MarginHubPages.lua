@@ -1408,10 +1408,23 @@ local function liveFlips()
   local all, at = nil, nil
   if MarginScan and MarginScan.deals then all, at = MarginScan.deals(house()) end
   if not all then return nil end
+  -- The price file's own that are still there keep how many there are; those a scan leaves out (most green gear) stay, with
+  -- how old they are.
+  local list, mine, h = {}, {}, house()
+  for _, f in ipairs((flips())) do
+    local id = f[5]
+    local still = id and f[6] and (f[7] or 0) > 0 and MarginScan.still(id, f[4], f[6], h)
+    if id and f[6] and (f[7] or 0) > 0 and still ~= "no" then
+      mine[id] = true
+      list[#list + 1] = { id = id, low = f[6], usual = f[7], gain = f[2], file = f, old = still ~= "yes" }
+    end
+  end
+  for _, x in ipairs(all) do if not mine[x.id] then list[#list + 1] = x end end
+  table.sort(list, function(a, b) if a.gain ~= b.gain then return a.gain > b.gain end return a.id < b.id end)
   local daily, less = {}, {}
-  for _, x in ipairs(all) do
-    local h = IT.hist(x.id)
-    x.sold = h and (h.sold or 0) >= 1 and h.sold or nil
+  for _, x in ipairs(list) do
+    local s = IT.hist(x.id)
+    x.sold = s and (s.sold or 0) >= 1 and s.sold or nil
     table.insert(x.sold and daily or less, x)
   end
   return daily, less, at
@@ -1419,23 +1432,29 @@ end
 local function under(x) return math.floor((1 - x.low / x.usual) * 100 + 0.5) end
 -- The same as a row of the price file's, for the flip's own page and the home card: how many are that cheap isn't known.
 local function asFlip(x)
+  if x.file then return x.file end
   local name, q = IT.name(x.id)
   return { name, x.gain, under(x), q or 1, x.id, x.low, x.usual }
 end
 HB.asFlip, HB.liveFlips = asFlip, liveFlips   -- (for tests)
 local function liveRow(x)
-  return { icon = icon(x.id), item = x.id, name = IT.colored(x.id), sub = x.sold and ("~" .. commas(x.sold) .. " a day") or nil,
-    mid = coins(x.low) .. grey(" \194\183 " .. under(x) .. "% under"), value = GREEN .. "+" .. coins(x.gain) .. "|r",
-    go = function() HB.open("flip", x.id) end }
+  local f, dot = x.file, " \194\183 "
+  local many = f and f[10] and (f[9] or 1) > 1 and commas(f[9]) .. grey(" for ") .. coins(f[10])
+  local sub = x.sold and ("~" .. commas(x.sold) .. " a day") or nil
+  local ago = x.old and MarginAuction.ago(tonumber(MarginPrices.time))
+  if ago then sub = (sub and sub .. dot or "") .. "seen " .. ago end   -- (not in the scan: the price file's)
+  return { icon = icon(x.id, f and f[1]), item = x.id, name = f and (QUALITY[f[4]] or WHITE) .. f[1] .. "|r" or IT.colored(x.id), sub = sub,
+    mid = (many or coins(x.low)) .. grey(dot .. (f and f[3] or under(x)) .. "% under"), value = GREEN .. "+" .. coins(x.gain) .. "|r",
+    go = function() HB.open("flip", f and f[1] or x.id) end }
 end
 local DAILY, LESS = "Sells every day", "Sells less often"
 HB.add("prices", { key = "flips", label = "Flips", feature = "ah", build = function(p)
   p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "Listed well under its usual price")
   p.L = HB.rows(p.box, { valueW = 90, midW = 190, more = p.box.note, empty = "No good flips at this market right now." })
   p.daily = HB.panel(p, 0, p.top, PW, LIST_H(DEALS), DAILY)
-  p.D = HB.rows(p.daily, { valueW = 90, midW = 150, more = p.daily.note })
+  p.D = HB.rows(p.daily, { valueW = 90, midW = 190, more = p.daily.note })
   p.less = HB.panel(p, 0, p.top + LIST_H(1) + GAP, PW, PH - p.top - LIST_H(1) - GAP, LESS)
-  p.E = HB.rows(p.less, { valueW = 90, midW = 150, more = p.less.note })
+  p.E = HB.rows(p.less, { valueW = 90, midW = 190, more = p.less.note })
 end, refresh = function(p, _, fresh)
   local daily, less, at = liveFlips()
   local both = daily ~= nil and #daily > 0 and #less > 0
@@ -1457,7 +1476,8 @@ end, refresh = function(p, _, fresh)
     p.L.set(rowsOf(list), not fresh)
     return
   end
-  label(p.box, "Listed well under its usual price")
+  local ago = MarginAuction.ago(tonumber(MarginPrices and MarginPrices.time))
+  label(p.box, "Listed well under its usual price" .. (ago and " \194\183 " .. ago or ""))
   local list, full = flips()
   local rows = {}
   for _, f in ipairs(list) do

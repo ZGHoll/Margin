@@ -883,6 +883,7 @@ do
   local f = HB.pages.flips.frame
   check("flips: no scan: the price file's, one list", f.box:IsShown() and not f.daily:IsShown() and plain(f.L.data[1].name) == "File Flip")
   SOLD[701], SOLD[702] = 64, 0
+  B.flips = {}
   deals = { { id = 702, low = 100000, usual = 200000, gain = 90000 }, { id = 701, low = 20000, usual = 41000, gain = 18950 }, { id = 703, low = 10000, usual = 20000, gain = 9000 } }
   HB.open("flips")
   check("flips: a scan: two lists", not f.box:IsShown() and f.daily:IsShown() and f.less:IsShown() and #f.D.data == 1 and #f.E.data == 2 and #f.D.rows == 1 and #f.E.rows == 11)
@@ -893,6 +894,19 @@ do
   check("flips: opens the item with its deal", HB.current() == "flip" and HB.pages.flip.frame.h.name:GetText():find("Thing 701", 1, true), HB.pages.flip.frame.h.name:GetText())
   HB.open("home")
   check("flips: Home shows the best that sells every day", HB.pages.home.frame.cards[2].sub:GetText():find("51%% below"), HB.pages.home.frame.cards[2].sub:GetText())
+  -- the price file's own: still there (with how many), gone, or not in a scan (how old it is)
+  local STILL = { [2447] = "yes", [2448] = "no" }
+  local wasStill = SC.still
+  SC.still = function(id) return STILL[id] end
+  B.flips = { { "Shadow Potion", 198659, 32, 1, 2447, 7000, 10300, 900, 73, 516000 }, { "Gone Potion", 99000, 32, 1, 2448, 7000, 10300, 900, 10, 70000 }, { "Gloves of the Bandit", 20720, 56, 2, 2449, 18099, 40862, 1, 1, 18099 } }
+  SOLD[2447] = 780 MarginPrices.time = time() - 7200
+  HB.open("flips")
+  check("flips: the price file's, still there: how many and for how much", plain(f.D.data[1].name) == "Shadow Potion" and plain(f.D.data[1].mid):find("^73 for ") and plain(f.D.data[1].sub) == "~780 a day", plain(f.D.data[1].mid))
+  check("flips: one that's gone isn't shown", #f.D.data == 2 and #f.E.data == 3)
+  check("flips: not in a scan: says when it was seen", plain(f.E.data[2].name) == "Gloves of the Bandit" and plain(f.E.data[2].sub) == "seen 2h ago", plain(f.E.data[2].sub))
+  f.D.data[1].go()
+  check("flips: ...and opens with all of them", HB.pages.flip.frame.F.data[1].name == "All the cheap ones", HB.pages.flip.frame.F.data[1].name)
+  SC.still, B.flips, MarginPrices.time = wasStill, {}, nil
   deals = { { id = 703, low = 10000, usual = 20000, gain = 9000 } }
   HB.open("flips")
   check("flips: only one kind: one list, named for it", f.box:IsShown() and not f.daily:IsShown() and f.box.label:GetText():find("^SELLS LESS OFTEN") and #f.L.data == 1, f.box.label:GetText())
