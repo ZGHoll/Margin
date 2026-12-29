@@ -118,11 +118,11 @@ for (const h of data.houses) {
     const all = m.dungeonRows(dungeons, key, 0, 0, (verified && verified.dungeons) || {}) || [];
     const d = all[0];
     if (d) best.dungeon = [d.d.name, Math.round(d.perHour), d.players, String(d.d.levels || "")];   // already copper
-    // 1.9: the addon's dungeon list (Today's best > See the best dungeons): the best 15, gold per hour and per run
+    // 1.9: the addon's dungeon list (Today's best > See the best dungeons): every one of them, best first, gold per hour and per run (all since 12/28/2026: "how long have you got" is for every level)
     // for one player of the usual group, clear minutes (real once players have recorded runs), levels, players,
     // and the three most valuable drops [name, copper per clear (all of that item a clear drops)].
     const names = dungeons.items || {};   // id -> [name, quality]
-    best.dungeons = all.slice(0, 15).map((r) => [r.d.name, Math.round(r.perHour), Math.round(r.each), r.minutes,
+    best.dungeons = all.map((r) => [r.d.name, Math.round(r.perHour), Math.round(r.each), r.minutes,
       String(r.d.levels || ""), r.players, r.real ? 1 : 0,
       (r.top || []).slice(0, 3).map((t) => [String((names[String(t[0])] || [])[0] || ("Item " + t[0])), Math.round(t[2] || 0)])]);
   }

@@ -67,6 +67,102 @@ local function head(p) local h = HB.head(p, p.top) h.top = p.top return h end
 
 -- ================================================================ Plan (home)
 local CARD_W, CARD_H = (PW - 3 * GAP) / 4, 92
+-- A zone's map from the game's own files, with what you've explored: W wide on f, its left edge at left. from, tall: only
+-- that much of it from the top (from false: the middle). Returns a function that shows a zone, or nothing for a zone the
+-- game has no map of.
+local function zoneArt(f, left, W, from, tall, layer)
+  local tiles, used, shown, top = {}, 0, false, 0
+  local function tile(file, x, y, w, h, sub, u, v)   -- u, v: how much of the file the picture fills
+    local x2, y1, y2 = math.min(W, x + w), math.max(top, y), math.min(top + tall, y + h)
+    if x2 <= x or y2 <= y1 then return end
+    used = used + 1
+    local t = tiles[used]
+    if not t then t = f:CreateTexture(nil, "BACKGROUND") tiles[used] = t end
+    t:SetDrawLayer(layer or "BACKGROUND", sub)
+    t:SetTexture(file)
+    t:SetTexCoord(0, (x2 - x) / w * u, (y1 - y) / h * v, (y2 - y) / h * v)
+    t:ClearAllPoints()
+    t:SetPoint("TOPLEFT", left + x, -(y1 - top))
+    t:SetSize(x2 - x, y2 - y1)
+    t:SetVertexColor(0.72, 0.72, 0.72)
+    t:Show()
+  end
+  return function(map)
+    if shown == map then return used > 0 end
+    shown, used = map, 0
+    pcall(function()
+      local L = C_Map.GetMapArtLayers(map)[1]
+      local k = W / L.layerWidth
+      top = from or math.max(0, (L.layerHeight * k - tall) / 2)
+      local cols = math.ceil(L.layerWidth / L.tileWidth)
+      for i, file in ipairs(C_Map.GetMapArtLayerTextures(map, 1)) do
+        tile(file, (i - 1) % cols * L.tileWidth * k, math.floor((i - 1) / cols) * L.tileHeight * k, L.tileWidth * k, L.tileHeight * k, 0, 1, 1)
+      end
+      -- the parts you've explored come as their own pictures
+      for _, e in ipairs(C_MapExplorationInfo and C_MapExplorationInfo.GetExploredMapTextures(map) or {}) do
+        local across, down = math.ceil(e.textureWidth / L.tileWidth), math.ceil(e.textureHeight / L.tileHeight)
+        for r = 0, down - 1 do
+          for c = 0, across - 1 do
+            local w = math.min(L.tileWidth, e.textureWidth - c * L.tileWidth)
+            local h = math.min(L.tileHeight, e.textureHeight - r * L.tileHeight)
+            local fw, fh = 16, 16   -- (the files are a power of two; the picture fills the top left of one)
+            while fw < w do fw = fw * 2 end
+            while fh < h do fh = fh * 2 end
+            tile(e.fileDataIDs[r * across + c + 1], (e.offsetX + c * L.tileWidth) * k, (e.offsetY + r * L.tileHeight) * k, w * k, h * k, 1, w / fw, h / fh)
+          end
+        end
+      end
+    end)
+    if used == 0 then shown = false end   -- (not there yet: asked again next time)
+    for i = used + 1, #tiles do tiles[i]:Hide() end
+    return used > 0
+  end
+end
+-- The answer on top of a page (which dungeon, which route next): its picture fades in from the right, as on the home cards.
+local PIC_W = 400
+local function answerCard(p, h, go)
+  local c = CreateFrame("Button", nil, p)
+  c:SetSize(PW, h)
+  c:SetPoint("TOPLEFT", 0, -p.top)
+  c.back = c:CreateTexture(nil, "BACKGROUND")
+  c.back:SetAllPoints()
+  c.shade = c:CreateTexture(nil, "ARTWORK")
+  c.shade:SetSize(PIC_W + 1, h)
+  c.shade:SetPoint("TOPRIGHT")
+  c.hot = c:CreateTexture(nil, "ARTWORK", nil, 1)
+  c.hot:SetAllPoints()
+  c.hot:SetColorTexture(1, 1, 1, 0.04)
+  c.hot:Hide()
+  MarginUI.onTheme(function()
+    local r, g, b = MarginUI.rgb("soft")
+    c.back:SetColorTexture(r, g, b, 1)
+    if c.shade.SetGradient and CreateColor then
+      c.shade:SetColorTexture(1, 1, 1, 1)
+      c.shade:SetGradient("HORIZONTAL", CreateColor(r, g, b, 1), CreateColor(r, g, b, 0))
+    else
+      c.shade:SetColorTexture(r, g, b, 0.7)
+    end
+  end)
+  c.ask = text(c, 10, "label")
+  MarginUI.sectionLabel(c.ask, 10)
+  c.go = false
+  c:SetScript("OnEnter", function(self) self.hot:Show() end)
+  c:SetScript("OnLeave", function(self) self.hot:Hide() end)
+  c:SetScript("OnHide", function(self) self.hot:Hide() end)
+  c:SetScript("OnClick", function(self) if self.go then MarginUI.click() HB.open(go, self.go) end end)
+  return c
+end
+local function clicky(b, go)   -- a whole panel you can click
+  b:EnableMouse(true)
+  b:SetScript("OnMouseUp", go)
+  b.hot = b:CreateTexture(nil, "BORDER")
+  b.hot:SetAllPoints()
+  if not MarginUI.roundTexture(b.hot, 6, 1, 1, 1, 0.03) then b.hot:SetColorTexture(1, 1, 1, 0.03) end
+  b.hot:Hide()
+  b:HookScript("OnEnter", function() b.hot:Show() end)
+  b:HookScript("OnLeave", function() b.hot:Hide() end)
+  b:HookScript("OnHide", function() b.hot:Hide() end)
+end
 local function buildHome(p)
   HOME.buildSearch(p, 0, 0, PW, 34)
   -- the weekly competition, while one runs; Start here, until Got it (never both: Start here first)
@@ -129,17 +225,6 @@ local function buildHome(p)
     c:SetScript("OnHide", function(self) self.hot:Hide() end)
     c:SetScript("OnClick", function(self) if self.go then MarginUI.click() self.go() end end)
     p.cards[i] = c
-  end
-  local function clicky(b, go)   -- a whole panel you can click
-    b:EnableMouse(true)
-    b:SetScript("OnMouseUp", go)
-    b.hot = b:CreateTexture(nil, "BORDER")
-    b.hot:SetAllPoints()
-    if not MarginUI.roundTexture(b.hot, 6, 1, 1, 1, 0.03) then b.hot:SetColorTexture(1, 1, 1, 0.03) end
-    b.hot:Hide()
-    b:HookScript("OnEnter", function() b.hot:Show() end)
-    b:HookScript("OnLeave", function() b.hot:Hide() end)
-    b:HookScript("OnHide", function() b.hot:Hide() end)
   end
   local function number(key, label, go)
     local b = HB.panel(p, 0, 0, HALF, 92, label)
@@ -736,14 +821,74 @@ local function showKind(p)
   return k
 end
 local KIND = { herb = "herb", ore = "ore" }
+-- With Herbalism or Mining, the list is what your skill can farm, and the next route that pays better than all of those is
+-- on top, with how many points it takes (from the website, Zach, 12/28/2026). Without either: every route, as before.
+local NEXT_H = 80
+local function bySkill(all)   -- of every route: what you can farm (nil without a skill for what's picked), and the next one up
+  local can, best, up, known = {}, 0, nil, false
+  local skills = { Herbalism = MarginLoop.skill("Herbalism") or false, Mining = MarginLoop.skill("Mining") or false }
+  for _, x in ipairs(all) do
+    local r = x.route
+    local sk = skills[r.prof]
+    if sk and wanted(r) then
+      known = true
+      if (r.skill or 0) <= sk then
+        can[#can + 1] = x
+        best = math.max(best, x.est or 0)
+      end
+    end
+  end
+  if not known then return nil end
+  for _, x in ipairs(all) do   -- (the best of each skill comes first in the list)
+    local r = x.route
+    local sk = skills[r.prof]
+    if sk and wanted(r) and (r.skill or 0) > sk and (x.est or 0) > best then
+      local more = r.skill - sk
+      if not up or more < up.more then up = { x = x, more = more } end
+    end
+  end
+  return can, up
+end
 HB.add("gathering", { key = "routes", label = "Routes", feature = "gather", build = function(p)
   kindPicker(p)
+  local c = answerCard(p, NEXT_H, "route")
+  p.next = c
+  c.zone = zoneArt(c, PW - PIC_W, PIC_W, false, NEXT_H, "BORDER")
+  c.ask:SetPoint("TOPLEFT", 13, -13)
+  c.ask:SetText("NEXT UP")
+  c.mark = c:CreateTexture(nil, "OVERLAY")
+  c.mark:SetSize(18, 18)
+  c.mark:SetPoint("TOPLEFT", 13, -31)
+  c.name = text(c, 17)
+  c.name:SetPoint("LEFT", c.mark, "RIGHT", 8, 0)
+  c.sub = text(c, 12)
+  c.sub:SetPoint("TOPLEFT", 13, -57)
   p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "Farm routes, best first")
   p.L = HB.rows(p.box, { valueW = 110, midW = 90, more = p.box.note, empty = "No routes in this copy. Update Margin Tools to get them." })
+  p.all = #p.L.rows
 end, refresh = function(p, _, fresh)
   local rows = {}
   showKind(p)
-  for _, x in ipairs(MarginRoute.allRanked()) do if wanted(x.route) then rows[#rows + 1] = routeRow(x) end end
+  local all = MarginRoute.allRanked()
+  local can, up = bySkill(all)
+  p.next:SetShown(up ~= nil)
+  local y = p.top + (up and NEXT_H + GAP or 0)
+  p.box:SetHeight(PH - y)
+  p.box:SetPoint("TOPLEFT", 0, -y)
+  p.L.show(up and math.floor((PH - y - 32 - 6) / HB.ROW) or p.all)
+  if up then
+    local r = up.x.route
+    local c, m = p.next, r.prof == "Mining" and ORE_MARK or HERB_MARK
+    c.go = r.id
+    c.mark:SetTexture(m[1])
+    c.mark:SetTexCoord(m[2], m[3], m[4], m[5])
+    set(c.name, WHITE .. r.zone .. "|r")
+    set(c.sub, perHour(up.x.est) .. grey(" \194\183 " .. r.prof .. " " .. r.skill .. ", " .. up.more .. (up.more == 1 and " point to go" or " points to go")))
+    c.shade:SetShown(c.zone(r.map))
+  end
+  local list = can and #can > 0 and can or nil
+  set(p.box.label, string.upper(list and "What you can farm now, best first" or "Farm routes, best first"))
+  for _, x in ipairs(list or all) do if wanted(x.route) then rows[#rows + 1] = routeRow(x) end end
   p.L.set(rows, not fresh)
 end })
 -- One route (Zach's mockup, 12/21/2026): its loop on the zone's map, and what to go for. Every pick redraws the loop,
@@ -760,47 +905,8 @@ local function zoneMap(parent)   -- the zone's map from the game's files, with r
   m.top = CreateFrame("Frame", nil, m)
   m.top:SetAllPoints()
   m.top:SetFrameLevel(m.art:GetFrameLevel() + 2)
-  m.tiles, m.lines, m.dots, m.rings, m.edges, m.pen, m.tips, m.used = {}, {}, {}, {}, {}, {}, {}, 0
-  local function tile(file, x, y, w, h, layer, u, v)
-    m.used = m.used + 1
-    local t = m.tiles[m.used]
-    if not t then t = m.art:CreateTexture(nil, "BACKGROUND") m.tiles[m.used] = t end
-    t:SetDrawLayer("BACKGROUND", layer)
-    t:SetTexture(file)
-    t:SetTexCoord(0, u or 1, 0, v or 1)
-    t:ClearAllPoints()
-    t:SetPoint("TOPLEFT", x, -y)
-    t:SetSize(w, h)
-    t:SetVertexColor(0.72, 0.72, 0.72)
-    t:Show()
-  end
-  function m.zone(map)
-    if m.map == map then return end
-    m.map, m.used = map, 0
-    pcall(function()
-      local L = C_Map.GetMapArtLayers(map)[1]
-      local k = MAP_W / L.layerWidth
-      local cols = math.ceil(L.layerWidth / L.tileWidth)
-      for i, file in ipairs(C_Map.GetMapArtLayerTextures(map, 1)) do
-        tile(file, (i - 1) % cols * L.tileWidth * k, math.floor((i - 1) / cols) * L.tileHeight * k, L.tileWidth * k, L.tileHeight * k, 0)
-      end
-      -- the parts you've explored come as their own pictures
-      for _, e in ipairs(C_MapExplorationInfo and C_MapExplorationInfo.GetExploredMapTextures(map) or {}) do
-        local across, down = math.ceil(e.textureWidth / L.tileWidth), math.ceil(e.textureHeight / L.tileHeight)
-        for r = 0, down - 1 do
-          for c = 0, across - 1 do
-            local w = math.min(L.tileWidth, e.textureWidth - c * L.tileWidth)
-            local h = math.min(L.tileHeight, e.textureHeight - r * L.tileHeight)
-            local fw, fh = 16, 16   -- (the files are a power of two; the picture fills the top left of one)
-            while fw < w do fw = fw * 2 end
-            while fh < h do fh = fh * 2 end
-            tile(e.fileDataIDs[r * across + c + 1], (e.offsetX + c * L.tileWidth) * k, (e.offsetY + r * L.tileHeight) * k, w * k, h * k, 1, w / fw, h / fh)
-          end
-        end
-      end
-    end)
-    for i = m.used + 1, #m.tiles do m.tiles[i]:Hide() end
-  end
+  m.lines, m.dots, m.rings, m.edges, m.pen, m.tips = {}, {}, {}, {}, {}, {}
+  m.zone = zoneArt(m.art, 0, MAP_W, 0, MAP_H)
   local function spot(list, i, file, x, y, size, key, alpha)
     local t = list[i]
     if not t then t = m.top:CreateTexture(nil, "OVERLAY") t:SetTexture(MarginUI.MEDIA .. file) list[i] = t end
@@ -1362,16 +1468,116 @@ end })
 
 -- ================================================================ Dungeons
 local function dungeonList() local h = house() return h and MarginPrices and MarginPrices.dungeons and MarginPrices.dungeons[h] or {} end
+-- How long have you got? (from the website, Zach, 12/28/2026) Picked beside the tabs and remembered: the dungeon that pays
+-- the most in that time on top, as often as it fits, then everything else that fits, then what only just doesn't.
+local TIMES = { { "30 min", 30, "Got half an hour?" }, { "1 hour", 60, "Got an hour?" }, { "2 hours", 120, "Got two hours?" }, { "Any" } }
+local BIG_H = 104
+local function timePicked()
+  local t = (gdb() or {}).dungeonTime
+  for _, x in ipairs(TIMES) do if x[2] and x[2] == t then return t, x[3] end end
+end
+-- fits: { dungeon, how often, copper in all }, the most first. over: the dungeons that need a little longer.
+local function inTime(t)
+  local level, fits, over = tonumber(UnitLevel and UnitLevel("player")) or 0, {}, {}
+  for _, d in ipairs(dungeonList()) do
+    local from, to = tostring(d[5]):match("^(%d+)%D+(%d+)")
+    from, to = tonumber(from) or 0, tonumber(to) or 60
+    if d[4] > 0 and (level <= 0 or from <= level + 2 and to >= level - 2) then   -- (the site's rule)
+      local n = math.floor(t / d[4])
+      if n > 0 then fits[#fits + 1] = { d, n, n * d[3] } elseif d[4] <= t * 1.25 then over[#over + 1] = d end
+    end
+  end
+  table.sort(fits, function(a, b)
+    if a[3] ~= b[3] then return a[3] > b[3] end
+    if a[1][4] ~= b[1][4] then return a[1][4] < b[1][4] end
+    return a[1][1] < b[1][1]
+  end)
+  table.sort(over, function(a, b) if a[3] ~= b[3] then return a[3] > b[3] end return a[1] < b[1] end)
+  for i = #over, 1, -1 do if fits[1] and over[i][3] <= fits[1][3] then table.remove(over, i) end end   -- worth a few minutes more?
+  return fits, over
+end
+local function clears(n) return n == 1 and "1 clear" or n .. " clears" end
 HB.add("dungeons", { key = "dungeons", label = "Best dungeons", feature = "dungeons", build = function(p)
+  p.times = {}
+  for i = 1, #TIMES do   -- (placed from the right edge)
+    local t = TIMES[#TIMES + 1 - i]
+    local b = HB.pick(p, t[1])
+    b.t = t[2] or false
+    b:SetScript("OnClick", function(self)
+      local d = gdb()
+      if not d or (timePicked() or false) == self.t then return end
+      MarginUI.click()
+      d.dungeonTime = self.t or nil
+      HB.refresh(true)
+    end)
+    if i == 1 then b:SetPoint("TOPRIGHT", 0, -1) else MarginUI.before(b, p.times[i - 1]) end
+    p.times[i] = b
+  end
+  local c = answerCard(p, BIG_H, "dungeon")
+  p.big = c
+  c.art = c:CreateTexture(nil, "BORDER")
+  c.art:SetSize(PIC_W, BIG_H)
+  c.art:SetPoint("TOPRIGHT")
+  c.art:SetVertexColor(0.7, 0.7, 0.7)
+  c.ask:SetPoint("TOPLEFT", 13, -13)
+  c.name = text(c, 20)
+  c.name:SetPoint("TOPLEFT", 13, -31)
+  c.pay = text(c, 17)
+  c.pay:SetPoint("TOPLEFT", 13, -60)
+  c.sub = text(c, 12, "grey")
+  c.sub:SetPoint("TOPLEFT", 13, -82)
   p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "Gold per hour, for one player")
   p.L = HB.rows(p.box, { valueW = 100, midW = 190, more = p.box.note, empty = "No dungeon values in this price file. Update Margin Tools for today's." })
+  p.all = #p.L.rows
 end, refresh = function(p, _, fresh)
-  local rows = {}
-  for _, d in ipairs(dungeonList()) do
-    rows[#rows + 1] = { name = WHITE .. d[1] .. "|r", sub = d[5], mid = d[4] .. " min" .. grey(" \194\183 ") .. coins(d[3]) .. grey(" a run"),
-      value = perHour(d[2]), go = function() HB.open("dungeon", d[1]) end }
+  local rows, t, ask = {}, timePicked()
+  local fits, over
+  if t then fits, over = inTime(t) end
+  local top = fits and fits[1]
+  for _, b in ipairs(p.times) do
+    b.pick(b.t == (t or false))
+    b:SetShown(#dungeonList() > 0)
+  end
+  p.big:SetShown(top ~= nil)
+  local y = p.top + (top and BIG_H + GAP or 0)
+  p.box:SetHeight(PH - y)
+  p.box:SetPoint("TOPLEFT", 0, -y)
+  p.L.show(top and math.floor((PH - y - 32 - 6) / HB.ROW) or p.all)
+  local label = not t and "Gold per hour, for one player" or top and "Also fits" or #over > 0 and "Nothing fits, but these are close" or "Gold per hour, for one player"
+  set(p.box.label, string.upper(label))
+  if not t or not top and #over == 0 then
+    for _, d in ipairs(dungeonList()) do
+      rows[#rows + 1] = { name = WHITE .. d[1] .. "|r", sub = d[5], mid = d[4] .. " min" .. grey(" \194\183 ") .. coins(d[3]) .. grey(" a run"),
+        value = perHour(d[2]), go = function() HB.open("dungeon", d[1]) end }
+    end
+    if t and #rows > 0 then set(p.box.label, string.upper("Nothing at your level fits, so here are all of them")) end
+  end
+  if top then
+    local c, d, n = p.big, top[1], top[2]
+    c.go = d[1]
+    set(c.ask, string.upper(ask))
+    set(c.name, d[1])
+    set(c.pay, coins(top[3]) .. grey(" each"))
+    set(c.sub, (n == 1 and "One clear, " or n .. " clears, ") .. (d[7] == 1 and "" or "about ") .. d[4] .. " min" .. (n > 1 and " each" or "")
+      .. " \194\183 " .. d[6] .. " players \194\183 level " .. d[5])
+    local art = IT.art(d[1])
+    c.art:SetShown(art ~= nil)
+    c.shade:SetShown(art ~= nil)
+    if art then
+      c.art:SetTexture(art)
+      c.art:SetTexCoord(0.05, 0.95, 0.24, 0.55)   -- a strip of the painting below its logo, in its own shape (the screens are 4 to 3)
+    end
+    for i = 2, #fits do
+      local x, much, sum = fits[i][1], fits[i][2], fits[i][3]
+      rows[#rows + 1] = { name = WHITE .. x[1] .. "|r", sub = x[5], mid = clears(much) .. grey(" \194\183 " .. much * x[4] .. " min"),
+        value = coins(sum), go = function() HB.open("dungeon", x[1]) end }
+    end
+  end
+  for _, x in ipairs(t and over or {}) do
+    rows[#rows + 1] = { name = grey(x[1]), sub = x[5], mid = grey("needs " .. x[4] .. " min"), value = coins(x[3]), go = function() HB.open("dungeon", x[1]) end }
   end
   if #rows == 0 and not house() then rows[1] = { name = "Pick your auction house first", go = function() HB.go("house") end } end
+  if #rows == 0 and top then rows[1] = { name = grey("Nothing else does.") } end
   p.L.set(rows, not fresh)
 end })
 HB.add("dungeons", { key = "dungeon", tab = "dungeons", hidden = true, feature = "dungeons", build = function(p)

@@ -480,7 +480,43 @@ do
   check("raid: counts as the site has them (2 h, 15 min, 30 min on two weapons, fixed)", n() == "2,16,16,10,6", n())
   check("raid: the night, the flasks, and what's left after your bags", L.total == 400000 + 16000 + 100000 + 240000 and L.flasks == 400000 and L.left == 400000 + 16000 + 60000, L.left)
   check("raid: an item nobody lists is said, not priced", L.none == 1 and p.foot:GetText():find("1 item without a price", 1, true) ~= nil, p.foot:GetText())
-  check("raid: rows", #p.list == 5 and p.rows[4].mid:GetText():find("4 of", 1, true) ~= nil and p.rows[5].mid:GetText():find("have 6", 1, true) ~= nil and p.rows[3].value:GetText():find("none anywhere", 1, true) ~= nil)
+  check("raid: rows", #p.list == 5 and p.rows[4].mid:GetText():find("need 6", 1, true) ~= nil and p.rows[5].mid:GetText():find("have 6", 1, true) ~= nil and p.rows[3].value:GetText():find("none anywhere", 1, true) ~= nil)
+  local function slots() local o = {} for _, x in ipairs(p.slots) do if x:IsShown() then o[#o + 1] = x end end return o end
+  check("raid bag: a place for everything ticked, in the list's order", #slots() == 5 and slots()[1].x.id == p.list[1].x.id and slots()[5].x.id == p.list[5].x.id, #slots())
+  check("raid bag: what's missing says how many", slots()[4].tag:IsShown() and slots()[4].need:GetText() == "need 6" and not slots()[4].check:IsShown(), slots()[4].need:GetText())
+  check("raid bag: what you have is packed", slots()[5].check:IsShown() and not slots()[5].tag:IsShown() and not slots()[5].dim:IsShown())
+  check("raid bag: how many are missing", p.bag.note:GetText():find("4 missing", 1, true) ~= nil, p.bag.note:GetText())
+  do
+    local tip, had = {}, GameTooltip.AddLine
+    GameTooltip.AddLine = function(_, t) tip[#tip + 1] = tostring(t) end
+    slots()[4].scripts.OnEnter(slots()[4])
+    GameTooltip.AddLine = had
+    check("raid bag: the mouse over one says what's missing, and lights it up", table.concat(tip, "/"):find("Need 6 more", 1, true) ~= nil and table.concat(tip, "/"):find("you have 4 of 10", 1, true) ~= nil and slots()[4].hot:IsShown() and not slots()[3].hot:IsShown(), table.concat(tip, "/"))
+    slots()[4].scripts.OnLeave(slots()[4])
+    check("raid bag: ... and out again", not slots()[4].hot:IsShown())
+    slots()[4].scripts.OnClick(slots()[4])
+    check("raid bag: a click opens its ranks in the list", p.open == p.list[4].x.orig and #p.list > 5, #p.list)
+    slots()[4].scripts.OnClick(slots()[4])
+    check("raid bag: and closes them", not p.open and #p.list == 5)
+    local first = p.rows[1]
+    first.tick.scripts.OnClick(first.tick)
+    check("raid bag: left out of the list, out of the bag", #slots() == 4 and slots()[1].x.id ~= 1, #slots())
+    for _, b in ipairs(p.rows) do if b.x and b.x.orig == 1 and b.kind == "item" then b.tick.scripts.OnClick(b.tick) break end end
+    check("raid bag: ticked again, back in its place", #slots() == 5 and slots()[1].x.id == 1)
+    local g, wide = nil, nil
+    p.slots[1].SetSize = function(_, w) wide = w end
+    HB.refresh() g = wide
+    for id = 9001, 9010 do MarginHubRaid.addItem(p.spec, id) end HB.refresh()
+    check("raid bag: more than 12 get smaller, all inside the panel", #slots() == 15 and wide < g, #slots() .. " " .. tostring(wide))
+    for id = 9001, 9010 do MarginHubRaid.dropItem(p.spec, id) end HB.refresh()
+    check("raid bag: and big again", #slots() == 5 and wide == g)
+    p.rows[1].scripts.OnEnter(p.rows[1])
+    check("raid bag: a row lights up its place", slots()[1].hot:IsShown() and p.over == p.rows[1])
+    p.first = 1 HB.refresh()
+    check("raid bag: still lit after a redraw", slots()[1].hot:IsShown())
+    p.rows[1].scripts.OnLeave(p.rows[1])
+    check("raid bag: and out", not slots()[1].hot:IsShown() and not p.over)
+  end
   P.raid.prices["1:114"] = "13:500,3:900" HB.refresh()
   check("raid: listed at another market only", p.rows[3].value:GetText():find("none listed", 1, true) ~= nil, p.rows[3].value:GetText())
   P.raid.prices["1:114"] = "13:500" HB.refresh()
@@ -490,7 +526,7 @@ do
   GetCursorPosition = function() return cursor end
   sl.GetEffectiveScale = function() return 2 end
   sl.GetLeft = function() return 100 end
-  local function at(h) cursor = (100 + 4 + (h - 0.5) / 11.5 * 142) * 2 end   -- the mouse over that many hours
+  local function at(h) cursor = (100 + 4 + (h - 0.5) / 11.5 * 88) * 2 end   -- the mouse over that many hours
   local drawn, real = 0, HB.refresh
   HB.refresh = function(...) drawn = drawn + 1 return real(...) end
   at(4.5) sl.scripts.OnMouseDown(sl, "LeftButton")
@@ -812,6 +848,99 @@ do
   check("Both: everything, unknown items too", #rowsOf("nodes") == 3 and next(d.gatherShow) == nil)
   d.nodes, d.gatherShow = had, show
   errs("Herbs / Ore / Both")
+end
+-- 12/28: how long have you got, on Dungeons
+do
+  local d, real, lv = MarginGold.db(), MarginPrices.dungeons, UnitLevel
+  local h = d.house
+  local function row(name, each, mins, levels, sure) return { name, math.floor(each / mins * 60), each, mins, levels, 5, sure or 0, {} } end
+  MarginPrices.dungeons = { [h] = { row("Fast Keep", 200000, 32, "58-60", 1), row("Long Spire", 595000, 60, "55-60", 1), row("Tiny Hall", 187000, 28, "55-60"), row("Low Mine", 74000, 35, "17-26"), row("Huge Depths", 6800000, 193, "52-60") } }
+  local level = 60
+  UnitLevel = function() return level end
+  d.dungeonTime = nil
+  HB.open("dungeons")
+  local p = HB.pages.dungeons.frame
+  local any, two, one, half = p.times[1], p.times[2], p.times[3], p.times[4]
+  local function names() local o = {} for _, r in ipairs(rowsOf("dungeons")) do o[#o + 1] = tostring(r.name):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") end return table.concat(o, ",") end
+  check("time: Any to begin with, the list as it was", any.on and not p.big:IsShown() and names() == "Fast Keep,Long Spire,Tiny Hall,Low Mine,Huge Depths", names())
+  local full = #p.L.rows
+  one.scripts.OnClick(one)
+  check("an hour: what pays the most in it, not per hour", one.on and not any.on and p.big:IsShown() and p.big.name:GetText() == "Long Spire" and d.dungeonTime == 60, p.big.name:GetText())
+  check("an hour: once, from real clears", p.big.sub:GetText():find("One clear, 60 min", 1, true) == 1, p.big.sub:GetText())
+  check("an hour: twice beats once, and what doesn't fit isn't there", names() == "Tiny Hall,Fast Keep", names())
+  check("an hour: how often and how long", rowsOf("dungeons")[1].mid:find("2 clears", 1, true) and rowsOf("dungeons")[1].mid:find("56 min", 1, true) ~= nil, rowsOf("dungeons")[1].mid)
+  check("the list is shorter under the card, and inside its panel", #p.L.rows < full and 32 + #p.L.rows * HB.ROW <= HB.PH - p.top - 104 - HB.GAP, #p.L.rows)
+  half.scripts.OnClick(half)
+  check("half an hour: the only one that fits, an estimate says about", p.big.name:GetText() == "Tiny Hall" and p.big.sub:GetText():find("about 28 min", 1, true) ~= nil, p.big.sub:GetText())
+  check("half an hour: what's worth a few minutes more, and no other", names() == "Fast Keep" and rowsOf("dungeons")[1].mid:find("needs 32 min", 1, true) ~= nil, names())
+  two.scripts.OnClick(two)
+  check("two hours: three clears", p.big.name:GetText() == "Long Spire" and rowsOf("dungeons")[1].mid:find("4 clears", 1, true) ~= nil and names() == "Tiny Hall,Fast Keep", names())
+  p.big.scripts.OnClick(p.big)
+  check("the card opens its dungeon", HB.current() == "dungeon")
+  HB.open("home") HB.open("dungeons")
+  check("the pick is remembered", two.on and p.big:IsShown())
+  level = 20
+  half.scripts.OnClick(half)
+  check("level 20, half an hour: only its own dungeons, close by", not p.big:IsShown() and names() == "Low Mine" and p.box.label:GetText():find("CLOSE", 1, true) ~= nil and #p.L.rows == full, names())
+  level = 54
+  one.scripts.OnClick(one)
+  check("two levels short is close enough, as on the site", p.big.name:GetText() == "Long Spire" and names() == "Tiny Hall", names())
+  level = 10 HB.refresh()
+  check("no dungeon for the level: all of them, and it says so", not p.big:IsShown() and #rowsOf("dungeons") == 5 and p.box.label:GetText():find("NOTHING AT YOUR LEVEL", 1, true) ~= nil, p.box.label:GetText())
+  level = 60
+  MarginPrices.dungeons = { [h] = { row("Long Spire", 595000, 60, "55-60", 1) } } HB.refresh()
+  check("one that fits and nothing else", p.big:IsShown() and names() == "Nothing else does.", names())
+  MarginPrices.dungeons = { [h] = {} } HB.refresh()
+  check("no values: no picks, no card", not p.big:IsShown() and not one:IsShown() and #rowsOf("dungeons") == 0)
+  MarginPrices.dungeons = real HB.refresh()
+  any.scripts.OnClick(any)
+  check("Any again: nothing kept", d.dungeonTime == nil and #p.L.rows == full)
+  UnitLevel = lv
+  errs("how long have you got")
+end
+-- 12/28: the next route your skill opens
+do
+  local ranked, skill, d = MarginRoute.allRanked, MarginLoop.skill, MarginGold.db()
+  local show = d.gatherShow
+  d.gatherShow = nil
+  local function R(id, prof, sk, est) return { route = { id = id, zone = "Zone " .. id, prof = prof, skill = sk, map = 1411 }, est = est } end
+  local list = { R("a", "Herbalism", 230, 400), R("b", "Herbalism", 300, 350), R("e", "Mining", 65, 300), R("c", "Herbalism", 195, 200), R("d", "Herbalism", 210, 90), R("f", "Mining", 1, 50) }
+  MarginRoute.allRanked = function() return list end
+  local herb, mine
+  MarginLoop.skill = function(prof) if prof == "Herbalism" then return herb end return mine end
+  HB.open("routes") HB.refresh(true)
+  local p = HB.pages.routes.frame
+  local full = #p.L.rows
+  local function zones() local o = {} for _, r in ipairs(rowsOf("routes")) do o[#o + 1] = r.name:match("Zone (%a)") end return table.concat(o) end
+  check("routes: without herbalism or mining, every one of them", not p.next:IsShown() and zones() == "abecdf", zones())
+  herb = 205 HB.refresh()
+  check("routes: what the skill can farm", zones() == "c", zones())
+  check("routes: next up is the first that pays better, not the first that opens", p.next:IsShown() and p.next.name:GetText():find("Zone a", 1, true) ~= nil and p.next.sub:GetText():find("25 points to go", 1, true) ~= nil, p.next.name:GetText())
+  check("routes: the list ends inside its panel", 32 + #p.L.rows * HB.ROW <= HB.PH - p.top - 80 - HB.GAP and #p.L.rows < full, #p.L.rows)
+  local went, open = nil, HB.open
+  HB.open = function(k, a) went = k .. ":" .. tostring(a) end
+  p.next.scripts.OnClick(p.next)
+  HB.open = open
+  check("routes: a click opens it", went == "route:a", went)
+  mine = 64 HB.refresh()
+  check("routes: both professions: the closest next one, everything you can do", p.next.name:GetText():find("Zone e", 1, true) ~= nil and p.next.sub:GetText():find("1 point to go", 1, true) ~= nil and zones() == "cf", zones())
+  herb = 230 HB.refresh()
+  check("routes: ore that pays less than your herbs isn't next", not p.next:IsShown(), p.next.name:GetText())
+  p.kinds[2].scripts.OnClick(p.kinds[2])
+  check("routes: with only Ore picked it is", p.next:IsShown() and p.next.name:GetText():find("Zone e", 1, true) ~= nil and zones() == "f", zones())
+  p.kinds[1].scripts.OnClick(p.kinds[1])
+  herb = 205 HB.refresh()
+  local kinds = p.kinds
+  kinds[3].scripts.OnClick(kinds[3])
+  check("routes: Herbs: the next herb route", p.next.name:GetText():find("Zone a", 1, true) ~= nil and zones() == "c", zones())
+  kinds[1].scripts.OnClick(kinds[1])
+  herb, mine = 300, nil HB.refresh()
+  check("routes: nothing better to come: no line", not p.next:IsShown() and zones() == "abcd" and #p.L.rows == full, zones())
+  herb = 1 HB.refresh()
+  check("routes: a new herbalist: the next one, and every route under it", p.next:IsShown() and p.next.name:GetText():find("Zone c", 1, true) ~= nil and #zones() == 6, zones())
+  MarginRoute.allRanked, MarginLoop.skill, d.gatherShow = ranked, skill, show
+  HB.refresh(true)
+  errs("next up")
 end
 -- 12/22: Ignore alts/bank on the Shopping list page
 do

@@ -13,7 +13,9 @@ MarginHubRaid = HR
 local IT = MarginItems
 local text, coins, S = HB.text, HB.coins, HB.S
 local PW, PH = HB.PW, HB.PH
-local GREEN = "|cff72d68f"
+local GREEN, RED = "|cff72d68f", "|cffff7b7b"
+local BAG_W = 191            -- your bag, beside the list (Zach, 12/28/2026)
+local LIST_W = PW - BAG_W - HB.GAP
 local ROW, ROWS = 24, 11     -- (the line under them holds "Add an item")
 local MIN_H, MAX_H = 0.5, 12
 
@@ -183,6 +185,8 @@ HR.tickBox = tickBox   -- (also on a farm route's page)
 
 local function set(f, t) MarginUI.setText(f, t) end
 local draw
+-- what's kept free at the right of a name: "need 16", its number and its price; or a rank's price and "Use this"
+local ITEM_R, RANK_R = 99 + 34 + 7 + 46 + 13, 82 + 82 + 6
 
 -- What a list was before Reset or a friend's list replaced it (HR.undo). Any change made after that keeps itself: the
 -- step back is gone, so Undo can never throw newer work away.
@@ -271,7 +275,7 @@ end
 local function opens(x) return #x.ranks > 1 or x.own end   -- has something under it
 local function numberBox(p, b)
   local e = CreateFrame("EditBox", nil, b)
-  e:SetSize(40, 20)
+  e:SetSize(34, 20)
   e:SetAutoFocus(false)
   e:SetFontObject(ChatFontNormal or GameFontHighlight)
   if MARGIN_TEXT_FONT then e:SetFont(MARGIN_TEXT_FONT, 12, "") end
@@ -304,6 +308,146 @@ local function numberBox(p, b)
   return e
 end
 
+-- What an item does and how it stands, under the mouse: the list has no room for it beside your bag.
+local function tell(owner, x, rank)
+  local id = rank or x.id
+  local it = info(id)
+  GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+  GameTooltip:SetText(it[1], 1, 1, 1)
+  if it[3] ~= "" then GameTooltip:AddLine(it[3], MarginUI.rgb("grey")) end
+  if not rank then
+    GameTooltip:AddLine(x.short == 0 and GREEN .. "You have " .. x.have .. ", and bring " .. x.n .. "|r"
+      or RED .. "Need " .. x.short .. " more|r" .. grey(", you have " .. x.have .. " of " .. x.n))
+  end
+  local c = unitPrice(id)
+  GameTooltip:AddLine(it[6] ~= 1 and c and coins(c) .. grey(" each") or grey(whyNoPrice(id, it)))
+  GameTooltip:Show()
+end
+
+-- ---------------------------------------------------------------- your bag (Zach, 12/28/2026: "beside the list", "more
+-- obvious something is missing"): a place for everything ticked, in the list's order. In full colour once you have it all;
+-- dim and red with how many you still need until then, filled from the bottom with the share you have.
+local function smaller(fs, on)
+  on = on and true or false
+  if fs.small == on then return end
+  fs.small = on
+  if MARGIN_TEXT_FONT then fs:SetFont(MARGIN_TEXT_FONT, on and 11 or 12, "") end
+end
+local GRID = { { 12, 3, 51, 6 }, { 24, 4, 36, 7 }, { 48, 6, 23, 5 } }   -- up to how many, in a row, their size, the gap
+local function lightSlot(p, x)   -- the one that belongs to the row under the mouse
+  for _, s in ipairs(p.slots) do s.hot:SetShown(x ~= nil and s.x ~= false and s.x.orig == x.orig) end
+end
+-- The mouse over a row or a place in the bag (b), or off it again. Asked again after a redraw: the item under a mouse that
+-- stayed put may be another one by then.
+local function over(p, b)
+  p.over = b and b:IsShown() and b.x and (b.kind == "item" or b.kind == "rank") and b or false
+  lightSlot(p, p.over and b.x or nil)
+  if p.over then tell(b, b.x, b.rank) else GameTooltip:Hide() end
+end
+local function buildBag(p)
+  p.over = false
+  p.bag = HB.panel(p, LIST_W + HB.GAP, 94, BAG_W, PH - 94 - 36, "Your bag")
+  p.slots = {}
+end
+local function newSlot(p)
+  local s = CreateFrame("Button", nil, p.bag)
+  s.edge = s:CreateTexture(nil, "BACKGROUND")
+  s.edge:SetAllPoints()
+  s.hole = s:CreateTexture(nil, "BORDER")
+  s.dim = s:CreateTexture(nil, "ARTWORK", nil, 1)
+  s.dim:SetDesaturated(true)
+  s.dim:SetVertexColor(0.42, 0.42, 0.42)
+  s.fill = s:CreateTexture(nil, "ARTWORK", nil, 2)
+  s.tag = s:CreateTexture(nil, "ARTWORK", nil, 3)
+  s.tag:SetPoint("TOPLEFT")
+  s.tag:SetPoint("TOPRIGHT")
+  s.tag:SetColorTexture(1, 0.482, 0.482, 1)
+  s.need = text(s, 11)
+  s.need:SetPoint("CENTER", s.tag, "CENTER", 0, 0)
+  s.shade = s:CreateTexture(nil, "ARTWORK", nil, 3)
+  s.shade:SetPoint("BOTTOMRIGHT", -2, 2)
+  s.shade:SetColorTexture(0.05, 0.06, 0.1, 0.85)
+  s.check = s:CreateTexture(nil, "OVERLAY")
+  s.check:SetTexture(MarginUI.MEDIA .. "Check")
+  s.check:SetVertexColor(0.447, 0.839, 0.561)
+  s.check:SetPoint("CENTER", s.shade, "CENTER", 0, 0)
+  s.hot = s:CreateTexture(nil, "OVERLAY")
+  s.hot:SetAllPoints()
+  s.hot:SetColorTexture(1, 1, 1, 0.14)
+  s.hot:Hide()
+  s.x, s.kind, s.rank = false, "item", false
+  s:SetScript("OnEnter", function(self)
+    if not self.x then return end
+    over(p, self)
+  end)
+  s:SetScript("OnLeave", function() over(p) end)
+  s:SetScript("OnClick", function(self)   -- its ranks open in the list
+    if not (self.x and opens(self.x)) then return end
+    finish(p)
+    MarginUI.click()
+    p.open = not sameRow(p, self.x) and self.x.orig or false
+    p.follow = p.open
+    HB.refresh()
+  end)
+  p.slots[#p.slots + 1] = s
+  return s
+end
+local function drawBag(p, rows)
+  local on, missing = {}, 0
+  for _, x in ipairs(rows) do
+    if x.on then
+      on[#on + 1] = x
+      if x.short > 0 then missing = missing + 1 end
+    end
+  end
+  local g = GRID[#GRID]
+  for i = #GRID, 1, -1 do if #on <= GRID[i][1] then g = GRID[i] end end
+  local many, size, gap = g[2], g[3], g[4]
+  local navy = { MarginUI.rgb("navy", 1) }
+  for i = 1, math.max(#p.slots, math.min(#on, g[1])) do
+    local s, x = p.slots[i] or newSlot(p), i <= g[1] and on[i] or false
+    s.x = x
+    s:SetShown(x ~= false)
+    if x then
+      local full = x.short == 0
+      s:SetSize(size, size)
+      s:ClearAllPoints()
+      s:SetPoint("TOPLEFT", 13 + (i - 1) % many * (size + gap), -34 - math.floor((i - 1) / many) * (size + gap))
+      local w = full and 1 or 2
+      if full then s.edge:SetColorTexture(MarginUI.rgb("btnHot", 1)) else s.edge:SetColorTexture(1, 0.482, 0.482, 1) end
+      s.hole:ClearAllPoints()
+      s.hole:SetPoint("TOPLEFT", w, -w)
+      s.hole:SetPoint("BOTTOMRIGHT", -w, w)
+      s.hole:SetColorTexture(navy[1], navy[2], navy[3], 1)
+      local pic, k, share = IT.iconFor(x.id, x.it[1]), size - 2 * w, math.min(1, x.have / x.n)
+      s.dim:SetTexture(pic)
+      s.dim:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+      s.dim:SetPoint("TOPLEFT", w, -w)
+      s.dim:SetSize(k, k)
+      s.dim:SetShown(share < 1)
+      s.fill:SetTexture(pic)
+      s.fill:ClearAllPoints()
+      s.fill:SetPoint("BOTTOMLEFT", w, w)
+      s.fill:SetSize(k, math.max(1, k * share))
+      s.fill:SetTexCoord(0.07, 0.93, 0.93 - 0.86 * share, 0.93)
+      s.fill:SetShown(share > 0)
+      s.tag:SetShown(not full)
+      s.need:SetShown(not full)
+      if not full then
+        s.tag:SetHeight(size > 40 and 16 or 12)
+        s.need:SetTextColor(navy[1], navy[2], navy[3])
+        set(s.need, (size > 40 and "need " or "") .. x.short)
+      end
+      local mark = size > 40 and 16 or 10
+      s.shade:SetSize(mark, mark)
+      s.check:SetSize(mark - 4, mark - 4)
+      s.shade:SetShown(full)
+      s.check:SetShown(full)
+    end
+  end
+  set(p.bag.note, #on == 0 and "" or missing == 0 and GREEN .. "All packed|r" or RED .. missing .. " missing|r")
+end
+
 local function buildRows(p)
   p.rows = {}
   for i = 1, ROWS do
@@ -331,7 +475,7 @@ local function buildRows(p)
     b.value = text(b, 12, nil, "RIGHT")
     b.value:SetPoint("RIGHT", -9, 0)
     b.num = numberBox(p, b)
-    b.num:SetPoint("RIGHT", -116, 0)
+    b.num:SetPoint("RIGHT", -99, 0)
     b.mid = text(b, 12, nil, "RIGHT")       -- "4 of", "have 6" before the number; a rank's price
     b.sep = b:CreateTexture(nil, "ARTWORK") -- "Left out"
     b.sep:SetHeight(1)
@@ -349,8 +493,14 @@ local function buildRows(p)
       if b.x then MarginUI.click() finish(p) p.open = false HR.dropItem(p.spec, b.x.orig) HB.refresh() end
     end)
     b.out:SetPoint("LEFT", 42, 0)
-    b:SetScript("OnEnter", function(self) if self.kind == "item" and opens(self.x) then self.back:Show() end end)
-    b:SetScript("OnLeave", function(self) if not (self.x and sameRow(p, self.x)) then self.back:Hide() end end)
+    b:SetScript("OnEnter", function(self)
+      if self.kind == "item" and opens(self.x) then self.back:Show() end
+      over(p, self)
+    end)
+    b:SetScript("OnLeave", function(self)
+      if not (self.x and sameRow(p, self.x)) then self.back:Hide() end
+      over(p)
+    end)
     b:SetScript("OnClick", function(self)
       if self.kind ~= "item" or not self.x then return end
       finish(p)
@@ -409,12 +559,12 @@ local function paintRow(p, b, e)
   b.icon:SetAlpha(item and not x.on and 0.4 or 1)
   b.name:ClearAllPoints()
   b.name:SetPoint("LEFT", item and 60 or 68, 0)
-  b.name:SetPoint("RIGHT", rank and -206 or -240, 0)
+  b.name:SetPoint("RIGHT", -(rank and RANK_R or ITEM_R), 0)
   b.mid:ClearAllPoints()
-  if rank then b.mid:SetPoint("RIGHT", -118, 0) else b.mid:SetPoint("RIGHT", b.num, "LEFT", -7, 0) end
+  if rank then b.mid:SetPoint("RIGHT", -82, 0) else b.mid:SetPoint("RIGHT", b.num, "LEFT", -7, 0) end
   local effect = it[3] ~= "" and (S("grey") .. "  " .. it[3] .. "|r") or ""
   if rank then
-    set(b.name, it[1] .. effect)
+    set(b.name, HB.firstFit(LIST_W - 8 - 68 - RANK_R, it[1] .. effect, it[1]))
     local c = price(id)
     set(b.mid, c and (coins(c) .. grey(" each")) or grey(whyNoPrice(id, it)))
     set(b.value, id == x.id and grey("in use") or "")
@@ -423,18 +573,19 @@ local function paintRow(p, b, e)
   b.tick.mark:SetShown(x.on)
   local quiet = not x.on or x.short == 0
   local own, bare = x.own and S("goldHi") .. "  yours|r" or "", quiet and grey(it[1]) or it[1]
-  local full = HB.firstFit(PW - 8 - 60 - 240, bare .. effect .. own, bare .. own)   -- (its effect goes before it's cut)
+  local full = HB.firstFit(LIST_W - 8 - 60 - ITEM_R, bare .. effect .. own, bare .. own, bare)   -- (its effect goes before it's cut)
   set(b.name, full)
   b.name:SetAlpha(x.on and 1 or 0.6)
   if opens(x) then   -- right behind the words (they're cut before the number)
     b.more:ClearAllPoints()
-    b.more:SetPoint("LEFT", 60 + math.min(HB.wide(full), PW - 8 - 60 - 240) + 7, 0)
+    b.more:SetPoint("LEFT", 60 + math.min(HB.wide(full), LIST_W - 8 - 60 - ITEM_R) + 7, 0)
     set(b.more, (sameRow(p, x) and S("goldHi") or S("grey")) .. ">|r")
   end
   if not (p.editing and p.editing.box == b.num) then
     if b.num:GetText() ~= tostring(x.n) then b.num:SetText(tostring(x.n)) b.num:SetCursorPosition(0) end
   end
   b.num:SetAlpha(x.on and 1 or 0.45)
+  smaller(b.value, x.on and x.short > 0 and not x.unit)   -- ("can't be traded" beside its number)
   if not x.on then
     set(b.mid, "")
     set(b.value, "")
@@ -442,7 +593,7 @@ local function paintRow(p, b, e)
     set(b.mid, GREEN .. "have " .. x.have .. "|r")
     set(b.value, grey("-"))
   else
-    set(b.mid, (x.have > 0 and grey(x.have .. " of") or ""))
+    set(b.mid, RED .. "need " .. x.short .. "|r")
     set(b.value, x.unit and coins(x.unit * x.short) or grey(whyNoPrice(id, it)))
   end
 end
@@ -453,12 +604,14 @@ function draw(p)
     local e = p.list[p.first + i - 1]
     if e then paintRow(p, b, e) b:Show() else b.kind, b.x = false, false b:Hide() end
   end
+  p.lenLabel:SetShown(n <= ROWS)   -- (no room for both)
+  if p.over then over(p, p.over) end
   set(p.scroll, n > ROWS and (p.first .. "-" .. math.min(n, p.first + ROWS - 1) .. " of " .. n .. " \194\183 scroll") or "")
 end
 
 -- Raid length: a slider in half hours, as on the site (Zach, 12/21/2026). The counts and the cost follow it while it
 -- moves; nothing is redrawn until it reaches another half hour, and it only watches the mouse while you hold it.
-local SLIDE = 150
+local SLIDE = 96
 local function setHours(h)
   h = math.max(MIN_H, math.min(MAX_H, math.floor(h * 2 + 0.5) / 2))
   if h == hours() then return end
@@ -518,7 +671,8 @@ HB.add("raid", { key = "raid", label = "Raid", feature = "raid", build = functio
   p.another:SetPoint("TOPRIGHT", 0, -3)
   p.h = HB.head(p, 40)
   p.hint = text(p, 12, "grey")   -- beside the spec's name, on its line (Zach, 12/22/2026)
-  p.box = HB.panel(p, 0, 94, PW, PH - 94 - 36, "What to bring")
+  p.box = HB.panel(p, 0, 94, LIST_W, PH - 94 - 36, "What to bring")
+  buildBag(p)
   p.scroll = text(p.box, 11, "grey")
   p.scroll:SetPoint("LEFT", p.box.label, "RIGHT", 12, 0)
   -- raid length, at the panel's right
@@ -572,6 +726,7 @@ end, refresh = function(p, _, fresh)
   p.spec = spec
   local ok = r ~= nil and spec ~= nil
   p.box:SetShown(ok and not p.choosing)
+  p.bag:SetShown(ok and not p.choosing)
   p.pick:SetShown(ok and p.choosing)
   p.another:SetShown(ok)
   p.none:SetText(ok and "" or "The raid lists come with the next price update.")
@@ -688,5 +843,6 @@ end, refresh = function(p, _, fresh)
     if from < p.first then p.first = from end
   end
   p.follow = false
+  drawBag(p, rows)
   draw(p)
 end })
