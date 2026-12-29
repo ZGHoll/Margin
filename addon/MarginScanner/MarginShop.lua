@@ -118,6 +118,12 @@ function MS.addTable(p)
   local l = MS.list() or { make = {}, buy = {} }
   merge(l.make, p.make)
   merge(l.buy, p.buy)
+  if type(p.ask) == "table" and p.ask.key then   -- what a craft request put here, so exactly that can go again (MS.dropAsk)
+    local mine = { make = {}, buy = {} }
+    for k, t in pairs(mine) do for _, e in ipairs(p[k]) do t[e[1]] = (t[e[1]] or 0) + e[2] end end
+    l.asks = type(l.asks) == "table" and l.asks or {}
+    l.asks[p.ask.key] = mine
+  end
   d.shop = #l.buy > 0 and l or nil   -- (crafts whose buyer brings everything: nothing to buy, they're in MS.crafts)
   MS.addCrafts(p.make)
   if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
@@ -283,7 +289,7 @@ function MS.craftsLeft(c, perCraft)
   local more = fresh(c)   -- (first: it brings an older entry up to date)
   return math.max(0, c.n - math.floor(((tonumber(c.made) or 0) + more) / math.max(perCraft or 1, 1)))
 end
--- A request that's done (or no longer yours to do): its crafts go, and what you had made of them.
+-- A request that's done (or no longer yours to do): its crafts go, what you had made of them, and what it had you buy.
 function MS.dropAsk(key)
   local list = MS.crafts()
   for i = #list, 1, -1 do
@@ -303,6 +309,20 @@ function MS.dropAsk(key)
       made = math.max(0, made - a.n)
     end
     if c.n <= 0 then table.remove(list, i) end
+  end
+  local l = MS.list()
+  local mine = l and type(l.asks) == "table" and l.asks[key]
+  if type(mine) == "table" then
+    l.asks[key] = nil
+    for _, k in ipairs({ "make", "buy" }) do
+      for i = #l[k], 1, -1 do
+        local e = l[k][i]
+        if not e[3] then e[2] = e[2] - (type(mine[k]) == "table" and tonumber(mine[k][e[1]]) or 0) end   -- (one with a name came from elsewhere)
+        if e[2] <= 0 then table.remove(l[k], i) end
+      end
+    end
+    if #l.buy == 0 then MS.clear(true) end
+    if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
   end
   MS.forgetFor()
 end
@@ -383,6 +403,7 @@ function MS.dropBuy(id)
   local l = MS.list()
   if not l then return end
   for i = #l.buy, 1, -1 do if l.buy[i][1] == id then table.remove(l.buy, i) end end
+  for _, a in pairs(type(l.asks) == "table" and l.asks or {}) do if type(a.buy) == "table" then a.buy[id] = nil end end   -- (added again later, it's yours)
   if #l.buy == 0 then MS.clear(true) end
   if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
 end
@@ -964,6 +985,8 @@ function MS.command(rest)
   MS.open()
 end
 
+-- Until a few seconds after login the counts can still be 0: nothing is counted as made.
+if IsLoggedIn and not IsLoggedIn() then MS.loading = true end
 -- Finished lists clear when you close the auction house.
 local ev = CreateFrame("Frame")
 pcall(ev.RegisterEvent, ev, "AUCTION_HOUSE_CLOSED")

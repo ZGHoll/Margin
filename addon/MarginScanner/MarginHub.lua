@@ -592,7 +592,7 @@ local function build()
       if spec and spec.tick and spec.frame then guard(spec.tick, spec.frame) end   -- only the numbers that move by the second
     end
   end)
-  f:HookScript("OnShow", function() HB.refresh() end)
+  f:HookScript("OnShow", function() local fresh = HB.owed HB.owed = nil HB.refresh(fresh) end)
   f:HookScript("OnHide", function() if MarginUI.homeClosed then MarginUI.homeClosed() end end)
   if MarginUI.escapable then MarginUI.escapable(f) end
   MarginController.add(f, { focus = true, close = function() f:Hide() end })
@@ -652,7 +652,8 @@ function HB.go(key, arg, back)
   frame.results:Hide()
   frame.find:SetShown(key ~= "home")
   -- back on a list: still scrolled to where you left it
-  if frame:IsShown() then HB.refresh(not back or spec.hidden or key == "settings") end
+  -- (a closed window is drawn as it opens: that draw has to know it's a new page, or what it was opened for is lost)
+  if frame:IsShown() then HB.refresh(not back or spec.hidden or key == "settings") else HB.owed = true end
   return spec.frame
 end
 function HB.back()

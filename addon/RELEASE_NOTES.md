@@ -15,6 +15,8 @@ Fixed
 - An error on the game's own Sell tab right after posting something.
 - A craft request where the buyer brings everything now shows its crafts on the Shopping list.
 - Your own craft request can no longer come back to you as an alert.
+- When someone changes a craft request or takes it back, its crafts and materials leave your Shopping list too.
+- Shift no longer drops the disenchant value from the Disenchant list's tooltips.
 - The Stockade counts as a full clear when Bazil Thredd dies.
 - Stratholme and Scarlet Monastery show their pictures.
 

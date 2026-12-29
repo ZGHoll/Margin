@@ -1295,7 +1295,12 @@ shift:SetScript("OnEvent", function(_, _, key)
   if key ~= "LSHIFT" and key ~= "RSHIFT" or (InCombatLockdown and InCombatLockdown()) then return end
   for _, tt in ipairs({ GameTooltip, ItemRefTooltip }) do
     -- (the game's own way to redraw one, on its next frame; it reads the item again, so nothing is added twice)
-    if tt and tt.RefreshDataNextUpdate and tt.IsShown and tt:IsShown() == true and tt.GetItem and select(2, tt:GetItem()) then pcall(tt.RefreshDataNextUpdate, tt) end
+    if tt and tt.RefreshDataNextUpdate and tt.IsShown and tt:IsShown() == true and tt.GetItem and select(2, tt:GetItem()) then
+      -- a row of Margin's with lines of its own under the item draws it itself: the game's way would lose them
+      local owner = tt.GetOwner and tt:GetOwner()
+      local own = type(owner) == "table" and rawget(owner, "redrawTip")
+      if own then pcall(own, owner) else pcall(tt.RefreshDataNextUpdate, tt) end
+    end
   end
 end)
 UI.shiftWatch = shift   -- (for tests)
