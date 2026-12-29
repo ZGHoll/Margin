@@ -304,5 +304,24 @@ check("disenchant: one short line", de(false) == "Margin / disenchant 42 10", de
 check("disenchant under a price", de(true) == "Disenchant / 42 10", de(true))
 DE.value = realValue
 check("the item page shows the tooltip's number", IT.today(10620) == 1455, IT.today(10620))
+-- the price lists are read in pieces before the first tooltip, and mean the same as read in one go
+do
+  local ids, want = {}, 0
+  for i = 1, 3000 do ids[i] = i .. ":" .. (i * 10) .. (i % 7 == 0 and "f" or "") end
+  MarginPrices.normal["1:9"] = table.concat(ids, ",")
+  MarginPrices.now["1:9"] = (("5,"):rep(3000))
+  local house, clockMs = MarginScannerDB.gold.house, 0
+  local stop = debugprofilestop
+  debugprofilestop = function() clockMs = clockMs + 0.5 return clockMs end
+  MarginScannerDB.gold.house = "1:9"
+  MA.warm()
+  local frames = 0
+  while MarginUI.quietFrame:IsShown() and frames < 500 do frames = frames + 1 MarginUI.quietFrame.scripts.OnUpdate(MarginUI.quietFrame, 0.02) if frames == 3 then want = MA.normal(2999) end end
+  check("the lists load over many frames", frames > 10 and frames < 500, frames)
+  check("a tooltip in the middle of it is right too", want == 29990, want)
+  check("all of it is there", MA.normal(3000) == 30000 and select(2, MA.normal(7)) == "fair" and select(2, MA.normal(8)) == "solid" and MA.now(3000) == 5)
+  debugprofilestop = stop
+  MarginScannerDB.gold.house = house
+end
 GetServerTime = gst
 done()

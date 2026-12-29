@@ -86,6 +86,8 @@ local tip = { GetItem = function() return "x", "|Hitem:10620::|h" end, AddDouble
 UI.itemTooltip(tip)
 check("price line added", lines[1] and lines[1]:find("Margin", 1, true) ~= nil, lines[1])
 check("one redraw", shows == 1, shows)
+UI.itemTooltip(tip, true)
+check("while the game builds it: no redraw of Margin's own (the game shows it right after)", shows == 1 and #lines >= 2, shows)
 -- Shift: the game redraws the tooltip that's up, once a press; never in a fight, never for another key
 local again = 0
 GameTooltip.RefreshDataNextUpdate = function() again = again + 1 end

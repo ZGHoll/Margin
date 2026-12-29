@@ -1154,6 +1154,30 @@ end
 -- Time per part over the last minute (milliseconds), plus Margin's memory. Costs nothing measurable: two clock reads.
 local perf, window = {}, { start = GetTime and GetTime() or 0 }
 UI.perf = perf
+-- Long work in pieces, so no single frame carries it (12/28/2026, Zach: "No stutters, no delays"). The work runs as a
+-- coroutine and calls UI.breathe() in its loops: once this frame's time is used it waits there for the next one. Called from
+-- anywhere else, breathe does nothing. (No pcall round a part that breathes: the game's Lua can't wait inside one.)
+local piece, pieceEnds
+local function msNow() return debugprofilestop and debugprofilestop() or GetTime() * 1000 end
+function UI.breathe() if piece and coroutine.running() == piece and msNow() >= pieceEnds then coroutine.yield() end end
+-- One frame's worth of it: true while there's more, and an error's text.
+function UI.piece(co, ms)
+  local was, ends = piece, pieceEnds
+  piece, pieceEnds = co, msNow() + ms
+  local ok, err = coroutine.resume(co)
+  piece, pieceEnds = was, ends
+  return coroutine.status(co) ~= "dead", not ok and tostring(err) or nil
+end
+-- Runs fn quietly over the next frames, one after another.
+local quiet, quietFrame = {}, CreateFrame("Frame")
+quietFrame:Hide()
+quietFrame:SetScript("OnUpdate", function()
+  local co = quiet[1]
+  if not co then quietFrame:Hide() return end
+  if not UI.piece(co, 2) then table.remove(quiet, 1) end
+end)
+function UI.quietly(fn) quiet[#quiet + 1] = coroutine.create(fn) quietFrame:Show() end
+UI.quietFrame = quietFrame   -- (for tests)
 function UI.timed(name, fn, ...)
   local clock = debugprofilestop
   if not clock then return fn(...) end
@@ -1236,7 +1260,9 @@ function UI.reloadPromptHide() if reloadBox then reloadBox:Hide() end end
 -- Margin's price line, disenchant line and counts on your characters go on item tooltips (and items linked in chat) in one pass with one redraw.
 -- One short line an item; the rest while Shift is held (12/28/2026). Pressing or letting go of Shift redraws the tooltip.
 function UI.more() return IsShiftKeyDown and IsShiftKeyDown() and true or false end
-local function itemTooltip(tt)
+-- `building`: the game is still putting the tooltip together and shows it itself afterwards. Showing it here as well had it,
+-- and every addon that reacts to it, laid out twice (12/28/2026, Zach: stutters over a long list of gear).
+local function itemTooltip(tt, building)
   if not (tt and tt.GetItem) then return end
   local added, priced = false, false
   if MarginAuction and MarginAuction.tooltipLine then
@@ -1259,10 +1285,10 @@ local function itemTooltip(tt)
     local ok, r = pcall(MarginBags.tooltipLine, tt, true)
     added = added or (ok and r)
   end
-  if added then tt:Show() end
+  if added and not building then tt:Show() end
 end
 UI.itemTooltip = itemTooltip
-local function timedTooltip(tt) UI.timed("tooltips", itemTooltip, tt) end
+local function timedTooltip(tt, building) UI.timed("tooltips", itemTooltip, tt, building == true) end
 local shift = CreateFrame("Frame")
 pcall(shift.RegisterEvent, shift, "MODIFIER_STATE_CHANGED")
 shift:SetScript("OnEvent", function(_, _, key)
@@ -1275,7 +1301,7 @@ end)
 UI.shiftWatch = shift   -- (for tests)
 if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
   TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tt)
-    if tt == GameTooltip or tt == ItemRefTooltip then timedTooltip(tt) end
+    if tt == GameTooltip or tt == ItemRefTooltip then timedTooltip(tt, true) end
   end)
 else
   for _, tt in ipairs({ GameTooltip, ItemRefTooltip }) do

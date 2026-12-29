@@ -860,6 +860,7 @@ loginEv:SetScript("OnEvent", function(_, event)
     i = i + 1
     if steps[i] then pcall(steps[i]) C_Timer.After(0.5, prebuild) end
   end
+  C_Timer.After(0.5, function() if MarginAuction and MarginAuction.warm then MarginAuction.warm() end end)   -- the first tooltip read 11,000 prices at once
   C_Timer.After(3, prebuild)   -- the home screen and Settings first, so a click right after a reload opens at once
 end)
 

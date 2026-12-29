@@ -59,16 +59,19 @@ function MA.normal(itemId, house)
   if not (itemId and house) then return nil end
   local t = normals[house]
   if not t then
-    t, fairs[house] = {}, {}
+    t = {}
+    local fair, n = {}, 0
     local text = MarginPrices and MarginPrices.normal and MarginPrices.normal[house]
     if type(text) == "string" then
       for id, c, f in text:gmatch("(%d+):(%d+)(f?)") do
         id = tonumber(id)
         t[id] = tonumber(c)
-        if f == "f" then fairs[house][id] = true end
+        if f == "f" then fair[id] = true end
+        n = n + 1
+        if n % 64 == 0 and MarginUI.breathe then MarginUI.breathe() end
       end
     end
-    normals[house] = t
+    normals[house], fairs[house] = t, fair   -- (only once it's whole)
   end
   local v = t[itemId]
   if v then return v, fairs[house][itemId] and "fair" or "solid" end
@@ -90,8 +93,10 @@ function MA.now(itemId, house, only)
     local P = MarginPrices
     local text, ids = P and P.now and P.now[house], P and P.normal and P.normal[house]
     if type(text) == "string" and type(ids) == "string" then
-      local cell = text:gmatch("(%d*),")
+      local cell, n = text:gmatch("(%d*),"), 0
       for id in ids:gmatch("(%d+):") do
+        n = n + 1
+        if n % 64 == 0 and MarginUI.breathe then MarginUI.breathe() end
         local c = cell()
         if not c then break end
         t[tonumber(id)] = tonumber(c)
@@ -105,6 +110,13 @@ function MA.now(itemId, house, only)
     price = row and row[itemId] or nil
   end
   return price, MarginPrices and tonumber(MarginPrices.time) or nil
+end
+
+-- Your house's price lists, read a little a frame before the first tooltip needs them: at login, and when the house changes.
+function MA.warm()
+  local house = myHouse()
+  if not house or (normals[house] and nows[house]) or not MarginUI.quietly then return end
+  MarginUI.quietly(function() MA.normal(0, house) MA.now(0, house) end)
 end
 
 -- How long ago that was: "40 min ago", "3h ago", "2 days ago", and the seconds (nil, nil: not known).

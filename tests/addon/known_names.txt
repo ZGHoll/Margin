@@ -37,9 +37,10 @@ SetTrainerServiceTypeFilter Settings SettingsPanel SlashCmdList SmartNavigation
 SmartNavigation_AddJumpNavigationOverride SmartNavigation_MarkFrameIgnoredContainerFrame TomTom TooltipUtil
 TradeSkillFrame TradeSkillFrame_SetSelection TradeSkillFrame_Update UIParent UISpecialFrames UNKNOWNOBJECT
 UnitCastingInfo UnitClass UnitExists UnitFactionGroup UnitGUID UnitIsDeadOrGhost UnitIsVisible UnitLevel
-UnitName UnitOnTaxi UnitPosition UpdateAddOnMemoryUsage WorldFrame WorldMapFrame _G date debugprofilestop
-debugstack error geterrorhandler hooksecurefunc ipairs issecretvalue math next pairs pcall rawget rawset
-select seterrorhandler setmetatable string strsplit table time tinsert tonumber tostring type wipe
+UnitName UnitOnTaxi UnitPosition UpdateAddOnMemoryUsage WorldFrame WorldMapFrame _G coroutine date
+debugprofilestop debugstack error geterrorhandler hooksecurefunc ipairs issecretvalue math next pairs pcall
+rawget rawset select seterrorhandler setmetatable string strsplit table time tinsert tonumber tostring type
+wipe
 
 # Globals set: only Margin's own.
 [write]
