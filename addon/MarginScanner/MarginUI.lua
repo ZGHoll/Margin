@@ -1234,12 +1234,15 @@ function UI.reloadPromptHide() if reloadBox then reloadBox:Hide() end end
 
 -- ---------------------------------------------------------------- one tooltip hook
 -- Margin's price line, disenchant line and counts on your characters go on item tooltips (and items linked in chat) in one pass with one redraw.
+-- One short line an item; the rest while Shift is held (12/28/2026). Pressing or letting go of Shift redraws the tooltip.
+function UI.more() return IsShiftKeyDown and IsShiftKeyDown() and true or false end
 local function itemTooltip(tt)
   if not (tt and tt.GetItem) then return end
-  local added = false
+  local added, priced = false, false
   if MarginAuction and MarginAuction.tooltipLine then
     local ok, r = pcall(MarginAuction.tooltipLine, tt, true)
-    added = added or (ok and r)
+    priced = ok and r or false
+    added = priced
   end
   if MarginAuction and MarginAuction.crateLine then   -- Waylaid crates: cheapest bundle to fill it (1.7.5)
     local ok, r = pcall(MarginAuction.crateLine, tt, true)
@@ -1248,7 +1251,7 @@ local function itemTooltip(tt)
   if MarginDisenchant and MarginDisenchant.addLines and UI.on("de") then
     local _, link = tt:GetItem()
     if link then
-      local ok, r = pcall(MarginDisenchant.addLines, tt, link, true)
+      local ok, r = pcall(MarginDisenchant.addLines, tt, link, true, priced)
       added = added or (ok and r)
     end
   end
@@ -1260,6 +1263,16 @@ local function itemTooltip(tt)
 end
 UI.itemTooltip = itemTooltip
 local function timedTooltip(tt) UI.timed("tooltips", itemTooltip, tt) end
+local shift = CreateFrame("Frame")
+pcall(shift.RegisterEvent, shift, "MODIFIER_STATE_CHANGED")
+shift:SetScript("OnEvent", function(_, _, key)
+  if key ~= "LSHIFT" and key ~= "RSHIFT" or (InCombatLockdown and InCombatLockdown()) then return end
+  for _, tt in ipairs({ GameTooltip, ItemRefTooltip }) do
+    -- (the game's own way to redraw one, on its next frame; it reads the item again, so nothing is added twice)
+    if tt and tt.RefreshDataNextUpdate and tt.IsShown and tt:IsShown() == true and tt.GetItem and select(2, tt:GetItem()) then pcall(tt.RefreshDataNextUpdate, tt) end
+  end
+end)
+UI.shiftWatch = shift   -- (for tests)
 if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
   TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tt)
     if tt == GameTooltip or tt == ItemRefTooltip then timedTooltip(tt) end

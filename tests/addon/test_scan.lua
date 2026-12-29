@@ -76,9 +76,13 @@ local function lines(id)
 end
 C = C + 120
 local l = lines(1001)
-check("tooltip: the scan's price and age", l[1]:find("Margin: now", 1, true) and l[2]:find("10% over usual", 1, true) and l[2]:find("2 min ago", 1, true), table.concat(l, " || "))
+check("tooltip: the scan's price", #l == 1 and l[1]:find("10% over usual", 1, true), table.concat(l, " || "))
+IsShiftKeyDown = function() return true end
+l = lines(1001)
+check("tooltip with Shift: its age", table.concat(l, " "):find("2 min ago", 1, true), table.concat(l, " || "))
+IsShiftKeyDown = function() return false end
 l = lines(5555)
-check("tooltip: an item without a usual price", #l == 2 and l[1]:find("Margin: now", 1, true) and l[2]:find("No usual price yet", 1, true), table.concat(l, " || "))
+check("tooltip: an item without a usual price", #l == 1 and l[1]:find("no usual price yet", 1, true), table.concat(l, " || "))
 
 -- a newer price file takes over
 MarginPrices.time = C + 10
@@ -151,7 +155,7 @@ C = C + 5
 fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 1010)
 check("own search: none listed", MA.now(1010) == nil, MA.now(1010))
 l = lines(1010)
-check("tooltip then: usually", l[1]:find("Margin: usually", 1, true), table.concat(l, " || "))
+check("tooltip then: none listed", l[1]:find("usually \194\183 none listed now", 1, true), table.concat(l, " || "))
 AH.HasFullCommoditySearchResults = function() return false end
 LISTINGS[1011] = { { auctionID = 3, unitPrice = 80, quantity = 10 } }
 fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", 1011)

@@ -1284,7 +1284,40 @@ local function hookList(list)
   end
 end
 
--- ---------------------------------------------------------------- normal price on item tooltips (anywhere: bags, loot, links)
+-- ---------------------------------------------------------------- the price on item tooltips (anywhere: bags, loot, links)
+-- One line (Zach, 12/28/2026, "1 One line" of three): the price now and how it compares with the usual one. Everything else
+-- only while Shift is held.
+local OLD = 3 * 3600   -- a price older than this says so in the line itself
+local function under(now, usual)
+  local pc = math.floor(math.abs(now / usual - 1) * 100 + 0.5)
+  return pc < 1 and "the usual price" or (pc .. "% " .. (now < usual and "under" or "over") .. " usual")
+end
+-- What the line says at the right of "Margin": coins, then grey words. nil: nothing to say about this item.
+function MA.priceWords(itemId)
+  local dot = " \194\183 "
+  local normal, sure = MA.normal(itemId)
+  local seen = MA.seenLow(itemId)
+  -- no usual price, but you've seen today's at the auction house yourself (MarginScan)
+  if (not normal or sure == "rough") and MarginScan and myHouse() then
+    local own, when = MarginScan.only(itemId, myHouse())
+    if own then
+      local ago, secs = MA.ago(when)
+      return coins(own) .. GREYC .. dot .. "no usual price yet" .. (secs >= OLD and (dot .. ago) or "") .. "|r", nil, nil, own, when, seen
+    end
+  end
+  if normal and sure == "rough" then return GREYC .. "about |r" .. coins(normal) .. GREYC .. dot .. "rarely listed|r", normal, sure, nil, select(2, MA.now(itemId)), seen end
+  if not normal then return seen and coins(seen) .. GREYC .. dot .. "cheapest you just saw|r" or nil, nil, nil, nil, nil, seen end
+  local now, at = MA.now(itemId)
+  local ago, secs = MA.ago(at)
+  local old = not secs or secs >= OLD
+  if now then return coins(now) .. GREYC .. dot .. under(now, normal) .. (ago and old and (dot .. ago) or "") .. "|r", normal, sure, now, at, seen end
+  -- no price now: none listed, when the prices are fresh enough to say so
+  local house = myHouse()
+  local P = MarginPrices   -- (an `at` that isn't the price file's: you looked yourself)
+  local none = not old and P ~= nil and (at ~= tonumber(P.time) or P.now and P.now[house or ""] ~= nil)
+  return coins(normal) .. GREYC .. " usually" .. (none and (dot .. "none listed now") or "") .. "|r", normal, sure, nil, at, seen
+end
+
 local function tooltipLine(tooltip, noShow)
   if not on() or not tooltip.GetItem then return end
   local gd = gdb()
@@ -1292,36 +1325,20 @@ local function tooltipLine(tooltip, noShow)
   local _, link = tooltip:GetItem()
   local itemId = link and tonumber(link:match("item:(%d+)"))
   if not itemId then return end
-  local normal, sure = MA.normal(itemId)
-  local seen = MA.seenLow(itemId)
-  -- no usual price, but you've seen today's at the auction house yourself (MarginScan)
-  local own, ownAt
-  if (not normal or sure == "rough") and MarginScan and myHouse() then own, ownAt = MarginScan.only(itemId, myHouse()) end
-  if not (normal or seen or own) then return end
-  if own then
-    tooltip:AddDoubleLine(GOLDC .. "Margin: now|r", coins(own) .. GREYC .. " each at " .. MarginGold.houseShort(houseName(myHouse())) .. "|r")
-    tooltip:AddLine(GREYC .. "No usual price yet \194\183 " .. MA.ago(ownAt) .. "|r")
-  elseif normal then
-    local at = (myHouse() and MarginGold.houseShort(houseName(myHouse())) or "your house") .. "|r"
-    local now, when
-    if sure ~= "rough" then now, when = MA.now(itemId) end
-    if now then
-      -- Today's price first, as other addons show it, then what it usually is (Zach, 12/28/2026, "1 Two lines").
-      -- "now" only while the prices are fresh: without the Windows app they can be a day old or more.
-      local ago, secs = MA.ago(when)
-      local pc = math.floor(math.abs(now / normal - 1) * 100 + 0.5)
-      tooltip:AddDoubleLine(GOLDC .. ((secs and secs < 3 * 3600) and "Margin: now|r" or "Margin: latest|r"), coins(now) .. GREYC .. " each at " .. at)
-      tooltip:AddDoubleLine(GREYC .. "Usually|r " .. coins(normal), "|cffffffff" .. (pc < 1 and "same as usual" or
-        (pc .. "% " .. (now < normal and "under" or "over") .. " usual")) .. "|r" .. (ago and (GREYC .. " \194\183 " .. ago .. "|r") or ""))
-    else
-      tooltip:AddDoubleLine(GOLDC .. (sure == "rough" and "Margin: around|r" or "Margin: usually|r"), coins(normal) ..
-        GREYC .. (sure == "rough" and " at " or " each at ") .. at)
-    end
-    -- 1.9: the price since yesterday, when it moved more than this item usually does (MarginItems)
-    if sure ~= "rough" and MarginItems and MarginItems.moveLine then pcall(MarginItems.moveLine, tooltip, itemId) end
-    if sure ~= "solid" and SURE[sure] then tooltip:AddLine(SURE[sure]) end   -- (a solid price needs no line of its own)
+  local words, normal, sure, now, at, seen = MA.priceWords(itemId)
+  if not words then return end
+  tooltip:AddDoubleLine(GOLDC .. "Margin|r", words)
+  if MarginUI.more and MarginUI.more() then
+    local function row(l, r) tooltip:AddDoubleLine(GREYC .. l .. "|r", r) end
+    if now and normal then row("Usually", coins(normal)) end
+    local was = sure ~= "rough" and MarginItems and MarginItems.move and (not MarginUI.on or MarginUI.on("moves")) and MarginItems.move(itemId)
+    if was then row("Yesterday", coins(was)) end
+    if seen and normal then row("Cheapest you just saw", coins(seen)) end
+    local ago = MA.ago(at)
+    local where = myHouse() and MarginGold.houseShort(houseName(myHouse()))
+    if where then row("Checked", (ago and ("|cffffffff" .. ago .. "|r" .. GREYC .. " at ") or GREYC) .. where .. "|r") end
+    if sure == "fair" then tooltip:AddLine(SURE.fair) end
   end
-  if seen then tooltip:AddDoubleLine(GREYC .. "Cheapest you just saw|r", coins(seen)) end
   if not noShow then tooltip:Show() end
   return true
 end
@@ -1338,7 +1355,7 @@ function MA.crateLine(tooltip, noShow)
   if not fill then return end
   local id, qty, cost, how = fill[1], fill[2], fill[3], fill[4]
   local item = (GetItemInfo and GetItemInfo(id)) or (MarginPrices.crateItems and MarginPrices.crateItems[id]) or ("item " .. id)
-  tooltip:AddDoubleLine(GOLDC .. "Cheapest fill|r", (how == "c" and "craft " or "") .. qty .. " " .. item .. GREYC .. " \194\183 |r" .. coins(cost))
+  tooltip:AddDoubleLine(GOLDC .. "Margin|r", GREYC .. (how == "c" and "craft " or "fill with ") .. "|r" .. qty .. " " .. item .. GREYC .. " \194\183 |r" .. coins(cost))
   if not noShow then tooltip:Show() end
   return true
 end

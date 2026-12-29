@@ -1,7 +1,6 @@
 -- Margin Tools: items, price moves and the home screen's own views (1.9, 12/18/2026).
 --  * Price moves since yesterday (Prices.lua "moves"): only items with a Solid or Fair price whose move is bigger than
 --    their own usual day-to-day swing (worked out in update_data.py), so a few percent of ordinary churn never shows.
---  * The tooltip's move line under "Margin: usually".
 --  * Item names for the home search (Prices.lua "names"), so any priced item can be found, seen before or not.
 --  * The views that open inside the home window, under its search box: an item's price (like its page on the site),
 --    all price moves, the best dungeons (each opening on its loading screen) and every farm route.
@@ -120,17 +119,6 @@ function IT.today(id, house)
   if last and last > 0 then return last end
   local _, t = IT.move(id, house)
   return t
-end
-
--- ---------------------------------------------------------------- the tooltip's move line
--- Under "Margin: usually": "-47% today" on the left, "was 18g 98s yesterday" on the right. Only for a move worth
--- noticing for this item (the price file has already applied the item's own swing).
-function IT.moveLine(tooltip, id)
-  if MarginUI.on and not MarginUI.on("moves") then return false end
-  local was, now = IT.move(id)
-  if not (was and now and tooltip and tooltip.AddDoubleLine) then return false end
-  tooltip:AddDoubleLine(WHITE .. IT.pct(was, now) .. " today|r", S("grey") .. "was |r" .. coins(was) .. S("grey") .. " yesterday|r")
-  return true
 end
 
 -- ---------------------------------------------------------------- the views inside the home window

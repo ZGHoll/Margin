@@ -84,8 +84,24 @@ local lines, shows = {}, 0
 local tip = { GetItem = function() return "x", "|Hitem:10620::|h" end, AddDoubleLine = function(_, l) lines[#lines + 1] = l end,
   AddLine = function(_, l) lines[#lines + 1] = l end, Show = function() shows = shows + 1 end }
 UI.itemTooltip(tip)
-check("price line added", lines[1] and lines[1]:find("Margin: usually") ~= nil, lines[1])
+check("price line added", lines[1] and lines[1]:find("Margin", 1, true) ~= nil, lines[1])
 check("one redraw", shows == 1, shows)
+-- Shift: the game redraws the tooltip that's up, once a press; never in a fight, never for another key
+local again = 0
+GameTooltip.RefreshDataNextUpdate = function() again = again + 1 end
+GameTooltip.GetItem = function() return "x", "|Hitem:10620::|h" end
+GameTooltip.IsShown = function() return true end
+local press = UI.shiftWatch.scripts.OnEvent
+press(UI.shiftWatch, "MODIFIER_STATE_CHANGED", "LSHIFT", 1)
+check("Shift redraws the tooltip", again == 1, again)
+press(UI.shiftWatch, "MODIFIER_STATE_CHANGED", "LCTRL", 1)
+check("another key doesn't", again == 1, again)
+local fight = InCombatLockdown
+InCombatLockdown = function() return true end
+press(UI.shiftWatch, "MODIFIER_STATE_CHANGED", "LSHIFT", 1)
+check("nor in a fight", again == 1, again)
+InCombatLockdown = fight
+GameTooltip.IsShown = function() return false end
 
 -- the click sound: on with Animations and sounds, as its switch in Settings says (until 12/23/2026 it stayed off by itself)
 local played, when = 0, GetTime

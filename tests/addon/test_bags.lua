@@ -22,6 +22,8 @@ check("this character first", rows[1].name == "Suln" and rows[2].name == "Zachal
 local lines = {}
 local tt = { GetItem = function() return "Copper Ore", "|cffffffff|Hitem:2770::::|h[Copper Ore]|h|r" end,
   AddDoubleLine = function(_, l, r) lines[#lines + 1] = l .. " / " .. r end, AddLine = function() end, Show = function() end }
+check("only with Shift", not MB.tooltipLine(tt, true) and #lines == 0)
+IsShiftKeyDown = function() return true end
 check("tooltip line added", MB.tooltipLine(tt, true) == true)
 check("tooltip says the total and split", lines[1] and lines[1]:find("You have 34") and lines[1]:find("Suln 30 %(bank 10%)") and lines[1]:find("Zachalt 4"), lines[1])
 -- only in this character's bags: no line (the game shows the stack already)

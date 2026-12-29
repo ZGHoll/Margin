@@ -35,10 +35,10 @@ end
 MS.GROUPS = {
   { "FEATURES", featureRows() },
   { "TOOLTIPS", {
-    { kind = "switch", label = "Prices on items", hint = "Today's price and the usual one",
+    { kind = "switch", label = "Prices on items", hint = "One line. Hold Shift on an item for the rest",
       get = function(d) return d.priceTip ~= false end,
       set = function(d, v) d.priceTip = onOrFalse(v) end },
-    { kind = "switch", label = "Counts on your characters", hint = "How many each character has, bags and bank",
+    { kind = "switch", label = "Counts on your characters", hint = "How many each one has. Hold Shift on an item",
       get = function(d) return d.altCounts ~= false end,
       set = function(d, v) d.altCounts = onOrFalse(v) if not v then d.inv = nil elseif MarginBags then quiet(MarginBags.scanBags) end end },
     { kind = "chips", label = "Disenchant value", options = { { "off", "Off" }, { "line", "One line" }, { "full", "Full" } },

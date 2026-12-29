@@ -82,15 +82,16 @@ local tip = { GetItem = function() return "Item", "|Hitem:" .. tipItem .. "::|h"
   AddDoubleLine = function(_, l, r) lines[#lines + 1] = l .. " " .. r end,
   AddLine = function(_, l) lines[#lines + 1] = l end, Show = function() end }
 MarginAuction.tooltipLine(tip)
-check("tooltip line away from the auction house", lines[1] and lines[1]:find("usually") ~= nil, lines[1])
-check("a solid price needs no line of its own", #lines == 1, #lines)
+check("tooltip line away from the auction house", lines[1] and lines[1]:find("Margin", 1, true) and lines[1]:find("usually") ~= nil, lines[1])
+check("one line", #lines == 1, #lines)
+IsShiftKeyDown = function() return true end   -- (the rest is under Shift)
 lines, tipItem = {}, 2589
 MarginAuction.tooltipLine(tip)
-check("thin item says Fair", lines[2] and lines[2]:find("Fair") ~= nil, lines[2])
+check("thin item says Fair, with Shift", lines[#lines]:find("Fair") ~= nil, lines[#lines])
 check("fair price still read right", select(1, MarginAuction.normal(2589)) == 30)
 lines, tipItem = {}, 765
 MarginAuction.tooltipLine(tip)
-check("no normal price says around and Rough", lines[1] and lines[1]:find("around") ~= nil and lines[2] and lines[2]:find("Rough") ~= nil, lines[1])
+check("no normal price says around and Rough", lines[1] and lines[1]:find("about") ~= nil and lines[1]:find("rarely listed") ~= nil, lines[1])
 MarginHouse.lowest[2592], MarginHouse.seenAt[2592] = 55, time()
 lines, tipItem = {}, 2592
 MarginAuction.tooltipLine(tip)
@@ -98,7 +99,8 @@ check("cheapest you just saw", lines[2] and lines[2]:find("just saw") ~= nil, li
 MarginHouse.seenAt[2592] = time() - 3600
 lines = {}
 MarginAuction.tooltipLine(tip)
-check("old sighting not shown", #lines == 1, #lines)
+check("old sighting not shown", not table.concat(lines, "|"):find("just saw"), table.concat(lines, "|"))
+IsShiftKeyDown = function() return false end
 -- Waylaid crates: the cheapest fill on the crate's tooltip
 MarginPrices.crates = { ["1:113"] = { ["Earthly Artisan Herbs"] = { 8839, 10, 42000, "b" }, ["Artisan Bandages"] = { 14530, 20, 90000, "c" } } }
 MarginPrices.crateItems = { [8839] = "Blindweed", [14530] = "Heavy Runecloth Bandage" }
@@ -107,10 +109,10 @@ local ctip = { GetItem = function() return tipName, "|Hitem:1::|h" end,
   AddDoubleLine = function(_, l, r) lines[#lines + 1] = l .. " " .. r end, AddLine = function() end, Show = function() end }
 lines = {}
 MarginAuction.crateLine(ctip)
-check("crate: cheapest fill line", lines[1] and lines[1]:find("Cheapest fill") and lines[1]:find("10 Blindweed"), lines[1])
+check("crate: cheapest fill line", lines[1] and lines[1]:find("fill with", 1, true) and lines[1]:find("10 Blindweed"), lines[1])
 tipName, lines = "Waylaid Crate: Artisan Bandages", {}
 MarginAuction.crateLine(ctip)
-check("crate: crafted fill says craft", lines[1] and lines[1]:find("craft 20 Heavy Runecloth Bandage"), lines[1])
+check("crate: crafted fill says craft", lines[1] and lines[1]:find("craft |r20 Heavy Runecloth Bandage", 1, true), lines[1])
 tipName, lines = "Linen Cloth", {}
 MarginAuction.crateLine(ctip)
 check("crate: nothing on other items", #lines == 0)

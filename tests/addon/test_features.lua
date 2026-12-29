@@ -44,10 +44,17 @@ MarginPrices.moves = { ["1:113"] = "2770:20:40" }
 MarginItems.reset()
 MarginSettings.setFeature("moves", false)
 check("Moving today gone", not T.moves.shown)
-local added = 0
-check("no move line on tooltips", not MarginItems.moveLine({ AddDoubleLine = function() added = added + 1 end }, 2770) and added == 0)
+IsShiftKeyDown = function() return true end
+local function yesterday()
+  local got = false
+  MarginAuction.tooltipLine({ GetItem = function() return "Copper Ore", "|Hitem:2770::|h" end, AddLine = function() end, Show = function() end,
+    AddDoubleLine = function(_, a) got = got or a:find("Yesterday", 1, true) ~= nil end }, true)
+  return got
+end
+check("no yesterday on tooltips", not yesterday())
 MarginSettings.setFeature("moves", true)
-check("back on: Moving today", T.moves.shown)
+check("back on: Moving today", T.moves.shown and yesterday())
+IsShiftKeyDown = function() return false end
 
 -- Auction house off: the panel stays hidden, tooltip prices stay
 MarginSettings.setFeature("ah", false)
@@ -56,7 +63,7 @@ local tipLines = {}
 local tip = { GetItem = function() return "Copper Ore", "|cffffffff|Hitem:2770::|h[Copper Ore]|h|r" end,
   AddDoubleLine = function(_, a) tipLines[#tipLines + 1] = a end, AddLine = function(_, a) tipLines[#tipLines + 1] = a end, Show = function() end }
 MarginAuction.tooltipLine(tip, true)
-check("tooltip prices stay with the auction house panel off", tostring(tipLines[1]):find("usually", 1, true), tipLines[1])
+check("tooltip prices stay with the auction house panel off", tostring(tipLines[1]):find("Margin", 1, true), tipLines[1])
 
 -- The ledger keeps following your gold while it's off, so switching it back on books nothing for the time between
 MONEY = 1000000
