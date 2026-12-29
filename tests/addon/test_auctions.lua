@@ -80,17 +80,22 @@ local other = W.rows[2].entry.id
 answer(other, 100) tick()
 check("a bigger loss found meanwhile: the button doesn't change under your mouse", W.rows[1].entry.id == first and W.button.text.text == "Cancel Thing " .. first, ids())
 
--- scrolling: 13 items (12 and the bid-only one), 7 rows; the one on the button stays on top
-check("a bar when there's more", W.track.shown and W.thumb.shown and W.more.text == "+6 more, scroll", W.more.text)
+-- scrolling: 14 lines (12 items, the bid-only one, and what sold under them), 7 rows; the one on the button stays on top
+check("a bar when there's more", W.track.shown and W.thumb.shown and W.more.text == "+7 more, scroll", W.more.text)
 W.scripts.OnMouseWheel(W, -1)
 check("the wheel moves three", S.off == 3 and W.rows[1].entry.id == first, S.off)
 W.scripts.OnMouseWheel(W, -1) W.scripts.OnMouseWheel(W, -1) W.scripts.OnMouseWheel(W, -1)
-check("stops at the end", S.off == 6 and shown() == 7, S.off)
-check("the end is the cheapest, bids too", W.rows[7].entry.id == 60060, W.rows[7].entry.id)
+check("stops at the end", S.off == 7 and shown() == 7, S.off)
+check("the end of yours is the cheapest, bids too", W.rows[6].entry.id == 60060, W.rows[6].entry.id)
+check("under it what sold, and when its gold comes", W.rows[7].entry.id == 60050 and text(W.rows[7].value) == "gold in 1 hour" and tostring(W.rows[7].count.text) == "20", text(W.rows[7].value))
+W.rows[7].scripts.OnClick(W.rows[7], "LeftButton") W.rows[7].scripts.OnClick(W.rows[7], "RightButton")
+check("a click on it does nothing", W.rows[1].entry.id == first and #gone == 0)
+local sc = MU.cardInfo(W.rows[7].entry)
+check("its card: what it sold for and after the cut", sc.id == 60050 and sc.rows[1][1] == "Sold for" and #sc.rows == 3, #sc.rows)
 check("nothing moves past the end", MU.scroll(1) == false and W.more.text == "", W.more.text)
 
 -- pick a row nobody undercut
-local bid = W.rows[7]
+local bid = W.rows[6]
 bid.scripts.OnClick(bid, "LeftButton")
 check("picked: it's on the button", W.rows[1].entry.id == 60060 and W.button.text.text == "Cancel Thing 60060", W.button.text.text)
 check("no buyout: says so", text(W.info.text):find("no buyout", 1, true), text(W.info.text))
@@ -183,7 +188,7 @@ W.button.scripts.OnClick(W.button)
 check("gone", gone[#gone] == 202, gone[#gone])
 fireAll("AUCTION_CANCELED", 202)
 OWN = {} fireAll("OWNED_AUCTIONS_UPDATED") tick()
-check("all gone: says where they went", W.button.text.text == "Nothing listed" and text(W.info.text):find("in your mail", 1, true), text(W.info.text))
+check("all gone: says where they went", W.button.text.text == "Nothing listed" and text(W.info.text):find("your mail", 1, true), text(W.info.text))
 check("no rows, no bar", shown() == 0 and not W.track.shown)
 
 -- Keep, and everything the cheapest

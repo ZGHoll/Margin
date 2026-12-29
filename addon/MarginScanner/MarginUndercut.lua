@@ -83,6 +83,8 @@ function MU.readOwned()
     end
   end
   S.items, S.order, S.bids, S.sold, S.read = items, order, bids, sold, true
+  table.sort(soldList, function(a, b) return (a.left or 0) < (b.left or 0) end)
+  S.soldList = soldList
   pcall(MU.saveSnapshot)
   if MarginMail and MarginMail.noteOwned then pcall(MarginMail.noteOwned, order, soldList) end
 end
@@ -327,6 +329,7 @@ function MU.cancelNext()
   lastCancel, S.early = now(), nil
   table.remove(e.auctions, 1)
   pcall(A.CancelAuction, a.id)
+  if MarginMail and MarginMail.markAgain then MarginMail.markAgain(e.id) end   -- (first on Sell once it's back in your bags)
   canceling, S.sent, S.sure, S.gone = e.id, now(), nil, S.gone + 1
   if MarginHouse and MarginHouse.time then MarginHouse.time("cancel", "sent", e.id, "one auction") end
   e.qty = math.max(0, e.qty - (a.qty or 1))
@@ -375,8 +378,16 @@ local function timeLeft(e)
   if not s then return nil end
   return s >= 3600 and many(math.floor(s / 3600), "hour", "hours") or s >= 60 and many(math.floor(s / 60), "minute", "minutes") or "under a minute"
 end
+local function soon(s)
+  s = tonumber(s) or 0
+  return s <= 0 and "in your mail" or s >= 3600 and "gold in 1 hour" or "gold in " .. math.max(1, math.floor(s / 60 + 0.5)) .. " min"
+end
 local function cardInfo(x)
   local e = x.e
+  if not e then   -- (sold, its gold on the way)
+    local cut = MarginAuction.cut and MarginAuction.cut() or 0.05
+    return { id = x.id, rows = { { "Sold for", full(x.sale.buyout or 0) }, { "After the cut", full(math.floor((x.sale.buyout or 0) * (1 - cut))) }, { "Gold", (soon(x.sale.left):gsub("^gold ", "")) } } }
+  end
   local rows = { { e.bidOnly and "Lowest bid" or e.qty > 1 and "Yours, each" or "Yours", full(e.mine) } }
   if e.bidOnly then rows[2] = { "Buyout price", "none" }
   else
@@ -490,7 +501,9 @@ end
 local function drawList(f, B)
   local all, up, isUnder = MU.rows()
   local room = f.maxRows or 7
-  S.off = math.max(0, math.min(S.off, #all - room))
+  local listed, sales = #all, S.soldList or {}
+  local total = listed + #sales   -- (under your auctions: what's sold, and when its gold arrives)
+  S.off = math.max(0, math.min(S.off, total - room))
   local q = {}
   for i, e in ipairs(all) do
     if up and i == 1 or i > S.off + (up and 1 or 0) then
@@ -501,22 +514,31 @@ local function drawList(f, B)
       q[#q + 1] = x
     end
   end
+  for i, s in ipairs(sales) do
+    if listed + i > S.off + (up and 1 or 0) then
+      s.view = s.view or { id = s.item, label = s.name, slot = "sold" .. tostring(s.id), sale = s, edge = false, alpha = 0.68 }
+      q[#q + 1] = s.view
+    end
+  end
   f.idle = not up
   local first = f.rows[1]
   for _, t in ipairs({ rawget(first, "ring") or false, rawget(first, "ring2") or false }) do if t then t:SetShown(up ~= nil) end end
-  local long = #all > room
+  local long = total > room
   local inset = long and 9 or 4
   if f.inset ~= inset then
     f.inset = inset
     for _, r in ipairs(f.rows) do r:SetPoint("TOPRIGHT", f.sep, "BOTTOMRIGHT", -inset, -r.baseY) end
   end
-  B.drawRows(f, q, function(x) return x.e.qty end, function(x) return isUnder[x.e] and red(x.e.mine) or short(x.e.mine) end)
+  B.drawRows(f, q, function(x) return x.sale and x.sale.qty or x.e.qty end, function(x)
+    if x.sale then return grey(soon(x.sale.left)) end
+    return isUnder[x.e] and red(x.e.mine) or short(x.e.mine)
+  end)
   B.setT(f.more, #q > room and ("+" .. (#q - room) .. " more, scroll") or "")
   if long then
     local h = NEXT + (room - 1) * ROW - 2
     f.track:SetHeight(h)
-    f.thumb:SetHeight(math.max(12, h * room / #all))
-    f.thumb:SetPoint("TOPRIGHT", f.sep, "BOTTOMRIGHT", -3, -TOP - (h - math.max(12, h * room / #all)) * S.off / math.max(1, #all - room))
+    f.thumb:SetHeight(math.max(12, h * room / total))
+    f.thumb:SetPoint("TOPRIGHT", f.sep, "BOTTOMRIGHT", -3, -TOP - (h - math.max(12, h * room / total)) * S.off / math.max(1, total - room))
   end
   f.track:SetShown(long)
   f.thumb:SetShown(long)
@@ -584,11 +606,11 @@ function MU.refresh()
   elseif not S.read then label, info = "Checking...", grey("Reading your auctions...")
   elseif n == 0 then
     label = "Nothing listed"
-    info = grey(sold > 0 and (many(sold, "sale", "sales") .. " on the way to your mail.") or S.gone > 0 and "What you canceled is in your mail." or "You have nothing up for sale.")
+    info = grey(sold > 0 and (many(sold, "sale", "sales") .. " on the way to your mail.") or S.gone > 0 and "Take it from your mail: it's first on Sell then." or "You have nothing up for sale.")
   elseif left > 0 and not watching then
     on, label, info = true, "Check prices", grey("See if anyone has undercut you.")
   elseif left > 0 then label, info = "Checking prices...", grey((items - left) .. " of " .. items .. " checked")
-  elseif S.gone > 0 then info = grey("What you canceled is in your mail.")
+  elseif S.gone > 0 then info = grey("Take it from your mail: it's first on Sell then.")
   elseif checked < items then info = grey("No price came back for " .. many(items - checked, "item", "items") .. ".")
   elseif kept > 0 then info = grey("Nothing else is undercut.")
   else info = GREEN .. "You're the cheapest on everything.|r" end
@@ -633,7 +655,7 @@ ev:SetScript("OnEvent", function(_, event, a1)
   if event ~= "AUCTION_HOUSE_CLOSED" and MarginUI.on and not MarginUI.on("ah") then return end
   if event == "AUCTION_HOUSE_CLOSED" then   -- a fresh look next visit: listings change while you're away
     S.queue, S.checking, S.skipped, S.checkedAt = {}, nil, {}, 0
-    S.items, S.order, S.bids, S.read, S.sold = {}, {}, {}, false, 0
+    S.items, S.order, S.bids, S.read, S.sold, S.soldList = {}, {}, {}, false, 0, nil
     S.pick, S.up, S.sure, S.sent, S.off, S.gone, S.quiet = nil, nil, nil, nil, 0, 0, nil
     if win then win:Hide() end
     return

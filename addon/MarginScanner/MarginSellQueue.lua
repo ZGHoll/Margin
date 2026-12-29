@@ -79,6 +79,15 @@ function SQ.queue()
   for _, e in ipairs(MA.bagList()) do
     if not MA.bags.skipped[e.id] and not e.cheap and not itemPosted[e.id] then out[#out + 1] = e end
   end
+  -- what came back (undercut and canceled, or nobody bought it) goes first, in the same order
+  local at, any = 1, MarginMail and MarginMail.waitingAgain and MarginMail.waitingAgain()
+  for i, e in ipairs(out) do
+    e.again = any and any[e.id] and MarginMail.again(e.id) or nil
+    if e.again then
+      if i > at then table.insert(out, at, table.remove(out, i)) end
+      at = at + 1
+    end
+  end
   if front then
     for i, e in ipairs(out) do
       if e.id == front then table.insert(out, 1, table.remove(out, i)) break end
@@ -990,7 +999,7 @@ local function drawRows(f, q, count, value)
       local sig = tostring(x.id) .. "|" .. tostring(x.label) .. "|" .. tostring(tex) .. "|" .. c .. "|" .. v .. "|" ..
         qr .. qg .. qb .. "|" ..
         (x.color and table.concat(x.color, ",") or "") .. "|" .. (x.tint and table.concat(x.tint, ",") or "") .. "|" ..
-        (x.edge and table.concat(x.edge, ",") or tostring(x.edge)) .. "|" .. i .. (x.alpha or "") .. (rawget(f, "idle") and "idle" or "") .. (x.under or "")
+        (x.edge and table.concat(x.edge, ",") or tostring(x.edge)) .. "|" .. i .. (x.alpha or "") .. (rawget(f, "idle") and "idle" or "") .. (x.under or "") .. (x.again and "again" or "")
       if rawget(r, "sig") ~= sig then
       r.sig = sig
       -- an item (x.id), or a plain row: x.label, x.icon, x.color {r,g,b}, x.tint {r,g,b,a}, x.edge {r,g,b}
@@ -1012,7 +1021,7 @@ local function drawRows(f, q, count, value)
       r.icon:SetTexture(tex)
       setT(r.count, c > 1 and tostring(c) or "")
       local nm = x.label or itemName(x.id)
-      setT(r.name, nm)
+      setT(r.name, x.again and nm .. MarginUI.S.gold .. "  back up|r" or nm)
       if nm:match("^Item %d+$") then r.sig = nil end   -- the name isn't in yet: look again next time
       r.name:SetTextColor(cr, cg, cb)
       setT(r.value, v)
@@ -1373,6 +1382,7 @@ local function posted(p)
   local MA = MarginAuction
   if MA then
     if p.commodity then MA.bags.posted[p.id] = true else itemPosted[p.id] = true end
+    if MarginMail and MarginMail.markAgain then MarginMail.markAgain(p.id, false) end
     MA.bagsChanged()
   end
   if front == p.id then front = nil end

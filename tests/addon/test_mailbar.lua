@@ -32,8 +32,8 @@ check("bar shows", b and b.shown)
 check("no button of its own", rawget(b, "go") == nil)
 check("left: sold and gold", tostring(b.text.text):find("2 sold", 1, true) and tostring(b.text.text):find("+", 1, true) and tostring(b.text.text):find("49", 1, true)
   and not tostring(b.text.text):find("so far", 1, true), b.text.text)
-check("right: bought, then returned", tostring(b.right.text):find("1 bought", 1, true) and tostring(b.right.text):find("1 returned", 1, true)
-  and tostring(b.right.text):find("bought") < tostring(b.right.text):find("returned"), b.right.text)
+check("right: bought, then returned", tostring(b.right.text):find("1 bought", 1, true) and tostring(b.right.text):find("1 came back", 1, true)
+  and tostring(b.right.text):find("bought") < tostring(b.right.text):find("came back"), b.right.text)
 check("as wide as the mailbox's art, not its wider frame", math.abs((b:GetWidth() or 0) - 405) < 1, b:GetWidth())
 
 -- Forever: an unread sale shows no gold yet; it still counts, and the gold reads "so far"
@@ -51,7 +51,7 @@ check("an emptied sale isn't counted", MM.summary().total == 0)
 -- only returns: nothing on the left, returns on the right
 mails({ { sender = "Horde Auction House", subject = "Auction expired: Robe", money = 0, items = 1 } })
 MM.refresh()
-check("only returns: left empty, right says it", tostring(b.text.text) == "" and tostring(b.right.text):find("1 returned", 1, true), tostring(b.text.text) .. "|" .. tostring(b.right.text))
+check("only returns: left empty, right says it", tostring(b.text.text) == "" and tostring(b.right.text):find("1 came back", 1, true), tostring(b.text.text) .. "|" .. tostring(b.right.text))
 -- no Open All on screen: the bar still shows, following the window's own edges
 OpenAllMail:Hide()
 MM.refresh()

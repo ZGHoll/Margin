@@ -48,15 +48,37 @@ function MM.kind(i)
   return nil
 end
 
--- What's waiting: { sold = n, gold = copper, bought = n, returned = n, total = n, unopened = sales not opened yet }
+-- An auction of yours that came back: canceled, or nobody bought it (not the gold of one you were outbid on). Its item, like
+-- a sale's gold, can stay hidden until the mail's been opened: 0 items then, known by its subject.
+local BACK
+local function backMail(i)
+  local kind, money, items = MM.kind(i)
+  if kind ~= "returned" then return false end
+  if (items or 0) > 0 then return true, items end
+  if (money or 0) > 0 or select(9, GetInboxHeaderInfo(i)) then return false end
+  if not BACK then
+    BACK = { "^Auction expired", "^Auction cancell?ed" }
+    for _, k in ipairs({ "AUCTION_EXPIRED_MAIL_SUBJECT", "AUCTION_REMOVED_MAIL_SUBJECT" }) do
+      local v = _G[k]
+      if type(v) == "string" and v:find("%%s") then BACK[#BACK + 1] = "^" .. v:gsub("([%(%)%.%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%s", ".+") .. "$" end
+    end
+  end
+  local subj = select(4, GetInboxHeaderInfo(i)) or ""
+  for _, p in ipairs(BACK) do if subj:find(p) then return true, 0 end end
+  return false
+end
+
+-- What's waiting: { sold = n, gold = copper, bought = n, returned = n, back = of those, your own auctions', total = n,
+-- unopened = sales not opened yet }
 function MM.summary()
-  local s = { sold = 0, gold = 0, bought = 0, returned = 0, total = 0, unopened = 0 }
+  local s = { sold = 0, gold = 0, bought = 0, returned = 0, back = 0, total = 0, unopened = 0 }
   for i = 1, (GetInboxNumItems and GetInboxNumItems() or 0) do
     local kind, money, items = MM.kind(i)
     -- Forever: a sale's gold only shows once its mail is opened. An unread sale with no gold yet still counts as
     -- sold, and the gold reads "so far" until it's opened. (A read one with nothing left was already collected.)
     if kind == "sold" and (money or 0) == 0 and (items or 0) == 0 and not select(9, GetInboxHeaderInfo(i)) then
       s.sold, s.total, s.unopened = s.sold + 1, s.total + 1, s.unopened + 1
+    elseif kind == "returned" and backMail(i) then s.returned, s.back, s.total = s.returned + 1, s.back + 1, s.total + 1
     elseif kind and ((money or 0) > 0 or (items or 0) > 0) then
       s[kind] = s[kind] + 1
       s.total = s.total + 1
@@ -64,6 +86,105 @@ function MM.summary()
     end
   end
   return s
+end
+
+-- ---------------------------------------------------------------- back up again (Zach, 12/29/2026: undercut, back up in three clicks)
+-- What you cancel, and what didn't sell, comes back by mail. Until it's posted again it's first on Sell: per character,
+-- item (or version of it, "of the Bear") -> when.
+local function who() return (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "") end
+local KEEP_AGAIN = 2 * 86400
+local function againDb()
+  local d = gdb()
+  if not d then return nil end
+  d.again = type(d.again) == "table" and d.again or {}
+  local t = d.again[who()]
+  if type(t) ~= "table" then t = {} d.again[who()] = t end
+  return t
+end
+-- The whole list, or nil when nothing is waiting to go back up.
+function MM.waitingAgain()
+  local t = againDb()
+  return t and next(t) ~= nil and t or nil
+end
+function MM.again(id)
+  local t = againDb()
+  local at = t and tonumber(t[id])
+  if at and time() - at > KEEP_AGAIN then t[id] = nil return false end
+  return at ~= nil
+end
+function MM.markAgain(id, on)
+  local t = id and againDb()
+  if t then t[id] = on ~= false and time() or nil end
+end
+
+-- "Take them": those mails' items, one mail after another, nothing else in the mailbox. The server answers each before the
+-- next is asked for: going on sooner, Forever ignored the next one (12/08/2026).
+local GAP, LOOK, TRIES = 0.15, 0.1, 4   -- between mails; how often to look for the answer (25 looks); tries on one that won't come
+local run, note = nil, nil
+function MM.taking() return run ~= nil end
+local function later(secs, fn) if C_Timer and C_Timer.After then C_Timer.After(secs, fn) else fn() end end
+local function sigOf(i)
+  local _, _, sender, subject, money, _, _, items = GetInboxHeaderInfo(i)
+  return tostring(sender) .. "|" .. tostring(subject) .. "|" .. tostring(money or 0) .. "|" .. tostring(items or 0)
+end
+local function freeSlots()
+  local n = 0
+  local free = C_Container and C_Container.GetContainerNumFreeSlots
+  if not free then return 1 end
+  for _, bag in ipairs(MarginUI.carriedBags()) do n = n + (free(bag) or 0) end
+  return n
+end
+local function done(why)
+  run, note = nil, why
+  MM.refresh()
+end
+local step
+local function takeOne(me, i, sg)
+  local n = GetInboxNumItems() or 0
+  me.tries[sg] = (me.tries[sg] or 0) + 1
+  local taken = false
+  for a = 1, (ATTACHMENTS_MAX_RECEIVE or 16) do
+    local link = GetInboxItemLink and GetInboxItemLink(i, a)
+    if link or GetInboxItem and GetInboxItem(i, a) then
+      if link then MM.markAgain((MarginVersions.of(link))) end
+      if TakeInboxItem then TakeInboxItem(i, a) taken = true break end
+    end
+  end
+  if not taken and AutoLootMailItem then AutoLootMailItem(i) end
+  local looks = 0
+  local function settled()
+    if run ~= me then return end
+    looks = looks + 1
+    local now = GetInboxNumItems() or 0
+    if now ~= n or i > now or sigOf(i) ~= sg then me.tries[sg] = 0 me.got = me.got + 1 later(GAP, function() step(me) end)
+    elseif looks >= 25 then later(GAP, function() step(me) end)
+    else later(LOOK, settled) end
+  end
+  later(LOOK, settled)
+end
+step = function(me)
+  if run ~= me then return end
+  if not (MailFrame and MailFrame:IsShown()) then done() return end
+  for i = GetInboxNumItems() or 0, 1, -1 do
+    local back, items = backMail(i)
+    local sg = back and sigOf(i)
+    if back and (me.tries[sg] or 0) < TRIES then
+      if items == 0 then   -- opened first, as a click would, then looked at again
+        me.looks[sg] = (me.looks[sg] or 0) + 1
+        if me.looks[sg] == 1 and GetInboxText then pcall(GetInboxText, i) end
+        if me.looks[sg] > 12 then me.tries[sg] = TRIES else later(0.25, function() step(me) end) return end
+      elseif freeSlots() == 0 then done("Your bags are full.") return
+      else takeOne(me, i, sg) MM.refresh() return end
+    end
+  end
+  done()
+end
+function MM.takeBack()
+  if run or not (MailFrame and MailFrame:IsShown()) then return end
+  run, note = { tries = {}, looks = {}, got = 0 }, nil
+  local me = run
+  MM.refresh()
+  step(me)
 end
 
 -- ---------------------------------------------------------------- the bar
@@ -127,7 +248,11 @@ local function build()
   b.title = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   if MARGIN_TITLE_FONT then b.title:SetFont(MARGIN_TITLE_FONT, 9, "") end
   b.band = MarginUI.titleBand(b, b.title, 10)
-  -- (12/10/2026) No button of its own: the game's Open All opens the mail, and the gold is counted whichever way
+  b.take = MarginAuction.goldButton(b, "Take them", function() MM.takeBack() end, false, true)
+  b.take:SetHeight(20)
+  b.take:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -10, 9)
+  b.take:Hide()
+  -- (12/10/2026) No button for the rest: the game's Open All opens the mail, and the gold is counted whichever way
   -- it's taken. The bar is the numbers: sold and gold on the left, bought and returned on the right.
   local function line(justify)
     local fs = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -140,7 +265,6 @@ local function build()
   b.text:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 12, 12)
   b.right = line("RIGHT")
   b.right:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -12, 12)
-  b.right:SetPoint("LEFT", b.text, "RIGHT", 12, 0)
   bar = b
   return b
 end
@@ -162,9 +286,19 @@ function MM.refresh()
   end
   local right = {}
   if s.bought > 0 then right[#right + 1] = GREYC .. s.bought .. " bought|r" end
-  if s.returned > 0 then right[#right + 1] = s.returned .. " returned" end
+  if s.returned > s.back then right[#right + 1] = (s.returned - s.back) .. " returned" end
+  if note then right[#right + 1] = "|cffff9040" .. note .. "|r"
+  elseif s.back > 0 then right[#right + 1] = s.back .. " came back" end
   set(b.text, left or (#right == 0 and (GREYC .. "All collected.|r") or ""))
   set(b.right, table.concat(right, GREYC .. " \194\183 |r"))
+  if s.back > 0 ~= (rawget(b, "hasTake") == true) then
+    b.hasTake = s.back > 0
+    b.take:SetShown(b.hasTake)
+    b.right:ClearAllPoints()
+    if b.hasTake then b.right:SetPoint("RIGHT", b.take, "LEFT", -10, 0) else b.right:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -12, 12) end
+  end
+  local word = run and "Taking..." or s.back == 1 and "Take it" or "Take them"
+  if rawget(b, "takeWord") ~= word then b.takeWord = word b.take:SetLabel(word) b.take:SetAlpha(run and 0.5 or 1) end
   placeBar(b)   -- every time: the mailbox can move, and its window only has a place once it's drawn
   if C_Timer and C_Timer.After then C_Timer.After(0.2, function() if b:IsShown() then placeBar(b) end end) end
   b:Show()
@@ -173,7 +307,7 @@ end
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "MAIL_SHOW", "MAIL_INBOX_UPDATE", "MAIL_CLOSED" }) do pcall(ev.RegisterEvent, ev, e) end
 ev:SetScript("OnEvent", function(_, event)
-  if event == "MAIL_CLOSED" then if bar then bar:Hide() end return end   -- (always: the bar never outlives the mailbox)
+  if event == "MAIL_CLOSED" then run, note = nil, nil if bar then bar:Hide() end return end   -- (always: the bar never outlives the mailbox)
   if MarginUI.on and not MarginUI.on("ah") then if bar then bar:Hide() end return end   -- Settings > Features (1.9)
   if MarginUI then MarginUI.timed("mailbox bar", MM.refresh) else MM.refresh() end
 end)
