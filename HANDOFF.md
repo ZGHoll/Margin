@@ -62,9 +62,12 @@ something is done, take it out (git keeps it). The long version, with every fini
   two hourly files in a row, `low1.lua` and `low2.lua` in the temp folder). Each scan leaves a line in the saved file, `scanLog`: frame times before and during, slowest frame, pages.
   First try, 8:27 PM: stuck at 0%, because it waited for the game's Buy list to go away, and the auction house always opens with it. Now it runs beside that list and keeps out of it (`hush`); a `/reload` in the
   middle of a scan is logged with where it was.
+  Second try, 8:35 PM: the game kept its speed (22 ms a frame, 21 before), but it sat at 81% in armor (50 small pages, 41 s), "Checking price..." flashed on Sell with every page, and hovering a long list of green
+  gear stuttered, also after the scan. Fixed 8:40 PM: green and white gear left out, progress from the last scan's page counts, buttons steady (`MH.looksFree`), it waits while the mouse moves over Margin's windows,
+  tooltips no longer laid out twice. Margin's own tooltip work is 0.05 ms an item, so the hover stutter may be another addon: `/margin lag` measures every addon for 20 seconds (`lagLog` in the saved file).
   **Two videos ready, not scheduled (12/28):** "The biggest regular bag" and "Stop disenchanting green weapons" (its first line says "about half" for armor too, where it's about a third; Zach knows). In
   "1 Ready to post" as "No date yet".
-  **Waiting on Zach:** `/reload`, open the auction house, leave it for half a minute, `/reload`. Then: two players in one guild for sharing, a mockup of a small "Prices 2h ago, Reload" link, merge `scan` into `main`.
+  **Waiting on Zach:** `/reload`, open the auction house, let it scan, then `/margin lag` while hovering the green gear, `/reload`. Then: two players in one guild for sharing, a mockup of a small "Prices 2h ago, Reload" link, merge `scan` into `main`.
 - **Next: addon 2.0.9, on `main`, not released.** In it: the new craft requests, auction house times to copy, item tooltips in one line, today's price first, the rest with Shift (12/28), Everloot's newest spots and the weekly audit's addon fixes (12/27).
   Test version 3 is with the testers (#general-testing) and the same files are in Zach's game folder. Needs their results, then Zach's "release it".
 - **Addon 2.0.8** is out (12/26, 4:30 PM, Europe; CurseForge file 10638168 and Wago, `addon-live` = c936cc6). 2.0.7 at noon, 2.0.6 the same morning. 12/25: 2.0.4 (everything that was waiting on `main`) and 2.0.5.
