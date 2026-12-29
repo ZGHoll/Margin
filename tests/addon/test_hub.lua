@@ -60,6 +60,33 @@ HB.open("home")
 local home = HB.pages.home.frame
 check("four cards filled", home.cards[1].plain == "Runecloth Bag" and home.cards[3].plain == "Stratholme: Live" and home.cards[4].go ~= nil)
 check("two moves listed", #home.moves.L.data == 2, #home.moves.L.data)
+-- the Route card's map: the part the route runs through, filling the card and nothing outside it
+do
+  local layers, files, seen = C_Map.GetMapArtLayers, C_Map.GetMapArtLayerTextures, C_MapExplorationInfo
+  C_Map.GetMapArtLayers = function() return { { tileWidth = 256, tileHeight = 256, layerWidth = 1002, layerHeight = 668 } } end
+  C_Map.GetMapArtLayerTextures = function() local t = {} for i = 1, 12 do t[i] = 1000 + i end return t end
+  C_MapExplorationInfo = { GetExploredMapTextures = function() return { { textureWidth = 300, textureHeight = 200, offsetX = 350, offsetY = 230, fileDataIDs = { 2001, 2002 } } } end }
+  local c, made = home.cards[4], {}
+  local was = c.CreateTexture
+  c.CreateTexture = function(...) local t = was(...) made[#made + 1] = t t.SetSize = function(s, w, h) s.W, s.H = w, h end t.SetTexCoord = function(s, a, b, e, f) s.u = { a, b, e, f } end t.SetTexture = function(s, f) s.file = f end return t end
+  local r = MarginRoutes[1]
+  c.zone(r.map, r, 2)
+  local area, out, own = 0, 0, 0
+  for _, t in ipairs(made) do
+    local x, y = t.point[2], t.point[3]
+    if x < -5.01 or y > 5.01 or x + t.W > -5 + 152.6 or -y + t.H > 92 - 5 + 0.01 then out = out + 1 end
+    if t.u[1] < 0 or t.u[2] > 1.001 or t.u[3] < 0 or t.u[4] > 1.001 then out = out + 1 end
+    if (t.file or 0) > 2000 then own = own + 1 else area = area + t.W * t.H end
+  end
+  check("route card: the map fills it", math.abs(area - 152.5 * 92) < 1, area)
+  check("route card: nothing outside it", #made > 0 and out == 0, out)
+  check("route card: with what you've explored", own > 0, own)
+  local n = #made
+  c.zone(r.map, r, 2)
+  check("route card: drawn once", #made == n)
+  c.CreateTexture = was
+  C_Map.GetMapArtLayers, C_Map.GetMapArtLayerTextures, C_MapExplorationInfo = layers, files, seen
+end
 home.cards[1].scripts.OnClick(home.cards[1])
 check("a card opens its page", HB.current() == "craft")
 local craft = HB.pages.craft.frame
@@ -698,6 +725,18 @@ do
   -- everything in your bags
   BAG[1] = 2 HB.refresh()
   check("raid: nothing left to buy", p.h.big:GetText():find("Ready", 1, true) ~= nil and not p.add:IsShown(), p.h.big:GetText())
+  -- nothing ticked isn't "you have everything"
+  do
+    local ticked = {}
+    for _ = 1, 20 do
+      local done = true
+      for _, b in ipairs(p.rows) do if b.x and b.kind == "item" and b.x.on then ticked[b.x.id] = true b.tick.scripts.OnClick(b.tick) done = false break end end
+      if done then break end
+    end
+    check("raid: nothing ticked says so", next(ticked) ~= nil and p.h.big:GetText() == "" and p.h.sub:GetText():find("Nothing is ticked", 1, true) and p.bag.note:GetText() == "", p.h.big:GetText())
+    for id in pairs(ticked) do for _, b in ipairs(p.rows) do if b.x and b.kind == "item" and b.x.id == id and not b.x.on then b.tick.scripts.OnClick(b.tick) break end end end
+    check("raid: and back", p.h.big:GetText():find("Ready", 1, true) ~= nil, p.h.big:GetText())
+  end
   -- cleared by hand: the parts go with the list, and it can all be added again
   MarginShop.clear() MarginShop.undo = nil
   BAG[1] = 0 HB.refresh()

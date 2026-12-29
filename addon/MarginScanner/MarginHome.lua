@@ -574,7 +574,7 @@ local function cardArt(c, icon, file, block)
     end
   elseif file then
     c.art:SetTexture(file)
-    c.art:SetTexCoord(0.1, 0.9, 0.22, 0.75)   -- the painting's middle, without its frame
+    MarginItems.artCrop(c.art, file, c.artW / c.artH, 0.8, 0.485)   -- the painting's middle, without its frame
   end
   -- the fade covers the picture and one pixel more on the left, so no edge shows there
   c.shade:SetWidth(icon and c.artH + 1 or c.artW)

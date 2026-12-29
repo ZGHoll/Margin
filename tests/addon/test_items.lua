@@ -141,6 +141,28 @@ for _, n in ipairs({ "Blackfathom Deeps", "Blackrock Depths", "Blackrock Spire: 
   if not IT.art(n) then none[#none + 1] = n end
 end
 check("art: every dungeon has its picture", #none == 0, table.concat(none, ", "))
+none = {}
+for _, n in ipairs({ "Blackmaw Hold", "The Shaper's Terrace", "The Drowned City", "Krol'dok Stronghold", "Alcaz Prison", "The Hall of Thanes", "Excavation Site: Wetlands" }) do
+  if type(IT.art(n)) ~= "number" then none[#none + 1] = n end
+end
+check("art: Forever's own dungeons too, by number", #none == 0, table.concat(none, ", "))
+-- the part that's shown: only painting (never the logo, the frame or a border), and never stretched
+do
+  local t = { SetTexCoord = function(s, a, b, c, d) s.u = { a, b, c, d } end }
+  local bad = {}
+  for _, n in ipairs({ "Scholomance", "Blackmaw Hold" }) do
+    local art = IT.art(n)
+    local kind, top, bottom = 4 / 3, 0.23, 0.80
+    if n == "Blackmaw Hold" then kind, top, bottom = 16 / 9, 0.16, 0.84 end
+    for _, c in ipairs({ { 400 / 104, 0.9, 0.395 }, { 152.5 / 92, 0.8, 0.485 }, { 2, 0.8, 0.485 }, { 1, 1, 0.1 } }) do
+      IT.artCrop(t, art, c[1], c[2], c[3])
+      local u = t.u
+      local shape = (u[2] - u[1]) * kind / (u[4] - u[3])
+      if u[3] < top or u[4] > bottom or u[1] < 0 or u[2] > 1 or math.abs(shape - c[1]) > 0.01 then bad[#bad + 1] = n .. " " .. table.concat(u, " ") end
+    end
+  end
+  check("art: only the painting, in its own shape", #bad == 0, table.concat(bad, "; "))
+end
 GetFileIDFromPath = was
 IT.reset()
 IT.showDungeons()

@@ -765,9 +765,12 @@ end, refresh = function(p, _, fresh)
   MarginUI.refit(p.another)
 
   local rows = HR.lines(spec)
-  local ah = house() ~= nil
+  local any = false
+  for _, e in ipairs(rows) do any = any or e.on end
+  local ah = house() ~= nil and any
   p.h.set(spec[2] .. " " .. spec[1],
-    not ah and "Pick your auction house at the top for prices."
+    not house() and "Pick your auction house at the top for prices."
+      or not any and "Nothing is ticked. Tick what you want to bring."
       or "A full night: about " .. coins(rows.total) .. (rows.flasks > 0 and (" \194\183 " .. coins(rows.total - rows.flasks) .. " without the flasks") or ""),
     ah and (rows.short > 0 and coins(rows.left) or GREEN .. "Ready|r") or "", ah and (rows.short > 0 and "left to buy" or "you have everything") or "")
   -- how it works, in what's left between the name and the number

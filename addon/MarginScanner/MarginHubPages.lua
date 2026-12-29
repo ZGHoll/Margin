@@ -67,33 +67,50 @@ local function head(p) local h = HB.head(p, p.top) h.top = p.top return h end
 
 -- ================================================================ Plan (home)
 local CARD_W, CARD_H = (PW - 3 * GAP) / 4, 92
+-- The middle of where a route runs, as parts of its zone's map.
+local function middle(r)
+  if not r then return end
+  local x, y, n = 0, 0, 0
+  if type(r.pts) == "table" then
+    for i = 1, #r.pts - 1, 2 do x, y, n = x + r.pts[i], y + r.pts[i + 1], n + 1 end
+  else
+    for a, b in tostring(r.pts or ""):gmatch("([%d%.]+),([%d%.]+)") do x, y, n = x + tonumber(a), y + tonumber(b), n + 1 end
+  end
+  if n > 0 then return x / n / 100, y / n / 100 end
+end
 -- A zone's map from the game's own files, with what you've explored: W wide on f, its left edge at left. from, tall: only
--- that much of it from the top (from false: the middle). Returns a function that shows a zone, or nothing for a zone the
--- game has no map of.
-local function zoneArt(f, left, W, from, tall, layer)
-  local tiles, used, shown, top = {}, 0, false, 0
+-- that much of it from the top (from false: the middle). rise: how far above f's top it starts. Returns a function that
+-- shows a zone, or nothing for a zone the game has no map of; with a route and a zoom it shows the part the route runs
+-- through (12/29/2026: the plain middle was mostly empty paper in Felwood, Darkshore, Winterspring...).
+local function zoneArt(f, left, W, from, tall, layer, rise)
+  local tiles, used, shown, top, off = {}, 0, false, 0, 0
   local function tile(file, x, y, w, h, sub, u, v)   -- u, v: how much of the file the picture fills
-    local x2, y1, y2 = math.min(W, x + w), math.max(top, y), math.min(top + tall, y + h)
-    if x2 <= x or y2 <= y1 then return end
+    local x1, x2, y1, y2 = math.max(off, x), math.min(off + W, x + w), math.max(top, y), math.min(top + tall, y + h)
+    if x2 <= x1 or y2 <= y1 then return end
     used = used + 1
     local t = tiles[used]
     if not t then t = f:CreateTexture(nil, "BACKGROUND") tiles[used] = t end
     t:SetDrawLayer(layer or "BACKGROUND", sub)
     t:SetTexture(file)
-    t:SetTexCoord(0, (x2 - x) / w * u, (y1 - y) / h * v, (y2 - y) / h * v)
+    t:SetTexCoord((x1 - x) / w * u, (x2 - x) / w * u, (y1 - y) / h * v, (y2 - y) / h * v)
     t:ClearAllPoints()
-    t:SetPoint("TOPLEFT", left + x, -(y1 - top))
-    t:SetSize(x2 - x, y2 - y1)
+    t:SetPoint("TOPLEFT", left + x1 - off, (rise or 0) - (y1 - top))
+    t:SetSize(x2 - x1, y2 - y1)
     t:SetVertexColor(0.72, 0.72, 0.72)
     t:Show()
   end
-  return function(map)
-    if shown == map then return used > 0 end
-    shown, used = map, 0
+  return function(map, route, zoom)
+    local key = route and route.id or map
+    if shown == key then return used > 0 end
+    shown, used = key, 0
     pcall(function()
       local L = C_Map.GetMapArtLayers(map)[1]
-      local k = W / L.layerWidth
-      top = from or math.max(0, (L.layerHeight * k - tall) / 2)
+      local k = W / L.layerWidth * (zoom or 1)
+      local wide, high = L.layerWidth * k, L.layerHeight * k
+      local fx, fy = middle(route)
+      -- the route's middle right of the card's, where nothing is written, but never past the map's edge
+      off = fx and math.max(0, math.min(wide - W, fx * wide - W * 0.7)) or 0
+      top = from or math.max(0, math.min(high - tall, (fy or 0.5) * high - tall / 2))
       local cols = math.ceil(L.layerWidth / L.tileWidth)
       for i, file in ipairs(C_Map.GetMapArtLayerTextures(map, 1)) do
         tile(file, (i - 1) % cols * L.tileWidth * k, math.floor((i - 1) / cols) * L.tileHeight * k, L.tileWidth * k, L.tileHeight * k, 0, 1, 1)
@@ -204,6 +221,7 @@ local function buildHome(p)
     local c = CreateFrame("Button", nil, p)
     c:SetSize(CARD_W - 10, CARD_H - 10)
     HOME.buildCard(c, CARD_W, CARD_H)
+    c.zone = i == 4 and zoneArt(c, -5, CARD_W, false, CARD_H, "BORDER", 5)   -- Route: its zone's map
     c.label = text(c, 11, "grey")
     c.label:SetPoint("TOPLEFT", 5, -4)
     c.label:SetText(label)
@@ -294,9 +312,10 @@ local function buildHome(p)
 end
 -- On a card a name sits over its picture: the game's blue and purple are too dark there, so a lighter blue and purple.
 local ON_ART = { [3] = "|cff5aa9ff", [4] = "|cffc98bff" }
-local function fillCard(c, name, value, sub, go, ic, file, block, q, item)
+local function fillCard(c, name, value, sub, go, ic, file, route, q, item)
   c.item = item or false
-  HOME.cardArt(c, ic, file, block)
+  HOME.cardArt(c, ic, file)
+  if c.zone then c.zone(route and route.map, route, 2) c.shade:SetShown(route ~= nil) end
   c.plain, c.shown, c.go = name or "-", name and ((ON_ART[q or 1] or QUALITY[q or 1] or WHITE) .. name .. "|r") or grey("-"), go
   if MARGIN_TEXT_FONT then   -- a long name in a smaller size, so all of it shows
     local size = 12
@@ -473,7 +492,7 @@ local function refreshHome(p, _, fresh)
     local r = b.route
     local route = r and routeById(r[1])
     if r and MarginUI.on("gather") then fillCard(c[4], r[2] .. (r[3] == "Mining" and " ore" or " herbs"), perHour(r[4]), r[5] > 0 and ("skill " .. r[5] .. "+") or r[3],
-      route and function() HB.open("route", route.id) end or nil, nil, nil, route and IT.zoneBlock(route.map))
+      route and function() HB.open("route", route.id) end or nil, nil, nil, route)
     else fillCard(c[4]) end
   end
   -- the panels you've picked (Settings > Look), two to a row; Start here takes the first row's place
@@ -884,7 +903,7 @@ end, refresh = function(p, _, fresh)
     c.mark:SetTexCoord(m[2], m[3], m[4], m[5])
     set(c.name, r.zone)
     set(c.sub, perHour(up.x.est) .. grey(" \194\183 opens at " .. r.prof .. " " .. r.skill .. ", " .. up.more .. (up.more == 1 and " point to go" or " points to go")))
-    c.shade:SetShown(c.zone(r.map))
+    c.shade:SetShown(c.zone(r.map, r, 1.6))
   end
   local list = can and #can > 0 and can or nil
   set(p.box.label, string.upper(list and "What you can farm now, best first" or "Farm routes, best first"))
@@ -1565,7 +1584,7 @@ end, refresh = function(p, _, fresh)
     c.shade:SetShown(art ~= nil)
     if art then
       c.art:SetTexture(art)
-      c.art:SetTexCoord(0.05, 0.95, 0.24, 0.55)   -- a strip of the painting below its logo, in its own shape (the screens are 4 to 3)
+      IT.artCrop(c.art, art, PIC_W / BIG_H, 0.9, 0.395)   -- a strip of the painting below its logo
     end
     for i = 2, #fits do
       local x, much, sum = fits[i][1], fits[i][2], fits[i][3]

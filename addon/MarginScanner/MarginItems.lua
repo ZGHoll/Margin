@@ -508,6 +508,13 @@ local ART_NAMES = {
   ["Blackfathom Deeps"] = { "BlackfathomDeeps" }, ["Shadowfang Keep"] = { "ShadowfangKeep", "Shadowfang" },
   ["The Deadmines"] = { "Deadmines" }, ["Wailing Caverns"] = { "WailingCaverns" }, ["Ragefire Chasm"] = { "RagefireChasm", "OrgrimmarInstance" },
 }
+-- Forever's own dungeons (12/29/2026): their loading screens are wide ones, known by number (from the game's own tables).
+local WIDE = {
+  ["Blackmaw Hold"] = 7963784, ["The Shaper's Terrace"] = 7963783, ["The Drowned City"] = 7963741, ["Krol'dok Stronghold"] = 7963780,
+  ["Alcaz Prison"] = 7963734, ["The Hall of Thanes"] = 7963781, ["Excavation Site"] = 7963777,
+}
+local isWide = {}
+for _, id in pairs(WIDE) do isWide[id] = true end
 local EJ_NAMES = { ["Sunken Temple"] = "Atal'Hakkar", ["The Stockade"] = "Stockade", ["Stormwind Stockade"] = "Stockade" }
 local artCache, tileCache, blockCache = {}, {}, {}
 -- ---------------------------------------------------------------- the item card (Zach, 12/23/2026: "Use Margin's own card")
@@ -758,14 +765,27 @@ end
 function IT.art(dungeon)
   local base = tostring(dungeon or ""):match("^(.-):") or tostring(dungeon or "")
   if artCache[base] ~= nil then return artCache[base] or nil end
-  local pick = false
-  for _, n in ipairs(ART_NAMES[base] or { (base:gsub("[^%a]", "")) }) do
+  local pick = WIDE[base] or false
+  for _, n in ipairs(pick and {} or ART_NAMES[base] or { (base:gsub("[^%a]", "")) }) do
     local path = "Interface\\Glues\\LoadingScreens\\LoadScreen" .. n
     if GetFileIDFromPath and GetFileIDFromPath(path) then pick = path break end
   end
   if not pick then pick = ejArt(base) or false end
   artCache[base] = pick
   return pick or nil
+end
+
+-- The part of a dungeon's picture that fills a card shape times as wide as it's high, never stretched: across, how much of
+-- the picture's width; mid, how far down its middle is. Only from the painting itself: on the old screens (4 to 3) the
+-- game's logo reaches 23% down and the frame starts at 80%, on the wide ones (16 to 9) a plain border does, at 16% and 84%.
+function IT.artCrop(t, file, shape, across, mid)
+  if not t.SetTexCoord then return end
+  local kind, top, bottom = 4 / 3, 0.235, 0.795
+  if isWide[file] then kind, top, bottom = 16 / 9, 0.165, 0.835 end
+  local tall = math.min(bottom - top, across / shape * kind)
+  across = tall * shape / kind
+  mid = math.max(top + tall / 2, math.min(bottom - tall / 2, mid))
+  t:SetTexCoord(0.5 - across / 2, 0.5 + across / 2, mid - tall / 2, mid + tall / 2)
 end
 
 -- ---- this week's leaderboards (Prices.lua "boards", from players' uploaded full clears)
