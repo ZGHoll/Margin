@@ -75,6 +75,7 @@ Minimap = CreateFrame("Frame"); Minimap.GetZoom = function() return 0 end; Minim
 WorldMapFrame = CreateFrame("Frame"); WorldMapFrame.GetCanvas = function() return CreateFrame("Frame") end; WorldMapFrame.GetMapID = function() return 1 end
 dofile(ADDON .. "MarginRoute.lua")
 dofile(ADDON .. "MarginHouse.lua")
+dofile(ADDON .. "MarginScan.lua")
 dofile(ADDON .. "MarginAuction.lua")
 dofile(ADDON .. "MarginSellQueue.lua")
 dofile(ADDON .. "MarginBuyQueue.lua")

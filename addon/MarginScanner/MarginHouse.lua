@@ -40,6 +40,7 @@ end
 -- a running "cheapest ever this session" kept undercutting listings that had already sold. Your own listings
 -- don't count (the helper would undercut you).
 MH.lowest, MH.seenAt = {}, {}
+MH.total = {}   -- item -> { how many are for sale, time() }, from the last browse search it was in (MarginScan)
 local function setLow(itemID, each)
   if not itemID then return end
   MH.seenAt[itemID] = time()
@@ -117,6 +118,7 @@ local function fromBrowse()
   local AH = C_AuctionHouse
   if not (AH and AH.GetBrowseResults) then return end
   for _, r in ipairs(AH.GetBrowseResults() or {}) do
+    if r.itemKey and r.totalQuantity then MH.total[r.itemKey.itemID] = { r.totalQuantity, time() } end
     if r.itemKey and r.minPrice and not r.containsOwnerItem then setLow(r.itemKey.itemID, r.minPrice) end   -- (browse rows with yours in them: wait for that item's own search)
   end
 end
@@ -194,7 +196,7 @@ local function match(ids)
   end
   local best, n = nil, 0
   for house, v in pairs(votes) do if v > n then best, n = house, v end end
-  if best then setDetected(best, "listings") else MH.check() end
+  if best then MH.confirmed = best setDetected(best, "listings") else MH.check() end   -- (confirmed: seen on this visit)
 end
 
 local ev = CreateFrame("Frame")
@@ -203,14 +205,16 @@ for _, e in ipairs({ "ITEM_SEARCH_RESULTS_UPDATED", "COMMODITY_SEARCH_RESULTS_UP
   pcall(ev.RegisterEvent, ev, e)   -- older clients may not have every event
 end
 ev:SetScript("OnEvent", function(_, event, a1)
-  if event == "AUCTION_HOUSE_SHOW" then MH.check() return end
+  if event == "AUCTION_HOUSE_SHOW" then MH.confirmed, MH.visitAt = nil, time() MH.check() return end
   if event == "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" or event == "AUCTION_HOUSE_BROWSE_RESULTS_ADDED" then pcall(fromBrowse) return end
   local ok, ids = pcall(function()
     if event == "ITEM_SEARCH_RESULTS_UPDATED" then return fromItemSearch(a1)
     elseif event == "COMMODITY_SEARCH_RESULTS_UPDATED" then return fromCommoditySearch(a1)
     else return fromOwned() end
   end)
-  if ok and ids then match(ids) end   -- (no server notes: WoW Forever gives addons no server name)
+  if ok and ids then match(ids) end
+  if event == "COMMODITY_SEARCH_RESULTS_UPDATED" and MarginScan then pcall(MarginScan.fromSearch, a1) end
+   -- (no server notes: WoW Forever gives addons no server name)
 end)
 
 -- ---------------------------------------------------------------- /margin ah timer
@@ -221,7 +225,8 @@ end)
 local clock = { frame = CreateFrame("Frame") }
 clock.frame:Hide()
 local SENDS = { "SendSearchQuery", "SearchForItemKeys", "SendBrowseQuery", "QueryOwnedAuctions", "QueryBids", "RequestMoreCommoditySearchResults",
-  "RequestMoreItemSearchResults", "RequestMoreBrowseResults", "CancelCommoditiesPurchase" }
+  "RequestMoreItemSearchResults", "RequestMoreBrowseResults", "CancelCommoditiesPurchase",
+  "ReplicateItems" }
 local function goldDb() return MarginGold and MarginGold.db and MarginGold.db() end
 function MH.timing() local d = goldDb() return d and d.ahTimer == true or false end
 -- "MarginScanner/MarginBuyQueue.lua:166": the first addon file in a stack that isn't this one.

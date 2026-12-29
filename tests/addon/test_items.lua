@@ -262,7 +262,7 @@ MarginPrices.time = clock - 26 * 3600
 l = lines(10620)
 check("tooltip: old prices aren't called now", l[1]:find("Margin: latest", 1, true) and l[2]:find("1 day ago", 1, true), table.concat(l, " || "))
 MarginPrices.time = clock + 90
-check("a clock behind the file", MA.priceAge() == "just now", MA.priceAge())
+check("a clock behind the file", select(1, MA.ago(MarginPrices.time)) == "just now")
 MarginPrices.time = nil
 l = lines(10620)
 check("a file without a time: latest, no age", l[1]:find("Margin: latest", 1, true) and not l[2]:find("ago", 1, true), table.concat(l, " || "))

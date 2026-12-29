@@ -205,7 +205,9 @@ function SQ.browseAll(q)
   browse = { ids = ids, at = GetTime(), done = #keys == 0 }
   if #keys == 0 then return end
   local sorts = { { sortOrder = (Enum and Enum.AuctionHouseSortOrder and Enum.AuctionHouseSortOrder.Price) or 0, reverseSort = false } }
+  if MarginHouse then MarginHouse.own = true end   -- (Margin's search, not yours: MarginScan)
   if not pcall(AH.SearchForItemKeys, keys, sorts) then browse.done = true end
+  if MarginHouse then MarginHouse.own = nil end
 end
 local function browseIn()
   if not (browse and not browse.done) then return end

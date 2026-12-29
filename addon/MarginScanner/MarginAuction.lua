@@ -78,8 +78,38 @@ function MA.normal(itemId, house)
   return nil
 end
 
--- The market price right now (copper, each), or nil. The price file lists it in the same order as the normal prices.
--- `only`: just from that list, not from the few items every price file has had.
+-- The price file's prices of a house, one by one: f(item id, copper). `now` lists them in the same order as the normal
+-- prices; a file without it gives those instead.
+local function each(house, f, orNormal)
+  local P = MarginPrices
+  local text, ids = P and P.now and P.now[house], P and P.normal and P.normal[house]
+  if type(ids) ~= "string" then return end
+  if type(text) ~= "string" then
+    if orNormal then for id, c in ids:gmatch("(%d+):(%d+)") do f(tonumber(id), tonumber(c)) end end
+    return
+  end
+  local cell = text:gmatch("(%d*),")
+  for id in ids:gmatch("(%d+):") do
+    local c = cell()
+    if not c then break end
+    if c ~= "" then f(tonumber(id), tonumber(c)) end
+  end
+end
+function MA.eachFile(house, f) each(house, f, true) end
+MA.houseName = houseName
+
+-- When the price file was made (Unix time; a file that only has its date: that day's start).
+local function fileTime()
+  local P = MarginPrices
+  if not P then return nil end
+  if tonumber(P.time) then return tonumber(P.time), true end
+  local y, m, d = tostring(P.date or ""):match("^(%d+)-(%d+)-(%d+)")
+  return y and time({ year = tonumber(y), month = tonumber(m), day = tonumber(d), hour = 0 }) or 0
+end
+
+-- The market price right now (copper, each) or nil, and when it was seen: the price file's, or what was seen at the
+-- auction house itself since (MarginScan), whichever is newer.
+-- `only`: not from the few items every price file has had without a time.
 local nows = {}
 function MA.now(itemId, house, only)
   house = house or myHouse()
@@ -87,29 +117,35 @@ function MA.now(itemId, house, only)
   local t = nows[house]
   if not t then
     t = {}
-    local P = MarginPrices
-    local text, ids = P and P.now and P.now[house], P and P.normal and P.normal[house]
-    if type(text) == "string" and type(ids) == "string" then
-      local cell = text:gmatch("(%d*),")
-      for id in ids:gmatch("(%d+):") do
-        local c = cell()
-        if not c then break end
-        t[tonumber(id)] = tonumber(c)
-      end
-    end
+    each(house, function(id, c) t[id] = c end)
     nows[house] = t
   end
-  local v = t[itemId]
-  if v or only then return v end
-  local row = MarginPrices and MarginPrices.prices and MarginPrices.prices[house]
-  return row and row[itemId] or nil
+  local made, exact = fileTime()
+  local price, at = t[itemId], made
+  local MH = MarginHouse
+  if MarginScan then
+    local p, seen = MarginScan.price(itemId, house)
+    if seen and seen > (made or 0) then
+      price, at, exact = p, seen, true
+      if not p then only = true end   -- none listed when you looked
+    end
+  end
+  -- The cheapest one you've just seen costs more than that: the cheaper ones are gone.
+  if MH and MH.confirmed == house and MH.lowest[itemId] and (MH.seenAt[itemId] or 0) >= (MH.visitAt or 0) then
+    local low, seen = MH.lowest[itemId], MH.seenAt[itemId]
+    if seen >= (at or 0) and price and low > price then price, at, exact = low, seen, true end
+  end
+  if not price and not only then
+    local row = MarginPrices and MarginPrices.prices and MarginPrices.prices[house]
+    price = row and row[itemId] or nil
+  end
+  return price, exact and at or nil
 end
 
--- How old the price file is: "40 min ago", "3h ago", "2 days ago", and the seconds (nil, nil: it doesn't say).
-function MA.priceAge()
-  local made = MarginPrices and tonumber(MarginPrices.time)
-  if not made then return nil end
-  local s = math.max(0, (GetServerTime and GetServerTime() or time()) - made)
+-- How long ago that was: "40 min ago", "3h ago", "2 days ago", and the seconds (nil, nil: not known).
+function MA.ago(at)
+  if not at then return nil end
+  local s = math.max(0, (GetServerTime and GetServerTime() or time()) - at)
   if s < 60 then return "just now", s end
   if s < 3600 then return math.floor(s / 60) .. " min ago", s end
   if s < 86400 then return math.floor(s / 3600) .. "h ago", s end
@@ -1250,14 +1286,21 @@ local function tooltipLine(tooltip, noShow)
   if not itemId then return end
   local normal, sure = MA.normal(itemId)
   local seen = MA.seenLow(itemId)
-  if not (normal or seen) then return end
-  if normal then
+  -- no usual price, but you've seen today's at the auction house yourself (MarginScan)
+  local own, ownAt
+  if (not normal or sure == "rough") and MarginScan and myHouse() then own, ownAt = MarginScan.only(itemId, myHouse()) end
+  if not (normal or seen or own) then return end
+  if own then
+    tooltip:AddDoubleLine(GOLDC .. "Margin: now|r", coins(own) .. GREYC .. " each at " .. MarginGold.houseShort(houseName(myHouse())) .. "|r")
+    tooltip:AddLine(GREYC .. "No usual price yet \194\183 " .. MA.ago(ownAt) .. "|r")
+  elseif normal then
     local at = (myHouse() and MarginGold.houseShort(houseName(myHouse())) or "your house") .. "|r"
-    local now = sure ~= "rough" and MA.now(itemId) or nil
+    local now, when
+    if sure ~= "rough" then now, when = MA.now(itemId) end
     if now then
       -- Today's price first, as other addons show it, then what it usually is (Zach, 12/28/2026, "1 Two lines").
       -- "now" only while the prices are fresh: without the Windows app they can be a day old or more.
-      local ago, secs = MA.priceAge()
+      local ago, secs = MA.ago(when)
       local pc = math.floor(math.abs(now / normal - 1) * 100 + 0.5)
       tooltip:AddDoubleLine(GOLDC .. ((secs and secs < 3 * 3600) and "Margin: now|r" or "Margin: latest|r"), coins(now) .. GREYC .. " each at " .. at)
       tooltip:AddDoubleLine(GREYC .. "Usually|r " .. coins(normal), "|cffffffff" .. (pc < 1 and "same as usual" or
@@ -1364,6 +1407,7 @@ function MA.command(rest)
   local d = gdb()
   if not d then return end
   local a = ((rest or ""):match("^(%S*)") or ""):lower()
+  if a == "scan" then if MarginScan then MarginScan.start() end return end
   if a == "debug" then
     local MH = MarginHouse or {}
     local n = 0
