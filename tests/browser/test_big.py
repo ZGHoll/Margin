@@ -23,6 +23,18 @@ def visit(b, path, w, h, old=False, first=False):
 def near(a, b, by): return a is not None and b is not None and abs(a - b) <= by
 
 
+def settled(pg, sel):
+    """Where something ends up: it's looked at until it holds still (on a busy computer the arrow takes longer than any
+    fixed wait; 12/28/2026: 2 pixels short, one run in a few). Given up on after 4 seconds, so one that never stops fails."""
+    was = pg.evaluate(BOX, sel)
+    for _ in range(27):
+        pg.wait_for_timeout(150)
+        now = pg.evaluate(BOX, sel)
+        if now == was: break
+        was = now
+    return was
+
+
 with sync_playwright() as p:
     b = p.chromium.launch()
     # a normal window: nothing is scaled
@@ -37,7 +49,7 @@ with sync_playwright() as p:
             if n != "plan": pg.goto("https://margintools.app/" + n, wait_until="domcontentloaded"); say_yes(pg); pg.wait_for_timeout(450)
             R.ok(f"{m} {n}: no sideways scroll", pg.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0)
             bar = pg.evaluate(BOX, "header.topbar"); R.ok(f"{m} {n}: the header is the window's width", near(bar["w"], pg.evaluate("document.documentElement.clientWidth"), 1.5), bar)
-            on, ptr = pg.evaluate(BOX, ".k-page ul .on"), pg.evaluate(BOX, ".k-page .k-ptr")
+            ptr = settled(pg, ".k-page .k-ptr"); on = pg.evaluate(BOX, ".k-page ul .on")
             if on and ptr and n != "call": R.ok(f"{m} {n}: the arrow is on its row", near((on["t"] + on["b"]) / 2, (ptr["t"] + ptr["b"]) / 2, 2), (on, ptr))
             if n == "plan" and z > 1:
                 st = pg.evaluate(BOX, ".k-page .k-st"); R.ok(f"{m}: the picture ends with the window", near(st["b"], h, 2) and near(st["r"], w, 20), st)
@@ -60,7 +72,7 @@ with sync_playwright() as p:
         R.ok(f"the profit line's dot is under the mouse at {f}", dot and near((dot["l"] + dot["r"]) / 2, x, ch["w"] / 27), (x, dot))
     row = pg.locator(".k-page ul li button").nth(4); q = row.bounding_box()
     pg.mouse.move(q["x"] + 60, q["y"] + q["height"] / 2, steps=4); pg.wait_for_timeout(700)
-    ptr = pg.evaluate(BOX, ".k-page .k-ptr"); R.ok("the arrow follows to another row", near((ptr["t"] + ptr["b"]) / 2, q["y"] + q["height"] / 2, 2), (q, ptr))
+    ptr = settled(pg, ".k-page .k-ptr"); R.ok("the arrow follows to another row", near((ptr["t"] + ptr["b"]) / 2, q["y"] + q["height"] / 2, 2), (q, ptr))
     # a smaller window again: back to normal, everything still lined up
     pg.set_viewport_size(dict(width=1500, height=900)); pg.wait_for_timeout(900)
     on, ptr = pg.evaluate(BOX, ".k-page ul .on"), pg.evaluate(BOX, ".k-page .k-ptr")
