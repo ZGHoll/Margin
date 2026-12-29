@@ -57,6 +57,10 @@ local normals, fairs = {}, {}
 function MA.normal(itemId, house)
   house = house or myHouse()
   if not (itemId and house) then return nil end
+  if MarginVersions.is(itemId) then   -- gear "of the Bear": its own price
+    local p = MarginVersions.price(itemId, house)
+    return p and p[1] or nil, p and "fair" or nil
+  end
   local t = normals[house]
   if not t then
     t = {}
@@ -146,7 +150,9 @@ function MA.now(itemId, house, only)
   local made, exact = fileTime()
   local price, at = t[itemId], made
   local MH = MarginHouse
-  if MarginScan then
+  local version = MarginVersions.is(itemId)
+  if version then local p = MarginVersions.price(itemId, house) price = p and p[2] or nil
+  elseif MarginScan then   -- (a scan leaves that gear out)
     local p, seen = MarginScan.price(itemId, house)
     if seen and seen > (made or 0) then
       price, at, exact = p, seen, true
@@ -689,11 +695,14 @@ end
 local function sellInfo()
   local f = sellFrame()
   if not f or not f.GetItem then return nil end
-  local itemID = sellItem(f:GetItem())
+  local loc = f:GetItem()
+  local itemID = sellItem(loc)
   if not itemID then return nil end
   local each = f.PriceInput and f.PriceInput.GetAmount and f.PriceInput:GetAmount() or 0
   local qty = f.GetQuantity and f:GetQuantity() or 1
   local name = C_Item.GetItemNameByID and C_Item.GetItemNameByID(itemID)
+  local version = MarginVersions.at(loc)   -- (gear "of the Bear" has a price of its own)
+  if version and MarginVersions.is(version) then itemID, name = version, MarginVersions.name(version) or name end
   return itemID, (each > 0) and each or nil, math.max(qty or 1, 1), name
 end
 
@@ -1082,12 +1091,12 @@ local function slotInfo(bag, slot)
   local C = C_Container
   if C and C.GetContainerItemInfo then
     local i = C.GetContainerItemInfo(bag, slot)
-    if type(i) == "table" then return i.itemID, i.stackCount or 1, i.isBound end
+    if type(i) == "table" then return i.itemID, i.stackCount or 1, i.isBound, i.hyperlink end
     return nil
   end
   if GetContainerItemInfo then
-    local _, count, _, _, _, _, _, _, _, id, bound = GetContainerItemInfo(bag, slot)
-    return id, count or 1, bound
+    local _, count, _, _, _, _, link, _, _, id, bound = GetContainerItemInfo(bag, slot)
+    return id, count or 1, bound, link
   end
 end
 local function numSlots(bag)
@@ -1130,15 +1139,27 @@ local function neverList()
   d.neverSell = type(d.neverSell) == "table" and d.neverSell or {}
   return d.neverSell
 end
+-- Gear with a random name is only worth posting when it brings more than a vendor pays, and, for an enchanter, more than
+-- what it disenchants into.
+local function worthPosting(e)
+  local gets = MarginVersions.gets(e.id, myHouse())
+  if not gets then return false end
+  local vendor = select(11, GetItemInfo(MarginVersions.base(e.id)))
+  if gets <= (tonumber(vendor) or 0) then return false end
+  if not (MarginDEQueue and MarginDEQueue.knowsDE() and MarginUI.on("de") and MarginDisenchant and MarginDisenchant.value) then return true end
+  local ok, de = pcall(MarginDisenchant.value, e.link)
+  return not (ok and de and de >= gets * MarginVersions.SURE)
+end
 function MA.bagItems()
   local by, order = {}, {}
   for _, bag in ipairs(MarginUI.carriedBags()) do
     for slot = 1, numSlots(bag) do
-      local id, count, bound = slotInfo(bag, slot)
+      local id, count, bound, link = slotInfo(bag, slot)
       if id and not bound then
+        id = MarginVersions.of(link) or id
         local e = by[id]
         if not e then
-          e = { id = id, count = 0, bag = bag, slot = slot }
+          e = { id = id, count = 0, bag = bag, slot = slot, link = link }
           by[id] = e
           order[#order + 1] = e
         end
@@ -1148,8 +1169,9 @@ function MA.bagItems()
   end
   local list, never = {}, neverList()
   for _, e in ipairs(order) do
-    local each = MA.ownPrice(e.id) or MA.normal(e.id)
-    if each and not bags.posted[e.id] and not never[e.id] then
+    local own = MA.ownPrice(e.id)
+    local each = own or MA.normal(e.id)
+    if each and not bags.posted[e.id] and not never[MarginVersions.base(e.id)] and (own or not MarginVersions.is(e.id) or worthPosting(e)) then
       e.each, e.value = each, each * e.count
       e.cheap = e.value < 100   -- under 1 silver for the lot: probably not worth a slot
       list[#list + 1] = e
@@ -1211,7 +1233,7 @@ function MA.neverCount()
   return n
 end
 function MA.bagsNever()
-  if bags.current then neverList()[bags.current.id] = true bagsDirty = true end
+  if bags.current then neverList()[MarginVersions.base(bags.current.id)] = true bagsDirty = true end
   MA.redraw()
 end
 function MA.bagsUnhide()
@@ -1363,7 +1385,7 @@ function MA.priceWords(itemId)
   -- no price now: none listed, when the prices are fresh enough to say so
   local house = myHouse()
   local P = MarginPrices   -- (an `at` that isn't the price file's: you looked yourself)
-  local none = not old and P ~= nil and (at ~= tonumber(P.time) or P.now and P.now[house or ""] ~= nil)
+  local none = not old and P ~= nil and (at ~= tonumber(P.time) or MarginVersions.is(itemId) or P.now and P.now[house or ""] ~= nil)
   return coins(normal) .. GREYC .. " usually" .. (none and (dot .. "none listed now") or "") .. "|r", normal, sure, nil, at, seen
 end
 
@@ -1372,7 +1394,7 @@ local function tooltipLine(tooltip, noShow)
   local gd = gdb()
   if gd and gd.priceTip == false then return end   -- "Prices on items" off in the settings window
   local _, link = tooltip:GetItem()
-  local itemId = link and tonumber(link:match("item:(%d+)"))
+  local itemId = MarginVersions.of(link)
   if not itemId then return end
   local words, normal, sure, now, at, seen = MA.priceWords(itemId)
   if not words then return end

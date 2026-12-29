@@ -219,8 +219,14 @@ local function setItems()
 end
 
 -- What it would sell for: the auction house after its cut (not for bound items), else a vendor.
-local function sellValue(id, bound)
+local function sellValue(id, bound, link)
   local vendor = select(11, getInfo(id)) or 0
+  if not bound and MarginAuction and MarginVersions.is(MarginVersions.of(link)) then   -- "of the Bear": what this one brings
+    local d = gdb()
+    local gets = MarginVersions.gets(MarginVersions.of(link), d and d.house or MarginHouse and MarginHouse.detected)
+    if gets and gets > vendor then return gets, "sell", math.max(vendor, math.floor(gets * MarginVersions.SURE)) end
+    return vendor, "vendor"
+  end
   if not bound and MarginAuction and MarginAuction.normal then
     local each = MarginAuction.normal(id)
     if each and each > 0 then
@@ -247,9 +253,9 @@ function Q.scan()
         if quality and quals[quality] then
           local de = MarginDisenchant.value(link)
           if de and de > 0 then
-            local sell, how = sellValue(id, bound)
+            local sell, how, sure = sellValue(id, bound, link)   -- (sure: what's counted on, when it's less than that)
             local e = { id = id, link = link, bag = bag, slot = slot, quality = quality, de = de, sell = sell, how = how }
-            if sell > de and not anyway then sold[#sold + 1] = e else queue[#queue + 1] = e end
+            if (sure or sell) > de and not anyway then sold[#sold + 1] = e else queue[#queue + 1] = e end
           end
         end
       end

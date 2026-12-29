@@ -32,6 +32,9 @@ local function redraw()
 end
 
 local function itemName(id)
+  local version = MarginVersions.is(id) and MarginVersions.name(id)
+  if version then return version end
+  id = MarginVersions.base(id)
   local n = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)
   return n or (GetItemInfo and GetItemInfo(id)) or ("Item " .. id)
 end
@@ -48,10 +51,10 @@ function MU.readOwned()
         sold = sold + 1   -- sold, waiting in the mail
         -- (its amount is for the whole sale, stacks of commodities too, unlike a listed one's price each: 63 Runecloth
         -- sold read 2g 52s in the game's own list, 12/22/2026)
-        soldList[#soldList + 1] = { id = a.auctionID, item = a.itemKey.itemID, name = itemName(a.itemKey.itemID),
+        soldList[#soldList + 1] = { id = a.auctionID, item = a.itemKey.itemID, name = itemName(MarginVersions.of(a.itemLink) or a.itemKey.itemID),
           qty = math.max(a.quantity or 1, 1), buyout = a.buyoutAmount or a.bidAmount, left = a.timeLeftSeconds }
       elseif (a.buyoutAmount or 0) > 0 or (a.bidAmount or 0) > 0 then
-        local id = a.itemKey.itemID
+        local id = MarginVersions.of(a.itemLink) or a.itemKey.itemID   -- (each version of a piece on its own: "of the Bear")
         local bidOnly = not ((a.buyoutAmount or 0) > 0)
         local price = bidOnly and a.bidAmount or a.buyoutAmount
         local qty = math.max(a.quantity or 1, 1)
@@ -61,7 +64,7 @@ function MU.readOwned()
           local okK, info = pcall(A.GetItemKeyInfo, a.itemKey)
           if okK and type(info) == "table" and info.isCommodity ~= nil then commodity = info.isCommodity == true end
         end
-        if commodity == nil and MarginShop and MarginShop.isCommodity then commodity = MarginShop.isCommodity(id) == true end
+        if commodity == nil and MarginShop and MarginShop.isCommodity then commodity = MarginShop.isCommodity(MarginVersions.base(id)) == true end
         local each = commodity and price or math.floor(price / qty)
         local k = bidOnly and "bid:" .. id or id
         local e = items[k]
@@ -170,10 +173,24 @@ end
 function MU.onItem(key)
   local A = AH()
   local id = type(key) == "table" and key.itemID
-  if not (A and A.GetItemSearchResultInfo and id and S.items[id]) then return end
-  local ok, r = pcall(A.GetItemSearchResultInfo, key, 1)
-  if ok and type(r) == "table" and (r.buyoutAmount or 0) > 0 then
-    noteResult(id, math.floor(r.buyoutAmount / math.max(r.quantity or 1, 1)), r.containsOwnerItem == true, false)
+  if not (A and A.GetItemSearchResultInfo and id) then return end
+  local function note(which, r) noteResult(which, math.floor(r.buyoutAmount / math.max(r.quantity or 1, 1)), r.containsOwnerItem == true, false) end
+  if S.items[id] then
+    local ok, r = pcall(A.GetItemSearchResultInfo, key, 1)
+    if ok and type(r) == "table" and (r.buyoutAmount or 0) > 0 then note(id, r) end
+  end
+  -- yours that come in versions ("of the Bear"): each against the cheapest of its own kind
+  local mine = {}
+  for k in pairs(S.items) do if type(k) == "number" and MarginVersions.is(k) and MarginVersions.base(k) == id then mine[k] = true end end
+  if not next(mine) then return end
+  for i = 1, math.min(A.GetNumItemSearchResults and A.GetNumItemSearchResults(key) or 1, 200) do
+    local ok, r = pcall(A.GetItemSearchResultInfo, key, i)
+    local v = ok and type(r) == "table" and (r.buyoutAmount or 0) > 0 and MarginVersions.of(r.itemLink)
+    if v and mine[v] then
+      mine[v] = nil
+      note(v, r)
+      if not next(mine) then return end
+    end
   end
 end
 
@@ -211,9 +228,9 @@ function MU.saveSnapshot()
   local isUnder, list = {}, {}
   for _, e in ipairs(MU.undercuts()) do isUnder[e.id] = true end
   for _, e in ipairs(S.order) do
-    if #list < 60 then list[#list + 1] = { e.id, e.qty, e.mine, isUnder[e.id] and 1 or e.cheapest and 0 or nil } end
+    if #list < 60 then list[#list + 1] = { MarginVersions.base(e.id), e.qty, e.mine, isUnder[e.id] and 1 or e.cheapest and 0 or nil } end
   end
-  for _, e in ipairs(S.bids) do if #list < 60 then list[#list + 1] = { e.id, e.qty, e.mine } end end
+  for _, e in ipairs(S.bids) do if #list < 60 then list[#list + 1] = { MarginVersions.base(e.id), e.qty, e.mine } end end
   d.myAuctions[who()] = { list = list, listed = listed, sold = S.sold or 0, under = under, checked = checked, items = #S.order,
                           at = time(), mail = old.mail, mailAt = old.mailAt, mailCount = old.mailCount }
 end
@@ -222,6 +239,7 @@ end
 function MU.notePosted(id, qty, each, auctions)
   local s = MU.on() and MU.snapshot()
   if not (s and type(s.list) == "table" and id and (qty or 0) > 0) then return end
+  id = MarginVersions.base(id)
   s.listed, s.at = (s.listed or 0) + (auctions or 1), time()
   for _, e in ipairs(s.list) do
     if e[1] == id then e[2], e[3] = (e[2] or 0) + qty, math.min(e[3] or each, each) return end

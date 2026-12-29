@@ -312,7 +312,7 @@ function MM.noteOwned(order, soldList)
   local cut = (MarginAuction and MarginAuction.cut and MarginAuction.cut()) or CUT
   for _, e in ipairs(order or {}) do
     local t = {}
-    for _, a in ipairs(e.auctions or {}) do t[#t + 1] = { each = a.each, qty = a.qty, commodity = e.commodity, auction = a.id, item = e.id, cut = cut } end
+    for _, a in ipairs(e.auctions or {}) do t[#t + 1] = { each = a.each, qty = a.qty, commodity = e.commodity, auction = a.id, item = MarginVersions.base(e.id), cut = cut } end
     if e.name then listed[e.name] = t end
   end
   w.listed = listed

@@ -26,6 +26,7 @@ Accounts.lua
 MarginLoop.lua
 MarginGold.lua
 MarginRoute.lua
+MarginVersions.lua
 MarginHouse.lua
 MarginScan.lua
 MarginScanShare.lua

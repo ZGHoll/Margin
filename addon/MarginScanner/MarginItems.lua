@@ -538,8 +538,14 @@ local function cardLines(id, bag, slot)
   if not T then return {}, false end
   if bag and slot and T.GetBagItem then
     local ok, d = pcall(T.GetBagItem, bag, slot)
-    if ok and type(d) == "table" and d.id == id then data = d end
+    if ok and type(d) == "table" and d.id == MarginVersions.base(id) then data = d end
   end
+  local link = MarginVersions.link(id)
+  if not data and link and T.GetHyperlink then
+    local ok, d = pcall(T.GetHyperlink, link)
+    if ok and type(d) == "table" then data = d end
+  end
+  id = MarginVersions.base(id)
   if not data and T.GetItemByID then
     local ok, d = pcall(T.GetItemByID, id)
     if ok and type(d) == "table" then data = d end

@@ -55,7 +55,7 @@ local askConfirm = nil      -- the game asked "are you sure?" about a post: { lo
 -- What a vendor pays for one (copper), or 0. Posting under it loses gold: the window warns first (8 Dec, a
 -- player's report: Margin's posting skipped the game's own below-vendor warning).
 local function vendorEach(id)
-  local sell = GetItemInfo and select(11, GetItemInfo(id))
+  local sell = GetItemInfo and select(11, GetItemInfo(MarginVersions.base(id)))
   return tonumber(sell) or 0
 end
 -- Below what a vendor pays, after the auction house's cut (5% at a faction house, 15% at a neutral one).
@@ -208,7 +208,8 @@ function SQ.browseAll(q)
   if not (AH and AH.SearchForItemKeys and AH.MakeItemKey) then browse = { ids = {}, done = true } return end
   local keys, ids = {}, {}
   for _, e in ipairs(q) do
-    if not known(e.id) and not ids[e.id] then ids[e.id] = true keys[#keys + 1] = AH.MakeItemKey(e.id) end
+    -- (gear "of the Bear": this only tells the cheapest of all its versions, so each gets its own look)
+    if not known(e.id) and not ids[e.id] and not MarginVersions.is(e.id) then ids[e.id] = true keys[#keys + 1] = AH.MakeItemKey(e.id) end
   end
   browse = { ids = ids, at = GetTime(), done = #keys == 0 }
   if #keys == 0 then return end
@@ -275,7 +276,13 @@ function SQ.prefetch(q)
       tries[id] = (tries[id] or 0) + 1
       MarginHouse.quiet()
       local sorts = { { sortOrder = (Enum and Enum.AuctionHouseSortOrder and Enum.AuctionHouseSortOrder.Price) or 0, reverseSort = false } }
-      pcall(AH.SendSearchQuery, AH.MakeItemKey(id), sorts, true)
+      local key
+      if MarginVersions.is(id) then   -- the game's own key for this piece
+        MarginHouse.asked = id
+        local ok, k = pcall(AH.GetItemKeyFromItem or function() end, locFor(q[i]))
+        key = ok and type(k) == "table" and k.itemID and k or nil
+      end
+      pcall(AH.SendSearchQuery, key or AH.MakeItemKey(MarginVersions.base(id)), sorts, true)
       return
     end
   end
@@ -299,6 +306,7 @@ SQ.plain = plain
 local function coins(c) return MarginGold and MarginGold.coins and MarginGold.coins(c, true) or plain(c) end
 
 local function quality(id)
+  id = MarginVersions.base(id)
   local q
   if C_Item and C_Item.GetItemQualityByID then q = C_Item.GetItemQualityByID(id) end
   if q == nil and GetItemInfo then q = select(3, GetItemInfo(id)) end
@@ -311,10 +319,14 @@ local function quality(id)
   return 1, 1, 1
 end
 local function icon(id)
+  id = MarginVersions.base(id)
   if C_Item and C_Item.GetItemIconByID then return C_Item.GetItemIconByID(id) end
   return GetItemIcon and GetItemIcon(id)
 end
 local function itemName(id)
+  local version = MarginVersions.is(id) and MarginVersions.name(id)
+  if version then return version end
+  id = MarginVersions.base(id)
   return (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)) or (GetItemInfo and GetItemInfo(id)) or ("Item " .. id)
 end
 
@@ -1258,7 +1270,7 @@ function SQ.post()
     local here
     if C_Item and C_Item.GetItemID and c.loc and not (C_Item.DoesItemExist and not C_Item.DoesItemExist(c.loc)) then
       local okI, v = pcall(C_Item.GetItemID, c.loc)
-      if okI and type(v) == "number" then here = v end
+      if okI and type(v) == "number" then here = MarginVersions.at(c.loc) or v end
     end
     if not (e0 and e0.id == c.id) or (here and here ~= c.id) then
       if MarginAuction then MarginAuction.bagsChanged() end
@@ -1292,7 +1304,7 @@ function SQ.post()
   local here
   if C_Item and C_Item.GetItemID and not (C_Item.DoesItemExist and not C_Item.DoesItemExist(loc)) then
     local ok, v = pcall(C_Item.GetItemID, loc)
-    if ok and type(v) == "number" then here = v end
+    if ok and type(v) == "number" then here = MarginVersions.at(loc) or v end
   end
   if here and here ~= e.id then
     if MarginAuction then MarginAuction.bagsChanged() end

@@ -64,18 +64,30 @@ local function fromItemSearch(itemKey)
   local AH = C_AuctionHouse
   if not (AH and AH.GetNumItemSearchResults and AH.GetItemSearchResultInfo and itemKey) then return out end
   local best
+  local kinds, unknown = {}, false   -- gear "of the Bear": the cheapest of each version, told by the listings' links
   local n = AH.GetNumItemSearchResults(itemKey) or 0
-  for i = 1, math.min(n, 50) do
+  for i = 1, math.min(n, 200) do
     local info = AH.GetItemSearchResultInfo(itemKey, i)
     if info then
-      if info.auctionID then out[#out + 1] = info.auctionID end
+      if info.auctionID and i <= 50 then out[#out + 1] = info.auctionID end
+      if not info.itemLink then unknown = true end
       if info.buyoutAmount and others(info) then
         local each = info.buyoutAmount / math.max(info.quantity or 1, 1)
         if not best or each < best then best = each end
+        local v = MarginVersions.of(info.itemLink)
+        if v and MarginVersions.is(v) then kinds[v] = math.min(kinds[v] or each, each) end
       end
     end
   end
-  if n > 0 or not AH.HasFullItemSearchResults or AH.HasFullItemSearchResults(itemKey) ~= false then setLow(itemKey.itemID, best) end   -- (as below)
+  local full = not AH.HasFullItemSearchResults or AH.HasFullItemSearchResults(itemKey) ~= false
+  if n > 0 or full then setLow(itemKey.itemID, best) end   -- (as below)
+  for v, each in pairs(kinds) do setLow(v, each) end
+  -- the version it was asked for isn't among them, and nothing's missing: none listed
+  local v = MH.asked
+  if v and MarginVersions.base(v) == itemKey.itemID then
+    if not kinds[v] and full and n <= 200 and not unknown then setLow(v, nil) end
+    if kinds[v] or full then MH.asked = nil end
+  end
   return out
 end
 
@@ -294,7 +306,7 @@ local function finish()
   if r.worst > 0.05 then add(string.format("slowest frame %d ms", r.worst * 1000 + 0.5)) end
   if r.dropped > 0 then add(r.dropped .. " dropped by the auction house") end
   if #r.sent > 0 then add(#r.sent .. " other " .. (#r.sent == 1 and "request" or "requests")) end
-  local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(r.id) or ("Item " .. tostring(r.id))
+  local name = MarginVersions.name(r.id) or C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(MarginVersions.base(r.id)) or ("Item " .. tostring(r.id))
   local line = w[1] .. " " .. name .. ": " .. table.concat(bits, " \194\183 ")
   DEFAULT_CHAT_FRAME:AddMessage(MarginUI.S.gold .. "Margin timer|r: " .. line)
   d.ahTimes = type(d.ahTimes) == "table" and d.ahTimes or {}
