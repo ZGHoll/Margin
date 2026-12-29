@@ -215,6 +215,10 @@ end
 local strip, dismissed = nil, {}
 local tags = {}   -- Buy list row -> { tag, glow } (deal tags)
 
+-- an item's name, gear "of the Bear" with its own
+local function nameOf(id)
+  return MarginVersions.name(id) or C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(MarginVersions.base(id)) or nil
+end
 -- set text only when it changes (MarginUI.setText)
 local function setT(fs, t) if MarginUI then MarginUI.setText(fs, t) else fs:SetText(t) end end
 local function goldButton(parent, label, onClick, outline, primary)
@@ -1024,7 +1028,7 @@ function MA.refresh()
       local lines = {}
       for i, e in ipairs(list) do
         if i > 6 then lines[#lines + 1] = GREYC .. "+ " .. (#list - 6) .. " more|r" break end
-        local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(e.id) or ("Item " .. e.id)
+        local name = nameOf(e.id) or ("Item " .. e.id)
         local line = name .. " \195\151" .. e.count .. "  " .. coins(e.each) .. " each"
         if e == cur then line = GOLDC .. ">|r " .. line   -- (the game font has no arrow symbol)
         elseif MA.bags.skipped[e.id] then line = GREYC .. line .. " (skipped)|r"
@@ -1036,7 +1040,7 @@ function MA.refresh()
         if loadedId == cur.id then
           s.bagGo:SetLabel("Post " .. (qty or cur.count) .. (each and (" at " .. plainCoins(each)) or ""))
         else
-          local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(cur.id) or "it"
+          local name = nameOf(cur.id) or "it"
           s.bagGo:SetLabel("Next: " .. name)
         end
         -- three buttons must fit the panel (each slots 5 px into the one before it): a long "Next: <name>" becomes just "Next"
@@ -1148,6 +1152,9 @@ local function worthPosting(e)
   if not gets then return false end
   local vendor = select(11, GetItemInfo(MarginVersions.base(e.id)))
   if gets <= (tonumber(vendor) or 0) then return false end
+  -- (what the Disenchant window leaves alone would be in neither list)
+  local q = select(3, GetItemInfo(MarginVersions.base(e.id)))
+  if MarginDEQueue and MarginDEQueue.qualities and q and not MarginDEQueue.qualities()[q] then return true end
   if not (MarginDEQueue and MarginDEQueue.knowsDE() and MarginUI.on("de") and MarginDisenchant and MarginDisenchant.value) then return true end
   local ok, de = pcall(MarginDisenchant.value, e.link)
   return not (ok and de and de >= gets * MarginVersions.SURE)
@@ -1387,7 +1394,7 @@ function MA.priceWords(itemId)
   -- no price now: none listed, when the prices are fresh enough to say so
   local house = myHouse()
   local P = MarginPrices   -- (an `at` that isn't the price file's: you looked yourself)
-  local none = not old and P ~= nil and (at ~= tonumber(P.time) or MarginVersions.is(itemId) or P.now and P.now[house or ""] ~= nil)
+  local none = not seen and not old and P ~= nil and (at ~= tonumber(P.time) or MarginVersions.is(itemId) or P.now and P.now[house or ""] ~= nil)
   return coins(normal) .. GREYC .. " usually" .. (none and (dot .. "none listed now") or "") .. "|r", normal, sure, nil, at, seen
 end
 

@@ -191,5 +191,59 @@ local under = MU.undercuts()
 check("Auctions: a cheaper Monkey undercuts nobody, a cheaper Tiger the Tiger", #under == 1 and under[1].id == TIGER and under[1].cheapest == 70000 and under[1].name == "Belt of the Tiger", under[1] and under[1].name)
 MU.saveSnapshot()
 check("saved by the item, as before", MU.snapshot().list[1][1] == 15210 and MU.snapshot().list[2][1] == 15210, MU.snapshot().list[1][1])
+
+-- ---- found by a second pair of eyes (12/29/2026)
+do   -- the small update asks by item: a version's number means nothing to it, and "didn't come back" isn't "none listed"
+  local SC, asked, was = MarginScan, {}, { AH.MakeItemKey, AH.SearchForItemKeys }
+  AH.MakeItemKey = function(id) asked[#asked + 1] = id return { itemID = id } end
+  AH.SearchForItemKeys = function() end
+  MH.setLow(BEAR, 70000)
+  GT, NOW = GT + 1000, NOW + 1000
+  local bags = BAGS
+  BAGS = { [0] = { { itemID = 15210, stackCount = 1, hyperlink = link(15210, 12722, "Belt of the Bear") }, { itemID = 10620, stackCount = 20, hyperlink = "|Hitem:10620::|h[Thorium Ore]|h" } } }
+  MA.bagsChanged()
+  pcall(SC.update)
+  local big = false
+  for _, id in ipairs(asked) do big = big or MV.is(id) end
+  check("the small update asks for ordinary items, never for a version's number", #asked > 0 and not big, #asked)
+  AH.MakeItemKey, AH.SearchForItemKeys, BAGS = was[1], was[2], bags
+  MA.bagsChanged()
+end
+do
+  local IT, asked, icon, name = MarginItems, {}, C_Item.GetItemIconByID, C_Item.GetItemNameByID
+  MV.of(link(15210, 12722, "Belt of the Bear"))
+  C_Item.GetItemIconByID = function(id) asked[#asked + 1] = id return 777 end
+  C_Item.GetItemNameByID = function(id) asked[#asked + 1] = id return "Belt" end
+  check("its picture is the item's, its name its own", IT.iconFor(BEAR) == 777 and asked[1] == 15210 and IT.colored(BEAR):find("Belt of the Bear", 1, true) ~= nil, IT.colored(BEAR))
+  C_Item.GetItemIconByID, C_Item.GetItemNameByID = icon, name
+end
+do   -- a house of its own for each price seen
+  local conf, visit = MH.confirmed, MH.visitAt
+  MH.confirmed = "1:113" MH.setLow(TIGER, 50000)
+  check("seen here", MH.sawIn(TIGER, "1:113") and not MH.sawIn(TIGER, "1:116"))
+  MH.confirmed = "1:116"
+  check("...not at the next house", not MH.sawIn(TIGER, "1:116") and not MH.sawIn(TIGER, "1:113"))
+  MH.confirmed = "1:113"
+  check("...and again when you're back", MH.sawIn(TIGER, "1:113"))
+  MH.confirmed, MH.visitAt = conf, visit
+end
+do
+  local words = MA.priceWords(TIGER) or ""
+  check("you've just seen one: never \"none listed now\"", not words:find("none listed", 1, true), words)
+end
+do   -- Disenchant leaves greens alone (its Rules): then they belong on Sell, whatever they'd disenchant into
+  local info2, value, q2, d2 = C_Item.GetItemInfo, MarginDisenchant.value, d.deQual, DE.knowsDE
+  DE.knowsDE = function() return true end
+  MarginDisenchant.value = function() return 900000 end
+  MA.bagsChanged()
+  local function has() for _, e in ipairs(MA.bagList()) do if e.id == BEAR then return true end end return false end
+  BAGS[0] = { { itemID = 15210, stackCount = 1, hyperlink = link(15210, 12722, "Belt of the Bear") } }
+  MA.bagsChanged()
+  local before = has()
+  d.deQual = { [3] = true }
+  MA.bagsChanged()
+  check("greens unticked in Disenchant: on Sell instead of in neither list", has() and not before, tostring(before))
+  C_Item.GetItemInfo, MarginDisenchant.value, d.deQual, DE.knowsDE = info2, value, q2, d2
+end
 C_Item.GetItemInfo, DE.knowsDE = info, knows
 done()

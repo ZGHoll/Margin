@@ -501,7 +501,11 @@ local function refreshHome(p, _, fresh)
     else fillCard(c[1], nil, nil, "no good craft right now") end
     local f, daily, less = b.flip, HB.liveFlips()
     local key = f and f[1]
-    if daily and (daily[1] or less[1]) then f = HB.asFlip(daily[1] or less[1]) key = f[5] end
+    if daily then   -- (your scan has the last word, also when nothing is left)
+      local x = daily[1] or less[1]
+      f = x and HB.asFlip(x)
+      key = x and (x.file and f[1] or f[5])   -- (the file's own by name: two versions of the same gloves are two flips)
+    end
     if f then fillCard(c[2], f[1], "+" .. coins(f[2]), (f[9] or 1) > 1 and HB.firstFit(CARD_W - 20, "for " .. f[9] .. " \194\183 " .. f[3] .. "% below normal", "for " .. f[9] .. " \194\183 " .. f[3] .. "% below") or f[3] .. "% below normal", function() HB.open("flip", key) end, icon(f[5], f[1]), nil, nil, f[4], itemId(f[5], f[1]))
     else fillCard(c[2], nil, nil, "no good flip right now") end
     local d = b.dungeon

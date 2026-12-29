@@ -1140,4 +1140,42 @@ do
   check("counts off in Settings: no tick box", not p.bags.shown)
   d.altCounts, d.inv, d.shopAlts = nil, inv, alts
 end
+
+-- ---- the scan has the last word on Home too, and two versions of the same gloves are two flips (12/29/2026)
+do
+  local P, DB = MarginPrices, MarginScannerDB
+  local best, time0, deals, h = P.best, P.time, DB.deals, d.house
+  d.house = "1:113"
+  P.time = NOW - 3600
+  local shadow = { "Shadow Potion", 198659, 32, 1, 2447, 7000, 10300, 900, 73, 516000 }
+  P.best = { ["1:113"] = { flip = shadow, flips = { shadow } } }
+  DB.deals = { ["1:113"] = {} }
+  for i = 1, 8 do DB.deals["1:113"][i] = { t = NOW - 60, p = "" } end
+  HB.open("home") HB.refresh()
+  local c = HB.pages.home.frame.cards[2]
+  check("bought up since: Home doesn't offer it either", c.plain == "-" and (c.sub:GetText() or ""):find("no good flip", 1, true) ~= nil, tostring(c.plain))
+  local gear = C_Item.GetItemInfoInstant
+  C_Item.GetItemInfoInstant = function(id) return id, "", "", "", 1, id == 10214 and 4 or 7 end
+  P.best["1:113"].flips = { { "Elegant Gloves of Shadow Wrath", 77452, 36, 2, 10214, 80000, 124975, 8, 2, 160000 }, { "Elegant Gloves of the Monkey", 6000, 40, 2, 10214, 12000, 20000, 8, 1, 12000 } }
+  P.best["1:113"].flip = P.best["1:113"].flips[1]
+  HB.open("flips") HB.open("home") HB.refresh()
+  c.go()
+  check("a click on it opens that version, not the last one of the same item", (HB.pages.flip.frame.h.name:GetText() or ""):find("Shadow Wrath", 1, true) ~= nil, HB.pages.flip.frame.h.name:GetText())
+  -- blue gear in several versions: the scan can't say which, so the file's own stays
+  local blue = { "Green Lens of Magic", 21190, 41, 3, 10504, 11800, 19856 }
+  C_Item.GetItemInfoInstant = function(id) return id, "", "", "", 1, id == 10504 and 4 or 7 end
+  DB.deals["1:113"][1].p = "10504:0"
+  MarginHouse.rev = MarginHouse.rev + 1
+  local n = #(MarginScan.deals("1:113") or { 1 })
+  check("...kept as not known, never as a free one", MarginScan.still(10504, 3, 11800, "1:113") == nil and n == 0, n)
+  DB.deals["1:113"][1].p = ""
+  check("...one that wasn't there at all is gone", MarginScan.still(10504, 3, 11800, "1:113") == "no")
+  P.versions = P.versions or {}
+  local v = P.versions["1:113"]
+  P.versions["1:113"] = "10504:000000"
+  check("...an item the file keeps by version: never a guess", MarginScan.still(10504, 3, 11800, "1:113") == nil)
+  P.versions["1:113"] = v
+  C_Item.GetItemInfoInstant = gear
+  P.best, P.time, DB.deals, d.house = best, time0, deals, h
+end
 done()

@@ -98,6 +98,10 @@ function IT.names()
   return names
 end
 function IT.name(id)
+  if MarginVersions.is(id) then   -- (gear "of the Bear": its own name, the item's quality)
+    local n, q = IT.name(MarginVersions.base(id))
+    return MarginVersions.name(id) or n, q
+  end
   local n, _, q
   if GetItemInfo then n, _, q = GetItemInfo(id) end   -- (not "GetItemInfo and ...": that keeps only the name)
   if type(n) == "string" then return n, q end
@@ -979,7 +983,7 @@ function IT.idFor(id, name)
   return id and id > 0 and id or nil
 end
 function IT.iconFor(id, name)
-  id = IT.idFor(id, name)
+  id = MarginVersions.base(IT.idFor(id, name))
   if not id then return nil end
   return (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id)) or (GetItemIcon and GetItemIcon(id)) or nil
 end

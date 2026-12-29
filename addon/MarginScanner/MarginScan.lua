@@ -234,7 +234,8 @@ function SC.deals(house)
       for id, low in c.p:gmatch("(%d+):(%d+)") do
         id, low = tonumber(id), tonumber(low)
         -- you've looked at it since: bought up, or not that cheap any more
-        if MH.confirmed == house and (MH.seenAt[id] or 0) - off >= c.t then low = MH.lowest[id] end
+        if low == 0 then low = nil   -- (several versions of it: the scan can't say which)
+        elseif MH.sawIn(id, house) and MH.seenAt[id] - off >= c.t then low = MH.lowest[id] end
         local usual, sure = MarginAuction.normal(id, house)
         local gain = low and usual and math.floor(usual * cut) - low or 0
         if gain >= SC.LEAST and sure == "solid" and cheap(low, usual) then list[#list + 1] = { id = id, low = low, usual = usual, gain = gain } end
@@ -251,13 +252,15 @@ end
 function SC.still(id, q, each, house)
   local all = type(MarginScannerDB) == "table" and type(MarginScannerDB.deals) == "table" and MarginScannerDB.deals[house or ""]
   if type(all) ~= "table" then return nil end
+  if gear(id) and MarginVersions.has(id, house) then return nil end   -- (a scan sees the gloves, not which version)
   local MH, made, whole = MarginHouse, tonumber(MarginPrices and MarginPrices.time) or 0, true
   for i = 1, #CLASSES do
     local c = all[i]
     if type(c) == "table" and type(c.p) == "string" and (tonumber(c.t) or 0) >= made then
       local low = tonumber(("," .. c.p .. ","):match("," .. id .. ":(%d+),"))
       if low then
-        if MH.confirmed == house and (MH.seenAt[id] or 0) - (time() - clock()) >= c.t then low = MH.lowest[id] end   -- (looked at since)
+        if low == 0 then return nil end
+        if MH.sawIn(id, house) and MH.seenAt[id] - (time() - clock()) >= c.t then low = MH.lowest[id] end   -- (looked at since)
         return low and low <= each * 1.001 and "yes" or "no"
       end
     else whole = false end
@@ -442,6 +445,7 @@ local function settle(j)
     -- (yours may be the cheapest; and a kind of gear in several versions has no one usual price)
     if not m[3] and not (m[4] and gear(id)) and deals[m[5]] and (flips[id] or sure == "solid" and cheap(m[1], usually, w and w[1])) then
       table.insert(deals[m[5]], id .. ":" .. math.floor(m[1]))
+    elseif m[4] and flips[id] and gear(id) and deals[m[5]] then table.insert(deals[m[5]], id .. ":0")   -- (0: there, no telling which version)
     end
     n = n + 1
     if n % 32 == 0 then MarginUI.breathe() end
@@ -610,7 +614,8 @@ local function mine()
   local function take(list)
     for _, e in ipairs(type(list) == "table" and list or {}) do
       local id = type(e) == "table" and e.id
-      if id and not seen[id] and #keys < SC.KEYS and time() - (MH.seenAt[id] or 0) >= SC.EVERY - 5 then
+      -- (gear "of the Bear" is searched by its own version, one at a time: MarginSellQueue)
+      if id and not MarginVersions.is(id) and not seen[id] and #keys < SC.KEYS and time() - (MH.seenAt[id] or 0) >= SC.EVERY - 5 then
         seen[id] = true
         keys[#keys + 1] = id
       end

@@ -83,6 +83,14 @@ end
 
 -- { usual, now } of a version at a house, copper each (now: false when none was listed). From the price file: one string
 -- a house, "item:" and six letters a version, read only for the item you ask about.
+-- Does the price file keep this item by version there?
+function MV.has(id, house)
+  local all = MarginPrices and MarginPrices.versions
+  local text = id and type(all) == "table" and all[house or ""]
+  if type(text) ~= "string" then return false end
+  id = MV.base(id)
+  return (text:find("^" .. id .. ":") or text:find(";" .. id .. ":", 1, true)) ~= nil
+end
 local cache, cacheOf = {}, nil
 local function price(a, b)
   if a == 46 then return false end   -- "."
@@ -156,16 +164,23 @@ end
 -- a running "cheapest ever this session" kept undercutting listings that had already sold. Your own listings
 -- don't count (the helper would undercut you).
 MH.lowest, MH.seenAt = {}, {}
+MH.seenIn = {}   -- item -> the auction house that was in (nil: not known yet)
 MH.total = {}   -- item -> { how many are for sale, time() }, from the last browse search it was in (MarginScan)
 MH.rev = 0   -- goes up when a lowest price changed: the windows draw again then. quiet: a scan's, told once for all of them
 local function setLow(itemID, each, quiet)
   if not itemID then return end
   if not quiet and (not MH.seenAt[itemID] or MH.lowest[itemID] ~= ((each and each > 0) and each or nil)) then MH.rev = MH.rev + 1 end
   MH.seenAt[itemID] = time()
+  MH.seenIn[itemID] = MH.confirmed
   -- nothing but your own listings (or none): there's no one else's price to beat, so forget the old one
   MH.lowest[itemID] = (each and each > 0) and each or nil
 end
 MH.setLow = setLow
+-- Is an item's lowest price from this house? Every house has its own, and only the last one you saw is kept.
+function MH.sawIn(id, house)
+  if not (house and MH.confirmed == house and MH.seenAt[id]) then return false end
+  return MH.seenIn[id] == house or MH.seenIn[id] == nil and MH.seenAt[id] >= (MH.visitAt or 0)
+end
 
 -- The game puts everyone asking the same price on one line, yours included. That line still counts when someone else is on
 -- it (12/28/2026: Sell matches the lowest price now, so your next stack would have been priced off the line above).
