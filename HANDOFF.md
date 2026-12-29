@@ -123,7 +123,9 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 - The old pages' drawing code is still in app.js and index.html: nothing shows it unless `look.js` fails to load, and then the old pages still work. It can come out once the new look has proven itself.
 - Left as they are: the older pages (Flips, Leveling, Leaderboards, Materials, Craft vs buy, Disenchant, Crates) are plain tables in the new colors; the first time a browser ever opens Prices or packs an item
   there's a stop of about a tenth of a second.
-- Videos made before 12/28 show the old site: Craft vs buy, 454 gold, Dungeons by level, Leveling, Leaderboards. `next/shots.py` takes the pictures again (its selectors are the old site's).
+- Videos with the old site: only Leveling (Sat 1/2) is left; it waits for Zach's two new sentences ("But check prices...", in the scripts doc). Craft vs buy, 454 gold, Dungeons by level and
+  Leaderboards were rebuilt 12/28 on new lines and the new site (`next/shot_new.py`, `next/shot_cvb.py`, `next/joinp.py`); files in 1 Ready to post, captions in the scripts doc. **The scheduled posts still
+  hold the old videos and captions until Zach says to replace them** (12/30, 12/31, 1/1, 1/5).
 - Next: the ideas in the addon too, without crowding it (Zach); mockup first. Suggested, not agreed: the time picks on Dungeons, the raid bag filled from your real bags, "next up at skill 250" on Gathering.
 - The first demo and the tour video: `8 Mockups and tests/Website without the AI look` (PC and Drive). No Discord posts for this one (Zach).
 
