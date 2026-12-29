@@ -2045,8 +2045,9 @@ local function pushBar(panel, y)
     return t
   end
   local came, went, point, notch = piece(), piece(), piece("ButtonTip"), piece("ButtonNotch")
-  local track = panel:CreateTexture(nil, "ARTWORK")   -- a day without either yet
-  track:SetAllPoints(f)
+  local none = text(panel, 12, "grey", "CENTER")   -- a day without either yet
+  none:SetPoint("CENTER", f, "CENTER", 0, 0)
+  none:SetText("Nothing bought or sold yet today")
   local function shade(t, key, left)   -- faint at its own end, full where they meet
     local r, g, c = MarginUI.rgb(key)
     if t.SetGradient and CreateColor then
@@ -2054,7 +2055,7 @@ local function pushBar(panel, y)
       t:SetGradient("HORIZONTAL", left and far or near, left and near or far)
     else t:SetVertexColor(r, g, c, 0.6) end
   end
-  MarginUI.onTheme(function() shade(came, "pos", true) shade(went, "neg", false) track:SetColorTexture(MarginUI.rgb("btn", 0.45)) end)
+  MarginUI.onTheme(function() shade(came, "pos", true) shade(went, "neg", false) end)
   local function put(t, x, w)
     t:ClearAllPoints()
     t:SetPoint("TOPLEFT", x, 0)
@@ -2081,7 +2082,7 @@ local function pushBar(panel, y)
   end
   function b.set(up, down, fresh)   -- from the middle to its place when the page opens, from where it was after that
     f:SetShown(up > 0 or down > 0)
-    track:SetShown(up <= 0 and down <= 0)
+    none:SetShown(up <= 0 and down <= 0)
     if up <= 0 and down <= 0 then b.at = false return end
     local to = up / (up + down)
     b.ahead = up >= down
@@ -2115,7 +2116,7 @@ end, show = function() return MarginLedger ~= nil and (not MarginLedger.on or Ma
 refresh = function(p, _, fresh)
   local t = MarginLedger.ahToday()
   p.h.set("Today's AH Ledger", MarginUI.dateText(time()) .. (t.chars > 1 and " \194\183 " .. plural(t.chars, "character", "characters") or ""),
-    t.chars > 0 and MarginLedger.signed(t.earned - t.spent) or "", t.chars > 0 and "in all" or "")
+    t.chars > 0 and MarginLedger.signed(t.earned - t.spent) or "", t.chars > 0 and (t.earned >= t.spent and "ahead today" or "behind today") or "")
   set(p.sum.up, (t.earned > 0 and GREEN or WHITE) .. coins(t.earned) .. "|r")
   set(p.sum.down, (t.spent > 0 and RED or WHITE) .. coins(math.max(0, t.spent)) .. "|r")
   p.sum.bar.set(math.max(0, t.earned), math.max(0, t.spent), fresh)
@@ -2149,7 +2150,7 @@ refresh = function(p, _, fresh)
   set(p.got.note, t.buys > 0 and plural(t.buys, "purchase", "purchases") or "")
   local gold, n, unknown = 0, 0, 0
   if MarginMail and MarginMail.onWay then gold, n, unknown = MarginMail.onWay() end
-  set(p.way, n == 0 and "" or gold > 0 and "On its way to your mailbox: " .. WHITE .. coins(gold) .. "|r" .. (unknown > 0 and " or more" or "") .. " from " .. plural(n, "sale", "sales")
+  set(p.way, n == 0 and "" or gold > 0 and "On its way to your mailbox, not counted yet: " .. WHITE .. coins(gold) .. "|r" .. (unknown > 0 and " or more" or "") .. " from " .. plural(n, "sale", "sales")
     or plural(n, "sale is", "sales are") .. " on the way to your mailbox")
 end })
 
