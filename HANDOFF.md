@@ -301,6 +301,9 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 - Not checked: Opera's auto sync in a real Opera. (A Features part switched back on: it asks for a reload, checked 12/29/2026.)
 
 ### Addon review, 12/29/2026 (Zach: "See what can be refined, adjusted, improved, or added"): waits for Zach's picks
+**1 to 3 mocked up** (12/29/2026, sent to Zach and in #general-testing; pictures in 8 Mockups and tests/Addon review 12-29): wait for his OK. Gear prices: one design. Flips: 1 two lists (sells every day on
+top, my pick) or 2 one list. Crafts: 1 yours on top of everyone's (my pick) or 2 a Yours / Everyone's picker. In the gear picture, four of eight green pieces go to the disenchant queue today though
+each sells for more even at the cheapest listing.
 Every page of the newest build drawn and read, against usage (24 players, week of 12/21) and Horde PvP's numbers. Each visual one needs a mockup first.
 1. **Gear with random names ("of the Bear") has no Margin price**: nothing on its tooltip, not on Sell, and the disenchant queue can't say it's worth more sold. 2,816 of 4,088 green
    weapons and armor have no usual price (part of them are just never listed). The hourly data already keeps one per version (`market_key`, "12031~b12740"); the game gives a bag item's version
