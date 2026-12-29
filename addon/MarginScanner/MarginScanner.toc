@@ -28,6 +28,7 @@ MarginGold.lua
 MarginRoute.lua
 MarginHouse.lua
 MarginScan.lua
+MarginScanShare.lua
 MarginAuction.lua
 MarginSellQueue.lua
 MarginBuyQueue.lua

@@ -313,7 +313,12 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **Scan at the auction house** (12/28/2026, Zach: "I think we should have the ability to scan, and then yes, live scan and maybe micro updates", then "1 Slim bar" of two): Blizzard's feed is hourly and the
   game reads price files only at login or /reload, so fresher prices can only come from the house itself. A slim bar under Sell, Buy and Auctions says how old the prices are, with Scan beside it. The newest price
   wins: a scan, an item's own search, or the hourly file. Between clicks Margin rechecks your bags and auctions (Settings "Live prices at the auction house"). The market price is worked out as the price file does
-  it (the cheapest 20%). Scans stay on your PC: shared ones could be faked.
+  it (the cheapest 20%). It starts by itself when the house opens and
+  prices are over 15 minutes old (Zach: "Have the addon do it every single time the AH is opened?"); the game answers about one full scan in 15 minutes.
+- **Scans are shared with guild and party, on by default** (12/28/2026, Zach: "Build both, and have Sharing data be on automatically. Everyone knows the addon is using data"; on faked prices: "I don't think prices
+  being faked is something we need to worry about"): the only way to have fresh prices hours away from the auction house without a /reload. Player to player in the game, about a message a second, on hold in fights
+  and dungeons, one list per house in ten minutes however many people scan. Only prices go out. At login, prices over half an hour old are asked about once. Measured on Horde PvP: 11 minutes old, 95% of items within
+  5%; about 2 hours, 71%; a day, 38%. Never uploaded.
 - **Tooltips are one line, the rest under Shift** (12/28/2026, Zach: "We need to clean up our tooltips I think, and remove clutter", then "1 One line" of three; from 2.0.9): "Margin  14s 55c · 11% under usual". Shift
   adds the usual price, yesterday's, the cheapest just seen, when and where it was checked, why a price is only Fair, and who has it. Over 3 hours old the line says how old. Today's price comes first because the
   usual one alone looked wrong beside other addons ("2 Addons show the same price, we show one different"). It's in the price file for every item with a usual one (`now`, and `time` for its age). Gear says what it

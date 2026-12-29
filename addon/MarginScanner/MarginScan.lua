@@ -2,11 +2,13 @@
 -- ability to scan, and then yes, live scan and maybe micro updates").
 --   1. A full scan (/margin ah scan): every listing in the house, read a few milliseconds a frame, and the market price of
 --      each item worked out as the price file does it: what the cheapest 20% for sale costs.
+--      It starts by itself when the house opens and the prices are over 15 minutes old (Zach: "Have the addon do it every
+--      single time the AH is opened?"), and goes out to guild and party when it's done (MarginScanShare.lua).
 --   2. What you look at: an item's own search gives its exact price at once.
 --   3. Small updates: while the house is open and you aren't clicking, your own items (bags, shopping list, auctions) are
 --      asked about again, all in one search. Never while you're about to buy, post or cancel.
 -- Whichever is newest wins, the hourly price file included (MarginAuction.now). Kept per auction house in
--- MarginScannerDB.scan, never uploaded. Prices are only kept for a house that was recognised: by its listings, or a full
+-- MarginScannerDB.scan, never uploaded (guild and party get it: MarginScanShare.lua). Prices are only kept for a house that was recognised: by its listings, or a full
 -- scan by its prices, so the goblins' prices never pass for your own house's.
 
 local SC = {}
@@ -18,6 +20,7 @@ SC.CALM = 10           -- ... and this long without a click
 SC.KEYS = 80           -- items in one small update
 SC.ANSWER = 180        -- seconds to wait for a full scan's listings (they took 53 for 298,737 of them, 12/28/2026)
 SC.LIMIT = 900         -- the game answers one full scan in about this long (6 minutes after one it stayed silent, 12/28/2026)
+SC.FRESH = 900         -- prices older than this start a scan by themselves when the auction house opens
 SC.KEEP = 24 * 3600    -- an older scan is thrown away
 SC.ENOUGH = 200        -- items to compare before a house is recognised by its prices
 
@@ -89,7 +92,39 @@ function SC.only(id, house)
   return p, t
 end
 
-function SC.forget() read = {} end   -- (for tests)
+function SC.forget(all) read = {} if all then live = {} end end   -- (for tests)
+
+-- A house's last full scan, your own or one from the guild or party: { [item] = copper } and when (nil: none).
+function SC.scanned(house)
+  local s = house and scanOf(house)
+  if s then return s.map, s.t end
+end
+-- A scan someone passed on. Not all of it came: what did counts, but a missing item doesn't mean none is listed.
+function SC.take(house, t, map, whole)
+  if whole then
+    local s = scanOf(house)
+    if s and s.t >= t then return end
+    MarginUI.quietly(function()
+      local out = {}
+      for id, c in pairs(map) do
+        out[#out + 1] = id .. ":" .. c
+        if #out % 64 == 0 then MarginUI.breathe() end
+      end
+      local d = MarginScannerDB
+      d.scan = type(d.scan) == "table" and d.scan or {}
+      if d.scan[house] and (tonumber(d.scan[house].t) or 0) >= t then return end   -- (your own came in meanwhile)
+      d.scan[house] = { t = t, n = #out, p = table.concat(out, ",") }
+      read[house] = { t = t, map = map }
+    end)
+  else
+    live[house] = live[house] or {}
+    for id, c in pairs(map) do
+      local l = live[house][id]
+      if not l or l[2] < t then live[house][id] = { c, t } end
+    end
+  end
+  if SC.changed then pcall(SC.changed) end
+end
 
 local function setLive(house, id, price)
   live[house] = live[house] or {}
@@ -129,7 +164,7 @@ local function log(j, how)
   if type(d) ~= "table" then return end
   d.scanLog = type(d.scanLog) == "table" and d.scanLog or {}
   table.insert(d.scanLog, date("%m/%d %H:%M:%S ") .. how .. string.format(": %d of %d listings, %d items, answered %.1fs, done %.1fs, slowest frame %.0f ms, Margin's own at most %.1f ms, %d frames of %.0f ms before, %.1fs of work%s%s",
-    j.i or 0, j.n or 0, j.count or 0, j.answered or 0, GetTime() - j.at, (j.worst or 0) * 1000, j.own or 0, j.frames or 0, usual * 1000, (j.work or 0) / 1000, j.other and ", another addon's scan" or "", j.scores and (" [" .. j.scores .. "]") or ""))
+    j.i or 0, j.n or 0, j.count or 0, j.answered or 0, GetTime() - j.at, (j.worst or 0) * 1000, j.own or 0, j.frames or 0, usual * 1000, (j.work or 0) / 1000, j.other and ", another addon's scan" or j.auto and ", by itself" or "", j.scores and (" [" .. j.scores .. "]") or ""))
   while #d.scanLog > 10 do table.remove(d.scanLog, 1) end
 end
 
@@ -139,7 +174,9 @@ local function stop(how, text)
   worker:Hide()
   if not j then return end
   log(j, how)
-  if text and not j.other then say(text) end
+  if text and not (j.other or j.auto) then say(text) end
+  if j.auto and how ~= "done" then SC.quit = true end   -- not tried again until the house is opened again
+  if how == "done" and MarginScanShare then pcall(MarginScanShare.share, j.house) end
   if SC.changed then pcall(SC.changed) end
 end
 
@@ -166,6 +203,24 @@ function SC.start()
   begin()
   local ok, err = pcall(A.ReplicateItems)
   if not ok then stop("refused (" .. tostring(err) .. ")", "the game wouldn't start a scan.") return false end
+  if SC.changed then pcall(SC.changed) end
+  return true
+end
+
+-- By itself, when the house has been open a moment, the prices are old and you aren't in the middle of something.
+function SC.auto()
+  local A, MH, d = AH(), MarginHouse, MarginGold and MarginGold.db and MarginGold.db()
+  if not (d and d.autoScan ~= false and featureOn() and open() and A and A.ReplicateItems and A.GetNumReplicateItems and MH) then return false end
+  if job or SC.quit or SC.again() > 0 then return false end
+  local house = MH.confirmed or d.house or MH.detected
+  local at = house and MarginAuction.seenAt(house)
+  if at and clock() - at < SC.FRESH then return false end
+  if GetTime() - (MH.clicked or -1e9) < 3 or MarginShop and (MarginShop.pending or MarginShop.queued) then return false end
+  if A.IsThrottledMessageSystemReady and A.IsThrottledMessageSystemReady() == false then return false end
+  begin()
+  job.auto = true
+  local ok, err = pcall(A.ReplicateItems)
+  if not ok then stop("refused (" .. tostring(err) .. ")") return false end
   if SC.changed then pcall(SC.changed) end
   return true
 end
@@ -289,7 +344,7 @@ local function finish(j)
   d.scan[house] = { t = t, n = j.n, p = table.concat(out, ",") }
   read[house] = { t = t, map = map }
   if MarginHouse then MarginHouse.confirmed = house end
-  SC.last = { house = house, n = j.n, at = GetTime() }
+  SC.last, j.house = { house = house, n = j.n, at = GetTime() }, house
   local name = MarginAuction.houseName and MarginGold.houseShort(MarginAuction.houseName(house)) or house
   return "done", string.format("scanned %s listings in %.0f seconds. Prices for %s items at %s are live.", commas(j.n), GetTime() - j.at, commas(#out), name)
 end
@@ -408,7 +463,7 @@ ticker:SetScript("OnUpdate", function(_, dt)
   if micro.wait < 2 then return end
   micro.wait = 0
   if not open() then ticker:Hide() return end
-  pcall(SC.update)
+  if not SC.auto() then pcall(SC.update) end
 end)
 
 -- ---------------------------------------------------------------- the slim bar
@@ -516,7 +571,7 @@ ev:SetScript("OnEvent", function(_, event)
   elseif event == "AUCTION_HOUSE_SHOW" then
     if not featureOn() then return end
     hook()
-    micro.yours, micro.asked, micro.opened, micro.at = nil, nil, GetTime(), GetTime()
+    micro.yours, micro.asked, micro.opened, micro.at, SC.quit = nil, nil, GetTime(), GetTime(), nil
     ticker:Show()
   elseif event == "AUCTION_HOUSE_CLOSED" then
     ticker:Hide()
