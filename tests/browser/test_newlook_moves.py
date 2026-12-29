@@ -22,9 +22,12 @@ def visit(b, w, h, phone=False):
 
 
 # how much of a row lies under another one while both can be read, at worst (0 to 1)
+# (two pictures in a row, or one bad one: a busy computer can show a single one where a fading name is still a little too clear,
+# 0.33 once in three runs on GitHub, 12/29/2026)
 PILE = """s => { window.PILE = 0; window.PILING = true; const f = () => {
   const L = [...document.querySelectorAll(s + ' .k-ul li')].map(l => [l.getBoundingClientRect().top, +getComputedStyle(l).opacity, l.offsetHeight]).filter(x => x[1] > .3).sort((a, b) => a[0] - b[0]);
-  for (let i = 1; i < L.length; i++) PILE = Math.max(PILE, (L[i - 1][0] + L[i - 1][2] - L[i][0]) / L[i][2] * Math.min(L[i][1], L[i - 1][1]));
+  let now = 0; for (let i = 1; i < L.length; i++) now = Math.max(now, (L[i - 1][0] + L[i - 1][2] - L[i][0]) / L[i][2] * Math.min(L[i][1], L[i - 1][1]));
+  PILE = Math.max(PILE, now > .6 ? now : Math.min(now, window.PILED || 0)); window.PILED = now;
   if (window.PILING) requestAnimationFrame(f); }; requestAnimationFrame(f); }"""
 
 
