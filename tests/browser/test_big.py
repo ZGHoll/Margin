@@ -27,10 +27,12 @@ def settled(pg, sel):
     """Where something ends up: it's looked at until it holds still (on a busy computer the arrow takes longer than any
     fixed wait; 12/28/2026: 2 pixels short, one run in a few). Given up on after 4 seconds, so one that never stops fails."""
     was = pg.evaluate(BOX, sel)
+    same = 0
     for _ in range(27):
         pg.wait_for_timeout(150)
         now = pg.evaluate(BOX, sel)
-        if now == was: break
+        same = same + 1 if now == was else 0
+        if same == 3: break   # (a busy computer can stop drawing for a moment, halfway there)
         was = now
     return was
 
