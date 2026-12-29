@@ -58,7 +58,10 @@ MarginHub.lua
 MarginHubPages.lua
 MarginHubRaid.lua
 MarginHubBags.lua
+MarginLevels.lua
+MarginLevel.lua
 MarginHubNext.lua
+MarginHubLevel.lua
 MarginRaidList.lua
 MarginRequests.lua
 MarginReport.lua

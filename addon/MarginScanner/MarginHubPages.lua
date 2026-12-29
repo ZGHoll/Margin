@@ -717,11 +717,7 @@ local function cooldownOf()
   end
   return out
 end
-local function matCost(id)
-  local ah, vendor = each(id), MarginProfession and MarginProfession.vendorPrice and MarginProfession.vendorPrice(id)
-  if vendor and vendor > 0 and (not ah or vendor < ah) then return vendor end
-  return ah
-end
+local function matCost(id) return (IT.cost(id)) end
 local LEAST = 100   -- a craft that makes less than a silver isn't worth a row
 local function yourCrafts()
   local all, h = MarginRequests and MarginRequests.all and MarginRequests.all() or {}, house()

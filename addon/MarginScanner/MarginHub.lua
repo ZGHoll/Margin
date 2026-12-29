@@ -147,7 +147,7 @@ end
 -- opts.tall: two lines a row (Zach's pick, 12/29/2026: "Lists that are nicer to read"): the name over its sub and middle, a
 -- bigger icon (or art, a dungeon's picture), and a soft bar as long as part (0 to 1) says. Under the mouse a row becomes an
 -- arrow. opts.act: a button at the right of each row (r.act its word); without the word, its middle stands there in grey.
--- opts.right: what a right-click on a row does.
+-- opts.right: what a right-click on a row does. opts.lead: a first column that wide, before the icon (r.lead).
 local ROW, TALL = 27, 37
 HB.TALL = TALL
 -- A strip that ends in a point, see-through at its left: the soft bar, and the row under the mouse.
@@ -231,11 +231,12 @@ local function drawRows(L)
       if L.tall then tallRow(L, b, r) else
       b.icon:SetShown(r.icon ~= nil)
       if r.icon then b.icon:SetTexture(r.icon) end
-      b.name:SetPoint("LEFT", r.icon and 36 or 9, 0)
+      if L.lead then MarginUI.setText(b.lead, r.lead) end
+      b.name:SetPoint("LEFT", (r.icon and 36 or 9) + (L.lead or 0), 0)
       MarginUI.setText(b.mid, r.mid)
       MarginUI.setText(b.value, r.value)
       -- the name gets whatever the columns in use leave
-      local right = 9 + ((r.value or "") ~= "" and L.valueW + 6 or 0) + ((r.mid or "") ~= "" and L.midW + 6 or 0)
+      local right = 9 + ((r.value or "") ~= "" and L.valueW + 6 or 0) + ((r.mid or "") ~= "" and (r.midW or L.midW) + 6 or 0)
       b.name:SetPoint("RIGHT", -right, 0)
       local sub = r.sub
       if r.mark or b.mark then
@@ -280,7 +281,7 @@ function HB.rows(panel, opts)
   local top = opts.top or (panel.label and 32 or 8)
   local L = { rows = {}, data = {}, first = 1, valueW = opts.valueW or 92, midW = opts.midW or 92, emptyText = opts.empty,
     whole = opts.whole and panel.w or nil }
-  L.tall, L.act, L.w = opts.tall and true or nil, opts.act, panel.w
+  L.tall, L.act, L.w, L.lead = opts.tall and true or nil, opts.act, panel.w, opts.lead
   local ROW = opts.tall and TALL or ROW
   local n = opts.n or math.floor((panel.h - top - 6) / ROW)
   for i = 1, n do
@@ -299,9 +300,10 @@ function HB.rows(panel, opts)
     end)
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetSize(opts.tall and 28 or 18, opts.tall and 28 or 18)
-    b.icon:SetPoint("LEFT", 9, 0)
+    b.icon:SetPoint("LEFT", 9 + (opts.lead or 0), 0)
     b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
     b.mark = false
+    if opts.lead then b.lead = text(b, 12, "grey") b.lead:SetPoint("LEFT", 9, 0) end
     b.name = text(b, 12)
     b.value = text(b, opts.tall and 13 or 12, nil, "RIGHT")
     if opts.tall then b.low = text(b, 11, "grey") end

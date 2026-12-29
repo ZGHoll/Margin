@@ -131,6 +131,18 @@ local view            -- the frame (made on first use)
 local host            -- the home window
 local current         -- what it shows: { kind, arg }
 local PAD = 8
+-- What getting one costs: at the auction house (today's price, else the usual one), or from the vendor who always stocks it
+-- when that's cheaper. Never the game's own purchase price: it has one for things no vendor sells (Soul Dust: 1 copper).
+-- Second: how sure the auction house's price is.
+function IT.cost(id)
+  local usual, sure
+  if MarginAuction and MarginAuction.normal then usual, sure = MarginAuction.normal(id) end
+  local ah = IT.today(id) or usual
+  local v = MarginVendor and MarginVendor.stocked and MarginVendor.stocked(id)
+  if v and v > 0 and (not ah or v < ah) then return v, "vendor" end
+  return ah and ah > 0 and ah or nil, sure
+end
+
 local function fs(parent, size, color)
   local f = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   if MARGIN_TEXT_FONT then f:SetFont(MARGIN_TEXT_FONT, size or 11, "") end

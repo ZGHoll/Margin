@@ -1775,6 +1775,7 @@ local function professions()
   if #out > 0 then lastProfs = table.concat(out, ",") end
   return lastProfs or ""
 end
+HOME.professions = professions
 
 -- Who you are, for margintools.app: your auction house, professions and class, the same h=, p= and k= the upload code
 -- carries. Saved in the file as MarginScannerDB.sync, so uploading MarginScanner.lua syncs you too (1.7.22). The
