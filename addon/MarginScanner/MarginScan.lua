@@ -217,6 +217,11 @@ local function begin(auto)
   worker:Show()
   if SC.changed then pcall(SC.changed) end
 end
+-- Mid-purchase: one that hangs (a price asked for and never confirmed) only counts for ten seconds.
+local function buying()
+  local p = MarginShop and MarginShop.pending
+  return p and GetTime() - (p.askedAt or p.buyAt or p.at or 0) < 10 or MarginShop ~= nil and MarginShop.queued ~= nil
+end
 local function can() local A = AH() return A and A.SendBrowseQuery and A.GetBrowseResults and A.HasFullBrowseResults and MarginHouse end
 
 function SC.start()
@@ -224,6 +229,7 @@ function SC.start()
   if not featureOn() then say("Auction house is off in Settings > Features.") return false end
   if not open() then say("open the auction house first, then scan.") return false end
   if job then job.auto = nil return false end   -- (already on it: say so when it's done)
+  SC.micro.yours = nil   -- (you searched yourself before, but now you want this)
   begin()
   return true
 end
@@ -331,7 +337,7 @@ end
 -- You're about to buy, post or cancel (or just did): the auction house takes one thing at a time, and it's yours.
 local function yours()
   if GetTime() - (MarginHouse.clicked or -1e9) < SC.HOLD then return true end
-  if MarginShop and (MarginShop.pending or MarginShop.queued) then return true end
+  if buying() then return true end
   for _, q in ipairs({ MarginSellQueue, MarginBuyQueue, MarginUndercut }) do
     local w = q and q.window and q.window()
     local b = w and w:IsShown() and rawget(w, "button")
@@ -340,8 +346,20 @@ local function yours()
   if MarginSellQueue and MarginSellQueue.browsing and MarginSellQueue.browsing() then return true end   -- (its own search is out)
   return SC.inUse()
 end
+-- The game's Buy tab shows whatever the last search found, and it's the tab the auction house opens on. A scan's searches
+-- stay out of it: it keeps the list it has until another search goes out.
+local hushed
+local function hush(on)
+  local f = AuctionHouseFrame and rawget(AuctionHouseFrame, "BrowseResultsFrame")
+  if type(f) ~= "table" or not f.UnregisterEvent or (hushed or false) == on then return end
+  hushed = on
+  for _, e in ipairs({ "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", "AUCTION_HOUSE_BROWSE_RESULTS_ADDED" }) do
+    if on then f:UnregisterEvent(e) else f:RegisterEvent(e) end
+  end
+end
 local asking = false
 local function ask(j)
+  hush(true)
   local A, sort = AH(), Enum and Enum.AuctionHouseSortOrder or {}
   MarginHouse.own, asking = true, true   -- (Margin's search, not yours)
   local ok, err
@@ -407,7 +425,8 @@ local function step(j, dt)
     return
   end
   local A = AH()
-  if yours() then j.held = j.held + dt return end
+  j.waits = yours()
+  if j.waits then j.held = j.held + dt return end
   if A.IsThrottledMessageSystemReady and A.IsThrottledMessageSystemReady() == false then return end
   ask(j)
 end
@@ -453,11 +472,11 @@ local function overButton()
   end
   return false
 end
--- You're using the auction house's own search list, or buying from one item's listings: an update would replace it.
+-- You've searched in the auction house's own window, or are buying from one item's listings: an update would get in the way.
 function SC.inUse()
   if micro.yours then return true end
-  if MarginShop and (MarginShop.pending or MarginShop.queued) then return true end
-  for _, n in ipairs({ "BrowseResultsFrame", "CommoditiesBuyFrame", "ItemBuyFrame" }) do
+  if buying() then return true end
+  for _, n in ipairs({ "CommoditiesBuyFrame", "ItemBuyFrame" }) do
     local f = AuctionHouseFrame and rawget(AuctionHouseFrame, n)
     if type(f) == "table" and f.IsShown and f:IsShown() then return true end
   end
@@ -476,6 +495,7 @@ function SC.update()
   if #ids == 0 then return false end
   local keys = {}
   for i, id in ipairs(ids) do keys[i] = A.MakeItemKey(id) end
+  hush(true)
   MH.own = true   -- (Margin's search, not yours)
   local ok = pcall(A.SearchForItemKeys, keys, { { sortOrder = (Enum and Enum.AuctionHouseSortOrder and Enum.AuctionHouseSortOrder.Price) or 0, reverseSort = false } })
   MH.own = nil
@@ -504,11 +524,13 @@ local function hook()
   local A = AH()
   if micro.hooked or not (A and hooksecurefunc) then return end
   micro.hooked = true
-  for _, n in ipairs({ "SendBrowseQuery", "SearchForItemKeys" }) do
+  for _, n in ipairs({ "SendBrowseQuery", "SearchForItemKeys", "SearchForFavorites" }) do
     if type(A[n]) == "function" then
       pcall(hooksecurefunc, A, n, function()
         if not (MarginHouse and MarginHouse.own) then
           micro.asked = nil
+          hush(false)   -- (its answer is still to come)
+          if n == "SearchForFavorites" then lost() return end   -- (the game does that by itself when the house opens)
           -- yours comes out of the game's own window; other addons search too
           local from = debugstack and debugstack(2)
           if not from or from:find("Blizzard_AuctionHouseUI", 1, true) then micro.yours = true end
@@ -542,7 +564,7 @@ end
 local function barText()
   local MA, MH = MarginAuction, MarginHouse
   local part = SC.state()
-  if part then return "Scanning " .. WHITE .. math.floor(part * 100) .. "%|r", part end
+  if part then return (job.waits and job.asked and "Scan waits for you " or "Scanning ") .. WHITE .. math.floor(part * 100) .. "%|r", part end
   local d = MarginGold and MarginGold.db and MarginGold.db()
   local mine = d and d.house or MH and MH.detected
   local house = MH and MH.confirmed or mine
@@ -624,13 +646,15 @@ function SC.changed() for _, b in ipairs(bars) do if b:IsVisible() then drawBar(
 
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED",
-    "AUCTION_HOUSE_BROWSE_RESULTS_ADDED", "AUCTION_HOUSE_BROWSE_FAILURE", "PLAYER_LOGIN" }) do pcall(ev.RegisterEvent, ev, e) end
+    "AUCTION_HOUSE_BROWSE_RESULTS_ADDED", "AUCTION_HOUSE_BROWSE_FAILURE", "PLAYER_LOGIN", "PLAYER_LOGOUT" }) do pcall(ev.RegisterEvent, ev, e) end
 ev:SetScript("OnEvent", function(_, event, added)
   if event == "PLAYER_LOGIN" then   -- old scans don't sit in the saved file for good
     local s = type(MarginScannerDB) == "table" and MarginScannerDB.scan
     if type(s) == "table" then
       for house, x in pairs(s) do if type(x) ~= "table" or clock() - (tonumber(x.t) or 0) > SC.KEEP then s[house] = nil end end
     end
+  elseif event == "PLAYER_LOGOUT" then   -- (also a /reload)
+    if job then log(job, "cut off by a reload in category " .. job.class .. ", page " .. job.page .. (job.sent and ", waiting for an answer" or job.waits and ", waiting for you" or "")) end
   elseif event == "AUCTION_HOUSE_SHOW" then
     if not featureOn() then return end
     hook()
@@ -638,6 +662,7 @@ ev:SetScript("OnEvent", function(_, event, added)
     ticker:Show()
   elseif event == "AUCTION_HOUSE_CLOSED" then
     ticker:Hide()
+    hush(false)
     if job and not job.ending then stop("closed", "the auction house closed before the scan was done. What it had is kept.") end
     MarginAuction.fileOf()   -- (not needed until the next visit)
   elseif event == "AUCTION_HOUSE_BROWSE_RESULTS_ADDED" then

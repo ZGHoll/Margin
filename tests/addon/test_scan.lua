@@ -176,6 +176,9 @@ MH.clicked = T
 frame(100, true)
 check("a click: no next page for three seconds", #sent == 1) frame(100, true)
 check("...then on", #sent == 2, #sent)
+MarginShop.pending = { id = 1, at = T } answer() frame(400, true)
+check("a purchase on its way: it waits", #sent == 2) frame(110, true)
+check("...ten seconds at most", #sent == 3, #sent) MarginShop.pending = nil sent[3] = nil
 ready = false answer() frame(300, true)
 check("the house is busy: it waits", #sent == 2) ready = true frame(1, true)
 check("...and asks when it's free", #sent == 3)
@@ -246,9 +249,25 @@ SC.start() run()
 check("Scan clicked meanwhile: says when it's done", #said == quiet + 1)
 visit() silent = true SC.auto() run() silent = false
 check("no answer: quiet, and not again this visit", SC.state() == nil and #said == quiet + 1 and SC.auto() == false)
-AuctionHouseFrame.BrowseResultsFrame = CreateFrame("Frame") AuctionHouseFrame.BrowseResultsFrame:Show()
+-- the game's Buy tab is up from the start (12/28/2026: the scan waited for it to go, forever), and keeps its own list
 visit()
-check("the game's own list is up: not by itself", SC.auto() == false) AuctionHouseFrame.BrowseResultsFrame:Hide()
+local heard = { AUCTION_HOUSE_BROWSE_RESULTS_UPDATED = true, AUCTION_HOUSE_BROWSE_RESULTS_ADDED = true }
+local BF = CreateFrame("Frame") AuctionHouseFrame.BrowseResultsFrame = BF BF:Show()
+BF.RegisterEvent = function(_, e) heard[e] = true end BF.UnregisterEvent = function(_, e) heard[e] = nil end
+check("the Buy tab is up: a scan starts and gets on with it", SC.auto() == true) frame(1, true)
+check("...and its pages stay out of the game's list", #sent == 1 and next(heard) == nil) run()
+check("...also when it's done", SC.state() == nil and next(heard) == nil)
+debugstack = function() return "[Interface/AddOns/Blizzard_AuctionHouseUI/x.lua]:1" end
+AH.SendBrowseQuery({ itemClassFilters = {} })
+check("you search: the game's list is back at once", heard.AUCTION_HOUSE_BROWSE_RESULTS_UPDATED and heard.AUCTION_HOUSE_BROWSE_RESULTS_ADDED)
+check("...and no scan by itself after that", SC.auto() == false)
+check("...but Scan still works", SC.start() == true) run()
+check("...to the end", said[#said]:find("301 items", 1, true)) quiet = #said - 1
+fireAll("AUCTION_HOUSE_CLOSED")
+check("closed: the list is the game's again", heard.AUCTION_HOUSE_BROWSE_RESULTS_ADDED)
+AuctionHouseFrame.CommoditiesBuyFrame = CreateFrame("Frame") AuctionHouseFrame.CommoditiesBuyFrame:Show()
+visit()
+check("one item's listings are up: not by itself", SC.auto() == false) AuctionHouseFrame.CommoditiesBuyFrame:Hide()
 
 -- ---- a gold seller's listing isn't a price
 visit() fill(1)
@@ -303,13 +322,12 @@ MH.clicked = nil
 ready = false
 check("house busy: no update", SC.update() == false and keys == nil)
 ready = true
-MarginShop.pending = { id = 1 }
+MarginShop.pending = { id = 1, at = T }
 check("mid-purchase: no update", SC.update() == false and keys == nil)
 MarginShop.pending = nil
-AuctionHouseFrame.BrowseResultsFrame = CreateFrame("Frame")
-AuctionHouseFrame.BrowseResultsFrame:Show()
-check("the game's own search list is up: no update", SC.update() == false and keys == nil)
-AuctionHouseFrame.BrowseResultsFrame:Hide()
+AuctionHouseFrame.CommoditiesBuyFrame:Show()
+check("one item's listings are up: no update", SC.update() == false and keys == nil)
+AuctionHouseFrame.CommoditiesBuyFrame:Hide()
 MarginScannerDB.gold.liveAH = false
 check("switched off: no update", SC.update() == false and keys == nil)
 MarginScannerDB.gold.liveAH = nil
@@ -359,6 +377,10 @@ fireAll("AUCTION_HOUSE_CLOSED") fireAll("AUCTION_HOUSE_SHOW")
 bar.go.scripts.OnClick(bar.go)
 check("bar: how far it is", text() == "Scanning 0%" and not bar.idle, text())
 frame(1, true) answer() frame(1, true)
+MH.clicked = T answer() frame(2, true)
+check("bar: says when it waits for you", text():find("^Scan waits for you %d+%%$") ~= nil, text()) MH.clicked = nil frame(1, true)
+fireAll("PLAYER_LOGOUT")
+check("a reload halfway is logged too", MarginScannerDB.scanLog[#MarginScannerDB.scanLog]:find("cut off by a reload in category 1, page", 1, true), MarginScannerDB.scanLog[#MarginScannerDB.scanLog])
 check("bar: with its line", text():find("^Scanning %d%d?%%$") ~= nil and bar.fill.shown, text())
 run()
 check("bar: done, with how many", text() == "Prices just now \194\183 301 items" and not bar.fill.shown and bar.idle == true, text())
