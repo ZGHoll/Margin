@@ -278,12 +278,8 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
   the mouth; Focusrite gain up about 9 dB (loudest words at -12 on Analogue 2), Air and 48V off; OBS: Noise Suppression on, Gate off, 3-Band Equalizer Low +2 / Mid 0 / High 0,
   Compressor 4:1 with output gain 0, Limiter -2. Then read the 12/19 opening lines (Raids got easier) to compare. Still hollow: the K688 by USB, without the Focusrite.
   OBS backups: `C:\Users\zachd\obs-settings-backup` (1407 = Zach's pick). The gentler clean-up and its test clips: `Video tools\n\voice tests 12-27`; `vc.py` isn't changed.
-- **Prices moved since they were recorded (12/26, `next/prices.py`), waiting on Zach:** 454 gold's old video is wrong now (555g55s55c, profit 174g, none sold); the new script (888 to 777,
-  666, 555 in four days; Soul Bags sell instead) is in the scripts doc for Zach to record, then rebuild video, cover and story and replace the 12/31 posts. Said against today:
-  Craft vs buy saves "about 100 gold": 66g. Gold before 300: Lil' Smoky sells for "around 17": 14g85; Helm of Fire 9g of mats, sells 22: 11g and 17g; Shadoweave Mask "about 2 gold": 95s.
-  Dungeons by level: Shadowfang Keep "about 7 gold an hour": 12; Stratholme Live is ahead of Lower Spire now. The daily check `leveling-video-price-check` watches 454 gold and Leveling.
-- **Leaderboards is scheduled with a first sentence that isn't true** ("I hold every record": others hold records without a name). The line to record is in the scripts doc; once Zach
-  has, render it and replace the post on all three sites before 1/5. TikTok can't edit or move a scheduled post: upload again, then delete the old one (Zach's OK each time).
+- **Gold before 300 has no date:** its prices moved (12/26: Lil' Smoky sells for "around 17": 14g85; Helm of Fire 9g of mats, sells 22: 11g and 17g; Shadoweave Mask "about 2 gold": 95s), so it needs an edit.
+  The daily check `leveling-video-price-check` watches 454 gold and Leveling. TikTok can't edit or move a scheduled post: upload again, then delete the old one (Zach's OK each time).
 - **Weekly gold ("Go use your cooldowns", Tue 12/29 10 AM): swapped 12/28 for the one with the repaired voice** on TikTok, YouTube (kc_XzU8dh9w) and Instagram. The old copies can't post: deleted on
   TikTok, private on YouTube (l1bxIm1jNm8, Zach can delete it), a draft on Instagram. Its story there (10:05) is the first one: only the hook is spoken, which was fine.
 - **The site on a 4K monitor: live 12/28** (Zach: "Put it live"). From 2100 px wide the page grows with the window (`NEWLOOK.md`, `tests/browser/test_big.py`).
