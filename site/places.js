@@ -337,7 +337,7 @@
     <div class="k-ld1" hidden><div class="k-ldt"><div><h1>Your ledger</h1><p class="k-sub">What the auction house earned and cost you</p></div><div class="k-ldw"></div></div>
     <div class="k-ldn"><div><span>Earned</span><b></b></div><div><span></span><b></b></div><div><span>Spent</span><b></b></div></div>
     <div class="k-ldb" aria-hidden="true"><i class="e"></i><i class="s"></i><i class="t te"></i><i class="t ts"></i></div>
-    <div class="k-ldc" role="slider" tabindex="0" aria-label="Day to look at" aria-valuemin="1"><div class="k-ldp"></div><div class="k-lds"><b></b><span></span></div></div>
+    <div class="k-ldc" role="slider" tabindex="0" aria-label="Day to look at" aria-valuemin="1"><div class="k-ldp"></div><div class="k-lds"><b></b><span></span></div><span class="k-ldh k-soft"></span></div>
     <div class="k-ldl"><section><h3>Best days</h3><ul></ul></section><section><h3>Sold best</h3><ul></ul></section><section><h3>Spent most on</h3><ul></ul></section></div><p class="k-ldf k-soft"></p></div></div>`,
   function (el) {
     const P = this, box = $(".k-ldb", el), c = $(".k-ldc", el);
@@ -370,6 +370,7 @@
       c.firstElementChild.append(g);
       if (now || calmQ.matches) old.forEach(x => x.remove()); else { g.classList.add("in"); old.forEach(x => { x.classList.add("out"); setTimeout(() => x.remove(), 200); }); }
       c.setAttribute("aria-valuemax", n);
+      $(".k-ldh", c).textContent = way === "d" ? (n > 1 ? `The last ${n} days, the last one lit` : "") : n > 1 ? (touch ? "Tap any day" : "Point at any day") : "";
       P.show(n);
     };
     P.show = k => {   // the day pointed at; the last one when nothing is
@@ -377,9 +378,10 @@
       P.k = k;
       $(".at", g).setAttribute("transform", `translate(${x.toFixed(1)} 0)`);
       $("circle", g).setAttribute("transform", `translate(${x.toFixed(1)} ${P.Y(v).toFixed(1)})`);
-      const says = own ? `${P.dayName(d)}: ${plus(net)}` : `${P.dayName(d)}: ${v < 0 ? gold(-v) + " behind" : gold(v) + " ahead"}`, more = day[0] || day[1] ? `${gold(day[0])} earned, ${gold(day[1])} spent that day` : "nothing that day";
+      const name = P.dayName(d), says = own ? `${name}: ${plus(net)}` : `${v < 0 ? gold(-v) + " behind" : gold(v) + " ahead"} by ${name === "Today" ? "today" : name}`, more = (own ? "" : "That day: ") + (day[0] || day[1] ? `${gold(day[0])} earned, ${gold(day[1])} spent` : "nothing");
       $("b", s2).innerHTML = says; $("span", s2).innerHTML = more;
       const w = s2.offsetWidth / 2, W = c.clientWidth;
+      s2.style.textAlign = x + w > W ? "right" : x < w ? "left" : "";
       s2.style.transform = `translate3d(${(clamp(x, w, Math.max(w, W - w)) - w).toFixed(1)}px,0,0)`;
       c.setAttribute("aria-valuenow", k); c.setAttribute("aria-valuetext", s2.innerText.replace(/\s+/g, " "));
     };
@@ -421,7 +423,7 @@
     if (!l) return;
     P.sent = app.sent;
     if (!l.items[P.way]) P.way = "a";
-    const day = l.end === hereToday() ? "Today" : l.end === hereToday() - 1 ? "Yesterday" : md(l.end), ways = [["d", day], ["w", "Week"], ["m", "Month"], ["a", phone() ? "All" : "Since you started"]];
+    const day = l.end === hereToday() ? "Today" : l.end === hereToday() - 1 ? "Yesterday" : "Last played", ways = [["d", day], ["w", "Week"], ["m", "Month"], ["a", phone() ? "All" : "Since you started"]];
     if (!P.seg) P.seg = new Seg($(".k-ldw", el), ways, P.way, v => { P.way = v; store.set("ledger", v); P.fill(); }, "Which days"); else P.seg.fill(ways, P.way);
     P.fill(first);
   }, { size() { if (this.l) this.fill(true); } });

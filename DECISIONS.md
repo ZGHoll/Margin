@@ -5,6 +5,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Product
 
+- **Your ledger on the website is "The climb"** (12/29/2026, Zach: "Take that back, the climb is better", over four rows with a bar a day): one line of how far ahead the auction house has put you, today, 7 days, 30 days or since you started;
+  point at any day. In Prices, and only for someone whose Windows app sends it: no tab, no search result, nothing for search engines otherwise. No account ("ideally I'd like to avoid that"): it goes with the app's own connection, at most once an hour while you play. Gold is what came in, blue what went out;
+  red and green bars are the addon's. Every stretch ends on the last day played, so numbers, line and items speak of the same days.
 - **Today's AH Ledger in Gold** (12/28/2026, Zach: "exactly what you've spent on the AH today and what you've earned from the AH", "Side by side looks best", then "One bar, but stylize it a bit"; after 2.0.9):
   earned against spent in one bar of Margin's arrows, the side that's ahead pushing into the other; sold and bought under it, one line an item, deposits and fees included. The numbers are always the gold that really moved. A sale counts
   when its gold is taken from the mail; until then it's "on its way, not counted yet". Today only, on purpose: week, month and lifetime are for the website ("too cluttered in the addon").
@@ -135,7 +138,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   (Trade only picks its home tiles). Off only by hand in Settings.
 - **Ask before tracking** (12/02/2026). Gold per hour starts with Start / Not now / Never, not on its own.
 - **Free, no paywall** (from the start). Margin is a passion project for the community. The addon is GPL-3.0.
-- **The ledger never leaves your PC** (12/04/2026). Gold changes per character are kept 30 days, never uploaded.
+- **The ledger never leaves your PC unless you turn that on** (12/04/2026; the switch 12/29/2026). Gold changes per character are kept 30 days. Only "Add my auction house gold to it" in the Windows app, off until you turn it on, sends a part of
+  it for Your ledger: the auction house's day totals of the whole account and its top items, never a character or any other gold.
 - **Your auction sales go up with upload codes, on by default** (12/10/2026, was "ask first", 12/09). Only item,
   quantity, price and time from collected "Auction successful" mail: no names, no gold totals, nothing from the ledger.
   Covered by Share with Margin (on by default, its hint says so; off stops it). Zach: accurate prices need real sales,

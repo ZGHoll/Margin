@@ -106,11 +106,11 @@ with sync_playwright() as p:
     q = pg.locator(".k-ldc").bounding_box(); ds = days(line); n = len(ds); k = 20; x = q["x"] + 1 + (q["width"] - 9) * k / n
     pg.mouse.move(x, q["y"] + 120); pg.wait_for_timeout(200)
     net = sum(e - v for e, v in ds[:k]); d0 = today - timedelta(days=n - k)
-    ok("the day under the mouse", pg.evaluate(SAYS) == f"{d0:%m/%d}: {gold(abs(net))} {'ahead' if net >= 0 else 'behind'} {gold(ds[k-1][0])} earned, {gold(ds[k-1][1])} spent that day", (pg.evaluate(SAYS), d0, net))
+    ok("the day under the mouse", pg.evaluate(SAYS) == f"{gold(abs(net))} {'ahead' if net >= 0 else 'behind'} by {d0:%m/%d} That day: {gold(ds[k-1][0])} earned, {gold(ds[k-1][1])} spent", (pg.evaluate(SAYS), d0, net))
     at = pg.evaluate("(()=>{const q=document.querySelector('.k-ldg circle').getBoundingClientRect();return (q.left+q.right)/2})()")
     ok("the dot is under the mouse", abs(at - x) < 2, (at, x))
     pg.mouse.move(10, 10); pg.wait_for_timeout(150)
-    ok("the mouse gone: the last day again", pg.evaluate(SAYS).startswith("Today:"))
+    ok("the mouse gone: the last day again", " by today That day: " in pg.evaluate(SAYS), pg.evaluate(SAYS))
     pg.focus(".k-ldc"); pg.keyboard.press("ArrowLeft"); pg.keyboard.press("ArrowLeft")
     v = pg.locator(".k-ldc")
     ok("arrow keys go a day at a time, and it's read out", v.get_attribute("aria-valuenow") == str(n - 2) and f"{today - timedelta(days=2):%m/%d}" in v.get_attribute("aria-valuetext"), v.get_attribute("aria-valuetext"))
@@ -125,7 +125,7 @@ with sync_playwright() as p:
     # ---- the odd ones
     old = today - timedelta(days=5)
     c, pg, s = visit(b, ending(LINE, old), way="d")
-    ok("last played days ago: that day by its date", pg.locator(".k-ldw button[data-k=d]").inner_text() == f"{old:%m/%d}" and pg.evaluate(SAYS).startswith(f"{old:%m/%d}: +8g 81s"), pg.evaluate(SAYS)); c.close()
+    ok("last played days ago: said so, with its date", pg.locator(".k-ldw button[data-k=d]").inner_text() == "Last played" and pg.evaluate(SAYS).startswith(f"{old:%m/%d}: +8g 81s"), pg.evaluate(SAYS)); c.close()
     lose = made([(0, 900000), (120000, 40000), (0, 0), (5000, 2500000)], today)
     c, pg, s = visit(b, lose, way="w")
     ok("a losing week: behind, said plainly, never green", pg.evaluate(TOP) == [["Earned", "12g 50s"], ["Behind", "332g"], ["Spent", "344g"]] or pg.evaluate(TOP)[1][0] == "Behind", pg.evaluate(TOP))
@@ -151,6 +151,9 @@ with sync_playwright() as p:
         ok(f"{m}: nothing wider than the screen", pg.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0)
         ok(f"{m}: names whole, nothing on top of another", pg.evaluate("""() => [...document.querySelectorAll('.k-ldl li')].every(l => { const k = [...l.children].map(x => x.getBoundingClientRect()); return k.every((q, i) => !i || q.left >= k[i-1].right - 1) && [...l.querySelectorAll('b')].every(x => x.scrollWidth <= x.clientWidth + 1); })"""), pg.evaluate(LISTS))
         ok(f"{m}: three numbers in one row, apart", pg.evaluate("(()=>{const k=[...document.querySelectorAll('.k-ldn b')].map(x=>{const r=document.createRange();r.selectNodeContents(x);return r.getBoundingClientRect()});return k[0].right+6<k[1].left&&k[1].right+6<k[2].left&&Math.abs(k[0].top-k[2].top)<2})()"))
+        for k in "awd":
+            way(pg, k)
+            ok(f"{m} {k}: the hint and the day's words are apart", pg.evaluate("(()=>{const a=document.querySelector('.k-ldh'),r=document.createRange();r.selectNodeContents(a);const q=[...r.getClientRects()],b=document.querySelector('.k-lds').getBoundingClientRect(),p=document.querySelector('.k-ldp').getBoundingClientRect();return (innerWidth<500?!a.offsetWidth:q.length>0)&&q.every(x=>x.right+4<=b.left&&x.bottom<=p.top+8)&&b.bottom<=p.top+4})()"))
         if w < 500:
             q = pg.locator(".k-ldc").bounding_box(); pg.touchscreen.tap(q["x"] + q["width"] * 0.5, q["y"] + 100); pg.wait_for_timeout(200)
             ok(f"{m}: 'All' instead of 'Since you started'", pg.locator(".k-ldw button[data-k=a]").inner_text() == "All")
