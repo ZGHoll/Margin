@@ -13,6 +13,13 @@ site/dungeons.html
 site/disenchant.html
 site/crates.html
 site/prices.html
+site/raid.html
+site/call.html
+site/ledger.html
+site/addon.html
+site/tiktok.html
+site/youtube.html
+site/instagram.html
 release-info.json
 # the Discord bot's /best pictures, drawn every hour
 site/best/

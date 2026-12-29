@@ -12,7 +12,7 @@ import json, os, re, sys, tempfile, time, urllib.error, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SITE = os.path.join(ROOT, "site")
 FIX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
-SECTIONS = ["plan", "crafting", "gathering", "routes", "flips", "dungeons", "raid", "disenchant", "crates", "prices", "call", "addon"]
+SECTIONS = ["plan", "crafting", "gathering", "routes", "flips", "dungeons", "raid", "disenchant", "crates", "prices", "call", "ledger", "addon"]
 
 
 def read(path):
@@ -64,7 +64,7 @@ def live(route):
     route.fulfill(status=status, body=body, content_type=kind)
 
 
-def serve_site(target, pages=r"(%s)?" % "|".join(SECTIONS)):
+def serve_site(target, pages=r"(%s)?" % "|".join(SECTIONS + ["tiktok", "youtube", "instagram"])):
     """Serve index.html, app.js, style.css and theme.js from the repo. target: a page or a browser context."""
     target.route(re.compile(r"^https://margintools\.app/"), live)   # first: everything below goes before it
     html, app, css, theme, sync = site("index.html"), site("app.js"), site("style.css"), site("theme.js"), site("sync.js")
@@ -114,7 +114,10 @@ def say_yes(pg):
     pg.wait_for_selector("html:not(.opening)", state="attached")   # (covered until its first screen is done)
     y = pg.get_by_role("button", name="Yes")
     if y.count() and y.first.is_visible():
-        y.first.click()
+        try: y.first.click(timeout=3000)
+        except Exception:   # (the Windows app's answer can close the question first, 12/29/2026; still there and not clickable is a real fault)
+            if y.first.is_visible(): raise
+            return
         pg.wait_for_timeout(340)   # (the page slides up into the line's place)
 
 

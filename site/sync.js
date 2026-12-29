@@ -8,6 +8,9 @@
 //     Margin opens or you come back to its tab. If WoW saved it since (a /reload or logging out), you're synced on this
 //     device at once and the trimmed file is sent, at most once an hour (the hourly update reads it then anyway).
 //     If the browser wants a click first, the header shows one small Sync button; nothing pops up.
+//  4. The Windows app (12/28/2026, any browser): someone who turned on "Keep margintools.app up to date" in it opened
+//     Margin with a link. This browser keeps the link's id and reads who you are from Margin's server, where the app
+//     puts it. It can only read; the app alone can change or remove it.
 (function () {
   "use strict";
   var M = window.MarginSync = {};
@@ -127,13 +130,13 @@
       nodes.map(function (n) { return "\"" + n + "\",\n"; }).join("") + "},\n},\n}\n" };
   }
   // The code's house becomes your auction house on margintools.app too (the same setting the site's picker saves).
-  function rememberHouse(h, skills, myClass, level) {
+  function rememberHouse(h, skills, myClass, level, at) {
     try { localStorage.setItem("margin-used-code", "1"); } catch (e) { /* ignore */ }   // they use Margin Tools: no addon nudge on the site
     if (!h && !skills) return false;
     try {
       var s = JSON.parse(localStorage.getItem("forever-settings") || "{}") || {};
       if (skills) s.mySkills = Object.assign(s.mySkills || {}, skills);
-      s.syncedAt = Date.now();   // the header's "Synced" (here and on the main page)
+      s.syncedAt = at || Date.now();   // the header's "Synced" (here and on the main page)
       if (myClass) s.myClass = myClass;
       // A level that changed since the last sync goes into Dungeons and Plan; the same one leaves what you typed there.
       if (level && level !== s.myLevel) {
@@ -337,6 +340,9 @@
     return p(d.getMonth() + 1) + "/" + p(d.getDate()) + "/" + d.getFullYear();
   }
   function setStatus(s, extra) {
+    // kept up to date by the Windows app: this browser's own file being gone or waiting for a click says nothing then
+    var a = appState();
+    if (a.sent && s !== "syncing" && (s !== "synced" || !(extra && extra.at > a.sent))) { s = "synced"; extra = { at: a.sent }; }
     status = Object.assign({ s: s }, extra || {});
     listeners.forEach(function (fn) { try { fn(status); } catch (e) { /* ignore */ } });
     paint();
@@ -406,7 +412,7 @@
           });
         }
         setStatus(p === "denied" ? "denied" : "need");
-        return { s: status.s };
+        return { s: p === "denied" ? "denied" : "need" };
       });
     }).catch(function () { busy = false; setStatus("lost"); return { s: "lost" }; });
   }
@@ -468,6 +474,64 @@
   function markSent(mt) { var st = getState(); st.sent = mt; st.read = mt; st.tryAt = Date.now() + SEND_EVERY; setState(st); }
   function forget() { try { localStorage.removeItem(STATE); } catch (e) { /* ignore */ } setStatus("off"); }
 
+  // ---- the Windows app
+  var APP = "margin-app";   // { id, look: last asked, sent: the app's time on what was read last, tries: asked in vain since the link,
+  // gold: the auction house line, with "Add my auction house gold to it" on (kept on this device, for Your ledger),
+  // gone: it was there and isn't (turned off in the app, or not played for 90 days): asked once a day, in case it comes back }
+  var APP_EVERY = 5 * 60 * 1000, APP_GONE = 24 * 60 * 60 * 1000, APP_TRIES = [4000, 20000, 65000];   // (a new id can take a minute to be known everywhere)
+  function appState() { try { return JSON.parse(localStorage.getItem(APP) || "{}") || {}; } catch (e) { return {}; } }
+  function setApp(a) { try { if (a) localStorage.setItem(APP, JSON.stringify(a)); else localStorage.removeItem(APP); } catch (e) { /* ignore */ } }
+  function tellGold() { try { window.dispatchEvent(new CustomEvent("margin:ledger")); } catch (e) { /* ignore */ } }
+  var askingApp = false;
+  function checkApp(now) {
+    var a = appState();
+    if (!a.id || askingApp || (!now && !a.fresh && Date.now() - (a.look || 0) < (a.gone ? APP_GONE : APP_EVERY))) return Promise.resolve();
+    askingApp = true;
+    return uploadUrl().then(function (url) {
+      if (!url) return null;
+      return fetch(url + "/me/" + a.id, { cache: "no-store" }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) { d.status = r.status; return d; });
+      });
+    }).catch(function () { return null; }).then(function (d) {
+      askingApp = false;
+      if (appState().id !== a.id) return;   // disconnected, or another link, meanwhile
+      a.look = Date.now();
+      var c = d && d.ok ? codeToFile("MARGINUP1;" + d.me) : null;
+      if (!c) {
+        if (d && d.status === 404 && a.sent) { a.gone = 1; delete a.sent; delete a.gold; setApp(a); setStatus("off"); tellGold(); return; }
+        var wait = a.fresh ? APP_TRIES[a.tries || 0] : 0;
+        a.tries = (a.tries || 0) + 1;
+        if (!wait) delete a.fresh;
+        setApp(a);
+        if (wait) setTimeout(function () { checkApp(true); }, wait);
+        return;
+      }
+      var first = !!a.fresh, newer = d.sent > (a.sent || 0), s = {};
+      delete a.fresh; delete a.tries; delete a.gone;
+      var gold = typeof d.gold === "string" ? d.gold : "", other = gold !== (a.gold || "");
+      a.sent = d.sent;
+      if (gold) a.gold = gold; else delete a.gold;
+      setApp(a);
+      if (other) tellGold();
+      try { s = JSON.parse(localStorage.getItem("forever-settings") || "{}") || {}; } catch (e) { /* ignore */ }
+      // (a file or code this browser read after the app did is newer: it stays)
+      if ((first || (newer && d.sent > (s.syncedAt || 0))) && rememberHouse(c.house, c.skills, c.myClass, c.level, d.sent)) {
+        try { window.dispatchEvent(new CustomEvent("margin:synced", { detail: { house: c.house, skills: c.skills, myClass: c.myClass, linked: first } })); } catch (e) { /* ignore */ }
+      }
+      setStatus(status.s === "synced" || status.s === "syncing" ? status.s : "off", { at: status.at });
+    });
+  }
+  function takeLink() {   // the link pasted into a tab that already shows Margin (a new page: theme.js took it)
+    var m = /[#&]app=([0-9a-f]{32})(?=&|$)/.exec(location.hash);
+    if (!m) return;
+    setApp({ id: m[1], fresh: 1 });
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* ignore */ }
+    checkApp(true);
+  }
+  M.app = function () { var a = appState(); return a.id && a.sent ? { sent: a.sent, gold: a.gold || "" } : null; };
+  M.checkApp = checkApp;
+  M.forgetApp = function () { setApp(null); setStatus("off"); tellGold(); };
+
   M.codeToFile = codeToFile; M.rememberHouse = rememberHouse; M.fileSync = fileSync; M.SYNC = SYNC;
   M.trimFile = trimFile; M.canRemember = canRemember; M.phone = phone; M.store = store; M.getHandle = getHandle;
   M.check = check; M.markSent = markSent; M.forget = forget;
@@ -477,11 +541,13 @@
 
   function start() {
     addPill();
-    if (!canRemember) return;
+    if (appState().sent) setStatus("off");   // (shows the app's time at once)
+    function look() { checkApp(); if (canRemember) check(); }
     // a moment after the page is up (the main page reads your settings first), then whenever you come back to it
-    setTimeout(function () { check(); }, 700);
-    window.addEventListener("focus", function () { check(); });
-    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") check(); });
+    setTimeout(look, 700);
+    window.addEventListener("focus", look);
+    window.addEventListener("hashchange", takeLink);
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") look(); });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();

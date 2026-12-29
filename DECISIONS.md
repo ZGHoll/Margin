@@ -5,6 +5,24 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Product
 
+- **Your ledger on the website is "The climb"** (12/29/2026, Zach: "Take that back, the climb is better", over four rows with a bar a day): one line of how far ahead the auction house has put you, today, 7 days, 30 days or since you started;
+  point at any day. In Prices, and only for someone whose Windows app sends it: no tab, no search result, nothing for search engines otherwise. No account ("ideally I'd like to avoid that"): it goes with the app's own connection, at most once an hour while you play. Gold is what came in, blue what went out;
+  red and green bars are the addon's. Every stretch ends on the last day played, so numbers, line and items speak of the same days.
+- **Today's AH Ledger in Gold** (12/28/2026, Zach: "exactly what you've spent on the AH today and what you've earned from the AH", "Side by side looks best", then "One bar, but stylize it a bit"; after 2.0.9):
+  earned against spent in one bar of Margin's arrows, the side that's ahead pushing into the other; sold and bought under it, one line an item, deposits and fees included. The numbers are always the gold that really moved. A sale counts
+  when its gold is taken from the mail; until then it's "on its way, not counted yet". Today only, on purpose: week, month and lifetime are for the website ("too cluttered in the addon").
+- **Three of the site's ideas in the addon** (12/28/2026, Zach: "Whatever features we add here, we should attempt to also bring into the addon, but still keeping the addon functional and not
+  overwhelming", then "Beside the list but make it more obvious something is missing", and for the route card "Similar to how we have the dungeon artwork, yes"; after 2.0.9). **Raid**: your bag
+  beside the list, a place for everything ticked: red with "need 3" and grey until you have it all, the bright part is the share you have, full colour with a check when packed. **Dungeons**: "how
+  long have you got" (30 min, 1 hour, 2 hours, Any) beside the tabs, remembered; what pays the most *in that time* on top (twice a short one can beat once a long one), then what else fits, then
+  what's worth a few minutes more. Only dungeons within two levels of yours, as on the site; Any is the list as it was. **Gathering**: with Herbalism or Mining the list is what your skill can
+  farm, and "Next up" is the closest route that pays better than all of those, with the points to go, its zone's map behind it. Without either skill the page is as it was. Not brought over:
+  Call tomorrow, pulling the day back, Plan's big pictures.
+- **The Windows app keeps the site up to date, if you turn it on** (12/28/2026, Zach: "Why does my own website say I last synced 7 days ago when I have the companion app?", then "Build
+  it"; app 0.2.4): the app only ever talked to the upload service, so the site showed what that browser had read itself, old professions included. "Keep margintools.app up to date" in the app's
+  Settings puts professions, level, class and auction house (nothing else, no name, no gold) on the Worker under a random number and opens the site with it (`#app=`, out of the address at once).
+  A browser can only read; the secret stays in the app. "Copy link" is for another browser or a phone. Off deletes it, and so do 90 days without playing. Off by default. A browser that isn't
+  connected says "This browser last synced", so nobody takes it for the app's time. Costs one KV write when something changed, or once an hour.
 - **Margin Certified crafters** (12/27/2026, Zach: "Crafters that have consistently crafted items for players and haven't scammed", "Mock it up", then "1 Seal"): the badge is a gold
   seal with a check beside the name. It goes by finished trades that both players' addons saw, never star ratings or comments: the one who got the items is asked once, "Was everything as
   agreed?". Nobody is ever listed as a scammer: a crafter with problems only loses the badge, and nobody else sees why. "Goes by past crafts. It's not a guarantee." is always said with it.
@@ -120,7 +138,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   (Trade only picks its home tiles). Off only by hand in Settings.
 - **Ask before tracking** (12/02/2026). Gold per hour starts with Start / Not now / Never, not on its own.
 - **Free, no paywall** (from the start). Margin is a passion project for the community. The addon is GPL-3.0.
-- **The ledger never leaves your PC** (12/04/2026). Gold changes per character are kept 30 days, never uploaded.
+- **The ledger never leaves your PC unless you turn that on** (12/04/2026; the switch 12/29/2026). Gold changes per character are kept 30 days. Only "Add my auction house gold to it" in the Windows app, off until you turn it on, sends a part of
+  it for Your ledger: the auction house's day totals of the whole account and its top items, never a character or any other gold.
 - **Your auction sales go up with upload codes, on by default** (12/10/2026, was "ask first", 12/09). Only item,
   quantity, price and time from collected "Auction successful" mail: no names, no gold totals, nothing from the ledger.
   Covered by Share with Margin (on by default, its hint says so; off stops it). Zach: accurate prices need real sales,
@@ -172,6 +191,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Look
 
+- **Every address has a link card of its own** (12/29/2026, Zach: "all url pages on the site (Ledger, DE, etc) need embed cards", then "Put them live" to the set): the new look, one arrow with the page's name pointing at its own picture, no prices or dates in it. A pasted item shows its icon beside the words.
+  A new page needs one: `tools/share_cards.py`, guarded by `tests/data/test_share_cards.py`. The testers' page has the plain one, saying nothing about itself.
 - **Item names wear their rarity everywhere on the site, with a tooltip** (12/28/2026, Zach: "Tooltips need to work and item rarity colors need to be populated throughout"): names and
   icons, in rows too, where a click still does what the row does. Rarity comes from the in-game scan, then the game's own files (`data/item_quality.json`, `tools/item_quality.py`: run it
   after a big patch), then Blizzard's web data, which knows nothing added by a live update (the raid gear). An item nobody knows stays in plain text; it's never called common.
@@ -336,6 +357,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 - **One click per purchase or post; nothing buys or posts without a click** (12/08/2026). An earlier "ask ahead"
   idea was removed because, with one-click confirm, it could buy with no click at all.
+- **Nothing flickers while a scan runs** (12/29/2026, Zach: "keep buying and selling seamless even while a scan is moving"; goes out with the scan, after 2.0.9): what Margin asks the house by itself never
+  changes a price or greys Buy, Post or Cancel; only your own click does, until the house has dealt with it. A price stays until a newer one is in. A click that lands on one of those moments can't be kept (see below),
+  so the line says "The auction house was busy for a moment. Click again." and the scan waits for you. Items on Sell or Buy without a price yet are looked up before the scan's next page. It also waits 2 seconds after the mouse last moved over the window.
 - **Quick clicking on Buy** (12/21/2026, Zach: "Prices still update too slow to spam click"; reworked 12/23/2026 from his `/margin ah timer` run): the whole list
   is priced when the house opens. A click while the house is busy does nothing: the button is grey, and the first click that finds it free buys. Keeping an
   early click and sending it on the house's "ready" never worked in game (0 of 3 answered, from a click 4 of 4) and cost 2 to 3 seconds each time. For
@@ -379,6 +403,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **Cancel sits at the top of Auctions and never moves** (12/21/2026, Zach: "to match the other windows"): under the
   heading, above the list, as in Sell and Buy; Keep at its right edge. A name too long for the button reads "Cancel this auction". No "new price" in the
   rows: it didn't fit, and Sell sets the price when you repost.
+- **Your own price on Sell** (12/29/2026, Zach: "We should add a way to set a price to sell an item for", then "In the line" over a box that's always there; after 2.0.9): "Set price" at the end of the line under Post turns the line
+  into boxes, and Post always says and posts exactly what's in them. Kept per item and market, for one of it, until "Margin's price"; gold wherever it's yours. When Margin would ask at least a tenth more, the line says by how much. A price
+  from another day more than a fifth under the market takes a second click, like the vendor warning (which stays): a forgotten price must not sell things cheap. Whole silver, copper only for things under a silver.
 - **Sell matches the lowest price, it never undercuts** (12/28/2026, Zach: "Match the Margin sell button to keep it accurate.", after the video about not undercutting):
   the auction house sells the newest of equal prices first (the game's own tip on its sell window says so), so a copper less gains nothing and pulls everyone's price
   down. Was 1 silver under. The price in Blizzard's own sell box ("Use") follows the same rule. A lowest listing under 80% or over 150% of the usual price still isn't followed.

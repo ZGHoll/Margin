@@ -9,6 +9,8 @@
   const calmQ = matchMedia("(prefers-reduced-motion: reduce)"), phoneQ = matchMedia("(max-width: 860px)"), touch = matchMedia("(hover: none)").matches;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wait = ms => new Promise(r => setTimeout(r, ms));
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  // (for what listens to the whole page: the mouse can be over the page itself, which isn't an element and has no closest)
+  const near = (e, s) => e.target instanceof Element ? e.target.closest(s) : null;
   const plural = (n, a, b) => n + " " + (n === 1 ? a : b || a + "s");
 
   // ------------------------------------------------------------------ motion
@@ -375,7 +377,7 @@
     box.addEventListener("touchend", e => { if (from === null) return; const d = e.changedTouches[0].clientY - y0, fast = d / Math.max(1, Date.now() - t0); from = null; if (d > h * 0.3 || (d > 24 && fast > 0.5)) close(); else y.go(0); });
     $(".k-grip", el).addEventListener("click", close);
     document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
-    document.addEventListener("click", e => { if (open && !box.contains(e.target) && !e.target.closest("[data-sheet], .k-row, .k-ed") && document.contains(e.target)) close(); });
+    document.addEventListener("click", e => { if (open && !box.contains(e.target) && !near(e, "[data-sheet], .k-row, .k-ed") && document.contains(e.target)) close(); });
     return { close, get on() { return open; },
       stepped() { if (skip) { skip--; return true; } if (!step) return false; step = false; shut(); return true; },   // Back was pressed: ours?
       took() { const was = step; step = false; return was; },   // another page takes the sheet's step over
@@ -427,7 +429,7 @@
   const untip = () => { tipped = null; try { window.WH.Tooltips.hide(); } catch (e) { /* its script isn't in */ } };
   document.addEventListener("mouseover", e => {
     if (tipped && !tipped.isConnected) untip();
-    if (under && e.isTrusted) e.stopPropagation(); else tipped = e.target.closest("a.k-tip, a.tip");
+    if (under && e.isTrusted) e.stopPropagation(); else tipped = near(e, "a.k-tip, a.tip");
   }, true);
   document.addEventListener("pointermove", e => {
     if (e.pointerType !== "mouse" || (e.clientX === mx && e.clientY === my)) return;
@@ -481,10 +483,10 @@
     setTimeout(() => { b.innerHTML = b.dataset.was; delete b.dataset.was; b.style.minWidth = ""; }, 1500);
   }
   const copy = (b, text) => { const no = () => said(b, "Press Ctrl+C"); try { navigator.clipboard.writeText(text).then(() => said(b, "Copied"), no); } catch (e) { no(); } };
-  document.addEventListener("click", e => { if (e.target.closest(".k-nl") && !e.ctrlKey && !e.metaKey && !e.shiftKey) e.preventDefault(); }, true);
-  document.addEventListener("focusin", e => { const b = e.target.closest(".k-nl") && e.target.closest("button"); if (b) b.focus({ preventScroll: true }); });
+  document.addEventListener("click", e => { if (near(e, ".k-nl") && !e.ctrlKey && !e.metaKey && !e.shiftKey) e.preventDefault(); }, true);
+  document.addEventListener("focusin", e => { const b = near(e, ".k-nl") && near(e, "button"); if (b) b.focus({ preventScroll: true }); });
   document.addEventListener("click", e => {
-    const b = e.target.closest("[data-copy]"), g = e.target.closest("[data-to]");
+    const b = near(e, "[data-copy]"), g = near(e, "[data-to]");
     if (b) copy(b, b.dataset.copy);
     if (g) { e.preventDefault(); const [sec, tab] = g.dataset.to.split("/"); if (g.dataset.pick) MarginLook.pick(sec, g.dataset.pick); leave(() => A.go(sec, tab)); }
   });
@@ -492,9 +494,9 @@
     rows.map(r => `<div class="k-tr"${r.d === undefined ? "" : ` data-h="${r.d}"`}>${ico(r.id)}<b>${r.id ? tip(r.id, r.n, r.rq) : esc(r.n)}</b><span class="k-soft">${r.q || ""}</span><span class="k-w">${r.w}</span></div>`).join("") + "</div>";
 
   // ------------------------------------------------------------------ pages
-  const pages = {}, wants = {};
+  const pages = {}, wants = {}, room = () => look.clientWidth + "x" + innerHeight + "x" + innerWidth;
   let now, nowOwn = null, turning = 0;
-  function page(name, html, start, draw, extra) { pages[name] = Object.assign({ html, start, draw, fit() { const v = innerWidth + "x" + innerHeight; if (this.at !== v && this.size) this.size(); this.at = v; } }, extra); }   // (fit: only when the window changed)
+  function page(name, html, start, draw, extra) { pages[name] = Object.assign({ html, start, draw, fit() { const v = room(); if (this.at !== v && this.size) this.size(); this.at = v; } }, extra); }   // (fit: only when the window changed)
   function made(name) {
     const p = pages[name];
     if (!p.el) {
@@ -550,7 +552,7 @@
   const MarginLook = window.MarginLook = {
     owns: (sec, tab) => sec === "crafting" ? (tab === "rank" ? "crafting" : null) : sec === "dungeons" ? (tab === "clears" ? "dungeons" : null) : pages[sec] ? sec : null,
     turn, leave,
-    draw(name, s) { drawn[name] = s; made(name); const p = pages[name], v = innerWidth + "x" + innerHeight; if (p.at === undefined) p.at = v; p.draw(s); segs.forEach(g => { if (g.fresh) g.glide(null, true); }); },
+    draw(name, s) { drawn[name] = s; made(name); const p = pages[name], v = room(); if (p.at === undefined) p.at = v; p.draw(s); segs.forEach(g => { if (g.fresh) g.glide(null, true); }); },
     pick(kind, a, b) { wants[kind === "recipe" ? "crafting" : kind === "route" ? "routes" : kind === "dungeon" ? "dungeons" : kind] = b === undefined ? a : [a, b]; },
     needs: sec => Promise.all((needed[sec] || (() => []))()),   // (what a page shows besides the prices: app.js lifts the cover once it's all in)
     ahead: sec => Promise.resolve(ahead[sec] ? ahead[sec]() : []).then(u => u.filter(Boolean)),
@@ -565,12 +567,17 @@
     stepped: () => sheet.stepped(), took: () => sheet.took(),
     get page() { return nowOwn; }, Spring, moving
   };
-  let sizeT = 0;
-  addEventListener("resize", () => {
+  let sizeT = 0, roomy = 0;
+  const sized = () => {
     clearTimeout(sizeT);
     sizeT = setTimeout(() => { navGlide(null, true); segs.forEach(g => g.glide(null, true)); if (nowOwn) pages[nowOwn].fit(); }, 90);
-  });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { navGlide(null, true); segs.forEach(g => g.glide(null, true)); });
+  };
+  addEventListener("resize", sized);
+  new ResizeObserver(() => { const w = look.clientWidth; if (w && w !== roomy) { roomy = w; sized(); } }).observe(look);   // (its width can come after the window's own word of it)
+  // The page's own letters can come after it's drawn, a pixel or two taller or shorter than the ones standing in for them:
+  // everything placed by measure is placed again (the arrow stood 1 to 2 pixels off its row, Linux and slow connections, 12/29/2026)
+  const lettersIn = () => { navGlide(null, true); segs.forEach(g => g.glide(null, true)); if (nowOwn && pages[nowOwn].size) pages[nowOwn].size(); };
+  if (document.fonts && document.fonts.ready) { document.fonts.ready.then(lettersIn); if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", lettersIn); }
   // The search: a line across the header, its answers under it, the page dimmed behind
   const top = $(".topbar"), find = document.getElementById("siteSearch"), dim = document.createElement("div");
   dim.className = "ss-dim";

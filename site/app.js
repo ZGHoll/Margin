@@ -721,7 +721,7 @@
   var rsMulti = false;      // more than one realm type to choose from
   var TABS = ["rank", "cvb", "hunt", "lvl"];   // the shopping list moved to the corner drawer (shopPill)
   // Top-level switch. "crafting" is the original Margin page.
-  var SECTIONS = ["plan", "crafting", "gathering", "routes", "flips", "dungeons", "raid", "disenchant", "crates", "prices", "call", "addon"];   // every section (each has its own address)
+  var SECTIONS = ["plan", "crafting", "gathering", "routes", "flips", "dungeons", "raid", "disenchant", "crates", "prices", "call", "ledger", "addon"];   // every section (each has its own address)
   // The second tab row scrolls sideways when it's wider than the screen: fade its right edge with an arrow until
   // it's scrolled to the end, so the tabs past the edge aren't a secret. Read after the frame is drawn (the row's
   // tabs were just shown or hidden), and only touch the classes when the answer changes.
@@ -744,14 +744,16 @@
   })();
 
   // The five tabs at the top, and the sections inside each (shown as a second row when there's more than one).
-  var GROUPS = { plan: ["plan"], crafting: ["crafting", "crates"], gathering: ["routes", "gathering"], prices: ["prices", "flips", "disenchant", "call"], dungeons: ["dungeons"], raid: ["raid"], addon: ["addon"] };
+  var GROUPS = { plan: ["plan"], crafting: ["crafting", "crates"], gathering: ["routes", "gathering"], prices: ["prices", "flips", "disenchant", "call", "ledger"], dungeons: ["dungeons"], raid: ["raid"], addon: ["addon"] };
+  // Your ledger is there only for someone whose Windows app sends it (12/29/2026): no tab and no search result otherwise
+  function ledgerHere() { var a = window.MarginSync && MarginSync.app && MarginSync.app(); return !!(a && a.gold) || activeSection === "ledger"; }
   function groupOf(sec) { for (var g in GROUPS) if (GROUPS[g].indexOf(sec) !== -1) return g; return "plan"; }
   var lastInGroup = {}, lastGroupShown = null;
   var activeSection = "crafting";
   var heroCraftHtml = "";
   // The header on each tab: a short name, and one line about it (the longer intro sits behind its "?").
   var SHORT_TITLE = { gathering: "Materials", routes: "Farm routes", disenchant: "Disenchant or sell", dungeons: "Dungeons",
-    plan: "Your next hour", prices: "Market", crates: "Waylaid crates", flips: "Flips", raid: "Raid consumables", call: "Up or down tomorrow?", addon: "Margin Tools" };
+    plan: "Your next hour", prices: "Market", crates: "Waylaid crates", flips: "Flips", raid: "Raid consumables", call: "Up or down tomorrow?", ledger: "Your ledger", addon: "Margin Tools" };
   var CRAFT_TAB = {
     rank: [null, "Every recipe ranked by profit at your auction house, updated hourly."],
     cvb: ["Craft vs buy", "What a recipe costs to make, against buying the finished item."],
@@ -780,6 +782,8 @@
       text: "Listings under what a vendor pays, or far under their normal price." },
     call: { title: "Call tomorrow's prices in WoW: Forever",
       text: "Five items a day: up or down tomorrow? Come back and see if you were right." },
+    ledger: { title: "Your auction house ledger",
+      text: "What the auction house earned and cost you, day by day." },
     addon: { title: "Margin Tools, the WoW: Forever addon",
       text: "Everything on Margin, inside the game." },
     raid: { title: "Raid consumables in WoW: Forever",
@@ -3781,6 +3785,7 @@
     prices: "WoW Forever price history for every item | Margin",
     raid: "WoW Forever raid consumables by class and spec, with costs | Margin",
     call: "Will it go up or down tomorrow? WoW Forever prices | Margin",
+    ledger: "Your auction house ledger | Margin",
     addon: "Margin Tools, the free WoW Forever gold addon | Margin"
   };
   // A list is remembered by the heading above it (not its position), so after a house or filter change the
@@ -4321,11 +4326,11 @@
   // the sections themselves. Its lists load the first time the box is used; picking a result opens the right place.
   var siteIndex = null, siteSel = -1;
   var SECTION_LABELS = { plan: "Plan", crafting: "Crafting", gathering: "Gathering", routes: "Farm routes", flips: "Flips",
-    dungeons: "Dungeons", raid: "Raid consumables", disenchant: "Disenchant", crates: "Crates", prices: "Prices", call: "Call tomorrow", addon: "The addon" };
+    dungeons: "Dungeons", raid: "Raid consumables", disenchant: "Disenchant", crates: "Crates", prices: "Prices", call: "Call tomorrow", ledger: "Your ledger", addon: "The addon" };
   function loadSiteIndex() {
     if (siteIndex) return siteIndex;
     var out = [];
-    SECTIONS.forEach(function (n) { out.push({ kind: "Section", name: SECTION_LABELS[n] || n, go: function () { openSection(n); } }); });
+    SECTIONS.forEach(function (n) { if (n !== "ledger" || ledgerHere()) out.push({ kind: "Section", name: SECTION_LABELS[n] || n, go: function () { openSection(n); } }); });
     (data.professions || []).forEach(function (p) {
       (p.recipes || []).forEach(function (r) {
         out.push({ kind: "Recipe", name: r.name, sub: p.name, id: r.item_id, go: function () { openRecipe(p.name, r.name); } });
@@ -5326,7 +5331,7 @@
     });
     SECTIONS.forEach(function (name) {
       var b = document.querySelector('.sec[data-section="' + name + '"]');
-      if (b) b.hidden = members.length < 2 || members.indexOf(name) === -1;
+      if (b) b.hidden = members.length < 2 || members.indexOf(name) === -1 || (name === "ledger" && !ledgerHere());
     });
     // Crafting's own tools (Rankings, Craft vs buy...) sit in the same row as Crates, so there's one row of tabs.
     var craftGroup = grp === "crafting";
@@ -5437,11 +5442,16 @@
 
   // The address: the section as a clean path (/crafting, /prices ...), your choices after the #.
   // (Published copies of the page sit at each path; see tools/section_pages.py. Old #s=... links still open.)
+  // margintools.app/tiktok, /youtube and /instagram (12/29/2026): the same page, so the traffic report can say which profile
+  // brought someone. The address becomes the normal one as soon as the visit is counted (count.js), or it'd count every page after it.
+  var FROM = /\/(tiktok|youtube|instagram)(\.html)?$/;
+  window.addEventListener("margin:counted", function () { if (pageReady && FROM.test(location.pathname)) syncUrl(currentSettings()); });
   function sectionPath(name) {
     // a page opened from a file or an unusual path keeps its address as it is (only the part after # changes)
     var here = location.pathname;
     var base = here.replace(/[^\/]*$/, "");
     var leaf = here.slice(base.length).replace(/\.html$/, "");
+    if (FROM.test(here) && (window.marginCounted || (placed && placed.s !== name))) return base + name;
     if (location.protocol === "file:" || (leaf && leaf !== "index" && SECTIONS.indexOf(leaf) === -1)) return here;
     return base + name;
   }
@@ -5553,7 +5563,12 @@
     m.textContent = "";
     m.appendChild(el("div", "Synced from Margin Tools", "me-h"));
     profs.forEach(function (n) { var r = el("div", "", "me-row"); r.appendChild(el("span", n)); r.appendChild(el("b", String(mySkills[n]))); m.appendChild(r); });
-    if (st.syncedAt) m.appendChild(el("div", "Last synced " + agoText(Date.now() - st.syncedAt), "me-note"));
+    // The Windows app sends for you, but only a browser connected to it hears of it (12/28/2026, Zach: "Why does my own
+    // website say I last synced 7 days ago when I have the companion app?"): so it says whose time this is.
+    var viaApp = window.MarginSync && MarginSync.app && MarginSync.app(), auto = window.MarginSync && MarginSync.status && MarginSync.status().s === "synced";
+    if (st.syncedAt) m.appendChild(el("div", (viaApp && viaApp.sent >= st.syncedAt ? "The Windows app synced " : auto ? "Last synced " : "This browser last synced ") +
+      agoText(Date.now() - st.syncedAt), "me-note"));
+    if (!viaApp && !auto) m.appendChild(el("div", "Using the Windows app? Turn on \u201cKeep margintools.app up to date\u201d in it.", "me-note"));
     var a = el("a", "Upload again", "navbtn primary");
     a.href = "upload.html";
     m.appendChild(a);
@@ -5581,8 +5596,10 @@
     if (h && s.confirmed && s.confirmed[here]) houseConfirmed = true;
     renderMe();
     render();
+    if (e && e.detail && e.detail.linked && $("meMenu").hidden) $("meBtn").click();   // just connected to the Windows app: here's what it brought
   }
   window.addEventListener("margin:synced", applySync);
+  window.addEventListener("margin:ledger", function () { if (pageReady) render(); });   // (the app sent new gold, or it was switched off)
   function agoText(ms) {
     var m = Math.round(ms / 60000);
     if (m < 2) return "just now";
@@ -5784,11 +5801,12 @@
     $("meBtn").addEventListener("click", function (e) {
       e.stopPropagation();
       var open = $("meMenu").hidden;
+      if (open) renderMe();   // (its "minutes ago" as of now)
       $("meMenu").hidden = !open;
       $("meBtn").setAttribute("aria-expanded", String(open));
     });
     document.addEventListener("click", function (e) {
-      if (!$("meMenu").hidden && !e.target.closest("#syncBox")) { $("meMenu").hidden = true; $("meBtn").setAttribute("aria-expanded", "false"); }
+      if (!$("meMenu").hidden && !(e.target.closest && e.target.closest("#syncBox"))) { $("meMenu").hidden = true; $("meBtn").setAttribute("aria-expanded", "false"); }
     });
     if ($("addonPromoClose")) $("addonPromoClose").addEventListener("click", function () {
       $("addonPromo").hidden = true;
@@ -6081,7 +6099,7 @@
   // What the first screen needs besides the prices comes in beside them, not after the first drawing (12/23/2026).
   loadTurnover();
   try { var was = loadSettings(); loadSales((was.houses || {})[sideKey(was.ruleset)] || was.house); } catch (e) { /* asked for after the prices */ }
-  if (/^\/(plan)?$/.test(location.pathname) && !location.hash) { loadFlips(); loadRoutes(); loadDungeons(); loadVerified(); }
+  if (/^\/(plan|tiktok|youtube|instagram)?$/.test(location.pathname) && !location.hash) { loadFlips(); loadRoutes(); loadDungeons(); loadVerified(); }
   freshJson("data.json")
     .then(function (response) {
       if (response.ok) return response.json();

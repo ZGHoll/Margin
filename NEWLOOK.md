@@ -17,6 +17,8 @@ functional. Reasons to come back."
   lines) must sit outside it: three of them were in there and did nothing on the new pages (12/28/2026).
 - The old pages' own drawing code (rank table, old hero, full clears table, routes table, raid list) is still in app.js and
   index.html: the way back if `look.js` doesn't load.
+- Your ledger (`places.js`, 12/29/2026): drawn from one line of text the Windows app sends (`MarginSync.app().gold`; how it's written: `siteLine` in the addon's MarginLedger.lua,
+  checked in `cloudflare/worker.js` goldLine). `tests/fixtures/ahline.txt` is a made-up trader's, shared by the tests.
 - `update_data.py`: `history/month-<ruleset>-<house>.json`, a month of the busiest items' prices in one small file.
 - `art/dungeon-*-l.webp`: the paintings at the game's full size (2048 wide), for big screens.
 - Item names (12/28/2026): always through `tip(id, name)` (a link, with Wowhead's tooltip), `named(id, name)` inside a row or a button

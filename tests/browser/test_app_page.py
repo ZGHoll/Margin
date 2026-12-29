@@ -19,7 +19,7 @@ check("its fingerprint, if any, is a SHA-256", "sha256" not in app or __import__
 check("its note fits the app", len(app.get("note", "")) <= 100)
 from PIL import Image
 card = re.search(r'og:image" content="https://margintools\.app/([^"?]+)', site("client.html"))[1]
-check("the link preview is its own card, 1200 x 630", card == "client-card.png" and Image.open(os.path.join(SITE, card)).size == (1200, 630))
+check("the link preview is its own card, 1200 x 630", card == "og/client.jpg" and Image.open(os.path.join(SITE, card)).size == (1200, 630))
 with sync_playwright() as p:
     b = p.chromium.launch()
     pg = b.new_page()

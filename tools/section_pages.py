@@ -16,7 +16,7 @@ try:
 except Exception:
     pass
 
-CARD_V = 2   # bump when the share cards change, so Discord and X fetch the new ones
+CARD_V = 3   # bump when the share cards change, so Discord and X fetch the new ones
 
 # section -> (title, description)
 SECTIONS = {
@@ -40,11 +40,18 @@ SECTIONS = {
                "30 days of prices for any WoW Forever item at every auction house, updated hourly."),
     "call": ("Will it go up or down tomorrow? WoW Forever prices | Margin",
              "Five WoW Forever items a day from your auction house: call whether each one is up or down tomorrow, and see how you did."),
+    "ledger": ("Your auction house ledger | Margin",
+               "What the WoW Forever auction house earned and cost you, day by day, from Margin's Windows app."),
     "addon": ("Margin Tools, the free WoW Forever gold addon | Margin",
               "Prices, crafting profits, farm routes, shopping lists and one-click buying and selling inside WoW Forever. Free, on CurseForge and Wago."),
     "raid": ("WoW Forever raid consumables by class and spec, with costs | Margin",
              "Every WoW Forever class and spec's raid-night flasks, elixirs, food and potions, with what they cost at your auction house and a shopping list."),
 }
+
+# margintools.app/tiktok ...: the front page under a name of its own, one for each profile's link, so tools/traffic.py can say
+# where visitors come from (12/29/2026). Search engines are told it's the front page (its canonical address); not in the sitemap.
+FROM = ("tiktok", "youtube", "instagram")
+PRIVATE = {"ledger"}   # only something to see for the one it belongs to: not for search engines
 
 def page_for(src, name, title, desc):
     t, d, u = html.escape(title), html.escape(desc, quote=True), f"{URL}/{name}"
@@ -54,7 +61,9 @@ def page_for(src, name, title, desc):
     out = re.sub(r'(<meta property="og:url" content=")[^"]*(")', lambda m: m.group(1) + u + m.group(2), out, count=1)
     out = re.sub(r'(<meta property="og:title" content=")[^"]*(")', lambda m: m.group(1) + t + m.group(2), out, count=1)
     out = re.sub(r'(<meta name="twitter:title" content=")[^"]*(")', lambda m: m.group(1) + t + m.group(2), out, count=1)
-    # its own share card (site/og/<section>.jpg, made once and kept in the repo)
+    if name in PRIVATE:
+        out = out.replace("</head>", '<meta name="robots" content="noindex">\n</head>', 1)
+    # its own share card (site/og/<section>.jpg, drawn by tools/share_cards.py and kept in the repo)
     if (SITE / "og" / f"{name}.jpg").exists():
         img = f"{URL}/og/{name}.jpg?v={CARD_V}"
         alt = html.escape(f"Margin: {title.split(' | ')[0]}", quote=True)
@@ -89,15 +98,17 @@ def main():
     src = (SITE / "index.html").read_text(encoding="utf-8")
     for name, (title, desc) in SECTIONS.items():
         (SITE / f"{name}.html").write_text(page_for(src, name, title, desc), encoding="utf-8")
+    for name in FROM:
+        (SITE / f"{name}.html").write_text(src, encoding="utf-8")
     # the sitemap lists them too (added once, before the item pages)
     sm = SITE / "sitemap.xml"
     if sm.exists():
         x = sm.read_text(encoding="utf-8")
-        add = "".join(f"<url><loc>{URL}/{n}</loc></url>" for n in SECTIONS if f"<loc>{URL}/{n}</loc>" not in x)
+        add = "".join(f"<url><loc>{URL}/{n}</loc></url>" for n in SECTIONS if n not in PRIVATE and f"<loc>{URL}/{n}</loc>" not in x)
         if add:
             x = x.replace("</urlset>", add + "</urlset>", 1)
             sm.write_text(x, encoding="utf-8")
-    print(f"Section pages: {len(SECTIONS)} written ({', '.join(SECTIONS)}).")
+    print(f"Section pages: {len(SECTIONS)} written ({', '.join(SECTIONS)}), and the front page as {', '.join(FROM)}.")
 
 if __name__ == "__main__":
     sys.exit(main())
