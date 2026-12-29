@@ -1153,6 +1153,7 @@ end
 -- ---------------------------------------------------------------- /margin perf
 -- Time per part over the last minute (milliseconds), plus Margin's memory. Costs nothing measurable: two clock reads.
 local perf, window = {}, { start = GetTime and GetTime() or 0 }
+local bare, builds = nil, 0   -- /margin lag: every other two seconds Margin leaves tooltips alone, to compare; and how many the game built
 UI.perf = perf
 -- Long work in pieces, so no single frame carries it (12/28/2026, Zach: "No stutters, no delays"). The work runs as a
 -- coroutine and calls UI.breathe() in its loops: once this frame's time is used it waits there for the next one. Called from
@@ -1206,13 +1207,19 @@ function UI.lag(say)
   local r = { left = 20, frames = 0, time = 0, slow = 0, slowTime = 0, worst = 0, addons = 0, by = {}, tips = perf.tooltips and { perf.tooltips.ms, perf.tooltips.n } or { 0, 0 },
     mem = collectgarbage("count"), freed = 0, freedSlow = 0, tipSlow = 0, infos = 0, infoSlow = 0 }
   -- what else a slow frame had in it: a new item's tooltip, memory being cleaned up, items the game had to fetch
-  local tipN, infoN = r.tips[2], 0
+  local tipN, infoN = builds, 0
+  local first, on, off, was = builds, { n = 0, t = 0, slow = 0 }, { n = 0, t = 0, slow = 0 }, false
   pcall(lag.RegisterEvent, lag, "GET_ITEM_INFO_RECEIVED")
   lag:SetScript("OnEvent", function() r.infos = r.infos + 1 end)
   say("measuring for 20 seconds. Do what makes the game stutter.")
   lag:SetScript("OnUpdate", function(_, dt)
     r.left, r.frames, r.time = r.left - dt, r.frames + 1, r.time + dt * 1000
-    local mem, tn = collectgarbage("count"), perf.tooltips and perf.tooltips.n or 0
+    -- (a frame's time is the one before it, so it goes to the half that one was in)
+    local half = was and off or on
+    half.n, half.t, half.slow = half.n + 1, half.t + dt * 1000, half.slow + (dt > 0.04 and 1 or 0)
+    was = math.floor((20 - r.left) / 2) % 2 == 1
+    bare = was or nil
+    local mem, tn = collectgarbage("count"), builds
     local freed, tip, info = mem < r.mem - 1024, tn ~= tipN, r.infos ~= infoN
     r.mem, tipN, infoN = mem, tn, r.infos
     if freed then r.freed = r.freed + 1 end
@@ -1228,6 +1235,7 @@ function UI.lag(say)
       end
     end
     if r.left > 0 then return end
+    bare = nil
     lag:Hide()
     pcall(lag.UnregisterEvent, lag, "GET_ITEM_INFO_RECEIVED")
     local list, bits = {}, {}
@@ -1240,6 +1248,8 @@ function UI.lag(say)
       r.frames, r.time / math.max(1, r.frames), r.slow, r.worst, share(r.addons), table.concat(bits, ", "), share(r.by.MarginScanner or 0), tips.n - r.tips[2], (tips.ms - r.tips[1]) / math.max(1, tips.n - r.tips[2]))
     text = text .. string.format(" Of the slow ones, %d had a new tooltip, %d fetched items (%d fetched in all), %d cleaned memory (%d times in all, %.0f MB used).",
       r.tipSlow, r.infoSlow, r.infos, r.freedSlow, r.freed, r.mem / 1024)
+      .. string.format(" With Margin's lines on tooltips: %.0f ms a frame, %d of %d slow. Without them (every other 2 seconds): %.0f ms, %d of %d. The game built %d tooltips.",
+      on.t / math.max(1, on.n), on.slow, on.n, off.t / math.max(1, off.n), off.slow, off.n, builds - first)
     say(text)
     if type(MarginScannerDB) == "table" then
       MarginScannerDB.lagLog = type(MarginScannerDB.lagLog) == "table" and MarginScannerDB.lagLog or {}
@@ -1323,6 +1333,8 @@ function UI.more() return IsShiftKeyDown and IsShiftKeyDown() and true or false 
 -- and every addon that reacts to it, laid out twice (12/28/2026, Zach: stutters over a long list of gear).
 local function itemTooltip(tt, building)
   if not (tt and tt.GetItem) then return end
+  builds = builds + 1
+  if bare then return end
   local added, priced = false, false
   if MarginAuction and MarginAuction.tooltipLine then
     local ok, r = pcall(MarginAuction.tooltipLine, tt, true)

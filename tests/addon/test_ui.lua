@@ -102,6 +102,10 @@ do
   for i = 1, 1000 do if f.shown == false then break end f.scripts.OnUpdate(f, i % 10 == 0 and 0.1 or 0.02) end
   check("lag: names who took the slow frames", CHAT[#CHAT]:find("Other 30%%, MarginScanner 1%%") ~= nil and CHAT[#CHAT]:find("the worst 100 ms", 1, true) ~= nil, CHAT[#CHAT])
   check("lag: says what else was in them", CHAT[#CHAT]:find("had a new tooltip, 0 fetched items (0 fetched in all)", 1, true) ~= nil, CHAT[#CHAT])
+  check("lag: with and without Margin's lines", CHAT[#CHAT]:find("With Margin's lines on tooltips: 28 ms a frame", 1, true) ~= nil and CHAT[#CHAT]:find("Without them (every other 2 seconds): 28 ms", 1, true) ~= nil, CHAT[#CHAT])
+  local before = #lines
+  UI.itemTooltip(tip, true)
+  check("lag: Margin's lines are back after it", #lines > before)
   check("lag: kept in the save", MarginScannerDB.lagLog and #MarginScannerDB.lagLog == 1)
   C_AddOnProfiler = nil
   SlashCmdList.MARGINSCANNER("lag")
