@@ -168,7 +168,8 @@ end
 local busySince
 local function houseFree()
   if throttleReady() then busySince = nil return true end
-  busySince = busySince or GetTime()
+  -- (a scan asks for page after page: each one starts the two seconds over, or a post would go out into a busy house and get lost)
+  busySince = math.max(busySince or GetTime(), MarginHouse and MarginHouse.quietAt or 0)
   return GetTime() - busySince > 2
 end
 function SQ.ready(e)
@@ -212,7 +213,7 @@ function SQ.browseAll(q)
   browse = { ids = ids, at = GetTime(), done = #keys == 0 }
   if #keys == 0 then return end
   local sorts = { { sortOrder = (Enum and Enum.AuctionHouseSortOrder and Enum.AuctionHouseSortOrder.Price) or 0, reverseSort = false } }
-  if MarginHouse then MarginHouse.own = true end   -- (Margin's search, not yours: MarginScan)
+  if MarginHouse then MarginHouse.own = true MarginHouse.quiet() end   -- (Margin's search, not yours: MarginScan)
   if not pcall(AH.SearchForItemKeys, keys, sorts) then browse.done = true end
   if MarginHouse then MarginHouse.own = nil end
 end
@@ -261,6 +262,7 @@ function SQ.prefetch(q)
     if not known(id) and (tries[id] or 0) < TRIES and (not searched[id] or now - searched[id] > 3) then
       searched[id] = now
       tries[id] = (tries[id] or 0) + 1
+      MarginHouse.quiet()
       local sorts = { { sortOrder = (Enum and Enum.AuctionHouseSortOrder and Enum.AuctionHouseSortOrder.Price) or 0, reverseSort = false } }
       pcall(AH.SendSearchQuery, AH.MakeItemKey(id), sorts, true)
       return
@@ -1098,7 +1100,7 @@ function SQ.fits(f, ...)
   end
 end
 local lastKey
-local early = -1e9   -- a click on Post that found a scan's page on its way
+local early = -1e9   -- a click on Post that found the house busy with a question of Margin's own
 function SQ.refresh()
   if not SQ.shouldShow() then
     if win and win:IsShown() then win:Hide() end
@@ -1150,17 +1152,17 @@ function SQ.refresh()
     ready = true
     setT(f.info.text, "|cffff9040" .. (note or "The auction house asks you to confirm this one.") .. "|r")
     setT(b.text, "Confirm post")
-  elseif not SQ.ready(e) and not (priced(e) and MarginHouse.looksFree()) then
+  elseif not priced(e) then   -- (the house being busy never takes a known price off the button: it only greys it)
     setT(f.info.text, "Looking up the lowest listing...")
     setT(b.text, "Checking price...")
   elseif okBelow[e.id] and belowVendor(e.id, SQ.priceFor(e.id) or e.each) then
-    ready = true
+    ready = SQ.ready(e) or MarginHouse.looksFree()
     local _, v = belowVendor(e.id, SQ.priceFor(e.id) or e.each)
     local says = "|cffff9040A vendor pays " .. coins(v) .. " each"
     setT(f.info.text, SQ.fits(f, says .. ", more than this sells for after the cut.|r", says .. ", more than this.|r") or says .. ".|r")
     setT(b.text, "Post anyway")
   else
-    ready = true
+    ready = SQ.ready(e) or MarginHouse.looksFree()
     local each = SQ.priceFor(e.id) or e.each
     local loc = locFor(e)
     local qty = loc and postCount(e, loc) or e.count
@@ -1247,12 +1249,13 @@ function SQ.post()
   local q = SQ.queue()
   local e = q[1]
   local go = SQ.ready(e)
+  local looked = MarginHouse.looksFree()
   MarginHouse.clicked = GetTime()   -- (your auctions aren't asked for while you're clicking: MarginUndercut.lua)
   if e and MarginHouse.time and not (posting and posting.id ~= e.id) then
     MarginHouse.time("sell", "click", e.id, not go and (posting and "the last post was still on its way" or not priced(e) and "no price yet" or "the house was busy") or nil)
   end
   if not go then
-    if priced(e) and MarginScan and MarginScan.reading() then early = GetTime() SQ.refresh() end   -- (a scan's page: it waits for you now)
+    if priced(e) and looked then early = GetTime() SQ.refresh() end   -- (it looked free: say so. Margin's own questions wait for you now)
     return false
   end
   local loc = locFor(e)

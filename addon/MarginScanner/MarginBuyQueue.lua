@@ -36,6 +36,7 @@ local spent = 0             -- gold spent this visit (copper)
 local lastBought            -- the MarginShop.justBought already counted
 local note
 local lastClick = 0         -- GetTime() of the last click on the button
+local early = -1e9          -- ... and of the last one that found it busy with a question of Margin's own
 local missed = -1e9         -- ... and of the last one that found the house busy
 local doneAt = 0            -- GetTime() when the last purchase was answered
 local ROOM = 2              -- after a purchase the auction house is left to your next click for this long
@@ -119,7 +120,13 @@ local function estFor(x)
   local e = est[x.id]
   if e and e.need and x.need and e.need ~= x.need then
     local c = BQ.costFrom(x.id, x.need)
-    if c then c.at = e.at end   -- (as old as the listings it came from)
+    if c then c.at = e.at   -- (as old as the listings it came from)
+    elseif e.got and e.got > 0 and e.low then
+      -- the listings are gone (a scan's search came in between): the same price each until they're looked up again, rather
+      -- than none. Dearer than this by the time you buy still waits for your Confirm.
+      local got = e.got < e.need and math.min(e.got, x.need) or x.need
+      c = { total = math.ceil(e.total / e.got * got), low = e.low, got = got, at = -1e9, need = x.need }
+    end
     est[x.id] = c
     e = c
   end
@@ -179,6 +186,7 @@ function BQ.prefetch(q)
     local quiet = none[x.id] and t - none[x.id] < 60   -- nothing listed a minute ago: not asked again yet
     if (not est[x.id] or calm and not fresh(x.id)) and not quiet and (not searched[x.id] or t - searched[x.id] > 6) then
       searched[x.id] = t
+      MarginHouse.quiet()
       local sorts = { { sortOrder = (Enum and Enum.AuctionHouseSortOrder and Enum.AuctionHouseSortOrder.Price) or 0, reverseSort = false } }
       pcall(AH.SendSearchQuery, AH.MakeItemKey(x.id), sorts, true)
       return true
@@ -333,6 +341,7 @@ end
 
 function BQ.click()
   lastClick = now()
+  local looked = MarginHouse.looksFree()
   MarginHouse.clicked = lastClick   -- (your auctions aren't asked for while you're clicking: MarginUndercut.lua)
   local MS = MSh()
   if MS and not MS.list() then if MS.open then MS.open() end return end   -- no list yet: paste one
@@ -366,7 +375,11 @@ function BQ.click()
   -- Still busy: the button is grey, and the click that finds it free buys. (Until 12/23/2026 an early click was kept and
   -- sent on the house's "ready", but the game only answers an ask that comes straight from a click: 0 of 3 against 4 of 4
   -- in Zach's timings, and each one that went unanswered cost him 2 to 3 seconds.)
-  if not throttleReady() then missed = lastClick return end
+  if not throttleReady() then
+    missed = lastClick
+    if looked then early = lastClick BQ.refresh() end   -- (it looked free: say so)
+    return
+  end
   missed = -1e9
   BQ.ask(x)
 end
@@ -602,7 +615,7 @@ function BQ.refresh()
       line = line .. " \194\183 cheapest " .. coins(e.low) .. " each"
       if e.got < x.need then line = line .. " \194\183 |cffff9040only " .. e.got .. " listed|r" end
     end
-    setT(f.info.text, note or line)
+    setT(f.info.text, note or now() - early < 1.5 and "The auction house was busy for a moment. Click again." or line)
     setT(b.text, "Buy " .. BQ.qtyFor(x) .. (e and (" for ~" .. plain(e.total)) or ""))
   end
   b.ready = ready
@@ -643,7 +656,7 @@ function BQ.tick()
   -- drawn again only when something it shows changed, or once a second (12/21: ten times a second made small hitches)
   p = MS and MS.pending
   local look = (p and p.id .. p.state .. (p.total or "") or "") .. "|" .. tostring(MarginHouse.looksFree()) .. "|" .. (note or "")
-    .. "|" .. (check and check.auction or "") .. "|" .. (front or "")
+    .. "|" .. (check and check.auction or "") .. "|" .. (front or "") .. "|" .. tostring(t - early < 1.5)
   if look ~= BQ.look or t - (BQ.drawnAt or 0) >= 1 or t < (BQ.drawnAt or 0) then
     BQ.look = look
     BQ.refresh()
@@ -683,7 +696,8 @@ ev:SetScript("OnEvent", function(_, event, id)
   if need > 0 then
     local c = BQ.costFrom(id, need)
     if c then est[id], none[id] = c, nil
-    elseif C_AuctionHouse and C_AuctionHouse.GetNumCommoditySearchResults and (C_AuctionHouse.GetNumCommoditySearchResults(id) or 0) == 0 then
+    elseif C_AuctionHouse and C_AuctionHouse.GetNumCommoditySearchResults and (C_AuctionHouse.GetNumCommoditySearchResults(id) or 0) == 0
+      and not (C_AuctionHouse.HasFullCommoditySearchResults and C_AuctionHouse.HasFullCommoditySearchResults(id) == false) then   -- (still coming in: not none)
       est[id], none[id] = nil, now()   -- nothing listed (or only yours)
     end
   end

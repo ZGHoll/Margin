@@ -62,7 +62,8 @@ local function fromItemSearch(itemKey)
   local AH = C_AuctionHouse
   if not (AH and AH.GetNumItemSearchResults and AH.GetItemSearchResultInfo and itemKey) then return out end
   local best
-  for i = 1, math.min(AH.GetNumItemSearchResults(itemKey) or 0, 50) do
+  local n = AH.GetNumItemSearchResults(itemKey) or 0
+  for i = 1, math.min(n, 50) do
     local info = AH.GetItemSearchResultInfo(itemKey, i)
     if info then
       if info.auctionID then out[#out + 1] = info.auctionID end
@@ -72,7 +73,7 @@ local function fromItemSearch(itemKey)
       end
     end
   end
-  setLow(itemKey.itemID, best)
+  if n > 0 or not AH.HasFullItemSearchResults or AH.HasFullItemSearchResults(itemKey) ~= false then setLow(itemKey.itemID, best) end   -- (as below)
   return out
 end
 
@@ -93,7 +94,8 @@ local function fromCommoditySearch(itemID)
       if info.unitPrice and others(info) and (not best or info.unitPrice < best) then best = info.unitPrice end
     end
   end
-  setLow(itemID, best)
+  -- (nothing in it and more to come isn't "none listed": the price stays until the list is really there)
+  if n > 0 or not AH.HasFullCommoditySearchResults or AH.HasFullCommoditySearchResults(itemID) ~= false then setLow(itemID, best) end
   if all and AH.HasFullCommoditySearchResults and not AH.HasFullCommoditySearchResults(itemID)
       and AH.RequestMoreCommoditySearchResults then
     AH.RequestMoreCommoditySearchResults(itemID)
@@ -229,13 +231,19 @@ local SENDS = { "SendSearchQuery", "SearchForItemKeys", "SendBrowseQuery", "Quer
   "ReplicateItems" }
 local function goldDb() return MarginGold and MarginGold.db and MarginGold.db() end
 function MH.timing() local d = goldDb() return d and d.ahTimer == true or false end
--- Free, as far as a button shows it: a scan keeps the house busy for half a second a page, and a button that turned grey
--- each time only flickered (Zach, 12/28/2026: "constantly flashing"). A click still checks for real, and makes the scan wait.
+-- Free, as far as a button shows it. A scan's page and every lookup Margin makes by itself keep the house busy for almost a
+-- second each, half of it after the answer is in, and a button that turned grey each time only flickered (Zach, 12/28 and
+-- 12/29/2026: "price flashing during scans"). So only your own click greys it, until the house has dealt with that one. A
+-- click still checks for real, and makes everything of Margin's wait.
+MH.clicked, MH.quietAt = nil, nil   -- your last click on Buy, Post or Cancel; Margin's last question of its own
+function MH.quiet() MH.quietAt = GetTime() end
 function MH.looksFree()
   local AH = C_AuctionHouse
   if not (AH and AH.IsThrottledMessageSystemReady) then return true end
   local ok, v = pcall(AH.IsThrottledMessageSystemReady)
-  return not ok or v ~= false or (MarginScan ~= nil and MarginScan.reading())
+  if not ok or v ~= false then return true end
+  local mine = MH.clicked or -1e9
+  return GetTime() - mine > 3 or (MH.quietAt or -1e9) > mine
 end
 -- "MarginScanner/MarginBuyQueue.lua:166": the first addon file in a stack that isn't this one.
 local function sender()

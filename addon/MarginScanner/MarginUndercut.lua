@@ -114,6 +114,7 @@ function MU.step()
   S.checking = { id = e.id, at = now() }
   local A = AH()
   local sorts = { { sortOrder = 0, reverseSort = false } }   -- cheapest first
+  MarginHouse.quiet()
   pcall(A.SendSearchQuery, e.key, sorts, true)
   redraw()
 end
@@ -128,7 +129,7 @@ function MU.check(force)
   if clicking() or not ready() then S.checkedAt = 0 return end   -- it asks once you've stopped and the house is free
   S.checkedAt = now()
   local A = AH()
-  if A and A.QueryOwnedAuctions then pcall(A.QueryOwnedAuctions, {}) end
+  if A and A.QueryOwnedAuctions then MarginHouse.quiet() pcall(A.QueryOwnedAuctions, {}) end
 end
 
 -- You clicked Margin's Auctions tab: prices older than 2 minutes are looked up again. On their own they're only looked up
@@ -297,11 +298,12 @@ function MU.cancelNext()
   -- a click that finds the house busy counts too: the lookups that keep it busy stop, so the next one goes through
   local free = ready()
   if MarginHouse then
+    if not free and MarginHouse.looksFree() then S.early = now() end   -- (it looked free: say so)
     MarginHouse.clicked = now()
     if MarginHouse.time then MarginHouse.time("cancel", "click", e.id, not free and "the house was busy" or nil) end
   end
-  if not free then return end
-  lastCancel = now()
+  if not free then redraw() return end
+  lastCancel, S.early = now(), nil
   table.remove(e.auctions, 1)
   pcall(A.CancelAuction, a.id)
   canceling, S.sent, S.sure, S.gone = e.id, now(), nil, S.gone + 1
@@ -547,7 +549,8 @@ function MU.refresh()
     local a = up.auctions[1]
     local cost = cancelCost(a)
     label = S.sure == a.id and "Cancel anyway, " .. B.plain(cost) or labelFor(b, B.itemName(up.id))
-    if cost > 0 then info = "|cffff9040It has a bid: canceling costs|r " .. full(cost)
+    if S.early and now() - S.early < 1.5 then info = grey("The auction house was busy for a moment. Click again.")
+    elseif cost > 0 then info = "|cffff9040It has a bid: canceling costs|r " .. full(cost)
     elseif up.bidOnly then info = grey("Bids from|r " .. full(up.mine) .. MarginUI.S.grey .. " \194\183 no buyout price")
     else
       local each = up.qty > 1 and " each" or ""

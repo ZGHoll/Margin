@@ -199,8 +199,8 @@ frame(300)
 check("the mouse on Post: it waits", #sent == n and SC.state() ~= nil, #sent - n) frame(230, true)
 check("...ten seconds at most, when it only rests there", #sent == n + 1, #sent - n) answer()
 w.button.IsMouseOver = function() return false end over = true X = 80 n = #sent frame(40, true)
-check("the mouse moving over the window: it waits", #sent == n) frame(20, true)
-check("...a second after it stopped, it goes on", #sent == n + 1, #sent - n) answer() over = false
+check("the mouse moving over the window: it waits", #sent == n) frame(70, true)
+check("...two seconds after it stopped, it goes on", #sent == n + 1, #sent - n) answer() over = false
 MarginSellQueue.window = function() return nil end
 run()
 check("...and gets done", said[#said]:find("300 items", 1, true) and MarginScannerDB.scanLog[#MarginScannerDB.scanLog]:find("waiting for you", 1, true))
@@ -261,7 +261,10 @@ check("progress never goes back", back == 0 and last == 1, back)
 check("the buttons stay as they are", flick == 0, flick)
 check("the next one knows how long it is", MarginScannerDB.scanPages[1] == 3 and MarginScannerDB.scanPages[5] == 1, MarginScannerDB.scanPages[1])
 ready = false
-check("busy with something else: they do show it", not MH.looksFree()) ready = true
+check("busy with a lookup, not with you: they stay as they are", MH.looksFree())
+MH.clicked = T check("busy with your own click: they show it", not MH.looksFree())
+MH.quiet() T = T + 0.1 MH.quiet() check("...and not for what Margin asks after it", MH.looksFree())
+MH.quietAt = nil T = T + 3 check("...nor for ever", MH.looksFree()) MH.clicked = nil ready = true
 
 -- ---- cut short, it goes on next time with what it hasn't read
 visit()
@@ -425,6 +428,8 @@ bar.go.scripts.OnClick(bar.go)
 check("bar: how far it is", text() == "Scanning 0%" and not bar.idle, text())
 frame(1, true) answer() frame(1, true)
 MH.clicked = T answer() frame(2, true)
+check("bar: a moment's wait doesn't change the words", text():find("^Scanning %d+%%$") ~= nil, text())
+frame(120, true)
 check("bar: says when it waits for you", text():find("^Scan waits for you %d+%%$") ~= nil, text()) MH.clicked = nil frame(1, true)
 fireAll("PLAYER_LOGOUT")
 check("a reload halfway is logged too", MarginScannerDB.scanLog[#MarginScannerDB.scanLog]:find("cut off by a reload in category 1, page", 1, true), MarginScannerDB.scanLog[#MarginScannerDB.scanLog])

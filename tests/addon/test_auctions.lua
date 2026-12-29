@@ -115,6 +115,13 @@ check("busy: still grey", W.button.ready == false)
 check("Home's numbers are right at once, before the house is asked again", before == 14 and MU.snapshot().listed == 12 and #MU.snapshot().list == MU.snapshot().items + #S.bids, before .. " " .. MU.snapshot().listed)
 T = T + 0.7 W.button.scripts.OnClick(W.button)
 check("a click then cancels nothing", #gone == 2, #gone)
+MarginHouse.quiet() MarginHouse.quietAt = T + 0.1 tick()
+check("busy with a question of Margin's own: Cancel stays as it is", W.button.ready == true)
+T = T + 0.7 W.button.scripts.OnClick(W.button) tick()
+check("...and a click just then says why nothing happened", #gone == 2 and W.button.ready == false and W.info.text.text:find("Click again", 1, true) ~= nil, W.info.text.text)
+T = T + 1.6 tick()
+check("...for a moment", W.info.text.text:find("Click again", 1, true) == nil, W.info.text.text)
+MarginHouse.quietAt = nil
 ready = true tick()
 check("free: yours again", W.button.ready == true)
 local a0 = asked

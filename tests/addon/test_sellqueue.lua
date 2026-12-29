@@ -468,7 +468,9 @@ do
   check("...and says to click again", SQ.window().info.text.text:find("Click again", 1, true) ~= nil and MarginHouse.clicked == GT, SQ.window().info.text.text)
   SC.reading = reading
   SQ.refresh()
-  check("busy with anything else: it still waits", SQ.window().button.text.text == "Checking price...", SQ.window().button.text.text)
+  check("your click found it busy: the price stays, the button waits", SQ.window().button.text.text == text and SQ.window().button.ready == false, SQ.window().button.text.text)
+  GT = GT + 0.2 MarginHouse.quiet() SQ.refresh()
+  check("busy with Margin's own question after that: it's yours", SQ.window().button.text.text == text and SQ.window().button.ready == true)
   AH.IsThrottledMessageSystemReady = was GT = GT + 5 SQ.refresh()
 end
 MarginScannerDB.gold.sellQueue = false

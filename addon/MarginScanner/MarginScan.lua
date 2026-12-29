@@ -371,7 +371,7 @@ local function finish(j)
 end
 
 -- You're about to buy, post or cancel (or just did): the auction house takes one thing at a time, and it's yours. The
--- mouse moving over one of the three windows counts, or resting on its button for up to ten seconds.
+-- mouse moving over one of the three windows counts (and two seconds after), or resting on its button for up to ten seconds.
 local mx, my, moved = nil, nil, -1e9
 local function watchMouse()
   local x, y
@@ -389,7 +389,7 @@ local function yours()
     local ago = GetTime() - moved
     if w and ago < 10 and w:IsShown() then
       local b = rawget(w, "button")
-      if ago < 1 and w:IsMouseOver() == true or b and b:IsMouseOver() == true then return true end
+      if ago < 2 and w:IsMouseOver() == true or b and b:IsMouseOver() == true then return true end
     end
   end
   if MarginSellQueue and MarginSellQueue.browsing and MarginSellQueue.browsing() then return true end   -- (its own search is out)
@@ -411,6 +411,7 @@ local function ask(j)
   hush(true)
   local A, sort = AH(), Enum and Enum.AuctionHouseSortOrder or {}
   MarginHouse.own, asking = true, true   -- (Margin's search, not yours)
+  MarginHouse.quiet()
   local ok, err
   if j.page == 0 then
     local filters = {}
@@ -482,7 +483,8 @@ local function step(j, dt)
   end
   local A = AH()
   j.waits = yours()
-  if j.waits then j.held = j.held + dt return end
+  if j.waits then j.held, j.waited = j.held + dt, (j.waited or 0) + dt return end
+  j.waited = 0
   if A.IsThrottledMessageSystemReady and A.IsThrottledMessageSystemReady() == false then return end
   ask(j)
 end
@@ -552,6 +554,7 @@ function SC.update()
   local keys = {}
   for i, id in ipairs(ids) do keys[i] = A.MakeItemKey(id) end
   hush(true)
+  MH.quiet()
   MH.own = true   -- (Margin's search, not yours)
   local ok = pcall(A.SearchForItemKeys, keys, { { sortOrder = (Enum and Enum.AuctionHouseSortOrder and Enum.AuctionHouseSortOrder.Price) or 0, reverseSort = false } })
   MH.own = nil
@@ -620,7 +623,8 @@ end
 local function barText()
   local MA, MH = MarginAuction, MarginHouse
   local part = SC.state()
-  if part then return (job.waits and job.asked and "Scan waits for you " or "Scanning ") .. WHITE .. math.floor(part * 100) .. "%|r", part end
+  -- (only once it has waited a while: the mouse passing by turned the words over and back)
+  if part then return ((job.waited or 0) > 2 and job.asked and "Scan waits for you " or "Scanning ") .. WHITE .. math.floor(part * 100) .. "%|r", part end
   local d = MarginGold and MarginGold.db and MarginGold.db()
   local mine = d and d.house or MH and MH.detected
   local house = MH and MH.confirmed or mine
