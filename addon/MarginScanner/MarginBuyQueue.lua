@@ -36,6 +36,7 @@ local spent = 0             -- gold spent this visit (copper)
 local lastBought            -- the MarginShop.justBought already counted
 local note
 local lastClick = 0         -- GetTime() of the last click on the button
+local missed = -1e9         -- ... and of the last one that found the house busy
 local doneAt = 0            -- GetTime() when the last purchase was answered
 local ROOM = 2              -- after a purchase the auction house is left to your next click for this long
 local unsure = {}           -- item id -> true: a purchase of it got no answer; the next one waits for Confirm
@@ -167,6 +168,9 @@ function BQ.prefetch(q)
   local t = now()
   local ahead = q[1] and est[q[1].id]
   if ahead and (t - lastClick < 0.5 or t - doneAt < ROOM) then return end
+  -- your click found the house busy: it's kept free for the next one (12/28/2026, timed: three more lookups went out after
+  -- such a click, and the one that bought came 3.7 seconds later)
+  if ahead and t - missed < CALM then return end
   local calm = t - math.max(lastClick, doneAt) >= CALM
   if MarginSellQueue and MarginSellQueue.wantsHouse and MarginSellQueue.wantsHouse() then return end
   local AH = C_AuctionHouse
@@ -362,7 +366,8 @@ function BQ.click()
   -- Still busy: the button is grey, and the click that finds it free buys. (Until 12/23/2026 an early click was kept and
   -- sent on the house's "ready", but the game only answers an ask that comes straight from a click: 0 of 3 against 4 of 4
   -- in Zach's timings, and each one that went unanswered cost him 2 to 3 seconds.)
-  if not throttleReady() then return end
+  if not throttleReady() then missed = lastClick return end
+  missed = -1e9
   BQ.ask(x)
 end
 -- The auction house answered about a purchase (MarginShop.lua): count it and show what's next right away.

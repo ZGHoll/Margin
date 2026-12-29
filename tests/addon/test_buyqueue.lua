@@ -419,4 +419,28 @@ do
   GetTime = gt
   MS.clear()
 end
+-- 12/28: a click that finds the house busy holds the lookups back, so the next click gets through
+do
+  fireAll("AUCTION_HOUSE_CLOSED") MS.clear()
+  local gt, t, ready = GetTime, 90000, true
+  GetTime = function() return t end
+  C_AuctionHouse.IsThrottledMessageSystemReady = function() return ready end
+  for id = 2589, 2592 do LISTINGS[id] = { { unitPrice = 100, quantity = 50 } } end
+  MS.add("MARGIN1;house=113;buy=2589x1,2590x1,2591x1,2592x1")
+  fireAll("AUCTION_HOUSE_SHOW") MarginAuction.redraw()
+  t = t + 1 BQ.tick()
+  fireAll("COMMODITY_SEARCH_RESULTS_UPDATED", BQ.queue()[1].id)   -- the first is priced, the rest aren't
+  local n, asks = #SEARCHES, 0
+  C_AuctionHouse.StartCommoditiesPurchase = function() asks = asks + 1 end
+  ready = false BQ.click() ready = true
+  t = t + 1 BQ.tick() t = t + 1 BQ.tick()
+  check("two seconds after a click the house was busy for: no lookups", #SEARCHES == n and asks == 0, #SEARCHES - n)
+  BQ.click()
+  check("the next click buys", asks == 1, asks)
+  MS.cancel()
+  t = t + 10 BQ.tick()
+  check("the lookups go on afterwards", #SEARCHES == n + 1, #SEARCHES - n)
+  GetTime = gt
+  MS.clear()
+end
 done()
