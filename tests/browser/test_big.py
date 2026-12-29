@@ -92,11 +92,12 @@ with sync_playwright() as p:
     R.ok("the auction house panel opens under its button", pop and (near(pop["l"], chip["l"], 3) or near(pop["r"], 2560 - 12 * z, 3) and pop["l"] < chip["l"]) and 0 < pop["t"] - chip["b"] < 30 and pop["b"] <= 1284, (chip, pop))
     pg.keyboard.press("Escape"); pg.wait_for_timeout(250)
     ch = pg.evaluate(BOX, ".k-page .k-chart svg")
+    gaps = pg.evaluate("[...document.querySelectorAll('.k-page .k-chart svg .a')].find(e => e.getBoundingClientRect().width && !e.closest('[hidden]')).getAttribute('d').split('L').length - 1")   # (a craft that's new here has only a few days, 12/29/2026)
     for f in (0.25, 0.8):
         x = ch["l"] + ch["w"] * f
         pg.mouse.move(x, ch["t"] + ch["h"] / 2, steps=3); pg.wait_for_timeout(120)
         dot = pg.evaluate(BOX, ".k-page .k-chart circle")
-        R.ok(f"the profit line's dot is under the mouse at {f}", dot and near((dot["l"] + dot["r"]) / 2, x, ch["w"] / 27), (x, dot))
+        R.ok(f"the profit line's dot is under the mouse at {f}", dot and near((dot["l"] + dot["r"]) / 2, x, ch["w"] / gaps / 2 + 6), (x, dot, gaps))
     row = pg.locator(".k-page ul li button").nth(4); q = row.bounding_box()
     pg.mouse.move(q["x"] + 60, q["y"] + q["height"] / 2, steps=4); pg.wait_for_timeout(700)
     ptr = settled(pg, ".k-page .k-ptr"); R.ok("the arrow follows to another row", near((ptr["t"] + ptr["b"]) / 2, q["y"] + q["height"] / 2, 2), (q, ptr))
