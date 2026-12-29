@@ -97,7 +97,7 @@ function SC.only(id, house)
   return p, t
 end
 
-function SC.forget(all) read = {} if all then live = {} end end   -- (for tests)
+function SC.forget(all) read = {} if all then live = {} if SC.forgetOrder then SC.forgetOrder() end end end   -- (for tests)
 
 -- A house's last full scan, your own or one from the guild or party: { [item] = copper } and when (nil: none).
 function SC.scanned(house)
@@ -217,9 +217,9 @@ function SC.state()
   if not job then return nil end
   local had = type(MarginScannerDB) == "table" and type(MarginScannerDB.scanPages) == "table" and MarginScannerDB.scanPages or PAGES
   local sofar, all = 0, 0
-  for i = 1, #CLASSES do
-    local most = tonumber(had[i]) or PAGES[i]
-    if i < job.class then most = job.took[i] or most sofar = sofar + most
+  for i, c in ipairs(job.order) do
+    local most = tonumber(had[c]) or PAGES[c]
+    if i < job.class then most = job.took[c] or most sofar = sofar + most
     elseif i == job.class then most = math.max(most, job.page + 1) sofar = sofar + job.page end
     all = all + most
   end
@@ -229,9 +229,24 @@ end
 -- A scan's page is on its way: not the answer Sell waits for.
 function SC.reading() return job ~= nil and job.sent ~= nil end
 
+-- What was read longest ago goes first, so short visits (buying and selling, and off again) add up to the whole house
+-- instead of reading the same first pages every time.
+local lastRead = {}   -- house -> { [category] = when }, this session
+local function order()
+  local MH, d, list = MarginHouse, MarginGold and MarginGold.db and MarginGold.db(), {}
+  local at = lastRead[MH.confirmed or d and d.house or MH.detected or ""] or {}
+  for i = 1, #CLASSES do list[i] = i end
+  table.sort(list, function(a, b)
+    local x, y = at[a] or 0, at[b] or 0
+    if x ~= y then return x < y end
+    return a < b
+  end)
+  return list
+end
+function SC.forgetOrder() lastRead = {} end   -- (for tests)
 local function begin(auto)
   job = { at = GetTime(), auto = auto, class = 1, page = 0, pages = 0, again = 0, tries = 0, held = 0, count = 0, frames = 0, time = 0, worst = 0, own = 0,
-    usual = usual, low = {}, made = {}, rows = {}, took = {}, far = 0 }
+    usual = usual, low = {}, made = {}, rows = {}, took = {}, far = 0, order = order() }
   worker:Show()
   if SC.changed then pcall(SC.changed) end
 end
@@ -342,6 +357,8 @@ local function settle(j)
     if n % 32 == 0 then MarginUI.breathe() end
   end
   SC.take(j.house, clock(), map, false)
+  lastRead[j.house] = lastRead[j.house] or {}
+  lastRead[j.house][j.order[j.class]] = clock()
 end
 local function finish(j)
   if not j.house then return "house not recognised", "Margin couldn't tell which auction house this is, so the prices stay as they were." end
@@ -397,9 +414,9 @@ local function ask(j)
   local ok, err
   if j.page == 0 then
     local filters = {}
-    for i, c in ipairs(CLASSES[j.class]) do filters[i] = { classID = c } end
+    for i, c in ipairs(CLASSES[j.order[j.class]]) do filters[i] = { classID = c } end
     local quality = {}
-    if CLASSES[j.class].rare then
+    if CLASSES[j.order[j.class]].rare then
       local F = Enum and Enum.AuctionHouseFilter or {}
       quality = { F.RareQuality, F.EpicQuality, F.LegendaryQuality }
     end
@@ -429,7 +446,7 @@ local function page(added)
   -- another search's list? The first row says
   local id = added[1] and added[1].itemKey and added[1].itemKey.itemID
   local class, ours = id and C_Item and C_Item.GetItemInfoInstant and select(6, C_Item.GetItemInfoInstant(id)), false
-  for _, c in ipairs(CLASSES[j.class]) do if c == class then ours = true end end
+  for _, c in ipairs(CLASSES[j.order[j.class]]) do if c == class then ours = true end end
   if class and not ours then return end
   if all then j.rows = added else for _, r in ipairs(added) do j.rows[#j.rows + 1] = r end end
   j.page, j.pages, j.sent, j.tries = j.page + 1, j.pages + 1, nil, 0
@@ -450,7 +467,7 @@ local function step(j, dt)
     if more then return end
     j.co = nil
     if j.ending then stop(j.how, j.text) return end
-    j.took[j.class] = j.page
+    j.took[j.order[j.class]] = j.page
     j.class, j.page, j.asked = j.class + 1, 0, nil
     if j.class > #CLASSES then
       j.ending = true

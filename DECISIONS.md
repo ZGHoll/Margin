@@ -319,7 +319,7 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   LOT of stuttering"), and the game gives it only every 15 minutes. A browse line has the cheapest price and how many are for sale, so the market price comes from that and from how far
   under its price the cheapest one was in the price file (`low`). Weapons and armor only from rare up: the green and white ones were most of the pages (41 seconds and still in armor), so they keep the hourly
   file's price, and yours are looked up when you sell them. Margin's buttons don't turn grey for a scan's own page (Zach: "constantly flashing"): a click checks for real. It waits while the mouse moves over
-  Sell, Buy or Auctions. Item tooltips are never shown a second time by Margin while the game builds them.
+  Sell, Buy or Auctions, and starts with what it read longest ago, so short visits add up. Item tooltips are never shown a second time by Margin while the game builds them.
 - **Scans are shared with guild and party, on by default** (12/28/2026, Zach: "Build both, and have Sharing data be on automatically. Everyone knows the addon is using data"; on faked prices: "I don't think prices
   being faked is something we need to worry about"): the only way to have fresh prices hours away from the auction house without a /reload. Player to player in the game, about a message a second, on hold in fights
   and dungeons, one list per house in ten minutes however many people scan. Only prices go out. At login, prices over half an hour old are asked about once. Measured on Horde PvP: 11 minutes old, 95% of items within

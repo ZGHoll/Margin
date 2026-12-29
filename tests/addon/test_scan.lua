@@ -132,7 +132,7 @@ check("a newer price file wins", MA.now(1001) == 101)
 MarginPrices.time = C - 5000
 
 -- ---- at the goblins' house: recognised by its prices, your own house untouched
-local function visit() T, C = T + 400, C + 400 fireAll("AUCTION_HOUSE_CLOSED") fireAll("AUCTION_HOUSE_SHOW") sent = {} end
+local function visit() T, C = T + 400, C + 400 fireAll("AUCTION_HOUSE_CLOSED") SC.forgetOrder() fireAll("AUCTION_HOUSE_SHOW") sent = {} end
 visit()
 fill(3)
 SC.start() run()
@@ -262,6 +262,19 @@ check("the buttons stay as they are", flick == 0, flick)
 check("the next one knows how long it is", MarginScannerDB.scanPages[1] == 3 and MarginScannerDB.scanPages[5] == 1, MarginScannerDB.scanPages[1])
 ready = false
 check("busy with something else: they do show it", not MH.looksFree()) ready = true
+
+-- ---- cut short, it goes on next time with what it hasn't read
+visit()
+SC.start()
+local first = #sent
+while SC.state() and #sent == first or sent[#sent].itemClassFilters == nil or sent[#sent].itemClassFilters[1].classID ~= 0 do frame(1, true) answer() end
+check("cut short in its second category", sent[#sent].itemClassFilters[1].classID == 0)
+T, C = T + 400, C + 400 fireAll("AUCTION_HOUSE_CLOSED") fireAll("AUCTION_HOUSE_SHOW") sent = {}
+SC.start() frame(3, true)
+check("next visit: starts with the one it was in", sent[#sent].itemClassFilters and sent[#sent].itemClassFilters[1].classID == 0, sent[#sent].itemClassFilters and sent[#sent].itemClassFilters[1].classID)
+run()
+check("...and still reads everything", MarginScannerDB.scan["1:113"] ~= nil and SC.state() == nil)
+SC.forgetOrder()
 
 -- ---- by itself
 visit() fill(1.1)
