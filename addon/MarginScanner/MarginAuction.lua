@@ -1105,6 +1105,25 @@ local function fairPrice(id)
   return (low and low >= normal * 0.8 and low < normal * 1.5) and math.max(1, math.floor(low)) or normal
 end
 MA.fairPrice = fairPrice
+-- Your own price for one of an item, at your market (Zach, 12/29/2026: "a way to set a price to sell an item for"):
+-- MarginScannerDB.gold.ownPrice = { [market] = { [item id] = copper } }. Kept until you change it or go back to Margin's.
+local function ownPrices(make)
+  local d = G() and G().db and G().db()
+  local house = myHouse()
+  if not (d and house) then return nil end
+  if type(d.ownPrice) ~= "table" then if not make then return nil end d.ownPrice = {} end
+  if type(d.ownPrice[house]) ~= "table" then if not make then return nil end d.ownPrice[house] = {} end
+  return d.ownPrice[house]
+end
+function MA.ownPrice(id)
+  local c = tonumber((ownPrices() or {})[id])
+  return c and c >= 1 and math.floor(c) or nil
+end
+function MA.setOwnPrice(id, c)   -- c nil: back to Margin's price
+  local t = ownPrices(c ~= nil)
+  if t then t[id] = c end
+  MA.bagsChanged()
+end
 local function neverList()
   local d = G() and G().db and G().db()
   if not d then return {} end
@@ -1129,7 +1148,7 @@ function MA.bagItems()
   end
   local list, never = {}, neverList()
   for _, e in ipairs(order) do
-    local each = MA.normal(e.id)
+    local each = MA.ownPrice(e.id) or MA.normal(e.id)
     if each and not bags.posted[e.id] and not never[e.id] then
       e.each, e.value = each, each * e.count
       e.cheap = e.value < 100   -- under 1 silver for the lot: probably not worth a slot
@@ -1176,7 +1195,7 @@ function MA.bagsGo()
   local function setUp()
     local sf = sellFrame()
     if not sf then return end
-    local price = fairPrice(e.id)
+    local price = MA.ownPrice(e.id) or fairPrice(e.id)
     if price and sf.PriceInput and sf.PriceInput.SetAmount then pcall(sf.PriceInput.SetAmount, sf.PriceInput, price) end
     local q = sf.QuantityInput
     if type(q) == "table" and type(q.SetQuantity) == "function" then pcall(q.SetQuantity, q, e.count) end

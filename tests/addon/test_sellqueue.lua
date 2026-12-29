@@ -63,6 +63,7 @@ end
 do   -- no room for all of it: the deposit in whole silver, then no deposit, never "..."
   local all, silver, none = "Lowest 1 · you 1 · deposit 4s 80c", "Lowest 1 · you 1 · deposit 5s", nil
   local len = function(t) local r = CreateFrame("Frame"):CreateFontString() r:SetText(t) return r:GetStringWidth() end
+  W.own.set:Hide()   -- (its room is measured on its own, in test_ownprice.lua)
   W.info:SetWidth(len(all)) check("deposit: in full with room", SQ.fits(W, all, silver) == all)
   W.info:SetWidth(len(all) - 1) check("deposit: whole silver with less", SQ.fits(W, all, silver) == silver)
   W.info:SetWidth(len(silver) - 1) check("deposit: gone with none", SQ.fits(W, all, silver) == none)

@@ -6,6 +6,8 @@
 -- Speed: while you click, Margin looks up the next items' lowest listings in the background, so the button is
 -- ready the moment the last post goes through. Price: the same as the lowest listing when that's a sane price,
 -- else Margin's normal price (MarginAuction.fairPrice), in whole silver (copper for things under a silver each).
+-- Your own price (12/29/2026): "Set price" in the line under the button turns the line into boxes; what you type is what the
+-- button posts at. It's remembered per item and market (MarginAuction.ownPrice), gold wherever it shows.
 -- Rows: click one to post it next; right-click to skip it this visit; Shift+right-click never sells it.
 -- Height: drag the grip in its bottom corner for more or fewer rows.
 -- Key: Key Bindings > Margin Tools > Post next item. Settings > Auction house turns it off (the old section returns).
@@ -45,6 +47,9 @@ local late = {}             -- posts with no answer in 2.5 s ({ p, at }, oldest 
 local browse = nil          -- the one browse search for this visit (SQ.browseAll): { ids, at, done }
 local refused, auctionError   -- (below: a post refused after all; an auction house error message)
 local okBelow = {}          -- item id -> true: you clicked "Post anyway" for an item a vendor pays more for
+local okOld = {}            -- item id -> true: a price of yours that's far under the market: typed this visit, or you clicked again
+local asked                 -- item id: your click on a price of yours that's far under the market got a warning, the next one posts
+local edit                  -- your price being typed: { id, was = your price before, old = okOld before, typed = anything typed yet }
 local askConfirm = nil      -- the game asked "are you sure?" about a post: { loc, qty, each, isC, id }, until you click
 
 -- What a vendor pays for one (copper), or 0. Posting under it loses gold: the window warns first (8 Dec, a
@@ -97,6 +102,8 @@ local function silver(c)
   return math.floor(c / 100) * 100
 end
 function SQ.priceFor(id)
+  local own = MarginAuction and MarginAuction.ownPrice and MarginAuction.ownPrice(id)
+  if own then return own end
   local p = MarginAuction and MarginAuction.fairPrice and MarginAuction.fairPrice(id)
   return p and silver(p) or nil
 end
@@ -229,6 +236,7 @@ end
 -- Its one search is out, or about to be: a scan waits for it.
 function SQ.browsing() return browse ~= nil and not browse.done and GetTime() - (browse.at or 0) < 3 end
 function SQ.idle()
+  if edit then return false end   -- (you type a price: the next thing is your click)
   if GetTime() - math.max(lastClick, MarginHouse and MarginHouse.clicked or 0) < 3 then return false end
   local b = win and win.button
   return b and not b:IsMouseOver() and not (GetBindingKey and GetBindingKey(BIND)) and true or false
@@ -338,9 +346,169 @@ local function place(f)
 end
 SQ.place = place
 
+-- ---------------------------------------------------------------- your own price
+-- A price remembered from another day that's far under what Margin would ask now: by how much, and that price, else nil.
+local function under(id)
+  local MA = MarginAuction
+  local own = MA and MA.ownPrice and MA.ownPrice(id)
+  local fair = own and MA.fairPrice(id)
+  fair = fair and silver(fair)
+  if not (fair and own < fair) then return nil end
+  return fair - own, fair
+end
+SQ.under = under
+local function tooOld(id)   -- the same 80% as a lowest listing Margin doesn't follow
+  local gap, fair = under(id)
+  return gap and gap > fair * 0.2 and not okOld[id] and true or false
+end
+local function setOwn(id, c)
+  MarginAuction.setOwnPrice(id, c)
+  okBelow[id], okOld[id], askConfirm, asked = nil, true, nil, nil
+  front = id   -- (it stays up next, whatever it's worth now)
+end
+-- The boxes away again: what you typed stays, or (undo) your price from before.
+local function endEdit(undo)
+  if not edit then return end
+  local x = edit
+  edit = nil
+  if undo and x.typed then setOwn(x.id, x.was) okOld[x.id] = x.old end   -- (an old price is an old price again)
+  local o = win and rawget(win, "own")
+  if o then o.a:ClearFocus() o.b:ClearFocus() end
+end
+local function typed()
+  if not edit then return end
+  edit.typed = true
+  local o = win.own
+  local a, b = tonumber(o.a:GetText()) or 0, tonumber(o.b:GetText()) or 0
+  local c = a * o.unit * 100 + b * o.unit
+  setOwn(edit.id, c > 0 and silver(c) or nil)   -- (nothing in the boxes: Margin's price, as the button then says)
+  SQ.refresh()
+end
+local COIN = "Interface\\MoneyFrame\\UI-"
+local function startEdit()
+  local e = SQ.queue()[1]
+  if not e or posting then return end
+  local o = win.own
+  local c = SQ.priceFor(e.id) or e.each
+  edit = { id = e.id, was = MarginAuction.ownPrice(e.id), old = okOld[e.id] }
+  front = e.id
+  -- gold and silver; silver and copper for what sells under a silver each
+  o.unit = c < 100 and 1 or 100
+  o.a.coin:SetTexture(COIN .. (o.unit == 1 and "SilverIcon" or "GoldIcon"))
+  o.b.coin:SetTexture(COIN .. (o.unit == 1 and "CopperIcon" or "SilverIcon"))
+  local a, b = math.floor(c / (o.unit * 100)), math.floor(c / o.unit) % 100
+  o.a:SetText(tostring(a)) o.b:SetText(tostring(b))
+  SQ.refresh()
+  local first = a > 0 and o.a or o.b
+  first:SetFocus()
+  first:HighlightText()
+end
+local function priceBox(parent, w, letters)
+  local e = CreateFrame("EditBox", nil, parent)
+  e:SetSize(w, 17)
+  e:SetAutoFocus(false)
+  e:SetFontObject(ChatFontNormal or GameFontHighlight)
+  if MARGIN_TEXT_FONT then e:SetFont(MARGIN_TEXT_FONT, 11, "") end
+  e:SetTextColor(1, 1, 1)
+  e:SetJustifyH("RIGHT")
+  if e.SetTextInsets then e:SetTextInsets(4, 4, 0, 0) end
+  e:SetNumeric(true)
+  e:SetMaxLetters(letters)
+  e.edge = e:CreateTexture(nil, "BACKGROUND")
+  e.edge:SetAllPoints()
+  e.hole = e:CreateTexture(nil, "BORDER")
+  e.hole:SetPoint("TOPLEFT", 1, -1)
+  e.hole:SetPoint("BOTTOMRIGHT", -1, 1)
+  e.coin = parent:CreateTexture(nil, "ARTWORK")
+  e.coin:SetSize(12, 12)
+  e.coin:SetPoint("LEFT", e, "RIGHT", 3, 0)
+  local function look(hot) e.edge:SetColorTexture(MarginUI.rgb(hot and "goldHi" or "btnHot", 1)) end
+  MarginUI.onTheme(function() look(false) e.hole:SetColorTexture(MarginUI.rgb("navy", 1)) end)
+  e:SetScript("OnEditFocusGained", function(self) look(true) self:HighlightText() end)
+  e:SetScript("OnEditFocusLost", function(self) look(false) self:HighlightText(0, 0) end)
+  e:SetScript("OnTextChanged", function(_, yours) if yours then typed() end end)
+  e:SetScript("OnEnterPressed", function() endEdit() SQ.refresh() end)
+  e:SetScript("OnEscapePressed", function() endEdit(true) SQ.refresh() end)
+  MarginController.ignore(e)
+  return e
+end
+local function smallArrow(parent, label, click)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetHeight(17)
+  b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  MarginUI.buttonFont(b.text, 9)
+  MarginUI.solidButton(b, b.text)
+  MarginUI.word(b, b.text)
+  function b:say(t)
+    if self.said == t then return end
+    self.said = t
+    self.text:SetText(t)
+    MarginUI.fit(self, self.text, 20, 34)
+  end
+  b.said = false
+  b:say(label)
+  b:SetScript("OnClick", click)
+  MarginController.ignore(b)   -- (it needs a keyboard)
+  return b
+end
+-- The line under the Sell button gets "Set price" at its end, and the boxes in its place while you type.
+local function ownLine(f)
+  local info, o = f.info, { unit = 100 }
+  info:ClearAllPoints()   -- a little more room round it than the other windows' line
+  info:SetPoint("TOPLEFT", f.button, "BOTTOMLEFT", 0, -8)
+  info:SetPoint("TOPRIGHT", f.button, "BOTTOMRIGHT", 0, -8)
+  f.sep:ClearAllPoints()
+  f.sep:SetPoint("TOPLEFT", info, "BOTTOMLEFT", -PAD, -7)
+  f.sep:SetPoint("TOPRIGHT", info, "BOTTOMRIGHT", PAD, -7)
+  o.set = smallArrow(f, "Set price", startEdit)
+  o.set:SetPoint("RIGHT", info, "RIGHT", 0, 0)
+  o.row = CreateFrame("Frame", nil, f)
+  o.row:SetPoint("LEFT", info, "LEFT", 0, 0)
+  o.row:SetPoint("RIGHT", info, "RIGHT", 0, 0)
+  o.row:SetHeight(17)
+  o.word = o.row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  local font, _, flags = o.word:GetFont()
+  if font then o.word:SetFont(font, 10, flags) end
+  o.word:SetPoint("LEFT", 0, 0)
+  o.word:SetTextColor(MarginUI.rgb("grey"))
+  o.word:SetText("Each")
+  o.a, o.b = priceBox(o.row, 44, 5), priceBox(o.row, 26, 2)
+  o.a:SetPoint("LEFT", o.word, "RIGHT", 7, 0)
+  o.b:SetPoint("LEFT", o.a.coin, "RIGHT", 6, 0)
+  o.a:SetScript("OnTabPressed", function() o.b:SetFocus() end)
+  o.b:SetScript("OnTabPressed", function() o.a:SetFocus() end)
+  o.back = smallArrow(o.row, "Margin's price", function()
+    if edit then setOwn(edit.id, nil) end
+    endEdit()
+    SQ.refresh()
+  end)
+  o.back:SetPoint("RIGHT", 0, 0)
+  o.row:Hide()
+  o.set:Hide()
+  o.wide = 0   -- the line's text has the whole width (no "Set price" beside it): not placed yet
+  f.own = o
+  f:HookScript("OnHide", function() endEdit() end)
+end
+-- Which of them shows. e: the item up next; wide: the text needs the whole line (an error, a question).
+local function drawOwn(f, e, wide)
+  local o = f.own
+  if edit and (not e or edit.id ~= e.id) then endEdit() end
+  local typing, set = edit ~= nil, e ~= nil and not edit and not wide
+  if o.row:IsShown() ~= typing then o.row:SetShown(typing) f.info.text:SetShown(not typing) end
+  if o.set:IsShown() ~= set then o.set:SetShown(set) end
+  if set then o.set:say(MarginAuction.ownPrice(e.id) and "Change" or "Set price") end
+  if o.wide ~= not set then
+    o.wide = not set
+    f.info.text:ClearAllPoints()
+    f.info.text:SetPoint("LEFT", f.info, "LEFT", 0, 0)
+    if set then f.info.text:SetPoint("RIGHT", o.set, "LEFT", -6, 0) else f.info.text:SetPoint("RIGHT", f.info, "RIGHT", 0, 0) end
+  end
+end
+
 local function rowClick(self, button)
   local e = self.entry
   if not e then return end
+  endEdit()
   local MA = MarginAuction
   if button == "RightButton" then
     if IsShiftKeyDown and IsShiftKeyDown() then
@@ -360,7 +528,9 @@ end
 local function cardInfo(e)
   local each = SQ.priceFor(e.id) or e.each
   local about, many = known(e.id) and "" or "~", e.count > 1   -- (~: not looked up here yet)
-  local rows = { { many and "You post each at" or "You post it at", about .. coins(each) } }
+  local own = MarginAuction and MarginAuction.ownPrice and MarginAuction.ownPrice(e.id)
+  if own then about = "" end
+  local rows = { { own and (many and "Your price, each" or "Your price") or many and "You post each at" or "You post it at", about .. coins(each) } }
   MarginItems.cardPrices(rows, e.id)
   local cut = MarginAuction and MarginAuction.cut and MarginAuction.cut() or 0.05
   cut = math.floor(cut * 100 + 0.5)
@@ -887,10 +1057,12 @@ SQ.ui = { build = build, place = place, drawRows = drawRows, progress = progress
 -- ---------------------------------------------------------------- drawing
 -- The window, made once (ahead of time by SQ.prebuild, so the first Sell tab doesn't stop to build it).
 function SQ.make()
-  return build({ name = "MarginToolsSellQueue", title = "MARGIN", ahTab = "sell", key = "sellQueue",
+  local f = build({ name = "MarginToolsSellQueue", title = "MARGIN", ahTab = "sell", key = "sellQueue",
     hint = "Right-click: skip \194\183 Shift+right-click: never",
     button = "MarginToolsPostButton", click = function() SQ.post() end, rowClick = rowClick, rowEnter = rowEnter,
     tick = function() SQ.tick() end, refresh = function() SQ.refresh() end })
+  ownLine(f)
+  return f
 end
 function SQ.prebuild()
   if win or (InCombatLockdown and InCombatLockdown()) then return end   -- (a secure button: not in a fight)
@@ -911,6 +1083,8 @@ end
 local ruler, wide, measured = nil, {}, 0
 function SQ.fits(f, ...)
   local room = tonumber((f.info:GetWidth())) or 0
+  local o = rawget(f, "own")   -- ("Set price" takes the end of the line)
+  if o and o.set:IsShown() then room = room - (tonumber((o.set:GetWidth())) or 0) - 6 end
   for i = 1, select("#", ...) do
     local t = select(i, ...)
     if not wide[t] then
@@ -945,7 +1119,10 @@ function SQ.refresh()
   -- rows
   local left = 0
   for _, x in ipairs(q) do left = left + (SQ.priceFor(x.id) or x.each) * x.count end
-  drawRows(f, q, function(x) return x.count end, function(x) return coins((SQ.priceFor(x.id) or x.each) * x.count) end)
+  drawRows(f, q, function(x) return x.count end, function(x)
+    local v = coins((SQ.priceFor(x.id) or x.each) * x.count)
+    return MarginAuction.ownPrice(x.id) and MarginUI.S.gold .. v .. "|r" or v   -- (yours: gold)
+  end)
 
   -- header and progress
   local key = GetBindingKey and GetBindingKey(BIND)
@@ -956,6 +1133,7 @@ function SQ.refresh()
   local b = f.button
   local ready = false
   f.info.onClick = nil
+  drawOwn(f, e, (note or askConfirm) and not posting)
   if posting then
     setT(f.info.text, "Posting " .. itemName(posting.id) .. "...")
     setT(b.text, "Posting...")
@@ -978,7 +1156,8 @@ function SQ.refresh()
   elseif okBelow[e.id] and belowVendor(e.id, SQ.priceFor(e.id) or e.each) then
     ready = true
     local _, v = belowVendor(e.id, SQ.priceFor(e.id) or e.each)
-    setT(f.info.text, "|cffff9040A vendor pays " .. coins(v) .. " each, more than this sells for after the cut.|r")
+    local says = "|cffff9040A vendor pays " .. coins(v) .. " each"
+    setT(f.info.text, SQ.fits(f, says .. ", more than this sells for after the cut.|r", says .. ", more than this.|r") or says .. ".|r")
     setT(b.text, "Post anyway")
   else
     ready = true
@@ -1000,10 +1179,25 @@ function SQ.refresh()
       end
     end
     local full = function(c) return MarginGold and MarginGold.coins and MarginGold.coins(c) or plain(c) end   -- with copper
-    local line = low and ("Lowest " .. full(low) .. " \194\183 you " .. full(each) .. " each")
-      or ((known(e.id) and "None listed" or "Not checked") .. " \194\183 Margin price " .. coins(each))
-    setT(f.info.text, note or GetTime() - early < 1.5 and "The auction house was busy for a moment. Click again." or (dep and SQ.fits(f, line .. " \194\183 deposit " .. coins(dep), line .. " \194\183 deposit " .. coins(math.ceil(dep / 100) * 100))) or line)
-    setT(b.text, "Post " .. (qty > 1 and (qty .. " ") or "") .. "for " .. plain(each * qty))
+    local own = MarginAuction.ownPrice(e.id)
+    local gap, fair = under(e.id)
+    local where = low and "Lowest " .. full(low) or known(e.id) and "None listed" or "Not checked"
+    local line = own and where .. " \194\183 " .. MarginUI.S.gold .. "yours " .. full(each) .. "|r" or low and where .. " \194\183 you " .. full(each)
+      or where .. " \194\183 Margin price " .. coins(each)
+    local whole = (own or low) and line .. " each" or line
+    local text
+    if note then text = note
+    elseif GetTime() - early < 1.5 then text = SQ.fits(f, "The auction house was busy for a moment. Click again.") or "Busy for a moment. Click again."
+    elseif gap and gap >= fair * 0.1 then   -- the market went above your price
+      local seen = low and math.max(1, math.floor(low)) == MarginAuction.fairPrice(e.id)
+      local less = "|cffff9040" .. (seen and "Lowest " or "Usually ") .. full(fair)
+      text = SQ.fits(f, less .. ": yours is " .. coins(gap) .. " less|r") or less .. ", yours " .. coins(own) .. "|r"
+    else
+      text = dep and SQ.fits(f, whole .. " \194\183 deposit " .. coins(dep), whole .. " \194\183 deposit " .. coins(math.ceil(dep / 100) * 100), line .. " \194\183 deposit " .. coins(math.ceil(dep / 100) * 100)) or SQ.fits(f, whole) or line
+    end
+    setT(f.info.text, text)
+    -- (a price of yours from another day, far under the market: the first click only said so)
+    setT(b.text, asked == e.id and tooOld(e.id) and "Post anyway" or "Post " .. (qty > 1 and (qty .. " ") or "") .. "for " .. plain(each * qty))
   end
   b.ready = ready
   b:look(ready)
@@ -1049,6 +1243,7 @@ function SQ.post()
     SQ.refresh()
     return ok and true or false
   end
+  endEdit()   -- (what you typed is the price)
   local q = SQ.queue()
   local e = q[1]
   local go = SQ.ready(e)
@@ -1086,6 +1281,10 @@ function SQ.post()
     okBelow[e.id] = true
     SQ.refresh()
     return false
+  end
+  if tooOld(e.id) then
+    if asked ~= e.id then asked = e.id SQ.refresh() return false end
+    okOld[e.id] = true
   end
   local qty, isC = postCount(e, loc)
   local ok, needsConfirm
@@ -1179,7 +1378,8 @@ ev:SetScript("OnEvent", function(_, event, a1, a2)
   if event ~= "AUCTION_HOUSE_CLOSED" and MarginUI.on and not MarginUI.on("ah") then return end
   if event == "AUCTION_HOUSE_SHOW" then visitAt = time() end
   if event == "AUCTION_HOUSE_CLOSED" then
-    posting, front, note, postedTotal = nil, nil, nil, 0
+    endEdit()
+    posting, front, note, postedTotal, asked, okOld = nil, nil, nil, 0, nil, {}
     if win then win.anchoredTo = nil end
     searched, itemPosted, tries, browse, owed, late, okBelow, askConfirm, depCache = {}, {}, {}, nil, {}, {}, {}, nil, {}
     if win then win:Hide() end
@@ -1235,3 +1435,4 @@ end)
 -- for tests
 function SQ.state() return { posting = posting, front = front, total = postedTotal, note = note, late = #late } end
 function SQ.window() return win end
+function SQ.typing() return edit ~= nil end
