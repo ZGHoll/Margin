@@ -210,7 +210,7 @@ function SQ.browseAll(q)
   if MarginHouse then MarginHouse.own = nil end
 end
 local function browseIn()
-  if not (browse and not browse.done) then return end
+  if not (browse and not browse.done) or MarginScan and MarginScan.reading() then return end   -- (a scan's page)
   local AH = C_AuctionHouse
   if AH.HasFullBrowseResults and not AH.HasFullBrowseResults() then return end
   local listed = {}
@@ -226,6 +226,8 @@ end
 
 -- You aren't about to post: 3 seconds without a click, the mouse not on the button, no key set for it. A lookup
 -- keeps the house busy for about half a second, and a click in that time does nothing.
+-- Its one search is out, or about to be: a scan waits for it.
+function SQ.browsing() return browse ~= nil and not browse.done and GetTime() - (browse.at or 0) < 3 end
 function SQ.idle()
   if GetTime() - math.max(lastClick, MarginHouse and MarginHouse.clicked or 0) < 3 then return false end
   local b = win and win.button

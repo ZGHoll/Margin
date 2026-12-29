@@ -150,41 +150,24 @@ UnitIsInMyGuild = function() return true end
 check("a party of guildmates hears it in the guild", #SS.places() == 1)
 group = 0
 
--- ---- the scan that starts by itself
+-- ---- the scan that starts by itself, a couple of seconds after the house opens (the rest: test_scan.lua)
 newPC()
-local asked, listed = 0, 0
-AH.ReplicateItems = function() asked = asked + 1 end
-AH.GetNumReplicateItems = function() return listed end
-AH.GetReplicateItemInfo = function(i) return "n", 1, 5, 1, true, 1, "", 0, 0, 500, 0, nil, nil, nil, nil, 0, 1001 + i % 3, true end
+local asked = 0
+AH.SendBrowseQuery = function() asked = asked + 1 end
+AH.GetBrowseResults = function() return {} end
+AH.HasFullBrowseResults = function() return false end
 AH.IsThrottledMessageSystemReady = function() return true end
-MarginScannerDB.scanAsked = nil
 MH.clicked = -1e9
-AuctionHouseFrame:Show() fireAll("AUCTION_HOUSE_SHOW")
-local function tick() T, C = T + 2.1, C + 2.1 SC.ticker.scripts.OnUpdate(SC.ticker, 2.1) end
-MarginPrices.time = C - 300
+AuctionHouseFrame:Show() fireAll("AUCTION_HOUSE_CLOSED") fireAll("AUCTION_HOUSE_SHOW")
+local function tick() T, C = T + 2.1, C + 2.1 SC.ticker.scripts.OnUpdate(SC.ticker, 2.1) SC.worker.scripts.OnUpdate(SC.worker, 0.02) end
+MarginPrices.time = C - 30
 tick()
-check("prices 5 minutes old: no scan", asked == 0 and SC.state() == nil)
+check("prices half a minute old: no scan", asked == 0 and SC.state() == nil)
+fireAll("AUCTION_HOUSE_CLOSED") fireAll("AUCTION_HOUSE_SHOW")
 MarginPrices.time = C - 3600
-MH.clicked = T
+MH.clicked = T + 1
 tick()
 check("not while you're clicking", asked == 0)
 T, C = T + 5, C + 5 tick()
-check("an hour old: it starts by itself", asked == 1 and SC.state() == "asking", asked)
-local lines = 0
-local was = DEFAULT_CHAT_FRAME.AddMessage
-DEFAULT_CHAT_FRAME.AddMessage = function() lines = lines + 1 end
-for _ = 1, 12000 do T, C = T + 0.02, C + 0.02 SC.worker.scripts.OnUpdate(SC.worker, 0.02) if not SC.state() then break end end
-check("no answer: not a word in chat", SC.state() == nil and lines == 0, lines)
-tick() tick()
-check("and not again until the house is opened again", asked == 1, asked)
-fireAll("AUCTION_HOUSE_CLOSED") fireAll("AUCTION_HOUSE_SHOW")
-tick()
-check("opened again: tried again", asked == 2, asked)
-DEFAULT_CHAT_FRAME.AddMessage = was
-d.autoScan = false
-fireAll("AUCTION_HOUSE_CLOSED")
-for _ = 1, 12000 do T, C = T + 0.02, C + 0.02 SC.worker.scripts.OnUpdate(SC.worker, 0.02) if not SC.state() then break end end
-fireAll("AUCTION_HOUSE_SHOW") tick()
-check("switched off: only when you click Scan", asked == 2, asked)
-d.autoScan = nil
+check("an hour old: it starts by itself", asked == 1 and SC.state() == 0, asked)
 done()

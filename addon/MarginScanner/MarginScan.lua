@@ -1,26 +1,30 @@
 -- Margin Tools: prices straight from the auction house you're standing at (12/28/2026, Zach: "I think we should have the
 -- ability to scan, and then yes, live scan and maybe micro updates").
---   1. A full scan (/margin ah scan): every listing in the house, read a few milliseconds a frame, and the market price of
---      each item worked out as the price file does it: what the cheapest 20% for sale costs.
---      It starts by itself when the house opens and the prices are over 15 minutes old (Zach: "Have the addon do it every
---      single time the AH is opened?"), and goes out to guild and party when it's done (MarginScanShare.lua).
+--   1. A scan: the game's own browse search, one category after another (trade goods first), a page at a time. It says
+--      how many of an item are for sale and what the cheapest costs; the market price is worked out from that and the
+--      price file (SC.guess). It starts by itself when the house opens (Zach: "Have the addon do it every single time the
+--      AH is opened?"), waits while you click, and goes out to guild and party when it's done (MarginScanShare.lua).
+--      The game's "every listing" list was tried first: 300,000 of them made the game itself stutter for four minutes
+--      (Zach: "There was a LOT of stuttering"), and it's only allowed every 15 minutes.
 --   2. What you look at: an item's own search gives its exact price at once.
 --   3. Small updates: while the house is open and you aren't clicking, your own items (bags, shopping list, auctions) are
 --      asked about again, all in one search. Never while you're about to buy, post or cancel.
 -- Whichever is newest wins, the hourly price file included (MarginAuction.now). Kept per auction house in
--- MarginScannerDB.scan, never uploaded (guild and party get it: MarginScanShare.lua). Prices are only kept for a house that was recognised: by its listings, or a full
--- scan by its prices, so the goblins' prices never pass for your own house's.
+-- MarginScannerDB.scan, never uploaded (guild and party get it). Prices are only kept for a house that was recognised, by
+-- its listings or by a scan's prices, so the goblins' prices never pass for your own house's.
 
 local SC = {}
 MarginScan = SC
-SC.BUDGET = 4          -- milliseconds a frame for the scan's own work: the most while you're clicking (it starts at half)
-SC.MOST = 10           -- ... and otherwise, when frames have that much to spare
 SC.EVERY = 45          -- seconds between two small updates
 SC.CALM = 10           -- ... and this long without a click
 SC.KEYS = 80           -- items in one small update
-SC.ANSWER = 180        -- seconds to wait for a full scan's listings (they took 53 for 298,737 of them, 12/28/2026)
-SC.LIMIT = 900         -- the game answers one full scan in about this long (6 minutes after one it stayed silent, 12/28/2026)
-SC.FRESH = 900         -- prices older than this start a scan by themselves when the auction house opens
+SC.BUDGET = 2          -- milliseconds a frame for the scan's own work
+SC.HOLD = 3            -- seconds without a click before a scan asks for its next page
+SC.ANSWER = 8          -- seconds to wait for a page before asking for that category again
+SC.TRIES = 3           -- ... this many times in all
+SC.LOST = 6            -- a scan gives up after this many of its searches were cut off by others
+SC.FRESH = 120         -- prices older than this start a scan when the auction house opens
+SC.AGAIN = 600         -- ... and older than this while it stays open
 SC.KEEP = 24 * 3600    -- an older scan is thrown away
 SC.ENOUGH = 200        -- items to compare before a house is recognised by its prices
 
@@ -100,11 +104,12 @@ function SC.scanned(house)
   if s then return s.map, s.t end
 end
 -- A scan someone passed on. Not all of it came: what did counts, but a missing item doesn't mean none is listed.
-function SC.take(house, t, map, whole)
+-- here: this PC's own scan, already working in pieces.
+function SC.take(house, t, map, whole, here)
   if whole then
     local s = scanOf(house)
     if s and s.t >= t then return end
-    MarginUI.quietly(function()
+    local function keep()
       local out = {}
       for id, c in pairs(map) do
         out[#out + 1] = id .. ":" .. c
@@ -115,7 +120,8 @@ function SC.take(house, t, map, whole)
       if d.scan[house] and (tonumber(d.scan[house].t) or 0) >= t then return end   -- (your own came in meanwhile)
       d.scan[house] = { t = t, n = #out, p = table.concat(out, ",") }
       read[house] = { t = t, map = map }
-    end)
+    end
+    if here then keep() else MarginUI.quietly(keep) end
   else
     live[house] = live[house] or {}
     for id, c in pairs(map) do
@@ -151,20 +157,37 @@ function SC.fromSearch(id)
   if each then setLive(house, id, each) end
 end
 
--- ---------------------------------------------------------------- the full scan
+-- What an item goes for (what the cheapest 20% cost, as the price file has it), from its cheapest listing now: `low`,
+-- and what the price file had for both, `was` and `wasLow` (nil: not known).
+function SC.guess(low, was, wasLow)
+  if not was then return low end
+  if low >= was then return low end                        -- the cheaper ones are gone
+  wasLow = math.min(wasLow or was / 1.25, was)
+  if low >= wasLow then return was end                     -- nobody went lower than it was
+  return math.max(low, was * (low / wasLow) ^ SC.PULL)     -- somebody did: part of the way down with them
+end
+SC.PULL = 0.5
+
+-- ---------------------------------------------------------------- the scan
 local job          -- the scan under way
 local worker = CreateFrame("Frame")
 worker:Hide()
 SC.worker = worker   -- (for tests)
 local function ms() if SC.clock then return SC.clock() end return debugprofilestop and debugprofilestop() or GetTime() * 1000 end   -- (SC.clock: for tests)
-local usual = 1 / 60   -- seconds a frame takes without the scan (see pace)
+local usual = 1 / 60   -- seconds a frame takes without a scan, for the log
+local function pace(dt) usual = usual + (math.min(dt, 0.1) - usual) * 0.05 end
+
+-- The game's item classes, a few to a search. The last one is small on purpose: every single item you look at makes the
+-- game go through the whole list of the last search again.
+local CLASSES = { { 7, 5 }, { 0, 8, 3 }, { 9 }, { 2 }, { 4 }, { 1, 6, 11, 12, 13, 15 } }
+SC.CLASSES = CLASSES
 
 local function log(j, how)
   local d = MarginScannerDB
   if type(d) ~= "table" then return end
   d.scanLog = type(d.scanLog) == "table" and d.scanLog or {}
-  table.insert(d.scanLog, date("%m/%d %H:%M:%S ") .. how .. string.format(": %d of %d listings, %d items, answered %.1fs, done %.1fs, slowest frame %.0f ms, Margin's own at most %.1f ms, %d frames of %.0f ms before, %.1fs of work%s%s",
-    j.i or 0, j.n or 0, j.count or 0, j.answered or 0, GetTime() - j.at, (j.worst or 0) * 1000, j.own or 0, j.frames or 0, usual * 1000, (j.work or 0) / 1000, j.other and ", another addon's scan" or j.auto and ", by itself" or "", j.scores and (" [" .. j.scores .. "]") or ""))
+  table.insert(d.scanLog, date("%m/%d %H:%M:%S ") .. how .. string.format(": %d items in %d pages, %d asked again, done %.1fs (%.1fs of it waiting for you), %d frames of %.0f ms (%.0f before), slowest %.0f ms, Margin's own at most %.1f ms%s [%s]",
+    j.count, j.pages, j.again, GetTime() - j.at, j.held, j.frames, j.frames > 0 and j.time / j.frames * 1000 or 0, j.usual * 1000, j.worst * 1000, j.own, j.auto and ", by itself" or "", j.scores or ""))
   while #d.scanLog > 10 do table.remove(d.scanLog, 1) end
 end
 
@@ -174,202 +197,236 @@ local function stop(how, text)
   worker:Hide()
   if not j then return end
   log(j, how)
-  if text and not (j.other or j.auto) then say(text) end
-  if j.auto and how ~= "done" then SC.quit = true end   -- not tried again until the house is opened again
+  if text and not j.auto then say(text) end
+  if how ~= "done" and j.auto then SC.quit = true end   -- not tried again until the house is opened again
   if how == "done" and MarginScanShare then pcall(MarginScanShare.share, j.house) end
   if SC.changed then pcall(SC.changed) end
 end
 
--- Whether a scan is running, and how far along it is: "asking", or "reading" with 0 to 1.
+-- How far a scan is, 0 to 1 (nil: none is running).
 function SC.state()
   if not job then return nil end
-  return job.stage == "asking" and "asking" or "reading", job.n and job.n > 0 and job.i / job.n or 0
+  return math.min(1, (job.class - 1 + math.min(0.9, job.page * 0.3)) / #CLASSES)
 end
+-- A scan's page is on its way: not the answer Sell waits for.
+function SC.reading() return job ~= nil and job.sent ~= nil end
 
-local function begin(other)
-  job = { at = GetTime(), asked = clock(), stage = "asking", i = 0, items = {}, worst = 0, other = other }
+local function begin(auto)
+  job = { at = GetTime(), auto = auto, class = 1, page = 0, pages = 0, again = 0, tries = 0, held = 0, count = 0, frames = 0, time = 0, worst = 0, own = 0,
+    usual = usual, low = {}, made = {}, rows = {} }
   worker:Show()
+  if SC.changed then pcall(SC.changed) end
 end
+local function can() local A = AH() return A and A.SendBrowseQuery and A.GetBrowseResults and A.HasFullBrowseResults and MarginHouse end
 
 function SC.start()
-  local A = AH()
-  if not (A and A.ReplicateItems and A.GetNumReplicateItems and A.GetReplicateItemInfo) then say("this version of the game can't scan the whole auction house.") return false end
+  if not can() then say("this version of the game can't scan the auction house.") return false end
   if not featureOn() then say("Auction house is off in Settings > Features.") return false end
   if not open() then say("open the auction house first, then scan.") return false end
-  if job and not job.other then return false end
-  -- the list from a moment ago is still coming in: a new scan would read that one again and call it new
-  if GetTime() - (SC.heardAt or -1e9) < 60 then say("a scan just came in. Try again in a minute.") return false end
-  if SC.again() > 0 then say("the game allows a full scan about every 15 minutes. The next one is in " .. math.ceil(SC.again() / 60) .. " min.") return false end
+  if job then job.auto = nil return false end   -- (already on it: say so when it's done)
   begin()
-  local ok, err = pcall(A.ReplicateItems)
-  if not ok then stop("refused (" .. tostring(err) .. ")", "the game wouldn't start a scan.") return false end
-  if SC.changed then pcall(SC.changed) end
   return true
 end
 
--- By itself, when the house has been open a moment, the prices are old and you aren't in the middle of something.
+-- By itself, when the prices are old and the game's own search list isn't in use.
 function SC.auto()
-  local A, MH, d = AH(), MarginHouse, MarginGold and MarginGold.db and MarginGold.db()
-  if not (d and d.autoScan ~= false and featureOn() and open() and A and A.ReplicateItems and A.GetNumReplicateItems and MH) then return false end
-  if job or SC.quit or SC.again() > 0 then return false end
+  local MH, d = MarginHouse, MarginGold and MarginGold.db and MarginGold.db()
+  if job or SC.quit or not (d and d.autoScan ~= false and featureOn() and open() and can()) or SC.inUse() then return false end
   local house = MH.confirmed or d.house or MH.detected
   local at = house and MarginAuction.seenAt(house)
-  if at and clock() - at < SC.FRESH then return false end
-  if GetTime() - (MH.clicked or -1e9) < 3 or MarginShop and (MarginShop.pending or MarginShop.queued) then return false end
-  if A.IsThrottledMessageSystemReady and A.IsThrottledMessageSystemReady() == false then return false end
-  begin()
-  job.auto = true
-  local ok, err = pcall(A.ReplicateItems)
-  if not ok then stop("refused (" .. tostring(err) .. ")") return false end
-  if SC.changed then pcall(SC.changed) end
+  local old = SC.visited and SC.AGAIN or SC.FRESH
+  SC.visited = true
+  if at and clock() - at < old then return false end
+  begin(true)
   return true
 end
 
--- Which house is this? Its prices say: for every house in the price file, how many items cost about the same (15%) here.
-local function score(house, made)
+-- Which house is this? Its prices say: for every house in the price file, how many items' cheapest one costs about the
+-- same (15%) here.
+local function score(house, low)
   local same, all = 0, 0
-  MarginAuction.eachFile(house, function(id, copper)
-    local m = made[id]
+  MarginAuction.eachFile(house, function(id, copper, was)
+    local m = low[id]
     if m and m[2] >= 5 then
       all = all + 1
-      if math.abs(m[1] / copper - 1) <= 0.15 then same = same + 1 end
+      if math.abs(m[1] / (was or copper) - 1) <= 0.15 then same = same + 1 end
     end
   end)
   return all >= SC.ENOUGH and same / all or 0
 end
-
-local function whichHouse(scores)
-  local best, second
-  for _, s in ipairs(scores) do
-    if not best or s[2] > best[2] then best, second = s, best elseif not second or s[2] > second[2] then second = s end
-  end
+local function whichHouse(j)
   local MH, d = MarginHouse, MarginGold and MarginGold.db and MarginGold.db()
-  local mine = d and d.house or MH and MH.detected
-  if best and best[2] >= 0.2 and (best[1] == mine or best[2] >= 1.25 * (second and second[2] or 0)) then return best[1] end
-  return MH and MH.confirmed   -- told by its listings this visit
-end
-
--- Seconds until another full scan is worth asking for: a minute after any (its list is still coming in), and a quarter of an
--- hour after the last one the game answered, a /reload or another addon's scan included.
-function SC.again()
-  local d = type(MarginScannerDB) == "table" and tonumber(MarginScannerDB.scanAsked)
-  local left = math.max(60 - (GetTime() - (SC.heardAt or -1e9)), d and math.min(SC.LIMIT, SC.LIMIT - (clock() - d)) or 0)
-  return left > 0 and left or 0
-end
-
--- How long to work this frame. The scan takes only what frames have to spare: a little more each frame while the game keeps
--- its usual pace (or 60 frames a second, if it runs faster than that), and less as soon as it doesn't.
-local function pace(dt)   -- a frame without the scan in it
-  usual = usual + (math.min(dt, 0.1) - usual) * 0.05
-end
-local function budget(j, dt)
-  if SC.BUDGET < 0 then return SC.BUDGET end
-  local ms = j.ms or SC.BUDGET / 2
-  -- the usual pace changes too (you tabbed out, walked off): quicker frames are always the game's own doing, slower ones
-  -- are when the scan is hardly in them
-  if dt < usual or ms <= 1.5 then pace(dt) end
-  if dt > math.max(usual * 1.2, 1 / 60 + 0.001) then
-    j.cap = ms * 0.85   -- too much: from here on it only feels its way up, so it doesn't happen again a moment later
-    ms = math.max(1, ms * 0.7)
-  else
-    ms = math.min(SC.MOST, ms + ((j.cap and ms >= j.cap) and 0.004 or 0.2))
+  if MH.confirmed then return MH.confirmed end   -- told by its listings this visit
+  local mine = d and d.house or MH.detected
+  local points, bits, known = {}, {}, (MarginPrices and MarginPrices.houses) or {}
+  if mine then points[1] = { mine, score(mine, j.low) } end
+  if not (points[1] and points[1][2] >= 0.6) then   -- not clearly your own: look at all of them
+    for _, h in ipairs(known) do if h.key ~= mine then points[#points + 1] = { h.key, score(h.key, j.low) } end end
   end
-  if GetTime() - (MarginHouse and MarginHouse.clicked or -1e9) < 5 then ms = math.min(ms, SC.BUDGET) end
-  j.ms = ms
-  return ms
-end
-local STAGES = {}
-function STAGES.asking(j)
-  local n = AH().GetNumReplicateItems() or 0
-  if j.heard and n > 0 then j.n, j.stage, j.answered = n, "reading", GetTime() - j.at return end
-  if GetTime() - j.at > SC.ANSWER then
-    stop("no answer", j.closed and "the listings didn't come in. Leave the auction house open until the scan is done, about a minute and a half."
-      or "the auction house didn't answer. It may only allow a full scan every 15 minutes or so: try again a bit later.")
-  end
-end
-function STAGES.reading(j, left)
-  local A, items = AH(), j.items
-  local stopAt = ms() + left
-  repeat
-    for _ = 1, 10 do   -- (about a quarter of a millisecond)
-      if j.i >= j.n then
-        local n = A.GetNumReplicateItems() or 0
-        if n > j.n then j.n = n else j.stage, j.made, j.count = "pricing", {}, 0 return end
-      end
-      local _, _, count, _, _, _, _, _, _, buyout, _, _, _, _, _, _, id = A.GetReplicateItemInfo(j.i)
-      j.i = j.i + 1
-      if id and count and count > 0 and buyout and buyout > 0 then   -- (0: only bids)
-        local each, it = buyout / count, items[id]
-        if not it then it = { units = {}, n = 0 } items[id] = it end
-        it.units[each] = (it.units[each] or 0) + count
-        it.n = it.n + 1
-        j.good = (j.good or 0) + 1
-      end
-    end
-  until ms() >= stopAt
-end
-function STAGES.pricing(j, left)
-  local stopAt = ms() + left
-  repeat
-    local id, it = next(j.items)
-    if not id then j.items, j.stage = nil, "finishing" return end
-    j.items[id] = nil
-    local each = SC.market(it.units)
-    if each then j.made[id] = { math.max(1, math.floor(each + 0.5)), it.n } j.count = j.count + 1 end
-  until ms() >= stopAt
-end
--- Which house it is, and saving it. In pieces: it goes through every house's prices (12/28/2026, one house a frame hitched).
--- Returns how it went and what to say.
-local function finish(j)
-  -- a list that broke off, or one with nothing readable in it, isn't the house's prices
-  if (j.good or 0) < j.n * 0.5 then return "cut short", "the scan broke off, so the prices stay as they were. Leave the auction house open until it's done." end
-  local points, bits = {}, {}
-  for _, h in ipairs((MarginPrices and MarginPrices.houses) or {}) do points[#points + 1] = { h.key, score(h.key, j.made) } end
   table.sort(points, function(a, b) return a[2] > b[2] end)
   for i = 1, math.min(3, #points) do bits[i] = string.format("%s %.0f%%", points[i][1], points[i][2] * 100) end
   j.scores = table.concat(bits, ", ")
-  local house = whichHouse(points)
-  if not house then return "house not recognised", "Margin couldn't tell which auction house this is, so the prices stay as they were." end
-  local out, map = {}, {}
-  for id, m in pairs(j.made) do
-    local usually, sure = MarginAuction.normal(id, house)
-    -- one to three listings at 8 times the usual price or more: someone moving gold, not a price (as the price file does it)
-    if not (usually and sure ~= "rough" and m[2] <= 3 and m[1] >= usually * 8) then
-      out[#out + 1], map[id] = id .. ":" .. m[1], m[1]
-      if #out % 64 == 0 then MarginUI.breathe() end
-    end
+  local best, second = points[1], points[2]
+  if best and best[2] >= 0.2 and (best[1] == mine or best[2] >= 1.25 * (second and second[2] or 0)) then
+    MH.confirmed = best[1]
+    return best[1]
   end
-  local d, t = MarginScannerDB, clock()
-  d.scan = type(d.scan) == "table" and d.scan or {}
-  d.scan[house] = { t = t, n = j.n, p = table.concat(out, ",") }
-  read[house] = { t = t, map = map }
-  if MarginHouse then MarginHouse.confirmed = house end
-  SC.last, j.house = { house = house, n = j.n, at = GetTime() }, house
-  local name = MarginAuction.houseName and MarginGold.houseShort(MarginAuction.houseName(house)) or house
-  return "done", string.format("scanned %s listings in %.0f seconds. Prices for %s items at %s are live.", commas(j.n), GetTime() - j.at, commas(#out), name)
 end
-function STAGES.finishing(j, left)
-  j.co = j.co or coroutine.create(function() j.how, j.text = finish(j) end)
-  local more, err = MarginUI.piece(j.co, left)
-  if err then error(err, 0) end
-  if not more then stop(j.how, j.text) end
+
+-- A category is in: its prices count at once. In pieces, a few milliseconds a frame.
+local function settle(j)
+  local MH, now = MarginHouse, time()
+  local low, n = {}, 0
+  for _, r in ipairs(j.rows) do
+    local id, each = r.itemKey and r.itemKey.itemID, r.minPrice
+    if id and each and each > 0 then
+      local m = low[id]
+      if not m then low[id] = { each, r.totalQuantity or 1, r.containsOwnerItem }
+      else
+        m[2] = m[2] + (r.totalQuantity or 1)
+        if each < m[1] then m[1], m[3] = each, r.containsOwnerItem end
+      end
+    end
+    n = n + 1
+    if n % 32 == 0 then MarginUI.breathe() end
+  end
+  j.rows, n = {}, 0
+  for id, m in pairs(low) do
+    j.low[id] = m
+    MH.total[id] = { m[2], now }
+    if not m[3] then MH.setLow(id, m[1]) end   -- (yours may be the cheapest: that item's own search tells)
+    n = n + 1
+    if n % 32 == 0 then MarginUI.breathe() end
+  end
+  j.count = j.count + n
+  j.house = j.house or whichHouse(j)
+  if not j.house then return end
+  -- what each goes for, from the price file's own order; all the categories so far when the house was only told now
+  local todo, map = j.told and low or j.low, {}
+  j.told = true
+  local was = MarginAuction.fileOf(j.house)
+  n = 0
+  for id, m in pairs(todo) do
+    local w = was[id]
+    local usually, sure = MarginAuction.normal(id, j.house)
+    -- one to three for sale, at 8 times the usual price or more: someone moving gold, not a price (as the price file does it)
+    if not (usually and sure ~= "rough" and m[2] <= 3 and m[1] >= usually * 8) then
+      local each = math.max(1, math.floor(SC.guess(m[1], w and w[1], w and w[2]) + 0.5))
+      map[id], j.made[id] = each, each
+    end
+    n = n + 1
+    if n % 32 == 0 then MarginUI.breathe() end
+  end
+  SC.take(j.house, clock(), map, false)
+end
+local function finish(j)
+  if not j.house then return "house not recognised", "Margin couldn't tell which auction house this is, so the prices stay as they were." end
+  local house, t = j.house, clock()
+  SC.take(house, t, j.made, true, true)
+  SC.last = { house = house, n = j.count, at = GetTime() }
+  local name = MarginAuction.houseName and MarginGold.houseShort(MarginAuction.houseName(house)) or house
+  return "done", string.format("prices for %s items at %s are live (%.0f seconds).", commas(j.count), name, GetTime() - j.at)
+end
+
+-- You're about to buy, post or cancel (or just did): the auction house takes one thing at a time, and it's yours.
+local function yours()
+  if GetTime() - (MarginHouse.clicked or -1e9) < SC.HOLD then return true end
+  if MarginShop and (MarginShop.pending or MarginShop.queued) then return true end
+  for _, q in ipairs({ MarginSellQueue, MarginBuyQueue, MarginUndercut }) do
+    local w = q and q.window and q.window()
+    local b = w and w:IsShown() and rawget(w, "button")
+    if b and b:IsMouseOver() then return true end
+  end
+  if MarginSellQueue and MarginSellQueue.browsing and MarginSellQueue.browsing() then return true end   -- (its own search is out)
+  return SC.inUse()
+end
+local asking = false
+local function ask(j)
+  local A, sort = AH(), Enum and Enum.AuctionHouseSortOrder or {}
+  MarginHouse.own, asking = true, true   -- (Margin's search, not yours)
+  local ok, err
+  if j.page == 0 then
+    local filters = {}
+    for i, c in ipairs(CLASSES[j.class]) do filters[i] = { classID = c } end
+    ok, err = pcall(A.SendBrowseQuery, { searchString = "", filters = {}, itemClassFilters = filters,
+      sorts = { { sortOrder = sort.Price or 0, reverseSort = false }, { sortOrder = sort.Name or 1, reverseSort = false } } })
+  else
+    ok, err = pcall(A.RequestMoreBrowseResults)
+  end
+  MarginHouse.own, asking = nil, false
+  if not ok then stop("refused (" .. tostring(err) .. ")", "the game wouldn't start a scan.") return end
+  j.sent, j.asked, SC.micro.list = GetTime(), true, true   -- (the game's list is a scan's now)
+end
+local function restart(j)   -- the category from its first page
+  j.page, j.rows, j.sent, j.again, j.tries = 0, {}, nil, j.again + 1, j.tries + 1
+  if j.tries >= SC.TRIES then stop("no answer", "the auction house didn't answer. Try again in a moment.") end
+end
+
+-- A page came in. `added`: only what's new; without it the game went over its whole list (the first page, or an item you
+-- looked at).
+local function page(added)
+  local j, A = job, AH()
+  if not (j and j.sent) then return end
+  local all = not added
+  added = added or A.GetBrowseResults() or {}
+  local full = A.HasFullBrowseResults()
+  if #added == 0 and not full or all and j.page > 0 and #added <= #j.rows then return end   -- (nothing new in it)
+  -- another search's list? The first row says
+  local id = added[1] and added[1].itemKey and added[1].itemKey.itemID
+  local class, ours = id and C_Item and C_Item.GetItemInfoInstant and select(6, C_Item.GetItemInfoInstant(id)), false
+  for _, c in ipairs(CLASSES[j.class]) do if c == class then ours = true end end
+  if class and not ours then return end
+  if all then j.rows = added else for _, r in ipairs(added) do j.rows[#j.rows + 1] = r end end
+  j.page, j.pages, j.sent, j.tries = j.page + 1, j.pages + 1, nil, 0
+  if full then j.co = coroutine.create(function() settle(j) end) end
+end
+-- Another search went out: the rest of this category won't come. Asked again, unless another addon keeps at it.
+local function lost()
+  if not (job and job.asked and not job.co and not job.ending) then return end
+  if job.again >= SC.LOST then stop("other searches in the way", "another addon keeps searching the auction house. Try again when it's done.") return end
+  job.page, job.rows, job.sent, job.again = 0, {}, nil, job.again + 1
+end
+
+local function step(j, dt)
+  if j.co then
+    local more, err = MarginUI.piece(j.co, SC.BUDGET)
+    if err then error(err, 0) end
+    if more then return end
+    j.co = nil
+    if j.ending then stop(j.how, j.text) return end
+    j.class, j.page, j.asked = j.class + 1, 0, nil
+    if j.class > #CLASSES then
+      j.ending = true
+      j.co = coroutine.create(function() j.how, j.text = finish(j) end)
+    end
+    return
+  end
+  if SC.micro.yours then stop("stopped for your own search", "the scan stopped for your own search. What it had is kept.") return end
+  if j.sent then
+    if GetTime() - j.sent > SC.ANSWER then restart(j) end
+    return
+  end
+  local A = AH()
+  if yours() then j.held = j.held + dt return end
+  if A.IsThrottledMessageSystemReady and A.IsThrottledMessageSystemReady() == false then return end
+  ask(j)
 end
 worker:SetScript("OnUpdate", function(_, dt)
   local j = job
   if not j then worker:Hide() return end
-  if GetTime() > j.at and (dt or 0) > j.worst then j.worst = dt end
-  if j.stage == "asking" then pace(dt or 0) end
-  local left, from, stage = j.stage ~= "asking" and budget(j, dt or 0) or 0, ms(), j.stage
-  local ok, err = pcall(STAGES[stage], j, left)
-  local took = ms() - from
-  if stage ~= "asking" then j.frames, j.work = (j.frames or 0) + 1, (j.work or 0) + took end
-  if took > (j.own or 0) then j.own = took end
+  dt = dt or 0
+  if j.frames > 0 or j.asked then j.frames, j.time, j.worst = j.frames + 1, j.time + dt, math.max(j.worst, dt) end
+  local from = ms()
+  local ok, err = pcall(step, j, dt)
+  j.own = math.max(j.own, ms() - from)
   if not ok then stop("error (" .. tostring(err) .. ")", "the scan stopped: " .. tostring(err)) end
 end)
 
 -- ---------------------------------------------------------------- small updates
 local micro = { at = 0 }
 SC.micro = micro
+-- The game's list is a scan's, up to thousands of items long: not to be gone through again each time it changes.
+function SC.scanList() return micro.list == true end
 local function mine()
   local keys, seen, MH = {}, {}, MarginHouse
   local function take(list)
@@ -397,7 +454,7 @@ local function overButton()
   return false
 end
 -- You're using the auction house's own search list, or buying from one item's listings: an update would replace it.
-local function inUse()
+function SC.inUse()
   if micro.yours then return true end
   if MarginShop and (MarginShop.pending or MarginShop.queued) then return true end
   for _, n in ipairs({ "BrowseResultsFrame", "CommoditiesBuyFrame", "ItemBuyFrame" }) do
@@ -410,7 +467,7 @@ function SC.update()
   local A, MH = AH(), MarginHouse
   local d = MarginGold and MarginGold.db and MarginGold.db()
   if not (d and d.liveAH ~= false and featureOn() and open() and A and A.SearchForItemKeys and A.MakeItemKey and MH) then return false end
-  if (job and job.stage == "asking") or inUse() or overButton() then return false end
+  if job or SC.inUse() or overButton() then return false end
   local t = GetTime()
   if t - micro.at < SC.EVERY or t - math.max(MH.clicked or 0, micro.opened or 0) < SC.CALM then return false end
   if A.IsThrottledMessageSystemReady and A.IsThrottledMessageSystemReady() == false then return false end
@@ -449,7 +506,15 @@ local function hook()
   micro.hooked = true
   for _, n in ipairs({ "SendBrowseQuery", "SearchForItemKeys" }) do
     if type(A[n]) == "function" then
-      pcall(hooksecurefunc, A, n, function() if not (MarginHouse and MarginHouse.own) then micro.yours, micro.asked = true, nil end end)
+      pcall(hooksecurefunc, A, n, function()
+        if not (MarginHouse and MarginHouse.own) then
+          micro.asked = nil
+          -- yours comes out of the game's own window; other addons search too
+          local from = debugstack and debugstack(2)
+          if not from or from:find("Blizzard_AuctionHouseUI", 1, true) then micro.yours = true end
+        end
+        if not asking then micro.list = nil lost() end
+      end)
     end
   end
 end
@@ -476,9 +541,8 @@ local function fileDay()   -- a price file that only says its date
 end
 local function barText()
   local MA, MH = MarginAuction, MarginHouse
-  local how, part = SC.state()
-  if how == "asking" and not job.other then return "Waiting for the listings " .. WHITE .. math.floor(GetTime() - job.at) .. "s|r", 0 end
-  if how and not job.other then return "Scanning " .. WHITE .. math.floor(part * 100) .. "%|r", part end
+  local part = SC.state()
+  if part then return "Scanning " .. WHITE .. math.floor(part * 100) .. "%|r", part end
   local d = MarginGold and MarginGold.db and MarginGold.db()
   local mine = d and d.house or MH and MH.detected
   local house = MH and MH.confirmed or mine
@@ -487,8 +551,7 @@ local function barText()
   local at = MA.seenAt(house)
   local text = name .. " " .. WHITE .. (MA.ago(at) or fileDay()) .. "|r"
   local l = SC.last
-  if l and l.house == house and GetTime() - l.at < 60 then text = text .. " \194\183 " .. commas(l.n) .. " listings"
-  elseif SC.again() > 60 then text = text .. " \194\183 next scan in " .. math.ceil(SC.again() / 60) .. " min" end
+  if l and l.house == house and GetTime() - l.at < 60 then text = text .. " \194\183 " .. commas(l.n) .. " items" end
   return text, nil
 end
 SC.barText = barText
@@ -496,7 +559,7 @@ SC.barText = barText
 local function drawBar(bar)
   local text, part = barText()
   MarginUI.setText(bar.text, text)
-  local idle = part == nil and SC.again() <= 0
+  local idle = part == nil
   if bar.idle ~= idle then
     bar.idle = idle
     bar.go:SetAlpha(idle and 1 or 0.45)
@@ -560,9 +623,9 @@ end
 function SC.changed() for _, b in ipairs(bars) do if b:IsVisible() then drawBar(b) end end end
 
 local ev = CreateFrame("Frame")
-for _, e in ipairs({ "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "REPLICATE_ITEM_LIST_UPDATE", "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED",
-    "AUCTION_HOUSE_BROWSE_RESULTS_ADDED", "PLAYER_LOGIN" }) do pcall(ev.RegisterEvent, ev, e) end
-ev:SetScript("OnEvent", function(_, event)
+for _, e in ipairs({ "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED",
+    "AUCTION_HOUSE_BROWSE_RESULTS_ADDED", "AUCTION_HOUSE_BROWSE_FAILURE", "PLAYER_LOGIN" }) do pcall(ev.RegisterEvent, ev, e) end
+ev:SetScript("OnEvent", function(_, event, added)
   if event == "PLAYER_LOGIN" then   -- old scans don't sit in the saved file for good
     local s = type(MarginScannerDB) == "table" and MarginScannerDB.scan
     if type(s) == "table" then
@@ -571,18 +634,16 @@ ev:SetScript("OnEvent", function(_, event)
   elseif event == "AUCTION_HOUSE_SHOW" then
     if not featureOn() then return end
     hook()
-    micro.yours, micro.asked, micro.opened, micro.at, SC.quit = nil, nil, GetTime(), GetTime(), nil
+    micro.yours, micro.asked, micro.list, micro.opened, micro.at, SC.quit, SC.visited = nil, nil, nil, GetTime(), GetTime(), nil, nil
     ticker:Show()
   elseif event == "AUCTION_HOUSE_CLOSED" then
     ticker:Hide()
-    if job then job.closed = true end   -- (the listings can still come in)
-  elseif event == "REPLICATE_ITEM_LIST_UPDATE" then
-    if not featureOn() then return end
-    -- the game says this again and again while it loads item names: one reading each list is enough
-    local quiet = GetTime() - (SC.heardAt or -1e9)
-    SC.heardAt = GetTime()
-    if job and not job.heard and type(MarginScannerDB) == "table" then MarginScannerDB.scanAsked = job.asked end
-    if job then job.heard = true
-    elseif open() and quiet > 300 then begin(true) job.heard, MarginScannerDB.scanAsked = true, clock() end   -- another addon scanned: the same list, for free
+    if job and not job.ending then stop("closed", "the auction house closed before the scan was done. What it had is kept.") end
+    MarginAuction.fileOf()   -- (not needed until the next visit)
+  elseif event == "AUCTION_HOUSE_BROWSE_RESULTS_ADDED" then
+    if SC.reading() then page(type(added) == "table" and added or {}) else answered() end
+  elseif event == "AUCTION_HOUSE_BROWSE_FAILURE" then
+    if SC.reading() then restart(job) end
+  elseif SC.reading() then page()
   else answered() end
 end)

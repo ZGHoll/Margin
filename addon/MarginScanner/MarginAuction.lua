@@ -81,8 +81,11 @@ function MA.normal(itemId, house)
   return nil
 end
 
--- The price file's prices of a house, one by one: f(item id, copper). `now` lists them in the same order as the normal
--- prices; a file without it gives those instead.
+-- The price file's prices of a house, one by one: f(item id, copper, the cheapest one's). `now` lists them in the same
+-- order as the normal prices; a file without it gives those instead. `low` says how far under that the cheapest is, a
+-- letter an item, 3.5% a step (nil: not known).
+local STEP = {}
+for i, c in ipairs({ ("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_"):byte(1, 64) }) do STEP[c] = 1.035 ^ (i - 1) end
 local function each(house, f, orNormal)
   local P = MarginPrices
   local text, ids = P and P.now and P.now[house], P and P.normal and P.normal[house]
@@ -91,16 +94,31 @@ local function each(house, f, orNormal)
     if orNormal then for id, c in ids:gmatch("(%d+):(%d+)") do f(tonumber(id), tonumber(c)) MarginUI.breathe() end end
     return
   end
-  local cell, n = text:gmatch("(%d*),"), 0
+  local cell, n, lows = text:gmatch("(%d*),"), 0, P.low and P.low[house]
+  if type(lows) ~= "string" then lows = "" end
   for id in ids:gmatch("(%d+):") do
     n = n + 1
     if n % 64 == 0 then MarginUI.breathe() end
     local c = cell()
     if not c then break end
-    if c ~= "" then f(tonumber(id), tonumber(c)) end
+    if c ~= "" then
+      local step = STEP[lows:byte(n) or 0]
+      c = tonumber(c)
+      f(tonumber(id), c, step and c / step or nil)
+    end
   end
 end
 function MA.eachFile(house, f) each(house, f, true) end
+-- All of them, for a scan: { [item] = { copper, the cheapest one's or nil } }. Kept until another house is asked for.
+local file, fileHouse = nil, nil
+function MA.fileOf(house)
+  if fileHouse == house then return file end
+  if not house then file, fileHouse = nil, nil return end
+  local t = {}
+  each(house, function(id, c, low) t[id] = { c, low } end)
+  file, fileHouse = t, house
+  return t
+end
 MA.houseName = houseName
 
 -- When the price file was made (Unix time; a file that only has its date: that day's start).

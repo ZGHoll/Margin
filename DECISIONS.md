@@ -314,7 +314,10 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   game reads price files only at login or /reload, so fresher prices can only come from the house itself. A slim bar under Sell, Buy and Auctions says how old the prices are, with Scan beside it. The newest price
   wins: a scan, an item's own search, or the hourly file. Between clicks Margin rechecks your bags and auctions (Settings "Live prices at the auction house"). The market price is worked out as the price file does
   it (the cheapest 20%). It starts by itself when the house opens and
-  prices are over 15 minutes old (Zach: "Have the addon do it every single time the AH is opened?"); the game answers about one full scan in 15 minutes.
+  prices are over 2 minutes old (Zach: "Have the addon do it every single time the AH is opened?"), again after 10 minutes while it stays open, and waits while you click. It's the game's own
+  browse search, a category and a page at a time (about 7,000 lines in all), never the list of every listing: those 300,000 made the game itself stutter for four minutes (Zach: "There was a
+  LOT of stuttering"), and the game gives it only every 15 minutes. A browse line has the cheapest price and how many are for sale, so the market price comes from that and from how far
+  under its price the cheapest one was in the price file (`low`).
 - **Scans are shared with guild and party, on by default** (12/28/2026, Zach: "Build both, and have Sharing data be on automatically. Everyone knows the addon is using data"; on faked prices: "I don't think prices
   being faked is something we need to worry about"): the only way to have fresh prices hours away from the auction house without a /reload. Player to player in the game, about a message a second, on hold in fights
   and dungeons, one list per house in ten minutes however many people scan. Only prices go out. At login, prices over half an hour old are asked about once. Measured on Horde PvP: 11 minutes old, 95% of items within

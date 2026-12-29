@@ -116,7 +116,7 @@ end
 
 local function fromBrowse()
   local AH = C_AuctionHouse
-  if not (AH and AH.GetBrowseResults) then return end
+  if not (AH and AH.GetBrowseResults) or MarginScan and MarginScan.scanList() then return end   -- (a scan reads its own pages)
   for _, r in ipairs(AH.GetBrowseResults() or {}) do
     if r.itemKey and r.totalQuantity then MH.total[r.itemKey.itemID] = { r.totalQuantity, time() } end
     if r.itemKey and r.minPrice and not r.containsOwnerItem then setLow(r.itemKey.itemID, r.minPrice) end   -- (browse rows with yours in them: wait for that item's own search)

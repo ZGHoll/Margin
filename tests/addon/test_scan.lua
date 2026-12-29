@@ -26,47 +26,84 @@ check("market: nothing", SC.market({}) == nil)
 -- ---- before a scan: the price file
 check("now: the price file's", MA.now(1001) == 101 and select(2, MA.now(1001)) == C - 3000)
 
--- ---- the full scan
-local rows, sent = {}, 0
+-- ---- what an item goes for, from its cheapest listing
+check("guess: not in the price file: the cheapest", SC.guess(50) == 50)
+check("guess: the cheaper ones are gone", SC.guess(120, 100, 90) == 120)
+check("guess: nobody went lower", SC.guess(95, 100, 90) == 100 and SC.guess(90, 100, 90) == 100)
+check("guess: somebody did: part of the way down", SC.guess(45, 100, 90) < 100 and SC.guess(45, 100, 90) > 45, SC.guess(45, 100, 90))
+check("guess: a file without the cheapest", SC.guess(85, 100) == 100 and SC.guess(20, 100) < 100)
+
+-- ---- the scan. A pretend auction house: a search is answered a page at a time, by category
+local CLASS = {}   -- item -> its class (nothing: 7)
+C_Item.GetItemInfoInstant = function(id) return id, nil, nil, nil, nil, id == 6666 and 4 or CLASS[id] or 7 end
+local rows, sent, list, full, PAGE = {}, {}, {}, true, 100
+local waiting, silent, ready = nil, false, true
+AH.IsThrottledMessageSystemReady = function() return ready end
+AH.HasFullBrowseResults = function() return full end
+AH.GetBrowseResults = function() local t = {} for i, r in ipairs(list) do t[i] = r end return t end   -- (a new table each time, as the game does)
+AH.SendBrowseQuery = function(q) sent[#sent + 1] = q waiting = { q = q } end
+AH.RequestMoreBrowseResults = function() sent[#sent + 1] = "more" if waiting and waiting.at then waiting.more = true end end
+AH.SearchForItemKeys = function() end
+hooksecurefunc = function(t, name, f) local was = t[name] t[name] = function(...) was(...) f(...) end end
 local function fill(factor)
   rows = {}
-  for i = 1, 300 do for k = 1, 6 do rows[#rows + 1] = { 1000 + i, 10, (100 + i) * factor * 10 } end end
-  rows[#rows + 1] = { 1001, 1, 0 }          -- only bids
-  rows[#rows + 1] = { 5555, 1, 7000 }       -- not in the price file
+  for i = 1, 300 do rows[#rows + 1] = { itemKey = { itemID = 1000 + i }, minPrice = math.floor((100 + i) * factor + 0.5), totalQuantity = 60 } end
+  rows[#rows + 1] = { itemKey = { itemID = 1001, itemLevel = 5 }, minPrice = 900, totalQuantity = 1 }   -- a second, dearer kind of it
+  rows[#rows + 1] = { itemKey = { itemID = 5555 }, minPrice = 7000, totalQuantity = 1 }                 -- not in the price file
+  rows[#rows + 1] = { itemKey = { itemID = 1299 }, minPrice = 0, totalQuantity = 1 }                    -- nothing to buy at once
+  CLASS = { [1250] = 0, [1251] = 9, [1252] = 2, [1253] = 4, [1254] = 1 }
 end
-AH.ReplicateItems = function() sent = sent + 1 end
-AH.GetNumReplicateItems = function() return #rows end
-AH.GetReplicateItemInfo = function(i)
-  local r = rows[i + 1]
-  return nil, nil, r[2], 1, nil, 1, nil, 1, 0, r[3], 0, nil, nil, nil, nil, 0, r[1], false
+local function answer()   -- the game's next page
+  local w = waiting
+  if silent or not w then return end
+  if not w.at then
+    w.all, w.at = {}, 0
+    local want = {}
+    for _, f in ipairs(w.q.itemClassFilters) do want[f.classID] = true end
+    for _, r in ipairs(rows) do if want[CLASS[r.itemKey.itemID] or 7] then w.all[#w.all + 1] = r end end
+    list = {}
+  elseif not w.more then return end
+  local first, new = w.at == 0, {}
+  w.more = nil
+  for i = w.at + 1, math.min(#w.all, w.at + PAGE) do new[#new + 1] = w.all[i] list[#list + 1] = w.all[i] end
+  w.at = w.at + #new
+  full = w.at >= #w.all
+  if first then fireAll("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED") else fireAll("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", new) end
 end
 local said = {}
 DEFAULT_CHAT_FRAME.AddMessage = function(_, t) said[#said + 1] = t end
-local frames = 0
-local function run(max)
-  local up = SC.worker.scripts.OnUpdate
-  frames = 0
-  while SC.state() and frames < (max or 5000) do frames = frames + 1 T = T + 0.02 up(SC.worker, 0.02) end
-end
+local function frame(n, quiet) for _ = 1, n do if not SC.state() then return end T = T + 0.02 SC.worker.scripts.OnUpdate(SC.worker, 0.02) if not quiet then answer() end end end
+local function run() frame(5000) end
+MH.clicked = nil
+for _, q in ipairs({ MarginSellQueue, MarginBuyQueue, MarginUndercut }) do q.window = function() return nil end end
 AuctionHouseFrame:Hide()
-check("closed: no scan", SC.start() == false and sent == 0 and said[#said]:find("open the auction house", 1, true), said[#said])
+check("closed: no scan", SC.start() == false and #sent == 0 and said[#said]:find("open the auction house", 1, true), said[#said])
 AuctionHouseFrame:Show()
 fireAll("AUCTION_HOUSE_SHOW")
 fill(1.1)
-check("scan asks once", SC.start() == true and sent == 1 and SC.state() == "asking")
-check("a second click does nothing", SC.start() == false and sent == 1)
-run(5)
-check("waits for the game's answer", SC.state() == "asking")
-fireAll("REPLICATE_ITEM_LIST_UPDATE")
+check("scan: starts at once", SC.start() == true and SC.state() == 0)
+frame(1, true)
+check("trade goods first, everything in them", #sent == 1 and sent[1].searchString == "" and sent[1].itemClassFilters[1].classID == 7, #sent)
+frame(20, true)
+check("one page at a time", #sent == 1)
+check("a second click does nothing", SC.start() == false and #sent == 1)
+answer() frame(2, true)
+check("then the next page", #sent == 2 and sent[2] == "more", #sent)
+check("nothing counts before a category is in", MA.now(1002) == 102, MA.now(1002))
+answer() frame(1, true) answer() frame(400, true)
+check("a category in: its prices count already", SC.state() and MA.now(1002) == 112, MA.now(1002))
+check("...the others not yet", MA.now(1250) == 350, MA.now(1250))
 run()
-check("done, and says so", SC.state() == nil and said[#said]:find("1,802 listings", 1, true) and said[#said]:find("301 items at Horde PvP", 1, true), said[#said])
-check("now: the scan's", MA.now(1001) == 111 and select(2, MA.now(1001)) == C, MA.now(1001))
+check("done, and says so", SC.state() == nil and said[#said]:find("301 items at Horde PvP", 1, true), said[#said])
+check("every category once, page by page", #sent == 3 + 5, #sent)
+check("now: the scan's", MA.now(1001) == 111 and select(2, MA.now(1001)) == C and MA.now(1250) == 385, MA.now(1001))
+check("the cheapest just seen, for Sell", MH.lowest[1001] == 111 and MH.seenAt[1001] == C and MH.total[1001][1] == 61, tostring(MH.seenAt[1001]) .. " " .. C .. " " .. MH.total[1001][1])
 check("the other house keeps the file's", MA.now(1001, "1:121") == 303)
 check("kept for after a reload", MarginScannerDB.scan["1:113"].p:find("1001:111", 1, true) ~= nil and MarginScannerDB.scan["1:113"].t == C)
-check("logged for looking into", MarginScannerDB.scanLog[1]:find("done", 1, true) and MarginScannerDB.scanLog[1]:find("1:113", 1, true), MarginScannerDB.scanLog[1])
+check("logged for looking into", MarginScannerDB.scanLog[1]:find("done: 301 items in 8 pages", 1, true) and MarginScannerDB.scanLog[1]:find("1:113", 1, true), MarginScannerDB.scanLog[1])
+check("nothing listed: said so, not the file's price", MA.now(1299) == 439, MA.now(1299))
 
 -- the tooltip
-C_Item.GetItemInfoInstant = function(id) return id, nil, nil, nil, nil, id == 6666 and 4 or 7 end
 local function lines(id)
   local out = {}
   local t = { GetItem = function() return "x", "|Hitem:" .. id .. "::|h" end, Show = function() end,
@@ -89,71 +126,138 @@ MarginPrices.time = C + 10
 check("a newer price file wins", MA.now(1001) == 101)
 MarginPrices.time = C - 5000
 
--- ---- right after: the same list isn't read twice
-C = C + 30
-T = T + 5
-check("a scan just came in: no new one", SC.start() == false and sent == 1 and said[#said]:find("Try again in a minute", 1, true), said[#said])
-fireAll("REPLICATE_ITEM_LIST_UPDATE")
-check("the game's repeats start nothing", SC.state() == nil)
-
--- ---- the game answers one full scan in about 15 minutes: that's said at once, not after three minutes of waiting
-T, C = T + 400, C + 400
-check("too soon: no scan is asked for, and when the next one is", SC.start() == false and SC.state() == nil and sent == 1 and said[#said]:find("next one is in %d+ min") ~= nil, said[#said])
-check("a /reload doesn't forget it", (MarginScannerDB.scanAsked or 0) > 0 and SC.again() > 300)
-local function later() MarginScannerDB.scanAsked = nil end   -- (as if a quarter of an hour had passed)
-
 -- ---- at the goblins' house: recognised by its prices, your own house untouched
-T, C = T + 400, C + 400
+local function visit() T, C = T + 400, C + 400 fireAll("AUCTION_HOUSE_CLOSED") fireAll("AUCTION_HOUSE_SHOW") sent = {} end
+visit()
 fill(3)
-later() SC.start() fireAll("REPLICATE_ITEM_LIST_UPDATE") run()
+SC.start() run()
 check("another house: told by its prices", said[#said]:find("Blackwater PvP", 1, true), said[#said])
 check("your house's prices stay", MA.now(1001) == 111, MA.now(1001))
 check("its own are kept", MA.now(1001, "1:121") == 303 and select(2, MA.now(1001, "1:121")) == C)
 
--- ---- prices that match no house, and a list that can't be read
-T, C = T + 400, C + 400
-fireAll("AUCTION_HOUSE_CLOSED") fireAll("AUCTION_HOUSE_SHOW")
+-- ---- prices that match no house
+visit()
 fill(40)
 local before = MarginScannerDB.scan["1:113"].t
-later() SC.start() fireAll("REPLICATE_ITEM_LIST_UPDATE") run()
-check("no house matches: nothing kept", said[#said]:find("couldn't tell which auction house", 1, true) and MarginScannerDB.scan["1:113"].t == before, said[#said])
-T = T + 400
-for _, r in ipairs(rows) do r[3] = 0 end
-later() SC.start() fireAll("REPLICATE_ITEM_LIST_UPDATE") run()
-check("nothing readable: nothing kept", said[#said]:find("broke off", 1, true) and MarginScannerDB.scan["1:113"].t == before, said[#said])
+SC.start() run()
+check("no house matches: nothing kept", said[#said]:find("couldn't tell which auction house", 1, true) and MarginScannerDB.scan["1:113"].t == before and MA.now(1001) == 111, said[#said])
 
--- ---- the game doesn't answer, or the house closes
-T = T + 400
-later() SC.start() run(2500)
-check("the listings take their time: still waiting after 50 seconds", SC.state() == "asking")
-run(20000)
-check("no answer: says so and stops", SC.state() == nil and said[#said]:find("didn't answer", 1, true), said[#said])
-later() SC.start()
+-- ---- the game doesn't answer, says no, or the house closes
+visit() fill(1.1)
+silent = true
+SC.start() frame(300)
+check("no answer: asked again", #sent == 1 and SC.state()) frame(200)
+check("...after eight seconds", #sent == 2, #sent)
+run()
+check("three times, then it stops and says so", SC.state() == nil and #sent == 3 and said[#said]:find("didn't answer", 1, true), said[#said])
+silent = false
+visit()
+SC.start() frame(1, true)
+fireAll("AUCTION_HOUSE_BROWSE_FAILURE") frame(1, true)
+check("the game says no: asked again", #sent == 2 and SC.state() == 0) run()
+check("...and done", said[#said]:find("301 items", 1, true))
+visit()
+C = C + 60 fill(1.13)
+SC.start() frame(1, true) answer() frame(1, true) answer() frame(1, true) answer() frame(400, true)
+before = MarginScannerDB.scan["1:113"].t
 fireAll("AUCTION_HOUSE_CLOSED")
-check("closed while waiting: the listings can still come", SC.state() == "asking")
-run(20000)
-check("...and if they don't, it says to leave it open", SC.state() == nil and said[#said]:find("Leave the auction house open", 1, true), said[#said])
-AH.ReplicateItems = function() error("blocked") end
-later()
-check("refused by the game", SC.start() == false and SC.state() == nil and said[#said]:find("wouldn't start", 1, true), said[#said])
-AH.ReplicateItems = function() sent = sent + 1 end
+check("closed halfway: what it had is kept, the rest stays as it was", SC.state() == nil and MA.now(1002) == 115 and MA.now(1250) == 385 and MarginScannerDB.scan["1:113"].t == before, MA.now(1002))
+fireAll("AUCTION_HOUSE_SHOW")
+local real = AH.SendBrowseQuery
+AH.SendBrowseQuery = function() error("blocked") end
+SC.start() frame(2)
+check("refused by the game", SC.state() == nil and said[#said]:find("wouldn't start", 1, true), said[#said])
+AH.SendBrowseQuery = real
+
+-- ---- you come first
+visit() fill(1.1)
+SC.start() frame(1, true) answer()
+MH.clicked = T
+frame(100, true)
+check("a click: no next page for three seconds", #sent == 1) frame(100, true)
+check("...then on", #sent == 2, #sent)
+ready = false answer() frame(300, true)
+check("the house is busy: it waits", #sent == 2) ready = true frame(1, true)
+check("...and asks when it's free", #sent == 3)
+answer()
+local w = CreateFrame("Frame") w:Show() w.button = CreateFrame("Button") w.button.IsMouseOver = function() return true end
+MarginSellQueue.window = function() return w end
+local n = #sent
+frame(300)
+check("the mouse on Post: it waits", #sent == n and SC.state() ~= nil, #sent - n) MarginSellQueue.window = function() return nil end
+run()
+check("...and gets done", said[#said]:find("301 items", 1, true) and MarginScannerDB.scanLog[#MarginScannerDB.scanLog]:find("waiting for you", 1, true))
+-- Sell's own search goes out in the middle: that category from the start again
+visit()
+SC.start() frame(1, true) answer() frame(1, true)
+MH.own = true AH.SearchForItemKeys({}) MH.own = nil
+list, full = { { itemKey = { itemID = 1252 }, minPrice = 1, totalQuantity = 1 } }, true
+fireAll("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+check("Sell's search in the middle: not taken for a page", SC.state() == 0)
+frame(1, true)
+check("...and the category starts over", type(sent[#sent]) == "table" and sent[#sent].itemClassFilters[1].classID == 7)
+fireAll("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")   -- (its answer once more, now that ours is out: a sword, not trade goods)
+check("another list's answer isn't ours", SC.state() == 0)
+run()
+check("...and done", said[#said]:find("301 items", 1, true) and MA.now(1002) == 112, said[#said])
+-- an item you look at: the game goes over its whole list again
+visit()
+SC.start() frame(1, true) answer() frame(1, true)
+fireAll("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED") frame(1, true)
+check("an item looked at doesn't count as a page", #sent == 2, #sent)
+run()
+check("...and done", said[#said]:find("301 items", 1, true))
+-- another addon searches: that category again, and in the end it's left to it
+visit()
+debugstack = function() return "[Interface/AddOns/Other/Scan.lua]:10: in function" end
+SC.start() frame(1, true) answer() frame(1, true)
+AH.SendBrowseQuery({ itemClassFilters = {} })
+check("another addon's search: only that category starts over", SC.state() == 0 and not SC.micro.yours) frame(1, true)
+check("...asked again", sent[#sent].itemClassFilters[1].classID == 7) run()
+check("...and done", said[#said]:find("301 items", 1, true))
+visit()
+SC.start()
+for _ = 1, 10 do frame(1, true) if SC.state() then AH.SendBrowseQuery({ itemClassFilters = {} }) end end
+check("it keeps searching: left to it", SC.state() == nil and said[#said]:find("another addon", 1, true), said[#said])
+debugstack = function() return "[Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseFrame.lua]:823: in function" end
+-- your own search: the scan is off for this visit
+visit()
+SC.start() frame(1, true)
+AH.SendBrowseQuery({ itemClassFilters = {} }) frame(1, true)
+check("you search yourself: it stops", SC.state() == nil and said[#said]:find("your own search", 1, true), said[#said])
+
+-- ---- by itself
+visit() fill(1.1)
+MarginPrices.time = C - 3000 MarginScannerDB.scan = {} SC.forget(true)
+local quiet = #said
+MarginScannerDB.gold.autoScan = false
+check("switched off: not by itself", SC.auto() == false) MarginScannerDB.gold.autoScan = nil
+SC.quit, SC.visited = nil, nil
+check("the house opens, old prices: by itself", SC.auto() == true and SC.auto() == false) run()
+check("...without a word", #said == quiet and MA.now(1002) == 112 and MarginScannerDB.scanLog[#MarginScannerDB.scanLog]:find("by itself", 1, true), said[#said])
+C = C + 300
+check("still open after 5 minutes: not again", SC.auto() == false) C = C + 301
+check("...after 10 it is", SC.auto() == true) run()
+visit() C = MarginScannerDB.scan["1:113"].t + 60
+check("opened again a minute later: not needed", SC.auto() == false)
+visit()
+check("...a few minutes later it is", SC.auto() == true)
+SC.start() run()
+check("Scan clicked meanwhile: says when it's done", #said == quiet + 1)
+visit() silent = true SC.auto() run() silent = false
+check("no answer: quiet, and not again this visit", SC.state() == nil and #said == quiet + 1 and SC.auto() == false)
+AuctionHouseFrame.BrowseResultsFrame = CreateFrame("Frame") AuctionHouseFrame.BrowseResultsFrame:Show()
+visit()
+check("the game's own list is up: not by itself", SC.auto() == false) AuctionHouseFrame.BrowseResultsFrame:Hide()
 
 -- ---- a gold seller's listing isn't a price
-fireAll("AUCTION_HOUSE_SHOW")
-fill(1)
-for i = #rows, 1, -1 do if rows[i][1] == 1002 then table.remove(rows, i) end end
-rows[#rows + 1] = { 1002, 1, 500000 }
-later() SC.start() fireAll("REPLICATE_ITEM_LIST_UPDATE") run()
+visit() fill(1)
+for i = #rows, 1, -1 do if rows[i].itemKey.itemID == 1002 then table.remove(rows, i) end end
+rows[#rows + 1] = { itemKey = { itemID = 1002 }, minPrice = 500000, totalQuantity = 1 }
+MH.lowest, MH.seenAt = {}, {}
+SC.start() run()
 check("one listing at thousands of times its price is left out", MA.now(1002) == nil and MA.now(1003) == 103, MA.now(1002))
-
--- ---- another addon's scan is read too, quietly
-T, C = T + 400, C + 400
-fill(1.05)
-local n, asked = #said, sent
-fireAll("REPLICATE_ITEM_LIST_UPDATE")
-check("another addon's scan: read", SC.state() == "reading" or SC.state() == "asking")
-run()
-check("...without a word or a request", #said == n and sent == asked and MA.now(1001) == 106, MA.now(1001))
+fill(1.05) visit() SC.start() run()
 
 -- ---- an item's own search
 C = C + 60
@@ -184,8 +288,6 @@ check("a house not recognised: nothing kept", MA.now(1012) == 118, MA.now(1012))
 local keys
 AH.SearchForItemKeys = function(k) keys = k end
 AH.HasFullBrowseResults = function() return true end
-local ready = true
-AH.IsThrottledMessageSystemReady = function() return ready end
 MarginSellQueue.queue = function() return { { id = 1001 }, { id = 1002 } } end
 MarginBuyQueue.queue = function() return { { id = 1002 }, { id = 1003 } } end
 MarginUndercut.rows = function() return { { id = 1004 } } end
@@ -242,7 +344,7 @@ local function text() bar.scripts.OnUpdate(bar, 1) return plain(bar.text.text) e
 MarginPrices.time = C - 40 * 60
 MarginScannerDB.scan["1:113"].t = C - 4 * 3600
 SC.forget()
-SC.last, SC.heardAt = nil, nil later()
+SC.last = nil
 check("bar: how old the price file is", text() == "Prices 40 min ago", text())
 check("bar: Scan is ready", bar.go.al == 1 or bar.idle == true)
 MarginPrices.time = nil
@@ -251,50 +353,44 @@ check("bar: a file with only its date", text():find("^Prices from %d%d/%d%d/%d%d
 MarginPrices.time = C - 40 * 60
 fill(1.05)
 T, C = T + 400, C + 400
-later()
+AH.HasFullBrowseResults = function() return full end
+AH.GetBrowseResults = function() local t = {} for i, r in ipairs(list) do t[i] = r end return t end   -- (a new table each time, as the game does)
+fireAll("AUCTION_HOUSE_CLOSED") fireAll("AUCTION_HOUSE_SHOW")
 bar.go.scripts.OnClick(bar.go)
-check("bar: waiting, with the seconds", text() == "Waiting for the listings 0s", text())
-SC.BUDGET = -1
-fireAll("REPLICATE_ITEM_LIST_UPDATE")
-for _ = 1, 24 do T = T + 0.02 SC.worker.scripts.OnUpdate(SC.worker, 0.02) end
-check("bar: how far it is, with its line", text():find("^Scanning %d%d%%$") ~= nil and bar.fill.shown and not bar.idle, text())
+check("bar: how far it is", text() == "Scanning 0%" and not bar.idle, text())
+frame(1, true) answer() frame(1, true)
+check("bar: with its line", text():find("^Scanning %d%d?%%$") ~= nil and bar.fill.shown, text())
 run()
-check("bar: done, with how many", text() == "Prices just now \194\183 1,802 listings" and not bar.fill.shown, text())
-check("bar: not again within a minute", bar.idle == false)
+check("bar: done, with how many", text() == "Prices just now \194\183 301 items" and not bar.fill.shown and bar.idle == true, text())
 T, C = T + 120, C + 120
-check("bar: then its age, and when the next scan is", text() == "Prices 2 min ago \194\183 next scan in 13 min" and bar.idle == false, text())
-C = C + 1000 T = T + 1000
-check("bar: ready a quarter of an hour after", bar.idle == false and text() == "Prices 18 min ago" and bar.idle == true, text())
+check("bar: then its age", text() == "Prices 2 min ago", text())
 MH.confirmed = "1:121"
 check("bar: at another house it names it", text():find("^Blackwater PvP 5?4? ?") ~= nil and text():find("ago", 1, true) ~= nil, text())
 MH.confirmed = nil
 check("the switch in Settings", MarginUI.SETTINGS.liveAH == "boolean")
 
--- ---- only the time frames have to spare (12/28/2026, Zach: "No stutters, no delays"), on a pretend clock: 0.024 ms a
--- listing (as timed in game), a game that needs 14 ms a frame itself and a screen locked at 60
+-- ---- never long in one frame (Zach: "No stutters, no delays"), on a pretend clock: 6,000 items, 2 thousandths of a
+-- millisecond a step
 do
-  local F, late, frames, longest = 0, 0, 0, 0
-  local realInfo, realNum, realStop = C_AuctionHouse.GetReplicateItemInfo, C_AuctionHouse.GetNumReplicateItems, debugprofilestop
-  C_AuctionHouse.GetNumReplicateItems = function() return 20000 end
-  C_AuctionHouse.GetReplicateItemInfo = function(i) F = F + 0.024 return "n", 1, 1, 1, true, 1, "", 0, 0, 100, 0, nil, nil, nil, nil, 0, i % 500 + 1, true end
-  SC.clock = function() return F end
-  SC.BUDGET = 4
-  T, C = T + 2000, C + 2000
-  MH.clicked = -1e9
-  later() SC.start()
-  for _ = 1, 200 do T = T + 1 / 60 SC.worker.scripts.OnUpdate(SC.worker, 1 / 60) end
-  fireAll("REPLICATE_ITEM_LIST_UPDATE")
-  local dt = 1 / 60
-  while SC.state() and frames < 5000 do
+  local F, longest = 0, 0
+  local realNormal = MA.normal
+  SC.clock = nil
+  debugprofilestop = function() F = F + 0.002 return F end
+  rows = {}
+  for i = 1, 6000 do rows[i] = { itemKey = { itemID = 1000 + i }, minPrice = 100 + i, totalQuantity = 60 } end
+  CLASS, PAGE = {}, 500
+  fireAll("AUCTION_HOUSE_CLOSED") fireAll("AUCTION_HOUSE_SHOW")
+  T, C = T + 400, C + 400
+  SC.start()
+  while SC.state() do
+    T = T + 0.02
     local a = F
-    SC.worker.scripts.OnUpdate(SC.worker, dt)
+    SC.worker.scripts.OnUpdate(SC.worker, 0.02)
     longest = math.max(longest, F - a)
-    dt = (14 + F - a > 1000 / 60) and 2 / 60 or 1 / 60
-    if dt > 0.02 then late = late + 1 end
-    frames, T = frames + 1, T + dt
+    answer()
   end
-  check("the scan keeps out of the way: hardly a late frame", SC.state() == nil and late <= 6 and longest < 5, late .. " of " .. frames .. ", " .. longest)
-  C_AuctionHouse.GetReplicateItemInfo, C_AuctionHouse.GetNumReplicateItems, SC.clock = realInfo, realNum, nil
+  check("6,000 items: never over 2.5 ms in a frame", said[#said]:find("6,000 items", 1, true) and longest <= 2.5, longest)
+  debugprofilestop = nil
 end
 
 -- ---- old scans go

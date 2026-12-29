@@ -67,7 +67,7 @@ MS.GROUPS = {
     { kind = "switch", label = "Live prices at the auction house", hint = "Rechecks your bags and auctions while you aren't clicking",
       get = function(d) return d.liveAH ~= false end,
       set = function(d, v) d.liveAH = onOrFalse(v) end },
-    { kind = "switch", label = "Scan when the auction house opens", hint = "By itself, when prices are over 15 minutes old",
+    { kind = "switch", label = "Scan when the auction house opens", hint = "By itself, in the background. It waits while you click",
       get = function(d) return d.autoScan ~= false end,
       set = function(d, v) d.autoScan = onOrFalse(v) end },
     { kind = "switch", label = "Share scans with guild and party", hint = "Fresh prices for everyone with Margin. Only prices are sent",
