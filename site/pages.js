@@ -327,7 +327,11 @@
     const part = (v, label, k) => `<div class="k-sg ${k}${v / all < 0.13 ? " one" : ""}" style="height:${(100 * v / all).toFixed(2)}%"><i></i><span><b>${M(v)}</b>${label}</span></div>`;
     return `<div class="k-flat"></div><div class="k-stk">${part(mine, a, "y")}${part(cut, "auction house cut", "x")}${part(cost, b, "z")}</div>`;
   }
-  const totals = (r, s) => { const sell = r.sell * r.qty * 1e4, cut = sell * s.cut; return { sell, cut, mats: r.cost * 1e4, mine: r.profit * 1e4 }; };
+  // Nothing to say about its profit: an enchant (it makes no item), one nobody has listed, or a material without a price.
+  // The list leaves those out, but a search finds them, with their materials (Zach, 12/28/2026: Enchant Boots did nothing).
+  const bare = r => r.status !== "ok", why = r => !r.itemId ? "can't be sold" : r.sell === null ? "none listed now" : "a material has no price now";
+  const bareTotals = r => ({ sell: 0, cut: 0, mine: 0, mats: r.reagents.reduce((a, g) => a + (g.price || 0) * g.qty * 1e4, 0) });
+  const totals = (r, s) => { if (bare(r)) return bareTotals(r); const sell = r.sell * r.qty * 1e4, cut = sell * s.cut; return { sell, cut, mats: r.cost * 1e4, mine: r.profit * 1e4 }; };
   function craftArt(r, s) {   // what one sells for, as a stack: materials, the auction house's cut, yours
     const t = totals(r, s);
     return stack(Math.max(0, t.mine), t.cut, t.mats, Math.max(t.sell, t.mats + t.cut), "yours to keep", "materials") + `<div class="k-hs"><div class="k-hh"><b>Profit by day</b></div><div class="k-chart"></div><p class="k-soft"></p></div>`;
@@ -357,12 +361,13 @@
   function (el) {
     const P = this, lf = $(".k-lf", el);
     P.most = 12;
-    P.list = new Rows($("ul", el), it => `<button type="button" class="k-row k-cb"><span class="k-t">${pic(it.r.itemId)}</span><span class="k-nm"><b>${named(it.r.itemId, it.r.name)}<i class="k-star" aria-label="Favorite">★</i></b><span class="k-soft a"></span><span class="k-soft h"></span></span><span class="k-v"></span><span class="k-bar"><i class="z"></i><i class="x"></i><i class="y"></i></span></button>`,
+    P.list = new Rows($("ul", el), it => `<button type="button" class="k-row k-cb"><span class="k-t">${it.r.itemId ? pic(it.r.itemId) : `<span class="k-pi">${A.profIcon(it.k.split(":")[0])}</span>`}</span><span class="k-nm"><b>${named(it.r.itemId, it.r.name)}<i class="k-star" aria-label="Favorite">★</i></b><span class="k-soft a"></span><span class="k-soft h"></span></span><span class="k-v"></span><span class="k-bar"><i class="z"></i><i class="x"></i><i class="y"></i></span></button>`,
       (li, it) => {
-        const t = it.t, w = v => (100 * Math.max(0, v) / it.max).toFixed(2) + "%", B = $$(".k-bar i", li), v = $(".k-v", li);
-        [Math.min(t.mats, Math.max(t.sell - t.cut, 0) || t.mats), t.cut, t.mine].forEach((x, k) => { const width = w(x); if (B[k].style.width !== width) B[k].style.width = width; });
-        v.innerHTML = M(t.mine); v.classList.toggle("neg", t.mine < 0);
+        const t = it.t, none = bare(it.r), w = v => Math.min(100, 100 * Math.max(0, v) / it.max).toFixed(2) + "%", B = $$(".k-bar i", li), v = $(".k-v", li);
+        [none ? t.mats : Math.min(t.mats, Math.max(t.sell - t.cut, 0) || t.mats), t.cut, t.mine].forEach((x, k) => { const width = w(x); if (B[k].style.width !== width) B[k].style.width = width; });
+        v.innerHTML = none ? "" : M(t.mine); v.classList.toggle("neg", t.mine < 0);
         li.classList.toggle("fav", !!A.favs[it.k]);
+        if (none) { $(".a", li).textContent = why(it.r); $(".h", li).innerHTML = `${M(t.mats)} materials`; return; }
         $(".a", li).innerHTML = (it.sold === null ? "" : it.sold < 0.05 ? "none sold lately" : it.sold < 1 ? "under 1 sold a day" : cnt(it.sold) + " sold a day") + (it.r.qty > 1 ? ", makes " + it.r.qty : "") + (it.r.listings < 3 ? ` <span class="warn">${it.r.listings || "none"} listed</span>` : "");
         $(".h", li).innerHTML = `${M(t.mats)} materials, ${M(t.cut)} cut`;
       });
@@ -380,11 +385,11 @@
     hover(lf, P.stage.el, ".k-row", b => P.point(b.parentNode.dataset.k));
     lf.addEventListener("focusin", e => { const b = e.target.closest(".k-row"); if (b) P.point(b.parentNode.dataset.k); });
     lf.addEventListener("click", e => { const b = e.target.closest(".k-row"); if (b) P.point(b.parentNode.dataset.k, true, true); });
-    P.prof = new Seg($(".k-profsel", el), A.professions().map(n => [n, `<span class="k-pi">${A.profIcon(n)}</span><span>${n}</span>`, n]), A.settings().profession, n => { P.most = 12; $(".k-in", el).value = ""; document.getElementById("search").value = ""; A.setProfession(n); }, "Profession");
+    P.prof = new Seg($(".k-profsel", el), A.professions().map(n => [n, `<span class="k-pi">${A.profIcon(n)}</span><span>${n}</span>`, n]), A.settings().profession, n => { P.most = 12; P.keep = null; $(".k-in", el).value = ""; document.getElementById("search").value = ""; A.setProfession(n); }, "Profession");
     // by profit alone the top of the list often sits for days, so it opens on what sells every day (12/23/2026)
-    P.show = new Seg($(".k-show", el), [["daily", "Sells daily"], ["all", "Everything"]], prefs.show || "daily", v => { prefs.show = v; keepPrefs(); P.most = 12; P.key = ""; A.render(); }, "Which crafts");
+    P.show = new Seg($(".k-show", el), [["daily", "Sells daily"], ["all", "Everything"]], prefs.show || "daily", v => { prefs.show = v; keepPrefs(); P.most = 12; P.key = ""; P.keep = null; A.render(); }, "Which crafts");
     let typing = 0;
-    $(".k-in", el).addEventListener("input", e => { clearTimeout(typing); typing = setTimeout(() => { document.getElementById("search").value = e.target.value; document.getElementById("search").dispatchEvent(new Event("input")); }, 130); });
+    $(".k-in", el).addEventListener("input", e => { clearTimeout(typing); typing = setTimeout(() => { P.keep = null; document.getElementById("search").value = e.target.value; document.getElementById("search").dispatchEvent(new Event("input")); }, 130); });
     $(".k-more", el).addEventListener("click", () => { if (P.clear) { P.clear(); return; } P.most += 38; P.key = ""; A.render(); });
     const fil = $(".k-fil", el);
     popover($(".k-filt", el), fil, () => {
@@ -404,10 +409,13 @@
     const detail = it => {
       const r = it.r, t = it.t, src = A.sourceSegments(r.src).map(x => typeof x === "string" ? esc(x) : (x.i ? `<a href="${A.npcUrl(x.i)}" target="_blank" rel="noopener noreferrer">${esc(x.n)}</a>` : esc(x.n)) + (x.z ? ` (${esc(x.z)})` : "")).join("");
       const speed = it.sold >= 5 ? A.speedText(r.itemId, A.settings().house) : "";
+      const mats = matsTable(r, phone() ? 12 : clamp(Math.floor((P.stage.el.clientHeight - 600) / 38), 3, 10)), foot_ = `<div class="k-ft"><span class="k-step"><button type="button" aria-label="One fewer">-</button><b>1</b><button type="button" aria-label="One more">+</button></span>${btn("Add to shopping list", `data-craft="${esc(it.k)}"`, "")}<button type="button" class="k-lk k-copy">Copy for the addon</button><button type="button" class="k-lk k-fav"></button></div>${src ? `<p class="k-src"><b>Where to get it.</b> ${src}</p>` : ""}`;
+      if (bare(r)) return `<div class="k-det" data-n="1"><h2>${r.itemId ? tip(r.itemId, r.name) : esc(r.name)}</h2><p>${A.skillText(r)}. ${!r.itemId ? "It makes no item, so there's nothing to sell at the auction house." : r.sell === null ? "Nobody has one listed right now, so there's no profit to show." : "One of its materials isn't listed right now, so there's no profit to show."}</p>
+        ${mats}<div class="k-sum"><div class="y"><span>${r.reagents.some(g => g.source === "missing") ? "The rest costs" : "Materials cost"}</span><b>${M(t.mats)}</b></div></div>${foot_}</div>`;
       return `<div class="k-det" data-n="1"><h2>${tip(r.itemId, r.name)}</h2><p>${A.skillText(r)}. ${it.sold === null ? "" : `About ${it.sold < 1 ? "one every " + (it.sold > 0 ? Math.min(30, Math.round(1 / it.sold)) + " days" : "month or less") : cnt(it.sold) + " sold a day"}, `}${r.listings.toLocaleString("en-US")} listed now.${speed ? " " + speed + "." : ""}${r.listings < 3 ? ' <span class="warn">Few are listed, so the price may not hold.</span>' : ""}</p>
-        <div class="k-hs"><div class="k-hh"><b>Profit by day</b></div><div class="k-chart"></div><p class="k-soft"></p></div>${matsTable(r, phone() ? 12 : clamp(Math.floor((P.stage.el.clientHeight - 600) / 38), 3, 10))}
+        <div class="k-hs"><div class="k-hh"><b>Profit by day</b></div><div class="k-chart"></div><p class="k-soft"></p></div>${mats}
         <div class="k-sum"><div><span>Sells for${r.qty > 1 ? " (" + r.qty + ")" : ""}</span><b>${M(t.sell)}</b></div><div><span>Auction house cut</span><b>${M(t.cut)}</b></div><div class="y"><span>${t.mine < 0 ? "You lose" : "You keep"}</span><b>${M(Math.abs(t.mine))}</b></div></div>
-        <div class="k-ft"><span class="k-step"><button type="button" aria-label="One fewer">-</button><b>1</b><button type="button" aria-label="One more">+</button></span>${btn("Add to shopping list", `data-craft="${esc(it.k)}"`, "")}<button type="button" class="k-lk k-copy">Copy for the addon</button><button type="button" class="k-lk k-fav"></button></div>${src ? `<p class="k-src"><b>Where to get it.</b> ${src}</p>` : ""}</div>`;
+        ${foot_}</div>`;
     };
     const wire = (l, it) => {
       const box = $(".k-det", l);
@@ -434,17 +442,25 @@
     const key = sig(base(s), s, P.most, prefs.order, Object.keys(A.favs).length, P.find);
     if (key === P.key) return;
     P.key = key;
-    let rows = A.computeRows(A.data, Object.assign({}, s, { tier: "" })).filter(r => r.status === "ok");   // (the old page's kind of recipe has no pick here, so one kept from before hides nothing)
-    rows = rows.map(r => { const sd = A.soldFor(r.itemId, s.house); return { r, k: s.profession + ":" + r.id, sold: sd ? sd.avg : null, t: totals(r, s) }; });
+    const typed_ = !!(s.search || "").trim(), entry = r => { const sd = r.itemId ? A.soldFor(r.itemId, s.house) : null; return { r, k: s.profession + ":" + r.id, sold: sd ? sd.avg : null, t: totals(r, s) }; };
+    const everyRow = A.computeRows(A.data, Object.assign({}, s, { tier: "", hideIncomplete: false })).map(entry);   // (the old page's kind of recipe has no pick here, so one kept from before hides nothing)
+    let rows = everyRow.filter(x => !bare(x.r));
+    // picked in the search on top: that one is shown whatever the filters say, until you look for something else
+    if (P.find) P.keep = P.find;
+    const isKept = x => Array.isArray(P.keep) ? x.r.name === P.keep[1] : x.k === P.keep;
+    let kept = null;
+    if (P.keep && !rows.some(isKept)) kept = A.computeRows(A.data, Object.assign({}, s, { tier: "", search: "", maxSkill: 0, minListings: 0, hideScarce: false, hideIncomplete: false })).map(entry).find(isKept) || null;
     if (prefs.order === "sold") rows.sort((a, b) => (b.sold || 0) - (a.sold || 0));
     if (s.favOnly) rows = rows.filter(x => A.favs[x.k]);
-    const daily = rows.filter(x => x.sold >= 1 && x.r.profit > 0), any = !!(s.search || "").trim() || s.favOnly || P.find || daily.length < 3;   // (a search looks through everything)
+    const daily = rows.filter(x => x.sold >= 1 && x.r.profit > 0), any = typed_ || s.favOnly || P.keep || daily.length < 3;   // (a search looks through everything)
     if (P.show.value !== (any ? "all" : prefs.show || "daily")) P.show.set(any ? "all" : prefs.show || "daily");
     if (!any && P.show.value === "daily") rows = daily;
     rows = rows.filter(x => A.favs[x.k]).concat(rows.filter(x => !A.favs[x.k]));
+    if (typed_ || s.favOnly) rows = rows.concat(everyRow.filter(x => bare(x.r) && (!s.favOnly || A.favs[x.k])));
+    if (kept && !rows.includes(kept)) rows = [kept].concat(rows.filter(x => x.k !== kept.k));
     let most = P.most, on = P.on;
     if (P.find) { const f = rows.findIndex(x => Array.isArray(P.find) ? x.r.name === P.find[1] : x.k === P.find); if (f >= 0) { on = rows[f].k; most = P.most = Math.max(most, f + 3); } P.scroll = f >= 0; P.find = null; }
-    const show = rows.slice(0, most), max = Math.max(...show.map(x => Math.max(x.t.sell, x.t.mats + x.t.cut)), 1);
+    const show = rows.slice(0, most), sold_ = show.filter(x => !bare(x.r)), max = Math.max(...(sold_.length ? sold_ : show).map(x => Math.max(x.t.sell, x.t.mats + x.t.cut)), 1);
     show.forEach(x => { x.max = max; });
     if (P.base !== sig(base(s))) { P.stage.clear(); P.base = sig(base(s)); }
     P.items = rows;
