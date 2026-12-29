@@ -17,6 +17,7 @@ SC.EVERY = 45          -- seconds between two small updates
 SC.CALM = 10           -- ... and this long without a click
 SC.KEYS = 80           -- items in one small update
 SC.ANSWER = 180        -- seconds to wait for a full scan's listings (they took 53 for 298,737 of them, 12/28/2026)
+SC.LIMIT = 900         -- the game answers one full scan in about this long (6 minutes after one it stayed silent, 12/28/2026)
 SC.KEEP = 24 * 3600    -- an older scan is thrown away
 SC.ENOUGH = 200        -- items to compare before a house is recognised by its prices
 
@@ -149,7 +150,7 @@ function SC.state()
 end
 
 local function begin(other)
-  job = { at = GetTime(), stage = "asking", i = 0, items = {}, worst = 0, other = other }
+  job = { at = GetTime(), asked = clock(), stage = "asking", i = 0, items = {}, worst = 0, other = other }
   worker:Show()
 end
 
@@ -161,6 +162,7 @@ function SC.start()
   if job and not job.other then return false end
   -- the list from a moment ago is still coming in: a new scan would read that one again and call it new
   if GetTime() - (SC.heardAt or -1e9) < 60 then say("a scan just came in. Try again in a minute.") return false end
+  if SC.again() > 0 then say("the game allows a full scan about every 15 minutes. The next one is in " .. math.ceil(SC.again() / 60) .. " min.") return false end
   begin()
   local ok, err = pcall(A.ReplicateItems)
   if not ok then stop("refused (" .. tostring(err) .. ")", "the game wouldn't start a scan.") return false end
@@ -192,11 +194,11 @@ local function whichHouse(scores)
   return MH and MH.confirmed   -- told by its listings this visit
 end
 
--- Seconds until another full scan is worth asking for: a minute after any (its list is still coming in), and when the
--- game left one unanswered, a quarter of an hour after the last that worked.
+-- Seconds until another full scan is worth asking for: a minute after any (its list is still coming in), and a quarter of an
+-- hour after the last one the game answered, a /reload or another addon's scan included.
 function SC.again()
-  local left = 60 - (GetTime() - (SC.heardAt or -1e9))
-  if SC.refused then left = math.max(left, 900 - (GetTime() - SC.refused)) end
+  local d = type(MarginScannerDB) == "table" and tonumber(MarginScannerDB.scanAsked)
+  local left = math.max(60 - (GetTime() - (SC.heardAt or -1e9)), d and math.min(SC.LIMIT, SC.LIMIT - (clock() - d)) or 0)
   return left > 0 and left or 0
 end
 
@@ -208,6 +210,9 @@ end
 local function budget(j, dt)
   if SC.BUDGET < 0 then return SC.BUDGET end
   local ms = j.ms or SC.BUDGET / 2
+  -- the usual pace changes too (you tabbed out, walked off): quicker frames are always the game's own doing, slower ones
+  -- are when the scan is hardly in them
+  if dt < usual or ms <= 1.5 then pace(dt) end
   if dt > math.max(usual * 1.2, 1 / 60 + 0.001) then
     j.cap = ms * 0.85   -- too much: from here on it only feels its way up, so it doesn't happen again a moment later
     ms = math.max(1, ms * 0.7)
@@ -223,7 +228,6 @@ function STAGES.asking(j)
   local n = AH().GetNumReplicateItems() or 0
   if j.heard and n > 0 then j.n, j.stage, j.answered = n, "reading", GetTime() - j.at return end
   if GetTime() - j.at > SC.ANSWER then
-    SC.refused = SC.last and GetTime() - SC.last.at < 900 and SC.last.at or nil
     stop("no answer", j.closed and "the listings didn't come in. Leave the auction house open until the scan is done, about a minute and a half."
       or "the auction house didn't answer. It may only allow a full scan every 15 minutes or so: try again a bit later.")
   end
@@ -285,7 +289,7 @@ local function finish(j)
   d.scan[house] = { t = t, n = j.n, p = table.concat(out, ",") }
   read[house] = { t = t, map = map }
   if MarginHouse then MarginHouse.confirmed = house end
-  SC.last, SC.refused = { house = house, n = j.n, at = GetTime() }, nil
+  SC.last = { house = house, n = j.n, at = GetTime() }
   local name = MarginAuction.houseName and MarginGold.houseShort(MarginAuction.houseName(house)) or house
   return "done", string.format("scanned %s listings in %.0f seconds. Prices for %s items at %s are live.", commas(j.n), GetTime() - j.at, commas(#out), name)
 end
@@ -429,7 +433,7 @@ local function barText()
   local text = name .. " " .. WHITE .. (MA.ago(at) or fileDay()) .. "|r"
   local l = SC.last
   if l and l.house == house and GetTime() - l.at < 60 then text = text .. " \194\183 " .. commas(l.n) .. " listings"
-  elseif SC.refused and SC.again() > 60 then text = text .. " \194\183 next scan in " .. math.ceil(SC.again() / 60) .. " min" end
+  elseif SC.again() > 60 then text = text .. " \194\183 next scan in " .. math.ceil(SC.again() / 60) .. " min" end
   return text, nil
 end
 SC.barText = barText
@@ -522,7 +526,8 @@ ev:SetScript("OnEvent", function(_, event)
     -- the game says this again and again while it loads item names: one reading each list is enough
     local quiet = GetTime() - (SC.heardAt or -1e9)
     SC.heardAt = GetTime()
+    if job and not job.heard and type(MarginScannerDB) == "table" then MarginScannerDB.scanAsked = job.asked end
     if job then job.heard = true
-    elseif open() and quiet > 300 then begin(true) job.heard = true end   -- another addon scanned: the same list, for free
+    elseif open() and quiet > 300 then begin(true) job.heard, MarginScannerDB.scanAsked = true, clock() end   -- another addon scanned: the same list, for free
   else answered() end
 end)

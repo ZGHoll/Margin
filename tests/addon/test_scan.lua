@@ -96,10 +96,16 @@ check("a scan just came in: no new one", SC.start() == false and sent == 1 and s
 fireAll("REPLICATE_ITEM_LIST_UPDATE")
 check("the game's repeats start nothing", SC.state() == nil)
 
+-- ---- the game answers one full scan in about 15 minutes: that's said at once, not after three minutes of waiting
+T, C = T + 400, C + 400
+check("too soon: no scan is asked for, and when the next one is", SC.start() == false and SC.state() == nil and sent == 1 and said[#said]:find("next one is in %d+ min") ~= nil, said[#said])
+check("a /reload doesn't forget it", (MarginScannerDB.scanAsked or 0) > 0 and SC.again() > 300)
+local function later() MarginScannerDB.scanAsked = nil end   -- (as if a quarter of an hour had passed)
+
 -- ---- at the goblins' house: recognised by its prices, your own house untouched
 T, C = T + 400, C + 400
 fill(3)
-SC.start() fireAll("REPLICATE_ITEM_LIST_UPDATE") run()
+later() SC.start() fireAll("REPLICATE_ITEM_LIST_UPDATE") run()
 check("another house: told by its prices", said[#said]:find("Blackwater PvP", 1, true), said[#said])
 check("your house's prices stay", MA.now(1001) == 111, MA.now(1001))
 check("its own are kept", MA.now(1001, "1:121") == 303 and select(2, MA.now(1001, "1:121")) == C)
@@ -109,25 +115,26 @@ T, C = T + 400, C + 400
 fireAll("AUCTION_HOUSE_CLOSED") fireAll("AUCTION_HOUSE_SHOW")
 fill(40)
 local before = MarginScannerDB.scan["1:113"].t
-SC.start() fireAll("REPLICATE_ITEM_LIST_UPDATE") run()
+later() SC.start() fireAll("REPLICATE_ITEM_LIST_UPDATE") run()
 check("no house matches: nothing kept", said[#said]:find("couldn't tell which auction house", 1, true) and MarginScannerDB.scan["1:113"].t == before, said[#said])
 T = T + 400
 for _, r in ipairs(rows) do r[3] = 0 end
-SC.start() fireAll("REPLICATE_ITEM_LIST_UPDATE") run()
+later() SC.start() fireAll("REPLICATE_ITEM_LIST_UPDATE") run()
 check("nothing readable: nothing kept", said[#said]:find("broke off", 1, true) and MarginScannerDB.scan["1:113"].t == before, said[#said])
 
 -- ---- the game doesn't answer, or the house closes
 T = T + 400
-SC.start() run(2500)
+later() SC.start() run(2500)
 check("the listings take their time: still waiting after 50 seconds", SC.state() == "asking")
 run(20000)
 check("no answer: says so and stops", SC.state() == nil and said[#said]:find("didn't answer", 1, true), said[#said])
-SC.start()
+later() SC.start()
 fireAll("AUCTION_HOUSE_CLOSED")
 check("closed while waiting: the listings can still come", SC.state() == "asking")
 run(20000)
 check("...and if they don't, it says to leave it open", SC.state() == nil and said[#said]:find("Leave the auction house open", 1, true), said[#said])
 AH.ReplicateItems = function() error("blocked") end
+later()
 check("refused by the game", SC.start() == false and SC.state() == nil and said[#said]:find("wouldn't start", 1, true), said[#said])
 AH.ReplicateItems = function() sent = sent + 1 end
 
@@ -136,7 +143,7 @@ fireAll("AUCTION_HOUSE_SHOW")
 fill(1)
 for i = #rows, 1, -1 do if rows[i][1] == 1002 then table.remove(rows, i) end end
 rows[#rows + 1] = { 1002, 1, 500000 }
-SC.start() fireAll("REPLICATE_ITEM_LIST_UPDATE") run()
+later() SC.start() fireAll("REPLICATE_ITEM_LIST_UPDATE") run()
 check("one listing at thousands of times its price is left out", MA.now(1002) == nil and MA.now(1003) == 103, MA.now(1002))
 
 -- ---- another addon's scan is read too, quietly
@@ -235,7 +242,7 @@ local function text() bar.scripts.OnUpdate(bar, 1) return plain(bar.text.text) e
 MarginPrices.time = C - 40 * 60
 MarginScannerDB.scan["1:113"].t = C - 4 * 3600
 SC.forget()
-SC.last, SC.refused, SC.heardAt = nil, nil, nil
+SC.last, SC.heardAt = nil, nil later()
 check("bar: how old the price file is", text() == "Prices 40 min ago", text())
 check("bar: Scan is ready", bar.go.al == 1 or bar.idle == true)
 MarginPrices.time = nil
@@ -244,6 +251,7 @@ check("bar: a file with only its date", text():find("^Prices from %d%d/%d%d/%d%d
 MarginPrices.time = C - 40 * 60
 fill(1.05)
 T, C = T + 400, C + 400
+later()
 bar.go.scripts.OnClick(bar.go)
 check("bar: waiting, with the seconds", text() == "Waiting for the listings 0s", text())
 SC.BUDGET = -1
@@ -254,11 +262,9 @@ run()
 check("bar: done, with how many", text() == "Prices just now \194\183 1,802 listings" and not bar.fill.shown, text())
 check("bar: not again within a minute", bar.idle == false)
 T, C = T + 120, C + 120
-check("bar: then just its age, and ready", text() == "Prices 2 min ago" and bar.idle == true, text())
-SC.start() T = T + 190 SC.worker.scripts.OnUpdate(SC.worker, 0.02)
-check("bar: the game said no: when the next one is", text() == "Prices 2 min ago \194\183 next scan in 10 min" and bar.idle == false, text())
-T = T + 800
-check("bar: and ready after that", text() == "Prices 2 min ago" and bar.idle == true, text())
+check("bar: then its age, and when the next scan is", text() == "Prices 2 min ago \194\183 next scan in 13 min" and bar.idle == false, text())
+C = C + 1000 T = T + 1000
+check("bar: ready a quarter of an hour after", bar.idle == false and text() == "Prices 18 min ago" and bar.idle == true, text())
 MH.confirmed = "1:121"
 check("bar: at another house it names it", text():find("^Blackwater PvP 5?4? ?") ~= nil and text():find("ago", 1, true) ~= nil, text())
 MH.confirmed = nil
@@ -275,7 +281,7 @@ do
   SC.BUDGET = 4
   T, C = T + 2000, C + 2000
   MH.clicked = -1e9
-  SC.start()
+  later() SC.start()
   for _ = 1, 200 do T = T + 1 / 60 SC.worker.scripts.OnUpdate(SC.worker, 1 / 60) end
   fireAll("REPLICATE_ITEM_LIST_UPDATE")
   local dt = 1 / 60
