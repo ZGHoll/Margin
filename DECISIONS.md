@@ -5,6 +5,10 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Product
 
+- **Gear prices by version, flips from your own scan, your crafts first** (12/29/2026, Zach: "Two lists and Yours on top. Those look best."; after 2.0.9). "Potent Belt of the Tiger" and "of the Bear" are two things
+  with two prices: tooltip, Sell, your auctions and the disenchant queue each go by the piece's own version, never by the belt. A version needs the same proof as any item (a day of prices, two listed) or it has no
+  price. Flips come from your last scan, "Sells every day" on top and "Sells less often" under it; the price file's own stay while they're still there, and stand alone (with their age) without a scan. Best crafts opens
+  with what your own characters can make, by profit and how many sell (sales count up to 10 a day, so a 1-silver bolt that sells by the thousand doesn't lead), then the best of every profession.
 - **Rare bosses in the dungeon tracker** (12/29/2026, Zach: "We need to differentiate on our dungeon tracker which bosses are rares", then "yes, build the rare bosses tracker"; after 2.0.9): under the bosses with the game's own silver dragon, grey until you've seen one, then
   "here", checked off when killed. They never count toward "4 of 6" or a clear. A rare is a boss that isn't there on every run, not every silver dragon: VanCleef, Timmy, Zigris, Lord Roccor, Loregrain and Stilgiss always stand there and are ordinary bosses. Scarlet Monastery's three (one spot, Graveyard only) show once
   seen. Most have no entry in the game's boss list, so the corpse tells (your target, its nameplate, the loot window). Nothing new is saved or sent.

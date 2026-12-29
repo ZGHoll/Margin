@@ -300,10 +300,18 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
   first); one-folder pick; QR from addon to phone.
 - Not checked: Opera's auto sync in a real Opera. (A Features part switched back on: it asks for a reload, checked 12/29/2026.)
 
-### Addon review, 12/29/2026 (Zach: "See what can be refined, adjusted, improved, or added"): waits for Zach's picks
-**1 to 3 mocked up** (12/29/2026, sent to Zach and in #general-testing; pictures in 8 Mockups and tests/Addon review 12-29): wait for his OK. Gear prices: one design. Flips: 1 two lists (sells every day on
-top, my pick) or 2 one list. Crafts: 1 yours on top of everyone's (my pick) or 2 a Yours / Everyone's picker. In the gear picture, four of eight green pieces go to the disenchant queue today though
-each sells for more even at the cheapest listing.
+### Addon review, 12/29/2026 (Zach: "See what can be refined, adjusted, improved, or added"): 1 to 3 built, twelve new ideas mocked up
+**1 to 3 are built** (Zach, 12/29/2026: "Two lists and Yours on top. Those look best."), on `hub-ideas` and in the game folder, not on main: they go out after 2.0.9 with the scan. The price file on
+main already has each gear version's price (`versions`, `addon_versions` in update_data.py; older addons skip it). The addon's part is `MarginVersions` at the top of MarginHouse.lua, on purpose not a file of
+its own (a new file needs a full game restart), flips `SC.deals` / `SC.still`, crafts `yourCrafts` in MarginHubPages.lua. **Not tried in game:** a green "of the Bear" piece in the bags on Sell with its own
+name, price and lowest listing (`GetItemKeyFromItem` and the links of listings), its tooltip price, Flips after a scan, Best crafts.
+**Twelve more ideas mocked up** (Zach: "compare Margin with other addons and rank the ideas, mock them up in order of most impactful to least. Do not avoid cosmetic changes"; sent to Zach and in
+#general-testing; pictures in 8 Mockups and tests/Addon ideas 12-29): wait for his picks. In order: 1 Next up (Home as one list of what makes gold now) 2 level a profession, cheapest way, a bought step
+holds still (the game's `SkillLineAbility` table has where each recipe turns yellow and grey: found for all 471 Tailoring recipes; 175 recipes in all have no learning skill in recipes.json) 3 undercut: cancel,
+take back, post again 4 your bags, one answer each 5 watch list with your own price (idea 7 below) 6 what you paid and got for an item, chart to point at 7 roomier lists (looks) 8 a recipe's tooltip: pays for
+itself after N, who knows it 9 cheapest Waylaid Crates (`data/crates.json`) 10 the market as a map (looks; also fixes 5 below) 11 your runs with pictures, a card when you've cleared it (looks) 12 a gold goal.
+What other addons and sites do well, with links: scratch notes, the ranking above has what matters. Avoid what people complain about there: background searches that block a click, confident wrong prices,
+tooltip stutter, panels with no off switch, features behind a paywall.
 Every page of the newest build drawn and read, against usage (24 players, week of 12/21) and Horde PvP's numbers. Each visual one needs a mockup first.
 1. **Gear with random names ("of the Bear") has no Margin price**: nothing on its tooltip, not on Sell, and the disenchant queue can't say it's worth more sold. 2,816 of 4,088 green
    weapons and armor have no usual price (part of them are just never listed). The hourly data already keeps one per version (`market_key`, "12031~b12740"); the game gives a bag item's version
