@@ -53,15 +53,14 @@ something is done, take it out (git keeps it). The long version, with every fini
 
 ## Where things are
 - **Scanning the auction house (12/28, Zach: "I think we should have the ability to scan, and then yes, live scan and maybe micro updates"): built on the branch `scan`, not on `main`; merged into `certified`,
-  so it's in Zach's game folder (a new file: quit WoW and reopen).** `MarginScan.lua`, `test_scan.lua`. `/margin ah scan` reads the whole house (`ReplicateItems`), an item's own search gives
-  its exact price, and small updates recheck bags and auctions every 45 seconds while nobody clicks. Newest price wins, the hourly file included. Kept per house, never uploaded; a scan's house is told by its prices.
-  Each scan leaves a line in the saved file, `scanLog`: how long the answer took, slowest frame, which house matched. First real scan 12/28, 7:28 PM: it works and knew the house (98%), but the game took about 53 s to send
-  298,737 listings (Margin gave up at 30, now 180) and reading them took 30 s. Zach: "No stutters, no delays": reading now uses only the time frames have to spare (about 12 to 18 s expected), the house check and
-  saving go in pieces, and the price lists load in pieces after login (the first tooltip hitched for 40 to 50 ms). A scan 6 minutes after the first was never answered: about one in 15 minutes (`scanAsked`, the bar says when).
-  Same evening (Zach: "Build both, and have Sharing data be on automatically"): it scans by itself when the house opens and prices are over 15 minutes old (`gold.autoScan`), and scans go to guild and party
-  (`MarginScanShare.lua`, `gold.shareScans`, `test_scan_share.lua`; 7,447 prices in 130 messages, about 2.5 minutes, tried with two pretend players only). Next: a mockup of a small "Prices 2h ago · Reload" link.
-  **Waiting on Zach:** a scan with this build (quit WoW first, there's a new file), then `/reload`; two players in one guild for sharing; the slim bar with Scan
-  (his pick, built, with its switch in Settings > Auction house, `gold.liveAH`) looked at in game. When both are fine: merge `scan` into `main`.
+  which is what's in Zach's game folder.** `MarginScan.lua`, `MarginScanShare.lua`, `test_scan.lua`, `test_scan_share.lua`. Newest price wins, the hourly file included; never uploaded.
+  It starts by itself when the house opens and prices are over 2 minutes old (`gold.autoScan`), waits while you click, and goes to guild and party (`gold.shareScans`, 7,447 prices in 130 messages, about 2.5
+  minutes, tried with two pretend players only). An item's own search gives its exact price; small updates recheck bags and auctions (`gold.liveAH`).
+  **Rebuilt the same evening:** the first one read every listing (`ReplicateItems`, 300,000), and the game itself stuttered for four minutes (81 ms a frame while only waiting; Zach: "There was a LOT of
+  stuttering"). Now it's the game's browse search by category, a page at a time, about 7,000 lines in 16 or so requests; at most 5 ms of Margin's own work in a frame (measured outside the game). A line has only the
+  cheapest price, so the market price is worked out with `low` in the price file (on `main`, a letter an item: how far under its price the cheapest one was) and `SC.guess` (`SC.PULL` 0.5: not yet checked against
+  two hourly files in a row, `low1.lua` and `low2.lua` in the temp folder). Each scan leaves a line in the saved file, `scanLog`: frame times before and during, slowest frame, pages.
+  **Waiting on Zach:** `/reload`, open the auction house, leave it for half a minute, `/reload`. Then: two players in one guild for sharing, a mockup of a small "Prices 2h ago, Reload" link, merge `scan` into `main`.
 - **Next: addon 2.0.9, on `main`, not released.** In it: the new craft requests, auction house times to copy, item tooltips in one line, today's price first, the rest with Shift (12/28), Everloot's newest spots and the weekly audit's addon fixes (12/27).
   Test version 3 is with the testers (#general-testing) and the same files are in Zach's game folder. Needs their results, then Zach's "release it".
 - **Addon 2.0.8** is out (12/26, 4:30 PM, Europe; CurseForge file 10638168 and Wago, `addon-live` = c936cc6). 2.0.7 at noon, 2.0.6 the same morning. 12/25: 2.0.4 (everything that was waiting on `main`) and 2.0.5.
