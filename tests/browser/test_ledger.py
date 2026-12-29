@@ -153,7 +153,7 @@ with sync_playwright() as p:
         ok(f"{m}: three numbers in one row, apart", pg.evaluate("(()=>{const k=[...document.querySelectorAll('.k-ldn b')].map(x=>{const r=document.createRange();r.selectNodeContents(x);return r.getBoundingClientRect()});return k[0].right+6<k[1].left&&k[1].right+6<k[2].left&&Math.abs(k[0].top-k[2].top)<2})()"))
         for k in "awd":
             way(pg, k)
-            ok(f"{m} {k}: the hint and the day's words are apart", pg.evaluate("(()=>{const a=document.querySelector('.k-ldh'),r=document.createRange();r.selectNodeContents(a);const q=[...r.getClientRects()],b=document.querySelector('.k-lds').getBoundingClientRect(),p=document.querySelector('.k-ldp').getBoundingClientRect();return (innerWidth<500?!a.offsetWidth:q.length>0)&&q.every(x=>x.right+4<=b.left&&x.bottom<=p.top+8)&&b.bottom<=p.top+4})()"))
+            ok(f"{m} {k}: the hint and the day's words are apart", pg.evaluate("(()=>{const a=document.querySelector('.k-ldh'),r=document.createRange();r.selectNodeContents(a);const q=[...r.getClientRects()],b=document.querySelector('.k-lds').getBoundingClientRect(),p=document.querySelector('.k-ldp').getBoundingClientRect();return (innerWidth<861?!a.offsetWidth:q.length>0)&&q.every(x=>x.right+4<=b.left&&x.bottom<=p.top+8)&&b.bottom<=p.top+4})()"))
         if w < 500:
             q = pg.locator(".k-ldc").bounding_box(); pg.touchscreen.tap(q["x"] + q["width"] * 0.5, q["y"] + 100); pg.wait_for_timeout(200)
             ok(f"{m}: 'All' instead of 'Since you started'", pg.locator(".k-ldw button[data-k=a]").inner_text() == "All")
