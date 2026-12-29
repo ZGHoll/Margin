@@ -203,6 +203,49 @@ local function gear(id)
   return class == 2 or class == 4
 end
 
+-- ---------------------------------------------------------------- deals
+-- What a scan found listed well under its usual price, for the Flips page (Zach, 12/29/2026: from your own scan, not the
+-- price file). The site's rules (market_flips in update_data.py): a flip is cheap by itself, so not when the whole market
+-- came down to that price, and not when it's so cheap that it's bait. Kept by category, each as soon as it's in:
+-- MarginScannerDB.deals[house][category] = { t = when, p = "item:cheapest,..." }.
+SC.DEAL, SC.BAIT, SC.FELL, SC.LEAST = 0.75, 0.25, 0.7, 5000   -- (LEAST: 50 silver on one, after the cut)
+local function cheap(low, usual, now)
+  return low <= math.min(usual, now or usual) * SC.DEAL and low >= usual * SC.BAIT and (now or usual) >= usual * SC.FELL
+end
+local OLD = 3 * 3600   -- a scan older than this only counts when the price file is older still
+local found, foundSig = nil, nil
+-- { { id, low, usual, gain }, ... }, the most profit on one first, and when it was scanned. nil: no scan that counts.
+function SC.deals(house)
+  local all = type(MarginScannerDB) == "table" and type(MarginScannerDB.deals) == "table" and MarginScannerDB.deals[house or ""]
+  if type(all) ~= "table" then return nil end
+  local MH, made, at, sig = MarginHouse, tonumber(MarginPrices and MarginPrices.time) or 0, nil, { house, MarginHouse.rev }
+  for i = 1, #CLASSES do
+    local c = all[i]
+    local t = type(c) == "table" and type(c.p) == "string" and tonumber(c.t) or nil
+    if t and (t >= made or clock() - t < OLD) then at = math.min(at or t, t) sig[#sig + 1] = i .. "@" .. t end
+  end
+  if not at then return nil end
+  sig = table.concat(sig, " ")
+  if sig == foundSig then return found, at end
+  local list, cut, off = {}, 1 - (MarginGold.cutFor and MarginGold.cutFor(house) or 0.05), time() - clock()   -- (off: this PC's clock)
+  for i = 1, #CLASSES do
+    local c = all[i]
+    if sig:find(" " .. i .. "@", 1, true) then
+      for id, low in c.p:gmatch("(%d+):(%d+)") do
+        id, low = tonumber(id), tonumber(low)
+        -- you've looked at it since: bought up, or not that cheap any more
+        if MH.confirmed == house and (MH.seenAt[id] or 0) - off >= c.t then low = MH.lowest[id] end
+        local usual, sure = MarginAuction.normal(id, house)
+        local gain = low and usual and math.floor(usual * cut) - low or 0
+        if gain >= SC.LEAST and sure == "solid" and cheap(low, usual) then list[#list + 1] = { id = id, low = low, usual = usual, gain = gain } end
+      end
+    end
+  end
+  table.sort(list, function(a, b) if a.gain ~= b.gain then return a.gain > b.gain end return a.id < b.id end)
+  found, foundSig = list, sig
+  return list, at
+end
+
 local function log(j, how)
   local d = MarginScannerDB
   if type(d) ~= "table" then return end
@@ -340,6 +383,7 @@ local function settle(j)
         m[2], m[4] = m[2] + (r.totalQuantity or 1), true
         if each < m[1] then m[1], m[3] = each, r.containsOwnerItem end
       end
+      low[id][5] = j.order[j.class]
     end
     n = n + 1
     if n % 32 == 0 then MarginUI.breathe() end
@@ -359,7 +403,8 @@ local function settle(j)
   j.house = j.house or whichHouse(j)
   if not j.house then return end
   -- what each goes for, from the price file's own order; all the categories so far when the house was only told now
-  local todo, map = j.told and low or j.low, {}
+  local todo, map, deals = j.told and low or j.low, {}, {}
+  for i = j.told and j.class or 1, j.class do deals[j.order[i]] = {} end
   j.told = true
   local was = MarginAuction.fileOf(j.house)
   n = 0
@@ -371,9 +416,17 @@ local function settle(j)
       local each = math.max(1, math.floor(SC.guess(m[1], w and w[1], w and w[2]) + 0.5))
       map[id], j.made[id] = each, each
     end
+    -- (yours may be the cheapest; and a kind of gear in several versions has no one usual price)
+    if sure == "solid" and not m[3] and not (m[4] and gear(id)) and deals[m[5]] and cheap(m[1], usually, w and w[1]) then
+      table.insert(deals[m[5]], id .. ":" .. math.floor(m[1]))
+    end
     n = n + 1
     if n % 32 == 0 then MarginUI.breathe() end
   end
+  local d = MarginScannerDB
+  d.deals = type(d.deals) == "table" and d.deals or {}
+  d.deals[j.house] = type(d.deals[j.house]) == "table" and d.deals[j.house] or {}
+  for c, l in pairs(deals) do d.deals[j.house][c] = { t = clock(), p = table.concat(l, ",") } end
   SC.take(j.house, clock(), map, false)
   lastRead[j.house] = lastRead[j.house] or {}
   lastRead[j.house][j.order[j.class]] = clock()

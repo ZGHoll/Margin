@@ -485,8 +485,10 @@ local function refreshHome(p, _, fresh)
     local k = b.craft
     if k then fillCard(c[1], k[1], "+" .. coins(k[2]) .. " each", k[3] .. (k[4] > 0 and (" " .. k[4]) or ""), function() HB.open("craft", k[1]) end, icon(k[6], k[1]), nil, nil, k[5], itemId(k[6], k[1]))
     else fillCard(c[1], nil, nil, "no good craft right now") end
-    local f = b.flip
-    if f then fillCard(c[2], f[1], "+" .. coins(f[2]), (f[9] or 1) > 1 and HB.firstFit(CARD_W - 20, "for " .. f[9] .. " \194\183 " .. f[3] .. "% below normal", "for " .. f[9] .. " \194\183 " .. f[3] .. "% below") or f[3] .. "% below normal", function() HB.open("flip", f[1]) end, icon(f[5], f[1]), nil, nil, f[4], itemId(f[5], f[1]))
+    local f, daily, less = b.flip, HB.liveFlips()
+    local key = f and f[1]
+    if daily and (daily[1] or less[1]) then f = HB.asFlip(daily[1] or less[1]) key = f[5] end
+    if f then fillCard(c[2], f[1], "+" .. coins(f[2]), (f[9] or 1) > 1 and HB.firstFit(CARD_W - 20, "for " .. f[9] .. " \194\183 " .. f[3] .. "% below normal", "for " .. f[9] .. " \194\183 " .. f[3] .. "% below") or f[3] .. "% below normal", function() HB.open("flip", key) end, icon(f[5], f[1]), nil, nil, f[4], itemId(f[5], f[1]))
     else fillCard(c[2], nil, nil, "no good flip right now") end
     local d = b.dungeon
     if d and MarginUI.on("dungeons") then fillCard(c[3], shortDungeon(d[1]), perHour(d[2]), d[3] .. " players" .. (d[4] ~= "" and (" \194\183 " .. d[4]) or ""), function() HB.open("dungeon", d[1]) end, nil, IT.art(d[1]))
@@ -637,17 +639,111 @@ local function crafts()
   if b and type(b.crafts) == "table" then return b.crafts, true end
   return b and b.craft and { b.craft } or {}, false
 end
+-- What your own characters can make at a profit (Zach, 12/29/2026, "Yours on top"): every recipe Margin has seen, at today's
+-- prices, in the same rows as the price file's (+ who can make it, and a cooldown's time). What sells at least one a day
+-- first, then the rest, the most profit first. One that's in the file's list too keeps the file's numbers.
+local mineList, mineSig
+local function cooldownOf()
+  local out = {}
+  if not (MarginUI.on("cds") and MarginCooldowns and MarginCooldowns.list) then return out end
+  for _, c in ipairs(MarginCooldowns.list()) do   -- (ready ones first, then the soonest)
+    local id = not c.acct and MarginCooldowns.item(c)
+    if id and not out[id] then out[id] = c end
+  end
+  return out
+end
+local function matCost(id)
+  local ah, vendor = each(id), MarginProfession and MarginProfession.vendorPrice and MarginProfession.vendorPrice(id)
+  if vendor and vendor > 0 and (not ah or vendor < ah) then return vendor end
+  return ah
+end
+local LEAST = 100   -- a craft that makes less than a silver isn't worth a row
+local function yourCrafts()
+  local all, h = MarginRequests and MarginRequests.all and MarginRequests.all() or {}, house()
+  if not h then return {}, #all end
+  local cds, sig = cooldownOf(), { h, tostring(all), MarginHouse and MarginHouse.rev or 0, tostring(MarginPrices and MarginPrices.time), MarginScan and MarginScan.scannedAt and MarginScan.scannedAt(h) or 0 }
+  sig = table.concat(sig, " ")
+  if sig ~= mineSig then
+    local list, file, cut = {}, {}, 1 - (MarginGold.cutFor and MarginGold.cutFor(h) or 0.05)
+    for _, c in ipairs(crafts()) do if (c[6] or 0) > 0 then file[c[6]] = c end end
+    for _, r in ipairs(all) do
+      local row = file[r.id]
+      if row then
+        local c = {}
+        for i = 1, 10 do c[i] = row[i] end
+        list[#list + 1] = c
+        c.r = r
+      else
+        local usual, sure = MarginAuction.normal(r.id, h)
+        if usual and sure ~= "rough" and #r.mats > 0 then
+          local sells, cost, mats = math.floor(math.min(usual, IT.today(r.id, h) or usual) * r.many * cut), 0, {}
+          for _, m in ipairs(r.mats) do
+            local one = matCost(m[1])
+            if not one then cost = nil break end
+            cost = cost + one * m[2]
+            mats[#mats + 1] = { m[1], false, m[2], one * m[2] }   -- (its name: looked up when shown)
+          end
+          if cost and sells - cost >= LEAST then
+            local hist = IT.hist(r.id, h)
+            list[#list + 1] = { "", sells - cost, r.prof, 0, 1, r.id, cost, sells, mats, hist and hist.sold and hist.sold * 10 or -1, r = r }
+          end
+        end
+      end
+    end
+    table.sort(list, function(a, b)
+      local x, y = (a[10] or -1) >= 10, (b[10] or -1) >= 10
+      if x ~= y then return x end
+      if a[2] ~= b[2] then return a[2] > b[2] end
+      return a[6] < b[6]
+    end)
+    mineList, mineSig = list, sig
+  end
+  for _, c in ipairs(mineList) do   -- (a cooldown runs on, and the game knows more names by now)
+    c.cd = cds[c[6]]
+    local name, q = IT.name(c[6])
+    c[1], c[5] = name, q or c[5]
+  end
+  return mineList, #all
+end
+HB.yourCrafts = yourCrafts   -- (for tests)
 local function soldText(c)
   local n = c[10]
   if not n or n < 0 then return nil end
   return n < 10 and "under 1 a day" or ("~" .. commas(n / 10) .. " a day")
 end
+local MINE, MINE_H = 5, function(n) return 32 + n * HB.ROW + 8 end
 HB.add("crafting", { key = "crafts", label = "Best crafts", build = function(p)
-  p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "Best crafts today, by profit and how many sell")
-  p.L = HB.rows(p.box, { valueW = 100, midW = 110, whole = true, empty = "No craft prices for this market yet.", more = p.box.note })
+  p.mine = HB.panel(p, 0, p.top, PW, MINE_H(MINE), "You can make, all your characters")
+  p.M = HB.rows(p.mine, { valueW = 100, midW = 110, n = MINE, more = p.mine.note })
+  p.box = HB.panel(p, 0, p.top + MINE_H(1) + GAP, PW, PH - p.top - MINE_H(1) - GAP, "Best of every profession")
+  p.L = HB.rows(p.box, { valueW = 100, midW = 110, empty = "No craft prices for this market yet.", more = p.box.note })
 end, refresh = function(p, _, fresh)
-  local list, full = crafts()
+  local mine, known = yourCrafts()
   local rows = {}
+  for i, c in ipairs(mine) do
+    local cd = c.cd
+    local char = c.r.char
+    if cd then char = not cd.me and cd.char or nil end   -- (whose cooldown it is)
+    local when = cd and (cd.ready and GREEN .. "ready now|r" or "ready in " .. MarginCooldowns.left(cd.readyAt - time())) or nil
+    local sub = char or c[3]
+    if when then sub = sub ~= "" and sub .. " \194\183 " .. when or when end
+    rows[i] = { icon = icon(c[6], c[1]), item = c[6], name = (QUALITY[c[5]] or WHITE) .. c[1] .. "|r", sub = sub,
+      mid = soldText(c) and grey(soldText(c)) or "", value = GREEN .. "+" .. coins(c[2]) .. "|r", go = function() HB.open("craft", c[6]) end }
+  end
+  p.M.emptyText = known > 0 and "Nothing your characters can make turns a profit at today's prices." or "Open your profession once, and what you can make shows here."
+  local n = math.max(1, math.min(MINE, #rows))
+  if p.shown ~= n then   -- (a shorter list: the other one gets the room)
+    p.shown = n
+    p.mine:SetHeight(MINE_H(n))
+    p.M.show(n)
+    p.box:SetPoint("TOPLEFT", 0, -p.top - MINE_H(n) - GAP)
+    local tall = PH - p.top - MINE_H(n) - GAP
+    p.box:SetHeight(tall)
+    p.L.show(math.floor((tall - 32 - 6) / HB.ROW))
+  end
+  p.M.set(rows, not fresh)
+  local list, full = crafts()
+  rows = {}
   for _, c in ipairs(list) do
     rows[#rows + 1] = { icon = icon(c[6], c[1]), item = itemId(c[6], c[1]), name = (QUALITY[c[5]] or WHITE) .. c[1] .. "|r",
       sub = c[3] .. (c[4] > 0 and (" " .. c[4]) or ""), mid = soldText(c) and grey(soldText(c)) or "",
@@ -675,7 +771,10 @@ HB.add("crafting", { key = "craft", tab = "crafts", hidden = true, build = funct
   p.price = bottomButton(p, "Its price", function() if p.craft then openItem(p.craft[6], "market") end end, false, p.add)
 end, refresh = function(p, name, fresh)
   local c
-  for _, x in ipairs(crafts()) do if x[1] == name then c = x end end
+  if type(name) == "number" then   -- one of yours
+    for _, x in ipairs((yourCrafts())) do if x[6] == name then c = x end end
+    if not c then name = IT.name(name) end
+  else for _, x in ipairs(crafts()) do if x[1] == name then c = x end end end
   p.craft = c
   if fresh then p.added = 0 p.add:SetLabel("Add materials to shopping list") end
   if not c then p.h.set(tostring(name or ""), "Not among today's best crafts any more.", "", "") end
@@ -691,7 +790,7 @@ end, refresh = function(p, name, fresh)
   set(p.box.note, "prices at " .. market())
   local rows = {}
   for _, m in ipairs(c[9] or {}) do
-    rows[#rows + 1] = { icon = icon(m[1], m[2]), item = itemId(m[1], m[2]), name = m[2], sub = "x" .. m[3], value = (m[4] or 0) > 0 and coins(m[4]) or grey("no price"),
+    rows[#rows + 1] = { icon = icon(m[1], m[2] or nil), item = itemId(m[1], m[2] or nil), name = m[2] or IT.name(m[1]), sub = "x" .. m[3], value = (m[4] or 0) > 0 and coins(m[4]) or grey("no price"),
       go = (m[1] or 0) > 0 and function() openItem(m[1], "market") end or nil }
   end
   p.L.set(rows, not fresh)
@@ -1302,10 +1401,62 @@ local function flips()
   if b and type(b.flips) == "table" then return b.flips, true end
   return b and b.flip and { b.flip } or {}, false
 end
+-- From your own scan when it's the newest thing Margin knows (Zach, 12/29/2026, "Two lists"): what sells every day, then
+-- what sells less often, and when it was scanned. nil: no such scan, so the price file's.
+local function liveFlips()
+  local all, at = nil, nil
+  if MarginScan and MarginScan.deals then all, at = MarginScan.deals(house()) end
+  if not all then return nil end
+  local daily, less = {}, {}
+  for _, x in ipairs(all) do
+    local h = IT.hist(x.id)
+    x.sold = h and (h.sold or 0) >= 1 and h.sold or nil
+    table.insert(x.sold and daily or less, x)
+  end
+  return daily, less, at
+end
+local function under(x) return math.floor((1 - x.low / x.usual) * 100 + 0.5) end
+-- The same as a row of the price file's, for the flip's own page and the home card: how many are that cheap isn't known.
+local function asFlip(x)
+  local name, q = IT.name(x.id)
+  return { name, x.gain, under(x), q or 1, x.id, x.low, x.usual }
+end
+HB.asFlip, HB.liveFlips = asFlip, liveFlips   -- (for tests)
+local function liveRow(x)
+  return { icon = icon(x.id), item = x.id, name = IT.colored(x.id), sub = x.sold and ("~" .. commas(x.sold) .. " a day") or nil,
+    mid = coins(x.low) .. grey(" \194\183 " .. under(x) .. "% under"), value = GREEN .. "+" .. coins(x.gain) .. "|r",
+    go = function() HB.open("flip", x.id) end }
+end
+local DAILY, LESS = "Sells every day", "Sells less often"
 HB.add("prices", { key = "flips", label = "Flips", feature = "ah", build = function(p)
   p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "Listed well under its usual price")
   p.L = HB.rows(p.box, { valueW = 90, midW = 190, more = p.box.note, empty = "No good flips at this market right now." })
+  local h = 32 + 8 * HB.ROW + 8
+  p.daily = HB.panel(p, 0, p.top, PW, h, DAILY)
+  p.D = HB.rows(p.daily, { valueW = 90, midW = 150, more = p.daily.note })
+  p.less = HB.panel(p, 0, p.top + h + GAP, PW, PH - p.top - h - GAP, LESS)
+  p.E = HB.rows(p.less, { valueW = 90, midW = 150, more = p.less.note })
 end, refresh = function(p, _, fresh)
+  local daily, less, at = liveFlips()
+  local both = daily ~= nil and #daily > 0 and #less > 0
+  p.box:SetShown(not both)
+  p.daily:SetShown(both)
+  p.less:SetShown(both)
+  local from = daily and ("your scan, " .. (MarginAuction.ago(at) or "today")) or nil
+  local function label(f, t) set(f.label, string.upper(t)) end
+  local function rowsOf(list) local r = {} for i, x in ipairs(list) do r[i] = liveRow(x) end return r end
+  if both then
+    label(p.daily, DAILY .. " \194\183 " .. from)
+    p.D.set(rowsOf(daily), not fresh)
+    p.E.set(rowsOf(less), not fresh)
+    return
+  elseif daily then
+    local list = #daily > 0 and daily or less
+    label(p.box, (#list == 0 and "Flips" or #daily > 0 and DAILY or LESS) .. " \194\183 " .. from)
+    p.L.set(rowsOf(list), not fresh)
+    return
+  end
+  label(p.box, "Listed well under its usual price")
   local list, full = flips()
   local rows = {}
   for _, f in ipairs(list) do
@@ -1479,7 +1630,10 @@ end
 HB.add("prices", { key = "item", tab = "market", hidden = true, build = buildItem, refresh = refreshItem })
 HB.add("prices", { key = "flip", tab = "flips", hidden = true, feature = "ah", build = buildItem, refresh = function(p, name, fresh)
   local f
-  for _, x in ipairs(flips()) do if x[1] == name then f = x end end
+  if type(name) == "number" then   -- one from your scan
+    for _, l in ipairs({ liveFlips() }) do if type(l) == "table" then for _, x in ipairs(l) do if x.id == name then f = asFlip(x) end end end end
+    if not f then name = IT.name(name) end
+  else for _, x in ipairs(flips()) do if x[1] == name then f = x end end end
   if f then refreshItem(p, f[5] or 0, fresh, f)
   else
     p.h.set(tostring(name or ""), "Not among today's flips any more.", "", "")

@@ -129,6 +129,49 @@ do   -- compared with the ten seconds after it
 end
 check("logged for looking into", MarginScannerDB.scanLog[1]:find("done: 300 items in 7 pages", 1, true) and MarginScannerDB.scanLog[1]:find("1:113", 1, true), MarginScannerDB.scanLog[1])
 check("nothing listed: said so, not the file's price", MA.now(1299) == 439, MA.now(1299))
+-- ---- deals: listed well under the usual price, kept for the Flips page
+do
+  local MP, keep = MarginPrices, { MarginPrices.normal, MarginPrices.now }
+  local function low(id) return ("" .. (MarginScannerDB.deals["1:113"][1] or {}).p):match("%f[%d]" .. id .. ":(%d+)") end
+  check("deals: a list for each category, empty when there's nothing", type(MarginScannerDB.deals["1:113"][1]) == "table" and MarginScannerDB.deals["1:113"][1].p == "" and MarginScannerDB.deals["1:113"][5].t == C)
+  check("deals: none here", #SC.deals("1:113") == 0)
+  check("deals: a house never scanned has none, not an empty list", SC.deals("1:121") == nil)
+  -- eight goods at 10g: 1 cheap, 2 not cheap enough, 3 bait, 4 the market fell, 5 little history, 6 yours is the cheapest,
+  -- 7 too little profit (a 1g thing), 8 cheap gear in two versions
+  MA.fileOf(nil) SC.forget(true)
+  local n, w = {}, {}
+  for i = 1, 8 do n[i] = (2000 + i) .. ":" .. (i == 7 and 5000 or 100000) .. (i == 5 and "f" or "") w[i] = tostring(i == 4 and 50000 or i == 7 and 5000 or 100000) end
+  MP.normal = { ["1:909"] = table.concat(n, ",") } MP.now = { ["1:909"] = table.concat(w, ",") .. "," }
+  rows = {}
+  local at = { 60000, 80000, 20000, 50000, 60000, 60000, 2500, 60000 }
+  for i = 1, 8 do rows[i] = { itemKey = { itemID = 2000 + i }, minPrice = at[i], totalQuantity = 3, containsOwnerItem = i == 6 or nil } end
+  rows[9] = { itemKey = { itemID = 2008, itemSuffix = 4 }, minPrice = 70000, totalQuantity = 1 }
+  CLASS[2008] = 4 RARE[2008] = true
+  local was = MH.confirmed
+  MH.confirmed = "1:909"
+  T = T + 1000 SC.start() run()
+  local d = SC.deals("1:909")
+  check("deals: only the real one", #d == 1 and d[1].id == 2001 and d[1].low == 60000 and d[1].usual == 100000, #d .. " " .. tostring(d[1] and d[1].id))
+  check("deals: the profit on one, after the cut", d[1] and d[1].gain == 95000 - 60000, d[1] and d[1].gain)
+  check("deals: when it was scanned", select(2, SC.deals("1:909")) == C)
+  MH.setLow(2001, 99000)
+  check("deals: looked at again and not cheap any more: gone", #SC.deals("1:909") == 0)
+  MH.setLow(2001, 50000)
+  check("deals: ...cheaper still: that price", SC.deals("1:909")[1].low == 50000)
+  MH.setLow(2001, nil)
+  check("deals: ...bought up: gone", #SC.deals("1:909") == 0)
+  MH.setLow(2001, 60000)
+  C = C + 4 * 3600
+  check("deals: an old scan still counts while the price file is older", #SC.deals("1:909") == 1)
+  local made = MP.time
+  MP.time = C - 60
+  check("deals: ...not once the prices are newer", SC.deals("1:909") == nil)
+  C, MP.time = C - 4 * 3600, C - 4 * 3600 - 60
+  check("deals: a scan of today beside newer prices counts", SC.deals("1:909") ~= nil)
+  MP.time = made
+  MH.confirmed, MP.normal, MP.now = was, keep[1], keep[2]
+  MA.fileOf(nil) CLASS[2008], RARE[2008] = nil, nil
+end
 
 -- the tooltip
 local function lines(id)

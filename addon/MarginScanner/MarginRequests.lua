@@ -44,7 +44,8 @@ function RQ.on() local d = gdb() return MarginUI.on("craft") and not (d and d.cr
 -- ---------------------------------------------------------------- what your characters can make
 -- Read when you open a profession (MarginProfession has just been through its recipes): "made=many:item*n+item*n|..."
 local known, knownOf, knownBy = {}, nil, nil   -- (what RQ.recipe found)
-local function relearn() known = {} end
+local all   -- (RQ.all's)
+local function relearn() known, all = {}, nil end
 function RQ.learn(prof, byMade, level)
   local d = gdb()
   if not (d and byMade and next(byMade)) then return end
@@ -83,6 +84,31 @@ function RQ.recipe(id)
   end
   known[id] = found or false
   return found
+end
+-- Everything your characters can make, once an item: { id, many, mats = { { id, n } }, prof, key (who), char (nil: this one) }.
+-- The one you're on goes first when several can. Kept until a profession is opened or another character logs in.
+local allOf, allBy
+function RQ.all()
+  local d = gdb()
+  local saved, me = d and type(d.recipes) == "table" and d.recipes or {}, who()
+  if all and allOf == saved and allBy == me then return all end
+  local list, at = {}, {}
+  for key, profs in pairs(saved) do
+    for prof, line in pairs(type(profs) == "table" and profs or {}) do
+      for id, many, mats in tostring(line):gmatch("(%d+)=(%d+):([%d%*%+]*)") do
+        id = tonumber(id)
+        if not at[id] or key == me then
+          local x = { id = id, many = math.max(1, tonumber(many)), mats = {}, prof = prof ~= "?" and tostring(prof) or "", key = key,
+            char = key ~= me and (tostring(key):match("^(.-)%-") or tostring(key)) or nil }
+          for i, n in mats:gmatch("(%d+)%*(%d+)") do x.mats[#x.mats + 1] = { tonumber(i), tonumber(n) } end
+          if not at[id] then at[id] = #list + 1 end
+          list[at[id]] = x
+        end
+      end
+    end
+  end
+  all, allOf, allBy = list, saved, me
+  return list
 end
 -- What an item is made of, also when none of your characters can make it: raid items' recipes come with the prices.
 function RQ.matsOf(id)

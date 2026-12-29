@@ -804,6 +804,102 @@ do
   check("closed and opened: starts fresh", not F.back:IsShown())
   errs("Back")
 end
+-- Best crafts, yours on top, and flips from your own scan in two lists (Zach, 12/29/2026)
+do
+  local d, h = MarginGold.db(), MarginGold.db().house
+  local MA, SC, B, BAGS, IT = MarginAuction, MarginScan, MarginPrices.best[h], MarginBags, MarginItems
+  local keep = { d.recipes, d.cds, B.crafts, B.flip, B.flips, MA.normal, IT.today, SC.deals, IT.hist, IT.name }
+  local function plain(t) return (t or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") end
+  local P = { [501] = 10000, [502] = 90000, [503] = 50000, [504] = 40000, [505] = 200, [506] = 100, [507] = 30000, [14342] = 400000, [508] = 200000 }
+  local SURE, TODAY, SOLD = { [507] = "rough" }, {}, { [503] = 3, [504] = 0 }
+  MA.normal = function(id) if P[id] then return P[id], SURE[id] or "solid" end end
+  IT.today = function(id) return TODAY[id] end
+  IT.hist = function(id) return SOLD[id] and { sold = SOLD[id], line = {} } or nil end
+  IT.name = function(id) return "Thing " .. id, 2 end
+  local me = BAGS.who()
+  d.cds = {}
+  -- 501 cloth (1g). 502: 9g for 3 cloth. 503: 5g for 1, sells 3 a day. 504: at a loss. 505: under a silver. 507: a guess.
+  -- 509: something in it has no price. Mooncloth: 40g for 20g of felcloth (508), on another character.
+  d.recipes = { [me] = { Tailoring = "502=1:501*3|503=1:501*1|504=1:501*9|505=1:506*1|507=1:501*1|509=1:501*1|502=1:501*3" },
+    ["Thornwick-Realm"] = { Tailoring = "14342=1:508*1|502=1:501*3" } }
+  B.crafts = { { "In the file", 34300, "Leatherworking", 300, 1, 11, 1, 2, {}, 412 } }
+  HB.open("crafts")
+  local p = HB.pages.crafts.frame
+  local r = p.M.data
+  local names = {} for i, x in ipairs(r) do names[i] = x.item end
+  check("yours: what sells every day first, then by profit", table.concat(names, " ") == "503 14342 502", table.concat(names, " "))
+  check("yours: profit after the cut, materials at today's prices", HB.yourCrafts()[1][2] == 47500 - 10000 and HB.yourCrafts()[3][2] == 85500 - 30000, HB.yourCrafts()[1][2])
+  check("yours: an alt's says who, yours says what", plain(r[2].sub) == "Thornwick" and plain(r[3].sub) == "Tailoring", plain(r[2].sub) .. "/" .. plain(r[3].sub))
+  check("yours: the names, as the game has them now", plain(r[1].name) == "Thing 503")
+  check("yours: three rows, and the other list has the room", p.shown == 3 and #p.M.rows == 3 and #p.L.rows == 9, #p.L.rows)
+  check("yours: the best of every profession is under it", #p.L.data == 1 and plain(p.L.data[1].name) == "In the file")
+  -- cheaper today than usual: that's what it sells for. Dearer today: still the usual one
+  TODAY[503] = 30000 TODAY[502] = 900000 MarginHouse.rev = MarginHouse.rev + 1
+  check("yours: never counts on more than usual", HB.yourCrafts()[1][2] == 28500 - 10000 and HB.yourCrafts()[3][2] == 55500, HB.yourCrafts()[1][2])
+  TODAY[501] = 5000 MarginHouse.rev = MarginHouse.rev + 1
+  check("yours: materials cost what they cost today", HB.yourCrafts()[1][2] == 28500 - 5000)
+  -- Mooncloth's cooldown
+  d.cds = { ["Thornwick-Realm"] = { mooncloth = { name = "Mooncloth", readyAt = time() + 100000 } } }
+  HB.refresh()
+  local function moon() for _, x in ipairs(p.M.data) do if x.item == 14342 then return plain(x.sub) end end end
+  check("yours: when a cooldown is ready", moon() == "Thornwick \194\183 ready in 1d 3h", moon())
+  d.cds["Thornwick-Realm"].mooncloth.readyAt = time() - 5
+  HB.refresh()
+  check("yours: ...or that it is", moon() == "Thornwick \194\183 ready now", moon())
+  -- its page: from the recipe, with the materials ready for the shopping list
+  p.M.data[1].go()
+  local cp = HB.pages.craft.frame
+  check("a craft of yours opens with its materials", HB.current() == "craft" and #cp.L.data == 1 and plain(cp.L.data[1].name) == "Thing 501" and cp.L.data[1].sub == "x1", cp.L.data[1] and cp.L.data[1].name)
+  check("...and can go on the shopping list", cp.add:IsShown())
+  cp.add.scripts.OnClick(cp.add)
+  check("...which it does", MarginShop.list() and MarginShop.list().buy[1] ~= nil)
+  MarginShop.clear()
+  -- one that's in the file's list too: the same numbers in both
+  B.crafts = { { "Thing 502", 77777, "Tailoring", 300, 2, 502, 30000, 107777, { { 501, "Cloth", 3, 30000 } }, 412 } }
+  MarginHouse.rev = MarginHouse.rev + 1
+  HB.open("crafts")
+  check("one in both lists has one profit", p.M.data[1].item == 502 and p.M.data[1].value == p.L.data[1].value and plain(p.M.data[1].mid) == "~41 a day", plain(p.M.data[1].mid))
+  -- nothing known, nothing profitable
+  d.recipes = {} HB.refresh()
+  check("yours: says how it fills", #p.M.data == 0 and p.M.empty:GetText():find("Open your profession once", 1, true) and p.shown == 1 and #p.L.rows == 11, p.M.empty:GetText())
+  d.recipes = { [me] = { Tailoring = "504=1:501*90" } } HB.refresh()
+  check("yours: says when nothing pays", p.M.empty:GetText():find("turns a profit", 1, true) ~= nil, p.M.empty:GetText())
+  local many = {} for i = 1, 9 do P[600 + i] = 50000 + i many[i] = (600 + i) .. "=1:501*1" end
+  d.recipes = { [me] = { Tailoring = table.concat(many, "|") } } MarginHouse.rev = MarginHouse.rev + 1 HB.refresh()
+  check("yours: five at most, the rest scroll", #p.M.rows == 5 and #p.M.data == 9 and p.mine.note:GetText():find("1-5 of 9", 1, true), p.mine.note:GetText())
+  errs("best crafts, yours on top")
+
+  -- flips
+  B.flips, B.flip = { { "File Flip", 900, 40, 1, 2447, 1500, 2500, 12 } }, { "File Flip", 900, 40, 1, 2447, 1500, 2500, 12 }
+  local deals = nil
+  SC.deals = function() return deals, time() - 240 end
+  HB.open("flips")
+  local f = HB.pages.flips.frame
+  check("flips: no scan: the price file's, one list", f.box:IsShown() and not f.daily:IsShown() and plain(f.L.data[1].name) == "File Flip")
+  SOLD[701], SOLD[702] = 64, 0
+  deals = { { id = 702, low = 100000, usual = 200000, gain = 90000 }, { id = 701, low = 20000, usual = 41000, gain = 18950 }, { id = 703, low = 10000, usual = 20000, gain = 9000 } }
+  HB.open("flips")
+  check("flips: a scan: two lists", not f.box:IsShown() and f.daily:IsShown() and f.less:IsShown() and #f.D.data == 1 and #f.E.data == 2)
+  check("flips: when it was", f.daily.label:GetText() == "SELLS EVERY DAY \194\183 YOUR SCAN, 4 MIN AGO", f.daily.label:GetText())
+  check("flips: how many sell, how far under", plain(f.D.data[1].sub) == "~64 a day" and plain(f.D.data[1].mid):find("51%% under"), plain(f.D.data[1].mid))
+  check("flips: nothing made up for the rest", f.E.data[1].sub == nil and f.E.data[1].item == 702)
+  f.D.data[1].go()
+  check("flips: opens the item with its deal", HB.current() == "flip" and HB.pages.flip.frame.h.name:GetText():find("Thing 701", 1, true), HB.pages.flip.frame.h.name:GetText())
+  HB.open("home")
+  check("flips: Home shows the best that sells every day", HB.pages.home.frame.cards[2].sub:GetText():find("51%% below"), HB.pages.home.frame.cards[2].sub:GetText())
+  deals = { { id = 703, low = 10000, usual = 20000, gain = 9000 } }
+  HB.open("flips")
+  check("flips: only one kind: one list, named for it", f.box:IsShown() and not f.daily:IsShown() and f.box.label:GetText():find("^SELLS LESS OFTEN") and #f.L.data == 1, f.box.label:GetText())
+  deals = {}
+  HB.open("flips")
+  check("flips: a scan that found none says so", #f.L.data == 0 and f.L.empty:GetText():find("No good flips", 1, true) and f.box.label:GetText():find("YOUR SCAN", 1, true), f.box.label:GetText())
+  HB.open("flip", 701)
+  check("flips: one that's gone by now says so", HB.pages.flip.frame.h.name:GetText() == "Thing 701" and HB.pages.flip.frame.h.sub:GetText():find("Not among", 1, true), HB.pages.flip.frame.h.name:GetText())
+  errs("flips from your scan")
+  d.recipes, d.cds, B.crafts, B.flip, B.flips, MA.normal, IT.today, SC.deals, IT.hist, IT.name = (unpack or table.unpack)(keep, 1, 10)
+  MarginHouse.rev = MarginHouse.rev + 1
+  HB.open("home")
+end
 -- what the numbers are for (12/21/2026): a flip's profit is for the whole listing, crafts are ranked by profit and sales
 do
   local d = MarginGold.db()
