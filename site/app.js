@@ -5806,7 +5806,7 @@
       $("meBtn").setAttribute("aria-expanded", String(open));
     });
     document.addEventListener("click", function (e) {
-      if (!$("meMenu").hidden && !e.target.closest("#syncBox")) { $("meMenu").hidden = true; $("meBtn").setAttribute("aria-expanded", "false"); }
+      if (!$("meMenu").hidden && !(e.target.closest && e.target.closest("#syncBox"))) { $("meMenu").hidden = true; $("meBtn").setAttribute("aria-expanded", "false"); }
     });
     if ($("addonPromoClose")) $("addonPromoClose").addEventListener("click", function () {
       $("addonPromo").hidden = true;

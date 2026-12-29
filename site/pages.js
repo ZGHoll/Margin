@@ -348,7 +348,7 @@
       .concat(rest_.length ? [{ n: plural(rest_.length, "smaller one"), w: M(rest_.reduce((a, m) => a + m.v, 0)) }] : []), "Materials", "", "");
   }
   document.addEventListener("click", e => {
-    const b = e.target.closest("[data-craft]");
+    const b = e.target instanceof Element && e.target.closest("[data-craft]");
     if (!b) return;
     const n = parseInt((b.closest("[data-n]") || { dataset: {} }).dataset.n, 10) || 1;
     A.addCraft(b.dataset.craft, n);
