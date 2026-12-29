@@ -229,5 +229,16 @@ u.market_snapshot = lambda rows, by_version=False: {10620: (1455.4, 30), 5: (7, 
 got = u.addon_now({"1:113": {"10620": 1638, "2770": 20}}, {"1:113": [1]})
 u.market_snapshot = _snap
 check("now: priced items that are listed, nothing else", got == {"1:113": {"10620": 1455}}, got)
+# the cheapest one listed, for the addon's own look at the auction house (12/28/2026)
+low = u.addon_low({"1:113": {"10620": 1455, "2770": 24}}, {"1:113": [(1, 10620, 5, 6500), (2, 10620, 1, 1400), (3, 2770, 20, 480), (4, 99, 1, 5), (5, 10620, 1, 0)]})
+check("low: the cheapest per item, only priced ones, no bids", low == {"1:113": {"10620": 1300, "2770": 24}}, low)
+import prices_lua
+cells = prices_lua.to_lua({"updated": "2026-12-28", "houses": [], "prices": {}, "normal": {"1:113": {"10620": 1638, "2770": 20, "765": 9}},
+                           "now": {"1:113": {"10620": 1455, "2770": 24}}, "low": low}, True)
+row = cells[cells.find("  low = {"):].split('"')[3]
+check("low: a letter an item in the same order, a dot when unknown", len(row) == 3 and row[0] == "." and row[1] == "0" and row[2] == "3", row)
+back = 1455 / 1.035 ** prices_lua.LETTERS.index(row[2])
+check("low: back within 2%", abs(back / 1300 - 1) < 0.02, back)
+check("low: never off the scale", prices_lua._step(1, 10 ** 9) == "_" and prices_lua._step(10, 5) == "0")
 print("addon extras: " + ("all passed" if not fails else f"{fails} failed"))
 sys.exit(1 if fails else 0)

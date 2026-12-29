@@ -8,6 +8,7 @@ Run by hand:  python addon/prices_lua.py [path or URL of addon-prices.json]
 """
 
 import json
+import math
 import re
 import sys
 import urllib.request
@@ -43,6 +44,15 @@ def normal_cell(v):
 def _safe_cells(text, sep, parts):
     """Numbers only, in groups of `parts` joined by ":" (written into the file as is)."""
     return all(len(c.split(":")) == parts and all(x.isdigit() for x in c.split(":")) for c in str(text).split(sep) if c)
+
+
+LETTERS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_"
+
+
+def _step(low, price):
+    if not (low and price):
+        return "."
+    return LETTERS[min(63, max(0, round(math.log(price / low) / math.log(1.035))))]
 
 
 def _made(updated):
@@ -167,6 +177,14 @@ def to_lua(data, extras=True, europe=False):
         order = sorted((data.get("normal") or {}).get(key) or {}, key=int)
         cells = "".join(f"{int(row[i])}," if row.get(i) else "," for i in order)
         lines.append(f"    [{lua_string(key)}] = \"{cells}\",")
+    lines.append("  },")
+    # How far under that the cheapest one listed is, a letter an item in the same order: each step is 3.5% ("0" the same,
+    # "_" 89% under or more), "." when it isn't known.
+    lines.append("  low = {")
+    for key, row in sorted((data.get("low") or {}).items()):
+        order = sorted((data.get("normal") or {}).get(key) or {}, key=int)
+        prices = (data.get("now") or {}).get(key) or {}
+        lines.append(f"    [{lua_string(key)}] = \"{''.join(_step(row.get(i), prices.get(i)) for i in order)}\",")
     lines.append("  },")
     # 1.9 (12/18/2026). Moving today and the tooltip move line: per house "id:yesterday:today,..." (copper), items
     # whose price moved more than their own usual swing since yesterday.
