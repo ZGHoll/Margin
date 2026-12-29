@@ -264,6 +264,33 @@ check("bar: at another house it names it", text():find("^Blackwater PvP 5?4? ?")
 MH.confirmed = nil
 check("the switch in Settings", MarginUI.SETTINGS.liveAH == "boolean")
 
+-- ---- only the time frames have to spare (12/28/2026, Zach: "No stutters, no delays"), on a pretend clock: 0.024 ms a
+-- listing (as timed in game), a game that needs 14 ms a frame itself and a screen locked at 60
+do
+  local F, late, frames, longest = 0, 0, 0, 0
+  local realInfo, realNum, realStop = C_AuctionHouse.GetReplicateItemInfo, C_AuctionHouse.GetNumReplicateItems, debugprofilestop
+  C_AuctionHouse.GetNumReplicateItems = function() return 20000 end
+  C_AuctionHouse.GetReplicateItemInfo = function(i) F = F + 0.024 return "n", 1, 1, 1, true, 1, "", 0, 0, 100, 0, nil, nil, nil, nil, 0, i % 500 + 1, true end
+  SC.clock = function() return F end
+  SC.BUDGET = 4
+  T, C = T + 2000, C + 2000
+  MH.clicked = -1e9
+  SC.start()
+  for _ = 1, 200 do T = T + 1 / 60 SC.worker.scripts.OnUpdate(SC.worker, 1 / 60) end
+  fireAll("REPLICATE_ITEM_LIST_UPDATE")
+  local dt = 1 / 60
+  while SC.state() and frames < 5000 do
+    local a = F
+    SC.worker.scripts.OnUpdate(SC.worker, dt)
+    longest = math.max(longest, F - a)
+    dt = (14 + F - a > 1000 / 60) and 2 / 60 or 1 / 60
+    if dt > 0.02 then late = late + 1 end
+    frames, T = frames + 1, T + dt
+  end
+  check("the scan keeps out of the way: hardly a late frame", SC.state() == nil and late <= 6 and longest < 5, late .. " of " .. frames .. ", " .. longest)
+  C_AuctionHouse.GetReplicateItemInfo, C_AuctionHouse.GetNumReplicateItems, SC.clock = realInfo, realNum, nil
+end
+
 -- ---- old scans go
 MarginScannerDB.scan["1:121"] = { t = C - 90000, p = "" }
 fireAll("PLAYER_LOGIN")

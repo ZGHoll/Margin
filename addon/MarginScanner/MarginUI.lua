@@ -1154,6 +1154,30 @@ end
 -- Time per part over the last minute (milliseconds), plus Margin's memory. Costs nothing measurable: two clock reads.
 local perf, window = {}, { start = GetTime and GetTime() or 0 }
 UI.perf = perf
+-- Long work in pieces, so no single frame carries it (12/28/2026, Zach: "No stutters, no delays"). The work runs as a
+-- coroutine and calls UI.breathe() in its loops: once this frame's time is used it waits there for the next one. Called from
+-- anywhere else, breathe does nothing. (No pcall round a part that breathes: the game's Lua can't wait inside one.)
+local piece, pieceEnds
+local function msNow() return debugprofilestop and debugprofilestop() or GetTime() * 1000 end
+function UI.breathe() if piece and coroutine.running() == piece and msNow() >= pieceEnds then coroutine.yield() end end
+-- One frame's worth of it: true while there's more, and an error's text.
+function UI.piece(co, ms)
+  local was, ends = piece, pieceEnds
+  piece, pieceEnds = co, msNow() + ms
+  local ok, err = coroutine.resume(co)
+  piece, pieceEnds = was, ends
+  return coroutine.status(co) ~= "dead", not ok and tostring(err) or nil
+end
+-- Runs fn quietly over the next frames, one after another.
+local quiet, quietFrame = {}, CreateFrame("Frame")
+quietFrame:Hide()
+quietFrame:SetScript("OnUpdate", function()
+  local co = quiet[1]
+  if not co then quietFrame:Hide() return end
+  if not UI.piece(co, 2) then table.remove(quiet, 1) end
+end)
+function UI.quietly(fn) quiet[#quiet + 1] = coroutine.create(fn) quietFrame:Show() end
+UI.quietFrame = quietFrame   -- (for tests)
 function UI.timed(name, fn, ...)
   local clock = debugprofilestop
   if not clock then return fn(...) end

@@ -1126,6 +1126,7 @@ MT.setHouse = function(key)
   setup()
   db.house = key
   keepHouse()
+  if MarginAuction and MarginAuction.warm then MarginAuction.warm() end
   say("prices now from: " .. houseLabel() .. ". New loot uses these prices.")
   if refreshItems then refreshItems() end
 end

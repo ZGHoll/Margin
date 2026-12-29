@@ -11,8 +11,8 @@
 
 local SC = {}
 MarginScan = SC
-SC.BUDGET = 4          -- milliseconds a frame for the scan's own work
-SC.REST = 8            -- ... and while you aren't clicking
+SC.BUDGET = 4          -- milliseconds a frame for the scan's own work: the most while you're clicking (it starts at half)
+SC.MOST = 10           -- ... and otherwise, when frames have that much to spare
 SC.EVERY = 45          -- seconds between two small updates
 SC.CALM = 10           -- ... and this long without a click
 SC.KEYS = 80           -- items in one small update
@@ -56,9 +56,14 @@ local function scanOf(house)
   local d = type(MarginScannerDB) == "table" and type(MarginScannerDB.scan) == "table" and MarginScannerDB.scan[house]
   read[house] = false
   if type(d) ~= "table" or type(d.p) ~= "string" or not tonumber(d.t) then return nil end
-  local map = {}
-  for id, c in d.p:gmatch("(%d+):(%d+)") do map[tonumber(id)] = tonumber(c) end
-  read[house] = { t = tonumber(d.t), map = map }
+  local map, n = {}, 0
+  read[house] = nil   -- (not "none" while it's being read in pieces)
+  for id, c in d.p:gmatch("(%d+):(%d+)") do
+    map[tonumber(id)] = tonumber(c)
+    n = n + 1
+    if n % 64 == 0 then MarginUI.breathe() end
+  end
+  if not read[house] then read[house] = { t = tonumber(d.t), map = map } end   -- (a new scan may have come in meanwhile)
   return read[house]
 end
 
@@ -115,14 +120,15 @@ local job          -- the scan under way
 local worker = CreateFrame("Frame")
 worker:Hide()
 SC.worker = worker   -- (for tests)
-local ms = debugprofilestop or function() return GetTime() * 1000 end
+local function ms() if SC.clock then return SC.clock() end return debugprofilestop and debugprofilestop() or GetTime() * 1000 end   -- (SC.clock: for tests)
+local usual = 1 / 60   -- seconds a frame takes without the scan (see pace)
 
 local function log(j, how)
   local d = MarginScannerDB
   if type(d) ~= "table" then return end
   d.scanLog = type(d.scanLog) == "table" and d.scanLog or {}
-  table.insert(d.scanLog, date("%m/%d %H:%M:%S ") .. how .. string.format(": %d of %d listings, %d items, answered %.1fs, done %.1fs, slowest frame %.0f ms, %d frames, %.1fs of work%s%s",
-    j.i or 0, j.n or 0, j.count or 0, j.answered or 0, GetTime() - j.at, (j.worst or 0) * 1000, j.frames or 0, (j.work or 0) / 1000, j.other and ", another addon's scan" or "", j.scores and (" [" .. j.scores .. "]") or ""))
+  table.insert(d.scanLog, date("%m/%d %H:%M:%S ") .. how .. string.format(": %d of %d listings, %d items, answered %.1fs, done %.1fs, slowest frame %.0f ms, Margin's own at most %.1f ms, %d frames of %.0f ms before, %.1fs of work%s%s",
+    j.i or 0, j.n or 0, j.count or 0, j.answered or 0, GetTime() - j.at, (j.worst or 0) * 1000, j.own or 0, j.frames or 0, usual * 1000, (j.work or 0) / 1000, j.other and ", another addon's scan" or "", j.scores and (" [" .. j.scores .. "]") or ""))
   while #d.scanLog > 10 do table.remove(d.scanLog, 1) end
 end
 
@@ -194,9 +200,23 @@ function SC.again()
   return left > 0 and left or 0
 end
 
-local function budget()
-  local clicked = MarginHouse and MarginHouse.clicked or -1e9
-  return ms() + (SC.BUDGET < 0 and SC.BUDGET or GetTime() - clicked < 5 and SC.BUDGET or SC.REST)
+-- How long to work this frame. The scan takes only what frames have to spare: a little more each frame while the game keeps
+-- its usual pace (or 60 frames a second, if it runs faster than that), and less as soon as it doesn't.
+local function pace(dt)   -- a frame without the scan in it
+  usual = usual + (math.min(dt, 0.1) - usual) * 0.05
+end
+local function budget(j, dt)
+  if SC.BUDGET < 0 then return SC.BUDGET end
+  local ms = j.ms or SC.BUDGET / 2
+  if dt > math.max(usual * 1.2, 1 / 60 + 0.001) then
+    j.cap = ms * 0.85   -- too much: from here on it only feels its way up, so it doesn't happen again a moment later
+    ms = math.max(1, ms * 0.7)
+  else
+    ms = math.min(SC.MOST, ms + ((j.cap and ms >= j.cap) and 0.004 or 0.2))
+  end
+  if GetTime() - (MarginHouse and MarginHouse.clicked or -1e9) < 5 then ms = math.min(ms, SC.BUDGET) end
+  j.ms = ms
+  return ms
 end
 local STAGES = {}
 function STAGES.asking(j)
@@ -208,11 +228,11 @@ function STAGES.asking(j)
       or "the auction house didn't answer. It may only allow a full scan every 15 minutes or so: try again a bit later.")
   end
 end
-function STAGES.reading(j)
+function STAGES.reading(j, left)
   local A, items = AH(), j.items
-  local stopAt = budget()
+  local stopAt = ms() + left
   repeat
-    for _ = 1, 40 do
+    for _ = 1, 10 do   -- (about a quarter of a millisecond)
       if j.i >= j.n then
         local n = A.GetNumReplicateItems() or 0
         if n > j.n then j.n = n else j.stage, j.made, j.count = "pricing", {}, 0 return end
@@ -229,57 +249,62 @@ function STAGES.reading(j)
     end
   until ms() >= stopAt
 end
-function STAGES.pricing(j)
-  local stopAt = budget()
+function STAGES.pricing(j, left)
+  local stopAt = ms() + left
   repeat
     local id, it = next(j.items)
-    if not id then j.items, j.stage, j.h, j.points = nil, "house", 0, {} return end
+    if not id then j.items, j.stage = nil, "finishing" return end
     j.items[id] = nil
     local each = SC.market(it.units)
     if each then j.made[id] = { math.max(1, math.floor(each + 0.5)), it.n } j.count = j.count + 1 end
   until ms() >= stopAt
 end
-function STAGES.house(j)   -- one a frame
-  j.h = j.h + 1
-  local h = ((MarginPrices and MarginPrices.houses) or {})[j.h]
-  if h then j.points[#j.points + 1] = { h.key, score(h.key, j.made) } return end
-  local bits = {}
-  table.sort(j.points, function(a, b) return a[2] > b[2] end)
-  for i = 1, math.min(3, #j.points) do bits[i] = string.format("%s %.0f%%", j.points[i][1], j.points[i][2] * 100) end
-  j.scores = table.concat(bits, ", ")
+-- Which house it is, and saving it. In pieces: it goes through every house's prices (12/28/2026, one house a frame hitched).
+-- Returns how it went and what to say.
+local function finish(j)
   -- a list that broke off, or one with nothing readable in it, isn't the house's prices
-  if (j.good or 0) < j.n * 0.5 then stop("cut short", "the scan broke off, so the prices stay as they were. Leave the auction house open until it's done.") return end
-  local house = whichHouse(j.points)
-  if not house then stop("house not recognised", "Margin couldn't tell which auction house this is, so the prices stay as they were.") return end
-  j.house, j.stage = house, "saving"
-end
-function STAGES.saving(j)
+  if (j.good or 0) < j.n * 0.5 then return "cut short", "the scan broke off, so the prices stay as they were. Leave the auction house open until it's done." end
+  local points, bits = {}, {}
+  for _, h in ipairs((MarginPrices and MarginPrices.houses) or {}) do points[#points + 1] = { h.key, score(h.key, j.made) } end
+  table.sort(points, function(a, b) return a[2] > b[2] end)
+  for i = 1, math.min(3, #points) do bits[i] = string.format("%s %.0f%%", points[i][1], points[i][2] * 100) end
+  j.scores = table.concat(bits, ", ")
+  local house = whichHouse(points)
+  if not house then return "house not recognised", "Margin couldn't tell which auction house this is, so the prices stay as they were." end
   local out, map = {}, {}
   for id, m in pairs(j.made) do
-    local usual, sure = MarginAuction.normal(id, j.house)
+    local usually, sure = MarginAuction.normal(id, house)
     -- one to three listings at 8 times the usual price or more: someone moving gold, not a price (as the price file does it)
-    if not (usual and sure ~= "rough" and m[2] <= 3 and m[1] >= usual * 8) then
+    if not (usually and sure ~= "rough" and m[2] <= 3 and m[1] >= usually * 8) then
       out[#out + 1], map[id] = id .. ":" .. m[1], m[1]
+      if #out % 64 == 0 then MarginUI.breathe() end
     end
   end
   local d, t = MarginScannerDB, clock()
   d.scan = type(d.scan) == "table" and d.scan or {}
-  d.scan[j.house] = { t = t, n = j.n, p = table.concat(out, ",") }
-  read[j.house] = { t = t, map = map }
-  if MarginHouse then MarginHouse.confirmed = j.house end
-  SC.last, SC.refused = { house = j.house, n = j.n, at = GetTime() }, nil
-  local name = MarginAuction.houseName and MarginGold.houseShort(MarginAuction.houseName(j.house)) or j.house
-  stop("done", string.format("scanned %s listings in %.0f seconds. Prices for %s items at %s are live.", commas(j.n), GetTime() - j.at,
-    commas(#out), name))
+  d.scan[house] = { t = t, n = j.n, p = table.concat(out, ",") }
+  read[house] = { t = t, map = map }
+  if MarginHouse then MarginHouse.confirmed = house end
+  SC.last, SC.refused = { house = house, n = j.n, at = GetTime() }, nil
+  local name = MarginAuction.houseName and MarginGold.houseShort(MarginAuction.houseName(house)) or house
+  return "done", string.format("scanned %s listings in %.0f seconds. Prices for %s items at %s are live.", commas(j.n), GetTime() - j.at, commas(#out), name)
+end
+function STAGES.finishing(j, left)
+  j.co = j.co or coroutine.create(function() j.how, j.text = finish(j) end)
+  local more, err = MarginUI.piece(j.co, left)
+  if err then error(err, 0) end
+  if not more then stop(j.how, j.text) end
 end
 worker:SetScript("OnUpdate", function(_, dt)
   local j = job
   if not j then worker:Hide() return end
   if GetTime() > j.at and (dt or 0) > j.worst then j.worst = dt end
-  local from = ms()
-  j.frames = (j.frames or 0) + 1
-  local ok, err = pcall(STAGES[j.stage], j)
-  j.work = (j.work or 0) + ms() - from
+  if j.stage == "asking" then pace(dt or 0) end
+  local left, from, stage = j.stage ~= "asking" and budget(j, dt or 0) or 0, ms(), j.stage
+  local ok, err = pcall(STAGES[stage], j, left)
+  local took = ms() - from
+  if stage ~= "asking" then j.frames, j.work = (j.frames or 0) + 1, (j.work or 0) + took end
+  if took > (j.own or 0) then j.own = took end
   if not ok then stop("error (" .. tostring(err) .. ")", "the scan stopped: " .. tostring(err)) end
 end)
 
@@ -374,6 +399,7 @@ local ticker = CreateFrame("Frame")
 ticker:Hide()
 SC.ticker = ticker
 ticker:SetScript("OnUpdate", function(_, dt)
+  if not job then pace(dt or 0) end
   micro.wait = (micro.wait or 0) + (dt or 0)
   if micro.wait < 2 then return end
   micro.wait = 0
