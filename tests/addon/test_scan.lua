@@ -218,8 +218,46 @@ fireAll("AUCTION_HOUSE_CLOSED")
 fireAll("AUCTION_HOUSE_SHOW")
 check("the next visit starts over", SC.micro.yours == nil and MH.confirmed == nil)
 
+-- ---- the slim bar
+local host = CreateFrame("Frame")
+host:Show()
+local bar = SC.bar(host)
+local plain = function(t) return (tostring(t):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+local function text() bar.scripts.OnUpdate(bar, 1) return plain(bar.text.text) end
+MarginPrices.time = C - 40 * 60
+MarginScannerDB.scan["1:113"].t = C - 4 * 3600
+SC.forget()
+SC.last, SC.refused, SC.heardAt = nil, nil, nil
+check("bar: how old the price file is", text() == "Prices 40 min ago", text())
+check("bar: Scan is ready", bar.go.al == 1 or bar.idle == true)
+MarginPrices.time = nil
+MarginScannerDB.scan = {} SC.forget()
+check("bar: a file with only its date", text():find("^Prices from %d%d/%d%d/%d%d%d%d$") ~= nil, text())
+MarginPrices.time = C - 40 * 60
+fill(1.05)
+T, C = T + 400, C + 400
+bar.go.scripts.OnClick(bar.go)
+check("bar: asking", text() == "Asking the auction house...", text())
+SC.BUDGET = -1
+fireAll("REPLICATE_ITEM_LIST_UPDATE")
+for _ = 1, 24 do T = T + 0.02 SC.worker.scripts.OnUpdate(SC.worker, 0.02) end
+check("bar: how far it is, with its line", text():find("^Scanning %d%d%%$") ~= nil and bar.fill.shown and not bar.idle, text())
+run()
+check("bar: done, with how many", text() == "Prices just now \194\183 1,802 listings" and not bar.fill.shown, text())
+check("bar: not again within a minute", bar.idle == false)
+T, C = T + 120, C + 120
+check("bar: then just its age, and ready", text() == "Prices 2 min ago" and bar.idle == true, text())
+SC.start() T = T + 40 SC.worker.scripts.OnUpdate(SC.worker, 0.02)
+check("bar: the game said no: when the next one is", text() == "Prices 2 min ago \194\183 next scan in 13 min" and bar.idle == false, text())
+T = T + 800
+check("bar: and ready after that", text() == "Prices 2 min ago" and bar.idle == true, text())
+MH.confirmed = "1:121"
+check("bar: at another house it names it", text():find("^Blackwater PvP 5?4? ?") ~= nil and text():find("ago", 1, true) ~= nil, text())
+MH.confirmed = nil
+check("the switch in Settings", MarginUI.SETTINGS.liveAH == "boolean")
+
 -- ---- old scans go
-MarginScannerDB.scan["1:121"].t = C - 90000
+MarginScannerDB.scan["1:121"] = { t = C - 90000, p = "" }
 fireAll("PLAYER_LOGIN")
 check("a day old: thrown away", MarginScannerDB.scan["1:121"] == nil and MarginScannerDB.scan["1:113"] ~= nil)
 done()

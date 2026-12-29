@@ -142,6 +142,14 @@ function MA.now(itemId, house, only)
   return price, exact and at or nil
 end
 
+-- When a house's prices were last seen, all of them: a full scan of it, or the price file (nil: a file with only its date).
+function MA.seenAt(house)
+  local made, exact = fileTime()
+  local s = MarginScan and MarginScan.scannedAt(house)
+  if s and s > (made or 0) then return s end
+  return exact and made or nil
+end
+
 -- How long ago that was: "40 min ago", "3h ago", "2 days ago", and the seconds (nil, nil: not known).
 function MA.ago(at)
   if not at then return nil end

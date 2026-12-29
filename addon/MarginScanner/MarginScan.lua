@@ -70,6 +70,8 @@ function SC.price(id, house)
   return p, t
 end
 
+function SC.scannedAt(house) local s = house and scanOf(house) return s and s.t or nil end
+
 -- For an item the price file has no usual price of. Not for weapons and armor: their versions ("of the Eagle") share an
 -- item id and sell for very different prices.
 function SC.only(id, house)
@@ -79,6 +81,8 @@ function SC.only(id, house)
   if not class or class == 2 or class == 4 then return nil end
   return p, t
 end
+
+function SC.forget() read = {} end   -- (for tests)
 
 local function setLive(house, id, price)
   live[house] = live[house] or {}
@@ -181,11 +185,20 @@ local function whichHouse(scores)
   return MH and MH.confirmed   -- told by its listings this visit
 end
 
+-- Seconds until another full scan is worth asking for: a minute after any (its list is still coming in), and when the
+-- game left one unanswered, a quarter of an hour after the last that worked.
+function SC.again()
+  local left = 60 - (GetTime() - (SC.heardAt or -1e9))
+  if SC.refused then left = math.max(left, 900 - (GetTime() - SC.refused)) end
+  return left > 0 and left or 0
+end
+
 local STAGES = {}
 function STAGES.asking(j)
   local n = AH().GetNumReplicateItems() or 0
   if j.heard and n > 0 then j.n, j.stage, j.answered = n, "reading", GetTime() - j.at return end
   if GetTime() - j.at > SC.ANSWER then
+    SC.refused = SC.last and GetTime() - SC.last.at < 900 and SC.last.at or nil
     stop("no answer", "the auction house didn't answer. It may only allow a full scan every 15 minutes or so: try again a bit later.")
   end
 end
@@ -248,6 +261,7 @@ function STAGES.saving(j)
   d.scan[j.house] = { t = t, n = j.n, p = table.concat(out, ",") }
   read[j.house] = { t = t, map = map }
   if MarginHouse then MarginHouse.confirmed = j.house end
+  SC.last, SC.refused = { house = j.house, n = j.n, at = GetTime() }, nil
   local name = MarginAuction.houseName and MarginGold.houseShort(MarginAuction.houseName(j.house)) or j.house
   stop("done", string.format("scanned %s listings in %.0f seconds. Prices for %s items at %s are live.", commas(j.n), GetTime() - j.at,
     commas(#out), name))
@@ -357,6 +371,99 @@ ticker:SetScript("OnUpdate", function(_, dt)
   if not open() then ticker:Hide() return end
   pcall(SC.update)
 end)
+
+-- ---------------------------------------------------------------- the slim bar
+-- Under the auction house window, the same on Sell, Buy and Auctions (Zach, 12/28/2026, "1 Slim bar" of two): how old the
+-- prices are, and Scan. One a window, hung off it, so it comes and goes with its tab.
+local GREY, WHITE = MarginUI.S.grey, "|cffffffff"
+local function fileDay()   -- a price file that only says its date
+  local y, m, d = tostring(MarginPrices and MarginPrices.date or ""):match("^(%d+)-(%d+)-(%d+)")
+  return y and ("from " .. m .. "/" .. d .. "/" .. y) or "of today"
+end
+local function barText()
+  local MA, MH = MarginAuction, MarginHouse
+  local how, part = SC.state()
+  if how == "asking" and not job.other then return "Asking the auction house...", 0 end
+  if how and not job.other then return "Scanning " .. WHITE .. math.floor(part * 100) .. "%|r", part end
+  local d = MarginGold and MarginGold.db and MarginGold.db()
+  local mine = d and d.house or MH and MH.detected
+  local house = MH and MH.confirmed or mine
+  if not house then return "Pick your auction house to see its prices", nil end
+  local name = house == mine and "Prices" or MarginGold.houseShort(MA.houseName(house))
+  local at = MA.seenAt(house)
+  local text = name .. " " .. WHITE .. (MA.ago(at) or fileDay()) .. "|r"
+  local l = SC.last
+  if l and l.house == house and GetTime() - l.at < 60 then text = text .. " \194\183 " .. commas(l.n) .. " listings"
+  elseif SC.refused and SC.again() > 60 then text = text .. " \194\183 next scan in " .. math.ceil(SC.again() / 60) .. " min" end
+  return text, nil
+end
+SC.barText = barText
+
+local function drawBar(bar)
+  local text, part = barText()
+  MarginUI.setText(bar.text, text)
+  local idle = part == nil and SC.again() <= 0
+  if bar.idle ~= idle then
+    bar.idle = idle
+    bar.go:SetAlpha(idle and 1 or 0.45)
+  end
+  local w = part and math.floor(part * ((bar:GetWidth() or 0) - 8)) or 0
+  if bar.fillW ~= w then
+    bar.fillW = w
+    bar.fill:SetShown(w > 0)
+    if w > 0 then bar.fill:SetWidth(w) end
+  end
+  -- under Buy's own bar (Paste a list) while that one shows
+  local over = bar.over and bar.over() or bar.host
+  if bar.under ~= over then
+    bar.under = over
+    bar:ClearAllPoints()
+    bar:SetPoint("TOPLEFT", over, "BOTTOMLEFT", 0, -4)
+    bar:SetPoint("TOPRIGHT", over, "BOTTOMRIGHT", 0, -4)
+  end
+end
+local bars = {}
+SC.bars = bars
+function SC.bar(host, over)
+  if not (host and MarginAuction and MarginAuction.goldButton) then return nil end
+  local bar = CreateFrame("Frame", nil, host, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  bar.host, bar.over, bar.idle, bar.fillW, bar.under = host, over or false, false, 0, false
+  bar:SetHeight(30)
+  bar:EnableMouse(true)
+  if bar.SetBackdrop then
+    bar:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    bar:SetBackdropColor(MarginUI.rgb("navy", 1))
+    bar:SetBackdropBorderColor(MarginUI.rgb("line", 1))
+  end
+  if MarginUI.round then MarginUI.round(bar, 6) end
+  bar.go = MarginAuction.goldButton(bar, "Scan", function() SC.start() end)
+  bar.go:SetPoint("RIGHT", -8, 0)
+  bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  local font, _, flags = bar.text:GetFont()
+  if font then bar.text:SetFont(font, 10, flags) end
+  bar.text:SetPoint("LEFT", 8, 0)
+  bar.text:SetPoint("RIGHT", bar.go, "LEFT", -6, 0)
+  bar.text:SetJustifyH("LEFT")
+  bar.text:SetWordWrap(false)
+  bar.text:SetTextColor(MarginUI.rgb("grey"))
+  bar.fill = bar:CreateTexture(nil, "OVERLAY")
+  bar.fill:SetPoint("BOTTOMLEFT", 4, 1)
+  bar.fill:SetHeight(2)
+  bar.fill:SetColorTexture(MarginUI.rgb("goldFill", 1))
+  bar.fill:Hide()
+  local wait = 0
+  bar:SetScript("OnUpdate", function(_, dt)
+    wait = wait + (dt or 0)
+    if wait < 0.2 then return end
+    wait = 0
+    drawBar(bar)
+  end)
+  bar:SetScript("OnShow", function() drawBar(bar) end)
+  bars[#bars + 1] = bar
+  drawBar(bar)
+  return bar
+end
+function SC.changed() for _, b in ipairs(bars) do if b:IsVisible() then drawBar(b) end end end
 
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "REPLICATE_ITEM_LIST_UPDATE", "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED",

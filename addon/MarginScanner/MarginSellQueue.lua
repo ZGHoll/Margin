@@ -687,6 +687,12 @@ local function build(o)
     o.tick()
   end)
   f:Hide()
+  if o.ahTab and MarginScan then   -- how old the prices are, and Scan: under each of the three tabs
+    f.scanBar = MarginScan.bar(f, function()
+      local pb = rawget(f, "pasteBar")
+      return pb and pb:IsShown() and pb or f
+    end)
+  end
   MarginController.ignore(f.grip)
   -- (B at the auction house closes it, as in the game's own window)
   MarginController.add(f, { rows = true, focus = not o.ahTab, close = function()
