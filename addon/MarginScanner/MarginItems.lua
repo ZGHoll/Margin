@@ -705,7 +705,8 @@ local function drawCard(f)
   f:SetHeight(y + low + 1)
 end
 function IT.cardHide(row) if card and (not row or now.row == row) then now.row = nil card:Hide() end end
-function IT.card(row, info)
+-- (window: the card goes beside it, for things that sit side by side in it)
+function IT.card(row, info, window)
   if not (row and rawget(row, "entry")) then return end
   if not card then
     card = makeCard()
@@ -727,9 +728,11 @@ function IT.card(row, info)
   local mine, whole = tonumber((row:GetEffectiveScale())) or 1, tonumber((UIParent:GetEffectiveScale())) or 1
   f:SetScale(whole > 0 and mine / whole or 1)
   local right, edge = tonumber((row:GetRight())), tonumber((UIParent:GetRight()))
+  local far = window and right and tonumber((window:GetRight()))
+  local over, back = far and far - right or 0, far and (tonumber((row:GetLeft())) or 0) - (tonumber((window:GetLeft())) or 0) or 0
   f:ClearAllPoints()
-  if right and edge and (right + 12 + CARD_W) * mine > edge * whole then f:SetPoint("RIGHT", row, "LEFT", -12, 0)
-  else f:SetPoint("LEFT", row, "RIGHT", 12, 0) end
+  if right and edge and (right + over + 12 + CARD_W) * mine > edge * whole then f:SetPoint("RIGHT", row, "LEFT", -12 - back, 0)
+  else f:SetPoint("LEFT", row, "RIGHT", 12 + over, 0) end
   f:Show()
   drawCard(f)
 end

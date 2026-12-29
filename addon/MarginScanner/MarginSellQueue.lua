@@ -72,6 +72,19 @@ local cur = { id = nil, since = 0 }
 local note                  -- a short message in the info line (an error), until the next item
 
 -- ---------------------------------------------------------------- what's next, and at what price
+-- What your shopping list asks for: in the queue, but last (looked up again every 2 seconds, this runs ten times a second).
+local listed, listedAt = {}, -10
+local function onList()
+  local t = GetTime()
+  if t - listedAt >= 2 or t < listedAt then
+    listedAt = t
+    wipe(listed)
+    local l = MarginShop and MarginShop.list and MarginShop.list()
+    for _, e in ipairs(l and l.buy or {}) do if tonumber(e[1]) and (tonumber(e[2]) or 0) > 0 then listed[e[1]] = true end end
+  end
+  return next(listed) and listed or nil
+end
+SQ.forgetList = function() listedAt = -10 end
 function SQ.queue()
   local MA = MarginAuction
   if not (MA and MA.bagList) then return {} end
@@ -87,6 +100,13 @@ function SQ.queue()
       if i > at then table.insert(out, at, table.remove(out, i)) end
       at = at + 1
     end
+  end
+  local want = onList()
+  local n = #out
+  for i = n, 1, -1 do
+    local e = out[i]
+    e.needed = want and want[e.id] or nil
+    if e.needed then table.insert(out, n, table.remove(out, i)) n = n - 1 end
   end
   if front then
     for i, e in ipairs(out) do
@@ -999,7 +1019,7 @@ local function drawRows(f, q, count, value)
       local sig = tostring(x.id) .. "|" .. tostring(x.label) .. "|" .. tostring(tex) .. "|" .. c .. "|" .. v .. "|" ..
         qr .. qg .. qb .. "|" ..
         (x.color and table.concat(x.color, ",") or "") .. "|" .. (x.tint and table.concat(x.tint, ",") or "") .. "|" ..
-        (x.edge and table.concat(x.edge, ",") or tostring(x.edge)) .. "|" .. i .. (x.alpha or "") .. (rawget(f, "idle") and "idle" or "") .. (x.under or "") .. (x.again and "again" or "")
+        (x.edge and table.concat(x.edge, ",") or tostring(x.edge)) .. "|" .. i .. (x.alpha or "") .. (rawget(f, "idle") and "idle" or "") .. (x.under or "") .. (x.again and "again" or "") .. (x.needed and "list" or "")
       if rawget(r, "sig") ~= sig then
       r.sig = sig
       -- an item (x.id), or a plain row: x.label, x.icon, x.color {r,g,b}, x.tint {r,g,b,a}, x.edge {r,g,b}
@@ -1021,7 +1041,7 @@ local function drawRows(f, q, count, value)
       r.icon:SetTexture(tex)
       setT(r.count, c > 1 and tostring(c) or "")
       local nm = x.label or itemName(x.id)
-      setT(r.name, x.again and nm .. MarginUI.S.gold .. "  back up|r" or nm)
+      setT(r.name, x.needed and nm .. MarginUI.S.grey .. "  on your list|r" or x.again and nm .. MarginUI.S.gold .. "  back up|r" or nm)
       if nm:match("^Item %d+$") then r.sig = nil end   -- the name isn't in yet: look again next time
       r.name:SetTextColor(cr, cg, cb)
       setT(r.value, v)

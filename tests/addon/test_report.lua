@@ -3,7 +3,7 @@ dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
 local ADDON = ROOT .. "/addon/MarginScanner/"
 AuctionHouseFrame = nil
 UnitName = function() return "Mira Vale" end
-for _, f in ipairs({ "MarginHub", "MarginHubPages", "MarginHubRaid", "MarginRaidList", "MarginRequests", "MarginReport" }) do dofile(ADDON .. f .. ".lua") end
+for _, f in ipairs({ "MarginHub", "MarginHubPages", "MarginHubRaid", "MarginHubBags", "MarginRaidList", "MarginRequests", "MarginReport" }) do dofile(ADDON .. f .. ".lua") end
 local d, MR = MarginGold.db(), MarginReport
 d.house, d.features = nil, nil
 MarginScannerDB.errors = nil

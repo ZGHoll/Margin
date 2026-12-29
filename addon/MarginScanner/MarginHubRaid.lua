@@ -33,6 +33,7 @@ local function saved()
   r.who, r.c = type(r.who) == "table" and r.who or {}, type(r.c) == "table" and r.c or {}
   return r
 end
+function HR.picked() return saved().who[MarginBags and MarginBags.who and MarginBags.who() or "?"] ~= nil end   -- this character uses the page
 local function hours()
   local h, r = tonumber(saved().hours), data()
   h = h or (r and r.hours) or 4

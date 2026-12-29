@@ -314,11 +314,11 @@ end
 
 -- ---------------------------------------------------------------- pages
 -- HB.add(section, { key, label (its tab), feature, show (an extra test), build(p), refresh(p, arg) })
-local ORDER = { "plan", "crafting", "gathering", "prices", "dungeons", "raid", "list", "auctions", "gold", "settings" }
+local ORDER = { "plan", "crafting", "gathering", "prices", "dungeons", "raid", "list", "bags", "auctions", "gold", "settings" }
 local SECTION = {
   plan = { "Plan", "NavPlan" }, crafting = { "Crafting", "NavCrafting" }, gathering = { "Gathering", "NavGathering" },
   prices = { "Prices", "NavPrices" }, dungeons = { "Dungeons", "NavDungeons" }, raid = { "Raid", "NavRaid" }, list = { "Shopping list", "NavList" },
-  auctions = { "Auctions", "NavAuctions" }, gold = { "Gold", "NavGold" }, settings = { "Settings", "NavSettings" },
+  bags = { "Your bags", "NavBags" }, auctions = { "Auctions", "NavAuctions" }, gold = { "Gold", "NavGold" }, settings = { "Settings", "NavSettings" },
 }
 local pages, bySection = {}, {}
 for _, s in ipairs(ORDER) do bySection[s] = {} end
@@ -428,7 +428,7 @@ local function layoutSide()
       b:SetPoint("BOTTOMLEFT", 10, FOOT + 10)
       b:Show()
     else
-      if not yours and (key == "list" or key == "auctions" or key == "gold") then
+      if not yours and (key == "list" or key == "bags" or key == "auctions" or key == "gold") then
         yours = true
         frame.yours:SetPoint("TOPLEFT", 22, -y - 10)
         y = y + 30
@@ -670,6 +670,7 @@ function HB.section(key)
   if last and pages[last] and usable(pages[last]) and not (current and pages[current].section == key) then HB.go(last) else HB.go(t[1].key) end
 end
 function HB.current() return current, currentArg end
+function HB.window() return frame end
 function HB.shown() return frame and frame:IsShown() or false end
 function HB.open(key, arg)
   ensure()

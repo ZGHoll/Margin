@@ -1649,7 +1649,7 @@ local function refreshItem(p, id, fresh, deal)
   p.facts:SetHeight(32 + math.min(#rows, 5) * HB.ROW + 8)
   p.F.set(rows, not fresh)
   p.facts:SetShown(#rows > 0)
-  p.add:SetShown(MarginUI.on("ah") and (id or 0) > 0)
+  p.add:SetShown(MarginUI.on("ah") and (id or 0) > 0 and not MarginVersions.is(id))   -- (the list buys items, not one version of a piece)
   p.find:SetShown(p.add:IsShown() and AuctionHouseFrame ~= nil and AuctionHouseFrame:IsShown() == true)
 end
 HB.add("prices", { key = "item", tab = "market", hidden = true, build = buildItem, refresh = refreshItem })

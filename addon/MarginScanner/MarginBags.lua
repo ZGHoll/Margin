@@ -45,6 +45,128 @@ end
 local function bagIds() return MarginUI.carriedBags() end
 local function bankIds() return MarginUI.bankBags() end
 
+-- ---------------------------------------------------------------- one answer for each thing in your bags (Zach, 12/29/2026)
+-- Every stack goes to the best of: sell (the auction house, after its cut), disenchant (only what the Disenchant window
+-- itself would queue), vendor, or keep (your list or a raid needs it, or you always keep it). Anything Margin can't say
+-- something sure about is in none of them.
+--  * Vendor is only for what's safe to sell in one click: gray things, and things the auction house is known to pay less
+--    for. Never soulbound, never blue or better, never what you eat, drink or use, never what vendors always stock (you
+--    bought that on purpose: a mining pick, thread, arrows).
+local CONSUMABLE, TOOLS = 0, { [2901] = true, [5956] = true, [6219] = true, [6256] = true, [7005] = true, [10498] = true,
+  [6218] = true, [6339] = true, [11130] = true, [11145] = true, [16207] = true }   -- (picks, hammers, rods)
+local function neverSell()
+  local d = gdb()
+  if not d then return {} end
+  d.neverSell = type(d.neverSell) == "table" and d.neverSell or {}
+  return d.neverSell
+end
+function MB.keeps(id) return neverSell()[MarginVersions.base(id)] == true end
+function MB.keep(id, on)
+  neverSell()[MarginVersions.base(id)] = on and true or nil
+  if MarginAuction and MarginAuction.bagsChanged then MarginAuction.bagsChanged() end
+end
+-- What you need yourself: id -> { how many, "list" or "raid" }. The shopping list, and the raid page once you've picked a
+-- spec there on this character.
+function MB.needed()
+  local out = {}
+  local l = MarginShop and MarginShop.list and MarginShop.list()
+  for _, e in ipairs(l and l.buy or {}) do
+    if tonumber(e[1]) and (tonumber(e[2]) or 0) > 0 then out[e[1]] = { e[2], "list" } end
+  end
+  local HR = MarginHubRaid
+  if HR and HR.picked and MarginUI.on("raid") and HR.picked() then
+    for _, x in ipairs(HR.lines(HR.spec())) do
+      if x.on and not (out[x.id] and out[x.id][1] >= x.n) then out[x.id] = { x.n, out[x.id] and "list" or "raid" } end
+    end
+  end
+  return out
+end
+function MB.answers()
+  local d = gdb()
+  local A = { sell = { total = 0 }, de = { total = 0 }, vendor = { total = 0 }, keep = { total = 0, list = 0, raid = 0 }, stacks = 0 }
+  local MA, V = MarginAuction, MarginVersions
+  if not (d and MA and MA.normal) then return A end
+  local info = C_Item and C_Item.GetItemInfo or GetItemInfo
+  local house, cut = d.house or MarginHouse and MarginHouse.detected, MA.cut and MA.cut() or 0.05
+  local need = MB.needed()
+  local queued, DQ = {}, MarginDEQueue
+  if DQ and DQ.scan and MarginUI.on("de") and DQ.knowsDE and DQ.knowsDE() then
+    for _, e in ipairs((DQ.scan())) do queued[e.bag .. ":" .. e.slot] = e.de end
+  end
+  local by = {}
+  local function put(group, id, n, value, bag, slot, link, more)
+    local g, k = A[group], group .. id
+    local e = by[k]
+    if not e then
+      e = { id = id, count = 0, value = 0, link = link, slots = {} }
+      for x, v in pairs(more or {}) do e[x] = v end
+      by[k] = e
+      g[#g + 1] = e
+    end
+    e.count, e.value = e.count + n, e.value + value
+    e.slots[#e.slots + 1] = { bag, slot }
+    g.total = g.total + value
+  end
+  for _, bag in ipairs(bagIds()) do
+    for slot = 1, numSlots(bag) do
+      local i = C_Container and C_Container.GetContainerItemInfo and C_Container.GetContainerItemInfo(bag, slot)
+      local base = type(i) == "table" and i.itemID
+      if base then
+        A.stacks = A.stacks + 1
+        local n, link, bound = i.stackCount or 1, i.hyperlink, i.isBound
+        local _, _, quality, _, _, _, _, _, _, _, vendor, class = info(link or base)
+        quality, vendor = i.quality or quality, tonumber(vendor) or 0
+        local id = not bound and V.of(link) or base
+        if MB.keeps(base) then put("keep", base, n, 0, bag, slot, link, { why = "always" })
+        elseif queued[bag .. ":" .. slot] then put("de", id, n, queued[bag .. ":" .. slot], bag, slot, link)
+        else
+          local w = need[base]
+          if w and w[1] > 0 then   -- (what's over goes with the rest)
+            local k = math.min(n, w[1])
+            put("keep", base, k, 0, bag, slot, link, { why = w[2] })
+            w[1], n = w[1] - k, n - k
+          end
+          if n > 0 and not bound then
+            local own = MA.ownPrice and MA.ownPrice(id)
+            local each = own or (not V.is(id) or V.has(id, house)) and MA.normal(id) or nil
+            local gets = each and math.floor(each * (1 - cut)) or nil
+            if gets and V.is(id) and not own then gets = V.gets(id, house) end
+            if gets and gets > vendor and gets * n >= 100 then put("sell", id, n, gets * n, bag, slot, link)
+            elseif vendor > 0 and (quality == 0 or gets and gets <= vendor and (quality or 9) <= 2 and class and class ~= CONSUMABLE
+                and not TOOLS[base] and not (MarginVendor and MarginVendor.stocked and MarginVendor.stocked(base))) then
+              put("vendor", base, n, vendor * n, bag, slot, link)
+            end
+          end
+        end
+      end
+    end
+  end
+  local function dearest(a, b) if a.value ~= b.value then return a.value > b.value end return a.id < b.id end
+  table.sort(A.sell, dearest) table.sort(A.de, dearest) table.sort(A.vendor, dearest)
+  for _, e in ipairs(A.keep) do if A.keep[e.why] then A.keep[e.why] = A.keep[e.why] + 1 end end
+  A.total = A.sell.total + A.de.total + A.vendor.total
+  return A
+end
+-- At a vendor: that group, sold with one click. At most 12 stacks each time, so all of it can still be bought back.
+MB.BUYBACK = 12
+function MB.toVendor(answers)
+  local out, total, n = {}, 0, 0
+  for _, e in ipairs((answers or MB.answers()).vendor) do
+    for _, s in ipairs(e.slots) do
+      if n < MB.BUYBACK then
+        local i = C_Container.GetContainerItemInfo(s[1], s[2])
+        if type(i) == "table" and i.itemID == e.id and not i.isLocked and not i.isBound then
+          n = n + 1
+          local value = math.floor(e.value / e.count + 0.5) * (i.stackCount or 1)
+          out[n] = { id = e.id, n = i.stackCount or 1, bag = s[1], slot = s[2], value = value }
+          total = total + value
+        end
+      end
+    end
+  end
+  return out, total
+end
+
 local function mine()
   local d = gdb()
   if not d then return nil end
