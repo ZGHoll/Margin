@@ -181,12 +181,8 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 - The first demo and the tour video: `8 Mockups and tests/Website without the AI look` (PC and Drive). No Discord posts for this one (Zach).
 
 ## Waiting on Zach
-- **Rare bosses in the dungeon tracker** (12/29/2026, Zach: "We need to differentiate on our dungeon tracker which bosses are rares"): mockup sent and in #general-testing, not built. Rares get the game's own silver dragon (`nameplates-icon-elite-silver`), sit under the
-  bosses in grey, never count toward "4 of 6", and say "here" once seen (nameplate, mouseover, target). A rare is one that isn't always there, not every silver dragon: the game also marks VanCleef, Timmy, Lord Roccor, Loregrain, Stilgiss and Zigris that are. The list, from an open
-  creature database: Miner Johnson · Deviate Faerie Dragon · Deathsworn Captain · Bruegal Ironknuckle · Dark Iron Ambassador · Blind Hunter, Earthcaller Halmgar · Ragglesnout · Ironspine, Azshir, Fallen Champion (Graveyard) · Dustwraith, Sandarr Dunereaver, Zerillis · Meshlok ·
-  Panzor · Bannok Grimaxe, Crystal Fang, Ghok Bashguud, Spirestone Battle Lord, Butcher, Lord Magus (Lower), Jed Runewatcher (Upper) · Hearthsinger Forresten, Skul (Live), Stonespine (Undead) · Tsu'zee (West). Forever's own dungeons: unknown. Most aren't in the game's
-  encounter list, so their kill has to be noticed another way (looting them, by creature id).
-
+- **Rare bosses in the dungeon tracker**: built on `hub-ideas` (12/29/2026) and in Zach's game, not seen in game yet: the dragon icon, "here" from a nameplate, and the check after a kill or loot. The list is `RARES` in `MarginRun.lua`, from an open creature database (`tests/addon/test_rares.lua`). Not answered yet: whether
+  Loregrain, Stilgiss and Lord Roccor in Blackrock Depths are always there in Forever too. Forever's own dungeons: rares unknown.
 - **Cooldowns on other WoW accounts: waits for a tester with two accounts.** It's for players with a second sub; Zach has one account (12/26: "My account isn't a second one. It's
   other users."), so it can't be tried on Zach's PC. The screenshot of 12/25 with two clients was a tester's, on 2.0.5, and showed nothing from the other account.
   - Next: that tester on 2.0.7 and app 0.2.2 (the steps were given to Zach 12/26). If it's still empty: the line `/margin cd check` gives. "Only one WoW account" there would mean

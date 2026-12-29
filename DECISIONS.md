@@ -5,6 +5,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Product
 
+- **Rare bosses in the dungeon tracker** (12/29/2026, Zach: "We need to differentiate on our dungeon tracker which bosses are rares", then "yes, build the rare bosses tracker"; after 2.0.9): under the bosses with the game's own silver dragon, grey until you've seen one, then
+  "here", checked off when killed. They never count toward "4 of 6" or a clear. A rare is a boss that isn't there on every run, not every silver dragon: VanCleef, Timmy, Zigris, Lord Roccor, Loregrain and Stilgiss always stand there and are ordinary bosses. Scarlet Monastery's three (one spot, Graveyard only) show once
+  seen. Most have no entry in the game's boss list, so the corpse tells (your target, its nameplate, the loot window). Nothing new is saved or sent.
 - **Your ledger on the website is "The climb"** (12/29/2026, Zach: "Take that back, the climb is better", over four rows with a bar a day): one line of how far ahead the auction house has put you, today, 7 days, 30 days or since you started;
   point at any day. In Prices, and only for someone whose Windows app sends it: no tab, no search result, nothing for search engines otherwise. No account ("ideally I'd like to avoid that"): it goes with the app's own connection, at most once an hour while you play. Gold is what came in, blue what went out;
   red and green bars are the addon's. Every stretch ends on the last day played, so numbers, line and items speak of the same days.
@@ -155,6 +158,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 - **Entering the competition** (12/20/2026): a full party of five, at least two on Margin Tools with names on, and their
   two uploads agree. That's the proof; no video is asked for.
+- **The realistic look, a starting point** (12/29/2026, Zach: "move away slightly from the 'cartoony-AI' editing", then on the Self-Found video "New style looks pretty good" and "We'll probably keep adjusting depending on the style of video, but that was a good place to start"): a real 3D table with metal coins, firelight, the
+  game's art as framed paintings. Coins and bars make a sound at three or four moments, not each time one lands ("seeming to happen a LOT"). How: "The realistic look" in the video tools' `BUILDING.md`.
 - **News videos are faceless** (12/22/2026, Zach: "The front facing news videos didn't do well"): voiceover, with art, icons and numbers
   filling the middle of the screen. Same charcoal and gold look, Suln header and end card.
 - **News videos are Suln's, features are Margin's** (12/20/2026): news (the Hardcore
