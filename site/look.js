@@ -570,7 +570,10 @@
     clearTimeout(sizeT);
     sizeT = setTimeout(() => { navGlide(null, true); segs.forEach(g => g.glide(null, true)); if (nowOwn) pages[nowOwn].fit(); }, 90);
   });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { navGlide(null, true); segs.forEach(g => g.glide(null, true)); });
+  // The page's own letters can come after it's drawn, a pixel or two taller or shorter than the ones standing in for them:
+  // everything placed by measure is placed again (the arrow stood 1 to 2 pixels off its row, Linux and slow connections, 12/29/2026)
+  const lettersIn = () => { navGlide(null, true); segs.forEach(g => g.glide(null, true)); if (nowOwn && pages[nowOwn].size) pages[nowOwn].size(); };
+  if (document.fonts && document.fonts.ready) { document.fonts.ready.then(lettersIn); if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", lettersIn); }
   // The search: a line across the header, its answers under it, the page dimmed behind
   const top = $(".topbar"), find = document.getElementById("siteSearch"), dim = document.createElement("div");
   dim.className = "ss-dim";

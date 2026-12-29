@@ -1,5 +1,6 @@
 """Big monitors (12/28/2026, Zach at 4K: "looks... not great"): the page grows with the window (c.css, "grows"), fills it like a
 normal one, and everything that follows the mouse or sits under a button is still in the right place."""
+import re, time
 from playwright.sync_api import sync_playwright
 from common import *
 
@@ -39,6 +40,15 @@ def settled(pg, sel):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
+    # the page's letters come late, and the ones standing in for them are taller (12/29/2026): the arrow is still on its row
+    c = b.new_context(viewport=dict(width=1440, height=900)); serve_site(c)
+    late = site("look.css").replace('--sans: Barlow,', '--sans: Barlow, "Gabriola", "Noto Nastaliq Urdu", "DejaVu Sans",')
+    c.route("**/look.css*", lambda r: r.fulfill(body=late, content_type="text/css"))
+    c.route(re.compile(r"/fonts/barlow"), lambda r: (time.sleep(1.2), r.fallback()))
+    c.add_init_script("try { localStorage.setItem('margin-landed2', '1'); localStorage.setItem('forever-region-yes', '1'); } catch (e) {}")
+    pg = c.new_page(); pg.goto("https://margintools.app/plan", wait_until="domcontentloaded"); say_yes(pg); pg.wait_for_timeout(4200)
+    ptr = settled(pg, ".k-page .k-ptr"); on = pg.evaluate(BOX, ".k-page ul .on")
+    R.ok("late letters: the arrow is on its row", bool(on and ptr) and near((on["t"] + on["b"]) / 2, (ptr["t"] + ptr["b"]) / 2, 0.6), (on, ptr)); c.close()
     # a normal window: nothing is scaled
     c, pg = visit(b, "plan", 1920, 950)
     R.ok("1920: as it was", pg.evaluate(Z) == 1); c.close()
