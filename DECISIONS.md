@@ -5,6 +5,13 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Product
 
+- **Three of the site's ideas in the addon** (12/28/2026, Zach: "Whatever features we add here, we should attempt to also bring into the addon, but still keeping the addon functional and not
+  overwhelming", then "Beside the list but make it more obvious something is missing", and for the route card "Similar to how we have the dungeon artwork, yes"; after 2.0.9). **Raid**: your bag
+  beside the list, a place for everything ticked: red with "need 3" and grey until you have it all, the bright part is the share you have, full colour with a check when packed. **Dungeons**: "how
+  long have you got" (30 min, 1 hour, 2 hours, Any) beside the tabs, remembered; what pays the most *in that time* on top (twice a short one can beat once a long one), then what else fits, then
+  what's worth a few minutes more. Only dungeons within two levels of yours, as on the site; Any is the list as it was. **Gathering**: with Herbalism or Mining the list is what your skill can
+  farm, and "Next up" is the closest route that pays better than all of those, with the points to go, its zone's map behind it. Without either skill the page is as it was. Not brought over:
+  Call tomorrow, pulling the day back, Plan's big pictures.
 - **The Windows app keeps the site up to date, if you turn it on** (12/28/2026, Zach: "Why does my own website say I last synced 7 days ago when I have the companion app?", then "Build
   it"; app 0.2.4): the app only ever talked to the upload service, so the site showed what that browser had read itself, old professions included. "Keep margintools.app up to date" in the app's
   Settings puts professions, level, class and auction house (nothing else, no name, no gold) on the Worker under a random number and opens the site with it (`#app=`, out of the address at once).
