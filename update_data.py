@@ -3259,7 +3259,12 @@ def build_addon_prices(results, ruleset_names, gather, updated, region="us", rec
     except Exception as err:   # an extra: the tooltip then says what it usually sells for, as before
         print(f"WARNING: addon prices of right now skipped: {err}", file=sys.stderr)
         now_prices = {}
-    save_json(SITE_DIR / "addon-prices.json", {"updated": updated, "houses": houses, "prices": prices, "now": now_prices,
+    try:
+        low_prices = addon_low(now_prices, ADDON_LISTINGS)
+    except Exception as err:   # an extra: a look at the auction house then only corrects prices upwards
+        print(f"WARNING: addon cheapest prices skipped: {err}", file=sys.stderr)
+        low_prices = {}
+    save_json(SITE_DIR / "addon-prices.json", {"updated": updated, "houses": houses, "prices": prices, "now": now_prices, "low": low_prices,
                                                  "smelting": smelting, "realms": realm_map,
                                                  "best": {k: {kind: v[kind] for kind in v if kind != "dungeons"} for k, v in best.items() if k in prices},
                                                  "normal": normal, "ids": fingerprints, "vendor": ADDON_VENDOR, "stock": addon_stock(),
@@ -3281,6 +3286,21 @@ def addon_now(normal, listings):
     for house, row in normal.items():
         snap = {str(k): v[0] for k, v in market_snapshot((listings or {}).get(house) or []).items()}
         out[house] = {item: max(1, int(round(snap[item]))) for item in row if snap.get(item)}
+    return out
+
+
+def addon_low(now_prices, listings):
+    """{house: {item: copper}}: the cheapest one listed of every item in addon_now. The addon can ask the auction house
+    itself for the cheapest price of many items at once, and works the market price out from it with this (12/28/2026:
+    asking for every listing made the game stutter for minutes)."""
+    out = {}
+    for house, row in now_prices.items():
+        low = {}
+        for _, item_id, quantity, buyout, *_rest in (listings or {}).get(house) or []:
+            each, item = buyout / max(quantity, 1), str(item_id)
+            if each > 0 and item in row and each < low.get(item, float("inf")):
+                low[item] = each
+        out[house] = {item: max(1, int(low[item])) for item in low}
     return out
 
 
