@@ -1372,7 +1372,7 @@ local searchIndex, itemEntries
 local function searchList()
   local out = {}
   -- (a window of a part turned off in Settings > Features isn't offered)
-  local WIN_FEATURE = { ["Gold per hour"] = "gold", ["Gold per hour history"] = "gold", ["Gold ledger"] = "ledger",
+  local WIN_FEATURE = { ["Gold per hour"] = "gold", ["Gold per hour history"] = "gold", ["Gold ledger"] = "ledger", ["Today's AH Ledger"] = "ledger",
     ["Dungeon runs"] = "dungeons", ["Profession cooldowns"] = "cds", ["Raid consumables"] = "raid", ["Shopping list: paste from margintools.app"] = "ah",
     ["Disenchant queue"] = "de", ["Farm route for this zone"] = "gather" }
   local function add(kind, name, go, sub)
@@ -1384,6 +1384,7 @@ local function searchList()
   add("Window", "Gold per hour", function() if G() then G().show() end end)
   add("Window", "Gold per hour history", function() if G() then G().command("gold", "history") end end)
   add("Window", "Gold ledger", function() if MarginLedger then MarginLedger.toggle() end end)
+  if MarginLedger then add("Window", "Today's AH Ledger", function() MarginHub.open("ahday") end) end
   add("Window", "Dungeon runs", function() if G() then G().command("runs", "") end end)
   add("Window", "Profession cooldowns", cmd("cd"))
   if MarginHubRaid then add("Window", "Raid consumables", function() MarginHub.open("raid") end) end

@@ -2029,6 +2029,130 @@ end, tick = goldHead, refresh = function(p, _, fresh)
   for _, b in ipairs({ p.pause, p.new }) do if d.current then b:Enable() b:SetAlpha(1) else b:Disable() b:SetAlpha(0.45) end end
 end })
 
+-- Today's AH Ledger (Zach, 12/28/2026: "exactly what you've spent on the AH today and what you've earned", then "One bar, but
+-- stylize it a bit"): one bar, green for what came in and red for what went out, each fading in from its end. The one that's
+-- ahead is an arrow pushing into the other, so which way it points says how the day went. Today only, on purpose: longer is
+-- for the website ("too cluttered in the addon").
+local BAR_H, BAR_TIP, BAR_GAP = 22, 11, 3
+local function pushBar(panel, y)
+  local wide, b = PW - 26, { at = false }
+  local f = CreateFrame("Frame", nil, panel)
+  f:SetSize(wide, BAR_H)
+  f:SetPoint("TOPLEFT", 13, -y)
+  local function piece(file)
+    local t = f:CreateTexture(nil, "ARTWORK")
+    if file then t:SetTexture(MarginUI.MEDIA .. file) t:SetSize(BAR_TIP, BAR_H) else t:SetColorTexture(1, 1, 1, 1) t:SetHeight(BAR_H) end
+    return t
+  end
+  local came, went, point, notch = piece(), piece(), piece("ButtonTip"), piece("ButtonNotch")
+  local track = panel:CreateTexture(nil, "ARTWORK")   -- a day without either yet
+  track:SetAllPoints(f)
+  local function shade(t, key, left)   -- faint at its own end, full where they meet
+    local r, g, c = MarginUI.rgb(key)
+    if t.SetGradient and CreateColor then
+      local far, near = CreateColor(r, g, c, 0.12), CreateColor(r, g, c, 1)
+      t:SetGradient("HORIZONTAL", left and far or near, left and near or far)
+    else t:SetVertexColor(r, g, c, 0.6) end
+  end
+  MarginUI.onTheme(function() shade(came, "pos", true) shade(went, "neg", false) track:SetColorTexture(MarginUI.rgb("btn", 0.45)) end)
+  local function put(t, x, w)
+    t:ClearAllPoints()
+    t:SetPoint("TOPLEFT", x, 0)
+    if w then t:SetWidth(math.max(1, w)) end
+  end
+  local function draw(share)   -- where they meet, 0 to 1 of the width; ahead: the side that has more
+    b.at = share
+    local ahead = b.ahead
+    local x = math.floor(wide * share + 0.5)
+    local one = share <= 0 or share >= 1
+    came:SetShown(share > 0) went:SetShown(share < 1) point:SetShown(not one) notch:SetShown(not one)
+    if one then put(came, 0, wide) put(went, 0, wide) return end
+    x = math.max(2 * BAR_TIP, math.min(wide - 2 * BAR_TIP, x))
+    local from = x - math.floor(BAR_TIP / 2)
+    point:SetVertexColor(MarginUI.rgb(ahead and "pos" or "neg", 1))
+    notch:SetVertexColor(MarginUI.rgb(ahead and "neg" or "pos", 1))
+    if ahead then   -- green points right, into red's notch
+      point:SetTexCoord(0, 1, 0, 1) notch:SetTexCoord(0, 1, 0, 1)
+      put(came, 0, from) put(point, from) put(notch, from + BAR_GAP) put(went, from + BAR_GAP + BAR_TIP, wide - from - BAR_GAP - BAR_TIP)
+    else
+      point:SetTexCoord(1, 0, 0, 1) notch:SetTexCoord(1, 0, 0, 1)
+      put(came, 0, from - BAR_GAP) put(notch, from - BAR_GAP) put(point, from) put(went, from + BAR_TIP, wide - from - BAR_TIP)
+    end
+  end
+  function b.set(up, down, fresh)   -- from the middle to its place when the page opens, from where it was after that
+    f:SetShown(up > 0 or down > 0)
+    track:SetShown(up <= 0 and down <= 0)
+    if up <= 0 and down <= 0 then b.at = false return end
+    local to = up / (up + down)
+    b.ahead = up >= down
+    if b.at == to and not fresh then return end
+    MarginUI.tween("ahbar", (fresh or not b.at) and 0.5 or b.at, to, 0.35, draw)
+  end
+  return b
+end
+local FEES = { fee = { "Deposit on 1 auction", "Deposits on %d auctions" }, cancel = { "Fee for 1 cancel", "Fees for %d cancels" },
+  back = { "1 bid back, outbid", "%d bids back, outbid" }, other = { "Other gold spent there", "Other gold spent there" } }
+HB.add("gold", { key = "ahday", label = "AH today", feature = "ledger", build = function(p)
+  p.h = head(p)
+  local y = p.top + 56
+  local w = HB.panel(p, 0, y, PW, 92)
+  p.sum = w
+  w.a, w.b = text(w, 10, "label"), text(w, 10, "label", "RIGHT")
+  MarginUI.sectionLabel(w.a, 10) MarginUI.sectionLabel(w.b, 10)
+  w.a:SetPoint("TOPLEFT", 13, -12) w.b:SetPoint("TOPRIGHT", -13, -12)
+  w.a:SetText("EARNED") w.b:SetText("SPENT")
+  w.up, w.down = text(w, 20), text(w, 20, nil, "RIGHT")
+  w.up:SetPoint("TOPLEFT", 13, -27) w.down:SetPoint("TOPRIGHT", -13, -27)
+  w.bar = pushBar(w, 92 - 13 - BAR_H)
+  y = y + 92 + GAP
+  p.sold = HB.panel(p, 0, y, HALF, PH - y - 28, "Sold")
+  p.S = HB.rows(p.sold, { valueW = 84, empty = "Sales show here once you take their gold from the mailbox." })
+  p.got = HB.panel(p, HALF + GAP, y, HALF, PH - y - 28, "Bought")
+  p.B = HB.rows(p.got, { valueW = 84, empty = "Nothing bought or posted yet." })
+  p.way = text(p, 12, "grey")
+  p.way:SetPoint("BOTTOMLEFT", 3, 4)
+end, show = function() return MarginLedger ~= nil and (not MarginLedger.on or MarginLedger.on()) end,
+refresh = function(p, _, fresh)
+  local t = MarginLedger.ahToday()
+  p.h.set("Today's AH Ledger", MarginUI.dateText(time()) .. (t.chars > 1 and " \194\183 " .. plural(t.chars, "character", "characters") or ""),
+    t.chars > 0 and MarginLedger.signed(t.earned - t.spent) or "", t.chars > 0 and "in all" or "")
+  set(p.sum.up, (t.earned > 0 and GREEN or WHITE) .. coins(t.earned) .. "|r")
+  set(p.sum.down, (t.spent > 0 and RED or WHITE) .. coins(math.max(0, t.spent)) .. "|r")
+  p.sum.bar.set(math.max(0, t.earned), math.max(0, t.spent), fresh)
+  -- one line an item; the mouse over it: each time, the newest first
+  local function each(x, sign)
+    return function(tip)
+      tip:SetText(x.m or x.i and IT.name(x.i) or "", 1, 1, 1)
+      for _, y in ipairs(x.t or {}) do
+        tip:AddDoubleLine(date("%I:%M %p", y[1]):gsub("^0", "") .. grey((x.k == "sale" or x.k == "buy") and " \194\183 " .. y[2] or ""), coins(sign * y[3]), 1, 1, 1, 1, 1, 1)
+      end
+      if x.n > #(x.t or {}) then tip:AddLine(grey("and " .. x.n - #x.t .. " more")) end
+    end
+  end
+  local function item(x, sign)
+    local name = x.m and x.i and select(2, IT.name(x.i)) and (QUALITY[select(2, IT.name(x.i))] or WHITE) .. x.m .. "|r" or x.i and IT.colored(x.i) or WHITE .. (x.m or "Something the game didn't name") .. "|r"
+    return { icon = x.i and IT.iconFor(x.i) or nil, name = name, sub = "x" .. x.q, value = coins(sign * x.g), tip = each(x, sign), go = x.i and function() IT.showItem(x.i) end or nil }
+  end
+  local rows = {}
+  for _, x in ipairs(t.sold) do rows[#rows + 1] = item(x, 1) end
+  if t.soldBefore ~= 0 then rows[#rows + 1] = { name = grey("Earlier today, not listed"), value = coins(t.soldBefore) } end
+  p.S.set(rows, not fresh)
+  rows = {}
+  for _, x in ipairs(t.bought) do rows[#rows + 1] = item(x, -1) end
+  for _, x in ipairs(t.fees) do
+    local f = FEES[x.k] or FEES.other
+    rows[#rows + 1] = { name = grey(x.n == 1 and f[1] or f[2]:format(x.n)), value = (x.g > 0 and GREEN .. "+" or "") .. coins(math.abs(x.g)) .. (x.g > 0 and "|r" or ""), tip = nil }
+  end
+  if t.boughtBefore ~= 0 then rows[#rows + 1] = { name = grey("Earlier today, not listed"), value = coins(t.boughtBefore) } end
+  p.B.set(rows, not fresh)
+  set(p.sold.note, t.sales > 0 and plural(t.sales, "sale", "sales") .. ", after the cut" or "")
+  set(p.got.note, t.buys > 0 and plural(t.buys, "purchase", "purchases") or "")
+  local gold, n, unknown = 0, 0, 0
+  if MarginMail and MarginMail.onWay then gold, n, unknown = MarginMail.onWay() end
+  set(p.way, n == 0 and "" or gold > 0 and "On its way to your mailbox: " .. WHITE .. coins(gold) .. "|r" .. (unknown > 0 and " or more" or "") .. " from " .. plural(n, "sale", "sales")
+    or plural(n, "sale is", "sales are") .. " on the way to your mailbox")
+end })
+
 HB.add("gold", { key = "ledger", label = "Ledger", feature = "ledger", build = function(p)
   p.h = head(p)
   p.span = 7

@@ -1,6 +1,7 @@
 -- Margin Tools gold ledger: what you actually made, sorted by where it came from, across your characters.
 -- Kept light on purpose: it only adds each change in your gold to today's total for its source (one small row per
--- character per day, kept 30 days). No items, no names, no list of sales, never uploaded. Nothing pops up: one line
+-- character per day, kept 30 days; after that only the day's auction house totals). Today's auction house gold is also
+-- kept by item, until tomorrow (Gold > AH today). Never uploaded. Nothing pops up: one line
 -- on the home screen, a small window when you click it. /margin ledger, /margin ledger off (stops it and clears it).
 
 local LG = {}
@@ -61,23 +62,118 @@ local function add(src, delta)
   row[src] = (row[src] or 0) + delta
 end
 
--- Drop days older than KEEP_DAYS (dates sort as text).
+-- Drop days older than KEEP_DAYS (dates sort as text). What the auction house brought and cost stays, two numbers a day:
+-- it can't be worked out again later.
 local function prune()
   local d = gdb()
   if not (d and type(d.ledger) == "table") then return end
   local cutoff = date("%Y-%m-%d", time() - KEEP_DAYS * 86400)
-  for day in pairs(d.ledger) do if day < cutoff then d.ledger[day] = nil end end
+  for day, chars in pairs(d.ledger) do
+    if day < cutoff then
+      local up, down = 0, 0
+      for _, row in pairs(chars) do up, down = up + (row.ah or 0), down - (row.ahbuy or 0) end
+      if up ~= 0 or down ~= 0 then
+        d.ahDays = type(d.ahDays) == "table" and d.ahDays or {}
+        d.ahDays[day] = { up, down }
+      end
+      d.ledger[day] = nil
+    end
+  end
+end
+
+-- ---------------------------------------------------------------- today at the auction house, by item (Zach, 12/28/2026)
+-- What the gold was for. Buying, posting, canceling and taking a sale from the mail each note what they're about to move
+-- (whoever clicked it: the game's own windows go through the same calls); the next change of that size is it. The amounts
+-- are always the gold that really moved, never what was expected, so the page adds up to the copper.
+local WAIT = 15       -- seconds a note waits for its gold
+local TIMES = 12      -- how many of an item's sales are kept one by one, for the tooltip
+local waiting = {}    -- { kind, gold (signed, nil if the game didn't say), id, name, qty, at }
+local KIND = { sale = "ah", buy = "ahbuy", fee = "ahbuy", cancel = "ahbuy", back = "ahbuy" }
+local function clock() return GetTime and GetTime() or 0 end
+local function note(kind, gold, id, qty, name)
+  gold = tonumber(gold)
+  if gold == 0 then return end   -- (nothing will move)
+  waiting[#waiting + 1] = { kind = kind, gold = gold, id = tonumber(id), qty = tonumber(qty) or 1, name = name, at = clock() }
+end
+local function claim(delta)   -- the notes this change of gold belongs to, or nil
+  local now = clock()
+  for i = #waiting, 1, -1 do if now - waiting[i].at > WAIT then table.remove(waiting, i) end end
+  for i, w in ipairs(waiting) do
+    if w.gold == delta then return { table.remove(waiting, i) } end
+  end
+  -- several at once (posts right after each other): the oldest ones, as many as make up the amount
+  local sum, some = 0, {}
+  for i, w in ipairs(waiting) do
+    if w.gold and (w.gold < 0) == (delta < 0) then
+      sum = sum + w.gold
+      some[#some + 1] = i
+      if sum == delta then
+        local out = {}
+        for k = #some, 1, -1 do out[k] = table.remove(waiting, some[k]) end
+        return out
+      end
+    end
+  end
+  -- one whose amount the game didn't say; at the auction house also one that came out a little different
+  for pass = 1, 2 do
+    for i, w in ipairs(waiting) do
+      local gain = w.kind == "sale" or w.kind == "back"
+      if gain == (delta > 0) and (not w.gold or pass == 2 and open.ah and not gain) then
+        w.gold = delta
+        return { table.remove(waiting, i) }
+      end
+    end
+  end
+end
+local function dayList()
+  local d = gdb()
+  if not d then return nil end
+  local t = d.ahToday
+  if type(t) ~= "table" or t.day ~= today() or type(t.list) ~= "table" then
+    t = { day = today(), list = {} }
+    d.ahToday = t
+  end
+  return t.list
+end
+local function keep(kind, gold, w)   -- one more sale, purchase or fee, added to its item's line
+  local list = dayList()
+  if not list then return end
+  w = w or {}
+  local x
+  for _, o in ipairs(list) do if o.k == kind and o.i == w.id and o.m == w.name then x = o break end end
+  if not x then
+    x = { k = kind, i = w.id, m = w.name, q = 0, n = 0, g = 0, t = {} }
+    list[#list + 1] = x
+  end
+  x.q, x.n, x.g = x.q + (w.qty or 1), x.n + 1, x.g + gold
+  table.insert(x.t, 1, { time(), w.qty or 1, gold })
+  x.t[TIMES + 1] = nil
 end
 
 local function onMoney()
   local now = GetMoney and GetMoney() or 0
   if lastMoney and on() then
     local delta = now - lastMoney
-    if delta ~= 0 then add(sourceFor(delta), delta) end
+    local got = delta ~= 0 and claim(delta)
+    if got then
+      if delta > 0 then hint = nil end   -- (the mail's own hint was for this)
+      for _, w in ipairs(got) do
+        add(KIND[w.kind], w.gold)
+        keep(w.kind, w.gold, w)
+      end
+    elseif delta ~= 0 then
+      local src = sourceFor(delta)
+      add(src, delta)
+      if src == "ah" or src == "ahbuy" then keep(src == "ah" and "sale" or "other", delta) end
+    end
+    if got or open.ah then LG.redraw() end
   end
   lastMoney = now
 end
 LG.onMoney = onMoney
+function LG.redraw()   -- the page, if it's the one you're looking at
+  if MarginHub and MarginHub.shown and MarginHub.shown() and MarginHub.current() == "ahday" then pcall(MarginHub.refresh) end
+end
 
 -- Taking an auction sale (or other mail gold) out of the mailbox.
 local function mailHint(index)
@@ -89,6 +185,15 @@ local function mailHint(index)
   end
   if kind == nil and GetInboxInvoiceInfo and GetInboxInvoiceInfo(index) == "seller" then kind = "sold" end
   setHint(kind == "sold" and "ah" or "mail")
+  if not on() or (kind ~= "sold" and kind ~= "returned") then return end
+  local gold = GetInboxHeaderInfo and tonumber((select(5, GetInboxHeaderInfo(index))))
+  if kind == "returned" then   -- your bid back: someone bid more
+    if gold and gold > 0 then note("back", gold, nil, 1) end
+    return
+  end
+  local line = MarginMail and MarginMail.saleOf and select(2, pcall(MarginMail.saleOf, index))
+  local item, qty = tostring(line or ""):match("^%d+,%d+,[^,]*,([^,]+),(%d+),")
+  note("sale", gold and gold > 0 and gold or nil, tonumber(item), qty, not tonumber(item) and item or nil)
 end
 LG.mailHint = mailHint
 if hooksecurefunc then
@@ -96,15 +201,62 @@ if hooksecurefunc then
   pcall(hooksecurefunc, "AutoLootMailItem", mailHint)
   pcall(hooksecurefunc, "TakeInboxItem", mailHint)
 end
+-- The auction house: what you buy, post and cancel, by Margin's buttons or the game's own.
+local quote   -- the last price the house gave for what you're about to buy: { an amount in all }
+local AH = C_AuctionHouse
+local function hook(name, fn)
+  if hooksecurefunc and AH and type(AH[name]) == "function" then
+    hooksecurefunc(AH, name, function(...) if on() then pcall(fn, ...) end end)
+  end
+end
+local function ask(name, ...)   -- the game's own answer, or nil
+  if not (AH and type(AH[name]) == "function") then return nil end
+  local ok, v = pcall(AH[name], ...)
+  return ok and v or nil
+end
+hook("StartCommoditiesPurchase", function() quote = nil end)
+hook("ConfirmCommoditiesPurchase", function(id, qty) note("buy", quote and -quote, id, qty) quote = nil if waiting[1] then waiting[#waiting].stack = true end end)
+hook("PlaceBid", function(auction, gold)
+  local info = ask("GetAuctionInfoByID", auction)
+  info = type(info) == "table" and info or nil
+  local link = info and info.itemLink
+  note("buy", gold and -gold, info and info.itemKey and info.itemKey.itemID, 1, type(link) == "string" and link:match("%[(.-)%]") or nil)
+end)
+local function fee(gold, again)
+  gold = tonumber(gold)
+  if again then   -- the game asked "are you sure?": the same auction, not one more
+    for i = #waiting, 1, -1 do if waiting[i].kind == "fee" then table.remove(waiting, i) break end end
+  end
+  note("fee", gold and -gold, nil, 1)
+end
+local function itemFee(again) return function(loc, dur, qty) fee(ask("CalculateItemDeposit", loc, dur, qty), again) end end
+local function stackFee(again)
+  return function(loc, dur, qty)
+    local ok, id = pcall(C_Item.GetItemID, loc)
+    fee(ok and id and ask("CalculateCommodityDeposit", id, dur, qty) or nil, again)
+  end
+end
+hook("PostItem", itemFee(false)) hook("ConfirmPostItem", itemFee(true))
+hook("PostCommodity", stackFee(false)) hook("ConfirmPostCommodity", stackFee(true))
+hook("CancelAuction", function(auction)
+  local gold = tonumber(ask("GetCancelCost", auction))
+  if gold and gold > 0 then note("cancel", -gold, nil, 1) end
+end)
 
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_MONEY", "MERCHANT_SHOW", "MERCHANT_CLOSED", "AUCTION_HOUSE_SHOW",
-    "AUCTION_HOUSE_CLOSED", "MAIL_SHOW", "MAIL_CLOSED", "LOOT_OPENED", "LOOT_CLOSED", "CHAT_MSG_MONEY", "QUEST_TURNED_IN" }) do
+    "AUCTION_HOUSE_CLOSED", "MAIL_SHOW", "MAIL_CLOSED", "LOOT_OPENED", "LOOT_CLOSED", "CHAT_MSG_MONEY", "QUEST_TURNED_IN",
+    "COMMODITY_PRICE_UPDATED", "COMMODITY_PURCHASE_FAILED" }) do
   pcall(ev.RegisterEvent, ev, e)
 end
-ev:SetScript("OnEvent", function(_, event)
+ev:SetScript("OnEvent", function(_, event, a, b)
   if event == "PLAYER_LOGIN" then lastMoney = GetMoney and GetMoney() or 0 prune() return end
   if event == "PLAYER_MONEY" then pcall(onMoney) return end
+  if event == "COMMODITY_PRICE_UPDATED" then quote = tonumber(b) return end
+  if event == "COMMODITY_PURCHASE_FAILED" then   -- nothing will be paid
+    for i = #waiting, 1, -1 do if waiting[i].stack then table.remove(waiting, i) break end end
+    return
+  end
   if event == "MERCHANT_SHOW" then open.merchant = true elseif event == "MERCHANT_CLOSED" then open.merchant = false
   elseif event == "AUCTION_HOUSE_SHOW" then open.ah = true elseif event == "AUCTION_HOUSE_CLOSED" then open.ah = false
   elseif event == "MAIL_SHOW" then open.mail = true elseif event == "MAIL_CLOSED" then open.mail = false
@@ -134,6 +286,34 @@ function LG.totals(days)
       end
     end
   end
+  return out
+end
+
+-- Today at the auction house, all your characters: { earned, spent, sold = lines, bought = lines (the biggest first),
+-- fees = other lines, sales, buys, chars }. The totals are the ledger's own; what moved today before the lines were kept
+-- (the day this came out) is said as such, so they always add up.
+function LG.ahToday()
+  local out = { earned = 0, spent = 0, sales = 0, buys = 0, chars = 0, sold = {}, bought = {}, fees = {} }
+  local d = gdb()
+  if not d then return out end
+  for _, row in pairs(type(d.ledger) == "table" and d.ledger[today()] or {}) do
+    if row.ah or row.ahbuy then out.chars = out.chars + 1 end
+    out.earned, out.spent = out.earned + (row.ah or 0), out.spent - (row.ahbuy or 0)
+  end
+  local up, down = out.earned, out.spent
+  local t = d.ahToday
+  for _, x in ipairs(type(t) == "table" and t.day == today() and t.list or {}) do
+    if x.k == "sale" then
+      out.sold[#out.sold + 1] = x
+      out.sales, up = out.sales + x.n, up - x.g
+    else
+      if x.k == "buy" then out.bought[#out.bought + 1] = x out.buys = out.buys + x.n else out.fees[#out.fees + 1] = x end
+      down = down + x.g
+    end
+  end
+  local function most(a, b) if a.g ~= b.g then return math.abs(a.g) > math.abs(b.g) end return (a.i or 0) < (b.i or 0) end
+  table.sort(out.sold, most) table.sort(out.bought, most) table.sort(out.fees, most)
+  out.soldBefore, out.boughtBefore = up, down
   return out
 end
 
@@ -288,7 +468,7 @@ function LG.command(rest)
   local a = ((rest or ""):match("^(%S*)") or ""):lower()
   if a == "off" then
     d.ledgerOn = false
-    d.ledger = nil
+    d.ledger, d.ahToday, d.ahDays = nil, nil, nil
     if win then win:Hide() end
     say("the gold ledger is OFF and what it saved is cleared. /margin ledger on starts it again.")
   elseif a == "on" then
