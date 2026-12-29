@@ -73,8 +73,7 @@ something is done, take it out (git keeps it). The long version, with every fini
   With only Margin on (9:06 PM): 32 ms a frame, 96 of 630 slow, Margin 1%, so no other addon is behind the hover stutter. `/margin lag` now also turns Margin's tooltip lines off every other 2 seconds and compares: not
   run yet. **This session's own work slowed the game:** 24 to 27 ms a frame at the auction house with it on hold, 41 to 47 with renders or tests running, even at the lowest priority. Renders now stay on 2 of the 6 cores
   while WoW is open (`gentle.py` in the video tools); run test suites through it too while Zach plays.
-  **Three videos ready, not scheduled (12/28):** "The biggest regular bag", "How Waylaid Crates work" (Favor is drawn blue so it isn't taken for gold; the game's own icon is a gold coin) and "Stop disenchanting green weapons" (its first line says "about half" for armor too, where it's about a third; Zach knows). In
-  "1 Ready to post" as "No date yet".
+  Also on `scan` (12/28): Stratholme and Scarlet Monastery show their pictures; the game files call them "Strathome" (Blizzard's spelling) and "Monastery".
   **Waiting on Zach:** `/reload`, open the auction house, let it scan, then `/margin lag` while hovering the green gear, `/reload`. Then: two players in one guild for sharing, a mockup of a small "Prices 2h ago, Reload" link, merge `scan` into `main`.
 - **Next: addon 2.0.9, on `main`, not released.** In it: the new craft requests, auction house times to copy, item tooltips in one line, today's price first, the rest with Shift (12/28), Everloot's newest spots and the weekly audit's addon fixes (12/27).
   Test version 3 is with the testers (#general-testing) and the same files are in Zach's game folder. Needs their results, then Zach's "release it".
@@ -317,8 +316,10 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
   from 12/29 to 1/19. TikTok stories are Zach's to post (the `- story.mp4` files in `1 Ready to post`). YouTube ids: undercut 1/3 DhWK_TloNAM, Faire 1/4 uQ_z9vNBBc4, red bag 1/6 e0TUh_l2ZKM, Hardcore 1/7 qQ5pgfb0WKI,
   Hyjal 1/8 6fYqIW2lwm4, goblin 1/9 RZ_mpT4Mi8M, mail 1/10 m9Tcuf5AjFM, pets 1/11 E-8C_nVlq_0, class mount 1/12 Do7edQuXFfI, one hour 1/13 ARWFIAe6EpQ, Zul'Farrak 1/14 W5KDxIALqTI, patch notes 1/15 J4EsHHXi4hE,
   elixirs 1/16 ltSpYApvtco, world buffs 1/17 k7-gPMBYeA0, campfire 1/18 hqk7nY4A5cY, lost money 1/19 wS72PhmI-mk.
-  Prices to check again the day before: red bag, one hour, Faire (Red Mageweave Bag about 2g). Not certain: flask herbs 20 instead of 30 (one source); Pix Xizzix may be a woman (he says "his"); the Zul'Farrak loop and the
-  two pets weren't tried in game. The scripts doc has the spoken words and the dates. 50 scripts are there under "Ready to record"; batches 3 to 6 not yet posted in chat.
+  **Three more, scheduled the same way 12/28 (Zach: "Schedule them"):** the biggest regular bag 1/20 hIlnLX4Wxcc, stop disenchanting green weapons 1/21 -w7Y7rEYe_k (its first line says "about half" for armor too, where it's a
+  quarter to a third; a new line was offered), how Waylaid Crates work 1/22 L1kJYhjL7vE (Favor is drawn blue so it isn't taken for gold). Read back from each site. The next free day is Sat 1/23.
+  Prices to check again the day before: red bag, one hour, Faire (Red Mageweave Bag about 2g), green weapons (Vision Dust, Lesser and Greater Mystic Essence). Not certain: flask herbs 20 instead of 30 (one source); Pix Xizzix may be a woman (he says "his"); the Zul'Farrak loop and the
+  two pets weren't tried in game. The scripts doc has the spoken words and the dates. 40 scripts are there under "Ready to record" (the list was posted in chat 12/28; most open with "If you're", which Zach doesn't want: reword the first line when pasting one).
 - Scheduling through Chrome: no screenshots of the browser to Zach (12/28); read the page's text instead. Instagram: type the caption with real typing; "Move to Drafts" is under the row's menu > Manage post.
 - **Clipped words** (12/28): OBS's noise gate (open -34 dB) closed on quiet word endings, and `breath.py` took the end of "sixty" for a breath. Gate eased to -46/-54, hold 350, release 250 (backup in `obs-settings-backup`); the breath step leaves word endings alone. Check and repair: `dropouts.py`, `wordzoom.py`, `revoice.py` (BUILDING.md).
 - **A big backlog before the move** (12/28, Zach: "I move on the 8th so I will need to have a large backlog of videos ready to go"): 66 ideas and a posting calendar for 1/3 to 1/31 in the Google Doc
