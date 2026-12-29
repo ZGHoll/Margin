@@ -21,8 +21,15 @@ local function grey(t) return S("grey") .. t .. "|r" end
 local function icon(id, name) return IT.iconFor(id, name) end
 local function itemId(id, name) return IT.idFor(id, name) end
 local function each(id) return id and (IT.today(id) or (MarginAuction and MarginAuction.normal and MarginAuction.normal(id))) or nil end
-local MINE, DEALS = 5, 8   -- the most rows of the list on top: your crafts, flips that sell every day
-local function LIST_H(n) return 32 + n * HB.ROW + 8 end
+local MINE, DEALS = 4, 5   -- the most rows of the list on top: your crafts, flips that sell every day
+local function LIST_H(n) return 30 + n * HB.TALL + 6 end
+-- How long a row's soft bar is, next to the biggest one's: the small ones still show.
+local function parts(rows, amount)
+  local most = 0
+  for i in ipairs(rows) do most = math.max(most, amount(i) or 0) end
+  for i, r in ipairs(rows) do local v = amount(i) or 0 r.part = most > 0 and v > 0 and (v / most) ^ 0.6 * 0.96 or nil end
+  return rows
+end
 -- Two lists on a page: the top one as tall as it needs, up to `most` rows, and the other one gets the rest.
 local function share(p, top, T, under, U, n, most)
   n = math.max(1, math.min(most, n))
@@ -33,7 +40,7 @@ local function share(p, top, T, under, U, n, most)
   local tall = PH - p.top - LIST_H(n) - GAP
   under:SetPoint("TOPLEFT", 0, -p.top - LIST_H(n) - GAP)
   under:SetHeight(tall)
-  U.show(math.floor((tall - 32 - 6) / HB.ROW))
+  U.show(math.floor((tall - 32 - 6) / HB.TALL))
 end
 local function plural(n, one, many) return n .. " " .. (n == 1 and one or many) end
 local function commas(n)
@@ -728,9 +735,9 @@ local function soldText(c)
 end
 HB.add("crafting", { key = "crafts", label = "Best crafts", build = function(p)
   p.mine = HB.panel(p, 0, p.top, PW, LIST_H(MINE), "You can make, all your characters")
-  p.M = HB.rows(p.mine, { valueW = 100, midW = 110, n = MINE, more = p.mine.note })
+  p.M = HB.rows(p.mine, { valueW = 100, n = MINE, more = p.mine.note, tall = true })
   p.box = HB.panel(p, 0, p.top + LIST_H(1) + GAP, PW, PH - p.top - LIST_H(1) - GAP, "Best of every profession")
-  p.L = HB.rows(p.box, { valueW = 100, midW = 110, empty = "No craft prices for this market yet.", more = p.box.note })
+  p.L = HB.rows(p.box, { valueW = 100, empty = "No craft prices for this market yet.", more = p.box.note, tall = true })
 end, refresh = function(p, _, fresh)
   local mine, known = yourCrafts()
   local rows = {}
@@ -746,7 +753,7 @@ end, refresh = function(p, _, fresh)
   end
   p.M.emptyText = known > 0 and "Nothing your characters can make turns a profit at today's prices." or "Open your profession once, and what you can make shows here."
   share(p, p.mine, p.M, p.box, p.L, #rows, MINE)
-  p.M.set(rows, not fresh)
+  p.M.set(parts(rows, function(i) return mine[i][2] end), not fresh)
   local list, full = crafts()
   rows = {}
   for _, c in ipairs(list) do
@@ -754,6 +761,7 @@ end, refresh = function(p, _, fresh)
       sub = c[3] .. (c[4] > 0 and (" " .. c[4]) or ""), mid = soldText(c) and grey(soldText(c)) or "",
       value = GREEN .. "+" .. coins(c[2]) .. "|r", go = function() HB.open("craft", c[1]) end }
   end
+  parts(rows, function(i) return list[i][2] end)
   if not full and #rows > 0 then rows[#rows + 1] = { name = grey(OLD_FILE) } end
   p.L.set(rows, not fresh)
 end })
@@ -1454,11 +1462,11 @@ end
 local DAILY, LESS = "Sells every day", "Sells less often"
 HB.add("prices", { key = "flips", label = "Flips", feature = "ah", build = function(p)
   p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "Listed well under its usual price")
-  p.L = HB.rows(p.box, { valueW = 90, midW = 190, more = p.box.note, empty = "No good flips at this market right now." })
+  p.L = HB.rows(p.box, { valueW = 90, more = p.box.note, empty = "No good flips at this market right now.", tall = true })
   p.daily = HB.panel(p, 0, p.top, PW, LIST_H(DEALS), DAILY)
-  p.D = HB.rows(p.daily, { valueW = 90, midW = 190, more = p.daily.note })
+  p.D = HB.rows(p.daily, { valueW = 90, more = p.daily.note, n = DEALS, tall = true })
   p.less = HB.panel(p, 0, p.top + LIST_H(1) + GAP, PW, PH - p.top - LIST_H(1) - GAP, LESS)
-  p.E = HB.rows(p.less, { valueW = 90, midW = 190, more = p.less.note })
+  p.E = HB.rows(p.less, { valueW = 90, more = p.less.note, tall = true })
 end, refresh = function(p, _, fresh)
   local daily, less, at = liveFlips()
   local both = daily ~= nil and #daily > 0 and #less > 0
@@ -1467,7 +1475,7 @@ end, refresh = function(p, _, fresh)
   p.less:SetShown(both)
   local from = daily and ("your scan, " .. (MarginAuction.ago(at) or "today")) or nil
   local function label(f, t) set(f.label, string.upper(t)) end
-  local function rowsOf(list) local r = {} for i, x in ipairs(list) do r[i] = liveRow(x) end return r end
+  local function rowsOf(list) local r = {} for i, x in ipairs(list) do r[i] = liveRow(x) end return parts(r, function(i) return asFlip(list[i])[2] end) end
   if both then
     share(p, p.daily, p.D, p.less, p.E, #daily, DEALS)
     label(p.daily, DAILY .. " \194\183 " .. from)
@@ -1488,13 +1496,21 @@ end, refresh = function(p, _, fresh)
     rows[#rows + 1] = { icon = icon(f[5], f[1]), item = itemId(f[5], f[1]), name = (QUALITY[f[4]] or WHITE) .. f[1] .. "|r", mid = f[10] and ((f[9] > 1 and (commas(f[9]) .. grey(" for ")) or "") .. coins(f[10]) .. grey(" \194\183 " .. f[3] .. "% below")) or grey(f[3] .. "% below normal"),
       value = GREEN .. "+" .. coins(f[2]) .. "|r", go = function() HB.open("flip", f[1]) end }
   end
+  parts(rows, function(i) return list[i][2] end)
   if not full and #rows > 0 then rows[#rows + 1] = { name = grey(OLD_FILE) } end
   p.L.set(rows, not fresh)
 end })
 HB.add("prices", { key = "moves", label = "Price moves", feature = "moves", build = function(p)
   p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "Moving today")
-  p.L = HB.rows(p.box, { valueW = 60, midW = 100, more = p.box.note, empty = "Nothing moved more than it usually does since yesterday." })
-end, refresh = function(p, _, fresh) p.L.set(moveRows("moves"), not fresh) end })
+  p.L = HB.rows(p.box, { valueW = 60, more = p.box.note, empty = "Nothing moved more than it usually does since yesterday.", tall = true })
+end, refresh = function(p, _, fresh)
+  local by, order = IT.moves()
+  local rows = moveRows("moves")
+  for i, id in ipairs(order) do   -- (the line under the name says from what to what; the price it has now stays white)
+    rows[i].sub, rows[i].mid = grey("yesterday ") .. coins(by[id][1]), grey("now ") .. coins(by[id][2])
+  end
+  p.L.set(parts(rows, function(i) local m = by[order[i]] return math.abs(m[2] / math.max(1, m[1]) - 1) end), not fresh)
+end })
 HB.add("prices", { key = "de", label = "Disenchant", feature = "de", show = function() return MarginDEQueue and MarginDEQueue.knowsDE and MarginDEQueue.knowsDE() end,
   build = function(p)
     p.box = HB.panel(p, 0, p.top, PW, 116, "Disenchant queue")
@@ -1727,7 +1743,7 @@ HB.add("dungeons", { key = "dungeons", label = "Best dungeons", feature = "dunge
   c.sub = text(c, 12, "grey")
   c.sub:SetPoint("TOPLEFT", 13, -82)
   p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "Gold per hour, for one player")
-  p.L = HB.rows(p.box, { valueW = 100, midW = 190, more = p.box.note, empty = "No dungeon values in this price file. Update Margin Tools for today's." })
+  p.L = HB.rows(p.box, { valueW = 100, more = p.box.note, empty = "No dungeon values in this price file. Update Margin Tools for today's.", tall = true })
   p.all = #p.L.rows
 end, refresh = function(p, _, fresh)
   local rows, t, ask = {}, timePicked()
@@ -1742,12 +1758,14 @@ end, refresh = function(p, _, fresh)
   local y = p.top + (top and BIG_H + GAP or 0)
   p.box:SetHeight(PH - y)
   p.box:SetPoint("TOPLEFT", 0, -y)
-  p.L.show(top and math.floor((PH - y - 32 - 6) / HB.ROW) or p.all)
+  p.L.show(top and math.floor((PH - y - 32 - 6) / HB.TALL) or p.all)
+  local pay = {}   -- (each row's gold, for its bar)
   local label = not t and "Gold per hour, for one player" or top and (#fits == 1 and #over > 0 and "With a few minutes more" or "Also fits") or #over > 0 and "Nothing fits, but these are close" or "Gold per hour, for one player"
   set(p.box.label, string.upper(label))
   if not t or not top and #over == 0 then
     for _, d in ipairs(dungeonList()) do
-      rows[#rows + 1] = { name = WHITE .. d[1] .. "|r", sub = d[5], mid = d[4] .. " min" .. grey(" \194\183 ") .. coins(d[3]) .. grey(" a run"),
+      pay[#rows + 1] = d[2]
+      rows[#rows + 1] = { art = IT.art(d[1]), name = WHITE .. d[1] .. "|r", sub = "level " .. d[5], mid = d[4] .. " min" .. grey(" \194\183 ") .. coins(d[3]) .. grey(" a run"),
         value = perHour(d[2]), go = function() HB.open("dungeon", d[1]) end }
     end
     if t and #rows > 0 then set(p.box.label, string.upper("Nothing at your level fits, so here are all of them")) end
@@ -1769,17 +1787,18 @@ end, refresh = function(p, _, fresh)
     end
     for i = 2, #fits do
       local x, much, sum = fits[i][1], fits[i][2], fits[i][3]
-      rows[#rows + 1] = { name = WHITE .. x[1] .. "|r", sub = x[5], mid = clears(much) .. grey(" \194\183 " .. much * x[4] .. " min"),
+      pay[#rows + 1] = sum
+      rows[#rows + 1] = { art = IT.art(x[1]), name = WHITE .. x[1] .. "|r", sub = "level " .. x[5], mid = clears(much) .. grey(" \194\183 " .. much * x[4] .. " min"),
         value = coins(sum), go = function() HB.open("dungeon", x[1]) end }
     end
   end
   if #rows == 0 and top and #over == 0 then rows[1] = { name = grey("Nothing else near your level does.") } end
   if top and #fits > 1 and #over > 0 then rows[#rows + 1] = { name = grey("With a few minutes more:") } end   -- (they beat the card, so they can't look like they fit)
   for _, x in ipairs(t and over or {}) do
-    rows[#rows + 1] = { name = grey(x[1]), sub = x[5], mid = grey("needs " .. x[4] .. " min"), value = grey(coins(x[3])), go = function() HB.open("dungeon", x[1]) end }
+    rows[#rows + 1] = { art = IT.art(x[1]), name = grey(x[1]), sub = "level " .. x[5], mid = grey("needs " .. x[4] .. " min"), value = grey(coins(x[3])), go = function() HB.open("dungeon", x[1]) end }
   end
   if #rows == 0 and not house() then rows[1] = { name = "Pick your auction house first", go = function() HB.go("house") end } end
-  p.L.set(rows, not fresh)
+  p.L.set(parts(rows, function(i) return pay[i] end), not fresh)
 end })
 HB.add("dungeons", { key = "dungeon", tab = "dungeons", hidden = true, feature = "dungeons", build = function(p)
   p.h = head(p)

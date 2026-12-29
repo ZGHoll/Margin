@@ -144,7 +144,37 @@ end
 -- middle one left of it, so amounts line up; a long name is cut short instead of running into them. More rows than
 -- fit scroll with the wheel. A row with mark (a picture: { file, left, right, top, bottom }) has it, then its sub, in
 -- columns of their own past the longest name (farm routes). opts: whole (the grey part goes before a name is cut short), top (first row's distance from the panel's top), n (rows), valueW, midW.
-local ROW = 27
+-- opts.tall: two lines a row (Zach's pick, 12/29/2026: "Lists that are nicer to read"): the name over its sub and middle, a
+-- bigger icon (or art, a dungeon's picture), and a soft bar as long as part (0 to 1) says. Under the mouse a row becomes an
+-- arrow. opts.act: a button at the right of each row (r.act its word); without the word, its middle stands there in grey.
+-- opts.right: what a right-click on a row does.
+local ROW, TALL = 27, 37
+HB.TALL = TALL
+-- A strip that ends in a point, see-through at its left: the soft bar, and the row under the mouse.
+local function strip(b, sub, point)
+  local o = { on = false }
+  local fill, tip = b:CreateTexture(nil, "BORDER", nil, sub), b:CreateTexture(nil, "BORDER", nil, sub)
+  tip:SetTexture(MarginUI.MEDIA .. "ButtonTip")
+  tip:SetWidth(point)
+  fill:SetPoint("TOPLEFT")
+  fill:SetPoint("BOTTOMLEFT")
+  tip:SetPoint("TOPLEFT", fill, "TOPRIGHT")
+  tip:SetPoint("BOTTOMLEFT", fill, "BOTTOMRIGHT")
+  function o.color(r, g, bl, a)
+    if fill.SetGradient and CreateColor then
+      fill:SetColorTexture(1, 1, 1, 1)
+      fill:SetGradient("HORIZONTAL", CreateColor(r, g, bl, 0), CreateColor(r, g, bl, a))
+    else fill:SetColorTexture(r, g, bl, a * 0.6) end
+    tip:SetVertexColor(r, g, bl, a)
+  end
+  function o.width(w) fill:SetWidth(math.max(1, w - point)) end
+  function o:SetShown(on) self.on = on fill:SetShown(on) tip:SetShown(on) end
+  function o:Show() self:SetShown(true) end
+  function o:Hide() self:SetShown(false) end
+  function o:IsShown() return self.on end
+  o:Hide()
+  return o
+end
 HB.ROW = ROW
 local function markColumn(L, ruler)   -- where the pictures go: past the longest name (measured again when the list changes)
   local key, wide = #L.data .. (L.data[1] and L.data[1].name or ""), 0
@@ -157,6 +187,36 @@ local function markColumn(L, ruler)   -- where the pictures go: past the longest
   L.markKey, L.markAt = key, 9 + math.ceil(wide) + 14
   return L.markAt
 end
+local function tallRow(L, b, r)
+  local pic = r.art or r.icon
+  b.icon:SetShown(pic ~= nil)
+  if pic then
+    b.icon:SetTexture(pic)
+    if r.art and MarginItems and MarginItems.artCrop then MarginItems.artCrop(b.icon, r.art, 1, 0.42, 0.45) else b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
+  end
+  local x, right = pic and 46 or 11, 16
+  if L.act then
+    b.act:SetShown(r.act ~= nil)
+    b.side:SetShown(r.act == nil)
+    if r.act then
+      if b.act.word ~= r.act then b.act.word = r.act b.act:SetLabel(r.act) MarginUI.fit(b.act, b.act.text, 24, 52) end
+    else MarginUI.setText(b.side, r.mid) end
+    right = L.act + 24
+  end
+  MarginUI.setText(b.value, r.value)
+  b.value:SetPoint("RIGHT", -right, 0)
+  local low = r.sub or ""
+  if not L.act and (r.mid or "") ~= "" then low = low ~= "" and low .. S("grey") .. " \194\183 |r" .. r.mid or r.mid end
+  local room = -right - ((r.value or "") ~= "" and L.valueW + 8 or 0)
+  b.name:SetPoint("LEFT", x, low ~= "" and 8 or 0)
+  b.name:SetPoint("RIGHT", room, low ~= "" and 8 or 0)
+  b.low:SetPoint("LEFT", x, -8)
+  b.low:SetPoint("RIGHT", room, -8)
+  MarginUI.setText(b.name, r.name or "")
+  MarginUI.setText(b.low, low)
+  b.soft:SetShown(r.part ~= nil)
+  if r.part then b.soft.width(math.max(30, math.min(1, r.part) * (L.w - 8))) end
+end
 local function drawRows(L)
   local n = #L.data
   L.first = math.max(1, math.min(L.first, n - #L.rows + 1))
@@ -168,6 +228,7 @@ local function drawRows(L)
     local r = L.data[L.first + i - 1]
     if r then
       b.r = r
+      if L.tall then tallRow(L, b, r) else
       b.icon:SetShown(r.icon ~= nil)
       if r.icon then b.icon:SetTexture(r.icon) end
       b.name:SetPoint("LEFT", r.icon and 36 or 9, 0)
@@ -198,6 +259,7 @@ local function drawRows(L)
       local full = (r.name or "") .. (sub and (S("grey") .. "  " .. sub .. "|r") or "")
       if L.whole and sub then full = HB.firstFit(L.whole - 8 - right - (r.icon and 36 or 9), full, r.name or "") end
       MarginUI.setText(b.name, full)
+      end
       b:EnableMouse((r.go or r.tip or (HB.ITEM_TIPS and r.item)) and true or false)
       b:Show()
       -- scrolled or refreshed under the mouse: the tooltip follows to the item that's there now
@@ -218,6 +280,8 @@ function HB.rows(panel, opts)
   local top = opts.top or (panel.label and 32 or 8)
   local L = { rows = {}, data = {}, first = 1, valueW = opts.valueW or 92, midW = opts.midW or 92, emptyText = opts.empty,
     whole = opts.whole and panel.w or nil }
+  L.tall, L.act, L.w = opts.tall and true or nil, opts.act, panel.w
+  local ROW = opts.tall and TALL or ROW
   local n = opts.n or math.floor((panel.h - top - 6) / ROW)
   for i = 1, n do
     local b = CreateFrame("Button", nil, panel)
@@ -225,17 +289,29 @@ function HB.rows(panel, opts)
     b:SetHeight(ROW)
     b:SetPoint("TOPLEFT", 4, -top - (i - 1) * ROW)
     b:SetPoint("TOPRIGHT", -4, -top - (i - 1) * ROW)
-    b.hot = b:CreateTexture(nil, "BORDER")
-    b.hot:SetAllPoints()
-    MarginUI.onTheme(function() b.hot:SetColorTexture(MarginUI.rgb("btn", 0.7)) end)
-    b.hot:Hide()
+    b.hot = strip(b, 2, opts.tall and 12 or 9)
+    b.hot.width(panel.w - 8)
+    b.soft = opts.tall and strip(b, 1, 9) or false
+    MarginUI.onTheme(function()
+      local r, g, bl = MarginUI.rgb("btnHot")
+      b.hot.color(r, g, bl, 0.95)
+      if b.soft then r, g, bl = MarginUI.rgb("goldHi") b.soft.color(r, g, bl, 0.1) end
+    end)
     b.icon = b:CreateTexture(nil, "ARTWORK")
-    b.icon:SetSize(18, 18)
+    b.icon:SetSize(opts.tall and 28 or 18, opts.tall and 28 or 18)
     b.icon:SetPoint("LEFT", 9, 0)
     b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
     b.mark = false
     b.name = text(b, 12)
-    b.value = text(b, 12, nil, "RIGHT")
+    b.value = text(b, opts.tall and 13 or 12, nil, "RIGHT")
+    if opts.tall then b.low = text(b, 11, "grey") end
+    if opts.act then
+      b.act = HB.link(b, "", function() if b.r and b.r.go then b.r.go() end end)
+      b.act:SetPoint("RIGHT", -14, 0)
+      b.act.word = false
+      b.side = text(b, 11, "grey", "RIGHT")
+      b.side:SetPoint("RIGHT", -16, 0)
+    end
     b.value:SetPoint("RIGHT", -9, 0)
     b.mid = text(b, 12, nil, "RIGHT")
     b.mid:SetPoint("RIGHT", -9 - L.valueW - 6, 0)
@@ -251,7 +327,11 @@ function HB.rows(panel, opts)
       self.hot:Hide()
       if self.over then self.over = false GameTooltip:Hide() end
     end)
-    b:SetScript("OnClick", function(self) if self.r and self.r.go then MarginUI.click() self.r.go() end end)
+    if opts.right then b:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
+    b:SetScript("OnClick", function(self, button)
+      if button == "RightButton" and opts.right then if self.r then opts.right(self.r) end return end
+      if self.r and self.r.go then MarginUI.click() self.r.go() end
+    end)
     b:Hide()
     L.rows[i] = b
   end

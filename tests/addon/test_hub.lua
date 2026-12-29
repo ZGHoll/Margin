@@ -831,7 +831,7 @@ do
   check("yours: profit after the cut, materials at today's prices", HB.yourCrafts()[1][2] == 47500 - 10000 and HB.yourCrafts()[3][2] == 85500 - 30000, HB.yourCrafts()[1][2])
   check("yours: an alt's says who, yours says what", plain(r[2].sub) == "Thornwick" and plain(r[3].sub) == "Tailoring", plain(r[2].sub) .. "/" .. plain(r[3].sub))
   check("yours: the names, as the game has them now", plain(r[1].name) == "Thing 503")
-  check("yours: three rows, and the other list has the room", p.shown == 3 and #p.M.rows == 3 and #p.L.rows == 9, #p.L.rows)
+  check("yours: three rows, and the other list has the room", p.shown == 3 and #p.M.rows == 3 and #p.L.rows == 5, #p.L.rows)
   check("yours: the best of every profession is under it", #p.L.data == 1 and plain(p.L.data[1].name) == "In the file")
   -- cheaper today than usual: that's what it sells for. Dearer today: still the usual one
   TODAY[503] = 30000 TODAY[502] = 900000 MarginHouse.rev = MarginHouse.rev + 1
@@ -867,12 +867,12 @@ do
   check("one in both lists has one profit", p.M.data[1].item == 502 and p.M.data[1].value == p.L.data[1].value and plain(p.M.data[1].mid) == "~41 a day", plain(p.M.data[1].mid))
   -- nothing known, nothing profitable
   d.recipes = {} HB.refresh()
-  check("yours: says how it fills", #p.M.data == 0 and p.M.empty:GetText():find("Open your profession once", 1, true) and p.shown == 1 and #p.L.rows == 11, p.M.empty:GetText())
+  check("yours: says how it fills", #p.M.data == 0 and p.M.empty:GetText():find("Open your profession once", 1, true) and p.shown == 1 and #p.L.rows == 7, p.M.empty:GetText())
   d.recipes = { [me] = { Tailoring = "504=1:501*90" } } HB.refresh()
   check("yours: says when nothing pays", p.M.empty:GetText():find("turns a profit", 1, true) ~= nil, p.M.empty:GetText())
   local many = {} for i = 1, 9 do P[600 + i] = 50000 + i many[i] = (600 + i) .. "=1:501*1" end
   d.recipes = { [me] = { Tailoring = table.concat(many, "|") } } MarginHouse.rev = MarginHouse.rev + 1 HB.refresh()
-  check("yours: five at most, the rest scroll", #p.M.rows == 5 and #p.M.data == 9 and p.mine.note:GetText():find("1-5 of 9", 1, true), p.mine.note:GetText())
+  check("yours: four at most, the rest scroll", #p.M.rows == 4 and #p.M.data == 9 and p.mine.note:GetText():find("1-4 of 9", 1, true), p.mine.note:GetText())
   errs("best crafts, yours on top")
 
   -- flips
@@ -886,7 +886,7 @@ do
   B.flips = {}
   deals = { { id = 702, low = 100000, usual = 200000, gain = 90000 }, { id = 701, low = 20000, usual = 41000, gain = 18950 }, { id = 703, low = 10000, usual = 20000, gain = 9000 } }
   HB.open("flips")
-  check("flips: a scan: two lists", not f.box:IsShown() and f.daily:IsShown() and f.less:IsShown() and #f.D.data == 1 and #f.E.data == 2 and #f.D.rows == 1 and #f.E.rows == 11)
+  check("flips: a scan: two lists", not f.box:IsShown() and f.daily:IsShown() and f.less:IsShown() and #f.D.data == 1 and #f.E.data == 2 and #f.D.rows == 1 and #f.E.rows == 7)
   check("flips: when it was", f.daily.label:GetText() == "SELLS EVERY DAY \194\183 YOUR SCAN, 4 MIN AGO", f.daily.label:GetText())
   check("flips: how many sell, how far under", plain(f.D.data[1].sub) == "~64 a day" and plain(f.D.data[1].mid):find("51%% under"), plain(f.D.data[1].mid))
   check("flips: nothing made up for the rest", f.E.data[1].sub == nil and f.E.data[1].item == 702)
@@ -1039,7 +1039,7 @@ do
   check("an hour: once, from real clears", p.big.sub:GetText():find("One clear, 60 min", 1, true) == 1, p.big.sub:GetText())
   check("an hour: twice beats once, and what doesn't fit isn't there", names() == "Tiny Hall,Fast Keep", names())
   check("an hour: how often and how long", rowsOf("dungeons")[1].mid:find("2 clears", 1, true) and rowsOf("dungeons")[1].mid:find("56 min", 1, true) ~= nil, rowsOf("dungeons")[1].mid)
-  check("the list is shorter under the card, and inside its panel", #p.L.rows < full and 32 + #p.L.rows * HB.ROW <= HB.PH - p.top - 104 - HB.GAP, #p.L.rows)
+  check("the list is shorter under the card, and inside its panel", #p.L.rows < full and 32 + #p.L.rows * HB.TALL <= HB.PH - p.top - 104 - HB.GAP, #p.L.rows)
   half.scripts.OnClick(half)
   check("half an hour: the only one that fits, an estimate says about", p.big.name:GetText() == "Tiny Hall" and p.big.sub:GetText():find("about 28 min", 1, true) ~= nil, p.big.sub:GetText())
   check("half an hour: what's worth a few minutes more, and no other", names() == "Fast Keep" and p.box.label:GetText() == "WITH A FEW MINUTES MORE" and rowsOf("dungeons")[1].mid:find("needs 32 min", 1, true) ~= nil, names())
