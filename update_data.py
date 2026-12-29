@@ -3275,7 +3275,13 @@ def build_addon_prices(results, ruleset_names, gather, updated, region="us", rec
     except Exception as err:   # an extra: a look at the auction house then only corrects prices upwards
         print(f"WARNING: addon cheapest prices skipped: {err}", file=sys.stderr)
         low_prices = {}
+    try:
+        versions = addon_versions(market, ADDON_LISTINGS, prices, (load_json(ITEM_CACHE, {}) or {}).get("items"))
+    except Exception as err:   # an extra: gear with random names then has no price, as before
+        print(f"WARNING: addon gear versions skipped: {err}", file=sys.stderr)
+        versions = {}
     save_json(SITE_DIR / "addon-prices.json", {"updated": updated, "houses": houses, "prices": prices, "now": now_prices, "low": low_prices,
+                                                 "versions": versions,
                                                  "smelting": smelting, "realms": realm_map,
                                                  "best": {k: {kind: v[kind] for kind in v if kind != "dungeons"} for k, v in best.items() if k in prices},
                                                  "normal": normal, "ids": fingerprints, "vendor": ADDON_VENDOR, "stock": addon_stock(),
@@ -3286,7 +3292,8 @@ def build_addon_prices(results, ruleset_names, gather, updated, region="us", rec
                                                  "dungeons": {k: v.get("dungeons") for k, v in best.items()
                                                               if k in prices and v.get("dungeons")}})
     print(f"Addon price file: {len(ids)} items at {len(houses)} houses; normal prices for "
-          f"{sum(len(v) for v in normal.values())} item/house pairs; {sum(len(v) for v in fingerprints.values())} auction ID fingerprints.")
+          f"{sum(len(v) for v in normal.values())} item/house pairs; {sum(len(v) for v in versions.values())} gear versions; "
+          f"{sum(len(v) for v in fingerprints.values())} auction ID fingerprints.")
     write_addon_lua(region)
 
 
@@ -3297,6 +3304,34 @@ def addon_now(normal, listings):
     for house, row in normal.items():
         snap = {str(k): v[0] for k, v in market_snapshot((listings or {}).get(house) or []).items()}
         out[house] = {item: max(1, int(round(snap[item]))) for item in row if snap.get(item)}
+    return out
+
+
+VERSION_LEAST = 1000   # copper: a piece that usually costs under 10 silver isn't worth a price of its own in the addon
+VERSION_MOST = 12000   # per house, the ones with the most gold in them first
+
+
+def addon_versions(market, listings, houses, item_info=None, now_t=None):
+    """{house: {"item~bonus": [usual copper, copper now or 0]}}: gear that comes in versions ("of the Bear"), for the addon
+    (12/29/2026). Its plain item id has no price at all, since every version sells for something else. The rule is every
+    other item's (24+ hourly prices, 2+ days, 2+ listed on average), and it has to be worth more than a vendor pays."""
+    now_t, per, out = now_t or int(time.time()), {}, {}
+    for mkey, (typical, count, first, avg, *_rest) in market.items():
+        house, _, item = mkey.rpartition(":")
+        base, _, bonus = item.partition("~b")
+        if house not in houses or not (base.isdigit() and bonus.isdigit()):   # (one bonus, as all of them have so far)
+            continue
+        if count < 24 or now_t - first < 2 * 86400 or avg < 2 or typical < VERSION_LEAST:
+            continue
+        if typical < 1.2 * (((item_info or {}).get(base) or [0])[0] or 0):
+            continue
+        per.setdefault(house, []).append((avg * typical, f"{base}~{bonus}", int(round(typical))))
+    for house, rows in per.items():
+        rows.sort(reverse=True)
+        kept = {key: usual for _, key, usual in rows[:VERSION_MOST]}
+        snap = market_snapshot([r for r in (listings or {}).get(house) or [] if len(r) > 4 and r[4]], by_version=True)
+        price = {k: snap.get(k.replace("~", "~b"), (0, 0))[0] for k in kept}
+        out[house] = {k: [usual, max(1, int(round(price[k]))) if price[k] else 0] for k, usual in kept.items()}
     return out
 
 

@@ -55,6 +55,17 @@ def _step(low, price):
     return LETTERS[min(63, max(0, round(math.log(price / low) / math.log(1.035))))]
 
 
+def _two(n):
+    return LETTERS[n // 64] + LETTERS[n % 64]
+
+
+def _price(copper):
+    """A price in two letters: steps of 0.4% from 1 silver up, ".." for none. The addon's MarginVersions.lua reads it."""
+    if not copper:
+        return ".."
+    return _two(min(4094, max(0, round(math.log(max(copper, 100) / 100) / 0.004))))
+
+
 def _made(updated):
     """"2026-12-29T01:20:06Z" as Unix time, None if it isn't one."""
     try:
@@ -186,6 +197,23 @@ def to_lua(data, extras=True, europe=False):
         prices = (data.get("now") or {}).get(key) or {}
         lines.append(f"    [{lua_string(key)}] = \"{''.join(_step(row.get(i), prices.get(i)) for i in order)}\",")
     lines.append("  },")
+    # Gear that comes in versions ("of the Bear", 12/29/2026): what each usually costs and costs now. versionIds: the
+    # game's bonus ids ("12688,12689,..."). Per house "item:" and six letters a version (which bonus of that list, usual,
+    # now), items apart by ";". One string a house: there are 10,000 at the busy ones.
+    kinds = data.get("versions") or {}
+    ids = sorted({int(k.partition("~")[2]) for row in kinds.values() for k in row})
+    if ids and len(ids) < 4096:
+        at = {b: _two(i) for i, b in enumerate(ids)}
+        lines.append(f"  versionIds = \"{','.join(map(str, ids))}\",")
+        lines.append("  versions = {")
+        for key, row in sorted(kinds.items()):
+            items = {}
+            for k, (usual, now) in row.items():
+                item, _, bonus = k.partition("~")
+                items.setdefault(int(item), []).append((int(bonus), _price(usual) + _price(now)))
+            cells = ";".join(f"{i}:" + "".join(at[b] + p for b, p in sorted(v)) for i, v in sorted(items.items()))
+            lines.append(f"    [{lua_string(key)}] = \"{cells}\",")
+        lines.append("  },")
     # 1.9 (12/18/2026). Moving today and the tooltip move line: per house "id:yesterday:today,..." (copper), items
     # whose price moved more than their own usual swing since yesterday.
     lines.append("  moves = {")
