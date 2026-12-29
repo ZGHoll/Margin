@@ -123,9 +123,10 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 - The old pages' drawing code is still in app.js and index.html: nothing shows it unless `look.js` fails to load, and then the old pages still work. It can come out once the new look has proven itself.
 - Left as they are: the older pages (Flips, Leveling, Leaderboards, Materials, Craft vs buy, Disenchant, Crates) are plain tables in the new colors; the first time a browser ever opens Prices or packs an item
   there's a stop of about a tenth of a second.
-- Videos with the old site: only Leveling (Sat 1/2) is left; it waits for Zach's two new sentences ("But check prices...", in the scripts doc). Craft vs buy, 454 gold, Dungeons by level and
-  Leaderboards were rebuilt 12/28 on new lines and the new site (`next/shot_new.py`, `next/shot_cvb.py`, `next/joinp.py`); files in 1 Ready to post, captions in the scripts doc. **The scheduled posts still
-  hold the old videos and captions until Zach says to replace them** (12/30, 12/31, 1/1, 1/5).
+- **Five videos were rebuilt 12/28 on Zach's new lines and the new site:** Craft vs buy, 454 gold, Dungeons by level, Leveling, Leaderboards (`next/shot_new.py`, `next/shot_cvb.py`, `next/joinp.py`).
+  Files in 1 Ready to post, titles and captions in the scripts doc. **The scheduled posts still hold the old videos and captions until Zach says to replace them** (12/30, 12/31, 1/1, 1/2, 1/5).
+  None of them depends on the day's price anymore, so once they're replaced the daily check `leveling-video-price-check` can go. Leaderboards: before 1/5, does Suln still hold the four times shown?
+- Site idea from the captures, not done: Leveling at skill 200 suggests recipes that would be gray (Copper Claymore, skill 25); 9-60 Battery Pack and Ornate Mithril show "Skill ?".
 - Next: the ideas in the addon too, without crowding it (Zach); mockup first. Suggested, not agreed: the time picks on Dungeons, the raid bag filled from your real bags, "next up at skill 250" on Gathering.
 - The first demo and the tour video: `8 Mockups and tests/Website without the AI look` (PC and Drive). No Discord posts for this one (Zach).
 
@@ -304,8 +305,6 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
   Camping (news/24301516) and Legacy (news/24307383); anything only one fan site says gets tried in game first.
 - **Done, not scheduled**: Self-Found, two edits: Zach's voice (`v_sf.py`) and a guest's
   (`v_sfs.py`); Zach picks one, first week of February, after a dungeon run or two on the PTR. Zach, 12/23: "Don't schedule the self found videos yet". Both are in Drive, with their stories and covers.
-- **Leveling (Sat 1/2) says the Steel Breastplate sells for around 5g; on 12/24 it was 3g26** (captions leave the price out). Zach: keep it scheduled, keep checking. The scheduled
-  task "Leveling video: daily price check" runs at 8 AM until it posts and only tells Zach, never touches the post. Delete the task after 1/2. 
 - Their builder is Video tools\n\next: `nx.py <name> sheet | check | cover | render | story | sound` (`sound` changes only the sound, in seconds), one `v_<name>.py` each.
   Sounds per moment: `SND` in each `v_<name>.py`, made in `sfx.py`; the mixer sets how loud each is heard (`lev.py <name> next/take/<name>.wav` lists them).
   Navy music is `Music/margin-lofi-soft.mp3`: the same lo-fi with only its crackle 4 dB lower (`mus/soft.py`).
