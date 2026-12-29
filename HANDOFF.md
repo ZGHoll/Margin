@@ -150,7 +150,7 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
   Files in 1 Ready to post, titles and captions in the scripts doc. **The posts were replaced 12/28 on TikTok, YouTube and Instagram, stories included** (12/30, 12/31, 1/1, 1/2, 1/5, all 10:00 AM); one of each checked on every site.
   YouTube's old ones are private, Instagram's old reels are cancelled drafts, TikTok's are deleted. None depends on the day's price anymore, so the daily check `leveling-video-price-check` is off (Zach, 12/28). Before 1/5: does Suln still hold the four times shown in Leaderboards?
 - Site idea from the captures, not done: Leveling at skill 200 suggests recipes that would be gray (Copper Claymore, skill 25); 9-60 Battery Pack and Ornate Mithril show "Skill ?".
-- Next: the ideas in the addon too, without crowding it (Zach); mockup first. Suggested, not agreed: the time picks on Dungeons, the raid bag filled from your real bags, "next up at skill 250" on Gathering.
+- Next: the ideas in the addon too, without crowding it (Zach); mockup first. **Mocked up 12/28, waiting on Zach** (pictures in `8 Mockups and tests/Addon ideas from the new site`, posted in #general-testing): time picks on Dungeons (30 min, 1 hour, 2 hours, Any), the raid bag filled from your real bags (1 beside the list, 2 the bag is the list; 2 is Claude's pick), the next better route on top of Routes with only what your skill can farm under it. For after 2.0.9.
 - The first demo and the tour video: `8 Mockups and tests/Website without the AI look` (PC and Drive). No Discord posts for this one (Zach).
 
 ## Waiting on Zach
