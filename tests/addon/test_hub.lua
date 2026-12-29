@@ -60,6 +60,21 @@ HB.open("home")
 local home = HB.pages.home.frame
 check("four cards filled", home.cards[1].plain == "Runecloth Bag" and home.cards[3].plain == "Stratholme: Live" and home.cards[4].go ~= nil)
 check("two moves listed", #home.moves.L.data == 2, #home.moves.L.data)
+do   -- Scarlet Monastery's wings are too long for Plan
+  local b, runs = P.best["1:113"], d.runs
+  local was = b.dungeon
+  b.dungeon = { "Scarlet Monastery: Cathedral", 100000, 5, "36-40" }
+  d.runs = { { i = "Scarlet Monastery", w = "Scarlet Monastery: Library", secs = 2300, clear = 2240, value = 210000, start = now - 5000, b = {} } }
+  HB.refresh(true)
+  check("Plan: SM: Cathedral on the card", home.cards[3].plain == "SM: Cathedral", home.cards[3].plain)
+  local seen = false
+  for _, p in pairs(home) do if type(p) == "table" and rawget(p, "L") and type(p.L) == "table" then for _, r in ipairs(p.L.data or {}) do seen = seen or tostring(r.name):find("SM: Library", 1, true) ~= nil end end end
+  check("Plan: SM: Library in your runs", seen)
+  home.cards[3].scripts.OnClick(home.cards[3])
+  check("Plan: it still opens the dungeon", HB.current() == "dungeon")
+  b.dungeon, d.runs = was, runs
+  HB.open("home") HB.refresh(true)
+end
 -- the Route card's map: the part the route runs through, filling the card and nothing outside it
 do
   local layers, files, seen = C_Map.GetMapArtLayers, C_Map.GetMapArtLayerTextures, C_MapExplorationInfo

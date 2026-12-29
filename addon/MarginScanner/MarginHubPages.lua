@@ -433,6 +433,8 @@ local function moveRows(from)
   end
   return out
 end
+-- On Plan, where the full name doesn't fit (Zach, 12/29/2026): "SM: Cathedral".
+local function shortDungeon(name) return (tostring(name):gsub("^Scarlet Monastery: ", "SM: ")) end
 local function runRows(only, long)
   local d, out = gdb(), {}
   local runs = d and d.runs or {}
@@ -445,7 +447,7 @@ local function runRows(only, long)
     if not only or (r.w or r.i) == only then
       local v, secs = r.value or 0, r.clear or r.secs or 0
       local rate = MarginGold.coinsRound((r.cv or v) * 3600 / math.max(secs, 60))
-      out[#out + 1] = { name = only and MarginGold.clock(secs) or MarginGold.runName(r),
+      out[#out + 1] = { name = only and MarginGold.clock(secs) or long and MarginGold.runName(r) or shortDungeon(MarginGold.runName(r)),
         sub = only and ((r.clear and "" or r.re and "started over " or "not cleared ") .. (r.start and MarginUI.dateText(r.start) or ""))
           or (MarginGold.clock(secs) .. (long and ((r.clear and " \194\183 full clear" or "") .. (r.start and (" \194\183 " .. MarginUI.dateText(r.start)) or "")) or "")),
         mid = MarginGold.coinsRound(v), value = grey(rate .. "/hr"), go = not only and function() HB.open("dungeon", r.w or r.i) end or nil }
@@ -487,7 +489,7 @@ local function refreshHome(p, _, fresh)
     if f then fillCard(c[2], f[1], "+" .. coins(f[2]), (f[9] or 1) > 1 and HB.firstFit(CARD_W - 20, "for " .. f[9] .. " \194\183 " .. f[3] .. "% below normal", "for " .. f[9] .. " \194\183 " .. f[3] .. "% below") or f[3] .. "% below normal", function() HB.open("flip", f[1]) end, icon(f[5], f[1]), nil, nil, f[4], itemId(f[5], f[1]))
     else fillCard(c[2], nil, nil, "no good flip right now") end
     local d = b.dungeon
-    if d and MarginUI.on("dungeons") then fillCard(c[3], d[1], perHour(d[2]), d[3] .. " players" .. (d[4] ~= "" and (" \194\183 " .. d[4]) or ""), function() HB.open("dungeon", d[1]) end, nil, IT.art(d[1]))
+    if d and MarginUI.on("dungeons") then fillCard(c[3], shortDungeon(d[1]), perHour(d[2]), d[3] .. " players" .. (d[4] ~= "" and (" \194\183 " .. d[4]) or ""), function() HB.open("dungeon", d[1]) end, nil, IT.art(d[1]))
     else fillCard(c[3]) end
     local r = b.route
     local route = r and routeById(r[1])
