@@ -5558,6 +5558,7 @@
     var viaApp = window.MarginSync && MarginSync.app && MarginSync.app(), auto = window.MarginSync && MarginSync.status && MarginSync.status().s === "synced";
     if (st.syncedAt) m.appendChild(el("div", (viaApp && viaApp.sent >= st.syncedAt ? "The Windows app synced " : auto ? "Last synced " : "This browser last synced ") +
       agoText(Date.now() - st.syncedAt), "me-note"));
+    if (!viaApp && !auto) m.appendChild(el("div", "Using the Windows app? Turn on \u201cKeep margintools.app up to date\u201d in it.", "me-note"));
     var a = el("a", "Upload again", "navbtn primary");
     a.href = "upload.html";
     m.appendChild(a);

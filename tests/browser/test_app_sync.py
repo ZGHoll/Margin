@@ -69,6 +69,7 @@ with sync_playwright() as p:
         pg.click("#meBtn")
         ok(f"{label}: not connected: says it's this browser's own time", "This browser last synced 7 days ago" in pg.locator("#meMenu").inner_text(), pg.locator("#meMenu").inner_text())
 
+        ok(f"{label}: not connected: says how to be", "Using the Windows app? Turn on" in pg.locator("#meMenu").inner_text())
         # the app opens its link
         s.me = (f"h={rid}:{want};p=Tailoring:300,Enchanting:250;k=PRIEST;lv=57", now - 180000)
         pg.goto("about:blank"); pg.goto(f"https://margintools.app/#app={ID}")
@@ -76,7 +77,7 @@ with sync_playwright() as p:
         pg.wait_for_selector("#meMenu:not([hidden])", timeout=15000); pg.wait_for_timeout(500)
         menu = pg.locator("#meMenu").inner_text()
         ok(f"{label}: the menu opens with what the app brought", "Tailoring" in menu and "300" in menu and "250" in menu, menu)
-        ok(f"{label}: and says the app synced, when", "The Windows app synced 3 minutes ago" in menu, menu)
+        ok(f"{label}: and says the app synced, when", "The Windows app synced 3 minutes ago" in menu and "Using the" not in menu, menu)
         ok(f"{label}: read with the id alone", s.asked and all(m == "GET" and u.endswith("/me/" + ID) and not au for m, u, au in s.asked), s.asked)
         ok(f"{label}: the header has the app's time", re.search(r"Synced \d{1,2}:\d{2}", pg.locator("#meBtn .me-ok").text_content()), pg.locator("#meBtn .me-ok").text_content())
         ok(f"{label}: the house switched to the app's", pg.evaluate("document.getElementById('house').value") == want)
@@ -114,7 +115,7 @@ with sync_playwright() as p:
         ok(f"{label}: a bad answer changes nothing", pg.evaluate(APP + ".id") == ID and pg.evaluate(SETTINGS + ".mySkills.Tailoring") == 301, pg.evaluate(APP))
 
         s.me = None; forget_look(pg); back(pg)
-        ok(f"{label}: turned off in the app: not connected here either", pg.evaluate("MarginSync.app()") is None and "Windows app" not in menu_text(pg), pg.evaluate(APP))
+        ok(f"{label}: turned off in the app: not connected here either", pg.evaluate("MarginSync.app()") is None and "The Windows app synced" not in menu_text(pg), pg.evaluate(APP))
         n = len(s.asked); back(pg)
         pg.evaluate("(()=>{const a=%s;a.look=Date.now()-3600000;localStorage.setItem('margin-app',JSON.stringify(a))})()" % APP); back(pg)
         ok(f"{label}: then asked once a day at most", len(s.asked) == n, len(s.asked) - n)
