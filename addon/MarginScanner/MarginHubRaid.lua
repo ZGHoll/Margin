@@ -16,7 +16,7 @@ local PW, PH = HB.PW, HB.PH
 local GREEN, RED = "|cff72d68f", "|cffff7b7b"
 local BAG_W = 191            -- your bag, beside the list (Zach, 12/28/2026)
 local LIST_W = PW - BAG_W - HB.GAP
-local ROW, ROWS = 24, 11     -- (the line under them holds "Add an item")
+local ROW, ROWS = 24, 10     -- (the line under them holds "Add an item")
 local MIN_H, MAX_H = 0.5, 12
 
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
@@ -348,6 +348,9 @@ local function buildBag(p)
   p.over = false
   p.bag = HB.panel(p, LIST_W + HB.GAP, 94, BAG_W, PH - 94 - 36, "Your bag")
   p.slots = {}
+  p.bag.hint = text(p.bag, 11, "grey")   -- (a small place has no room for the word)
+  p.bag.hint:SetPoint("BOTTOMLEFT", 13, 13)
+  p.bag.hint:SetText("Red: how many you still need")
 end
 local function newSlot(p)
   local s = CreateFrame("Button", nil, p.bag)
@@ -425,6 +428,8 @@ local function drawBag(p, rows)
       s.dim:SetPoint("TOPLEFT", w, -w)
       s.dim:SetSize(k, k)
       s.dim:SetShown(share < 1)
+      local band = size > 40 and 16 or 12
+      if not full then share = share * (size - band - w) / k end   -- (of what shows under the red band, or half looks like most)
       s.fill:SetTexture(pic)
       s.fill:ClearAllPoints()
       s.fill:SetPoint("BOTTOMLEFT", w, w)
@@ -434,7 +439,7 @@ local function drawBag(p, rows)
       s.tag:SetShown(not full)
       s.need:SetShown(not full)
       if not full then
-        s.tag:SetHeight(size > 40 and 16 or 12)
+        s.tag:SetHeight(band)
         s.need:SetTextColor(navy[1], navy[2], navy[3])
         set(s.need, (size > 40 and "need " or "") .. x.short)
       end
@@ -445,6 +450,7 @@ local function drawBag(p, rows)
       s.check:SetShown(full)
     end
   end
+  p.bag.hint:SetShown(size <= 40 and missing > 0)
   set(p.bag.note, #on == 0 and "" or missing == 0 and GREEN .. "All packed|r" or RED .. missing .. " missing|r")
 end
 
@@ -604,9 +610,8 @@ function draw(p)
     local e = p.list[p.first + i - 1]
     if e then paintRow(p, b, e) b:Show() else b.kind, b.x = false, false b:Hide() end
   end
-  p.lenLabel:SetShown(n <= ROWS)   -- (no room for both)
   if p.over then over(p, p.over) end
-  set(p.scroll, n > ROWS and (p.first .. "-" .. math.min(n, p.first + ROWS - 1) .. " of " .. n .. " \194\183 scroll") or "")
+  set(p.scroll, n > ROWS and (p.first .. "-" .. math.min(n, p.first + ROWS - 1) .. " of " .. n) or "")
 end
 
 -- Raid length: a slider in half hours, as on the site (Zach, 12/21/2026). The counts and the cost follow it while it

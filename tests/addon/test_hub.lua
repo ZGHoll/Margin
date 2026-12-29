@@ -872,7 +872,13 @@ do
   check("the list is shorter under the card, and inside its panel", #p.L.rows < full and 32 + #p.L.rows * HB.ROW <= HB.PH - p.top - 104 - HB.GAP, #p.L.rows)
   half.scripts.OnClick(half)
   check("half an hour: the only one that fits, an estimate says about", p.big.name:GetText() == "Tiny Hall" and p.big.sub:GetText():find("about 28 min", 1, true) ~= nil, p.big.sub:GetText())
-  check("half an hour: what's worth a few minutes more, and no other", names() == "Fast Keep" and rowsOf("dungeons")[1].mid:find("needs 32 min", 1, true) ~= nil, names())
+  check("half an hour: what's worth a few minutes more, and no other", names() == "Fast Keep" and p.box.label:GetText() == "WITH A FEW MINUTES MORE" and rowsOf("dungeons")[1].mid:find("needs 32 min", 1, true) ~= nil, names())
+  do   -- one more that fits: then the line stands between them
+    local short = row("Short Hall", 20000, 20, "55-60")
+    table.insert(MarginPrices.dungeons[h], short) HB.refresh()
+    check("half an hour: what fits, then what needs a little longer, told apart", names() == "Short Hall,With a few minutes more:,Fast Keep", names())
+    table.remove(MarginPrices.dungeons[h]) HB.refresh()
+  end
   two.scripts.OnClick(two)
   check("two hours: three clears", p.big.name:GetText() == "Long Spire" and rowsOf("dungeons")[1].mid:find("4 clears", 1, true) ~= nil and names() == "Tiny Hall,Fast Keep", names())
   p.big.scripts.OnClick(p.big)
@@ -889,7 +895,7 @@ do
   check("no dungeon for the level: all of them, and it says so", not p.big:IsShown() and #rowsOf("dungeons") == 5 and p.box.label:GetText():find("NOTHING AT YOUR LEVEL", 1, true) ~= nil, p.box.label:GetText())
   level = 60
   MarginPrices.dungeons = { [h] = { row("Long Spire", 595000, 60, "55-60", 1) } } HB.refresh()
-  check("one that fits and nothing else", p.big:IsShown() and names() == "Nothing else does.", names())
+  check("one that fits and nothing else", p.big:IsShown() and names() == "Nothing else near your level does.", names())
   MarginPrices.dungeons = { [h] = {} } HB.refresh()
   check("no values: no picks, no card", not p.big:IsShown() and not one:IsShown() and #rowsOf("dungeons") == 0)
   MarginPrices.dungeons = real HB.refresh()

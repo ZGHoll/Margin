@@ -882,8 +882,8 @@ end, refresh = function(p, _, fresh)
     c.go = r.id
     c.mark:SetTexture(m[1])
     c.mark:SetTexCoord(m[2], m[3], m[4], m[5])
-    set(c.name, WHITE .. r.zone .. "|r")
-    set(c.sub, perHour(up.x.est) .. grey(" \194\183 " .. r.prof .. " " .. r.skill .. ", " .. up.more .. (up.more == 1 and " point to go" or " points to go")))
+    set(c.name, r.zone)
+    set(c.sub, perHour(up.x.est) .. grey(" \194\183 opens at " .. r.prof .. " " .. r.skill .. ", " .. up.more .. (up.more == 1 and " point to go" or " points to go")))
     c.shade:SetShown(c.zone(r.map))
   end
   local list = can and #can > 0 and can or nil
@@ -1543,7 +1543,7 @@ end, refresh = function(p, _, fresh)
   p.box:SetHeight(PH - y)
   p.box:SetPoint("TOPLEFT", 0, -y)
   p.L.show(top and math.floor((PH - y - 32 - 6) / HB.ROW) or p.all)
-  local label = not t and "Gold per hour, for one player" or top and "Also fits" or #over > 0 and "Nothing fits, but these are close" or "Gold per hour, for one player"
+  local label = not t and "Gold per hour, for one player" or top and (#fits == 1 and #over > 0 and "With a few minutes more" or "Also fits") or #over > 0 and "Nothing fits, but these are close" or "Gold per hour, for one player"
   set(p.box.label, string.upper(label))
   if not t or not top and #over == 0 then
     for _, d in ipairs(dungeonList()) do
@@ -1557,8 +1557,8 @@ end, refresh = function(p, _, fresh)
     c.go = d[1]
     set(c.ask, string.upper(ask))
     set(c.name, d[1])
-    set(c.pay, coins(top[3]) .. grey(" each"))
-    set(c.sub, (n == 1 and "One clear, " or n .. " clears, ") .. (d[7] == 1 and "" or "about ") .. d[4] .. " min" .. (n > 1 and " each" or "")
+    set(c.pay, coins(top[3]) .. grey(" a player"))
+    set(c.sub, (n == 1 and "One clear, " or n .. " clears, ") .. (d[7] == 1 and "" or "about ") .. n * d[4] .. " min"
       .. " \194\183 " .. d[6] .. " players \194\183 level " .. d[5])
     local art = IT.art(d[1])
     c.art:SetShown(art ~= nil)
@@ -1573,11 +1573,12 @@ end, refresh = function(p, _, fresh)
         value = coins(sum), go = function() HB.open("dungeon", x[1]) end }
     end
   end
+  if #rows == 0 and top and #over == 0 then rows[1] = { name = grey("Nothing else near your level does.") } end
+  if top and #fits > 1 and #over > 0 then rows[#rows + 1] = { name = grey("With a few minutes more:") } end   -- (they beat the card, so they can't look like they fit)
   for _, x in ipairs(t and over or {}) do
-    rows[#rows + 1] = { name = grey(x[1]), sub = x[5], mid = grey("needs " .. x[4] .. " min"), value = coins(x[3]), go = function() HB.open("dungeon", x[1]) end }
+    rows[#rows + 1] = { name = grey(x[1]), sub = x[5], mid = grey("needs " .. x[4] .. " min"), value = grey(coins(x[3])), go = function() HB.open("dungeon", x[1]) end }
   end
   if #rows == 0 and not house() then rows[1] = { name = "Pick your auction house first", go = function() HB.go("house") end } end
-  if #rows == 0 and top then rows[1] = { name = grey("Nothing else does.") } end
   p.L.set(rows, not fresh)
 end })
 HB.add("dungeons", { key = "dungeon", tab = "dungeons", hidden = true, feature = "dungeons", build = function(p)
