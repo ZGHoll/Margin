@@ -69,7 +69,10 @@ something is done, take it out (git keeps it). The long version, with every fini
   so it has to be done again without them (and the evening's earlier stutters may have been partly theirs). From now on they run at the lowest priority (`turn.py`), and a file `nxpause` in the temp folder holds them.
   Clean lag test, 8:54 PM: 35 ms a frame, 77 of 567 slow, the worst 319 ms; all addons 2% of it (Margin 1%), 56 of the 77 had a new tooltip. So the game itself is slow building item tooltips there. Next: the same
   test with only Margin on, to tell another addon's side effects from the game. At 8:55 PM Zach bought and sold for the whole visit: the scan waited 30.5 of 31 s and read one page, so a scan now starts with what it
-  read longest ago. A whole scan hasn't been seen to finish in game since the rebuild (8 pages took 6.6 s).
+  read longest ago. **First whole scan in game, 9:08 PM: 3,235 items in 9 pages, 8.5 seconds.**
+  With only Margin on (9:06 PM): 32 ms a frame, 96 of 630 slow, Margin 1%, so no other addon is behind the hover stutter. `/margin lag` now also turns Margin's tooltip lines off every other 2 seconds and compares: not
+  run yet. **This session's own work slowed the game:** 24 to 27 ms a frame at the auction house with it on hold, 41 to 47 with renders or tests running, even at the lowest priority. Renders now stay on 2 of the 6 cores
+  while WoW is open (`gentle.py` in the video tools); run test suites through it too while Zach plays.
   **Two videos ready, not scheduled (12/28):** "The biggest regular bag" and "Stop disenchanting green weapons" (its first line says "about half" for armor too, where it's about a third; Zach knows). In
   "1 Ready to post" as "No date yet".
   **Waiting on Zach:** `/reload`, open the auction house, let it scan, then `/margin lag` while hovering the green gear, `/reload`. Then: two players in one guild for sharing, a mockup of a small "Prices 2h ago, Reload" link, merge `scan` into `main`.
