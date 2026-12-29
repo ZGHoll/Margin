@@ -305,11 +305,15 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 main already has each gear version's price (`versions`, `addon_versions` in update_data.py; older addons skip it). The addon's part is `MarginVersions` at the top of MarginHouse.lua, on purpose not a file of
 its own (a new file needs a full game restart), flips `SC.deals` / `SC.still`, crafts `yourCrafts` in MarginHubPages.lua. **Not tried in game:** a green "of the Bear" piece in the bags on Sell with its own
 name, price and lowest listing (`GetItemKeyFromItem` and the links of listings), its tooltip price, Flips after a scan, Best crafts.
+Live in the US and European price files since 23:21 UTC (10,732 versions at Horde PvP, all read back). A fresh reviewer found eight bugs in the addon part, all fixed with tests (the worst: the 45-second small
+update took a version's number for an item and marked it "none listed", so it would have posted at the usual price). **Still being measured:** whether this gear really sells, or sits (hourly snapshots of two
+houses, branch `diag-versions`, removed when done). Until then Disenchant keeps a piece out only when selling brings well over what it disenchants into (`MV.SURE` 0.6).
 **Twelve more ideas mocked up** (Zach: "compare Margin with other addons and rank the ideas, mock them up in order of most impactful to least. Do not avoid cosmetic changes"; sent to Zach and in
 #general-testing; pictures in 8 Mockups and tests/Addon ideas 12-29): wait for his picks. In order: 1 Next up (Home as one list of what makes gold now) 2 level a profession, cheapest way, a bought step
 holds still (the game's `SkillLineAbility` table has where each recipe turns yellow and grey: found for all 471 Tailoring recipes; 175 recipes in all have no learning skill in recipes.json) 3 undercut: cancel,
 take back, post again 4 your bags, one answer each 5 watch list with your own price (idea 7 below) 6 what you paid and got for an item, chart to point at 7 roomier lists (looks) 8 a recipe's tooltip: pays for
-itself after N, who knows it 9 cheapest Waylaid Crates (`data/crates.json`) 10 the market as a map (looks; also fixes 5 below) 11 your runs with pictures, a card when you've cleared it (looks) 12 a gold goal.
+itself after N, who knows it 9 cheapest Waylaid Crates (`data/crates.json`) 10 the market as a map (looks; also fixes 5 below) 11 your runs with pictures, a card when you've cleared it (looks) 12 a gold goal, and 13 how old prices are
+with a Reload button.
 What other addons and sites do well, with links: scratch notes, the ranking above has what matters. Avoid what people complain about there: background searches that block a click, confident wrong prices,
 tooltip stutter, panels with no off switch, features behind a paywall.
 Every page of the newest build drawn and read, against usage (24 players, week of 12/21) and Horde PvP's numbers. Each visual one needs a mockup first.
