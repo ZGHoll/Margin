@@ -5442,11 +5442,16 @@
 
   // The address: the section as a clean path (/crafting, /prices ...), your choices after the #.
   // (Published copies of the page sit at each path; see tools/section_pages.py. Old #s=... links still open.)
+  // margintools.app/tiktok, /youtube and /instagram (12/29/2026): the same page, so the traffic report can say which profile
+  // brought someone. The address becomes the normal one as soon as the visit is counted (count.js), or it'd count every page after it.
+  var FROM = /\/(tiktok|youtube|instagram)(\.html)?$/;
+  window.addEventListener("margin:counted", function () { if (pageReady && FROM.test(location.pathname)) syncUrl(currentSettings()); });
   function sectionPath(name) {
     // a page opened from a file or an unusual path keeps its address as it is (only the part after # changes)
     var here = location.pathname;
     var base = here.replace(/[^\/]*$/, "");
     var leaf = here.slice(base.length).replace(/\.html$/, "");
+    if (FROM.test(here) && (window.marginCounted || (placed && placed.s !== name))) return base + name;
     if (location.protocol === "file:" || (leaf && leaf !== "index" && SECTIONS.indexOf(leaf) === -1)) return here;
     return base + name;
   }
@@ -6094,7 +6099,7 @@
   // What the first screen needs besides the prices comes in beside them, not after the first drawing (12/23/2026).
   loadTurnover();
   try { var was = loadSettings(); loadSales((was.houses || {})[sideKey(was.ruleset)] || was.house); } catch (e) { /* asked for after the prices */ }
-  if (/^\/(plan)?$/.test(location.pathname) && !location.hash) { loadFlips(); loadRoutes(); loadDungeons(); loadVerified(); }
+  if (/^\/(plan|tiktok|youtube|instagram)?$/.test(location.pathname) && !location.hash) { loadFlips(); loadRoutes(); loadDungeons(); loadVerified(); }
   freshJson("data.json")
     .then(function (response) {
       if (response.ok) return response.json();

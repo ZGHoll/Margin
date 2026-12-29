@@ -48,6 +48,9 @@ SECTIONS = {
              "Every WoW Forever class and spec's raid-night flasks, elixirs, food and potions, with what they cost at your auction house and a shopping list."),
 }
 
+# margintools.app/tiktok ...: the front page under a name of its own, one for each profile's link, so tools/traffic.py can say
+# where visitors come from (12/29/2026). Search engines are told it's the front page (its canonical address); not in the sitemap.
+FROM = ("tiktok", "youtube", "instagram")
 PRIVATE = {"ledger"}   # only something to see for the one it belongs to: not for search engines
 
 def page_for(src, name, title, desc):
@@ -95,6 +98,8 @@ def main():
     src = (SITE / "index.html").read_text(encoding="utf-8")
     for name, (title, desc) in SECTIONS.items():
         (SITE / f"{name}.html").write_text(page_for(src, name, title, desc), encoding="utf-8")
+    for name in FROM:
+        (SITE / f"{name}.html").write_text(src, encoding="utf-8")
     # the sitemap lists them too (added once, before the item pages)
     sm = SITE / "sitemap.xml"
     if sm.exists():
@@ -103,7 +108,7 @@ def main():
         if add:
             x = x.replace("</urlset>", add + "</urlset>", 1)
             sm.write_text(x, encoding="utf-8")
-    print(f"Section pages: {len(SECTIONS)} written ({', '.join(SECTIONS)}).")
+    print(f"Section pages: {len(SECTIONS)} written ({', '.join(SECTIONS)}), and the front page as {', '.join(FROM)}.")
 
 if __name__ == "__main__":
     sys.exit(main())
