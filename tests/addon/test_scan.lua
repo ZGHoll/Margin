@@ -33,6 +33,23 @@ check("guess: nobody went lower", SC.guess(95, 100, 90) == 100 and SC.guess(90, 
 check("guess: somebody did: part of the way down", SC.guess(45, 100, 90) < 100 and SC.guess(45, 100, 90) > 45, SC.guess(45, 100, 90))
 check("guess: a file without the cheapest", SC.guess(85, 100) == 100 and SC.guess(20, 100) < 100)
 
+-- ---- a list with something not priced yet goes before the next page (12/29/2026: the end of a shopping list waited 13 s)
+do
+  local BQ, SQ, MS, show = MarginBuyQueue, MarginSellQueue, MarginShop, MarginBuyQueue.shouldShow
+  MS.addTable({ make = {}, buy = { { 1001, 5 } } })
+  BQ.shouldShow = function() return true end
+  check("Buy: a list without a price yet", BQ.needsPrice() == true)
+  local search, key = AH.SendSearchQuery, AH.MakeItemKey
+  AH.SendSearchQuery, AH.MakeItemKey = function() end, function(id) return { itemID = id } end
+  T = T + 10 local own = SQ.wantsHouse SQ.wantsHouse = function() return false end
+  BQ.prefetch(BQ.queue()) SQ.wantsHouse = own
+  check("...asked for: a scan doesn't wait for it any longer", BQ.needsPrice() == false)
+  BQ.shouldShow = function() return false end
+  check("...nor for a list you aren't looking at", BQ.needsPrice() == false)
+  BQ.shouldShow, AH.SendSearchQuery, AH.MakeItemKey = show, search, key
+  MS.clear()
+end
+
 -- ---- the scan. A pretend auction house: a search is answered a page at a time, by category
 local CLASS, RARE = {}, {}   -- item -> its class (nothing: 7), and the gear that's rare
 Enum = Enum or {} Enum.AuctionHouseFilter = { RareQuality = 9, EpicQuality = 10, LegendaryQuality = 11 }
@@ -78,7 +95,7 @@ DEFAULT_CHAT_FRAME.AddMessage = function(_, t) said[#said + 1] = t end
 local function frame(n, quiet) for _ = 1, n do if not SC.state() then return end T = T + 0.02 SC.worker.scripts.OnUpdate(SC.worker, 0.02) if not quiet then answer() end end end
 local function run() frame(5000) end
 MH.clicked = nil
-for _, q in ipairs({ MarginSellQueue, MarginBuyQueue, MarginUndercut }) do q.window = function() return nil end end
+for _, q in ipairs({ MarginSellQueue, MarginBuyQueue, MarginUndercut }) do q.window = function() return nil end q.needsPrice = function() return false end end
 AuctionHouseFrame:Hide()
 check("closed: no scan", SC.start() == false and #sent == 0 and said[#said]:find("open the auction house", 1, true), said[#said])
 AuctionHouseFrame:Show()
@@ -105,6 +122,11 @@ check("now: the scan's", MA.now(1001) == 111 and select(2, MA.now(1001)) == C an
 check("the cheapest just seen, for Sell", MH.lowest[1001] == 111 and MH.seenAt[1001] == C and MH.total[1001][1] == 61, tostring(MH.seenAt[1001]) .. " " .. C .. " " .. MH.total[1001][1])
 check("the other house keeps the file's", MA.now(1001, "1:121") == 303)
 check("kept for after a reload", MarginScannerDB.scan["1:113"].p:find("1001:111", 1, true) ~= nil and MarginScannerDB.scan["1:113"].t == C)
+do   -- compared with the ten seconds after it
+  local l = MarginScannerDB.scanLog
+  for _ = 1, 401 do SC.ticker.scripts.OnUpdate(SC.ticker, 0.025) end
+  check("the log compares it with the game after it", l[1]:find("| 10s after it: 25 ms, slowest 25 ms, 0 over 50", 1, true) ~= nil and select(2, l[1]:gsub("after it", "")) == 1, l[1])
+end
 check("logged for looking into", MarginScannerDB.scanLog[1]:find("done: 300 items in 7 pages", 1, true) and MarginScannerDB.scanLog[1]:find("1:113", 1, true), MarginScannerDB.scanLog[1])
 check("nothing listed: said so, not the file's price", MA.now(1299) == 439, MA.now(1299))
 
@@ -259,6 +281,17 @@ while SC.state() do
 end
 check("progress never goes back", back == 0 and last == 1, back)
 check("the buttons stay as they are", flick == 0, flick)
+do   -- it gives way for half a second, and no longer
+  local BQ = MarginBuyQueue
+  SC.start() frame(1, true) answer() frame(2, true)
+  BQ.needsPrice = function() return true end
+  answer() local n = #sent frame(20, true)
+  check("a list without prices: the house is left to it", #sent == n, #sent - n)
+  frame(12, true)
+  check("...for half a second", #sent == n + 1, #sent - n)
+  BQ.needsPrice = function() return false end
+  for _ = 1, 400 do frame(1, true) answer() end
+end
 check("the next one knows how long it is", MarginScannerDB.scanPages[1] == 3 and MarginScannerDB.scanPages[5] == 1, MarginScannerDB.scanPages[1])
 ready = false
 check("busy with a lookup, not with you: they stay as they are", MH.looksFree())
@@ -361,7 +394,7 @@ MarginSellQueue.queue = function() return { { id = 1001 }, { id = 1002 } } end
 MarginBuyQueue.queue = function() return { { id = 1002 }, { id = 1003 } } end
 MarginUndercut.rows = function() return { { id = 1004 } } end
 MarginShop.pending, MarginShop.queued = nil, nil
-for _, q in ipairs({ MarginSellQueue, MarginBuyQueue, MarginUndercut }) do q.window = function() return nil end end
+for _, q in ipairs({ MarginSellQueue, MarginBuyQueue, MarginUndercut }) do q.window = function() return nil end q.needsPrice = function() return false end end
 MH.seenAt, MH.lowest = {}, {}
 fireAll("AUCTION_HOUSE_SHOW")
 check("just opened: no update", SC.update() == false and keys == nil)

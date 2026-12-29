@@ -110,7 +110,10 @@ function MU.step()
   if S.checking and now() - S.checking.at < 3 then return end   -- still waiting for an answer
   if not ready() then return end
   local e = table.remove(S.queue, 1)
-  if not e then S.checking = nil redraw() return end
+  if not e then
+    if S.checking then S.checking = nil redraw() end
+    return
+  end
   S.checking = { id = e.id, at = now() }
   local A = AH()
   local sorts = { { sortOrder = 0, reverseSort = false } }   -- cheapest first
@@ -643,8 +646,9 @@ ev:SetScript("OnEvent", function(_, event, a1)
   elseif event == "AUCTION_HOUSE_SHOW_ERROR" then
     if not S.sent then return end
     S.sent, S.checkedAt = nil, 0   -- that cancel didn't go through: your auctions are read again
-  else
+  else   -- the house is free (for every page of a scan too): it draws again itself when it does something
     MU.step()
+    return
   end
   redraw()
 end)

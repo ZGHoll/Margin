@@ -242,6 +242,17 @@ function SQ.idle()
   local b = win and win.button
   return b and not b:IsMouseOver() and not (GetBindingKey and GetBindingKey(BIND)) and true or false
 end
+-- The one up next has no price yet, or one after it that could be looked up now, and it was never asked for: a scan lets
+-- it go first.
+function SQ.needsPrice()
+  if not SQ.shouldShow() or posting then return false end
+  local idle = SQ.idle()
+  for i, e in ipairs(SQ.queue()) do
+    if not known(e.id) and not tries[e.id] then return true end
+    if i == 1 and not idle then return false end
+  end
+  return false
+end
 function SQ.prefetch(q)
   if posting or not throttleReady() or browsing() then return end
   if MarginBuyQueue and MarginBuyQueue.wantsHouse and MarginBuyQueue.wantsHouse() then return end
@@ -1215,8 +1226,24 @@ function SQ.tick()
   while late[1] and GetTime() - late[1].at > 30 do table.remove(late, 1) end
   while owed[1] and GetTime() - owed[1].at > 3 do table.remove(owed, 1) end   -- its "created" isn't coming
   if not SQ.shouldShow() then if win then win:Hide() end return end
-  SQ.prefetch(SQ.queue())
-  SQ.refresh()
+  local q = SQ.queue()
+  SQ.prefetch(q)
+  SQ.check(q)
+end
+-- Drawn again only when something it shows changed, or once a second, as Buy is (12/29/2026: all of it ten times a second,
+-- and again for every page of a scan, was several times the scan's own work).
+local drawn, drawnAt = nil, 0
+function SQ.check(q)
+  if not SQ.shouldShow() then if win then win:Hide() end return end
+  q = q or SQ.queue()
+  local e, t = q[1], GetTime()
+  local look = table.concat({ #q, e and e.id or 0, e and e.count or 0, posting and posting.at or 0, note or "", askConfirm and askConfirm.id or 0, front or 0, postedTotal,
+    tostring(e and (SQ.ready(e) or MarginHouse.looksFree())), tostring(priced(e)), tostring(e and known(e.id)), MarginHouse.rev,
+    tostring(t - early < 1.5), tostring(edit ~= nil) }, "|")
+  if look ~= drawn or t - drawnAt >= 1 or t < drawnAt then
+    SQ.refresh()
+    drawn, drawnAt = look, t
+  end
 end
 
 -- ---------------------------------------------------------------- posting
@@ -1432,7 +1459,10 @@ ev:SetScript("OnEvent", function(_, event, a1, a2)
       posting = nil note = tostring(a2 or a1)
     end
   end
-  if win and win:IsShown() then SQ.refresh() end
+  if not (win and win:IsShown()) then return end
+  -- (these come for every page of a scan, and for every search of anyone's)
+  if event == "AUCTION_HOUSE_THROTTLED_SYSTEM_READY" or event == "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" or event == "AUCTION_HOUSE_BROWSE_RESULTS_ADDED" then SQ.check()
+  else SQ.refresh() end
 end)
 
 -- for tests

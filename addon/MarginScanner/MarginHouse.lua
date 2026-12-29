@@ -41,8 +41,10 @@ end
 -- don't count (the helper would undercut you).
 MH.lowest, MH.seenAt = {}, {}
 MH.total = {}   -- item -> { how many are for sale, time() }, from the last browse search it was in (MarginScan)
-local function setLow(itemID, each)
+MH.rev = 0   -- goes up when a lowest price changed: the windows draw again then. quiet: a scan's, told once for all of them
+local function setLow(itemID, each, quiet)
   if not itemID then return end
+  if not quiet and (not MH.seenAt[itemID] or MH.lowest[itemID] ~= ((each and each > 0) and each or nil)) then MH.rev = MH.rev + 1 end
   MH.seenAt[itemID] = time()
   -- nothing but your own listings (or none): there's no one else's price to beat, so forget the old one
   MH.lowest[itemID] = (each and each > 0) and each or nil

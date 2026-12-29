@@ -779,7 +779,13 @@ buyEv:SetScript("OnEvent", function(_, event, a1, a2)
   -- Settings > Features (1.9): off does nothing here, except tidy up when the auction house closes
   if event ~= "AUCTION_HOUSE_CLOSED" and MarginUI.on and not MarginUI.on("ah") then return end
   if event == "AUCTION_HOUSE_CLOSED" then MS.justBought = nil end
-  if event == "COMMODITY_SEARCH_RESULTS_UPDATED" or event == "ITEM_SEARCH_RESULTS_UPDATED" or event == "AUCTION_HOUSE_THROTTLED_SYSTEM_READY" then
+  if event == "AUCTION_HOUSE_THROTTLED_SYSTEM_READY" then   -- (comes for every page of a scan: drawn again only when something waited for it)
+    local waited = MS.queued or MS.pending or MS.busy
+    MS.tick()
+    if waited then MarginAuction.redrawSoon() end
+    return
+  end
+  if event == "COMMODITY_SEARCH_RESULTS_UPDATED" or event == "ITEM_SEARCH_RESULTS_UPDATED" then
     local id = (event == "COMMODITY_SEARCH_RESULTS_UPDATED" and a1) or (type(a1) == "table" and a1.itemID) or nil
     if id then gotResults[id] = true end
     if id and MS.busy == id then MS.busy = nil end

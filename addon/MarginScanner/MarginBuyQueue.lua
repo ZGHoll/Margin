@@ -194,6 +194,13 @@ function BQ.prefetch(q)
   end
 end
 
+-- Something on the list has no price and was never asked for: a scan lets it go first.
+function BQ.needsPrice()
+  if not BQ.shouldShow() then return false end
+  for _, x in ipairs(BQ.queue()) do if not (est[x.id] or none[x.id] or searched[x.id]) then return true end end
+  return false
+end
+
 -- ---------------------------------------------------------------- buying
 -- The first click asks for the exact price, from the click itself (on Forever an ask from a timer can go
 -- unanswered). MarginShop's events fill in the price (state "ready") and finish the purchase.

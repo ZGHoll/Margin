@@ -288,7 +288,11 @@ do
   local after, waiting, drawn, own2 = C_Timer.After, {}, 0, MarginAuction.refresh
   C_Timer.After = function(_, f) waiting[#waiting + 1] = f end
   MarginAuction.refresh = function() drawn = drawn + 1 end
-  for _ = 1, 5 do fireAll("AUCTION_HOUSE_THROTTLED_SYSTEM_READY") end
+  local function five(ev, id) waiting = {} for _ = 1, 5 do fireAll(ev, id) end end
+  five("AUCTION_HOUSE_THROTTLED_SYSTEM_READY") drawn = 0
+  for _, f in ipairs(waiting) do f() end
+  check("the house free again, and nothing waited for it: nothing's drawn (it says so for every page of a scan)", drawn == 0, drawn)
+  five("COMMODITY_SEARCH_RESULTS_UPDATED", 2589)
   drawn = 0   -- (fireAll also calls windows that never asked for this event)
   for _, f in ipairs(waiting) do f() end
   check("five answers, one redraw", drawn == 1, drawn)

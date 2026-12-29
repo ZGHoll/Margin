@@ -107,7 +107,8 @@ local function look(name, v)
   if T - clickedAt > 3 then unasked[#unasked + 1] = string.format("%.2f %s: %s -> %s", T - 1000, name, tostring(was), tostring(v)) end
   if tostring(v):find("Checking price", 1, true) then unasked[#unasked + 1] = string.format("%.2f %s", T - 1000, v) end
 end
-local checking = false
+local redraws, real = 0, Q.refresh
+Q.refresh = function() redraws = redraws + 1 return real() end
 for i = 1, MODE == "slow" and 2600 or 1000 do   -- 50 seconds, or 130
   T = T + 0.05
   local due = answers answers = {}
@@ -127,7 +128,9 @@ local log = tostring((MarginScannerDB.scanLog or {})[1])
 check(TAB .. " " .. MODE .. ": the scan got done", log:find("done: %d+ items") ~= nil, log)
 check(TAB .. " " .. MODE .. ": no price, word or button changes on its own", #unasked == 0, table.concat(unasked, " | "):sub(1, 400))
 check(TAB .. " " .. MODE .. ": nothing sent into a busy house", lost == 0, lost)
-if MODE == "none" then check("no turning grey", greys == 0 and turns == 0, greys .. " " .. turns)
+if MODE == "none" then
+  check("no turning grey", greys == 0 and turns == 0, greys .. " " .. turns)
+  check(TAB .. ": the window is drawn again once a second or so, not for every page", redraws < 130, redraws .. " times in 50 s")   -- (500 before; the pretend game also tells windows that never asked)
 else
   local got = TAB == "sell" and 8 - #bag or 5 - #BQ.queue()
   check(TAB .. " " .. MODE .. ": every click that found the house free went through", got >= math.min(TAB == "sell" and 8 or 5, clicks - missed), got .. " of " .. clicks .. ", " .. missed .. " while busy")

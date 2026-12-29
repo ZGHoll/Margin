@@ -176,7 +176,20 @@ worker:Hide()
 SC.worker = worker   -- (for tests)
 local function ms() if SC.clock then return SC.clock() end return debugprofilestop and debugprofilestop() or GetTime() * 1000 end   -- (SC.clock: for tests)
 local usual = 1 / 60   -- seconds a frame takes without a scan, for the log
-local function pace(dt) usual = usual + (math.min(dt, 0.1) - usual) * 0.05 end
+local after            -- the ten seconds after a scan, to compare it with: { line, frames, time, worst, slow }
+local SLOW = 0.05      -- a frame you feel
+local function pace(dt)
+  usual = usual + (math.min(dt, 0.1) - usual) * 0.05
+  local a = after
+  if not a then return end
+  a.frames, a.time, a.worst, a.slow = a.frames + 1, a.time + dt, math.max(a.worst, dt), a.slow + (dt > SLOW and 1 or 0)
+  if a.time < 10 then return end
+  after = nil
+  local l = type(MarginScannerDB) == "table" and MarginScannerDB.scanLog
+  for i, s in ipairs(type(l) == "table" and l or {}) do
+    if s == a.line then l[i] = s .. string.format(" | 10s after it: %.0f ms, slowest %.0f ms, %d over 50", a.time / a.frames * 1000, a.worst * 1000, a.slow) end
+  end
+end
 
 -- The game's item classes, a few to a search. The last one is small on purpose: every single item you look at makes the
 -- game go through the whole list of the last search again.
@@ -194,8 +207,10 @@ local function log(j, how)
   local d = MarginScannerDB
   if type(d) ~= "table" then return end
   d.scanLog = type(d.scanLog) == "table" and d.scanLog or {}
-  table.insert(d.scanLog, date("%m/%d %H:%M:%S ") .. how .. string.format(": %d items in %d pages, %d asked again, done %.1fs (%.1fs of it waiting for you), %d frames of %.0f ms (%.0f before), slowest %.0f ms, Margin's own at most %.1f ms%s [%s]",
-    j.count, j.pages, j.again, GetTime() - j.at, j.held, j.frames, j.frames > 0 and j.time / j.frames * 1000 or 0, j.usual * 1000, j.worst * 1000, j.own, j.auto and ", by itself" or "", j.scores or ""))
+  local line = date("%m/%d %H:%M:%S ") .. how .. string.format(": %d items in %d pages, %d asked again, done %.1fs (%.1fs of it waiting for you), %d frames of %.0f ms (%.0f before), slowest %.0f ms, %d over 50, Margin's own at most %.1f ms, %.1f as a page comes in%s [%s]",
+    j.count, j.pages, j.again, GetTime() - j.at, j.held, j.frames, j.frames > 0 and j.time / j.frames * 1000 or 0, j.usual * 1000, j.worst * 1000, j.slow, j.own, j.inPage, j.auto and ", by itself" or "", j.scores or "")
+  table.insert(d.scanLog, line)
+  after = { line = line, frames = 0, time = 0, worst = 0, slow = 0 }
   while #d.scanLog > 10 do table.remove(d.scanLog, 1) end
 end
 
@@ -245,7 +260,7 @@ local function order()
 end
 function SC.forgetOrder() lastRead = {} end   -- (for tests)
 local function begin(auto)
-  job = { at = GetTime(), auto = auto, class = 1, page = 0, pages = 0, again = 0, tries = 0, held = 0, count = 0, frames = 0, time = 0, worst = 0, own = 0,
+  job = { at = GetTime(), auto = auto, class = 1, page = 0, pages = 0, again = 0, tries = 0, held = 0, count = 0, frames = 0, time = 0, worst = 0, slow = 0, own = 0, inPage = 0,
     usual = usual, low = {}, made = {}, rows = {}, took = {}, far = 0, order = order() }
   worker:Show()
   if SC.changed then pcall(SC.changed) end
@@ -322,7 +337,7 @@ local function settle(j)
       local m = low[id]
       if not m then low[id] = { each, r.totalQuantity or 1, r.containsOwnerItem }
       else
-        m[2] = m[2] + (r.totalQuantity or 1)
+        m[2], m[4] = m[2] + (r.totalQuantity or 1), true
         if each < m[1] then m[1], m[3] = each, r.containsOwnerItem end
       end
     end
@@ -333,10 +348,13 @@ local function settle(j)
   for id, m in pairs(low) do
     j.low[id] = m
     MH.total[id] = { m[2], now }
-    if not m[3] then MH.setLow(id, m[1]) end   -- (yours may be the cheapest: that item's own search tells)
+    -- (yours may be the cheapest: that item's own search tells. And gear that comes in several versions has no one lowest
+    -- price: the one Sell looked up stays, or it would change under your mouse)
+    if not m[3] and not (m[4] and gear(id)) then MH.setLow(id, m[1], true) end
     n = n + 1
     if n % 32 == 0 then MarginUI.breathe() end
   end
+  MH.rev = MH.rev + 1
   j.count = j.count + n
   j.house = j.house or whichHouse(j)
   if not j.house then return end
@@ -440,7 +458,7 @@ end
 local function page(added)
   local j, A = job, AH()
   if not (j and j.sent) then return end
-  local all = not added
+  local all, from = not added, ms()
   added = added or A.GetBrowseResults() or {}
   local full = A.HasFullBrowseResults()
   if #added == 0 and not full or all and j.page > 0 and #added <= #j.rows then return end   -- (nothing new in it)
@@ -450,7 +468,7 @@ local function page(added)
   for _, c in ipairs(CLASSES[j.order[j.class]]) do if c == class then ours = true end end
   if class and not ours then return end
   if all then j.rows = added else for _, r in ipairs(added) do j.rows[#j.rows + 1] = r end end
-  j.page, j.pages, j.sent, j.tries = j.page + 1, j.pages + 1, nil, 0
+  j.page, j.pages, j.sent, j.tries, j.inPage = j.page + 1, j.pages + 1, nil, 0, math.max(j.inPage, ms() - from)
   if full then j.co = coroutine.create(function() settle(j) end) end
 end
 -- Another search went out: the rest of this category won't come. Asked again, unless another addon keeps at it.
@@ -485,14 +503,21 @@ local function step(j, dt)
   j.waits = yours()
   if j.waits then j.held, j.waited = j.held + dt, (j.waited or 0) + dt return end
   j.waited = 0
-  if A.IsThrottledMessageSystemReady and A.IsThrottledMessageSystemReady() == false then return end
+  if A.IsThrottledMessageSystemReady and A.IsThrottledMessageSystemReady() == false then j.gap = 0 return end
+  -- Sell or Buy still has something without a price: half a second for it to ask first, each time the house is free
+  -- (12/29/2026: a scan took every turn, and the end of a shopping list waited 13 seconds for its prices)
+  if (j.gap or 0) < 0.5 and (MarginBuyQueue and MarginBuyQueue.needsPrice() or MarginSellQueue and MarginSellQueue.needsPrice()) then
+    j.gap = (j.gap or 0) + dt
+    return
+  end
+  j.gap = 0
   ask(j)
 end
 worker:SetScript("OnUpdate", function(_, dt)
   local j = job
   if not j then worker:Hide() return end
   dt = dt or 0
-  if j.frames > 0 or j.asked then j.frames, j.time, j.worst = j.frames + 1, j.time + dt, math.max(j.worst, dt) end
+  if j.frames > 0 or j.asked then j.frames, j.time, j.worst, j.slow = j.frames + 1, j.time + dt, math.max(j.worst, dt), j.slow + (dt > SLOW and 1 or 0) end
   local from = ms()
   local ok, err = pcall(step, j, dt)
   j.own = math.max(j.own, ms() - from)
@@ -717,6 +742,7 @@ ev:SetScript("OnEvent", function(_, event, added)
     if job then log(job, "cut off by a reload in category " .. job.class .. ", page " .. job.page .. (job.sent and ", waiting for an answer" or job.waits and ", waiting for you" or "")) end
   elseif event == "AUCTION_HOUSE_SHOW" then
     if not featureOn() then return end
+    after = nil   -- (opening the house is slow by itself: not what comes after a scan)
     hook()
     micro.yours, micro.asked, micro.list, micro.opened, micro.at, SC.quit, SC.visited = nil, nil, nil, GetTime(), GetTime(), nil, nil
     ticker:Show()
