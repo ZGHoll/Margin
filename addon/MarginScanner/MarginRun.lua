@@ -39,7 +39,7 @@ local WINGS = {
     { "Dire Maul: East", { "Zevrim Thornhoof", "Hydrospawn", "Lethtendris", "Alzzin the Wildshaper" }, extra = { "Pusillin", "Isalien" },
       places = { "warpwood quarter", "shrine of eldretharr" } },
     { "Dire Maul: West", { "Tendris Warpwood", "Illyanna Ravenoak", "Magister Kalendris", "Immol'thar", "Prince Tortheldrin" },
-      extra = { "Lord Hel'nurath" }, places = { "capital gardens", "court of the highborne", "prison of immol'thar" } },
+      extra = { "Lord Hel'nurath", "Tsu'zee" }, places = { "capital gardens", "court of the highborne", "prison of immol'thar" } },
     { "Dire Maul: North", { "Guard Mol'dar", "Stomper Kreeg", "Guard Fengus", "Guard Slip'kik", "Captain Kromcrush", "King Gordok" },
       ends = "King Gordok", extra = { "Cho'Rush the Observer" },   -- (a tribute run leaves the guards standing)
       places = { "gordok commons", "halls of destruction" } },
@@ -47,7 +47,8 @@ local WINGS = {
   ["Blackrock Spire"] = {
     { "Blackrock Spire: Lower", { "Highlord Omokk", "Shadow Hunter Vosh'gajin", "War Master Voone", "Mother Smolderweb",
       "Quartermaster Zigris", "Halycon", "Overlord Wyrmthalak" }, ends = "Overlord Wyrmthalak",
-      extra = { "Gizrul the Slavener", "Urok Doomhowl", "Bannok Grimaxe", "Ghok Bashguud", "Spirestone Butcher" },
+      extra = { "Gizrul the Slavener", "Urok Doomhowl", "Bannok Grimaxe", "Ghok Bashguud", "Spirestone Butcher",
+        "Crystal Fang", "Spirestone Battle Lord", "Spirestone Lord Magus" },
       places = { "hordemar city", "tazz'alaor", "skitterweb tunnels", "mok'doom", "the storehouse", "halycon's lair",
         "chamber of battle", "spire throne" } },
     { "Blackrock Spire: Upper", { "Pyroguard Emberseer", "Solakar Flamewreath", "Goraluk Anvilcrack", "Warchief Rend Blackhand",
@@ -69,9 +70,9 @@ local WINGS = {
 -- spelling: seeing one (target, mouseover, nameplate) says which wing you're in, before any kill.
 local WING_NPCS = {
   ["Dire Maul: East"] = { 11490, 13280, 14327, 11492, 14354, 16097 },
-  ["Dire Maul: West"] = { 11489, 11488, 11487, 11496, 11486, 14506 },
+  ["Dire Maul: West"] = { 11489, 11488, 11487, 11496, 11486, 14506, 11467 },
   ["Dire Maul: North"] = { 14326, 14322, 14321, 14323, 14325, 11501, 14324 },
-  ["Blackrock Spire: Lower"] = { 9196, 9236, 9237, 10596, 10584, 9736, 10220, 10268, 9568, 9596, 9718, 9219 },
+  ["Blackrock Spire: Lower"] = { 9196, 9236, 9237, 10596, 10584, 9736, 10220, 10268, 9568, 9596, 9718, 9219, 10376, 9218, 9217 },
   ["Blackrock Spire: Upper"] = { 9816, 10264, 10899, 10429, 10339, 10430, 10363, 10509, 16042 },
   ["Stratholme: Live"] = { 10516, 10808, 11032, 10997, 10811, 10813, 10558, 10393, 11143 },
   ["Stratholme: Undead"] = { 10435, 10437, 10436, 10438, 10439, 10440, 10809, 11121 },
@@ -313,10 +314,104 @@ function MR.worth(r)
   return { money = money, items = items, itemsTotal = itemsTotal, greys = greys, greyQty = greyQty, total = money + itemsTotal }
 end
 
+-- ---------------------------------------------------------------- rares (12/29/2026, Zach)
+-- Bosses that are only there on some runs. They sit under the others with the game's silver dragon, never count toward
+-- "4 of 6", and say "here" once you've seen one. By creature id, from an open creature database's spawn lists: only the
+-- ones that can be missing. The game marks a few more rare that always stand there (VanCleef, Timmy, Zigris); those
+-- are ordinary bosses here. By the instance's map id, or the wing's name.
+local RARES = {
+  [36] = { { 3586, "Miner Johnson" } },                                              -- The Deadmines
+  [43] = { { 5912, "Deviate Faerie Dragon" } },                                      -- Wailing Caverns
+  [33] = { { 3872, "Deathsworn Captain" } },                                         -- Shadowfang Keep
+  [34] = { { 1720, "Bruegal Ironknuckle" } },                                        -- The Stockade
+  [90] = { { 6228, "Dark Iron Ambassador" } },                                       -- Gnomeregan
+  [47] = { { 4425, "Blind Hunter" }, { 4842, "Earthcaller Halmgar" } },              -- Razorfen Kraul
+  [129] = { { 7354, "Ragglesnout" } },                                               -- Razorfen Downs
+  -- Scarlet Monastery's Graveyard: at most one of the three, and the other wings have none. So only once seen.
+  [189] = { { 6489, "Ironspine" }, { 6490, "Azshir the Sleepless" }, { 6488, "Fallen Champion" }, seen = true },
+  [209] = { { 10081, "Dustwraith" }, { 10080, "Sandarr Dunereaver" }, { 10082, "Zerillis" } },   -- Zul'Farrak
+  [349] = { { 12237, "Meshlok the Harvester" } },                                    -- Maraudon
+  [230] = { { 8923, "Panzor the Invincible" } },                                     -- Blackrock Depths
+  ["Blackrock Spire: Lower"] = { { 9596, "Bannok Grimaxe" }, { 10376, "Crystal Fang" }, { 9718, "Ghok Bashguud" },
+    { 9218, "Spirestone Battle Lord" }, { 9219, "Spirestone Butcher" }, { 9217, "Spirestone Lord Magus" } },
+  ["Blackrock Spire: Upper"] = { { 10509, "Jed Runewatcher" } },
+  ["Stratholme: Live"] = { { 10558, "Hearthsinger Forresten" }, { 10393, "Skul" } },
+  ["Stratholme: Undead"] = { { 10809, "Stonespine" } },
+  ["Dire Maul: West"] = { { 11467, "Tsu'zee" } },
+}
+MR.RARES = RARES
+local RARE_AT = {}   -- creature id -> where it belongs
+for at, list in pairs(RARES) do for _, x in ipairs(list) do RARE_AT[x[1]] = at end end
+local function rareHere(r, npc)
+  local at = r and npc and RARE_AT[npc]
+  if not at then return false end
+  if type(at) == "number" then return tonumber(r.id) == at end
+  for _, w in ipairs(wingsFor(r) or {}) do if w[1] == at then return true end end
+  return false
+end
+-- Seen alive (its name as the game shows it, in the game's language) or dead: kept on the run until it ends.
+local function noteRare(r, npc, dead, name)
+  if not rareHere(r, npc) then return end
+  if dead then
+    if r.rk and r.rk[npc] then return end
+    r.rk = r.rk or {}
+    r.rk[npc] = true
+  end
+  r.rs = r.rs or {}
+  if r.rs[npc] and not dead then return end
+  r.rs[npc] = name or r.rs[npc] or true
+  pcall(MR.changed)
+end
+-- Most of these have no entry in the game's own boss list, so no "boss killed" ever comes for them: the corpse tells.
+-- Everything in the loot window came from something dead (several corpses at once when looting an area).
+function MR.lootedFrom()
+  local r = run()
+  if not (r and r.inAt and GetLootSourceInfo and GetNumLootItems) then return end
+  for slot = 1, GetNumLootItems() or 0 do
+    local from = { GetLootSourceInfo(slot) }
+    for i = 1, #from, 2 do
+      local g = from[i]
+      if type(g) == "string" and not (issecretvalue and issecretvalue(g)) then
+        noteRare(r, tonumber(g:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)")), true)
+      end
+    end
+  end
+end
+-- A rare you've seen that isn't dead yet, as far as Margin knows.
+local function rareOut(r)
+  for npc in pairs(r and r.rs or {}) do if not (r.rk and r.rk[npc]) then return true end end
+  return false
+end
+-- The rares of this run after its bosses: { name, killed, here, rare = true, extra = true (never counted) }. One the
+-- game's own list had among the bosses moves here; how many of those there were comes back too.
+local function withRares(r, list, whole)
+  local w = MR.hasWings(r) and MR.wingOf(r)
+  local set = r and RARES[w and w[1] or not MR.hasWings(r) and tonumber(r.id) or false]
+  if not set then return list, 0 end
+  local out, moved, down = {}, 0, {}
+  for _, b in ipairs(list) do
+    local rare
+    for _, x in ipairs(set) do if b.name == x[2] or (r.rs and b.name == r.rs[x[1]]) then rare = x[1] end end
+    if not rare then out[#out + 1] = b
+    else
+      if b.killed then down[rare] = true end
+      if whole and not b.extra then moved = moved + 1 end
+    end
+  end
+  for _, x in ipairs(set) do
+    local npc = x[1]
+    local seen = r.rs and r.rs[npc]
+    local dead = down[npc] or (r.rk and r.rk[npc]) or false
+    if seen or dead or not set.seen then
+      out[#out + 1] = { name = type(seen) == "string" and seen or x[2], killed = dead, here = (seen and not dead) and true or false, rare = true, extra = true }
+    end
+  end
+  return out, moved
+end
+
 -- The dungeon's bosses in order, each marked killed or not. From the game's dungeon journal where it has this one,
 -- otherwise from your lockout (known after the first kill); failing both, just the bosses killed so far (total nil).
-function MR.bosses(r)
-  r = r or run()
+local function bossList(r)   -- list, total, whole (the game's own list, not just what died so far)
   local killed = {}
   for _, n in ipairs((r and r.b) or {}) do killed[n] = true end
   local list = {}
@@ -330,8 +425,7 @@ function MR.bosses(r)
     local seen = {}
     for _, n in ipairs(w[2]) do list[#list + 1] = { name = n, killed = killed[n] or false } seen[n] = true end
     for _, n in ipairs(r.b or {}) do if not seen[n] then list[#list + 1] = { name = n, killed = true, extra = true } end end
-    r.bt = #w[2]
-    return list, #w[2]
+    return list, #w[2], true
   end
   if EJ_GetInstanceForMap and EJ_GetEncounterInfoByIndex and r and r.id then
     local ok, inst = pcall(EJ_GetInstanceForMap, r.id)
@@ -354,8 +448,15 @@ function MR.bosses(r)
     for _, n in ipairs((r and r.b) or {}) do list[#list + 1] = { name = n, killed = true } end
     return list, r and r.bt   -- the total seen earlier in the run, if any
   end
-  if r then r.bt = #list end   -- kept for the chat line after you've left
-  return list, #list
+  return list, #list, true
+end
+function MR.bosses(r)
+  r = r or run()
+  local list, total, whole = bossList(r)
+  if not r then return list, total end
+  local out, moved = withRares(r, list, whole)
+  if whole then total = total - moved r.bt = total end   -- bt: kept for the chat line after you've left
+  return out, total
 end
 
 -- ---------------------------------------------------------------- the window
@@ -476,7 +577,7 @@ local function build()
   end)
   f.top = line(f)
   f.band = MarginUI.band(f, 25, 1, 1)   -- title band (1.7.13)
-  f.bossRows, f.itemRows = {}, {}
+  f.bossRows, f.itemRows, f.none = {}, {}, row(f)
   f.mid, f.low = line(f), line(f)
   f.bossLine = row(f)       -- compact: "Bosses   4 of 6"
   f.bar = f:CreateTexture(nil, "ARTWORK")
@@ -578,6 +679,7 @@ end
 -- Names too long to stand beside your best time: said shorter in this window, so the wing is always readable.
 local SHORT = { ["Blackrock Spire: Lower"] = "Lower Spire", ["Blackrock Spire: Upper"] = "Upper Spire",
   ["Stratholme: Live"] = "Strat: Live", ["Stratholme: Undead"] = "Strat: Undead" }
+local DRAGON = "|A:nameplates-icon-elite-silver:14:14|a"   -- the game's own mark for a rare
 function MR.refresh()
   local r = run()
   if not (win and r) then return end
@@ -598,7 +700,7 @@ function MR.refresh()
   for _, b in ipairs(win.bossRows) do hideRow(b) end
   for _, x in ipairs(win.itemRows) do hideRow(x) end
   for _, t in ipairs(win.itemBg) do t:Hide() end
-  win.mid:Hide() win.low:Hide() hideRow(win.bossLine) win.bar:Hide() win.fill:Hide()
+  win.mid:Hide() win.low:Hide() hideRow(win.bossLine) hideRow(win.none) win.bar:Hide() win.fill:Hide()
   local nextUp = MR.nextLabel(r)
   local extra = 0
   if win.next then
@@ -643,19 +745,20 @@ function MR.refresh()
     win.fill:SetWidth(math.max(1, ((win:GetWidth() or W) - 20) * dead / total)) win.fill:Show()
     y = y - 10
   end
-  -- bosses
+  -- bosses, then the rares: the game's silver dragon at the right, grey until you've seen one, "here" once you have
+  local known = false
+  for _, b in ipairs(bosses) do if not b.rare then known = true end end
+  if not known then
+    place(win.none, y, S.grey .. "No bosses killed yet|r", "")
+    y = y - 14
+  else hideRow(win.none) end
   for i, b in ipairs(bosses) do
     local br = win.bossRows[i] or row(win)
     win.bossRows[i] = br
     -- the game's ready-check tick (the font has no check mark character)
     local mark = b.killed and "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12:0:0|t " or (S.grey .. "\226\128\162|r ")
-    place(br, y, mark .. (b.killed and (S.grey .. b.name .. "|r") or b.name), "")
-    y = y - 14
-  end
-  if #bosses == 0 then
-    local br = win.bossRows[1] or row(win)
-    win.bossRows[1] = br
-    place(br, y, S.grey .. "No bosses killed yet|r", "")
+    place(br, y, mark .. ((b.killed or (b.rare and not b.here)) and (S.grey .. b.name .. "|r") or b.name),
+      b.rare and ((b.here and (S.gold .. "here|r ") or "") .. DRAGON) or "")
     y = y - 14
   end
   -- items
@@ -840,6 +943,13 @@ function MR.seeUnit(unit)
       end
     end
   end
+  if npc and RARE_AT[npc] then
+    local okd, dead = pcall(UnitIsDeadOrGhost, unit)
+    local okn, name = pcall(UnitName, unit)
+    if issecretvalue and issecretvalue(dead) then dead = nil end
+    if not okn or type(name) ~= "string" or name == "" or (issecretvalue and issecretvalue(name)) then name = nil end
+    noteRare(r, npc, okd and dead and true or false, name)
+  end
   local wing = npc and NPC_WING[npc]
   local mine = false
   for _, w in ipairs(wingsFor(r) or {}) do if w[1] == wing then mine = true end end
@@ -852,11 +962,14 @@ local fev = CreateFrame("Frame")
 pcall(fev.RegisterEvent, fev, "PLAYER_REGEN_DISABLED")
 fev:SetScript("OnEvent", function(_, event) if event == "PLAYER_REGEN_DISABLED" and (not MarginUI.on or MarginUI.on("dungeons")) then pcall(MR.fight) end end)
 local uev = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED" }) do pcall(uev.RegisterEvent, uev, e) end
+for _, e in ipairs({ "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED", "PLAYER_REGEN_ENABLED" }) do pcall(uev.RegisterEvent, uev, e) end
 uev:SetScript("OnEvent", function(_, event, unit)
   if MarginUI.on and not MarginUI.on("dungeons") then return end   -- Settings > Features (1.9)
   local d = gdb()
   if not (d and d.run) then return end
-  if event == "PLAYER_TARGET_CHANGED" then unit = "target" elseif event == "UPDATE_MOUSEOVER_UNIT" then unit = "mouseover" end
+  if event == "NAME_PLATE_UNIT_REMOVED" or event == "PLAYER_REGEN_ENABLED" then   -- a rare may just have died: only then
+    if not rareOut(d.run) then return end
+    if event == "PLAYER_REGEN_ENABLED" then unit = "target" end
+  elseif event == "PLAYER_TARGET_CHANGED" then unit = "target" elseif event == "UPDATE_MOUSEOVER_UNIT" then unit = "mouseover" end
   pcall(MR.seeUnit, unit)
 end)

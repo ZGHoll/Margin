@@ -687,6 +687,7 @@ MT.heldCorpses = function() return held end
 
 local function onLootOpen()
   if loot and not loot.closedAt then return end   -- LOOT_READY and LOOT_OPENED both fire
+  if db.run and MarginRun and MarginRun.lootedFrom then pcall(MarginRun.lootedFrom) end   -- a rare's corpse says it's dead
   local src, guid, kind = classify()
   loot = { src = src, money = GetMoney() }
   if src and db.sources[src] then
@@ -1402,7 +1403,7 @@ finishRun = function(reason)
   end
   if MarginParty then pcall(MarginParty.finish, r) end   -- (before the notes below go)
   r.zu, r.zuNew, r.zuN, r.zuLast, r.wg, r.wn, r.wasOut, r.bat = nil, nil, nil, nil, nil, nil, nil, nil   -- (working notes)
-  r.batMoney, r.batItems, r.who, r.past, r.fought, r.pinned, r.after, r.hit = nil, nil, nil, nil, nil, nil, nil, nil
+  r.batMoney, r.batItems, r.who, r.past, r.fought, r.pinned, r.after, r.hit, r.rs, r.rk = nil, nil, nil, nil, nil, nil, nil, nil, nil, nil
   table.insert(db.runs, r)
   if MarginUI and MarginUI.used then MarginUI.used("dungeon") end
   while #db.runs > RUNS_KEPT do table.remove(db.runs, 1) end
