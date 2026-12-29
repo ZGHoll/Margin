@@ -6,6 +6,8 @@ AuctionHouseFrame = nil
 dofile(ADDON .. "MarginHub.lua")
 dofile(ADDON .. "MarginHubPages.lua")
 dofile(ADDON .. "MarginHubRaid.lua")
+dofile(ADDON .. "MarginHubBags.lua")
+dofile(ADDON .. "MarginHubNext.lua")
 dofile(ADDON .. "MarginRaidList.lua")
 dofile(ADDON .. "MarginRequests.lua")
 local HB = MarginHub

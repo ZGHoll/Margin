@@ -108,6 +108,7 @@ function IT.name(id)
   IT.names()
   local e = nameOf and nameOf[id]
   if e then return e.name, e.q end
+  IT.missing = true   -- (asked for just now: the window draws again in a second)
   return "Item " .. tostring(id), 1
 end
 function IT.colored(id)

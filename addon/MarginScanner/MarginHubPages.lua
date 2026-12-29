@@ -300,6 +300,18 @@ local function buildHome(p)
     r.t:SetPoint("LEFT", r.label, "RIGHT", 14, 0)
     r.t:SetPoint("RIGHT", r.all, "LEFT", -10, 0)
   end
+  if HB.buildNext then p.next = HB.buildNext(p) end
+  -- gold per hour and Moving today on one line each, where Next up leaves no room for the panels
+  local function line(key, label, go)
+    local b = HB.panel(p, 0, 0, HALF, 56, label)
+    b.t = text(b, 12)
+    b.t:SetPoint("BOTTOMLEFT", 13, 11)
+    b.t:SetPoint("RIGHT", -13, 0)
+    clicky(b, go)
+    p[key] = b
+  end
+  line("goldLine", "Gold per hour", function() HB.go("gold") end)
+  line("movesLine", "Moving today", function() HB.go("moves") end)
   -- the bottom row: cooldowns beside the shopping list, or this zone's route where one of them has nothing
   p.cds = HB.panel(p, 0, 0, HALF, 64, "Cooldowns")
   p.cds.cells = {}
@@ -524,11 +536,18 @@ local function refreshHome(p, _, fresh)
       route and function() HB.open("route", route.id) end or nil, nil, nil, route)
     else fillCard(c[4]) end
   end
+  -- what brings gold right now (MarginHubNext.lua): its lines, with room kept for a row under it
+  local nextTall = 0
+  if p.next then
+    p.next:Hide()
+    if not starting and HOME.nextOn() then nextTall = HB.drawNext(p.next, y, PH - y - 56 - GAP, fresh) end
+    if nextTall > 0 then y = y + nextTall + GAP end
+  end
   -- the panels you've picked (Settings > Look), two to a row; Start here takes the first row's place
   local list = {}
   local function want(panel, on) panel:SetShown(false) if on then list[#list + 1] = panel end end
   want(p.gold, HOME.tileOn("gold"))
-  want(p.auctions, HOME.tileOn("auctions"))
+  want(p.auctions, HOME.tileOn("auctions") and (nextTall == 0 or PH - y >= 92 + GAP + 64))   -- (Next up has its news)
   want(p.moves, HOME.movesOn())
   want(p.runs, HOME.tileOn("runs"))
   local routes = HOME.tileOn("routes")
@@ -540,6 +559,11 @@ local function refreshHome(p, _, fresh)
     if MarginUI.on("cds") and MarginCooldowns.list()[1] then row[1] = p.cds end
     if MarginUI.on("ah") and MarginShop.list() then row[#row + 1] = p.shop end
     if #row == 1 and routes and (run or here) then row[2] = p.near end
+  end
+  p.goldLine:Hide() p.movesLine:Hide()
+  if not row[1] and nextTall > 0 and PH - y < 92 then
+    if HOME.tileOn("gold") then row[1] = p.goldLine end
+    if HOME.movesOn() then row[#row + 1] = p.movesLine end
   end
   if row[1] then routes = false end
   local room = PH - (row[1] and 54 + GAP or routes and 52 or 0)
@@ -576,12 +600,29 @@ local function refreshHome(p, _, fresh)
     b:SetWidth(w)
     b:SetHeight(tall)
     b.mid = tall >= 60 and 23 or 18   -- the line's middle, from the bottom
-    if b ~= p.cds then
+    if rawget(b, "go") then
       b.go:ClearAllPoints()
       b.go:SetPoint("RIGHT", b, "BOTTOMRIGHT", -12, b.mid)
       b.t:SetPoint("LEFT", b, "BOTTOMLEFT", 13, b.mid)
     end
     b:Show()
+  end
+  if p.goldLine:IsShown() then
+    local s = MarginGold.summary()
+    set(p.goldLine.note, s and (s.live and "" or "last") or "")
+    set(p.goldLine.t, s and coins(s.rate) .. grey("/hr \194\183 " .. (s.zone or "?") .. " \194\183 " .. MarginGold.clock(s.secs)) or grey("Starts by itself when you gather."))
+  end
+  if p.movesLine:IsShown() then
+    local by, order = IT.moves()
+    local bits = {}
+    for i = 1, 3 do
+      local m = order[i] and by[order[i]]
+      if m then
+        bits[i] = (IT.name(order[i])) .. " " .. IT.pct(m[1], m[2])
+        if i > 1 and HB.wide(table.concat(bits, " \194\183 ")) > w - 26 then bits[i] = nil break end
+      end
+    end
+    set(p.movesLine.t, #bits > 0 and table.concat(bits, grey(" \194\183 ")) or grey("Nothing much since yesterday."))
   end
   if p.cds:IsShown() then cooldownPanel(p.cds, w) end
   if p.shop:IsShown() then listPanel(p.shop, w) end

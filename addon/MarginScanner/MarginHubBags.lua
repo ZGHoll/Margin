@@ -30,6 +30,7 @@ local function showList()
   if atHouse() and MarginAuction and MarginAuction.pickTab then MarginAuction.pickTab("sell")
   else HB.go("bagsell") end
 end
+HB.showSell = showList   -- (Next up on Home has the same button)
 local function press(key)
   if key == "sell" then showList() elseif key == "de" and MarginDEQueue then MarginDEQueue.open() end
 end

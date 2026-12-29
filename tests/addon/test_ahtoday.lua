@@ -120,7 +120,7 @@ check("the biggest first", t.bought[1].i == 765 and t.bought[#t.bought].i == 258
 
 -- the page
 AuctionHouseFrame = nil
-for _, f in ipairs({ "MarginHub", "MarginHubPages", "MarginHubRaid", "MarginHubBags", "MarginRaidList", "MarginRequests" }) do dofile(ROOT .. "/addon/MarginScanner/" .. f .. ".lua") end
+for _, f in ipairs({ "MarginHub", "MarginHubPages", "MarginHubRaid", "MarginHubBags", "MarginHubNext", "MarginRaidList", "MarginRequests" }) do dofile(ROOT .. "/addon/MarginScanner/" .. f .. ".lua") end
 local HB = MarginHub
 d.startDone = true
 HB.open("ahday")

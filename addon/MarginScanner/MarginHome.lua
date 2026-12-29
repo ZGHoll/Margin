@@ -468,6 +468,11 @@ function HOME.movesOn()
   local d = gdb()
   return not (d and d.homeMoves == false)
 end
+-- Next up: what brings you gold right now (Zach, 12/29/2026).
+function HOME.nextOn()
+  local d = gdb()
+  return not (d and d.homeNext == false)
+end
 -- The row under it: cooldowns beside the shopping list (Zach, 12/23/2026).
 function HOME.rowOn()
   local d = gdb()

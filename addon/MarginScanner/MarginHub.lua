@@ -423,6 +423,14 @@ end
 local frame
 local current, currentArg          -- the page on screen
 local lastIn = {}                  -- section -> the tab you were last on
+local nameTries = 0                -- how often this page may still be drawn again for names that weren't there yet
+local function namesMissing()
+  local IT = MarginItems
+  if not (IT and IT.missing) then return false end
+  IT.missing = nil
+  nameTries = nameTries - 1
+  return nameTries >= 0
+end
 local past = {}                    -- the pages before this one, for Back: { key, arg, tab }, newest last
 
 local function arrowShape(b, w)    -- the picked section: a body and an 11 px point, like the buttons
@@ -669,6 +677,7 @@ local function build()
     elseif each >= 1 then
       each = 0
       local spec = pages[current or ""]
+      if namesMissing() then HB.refresh() end   -- (names the game was still fetching)
       if spec and spec.tick and spec.frame then guard(spec.tick, spec.frame) end   -- only the numbers that move by the second
     end
   end)
@@ -709,7 +718,7 @@ function HB.go(key, arg, back)
     past[#past + 1] = { key = current, arg = currentArg, tab = currentTab }   -- (the auction house picker isn't a stop)
     if #past > 30 then table.remove(past, 1) end
   end
-  currentTab = spec.tab
+  currentTab, nameTries = spec.tab, 4
   if was and was.frame and was ~= spec then was.frame:Hide() end
   current, currentArg = key, arg
   if not spec.hidden then lastIn[spec.section] = key end
