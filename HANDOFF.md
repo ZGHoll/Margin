@@ -125,7 +125,7 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
   there's a stop of about a tenth of a second.
 - **Five videos were rebuilt 12/28 on Zach's new lines and the new site:** Craft vs buy, 454 gold, Dungeons by level, Leveling, Leaderboards (`next/shot_new.py`, `next/shot_cvb.py`, `next/joinp.py`).
   Files in 1 Ready to post, titles and captions in the scripts doc. **The posts were replaced 12/28 on TikTok, YouTube and Instagram, stories included** (12/30, 12/31, 1/1, 1/2, 1/5, all 10:00 AM); one of each checked on every site.
-  YouTube's old ones are private, Instagram's old reels are cancelled drafts, TikTok's are deleted. None depends on the day's price anymore, so the daily check `leveling-video-price-check` can go (asked Zach 12/28). Before 1/5: does Suln still hold the four times shown in Leaderboards?
+  YouTube's old ones are private, Instagram's old reels are cancelled drafts, TikTok's are deleted. None depends on the day's price anymore, so the daily check `leveling-video-price-check` is off (Zach, 12/28). Before 1/5: does Suln still hold the four times shown in Leaderboards?
 - Site idea from the captures, not done: Leveling at skill 200 suggests recipes that would be gray (Copper Claymore, skill 25); 9-60 Battery Pack and Ornate Mithril show "Skill ?".
 - Next: the ideas in the addon too, without crowding it (Zach); mockup first. Suggested, not agreed: the time picks on Dungeons, the raid bag filled from your real bags, "next up at skill 250" on Gathering.
 - The first demo and the tour video: `8 Mockups and tests/Website without the AI look` (PC and Drive). No Discord posts for this one (Zach).
@@ -280,7 +280,7 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
   Compressor 4:1 with output gain 0, Limiter -2. Then read the 12/19 opening lines (Raids got easier) to compare. Still hollow: the K688 by USB, without the Focusrite.
   OBS backups: `C:\Users\zachd\obs-settings-backup` (1407 = Zach's pick). The gentler clean-up and its test clips: `Video tools\n\voice tests 12-27`; `vc.py` isn't changed.
 - **Gold before 300 has no date:** its prices moved (12/26: Lil' Smoky sells for "around 17": 14g85; Helm of Fire 9g of mats, sells 22: 11g and 17g; Shadoweave Mask "about 2 gold": 95s), so it needs an edit.
-  The daily check `leveling-video-price-check` watches 454 gold and Leveling. TikTok can't edit or move a scheduled post: upload again, then delete the old one (Zach's OK each time).
+  TikTok can't edit or move a scheduled post: upload again, then delete the old one (Zach's OK each time).
 - **Weekly gold ("Go use your cooldowns", Tue 12/29 10 AM): swapped 12/28 for the one with the repaired voice** on TikTok, YouTube (kc_XzU8dh9w) and Instagram. The old copies can't post: deleted on
   TikTok, private on YouTube (l1bxIm1jNm8, Zach can delete it), a draft on Instagram. Its story there (10:05) is the first one: only the hook is spoken, which was fine.
 - **The site on a 4K monitor: live 12/28** (Zach: "Put it live"). From 2100 px wide the page grows with the window (`NEWLOOK.md`, `tests/browser/test_big.py`).
