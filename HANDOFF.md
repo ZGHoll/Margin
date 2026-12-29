@@ -181,6 +181,11 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 - The first demo and the tour video: `8 Mockups and tests/Website without the AI look` (PC and Drive). No Discord posts for this one (Zach).
 
 ## Waiting on Zach
+- **Rare bosses in the dungeon tracker** (12/29/2026, Zach: "We need to differentiate on our dungeon tracker which bosses are rares"): mockup sent and in #general-testing, not built. Rares get the game's own silver dragon (`nameplates-icon-elite-silver`), sit under the
+  bosses in grey, never count toward "4 of 6", and say "here" once seen (nameplate, mouseover, target). A rare is one that isn't always there, not every silver dragon: the game also marks VanCleef, Timmy, Lord Roccor, Loregrain, Stilgiss and Zigris that are. The list, from an open
+  creature database: Miner Johnson · Deviate Faerie Dragon · Deathsworn Captain · Bruegal Ironknuckle · Dark Iron Ambassador · Blind Hunter, Earthcaller Halmgar · Ragglesnout · Ironspine, Azshir, Fallen Champion (Graveyard) · Dustwraith, Sandarr Dunereaver, Zerillis · Meshlok ·
+  Panzor · Bannok Grimaxe, Crystal Fang, Ghok Bashguud, Spirestone Battle Lord, Butcher, Lord Magus (Lower), Jed Runewatcher (Upper) · Hearthsinger Forresten, Skul (Live), Stonespine (Undead) · Tsu'zee (West). Forever's own dungeons: unknown. Most aren't in the game's
+  encounter list, so their kill has to be noticed another way (looting them, by creature id).
 
 - **Cooldowns on other WoW accounts: waits for a tester with two accounts.** It's for players with a second sub; Zach has one account (12/26: "My account isn't a second one. It's
   other users."), so it can't be tried on Zach's PC. The screenshot of 12/25 with two clients was a tester's, on 2.0.5, and showed nothing from the other account.
@@ -360,8 +365,9 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 - `next/prices.py` reads `MarginApp` on the live site since 12/28 (the new look hid the tables it used to read) and takes 5 seconds; `next/shots.py` still needs the old site's selectors replaced.
 - **Next, Zach 12/28: "branch out into tips and tricks for the game as well".** First ideas were given that day (camping, Legacy, the built-in tools); Zach picks. Facts from Blizzard's posts on
   Camping (news/24301516) and Legacy (news/24307383); anything only one fan site says gets tried in game first.
-- **Done, not scheduled**: Self-Found, two edits: Zach's voice (`v_sf.py`) and a guest's
-  (`v_sfs.py`); Zach picks one, first week of February, after a dungeon run or two on the PTR. Zach, 12/23: "Don't schedule the self found videos yet". Both are in Drive, with their stories and covers.
+- **Done, not scheduled**: Self-Found, two edits: Zach's voice and a guest's (`v_sfs.py`); Zach picks one, first week of February, after a dungeon run or two on the PTR (the 2 and 7 gold shares come from drop rates). Zach, 12/23: "Don't schedule
+  the self found videos yet". Both are in Drive, with their stories and covers. **Zach's was rebuilt on 12/29/2026** ("The editing didn't feel right", then "move away slightly from the 'cartoony-AI' editing" and "We'll use this video to test the styles
+  and adjust"): `v_sfn.py` + `real/sfn.js`, a real 3D table with metal coins, firelight, the goblin vendor and exact coin counts. How it works: "The realistic look" in `next/BUILDING.md`. The old `v_sf.py` stays as it was. What Zach says about it decides how the next ones look.
 - Their builder is Video tools\n\next: `nx.py <name> sheet | check | cover | render | story | sound` (`sound` changes only the sound, in seconds), one `v_<name>.py` each.
   Sounds per moment: `SND` in each `v_<name>.py`, made in `sfx.py`; the mixer sets how loud each is heard (`lev.py <name> next/take/<name>.wav` lists them).
   Navy music is `Music/margin-lofi-soft.mp3`: the same lo-fi with only its crackle 4 dB lower (`mus/soft.py`).
