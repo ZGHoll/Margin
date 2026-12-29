@@ -83,7 +83,7 @@ local tip = { GetItem = function() return "Item", "|Hitem:" .. tipItem .. "::|h"
   AddLine = function(_, l) lines[#lines + 1] = l end, Show = function() end }
 MarginAuction.tooltipLine(tip)
 check("tooltip line away from the auction house", lines[1] and lines[1]:find("usually") ~= nil, lines[1])
-check("busy item says Solid", lines[2] and lines[2]:find("Solid") ~= nil, lines[2])
+check("a solid price needs no line of its own", #lines == 1, #lines)
 lines, tipItem = {}, 2589
 MarginAuction.tooltipLine(tip)
 check("thin item says Fair", lines[2] and lines[2]:find("Fair") ~= nil, lines[2])
@@ -94,11 +94,11 @@ check("no normal price says around and Rough", lines[1] and lines[1]:find("aroun
 MarginHouse.lowest[2592], MarginHouse.seenAt[2592] = 55, time()
 lines, tipItem = {}, 2592
 MarginAuction.tooltipLine(tip)
-check("cheapest you just saw", lines[3] and lines[3]:find("just saw") ~= nil, lines[3])
+check("cheapest you just saw", lines[2] and lines[2]:find("just saw") ~= nil, lines[2])
 MarginHouse.seenAt[2592] = time() - 3600
 lines = {}
 MarginAuction.tooltipLine(tip)
-check("old sighting not shown", #lines == 2, #lines)
+check("old sighting not shown", #lines == 1, #lines)
 -- Waylaid crates: the cheapest fill on the crate's tooltip
 MarginPrices.crates = { ["1:113"] = { ["Earthly Artisan Herbs"] = { 8839, 10, 42000, "b" }, ["Artisan Bandages"] = { 14530, 20, 90000, "c" } } }
 MarginPrices.crateItems = { [8839] = "Blindweed", [14530] = "Heavy Runecloth Bandage" }

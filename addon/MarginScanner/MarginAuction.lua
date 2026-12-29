@@ -78,6 +78,45 @@ function MA.normal(itemId, house)
   return nil
 end
 
+-- The market price right now (copper, each), or nil. The price file lists it in the same order as the normal prices.
+-- `only`: just from that list, not from the few items every price file has had.
+local nows = {}
+function MA.now(itemId, house, only)
+  house = house or myHouse()
+  if not (itemId and house) then return nil end
+  local t = nows[house]
+  if not t then
+    t = {}
+    local P = MarginPrices
+    local text, ids = P and P.now and P.now[house], P and P.normal and P.normal[house]
+    if type(text) == "string" and type(ids) == "string" then
+      local cell = text:gmatch("(%d*),")
+      for id in ids:gmatch("(%d+):") do
+        local c = cell()
+        if not c then break end
+        t[tonumber(id)] = tonumber(c)
+      end
+    end
+    nows[house] = t
+  end
+  local v = t[itemId]
+  if v or only then return v end
+  local row = MarginPrices and MarginPrices.prices and MarginPrices.prices[house]
+  return row and row[itemId] or nil
+end
+
+-- How old the price file is: "40 min ago", "3h ago", "2 days ago", and the seconds (nil, nil: it doesn't say).
+function MA.priceAge()
+  local made = MarginPrices and tonumber(MarginPrices.time)
+  if not made then return nil end
+  local s = math.max(0, (GetServerTime and GetServerTime() or time()) - made)
+  if s < 60 then return "just now", s end
+  if s < 3600 then return math.floor(s / 60) .. " min ago", s end
+  if s < 86400 then return math.floor(s / 3600) .. "h ago", s end
+  local d = math.floor(s / 86400)
+  return d .. (d == 1 and " day ago" or " days ago"), s
+end
+
 local SURE = {
   solid = ("|cff8cc084Solid:|r " .. MarginUI.S.warm .. "a steady price history, often listed|r"),
   fair = ("|cffe3a35aFair:|r " .. MarginUI.S.warm .. "little history or few listed|r"),
@@ -1205,7 +1244,7 @@ end
 local function tooltipLine(tooltip, noShow)
   if not on() or not tooltip.GetItem then return end
   local gd = gdb()
-  if gd and gd.priceTip == false then return end   -- "Normal price on items" off in the settings window
+  if gd and gd.priceTip == false then return end   -- "Prices on items" off in the settings window
   local _, link = tooltip:GetItem()
   local itemId = link and tonumber(link:match("item:(%d+)"))
   if not itemId then return end
@@ -1213,11 +1252,23 @@ local function tooltipLine(tooltip, noShow)
   local seen = MA.seenLow(itemId)
   if not (normal or seen) then return end
   if normal then
-    tooltip:AddDoubleLine(GOLDC .. (sure == "rough" and "Margin: around|r" or "Margin: usually|r"), coins(normal) ..
-      GREYC .. (sure == "rough" and " at " or " each at ") .. (myHouse() and MarginGold.houseShort(houseName(myHouse())) or "your house") .. "|r")
+    local at = (myHouse() and MarginGold.houseShort(houseName(myHouse())) or "your house") .. "|r"
+    local now = sure ~= "rough" and MA.now(itemId) or nil
+    if now then
+      -- Today's price first, as other addons show it, then what it usually is (Zach, 12/28/2026, "1 Two lines").
+      -- "now" only while the prices are fresh: without the Windows app they can be a day old or more.
+      local ago, secs = MA.priceAge()
+      local pc = math.floor(math.abs(now / normal - 1) * 100 + 0.5)
+      tooltip:AddDoubleLine(GOLDC .. ((secs and secs < 3 * 3600) and "Margin: now|r" or "Margin: latest|r"), coins(now) .. GREYC .. " each at " .. at)
+      tooltip:AddDoubleLine(GREYC .. "Usually|r " .. coins(normal), "|cffffffff" .. (pc < 1 and "same as usual" or
+        (pc .. "% " .. (now < normal and "under" or "over") .. " usual")) .. "|r" .. (ago and (GREYC .. " \194\183 " .. ago .. "|r") or ""))
+    else
+      tooltip:AddDoubleLine(GOLDC .. (sure == "rough" and "Margin: around|r" or "Margin: usually|r"), coins(normal) ..
+        GREYC .. (sure == "rough" and " at " or " each at ") .. at)
+    end
     -- 1.9: the price since yesterday, when it moved more than this item usually does (MarginItems)
     if sure ~= "rough" and MarginItems and MarginItems.moveLine then pcall(MarginItems.moveLine, tooltip, itemId) end
-    if SURE[sure] then tooltip:AddLine(SURE[sure]) end
+    if sure ~= "solid" and SURE[sure] then tooltip:AddLine(SURE[sure]) end   -- (a solid price needs no line of its own)
   end
   if seen then tooltip:AddDoubleLine(GREYC .. "Cheapest you just saw|r", coins(seen)) end
   if not noShow then tooltip:Show() end

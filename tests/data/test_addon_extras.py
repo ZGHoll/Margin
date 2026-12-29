@@ -217,5 +217,17 @@ st = u.addon_stock()
 check("stock: Forever's own price wins, the file's fills in", st[2880] == 90 and st[3371] == 4, (st.get(2880), st.get(3371)))
 check("stock: a purchase price alone isn't stock (Silverleaf), nor Red Dye", 765 not in st and 2604 not in st)
 check("stock: written to Prices.lua", ",2880:90," in prices_lua.to_lua({"prices": {}, "stock": st}) and "stock =" not in prices_lua.to_lua({"prices": {}}))
+# the price right now for the tooltip (12/28/2026): only items with a normal price, in the normal prices' own order
+cells = prices_lua.to_lua({"updated": "2026-12-29T01:20:06Z", "prices": {}, "normal": {"1:113": {"2770": "20f", "765": 9, "10620": 1638}},
+                           "now": {"1:113": {"10620": 1455, "2770": 24, "99": 5}}})
+check("now: same order as normal, a gap where none is listed", '["1:113"] = "765:9,2770:20f,10620:1638",' in cells and '["1:113"] = ",24,1455,",' in cells, cells[cells.find("now ="):][:80])
+check("now: when, as Unix time", "  time = 1798507206," in cells, cells[cells.find("time ="):][:30])
+old = prices_lua.to_lua({"updated": "2026-12-29", "prices": {}})
+check("now: only a date, no time written", "time =" not in old and "now = {" in old)
+_snap = u.market_snapshot
+u.market_snapshot = lambda rows, by_version=False: {10620: (1455.4, 30), 5: (7, 2)}
+got = u.addon_now({"1:113": {"10620": 1638, "2770": 20}}, {"1:113": [1]})
+u.market_snapshot = _snap
+check("now: priced items that are listed, nothing else", got == {"1:113": {"10620": 1455}}, got)
 print("addon extras: " + ("all passed" if not fails else f"{fails} failed"))
 sys.exit(1 if fails else 0)

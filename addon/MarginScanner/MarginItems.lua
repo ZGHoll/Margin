@@ -113,6 +113,8 @@ function IT.colored(id)
 end
 -- Today's price at your house when the file knows it (the busiest items' last point, or a move's today), else nil.
 function IT.today(id, house)
+  local n = MarginAuction and MarginAuction.now and MarginAuction.now(id, house, true)   -- the tooltip's own number
+  if n then return n end
   local h = IT.hist(id, house)
   local last = h and h.line[#h.line]
   if last and last > 0 then return last end

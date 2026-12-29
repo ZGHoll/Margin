@@ -35,7 +35,7 @@ end
 MS.GROUPS = {
   { "FEATURES", featureRows() },
   { "TOOLTIPS", {
-    { kind = "switch", label = "Normal price on items", hint = "With Solid, Fair or Rough",
+    { kind = "switch", label = "Prices on items", hint = "Today's price and the usual one",
       get = function(d) return d.priceTip ~= false end,
       set = function(d, v) d.priceTip = onOrFalse(v) end },
     { kind = "switch", label = "Counts on your characters", hint = "How many each character has, bags and bank",

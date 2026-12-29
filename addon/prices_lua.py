@@ -11,6 +11,7 @@ import json
 import re
 import sys
 import urllib.request
+from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -42,6 +43,14 @@ def normal_cell(v):
 def _safe_cells(text, sep, parts):
     """Numbers only, in groups of `parts` joined by ":" (written into the file as is)."""
     return all(len(c.split(":")) == parts and all(x.isdigit() for x in c.split(":")) for c in str(text).split(sep) if c)
+
+
+def _made(updated):
+    """"2026-12-29T01:20:06Z" as Unix time, None if it isn't one."""
+    try:
+        return int(datetime.fromisoformat(str(updated).replace("Z", "+00:00")).timestamp()) if "T" in str(updated) else None
+    except ValueError:
+        return None
 
 
 def wants_extras(folder=None):
@@ -148,6 +157,17 @@ def to_lua(data, extras=True, europe=False):
     if not extras:
         lines.append("}")
         return "\n".join(lines) + "\n"
+    # The price right now (12/28/2026), for the tooltip: per house one "copper," for every item of `normal`, in the same
+    # order (empty = none listed), and when: Unix time. Without the ids it's half the size.
+    made = _made(data.get("updated"))
+    if made:
+        lines.append(f"  time = {made},")
+    lines.append("  now = {")
+    for key, row in sorted((data.get("now") or {}).items()):
+        order = sorted((data.get("normal") or {}).get(key) or {}, key=int)
+        cells = "".join(f"{int(row[i])}," if row.get(i) else "," for i in order)
+        lines.append(f"    [{lua_string(key)}] = \"{cells}\",")
+    lines.append("  },")
     # 1.9 (12/18/2026). Moving today and the tooltip move line: per house "id:yesterday:today,..." (copper), items
     # whose price moved more than their own usual swing since yesterday.
     lines.append("  moves = {")

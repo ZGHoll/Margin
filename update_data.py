@@ -3254,7 +3254,12 @@ def build_addon_prices(results, ruleset_names, gather, updated, region="us", rec
                 crate_items[str(item_id)] = (cj.get("items") or {}).get(str(item_id), "")
         if best_by_crate:
             crate_fill[key] = best_by_crate
-    save_json(SITE_DIR / "addon-prices.json", {"updated": updated, "houses": houses, "prices": prices,
+    try:
+        now_prices = addon_now(normal, ADDON_LISTINGS)
+    except Exception as err:   # an extra: the tooltip then says what it usually sells for, as before
+        print(f"WARNING: addon prices of right now skipped: {err}", file=sys.stderr)
+        now_prices = {}
+    save_json(SITE_DIR / "addon-prices.json", {"updated": updated, "houses": houses, "prices": prices, "now": now_prices,
                                                  "smelting": smelting, "realms": realm_map,
                                                  "best": {k: {kind: v[kind] for kind in v if kind != "dungeons"} for k, v in best.items() if k in prices},
                                                  "normal": normal, "ids": fingerprints, "vendor": ADDON_VENDOR, "stock": addon_stock(),
@@ -3267,6 +3272,16 @@ def build_addon_prices(results, ruleset_names, gather, updated, region="us", rec
     print(f"Addon price file: {len(ids)} items at {len(houses)} houses; normal prices for "
           f"{sum(len(v) for v in normal.values())} item/house pairs; {sum(len(v) for v in fingerprints.values())} auction ID fingerprints.")
     write_addon_lua(region)
+
+
+def addon_now(normal, listings):
+    """{house: {item: copper}}: the market price right now of every item with a normal price that's listed, for the
+    tooltip's first line (12/28/2026). Without it only about 1,000 of 5,400 items had today's price in the addon."""
+    out = {}
+    for house, row in normal.items():
+        snap = {str(k): v[0] for k, v in market_snapshot((listings or {}).get(house) or []).items()}
+        out[house] = {item: max(1, int(round(snap[item]))) for item in row if snap.get(item)}
+    return out
 
 
 def write_addon_lua(region="us"):

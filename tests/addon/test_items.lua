@@ -231,4 +231,41 @@ check("a window has no rarity", colourOf("ledger", "Gold ledger"):find("^Gold le
 MarginPrices.houses = { { key = "1:113", name = "Horde \194\183 Gold Market" }, { key = "1:124", name = "Horde \194\183 Iron Market" }, { key = "1:9", name = "Horde \194\183 House 9" }, { key = "1:123", name = "Alliance \194\183 RP PvP Market" } }
 MarginGold.renameMarkets() MarginGold.renameMarkets()
 check("old market names become rulesets", MarginPrices.houses[1].name == "Horde \194\183 PvP" and MarginPrices.houses[2].name == "Horde \194\183 RP PvP" and MarginPrices.houses[3].name == "Horde \194\183 House 9" and MarginPrices.houses[4].name == "Alliance \194\183 RP PvP", MarginPrices.houses[2].name)
+
+-- ---- today's price first in the tooltip (12/28/2026)
+MarginScannerDB.gold.house = "1:7"
+MarginPrices.normal["1:7"] = "765:900,2770:20f,10620:1638,14047:500"
+MarginPrices.now = { ["1:7"] = ",24,1455,502," }
+local clock = 1798507206
+local gst, tm = GetServerTime, time
+GetServerTime = function() return clock end
+MarginPrices.time = clock - 40 * 60
+local MA = MarginAuction
+check("now: read in the normal prices' order, a gap is no price", MA.now(765) == nil and MA.now(2770) == 24 and MA.now(10620) == 1455 and MA.now(14047) == 502)
+check("now: another house has its own", MA.now(10620, "1:8") == nil)
+local function lines(id)
+  local out = {}
+  local t = { GetItem = function() return "x", "|Hitem:" .. id .. "::|h" end, Show = function() end,
+    AddDoubleLine = function(_, a, b) out[#out + 1] = a .. " / " .. b end, AddLine = function(_, a) out[#out + 1] = a end }
+  MA.tooltipLine(t, true)
+  return out
+end
+local l = lines(10620)
+check("tooltip: now first, then usually", #l == 2 and l[1]:find("Margin: now", 1, true) and l[2]:find("Usually", 1, true), table.concat(l, " || "))
+check("tooltip: how far under, and how old", l[2]:find("11% under usual", 1, true) and l[2]:find("40 min ago", 1, true), l[2])
+l = lines(2770)
+check("tooltip: over usual, and Fair keeps its warning", l[2]:find("20% over usual", 1, true) and tostring(l[3]):find("Fair", 1, true), table.concat(l, " || "))
+check("tooltip: a hair apart is the same", lines(14047)[2]:find("same as usual", 1, true) ~= nil)
+l = lines(765)
+check("tooltip: none listed right now: usually, as before", #l == 1 and l[1]:find("Margin: usually", 1, true), table.concat(l, " || "))
+MarginPrices.time = clock - 26 * 3600
+l = lines(10620)
+check("tooltip: old prices aren't called now", l[1]:find("Margin: latest", 1, true) and l[2]:find("1 day ago", 1, true), table.concat(l, " || "))
+MarginPrices.time = clock + 90
+check("a clock behind the file", MA.priceAge() == "just now", MA.priceAge())
+MarginPrices.time = nil
+l = lines(10620)
+check("a file without a time: latest, no age", l[1]:find("Margin: latest", 1, true) and not l[2]:find("ago", 1, true), table.concat(l, " || "))
+check("the item page shows the tooltip's number", IT.today(10620) == 1455, IT.today(10620))
+GetServerTime = gst
 done()

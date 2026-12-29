@@ -12,14 +12,14 @@ local function spec(label)
 end
 local function flip(label) local s = spec(label) s.set(d, not s.get(d)) S.refresh() return s.get(d) end
 
-check("price tooltip on by default", spec("Normal price on items").get(d) == true)
-check("price tooltip off", flip("Normal price on items") == false and d.priceTip == false)
+check("price tooltip on by default", spec("Prices on items").get(d) == true)
+check("price tooltip off", flip("Prices on items") == false and d.priceTip == false)
 local lines = {}
 local tip = { GetItem = function() return "x", "|Hitem:10620::|h" end, AddDoubleLine = function(_, l) lines[#lines + 1] = l end,
   AddLine = function(_, l) lines[#lines + 1] = l end, Show = function() end }
 MarginAuction.tooltipLine(tip)
 check("no price line when off", #lines == 0, #lines)
-flip("Normal price on items")
+flip("Prices on items")
 MarginAuction.tooltipLine(tip)
 check("price line back when on", #lines > 0, #lines)
 

@@ -52,7 +52,7 @@ something is done, take it out (git keeps it). The long version, with every fini
   - r/wow: your own work at most once every 7 days. The rules of a WoW: Forever subreddit weren't found: read its sidebar first.
 
 ## Where things are
-- **Next: addon 2.0.9, on `main`, not released.** In it: the new craft requests, auction house times to copy, Everloot's newest spots and the weekly audit's addon fixes (12/27).
+- **Next: addon 2.0.9, on `main`, not released.** In it: the new craft requests, auction house times to copy, today's price first in item tooltips (12/28; needs the next hourly price file), Everloot's newest spots and the weekly audit's addon fixes (12/27).
   Test version 3 is with the testers (#general-testing) and the same files are in Zach's game folder. Needs their results, then Zach's "release it".
 - **Addon 2.0.8** is out (12/26, 4:30 PM, Europe; CurseForge file 10638168 and Wago, `addon-live` = c936cc6). 2.0.7 at noon, 2.0.6 the same morning. 12/25: 2.0.4 (everything that was waiting on `main`) and 2.0.5.
 - Store page text can't be changed by either store's API: it's pasted by hand or in Chrome, signed in (texts: `7 Store pages`).
