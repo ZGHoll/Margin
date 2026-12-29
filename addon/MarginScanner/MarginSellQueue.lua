@@ -249,7 +249,8 @@ function SQ.needsPrice()
   if not SQ.shouldShow() or posting then return false end
   local idle = SQ.idle()
   for i, e in ipairs(SQ.queue()) do
-    if not known(e.id) and not tries[e.id] then return true end
+    -- (gear "of the Bear" is looked up one by one: only the next few hold a scan up, not a bag full of it)
+    if not known(e.id) and not tries[e.id] and (i <= 3 or not MarginVersions.is(e.id)) then return true end
     if i == 1 and not idle then return false end
   end
   return false

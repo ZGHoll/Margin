@@ -1111,7 +1111,9 @@ local function fairPrice(id)
   local normal = MA.normal(id)
   if not normal then return nil end
   local low = MA.seenLow(id)
-  return (low and low >= normal * 0.8 and low < normal * 1.5) and math.max(1, math.floor(low)) or normal
+  -- (gear "of the Bear": two or three listed, so one well under the usual price is who you're up against)
+  local from = MarginVersions.is(id) and 0.5 or 0.8
+  return (low and low >= normal * from and low < normal * 1.5) and math.max(1, math.floor(low)) or normal
 end
 MA.fairPrice = fairPrice
 -- Your own price for one of an item, at your market (Zach, 12/29/2026: "a way to set a price to sell an item for"):

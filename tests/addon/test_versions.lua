@@ -135,6 +135,21 @@ results = { row(12721, 1200), row(12739, 70000), row(12722, 95000), row(12722, 9
 fireAll("ITEM_SEARCH_RESULTS_UPDATED", { itemID = 15210 })
 check("a cheap Monkey isn't the Bear's lowest", MH.lowest[BEAR] == 95000 and MH.lowest[TIGER] == 70000 and MH.lowest[MONKEY] == 1200, tostring(MH.lowest[BEAR]))
 check("...which is what it's posted at", SQ.priceFor(BEAR) == 95000, SQ.priceFor(BEAR))
+do
+  MH.setLow(BEAR, 60000) check("one well under the usual price: matched, that's the competition", SQ.priceFor(BEAR) == 60000, SQ.priceFor(BEAR))
+  MH.setLow(BEAR, 40000) check("...not under half of it", SQ.priceFor(BEAR) > 100000, SQ.priceFor(BEAR))
+  MH.setLow(BEAR, 95000)
+end
+do   -- a bag full of it: a scan waits for the next three, not for all
+  local w, s, bags = SQ.shouldShow, SQ.idle, BAGS
+  SQ.shouldShow, SQ.idle = function() return true end, function() return true end
+  check("a scan waits for the next few", SQ.needsPrice() == false)   -- (both were just looked up)
+  MH.seenAt[TIGER] = nil
+  local t = SQ.queue()[2].id == TIGER
+  check("...one not looked up yet, near the top", t and SQ.needsPrice() == true)
+  MH.setLow(TIGER, 70000)
+  SQ.shouldShow, SQ.idle = w, s
+end
 SQ.refresh()
 local W = SQ.window()
 check("the button says so", W.button.text.text == "Post for 9g 50s", W.button.text.text)

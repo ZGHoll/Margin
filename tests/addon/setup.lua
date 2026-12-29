@@ -74,7 +74,6 @@ EV_GOLD = FRAMES[#FRAMES]
 Minimap = CreateFrame("Frame"); Minimap.GetZoom = function() return 0 end; Minimap.GetWidth = function() return 140 end
 WorldMapFrame = CreateFrame("Frame"); WorldMapFrame.GetCanvas = function() return CreateFrame("Frame") end; WorldMapFrame.GetMapID = function() return 1 end
 dofile(ADDON .. "MarginRoute.lua")
-dofile(ADDON .. "MarginVersions.lua")
 dofile(ADDON .. "MarginHouse.lua")
 dofile(ADDON .. "MarginScan.lua")
 dofile(ADDON .. "MarginScanShare.lua")
