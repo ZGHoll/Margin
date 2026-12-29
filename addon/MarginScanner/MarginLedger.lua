@@ -1,7 +1,8 @@
 -- Margin Tools gold ledger: what you actually made, sorted by where it came from, across your characters.
 -- Kept light on purpose: it only adds each change in your gold to today's total for its source (one small row per
 -- character per day, kept 30 days; after that only the day's auction house totals). Today's auction house gold is also
--- kept by item, until tomorrow (Gold > AH today). Never uploaded. Nothing pops up: one line
+-- kept by item, until tomorrow (Gold > AH today). The addon never uploads any of it; the Windows app can show the auction
+-- house part on margintools.app if you switch that on there (siteLine, below). Nothing pops up: one line
 -- on the home screen, a small window when you click it. /margin ledger, /margin ledger off (stops it and clears it).
 
 local LG = {}
@@ -79,6 +80,7 @@ local function prune()
       d.ledger[day] = nil
     end
   end
+  for day in pairs(type(d.ahItems) == "table" and d.ahItems or {}) do if day <= cutoff then d.ahItems[day] = nil end end
 end
 
 -- ---------------------------------------------------------------- today at the auction house, by item (Zach, 12/28/2026)
@@ -135,6 +137,31 @@ local function dayList()
   end
   return t.list
 end
+-- What sold and what was bought, item by item: how many and for how much, each of the last 30 days and in all. For Your
+-- ledger on the website, which shows the most of each.
+local MOST = 400      -- items kept for all time; past half more than that the smallest go
+local function tallyItem(kind, id, qty, gold)
+  local d = gdb()
+  if not (d and id and (kind == "sale" or kind == "buy")) then return end
+  local key, day = (kind == "sale" and "s" or "b") .. id, today()
+  d.ahItems = type(d.ahItems) == "table" and d.ahItems or {}
+  d.ahItems[day] = d.ahItems[day] or {}
+  d.ahAll = type(d.ahAll) == "table" and d.ahAll or {}
+  d.ahFrom = d.ahFrom or day
+  for _, t in ipairs({ d.ahItems[day], d.ahAll }) do
+    local x = t[key] or { 0, 0 }
+    t[key] = x
+    x[1], x[2] = x[1] + qty, x[2] + math.abs(gold)
+  end
+  local n = 0
+  for _ in pairs(d.ahAll) do n = n + 1 end
+  if n > MOST * 1.5 then
+    local all = {}
+    for k, x in pairs(d.ahAll) do all[#all + 1] = { k, x[2] } end
+    table.sort(all, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
+    for i = MOST + 1, #all do d.ahAll[all[i][1]] = nil end
+  end
+end
 local function keep(kind, gold, w)   -- one more sale, purchase or fee, added to its item's line
   local list = dayList()
   if not list then return end
@@ -148,6 +175,7 @@ local function keep(kind, gold, w)   -- one more sale, purchase or fee, added to
   x.q, x.n, x.g = x.q + (w.qty or 1), x.n + 1, x.g + gold
   table.insert(x.t, 1, { time(), w.qty or 1, gold })
   x.t[TIMES + 1] = nil
+  tallyItem(kind, w.id, w.qty or 1, gold)
 end
 
 local function onMoney()
@@ -246,12 +274,13 @@ end)
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_MONEY", "MERCHANT_SHOW", "MERCHANT_CLOSED", "AUCTION_HOUSE_SHOW",
     "AUCTION_HOUSE_CLOSED", "MAIL_SHOW", "MAIL_CLOSED", "LOOT_OPENED", "LOOT_CLOSED", "CHAT_MSG_MONEY", "QUEST_TURNED_IN",
-    "COMMODITY_PRICE_UPDATED", "COMMODITY_PURCHASE_FAILED" }) do
+    "COMMODITY_PRICE_UPDATED", "COMMODITY_PURCHASE_FAILED", "PLAYER_LOGOUT" }) do
   pcall(ev.RegisterEvent, ev, e)
 end
 ev:SetScript("OnEvent", function(_, event, a, b)
   if event == "PLAYER_LOGIN" then lastMoney = GetMoney and GetMoney() or 0 prune() return end
   if event == "PLAYER_MONEY" then pcall(onMoney) return end
+  if event == "PLAYER_LOGOUT" then LG.saveLine() return end   -- (a /reload too)
   if event == "COMMODITY_PRICE_UPDATED" then quote = tonumber(b) return end
   if event == "COMMODITY_PURCHASE_FAILED" then   -- nothing will be paid
     for i = #waiting, 1, -1 do if waiting[i].stack then table.remove(waiting, i) break end end
@@ -315,6 +344,91 @@ function LG.ahToday()
   table.sort(out.sold, most) table.sort(out.bought, most) table.sort(out.fees, most)
   out.soldBefore, out.boughtBefore = up, down
   return out
+end
+
+-- ---------------------------------------------------------------- Your ledger on margintools.app (Zach, 12/28/2026)
+-- One line of text in the saved file, for the Windows app: it sends it only with "Add my auction house gold to it" on.
+-- Your auction house gold a day and the three items that brought and cost the most. No character names, no other gold.
+--   a1;since;last day;items since;earned.spent before the days;the days, oldest first;today;7 days;30 days;all
+-- Days are earned.spent in copper, items are s or b with the item, how many and copper, all numbers in base 36.
+local SITE_DAYS, SITE_ITEMS = 366, 3
+local DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz"
+local function b36(n)
+  n = math.floor(math.max(0, tonumber(n) or 0) + 0.5)
+  if n == 0 then return "" end
+  local out = ""
+  while n > 0 do
+    local k = n % 36
+    out, n = DIGITS:sub(k + 1, k + 1) .. out, (n - k) / 36
+  end
+  return out
+end
+local function pair36(up, down) return (up ~= 0 or down ~= 0) and b36(up) .. "." .. b36(down) or "" end
+local function dayBefore(day, n)
+  local y, m, dd = day:match("^(%d+)-(%d+)-(%d+)$")
+  return date("%Y-%m-%d", time({ year = tonumber(y), month = tonumber(m), day = tonumber(dd), hour = 12 }) - n * 86400)
+end
+local function topItems(lists)
+  local sum, sold, bought = {}, {}, {}
+  for _, t in ipairs(lists) do
+    for k, x in pairs(t) do
+      local o = sum[k] or { k = k, q = 0, g = 0 }
+      sum[k] = o
+      o.q, o.g = o.q + x[1], o.g + x[2]
+    end
+  end
+  for k, o in pairs(sum) do if o.g > 0 then table.insert(k:sub(1, 1) == "s" and sold or bought, o) end end
+  local out = {}
+  for _, l in ipairs({ sold, bought }) do
+    table.sort(l, function(a, b) if a.g ~= b.g then return a.g > b.g end return a.k < b.k end)
+    for i = 1, math.min(SITE_ITEMS, #l) do
+      out[#out + 1] = l[i].k:sub(1, 1) .. b36(tonumber(l[i].k:sub(2))) .. "." .. b36(l[i].q) .. "." .. b36(l[i].g)
+    end
+  end
+  return table.concat(out, ",")
+end
+function LG.siteLine()
+  local d = gdb()
+  if not d or not on() then return nil end
+  local days = {}
+  local function put(day, up, down)
+    -- (a bid that came back can make a day's spending less than nothing: then it was earned that day)
+    if down < 0 then up, down = up - down, 0 end
+    if up ~= 0 or down ~= 0 then days[day] = { up, down } end
+  end
+  for day, x in pairs(type(d.ahDays) == "table" and d.ahDays or {}) do put(day, x[1] or 0, x[2] or 0) end
+  for day, chars in pairs(type(d.ledger) == "table" and d.ledger or {}) do
+    local up, down = 0, 0
+    for _, row in pairs(chars) do up, down = up + (row.ah or 0), down - (row.ahbuy or 0) end
+    put(day, up, down)
+  end
+  local last, since = today(), nil
+  for day in pairs(days) do if day <= last and (not since or day < since) then since = day end end
+  if not since then return nil end
+  local list, first = {}, last
+  for n = 0, SITE_DAYS - 1 do
+    first = dayBefore(last, n)
+    if first < since then break end
+    local x = days[first]
+    table.insert(list, 1, x and pair36(x[1], x[2]) or "")
+    days[first] = nil
+  end
+  local up, down = 0, 0   -- older than the days sent: one sum
+  for day, x in pairs(days) do if day < last then up, down = up + x[1], down + x[2] end end
+  local items = type(d.ahItems) == "table" and d.ahItems or {}
+  local function window(n)
+    local out, from = {}, dayBefore(last, n - 1)
+    for day, t in pairs(items) do if day >= from and day <= last then out[#out + 1] = t end end
+    return topItems(out)
+  end
+  local function plain(day) return (day:gsub("-", "")) end
+  return table.concat({ "a1", plain(since), plain(last), d.ahFrom and plain(d.ahFrom) or "", pair36(up, down), table.concat(list, ","),
+    window(1), window(7), window(30), topItems({ type(d.ahAll) == "table" and d.ahAll or {} }) }, ";")
+end
+function LG.saveLine()
+  if type(MarginScannerDB) ~= "table" then return end
+  local ok, line = pcall(LG.siteLine)
+  MarginScannerDB.ahLine = ok and line or nil
 end
 
 local function signed(c) return (c >= 0 and (GREENC .. "+") or (REDC .. "-")) .. coins(c) .. "|r" end
@@ -468,13 +582,13 @@ function LG.command(rest)
   local a = ((rest or ""):match("^(%S*)") or ""):lower()
   if a == "off" then
     d.ledgerOn = false
-    d.ledger, d.ahToday, d.ahDays = nil, nil, nil
+    d.ledger, d.ahToday, d.ahDays, d.ahItems, d.ahAll, d.ahFrom = nil, nil, nil, nil, nil, nil
     if win then win:Hide() end
     say("the gold ledger is OFF and what it saved is cleared. /margin ledger on starts it again.")
   elseif a == "on" then
     d.ledgerOn = nil
     lastMoney = GetMoney and GetMoney() or 0
-    say("the gold ledger is ON: it adds up your gold by where it came from (kept 30 days, never uploaded).")
+    say("the gold ledger is ON: it adds up your gold by where it came from (kept 30 days, on this PC).")
   else
     if not on() then say("the gold ledger is off. /margin ledger on to start it.") return end
     LG.toggle()

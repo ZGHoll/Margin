@@ -162,8 +162,72 @@ d.ledger["2020-05-02"] = { ["A-Horde"] = { loot = 5 } }
 fireAll("PLAYER_LOGIN")
 check("after 30 days a day keeps only its auction house totals", d.ledger["2020-05-01"] == nil and d.ahDays["2020-05-01"][1] == 701 and d.ahDays["2020-05-01"][2] == 300 and d.ahDays["2020-05-02"] == nil)
 
+-- ---- Your ledger on the website: one line in the saved file, for the Windows app
+do
+  local function ago(n) return date("%Y-%m-%d", NOW - n * 86400) end
+  local function flat(x) return (x:gsub("-", "")) end
+  local keepL, keepT, keepD, keepI, keepA, keepF = d.ledger, d.ahToday, d.ahDays, d.ahItems, d.ahAll, d.ahFrom
+  local function fields(l) local o = {} for f in (tostring(l) .. ";"):gmatch("(.-);") do o[#o + 1] = f end return o end
+  d.ledger, d.ahToday, d.ahDays, d.ahItems, d.ahAll, d.ahFrom = nil, nil, nil, nil, nil, nil
+  check("site: nothing to tell yet", LG.siteLine() == nil)
+  d.ledger = { [day] = { ["Suln-Horde"] = { ah = 820300, ahbuy = -732200, loot = 999 }, ["Other-Horde"] = { ah = 36 } }, [ago(2)] = { ["Suln-Horde"] = { ahbuy = -36 } }, [ago(3)] = { ["Suln-Horde"] = { loot = 500 } } }
+  local f = fields(LG.siteLine())
+  check("site: ten parts, from the first day to today", #f == 10 and f[1] == "a1" and f[2] == flat(ago(2)) and f[3] == flat(day) and f[4] == "" and f[5] == "", table.concat(f, "|"))
+  check("site: the days, all characters together, in base 36", f[6] == ".10,,hkz4.foyw", f[6])
+  local function n36(x) return tonumber(x, 36) or 0 end
+  local up, down = f[6]:match(",([^,%.]*)%.([^,%.]*)$")
+  check("site: to the copper", n36(up) == 820336 and n36(down) == 732200, up .. " " .. down)
+  check("site: no names, no other gold", not LG.siteLine():find("Suln", 1, true) and not LG.siteLine():find("999", 1, true))
+  -- what sold and what was bought
+  local t0 = NOW
+  local function on_day(n, fn) NOW = t0 - n * 86400 fn() NOW = t0 end
+  d.ledger = nil
+  local function buy(id, q, g) fireAll("AUCTION_HOUSE_SHOW") AH.StartCommoditiesPurchase(id, q) fireAll("COMMODITY_PRICE_UPDATED", 1, g) AH.ConfirmCommoditiesPurchase(id, q) gain(-g) fireAll("AUCTION_HOUSE_CLOSED") end
+  on_day(20, function() buy(100, 5, 9000) end)
+  on_day(6, function() buy(200, 2, 800) buy(300, 1, 700) end)
+  buy(200, 1, 100) buy(400, 9, 50) buy(500, 1, 20) buy(600, 1, 10)
+  f = fields(LG.siteLine())
+  check("site: today's three most", f[7] == "b5k.1.2s,bb4.9.1e,bdw.1.k", f[7])
+  check("site: seven days, an item's days added up", f[8] == "b5k.3.p0,b8c.1.jg,bb4.9.1e", f[8])
+  check("site: thirty days", f[9] == "b2s.5.6y0,b5k.3.p0,b8c.1.jg", f[9])
+  check("site: all time, and since when items count", f[10] == f[9] and f[4] == flat(ago(20)), f[10] .. " " .. f[4])
+  NOW = t0 + 12 * 86400
+  f = fields(LG.siteLine())
+  check("site: a day without the auction house: today's empty, the rest still there", f[7] == "" and f[8] == "" and f[9] == "b5k.3.p0,b8c.1.jg,bb4.9.1e" and f[10]:find("^b2s%.") and f[3] == flat(date("%Y-%m-%d", NOW)), table.concat(f, "|"))
+  fireAll("PLAYER_LOGIN")
+  check("site: a day over 30 days old goes from the item days, not from all time", d.ahItems[date("%Y-%m-%d", t0 - 20 * 86400)] == nil and d.ahAll.b100[2] == 9000)
+  NOW = t0
+  -- years
+  d.ahDays = {}
+  for n = 1, 500 do d.ahDays[ago(n)] = { 3600, 36 } end
+  d.ahDays[ago(7)] = { 100, -50 }
+  f = fields(LG.siteLine())
+  local _, commas = f[6]:gsub(",", "")
+  check("site: a year of days, everything before as one sum", commas == 365 and n36(f[5]:match("^(.-)%.")) == 135 * 3600 and n36(f[5]:match("%.(.*)$")) == 135 * 36 and f[2] == flat(ago(500)), commas .. " " .. f[5])
+  check("site: a bid back on a day without buying counts as earned", f[6]:find(",46.,", 1, true) ~= nil)
+  -- the shapes the server checks (cloudflare/worker.js, goldLine): one part that isn't right and it keeps nothing
+  local fits = f[1] == "a1" and #f[2] == 8 and #f[3] == 8 and #f[4] == 8 and f[2] <= f[3] and not LG.siteLine():find("[^0-9a-z;,%.]")
+  for x in (f[6] .. ","):gmatch("(.-),") do if x ~= "" and not x:match("^[0-9a-z]*%.[0-9a-z]*$") then fits = false end end
+  for i = 7, 10 do for x in (f[i] .. ","):gmatch("(.-),") do if x ~= "" and not x:match("^[sb][0-9a-z]+%.[0-9a-z]+%.[0-9a-z]+$") then fits = false end end end
+  check("site: written the way the server checks it", fits)
+  check("site: it fits what the server takes", #LG.siteLine() < 7000, #LG.siteLine())
+  -- a busy trader's file stays small
+  d.ahAll = {}
+  for i = 1, 600 do d.ahAll["s" .. i] = { 1, i } end
+  buy(9999, 1, 100000)
+  local n = 0 for _ in pairs(d.ahAll) do n = n + 1 end
+  check("site: the smallest items go once there are hundreds", n == 400 and d.ahAll.b9999 and d.ahAll.s600 and not d.ahAll.s5, n)
+  MarginScannerDB = MarginScannerDB or {}
+  fireAll("PLAYER_LOGOUT")
+  check("site: the line is saved on the way out", type(MarginScannerDB.ahLine) == "string" and MarginScannerDB.ahLine:find("^a1;") ~= nil)
+  d.ledgerOn = false fireAll("PLAYER_LOGOUT")
+  check("site: with the ledger off there's no line", MarginScannerDB.ahLine == nil)
+  d.ledgerOn = nil
+  d.ledger, d.ahToday, d.ahDays, d.ahItems, d.ahAll, d.ahFrom = keepL, keepT, keepD, keepI, keepA, keepF
+end
+
 LG.command("off")
-check("turned off: all of it is gone, and the page too", d.ahToday == nil and d.ahDays == nil and HB.current() ~= "ahday")
+check("turned off: all of it is gone, and the page too", d.ahToday == nil and d.ahDays == nil and d.ahItems == nil and d.ahAll == nil and d.ahFrom == nil and HB.current() ~= "ahday")
 fireAll("AUCTION_HOUSE_SHOW") AH.PlaceBid(78, 10) gain(-10) fireAll("AUCTION_HOUSE_CLOSED")
 check("off: nothing is noted", d.ahToday == nil and d.ledger == nil)
 LG.command("on")
