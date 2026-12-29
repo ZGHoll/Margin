@@ -21,6 +21,20 @@ local function grey(t) return S("grey") .. t .. "|r" end
 local function icon(id, name) return IT.iconFor(id, name) end
 local function itemId(id, name) return IT.idFor(id, name) end
 local function each(id) return id and (IT.today(id) or (MarginAuction and MarginAuction.normal and MarginAuction.normal(id))) or nil end
+local MINE, DEALS = 5, 8   -- the most rows of the list on top: your crafts, flips that sell every day
+local function LIST_H(n) return 32 + n * HB.ROW + 8 end
+-- Two lists on a page: the top one as tall as it needs, up to `most` rows, and the other one gets the rest.
+local function share(p, top, T, under, U, n, most)
+  n = math.max(1, math.min(most, n))
+  if p.shown == n then return end
+  p.shown = n
+  top:SetHeight(LIST_H(n))
+  T.show(n)
+  local tall = PH - p.top - LIST_H(n) - GAP
+  under:SetPoint("TOPLEFT", 0, -p.top - LIST_H(n) - GAP)
+  under:SetHeight(tall)
+  U.show(math.floor((tall - 32 - 6) / HB.ROW))
+end
 local function plural(n, one, many) return n .. " " .. (n == 1 and one or many) end
 local function commas(n)
   local t = tostring(math.floor((n or 0) + 0.5))
@@ -640,8 +654,7 @@ local function crafts()
   return b and b.craft and { b.craft } or {}, false
 end
 -- What your own characters can make at a profit (Zach, 12/29/2026, "Yours on top"): every recipe Margin has seen, at today's
--- prices, in the same rows as the price file's (+ who can make it, and a cooldown's time). What sells at least one a day
--- first, then the rest, the most profit first. One that's in the file's list too keeps the file's numbers.
+-- prices, in the same rows as the price file's (+ who can make it, and a cooldown's time), by profit and how many sell. One that's in the file's list too keeps the file's numbers.
 local mineList, mineSig
 local function cooldownOf()
   local out = {}
@@ -690,12 +703,10 @@ local function yourCrafts()
         end
       end
     end
-    table.sort(list, function(a, b)
-      local x, y = (a[10] or -1) >= 10, (b[10] or -1) >= 10
-      if x ~= y then return x end
-      if a[2] ~= b[2] then return a[2] > b[2] end
-      return a[6] < b[6]
-    end)
+    -- profit times how many sell a day, ten at most: a bolt that makes 1 silver isn't your best craft because thousands
+    -- sell, nor a robe that makes 6 gold when nobody knows if it sells (counted as one every other day)
+    for _, c in ipairs(list) do c.score = c[2] * ((c[10] or -1) >= 0 and math.min(math.max(c[10], 1), 100) or 5) end
+    table.sort(list, function(a, b) if a.score ~= b.score then return a.score > b.score end return a[6] < b[6] end)
     mineList, mineSig = list, sig
   end
   for _, c in ipairs(mineList) do   -- (a cooldown runs on, and the game knows more names by now)
@@ -711,11 +722,10 @@ local function soldText(c)
   if not n or n < 0 then return nil end
   return n < 10 and "under 1 a day" or ("~" .. commas(n / 10) .. " a day")
 end
-local MINE, MINE_H = 5, function(n) return 32 + n * HB.ROW + 8 end
 HB.add("crafting", { key = "crafts", label = "Best crafts", build = function(p)
-  p.mine = HB.panel(p, 0, p.top, PW, MINE_H(MINE), "You can make, all your characters")
+  p.mine = HB.panel(p, 0, p.top, PW, LIST_H(MINE), "You can make, all your characters")
   p.M = HB.rows(p.mine, { valueW = 100, midW = 110, n = MINE, more = p.mine.note })
-  p.box = HB.panel(p, 0, p.top + MINE_H(1) + GAP, PW, PH - p.top - MINE_H(1) - GAP, "Best of every profession")
+  p.box = HB.panel(p, 0, p.top + LIST_H(1) + GAP, PW, PH - p.top - LIST_H(1) - GAP, "Best of every profession")
   p.L = HB.rows(p.box, { valueW = 100, midW = 110, empty = "No craft prices for this market yet.", more = p.box.note })
 end, refresh = function(p, _, fresh)
   local mine, known = yourCrafts()
@@ -731,16 +741,7 @@ end, refresh = function(p, _, fresh)
       mid = soldText(c) and grey(soldText(c)) or "", value = GREEN .. "+" .. coins(c[2]) .. "|r", go = function() HB.open("craft", c[6]) end }
   end
   p.M.emptyText = known > 0 and "Nothing your characters can make turns a profit at today's prices." or "Open your profession once, and what you can make shows here."
-  local n = math.max(1, math.min(MINE, #rows))
-  if p.shown ~= n then   -- (a shorter list: the other one gets the room)
-    p.shown = n
-    p.mine:SetHeight(MINE_H(n))
-    p.M.show(n)
-    p.box:SetPoint("TOPLEFT", 0, -p.top - MINE_H(n) - GAP)
-    local tall = PH - p.top - MINE_H(n) - GAP
-    p.box:SetHeight(tall)
-    p.L.show(math.floor((tall - 32 - 6) / HB.ROW))
-  end
+  share(p, p.mine, p.M, p.box, p.L, #rows, MINE)
   p.M.set(rows, not fresh)
   local list, full = crafts()
   rows = {}
@@ -1431,10 +1432,9 @@ local DAILY, LESS = "Sells every day", "Sells less often"
 HB.add("prices", { key = "flips", label = "Flips", feature = "ah", build = function(p)
   p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "Listed well under its usual price")
   p.L = HB.rows(p.box, { valueW = 90, midW = 190, more = p.box.note, empty = "No good flips at this market right now." })
-  local h = 32 + 8 * HB.ROW + 8
-  p.daily = HB.panel(p, 0, p.top, PW, h, DAILY)
+  p.daily = HB.panel(p, 0, p.top, PW, LIST_H(DEALS), DAILY)
   p.D = HB.rows(p.daily, { valueW = 90, midW = 150, more = p.daily.note })
-  p.less = HB.panel(p, 0, p.top + h + GAP, PW, PH - p.top - h - GAP, LESS)
+  p.less = HB.panel(p, 0, p.top + LIST_H(1) + GAP, PW, PH - p.top - LIST_H(1) - GAP, LESS)
   p.E = HB.rows(p.less, { valueW = 90, midW = 150, more = p.less.note })
 end, refresh = function(p, _, fresh)
   local daily, less, at = liveFlips()
@@ -1446,6 +1446,7 @@ end, refresh = function(p, _, fresh)
   local function label(f, t) set(f.label, string.upper(t)) end
   local function rowsOf(list) local r = {} for i, x in ipairs(list) do r[i] = liveRow(x) end return r end
   if both then
+    share(p, p.daily, p.D, p.less, p.E, #daily, DEALS)
     label(p.daily, DAILY .. " \194\183 " .. from)
     p.D.set(rowsOf(daily), not fresh)
     p.E.set(rowsOf(less), not fresh)

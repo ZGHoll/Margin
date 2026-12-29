@@ -827,7 +827,7 @@ do
   local p = HB.pages.crafts.frame
   local r = p.M.data
   local names = {} for i, x in ipairs(r) do names[i] = x.item end
-  check("yours: what sells every day first, then by profit", table.concat(names, " ") == "503 14342 502", table.concat(names, " "))
+  check("yours: by profit and how many sell", table.concat(names, " ") == "503 14342 502", table.concat(names, " "))
   check("yours: profit after the cut, materials at today's prices", HB.yourCrafts()[1][2] == 47500 - 10000 and HB.yourCrafts()[3][2] == 85500 - 30000, HB.yourCrafts()[1][2])
   check("yours: an alt's says who, yours says what", plain(r[2].sub) == "Thornwick" and plain(r[3].sub) == "Tailoring", plain(r[2].sub) .. "/" .. plain(r[3].sub))
   check("yours: the names, as the game has them now", plain(r[1].name) == "Thing 503")
@@ -835,9 +835,15 @@ do
   check("yours: the best of every profession is under it", #p.L.data == 1 and plain(p.L.data[1].name) == "In the file")
   -- cheaper today than usual: that's what it sells for. Dearer today: still the usual one
   TODAY[503] = 30000 TODAY[502] = 900000 MarginHouse.rev = MarginHouse.rev + 1
-  check("yours: never counts on more than usual", HB.yourCrafts()[1][2] == 28500 - 10000 and HB.yourCrafts()[3][2] == 55500, HB.yourCrafts()[1][2])
+  local function gains(id) for _, c in ipairs((HB.yourCrafts())) do if c[6] == id then return c[2] end end end
+  check("yours: never counts on more than usual", gains(503) == 28500 - 10000 and gains(502) == 55500, gains(503))
   TODAY[501] = 5000 MarginHouse.rev = MarginHouse.rev + 1
-  check("yours: materials cost what they cost today", HB.yourCrafts()[1][2] == 28500 - 5000)
+  check("yours: materials cost what they cost today", gains(503) == 28500 - 5000)
+  SOLD[503] = 9000 P[503] = 5300 TODAY[503], TODAY[501] = nil, 5000 MarginHouse.rev = MarginHouse.rev + 1   -- (makes 35c and sells by the thousand)
+  check("yours: under a silver isn't worth a row, however many sell", gains(503) == nil)
+  P[503] = 5700 MarginHouse.rev = MarginHouse.rev + 1
+  check("yours: nor is a few silver on top for it", gains(503) == 415 and HB.yourCrafts()[1][6] == 14342 and HB.yourCrafts()[3][6] == 503, gains(503))
+  P[503], SOLD[503] = 50000, 3 MarginHouse.rev = MarginHouse.rev + 1
   -- Mooncloth's cooldown
   d.cds = { ["Thornwick-Realm"] = { mooncloth = { name = "Mooncloth", readyAt = time() + 100000 } } }
   HB.refresh()
@@ -847,7 +853,7 @@ do
   HB.refresh()
   check("yours: ...or that it is", moon() == "Thornwick \194\183 ready now", moon())
   -- its page: from the recipe, with the materials ready for the shopping list
-  p.M.data[1].go()
+  for _, x in ipairs(p.M.data) do if x.item == 503 then x.go() end end
   local cp = HB.pages.craft.frame
   check("a craft of yours opens with its materials", HB.current() == "craft" and #cp.L.data == 1 and plain(cp.L.data[1].name) == "Thing 501" and cp.L.data[1].sub == "x1", cp.L.data[1] and cp.L.data[1].name)
   check("...and can go on the shopping list", cp.add:IsShown())
@@ -879,7 +885,7 @@ do
   SOLD[701], SOLD[702] = 64, 0
   deals = { { id = 702, low = 100000, usual = 200000, gain = 90000 }, { id = 701, low = 20000, usual = 41000, gain = 18950 }, { id = 703, low = 10000, usual = 20000, gain = 9000 } }
   HB.open("flips")
-  check("flips: a scan: two lists", not f.box:IsShown() and f.daily:IsShown() and f.less:IsShown() and #f.D.data == 1 and #f.E.data == 2)
+  check("flips: a scan: two lists", not f.box:IsShown() and f.daily:IsShown() and f.less:IsShown() and #f.D.data == 1 and #f.E.data == 2 and #f.D.rows == 1 and #f.E.rows == 11)
   check("flips: when it was", f.daily.label:GetText() == "SELLS EVERY DAY \194\183 YOUR SCAN, 4 MIN AGO", f.daily.label:GetText())
   check("flips: how many sell, how far under", plain(f.D.data[1].sub) == "~64 a day" and plain(f.D.data[1].mid):find("51%% under"), plain(f.D.data[1].mid))
   check("flips: nothing made up for the rest", f.E.data[1].sub == nil and f.E.data[1].item == 702)
