@@ -57,7 +57,10 @@ something is done, take it out (git keeps it). The long version, with every fini
   its exact price, and small updates recheck bags and auctions every 45 seconds while nobody clicks. Newest price wins, the hourly file included. Kept per house, never uploaded; a scan's house is told by its prices.
   Each scan leaves a line in the saved file, `scanLog`: how long the answer took, slowest frame, which house matched. First real scan 12/28, 7:28 PM: it works and knew the house (98%), but the game took about 53 s to send
   298,737 listings (Margin gave up at 30, now 180) and reading them took 30 s. Zach: "No stutters, no delays": reading now uses only the time frames have to spare (about 12 to 18 s expected), the house check and
-  saving go in pieces, and the price lists load in pieces after login (the first tooltip hitched for 40 to 50 ms). **Waiting on Zach:** a second scan, then `/reload`; the slim bar with Scan
+  saving go in pieces, and the price lists load in pieces after login (the first tooltip hitched for 40 to 50 ms). A scan 6 minutes after the first was never answered: about one in 15 minutes (`scanAsked`, the bar says when).
+  Same evening (Zach: "Build both, and have Sharing data be on automatically"): it scans by itself when the house opens and prices are over 15 minutes old (`gold.autoScan`), and scans go to guild and party
+  (`MarginScanShare.lua`, `gold.shareScans`, `test_scan_share.lua`; 7,447 prices in 130 messages, about 2.5 minutes, tried with two pretend players only). Next: a mockup of a small "Prices 2h ago · Reload" link.
+  **Waiting on Zach:** a scan with this build (quit WoW first, there's a new file), then `/reload`; two players in one guild for sharing; the slim bar with Scan
   (his pick, built, with its switch in Settings > Auction house, `gold.liveAH`) looked at in game. When both are fine: merge `scan` into `main`.
 - **Next: addon 2.0.9, on `main`, not released.** In it: the new craft requests, auction house times to copy, item tooltips in one line, today's price first, the rest with Shift (12/28), Everloot's newest spots and the weekly audit's addon fixes (12/27).
   Test version 3 is with the testers (#general-testing) and the same files are in Zach's game folder. Needs their results, then Zach's "release it".
