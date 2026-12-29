@@ -49,6 +49,21 @@ with sync_playwright() as p:
     pg = c.new_page(); pg.goto("https://margintools.app/plan", wait_until="domcontentloaded"); say_yes(pg); pg.wait_for_timeout(4200)
     ptr = settled(pg, ".k-page .k-ptr"); on = pg.evaluate(BOX, ".k-page ul .on")
     R.ok("late letters: the arrow is on its row", bool(on and ptr) and near((on["t"] + on["b"]) / 2, (ptr["t"] + ptr["b"]) / 2, 0.6), (on, ptr)); c.close()
+    # a small window made big, and the page never hears of it from the window (12/29/2026, Zach's screenshot: the price line kept the
+    # small window's width, so its dot stood beside the marker and the dates): it goes by its own room
+    LINE = """(() => { const c = document.querySelector('.k-mkt .k-ch[role=slider]'), m = s => { const q = c.querySelector(s).getBoundingClientRect(); return q.left + q.width / 2; }, r = c.getBoundingClientRect();
+      return [m('.d') - c.querySelector('.k-hold').getBoundingClientRect().left, m('.e') - r.right, c.querySelector('.k-ax').lastElementChild.getBoundingClientRect().right - r.right].map(x => Math.round(x)); })()"""
+    c = b.new_context(viewport=dict(width=1000, height=918)); serve_site(c)
+    c.add_init_script("try { localStorage.setItem('margin-landed2', '1'); localStorage.setItem('forever-region-yes', '1'); } catch (e) {} window.addEventListener('resize', e => e.stopImmediatePropagation(), true)")
+    pg = c.new_page(); pg.goto("https://margintools.app/prices", wait_until="domcontentloaded"); say_yes(pg); pg.wait_for_timeout(1500)
+    for w, h in ((1000, 918), (2560, 1278), (1500, 900), (1500, 700), (390, 844)):
+        pg.set_viewport_size(dict(width=w, height=h)); pg.wait_for_timeout(500)
+        q = pg.locator(".k-mkt .k-ch[role=slider]").bounding_box(); pg.mouse.click(q["x"] + q["width"] * 0.8, q["y"] + q["height"] / 2); pg.wait_for_timeout(800)
+        off = pg.evaluate(LINE)
+        R.ok(f"prices, now {w}x{h}: the dot on its marker, the line and its dates to the edge", all(abs(x) <= 2 for x in off), off)
+        ptr = settled(pg, ".k-mkt .k-ptr"); on = pg.evaluate(BOX, ".k-mkt ul .on")
+        if ptr: R.ok(f"prices, now {w}x{h}: the arrow on its row", bool(on) and near((on["t"] + on["b"]) / 2, (ptr["t"] + ptr["b"]) / 2, 1), (on, ptr))
+    c.close()
     # a normal window: nothing is scaled
     c, pg = visit(b, "plan", 1920, 950)
     R.ok("1920: as it was", pg.evaluate(Z) == 1); c.close()
