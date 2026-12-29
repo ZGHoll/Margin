@@ -5,6 +5,11 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Product
 
+- **The Windows app keeps the site up to date, if you turn it on** (12/28/2026, Zach: "Why does my own website say I last synced 7 days ago when I have the companion app?", then "Build
+  it"; app 0.2.4): the app only ever talked to the upload service, so the site showed what that browser had read itself, old professions included. "Keep margintools.app up to date" in the app's
+  Settings puts professions, level, class and auction house (nothing else, no name, no gold) on the Worker under a random number and opens the site with it (`#app=`, out of the address at once).
+  A browser can only read; the secret stays in the app. "Copy link" is for another browser or a phone. Off deletes it, and so do 90 days without playing. Off by default. A browser that isn't
+  connected says "This browser last synced", so nobody takes it for the app's time. Costs one KV write when something changed, or once an hour.
 - **Margin Certified crafters** (12/27/2026, Zach: "Crafters that have consistently crafted items for players and haven't scammed", "Mock it up", then "1 Seal"): the badge is a gold
   seal with a check beside the name. It goes by finished trades that both players' addons saw, never star ratings or comments: the one who got the items is asked once, "Was everything as
   agreed?". Nobody is ever listed as a scammer: a crafter with problems only loses the badge, and nobody else sees why. "Goes by past crafts. It's not a guarantee." is always said with it.

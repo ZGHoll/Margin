@@ -155,6 +155,11 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 - The first demo and the tour video: `8 Mockups and tests/Website without the AI look` (PC and Drive). No Discord posts for this one (Zach).
 
 ## Waiting on Zach
+
+- **The site kept up to date by the Windows app** (12/28/2026): the server part (`/me/<id>` in `cloudflare/worker.js`) and the site part (`site/sync.js`, `tests/browser/test_app_sync.py`) are on
+  main; the app's switch is on main in margin-tools-app (`connect.go`), not released. For 0.2.4: Zach tries it, version bump in `main.go` + `winres/make`, "Release" workflow there, then
+  `site/app.json` and `site/client.html` (version, date, and "What it sends": the switch). After it's out: a line in the site's header menu for browsers that aren't connected ("Use the Windows
+  app? Turn on "Keep margintools.app up to date" in it").
 - **Cooldowns on other WoW accounts: waits for a tester with two accounts.** It's for players with a second sub; Zach has one account (12/26: "My account isn't a second one. It's
   other users."), so it can't be tried on Zach's PC. The screenshot of 12/25 with two clients was a tester's, on 2.0.5, and showed nothing from the other account.
   - Next: that tester on 2.0.7 and app 0.2.2 (the steps were given to Zach 12/26). If it's still empty: the line `/margin cd check` gives. "Only one WoW account" there would mean

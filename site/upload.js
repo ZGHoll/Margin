@@ -180,14 +180,19 @@
     $("chooseWrap").hidden = true;
     $("pasteDot").hidden = true;
   }
-  var remembered = null;
+  var remembered = null, ownLine = $("autoOn").innerHTML;
   function showAgain(h) {
+    var app = S.app();   // this browser is kept up to date by the Windows app: nothing to set up here
     remembered = h;
     $("again").hidden = !h;
-    $("forget").hidden = !h;
-    $("autoOn").hidden = !h;
-    $("autoCard").hidden = !canRemember || !!h;
+    $("forget").hidden = !h && !app;
+    $("autoOn").hidden = !h && !app;
+    if (app && !h) $("autoOn").textContent = "The Windows app keeps this browser up to date (last synced " + S.when(app.sent) + ").";
+    else $("autoOn").innerHTML = ownLine;
+    $("autoCard").hidden = !canRemember || !!h || !!app;
   }
+  if (S.app()) showAgain(null);
+  window.addEventListener("margin:synced", function () { showAgain(remembered); syncedHeader(); });
   function rememberHandle(h) {
     if (!h) return;
     store("readwrite", function (st) { return st.put(h, "scan"); }).then(function () { showAgain(h); }).catch(function () { /* ignore */ });
@@ -331,7 +336,7 @@
   // ---- Auto sync (Chrome and Edge): with a file remembered, Sync now and Stop syncing; without one, the setup card
   if (canRemember) {
     store("readonly", function (st) { return st.get("scan"); }).then(function (h) {
-      if (!h) { $("autoCard").hidden = false; return; }
+      if (!h) { showAgain(null); return; }
       showAgain(h);
       $("fullUpload").open = false;   // the full upload steps fold away once the file is remembered
     }).catch(function () { /* ignore */ });
@@ -362,6 +367,7 @@
   $("forget").addEventListener("click", function () {
     store("readwrite", function (st) { return st.delete("scan"); }).catch(function () { /* ignore */ });
     S.forget();
+    S.forgetApp();
     showAgain(null);
     $("result").hidden = true;
   });

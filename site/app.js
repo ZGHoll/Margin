@@ -5553,7 +5553,11 @@
     m.textContent = "";
     m.appendChild(el("div", "Synced from Margin Tools", "me-h"));
     profs.forEach(function (n) { var r = el("div", "", "me-row"); r.appendChild(el("span", n)); r.appendChild(el("b", String(mySkills[n]))); m.appendChild(r); });
-    if (st.syncedAt) m.appendChild(el("div", "Last synced " + agoText(Date.now() - st.syncedAt), "me-note"));
+    // The Windows app sends for you, but only a browser connected to it hears of it (12/28/2026, Zach: "Why does my own
+    // website say I last synced 7 days ago when I have the companion app?"): so it says whose time this is.
+    var viaApp = window.MarginSync && MarginSync.app && MarginSync.app(), auto = window.MarginSync && MarginSync.status && MarginSync.status().s === "synced";
+    if (st.syncedAt) m.appendChild(el("div", (viaApp && viaApp.sent >= st.syncedAt ? "The Windows app synced " : auto ? "Last synced " : "This browser last synced ") +
+      agoText(Date.now() - st.syncedAt), "me-note"));
     var a = el("a", "Upload again", "navbtn primary");
     a.href = "upload.html";
     m.appendChild(a);
@@ -5581,6 +5585,7 @@
     if (h && s.confirmed && s.confirmed[here]) houseConfirmed = true;
     renderMe();
     render();
+    if (e && e.detail && e.detail.linked && $("meMenu").hidden) $("meBtn").click();   // just connected to the Windows app: here's what it brought
   }
   window.addEventListener("margin:synced", applySync);
   function agoText(ms) {
@@ -5784,6 +5789,7 @@
     $("meBtn").addEventListener("click", function (e) {
       e.stopPropagation();
       var open = $("meMenu").hidden;
+      if (open) renderMe();   // (its "minutes ago" as of now)
       $("meMenu").hidden = !open;
       $("meBtn").setAttribute("aria-expanded", String(open));
     });

@@ -284,5 +284,67 @@ check("no GitHub token: only tells Discord", !w.restarted && !calls.some((c) => 
   check("a limiter hiccup doesn't block uploads", r2.status === 200, r2);
   delete env.UPLOAD_LIMIT;
 }
+// ---- "Connect this browser" (the Windows app): only someone with the secret can write or remove, anyone with the id reads
+{
+  const { createHash } = await import("node:crypto");
+  const secret = "ab".repeat(32), id = createHash("sha256").update(secret).digest("hex").slice(0, 32);
+  let puts = 0;
+  const realPut = env.SCANS.put;
+  env.SCANS.put = async (...a) => { puts++; return realPut(...a); };
+  const me = async (method, body, key = secret, at = id, ip = "8.8.4.4") => {
+    const r2 = await worker.fetch(new Request("https://w.test/me/" + at, { method, body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body),
+      headers: { ...(key ? { Authorization: "Bearer " + key } : {}), "CF-Connecting-IP": ip, Origin: "https://margintools.app" } }), env);
+    return { status: r2.status, body: await r2.json(), head: r2.headers };
+  };
+  const now = Date.now(), mine = "h=1:113;p=Tailoring:300,First Aid:225;k=PRIEST;lv=57";
+  let m = await me("GET", undefined, null);
+  check("me: nothing there before it's connected", m.status === 404, m);
+  m = await me("PUT", { me: mine, sent: now }, null);
+  check("me: no secret, no writing", m.status === 401 && puts === 0, m);
+  m = await me("PUT", { me: mine, sent: now }, "cd".repeat(32));
+  check("me: another secret can't write here", m.status === 401 && puts === 0, m);
+  m = await me("PUT", { me: mine, sent: now, runs: [1800000000], name: "Somebody" });
+  check("me: the app writes", m.status === 200 && puts === 1, m);
+  check("me: gone by itself after 90 days", ttl.get("me:" + id) === 90 * 86400, ttl.get("me:" + id));
+  m = await me("GET", undefined, null);
+  check("me: the site reads it with the id alone", m.status === 200 && m.body.me === mine && m.body.sent === now, m);
+  check("me: nothing else that was sent is kept", store.get("me:" + id) === JSON.stringify({ me: mine, sent: now }), store.get("me:" + id));
+  check("me: never a remembered answer", m.head.get("Cache-Control") === "no-store" && m.head.get("Access-Control-Allow-Origin") === "https://margintools.app");
+  check("me: the secret is never stored or given back", ![...store.values()].some((v) => String(v).includes(secret)) && !JSON.stringify(m.body).includes(secret));
+  m = await me("PUT", { me: mine, sent: now });
+  check("me: the same again costs no write", m.body.same === true && puts === 1, m);
+  m = await me("PUT", { me: "h=eu:1:113;k=MAGE;name=Somebody;gold=5;p=<b>:3;lv=61;constructor=x;__proto__=y", sent: now });
+  check("me: parts it doesn't know, or that look wrong, are dropped", m.status === 200 && JSON.parse(store.get("me:" + id)).me === "h=eu:1:113;k=MAGE", store.get("me:" + id));
+  m = await me("PUT", { me: "name=Somebody", sent: now });
+  check("me: nothing useful is refused", m.status === 400, m);
+  for (const [name, bad] of [["not JSON", "{"], ["null", "null"], ["a list", "[]"], ["a number", "5"], ["a part that isn't text", { me: { k: 1 } }]]) {
+    m = await me("PUT", bad);
+    check("me: " + name + " never breaks it", m.status === 400 || m.status === 200, m);
+  }
+  m = await me("PUT", "x".repeat(9000));
+  check("me: too much is refused", m.status === 413, m);
+  m = await me("PUT", { me: "k=ROGUE", sent: now + 9e9 });
+  check("me: a time in the future becomes now", JSON.parse(store.get("me:" + id)).sent <= Date.now(), store.get("me:" + id));
+  puts = 0;
+  let last;
+  for (let i = 1; i <= 30; i++) last = await me("PUT", { me: "k=ROGUE;lv=" + i, sent: now }, secret, id, "9.9.9.9");
+  check("me: a flood stops costing writes", last.status === 429 && puts === 20, { last, puts });
+  m = await me("DELETE", undefined, null);
+  check("me: no secret, no removing", m.status === 401 && store.has("me:" + id), m);
+  m = await me("DELETE");
+  check("me: Disconnect removes it", m.status === 200 && !store.has("me:" + id), m);
+  for (const at of ["../scan", "zz".repeat(16), id.slice(1), id + "0", id.toUpperCase()]) {
+    m = await me("GET", undefined, null, at);
+    check("me: only an id's own shape is looked up (" + at.slice(0, 8) + ")", m.status === 404 && m.body.error === "Not found.", m);
+  }
+  env.SCANS.put = async () => { throw new Error("limit"); };
+  m = await me("PUT", { me: mine, sent: now }, secret, id, "7.7.7.1");
+  check("me: the day's writes used up is said plainly", m.status === 503, m);
+  env.SCANS.put = realPut;
+  // the hourly job's lists never pick these up
+  await me("PUT", { me: mine, sent: now }, secret, id, "7.7.7.2");
+  const pull = await (await worker.fetch(new Request("https://w.test/pull", { headers: { Authorization: "Bearer test" } }), env)).text();
+  check("me: never part of what the hourly job reads", !pull.includes("First Aid:225"));
+}
 console.log(`test_worker.mjs: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

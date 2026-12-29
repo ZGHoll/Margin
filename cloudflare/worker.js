@@ -4,6 +4,9 @@
 //                   It is checked and stored in KV as it is; the hourly job reads it. Answers with a short summary.
 // GET  /pull        For the hourly GitHub job only (header Authorization: Bearer <PULL_KEY>).
 //                   ?since=<key> returns the stored uploads newer than that key, oldest first.
+// PUT  /me/<id>     The Windows app, for someone who pressed Connect: their professions, level, class and auction
+//                   house, so margintools.app can show them in a browser. Needs the secret the id was made from.
+// GET  /me/<id>     margintools.app reads that. DELETE /me/<id> (the app's Disconnect, same secret) removes it.
 // GET  /health      Says the service is up.
 //
 // Needs: a KV namespace bound as SCANS, and a secret PULL_KEY (the same value as the GitHub secret MARGIN_PULL_KEY).
@@ -36,7 +39,7 @@ function cors(request) {
 function reply(request, status, body) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json", ...cors(request) },
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...cors(request) },
   });
 }
 
@@ -392,6 +395,59 @@ async function handleSuggestions(request, env) {
   return reply(request, 200, { ok: true, suggestions: out });
 }
 
+// "Connect this browser" in the Windows app (12/28/2026, Zach: "Build it"): the site only knew what a browser had read
+// itself, so everyone who left syncing to the app saw old professions and "Last synced 7 days ago". The app keeps a
+// random secret; the id is that secret's hash. The browser only ever gets the id: it can read, never write.
+// No names, no gold: the parts below are the only ones kept, each checked, and anything else is dropped.
+const ME_KEEP_DAYS = 90, ME_MAX_BYTES = 2048;
+const ME_SAME_MS = 50 * 60 * 1000;      // the same details again within this: nothing written (KV writes are few)
+const ME_PER_HOUR = 20;                 // writes one address may ask of this copy of the Worker in an hour
+const meWrites = new Map();
+function meLine(raw) {
+  const parts = { h: /^(eu:)?\d{1,3}:\d{1,5}$/, k: /^[A-Z]{4,12}$/, lv: /^([1-9]|[1-5]\d|60)$/, p: /^[A-Za-z][A-Za-z ]{1,30}:\d{1,3}(,[A-Za-z][A-Za-z ]{1,30}:\d{1,3}){0,15}$/ };
+  const out = {};
+  for (const bit of String(raw || "").slice(0, 600).split(";")) {
+    const at = bit.indexOf("="), key = bit.slice(0, at), v = bit.slice(at + 1);
+    if (at > 0 && Object.hasOwn(parts, key) && !Object.hasOwn(out, key) && parts[key].test(v)) out[key] = v;
+  }
+  return ["h", "p", "k", "lv"].filter((k) => out[k]).map((k) => k + "=" + out[k]).join(";");
+}
+async function handleMe(request, env, id) {
+  const key = "me:" + id;
+  if (request.method === "GET") {
+    let rec = null;
+    try { rec = JSON.parse((await env.SCANS.get(key)) || "null"); } catch (err) { rec = null; }
+    if (!rec) return reply(request, 404, { ok: false, error: "Not connected." });
+    return reply(request, 200, { ok: true, me: rec.me, sent: rec.sent });
+  }
+  const secret = (request.headers.get("Authorization") || "").replace(/^Bearer /, "");
+  if (!/^[0-9a-f]{64}$/.test(secret) || (await sha256(secret)).slice(0, 32) !== id) return reply(request, 401, { ok: false, error: "Not allowed." });
+  if (request.method === "DELETE") {
+    await env.SCANS.delete(key);
+    return reply(request, 200, { ok: true });
+  }
+  if (parseInt(request.headers.get("Content-Length") || "0", 10) > ME_MAX_BYTES) return reply(request, 413, { ok: false });
+  const text = await request.text();
+  if (text.length > ME_MAX_BYTES) return reply(request, 413, { ok: false });
+  let e;
+  try { e = JSON.parse(text); } catch (err) { return reply(request, 400, { ok: false, error: "Couldn't read that." }); }
+  const me = meLine(e && e.me), now = Date.now();
+  if (!me) return reply(request, 400, { ok: false, error: "Nothing to show yet." });
+  const sent = Number.isInteger(e.sent) && e.sent > 1.7e12 && e.sent <= now + 60000 ? e.sent : now;
+  let old = null;
+  try { old = JSON.parse((await env.SCANS.get(key)) || "null"); } catch (err) { old = null; }
+  if (old && old.me === me && sent - old.sent < ME_SAME_MS) return reply(request, 200, { ok: true, same: true });
+  // a flood is stopped before it costs a write, in this copy's own memory (as uploads are)
+  const who = (await sha256((request.headers.get("CF-Connecting-IP") || "unknown") + "|" + (env.PULL_KEY || ""))).slice(0, 16);
+  if (meWrites.size > 5000) meWrites.clear();
+  const lately = (meWrites.get(who) || []).filter((t) => now - t < 3600000);
+  if (lately.length >= ME_PER_HOUR) return reply(request, 429, { ok: false, error: "Too many just now." });
+  meWrites.set(who, lately.concat(now));
+  try { await env.SCANS.put(key, JSON.stringify({ me, sent }), { expirationTtl: ME_KEEP_DAYS * 86400 }); }
+  catch (err) { return reply(request, 503, { ok: false, error: "Full for today." }); }
+  return reply(request, 200, { ok: true });
+}
+
 async function handleErrors(request, env) {
   const auth = request.headers.get("Authorization") || "";
   if (!env.PULL_KEY || auth !== "Bearer " + env.PULL_KEY) return reply(request, 401, { ok: false, error: "Not allowed." });
@@ -451,6 +507,8 @@ export default {
       if (url.pathname === "/suggestions" && request.method === "GET") return await handleSuggestions(request, env);
       if (url.pathname === "/review" && request.method === "GET") return await handleReviewList(request, env);
       if (url.pathname === "/review" && request.method === "POST") return await handleReviewSet(request, env);
+      const me = /^\/me\/([0-9a-f]{32})$/.exec(url.pathname);
+      if (me && ["GET", "PUT", "DELETE"].includes(request.method)) return await handleMe(request, env, me[1]);
       if (url.pathname === "/health") return reply(request, 200, { ok: true, service: "margin-uploads" });
       return reply(request, 404, { ok: false, error: "Not found." });
     } catch (err) {

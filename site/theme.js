@@ -9,6 +9,15 @@ if ("currentCSSZoom" in Element.prototype) document.documentElement.classList.ad
 // yours, or a link to one, stays US, and a first visit on European time starts in Europe. The clock's place is read here
 // and goes nowhere. Not in the first days: until then Europe has no best craft, flips or sales yet, only prices.
 window.marginRegion = "us";
+// The Windows app's link ("Keep margintools.app up to date", 12/28/2026): #app=<id>, kept for sync.js and taken out of the
+// address at once, before anything else reads it.
+try {
+  var linked = /[#&]app=([0-9a-f]{32})(?=&|$)/.exec(location.hash);
+  if (linked) {
+    localStorage.setItem("margin-app", JSON.stringify({ id: linked[1], fresh: 1 }));
+    history.replaceState(null, "", location.pathname + location.search + location.hash.replace(linked[0], "").replace(/^#?&?(?=.)/, "#").replace(/^#$/, ""));
+  }
+} catch (e) { /* private mode: nothing to keep it in */ }
 var EU_FROM = Date.UTC(2026, 11, 26, 12);
 try {
   var says = /[#&]g=(eu|us)(&|$)/.exec(location.hash), mine = localStorage.getItem("margin-region");
