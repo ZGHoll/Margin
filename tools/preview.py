@@ -11,7 +11,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE, LIVE, KEEP = os.path.join(ROOT, "site"), "https://margintools.app/", os.path.join(tempfile.gettempdir(), "margin-live")
-PAGES = {"", "plan", "crafting", "gathering", "routes", "flips", "dungeons", "raid", "disenchant", "crates", "prices", "addon", "call"}
+PAGES = {"", "plan", "crafting", "gathering", "routes", "flips", "dungeons", "raid", "disenchant", "crates", "prices", "addon", "call", "ledger"}
 TYPES = {".json": "application/json", ".js": "text/javascript", ".css": "text/css", ".html": "text/html; charset=utf-8", ".webp": "image/webp",
          ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".woff": "font/woff", ".txt": "text/plain", ".ico": "image/x-icon"}
 NAV = b'<nav class="to" aria-label="Margin sections"><a href="../plan">Plan</a><a href="../crafting">Crafting</a><a href="../routes">Gathering</a><a href="../prices">Prices</a><a href="../dungeons">Dungeons</a><a href="../raid">Raid</a></nav>'

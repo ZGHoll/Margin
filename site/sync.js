@@ -476,10 +476,12 @@
 
   // ---- the Windows app
   var APP = "margin-app";   // { id, look: last asked, sent: the app's time on what was read last, tries: asked in vain since the link,
+  // gold: the auction house line, with "Add my auction house gold to it" on (kept on this device, for Your ledger),
   // gone: it was there and isn't (turned off in the app, or not played for 90 days): asked once a day, in case it comes back }
   var APP_EVERY = 5 * 60 * 1000, APP_GONE = 24 * 60 * 60 * 1000, APP_TRIES = [4000, 20000, 65000];   // (a new id can take a minute to be known everywhere)
   function appState() { try { return JSON.parse(localStorage.getItem(APP) || "{}") || {}; } catch (e) { return {}; } }
   function setApp(a) { try { if (a) localStorage.setItem(APP, JSON.stringify(a)); else localStorage.removeItem(APP); } catch (e) { /* ignore */ } }
+  function tellGold() { try { window.dispatchEvent(new CustomEvent("margin:ledger")); } catch (e) { /* ignore */ } }
   var askingApp = false;
   function checkApp(now) {
     var a = appState();
@@ -496,7 +498,7 @@
       a.look = Date.now();
       var c = d && d.ok ? codeToFile("MARGINUP1;" + d.me) : null;
       if (!c) {
-        if (d && d.status === 404 && a.sent) { a.gone = 1; delete a.sent; setApp(a); setStatus("off"); return; }
+        if (d && d.status === 404 && a.sent) { a.gone = 1; delete a.sent; delete a.gold; setApp(a); setStatus("off"); tellGold(); return; }
         var wait = a.fresh ? APP_TRIES[a.tries || 0] : 0;
         a.tries = (a.tries || 0) + 1;
         if (!wait) delete a.fresh;
@@ -506,8 +508,11 @@
       }
       var first = !!a.fresh, newer = d.sent > (a.sent || 0), s = {};
       delete a.fresh; delete a.tries; delete a.gone;
+      var gold = typeof d.gold === "string" ? d.gold : "", other = gold !== (a.gold || "");
       a.sent = d.sent;
+      if (gold) a.gold = gold; else delete a.gold;
       setApp(a);
+      if (other) tellGold();
       try { s = JSON.parse(localStorage.getItem("forever-settings") || "{}") || {}; } catch (e) { /* ignore */ }
       // (a file or code this browser read after the app did is newer: it stays)
       if ((first || (newer && d.sent > (s.syncedAt || 0))) && rememberHouse(c.house, c.skills, c.myClass, c.level, d.sent)) {
@@ -523,9 +528,9 @@
     try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* ignore */ }
     checkApp(true);
   }
-  M.app = function () { var a = appState(); return a.id && a.sent ? { sent: a.sent } : null; };
+  M.app = function () { var a = appState(); return a.id && a.sent ? { sent: a.sent, gold: a.gold || "" } : null; };
   M.checkApp = checkApp;
-  M.forgetApp = function () { setApp(null); setStatus("off"); };
+  M.forgetApp = function () { setApp(null); setStatus("off"); tellGold(); };
 
   M.codeToFile = codeToFile; M.rememberHouse = rememberHouse; M.fileSync = fileSync; M.SYNC = SYNC;
   M.trimFile = trimFile; M.canRemember = canRemember; M.phone = phone; M.store = store; M.getHandle = getHandle;

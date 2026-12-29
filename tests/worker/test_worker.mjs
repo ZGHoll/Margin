@@ -321,10 +321,30 @@ check("no GitHub token: only tells Discord", !w.restarted && !calls.some((c) => 
     m = await me("PUT", bad);
     check("me: " + name + " never breaks it", m.status === 400 || m.status === 200, m);
   }
-  m = await me("PUT", "x".repeat(9000));
+  m = await me("PUT", "x".repeat(10300));
   check("me: too much is refused", m.status === 413, m);
   m = await me("PUT", { me: "k=ROGUE", sent: now + 9e9 });
   check("me: a time in the future becomes now", JSON.parse(store.get("me:" + id)).sent <= Date.now(), store.get("me:" + id));
+  // "Add my auction house gold to it": the addon's own line, kept whole or not at all
+  const gold = (await import("node:fs")).readFileSync(new URL("../fixtures/ahline.txt", import.meta.url), "utf8").trim(), kept = () => JSON.parse(store.get("me:" + id));
+  puts = 0;
+  m = await me("PUT", { me: mine, sent: now, gold }, secret, id, "6.6.6.1");
+  check("me: the auction house line is kept", m.status === 200 && kept().gold === gold && puts === 1, m);
+  m = await me("GET", undefined, null);
+  check("me: and the site reads it", m.body.gold === gold && m.body.me === mine, Object.keys(m.body));
+  m = await me("PUT", { me: mine, sent: now, gold }, secret, id, "6.6.6.1");
+  check("me: the same line again costs no write", m.body.same === true && puts === 1, m);
+  const part = (n, v) => gold.split(";").map((x, i) => (i === n ? v : x)).join(";");
+  for (const [what, bad] of [["a name in it", gold + ";Somebody"], ["another kind of line", part(0, "a2")], ["no such month", part(1, "20261327")], ["starting after its end", part(1, "20270101")], ["markup", part(6, "<b>")],
+    ["a word for a sum", part(4, "gold")], ["more than a year of days", part(5, ",".repeat(366))], ["eleven items", part(9, Array(11).fill("s1.1.1").join(","))], ["a comma too many", part(9, "s1.1.1,")], ["too long", part(5, "a".repeat(8100))], ["not text", { a: 1 }], ["a list", [gold]]]) {
+    m = await me("PUT", { me: mine, sent: now, gold: bad }, secret, id, "6.6.6." + what.length);
+    check("me: gold with " + what + " isn't kept", m.status === 200 && kept().gold === undefined && kept().me === mine, store.get("me:" + id));
+    await me("PUT", { me: mine, sent: now, gold }, secret, id, "6.6.6." + what.length);
+  }
+  m = await me("PUT", { me: mine, sent: now, gold: part(5, Array(366).fill("zzzzz.zzzzz").join(",")) }, secret, id, "6.6.7.1");
+  check("me: a full year of big days fits", m.status === 200 && kept().gold.length > 4400, m);
+  m = await me("PUT", { me: mine, sent: now }, secret, id, "6.6.7.1");
+  check("me: switched off again, it's gone at once", m.status === 200 && kept().gold === undefined && !(await me("GET", undefined, null)).body.gold, store.get("me:" + id));
   puts = 0;
   let last;
   for (let i = 1; i <= 30; i++) last = await me("PUT", { me: "k=ROGUE;lv=" + i, sent: now }, secret, id, "9.9.9.9");

@@ -6,6 +6,8 @@
 //                   ?since=<key> returns the stored uploads newer than that key, oldest first.
 // PUT  /me/<id>     The Windows app, for someone who pressed Connect: their professions, level, class and auction
 //                   house, so margintools.app can show them in a browser. Needs the secret the id was made from.
+//                   With "Add my auction house gold to it" on (off by default), also what the auction house earned and
+//                   cost them a day (goldLine). Switched off again, the next PUT comes without it and it's gone.
 // GET  /me/<id>     margintools.app reads that. DELETE /me/<id> (the app's Disconnect, same secret) removes it.
 // GET  /health      Says the service is up.
 //
@@ -398,8 +400,9 @@ async function handleSuggestions(request, env) {
 // "Connect this browser" in the Windows app (12/28/2026, Zach: "Build it"): the site only knew what a browser had read
 // itself, so everyone who left syncing to the app saw old professions and "Last synced 7 days ago". The app keeps a
 // random secret; the id is that secret's hash. The browser only ever gets the id: it can read, never write.
-// No names, no gold: the parts below are the only ones kept, each checked, and anything else is dropped.
-const ME_KEEP_DAYS = 90, ME_MAX_BYTES = 2048;
+// No character names: the parts below are the only ones kept, each checked, and anything else is dropped. Gold only from
+// someone who switched that on in the app too (Your ledger, 12/29/2026): days and items, never a name or what they own.
+const ME_KEEP_DAYS = 90, ME_MAX_BYTES = 10240, ME_GOLD_MAX = 8000;
 const ME_SAME_MS = 50 * 60 * 1000;      // the same details again within this: nothing written (KV writes are few)
 const ME_PER_HOUR = 20;                 // writes one address may ask of this copy of the Worker in an hour
 const meWrites = new Map();
@@ -412,13 +415,24 @@ function meLine(raw) {
   }
   return ["h", "p", "k", "lv"].filter((k) => out[k]).map((k) => k + "=" + out[k]).join(";");
 }
+// The auction house line the addon writes (MarginLedger.lua, siteLine): a1;since;last day;items since;before;days;today;
+// 7 days;30 days;all. Kept whole or not at all: a part that isn't what it says would draw a wrong picture.
+function goldLine(raw) {
+  if (typeof raw !== "string" || raw.length > ME_GOLD_MAX) return "";
+  const p = raw.split(";"), day = /^20\d\d(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])$/, sum = /^([0-9a-z]{0,8}\.[0-9a-z]{0,8})?$/;
+  const items = /^([sb][0-9a-z]{1,5}\.[0-9a-z]{1,6}\.[0-9a-z]{1,8}(,|$)){0,10}$/;
+  if (p.length !== 10 || p[0] !== "a1" || !day.test(p[1]) || !day.test(p[2]) || p[1] > p[2] || (p[3] && !day.test(p[3])) || !sum.test(p[4])) return "";
+  const days = p[5].split(",");
+  if (days.length > 366 || !days.every((d) => sum.test(d)) || !p.slice(6).every((x) => items.test(x) && !x.endsWith(","))) return "";
+  return raw;
+}
 async function handleMe(request, env, id) {
   const key = "me:" + id;
   if (request.method === "GET") {
     let rec = null;
     try { rec = JSON.parse((await env.SCANS.get(key)) || "null"); } catch (err) { rec = null; }
     if (!rec) return reply(request, 404, { ok: false, error: "Not connected." });
-    return reply(request, 200, { ok: true, me: rec.me, sent: rec.sent });
+    return reply(request, 200, { ok: true, me: rec.me, sent: rec.sent, ...(rec.gold ? { gold: rec.gold } : {}) });
   }
   const secret = (request.headers.get("Authorization") || "").replace(/^Bearer /, "");
   if (!/^[0-9a-f]{64}$/.test(secret) || (await sha256(secret)).slice(0, 32) !== id) return reply(request, 401, { ok: false, error: "Not allowed." });
@@ -431,19 +445,19 @@ async function handleMe(request, env, id) {
   if (text.length > ME_MAX_BYTES) return reply(request, 413, { ok: false });
   let e;
   try { e = JSON.parse(text); } catch (err) { return reply(request, 400, { ok: false, error: "Couldn't read that." }); }
-  const me = meLine(e && e.me), now = Date.now();
+  const me = meLine(e && e.me), gold = goldLine(e && e.gold), now = Date.now();
   if (!me) return reply(request, 400, { ok: false, error: "Nothing to show yet." });
   const sent = Number.isInteger(e.sent) && e.sent > 1.7e12 && e.sent <= now + 60000 ? e.sent : now;
   let old = null;
   try { old = JSON.parse((await env.SCANS.get(key)) || "null"); } catch (err) { old = null; }
-  if (old && old.me === me && sent - old.sent < ME_SAME_MS) return reply(request, 200, { ok: true, same: true });
+  if (old && old.me === me && (old.gold || "") === gold && sent - old.sent < ME_SAME_MS) return reply(request, 200, { ok: true, same: true });
   // a flood is stopped before it costs a write, in this copy's own memory (as uploads are)
   const who = (await sha256((request.headers.get("CF-Connecting-IP") || "unknown") + "|" + (env.PULL_KEY || ""))).slice(0, 16);
   if (meWrites.size > 5000) meWrites.clear();
   const lately = (meWrites.get(who) || []).filter((t) => now - t < 3600000);
   if (lately.length >= ME_PER_HOUR) return reply(request, 429, { ok: false, error: "Too many just now." });
   meWrites.set(who, lately.concat(now));
-  try { await env.SCANS.put(key, JSON.stringify({ me, sent }), { expirationTtl: ME_KEEP_DAYS * 86400 }); }
+  try { await env.SCANS.put(key, JSON.stringify(gold ? { me, sent, gold } : { me, sent }), { expirationTtl: ME_KEEP_DAYS * 86400 }); }
   catch (err) { return reply(request, 503, { ok: false, error: "Full for today." }); }
   return reply(request, 200, { ok: true });
 }

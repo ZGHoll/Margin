@@ -319,6 +319,113 @@
     });
   }, { size() { (this.lays || []).forEach(f => f()); } });
 
+  // ------------------------------------------------------------------ Your ledger: what the auction house earned and cost you, as one line (Zach, 12/29/2026)
+  // From the Windows app, with "Add my auction house gold to it" on. The line the addon writes (MarginLedger.lua, siteLine):
+  // a1;since;last day;items since;before;days;today;7 days;30 days;all. Every stretch ends on its last day, so the numbers,
+  // the line and the items always speak of the same days.
+  const dayOf = s => Math.floor(Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8)) / 864e5), hereToday = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+  function readLedger(line) {
+    const p = String(line || "").split(";"), n36 = x => x ? parseInt(x, 36) || 0 : 0, two = x => { const q = x.split("."); return [n36(q[0]), n36(q[1])]; };
+    if (p.length !== 10 || p[0] !== "a1" || !p[2]) return null;
+    const list = s => s ? s.split(",").map(x => { const q = x.slice(1).split("."); return { sold: x[0] === "s", id: n36(q[0]), q: n36(q[1]), g: n36(q[2]) }; }) : [];
+    const days = p[5].split(",").map(two), end = dayOf(p[2]);
+    return { since: dayOf(p[1]), end, from: p[3] ? dayOf(p[3]) : end, before: two(p[4]), days, items: { d: list(p[6]), w: list(p[7]), m: list(p[8]), a: list(p[9]) } };
+  }
+  const gold = v => Math.abs(v) >= 1e6 ? M(Math.round(v / 1e4) * 1e4) : M(v), plus = v => (v > 0 ? "+" : "") + gold(v);
+  const SPAN = { d: 1, w: 7, m: 30 };
+  page("ledger", `<div class="k-wrap k-ld"><div class="k-ld0" hidden><h1>Your ledger</h1><p class="k-sub">Nothing here yet. It shows what the auction house earned and cost you, day by day, and comes from Margin's Windows app: turn on "Keep margintools.app up to date" there, then "Add my auction house gold to it".</p><a class="k-btn nv" href="/client">About the Windows app</a></div>
+    <div class="k-ld1" hidden><div class="k-ldt"><div><h1>Your ledger</h1><p class="k-sub">What the auction house earned and cost you</p></div><div class="k-ldw"></div></div>
+    <div class="k-ldn"><div><span>Earned</span><b></b></div><div><span></span><b></b></div><div><span>Spent</span><b></b></div></div>
+    <div class="k-ldb" aria-hidden="true"><i class="e"></i><i class="s"></i><i class="t te"></i><i class="t ts"></i></div>
+    <div class="k-ldc" role="slider" tabindex="0" aria-label="Day to look at" aria-valuemin="1"><div class="k-ldp"></div><div class="k-lds"><b></b><span></span></div></div>
+    <div class="k-ldl"><section><h3>Best days</h3><ul></ul></section><section><h3>Sold best</h3><ul></ul></section><section><h3>Spent most on</h3><ul></ul></section></div><p class="k-ldf k-soft"></p></div></div>`,
+  function (el) {
+    const P = this, box = $(".k-ldb", el), c = $(".k-ldc", el);
+    P.way = store.get("ledger", "a");
+    // the bar: whoever is ahead is the arrow, pushing into the other. Two halves that stretch, and a point for each
+    const [e, s, te, ts] = $$("i", box);
+    P.bar = new Spring(x => {
+      const W = box.clientWidth, t = 13, a = clamp(x, 0, 1) * W, lead = x >= 0.5, all = x <= 0 || x >= 1, at = lead ? a - t + 1 : a + t - 1;
+      e.style.transform = `scaleX(${(all ? clamp(x, 0, 1) : at / W).toFixed(4)})`;
+      s.style.transform = `scaleX(${(all ? 1 - clamp(x, 0, 1) : 1 - at / W).toFixed(4)})`;
+      te.style.opacity = !all && lead ? 1 : 0; ts.style.opacity = !all && !lead ? 1 : 0;
+      te.style.transform = `translate3d(${(a - t).toFixed(1)}px,0,0)`; ts.style.transform = `translate3d(${(a - 4).toFixed(1)}px,0,0)`;
+    }, 0.5, 16);
+    P.bar.end = 0.0006;
+    P.dayName = d => d === hereToday() ? "Today" : md(d);
+    P.sums = way => { const l = P.l, n = Math.min(SPAN[way] || Infinity, l.days.length), a = way === "a" ? l.before.slice() : [0, 0]; l.days.slice(-n).forEach(d => { a[0] += d[0]; a[1] += d[1]; }); return { n, up: a[0], down: a[1] }; };
+    // the line: how far ahead you were at the end of each day of the stretch. A single day has no line: its week, with it lit
+    P.line = now => {
+      const l = P.l, way = P.way, n = Math.min(way === "d" ? 7 : SPAN[way] || Infinity, l.days.length), first = l.end - n + 1, W = c.clientWidth, H = P.h = $(".k-ldp", c).clientHeight;
+      let v = way === "a" ? l.before[0] - l.before[1] : 0;
+      const pts = [v].concat(l.days.slice(-n).map(d => (v += d[0] - d[1]))), hi = Math.max(0, ...pts), lo = Math.min(0, ...pts), X = k => 1 + (W - 9) * k / n, Y = p => 8 + (H - 16) * (hi > lo ? (hi - p) / (hi - lo) : 0.5);
+      P.pts = pts; P.X = X; P.Y = Y; P.n = n; P.first = first;
+      const xy = pts.map((p, k) => X(k).toFixed(1) + " " + Y(p).toFixed(1)), z = Y(0).toFixed(1), id = "ld" + (P.turn = (P.turn || 0) + 1), d = "M" + xy.join("L"), one = way === "d" && n > 1;
+      const old = $$(".k-ldg", c), g = document.createElement("div"), mid = first + (n >> 1);
+      g.className = "k-ldg";
+      g.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><defs><linearGradient id="${id}a" x1="0" x2="0" y1="0" y2="${z}" gradientUnits="userSpaceOnUse"><stop offset="0" class="ga"/><stop offset="1" class="gz"/></linearGradient><linearGradient id="${id}b" x1="0" x2="0" y1="${z}" y2="${H}" gradientUnits="userSpaceOnUse"><stop offset="0" class="hz"/><stop offset="1" class="ha"/></linearGradient>
+        <clipPath id="${id}u"><rect x="0" y="0" width="${W}" height="${z}"/></clipPath><clipPath id="${id}d"><rect x="0" y="${z}" width="${W}" height="${(H - z).toFixed(1)}"/></clipPath></defs>
+        <g class="${one ? "dim" : ""}"><path d="${d}V${z}H${X(0).toFixed(1)}Z" fill="url(#${id}a)" clip-path="url(#${id}u)"/><path d="${d}V${z}H${X(0).toFixed(1)}Z" fill="url(#${id}b)" clip-path="url(#${id}d)"/><path class="l" d="${d}"/></g><path class="z" d="M0 ${z}H${W}"/>${one ? `<path class="l" d="M${xy[n - 1]}L${xy[n]}"/>` : ""}<g class="at"><path class="v" d="M0 -8V${H}"/></g><circle r="6"/></svg>
+        <div class="k-ldx"><span>${P.dayName(first)}</span>${n > 3 && W > 300 ? `<span style="left:${X(n >> 1).toFixed(0)}px">${md(mid)}</span>` : ""}${n > 1 ? `<span>${P.dayName(l.end)}</span>` : ""}</div>`;
+      c.firstElementChild.append(g);
+      if (now || calmQ.matches) old.forEach(x => x.remove()); else { g.classList.add("in"); old.forEach(x => { x.classList.add("out"); setTimeout(() => x.remove(), 200); }); }
+      c.setAttribute("aria-valuemax", n);
+      P.show(n);
+    };
+    P.show = k => {   // the day pointed at; the last one when nothing is
+      const l = P.l, d = P.first + k - 1, day = l.days[l.days.length - P.n + k - 1], v = P.pts[k], x = P.X(k), g = $(".k-ldg:not(.out)", c), s2 = $(".k-lds", c), net = day[0] - day[1], own = P.way === "d";
+      P.k = k;
+      $(".at", g).setAttribute("transform", `translate(${x.toFixed(1)} 0)`);
+      $("circle", g).setAttribute("transform", `translate(${x.toFixed(1)} ${P.Y(v).toFixed(1)})`);
+      const says = own ? `${P.dayName(d)}: ${plus(net)}` : `${P.dayName(d)}: ${v < 0 ? gold(-v) + " behind" : gold(v) + " ahead"}`, more = day[0] || day[1] ? `${gold(day[0])} earned, ${gold(day[1])} spent that day` : "nothing that day";
+      $("b", s2).innerHTML = says; $("span", s2).innerHTML = more;
+      const w = s2.offsetWidth / 2, W = c.clientWidth;
+      s2.style.transform = `translate3d(${(clamp(x, w, Math.max(w, W - w)) - w).toFixed(1)}px,0,0)`;
+      c.setAttribute("aria-valuenow", k); c.setAttribute("aria-valuetext", s2.innerText.replace(/\s+/g, " "));
+    };
+    const under = e => { const q = c.getBoundingClientRect(); return clamp(Math.round(((e.clientX - q.left) / scale() - 1) / (c.clientWidth - 9) * P.n), 1, P.n); };
+    const at = e => { if (P.l && under(e) !== P.k) P.show(under(e)); c.classList.add("on"); }, off = () => { c.classList.remove("on"); if (P.l) P.show(P.n); };
+    c.addEventListener("pointermove", at); c.addEventListener("pointerdown", at);
+    c.addEventListener("pointerleave", off); c.addEventListener("pointercancel", off);
+    c.addEventListener("focus", () => { if (c.matches(":focus-visible")) c.classList.add("on"); }); c.addEventListener("blur", off);
+    c.addEventListener("keydown", e => {
+      const by = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -7, PageUp: 7 }[e.key], to = e.key === "Home" ? 1 : e.key === "End" ? P.n : by ? clamp(P.k + by, 1, P.n) : 0;
+      if (!to || !P.l) return;
+      e.preventDefault(); c.classList.add("on"); P.show(to);
+    });
+    P.fill = now => {
+      const l = P.l, way = P.way, t = P.sums(way), both = t.up >= 1e6 && t.down >= 1e6, net = both ? (Math.round(t.up / 1e4) - Math.round(t.down / 1e4)) * 1e4 : t.up - t.down, [a, b, d] = $$(".k-ldn > div", el);
+      $("b", a).innerHTML = gold(t.up); $("b", d).innerHTML = gold(t.down);
+      $("span", b).textContent = net < 0 ? "Behind" : "Ahead"; $("b", b).innerHTML = net > 0 ? "+" + gold(net) : gold(-net); $("b", b).className = net > 0 ? "pos" : "";
+      const all = t.up + t.down, r = all ? t.up / all : 0.5;
+      box.classList.toggle("no", !all);
+      P.bar.go(t.up && t.down ? clamp(r, 0.03, 0.97) : r, now);
+      P.line(now);
+      const [days, sold, bought] = $$(".k-ldl section", el), best = way === "d" ? [] : l.days.slice(-t.n).map((x, k) => [l.end - t.n + 1 + k, x[0] - x[1]]).filter(x => x[1] > 0).sort((x, y) => y[1] - x[1] || y[0] - x[0]).slice(0, 3);
+      days.hidden = !best.length;
+      days.parentNode.classList.toggle("two", !best.length);
+      $("ul", days).innerHTML = best.map(x => `<li><b>${P.dayName(x[0])}</b><span class="w pos">+${gold(x[1])}</span></li>`).join("");
+      const list = (box2, on, none) => { const L = l.items[way].filter(x => x.sold === on); $("ul", box2).innerHTML = L.map(x => `<li>${ico(x.id)}<b>${tip(x.id, nameOf(x.id))}</b><span class="k-soft">x${x.q.toLocaleString("en-US")}</span><span class="w">${gold(x.g)}</span></li>`).join("") || `<li class="k-soft none">${none}</li>`; };
+      list(sold, true, t.up ? "Not known by item" : "Nothing sold"); list(bought, false, t.down ? "Not known by item" : "Nothing bought");
+      const sent = MarginSync.when(P.sent), start = way === "a" ? l.since : l.end - t.n + 1;
+      $(".k-ldf", el).textContent = `${l.from > start && t.up + t.down ? `Items are counted from ${md(l.from)}. ` : ""}All characters on the account together, after the auction house's cut. Sent by the Windows app ${/:/.test(sent) ? "at" : "on"} ${sent}.`;
+    };
+  },
+  function (s) {
+    const P = this, el = P.el, app = window.MarginSync && MarginSync.app && MarginSync.app(), l = app && app.gold ? readLedger(app.gold) : null, key = sig(app && app.gold, app && app.sent, hereToday(), Object.keys(A.icons.icons).length, !!A.names);
+    if (key === P.key) { P.fit(); return; }
+    P.key = key;
+    $(".k-ld0", el).hidden = !!l; $(".k-ld1", el).hidden = !l;
+    const first = !P.l;
+    P.l = l;
+    if (!l) return;
+    P.sent = app.sent;
+    if (!l.items[P.way]) P.way = "a";
+    const day = l.end === hereToday() ? "Today" : l.end === hereToday() - 1 ? "Yesterday" : md(l.end), ways = [["d", day], ["w", "Week"], ["m", "Month"], ["a", phone() ? "All" : "Since you started"]];
+    if (!P.seg) P.seg = new Seg($(".k-ldw", el), ways, P.way, v => { P.way = v; store.set("ledger", v); P.fill(); }, "Which days"); else P.seg.fill(ways, P.way);
+    P.fill(first);
+  }, { size() { if (this.l) this.fill(true); } });
+
   // ------------------------------------------------------------------ Full clears: how long you've got decides which one is worth it
   const span = d => { const a = String(d.levels).split("-").map(Number); return [a[0] || 1, a[1] || a[0] || 60]; };
   const atLevel = (dj, vd, lv) => (A.dungeonRows(dj, A.key(), prefs.group, 0, (vd || {}).dungeons) || []).filter(r => { const [a, b] = span(r.d); return a <= lv + 2 && b >= lv - 2 && r.total > 0; });

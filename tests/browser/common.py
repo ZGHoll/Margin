@@ -12,7 +12,7 @@ import json, os, re, sys, tempfile, time, urllib.error, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SITE = os.path.join(ROOT, "site")
 FIX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
-SECTIONS = ["plan", "crafting", "gathering", "routes", "flips", "dungeons", "raid", "disenchant", "crates", "prices", "call", "addon"]
+SECTIONS = ["plan", "crafting", "gathering", "routes", "flips", "dungeons", "raid", "disenchant", "crates", "prices", "call", "ledger", "addon"]
 
 
 def read(path):
