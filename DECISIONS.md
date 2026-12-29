@@ -310,6 +310,10 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Auction house
 
+- **Scan at the auction house** (12/28/2026, Zach: "I think we should have the ability to scan, and then yes, live scan and maybe micro updates", then "1 Slim bar" of two): Blizzard's feed is hourly and the
+  game reads price files only at login or /reload, so fresher prices can only come from the house itself. A slim bar under Sell, Buy and Auctions says how old the prices are, with Scan beside it. The newest price
+  wins: a scan, an item's own search, or the hourly file. Between clicks Margin rechecks your bags and auctions (Settings "Live prices at the auction house"). The market price is worked out as the price file does
+  it (the cheapest 20%). Scans stay on your PC: shared ones could be faked.
 - **Tooltips show today's price first, then the usual one** (12/28/2026, Zach: "2 Addons show the same price, we show one different", then "1 Two lines" of two mockups; from 2.0.9): "Margin: now 14s 55c",
   under it "Usually 16s 38c · 11% under usual · 40 min ago". Only the usual price looked wrong beside other addons. Today's price is in the price file for every item with a usual one (`now`, and
   `time` for the age). Over 3 hours old it says "latest", not "now". The "Solid" line is gone; the Fair and Rough warnings stay. The prices stay Blizzard's own: nothing is read from other addons.
