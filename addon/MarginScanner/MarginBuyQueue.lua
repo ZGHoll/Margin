@@ -577,7 +577,7 @@ function BQ.refresh()
       local why = wary(x, s)
       BQ.onButton = s.auction
       warn = check ~= nil and check.auction == s.auction and why ~= nil
-      ready = throttleReady()
+      ready = MarginHouse.looksFree()
       setT(f.info.text, note or why and (warn and why .. " Click again to buy it." or why) or ("The cheapest of " .. #singles[x.id] .. " listed" .. (x.need > 1 and (" \194\183 need " .. x.need) or "")))
       setT(b.text, (warn and "Confirm " or "Buy 1 for ") .. plain(s.price))
     elseif none[x.id] then
@@ -590,11 +590,11 @@ function BQ.refresh()
     end
   elseif none[x.id] and not est[x.id] then
     -- only items with nothing listed are left: say so (the button looks again)
-    ready = throttleReady()
+    ready = MarginHouse.looksFree()
     setT(f.info.text, note or "None listed at your auction house right now.")
     setT(b.text, "Look again")
   else
-    ready = throttleReady()
+    ready = MarginHouse.looksFree()
     local e = estFor(x)
     local have = x.want - x.need
     local line = "Need " .. x.need .. (have > 0 and (" (have " .. have .. ")") or "")
@@ -642,7 +642,7 @@ function BQ.tick()
   end
   -- drawn again only when something it shows changed, or once a second (12/21: ten times a second made small hitches)
   p = MS and MS.pending
-  local look = (p and p.id .. p.state .. (p.total or "") or "") .. "|" .. tostring(free) .. "|" .. (note or "")
+  local look = (p and p.id .. p.state .. (p.total or "") or "") .. "|" .. tostring(MarginHouse.looksFree()) .. "|" .. (note or "")
     .. "|" .. (check and check.auction or "") .. "|" .. (front or "")
   if look ~= BQ.look or t - (BQ.drawnAt or 0) >= 1 or t < (BQ.drawnAt or 0) then
     BQ.look = look

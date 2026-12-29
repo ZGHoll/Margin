@@ -229,6 +229,14 @@ local SENDS = { "SendSearchQuery", "SearchForItemKeys", "SendBrowseQuery", "Quer
   "ReplicateItems" }
 local function goldDb() return MarginGold and MarginGold.db and MarginGold.db() end
 function MH.timing() local d = goldDb() return d and d.ahTimer == true or false end
+-- Free, as far as a button shows it: a scan keeps the house busy for half a second a page, and a button that turned grey
+-- each time only flickered (Zach, 12/28/2026: "constantly flashing"). A click still checks for real, and makes the scan wait.
+function MH.looksFree()
+  local AH = C_AuctionHouse
+  if not (AH and AH.IsThrottledMessageSystemReady) then return true end
+  local ok, v = pcall(AH.IsThrottledMessageSystemReady)
+  return not ok or v ~= false or (MarginScan ~= nil and MarginScan.reading())
+end
 -- "MarginScanner/MarginBuyQueue.lua:166": the first addon file in a stack that isn't this one.
 local function sender()
   for addon, file, line in tostring(debugstack and debugstack(3, 12, 0) or ""):gmatch("AddOns/([^/\n]+)/([^\n]-%.lua)[^\n]-:(%d+)") do

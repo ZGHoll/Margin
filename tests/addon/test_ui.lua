@@ -86,6 +86,26 @@ local tip = { GetItem = function() return "x", "|Hitem:10620::|h" end, AddDouble
 UI.itemTooltip(tip)
 check("price line added", lines[1] and lines[1]:find("Margin", 1, true) ~= nil, lines[1])
 check("one redraw", shows == 1, shows)
+UI.itemTooltip(tip, true)
+check("while the game builds it: no redraw of Margin's own (the game shows it right after)", shows == 1 and #lines >= 2, shows)
+-- /margin lag: the game's own measuring, only for the slow frames
+do
+  Enum = Enum or {} Enum.AddOnProfilerMetric = { LastTime = 3 }
+  local took = { MarginScanner = 1, Other = 30 }
+  C_AddOns = C_AddOns or {}
+  C_AddOns.GetNumAddOns = function() return 3 end
+  C_AddOns.GetAddOnInfo = function(i) return ({ "MarginScanner", "Other", "Off" })[i] end
+  C_AddOns.IsAddOnLoaded = function(i) return i < 3 end
+  C_AddOnProfiler = { IsEnabled = function() return true end, GetAddOnMetric = function(name) return took[name] end, GetOverallMetric = function() return 31 end }
+  SlashCmdList.MARGINSCANNER("lag")
+  local f = UI.lagFrame
+  for i = 1, 1000 do if f.shown == false then break end f.scripts.OnUpdate(f, i % 10 == 0 and 0.1 or 0.02) end
+  check("lag: names who took the slow frames", CHAT[#CHAT]:find("Other 30%%, MarginScanner 1%%") ~= nil and CHAT[#CHAT]:find("the worst 100 ms", 1, true) ~= nil, CHAT[#CHAT])
+  check("lag: kept in the save", MarginScannerDB.lagLog and #MarginScannerDB.lagLog == 1)
+  C_AddOnProfiler = nil
+  SlashCmdList.MARGINSCANNER("lag")
+  check("lag: a game without it says so", CHAT[#CHAT]:find("can't measure", 1, true) ~= nil, CHAT[#CHAT])
+end
 -- Shift: the game redraws the tooltip that's up, once a press; never in a fight, never for another key
 local again = 0
 GameTooltip.RefreshDataNextUpdate = function() again = again + 1 end

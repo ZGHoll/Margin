@@ -924,6 +924,7 @@ function SQ.fits(f, ...)
   end
 end
 local lastKey
+local early = -1e9   -- a click on Post that found a scan's page on its way
 function SQ.refresh()
   if not SQ.shouldShow() then
     if win and win:IsShown() then win:Hide() end
@@ -971,7 +972,7 @@ function SQ.refresh()
     ready = true
     setT(f.info.text, "|cffff9040" .. (note or "The auction house asks you to confirm this one.") .. "|r")
     setT(b.text, "Confirm post")
-  elseif not SQ.ready(e) then
+  elseif not SQ.ready(e) and not (priced(e) and MarginHouse.looksFree()) then
     setT(f.info.text, "Looking up the lowest listing...")
     setT(b.text, "Checking price...")
   elseif okBelow[e.id] and belowVendor(e.id, SQ.priceFor(e.id) or e.each) then
@@ -1001,7 +1002,7 @@ function SQ.refresh()
     local full = function(c) return MarginGold and MarginGold.coins and MarginGold.coins(c) or plain(c) end   -- with copper
     local line = low and ("Lowest " .. full(low) .. " \194\183 you " .. full(each) .. " each")
       or ((known(e.id) and "None listed" or "Not checked") .. " \194\183 Margin price " .. coins(each))
-    setT(f.info.text, note or (dep and SQ.fits(f, line .. " \194\183 deposit " .. coins(dep), line .. " \194\183 deposit " .. coins(math.ceil(dep / 100) * 100))) or line)
+    setT(f.info.text, note or GetTime() - early < 1.5 and "The auction house was busy for a moment. Click again." or (dep and SQ.fits(f, line .. " \194\183 deposit " .. coins(dep), line .. " \194\183 deposit " .. coins(math.ceil(dep / 100) * 100))) or line)
     setT(b.text, "Post " .. (qty > 1 and (qty .. " ") or "") .. "for " .. plain(each * qty))
   end
   b.ready = ready
@@ -1055,7 +1056,10 @@ function SQ.post()
   if e and MarginHouse.time and not (posting and posting.id ~= e.id) then
     MarginHouse.time("sell", "click", e.id, not go and (posting and "the last post was still on its way" or not priced(e) and "no price yet" or "the house was busy") or nil)
   end
-  if not go then return false end
+  if not go then
+    if priced(e) and MarginScan and MarginScan.reading() then early = GetTime() SQ.refresh() end   -- (a scan's page: it waits for you now)
+    return false
+  end
   local loc = locFor(e)
   if not (AH and loc) then return false end
   -- the slot must still hold this item: a bag moved since the list was made could put something else there,

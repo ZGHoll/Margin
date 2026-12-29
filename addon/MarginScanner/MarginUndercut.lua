@@ -509,7 +509,7 @@ function MU.refresh()
   end
   win = win or MU.make()
   local f, setT = win, B.setT
-  local free = ready()
+  local free = MarginHouse.looksFree()
   S.dirty, S.free, S.drawnAt = false, free, now()
   B.place(f)
   local n, up = drawList(f, B)
@@ -588,7 +588,7 @@ function MU.tick()
   if S.sent and now() - S.sent >= 4 then S.sent, S.dirty, S.checkedAt = nil, true, 0 end   -- (no answer: your auctions are read again)
   MU.check()
   local t = now()
-  if S.dirty or ready() ~= S.free or t - (S.drawnAt or 0) >= 1 or t < (S.drawnAt or 0) then MU.refresh() end
+  if S.dirty or MarginHouse.looksFree() ~= S.free or t - (S.drawnAt or 0) >= 1 or t < (S.drawnAt or 0) then MU.refresh() end
 end
 
 function MU.tabShown()

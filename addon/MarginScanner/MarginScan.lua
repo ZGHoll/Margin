@@ -79,6 +79,7 @@ end
 function SC.price(id, house)
   local s = scanOf(house)
   local p, t = s and s.map[id], s and s.t
+  if s and not p and SC.gear(id) then t = nil end   -- (a scan leaves most weapons and armor out: not the same as none listed)
   local l = live[house] and live[house][id]
   if l and (not t or l[2] >= t) then p, t = l[1] or nil, l[2] end
   return p, t
@@ -179,8 +180,15 @@ local function pace(dt) usual = usual + (math.min(dt, 0.1) - usual) * 0.05 end
 
 -- The game's item classes, a few to a search. The last one is small on purpose: every single item you look at makes the
 -- game go through the whole list of the last search again.
-local CLASSES = { { 7, 5 }, { 0, 8, 3 }, { 9 }, { 2 }, { 4 }, { 1, 6, 11, 12, 13, 15 } }
+-- Weapons and armor only from rare up: the green and white ones were most of the pages (12/28/2026: 50 pages, 41 seconds,
+-- and still not through armor), and their price is the hourly file's. Yours are looked up on their own when you sell them.
+local CLASSES = { { 7, 5 }, { 0, 8, 3 }, { 9 }, { 2, 4, rare = true }, { 1, 6, 11, 12, 13, 15 } }
 SC.CLASSES = CLASSES
+local PAGES = { 9, 8, 14, 6, 3 }   -- pages each took, about; what the last scan found from then on (MarginScannerDB.scanPages)
+local function gear(id)
+  local class = C_Item and C_Item.GetItemInfoInstant and select(6, C_Item.GetItemInfoInstant(id))
+  return class == 2 or class == 4
+end
 
 local function log(j, how)
   local d = MarginScannerDB
@@ -203,17 +211,27 @@ local function stop(how, text)
   if SC.changed then pcall(SC.changed) end
 end
 
--- How far a scan is, 0 to 1 (nil: none is running).
+SC.gear = gear
+-- How far a scan is, 0 to 1 (nil: none is running). Never backwards.
 function SC.state()
   if not job then return nil end
-  return math.min(1, (job.class - 1 + math.min(0.9, job.page * 0.3)) / #CLASSES)
+  local had = type(MarginScannerDB) == "table" and type(MarginScannerDB.scanPages) == "table" and MarginScannerDB.scanPages or PAGES
+  local sofar, all = 0, 0
+  for i = 1, #CLASSES do
+    local most = tonumber(had[i]) or PAGES[i]
+    if i < job.class then most = job.took[i] or most sofar = sofar + most
+    elseif i == job.class then most = math.max(most, job.page + 1) sofar = sofar + job.page end
+    all = all + most
+  end
+  job.far = math.max(job.far, math.min(0.99, sofar / math.max(1, all)))
+  return job.far
 end
 -- A scan's page is on its way: not the answer Sell waits for.
 function SC.reading() return job ~= nil and job.sent ~= nil end
 
 local function begin(auto)
   job = { at = GetTime(), auto = auto, class = 1, page = 0, pages = 0, again = 0, tries = 0, held = 0, count = 0, frames = 0, time = 0, worst = 0, own = 0,
-    usual = usual, low = {}, made = {}, rows = {} }
+    usual = usual, low = {}, made = {}, rows = {}, took = {}, far = 0 }
   worker:Show()
   if SC.changed then pcall(SC.changed) end
 end
@@ -330,18 +348,32 @@ local function finish(j)
   local house, t = j.house, clock()
   SC.take(house, t, j.made, true, true)
   SC.last = { house = house, n = j.count, at = GetTime() }
+  MarginScannerDB.scanPages = j.took
   local name = MarginAuction.houseName and MarginGold.houseShort(MarginAuction.houseName(house)) or house
   return "done", string.format("prices for %s items at %s are live (%.0f seconds).", commas(j.count), name, GetTime() - j.at)
 end
 
--- You're about to buy, post or cancel (or just did): the auction house takes one thing at a time, and it's yours.
+-- You're about to buy, post or cancel (or just did): the auction house takes one thing at a time, and it's yours. The
+-- mouse moving over one of the three windows counts, or resting on its button for up to ten seconds.
+local mx, my, moved = nil, nil, -1e9
+local function watchMouse()
+  local x, y
+  if GetCursorPosition then x, y = GetCursorPosition() end
+  if x ~= mx or y ~= my then
+    if mx then moved = GetTime() end
+    mx, my = x, y
+  end
+end
 local function yours()
   if GetTime() - (MarginHouse.clicked or -1e9) < SC.HOLD then return true end
   if buying() then return true end
   for _, q in ipairs({ MarginSellQueue, MarginBuyQueue, MarginUndercut }) do
     local w = q and q.window and q.window()
-    local b = w and w:IsShown() and rawget(w, "button")
-    if b and b:IsMouseOver() then return true end
+    local ago = GetTime() - moved
+    if w and ago < 10 and w:IsShown() then
+      local b = rawget(w, "button")
+      if ago < 1 and w:IsMouseOver() == true or b and b:IsMouseOver() == true then return true end
+    end
   end
   if MarginSellQueue and MarginSellQueue.browsing and MarginSellQueue.browsing() then return true end   -- (its own search is out)
   return SC.inUse()
@@ -366,7 +398,12 @@ local function ask(j)
   if j.page == 0 then
     local filters = {}
     for i, c in ipairs(CLASSES[j.class]) do filters[i] = { classID = c } end
-    ok, err = pcall(A.SendBrowseQuery, { searchString = "", filters = {}, itemClassFilters = filters,
+    local quality = {}
+    if CLASSES[j.class].rare then
+      local F = Enum and Enum.AuctionHouseFilter or {}
+      quality = { F.RareQuality, F.EpicQuality, F.LegendaryQuality }
+    end
+    ok, err = pcall(A.SendBrowseQuery, { searchString = "", filters = quality, itemClassFilters = filters,
       sorts = { { sortOrder = sort.Price or 0, reverseSort = false }, { sortOrder = sort.Name or 1, reverseSort = false } } })
   else
     ok, err = pcall(A.RequestMoreBrowseResults)
@@ -406,12 +443,14 @@ local function lost()
 end
 
 local function step(j, dt)
+  watchMouse()
   if j.co then
     local more, err = MarginUI.piece(j.co, SC.BUDGET)
     if err then error(err, 0) end
     if more then return end
     j.co = nil
     if j.ending then stop(j.how, j.text) return end
+    j.took[j.class] = j.page
     j.class, j.page, j.asked = j.class + 1, 0, nil
     if j.class > #CLASSES then
       j.ending = true

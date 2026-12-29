@@ -1190,6 +1190,50 @@ function UI.timed(name, fn, ...)
   if ms > p.max then p.max = ms end
   return r1, r2, r3
 end
+-- /margin lag: which addon the slow frames come from, by the game's own measuring (12/28/2026). For 20 seconds every frame
+-- over 40 ms asks it what each addon took. Said in chat, and kept in MarginScannerDB.lagLog (never uploaded).
+local lag = CreateFrame("Frame")
+lag:Hide()
+UI.lagFrame = lag   -- (for tests)
+function UI.lag(say)
+  local P, M = C_AddOnProfiler, Enum and Enum.AddOnProfilerMetric
+  if not (P and P.GetAddOnMetric and M and M.LastTime) or P.IsEnabled and not P.IsEnabled() then say("this version of the game can't measure addons.") return end
+  local names, A = {}, C_AddOns
+  for i = 1, A and A.GetNumAddOns and A.GetNumAddOns() or 0 do
+    local name = A.GetAddOnInfo(i)
+    if name and A.IsAddOnLoaded(i) then names[#names + 1] = name end
+  end
+  local r = { left = 20, frames = 0, time = 0, slow = 0, slowTime = 0, worst = 0, addons = 0, by = {}, tips = perf.tooltips and { perf.tooltips.ms, perf.tooltips.n } or { 0, 0 } }
+  say("measuring for 20 seconds. Do what makes the game stutter.")
+  lag:SetScript("OnUpdate", function(_, dt)
+    r.left, r.frames, r.time = r.left - dt, r.frames + 1, r.time + dt * 1000
+    if dt > 0.04 then
+      r.slow, r.slowTime, r.worst = r.slow + 1, r.slowTime + dt * 1000, math.max(r.worst, dt * 1000)
+      r.addons = r.addons + (P.GetOverallMetric and P.GetOverallMetric(M.LastTime) or 0)
+      for _, name in ipairs(names) do
+        local v = P.GetAddOnMetric(name, M.LastTime) or 0
+        if v > 0.05 then r.by[name] = (r.by[name] or 0) + v end
+      end
+    end
+    if r.left > 0 then return end
+    lag:Hide()
+    local list, bits = {}, {}
+    for name, v in pairs(r.by) do list[#list + 1] = { name, v } end
+    table.sort(list, function(a, b) return a[2] > b[2] end)
+    local function share(v) return string.format("%.0f%%", v / math.max(1, r.slowTime) * 100) end
+    for i = 1, math.min(8, #list) do bits[i] = list[i][1] .. " " .. share(list[i][2]) end
+    local tips = perf.tooltips or { ms = 0, n = 0 }
+    local text = string.format("%d frames of %.0f ms, %d slow ones, the worst %.0f ms. In the slow ones: all addons %s (%s), Margin %s, the rest is the game. Margin's tooltips: %d, %.2f ms each.",
+      r.frames, r.time / math.max(1, r.frames), r.slow, r.worst, share(r.addons), table.concat(bits, ", "), share(r.by.MarginScanner or 0), tips.n - r.tips[2], (tips.ms - r.tips[1]) / math.max(1, tips.n - r.tips[2]))
+    say(text)
+    if type(MarginScannerDB) == "table" then
+      MarginScannerDB.lagLog = type(MarginScannerDB.lagLog) == "table" and MarginScannerDB.lagLog or {}
+      table.insert(MarginScannerDB.lagLog, date("%m/%d %H:%M:%S ") .. text)
+      while #MarginScannerDB.lagLog > 5 do table.remove(MarginScannerDB.lagLog, 1) end
+    end
+  end)
+  lag:Show()
+end
 function UI.perfReport(say)
   local now = GetTime and GetTime() or 0
   local secs = math.max(1, now - (window.start or now))
@@ -1260,7 +1304,9 @@ function UI.reloadPromptHide() if reloadBox then reloadBox:Hide() end end
 -- Margin's price line, disenchant line and counts on your characters go on item tooltips (and items linked in chat) in one pass with one redraw.
 -- One short line an item; the rest while Shift is held (12/28/2026). Pressing or letting go of Shift redraws the tooltip.
 function UI.more() return IsShiftKeyDown and IsShiftKeyDown() and true or false end
-local function itemTooltip(tt)
+-- `building`: the game is still putting the tooltip together and shows it itself afterwards. Showing it here as well had it,
+-- and every addon that reacts to it, laid out twice (12/28/2026, Zach: stutters over a long list of gear).
+local function itemTooltip(tt, building)
   if not (tt and tt.GetItem) then return end
   local added, priced = false, false
   if MarginAuction and MarginAuction.tooltipLine then
@@ -1283,10 +1329,10 @@ local function itemTooltip(tt)
     local ok, r = pcall(MarginBags.tooltipLine, tt, true)
     added = added or (ok and r)
   end
-  if added then tt:Show() end
+  if added and not building then tt:Show() end
 end
 UI.itemTooltip = itemTooltip
-local function timedTooltip(tt) UI.timed("tooltips", itemTooltip, tt) end
+local function timedTooltip(tt, building) UI.timed("tooltips", itemTooltip, tt, building == true) end
 local shift = CreateFrame("Frame")
 pcall(shift.RegisterEvent, shift, "MODIFIER_STATE_CHANGED")
 shift:SetScript("OnEvent", function(_, _, key)
@@ -1299,7 +1345,7 @@ end)
 UI.shiftWatch = shift   -- (for tests)
 if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
   TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tt)
-    if tt == GameTooltip or tt == ItemRefTooltip then timedTooltip(tt) end
+    if tt == GameTooltip or tt == ItemRefTooltip then timedTooltip(tt, true) end
   end)
 else
   for _, tt in ipairs({ GameTooltip, ItemRefTooltip }) do

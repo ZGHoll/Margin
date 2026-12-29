@@ -451,6 +451,25 @@ do
   MarginHouse.setLow(list[3], 700) GT = GT + 10 SQ.tick()
   check("and no more", #searches == n + 2)
 end
+-- a scan's pages keep the house busy again and again: the button stays as it is (Zach, 12/28/2026: "constantly flashing")
+do
+  local AH, SC = C_AuctionHouse, MarginScan
+  local was, reading = AH.IsThrottledMessageSystemReady, SC.reading
+  GT = GT + 5 SQ.tick()
+  local text = SQ.window().button.text.text
+  check("scan: Post is up to begin with", text:find("^Post") ~= nil, text)
+  AH.IsThrottledMessageSystemReady = function() return false end
+  SC.reading = function() return true end
+  SQ.refresh()
+  check("scan: a page on its way doesn't change the button", SQ.window().button.text.text == text, SQ.window().button.text.text)
+  local before = MarginHouse.clicked
+  check("scan: a click just then posts nothing", SQ.post() == false)
+  check("...and says to click again", SQ.window().info.text.text:find("Click again", 1, true) ~= nil and MarginHouse.clicked == GT, SQ.window().info.text.text)
+  SC.reading = reading
+  SQ.refresh()
+  check("busy with anything else: it still waits", SQ.window().button.text.text == "Checking price...", SQ.window().button.text.text)
+  AH.IsThrottledMessageSystemReady = was GT = GT + 5 SQ.refresh()
+end
 MarginScannerDB.gold.sellQueue = false
 fireAll("AUCTION_HOUSE_SHOW")
 MarginAuction.redraw()

@@ -1217,6 +1217,7 @@ function MT.command(cmd, rest)
     say("Ready to craft in the profession window is " .. (db.craftNext == false and "OFF" or "ON") .. ". /margin craftnext on|off")
     return true
   end
+  if cmd == "lag" then if MarginUI then MarginUI.lag(say) end return true end
   if cmd == "perf" then
     setup()
     if MarginUI then

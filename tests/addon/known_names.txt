@@ -3,8 +3,8 @@
 # Globals read: Lua, the game's functions and frames, Margin's own tables.
 [read]
 AuctionHouseFrame AuctionHouseFrameDisplayMode BANK_CONTAINER BackdropTemplateMixin BuyMerchantItem
-COPPER_AMOUNT C_AddOns C_AuctionHouse C_CVar C_ChatInfo C_Container C_EquipmentSet C_Item C_Map
-C_MapExplorationInfo C_MerchantFrame C_NamePlate C_RestrictedActions C_Spell C_Timer C_TooltipInfo
+COPPER_AMOUNT C_AddOnProfiler C_AddOns C_AuctionHouse C_CVar C_ChatInfo C_Container C_EquipmentSet C_Item
+C_Map C_MapExplorationInfo C_MerchantFrame C_NamePlate C_RestrictedActions C_Spell C_Timer C_TooltipInfo
 C_TradeSkillUI ChatFontNormal ChatFrameUtil ChatFrame_SendTell ClearCursor ConsolePort CraftFrame CreateColor
 CreateFrame CreateVector2D CursorHasItem DEFAULT_CHAT_FRAME DoTradeSkill EJ_GetCurrentTier
 EJ_GetEncounterInfoByIndex EJ_GetInstanceByIndex EJ_GetInstanceForMap EJ_GetNumTiers EJ_SelectTier Enum
