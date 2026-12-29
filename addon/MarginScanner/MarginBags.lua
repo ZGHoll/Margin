@@ -96,7 +96,7 @@ end
 
 -- The tooltip line (MarginUI's one tooltip pass). Shown when any character has some, not only this one's bags.
 function MB.tooltipLine(tt, noShow)
-  if not (MB.on() and tt and tt.GetItem) then return end
+  if not (MB.on() and tt and tt.GetItem) or not (MarginUI.more and MarginUI.more()) then return end   -- (with Shift: 12/28/2026)
   local _, link = tt:GetItem()
   local id = link and tonumber(link:match("item:(%d+)"))
   if not id then return end
@@ -110,7 +110,7 @@ function MB.tooltipLine(tt, noShow)
     local n = r.bags + r.bank
     parts[#parts + 1] = r.name .. " " .. n .. (r.bank > 0 and (" (bank " .. r.bank .. ")") or "")
   end
-  tt:AddDoubleLine(GOLDC .. "You have " .. total .. "|r", GREYC .. table.concat(parts, " \194\183 ") .. "|r")
+  tt:AddDoubleLine(GREYC .. "You have " .. total .. "|r", GREYC .. table.concat(parts, " \194\183 ") .. "|r")
   if not noShow then tt:Show() end
   return true
 end

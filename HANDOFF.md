@@ -57,7 +57,7 @@ something is done, take it out (git keeps it). The long version, with every fini
   its exact price, and small updates recheck bags and auctions every 45 seconds while nobody clicks. Newest price wins, the hourly file included. Kept per house, never uploaded; a scan's house is told by its prices.
   Each scan leaves a line in the saved file, `scanLog`: how long the answer took, slowest frame, which house matched. **Waiting on Zach:** one scan in game, then `/reload`; the slim bar with Scan
   (his pick, built, with its switch in Settings > Auction house, `gold.liveAH`) looked at in game. When both are fine: merge `scan` into `main`.
-- **Next: addon 2.0.9, on `main`, not released.** In it: the new craft requests, auction house times to copy, today's price first in item tooltips (12/28; needs the next hourly price file), Everloot's newest spots and the weekly audit's addon fixes (12/27).
+- **Next: addon 2.0.9, on `main`, not released.** In it: the new craft requests, auction house times to copy, item tooltips in one line, today's price first, the rest with Shift (12/28), Everloot's newest spots and the weekly audit's addon fixes (12/27).
   Test version 3 is with the testers (#general-testing) and the same files are in Zach's game folder. Needs their results, then Zach's "release it".
 - **Addon 2.0.8** is out (12/26, 4:30 PM, Europe; CurseForge file 10638168 and Wago, `addon-live` = c936cc6). 2.0.7 at noon, 2.0.6 the same morning. 12/25: 2.0.4 (everything that was waiting on `main`) and 2.0.5.
 - Store page text can't be changed by either store's API: it's pasted by hand or in Chrome, signed in (texts: `7 Store pages`).

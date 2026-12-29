@@ -310,9 +310,10 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Auction house
 
-- **Tooltips show today's price first, then the usual one** (12/28/2026, Zach: "2 Addons show the same price, we show one different", then "1 Two lines" of two mockups; from 2.0.9): "Margin: now 14s 55c",
-  under it "Usually 16s 38c · 11% under usual · 40 min ago". Only the usual price looked wrong beside other addons. Today's price is in the price file for every item with a usual one (`now`, and
-  `time` for the age). Over 3 hours old it says "latest", not "now". The "Solid" line is gone; the Fair and Rough warnings stay. The prices stay Blizzard's own: nothing is read from other addons.
+- **Tooltips are one line, the rest under Shift** (12/28/2026, Zach: "We need to clean up our tooltips I think, and remove clutter", then "1 One line" of three; from 2.0.9): "Margin  14s 55c · 11% under usual". Shift
+  adds the usual price, yesterday's, the cheapest just seen, when and where it was checked, why a price is only Fair, and who has it. Over 3 hours old the line says how old. Today's price comes first because the
+  usual one alone looked wrong beside other addons ("2 Addons show the same price, we show one different"). It's in the price file for every item with a usual one (`now`, and `time` for its age). Gear says what it
+  disenchants for. The prices stay Blizzard's own: nothing is read from other addons.
 - **A price move is news only past the item's own swing** (12/18/2026): Moving today and the tooltip's move line show
   an item (Solid or Fair price, 2+ listed) when today's price is further from yesterday's than 2.5x its usual (median)
   day-to-day change over the last 10 days, at least 5%; 10% with under 5 days to judge by. Over +400% or under -95%

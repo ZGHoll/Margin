@@ -119,25 +119,15 @@ local function coins(c)
   return tostring(c)
 end
 
-local function shortNames(out)
-  local names, seen = {}, {}
-  for _, o in ipairs(out) do
-    if o[2] >= 0.2 then
-      local n = MATS[o[1]] and MATS[o[1]][2] or "?"
-      if not seen[n] then seen[n] = true names[#names + 1] = n end
-    end
-  end
-  return table.concat(names, ", ")
-end
-
-function DE.addLines(tooltip, link, noShow)
+-- priced: the item has a price line already, so this one is only named.
+function DE.addLines(tooltip, link, noShow, priced)
   local d = db()
   if not link or (d and d.deTooltip == false) then return end
   local value, out, skill, sell = DE.value(link)
   if not value then return end
   local full = (d and d.deFull) or (IsShiftKeyDown and IsShiftKeyDown())
   if not full then
-    tooltip:AddDoubleLine(GOLDC .. "Margin: disenchant|r", GREENC .. "~" .. coins(value) .. "|r " .. GREYC .. "(" .. shortNames(out) .. ")|r")
+    tooltip:AddDoubleLine(priced and (GREYC .. "Disenchant|r") or (GOLDC .. "Margin|r"), (priced and "" or (GREYC .. "disenchant |r")) .. coins(value))
     if not noShow then tooltip:Show() end
     return true
   end

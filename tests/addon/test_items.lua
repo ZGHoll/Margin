@@ -19,17 +19,17 @@ check("moves read, biggest first as in the file", order[1] == 13468 and by[13468
 check("pct: a plain hyphen, rounded", IT.pct(189800, 101000) == "-47%", IT.pct(189800, 101000))
 check("pct up", IT.pct(20, 24) == "+20%", IT.pct(20, 24))
 check("no move: nothing", IT.move(14047) == nil)
-local lines = {}
-local tt = { AddDoubleLine = function(_, a, b) lines[#lines + 1] = a .. " | " .. b end }
-check("tooltip move line added", IT.moveLine(tt, 13468) and lines[1]:find("-47% today", 1, true) and lines[1]:find("yesterday", 1, true), lines[1])
-lines = {}
-check("no line for an item that didn't move", not IT.moveLine(tt, 14047) and #lines == 0)
--- through the real tooltip hook: after "Margin: usually"
+-- through the real tooltip hook, with Shift
 local added = {}
 local tip = { GetItem = function() return "Black Lotus", "|cff1eff00|Hitem:13468::|h[Black Lotus]|h|r" end,
   AddDoubleLine = function(_, a, b) added[#added + 1] = a end, AddLine = function(_, a) added[#added + 1] = a end, Show = function() end }
 MarginAuction.tooltipLine(tip, true)
-check("tooltip: usually, then the move", tostring(added[1]):find("usually", 1, true) and tostring(added[2]):find("today", 1, true), table.concat(added, " / "))
+check("tooltip: one line without Shift", #added == 1 and added[1]:find("Margin", 1, true), table.concat(added, " / "))
+IsShiftKeyDown = function() return true end
+added = {}
+MarginAuction.tooltipLine(tip, true)
+check("tooltip: yesterday's price with Shift", table.concat(added, " / "):find("Yesterday", 1, true), table.concat(added, " / "))
+IsShiftKeyDown = function() return false end
 
 -- ---- names and the search
 check("names read", #IT.names() == 3 and IT.name(8846) == "Gromsblood")
@@ -250,22 +250,43 @@ local function lines(id)
   MA.tooltipLine(t, true)
   return out
 end
-local l = lines(10620)
-check("tooltip: now first, then usually", #l == 2 and l[1]:find("Margin: now", 1, true) and l[2]:find("Usually", 1, true), table.concat(l, " || "))
-check("tooltip: how far under, and how old", l[2]:find("11% under usual", 1, true) and l[2]:find("40 min ago", 1, true), l[2])
-l = lines(2770)
-check("tooltip: over usual, and Fair keeps its warning", l[2]:find("20% over usual", 1, true) and tostring(l[3]):find("Fair", 1, true), table.concat(l, " || "))
-check("tooltip: a hair apart is the same", lines(14047)[2]:find("same as usual", 1, true) ~= nil)
-l = lines(765)
-check("tooltip: none listed right now: usually, as before", #l == 1 and l[1]:find("Margin: usually", 1, true), table.concat(l, " || "))
+local function plain(t) return (table.concat(t, " || "):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")) end
+local l = plain(lines(10620))
+check("tooltip: one line, the price and how it compares", l == "Margin / 14 55 \194\183 11% under usual", l)
+l = plain(lines(2770))
+check("tooltip: over usual", l == "Margin / 24 \194\183 20% over usual", l)
+l = plain(lines(14047))
+check("tooltip: a hair apart is the usual price", l:find("the usual price", 1, true), l)
+l = plain(lines(765))
+check("tooltip: none listed right now", l == "Margin / 9 usually \194\183 none listed now", l)
+IsShiftKeyDown = function() return true end
+l = plain(lines(10620))
+check("with Shift: the usual price, when and where", l:find("Usually / 16 38", 1, true) and l:find("Checked / 40 min ago at", 1, true) and not l:find("Fair", 1, true), l)
+l = plain(lines(2770))
+check("with Shift: Fair says why", l:find("Fair", 1, true), l)
+IsShiftKeyDown = function() return false end
 MarginPrices.time = clock - 26 * 3600
-l = lines(10620)
-check("tooltip: old prices aren't called now", l[1]:find("Margin: latest", 1, true) and l[2]:find("1 day ago", 1, true), table.concat(l, " || "))
+l = plain(lines(10620))
+check("tooltip: an old price says how old", l == "Margin / 14 55 \194\183 11% under usual \194\183 1 day ago", l)
+l = plain(lines(765))
+check("tooltip: old prices don't claim none are listed now", l == "Margin / 9 usually", l)
 MarginPrices.time = clock + 90
-check("a clock behind the file", MA.priceAge() == "just now", MA.priceAge())
+check("a clock behind the file", MA.ago(MarginPrices.time) == "just now")
 MarginPrices.time = nil
-l = lines(10620)
-check("a file without a time: latest, no age", l[1]:find("Margin: latest", 1, true) and not l[2]:find("ago", 1, true), table.concat(l, " || "))
+l = plain(lines(10620))
+check("a file without a time: no age", l == "Margin / 14 55 \194\183 11% under usual", l)
+-- disenchanting: one line of its own, or named under a price
+local DE = MarginDisenchant
+local realValue = DE.value
+DE.value = function() return 4210, { { 16204, 1, 1, 2 } }, 200, 3140 end
+local function de(priced)
+  local out = {}
+  DE.addLines({ AddDoubleLine = function(_, a, b) out[#out + 1] = a .. " / " .. b end, AddLine = function(_, a) out[#out + 1] = a end, Show = function() end }, "|Hitem:1::|h", true, priced)
+  return plain(out)
+end
+check("disenchant: one short line", de(false) == "Margin / disenchant 42 10", de(false))
+check("disenchant under a price", de(true) == "Disenchant / 42 10", de(true))
+DE.value = realValue
 check("the item page shows the tooltip's number", IT.today(10620) == 1455, IT.today(10620))
 GetServerTime = gst
 done()
