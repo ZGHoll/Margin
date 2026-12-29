@@ -73,7 +73,7 @@ something is done, take it out (git keeps it). The long version, with every fini
   With only Margin on (9:06 PM): 32 ms a frame, 96 of 630 slow, Margin 1%, so no other addon is behind the hover stutter. `/margin lag` now also turns Margin's tooltip lines off every other 2 seconds and compares: not
   run yet. **This session's own work slowed the game:** 24 to 27 ms a frame at the auction house with it on hold, 41 to 47 with renders or tests running, even at the lowest priority. Renders now stay on 2 of the 6 cores
   while WoW is open (`gentle.py` in the video tools); run test suites through it too while Zach plays.
-  **Two videos ready, not scheduled (12/28):** "The biggest regular bag" and "Stop disenchanting green weapons" (its first line says "about half" for armor too, where it's about a third; Zach knows). In
+  **Three videos ready, not scheduled (12/28):** "The biggest regular bag", "How Waylaid Crates work" (Favor is drawn blue so it isn't taken for gold; the game's own icon is a gold coin) and "Stop disenchanting green weapons" (its first line says "about half" for armor too, where it's about a third; Zach knows). In
   "1 Ready to post" as "No date yet".
   **Waiting on Zach:** `/reload`, open the auction house, let it scan, then `/margin lag` while hovering the green gear, `/reload`. Then: two players in one guild for sharing, a mockup of a small "Prices 2h ago, Reload" link, merge `scan` into `main`.
 - **Next: addon 2.0.9, on `main`, not released.** In it: the new craft requests, auction house times to copy, item tooltips in one line, today's price first, the rest with Shift (12/28), Everloot's newest spots and the weekly audit's addon fixes (12/27).
@@ -156,10 +156,6 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 
 ## Waiting on Zach
 
-- **The site kept up to date by the Windows app** (12/28/2026): the server part (`/me/<id>` in `cloudflare/worker.js`) and the site part (`site/sync.js`, `tests/browser/test_app_sync.py`) are on
-  main; the app's switch is on main in margin-tools-app (`connect.go`), not released. For 0.2.4: Zach tries it, version bump in `main.go` + `winres/make`, "Release" workflow there, then
-  `site/app.json` and `site/client.html` (version, date, and "What it sends": the switch). After it's out: a line in the site's header menu for browsers that aren't connected ("Use the Windows
-  app? Turn on "Keep margintools.app up to date" in it").
 - **Cooldowns on other WoW accounts: waits for a tester with two accounts.** It's for players with a second sub; Zach has one account (12/26: "My account isn't a second one. It's
   other users."), so it can't be tried on Zach's PC. The screenshot of 12/25 with two clients was a tester's, on 2.0.5, and showed nothing from the other account.
   - Next: that tester on 2.0.7 and app 0.2.2 (the steps were given to Zach 12/26). If it's still empty: the line `/margin cd check` gives. "Only one WoW account" there would mean
@@ -205,6 +201,8 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 - A friend's PC said "Cannot run this application" (parked: a screenshot, or their System type; ARM needs the arm64 build).
 
 ## Next
+
+- **App 0.2.4** (12/28/2026, Zach: "Release it"): out, "Keep margintools.app up to date" (`connect.go` there, `/me/<id>` in the Worker, `site/sync.js`). Zach's own is connected and works. Watch: how many KV writes it adds.
 - Nodes (12/22): 1,517 spots added that VMaNGOS doesn't have (853 from ForeverCore's captures, 664 from EG Link; 788 of them on Zephras Isle),
   plus about 150 from uploads each hour (`site/found-nodes.json`). 73 routes became 78: Zephras Isle and Riverglades (herbs, ore), Swamp of Sorrows ore.
   How they were checked: opened nodes in EG Link are within 10 yards of a spot we know 86% of the time; Zephras captures and EG Link agree on
