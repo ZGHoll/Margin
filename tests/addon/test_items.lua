@@ -126,7 +126,23 @@ check("art: none when the game hasn't", IT.art("Scholomance") == nil)
 local was = GetFileIDFromPath
 GetFileIDFromPath = function(p) return p:find("LoadScreenStockade$") and 9 or nil end
 check("art: The Stockade by either name", IT.art("The Stockade") ~= nil and IT.art("The Stockade") == IT.art("Stormwind Stockade"), IT.art("Stormwind Stockade"))
+-- the loading screens the game really has (its own file names, looked up 12/28/2026: "Strathome" is spelled like that)
+local FILES = {}
+for n in ("BlackfathomDeeps BlackrockDepths BlackrockSpire Deadmines DireMaul Gnomeregan Maraudon RagefireChasm RazorfenDowns "
+  .. "RazorfenKraul Monastery Scholomance ShadowfangKeep StormwindStockade Strathome SunkenTemple Uldaman WailingCaverns ZulFarrak"):gmatch("%S+") do
+  FILES[("Interface\\Glues\\LoadingScreens\\LoadScreen" .. n):lower()] = 1
+end
+GetFileIDFromPath = function(p) return FILES[p:lower()] end
+IT.reset()
+local none = {}
+for _, n in ipairs({ "Blackfathom Deeps", "Blackrock Depths", "Blackrock Spire: Lower", "The Deadmines", "Deadmines", "Dire Maul: East", "Gnomeregan", "Maraudon",
+  "Ragefire Chasm", "Razorfen Downs", "Razorfen Kraul", "Scarlet Monastery: Cathedral", "Scholomance", "Shadowfang Keep", "The Stockade",
+  "Stratholme: Live", "Stratholme: Undead", "Sunken Temple", "Uldaman", "Wailing Caverns", "Zul'Farrak" }) do
+  if not IT.art(n) then none[#none + 1] = n end
+end
+check("art: every dungeon has its picture", #none == 0, table.concat(none, ", "))
 GetFileIDFromPath = was
+IT.reset()
 IT.showDungeons()
 check("row art shown", V.rows[1].art.shown and not V.rows[2].art.shown)
 V.rows[1].scripts.OnClick(V.rows[1])

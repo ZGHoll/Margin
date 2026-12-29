@@ -497,11 +497,11 @@ end
 -- ---- dungeons, each with its loading screen (the game's own picture, from your game files)
 -- The dungeon's name without its wing ("Stratholme: Undead" -> "Stratholme"), and the game's picture for it: a
 -- loading screen where the game has one (checked with GetFileIDFromPath, so a missing file is never drawn), else the
--- Adventure Guide's picture of the dungeon, else none.
+-- Adventure Guide's picture of the dungeon, else none. The names are the game files' own: "Strathome" is Blizzard's spelling.
 local ART_NAMES = {
   ["Blackrock Spire"] = { "BlackrockSpire", "BlackRockSpire" }, ["Blackrock Depths"] = { "BlackrockDepths", "BlackRockDepths" },
-  ["Dire Maul"] = { "DireMaul" }, ["Stratholme"] = { "Stratholme" }, ["Scholomance"] = { "Scholomance" },
-  ["Scarlet Monastery"] = { "ScarletMonastery" }, ["Zul'Farrak"] = { "ZulFarrak" }, ["Sunken Temple"] = { "SunkenTemple", "TempleOfAtalHakkar" },
+  ["Dire Maul"] = { "DireMaul" }, ["Stratholme"] = { "Strathome", "Stratholme" }, ["Scholomance"] = { "Scholomance" },
+  ["Scarlet Monastery"] = { "Monastery", "ScarletMonastery" }, ["Zul'Farrak"] = { "ZulFarrak" }, ["Sunken Temple"] = { "SunkenTemple", "TempleOfAtalHakkar" },
   ["Maraudon"] = { "Maraudon" }, ["Uldaman"] = { "Uldaman" }, ["Razorfen Downs"] = { "RazorfenDowns" },
   ["Razorfen Kraul"] = { "RazorfenKraul" }, ["Gnomeregan"] = { "Gnomeregan" }, ["The Stockade"] = { "Stockade", "StormwindStockade" },
   ["Stormwind Stockade"] = { "Stockade", "StormwindStockade" },   -- (the game's own name for it, in players' runs)
