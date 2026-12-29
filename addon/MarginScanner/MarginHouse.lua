@@ -121,10 +121,16 @@ end
 local function fromBrowse()
   local AH = C_AuctionHouse
   if not (AH and AH.GetBrowseResults) or MarginScan and MarginScan.scanList() then return end   -- (a scan reads its own pages)
+  -- One item can come in several rows, one for each version of it ("of the Eagle", "of the Bear"): the cheapest of them is
+  -- its lowest, and they're counted together. (The last row used to win: the dearest version, as they come cheapest first.)
+  local low, many = {}, {}
   for _, r in ipairs(AH.GetBrowseResults() or {}) do
-    if r.itemKey and r.totalQuantity then MH.total[r.itemKey.itemID] = { r.totalQuantity, time() } end
-    if r.itemKey and r.minPrice and not r.containsOwnerItem then setLow(r.itemKey.itemID, r.minPrice) end   -- (browse rows with yours in them: wait for that item's own search)
+    local id = r.itemKey and r.itemKey.itemID
+    if id and r.totalQuantity then many[id] = (many[id] or 0) + r.totalQuantity end
+    if id and r.minPrice and not r.containsOwnerItem then low[id] = math.min(low[id] or r.minPrice, r.minPrice) end   -- (browse rows with yours in them: wait for that item's own search)
   end
+  for id, n in pairs(many) do MH.total[id] = { n, time() } end
+  for id, each in pairs(low) do setLow(id, each) end
 end
 
 -- One click "check": search the auction house for a busy item, so its listings can be matched.

@@ -417,6 +417,16 @@ do
 end
 -- 12/23/2026, timed in game: items whose cheapest listing is your own need a look of their own; looked up as each came up,
 -- it cost about a second and a lost click each. Now they're looked up before you start, never while you're about to click.
+do   -- (12/29/2026) an item in several versions ("of the Bear"): its lowest price is the cheapest version's, not the last row's
+  local was = AH.GetBrowseResults
+  AH.GetBrowseResults = function() return { { itemKey = { itemID = 15210, itemSuffix = 1 }, minPrice = 9000, totalQuantity = 2 },
+    { itemKey = { itemID = 15210, itemSuffix = 2 }, minPrice = 4000, totalQuantity = 1, containsOwnerItem = true },
+    { itemKey = { itemID = 15210, itemSuffix = 3 }, minPrice = 88000, totalQuantity = 1 } } end
+  fireAll("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+  check("several versions: the cheapest that isn't yours is the lowest", MarginHouse.lowest[15210] == 9000, MarginHouse.lowest[15210])
+  check("several versions: counted together", MarginHouse.total[15210] and MarginHouse.total[15210][1] == 4, MarginHouse.total[15210] and MarginHouse.total[15210][1])
+  AH.GetBrowseResults = was
+end
 do
   fireAll("AUCTION_HOUSE_CLOSED") fireAll("AUCTION_HOUSE_SHOW")
   BAGS = { [0] = { { itemID = 10620, stackCount = 20 }, { itemID = 2589, stackCount = 6 }, { itemID = 2447, stackCount = 10 } } }
