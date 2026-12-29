@@ -386,6 +386,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **Cancel sits at the top of Auctions and never moves** (12/21/2026, Zach: "to match the other windows"): under the
   heading, above the list, as in Sell and Buy; Keep at its right edge. A name too long for the button reads "Cancel this auction". No "new price" in the
   rows: it didn't fit, and Sell sets the price when you repost.
+- **Your own price on Sell** (12/29/2026, Zach: "We should add a way to set a price to sell an item for", then "In the line" over a box that's always there; after 2.0.9): "Set price" at the end of the line under Post turns the line
+  into boxes, and Post always says and posts exactly what's in them. Kept per item and market, for one of it, until "Margin's price"; gold wherever it's yours. When Margin would ask at least a tenth more, the line says by how much. A price
+  from another day more than a fifth under the market takes a second click, like the vendor warning (which stays): a forgotten price must not sell things cheap. Whole silver, copper only for things under a silver.
 - **Sell matches the lowest price, it never undercuts** (12/28/2026, Zach: "Match the Margin sell button to keep it accurate.", after the video about not undercutting):
   the auction house sells the newest of equal prices first (the game's own tip on its sell window says so), so a copper less gains nothing and pulls everyone's price
   down. Was 1 silver under. The price in Blizzard's own sell box ("Use") follows the same rule. A lowest listing under 80% or over 150% of the usual price still isn't followed.
