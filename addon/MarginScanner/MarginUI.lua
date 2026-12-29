@@ -1203,11 +1203,23 @@ function UI.lag(say)
     local name = A.GetAddOnInfo(i)
     if name and A.IsAddOnLoaded(i) then names[#names + 1] = name end
   end
-  local r = { left = 20, frames = 0, time = 0, slow = 0, slowTime = 0, worst = 0, addons = 0, by = {}, tips = perf.tooltips and { perf.tooltips.ms, perf.tooltips.n } or { 0, 0 } }
+  local r = { left = 20, frames = 0, time = 0, slow = 0, slowTime = 0, worst = 0, addons = 0, by = {}, tips = perf.tooltips and { perf.tooltips.ms, perf.tooltips.n } or { 0, 0 },
+    mem = collectgarbage("count"), freed = 0, freedSlow = 0, tipSlow = 0, infos = 0, infoSlow = 0 }
+  -- what else a slow frame had in it: a new item's tooltip, memory being cleaned up, items the game had to fetch
+  local tipN, infoN = r.tips[2], 0
+  pcall(lag.RegisterEvent, lag, "GET_ITEM_INFO_RECEIVED")
+  lag:SetScript("OnEvent", function() r.infos = r.infos + 1 end)
   say("measuring for 20 seconds. Do what makes the game stutter.")
   lag:SetScript("OnUpdate", function(_, dt)
     r.left, r.frames, r.time = r.left - dt, r.frames + 1, r.time + dt * 1000
+    local mem, tn = collectgarbage("count"), perf.tooltips and perf.tooltips.n or 0
+    local freed, tip, info = mem < r.mem - 1024, tn ~= tipN, r.infos ~= infoN
+    r.mem, tipN, infoN = mem, tn, r.infos
+    if freed then r.freed = r.freed + 1 end
     if dt > 0.04 then
+      if freed then r.freedSlow = r.freedSlow + 1 end
+      if tip then r.tipSlow = r.tipSlow + 1 end
+      if info then r.infoSlow = r.infoSlow + 1 end
       r.slow, r.slowTime, r.worst = r.slow + 1, r.slowTime + dt * 1000, math.max(r.worst, dt * 1000)
       r.addons = r.addons + (P.GetOverallMetric and P.GetOverallMetric(M.LastTime) or 0)
       for _, name in ipairs(names) do
@@ -1217,6 +1229,7 @@ function UI.lag(say)
     end
     if r.left > 0 then return end
     lag:Hide()
+    pcall(lag.UnregisterEvent, lag, "GET_ITEM_INFO_RECEIVED")
     local list, bits = {}, {}
     for name, v in pairs(r.by) do list[#list + 1] = { name, v } end
     table.sort(list, function(a, b) return a[2] > b[2] end)
@@ -1225,6 +1238,8 @@ function UI.lag(say)
     local tips = perf.tooltips or { ms = 0, n = 0 }
     local text = string.format("%d frames of %.0f ms, %d slow ones, the worst %.0f ms. In the slow ones: all addons %s (%s), Margin %s, the rest is the game. Margin's tooltips: %d, %.2f ms each.",
       r.frames, r.time / math.max(1, r.frames), r.slow, r.worst, share(r.addons), table.concat(bits, ", "), share(r.by.MarginScanner or 0), tips.n - r.tips[2], (tips.ms - r.tips[1]) / math.max(1, tips.n - r.tips[2]))
+    text = text .. string.format(" Of the slow ones, %d had a new tooltip, %d fetched items (%d fetched in all), %d cleaned memory (%d times in all, %.0f MB used).",
+      r.tipSlow, r.infoSlow, r.infos, r.freedSlow, r.freed, r.mem / 1024)
     say(text)
     if type(MarginScannerDB) == "table" then
       MarginScannerDB.lagLog = type(MarginScannerDB.lagLog) == "table" and MarginScannerDB.lagLog or {}
