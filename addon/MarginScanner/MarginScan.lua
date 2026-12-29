@@ -12,10 +12,11 @@
 local SC = {}
 MarginScan = SC
 SC.BUDGET = 4          -- milliseconds a frame for the scan's own work
+SC.REST = 8            -- ... and while you aren't clicking
 SC.EVERY = 45          -- seconds between two small updates
 SC.CALM = 10           -- ... and this long without a click
 SC.KEYS = 80           -- items in one small update
-SC.ANSWER = 30         -- seconds to wait for a full scan's listings
+SC.ANSWER = 180        -- seconds to wait for a full scan's listings (they took 53 for 298,737 of them, 12/28/2026)
 SC.KEEP = 24 * 3600    -- an older scan is thrown away
 SC.ENOUGH = 200        -- items to compare before a house is recognised by its prices
 
@@ -120,8 +121,8 @@ local function log(j, how)
   local d = MarginScannerDB
   if type(d) ~= "table" then return end
   d.scanLog = type(d.scanLog) == "table" and d.scanLog or {}
-  table.insert(d.scanLog, date("%m/%d %H:%M:%S ") .. how .. string.format(": %d of %d listings, %d items, answered %.1fs, done %.1fs, slowest frame %.0f ms%s%s",
-    j.i or 0, j.n or 0, j.count or 0, j.answered or 0, GetTime() - j.at, (j.worst or 0) * 1000, j.other and ", another addon's scan" or "", j.scores and (" [" .. j.scores .. "]") or ""))
+  table.insert(d.scanLog, date("%m/%d %H:%M:%S ") .. how .. string.format(": %d of %d listings, %d items, answered %.1fs, done %.1fs, slowest frame %.0f ms, %d frames, %.1fs of work%s%s",
+    j.i or 0, j.n or 0, j.count or 0, j.answered or 0, GetTime() - j.at, (j.worst or 0) * 1000, j.frames or 0, (j.work or 0) / 1000, j.other and ", another addon's scan" or "", j.scores and (" [" .. j.scores .. "]") or ""))
   while #d.scanLog > 10 do table.remove(d.scanLog, 1) end
 end
 
@@ -193,18 +194,23 @@ function SC.again()
   return left > 0 and left or 0
 end
 
+local function budget()
+  local clicked = MarginHouse and MarginHouse.clicked or -1e9
+  return ms() + (SC.BUDGET < 0 and SC.BUDGET or GetTime() - clicked < 5 and SC.BUDGET or SC.REST)
+end
 local STAGES = {}
 function STAGES.asking(j)
   local n = AH().GetNumReplicateItems() or 0
   if j.heard and n > 0 then j.n, j.stage, j.answered = n, "reading", GetTime() - j.at return end
   if GetTime() - j.at > SC.ANSWER then
     SC.refused = SC.last and GetTime() - SC.last.at < 900 and SC.last.at or nil
-    stop("no answer", "the auction house didn't answer. It may only allow a full scan every 15 minutes or so: try again a bit later.")
+    stop("no answer", j.closed and "the listings didn't come in. Leave the auction house open until the scan is done, about a minute and a half."
+      or "the auction house didn't answer. It may only allow a full scan every 15 minutes or so: try again a bit later.")
   end
 end
 function STAGES.reading(j)
   local A, items = AH(), j.items
-  local stopAt = ms() + SC.BUDGET
+  local stopAt = budget()
   repeat
     for _ = 1, 40 do
       if j.i >= j.n then
@@ -224,7 +230,7 @@ function STAGES.reading(j)
   until ms() >= stopAt
 end
 function STAGES.pricing(j)
-  local stopAt = ms() + SC.BUDGET
+  local stopAt = budget()
   repeat
     local id, it = next(j.items)
     if not id then j.items, j.stage, j.h, j.points = nil, "house", 0, {} return end
@@ -242,7 +248,7 @@ function STAGES.house(j)   -- one a frame
   for i = 1, math.min(3, #j.points) do bits[i] = string.format("%s %.0f%%", j.points[i][1], j.points[i][2] * 100) end
   j.scores = table.concat(bits, ", ")
   -- a list that broke off, or one with nothing readable in it, isn't the house's prices
-  if (j.good or 0) < j.n * 0.5 then stop("cut short", "the scan broke off, so the prices stay as they were.") return end
+  if (j.good or 0) < j.n * 0.5 then stop("cut short", "the scan broke off, so the prices stay as they were. Leave the auction house open until it's done.") return end
   local house = whichHouse(j.points)
   if not house then stop("house not recognised", "Margin couldn't tell which auction house this is, so the prices stay as they were.") return end
   j.house, j.stage = house, "saving"
@@ -270,7 +276,10 @@ worker:SetScript("OnUpdate", function(_, dt)
   local j = job
   if not j then worker:Hide() return end
   if GetTime() > j.at and (dt or 0) > j.worst then j.worst = dt end
+  local from = ms()
+  j.frames = (j.frames or 0) + 1
   local ok, err = pcall(STAGES[j.stage], j)
+  j.work = (j.work or 0) + ms() - from
   if not ok then stop("error (" .. tostring(err) .. ")", "the scan stopped: " .. tostring(err)) end
 end)
 
@@ -383,7 +392,7 @@ end
 local function barText()
   local MA, MH = MarginAuction, MarginHouse
   local how, part = SC.state()
-  if how == "asking" and not job.other then return "Asking the auction house...", 0 end
+  if how == "asking" and not job.other then return "Waiting for the listings " .. WHITE .. math.floor(GetTime() - job.at) .. "s|r", 0 end
   if how and not job.other then return "Scanning " .. WHITE .. math.floor(part * 100) .. "%|r", part end
   local d = MarginGold and MarginGold.db and MarginGold.db()
   local mine = d and d.house or MH and MH.detected
@@ -481,7 +490,7 @@ ev:SetScript("OnEvent", function(_, event)
     ticker:Show()
   elseif event == "AUCTION_HOUSE_CLOSED" then
     ticker:Hide()
-    if job and job.stage == "asking" then stop("closed", "the auction house closed before the scan started.") end
+    if job then job.closed = true end   -- (the listings can still come in)
   elseif event == "REPLICATE_ITEM_LIST_UPDATE" then
     if not featureOn() then return end
     -- the game says this again and again while it loads item names: one reading each list is enough

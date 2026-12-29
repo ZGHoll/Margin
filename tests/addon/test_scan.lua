@@ -118,11 +118,15 @@ check("nothing readable: nothing kept", said[#said]:find("broke off", 1, true) a
 
 -- ---- the game doesn't answer, or the house closes
 T = T + 400
-SC.start() run()
+SC.start() run(2500)
+check("the listings take their time: still waiting after 50 seconds", SC.state() == "asking")
+run(20000)
 check("no answer: says so and stops", SC.state() == nil and said[#said]:find("didn't answer", 1, true), said[#said])
 SC.start()
 fireAll("AUCTION_HOUSE_CLOSED")
-check("closed while asking", SC.state() == nil and said[#said]:find("closed before", 1, true), said[#said])
+check("closed while waiting: the listings can still come", SC.state() == "asking")
+run(20000)
+check("...and if they don't, it says to leave it open", SC.state() == nil and said[#said]:find("Leave the auction house open", 1, true), said[#said])
 AH.ReplicateItems = function() error("blocked") end
 check("refused by the game", SC.start() == false and SC.state() == nil and said[#said]:find("wouldn't start", 1, true), said[#said])
 AH.ReplicateItems = function() sent = sent + 1 end
@@ -241,7 +245,7 @@ MarginPrices.time = C - 40 * 60
 fill(1.05)
 T, C = T + 400, C + 400
 bar.go.scripts.OnClick(bar.go)
-check("bar: asking", text() == "Asking the auction house...", text())
+check("bar: waiting, with the seconds", text() == "Waiting for the listings 0s", text())
 SC.BUDGET = -1
 fireAll("REPLICATE_ITEM_LIST_UPDATE")
 for _ = 1, 24 do T = T + 0.02 SC.worker.scripts.OnUpdate(SC.worker, 0.02) end
@@ -251,8 +255,8 @@ check("bar: done, with how many", text() == "Prices just now \194\183 1,802 list
 check("bar: not again within a minute", bar.idle == false)
 T, C = T + 120, C + 120
 check("bar: then just its age, and ready", text() == "Prices 2 min ago" and bar.idle == true, text())
-SC.start() T = T + 40 SC.worker.scripts.OnUpdate(SC.worker, 0.02)
-check("bar: the game said no: when the next one is", text() == "Prices 2 min ago \194\183 next scan in 13 min" and bar.idle == false, text())
+SC.start() T = T + 190 SC.worker.scripts.OnUpdate(SC.worker, 0.02)
+check("bar: the game said no: when the next one is", text() == "Prices 2 min ago \194\183 next scan in 10 min" and bar.idle == false, text())
 T = T + 800
 check("bar: and ready after that", text() == "Prices 2 min ago" and bar.idle == true, text())
 MH.confirmed = "1:121"
