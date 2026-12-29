@@ -275,3 +275,42 @@ function LV.toList(plan, first)
   LV.reset()
   return #wants
 end
+
+-- ---------------------------------------------------------------- what an item is used in (its page's "Recipes")
+local users, usersOf
+-- Every recipe with it among the materials: { { prof, r, takes }, ... }, nil for none.
+function LV.uses(id)
+  if usersOf ~= MarginLevelRecipes then
+    users, usersOf = {}, MarginLevelRecipes
+    for prof in pairs(type(MarginLevelRecipes) == "table" and MarginLevelRecipes or {}) do
+      for _, r in ipairs(LV.recipes(prof)) do
+        for _, m in ipairs(r.item > 0 and r.mats or {}) do   -- (an enchant can't be sold)
+          users[m[1]] = users[m[1]] or {}
+          table.insert(users[m[1]], { prof = prof, r = r, takes = m[2] })
+        end
+      end
+    end
+  end
+  return users[id]
+end
+-- The ones with a price for the result and everything in them, best profit first: after the auction house's cut, as Best crafts.
+function LV.usesPriced(id)
+  local out, d = {}, gdb()
+  local cut = 1 - (MarginGold.cutFor and MarginGold.cutFor(d and d.house or "") or 0.05)
+  local mine = {}
+  for _, x in ipairs(MarginRequests and MarginRequests.all and MarginRequests.all() or {}) do mine[x.id] = x.char and x.char .. " knows it" or "you know it" end
+  for _, u in ipairs(LV.uses(id) or {}) do
+    local usual, sure = MarginAuction.normal(u.r.item)
+    local cost = 0
+    for _, m in ipairs(u.r.mats) do
+      local c = MarginItems.cost(m[1])
+      cost = cost and c and cost + c * m[2] or nil
+    end
+    if usual and sure ~= "rough" and cost then
+      local sells = math.min(usual, MarginItems.today(u.r.item) or usual) * u.r.many * cut
+      out[#out + 1] = { prof = u.prof, r = u.r, takes = u.takes, profit = math.floor(sells - cost + 0.5), who = mine[u.r.item] }
+    end
+  end
+  table.sort(out, function(a, b) if a.profit ~= b.profit then return a.profit > b.profit end return a.r.item < b.r.item end)
+  return out
+end

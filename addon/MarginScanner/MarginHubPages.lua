@@ -1588,6 +1588,7 @@ local function graph(p, box)
   g.to = text(box, 11, "grey", "RIGHT")
   g.to:SetPoint("TOPRIGHT", g, "BOTTOMRIGHT", 0, -3)
   function g.draw(pts)
+    g.point(0)
     for _, s in ipairs(g.segs) do s:Hide() end
     g.dot:Hide()
     local lo, hi
@@ -1618,9 +1619,100 @@ local function graph(p, box)
       g.dot:SetVertexColor(MarginUI.rgb("goldHi", 1))
       g.dot:Show()
     end
+    g.pts, g.x, g.y = pts, x, y
     return k > 0, lo, hi
   end
+  -- your own days on it: blue where you bought, gold where you sold (Zach's pick, 12/29/2026: "You and this item")
+  g.marks, g.mine, g.pts = {}, {}, false
+  function g.yours(days)   -- days[i] = { bought, gold, sold, gold } for the chart's i-th day, or nil
+    g.mine = days
+    local k = 0
+    for i, v in ipairs(g.pts or {}) do
+      local d = v > 0 and days[i]
+      for side = 1, d and 2 or 0 do
+        if d[side * 2 - 1] > 0 then
+          k = k + 1
+          local m = g.marks[k]
+          if not m then
+            m = { g:CreateTexture(nil, "OVERLAY", nil, 1), g:CreateTexture(nil, "OVERLAY", nil, 2) }
+            for j, t in ipairs(m) do t:SetTexture(MarginUI.MEDIA .. "Dot") t:SetSize(j == 1 and 13 or 9, j == 1 and 13 or 9) end
+            g.marks[k] = m
+          end
+          local both = d[1] > 0 and d[3] > 0 and (side == 1 and -5 or 5) or 0
+          m[1]:SetVertexColor(MarginUI.rgb("soft", 1))   -- (a ring of the panel's own color round it)
+          m[2]:SetVertexColor(MarginUI.rgb(side == 1 and "blue" or "goldHi", 1))
+          for _, t in ipairs(m) do t:ClearAllPoints() t:SetPoint("CENTER", g, "BOTTOMLEFT", g.x(i) + both, g.y(v)) t:Show() end
+        end
+      end
+    end
+    for i = k + 1, #g.marks do g.marks[i][1]:Hide() g.marks[i][2]:Hide() end
+    return k
+  end
+  g.hair = g:CreateTexture(nil, "ARTWORK")
+  g.hair:SetSize(1, GH)
+  g.hair:Hide()
+  g.tip = CreateFrame("Frame", nil, g, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  g.tip:SetFrameLevel(g:GetFrameLevel() + 5)
+  if g.tip.SetBackdrop then g.tip:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 }) end
+  MarginUI.onTheme(function()
+    g.hair:SetColorTexture(MarginUI.rgb("grey", 0.7))
+    if g.tip.SetBackdropColor then g.tip:SetBackdropColor(MarginUI.rgb("navy", 1)) g.tip:SetBackdropBorderColor(MarginUI.rgb("line", 1)) end
+  end)
+  g.tip.a, g.tip.b = text(g.tip, 11), text(g.tip, 11, "grey")
+  g.tip.a:SetPoint("TOPLEFT", 8, -6)
+  g.tip.b:SetPoint("TOPLEFT", 8, -21)
+  g.tip:Hide()
+  g.at = 0
+  function g.point(i)   -- the day under the mouse, 0: none
+    if g.at == i then return end
+    g.at = i
+    local v = i > 0 and g.pts and g.pts[i] or 0
+    g.hair:SetShown(v > 0)
+    g.tip:SetShown(v > 0)
+    if v <= 0 then return end
+    local n, d = #g.pts, g.mine[i]
+    local a = MarginUI.dateText(time() - (n - i) * 86400) .. "  " .. coins(v)
+    local b = {}
+    if d and d[1] > 0 then b[1] = "you bought " .. commas(d[1]) .. " for " .. coins(d[2]) end
+    if d and d[3] > 0 then b[#b + 1] = "you sold " .. commas(d[3]) .. " for " .. coins(d[4]) end
+    b = table.concat(b, ", ")
+    set(g.tip.a, a)
+    set(g.tip.b, b)
+    local w = math.ceil(math.max(HB.wide(a, 11), HB.wide(b, 11))) + 18
+    g.tip:SetSize(w, b ~= "" and 41 or 26)
+    g.hair:SetPoint("BOTTOMLEFT", g.x(i), 0)
+    g.tip:ClearAllPoints()
+    local right = g.x(i) + 10 + w <= GW
+    g.tip:SetPoint(right and "TOPLEFT" or "TOPRIGHT", g, "TOPLEFT", g.x(i) + (right and 10 or -10), 2)
+  end
+  g:EnableMouse(true)
+  local function follow()
+    local n = g.pts and #g.pts or 0
+    local left, at = g:GetLeft(), GetCursorPosition and GetCursorPosition()
+    if n < 2 or not (left and at) then return end
+    at = at / g:GetEffectiveScale() - left
+    g.point(math.max(1, math.min(n, math.floor((at - 4) / (GW - 8) * (n - 1) + 1.5))))
+  end
+  g:SetScript("OnEnter", function(self) follow() self:SetScript("OnUpdate", follow) end)
+  g:SetScript("OnLeave", function(self) self:SetScript("OnUpdate", nil) g.point(0) end)
+  g:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) g.point(0) end)
   return g
+end
+-- What you bought and sold of it, from the ledger: the last n days one by one ({ bought, gold, sold, gold }), and in all.
+local function yours(id, n)
+  if not id then return {} end
+  local d = gdb()
+  local days, all = {}, nil
+  local items = d and type(d.ahItems) == "table" and d.ahItems or {}
+  for i = 1, n do
+    local t = items[date("%Y-%m-%d", time() - (n - i) * 86400)]
+    local b, s = t and t["b" .. id], t and t["s" .. id]
+    if b or s then days[i] = { b and b[1] or 0, b and b[2] or 0, s and s[1] or 0, s and s[2] or 0 } end
+  end
+  local t = d and type(d.ahAll) == "table" and d.ahAll or {}
+  local b, s = t["b" .. id], t["s" .. id]
+  if b or s then all = { b and b[1] or 0, b and b[2] or 0, s and s[1] or 0, s and s[2] or 0, from = d.ahFrom } end
+  return days, all
 end
 local function houseAt(i)
   local h = MarginPrices and MarginPrices.houses and MarginPrices.houses[i]
@@ -1645,6 +1737,12 @@ local function buildItem(p)
   p.h.sub:SetPoint("TOPLEFT", 54, -p.top - 28)
   p.chart = HB.panel(p, 0, p.top + 56, PW, 142, "Last 10 days")
   p.g = graph(p, p.chart)
+  p.key = text(p.chart, 11, "grey", "CENTER")   -- what the dots are
+  p.key:SetPoint("BOTTOM", 0, 7)
+  p.key.b, p.key.s = p.chart:CreateTexture(nil, "ARTWORK"), p.chart:CreateTexture(nil, "ARTWORK")
+  for _, t in ipairs({ p.key.b, p.key.s }) do t:SetTexture(MarginUI.MEDIA .. "Dot") t:SetSize(8, 8) end
+  p.you = HB.panel(p, 0, 0, HALF, 32 + 5 * HB.ROW + 6, "You and this item")
+  p.Y = HB.rows(p.you, { n = 5, valueW = 150 })
   p.facts = HB.panel(p, 0, 0, PW, 32 + 5 * HB.ROW + 6, "Selling it")
   p.F = HB.rows(p.facts, { n = 5, valueW = 230 })
   p.add = bottomButton(p, "Add to shopping list", function()
@@ -1654,7 +1752,11 @@ local function buildItem(p)
     p.add:SetLabel("Added " .. p.added)
     HB.refresh()
   end, true)
-  p.find = bottomButton(p, "Search the auction house", function() if MarginShop and p.id then MarginShop.search(p.id) end end, false, p.add)
+  p.watch = bottomButton(p, "Tell me under a price", function()
+    if p.id and MarginWatch and MarginWatch.add(p.id) then HB.open("watch", p.id) end
+  end, false, p.add)
+  p.uses = bottomButton(p, "Recipes", function() if p.id then HB.pages.usedin.tab = HB.pages.item.tab HB.open("usedin", p.id) end end, false, p.watch)
+  p.find = bottomButton(p, "Search the auction house", function() if MarginShop and p.id then MarginShop.search(p.id) end end, false, p.uses)
 end
 local function refreshItem(p, id, fresh, deal)
   if fresh or p.id ~= id then p.added = 0 p.add:SetLabel("Add to shopping list") end
@@ -1685,25 +1787,70 @@ local function refreshItem(p, id, fresh, deal)
     set(p.g.from, MarginUI.dateText(time() - (#h.line - 1) * 86400))
     set(p.g.to, "Today" .. (was and today and (" " .. IT.pct(was, today)) or ""))
   end
+  -- what you bought and sold of it, beside the rest once there's something
+  local days, all = yours(id, h and #h.line or 0)
+  local marks = drawn and p.g.yours(days) or 0
+  local b, s = false, false
+  for _, d in pairs(days) do b, s = b or d[1] > 0, s or d[3] > 0 end
+  set(p.key, marks > 0 and (b and s and "bought       sold" or b and "bought" or "sold") or "")
+  p.key.b:SetShown(marks > 0 and b)
+  p.key.s:SetShown(marks > 0 and s)
+  if marks > 0 then
+    p.key.b:SetVertexColor(MarginUI.rgb("blue", 1))
+    p.key.s:SetVertexColor(MarginUI.rgb("goldHi", 1))
+    p.key.b:SetPoint("RIGHT", p.key, "LEFT", -5, 0)
+    if b then p.key.s:SetPoint("RIGHT", p.key, "RIGHT", -HB.wide("sold", 11) - 5, 0) else p.key.s:SetPoint("RIGHT", p.key, "LEFT", -5, 0) end
+  end
+  local y = -p.top - 56 - (drawn and 152 or 0)
+  p.you:SetShown(all ~= nil)
   p.facts:ClearAllPoints()
-  p.facts:SetPoint("TOPLEFT", 0, -p.top - 56 - (drawn and 152 or 0))
+  p.facts:SetPoint("TOPLEFT", all and HALF + GAP or 0, y)
+  p.facts:SetWidth(all and HALF or PW)
+  local have = MarginBags and MarginBags.counts and MarginBags.counts(id) or 0
   local rows = {}
+  if all then
+    p.you:ClearAllPoints()
+    p.you:SetPoint("TOPLEFT", 0, y)
+    set(p.you.note, all.from and "since " .. all.from:gsub("^(%d+)-(%d+)-(%d+)$", "%2/%3/%1") or "")
+    if all[1] > 0 then rows[#rows + 1] = { name = "Bought", value = commas(all[1]) .. grey(" for ") .. coins(all[2]) } end
+    if all[3] > 0 then rows[#rows + 1] = { name = "Sold", value = commas(all[3]) .. grey(" for ") .. coins(all[4]) } end
+    if all[1] > 0 and all[3] > 0 then
+      local up = all[4] - all[2]
+      rows[#rows + 1] = { name = up >= 0 and "You're ahead" or "You're behind", value = (up >= 0 and GREEN .. "+" or RED .. "-") .. coins(math.abs(up)) .. "|r" }
+    end
+    if have > 0 then rows[#rows + 1] = { name = "You have", value = commas(have) .. (shown and grey(", worth ") .. coins(have * shown) or "") } end
+    p.Y.set(rows, not fresh)
+    rows = {}
+  end
+  p.F.valueW = all and 162 or 230
   local cut = MarginGold.cutFor(house() or "")
   if deal and deal[10] then rows[#rows + 1] = { name = "All the cheap ones", value = (deal[9] > 1 and (commas(deal[9]) .. grey(" for ")) or "") .. coins(deal[10]) } end
   if deal then rows[#rows + 1] = { name = "Profit" .. ((deal[9] or 1) > 1 and (" on all " .. commas(deal[9])) or "") .. " at the normal price, after the " .. math.floor(cut * 100 + 0.5) .. "% cut", value = GREEN .. "+" .. coins(deal[2]) .. "|r" } end
-  if h and h.cheapAt and h.cheap then rows[#rows + 1] = { name = "Cheapest market today", value = houseAt(h.cheapAt) .. grey(" \194\183 ") .. coins(h.cheap) } end
-  if h then rows[#rows + 1] = { name = "Listed here / everywhere", value = commas(h.here) .. " / " .. commas(h.all) }
+  if h and h.cheapAt and h.cheap then rows[#rows + 1] = { name = all and "Cheapest today" or "Cheapest market today", value = houseAt(h.cheapAt) .. grey(" \194\183 ") .. coins(h.cheap) } end
+  if h then rows[#rows + 1] = { name = all and "Listed here / in all" or "Listed here / everywhere", value = commas(h.here) .. " / " .. commas(h.all) }
   elseif deal and deal[8] then rows[#rows + 1] = { name = "Usually listed here", value = "about " .. deal[8] } end
   if h and h.sold then rows[#rows + 1] = { name = "Sold a day here", value = "about " .. commas(h.sold) } end
   local vendor = C_Item and C_Item.GetItemInfo and select(11, C_Item.GetItemInfo(id))
   if type(vendor) == "number" and vendor > 0 then rows[#rows + 1] = { name = "A vendor pays", value = coins(vendor) } end
-  local have = MarginBags and MarginBags.counts and MarginBags.counts(id) or 0
-  if have > 0 then rows[#rows + 1] = { name = "On your characters", value = tostring(have) } end
-  p.facts:SetHeight(32 + math.min(#rows, 5) * HB.ROW + 8)
+  if have > 0 and not all then rows[#rows + 1] = { name = "On your characters", value = tostring(have) } end
+  local tall = 32 + math.min(math.max(#rows, all and #p.Y.data or 0), 5) * HB.ROW + 8
+  p.facts:SetHeight(tall)
+  p.you:SetHeight(tall)
   p.F.set(rows, not fresh)
   p.facts:SetShown(#rows > 0)
   p.add:SetShown(MarginUI.on("ah") and (id or 0) > 0 and not MarginVersions.is(id))   -- (the list buys items, not one version of a piece)
+  p.watch:SetShown(p.add:IsShown() and MarginWatch ~= nil and (today or normal) ~= nil)
+  if p.watch:IsShown() then p.watch:SetLabel(MarginWatch.entry(id) and "Your price: " .. MarginGold.coins(MarginWatch.entry(id)[2]) or "Tell me under a price") end
+  p.uses:SetShown((id or 0) > 0 and MarginLevel ~= nil and MarginLevel.uses(id) ~= nil)
   p.find:SetShown(p.add:IsShown() and AuctionHouseFrame ~= nil and AuctionHouseFrame:IsShown() == true)
+  local prev   -- (the ones in use, joined from the left)
+  for _, b in ipairs({ p.add, p.watch, p.uses, p.find }) do
+    if b:IsShown() then
+      b:ClearAllPoints()
+      if prev then MarginUI.after(b, prev) else MarginUI.alone(b) b:SetPoint("BOTTOMLEFT") end
+      prev = b
+    end
+  end
 end
 HB.add("prices", { key = "item", tab = "market", hidden = true, build = buildItem, refresh = refreshItem })
 HB.add("prices", { key = "flip", tab = "flips", hidden = true, feature = "ah", build = buildItem, refresh = function(p, name, fresh)
@@ -1715,8 +1862,25 @@ HB.add("prices", { key = "flip", tab = "flips", hidden = true, feature = "ah", b
   if f then refreshItem(p, f[5] or 0, fresh, f)
   else
     p.h.set(tostring(name or ""), "Not among today's flips any more.", "", "")
-    for _, x in ipairs({ p.chart, p.facts, p.add, p.find }) do x:Hide() end
+    for _, x in ipairs({ p.chart, p.you, p.facts, p.add, p.watch, p.uses, p.find }) do x:Hide() end
   end
+end })
+
+-- What it's used in, best profit first ("Recipes" on its page): every recipe Margin knows, priced as on Best crafts.
+HB.add("prices", { key = "usedin", tab = "market", hidden = true, build = function(p)
+  p.h = head(p)
+  p.box = HB.panel(p, 0, p.top + 58, PW, PH - p.top - 58, "Best profit first")
+  p.L = HB.rows(p.box, { valueW = 100, more = p.box.note, tall = true, empty = "Nothing it's used in has a price here." })
+end, refresh = function(p, id, fresh)
+  local list, all = MarginLevel and MarginLevel.usesPriced(id) or {}, MarginLevel and MarginLevel.uses(id) or {}
+  p.h.set(IT.colored(id), "Used in " .. plural(#all, "recipe", "recipes") .. (#list < #all and " \194\183 " .. (#list == 0 and "none" or #list) .. " with a price here" or ""), "", "")
+  local rows = {}
+  for i, x in ipairs(list) do
+    rows[i] = { icon = icon(x.r.item), item = x.r.item, name = IT.colored(x.r.item), sub = x.prof .. " " .. x.r.learn .. (x.who and " \194\183 " .. x.who or ""),
+      mid = grey("takes " .. x.takes), value = x.profit >= 0 and GREEN .. "+" .. coins(x.profit) .. "|r" or grey("-") .. coins(-x.profit),
+      go = function() openItem(x.r.item, HB.pages.usedin.tab) end }
+  end
+  p.L.set(parts(rows, function(i) return list[i].profit end), not fresh)
 end })
 
 -- ================================================================ Dungeons

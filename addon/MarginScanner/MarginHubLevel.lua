@@ -51,7 +51,7 @@ local function bar(p, y, open)
   end
   function B.color(b)
     MarginUI.paint(b.fill, b.main and "main" or b.odd and "on" or "normal")
-    if b.main then b.word:SetTextColor(MarginUI.rgb("navy")) else b.word:SetTextColor(MarginUI.rgb("grey")) end
+    if b.main then b.word:SetTextColor(MarginUI.rgb("onGold")) else b.word:SetTextColor(MarginUI.rgb("grey")) end
   end
   function B.set(steps)
     local n = #steps

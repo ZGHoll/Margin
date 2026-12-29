@@ -120,7 +120,7 @@ UI.THEMES = {
   margin = {
     name = "Margin",
     neg = { 1, 0.482, 0.482 },
-    pos = { 0.447, 0.839, 0.561 },
+    pos = { 0.447, 0.839, 0.561 }, blue = { 0.553, 0.702, 1 },   -- blue: what you bought, on a chart
     gold = { 0.839, 0.698, 0.416 }, goldHi = { 0.953, 0.863, 0.604 }, goldDim = { 0.73, 0.60, 0.36 }, goldFill = { 0.953, 0.863, 0.604 }, goldFillHot = { 1, 0.929, 0.741 },   -- money buttons: the logo's light gold (1.9)
     navy = { 0.059, 0.075, 0.129 }, navy2 = { 0.06, 0.09, 0.16 }, navy3 = { 0.05, 0.08, 0.14 },
     line = { 0.165, 0.196, 0.314 }, grey = { 0.608, 0.635, 0.722 }, onGold = { 0.102, 0.078, 0.02 },
@@ -135,7 +135,7 @@ UI.THEMES = {
   graphite = {
     name = "Graphite",
     neg = { 1, 0.482, 0.482 },
-    pos = { 0.447, 0.839, 0.561 },
+    pos = { 0.447, 0.839, 0.561 }, blue = { 0.553, 0.702, 1 },   -- blue: what you bought, on a chart
     gold = { 0.831, 0.831, 0.831 }, goldHi = { 0.941, 0.941, 0.941 }, goldDim = { 0.74, 0.74, 0.74 }, goldFill = { 0.878, 0.878, 0.878 }, goldFillHot = { 1, 1, 1 },
     navy = { 0.086, 0.086, 0.086 }, navy2 = { 0.09, 0.09, 0.09 }, navy3 = { 0.07, 0.07, 0.07 },
     line = { 0.22, 0.22, 0.22 }, grey = { 0.635, 0.635, 0.635 }, onGold = { 0.067, 0.067, 0.067 },
