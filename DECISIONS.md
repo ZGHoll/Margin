@@ -345,7 +345,7 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   idea was removed because, with one-click confirm, it could buy with no click at all.
 - **Nothing flickers while a scan runs** (12/29/2026, Zach: "keep buying and selling seamless even while a scan is moving"; goes out with the scan, after 2.0.9): what Margin asks the house by itself never
   changes a price or greys Buy, Post or Cancel; only your own click does, until the house has dealt with it. A price stays until a newer one is in. A click that lands on one of those moments can't be kept (see below),
-  so the line says "The auction house was busy for a moment. Click again." and the scan waits for you. It also waits 2 seconds after the mouse last moved over the window.
+  so the line says "The auction house was busy for a moment. Click again." and the scan waits for you. Items on Sell or Buy without a price yet are looked up before the scan's next page. It also waits 2 seconds after the mouse last moved over the window.
 - **Quick clicking on Buy** (12/21/2026, Zach: "Prices still update too slow to spam click"; reworked 12/23/2026 from his `/margin ah timer` run): the whole list
   is priced when the house opens. A click while the house is busy does nothing: the button is grey, and the first click that finds it free buys. Keeping an
   early click and sending it on the house's "ready" never worked in game (0 of 3 answered, from a click 4 of 4) and cost 2 to 3 seconds each time. For
