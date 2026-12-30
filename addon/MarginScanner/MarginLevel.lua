@@ -194,9 +194,19 @@ local function build(prof, skill)
     if x then last.n = last.n + x.n[b] end
   end
   local own, bought = {}, {}
+  local function mine(id)
+    own[id] = own[id] or MarginShop and MarginShop.owned and MarginShop.owned(id) or 0
+    return own[id]
+  end
   local function take(id, n, need, make)   -- what has to be bought for n of it, made ones taken apart
     local c = cost[id]
     if c and c[2] then
+      local have = math.min(mine(id), n)   -- (made some already: those come first)
+      if have > 0 then
+        own[id], n = own[id] - have, n - have
+        need.ready[#need.ready + 1] = { id, have, have, 0 }
+        if n == 0 then return end
+      end
       local m = make.by[id]
       if m then m[2] = m[2] + n else make.by[id] = { id, n } make[#make + 1] = make.by[id] end
       for _, m in ipairs(c[2].mats) do take(m[1], math.ceil(n / c[2].many) * m[2], need, make) end
@@ -210,18 +220,18 @@ local function build(prof, skill)
     if x then
       s.n = math.ceil(s.n - 1e-6)
       s.r = x.r
-      s.need, s.make, s.buy = { by = {} }, { by = {} }, 0
+      s.need, s.make, s.buy = { by = {}, ready = {} }, { by = {} }, 0
       for _, m in ipairs(x.r.mats) do take(m[1], m[2] * s.n, s.need, s.make) end
       if x.recipe and not bought[x] then bought[x] = true s.recipe = x.recipe s.buy = x.recipe end
       for i, id in ipairs(s.need) do   -- (bags, bank and alts first)
         local n = s.need.by[id]
-        own[id] = own[id] or MarginShop and MarginShop.owned and MarginShop.owned(id) or 0
-        local have = math.min(own[id], n)
+        local have = math.min(mine(id), n)
         own[id] = own[id] - have
         s.need[i] = { id, n, have, cost[id] and math.floor(cost[id][1] * (n - have) + 0.5) or 0 }
         s.buy = s.buy + s.need[i][4]
       end
-      s.need.by, s.make.by = nil, nil
+      for _, m in ipairs(s.need.ready) do s.need[#s.need + 1] = m end
+      s.need.by, s.need.ready, s.make.by = nil, nil, nil
       s.known = x.r.item > 0 and known[x.r.item] or false
       s.back = x.r.vendor * x.r.many * s.n
       total = total + s.buy - s.back
@@ -322,15 +332,38 @@ end
 
 -- ---------------------------------------------------------------- a recipe's tooltip (Zach's pick, 12/29/2026: "Is this recipe
 -- worth it?"): after how many crafts it has paid for itself, what each makes, and who of yours knows it or could learn it.
-local taught, taughtOf
-function LV.teaches(id)   -- { prof, r } for a recipe, pattern or formula, nil for anything else
+local taught, taughtOf, left = nil, nil, nil
+local function teachNext()   -- one profession; false when all are in
   if taughtOf ~= MarginLevelRecipes then
-    taught, taughtOf = {}, MarginLevelRecipes
-    for prof in pairs(type(MarginLevelRecipes) == "table" and MarginLevelRecipes or {}) do
-      for _, r in ipairs(LV.recipes(prof)) do if r.from > 1 and r.item > 0 then taught[r.from] = { prof = prof, r = r } end end
-    end
+    taught, taughtOf, left = {}, MarginLevelRecipes, {}
+    for prof in pairs(type(MarginLevelRecipes) == "table" and MarginLevelRecipes or {}) do left[#left + 1] = prof end
   end
+  local prof = table.remove(left)
+  if not prof then return false end
+  for _, r in ipairs(LV.recipes(prof)) do if r.from > 1 and r.item > 0 then taught[r.from] = { prof = prof, r = r } end end
+  return true
+end
+function LV.teaches(id)   -- { prof, r } for a recipe, pattern or formula, nil for anything else
+  while teachNext() do end
   return taught[id]
+end
+do   -- read quietly after login, a profession at a time, so the first tooltip doesn't have to
+  local f = CreateFrame("Frame")
+  f:RegisterEvent("PLAYER_LOGIN")
+  f:SetScript("OnEvent", function()
+    local function go() if teachNext() then C_Timer.After(0.25, go) end end
+    if C_Timer and C_Timer.After then C_Timer.After(8, go) end
+  end)
+end
+-- One of your characters has that profession, at that skill?
+function LV.someone(prof, skill)
+  local d = gdb()
+  LV.noteSkills()
+  for _, s in pairs(d and type(d.skills) == "table" and d.skills or {}) do
+    local at = tonumber((("," .. tostring(s)):match("," .. prof .. ":(%d+)")))
+    if at and at >= (skill or 0) then return true end
+  end
+  return false
 end
 -- Your characters and their professions, saved as each one plays (gold.skills: "Alchemy:300,Cooking:120").
 function LV.noteSkills()

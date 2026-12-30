@@ -1795,7 +1795,7 @@ local function graph(p, box)
     if pts[n] > 0 then
       g.dot:ClearAllPoints()
       g.dot:SetPoint("CENTER", g, "BOTTOMLEFT", x(n), y(pts[n]))
-      g.dot:SetVertexColor(MarginUI.rgb("goldHi", 1))
+      g.dot:SetVertexColor(1, 1, 1, 1)   -- (white: gold is what you sold)
       g.dot:Show()
     end
     g.pts, g.x, g.y = pts, x, y
@@ -2242,7 +2242,7 @@ local function runCard(p, w, h, art)   -- a panel with a dungeon's picture at it
     if not MarginUI.roundTexture(c.fill, 6, r, g, b, 1) then c.fill:SetColorTexture(r, g, b, 1) end
     if c.shade.SetGradient and CreateColor then
       c.shade:SetColorTexture(1, 1, 1, 1)
-      c.shade:SetGradient("HORIZONTAL", CreateColor(r, g, b, 1), CreateColor(r, g, b, c.over and 0.1 or 0.3))
+      c.shade:SetGradient("HORIZONTAL", CreateColor(r, g, b, 1), CreateColor(r, g, b, h < 100 and (c.over and 0.4 or 0.55) or c.over and 0.1 or 0.3))   -- (the rows have numbers over it)
     else c.shade:SetColorTexture(r, g, b, 0.7) end
   end
   MarginUI.onTheme(c.paint)

@@ -156,7 +156,7 @@ local function takeOne(me, i, sg)
     if run ~= me then return end
     looks = looks + 1
     local now = GetInboxNumItems() or 0
-    if now ~= n or i > now or sigOf(i) ~= sg then me.tries[sg] = 0 me.got = me.got + 1 later(GAP, function() step(me) end)
+    if now ~= n or i > now or sigOf(i) ~= sg then me.tries[sg], me.looks = 0, {} me.got = me.got + 1 later(GAP, function() step(me) end)
     elseif looks >= 25 then later(GAP, function() step(me) end)
     else later(LOOK, settled) end
   end

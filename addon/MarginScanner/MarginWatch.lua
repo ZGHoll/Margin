@@ -49,7 +49,7 @@ function W.set(id, c)
 end
 -- What you typed, in copper: "6g 50s", "6.5" (gold), "6 50", "38s". nil when it can't be read.
 function W.parse(t)
-  t = tostring(t or ""):lower():gsub(",", ".")
+  t = tostring(t or ""):lower():gsub(",(%d%d%d)%f[%D]", "%1"):gsub(",", ".")   -- ("1,000" is a thousand, "1,5" one and a half)
   local g, s, c = t:match("([%d%.]+)%s*g"), t:match("([%d%.]+)%s*s"), t:match("([%d%.]+)%s*c")
   if not (g or s or c) then
     local n = {}

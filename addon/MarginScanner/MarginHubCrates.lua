@@ -21,12 +21,12 @@ function MC.list()
   end
   return list
 end
--- What making one costs, when a trainer teaches it or one of yours knows it.
+-- What making one costs, when one of your characters knows it, or has the skill to learn it from a trainer.
 local function made(id)
   local LV = MarginLevel
   for prof in pairs(LV and type(MarginLevelRecipes) == "table" and MarginLevelRecipes or {}) do
     local r = LV.recipes(prof).by[id]
-    if r and (r.from == 1 or MarginRequests and MarginRequests.recipe and MarginRequests.recipe(id)) then
+    if r and (r.from == 1 and LV.someone(prof, r.learn) or MarginRequests and MarginRequests.recipe and MarginRequests.recipe(id)) then
       local sum = 0
       for _, m in ipairs(r.mats) do
         local c = IT.cost(m[1])
@@ -66,7 +66,7 @@ end
 -- The crates in this character's bags and bank: name -> how many.
 function MC.mine()
   local d, out, n = gdb(), {}, 0
-  local e = d and type(d.bags) == "table" and MarginBags and d.bags[MarginBags.who()]
+  local e = d and type(d.inv) == "table" and MarginBags and d.inv[MarginBags.who()]
   for _, t in ipairs({ e and e.bags or false, e and e.bank or false }) do
     for id, k in pairs(type(t) == "table" and t or {}) do
       local name = tonumber(id) and (IT.name(tonumber(id))) or ""
@@ -85,7 +85,7 @@ function MC.wants(picked)
     if k then
       n = n + k
       if x.recipe then
-        make[#make + 1] = { x.id, x.n * k }
+        make[#make + 1] = { x.id, math.ceil(x.n * k / x.recipe.many) }   -- (crafts, not items)
         for _, m in ipairs(x.recipe.mats) do add(m[1], math.ceil(x.n * k / x.recipe.many) * m[2]) end
       else add(x.id, x.n * k) end
     end

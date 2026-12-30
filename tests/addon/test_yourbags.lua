@@ -130,4 +130,24 @@ local hit = false for _, sl in ipairs(used) do if sl == 1 then hit = true end en
 check("only what's still there", not hit and #used == 12)
 fireAll("MERCHANT_CLOSED")
 check("closed: the bar goes", not bar.shown)
+-- a click at a vendor sells whole stacks: never one your list needs part of (12/29/2026)
+do
+  BAG = {} MarginShop.clear() put(103, 20)
+  check("nothing needs it: to the vendor", #MB.toVendor() == 1)
+  MarginShop.addTable({ make = {}, buy = { { 103, 12 } } })
+  local a = MB.answers()
+  check("the list needs 12 of those 20: none of that stack goes", #MB.toVendor() == 0 and #a.vendor == 0 and a.keep[1].count == 12)
+  put(103, 5)
+  local v = MB.toVendor()
+  check("a stack it doesn't need still does", #v == 1 and v[1].n == 5, #v)
+  MarginShop.clear()
+  local was = MA.normal
+  MA.normal = function(id) return I[id] and I[id][5] or nil, "rough" end
+  check("a rough price sends nothing to a vendor", #MB.toVendor() == 0)
+  MA.normal = was
+  d.inv, d.purse, d.skills = { ["Bram Stone-X"] = {} }, { ["Bram Stone-X"] = 5, ["Lina-X"] = 7 }, { ["Bram Stone-X"] = "Cooking:1" }
+  MB.command("forget Bram Stone")
+  if d.inv["Bram Stone-X"] then MB.command("forget Bram Stone-X") end
+  check("a character forgotten is out of the goal too", d.inv["Bram Stone-X"] == nil and d.purse["Bram Stone-X"] == nil and d.purse["Lina-X"] == 7 and d.skills["Bram Stone-X"] == nil)
+end
 done()

@@ -18,6 +18,8 @@ IT.cost = function(id) return COST[id], SURE[id] or "solid" end
 IT.hist = function(id) return HERE[id] and { here = HERE[id], line = {} } or nil end
 IT.today = function() return nil end
 IT.name = function(id) return ({ [1] = "Leaf", [2] = "Root", [3] = "Bolt", [4] = "Cloth", [901] = "Waylaid Crate: Big Cloth", [902] = "Waylaid Crate: Nope" })[id] or "Item " .. id, 1 end
+check("nobody of yours can make it: bought, at its price", MC.best()[3] == nil or MC.best()[2].recipe == nil)
+g.skills = { ["Bram Stone-X"] = "Cooking:300,Tailoring:300" }
 local b = MC.best()
 check("the cheapest Favor first, what has no price left out", #b == 3 and b[1].crate.name == "Small Herbs" and b[2].crate.name == "Big Cloth" and b[3].crate.name == "Odd Parts" and b[3].thin)
 check("the cheapest bundle of two", b[1].id == 1 and b[1].cost == 200 and b[1].each == 40)
@@ -43,7 +45,7 @@ local by = {}
 for _, e in ipairs(l.buy) do by[e[1]] = e[2] end
 check("what's picked goes on the list, a made one as its materials", by[1] == 20 and by[4] == 4 and by[3] == nil and p.add.text:GetText() == "On your list" and next(p.picked) == nil)
 g.shop = nil
-g.bags = { [MarginBags.who()] = { bags = { [901] = 2, [902] = 1, [1] = 5 }, bank = { [901] = 1 }, at = NOW } }
+g.inv = { [MarginBags.who()] = { bags = { [901] = 2, [902] = 1, [1] = 5 }, bank = { [901] = 1 }, at = NOW } }
 HB.refresh(true)
 local mine, n = MC.mine()
 check("the crates in your bags and bank", n == 4 and mine["Big Cloth"] == 3)
@@ -78,4 +80,10 @@ g.recipes[me] = { Tailoring = "21=1:4*10" }
 check("you know it", LV.crew("Tailoring", LV.teaches(801).r) == "You know it")
 g.priceTip = false
 check("prices on items off: nothing", tip(800) == "")
+-- a recipe that makes three at a time: so many crafts, not so many items (12/29/2026)
+MarginCrateList = "Parts:9:3*45"
+MarginLevelRecipes = { Tailoring = "3:3:1:50:90:0:1:4*2:" }
+COST[3], COST[4], HERE[4] = 9000, 1000, 1000000
+local make, buy = MC.wants({ Parts = 1 })
+check("15 crafts for 45, and what 15 take", make[1][1] == 3 and make[1][2] == 15 and buy[1][1] == 4 and buy[1][2] == 30, make[1] and make[1][2])
 done()

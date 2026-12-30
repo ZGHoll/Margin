@@ -86,4 +86,10 @@ local un = UnitName UnitName = function() return "Bram" end
 check("each character has its own", not MM.again(77))
 UnitName = un
 check("...", MM.again(77))
+-- three of the same that came back: one click takes them all (12/29/2026)
+box()
+MAIL = {}
+for i = 1, 3 do MAIL[i] = { sender = AHOUSE, subject = "Auction expired: Potent Belt", hidden = true, link = link(55) } end
+MM.takeBack()
+check("three mails that look the same, all taken", #MAIL == 0 and #TOOK == 3 and not MM.taking(), #MAIL)
 done()

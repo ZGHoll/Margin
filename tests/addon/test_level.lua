@@ -135,4 +135,18 @@ HB.go("levelstep", 95)
 check("a step you're past", not st.box:IsShown() and st.h.name:GetText() == "Done")
 MarginHome.professions = function() return "" end
 check("no profession: no tab", HB.pages.level.show() == false)
+-- bolts you've already made come before buying more cloth, once, however many steps want them (12/29/2026)
+MarginHome.professions = function() return "Tailoring:1" end
+local function totals(q) local t, ready = {}, 0 for _, s in ipairs(q.steps) do for _, m in ipairs(s.need or {}) do t[m[1]] = (t[m[1]] or 0) + m[2] if m[1] == 1000 then ready = ready + m[3] end end end return t, ready end
+own = {}
+local none = totals(plan(100))
+own = { [1000] = 40 }
+local with, ready = totals(plan(100))
+check("40 bolts of your own: 40 fewer to make, each counted once", ready == 40 and none[500] - with[500] == 80, (none[500] or 0) - (with[500] or 0))
+own = { [1000] = 1e6 }
+with = totals(plan(100))
+check("bolts enough for all of it: no cloth for them", (with[500] or 0) < none[500] and with[1000] ~= nil)
+own = {} LV.reset()
+g.skills = { ["Bram-X"] = "Cooking:120,Tailoring:80" }
+check("one of yours has the skill", LV.someone("Tailoring", 80) and not LV.someone("Tailoring", 81) and not LV.someone("Alchemy", 1) and not LV.someone("ing", 1))
 done()

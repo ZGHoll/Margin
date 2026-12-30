@@ -122,14 +122,17 @@ function MB.answers()
         elseif queued[bag .. ":" .. slot] then put("de", id, n, queued[bag .. ":" .. slot], bag, slot, link)
         else
           local w = need[base]
-          if w and w[1] > 0 then   -- (what's over goes with the rest)
+          local part = false
+          if w and w[1] > 0 then   -- (what's over goes with the rest, but never to a vendor: a click there sells the whole stack)
             local k = math.min(n, w[1])
+            part = true
             put("keep", base, k, 0, bag, slot, link, { why = w[2] })
             w[1], n = w[1] - k, n - k
           end
           if n > 0 and not bound then
             local own = MA.ownPrice and MA.ownPrice(id)
-            local each = own or (not V.is(id) or V.has(id, house)) and MA.normal(id) or nil
+            local each, sure = own, nil
+            if not own and (not V.is(id) or V.has(id, house)) then each, sure = MA.normal(id) end
             -- today's price, as everywhere else (one odd listing far above the usual isn't one); only what both prices are
             -- under goes to a vendor
             local now = each and not own and not V.is(id) and MarginItems and MarginItems.today and MarginItems.today(id) or nil
@@ -139,7 +142,7 @@ function MB.answers()
             if gets and V.is(id) and not own then gets = V.gets(id, house) most = 0 end
             if gets and gets <= vendor and most * (1 - cut) > vendor then gets = math.floor(most * (1 - cut)) end   -- (a dip: worth keeping for its usual price)
             if gets and gets > vendor and gets * n >= 100 then put("sell", id, n, gets * n, bag, slot, link)
-            elseif vendor > 0 and (quality == 0 or gets and gets <= vendor and (quality or 9) <= 2 and class and class ~= CONSUMABLE
+            elseif vendor > 0 and not part and (quality == 0 or sure ~= "rough" and gets and gets <= vendor and (quality or 9) <= 2 and class and class ~= CONSUMABLE
                 and not TOOLS[base] and not (MarginVendor and MarginVendor.stocked and MarginVendor.stocked(base))) then
               put("vendor", base, n, vendor * n, bag, slot, link)
             elseif not placed then A.unsure = A.unsure + 1 end   -- (no price, or yours to use: the page says how many)
@@ -263,7 +266,7 @@ function MB.command(rest)
   elseif a == "forget" and b ~= "" then
     local gone = 0
     for key in pairs(d.inv or {}) do
-      if shortName(key):lower() == b:lower() or key:lower() == b:lower() then d.inv[key] = nil gone = gone + 1 end
+      if shortName(key):lower() == b:lower() or key:lower() == b:lower() then d.inv[key] = nil gone = gone + 1 for _, t in ipairs({ "purse", "skills" }) do if type(d[t]) == "table" then d[t][key] = nil end end end
     end
     say(gone > 0 and ("forgot " .. b .. ".") or ("no character called " .. b .. "."))
     return
