@@ -1235,7 +1235,11 @@ REAL_DUNGEON_MINUTES = {}
 # Solo farms page. Kept apart from everything above: a farm skips most of the dungeon. build_verified fills it,
 # build_dungeons values it at every house. {dungeon: {player: [run, ...] oldest first}}
 SOLO_RUNS = {}
-GROUP_RUNS = {}   # the full clears a dungeon's real time comes from, without the ones done alone: {dungeon: {player: [run, ...]}}
+# The full clears by groups a dungeon's real time and real gold both come from (12/30/2026, Zach: "Strat live pulling 92 an hour
+# seems off"). Until then the time was players' own and the gold the whole drop table: every one of 303 mobs killed, at the old
+# game's chances, in the 32 minutes it takes people who skip a third of them. They bring home about a third of that.
+# {dungeon: {player: [run, ...]}}, filled by build_verified for dungeons with enough of them.
+GROUP_RUNS = {}
 SOLO_BREAK = 300        # seconds outside between two runs that count at most (the reset and the walk back in)
 SOLO_STOP = 900         # longer than this outside: they had stopped, and none of it counts
 SOLO_LUCK = 4           # a run counts for at most this many times the dungeon's middle run: one lucky epic isn't the rate
@@ -1290,6 +1294,40 @@ def solo_numbers(per, worth):
         each.append(v)
         mins.append(statistics.median(r["secs"] for r in rows) / 60)
     return [int(statistics.median(hour)), int(statistics.median(each)), max(1, round(statistics.median(mins)))] + count[3:]
+
+
+def group_numbers(per, players, one):
+    """What a full clear brings a whole group home, from what each player looted in theirs: [copper, of it from the auction
+    house, from vendors, coins, the drops worth the most [[item, how many a clear, copper], ...]]. one(item): what one sells for,
+    and whether that's the auction house. As for farms: every player counts once, and a lucky drop is held back."""
+    runs = {}
+    for who, rows in per.items():
+        for r in rows:
+            ah = vendor = 0.0
+            for item_id, n in (r.get("items") or {}).items():
+                each, auction = one(item_id)
+                if auction:
+                    ah += each * n
+                else:
+                    vendor += each * n
+            coins = r.get("money") or 0
+            runs.setdefault(who, []).append((ah + vendor + coins, ah, vendor, coins, r.get("items") or {}))
+    cap = SOLO_LUCK * statistics.median(x[0] for rows in runs.values() for x in rows)
+    own, parts, counts, times = [], [0.0, 0.0, 0.0], {}, {}
+    for rows in runs.values():
+        held = [min(1, cap / x[0]) if x[0] else 1 for x in rows]
+        own.append(sum(x[0] * f for x, f in zip(rows, held)) / len(rows))
+        for k in range(3):
+            parts[k] += sum(x[k + 1] * f for x, f in zip(rows, held)) / len(rows) / len(runs)
+        for x, f in zip(rows, held):
+            for item_id, n in x[4].items():
+                counts[item_id] = counts.get(item_id, 0) + n * f / len(rows) / len(runs)
+                times[item_id] = times.get(item_id, 0) + 1
+    total = statistics.median(own) * players
+    scale = total / sum(parts) if sum(parts) else 0
+    # (one that dropped a single time says nothing about how often it does)
+    top = sorted(((one(i)[0] * n * players, i, n * players) for i, n in counts.items() if times[i] > 1), reverse=True)[:6]
+    return [int(total)] + [int(p * scale) for p in parts] + [[[int(i), round(n, 2), int(v)] for v, i, n in top if v > 0]]
 
 
 def solo_kills(per, known):
@@ -1727,10 +1765,13 @@ def build_verified(scans, updated, house_names=None):
         if len(whole) < clears:
             print(f"Dungeon times: {name}: {len(whole)} of {clears} clears killed a third of its bosses "
                   f"({', '.join(str(round(r['clear'] / 60)) + ' min, ' + str(len(r.get('b') or [])) for r in cleared[:12])}).")
-        cleared = whole
-        for r in cleared:
-            if (r.get("size") or 0) > 1 and (r.get("items") or r.get("money")):
-                GROUP_RUNS.setdefault(name, {}).setdefault(r.get("_who"), []).append(r)
+        # a group's: someone clearing it alone says nothing about five (farms have their own numbers)
+        group = {}
+        for r in whole:
+            if (r.get("size") or 2) > 1:
+                group.setdefault(r.get("_who"), []).append(r)
+        enough = sum(len(v) for v in group.values()) >= REAL_RUNS and len(group) >= REAL_RUN_PLAYERS
+        cleared = [r for rows in group.values() for r in rows] if enough else whole
         timed = cleared or [r for r in runs if (r.get("secs") or 0) >= BOARD_MIN_SECS]
         own = {}   # each player's own median first, as on the leaderboards: one player farming it alone can't set the time
         for r in timed:
@@ -1740,9 +1781,10 @@ def build_verified(scans, updated, house_names=None):
                           "clears": clears,
                           "size": median([r.get("size") for r in runs]),
                           "drops": {k: round(v / len(runs), 3) for k, v in sorted(drops.items(), key=lambda kv: -kv[1])[:40]}}
-        clear_players = len({r.get("_who") for r in cleared})
-        if len(cleared) >= REAL_RUNS and clear_players >= REAL_RUN_PLAYERS and dungeons[name]["mins"] > 0:
+        if enough and dungeons[name]["mins"] > 0:
+            GROUP_RUNS[name] = group
             REAL_DUNGEON_MINUTES[name] = max(5, round(dungeons[name]["mins"]))
+            dungeons[name]["group"] = len(cleared)   # (the clears its time and gold come from)
             dungeons[name]["real"] = True   # (the site and the price file only use "mins" as a clear time with this)
             if name.split(":")[0] not in known_loot:
                 per = {}
@@ -3651,10 +3693,48 @@ def build_dungeons(listings, config, updated):
             names[str(i)] = items[str(i)][:2]
         return [int(ah + vendor + gold), int(ah), int(vendor), int(gold), top]
 
+    real = {name: per for name, per in GROUP_RUNS.items()
+            if sum(len(v) for v in per.values()) >= REAL_RUNS and any(r.get("items") or r.get("money") for v in per.values() for r in v)}
+    for per in real.values():
+        for item_id in {i for v in per.values() for r in v for i in r.get("items") or {}}:
+            know(item_id)
+    compared = []
+
+    def dungeon_values(prices, cut, say):
+        """Every dungeon at one house. With enough clears by groups: what they brought home. Without: the drop table's full
+        clear, in the time all its mobs take, brought down by how far the others' tables are above what groups really make."""
+        seen = {}
+
+        def sells(item_id):
+            if item_id not in seen:
+                seen[item_id] = one(item_id, prices, cut)
+            return seen[item_id]
+        out, off = [], []
+        for d, m in zip(src["dungeons"], meta):
+            row = value(d["drops"], d["gold"], prices, cut)
+            if d["name"] in real:
+                table, row = row, group_numbers(real[d["name"]], m["players"], sells)
+                for i, _n, _v in row[4]:
+                    names[str(i)] = items[str(i)][:2]
+                if d.get("hp") and table[0] > 0:
+                    off.append(row[0] / m["minutes"] / (table[0] / dungeon_minutes(d)))
+                    if say:
+                        compared.append(f"{d['name']} {row[0] / m['players'] / 10000:.1f}g in {m['minutes']} min by {len(real[d['name']])} "
+                                        f"({table[0] / m['players'] / 10000:.1f}g in {dungeon_minutes(d)})")
+            out.append(row)
+        share = min(1, statistics.median(off)) if len(off) >= REAL_RUNS else 1
+        if say and share < 1:
+            compared.append(f"the rest at {share:.0%} of theirs")
+        for k, d in enumerate(src["dungeons"]):
+            if d["name"] not in real and d.get("hp"):
+                t, ah, vendor, gold, top = out[k]
+                out[k] = [int(t * share), int(ah * share), int(vendor * share), int(gold * share), [[i, round(n * share, 2), int(v * share)] for i, n, v in top]]
+        return out
+
     for key, rows in listings.items():
         prices = market_snapshot(rows)
         cut = house_cut(key, cut_default)
-        houses[key] = [value(d["drops"], d["gold"], prices, cut) for d in src["dungeons"]]
+        houses[key] = dungeon_values(prices, cut, key.endswith(f":{config.get('default_house')}"))
         farm_houses[key] = [None if f.get("needs_data") else value(f["drops"], f.get("gold", 0), prices, cut) for f in farms]
         kept = {}   # (an item's worth, once a house: farm runs are mostly the same drops)
 
@@ -3674,27 +3754,8 @@ def build_dungeons(listings, config, updated):
                                            "houses": houses, "farms": farm_meta, "farm_houses": farm_houses,
                                            "solo": [{"name": n, "kills": kills} for n, _, _, kills in solo], "solo_houses": solo_houses,
                                            "items": names})
-    try:   # (12/30/2026: how far the drop table is from what groups really bring home; a look, nothing uses it yet)
-        rows = next((v for k, v in listings.items() if k.endswith(f":{config.get('default_house')}")), None) or next(iter(listings.values()), [])
-        prices = market_snapshot(rows)
-        for d, m in zip(src["dungeons"], meta):
-            per = GROUP_RUNS.get(d["name"]) or {}
-            if not per or not d.get("hp"):
-                continue
-            for who_rows in per.values():
-                for r in who_rows:
-                    for item_id in r.get("items") or {}:
-                        know(item_id)
-            worth_of = lambda r: (r.get("money") or 0) + sum(one(i, prices, cut_default)[0] * c for i, c in (r.get("items") or {}).items())
-            every = sorted(worth_of(r) for rs in per.values() for r in rs)
-            own = sorted(sum(worth_of(r) for r in rs) / len(rs) for rs in per.values())
-            mins = statistics.median(statistics.median(r["clear"] for r in rs) for rs in per.values()) / 60
-            table = value(d["drops"], d["gold"], prices, cut_default)[0] / m["players"]
-            print(f"Dungeon gold, each: {d['name']}: table {table / 10000:.1f}g in {dungeon_minutes(d)} min; {len(every)} group clears by {len(per)}: "
-                  f"middle {statistics.median(every) / 10000:.1f}g, average {sum(every) / len(every) / 10000:.1f}g, each player's own average "
-                  f"{'/'.join(f'{v / 10000:.1f}' for v in own)}, best {every[-1] / 10000:.1f}g, in {mins:.0f} min.")
-    except Exception as err:
-        print(f"WARNING: dungeon gold not compared: {err}")
+    if compared:
+        print("Dungeon gold, each, at the usual house (what groups brought home, against the drop table's full clear): " + "; ".join(compared) + ".")
     if solo and solo_houses:
         sure = next(iter(solo_houses.values()), [])
         print("Farmed alone: " + "; ".join(f"{s[0]} {n[3]} runs by {n[4]}" + ("" if n[0] else " (too few)") for s, n in zip(solo, sure)) + ".")

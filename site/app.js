@@ -455,7 +455,7 @@
   // Dungeons (dungeons.json from update_data.py). Returns rows, best gold per hour per player first.
   // split: players sharing the loot (0 = the dungeon's usual group); level: hide dungeons above it (0 = all).
   // vd (verified.json "dungeons"): once a dungeon has 3+ recorded runs by 2+ players, its real median clear time
-  // replaces the estimate from mob health.
+  // replaces the estimate from mob health, and dungeons.json has what those clears brought home as its gold (12/30/2026).
   // What counts as verified by players' own records (shared with the page below)
   var VERIFY = { players: 5, runs: 3, runPlayers: 2, disenchants: 50, dePlayers: 3 };
   function dungeonRows(dj, key, split, level, vd) {
@@ -3052,9 +3052,9 @@
         var timeCell = el("span", r.real ? mins : "~" + mins);
         if (r.real) {
           timeCell.appendChild(el("span", "real", "hm-new"));
-          timeCell.title = "Median of " + (r.real.clears || 3) + " full clears by Forever players with Margin Tools";
+          timeCell.title = "Time and gold from " + (r.real.group || 3) + " full clears by Forever players with Margin Tools";
         } else {
-          timeCell.title = "Estimate from the dungeon's mobs; replaced by a real time once players record 3 full clears";
+          timeCell.title = "Estimates from the dungeon's mobs, until players record 3 full clears";
         }
         timeCell.setAttribute("data-sort-text", String(r.minutes).padStart(5, "0"));
         var tr = addRow(t, [name, r.d.levels, timeCell, formatGold(r.total / 10000), formatGold(r.each / 10000), el("span", formatGold(r.perHour / 10000), "pos")]);
