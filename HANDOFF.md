@@ -300,7 +300,7 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
   first); one-folder pick; QR from addon to phone.
 - Not checked: Opera's auto sync in a real Opera. (A Features part switched back on: it asks for a reload, checked 12/29/2026.)
 
-### Addon review, 12/29/2026 (Zach: "See what can be refined, adjusted, improved, or added"): 1 to 3 built, twelve new ideas mocked up
+### Addon review, 12/29/2026 (Zach: "See what can be refined, adjusted, improved, or added"): all built, in the game folder
 **1 to 3 are built** (Zach, 12/29/2026: "Two lists and Yours on top. Those look best."), on `hub-ideas` and in the game folder, not on main: they go out after 2.0.9 with the scan. The price file on
 main already has each gear version's price (`versions`, `addon_versions` in update_data.py; older addons skip it). The addon's part is `MarginVersions` at the top of MarginHouse.lua, on purpose not a file of
 its own (a new file needs a full game restart), flips `SC.deals` / `SC.still`, crafts `yourCrafts` in MarginHubPages.lua. **Not tried in game:** a green "of the Bear" piece in the bags on Sell with its own
@@ -308,12 +308,15 @@ name, price and lowest listing (`GetItemKeyFromItem` and the links of listings),
 Live in the US and European price files since 23:21 UTC (10,732 versions at Horde PvP, all read back). A fresh reviewer found eight bugs in the addon part, all fixed with tests (the worst: the 45-second small
 update took a version's number for an item and marked it "none listed", so it would have posted at the usual price). **Still being measured:** whether this gear really sells, or sits (hourly snapshots of two
 houses, branch `diag-versions`, removed when done). Until then Disenchant keeps a piece out only when selling brings well over what it disenchants into (`MV.SURE` 0.6).
-**Twelve more ideas mocked up** (Zach: "compare Margin with other addons and rank the ideas, mock them up in order of most impactful to least. Do not avoid cosmetic changes"; sent to Zach and in
-#general-testing; pictures in 8 Mockups and tests/Addon ideas 12-29): wait for his picks. In order: 1 Next up (Home as one list of what makes gold now) 2 level a profession, cheapest way, a bought step
-holds still (the game's `SkillLineAbility` table has where each recipe turns yellow and grey: found for all 471 Tailoring recipes; 175 recipes in all have no learning skill in recipes.json) 3 undercut: cancel,
-take back, post again 4 your bags, one answer each 5 watch list with your own price (idea 7 below) 6 what you paid and got for an item, chart to point at 7 roomier lists (looks) 8 a recipe's tooltip: pays for
-itself after N, who knows it 9 cheapest Waylaid Crates (`data/crates.json`) 10 the market as a map (looks; also fixes 5 below) 11 your runs with pictures, a card when you've cleared it (looks) 12 a gold goal, and 13 how old prices are
-with a Reload button.
+**Thirteen more ideas are built** (Zach: "Build them in the order you think is best, down the line."), on `hub-ideas` (merged into `certified`, the build in the game folder since 12/29/2026, 4:20 PM), not on main: they go
+out after 2.0.9 with the scan. What each does and must keep doing: DECISIONS.md, "Thirteen ideas". Pictures: 8 Mockups and tests/Addon ideas 12-29. New files (**a full game restart, a /reload leaves them out**): MarginHubBags, MarginHubNext,
+MarginLevel(s), MarginHubLevel, MarginWatch, MarginHubCrates, MarginHubGoal. `MarginLevels.lua` (recipes with where each turns yellow and gray, and the crates) is made by `tools/level_recipes.py`: run it after a patch that changes recipes.
+Two fresh reviewers went over it: one found ten bugs (the worst: the vendor click sold a whole stack your list needed part of), the other what didn't read well; all fixed, each bug with a test. **Not tried in game:** all of it. The things
+the tests can't tell: "Take them" at a real mailbox, the vendor bar's Sell line, shift+click into Watching, the pictures behind Your runs and the cleared card, whether the new lists stay smooth.
+**Next: solo farm runs** (Zach: "adjust our dungeon tracker to also track gold farm style clears", "it's not just ZF that can be solo farmed"): mocked up, sent and in #general-testing (8 Mockups and tests/Solo farm runs), waits for his OK. Alone
+in a dungeon the tracker switches by itself: the bosses you usually kill there (learned from your own last runs, so any route fits), this run against your usual one, gold per hour with the reset and the walk back in, how many of the 5 fresh
+copies an hour are used, a Reset button (`ResetInstances()` isn't protected in the game's code; not tried). A Solo farms page fills from players' own solo runs, kept apart from group clears. What's known of the popular farms (fan guides,
+nothing checked in game): ZF 5 bosses; Maraudon from the Scepter; Dire Maul East jump and lashers, North tribute; Strat Undead's streets; Scholomance's first rooms; BRD, LBRS and Gnomeregan pockets; SM. Some end at the final boss, some kill none.
 What other addons and sites do well, with links: scratch notes, the ranking above has what matters. Avoid what people complain about there: background searches that block a click, confident wrong prices,
 tooltip stutter, panels with no off switch, features behind a paywall.
 Every page of the newest build drawn and read, against usage (24 players, week of 12/21) and Horde PvP's numbers. Each visual one needs a mockup first.

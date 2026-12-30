@@ -5,6 +5,14 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Product
 
+- **Thirteen ideas from other addons and sites, made ours** (12/29/2026, Zach: "turn this into the absolute best choice", then "Build them in the order you think is best, down the line."; mockups with every button explained first; after 2.0.9).
+  What each must keep doing: **Your bags** gives everything you carry one answer (Sell, Disenchant, Vendor, Keep). A vendor click sells whole stacks, so nothing goes there that's soulbound, blue or better, used up or worn as a tool, stocked
+  by vendors, priced only roughly, or in a stack your list needs part of; 12 stacks a click, so it can all be bought back. **Back up again**: Cancel, "Take them" at the mailbox (only what came back), and it's first on Sell. **Next up** on Home:
+  most gold first, never a pop-up. **Level up**: the cheapest way to 300, five points at a time, only with what's really for sale in those numbers; a step you've bought for stays, whatever prices do; the two buttons put things on the
+  shopping list and buy nothing. **Watching**: a price of your own per item, said on the Scan bar and once at login, never a pop-up. **Item page**: what you bought and sold of it, on the chart; it stays on your PC. **A recipe's tooltip** says after
+  how many crafts it has paid for itself and which of your characters could learn it. **Waylaid Crates**: the cheapest way to fill each, "make" only when one of your characters can. **Prices' age, and Reload** only with the Windows app, over 2
+  hours old, never in a fight, not twice for the same prices. **Your runs** and the tracker's card have the dungeon's picture. **Market** opens as a map (size: gold traded a day; gold: up, blue: down; never red and green), or the list: it remembers.
+  **A goal** in Gold is a name and an amount; every character's gold counts once you've played it, and Hide takes the tab away.
 - **Gear prices by version, flips from your own scan, your crafts first** (12/29/2026, Zach: "Two lists and Yours on top. Those look best."; after 2.0.9). "Potent Belt of the Tiger" and "of the Bear" are two things
   with two prices: tooltip, Sell, your auctions and the disenchant queue each go by the piece's own version, never by the belt. A version needs the same proof as any item (a day of prices, two listed) or it has no
   price. Flips come from your last scan, "Sells every day" on top and "Sells less often" under it; the price file's own stay while they're still there, and stand alone (with their age) without a scan. Best crafts opens
