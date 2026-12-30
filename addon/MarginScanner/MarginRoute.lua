@@ -101,6 +101,8 @@ local function professions()
       if ok and name then have[name] = true end
     end
   end
+  local own = MarginLoop and MarginLoop.skinName and MarginLoop.skinName()
+  if own and have[own] then have.Skinning = true end   -- (German, French...)
   return have
 end
 
@@ -521,7 +523,7 @@ function MR.menuItems()
       list[#list + 1] = { "Bring back empty stops", tostring(gone), function() LP.forgetEmpties(r) MR.changed() end }
     end
   end
-  if MR.hasOther() then list[#list + 1] = { "Other route", MR.wordOf(MR.nextRoute()), function() MR.other() end } end
+  if MR.hasOther() then list[#list + 1] = { "Other route", MR.fullWord(MR.nextRoute()), function() MR.other() end } end
   list[#list + 1] = { "Stop route", "", function() MR.stop() end, true }   -- (true: under a line)
   return list
 end
@@ -1425,6 +1427,8 @@ function MR.allRanked()
   return list
 end
 
+-- ... and which one, when the zone has more of the same: "turtles (north)".
+function MR.fullWord(r) return MR.wordOf(r) .. (r and r.where and " (" .. r.where .. ")" or "") end
 -- What a route is for, in a word or two: "herbs", "ore", "frostsabers".
 function MR.wordOf(r)
   if not r then return "" end
@@ -1520,7 +1524,7 @@ function MR.command(rest)
     for _, r in ipairs(list) do
       local est = estimate(r)
       say(string.format("  %s %s: skill %d+, about %d min a loop%s  " .. GREYC .. "/margin route %s|r",
-        r.zone, MR.wordOf(r), r.skill or 0, math.floor((loopInfo(r) or 0) + 0.5),
+        r.zone, MR.fullWord(r), r.skill or 0, math.floor((loopInfo(r) or 0) + 0.5),
         est and est > 0 and (", about " .. coins(est) .. "/hr") or "", r.id))
     end
     return

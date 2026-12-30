@@ -383,13 +383,14 @@ function LP.avoid(map, x, y) if x then keepArea(map, { tenth(x), tenth(y) }) end
 -- A shape drawn on the map (x, y, ... as the mouse went). Kept with at most SHAPE_POINTS corners. False when it's too
 -- small to be a shape: a click, or a shaky one.
 local SHAPE_POINTS = 24
-function LP.avoidShape(map, drawn)
+function LP.avoidShape(map, drawn, closer)   -- closer: how many times nearer than the whole zone the map is
+  local least = 1.5 / (closer or 1)
   local x0, x1, y0, y1 = 100, 0, 100, 0
   for i = 1, #drawn, 2 do
     x0, x1 = math.min(x0, drawn[i]), math.max(x1, drawn[i])
     y0, y1 = math.min(y0, drawn[i + 1]), math.max(y1, drawn[i + 1])
   end
-  if #drawn < 6 or x1 - x0 < 1.5 or y1 - y0 < 1.5 then return false end
+  if #drawn < 6 or x1 - x0 < least or y1 - y0 < least then return false end
   local n = #drawn / 2
   local step, area = math.max(1, n / SHAPE_POINTS), {}
   for k = 0, math.min(n, SHAPE_POINTS) - 1 do
@@ -446,11 +447,20 @@ local function waysOf(r)
 end
 
 -- Your skill in a gathering profession, or nil when you don't have it (then nothing is left out).
+-- The Skinning spell is called what the skill is, in the game's own language.
+function LP.skinName()
+  if LP.skinWord == nil then
+    local s = C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(8613)
+    LP.skinWord = s and s.name or GetSpellInfo and (GetSpellInfo(8613)) or false
+  end
+  return LP.skinWord
+end
 function LP.skill(prof)
   if not (GetNumSkillLines and GetSkillLineInfo) then return nil end
+  local own = prof == "Skinning" and LP.skinName() or prof
   for i = 1, GetNumSkillLines() do
     local ok, name, _, _, rank, _, bonus = pcall(GetSkillLineInfo, i)
-    if ok and name == prof then return tonumber(rank) and tonumber(rank) + (tonumber(bonus) or 0) or nil end
+    if ok and (name == prof or name == own) then return tonumber(rank) and tonumber(rank) + (tonumber(bonus) or 0) or nil end
   end
 end
 
@@ -470,6 +480,7 @@ function LP.plan(r)
   end
   local top = 0   -- only the skill steps on this route matter: a skill-up rarely changes the loop
   if skill then for _, k in ipairs(LP.kinds(r)) do if k.skill <= skill and k.skill > top then top = k.skill end end end
+  if skill and top == 0 and r.prof == "Skinning" then skill = nil end   -- (nothing there for you yet: what it will be, not an empty map)
   local spots = {}
   for _, a in ipairs(LP.avoided(r.map)) do spots[#spots + 1] = table.concat(a, ",") end
   local skip = LP.empties(r)

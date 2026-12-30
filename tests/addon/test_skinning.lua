@@ -136,6 +136,71 @@ d.skins[31] = "broken" d.skins[32] = "1,2"
 check("a broken line does nothing", SK.pace(fs) == 120)
 check("a code carries the good ones", #SK.codeLines() == 30, #SK.codeLines())
 for i = 1, 500 do d.skins[i] = string.format("%d,50.0,50.0,7431,57,%d,8170*1", map, base + i) end
-check("and only the newest 400", #SK.codeLines() == 400 and SK.codeLines()[400] == d.skins[500])
+check("however many: an upload replaces the one before, so none may be missing", #SK.codeLines() == 500)
+
+-- ---- what a fresh reader found (12/29/2026)
+-- a second corpse looted right after a skin is its own, and can still be skinned
+d.skins = {}
+local A2, B2 = "Creature-0-3110-1-55-7431-0000A", "Creature-0-3110-1-55-7431-0000B"
+do local t = GetTime GetTime = function() return t() + 60 end end
+cast() leather(A2, 1) open()
+links = { { "|cffffffff|Hitem:12208::::|h[Tender Wolf Meat]|h|r", 1, "Tender Wolf Meat", B2 } } open()
+check("meat from the next corpse isn't a skin", #d.skins == 1, #d.skins)
+cast() leather(B2, 3) open()
+check("and that corpse's own skin is saved after it", #d.skins == 2 and d.skins[2]:find("8170*3", 1, true) ~= nil, d.skins[2])
+-- values the game hides
+issecretvalue = function(v) return v == B2 .. "x" or v == 57 end
+cast() leather(B2 .. "x", 1) open()
+check("a hidden corpse is left alone", #d.skins == 2)
+target = "Creature-0-3110-1-55-7431-0000C"
+cast() leather(target, 1) open()
+check("a hidden level is saved as none", #d.skins == 3 and d.skins[3]:find(",7431,0,", 1, true) ~= nil, d.skins[3])
+issecretvalue = nil
+-- added one by one, or read all at once: the same
+d.skins = {}
+for i = 1, 40 do
+  d.skins[#d.skins + 1] = string.format("%d,%.1f,%.1f,7431,57,%d,8170*1", map, spot[1], spot[2], base + i * 60)
+  SK.pace(fs)
+end
+check("your pace after each new skin", SK.pace(fs) == 60, SK.pace(fs))
+
+-- ---- one ground's page
+for _, f in ipairs({ "MarginHub", "MarginHubPages", "MarginHubRaid", "MarginRaidList", "MarginRequests" }) do dofile(ROOT .. "/addon/MarginScanner/" .. f .. ".lua") end
+local HB = MarginHub
+SKILLS = { { "Skinning", 300 } }
+local function page(r)
+  HB.open("route", r.id) HB.refresh(true)
+  check("the page opens without an error", HB.lastError == nil, HB.lastError)
+  HB.lastError = nil
+  return HB.pages.route.frame
+end
+local function plain(t) return (tostring(t:GetText()):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+local p = page(fs)
+check("the page says your own pace, not the estimate", plain(p.h.under):find("you skin 60 an hour here", 1, true) ~= nil and plain(p.pace) == "By your own pace here.", plain(p.h.under))
+d.skins = {}
+p = page(fs)
+check("without skins it says it's an estimate, and what changes that", plain(p.pace):find("After 20 skins", 1, true) ~= nil)
+d.nodeLog = false p = page(fs)
+check("Share with Margin off: no promise it can't keep", plain(p.pace) == "The pace is an estimate.", plain(p.pace))
+d.nodeLog = true
+SKILLS = { { "Skinning", 200 } }
+p = page(fs)
+check("not for your skill yet: what it will be, and when it opens", plain(p.hint) == "Opens at Skinning " .. fs.skill and #LP.plan(fs).pts > 0, plain(p.hint))
+SKILLS = { { "Skinning", 300 } }
+local lots for _, r in ipairs(grounds) do if #LP.kinds(r) > 6 then lots = r break end end
+p = page(lots)
+check("more beasts than lines: the last says how many more", plain(p.kinds[6].name) == "and " .. #LP.kinds(lots) - 5 .. " more" and not p.kinds[6].kind and not p.kinds[7]:IsShown(), plain(p.kinds[6].name))
+check("the map is closer on a ground", p.map.view[3] > 1)
+local herb for _, r in ipairs(MarginRoutes) do if r.prof == "Herbalism" then herb = r break end end
+p = page(herb)
+check("a herb route after it is as it always was", p.map.view[3] == 1 and plain(p.focus.label) == "FOCUS" and not p.gh:IsShown() and not p.pace:IsShown() and not p.gives[1]:IsShown() and p.kinds[1].tick:IsShown() ~= false)
+check("a small shape on a closer map counts as a shape", LP.avoidShape(map, { 50, 50, 50.6, 50, 50.6, 50.6, 50, 50.6 }, 3.6) == true and LP.avoidShape(map, { 50, 50, 50.6, 50, 50.6, 50.6, 50, 50.6 }) == false)
+LP.clearAvoided(map)
+
+-- ---- a German game
+LP.skinWord = "K\195\188rschnerei"
+SKILLS = { { "K\195\188rschnerei", 300 } }
+check("Skinning in the game's own language", LP.skill("Skinning") == 300 and profs(MR.routesHere()):find("^Skinning") ~= nil)
+LP.skinWord = nil
 MR.stop()
 done()

@@ -79,6 +79,8 @@ def load():
     leather = {i for b in beasts.values() for i in b["skin"]}
     for k, f in (found.get("beasts") or {}).items():
         e, n = int(k), f["n"]
+        if f.get("players", 0) < 2:   # (as the Upload page says: a value counts once two players agree on it)
+            continue
         # (what's known to come from skins, or comes often: not somebody's odd quest item)
         got = {i: round(q / n, 3) for i, q in f["items"].items() if q / n >= (0.004 if i in leather else 0.15)}
         if e in beasts:
@@ -174,7 +176,7 @@ def grounds():
                 says[what(beasts[e]["name"], beasts[e]["family"])] += n
             words = [w for w, n in says.most_common(2) if n >= 0.25 * kinds.total()]
             out.append({"zone": zone, "name": zm.zones[zone]["name"], "what": " and ".join([words[0], *(w.lower() for w in words[1:])]),
-                        "low": min(beasts[e]["low"] for e in main), "high": max(beasts[e]["high"] for e in main), "skill": skill(max(beasts[e]["high"] for e in main)),
+                        "low": min(beasts[e]["low"] for e in main), "high": max(beasts[e]["high"] for e in main), "skill": most(kinds, beasts),
                         "stops": [(100 * s[0] / wide, 100 * s[1] / high, s[2]) for s in stops], "minutes": round(mins, 1), "per_hour": round(per_hour),
                         "back": round(back), "spots": sorted({(round(100 * p[0] / wide, 1), round(100 * p[1] / high, 1)) for p in near}), "kinds": kinds})
     count, ids = Counter(), Counter(g["zone"] for g in out)
@@ -182,6 +184,15 @@ def grounds():
         count[g["zone"]] += 1
         g["id"] = f"{g['zone']}-s" + (str(count[g["zone"]]) if ids[g["zone"]] > 1 else "")
     return out, beasts
+
+
+def most(kinds, beasts, part=0.85):
+    """The skill that takes nearly all of a ground's beasts."""
+    have = 0
+    for e in sorted(kinds, key=lambda e: beasts[e]["high"]):
+        have += kinds[e]
+        if have >= part * kinds.total():
+            return skill(beasts[e]["high"])
 
 
 def tell_apart(out):
