@@ -147,7 +147,7 @@ end
 -- opts.tall: two lines a row (Zach's pick, 12/29/2026: "Lists that are nicer to read"): the name over its sub and middle, a
 -- bigger icon (or art, a dungeon's picture), and a soft bar as long as part (0 to 1) says. Under the mouse a row becomes an
 -- arrow. opts.act: a button at the right of each row (r.act its word); without the word, its middle stands there in grey.
--- opts.right: what a right-click on a row does. opts.lead: a first column that wide, before the icon (r.lead).
+-- r.on (a tall row): picked, the whole row in gold light. opts.right: what a right-click on a row does. opts.lead: a first column that wide, before the icon (r.lead).
 local ROW, TALL = 27, 37
 HB.TALL = TALL
 -- A strip that ends in a point, see-through at its left: the soft bar, and the row under the mouse.
@@ -214,8 +214,13 @@ local function tallRow(L, b, r)
   b.low:SetPoint("RIGHT", room, -8)
   MarginUI.setText(b.name, r.name or "")
   MarginUI.setText(b.low, low)
-  b.soft:SetShown(r.part ~= nil)
-  if r.part then b.soft.width(math.max(30, math.min(1, r.part) * (L.w - 8))) end
+  b.soft:SetShown(r.part ~= nil or r.on == true)
+  if r.on ~= b.lit then
+    b.lit = r.on
+    local red, g, bl = MarginUI.rgb("goldHi")
+    b.soft.color(red, g, bl, r.on and 0.34 or 0.1)
+  end
+  if r.on or r.part then b.soft.width(r.on and L.w - 8 or math.max(30, math.min(1, r.part) * (L.w - 8))) end
 end
 local function drawRows(L)
   local n = #L.data
@@ -293,6 +298,7 @@ function HB.rows(panel, opts)
     b.hot = strip(b, 2, opts.tall and 12 or 9)
     b.hot.width(panel.w - 8)
     b.soft = opts.tall and strip(b, 1, 9) or false
+    b.lit = false
     MarginUI.onTheme(function()
       local r, g, bl = MarginUI.rgb("btnHot")
       b.hot.color(r, g, bl, 0.95)
@@ -392,6 +398,23 @@ function HB.head(p, y)
     MarginUI.setText(h.sub, sub)
   end
   return h
+end
+
+-- The Windows app puts new prices in the addon's folder about every hour; the game only reads them at login and /reload.
+-- So: a Reload button once yours are over 2 hours old, with the app, never in a fight, and not twice for the same prices.
+
+function HB.canReload(secs)
+  local app = type(MarginAccounts) == "table" and MarginAccounts.app
+  if not (app and secs and secs >= 7200) or InCombatLockdown and InCombatLockdown() then return false end
+  local d, file = gdb(), MarginPrices and tonumber(MarginPrices.time)
+  if not (file and (GetServerTime and GetServerTime() or time()) - file >= 7200) then return false end
+  return not (d and type(d.reloaded) == "table" and d.reloaded[1] == file and time() - (d.reloaded[2] or 0) < 3600)
+end
+local function reloadNow()
+  if not ReloadUI or InCombatLockdown and InCombatLockdown() then return end
+  local d = gdb()
+  if d then d.reloaded = { MarginPrices and tonumber(MarginPrices.time), time() } end   -- (none newer came: not asked again for an hour)
+  ReloadUI()
 end
 
 -- ---------------------------------------------------------------- pages
@@ -633,6 +656,9 @@ local function build()
   find:Hide()
   f.age = text(f, 12, "grey", "RIGHT")
   f.age:SetPoint("RIGHT", f, "TOPRIGHT", -40, -23)
+  f.reload = HB.link(f, "Reload", function() reloadNow() end)
+  f.reload:SetPoint("RIGHT", f, "TOPRIGHT", -40, -23)
+  f.reload:Hide()
   f.change = HB.link(f, "Change", function() HB.pickHouse() end)
   f.change:SetPoint("RIGHT", f.age, "LEFT", -18, 0)
   f.market = text(f, 12, nil, "RIGHT")
@@ -801,13 +827,22 @@ local function header()
   end
   MarginUI.refit(frame.change)
   local age = MarginGold.priceAgeDays and MarginGold.priceAgeDays()
+  -- how old they really are (Zach's pick, 12/29/2026: "Fresh prices, one click away"), and Reload when newer ones are waiting
+  local seen, secs = MarginAuction.seenAt and MarginAuction.seenAt(d and d.house or nil) or nil, nil
+  if seen then seen, secs = MarginAuction.ago(seen) end
+  local reload = HB.canReload(secs)
   MarginUI.setText(frame.age, not age and "" or age >= 3 and ("|cffe0a060Prices " .. age .. " days old: update Margin Tools|r")
+    or secs and secs < 86400 and (reload and "|cffffffff" or "") .. "Prices " .. (secs < 60 and "just checked" or seen:gsub(" ago$", " old")) .. (reload and "|r" or "")
     or age < 1 and "Prices updated today" or age < 2 and "Prices from yesterday" or "Prices 2 days old")
+  frame.reload:SetShown(reload)
+  local edge = 40 + (reload and frame.reload:GetWidth() + 8 or 0)
+  frame.age:ClearAllPoints()
+  frame.age:SetPoint("RIGHT", frame, "TOPRIGHT", -edge, -23)
   frame.change:ClearAllPoints()   -- (an empty text has no place to anchor to)
   if age then frame.change:SetPoint("RIGHT", frame.age, "LEFT", -18, 0) else frame.change:SetPoint("RIGHT", frame, "TOPRIGHT", -40, -23) end
   -- the search box gets what the market leaves it (its word goes first)
   local left = 14 + 26 + 9 + frame.title:GetStringWidth() + 18 + frame.back:GetWidth() + 14
-  local function room() return W - left - 18 - (40 + (age and frame.age:GetStringWidth() + 18 or 0) + frame.change:GetWidth() + 10 + frame.market:GetStringWidth() + 14) end
+  local function room() return W - left - 18 - (edge + (age and frame.age:GetStringWidth() + 18 or 0) + frame.change:GetWidth() + 10 + frame.market:GetStringWidth() + 14) end
   -- old prices beside a long name ("Blackwater EU RP PvP" ran under the box, 12/26/2026): the warning says less
   if age and age >= 3 and room() < 80 then MarginUI.setText(frame.age, "|cffe0a060Prices " .. age .. " days old|r") end
   frame.find:SetWidth(math.max(80, math.min(220, room())))

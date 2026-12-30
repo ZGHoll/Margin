@@ -43,6 +43,9 @@ local function obj()
       end
     end end
     if k == "IsShown" then return function(s) return s.shown end end
+    if k == "SetEnabled" then return function(s, on) rawset(s, "off_", not on) end end
+    if k == "Enable" or k == "Disable" then return function(s) rawset(s, "off_", k == "Disable") end end
+    if k == "IsEnabled" then return function(s) return rawget(s, "off_") ~= true end end
     if k == "SetText" then return function(s, x) s.text = x end end
     if k == "GetText" then return function(s) return s.text end end
     if k == "GetFont" then return function() return "Fonts\\FRIZQT__.TTF", 12, "" end end

@@ -24,7 +24,7 @@ function LV.recipes(prof)
       vendor = tonumber(vendor), from = tonumber(from), mats = {}, name = name ~= "" and name or nil }
     for id, n in mats:gmatch("(%d+)%*(%d+)") do r.mats[#r.mats + 1] = { tonumber(id), tonumber(n) } end
     list[#list + 1] = r
-    if r.item > 0 and not (list.by[r.item] and list.by[r.item].from == 1) then list.by[r.item] = r end
+    if r.gray > 0 and r.item > 0 and not (list.by[r.item] and list.by[r.item].from == 1) then list.by[r.item] = r end   -- (gray 0: a cooldown)
   end
   parsed[prof] = list
   return list
@@ -293,24 +293,107 @@ function LV.uses(id)
   end
   return users[id]
 end
--- The ones with a price for the result and everything in them, best profit first: after the auction house's cut, as Best crafts.
-function LV.usesPriced(id)
-  local out, d = {}, gdb()
+-- What one craft of r makes at today's prices, after the auction house's cut, as Best crafts. nil: something has no price.
+function LV.profit(r)
+  local usual, sure = MarginAuction.normal(r.item)
+  if not usual or sure == "rough" then return nil end
+  local cost = 0
+  for _, m in ipairs(r.mats) do
+    local c = MarginItems.cost(m[1])
+    if not c then return nil end
+    cost = cost + c * m[2]
+  end
+  local d = gdb()
   local cut = 1 - (MarginGold.cutFor and MarginGold.cutFor(d and d.house or "") or 0.05)
+  return math.floor(math.min(usual, MarginItems.today(r.item) or usual) * r.many * cut - cost + 0.5)
+end
+-- The ones with a price for the result and everything in them, best profit first.
+function LV.usesPriced(id)
+  local out = {}
   local mine = {}
   for _, x in ipairs(MarginRequests and MarginRequests.all and MarginRequests.all() or {}) do mine[x.id] = x.char and x.char .. " knows it" or "you know it" end
   for _, u in ipairs(LV.uses(id) or {}) do
-    local usual, sure = MarginAuction.normal(u.r.item)
-    local cost = 0
-    for _, m in ipairs(u.r.mats) do
-      local c = MarginItems.cost(m[1])
-      cost = cost and c and cost + c * m[2] or nil
-    end
-    if usual and sure ~= "rough" and cost then
-      local sells = math.min(usual, MarginItems.today(u.r.item) or usual) * u.r.many * cut
-      out[#out + 1] = { prof = u.prof, r = u.r, takes = u.takes, profit = math.floor(sells - cost + 0.5), who = mine[u.r.item] }
-    end
+    local profit = LV.profit(u.r)
+    if profit then out[#out + 1] = { prof = u.prof, r = u.r, takes = u.takes, profit = profit, who = mine[u.r.item] } end
   end
   table.sort(out, function(a, b) if a.profit ~= b.profit then return a.profit > b.profit end return a.r.item < b.r.item end)
   return out
+end
+
+-- ---------------------------------------------------------------- a recipe's tooltip (Zach's pick, 12/29/2026: "Is this recipe
+-- worth it?"): after how many crafts it has paid for itself, what each makes, and who of yours knows it or could learn it.
+local taught, taughtOf
+function LV.teaches(id)   -- { prof, r } for a recipe, pattern or formula, nil for anything else
+  if taughtOf ~= MarginLevelRecipes then
+    taught, taughtOf = {}, MarginLevelRecipes
+    for prof in pairs(type(MarginLevelRecipes) == "table" and MarginLevelRecipes or {}) do
+      for _, r in ipairs(LV.recipes(prof)) do if r.from > 1 and r.item > 0 then taught[r.from] = { prof = prof, r = r } end end
+    end
+  end
+  return taught[id]
+end
+-- Your characters and their professions, saved as each one plays (gold.skills: "Alchemy:300,Cooking:120").
+function LV.noteSkills()
+  local d, mine = gdb(), MarginHome and MarginHome.professions and MarginHome.professions() or ""
+  if not d or mine == "" then return end
+  d.skills = type(d.skills) == "table" and d.skills or {}
+  d.skills[who()] = mine
+end
+-- "Lina knows it", "Bram could learn it": this character first, two of each at most.
+function LV.crew(prof, r)
+  local d, me = gdb(), who()
+  local knows, could = {}, {}
+  local saved, skills = d and type(d.recipes) == "table" and d.recipes or {}, d and type(d.skills) == "table" and d.skills or {}
+  local keys, seen = {}, {}
+  for _, t in ipairs({ saved, skills }) do for k in pairs(t) do if not seen[k] then seen[k] = true keys[#keys + 1] = k end end end
+  table.sort(keys, function(a, b) if (a == me) ~= (b == me) then return a == me end return a < b end)
+  for _, k in ipairs(keys) do
+    local has = false
+    for _, line in pairs(type(saved[k]) == "table" and saved[k] or {}) do has = has or ("|" .. tostring(line)):find("|" .. r.item .. "=", 1, true) ~= nil end
+    local name = k == me and "you" or k:match("^(.-)%-") or k
+    if has then knows[#knows + 1] = name
+    else
+      local level = tonumber(("," .. tostring(skills[k] or "")):match("," .. prof .. ":(%d+)"))
+      if level and r.learn > 0 and level >= r.learn then could[#could + 1] = name end
+    end
+  end
+  local out = {}
+  local function say(list, one, verb)
+    if #list == 0 then return end
+    local n = {}
+    for i = 1, math.min(2, #list) do n[i] = list[i] end
+    local t = table.concat(n, " and ") .. (#list > 2 and " and " .. #list - 2 .. " more" or "")
+    out[#out + 1] = t:gsub("^you", "You") .. " " .. ((#list == 1 and list[1] ~= "you") and one or verb)
+  end
+  say(knows, "knows it", "know it")
+  say(could, "could learn it", "could learn it")
+  return #out > 0 and table.concat(out, " \194\183 ") or "Nobody of yours knows it yet"
+end
+local tips = {}   -- (a tooltip is put together several times a second)
+function LV.tooltipLine(tt)
+  local d = gdb()
+  if d and d.priceTip == false or not tt.GetItem or not (MarginUI.on == nil or MarginUI.on("ah")) then return end
+  local _, link = tt:GetItem()
+  if type(link) ~= "string" or issecretvalue and issecretvalue(link) then return end
+  local id = tonumber(link:match("item:(%d+)"))
+  local x = id and LV.teaches(id)
+  if not x then return end
+  local t = tips[id]
+  if not t or GetTime() - t.at > 5 then
+    t = { at = GetTime() }
+    tips[id] = t
+    local made, cost = LV.profit(x.r), MarginItems.cost(id)
+    local S, coins = MarginUI.S, MarginGold.coins
+    if made and made > 0 and cost then
+      t.a = S.goldHi .. "Pays for itself after " .. math.max(1, math.ceil(cost / made)) .. "|r"
+      t.b = S.grey .. "makes |r" .. (S.green or "|cff72d68f") .. "+" .. coins(made) .. "|r" .. S.grey .. " each|r"
+    elseif made then
+      t.a = S.grey .. (made > 0 and "No price for it now|r" or "Doesn't pay at today's prices|r")
+      t.b = S.grey .. (made > 0 and "makes |r+" .. coins(made) or "loses |r" .. coins(-made)) .. S.grey .. " each|r"
+    end
+    t.c = S.grey .. LV.crew(x.prof, x.r) .. "|r"
+  end
+  if t.a then tt:AddDoubleLine(t.a, t.b) end
+  tt:AddLine(t.c)
+  return true
 end

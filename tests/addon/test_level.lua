@@ -13,12 +13,14 @@ for prof in pairs(MarginLevelRecipes) do
   local list, bad, taught = LV.recipes(prof), 0, 0
   local rows = select(2, MarginLevelRecipes[prof]:gsub("|", "")) + 1
   for _, r in ipairs(list) do
-    if r.gray <= r.learn or r.yellow < r.learn or #r.mats == 0 or r.item == 0 and not r.name then bad = bad + 1 end
+    if r.gray > 0 and r.gray <= r.learn or r.gray > 0 and r.yellow < r.learn or #r.mats == 0 or r.item == 0 and not r.name then bad = bad + 1 end
     if r.from == 1 then taught = taught + 1 end
   end
   check(prof .. ": every recipe read", #list == rows and bad == 0 and taught > 10)
 end
 check("a profession Margin has no recipes for", LV.recipes("Herbalism") == nil)
+
+check("a cooldown craft is known, but never a way to level", LV.recipes("Alchemy").by[12360] == nil and LV.teaches(12958) ~= nil and LV.teaches(12958).r.item == 12360)
 
 -- the chance of a point: certain, then less, then none
 local r = { learn = 10, yellow = 20, gray = 40 }

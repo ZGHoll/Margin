@@ -1807,6 +1807,7 @@ function HOME.syncLine()
 end
 function HOME.saveSync()
   if type(MarginScannerDB) ~= "table" then return end
+  if MarginLevel and MarginLevel.noteSkills then pcall(MarginLevel.noteSkills) end   -- (for "Bram could learn it")
   local ok, line = pcall(HOME.syncLine)
   -- whose line it is (never sent): the same character keeps its professions when the game hasn't listed them yet
   local me = UnitGUID and UnitGUID("player")

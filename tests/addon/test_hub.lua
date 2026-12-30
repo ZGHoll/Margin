@@ -975,6 +975,38 @@ do
   MarginGold.priceAgeDays, MarginGold.houseShort = was, short HB.refresh()
   errs("a long name")
 end
+-- how old the prices are, and Reload when the Windows app has newer ones (12/29/2026)
+do
+  local F, was, seen, P = MarginToolsHub, MarginGold.priceAgeDays, MarginAuction.seenAt, MarginPrices
+  local pt, apps, pd = P.time, MarginAccounts, MarginGold.db().reloaded
+  MarginGold.priceAgeDays = function() return 0.1 end
+  local at = time() - 40 * 60
+  MarginAuction.seenAt = function() return at end
+  MarginAccounts, P.time = { app = "0.2.5" }, at
+  HB.open("raid") HB.refresh()
+  check("40 minutes old: said, no Reload", F.age:GetText() == "Prices 40 min old" and not F.reload:IsShown(), F.age:GetText())
+  at = time() - 3 * 3600 P.time = at HB.refresh()
+  check("3 hours, with the app: Reload", F.age:GetText():find("Prices 3h old", 1, true) ~= nil and F.reload:IsShown())
+  MarginAccounts = { v = 1, list = {} } HB.refresh()
+  check("without the app: just how old", F.age:GetText() == "Prices 3h old" and not F.reload:IsShown())
+  MarginAccounts = { app = "0.2.5" }
+  local fight = InCombatLockdown
+  InCombatLockdown = function() return true end HB.refresh()
+  check("never in a fight", not F.reload:IsShown())
+  InCombatLockdown = fight HB.refresh()
+  local n, r = 0, ReloadUI
+  ReloadUI = function() n = n + 1 end
+  F.reload.scripts.OnClick(F.reload)
+  HB.refresh()
+  check("one click reloads; the same prices again: not asked for an hour", n == 1 and not F.reload:IsShown())
+  P.time = P.time + 1 HB.refresh()
+  check("other ones that got old: asked again", F.reload:IsShown())
+  at = time() - 20 P.time = at HB.refresh()
+  check("a scan just now", F.age:GetText() == "Prices just checked")
+  ReloadUI, MarginGold.priceAgeDays, MarginAuction.seenAt, P.time, MarginAccounts, MarginGold.db().reloaded = r, was, seen, pt, apps, pd
+  HB.refresh()
+  errs("prices' age")
+end
 errs("the end")
 -- 12/21: farm routes have the game's herb or vein picture, then the skill, in columns
 do

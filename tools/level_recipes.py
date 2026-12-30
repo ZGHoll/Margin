@@ -60,12 +60,16 @@ def build(recipes, ability, effect, names, vendor):
             item = x.get("item_id") or 0
             colors = by_name.get(x["name"]) or by_item.get(item)
             learn, src = x.get("skill"), x.get("src") or {}
-            if not (colors and learn and x.get("reagents")) or item in COOLDOWN or colors[1] <= learn:
-                continue
             taught = 1 if src.get("t") or src.get("a") else int(x.get("pattern") or 0)   # else the recipe's own item
+            if not x.get("reagents"):
+                continue
+            if not (colors and learn) or item in COOLDOWN or colors[1] <= learn:   # no way to level, but its tooltip needs it
+                if not item:
+                    continue
+                learn, colors = learn or 0, (0, 0)
             mats = "+".join("%d*%d" % (g["id"], g["qty"]) for g in x["reagents"])
             name = "" if item else x["name"]
-            rows.append((learn, "%d:%d:%d:%d:%d:%d:%d:%s:%s" % (item, int(x.get("qty") or 1), learn, max(colors[0], learn), colors[1], vendor.get(item, 0), taught, mats, name)))
+            rows.append((learn, "%d:%d:%d:%d:%d:%d:%d:%s:%s" % (item, int(x.get("qty") or 1), learn, max(colors[0], learn) if colors[1] else 0, colors[1], vendor.get(item, 0), taught, mats, name)))
         rows.sort()
         out[prof["name"]] = "|".join(r[1] for r in rows)
         taught = [r[1].split(":")[6] for r in rows]
@@ -73,14 +77,22 @@ def build(recipes, ability, effect, names, vendor):
     return out, counts
 
 
+def crates():
+    """The Waylaid Crates (data/crates.json), a line each: name:favor:what fills it (one of them)."""
+    src = json.loads((ROOT / "data/crates.json").read_text(encoding="utf8"))["crates"]
+    return "|".join("%s:%d:%s" % (c["name"], c["favor"], "+".join("%d*%d" % (b[0], b[1]) for b in c["bundles"])) for c in src)
+
+
 def write(out):
     text = ["-- Written by tools/level_recipes.py: don't edit by hand. Each recipe: item (0: an enchant), how many it makes, the skill",
-            "-- to learn it, to turn yellow, to turn gray, what a vendor pays for one, 1 when a trainer teaches it (else the item that",
+            "-- to learn it, to turn yellow, to turn gray (0: no way to level, a cooldown or its skill isn't known), what a vendor pays for one, 1 when a trainer teaches it (else the item that",
             "-- does, or 0), materials, an enchant's name.",
             "MarginLevelRecipes = {"]
     for prof in sorted(out):
         text.append('  ["%s"] = "%s",' % (prof, out[prof].replace('"', "'")))
     text.append("}")
+    text.append("-- Waylaid Crates, from data/crates.json: name, its Favor, and what fills it (one of them).")
+    text.append('MarginCrateList = "%s"' % crates())
     OUT.write_text("\n".join(text) + "\n", encoding="utf8", newline="\n")
 
 

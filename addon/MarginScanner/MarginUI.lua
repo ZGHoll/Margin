@@ -1345,6 +1345,10 @@ local function itemTooltip(tt, building)
     local ok, r = pcall(MarginAuction.crateLine, tt, true)
     added = added or (ok and r)
   end
+  if MarginLevel and MarginLevel.tooltipLine then   -- a recipe: after how many it pays for itself, who knows it (12/29/2026)
+    local ok, r = pcall(MarginLevel.tooltipLine, tt)
+    added = added or (ok and r)
+  end
   if MarginDisenchant and MarginDisenchant.addLines and UI.on("de") then
     local _, link = tt:GetItem()
     if link then
