@@ -285,6 +285,15 @@ check("two columns, the headline goes by what you paid", p.now:IsShown() and p.m
 local bar, crystal, make = find(p.L, "Thorium Bar"), find(p.L, "Arcane Crystal"), find(p.L, "You make")
 check("today's price beside what you paid", bar and crystal and bar.sub:find("none bought in 30 days", 1, true) and not crystal.sub:find("bought") and bar.name:find("^|c") and crystal.mid ~= crystal.value and crystal.mid ~= "", bar and bar.sub)
 check("what's left in both", make and make.mid:find("^|cff72d68f%+") and make.value:find("^|cff72d68f%+") and make.mid ~= make.value)
+do   -- how many: both columns are for all of them, the headline stays for one (12/29/2026)
+  local was, one = p.h.big:GetText(), { today = make.mid, paid = make.value }
+  p.step.more.scripts.OnClick(p.step.more) p.step.more.scripts.OnClick(p.step.more)
+  local three = find(p.L, "You make")
+  check("three of them: both columns, not the headline", p.step.n == 3 and p.box.label:GetText() == "MATERIALS FOR 3" and find(p.L, "Arcane Crystal").sub:find("x3", 1, true) and three.mid ~= one.today and three.value ~= one.paid and p.h.big:GetText() == was, p.box.label:GetText())
+  p.step.less.scripts.OnClick(p.step.less) p.step.less.scripts.OnClick(p.step.less)
+  three = find(p.L, "You make")
+  check("back to one: as it was", three.mid == one.today and three.value == one.paid)
+end
 check("the panel is as tall as its rows, the rest is what you sold", p.made:IsShown() and #p.M.data == #days and p.made.note:GetText():find("2 made") and p.made.note:GetText():find("2 sold"), p.made.note:GetText())
 d.recipes = { [MarginBags.who()] = { Alchemy = "12360=4:12359*1+12363*1" } }
 p = page("craft", 12360)

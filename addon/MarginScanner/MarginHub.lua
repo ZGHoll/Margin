@@ -92,6 +92,84 @@ function HB.link(parent, label, onClick)
   MarginUI.fit(b, b.text, 24, 34)
   return b
 end
+-- How many: a minus and a plus, two arrows pointing away from the number between them, which can be typed over (Zach,
+-- 12/29/2026). s.set(n, step, thing): what it shows, for what. Your click or typing calls onSet(n, thing). s.off: at the least
+-- of it the minus is an x, and calls onSet(0). s.live: what you type counts at once, not only with Enter.
+local MOST = 9999   -- (ammo comes 200 at a time)
+function HB.stepper(parent, h, onSet)
+  local small = h < 26
+  local w = small and 26 or 32
+  local s = { n = 1, step = 1, thing = false, typing = false, off = false, live = false, at = 0 }
+  local function go(n, thing)
+    s.at = GetTime()
+    if HB.drawing then C_Timer.After(0, function() onSet(n, thing) end) else onSet(n, thing) end   -- (its row went while you typed: not in the middle of a redraw)
+  end
+  local less = CreateFrame("Button", nil, parent)
+  less:SetHeight(h)
+  less.text = text(less, small and 11 or 13)
+  less.text:SetText("\226\128\147")
+  MarginUI.backButton(less, less.text)
+  MarginUI.fit(less, less.text, 12, w)
+  MarginUI.press(less, less.text)
+  local box = CreateFrame("EditBox", nil, parent)
+  box:SetSize(small and 36 or 44, h)
+  box:SetPoint("LEFT", less, "RIGHT", 3, 0)
+  box:SetAutoFocus(false)
+  box:SetFontObject(ChatFontNormal or GameFontHighlight)
+  if MARGIN_TEXT_FONT then box:SetFont(MARGIN_TEXT_FONT, small and 11 or 12, "") end
+  box:SetTextColor(1, 1, 1)
+  box:SetJustifyH("CENTER")
+  box:SetNumeric(true)
+  box:SetMaxLetters(4)
+  local edge, hole = box:CreateTexture(nil, "BACKGROUND"), box:CreateTexture(nil, "BORDER")
+  edge:SetAllPoints()
+  hole:SetPoint("TOPLEFT", 1, -1)
+  hole:SetPoint("BOTTOMRIGHT", -1, 1)
+  local function look(hot) edge:SetColorTexture(MarginUI.rgb(hot and "goldHi" or "btnHot", 1)) end
+  MarginUI.onTheme(function() look(s.typing) hole:SetColorTexture(MarginUI.rgb("navy", 1)) end)
+  local more = (small and HB.link or HB.button)(parent, "+", function()
+    s.finish()
+    if s.n + s.step <= MOST then go(s.n + s.step, s.thing) end
+  end)
+  MarginUI.fit(more, more.text, 12, w)
+  more:SetPoint("LEFT", box, "RIGHT", 3, 0)
+  local function whole(n) return math.min(math.ceil(n / s.step), math.floor(MOST / s.step)) * s.step end   -- (made two at a time: no 5)
+  function s.finish(cancel)
+    if not s.typing then return end
+    local n, thing = tonumber(box:GetText()), s.typing
+    s.typing = false
+    box:ClearFocus()
+    box:SetText(tostring(s.n))
+    if not cancel and n and n > 0 and thing == s.thing and whole(n) ~= s.n then go(whole(n), thing) end
+  end
+  less:SetScript("OnClick", function()
+    MarginUI.click()
+    s.finish()
+    if s.n > s.step then go(s.n - s.step, s.thing)
+    elseif s.off and GetTime() - s.at > 0.6 then go(0, s.thing) end   -- (clicking down fast stops at one)
+  end)
+  box:SetScript("OnEditFocusGained", function(self) s.typing = s.thing look(true) self:HighlightText() end)
+  box:SetScript("OnEditFocusLost", function(self) look(false) self:HighlightText(0, 0) s.finish() end)
+  box:SetScript("OnEnterPressed", function() s.finish() end)
+  box:SetScript("OnEscapePressed", function() s.finish(true) end)
+  box:SetScript("OnTextChanged", function(self, yours)
+    local n = tonumber(self:GetText())
+    if yours and s.live and s.typing and n and n > 0 then go(whole(n), s.typing) end
+  end)
+  if MarginController and MarginController.ignore then MarginController.ignore(box) end
+  function s.set(n, step, thing)
+    if s.typing and s.typing ~= thing then s.finish(true) end
+    s.n, s.step, s.thing = n, step or 1, thing or true
+    if not s.typing then box:SetText(tostring(n)) end
+    local least = n <= s.step
+    MarginUI.setText(less.text, least and s.off and "x" or "\226\128\147")
+    less:SetEnabled(not least or s.off)
+    less.text:SetAlpha((not least or s.off) and 1 or 0.35)   -- (the word only: a see-through arrow shows its seams)
+  end
+  function s.show(on) less:SetShown(on) box:SetShown(on) more:SetShown(on) end
+  s.less, s.box, s.more, s.w = less, box, more, w * 2 + 6 + (small and 36 or 44)
+  return s
+end
 -- One pick of a row of them (a tab, a spec, Herbs / Ore / Both): b.text is its word, b.pick(on) shows whether it's picked.
 function HB.pick(parent, label, h)
   local b = CreateFrame("Button", nil, parent)
@@ -857,7 +935,10 @@ function HB.refresh(fresh)
   guard(header)
   guard(HB.notes)
   if spec and spec.frame and spec.refresh then
+    local was = HB.drawing
+    HB.drawing = true
     MarginUI.timed("2.0 " .. spec.key, function() guard(spec.refresh, spec.frame, currentArg, fresh) end)
+    HB.drawing = was
     -- A text with a set width can stay blank in the game when it was first set in the same frame its page got its
     -- place (12/19/2026, Settings): each page's texts are set once more a frame after it first shows.
     local again = spec.texts

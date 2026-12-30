@@ -820,16 +820,26 @@ HB.add("crafting", { key = "craft", tab = "crafts", hidden = true, build = funct
   MarginUI.onTheme(function() p.line:SetColorTexture(MarginUI.rgb("line", 0.9)) end)
   p.made = HB.panel(p, 0, 0, PW, MADE_LEAST, "Made and sold, last 30 days")
   p.M = HB.rows(p.made, { n = 6, valueW = 100, tall = true })
-  p.add = bottomButton(p, "Add materials to shopping list", function()
-    local c = p.craft
+  -- how many (Zach, 12/29/2026): materials, cost and what you make are for all of them
+  p.n, p.added, p.many = 1, 0, false
+  p.step = HB.stepper(p, 26, function(n, thing)
+    if not p.craft or thing ~= p.craft[1] then return end
+    p.n, p.added = math.max(1, math.ceil(n / p.step.step)), 0
+    HB.refresh()
+  end)
+  p.step.live = true
+  p.step.less:SetPoint("BOTTOMLEFT", 0, 0)
+  p.add = bottomButton(p, "Add to shopping list", function()
+    local c, n = p.craft, p.n
     if not (c and c[9] and MarginShop) then return end
-    local buy = {}
-    for _, m in ipairs(c[9]) do if (m[1] or 0) > 0 then buy[#buy + 1] = { m[1], m[3] } end end
-    MarginShop.addTable({ make = (c[6] or 0) > 0 and { { c[6], 1, c[1] } } or {}, buy = buy })
-    p.added = (p.added or 0) + 1
-    p.add:SetLabel("Added " .. p.added)
+    local buy, one = {}, {}
+    for _, m in ipairs(c[9]) do if (m[1] or 0) > 0 then buy[#buy + 1], one[#one + 1] = { m[1], m[3] * n }, { m[1], m[3] } end end
+    MarginShop.addTable({ make = (c[6] or 0) > 0 and { { c[6], n, c[1], r = { many = p.many or nil, mats = one } } } or {}, buy = buy })
+    p.added = p.added + n
     HB.refresh()
   end, true)
+  p.add:ClearAllPoints()
+  p.add:SetPoint("LEFT", p.step.more, "RIGHT", 14, 0)
   p.price = bottomButton(p, "Its price", function() if p.craft then openItem(p.craft[6], "market") end end, false, p.add)
 end, refresh = function(p, name, fresh)
   local c
@@ -838,11 +848,20 @@ end, refresh = function(p, name, fresh)
     if not c then name = IT.name(name) end
   else for _, x in ipairs(crafts()) do if x[1] == name then c = x end end end
   p.craft = c
-  if fresh then p.added = 0 p.add:SetLabel("Add materials to shopping list") end
+  if fresh then p.n, p.added = 1, 0 end
+  local n = p.n
+  local made = c and MarginRequests and MarginRequests.matsOf and MarginRequests.matsOf(c[6]) or nil
+  p.many = made and made.many or false   -- (how many one craft makes isn't always known)
+  local many = p.many or 1
+  p.step.set(n * many, many, c and c[1] or nil)
+  local wide = p.added > 0 and p.add:GetWidth() or 60
+  p.add:SetLabel(p.added > 0 and "Added " .. p.added * many or "Add " .. (n * many > 1 and n * many .. " " or "") .. "to shopping list")
+  MarginUI.fit(p.add, p.add.text, 34, wide)   -- ("Added 5" stays as wide: another click never lands on Its price)
   if not c then p.h.set(tostring(name or ""), "Not among today's best crafts any more.", "", "") end
   p.box:SetShown(c ~= nil)
   p.made:SetShown(false)
   p.add:SetShown(c ~= nil and c[9] ~= nil and MarginUI.on("ah"))
+  p.step.show(p.add:IsShown())
   p.price:SetShown(c ~= nil and (c[6] or 0) > 0)
   p.price:ClearAllPoints()
   if p.add:IsShown() then MarginUI.after(p.price, p.add) else p.price:SetPoint("BOTTOMLEFT") end
@@ -858,11 +877,10 @@ end, refresh = function(p, name, fresh)
     if not bought then paid = nil end
   end
   local yours = c.r or (c[6] or 0) > 0 and MarginRequests and MarginRequests.recipe and MarginRequests.recipe(c[6]) or nil   -- (one of your characters can)
-  local many = yours and yours.many or MarginRequests and MarginRequests.matsOf and (MarginRequests.matsOf(c[6]) or {}).many or nil
   local function profit(n) return (n >= 0 and GREEN .. "+" or RED .. "-") .. coins(math.abs(n)) .. "|r" end
   p.h.set((QUALITY[c[5]] or WHITE) .. c[1] .. "|r", c[3] .. (c[4] > 0 and (" " .. c[4]) or "") .. (sold and (" \194\183 sells " .. sold) or ""), profit(paid and c[8] - paid or c[2]),
-    (many == 1 and "profit each" or "profit a craft") .. (paid and ", with what you paid" or ""))
-  set(p.box.label, string.upper(many == 1 and "One " .. c[1] or many and "One craft makes " .. many or "One craft"))   -- (how many it makes isn't always known)
+    (p.many == 1 and "profit each" or "profit a craft") .. (paid and ", with what you paid" or ""))
+  set(p.box.label, string.upper(n > 1 and "Materials for " .. n * many .. (p.many and "" or " crafts") or p.many == 1 and "One " .. c[1] or p.many and "One craft makes " .. p.many or "One craft"))
   set(p.box.note, paid and "" or "prices at " .. market())
   p.now:SetShown(paid ~= nil)
   p.mine:SetShown(paid ~= nil)
@@ -874,25 +892,25 @@ end, refresh = function(p, name, fresh)
   for i, m in ipairs(mats) do
     local mine = paid and own[i]
     row({ icon = icon(m[1], m[2] or nil), item = itemId(m[1], m[2] or nil), name = (m[1] or 0) > 0 and IT.colored(m[1]) or m[2],
-      sub = "x" .. m[3] .. (mine and mine[4] == "today" and " \194\183 none bought in 30 days" or mine and mine[4] == "vendor" and " \194\183 from a vendor" or ""),
+      sub = "x" .. m[3] * n .. (mine and mine[4] == "today" and " \194\183 none bought in 30 days" or mine and mine[4] == "vendor" and " \194\183 from a vendor" or ""),
       go = (m[1] or 0) > 0 and function() openItem(m[1], "market") end or nil },
-      (m[4] or 0) > 0 and coins(m[4]) or grey("no price"), mine and (mine[4] == "paid" and coins(mine[3]) or grey(coins(mine[3]))) or "")
+      (m[4] or 0) > 0 and coins(m[4] * n) or grey("no price"), mine and (mine[4] == "paid" and coins(mine[3] * n) or grey(coins(mine[3] * n))) or "")
   end
   if c[7] then
-    if not paid then row({ name = grey("Materials in all") }, coins(c[7])) end
-    row({ name = grey("Sells for, after the auction house's cut") }, coins(c[8]), coins(c[8]))
-    row({ name = WHITE .. "You make|r" }, profit(c[8] - c[7]), paid and profit(c[8] - paid) or "")
+    if not paid then row({ name = grey("Materials in all") }, coins(c[7] * n)) end
+    row({ name = grey("Sells for, after the auction house's cut") }, coins(c[8] * n), coins(c[8] * n))
+    row({ name = WHITE .. "You make|r" }, profit((c[8] - c[7]) * n), paid and profit((c[8] - paid) * n) or "")
   end
-  local n = math.max(1, math.min(CRAFT_ROWS, #rows))
-  p.L.show(n)
-  p.box:SetHeight(32 + n * HB.ROW + 8)
+  local shown = math.max(1, math.min(CRAFT_ROWS, #rows))
+  p.L.show(shown)
+  p.box:SetHeight(32 + shown * HB.ROW + 8)
   p.L.set(rows, not fresh)
   p.line:SetShown(c[7] ~= nil and #rows <= CRAFT_ROWS)
   p.line:ClearAllPoints()
-  p.line:SetPoint("TOPLEFT", 13, -32 - (n - 1) * HB.ROW)
-  p.line:SetPoint("TOPRIGHT", -13, -32 - (n - 1) * HB.ROW)
+  p.line:SetPoint("TOPLEFT", 13, -32 - (shown - 1) * HB.ROW)
+  p.line:SetPoint("TOPRIGHT", -13, -32 - (shown - 1) * HB.ROW)
   -- what you made of it and sold
-  local y = p.top + 58 + 32 + n * HB.ROW + 8 + GAP
+  local y = p.top + 58 + 32 + shown * HB.ROW + 8 + GAP
   local room = PH - 36 - y
   if not (TR and yours and MarginUI.on("ah")) or room < MADE_LEAST then return end
   p.made:SetShown(true)
@@ -2761,7 +2779,7 @@ local HOW = { have = { GREEN, "you have it" }, buy = { WHITE, "to buy" }, bring 
 local function howColor(k) return HOW[k][1] or S("grey") end
 local function craftName(c) return (c.n * (c.many or 1)) .. " " .. (c.name or MarginShop.name(c.id)) end
 local function craftRows(p)
-  p.C, p.craftFirst, p.crafts = {}, 1, {}
+  p.C, p.craftFirst, p.crafts, p.things = {}, 1, {}, {}
   for i = 1, CRAFTS do
     local b = CreateFrame("Frame", nil, p.craft)
     b.icon = b:CreateTexture(nil, "ARTWORK")
@@ -2772,6 +2790,14 @@ local function craftRows(p)
     b.name = text(b, 12)
     b.mats = text(b, 12, "grey")
     b.c = false
+    -- yours: more or fewer of it, and what's left to buy follows (one somebody asked for stays at what you said yes to)
+    b.step = HB.stepper(b, 20, function(n, c) if MarginShop.setCraft(c.x, n / c.many) then HB.refresh() end end)
+    b.step.off = true
+    b.step.more:ClearAllPoints()
+    b.step.more:SetPoint("RIGHT", -11, 0)
+    b.step.box:ClearAllPoints()
+    b.step.box:SetPoint("RIGHT", b.step.more, "LEFT", -3, 0)
+    b.step.less:SetPoint("RIGHT", b.step.box, "LEFT", -3, 0)
     b:EnableMouse(true)
     b:SetScript("OnEnter", function(self)   -- the same in words, and in full when the line was too long
       local c = self.c
@@ -2812,7 +2838,15 @@ local function drawCrafts(p, n, h)
       if two then b.name:SetPoint("TOPLEFT", 51, tall and -6 or -3) else b.name:SetPoint("LEFT", 51, 0) end
       b.mats:SetPoint("TOPLEFT", 51, tall and -23 or -18)
       set(b.who, c.who and ("for " .. c.who) or "")
-      local room = PW - 51 - 13 - (c.who and b.who:GetStringWidth() + 14 or 0)
+      local mine = not c.who and two or false
+      b.step.show(mine)
+      if mine then
+        local k = c.id .. (c.name or "")
+        p.things[k] = p.things[k] or {}   -- (the same one each time: a number half typed stays with its craft)
+        p.things[k].x, p.things[k].many = c, c.many
+        b.step.set(c.n * c.many, c.many, p.things[k])
+      end
+      local room = PW - 51 - 13 - (c.who and b.who:GetStringWidth() + 14 or mine and b.step.w + 12 or 0)
       b.name:SetWidth(room)
       b.mats:SetWidth(room)
       set(b.name, craftName(c))
