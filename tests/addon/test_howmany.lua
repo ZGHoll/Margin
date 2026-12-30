@@ -250,6 +250,7 @@ HAVE[14], HAVE[12], HAVE[2] = 4, 12, 2 fireAll("BAG_UPDATE_DELAYED")
 check("a potion for her made: your own lotus stays on the list", todo() == "1 Potion for Lina, 3 Potion" and buys() == "12x9 14x4", todo() .. " | " .. buys())
 MS.dropAsk("k")
 check("her request gone: what it still needed goes too", todo() == "3 Potion" and buys() == "12x9 14x3", todo() .. " | " .. buys())
+d.shop.due = nil   -- (a list from before this version)
 MS.dropCraft(2)
 check("crossed off as done: nothing left to buy for it", MS.list() == nil and todo() == "", buys())
 

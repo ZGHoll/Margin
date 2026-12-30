@@ -311,7 +311,8 @@ function MS.craftsLeft(c, perCraft)
 end
 -- A request that's done (or no longer yours to do): its crafts go, and what you had made of them.
 function MS.dropAsk(key)
-  local list = MS.crafts()
+  local list, was = MS.crafts(), MS.list()
+  if was then dues(was) end   -- (a list from before: what it asked for while the request still stood)
   for i = #list, 1, -1 do
     local c = list[i]
     local r = type(c.asks) == "table" and recipeOf(c.id)
@@ -502,7 +503,8 @@ function MS.dropBuy(id)
   if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
 end
 function MS.dropCraft(id)
-  local list = MS.crafts()
+  local list, was = MS.crafts(), MS.list()
+  if was then dues(was) end
   for i = #list, 1, -1 do if list[i].id == id then table.remove(list, i) end end
   takeOff()
   MS.forgetFor()
