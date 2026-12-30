@@ -172,4 +172,41 @@ check("typing: lookups stand aside", (function() click(o.set) GT = GT + 60 local
 d.ownPrice = "broken" check("a broken save is no price, no error", MA.ownPrice(2589) == nil) MA.setOwnPrice(2589, 300) check("...and can be set again", MA.ownPrice(2589) == 300)
 d.ownPrice = { ["1:113"] = { [2589] = "x", [10620] = -5 } } check("nonsense numbers are no price", MA.ownPrice(2589) == nil and MA.ownPrice(10620) == nil)
 check("never in a settings code", MarginUI.SETTINGS.ownPrice == nil)
+-- every click counts (Zach, 12/30/2026: "Set price doesn't seem to always allow a click")
+do
+  d.ownPrice = nil MA.bags.posted = {} MA.bagsChanged() GT = GT + 100 MarginHouse.setLow(2589, MA.normal(2589)) low(10620, 15000)
+  check("Set price lies over the line, which is a button too", o.set:GetFrameLevel() > info:GetFrameLevel() and o.back:GetFrameLevel() > info:GetFrameLevel())
+  if W.rows[1].entry.id ~= 10620 then click(W.rows[2]) end
+  click(b)
+  check("a post is on its way", SQ.state().posting ~= nil and o.set.shown)
+  click(o.set)
+  check("a click meanwhile: nothing yet", SQ.typing() == false)
+  answered()
+  check("...and the boxes open for the next item", SQ.typing() and o.row.shown and W.rows[1].entry.id == 2589, W.rows[1].entry and W.rows[1].entry.id)
+  o.b.scripts.OnEscapePressed(o.b)
+  answered()
+  check("once", SQ.typing() == false)
+  -- a post that never gets an answer
+  MA.bags.posted = {} MA.bagsChanged() low(10620, 15000)
+  if W.rows[1].entry.id ~= 10620 then click(W.rows[2]) end
+  click(b) click(o.set) GT = GT + 3 SQ.tick()
+  check("no answer from the house: they open all the same", SQ.typing() and W.rows[1].entry.id == 10620)
+  o.b.scripts.OnEscapePressed(o.b)
+  -- a refused one says why first
+  MA.bags.posted = {} MA.bagsChanged() GT = GT + 60 low(10620, 15000) SQ.tick()
+  click(b) click(o.set) fireAll("AUCTION_HOUSE_POST_ERROR") fireAll("AUCTION_HOUSE_POST_ERROR") SQ.refresh() SQ.tick()
+  if SQ.state().note then
+    check("refused: the reason, not the boxes", SQ.typing() == false and txt():find("didn't", 1, true) ~= nil and not o.set.shown, txt())
+    GT = GT + 5 SQ.tick() check("...still there after 5 seconds", SQ.state().note ~= nil)
+    GT = GT + 4 SQ.tick() SQ.refresh()
+    check("8 seconds later Set price is back", SQ.state().note == nil and o.set.shown and not txt():find("didn't", 1, true), txt())
+    click(o.set) check("...and opens", SQ.typing())
+    o.b.scripts.OnEscapePressed(o.b)
+  else check("a refused post leaves a note", false, txt()) end
+  -- picking another row, or closing, forgets the click
+  MA.bags.posted = {} MA.bagsChanged() GT = GT + 60 low(10620, 15000) MarginHouse.setLow(2589, MA.normal(2589)) SQ.tick()
+  if W.rows[1].entry.id ~= 10620 then click(W.rows[2]) end
+  click(b) click(o.set) click(W.rows[2]) answered() SQ.tick()
+  check("another row picked meanwhile: no boxes", SQ.typing() == false)
+end
 done()
