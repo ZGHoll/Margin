@@ -1566,7 +1566,7 @@ local function drawMap(p, fresh)
   for i = #at + 1, #p.tiles do p.tiles[i].x = false p.tiles[i]:Hide() end
   return #list
 end
-local function marketMap() local d = gdb() return not (d and d.marketList) end
+local function marketMap() local d = gdb() return d ~= nil and d.marketMap == true end   -- (the list unless you picked the map: Zach, 12/29/2026)
 HB.add("prices", { key = "market", label = "Market", build = function(p)
   p.map = CreateFrame("Frame", nil, p)
   p.map:SetPoint("TOPLEFT", 0, -p.top)
@@ -1587,13 +1587,13 @@ HB.add("prices", { key = "market", label = "Market", build = function(p)
   b:SetPoint("RIGHT", p.map.up, "LEFT", -5, 0)
   MarginUI.onTheme(function() a:SetColorTexture(MarginUI.rgb("blue", 0.6)) b:SetColorTexture(MarginUI.rgb("goldDim", 0.85)) p.sig = false end)
   p.kinds = {}
-  for i, k in ipairs({ "List", "Map" }) do   -- (placed from the right edge)
+  for i, k in ipairs({ "Map", "List" }) do   -- (placed from the right edge)
     local t = HB.pick(p, k)
     t:SetScript("OnClick", function(self)
       local d = gdb()
       if not d or self.on then return end
       MarginUI.click()
-      d.marketList = k == "List" or nil
+      d.marketMap = k == "Map" or nil
       HB.refresh(true)
     end)
     if i == 1 then t:SetPoint("TOPRIGHT", 0, -1) else MarginUI.before(t, p.kinds[1]) end
@@ -1607,9 +1607,9 @@ end, refresh = function(p, _, fresh)
   if map and n == 0 then map = false end   -- (no prices: the list says so)
   p.map:SetShown(map)
   p.box:SetShown(not map)
-  p.kinds[1].pick(not marketMap()) p.kinds[2].pick(marketMap())
-  for _, k in ipairs(p.kinds) do k:SetShown(n > 0 or not marketMap()) end
-  if map then return end
+  p.kinds[1].pick(marketMap()) p.kinds[2].pick(not marketMap())
+  local function picks(on) for _, k in ipairs(p.kinds) do k:SetShown(on) end end
+  if map then picks(true) return end
   if fresh or p.house ~= house() then   -- (500 items: sorted once per visit, not every redraw)
     p.house = house()
     local list = {}
@@ -1621,6 +1621,7 @@ end, refresh = function(p, _, fresh)
       p.rows[i] = { icon = icon(id), item = itemId(id), name = IT.colored(id), mid = grey("~" .. commas(h.sold) .. " a day"), value = coins(h.line[#h.line]), go = function() openItem(id, "market") end }
     end
   end
+  picks(#p.rows > 0)   -- (nothing to show either way: no picks)
   p.L.set(p.rows, not fresh)
 end })
 -- MarginPrices.best[house].flips (2.0's price files): { name, profit, % below, quality, item id, price each,

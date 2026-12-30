@@ -113,9 +113,11 @@ craft.add.scripts.OnClick(craft.add)
 check("its materials go on the list", MarginShop.list() and #MarginShop.list().buy == 2)
 check("the sidebar counts them", MarginToolsHome.nav.list.note:GetText() == "2", MarginToolsHome.nav.list.note:GetText())
 HB.open("market")
-do   -- the market as a map (12/29/2026), or the list it was
+do   -- the market: the list it was, or a map (12/29/2026)
   local mp = HB.pages.market.frame
-  check("market: a map of it", mp.map:IsShown() and not mp.box:IsShown() and mp.tiles[1].x and mp.tiles[1]:IsShown())
+  check("market: opens on the list, List picked", d.marketMap == nil and mp.box:IsShown() and not mp.map:IsShown() and mp.kinds[2].on == true and not mp.kinds[1].on and mp.kinds[1]:IsShown())
+  mp.kinds[1].scripts.OnClick(mp.kinds[1])
+  check("Map: a map of it", mp.map:IsShown() and not mp.box:IsShown() and mp.tiles[1].x and mp.tiles[1]:IsShown())
   local a = HB.squarify({ 50, 30, 10, 5, 3, 2 }, 0, 0, 640, 390)
   local area, inside = 0, true
   for _, t in ipairs(a) do area = area + t[3] * t[4] inside = inside and t[1] >= -0.01 and t[2] >= -0.01 and t[1] + t[3] <= 640.01 and t[2] + t[4] <= 390.01 end
@@ -128,10 +130,11 @@ do   -- the market as a map (12/29/2026), or the list it was
   mp.tiles[1].scripts.OnClick(mp.tiles[1])
   check("a tile opens the item", HB.current() == "item" and select(2, HB.current()) == mp.tiles[1].x[1])
   HB.open("market")
-  mp.kinds[1].scripts.OnClick(mp.kinds[1])
-  check("List: the list, and it stays that way", d.marketList == true and mp.box:IsShown() and not mp.map:IsShown())
-  mp.kinds[1].scripts.OnClick(mp.kinds[1])
-  check("the one you're on does nothing", d.marketList == true)
+  check("the map stays until you pick the list", d.marketMap == true and mp.map:IsShown())
+  mp.kinds[2].scripts.OnClick(mp.kinds[2])
+  check("List: the list again", d.marketMap == nil and mp.box:IsShown() and not mp.map:IsShown())
+  mp.kinds[2].scripts.OnClick(mp.kinds[2])
+  check("the one you're on does nothing", d.marketMap == nil and mp.box:IsShown())
   errs("market map")
 end
 check("market: the best sellers first", rowsOf("market")[1].mid:find("120", 1, true) ~= nil)
