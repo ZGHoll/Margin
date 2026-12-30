@@ -231,6 +231,14 @@ with sync_playwright() as p:
     pg.evaluate("() => { const e = T.q('.k-far input[type=range]'); e.value = 300; e.dispatchEvent(new Event('input')); }")
     pg.wait_for_timeout(700)
     ok("Routes: the loop is drawn", pg.evaluate("""() => { const c = T.q('.k-ly.on canvas'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 100) n++; return n > 400; }"""))
+    if PHONE:   # a map narrower than the screen, or shifted off it, had a hard edge there (12/29/2026)
+        hard = []
+        for i in range(pg.locator(".k-far .k-row").count()):
+            pg.evaluate("i => T.all('.k-far .k-row')[i].dispatchEvent(new FocusEvent('focusin', { bubbles: true }))", i)
+            pg.wait_for_timeout(300)
+            hard += pg.evaluate("""() => { const l = T.q('.k-far .k-ly.on'), z = l && l.querySelector('.k-zone'); if (!z) return []; const a = z.getBoundingClientRect(), b = l.getBoundingClientRect();
+              return (a.left > b.left + 1 || a.right < b.right - 1) && !/gradient/.test(getComputedStyle(z).maskImage) ? [l.querySelector('h2').textContent] : []; }""")
+        ok("Routes: no map ends in a hard edge", not hard, hard)
     if not PHONE:
         pg.locator(".k-page:not([hidden]) .k-ly.on [data-copy^='/margin route']").click()
         pg.wait_for_timeout(300)
