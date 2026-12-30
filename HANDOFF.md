@@ -333,7 +333,7 @@ copy you're in. **To look at:** the party clock was meant to keep a copy's first
 What's known of the popular farms (fan guides, nothing checked in game): ZF 5 bosses; Maraudon from the Scepter; Dire Maul East jump and lashers, North tribute; Strat Undead's streets; Scholomance's first rooms; BRD, LBRS and Gnomeregan
 pockets; SM. Some end at the final boss, some kill none.
 **How many to craft is built** (Zach, 12/29/2026), on `hub-ideas` (and so in Zach's game folder: `/reload`) and merged into `next-three`, where the craft's page has another layout. `HB.stepper` in MarginHub.lua is the control, `MarginShop.setCraft` the arithmetic,
-`tests/addon/test_howmany.lua` the guard. Fixed with it: adding a craft again after its materials were bought said "you have it" for what the first ones still need. Not tried in game yet. Known, left alone: making some of a craft halfway through the shopping
+`tests/addon/test_howmany.lua` the guard. Fixed with it: adding a craft again after its materials were bought said "you have it" for what the first ones still need. Zach has it in game (12/29/2026: the control shows, no errors in the save); GitHub passed both branches. Known, left alone: making some of a craft halfway through the shopping
 doesn't lower what the list still asks for.
 
 **Three more are built** (Zach, 12/29/2026: "Build all three"), on their own branch `next-three` (worktree `Margin-next`), **not** in the game folder on purpose: Zach is testing the thirteen first. After that: merge `next-three` into
