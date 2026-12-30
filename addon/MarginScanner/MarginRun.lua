@@ -748,7 +748,7 @@ local function secretName(r, name, dx, grey)
   r.s:ClearAllPoints()
   r.s:SetPoint("TOPLEFT", r.l, "TOPLEFT", dx, 0)
   r.s:SetPoint("RIGHT", r.v, "LEFT", -6, 0)
-  r.s:SetTextColor(MarginUI.rgb(grey and "grey" or "white"))
+  if grey then r.s:SetTextColor(MarginUI.rgb("grey")) else r.s:SetTextColor(1, 1, 1) end
   pcall(r.s.SetText, r.s, name[1])
   r.s:Show()
 end
