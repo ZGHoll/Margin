@@ -547,7 +547,7 @@
   }
   let drawn = {};
   const ahead = {};   // the pictures a page opens with, asked for as the mouse rests on its tab
-  const needed = { plan: () => [A.art(), A.boards(), month()], prices: () => [month()], call: () => [month()], routes: () => [A.routes(), A.art()],
+  const needed = { plan: () => [A.art(), A.boards(), month()], prices: () => [month()], call: () => [month()], routes: () => [A.routes(), A.art()].concat(prefs.gp === "Skinning" ? [A.skins(), A.salesFor(A.settings().house)] : []),
     dungeons: () => [A.dungeons(), A.verified(), A.art(), A.boards()] };
   const MarginLook = window.MarginLook = {
     owns: (sec, tab) => sec === "crafting" ? (tab === "rank" ? "crafting" : null) : sec === "dungeons" ? (tab === "clears" ? "dungeons" : null) : pages[sec] ? sec : null,

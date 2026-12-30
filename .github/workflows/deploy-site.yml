@@ -177,7 +177,9 @@ jobs:
 
       - name: Rebuild the farm routes round blocked legs
         # routes.json comes from the repo; legs players found blocked (blocked-legs.json, copied above) reorder it.
-        run: python3 routes/build_routes.py
+        run: |
+          python3 routes/build_routes.py
+          python3 routes/build_skins.py site   # the hunting grounds, with what players skinned (found-skins.json, copied above)
 
       - uses: actions/configure-pages@v5
 

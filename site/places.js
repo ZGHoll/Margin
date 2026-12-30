@@ -588,14 +588,15 @@
   // ------------------------------------------------------------------ Routes: your skill opens the map up
   K.ahead.routes = () => Promise.all([A.routes(), A.art()]).then(([rd, art]) => {
     if (!rd || !art) return [];
-    const s = A.settings(), x = A.routeRows(rd, A.data, Object.assign({}, s, { gBasis: "p25", gCut: cutOf(s) }), prefs.gp, prefs.sk[prefs.gp] || A.skillFor(prefs.gp) || 300)[0];
-    return x ? [A.zoneArt(art, x.route.zone)] : [];
+    const s = A.settings(), sk = prefs.sk[prefs.gp] || A.skillFor(prefs.gp) || 300, first = x => x ? [A.zoneArt(art, x.route.zone)] : [];
+    if (prefs.gp === "Skinning") return A.skins().then(sd => first(sd && K.skins(sd, s).find(x => x.route.skill <= sk)));
+    return first(A.routeRows(rd, A.data, Object.assign({}, s, { gBasis: "p25", gCut: cutOf(s) }), prefs.gp, sk)[0]);
   });
   page("routes", `<div class="k-two k-far"><section class="k-lf">${ARROW}<h1>Where to farm</h1><div class="k-ctl"><div class="k-prf"></div><label class="k-sk"><span>Your skill <b></b></span><input type="range" min="1" max="300" step="1" aria-label="Your skill"></label></div><ul class="k-ul"></ul><p class="k-next k-soft"></p></section><section class="k-st"></section></div><div class="k-wrap k-mapus"></div>`,
   function (el) {
     const P = this, lf = $(".k-lf", el);
-    const skins = () => prefs.gp === "Skinning", levels = r => r.low === r.high ? "level " + r.low : `level ${r.low} to ${r.high}`;
-    P.list = new Rows($("ul", el), x => row(loopIcon(x.route), esc(x.route.zone), x.route.stands ? `${esc(x.route.what)}${x.route.where ? ` (${x.route.where})` : ""}${phone() ? "" : ", " + levels(x.route)}` : `Skill ${x.route.skill}, ${Math.round(x.route.loop_minutes)}${phone() ? "m" : innerWidth < 1180 ? " min loop" : " minute loop"}${x.route.community ? ", by players" : ""}`, M(x.perHour), "pos"), (li, x) => { const v = $(".k-v", li), h = M(x.perHour); if (v.innerHTML !== h) v.innerHTML = h; });
+    const skins = () => prefs.gp === "Skinning";
+    P.list = new Rows($("ul", el), x => row(loopIcon(x.route), esc(x.route.zone), x.route.stands ? `${esc(x.route.what)}${x.route.where ? ` (${x.route.where})` : ""}${phone() ? "" : ", " + K.levels(x.route)}` : `Skill ${x.route.skill}, ${Math.round(x.route.loop_minutes)}${phone() ? "m" : innerWidth < 1180 ? " min loop" : " minute loop"}${x.route.community ? ", by players" : ""}`, M(x.perHour), "pos"), (li, x) => { const v = $(".k-v", li), h = M(x.perHour); if (v.innerHTML !== h) v.innerHTML = h; });
     P.arrow = new Arrow(lf);
     P.stage = new Stage($(".k-st", el));
     P.seg = new Seg($(".k-prf", el), [["Herbalism", "Herbs"], ["Mining", "Ore"], ["Skinning", "Skins"]], prefs.gp, k => { prefs.gp = k; keepPrefs(); P.on = null; P.relist(); }, "What to gather");
@@ -608,9 +609,21 @@
     g.addEventListener("change", keepPrefs);
     P.skill = () => prefs.sk[prefs.gp] || A.skillFor(prefs.gp) || 300;
     P.relist = now => {
-      if (skins() && !P.sd) { A.skins().then(j => { P.sd = j || { beasts: {}, grounds: [] }; if (skins()) P.relist(now); }); return; }
-      const s = A.settings(), sk = P.skill(), all = skins() ? A.skinRows(P.sd, A.data, Object.assign({}, s, { gBasis: "p25", gCut: cutOf(s) })).filter(x => x.perHour > 0) : A.routeRows(P.rd, A.data, Object.assign({}, s, { gBasis: "p25", gCut: cutOf(s) }), prefs.gp, 0).filter(x => x.perHour > 0);
-      all.forEach(x => { x.perHour *= 1e4; x.perNode *= 1e4; x.k = x.route.id; if (x.route.stands) x.perHour = whole(x.perHour); });
+      if (skins() && !P.sd) {
+        const house = A.settings().house;
+        Promise.all([A.skins(), A.salesFor(house)]).then(([sd]) => {
+          P.sd = sd;
+          if (!skins()) return;
+          if (sd) { P.relist(now); return; }
+          P.items = []; P.list.set([], now); P.arrow.hide(); P.stage.clear(); $(".k-next", el).textContent = "The places to skin didn't load. Reload the page to try again.";
+        });
+        return;
+      }
+      const s = A.settings(), sk = P.skill();
+      let all;
+      if (skins()) all = K.skins(P.sd, s);
+      else { all = A.routeRows(P.rd, A.data, Object.assign({}, s, { gBasis: "p25", gCut: cutOf(s) }), prefs.gp, 0).filter(x => x.perHour > 0); all.forEach(x => { x.perHour *= 1e4; x.perNode *= 1e4; }); }
+      all.forEach(x => { x.k = x.route.id; });
       const L = all.filter(x => x.route.skill <= sk).slice(0, 8), top = L[0] ? L[0].perHour : 0, next = all.filter(x => x.route.skill > sk && x.perHour > top).sort((a, b) => a.route.skill - b.route.skill || b.perHour - a.perHour)[0];
       if (P.want) { const w = all.find(x => x.k === P.want); if (w && !L.includes(w)) { L.pop(); L.push(w); } P.on = P.want; if (w && w.route.skill > sk) prefs.sk[prefs.gp] = w.route.skill; P.want = null; }
       g.value = P.skill(); label();
@@ -619,19 +632,16 @@
       $(".k-next", el).innerHTML = next ? `Next up: <b>${esc(next.route.zone)}</b>${next.route.stands ? ", " + esc(next.route.what.toLowerCase()) + "," : ""} at skill ${next.route.skill}, ${nb(M(next.perHour))} an hour.` : `Skill ${sk} opens every route.`;
       if (L.length) P.point(L.some(x => x.k === P.on) ? P.on : L[0].k, true); else P.arrow.hide();
     };
-    const whole = c => c >= 1e4 ? Math.round(c / 1e4) * 1e4 : Math.round(c / 100) * 100;   // an estimate reads as one: whole gold, as in the addon
-    const DROPS = '<img class="k-i" src="https://render.worldofwarcraft.com/us/icons/56/inv_misc_bag_10.jpg" alt="" width="26" height="26">';
-    const often = q => q < 0.095 ? "1 in " + Math.round(1 / q) : q.toFixed(1);
     const says = x => {
       const r = x.route;
-      if (r.stands) return `<div class="k-cap"><p class="k-one">One loop <b></b></p><h2>${esc(r.zone)}</h2><p>${esc(r.what)}, ${nb(levels(r))}. ${nb(`Skill ${r.skill}.`)} ${r.waypoints.length} stops in ${Math.round(r.loop_minutes)} minutes. About ${r.nodes_per_hour} an hour on foot, fights included, ${nb(M(x.perNode))} each.</p>${table(x.gives.slice(0, 3).map(g => ({ id: g.id, n: nameOf(g.id), q: often(g.q), w: g.v ? M(g.v * 1e4) : '<span class="k-soft">none listed</span>' })).concat([{ icon: DROPS, n: "What it drops itself", q: "", w: M(x.own * 1e4) }]), "One gives, on average", "", "worth")}${foot(btn("Copy the route", `data-copy="/margin route ${r.id}"`), '<span class="k-soft">Needs the newest addon.</span>', `<button type="button" class="k-lk" data-copy="${esc(A.tomtom(r))}">For TomTom</button>`)}</div>`;
+      if (r.stands) return `<div class="k-cap"><p class="k-one">One loop <b></b></p><h2>${esc(r.zone)}</h2><p>${esc(r.what)}, ${nb(K.levels(r))}. ${nb(`Skill ${r.skill}.`)} ${r.waypoints.length} stops in ${Math.round(r.loop_minutes)} minutes. About ${r.nodes_per_hour} an hour on foot, fights included, ${nb(M(x.perNode))} each.</p>${K.gives(x)}${foot(btn("Copy the route", `data-copy="/margin route ${r.id}"`), '<span class="k-soft">Needs the newest addon.</span>', `<button type="button" class="k-lk" data-copy="${esc(A.tomtom(r))}">For TomTom</button>`)}</div>`;
       return `<div class="k-cap"><p class="k-one">One loop <b></b></p><h2>${esc(r.zone)}</h2><p>${r.waypoints.length} places to check in ${Math.round(r.loop_minutes)} minutes. About ${r.nodes_per_hour} nodes an hour, ${nb(M(x.perNode))} a node.${r.skill_all > r.skill ? ` Some nodes need skill ${r.skill_all}.` : ""}${r.community ? ` Built from ${r.spots} spots players recorded.` : ""}</p>${table(nodesOf(P.rd, r, A.settings()), "On the way", "", "each")}${foot(btn("Copy the route", `data-copy="/margin route ${r.id}"`), `<span class="k-soft">Paste it in game chat. ${r.community ? "It needs the newest addon." : ""}</span>`, `<button type="button" class="k-lk" data-copy="${esc(A.tomtom(r))}">For TomTom</button>`)}</div>`;
     };
     P.point = (k, now, open) => {
       const x = P.items.find(y => y.k === k);
       if (!x) return;
       P.on = k; P.list.on(k); P.arrow.to(P.list.place(k));
-      const each = x.perNode * x.route.nodes_per_hour * x.route.loop_minutes / 60, loop = x.route.stands ? whole(each) : each;
+      const each = x.perNode * x.route.nodes_per_hour * x.route.loop_minutes / 60, loop = x.route.stands ? K.whole(each) : each;
       rest(() => P.stage.show(k + Math.round(x.perHour), () => mapArt(x, P.art, P.stage.el, phone() ? 14 : 34, phone() ? 84 : 420) + says(x), l => { const b = $(".k-one b", l); walk(l, x, e => { b.innerHTML = M(Math.round(loop * e / 100) * 100); }); lightNodes(l); }), now);
       if (open && phone()) sheet.show(says(x).replace('class="k-cap"', ""), b => { $(".k-one b", b).innerHTML = M(loop); });
     };
@@ -643,15 +653,16 @@
     const P = this, t = P.turn = (P.turn || 0) + 1;
     Promise.all([A.routes(), A.art()]).then(([rd, art]) => {
       if (t !== P.turn) return;
-      const want = wants.routes, key = sig(base(s));
+      const want = wants.routes, key = sig(base(s));   // (base has whether the house's sales are in: skins count by them)
       delete wants.routes;
       if (key === P.key && !want) { P.fit(); return; }
       if (!rd || !(rd.routes || []).length) { $(".k-next", P.el).textContent = "The routes fill in after the next hourly update."; return; }
       if (key !== P.key) { P.stage.clear(); const m = $(".k-mapus", P.el), c = A.mapping(rd.mapping); m.textContent = ""; if (c) m.append(c); }
       const fresh = !P.key;
       P.key = key; P.rd = rd; P.art = art;
-      if (want) { const r = rd.routes.find(x => x.id === want); if (r) { prefs.gp = r.profession; P.seg.set(prefs.gp, true); P.want = want; } }
-      P.relist(fresh);
+      const go = r => { if (r) { prefs.gp = r.profession; P.seg.set(prefs.gp, true); P.want = want; } P.relist(fresh); }, r = want && rd.routes.find(x => x.id === want);
+      if (want && !r) A.skins().then(sd => { if (t === P.turn) go(sd && sd.grounds.find(x => x.id === want)); });
+      else go(r);
     });
   }, { size() { if (!this.items) return; this.stage.clear(); this.relist(true); } });
 

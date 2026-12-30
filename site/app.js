@@ -453,28 +453,35 @@
   }
 
   // Where to skin (skins.json from routes/build_skins.py): what a beast's skin gives and what it drops itself, each at
-  // the house's price after its cut, never under what a vendor pays; best gold per hour first.
-  function skinRows(sd, data, s) {
-    var cut = 1 - s.gCut, worth = {};
-    function each(item, vendor) {
-      var found = priceFor(data, s.house, item, s.gBasis, false);
-      return Math.max(vendor || 0, found ? found.price * cut : 0);
+  // the house's price after its cut, never under what a vendor pays; best gold per hour first. sold(item) says how many
+  // sell there in a day (null: not known yet): what an hour gives beyond that counts at what a vendor pays, as in the
+  // addon (addon_skin_sold), or one grey tooth listed at 1g makes a level 10 zone read 9g an hour.
+  function skinRows(sd, data, s, sold) {
+    var cut = 1 - s.gCut, prices = {}, sells = {};
+    function price(item) {
+      if (prices[item] === undefined) { var found = priceFor(data, s.house, item, s.gBasis, false); prices[item] = found ? found.price * cut : 0; }
+      return prices[item];
     }
-    Object.keys(sd.beasts).forEach(function (e) {
-      var b = sd.beasts[e], own = 0;
-      b.own.forEach(function (o) { own += o[1] * each(o[0], o[2] / 1e4); });
-      worth[e] = { skin: b.skin, own: own };
-    });
+    function aDay(item) {
+      if (sells[item] === undefined) sells[item] = sold ? sold(item) : null;
+      return sells[item];
+    }
     return sd.grounds.map(function (r) {
-      var gives = {}, own = 0, per;
+      var skin = {}, own = {}, vendor = {}, ownWorth = 0, per;
       r.beasts.forEach(function (k) {
-        var w = worth[k[0]];
-        own += w.own * k[1];
-        Object.keys(w.skin).forEach(function (i) { gives[i] = (gives[i] || 0) + w.skin[i] * k[1]; });
+        var b = sd.beasts[k[0]];
+        if (!b) return;
+        Object.keys(b.skin).forEach(function (i) { skin[i] = (skin[i] || 0) + b.skin[i] * k[1]; });
+        b.own.forEach(function (o) { own[o[0]] = (own[o[0]] || 0) + o[1] * k[1]; vendor[o[0]] = o[2] / 1e4; });
       });
-      var list = Object.keys(gives).map(function (i) { return { id: i, q: gives[i], v: gives[i] * each(i, 0) }; }).sort(function (a, b) { return b.v - a.v || b.q - a.q; });
-      per = list.reduce(function (t, g) { return t + g.v; }, own);
-      return { route: r, perNode: per, perHour: per * r.nodes_per_hour, gives: list, own: own };
+      function worth(i, q, least) {
+        var more = price(i) - least, hour = ((skin[i] || 0) + (own[i] || 0)) * r.nodes_per_hour, day = more > 0 ? aDay(i) : null;
+        return q * (least + (more > 0 ? more * (day === null || !(hour > 0) ? 1 : Math.min(1, day / hour)) : 0));
+      }
+      Object.keys(own).forEach(function (i) { ownWorth += worth(i, own[i], vendor[i] || 0); });
+      var list = Object.keys(skin).map(function (i) { return { id: i, q: skin[i], v: worth(i, skin[i], 0) }; }).sort(function (a, b) { return b.v - a.v || b.q - a.q; });
+      per = list.reduce(function (t, g) { return t + g.v; }, ownWorth);
+      return { route: r, perNode: per, perHour: per * r.nodes_per_hour, gives: list, own: ownWorth };
     }).sort(function (a, b) { return b.perHour - a.perHour; });
   }
   var skinsPromise = null;
@@ -736,7 +743,7 @@
     module.exports = { craftCooldown: craftCooldown, craftBelievable: craftBelievable, craftCount: craftCount, computeRows: computeRows, priceFor: priceFor, formatGold: formatGold, recipesFor: recipesFor,
       findHouses: findHouses, shoppingTotals: shoppingTotals, craftVsBuyRows: craftVsBuyRows,
       sourceText: sourceText, sourceSegments: sourceSegments, npcUrl: npcUrl, raidLines: raidLines, raidLasts: raidLasts, levelingRows: levelingRows, trendFor: trendFor,
-      recentTrend: recentTrend, usageIndex: usageIndex, refineOptions: refineOptions, gatherRows: gatherRows, sessionTotals: sessionTotals, parseSessionCode: parseSessionCode, routeRows: routeRows, tomtomLines: tomtomLines, dungeonRows: dungeonRows, soloFarmRows: soloFarmRows,
+      recentTrend: recentTrend, usageIndex: usageIndex, refineOptions: refineOptions, gatherRows: gatherRows, sessionTotals: sessionTotals, parseSessionCode: parseSessionCode, routeRows: routeRows, skinRows: skinRows, tomtomLines: tomtomLines, dungeonRows: dungeonRows, soloFarmRows: soloFarmRows,
       flipRows: flipRows, disenchantRows: disenchantRows };
   }
   if (typeof document === "undefined") return;
@@ -797,7 +804,7 @@
     gathering: { title: "Gathering prices in WoW: Forever",
       text: "What herbs, ore, leather and cloth are worth right now, and whether to refine them first." },
     routes: { title: "Farm routes in WoW: Forever",
-      text: "Herb and ore loops for each zone, ranked by gold per hour at your auction house." },
+      text: "Herb, ore and skinning loops for each zone, ranked by gold per hour at your auction house." },
     disenchant: { title: "Disenchant or sell in WoW: Forever",
       text: "Gear worth more disenchanted, and gear listed for less than it disenchants into." },
     dungeons: { title: "Most profitable dungeons in WoW: Forever",
@@ -838,6 +845,7 @@
     herb: SVG_OPEN + '<path d="M6 27c0-11 7-19 21-21-1 13-9 20-19 20"/><path d="M6 27 18 15"/></svg>',
     ore: SVG_OPEN + '<path d="M5 23l5-10 8-4 8 6 1 9-8 4H10z"/><path d="M10 13l6 5 10-3M16 18l2 10"/></svg>',
     bar: SVG_OPEN + '<path d="M3 23l5-8h16l5 8z"/><path d="M8 15l3-5h10l3 5"/></svg>',
+    skin: SVG_OPEN + '<path d="M11 4c1 3 9 3 10 0l3 1c0 3 1 5 5 6l-1 4c-4 0-5 2-4 6 1 3 2 5 1 7-3 0-4-3-6-3l-3 3-3-3c-2 0-3 3-6 3-1-2 0-4 1-7 1-4 0-6-4-6l-1-4c4-1 5-3 5-6z"/></svg>',
     gem: SVG_OPEN + '<path d="M5 12l5-6h12l5 6-11 15z"/><path d="M5 12h22M10 6l6 21 6-21"/></svg>',
     leather: ICONS.Leatherworking,
     cloth: SVG_OPEN + '<path d="M4 12l12-6 12 6-12 6z"/><path d="M4 18l12 6 12-6M4 24l12 6 12-6" opacity=".85"/></svg>',
@@ -3807,7 +3815,7 @@
     plan: "What to do with your next hour in WoW Forever | Margin",
     crafting: "WoW Forever crafting profits | Margin",
     gathering: "WoW Forever herb, ore, leather and cloth prices | Margin",
-    routes: "WoW Forever farm routes: herbs and ore by gold per hour | Margin",
+    routes: "WoW Forever farm routes: herbs, ore and skins | Margin",
     flips: "WoW Forever auction house flips | Margin",
     dungeons: "WoW Forever dungeon gold per hour | Margin",
     disenchant: "WoW Forever: disenchant or sell? | Margin",
@@ -4383,6 +4391,11 @@
           } });
         });
       }).catch(function () {}),
+      loadSkins().then(function (sd) {
+        ((sd && sd.grounds) || []).slice().sort(function (a, b) { return b.high - a.high; }).forEach(function (r) {
+          out.push({ kind: "Route", name: r.zone + " skins", sub: r.what + (r.where ? " (" + r.where + ")" : "") + ", " + (r.low === r.high ? "level " + r.low : "levels " + r.low + " to " + r.high), go: function () { openRow("routes", "route", r.id); } });
+        });
+      }),
       loadDungeons().then(function (dj) {
         ((dj && dj.dungeons) || []).forEach(function (d) {
           out.push({ kind: "Dungeon", name: d.name, sub: d.levels ? "Levels " + d.levels : "", go: function () { openRow("dungeons", "dungeon", d.name); } });
@@ -6075,10 +6088,12 @@
     go: function (sec, tab) { activeSection = sec; if (sec === "crafting") activeTab = tab || "rank"; if (sec === "dungeons") activeDtab = tab || "clears"; render(); },
     openItem: openItem, openRecipe: openRecipe, houseName: houseName, houseCut: houseCut, houseLabelFor: houseLabelFor, priceFor: priceFor,
     computeRows: computeRows, believable: craftBelievable, cooldown: craftCooldown, craftCount: craftCount, soldFor: soldFor, count: formatCount,
-    skillText: skillText, sourceSegments: sourceSegments, npcUrl: npcUrl, itemUrl: wowheadItem, speedText: speedText, profIcon: function (n) { return ICONS[n] || KIND_ICONS[n === "Mining" ? "ore" : n === "Herbalism" ? "herb" : ""] || ICONS._; }, quality: qualityOf,
+    skillText: skillText, sourceSegments: sourceSegments, npcUrl: npcUrl, itemUrl: wowheadItem, speedText: speedText, profIcon: function (n) { return ICONS[n] || KIND_ICONS[n === "Mining" ? "ore" : n === "Herbalism" ? "herb" : n === "Skinning" ? "skin" : ""] || ICONS._; }, quality: qualityOf,
     professions: professionNames, setProfession: function (n) { $("profession").value = n; onProfessionChange(); },
-    routeRows: routeRows, dungeonRows: dungeonRows, soloFarmRows: soloFarmRows, flipRows: flipRows, flipTotal: flipTotal, tomtom: tomtomLines,
-    routes: loadRoutes, skins: loadSkins, skinRows: skinRows, dungeons: loadDungeons, flips: loadFlips, verified: loadVerified, art: loadArt, boards: loadBoards, clock: lbClock, mapping: mappingCard,
+    routeRows: routeRows,
+    skinRows: function (sd, s) { return skinRows(sd, data, s, function (id) { var n = soldFor(id, s.house); return n ? n.avg : null; }); },
+    dungeonRows: dungeonRows, soloFarmRows: soloFarmRows, flipRows: flipRows, flipTotal: flipTotal, tomtom: tomtomLines,
+    routes: loadRoutes, skins: loadSkins, dungeons: loadDungeons, flips: loadFlips, verified: loadVerified, art: loadArt, boards: loadBoards, clock: lbClock, mapping: mappingCard,
     dungeonArt: dungeonArt, zoneArt: zoneArt, histIndex: loadHistIndex, shard: loadShard, series: seriesInfo, topTraded: topTraded,
     raidLines: raidLines, raidCraft: raidCraftCost, raidLasts: raidLasts, raidThanks: raidThanks, raidCustom: raidCustom, raidPrefs: raidPrefs,
     saveRaid: function () { saveObj("forever-raid2", raidPrefs); }, suggest: function () { return errorUrl + "/suggest"; },

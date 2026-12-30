@@ -57,6 +57,27 @@ up = sum(int(n) for part in st for n in re.findall(r"[a-z](\d+)", part)) / 100
 ok(abs(up - frost[0]["kinds"].total() * bs.UP) < 1, f"the stops add up to the beasts there: {up}")
 ok((bs.OUT).read_text(encoding="utf-8").startswith("-- Margin Tools hunting grounds"), "Skins.lua is there")
 
+# the website's file (site/skins.json): the same grounds, and the one in the repo is up to date
+web = bs.site(out, beasts)
+ok(len(web["grounds"]) == len(out) and [g["id"] for g in web["grounds"]] == [g["id"] for g in out], "the website has every ground")
+ok(json.loads((ROOT / "site" / "skins.json").read_text(encoding="utf-8")) == json.loads(json.dumps(web)), "site/skins.json is what build_skins.py makes (run it)")
+ok(all(str(bs.QUEST) not in b["skin"] for b in web["beasts"].values()) and f"{bs.QUEST}:" not in text, "no quest item among the skins")
+ok({str(e) for g in web["grounds"] for e, _ in g["beasts"]} == set(web["beasts"]), "every beast of a ground is known, and no other")
+
+# what an hour gives more of than a day sells: the addon's list
+sys.path[:0] = [str(ROOT), str(ROOT / "addon")]
+import update_data as u, prices_lua
+haul = bs.hauls()
+ok(haul[8170] > 30 and max(haul.values()) < 400, f"an hour of Rugged Leather: {haul.get(8170)}")
+normal = {"1:1": {"8170": "1000", "4779": "20057f", "2673": "1893"}, "1:2": {"2673": "1106"}}
+sales = {"days": ["a", "b"], "hours": [24, 24], "houses": {"1:1": {"8170": [9000, 9000], "2673": [2, 4]}, "1:2": {"2673": [900, 900]}}}
+got = u.addon_skin_sold(normal, sales)
+ok(got == {"1:1": "2673:3,4779:0"}, f"only what sells less in a day than an hour gives, unknown ones as 0: {got}")
+ok(u.addon_skin_sold(normal, {}) == {} and u.addon_skin_sold(normal, {**sales, "hours": [0, 6]}) == {}, "no sales known yet: no list")
+price = prices_lua.to_lua({"updated": "2026-12-29T00:00:00Z", "houses": [], "prices": {}, "normal": {}, "skin_sold": {**got, "1:2": '1:2",x="'}}, True)
+ok('skinSold = {\n    ["1:1"] = "2673:3,4779:0",\n  },' in price and 'x="' not in price, "in the price file, and nothing but numbers")
+ok("skinSold" not in prices_lua.to_lua({"updated": "", "houses": [], "prices": {}, "normal": {}}, True), "none: nothing in it")
+
 # players' finds: a new beast counts from FOUND_NEED skins on, and only one that Forever is known to have
 new = next(k for k, v in json.loads((ROOT / "routes" / "skins.json").read_text(encoding="utf-8"))["new"].items() if v[0] == "Hyjal Stag")
 with tempfile.TemporaryDirectory() as t:
@@ -76,8 +97,12 @@ with tempfile.TemporaryDirectory() as t:
     keep, bs.OUT = bs.OUT, Path(t) / "Skins.lua"
     bs.FOUND = Path("nothing here")
     ok(bs.write() and bs.OUT.exists(), "written")
+    page = Path(t) / "skins.json"
+    ok(bs.write_site(page) and len(json.loads(page.read_text(encoding="utf-8"))["grounds"]) == len(out), "the website's too")
     bs.HERE = Path(t)   # nothing to build from: the file there stays
     before = bs.OUT.read_text(encoding="utf-8")
     ok(bs.write() is False and bs.OUT.read_text(encoding="utf-8") == before, "kept when it can't be built")
+    before = page.read_text(encoding="utf-8")
+    ok(bs.write_site(page) is False and page.read_text(encoding="utf-8") == before, "the website's too, kept")
 print("test_skins.py:", "FAILED" if fails else "passed", f"({len(out)} grounds)")
 sys.exit(1 if fails else 0)

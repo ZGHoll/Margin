@@ -95,20 +95,30 @@ local function price(id, vendor)
   end
   return math.max(vendor or 0, c or 0)
 end
+-- What sells less in a day than an hour of skinning can give (the price file's skinSold): { [item] = sold a day }. So many
+-- of it count at the auction house's price, the rest at a vendor's: one grey tooth listed at 1g isn't 8g an hour.
+local slow = {}
 local worth, worthFor, worthOf = {}, nil, nil
 local function clear()   -- (worked out again only for another house or another price file)
   local house, P = (gold() or {}).house or "", MarginPrices and MarginPrices.prices or false
   if worthFor == house and worthOf == P then return end
-  worth, worthFor, worthOf = {}, house, P
+  worth, worthFor, worthOf, slow = {}, house, P, {}
+  local text = MarginPrices and type(MarginPrices.skinSold) == "table" and MarginPrices.skinSold[house]
+  for id, n in tostring(text or ""):gmatch("(%d+):(%d+)") do slow[tonumber(id)] = tonumber(n) end
 end
-local function beastWorth(node)        -- -> { skin = copper, own = copper }
+local function beastWorth(node)        -- -> { skin = copper, own = copper, slow = { { item, how many, copper over a vendor's, "skin" or "own" }, ... } }
   local w = worth[node]
   if w then return w end
-  w = { skin = 0, own = 0 }
+  w = { skin = 0, own = 0, slow = {} }
+  local function add(kind, id, n, vendor)
+    local each = price(id, vendor)
+    w[kind] = w[kind] + each * n
+    if slow[id] and each > (vendor or 0) then w.slow[#w.slow + 1] = { id, n, each - (vendor or 0), kind } end
+  end
   local b = beasts[node]
   if b then
-    for id, n in tostring(b[5]):gmatch("(%d+):([%d.]+)") do w.skin = w.skin + price(tonumber(id)) * tonumber(n) end
-    for id, n, v in tostring(b[6]):gmatch("(%d+):([%d.]+):(%d+)") do w.own = w.own + price(tonumber(id), tonumber(v)) * tonumber(n) end
+    for id, n in tostring(b[5]):gmatch("(%d+):([%d.]+)") do add("skin", tonumber(id), tonumber(n)) end
+    for id, n, v in tostring(b[6]):gmatch("(%d+):([%d.]+):(%d+)") do add("own", tonumber(id), tonumber(n), tonumber(v)) end
   end
   worth[node] = w
   return w
@@ -123,15 +133,25 @@ local function sharesOf(r, by)         -- how much of a ground each beast is; by
   end
   return shares[r]
 end
+-- How much of an hour's worth of an item a day of buyers takes (1: all of it). q: how many one beast gives.
+local function sells(r, id, q)
+  local perHour = (q or 0) * (r.fn or 0)
+  return slow[id] and perHour > 0 and math.min(1, slow[id] / perHour) or 1
+end
 -- An average beast of a ground: copper from its skin, copper from what it drops itself.
 function SK.each(r, by)
   clear()
-  local skin, own = 0, 0
+  local sum, some, much = { skin = 0, own = 0 }, {}, {}
   for node, share in pairs(sharesOf(r, by)) do
     local w = beastWorth(node)
-    skin, own = skin + w.skin * share, own + w.own * share
+    sum.skin, sum.own = sum.skin + w.skin * share, sum.own + w.own * share
+    for _, s in ipairs(w.slow) do
+      some[#some + 1] = { s[1], s[2] * share * s[3], s[4] }
+      much[s[1]] = (much[s[1]] or 0) + s[2] * share
+    end
   end
-  return skin, own
+  for _, s in ipairs(some) do sum[s[3]] = sum[s[3]] - s[2] * (1 - sells(r, s[1], much[s[1]])) end
+  return sum.skin, sum.own
 end
 -- What one gives on average, what's worth most first: { { item, how many, copper }, ... }
 function SK.gives(r, by)
@@ -143,7 +163,7 @@ function SK.gives(r, by)
       n[id] = (n[id] or 0) + tonumber(q) * share
     end
   end
-  for id, q in pairs(n) do out[#out + 1] = { id, q, price(id) * q } end
+  for id, q in pairs(n) do out[#out + 1] = { id, q, price(id) * q * sells(r, id, q) } end
   table.sort(out, function(a, b) if a[3] ~= b[3] then return a[3] > b[3] end if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
   return out
 end

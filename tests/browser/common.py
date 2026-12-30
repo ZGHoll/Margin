@@ -77,6 +77,7 @@ def serve_site(target, pages=r"(%s)?" % "|".join(SECTIONS + ["tiktok", "youtube"
     # the new look (12/28/2026): its scripts and styles, and its pictures and fonts, straight from the folder
     for name, kind in (("look.js", "application/javascript"), ("pages.js", "application/javascript"), ("places.js", "application/javascript"), ("look.css", "text/css"), ("doc.css", "text/css")):
         target.route(f"**/{name}*", (lambda body, kind: lambda r: r.fulfill(body=body, content_type=kind))(site(name), kind))
+    target.route(re.compile(r"^https://margintools\.app/skins\.json"), lambda r: r.fulfill(body=site("skins.json"), content_type="application/json"))   # (where to skin: no prices in it)
     target.route(re.compile(r"^https://margintools\.app/(art|fonts)/[a-z0-9.-]+(\?.*)?$"), own)
     target.route(re.compile(r"^https://margintools\.app/(eu/)?history/month-\d+-\d+\.json"), lambda r: r.fulfill(body=fixture("month.json"), content_type="application/json"))
     serve_c(target)

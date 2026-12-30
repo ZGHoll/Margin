@@ -1864,6 +1864,9 @@ def build_route_legs(scans, updated):
         print(f"WARNING: players' node spots skipped: {err}", file=sys.stderr)
     try:
         build_found_skins(scans, updated)
+        import build_skins as bs
+        bs.FOUND = SITE_DIR / "found-skins.json"
+        bs.write_site(SITE_DIR / "skins.json")
     except Exception as err:   # the hunting grounds still work without them
         print(f"WARNING: players' skins skipped: {err}", file=sys.stderr)
     save_json(SITE_DIR / "blocked-legs.json", {"updated": updated, "legs": legs, "learned": len(learned),
@@ -3415,12 +3418,17 @@ def build_addon_prices(results, ruleset_names, gather, updated, region="us", rec
         print(f"WARNING: addon gear versions skipped: {err}", file=sys.stderr)
         versions = {}
     try:
+        skin_sold = addon_skin_sold(normal, load_json(SITE_DIR / "sales.json", None) or {})
+    except Exception as err:   # an extra: every drop of a beast then counts at its auction price
+        print(f"WARNING: what skins sell a day skipped: {err}", file=sys.stderr)
+        skin_sold = {}
+    try:
         solo = addon_solo(prices)
     except Exception as err:   # an extra: the addon's Solo farms page then only has your own runs
         print(f"WARNING: solo farms skipped: {err}", file=sys.stderr)
         solo = {}
     save_json(SITE_DIR / "addon-prices.json", {"updated": updated, "houses": houses, "prices": prices, "now": now_prices, "low": low_prices,
-                                                 "solo": solo,
+                                                 "solo": solo, "skin_sold": skin_sold,
                                                  "versions": versions,
                                                  "smelting": smelting, "realms": realm_map,
                                                  "best": {k: {kind: v[kind] for kind in v if kind != "dungeons"} for k, v in best.items() if k in prices},
@@ -3435,6 +3443,30 @@ def build_addon_prices(results, ruleset_names, gather, updated, region="us", rec
           f"{sum(len(v) for v in normal.values())} item/house pairs; {sum(len(v) for v in versions.values())} gear versions; "
           f"{sum(len(v) for v in fingerprints.values())} auction ID fingerprints.")
     write_addon_lua(region)
+
+
+def addon_skin_sold(normal, sales):
+    """What an hour of skinning gives more of than a day sells (12/29/2026), for the addon's Skins pick: {house: "item:sold a
+    day,..."}. It counts such a drop at the auction house only as far as that goes, the rest at what a vendor pays: one grey
+    tooth listed at 1g made a level 10 zone read 9g an hour. An item Margin doesn't count sales of is in here with 0."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "routes"))
+    import build_skins as bs
+    days = (sales or {}).get("hours") or []
+    watched = sum(days[-7:]) if days else 0
+    if watched < 12:   # under half a day of sales: too early to say
+        return {}
+    out, hauls = {}, sorted(bs.hauls().items())
+    for house, cells in normal.items():
+        rows, sold = [], ((sales or {}).get("houses") or {}).get(house) or {}
+        for item, haul in hauls:
+            if str(item) in cells:
+                row = sold.get(str(item)) or []
+                a_day = sum(row[max(0, len(days) - 7):len(days)]) / watched * 24
+                if a_day < haul:
+                    rows.append(f"{item}:{round(a_day)}")
+        if rows:
+            out[house] = ",".join(rows)
+    return out
 
 
 def addon_solo(houses):

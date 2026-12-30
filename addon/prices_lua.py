@@ -178,6 +178,13 @@ def to_lua(data, extras=True, europe=False):
     if not extras:
         lines.append("}")
         return "\n".join(lines) + "\n"
+    # What an hour of skinning gives more of than a day sells, with how many do (12/29/2026): Gathering's Skins pick.
+    slow = {k: v for k, v in sorted((data.get("skin_sold") or {}).items()) if v and _safe_cells(v, ",", 2)}
+    if slow:
+        lines.append("  skinSold = {")
+        for key, cells in slow.items():
+            lines.append(f"    [{lua_string(key)}] = \"{cells}\",")
+        lines.append("  },")
     # The price right now (12/28/2026), for the tooltip: per house one "copper," for every item of `normal`, in the same
     # order (empty = none listed), and when: Unix time. Without the ids it's half the size.
     made = _made(data.get("updated"))

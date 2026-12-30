@@ -16,6 +16,7 @@ import build_routes as br
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "addon" / "MarginScanner" / "Skins.lua"
+SITE = HERE.parent / "site" / "skins.json"      # the same grounds for the website
 FOUND = HERE.parent / "site" / "found-skins.json"
 
 RADIUS, APART = 380, 760        # yards: how far a ground reaches, and how far apart two of a zone's are
@@ -28,6 +29,7 @@ STOP, CLOSE_STOP = 70, 45       # beasts within that many yards are one stop; th
 SPEED, PATH, EACH, UP = 7.0, 1.3, 32.0, 0.8
 FOUND_NEED = 20                 # players' skins of a beast nobody had data for, before it counts
 FOUND_BETTER = 60               # and before they replace what's known of one
+QUEST = 11512                   # Patch of Tainted Skin: only for a quest, nobody can sell it
 
 FAMILY = {1: "Wolves", 2: "Cats", 3: "Spiders", 4: "Bears", 5: "Boars", 6: "Crocolisks", 7: "Carrion birds", 8: "Crabs", 9: "Gorillas", 11: "Raptors",
           12: "Tallstriders", 20: "Scorpids", 21: "Turtles", 24: "Bats", 25: "Hyenas", 26: "Owls", 27: "Wind serpents"}
@@ -96,6 +98,7 @@ def load():
             places.setdefault(zone, []).append((e, x, y))
     worth = {int(i): c for i, c in d["worth"].items()}
     for b in beasts.values():
+        b["skin"] = {i: q for i, q in b["skin"].items() if int(i) != QUEST}
         b["worth"] = sum(q * worth.get(int(i), 0) for i, q in b["skin"].items()) + sum(q * max(v, worth.get(i, 0)) for i, q, v in b["own"])
     return beasts, places
 
@@ -246,9 +249,44 @@ def site(out, beasts):
         total = g["kinds"].total()
         rows.append({"id": g["id"], "zone": g["name"], "zone_id": g["zone"], "profession": "Skinning", "what": g["what"], **({"where": g["where"]} if g.get("where") else {}),
                      "low": g["low"], "high": g["high"], "skill": g["skill"], "loop_minutes": g["minutes"], "nodes_per_hour": g["per_hour"],
-                     "waypoints": [[round(x, 1), round(y, 1)] for x, y, _ in g["stops"]], "stands": [[x, y] for x, y in g["spots"]],
+                     "waypoints": [[round(x, 1), round(y, 1)] for x, y, _ in g["stops"]], "stands": [[round(x, 1), round(y, 1)] for x, y in g["spots"]],
                      "beasts": [[e, round(g["kinds"][e] / total, 3)] for e in ks]})
-    return {"beasts": {str(e): {"name": beasts[e]["name"], "skin": {str(i): q for i, q in beasts[e]["skin"].items()}, "own": [list(o) for o in beasts[e]["own"]]} for e in used}, "grounds": rows}
+    return {"beasts": {str(e): {"skin": {str(i): q for i, q in beasts[e]["skin"].items()}, "own": [list(o) for o in beasts[e]["own"]]} for e in used}, "grounds": rows}
+
+
+def hauls():
+    """How many of each item the busiest ground gives in an hour: {item: how many}. More than sells in a day can't all go
+    at the auction house's price (update_data.py's addon_skin_sold)."""
+    out, beasts = grounds()
+    most_of = {}
+    for g in out:
+        total, here = g["kinds"].total(), Counter()
+        for e, n in g["kinds"].items():
+            for i, q in beasts[e]["skin"].items():
+                here[int(i)] += q * n / total
+            for i, q, _v in beasts[e]["own"]:
+                here[int(i)] += q * n / total
+        for i, q in here.items():
+            most_of[i] = max(most_of.get(i, 0), q * g["per_hour"])
+    return most_of
+
+
+def write_site(path=None):
+    """site/skins.json, each hour with the newest uploads (update_data.py) and when the site is published. Keeps the one
+    there is when something is wrong."""
+    path = Path(path or SITE)
+    try:
+        out, beasts = grounds()
+        if len(out) < 40:
+            raise ValueError(f"only {len(out)} grounds")
+        tell_apart(out)
+        text = json.dumps(site(out, beasts), separators=(",", ":"), ensure_ascii=False)
+    except Exception as err:   # (never stops the update)
+        print(f"Skins: could not build the website's hunting grounds ({err}); keeping the old {path.name}.")
+        return False
+    path.write_text(text, encoding="utf-8", newline="\n")
+    print(f"Skins: wrote {path.name} with {len(out)} grounds ({len(text) // 1024} KB).")
+    return True
 
 
 def learn():
@@ -288,6 +326,10 @@ def write(fresh=False):
 
 
 if __name__ == "__main__":
+    import sys
+    write_site()
+    if "site" in sys.argv[1:]:   # (deploy-site.yml: the website only)
+        sys.exit()
     write()
     for g in sorted(grounds()[0], key=lambda g: (-g["high"], g["name"])):
         print(f"{g['id']:9} {g['name']:22} {g['what']:34} {g['low']}-{g['high']} skill {g['skill']:3} {len(g['stops']):2} stops {g['minutes']:5} min {g['per_hour']:3}/h {g['kinds'].total()} beasts")

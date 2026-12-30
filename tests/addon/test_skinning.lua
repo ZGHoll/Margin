@@ -49,6 +49,29 @@ do
 end
 check("prices back: worth more again", select(1, SK.each(fs)) == skin and own >= vendorOnly)
 
+-- what sells less in a day than an hour gives (the price file's skinSold): that much at its price, the rest at a vendor's
+do
+  local kodo for _, r in ipairs(grounds) do if r.zone == "Mulgore" and r.what == "Kodos" then kodo = r end end
+  local keep, had, was, h = MarginPrices.prices, MarginPrices.skinSold, d.house, "1:1"
+  d.house = h
+  local function with(sold, prices)
+    MarginPrices.prices = { [h] = prices or { [4779] = 20000 } }   -- (a grey tooth somebody listed at 2g)
+    MarginPrices.skinSold = sold and { [h] = sold } or nil
+    local s, o = SK.each(kodo)
+    return o * kodo.fn, s * kodo.fn
+  end
+  local all, none, some = with(nil), with("4779:0"), with("4779:2")
+  check("one listed at a silly price: an hour of skinning isn't worth it", all > 30000 and none < 5000, all .. " " .. none)
+  check("two sell a day: two count", math.abs((some - none) - 2 * (20000 * (1 - MT.cutFor(h)) - 13)) < 2, some - none)
+  check("sells every day: nothing taken off", with("999:0") == all and with("4779:9999") == all)
+  local id = SK.gives(kodo)[1][1]
+  local _, skins = with(nil, { [id] = 1000 })
+  local _, fewer = with(id .. ":1", { [id] = 1000 })
+  check("a skin nobody buys counts less too, in the list of what one gives as well", fewer < skins and math.abs(SK.gives(kodo)[1][3] * kodo.fn - fewer) < 1, skins .. " " .. fewer)
+  MarginPrices.prices, MarginPrices.skinSold, d.house = keep, had, was
+  check("back as it was", select(1, SK.each(fs)) == skin)
+end
+
 -- ---- ticking beasts and the areas you avoid, like a herb route
 local first = LP.kinds(fs)[1]
 LP.pick(fs, "focus", { [first.name] = true })

@@ -156,6 +156,16 @@
     return (rank === 0 ? `The best it's been in ${days} days.` : rank >= days - 1 ? `The lowest it's been in ${days} days.` : `Between ${nb(M(lo))} and ${nb(M(hi))} over ${days} days.`) + (lo < 0 && nowV > 0 ? " Some days it lost gold." : "");
   }
 
+  // ------------------------------------------------------------------ Skins: a pick on Routes, and in Plan for a skinner
+  // Values here are in copper. How many an hour is an estimate, so its gold reads as one: whole gold, as in the addon.
+  K.whole = c => c >= 1e4 ? Math.round(c / 1e4) * 1e4 : Math.round(c / 100) * 100;
+  K.levels = r => r.low === r.high ? "level " + r.low : `level ${r.low} to ${r.high}`;
+  K.skins = (sd, s) => A.skinRows(sd, Object.assign({}, s, { gBasis: "p25", gCut: cutOf(s) })).filter(x => x.perHour > 0).map(x => Object.assign(x, { perHour: K.whole(x.perHour * 1e4), perNode: x.perNode * 1e4 }));
+  const DROPS = '<img class="k-i" src="https://render.worldofwarcraft.com/us/icons/56/inv_misc_bag_10.jpg" alt="" decoding="async">';
+  const often = q => q < 0.095 ? "1 in " + Math.round(1 / q) : q.toFixed(1);
+  K.gives = x => table(x.gives.slice(0, 3).map(g => ({ id: g.id, n: nameOf(g.id), q: often(g.q), w: g.v ? M(g.v * 1e4) : '<span class="k-soft">none listed</span>' }))
+    .concat([{ icon: DROPS, n: "What it drops itself", q: "", w: M(x.own * 1e4) }]), "One gives, on average", "", "worth");
+
   // ------------------------------------------------------------------ Plan
   // The first visit's one moment (once a device, never with less motion): the logo's arrow flies out and becomes the
   // arrow on the best row, as that row's number counts up. The number ends on what it was; nothing waits for it.
@@ -219,7 +229,7 @@
     // who it's for: professions with their skill, level, on your own or in a group
     const pop = $(".k-me", el);
     P.pop = popover($(".k-you", el), pop, () => {
-      const p = A.planPrefs(), all = A.professions().concat(["Herbalism", "Mining"]);
+      const p = A.planPrefs(), all = A.professions().concat(["Herbalism", "Mining", "Skinning"]);
       pop.innerHTML = `<h4>Your professions</h4><div class="k-profs">${all.map(n => `<label class="k-prof${p.skills[n] > 0 ? " on" : ""}"><input type="checkbox" value="${n}"${p.skills[n] > 0 ? " checked" : ""}><span class="k-pi">${A.profIcon(n)}</span><span>${n}</span><input type="text" inputmode="numeric" maxlength="3" value="${p.skills[n] || 300}" aria-label="${n} skill"></label>`).join("")}</div>
         <div class="k-line"><label>Level <input type="text" inputmode="numeric" maxlength="2" class="k-lv" value="${p.level}"></label><div class="k-grp"></div></div><div class="k-line">${btn("Show me", 'data-done="1"', "")}<span class="k-soft">Kept on this device.</span></div>`;
       let group = p.group;
@@ -242,12 +252,12 @@
     const P = this, t = P.turn = (P.turn || 0) + 1, el = P.el;
     s = Object.assign({}, s, { cut: cutOf(s) });
     const more = extras([A.verified(), A.art(), A.boards(), month()], () => { if (el.offsetParent) A.render(); });
-    Promise.all([A.dungeons(), A.routes(), A.flips(), more, A.salesFor(s.house)]).then(got => {
+    Promise.all([A.dungeons(), A.routes(), A.flips(), more, A.salesFor(s.house), A.planPrefs().skills.Skinning > 0 ? A.skins() : null]).then(got => {
       if (t !== P.turn) return;
-      const p = A.planPrefs(), key = sig(base(s), !!A.sales, p, got[3].map(Boolean));
+      const p = A.planPrefs(), key = sig(base(s), !!A.sales, p, got[3].map(Boolean), !!got[5]);
       if (key === P.key) { P.fit(); return; }
       P.key = key;
-      const [dj, rd, flips, [vd, art, boards, mo]] = got, knows = Object.keys(p.skills), mine = knows.length > 0 || p.set, group = !p.set || p.group !== "solo", hours = [], once = [];
+      const [dj, rd, flips, [vd, art, boards, mo], , sd] = got, knows = Object.keys(p.skills), mine = knows.length > 0 || p.set, group = !p.set || p.group !== "solo", hours = [], once = [];
       const thumb = (file, x) => `<span class="k-pt" style="background-image:url('${file}');background-position:${x}% 50%"></span>`;
       if (dj) (A.dungeonRows(dj, A.key(), 0, p.level, (vd || {}).dungeons) || []).filter(() => group).slice(0, 4).forEach(r => {
         const n = r.d.name, file = A.dungeonArt(art, n);
@@ -272,6 +282,14 @@
             body: () => table(nodesOf(rd, r, s).slice(0, 5), "On the way", "", "each") + foot(btn("Open the route", `data-to="routes" data-pick="${r.id}"`)), shown: l => { walk(l, x); lightNodes(l); } });
         });
       });
+      // where to skin, only for someone with Skinning, and only beasts of about their level: the best of two zones
+      const zones = new Set();
+      if (sd) K.skins(sd, s).filter(x => x.route.skill <= p.skills.Skinning && x.route.high <= p.level + 2 && !zones.has(x.route.zone) && zones.add(x.route.zone)).slice(0, 2).forEach(x => {
+        const r = x.route;
+        hours.push({ k: "r:" + r.id, name: r.zone + " skins", v: x.perHour, thumb: loopIcon(r), sub: `Skinning ${r.skill}, ${esc(r.what.toLowerCase())}`, value: M(x.perHour),
+          text: `${esc(r.what)}, ${nb(K.levels(r))}. About ${r.nodes_per_hour} an hour, ${nb(M(x.perNode))} each.`, art: () => mapArt(x, art, P.stage.el, phone() ? 14 : 34, phone() ? 84 : 372),
+          body: () => K.gives(x) + foot(btn("Open the route", `data-to="routes" data-pick="${r.id}"`)), shown: l => { walk(l, x); lightNodes(l); } });
+      });
       hours.sort((a, b) => b.v - a.v);
       // crafts: the best profits that sell at least one a day (the same rule as Crafting's own strip)
       const crafts = [];
@@ -281,7 +299,7 @@
       });
       crafts.sort((a, b) => b.r.profit - a.r.profit).slice(0, 3).forEach(({ r, prof, sold }) => {
         const key = prof + ":" + r.id;
-        once.push({ k: "c:" + key, id: r.itemId, name: r.name, thumb: pic(r.itemId), sub: `${prof} ${r.skill || ""}, ${cnt(sold)} sold a day`, value: M(r.profit * 1e4), title: tip(r.itemId, r.name),
+        once.push({ k: "c:" + key, id: r.itemId, name: r.name, thumb: pic(r.itemId), sub: `${prof}${r.skill ? " " + r.skill : ""}, ${cnt(sold)} sold a day`, value: M(r.profit * 1e4), title: tip(r.itemId, r.name),
           text: `Sells for ${nb(M(r.sell * r.qty * 1e4))}. ${r.listings.toLocaleString("en-US")} listed now, about ${cnt(sold)} sold a day.${A.cooldown(r) ? " It's on a cooldown, so one at a time." : ""}`, art: () => craftArt(r, s),
           body: () => matsTable(r, 5) + foot(btn("Open in Crafting", `data-to="crafting" data-pick="${esc(key)}"`), `<button type="button" class="k-lk" data-craft="${esc(key)}">Add to shopping list</button>`), shown: l => craftChart(l, r, s), warm: l => craftChart(l, r, s) });
       });

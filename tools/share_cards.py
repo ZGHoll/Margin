@@ -123,7 +123,7 @@ CARDS = {
     "plan": ("Your next hour", "What pays the most for the time you have, from crafts to dungeons.", "margintools.app/plan", lambda: paint("dungeon-stratholme-l", "45% 50%")),
     "crafting": ("Crafting profits", "Every recipe ranked by what's left after materials and the auction house's cut.", "margintools.app/crafting", craft),
     "gathering": ("Gathering prices", "What herbs, ore, leather and cloth are worth at your auction house.", "margintools.app/gathering", lambda: '<div class="grid">' + "".join(ico(i) for i in (13468, 13463, 13465, 10620, 12363, 13467, 14047, 8170, 13466)) + "</div>"),
-    "routes": ("Farm routes", "Herb and ore loops for every zone, ranked by gold per hour.", "margintools.app/routes", route),
+    "routes": ("Farm routes", "Herb, ore and skinning loops for every zone, ranked by gold per hour.", "margintools.app/routes", route),
     "prices": ("Price history", "30 days of any item at every auction house. Pull the day back to see what moved.", "margintools.app/prices", price),
     "flips": ("Auction flips", "Listings far under their usual price, or under what a vendor pays.", "margintools.app/flips", flip),
     "disenchant": ("Disenchant or sell", "Which one gets you more for each piece of gear, at your auction house.", "margintools.app/disenchant", dis),

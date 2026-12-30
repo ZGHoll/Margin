@@ -11,7 +11,7 @@ const art = read("site/art/dungeons.json");
 
 const dungeons = [...new Set(read("dungeons/dungeon_loot.json").dungeons.map((d) => d.name.split(":")[0]))];   // (wings share one)
 const MAPPED = ["Mount Hyjal", "Riverglades", "Shen'dralas", "Deadwind Pass", "Zephras Isle"];   // no route of ours yet: players' own appear here
-const zones = [...new Set(read("site/routes.json").routes.map((r) => r.zone).concat(MAPPED))];
+const zones = [...new Set(read("site/routes.json").routes.concat(read("site/skins.json").grounds).map((r) => r.zone).concat(MAPPED))];
 let gone = dungeons.filter((d) => !art.files[d]);
 check("every dungeon has its loading screen", dungeons.length > 15 && !gone.length, gone.join(", "));
 gone = zones.filter((z) => !art.zones[z]);
