@@ -2485,7 +2485,10 @@ end, refresh = function(p, name, fresh)
     d and perHour(d[2]) or "", d and ("each \194\183 " .. d[4] .. " min" .. (d[7] == 1 and ", from real runs" or ", estimated")) or "")
   set(p.drops.note, "per clear")
   local rows = {}
-  for _, x in ipairs(d and d[8] or {}) do rows[#rows + 1] = { icon = icon(nil, x[1]), item = itemId(nil, x[1]), name = x[1], value = coins(x[2]) } end
+  for _, x in ipairs(d and d[8] or {}) do
+    local id = itemId(nil, x[1])
+    rows[#rows + 1] = { icon = icon(nil, x[1]), item = id, name = x[1], value = coins(x[2]), go = id and function() openItem(id, "dungeons") end or nil }
+  end
   p.D.set(rows)
   local fast = IT.myBest(name)
   set(p.mine.note, fast and ("best this week " .. MarginGold.clock(fast)) or "")
