@@ -1235,6 +1235,7 @@ REAL_DUNGEON_MINUTES = {}
 # Solo farms page. Kept apart from everything above: a farm skips most of the dungeon. build_verified fills it,
 # build_dungeons values it at every house. {dungeon: {player: [run, ...] oldest first}}
 SOLO_RUNS = {}
+GROUP_RUNS = {}   # the full clears a dungeon's real time comes from, without the ones done alone: {dungeon: {player: [run, ...]}}
 SOLO_BREAK = 300        # seconds outside between two runs that count at most (the reset and the walk back in)
 SOLO_STOP = 900         # longer than this outside: they had stopped, and none of it counts
 SOLO_LUCK = 4           # a run counts for at most this many times the dungeon's middle run: one lucky epic isn't the rate
@@ -1706,6 +1707,7 @@ def build_verified(scans, updated, house_names=None):
         return values[len(values) // 2] if values else None
 
     SOLO_RUNS.clear()
+    GROUP_RUNS.clear()
     for name, d in by_dungeon.items():
         # a dungeon's name as the game writes it, as on the boards; one with wings only once the wing is known
         if re.fullmatch(r"[A-Za-z][A-Za-z' :,.\-]{1,59}", str(name)) and name not in wings:
@@ -1726,6 +1728,9 @@ def build_verified(scans, updated, house_names=None):
             print(f"Dungeon times: {name}: {len(whole)} of {clears} clears killed a third of its bosses "
                   f"({', '.join(str(round(r['clear'] / 60)) + ' min, ' + str(len(r.get('b') or [])) for r in cleared[:12])}).")
         cleared = whole
+        for r in cleared:
+            if (r.get("size") or 0) > 1 and (r.get("items") or r.get("money")):
+                GROUP_RUNS.setdefault(name, {}).setdefault(r.get("_who"), []).append(r)
         timed = cleared or [r for r in runs if (r.get("secs") or 0) >= BOARD_MIN_SECS]
         own = {}   # each player's own median first, as on the leaderboards: one player farming it alone can't set the time
         for r in timed:
@@ -3669,6 +3674,27 @@ def build_dungeons(listings, config, updated):
                                            "houses": houses, "farms": farm_meta, "farm_houses": farm_houses,
                                            "solo": [{"name": n, "kills": kills} for n, _, _, kills in solo], "solo_houses": solo_houses,
                                            "items": names})
+    try:   # (12/30/2026: how far the drop table is from what groups really bring home; a look, nothing uses it yet)
+        rows = next((v for k, v in listings.items() if k.endswith(f":{config.get('default_house')}")), None) or next(iter(listings.values()), [])
+        prices = market_snapshot(rows)
+        for d, m in zip(src["dungeons"], meta):
+            per = GROUP_RUNS.get(d["name"]) or {}
+            if not per or not d.get("hp"):
+                continue
+            for who_rows in per.values():
+                for r in who_rows:
+                    for item_id in r.get("items") or {}:
+                        know(item_id)
+            worth_of = lambda r: (r.get("money") or 0) + sum(one(i, prices, cut_default)[0] * c for i, c in (r.get("items") or {}).items())
+            every = sorted(worth_of(r) for rs in per.values() for r in rs)
+            own = sorted(sum(worth_of(r) for r in rs) / len(rs) for rs in per.values())
+            mins = statistics.median(statistics.median(r["clear"] for r in rs) for rs in per.values()) / 60
+            table = value(d["drops"], d["gold"], prices, cut_default)[0] / m["players"]
+            print(f"Dungeon gold, each: {d['name']}: table {table / 10000:.1f}g in {dungeon_minutes(d)} min; {len(every)} group clears by {len(per)}: "
+                  f"middle {statistics.median(every) / 10000:.1f}g, average {sum(every) / len(every) / 10000:.1f}g, each player's own average "
+                  f"{'/'.join(f'{v / 10000:.1f}' for v in own)}, best {every[-1] / 10000:.1f}g, in {mins:.0f} min.")
+    except Exception as err:
+        print(f"WARNING: dungeon gold not compared: {err}")
     if solo and solo_houses:
         sure = next(iter(solo_houses.values()), [])
         print("Farmed alone: " + "; ".join(f"{s[0]} {n[3]} runs by {n[4]}" + ("" if n[0] else " (too few)") for s, n in zip(solo, sure)) + ".")
