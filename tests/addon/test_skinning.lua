@@ -49,6 +49,18 @@ do
 end
 check("prices back: worth more again", select(1, SK.each(fs)) == skin and own >= vendorOnly)
 
+-- a route code from the website: the same place, or the nearest one when it moved a little since; never another's
+do
+  local m, x, y = fs.id:match("^(%d+)%-s(%d%d)(%d%d)$")
+  check("a code says where", m ~= nil and #fs.id == 10, fs.id)
+  check("its own", MR.byId(fs.id) == fs and MR.byId(fs.id:upper()) == fs)
+  check("moved a little: still it", MR.byId(string.format("%s-s%02d%02d", m, x + 3, y - 2)) == fs)
+  local far = MR.byId(string.format("%s-s%02d%02d", m, (x + 50) % 100, (y + 50) % 100))
+  check("half a map away: not that one", far ~= fs)
+  check("another zone, or nothing: nothing", MR.byId("9999-s5050") == nil and MR.byId(nil) == nil and MR.byId("herbs") == nil and MR.byId("1452-s5") == nil)
+  check("a herb route's code as before", MR.byId("1411-h") ~= nil and MR.byId("1411-h").prof == "Herbalism")
+end
+
 -- what sells less in a day than an hour gives (the price file's skinSold): that much at its price, the rest at a vendor's
 do
   local kodo for _, r in ipairs(grounds) do if r.zone == "Mulgore" and r.what == "Kodos" then kodo = r end end

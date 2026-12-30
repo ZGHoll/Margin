@@ -182,10 +182,12 @@ def grounds():
                         "low": min(beasts[e]["low"] for e in main), "high": max(beasts[e]["high"] for e in main), "skill": most(kinds, beasts),
                         "stops": [(100 * s[0] / wide, 100 * s[1] / high, s[2]) for s in stops], "minutes": round(mins, 1), "per_hour": round(per_hour),
                         "back": round(back), "spots": sorted({(round(100 * p[0] / wide, 1), round(100 * p[1] / high, 1)) for p in near}), "kinds": kinds})
-    count, ids = Counter(), Counter(g["zone"] for g in out)
+    # Named by where it is (1428-s6034: around 60, 34), never by its rank: the website's are made each hour and the addon's
+    # with each release, so "the second best of the zone" could be another place in each. The addon takes the nearest one
+    # when a place moved a little since (MarginRoute's byId).
     for g in out:
-        count[g["zone"]] += 1
-        g["id"] = f"{g['zone']}-s" + (str(count[g["zone"]]) if ids[g["zone"]] > 1 else "")
+        xs, ys = zip(*g["spots"])
+        g["id"] = f"{g['zone']}-s{min(99, round(sum(xs) / len(xs))):02d}{min(99, round(sum(ys) / len(ys))):02d}"
     return out, beasts
 
 

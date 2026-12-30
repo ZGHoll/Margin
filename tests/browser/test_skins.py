@@ -60,10 +60,13 @@ with sync_playwright() as p:
             pg.wait_for_timeout(700)
         what = pg.evaluate("[...document.querySelectorAll('.k-sheet, .k-far .k-ly.on')].filter(e => e.getClientRects().length).map(e => e.innerText).join(' ')")
         ok(f"{L}: what one gives, and what it drops itself", "One gives, on average" in what and "What it drops itself" in what and "Copy the route" in what and "Item " not in what, what[:300])
-        ok(f"{L}: the route to paste", re.fullmatch(r"/margin route \d+-s\d?", pg.evaluate(r"[...document.querySelectorAll('[data-copy]')].map(e => e.dataset.copy).find(c => /-s\d?$/.test(c)) || ''")))
+        ok(f"{L}: the route to paste", re.fullmatch(r"/margin route \d+-s\d{4}", pg.evaluate(r"[...document.querySelectorAll('[data-copy]')].map(e => e.dataset.copy).find(c => /-s\d{4}$/.test(c)) || ''")))
         if not phone:
             skill(pg, 100)
             low = rows(pg)
+            skill(pg, 293)
+            ok(f"{L}: 'opens every route' only when it does", "opens every route" not in pg.inner_text(".k-far .k-next"), pg.inner_text(".k-far .k-next"))
+            skill(pg, 100)
             ok(f"{L}: with skill 100 only what it can skin, and what opens next", low and low != got and "at skill" in pg.inner_text(".k-far .k-next"), (low, pg.inner_text(".k-far .k-next")))
             skill(pg, 1)
             ok(f"{L}: a beginner has places too", len(rows(pg)) >= 1, rows(pg))
@@ -108,6 +111,58 @@ with sync_playwright() as p:
         else:
             ok("Plan without Skinning: no hunting grounds", not r, r)
         ok(f"Plan {have} {level}: no script errors", not pg.errs, pg.errs)
+        pg.context.close()
+
+    # what one gives adds up to what the text says one is worth
+    pg = page(b, False, {"margin-look": "{}"})
+    opened(pg, "routes", ".k-far")
+    skins(pg)
+    off = []
+    for i in range(pg.locator(".k-far .k-row").count()):
+        pg.locator(".k-far .k-row").nth(i).hover()
+        pg.wait_for_timeout(450)
+        r = pg.evaluate(r"""() => { const l = document.querySelector('.k-far .k-ly.on'), c = e => [...e.querySelectorAll('*')].reduce((t, x) => t, 0), money = t => { const n = (t.match(/\d+/g) || []).map(Number); return n; };
+          const cells = [...l.querySelectorAll('.k-tr .k-w')], sum = cells.reduce((t, e) => t + worth(e), 0), text = worth([...l.querySelectorAll('.k-cap > p:not(.k-one) .k-nb')].pop());
+          function worth(e) { let v = 0; e.innerHTML.replace(/(\d+)<[^>]*class="[^"]*?\b([gsc])\b/g, (_, n, k) => { v += n * { g: 10000, s: 100, c: 1 }[k]; }); return v; }
+          return { name: l.querySelector('h2').textContent, sum, text }; }""")
+        if not r["text"] or abs(r["sum"] - r["text"]) > max(6, r["text"] * 0.01):
+            off.append(r)
+    ok("one gives: the rows add up to what one is worth", not off, off[:3])
+
+    # another auction house whose sales come late: no wrong list in between, no other house's sales counted
+    held = []
+    pg.context.route("**/sales/1-114.json*", lambda r: held.append(r))
+    key = pg.evaluate("MarginApp.key()")
+    pg.evaluate("() => { const h = document.getElementById('house'); h.value = '114'; h.dispatchEvent(new Event('change', { bubbles: true })); }")
+    pg.wait_for_timeout(2300)
+    early = rows(pg)
+    for r in held:
+        r.fallback()
+    pg.wait_for_timeout(2500)
+    late = rows(pg)
+    first = lambda x: int(re.match(r"\d+", x[0].split(" | ")[2])[0])
+    ok("another house: never worth nothing while its sales are on the way", held and pg.evaluate("MarginApp.key()") != key and first(early) >= first(late) * 0.8, (early[:2], late[:2]))
+    ok("another house: no script errors", not pg.errs, pg.errs)
+    pg.context.close()
+
+    # a slow file: the herbs don't stay under the Skins pick, and Plan doesn't wait for it
+    for path, at in (("routes", ".k-far"), ("plan", ".k-plan")):
+        pg = page(b, False, {"margin-plan": json.dumps({"skills": {"Skinning": 300, "Herbalism": 300}, "level": 60, "group": "solo", "set": 1})})
+        late_file = []
+        pg.context.route("**/skins.json*", lambda r: late_file.append(r))
+        opened(pg, path, at)
+        if path == "routes":
+            pg.get_by_role("button", name="Skins", exact=True).first.click()
+            pg.wait_for_timeout(700)
+            ok("slow file: says it's getting them, no herbs under Skins", not rows(pg) and "Getting the places" in pg.inner_text(".k-far .k-next"), rows(pg)[:1])
+        else:
+            pg.wait_for_timeout(1500)
+            ok("slow file: Plan is there without it", len(rows(pg, at)) >= 3, rows(pg, at))
+        for r in late_file:
+            r.fallback()
+        pg.wait_for_timeout(1300)
+        ok(f"slow file, {path}: there once it's in", any(" skins |" in x or "level" in x for x in rows(pg, at)), rows(pg, at)[:3])
+        ok(f"slow file, {path}: no script errors", not pg.errs, pg.errs)
         pg.context.close()
 
     # the file doesn't come: it says so, and herbs still work

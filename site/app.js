@@ -4393,7 +4393,7 @@
       }).catch(function () {}),
       loadSkins().then(function (sd) {
         ((sd && sd.grounds) || []).slice().sort(function (a, b) { return b.high - a.high; }).forEach(function (r) {
-          out.push({ kind: "Route", name: r.zone + " skins", sub: r.what + (r.where ? " (" + r.where + ")" : "") + ", " + (r.low === r.high ? "level " + r.low : "levels " + r.low + " to " + r.high), go: function () { openRow("routes", "route", r.id); } });
+          out.push({ kind: "Route", name: r.zone + " skins", sub: r.what + (r.where ? " (" + r.where + ")" : "") + ", " + (r.low === r.high ? "level " + r.low : "levels " + r.low + " to " + r.high), also: " skinning", go: function () { openRow("routes", "route", r.id); } });
         });
       }),
       loadDungeons().then(function (dj) {
@@ -4407,7 +4407,7 @@
         var k = x.kind + "|" + x.name + "|" + (x.sub || "");
         if (seen[k]) return false;
         seen[k] = 1;
-        x.low = x.name.toLowerCase();
+        x.low = (x.name + (x.also || "")).toLowerCase();
         return true;
       });
     });
@@ -6091,7 +6091,8 @@
     skillText: skillText, sourceSegments: sourceSegments, npcUrl: npcUrl, itemUrl: wowheadItem, speedText: speedText, profIcon: function (n) { return ICONS[n] || KIND_ICONS[n === "Mining" ? "ore" : n === "Herbalism" ? "herb" : n === "Skinning" ? "skin" : ""] || ICONS._; }, quality: qualityOf,
     professions: professionNames, setProfession: function (n) { $("profession").value = n; onProfessionChange(); },
     routeRows: routeRows,
-    skinRows: function (sd, s) { return skinRows(sd, data, s, function (id) { var n = soldFor(id, s.house); return n ? n.avg : null; }); },
+    skinRows: function (sd, s) { var here = sales && sales.houses[(data.ruleset || 1) + ":" + s.house];   // (another house's sales don't say what sells here)
+      return skinRows(sd, data, s, here ? function (id) { var n = soldFor(id, s.house); return n ? n.avg : null; } : null); },
     dungeonRows: dungeonRows, soloFarmRows: soloFarmRows, flipRows: flipRows, flipTotal: flipTotal, tomtom: tomtomLines,
     routes: loadRoutes, skins: loadSkins, dungeons: loadDungeons, flips: loadFlips, verified: loadVerified, art: loadArt, boards: loadBoards, clock: lbClock, mapping: mappingCard,
     dungeonArt: dungeonArt, zoneArt: zoneArt, histIndex: loadHistIndex, shard: loadShard, series: seriesInfo, topTraded: topTraded,

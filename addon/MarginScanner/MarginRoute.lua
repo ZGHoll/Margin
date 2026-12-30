@@ -1461,6 +1461,23 @@ function MR.arrowCommand(rest)
   say("floating route arrow " .. (on and "ON" or "OFF") .. ". Drag it to move it; right-click it to skip a stop. /margin arrow on|off")
 end
 
+-- The route with this code. A place to skin is named by where it is (1428-s6034), and it can have moved a little between
+-- the website's hourly list and this addon's own: then it's the nearest one of that zone, never just any.
+function MR.byId(id)
+  id = tostring(id or ""):lower()
+  for _, r in ipairs(MarginRoutes or {}) do if r.id:lower() == id then return r end end
+  local zone, x, y = id:match("^(%d+)%-s(%d%d)(%d%d)$")
+  local best, how = nil, 12 * 12
+  for _, r in ipairs(zone and MarginRoutes or {}) do
+    local z, rx, ry = r.id:match("^(%d+)%-s(%d%d)(%d%d)$")
+    if z == zone then
+      local far = (rx - x) ^ 2 + (ry - y) ^ 2
+      if far <= how then best, how = r, far end
+    end
+  end
+  return best
+end
+
 function MR.command(rest)
   local a, b = (rest or ""):match("^(%S*)%s*(.-)$")
   a = (a or ""):lower()
@@ -1514,9 +1531,8 @@ function MR.command(rest)
     return
   end
   if not MarginRoutes or #MarginRoutes == 0 then say("this copy has no routes.") return end
-  for _, r in ipairs(MarginRoutes) do      -- a route code from the site, like 1411-h
-    if r.id:lower() == a then MR.start(r) return end
-  end
+  local code = MR.byId(a)      -- a route code from the site, like 1411-h
+  if code then MR.start(code) return end
   local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
   local list = routesFor(map, WORDS[a] == "Skinning")
   if a == "list" or #list == 0 then
@@ -1543,8 +1559,7 @@ ev:SetScript("OnEvent", function()
   if MarginUI.on and not MarginUI.on("gather") then return end   -- Settings > Features (1.9)
   local id = db() and db().route
   if id and not route then
-    for _, r in ipairs(MarginRoutes or {}) do
-      if r.id == id then MR.start(r, true, true) return end
-    end
+    local r = MR.byId(id)
+    if r then MR.start(r, true, true) end
   end
 end)

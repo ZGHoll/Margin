@@ -3418,7 +3418,7 @@ def build_addon_prices(results, ruleset_names, gather, updated, region="us", rec
         print(f"WARNING: addon gear versions skipped: {err}", file=sys.stderr)
         versions = {}
     try:
-        skin_sold = addon_skin_sold(normal, load_json(SITE_DIR / "sales.json", None) or {})
+        skin_sold = addon_skin_sold(prices, normal, load_json(SITE_DIR / "sales.json", None) or {})
     except Exception as err:   # an extra: every drop of a beast then counts at its auction price
         print(f"WARNING: what skins sell a day skipped: {err}", file=sys.stderr)
         skin_sold = {}
@@ -3445,7 +3445,7 @@ def build_addon_prices(results, ruleset_names, gather, updated, region="us", rec
     write_addon_lua(region)
 
 
-def addon_skin_sold(normal, sales):
+def addon_skin_sold(prices, normal, sales):
     """What an hour of skinning gives more of than a day sells (12/29/2026), for the addon's Skins pick: {house: "item:sold a
     day,..."}. It counts such a drop at the auction house only as far as that goes, the rest at what a vendor pays: one grey
     tooth listed at 1g made a level 10 zone read 9g an hour. An item Margin doesn't count sales of is in here with 0."""
@@ -3456,7 +3456,8 @@ def addon_skin_sold(normal, sales):
     if watched < 12:   # under half a day of sales: too early to say
         return {}
     out, hauls = {}, sorted(bs.hauls().items())
-    for house, cells in normal.items():
+    for house in sorted(set(normal) | set(prices)):   # (the addon reads today's price first, then the usual one)
+        cells = set(normal.get(house) or {}) | set(map(str, prices.get(house) or {}))
         rows, sold = [], ((sales or {}).get("houses") or {}).get(house) or {}
         for item, haul in hauls:
             if str(item) in cells:

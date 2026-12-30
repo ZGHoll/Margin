@@ -63,8 +63,8 @@
     const h = Math.max(H * 0.5, Math.min(H, T + y1 / 100 * mh + 110));
     const at = [0];
     for (let n = 1; n <= pts.length; n++) { const a = pts[n - 1], b = pts[n % pts.length]; at[n] = at[n - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]); }
-    x.loop = { stands: r.stands ? r.stands.map(p => [L + p[0] / 100 * mw, T + p[1] / 100 * mh]) : null, pts, at, W, H, size, kind: pts.map((p, n) => kinds.indexOf((r.point_nodes || [])[n])), far: at[pts.length], me: 0, pick: 0 };
-    return `<div class="k-pw k-map" style="height:${h.toFixed(0)}px">${file ? `<div class="k-zone${phone() && (L > 0 || L + mw < W) ? " k-nar" : ""}" data-pic="${file}" style="left:${L.toFixed(1)}px;top:${T.toFixed(1)}px;width:${mw.toFixed(1)}px;height:${mh.toFixed(1)}px"></div>` : ""}</div><canvas class="k-rt" aria-hidden="true"></canvas>`;
+    x.loop = { stands: r.stands ? r.stands.map(p => [L + p[0] / 100 * mw, T + p[1] / 100 * mh]) : null, low: H - bottom, pts, at, W, H, size, kind: pts.map((p, n) => kinds.indexOf((r.point_nodes || [])[n])), far: at[pts.length], me: 0, pick: 0 };
+    return `<div class="k-pw k-map" style="height:${h.toFixed(0)}px">${file ? `<div class="k-zone${phone() ? (L > 0 || L + mw < W ? " k-nar" : "") + (T + mh < H ? " k-end" : "") : ""}" data-pic="${file}" style="left:${L.toFixed(1)}px;top:${T.toFixed(1)}px;width:${mw.toFixed(1)}px;height:${mh.toFixed(1)}px"></div>` : ""}</div><canvas class="k-rt" aria-hidden="true"></canvas>`;
   }
   // The loop draws itself, a dot walks it, and what one loop pays counts up with it. On a canvas of its own: the map
   // under it is never painted again.
@@ -75,9 +75,9 @@
     if (cv.width !== Math.round(o.W * px)) { cv.width = Math.round(o.W * px); cv.height = Math.round(o.H * px); cv.style.width = o.W + "px"; cv.style.height = o.H + "px"; }
     c.setTransform(px, 0, 0, px, 0, 0);
     c.clearRect(0, 0, o.W, o.H);
-    if (o.stands) {   // where the beasts stand, quietly under the loop
+    if (o.stands) {   // where the beasts stand, quietly under the loop, and gone where the words begin
       c.fillStyle = grey ? "#fff" : "#f4e6bf"; c.strokeStyle = dark; c.lineWidth = 1.4;
-      for (const p of o.stands) { c.globalAlpha = 0.62; c.beginPath(); c.arc(p[0], p[1], 2.7, 0, 6.2832); c.stroke(); c.fill(); }
+      for (const p of o.stands) { const a = Math.min(1, (o.low + 26 - p[1]) / 26); if (a <= 0) continue; c.globalAlpha = 0.62 * a; c.beginPath(); c.arc(p[0], p[1], 2.7, 0, 6.2832); c.stroke(); c.fill(); }
       c.globalAlpha = 1;
     }
     let x = P[0][0], y = P[0][1];
@@ -167,8 +167,11 @@
   K.skins = (sd, s) => A.skinRows(sd, Object.assign({}, s, { gBasis: "p25", gCut: cutOf(s) })).filter(x => x.perHour > 0).map(x => Object.assign(x, { perHour: K.whole(x.perHour * 1e4), perNode: x.perNode * 1e4 }));
   const DROPS = '<img class="k-i" src="https://render.worldofwarcraft.com/us/icons/56/inv_misc_bag_10.jpg" alt="" decoding="async">';
   const often = q => q < 0.095 ? "1 in " + Math.round(1 / q) : q.toFixed(1);
-  K.gives = x => table(x.gives.slice(0, 3).map(g => ({ id: g.id, n: nameOf(g.id), q: often(g.q), w: g.v ? M(g.v * 1e4) : '<span class="k-soft">none listed</span>' }))
-    .concat([{ icon: DROPS, n: "What it drops itself", q: "", w: M(x.own * 1e4) }]), "One gives, on average", "", "worth");
+  K.gives = x => {   // every row in it adds up to what one is worth: more than four skins, and the smallest share a row
+    const L = x.gives.length > 4 ? x.gives.slice(0, 3) : x.gives, rest = x.gives.slice(L.length), v = rest.reduce((t, g) => t + g.v, 0);
+    return table(L.map(g => ({ id: g.id, n: nameOf(g.id), q: often(g.q), w: g.v ? M(g.v * 1e4) : '<span class="k-soft">none listed</span>' }))
+      .concat(v ? [{ icon: ico(rest[0].id), n: `${rest.length} more skins`, q: often(rest.reduce((t, g) => t + g.q, 0)), w: M(v * 1e4) }] : [], [{ icon: DROPS, n: "What it drops itself", q: "", w: M(x.own * 1e4) }]), "One gives, on average", "", "worth");
+  };
 
   // ------------------------------------------------------------------ Plan
   // The first visit's one moment (once a device, never with less motion): the logo's arrow flies out and becomes the
@@ -255,13 +258,13 @@
   function (s) {
     const P = this, t = P.turn = (P.turn || 0) + 1, el = P.el;
     s = Object.assign({}, s, { cut: cutOf(s) });
-    const more = extras([A.verified(), A.art(), A.boards(), month()], () => { if (el.offsetParent) A.render(); });
-    Promise.all([A.dungeons(), A.routes(), A.flips(), more, A.salesFor(s.house), A.planPrefs().skills.Skinning > 0 ? A.skins() : null]).then(got => {
+    const more = extras([A.verified(), A.art(), A.boards(), month(), A.planPrefs().skills.Skinning > 0 ? A.skins() : null], () => { if (el.offsetParent) A.render(); });
+    Promise.all([A.dungeons(), A.routes(), A.flips(), more, A.salesFor(s.house)]).then(got => {
       if (t !== P.turn) return;
-      const p = A.planPrefs(), key = sig(base(s), !!A.sales, p, got[3].map(Boolean), !!got[5]);
+      const p = A.planPrefs(), key = sig(base(s), !!A.sales, p, got[3].map(Boolean));
       if (key === P.key) { P.fit(); return; }
       P.key = key;
-      const [dj, rd, flips, [vd, art, boards, mo], , sd] = got, knows = Object.keys(p.skills), mine = knows.length > 0 || p.set, group = !p.set || p.group !== "solo", hours = [], once = [];
+      const [dj, rd, flips, [vd, art, boards, mo, sd]] = got, knows = Object.keys(p.skills), mine = knows.length > 0 || p.set, group = !p.set || p.group !== "solo", hours = [], once = [];
       const thumb = (file, x) => `<span class="k-pt" style="background-image:url('${file}');background-position:${x}% 50%"></span>`;
       if (dj) (A.dungeonRows(dj, A.key(), 0, p.level, (vd || {}).dungeons) || []).filter(() => group).slice(0, 4).forEach(r => {
         const n = r.d.name, file = A.dungeonArt(art, n);
@@ -291,7 +294,7 @@
       if (sd) K.skins(sd, s).filter(x => x.route.skill <= p.skills.Skinning && x.route.high <= p.level + 2 && !zones.has(x.route.zone) && zones.add(x.route.zone)).slice(0, 2).forEach(x => {
         const r = x.route;
         hours.push({ k: "r:" + r.id, name: r.zone + " skins", v: x.perHour, thumb: loopIcon(r), sub: `Skinning ${r.skill}, ${esc(r.what.toLowerCase())}`, value: M(x.perHour),
-          text: `${esc(r.what)}, ${nb(K.levels(r))}. About ${r.nodes_per_hour} an hour, ${nb(M(x.perNode))} each.`, art: () => mapArt(x, art, P.stage.el, phone() ? 14 : 34, phone() ? 84 : 372),
+          text: `${esc(r.what)}, ${nb(K.levels(r))}. About ${r.nodes_per_hour} an hour, ${nb(M(x.perNode))} each.`, art: () => mapArt(x, art, P.stage.el, phone() ? 14 : 34, phone() ? 84 : 410),
           body: () => K.gives(x) + foot(btn("Open the route", `data-to="routes" data-pick="${r.id}"`)), shown: l => { walk(l, x); lightNodes(l); } });
       });
       hours.sort((a, b) => b.v - a.v);
