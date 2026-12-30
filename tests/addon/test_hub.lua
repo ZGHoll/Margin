@@ -445,6 +445,18 @@ do   -- every Settings page fits the panel it sits in
 end
 HB.open("auctions")
 check("a sale is listed", #rowsOf("auctions", "D") == 1)
+do   -- what a dungeon's worth the most for: a click opens the item, and Back returns (Zach, 12/30/2026)
+  local names = MarginPrices.names
+  MarginPrices.names = names .. "|12811^2^Righteous Orb" MarginItems.reset()
+  HB.open("dungeon", "Stratholme: Live") HB.refresh(true)
+  local rows = rowsOf("dungeon", "D")
+  check("the dungeon's drops are listed", #rows == 2 and rows[1].name == "Righteous Orb")
+  check("one the price file doesn't name can't be opened", rows[2].item == nil and rows[2].go == nil)
+  rows[1].go()
+  check("a drop opens its item page", HB.current() == "item" and HB.pages.item.frame:IsShown() and HB.pages.item.tab == "dungeons", HB.current())
+  errs("an item from a dungeon")
+  MarginPrices.names = names MarginItems.reset()
+end
 HB.open("ledger")
 check("ledger: earned and spent apart", #rowsOf("ledger", "U") == 1 and #rowsOf("ledger", "W") == 1)
 HB.pages.ledger.frame.sw.scripts.OnClick()
