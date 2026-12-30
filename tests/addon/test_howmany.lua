@@ -181,22 +181,100 @@ check("a recipe Margin doesn't know: no number to change, rather than a wrong li
 MS.setCraft(line("Enchant Cloak"), 0)
 check("the enchant off", todo() == "1 Robe" and buys() == "11x9", buys())
 
+-- ---- what you've made takes its own materials off the list (12/29/2026, Zach: "Fix it")
+local function bag(n)   -- n bags made: materials gone, bags there
+  for _, m in ipairs(R.mats) do HAVE[m[1]] = (HAVE[m[1]] or 0) - n * m[2] end
+  HAVE[1] = (HAVE[1] or 0) + n
+  fireAll("BAG_UPDATE_DELAYED")
+end
+wipe()
+MS.setPart("raid:x", { { 12, 7 } })
+MS.addTable({ make = { { 1, 5, "Herb Bag", r = R } }, buy = { { 11, 25 }, { 12, 25 }, { 13, 10 } } })
+HAVE = { [11] = 25, [12] = 10, [13] = 10 }
+fireAll("BAG_UPDATE_DELAYED")
+check("bought some: the list is as it was", buys() == "11x25 12x32 13x10" and MS.missing(12) == 22 and MS.missing(11) == 0, buys())
+bag(2)
+check("two of five made: the list is for three and the raid", todo() == "3 Herb Bag" and buys() == "11x15 12x22 13x6", buys())
+check("...so there's nothing more to buy than before", MS.missing(11) == 0 and MS.missing(12) == 22 and MS.missing(13) == 0, MS.missing(11) .. " " .. MS.missing(12))
+MS.loading = true
+HAVE[1] = 0 fireAll("BAG_UPDATE_DELAYED") HAVE[1] = 2
+check("just logged in: nothing is counted yet", buys() == "11x15 12x22 13x6", buys())
+MS.loading = nil fireAll("BAG_UPDATE_DELAYED")
+check("...nor counted twice after", todo() == "3 Herb Bag" and buys() == "11x15 12x22 13x6", todo() .. " " .. buys())
+HAVE[1] = 0 fireAll("BAG_UPDATE_DELAYED")
+check("the bags sold: still three to make", todo() == "3 Herb Bag" and buys() == "11x15 12x22 13x6")
+MS.setCraft(line("Herb Bag"), 4)
+check("one more after making some", buys() == "11x20 12x27 13x8", buys())
+HAVE[12] = 20 bag(4)
+check("all made: only the raid's is left", todo() == "" and buys() == "12x7" and MS.part("raid:x")[12] == 7, todo() .. " " .. buys())
+
+wipe()
+MS.addTable({ make = { { 1, 2, "Herb Bag", r = R } }, buy = { { 11, 10 }, { 12, 10 }, { 13, 4 } } })
+HAVE = { [11] = 10, [12] = 10, [13] = 4 }
+MS.clear(true)
+MS.setPart("raid:x", { { 12, 7 } })
+bag(2)
+check("bought and cleared, then a raid list: making the bags doesn't touch it", buys() == "12x7", buys())
+MS.addTable({ make = { { 1, 1, "Herb Bag", r = R } }, buy = { { 11, 5 }, { 12, 5 }, { 13, 2 } } })
+check("another bag on top of it", buys() == "11x5 12x12 13x2", buys())
+MS.setCraft(line("Herb Bag"), 0)
+check("...and off again", buys() == "12x7", buys())
+
+wipe()
+MS.addTable({ make = { { 1, 2, "Herb Bag", r = R } }, buy = { { 11, 10 }, { 12, 10 }, { 13, 4 } } })
+HAVE = { [11] = 10, [12] = 10, [13] = 4 }
+MS.clear(true)
+MS.addTable({ make = {}, buy = { { 12, 30 } } })
+MS.setCraft(line("Herb Bag"), 1)
+check("lotus you put there yourself stays, whatever the waiting bags do", buys() == "12x30", buys())
+MS.setCraft(line("Herb Bag"), 3)
+check("...and more bags come on top of it", buys() == "11x15 12x45 13x6", buys())
+
+wipe()
+MS.addTable({ make = { { 1, 5, "Herb Bag", r = R } }, buy = { { 11, 25 }, { 12, 30 }, { 13, 10 } } })
+check("a pasted list that asks for more than its crafts take keeps the rest", buys() == "11x25 12x30 13x10")
+d.shop.due = nil   -- a list from before this version
+HAVE = { [11] = 25, [12] = 25, [13] = 10 } fireAll("BAG_UPDATE_DELAYED")
+bag(1)
+check("a list from before: the same", buys() == "11x20 12x25 13x8", buys())
+clock = clock + 8 * 86400
+check("still on the list after a week: not forgotten", todo() == "4 Herb Bag" and buys() == "11x20 12x25 13x8", todo())
+MS.clear(true)
+check("...but it is once nothing's left to buy", todo() == "", todo())
+
+wipe()
+MS.addTable({ make = { { 2, 2, nil, { key = "k", who = "Lina", mats = "s", brings = { [12] = true } } } }, buy = { { 14, 2 } } })
+MS.addTable({ make = { { 2, 3 } }, buy = { { 12, 9 }, { 14, 3 } } })
+HAVE = { [14] = 5, [12] = 15 } fireAll("BAG_UPDATE_DELAYED")
+HAVE[14], HAVE[12], HAVE[2] = 4, 12, 2 fireAll("BAG_UPDATE_DELAYED")
+check("a potion for her made: your own lotus stays on the list", todo() == "1 Potion for Lina, 3 Potion" and buys() == "12x9 14x4", todo() .. " | " .. buys())
+MS.dropAsk("k")
+check("her request gone: what it still needed goes too", todo() == "3 Potion" and buys() == "12x9 14x3", todo() .. " | " .. buys())
+MS.dropCraft(2)
+check("crossed off as done: nothing left to buy for it", MS.list() == nil and todo() == "", buys())
+
 -- ---- any order of clicks: the list always covers the crafts exactly
 math.randomseed(7)
 local ok, why = true, nil
-for _ = 1, 60 do
+for round = 1, 120 do
   wipe()
+  local raid = round % 2 == 0 and 7 or 0
+  if raid > 0 then MS.setPart("raid:x", { { 12, raid } }) end
+  local made = 0
   for _ = 1, 25 do
-    local what, n = math.random(5), math.random(9)
+    local what, n = math.random(6), math.random(9)
     if what == 1 then MS.addTable({ make = { { 1, n, "Herb Bag", r = R } }, buy = { { 11, 5 * n }, { 12, 5 * n }, { 13, 2 * n } } })
     elseif what == 2 then MS.addTable({ make = { { 2, n } }, buy = { { 12, 3 * n }, { 14, n } } })
+    elseif what == 6 then
+      local c = line("Herb Bag")
+      if c then for _, m in ipairs(R.mats) do HAVE[m[1]] = (HAVE[m[1]] or 0) + m[2] end bag(1) made = made + 1 end
     else local c = MS.toCraft() c = c[math.random(math.max(1, #c))] if c then MS.setCraft(c, what == 5 and 0 or n) end end
+    local a, b = line("Herb Bag"), line("Potion")
+    a, b = a and a.n or 0, b and b.n or 0
+    local want = {}
+    for _, x in ipairs({ { 11, 5 * a }, { 12, 5 * a + 3 * b + raid }, { 13, 2 * a }, { 14, b } }) do if x[2] > 0 then want[#want + 1] = x[1] .. "x" .. x[2] end end
+    if buys() ~= table.concat(want, " ") then ok, why = false, "round " .. round .. ": " .. buys() .. " instead of " .. table.concat(want, " ") end
   end
-  local a, b = line("Herb Bag"), line("Potion")
-  a, b = a and a.n or 0, b and b.n or 0
-  local want = {}
-  for _, x in ipairs({ { 11, 5 * a }, { 12, 5 * a + 3 * b }, { 13, 2 * a }, { 14, b } }) do if x[2] > 0 then want[#want + 1] = x[1] .. "x" .. x[2] end end
-  if buys() ~= table.concat(want, " ") then ok, why = false, buys() .. " instead of " .. table.concat(want, " ") end
 end
-check("any order of clicks: exactly what the crafts take", ok, why)
+check("any order of clicks and crafts made: exactly what is left to make takes, and the raid", ok, why)
 done()

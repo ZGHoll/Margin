@@ -113,22 +113,30 @@ end
 -- Adds { make = { {id, n, name?, ask?}, ... }, buy = { {id, n}, ... } } (a pasted code, a recipe from the profession window,
 -- or a craft request: ask = { key, who, mats, brings }, whose craft it is and what they bring). A craft's r = { many, mats =
 -- { { id, n }, ... } } is what one takes, for a recipe none of your characters may have.
-local entry, needs   -- (below)
+local entry, needs, dues, takeOff   -- (below)
 function MS.addTable(p)
   local d = db()
   if not (p and d) then return nil end
-  local l = MS.list() or { make = {}, buy = {} }
+  local l = MS.list() or { make = {}, buy = {}, due = {} }
+  local due, before, had = dues(l), needs(), {}
+  for _, e in ipairs(l.buy) do had[e[1]] = e[2] end
   merge(l.make, p.make)
   merge(l.buy, p.buy)
   d.shop = #l.buy > 0 and l or nil   -- (crafts whose buyer brings everything: nothing to buy, they're in MS.crafts)
   MS.addCrafts(p.make)
-  -- crafts from before may be waiting for what's in your bags (the list cleared itself once it was bought): five more bags
-  -- need another five bags' worth, not "you have it"
+  -- what the crafts need of it, all of them: some may be waiting for what's in your bags already (the list cleared itself
+  -- once it was bought), and five more bags need another five bags' worth, not "you have it"
   if #(p.make or {}) > 0 and #l.buy > 0 then
-    local need = needs()
+    local need, seen = needs(), {}
     for _, b in ipairs(p.buy) do
-      local e = entry(l, b[1])
-      if e and (need[b[1]] or 0) > e[2] then e[2] = need[b[1]] end
+      local id = b[1]
+      local e, want = entry(l, id), need[id] or 0
+      if e and want > 0 and not seen[id] then
+        seen[id] = true
+        local other = (had[id] or 0) - (due[id] or 0)   -- the raid page's, a pasted list's
+        local extra = e[2] - (had[id] or 0) - (want - (before[id] or 0))   -- (more than these crafts take)
+        e[2], due[id] = math.max(0, other) + math.max(0, extra) + want, want
+      end
     end
   end
   if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
@@ -146,7 +154,7 @@ end
 function MS.setPart(name, wants)
   local d = db()
   if not d then return end
-  local l = MS.list() or { make = {}, buy = {} }
+  local l = MS.list() or { make = {}, buy = {}, due = {} }
   l.parts = type(l.parts) == "table" and l.parts or {}
   local old, new, ids, seen = l.parts[name] or {}, {}, {}, {}
   for _, w in ipairs(wants) do new[w[1]] = w[2] ids[#ids + 1] = w[1] seen[w[1]] = true end
@@ -239,13 +247,18 @@ end
 -- how many they had when last looked }, at = time, asks = { { key, who, mats, brings, n }, ... } }, ... }: asks are the
 -- crafts among n that a craft request is for. Kept after the list itself is bought and cleared; an entry goes when you've
 -- crafted it (your bags show the items), when you dismiss it, or after 7 days. Shared by your characters like the list.
+local function onList(id)   -- its materials are still to be bought: not forgotten after a week
+  local l = MS.list()
+  for _, e in ipairs(l and type(l.make) == "table" and l.make or {}) do if e[1] == id then return true end end
+  return false
+end
 function MS.crafts()
   local d = db()
   if not d then return {} end
   d.crafts = type(d.crafts) == "table" and d.crafts or {}
   local now = time()
   for i = #d.crafts, 1, -1 do
-    if now - (d.crafts[i].at or now) > 7 * 86400 then table.remove(d.crafts, i) end
+    if now - (d.crafts[i].at or now) > 7 * 86400 and not onList(d.crafts[i].id) then table.remove(d.crafts, i) end
   end
   return d.crafts
 end
@@ -317,13 +330,14 @@ function MS.dropAsk(key)
     end
     if c.n <= 0 then table.remove(list, i) end
   end
+  takeOff()
   MS.forgetFor()
 end
 -- What's left to craft, a line per craft and buyer, with its materials (option 1 of Zach's mockup, 12/27/2026):
 -- { { id, name?, n = crafts, many, who?, mats? = { { id, n, how }, ... } }, ... }. how: "bring" (the buyer brings it),
 -- "have" (you do, not counted twice between crafts) or "buy". got: a "bring" you could already make it with.
-function MS.toCraft()
-  local out, pool = {}, {}
+local function lines()
+  local out = {}
   local function line(c, r, n, a)
     if n <= 0 then return end
     local x = { id = c.id, name = c.name, n = n, many = r and r.many or 1, who = a and (a.who or "?") or nil }
@@ -334,7 +348,6 @@ function MS.toCraft()
       local id, need = m[1], m[2] * n
       local bring = a and (a.mats == "h" or a.mats == "s" and type(a.brings) == "table" and a.brings[id] == true) or false
       x.mats[i] = { id, need, bring and "bring" or "buy" }
-      pool[id] = pool[id] or MS.owned(id)
     end
   end
   for _, c in ipairs(MS.crafts()) do
@@ -352,6 +365,11 @@ function MS.toCraft()
   for _, e in ipairs(l and l.make or {}) do
     if not (tonumber(e[1]) and tonumber(e[1]) > 0) then line({ id = 0, name = e[3] }, type(e.r) == "table" and type(e.r.mats) == "table" and e.r or nil, e[2]) end
   end
+  return out
+end
+function MS.toCraft()
+  local out, pool = lines(), {}
+  for _, x in ipairs(out) do for _, m in ipairs(x.mats or {}) do pool[m[1]] = pool[m[1]] or MS.owned(m[1]) end end
   -- what you own goes to the crafts you supply yourself first, in order; what's over could stand in for a buyer's
   for _, how in ipairs({ "buy", "bring" }) do
     for _, x in ipairs(out) do for _, m in ipairs(x.mats or {}) do
@@ -366,10 +384,37 @@ end
 -- How much of each material what's left to craft takes, without what a buyer brings: { [id] = n }.
 function needs()
   local t = {}
-  for _, x in ipairs(MS.toCraft()) do
+  for _, x in ipairs(lines()) do
     for _, m in ipairs(x.mats or {}) do if m[3] ~= "bring" then t[m[1]] = (t[m[1]] or 0) + m[2] end end
   end
   return t
+end
+-- How much of what a list asks for is for the crafts: { [material] = n }. The rest is the raid page's, a pasted list's or
+-- yours, and stays whatever the crafts do. A material that isn't in it isn't on the list for a craft.
+function dues(l)
+  if type(l.due) ~= "table" then   -- (a list from before 12/29/2026)
+    l.due = {}
+    local need = type(l.make) == "table" and #l.make > 0 and needs() or {}
+    for _, e in ipairs(l.buy) do if need[e[1]] then l.due[e[1]] = math.min(e[2], need[e[1]]) end end
+  end
+  return l.due
+end
+-- What you've made takes its own materials off the list (Zach, 12/29/2026: "Fix it"): they're used up, and asking for them
+-- again would have you buy too much. A craft you're not making any more takes them along too. True when the list asks for less now.
+function takeOff()
+  local d, l = db(), MS.list()
+  if not l or MS.loading then return false end
+  local due, need, less = dues(l), needs(), false
+  for i = #l.buy, 1, -1 do
+    local e = l.buy[i]
+    local was, want = due[e[1]], need[e[1]] or 0
+    if was and want < was then
+      e[2], due[e[1]], less = e[2] - (was - want), want > 0 and want or nil, true
+      if e[2] <= 0 then table.remove(l.buy, i) end
+    end
+  end
+  if #l.buy == 0 then d.shop = nil end
+  return less
 end
 -- How many more of something to craft (the Shopping list's minus and plus, Zach, 12/29/2026). x: a line of MS.toCraft that
 -- nobody asked you for, n: crafts, 0 takes it off. What's left to buy follows, and only by what this craft takes: what the
@@ -383,9 +428,10 @@ function MS.setCraft(x, n)
   local now
   for _, y in ipairs(MS.toCraft()) do if not y.who and same(y.id, y.name) then now = y end end
   if not (now and now.mats) or n == now.n then return false end
-  local by, before = n - now.n, needs()
-  local l = MS.list() or { make = {}, buy = {} }
+  local by = n - now.n
+  local l = MS.list() or { make = {}, buy = {}, due = {} }
   l.make = type(l.make) == "table" and l.make or {}
+  local due = dues(l)
   for i = #MS.crafts(), 1, -1 do
     local c = MS.crafts()[i]
     if x.id > 0 and c.id == x.id then
@@ -407,11 +453,10 @@ function MS.setCraft(x, n)
     local id = m[1]
     local want = after[id] or 0
     local e, at = entry(l, id)
-    if e then
-      local to = math.max(e[2] + want - (before[id] or 0), want)
-      if by < 0 then to = math.min(to, e[2]) end
-      if to <= 0 then table.remove(l.buy, at) else e[2] = to end
-    elseif by > 0 and not mine then l.buy[#l.buy + 1] = { id, want } end
+    if e and (by > 0 or due[id]) then
+      e[2], due[id] = math.max(e[2] - (due[id] or 0), 0) + want, want > 0 and want or nil
+      if e[2] <= 0 then table.remove(l.buy, at) end
+    elseif not e and by > 0 and not mine then l.buy[#l.buy + 1], due[id] = { id, want }, want end
   end
   d.shop = #l.buy > 0 and l or nil
   MS.forgetFor()
@@ -452,12 +497,14 @@ function MS.dropBuy(id)
   local l = MS.list()
   if not l then return end
   for i = #l.buy, 1, -1 do if l.buy[i][1] == id then table.remove(l.buy, i) end end
+  dues(l)[id] = nil
   if #l.buy == 0 then MS.clear(true) end
   if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
 end
 function MS.dropCraft(id)
   local list = MS.crafts()
   for i = #list, 1, -1 do if list[i].id == id then table.remove(list, i) end end
+  takeOff()
   MS.forgetFor()
 end
 
@@ -573,6 +620,7 @@ function MS.settle()
     tally(crafts[i])
     if recipeOf(crafts[i].id) and MS.craftsLeft(crafts[i]) == 0 then table.remove(crafts, i) MS.forgetFor() end   -- all made
   end
+  if takeOff() then MS.forgetFor() MS.redrawAll() end
   local l = MS.list()
   if not (l and type(l.bought) == "table") then return end
   for id in pairs(l.bought) do MS.owned(id) end
