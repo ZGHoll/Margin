@@ -240,5 +240,33 @@ check("low: a letter an item in the same order, a dot when unknown", len(row) ==
 back = 1455 / 1.035 ** prices_lua.LETTERS.index(row[2])
 check("low: back within 2%", abs(back / 1300 - 1) < 0.02, back)
 check("low: never off the scale", prices_lua._step(1, 10 ** 9) == "_" and prices_lua._step(10, 5) == "0")
+# gear that comes in versions ("of the Bear", 12/29/2026): a price a version, by every other item's rule
+_t = 1798507206
+_old, _new = _t - 9 * 86400, _t - 86400
+mk = {"1:113:15210~b12722": [105000.4, 200, _old, 2.4, _t], "1:113:15210~b12739": [80000, 200, _old, 2.0, _t],
+      "1:113:15210~b12700": [80000, 200, _old, 1.9, _t],        # one at a time: no price
+      "1:113:15210~b12701": [80000, 23, _old, 3, _t], "1:113:15210~b12702": [80000, 50, _new, 3, _t],   # not seen long enough
+      "1:113:15211~b12722": [900, 200, _old, 9, _t],            # under 10 silver
+      "1:113:15212~b12722": [11000, 200, _old, 9, _t],          # a vendor pays 1g
+      "1:113:15210~b1.2": [80000, 200, _old, 9, _t], "1:113:15210~r5": [80000, 200, _old, 9, _t],       # another kind of version
+      "1:113:2770": [20, 200, _old, 9, _t], "1:999:15210~b12722": [80000, 200, _old, 9, _t]}            # no version; not a house of ours
+rows = [(1, 15210, 1, 60000, "b12722"), (2, 15210, 1, 99000, "b12722"), (3, 15210, 1, 5, ""), (4, 2770, 20, 480, "")]
+ver = u.addon_versions(mk, {"1:113": rows}, {"1:113": {}}, {"15212": [10000, 2, "x", 0]}, _t)
+check("versions: only those that earn a price", ver == {"1:113": {"15210~12722": [105000, 60000], "15210~12739": [80000, 0]}}, ver)
+_most, u.VERSION_MOST = u.VERSION_MOST, 1
+check("versions: the most gold first when there are too many", list(u.addon_versions(mk, {}, {"1:113": {}}, {}, _t)["1:113"]) == ["15210~12722"])
+u.VERSION_MOST = _most
+cells = prices_lua.to_lua({"prices": {}, "versions": {"1:113": {**ver["1:113"], "99~12739": [150, 100]}, "1:111": {"15210~12722": [10 ** 9, 1]}}}, True)
+check("versions: the list of kinds, each once", '  versionIds = "12722,12739",' in cells, cells[cells.find("versionIds"):][:60])
+row = cells[cells.find("  versions = {"):].split('"')
+us, high = row[7], row[3]   # Horde PvP's, and the other house's
+L = prices_lua.LETTERS
+back = lambda two: 100 * 2.718281828459045 ** (0.004 * (L.index(two[0]) * 64 + L.index(two[1])))
+check("versions: item, then six letters a version", us[:3] == "99:" and us[9:16] == ";15210:" and len(us) == 16 + 12, us)
+one = us[16:22]
+check("versions: which kind, usual, now", one[:2] == "00" and abs(back(one[2:4]) / 105000 - 1) < 0.0021 and abs(back(one[4:]) / 60000 - 1) < 0.0021, one)
+check("versions: none listed now", us[22:24] == "01" and us[26:28] == "..", us)
+check("versions: never off the scale", high[:8] == "15210:00" and len(high) == 12 and back(high[8:10]) > 10 ** 9 * 0.9 and high[10:] == "00", high)
+check("versions: an older addon's file doesn't carry it, nor one without any", "versionIds" not in prices_lua.to_lua({"prices": {}, "versions": ver}, extras=False) and "versionIds" not in prices_lua.to_lua({"prices": {}}))
 print("addon extras: " + ("all passed" if not fails else f"{fails} failed"))
 sys.exit(1 if fails else 0)

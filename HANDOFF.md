@@ -181,7 +181,11 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 - The first demo and the tour video: `8 Mockups and tests/Website without the AI look` (PC and Drive). No Discord posts for this one (Zach).
 
 ## Waiting on Zach
-
+- **The thirteen ideas, one trip** (in the game folder since 12/29/2026, 4:20 PM; **restart the game first**, a /reload leaves the new files out): at the auction house cancel one auction, take it back at the mailbox with "Take them", post it from
+  the top of Sell; Your bags, then a vendor's Sell line (check nothing on it is something you want); Level up; Watching: type a name, set a price, shift+click an item from the bags; point at a recipe; the market map; a goal; after a dungeon
+  the cleared card and Your runs. Then `/reload`, and read `errors` in the save.
+- **Rare bosses in the dungeon tracker**: built on `hub-ideas` (12/29/2026) and in Zach's game, not seen in game yet: the dragon icon, "here" from a nameplate, and the check after a kill or loot. The list is `RARES` in `MarginRun.lua`, from an open creature database (`tests/addon/test_rares.lua`). Not answered yet: whether
+  Loregrain, Stilgiss and Lord Roccor in Blackrock Depths are always there in Forever too. Forever's own dungeons: rares unknown.
 - **Cooldowns on other WoW accounts: waits for a tester with two accounts.** It's for players with a second sub; Zach has one account (12/26: "My account isn't a second one. It's
   other users."), so it can't be tried on Zach's PC. The screenshot of 12/25 with two clients was a tester's, on 2.0.5, and showed nothing from the other account.
   - Next: that tester on 2.0.7 and app 0.2.2 (the steps were given to Zach 12/26). If it's still empty: the line `/margin cd check` gives. "Only one WoW account" there would mean
@@ -297,7 +301,38 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 - WoWInterface, once it's clear it lists WoW: Forever.
 - Site: data.json prices split by market; phone tap targets and the cut-off gold per hour column of Dungeons and Farm routes (mockups
   first); one-folder pick; QR from addon to phone.
-- Not checked: a Features part switched back on without a reload (cooldowns, craft timer); Opera's auto sync in a real Opera.
+- Not checked: Opera's auto sync in a real Opera. (A Features part switched back on: it asks for a reload, checked 12/29/2026.)
+
+### Addon review, 12/29/2026 (Zach: "See what can be refined, adjusted, improved, or added"): all built, in the game folder
+**1 to 3 are built** (Zach, 12/29/2026: "Two lists and Yours on top. Those look best."), on `hub-ideas` and in the game folder, not on main: they go out after 2.0.9 with the scan. The price file on
+main already has each gear version's price (`versions`, `addon_versions` in update_data.py; older addons skip it). The addon's part is `MarginVersions` at the top of MarginHouse.lua, on purpose not a file of
+its own (a new file needs a full game restart), flips `SC.deals` / `SC.still`, crafts `yourCrafts` in MarginHubPages.lua. **Not tried in game:** a green "of the Bear" piece in the bags on Sell with its own
+name, price and lowest listing (`GetItemKeyFromItem` and the links of listings), its tooltip price, Flips after a scan, Best crafts.
+Live in the US and European price files since 23:21 UTC (10,732 versions at Horde PvP, all read back). A fresh reviewer found eight bugs in the addon part, all fixed with tests (the worst: the 45-second small
+update took a version's number for an item and marked it "none listed", so it would have posted at the usual price). **Does this gear sell? Yes, when it's the cheapest of its kind** (two houses, three hourly snapshots,
+12/29/2026, 2:15 to 4:15 PM; 20,053 versions with a price): at its usual price about 4 in 10 are bought before they run out (a few of those may be cancels), a little under it nearly 6 in 10, well over it 2 in 10. With a cheaper one of the
+same kind up, about 1 in 10. So Disenchant keeps its rule: a piece stays out of the queue only when selling brings well over what it disenchants into (`MV.SURE` 0.6). The measuring branch is gone.
+**Thirteen more ideas are built** (Zach: "Build them in the order you think is best, down the line."), on `hub-ideas` (merged into `certified`, the build in the game folder since 12/29/2026, 4:20 PM), not on main: they go
+out after 2.0.9 with the scan. What each does and must keep doing: DECISIONS.md, "Thirteen ideas". Pictures: 8 Mockups and tests/Addon ideas 12-29. New files (**a full game restart, a /reload leaves them out**): MarginHubBags, MarginHubNext,
+MarginLevel(s), MarginHubLevel, MarginWatch, MarginHubCrates, MarginHubGoal. `MarginLevels.lua` (recipes with where each turns yellow and gray, and the crates) is made by `tools/level_recipes.py`: run it after a patch that changes recipes.
+Two fresh reviewers went over it: one found ten bugs (the worst: the vendor click sold a whole stack your list needed part of), the other what didn't read well; all fixed, each bug with a test. **Not tried in game:** all of it. The things
+the tests can't tell: "Take them" at a real mailbox, the vendor bar's Sell line, shift+click into Watching, the pictures behind Your runs and the cleared card, whether the new lists stay smooth.
+**Next: solo farm runs** (Zach: "adjust our dungeon tracker to also track gold farm style clears", "it's not just ZF that can be solo farmed"): mocked up, sent and in #general-testing (8 Mockups and tests/Solo farm runs), waits for his OK. Alone
+in a dungeon the tracker switches by itself: the bosses you usually kill there (learned from your own last runs, so any route fits), this run against your usual one, gold per hour with the reset and the walk back in, how many of the 5 fresh
+copies an hour are used, a Reset button (`ResetInstances()` isn't protected in the game's code; not tried). A Solo farms page fills from players' own solo runs, kept apart from group clears. What's known of the popular farms (fan guides,
+nothing checked in game): ZF 5 bosses; Maraudon from the Scepter; Dire Maul East jump and lashers, North tribute; Strat Undead's streets; Scholomance's first rooms; BRD, LBRS and Gnomeregan pockets; SM. Some end at the final boss, some kill none.
+What other addons and sites do well, with links: scratch notes, the ranking above has what matters. Avoid what people complain about there: background searches that block a click, confident wrong prices,
+tooltip stutter, panels with no off switch, features behind a paywall.
+Every page of the newest build drawn and read, against usage (24 players, week of 12/21) and Horde PvP's numbers. Each visual one needs a mockup first.
+1. **Gear with random names ("of the Bear") has no Margin price**: nothing on its tooltip, not on Sell, and the disenchant queue can't say it's worth more sold. 2,816 of 4,088 green
+   weapons and armor have no usual price (part of them are just never listed). The hourly data already keeps one per version (`market_key`, "12031~b12740"); the game gives a bag item's version
+   (`GetItemKeyFromItem`).
+2. **Flips from your own scan**: the page has 10 from the price file, up to a day old; the 12:31 scan had 73 well-known items 25%+ under usual for 1g+ profit each, 17 of them among the 500 busiest.
+3. **Best crafts: yours first.** Recipes are saved per character (`gold.recipes`); of the page's 25, Zach's tailor can make 1.
+4. Two things are called Scan (the footer's reads items and professions, the auction house's reads prices). 5. Market sorts by units, so 8 of its first 13 are ammo: by gold changing hands instead.
+6. The craft page adds one at a time and doesn't say what you have. 7. "Tell me under this price", checked by each scan. 8. A floor price on Sell. 9. Settings in odd places (Share with Margin under
+   Gathering; Dungeon tracker and leaderboards under Gold). 10. Count which 2.0 pages get opened (all of them count as "home" now).
+Fixed on the way (hub-ideas a33e5e0): with several versions of an item listed, its lowest price came from the dearest.
 
 ## Files: the same folders on Zach's PC and the Drive (12/24/2026)
 - PC: `C:\Users\zachd\OneDrive\Documents\Margin Tools`. Drive: `G:\My Drive\Margin Tools`. In both: 1 Ready to post, 2 Posted, 3 Recordings, 4 Photo posts, 5 Logos and
@@ -360,8 +395,9 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 - `next/prices.py` reads `MarginApp` on the live site since 12/28 (the new look hid the tables it used to read) and takes 5 seconds; `next/shots.py` still needs the old site's selectors replaced.
 - **Next, Zach 12/28: "branch out into tips and tricks for the game as well".** First ideas were given that day (camping, Legacy, the built-in tools); Zach picks. Facts from Blizzard's posts on
   Camping (news/24301516) and Legacy (news/24307383); anything only one fan site says gets tried in game first.
-- **Done, not scheduled**: Self-Found, two edits: Zach's voice (`v_sf.py`) and a guest's
-  (`v_sfs.py`); Zach picks one, first week of February, after a dungeon run or two on the PTR. Zach, 12/23: "Don't schedule the self found videos yet". Both are in Drive, with their stories and covers.
+- **Done, not scheduled**: Self-Found, two edits: Zach's voice and a guest's (`v_sfs.py`); Zach picks one, first week of February, after a dungeon run or two on the PTR (the 2 and 7 gold shares come from drop rates). Zach, 12/23: "Don't schedule
+  the self found videos yet". Both are in Drive, with their stories and covers. **Zach's was rebuilt on 12/29/2026** ("The editing didn't feel right", then "move away slightly from the 'cartoony-AI' editing" and "We'll use this video to test the styles
+  and adjust"): `v_sfn.py` + `real/sfn.js`, a real 3D table with metal coins, firelight, the goblin vendor and exact coin counts. How it works: "The realistic look" in `next/BUILDING.md`. The old `v_sf.py` stays as it was. What Zach says about it decides how the next ones look.
 - Their builder is Video tools\n\next: `nx.py <name> sheet | check | cover | render | story | sound` (`sound` changes only the sound, in seconds), one `v_<name>.py` each.
   Sounds per moment: `SND` in each `v_<name>.py`, made in `sfx.py`; the mixer sets how loud each is heard (`lev.py <name> next/take/<name>.wav` lists them).
   Navy music is `Music/margin-lofi-soft.mp3`: the same lo-fi with only its crackle 4 dB lower (`mus/soft.py`).

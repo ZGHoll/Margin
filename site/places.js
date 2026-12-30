@@ -23,6 +23,14 @@
       if (v.textContent !== ch) v.textContent = ch;
     });
     P.arrow = new Arrow($(".k-lf", el));
+    // Whatever changes height above the list takes the arrow along with its row, in the same picture
+    const above = new ResizeObserver(() => {
+      if (!$("ul", el).offsetParent || !P.on || !P.items || P.list.at(P.on) < 0) return;   // (another page is open: this one is placed again when it shows)
+      const was = P.list.top, y = P.list.place(P.on), by = P.list.top - was;
+      if (!by) return;
+      P.arrow.y.x += by; P.arrow.y.draw(P.arrow.y.x); P.arrow.to(y);
+    });
+    ["h1", ".k-sub", ".k-ctl"].forEach(q => above.observe($(q, el)));
     // where the day is: a finger moves it straight, everything else glides it there
     P.x = new Spring(v => {
       const w = P.w || 0, px = w * v / Math.max(1, P.n);
@@ -66,6 +74,9 @@
       if (!x || !x.line) return;
       $(".v1", el).innerHTML = M(x.line[P.d]); $(".v2", el).innerHTML = M(x.line[P.n]); $(".v3", el).textContent = P.d === P.n ? "none" : pct(x.line[P.n] / x.line[P.d]);
     };
+    // (where the heading has little room the month is three letters: "Since December 12" took a second line and pushed the list down
+    // under your finger, and the arrow stayed behind; 12/29/2026)
+    const sinceShort = d => innerWidth < 1181 ? since(d).replace(/([A-Z][a-z]{2})[a-z]+(?= \d)/, "$1") : since(d);
     // While the day is moving the rows hold still and only their numbers run. When it rests they find their order, once.
     let sayT = 0, restT = 0;
     P.dayTurned = () => {
@@ -93,7 +104,7 @@
         if (x && x.line) { if (L.length > 8) L.pop(); L.push({ k: P.on, x, r: x.line[P.n] / x.line[P.d] }); }
       }
       P.items = L;
-      $("h1", el).textContent = P.q ? "Any item" : P.f === "busy" ? "Where the gold is" : P.f === "watch" ? "Watching" : since(P.first + P.d);
+      $("h1", el).textContent = P.q ? "Any item" : P.f === "busy" ? "Where the gold is" : P.f === "watch" ? "Watching" : sinceShort(P.first + P.d);
       $(".k-sub", el).textContent = P.q ? "Prices at " + A.houseName(A.settings().house) : P.f === "busy" ? "The most gold changing hands a day" : P.f === "watch" ? "Kept on this device" : P.d === P.n ? "Pull the day back to see what moved" : P.d === P.last && visits.last ? "What moved since your last visit" : "What moved more than it usually does";
       P.list.set(L, now);
       none.hidden = L.length > 0;

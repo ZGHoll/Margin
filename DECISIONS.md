@@ -5,6 +5,21 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Product
 
+- **Thirteen ideas from other addons and sites, made ours** (12/29/2026, Zach: "turn this into the absolute best choice", then "Build them in the order you think is best, down the line."; mockups with every button explained first; after 2.0.9).
+  What each must keep doing: **Your bags** gives everything you carry one answer (Sell, Disenchant, Vendor, Keep). A vendor click sells whole stacks, so nothing goes there that's soulbound, blue or better, used up or worn as a tool, stocked
+  by vendors, priced only roughly, or in a stack your list needs part of; 12 stacks a click, so it can all be bought back. **Back up again**: Cancel, "Take them" at the mailbox (only what came back), and it's first on Sell. **Next up** on Home:
+  most gold first, never a pop-up. **Level up**: the cheapest way to 300, five points at a time, only with what's really for sale in those numbers; a step you've bought for stays, whatever prices do; the two buttons put things on the
+  shopping list and buy nothing. **Watching**: a price of your own per item, said on the Scan bar and once at login, never a pop-up. **Item page**: what you bought and sold of it, on the chart; it stays on your PC. **A recipe's tooltip** says after
+  how many crafts it has paid for itself and which of your characters could learn it. **Waylaid Crates**: the cheapest way to fill each, "make" only when one of your characters can. **Prices' age, and Reload** only with the Windows app, over 2
+  hours old, never in a fight, not twice for the same prices. **Your runs** and the tracker's card have the dungeon's picture. **Market** opens as a map (size: gold traded a day; gold: up, blue: down; never red and green), or the list: it remembers.
+  **A goal** in Gold is a name and an amount; every character's gold counts once you've played it, and Hide takes the tab away.
+- **Gear prices by version, flips from your own scan, your crafts first** (12/29/2026, Zach: "Two lists and Yours on top. Those look best."; after 2.0.9). "Potent Belt of the Tiger" and "of the Bear" are two things
+  with two prices: tooltip, Sell, your auctions and the disenchant queue each go by the piece's own version, never by the belt. A version needs the same proof as any item (a day of prices, two listed) or it has no
+  price. Flips come from your last scan, "Sells every day" on top and "Sells less often" under it; the price file's own stay while they're still there, and stand alone (with their age) without a scan. Best crafts opens
+  with what your own characters can make, by profit and how many sell (sales count up to 10 a day, so a 1-silver bolt that sells by the thousand doesn't lead), then the best of every profession.
+- **Rare bosses in the dungeon tracker** (12/29/2026, Zach: "We need to differentiate on our dungeon tracker which bosses are rares", then "yes, build the rare bosses tracker"; after 2.0.9): under the bosses with the game's own silver dragon, grey until you've seen one, then
+  "here", checked off when killed. They never count toward "4 of 6" or a clear. A rare is a boss that isn't there on every run, not every silver dragon: VanCleef, Timmy, Zigris, Lord Roccor, Loregrain and Stilgiss always stand there and are ordinary bosses. Scarlet Monastery's three (one spot, Graveyard only) show once
+  seen. Most have no entry in the game's boss list, so the corpse tells (your target, its nameplate, the loot window). Nothing new is saved or sent.
 - **Your ledger on the website is "The climb"** (12/29/2026, Zach: "Take that back, the climb is better", over four rows with a bar a day): one line of how far ahead the auction house has put you, today, 7 days, 30 days or since you started;
   point at any day. In Prices, and only for someone whose Windows app sends it: no tab, no search result, nothing for search engines otherwise. No account ("ideally I'd like to avoid that"): it goes with the app's own connection, at most once an hour while you play. Gold is what came in, blue what went out;
   red and green bars are the addon's. Every stretch ends on the last day played, so numbers, line and items speak of the same days.
@@ -155,6 +170,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 - **Entering the competition** (12/20/2026): a full party of five, at least two on Margin Tools with names on, and their
   two uploads agree. That's the proof; no video is asked for.
+- **The realistic look, a starting point** (12/29/2026, Zach: "move away slightly from the 'cartoony-AI' editing", then on the Self-Found video "New style looks pretty good" and "We'll probably keep adjusting depending on the style of video, but that was a good place to start"): a real 3D table with metal coins, firelight, the
+  game's art as framed paintings. Coins and bars make a sound at three or four moments, not each time one lands ("seeming to happen a LOT"). How: "The realistic look" in the video tools' `BUILDING.md`.
 - **News videos are faceless** (12/22/2026, Zach: "The front facing news videos didn't do well"): voiceover, with art, icons and numbers
   filling the middle of the screen. Same charcoal and gold look, Suln header and end card.
 - **News videos are Suln's, features are Margin's** (12/20/2026): news (the Hardcore
