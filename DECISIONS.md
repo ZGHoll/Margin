@@ -485,6 +485,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   Ragefire Chasm: all four), as the wings already did. The game's own boss list counts every optional boss and rare,
   so after weeks of runs not one had cleared. A dungeon not on the list (Forever's own, so far) still needs every boss.
   Runs played before can't be re-timed: a run keeps which bosses died, not when.
+- **A dungeon's gold and time come from the same clears** (12/30/2026, Zach: "Something about Strat live pulling 92 an hour seems off."): the time was players' own, the gold the whole drop table: all 303 mobs dead, at vanilla's chances, in the 32
+  minutes it takes people who skip a third of them. With 3 full clears by 2 players in groups, both are what they brought home (each player once, a lucky drop held back, as on Solo farms; clears done alone don't count). The rest stay estimates: the table's
+  gold in the time all its mobs take, brought down by how far it's off in the five real dungeons nearest their level. Strat Live went from 92g to about 32g an hour each, Lower Spire from 91g to about 18g.
 - **Real dungeon times come from full clears only** (12/20/2026, audit): the "real" time that replaces a dungeon's
   estimate is the median clear of 3+ full clears by 2+ players. Zone-ins and partial runs (two 1-minute visits)
   no longer count, which would have made Ragefire Chasm read 5 minutes and top every gold per hour list. Each player
