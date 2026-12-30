@@ -343,6 +343,9 @@ files: `Skins.lua` (made by `routes/build_skins.py`, at each release too, with t
 `routes/skins.json`, made by `tools/skin_data.py` from CMaNGOS classic-db (GPL-3.0) and EG Link's records of the live game (CC BY 4.0: 9,696 skinnings of 527 beasts); the two agree within a few percent. 112 grounds in 38 zones.
 Uploads: `gold.skins` ("map,x,y,creature,level,time,item*n+..."), all 2,000 in an upload code as `sk=` (only a player's newest upload counts, so none may be missing), `build_found_skins` in the hourly update. The Windows app sends them too: on its main branch, goes out with 0.2.5 or later.
 A fresh reviewer found eleven bugs, all fixed, each with a test (`tests/addon/test_skinning.lua`, `tests/data/test_found_skins.py`; the worst: the next corpse looted right after a skin was saved as one).
+**The website's Skins pick** is a working draft (12/29/2026, shown to Zach, waits for the OK): branch `site-skins`, only on this PC (`C:\Users\zachd\Margin-skinsite`).
+`site/skins.json` comes from `build_skins.site()`. To do when it's built: count a drop only up to what sells there in a day (Goretusk Snout at house 124: 25 an hour,
+2 sold a day; the addon has the same), Plan and Search, the hourly run writing the file, tests, a look by a fresh helper.
 **Not tried in game:** all of it. To watch for: is a skin saved when auto loot is on, does the closer map draw sharp, is the pace anywhere near 90 an hour. **Missing:** Mount Hyjal (2 recorded skins). Skill for a beast: up to level 10: 1, to
 20: ten a level, then level x 5. Scripts of the mockup: 8 Mockups and tests/Addon ideas 12-29/Skinning.
 **Dungeons' time picks got their own line** (Zach's screenshot, 12/29/2026: "Buttons aren't flowing properly"): Solo farms had taken their room beside the tabs. In the game folder (`/reload`). A test keeps picks and tabs from running into each other.
