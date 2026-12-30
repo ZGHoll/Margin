@@ -53,14 +53,18 @@
     const r = x.route, W = el.clientWidth || 700, H = el.clientHeight || 700, RATIO = 616 / 934, wp = r.waypoints, X = wp.map(p => p[0]), Y = wp.map(p => p[1]);
     const x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), aw = W - (phone() ? 52 : 150), ah = Math.max(120, H - top - bottom);
     const mw = Math.min(aw / Math.max(0.05, (x1 - x0) / 100), ah / Math.max(0.05, (y1 - y0) / 100 * RATIO), Math.max(W * 1.9, 1500)), mh = mw * RATIO;
-    const L = (phone() ? W / 2 : W / 2 + 26) - (x0 + x1) / 200 * mw, T = top + ah / 2 - (y0 + y1) / 200 * mh;
+    let L = (phone() ? W / 2 : W / 2 + 26) - (x0 + x1) / 200 * mw, T = top + ah / 2 - (y0 + y1) / 200 * mh;
+    if (phone()) {   // the map's edges don't fade there: a loop by the coast moves over a little, so the picture still fills the screen
+      if (mw > W) L = L > 0 ? Math.max(0, Math.min(L, 14 - x0 / 100 * mw)) : L < W - mw ? Math.min(W - mw, Math.max(L, W - 14 - x1 / 100 * mw)) : L;
+      if (T > 0) T = Math.max(0, Math.min(T, 10 - y0 / 100 * mh));
+    }
     const pts = wp.map(p => [L + p[0] / 100 * mw, T + p[1] / 100 * mh]);
     const kinds = Object.keys(r.mix).sort((a, b) => r.mix[b] - r.mix[a]), size = pts.length > 90 ? 3 : pts.length > 45 ? 3.8 : 4.8, file = A.zoneArt(art, r.zone);
     const h = Math.max(H * 0.5, Math.min(H, T + y1 / 100 * mh + 110));
     const at = [0];
     for (let n = 1; n <= pts.length; n++) { const a = pts[n - 1], b = pts[n % pts.length]; at[n] = at[n - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]); }
     x.loop = { pts, at, W, H, size, kind: pts.map((p, n) => kinds.indexOf((r.point_nodes || [])[n])), far: at[pts.length], me: 0, pick: 0 };
-    return `<div class="k-pw k-map" style="height:${h.toFixed(0)}px">${file ? `<div class="k-zone" data-pic="${file}" style="left:${L.toFixed(1)}px;top:${T.toFixed(1)}px;width:${mw.toFixed(1)}px;height:${mh.toFixed(1)}px"></div>` : ""}</div><canvas class="k-rt" aria-hidden="true"></canvas>`;
+    return `<div class="k-pw k-map" style="height:${h.toFixed(0)}px">${file ? `<div class="k-zone${phone() ? (L > 0 || L + mw < W ? " k-nar" : "") + (T + mh < H ? " k-end" : "") : ""}" data-pic="${file}" style="left:${L.toFixed(1)}px;top:${T.toFixed(1)}px;width:${mw.toFixed(1)}px;height:${mh.toFixed(1)}px"></div>` : ""}</div><canvas class="k-rt" aria-hidden="true"></canvas>`;
   }
   // The loop draws itself, a dot walks it, and what one loop pays counts up with it. On a canvas of its own: the map
   // under it is never painted again.
@@ -276,7 +280,7 @@
       });
       crafts.sort((a, b) => b.r.profit - a.r.profit).slice(0, 3).forEach(({ r, prof, sold }) => {
         const key = prof + ":" + r.id;
-        once.push({ k: "c:" + key, id: r.itemId, name: r.name, thumb: pic(r.itemId), sub: `${prof} ${r.skill || ""}, ${cnt(sold)} sold a day`, value: M(r.profit * 1e4), title: tip(r.itemId, r.name),
+        once.push({ k: "c:" + key, id: r.itemId, name: r.name, thumb: pic(r.itemId), sub: `${prof}${r.skill ? " " + r.skill : ""}, ${cnt(sold)} sold a day`, value: M(r.profit * 1e4), title: tip(r.itemId, r.name),
           text: `Sells for ${nb(M(r.sell * r.qty * 1e4))}. ${r.listings.toLocaleString("en-US")} listed now, about ${cnt(sold)} sold a day.${A.cooldown(r) ? " It's on a cooldown, so one at a time." : ""}`, art: () => craftArt(r, s),
           body: () => matsTable(r, 5) + foot(btn("Open in Crafting", `data-to="crafting" data-pick="${esc(key)}"`), `<button type="button" class="k-lk" data-craft="${esc(key)}">Add to shopping list</button>`), shown: l => craftChart(l, r, s), warm: l => craftChart(l, r, s) });
       });
