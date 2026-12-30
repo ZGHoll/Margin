@@ -225,6 +225,7 @@ local function valueOf(id)
   return sell or 0, "vendor"
 end
 MT.valueOf = valueOf
+function MT.averageOf(id) return avgPrice[id] end   -- (over all houses, while none is chosen)
 
 -- Smelting hint: extra copper from smelting `qty` of an ore instead of selling it (single-ore bars only).
 local function smeltGain(id, qty)
@@ -710,6 +711,9 @@ local function onLootOpen()
     MarginRoute.gathered(lootItemIds())
   end
   if src == "gather" and db.nodeLog and MarginUI.on("gather") then MT.recordNode() end
+  -- (only right after the cast: leather that's simply loot isn't a skin)
+  if src == "skin" and kind == "Creature" and lastCast and lastCast.src == "skin" and GetTime() - lastCast.at <= CAST_WINDOW
+    and MarginSkins then MarginSkins.looted(guid) end
 end
 
 -- ---------------------------------------------------------------- the window

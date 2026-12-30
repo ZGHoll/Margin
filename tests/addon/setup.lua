@@ -64,6 +64,8 @@ MarginPrices = { date = "2026-12-03", houses = { { key = "1:113", name = "Horde 
 
 -- ---- load the addon (same order as the .toc)
 dofile(ADDON .. "Routes.lua")
+dofile(ADDON .. "Skins.lua")
+dofile(ADDON .. "MarginSkins.lua")
 dofile(ADDON .. "MarginLoop.lua")
 dofile(ADDON .. "MarginUI.lua")
 dofile(ADDON .. "MarginScanner.lua")

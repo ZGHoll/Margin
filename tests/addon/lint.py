@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 ADDON = ROOT / "addon" / "MarginScanner"
 KNOWN = Path(__file__).with_name("known_names.txt")
-SKIP = {"Prices.lua", "Routes.lua"}   # data files
+SKIP = {"Prices.lua", "Routes.lua", "Skins.lua"}   # data files
 LUAC = shutil.which("luac5.3") or shutil.which("luac") or shutil.which("texluac")
 
 

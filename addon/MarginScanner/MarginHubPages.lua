@@ -129,8 +129,9 @@ local function zoneArt(f, left, W, from, tall, layer, rise)
       local k = W / L.layerWidth * (zoom or 1)
       local wide, high = L.layerWidth * k, L.layerHeight * k
       local fx, fy = middle(route)
+      if route and route.view then fx, fy = route.view[1] / 100, route.view[2] / 100 end
       -- the route's middle right of the card's, where nothing is written, but never past the map's edge
-      off = fx and math.max(0, math.min(wide - W, fx * wide - W * 0.7)) or 0
+      off = fx and math.max(0, math.min(wide - W, fx * wide - W * (layer and 0.7 or 0.5))) or 0
       top = from or math.max(0, math.min(high - tall, (fy or 0.5) * high - tall / 2))
       local cols = math.ceil(L.layerWidth / L.tileWidth)
       for i, file in ipairs(C_Map.GetMapArtLayerTextures(map, 1)) do
@@ -360,7 +361,7 @@ local function fillCard(c, name, value, sub, go, ic, file, route, q, item)
   set(c.sub, sub)
 end
 local function routeById(id) for _, r in ipairs(MarginRoutes or {}) do if r.id == id then return r end end end
-local function routeName(r) return r.zone .. (r.prof == "Mining" and " ore" or " herbs") end
+local function routeName(r) return r.zone .. " " .. MarginRoute.wordOf(r) end
 HB.routeName = routeName
 -- One of an item at the vendor who always has it, else at your auction house (second: the vendor's price, if it's that one).
 local function priceOf(id)
@@ -1003,18 +1004,26 @@ end })
 -- The game's own sharp cursor pictures: what you see over an herb or a vein (12/21/2026, Zach). The 64 px one of each sheet.
 local HERB_MARK = { 7958221, 261 / 512, 325 / 512, 1 / 256, 65 / 256 }
 local ORE_MARK = { 7958227, 261 / 512, 325 / 512, 1 / 256, 65 / 256 }
+local SKIN_MARK = { 7958194, 261 / 512, 325 / 512, 1 / 256, 65 / 256 }   -- (the game's own skinning cursor)
+local function isSkins(r) return MarginSkins ~= nil and MarginSkins.is(r) end
+local function markOf(r) return r.prof == "Mining" and ORE_MARK or isSkins(r) and SKIN_MARK or HERB_MARK end
 local function routeRow(x)
   local r = x.route
-  return { name = WHITE .. r.zone .. "|r", mark = r.prof == "Mining" and ORE_MARK or HERB_MARK, sub = (r.skill or 0) .. "+", mid = math.floor((MarginRoute.info(r) or 0) + 0.5) .. grey(" min loop"),
+  if isSkins(r) then
+    return { name = WHITE .. r.zone .. "|r", mark = SKIN_MARK, sub = MarginSkins.what(r) .. ", " .. MarginSkins.levels(r), mid = grey("skill " .. r.skill),
+      value = (x.est or 0) > 0 and perHour(MarginSkins.round(x.est)) or grey("no price yet"), go = function() HB.open("route", r.id) end }
+  end
+  return { name = WHITE .. r.zone .. "|r", mark = markOf(r), sub = (r.skill or 0) .. "+", mid = math.floor((MarginRoute.info(r) or 0) + 0.5) .. grey(" min loop"),
     value = (x.est or 0) > 0 and perHour(x.est) or grey("no price yet"), go = function() HB.open("route", r.id) end }
 end
--- Herbs / Ore / Both (Zach, 12/22/2026): beside the tabs of every Gathering page, remembered per character.
+-- Herbs / Ore / Skins / All (Zach, 12/22/2026; skins 12/29/2026): beside the tabs of every Gathering page, remembered per character.
 local function gatherKind()
   local s = (gdb() or {}).gatherShow
-  return s and s[MarginBags.who()] or nil   -- "herb", "ore", or nil for both
+  return s and s[MarginBags.who()] or nil   -- "herb", "ore", "skin", or nil for all
 end
-local function wanted(r) local k = gatherKind() return not k or (r.prof == "Mining") == (k == "ore") end
-local kindOf   -- item id -> "herb" or "ore": what the routes of each profession give
+local PROF_KIND = { Herbalism = "herb", Mining = "ore", Skinning = "skin" }
+local function wanted(r) local k = gatherKind() return not k or PROF_KIND[r.prof] == k end
+local kindOf   -- item id -> "herb", "ore" or "skin": what the routes of each profession give
 local function itemKind(id)
   if not kindOf then
     kindOf = {}
@@ -1024,14 +1033,15 @@ local function itemKind(id)
   end
   if kindOf[id] == nil and C_Item and C_Item.GetItemInfoInstant then   -- not on any route: the game's own item kinds
     local _, _, _, _, _, class, sub = C_Item.GetItemInfoInstant(id)
-    kindOf[id] = class == 7 and sub == 9 and "herb" or (class == 3 or class == 7 and sub == 7) and "ore" or false
+    kindOf[id] = class == 7 and sub == 9 and "herb" or class == 7 and sub == 6 and "skin" or (class == 3 or class == 7 and sub == 7) and "ore" or false
   end
   return kindOf[id]
 end
 local function kindPicker(p)
   p.kinds = {}
-  for i, c in ipairs({ { "Both" }, { "Ore", "ore" }, { "Herbs", "herb" } }) do   -- (placed from the right edge)
+  for i, c in ipairs({ { "All" }, { "Skins", "skin" }, { "Ore", "ore" }, { "Herbs", "herb" } }) do   -- (placed from the right edge)
     local b = HB.pick(p, c[1])
+    MarginUI.fit(b, b.text, 24, 44)   -- (four of them with their numbers beside three tabs: a little narrower than most)
     b.kind = c[2] or false
     b:SetScript("OnClick", function(self)
       local d = gdb()
@@ -1056,19 +1066,20 @@ local function showKind(p)
   for _, b in ipairs(p.kinds) do
     b.pick(b.kind == k)
     if b.kind then   -- (what it did since yesterday, like on Price moves)
-      local word = b.kind == "ore" and "Ore" or "Herbs"
-      reword(b, (not MarginUI.on or MarginUI.on("moves")) and IT.groupLabel(word, b.kind) or word)
+      local word = b.kind == "ore" and "Ore" or b.kind == "skin" and "Skins" or "Herbs"
+      reword(b, (not MarginUI.on or MarginUI.on("moves")) and IT.groupLabel(word, b.kind == "skin" and "leather" or b.kind) or word)
     end
   end
   return k
 end
-local KIND = { herb = "herb", ore = "ore" }
--- With Herbalism or Mining, the list is what your skill can farm, and the next route that pays better than all of those is
+local KIND = { herb = "herb", ore = "ore", skin = "skinning" }
+-- With Herbalism, Mining or Skinning, the list is what your skill can farm, and the next route that pays better than all of those is
 -- on top, with how many points it takes (from the website, Zach, 12/28/2026). Without either: every route, as before.
 local NEXT_H = 80
 local function bySkill(all)   -- of every route: what you can farm (nil without a skill for what's picked), and the next one up
   local can, best, up, known = {}, 0, nil, false
-  local skills = { Herbalism = MarginLoop.skill("Herbalism") or false, Mining = MarginLoop.skill("Mining") or false }
+  local skills = { Herbalism = MarginLoop.skill("Herbalism") or false, Mining = MarginLoop.skill("Mining") or false,
+    Skinning = MarginLoop.skill("Skinning") or false }
   for _, x in ipairs(all) do
     local r = x.route
     local sk = skills[r.prof]
@@ -1120,16 +1131,16 @@ end, refresh = function(p, _, fresh)
   p.L.show(up and math.floor((PH - y - 32 - 6) / HB.ROW) or p.all)
   if up then
     local r = up.x.route
-    local c, m = p.next, r.prof == "Mining" and ORE_MARK or HERB_MARK
+    local c, m = p.next, markOf(r)
     c.go = r.id
     c.mark:SetTexture(m[1])
     c.mark:SetTexCoord(m[2], m[3], m[4], m[5])
-    set(c.name, r.zone)
-    set(c.sub, perHour(up.x.est) .. grey(" \194\183 opens at " .. r.prof .. " " .. r.skill .. ", " .. up.more .. (up.more == 1 and " point to go" or " points to go")))
+    set(c.name, r.zone .. (isSkins(r) and ": " .. MarginRoute.wordOf(r) or ""))
+    set(c.sub, perHour(isSkins(r) and MarginSkins.round(up.x.est) or up.x.est) .. grey(" \194\183 opens at " .. r.prof .. " " .. r.skill .. ", " .. up.more .. (up.more == 1 and " point to go" or " points to go")))
     c.shade:SetShown(c.zone(r.map, r, 1.6))
   end
   local list = can and #can > 0 and can or nil
-  set(p.box.label, string.upper(list and "What you can farm now, best first" or "Farm routes, best first"))
+  set(p.box.label, string.upper(gatherKind() == "skin" and "Where to skin, best first" or list and "What you can farm now, best first" or "Farm routes, best first"))
   for _, x in ipairs(list or all) do if wanted(x.route) then rows[#rows + 1] = routeRow(x) end end
   p.L.set(rows, not fresh)
 end })
@@ -1137,6 +1148,8 @@ end })
 -- also while you're running it.
 local LOOP_W, FOCUS_W = 384, PW - 384 - GAP
 local MAP_W, MAP_H, KINDS = 358, 239, 13
+local DROPS = "Interface\\Icons\\INV_Misc_Bag_10"
+local GIVES, GIVES_H = 3, 162   -- a hunting ground: what one beast gives, the best few, and the room that takes under the beasts
 local avoiding = nil   -- "Avoid an area" is on: a click on the map picks the spot
 local function zoneMap(parent)   -- the zone's map from the game's files, with room for the loop on top
   local m = CreateFrame("Button", nil, parent)
@@ -1148,12 +1161,36 @@ local function zoneMap(parent)   -- the zone's map from the game's files, with r
   m.top:SetAllPoints()
   m.top:SetFrameLevel(m.art:GetFrameLevel() + 2)
   m.lines, m.dots, m.rings, m.edges, m.pen, m.tips = {}, {}, {}, {}, {}, {}
-  m.zone = zoneArt(m.art, 0, MAP_W, 0, MAP_H)
+  local whole, near = zoneArt(m.art, 0, MAP_W, 0, MAP_H), nil
+  m.view = { 0, 0, 1 }   -- what of the zone is shown: from where (map percent), and how many times closer
+  -- A hunting ground is a small part of its zone: the map comes closer, as far as its picture stays sharp.
+  function m.zone(map, ground)
+    m.view = { 0, 0, 1 }
+    if not ground then
+      if near then near(nil) end
+      return whole(map)
+    end
+    if not ground.view then
+      local x1, x2, y1, y2 = 100, 0, 100, 0
+      for a, b in tostring(ground.sp or ""):gmatch("([%d.]+),([%d.]+)") do
+        a, b = tonumber(a), tonumber(b)
+        x1, x2, y1, y2 = math.min(x1, a), math.max(x2, a), math.min(y1, b), math.max(y2, b)
+      end
+      if x2 < x1 then x1, x2, y1, y2 = 0, 100, 0, 100 end
+      ground.view = { (x1 + x2) / 2, (y1 + y2) / 2, math.max(1, math.min(3.6, 72 / math.max(x2 - x1, y2 - y1, 1))) }
+    end
+    local v, k = ground.view, ground.view[3]
+    m.view = { math.max(0, math.min(100 - 100 / k, v[1] - 50 / k)), math.max(0, math.min(100 - 100 / k, v[2] - 50 / k)), k }
+    whole(nil)
+    near = near or zoneArt(m.art, 0, MAP_W, false, MAP_H)
+    return near(map, ground, k)
+  end
+  local function at(x, y) return (x - m.view[1]) * m.view[3] / 100 * MAP_W, -(y - m.view[2]) * m.view[3] / 100 * MAP_H end
   local function spot(list, i, file, x, y, size, key, alpha)
     local t = list[i]
     if not t then t = m.top:CreateTexture(nil, "OVERLAY") t:SetTexture(MarginUI.MEDIA .. file) list[i] = t end
     t:ClearAllPoints()
-    t:SetPoint("CENTER", m.top, "TOPLEFT", x / 100 * MAP_W, -y / 100 * MAP_H)
+    t:SetPoint("CENTER", m.top, "TOPLEFT", at(x, y))
     t:SetSize(size, size)
     t:SetVertexColor(MarginUI.rgb(key, alpha))
     t:Show()
@@ -1164,8 +1201,8 @@ local function zoneMap(parent)   -- the zone's map from the game's files, with r
     if not l then return end
     l:SetColorTexture(...)
     l:SetThickness(thick)
-    l:SetStartPoint("TOPLEFT", m.top, x / 100 * MAP_W, -y / 100 * MAP_H)
-    l:SetEndPoint("TOPLEFT", m.top, x2 / 100 * MAP_W, -y2 / 100 * MAP_H)
+    l:SetStartPoint("TOPLEFT", m.top, at(x, y))
+    l:SetEndPoint("TOPLEFT", m.top, at(x2, y2))
     l:Show()
   end
   local function hideFrom(list, n) for i = n + 1, #list do list[i]:Hide() end end
@@ -1198,7 +1235,7 @@ local function zoneMap(parent)   -- the zone's map from the game's files, with r
       local x, y, a = pts[i * 2 - 1], pts[i * 2], i % n + 1
       local x2, y2 = pts[a * 2 - 1], pts[a * 2]
       edge(m.lines, i, "ARTWORK", x, y, x2, y2, 1.5, MarginUI.rgb("goldHi", 0.95))
-      local e, w = (x2 - x) / 100 * MAP_W, (y2 - y) / 100 * MAP_H
+      local e, w = (x2 - x) * m.view[3] / 100 * MAP_W, (y2 - y) * m.view[3] / 100 * MAP_H
       since = since + 1
       if since >= apart and e * e + w * w >= 14 * 14 then
         since, tips = 0, tips + 1
@@ -1274,13 +1311,14 @@ HB.add("gathering", { key = "route", tab = "routes", hidden = true, feature = "g
   local function cursor(m)
     local s = m:GetEffectiveScale()
     local cx, cy = GetCursorPosition()
-    local x, y = (cx / s - m:GetLeft()) / MAP_W * 100, (m:GetTop() - cy / s) / MAP_H * 100
+    local v = m.view
+    local x, y = v[1] + (cx / s - m:GetLeft()) / MAP_W * 100 / v[3], v[2] + (m:GetTop() - cy / s) / MAP_H * 100 / v[3]
     return math.max(0, math.min(100, x)), math.max(0, math.min(100, y))
   end
   local function follow(m)
     if not drawn then return end
     local x, y = cursor(m)
-    if (x - last[1]) ^ 2 + (y - last[2]) ^ 2 < 0.6 then return end   -- (a point about every 3 pixels)
+    if (x - last[1]) ^ 2 + (y - last[2]) ^ 2 < 0.6 / m.view[3] ^ 2 then return end   -- (a point about every 3 pixels)
     last = { x, y }
     drawn[#drawn + 1], drawn[#drawn + 2] = x, y
     m.sketch(drawn)
@@ -1362,6 +1400,28 @@ HB.add("gathering", { key = "route", tab = "routes", hidden = true, feature = "g
     MarginLoop.pick(p.route, "all", not MarginLoop.picks(p.route).all)
     changed()
   end)
+  -- a hunting ground: what one of its beasts gives
+  p.gh = text(p.focus, 12, "grey")
+  p.gh:SetText("One gives, on average")
+  p.gives = {}
+  for i = 1, GIVES + 1 do
+    local g = CreateFrame("Frame", nil, p.focus)
+    g:SetSize(FOCUS_W - 26, 20)
+    g.icon = g:CreateTexture(nil, "ARTWORK")
+    g.icon:SetSize(15, 15)
+    g.icon:SetPoint("LEFT", 0, 0)
+    g.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    g.num = text(g, 12, "white", "RIGHT")
+    g.num:SetPoint("RIGHT", 0, 0)
+    g.name = text(g, 12)
+    g.name:SetPoint("LEFT", 22, 0)
+    g.name:SetPoint("RIGHT", g.num, "LEFT", -8, 0)
+    g.name:SetWordWrap(false)
+    p.gives[i] = g
+  end
+  p.pace = text(p.focus, 11, "grey")
+  p.pace:SetWidth(FOCUS_W - 26)
+  p.pace:SetWordWrap(true)
   p.start = bottomButton(p, "Start route", function()
     if MarginRoute.running() and p.route and MarginRoute.running().id == p.route.id then MarginRoute.stop() elseif p.route then MarginRoute.start(p.route) end
     HB.refresh()
@@ -1376,10 +1436,10 @@ end, refresh = function(p, id, fresh)
   if fresh or p.route ~= r then avoiding = nil end
   p.route = r
   if not r then HB.go("routes") return end
-  local LP, ore = MarginLoop, r.prof == "Mining"
+  local LP, ore, skins = MarginLoop, r.prof == "Mining", isSkins(r)
   local plan, picks = LP.plan(r), LP.picks(r)
   local kinds, skill = plan and LP.kinds(r) or {}, LP.skill(r.prof)
-  local pts, mins, nph = nil, MarginRoute.info(r)
+  local pts, mins, nph, _, by = nil, MarginRoute.info(r)
   if plan then pts, mins, nph = plan.pts, plan.mins, plan.nph else pts = MarginRoute.unpackRoute(r).pts end
   local est
   for _, x in ipairs(MarginRoute.allRanked()) do if x.route == r then est = x.est end end
@@ -1392,26 +1452,34 @@ end, refresh = function(p, id, fresh)
     if (picked > 0 and picks.focus[k.name] or picked == 0 and k.share >= 0.1) and k.skill > need then need = k.skill end
   end
   if #kinds == 0 then need = r.skill or 0 end
-  local many = ore and "veins" or "herbs"
-  p.h.set(routeName(r), picked > 0 and ("skill " .. need .. " \194\183 " .. picked .. " of " .. #kinds .. " " .. many .. " picked") or ("skill " .. need .. " gets most of it"),
+  local many = ore and "veins" or skins and "beasts" or "herbs"
+  local own = skins and MarginSkins.pace(r) or nil
+  if skins then
+    p.h.set(r.zone .. ": " .. MarginRoute.wordOf(r), picked > 0 and ("skill " .. need .. " \194\183 " .. picked .. " of " .. #kinds .. " kinds picked") or ("skill " .. need .. " \194\183 " .. MarginSkins.levels(r) .. (r.where and " \194\183 " .. r.where or "")),
+      stops > 0 and (est or 0) > 0 and perHour(MarginSkins.round(est)) or "",
+      stops > 0 and (plural(stops, "stop", "stops") .. " \194\183 " .. (own and "you skin " or "about ") .. math.floor((nph or 0) + 0.5) .. (own and " an hour here" or " beasts an hour")) or "")
+  else p.h.set(routeName(r), picked > 0 and ("skill " .. need .. " \194\183 " .. picked .. " of " .. #kinds .. " " .. many .. " picked") or ("skill " .. need .. " gets most of it"),
     stops > 0 and (math.floor((mins or 0) + 0.5) .. " min a loop") or "",
     stops > 0 and ((est or 0) > 0 and (perHour(est) .. " \194\183 ") or "") .. plural(stops, "stop", "stops") .. " \194\183 about " .. math.floor((nph or 0) + 0.5) .. " " .. many .. " an hour" or "")
-  p.map.zone(r.map)
-  p.map.draw(pts, plan and LP.stops(r), LP.avoided(r.map), MarginRoute.mapSize(r.map) or { 4000, 2667 })
+  end
+  set(p.focus.label, skins and "WHAT LIVES HERE" or "FOCUS")
+  p.map.zone(r.map, skins and r or nil)
+  p.map.draw(pts, skins and MarginSkins.spots(r) or plan and LP.stops(r), LP.avoided(r.map), MarginRoute.mapSize(r.map) or { 4000, 2667 })
   for _, b in ipairs(p.len) do
     -- a zone whose whole loop is short has only the one
     b:SetShown(plan ~= nil and (r.sh ~= nil))
     b.pick((picks.full and true or false) == b.full)
   end
   set(p.hint, avoiding and "Click or draw to avoid. Click it to undo." or stops == 0 and "Nothing left: tick more"
-    or plan and #LP.stops(r) > stops and "Small dots: not on this loop" or "")
+    or skins and "Small dots: where they stand" or plan and #LP.stops(r) > stops and "Small dots: not on this loop" or "")
   p.all:SetShown(picked > 0)
   set(p.focus.note, picked == 0 and plan and "leave empty for all" or "")
   set(p.none, plan and "" or "Picking what to go for comes with the next route update.")
-  local shown = math.min(#kinds, KINDS)
-  local step = math.min(24, math.floor((p.focus.h - 32 - 46) / math.max(shown, 1)))   -- (13 herbs in the Barrens still fit)
+  local tick = skill ~= nil and plan ~= nil   -- (your own skill is known: it can leave out what's above it)
+  local shown = math.min(#kinds, skins and 6 or KINDS)
+  local step = math.min(24, math.floor((p.focus.h - 32 - (skins and GIVES_H + (tick and 24 or 0) or 46)) / math.max(shown, 1)))   -- (13 herbs in the Barrens still fit)
   for i, b in ipairs(p.kinds) do
-    local k = kinds[i]
+    local k = i <= shown and kinds[i] or nil
     b.kind = k
     b:SetShown(k ~= nil)
     if k then
@@ -1423,13 +1491,46 @@ end, refresh = function(p, id, fresh)
         picks.focus and picks.focus[k.name] or false)
     end
   end
-  p.rule:SetShown(skill ~= nil and plan ~= nil)
-  p.can:SetShown(skill ~= nil and plan ~= nil)
+  p.rule:SetShown(tick or skins)
+  p.can:SetShown(tick)
   p.rule:ClearAllPoints()
   p.rule:SetPoint("TOPLEFT", 13, -(38 + shown * step))
   p.rule:SetPoint("RIGHT", -13, 0)
   p.can:SetPoint("TOPLEFT", 13, -(46 + shown * step))
-  p.can.set(not picks.all, "Only what I can gather", "")
+  p.can.set(not picks.all, skins and "Only what I can skin" or "Only what I can gather", "")
+  p.gh:SetShown(skins)
+  p.pace:SetShown(skins)
+  local given = 0
+  if skins then
+    local y = 46 + shown * step
+    if tick then
+      p.can:SetPoint("TOPLEFT", 13, -(32 + shown * step))   -- (with the ticks it belongs to; the rule under it)
+      p.rule:SetPoint("TOPLEFT", 13, -(60 + shown * step))
+      y = y + 22
+    end
+    p.gh:ClearAllPoints()
+    p.gh:SetPoint("TOPLEFT", 13, -y)
+    y = y + 20
+    local function line(pic, name, num)
+      given = given + 1
+      local g = p.gives[given]
+      g:ClearAllPoints()
+      g:SetPoint("TOPLEFT", 13, -y)
+      g.icon:SetTexture(pic)
+      set(g.name, name)
+      set(g.num, num)
+      y = y + 22
+    end
+    for i, m in ipairs(MarginSkins.gives(r, by)) do
+      if i <= GIVES then line(icon(m[1]), IT.colored(m[1]), m[2] < 0.095 and "1 in " .. math.floor(1 / m[2] + 0.5) or string.format("%.1f", m[2])) end
+    end
+    local _, drops = MarginSkins.each(r, by)
+    if drops >= 1 then line(DROPS, WHITE .. "What it drops itself|r", coins(drops)) end
+    p.pace:ClearAllPoints()
+    p.pace:SetPoint("TOPLEFT", 13, -(y + 8))
+    set(p.pace, own and "By your own pace here." or "The pace is an estimate. After 20 skins here it goes by your own.")
+  end
+  for i, g in ipairs(p.gives) do g:SetShown(i <= given) end
   p.keep:SetLabel(avoiding and "Done" or "Avoid an area")
   p.keep:SetShown(plan ~= nil)
   p.turn:SetShown(plan ~= nil)
@@ -1452,22 +1553,30 @@ end
 HB.add("gathering", { key = "here", label = "In this zone", feature = "gather", build = function(p)
   kindPicker(p)
   p.box = HB.panel(p, 0, p.top, PW, 120, "Routes here")
-  p.L = HB.rows(p.box, { n = 3, valueW = 110, midW = 90, empty = "No route for this zone yet. New ones come from the spots players upload." })
+  p.L = HB.rows(p.box, { n = 5, valueW = 110, midW = 90, empty = "No route for this zone yet. New ones come from the spots players upload." })
   p.found = HB.panel(p, 0, p.top + 120 + GAP, PW, PH - p.top - 130, "What you've found here")
   p.F = HB.rows(p.found, { valueW = 90, midW = 110, more = p.found.note, empty = "Nothing gathered here yet." })
 end, refresh = function(p, _, fresh)
   set(p.box.note, GetZoneText and GetZoneText() or "")
   local rows = {}
-  local k, all = showKind(p), MarginRoute.routesHere()
+  local k, all = showKind(p), nil
+  all = MarginRoute.routesHere(k == "skin")
   for _, x in ipairs(all) do if wanted(x.route) then rows[#rows + 1] = routeRow(x) end end
+  local n = math.max(3, math.min(5, #rows))   -- (herbs, ore and up to three hunting grounds)
+  local h = 120 + (n - 3) * HB.ROW
+  p.box:SetHeight(h)
+  p.L.show(n)
+  p.found:SetPoint("TOPLEFT", 0, -(p.top + h + GAP))
+  p.found:SetHeight(PH - p.top - h - GAP)
+  p.F.show(math.floor((PH - p.top - h - GAP - 38) / HB.ROW))
   p.L.emptyText = #all > 0 and k and ("No " .. KIND[k] .. " route for this zone yet.") or "No route for this zone yet. New ones come from the spots players upload."
-  p.F.emptyText = k and ("No " .. (k == "herb" and "herbs" or "ore") .. " gathered here yet.") or "Nothing gathered here yet."
+  p.F.emptyText = k == "skin" and "Nothing skinned here yet." or k and ("No " .. (k == "herb" and "herbs" or "ore") .. " gathered here yet.") or "Nothing gathered here yet."
   p.L.set(rows, not fresh)
   local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
   p.F.set(HB.nodeRows(map, gatherKind()), not fresh)
 end })
 -- Your saved spots ("map,x,y,item,time"), counted by what grew there: all of them, or one zone's.
-function HB.nodeRows(map, kind)   -- kind: only "herb" or "ore"
+function HB.nodeRows(map, kind)   -- kind: only "herb", "ore" or "skin"
   local by, order = {}, {}
   for _, n in ipairs((gdb() or {}).nodes or {}) do
     local m, id, at = tostring(n):match("^(%d+),[^,]*,[^,]*,(%d+),?(%d*)")
@@ -1479,22 +1588,35 @@ function HB.nodeRows(map, kind)   -- kind: only "herb" or "ore"
       if not e.zones[m] then e.zones[m] = true e.z = e.z + 1 end
     end
   end
+  if not kind or kind == "skin" then   -- your skins, by the leather they gave
+    for _, s in ipairs((gdb() or {}).skins or {}) do
+      local m, at, id = tostring(s):match("^(%d+),[^,]*,[^,]*,%d+,%d+,(%d+),(%d+)")
+      m, id = tonumber(m), tonumber(id)
+      if id and (not map or m == map) then
+        local e = by["s" .. id]
+        if not e then e = { id = id, n = 0, at = 0, zones = {}, z = 0, skin = true } by["s" .. id] = e order[#order + 1] = e end
+        e.n, e.at = e.n + 1, math.max(e.at, tonumber(at) or 0)
+        if not e.zones[m] then e.zones[m] = true e.z = e.z + 1 end
+      end
+    end
+  end
   table.sort(order, function(a, b) if a.n ~= b.n then return a.n > b.n end return a.id < b.id end)
   local rows = {}
   for _, e in ipairs(order) do
     local c = each(e.id)
-    rows[#rows + 1] = { icon = icon(e.id), item = itemId(e.id), name = IT.colored(e.id), sub = plural(e.n, "spot", "spots") .. (not map and e.z > 1 and (" in " .. e.z .. " zones") or ""),
+    rows[#rows + 1] = { icon = icon(e.id), item = itemId(e.id), name = IT.colored(e.id), sub = plural(e.n, e.skin and "skin" or "spot", e.skin and "skins" or "spots") .. (not map and e.z > 1 and (" in " .. e.z .. " zones") or ""),
       mid = e.at > 0 and grey("last " .. MarginUI.dateText(e.at)) or "", value = c and coins(c) or "", go = function() openItem(e.id, "market") end }
   end
   return rows
 end
+local SAVED = "Herbs, ore and skins you gather are saved here, spot by spot, and make the routes better for everyone."
 HB.add("gathering", { key = "nodes", label = "Your nodes", feature = "gather", build = function(p)
   kindPicker(p)
   p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "Everything you've gathered")
-  p.L = HB.rows(p.box, { valueW = 90, midW = 110, more = p.box.note, empty = "Herbs and ore you gather are saved here, spot by spot, and make the routes better for everyone." })
+  p.L = HB.rows(p.box, { valueW = 90, midW = 110, more = p.box.note, empty = SAVED })
 end, refresh = function(p, _, fresh)
   local k = showKind(p)
-  p.L.emptyText = k and ("No " .. (k == "herb" and "herbs" or "ore") .. " gathered yet.") or "Herbs and ore you gather are saved here, spot by spot, and make the routes better for everyone."
+  p.L.emptyText = k == "skin" and "No skins taken yet." or k and ("No " .. (k == "herb" and "herbs" or "ore") .. " gathered yet.") or SAVED
   p.L.set(HB.nodeRows(nil, k or nil), not fresh)
 end })
 

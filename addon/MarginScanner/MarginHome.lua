@@ -897,7 +897,7 @@ end
 
 local function startButton(b, item)
   if not item then b:Hide() return end
-  b:SetLabel(item.route.prof == "Mining" and "Ore route" or "Herb route")
+  b:SetLabel(item.route.prof == "Mining" and "Ore route" or item.route.prof == "Skinning" and "Skins" or "Herb route")
   b:SetScript("OnClick", function() if MarginRoute then MarginRoute.start(item.route) end HOME.refresh() end)
   b:Show()
 end
@@ -915,10 +915,10 @@ local function refreshRoutes(t)
   local lines = {}
   for i = 1, math.min(#list, 2) do
     local x = list[i]
-    lines[i] = string.format("%s · %d areas · %d min loop%s", x.route.prof == "Mining" and "Ore" or "Herbs", x.points,
+    lines[i] = string.format("%s · %d areas · %d min loop%s", x.route.prof == "Mining" and "Ore" or x.route.what or "Herbs", x.points,
       math.floor((x.route.mins or 0) + 0.5), x.est and x.est > 0 and (" · " .. WHITEC .. "~" .. G().coins(x.est, true) .. "/hr|r") or "")
   end
-  if running then lines[3] = GREENC .. "Running: " .. running.zone .. (running.prof == "Mining" and " ore" or " herbs") .. "|r" end
+  if running then lines[3] = GREENC .. "Running: " .. running.zone .. " " .. MarginRoute.wordOf(running) .. "|r" end
   setLines(t, lines)
   startButton(t.a, list[1])
   startButton(t.b, list[2])
@@ -1415,7 +1415,7 @@ local function searchList()
     end
   end
   for _, r in ipairs(MarginRoutes or {}) do
-    add("Route", r.zone .. (r.prof == "Mining" and " ore" or " herbs"), function() if MarginRoute and MarginRoute.start then MarginRoute.start(r) end end,
+    add("Route", r.zone .. " " .. (MarginRoute and MarginRoute.wordOf(r) or "route"), function() if MarginRoute and MarginRoute.start then MarginRoute.start(r) end end,
       "skill " .. (r.skill or 0))
   end
   -- items on any character (names the game already knows), and on the shopping list
@@ -2001,15 +2001,19 @@ local function showCode(all)
   -- that correct the hourly sales counts
   local sales = MarginMail and MarginMail.saleLines and MarginMail.saleLines() or nil
   if sales then extra = extra .. ";s=" .. table.concat(sales, "/") end
+  -- the skins you took (sk=map,x,y,creature,level,time,item*n+item*n/...; with "Share with Margin" on): like herb spots
+  local skins = MarginSkins and MarginSkins.codeLines() or nil
+  if skins then extra = extra .. ";sk=" .. table.concat(skins, "/") end
   -- your dungeon runs (r=) and leaderboard name (b=, only with "Show me on the leaderboards" on): like a file upload
   local runs = HOME.runLines(d)
   if #runs > 0 then extra = extra .. ";r=" .. table.concat(runs, "/") end
   if type(d.board) == "string" and d.board ~= "" then extra = extra .. ";b=" .. esc(d.board:sub(1, 24)) end
   local errNote = nerrs > 0 and ("\n" .. GREYC .. "Includes " .. nerrs .. " Margin error" .. (nerrs == 1 and "" or "s") .. " from this week to help fix bugs.|r") or ""
   if sales then errNote = errNote .. "\n" .. GREYC .. "Includes " .. #sales .. " auction sale" .. (#sales == 1 and "" or "s") .. " (item, amount, price) to make sales counts real.|r" end
+  if skins then errNote = errNote .. "\n" .. GREYC .. "Includes " .. #skins .. " skin" .. (#skins == 1 and "" or "s") .. " (where, which beast, what it gave) for the Skins pages.|r" end
   if #runs > 0 then errNote = errNote .. "\n" .. GREYC .. "Includes " .. #runs .. " dungeon run" .. (#runs == 1 and "" or "s") .. " (for the leaderboards and dungeon gold).|r" end
   local version = tostring(((C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata or function() return "" end)("MarginScanner", "Version") or "")
-  if #parts == 0 and (house or nerrs > 0 or #legs > 0 or #dex > 0 or usage or sales or #runs > 0) then
+  if #parts == 0 and (house or nerrs > 0 or #legs > 0 or #dex > 0 or usage or sales or skins or #runs > 0) then
     f.code = "MARGINUP1;v=" .. version .. extra
     f.text:SetText("No gathered spots saved yet" ..
       (house and (". This code sets your auction house" .. (profs ~= "" and " and professions" or "")) or ". This code sends your notes") .. " on " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "|r." .. errNote)

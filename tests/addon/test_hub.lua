@@ -1098,17 +1098,20 @@ do
   d.gatherShow, d.nodes = nil, { "1411,10.0,10.0,2447,1", "1411,11.0,10.0,2770,1", "1411,12.0,10.0,2770,1", "1411,13.0,10.0,99999991,1" }
   HB.open("routes")
   local p = HB.pages.routes.frame
-  local both, ore, herb = p.kinds[1], p.kinds[2], p.kinds[3]
+  local both, skins, ore, herb = p.kinds[1], p.kinds[2], p.kinds[3], p.kinds[4]
   local all = #rowsOf("routes")
   check("routes: Both to begin with", both.on and not ore.on and not herb.on and all == #MarginRoute.allRanked())
   herb.scripts.OnClick(herb)
   local herbs = #rowsOf("routes")
   check("Herbs: herb routes only", herb.on and not both.on and herbs > 0 and herbs < all, herbs)
   ore.scripts.OnClick(ore)
-  check("Ore: the rest", ore.on and #rowsOf("routes") == all - herbs)
+  local ores = #rowsOf("routes")
+  skins.scripts.OnClick(skins)
+  check("Skins and Ore: the rest", skins.on and ores > 0 and #rowsOf("routes") > 90 and #rowsOf("routes") + ores == all - herbs, #rowsOf("routes") .. " " .. ores)
+  ore.scripts.OnClick(ore)
   HB.open("nodes")
   local rows = rowsOf("nodes")
-  check("the other tabs keep the pick", HB.pages.nodes.frame.kinds[2].on and #rows == 1 and rows[1].sub:find("2 spots", 1, true), #rows)
+  check("the other tabs keep the pick", HB.pages.nodes.frame.kinds[3].on and #rows == 1 and rows[1].sub:find("2 spots", 1, true), #rows)
   HB.open("here") errs("in this zone, ore only")
   local who = MarginBags.who
   MarginBags.who = function() return "Someone-Else" end
@@ -1205,12 +1208,12 @@ do
   check("routes: both professions: the closest next one, everything you can do", p.next.name:GetText():find("Zone e", 1, true) ~= nil and p.next.sub:GetText():find("1 point to go", 1, true) ~= nil and zones() == "cf", zones())
   herb = 230 HB.refresh()
   check("routes: ore that pays less than your herbs isn't next", not p.next:IsShown(), p.next.name:GetText())
-  p.kinds[2].scripts.OnClick(p.kinds[2])
+  p.kinds[3].scripts.OnClick(p.kinds[3])
   check("routes: with only Ore picked it is", p.next:IsShown() and p.next.name:GetText():find("Zone e", 1, true) ~= nil and zones() == "f", zones())
   p.kinds[1].scripts.OnClick(p.kinds[1])
   herb = 205 HB.refresh()
   local kinds = p.kinds
-  kinds[3].scripts.OnClick(kinds[3])
+  kinds[4].scripts.OnClick(kinds[4])
   check("routes: Herbs: the next herb route", p.next.name:GetText():find("Zone a", 1, true) ~= nil and zones() == "c", zones())
   kinds[1].scripts.OnClick(kinds[1])
   herb, mine = 300, nil HB.refresh()

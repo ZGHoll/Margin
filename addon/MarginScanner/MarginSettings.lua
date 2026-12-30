@@ -126,7 +126,7 @@ MS.GROUPS = {
         get = function(d) return tonumber(d.sparkleRange) or 40 end,
         set = function(d, v) d.sparkleRange = v if running() then quiet(MarginSparkle and MarginSparkle.onRoute, true) end end } },
     -- one switch for what uploads carry: where you gather and your class in dungeon runs (each still saved on its own)
-    { kind = "switch", label = "Share with Margin", hint = "Where you gather, your class in runs, counts of what you use, and your auction sales (no names) go in your uploads",
+    { kind = "switch", label = "Share with Margin", hint = "Where you gather and skin, your class in runs, counts of what you use, and your auction sales (no names) go in your uploads",
       get = function(d) return d.nodeLog ~= false and d.recordClass ~= false end,
       set = function(d, v) d.nodeLog = v d.recordClass = v end },
   } },

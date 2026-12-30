@@ -1068,7 +1068,7 @@ function IT.showRoutes()
   for _, x in ipairs(all) do
     local r = x.route
     rows[#rows + 1] = {
-      name = WHITE .. r.zone .. "|r" .. S("grey") .. "  " .. (r.prof == "Mining" and "ore" or "herbs") .. "|r",
+      name = WHITE .. r.zone .. "|r" .. S("grey") .. "  " .. MarginRoute.wordOf(r) .. "|r",
       mid = "skill " .. (r.skill or 0) .. S("grey") .. " \194\183 |r" .. math.floor((r.mins or 0) + 0.5) .. " min loop",
       value = x.est and x.est > 0 and (WHITE .. "~" .. coins(x.est) .. "/hr|r") or (S("grey") .. "no price yet|r"),
       tiles = IT.zoneTiles(r.map),

@@ -22,6 +22,8 @@ MarginController.lua
 Prices.lua
 PricesEU.lua
 Routes.lua
+Skins.lua
+MarginSkins.lua
 Accounts.lua
 MarginLoop.lua
 MarginGold.lua

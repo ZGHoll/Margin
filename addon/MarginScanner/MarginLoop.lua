@@ -11,7 +11,14 @@ MarginLoop = LP
 -- The same numbers as routes/build_routes.py, so the addon's estimates match the file's.
 local SPEED, PATH, GATHER, FOUND = 11, 1.3, 4, 0.6
 local BACK = { Herbalism = 600, Mining = 1200 }
-local SHORT = { Herbalism = { 8, 15 }, Mining = { 10, 20 } }
+-- (a hunting ground has only its one loop: nothing to shorten)
+local SHORT = { Herbalism = { 8, 15 }, Mining = { 10, 20 }, Skinning = { 0, 999 } }
+-- Skinning is on foot, with a fight, the loot and the knife for each (routes/build_skins.py): what a stop holds is
+-- already what's usually there.
+local function costs(prof)
+  if prof == "Skinning" then return 7, 32, 1 end
+  return SPEED, GATHER, FOUND
+end
 local RIDGE = 5
 local RIDGE_COLS, RIDGE_ROWS, RIDGE_WIDE = 58, 39, 15   -- cells of a zone's mountain map, and hex digits a row
 local AVOID_YARDS = 200            -- how far round a spot you avoid the loop stays clear
@@ -159,14 +166,15 @@ local function tour(cost, list)
   return twoOpt(cost, order)
 end
 
-local function measure(yards, stops, order, back)
+local function measure(yards, stops, order, back, prof)
+  local speed, gather, found = costs(prof)
   local length, up = 0, 0
   for i, a in ipairs(order) do
     length = length + yards[a][order[i % #order + 1]]
     up = up + stops[a].up
   end
-  local secs = length * PATH / SPEED + up * GATHER
-  return secs / 60, up * math.min(1, secs / back) * FOUND * 3600 / math.max(secs, 60)
+  local secs = length * PATH / speed + up * gather
+  return secs / 60, up * math.min(1, secs / back) * found * 3600 / math.max(secs, 60)
 end
 
 -- A stop's place as text: how the things learned on your runs name it.
@@ -210,7 +218,8 @@ function LP.build(r, o)
   if custom and skip then   -- (a loop as it comes keeps its order: the empty ones are taken out of it below)
     for k = #list, 1, -1 do if skip[list[k].i] then table.remove(list, k) end end
   end
-  local back, want = BACK[r.prof] or 600, SHORT[r.prof] or SHORT.Herbalism
+  local speed, gather = costs(r.prof)
+  local back, want = r.back or BACK[r.prof] or 600, SHORT[r.prof] or SHORT.Herbalism
   local order, mins, nph, kind = {}, nil, nil, "full"
   if not custom then   -- as it comes from the file
     if r.sh and not o.full then
@@ -232,7 +241,7 @@ function LP.build(r, o)
             local e, w = (a.x - b.x) / 100 * size[1], (a.y - b.y) / 100 * size[2]
             length, up = length + math.sqrt(e * e + w * w) * groundCost(text, { a.x, a.y }, { b.x, b.y }), up + a.up
           end
-          local secs = length * PATH / SPEED + up * GATHER
+          local secs = length * PATH / speed + up * gather
           return secs, up * math.min(1, secs / back) / secs
         end
         local s0, n0 = time(order)
@@ -270,14 +279,14 @@ function LP.build(r, o)
     local whole = {}
     for i = 1, #list do whole[i] = i end
     order = tour(cost, whole)
-    mins, nph = measure(yards, list, order, back)
+    mins, nph = measure(yards, list, order, back, r.prof)
     if not o.full and mins > want[2] then
       local best = 0
       local keep
       local function shorten(loop)   -- leave out the stop that saves the most running for each node it gives up
         local dropped = 0
         while #loop > 4 do
-          local m, per = measure(cost, list, loop, back)   -- (timed with the ways round, as the ready-made ones)
+          local m, per = measure(cost, list, loop, back, r.prof)   -- (timed with the ways round, as the ready-made ones)
           if m < want[1] then return end
           if m <= want[2] and per > best then
             best, keep = per, { mins = m }
@@ -324,7 +333,8 @@ function LP.build(r, o)
     end
   end
   local nodes = {}
-  for node in pairs(by) do nodes[#nodes + 1] = node end
+  plan.by = {}   -- how much of what you'd find is what
+  for node, c in pairs(by) do nodes[#nodes + 1] = node plan.by[node] = up > 0 and c / up or 0 end
   table.sort(nodes, function(a, b) if by[a] ~= by[b] then return by[a] > by[b] end return a < b end)
   for _, node in ipairs(nodes) do
     local info = MarginRouteItems and MarginRouteItems[node]
@@ -453,6 +463,10 @@ function LP.plan(r)
   local focus, names = {}, {}
   for i, name in ipairs(MarginRouteNodes or {}) do
     if p.focus and p.focus[name] then focus[i] = true names[#names + 1] = i end
+  end
+  if r.prof == "Skinning" and p.focus then   -- (beasts are numbered apart from herbs and veins)
+    for _, k in ipairs(LP.kinds(r)) do if p.focus[k.name] then focus[k.node] = true names[#names + 1] = k.node end end
+    table.sort(names)
   end
   local top = 0   -- only the skill steps on this route matter: a skill-up rarely changes the loop
   if skill then for _, k in ipairs(LP.kinds(r)) do if k.skill <= skill and k.skill > top then top = k.skill end end end

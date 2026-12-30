@@ -180,16 +180,31 @@ def grounds():
     return out, beasts
 
 
+def tell_apart(out):
+    """Two or three grounds of a zone with the same beasts: which is which ("Turtles (north)")."""
+    same = {}
+    for g in out:
+        same.setdefault((g["zone"], g["what"]), []).append(g)
+    for group in same.values():
+        if len(group) < 2:
+            continue
+        at = {g["id"]: [sum(p[i] for p in g["spots"]) / len(g["spots"]) for i in (0, 1)] for g in group}
+        axis = max((0, 1), key=lambda i: max(p[i] for p in at.values()) - min(p[i] for p in at.values()))
+        names = (("west", "middle", "east"), ("north", "middle", "south"))[axis]
+        for g, name in zip(sorted(group, key=lambda g: at[g["id"]][axis]), names if len(group) == 3 else names[::2]):
+            g["where"] = name
+
+
 def lua(out, beasts):
     q = lambda t: '"' + str(t).replace("\\", "\\\\").replace('"', '\\"') + '"'
     num = lambda v: re.sub(r"\.?0+$", "", f"{v:.3f}") if v else "0"
     used = sorted({e for g in out for e in g["kinds"]})
-    index = {e: i + 1 for i, e in enumerate(used)}
+    index = {e: 1000 + i + 1 for i, e in enumerate(used)}   # (BASE in MarginSkins.lua: beasts are numbered above the herbs and veins)
     lines = ["-- Margin Tools hunting grounds: where to skin, made by Margin (margintools.app) from CMaNGOS classic-db (GPL-3.0), what players",
              "-- skinned and data from Efficient Games (https://efficient.games), licensed under CC BY 4.0, changed. Do not edit: each release",
              "-- replaces it (routes/build_skins.py). MarginSkins.lua puts them with the other routes.",
              "-- beasts: { creature, name, low, high, \"item:one skin gives\", \"item:it drops itself:vendor price\" }",
-             "-- grounds: st = the stops in loop order, x,y then a letter (which of ks, numbers in beasts) and the beasts there, in",
+             "-- grounds: st = the stops in loop order, x,y then a letter (which of ks: 1000 + its place in beasts) and the beasts there, in",
              "-- hundredths; fm, fn = minutes a loop and beasts an hour; back = seconds until they're back; sp = where they stand.",
              "MarginSkinData = {", "beasts = {"]
     for e in used:
@@ -202,7 +217,7 @@ def lua(out, beasts):
         assert len(ks) <= 26, g["id"]
         st = ";".join(f"{x:.1f},{y:.1f}" + "".join(f"{chr(97 + ks.index(e))}{round(n * UP * 100)}" for e, n in sorted(k.items(), key=lambda t: ks.index(t[0]))) for x, y, k in g["stops"])
         sp = ";".join(f"{x:.1f},{y:.1f}" for x, y in g["spots"])
-        lines.append(f'{{ id = {q(g["id"])}, map = {g["zone"]}, zone = {q(g["name"])}, what = {q(g["what"])}, low = {g["low"]}, high = {g["high"]}, skill = {g["skill"]}, back = {g["back"]}, '
+        lines.append(f'{{ id = {q(g["id"])}, map = {g["zone"]}, zone = {q(g["name"])}, what = {q(g["what"])}, ' + (f'where = "{g["where"]}", ' if g.get("where") else "") + f'low = {g["low"]}, high = {g["high"]}, skill = {g["skill"]}, back = {g["back"]}, '
                      f'fm = {g["minutes"]}, fn = {g["per_hour"]}, ks = "{",".join(str(index[e]) for e in ks)}", st = "{st}", sp = "{sp}" }},')
     return "\n".join([*lines, "} }", ""])
 
@@ -213,6 +228,7 @@ def write():
         out, beasts = grounds()
         if len(out) < 40:
             raise ValueError(f"only {len(out)} grounds")
+        tell_apart(out)
         text = lua(out, beasts)
     except Exception as err:   # (never stops a release)
         print(f"Skins: could not build the hunting grounds ({err}); keeping the old Skins.lua.")

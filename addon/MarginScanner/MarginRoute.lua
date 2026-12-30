@@ -106,25 +106,37 @@ end
 
 -- The route's estimated gold per hour at your auction house: nodes per hour x the usual value of a node.
 -- (2.0) For the loop you'd run: the Short one unless you picked something else for this route.
-local function loopInfo(r)   -- -> minutes, nodes an hour, mix
+local function loopInfo(r)   -- -> minutes, nodes an hour, mix, how much is what (only with picks of yours)
   local L = MarginLoop
+  local skins = MarginSkins and MarginSkins.is(r)
   if L and r.st then
     if next(L.picks(r)) or #L.avoided(r.map) > 0 then
       local plan = L.plan(r)
-      if plan then return plan.mins, plan.nph, plan.mix end
+      if plan then
+        local mins, nph = plan.mins, plan.nph
+        if skins then mins, nph = MarginSkins.paced(r, mins, nph) end
+        return mins, nph, plan.mix, plan.by
+      end
+    end
+    if skins then
+      local mins, nph = MarginSkins.paced(r, r.fm, r.fn)
+      return mins, nph, r.mix
     end
     return r.sm or r.fm or r.mins, r.sn or r.fn or r.nph, r.mix   -- (as it comes: no need to unpack every route)
   end
   return r.mins, r.nph, r.mix
 end
 MR.info = loopInfo
+
 local function estimate(r)
-  local _, nph, mix = loopInfo(r)
+  local _, nph, mix, by = loopInfo(r)
+  if MarginSkins and MarginSkins.is(r) then return MarginSkins.estimate(r, nph, by) end
   if not (mix and MarginGold and MarginGold.valueOf) then return nil end
   local per = 0
   for _, m in ipairs(mix) do per = per + MarginGold.valueOf(m[1]) * m[2] end
   return per * (nph or 0)
 end
+MR.estimate = estimate
 
 local function coins(c)
   c = math.floor((c or 0) + 0.5)
@@ -242,6 +254,7 @@ local function legYards(a, b)
   return math.sqrt(e * e + s * s)
 end
 local function legStart(from, to)
+  if route.prof == "Skinning" then leg = nil return end   -- (between fights the way there says nothing about the ground)
   -- (the arrow moves on before you stand on a stop: the yards you were still short of it aren't a detour)
   leg = { from = from, to = to, t = GetTime and GetTime() or 0, travelled = 0, lead = yardsTo(from) or 0 }
 end
@@ -368,7 +381,7 @@ local BACK_SECONDS = { Herbalism = 600, Mining = 1200 }
 local EMPTY_KEEP = 400
 local function cameBy(i)
   local d = db()
-  if fresh or not (d and MarginLoop and route.st) then fresh = nil return end
+  if fresh or not (d and MarginLoop and route.st) or route.prof == "Skinning" then fresh = nil return end   -- (beasts someone else just killed come back)
   local x, y = point(i)
   local key = MarginLoop.emptyKey(route, x, y)
   -- with a Focus, or mostly nodes above your skill there, gathering nothing says nothing about the stop
@@ -501,14 +514,14 @@ function MR.menuItems()
     list[#list + 1] = { "Focus", #names == 0 and "all" or #names == 1 and names[1] or #names .. " picked",
       function() if MarginHub then MarginHub.open("route", r.id) end end }
     local mins = picks.full and r.sm or r.fm
-    list[#list + 1] = { picks.full and "Short loop" or "Full loop", mins and next(picks.focus or {}) == nil and math.floor(mins + 0.5) .. " min" or "",
-      function() LP.pick(r, "full", not picks.full) MR.changed() end }
+    if r.prof ~= "Skinning" then list[#list + 1] = { picks.full and "Short loop" or "Full loop", mins and next(picks.focus or {}) == nil and math.floor(mins + 0.5) .. " min" or "",
+      function() LP.pick(r, "full", not picks.full) MR.changed() end } end
     local _, gone = LP.empties(r)
     if gone > 0 then
       list[#list + 1] = { "Bring back empty stops", tostring(gone), function() LP.forgetEmpties(r) MR.changed() end }
     end
   end
-  if MR.hasOther() then list[#list + 1] = { "Other route", r.prof == "Mining" and "herbs" or "ore", function() MR.other() end } end
+  if MR.hasOther() then list[#list + 1] = { "Other route", MR.wordOf(MR.nextRoute()), function() MR.other() end } end
   list[#list + 1] = { "Stop route", "", function() MR.stop() end, true }   -- (true: under a line)
   return list
 end
@@ -1009,6 +1022,7 @@ end
 MR.paused = paused
 -- How near a stop the arrow moves on: careful until /margin route range has measured your tracking.
 function MR.nearYards()
+  if route and route.prof == "Skinning" then return ARRIVE_YARDS end   -- (no tracking dots to go by: you go there)
   local seen = db() and tonumber(db().seeYards)
   return seen and math.max(ARRIVE_YARDS, math.min(seen - STOP_SPREAD, 110)) or NEAR_YARDS
 end
@@ -1018,6 +1032,7 @@ function MR.lapClock(secs)
 end
 function MR.countText(n)
   local ore = route and route.prof == "Mining"
+  if route and route.prof == "Skinning" then return n .. (n == 1 and " skin" or " skins") end
   return n .. " " .. (ore and (n == 1 and "vein" or "veins") or (n == 1 and "herb" or "herbs"))
 end
 local function updateBody()
@@ -1272,6 +1287,10 @@ function MR.gathered(ids)
     if d and d.empty then d.empty[key] = nil end
   end
 end
+-- A beast skinned (MarginSkins.lua): on a hunting ground's loop it counts for the lap.
+function MR.skinned()
+  if route and route.prof == "Skinning" and playerPos() == route.map then lap.n = lap.n + 1 end
+end
 -- Started from another zone, and now you're there: that's where it begins.
 function MR.arrive()
   local map, px = playerPos()
@@ -1332,7 +1351,7 @@ function MR.start(r, quiet, resume)   -- resume: after a /reload, the way round 
   MR.update()
   if not quiet then
     say(string.format("%s %s: %d stops, about %d minutes a lap. Right-click the arrow to skip a stop.",
-      r.zone, r.prof == "Mining" and "ore" or "herbs", count(), math.floor((loopInfo(r) or 0) + 0.5)))
+      r.zone, MR.wordOf(r), count(), math.floor((loopInfo(r) or 0) + 0.5)))
   end
 end
 
@@ -1368,25 +1387,27 @@ function MR.stop()
   if MarginGold and MarginGold.layout then MarginGold.layout() end
 end
 
--- Routes for a zone (map id), the player's gathering professions first.
-local function routesFor(map)
+-- Routes for a zone (map id), the player's gathering professions first. Hunting grounds only with Skinning, unless
+-- they're asked for (all): there can be three in a zone, and nobody else can use them.
+local function routesFor(map, all)
   local list, have = {}, professions()
   for _, r in ipairs(MarginRoutes or {}) do
-    if r.map == map then list[#list + 1] = r end
+    if r.map == map and (all or r.prof ~= "Skinning" or have.Skinning) then list[#list + 1] = r end
   end
   table.sort(list, function(a, b)
     local ha, hb = have[a.prof] and 1 or 0, have[b.prof] and 1 or 0
     if ha ~= hb then return ha > hb end
-    return a.prof < b.prof
+    if a.prof ~= b.prof then return a.prof < b.prof end
+    return a.id < b.id
   end)
   return list
 end
 
 -- For the home screen: the routes in the zone you're in (your professions first), with their estimates.
-function MR.routesHere()
+function MR.routesHere(all)
   local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
   local list = {}
-  for _, r in ipairs(routesFor(map)) do
+  for _, r in ipairs(routesFor(map, all)) do
     list[#list + 1] = { route = r, points = pointCount(r), est = estimate(r) }
   end
   return list
@@ -1403,17 +1424,24 @@ function MR.allRanked()
   return list
 end
 
-function MR.hasOther() return route ~= nil and #routesFor(route.map) > 1 end
+-- What a route is for, in a word or two: "herbs", "ore", "frostsabers".
+function MR.wordOf(r)
+  if not r then return "" end
+  return r.prof == "Mining" and "ore" or r.prof == "Skinning" and tostring(r.what or "skins"):lower() or "herbs"
+end
+function MR.nextRoute()
+  local list = route and routesFor(route.map, route.prof == "Skinning") or {}
+  for i, r in ipairs(list) do if r == route and #list > 1 then return list[i % #list + 1] end end
+end
+function MR.hasOther() return MR.nextRoute() ~= nil end
 function MR.other()
   if not route then return end
-  local list = routesFor(route.map)
-  for i, r in ipairs(list) do
-    if r == route and #list > 1 then MR.start(list[i % #list + 1]) return end
-  end
+  local r = MR.nextRoute()
+  if r then MR.start(r) return end
   say("there's only one route in " .. route.zone .. ".")
 end
 
-local WORDS = { herb = "Herbalism", herbs = "Herbalism", herbalism = "Herbalism", ore = "Mining", mining = "Mining", mine = "Mining" }
+local WORDS = { herb = "Herbalism", herbs = "Herbalism", herbalism = "Herbalism", ore = "Mining", mining = "Mining", mine = "Mining", skins = "Skinning", skinning = "Skinning", skin = "Skinning" }
 
 local function onOff(v)
   v = (v or ""):lower()
@@ -1485,13 +1513,13 @@ function MR.command(rest)
     if r.id:lower() == a then MR.start(r) return end
   end
   local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
-  local list = routesFor(map)
+  local list = routesFor(map, WORDS[a] == "Skinning")
   if a == "list" or #list == 0 then
     if #list == 0 then say("no route for this zone yet. See Farm routes on " .. (MARGIN_SITE or "margintools.app") .. " for the zones with routes.") end
     for _, r in ipairs(list) do
       local est = estimate(r)
       say(string.format("  %s %s: skill %d+, about %d min a loop%s  " .. GREYC .. "/margin route %s|r",
-        r.zone, r.prof == "Mining" and "ore" or "herbs", r.skill or 0, math.floor((loopInfo(r) or 0) + 0.5),
+        r.zone, MR.wordOf(r), r.skill or 0, math.floor((loopInfo(r) or 0) + 0.5),
         est and est > 0 and (", about " .. coins(est) .. "/hr") or "", r.id))
     end
     return
