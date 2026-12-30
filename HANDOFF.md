@@ -32,7 +32,8 @@ something is done, take it out (git keeps it). The long version, with every fini
 - A file that hangs: bot.js asks again after 0.5 and 1.2 s; past 2 s it says "thinking" and fills in the answer (tried live with `{"WAIT_MS": 1}`).
 - "Brag" section, open to everyone: #big-flips, #mail-hauls, #big-drops, #dungeon-runs (Zach, 12/23/2026).
 - The Discord link (12/23/2026): on the site; in the app and the addon (`MarginReport.lua`, Settings > Report a bug, `/margin bug`) out with 2.0.3 and app 0.1.8.
-- Animated server icon: `5 Logos and banners/margin-discord-icon-animated.gif`. Needs Boost Level 1 (2 boosts) before Discord takes it.
+- Animated server icon: `5 Logos and banners/margin-discord-icon-animated.gif`. Needs Boost Level 1 (2 boosts) before Discord takes it. Still on navy: since 12/29/2026 the icon is the transparent logo
+  (`margin-logo-transparent-round.png`; the old one is `margin-discord-icon.png`), so it needs redoing first.
 - Artwork: `5 Logos and banners`.
 
 ## Margin Certified (12/27/2026)
