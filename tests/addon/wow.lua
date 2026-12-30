@@ -75,7 +75,8 @@ local function obj()
     if COLOR_METHODS[k] then return function(s, r, g, b) if COLOR_LOG then COLOR_LOG[#COLOR_LOG + 1] = { k, r, g, b } end end end
     if k == "SetPoint" then return function(s, ...) s.point = {...} end end
     if k == "CreateLine" then return function() return obj() end end
-    if k == "GetFrameLevel" then return function() return 1 end end
+    if k == "GetFrameLevel" then return function(s) return rawget(s, "_level") or 1 end end
+    if k == "SetFrameLevel" then return function(s, v) rawset(s, "_level", v) end end
     if k == "SetFrameStrata" then return function(s, v) rawset(s, "_strata", v) end end
     if k == "GetFrameStrata" then return function(s) return rawget(s, "_strata") or "MEDIUM" end end
     return function() end

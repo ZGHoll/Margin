@@ -69,7 +69,8 @@ SQ.belowVendor = belowVendor
 local itemPosted = {}       -- non-commodity items posted since the bags last changed (their copies come back after)
 local postedTotal = 0       -- gold posted this visit (copper)
 local cur = { id = nil, since = 0 }
-local note                  -- a short message in the info line (an error), until the next item
+local note                  -- a short message in the info line (an error), until the next item, 8 seconds at most
+local noted, notedAt = nil, 0
 
 -- ---------------------------------------------------------------- what's next, and at what price
 -- What your shopping list asks for: in the queue, but last (looked up again every 2 seconds, this runs ten times a second).
@@ -421,8 +422,10 @@ local function setOwn(id, c)
   okBelow[id], okOld[id], askConfirm, asked = nil, true, nil, nil
   front = id   -- (it stays up next, whatever it's worth now)
 end
+local want = nil   -- "Set price" clicked while the last post was still on its way: when (GetTime)
 -- The boxes away again: what you typed stays, or (undo) your price from before.
 local function endEdit(undo)
+  want = nil
   if not edit then return end
   local x = edit
   edit = nil
@@ -442,7 +445,9 @@ end
 local COIN = "Interface\\MoneyFrame\\UI-"
 local function startEdit()
   local e = SQ.queue()[1]
-  if not e or posting then return end
+  if not e then return end
+  if posting then want = GetTime() return end   -- (the item it's for goes with that post: the boxes open on the next one)
+  want = nil
   local o = win.own
   local c = SQ.priceFor(e.id) or e.each
   edit = { id = e.id, was = MarginAuction.ownPrice(e.id), old = okOld[e.id] }
@@ -457,6 +462,13 @@ local function startEdit()
   local first = a > 0 and o.a or o.b
   first:SetFocus()
   first:HighlightText()
+end
+-- The post is through: the boxes you asked for meanwhile. Not over an error or a question, those need the line.
+local function wanted()
+  if not want or posting then return end
+  local at = want
+  want = nil
+  if GetTime() - at < 5 and not note and not askConfirm and SQ.shouldShow() then startEdit() end
 end
 local function priceBox(parent, w, letters)
   local e = CreateFrame("EditBox", nil, parent)
@@ -502,6 +514,9 @@ local function smallArrow(parent, label, click)
   end
   b.said = false
   b:say(label)
+  -- (17 high is little to hit, and the line under it is a button too: over it, or that one takes the click. Zach, 12/30/2026)
+  b:SetFrameLevel((parent:GetFrameLevel() or 1) + 4)
+  b:SetHitRectInsets(-4, -4, -5, -5)
   b:SetScript("OnClick", click)
   MarginController.ignore(b)   -- (it needs a keyboard)
   return b
@@ -1268,6 +1283,9 @@ function SQ.tick()
   while late[1] and GetTime() - late[1].at > 30 do table.remove(late, 1) end
   while owed[1] and GetTime() - owed[1].at > 3 do table.remove(owed, 1) end   -- its "created" isn't coming
   if not SQ.shouldShow() then if win then win:Hide() end return end
+  if note ~= noted then noted, notedAt = note, GetTime() end
+  if note and not askConfirm and GetTime() - notedAt > 8 then note, noted = nil, nil end   -- (read by now: the line and Set price are back)
+  wanted()
   local q = SQ.queue()
   SQ.prefetch(q)
   SQ.check(q)
@@ -1407,6 +1425,7 @@ local function posted(p)
   end
   if front == p.id then front = nil end
   SQ.refresh()
+  wanted()
 end
 SQ.posted = posted
 
