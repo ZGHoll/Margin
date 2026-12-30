@@ -5,11 +5,12 @@
 --   gold.posts[character][auction id] = { i = item, n = name, q = how many, e = price each, t = when it went up,
 --     s = sold of them, x = canceled, up = still listed at your last visit, seen = read from your list, h = { { when, how many }, ... } sales the house showed }
 --   gold.sellLog = { "when,item,how many,copper,seconds it took,s or b (sold, came back)", ... }
---   gold.madeLog = { "when,item,how many,materials for one", ... }
+--   gold.madeLog = { "when,item,how many,materials for one", ... } (one line a day for the same item at the same cost)
+--   gold.mailSeen[character] = { { subject, when it came, how many alike }, ... } the mails already counted
 local TR = {}
 MarginTrades = TR
 
-local DAY, KEEP, MOST = 86400, 30 * 86400, 800
+local DAY, KEEP, MOST = 86400, 30 * 86400, 2000
 local LONGEST = 49 * 3600   -- the longest an auction is up (48 hours), and a little
 local MAIL_DAYS, DELAY = 30, 3600   -- auction mail stays 30 days; a sale's gold comes an hour after it
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
@@ -46,17 +47,27 @@ end
 -- One went up: the house says its number, the post just before it says what it is (whoever clicked it: the game's own
 -- window goes through the same calls).
 local asked = nil
+local function prune(t)
+  local old = time() - KEEP - 3 * DAY
+  for id, p in pairs(t) do if (p.t or 0) < old then t[id] = nil end end
+end
 function TR.created(auction)
   auction = tonumber(auction)
   local t = auction and on() and posts(true)
   if not t then return end
+  prune(t)
   local a = asked and clock() - asked.at < 15 and asked or {}
-  t[auction] = { i = a.i, n = a.i and MarginItems.name(a.i) or nil, q = a.q, e = a.e, t = time(), up = true }
+  t[auction] = { i = a.i, n = a.n, q = a.q, e = a.e, t = time(), up = true }
+  if a.first and t[a.first] and a.first ~= auction then t[a.first].q, t[auction].q = 1, 1 end   -- (five of one piece are five auctions)
+  a.first = a.first or auction
 end
 local AH = C_AuctionHouse
 local function posting(loc, _, qty, a, b)
   local ok, id = pcall(C_Item.GetItemID, loc)
-  asked = { i = ok and tonumber(id) or nil, q = tonumber(qty), e = tonumber(b) or tonumber(a), at = clock() }
+  local named, link = pcall(C_Item.GetItemLink or function() end, loc)   -- ("... of the Tiger": its mail says the whole name)
+  id = ok and tonumber(id) or nil
+  asked = { i = id, n = named and type(link) == "string" and link:match("%[(.-)%]") or id and MarginItems.name(id) or nil,
+    q = tonumber(qty), e = tonumber(b) or tonumber(a), at = clock() }
 end
 local function hook(name, fn)
   if hooksecurefunc and AH and type(AH[name]) == "function" then
@@ -77,23 +88,20 @@ function TR.owned(lists, soldList)
   local t = on() and posts()
   if not t then return end
   local now = time()
-  for id, p in pairs(t) do
-    p.up = false
-    if now - (p.t or 0) > KEEP + 3 * DAY then t[id] = nil end
-  end
+  prune(t)
+  for _, p in pairs(t) do p.up = false end
   for _, list in ipairs(lists) do
     for _, e in ipairs(list) do
       for _, a in ipairs(e.auctions) do
         local p = t[a.id or 0]
         if p then
           p.up, p.x = true, nil   -- (a cancel that didn't go through)
-          p.i, p.n, p.e = base(e.id), e.name, a.each
+          p.i, p.n, p.e = base(e.id), p.n or e.name, a.each
           if not p.seen then p.q, p.seen = e.commodity and p.q or a.qty + (p.s or 0), true end   -- (of a stack some can have sold)
         end
       end
     end
   end
-  for id, p in pairs(t) do if p.x then t[id] = nil end end   -- (you took it down: that's not one that came back)
   for _, sd in ipairs(soldList or {}) do
     local p, left = t[sd.id or 0], tonumber(sd.left)
     if p and left and left > 0 and left <= DELAY then
@@ -109,11 +117,11 @@ end
 -- Which of yours a mail is about (it has no auction number): the same item, up at the time, not sold out yet. A sale: the one
 -- the house showed as sold then, else at that price, else the newest (the house sells the newest of equal prices first).
 -- One that came back: the one whose 12, 24 or 48 hours ran out just then, else the oldest.
-local function same(p, id, name) return p.i ~= nil and p.i == id or p.n ~= nil and name ~= nil and p.n == name end
+local function same(p, id, name) return p.i ~= nil and p.i == id or p.n ~= nil and name ~= nil and p.n == name end   -- (the name: gear "of the Tiger" goes by it)
 local function find(kind, id, name, qty, at, each)   -- kind s (sold), b (came back) or x (canceled)
   local best, score, took
   for k, p in pairs(posts() or {}) do
-    if p.t and not p.x and same(p, id, name) and (p.s or 0) < (p.q or 1) and p.t <= at + 120 and p.t >= at - LONGEST then
+    if p.t and (not p.x or kind == "x") and (kind ~= "x" or p.x or p.up == false) and same(p, id, name) and (p.s or 0) < (p.q or 1) and p.t <= at + 120 and p.t >= at - LONGEST then
       local v = 0
       if kind == "s" then
         local h
@@ -123,7 +131,7 @@ local function find(kind, id, name, qty, at, each)   -- kind s (sold), b (came b
       else
         local up = at - p.t
         for _, h in ipairs({ 12, 24, 48 }) do if math.abs(up - h * 3600) < 1800 then v = 1e12 end end
-        v = v - p.t + (p.up and 0 or 1e13)   -- (gone from your list already: that one)
+        v = v - p.t + (p.up and 0 or 1e13) + (p.x and 1e14 or 0)   -- (the one you took down; else one gone from your list already)
         if not best or v > score then best, score = k, v end
       end
     end
@@ -131,7 +139,7 @@ local function find(kind, id, name, qty, at, each)   -- kind s (sold), b (came b
   return best, took
 end
 -- A sale or an auction that came back, from its mail: kind s or b; gold what the mail held.
-function TR.settle(kind, id, name, qty, at, gold, each)
+function TR.settle(kind, id, name, qty, at, gold, each, cut)
   if not on() then return end
   id, qty = id and base(id) or nil, math.max(1, tonumber(qty) or 1)
   local now, secs = time(), nil
@@ -141,6 +149,7 @@ function TR.settle(kind, id, name, qty, at, gold, each)
   local p = k and t[k]
   if p then
     id = id or p.i
+    if kind == "s" and (gold or 0) <= 0 and p.e then gold = p.e * qty * (cut or 0.95) end   -- (taken without opening it: at your own price)
     if kind == "s" then
       local when = h and h[1] or at
       if h then h[3] = true end
@@ -156,22 +165,29 @@ end
 -- The mailbox: taking a sale's gold, or an auction's things back. The same mail can be asked for more than once (the game
 -- sometimes doesn't answer the first time), and two alike can arrive together: so many of them left says which it is.
 local ALIKE = 60   -- seconds between two arriving that still count as together
-local taken = {}   -- { subject, arrived, how many alike there were }
-local function first(i, subject, arrived)
-  local n = 0
+local function first(i, subject, arrived)   -- (saved: with full bags the same mail is asked for again after a /reload too)
+  local d, me = gdb(), who()
+  if not d then return false end
+  d.mailSeen = type(d.mailSeen) == "table" and d.mailSeen or {}
+  local seen, now = {}, time()
+  for _, x in ipairs(type(d.mailSeen[me]) == "table" and d.mailSeen[me] or {}) do
+    if now - (x[2] or 0) < (MAIL_DAYS + 1) * DAY then seen[#seen + 1] = x end
+  end
+  while #seen > 300 do table.remove(seen, 1) end
+  d.mailSeen[me] = seen
+  arrived = arrived or now
+  local was
+  for _, x in ipairs(seen) do if x[1] == subject and math.abs(x[2] - arrived) < ALIKE then was = x end end
+  -- how many alike are left, counted around the first one's arrival (each on its own would move that)
+  local n, around = 0, was and was[2] or arrived
   for j = 1, GetInboxNumItems and GetInboxNumItems() or 0 do
     local _, _, _, s, _, _, left = GetInboxHeaderInfo(j)
-    if j == i or not hidden(s) and s == subject and arrived and tonumber(left) and math.abs(time() - (MAIL_DAYS - left) * DAY - arrived) < ALIKE then n = n + 1 end
+    if j == i or not hidden(s) and s == subject and tonumber(left) and math.abs(now - (MAIL_DAYS - left) * DAY - around) < ALIKE then n = n + 1 end
   end
-  for _, x in ipairs(taken) do
-    if x[1] == subject and (x[2] == arrived or x[2] and arrived and math.abs(x[2] - arrived) < ALIKE) then
-      if n >= x[3] then return false end
-      x[3] = n
-      return true
-    end
-  end
-  taken[#taken + 1] = { subject, arrived, n }
-  if #taken > 60 then table.remove(taken, 1) end
+  if was then
+    if n >= was[3] then return false end
+    was[3] = n
+  else seen[#seen + 1] = { subject, arrived, n } end
   return true
 end
 function TR.mail(i)
@@ -187,10 +203,18 @@ function TR.mail(i)
     local item, qty, each = tostring(line or ""):match("^%d+,%d+,[^,]*,([^,]+),(%d+),(%d+)")
     if not item or not first(i, subject, arrived) then return end
     qty, each = tonumber(qty), tonumber(each)
+    -- What it brought: the price less the house's cut (15% at Blackwater). Your deposit comes back in the same mail, and that
+    -- was yours already.
+    local cut = tostring(sender):find("Blackwater", 1, true) and 0.85 or 0.95
     money = tonumber(money) or 0
-    -- (no gold shown yet: the price less the house's cut, 15% at Blackwater)
-    if money == 0 then money = math.floor(each * qty * (tostring(sender):find("Blackwater", 1, true) and 0.85 or 0.95)) end
-    TR.settle("s", tonumber(item), not tonumber(item) and item or nil, qty, arrived and arrived - DELAY or nil, money, each)
+    if GetInboxInvoiceInfo then
+      local how, _, _, bid, _, deposit, fee = GetInboxInvoiceInfo(i)
+      bid, deposit, fee = tonumber(bid), tonumber(deposit) or 0, tonumber(fee) or 0
+      if how == "seller" and bid and bid > 0 then money = fee > 0 and bid - fee or money > deposit and money - deposit or bid * cut end
+    end
+    if money == 0 then money = each * qty * cut end
+    local name = tostring(MarginMail.nameOf(subject) or "")
+    TR.settle("s", tonumber(item), name ~= "" and name or not tonumber(item) and item or nil, qty, arrived and arrived - DELAY or nil, money, each, cut)
   else
     local how = MarginMail.ended(i)
     if not how then return end
@@ -308,7 +332,16 @@ function TR.made(id, qty)
   if not (id and on()) then return end
   local r = MarginRequests and MarginRequests.matsOf and MarginRequests.matsOf(id)
   local all = r and #r.mats > 0 and TR.materials(r.mats)
-  if all then add("madeLog", string.format("%d,%d,%d,%d", time(), id, math.max(1, qty or r.many), math.floor(all / r.many + 0.5))) end
+  if not all then return end
+  qty = math.max(1, qty or r.many)
+  local one, d, day = math.floor(all / r.many + 0.5), gdb(), date("%Y-%m-%d", time())
+  local log = type(d.madeLog) == "table" and d.madeLog or {}
+  for i = #log, 1, -1 do   -- more of the same today: one line (800 bolts would push everything else out)
+    local at, item, n, cost = tostring(log[i]):match("^(%d+),(%d+),(%d+),(%d+)$")
+    if not at or date("%Y-%m-%d", tonumber(at)) ~= day then break end
+    if tonumber(item) == id and tonumber(cost) == one then log[i] = string.format("%s,%d,%d,%d", at, id, tonumber(n) + qty, one) return end
+  end
+  add("madeLog", string.format("%d,%d,%d,%d", time(), id, qty, one))
 end
 -- What you made of an item and sold at the auction house, a day at a time, the newest first: { { at, n, got, cost }, ... },
 -- how many were made, sold, and the profit in all. Ones you sold beyond what you made (bought to resell) aren't counted.
@@ -324,7 +357,7 @@ function TR.madeAndSold(id)
   if made == 0 then return {}, 0, 0, 0 end
   for _, l in ipairs(type(d.sellLog) == "table" and d.sellLog or {}) do
     local at, item, qty, gold = tostring(l):match("^(%d+),(%d+),(%d+),(%d+),%d*,s$")
-    if at and tonumber(item) == id then events[#events + 1] = { tonumber(at), 2, tonumber(qty), tonumber(gold) } end
+    if at and tonumber(item) == id and tonumber(gold) > 0 then events[#events + 1] = { tonumber(at), 2, tonumber(qty), tonumber(gold) } end
   end
   table.sort(events, function(a, b) if a[1] ~= b[1] then return a[1] < b[1] end return a[2] < b[2] end)
   local pool, worth, days, by, sold, profit = 0, 0, {}, {}, 0, 0

@@ -856,12 +856,12 @@ end, refresh = function(p, name, fresh)
     paid, bought, own = TR.materials(list)
     if not bought then paid = nil end
   end
+  local yours = c.r or (c[6] or 0) > 0 and MarginRequests and MarginRequests.recipe and MarginRequests.recipe(c[6]) or nil   -- (one of your characters can)
+  local many = yours and yours.many or MarginRequests and MarginRequests.matsOf and (MarginRequests.matsOf(c[6]) or {}).many or nil
   local function profit(n) return (n >= 0 and GREEN .. "+" or RED .. "-") .. coins(math.abs(n)) .. "|r" end
   p.h.set((QUALITY[c[5]] or WHITE) .. c[1] .. "|r", c[3] .. (c[4] > 0 and (" " .. c[4]) or "") .. (sold and (" \194\183 sells " .. sold) or ""), profit(paid and c[8] - paid or c[2]),
-    paid and "profit each, with what you paid" or "profit each")
-  local yours = c.r or (c[6] or 0) > 0 and MarginRequests and MarginRequests.recipe and MarginRequests.recipe(c[6]) or nil   -- (one of your characters can)
-  local many = yours and yours.many or MarginRequests and MarginRequests.matsOf and (MarginRequests.matsOf(c[6]) or {}).many or 1
-  set(p.box.label, string.upper(many > 1 and "One craft makes " .. many or "One " .. c[1]))
+    (many == 1 and "profit each" or "profit a craft") .. (paid and ", with what you paid" or ""))
+  set(p.box.label, string.upper(many == 1 and "One " .. c[1] or many and "One craft makes " .. many or "One craft"))   -- (how many it makes isn't always known)
   set(p.box.note, paid and "" or "prices at " .. market())
   p.now:SetShown(paid ~= nil)
   p.mine:SetShown(paid ~= nil)
@@ -872,8 +872,8 @@ end, refresh = function(p, name, fresh)
   end
   for i, m in ipairs(mats) do
     local mine = paid and own[i]
-    row({ icon = icon(m[1], m[2] or nil), item = itemId(m[1], m[2] or nil), name = m[2] or IT.name(m[1]),
-      sub = "x" .. m[3] .. (mine and mine[4] == "today" and " \194\183 you haven't bought any" or mine and mine[4] == "vendor" and " \194\183 from a vendor" or ""),
+    row({ icon = icon(m[1], m[2] or nil), item = itemId(m[1], m[2] or nil), name = (m[1] or 0) > 0 and IT.colored(m[1]) or m[2],
+      sub = "x" .. m[3] .. (mine and mine[4] == "today" and " \194\183 none bought in 30 days" or mine and mine[4] == "vendor" and " \194\183 from a vendor" or ""),
       go = (m[1] or 0) > 0 and function() openItem(m[1], "market") end or nil },
       (m[4] or 0) > 0 and coins(m[4]) or grey("no price"), mine and (mine[4] == "paid" and coins(mine[3]) or grey(coins(mine[3]))) or "")
   end

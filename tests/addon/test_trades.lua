@@ -62,7 +62,7 @@ post(4, 10214, 1, 21500) post(5, 14047, 200, 500)
 now = now + 24 * H
 MAIL = { { s = "Auction expired: Potent Belt", at = now, items = 1, back = { 10214, 1 } }, { s = "Auction cancelled: Runecloth (200)", at = now, items = 1, back = { 14047, 200 } },
   { from = "Lina", s = "Auction successful: Wool Cloth", at = now, g = 100 }, { s = "Auction won: Wool Cloth", at = now, items = 1, back = { 2592, 5 } } }
-TR.mail(1) TR.mail(2) TR.mail(3) TR.mail(4)
+TR.canceled(5) TR.mail(1) TR.mail(2) TR.mail(3) TR.mail(4)
 check("one nobody bought came back", #log() == 4 and log()[4] == string.format("%d,10214,1,0,,b", now), log()[#log()])
 check("canceled, bought and a friend's mail are none of it", posts()[5] == nil and posts()[4] == nil and #log() == 4)
 post(5, 14047, 200, 500) now = now + 24 * H
@@ -71,7 +71,9 @@ check("one you took down has no time any more", TR.upFor(14047) == nil)
 TR.owned({ { { id = 14047, name = "Runecloth", commodity = true, auctions = { { id = 5, qty = 180, each = 500 } } } } }, {})
 check("a cancel that didn't go through: it's still up", TR.upFor(14047) == 24 * H and posts()[5].q == 200)
 TR.canceled(5) TR.owned({ {}, {} }, {})
-check("gone from your list after a cancel: forgotten", posts()[5] == nil)
+check("gone from your list after a cancel: no time, kept until its mail", TR.upFor(14047) == nil and posts()[5] ~= nil)
+MAIL = { { s = "Auction cancelled: Runecloth (180)", at = now, items = 1, back = { 14047, 180 } } } TR.mail(1)
+check("then forgotten", posts()[5] == nil)
 
 -- canceled, but your list was read before the house had done it: the mail says so
 post(50, 14047, 9, 500) TR.canceled(50)
@@ -113,6 +115,63 @@ post(8, 2592, 1, 5) MAIL = { sale("Wool Cloth", 2, 1000, now - H) } TR.mail(1)
 check("Auction house off: nothing is kept", #log() == 8 and posts()[8] == nil)
 MarginUI.on = onWas
 
+-- ---------------------------------------------------------------- what a fresh look found (12/29/2026)
+local function reset() d.posts, d.sellLog, d.mailSeen = nil, nil, nil end
+reset()
+post(60, 14047, 100, 500) now = now + H post(61, 14047, 100, 500) now = now + H
+TR.canceled(61)
+MAIL = { { s = "Auction cancelled: Runecloth (100)", at = now, items = 1, back = { 14047, 100 } } } TR.mail(1)
+check("two stacks up, one taken down: the other one's time stays", posts()[60] ~= nil and posts()[61] == nil and TR.upFor(14047) == 2 * H)
+MAIL = { { s = "Auction successful: Runecloth (100)", at = now + H, g = 0 } } now = now + H TR.mail(1)
+check("a sale taken without opening it: at your own price, less the cut", log()[1] and log()[1]:find(",14047,100,47500,") ~= nil, log()[1])
+reset()
+MAIL = { { s = "Auction successful: Wool Cloth (2)", at = now, g = 0 } } TR.mail(1)
+check("nor known at all: sold, without an amount", log()[1] and log()[1]:find(",2592,2,0,,s$") ~= nil, log()[1])
+-- the deposit comes back with the gold: it was yours already
+reset()
+MAIL = { { s = "Auction successful: Wool Cloth", at = now, g = 95300, inv = { "Wool Cloth", 100000, 1 } } }
+local plainInv = GetInboxInvoiceInfo
+GetInboxInvoiceInfo = function() return "seller", "Wool Cloth", nil, 100000, 100000, 300, 5000, 0, 0, 1 end TR.mail(1)
+check("what a sale brought leaves out the deposit", log()[1]:find(",2592,1,95000,") ~= nil, log()[1])
+MAIL[1].at = now - 500 GetInboxInvoiceInfo = function() return "seller", "Wool Cloth", nil, 100000, 100000, 300, 0, 0, 0, 1 end TR.mail(1)
+check("also when the game leaves out its cut", log()[2]:find(",2592,1,95000,") ~= nil, log()[2])
+GetInboxInvoiceInfo = plainInv
+-- gear with a name of its own
+reset()
+C_Item.GetItemLink = function(loc) return loc.link end
+TR.posting({ id = 10214, link = "|cff1eff00|Hitem:10214::::::::52:::1:1234:|h[Potent Belt of the Tiger]|h|r" }, 2, 1, nil, 21500) fireAll("AUCTION_HOUSE_AUCTION_CREATED", 62)
+TR.owned({ { { id = 10214, name = "Potent Belt", auctions = { { id = 62, qty = 1, each = 21500 } } } } }, {})
+now = now + 3 * H
+MAIL = { sale("Potent Belt of the Tiger", 1, 21500, now - 2 * H) } TR.mail(1)
+check("a piece \"of the Tiger\" that sold counts for its item, with its time", log()[1] and log()[1]:find(",10214,1,20425,3600,s$") ~= nil, log()[1])
+C_Item.GetItemLink = nil
+-- three alike, 50 seconds apart, taken oldest first and newest first
+for _, order in ipairs({ { 1, 1, 1 }, { 3, 2, 1 } }) do
+  reset()
+  MAIL = { sale("Wool Cloth", 20, 2000, now - 2 * H), sale("Wool Cloth", 20, 2000, now - 2 * H + 50), sale("Wool Cloth", 20, 2000, now - 2 * H + 100) }
+  for _, i in ipairs(order) do TR.mail(i) TR.mail(i) table.remove(MAIL, i) end
+  check("three alike 50 seconds apart are three", #log() == 3, #log())
+end
+-- full bags: the mail can't be emptied, and is asked for again after a /reload
+reset()
+MAIL = { { s = "Auction expired: Potent Belt", at = now, items = 1, back = { 10214, 1 } } } TR.mail(1)
+local make = CreateFrame   -- (the second copy must not listen along with the first)
+CreateFrame = function() return setmetatable({}, { __index = function() return function() end end }) end
+dofile(ADDON .. "MarginTrades.lua")
+CreateFrame = make
+MarginTrades.mail(1) now = now + 5 * 86400 MarginTrades.mail(1)
+check("the same mail after a /reload, and days later, is still one", #log() == 1, #log())
+MarginTrades = TR
+-- your list never read (undercut check off): old ones go when you post
+reset()
+for i = 1, 30 do post(100 + i, 2592, 1, 5) end now = now + 60 * 86400 post(200, 2592, 1, 5)
+check("old ones are cleared when you post, too", n(posts()) == 1, n(posts()))
+-- five of one piece in one click are five auctions
+reset()
+TR.posting({ id = 10214 }, 2, 5, nil, 100) for i = 1, 5 do fireAll("AUCTION_HOUSE_AUCTION_CREATED", 300 + i) end
+check("five of one piece: one each", posts()[301].q == 1 and posts()[302].q == 1 and posts()[305].q == 1, posts()[301].q)
+reset()
+
 -- ---------------------------------------------------------------- what it adds up to
 local function put(...) d.sellLog = { ... } end
 local function s(id, ago, secs, gold, qty) return string.format("%d,%d,%d,%d,%s,s", now - ago, id, qty or 1, gold or 100, secs or "") end
@@ -127,9 +186,9 @@ put(b(10214, 2 * H), b(10214, H))
 check("two are too few to say so", TR.returns(10214) == nil)
 put(s(2592, H, 60), b(2592, 2 * H))
 check("half isn't most", TR.returns(2592) == nil)
-local many = {} for i = 1, 805 do many[i] = s(2592, 900 - i, 60) end d.sellLog = many
+local many = {} for i = 1, 2005 do many[i] = s(2592, 2100 - i, 60) end d.sellLog = many
 MAIL = { sale("Wool Cloth", 3, 3000, now - H) } TR.mail(1)
-check("kept to a sensible length", #d.sellLog == 800 and d.sellLog[800]:find(",2592,3,") ~= nil)
+check("kept to a sensible length", #d.sellLog == 2000 and d.sellLog[2000]:find(",2592,3,") ~= nil)
 
 -- the page
 local function page(key, arg) HB.open(key, arg) HB.refresh(true) return HB.pages[key].frame end
@@ -193,9 +252,9 @@ local function cast(spell, unit) fireAll("UNIT_SPELLCAST_SUCCEEDED", unit or "pl
 cast(17187)
 check("a cast that isn't a craft you started is nothing", d.madeLog == nil)
 TR.crafting(17187) cast(17187) cast(17187) cast(5) cast(17187, "party1")
-check("each one made is noted with what its materials cost you", #(d.madeLog or {}) == 2 and d.madeLog[1] == string.format("%d,12360,1,101500", now), d.madeLog and d.madeLog[1])
+check("each one made is noted with what its materials cost you", #(d.madeLog or {}) == 1 and d.madeLog[1] == string.format("%d,12360,2,101500", now), d.madeLog and d.madeLog[1])
 pcall(TR.crafting, 1) cast(17187)
-check("another recipe started: the first one's casts don't count any more", #d.madeLog == 2)
+check("another recipe started: the first one's casts don't count any more", d.madeLog[1]:find(",12360,2,") ~= nil)
 local t0 = now
 put(string.format("%d,12360,1,150000,60,s", t0 - 5), string.format("%d,12360,1,150000,60,s", t0 + H), string.format("%d,12360,3,600000,60,s", t0 + 2 * H), string.format("%d,2592,3,1,60,s", t0 + H))
 now = t0 + 3 * H
@@ -204,6 +263,16 @@ local got, spent = 0, 0
 for _, x in ipairs(days) do got, spent = got + x.got, spent + x.cost end
 check("only what you made since counts as sold: not the one before, not two of the three", made == 2 and gone == 2 and got == 150000 + 200000 and spent == 203000 and profit == got - spent, made .. " " .. gone .. " " .. got .. " " .. spent)
 check("something you never made has no list", #(TR.madeAndSold(2592)) == 0 and select(2, TR.madeAndSold(2592)) == 0)
+
+local kept, soldLog = d.madeLog, d.sellLog
+d.madeLog = nil
+TR.crafting(17187) cast(17187) IT.cost = function(id) return id == 12359 and 10 or id == 2592 and 1 or 120000 end
+d.recipes[MarginBags.who()].Tailoring = "2592=1:14047*1"
+MarginRequests.recipe(2592)
+C_TradeSkillUI.GetRecipeSchematic = function() return { outputItemID = 2592, quantityMin = 1 } end
+TR.crafting(5) for i = 1, 900 do cast(5) end
+check("900 bolts are one line, and don't push the rest out", #d.madeLog <= 3 and d.madeLog[1]:find(",12360,1,") ~= nil and d.madeLog[#d.madeLog]:find(",2592,900,") ~= nil, #d.madeLog)
+d.madeLog, d.sellLog = kept, soldLog
 
 -- its page
 local today = IT.today
@@ -214,9 +283,13 @@ p = page("craft", 12360)
 local function find(L, what) for _, x in ipairs(L.data) do if (x.name or ""):find(what, 1, true) then return x end end end
 check("two columns, the headline goes by what you paid", p.now:IsShown() and p.mine:IsShown() and p.h.under:GetText() == "profit each, with what you paid", p.h.under:GetText())
 local bar, crystal, make = find(p.L, "Thorium Bar"), find(p.L, "Arcane Crystal"), find(p.L, "You make")
-check("today's price beside what you paid", bar and crystal and bar.sub:find("you haven't bought any", 1, true) and not crystal.sub:find("bought") and crystal.mid ~= crystal.value and crystal.mid ~= "", bar and bar.sub)
+check("today's price beside what you paid", bar and crystal and bar.sub:find("none bought in 30 days", 1, true) and not crystal.sub:find("bought") and bar.name:find("^|c") and crystal.mid ~= crystal.value and crystal.mid ~= "", bar and bar.sub)
 check("what's left in both", make and make.mid:find("^|cff72d68f%+") and make.value:find("^|cff72d68f%+") and make.mid ~= make.value)
 check("the panel is as tall as its rows, the rest is what you sold", p.made:IsShown() and #p.M.data == #days and p.made.note:GetText():find("2 made") and p.made.note:GetText():find("2 sold"), p.made.note:GetText())
+d.recipes = { [MarginBags.who()] = { Alchemy = "12360=4:12359*1+12363*1" } }
+p = page("craft", 12360)
+check("one that makes several: a craft's profit, not each one's", p.h.under:GetText() == "profit a craft, with what you paid" and p.box.label:GetText() == "ONE CRAFT MAKES 4", p.h.under:GetText() .. " " .. p.box.label:GetText())
+d.recipes = { [MarginBags.who()] = { Alchemy = "12360=1:12359*1+12363*1" } }
 d.ahItems = { [day(0)] = { b12363 = { 1, 400000 } } }
 p = page("craft", 12360)
 check("bought too dear: the loss is said, in red", (p.h.big:GetText() or ""):find("^|cffff7b7b%-") ~= nil, p.h.big:GetText())
@@ -238,7 +311,7 @@ IT.hists = function() return H1 end
 local herbs, m = IT.groupMoves("herb")
 check("a kind's change counts each by how many sell; one odd price is listed but not counted", #herbs == 3 and math.abs(m - ((110 * 100 + 50 * 10) / (100 * 100 + 100 * 10) - 1)) < 1e-9, m)
 check("the most gold traded first", herbs[1][1] == 2447 and herbs[2][1] == 8831 and herbs[3][1] == 765)
-check("bars aren't ore, Mooncloth isn't cloth", IT.group(2840) == nil and IT.group(14342) == nil and IT.group(2770) == "ore")
+check("bars aren't ore, Mooncloth isn't cloth", IT.group(248821) == "herb" and IT.group(248823) == "herb" and IT.group(248815) == "ore" and IT.group(2840) == nil and IT.group(14342) == nil and IT.group(2770) == "ore")
 local _, cloth = IT.groupMoves("cloth")
 check("nothing from yesterday to compare with: no number", cloth == nil and IT.groupLabel("Cloth", "cloth") == "Cloth")
 check("the number in white, signed", IT.groupLabel("Ore", "ore") == "Ore  |cffffffff-5%|r", IT.groupLabel("Ore", "ore"))
