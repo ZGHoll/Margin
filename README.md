@@ -13,7 +13,7 @@ Built and run by Suln. Questions or bugs: hello@margintools.app. An unofficial f
 - **Flips:** listings below what a vendor pays, and listings far below their normal price.
 - **Dungeons:** what a full clear is worth, gold per hour per player, and solo farms.
 - **Disenchant:** disenchant or sell, and gear listed below what it disenchants into.
-- **Upload page:** paste a code from the addon (or upload the saved file) to share gathered spots, dungeon runs, disenchants and in-game prices. **What's new** (`whats-new.html`) has the player-facing notes.
+- **Upload page:** paste a code from the addon (or upload the saved file) to share gathered spots, skins, dungeon runs, disenchants and in-game prices. **What's new** (`whats-new.html`) has the player-facing notes.
 
 **Margin Tools** (the addon) brings Margin into the game: shopping lists with Search / Buy / Buy next at the auction house, profit in the profession window, Sell your bags at fair prices, normal prices on every tooltip (with how solid they are), farm routes with a gold arrow and node sparkle, gold per hour and a gold ledger, and disenchant values. A new price file goes out on CurseForge every day.
 

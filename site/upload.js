@@ -139,6 +139,7 @@
     else if (cur && cur.kind === "code") {
       var c = cur.c, bits = [];
       if (c.count) bits.push(c.count.toLocaleString() + (c.count === 1 ? " gathered spot" : " gathered spots"));
+      if (c.skins) bits.push(c.skins === 1 ? "1 skin" : c.skins.toLocaleString() + " skins");
       if (c.house || c.skills) bits.push("your auction house and professions");
       if (c.legs) bits.push("route legs");
       if (c.dex) bits.push("disenchant results");
@@ -248,6 +249,7 @@
     if (res.items) got.push(Number(res.items).toLocaleString() + " items");
     if (res.skills) got.push(Number(res.skills).toLocaleString() + " recipe skill levels");
     if (res.nodes) got.push(Number(res.nodes).toLocaleString() + " gathered spots");
+    if (res.skins) got.push(Number(res.skins).toLocaleString() + (res.skins === 1 ? " skin" : " skins"));
     if (res.runs) got.push(Number(res.runs).toLocaleString() + " dungeon runs");
     return got;
   }

@@ -52,6 +52,8 @@ check("what you used this week, alone, accepted", r.status === 200 && r.body.ok,
 const salesOnly = 'MarginScannerDB = {\n["fromCode"] = 1,\n["sales"] = {\n"1800000000,1,H,7054,1,60000",\n},\n["gold"] = {\n["nodes"] = {\n},\n},\n}\n';
 r = await upload(salesOnly, "6.6.6.10");
 check("auction sales alone accepted", r.status === 200 && r.body.ok, r);
+r = await upload('MarginScannerDB = {\n["gold"] = {\n["nodes"] = {\n},\n["skins"] = {\n"1452,52.4,14.9,7431,57,1798600000,8170*2",\n"1452,52.5,14.9,7431,57,1798600030,8170*1",\n},\n},\n}\n', "6.6.6.11");
+check("skins alone accepted, and counted", r.status === 200 && r.body.ok && r.body.skins === 2 && r.body.nodes === 0, r);
 const badUsage = 'MarginScannerDB = {\n["fromCode"] = 1,\n["usage"] = "<script>",\n["gold"] = {\n["nodes"] = {\n},\n},\n}\n';
 r = await upload(badUsage, "6.6.6.9");
 check("odd usage text: not counted (nothing to send)", r.status === 400, r);

@@ -110,10 +110,10 @@ check("a level that can't be is left out", codeToFile("MARGINUP1;h=1:113;lv=99")
   check("trim keeps ahSeen at the top", topSeen.includes('["Stormrage|Horde"] = "1800000000:2589,2592"') && !topSeen.includes("ledger"), topSeen);
   // Share with Margin off: what was saved before stays home too (audit 12/20/2026)
   const shareOff = 'MarginScannerDB = {\n["usage"] = "ah=3",\n["gold"] = {\n["nodeLog"] = false,\n["recordClass"] = false,\n' +
-    '["nodes"] = {\n"1429,40.5,60.2,2770,1797000000",\n},\n["sales"] = {\n"1797000000,1,a,2770,20,1500",\n},\n' +
+    '["nodes"] = {\n"1429,40.5,60.2,2770,1797000000",\n},\n["skins"] = {\n"1452,52.4,14.9,7431,57,1798600000,8170*2",\n},\n["sales"] = {\n"1797000000,1,a,2770,20,1500",\n},\n' +
     '["runs"] = {\n{\n["i"] = "Scholomance",\n["cls"] = "MAGE",\n["secs"] = 2000,\n},\n},\n},\n}\n';
   const so = trimFile(shareOff);
-  check("trim: share off leaves out spots, sales and counts", !/nodes|sales|usage|2770/.test(so), so);
+  check("trim: share off leaves out spots, sales and counts", !/nodes|skins|sales|usage|2770|7431/.test(so), so);
   check("trim: class off leaves the class out of runs", !/MAGE/.test(so) && /Scholomance/.test(so), so);
   const shareOn = shareOff.replace('["nodeLog"] = false', '["nodeLog"] = true').replace('["recordClass"] = false', '["recordClass"] = true');
   const sn = trimFile(shareOn);

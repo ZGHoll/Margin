@@ -1044,6 +1044,17 @@ def parse_scan_text(text):
             nodes.append([int(m), float(x), float(y), int(item), int(when)])
             if len(nodes) >= 5000:
                 break
+    # Beasts skinned (["skins"] = { "map,x,y,creature,level,time,item*n+item*n", ... }): where to skin, and what they give.
+    skins = []
+    start = text.find('["skins"] = {')
+    if start != -1:
+        end = text.find("}", start + 13)
+        for m, x, y, npc, level, when, got in re.findall(r'"(\d{1,6}),(\d{1,3}(?:\.\d)?),(\d{1,3}(?:\.\d)?),(\d{1,7}),(\d{1,2}),(\d{1,11}),([\d*+]{3,120})"', text[start:end]):
+            items = [[int(i), int(n)] for i, n in re.findall(r"(\d{1,8})\*(\d{1,3})(?=\+|$)", got)]
+            if items:
+                skins.append([int(m), float(x), float(y), int(npc), int(level), int(when), items])
+            if len(skins) >= 2000:
+                break
     # Disenchants (["d:<item>"] = "times;mat:total:hits,..."): what Forever really gives, for the Disenchant tool.
     de = {}
     for item, times, mats in re.findall(r'\["d:(\d+)"\]\s*=\s*"(\d+);([\d:,]*)"', text):
@@ -1100,7 +1111,7 @@ def parse_scan_text(text):
     m = re.search(r'\["board"\]\s*=\s*"((?:[^"\\]|\\.){1,40})"', text)
     if m:
         board = re.sub(r"[^\w '\-.]", "", m.group(1), flags=re.UNICODE).strip()[:24] or None
-    return {"items": items, "skills": skills, "ah_seen": seen, "nodes": nodes, "de": de, "runs": parse_runs(text),
+    return {"items": items, "skills": skills, "ah_seen": seen, "nodes": nodes, "skins": skins, "de": de, "runs": parse_runs(text),
             "errors": errors, "legs": legs, "usage": usage, "sales": sales, "board": board}
 
 
@@ -1851,6 +1862,10 @@ def build_route_legs(scans, updated):
     except Exception as err:   # the routes still work without them
         found = 0
         print(f"WARNING: players' node spots skipped: {err}", file=sys.stderr)
+    try:
+        build_found_skins(scans, updated)
+    except Exception as err:   # the hunting grounds still work without them
+        print(f"WARNING: players' skins skipped: {err}", file=sys.stderr)
     save_json(SITE_DIR / "blocked-legs.json", {"updated": updated, "legs": legs, "learned": len(learned),
                                                 "manual": len(manual), "reports": totals})
     sys.path.insert(0, str(Path(__file__).resolve().parent / "routes"))
@@ -1920,6 +1935,45 @@ def build_found(scans, updated):
     save_json(SITE_DIR / "found-nodes.json", {"updated": updated, "spots": sorted(spots)})
     print(f"Found nodes: {len(spots)} spots from uploads that nothing else knows, in {len(new)} zone/profession pairs.")
     return len(spots)
+
+
+SKINS_PER_PLAYER = 300                   # skins of one kind of beast that count from one player
+SKIN_SAME = 30                           # yards: beasts wander, so skins that close together are one place
+
+
+def build_found_skins(scans, updated):
+    """Beasts players skinned -> site/found-skins.json: what each kind gave in all, and where the ones stand that
+    routes/skins.json has no place for in that zone ([zone, x, y, creature]). Nothing about who. routes/build_skins.py
+    makes the hunting grounds with it. Returns how many skins counted."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "routes"))
+    import build_routes as br
+    zm = br.ZoneMap(br.load("zone_grid.json"))
+    known = {(int(zone), int(p[0])) for zone, places in br.load("skins.json")["places"].items() for p in places}
+    beasts, spots, new = {}, [], {}
+    for scan in newest_scans(scans).values():
+        took, mine = Counter(), Counter()
+        for m, x, y, npc, level, _when, got in scan.get("skins") or []:
+            if took[npc] >= SKINS_PER_PLAYER:
+                continue
+            took[npc] += 1
+            b = beasts.setdefault(npc, {"n": 0, "low": 0, "high": 0, "items": Counter()})
+            b["n"] += 1
+            if 1 <= level <= 63:
+                b["low"], b["high"] = min(b["low"] or level, level), max(b["high"], level)
+            for item, n in got:
+                b["items"][str(item)] += min(n, 20)
+            zone = SAME_ZONE.get(m, m)
+            if (zone, npc) in known or zone not in zm.zones or not (0 < x < 100 and 0 < y < 100) or mine[zone] >= FOUND_PER_PLAYER:
+                continue
+            at, near = zm.yards(zone, x, y), new.setdefault((zone, npc), br.Near())
+            if not near.within(at, SKIN_SAME):
+                near.add(at)
+                mine[zone] += 1
+                spots.append([zone, x, y, npc])
+    save_json(SITE_DIR / "found-skins.json", {"updated": updated, "beasts": {str(k): beasts[k] for k in sorted(beasts)}, "spots": sorted(spots)})
+    total = sum(b["n"] for b in beasts.values())
+    print(f"Found skins: {total} from uploads, {len(beasts)} kinds of beasts, {len(spots)} new places.")
+    return total
 
 
 def build_mapping(scans, game_items, updated):

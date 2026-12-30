@@ -150,6 +150,7 @@ jobs:
           copy("contributors.json", False)
           copy("blocked-legs.json", False)
           copy("found-nodes.json", False)
+          copy("found-skins.json", False)
           copy("leaderboards.json", False)
           copy("raid.json", False)
           copy("best.json", False)

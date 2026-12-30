@@ -1,7 +1,7 @@
 // Margin - Sync (12/17/2026). Loaded by every page with the header (main page, Upload). Three jobs:
 //  1. The code reader: upload codes from the game (/margin upload) and the file's ["sync"] line (who you are: your
 //     auction house, professions and class). Those three are set on this device only; they're never sent.
-//  2. trimFile: the parts of MarginScannerDB that Margin reads (item scans, recipe skills, gathered spots, route legs,
+//  2. trimFile: the parts of MarginScannerDB that Margin reads (item scans, recipe skills, gathered spots, skins, route legs,
 //     dungeon runs, disenchants, auction sales, error notes, feature counts). Nothing else leaves your PC: not the gold
 //     ledger, character names, mail or settings.
 //  3. Auto sync (Chrome and Edge): the MarginScanner.lua you chose once on the Upload page is read again whenever
@@ -19,6 +19,8 @@
   // Turned into the same kind of file the addon saves (just the gathered spots), so the upload service and the
   // hourly update read it like any other upload.
   var NODE = /^(\d{1,6}),(\d{1,3}(?:\.\d)?),(\d{1,3}(?:\.\d)?),(\d{1,8}),(\d{9,11})$/;
+  // A skin: map,x,y,creature,its level,time,item*how many+item*how many (Skinning in Gathering, 12/29/2026)
+  var SKIN = /^\d{1,6},\d{1,3}(?:\.\d)?,\d{1,3}(?:\.\d)?,\d{1,7},\d{1,2},\d{9,11},\d{1,8}\*\d{1,3}(?:\+\d{1,8}\*\d{1,3}){0,7}$/;
   // Code text back to plain text (%XX, UTF-8), and as a quoted string for the file
   function unesc(t) { try { return decodeURIComponent(String(t || "")); } catch (e) { return null; } }
   function q(t) { return "\"" + String(t).replace(/[\\"]/g, "\\$&").replace(/[\x00-\x1f]/g, "") + "\""; }
@@ -56,7 +58,7 @@
     code = String(code || "").replace(/[\r\n\t]+/g, "").trim();   // keep spaces: "First Aid"
     var m = /^MARGINUP1;(.*)$/i.exec(code);
     if (!m) return null;
-    var nodes = [], house = null, skills = null, errors = [], legs = [], dex = [], myClass = null, usage = null, sales = [], runs = [], board = null, level = 0;
+    var nodes = [], house = null, skills = null, errors = [], legs = [], dex = [], myClass = null, usage = null, sales = [], skins = [], runs = [], board = null, level = 0;
     m[1].split(";").forEach(function (part) {
       var kv = /^([a-z]+)=(.*)$/i.exec(part);
       if (kv && kv[1].toLowerCase() === "n") {
@@ -94,6 +96,10 @@
           if (/^\d{9,11},\d{1,3},[HAB?],[A-Za-z0-9 '\-:]{1,60},\d{1,4},\d{1,10}$/.test(x) && sales.length < 600) sales.push(x);
         });
       }
+      // sk=skin/skin/...: beasts you skinned, where and what they gave
+      if (kv && kv[1].toLowerCase() === "sk") {
+        kv[2].split("/").forEach(function (x) { if (SKIN.test(x) && skins.length < 600) skins.push(x); });
+      }
       // r=run/run/...: your dungeon runs (Margin Tools 1.9.2+), for the leaderboards and dungeon gold, as a file's runs.
       // Fields by ",": name, wing, id, start, secs, clear, size, lvl, money, loots, value, cv, pin, pend, class, market,
       // bosses (+), loot item:count (+), party name*CLASS*flags (+). Text comes %XX-escaped.
@@ -114,9 +120,9 @@
         });
       }
     });
-    if (!nodes.length && !house && !skills && !errors.length && !legs.length && !dex.length && !usage && !sales.length && !runs.length) return null;
-    var send = nodes.length || errors.length || legs.length || dex.length || usage || sales.length || runs.length;
-    return { count: nodes.length, errors: errors.length, legs: legs.length, dex: dex.length, usage: usage, sales: sales.length, runs: runs.length, house: house, skills: skills, myClass: myClass, level: level, text: !send ? null : "MarginScannerDB = {\n[\"fromCode\"] = 1,\n" +
+    if (!nodes.length && !house && !skills && !errors.length && !legs.length && !dex.length && !usage && !sales.length && !skins.length && !runs.length) return null;
+    var send = nodes.length || errors.length || legs.length || dex.length || usage || sales.length || skins.length || runs.length;
+    return { count: nodes.length, errors: errors.length, legs: legs.length, dex: dex.length, usage: usage, sales: sales.length, skins: skins.length, runs: runs.length, house: house, skills: skills, myClass: myClass, level: level, text: !send ? null : "MarginScannerDB = {\n[\"fromCode\"] = 1,\n" +
       (sales.length ? "[\"sales\"] = {\n" + sales.map(function (x) { return "\"" + x + "\",\n"; }).join("") + "},\n" : "") +
       (usage ? "[\"usage\"] = \"" + usage + "\",\n" : "") +
       (dex.length ? "[\"disenchant\"] = {\n" + dex.map(function (m) { return "[\"d:" + m[1] + "\"] = \"" + m[2] + ";" + m[3] + "\",\n"; }).join("") + "},\n" : "") +
@@ -126,6 +132,7 @@
       (runs.length ? "[\"runs\"] = {\n" + runs.join("") + "},\n" : "") +
       (legs.length ? "[\"legs\"] = {\n" + legs.map(function (l) { return "[\"" + l[0] + "\"] = \"" + l[1] + "\",\n"; }).join("") + "},\n" : "") +
 
+      (skins.length ? "[\"skins\"] = {\n" + skins.map(function (x) { return "\"" + x + "\",\n"; }).join("") + "},\n" : "") +
       "[\"nodes\"] = {\n" +
       nodes.map(function (n) { return "\"" + n + "\",\n"; }).join("") + "},\n},\n}\n" };
   }
@@ -185,7 +192,7 @@
   // ahSeen: a few auction ids seen in game, with server and faction (the addon keeps them at the top, not in gold):
   // they tell which market is your server's
   var TOP = { items: 1, skills: 1, scanned: 1, build: 1, version: 1, disenchant: 1, errors: 1, usage: 1, ahSeen: 1 };
-  var GOLD = { nodes: 1, legs: 1, runs: 1, sales: 1, ahSeen: 1, board: 1 };   // board: the leaderboard name, only if you opted in (1.9)
+  var GOLD = { nodes: 1, skins: 1, legs: 1, runs: 1, sales: 1, ahSeen: 1, board: 1 };   // board: the leaderboard name, only if you opted in (1.9)
   function skipString(t, i) {
     var q = t.charAt(i);
     for (i++; i < t.length; i++) {
@@ -260,7 +267,7 @@
     var top = entries(text, m.index + m[0].length - 1), gold = null;
     top.forEach(function (e) { if (e.key === "gold" && text.charAt(e.at) === "{") gold = entries(text, e.at); });
     // "Share with Margin" off in the addon (gold.nodeLog / recordClass = false): what was saved before it was turned
-    // off stays home too (gathered spots, auction sales, feature counts; the class in runs)
+    // off stays home too (gathered spots, skins, auction sales, feature counts; the class in runs)
     var off = function (k) { return (gold || []).some(function (x) { return x.key === k && /^false\b/.test(text.slice(x.at, x.end).trim()); }); };
     var noShare = off("nodeLog"), noClass = off("recordClass");
     top.forEach(function (e) {
@@ -268,7 +275,7 @@
         if (noShare && e.key === "usage") return;
         out.push(text.slice(e.start, e.end) + ",");
       } else if (e.key === "gold" && gold) {
-        var g = gold.filter(function (x) { return x.key && GOLD.hasOwnProperty(x.key) && !(noShare && (x.key === "nodes" || x.key === "sales")); });
+        var g = gold.filter(function (x) { return x.key && GOLD.hasOwnProperty(x.key) && !(noShare && (x.key === "nodes" || x.key === "skins" || x.key === "sales")); });
         if (!g.length) return;
         out.push('["gold"] = {');
         g.forEach(function (x) {

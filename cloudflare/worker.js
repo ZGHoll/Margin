@@ -91,6 +91,7 @@ function parseScan(text) {
     return countLines(text, at, end, '\n"') + countLines(text, at, end, "\n{");
   };
   const nodes = block("nodes");
+  const skins = block("skins");   // beasts skinned: where, which one, what it gave (12/29/2026)
   // runs hold tables of their own (loot, bosses), so their end is found by depth, not by the first "}" on a line
   let runs = 0;
   const RUNS = '["runs"] = {', rAt = text.indexOf(RUNS);
@@ -116,7 +117,7 @@ function parseScan(text) {
   // what Margin Tools was used for this week (counts only, Margin Tools 1.8.0+): ["usage"] = "ah:12,gold:5"
   const usage = /\["usage"\]\s*=\s*"[a-z]{2,12}:\d{1,5}(,[a-z]{2,12}:\d{1,5}){0,40}"/.test(text) ? 1 : 0;
   const sales = block("sales");   // your auction sales from mail (12/09/2026): real sales to correct the counts
-  return { items, skills, scanned, build, nodes, runs, errors, legs, disenchants, usage, sales };
+  return { items, skills, scanned, build, nodes, skins, runs, errors, legs, disenchants, usage, sales };
 }
 
 // Contributor names: blocked words (vulgarity, slurs) and links. The hourly job checks names again (and also
@@ -186,7 +187,7 @@ async function handleUpload(request, env) {
   const skillCount = scan.skills;
   const now = Math.floor(Date.now() / 1000);
   const hasScan = itemCount >= MIN_ITEMS || skillCount > 0;
-  const hasPlay = scan.nodes > 0 || scan.runs > 0 || scan.errors > 0 || scan.legs > 0 || scan.disenchants > 0 || scan.usage > 0 || scan.sales > 0;   // node positions, dungeon runs or error notes, even without an item scan
+  const hasPlay = scan.nodes > 0 || scan.skins > 0 || scan.runs > 0 || scan.errors > 0 || scan.legs > 0 || scan.disenchants > 0 || scan.usage > 0 || scan.sales > 0;   // node positions, dungeon runs or error notes, even without an item scan
   if (!hasScan && !hasPlay) {
     return reply(request, 400, { ok: false, error: `Nothing to send yet: only ${itemCount} items, and no gathered nodes or dungeon runs. Gather some herbs or ore, or run /margin scan, then /reload and upload again.` });
   }
@@ -214,7 +215,7 @@ async function handleUpload(request, env) {
   if (nameRejected) name = "";  // the scan still counts; the name is simply not kept
   const record = {
     key, at: now, who, name: saysName ? name : null,
-    scanned: scan.scanned, build: scan.build, counts: { items: itemCount, skills: skillCount, nodes: scan.nodes, runs: scan.runs },
+    scanned: scan.scanned, build: scan.build, counts: { items: itemCount, skills: skillCount, nodes: scan.nodes, skins: scan.skins, runs: scan.runs },
     raw: text,  // the hourly job reads the items and skill levels from this
   };
   // Kept 30 days: the hourly job copies each scan within the hour, so the store doesn't grow forever.
@@ -228,7 +229,7 @@ async function handleUpload(request, env) {
   // the scan is stored: a failed note below only means a repeat isn't caught, never a failed upload
   try { await env.SCANS.put("dup:" + digest, key, { expirationTtl: 90 * 86400 }); } catch (e) { /* see above */ }
   try { await env.SCANS.put(rlKey, "1", { expirationTtl: RATE_LIMIT_SECONDS }); } catch (e) { /* the memory limit still holds */ }
-  return reply(request, 200, { ok: true, items: itemCount, skills: skillCount, nodes: scan.nodes, runs: scan.runs, scanned: scan.scanned, nameRejected });
+  return reply(request, 200, { ok: true, items: itemCount, skills: skillCount, nodes: scan.nodes, skins: scan.skins, runs: scan.runs, scanned: scan.scanned, nameRejected });
 }
 
 // Site error reports: when margintools.app hits a script error on someone's device, the page sends a short note

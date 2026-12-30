@@ -147,6 +147,9 @@ def main():
     write_europe()   # PricesEU.lua, for players on the European servers
     from routes_lua import write_routes
     write_routes()  # farm routes for /margin route, from site/routes.json, reordered round legs players found blocked
+    sys.path.insert(0, str(HERE.parent / "routes"))
+    from build_skins import write as write_skins
+    write_skins(fresh=True)   # where to skin (Skins.lua), with what players skinned since
     display, notes, suffix = None, None, ""
     if prices_only:
         today = datetime.now(timezone.utc)

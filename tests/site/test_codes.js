@@ -54,6 +54,9 @@ for (const need of ["function codeToFile", "rememberHouse", "skills"]) check("sy
   check("sales read from a code, odd ones dropped", sl && sl.sales === 2 && sl.text.indexOf('["sales"] = {\n"1800000000,1,H,7054,1,60000",\n"1800000100,1,B,Bolt of Silk Cloth,20,90",\n},') !== -1, sl && sl.text);
   const so = codeToFile("MARGINUP1;v=1.8.3;s=1800000000,1,H,7054,1,60000");
   check("sales alone make a code worth sending", so && so.text && so.sales === 1, so);
+  // sk=: beasts skinned (12/29/2026); odd ones are dropped, and they alone make a code worth sending
+  const sk = codeToFile("MARGINUP1;v=2.1;sk=1452,52.4,14.9,7431,57,1798600000,8170*2+15408*1/1452,52.4,14.9,7431,57,1798600000,abc/1,2,3");
+  check("skins read from a code, odd ones dropped", sk && sk.skins === 1 && sk.count === 0 && sk.text.indexOf('["skins"] = {\n"1452,52.4,14.9,7431,57,1798600000,8170*2+15408*1",\n},') !== -1, sk && sk.text);
   {
     const h = codeToFile("MARGINUP1;v=1.4.8;h=1:113;n=1411,52.1,70.2,2447,1800000000");
     check("upload code: carries the house", h && h.house && h.house.ruleset === "1" && h.house.house === "113", JSON.stringify(h && h.house));

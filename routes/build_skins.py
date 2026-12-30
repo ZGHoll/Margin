@@ -74,9 +74,13 @@ def load():
         found = json.loads(FOUND.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         found = {}
+    if not isinstance(found, dict):
+        found = {}
+    leather = {i for b in beasts.values() for i in b["skin"]}
     for k, f in (found.get("beasts") or {}).items():
         e, n = int(k), f["n"]
-        got = {i: round(q / n, 3) for i, q in f["items"].items() if q / n >= 0.004}
+        # (what's known to come from skins, or comes often: not somebody's odd quest item)
+        got = {i: round(q / n, 3) for i, q in f["items"].items() if q / n >= (0.004 if i in leather else 0.15)}
         if e in beasts:
             if n >= FOUND_BETTER and n > beasts[e]["seen"]:
                 beasts[e]["skin"], beasts[e]["seen"] = got, n
@@ -222,8 +226,28 @@ def lua(out, beasts):
     return "\n".join([*lines, "} }", ""])
 
 
-def write():
-    """For release.py: keeps the Skins.lua there is when something is wrong."""
+def learn():
+    """What players skinned since: the site's found-skins.json, from the hourly update."""
+    import time
+    import urllib.request
+    try:
+        site = json.loads((HERE.parent / "config.json").read_text(encoding="utf-8")).get("site_url")
+    except (OSError, ValueError):
+        site = None
+    try:
+        request = urllib.request.Request(f"{(site or 'https://margintools.app').rstrip('/')}/{FOUND.name}?t={int(time.time())}", headers={"User-Agent": "margin-release"})
+        with urllib.request.urlopen(request, timeout=30) as response:
+            body = response.read()
+        json.loads(body)
+        FOUND.write_bytes(body)
+    except Exception as err:   # what's in the repo still applies
+        print(f"Skins: no {FOUND.name} ({err}).")
+
+
+def write(fresh=False):
+    """For release.py (fresh: with the newest uploads): keeps the Skins.lua there is when something is wrong."""
+    if fresh:
+        learn()
     try:
         out, beasts = grounds()
         if len(out) < 40:
