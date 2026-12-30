@@ -27,20 +27,25 @@ check("walking in and out isn't a run", W([run(1000, secs=70), run(2000, secs=90
 check("nothing looted isn't one", W([run(1000), run(2000)]) is None)
 rows = W([run(5000, money=1), run(1000, money=1), run(1690, money=1)])
 check("oldest first, the walk back in noted", [(r["start"], r["_gap"]) for r in rows] == [(1000, 0), (1690, 90), (5000, 0)], rows)
-check("a gap of over five minutes is a break", W([run(1000, money=1), run(1901, money=1)])[1]["_gap"] == 0)
+check("longer outside counts as five minutes", W([run(1000, money=1), run(1960, money=1)])[1]["_gap"] == 300)
+check("a quarter of an hour still does", W([run(1000, money=1), run(2500, money=1)])[1]["_gap"] == 300)
+check("longer than that and they had stopped", W([run(1000, money=1), run(2501, money=1)])[1]["_gap"] == 0)
 check("exactly five still counts", W([run(1000, money=1), run(1900, money=1)])[1]["_gap"] == 300)
 check("the same second twice (a bad clock) doesn't go negative", W([run(1000, money=1), run(1100, money=1)])[1]["_gap"] == 0)
+
+two = u.solo_farms([dict(run(1000 + k * 900, money=1), _who=w) for w, ks in (("home", range(0, 5)), ("work", range(3, 9)), ("else", (20, 21))) for k in ks])
+check("two files that share runs are one player, each run once", sorted(len(v) for v in two.values()) == [2, 9], {k: len(v) for k, v in two.items()})
 
 # the numbers
 gold = lambda r: r["money"]
 A = u.solo_farms([dict(run(1000 + k * 720, money=100000, cls="MAGE"), _who="a") for k in range(4)]
                  + [dict(run(90000 + k * 1800, secs=1200, money=60000, cls="WARRIOR"), _who="b") for k in range(2)])
 n = u.solo_numbers(A, gold)
-# a: 10g in 600 + 90 s on average (three gaps of 120 s, four runs) = 5.2 an hour, held to 5: 50g; b: 6g in 1200 s = 18g
-check("each player once, at most five an hour", n[0] == (500000 + 180000) // 2, n)
+# a: 10g in 600 + 90 s on average (three gaps of 120 s, four runs) = 5.2 an hour, held to 5: 50g; b: 6g in 1200 + 150 s (ten minutes outside count as five) = 16g
+check("each player once, at most five an hour", n[0] == (500000 + 160000) // 2, n)
 check("a run, minutes, runs, players", n[1:] == [80000, 15, 6, 2], n)
 check("one player isn't enough to say", u.solo_numbers({"a": A["a"]}, gold) == [0, 0, 0, 4, 1], u.solo_numbers({"a": A["a"]}, gold))
-lucky = u.solo_farms([dict(run(1000 + k * 3600, money=100 if k else 1000000), _who=w) for w in "ab" for k in range(4)])
+lucky = u.solo_farms([dict(run(1000 + k * 3600 + 7 * (w == "b"), money=100 if k else 1000000), _who=w) for w in "ab" for k in range(4)])
 check("one lucky epic counts as four middle runs", u.solo_numbers(lucky, gold)[1] == (400 + 300) // 4, u.solo_numbers(lucky, gold))
 check("no runs: nothing", u.solo_numbers({}, gold) == [0, 0, 0, 0, 0])
 
@@ -82,5 +87,11 @@ if lua:
     check("and Lua reads it", out.stdout.split() == ["Zul'Farrak", "19000", "10", "5", "2", "10", "100"], out.stdout + out.stderr)
 (tmp / "dungeons.json").write_text("{}", encoding="utf8")
 check("no solo runs anywhere: nothing in the file", u.addon_solo({"1:113": {}}) == {})
+saved = '["runs"] = {\n{\n["i"] = "Zul\'Farrak",\n["secs"] = 600,\n["items"] = {\n[4306] = 20,\n[4338] = ' + "9" * 400 + ',\n[14047] = 3,\n},\n},\n},'
+check("a count nobody could loot is left out of a file", u.parse_runs(saved)[0]["items"] == {"4306": 20, "14047": 3}, u.parse_runs(saved))
+u.SOLO_RUNS.clear()
+u.SOLO_RUNS["Zul'Farrak"] = {"a": [dict(run(1, items={"4306": 10 ** 400}), _gap=0)] * 3, "b": [dict(run(1, items={"4306": 1}), _gap=0)]}
+u.build_dungeons({"1:113": silk}, {"ah_cut": 0.05}, "now")
+check("and never costs the dungeons their table", json.loads((tmp / "dungeons.json").read_text(encoding="utf8")).get("dungeons"))
 print(f"test_solo_farms.py: {'all passed' if not fails else str(fails) + ' failed'}")
 sys.exit(1 if fails else 0)
