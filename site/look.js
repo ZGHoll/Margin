@@ -491,7 +491,7 @@
     if (g) { e.preventDefault(); const [sec, tab] = g.dataset.to.split("/"); if (g.dataset.pick) MarginLook.pick(sec, g.dataset.pick); leave(() => A.go(sec, tab)); }
   });
   const table = (rows, a, b, c) => `<div class="k-tb"><div class="k-th"><span>${a}</span><span>${b}</span><span>${c}</span></div>` +
-    rows.map(r => `<div class="k-tr"${r.d === undefined ? "" : ` data-h="${r.d}"`}>${ico(r.id)}<b>${r.id ? tip(r.id, r.n, r.rq) : esc(r.n)}</b><span class="k-soft">${r.q || ""}</span><span class="k-w">${r.w}</span></div>`).join("") + "</div>";
+    rows.map(r => `<div class="k-tr"${r.d === undefined ? "" : ` data-h="${r.d}"`}>${r.icon || ico(r.id)}<b>${r.id ? tip(r.id, r.n, r.rq) : esc(r.n)}</b><span class="k-soft">${r.q || ""}</span><span class="k-w">${r.w}</span></div>`).join("") + "</div>";
 
   // ------------------------------------------------------------------ pages
   const pages = {}, wants = {}, room = () => look.clientWidth + "x" + innerHeight + "x" + innerWidth;

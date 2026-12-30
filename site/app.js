@@ -452,6 +452,36 @@
     return out;
   }
 
+  // Where to skin (skins.json from routes/build_skins.py): what a beast's skin gives and what it drops itself, each at
+  // the house's price after its cut, never under what a vendor pays; best gold per hour first.
+  function skinRows(sd, data, s) {
+    var cut = 1 - s.gCut, worth = {};
+    function each(item, vendor) {
+      var found = priceFor(data, s.house, item, s.gBasis, false);
+      return Math.max(vendor || 0, found ? found.price * cut : 0);
+    }
+    Object.keys(sd.beasts).forEach(function (e) {
+      var b = sd.beasts[e], own = 0;
+      b.own.forEach(function (o) { own += o[1] * each(o[0], o[2] / 1e4); });
+      worth[e] = { skin: b.skin, own: own };
+    });
+    return sd.grounds.map(function (r) {
+      var gives = {}, own = 0, per;
+      r.beasts.forEach(function (k) {
+        var w = worth[k[0]];
+        own += w.own * k[1];
+        Object.keys(w.skin).forEach(function (i) { gives[i] = (gives[i] || 0) + w.skin[i] * k[1]; });
+      });
+      var list = Object.keys(gives).map(function (i) { return { id: i, q: gives[i], v: gives[i] * each(i, 0) }; }).sort(function (a, b) { return b.v - a.v || b.q - a.q; });
+      per = list.reduce(function (t, g) { return t + g.v; }, own);
+      return { route: r, perNode: per, perHour: per * r.nodes_per_hour, gives: list, own: own };
+    }).sort(function (a, b) { return b.perHour - a.perHour; });
+  }
+  var skinsPromise = null;
+  function loadSkins() {
+    return skinsPromise || (skinsPromise = freshJson("skins.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (j) { if (!j) skinsPromise = null; return j; }));
+  }
+
   // Dungeons (dungeons.json from update_data.py). Returns rows, best gold per hour per player first.
   // split: players sharing the loot (0 = the dungeon's usual group); level: hide dungeons above it (0 = all).
   // vd (verified.json "dungeons"): once a dungeon has 3+ recorded runs by 2+ players, its real median clear time
@@ -6048,7 +6078,7 @@
     skillText: skillText, sourceSegments: sourceSegments, npcUrl: npcUrl, itemUrl: wowheadItem, speedText: speedText, profIcon: function (n) { return ICONS[n] || KIND_ICONS[n === "Mining" ? "ore" : n === "Herbalism" ? "herb" : ""] || ICONS._; }, quality: qualityOf,
     professions: professionNames, setProfession: function (n) { $("profession").value = n; onProfessionChange(); },
     routeRows: routeRows, dungeonRows: dungeonRows, soloFarmRows: soloFarmRows, flipRows: flipRows, flipTotal: flipTotal, tomtom: tomtomLines,
-    routes: loadRoutes, dungeons: loadDungeons, flips: loadFlips, verified: loadVerified, art: loadArt, boards: loadBoards, clock: lbClock, mapping: mappingCard,
+    routes: loadRoutes, skins: loadSkins, skinRows: skinRows, dungeons: loadDungeons, flips: loadFlips, verified: loadVerified, art: loadArt, boards: loadBoards, clock: lbClock, mapping: mappingCard,
     dungeonArt: dungeonArt, zoneArt: zoneArt, histIndex: loadHistIndex, shard: loadShard, series: seriesInfo, topTraded: topTraded,
     raidLines: raidLines, raidCraft: raidCraftCost, raidLasts: raidLasts, raidThanks: raidThanks, raidCustom: raidCustom, raidPrefs: raidPrefs,
     saveRaid: function () { saveObj("forever-raid2", raidPrefs); }, suggest: function () { return errorUrl + "/suggest"; },

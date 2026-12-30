@@ -52,14 +52,14 @@
   function mapArt(x, art, el, top, bottom) {
     const r = x.route, W = el.clientWidth || 700, H = el.clientHeight || 700, RATIO = 616 / 934, wp = r.waypoints, X = wp.map(p => p[0]), Y = wp.map(p => p[1]);
     const x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), aw = W - (phone() ? 52 : 150), ah = Math.max(120, H - top - bottom);
-    const mw = Math.min(aw / Math.max(0.05, (x1 - x0) / 100), ah / Math.max(0.05, (y1 - y0) / 100 * RATIO), Math.max(W * 1.9, 1500)), mh = mw * RATIO;
+    const mw = Math.min(aw / Math.max(0.05, (x1 - x0) / 100), ah / Math.max(0.05, (y1 - y0) / 100 * RATIO), r.stands ? Math.max(W * 3, 2400) : Math.max(W * 1.9, 1500)), mh = mw * RATIO;
     const L = (phone() ? W / 2 : W / 2 + 26) - (x0 + x1) / 200 * mw, T = top + ah / 2 - (y0 + y1) / 200 * mh;
     const pts = wp.map(p => [L + p[0] / 100 * mw, T + p[1] / 100 * mh]);
-    const kinds = Object.keys(r.mix).sort((a, b) => r.mix[b] - r.mix[a]), size = pts.length > 90 ? 3 : pts.length > 45 ? 3.8 : 4.8, file = A.zoneArt(art, r.zone);
+    const kinds = Object.keys(r.mix || {}).sort((a, b) => r.mix[b] - r.mix[a]), size = pts.length > 90 ? 3 : pts.length > 45 ? 3.8 : 4.8, file = A.zoneArt(art, r.zone);
     const h = Math.max(H * 0.5, Math.min(H, T + y1 / 100 * mh + 110));
     const at = [0];
     for (let n = 1; n <= pts.length; n++) { const a = pts[n - 1], b = pts[n % pts.length]; at[n] = at[n - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]); }
-    x.loop = { pts, at, W, H, size, kind: pts.map((p, n) => kinds.indexOf((r.point_nodes || [])[n])), far: at[pts.length], me: 0, pick: 0 };
+    x.loop = { stands: r.stands ? r.stands.map(p => [L + p[0] / 100 * mw, T + p[1] / 100 * mh]) : null, pts, at, W, H, size, kind: pts.map((p, n) => kinds.indexOf((r.point_nodes || [])[n])), far: at[pts.length], me: 0, pick: 0 };
     return `<div class="k-pw k-map" style="height:${h.toFixed(0)}px">${file ? `<div class="k-zone" data-pic="${file}" style="left:${L.toFixed(1)}px;top:${T.toFixed(1)}px;width:${mw.toFixed(1)}px;height:${mh.toFixed(1)}px"></div>` : ""}</div><canvas class="k-rt" aria-hidden="true"></canvas>`;
   }
   // The loop draws itself, a dot walks it, and what one loop pays counts up with it. On a canvas of its own: the map
@@ -71,6 +71,11 @@
     if (cv.width !== Math.round(o.W * px)) { cv.width = Math.round(o.W * px); cv.height = Math.round(o.H * px); cv.style.width = o.W + "px"; cv.style.height = o.H + "px"; }
     c.setTransform(px, 0, 0, px, 0, 0);
     c.clearRect(0, 0, o.W, o.H);
+    if (o.stands) {   // where the beasts stand, quietly under the loop
+      c.fillStyle = grey ? "#fff" : "#f4e6bf"; c.strokeStyle = dark; c.lineWidth = 1.4;
+      for (const p of o.stands) { c.globalAlpha = 0.62; c.beginPath(); c.arc(p[0], p[1], 2.7, 0, 6.2832); c.stroke(); c.fill(); }
+      c.globalAlpha = 1;
+    }
     let x = P[0][0], y = P[0][1];
     c.beginPath(); c.moveTo(x, y);
     for (let k = 1; k <= n && o.at[k - 1] < o.far; k++) {

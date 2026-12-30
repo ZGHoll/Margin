@@ -237,6 +237,20 @@ def lua(out, beasts):
     return "\n".join([*lines, "} }", ""])
 
 
+def site(out, beasts):
+    """The same grounds for margintools.app (site/skins.json), as routes: Gathering's Skins pick."""
+    used = sorted({e for g in out for e in g["kinds"]})
+    rows = []
+    for g in out:
+        ks = [e for e, _ in sorted(g["kinds"].items(), key=lambda t: (-t[1], t[0]))]
+        total = g["kinds"].total()
+        rows.append({"id": g["id"], "zone": g["name"], "zone_id": g["zone"], "profession": "Skinning", "what": g["what"], **({"where": g["where"]} if g.get("where") else {}),
+                     "low": g["low"], "high": g["high"], "skill": g["skill"], "loop_minutes": g["minutes"], "nodes_per_hour": g["per_hour"],
+                     "waypoints": [[round(x, 1), round(y, 1)] for x, y, _ in g["stops"]], "stands": [[x, y] for x, y in g["spots"]],
+                     "beasts": [[e, round(g["kinds"][e] / total, 3)] for e in ks]})
+    return {"beasts": {str(e): {"name": beasts[e]["name"], "skin": {str(i): q for i, q in beasts[e]["skin"].items()}, "own": [list(o) for o in beasts[e]["own"]]} for e in used}, "grounds": rows}
+
+
 def learn():
     """What players skinned since: the site's found-skins.json, from the hourly update."""
     import time
