@@ -274,6 +274,23 @@ def to_lua(data, extras=True, europe=False):
                 lines.append(f"      [{lua_string(key)}] = \"{text}\",")
         lines.append("    },")
         lines.append("  },")
+    # Dungeons farmed alone, from players' own solo runs (12/29/2026): {name, copper/hr (0: too few runs), a run, minutes, runs,
+    # players, { CLASS = {the same five} }}, and how many of those runs kill each boss, in percent.
+    solo = data.get("solo") or {}
+    if solo.get("rows"):
+        five = lambda r: ",".join(str(int(x)) for x in r[:5])
+        lines.append("  solo = {")
+        for key, rows in sorted(solo["rows"].items()):
+            cells = []
+            for r in rows:
+                by = ",".join(f"{c}={{{five(v)}}}" for c, v in sorted((r[6] or {}).items()) if re.fullmatch(r"[A-Z]{4,12}", c))
+                cells.append(f"{{{lua_string(r[0])},{five(r[1:6])},{{{by}}}}}")
+            lines.append(f"    [{lua_string(key)}] = {{{','.join(cells)}}},")
+        lines.append("  },")
+        lines.append("  soloKills = {")
+        for name, kills in sorted((solo.get("kills") or {}).items()):
+            lines.append(f"    [{lua_string(name)}] = {{{','.join(f'{{{lua_string(b)},{int(n)}}}' for b, n in kills)}}},")
+        lines.append("  },")
     lines.append("  dungeons = {")
     for key, rows in sorted((data.get("dungeons") or {}).items()):
         cells = []
