@@ -98,7 +98,7 @@
       }
       // sk=skin/skin/...: beasts you skinned, where and what they gave
       if (kv && kv[1].toLowerCase() === "sk") {
-        kv[2].split("/").forEach(function (x) { if (SKIN.test(x) && skins.length < 600) skins.push(x); });
+        kv[2].split("/").forEach(function (x) { if (SKIN.test(x) && skins.length < 2000) skins.push(x); });
       }
       // r=run/run/...: your dungeon runs (Margin Tools 1.9.2+), for the leaderboards and dungeon gold, as a file's runs.
       // Fields by ",": name, wing, id, start, secs, clear, size, lvl, money, loots, value, cv, pin, pend, class, market,

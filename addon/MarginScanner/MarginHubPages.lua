@@ -91,6 +91,7 @@ local CARD_W, CARD_H = (PW - 3 * GAP) / 4, 92
 -- The middle of where a route runs, as parts of its zone's map.
 local function middle(r)
   if not r then return end
+  if MarginSkins and MarginSkins.is(r) then local v = MarginSkins.view(r) return v[1] / 100, v[2] / 100 end
   local x, y, n = 0, 0, 0
   if type(r.pts) == "table" then
     for i = 1, #r.pts - 1, 2 do x, y, n = x + r.pts[i], y + r.pts[i + 1], n + 1 end
@@ -129,7 +130,6 @@ local function zoneArt(f, left, W, from, tall, layer, rise)
       local k = W / L.layerWidth * (zoom or 1)
       local wide, high = L.layerWidth * k, L.layerHeight * k
       local fx, fy = middle(route)
-      if route and route.view then fx, fy = route.view[1] / 100, route.view[2] / 100 end
       -- the route's middle right of the card's, where nothing is written, but never past the map's edge
       off = fx and math.max(0, math.min(wide - W, fx * wide - W * (layer and 0.7 or 0.5))) or 0
       top = from or math.max(0, math.min(high - tall, (fy or 0.5) * high - tall / 2))
@@ -1010,7 +1010,7 @@ local function markOf(r) return r.prof == "Mining" and ORE_MARK or isSkins(r) an
 local function routeRow(x)
   local r = x.route
   if isSkins(r) then
-    return { name = WHITE .. r.zone .. "|r", mark = SKIN_MARK, sub = MarginSkins.what(r) .. ", " .. MarginSkins.levels(r), mid = grey("skill " .. r.skill),
+    return { name = WHITE .. r.zone .. "|r", mark = SKIN_MARK, sub = MarginSkins.what(r) .. ", " .. MarginSkins.levels(r), mid = grey(r.skill > 1 and "skill " .. r.skill or "any skill"),
       value = (x.est or 0) > 0 and perHour(x.est) or grey("no price yet"), go = function() HB.open("route", r.id) end }
   end
   return { name = WHITE .. r.zone .. "|r", mark = markOf(r), sub = (r.skill or 0) .. "+", mid = math.floor((MarginRoute.info(r) or 0) + 0.5) .. grey(" min loop"),
@@ -1170,16 +1170,8 @@ local function zoneMap(parent)   -- the zone's map from the game's files, with r
       if near then near(nil) end
       return whole(map)
     end
-    if not ground.view then
-      local x1, x2, y1, y2 = 100, 0, 100, 0
-      for a, b in tostring(ground.sp or ""):gmatch("([%d.]+),([%d.]+)") do
-        a, b = tonumber(a), tonumber(b)
-        x1, x2, y1, y2 = math.min(x1, a), math.max(x2, a), math.min(y1, b), math.max(y2, b)
-      end
-      if x2 < x1 then x1, x2, y1, y2 = 0, 100, 0, 100 end
-      ground.view = { (x1 + x2) / 2, (y1 + y2) / 2, math.max(1, math.min(3.6, 72 / math.max(x2 - x1, y2 - y1, 1))) }
-    end
-    local v, k = ground.view, ground.view[3]
+    local v = MarginSkins.view(ground)
+    local k = v[3]
     m.view = { math.max(0, math.min(100 - 100 / k, v[1] - 50 / k)), math.max(0, math.min(100 - 100 / k, v[2] - 50 / k)), k }
     whole(nil)
     near = near or zoneArt(m.art, 0, MAP_W, false, MAP_H)
@@ -1340,7 +1332,7 @@ HB.add("gathering", { key = "route", tab = "routes", hidden = true, feature = "g
     drop(m)
     if not (r and avoiding) then return end
     MarginUI.click()
-    if not MarginLoop.avoidShape(r.map, shape) then
+    if not MarginLoop.avoidShape(r.map, shape, p.map.view[3]) then
       local size = MarginRoute.mapSize(r.map) or { 4000, 2667 }
       for i, a in ipairs(MarginLoop.avoided(r.map)) do
         if MarginLoop.covers(a, shape[1], shape[2], size) then
@@ -1442,7 +1434,11 @@ end, refresh = function(p, id, fresh)
   local pts, mins, nph, _, by = nil, MarginRoute.info(r)
   if plan then pts, mins, nph = plan.pts, plan.mins, plan.nph else pts = MarginRoute.unpackRoute(r).pts end
   local est
-  for _, x in ipairs(MarginRoute.allRanked()) do if x.route == r then est = x.est end end
+  if skins and plan then   -- (this loop's own beasts, at your pace once there is one)
+    by = plan.by
+    mins, nph = MarginSkins.paced(r, mins, nph)
+    est = MarginSkins.estimate(r, nph, by)
+  else for _, x in ipairs(MarginRoute.allRanked()) do if x.route == r then est = x.est end end end
   local picked = 0
   for _, k in ipairs(kinds) do if picks.focus and picks.focus[k.name] then picked = picked + 1 end end
   local stops = math.floor(#pts / 2)
@@ -1454,8 +1450,10 @@ end, refresh = function(p, id, fresh)
   if #kinds == 0 then need = r.skill or 0 end
   local many = ore and "veins" or skins and "beasts" or "herbs"
   local own = skins and MarginSkins.pace(r) or nil
+  local later = skins and skill and not picks.all and picked == 0 and skill < (r.skill or 0) and r.skill or nil   -- (not for your skill yet)
   if skins then
-    p.h.set(r.zone .. ": " .. MarginRoute.wordOf(r), picked > 0 and ("skill " .. need .. " \194\183 " .. picked .. " of " .. #kinds .. " kinds picked") or ("skill " .. need .. " \194\183 " .. MarginSkins.levels(r) .. (r.where and " \194\183 " .. r.where or "")),
+    if picked == 0 then need = r.skill or 0 end
+    p.h.set(r.zone .. ": " .. MarginRoute.wordOf(r), picked > 0 and ("skill " .. need .. " \194\183 " .. picked .. " of " .. #kinds .. " kinds picked") or ((need > 1 and "skill " .. need or "any skill") .. " \194\183 " .. MarginSkins.levels(r) .. (r.where and " \194\183 " .. r.where or "")),
       stops > 0 and (est or 0) > 0 and perHour(est) or "",
       stops > 0 and (plural(stops, "stop", "stops") .. " \194\183 " .. (own and "you skin " or "about ") .. math.floor((nph or 0) + 0.5) .. (own and " an hour here" or " beasts an hour")) or "")
   else p.h.set(routeName(r), picked > 0 and ("skill " .. need .. " \194\183 " .. picked .. " of " .. #kinds .. " " .. many .. " picked") or ("skill " .. need .. " gets most of it"),
@@ -1471,17 +1469,20 @@ end, refresh = function(p, id, fresh)
     b.pick((picks.full and true or false) == b.full)
   end
   set(p.hint, avoiding and "Click or draw to avoid. Click it to undo." or stops == 0 and "Nothing left: tick more"
-    or skins and "Small dots: where they stand" or plan and #LP.stops(r) > stops and "Small dots: not on this loop" or "")
+    or later and "Opens at Skinning " .. later or skins and "Small dots: where they stand" or plan and #LP.stops(r) > stops and "Small dots: not on this loop" or "")
   p.all:SetShown(picked > 0)
   set(p.focus.note, picked == 0 and plan and "leave empty for all" or "")
   set(p.none, plan and "" or "Picking what to go for comes with the next route update.")
   local tick = skill ~= nil and plan ~= nil   -- (your own skill is known: it can leave out what's above it)
-  local shown = math.min(#kinds, skins and 6 or KINDS)
+  local rest = skins and #kinds > 6 and #kinds - 5 or 0   -- (no room for all: the last line says how many more, and how much of it they are)
+  local shown = rest > 0 and 6 or math.min(#kinds, KINDS)
   local step = math.min(24, math.floor((p.focus.h - 32 - (skins and GIVES_H + (tick and 24 or 0) or 46)) / math.max(shown, 1)))   -- (13 herbs in the Barrens still fit)
   for i, b in ipairs(p.kinds) do
     local k = i <= shown and kinds[i] or nil
-    b.kind = k
+    local last = rest > 0 and i == shown
+    b.kind = not last and k or false
     b:SetShown(k ~= nil)
+    b.tick:SetShown(not last)
     if k then
       b:SetPoint("TOPLEFT", 13, -(32 + (i - 1) * step))
       b:SetHeight(step)
@@ -1489,6 +1490,11 @@ end, refresh = function(p, id, fresh)
       local able = picks.all or not skill or k.skill <= skill
       b.set(able and (picked == 0 or picks.focus[k.name]) and true or false, k.name, not able and ("needs " .. k.skill) or (k.share < 0.01 and "under 1%" or math.floor(k.share * 100 + 0.5) .. "%"),
         picks.focus and picks.focus[k.name] or false)
+      if last then
+        local share = 0
+        for j = i, #kinds do share = share + kinds[j].share end
+        b.set(false, "and " .. rest .. " more", math.floor(share * 100 + 0.5) .. "%", false)
+      end
     end
   end
   p.rule:SetShown(tick or skins)
@@ -1528,7 +1534,7 @@ end, refresh = function(p, id, fresh)
     if drops >= 1 then line(DROPS, WHITE .. "What it drops itself|r", coins(drops)) end
     p.pace:ClearAllPoints()
     p.pace:SetPoint("TOPLEFT", 13, -(y + 8))
-    set(p.pace, own and "By your own pace here." or "The pace is an estimate. After 20 skins here it goes by your own.")
+    set(p.pace, own and "By your own pace here." or (gdb() or {}).nodeLog and "The pace is an estimate. After 20 skins here it goes by your own." or "The pace is an estimate.")
   end
   for i, g in ipairs(p.gives) do g:SetShown(i <= given) end
   p.keep:SetLabel(avoiding and "Done" or "Avoid an area")
@@ -1590,9 +1596,10 @@ function HB.nodeRows(map, kind)   -- kind: only "herb", "ore" or "skin"
   end
   if not kind or kind == "skin" then   -- your skins, by the leather they gave
     for _, s in ipairs((gdb() or {}).skins or {}) do
-      local m, at, id = tostring(s):match("^(%d+),[^,]*,[^,]*,%d+,%d+,(%d+),(%d+)")
-      m, id = tonumber(m), tonumber(id)
-      if id and (not map or m == map) then
+      local m, at, got = tostring(s):match("^(%d+),[^,]*,[^,]*,%d+,%d+,(%d+),([%d*+]+)$")
+      m = tonumber(m)
+      for id in tostring(m and (not map or m == map) and got or ""):gmatch("(%d+)%*") do   -- (a hide and the leather with it: one of each)
+        id = tonumber(id)
         local e = by["s" .. id]
         if not e then e = { id = id, n = 0, at = 0, zones = {}, z = 0, skin = true } by["s" .. id] = e order[#order + 1] = e end
         e.n, e.at = e.n + 1, math.max(e.at, tonumber(at) or 0)

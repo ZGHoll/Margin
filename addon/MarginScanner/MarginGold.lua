@@ -527,6 +527,7 @@ local function itemKind(id)
     if subclassID == 6 then return "skin" end
   end
 end
+MT.itemKind = itemKind
 
 local function lootItemIds()
   local ids = {}
@@ -565,7 +566,7 @@ local function classify()
     src, why = "fish", fishing and "fishing loot" or "after a Fishing cast"
   elseif kind == "Item" then
     src, why = nil, "opened from an item (disenchant, lockbox, clam)"
-  elseif recent == "skin" and age <= CAST_WINDOW then
+  elseif recent == "skin" and age <= CAST_WINDOW and not lastCast.used then
     src, why = "skin", "after a Skinning cast"
   elseif kind == "GameObject" then
     if recent == "gather" and age <= CAST_WINDOW then src, why = "gather", "node, after a gathering cast"
@@ -711,9 +712,11 @@ local function onLootOpen()
     MarginRoute.gathered(lootItemIds())
   end
   if src == "gather" and db.nodeLog and MarginUI.on("gather") then MT.recordNode() end
-  -- (only right after the cast: leather that's simply loot isn't a skin)
-  if src == "skin" and kind == "Creature" and lastCast and lastCast.src == "skin" and GetTime() - lastCast.at <= CAST_WINDOW
-    and MarginSkins then MarginSkins.looted(guid) end
+  -- (one skin a cast: leather that's simply loot isn't one, and the next corpse you loot right after is its own)
+  if src == "skin" and lastCast and lastCast.src == "skin" and not lastCast.used and GetTime() - lastCast.at <= CAST_WINDOW then
+    lastCast.used = true
+    if kind == "Creature" and MarginSkins then MarginSkins.looted(guid) end
+  end
 end
 
 -- ---------------------------------------------------------------- the window

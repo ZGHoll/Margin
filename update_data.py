@@ -1937,27 +1937,28 @@ def build_found(scans, updated):
     return len(spots)
 
 
-SKINS_PER_PLAYER = 300                   # skins of one kind of beast that count from one player
+SKINS_PER_PLAYER = 60                    # skins of one kind of beast that count from one player
 SKIN_SAME = 30                           # yards: beasts wander, so skins that close together are one place
 
 
 def build_found_skins(scans, updated):
     """Beasts players skinned -> site/found-skins.json: what each kind gave in all, and where the ones stand that
-    routes/skins.json has no place for in that zone ([zone, x, y, creature]). Nothing about who. routes/build_skins.py
-    makes the hunting grounds with it. Returns how many skins counted."""
+    routes/skins.json has no place for in that zone ([zone, x, y, creature]), once two players skinned one there. How many
+    players, but nothing about who. routes/build_skins.py makes the hunting grounds with it. Returns how many skins counted."""
     sys.path.insert(0, str(Path(__file__).resolve().parent / "routes"))
     import build_routes as br
     zm = br.ZoneMap(br.load("zone_grid.json"))
     known = {(int(zone), int(p[0])) for zone, places in br.load("skins.json")["places"].items() for p in places}
-    beasts, spots, new = {}, [], {}
-    for scan in newest_scans(scans).values():
+    beasts, spots, new, there = {}, [], {}, {}
+    for who, scan in newest_scans(scans).items():
         took, mine = Counter(), Counter()
         for m, x, y, npc, level, _when, got in scan.get("skins") or []:
             if took[npc] >= SKINS_PER_PLAYER:
                 continue
             took[npc] += 1
-            b = beasts.setdefault(npc, {"n": 0, "low": 0, "high": 0, "items": Counter()})
+            b = beasts.setdefault(npc, {"n": 0, "players": 0, "low": 0, "high": 0, "items": Counter()})
             b["n"] += 1
+            b["players"] += took[npc] == 1
             if 1 <= level <= 63:
                 b["low"], b["high"] = min(b["low"] or level, level), max(b["high"], level)
             for item, n in got:
@@ -1965,11 +1966,13 @@ def build_found_skins(scans, updated):
             zone = SAME_ZONE.get(m, m)
             if (zone, npc) in known or zone not in zm.zones or not (0 < x < 100 and 0 < y < 100) or mine[zone] >= FOUND_PER_PLAYER:
                 continue
+            there.setdefault((zone, npc), set()).add(who)
             at, near = zm.yards(zone, x, y), new.setdefault((zone, npc), br.Near())
             if not near.within(at, SKIN_SAME):
                 near.add(at)
                 mine[zone] += 1
                 spots.append([zone, x, y, npc])
+    spots = [s for s in spots if len(there[s[0], s[3]]) >= 2]
     save_json(SITE_DIR / "found-skins.json", {"updated": updated, "beasts": {str(k): beasts[k] for k in sorted(beasts)}, "spots": sorted(spots)})
     total = sum(b["n"] for b in beasts.values())
     print(f"Found skins: {total} from uploads, {len(beasts)} kinds of beasts, {len(spots)} new places.")

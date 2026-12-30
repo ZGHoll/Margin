@@ -28,11 +28,14 @@ bs.tell_apart(out)
 names = Counter((g["zone"], g["what"], g.get("where")) for g in out)
 ok(max(names.values()) == 1, f"no two grounds of a zone read the same: {names.most_common(2)}")
 for g in out:
+    can = sum(n for e, n in g["kinds"].items() if bs.skill(beasts[e]["high"]) <= g["skill"])
+    ok(can >= 0.84 * g["kinds"].total(), f"{g['id']}: skill {g['skill']} takes nearly all of what's there ({can} of {g['kinds'].total()})")
+for g in out:
     n = len(g["stops"])
     ok(3 <= n <= 26 or n <= 40, f"{g['id']}: {n} stops")
     ok(all(0 <= x <= 100 and 0 <= y <= 100 for x, y, _ in g["stops"]), f"{g['id']}: stops on the map")
     ok(g["minutes"] <= 40 and 40 <= g["per_hour"] <= 113, f"{g['id']}: {g['minutes']} min, {g['per_hour']} an hour")
-    ok(1 <= g["low"] <= g["high"] <= 63 and g["skill"] == bs.skill(g["high"]), f"{g['id']}: levels and skill")
+    ok(1 <= g["low"] <= g["high"] <= 63 and 1 <= g["skill"] <= bs.skill(max(beasts[e]["high"] for e in g["kinds"])), f"{g['id']}: levels and skill")
     ok(len(g["kinds"]) <= 26, f"{g['id']}: more kinds than letters")
     ok(g["kinds"] == sum((s[2] for s in g["stops"]), Counter()), f"{g['id']}: the stops hold every beast")
 ok([bs.skill(l) for l in (5, 10, 11, 20, 21, 40, 60)] == [1, 1, 10, 100, 105, 200, 300], "the skill a beast takes")
@@ -61,7 +64,7 @@ with tempfile.TemporaryDirectory() as t:
 
     def with_found(n, known=new):
         spots = [[2482, 40 + (i % 6), 40 + i // 6, int(known)] for i in range(30)]
-        bs.FOUND.write_text(json.dumps({"beasts": {known: {"n": n, "low": 57, "high": 58, "items": {"248825": n, "8170": n // 4}}}, "spots": spots}))
+        bs.FOUND.write_text(json.dumps({"beasts": {known: {"n": n, "players": 2, "low": 57, "high": 58, "items": {"248825": n, "8170": n // 4}}}, "spots": spots}))
         return bs.grounds()
     got, b = with_found(24)
     h = [g for g in got if g["name"] == "Mount Hyjal"]

@@ -12,8 +12,9 @@ local SK = {}
 MarginSkins = SK
 
 local BASE = 1000                      -- a beast's number among the route nodes: far above every herb and vein
-local KEPT, IN_CODE = 2000, 400        -- skins kept, and how many of the newest an upload code carries
-local PACE_NEED, PACE_GAP, NEAR = 20, 300, 130   -- skins before your pace counts; a longer pause isn't hunting; yards from a stop
+local KEPT = 2000                      -- skins kept (an upload code carries them all: only a player's newest upload counts)
+local PACE_NEED, PACE_GAP, PACE_OF, NEAR = 20, 300, 300, 130   -- skins before your pace counts; a longer pause isn't hunting; it goes by a
+                                                               -- zone's newest 300; yards from a stop
 local ROW = "^(%d+),([%d.]+),([%d.]+),(%d+),(%d+),(%d+),([%d*+]+)$"
 
 local function gold() return MarginScannerDB and MarginScannerDB.gold end
@@ -41,6 +42,8 @@ do
     end
   end
 end
+local leather = {}                     -- every item a skin is known to give
+for _, b in pairs(beasts) do for id in tostring(b[5]):gmatch("(%d+):") do leather[tonumber(id)] = true end end
 function SK.is(r) return r ~= nil and r.prof == "Skinning" end
 function SK.what(r) return tostring(r.what or "Skins") .. (r.where and " (" .. r.where .. ")" or "") end   -- "Turtles (north)": the zone has more of them
 function SK.levels(r) return r.low == r.high and "level " .. r.low or "level " .. r.low .. " to " .. r.high end
@@ -59,6 +62,17 @@ function SK.spots(r)
     spots[r] = l
   end
   return spots[r]
+end
+-- What of its zone a ground takes up: its middle in percent, and how many times closer the map can come.
+local views = setmetatable({}, { __mode = "k" })
+function SK.view(r)
+  if not views[r] then
+    local x1, x2, y1, y2 = 100, 0, 100, 0
+    for _, p in ipairs(SK.spots(r)) do x1, x2, y1, y2 = math.min(x1, p[1]), math.max(x2, p[1]), math.min(y1, p[2]), math.max(y2, p[2]) end
+    if x2 < x1 then x1, x2, y1, y2 = 0, 100, 0, 100 end
+    views[r] = { (x1 + x2) / 2, (y1 + y2) / 2, math.max(1, math.min(3.6, 72 / math.max(x2 - x1, y2 - y1, 1))) }
+  end
+  return views[r]
 end
 
 -- ---------------------------------------------------------------- what a beast is worth
@@ -139,35 +153,43 @@ local function yards(size, ax, ay, bx, by)
   local e, s = (ax - bx) / 100 * size[1], (ay - by) / 100 * size[2]
   return math.sqrt(e * e + s * s)
 end
-local read = { key = nil }             -- your skins by zone, and each ground's pace, until there's a new skin
-local function rowsOf(map)
-  local list = (gold() or {}).skins or {}
-  local key = #list .. "|" .. tostring(list[#list])
-  if read.key ~= key then
-    read = { key = key, by = {}, pace = setmetatable({}, { __mode = "k" }) }
-    for _, row in ipairs(list) do
-      local m, x, y, npc, level, at, got = tostring(row):match(ROW)
-      m = tonumber(m)
-      if m then
-        read.by[m] = read.by[m] or {}
-        table.insert(read.by[m], { x = tonumber(x), y = tonumber(y), npc = tonumber(npc), level = tonumber(level), at = tonumber(at), got = got })
-      end
-    end
-    for _, l in pairs(read.by) do table.sort(l, function(a, b) return a.at < b.at end) end
-  end
-  return read.by[map] or {}, read
+local read = {}                        -- your skins by zone, and each ground's pace
+local function take(row)
+  local m, x, y, _, _, at = tostring(row):match(ROW)
+  m = tonumber(m)
+  if not m then return end
+  local l = read.by[m] or {}
+  read.by[m] = l
+  l[#l + 1] = { x = tonumber(x), y = tonumber(y), at = tonumber(at) }
+  read.pace[m] = nil
 end
-SK.rows = function(map) return (rowsOf(map)) end
+local function rowsOf(map)
+  local list = (gold() or {}).skins
+  list = type(list) == "table" and list or {}
+  local n, last = #list, list[#list]
+  if read.list ~= list or read.n ~= n or read.last ~= last then
+    -- one more skin is just added: reading them all again after each would cost a moment while you're out there
+    if read.list == list and n > 1 and list[n - 1] == read.last and (n == read.n or n == read.n + 1) then take(last)
+    else
+      read = { by = {}, pace = {} }
+      for _, row in ipairs(list) do take(row) end
+      for _, l in pairs(read.by) do table.sort(l, function(a, b) return a.at < b.at end) end
+    end
+    read.list, read.n, read.last = list, n, last
+  end
+  read.pace[map] = read.pace[map] or {}
+  return read.by[map] or {}, read.pace[map]
+end
 -- How many an hour you skin there, and how many skins that goes by; nil until there are 20.
 function SK.pace(r)
-  local rows, now = rowsOf(r.map)
-  if now.pace[r] == nil then
-    now.pace[r] = false
+  local rows, known = rowsOf(r.map)
+  if known[r] == nil then
+    known[r] = false
     local size = #rows >= PACE_NEED and MarginRoute and MarginRoute.mapSize and MarginRoute.mapSize(r.map)
     if size then
       local n, gaps, secs, last = 0, 0, 0, nil
-      for _, q in ipairs(rows) do
-        local here = false
+      for i = math.max(1, #rows - PACE_OF + 1), #rows do
+        local q, here = rows[i], false
         for _, s in ipairs(MarginLoop.stops(r) or {}) do
           if yards(size, q.x, q.y, s[1], s[2]) <= NEAR then here = true break end
         end
@@ -178,10 +200,10 @@ function SK.pace(r)
           last = q.at
         end
       end
-      if n >= PACE_NEED and gaps >= PACE_NEED / 2 and secs > 0 then now.pace[r] = { math.max(10, math.min(240, gaps * 3600 / secs)), n } end
+      if n >= PACE_NEED and gaps >= PACE_NEED / 2 and secs > 0 then known[r] = { math.max(10, math.min(240, gaps * 3600 / secs)), n } end
     end
   end
-  local p = now.pace[r]
+  local p = known[r]
   if p then return p[1], p[2] end
 end
 -- Minutes a loop and beasts an hour, as much faster or slower than the estimate as you are there. (With some beasts
@@ -216,30 +238,33 @@ function SK.looted(guid)
   local npc = tonumber(guid:match("^%a+%-%d+%-%d+%-%d+%-%d+%-(%d+)%-"))
   if not (d and npc) then return end
   for _, g in ipairs(done) do if g == guid then return end end
+  local got, skin = {}, false
+  for i = 1, GetNumLootItems and GetNumLootItems() or 0 do
+    local link = GetLootSlotLink and GetLootSlotLink(i)
+    local id = link and not secret(link) and tonumber(tostring(link):match("item:(%d+)"))
+    local n = GetLootSlotInfo and select(3, GetLootSlotInfo(i))
+    if id then
+      got[#got + 1] = id .. "*" .. (type(n) == "number" and not secret(n) and n > 0 and math.floor(n) or 1)
+      skin = skin or leather[id] or MarginGold.itemKind(id) == "skin"
+    end
+  end
+  if not skin then return end                  -- (whatever that was, nothing came off a beast)
   doneAt = doneAt % 10 + 1
   done[doneAt] = guid
   if MarginRoute and MarginRoute.skinned then MarginRoute.skinned() end
   if not d.nodeLog or not MarginUI.on("gather") then return end
   local map, x, y = MarginRoute.playerPos()
   if not (map and x and y) or (x == 0 and y == 0) then return end
-  local got = {}
-  for i = 1, GetNumLootItems and GetNumLootItems() or 0 do
-    local link = GetLootSlotLink and GetLootSlotLink(i)
-    local id = link and not secret(link) and tonumber(tostring(link):match("item:(%d+)"))
-    local n = GetLootSlotInfo and select(3, GetLootSlotInfo(i))
-    if id then got[#got + 1] = id .. "*" .. (type(n) == "number" and not secret(n) and n > 0 and math.floor(n) or 1) end
-  end
-  if #got == 0 then return end
   d.skins = type(d.skins) == "table" and d.skins or {}
   table.insert(d.skins, string.format("%d,%.1f,%.1f,%d,%d,%d,%s", map, x * 100, y * 100, npc, levelOf(guid), time(), table.concat(got, "+")))
   while #d.skins > KEPT do table.remove(d.skins, 1) end
 end
--- For an upload code: the newest ones, or nil when there are none or you don't share.
+-- For an upload code: all of them, or nil when there are none or you don't share.
 function SK.codeLines()
   local d = gold()
   local list = d and d.nodeLog and type(d.skins) == "table" and d.skins or {}
   local out = {}
-  for i = math.max(1, #list - IN_CODE + 1), #list do
+  for i = 1, #list do
     if tostring(list[i]):match(ROW) then out[#out + 1] = list[i] end
   end
   return #out > 0 and out or nil
