@@ -1123,9 +1123,9 @@ do
   errs("Herbs / Ore / Both")
 end
 -- 12/29: buttons beside a page's tabs never run into them ("Buttons aren't flowing properly": Solo farms took the room
--- of Dungeons' time picks). Widths as Inter 12 has them, about 6.8 px a letter; the tabs and picks add their own padding.
+-- of Dungeons' time picks). Widths as Inter 12 has them, about 6.4 px a letter (measured on the drawn tabs); the tabs and picks add their own padding.
 do
-  local function wide(words, pad) local w = 0 for _, s in ipairs(words) do w = w + math.max(56, #s * 6.8 + (pad or 30) + 6) end return w + 3 * (#words - 1) end
+  local function wide(words, pad) local w = 0 for _, s in ipairs(words) do w = w + math.max(56, #s * 6.4 + (pad or 30) + 6) end return w + 3 * (#words - 1) end
   local dungeons = wide({ "Best dungeons", "Solo farms", "Your runs", "Leaderboards" })
   check("Dungeons: the time picks don't fit beside the tabs, so they have their own line", dungeons + wide({ "30 min", "1 hour", "2 hours", "Any" }) > HB.PW)
   check("Solo farms: its two picks fit", dungeons + 10 + wide({ "All", "For a warlock" }) <= HB.PW, dungeons + wide({ "All", "For a warlock" }))
