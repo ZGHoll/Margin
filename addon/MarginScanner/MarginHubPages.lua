@@ -1427,10 +1427,175 @@ end, refresh = function(p, _, fresh)
 end })
 
 -- ================================================================ Prices
+-- The market as a map (Zach's pick, 12/29/2026), or as the list it was: a tile an item, bigger the more gold it trades a
+-- day, gold when it's up since yesterday and blue when it's down. The switch beside the tabs remembers which.
+local MAP_N, MAP_GAP = 24, 4
+-- Squares as good as they fit: fills the room row by row along its shorter side (the usual "squarified" way).
+function HB.squarify(list, x, y, w, h)
+  local out, sum = {}, 0
+  for _, v in ipairs(list) do sum = sum + v end
+  local area, i = w * h / math.max(sum, 1e-9), 1
+  while i <= #list do
+    local side, best, n, total = math.min(w, h), nil, 0, 0
+    for j = i, #list do   -- as many in this row as make its worst tile squarer
+      local t = total + list[j] * area
+      local deep = t / side
+      local worst = 0
+      for k = i, j do local len = list[k] * area / deep worst = math.max(worst, len / deep, deep / len) end
+      if best and worst > best then break end
+      best, n, total = worst, j - i + 1, t
+    end
+    local deep, at = total / side, 0
+    if i + n > #list then deep = w >= h and w or h end   -- (the last row takes what's left)
+    for k = i, i + n - 1 do
+      local len = list[k] * area / math.max(total / side, 1e-9)
+      if w >= h then out[k] = { x, y + at, deep, len } else out[k] = { x + at, y, len, deep } end
+      at = at + len
+    end
+    if w >= h then x, w = x + deep, w - deep else y, h = y + deep, h - deep end
+    i = i + n
+  end
+  return out
+end
+local function mapList()   -- { id, traded a day, change since yesterday (nil: not known) }, the most first
+  local list = {}
+  for id, h in pairs(IT.hists()) do
+    local now = IT.today(id) or h.line[#h.line] or 0
+    if h.sold and h.sold > 0 and now > 0 then
+      local was = h.line[#h.line - 1]
+      list[#list + 1] = { id, h.sold * now, was and was > 0 and now / was - 1 or nil, h.sold, now }
+    end
+  end
+  table.sort(list, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
+  for i = #list, MAP_N + 1, -1 do list[i] = nil end
+  return list
+end
+local function wrapped(t, size, room)   -- how many lines it takes in that room, nil when a word alone is too long for it
+  local n, line = 1, nil
+  for w in t:gmatch("%S+") do
+    if HB.wide(w, size) > room then return nil end
+    local more = line and line .. " " .. w or w
+    if HB.wide(more, size) > room then n, line = n + 1, w else line = more end
+  end
+  return n
+end
+local function tile(p, i)
+  local b = CreateFrame("Button", nil, p.map)
+  b.fill = b:CreateTexture(nil, "BACKGROUND")
+  b.fill:SetAllPoints()
+  b.hot = b:CreateTexture(nil, "HIGHLIGHT")
+  b.hot:SetAllPoints()
+  b.hot:SetColorTexture(1, 1, 1, 0.07)
+  b.icon = b:CreateTexture(nil, "ARTWORK")
+  b.icon:SetPoint("TOPLEFT", 7, -7)
+  b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  b.pct = text(b, 13, nil, "RIGHT")
+  b.pct:SetPoint("TOPRIGHT", -7, -7)
+  b.name = text(b, 11)
+  b.name:SetPoint("BOTTOMLEFT", 7, 6)
+  b.name:SetWordWrap(true)
+  b.name:SetJustifyV("BOTTOM")
+  b.x = false
+  b:SetScript("OnClick", function() if b.x then MarginUI.click() openItem(b.x[1], "market") end end)
+  b:SetScript("OnEnter", function()
+    if not b.x then return end
+    GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
+    GameTooltip:SetText(IT.colored(b.x[1]))
+    GameTooltip:AddLine(coins(b.x[5]) .. (b.x[3] and grey(" \194\183 " .. b.pct:GetText() .. " since yesterday") or ""), 1, 1, 1)
+    GameTooltip:AddLine(grey("about " .. commas(b.x[4]) .. " sell a day"))
+    GameTooltip:Show()
+  end)
+  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  p.tiles[i] = b
+  return b
+end
+local function drawMap(p)
+  local list = mapList()
+  local sig = { MarginUI.themeName(), p.map:GetWidth() }
+  local size = {}
+  for i, x in ipairs(list) do
+    size[i] = x[2] ^ 0.55   -- (the few biggest would leave no room for names on the others)
+    sig[#sig + 1] = x[1] .. ":" .. math.floor(x[5]) .. (IT.missing and "?" or "")
+  end
+  sig = table.concat(sig, " ")
+  if p.sig == sig then return #list end
+  p.sig = sig
+  local w, h = PW, PH - p.top - 28
+  local at = HB.squarify(size, 0, 0, w + MAP_GAP, h + MAP_GAP)
+  local sr, sg, sb = MarginUI.rgb("soft")
+  local most = MarginUI.themeName() == "margin" and 0.55 or 0.3   -- (Graphite's gold is a light grey: names have to read on it)
+  for i, x in ipairs(list) do
+    local b, a = p.tiles[i] or tile(p, i), at[i]
+    local tw, th = math.floor(a[3] - MAP_GAP + 0.5), math.floor(a[4] - MAP_GAP + 0.5)
+    b.x = x
+    b:ClearAllPoints()
+    b:SetPoint("TOPLEFT", math.floor(a[1] + 0.5), -math.floor(a[2] + 0.5))
+    b:SetSize(math.max(8, tw), math.max(8, th))
+    local d = x[3] or 0
+    local k = math.min(1, math.abs(d) / 0.12) * (d < 0 and 0.4 or most)
+    local r, g, c = MarginUI.rgb(d >= 0 and "goldDim" or "blue")
+    b.fill:SetColorTexture(sr + (r - sr) * k, sg + (g - sg) * k, sb + (c - sb) * k, 1)
+    local name, q = IT.name(x[1])
+    b.name:SetWidth(math.max(10, tw - 12))
+    local lines = wrapped(name, 11, tw - 16)
+    local pic = math.min(34, tw - 14, th - 14)
+    if lines then pic = math.max(math.min(pic, 20), math.min(pic, th - 20 - lines * 14)) end   -- (a long name: a smaller picture)
+    b.icon:SetSize(math.max(8, pic), math.max(8, pic))
+    b.icon:SetTexture(icon(x[1]) or "Interface\\Icons\\INV_Misc_QuestionMark")
+    local pc = math.floor(math.abs(d) * 100 + 0.5)
+    set(b.pct, x[3] and (pc == 0 and "0%" or (d > 0 and "+" or "-") .. pc .. "%") or "")
+    b.pct:SetShown(tw >= 34 + 14 + 38)
+    b.name:SetShown(lines ~= nil and lines * 14 + 10 <= th - pic - 8)
+    set(b.name, ON_ART[q or 1] and ON_ART[q] .. name .. "|r" or IT.colored(x[1]))   -- (blue and purple too dark on a tint)
+    b:Show()
+  end
+  for i = #list + 1, #p.tiles do p.tiles[i].x = false p.tiles[i]:Hide() end
+  return #list
+end
+local function marketMap() local d = gdb() return not (d and d.marketList) end
 HB.add("prices", { key = "market", label = "Market", build = function(p)
+  p.map = CreateFrame("Frame", nil, p)
+  p.map:SetPoint("TOPLEFT", 0, -p.top)
+  p.map:SetSize(PW, PH - p.top)
+  p.tiles, p.sig = {}, false
+  p.map.about = text(p.map, 11, "grey")
+  p.map.about:SetPoint("BOTTOMLEFT", 3, 4)
+  p.map.about:SetText("Bigger: more gold traded a day.")
+  p.map.down = text(p.map, 11, "grey", "RIGHT")
+  p.map.down:SetPoint("BOTTOMRIGHT", -3, 4)
+  p.map.down:SetText("down")
+  p.map.up = text(p.map, 11, "grey", "RIGHT")
+  p.map.up:SetText("up since yesterday")
+  local a, b = p.map:CreateTexture(nil, "ARTWORK"), p.map:CreateTexture(nil, "ARTWORK")
+  a:SetSize(9, 9) b:SetSize(9, 9)
+  a:SetPoint("RIGHT", p.map.down, "LEFT", -5, 0)
+  p.map.up:SetPoint("RIGHT", a, "LEFT", -12, 0)
+  b:SetPoint("RIGHT", p.map.up, "LEFT", -5, 0)
+  MarginUI.onTheme(function() a:SetColorTexture(MarginUI.rgb("blue", 0.6)) b:SetColorTexture(MarginUI.rgb("goldDim", 0.85)) p.sig = false end)
+  p.kinds = {}
+  for i, k in ipairs({ "List", "Map" }) do   -- (placed from the right edge)
+    local t = HB.pick(p, k)
+    t:SetScript("OnClick", function(self)
+      local d = gdb()
+      if not d or self.on then return end
+      MarginUI.click()
+      d.marketList = k == "List" or nil
+      HB.refresh(true)
+    end)
+    if i == 1 then t:SetPoint("TOPRIGHT", 0, -1) else MarginUI.before(t, p.kinds[1]) end
+    p.kinds[i] = t
+  end
   p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "Sells the most here")
   p.L = HB.rows(p.box, { valueW = 96, midW = 110, more = p.box.note, empty = "No market prices in this copy. Update Margin Tools to get them." })
 end, refresh = function(p, _, fresh)
+  local map = marketMap()
+  local n = map and drawMap(p) or 0
+  if map and n == 0 then map = false end   -- (no prices: the list says so)
+  p.map:SetShown(map)
+  p.box:SetShown(not map)
+  p.kinds[1].pick(not marketMap()) p.kinds[2].pick(marketMap())
+  for _, k in ipairs(p.kinds) do k:SetShown(n > 0 or not marketMap()) end
+  if map then return end
   if fresh or p.house ~= house() then   -- (500 items: sorted once per visit, not every redraw)
     p.house = house()
     local list = {}
@@ -1885,6 +2050,7 @@ end })
 
 -- ================================================================ Dungeons
 local function dungeonList() local h = house() return h and MarginPrices and MarginPrices.dungeons and MarginPrices.dungeons[h] or {} end
+HB.dungeonList = dungeonList
 -- How long have you got? (from the website, Zach, 12/28/2026) Picked beside the tabs and remembered: the dungeon that pays
 -- the most in that time on top, as often as it fits, then everything else that fits, then what only just doesn't.
 local TIMES = { { "30 min", 30, "Got half an hour?" }, { "1 hour", 60, "Got an hour?" }, { "2 hours", 120, "Got two hours?" }, { "Any" } }

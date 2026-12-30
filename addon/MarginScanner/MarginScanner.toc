@@ -64,6 +64,7 @@ MarginHubNext.lua
 MarginHubLevel.lua
 MarginWatch.lua
 MarginHubCrates.lua
+MarginHubGoal.lua
 MarginRaidList.lua
 MarginRequests.lua
 MarginReport.lua

@@ -152,6 +152,9 @@ MS.GROUPS = {
         d.runTracker = onOrFalse(v)
         if MarginRun then if v then quiet(MarginRun.show) else quiet(MarginRun.hide) end end
       end },
+    { kind = "switch", label = "A goal to save for", hint = "Its own tab in Gold: how far you are, and the quickest way there",
+      get = function(d) return d.goalOn ~= false end,
+      set = function(d, v) d.goalOn = onOrFalse(v) end },
     { kind = "switch", label = "Gold ledger", hint = "Turning it off clears what it saved",
       get = function(d) return d.ledgerOn ~= false end,
       set = function(d, v)

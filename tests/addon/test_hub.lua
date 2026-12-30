@@ -113,6 +113,27 @@ craft.add.scripts.OnClick(craft.add)
 check("its materials go on the list", MarginShop.list() and #MarginShop.list().buy == 2)
 check("the sidebar counts them", MarginToolsHome.nav.list.note:GetText() == "2", MarginToolsHome.nav.list.note:GetText())
 HB.open("market")
+do   -- the market as a map (12/29/2026), or the list it was
+  local mp = HB.pages.market.frame
+  check("market: a map of it", mp.map:IsShown() and not mp.box:IsShown() and mp.tiles[1].x and mp.tiles[1]:IsShown())
+  local a = HB.squarify({ 50, 30, 10, 5, 3, 2 }, 0, 0, 640, 390)
+  local area, inside = 0, true
+  for _, t in ipairs(a) do area = area + t[3] * t[4] inside = inside and t[1] >= -0.01 and t[2] >= -0.01 and t[1] + t[3] <= 640.01 and t[2] + t[4] <= 390.01 end
+  check("the tiles fill the room, none outside, sizes as asked", #a == 6 and inside and math.abs(area - 640 * 390) < 1 and math.abs(a[1][3] * a[1][4] - 640 * 390 / 2) < 1, area)
+  local clash = false
+  for i = 1, 6 do for j = i + 1, 6 do local p, q = a[i], a[j]
+    if p[1] + p[3] > q[1] + 0.01 and q[1] + q[3] > p[1] + 0.01 and p[2] + p[4] > q[2] + 0.01 and q[2] + q[4] > p[2] + 0.01 then clash = true end end end
+  check("none over another", not clash)
+  check("nothing in it: nothing drawn", #HB.squarify({}, 0, 0, 640, 390) == 0)
+  mp.tiles[1].scripts.OnClick(mp.tiles[1])
+  check("a tile opens the item", HB.current() == "item" and select(2, HB.current()) == mp.tiles[1].x[1])
+  HB.open("market")
+  mp.kinds[1].scripts.OnClick(mp.kinds[1])
+  check("List: the list, and it stays that way", d.marketList == true and mp.box:IsShown() and not mp.map:IsShown())
+  mp.kinds[1].scripts.OnClick(mp.kinds[1])
+  check("the one you're on does nothing", d.marketList == true)
+  errs("market map")
+end
 check("market: the best sellers first", rowsOf("market")[1].mid:find("120", 1, true) ~= nil)
 rowsOf("market")[1].go()
 check("a row opens the item", HB.current() == "item" and select(2, HB.current()) == 2447)
