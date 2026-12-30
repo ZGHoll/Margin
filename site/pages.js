@@ -64,7 +64,7 @@
     const at = [0];
     for (let n = 1; n <= pts.length; n++) { const a = pts[n - 1], b = pts[n % pts.length]; at[n] = at[n - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]); }
     x.loop = { pts, at, W, H, size, kind: pts.map((p, n) => kinds.indexOf((r.point_nodes || [])[n])), far: at[pts.length], me: 0, pick: 0 };
-    return `<div class="k-pw k-map" style="height:${h.toFixed(0)}px">${file ? `<div class="k-zone${phone() && (L > 0 || L + mw < W) ? " k-nar" : ""}" data-pic="${file}" style="left:${L.toFixed(1)}px;top:${T.toFixed(1)}px;width:${mw.toFixed(1)}px;height:${mh.toFixed(1)}px"></div>` : ""}</div><canvas class="k-rt" aria-hidden="true"></canvas>`;
+    return `<div class="k-pw k-map" style="height:${h.toFixed(0)}px">${file ? `<div class="k-zone${phone() ? (L > 0 || L + mw < W ? " k-nar" : "") + (T + mh < H ? " k-end" : "") : ""}" data-pic="${file}" style="left:${L.toFixed(1)}px;top:${T.toFixed(1)}px;width:${mw.toFixed(1)}px;height:${mh.toFixed(1)}px"></div>` : ""}</div><canvas class="k-rt" aria-hidden="true"></canvas>`;
   }
   // The loop draws itself, a dot walks it, and what one loop pays counts up with it. On a canvas of its own: the map
   // under it is never painted again.

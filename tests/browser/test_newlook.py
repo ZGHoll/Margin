@@ -237,7 +237,7 @@ with sync_playwright() as p:
             pg.evaluate("i => T.all('.k-far .k-row')[i].dispatchEvent(new FocusEvent('focusin', { bubbles: true }))", i)
             pg.wait_for_timeout(300)
             hard += pg.evaluate("""() => { const l = T.q('.k-far .k-ly.on'), z = l && l.querySelector('.k-zone'); if (!z) return []; const a = z.getBoundingClientRect(), b = l.getBoundingClientRect();
-              return (a.left > b.left + 1 || a.right < b.right - 1) && !/gradient/.test(getComputedStyle(z).maskImage) ? [l.querySelector('h2').textContent] : []; }""")
+              const m = getComputedStyle(z).maskImage; return ((a.left > b.left + 1 || a.right < b.right - 1) && !/90deg/.test(m)) || (a.bottom < b.bottom - 1 && !/64px/.test(m)) ? [l.querySelector('h2').textContent] : []; }""")
         ok("Routes: no map ends in a hard edge", not hard, hard)
     if not PHONE:
         pg.locator(".k-page:not([hidden]) .k-ly.on [data-copy^='/margin route']").click()
