@@ -338,12 +338,17 @@ auction number, so a sale finds its auction by item, price and time (the mail's 
 recipe's number. Found on the way and fixed there: the game has no `GetItemInfoInstant` of its own any more, so **every sale was saved by its name** (Zach's 273 too): "Sold lately" was always empty (2.0.x, 2.0.9 as well) and Your ledger on
 the site never got what sold. The server looks names up, so prices weren't affected.
 A fresh reviewer found ten bugs, all fixed, each with a test (`tests/addon/test_trades.lua`; the worst: with two stacks up, canceling one forgot the other). Pictures of the finished pages: 8 Mockups and tests/Addon ideas 12-29/Next three.
-**Skinning in Gathering: mocked up, waits for Zach's OK** (12/29/2026, "We need to add skinning."; posted in #general-testing). A third pick beside Herbs and Ore: where to skin, best gold per hour first (zone, beasts, levels, skill), one spot
-opened (loop on a closer map, which beasts, what one gives), and in with herbs and ore under All. Would be built on `next-three`. Where the numbers come from: beasts' places and loot from CMaNGOS classic-db (GPL-3.0), checked against EG
-Link's records of the live game (CC BY 4.0, already credited for herbs: 9,696 skinnings of 527 beasts, 7,473 corpses): leather a skin and a beast's own drops match within a few percent. New in Forever: Pristine Leather, Hide and Scale, about
-1 in 42 skins everywhere. Gold per hour assumes 90 beasts an hour (a fan guide's figure too) and should go by the player's own pace once they've skinned 20 in a spot. **Missing:** Mount Hyjal (Fel Leather, Fel Hide) and Riverglades' own
-beasts: 2 recorded skins in Hyjal, 704 in Riverglades. To fill it, Margin would save where you skin and what you got, like herbs, and send it with uploads: a change to what's sent, so Zach decides. Skill for a beast: up to level 10: 1, to 20: ten a level, then
-level x 5. Scripts and data: 8 Mockups and tests/Addon ideas 12-29/Skinning.
+**Skinning in Gathering is built** (Zach, 12/29/2026: "Build it", with skins sent in uploads), on `next-three` with the three above; not in the game folder yet, for the same reason. Rules: DECISIONS.md, "Skinning is a third pick". New addon
+files: `Skins.lua` (made by `routes/build_skins.py`, at each release too, with the live site's `found-skins.json`) and `MarginSkins.lua`; beasts are numbered from 1001 among the route nodes, so nothing for herbs or ore ever sees them. Data:
+`routes/skins.json`, made by `tools/skin_data.py` from CMaNGOS classic-db (GPL-3.0) and EG Link's records of the live game (CC BY 4.0: 9,696 skinnings of 527 beasts); the two agree within a few percent. 112 grounds in 38 zones.
+Uploads: `gold.skins` ("map,x,y,creature,level,time,item*n+..."), all 2,000 in an upload code as `sk=` (only a player's newest upload counts, so none may be missing), `build_found_skins` in the hourly update. The Windows app sends them too: on its main branch, goes out with 0.2.5 or later.
+A fresh reviewer found eleven bugs, all fixed, each with a test (`tests/addon/test_skinning.lua`, `tests/data/test_found_skins.py`; the worst: the next corpse looted right after a skin was saved as one).
+**The website's Skins pick** is a working draft (12/29/2026, shown to Zach, waits for the OK): branch `site-skins`, only on this PC (`C:\Users\zachd\Margin-skinsite`).
+`site/skins.json` comes from `build_skins.site()`. To do when it's built: count a drop only up to what sells there in a day (Goretusk Snout at house 124: 25 an hour,
+2 sold a day; the addon has the same), Plan and Search, the hourly run writing the file, tests, a look by a fresh helper.
+**Not tried in game:** all of it. To watch for: is a skin saved when auto loot is on, does the closer map draw sharp, is the pace anywhere near 90 an hour. **Missing:** Mount Hyjal (2 recorded skins). Skill for a beast: up to level 10: 1, to
+20: ten a level, then level x 5. Scripts of the mockup: 8 Mockups and tests/Addon ideas 12-29/Skinning.
+**Dungeons' time picks got their own line** (Zach's screenshot, 12/29/2026: "Buttons aren't flowing properly"): Solo farms had taken their room beside the tabs. In the game folder (`/reload`). A test keeps picks and tabs from running into each other.
 **Zach's save of 12/29/2026, 7:50 PM** (the thirteen loaded since 6:04 PM): no errors, two scans without stutter (frames of 19 ms, one over 50). No solo farm run and nothing on Watching yet.
 What other addons and sites do well, with links: scratch notes, the ranking above has what matters. Avoid what people complain about there: background searches that block a click, confident wrong prices,
 tooltip stutter, panels with no off switch, features behind a paywall.

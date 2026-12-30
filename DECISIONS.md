@@ -5,6 +5,11 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Product
 
+- **Skinning is a third pick in Gathering** (12/29/2026, Zach: "We need to add skinning.", then "Build it" to the mockup, skins sent in uploads included; goes out with the entry below). Herbs, Ore, Skins, All. Where to skin, best gold per hour
+  first, with the beasts, their levels and the skill; the zone's map comes closer, and one beast's skin and own drops are shown apart. The pace (about 90 beasts an hour) is an estimate and says so; **after 20 skins in a ground it goes by your own**.
+  Estimates are whole gold. Hunting grounds never show up for someone without Skinning unless they pick Skins. **Skins go in uploads like herb spots**: where, which beast, its level and what it gave, nothing about who; "Share with Margin" and
+  `/margin nodes off` stop both. They count only right after your Skinning cast, never in a dungeon. One player
+  alone changes nothing: a beast's gives, or a new place, count once two players skinned it (a new beast from 20 skins: Mount Hyjal has no ground until then), at most 60 skins a beast from each.
 - **Your auctions' own times, what crafts really brought, price moves by kind** (12/29/2026, Zach: "Build all three" to the mockups; goes out after the thirteen ideas below). All three use what you do yourself, never a guess, and stay on
   your PC (no upload, code or share). **Auctions**: how long each has been up beside how long yours usually take; gold words only when it's worth a look (past twice your usual time, or most of the last six came back), undercut first. Canceling
   isn't "came back". Under it "How they do for you, last 30 days" takes the place of "Sold lately", which stays until something has sold. **A craft's page**: today's prices beside what you really paid (your newest purchases, from the gold
