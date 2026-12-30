@@ -149,4 +149,11 @@ do
   check("/margin cd debug says what the game reads", lastChat() ~= nil and tostring(CHAT[1]):find("Salt Shaker") ~= nil, CHAT[1])
   GetItemCooldown = gic BAG[15846] = nil
 end
+-- the window ends as far under the icon as the icon is under the line (Zach, 12/30/2026)
+local high, show = nil, MarginCooldowns.showToast
+MarginCooldowns.showToast = function(f, h) high = h return show(f, h) end
+MarginCooldowns.toast({ "one" })
+check("one cooldown: room under it", high == 49, high)
+MarginCooldowns.toast({ "one", "two", "three" })
+check("three: the same", high == 77, high)
 done()

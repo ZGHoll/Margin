@@ -31,12 +31,44 @@ local function median(t)
   return #t % 2 == 1 and t[m + 1] or (t[m] + t[m + 1]) / 2
 end
 
+-- ---------------------------------------------------------------- alone, also with a group that isn't in here
+-- (12/30/2026, a tester in Zul'Farrak: someone in your group who stands outside, or is offline, isn't farming with you)
+local function hidden(v) return issecretvalue ~= nil and issecretvalue(v) or false end
+local function ask(f, ...)
+  if not f then return nil end
+  local t = { pcall(f, ...) }
+  for i = 1, 5 do if hidden(t[i]) then return nil end end
+  if t[1] then return t[2], t[3], t[4], t[5] end
+end
+local function group() return GetNumGroupMembers and (GetNumGroupMembers() or 0) or 0 end
+-- Surely somewhere else: offline, or the game puts them on another map. Not knowing isn't enough.
+local function away(unit, id)
+  if ask(UnitIsConnected, unit) == false then return true end
+  if ask(UnitIsVisible, unit) then return false end
+  local _, _, _, map = ask(UnitPosition, unit)
+  if type(map) == "number" then return map ~= id end
+  local theirs = C_Map and ask(C_Map.GetBestMapForUnit, unit)
+  local info = theirs and ask(C_Map.GetMapInfo, theirs)
+  return type(info) == "table" and info.mapType == 3 and theirs ~= ask(C_Map.GetBestMapForUnit, "player") or false   -- (3: a zone)
+end
+-- How many of your group may be in here with you, you included.
+function MF.here(id)
+  local n, raid = group(), IsInRaid and IsInRaid()
+  if n < 2 then return 1 end
+  local c = 1
+  for i = 1, raid and n or n - 1 do
+    local unit = (raid and "raid" or "party") .. i
+    if not (raid and ask(UnitIsUnit, unit, "player")) and not away(unit, id) then c = c + 1 end
+  end
+  return c
+end
+
 -- ---------------------------------------------------------------- your runs alone
 -- Nobody with you, and not a raid: a saved run, or the one you're in.
 function MF.solo(r)
   if not r or (r.size or 1) > 1 or r.pt or (r.max or 5) > 10 then return false end
   if r.value ~= nil then return r.size == 1 end
-  return not (GetNumGroupMembers and (GetNumGroupMembers() or 0) > 1)
+  return group() < 2 or r.alone == true
 end
 -- The name a run goes by. In a dungeon with wings, before anything has said which one: the one you farmed last.
 function MF.name(r)
@@ -273,11 +305,49 @@ local function finish(f, r)
       .. MarginGold.coinsRound(MF.rate(day.value, day.secs, day.value / day.n)) .. "/hr.")
   end
 end
+-- In a group whose others are all somewhere else: asked every 15 seconds. A minute of it and you're farming (the first one in
+-- waits for the rest that long); twice in a row without being sure, and you aren't alone any more.
+local EVERY, SURE = 15, 60
+local watch = CreateFrame("Frame")
+watch:Hide()
+watch.run, watch.since, watch.unsure, watch.acc = false, false, 0, 0
+local function look()
+  local r = watch.run
+  if not r or run() ~= r or not r.inAt or group() < 2 or r.pt then watch.run = false watch:Hide() return end
+  local n = MF.here(r.id)
+  if n > 1 then
+    watch.since, watch.unsure = false, watch.unsure + 1
+    if r.alone and watch.unsure >= 2 then
+      r.alone, r.size = nil, n
+      gdb().farm = nil
+      if MR.shown() then MR.refresh() end
+    end
+    return
+  end
+  watch.since, watch.unsure = watch.since or GetTime(), 0
+  if r.alone or GetTime() - watch.since < SURE then return end
+  r.alone, r.size = true, 1
+  MF.entered(r)
+  if MR.shown() then MR.refresh() end
+end
+watch:SetScript("OnUpdate", function(_, dt)
+  watch.acc = watch.acc + dt
+  if watch.acc < EVERY then return end
+  watch.acc = 0
+  pcall(look)
+end)
+MF.watch = watch   -- (for tests)
 -- Going into a dungeon, or back into it.
 function MF.entered(r)
   local d, f = gdb(), farm()
   if not (d and r) then return end
   counted(r)
+  if group() > 1 and not r.pt and (r.max or 5) <= 10 then
+    -- (the next run of a farm with them outside: no minute to wait)
+    if not r.alone and f and f.id == r.id and f.with and MF.here(r.id) == 1 then r.alone, r.size = true, 1 end
+    if watch.run ~= r then watch.run, watch.since, watch.unsure, watch.acc = r, MF.here(r.id) == 1 and GetTime(), 0, 0 end
+    watch:Show()
+  end
   local closed = nil
   if f and (f.id ~= r.id or f.done or f.out and over(f)) then
     if f.id == r.id and f.closed and time() - (f.out or time()) <= STOP then closed = true end   -- (you closed it: a slow walk back doesn't open it)
@@ -288,6 +358,7 @@ function MF.entered(r)
     f = { id = r.id, i = r.i, who = who(), at = r.start, day = date("%Y%m%d", r.start or time()), closed = closed }
     d.farm = f
   end
+  f.with = group() > 1 and group() or nil
   if f.closed then r.hideTracker = true end   -- (the x is for the whole session)
   f.out, f.reset, f.why, f.opens = nil, nil, nil, nil
 end
@@ -321,7 +392,7 @@ end
 
 -- ---------------------------------------------------------------- the reset
 local function pattern(text) return MarginGold.toPattern and type(text) == "string" and MarginGold.toPattern(text) or nil end
-function MF.canReset() return ResetInstances ~= nil and not inAny() end
+function MF.canReset() return ResetInstances ~= nil and not inAny() and (group() < 2 or not UnitIsGroupLeader or UnitIsGroupLeader("player") and true or false) end
 function MF.reset()
   local f = farm()
   if not f or f.reset or not MF.canReset() then return end
@@ -368,6 +439,27 @@ function MF.view(r)
   if not f.out then return nil end
   local last = lately(f)
   return last and "out" or nil
+end
+-- /margin tracker check: why the farm view is or isn't there, in one line to pass on. No names in it.
+function MF.why()
+  local d, r, f, n = gdb(), run(), farm(), group()
+  local get = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
+  local ver = get and get("MarginScanner", "Version") or "?"
+  local where = r and r.inAt and tostring(r.i) .. " (" .. tostring(r.id) .. ")" or inAny() and "inside, but no run started" or "outside"
+  local why
+  if MarginUI.on and not MarginUI.on("dungeons") then why = "Dungeons is off in Settings > Features"
+  elseif d.runTracker == false then why = "the dungeon tracker is off (/margin tracker on)"
+  elseif r and r.inAt then
+    if MarginUI.quiet and MarginUI.quiet() and not MR.shown() then why = "Quiet mode is on"
+    elseif r.hideTracker or f and f.closed then why = "you closed it with the x (/margin tracker opens it)"
+    elseif MF.full(r) then why = "Full clear is picked for this dungeon"
+    elseif (r.max or 5) > 10 then why = "it's for dungeons, not raids"
+    elseif r.pt or not MF.solo(r) then
+      local c = MF.here(r.id)
+      why = n < 2 and "you had a group earlier in this run" or c > 1 and c - 1 .. " of your group may be in here with you" or "your group is elsewhere: it opens after a minute"
+    end
+  elseif not (f and f.out) then why = "it opens when you go into a dungeon alone" end
+  return ver .. " \194\183 " .. where .. " \194\183 group of " .. math.max(1, n) .. " \194\183 " .. (why and "farm view: no, " .. why or MF.view(r) and "farm view: yes" or "farm view: no, and it should be there")
 end
 -- The Farm / Full clear switch is there whenever you're alone inside.
 function MF.switched(r) return farm() ~= nil and r ~= nil and r.inAt ~= nil and MF.solo(r) end
@@ -733,7 +825,7 @@ ev:SetScript("OnEvent", function(_, event)
   local r = run()
   if event == "GROUP_ROSTER_UPDATE" then
     if r and r.inAt then if not MF.solo(r) then gdb().farm = nil if MR.shown() then MR.refresh() end end
-    elseif GetNumGroupMembers and (GetNumGroupMembers() or 0) > 1 and not farm().done then gdb().farm = nil MR.hide() end   -- (off to something else)
+    elseif group() > math.max(1, farm().with or 1) and not farm().done then gdb().farm = nil MR.hide() end   -- (off to something else)
   elseif event == "PLAYER_REGEN_ENABLED" then if not (r and r.inAt) then pcall(MF.stop) end
   elseif not inAny() then pcall(MF.outside) end
 end)

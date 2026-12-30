@@ -1097,6 +1097,7 @@ function MR.command(rest)
     d.runTracker = false
     MR.hide()
   elseif a == "new" or a == "next" then MR.next() return
+  elseif a == "check" and MarginFarm and MarginFarm.why then say(MarginFarm.why()) return
   elseif r and r.inAt then
     if MR.shown() then r.hideTracker = true MR.hide() return end
     r.hideTracker = nil
