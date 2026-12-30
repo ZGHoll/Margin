@@ -1147,7 +1147,7 @@ def parse_runs(text):
             if pp:
                 run["pt"] = [p.split(";") for p in re.findall(r'"([^"\\;]{2,40};[A-Z]{0,12};[a-z]{0,4})"', pp.group(1))[:5]]
             ib = re.search(r'\["items"\]\s*=\s*\{(.*?)\}', body, re.S)
-            run["items"] = {k: int(v) for k, v in re.findall(r"\[(\d+)\]\s*=\s*(\d+)", ib.group(1))} if ib else {}
+            run["items"] = {k: int(v) for k, v in re.findall(r"\[(\d{1,9})\]\s*=\s*(\d{1,7})\b", ib.group(1))} if ib else {}
             if run.get("i") and run.get("secs"):
                 runs.append(run)
             block = None
@@ -1235,26 +1235,39 @@ REAL_DUNGEON_MINUTES = {}
 # Solo farms page. Kept apart from everything above: a farm skips most of the dungeon. build_verified fills it,
 # build_dungeons values it at every house. {dungeon: {player: [run, ...] oldest first}}
 SOLO_RUNS = {}
-SOLO_BREAK = 300        # seconds outside between two runs that still count (the reset and the walk back in); longer is a break
+SOLO_BREAK = 300        # seconds outside between two runs that count at most (the reset and the walk back in)
+SOLO_STOP = 900         # longer than this outside: they had stopped, and none of it counts
 SOLO_LUCK = 4           # a run counts for at most this many times the dungeon's middle run: one lucky epic isn't the rate
 SOLO_AN_HOUR = 5        # fresh copies of one dungeon an hour (the game's limit since 11/20/2026): nobody earns more often
 
 
 def solo_farms(runs):
     """{player: [their solo runs of one dungeon, oldest first]} from a dungeon's uploaded runs ("_who" set). "_gap": the
-    seconds outside before each, when it's the reset and the walk back. Someone who went in alone once isn't farming it."""
+    seconds outside before each, for the reset and the walk back. Someone who went in alone once isn't farming it."""
+    rows = [r for r in runs if r.get("size") == 1 and r.get("start") and BOARD_MIN_SECS <= (r.get("secs") or 0) <= 3 * 3600
+            and (r.get("items") or r.get("money"))]
+    # one person sending from two places is two in _who: files that share a run are the same player's
+    same, first = {}, {}
+
+    def player(who):
+        while same.get(who, who) != who:
+            who = same[who]
+        return who
+    for r in rows:
+        a, b = player(first.setdefault((r["start"], r["secs"]), r.get("_who"))), player(r.get("_who"))
+        if a != b:
+            same[b] = a
     per = {}
-    for r in runs:
-        if r.get("size") == 1 and r.get("start") and BOARD_MIN_SECS <= (r.get("secs") or 0) <= 3 * 3600 and (r.get("items") or r.get("money")):
-            per.setdefault(r.get("_who"), []).append(dict(r))
+    for r in rows:
+        per.setdefault(player(r.get("_who")), {})[(r["start"], r["secs"])] = dict(r)
     out = {}
     for who, rows in per.items():
         if len(rows) < 2:
             continue
-        rows.sort(key=lambda r: r["start"])
+        rows = sorted(rows.values(), key=lambda r: r["start"])
         for before, r in zip([None] + rows, rows):
             gap = r["start"] - before["start"] - before["secs"] if before else 0
-            r["_gap"] = gap if 0 < gap <= SOLO_BREAK else 0
+            r["_gap"] = min(gap, SOLO_BREAK) if 0 < gap <= SOLO_STOP else 0
         out[who] = rows
     return out
 
@@ -3647,13 +3660,16 @@ def build_dungeons(listings, config, updated):
                     kept[item_id] = one(item_id, prices, cut)[0]
                 total += kept[item_id] * count
             return total
-        solo_houses[key] = [solo_numbers(per, worth) + [{c: solo_numbers(who, worth) for c, who in sorted(by_class.items())}]
-                            for _, per, by_class, _ in solo]
+        try:
+            solo_houses[key] = [solo_numbers(per, worth) + [{c: solo_numbers(who, worth) for c, who in sorted(by_class.items())}]
+                                for _, per, by_class, _ in solo]
+        except Exception as err:   # an extra: it never costs the dungeons their table
+            print(f"WARNING: solo farms skipped at {key}: {err}", file=sys.stderr)
     save_json(SITE_DIR / "dungeons.json", {"updated": updated, "source": src["source"], "dungeons": meta,
                                            "houses": houses, "farms": farm_meta, "farm_houses": farm_houses,
                                            "solo": [{"name": n, "kills": kills} for n, _, _, kills in solo], "solo_houses": solo_houses,
                                            "items": names})
-    if solo:
+    if solo and solo_houses:
         sure = next(iter(solo_houses.values()), [])
         print("Farmed alone: " + "; ".join(f"{s[0]} {n[3]} runs by {n[4]}" + ("" if n[0] else " (too few)") for s, n in zip(solo, sure)) + ".")
     print(f"Dungeons: {len(meta)} dungeons and wings and {len(farms)} solo farms valued at {len(houses)} houses "

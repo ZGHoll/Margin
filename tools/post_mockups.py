@@ -8,9 +8,12 @@ The folder has the pictures and a posts.json: [{"title": "...", "note": "...", "
 order. A test version's zip and its .txt go the same way (under the text, to download). The bot's token is only on GitHub, and this repository is public, so the pictures travel as a draft release (only
 people who can write here see one): this makes it, starts "Post mockups in Discord" (post-mockups.yml), waits, and the draft
 is deleted again either way. The same title and note is never posted twice, so a run that broke halfway can run again.
+A post with "to": "<Discord username>" goes to that one member as a DM from the bot instead (12/29/2026, Zach: a test zip for a
+tester). The name is only in posts.json, so only in the draft: it's never printed, because this repository's logs are public.
+With "look": true as well nothing is sent: it says whether that DM is there, since when and with which files.
 There: python3 tools/post_mockups.py github <draft>, with DISCORD_BOT_TOKEN and GH_TOKEN.
 """
-import json, re, subprocess, sys, tempfile, time
+import json, re, subprocess, sys, tempfile, time, urllib.parse
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -27,7 +30,9 @@ def read(folder):
     posts = json.loads((folder / "posts.json").read_text(encoding="utf-8"))
     assert isinstance(posts, list) and posts, "posts.json has no posts"
     for p in posts:
-        assert p.get("title") and p.get("note") and p.get("files"), f"a post needs a title, a note and files: {p}"
+        assert p.get("title") and p.get("note") and p.get("files"), "a post needs a title, a note and files"
+        assert "look" not in p or "to" in p, "\"look\" is for a DM"
+        assert "to" not in p or re.fullmatch(r"[a-z0-9_.]{2,32}", str(p["to"])), "\"to\" is a Discord username (small letters, numbers, _ and .)"
         assert len(p["title"]) + len(p["note"]) < 3500 and len(p["files"]) <= 10, f"too long, or over 10 pictures: {p['title']}"
         for f in p["files"]:
             assert f == Path(f).name and Path(f).suffix.lower() in PICTURES + FILES, f"not a picture, zip or text beside posts.json: {f}"
@@ -62,17 +67,65 @@ def texts(m):
     return out
 
 
+def direct(name):
+    """The bot's DM with one member of the server, by username. Whatever goes wrong, the name stays out of the log."""
+    found = bot.discord("GET", f"/guilds/{bot.GUILD}/members/search?limit=100&query=" + urllib.parse.quote(name))
+    ids = [m["user"]["id"] for m in found or [] if m["user"].get("username") == name and not m["user"].get("bot")]
+    if len(ids) != 1:
+        sys.exit("ERROR: nobody in the server has exactly that username")
+    return bot.discord("POST", "/users/@me/channels", {"recipient_id": ids[0]})["id"]
+
+
+def quietly(step):
+    """Runs a step of a DM. Discord's refusals name addresses and people: only their numbers are shown."""
+    try:
+        return step()
+    except SystemExit as e:
+        said = str(e.code)
+        codes = re.findall(r"HTTP \d+", said) + re.findall(r'"code": ?\d+', said)
+        sys.exit("ERROR: the DM wasn't sent" + (": " + ", ".join(codes) if codes else ": " + said[7:] if said.startswith("ERROR: nobody") else ""))
+
+
+def look(p, me):
+    """Is this DM there? Only reads."""
+    where = quietly(lambda: direct(p["to"]))
+    mine = [m for m in quietly(lambda: bot.discord("GET", f"/channels/{where}/messages?limit=100")) if m["author"]["id"] == me]
+    m = next((m for m in mine if text(p).strip() in {t.strip() for t in texts(m)}), None)
+    if not m:
+        return f"DM: not there ({len(mine)} other messages from the bot)"
+    return f"DM: it's there, sent {m['timestamp'][:16].replace('T', ' ')} UTC, with " + (", ".join(f for f in p["files"] if f in json.dumps(m)) or "no files")
+
+
 def post(folder):
-    posts, where, me = read(folder), bot.channel(bot.TESTING), bot.discord("GET", "/users/@me")["id"]
-    there = {t.strip() for m in bot.discord("GET", f"/channels/{where}/messages?limit=100") if m["author"]["id"] == me for t in texts(m)}
-    done = 0
+    posts, me = read(folder), bot.discord("GET", "/users/@me")["id"]
     for p in posts:
+        if p.get("look"):
+            print(look(p, me))
+    posts = [p for p in posts if not p.get("look")]
+    if not posts:
+        return
+    rooms, done, dms = {}, 0, 0
+    for p in posts:
+        to = p.get("to")
+        run = quietly if to else lambda step: step()
+        if to not in rooms:
+            where = run(lambda: direct(to)) if to else bot.channel(bot.TESTING)
+            old = run(lambda: bot.discord("GET", f"/channels/{where}/messages?limit=100"))
+            rooms[to] = where, {t.strip() for m in old if m["author"]["id"] == me for t in texts(m)}
+        where, there = rooms[to]
         if text(p).strip() in there:
             continue
-        bot.upload(where, message(p), {f: (Path(folder) / f).read_bytes() for f in p["files"]})
-        done += 1
+        run(lambda: bot.upload(where, message(p), {f: (Path(folder) / f).read_bytes() for f in p["files"]}))
+        if to:
+            dms += 1
+        else:
+            done += 1
         time.sleep(1)
-    print(f"#{bot.TESTING}: {done} posted, {len(posts) - done} already there")
+    channel = [p for p in posts if not p.get("to")]
+    if channel:
+        print(f"#{bot.TESTING}: {done} posted, {len(channel) - done} already there")
+    if len(channel) < len(posts):
+        print(f"DM: {dms} sent, {len(posts) - len(channel) - dms} already there")
 
 
 def gh(*args, check=True):
@@ -99,7 +152,7 @@ def send(folder):
         if not run or run["status"] != "completed":
             sys.exit("ERROR: the run isn't done after 5 minutes: look at it before trying again")
         log = gh("run", "view", str(run["databaseId"]), "--log", check=False)
-        print("\n".join(l.split("Z ", 1)[-1] for l in log.splitlines() if "ERROR" in l or f"#{bot.TESTING}:" in l) or run["conclusion"])
+        print("\n".join(l.split("Z ", 1)[-1] for l in log.splitlines() if "ERROR" in l or f"#{bot.TESTING}:" in l or "DM: " in l) or run["conclusion"])
         if run["conclusion"] != "success":
             sys.exit(1)
     finally:

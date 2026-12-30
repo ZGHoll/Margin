@@ -57,5 +57,52 @@ with tempfile.TemporaryDirectory() as d:
     pm.post(d)
     check("run again after it broke halfway: only what's missing", [s[1] for s in sent] == ["### Two\nSecond."], sent)
 
+    # a DM to one member (12/29/2026): never in the channel, never his name in the log
+    import contextlib, io
+    asked = []
+    PEOPLE = [{"user": {"id": "7", "username": "lina_x"}}, {"user": {"id": "8", "username": "lina_xx"}}, {"user": {"id": "9", "username": "lina", "bot": True}}]
+    def fake(method, path, body=None):
+        asked.append((method, path, body))
+        if path == "/users/@me": return {"id": "me"}
+        if "/members/search" in path: return PEOPLE
+        if path == "/users/@me/channels": return {"id": "dm" + body["recipient_id"]}
+        return [{"author": {"id": "me"}, **pm.message(one)}] if path.startswith("/channels/dm7") and again else []
+    pm.bot.discord, again = fake, False
+    def run():
+        sent.clear(); out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            try: pm.post(d); code = None
+            except SystemExit as e: code = str(e.code)
+        return out.getvalue(), code
+    put([{**one, "to": "lina_x"}])
+    said, code = run()
+    check("only to him, by his exact name", sent == [("dm7", "### One\nFirst.", ["a.png"])] and code is None, (sent, code))
+    check("his name isn't printed, nor the channel", said == "DM: 1 sent, 0 already there\n", said)
+    again = True
+    said, code = run()
+    check("not twice", sent == [] and said == "DM: 0 sent, 1 already there\n", (sent, said))
+    put([{**one, "to": "lina_x", "look": True}])
+    keep, pm.bot.discord = pm.bot.discord, lambda *a: [{**m, "timestamp": "2026-12-30T01:45:09.1+00:00"} for m in fake(*a)] if "/messages" in a[1] else fake(*a)
+    said, code = run()
+    check("only looking: nothing sent, when and what", sent == [] and said == "DM: it's there, sent 2026-12-30 01:45 UTC, with a.png\n", (sent, said, code))
+    again = False
+    said, code = run()
+    check("only looking, and it isn't there: still nothing sent", sent == [] and said == "DM: not there (0 other messages from the bot)\n", (sent, said, code))
+    pm.bot.discord = keep
+    put([{**one, "to": "lina_x"}, two])
+    said, code = run()
+    check("one of each: each where it belongs", [s[0] for s in sent] == ["dm7", "general-testing"] and "#general-testing: 1 posted" in said, (sent, said))
+    for who in ("nobody_here", "lina"):   # (the second is a bot)
+        put([{**one, "to": who}])
+        said, code = run()
+        check("someone who isn't there: nothing sent, no name", sent == [] and code and "ERROR" in code and who not in (said + code).replace("nobody in", ""), (said, code))
+    def closed(where, message, files): sys.exit('ERROR: POST https://discord.com/api/v10/channels/dm7/messages: HTTP 403 {"message": "Cannot send messages to this user lina_x", "code": 50007}')
+    keep, pm.bot.upload = pm.bot.upload, closed
+    put([{**one, "to": "lina_x"}])
+    said, code = run()
+    check("his DMs are closed: the numbers, not who", code == 'ERROR: the DM wasn\'t sent: HTTP 403, "code": 50007', code)
+    pm.bot.upload = keep
+    check("a name that isn't one: refused", refused([{**one, "to": "Lina X"}]) and refused([{**one, "to": ""}]))
+
 print("test_post_mockups: ok" if not fails else f"test_post_mockups: {fails} failed")
 sys.exit(1 if fails else 0)
