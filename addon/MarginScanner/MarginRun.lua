@@ -703,12 +703,15 @@ local function card()
   c.time, c.gold = fs(c, 11), fs(c, 11)
   local font, _, flags = c.time:GetFont()
   if font then c.time:SetFont(font, 19, flags) c.gold:SetFont(font, 17, flags) end
-  c.time:SetPoint("BOTTOMLEFT", 9, 38)
-  c.gold:SetPoint("BOTTOMRIGHT", -9, 39)
+  function c.lift(k)
+    c.time:SetPoint("BOTTOMLEFT", 9, 38 - k)
+    c.gold:SetPoint("BOTTOMRIGHT", -9, 39 - k)
+    c.how:SetPoint("BOTTOMLEFT", 9, 24 - k)
+    c.rate:SetPoint("BOTTOMRIGHT", -9, 24 - k)
+  end
   c.gold:SetJustifyH("RIGHT")
   c.how, c.rate, c.drop = fs(c, 10), fs(c, 10), fs(c, 10)
-  c.how:SetPoint("BOTTOMLEFT", 9, 24)
-  c.rate:SetPoint("BOTTOMRIGHT", -9, 24)
+  c.lift(0)
   c.rate:SetJustifyH("RIGHT")
   c.drop:SetPoint("BOTTOMLEFT", 9, 6)
   c.drop:SetPoint("RIGHT", -9, 0)
@@ -739,6 +742,9 @@ local function drawCard(r, w)
   local top
   for _, it in ipairs(w.items) do if not top or it.value > top.value then top = it end end
   MarginUI.setText(c.drop, top and top.value > 0 and S.grey .. "Best drop: |r" .. itemName(top.id) .. (top.qty > 1 and S.grey .. " x" .. top.qty .. "|r" or "") .. " " .. coins(top.value) or "")
+  local alone = gdb() and gdb().runCompact == true   -- (with the loot under it, the best drop is its first line)
+  c.drop:SetShown(alone)
+  c.lift(alone and 0 or 16)
   c:Show()
 end
 

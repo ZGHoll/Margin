@@ -47,7 +47,7 @@ g.bags = { [MarginBags.who()] = { bags = { [901] = 2, [902] = 1, [1] = 5 }, bank
 HB.refresh(true)
 local mine, n = MC.mine()
 check("the crates in your bags and bank", n == 4 and mine["Big Cloth"] == 3)
-check("said on their line, and the button adds what they need", plain(p.L.data[2].sub):find("you have 3") ~= nil and p.add.text:GetText() == "Add what your crates need" and p.add:IsEnabled())
+check("said on their line, and the button adds what they need", plain(p.L.data[2].sub):find("3 in your bags") ~= nil and p.add.text:GetText() == "Add what your crates need" and p.add:IsEnabled())
 p.add.scripts.OnClick(p.add)
 by = {}
 for _, e in ipairs(MarginShop.list().buy) do by[e[1]] = e[2] end

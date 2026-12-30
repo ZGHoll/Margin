@@ -50,7 +50,7 @@ check("the ones in use, in a row", p.add:IsShown() and p.watch:IsShown() and p.u
 p.watch.scripts.OnClick(p.watch)
 check("Tell me under a price: watched, its box open", HB.current() == "watch" and MarginWatch.entry(7) ~= nil and HB.pages.watch.frame.edit.id == 7)
 HB.open("item", 7)
-check("...and the button says your price", (p.watch.text:GetText() or ""):find("^Your price: ") ~= nil)
+check("...and the button says your price", (p.watch.text:GetText() or ""):find("^Watching: under ") ~= nil)
 p.uses.scripts.OnClick(p.uses)
 local u = HB.pages.usedin.frame
 check("Recipes: what sells for more than it costs first, a guess left out", HB.current() == "usedin" and #u.L.data == 2 and u.L.data[1].item == 20 and u.L.data[2].item == 21)

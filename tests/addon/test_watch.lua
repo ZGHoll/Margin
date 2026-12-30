@@ -58,7 +58,7 @@ W.add(2)
 HB.open("watch")
 local p = HB.pages.watch.frame
 check("what's under its price on top, then the closest", p.rows[1].id == 3 and p.rows[2].id == 1 and p.rows[3].id == 2 and not p.rows[4]:IsShown())
-check("away from the auction house: said, no Buy", not p.rows[1].buy:IsShown() and plain(p.rows[1].togo:GetText()) == "there now" and plain(p.rows[3].togo:GetText()):find("to go") ~= nil)
+check("away from the auction house: said, no Buy", not p.rows[1].buy:IsShown() and plain(p.rows[1].togo:GetText()) == "cheap now" and plain(p.rows[3].togo:GetText()):find("to go") ~= nil)
 check("seen: the Scan bar goes back to its own words", W.bar() == nil)
 W.set(2, 5000)
 check("...until another one is", W.bar() == "3 you watch are cheap now")

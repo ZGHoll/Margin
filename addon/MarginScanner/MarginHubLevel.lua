@@ -93,9 +93,12 @@ local function first(plan)
   end
 end
 
+-- does a vendor buy anything of it? (Not an enchant.)
+local function sells(plan) for _, s in ipairs(plan.steps) do if s.r and s.back > 0 then return true end end return false end
+
 HB.add("crafting", { key = "level", label = "Level up", show = function() return LV.mine()[1] ~= nil end, build = function(p)
   p.picks = {}
-  for i = 1, 4 do   -- (placed from the right edge)
+  for i = 1, 5 do   -- (a row under the tabs, when there's more than one)
     local b = HB.pick(p)
     b:SetScript("OnClick", function(self)
       local d = gdb()
@@ -104,21 +107,25 @@ HB.add("crafting", { key = "level", label = "Level up", show = function() return
       d.levelProf = self.prof
       HB.refresh(true)
     end)
-    if i == 1 then b:SetPoint("TOPRIGHT", 0, -1) else MarginUI.before(b, p.picks[i - 1]) end
+    if i == 1 then b:SetPoint("TOPLEFT", 0, -p.top) else MarginUI.after(b, p.picks[i - 1]) end
     p.picks[i] = b
   end
-  p.h = HB.head(p, p.top)
-  p.bar = bar(p, p.top + 54, function(s) HB.open("levelstep", s.from) end)
-  p.box = HB.panel(p, 0, p.top + 54 + BAR_H + GAP, PW, PH - p.top - 54 - BAR_H - GAP - 26 - 34, "Step by step")
+  p.in_ = CreateFrame("Frame", nil, p)   -- (the rest, lower when that row is there)
+  p.in_:SetSize(PW, PH)
+  p.in_:SetPoint("TOPLEFT")
+  p.h = HB.head(p.in_, p.top)
+  p.bar = bar(p.in_, p.top + 54, function(s) HB.open("levelstep", s.from) end)
+  p.box = HB.panel(p.in_, 0, p.top + 54 + BAR_H + GAP, PW, PH - p.top - 54 - BAR_H - GAP - 26 - 34, "Step by step")
+  p.tall = p.box.h
   p.L = HB.rows(p.box, { valueW = 84, lead = 62, more = p.box.note })
   p.hint = text(p, 11, "grey")
   p.hint:SetPoint("BOTTOMLEFT", 3, 35)
   p.hint:SetPoint("RIGHT", -3, 0)
-  p.buy = HB.button(p, "Buy the first step", function()
+  p.buy = HB.button(p, "Add the first step", function()
     if p.plan and first(p.plan) then LV.toList(p.plan, true) HB.refresh() end
   end, true)
   p.buy:SetPoint("BOTTOMLEFT", 0, 0)
-  p.all = HB.button(p, "Add all of it to the list", function()
+  p.all = HB.button(p, "Add every step", function()
     if p.plan and first(p.plan) then LV.toList(p.plan) p.added = p.plan.prof HB.refresh() end
   end)
   MarginUI.after(p.all, p.buy)
@@ -127,12 +134,19 @@ end, refresh = function(p, _, fresh)
   local m = current(mine)
   if fresh then p.added = nil end
   for i, b in ipairs(p.picks) do
-    local x = #mine > 1 and mine[#mine + 1 - i]
+    local x = #mine > 1 and mine[i]
     b:SetShown(x and true or false)
     if x then
       if b.prof ~= x[1] then b.prof = x[1] b.text:SetText(x[1]) MarginUI.fit(b, b.text, 30, 50) end
       b.pick(x == m)
     end
+  end
+  local down = #mine > 1 and 36 or 0
+  if p.down ~= down then
+    p.down = down
+    p.in_:SetPoint("TOPLEFT", 0, -down)
+    p.box:SetHeight(p.tall - down)
+    p.L.show(math.min(p.L.all and #p.L.all or #p.L.rows, math.floor((p.tall - down - 38) / HB.ROW)))
   end
   local plan = m and m[2] < TOP and LV.plan(m[1], m[2]) or nil
   p.plan = plan
@@ -146,7 +160,7 @@ end, refresh = function(p, _, fresh)
     else p.h.set(m[2] .. " to " .. TOP, "No prices for this market yet, so no way to work it out.", "", "") end
     return
   end
-  p.h.set(plan.skill .. " to " .. TOP, "The cheapest way at today's prices", coins(plan.total), "about, after selling what you make to a vendor")
+  p.h.set(plan.skill .. " to " .. TOP, "The cheapest way at today's prices", coins(plan.total), sells(plan) and "about, once a vendor buys what you make" or "about, for the materials")
   local rows = {}
   for i, x in ipairs(plan.steps) do
     local lead = (i == 1 and S("goldHi") or S("grey")) .. x.from .. "-" .. x.to .. "|r"
@@ -162,13 +176,13 @@ end, refresh = function(p, _, fresh)
     else rows[i] = { lead = lead, name = grey("Nothing to make with prices we know") } end
   end
   p.L.set(rows, not fresh)
-  if #rows <= #p.L.rows then MarginUI.setText(p.box.note, "materials, less the vendor price") end
+  if #rows <= #p.L.rows then MarginUI.setText(p.box.note, sells(plan) and "cost after a vendor buys it" or "materials") end
   MarginUI.setText(p.hint, how == "list" and "This step stays as it is now, whatever prices do. Your bags, bank and alts count first."
     or "Once you've bought the materials for a step, that step stays as it is, whatever prices do.")
-  p.buy:SetLabel(how == "have" and "You have it all" or how == "list" and "On your list" or "Buy the first step")
+  p.buy:SetLabel(how == "have" and "You have it all" or how == "list" and "On your list" or "Add the first step")
   p.buy:SetEnabled(how ~= "have")
   p.buy:SetAlpha(how == "have" and 0.45 or 1)
-  p.all:SetLabel(p.added == plan.prof and "All on your list" or "Add all of it to the list")
+  p.all:SetLabel(p.added == plan.prof and "All on your list" or "Add every step")
 end })
 
 HB.add("crafting", { key = "levelstep", tab = "level", hidden = true, build = function(p)
@@ -177,7 +191,7 @@ HB.add("crafting", { key = "levelstep", tab = "level", hidden = true, build = fu
   p.L = HB.rows(p.box, { n = 6, valueW = 100, midW = 130, more = p.box.note })
   p.sum = HB.panel(p, 0, p.top + 58 + 202 + GAP, PW, 3 * HB.ROW + 12)
   p.T = HB.rows(p.sum, { top = 6, n = 3, valueW = 110 })
-  p.price = HB.button(p, "Its price", function() if p.s and p.s.r.item > 0 then HB.pages.item.tab = "level" HB.open("item", p.s.r.item) end end)
+  p.price = HB.button(p, "See its price", function() if p.s and p.s.r.item > 0 then HB.pages.item.tab = "level" HB.open("item", p.s.r.item) end end)
   p.price:SetPoint("BOTTOMLEFT", 0, 0)
 end, refresh = function(p, from, fresh)
   local m = current(LV.mine())
@@ -204,8 +218,10 @@ end, refresh = function(p, from, fresh)
   p.L.set(rows, not fresh)
   local make = {}
   for i, x in ipairs(s.make) do make[i] = x[2] .. " " .. IT.name(x[1]) end
-  rows = { { name = "Materials", value = coins(s.buy) } }
-  if s.r.item > 0 then rows[2] = { name = "A vendor pays for what you make", value = coins(s.back) } end
+  rows = {}   -- (nothing to add to the list above: no box)
+  if s.r.item > 0 and s.back > 0 then rows = { { name = "Materials", value = coins(s.buy) }, { name = "A vendor pays for what you make", value = "-" .. coins(s.back) } } end
   if #make > 0 then table.insert(rows, 1, { name = "First make " .. HB.firstFit(PW - 200, table.concat(make, ", "), make[1] .. " and more"), sub = "cheaper than buying" }) end
   p.T.set(rows, true)
+  p.sum:SetShown(#rows > 0)
+  p.sum:SetHeight(#rows * HB.ROW + 12)
 end })

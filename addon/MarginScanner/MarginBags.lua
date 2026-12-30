@@ -83,7 +83,7 @@ function MB.needed()
 end
 function MB.answers()
   local d = gdb()
-  local A = { sell = { total = 0 }, de = { total = 0 }, vendor = { total = 0 }, keep = { total = 0, list = 0, raid = 0 }, stacks = 0 }
+  local A = { sell = { total = 0 }, de = { total = 0 }, vendor = { total = 0 }, keep = { total = 0, list = 0, raid = 0 }, stacks = 0, unsure = 0 }
   local MA, V = MarginAuction, MarginVersions
   if not (d and MA and MA.normal) then return A end
   local info = C_Item and C_Item.GetItemInfo or GetItemInfo
@@ -93,7 +93,7 @@ function MB.answers()
   if DQ and DQ.scan and MarginUI.on("de") and DQ.knowsDE and DQ.knowsDE() then
     for _, e in ipairs((DQ.scan())) do queued[e.bag .. ":" .. e.slot] = e.de end
   end
-  local by = {}
+  local by, placed = {}, false
   local function put(group, id, n, value, bag, slot, link, more)
     local g, k = A[group], group .. id
     local e = by[k]
@@ -103,6 +103,7 @@ function MB.answers()
       by[k] = e
       g[#g + 1] = e
     end
+    placed = true
     e.count, e.value = e.count + n, e.value + value
     e.slots[#e.slots + 1] = { bag, slot }
     g.total = g.total + value
@@ -112,7 +113,7 @@ function MB.answers()
       local i = C_Container and C_Container.GetContainerItemInfo and C_Container.GetContainerItemInfo(bag, slot)
       local base = type(i) == "table" and i.itemID
       if base then
-        A.stacks = A.stacks + 1
+        placed = false
         local n, link, bound = i.stackCount or 1, i.hyperlink, i.isBound
         local _, _, quality, _, _, _, _, _, _, _, vendor, class = info(link or base)
         quality, vendor = i.quality or quality, tonumber(vendor) or 0
@@ -129,15 +130,22 @@ function MB.answers()
           if n > 0 and not bound then
             local own = MA.ownPrice and MA.ownPrice(id)
             local each = own or (not V.is(id) or V.has(id, house)) and MA.normal(id) or nil
+            -- today's price, as everywhere else (one odd listing far above the usual isn't one); only what both prices are
+            -- under goes to a vendor
+            local now = each and not own and not V.is(id) and MarginItems and MarginItems.today and MarginItems.today(id) or nil
+            local most = math.max(each or 0, now or 0)
+            if now and now <= each * 1.5 then each = now end
             local gets = each and math.floor(each * (1 - cut)) or nil
-            if gets and V.is(id) and not own then gets = V.gets(id, house) end
+            if gets and V.is(id) and not own then gets = V.gets(id, house) most = 0 end
+            if gets and gets <= vendor and most * (1 - cut) > vendor then gets = math.floor(most * (1 - cut)) end   -- (a dip: worth keeping for its usual price)
             if gets and gets > vendor and gets * n >= 100 then put("sell", id, n, gets * n, bag, slot, link)
             elseif vendor > 0 and (quality == 0 or gets and gets <= vendor and (quality or 9) <= 2 and class and class ~= CONSUMABLE
                 and not TOOLS[base] and not (MarginVendor and MarginVendor.stocked and MarginVendor.stocked(base))) then
               put("vendor", base, n, vendor * n, bag, slot, link)
-            end
+            elseif not placed then A.unsure = A.unsure + 1 end   -- (no price, or yours to use: the page says how many)
           end
         end
+        if placed then A.stacks = A.stacks + 1 end
       end
     end
   end

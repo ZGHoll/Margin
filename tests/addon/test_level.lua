@@ -106,7 +106,7 @@ local function plain(t) return (tostring(t or ""):gsub("|T[^|]*|t", ""):gsub("|c
 HB.open("level")
 local pg = HB.pages.level.frame
 check("the page: a row a step, the first one's stretch in front", #pg.L.data == #pg.plan.steps and plain(pg.L.data[1].lead):find("^95%-") ~= nil and pg.h.name:GetText() == "95 to 300")
-check("your other profession is a pick", pg.picks[1]:IsShown() and pg.picks[1].prof == "Cooking" and pg.picks[2].on and not pg.picks[3]:IsShown())
+check("your other profession is a pick", pg.picks[1]:IsShown() and pg.picks[2].prof == "Cooking" and pg.picks[1].on and not pg.picks[3]:IsShown())
 pg.buy.scripts.OnClick(pg.buy)
 check("Buy the first step: on the list, nothing bought", MarginShop.part("level:Tailoring") ~= nil and pg.buy.text:GetText() == "On your list")
 local first, n = MarginShop.part("level:Tailoring"), 0
@@ -120,7 +120,7 @@ own = setmetatable({}, { __index = function() return 1e6 end })
 LV.reset() HB.refresh()
 check("you have everything: nothing to buy", pg.buy.text:GetText() == "You have it all" and not pg.buy:IsEnabled())
 own = {} LV.reset() HB.refresh()
-pg.picks[1].scripts.OnClick(pg.picks[1])
+pg.picks[2].scripts.OnClick(pg.picks[2])
 check("the other profession", g.levelProf == "Cooking" and plain(pg.L.data[1].lead) == "40-300" and pg.h.name:GetText() == "40 to 300")
 g.levelProf = nil HB.refresh(true)
 pg.L.data[1].go()

@@ -40,8 +40,9 @@ local function card(self)
   local rows = {}
   if e.group == "sell" then
     local own = MarginAuction.ownPrice and MarginAuction.ownPrice(e.id)
-    rows[1] = { own and "Your price" or "Goes for", coins(own or MarginAuction.normal(e.id) or 0) .. (e.count > 1 and grey(" each") or "") }
-    rows[2] = { "After the cut", coins(e.value) }
+    if own then rows[1] = { "Your price", coins(own) .. (e.count > 1 and grey(" each") or "") } end
+    if e.count > 1 then rows[#rows + 1] = { "One brings", coins(math.floor(e.value / e.count)) } end
+    rows[#rows + 1] = { e.count > 1 and "All " .. e.count .. ", after the cut" or "After the cut", coins(e.value) }
   elseif e.group == "de" then rows[1] = { "Disenchants for", coins(e.value) }
   elseif e.group == "vendor" then rows[1] = { "A vendor pays", coins(e.value) }
   else IT.cardPrices(rows, e.id) end
@@ -136,7 +137,7 @@ HB.add("bags", { key = "bags", label = "Your bags", feature = "ah", build = func
 end, refresh = function(p, _, fresh)
   local A = MB.answers()
   local de = MarginUI.on("de") and MarginDEQueue and MarginDEQueue.knowsDE and MarginDEQueue.knowsDE()
-  p.h.set("Your bags", A.stacks == 0 and "Empty" or plural(A.stacks, "stack", "stacks") .. ", one answer for each",
+  p.h.set("Your bags", A.stacks == 0 and "Nothing to sort" or plural(A.stacks, "stack", "stacks") .. " sorted" .. (A.unsure > 0 and ", " .. A.unsure .. " left alone (no price, or yours to use)" or ""),
     A.total > 0 and coins(A.total) or "", A.total > 0 and "if you do all of it" or "")
   local y, room = p.top + 56, PH - p.top - 56
   local count, full = 0, 0   -- (a group with nothing in it is only a line: the others get its room)
@@ -183,9 +184,8 @@ end, refresh = function(p, _, fresh)
   local A = MB.answers()
   local rows = {}
   for i, e in ipairs(A.sell) do
-    local each = MarginAuction.ownPrice and MarginAuction.ownPrice(e.id) or MarginAuction.normal(e.id)
     rows[i] = { icon = icon(e.id), item = e.id, name = IT.colored(e.id), sub = e.count > 1 and ("x" .. e.count) or nil,
-      mid = e.count > 1 and each and (coins(each) .. grey(" each")) or "", value = coins(e.value), go = function() openItem(e.id) end }
+      mid = e.count > 1 and (coins(math.floor(e.value / e.count)) .. grey(" each")) or "", value = coins(e.value), go = function() openItem(e.id) end }
   end
   p.h.set("To sell", plural(#A.sell, "thing", "things") .. " from your bags", A.sell.total > 0 and coins(A.sell.total) or "", A.sell.total > 0 and "after the cut" or "")
   p.L.set(rows, not fresh)

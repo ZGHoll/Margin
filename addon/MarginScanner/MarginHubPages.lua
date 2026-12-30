@@ -773,7 +773,7 @@ end
 HB.add("crafting", { key = "crafts", label = "Best crafts", build = function(p)
   p.mine = HB.panel(p, 0, p.top, PW, LIST_H(MINE), "You can make, all your characters")
   p.M = HB.rows(p.mine, { valueW = 100, n = MINE, more = p.mine.note, tall = true })
-  p.box = HB.panel(p, 0, p.top + LIST_H(1) + GAP, PW, PH - p.top - LIST_H(1) - GAP, "Best of every profession")
+  p.box = HB.panel(p, 0, p.top + LIST_H(1) + GAP, PW, PH - p.top - LIST_H(1) - GAP, "Best of every profession, by profit and how many sell")
   p.L = HB.rows(p.box, { valueW = 100, empty = "No craft prices for this market yet.", more = p.box.note, tall = true })
 end, refresh = function(p, _, fresh)
   local mine, known = yourCrafts()
@@ -1509,23 +1509,34 @@ local function tile(p, i)
   p.tiles[i] = b
   return b
 end
-local function drawMap(p)
-  local list = mapList()
+local function drawMap(p, fresh)
+  local now = GetTime()
+  if fresh or p.listFor ~= house() or now - p.listAt > 10 then p.list, p.listFor, p.listAt = mapList(), house(), now end   -- (500 items: not every redraw)
+  local list = p.list
   local sig = { MarginUI.themeName(), p.map:GetWidth() }
   local size = {}
   for i, x in ipairs(list) do
     size[i] = x[2] ^ 0.55   -- (the few biggest would leave no room for names on the others)
-    sig[#sig + 1] = x[1] .. ":" .. math.floor(x[5]) .. (IT.missing and "?" or "")
+    sig[#sig + 1] = IT.name(x[1]) .. math.floor(x[5]) .. ":" .. math.floor((x[3] or 9) * 1000)
   end
   sig = table.concat(sig, " ")
   if p.sig == sig then return #list end
   p.sig = sig
   local w, h = PW, PH - p.top - 28
-  local at = HB.squarify(size, 0, 0, w + MAP_GAP, h + MAP_GAP)
+  -- as many as leave every tile room for its name: the most items whose narrowest tile is wide enough, else the best there is
+  local at, good = nil, 0
+  for n = #list, math.min(#list, 12), -1 do
+    for i = #size, n + 1, -1 do size[i] = nil end
+    local try, least = HB.squarify(size, 0, 0, w + MAP_GAP, h + MAP_GAP), 1e9
+    for _, a in ipairs(try) do least = math.min(least, a[3], a[4] * 1.1) end
+    if least > good then at, good = try, least end
+    if least >= 84 then break end
+  end
+  at = at or {}
   local sr, sg, sb = MarginUI.rgb("soft")
   local most = MarginUI.themeName() == "margin" and 0.55 or 0.3   -- (Graphite's gold is a light grey: names have to read on it)
-  for i, x in ipairs(list) do
-    local b, a = p.tiles[i] or tile(p, i), at[i]
+  for i, a in ipairs(at) do
+    local b, x = p.tiles[i] or tile(p, i), list[i]
     local tw, th = math.floor(a[3] - MAP_GAP + 0.5), math.floor(a[4] - MAP_GAP + 0.5)
     b.x = x
     b:ClearAllPoints()
@@ -1538,18 +1549,21 @@ local function drawMap(p)
     local name, q = IT.name(x[1])
     b.name:SetWidth(math.max(10, tw - 12))
     local lines = wrapped(name, 11, tw - 16)
-    local pic = math.min(34, tw - 14, th - 14)
-    if lines then pic = math.max(math.min(pic, 20), math.min(pic, th - 20 - lines * 14)) end   -- (a long name: a smaller picture)
-    b.icon:SetSize(math.max(8, pic), math.max(8, pic))
+    local pic = math.max(16, math.min(34, tw - 14 - 40, th - 14))
+    if lines then   -- (a long name: a smaller picture, or none)
+      pic = math.max(math.min(pic, 16), math.min(pic, th - 20 - lines * 14))
+      if lines * 14 + 10 > th - pic - 8 and lines * 14 + 28 <= th then pic = 0 end
+    end
+    b.icon:SetShown(pic > 0)
+    if pic > 0 then b.icon:SetSize(pic, pic) end
     b.icon:SetTexture(icon(x[1]) or "Interface\\Icons\\INV_Misc_QuestionMark")
     local pc = math.floor(math.abs(d) * 100 + 0.5)
     set(b.pct, x[3] and (pc == 0 and "0%" or (d > 0 and "+" or "-") .. pc .. "%") or "")
-    b.pct:SetShown(tw >= 34 + 14 + 38)
     b.name:SetShown(lines ~= nil and lines * 14 + 10 <= th - pic - 8)
     set(b.name, ON_ART[q or 1] and ON_ART[q] .. name .. "|r" or IT.colored(x[1]))   -- (blue and purple too dark on a tint)
     b:Show()
   end
-  for i = #list + 1, #p.tiles do p.tiles[i].x = false p.tiles[i]:Hide() end
+  for i = #at + 1, #p.tiles do p.tiles[i].x = false p.tiles[i]:Hide() end
   return #list
 end
 local function marketMap() local d = gdb() return not (d and d.marketList) end
@@ -1557,7 +1571,7 @@ HB.add("prices", { key = "market", label = "Market", build = function(p)
   p.map = CreateFrame("Frame", nil, p)
   p.map:SetPoint("TOPLEFT", 0, -p.top)
   p.map:SetSize(PW, PH - p.top)
-  p.tiles, p.sig = {}, false
+  p.tiles, p.sig, p.list, p.listFor, p.listAt = {}, false, {}, false, 0
   p.map.about = text(p.map, 11, "grey")
   p.map.about:SetPoint("BOTTOMLEFT", 3, 4)
   p.map.about:SetText("Bigger: more gold traded a day.")
@@ -1589,7 +1603,7 @@ HB.add("prices", { key = "market", label = "Market", build = function(p)
   p.L = HB.rows(p.box, { valueW = 96, midW = 110, more = p.box.note, empty = "No market prices in this copy. Update Margin Tools to get them." })
 end, refresh = function(p, _, fresh)
   local map = marketMap()
-  local n = map and drawMap(p) or 0
+  local n = map and drawMap(p, fresh) or 0
   if map and n == 0 then map = false end   -- (no prices: the list says so)
   p.map:SetShown(map)
   p.box:SetShown(not map)
@@ -1948,7 +1962,8 @@ local function refreshItem(p, id, fresh, deal)
   local drawn, lo, hi = p.g.draw(h and h.line)
   p.chart:SetShown(drawn and true or false)
   if drawn then
-    set(p.chart.note, "low " .. coins(lo) .. "   high " .. coins(hi))
+    local at = h.line[#h.line]
+    set(p.chart.note, "low " .. coins(math.min(lo, today or at)) .. "   high " .. coins(math.max(hi, today or at)))
     set(p.g.from, MarginUI.dateText(time() - (#h.line - 1) * 86400))
     set(p.g.to, "Today" .. (was and today and (" " .. IT.pct(was, today)) or ""))
   end
@@ -2005,7 +2020,7 @@ local function refreshItem(p, id, fresh, deal)
   p.facts:SetShown(#rows > 0)
   p.add:SetShown(MarginUI.on("ah") and (id or 0) > 0 and not MarginVersions.is(id))   -- (the list buys items, not one version of a piece)
   p.watch:SetShown(p.add:IsShown() and MarginWatch ~= nil and (today or normal) ~= nil)
-  if p.watch:IsShown() then p.watch:SetLabel(MarginWatch.entry(id) and "Your price: " .. MarginGold.coins(MarginWatch.entry(id)[2]) or "Tell me under a price") end
+  if p.watch:IsShown() then p.watch:SetLabel(MarginWatch.entry(id) and "Watching: under " .. MarginGold.coins(MarginWatch.entry(id)[2]) or "Tell me under a price") end
   p.uses:SetShown((id or 0) > 0 and MarginLevel ~= nil and MarginLevel.uses(id) ~= nil)
   p.find:SetShown(p.add:IsShown() and AuctionHouseFrame ~= nil and AuctionHouseFrame:IsShown() == true)
   local prev   -- (the ones in use, joined from the left)
@@ -2355,7 +2370,7 @@ end, refresh = function(p, _, fresh)
       set(b.rate, MarginGold.coinsRound(x.rate) .. "/hr")
     end
   end
-  set(p.more, p.n > #p.rows and (p.first + 1) .. "-" .. math.min(p.n, p.first + #p.rows - 1) + 1 .. " of " .. p.n + 1 .. " \194\183 scroll" or "")
+  set(p.more, p.n > #p.rows and (p.first == 1 and "" or "1, ") .. (p.first == 1 and 1 or p.first + 1) .. "-" .. math.min(p.n, p.first + #p.rows - 1) + 1 .. " of " .. p.n + 1 .. " \194\183 scroll" or "")
 end })
 -- This week's three records for every dungeon, with who holds each, and your own fastest clear.
 local BOARD_ROW = 40

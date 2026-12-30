@@ -38,7 +38,17 @@ check("never what you use, blues, tools, soulbound or what has no price", a.vend
 check("an enchanter only: disenchant", #a.de == 0)
 knows = true a = MB.answers()
 check("an enchanter: the green goes to dust", names(a.de) == "Green Belt" and not names(a.sell):find("Belt"), names(a.de))
-check("the total is all three", a.total == a.sell.total + a.de.total + a.vendor.total and a.stacks == 14, a.stacks)
+check("the total is all three", a.total == a.sell.total + a.de.total + a.vendor.total and a.stacks == 7 and a.unsure == 6, a.stacks .. " " .. a.unsure)
+do   -- today's price counts, as on the item's own page; a dip never sends anything to a vendor
+  local now, today = {}, MarginItems.today
+  MarginItems.today = function(id) return now[id] end
+  local function val(id) for _, k in ipairs({ "sell", "vendor" }) do for _, e in ipairs(MB.answers()[k]) do if e.id == id then return k, e.value / e.count end end end end
+  now[101] = 4000 local k, v = val(101) check("today's price, after the cut", k == "sell" and v == 3800, v)
+  now[101] = 40000 k, v = val(101) check("one odd listing far above the usual: the usual price", v == 4750, v)
+  now[101] = 100 k, v = val(101) check("a dip under what a vendor pays: kept for its usual price", k == "sell" and v == 4750, tostring(k) .. v)
+  now[101] = nil now[103] = 1050 k = val(103) check("usually under the vendor, more today: sell", k == "sell", k)
+  MarginItems.today = today
+end
 -- what vendors always stock isn't offered back to them
 local keep = MarginPrices.stock MarginPrices.stock = "106:5000,103:4500"
 check("bought from a vendor on purpose: left alone", not names(MB.answers().vendor):find("Leather"))
@@ -64,7 +74,7 @@ HB.open("bags")
 local p = HB.pages.bags.frame
 local function plain(f) return (tostring(f.text or ""):gsub("|T[^|]*|t", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 check("four groups for an enchanter", p.g[1].shown and p.g[2].shown and p.g[3].shown and p.g[4].shown)
-check("says how many stacks", plain(p.h.sub) == "14 stacks, one answer for each", plain(p.h.sub))
+check("says how many stacks", plain(p.h.sub) == "7 stacks sorted, 6 left alone (no price, or yours to use)", plain(p.h.sub))
 local s = p.g[3].slots[1]
 check("an icon a thing", s.shown and s.entry.id == 111 and p.g[3].slots[3].entry.id == 102 and plain(p.g[3].slots[3].n) == "5")
 s.scripts.OnClick(s, "RightButton")
@@ -90,7 +100,7 @@ check("the disenchant queue", did == true)
 knows = false HB.refresh()
 check("not an enchanter: three groups", not p.g[2].shown and p.g[1].shown and p.g[4].shown)
 local was = BAG BAG = {} fireAll("BAG_UPDATE_DELAYED")
-check("empty bags: says so, no buttons", plain(p.h.sub) == "Empty" and not p.g[1].go.shown and not p.g[1].slots[1].shown, plain(p.h.sub))
+check("empty bags: says so, no buttons", plain(p.h.sub) == "Nothing to sort" and not p.g[1].go.shown and not p.g[1].slots[1].shown, plain(p.h.sub))
 BAG = was HB.refresh()
 
 -- at a vendor

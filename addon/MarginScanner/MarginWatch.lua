@@ -184,9 +184,6 @@ local function buildRow(p, i)
   b.at = b:CreateTexture(nil, "ARTWORK", nil, 3)
   b.at:SetTexture(MarginUI.MEDIA .. "ButtonTip")
   b.at:SetSize(8, 12)
-  b.under = text(b, 11, "grey", "RIGHT")
-  b.under:SetText("under")
-  b.under:SetPoint("RIGHT", b, "LEFT", 448, 0)
   b.price = CreateFrame("Button", nil, b)
   b.price:SetSize(78, 21)
   b.price:SetPoint("LEFT", 453, 0)
@@ -275,7 +272,7 @@ local function drawRow(b, e)
   local buy = b.cheap and atHouse()
   b.buy:SetShown(buy)
   b.togo:SetShown(not buy)
-  MarginUI.setText(b.togo, b.cheap and GREEN .. "there now|r" or now and coins(math.max(1, round(now - want))) .. grey(" to go") or "")
+  MarginUI.setText(b.togo, b.cheap and S("goldHi") .. "cheap now|r" or now and coins(math.max(1, round(now - want))) .. grey(" to go") or "")
   b.paint(b:IsMouseOver() == true)
   b:Show()
 end
@@ -290,7 +287,14 @@ local function sorted()
 end
 
 HB.add("prices", { key = "watch", label = "Watching", after = "moves", feature = "ah", build = function(p)
-  p.box = HB.panel(p, 0, p.top, PW, PH - p.top - ADD_H - GAP - 24, "Tell me under this price")
+  p.box = HB.panel(p, 0, p.top, PW, PH - p.top - ADD_H - GAP - 24, "Watching")
+  p.heads = {}
+  for _, c in ipairs({ { 198, "Now" }, { 285, "Last 10 days" }, { 457, "Tell me under" } }) do   -- (what each column is)
+    local t = text(p.box, 10, "grey")
+    t:SetPoint("TOPLEFT", c[1], -11)
+    t:SetText(c[2])
+    p.heads[#p.heads + 1] = t
+  end
   p.rows, p.first, p.edit, p.want = {}, 1, false, false
   for i = 1, math.floor((p.box.h - 32 - 4) / ROW) do p.rows[i] = buildRow(p, i) end
   p.none = text(p.box, 12, "grey")
@@ -307,7 +311,7 @@ HB.add("prices", { key = "watch", label = "Watching", after = "moves", feature =
   p.add = HB.panel(p, 0, PH - ADD_H - 24, PW, ADD_H)
   local t = text(p.add, 12)
   t:SetPoint("TOPLEFT", 13, -10)
-  t:SetText("Add something")
+  t:SetText("Watch an item")
   local e = field(p.add, 280, 22)
   p.name = e
   e:SetPoint("TOPLEFT", 13, -30)
@@ -355,7 +359,7 @@ HB.add("prices", { key = "watch", label = "Watching", after = "moves", feature =
       if id then
         b.icon:SetTexture(IT.iconFor(id) or "Interface\\Icons\\INV_Misc_QuestionMark")
         MarginUI.setText(b.t, IT.colored(id))
-        MarginUI.setText(b.value, entry(id) and grey("on the list") or coins(W.now(id)))
+        MarginUI.setText(b.value, entry(id) and grey("already watching") or coins(W.now(id)))
       end
     end
     p.about:SetShown(#found == 0)
@@ -398,8 +402,9 @@ end, refresh = function(p, id, fresh)
   W.seen = key   -- (you've looked: the Scan bar goes back to its own words)
   MarginUI.setText(p.none, #list == 0 and "Nothing yet. Add an item below and Margin tells you when it's under the price you picked." or "")
   MarginUI.setText(p.box.note, #list > #p.rows and (p.first .. "-" .. math.min(#list, p.first + #p.rows - 1) .. " of " .. #list .. " \194\183 scroll")
-    or n > 0 and (n == 1 and "1 is there now" or n .. " are there now") or "")
+    or n > 0 and n .. " cheap now" or "")
   p.foot:SetShown(#list > 0)
+  for _, t in ipairs(p.heads) do t:SetShown(#list > 0) end
   if fresh then p.look() end
   if p.want then local w = p.want p.want = false startEdit(p, w) end
 end })

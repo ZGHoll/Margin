@@ -46,7 +46,7 @@ function GO.ways(left)
     local from, to = tostring(x[5]):match("^(%d+)%D+(%d+)")
     from, to = tonumber(from) or 0, tonumber(to) or 60
     if x[2] > 0 and (level <= 0 or from <= level + 2 and to >= level - 2) then
-      out[1] = { name = x[1], rate = x[2], art = IT.art(x[1]), go = function() HB.open("dungeon", x[1]) end }
+      out[1] = { name = x[1], rate = x[2], go = function() HB.open("dungeon", x[1]) end }
       break
     end
   end
@@ -54,7 +54,7 @@ function GO.ways(left)
     local r = x.route
     local sk = MarginLoop and MarginLoop.skill and MarginLoop.skill(r.prof)
     if sk and (r.skill or 0) <= sk and (x.est or 0) > 0 then
-      out[#out + 1] = { name = HB.routeName(r), rate = x.est, icon = "Interface\\Icons\\" .. (r.prof == "Mining" and "Trade_Mining" or "Trade_Herbalism"), go = function() HB.open("route", r.id) end }
+      out[#out + 1] = { name = HB.routeName(r), rate = x.est, go = function() HB.open("route", r.id) end }
       break
     end
   end
@@ -135,15 +135,18 @@ HB.add("gold", { key = "goal", label = "Goal", show = function() local d = gdb()
     p.bar.done[2]:SetVertexColor(c[1], c[2], c[3], 1)
   end)
   local y = p.top + 54 + BAR + GAP
-  p.week = HB.panel(p, 0, y, PW, 164, "What came in, last 7 days")
+  p.week = HB.panel(p, 0, y, PW, 164, "What you made each day, last 7 days")
   p.week.note:SetText("after what you spent")
+  p.zero = p.week:CreateTexture(nil, "ARTWORK", nil, -1)
+  p.zero:SetHeight(1)
+  p.zero:SetPoint("LEFT", 13, 0)
+  p.zero:SetPoint("RIGHT", -13, 0)
   p.cols = {}
   local w = (PW - 26) / 7
   for i = 1, 7 do
     local c = { bar = p.week:CreateTexture(nil, "ARTWORK"), sum = text(p.week, 11, nil, "CENTER"), day = text(p.week, 11, "grey", "CENTER") }
-    c.bar:SetPoint("BOTTOM", p.week, "BOTTOMLEFT", 13 + (i - 0.5) * w, 27)
+    c.x = 13 + (i - 0.5) * w
     c.bar:SetWidth(w - 14)
-    c.sum:SetPoint("BOTTOM", c.bar, "TOP", 0, 5)
     c.day:SetPoint("BOTTOM", p.week, "BOTTOMLEFT", 13 + (i - 0.5) * w, 9)
     p.cols[i] = c
   end
@@ -182,8 +185,10 @@ HB.add("gold", { key = "goal", label = "Goal", show = function() local d = gdb()
   for _, e in ipairs({ p.name, p.much }) do e:SetScript("OnEnterPressed", save) e:SetScript("OnEscapePressed", stop) end
   p.name:SetScript("OnTabPressed", function() p.much:SetFocus() end)
   p.much:SetScript("OnTabPressed", function() p.name:SetFocus() end)
+  p.save = HB.button(p.form, "Save", save)
+  p.save:SetPoint("LEFT", g, "RIGHT", 16, 0)
   p.change = HB.button(p, "Change goal", function()
-    if p.editing then save() return end
+    if p.editing then stop() return end
     p.editing = true
     HB.refresh()
     p.name:SetFocus()
@@ -195,10 +200,12 @@ HB.add("gold", { key = "goal", label = "Goal", show = function() local d = gdb()
     p.editing = false
     HB.open("gold")
   end)
-  MarginUI.after(p.hide, p.change)
-  p.where = text(p, 11, "grey", "RIGHT")
-  p.where:SetPoint("BOTTOMRIGHT", -3, 6)
-  p.where:SetText("Hide: Settings > Gold brings it back")
+  p.hide:HookScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Takes this tab away. Settings > Gold brings it back.", 1, 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  p.hide:HookScript("OnLeave", function() GameTooltip:Hide() end)
 end, refresh = function(p, _, fresh)
   local d = gdb()
   local goal = d and type(d.goal) == "table" and tonumber(d.goal[2]) and d.goal or nil
@@ -206,7 +213,10 @@ end, refresh = function(p, _, fresh)
   local form = p.editing or not goal
   p.form:SetShown(form)
   for _, w in ipairs({ p.bar, p.week, p.quick }) do w:SetShown(not form) end
-  p.change:SetLabel(form and "Save" or "Change goal")
+  p.change:SetShown(goal ~= nil)
+  p.change:SetLabel(form and "Cancel" or "Change goal")
+  p.hide:ClearAllPoints()
+  if goal then MarginUI.after(p.hide, p.change) else p.hide:SetPoint("BOTTOMLEFT", 0, 0) end
   if form then
     if p.asked ~= form then
       p.name:SetText(goal and goal[1] or "") p.much:SetText(goal and tostring(math.floor(goal[2] / 10000)) or "")
@@ -234,18 +244,29 @@ end, refresh = function(p, _, fresh)
   if inside then p.bar.pct:SetTextColor(MarginUI.rgb("onGold")) else p.bar.pct:SetTextColor(1, 1, 1) end
   MarginUI.setText(p.bar.pct, pct .. "%")
   MarginUI.setText(p.bar.left, left > 0 and PW - wide > 130 and whole(left) .. grey(" to go") or "")
-  local top = 1
-  for i = 1, 7 do top = math.max(top, math.abs(days[i])) end
+  -- a day you spent more than came in hangs under the line
+  local most, least = 0, 0
+  for i = 1, 7 do most, least = math.max(most, days[i]), math.min(least, days[i]) end
+  local ROOM, at = 82, 27
+  local each = ROOM / math.max(1, most - least)
+  local base = at + (least < 0 and math.floor(-least * each + 0.5) or 0)
+  p.zero:SetPoint("BOTTOM", p.week, "BOTTOM", 0, base)
+  p.zero:SetColorTexture(MarginUI.rgb("btnHot", 1))
   for i, c in ipairs(p.cols) do
     local v = days[i]
-    c.bar:SetHeight(math.max(2, math.abs(v) / top * 82))
-    c.bar:SetColorTexture(MarginUI.rgb(v < 0 and "neg" or i == 7 and "btnMain" or "btnHot", v == 0 and 0.5 or 1))
+    c.bar:SetShown(v ~= 0)
+    c.bar:SetHeight(math.max(2, math.abs(v) * each))
+    c.bar:SetColorTexture(MarginUI.rgb(v < 0 and "neg" or i == 7 and "btnMain" or "btnHot", v < 0 and 0.55 or 1))
+    c.bar:ClearAllPoints()
+    c.bar:SetPoint(v < 0 and "TOP" or "BOTTOM", p.week, "BOTTOMLEFT", c.x, base)
+    c.sum:ClearAllPoints()   -- (over the bar, over the line for one under it)
+    c.sum:SetPoint("BOTTOM", p.week, "BOTTOMLEFT", c.x, base + (v > 0 and math.max(2, v * each) or 0) + 5)
     MarginUI.setText(c.sum, v == 0 and "" or (v < 0 and "-" or "") .. whole(math.abs(v)))
     MarginUI.setText(c.day, i == 7 and WHITE .. "Today|r" or date("%a", time() - (7 - i) * 86400))
   end
   local rows = {}
   for i, w in ipairs(left > 0 and GO.ways(left) or {}) do
-    if i <= 2 then rows[i] = { icon = w.icon, name = w.name, mid = grey(hours(w.hours)), value = "~" .. coins(w.rate) .. "/hr", go = w.go } end
+    if i <= 2 then rows[i] = { name = w.name, mid = grey(hours(w.hours)), value = "~" .. coins(w.rate) .. "/hr", go = w.go } end
   end
   p.quick:SetShown(left > 0)
   p.Q.set(rows, not fresh)

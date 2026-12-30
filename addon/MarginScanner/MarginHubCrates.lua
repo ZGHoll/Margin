@@ -125,9 +125,9 @@ end, refresh = function(p, _, fresh)
       local on = p.picked[c.name] ~= nil
       rows[#rows + 1] = { icon = IT.iconFor(x.id), item = x.id, on = on,
         name = (x.recipe and grey("make ") or "") .. x.n .. " " .. IT.colored(x.id),
-        sub = c.name .. (mine[c.name] and " \194\183 |r" .. S("goldHi") .. (mine[c.name] > 1 and "you have " .. mine[c.name] or "you have one") .. "|r" .. S("grey") or "")
+        sub = c.name .. (mine[c.name] and " \194\183 |r" .. S("goldHi") .. (mine[c.name] > 1 and mine[c.name] .. " in your bags" or "in your bags") .. "|r" .. S("grey") or "")
           .. " \194\183 " .. coins(x.cost) .. grey(" for " .. c.favor .. " Favor") .. (x.thin and grey(", few listed") or ""),
-        value = coins(math.max(1, math.floor(x.each + 0.5))) .. grey(" each"),
+        value = coins(math.max(1, math.floor(x.each + 0.5))) .. grey(" a Favor"),
         go = function()
           p.picked[c.name] = not on and (mine[c.name] or 1) or nil
           p.done = false
@@ -135,10 +135,10 @@ end, refresh = function(p, _, fresh)
         end }
     end
   end
-  p.h.set("Waylaid Crates", "The cheapest thing to put in each, and what a point of Favor costs you", "", "")
+  p.h.set("Waylaid Crates", "The cheapest way to fill each, and what one Favor costs you. Click the ones you want.", "", "")
   p.L.emptyText = "No prices for this market yet."
   p.L.set(rows, not fresh)
-  if #rows <= #p.L.rows then MarginUI.setText(p.box.note, #rows > 0 and "for one Favor" or "") end
+  if #rows <= #p.L.rows then MarginUI.setText(p.box.note, "") end
   local k = 0
   for _ in pairs(p.picked) do k = k + 1 end
   p.add:SetLabel(p.done and "On your list" or k > 0 and "Add " .. k .. " to shopping list" or n > 0 and "Add what your crates need" or "Add to shopping list")
