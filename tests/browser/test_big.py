@@ -63,6 +63,16 @@ with sync_playwright() as p:
         R.ok(f"prices, now {w}x{h}: the dot on its marker, the line and its dates to the edge", all(abs(x) <= 2 for x in off), off)
         ptr = settled(pg, ".k-mkt .k-ptr"); on = pg.evaluate(BOX, ".k-mkt ul .on")
         if ptr: R.ok(f"prices, now {w}x{h}: the arrow on its row", bool(on) and near((on["t"] + on["b"]) / 2, (ptr["t"] + ptr["b"]) / 2, 1), (on, ptr))
+    # the heading takes a second line (a long day in a narrow window, 12/29/2026): the arrow goes down with its row
+    pg.set_viewport_size(dict(width=1000, height=918)); pg.wait_for_timeout(500)
+    tall = pg.evaluate("(() => { const u = document.querySelector('.k-mkt ul.k-ul'), a = u.offsetTop; document.querySelector('.k-mkt h1').textContent = 'Since a very long day in September'; return u.offsetTop - a; })()")
+    ptr = settled(pg, ".k-mkt .k-ptr"); on = pg.evaluate(BOX, ".k-mkt ul .on")
+    R.ok("prices, a heading of two lines: the arrow went along", tall > 20 and bool(on and ptr) and near((on["t"] + on["b"]) / 2, (ptr["t"] + ptr["b"]) / 2, 1), (tall, on, ptr))
+    tops = set()
+    for at in (0.05, 0.4, 0.8, 0.97):
+        q = pg.locator(".k-mkt .k-ch[role=slider]").bounding_box(); pg.mouse.click(q["x"] + q["width"] * at, q["y"] + q["height"] / 2); pg.wait_for_timeout(500)
+        tops.add(pg.evaluate("document.querySelector('.k-mkt ul.k-ul').offsetTop"))
+    R.ok("prices, 1000 wide: the list stays put whatever the day", len(tops) == 1, tops)
     c.close()
     # a normal window: nothing is scaled
     c, pg = visit(b, "plan", 1920, 950)
