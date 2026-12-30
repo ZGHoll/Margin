@@ -1125,6 +1125,18 @@ do
   d.nodes, d.gatherShow = had, show
   errs("Herbs / Ore / Both")
 end
+-- 12/29: buttons beside a page's tabs never run into them ("Buttons aren't flowing properly": Solo farms took the room
+-- of Dungeons' time picks). Widths as Inter 12 has them, about 6.4 px a letter (measured on the drawn tabs); the tabs and picks add their own padding.
+do
+  local function wide(words, pad) local w = 0 for _, s in ipairs(words) do w = w + math.max(56, #s * 6.4 + (pad or 30) + 6) end return w + 3 * (#words - 1) end
+  local dungeons = wide({ "Best dungeons", "Solo farms", "Your runs", "Leaderboards" })
+  check("Dungeons: the time picks don't fit beside the tabs, so they have their own line", dungeons + wide({ "30 min", "1 hour", "2 hours", "Any" }) > HB.PW)
+  check("Solo farms: its two picks fit", dungeons + 10 + wide({ "All", "For a warlock" }) <= HB.PW, dungeons + wide({ "All", "For a warlock" }))
+  check("Market: Map and List fit beside every tab", wide({ "Market", "Flips", "Price moves", "Disenchant", "Watching" }) + 10 + wide({ "List", "Map" }) <= HB.PW)
+  HB.open("dungeons")
+  local p = HB.pages.dungeons.frame
+  check("Dungeons: the picks' line is under the tabs, the list under it", p.under >= p.top + 24, p.under)
+end
 -- 12/28: how long have you got, on Dungeons
 do
   local d, real, lv = MarginGold.db(), MarginPrices.dungeons, UnitLevel
@@ -1136,7 +1148,7 @@ do
   d.dungeonTime = nil
   HB.open("dungeons")
   local p = HB.pages.dungeons.frame
-  local any, two, one, half = p.times[1], p.times[2], p.times[3], p.times[4]
+  local half, one, two, any = p.times[1], p.times[2], p.times[3], p.times[4]
   local function names() local o = {} for _, r in ipairs(rowsOf("dungeons")) do o[#o + 1] = tostring(r.name):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") end return table.concat(o, ",") end
   check("time: Any to begin with, the list as it was", any.on and not p.big:IsShown() and names() == "Fast Keep,Long Spire,Tiny Hall,Low Mine,Huge Depths", names())
   local full = #p.L.rows
@@ -1145,7 +1157,7 @@ do
   check("an hour: once, from real clears", p.big.sub:GetText():find("One clear, 60 min", 1, true) == 1, p.big.sub:GetText())
   check("an hour: twice beats once, and what doesn't fit isn't there", names() == "Tiny Hall,Fast Keep", names())
   check("an hour: how often and how long", rowsOf("dungeons")[1].mid:find("2 clears", 1, true) and rowsOf("dungeons")[1].mid:find("56 min", 1, true) ~= nil, rowsOf("dungeons")[1].mid)
-  check("the list is shorter under the card, and inside its panel", #p.L.rows < full and 32 + #p.L.rows * HB.TALL <= HB.PH - p.top - 104 - HB.GAP, #p.L.rows)
+  check("the list is shorter under the card, and inside its panel", #p.L.rows < full and 32 + #p.L.rows * HB.TALL <= HB.PH - p.under - 104 - HB.GAP, #p.L.rows)
   half.scripts.OnClick(half)
   check("half an hour: the only one that fits, an estimate says about", p.big.name:GetText() == "Tiny Hall" and p.big.sub:GetText():find("about 28 min", 1, true) ~= nil, p.big.sub:GetText())
   check("half an hour: what's worth a few minutes more, and no other", names() == "Fast Keep" and p.box.label:GetText() == "WITH A FEW MINUTES MORE" and rowsOf("dungeons")[1].mid:find("needs 32 min", 1, true) ~= nil, names())
