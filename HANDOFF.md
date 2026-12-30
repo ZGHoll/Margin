@@ -181,6 +181,9 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 - The first demo and the tour video: `8 Mockups and tests/Website without the AI look` (PC and Drive). No Discord posts for this one (Zach).
 
 ## Waiting on Zach
+- **The thirteen ideas, one trip** (in the game folder since 12/29/2026, 4:20 PM; **restart the game first**, a /reload leaves the new files out): at the auction house cancel one auction, take it back at the mailbox with "Take them", post it from
+  the top of Sell; Your bags, then a vendor's Sell line (check nothing on it is something you want); Level up; Watching: type a name, set a price, shift+click an item from the bags; point at a recipe; the market map; a goal; after a dungeon
+  the cleared card and Your runs. Then `/reload`, and read `errors` in the save.
 - **Rare bosses in the dungeon tracker**: built on `hub-ideas` (12/29/2026) and in Zach's game, not seen in game yet: the dragon icon, "here" from a nameplate, and the check after a kill or loot. The list is `RARES` in `MarginRun.lua`, from an open creature database (`tests/addon/test_rares.lua`). Not answered yet: whether
   Loregrain, Stilgiss and Lord Roccor in Blackrock Depths are always there in Forever too. Forever's own dungeons: rares unknown.
 - **Cooldowns on other WoW accounts: waits for a tester with two accounts.** It's for players with a second sub; Zach has one account (12/26: "My account isn't a second one. It's
@@ -306,8 +309,9 @@ main already has each gear version's price (`versions`, `addon_versions` in upda
 its own (a new file needs a full game restart), flips `SC.deals` / `SC.still`, crafts `yourCrafts` in MarginHubPages.lua. **Not tried in game:** a green "of the Bear" piece in the bags on Sell with its own
 name, price and lowest listing (`GetItemKeyFromItem` and the links of listings), its tooltip price, Flips after a scan, Best crafts.
 Live in the US and European price files since 23:21 UTC (10,732 versions at Horde PvP, all read back). A fresh reviewer found eight bugs in the addon part, all fixed with tests (the worst: the 45-second small
-update took a version's number for an item and marked it "none listed", so it would have posted at the usual price). **Still being measured:** whether this gear really sells, or sits (hourly snapshots of two
-houses, branch `diag-versions`, removed when done). Until then Disenchant keeps a piece out only when selling brings well over what it disenchants into (`MV.SURE` 0.6).
+update took a version's number for an item and marked it "none listed", so it would have posted at the usual price). **Does this gear sell? Yes, when it's the cheapest of its kind** (two houses, three hourly snapshots,
+12/29/2026, 2:15 to 4:15 PM; 20,053 versions with a price): at its usual price about 4 in 10 are bought before they run out (a few of those may be cancels), a little under it nearly 6 in 10, well over it 2 in 10. With a cheaper one of the
+same kind up, about 1 in 10. So Disenchant keeps its rule: a piece stays out of the queue only when selling brings well over what it disenchants into (`MV.SURE` 0.6). The measuring branch is gone.
 **Thirteen more ideas are built** (Zach: "Build them in the order you think is best, down the line."), on `hub-ideas` (merged into `certified`, the build in the game folder since 12/29/2026, 4:20 PM), not on main: they go
 out after 2.0.9 with the scan. What each does and must keep doing: DECISIONS.md, "Thirteen ideas". Pictures: 8 Mockups and tests/Addon ideas 12-29. New files (**a full game restart, a /reload leaves them out**): MarginHubBags, MarginHubNext,
 MarginLevel(s), MarginHubLevel, MarginWatch, MarginHubCrates, MarginHubGoal. `MarginLevels.lua` (recipes with where each turns yellow and gray, and the crates) is made by `tools/level_recipes.py`: run it after a patch that changes recipes.
