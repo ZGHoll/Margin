@@ -1416,7 +1416,7 @@ local function searchList()
   end
   for _, r in ipairs(MarginRoutes or {}) do
     add("Route", r.zone .. " " .. (MarginRoute and MarginRoute.wordOf(r) or "route"), function() if MarginRoute and MarginRoute.start then MarginRoute.start(r) end end,
-      "skill " .. (r.skill or 0))
+      "skill " .. (r.skill or 0) .. (r.where and " \194\183 " .. r.where or ""))
   end
   -- items on any character (names the game already knows), and on the shopping list
   local ids = {}

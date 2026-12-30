@@ -36,7 +36,7 @@ do
       MarginRouteItems[BASE + i] = { tonumber(item) or 0, tonumber(n) or 0, SK.skillFor(b[4]) }
     end
     for _, r in ipairs(D.grounds) do
-      r.prof = "Skinning"
+      r.prof, r.mins = "Skinning", r.fm
       if not have[r.id] then MarginRoutes[#MarginRoutes + 1] = r end
     end
   end
@@ -81,11 +81,11 @@ local function price(id, vendor)
   end
   return math.max(vendor or 0, c or 0)
 end
-local worth, worthAt, worthHouse = {}, nil, nil
-local function clear()
-  local now, house = GetTime and GetTime() or 0, (gold() or {}).house or ""
-  if worthAt and now - worthAt < 60 and worthHouse == house then return end
-  worth, worthAt, worthHouse = {}, now, house
+local worth, worthFor, worthOf = {}, nil, nil
+local function clear()   -- (worked out again only for another house or another price file)
+  local house, P = (gold() or {}).house or "", MarginPrices and MarginPrices.prices or false
+  if worthFor == house and worthOf == P then return end
+  worth, worthFor, worthOf = {}, house, P
 end
 local function beastWorth(node)        -- -> { skin = copper, own = copper }
   local w = worth[node]
@@ -190,9 +190,9 @@ function SK.paced(r, mins, perHour)
   if not (own and mins and perHour and perHour > 0) then return mins, perHour end
   return mins * perHour / own, own
 end
-function SK.estimate(r, perHour, by)
+function SK.estimate(r, perHour, by)   -- (rounded here, so it reads the same wherever it's shown)
   local skin, own = SK.each(r, by)
-  return (skin + own) * (perHour or 0)
+  return SK.round((skin + own) * (perHour or 0))
 end
 
 -- ---------------------------------------------------------------- the skins you take

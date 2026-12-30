@@ -145,8 +145,9 @@ local function update()
   local name, guid
   if running or all then name, guid = softNode() end
   if not isNode(name) then name = nil end
-  -- only nodes for the route you're running: no thorium vein sparkle on a herb route (unless every node is on)
-  if name and running and running.prof and SP.isOre(name) ~= (running.prof == "Mining") then
+  -- only nodes for the route you're running: no thorium vein sparkle on a herb route (unless every node is on). A hunting
+  -- ground's loop is about beasts, so any node beside it is a find.
+  if name and running and running.prof and running.prof ~= "Skinning" and SP.isOre(name) ~= (running.prof == "Mining") then
     if not (all and not SP.isOre(name)) then name = nil end   -- Cultivate ready: herbs count on an ore route too
   end
   if name and not running and all and SP.isOre(name) then name = nil end   -- Cultivate is herbs only

@@ -1419,7 +1419,8 @@ function MR.allRanked()
   for _, r in ipairs(MarginRoutes or {}) do list[#list + 1] = { route = r, est = estimate(r) or 0 } end
   table.sort(list, function(a, b)
     if a.est ~= b.est then return a.est > b.est end
-    return tostring(a.route.zone) < tostring(b.route.zone)
+    if a.route.zone ~= b.route.zone then return tostring(a.route.zone) < tostring(b.route.zone) end
+    return tostring(a.route.id) < tostring(b.route.id)   -- (a zone can have three hunting grounds that pay the same)
   end)
   return list
 end

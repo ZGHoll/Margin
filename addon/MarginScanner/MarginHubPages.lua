@@ -1011,7 +1011,7 @@ local function routeRow(x)
   local r = x.route
   if isSkins(r) then
     return { name = WHITE .. r.zone .. "|r", mark = SKIN_MARK, sub = MarginSkins.what(r) .. ", " .. MarginSkins.levels(r), mid = grey("skill " .. r.skill),
-      value = (x.est or 0) > 0 and perHour(MarginSkins.round(x.est)) or grey("no price yet"), go = function() HB.open("route", r.id) end }
+      value = (x.est or 0) > 0 and perHour(x.est) or grey("no price yet"), go = function() HB.open("route", r.id) end }
   end
   return { name = WHITE .. r.zone .. "|r", mark = markOf(r), sub = (r.skill or 0) .. "+", mid = math.floor((MarginRoute.info(r) or 0) + 0.5) .. grey(" min loop"),
     value = (x.est or 0) > 0 and perHour(x.est) or grey("no price yet"), go = function() HB.open("route", r.id) end }
@@ -1136,7 +1136,7 @@ end, refresh = function(p, _, fresh)
     c.mark:SetTexture(m[1])
     c.mark:SetTexCoord(m[2], m[3], m[4], m[5])
     set(c.name, r.zone .. (isSkins(r) and ": " .. MarginRoute.wordOf(r) or ""))
-    set(c.sub, perHour(isSkins(r) and MarginSkins.round(up.x.est) or up.x.est) .. grey(" \194\183 opens at " .. r.prof .. " " .. r.skill .. ", " .. up.more .. (up.more == 1 and " point to go" or " points to go")))
+    set(c.sub, perHour(up.x.est) .. grey(" \194\183 opens at " .. r.prof .. " " .. r.skill .. ", " .. up.more .. (up.more == 1 and " point to go" or " points to go")))
     c.shade:SetShown(c.zone(r.map, r, 1.6))
   end
   local list = can and #can > 0 and can or nil
@@ -1456,7 +1456,7 @@ end, refresh = function(p, id, fresh)
   local own = skins and MarginSkins.pace(r) or nil
   if skins then
     p.h.set(r.zone .. ": " .. MarginRoute.wordOf(r), picked > 0 and ("skill " .. need .. " \194\183 " .. picked .. " of " .. #kinds .. " kinds picked") or ("skill " .. need .. " \194\183 " .. MarginSkins.levels(r) .. (r.where and " \194\183 " .. r.where or "")),
-      stops > 0 and (est or 0) > 0 and perHour(MarginSkins.round(est)) or "",
+      stops > 0 and (est or 0) > 0 and perHour(est) or "",
       stops > 0 and (plural(stops, "stop", "stops") .. " \194\183 " .. (own and "you skin " or "about ") .. math.floor((nph or 0) + 0.5) .. (own and " an hour here" or " beasts an hour")) or "")
   else p.h.set(routeName(r), picked > 0 and ("skill " .. need .. " \194\183 " .. picked .. " of " .. #kinds .. " " .. many .. " picked") or ("skill " .. need .. " gets most of it"),
     stops > 0 and (math.floor((mins or 0) + 0.5) .. " min a loop") or "",

@@ -34,20 +34,19 @@ check("whole gold from a gold up, silver under it", SK.round(276543) == 280000 a
 local h = d.house
 local skin, own = SK.each(fs)
 local mins, nph = MR.info(fs)
-check("the estimate is beasts an hour times one of them", math.abs(MR.estimate(fs) - nph * (skin + own)) < 1, MR.estimate(fs))
+check("the estimate is beasts an hour times one of them", MR.estimate(fs) == SK.round(nph * (skin + own)), MR.estimate(fs))
+check("a loop's minutes, where a route's are read", fs.mins == fs.fm)
 check("minutes and beasts are the ground's own", mins == fs.fm and nph == fs.fn)
 local vendorOnly = 0
 do
-  local keep, now = MarginPrices.prices, GetTime
+  local keep = MarginPrices.prices
   local normal = MarginAuction.normal
   MarginPrices.prices, MarginAuction.normal = {}, function() end
-  GetTime = function() return now() + 100 end   -- (values are read again after a minute)
   local s, o = SK.each(fs)
   check("without auction prices: only what a vendor pays for its own drops", s == 0 and o > 0, s .. " " .. o)
   vendorOnly = o
-  MarginPrices.prices, MarginAuction.normal, GetTime = keep, normal, now
+  MarginPrices.prices, MarginAuction.normal = keep, normal
 end
-GetTime = (function(t) return function() return t() + 300 end end)(GetTime)
 check("prices back: worth more again", select(1, SK.each(fs)) == skin and own >= vendorOnly)
 
 -- ---- ticking beasts and the areas you avoid, like a herb route
