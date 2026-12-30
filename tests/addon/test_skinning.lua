@@ -126,6 +126,9 @@ local mine, count = SK.pace(fs)
 check("20: your pace, one each 30 seconds", mine == 120 and count == 20, mine)
 check("and the page's numbers go by it", select(2, MR.info(fs)) == 120 and math.abs(MR.info(fs) - fs.fm * fs.fn / 120) < 1e-6, MR.info(fs))
 for i = 21, 30 do d.skins[i] = string.format("%d,%.1f,%.1f,7431,57,%d,8170*1", map, spot[1], spot[2], base + 7200 + (i - 20) * 30) end
+LP.pick(fs, "focus", { [first.name] = true })
+check("one beast ticked: still fewer an hour, at your speed", math.abs(select(2, MR.info(fs)) - n2 * 120 / fs.fn) < 1e-6 and select(2, MR.info(fs)) < 120, select(2, MR.info(fs)))
+LP.pick(fs, "focus", nil)
 check("a two hour break isn't hunting time", SK.pace(fs) == 120, SK.pace(fs))
 local far = nil for _, r in ipairs(grounds) do if r.map == map and r ~= fs and r.what == "Bears" then far = r end end
 check("another ground of the zone keeps its estimate", far and SK.pace(far) == nil)

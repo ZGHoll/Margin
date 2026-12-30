@@ -1398,7 +1398,7 @@ local function routesFor(map, all)
     local ha, hb = have[a.prof] and 1 or 0, have[b.prof] and 1 or 0
     if ha ~= hb then return ha > hb end
     if a.prof ~= b.prof then return a.prof < b.prof end
-    return a.id < b.id
+    return tostring(a.id) < tostring(b.id)
   end)
   return list
 end

@@ -184,11 +184,12 @@ function SK.pace(r)
   local p = now.pace[r]
   if p then return p[1], p[2] end
 end
--- Minutes a loop and beasts an hour: the ground's own numbers, or yours once there are enough.
+-- Minutes a loop and beasts an hour, as much faster or slower than the estimate as you are there. (With some beasts
+-- ticked there are fewer to skin, however fast you are, so it's never simply your number.)
 function SK.paced(r, mins, perHour)
   local own = SK.pace(r)
-  if not (own and mins and perHour and perHour > 0) then return mins, perHour end
-  return mins * perHour / own, own
+  if not (own and mins and perHour and (r.fn or 0) > 0) then return mins, perHour end
+  return mins * r.fn / own, perHour * own / r.fn
 end
 function SK.estimate(r, perHour, by)   -- (rounded here, so it reads the same wherever it's shown)
   local skin, own = SK.each(r, by)
