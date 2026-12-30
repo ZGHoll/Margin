@@ -1231,6 +1231,63 @@ REAL_BOSS_SHARE = 1 / 3   # a clear sets a dungeon's time only with this much of
 # lists them. {name: {"levels", "level", "size", "bosses", "gold" (copper), "drops": {item: per clear}, "clears"}}
 PLAYER_DUNGEONS = {}
 REAL_DUNGEON_MINUTES = {}
+# Dungeons farmed alone (12/29/2026, Zach: "track gold farm style clears"): the solo runs players uploaded, for the addon's
+# Solo farms page. Kept apart from everything above: a farm skips most of the dungeon. build_verified fills it,
+# build_dungeons values it at every house. {dungeon: {player: [run, ...] oldest first}}
+SOLO_RUNS = {}
+SOLO_BREAK = 300        # seconds outside between two runs that still count (the reset and the walk back in); longer is a break
+SOLO_LUCK = 4           # a run counts for at most this many times the dungeon's middle run: one lucky epic isn't the rate
+SOLO_AN_HOUR = 5        # fresh copies of one dungeon an hour (the game's limit since 11/20/2026): nobody earns more often
+
+
+def solo_farms(runs):
+    """{player: [their solo runs of one dungeon, oldest first]} from a dungeon's uploaded runs ("_who" set). "_gap": the
+    seconds outside before each, when it's the reset and the walk back. Someone who went in alone once isn't farming it."""
+    per = {}
+    for r in runs:
+        if r.get("size") == 1 and r.get("start") and BOARD_MIN_SECS <= (r.get("secs") or 0) <= 3 * 3600 and (r.get("items") or r.get("money")):
+            per.setdefault(r.get("_who"), []).append(dict(r))
+    out = {}
+    for who, rows in per.items():
+        if len(rows) < 2:
+            continue
+        rows.sort(key=lambda r: r["start"])
+        for before, r in zip([None] + rows, rows):
+            gap = r["start"] - before["start"] - before["secs"] if before else 0
+            r["_gap"] = gap if 0 < gap <= SOLO_BREAK else 0
+        out[who] = rows
+    return out
+
+
+def solo_numbers(per, worth):
+    """[copper an hour, copper a run, minutes, runs, players] of a solo farm. worth: a run's copper. Each player counts
+    once, with their own average, so one who farms it all day doesn't set it. An hour of 0: too few runs to say."""
+    values = {who: [worth(r) for r in rows] for who, rows in per.items()}
+    every = [v for vs in values.values() for v in vs]
+    count = [0, 0, 0, len(every), len(per)]
+    if len(every) < REAL_RUNS or len(per) < REAL_RUN_PLAYERS:
+        return count
+    cap = SOLO_LUCK * statistics.median(every)
+    hour, each, mins = [], [], []
+    for who, rows in per.items():
+        v = sum(min(x, cap) for x in values[who]) / len(rows)
+        round_trip = sum(r["secs"] + r["_gap"] for r in rows) / len(rows)
+        hour.append(v * min(3600 / round_trip, SOLO_AN_HOUR))
+        each.append(v)
+        mins.append(statistics.median(r["secs"] for r in rows) / 60)
+    return [int(statistics.median(hour)), int(statistics.median(each)), max(1, round(statistics.median(mins)))] + count[3:]
+
+
+def solo_kills(per, known):
+    """[[boss, percent of runs that kill it], ...], the most killed first; every player counts the same. A name the loot
+    database doesn't have needs two players (the game's language, or something odd in one file)."""
+    share, who = {}, {}
+    for player, rows in per.items():
+        for b in {b for r in rows for b in r.get("b") or []}:
+            share[b] = share.get(b, 0) + sum(b in (r.get("b") or []) for r in rows) / len(rows)
+            who.setdefault(b, set()).add(player)
+    out = [[b, round(100 * v / len(per))] for b, v in share.items() if b in known or len(who[b]) > 1]
+    return sorted((x for x in out if x[1] >= 5), key=lambda x: (-x[1], x[0]))[:12]
 
 
 # ----------------------------------------------------------------------------
@@ -1635,6 +1692,13 @@ def build_verified(scans, updated, house_names=None):
         values = sorted(v for v in values if v is not None)
         return values[len(values) // 2] if values else None
 
+    SOLO_RUNS.clear()
+    for name, d in by_dungeon.items():
+        # a dungeon's name as the game writes it, as on the boards; one with wings only once the wing is known
+        if re.fullmatch(r"[A-Za-z][A-Za-z' :,.\-]{1,59}", str(name)) and name not in wings:
+            per = solo_farms(d["runs"])
+            if per:
+                SOLO_RUNS[name] = per
     dungeons = {}
     for name, d in by_dungeon.items():
         runs = d["runs"]
@@ -3280,7 +3344,13 @@ def build_addon_prices(results, ruleset_names, gather, updated, region="us", rec
     except Exception as err:   # an extra: gear with random names then has no price, as before
         print(f"WARNING: addon gear versions skipped: {err}", file=sys.stderr)
         versions = {}
+    try:
+        solo = addon_solo(prices)
+    except Exception as err:   # an extra: the addon's Solo farms page then only has your own runs
+        print(f"WARNING: solo farms skipped: {err}", file=sys.stderr)
+        solo = {}
     save_json(SITE_DIR / "addon-prices.json", {"updated": updated, "houses": houses, "prices": prices, "now": now_prices, "low": low_prices,
+                                                 "solo": solo,
                                                  "versions": versions,
                                                  "smelting": smelting, "realms": realm_map,
                                                  "best": {k: {kind: v[kind] for kind in v if kind != "dungeons"} for k, v in best.items() if k in prices},
@@ -3295,6 +3365,19 @@ def build_addon_prices(results, ruleset_names, gather, updated, region="us", rec
           f"{sum(len(v) for v in normal.values())} item/house pairs; {sum(len(v) for v in versions.values())} gear versions; "
           f"{sum(len(v) for v in fingerprints.values())} auction ID fingerprints.")
     write_addon_lua(region)
+
+
+def addon_solo(houses):
+    """What players made farming dungeons alone, for the addon (12/29/2026): {"rows": {house: [[dungeon, copper an hour (0:
+    too few runs to say), copper a run, minutes, runs, players, {class: the same five}], ...]}, "kills": {dungeon: [[boss,
+    percent of runs], ...]}}, the best paid first."""
+    dj = load_json(SITE_DIR / "dungeons.json", {}) or {}
+    meta = dj.get("solo") or []
+    rows = {}
+    for key, cells in (dj.get("solo_houses") or {}).items():
+        if key in houses and len(cells) == len(meta):
+            rows[key] = sorted(([m["name"]] + c for m, c in zip(meta, cells)), key=lambda r: (-r[1], -r[4], r[0]))[:30]
+    return {"rows": rows, "kills": {m["name"]: m["kills"] for m in meta if m.get("kills")}} if rows else {}
 
 
 def addon_now(normal, listings):
@@ -3495,34 +3578,53 @@ def build_dungeons(listings, config, updated):
     # valued from the game's own scan (vendor price) and their listings, as tradeable when they're listed
     src = dict(src, dungeons=list(src["dungeons"]))
     items = dict(items)
+
+    def know(item_id):
+        if item_id not in items:
+            row = game.get(item_id) or []
+            sell = int(row[0]) if row and isinstance(row[0], (int, float)) and row[0] >= 0 else 0
+            quality = int(row[1]) if len(row) > 1 and isinstance(row[1], (int, float)) else 1
+            items[item_id] = [row[6] if len(row) > 6 and row[6] else f"Item {item_id}", quality, 0, sell]
+
     for name, pd in sorted(PLAYER_DUNGEONS.items()):
         for item_id in pd["drops"]:
-            if item_id not in items:
-                row = game.get(item_id) or []
-                sell = int(row[0]) if row and isinstance(row[0], (int, float)) and row[0] >= 0 else 0
-                quality = int(row[1]) if len(row) > 1 and isinstance(row[1], (int, float)) else 1
-                items[item_id] = [row[6] if len(row) > 6 and row[6] else f"Item {item_id}", quality, 0, sell]
+            know(item_id)
         src["dungeons"].append({"name": name, "drops": pd["drops"], "gold": pd["gold"]})
         meta.append({"name": name, "levels": pd["levels"], "players": pd["size"], "mobs": 0, "bosses": pd["bosses"],
                      "minutes": REAL_DUNGEON_MINUTES.get(name) or 30, "real": name in REAL_DUNGEON_MINUTES,
                      "players_only": pd["clears"]})
+    solo = []   # (what players really made alone: SOLO_RUNS, above)
+    boss_names = {d["name"]: set(d.get("bosses") or []) for d in src["dungeons"]}
+    for name, per in sorted(SOLO_RUNS.items()):
+        by_class = {}
+        for who, rows in per.items():
+            for r in rows:
+                if r.get("cls"):
+                    by_class.setdefault(r["cls"], {}).setdefault(who, []).append(r)
+                for item_id in r.get("items") or {}:
+                    know(item_id)
+        solo.append((name, per, by_class, solo_kills(per, boss_names.get(name) or set())))
     farms = src.get("farms") or []
     farm_meta = [{k: f.get(k) for k in ("id", "name", "class", "level", "minutes", "reported", "source", "note", "needs_data", "mobs")}
                  for f in farms]
-    houses, farm_houses, names = {}, {}, {}
+    houses, farm_houses, solo_houses, names = {}, {}, {}, {}
+
+    def one(item_id, prices, cut):   # what one sells for, and whether that's the auction house
+        name, quality, bind, sell = items[item_id]
+        sell = game_sell.get(item_id, sell)
+        listed = prices.get(int(item_id))
+        if quality > 0 and bind != 1 and listed:
+            return max(listed[0] * (1 - cut) * (1 if listed[1] >= 3 else 0.5), sell), True
+        return sell, False
 
     def value(drops, gold, prices, cut):
         ah = vendor = 0.0
         values = []
         for item_id, count in drops.items():
-            name, quality, bind, sell = items[item_id]
-            sell = game_sell.get(item_id, sell)
-            listed = prices.get(int(item_id))
-            if quality > 0 and bind != 1 and listed:
-                each = max(listed[0] * (1 - cut) * (1 if listed[1] >= 3 else 0.5), sell)
+            each, auction = one(item_id, prices, cut)
+            if auction:
                 ah += each * count
             else:
-                each = sell
                 vendor += each * count
             values.append((each * count, item_id, count))
         values.sort(reverse=True)
@@ -3536,9 +3638,24 @@ def build_dungeons(listings, config, updated):
         cut = house_cut(key, cut_default)
         houses[key] = [value(d["drops"], d["gold"], prices, cut) for d in src["dungeons"]]
         farm_houses[key] = [None if f.get("needs_data") else value(f["drops"], f.get("gold", 0), prices, cut) for f in farms]
+        kept = {}   # (an item's worth, once a house: farm runs are mostly the same drops)
+
+        def worth(r):
+            total = r.get("money") or 0
+            for item_id, count in (r.get("items") or {}).items():
+                if item_id not in kept:
+                    kept[item_id] = one(item_id, prices, cut)[0]
+                total += kept[item_id] * count
+            return total
+        solo_houses[key] = [solo_numbers(per, worth) + [{c: solo_numbers(who, worth) for c, who in sorted(by_class.items())}]
+                            for _, per, by_class, _ in solo]
     save_json(SITE_DIR / "dungeons.json", {"updated": updated, "source": src["source"], "dungeons": meta,
                                            "houses": houses, "farms": farm_meta, "farm_houses": farm_houses,
+                                           "solo": [{"name": n, "kills": kills} for n, _, _, kills in solo], "solo_houses": solo_houses,
                                            "items": names})
+    if solo:
+        sure = next(iter(solo_houses.values()), [])
+        print("Farmed alone: " + "; ".join(f"{s[0]} {n[3]} runs by {n[4]}" + ("" if n[0] else " (too few)") for s, n in zip(solo, sure)) + ".")
     print(f"Dungeons: {len(meta)} dungeons and wings and {len(farms)} solo farms valued at {len(houses)} houses "
           f"(in-game vendor prices for {len(game_sell)} of {len(items)} drop items).")
 
