@@ -1457,17 +1457,24 @@ function HB.squarify(list, x, y, w, h)
   end
   return out
 end
-local function mapList()   -- { id, traded a day, change since yesterday (nil: not known) }, the most first
-  local list = {}
+-- The market by gold changing hands (the list too: Zach, 12/29/2026, "Sort by gold"; by units it opened on ammo):
+-- { id, traded a day, change since yesterday (nil: not known), sold a day, price now }, the most first. Things that hardly
+-- sell are left out, or one epic a day would sit near the top; a market with next to nothing else shows them all.
+local HARDLY = 5
+local function traded(most)
+  local list, lively = {}, {}
   for id, h in pairs(IT.hists()) do
     local now = IT.today(id) or h.line[#h.line] or 0
     if h.sold and h.sold > 0 and now > 0 then
       local was = h.line[#h.line - 1]
-      list[#list + 1] = { id, h.sold * now, was and was > 0 and now / was - 1 or nil, h.sold, now }
+      local x = { id, h.sold * now, was and was > 0 and now / was - 1 or nil, h.sold, now }
+      list[#list + 1] = x
+      if h.sold >= HARDLY then lively[#lively + 1] = x end
     end
   end
+  if #lively >= 20 then list = lively end
   table.sort(list, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
-  for i = #list, MAP_N + 1, -1 do list[i] = nil end
+  for i = #list, most + 1, -1 do list[i] = nil end
   return list
 end
 local function wrapped(t, size, room)   -- how many lines it takes in that room, nil when a word alone is too long for it
@@ -1511,7 +1518,7 @@ local function tile(p, i)
 end
 local function drawMap(p, fresh)
   local now = GetTime()
-  if fresh or p.listFor ~= house() or now - p.listAt > 10 then p.list, p.listFor, p.listAt = mapList(), house(), now end   -- (500 items: not every redraw)
+  if fresh or p.listFor ~= house() or now - p.listAt > 10 then p.list, p.listFor, p.listAt = traded(MAP_N), house(), now end   -- (500 items: not every redraw)
   local list = p.list
   local sig = { MarginUI.themeName(), p.map:GetWidth() }
   local size = {}
@@ -1599,7 +1606,7 @@ HB.add("prices", { key = "market", label = "Market", build = function(p)
     if i == 1 then t:SetPoint("TOPRIGHT", 0, -1) else MarginUI.before(t, p.kinds[1]) end
     p.kinds[i] = t
   end
-  p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "Sells the most here")
+  p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "Most gold traded a day")
   p.L = HB.rows(p.box, { valueW = 96, midW = 110, more = p.box.note, empty = "No market prices in this copy. Update Margin Tools to get them." })
 end, refresh = function(p, _, fresh)
   local map = marketMap()
@@ -1612,13 +1619,10 @@ end, refresh = function(p, _, fresh)
   if map then picks(true) return end
   if fresh or p.house ~= house() then   -- (500 items: sorted once per visit, not every redraw)
     p.house = house()
-    local list = {}
-    for id, h in pairs(IT.hists()) do if h.sold then list[#list + 1] = { id, h } end end
-    table.sort(list, function(a, b) if a[2].sold ~= b[2].sold then return a[2].sold > b[2].sold end return a[1] < b[1] end)
     p.rows = {}
-    for i = 1, math.min(#list, 200) do
-      local id, h = list[i][1], list[i][2]
-      p.rows[i] = { icon = icon(id), item = itemId(id), name = IT.colored(id), mid = grey("~" .. commas(h.sold) .. " a day"), value = coins(h.line[#h.line]), go = function() openItem(id, "market") end }
+    for i, x in ipairs(traded(200)) do
+      local id = x[1]
+      p.rows[i] = { icon = icon(id), item = itemId(id), name = IT.colored(id), mid = grey("~" .. commas(x[4]) .. " a day"), value = coins(x[5]), go = function() openItem(id, "market") end }
     end
   end
   picks(#p.rows > 0)   -- (nothing to show either way: no picks)

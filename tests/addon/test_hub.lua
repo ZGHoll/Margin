@@ -137,7 +137,29 @@ do   -- the market: the list it was, or a map (12/29/2026)
   check("the one you're on does nothing", d.marketMap == nil and mp.box:IsShown())
   errs("market map")
 end
-check("market: the best sellers first", rowsOf("market")[1].mid:find("120", 1, true) ~= nil)
+check("market: the most gold traded first", rowsOf("market")[1].mid:find("120", 1, true) ~= nil and HB.pages.market.frame.box.note ~= nil)
+do   -- by gold, not by how many: ammo by the thousand isn't first, and one epic a day isn't either (12/29/2026)
+  local IT, mp, was = MarginItems, HB.pages.market.frame, MarginItems.hists
+  local H = { [900001] = { sold = 50000, line = { 30, 32 } }, [900002] = { sold = 400, line = { 300000, 380000 } }, [900003] = { sold = 1, line = { 200000000, 200000000 } }, [900004] = { line = { 500 } }, [900005] = { sold = 9, line = { 0 } } }
+  IT.hists = function() return H end
+  HB.refresh(true)
+  local function ids() local t = {} for i, r in ipairs(mp.rows) do t[i] = r.item end return table.concat(t, " ") end
+  check("a quiet market shows all it has, by gold; no sales or no price: not there", ids() == "900003 900002 900001", ids())
+  for i = 1, 20 do H[910000 + i] = { sold = 10, line = { 100, 100 } } end
+  HB.refresh(true)
+  check("a busy one leaves out what hardly sells", #mp.rows == 22 and mp.rows[1].item == 900002 and mp.rows[2].item == 900001 and not ids():find("900003", 1, true), ids())
+  check("the row says how many sell and today's price", mp.rows[1].mid:find("~400 a day", 1, true) and mp.rows[1].value:find("38", 1, true), mp.rows[1].value)
+  mp.kinds[1].scripts.OnClick(mp.kinds[1])
+  check("the map goes by the same", mp.tiles[1].x[1] == 900002 and mp.tiles[2].x[1] == 900001, mp.tiles[1].x[1])
+  mp.kinds[2].scripts.OnClick(mp.kinds[2])
+  H = {}
+  HB.refresh(true)
+  check("no prices: said so, and nothing to pick", #mp.rows == 0 and not mp.kinds[1]:IsShown() and not mp.kinds[2]:IsShown())
+  IT.hists = was
+  HB.refresh(true)
+  check("back again", #mp.rows == 2 and mp.kinds[1]:IsShown(), #mp.rows)
+  errs("market by gold")
+end
 rowsOf("market")[1].go()
 check("a row opens the item", HB.current() == "item" and select(2, HB.current()) == 2447)
 HB.open("moves") rowsOf("moves")[1].go()
