@@ -5,6 +5,11 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Product
 
+- **Farming a dungeon alone** (12/29/2026, Zach: "adjust our dungeon tracker to also track gold farm style clears", "it's not just ZF that can be solo farmed", then "Build them" to the mockups; after 2.0.9). Alone, the tracker
+  switches by itself; with anyone else it's the tracker as it was, and "Full clear" switches back, remembered per dungeon. Nobody is told a route: "usual" is what you did on your own last runs there, so any farm fits. Gold per hour always
+  has the reset and the walk back in (five minutes of it at most) and never more than five runs an hour, the game's own limit on fresh copies (if someone gets more, the limit isn't mentioned again). Outside it stays: how the run
+  went, Reset the dungeon (one click, never by itself), the wait for the next copy, and the session's card 15 minutes after the last run, never in a fight. In Your runs a session is one line. The Solo farms page has only what players
+  really made, from 3 runs by 2 players on, each player once, a lucky drop held back, by class too; before that it says there are no runs yet, never an estimate. Group clears and farm runs never mix.
 - **Thirteen ideas from other addons and sites, made ours** (12/29/2026, Zach: "turn this into the absolute best choice", then "Build them in the order you think is best, down the line."; mockups with every button explained first; after 2.0.9).
   What each must keep doing: **Your bags** gives everything you carry one answer (Sell, Disenchant, Vendor, Keep). A vendor click sells whole stacks, so nothing goes there that's soulbound, blue or better, used up or worn as a tool, stocked
   by vendors, priced only roughly, or in a stack your list needs part of; 12 stacks a click, so it can all be bought back. **Back up again**: Cancel, "Take them" at the mailbox (only what came back), and it's first on Sell. **Next up** on Home:
@@ -19,7 +24,7 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   with what your own characters can make, by profit and how many sell (sales count up to 10 a day, so a 1-silver bolt that sells by the thousand doesn't lead), then the best of every profession.
 - **Rare bosses in the dungeon tracker** (12/29/2026, Zach: "We need to differentiate on our dungeon tracker which bosses are rares", then "yes, build the rare bosses tracker"; after 2.0.9): under the bosses with the game's own silver dragon, grey until you've seen one, then
   "here", checked off when killed. They never count toward "4 of 6" or a clear. A rare is a boss that isn't there on every run, not every silver dragon: VanCleef, Timmy, Zigris, Lord Roccor, Loregrain and Stilgiss always stand there and are ordinary bosses. Scarlet Monastery's three (one spot, Graveyard only) show once
-  seen. Most have no entry in the game's boss list, so the corpse tells (your target, its nameplate, the loot window). Nothing new is saved or sent.
+  seen. Most have no entry in the game's boss list. Told by the rare mark, level and mana (see "Who a creature is" below); where several fit, the row shows the name the game gives, and one that could be an ordinary boss (Bannok, Ghok) stays grey. Nothing new is saved or sent.
 - **Your ledger on the website is "The climb"** (12/29/2026, Zach: "Take that back, the climb is better", over four rows with a bar a day): one line of how far ahead the auction house has put you, today, 7 days, 30 days or since you started;
   point at any day. In Prices, and only for someone whose Windows app sends it: no tab, no search result, nothing for search engines otherwise. No account ("ideally I'd like to avoid that"): it goes with the app's own connection, at most once an hour while you play. Gold is what came in, blue what went out;
   red and green bars are the addon's. Every stretch ends on the last day played, so numbers, line and items speak of the same days.
@@ -545,6 +550,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   Shift+right-click (never, remove) and dragging on the map still need a mouse.
 - **Addons can't copy to the clipboard or open links.** CopyToClipboard exists but is Blizzard-only (tested 12/17/2026:
   "ForceTaint_Strong has been blocked"). Players press Ctrl+C; the site reads the saved file instead (auto sync).
+- **Who a creature is, inside a dungeon** (12/29/2026, in game): its id (GUID), name, type and class are secret there, so nothing can go by creature number: which rare it is, which copy of a dungeon you're in, a wing by who you see. Not hidden:
+  the rare mark, level, kind of power, whether it's dead. A secret name can be shown, never read, compared or saved. Bosses killed still come by name.
 - **A price ask from a timer can go unanswered.** Ask from a click (or right after the house's "ready" event), with a
   2.5-second fallback to "Get price".
 - **No server names for addons.** Houses are recognised by listing fingerprints instead.

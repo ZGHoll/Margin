@@ -181,6 +181,10 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 - The first demo and the tour video: `8 Mockups and tests/Website without the AI look` (PC and Drive). No Discord posts for this one (Zach).
 
 ## Waiting on Zach
+- **Remake the ZF farm video** once the farm tracker works in game (Zach, 12/29/2026), showing the real farm view. The current one is scheduled for 1/14; the tracker has to be released before the new one posts, else the video moves.
+- **A rare in a dungeon** (Stonespine didn't say "here" on 12/29/2026; fixed the same evening): does it now, and is it checked off when it dies?
+- **A dungeon farmed alone, twice** (in the game folder; **restart the game first**): go in alone, kill a few bosses, walk out, click Reset the dungeon, go back in. Does the small window stay up outside, does Reset work, does run 2 say
+  "usually ..." and count the walk back in? Then `/reload` and tell Claude.
 - **The thirteen ideas, one trip** (in the game folder since 12/29/2026, 4:20 PM; **restart the game first**, a /reload leaves the new files out): at the auction house cancel one auction, take it back at the mailbox with "Take them", post it from
   the top of Sell; Your bags, then a vendor's Sell line (check nothing on it is something you want); Level up; Watching: type a name, set a price, shift+click an item from the bags; point at a recipe; the market map; a goal; after a dungeon
   the cleared card and Your runs. Then `/reload`, and read `errors` in the save.
@@ -317,10 +321,14 @@ out after 2.0.9 with the scan. What each does and must keep doing: DECISIONS.md,
 MarginLevel(s), MarginHubLevel, MarginWatch, MarginHubCrates, MarginHubGoal. `MarginLevels.lua` (recipes with where each turns yellow and gray, and the crates) is made by `tools/level_recipes.py`: run it after a patch that changes recipes.
 Two fresh reviewers went over it: one found ten bugs (the worst: the vendor click sold a whole stack your list needed part of), the other what didn't read well; all fixed, each bug with a test. **Not tried in game:** all of it. The things
 the tests can't tell: "Take them" at a real mailbox, the vendor bar's Sell line, shift+click into Watching, the pictures behind Your runs and the cleared card, whether the new lists stay smooth.
-**Next: solo farm runs** (Zach: "adjust our dungeon tracker to also track gold farm style clears", "it's not just ZF that can be solo farmed"): mocked up, sent and in #general-testing (8 Mockups and tests/Solo farm runs), waits for his OK. Alone
-in a dungeon the tracker switches by itself: the bosses you usually kill there (learned from your own last runs, so any route fits), this run against your usual one, gold per hour with the reset and the walk back in, how many of the 5 fresh
-copies an hour are used, a Reset button (`ResetInstances()` isn't protected in the game's code; not tried). A Solo farms page fills from players' own solo runs, kept apart from group clears. What's known of the popular farms (fan guides,
-nothing checked in game): ZF 5 bosses; Maraudon from the Scepter; Dire Maul East jump and lashers, North tribute; Strat Undead's streets; Scholomance's first rooms; BRD, LBRS and Gnomeregan pockets; SM. Some end at the final boss, some kill none.
+**Solo farm runs are built** (Zach, 12/29/2026: "Build them"), on `hub-ideas` and in the game folder, not on main: they go out after 2.0.9 with the scan. What they must keep doing: DECISIONS.md, "Farming a dungeon alone". New files
+(**a full game restart**): MarginFarm.lua (the tracker's farm view, drawn inside MarginRun's window; its state is `gold.farm`, never uploaded), MarginHubFarms.lua (Solo farms, one farm's page, sessions as one line in Your runs). The price
+file's part is on main since 8bc69a0: `solo_farms`, `solo_numbers`, `solo_kills`, `addon_solo` in update_data.py write `solo` and `soloKills`; older addons skip them. The mockup's gold per kill was left out: nothing records which boss a
+drop came from. **Not tried in game:** the Reset button (`ResetInstances()` isn't protected in the game's code), the five copies an hour (fan guides, the 11/20/2026 hotfix), the tracker staying up outside, the rows under "Meanwhile".
+Two fresh reviewers went over it: twelve bugs (the worst: the window could stay open in a battleground and come back at login), all fixed, each with a test. Copies are counted by how you went in (`db.fresh`), because the game hides which
+copy you're in. **To look at:** the party clock was meant to keep a copy's first zone-in after a long wait outside (`MarginParty.copy`), which never worked for the same reason: after 10+ minutes outside a new run starts with a new clock.
+What's known of the popular farms (fan guides, nothing checked in game): ZF 5 bosses; Maraudon from the Scepter; Dire Maul East jump and lashers, North tribute; Strat Undead's streets; Scholomance's first rooms; BRD, LBRS and Gnomeregan
+pockets; SM. Some end at the final boss, some kill none.
 What other addons and sites do well, with links: scratch notes, the ranking above has what matters. Avoid what people complain about there: background searches that block a click, confident wrong prices,
 tooltip stutter, panels with no off switch, features behind a paywall.
 Every page of the newest build drawn and read, against usage (24 players, week of 12/21) and Horde PvP's numbers. Each visual one needs a mockup first.
