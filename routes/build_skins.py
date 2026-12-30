@@ -1,0 +1,228 @@
+"""
+Where to skin: routes/skins.json (tools/skin_data.py) and what players' uploads add (site/found-skins.json, from the
+hourly update) -> addon/MarginScanner/Skins.lua, the hunting grounds on Gathering's Skins pick. release.py runs it.
+
+  python routes/build_skins.py
+
+A ground is a place with many skinnable beasts close together and a loop round it. Which ones pay best is up to the
+prices of the day, so the addon ranks them; this takes each zone's best places by about what things are worth, at most
+GROUNDS of them, far apart.
+"""
+import json, math, re
+from collections import Counter, defaultdict
+from pathlib import Path
+
+import build_routes as br
+
+HERE = Path(__file__).resolve().parent
+OUT = HERE.parent / "addon" / "MarginScanner" / "Skins.lua"
+FOUND = HERE.parent / "site" / "found-skins.json"
+
+RADIUS, APART = 380, 760        # yards: how far a ground reaches, and how far apart two of a zone's are
+MIN_BEASTS, GROUNDS = 14, 3     # fewer beasts than that isn't worth a trip
+LONGEST = 30                    # minutes: a crowded place gets a loop round its fullest stops, not an hour's worth
+TOWNS = {1453, 1454, 1455, 1456, 1457, 1458, 1450}   # the cities and Moonglade
+STOP, CLOSE_STOP = 70, 45       # beasts within that many yards are one stop; the smaller one for a tight place
+# The same numbers as MarginLoop.lua: on foot, with a fight, the loot and the skinning for each beast. About 90 an hour,
+# which is also what guides count with; the addon goes by your own pace once it has seen it.
+SPEED, PATH, EACH, UP = 7.0, 1.3, 32.0, 0.8
+FOUND_NEED = 20                 # players' skins of a beast nobody had data for, before it counts
+FOUND_BETTER = 60               # and before they replace what's known of one
+
+FAMILY = {1: "Wolves", 2: "Cats", 3: "Spiders", 4: "Bears", 5: "Boars", 6: "Crocolisks", 7: "Carrion birds", 8: "Crabs", 9: "Gorillas", 11: "Raptors",
+          12: "Tallstriders", 20: "Scorpids", 21: "Turtles", 24: "Bats", 25: "Hyenas", 26: "Owls", 27: "Wind serpents"}
+# Forever's own and the old ones without a family: by what their name says.
+WORDS = [("thunderhead", "Hippogryphs"), ("fey dragon", "Faerie dragons"), ("sprite dragon", "Faerie dragons"), ("blink dragon", "Faerie dragons"), ("dragonkin", "Dragonkin"),
+         ("buck", "Stags"), ("lightning hide", "Thunder lizards"), ("owatanka", "Thunder lizards"), ("cliff stormer", "Thunder lizards"),
+         ("frostsaber", "Frostsabers"), ("moonstalker", "Moonstalkers"), ("chimaer", "Chimaeras"), ("hippogryph", "Hippogryphs"), ("frayfeather", "Hippogryphs"),
+         ("gryphon", "Gryphons"), ("whelp", "Whelps"), ("broodling", "Whelps"), ("hatchling", "Whelps"), ("dragonspawn", "Dragonspawn"), ("scalebane", "Dragonkin"), ("wyrmkin", "Dragonkin"),
+         ("flamescale", "Dragonkin"), ("scalding", "Whelps"), ("firemane", "Dragonkin"), ("drake", "Drakes"), ("basilisk", "Basilisks"), ("crystalhide", "Basilisks"), ("gazer", "Basilisks"), ("petrifier", "Basilisks"),
+         ("yeti", "Yetis"), ("rage scar", "Yetis"), ("feral scar", "Yetis"), ("kodo", "Kodos"), ("stag", "Stags"), ("deer", "Stags"), ("courser", "Stags"), ("dredge", "Dredges"), ("worm", "Worms"),
+         ("darter", "Sprite darters"), ("thunder lizard", "Thunder lizards"), ("stormhide", "Thunder lizards"), ("stormsnout", "Thunder lizards"), ("diemetradon", "Diemetradons"), ("stomper", "Gorillas"), ("thunderer", "Gorillas"),
+         ("pterrordax", "Pterrordax"), ("threshadon", "Threshadons"), ("ravasaur", "Ravasaurs"), ("hound", "Hounds"), ("felbeast", "Felbeasts"), ("helboar", "Boars"), ("goretusk", "Boars"), ("zhevra", "Zhevras"), ("giraffe", "Giraffes"),
+         ("antelope", "Antelopes"), ("gazelle", "Gazelles"), ("bison", "Bison"), ("elk", "Elk"), ("rhino", "Rhinos"), ("silithid", "Silithids"), ("hive'", "Silithids"), ("coyote", "Coyotes"), ("chillwind", "Chimaeras"), ("pridewing", "Wyverns"), ("razorbeak", "Gryphons"), ("owlbeast", "Owlbeasts"),
+         ("snake", "Snakes"), ("thresher", "Threshers")]
+
+
+def what(name, family):
+    """'Frostsaber Stalker' -> 'Frostsabers': what a row calls them."""
+    low = name.lower()
+    if low == "thunderhead":   # (the Barrens' lizard, not Azshara's hippogryphs)
+        return "Thunder lizards"
+    if "ram" in low.split():
+        return "Rams"
+    for word, says in WORDS:
+        if word in low:
+            return says
+    if family in FAMILY:
+        return FAMILY[family]
+    last = name.split()[-1]
+    return last if last.endswith("s") else last[:-1] + "ies" if last.endswith("y") else last + "s"
+
+
+def skill(level):
+    """The Skinning it takes: nothing up to level 10, ten a level up to 20, then five times the level."""
+    return 1 if level <= 10 else (level - 10) * 10 if level <= 20 else level * 5
+
+
+def load():
+    """skins.json with players' finds in it: {beast: {...}}, {zone: [(beast, x, y)]}"""
+    d = json.loads((HERE / "skins.json").read_text(encoding="utf-8"))
+    beasts = {int(k): dict(zip(("name", "low", "high", "family", "back", "seen", "skin", "own"), v)) for k, v in d["beasts"].items()}
+    places = {int(z): [tuple(p) for p in l] for z, l in d["places"].items()}
+    try:
+        found = json.loads(FOUND.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        found = {}
+    for k, f in (found.get("beasts") or {}).items():
+        e, n = int(k), f["n"]
+        got = {i: round(q / n, 3) for i, q in f["items"].items() if q / n >= 0.004}
+        if e in beasts:
+            if n >= FOUND_BETTER and n > beasts[e]["seen"]:
+                beasts[e]["skin"], beasts[e]["seen"] = got, n
+        elif n >= FOUND_NEED and k in d["new"]:
+            name, low, high, family = d["new"][k]
+            low, high = f.get("low") or low, f.get("high") or high
+            if high:
+                beasts[e] = {"name": name, "low": low or high, "high": high, "family": family, "back": 300, "seen": n, "skin": got, "own": []}
+    for zone, x, y, e in found.get("spots") or []:
+        if e in beasts:
+            places.setdefault(zone, []).append((e, x, y))
+    worth = {int(i): c for i, c in d["worth"].items()}
+    for b in beasts.values():
+        b["worth"] = sum(q * worth.get(int(i), 0) for i, q in b["skin"].items()) + sum(q * max(v, worth.get(i, 0)) for i, q, v in b["own"])
+    return beasts, places
+
+
+def stops_of(pts, reach):
+    left, out = list(pts), []
+    while left:
+        def near(c):
+            return [p for p in left if (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2 <= reach * reach]
+        best = max(left, key=lambda c: (len(near(c)), -c[0], -c[1]))
+        group = near(best)
+        left = [p for p in left if p not in group]
+        out.append((sum(p[0] for p in group) / len(group), sum(p[1] for p in group) / len(group), Counter(p[2] for p in group)))
+    return out
+
+
+def rate(yards, up, back):
+    secs = yards * PATH / SPEED + up * EACH
+    return secs / 60, up * min(1, secs / back) / secs * 3600
+
+
+def grounds():
+    beasts, places = load()
+    grid = br.load("zone_grid.json")
+    br.pick_swap(grid, br.load("node_spawns.json")["spawns"])
+    zm = br.ZoneMap(grid)
+    out = []
+    for zone, spots in sorted(places.items()):
+        if zone in TOWNS or zone not in zm.zones:
+            continue
+        pts = [(*zm.yards(zone, x, y), e) for e, x, y in spots if e in beasts]
+        wide, high = zm.yards(zone, 100, 100)
+        cells = defaultdict(list)
+        for p in pts:
+            cells[int(p[0] // RADIUS), int(p[1] // RADIUS)].append(p)
+        found = []
+        for cx, cy, _ in pts:
+            gx, gy = int(cx // RADIUS), int(cy // RADIUS)
+            near = [p for i in (-1, 0, 1) for j in (-1, 0, 1) for p in cells.get((gx + i, gy + j), []) if (p[0] - cx) ** 2 + (p[1] - cy) ** 2 <= RADIUS * RADIUS]
+            # its fullest kind of beasts, within ten levels of each other: a level 25 bear isn't on the way of a 40
+            if len(near) >= MIN_BEASTS:
+                top = Counter(beasts[p[2]]["high"] for p in near).most_common(1)[0][0]
+                near = [p for p in near if abs(beasts[p[2]]["high"] - top) <= 5]
+            if len(near) >= MIN_BEASTS:
+                n = len(near)   # (about how far round: the real loop comes after)
+                per_hour = rate(0.75 * math.sqrt(math.pi * RADIUS * RADIUS * n / 4), n * UP, sum(beasts[p[2]]["back"] for p in near) / n)[1]
+                found.append((round(per_hour * sum(beasts[p[2]]["worth"] for p in near) / n), n, cx, cy, near))
+        found.sort(key=lambda f: (-f[0], -f[1], f[2], f[3]))   # best gold an hour first, by about today's prices
+        kept = []
+        for f in found:
+            if len(kept) < GROUNDS and all(math.dist(f[2:4], k[2:4]) >= APART for k in kept):
+                kept.append(f)
+        for *_, near in kept:
+            stops = stops_of(near, STOP)
+            if len(stops) < 5:
+                stops = stops_of(near, CLOSE_STOP)
+            while True:
+                if len(stops) < 3:
+                    break
+                order = br.tour([(s[0], s[1]) for s in stops])
+                left = {(s[0], s[1]): s for s in stops}
+                stops = [left[p] if p in left else stops[p] for p in order]
+                yards = sum(math.dist(stops[i][:2], stops[(i + 1) % len(stops)][:2]) for i in range(len(stops)))
+                kinds = Counter()
+                for s in stops:
+                    kinds.update(s[2])
+                up = kinds.total() * UP
+                back = sum(beasts[e]["back"] * n for e, n in kinds.items()) / kinds.total()
+                mins, per_hour = rate(yards, up, back)
+                if mins <= LONGEST or len(stops) <= 5:
+                    break
+                stops.remove(min(stops, key=lambda s: (s[2].total(), s[0], s[1])))
+            if len(stops) < 3:
+                continue
+            main = [e for e, n in kinds.most_common() if n >= max(2, 0.12 * kinds.total())] or [kinds.most_common(1)[0][0]]
+            says = Counter()
+            for e, n in kinds.items():
+                says[what(beasts[e]["name"], beasts[e]["family"])] += n
+            words = [w for w, n in says.most_common(2) if n >= 0.25 * kinds.total()]
+            out.append({"zone": zone, "name": zm.zones[zone]["name"], "what": " and ".join([words[0], *(w.lower() for w in words[1:])]),
+                        "low": min(beasts[e]["low"] for e in main), "high": max(beasts[e]["high"] for e in main), "skill": skill(max(beasts[e]["high"] for e in main)),
+                        "stops": [(100 * s[0] / wide, 100 * s[1] / high, s[2]) for s in stops], "minutes": round(mins, 1), "per_hour": round(per_hour),
+                        "back": round(back), "spots": sorted({(round(100 * p[0] / wide, 1), round(100 * p[1] / high, 1)) for p in near}), "kinds": kinds})
+    count, ids = Counter(), Counter(g["zone"] for g in out)
+    for g in out:
+        count[g["zone"]] += 1
+        g["id"] = f"{g['zone']}-s" + (str(count[g["zone"]]) if ids[g["zone"]] > 1 else "")
+    return out, beasts
+
+
+def lua(out, beasts):
+    q = lambda t: '"' + str(t).replace("\\", "\\\\").replace('"', '\\"') + '"'
+    num = lambda v: re.sub(r"\.?0+$", "", f"{v:.3f}") if v else "0"
+    used = sorted({e for g in out for e in g["kinds"]})
+    index = {e: i + 1 for i, e in enumerate(used)}
+    lines = ["-- Margin Tools hunting grounds: where to skin, made by Margin (margintools.app) from CMaNGOS classic-db (GPL-3.0), what players",
+             "-- skinned and data from Efficient Games (https://efficient.games), licensed under CC BY 4.0, changed. Do not edit: each release",
+             "-- replaces it (routes/build_skins.py). MarginSkins.lua puts them with the other routes.",
+             "-- beasts: { creature, name, low, high, \"item:one skin gives\", \"item:it drops itself:vendor price\" }",
+             "-- grounds: st = the stops in loop order, x,y then a letter (which of ks, numbers in beasts) and the beasts there, in",
+             "-- hundredths; fm, fn = minutes a loop and beasts an hour; back = seconds until they're back; sp = where they stand.",
+             "MarginSkinData = {", "beasts = {"]
+    for e in used:
+        b = beasts[e]
+        lines.append(f'{{ {e}, {q(b["name"])}, {b["low"]}, {b["high"]}, {q(",".join(f"{i}:{num(v)}" for i, v in b["skin"].items()))}, '
+                     f'{q(",".join(f"{i}:{num(v)}:{s}" for i, v, s in b["own"]))} }},')
+    lines += ["},", "grounds = {"]
+    for g in out:
+        ks = [e for e, _ in sorted(g["kinds"].items(), key=lambda t: (-t[1], t[0]))]
+        assert len(ks) <= 26, g["id"]
+        st = ";".join(f"{x:.1f},{y:.1f}" + "".join(f"{chr(97 + ks.index(e))}{round(n * UP * 100)}" for e, n in sorted(k.items(), key=lambda t: ks.index(t[0]))) for x, y, k in g["stops"])
+        sp = ";".join(f"{x:.1f},{y:.1f}" for x, y in g["spots"])
+        lines.append(f'{{ id = {q(g["id"])}, map = {g["zone"]}, zone = {q(g["name"])}, what = {q(g["what"])}, low = {g["low"]}, high = {g["high"]}, skill = {g["skill"]}, back = {g["back"]}, '
+                     f'fm = {g["minutes"]}, fn = {g["per_hour"]}, ks = "{",".join(str(index[e]) for e in ks)}", st = "{st}", sp = "{sp}" }},')
+    return "\n".join([*lines, "} }", ""])
+
+
+def write():
+    """For release.py: keeps the Skins.lua there is when something is wrong."""
+    try:
+        out, beasts = grounds()
+        if len(out) < 40:
+            raise ValueError(f"only {len(out)} grounds")
+        text = lua(out, beasts)
+    except Exception as err:   # (never stops a release)
+        print(f"Skins: could not build the hunting grounds ({err}); keeping the old Skins.lua.")
+        return False
+    OUT.write_text(text, encoding="utf-8", newline="\n")
+    print(f"Skins: wrote {OUT.name} with {len(out)} grounds in {len({g['zone'] for g in out})} zones ({len(text) // 1024} KB).")
+    return True
+
+
+if __name__ == "__main__":
+    write()
+    for g in sorted(grounds()[0], key=lambda g: (-g["high"], g["name"])):
+        print(f"{g['id']:9} {g['name']:22} {g['what']:34} {g['low']}-{g['high']} skill {g['skill']:3} {len(g['stops']):2} stops {g['minutes']:5} min {g['per_hour']:3}/h {g['kinds'].total()} beasts")
