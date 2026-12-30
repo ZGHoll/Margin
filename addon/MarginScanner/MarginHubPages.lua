@@ -2271,7 +2271,7 @@ local function aboutRun(r)
   if r.farm then   -- a session of farming, one line (MarginFarm)
     local d, F = r.day, MarginFarm
     local rate = F.rate(d.value, d.secs, d.value / d.n)
-    return { name = r.farm, title = r.farm .. " farm", when = MarginUI.dateText(d.at) .. " \194\183 " .. d.n .. " runs", said = F.long(d.secs), big = d.n .. " runs",
+    return { name = r.farm, title = r.farm .. " farm", when = MarginUI.dateText(d.at), said = d.n .. " runs in " .. F.long(d.secs), big = d.n .. " runs",
       time = "in " .. F.long(d.secs) .. (d.best and ", best " .. MarginGold.clock(d.best) or ""), value = d.value, rate = rate, go = function() HB.open("farm", r.farm) end }
   end
   local v, secs = r.value or 0, r.clear or r.secs or 0
@@ -2375,7 +2375,7 @@ end, refresh = function(p, _, fresh)
       set(b.when, x.when)
       set(b.time, x.said or MarginGold.clock(x.secs))
       set(b.gold, MarginGold.coinsRound(x.value))
-      set(b.rate, MarginGold.coinsRound(x.rate) .. "/hr")
+      set(b.rate, (x.said and "~" or "") .. MarginGold.coinsRound(x.rate) .. "/hr")
     end
   end
   set(p.more, p.n > #p.rows and (p.first == 1 and "" or "1, ") .. (p.first == 1 and 1 or p.first + 1) .. "-" .. math.min(p.n, p.first + #p.rows - 1) + 1 .. " of " .. p.n + 1 .. " \194\183 scroll" or "")

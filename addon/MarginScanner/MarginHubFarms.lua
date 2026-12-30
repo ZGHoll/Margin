@@ -15,8 +15,8 @@ local function solo() local d = gdb() local h = d and d.house or MarginHouse and
 local KNOWN = {
   { "Zul'Farrak", "Antu'sul, Theka, Zum'rah and Velratha, then back out" },
   { "Maraudon", "from the Scepter: Gizlock, Rotgrip, Theradras" },
-  { "Dire Maul: East", "the jump, or the lashers and their herbs" },
-  { "Dire Maul: North", "the tribute: only King Gordok" },
+  { "Dire Maul: East", "Hydrospawn, Zevrim and Alzzin, or the lashers for their herbs" },
+  { "Dire Maul: North", "leave the guards alive and kill only King Gordok" },
   { "Stratholme: Undead", "the streets, no bosses" },
   { "Scarlet Monastery", "one wing, over and over" },
 }
@@ -30,7 +30,7 @@ local function about(name)
   end
   if #often > 3 then return "usually " .. #often .. " bosses, then back out" end
   if #often > 0 then return "usually " .. (#often > 1 and table.concat(often, ", ", 1, #often - 1) .. " and " or "") .. often[#often] end
-  return HOW[name] or "mostly the trash, hardly a boss"
+  return HOW[name] or "hardly a boss: everything else in there"
 end
 -- Your own there: { rate, runs, secs (a run, on average) } over your last sessions, or nil.
 local function mine(name)
@@ -132,18 +132,29 @@ end, refresh = function(p, _, fresh)
       set(b.name, e.name)
       set(b.how, about(e.name))
       set(b.mins, e.mins > 0 and e.mins .. " min" or "")
-      set(b.rate, e.rate > 0 and perHour(e.rate) or e.runs > 0 and grey("not enough runs yet") or grey("no runs yet"))
-      set(b.you, e.mine and S("goldHi") .. "you: " .. perHour(e.mine.rate) .. "|r" or e.runs > 0 and plural(e.runs, "run", "runs") .. " by " .. plural(e.players, "player", "players") or "")
+      -- players' number, yours under it; only yours yet: that's the one; nobody's: said once, in the middle of the row
+      local theirs, m = e.runs > 0 and plural(e.runs, "run", "runs") .. " by " .. plural(e.players, "player", "players") or "", e.mine
+      if e.rate > 0 then
+        set(b.rate, perHour(e.rate))
+        set(b.you, m and S("goldHi") .. "you: " .. perHour(m.rate) .. "|r" or theirs)
+      elseif m then
+        set(b.rate, S("goldHi") .. perHour(m.rate) .. "|r")
+        set(b.you, "yours, " .. plural(m.runs, "run", "runs"))
+      else
+        set(b.rate, grey(e.runs > 0 and "not enough runs yet" or "no players' runs yet"))
+        set(b.you, theirs)
+      end
+      b.rate:SetPoint("TOPRIGHT", -14, b.you:GetText() == "" and -20 or -11)
     end
   end
-  set(p.note, p.n == 0 and "No " .. tostring(class or ""):lower() .. " has synced a run of a dungeon alone yet." or (list[1].rate > 0 or #solo() > 0) and "What players really made alone, the walk back in included." or "Each gets its number once enough players have farmed it alone. Yours counts from the first.")
+  set(p.note, p.n == 0 and "No " .. tostring(class or ""):lower() .. " has synced a run of a dungeon alone yet." or (list[1].rate > 0 or #solo() > 0) and "What players really made alone, the walk back in included." or "Each gets its number once enough players have farmed it alone. Yours shows after two runs.")
   p.note:ClearAllPoints()
   if p.n == 0 then p.note:SetPoint("TOPLEFT", 3, -p.top - 6) else p.note:SetPoint("BOTTOMLEFT", 3, 6) end
   set(p.more, p.n > #p.rows and p.first .. "-" .. math.min(p.n, p.first + #p.rows - 1) .. " of " .. p.n .. " \194\183 scroll" or "")
 end })
 
 -- One farm: what players make and kill there, and your own sessions.
-local KILLS, KROW, SROW = 8, 21, 25
+local KILLS, KROW, SROW = 8, 20, 25
 HB.add("dungeons", { key = "farm", tab = "farms", hidden = true, feature = "dungeons", build = function(p)
   local c = HB.runCard(p, PW, 98, PW - 120)
   p.big = c
@@ -167,7 +178,7 @@ HB.add("dungeons", { key = "farm", tab = "farms", hidden = true, feature = "dung
     r[4]:SetPoint("TOPRIGHT", -13, y)
     p.k[i] = r
   end
-  MarginUI.onTheme(function() for _, r in ipairs(p.k) do r[2]:SetColorTexture(MarginUI.rgb("bar", 1)) end end)
+  MarginUI.onTheme(function() for _, r in ipairs(p.k) do r[2]:SetColorTexture(MarginUI.rgb("line", 1)) end end)
   p.no = text(p.kills, 12, "grey")
   p.no:SetPoint("TOPLEFT", 13, -34)
   p.yours = HB.panel(p, 0, p.top + 220, PW, 100, "Your sessions")
@@ -176,7 +187,7 @@ HB.add("dungeons", { key = "farm", tab = "farms", hidden = true, feature = "dung
     local y = -34 - (i - 1) * SROW
     local r = { text(p.yours, 12, "white"), text(p.yours, 12, "grey"), text(p.yours, 12, "grey", "RIGHT"), text(p.yours, 12, "white", "RIGHT") }
     r[1]:SetPoint("TOPLEFT", 13, y)
-    r[2]:SetPoint("TOPLEFT", 190, y)
+    r[2]:SetPoint("TOPLEFT", 200, y)
     r[3]:SetPoint("TOPRIGHT", -130, y)
     r[4]:SetPoint("TOPRIGHT", -13, y)
     p.s[i] = r
@@ -201,10 +212,12 @@ end, refresh = function(p, name)
   local d = gdb()
   local bits = { e and e.runs > 0 and plural(e.runs, "run", "runs") .. " by " .. plural(e.players, "player", "players") or "no players' runs yet" }
   if e and e.mins > 0 then bits[#bits + 1] = "about " .. e.mins .. " min" end
-  if not (d and d.farmNoLimit) then bits[#bits + 1] = "5 fresh copies an hour" end
-  set(c.sub, table.concat(bits, " \194\183 "))
   local m = e and e.mine or mine(name)
-  set(c.you, m and "You: " .. perHour(m.rate) .. " over " .. m.runs .. " runs, " .. MarginGold.clock(m.secs) .. " on average" or about(name):gsub("^%l", string.upper) .. ".")
+  -- (only where a run is short enough for the limit to matter)
+  local mins = e and e.mins > 0 and e.mins or m and m.secs / 60 or 0
+  if not (d and d.farmNoLimit) and mins <= 13 then bits[#bits + 1] = "5 fresh copies an hour" end
+  set(c.sub, table.concat(bits, " \194\183 "))
+  set(c.you, m and "You: " .. perHour(m.rate) .. " over " .. m.runs .. " runs, " .. MarginGold.clock(m.secs) .. " on average" or grey((about(name):gsub("^%l", string.upper)) .. "."))
   -- what they kill: the usual ones in gold, what most walk past in grey. Without players' runs, what you do.
   local kills, own = MarginPrices and type(MarginPrices.soloKills) == "table" and MarginPrices.soloKills[name], false
   if not kills or #kills == 0 then
@@ -229,11 +242,11 @@ end, refresh = function(p, name)
       set(r[1], often and k[1] or grey(k[1]))
       r[3]:SetColorTexture(MarginUI.rgb(often and "goldHi" or "grey", 1))
       r[3]:SetWidth(math.max(2, r[2]:GetWidth() * math.min(100, k[2]) / 100))
-      set(r[4], k[2] .. (own and "% of your runs" or "% of runs"))
+      set(r[4], k[2] >= 100 and "every run" or k[2] .. (own and "% of your runs" or "% of runs"))
     end
   end
   p.no:SetShown(n == 0)
-  set(p.no, (own or e and e.runs > 0) and "Hardly a boss: it's all in the trash." or "Once players have farmed it, this says which bosses they kill and which they walk past.")
+  set(p.no, (own or e and e.runs > 0) and "Hardly a boss. The gold comes from everything else in there." or "Once players have farmed it, this says which bosses they kill and which they walk past.")
   local tall = 34 + math.max(1, n) * KROW + 8
   p.kills:SetHeight(tall)
   local y = p.top + 98 + GAP + tall + GAP
@@ -243,9 +256,10 @@ end, refresh = function(p, name)
   local f = MF.state()
   local running = f and d and d.run and d.run.inAt or MF.view(d and d.run) ~= nil
   p.win:SetShown(running and true or false)
-  local room = PH - y - (running and 36 or 0)
-  local fit = math.max(1, math.min(#p.s, math.floor((room - 42) / SROW)))
-  p.yours:SetHeight(42 + math.max(1, math.min(fit, #days)) * SROW - 4)
+  local room = PH - y - (running and 32 or 0)
+  local fit = math.max(1, math.min(#p.s, math.floor((room - 36) / SROW)))
+  set(p.yours.note, #days > fit and "the last " .. fit .. " of " .. #days or "")
+  p.yours:SetHeight(38 + math.max(1, math.min(fit, #days)) * SROW - 2)
   for i, r in ipairs(p.s) do
     local s = i <= fit and days[i] or nil
     for _, x in ipairs(r) do x:SetShown(s ~= nil) end

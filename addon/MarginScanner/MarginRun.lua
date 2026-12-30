@@ -738,7 +738,7 @@ function MR.paintCard(t)
   MarginUI.setText(c.word, S.gold .. t.word .. "|r")
   MarginUI.setText(c.time, t.time)
   MarginUI.setText(c.gold, coins(t.gold))
-  MarginUI.setText(c.rate, S.grey .. "~" .. MarginGold.coinsRound(t.rate) .. "/hr|r")
+  MarginUI.setText(c.rate, (t.mine and S.goldHi or S.grey) .. "~" .. MarginGold.coinsRound(t.rate) .. "/hr|r")
   MarginUI.setText(c.how, (t.how == "" or t.how:find("|c", 1, true)) and t.how or S.grey .. t.how .. "|r")
   local top = t.drop
   MarginUI.setText(c.drop, top and S.grey .. "Best drop: |r" .. itemName(top.id) .. (top.qty > 1 and S.grey .. " x" .. top.qty .. "|r" or "") .. " " .. coins(top.value) or "")

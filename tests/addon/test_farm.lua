@@ -48,7 +48,7 @@ local function gold(c) g.run.money = c g.run.loots = 3 end
 local function strip(t) return (tostring(t or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|TInterface.MoneyFrame.UI%-(%a)%a+Icon.-|t", string.lower)) end
 local function V() return MF.frame end
 local function rows() local o = {} for _, r in ipairs(V().rows) do if r[1].shown then o[#o + 1] = strip(r[1].text) .. ": " .. strip(r[2].text) end end return table.concat(o, " / ") end
-local function list() local o = {} for _, r in ipairs(V().bosses) do if r[1].shown then o[#o + 1] = (r[1].text:find("ReadyCheck", 1, true) and "x" or "-") .. strip(r[1].text):gsub("|T.-|t ", "") end end return table.concat(o, ",") end
+local function list() local o = {} for _, r in ipairs(V().bosses) do if r[1].shown then o[#o + 1] = (r[3].text:find("ReadyCheck", 1, true) and "x" or "-") .. strip(r[1].text) end end return table.concat(o, ",") end
 
 -- ---------------------------------------------------------------- the first run alone
 enter() seen(true)
@@ -58,14 +58,14 @@ check("its own things only", not W.bossLine.l.shown and not W.time.l.shown and n
 check("first time: says so", V().how.text == "your first run alone here" and V().note.text == "run 1", V().how.text)
 check("no usual bosses yet: how many there are", V().more.shown and V().more.text.text == "8 bosses here", V().more.text.text)
 V().more.scripts.OnClick(V().more)
-check("a click shows them all", #V().bosses == 8 and V().more.text.text == "show fewer")
+check("a click shows them all", #V().bosses == 8 and V().more.text.text == "Show fewer")
 V().more.scripts.OnClick(V().more)
 gold(100000) pass(300)
 bosses("Antu'sul", "Theka the Martyr", "Witch Doctor Zum'rah") pass(300)
 check("what you kill shows as you kill it", list() == "xAntu'sul,xTheka the Martyr,xWitch Doctor Zum'rah", list())
 check("the clock is the run's", MR.secs(g.run) == 600)
 MR.refresh()
-check("today, with this run in it", rows() == "Today, 1 run: 10g / With the walk back in: ~60g/hr / Fresh copies: 1 of 5 this hour", rows())
+check("today, with this run in it", rows() == "Today, 1 run: 10g / With the walk back in: ~60g/hr / Fresh copies used: 1 of 5 this hour", rows())
 -- the switch, remembered for this dungeon
 V().full.scripts.OnClick(V().full)
 check("Full clear: the tracker as it was, the switch above it", W.bossLine.l.shown and V().shown and V().full.on and not V().time.shown and g.farmFull["Zul'Farrak"] == true)
@@ -76,7 +76,7 @@ check("and back", V().kind == "in" and not W.bossLine.l.shown and g.farmFull["Zu
 leave()
 check("outside: it stays, with how the run went", W.shown and V().kind == "out" and V().word.text == "Run 1 done" and V().time.text == "10:00" and strip(V().gold.text) == "10g", V().word.text)
 check("nothing to compare it with", V().how.text == "your first run alone here" and V().usual.text == "", V().usual.text)
-check("Reset is ready", V().reset.shown and V().note.text == "ready")
+check("Reset is ready", V().reset.shown and V().note.text == "" and not V().after.shown)
 GHOST = true enter() leave()
 W:Hide() fireAll("PLAYER_ENTERING_WORLD")
 check("a corpse run doesn't open anything", not W.shown)
@@ -90,7 +90,7 @@ check("the game says nothing: nothing to reset", V().note.text == "nothing to re
 fireAll("CHAT_MSG_SYSTEM", "Cannot reset Zul'Farrak.  There are players still inside the instance.")
 check("why it didn't work", V().note.text == "someone's still inside", V().note.text)
 reset()
-check("reset: saved, and go back in", g.run == nil and #g.runs == 1 and strip(V().note.text) == "go back in" and g.farm.reset == true, V().note.text)
+check("reset: saved, and go back in", g.run == nil and #g.runs == 1 and V().after.shown and V().after.text == "It's reset. Go back in." and not V().reset.shown and g.farm.reset == true, V().after.text)
 check("the run it shows is the saved one", V().word.text == "Run 1 done" and V().time.text == "10:00", V().time.text)
 local r1 = resets
 V().reset.scripts.OnClick(V().reset)
@@ -106,10 +106,10 @@ check("one that isn't usual shows too", list() == "xAntu'sul,xTheka the Martyr,-
 MR.refresh()
 check("the minute outside counts", rows():find("Today, 2 runs: 23g / With the walk back in: ~50g/hr", 1, true) ~= nil, rows())
 leave()
-check("quicker and richer than your usual", V().how.text == "1:00 under your usual" and strip(V().usual.text) == "your best today", V().how.text .. V().usual.text)
+check("quicker and richer than your usual", V().how.text == "1:00 faster than usual" and strip(V().usual.text) == "your best today", V().how.text .. V().usual.text)
 reset() pass(600) enter() seen(true) gold(40000) pass(700) bosses("Antu'sul") leave() reset()
 check("a break of ten minutes doesn't count, the run does", rows():find("Today, 3 runs: 27g / With the walk back in: ~45g/hr", 1, true) ~= nil, rows())
-check("over your usual, not the best", V().how.text == "2:10 over your usual" and V().usual.text == "", V().how.text)
+check("over your usual, not the best", V().how.text == "2:10 slower than usual" and V().usual.text == "", V().how.text)
 check("your usual: the middle one", (MF.usual("Zul'Farrak")) == 600 and select(2, MF.usual("Zul'Farrak")) == 100000)
 check("your usual bosses: half your runs", table.concat((MF.usualBosses("Zul'Farrak")), ",") == "Antu'sul,Theka the Martyr", table.concat((MF.usualBosses("Zul'Farrak")), ","))
 check("a day of it", #MF.days("Zul'Farrak") == 1 and MF.days("Zul'Farrak")[1].n == 3 and MF.days("Zul'Farrak")[1].best == 540)
@@ -119,7 +119,7 @@ local w0 = NOW2
 pass(30) enter() seen(true) gold(90000) pass(400) leave() reset() pass(30) enter() seen(true) gold(90000) pass(400) leave()
 local used, wait = MF.copies(209)
 check("five copies in the hour, and when the next one opens", used == 5 and wait == T0 + 3600 - NOW2, tostring(used) .. " " .. tostring(wait) .. " " .. (T0 + 3600 - NOW2))
-check("the countdown, with the reset still to do", V().kind == "wait" and V().word.text == "5 copies this hour" and V().time.text == MarginGold.clock(wait) and V().reset.shown, V().kind)
+check("the countdown, with the reset still to do", V().kind == "wait" and V().word.text == "All 5 copies used this hour" and V().time.text == MarginGold.clock(wait) and V().reset.shown, V().kind)
 reset()
 check("reset: only the countdown", not V().reset.shown and V().time.shown)
 MarginBags = MarginBags or {}
@@ -235,9 +235,9 @@ local p = HB.pages.farms.frame
 local function row(i) local b = p.rows[i] return b.shown and strip(b.name.text) .. "|" .. strip(b.mins.text) .. "|" .. strip(b.rate.text) .. "|" .. strip(b.you.text) or nil end
 check("the best paid first, yours beside it", row(1) == "Zul'Farrak|11 min|~85g/hr|you: ~50g/hr", row(1))
 check("theirs", row(2) == "Dire Maul: East|14 min|~66g/hr|51 runs by 9 players", row(2))
-check("only yours yet: after the numbers", row(3) == "The Stockade||no runs yet|you: ~50g/hr", row(3))
+check("only yours yet: after the numbers", row(3) == "The Stockade||~50g/hr|yours, 2 runs", row(3))
 check("too few runs to say", row(4) == "Maraudon||not enough runs yet|2 runs by 1 player", row(4))
-check("the ones people talk about", tostring(row(5)):find("no runs yet") ~= nil, row(5))
+check("the ones people talk about", tostring(row(5)):find("no players' runs yet") ~= nil, row(5))
 check("said once: no dungeon twice", (function() local s = {} for _, e in ipairs(MF.list()) do if s[e.name] then return false end s[e.name] = true end return true end)())
 p.me.scripts.OnClick(p.me)
 check("only your class", row(1):find("~86g/hr") ~= nil and row(3) == "Maraudon||not enough runs yet|2 runs by 1 player" and p.rows[4].shown == false, tostring(row(1)) .. tostring(row(2)))
@@ -248,7 +248,7 @@ check("a click opens that farm", HB.current() == "farm" and q.big.name.text == "
 check("what players kill", strip(q.k[1][1].text) == "Antu'sul" and q.k[1][4].text == "97% of runs" and q.k[2][1].shown and not q.k[3][1].shown, q.k[1][4].text)
 check("your sessions", q.s[1][2].text == "2 runs in 22 min" and not q.s[2][1].shown, q.s[1][2].text)
 HB.open("farm", "The Stockade")
-check("a farm nobody else has: what you kill", q.kills.label.text == "WHAT YOU KILL" and q.k[1][4].text == "100% of your runs")
+check("a farm nobody else has: what you kill", q.kills.label.text == "WHAT YOU KILL" and q.k[1][4].text == "every run")
 HB.open("farm", "Somewhere New")
 check("a dungeon nobody has farmed", q.no.shown and q.none.shown and q.big.sub.text:find("no players' runs yet") ~= nil)
 MarginPrices.solo, MarginPrices.soloKills = nil, nil
@@ -259,7 +259,7 @@ local e = MF.entries({ g.runs[5], g.runs[4], g.runs[3], g.runs[2], g.runs[1] })
 check("two runs of one day are one line, the rest as they were", #e == 4 and e[1] == g.runs[5] and e[4].farm == "Zul'Farrak" and e[4].day.n == 2, #e)
 HB.open("runs")
 local u = HB.pages.runs.frame
-check("said on the page", u.rows[3].name.text == "Zul'Farrak farm" and strip(u.rows[3].when.text):find("2 runs") ~= nil and u.rows[3].time.text == "22 min", u.rows[3].name.text)
+check("said on the page", u.rows[3].name.text == "Zul'Farrak farm" and u.rows[3].when.text:find("runs") == nil and u.rows[3].time.text == "2 runs in 22 min" and u.rows[3].rate.text:sub(1, 1) == "~", u.rows[3].name.text)
 u.rows[3].scripts.OnClick(u.rows[3])
 check("and opens the farm", HB.current() == "farm" and q.big.name.text == "Zul'Farrak, alone")
 done()

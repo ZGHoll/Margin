@@ -325,6 +325,7 @@ local function build(win)
   f.word, f.note = t(f, 12, "white"), t(f, 11, "grey", "RIGHT")
   f.time, f.gold = t(f, 21, "white"), t(f, 18, "white", "RIGHT")
   f.how, f.usual = t(f, 11, "grey"), t(f, 11, "grey", "RIGHT")
+  f.after = t(f, 12, "white")
   f.rules, f.rows, f.bosses, f.ways = {}, {}, {}, {}
   for i = 1, 3 do
     f.rules[i] = f:CreateTexture(nil, "ARTWORK")
@@ -334,11 +335,11 @@ local function build(win)
   MarginUI.onTheme(function() for _, x in ipairs(f.rules) do x:SetColorTexture(MarginUI.rgb("line", 1)) end end)
   f.more = CreateFrame("Button", nil, f)
   f.more:SetHeight(16)
-  f.more.text = t(f.more, 12, "grey")
+  f.more.text = t(f.more, 12, "goldHi")
   f.more.text:SetPoint("LEFT")
   f.more:SetScript("OnClick", function() MarginUI.click() f.all = not f.all MR.refresh() end)
   f.more:SetScript("OnEnter", function() f.more.text:SetTextColor(1, 1, 1) end)
-  f.more:SetScript("OnLeave", function() f.more.text:SetTextColor(MarginUI.rgb("grey")) end)
+  f.more:SetScript("OnLeave", function() f.more.text:SetTextColor(MarginUI.rgb("goldHi")) end)
   f.all = false
   f.reset = MarginAuction.goldButton(f, "Reset the dungeon", MF.reset)
   f.reset:HookScript("OnEnter", function()
@@ -431,10 +432,10 @@ MF.meanwhile = meanwhile
 local function put(fs, side, y, text) fs:ClearAllPoints() fs:SetPoint(side == "l" and "TOPLEFT" or "TOPRIGHT", side == "l" and PAD or -PAD, y) MarginUI.setText(fs, text) fs:Show() end
 local function rule(i, y) local t = V.rules[i] t:ClearAllPoints() t:SetPoint("TOPLEFT", 1, y) t:SetPoint("TOPRIGHT", -1, y) t:Show() end
 local function clean()
-  for _, x in ipairs({ V.word, V.note, V.time, V.gold, V.how, V.usual, V.more, V.reset, V.farm, V.full }) do x:Hide() end
+  for _, x in ipairs({ V.word, V.note, V.time, V.gold, V.how, V.usual, V.after, V.more, V.reset, V.farm, V.full }) do x:Hide() end
   for _, x in ipairs(V.rules) do x:Hide() end
   for _, x in ipairs(V.rows) do x[1]:Hide() x[2]:Hide() end
-  for _, x in ipairs(V.bosses) do x[1]:Hide() x[2]:Hide() end
+  for _, x in ipairs(V.bosses) do x[1]:Hide() x[2]:Hide() x[3]:Hide() end
   for _, x in ipairs(V.ways) do x:Hide() end
 end
 -- "Today, 4 runs", gold per hour with the walk back in, fresh copies: under both views.
@@ -443,7 +444,7 @@ local function totals(y, t, r, id)
   local rows = { { "Today, " .. n .. (n == 1 and " run" or " runs"), coins(t.whole) } }
   if t.all >= 180 then rows[2] = { "With the walk back in", hi("~" .. MarginGold.coinsRound(MF.rate(t.whole, t.all, t.n > 0 and t.value / t.n or nil)) .. "/hr") } end
   local used = MF.copies(id)
-  if used then rows[#rows + 1] = { "Fresh copies", math.min(used, LIMIT) .. " of " .. LIMIT .. " this hour" } end
+  if used then rows[#rows + 1] = { "Fresh copies used", math.min(used, LIMIT) .. " of " .. LIMIT .. " this hour" } end
   for i, x in ipairs(rows) do
     put(V.rows[i][1], "l", y, x[1])
     put(V.rows[i][2], "r", y, x[2])
@@ -454,9 +455,10 @@ end
 local TICK, DRAGON = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12:0:0|t", "|A:nameplates-icon-elite-silver:14:14|a"
 local function bossRow(i, y, b)
   local x = V.bosses[i]
-  if not x then x = { MarginHub.text(V, 12, "white"), MarginHub.text(V, 12, "white", "RIGHT") } V.bosses[i] = x end
-  put(x[1], "l", y, (b.killed and TICK .. " " or "") .. ((b.killed or b.skip) and grey(b.name) or b.name))
-  x[1]:SetPoint("TOPLEFT", b.killed and PAD or PAD + 16, y)
+  if not x then x = { MarginHub.text(V, 12, "white"), MarginHub.text(V, 12, "white", "RIGHT"), MarginHub.text(V, 12, "white") } V.bosses[i] = x end
+  put(x[1], "l", y, (b.killed or b.skip) and grey(b.name) or b.name)
+  x[1]:SetPoint("TOPLEFT", PAD + 16, y)
+  put(x[3], "l", y, b.killed and TICK or "")
   put(x[2], "r", y, b.rare and ((b.here and S.gold .. "here|r " or "") .. DRAGON) or "")
   return y - 17
 end
@@ -502,8 +504,9 @@ local function inside(win, r, compact)
     if #skip > 0 then
       local usual = false
       for _, b in ipairs(rows) do if b.usual then usual = true end end
-      MarginUI.setText(V.more.text, V.all and "show fewer" or (usual or mine) and "+ " .. #skip .. " you skip" or #skip .. " bosses here")
+      MarginUI.setText(V.more.text, V.all and "Show fewer" or (usual or mine) and "+ " .. #skip .. " you skip" or #skip .. " bosses here")
       V.more:ClearAllPoints()
+      if #rows > 0 then y = y - 2 end
       V.more:SetPoint("TOPLEFT", PAD + 16, y + 1)
       V.more:SetWidth((V.more.text:GetStringWidth() or 60) + 6)
       V.more:Show()
@@ -523,19 +526,20 @@ local function outside(win, compact)
   local used, wait = MF.copies(f.id)
   local y = -10
   local function resetRow()
+    if f.reset then put(V.after, "l", y - 2, "It's reset. Go back in.") y = y - 24 return end
     V.reset:ClearAllPoints()
     V.reset:SetPoint("TOPLEFT", PAD, y)
-    local ready = not f.reset and MF.canReset()
+    local ready = MF.canReset()
     if ready then V.reset:Enable() else V.reset:Disable() end
     V.reset:SetAlpha(ready and 1 or 0.45)
     V.reset:Show()
-    put(V.note, "r", y - 4, f.reset and hi("go back in") or f.why or (ready and "ready" or ""))
+    put(V.note, "r", y - 4, f.why or "")
     y = y - 30
   end
   if used and wait > 0 then   -- that was the last one for now
     V.kind = "wait"
     f.opens = time() + wait
-    put(V.word, "l", y, used .. " copies this hour")
+    put(V.word, "l", y, "All " .. used .. " copies used this hour")
     y = y - 17
     put(V.time, "l", y, MarginGold.clock(wait))
     put(V.usual, "r", y - 9, "until the next one opens")
@@ -577,7 +581,7 @@ local function outside(win, compact)
   put(V.gold, "r", y - 2, coins(value))
   y = y - 27
   local off = n > 0 and math.floor(secs - usually + 0.5) or 0
-  put(V.how, "l", y, n == 0 and "your first run alone here" or off == 0 and "right at your usual" or MarginGold.clock(math.abs(off)) .. (off < 0 and " under your usual" or " over your usual"))
+  put(V.how, "l", y, n == 0 and "your first run alone here" or off == 0 and "as fast as usual" or MarginGold.clock(math.abs(off)) .. (off < 0 and " faster than usual" or " slower than usual"))
   y = y - 20
   rule(1, y)
   y = y - 9
@@ -595,7 +599,7 @@ local function done(f)
     for _, it in ipairs(MR.worth(r).items) do if not top or it.value / it.qty > top.value / top.qty then top = it end end
   end
   MR.paintCard({ name = name, word = "farm done", time = day.n .. " runs", gold = day.value, rate = MF.rate(day.value, day.secs, day.value / day.n),
-    how = "in " .. MF.long(day.secs) .. (day.best and ", best " .. MarginGold.clock(day.best) or ""), drop = top and top.value > 0 and { id = top.id, qty = 1, value = top.value / top.qty } or nil, alone = true })
+    how = "in " .. MF.long(day.secs) .. (day.best and ", best " .. MarginGold.clock(day.best) or ""), drop = top and top.value > 0 and { id = top.id, qty = 1, value = top.value / top.qty } or nil, alone = true, mine = true })
   return true
 end
 -- Draws it into the tracker's window and says so; false: the tracker draws itself.
@@ -625,7 +629,7 @@ function MF.draw(win, r)
   if kind == "done" then
     V:Hide()
     if not done(farm()) then d.farm = nil MR.hide() return true end
-    win:SetHeight(26 + MR.CARD_H + 24)
+    win:SetHeight(26 + MR.CARD_H + 10)
     return true
   end
   V:Show()
