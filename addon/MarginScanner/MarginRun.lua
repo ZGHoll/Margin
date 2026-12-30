@@ -20,6 +20,7 @@ local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
 local function run() local d = gdb() return d and d.run end
 local function coins(c) return MarginGold.coins(math.floor((c or 0) + 0.5), true) end
 local function on() local d = gdb() return d and d.runTracker ~= false and (not MarginUI.on or MarginUI.on("dungeons")) end
+MR.on = on
 local function say(t) DEFAULT_CHAT_FRAME:AddMessage(S.gold .. "Margin Tools|r: " .. t) end
 
 -- Seconds inside so far (time outside between visits doesn't count).
@@ -573,6 +574,7 @@ local function build()
   f.close = MarginUI.close(f, function()
     local r = run()
     if r then r.hideTracker = true end   -- closed for this run; the next dungeon opens it again
+    if MarginFarm and MarginFarm.close then MarginFarm.close() end   -- (farming alone: for the whole session)
     f:Hide()
   end)
   f.top = line(f)
@@ -720,9 +722,11 @@ local function card()
   win.card = c
   return c
 end
-local function drawCard(r, w)
+-- { name, word, time, gold, rate (copper), how, drop = { id, qty, value }, alone = nothing under it }
+MR.CARD_H = CARD_H
+function MR.paintCard(t)
   local c = card()
-  local file = MarginItems and MarginItems.art and MarginItems.art(MR.name(r)) or ""
+  local file = MarginItems and MarginItems.art and MarginItems.art(t.name) or ""
   if c.pic ~= file then
     c.pic = file
     c.art:SetShown(file ~= "")
@@ -731,43 +735,64 @@ local function drawCard(r, w)
       MarginItems.artCrop(c.art, file, (W - 2) / CARD_H, 0.8, 0.485)
     end
   end
-  MarginUI.setText(c.word, S.gold .. (r.re and "started over" or "cleared") .. "|r")
-  MarginUI.setText(c.time, MarginGold.clock(r.clear))
-  MarginUI.setText(c.gold, coins(w.total))
-  MarginUI.setText(c.rate, S.grey .. "~" .. MarginGold.coinsRound(w.total * 3600 / math.max(r.clear, 60)) .. "/hr|r")
+  MarginUI.setText(c.word, S.gold .. t.word .. "|r")
+  MarginUI.setText(c.time, t.time)
+  MarginUI.setText(c.gold, coins(t.gold))
+  MarginUI.setText(c.rate, S.grey .. "~" .. MarginGold.coinsRound(t.rate) .. "/hr|r")
+  MarginUI.setText(c.how, (t.how == "" or t.how:find("|c", 1, true)) and t.how or S.grey .. t.how .. "|r")
+  local top = t.drop
+  MarginUI.setText(c.drop, top and S.grey .. "Best drop: |r" .. itemName(top.id) .. (top.qty > 1 and S.grey .. " x" .. top.qty .. "|r" or "") .. " " .. coins(top.value) or "")
+  c.drop:SetShown(t.alone == true)
+  c.lift(t.alone and 0 or 16)
+  c:Show()
+end
+local function drawCard(r, w)
   local d = gdb()
   local best = d and type(d.runBest) == "table" and d.runBest[MR.name(r)]
-  MarginUI.setText(c.how, r.re and "" or r.newBest and (r.oldBest and S.gold .. "your fastest, by " .. MarginGold.clock(r.oldBest - r.clear) .. "|r" or S.grey .. "your first full clear|r")
-    or best and S.grey .. (r.clear > best and MarginGold.clock(r.clear - best) .. " over your fastest" or "as fast as your fastest") .. "|r" or "")
+  local how = r.re and "" or r.newBest and (r.oldBest and S.gold .. "your fastest, by " .. MarginGold.clock(r.oldBest - r.clear) .. "|r" or "your first full clear")
+    or best and (r.clear > best and MarginGold.clock(r.clear - best) .. " over your fastest" or "as fast as your fastest") or ""
   local top
   for _, it in ipairs(w.items) do if not top or it.value > top.value then top = it end end
-  MarginUI.setText(c.drop, top and top.value > 0 and S.grey .. "Best drop: |r" .. itemName(top.id) .. (top.qty > 1 and S.grey .. " x" .. top.qty .. "|r" or "") .. " " .. coins(top.value) or "")
-  local alone = gdb() and gdb().runCompact == true   -- (with the loot under it, the best drop is its first line)
-  c.drop:SetShown(alone)
-  c.lift(alone and 0 or 16)
-  c:Show()
+  -- (with the loot under it, the best drop is its first line)
+  MR.paintCard({ name = MR.name(r), word = r.re and "started over" or "cleared", time = MarginGold.clock(r.clear), gold = w.total,
+    rate = w.total * 3600 / math.max(r.clear, 60), how = how, drop = top and top.value > 0 and top or nil, alone = d and d.runCompact == true })
 end
 
 -- Names too long to stand beside your best time: said shorter in this window, so the wing is always readable.
 local SHORT = { ["Blackrock Spire: Lower"] = "Lower Spire", ["Blackrock Spire: Upper"] = "Upper Spire",
   ["Stratholme: Live"] = "Strat: Live", ["Stratholme: Undead"] = "Strat: Undead" }
 local DRAGON = "|A:nameplates-icon-elite-silver:14:14|a"   -- the game's own mark for a rare
+function MR.title(name) win.title:SetText(string.upper(SHORT[name] or name or "Dungeon")) end
+-- Nothing of its own in the window (MarginFarm draws there instead).
+function MR.blank()
+  MarginUI.setText(win.best, "")
+  rule(win.top, -26)
+  for _, b in ipairs(win.bossRows) do hideRow(b) end
+  for _, x in ipairs(win.itemRows) do hideRow(x) end
+  for _, t in ipairs(win.itemBg) do t:Hide() end
+  for _, t in ipairs({ win.mid, win.low, win.bar, win.fill, win.over }) do t:Hide() end
+  for _, x in ipairs({ win.bossLine, win.none, win.time, win.raw, win.itm, win.tot, win.rate }) do hideRow(x) end
+  if win.next then win.next:Hide() end
+  if win.card then win.card:Hide() end
+  win.per:SetText("")
+end
 function MR.refresh()
   local r = run()
-  if not (win and r) then return end
+  if not win then return end
   local d = gdb()
   local compact = d and d.runCompact
   win.size.t:SetText(compact and "+" or "\226\128\147")
+  if MarginFarm and MarginFarm.draw and MarginFarm.draw(win, r) then return end   -- (farming alone, or just back out)
+  if not r then return end
   local w = MR.worth(r)
   local secs = MR.secs(r)
   local bosses, total = MR.bosses(r)
   local dead = 0
   for _, b in ipairs(bosses) do if b.killed and not b.extra then dead = dead + 1 end end
-  local called = MR.name(r)
-  win.title:SetText(string.upper(SHORT[called] or called))
+  MR.title(MR.name(r))
   MarginUI.setText(win.best, r.clear and "" or (MR.bestText(r):gsub("^%s+", "")))   -- (cleared: the card says it)
   MR.checkClear(r, dead, total)
-  local y = -30
+  local y = -30 - (MarginFarm and MarginFarm.room and MarginFarm.room(r) or 0)
   rule(win.top, -26)
   for _, b in ipairs(win.bossRows) do hideRow(b) end
   for _, x in ipairs(win.itemRows) do hideRow(x) end
@@ -916,6 +941,9 @@ end
 function MR.show(force)
   local r = run()
   if not r or (not force and (not on() or r.hideTracker or (MarginUI.quiet and MarginUI.quiet()))) then return end
+  MR.open(force)
+end
+function MR.open(force)
   win = win or build()
   MR.refresh()
   win:Show()
@@ -976,6 +1004,7 @@ function MR.command(rest)
   if a == "on" then
     d.runTracker = nil
     if r then r.hideTracker = nil MR.show() end
+    if MarginFarm and MarginFarm.reopen() and not (r and r.inAt) then MarginFarm.outside() end
   elseif a == "off" then
     d.runTracker = false
     MR.hide()
@@ -983,8 +1012,13 @@ function MR.command(rest)
   elseif r and r.inAt then
     if MR.shown() then r.hideTracker = true MR.hide() return end
     r.hideTracker = nil
+    if MarginFarm then MarginFarm.reopen() end
     MR.show(true)
     return
+  elseif a == "" and MarginFarm and MarginFarm.state() and MarginFarm.state().out then   -- just back out of one you farm
+    if MR.shown() then MarginFarm.close() MR.hide() return end
+    MarginFarm.reopen()
+    if MarginFarm.view(r) then MR.open(true) return end
   end
   say("the dungeon tracker " .. (on() and "opens when you enter a dungeon" or "is OFF") .. ". /margin tracker on|off, /margin tracker new starts a fresh run")
 end

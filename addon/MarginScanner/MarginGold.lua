@@ -1503,6 +1503,15 @@ function MT.checkInstance()
   end
 end
 
+-- Where you are, for farming a dungeon alone: after the run itself is settled (MarginFarm)
+do
+  local check = MT.checkInstance
+  function MT.checkInstance()
+    check()
+    if MarginFarm and MarginFarm.placed and MarginUI.on("dungeons") then pcall(MarginFarm.placed, inDungeon()) end
+  end
+end
+
 -- Bosses killed during the current run (names, each once): tells Stratholme Live from Undead, Dire Maul East from
 -- West or North, so each wing gets its own real clear time on the site.
 function MT.noteBoss(name)
@@ -1559,14 +1568,21 @@ end
 function MT.newCopy()
   local r = db and db.run
   if not r then return end
+  -- since you came back in it was the new copy already: that time is the new run's, not the old one's (12/29/2026)
+  local at = r.inAt
+  r.inAt = nil
   finishRun(" (new instance)")
   MT.checkInstance()
+  local n = db.run
+  if at and n and n ~= r and n.inAt then n.start, n.inAt = at, at end
 end
 
 local RESET_PATTERN = MT.toPattern(INSTANCE_RESET_SUCCESS or "%s has been reset.")
 function MT.onSystemMessage(msg)
+  if MarginFarm and MarginFarm.system then pcall(MarginFarm.system, msg) end
   if db.run and not db.run.inAt and RESET_PATTERN and type(msg) == "string" and msg:match(RESET_PATTERN) then
     finishRun(" (instance reset)")
+    if MarginRun and MarginRun.shown() then pcall(MarginRun.refresh) end   -- (the farm view stays up outside)
   end
 end
 

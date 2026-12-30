@@ -1,0 +1,280 @@
+-- Margin Tools: Dungeons > Solo farms (Zach's pick, 12/29/2026). What players really made farming each dungeon alone, from
+-- their own runs with the reset and the walk back in, best paid first; yours beside it. A farm has no number until enough
+-- players have run it (three runs by two of them), and says so. The hourly price file has it (MarginPrices.solo).
+local HB, IT, MF = MarginHub, MarginItems, MarginFarm
+local S, coins, text = HB.S, HB.coins, HB.text
+local PW, PH, GAP = HB.PW, HB.PH, HB.GAP
+local set = MarginUI.setText
+local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
+local function grey(t) return S("grey") .. t .. "|r" end
+local function perHour(c) return "~" .. MarginGold.coinsRound(c) .. "/hr" end
+local function plural(n, one, many) return HB.commas and HB.commas(n) .. " " .. (n == 1 and one or many) or n .. " " .. (n == 1 and one or many) end
+local function solo() local d = gdb() local h = d and d.house or MarginHouse and MarginHouse.detected return h and MarginPrices and type(MarginPrices.solo) == "table" and MarginPrices.solo[h] or {} end
+
+-- The farms people talk about, so the page says where to go before there are runs of them, and how each is done.
+local KNOWN = {
+  { "Zul'Farrak", "Antu'sul, Theka, Zum'rah and Velratha, then back out" },
+  { "Maraudon", "from the Scepter: Gizlock, Rotgrip, Theradras" },
+  { "Dire Maul: East", "the jump, or the lashers and their herbs" },
+  { "Dire Maul: North", "the tribute: only King Gordok" },
+  { "Stratholme: Undead", "the streets, no bosses" },
+  { "Scarlet Monastery", "one wing, over and over" },
+}
+local HOW = {}
+for _, k in ipairs(KNOWN) do HOW[k[1]] = k[2] end
+-- What's done there, in a line: from what players kill, once that's known.
+local function about(name)
+  local often = {}
+  for _, x in ipairs(MarginPrices and type(MarginPrices.soloKills) == "table" and MarginPrices.soloKills[name] or {}) do
+    if x[2] >= 50 then often[#often + 1] = x[1] end
+  end
+  if #often > 3 then return "usually " .. #often .. " bosses, then back out" end
+  if #often > 0 then return "usually " .. (#often > 1 and table.concat(often, ", ", 1, #often - 1) .. " and " or "") .. often[#often] end
+  return HOW[name] or "mostly the trash, hardly a boss"
+end
+-- Your own there: { rate, runs, secs (a run, on average) } over your last sessions, or nil.
+local function mine(name)
+  local n, value, secs, each = 0, 0, 0, 0
+  for i, d in ipairs(MF.days(name)) do
+    if i > 5 then break end
+    n, value, secs = n + d.n, value + d.value, secs + d.secs
+    for _, r in ipairs(d.runs) do each = each + (r.secs or 0) end
+  end
+  if n < 2 then return nil end
+  return { rate = MF.rate(value, secs, value / n), runs = n, secs = each / n }
+end
+-- { name, rate (0: no number yet), mins, runs, players, mine }: what the price file has, then yours, then the known ones.
+function MF.list(cls)
+  local out, by = {}, {}
+  for _, x in ipairs(solo()) do
+    local v = x
+    if cls then local c = x[7] and x[7][cls] v = c and { x[1], c[1], c[2], c[3], c[4], c[5] } or { x[1], 0, 0, 0, 0, 0 } end
+    if not cls or v[5] > 0 then
+      local e = { name = x[1], rate = v[2], mins = v[4], runs = v[5], players = v[6], mine = mine(x[1]) }
+      out[#out + 1], by[x[1]] = e, e
+    end
+  end
+  for _, r in ipairs((gdb() or {}).runs or {}) do
+    local name = MF.solo(r) and MarginGold.runName(r)
+    if name and not by[name] then
+      by[name] = true
+      local m = mine(name)
+      if m then out[#out + 1] = { name = name, rate = 0, mins = 0, runs = 0, players = 0, mine = m } end
+    end
+  end
+  for _, k in ipairs(cls and {} or KNOWN) do
+    if type(by[k[1]]) ~= "table" and not (by[k[1]] and mine(k[1])) then out[#out + 1] = { name = k[1], rate = 0, mins = 0, runs = 0, players = 0 } end
+  end
+  local at = {}
+  for i, e in ipairs(out) do at[e] = i end
+  table.sort(out, function(a, b)
+    if (a.rate > 0) ~= (b.rate > 0) then return a.rate > 0 end
+    if a.rate ~= b.rate then return a.rate > b.rate end
+    local x, y = a.mine and a.mine.rate or 0, b.mine and b.mine.rate or 0
+    if x ~= y then return x > y end
+    return at[a] < at[b]
+  end)
+  return out
+end
+
+local ROW, ART = 54, 330
+HB.add("dungeons", { key = "farms", label = "Solo farms", after = "dungeons", feature = "dungeons", build = function(p)
+  p.cls = false
+  p.me, p.all = HB.pick(p, "For your class"), HB.pick(p, "All")
+  p.me:SetPoint("TOPRIGHT", 0, -1)
+  MarginUI.before(p.all, p.me)
+  for _, b in ipairs({ p.all, p.me }) do
+    b:SetScript("OnClick", function(self)
+      local to = self == p.me
+      if to == p.cls then return end
+      MarginUI.click()
+      p.cls, p.first = to, 1
+      HB.refresh()
+    end)
+  end
+  p.rows, p.first = {}, 1
+  for i = 1, math.floor((PH - p.top - 30) / (ROW + 4)) do
+    local b = HB.runCard(p, PW, ROW, ART)
+    b:SetPoint("TOPLEFT", 0, -p.top - (i - 1) * (ROW + 4))
+    b.name, b.how = text(b, 13, "white"), text(b, 11, "grey")
+    b.name:SetPoint("TOPLEFT", 14, -11)
+    b.how:SetPoint("TOPLEFT", 14, -30)
+    b.mins = text(b, 13, "white", "RIGHT")
+    b.rate, b.you = text(b, 13, "white", "RIGHT"), text(b, 11, "grey", "RIGHT")
+    b.rate:SetPoint("TOPRIGHT", -14, -11)
+    b.you:SetPoint("TOPRIGHT", -14, -30)
+    b.mins:SetPoint("RIGHT", -170, 0)
+    p.rows[i] = b
+  end
+  p:EnableMouseWheel(true)
+  p:SetScript("OnMouseWheel", function(_, d)
+    local to = math.max(1, math.min(p.first - d, (p.n or 0) - #p.rows + 1))
+    if to ~= p.first then p.first = to HB.refresh() end
+  end)
+  p.note, p.more = text(p, 12, "grey"), text(p, 11, "grey", "RIGHT")
+  p.note:SetPoint("BOTTOMLEFT", 3, 6)
+  p.more:SetPoint("BOTTOMRIGHT", -3, 6)
+end, refresh = function(p, _, fresh)
+  local class, cls = UnitClass("player")
+  if fresh then p.first = 1 end
+  set(p.me.text, "For a " .. tostring(class or ""):lower())
+  MarginUI.fit(p.me, p.me.text, 30, 50)
+  p.all.pick(not p.cls) p.me.pick(p.cls)
+  local list = MF.list(p.cls and cls or nil)
+  p.n = #list
+  p.first = math.max(1, math.min(p.first, p.n - #p.rows + 1))
+  for i, b in ipairs(p.rows) do
+    local e = list[p.first + i - 1]
+    b:SetShown(e ~= nil)
+    if e then
+      b.picture(e.name)
+      b.go = function() HB.open("farm", e.name) end
+      set(b.name, e.name)
+      set(b.how, about(e.name))
+      set(b.mins, e.mins > 0 and e.mins .. " min" or "")
+      set(b.rate, e.rate > 0 and perHour(e.rate) or e.runs > 0 and grey("not enough runs yet") or grey("no runs yet"))
+      set(b.you, e.mine and S("goldHi") .. "you: " .. perHour(e.mine.rate) .. "|r" or e.runs > 0 and plural(e.runs, "run", "runs") .. " by " .. plural(e.players, "player", "players") or "")
+    end
+  end
+  set(p.note, p.n == 0 and "No " .. tostring(class or ""):lower() .. " has synced a run of a dungeon alone yet." or (list[1].rate > 0 or #solo() > 0) and "What players really made alone, the walk back in included." or "Each gets its number once enough players have farmed it alone. Yours counts from the first.")
+  p.note:ClearAllPoints()
+  if p.n == 0 then p.note:SetPoint("TOPLEFT", 3, -p.top - 6) else p.note:SetPoint("BOTTOMLEFT", 3, 6) end
+  set(p.more, p.n > #p.rows and p.first .. "-" .. math.min(p.n, p.first + #p.rows - 1) .. " of " .. p.n .. " \194\183 scroll" or "")
+end })
+
+-- One farm: what players make and kill there, and your own sessions.
+local KILLS, KROW, SROW = 8, 21, 25
+HB.add("dungeons", { key = "farm", tab = "farms", hidden = true, feature = "dungeons", build = function(p)
+  local c = HB.runCard(p, PW, 98, PW - 120)
+  p.big = c
+  c:SetPoint("TOPLEFT", 0, -p.top)
+  c.name, c.sub, c.you = text(c, 20, "white"), text(c, 12, "grey"), text(c, 12, "goldHi")
+  c.name:SetPoint("TOPLEFT", 14, -15)
+  c.sub:SetPoint("TOPLEFT", 14, -43)
+  c.you:SetPoint("TOPLEFT", 14, -67)
+  c.rate = text(c, 20, "white", "RIGHT")
+  c.rate:SetPoint("TOPRIGHT", -14, -15)
+  p.kills = HB.panel(p, 0, p.top + 98 + GAP, PW, 100, "What players kill")
+  p.k = {}
+  for i = 1, KILLS do
+    local r = { text(p.kills, 12, "white"), p.kills:CreateTexture(nil, "ARTWORK"), p.kills:CreateTexture(nil, "OVERLAY"), text(p.kills, 12, "grey", "RIGHT") }
+    local y = -34 - (i - 1) * KROW
+    r[1]:SetPoint("TOPLEFT", 13, y)
+    r[2]:SetPoint("TOPLEFT", 200, y - 5)
+    r[2]:SetSize(PW - 330, 4)
+    r[3]:SetPoint("TOPLEFT", r[2], "TOPLEFT")
+    r[3]:SetHeight(4)
+    r[4]:SetPoint("TOPRIGHT", -13, y)
+    p.k[i] = r
+  end
+  MarginUI.onTheme(function() for _, r in ipairs(p.k) do r[2]:SetColorTexture(MarginUI.rgb("bar", 1)) end end)
+  p.no = text(p.kills, 12, "grey")
+  p.no:SetPoint("TOPLEFT", 13, -34)
+  p.yours = HB.panel(p, 0, p.top + 220, PW, 100, "Your sessions")
+  p.s = {}
+  for i = 1, 6 do
+    local y = -34 - (i - 1) * SROW
+    local r = { text(p.yours, 12, "white"), text(p.yours, 12, "grey"), text(p.yours, 12, "grey", "RIGHT"), text(p.yours, 12, "white", "RIGHT") }
+    r[1]:SetPoint("TOPLEFT", 13, y)
+    r[2]:SetPoint("TOPLEFT", 190, y)
+    r[3]:SetPoint("TOPRIGHT", -130, y)
+    r[4]:SetPoint("TOPRIGHT", -13, y)
+    p.s[i] = r
+  end
+  p.none = text(p.yours, 12, "grey")
+  p.none:SetPoint("TOPLEFT", 13, -34)
+  p.none:SetText("None yet. Go in alone: the tracker times each run and counts what you loot.")
+  p.win = HB.button(p, "Small window", function()
+    MF.reopen()
+    local r = (gdb() or {}).run
+    if MF.view(r) then MarginRun.open(true) else MarginRun.show(true) end
+  end)
+  p.win:SetPoint("BOTTOMLEFT", 0, 0)
+end, refresh = function(p, name)
+  name = tostring(name)
+  local e
+  for _, x in ipairs(MF.list()) do if x.name == name then e = x end end
+  local c = p.big
+  c.picture(name)
+  set(c.name, name .. ", alone")
+  set(c.rate, e and e.rate > 0 and perHour(e.rate) or "")
+  local d = gdb()
+  local bits = { e and e.runs > 0 and plural(e.runs, "run", "runs") .. " by " .. plural(e.players, "player", "players") or "no players' runs yet" }
+  if e and e.mins > 0 then bits[#bits + 1] = "about " .. e.mins .. " min" end
+  if not (d and d.farmNoLimit) then bits[#bits + 1] = "5 fresh copies an hour" end
+  set(c.sub, table.concat(bits, " \194\183 "))
+  local m = e and e.mine or mine(name)
+  set(c.you, m and "You: " .. perHour(m.rate) .. " over " .. m.runs .. " runs, " .. MarginGold.clock(m.secs) .. " on average" or about(name):gsub("^%l", string.upper) .. ".")
+  -- what they kill: the usual ones in gold, what most walk past in grey. Without players' runs, what you do.
+  local kills, own = MarginPrices and type(MarginPrices.soloKills) == "table" and MarginPrices.soloKills[name], false
+  if not kills or #kills == 0 then
+    local runs, n, at = MF.runs(name), {}, {}
+    kills, own = {}, #runs > 0
+    for _, r in ipairs(runs) do for i, b in ipairs(r.b or {}) do n[b] = (n[b] or 0) + 1 at[b] = (at[b] or 0) + i end end
+    for b, k in pairs(n) do kills[#kills + 1] = { b, math.floor(100 * k / #runs + 0.5) } end
+    table.sort(kills, function(a, b)   -- (as often: in the order you kill them)
+      if a[2] ~= b[2] then return a[2] > b[2] end
+      local x, y = at[a[1]] / n[a[1]], at[b[1]] / n[b[1]]
+      if x ~= y then return x < y end
+      return a[1] < b[1]
+    end)
+  end
+  set(p.kills.label, own and "WHAT YOU KILL" or "WHAT PLAYERS KILL")
+  local n = math.min(#kills, KILLS)
+  for i, r in ipairs(p.k) do
+    local k = kills[i]
+    for _, x in ipairs(r) do x:SetShown(k ~= nil) end
+    if k then
+      local often = k[2] >= 50
+      set(r[1], often and k[1] or grey(k[1]))
+      r[3]:SetColorTexture(MarginUI.rgb(often and "goldHi" or "grey", 1))
+      r[3]:SetWidth(math.max(2, r[2]:GetWidth() * math.min(100, k[2]) / 100))
+      set(r[4], k[2] .. (own and "% of your runs" or "% of runs"))
+    end
+  end
+  p.no:SetShown(n == 0)
+  set(p.no, (own or e and e.runs > 0) and "Hardly a boss: it's all in the trash." or "Once players have farmed it, this says which bosses they kill and which they walk past.")
+  local tall = 34 + math.max(1, n) * KROW + 8
+  p.kills:SetHeight(tall)
+  local y = p.top + 98 + GAP + tall + GAP
+  p.yours:ClearAllPoints()
+  p.yours:SetPoint("TOPLEFT", 0, -y)
+  local days = MF.days(name)
+  local f = MF.state()
+  local running = f and d and d.run and d.run.inAt or MF.view(d and d.run) ~= nil
+  p.win:SetShown(running and true or false)
+  local room = PH - y - (running and 36 or 0)
+  local fit = math.max(1, math.min(#p.s, math.floor((room - 42) / SROW)))
+  p.yours:SetHeight(42 + math.max(1, math.min(fit, #days)) * SROW - 4)
+  for i, r in ipairs(p.s) do
+    local s = i <= fit and days[i] or nil
+    for _, x in ipairs(r) do x:SetShown(s ~= nil) end
+    if s then
+      set(r[1], s.day == date("%Y%m%d", time()) and "Today" or MarginUI.dateText(s.at))
+      set(r[2], s.n == 1 and "1 run, " .. MF.long(s.secs) or s.n .. " runs in " .. MF.long(s.secs))
+      set(r[3], s.n > 1 and s.best and "best " .. MarginGold.clock(s.best) or "")
+      set(r[4], perHour(MF.rate(s.value, s.secs, s.value / s.n)))
+    end
+  end
+  p.none:SetShown(#days == 0)
+end })
+
+-- Your runs, with a session of farming as one line: the runs, or { farm = name, day = its day }, the newest first.
+function MF.entries(list)
+  local out, day = {}, {}
+  local seen = {}
+  for _, r in ipairs(list) do
+    local name = r.value ~= nil and MF.solo(r) and (r.value or 0) > 0 and MarginGold.runName(r)
+    if name and not seen[name] then
+      seen[name] = true
+      for _, d in ipairs(MF.days(name)) do if d.n > 1 then for _, x in ipairs(d.runs) do day[x] = d end end end
+    end
+  end
+  local put = {}
+  for _, r in ipairs(list) do
+    local d = day[r]
+    if not d then out[#out + 1] = r
+    elseif not put[d] then put[d] = true out[#out + 1] = { farm = MarginGold.runName(r), day = d } end
+  end
+  return out
+end

@@ -2265,8 +2265,15 @@ local function runCard(p, w, h, art)   -- a panel with a dungeon's picture at it
   c:SetScript("OnClick", function() if c.go then MarginUI.click() c.go() end end)
   return c
 end
+HB.runCard = runCard
 -- One of your runs as the page says it, against the other full clears you have there.
 local function aboutRun(r)
+  if r.farm then   -- a session of farming, one line (MarginFarm)
+    local d, F = r.day, MarginFarm
+    local rate = F.rate(d.value, d.secs, d.value / d.n)
+    return { name = r.farm, title = r.farm .. " farm", when = MarginUI.dateText(d.at) .. " \194\183 " .. d.n .. " runs", said = F.long(d.secs), big = d.n .. " runs",
+      time = "in " .. F.long(d.secs) .. (d.best and ", best " .. MarginGold.clock(d.best) or ""), value = d.value, rate = rate, go = function() HB.open("farm", r.farm) end }
+  end
   local v, secs = r.value or 0, r.clear or r.secs or 0
   local x = { name = MarginGold.runName(r), secs = secs, value = v, rate = (r.cv or v) * 3600 / math.max(secs, 60) }
   x.when = (r.start and MarginUI.dateText(r.start) .. " \194\183 " or "") .. (r.clear and "full clear" or r.re and "started over" or "not cleared")
@@ -2329,6 +2336,7 @@ end, refresh = function(p, _, fresh)
   local runs, list = d and d.runs or {}, {}
   if d and d.run then list[1] = d.run end
   for i = #runs, 1, -1 do list[#list + 1] = runs[i] end
+  if MarginFarm and MarginFarm.entries then list = MarginFarm.entries(list) end   -- (a session of farming is one line)
   if fresh then p.first = 1 end
   p.n = math.max(0, #list - 1)
   p.first = math.max(1, math.min(p.first, p.n - #p.rows + 1))
@@ -2345,10 +2353,10 @@ end, refresh = function(p, _, fresh)
       x.rate = x.value * 3600 / math.max(x.secs, 60)
     elseif d.run == r then x.value = MarginRun and MarginRun.worth and MarginRun.worth(r).total or x.value end
     c.picture(x.name)
-    c.go = function() HB.open("dungeon", r.w or r.i or x.name) end
-    set(c.name, x.name)
+    c.go = x.go or function() HB.open("dungeon", r.w or r.i or x.name) end
+    set(c.name, x.title or x.name)
     set(c.when, x.when)
-    set(c.time, MarginGold.clock(x.secs))
+    set(c.time, x.big or MarginGold.clock(x.secs))
     set(c.how, x.time or "")
     set(c.gold, MarginGold.coinsRound(x.value))
     set(c.rate, "~" .. MarginGold.coinsRound(x.rate) .. "/hr" .. (x.top and S("goldHi") .. ", your best here|r" or ""))
@@ -2362,10 +2370,10 @@ end, refresh = function(p, _, fresh)
     if o then
       local x = aboutRun(o)
       b.picture(x.name)
-      b.go = function() HB.open("dungeon", o.w or o.i or x.name) end
-      set(b.name, x.name)
+      b.go = x.go or function() HB.open("dungeon", o.w or o.i or x.name) end
+      set(b.name, x.title or x.name)
       set(b.when, x.when)
-      set(b.time, MarginGold.clock(x.secs))
+      set(b.time, x.said or MarginGold.clock(x.secs))
       set(b.gold, MarginGold.coinsRound(x.value))
       set(b.rate, MarginGold.coinsRound(x.rate) .. "/hr")
     end
