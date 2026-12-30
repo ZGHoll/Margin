@@ -216,6 +216,10 @@ end, refresh = function(p, from, fresh)
       go = function() HB.pages.item.tab = "level" HB.open("item", id) end }
   end
   p.L.set(rows, not fresh)
+  local tall = 40 + math.min(6, #rows) * HB.ROW   -- (as tall as its list, and the rest right under it)
+  p.box:SetHeight(tall)
+  p.sum:ClearAllPoints()
+  p.sum:SetPoint("TOPLEFT", 0, -(p.top + 58 + tall + GAP))
   local make = {}
   for i, x in ipairs(s.make) do make[i] = x[2] .. " " .. IT.name(x[1]) end
   rows = {}   -- (nothing to add to the list above: no box)
