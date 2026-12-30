@@ -25,7 +25,7 @@
     P.arrow = new Arrow($(".k-lf", el));
     // Whatever changes height above the list takes the arrow along with its row, in the same picture
     const above = new ResizeObserver(() => {
-      if (!P.on || !P.items || P.list.at(P.on) < 0) return;
+      if (!$("ul", el).offsetParent || !P.on || !P.items || P.list.at(P.on) < 0) return;   // (another page is open: this one is placed again when it shows)
       const was = P.list.top, y = P.list.place(P.on), by = P.list.top - was;
       if (!by) return;
       P.arrow.y.x += by; P.arrow.y.draw(P.arrow.y.x); P.arrow.to(y);
