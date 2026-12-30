@@ -71,10 +71,23 @@ d.run.secs, d.run.inAt = 1500, time()
 for i = 3, 6 do fireAll("BOSS_KILL", i, BOSSES[i]) end
 check("last boss down: clear time taken", d.run.clear == 1500, d.run.clear)
 check("first clear is the best", d.runBest and d.runBest["Deadmines"] == 1500)
-check("time row says cleared", tostring(W.time.l.text):find("Cleared in") ~= nil, W.time.l.text)
+check("cleared: its card in place of the clock and the bosses", W.card.shown and tostring(W.card.word.text):find("cleared") ~= nil and not W.time.l.shown and not W.bossLine.l.shown and not W.bar.shown)
+check("...your first full clear, and the loot stays under it", tostring(W.card.how.text):find("your first full clear", 1, true) ~= nil and not W.tot.l.shown and W.raw.l.shown)
 d.run.secs = 1800   -- time inside keeps counting, the clear time doesn't
 MarginRun.refresh()
-check("clear time stays put", tostring(W.time.v.text):find("25:00") ~= nil, W.time.v.text)
+check("clear time stays put", W.card.time.text == "25:00", W.card.time.text)
+d.run.newBest, d.run.oldBest = true, 1630
+MarginRun.refresh()
+check("your fastest, by how much", tostring(W.card.how.text):find("your fastest, by 2:10", 1, true) ~= nil, W.card.how.text)
+d.run.newBest, d.run.oldBest, d.runBest["Deadmines"] = nil, nil, 1440
+MarginRun.refresh()
+check("slower: by how much", tostring(W.card.how.text):find("1:00 over your fastest", 1, true) ~= nil, W.card.how.text)
+d.run.re = true MarginRun.refresh()
+check("started over: no best time claimed", W.card.how.text == "" and tostring(W.card.word.text):find("started over") ~= nil)
+d.run.re, d.runBest["Deadmines"] = nil, 1500
+d.runCompact = true MarginRun.refresh()
+check("small: just the card", W.card.shown and not W.tot.l.shown and not W.raw.l.shown)
+d.runCompact = nil MarginRun.refresh()
 -- leaving hides it; the chat line when the run is saved
 IsInInstance = function() return false, "none" end
 fireAll("ZONE_CHANGED_NEW_AREA")

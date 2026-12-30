@@ -189,7 +189,30 @@ check("the four rulesets, in order", table.concat(names, ",") == "PvP,Normal,RP,
 HB.open("nodes")
 check("nodes: Peacebloom twice", rowsOf("nodes")[1].sub:find("2 spots", 1, true) ~= nil, rowsOf("nodes")[1].sub)
 HB.open("runs")
-check("a run is listed", #rowsOf("runs") == 1)
+do   -- your runs, with the dungeon behind them (12/29/2026)
+  local rp, was = HB.pages.runs.frame, d.runs
+  check("a run is listed: the newest big, nothing under it", rp.big:IsShown() and not rp.rows[1]:IsShown() and not rp.none:IsShown())
+  local function r(name, clear, value, more) local x = { i = name, clear = clear, secs = clear or 700, value = value, start = NOW - 9000 } for k, v in pairs(more or {}) do x[k] = v end return x end
+  d.runs = { r("Scholomance", 3000, 400000), r("Scholomance", 2800, 200000), r("Scholomance", nil, 90000), r("Scholomance", 2700, 500000) }
+  HB.refresh(true)
+  check("the newest against your others there", rp.big.name:GetText() == "Scholomance" and rp.big.how:GetText():find("your fastest, by 1:40", 1, true) ~= nil and rp.big.rate:GetText():find("your best here", 1, true) ~= nil, rp.big.how:GetText())
+  check("the rest under it, newest first, each with its time", rp.rows[1].when:GetText():find("not cleared", 1, true) ~= nil and rp.rows[2].time:GetText() == "46:40" and rp.rows[3].time:GetText() == "50:00" and not rp.rows[4]:IsShown())
+  d.runs[5] = r("Scholomance", 2760, 100000) HB.refresh(true)
+  check("a slower one: by how much, no best claimed", rp.big.how:GetText() == "1:00 over your fastest" and not rp.big.rate:GetText():find("best", 1, true))
+  d.runs[6] = r("Scholomance", 1000, 100000, { re = true }) HB.refresh(true)
+  check("started over: said, not compared", rp.big.when:GetText():find("full clear", 1, true) ~= nil and rp.big.how:GetText() == "")
+  d.runs[7] = r("Maraudon", 1000, 100000) HB.refresh(true)
+  check("your first there", rp.big.how:GetText() == "your first full clear here")
+  for i = 8, 30 do d.runs[i] = r("Maraudon", 1000 + i, 1000) end HB.refresh(true)
+  rp.scripts.OnMouseWheel(rp, -1)
+  check("the wheel goes on, and says where you are", rp.first == 2 and rp.more:GetText():find("of 30", 1, true) ~= nil, rp.more:GetText())
+  rp.rows[1].scripts.OnClick(rp.rows[1])
+  check("a run opens its dungeon", HB.current() == "dungeon")
+  d.runs = {} HB.open("runs") HB.refresh(true)
+  check("none yet: says how", rp.none:IsShown() and not rp.big:IsShown())
+  d.runs = was
+  errs("your runs")
+end
 HB.open("boards")
 do   -- the three records side by side, and your own
   local bp = HB.pages.boards.frame

@@ -639,6 +639,7 @@ local function build()
     if f.time.v:IsShown() then MarginUI.setText(f.time.v, MR.timeText()) end
   end)
   f.grip = MR.grip(f)
+  f.card = false
   f:Hide()
   return f
 end
@@ -676,6 +677,71 @@ local function itemName(id)
   return (hex or S.text) .. (name or ("Item " .. id)) .. "|r"
 end
 
+-- The dungeon's own picture once it's cleared, with how it went, until you leave (Zach's pick, 12/29/2026). In place of the
+-- clock and the bosses; the loot stays under it (the small window: just this).
+local CARD_H = 104
+local function card()
+  if win.card then return win.card end
+  local c = CreateFrame("Frame", nil, win)
+  c:SetHeight(CARD_H)
+  c:SetPoint("TOPLEFT", 1, -26)
+  c:SetPoint("TOPRIGHT", -1, -26)
+  c.art = c:CreateTexture(nil, "BACKGROUND", nil, 2)
+  c.art:SetAllPoints()
+  c.art:SetVertexColor(0.62, 0.62, 0.62)
+  c.shade = c:CreateTexture(nil, "BORDER")
+  c.shade:SetPoint("BOTTOMLEFT")
+  c.shade:SetPoint("BOTTOMRIGHT")
+  c.shade:SetHeight(CARD_H - 14)
+  local r, g, b = MarginUI.rgb("navy")
+  if c.shade.SetGradient and CreateColor then
+    c.shade:SetColorTexture(1, 1, 1, 1)
+    c.shade:SetGradient("VERTICAL", CreateColor(r, g, b, 1), CreateColor(r, g, b, 0))
+  else c.shade:SetColorTexture(r, g, b, 0.5) end
+  c.word = fs(c, 11)
+  c.word:SetPoint("TOPRIGHT", -9, -7)
+  c.time, c.gold = fs(c, 11), fs(c, 11)
+  local font, _, flags = c.time:GetFont()
+  if font then c.time:SetFont(font, 19, flags) c.gold:SetFont(font, 17, flags) end
+  c.time:SetPoint("BOTTOMLEFT", 9, 38)
+  c.gold:SetPoint("BOTTOMRIGHT", -9, 39)
+  c.gold:SetJustifyH("RIGHT")
+  c.how, c.rate, c.drop = fs(c, 10), fs(c, 10), fs(c, 10)
+  c.how:SetPoint("BOTTOMLEFT", 9, 24)
+  c.rate:SetPoint("BOTTOMRIGHT", -9, 24)
+  c.rate:SetJustifyH("RIGHT")
+  c.drop:SetPoint("BOTTOMLEFT", 9, 6)
+  c.drop:SetPoint("RIGHT", -9, 0)
+  c.drop:SetWordWrap(false)
+  c.pic = false
+  win.card = c
+  return c
+end
+local function drawCard(r, w)
+  local c = card()
+  local file = MarginItems and MarginItems.art and MarginItems.art(MR.name(r)) or ""
+  if c.pic ~= file then
+    c.pic = file
+    c.art:SetShown(file ~= "")
+    if file ~= "" then
+      c.art:SetTexture(file)
+      MarginItems.artCrop(c.art, file, (W - 2) / CARD_H, 0.8, 0.485)
+    end
+  end
+  MarginUI.setText(c.word, S.gold .. (r.re and "started over" or "cleared") .. "|r")
+  MarginUI.setText(c.time, MarginGold.clock(r.clear))
+  MarginUI.setText(c.gold, coins(w.total))
+  MarginUI.setText(c.rate, S.grey .. "~" .. MarginGold.coinsRound(w.total * 3600 / math.max(r.clear, 60)) .. "/hr|r")
+  local d = gdb()
+  local best = d and type(d.runBest) == "table" and d.runBest[MR.name(r)]
+  MarginUI.setText(c.how, r.re and "" or r.newBest and (r.oldBest and S.gold .. "your fastest, by " .. MarginGold.clock(r.oldBest - r.clear) .. "|r" or S.grey .. "your first full clear|r")
+    or best and S.grey .. (r.clear > best and MarginGold.clock(r.clear - best) .. " over your fastest" or "as fast as your fastest") .. "|r" or "")
+  local top
+  for _, it in ipairs(w.items) do if not top or it.value > top.value then top = it end end
+  MarginUI.setText(c.drop, top and top.value > 0 and S.grey .. "Best drop: |r" .. itemName(top.id) .. (top.qty > 1 and S.grey .. " x" .. top.qty .. "|r" or "") .. " " .. coins(top.value) or "")
+  c:Show()
+end
+
 -- Names too long to stand beside your best time: said shorter in this window, so the wing is always readable.
 local SHORT = { ["Blackrock Spire: Lower"] = "Lower Spire", ["Blackrock Spire: Upper"] = "Upper Spire",
   ["Stratholme: Live"] = "Strat: Live", ["Stratholme: Undead"] = "Strat: Undead" }
@@ -693,7 +759,7 @@ function MR.refresh()
   for _, b in ipairs(bosses) do if b.killed and not b.extra then dead = dead + 1 end end
   local called = MR.name(r)
   win.title:SetText(string.upper(SHORT[called] or called))
-  MarginUI.setText(win.best, (MR.bestText(r):gsub("^%s+", "")))
+  MarginUI.setText(win.best, r.clear and "" or (MR.bestText(r):gsub("^%s+", "")))   -- (cleared: the card says it)
   MR.checkClear(r, dead, total)
   local y = -30
   rule(win.top, -26)
@@ -711,6 +777,17 @@ function MR.refresh()
   if r.clear then overSure = nil end
   MarginUI.setText(win.over.t, overSure and "Save it and start over?" or "Start over")
   win.over:SetWidth(math.max(20, (win.over.t:GetStringWidth() or 50) + 4))
+  if r.clear then   -- cleared: its picture, how it went, and the loot under it
+    drawCard(r, w)
+    hideRow(win.time)
+    y = -26 - CARD_H - 4
+    if compact then
+      hideRow(win.raw) hideRow(win.itm) hideRow(win.tot) hideRow(win.rate)
+      win.per:SetText("")
+      win:SetHeight(-y + 24 + extra)
+      return
+    end
+  elseif win.card then win.card:Hide() end
   local timeLabel = S.grey .. (r.clear and (r.re and "Done, started over" or "Cleared in") or "Time") .. "|r"
   if compact then
     place(win.time, y - 2, timeLabel, MR.timeText(r))
@@ -734,6 +811,7 @@ function MR.refresh()
     win:SetHeight(-y + 28 + extra)   -- room for the resize corner
     return
   end
+  if not r.clear then
   -- the clock, the boss count and its bar
   place(win.time, y - 2, timeLabel, MR.timeText(r))
   y = y - 22
@@ -761,9 +839,10 @@ function MR.refresh()
       b.rare and ((b.here and (S.gold .. "here|r ") or "") .. DRAGON) or "")
     y = y - 14
   end
-  -- items
   y = y - 4
   rule(win.mid, y)
+  end
+  -- items
   y = y - 6
   -- Most valuable first, with all your greys as one line ranked by their total; anything past the top few is
   -- summed as "N more" (always the cheapest ones).
@@ -806,8 +885,11 @@ function MR.refresh()
   place(win.raw, y, S.grey .. "Raw gold looted|r", coins(w.money))
   y = y - 14
   place(win.itm, y, S.grey .. "Items (AH price)|r", coins(w.itemsTotal))
-  y = y - 16
-  place(win.tot, y, "Gold earned", coins(w.total))
+  if r.clear then hideRow(win.tot) y = y + 4   -- (the card has the total)
+  else
+    y = y - 16
+    place(win.tot, y, "Gold earned", coins(w.total))
+  end
   win.per:SetText("")   -- gold per hour is in the chat line at the end of the run, not here
   win:SetHeight(-y + 30 + extra)   -- the total, then room for the resize corner
 end

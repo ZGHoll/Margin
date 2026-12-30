@@ -2041,11 +2041,156 @@ end, refresh = function(p, name, fresh)
   end
   p.B.set(rows, not fresh)
 end })
+-- Your runs with the dungeon behind them (Zach's pick, 12/29/2026): the newest big on its loading screen, how it did against
+-- your others there, the rest under it. A click opens that dungeon's page.
+local RUN_BIG, RUN_ROW, RUN_ART = 150, 48, 300
+local function runCard(p, w, h, art)   -- a panel with a dungeon's picture at its right, fading into it
+  local c = CreateFrame("Button", nil, p)
+  c:SetSize(w, h)
+  c.fill = c:CreateTexture(nil, "BACKGROUND")
+  c.fill:SetAllPoints()
+  c.art = c:CreateTexture(nil, "BORDER")
+  c.art:SetSize(art, h)
+  c.art:SetPoint("TOPRIGHT")
+  c.shade = c:CreateTexture(nil, "ARTWORK")
+  c.shade:SetSize(art + 1, h)   -- (a pixel more, so no edge shows where the picture starts)
+  c.shade:SetPoint("TOPRIGHT")
+  c.over = false
+  function c.paint()
+    local r, g, b = MarginUI.rgb(c.over and "btn" or "soft")
+    if not MarginUI.roundTexture(c.fill, 6, r, g, b, 1) then c.fill:SetColorTexture(r, g, b, 1) end
+    if c.shade.SetGradient and CreateColor then
+      c.shade:SetColorTexture(1, 1, 1, 1)
+      c.shade:SetGradient("HORIZONTAL", CreateColor(r, g, b, 1), CreateColor(r, g, b, c.over and 0.1 or 0.3))
+    else c.shade:SetColorTexture(r, g, b, 0.7) end
+  end
+  MarginUI.onTheme(c.paint)
+  c.pic = false
+  function c.picture(name)
+    local file = IT.art(name) or ""
+    if c.pic == file then return end
+    c.pic = file
+    c.art:SetShown(file ~= "")
+    c.shade:SetShown(file ~= "")
+    if file ~= "" then
+      c.art:SetTexture(file)
+      IT.artCrop(c.art, file, art / h, 0.8, 0.485)
+      c.art:SetVertexColor(0.75, 0.75, 0.75)
+    end
+  end
+  c.go = false
+  c:SetScript("OnEnter", function() if c.go then c.over = true c.paint() end end)
+  c:SetScript("OnLeave", function() c.over = false c.paint() end)
+  c:SetScript("OnClick", function() if c.go then MarginUI.click() c.go() end end)
+  return c
+end
+-- One of your runs as the page says it, against the other full clears you have there.
+local function aboutRun(r)
+  local v, secs = r.value or 0, r.clear or r.secs or 0
+  local x = { name = MarginGold.runName(r), secs = secs, value = v, rate = (r.cv or v) * 3600 / math.max(secs, 60) }
+  x.when = (r.start and MarginUI.dateText(r.start) .. " \194\183 " or "") .. (r.clear and "full clear" or r.re and "started over" or "not cleared")
+  if not r.clear or r.re then return x end
+  local n, fast, best = 0, nil, nil
+  for _, o in ipairs((gdb() or {}).runs or {}) do
+    if o ~= r and o.clear and not o.re and MarginGold.runName(o) == x.name then
+      n = n + 1
+      fast = math.min(fast or o.clear, o.clear)
+      best = math.max(best or 0, (o.cv or o.value or 0) * 3600 / math.max(o.clear, 60))
+    end
+  end
+  if n == 0 then x.time = "your first full clear here"
+  else
+    local d = secs - fast
+    x.time = d < 0 and S("goldHi") .. "your fastest, by " .. MarginGold.clock(-d) .. "|r" or d == 0 and "as fast as your fastest" or MarginGold.clock(d) .. " over your fastest"
+    x.top = x.rate > best
+  end
+  return x
+end
+HB.aboutRun = aboutRun   -- (for tests)
 HB.add("dungeons", { key = "runs", label = "Your runs", feature = "dungeons", build = function(p)
-  p.box = HB.panel(p, 0, p.top, PW, PH - p.top - 36, "Your runs")
-  p.L = HB.rows(p.box, { valueW = 76, midW = 70, more = p.box.note, empty = "Walk into any dungeon: Margin times the run and counts every coin and drop." })
+  local c = runCard(p, PW, RUN_BIG, PW - 60)
+  p.big = c
+  c:SetPoint("TOPLEFT", 0, -p.top)
+  c.name, c.when = text(c, 20), text(c, 12, "grey")
+  c.name:SetPoint("TOPLEFT", 14, -14)
+  c.when:SetPoint("TOPLEFT", 14, -40)
+  c.time, c.how = text(c, 20), text(c, 12, "grey")
+  c.time:SetPoint("BOTTOMLEFT", 14, 38)
+  c.how:SetPoint("BOTTOMLEFT", 14, 18)
+  c.gold, c.rate = text(c, 20), text(c, 12, "grey")
+  p.rows, p.first = {}, 1
+  for i = 1, math.floor((PH - p.top - RUN_BIG - 36) / (RUN_ROW + 4)) do
+    local b = runCard(p, PW, RUN_ROW, RUN_ART)
+    b:SetPoint("TOPLEFT", 0, -p.top - RUN_BIG - 8 - (i - 1) * (RUN_ROW + 4))
+    b.name, b.when = text(b, 12), text(b, 11, "grey")
+    b.name:SetPoint("TOPLEFT", 14, -9)
+    b.when:SetPoint("TOPLEFT", 14, -26)
+    b.time = text(b, 13)
+    b.time:SetPoint("LEFT", 230, 0)
+    b.rate, b.gold = text(b, 13, nil, "RIGHT"), text(b, 13, nil, "RIGHT")
+    b.rate:SetPoint("RIGHT", -14, 0)
+    b.gold:SetPoint("RIGHT", -110, 0)
+    p.rows[i] = b
+  end
+  p.none = text(p, 12, "grey")
+  p.none:SetPoint("TOPLEFT", 3, -p.top - 6)
+  p.none:SetText("Walk into any dungeon: Margin times the run and counts every coin and drop.")
+  p:EnableMouseWheel(true)
+  p:SetScript("OnMouseWheel", function(_, d)
+    local to = math.max(1, math.min(p.first - d, (p.n or 0) - #p.rows + 1))
+    if to ~= p.first then p.first = to HB.refresh() end
+  end)
   p.win = bottomButton(p, "Small window", function() MarginGold.showRuns() end)
-end, refresh = function(p, _, fresh) p.L.set(runRows(nil, true), not fresh) end })
+  p.more = text(p, 11, "grey", "RIGHT")
+  p.more:SetPoint("BOTTOMRIGHT", -3, 6)
+end, refresh = function(p, _, fresh)
+  local d = gdb()
+  local runs, list = d and d.runs or {}, {}
+  if d and d.run then list[1] = d.run end
+  for i = #runs, 1, -1 do list[#list + 1] = runs[i] end
+  if fresh then p.first = 1 end
+  p.n = math.max(0, #list - 1)
+  p.first = math.max(1, math.min(p.first, p.n - #p.rows + 1))
+  local r, c = list[1], p.big
+  c:SetShown(r ~= nil)
+  p.none:SetShown(r == nil)
+  if r then
+    local now = d.run == r and not r.clear
+    local x = aboutRun(r)
+    if now then
+      local w = MarginRun and MarginRun.worth and MarginRun.worth(r)
+      x.secs = (r.secs or 0) + (r.inAt and time() - r.inAt or 0)
+      x.value, x.when, x.time = w and w.total or 0, GREEN .. "you're in it now|r", ""
+      x.rate = x.value * 3600 / math.max(x.secs, 60)
+    elseif d.run == r then x.value = MarginRun and MarginRun.worth and MarginRun.worth(r).total or x.value end
+    c.picture(x.name)
+    c.go = function() HB.open("dungeon", r.w or r.i or x.name) end
+    set(c.name, x.name)
+    set(c.when, x.when)
+    set(c.time, MarginGold.clock(x.secs))
+    set(c.how, x.time or "")
+    set(c.gold, MarginGold.coinsRound(x.value))
+    set(c.rate, "~" .. MarginGold.coinsRound(x.rate) .. "/hr" .. (x.top and S("goldHi") .. ", your best here|r" or ""))
+    local at = 14 + math.max(130, HB.wide(x.time or "", 12) + 28)
+    c.gold:SetPoint("BOTTOMLEFT", at, 38)
+    c.rate:SetPoint("BOTTOMLEFT", at, 18)
+  end
+  for i, b in ipairs(p.rows) do
+    local o = list[p.first + i]
+    b:SetShown(o ~= nil)
+    if o then
+      local x = aboutRun(o)
+      b.picture(x.name)
+      b.go = function() HB.open("dungeon", o.w or o.i or x.name) end
+      set(b.name, x.name)
+      set(b.when, x.when)
+      set(b.time, MarginGold.clock(x.secs))
+      set(b.gold, MarginGold.coinsRound(x.value))
+      set(b.rate, MarginGold.coinsRound(x.rate) .. "/hr")
+    end
+  end
+  set(p.more, p.n > #p.rows and (p.first + 1) .. "-" .. math.min(p.n, p.first + #p.rows - 1) + 1 .. " of " .. p.n + 1 .. " \194\183 scroll" or "")
+end })
 -- This week's three records for every dungeon, with who holds each, and your own fastest clear.
 local BOARD_ROW = 40
 local BOARD_COLS = { { "fast", "Fastest clear", 122 }, { "gph", "Gold per hour", 122 }, { "gold", "Gold in one run", 122 }, { "mine", "Your fastest", 82 } }
