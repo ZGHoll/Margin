@@ -10,6 +10,7 @@ people who can write here see one): this makes it, starts "Post mockups in Disco
 is deleted again either way. The same title and note is never posted twice, so a run that broke halfway can run again.
 A post with "to": "<Discord username>" goes to that one member as a DM from the bot instead (12/29/2026, Zach: a test zip for a
 tester). The name is only in posts.json, so only in the draft: it's never printed, because this repository's logs are public.
+With "look": true as well nothing is sent: it says whether that DM is there, since when and with which files.
 There: python3 tools/post_mockups.py github <draft>, with DISCORD_BOT_TOKEN and GH_TOKEN.
 """
 import json, re, subprocess, sys, tempfile, time, urllib.parse
@@ -30,6 +31,7 @@ def read(folder):
     assert isinstance(posts, list) and posts, "posts.json has no posts"
     for p in posts:
         assert p.get("title") and p.get("note") and p.get("files"), "a post needs a title, a note and files"
+        assert "look" not in p or "to" in p, "\"look\" is for a DM"
         assert "to" not in p or re.fullmatch(r"[a-z0-9_.]{2,32}", str(p["to"])), "\"to\" is a Discord username (small letters, numbers, _ and .)"
         assert len(p["title"]) + len(p["note"]) < 3500 and len(p["files"]) <= 10, f"too long, or over 10 pictures: {p['title']}"
         for f in p["files"]:
@@ -84,8 +86,24 @@ def quietly(step):
         sys.exit("ERROR: the DM wasn't sent" + (": " + ", ".join(codes) if codes else ": " + said[7:] if said.startswith("ERROR: nobody") else ""))
 
 
+def look(p, me):
+    """Is this DM there? Only reads."""
+    where = quietly(lambda: direct(p["to"]))
+    mine = [m for m in quietly(lambda: bot.discord("GET", f"/channels/{where}/messages?limit=100")) if m["author"]["id"] == me]
+    m = next((m for m in mine if text(p).strip() in {t.strip() for t in texts(m)}), None)
+    if not m:
+        return f"DM: not there ({len(mine)} other messages from the bot)"
+    return f"DM: it's there, sent {m['timestamp'][:16].replace('T', ' ')} UTC, with " + (", ".join(f for f in p["files"] if f in json.dumps(m)) or "no files")
+
+
 def post(folder):
     posts, me = read(folder), bot.discord("GET", "/users/@me")["id"]
+    for p in posts:
+        if p.get("look"):
+            print(look(p, me))
+    posts = [p for p in posts if not p.get("look")]
+    if not posts:
+        return
     rooms, done, dms = {}, 0, 0
     for p in posts:
         to = p.get("to")

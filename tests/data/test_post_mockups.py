@@ -81,7 +81,14 @@ with tempfile.TemporaryDirectory() as d:
     again = True
     said, code = run()
     check("not twice", sent == [] and said == "DM: 0 sent, 1 already there\n", (sent, said))
+    put([{**one, "to": "lina_x", "look": True}])
+    keep, pm.bot.discord = pm.bot.discord, lambda *a: [{**m, "timestamp": "2026-12-30T01:45:09.1+00:00"} for m in fake(*a)] if "/messages" in a[1] else fake(*a)
+    said, code = run()
+    check("only looking: nothing sent, when and what", sent == [] and said == "DM: it's there, sent 2026-12-30 01:45 UTC, with a.png\n", (sent, said, code))
     again = False
+    said, code = run()
+    check("only looking, and it isn't there: still nothing sent", sent == [] and said == "DM: not there (0 other messages from the bot)\n", (sent, said, code))
+    pm.bot.discord = keep
     put([{**one, "to": "lina_x"}, two])
     said, code = run()
     check("one of each: each where it belongs", [s[0] for s in sent] == ["dm7", "general-testing"] and "#general-testing: 1 posted" in said, (sent, said))
