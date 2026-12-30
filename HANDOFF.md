@@ -21,6 +21,8 @@ something is done, take it out (git keeps it). The long version, with every fini
   Each call must stay under about 10 ms of work (Cloudflare's free plan), so bot.js searches names.json as text.
   Banner: `tools/bot_banner.py`. The Margin role may post in #welcome and #updates and sits above Users.
 - #general-testing (#bot-testing until 12/27/2026; private: Zach, Testers, the bot): for trying the commands and new looks. Trial designs from 12/23/2026 are still posted there.
+- **Testers' notes, every Monday morning** (12/30/2026): `python3 tools/tester_notes.py <folder> <last message id>` collects what Testers wrote there ("Testers' notes" workflow, locked with a key made for each run). They go in the Google Sheet
+  "Margin - Tester feedback" (Drive, Margin Tools > 8 Mockups and tests); its Checks tab has the last message id gone through. Zach's scheduled task "Weekly tester feedback" does it. Needs Message Content Intent on for the bot.
 - Mockups go there as they're made, each with a short note (Zach, 12/27/2026): `python3 tools/post_mockups.py <folder>` with the pictures and a posts.json. Only Margin's own.
 - The bot's replies (Zach's picks, 12/23/2026): /best is a 2x2 picture drawn each hour (`tools/best_pictures.py`, site/best/); /price is a card
   with a table the bot draws itself (`tools/price_table.py` makes cloudflare/price-table.bin; run it after changing the look).

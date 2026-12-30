@@ -78,13 +78,16 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   for a tester. `MarginController.lua` signs the main window, Sell, Buy, Auctions, Disenchant and Cooldowns up with Forever's own Gamepad mode and ConsolePort:
   D-pad moves, A presses, B closes (at the auction house: the house), X skips a row, lists scroll at their ends, left and right move sliders. Never in a
   fight: all windows are signed off as one starts, or they'd keep the D-pad. It does nothing with a mouse and keyboard. Read from the game's code, not tried.
+- **What testers post is collected on Monday mornings** (12/30/2026, Zach: "read and create a list of issues", "Do it once a week. Every Monday morning."; changes "it never reads messages" below for this one thing):
+  only the Testers role, only #general-testing, only by `tools/tester_notes.py`; the commands still never see a message. The list is a private sheet in Zach's Drive, never in this public repository, and nothing goes through GitHub unlocked:
+  no names or words in a log. Claude sorts it; Zach's own Status and notes in it are left alone. The testers were told in the channel (`NOTICE` there): what happens has to stay what that says.
 - **The bot also has /movers and /dungeon, and posts the week's records** (12/23/2026, Zach: "Have the bot populate the biggest movers as well", "Dungeon as
   well. Weekly leaderboard post on Monday nights would be great too", then "Turn them on"): pictures drawn each hour (`tools/bot_lists.py`), in /best's look. The
   records go in #dungeon-runs on Mondays at 8 PM Pacific, the night before the boards start over; only names people chose to show. No post in a week without runs.
 - **The bot's picture is the logo alone, see-through and as big as Discord's circle allows** (12/29/2026, Zach: "Seems very small", then "Go transparent" over a larger one on navy): `design/bot-logo.png`. On light Discord
   the gold is pale; that was known. The server's icon is the same one ("Make the server icon match."). The app's own icon and the site's icons stay on navy.
 - **The Margin bot on Discord** (12/23/2026, Zach: "create our own Margin bot for the server", "Let's build out the bot"): called Margin.
-  Prices, today's best, release posts and the Users role; it never reads messages. Separate from the uploads Worker so neither breaks the other.
+  Prices, today's best, release posts and the Users role; it never reads messages (but for the testers' notes, above). Separate from the uploads Worker so neither breaks the other.
 - **The bot's /price is a table, without percentages** (12/23/2026, Zach: "Go with the 4, the table, but clean up the image itself"): one flat panel, coins
   lined up, the cheapest framed in gold; above it the name, the cheapest price and where, and one small line only when that's 10% or more off its usual price.
 - **The bot's /best is one drawn 2x2 picture** (12/23/2026, Zach: "Best option 5 for sure"): in the look of the addon's home cards, drawn each hour
