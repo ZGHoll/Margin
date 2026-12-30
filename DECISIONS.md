@@ -5,6 +5,11 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Product
 
+- **Your auctions' own times, what crafts really brought, price moves by kind** (12/29/2026, Zach: "Build all three" to the mockups; goes out after the thirteen ideas below). All three use what you do yourself, never a guess, and stay on
+  your PC (no upload, code or share). **Auctions**: how long each has been up beside how long yours usually take; gold words only when it's worth a look (past twice your usual time, or most of the last six came back), undercut first. Canceling
+  isn't "came back". Under it "How they do for you, last 30 days" takes the place of "Sold lately", which stays until something has sold. **A craft's page**: today's prices beside what you really paid (your newest purchases, from the gold
+  ledger), and the headline goes by what you paid; a material you never bought counts at today's price and says so; a loss is said in red. "Made and sold" counts only what you made, with what its materials cost when you made it. **Price moves**
+  opens on All, with herbs, ore, cloth, leather and enchanting materials beside it, one white number each (never red or green), the same on Gathering's picks. Only raw materials count: bars aren't ore, Mooncloth isn't cloth.
 - **Farming a dungeon alone** (12/29/2026, Zach: "adjust our dungeon tracker to also track gold farm style clears", "it's not just ZF that can be solo farmed", then "Build them" to the mockups; after 2.0.9). Alone, the tracker
   switches by itself; with anyone else it's the tracker as it was, and "Full clear" switches back, remembered per dungeon. Nobody is told a route: "usual" is what you did on your own last runs there, so any farm fits. Gold per hour always
   has the reset and the walk back in (five minutes of it at most) and never more than five runs an hour, the game's own limit on fresh copies (if someone gets more, the limit isn't mentioned again). Outside it stays: how the run

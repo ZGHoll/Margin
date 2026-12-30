@@ -332,6 +332,12 @@ Two fresh reviewers went over it: twelve bugs (the worst: the window could stay 
 copy you're in. **To look at:** the party clock was meant to keep a copy's first zone-in after a long wait outside (`MarginParty.copy`), which never worked for the same reason: after 10+ minutes outside a new run starts with a new clock.
 What's known of the popular farms (fan guides, nothing checked in game): ZF 5 bosses; Maraudon from the Scepter; Dire Maul East jump and lashers, North tribute; Strat Undead's streets; Scholomance's first rooms; BRD, LBRS and Gnomeregan
 pockets; SM. Some end at the final boss, some kill none.
+**Three more are built** (Zach, 12/29/2026: "Build all three"), on their own branch `next-three` (worktree `Margin-next`), **not** in the game folder on purpose: Zach is testing the thirteen first. After that: merge `next-three` into
+`hub-ideas`, that into `certified`, copy, full game restart (new file MarginTrades.lua). What they must keep doing: DECISIONS.md, "Your auctions' own times". Records: `gold.posts`, `gold.sellLog`, `gold.madeLog`, `gold.mailSeen`, 30 days. A mail has no
+auction number, so a sale finds its auction by item, price and time (the mail's age says when it sold). **Not tried in game:** all of it; the tests can't tell whether the mail's days left are exact and whether a craft's cast has the
+recipe's number. Found on the way and fixed there: the game has no `GetItemInfoInstant` of its own any more, so **every sale was saved by its name** (Zach's 273 too): "Sold lately" was always empty (2.0.x, 2.0.9 as well) and Your ledger on
+the site never got what sold. The server looks names up, so prices weren't affected.
+A fresh reviewer found ten bugs, all fixed, each with a test (`tests/addon/test_trades.lua`; the worst: with two stacks up, canceling one forgot the other). Pictures of the finished pages: 8 Mockups and tests/Addon ideas 12-29/Next three.
 What other addons and sites do well, with links: scratch notes, the ranking above has what matters. Avoid what people complain about there: background searches that block a click, confident wrong prices,
 tooltip stutter, panels with no off switch, features behind a paywall.
 Every page of the newest build drawn and read, against usage (24 players, week of 12/21) and Horde PvP's numbers. Each visual one needs a mockup first.
