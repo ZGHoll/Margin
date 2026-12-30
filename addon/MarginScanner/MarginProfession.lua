@@ -678,9 +678,9 @@ function MP.add(which)
   local r = p and recipe(APIS[which])
   if not (r and MarginShop and MarginShop.addTable) then return end
   local n = makeCount(p)
-  local buy = {}
+  local buy, one = {}, {}
   for _, g in ipairs(r.reagents) do
-    if not g.vendor then buy[#buy + 1] = { g.id, g.qty * n } end
+    if not g.vendor then buy[#buy + 1], one[#one + 1] = { g.id, g.qty * n }, { g.id, g.qty } end
   end
   local st = state[which]
   if #buy == 0 then
@@ -688,7 +688,7 @@ function MP.add(which)
     MP.redraw(which)
     return
   end
-  MarginShop.addTable({ make = { { r.made or 0, n, (not r.made) and r.name or nil } }, buy = buy })
+  MarginShop.addTable({ make = { { r.made or 0, n, (not r.made) and r.name or nil, r = not r.made and { many = 1, mats = one } or nil } }, buy = buy })
   -- already have it all (bags, bank, alts)? Then there's nothing to buy, and it says so (12/20)
   local toBuy = 0
   for _, e in ipairs(buy) do toBuy = toBuy + ((MarginShop.missing and MarginShop.missing(e[1])) or e[2]) end

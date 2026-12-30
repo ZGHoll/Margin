@@ -107,7 +107,7 @@ end
 home.cards[1].scripts.OnClick(home.cards[1])
 check("a card opens its page", HB.current() == "craft")
 local craft = HB.pages.craft.frame
-check("the craft's materials", #craft.L.data == 2 and #craft.T.data == 2)
+check("the craft's materials", #craft.L.data == 2 and #craft.T.data == 3)
 MarginShop.clear()
 craft.add.scripts.OnClick(craft.add)
 check("its materials go on the list", MarginShop.list() and #MarginShop.list().buy == 2)
