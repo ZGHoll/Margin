@@ -11,11 +11,13 @@ local function grey(t) return S("grey") .. t .. "|r" end
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
 
 -- ---------------------------------------------------------------- how much you have
-function GO.note()
+function GO.note(event)
   local d, c = gdb(), GetMoney and GetMoney()
   if not d or type(c) ~= "number" or issecretvalue and issecretvalue(c) then return end
   d.purse = type(d.purse) == "table" and d.purse or {}
-  d.purse[MarginBags and MarginBags.who and MarginBags.who() or "?"] = c
+  local me = MarginBags and MarginBags.who and MarginBags.who() or "?"
+  if c == 0 and event ~= "PLAYER_MONEY" and (d.purse[me] or 0) > 0 then return end   -- (not known yet at login, or gone again at logout)
+  d.purse[me] = c
 end
 function GO.have()   -- copper on all your characters, and how many of them are known
   GO.note()
@@ -274,4 +276,4 @@ end })
 
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_MONEY", "PLAYER_LOGOUT" }) do pcall(ev.RegisterEvent, ev, e) end
-ev:SetScript("OnEvent", function() pcall(GO.note) end)
+ev:SetScript("OnEvent", function(_, event) pcall(GO.note, event) end)
