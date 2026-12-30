@@ -107,7 +107,7 @@ end
 home.cards[1].scripts.OnClick(home.cards[1])
 check("a card opens its page", HB.current() == "craft")
 local craft = HB.pages.craft.frame
-check("the craft's materials", #craft.L.data == 2 and #craft.T.data == 2)
+check("the craft's materials, what they come to, what it sells for and what's left", #craft.L.data == 5)
 MarginShop.clear()
 craft.add.scripts.OnClick(craft.add)
 check("its materials go on the list", MarginShop.list() and #MarginShop.list().buy == 2)
@@ -926,7 +926,7 @@ do
   -- its page: from the recipe, with the materials ready for the shopping list
   for _, x in ipairs(p.M.data) do if x.item == 503 then x.go() end end
   local cp = HB.pages.craft.frame
-  check("a craft of yours opens with its materials", HB.current() == "craft" and #cp.L.data == 1 and plain(cp.L.data[1].name) == "Thing 501" and cp.L.data[1].sub == "x1", cp.L.data[1] and cp.L.data[1].name)
+  check("a craft of yours opens with its materials", HB.current() == "craft" and #cp.L.data == 4 and plain(cp.L.data[1].name) == "Thing 501" and cp.L.data[1].sub == "x1", cp.L.data[1] and cp.L.data[1].name)
   check("...and can go on the shopping list", cp.add:IsShown())
   cp.add.scripts.OnClick(cp.add)
   check("...which it does", MarginShop.list() and MarginShop.list().buy[1] ~= nil)

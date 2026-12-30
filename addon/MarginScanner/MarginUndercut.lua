@@ -87,6 +87,7 @@ function MU.readOwned()
   S.soldList = soldList
   pcall(MU.saveSnapshot)
   if MarginMail and MarginMail.noteOwned then pcall(MarginMail.noteOwned, order, soldList) end
+  if MarginTrades then pcall(MarginTrades.owned, { order, bids }, soldList) end
 end
 
 -- The next item to look up, one search at a time.

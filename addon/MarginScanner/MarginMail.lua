@@ -50,6 +50,22 @@ end
 
 -- An auction of yours that came back: canceled, or nobody bought it (not the gold of one you were outbid on). Its item, like
 -- a sale's gold, can stay hidden until the mail's been opened: 0 items then, known by its subject.
+-- How an auction of yours that came back ended, by its mail's subject: "expired", "canceled", or nil.
+function MM.ended(i)
+  local subj = select(4, GetInboxHeaderInfo(i))
+  if type(subj) ~= "string" or issecretvalue and issecretvalue(subj) then return nil end
+  for how, x in pairs({ expired = { "^Auction expired", _G.AUCTION_EXPIRED_MAIL_SUBJECT }, canceled = { "^Auction cancell?ed", _G.AUCTION_REMOVED_MAIL_SUBJECT } }) do
+    local before = type(x[2]) == "string" and x[2]:match("^(.-)%%s") or ""
+    if subj:find(x[1]) or before ~= "" and subj:sub(1, #before) == before then return how end
+  end
+end
+-- The item in an auction mail's subject, and how many: "Auction expired: Runecloth (20)".
+function MM.nameOf(subject)
+  local name = tostring(subject or ""):match("^[^:]+:%s*(.+)$")
+  if not name then return nil end
+  local n, c = name:match("^(.-)%s*%((%d+)%)$")
+  return n or name, tonumber(c) or 1
+end
 local BACK
 local function backMail(i)
   local kind, money, items = MM.kind(i)
@@ -575,7 +591,9 @@ function MM.saleOf(i)
   qty = math.max(1, math.min(9999, math.floor(qty or 1)))
   local total = tonumber(bid) or tonumber(buyout) or 0
   local each = math.max(0, math.floor(total / qty))
-  local id = GetItemInfoInstant and tonumber((GetItemInfoInstant(name)))
+  -- (Forever has no GetItemInfoInstant of its own any more: until 12/29/2026 every sale was saved by its name, and nothing
+  -- could look it up)
+  local id = MarginItems and MarginItems.idOf and MarginItems.idOf(name)
   local item = id and tostring(id) or name:gsub("[^%w '%-:]", ""):sub(1, 60)
   if item == "" then return nil end
   local d = gdb()

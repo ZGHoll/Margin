@@ -802,12 +802,23 @@ end, refresh = function(p, _, fresh)
   if not full and #rows > 0 then rows[#rows + 1] = { name = grey(OLD_FILE) } end
   p.L.set(rows, not fresh)
 end })
+-- A craft in two columns once you've bought any of its materials: at today's prices, and at what you paid (Zach, 12/29/2026).
+-- Under it, for something you can make, what the ones you sold really brought.
+local CRAFT_ROWS, PAID_W, MADE_LEAST = 10, 131, 32 + HB.TALL + 6
 HB.add("crafting", { key = "craft", tab = "crafts", hidden = true, build = function(p)
   p.h = head(p)
-  p.box = HB.panel(p, 0, p.top + 58, PW, 32 + 7 * HB.ROW + 8, "Materials")
-  p.L = HB.rows(p.box, { n = 7, valueW = 110, empty = "Its materials come with the next price update." })
-  p.sum = HB.panel(p, 0, p.top + 58 + 229 + GAP, PW, 2 * HB.ROW + 12)
-  p.T = HB.rows(p.sum, { top = 6, n = 2, valueW = 110 })
+  p.box = HB.panel(p, 0, p.top + 58, PW, 32 + CRAFT_ROWS * HB.ROW + 8, "Materials")
+  p.L = HB.rows(p.box, { n = CRAFT_ROWS, valueW = PAID_W, midW = 110, empty = "Its materials come with the next price update." })
+  p.now, p.mine = text(p.box, 11, "grey", "RIGHT"), text(p.box, 11, "goldHi", "RIGHT")
+  p.now:SetPoint("TOPRIGHT", -PAID_W - 19, -11)
+  p.now:SetText("Today's prices")
+  p.mine:SetPoint("TOPRIGHT", -13, -11)
+  p.mine:SetText("What you paid")
+  p.line = p.box:CreateTexture(nil, "ARTWORK")   -- over the last row: what's left
+  p.line:SetHeight(1)
+  MarginUI.onTheme(function() p.line:SetColorTexture(MarginUI.rgb("line", 0.9)) end)
+  p.made = HB.panel(p, 0, 0, PW, MADE_LEAST, "Made and sold, last 30 days")
+  p.M = HB.rows(p.made, { n = 6, valueW = 100, tall = true })
   p.add = bottomButton(p, "Add materials to shopping list", function()
     local c = p.craft
     if not (c and c[9] and MarginShop) then return end
@@ -829,22 +840,73 @@ end, refresh = function(p, name, fresh)
   if fresh then p.added = 0 p.add:SetLabel("Add materials to shopping list") end
   if not c then p.h.set(tostring(name or ""), "Not among today's best crafts any more.", "", "") end
   p.box:SetShown(c ~= nil)
-  p.sum:SetShown(c ~= nil and c[7] ~= nil)
+  p.made:SetShown(false)
   p.add:SetShown(c ~= nil and c[9] ~= nil and MarginUI.on("ah"))
   p.price:SetShown(c ~= nil and (c[6] or 0) > 0)
   p.price:ClearAllPoints()
   if p.add:IsShown() then MarginUI.after(p.price, p.add) else p.price:SetPoint("BOTTOMLEFT") end
   if not c then return end
   local sold = soldText(c)
-  p.h.set((QUALITY[c[5]] or WHITE) .. c[1] .. "|r", c[3] .. (c[4] > 0 and (" " .. c[4]) or "") .. (sold and (" \194\183 sells " .. sold) or ""), GREEN .. "+" .. coins(c[2]) .. "|r", "profit each")
-  set(p.box.note, "prices at " .. market())
-  local rows = {}
-  for _, m in ipairs(c[9] or {}) do
-    rows[#rows + 1] = { icon = icon(m[1], m[2] or nil), item = itemId(m[1], m[2] or nil), name = m[2] or IT.name(m[1]), sub = "x" .. m[3], value = (m[4] or 0) > 0 and coins(m[4]) or grey("no price"),
-      go = (m[1] or 0) > 0 and function() openItem(m[1], "market") end or nil }
+  -- what you paid: only when all of its materials have a price, and you've bought at least one of them
+  local mats, TR = c[9] or {}, MarginTrades
+  local paid, bought, own
+  if TR and c[7] and #mats > 0 then
+    local list = {}
+    for i, m in ipairs(mats) do list[i] = { m[1], m[3], m[4] } end
+    paid, bought, own = TR.materials(list)
+    if not bought then paid = nil end
   end
+  local function profit(n) return (n >= 0 and GREEN .. "+" or RED .. "-") .. coins(math.abs(n)) .. "|r" end
+  p.h.set((QUALITY[c[5]] or WHITE) .. c[1] .. "|r", c[3] .. (c[4] > 0 and (" " .. c[4]) or "") .. (sold and (" \194\183 sells " .. sold) or ""), profit(paid and c[8] - paid or c[2]),
+    paid and "profit each, with what you paid" or "profit each")
+  local yours = c.r or (c[6] or 0) > 0 and MarginRequests and MarginRequests.recipe and MarginRequests.recipe(c[6]) or nil   -- (one of your characters can)
+  local many = yours and yours.many or MarginRequests and MarginRequests.matsOf and (MarginRequests.matsOf(c[6]) or {}).many or 1
+  set(p.box.label, string.upper(many > 1 and "One craft makes " .. many or "One " .. c[1]))
+  set(p.box.note, paid and "" or "prices at " .. market())
+  p.now:SetShown(paid ~= nil)
+  p.mine:SetShown(paid ~= nil)
+  local rows = {}
+  local function row(r, today, you)   -- one column: its number stands at the right, as everywhere
+    r.mid, r.value = paid and today or "", paid and you or today
+    rows[#rows + 1] = r
+  end
+  for i, m in ipairs(mats) do
+    local mine = paid and own[i]
+    row({ icon = icon(m[1], m[2] or nil), item = itemId(m[1], m[2] or nil), name = m[2] or IT.name(m[1]),
+      sub = "x" .. m[3] .. (mine and mine[4] == "today" and " \194\183 you haven't bought any" or mine and mine[4] == "vendor" and " \194\183 from a vendor" or ""),
+      go = (m[1] or 0) > 0 and function() openItem(m[1], "market") end or nil },
+      (m[4] or 0) > 0 and coins(m[4]) or grey("no price"), mine and (mine[4] == "paid" and coins(mine[3]) or grey(coins(mine[3]))) or "")
+  end
+  if c[7] then
+    if not paid then row({ name = grey("Materials in all") }, coins(c[7])) end
+    row({ name = grey("Sells for, after the auction house's cut") }, coins(c[8]), coins(c[8]))
+    row({ name = WHITE .. "You make|r" }, profit(c[8] - c[7]), paid and profit(c[8] - paid) or "")
+  end
+  local n = math.max(1, math.min(CRAFT_ROWS, #rows))
+  p.L.show(n)
+  p.box:SetHeight(32 + n * HB.ROW + 8)
   p.L.set(rows, not fresh)
-  if c[7] then p.T.set({ { name = "Materials in all", value = coins(c[7]) }, { name = "Sells for, after the auction house's cut", value = coins(c[8]) } }) end
+  p.line:SetShown(c[7] ~= nil and #rows <= CRAFT_ROWS)
+  p.line:ClearAllPoints()
+  p.line:SetPoint("TOPLEFT", 13, -32 - (n - 1) * HB.ROW)
+  p.line:SetPoint("TOPRIGHT", -13, -32 - (n - 1) * HB.ROW)
+  -- what you made of it and sold
+  local y = p.top + 58 + 32 + n * HB.ROW + 8 + GAP
+  local room = PH - 36 - y
+  if not (TR and yours and MarginUI.on("ah")) or room < MADE_LEAST then return end
+  p.made:SetShown(true)
+  p.made:SetPoint("TOPLEFT", 0, -y)
+  p.made:SetHeight(room)
+  p.M.show(math.min(6, math.floor((room - 38) / HB.TALL)))
+  local days, made, gone, all = TR.madeAndSold(c[6])
+  rows = {}
+  for i, x in ipairs(days) do
+    rows[i] = { name = WHITE .. commas(x.n) .. " sold|r" .. grey("  " .. MarginUI.dateText(x.at)), sub = grey("for ") .. coins(x.got) .. grey(", materials ") .. coins(x.cost), value = profit(x.got - x.cost) }
+  end
+  p.M.emptyText = made > 0 and "Made " .. commas(made) .. ", none sold yet. What they really brought shows here once you take the gold from the mail."
+    or "Make some and sell them at the auction house, and what they really brought shows here."
+  set(p.made.note, made > 0 and (commas(made) .. " made" .. (gone > 0 and " \194\183 " .. commas(gone) .. " sold \194\183 " .. profit(all) or "")) or "")
+  p.M.set(parts(rows, function(i) return days[i].got - days[i].cost end), not fresh)
 end })
 -- Cooldowns and what your shopping list was for, on one tab (Zach, 12/21/2026: neither filled a page).
 HB.add("crafting", { key = "yours", label = "Your crafts", show = function() return MarginUI.on("cds") or MarginUI.on("ah") end, build = function(p)
@@ -983,10 +1045,20 @@ local function kindPicker(p)
     p.kinds[i] = b
   end
 end
+-- A pick's word, and its button as wide as that takes.
+local function reword(b, t)
+  if b.text:GetText() == t then return end
+  b.text:SetText(t)
+  MarginUI.refit(b)
+end
 local function showKind(p)
   local k = gatherKind() or false
   for _, b in ipairs(p.kinds) do
     b.pick(b.kind == k)
+    if b.kind then   -- (what it did since yesterday, like on Price moves)
+      local word = b.kind == "ore" and "Ore" or "Herbs"
+      reword(b, (not MarginUI.on or MarginUI.on("moves")) and IT.groupLabel(word, b.kind) or word)
+    end
   end
   return k
 end
@@ -1721,10 +1793,56 @@ end, refresh = function(p, _, fresh)
   if not full and #rows > 0 then rows[#rows + 1] = { name = grey(OLD_FILE) } end
   p.L.set(rows, not fresh)
 end })
+-- Price moves opens on All: what moved more than it usually does. Beside it herbs, ore, cloth, leather and enchanting
+-- materials with the one number each did since yesterday; picked, a group lists what's in it (Zach, 12/29/2026).
+local function groupRows(p, key, word, fresh)
+  local list = IT.groupMoves(key)
+  local rows = {}
+  for i, x in ipairs(list) do
+    rows[i] = { icon = icon(x[1]), item = x[1], name = IT.colored(x[1]), sub = grey("yesterday ") .. coins(x[2]) .. grey(" \194\183 now ") .. coins(x[3]) ..
+      grey(" \194\183 ~" .. commas(x[4]) .. " a day"), value = WHITE .. IT.pct(x[2], x[3]) .. "|r", go = function() openItem(x[1], "moves") end }
+  end
+  set(p.box.label, string.upper(word .. " since yesterday, most gold traded first"))
+  p.L.emptyText = "No " .. word:lower() .. " prices from yesterday to compare with yet."
+  p.L.set(parts(rows, function(i) return math.abs(list[i][3] / list[i][2] - 1) end), not fresh)
+end
 HB.add("prices", { key = "moves", label = "Price moves", feature = "moves", build = function(p)
+  p.group = false   -- (false: All)
+  p.picks = {}
+  for i = 1, #IT.GROUPS + 1 do
+    local g = IT.GROUPS[i - 1] or { false, "All" }
+    local b = HB.pick(p, g[2])
+    b.key, b.word = g[1], g[2]
+    b:SetScript("OnClick", function(self)
+      if p.group == self.key then return end
+      MarginUI.click()
+      p.group = self.key
+      HB.refresh(true)
+    end)
+    if i == 1 then b:SetPoint("TOPLEFT", 0, -p.top) else MarginUI.after(b, p.picks[i - 1]) end
+    p.picks[i] = b
+  end
   p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "Moving today")
   p.L = HB.rows(p.box, { valueW = 60, more = p.box.note, empty = "Nothing moved more than it usually does since yesterday.", tall = true })
 end, refresh = function(p, _, fresh)
+  local any, word = false, nil
+  for _, b in ipairs(p.picks) do
+    if b.key then
+      local t = IT.groupLabel(b.word, b.key)
+      any = any or t ~= b.word
+      reword(b, t)
+      if b.key == p.group then word = b.word end
+    end
+    b.pick(b.key == p.group)
+  end
+  for _, b in ipairs(p.picks) do b:SetShown(any) end   -- (a market with no prices from yesterday: the page as it was)
+  local y = p.top + (any and 24 + GAP or 0)
+  p.box:SetPoint("TOPLEFT", 0, -y)
+  p.box:SetHeight(PH - y)
+  p.L.show(math.floor((PH - y - 40) / HB.TALL))
+  if any and word then groupRows(p, p.group, word, fresh) return end
+  set(p.box.label, "MOVING TODAY")
+  p.L.emptyText = "Nothing moved more than it usually does since yesterday."
   local by, order = IT.moves()
   local rows = moveRows("moves")
   for i, id in ipairs(order) do   -- (the line under the name says from what to what; the price it has now stays white)
@@ -2697,18 +2815,58 @@ end, refresh = function(p, _, fresh)
   p.B.set(buy, not fresh)
 end })
 
+-- How long yours has been up, and how that compares with your own last 30 days (Zach, 12/29/2026). In gold when it's worth a
+-- look: well past the time yours take, or they mostly come back. Without sales of yours yet: how many sell a day here.
+-- (Second answer: true when it's worth a look.)
+local LATE = 3600
+local function upText(id)
+  local TR = MarginTrades
+  if not TR then return nil end
+  local up = TR.upFor(id)
+  local start = up and grey("up " .. TR.span(up)) or ""
+  local function with(t) return start == "" and t or start .. grey(" \194\183 ") .. t end
+  local back, of = TR.returns(id)
+  if back then return with(S("goldHi") .. "came back " .. back .. " of the last " .. of .. " times|r"), true end
+  local usual, n = TR.usual(id)
+  if usual and n >= 2 and up and up > usual * 2 and up - usual > LATE then return with(S("goldHi") .. "longer than usual, yours sell in " .. TR.span(usual) .. "|r"), true end
+  if usual then return with(grey((n >= 2 and "yours usually sell in " or "your last one sold in ") .. TR.span(usual))) end
+  local h = IT.hist(id)
+  local a = h and h.sold and h.sold >= 1 and grey("~" .. commas(h.sold) .. " sell a day here") or nil
+  return a and with(a) or start ~= "" and start or nil
+end
+-- Each item's share sold and how long it took, the most gold first; how many sold and ended in all (nil: nothing yet).
+local function howTheyDo()
+  local list, sold, of = {}, 0, 0
+  for _, x in pairs(MarginTrades and MarginTrades.stats() or {}) do
+    list[#list + 1] = x
+    sold, of = sold + x.sold, of + x.sold + x.back
+  end
+  if #list == 0 then return nil end
+  table.sort(list, function(a, b)
+    if a.gold ~= b.gold then return a.gold > b.gold end
+    if a.back ~= b.back then return a.back > b.back end
+    return a.id < b.id
+  end)
+  local rows = {}
+  for i, x in ipairs(list) do
+    local all = x.sold + x.back
+    local few = x.sold * 2 < all
+    local usual, n = MarginTrades.usual(x.id)
+    local rest = few and (x.sold == 0 and (all > 1 and "all came back" or "came back") or "the rest came back") or usual and (n > 1 and "about " or "in ") .. MarginTrades.span(usual) .. (n > 1 and all > 1 and " each" or "") or nil
+    rows[i] = { icon = icon(x.id), item = itemId(x.id), name = IT.colored(x.id),
+      sub = (few and S("goldHi") or WHITE) .. commas(x.sold) .. " of " .. commas(all) .. "|r" .. grey(" sold" .. (rest and " \194\183 " .. rest or "")),
+      value = x.gold > 0 and GREEN .. "+" .. coins(x.gold) .. "|r" or "", part = x.sold > 0 and x.sold / all * 0.96 or nil, go = function() openItem(x.id, "market") end }
+  end
+  return rows, sold, of
+end
 HB.add("auctions", { key = "auctions", label = "Auctions", feature = "ah", build = function(p)
   p.h = head(p)
   local y = p.top + 56
-  p.mine = HB.panel(p, 0, y, PW, 32 + 7 * HB.ROW + 8, "Your auctions")
-  p.L = HB.rows(p.mine, { n = 7, valueW = 100, midW = 90, empty = "Shows after your next visit to the auction house." })
-  y = y + 229 + GAP
-  p.sold = HB.panel(p, 0, y, PW, PH - y - 26, "Sold lately")
-  p.D = HB.rows(p.sold, { valueW = 100, midW = 100, empty = "Sales show here once you take their gold from the mail." })
-  p.hint = text(p, 12, "grey")
-  p.hint:SetPoint("BOTTOMLEFT", 3, 3)
-  p.hint:SetPoint("RIGHT", -3, 0)   -- (never past the window)
-  p.hint:SetText("Sell, Buy and Cancel stay beside the auction house window, where you use them.")
+  p.mine = HB.panel(p, 0, y, PW, 32 + 5 * HB.TALL + 8, "Your auctions")
+  p.L = HB.rows(p.mine, { n = 5, valueW = 100, midW = 90, tall = true, empty = "Shows after your next visit to the auction house." })
+  y = y + p.mine.h + GAP
+  p.sold = HB.panel(p, 0, y, PW, PH - y, "Sold lately")
+  p.D = HB.rows(p.sold, { valueW = 100, tall = true, empty = "Sales show here once you take their gold from the mail." })
 end, refresh = function(p, _, fresh)
   local s = MarginUndercut.snapshot()
   local gold, n, unknown = 0, 0, 0
@@ -2717,20 +2875,36 @@ end, refresh = function(p, _, fresh)
     (n or 0) > 0 and (gold > 0 and (GREEN .. "+" .. coins(gold) .. "|r") or plural(n, "sale", "sales")) or s and (s.mail or 0) > 0 and (GREEN .. "+" .. coins(s.mail) .. "|r") or "",
     (n or 0) > 0 and ("on the way to your mail" .. (gold > 0 and (unknown or 0) > 0 and (", " .. unknown .. " more") or "")) or s and (s.mail or 0) > 0 and "waiting in the mail" or "")
   local rows = {}
-  for _, e in ipairs(s and s.list or {}) do
-    rows[#rows + 1] = { icon = icon(e[1]), item = itemId(e[1]), name = IT.colored(e[1]), sub = "x" .. e[2],
+  for i, e in ipairs(s and s.list or {}) do   -- (undercut first, then the ones worth a look, then the most gold)
+    local sub, look = upText(e[1])
+    rows[#rows + 1] = { at = e[4] == 1 and 1 or look and 2 or 3, worth = (e[2] or 0) * (e[3] or 0), n = i, icon = icon(e[1]), item = itemId(e[1]), name = IT.colored(e[1]) .. grey("  x" .. e[2]), sub = sub,
       mid = e[4] == 1 and (RED .. "undercut|r") or e[4] == 0 and grey("cheapest") or "", value = coins(e[3]), go = function() openItem(e[1], "market") end }
   end
   p.L.emptyText = s and s.at and ((s.listed or 0) == 0 and "No auctions listed." or (s.listed .. " listed. Each one shows after your next visit.")) or "Shows after your next visit to the auction house."
-  set(p.mine.note, s and s.at and ((s.listed or 0) .. " listed" .. ((s.under or 0) > 0 and (" \194\183 " .. RED .. s.under .. " undercut|r") or "")) or "")
+  set(p.mine.note, s and s.at and ((s.listed or 0) .. " listed" .. ((s.under or 0) > 0 and (" \194\183 " .. RED .. s.under .. " undercut|r") or "") .. (#rows > #p.L.rows and " \194\183 scroll" or "")) or "")
+  table.sort(rows, function(a, b)
+    if a.at ~= b.at then return a.at < b.at end
+    if a.worth ~= b.worth then return a.worth > b.worth end
+    return a.n < b.n
+  end)
   p.L.set(rows, not fresh)
+  local how, sold, of = howTheyDo()
+  if how then
+    set(p.sold.label, "HOW THEY DO FOR YOU, LAST 30 DAYS")
+    set(p.sold.note, WHITE .. commas(sold) .. " of " .. commas(of) .. "|r sold" .. (#how > #p.D.rows and " \194\183 scroll" or ""))
+    p.D.set(how, not fresh)
+    return
+  end
+  set(p.sold.label, "SOLD LATELY")   -- (nothing sold or come back since Margin keeps this)
+  set(p.sold.note, "")
   rows = {}
   local sales = (gdb() or {}).sales
   for i = #(type(sales) == "table" and sales or {}), 1, -1 do   -- "time,ruleset,market,item,qty,each"
-    local at, id, q, one = tostring(sales[i]):match("^(%d+),[^,]*,[^,]*,(%d+),(%d+),(%d+)")
-    if at and #rows < 30 then
-      id, q, one = tonumber(id), tonumber(q), tonumber(one)
-      rows[#rows + 1] = { icon = icon(id), item = itemId(id), name = IT.colored(id), sub = q > 1 and ("x" .. q) or nil, mid = grey(HOME.agoFull(tonumber(at))), value = coins(one * q),
+    local at, id, q, one = tostring(sales[i]):match("^(%d+),[^,]*,[^,]*,([^,]+),(%d+),(%d+)")
+    id = tonumber(id) or IT.idOf(id)   -- (until 12/29/2026 they were saved by name)
+    if at and id and #rows < 30 then
+      q, one = tonumber(q), tonumber(one)
+      rows[#rows + 1] = { icon = icon(id), item = itemId(id), name = IT.colored(id) .. (q > 1 and grey("  x" .. q) or ""), sub = grey(HOME.agoFull(tonumber(at))), value = coins(one * q),
         go = function() openItem(id, "market") end }
     end
   end

@@ -111,6 +111,20 @@ function IT.name(id)
   IT.missing = true   -- (asked for just now: the window draws again in a second)
   return "Item " .. tostring(id), 1
 end
+-- An item's number by its exact name: auction mail only says names (nil: not one Margin or the game knows).
+local idBy
+function IT.idOf(name)
+  if type(name) ~= "string" or name == "" then return nil end
+  local get = C_Item and C_Item.GetItemInfoInstant
+  local ok, id = pcall(get or function() end, name)
+  id = ok and tonumber(id) or nil
+  if id then return id end
+  if not idBy then
+    idBy = {}
+    for _, e in ipairs(IT.names()) do idBy[e.name] = idBy[e.name] or e.id end
+  end
+  return idBy[name]
+end
 function IT.colored(id)
   local n, q = IT.name(id)
   return (QUALITY[q or 1] or WHITE) .. n .. "|r"
@@ -124,6 +138,49 @@ function IT.today(id, house)
   if last and last > 0 then return last end
   local _, t = IT.move(id, house)
   return t
+end
+
+-- What's up today (Zach, 12/29/2026): herbs, ore, cloth, leather and enchanting materials, each as one number since
+-- yesterday. Only what's gathered, looted or disenchanted: the game's own item kinds put bars with ore and Mooncloth with
+-- cloth, and those move for other reasons.
+IT.GROUPS = { { "herb", "Herbs" }, { "ore", "Ore" }, { "cloth", "Cloth" }, { "leather", "Leather" }, { "ench", "Enchanting" } }
+local GROUP = {}
+for key, ids in pairs({
+  herb = "765 785 2447 2449 2450 2452 2453 3355 3356 3357 3358 3369 3818 3819 3820 3821 4625 8153 8831 8836 8838 8839 8845 8846 " ..
+    "13463 13464 13465 13466 13467 13468 19726",
+  ore = "2770 2771 2772 2775 2776 3858 7911 10620 11370",
+  cloth = "2589 2592 4306 4338 14047 14256",
+  leather = "783 2318 2319 2934 4232 4234 4235 4304 4461 5082 5784 5785 6470 6471 7286 7287 7392 7428 8154 8165 8167 8169 8170 8171 " ..
+    "12607 15408 15412 15414 15415 15416 15417 15419 15422 15423 20498 20500 20501 248824 248825 249427 249428 249429",
+  ench = "10938 10939 10940 10978 10998 11082 11083 11084 11134 11135 11137 11138 11139 11174 11175 11176 11177 11178 14343 14344 " ..
+    "16202 16203 16204 20725",
+}) do for id in ids:gmatch("%d+") do GROUP[tonumber(id)] = key end end
+function IT.group(id) return GROUP[id] end
+-- What's in a group that sells, the most gold traded first: { id, yesterday, now, sold a day }. And the group's own change
+-- since yesterday, each item counting by how many of it sell (nil: not known). One odd listing isn't a move, so an item more
+-- than five times dearer or twenty times cheaper than yesterday is on the list and not in the number.
+function IT.groupMoves(key, house)
+  local list, before, after = {}, 0, 0
+  for id, h in pairs(IT.hists(house)) do
+    if GROUP[id] == key and (h.sold or 0) > 0 then
+      local was, now = h.line[#h.line - 1], IT.today(id, house) or h.line[#h.line]
+      if was and was > 0 and now and now > 0 then
+        list[#list + 1] = { id, was, now, h.sold }
+        if now <= was * 5 and now * 20 >= was then before, after = before + was * h.sold, after + now * h.sold end
+      end
+    end
+  end
+  table.sort(list, function(a, b)
+    local x, y = a[3] * a[4], b[3] * b[4]
+    if x ~= y then return x > y end
+    return a[1] < b[1]
+  end)
+  return list, before > 0 and after / before - 1 or nil
+end
+-- "Herbs +2%": the number in white, never red or green (green is only for profit).
+function IT.groupLabel(word, key)
+  local _, m = IT.groupMoves(key)
+  return m and word .. "  " .. WHITE .. IT.pct(1, 1 + m) .. "|r" or word
 end
 
 -- ---------------------------------------------------------------- the views inside the home window

@@ -15,7 +15,8 @@ MAIL = {
 GetInboxNumItems = function() return #MAIL end
 GetInboxHeaderInfo = function(i) local m = MAIL[i] return nil, nil, m.sender, m.subject, m.money, 0, 30, m.items, true end
 GetInboxInvoiceInfo = function(i) local v = INV[i] if not v then return nil end return "seller", v[1], nil, v[2], v[2], 0, 0, 0, 0, v[3] end
-GetItemInfoInstant = function(name) if name == "Crimson Silk Robe" then return 7058 end return nil end
+GetItemInfoInstant = nil   -- (Forever has only C_Item's: every sale went by its name until 12/29/2026)
+C_Item.GetItemInfoInstant = function(name) if name == "Crimson Silk Robe" then return 7058 end return nil end
 
 -- with the invoice (item, price, how many), the id known
 INV[1] = { "Crimson Silk Robe", 60000, 1 }
