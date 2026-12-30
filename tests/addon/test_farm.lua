@@ -350,4 +350,66 @@ g.runs = { R({ clear = 580 }), R({ clear = 560, start = NOW2 - 86400 * 3 + 30000
 check("two full clears of a day keep their own lines", #MF.entries({ g.runs[2], g.runs[1] }) == 2)
 g.runs = { R({ clear = 580 }), R({ clear = 560, start = NOW2 - 86400 * 3 + 700 }), R({ clear = 560, start = NOW2 - 86400 * 3 + 1400 }) }
 check("three are a farm", #MF.entries({ g.runs[3], g.runs[2], g.runs[1] }) == 1)
+-- ---------------------------------------------------------------- alone, with a group that isn't in here (12/30/2026, a tester)
+do
+  local AT, ON, SEEN, LEAD = {}, {}, {}, true
+  UnitIsConnected = function(u) return ON[u] ~= false end
+  UnitIsVisible = function(u) return SEEN[u] == true end
+  UnitPosition = function(u) if AT[u] then return 1, 2, 3, AT[u] end end
+  UnitIsGroupLeader = function() return LEAD end
+  IsInRaid = function() return false end
+  local function wait(s) for _ = 1, s / 15 do pass(15) MF.watch.scripts.OnUpdate(MF.watch, 15) end end
+  local function why() return strip(MF.why()) end
+  leave() g.run, g.farm, g.runs, g.farmFull = nil, nil, {}, nil MR.hide()
+  GROUP = 2 AT.party1 = 1   -- a friend in Tanaris
+  enter({ "Zul'Farrak", 209 })
+  check("in a group, just in: the tracker as it is", W.shown and MF.view(g.run) == nil and g.run.size == 2)
+  check("the check says it's coming", why():find("your group is elsewhere: it opens after a minute", 1, true), why())
+  wait(45)
+  check("not before a minute: the others may be on their way", MF.view(g.run) == nil)
+  wait(15)
+  check("a minute with everybody elsewhere: the farm view", W.shown and MF.view(g.run) == "in" and V().kind == "in" and g.run.size == 1, why())
+  check("the check says so", why():find("group of 2", 1, true) and why():find("farm view: yes", 1, true), why())
+  AT.party1 = nil wait(15)
+  check("not sure for a moment (a loading screen): it stays", MF.view(g.run) == "in")
+  AT.party1 = 1 wait(15) AT.party1 = nil wait(15)
+  check("...and that starts over", MF.view(g.run) == "in")
+  AT.party1 = 1 gold(50000) pass(300)
+  MarginGold.db().run.loots = 5
+  leave()
+  check("back outside: how it went", W.shown and MF.view(g.run) == "out", MF.view(g.run))
+  fireAll("GROUP_ROSTER_UPDATE")
+  check("the same group: it stays", g.farm ~= nil and W.shown)
+  LEAD = false MR.refresh()
+  check("only the leader can reset", MF.canReset() == false)
+  LEAD = true reset()
+  enter()
+  check("in again: no minute to wait", MF.view(g.run) == "in" and V().note.text == "run 2" and g.run.size == 1, V().note.text)
+  check("the first one is saved as a run alone", #g.runs == 1 and g.runs[1].size == 1 and MF.solo(g.runs[1]))
+  AT.party1, SEEN.party1 = nil, true wait(30)
+  check("the friend comes in: the tracker as it was", MF.view(g.run) == nil and g.run.size == 2 and g.farm == nil and W.shown)
+  check("the check says who isn't", why():find("1 of your group may be in here with you", 1, true), why())
+  SEEN.party1 = nil AT.party1 = 1 leave() g.run = nil MR.hide()
+  ON.party1, AT.party1 = false, nil enter() wait(60)
+  check("somebody offline isn't with you", MF.view(g.run) == "in")
+  leave() g.run, g.farm = nil, nil MR.hide() ON.party1 = nil
+  enter() wait(300)
+  check("no telling where they are: a group, as before", MF.view(g.run) == nil and g.run.size == 2)
+  leave() g.run, g.farm = nil, nil MR.hide()
+  C_Map.GetMapInfo = function(m) return { mapType = m == 1446 and 3 or 4 } end
+  local best = C_Map.GetBestMapForUnit
+  C_Map.GetBestMapForUnit = function(u) return u == "party1" and 1446 or 219 end
+  enter() wait(60)
+  check("or by the map they're on", MF.view(g.run) == "in", why())
+  C_Map.GetBestMapForUnit = best
+  leave() g.run, g.farm = nil, nil MR.hide() GROUP = 0
+  g.runTracker = false enter()
+  check("the check names the switch", why():find("the dungeon tracker is off", 1, true), why())
+  g.runTracker = nil leave() g.run, g.farm = nil, nil enter()
+  W.close.scripts.OnClick(W.close)
+  check("...and the x", why():find("you closed it with the x", 1, true), why())
+  said = {} MR.command("check")
+  check("/margin tracker check", #said == 1 and strip(said[1]):find("Zul'Farrak (209)", 1, true) and not said[1]:find("Suln", 1, true), said[1])
+  leave() g.run, g.farm = nil, nil MR.hide()
+end
 done()

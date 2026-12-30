@@ -438,7 +438,7 @@ function CD.toast(lines)
   for i = 1, math.min(#lines, 4) do shown[i] = lines[i] end
   if #lines > 4 then shown[5] = GREYC .. "+" .. (#lines - 4) .. " more on the home screen|r" end
   toast.text:SetText(table.concat(shown, "\n"))
-  CD.showToast(toast, 30 + #shown * 14)
+  CD.showToast(toast, 35 + math.max(#shown * 14, toast.text:GetStringHeight() or 0))   -- (as much room under the icon as over it: Zach, 12/30/2026)
 end
 
 -- Cooldowns that came back since Margin last said so: one toast and one chat line each time, never twice.
