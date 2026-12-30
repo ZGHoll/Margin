@@ -1404,6 +1404,7 @@ finishRun = function(reason)
   if MarginParty then pcall(MarginParty.finish, r) end   -- (before the notes below go)
   r.zu, r.zuNew, r.zuN, r.zuLast, r.wg, r.wn, r.wasOut, r.bat = nil, nil, nil, nil, nil, nil, nil, nil   -- (working notes)
   r.batMoney, r.batItems, r.who, r.past, r.fought, r.pinned, r.after, r.hit, r.rs, r.rk = nil, nil, nil, nil, nil, nil, nil, nil, nil, nil
+  r.ra, r.fc = nil, nil
   table.insert(db.runs, r)
   if MarginUI and MarginUI.used then MarginUI.used("dungeon") end
   while #db.runs > RUNS_KEPT do table.remove(db.runs, 1) end

@@ -55,7 +55,7 @@ function MF.list(cls)
     end
   end
   for _, r in ipairs((gdb() or {}).runs or {}) do
-    local name = MF.solo(r) and MarginGold.runName(r)
+    local name = MF.solo(r) and MF.name(r)
     if name and not by[name] then
       by[name] = true
       local m = mine(name)
@@ -198,6 +198,7 @@ HB.add("dungeons", { key = "farm", tab = "farms", hidden = true, feature = "dung
   p.win = HB.button(p, "Small window", function()
     MF.reopen()
     local r = (gdb() or {}).run
+    if r then r.hideTracker = nil end
     if MF.view(r) then MarginRun.open(true) else MarginRun.show(true) end
   end)
   p.win:SetPoint("BOTTOMLEFT", 0, 0)
@@ -215,7 +216,7 @@ end, refresh = function(p, name)
   local m = e and e.mine or mine(name)
   -- (only where a run is short enough for the limit to matter)
   local mins = e and e.mins > 0 and e.mins or m and m.secs / 60 or 0
-  if not (d and d.farmNoLimit) and mins <= 13 then bits[#bits + 1] = "5 fresh copies an hour" end
+  if not MF.noLimit() and mins <= 13 then bits[#bits + 1] = "5 fresh copies an hour" end
   set(c.sub, table.concat(bits, " \194\183 "))
   set(c.you, m and "You: " .. perHour(m.rate) .. " over " .. m.runs .. " runs, " .. MarginGold.clock(m.secs) .. " on average" or grey((about(name):gsub("^%l", string.upper)) .. "."))
   -- what they kill: the usual ones in gold, what most walk past in grey. Without players' runs, what you do.
@@ -274,21 +275,26 @@ end, refresh = function(p, name)
 end })
 
 -- Your runs, with a session of farming as one line: the runs, or { farm = name, day = its day }, the newest first.
+local function folded(d)   -- (two full clears of a day aren't a farm: each keeps its own line)
+  if d.n < 2 then return false end
+  for _, r in ipairs(d.runs) do if not r.clear then return true end end
+  return d.n > 2
+end
 function MF.entries(list)
   local out, day = {}, {}
   local seen = {}
   for _, r in ipairs(list) do
-    local name = r.value ~= nil and MF.solo(r) and (r.value or 0) > 0 and MarginGold.runName(r)
+    local name = r.value ~= nil and MF.solo(r) and (r.value or 0) > 0 and MF.name(r)
     if name and not seen[name] then
       seen[name] = true
-      for _, d in ipairs(MF.days(name)) do if d.n > 1 then for _, x in ipairs(d.runs) do day[x] = d end end end
+      for _, d in ipairs(MF.days(name)) do if folded(d) then for _, x in ipairs(d.runs) do day[x] = d end end end
     end
   end
   local put = {}
   for _, r in ipairs(list) do
     local d = day[r]
     if not d then out[#out + 1] = r
-    elseif not put[d] then put[d] = true out[#out + 1] = { farm = MarginGold.runName(r), day = d } end
+    elseif not put[d] then put[d] = true out[#out + 1] = { farm = MF.name(r), day = d } end
   end
   return out
 end

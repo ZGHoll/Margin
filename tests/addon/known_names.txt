@@ -39,11 +39,12 @@ ProfessionsFrame ReloadUI ResetInstances SILVER_AMOUNT SMART_NAV_INPUT_DIRECTION
 ScrollBoxListMixin SetBinding SetCVar SetTrainerServiceTypeFilter Settings SettingsPanel SlashCmdList
 SmartNavigation SmartNavigation_AddJumpNavigationOverride SmartNavigation_MarkFrameIgnoredContainerFrame
 TakeInboxItem TomTom TooltipUtil TradeSkillFrame TradeSkillFrame_SetSelection TradeSkillFrame_Update UIParent
-UISpecialFrames UNKNOWNOBJECT UnitCastingInfo UnitClass UnitExists UnitFactionGroup UnitGUID UnitIsDeadOrGhost
-UnitIsInMyGuild UnitIsVisible UnitLevel UnitName UnitOnTaxi UnitPosition UpdateAddOnMemoryUsage WorldFrame
-WorldMapFrame _G collectgarbage coroutine date debugprofilestop debugstack error geterrorhandler
-hooksecurefunc ipairs issecretvalue math next pairs pcall rawget rawset select seterrorhandler setmetatable
-string strsplit table time tinsert tonumber tostring type wipe
+UISpecialFrames UNKNOWNOBJECT UnitCastingInfo UnitClass UnitClassification UnitExists UnitFactionGroup
+UnitGUID UnitIsDead UnitIsDeadOrGhost UnitIsInMyGuild UnitIsVisible UnitLevel UnitName UnitOnTaxi
+UnitPlayerControlled UnitPosition UnitPowerType UpdateAddOnMemoryUsage WorldFrame WorldMapFrame _G
+collectgarbage coroutine date debugprofilestop debugstack error geterrorhandler hooksecurefunc ipairs
+issecretvalue math next pairs pcall rawget rawset select seterrorhandler setmetatable string strsplit table
+time tinsert tonumber tostring type wipe
 
 # Globals set: only Margin's own.
 [write]
@@ -79,4 +80,4 @@ SetResizable SetResizeBounds SetRotation SetScale SetScript SetScrollChild SetSh
 SetSmoothing SetSpacing SetStartPoint SetTexCoord SetText SetTextColor SetTextInsets SetTexture
 SetTextureSliceMargins SetTextureSliceMode SetThickness SetToAlpha SetToplevel SetUserPlaced SetVertexColor
 SetVerticalScroll SetWidth SetWordWrap Show ShowMode Show_ StartMoving StartSearch StartSizing Stop
-StopMovingOrSizing UnregisterEvent
+StopMovingOrSizing UnregisterAllEvents UnregisterEvent

@@ -350,6 +350,75 @@ local function rareHere(r, npc)
   for _, w in ipairs(wingsFor(r) or {}) do if w[1] == at then return true end end
   return false
 end
+-- Inside a dungeon the game hides who a creature is (its number and its name come back secret: 12/29/2026, Zach stood in
+-- front of Stonespine and it never said "here"). What it does say is the rare mark, the level, whether it has mana and
+-- whether it's dead. That's enough for most: here is each one's level (and mana), and the ordinary ones that carry the
+-- same mark there. Where two could be it, the row shows the name the game gives: it can be shown, only not read.
+local TELL = {
+  [3586] = { 19 }, [5912] = { 20 }, [3872] = { 25 }, [1720] = { 26 }, [6228] = { 33, true }, [4425] = { 32 }, [4842] = { 32, true },
+  [7354] = { 40, true }, [6489] = { 33 }, [6490] = { 33, true }, [6488] = { 33 }, [10081] = { 45 }, [10080] = { 45 }, [10082] = { 45 },
+  [12237] = { 48 }, [8923] = { 57 }, [9596] = { 59 }, [10376] = { 60 }, [9718] = { 59 }, [9218] = { 58 }, [9219] = { 57 },
+  [9217] = { 58, true }, [10509] = { 59 }, [10558] = { 57 }, [10393] = { 58, true }, [10809] = { 60 }, [11467] = { 59 },
+}
+local ORDINARY = {
+  [36] = { { 21 } },                                                -- Edwin VanCleef
+  [47] = { { 29 }, { 30 } },                                        -- Razorfen Spearhide
+  [230] = { { 51 }, { 52, true }, { 55 }, { 56, true } },           -- Lord Roccor, Loregrain, Verek, Stilgiss
+  ["Blackrock Spire: Lower"] = { { 59 } },                          -- Quartermaster Zigris
+  ["Stratholme: Live"] = { { 58 } },                                -- Timmy the Cruel
+}
+local function hidden(v) return issecretvalue ~= nil and issecretvalue(v) and true or false end
+local function ask(fn, unit)   -- what the game says about a unit, or nil when it won't
+  if not fn then return nil end
+  local ok, v = pcall(fn, unit)
+  if not ok or hidden(v) then return nil end
+  return v
+end
+local function rareSet(r)
+  local w = MR.hasWings(r) and MR.wingOf(r)
+  local at = r and (w and w[1] or not MR.hasWings(r) and tonumber(r.id)) or false
+  return RARES[at], at
+end
+local rages = false   -- something here had another power than mana: so mana says something
+local NAMES = setmetatable({}, { __mode = "k" })   -- an unsure one -> its name as the game gives it: only shown, never kept
+-- The rares a unit could be: their ids, or nil when it isn't one (or could be an ordinary boss).
+local function couldBe(r, unit)
+  if not ask(UnitExists, unit) then return nil end
+  local power = ask(UnitPowerType, unit)
+  if power and power ~= 0 then rages = true end
+  local set, at = rareSet(r)
+  local mark = set and ask(UnitClassification, unit)
+  if mark ~= "rare" and mark ~= "rareelite" or ask(UnitPlayerControlled, unit) then return nil end
+  local level, mana = ask(UnitLevel, unit), nil
+  if type(level) ~= "number" or level < 1 then level = nil end   -- (a skull)
+  if power and power ~= 0 then mana = false elseif power and rages then mana = true end
+  local function fits(t) return (not level or t[1] == level) and (mana == nil or (t[2] or false) == mana) end
+  local out = {}
+  for _, x in ipairs(set) do if TELL[x[1]] and fits(TELL[x[1]]) then out[#out + 1] = x[1] end end
+  for _, t in ipairs(ORDINARY[at] or {}) do if fits(t) then return nil end end
+  if #out == 0 and not ORDINARY[at] then   -- (its level isn't what it was: it's still one of them)
+    for _, x in ipairs(set) do out[#out + 1] = x[1] end
+  end
+  return #out > 0 and out or nil
+end
+-- One of several it could be: { k = which, dead }, at most as many as there are.
+local function noteUnsure(r, ids, dead, unit)
+  local key, n, alive = table.concat(ids, "+"), 0, nil
+  r.ra = r.ra or {}
+  for _, e in ipairs(r.ra) do if e.k == key then n = n + 1 if not e.dead then alive = e end end end
+  local e = alive
+  if dead then
+    if alive then alive.dead = true elseif n > 0 then return end   -- (its corpse again)
+  elseif alive and NAMES[alive] then return end
+  if not e then
+    if n >= #ids then return end
+    e = { k = key, dead = dead or nil }
+    r.ra[#r.ra + 1] = e
+  end
+  local ok, name = pcall(UnitName, unit)
+  if ok and type(name) == "string" then NAMES[e] = { name } end   -- (in a table: a secret may not even be compared with nil)
+  pcall(MR.changed)
+end
 -- Seen alive (its name as the game shows it, in the game's language) or dead: kept on the run until it ends.
 local function noteRare(r, npc, dead, name)
   if not rareHere(r, npc) then return end
@@ -381,15 +450,16 @@ end
 -- A rare you've seen that isn't dead yet, as far as Margin knows.
 local function rareOut(r)
   for npc in pairs(r and r.rs or {}) do if not (r.rk and r.rk[npc]) then return true end end
+  for _, e in ipairs(r and r.ra or {}) do if not e.dead then return true end end
   return false
 end
 -- The rares of this run after its bosses: { name, killed, here, rare = true, extra = true (never counted) }. One the
 -- game's own list had among the bosses moves here; how many of those there were comes back too.
 local function withRares(r, list, whole)
-  local w = MR.hasWings(r) and MR.wingOf(r)
-  local set = r and RARES[w and w[1] or not MR.hasWings(r) and tonumber(r.id) or false]
+  local set = rareSet(r)
   if not set then return list, 0 end
-  local out, moved, down = {}, 0, {}
+  local out, moved, down, unsure = {}, 0, {}, {}
+  for _, e in ipairs(r.ra or {}) do for id in e.k:gmatch("%d+") do unsure[tonumber(id)] = true end end
   for _, b in ipairs(list) do
     local rare
     for _, x in ipairs(set) do if b.name == x[2] or (r.rs and b.name == r.rs[x[1]]) then rare = x[1] end end
@@ -403,9 +473,12 @@ local function withRares(r, list, whole)
     local npc = x[1]
     local seen = r.rs and r.rs[npc]
     local dead = down[npc] or (r.rk and r.rk[npc]) or false
-    if seen or dead or not set.seen then
+    if seen or dead or not set.seen and not unsure[npc] then
       out[#out + 1] = { name = type(seen) == "string" and seen or x[2], killed = dead, here = (seen and not dead) and true or false, rare = true, extra = true }
     end
+  end
+  for _, e in ipairs(r.ra or {}) do   -- (instead of the names it could be)
+    out[#out + 1] = { name = "A rare", secret = NAMES[e], killed = e.dead or false, here = not e.dead, rare = true, extra = true }
   end
   return out, moved
 end
@@ -665,7 +738,20 @@ local function place(r, y, l, v)
   r.l:SetText(l) r.v:SetText(v)
   r.l:Show() r.v:Show()
 end
-local function hideRow(r) r.l:Hide() r.v:Hide() end
+local function hideRow(r) r.l:Hide() r.v:Hide() if r.s then r.s:Hide() end end
+-- A name the game hides from addons, on a line of its own beside the row's mark: shown as it is, never read or measured.
+local function secretName(r, name, dx, grey)
+  if not r.s then
+    r.s = fs(win, 11)
+    r.s:SetWordWrap(false)
+  end
+  r.s:ClearAllPoints()
+  r.s:SetPoint("TOPLEFT", r.l, "TOPLEFT", dx, 0)
+  r.s:SetPoint("RIGHT", r.v, "LEFT", -6, 0)
+  r.s:SetTextColor(MarginUI.rgb(grey and "grey" or "white"))
+  pcall(r.s.SetText, r.s, name[1])
+  r.s:Show()
+end
 local function rule(t, y) t:ClearAllPoints() t:SetPoint("TOPLEFT", 1, y) t:SetPoint("TOPRIGHT", -1, y) t:Show() end
 
 local function itemIcon(id)
@@ -866,8 +952,10 @@ function MR.refresh()
     win.bossRows[i] = br
     -- the game's ready-check tick (the font has no check mark character)
     local mark = b.killed and "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12:0:0|t " or (S.grey .. "\226\128\162|r ")
-    place(br, y, mark .. ((b.killed or (b.rare and not b.here)) and (S.grey .. b.name .. "|r") or b.name),
+    local secret = b.secret and true or false
+    place(br, y, mark .. (secret and "" or (b.killed or (b.rare and not b.here)) and (S.grey .. b.name .. "|r") or b.name),
       b.rare and ((b.here and (S.gold .. "here|r ") or "") .. DRAGON) or "")
+    if secret then secretName(br, b.secret, b.killed and 15 or 9, b.killed) elseif br.s then br.s:Hide() end
     y = y - 14
   end
   y = y - 4
@@ -1029,7 +1117,7 @@ for _, e in ipairs({ "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_A
 zev:SetScript("OnEvent", function()
   if MarginUI.on and not MarginUI.on("dungeons") then return end   -- Settings > Features (1.9)
   local r = run()
-  if r and MR.hasWings(r) and not r.w then pcall(MR.changed) end
+  if r and MR.hasWings(r) and not r.w then pcall(MR.changed) pcall(MR.look) end
 end)
 
 -- ---------------------------------------------------------------- what's around you (8 Dec, failsafes)
@@ -1040,7 +1128,14 @@ function MR.seeUnit(unit)
   local r = run()
   if not (r and unit and UnitGUID) then return end
   local ok, guid = pcall(UnitGUID, unit)
-  if not ok or type(guid) ~= "string" or (issecretvalue and issecretvalue(guid)) then return end
+  if not ok or type(guid) ~= "string" or hidden(guid) then   -- (inside a dungeon, always: by its mark and level then)
+    local ids = r.inAt and couldBe(r, unit)
+    if not ids then return end
+    local dead = ask(UnitIsDead, unit) and true or false
+    if #ids == 1 then noteRare(r, ids[1], dead) else noteUnsure(r, ids, dead, unit) end
+    if not dead then MR.watch(unit) end
+    return
+  end
   local parts = {}
   for x in (guid .. "-"):gmatch("([^-]*)-") do parts[#parts + 1] = x end
   local kind, inst, zone, npc = parts[1], parts[4], parts[5], parts[6]
@@ -1068,8 +1163,8 @@ function MR.seeUnit(unit)
   if npc and RARE_AT[npc] then
     local okd, dead = pcall(UnitIsDeadOrGhost, unit)
     local okn, name = pcall(UnitName, unit)
-    if issecretvalue and issecretvalue(dead) then dead = nil end
-    if not okn or type(name) ~= "string" or name == "" or (issecretvalue and issecretvalue(name)) then name = nil end
+    if hidden(dead) then dead = nil end
+    if not okn or hidden(name) or type(name) ~= "string" or name == "" then name = nil end
     noteRare(r, npc, okd and dead and true or false, name)
   end
   local wing = npc and NPC_WING[npc]
@@ -1083,6 +1178,24 @@ end
 local fev = CreateFrame("Frame")
 pcall(fev.RegisterEvent, fev, "PLAYER_REGEN_DISABLED")
 fev:SetScript("OnEvent", function(_, event) if event == "PLAYER_REGEN_DISABLED" and (not MarginUI.on or MarginUI.on("dungeons")) then pcall(MR.fight) end end)
+-- The rare you've found, until it dies: its own health event says so, whoever has it targeted.
+local hev = CreateFrame("Frame")
+hev:SetScript("OnEvent", function(_, _, unit)
+  if not ask(UnitIsDead, unit) then return end
+  pcall(MR.seeUnit, unit)
+  if not rareOut(run()) then hev:UnregisterAllEvents() end
+end)
+function MR.watch(unit)
+  if unit == "mouseover" then return end   -- (it has no events of its own)
+  pcall(hev.RegisterUnitEvent, hev, "UNIT_HEALTH", unit, "target")
+end
+-- Everything with a nameplate right now: a rare you saw before Margin knew which wing you're in.
+function MR.look()
+  for i = 1, 40 do
+    local unit = "nameplate" .. i
+    if ask(UnitExists, unit) then pcall(MR.seeUnit, unit) end
+  end
+end
 local uev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED", "PLAYER_REGEN_ENABLED" }) do pcall(uev.RegisterEvent, uev, e) end
 uev:SetScript("OnEvent", function(_, event, unit)

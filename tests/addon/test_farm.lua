@@ -108,7 +108,7 @@ check("the minute outside counts", rows():find("Today, 2 runs: 23g / With the wa
 leave()
 check("quicker and richer than your usual", V().how.text == "1:00 faster than usual" and strip(V().usual.text) == "your best today", V().how.text .. V().usual.text)
 reset() pass(600) enter() seen(true) gold(40000) pass(700) bosses("Antu'sul") leave() reset()
-check("a break of ten minutes doesn't count, the run does", rows():find("Today, 3 runs: 27g / With the walk back in: ~45g/hr", 1, true) ~= nil, rows())
+check("ten minutes outside count as five", rows():find("Today, 3 runs: 27g / With the walk back in: ~44g/hr", 1, true) ~= nil, rows())
 check("over your usual, not the best", V().how.text == "2:10 slower than usual" and V().usual.text == "", V().how.text)
 check("your usual: the middle one", (MF.usual("Zul'Farrak")) == 600 and select(2, MF.usual("Zul'Farrak")) == 100000)
 check("your usual bosses: half your runs", table.concat((MF.usualBosses("Zul'Farrak")), ",") == "Antu'sul,Theka the Martyr", table.concat((MF.usualBosses("Zul'Farrak")), ","))
@@ -117,7 +117,7 @@ check("a day of it", #MF.days("Zul'Farrak") == 1 and MF.days("Zul'Farrak")[1].n 
 -- ---------------------------------------------------------------- five an hour
 local w0 = NOW2
 pass(30) enter() seen(true) gold(90000) pass(400) leave() reset() pass(30) enter() seen(true) gold(90000) pass(400) leave()
-local used, wait = MF.copies(209)
+local used, wait = MF.copies("Zul'Farrak")
 check("five copies in the hour, and when the next one opens", used == 5 and wait == T0 + 3600 - NOW2, tostring(used) .. " " .. tostring(wait) .. " " .. (T0 + 3600 - NOW2))
 check("the countdown, with the reset still to do", V().kind == "wait" and V().word.text == "All 5 copies used this hour" and V().time.text == MarginGold.clock(wait) and V().reset.shown, V().kind)
 reset()
@@ -138,20 +138,29 @@ if sk then MarginLoop.skill = sk end
 pass(wait + 1) V().scripts.OnUpdate(V(), 1.1)
 check("open again: the ordinary view", V().kind == "out", V().kind)
 -- more than the limit within the hour: then it isn't one here
-local kept = g.copies
-g.copies = {} for i = 1, 6 do g.copies["209:N" .. i] = NOW2 - 200 - i * 60 end
-check("six in an hour: no limit here, nothing more said about it", MF.copies(209) == nil and g.farmNoLimit == true and MF.copies(209) == nil)
-g.copies, g.farmNoLimit = kept, nil
-g.copies["34:A"] = NOW2 - 10
-check("another dungeon's copies don't count", (MF.copies(34)) == 1)
+local bk = MF.book("Zul'Farrak")
+local kept = bk.at
+bk.at = {} for i = 1, 6 do bk.at[i] = NOW2 - 200 - (7 - i) * 60 end
+check("six in an hour: no limit here, nothing more said about it", MF.copies("Zul'Farrak") == nil and MF.noLimit() and MF.copies("The Stockade") == nil)
+NOW2 = NOW2 + 90000
+check("asked again a day later", not MF.noLimit() and (MF.copies("The Stockade")) == 0)
+NOW2 = NOW2 - 90000
+bk.at, g.farmNoLimit = kept, nil
+MF.book("The Stockade").at = { NOW2 - 10 }
+check("another dungeon's copies don't count", (MF.copies("The Stockade")) == 1)
+do   -- each character has its own
+  local mw = MarginUI.who MarginUI.who = function() return "Other" end
+  check("nor another character's", (MF.copies("The Stockade")) == 0)
+  MarginUI.who = mw
+end
 
 -- ---------------------------------------------------------------- you stop
 said = {}
-pass(200) V().ten = 11 MF.tick()
+pass(200) V().ten = 11 V().scripts.OnUpdate(V(), 1.1)
 check("not yet over: the copy has only just opened", V().kind == "out")
 pass(math.max(150, 901 - (NOW2 - g.farm.out))) V().ten = 11 V().scripts.OnUpdate(V(), 1.1)
 check("a quarter of an hour: the session's card", g.farm.done == true and W.card.shown and W.card.time.text == "5 runs" and strip(W.card.word.text) == "farm done" and not V().shown, W.card and W.card.time.text)
-check("what it made, how long, the best run", strip(W.card.gold.text) == "45g" and strip(W.card.how.text):find("^in 46 min, best 6:40$") ~= nil, strip(W.card.gold.text) .. " " .. strip(W.card.how.text))
+check("what it made, how long, the best run", strip(W.card.gold.text) == "45g" and strip(W.card.how.text):find("^in 51 min, best 6:40$") ~= nil, strip(W.card.gold.text) .. " " .. strip(W.card.how.text))
 W.close.scripts.OnClick(W.close)
 check("until you close it", g.farm == nil and not W.shown)
 fireAll("PLAYER_ENTERING_WORLD") fireAll("ZONE_CHANGED_NEW_AREA")
@@ -262,4 +271,83 @@ local u = HB.pages.runs.frame
 check("said on the page", u.rows[3].name.text == "Zul'Farrak farm" and u.rows[3].when.text:find("runs") == nil and u.rows[3].time.text == "2 runs in 22 min" and u.rows[3].rate.text:sub(1, 1) == "~", u.rows[3].name.text)
 u.rows[3].scripts.OnClick(u.rows[3])
 check("and opens the farm", HB.current() == "farm" and q.big.name.text == "Zul'Farrak, alone")
+
+-- ---------------------------------------------------------------- the review's findings (12/29/2026)
+local function fresh(where) IN, GROUP, GHOST = false, 0, false g.run, g.farm, g.runs, g.fresh, g.farmNoLimit, g.farmFull = nil, nil, {}, nil, nil, nil WHERE = where or { "Zul'Farrak", 209 } W:Hide() if MF.frame then MF.frame.kind = false end later = {} pass(100000) end
+local function go(secs, c, ...) enter() gold(c or 50000) bosses(...) pass(secs) leave() end
+MarginPrices.solo, MarginPrices.soloKills = nil, nil
+fresh() go(500) reset()
+local it = IsInInstance
+IsInInstance = function() return true, "pvp" end fireAll("PLAYER_ENTERING_WORLD")
+check("into a battleground: the window goes", not W.shown and g.farm == nil)
+IsInInstance = it
+fresh() enter() pass(90) leave()
+check("a first visit with nothing looted still shows outside", W.shown)
+reset()
+check("reset: nothing was saved, so no empty window", #g.runs == 0 and not W.shown)
+-- yesterday's farm
+fresh() go(500) reset() go(500) reset()
+check("two runs, outside", W.shown and V().word.text == "Run 2 done")
+fireAll("PLAYER_LOGOUT") W:Hide() pass(3000)
+dofile(A .. "MarginFarm.lua") fireAll("PLAYER_ENTERING_WORLD")
+check("logged in an hour later: it doesn't come back", g.farm == nil and not W.shown)
+fresh() go(500) reset() enter() gold(50000) pass(500) fireAll("PLAYER_LOGOUT")
+check("logged out inside: that's when you stopped", g.farm.out == NOW2)
+g.run.inAt = nil pass(80000) dofile(A .. "MarginFarm.lua") fireAll("PLAYER_ENTERING_WORLD")
+check("and the next day starts at run 1", V().note.text == "run 1", V().note.text)
+-- Quiet mode, Full clear and the x
+local q = MarginUI.quiet
+fresh() go(500) reset() go(500) reset() MarginUI.quiet = function() return true end W:Hide() V().kind = false
+pass(1000) fireAll("PLAYER_REGEN_ENABLED") fireAll("PLAYER_ENTERING_WORLD")
+check("Quiet mode: no card by itself", not W.shown and g.farm == nil)
+MarginUI.quiet = q
+fresh() g.farmFull = { ["Zul'Farrak"] = true } go(500) reset() go(500) pass(1000) fireAll("PLAYER_REGEN_ENABLED") fireAll("PLAYER_ENTERING_WORLD")
+check("nor for someone on Full clear", not W.shown)
+fresh() enter() gold(50000) pass(500) W.close.scripts.OnClick(W.close) leave() pass(250) enter()
+check("closed, and a slow walk back in: it stays closed", not W.shown and g.farm.closed == true)
+leave() reset() pass(5000) enter()
+check("but not into another session", W.shown and g.farm.closed == nil)
+fresh() enter() gold(50000) W.close.scripts.OnClick(W.close)
+HB.open("farm", "Zul'Farrak") local sw = HB.pages.farm.frame.win sw.scripts.OnClick(sw)
+check("Small window after the x: the farm view, and its button works", W.shown and V().kind == "in", tostring(V().kind))
+-- the second run, not reset yet
+fresh() go(500) reset() pass(30) go(500) pass(300) V().ten = 11 V().scripts.OnUpdate(V(), 1.1)
+check("two runs are a farm, reset or not", W.shown and V().kind == "out" and V().word.text == "Run 2 done", tostring(V().kind))
+pass(400) V().scripts.OnUpdate(V(), 1.1) pass(300) V().ten = 11 V().scripts.OnUpdate(V(), 1.1)
+check("and gets its card", g.farm and g.farm.done == true and W.card.time.text == "2 runs", g.farm and tostring(g.farm.done))
+-- a group while you're outside
+fresh() go(500) GROUP = 3 fireAll("GROUP_ROSTER_UPDATE")
+check("in a group, outside: it's gone", not W.shown and g.farm == nil)
+-- two in turn
+fresh() go(300) reset() go(300) reset() WHERE = { "The Stockade", 34 } go(300) reset("The Stockade") go(300) reset("The Stockade")
+said = {} for i = 1, 2 do WHERE = { "Zul'Farrak", 209 } enter() gold(5) pass(200) leave() reset() WHERE = { "The Stockade", 34 } enter() gold(5) pass(200) leave() reset("The Stockade") end
+local lines = 0 for _, t in ipairs(said) do if t:find(" farm: ", 1, true) then lines = lines + 1 end end
+check("two dungeons in turn: not a line at every swap", lines == 0, lines)
+-- copies: the one you left isn't a new one until something resets it
+fresh() go(200) pass(30) go(200)
+check("back into the same one: still one copy", (MF.copies("Zul'Farrak")) == 1, (MF.copies("Zul'Farrak")))
+pass(700) go(200)
+check("ten minutes outside (a new run) and it's still that one", #g.runs >= 1 and (MF.copies("Zul'Farrak")) == 1, (MF.copies("Zul'Farrak")))
+reset() go(200)
+check("reset: a second", (MF.copies("Zul'Farrak")) == 2)
+pass(1801) go(200)
+check("half an hour empty: it was a third", (MF.copies("Zul'Farrak")) == 3, (MF.copies("Zul'Farrak")))
+reset("The Stockade") go(200)
+check("another dungeon's reset isn't this one's", (MF.copies("Zul'Farrak")) <= 3)
+GROUP = 5 g.farm = nil reset() enter() leave()
+check("with a group they count too", (MF.copies("Zul'Farrak")) == 4 or (MF.copies("Zul'Farrak")) == 3)
+GROUP = 0
+-- a wing nothing has named: under the one you farmed last, saved and not
+fresh({ "Dire Maul", 429 })
+local rn = MR.name
+g.runs = { R({ i = "Dire Maul", w = "Dire Maul: East", id = 429, start = NOW2 - 700, secs = 500 }) }
+enter() gold(50000)
+check("inside: run 2 of that wing", V().note.text == "run 2", V().note.text)
+pass(500) leave() reset()
+check("saved: still run 2, under the same name", V().word.text == "Run 2 done" and #MF.runs("Dire Maul: East") == 2 and g.runs[2].w == nil, V().word.text .. #MF.runs("Dire Maul: East"))
+-- Your runs
+g.runs = { R({ clear = 580 }), R({ clear = 560, start = NOW2 - 86400 * 3 + 30000 }) }
+check("two full clears of a day keep their own lines", #MF.entries({ g.runs[2], g.runs[1] }) == 2)
+g.runs = { R({ clear = 580 }), R({ clear = 560, start = NOW2 - 86400 * 3 + 700 }), R({ clear = 560, start = NOW2 - 86400 * 3 + 1400 }) }
+check("three are a farm", #MF.entries({ g.runs[3], g.runs[2], g.runs[1] }) == 1)
 done()

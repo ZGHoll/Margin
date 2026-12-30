@@ -8,10 +8,11 @@ MarginFarm = MarginFarm or {}
 local MF, MR = MarginFarm, MarginRun
 local S = MarginUI.S
 
-local BREAK = 300        -- outside between two runs: up to this it's the reset and the walk back; longer is a break
+local BREAK = 300        -- outside between two runs: the reset and the walk back count, this much of it at most
 local STOP = 900         -- this long without going back in: you're done
 local ONCE = 180         -- (someone who went in alone just once isn't farming: the window goes sooner)
 local LIMIT, HOUR = 5, 3600   -- fresh copies of one dungeon an hour (the game's hotfix of 11/20/2026)
+local ITSELF = 1800      -- a dungeon nobody is in starts fresh by itself after about this long
 local USUAL, BOSSES = 10, 5   -- your usual time and gold: the middle of your last ten; which bosses: your last five
 
 local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
@@ -40,13 +41,14 @@ end
 -- The name a run goes by. In a dungeon with wings, before anything has said which one: the one you farmed last.
 function MF.name(r)
   if not r then return nil end
-  if r.value ~= nil then return MarginGold.runName(r) end
+  if r.value ~= nil then return not r.w and r.fn or MarginGold.runName(r) end
   local n = MR.name(r)
+  r.fn = nil
   if n == r.i and MR.hasWings(r) then
     local d = gdb()
     for i = #(d.runs or {}), 1, -1 do
       local o = d.runs[i]
-      if o.id == r.id and o.w and MF.solo(o) then return o.w end
+      if o.id == r.id and (o.w or o.fn) and MF.solo(o) then r.fn = o.w or o.fn return r.fn end   -- (noted, so the saved run is found under it)
     end
   end
   return n
@@ -55,7 +57,7 @@ end
 function MF.runs(name, mine)
   local out, cls = {}, mine and myClass()
   for _, r in ipairs((gdb() or {}).runs or {}) do
-    if MF.solo(r) and (r.value or 0) > 0 and MarginGold.runName(r) == name and not (cls and r.cls and r.cls ~= cls) then out[#out + 1] = r end
+    if MF.solo(r) and (r.value or 0) > 0 and MF.name(r) == name and not (cls and r.cls and r.cls ~= cls) then out[#out + 1] = r end
   end
   return out
 end
@@ -95,6 +97,7 @@ function MF.usualBosses(name)
 end
 -- Your days of farming it, the newest first: { at, n, secs (with the walks back in), value, best (the quickest whole run),
 -- last, runs }. A night that goes past midnight stays one day.
+local function walk(gap) return gap and gap > 0 and gap <= STOP and math.min(gap, BREAK) or 0 end   -- (longer than that and you had stopped)
 function MF.days(name, mine)
   local out, cur, before = {}, nil, nil
   for _, r in ipairs(MF.runs(name, mine)) do
@@ -106,7 +109,7 @@ function MF.days(name, mine)
       table.insert(out, 1, cur)
     end
     cur.n = cur.n + 1
-    cur.secs = cur.secs + (r.secs or 0) + (gap and gap > 0 and gap <= BREAK and gap or 0)
+    cur.secs = cur.secs + (r.secs or 0) + walk(gap)
     cur.value = cur.value + (r.value or 0)
     cur.runs[cur.n] = r
     cur.last = r
@@ -122,8 +125,7 @@ end
 function MF.rate(value, secs, each)
   if secs <= 0 then return 0 end
   local v = value * 3600 / secs
-  local d = gdb()
-  if each and each > 0 and not (d and d.farmNoLimit) then v = math.min(v, each * LIMIT) end
+  if each and each > 0 and not MF.noLimit() then v = math.min(v, each * LIMIT) end
   return v
 end
 -- Today there, with the run going on: { n (finished), value, secs }
@@ -137,26 +139,63 @@ local function today(name, r)
     local l = t.day and t.day.last
     local gap = l and (r.start or 0) - (l.start or 0) - (l.secs or 0)
     t.whole = t.value + MR.worth(r).total
-    t.all = t.secs + MR.secs(r) + (gap and gap > 0 and gap <= BREAK and gap or 0)
+    t.all = t.secs + MR.secs(r) + walk(gap)
   else t.whole, t.all = t.value, t.secs end
   return t
 end
 MF.today = today
 
 -- ---------------------------------------------------------------- fresh copies
--- How many different copies of it you've been in within the hour, and the seconds until another opens when that's all of
--- them. nil once you've been in more than the limit: then it isn't one here, and nothing more is said about it.
-function MF.copies(id)
+-- The game doesn't say which copy of a dungeon you're in (12/29/2026: a creature's number is hidden inside), so it's counted
+-- by how you got there: going in is a new copy, unless it's the one you left and nothing has reset it. Kept for each
+-- character: db.fresh[who][dungeon] = { at = { when you went into each }, left, reset }.
+local function book(name)
   local d = gdb()
-  if not d or d.farmNoLimit or not id then return nil end
+  if not (d and name) then return nil end
+  d.fresh = type(d.fresh) == "table" and d.fresh or {}
+  local mine = type(d.fresh[who()]) == "table" and d.fresh[who()] or {}
+  d.fresh[who()] = mine
+  mine[name] = type(mine[name]) == "table" and mine[name] or { at = {} }
+  return mine[name]
+end
+MF.book = book
+local cur = false   -- the dungeon you're in
+local function counted(r)
+  if (r.max or 5) > 10 then return end
+  cur = r.i or false
+  local b = book(r.i)
+  if not b or r.fc then return end
+  r.fc = true
+  local now = server()
+  local same = #b.at > 0 and not b.reset and (not b.left or now - b.left < ITSELF)
+  b.left, b.reset = nil, nil
+  if same then return end
+  for i = #b.at, 1, -1 do if now - b.at[i] >= HOUR then table.remove(b.at, i) end end
+  b.at[#b.at + 1] = now
+end
+local function left()
+  local b = cur and book(cur)
+  if b then b.left = server() end
+  cur = false
+end
+-- Been in more than the limit within an hour: then it isn't one here. Asked again after a day.
+function MF.noLimit()
+  local at = (gdb() or {}).farmNoLimit
+  return type(at) == "number" and server() - at < 86400 and server() >= at
+end
+-- How many copies of it you've been in within the hour, and the seconds until another opens when that's all of them. nil
+-- where there turns out to be no limit: nothing is said about it then.
+function MF.copies(name)
+  local d = gdb()
+  if not d or not name or MF.noLimit() then return nil end
   local now, at, sure = server(), {}, 0
-  for k, t in pairs(type(d.copies) == "table" and d.copies or {}) do
-    if type(t) == "number" and tostring(k):match("^(%d+):") == tostring(id) and now - t < HOUR then
+  for _, t in ipairs((book(name) or { at = {} }).at) do
+    if now - t < HOUR then
       at[#at + 1] = t
       if now - t < HOUR - 120 then sure = sure + 1 end
     end
   end
-  if sure > LIMIT then d.farmNoLimit = true return nil end
+  if sure > LIMIT then d.farmNoLimit = now return nil end
   table.sort(at)
   return #at, #at >= LIMIT and math.max(1, at[#at - LIMIT + 1] + HOUR - now) or 0
 end
@@ -186,7 +225,7 @@ local function lastRun(f)   -- the newest one saved there
   local d = gdb()
   for i = #(d.runs or {}), 1, -1 do
     local r = d.runs[i]
-    if r.id == f.id and MF.solo(r) then return r end
+    if r.id == f.id and MF.solo(r) and (r.value or 0) > 0 then return r end
     if (r.start or 0) < (f.at or 0) - STOP then return nil end
   end
 end
@@ -195,24 +234,24 @@ local function lately(f)
   local r = run()
   if r and not r.inAt and r.id == f.id and MF.solo(r) and MR.secs(r) >= 60 then return r, MF.name(r) end
   local o = lastRun(f)
-  return o, o and MarginGold.runName(o)
+  return o, MF.name(o)
 end
 -- When it's over: you haven't gone back in for a while (while you wait for a fresh copy, a while after it opens).
 local function over(f)
   if not f.out then return false end
-  local _, name = lately(f)
+  local last, name = lately(f)
   local t = name and today(name)
   local days = name and MF.days(name, true) or {}
-  local once = (t and t.n or 0) < 2 and not (days[2] and time() - days[2].at < 7 * 86400)
+  local once = (t and t.n or 0) + (last and last.value == nil and 1 or 0) < 2 and not (days[2] and time() - days[2].at < 7 * 86400)
   local stop = f.out + (once and ONCE or STOP)
-  local _, wait = MF.copies(f.id)
+  local _, wait = MF.copies(f.i)
   if wait and wait > 0 then f.opens = time() + wait end
   if f.opens and not once then stop = math.max(stop, f.opens + BREAK) end
   return time() >= stop, once
 end
 local function howItWent(f)   -- name, the day, its worth
   local o = lastRun(f)
-  local name = o and MarginGold.runName(o)
+  local name = MF.name(o)
   local t = name and today(name)
   if t and t.day and t.n > 1 then return name, t.day end
 end
@@ -221,9 +260,13 @@ function MF.long(secs)   -- "1h 03m", "52 min"
   return m >= 60 and string.format("%dh %02dm", math.floor(m / 60), m % 60) or m .. " min"
 end
 -- Over without its card having been seen (you went into something else): one line in chat.
-local function finish(f)
+local function finish(f, r)
   local d = gdb()
   d.farm = nil
+  if not r then MR.hide() end   -- (outside, or in a battleground: nothing of it stays up)
+  -- two dungeons farmed in turn: not a line at every swap
+  local other = r and r.id ~= f.id and MF.days(MF.name(r), true)[1]
+  if other and time() - (other.last.start or 0) - (other.last.secs or 0) < HOUR then return end
   local name, day = howItWent(f)
   if name and not f.done and not f.closed and MR.on() then
     DEFAULT_CHAT_FRAME:AddMessage(S.gold .. "Margin Tools|r: " .. name .. " farm: " .. day.n .. " runs in " .. MF.long(day.secs) .. ", " .. coins(day.value) .. " \194\183 ~"
@@ -234,10 +277,15 @@ end
 function MF.entered(r)
   local d, f = gdb(), farm()
   if not (d and r) then return end
-  if f and (f.id ~= r.id or f.done or f.out and over(f)) then finish(f) f = nil end
+  counted(r)
+  local closed = nil
+  if f and (f.id ~= r.id or f.done or f.out and over(f)) then
+    if f.id == r.id and f.closed and time() - (f.out or time()) <= STOP then closed = true end   -- (you closed it: a slow walk back doesn't open it)
+    finish(f, r) f = nil
+  end
   if not MF.solo(r) then d.farm = nil return end
   if not f then
-    f = { id = r.id, i = r.i, who = who(), at = r.start, day = date("%Y%m%d", r.start or time()) }
+    f = { id = r.id, i = r.i, who = who(), at = r.start, day = date("%Y%m%d", r.start or time()), closed = closed }
     d.farm = f
   end
   if f.closed then r.hideTracker = true end   -- (the x is for the whole session)
@@ -248,13 +296,22 @@ function MF.outside()
   local d, f = gdb(), farm()
   if not f then return end
   local r = run()
-  if r and not MF.solo(r) then d.farm = nil return end
+  if r and not MF.solo(r) then d.farm = nil MR.hide() return end
+  if r then MF.name(r) end
   f.out = f.out or time()
   if inAny() then finish(f) return end   -- (a battleground)
   if UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then return end
+  if not f.done and over(f) then MF.stop() end
   if MF.view(r) then MR.open() end
 end
+local woke = false
 function MF.placed(inside)
+  if not woke then   -- just logged in (or a /reload): what was over by then doesn't come back
+    woke = true
+    local f = farm()
+    if f and (f.done or time() - (f.out or f.at or 0) > STOP) then gdb().farm = nil end
+  end
+  if not inside then left() end
   if inside then
     MF.entered(run())
     local r = run()
@@ -279,19 +336,25 @@ function MF.reset()
 end
 -- What the game says in chat about a reset (it can be by your own macro or an alt's, too).
 function MF.system(msg)
+  if type(msg) ~= "string" then return end
   local f = farm()
-  if not f or type(msg) ~= "string" then return end
   local name = msg:match(pattern(INSTANCE_RESET_SUCCESS or "%s has been reset.") or "^$")
+  local said = false
   if name then
-    if name == f.i or asked then f.reset, f.why, asked = true, nil, nil end
+    local mine = ((gdb() or {}).fresh or {})[who()]
+    if type(mine) == "table" and type(mine[name]) == "table" then mine[name].reset = true end
+  end
+  if not f then return end
+  if name then
+    if name == f.i or asked then f.reset, f.why, asked, said = true, nil, nil, true book(f.i).reset = true end
   else
     for text, why in pairs({ [INSTANCE_RESET_FAILED or "Cannot reset %s.  There are players still inside the instance."] = "someone's still inside",
         [INSTANCE_RESET_FAILED_OFFLINE or "Cannot reset %s.  There are players offline in your party."] = "someone's offline",
         [INSTANCE_RESET_FAILED_ZONING or "Cannot reset %s.  There are players in your party attempting to zone into an instance."] = "someone's going in" }) do
-      if msg:match(pattern(text) or "^$") then f.why, asked = why, nil end
+      if msg:match(pattern(text) or "^$") then f.why, asked, said = why, nil, true end
     end
   end
-  if MR.shown() then MR.refresh() end
+  if said and MR.shown() then MR.refresh() end
 end
 
 -- ---------------------------------------------------------------- the tracker's farm view
@@ -300,8 +363,9 @@ function MF.view(r)
   local f = farm()
   if not f or not MR.on() or f.closed or not (MarginHub and MarginHub.pick) then return nil end
   if r and r.inAt then return MF.solo(r) and not MF.full(r) and not r.hideTracker and "in" or nil end
+  if MF.full(f) or MarginUI.quiet and MarginUI.quiet() then return nil end
   if f.done then return "done" end
-  if not f.out or MF.full(f) or MarginUI.quiet and MarginUI.quiet() then return nil end
+  if not f.out then return nil end
   local last = lately(f)
   return last and "out" or nil
 end
@@ -379,7 +443,7 @@ function MF.tick()
   if V.kind == "in" then MarginUI.setText(V.time, MarginGold.clock(MR.secs(r)))
   elseif V.kind == "wait" then
     local s = farm()
-    local _, wait = MF.copies(s and s.id)
+    local _, wait = MF.copies(s and s.i)
     if not wait or wait <= 0 then MR.refresh() else MarginUI.setText(V.time, MarginGold.clock(wait)) end
   end
   if V.ten < 10 then return end
@@ -393,9 +457,10 @@ function MF.stop()
   if not f or f.done or not f.out then return end
   local is, once = over(f)
   if not is or InCombatLockdown and InCombatLockdown() then return end
-  if once or not howItWent(f) then d.farm = nil MR.hide() return end
+  -- (only for someone who had it up: not closed, not on Full clear, not in Quiet mode)
+  if once or f.closed or not (V and V.kind) or MF.full(f) or MarginUI.quiet and MarginUI.quiet() or not howItWent(f) then d.farm = nil MR.hide() return end
   f.done = true
-  MR.refresh()
+  if MR.shown() then MR.refresh() end
 end
 -- The x: inside, the tracker stays away for the rest of this session; on the card, it's over.
 function MF.close()
@@ -435,7 +500,7 @@ local function clean()
   for _, x in ipairs({ V.word, V.note, V.time, V.gold, V.how, V.usual, V.after, V.more, V.reset, V.farm, V.full }) do x:Hide() end
   for _, x in ipairs(V.rules) do x:Hide() end
   for _, x in ipairs(V.rows) do x[1]:Hide() x[2]:Hide() end
-  for _, x in ipairs(V.bosses) do x[1]:Hide() x[2]:Hide() x[3]:Hide() end
+  for _, x in ipairs(V.bosses) do x[1]:Hide() x[2]:Hide() x[3]:Hide() if x[4] then x[4]:Hide() end end
   for _, x in ipairs(V.ways) do x:Hide() end
 end
 -- "Today, 4 runs", gold per hour with the walk back in, fresh copies: under both views.
@@ -459,6 +524,15 @@ local function bossRow(i, y, b)
   put(x[1], "l", y, (b.killed or b.skip) and grey(b.name) or b.name)
   x[1]:SetPoint("TOPLEFT", PAD + 16, y)
   put(x[3], "l", y, b.killed and TICK or "")
+  if b.secret then   -- (a name the game hides from addons: shown, never read)
+    if not x[4] then x[4] = MarginHub.text(V, 12, "white") end
+    x[1]:Hide()
+    x[4]:ClearAllPoints()
+    x[4]:SetPoint("TOPLEFT", PAD + 16, y)
+    x[4]:SetTextColor(MarginUI.rgb(b.killed and "grey" or "white"))
+    pcall(x[4].SetText, x[4], b.secret[1])
+    x[4]:Show()
+  end
   put(x[2], "r", y, b.rare and ((b.here and S.gold .. "here|r " or "") .. DRAGON) or "")
   return y - 17
 end
@@ -474,7 +548,7 @@ function MF.bossRows(r, name)
   end
   for _, b in ipairs(all) do
     if not taken[b.name] then
-      if b.killed or b.rare and b.here then out[#out + 1] = { name = b.name, killed = b.killed, rare = b.rare, here = b.here }
+      if b.killed or b.rare and b.here then out[#out + 1] = { name = b.name, killed = b.killed, rare = b.rare, here = b.here, secret = b.secret }
       elseif not b.rare then skip[#skip + 1] = { name = b.name, skip = true } end
     end
   end
@@ -515,7 +589,7 @@ local function inside(win, r, compact)
     y = y - 3
   end
   rule(2, y)
-  return totals(y - 8, t, r, r.id)
+  return totals(y - 8, t, r, r.i)
 end
 local function outside(win, compact)
   local f = farm()
@@ -523,7 +597,7 @@ local function outside(win, compact)
   MR.title(name)
   local cur = last.value == nil and last or nil   -- (not saved yet: it is once you reset it, or after ten minutes)
   local t = today(name, cur)
-  local used, wait = MF.copies(f.id)
+  local used, wait = MF.copies(f.i)
   local y = -10
   local function resetRow()
     if f.reset then put(V.after, "l", y - 2, "It's reset. Go back in.") y = y - 24 return end
@@ -587,7 +661,7 @@ local function outside(win, compact)
   y = y - 9
   resetRow()
   rule(2, y)
-  return totals(y - 8, t, cur, f.id)
+  return totals(y - 8, t, cur, f.i)
 end
 -- The day's card, like a cleared dungeon's: "5 runs", what they made, the best drop.
 local function done(f)
@@ -606,6 +680,11 @@ end
 function MF.draw(win, r)
   if not (MarginHub and MarginHub.pick) then return false end
   local kind = MF.view(r)
+  if not kind and not r then   -- no run and nothing to say about the last one: an empty window isn't left standing
+    if V then V.kind = false V:Hide() end
+    MR.hide()
+    return true
+  end
   if not kind and not V then if not MF.switched(r) then return false end end
   V = V or build(win)
   MF.frame = V
@@ -642,12 +721,19 @@ end
 function MF.room(r) return V and V:IsShown() and not V.kind and MF.switched(r) and 28 or 0 end
 
 local ev = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_UNGHOST", "PLAYER_ALIVE", "GROUP_ROSTER_UPDATE", "PLAYER_REGEN_ENABLED" }) do pcall(ev.RegisterEvent, ev, e) end
+for _, e in ipairs({ "PLAYER_UNGHOST", "PLAYER_ALIVE", "GROUP_ROSTER_UPDATE", "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT" }) do pcall(ev.RegisterEvent, ev, e) end
 ev:SetScript("OnEvent", function(_, event)
+  if event == "PLAYER_LOGOUT" then   -- (time logged out is time outside)
+    if cur then left() end
+    local f = farm()
+    if f then f.out = f.out or time() end
+    return
+  end
   if MarginUI.on and not MarginUI.on("dungeons") or not farm() then return end
   local r = run()
   if event == "GROUP_ROSTER_UPDATE" then
-    if r and r.inAt and not MF.solo(r) then gdb().farm = nil if MR.shown() then MR.refresh() end end
+    if r and r.inAt then if not MF.solo(r) then gdb().farm = nil if MR.shown() then MR.refresh() end end
+    elseif GetNumGroupMembers and (GetNumGroupMembers() or 0) > 1 and not farm().done then gdb().farm = nil MR.hide() end   -- (off to something else)
   elseif event == "PLAYER_REGEN_ENABLED" then if not (r and r.inAt) then pcall(MF.stop) end
   elseif not inAny() then pcall(MF.outside) end
 end)
