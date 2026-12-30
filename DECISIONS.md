@@ -64,6 +64,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **The bot also has /movers and /dungeon, and posts the week's records** (12/23/2026, Zach: "Have the bot populate the biggest movers as well", "Dungeon as
   well. Weekly leaderboard post on Monday nights would be great too", then "Turn them on"): pictures drawn each hour (`tools/bot_lists.py`), in /best's look. The
   records go in #dungeon-runs on Mondays at 8 PM Pacific, the night before the boards start over; only names people chose to show. No post in a week without runs.
+- **The bot's picture is the logo alone, see-through and as big as Discord's circle allows** (12/29/2026, Zach: "Seems very small", then "Go transparent" over a larger one on navy): `design/bot-logo.png`. On light Discord
+  the gold is pale; that was known. The app's own icon and the site's icons stay on navy.
 - **The Margin bot on Discord** (12/23/2026, Zach: "create our own Margin bot for the server", "Let's build out the bot"): called Margin.
   Prices, today's best, release posts and the Users role; it never reads messages. Separate from the uploads Worker so neither breaks the other.
 - **The bot's /price is a table, without percentages** (12/23/2026, Zach: "Go with the 4, the table, but clean up the image itself"): one flat panel, coins

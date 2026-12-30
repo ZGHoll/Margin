@@ -13,6 +13,7 @@ on:
       - 'cloudflare/price-table.bin'
       - 'tools/discord_bot.py'
       - 'design/bot-banner.png'
+      - 'design/bot-logo.png'
       - 'site/app.json'
   workflow_dispatch:
     inputs:
@@ -51,7 +52,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           BOT_TEST: ${{ inputs.test }}
         run: |
-          if git diff --name-only $(cat before) HEAD | grep -qx design/bot-banner.png; then export NEW_PICTURES=1; fi
+          if git diff --name-only $(cat before) HEAD | grep -qxE "design/bot-(banner|logo).png"; then export NEW_PICTURES=1; fi
           python3 tools/discord_bot.py setup
       - name: Post the commands in #updates when there's a new one
         env:

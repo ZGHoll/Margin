@@ -263,7 +263,7 @@ def setup():
     if app.get("description") != ABOUT or not app.get("icon"):
         discord("PATCH", "/applications/@me", {"description": ABOUT, "icon": logo})
     if not me.get("avatar") or not me.get("banner") or os.environ.get("NEW_PICTURES"):   # Discord limits how often they can change
-        discord("PATCH", "/users/@me", {"avatar": logo, "banner": picture("design/bot-banner.png")})
+        discord("PATCH", "/users/@me", {"avatar": picture("design/bot-logo.png"), "banner": picture("design/bot-banner.png")})
         print("Logo and banner: set")
     roles = {r["id"]: r for r in discord("GET", f"/guilds/{GUILD}/roles")}
     top = max((roles[r]["position"] for r in discord("GET", f"/guilds/{GUILD}/members/{me['id']}")["roles"]), default=0)
