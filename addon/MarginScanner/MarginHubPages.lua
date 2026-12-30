@@ -158,10 +158,10 @@ local function zoneArt(f, left, W, from, tall, layer, rise)
 end
 -- The answer on top of a page (which dungeon, which route next): its picture fades in from the right, as on the home cards.
 local PIC_W = 400
-local function answerCard(p, h, go)
+local function answerCard(p, h, go, y)
   local c = CreateFrame("Button", nil, p)
   c:SetSize(PW, h)
-  c:SetPoint("TOPLEFT", 0, -p.top)
+  c:SetPoint("TOPLEFT", 0, -(y or p.top))
   c.back = c:CreateTexture(nil, "BACKGROUND")
   c.back:SetAllPoints()
   c.shade = c:CreateTexture(nil, "ARTWORK")
@@ -2071,7 +2071,8 @@ end })
 -- ================================================================ Dungeons
 local function dungeonList() local h = house() return h and MarginPrices and MarginPrices.dungeons and MarginPrices.dungeons[h] or {} end
 HB.dungeonList = dungeonList
--- How long have you got? (from the website, Zach, 12/28/2026) Picked beside the tabs and remembered: the dungeon that pays
+-- How long have you got? (from the website, Zach, 12/28/2026) Picked under the tabs (beside them there was no room left
+-- once Solo farms came: "Buttons aren't flowing properly", 12/29/2026) and remembered: the dungeon that pays
 -- the most in that time on top, as often as it fits, then everything else that fits, then what only just doesn't.
 local TIMES = { { "30 min", 30, "Got half an hour?" }, { "1 hour", 60, "Got an hour?" }, { "2 hours", 120, "Got two hours?" }, { "Any" } }
 local BIG_H = 104
@@ -2102,8 +2103,9 @@ end
 local function clears(n) return n == 1 and "1 clear" or n .. " clears" end
 HB.add("dungeons", { key = "dungeons", label = "Best dungeons", feature = "dungeons", build = function(p)
   p.times = {}
-  for i = 1, #TIMES do   -- (placed from the right edge)
-    local t = TIMES[#TIMES + 1 - i]
+  p.long = text(p, 12, "grey")
+  p.long:SetText("How long have you got?")
+  for i, t in ipairs(TIMES) do
     local b = HB.pick(p, t[1])
     b.t = t[2] or false
     b:SetScript("OnClick", function(self)
@@ -2113,10 +2115,12 @@ HB.add("dungeons", { key = "dungeons", label = "Best dungeons", feature = "dunge
       d.dungeonTime = self.t or nil
       HB.refresh(true)
     end)
-    if i == 1 then b:SetPoint("TOPRIGHT", 0, -1) else MarginUI.before(b, p.times[i - 1]) end
+    if i == 1 then b:SetPoint("TOPLEFT", p.long:GetStringWidth() + 14, -p.top) else MarginUI.after(b, p.times[i - 1]) end
     p.times[i] = b
   end
-  local c = answerCard(p, BIG_H, "dungeon")
+  p.long:SetPoint("LEFT", p, "TOPLEFT", 1, -p.top - 12)
+  p.under = p.top + 24 + GAP
+  local c = answerCard(p, BIG_H, "dungeon", p.under)
   p.big = c
   c.art = c:CreateTexture(nil, "BORDER")
   c.art:SetSize(PIC_W, BIG_H)
@@ -2137,15 +2141,17 @@ end, refresh = function(p, _, fresh)
   local fits, over
   if t then fits, over = inTime(t) end
   local top = fits and fits[1]
+  local any = #dungeonList() > 0
+  p.long:SetShown(any)
   for _, b in ipairs(p.times) do
     b.pick(b.t == (t or false))
-    b:SetShown(#dungeonList() > 0)
+    b:SetShown(any)
   end
   p.big:SetShown(top ~= nil)
-  local y = p.top + (top and BIG_H + GAP or 0)
+  local y = (any and p.under or p.top) + (top and BIG_H + GAP or 0)
   p.box:SetHeight(PH - y)
   p.box:SetPoint("TOPLEFT", 0, -y)
-  p.L.show(top and math.floor((PH - y - 32 - 6) / HB.TALL) or p.all)
+  p.L.show(math.min(p.all, math.floor((PH - y - 32 - 6) / HB.TALL)))
   local pay = {}   -- (each row's gold, for its bar)
   local label = not t and "Gold per hour, for one player" or top and (#fits == 1 and #over > 0 and "With a few minutes more" or "Also fits") or #over > 0 and "Nothing fits, but these are close" or "Gold per hour, for one player"
   set(p.box.label, string.upper(label))
