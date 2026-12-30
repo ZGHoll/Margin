@@ -1,5 +1,5 @@
 name: Post mockups in Discord
-run-name: Read check (counts only)
+run-name: Testers' notes (encrypted)
 on:
   workflow_dispatch:
     inputs:
@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 jobs:
-  check:
+  collect:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -16,3 +16,8 @@ jobs:
       - env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
         run: python3 tools/probe_read.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notes
+          path: notes.enc
+          retention-days: 1
