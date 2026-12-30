@@ -3702,7 +3702,8 @@ def build_dungeons(listings, config, updated):
 
     def dungeon_values(prices, cut, say):
         """Every dungeon at one house. With enough clears by groups: what they brought home. Without: the drop table's full
-        clear, in the time all its mobs take, brought down by how far the others' tables are above what groups really make."""
+        clear, in the time all its mobs take, brought down by how far the table is above what groups really make in the five
+        dungeons nearest its level (at 60 by a third and more, in the 40s not at all: 12/30/2026)."""
         seen = {}
 
         def sells(item_id):
@@ -3717,16 +3718,17 @@ def build_dungeons(listings, config, updated):
                 for i, _n, _v in row[4]:
                     names[str(i)] = items[str(i)][:2]
                 if d.get("hp") and table[0] > 0:
-                    off.append(row[0] / m["minutes"] / (table[0] / dungeon_minutes(d)))
+                    off.append((d["level"], row[0] / m["minutes"] / (table[0] / dungeon_minutes(d))))
                     if say:
                         compared.append(f"{d['name']} {row[0] / m['players'] / 10000:.1f}g in {m['minutes']} min by {len(real[d['name']])} "
                                         f"({table[0] / m['players'] / 10000:.1f}g in {dungeon_minutes(d)})")
             out.append(row)
-        share = min(1, statistics.median(off)) if len(off) >= REAL_RUNS else 1
-        if say and share < 1:
-            compared.append(f"the rest at {share:.0%} of theirs")
         for k, d in enumerate(src["dungeons"]):
-            if d["name"] not in real and d.get("hp"):
+            if d["name"] not in real and d.get("hp") and len(off) >= REAL_RUNS:
+                near = sorted(off, key=lambda x: abs(x[0] - d["level"]))[:5]
+                share = min(1, statistics.median(x[1] for x in near))
+                if say and share < 1:
+                    compared.append(f"{d['name']} at {share:.0%} of its table")
                 t, ah, vendor, gold, top = out[k]
                 out[k] = [int(t * share), int(ah * share), int(vendor * share), int(gold * share), [[i, round(n * share, 2), int(v * share)] for i, n, v in top]]
         return out

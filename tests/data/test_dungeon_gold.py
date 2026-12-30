@@ -61,6 +61,15 @@ a, b = many["Scholomance"][1], none["Scholomance"][1]
 check("three that are off bring the estimates down with them", 0 < a[0] < b[0] * 0.9 and many["Scholomance"][0]["real"] is False, (a[:4], b[:4]))
 check("all of it, by the same share", abs(a[3] / b[3] - a[0] / b[0]) < 0.01 and a[4][0][0] == b[4][0][0] and a[4][0][1] < b[4][0][1], (a, b))
 check("a dungeon with its own clears isn't touched by that", many["Stratholme: Live"][1][3] == row[3], many["Stratholme: Live"][1])
+# ...the ones nearest its level: a farm at 60 worth little says nothing about the 20s, when there are enough of its own
+u.REAL_DUNGEON_MINUTES.clear()
+def at(name, id, bosses, gold, start): return [(w, {"i": name, "id": id, "start": start + k, "secs": 1800, "clear": 1800, "size": 5, "money": gold, "b": bosses, "items": {}}) for k, w in enumerate("aab")]
+D = {d["name"]: d for d in json.load(open(ROOT / "dungeons" / "dungeon_loot.json", encoding="utf-8"))["dungeons"]}
+low, high = ["Ragefire Chasm", "Wailing Caverns", "The Deadmines", "Shadowfang Keep", "Blackfathom Deeps"], ["Stratholme: Live", "Stratholme: Undead", "Blackrock Spire: Lower", "Scholomance", "Blackrock Spire: Upper"]
+rows = [x for k, n in enumerate(low) for x in at(n, D[n]["map"], D[n]["bosses"], 10 ** 6, k * 100)] + [x for k, n in enumerate(high) for x in at(n.split(":")[0], D[n]["map"], D[n]["bosses"], 100, 5000 + k * 100)]
+both = build(*[(w, [r for x, r in rows if x == w]) for w in "ab"])
+check("low levels that pay well: the Stockade's estimate stays", both["The Stockade"][1][0] == none["The Stockade"][1][0], (both["The Stockade"][1][:4], none["The Stockade"][1][:4]))
+check("60s that don't: Dire Maul's comes down", both["Dire Maul: North"][1][0] < none["Dire Maul: North"][1][0] * 0.1, (both["Dire Maul: North"][1][:4], none["Dire Maul: North"][1][:4]))
 # Forever's own dungeons were worth one player's loot for the whole group
 new = lambda start: {"i": "Blackmaw Hold", "id": 2974, "start": start, "secs": 1500, "clear": 1500, "size": 5, "lvl": 60, "money": 30000, "b": ["A"], "items": {}}
 own = build(("a", [new(1), new(2)]), ("b", [new(3)]))["Blackmaw Hold"]
