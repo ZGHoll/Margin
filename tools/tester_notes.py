@@ -2,14 +2,16 @@
 """What the Testers wrote in Discord's #general-testing, and what anyone posted in #ideas and #bug-reports (Zach, 12/30/2026:
 "Do it once a week. Every Monday morning.", then "I think it's reasonable to have the bot able to read the ideas and bug reports threads").
 
-    python3 tools/tester_notes.py everywhere <folder> [<message id>]   all three: the Monday one
-    python3 tools/tester_notes.py idea <folder>                        the newest post in #ideas, with its thread
-    python3 tools/tester_notes.py thanks <post id>                     answers in that post's thread, once (THANKS)
-
     python3 tools/tester_notes.py <folder> [<message id>]
 
-puts notes.json and the pictures in the folder: every Tester's message, only those after the message id when there's one, with the bot's
-own posts between them (what they were answering). In the channel only people with the Testers role; in the forums everyone.
+puts notes.json and the pictures in the folder: every message, only those after the message id when there's one, with the bot's own
+posts between them (what they were answering). In the channel only people with the Testers role; in the forums everyone. A message
+from a forum has "forum", "post" (its id) and "title". **The Monday task runs this. Its own text was written before the forums were
+added and only names #general-testing: posts from the forums go on the list the same way, by the same rules.** The first reading of
+the forums starts at their beginning, whatever message id it gets (BEFORE_FORUMS).
+
+    python3 tools/tester_notes.py idea <folder>      the newest post in #ideas, with its thread
+    python3 tools/tester_notes.py thanks <post id>   answers in that post's thread, once (THANKS), only when Zach asks
 
 The bot's token is only on GitHub, and this repository is public. So this makes a key for one run, starts "Testers'
 notes" (tester-notes.yml) with its public half, waits, opens what comes back, and the key is gone with this program. The log there has
@@ -27,6 +29,7 @@ import discord_bot as bot
 
 REPO, FLOW = "ZGHoll/Margin", "tester-notes.yml"
 FORUMS = ("ideas", "bug-reports")
+BEFORE_FORUMS = 1588047920534392985   # the last message gone through before they were read too
 THANKS = "Idea taken down and logged. Thanks!"   # Zach's words, 12/30/2026
 MOST, PICTURE = 5000, 8_000_000   # messages looked through; bytes of one picture
 CONTENT = 1 << 18 | 1 << 19       # the app's flags for Message Content Intent
@@ -267,7 +270,7 @@ def after(folder, last):
     """Leaves only what's newer than the last message already gone through (Discord's ids go up with time)."""
     path = Path(folder, "notes.json")
     out = json.loads(path.read_text(encoding="utf-8"))
-    new = [n for n in out if int(n["id"]) > int(last or 0)]
+    new = [n for n in out if int(n["id"]) > int(last or 0) or "forum" in n and int(last or 0) <= BEFORE_FORUMS]
     path.write_text(json.dumps(new, ensure_ascii=False, indent=1), encoding="utf-8")
     keep = {f.get("file") for n in new for f in n.get("files", [])}
     for f in Path(folder).iterdir():
@@ -308,7 +311,7 @@ def answer(post):
     print("\n".join(l.split("Z ", 1)[-1] for l in log.splitlines() if re.search(r"Z (Answered in|Already answered)", l)) or "It ran, but didn't say what it did: look at the post")
 
 
-def fetch(folder, last=0, what="testing"):
+def fetch(folder, last=0, what="everywhere"):
     name = "notes-" + secrets.token_hex(4)
     with tempfile.TemporaryDirectory() as d:
         private = Path(d, "private")
@@ -320,7 +323,7 @@ def fetch(folder, last=0, what="testing"):
         unlock(Path(d, "locked"), private, folder)
     new, newest = after(folder, last)
     theirs = [n for n in new if not n.get("bot")]
-    print(f"{len(theirs)} new{' from testers' if what == 'testing' else ''}, in {folder}. Newest message: {newest}")
+    print(f"{len(theirs)} new, {len([n for n in theirs if 'forum' in n])} of them in #ideas and #bug-reports, in {folder}. Newest message: {newest}")
 
 
 if __name__ == "__main__":
@@ -334,8 +337,6 @@ if __name__ == "__main__":
             lock(*gather(os.environ.get("WHAT") or "testing"), base64.b64decode(os.environ["LOCK"]), "locked")
     elif len(args) == 2 and args[0] == "idea":
         fetch(args[1], 0, "idea")
-    elif len(args) in (2, 3) and args[0] == "everywhere" and (len(args) == 2 or args[2].isdigit()):
-        fetch(args[1], args[2] if len(args) == 3 else 0, "everywhere")
     elif len(args) == 2 and args[0] == "thanks" and args[1].isdigit():
         answer(args[1])
     elif args == ["notice"]:

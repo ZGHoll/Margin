@@ -44,6 +44,14 @@ with tempfile.TemporaryDirectory() as d:
     new, newest = tn.after(d / "out", "105")
     check("nothing new: nothing, the place is kept, no pictures left", new == [] and newest == "105" and not (d / "out" / "105-0.png").exists(), (new, newest))
 
+    # the forums: from their beginning the first time, then like the rest
+    mixed = [{"id": str(tn.BEFORE_FORUMS - 5), "text": "an old idea", "forum": "ideas"}, {"id": str(tn.BEFORE_FORUMS - 3), "text": "an old note"}, {"id": str(tn.BEFORE_FORUMS + 9), "text": "a new one"}]
+    (d / "out" / "notes.json").write_text(json.dumps(mixed), encoding="utf-8")
+    new, newest = tn.after(d / "out", tn.BEFORE_FORUMS)
+    check("the first time, older posts in the forums count too", [n["text"] for n in new] == ["an old idea", "a new one"] and newest == str(tn.BEFORE_FORUMS + 9), (new, newest))
+    (d / "out" / "notes.json").write_text(json.dumps(mixed), encoding="utf-8")
+    check("after that they don't come back", tn.after(d / "out", newest)[0] == [])
+
 # the log is public: counts only
 answers = {"/applications/@me": {"flags": 1 << 19}, "/users/@me": {"id": "me"}, f"/guilds/{tn.bot.GUILD}/roles": [{"name": "Testers", "id": "r"}],
            f"/guilds/{tn.bot.GUILD}/channels": [{"name": "general-testing", "id": "55", "type": 0}], "/channels/55/messages?limit=100": page,
