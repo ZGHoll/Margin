@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""What the Testers wrote in Discord's #general-testing, and what anyone posted in #ideas and #bug-reports (Zach, 12/30/2026:
-"Do it once a week. Every Monday morning.", then "I think it's reasonable to have the bot able to read the ideas and bug reports threads").
+"""What the Testers wrote in Discord's #general-testing and #mockups, and what anyone posted in #ideas and #bug-reports (Zach, 12/30/2026:
+"Do it once a week. Every Monday morning.", then "I think it's reasonable to have the bot able to read the ideas and bug reports threads", then "Yes, include it" to #mockups).
 
     python3 tools/tester_notes.py <folder> [<message id>]
 
 puts notes.json and the pictures in the folder: every message, only those after the message id when there's one, with the bot's own
-posts between them (what they were answering). In the channel only people with the Testers role; in the forums everyone. A message
-from a forum has "forum", "post" (its id) and "title". **The Monday task runs this. Its own text was written before the forums were
-added and only names #general-testing: posts from the forums go on the list the same way, by the same rules.** The first reading of
+posts between them (what they were answering). In the two channels only people with the Testers role; in the forums everyone. A
+message from a channel has "channel" (an answer in #mockups is about the mockup above it, or the one it "answers"); one from a forum has "forum", "post" (its id) and "title". **The Monday task runs this. Its own text was written before the forums and
+#mockups were added and only names #general-testing: what comes from those goes on the list the same way, by the same rules.** The first reading of
 the forums starts at their beginning, whatever message id it gets (BEFORE_FORUMS).
 
     python3 tools/tester_notes.py idea <folder>      the newest post in #ideas, with its thread
@@ -17,7 +17,7 @@ The bot's token is only on GitHub, and this repository is public. So this makes 
 notes" (tester-notes.yml) with its public half, waits, opens what comes back, and the key is gone with this program. The log there has
 counts only: no names, no words. Never put the notes, or a tester's name, in this repository.
 There: python3 tools/tester_notes.py github, with DISCORD_BOT_TOKEN and LOCK.
-NOTICE is what people were told, in all three places. If what happens here changes, change it too and post it again:
+NOTICE is what people were told, in #general-testing and both forums (whoever sees #mockups sees #general-testing). If what happens here changes, change it too and post it again:
 the workflow's "notice" box (python3 tools/tester_notes.py notice). The same words are never posted twice.
 The bot needs "Message Content Intent" on (Discord's developer page > Bot), or every message comes back empty.
 """
@@ -28,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import discord_bot as bot
 
 REPO, FLOW = "ZGHoll/Margin", "tester-notes.yml"
+ROOMS = (bot.TESTING, "mockups")   # private: Zach, Testers and the bot
 FORUMS = ("ideas", "bug-reports")
 BEFORE_FORUMS = 1588047920534392985   # the last message gone through before they were read too
 THANKS = "Idea taken down and logged. Thanks!"   # Zach's words, 12/30/2026
@@ -37,10 +38,10 @@ CONTENT = 1 << 18 | 1 << 19       # the app's flags for Message Content Intent
 
 TITLE = "How your feedback gets collected"
 NOTICE = """## How your feedback gets collected
-Every Monday morning, the Margin bot gathers what **Testers** post in #general-testing, and every post in **#ideas** and **#bug-reports** with its replies, words and screenshots, into one list: bugs, changes, ideas, and what's ready to test again. Suln decides what gets built.
+Every Monday morning, the Margin bot gathers what **Testers** post in #general-testing and #mockups, and every post in **#ideas** and **#bug-reports** with its replies, words and screenshots, into one list: bugs, changes, ideas, and what's ready to test again. Suln decides what gets built.
 
 **What's collected**
-Those three places only, including what's already there. No other channels, and no DMs.
+Those four places only, including what's already there. No other channels, and no DMs.
 
 **Where it goes**
 Suln's own private list, with your Discord name next to what you reported. It isn't put on the website or in the public code.
@@ -206,9 +207,9 @@ def thanks(post):
 def collect():
     me = ready()
     role = next((r["id"] for r in get(f"/guilds/{bot.GUILD}/roles") if r["name"] == "Testers"), None) or sys.exit("ERROR: no Testers role")
-    where, testers = bot.channel(bot.TESTING), {}
-    messages = history(where)
-    for who in {m["author"]["id"] for m in messages if not m["author"].get("bot") and not m.get("webhook_id")}:
+    rooms, testers = {name: bot.channel(name) for name in ROOMS}, {}
+    talk = {name: history(where) for name, where in rooms.items()}
+    for who in {m["author"]["id"] for messages in talk.values() for m in messages if not m["author"].get("bot") and not m.get("webhook_id")}:
         try:
             member = bot.discord("GET", f"/guilds/{bot.GUILD}/members/{who}")
         except SystemExit as e:
@@ -217,9 +218,14 @@ def collect():
             sys.exit("ERROR: looking up a member didn't work")
         if role in member["roles"]:
             testers[who] = member.get("nick") or member["user"].get("global_name") or member["user"]["username"]
-    out, files = notes(messages, testers, me, where)
+    out, files = [], {}
+    for name, messages in talk.items():
+        found, pictures = notes(messages, testers, me, rooms[name])
+        out += [{**n, "channel": name} for n in found]
+        files.update(pictures)
+    out.sort(key=lambda n: int(n["id"]))
     theirs = [n for n in out if not n.get("bot")]
-    print(f"{len(messages)} messages looked through, {len(theirs)} from {len(testers)} testers, {len(files)} pictures")
+    print(f"{sum(map(len, talk.values()))} messages looked through, {len(theirs)} from {len(testers)} testers, {len(files)} pictures")
     return out, files
 
 

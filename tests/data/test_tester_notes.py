@@ -54,7 +54,8 @@ with tempfile.TemporaryDirectory() as d:
 
 # the log is public: counts only
 answers = {"/applications/@me": {"flags": 1 << 19}, "/users/@me": {"id": "me"}, f"/guilds/{tn.bot.GUILD}/roles": [{"name": "Testers", "id": "r"}],
-           f"/guilds/{tn.bot.GUILD}/channels": [{"name": "general-testing", "id": "55", "type": 0}], "/channels/55/messages?limit=100": page,
+           f"/guilds/{tn.bot.GUILD}/channels": [{"name": "general-testing", "id": "55", "type": 0}, {"name": "mockups", "id": "56", "type": 0}], "/channels/55/messages?limit=100": page,
+           "/channels/56/messages?limit=100": [],
            f"/guilds/{tn.bot.GUILD}/members/t1": {"roles": ["r"], "nick": "Tester One", "user": {"username": "one"}},
            f"/guilds/{tn.bot.GUILD}/members/me": {"roles": [], "user": {"username": "margin"}}}
 def discord(method, path, body=None):
@@ -68,6 +69,15 @@ with contextlib.redirect_stdout(log):
     out, _ = tn.collect()
 check("collects, and someone who left the server is no error", len(out) == 3, out)
 check("the log has counts only", "Tester" not in log.getvalue() and "newest" not in log.getvalue() and "2 from 1 testers" in log.getvalue(), log.getvalue())
+# what testers say about a mockup, in its own channel: the same rules
+answers["/channels/56/messages?limit=100"] = [msg(104, "x9", "not a tester"), msg(103, "t1", "I like the first one"), msg(100, "me", "a mockup")]
+with contextlib.redirect_stdout(io.StringIO()) as log:
+    both, _ = tn.collect()
+check("both channels, in order, testers only, and which one", [(n["id"], n["channel"]) for n in both] ==
+      [("100", "mockups"), ("101", "general-testing"), ("102", "general-testing"), ("103", "mockups"), ("105", "general-testing")], both)
+check("a link to it where it was said", both[3]["link"].endswith("/56/103") and both[3]["who"] == "Tester One" and both[0].get("bot"), both[3])
+check("one count for both", "3 from 1 testers" in log.getvalue(), log.getvalue())
+answers["/channels/56/messages?limit=100"] = []
 # the forums: posts and their threads, not the pinned examples; "idea" is the newest post alone
 G = f"/guilds/{tn.bot.GUILD}"
 answers[f"{G}/channels"] += [{"name": "ideas", "id": "70", "type": 15}, {"name": "bug-reports", "id": "80", "type": 15}, {"name": "ideas", "id": "71", "type": 0}]
@@ -138,7 +148,7 @@ with contextlib.redirect_stdout(io.StringIO()):
     idea, _ = tn.gather("idea")
 check("again: only the forum's older wording is changed", [(x[0], x[1]) for x in sent] == [("PATCH", "/channels/402/messages/402")], sent)
 check("the notice isn't an idea", idea[0]["post"] == "300", idea[:1])
-check("it says what's collected, and where", all(w in tn.NOTICE for w in ("#general-testing", "#ideas", "#bug-reports", "no DMs", "before Monday")))
+check("it says what's collected, and where", all(w in tn.NOTICE for w in ("#general-testing", "#mockups", "four places", "#ideas", "#bug-reports", "no DMs", "before Monday")))
 tn.bot.discord = discord
 answers["/applications/@me"]["flags"] = 0
 try:
