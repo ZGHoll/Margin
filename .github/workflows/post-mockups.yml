@@ -1,7 +1,7 @@
 name: Post mockups in Discord
 run-name: Mockups ${{ inputs.draft }}
 
-# Posts pictures with their notes in #general-testing. Started by tools/post_mockups.py, which puts them in a draft
+# Posts pictures with their notes in #mockups (test versions in #general-testing). Started by tools/post_mockups.py, which puts them in a draft
 # release first (the bot's token is only here) and deletes it afterwards.
 on:
   workflow_dispatch:

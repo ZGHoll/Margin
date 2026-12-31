@@ -50,7 +50,7 @@ with tempfile.TemporaryDirectory() as d:
     pm.bot.upload = lambda where, message, files: sent.append((where, pm.texts(message)[0], sorted(files)))
     pm.time.sleep = lambda s: None
     pm.post(d)
-    check("both, in order, in #general-testing", sent == [("general-testing", "### One\nFirst.", ["a.png"]), ("general-testing", "### Two\nSecond.", ["a.png", "b.png"])], sent)
+    check("both, in order, in #mockups", sent == [("mockups", "### One\nFirst.", ["a.png"]), ("mockups", "### Two\nSecond.", ["a.png", "b.png"])], sent)
     there.append({"author": {"id": "me"}, **pm.message(one)})
     there.append({"author": {"id": "someone"}, **pm.message(two)})
     sent.clear()
@@ -91,7 +91,17 @@ with tempfile.TemporaryDirectory() as d:
     pm.bot.discord = keep
     put([{**one, "to": "lina_x"}, two])
     said, code = run()
-    check("one of each: each where it belongs", [s[0] for s in sent] == ["dm7", "general-testing"] and "#general-testing: 1 posted" in said, (sent, said))
+    check("one of each: each where it belongs", [s[0] for s in sent] == ["dm7", "mockups"] and "#mockups: 1 posted" in said, (sent, said))
+    # a test version goes where versions are tried, a mockup made from a suggestion links to it (12/30/2026)
+    put([{**one, "files": ["t.zip", "a.png"]}, two])
+    said, code = run()
+    check("a zip in #general-testing, a picture in #mockups", [s[0] for s in sent] == ["general-testing", "mockups"] and said == "#general-testing: 1 posted, 0 already there\n#mockups: 1 posted, 0 already there\n", (sent, said))
+    link = f"https://discord.com/channels/{pm.bot.GUILD}/123/456"
+    put([{**one, "from": link}])
+    m = pm.message(pm.read(d)[0])["components"][0]["components"]
+    check("a button to the suggestion, under the picture", [c["type"] for c in m] == [10, 12, 1] and m[2]["components"] == [{"type": 2, "style": 5, "label": "See the suggestion", "url": link}], m)
+    check("without a suggestion: no button", [c["type"] for c in pm.message(one)["components"][0]["components"]] == [10, 12])
+    check("a link to anywhere else: refused", all(refused([{**one, "from": x}]) for x in ("", "https://example.com/1/2", "https://discord.com/channels/1/2/3", link + "?x=1", link + "/")))
     for who in ("nobody_here", "lina"):   # (the second is a bot)
         put([{**one, "to": who}])
         said, code = run()
