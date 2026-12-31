@@ -6,18 +6,19 @@
 --    all price moves, the best dungeons (each opening on its loading screen) and every farm route.
 -- Nothing here does any work until it's asked: the names list and each house's moves are read on first use.
 
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
 local IT = {}
 -- Forever has only C_Item.GetItemInfo (the old global is gone); older clients and the tests the global.
 local function GetItemInfo(id) local f = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo if f then return f(id) end end
-MarginItems = IT
+ns.MarginItems = IT
 
-local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
+local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
 local function myHouse()
   local d = gdb()
-  return (d and d.house) or (MarginHouse and MarginHouse.detected)
+  return (d and d.house) or (ns.MarginHouse and ns.MarginHouse.detected)
 end
-local function coins(c) return (MarginGold and MarginGold.coins and MarginGold.coins(c, true)) or tostring(c) end
-local function S(k) return (MarginUI.S and MarginUI.S[k]) or "|cffffffff" end
+local function coins(c) return (ns.MarginGold and ns.MarginGold.coins and ns.MarginGold.coins(c, true)) or tostring(c) end
+local function S(k) return (ns.MarginUI.S and ns.MarginUI.S[k]) or "|cffffffff" end
 local WHITE = "|cffffffff"
 local QUALITY = { [0] = "|cff9d9d9d", "|cffffffff", "|cff1eff00", "|cff0070dd", "|cffa335ee", "|cffff8000" }
 
@@ -30,7 +31,7 @@ function IT.moves(house)
   local c = moveCache[house]
   if not c then
     local by, order = {}, {}
-    local text = MarginPrices and MarginPrices.moves and MarginPrices.moves[house]
+    local text = ns.MarginPrices and ns.MarginPrices.moves and ns.MarginPrices.moves[house]
     if type(text) == "string" then
       for id, a, b in text:gmatch("(%d+):(%d+):(%d+)") do
         id = tonumber(id)
@@ -62,7 +63,7 @@ function IT.hist(id, house)
   local c = histCache[house]
   if not c then
     c = {}
-    local text = MarginPrices and MarginPrices.hist and MarginPrices.hist[house]
+    local text = ns.MarginPrices and ns.MarginPrices.hist and ns.MarginPrices.hist[house]
     if type(text) == "string" then
       for row in text:gmatch("[^;]+") do
         local iid, sold, here, all, ci, cp, line = row:match("^(%d+):(%d*):(%d+):(%d+):(%d*):(%d*):([%d/]+)$")
@@ -86,7 +87,7 @@ local names, nameOf
 function IT.names()
   if names then return names end
   names, nameOf = {}, {}
-  local text = MarginPrices and MarginPrices.names
+  local text = ns.MarginPrices and ns.MarginPrices.names
   if type(text) == "string" then
     for id, q, name in text:gmatch("(%d+)%^(%d)%^([^|]+)") do
       id = tonumber(id)
@@ -98,9 +99,9 @@ function IT.names()
   return names
 end
 function IT.name(id)
-  if MarginVersions.is(id) then   -- (gear "of the Bear": its own name, the item's quality)
-    local n, q = IT.name(MarginVersions.base(id))
-    return MarginVersions.name(id) or n, q
+  if ns.MarginVersions.is(id) then   -- (gear "of the Bear": its own name, the item's quality)
+    local n, q = IT.name(ns.MarginVersions.base(id))
+    return ns.MarginVersions.name(id) or n, q
   end
   local n, _, q
   if GetItemInfo then n, _, q = GetItemInfo(id) end   -- (not "GetItemInfo and ...": that keeps only the name)
@@ -132,7 +133,7 @@ function IT.colored(id)
 end
 -- Today's price at your house when the file knows it (the busiest items' last point, or a move's today), else nil.
 function IT.today(id, house)
-  local n = MarginAuction and MarginAuction.now and MarginAuction.now(id, house, true)   -- the tooltip's own number
+  local n = ns.MarginAuction and ns.MarginAuction.now and ns.MarginAuction.now(id, house, true)   -- the tooltip's own number
   if n then return n end
   local h = IT.hist(id, house)
   local last = h and h.line[#h.line]
@@ -151,23 +152,23 @@ local PAD = 8
 -- Second: how sure the auction house's price is.
 function IT.cost(id)
   local usual, sure
-  if MarginAuction and MarginAuction.normal then usual, sure = MarginAuction.normal(id) end
+  if ns.MarginAuction and ns.MarginAuction.normal then usual, sure = ns.MarginAuction.normal(id) end
   local ah = IT.today(id) or usual
-  local v = MarginVendor and MarginVendor.stocked and MarginVendor.stocked(id)
+  local v = ns.MarginVendor and ns.MarginVendor.stocked and ns.MarginVendor.stocked(id)
   if v and v > 0 and (not ah or v < ah) then return v, "vendor" end
   return ah and ah > 0 and ah or nil, sure
 end
 
 local function fs(parent, size, color)
   local f = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  if MARGIN_TEXT_FONT then f:SetFont(MARGIN_TEXT_FONT, size or 11, "") end
+  if ns.MARGIN_TEXT_FONT then f:SetFont(ns.MARGIN_TEXT_FONT, size or 11, "") end
   if f.SetShadowOffset then f:SetShadowOffset(0, 0) end
   if color then f:SetTextColor(color[1], color[2], color[3]) end
   f:SetJustifyH("LEFT")
   return f
 end
 local function button(parent, label, onClick)
-  local MA = MarginAuction
+  local MA = ns.MarginAuction
   local b = MA and MA.goldButton and MA.goldButton(parent, label, onClick)
   if not b then
     b = CreateFrame("Button", nil, parent)
@@ -188,20 +189,20 @@ local function build(f, top)
   v:EnableMouse(true)
   v.bg = v:CreateTexture(nil, "BACKGROUND")
   v.bg:SetAllPoints()
-  v.bg:SetColorTexture(MarginUI.rgb("navy", 1))
-  MarginUI.onTheme(function() v.bg:SetColorTexture(MarginUI.rgb("navy", 1)) end)
+  v.bg:SetColorTexture(ns.MarginUI.rgb("navy", 1))
+  ns.MarginUI.onTheme(function() v.bg:SetColorTexture(ns.MarginUI.rgb("navy", 1)) end)
   -- the heading line (a section label, as everywhere) and a note on the right
   v.label = fs(v, 10)
-  MarginUI.sectionLabel(v.label, 10)
+  ns.MarginUI.sectionLabel(v.label, 10)
   v.label:SetPoint("TOPLEFT", PAD + 2, -8)
-  v.note = fs(v, 10, MarginUI.C.grey)
+  v.note = fs(v, 10, ns.MarginUI.C.grey)
   v.note:SetPoint("TOPRIGHT", -PAD - 2, -8)
   v.note:SetJustifyH("RIGHT")
   v.back = button(v, "Back", function() IT.close() end)
   v.back:SetPoint("BOTTOMLEFT", PAD + 2, 10)
-  if MarginUI.fit then MarginUI.fit(v.back, rawget(v.back, "text"), 24, 50) end
+  if ns.MarginUI.fit then ns.MarginUI.fit(v.back, rawget(v.back, "text"), 24, 50) end
   v.extra = button(v, "", function() end)
-  MarginUI.after(v.extra, v.back)
+  ns.MarginUI.after(v.extra, v.back)
   v.extra:Hide()
 
   -- the item card
@@ -213,7 +214,7 @@ local function build(f, top)
   card.icon:SetPoint("TOPLEFT", PAD + 2, -10)
   card.name = fs(card, 15)
   card.name:SetPoint("TOPLEFT", card.icon, "TOPRIGHT", 10, -1)
-  card.where = fs(card, 10, MarginUI.C.grey)
+  card.where = fs(card, 10, ns.MarginUI.C.grey)
   card.where:SetPoint("TOPLEFT", card.name, "BOTTOMLEFT", 0, -3)
   card.big = fs(card, 22, { 1, 1, 1 })
   card.big:SetPoint("TOPLEFT", card.icon, "BOTTOMLEFT", 0, -10)
@@ -224,15 +225,15 @@ local function build(f, top)
   card.chart:SetPoint("TOPLEFT", card.vs, "BOTTOMLEFT", 0, -10)
   card.chart:SetSize(500, 70)
   card.segs = {}
-  card.from = fs(card, 9, MarginUI.C.grey)
+  card.from = fs(card, 9, ns.MarginUI.C.grey)
   card.from:SetPoint("TOPLEFT", card.chart, "BOTTOMLEFT", 0, -3)
-  card.span = fs(card, 9, MarginUI.C.grey)
+  card.span = fs(card, 9, ns.MarginUI.C.grey)
   card.span:SetPoint("TOP", card.chart, "BOTTOM", 0, -3)
-  card.to = fs(card, 9, MarginUI.C.grey)
+  card.to = fs(card, 9, ns.MarginUI.C.grey)
   card.to:SetPoint("TOPRIGHT", card.chart, "BOTTOMRIGHT", 0, -3)
   card.facts = {}
   for i = 1, 6 do
-    local l, r = fs(card, 11, MarginUI.C.grey), fs(card, 11)
+    local l, r = fs(card, 11, ns.MarginUI.C.grey), fs(card, 11)
     card.facts[i] = { l, r }
   end
 
@@ -248,14 +249,14 @@ local function build(f, top)
     b.art:Hide()
     b.shade = b:CreateTexture(nil, "BORDER")
     b.shade:SetAllPoints()
-    b.shade:SetColorTexture(MarginUI.rgb("navy", 0.78))
+    b.shade:SetColorTexture(ns.MarginUI.rgb("navy", 0.78))
     b.shade:Hide()
     b.hot = b:CreateTexture(nil, "BORDER")
     b.hot:SetAllPoints()
-    b.hot:SetColorTexture(MarginUI.rgb("btnHot", 0.6))
+    b.hot:SetColorTexture(ns.MarginUI.rgb("btnHot", 0.6))
     b.hot:Hide()
     b.line = b:CreateTexture(nil, "ARTWORK")
-    b.line:SetColorTexture(MarginUI.rgb("line", 0.9))
+    b.line:SetColorTexture(ns.MarginUI.rgb("line", 0.9))
     b.line:SetHeight(1)
     b.line:SetPoint("BOTTOMLEFT")
     b.line:SetPoint("BOTTOMRIGHT")
@@ -264,7 +265,7 @@ local function build(f, top)
     b.icon:SetPoint("LEFT", 2, 0)
     b.name = fs(b, 11)
     b.name:SetPoint("LEFT", 24, 0)
-    b.mid = fs(b, 11, MarginUI.C.grey)
+    b.mid = fs(b, 11, ns.MarginUI.C.grey)
     b.mid:SetPoint("RIGHT", -86, 0)
     b.mid:SetJustifyH("RIGHT")
     b.value = fs(b, 11)
@@ -284,7 +285,7 @@ local function build(f, top)
   open.art:SetAllPoints()
   open.shade = open:CreateTexture(nil, "BORDER")
   open.shade:SetAllPoints()
-  open.shade:SetColorTexture(MarginUI.rgb("navy", 1))
+  open.shade:SetColorTexture(ns.MarginUI.rgb("navy", 1))
   open.lines = {}
   for i = 1, 11 do
     local l = fs(open, 11)
@@ -321,7 +322,7 @@ local function setButtons(v, label, onClick)
   if label then
     v.extra:SetLabel(label)
     v.extra:SetScript("OnClick", onClick)
-    if MarginUI.fit then MarginUI.fit(v.extra, rawget(v.extra, "text"), 24, 60) end
+    if ns.MarginUI.fit then ns.MarginUI.fit(v.extra, rawget(v.extra, "text"), 24, 60) end
     v.extra:Show()
   else
     v.extra:Hide()
@@ -330,9 +331,9 @@ end
 
 -- ---- an item's price
 local function houseLabel(i)
-  local h = MarginPrices and MarginPrices.houses and MarginPrices.houses[i]
+  local h = ns.MarginPrices and ns.MarginPrices.houses and ns.MarginPrices.houses[i]
   local n = h and tostring(h.name or "") or ""
-  return MarginGold and MarginGold.houseShort and MarginGold.houseShort(n) or n
+  return ns.MarginGold and ns.MarginGold.houseShort and ns.MarginGold.houseShort(n) or n
 end
 local function drawLine(card, pts)
   for _, s in ipairs(card.segs) do s:Hide() end
@@ -352,7 +353,7 @@ local function drawLine(card, pts)
         if s.SetThickness then s:SetThickness(2) end
         card.segs[k] = s
       end
-      s:SetColorTexture(MarginUI.rgb("goldHi", 1))
+      s:SetColorTexture(ns.MarginUI.rgb("goldHi", 1))
       s:SetStartPoint("BOTTOMLEFT", card.chart, (i - 2) / (n - 1) * w, y(a))
       s:SetEndPoint("BOTTOMLEFT", card.chart, (i - 1) / (n - 1) * w, y(b))
       s:Show()
@@ -371,12 +372,12 @@ function IT.showItem(id)
   v.note:SetText("")
   local c = v.card
   local house = myHouse()
-  local hl = MarginGold and MarginGold.houseShort and MarginGold.houseShort() or ""
+  local hl = ns.MarginGold and ns.MarginGold.houseShort and ns.MarginGold.houseShort() or ""
   local icon = (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id)) or (GetItemIcon and GetItemIcon(id))
   c.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
   c.name:SetText(IT.colored(id))
   local normal, sure
-  if MarginAuction and MarginAuction.normal then normal, sure = MarginAuction.normal(id) end   -- (both values)
+  if ns.MarginAuction and ns.MarginAuction.normal then normal, sure = ns.MarginAuction.normal(id) end   -- (both values)
   local h = IT.hist(id, house)
   local today = IT.today(id, house)
   local was = IT.move(id, house)
@@ -403,7 +404,7 @@ function IT.showItem(id)
   local drawn = h and drawLine(c, h.line)
   c.chart:SetShown(drawn and true or false)
   if drawn then
-    c.from:SetText(MarginUI.dateText and MarginUI.dateText(time() - (#h.line - 1) * 86400) or "")
+    c.from:SetText(ns.MarginUI.dateText and ns.MarginUI.dateText(time() - (#h.line - 1) * 86400) or "")
     c.span:SetText("Last " .. #h.line .. " days")
     c.to:SetText("Today")
   else
@@ -418,7 +419,7 @@ function IT.showItem(id)
   local vendor
   if GetItemInfo then vendor = select(11, GetItemInfo(id)) end
   if type(vendor) == "number" and vendor > 0 then facts[#facts + 1] = { "Vendor", coins(vendor) } end
-  local have = MarginBags and MarginBags.counts and MarginBags.counts(id) or 0
+  local have = ns.MarginBags and ns.MarginBags.counts and ns.MarginBags.counts(id) or 0
   if have > 0 then facts[#facts + 1] = { "On your characters", tostring(have) } end
   local anchor = drawn and c.from or c.vs
   for i, row in ipairs(c.facts) do
@@ -433,11 +434,11 @@ function IT.showItem(id)
   end
   local added = 0
   setButtons(v, "Add to shopping list", function()
-    if not (MarginShop and MarginShop.addTable) then return end
-    MarginShop.addTable({ make = {}, buy = { { id, 1 } } })
+    if not (ns.MarginShop and ns.MarginShop.addTable) then return end
+    ns.MarginShop.addTable({ make = {}, buy = { { id, 1 } } })
     added = added + 1
     v.extra:SetLabel("Added " .. added)
-    if MarginHome and MarginHome.refresh then pcall(MarginHome.refresh) end
+    if ns.MarginHome and ns.MarginHome.refresh then pcall(ns.MarginHome.refresh) end
   end)
   v:Show()
   if view.Raise then view:Raise() end
@@ -447,7 +448,7 @@ end
 local list, first = {}, 1
 -- How many rows fit above Back: the home window is shorter with few sections. The rest scroll.
 local function fits()
-  local h = MarginHome and tonumber(MarginHome.height)
+  local h = ns.MarginHome and tonumber(ns.MarginHome.height)
   if not h then return ROWS end
   return math.max(1, math.min(ROWS, math.floor((h - (44 + 24 + PAD) - 1 - 24 - 38) / ROW_H)))
 end
@@ -557,10 +558,10 @@ local CARD_W, CARD_PAD, CARD_LINES, CARD_ROWS = 240, 11, 18, 4
 local card
 local function lineColor(c)
   local r, g, b = c and c.r or 1, c and c.g or 1, c and c.b or 1
-  if g > 0.9 and r < 0.3 and b < 0.3 then return MarginUI.rgb("pos") end        -- Use:, Equip:
-  if r > 0.9 and g < 0.3 and b < 0.3 then return MarginUI.rgb("neg") end        -- what you can't use yet
-  if r > 0.9 and g > 0.9 and b > 0.9 then return MarginUI.rgb("btnText") end
-  if r == g and g == b then return MarginUI.rgb("grey") end
+  if g > 0.9 and r < 0.3 and b < 0.3 then return ns.MarginUI.rgb("pos") end        -- Use:, Equip:
+  if r > 0.9 and g < 0.3 and b < 0.3 then return ns.MarginUI.rgb("neg") end        -- what you can't use yet
+  if r > 0.9 and g > 0.9 and b > 0.9 then return ns.MarginUI.rgb("btnText") end
+  if r == g and g == b then return ns.MarginUI.rgb("grey") end
   return r, g, b
 end
 -- The game's lines for it, without its vendor price: { { left, color, right, rightColor }, ... }, whether the game is still
@@ -570,14 +571,14 @@ local function cardLines(id, bag, slot)
   if not T then return {}, false end
   if bag and slot and T.GetBagItem then
     local ok, d = pcall(T.GetBagItem, bag, slot)
-    if ok and type(d) == "table" and d.id == MarginVersions.base(id) then data = d end
+    if ok and type(d) == "table" and d.id == ns.MarginVersions.base(id) then data = d end
   end
-  local link = MarginVersions.link(id)
+  local link = ns.MarginVersions.link(id)
   if not data and link and T.GetHyperlink then
     local ok, d = pcall(T.GetHyperlink, link)
     if ok and type(d) == "table" then data = d end
   end
-  id = MarginVersions.base(id)
+  id = ns.MarginVersions.base(id)
   if not data and T.GetItemByID then
     local ok, d = pcall(T.GetItemByID, id)
     if ok and type(d) == "table" then data = d end
@@ -614,10 +615,10 @@ local function makeCard()
   f:SetHeight(100)
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    f:SetBackdropColor(MarginUI.rgb("navy", 1))
-    f:SetBackdropBorderColor(MarginUI.rgb("line", 1))
+    f:SetBackdropColor(ns.MarginUI.rgb("navy", 1))
+    f:SetBackdropBorderColor(ns.MarginUI.rgb("line", 1))
   end
-  if MarginUI.round then MarginUI.round(f, 6) end
+  if ns.MarginUI.round then ns.MarginUI.round(f, 6) end
   f.icon = f:CreateTexture(nil, "ARTWORK")
   f.icon:SetSize(28, 28)
   f.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)   -- without the icon's own border
@@ -630,21 +631,21 @@ local function makeCard()
   f.low = f:CreateTexture(nil, "BACKGROUND", nil, -5)
   f.low:SetPoint("BOTTOMLEFT", 1, 1)
   f.low:SetPoint("BOTTOMRIGHT", -1, 1)
-  if not (MarginUI.roundTexture and MarginUI.roundTexture(f.low, 6, MarginUI.rgb("soft", 1))) then f.low:SetColorTexture(MarginUI.rgb("soft", 1)) end
+  if not (ns.MarginUI.roundTexture and ns.MarginUI.roundTexture(f.low, 6, ns.MarginUI.rgb("soft", 1))) then f.low:SetColorTexture(ns.MarginUI.rgb("soft", 1)) end
   f.lowTop = f:CreateTexture(nil, "BACKGROUND", nil, -4)
   f.lowTop:SetPoint("TOPLEFT", f.low, "TOPLEFT")
   f.lowTop:SetPoint("TOPRIGHT", f.low, "TOPRIGHT")
   f.lowTop:SetHeight(8)
-  f.lowTop:SetColorTexture(MarginUI.rgb("soft", 1))
+  f.lowTop:SetColorTexture(ns.MarginUI.rgb("soft", 1))
   f.rule = f:CreateTexture(nil, "ARTWORK")
   f.rule:SetPoint("TOPLEFT", f.low, "TOPLEFT")
   f.rule:SetPoint("TOPRIGHT", f.low, "TOPRIGHT")
   f.rule:SetHeight(1)
-  f.rule:SetColorTexture(MarginUI.rgb("line", 1))
+  f.rule:SetColorTexture(ns.MarginUI.rgb("line", 1))
   f.lines, f.rows = {}, {}
   for i = 1, CARD_ROWS do
     local r = { label = fs(f, 11), value = fs(f, 11) }
-    r.label:SetTextColor(MarginUI.rgb("grey"))
+    r.label:SetTextColor(ns.MarginUI.rgb("grey"))
     r.value:SetTextColor(1, 1, 1)
     r.value:SetJustifyH("RIGHT")
     r.label:SetPoint("TOPLEFT", f.low, "TOPLEFT", CARD_PAD - 1, -8 - (i - 1) * 18)
@@ -652,7 +653,7 @@ local function makeCard()
     f.rows[i] = r
   end
   f.note = fs(f, 10)
-  f.note:SetTextColor(MarginUI.rgb("grey"))
+  f.note:SetTextColor(ns.MarginUI.rgb("grey"))
   f.note:SetWordWrap(true)
   f.note:SetWidth(CARD_W - 2 * CARD_PAD)
   f:Hide()
@@ -768,7 +769,7 @@ IT.cardFrame = function() return card end   -- tests
 -- The lines Buy and Sell share: the usual price here and how many sell a day (the market's busiest items only).
 function IT.cardPrices(rows, id)
   local usual, sure = nil, nil
-  if MarginAuction and MarginAuction.normal then usual, sure = MarginAuction.normal(id) end
+  if ns.MarginAuction and ns.MarginAuction.normal then usual, sure = ns.MarginAuction.normal(id) end
   if usual then rows[#rows + 1] = { "Usual price", (sure == "rough" and "~" or "") .. coins(usual) } end
   local h = IT.hist(id)
   if h and h.sold and h.sold > 0 then
@@ -865,8 +866,8 @@ function IT.rank(list, value, lowerBetter)
   return better + 1
 end
 function IT.boardLines(dungeon)
-  local b = MarginPrices and MarginPrices.boards and MarginPrices.boards[dungeon]
-  local clock = MarginGold and MarginGold.clock or function(x) return tostring(x) end
+  local b = ns.MarginPrices and ns.MarginPrices.boards and ns.MarginPrices.boards[dungeon]
+  local clock = ns.MarginGold and ns.MarginGold.clock or function(x) return tostring(x) end
   local mf, mg, mo = IT.myBest(dungeon)
   local lines = { S("grey") .. "THIS WEEK'S BOARD|r" }
   local function who(n) return (n and n ~= "") and (WHITE .. n .. "|r") or (S("grey") .. "A Margin player|r") end
@@ -912,7 +913,7 @@ local function openDungeon(r, rowIndex)
       o.shade:SetAlpha(0.9 * k)
       for _, l in ipairs(o.lines) do l:SetAlpha(k) end
     end
-    if MarginUI.tween then MarginUI.tween("dungeonArt", 0, 1, 0.5, apply) else apply(1) end
+    if ns.MarginUI.tween then ns.MarginUI.tween("dungeonArt", 0, 1, 0.5, apply) else apply(1) end
   else
     o.art:Hide()
     o.shade:SetAlpha(0.9)
@@ -923,7 +924,7 @@ end
 
 function IT.showDungeons()
   local house = myHouse()
-  local all = house and MarginPrices and MarginPrices.dungeons and MarginPrices.dungeons[house] or {}
+  local all = house and ns.MarginPrices and ns.MarginPrices.dungeons and ns.MarginPrices.dungeons[house] or {}
   local rows = {}
   for _, d in ipairs(all) do
     local r = { d = d }
@@ -1000,7 +1001,7 @@ end
 -- An item's id, by name when the price file has no id for it (files from before 1.9.8, a dungeon's drops).
 function IT.idFor(id, name)
   if not (id and id > 0) and type(name) == "string" and name ~= "" then
-    local text = MarginPrices and MarginPrices.names
+    local text = ns.MarginPrices and ns.MarginPrices.names
     local function find(n)
       local at = type(text) == "string" and (text:find("^" .. n .. "|", 1, true) or (text:sub(-#n - 1) == "^" .. n and #text - #n))
       return at and tonumber(text:sub(math.max(1, at - 14), at - 1):match("(%d+)%^%d$"))
@@ -1014,14 +1015,14 @@ function IT.idFor(id, name)
   return id and id > 0 and id or nil
 end
 function IT.iconFor(id, name)
-  id = MarginVersions.base(IT.idFor(id, name))
+  id = ns.MarginVersions.base(IT.idFor(id, name))
   if not id then return nil end
   return (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id)) or (GetItemIcon and GetItemIcon(id)) or nil
 end
 
 -- ---- every farm route, best gold per hour first (click one to start it)
 function IT.showRoutes()
-  local all = MarginRoute and MarginRoute.allRanked and MarginRoute.allRanked() or {}
+  local all = ns.MarginRoute and ns.MarginRoute.allRanked and ns.MarginRoute.allRanked() or {}
   local rows = {}
   for _, x in ipairs(all) do
     local r = x.route
@@ -1030,7 +1031,7 @@ function IT.showRoutes()
       mid = "skill " .. (r.skill or 0) .. S("grey") .. " \194\183 |r" .. math.floor((r.mins or 0) + 0.5) .. " min loop",
       value = x.est and x.est > 0 and (WHITE .. "~" .. coins(x.est) .. "/hr|r") or (S("grey") .. "no price yet|r"),
       tiles = IT.zoneTiles(r.map),
-      go = function() if MarginRoute and MarginRoute.start then MarginRoute.start(r) end IT.close() end,
+      go = function() if ns.MarginRoute and ns.MarginRoute.start then ns.MarginRoute.start(r) end IT.close() end,
     }
   end
   showList("routes", "FARM ROUTES", "click one to start it", rows)
@@ -1050,7 +1051,7 @@ function IT.artShow()
   artList = {}
   local seen = {}
   local house = myHouse()
-  local src = (house and MarginPrices and MarginPrices.dungeons and MarginPrices.dungeons[house]) or {}
+  local src = (house and ns.MarginPrices and ns.MarginPrices.dungeons and ns.MarginPrices.dungeons[house]) or {}
   local bases = {}
   for _, d in ipairs(src) do bases[#bases + 1] = d[1] end
   for name in pairs(ART_NAMES) do bases[#bases + 1] = name end
@@ -1074,10 +1075,10 @@ function IT.artShow()
     artWin.bg:SetColorTexture(0, 0, 0, 1)
     artWin.pic = artWin:CreateTexture(nil, "ARTWORK")
     artWin.pic:SetAllPoints()
-    artWin.cap = fs(artWin, 12, MarginUI.C.grey)
+    artWin.cap = fs(artWin, 12, ns.MarginUI.C.grey)
     artWin.cap:SetPoint("BOTTOM", 0, 12)
     artWin:SetScript("OnClick", function() IT.artNext() end)
-    if MarginUI.escapable then MarginUI.escapable(artWin) end
+    if ns.MarginUI.escapable then ns.MarginUI.escapable(artWin) end
   end
   artAt = 0
   artWin:Show()

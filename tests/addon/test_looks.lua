@@ -23,7 +23,7 @@ for _, x in ipairs(fills) do if not x:match(":1$") then badFill[#badFill + 1] = 
 check("every window: the theme's navy, solid", #badFill == 0, table.concat(badFill, " "))
 check("one grey: the theme's", #greys == 0, table.concat(greys, " "))
 check("title bands: 11 or the default", next(sizes) == nil or (sizes["11"] and not next(sizes, next(sizes))), "")
-check("Settings title at 11", files.MarginSettings:find('SetFont(MARGIN_TITLE_FONT, 11, "")', 1, true) ~= nil)
+check("Settings title at 11", files.MarginSettings:find('SetFont(ns.MARGIN_TITLE_FONT, 11, "")', 1, true) ~= nil)
 
 -- the x in a window with a title band sits in the band (16 px box, 3 down), whichever was made first
 local f = CreateFrame("Frame", nil, UIParent)

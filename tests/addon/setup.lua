@@ -63,9 +63,9 @@ MarginPrices = { date = "2026-12-03", houses = { { key = "1:113", name = "Horde 
   smelting = {}, realms = {}, vendor = "4291:450,14341:5000", best = {} }
 
 -- ---- load the addon (same order as the .toc)
+dofile(ADDON .. "MarginUI.lua")
 dofile(ADDON .. "Routes.lua")
 dofile(ADDON .. "MarginLoop.lua")
-dofile(ADDON .. "MarginUI.lua")
 dofile(ADDON .. "MarginScanner.lua")
 dofile(ADDON .. "MarginErrors.lua")
 dofile(ADDON .. "MarginController.lua")

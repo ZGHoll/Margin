@@ -5,8 +5,10 @@
 -- Short and Full as they come cost nothing to make. Anything else is worked out once, when you change it.
 -- No windows here: MarginRoute.lua runs the loop, MarginHubPages.lua has the page.
 
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
+ns.takeIn("MarginUI", "MarginPrices", "MarginRoutes", "MarginRouteNodes", "MarginRouteItems", "MarginRouteNodeIDs", "MarginRouteRidges", "MarginSkinData")
 local LP = {}
-MarginLoop = LP
+ns.MarginLoop = LP
 
 -- The same numbers as routes/build_routes.py, so the addon's estimates match the file's.
 local SPEED, PATH, GATHER, FOUND = 11, 1.3, 4, 0.6
@@ -52,8 +54,8 @@ function LP.kinds(r)
   end
   local out = {}
   for node, n in pairs(by) do
-    local info = MarginRouteItems and MarginRouteItems[node] or {}
-    out[#out + 1] = { node = node, name = MarginRouteNodes and MarginRouteNodes[node] or "?", item = info[1], skill = info[3] or 0, share = n / all }
+    local info = ns.MarginRouteItems and ns.MarginRouteItems[node] or {}
+    out[#out + 1] = { node = node, name = ns.MarginRouteNodes and ns.MarginRouteNodes[node] or "?", item = info[1], skill = info[3] or 0, share = n / all }
   end
   table.sort(out, function(a, b) if a.share ~= b.share then return a.share > b.share end return a.node < b.node end)
   return out
@@ -66,7 +68,7 @@ local function ridgeAt(text, x, y)
   local digit = tonumber(text:sub(cy * RIDGE_WIDE + math.floor(cx / 4) + 1, cy * RIDGE_WIDE + math.floor(cx / 4) + 1), 16) or 0
   return math.floor(digit / 2 ^ (3 - cx % 4)) % 2 == 1
 end
-LP.ridgeAt = function(map, x, y) local t = MarginRouteRidges and MarginRouteRidges[map] return t and ridgeAt(t, x, y) or false end
+LP.ridgeAt = function(map, x, y) local t = ns.MarginRouteRidges and ns.MarginRouteRidges[map] return t and ridgeAt(t, x, y) or false end
 
 -- How many times its length a leg costs: 1 on open ground, up to 5 over mountains.
 local function groundCost(text, a, b)
@@ -183,10 +185,10 @@ function LP.build(r, o)
   o = o or {}
   local focus = o.focus and next(o.focus) and o.focus or nil
   local avoid = o.avoid and #o.avoid > 0 and o.avoid or nil
-  local size = MarginRoute and MarginRoute.mapSize and MarginRoute.mapSize(r.map) or { 4000, 2667 }
+  local size = ns.MarginRoute and ns.MarginRoute.mapSize and ns.MarginRoute.mapSize(r.map) or { 4000, 2667 }
   local function wanted(node)
     if focus and not focus[node] then return false end
-    local info = MarginRouteItems and MarginRouteItems[node]
+    local info = ns.MarginRouteItems and ns.MarginRouteItems[node]
     return not (o.skill and info and (info[3] or 0) > o.skill)
   end
   local list, custom = {}, avoid ~= nil
@@ -224,7 +226,7 @@ function LP.build(r, o)
       local kept = {}
       for _, i in ipairs(order) do if not skip[i] then kept[#kept + 1] = i end end
       if #kept < #order and #kept > 3 then
-        local text = MarginRouteRidges and MarginRouteRidges[r.map]
+        local text = ns.MarginRouteRidges and ns.MarginRouteRidges[r.map]
         local function time(loop)
           local length, up = 0, 0
           for k, i in ipairs(loop) do
@@ -244,7 +246,7 @@ function LP.build(r, o)
     return { only = #list == 0 and "none" or "few", pts = {}, ni = {}, mins = 0, nph = 0, mix = {}, kind = "full" }
   else
     local yards, cost = {}, {}
-    local text = MarginRouteRidges and MarginRouteRidges[r.map]
+    local text = ns.MarginRouteRidges and ns.MarginRouteRidges[r.map]
     for a = 1, #list do yards[a], cost[a] = { [a] = 0 }, { [a] = 0 } end
     for a = 2, #list do
       local p = list[a]
@@ -327,7 +329,7 @@ function LP.build(r, o)
   for node in pairs(by) do nodes[#nodes + 1] = node end
   table.sort(nodes, function(a, b) if by[a] ~= by[b] then return by[a] > by[b] end return a < b end)
   for _, node in ipairs(nodes) do
-    local info = MarginRouteItems and MarginRouteItems[node]
+    local info = ns.MarginRouteItems and ns.MarginRouteItems[node]
     if info and info[1] and info[1] > 0 then plan.mix[#plan.mix + 1] = { info[1], by[node] / up * (info[2] or 1), node } end
   end
   return plan
@@ -451,7 +453,7 @@ function LP.plan(r)
   local p = LP.picks(r)
   local skill = not p.all and LP.skill(r.prof) or nil
   local focus, names = {}, {}
-  for i, name in ipairs(MarginRouteNodes or {}) do
+  for i, name in ipairs(ns.MarginRouteNodes or {}) do
     if p.focus and p.focus[name] then focus[i] = true names[#names + 1] = i end
   end
   local top = 0   -- only the skill steps on this route matter: a skill-up rarely changes the loop

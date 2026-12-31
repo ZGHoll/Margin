@@ -3,13 +3,14 @@
 -- work the same way everywhere). Settings are MARGINSET1;<text>: the settings in MarginUI.SETTINGS and nothing else,
 -- so a code can never carry gold, character names, the ledger or anything it wasn't meant to. Addons can't copy to
 -- the clipboard: the code is shown selected and you press Ctrl+C.
-MarginShare = MarginShare or {}
-local SH = MarginShare
-local UI = MarginUI
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
+ns.MarginShare = ns.MarginShare or {}
+local SH = ns.MarginShare
+local UI = ns.MarginUI
 
 local PREFIX = "MARGINSET1;"
 local MAX_CODE = 12000   -- characters; a real one is a few hundred
-local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
+local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
 
 -- ---------------------------------------------------------------- text <-> letters safe to paste anywhere
 local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
@@ -127,14 +128,14 @@ end
 local function known(k)
   local ok = {}
   local function put(list, pre) for _, x in ipairs(list or {}) do ok[(pre or "") .. (type(x) == "table" and x[1] or x)] = true end end
-  local tileList = MarginHome and MarginHome.TILES
+  local tileList = ns.MarginHome and ns.MarginHome.TILES
   if k == "sources" then put({ "gather", "skin", "fish", "mobs", "dungeon", "quest" })
   elseif k == "features" then put(UI.FEATURES)
   elseif k == "homeTiles" then put(tileList)
   elseif k == "doing" then put({ "gather", "craft", "trade" })
   elseif k == "doingOff" then
     put(UI.FEATURES, "feat:") put(tileList, "tile:")
-    for _, g in pairs(MarginSettings and MarginSettings.DOING or {}) do put(g.rows) end
+    for _, g in pairs(ns.MarginSettings and ns.MarginSettings.DOING or {}) do put(g.rows) end
     put({ "Dungeon tracker" })   -- (one of them until 12/30/2026: MarginSettings.keepOn turns it back on)
   end
   return ok
@@ -176,13 +177,13 @@ function SH.read(text)
   text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
   if text == "" then return nil, "" end
   if text:gsub("%s", ""):lower():find("^margin1;") or text:find("^[^%^]*%^.+;") then   -- (or an Auctionator list)
-    local p = MarginShop and MarginShop.parse and MarginShop.parse(text)
+    local p = ns.MarginShop and ns.MarginShop.parse and ns.MarginShop.parse(text)
     if not p then return nil, "That shopping list code has nothing in it." end
     return { kind = "list", list = p, n = #p.buy }
   end
-  if MarginHubRaid and MarginHubRaid.isCode and MarginHubRaid.isCode(text) then
+  if ns.MarginHubRaid and ns.MarginHubRaid.isCode and ns.MarginHubRaid.isCode(text) then
     if not UI.on("raid") then return nil, "Turn on Raid in Settings to use a raid list." end
-    local l, no = MarginHubRaid.read(text)
+    local l, no = ns.MarginHubRaid.read(text)
     if not l then return nil, no end
     return { kind = "raid", l = l, text = text, n = #l.items }
   end
@@ -225,14 +226,14 @@ function SH.apply(r)
   local d = gdb()
   if not (r and d) then return false end
   if r.kind == "list" then
-    if not (MarginShop and MarginShop.addTable) then return false end
-    return MarginShop.addTable(r.list) ~= nil
+    if not (ns.MarginShop and ns.MarginShop.addTable) then return false end
+    return ns.MarginShop.addTable(r.list) ~= nil
   end
-  if r.kind == "raid" then return MarginHubRaid.paste(r.text) == true end
+  if r.kind == "raid" then return ns.MarginHubRaid.paste(r.text) == true end
   SH.before = UI.takeSettings(d)
-  local was = MarginSettings and MarginSettings.featuresNow and MarginSettings.featuresNow()
+  local was = ns.MarginSettings and ns.MarginSettings.featuresNow and ns.MarginSettings.featuresNow()
   UI.putSettings(d, r.set)
-  if was then pcall(MarginSettings.featuresAfter, was) end
+  if was then pcall(ns.MarginSettings.featuresAfter, was) end
   if type(d.sources) ~= "table" then d.sources = SH.before.sources end   -- (always there)
   return true
 end
@@ -240,20 +241,20 @@ function SH.canUndo() return SH.before ~= nil end
 function SH.undo()
   local d = gdb()
   if not (d and SH.before) then return false end
-  local was = MarginSettings and MarginSettings.featuresNow and MarginSettings.featuresNow()
+  local was = ns.MarginSettings and ns.MarginSettings.featuresNow and ns.MarginSettings.featuresNow()
   UI.putSettings(d, SH.before)
   SH.before = nil
-  if was then pcall(MarginSettings.featuresAfter, was) end
+  if was then pcall(ns.MarginSettings.featuresAfter, was) end
   return true
 end
 
 -- ---------------------------------------------------------------- shopping list
 function SH.listCount()
-  local l = MarginShop and MarginShop.list and MarginShop.list()
+  local l = ns.MarginShop and ns.MarginShop.list and ns.MarginShop.list()
   return l and #l.buy or 0
 end
 function SH.listCode()
-  local l = MarginShop and MarginShop.list and MarginShop.list()
+  local l = ns.MarginShop and ns.MarginShop.list and ns.MarginShop.list()
   if not l then return nil end
   local function join(rows)
     local out = {}
@@ -351,7 +352,7 @@ function SH.buildPage(pg, W, PAD, chip, fs)
   p.setChip = chip(pg, "My settings")
   p.setChip:SetPoint("TOPLEFT", PAD, y)
   p.listChip = chip(pg, "My shopping list")
-  MarginUI.after(p.listChip, p.setChip)
+  ns.MarginUI.after(p.listChip, p.setChip)
   p.setChip:SetScript("OnClick", function() p.kind = "settings" SH.refresh() selectCode() end)
   p.listChip:SetScript("OnClick", function()
     if SH.listCount() == 0 then return end
@@ -404,8 +405,8 @@ function SH.buildPage(pg, W, PAD, chip, fs)
       if UI.reloadPrompt then UI.reloadPrompt("SETTINGS IMPORTED", "Reload your interface to see all of it.") end
     end
     SH.refresh()
-    if MarginSettings and MarginSettings.refresh then MarginSettings.refresh() end
-    if MarginHome and MarginHome.layout then pcall(MarginHome.layout) end
+    if ns.MarginSettings and ns.MarginSettings.refresh then ns.MarginSettings.refresh() end
+    if ns.MarginHome and ns.MarginHome.layout then pcall(ns.MarginHome.layout) end
   end)
   y = y - 58
   p.undo = CreateFrame("Button", nil, pg)
@@ -421,8 +422,8 @@ function SH.buildPage(pg, W, PAD, chip, fs)
     p.done = "Your settings are back as they were."
     if UI.reloadPrompt then UI.reloadPrompt("SETTINGS RESTORED", "Reload your interface to see all of it.") end
     SH.refresh()
-    if MarginSettings and MarginSettings.refresh then MarginSettings.refresh() end
-    if MarginHome and MarginHome.layout then pcall(MarginHome.layout) end
+    if ns.MarginSettings and ns.MarginSettings.refresh then ns.MarginSettings.refresh() end
+    if ns.MarginHome and ns.MarginHome.layout then pcall(ns.MarginHome.layout) end
   end)
   y = y - 22
   local note = grey(pg, fs, w, 3)

@@ -7,10 +7,11 @@
 --  * "Add what's missing" puts the full counts on the shopping list, which takes off what you have by itself. Pressed
 --    again after a change it brings the list up to date instead of adding everything twice (MarginShop.setPart).
 
-local HB = MarginHub
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
+local HB = ns.MarginHub
 local HR = {}
-MarginHubRaid = HR
-local IT = MarginItems
+ns.MarginHubRaid = HR
+local IT = ns.MarginItems
 local text, coins, S = HB.text, HB.coins, HB.S
 local PW, PH = HB.PW, HB.PH
 local GREEN, RED = "|cff72d68f", "|cffff7b7b"
@@ -19,9 +20,9 @@ local LIST_W = PW - BAG_W - HB.GAP
 local ROW, ROWS = 24, 10     -- (the line under them holds "Add an item")
 local MIN_H, MAX_H = 0.5, 12
 
-local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
-local function house() local d = gdb() return (d and d.house) or (MarginHouse and MarginHouse.detected) end
-local function data() local r = MarginPrices and MarginPrices.raid return type(r) == "table" and r.specs and r.items and r or nil end
+local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
+local function house() local d = gdb() return (d and d.house) or (ns.MarginHouse and ns.MarginHouse.detected) end
+local function data() local r = ns.MarginPrices and ns.MarginPrices.raid return type(r) == "table" and r.specs and r.items and r or nil end
 local function grey(t) return S("grey") .. t .. "|r" end
 
 -- ---------------------------------------------------------------- what's kept
@@ -33,7 +34,7 @@ local function saved()
   r.who, r.c = type(r.who) == "table" and r.who or {}, type(r.c) == "table" and r.c or {}
   return r
 end
-function HR.picked() return saved().who[MarginBags and MarginBags.who and MarginBags.who() or "?"] ~= nil end   -- this character uses the page
+function HR.picked() return saved().who[ns.MarginBags and ns.MarginBags.who and ns.MarginBags.who() or "?"] ~= nil end   -- this character uses the page
 local function hours()
   local h, r = tonumber(saved().hours), data()
   h = h or (r and r.hours) or 4
@@ -54,7 +55,7 @@ local function tidy(k)   -- a spec put back as it was keeps nothing
   local x = c[k]
   if x and not next(x.off or NONE) and not next(x.n or NONE) and not next(x.sw or NONE) and not next(x.add or NONE) then c[k] = nil end
 end
-local function who() return (MarginBags and MarginBags.who and MarginBags.who()) or "?" end
+local function who() return (ns.MarginBags and ns.MarginBags.who and ns.MarginBags.who()) or "?" end
 local function myClass() return UnitClass and select(2, UnitClass("player")) or nil end   -- "PRIEST"
 
 -- The spec on screen: the one you last picked on this character, else the first of its class.
@@ -100,7 +101,7 @@ local function info(id)
 end
 local function unitPrice(id)
   if data().items[id] then return price(id) end
-  return MarginAuction and MarginAuction.normal and MarginAuction.normal(id, house()) or nil
+  return ns.MarginAuction and ns.MarginAuction.normal and ns.MarginAuction.normal(id, house()) or nil
 end
 local function whyNoPrice(id, it) return it[5] == "own" and "no price" or noPrice(id, it) end
 HR.key, HR.changes, HR.tidy, HR.info, HR.unit, HR.whyNoPrice, HR.data, HR.saved = key, changes, tidy, info, unitPrice, whyNoPrice, data, saved
@@ -127,7 +128,7 @@ function HR.lines(spec)
       local x = { orig = orig, id = id, it = it, own = own, bound = it[6] == 1, on = not (c.off and c.off[orig]), ranks = {} }
       x.auto = count(it, fixed, weapons)
       x.n = c.n and c.n[orig] or x.auto
-      x.have = MarginShop and MarginShop.owned and MarginShop.owned(id) or 0
+      x.have = ns.MarginShop and ns.MarginShop.owned and ns.MarginShop.owned(id) or 0
       x.short = math.max(0, x.n - x.have)
       x.unit = not x.bound and unitPrice(id) or nil
       x.ranks[1] = orig
@@ -150,7 +151,7 @@ end
 -- What goes on the shopping list for a spec: the full count of everything you're short of (the list takes off what you
 -- have), and of what this spec already put there, so something you've just bought doesn't drop off it.
 function HR.wants(spec, rows)
-  local on = MarginShop.part and MarginShop.part("raid:" .. key(spec)) or NONE
+  local on = ns.MarginShop.part and ns.MarginShop.part("raid:" .. key(spec)) or NONE
   local out = {}
   for _, x in ipairs(rows) do
     if x.on and not x.bound and (x.short > 0 or on[x.id]) then out[#out + 1] = { x.id, x.n } end
@@ -165,26 +166,26 @@ local function tickBox(b)
   local t = CreateFrame("Button", nil, b)
   t:SetSize(16, 16)
   t:SetPoint("LEFT", 9, 0)
-  MarginUI.pad(t, 5)
+  ns.MarginUI.pad(t, 5)
   t.edge = t:CreateTexture(nil, "BORDER")
   t.edge:SetAllPoints()
   t.hole = t:CreateTexture(nil, "ARTWORK")
   t.hole:SetPoint("TOPLEFT", 1, -1)
   t.hole:SetPoint("BOTTOMRIGHT", -1, 1)
   t.mark = t:CreateTexture(nil, "OVERLAY")
-  t.mark:SetTexture(MarginUI.MEDIA .. "Check")
+  t.mark:SetTexture(ns.MarginUI.MEDIA .. "Check")
   t.mark:SetPoint("TOPLEFT", 2, -2)
   t.mark:SetPoint("BOTTOMRIGHT", -2, 2)
-  MarginUI.onTheme(function()
-    t.edge:SetColorTexture(MarginUI.rgb("btnHot", 1))
-    t.hole:SetColorTexture(MarginUI.rgb("navy", 1))
-    t.mark:SetVertexColor(MarginUI.rgb("goldHi", 1))
+  ns.MarginUI.onTheme(function()
+    t.edge:SetColorTexture(ns.MarginUI.rgb("btnHot", 1))
+    t.hole:SetColorTexture(ns.MarginUI.rgb("navy", 1))
+    t.mark:SetVertexColor(ns.MarginUI.rgb("goldHi", 1))
   end)
   return t
 end
 HR.tickBox = tickBox   -- (also on a farm route's page)
 
-local function set(f, t) MarginUI.setText(f, t) end
+local function set(f, t) ns.MarginUI.setText(f, t) end
 local draw
 -- what's kept free at the right of a name: "need 16", its number and its price; or a rank's price and "Use this"
 local ITEM_R, RANK_R = 99 + 34 + 7 + 46 + 13, 82 + 82 + 6
@@ -279,7 +280,7 @@ local function numberBox(p, b)
   e:SetSize(34, 20)
   e:SetAutoFocus(false)
   e:SetFontObject(ChatFontNormal or GameFontHighlight)
-  if MARGIN_TEXT_FONT then e:SetFont(MARGIN_TEXT_FONT, 12, "") end
+  if ns.MARGIN_TEXT_FONT then e:SetFont(ns.MARGIN_TEXT_FONT, 12, "") end
   e:SetJustifyH("CENTER")
   e:SetNumeric(true)
   e:SetMaxLetters(3)
@@ -288,8 +289,8 @@ local function numberBox(p, b)
   e.hole = e:CreateTexture(nil, "BORDER")
   e.hole:SetPoint("TOPLEFT", 1, -1)
   e.hole:SetPoint("BOTTOMRIGHT", -1, 1)
-  local function look(hot) e.edge:SetColorTexture(MarginUI.rgb(hot and "goldHi" or "btnHot", 1)) end
-  MarginUI.onTheme(function() look(false) e.hole:SetColorTexture(MarginUI.rgb("navy", 1)) end)
+  local function look(hot) e.edge:SetColorTexture(ns.MarginUI.rgb(hot and "goldHi" or "btnHot", 1)) end
+  ns.MarginUI.onTheme(function() look(false) e.hole:SetColorTexture(ns.MarginUI.rgb("navy", 1)) end)
   e:SetScript("OnEditFocusGained", function(self)
     finish(p)
     if not b.x then return end
@@ -315,7 +316,7 @@ local function tell(owner, x, rank)
   local it = info(id)
   GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
   GameTooltip:SetText(it[1], 1, 1, 1)
-  if it[3] ~= "" then GameTooltip:AddLine(it[3], MarginUI.rgb("grey")) end
+  if it[3] ~= "" then GameTooltip:AddLine(it[3], ns.MarginUI.rgb("grey")) end
   if not rank then
     GameTooltip:AddLine(x.short == 0 and GREEN .. "You have " .. x.have .. ", and bring " .. x.n .. "|r"
       or RED .. "Need " .. x.short .. " more|r" .. grey(", you have " .. x.have .. " of " .. x.n))
@@ -332,7 +333,7 @@ local function smaller(fs, on)
   on = on and true or false
   if fs.small == on then return end
   fs.small = on
-  if MARGIN_TEXT_FONT then fs:SetFont(MARGIN_TEXT_FONT, on and 11 or 12, "") end
+  if ns.MARGIN_TEXT_FONT then fs:SetFont(ns.MARGIN_TEXT_FONT, on and 11 or 12, "") end
 end
 local GRID = { { 12, 3, 51, 6 }, { 24, 4, 36, 7 }, { 48, 6, 23, 5 } }   -- up to how many, in a row, their size, the gap
 local function lightSlot(p, x)   -- the one that belongs to the row under the mouse
@@ -372,7 +373,7 @@ local function newSlot(p)
   s.shade:SetPoint("BOTTOMRIGHT", -2, 2)
   s.shade:SetColorTexture(0.05, 0.06, 0.1, 0.85)
   s.check = s:CreateTexture(nil, "OVERLAY")
-  s.check:SetTexture(MarginUI.MEDIA .. "Check")
+  s.check:SetTexture(ns.MarginUI.MEDIA .. "Check")
   s.check:SetVertexColor(0.447, 0.839, 0.561)
   s.check:SetPoint("CENTER", s.shade, "CENTER", 0, 0)
   s.hot = s:CreateTexture(nil, "OVERLAY")
@@ -388,7 +389,7 @@ local function newSlot(p)
   s:SetScript("OnClick", function(self)   -- its ranks open in the list
     if not (self.x and opens(self.x)) then return end
     finish(p)
-    MarginUI.click()
+    ns.MarginUI.click()
     p.open = not sameRow(p, self.x) and self.x.orig or false
     p.follow = p.open
     HB.refresh()
@@ -407,7 +408,7 @@ local function drawBag(p, rows)
   local g = GRID[#GRID]
   for i = #GRID, 1, -1 do if #on <= GRID[i][1] then g = GRID[i] end end
   local many, size, gap = g[2], g[3], g[4]
-  local navy = { MarginUI.rgb("navy", 1) }
+  local navy = { ns.MarginUI.rgb("navy", 1) }
   for i = 1, math.max(#p.slots, math.min(#on, g[1])) do
     local s, x = p.slots[i] or newSlot(p), i <= g[1] and on[i] or false
     s.x = x
@@ -418,7 +419,7 @@ local function drawBag(p, rows)
       s:ClearAllPoints()
       s:SetPoint("TOPLEFT", 13 + (i - 1) % many * (size + gap), -34 - math.floor((i - 1) / many) * (size + gap))
       local w = full and 1 or 2
-      if full then s.edge:SetColorTexture(MarginUI.rgb("btnHot", 1)) else s.edge:SetColorTexture(1, 0.482, 0.482, 1) end
+      if full then s.edge:SetColorTexture(ns.MarginUI.rgb("btnHot", 1)) else s.edge:SetColorTexture(1, 0.482, 0.482, 1) end
       s.hole:ClearAllPoints()
       s.hole:SetPoint("TOPLEFT", w, -w)
       s.hole:SetPoint("BOTTOMRIGHT", -w, w)
@@ -467,14 +468,14 @@ local function buildRows(p)
     b.inner = b:CreateTexture(nil, "BACKGROUND")     -- the ranks, set in under their row
     b.inner:SetPoint("TOPLEFT", 32, 0)
     b.inner:SetPoint("BOTTOMRIGHT")
-    MarginUI.onTheme(function()
-      b.back:SetColorTexture(MarginUI.rgb("btn", 0.7))
-      b.inner:SetColorTexture(MarginUI.rgb("navy", 0.8))
+    ns.MarginUI.onTheme(function()
+      b.back:SetColorTexture(ns.MarginUI.rgb("btn", 0.7))
+      b.inner:SetColorTexture(ns.MarginUI.rgb("navy", 0.8))
     end)
     b.back:Hide()
     b.inner:Hide()
     b.tick = tickBox(b)
-    b.tick:SetScript("OnClick", function() if b.x then MarginUI.click() toggleRow(p, b.x) end end)
+    b.tick:SetScript("OnClick", function() if b.x then ns.MarginUI.click() toggleRow(p, b.x) end end)
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetSize(18, 18)
     b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
@@ -488,16 +489,16 @@ local function buildRows(p)
     b.sep:SetHeight(1)
     b.sep:SetPoint("TOPLEFT", 9, -3)
     b.sep:SetPoint("TOPRIGHT", -9, -3)
-    MarginUI.onTheme(function() b.sep:SetColorTexture(MarginUI.rgb("btnHot", 0.7)) end)
+    ns.MarginUI.onTheme(function() b.sep:SetColorTexture(ns.MarginUI.rgb("btnHot", 0.7)) end)
     b.head = text(b, 10, "grey")
     b.head:SetPoint("LEFT", 9, -3)
-    MarginUI.sectionLabel(b.head, 10)
+    ns.MarginUI.sectionLabel(b.head, 10)
     b.head:SetText("LEFT OUT")
     b.more = text(b, 12, "grey")            -- there are ranks under it
-    b.use = HB.link(b, "Use this", function() if b.x and b.rank then MarginUI.click() useRank(p, b.x, b.rank) end end)
+    b.use = HB.link(b, "Use this", function() if b.x and b.rank then ns.MarginUI.click() useRank(p, b.x, b.rank) end end)
     b.use:SetPoint("RIGHT", -9, 0)
     b.out = HB.link(b, "Remove from this list", function()   -- the last line of an open item of your own
-      if b.x then MarginUI.click() finish(p) p.open = false HR.dropItem(p.spec, b.x.orig) HB.refresh() end
+      if b.x then ns.MarginUI.click() finish(p) p.open = false HR.dropItem(p.spec, b.x.orig) HB.refresh() end
     end)
     b.out:SetPoint("LEFT", 42, 0)
     b:SetScript("OnEnter", function(self)
@@ -512,7 +513,7 @@ local function buildRows(p)
       if self.kind ~= "item" or not self.x then return end
       finish(p)
       if not opens(self.x) then HB.refresh() return end
-      MarginUI.click()
+      ns.MarginUI.click()
       p.open = not sameRow(p, self.x) and self.x.orig or false
       p.follow = p.open
       HB.refresh()
@@ -521,7 +522,7 @@ local function buildRows(p)
     b:Hide()
     p.rows[i] = b
   end
-  MarginController.list(p.rows, function() return p.rows end, function(d)
+  ns.MarginController.list(p.rows, function() return p.rows end, function(d)
     local to = math.max(1, math.min(p.first + d, #p.list - ROWS + 1))
     if to == p.first then return false end
     finish(p)
@@ -629,7 +630,7 @@ local function slider(parent)
   s:SetSize(SLIDE, 14)
   s:EnableMouse(true)
   s:EnableMouseWheel(true)
-  MarginUI.pad(s, 6)
+  ns.MarginUI.pad(s, 6)
   s.track = s:CreateTexture(nil, "BORDER")
   s.track:SetHeight(4)
   s.track:SetPoint("LEFT")
@@ -639,10 +640,10 @@ local function slider(parent)
   s.fill:SetPoint("LEFT")
   s.knob = s:CreateTexture(nil, "OVERLAY")
   s.knob:SetSize(8, 14)
-  MarginUI.onTheme(function()
-    s.track:SetColorTexture(MarginUI.rgb("btnHot", 1))
-    s.fill:SetColorTexture(MarginUI.rgb("gold", 1))
-    s.knob:SetColorTexture(MarginUI.rgb("goldHi", 1))
+  ns.MarginUI.onTheme(function()
+    s.track:SetColorTexture(ns.MarginUI.rgb("btnHot", 1))
+    s.fill:SetColorTexture(ns.MarginUI.rgb("gold", 1))
+    s.knob:SetColorTexture(ns.MarginUI.rgb("goldHi", 1))
   end)
   function s.show(h)
     local x = (h - MIN_H) / (MAX_H - MIN_H) * (SLIDE - 8)
@@ -659,7 +660,7 @@ local function slider(parent)
   s:SetScript("OnMouseUp", stop)
   s:SetScript("OnHide", stop)   -- the window closed while it was held
   s:SetScript("OnMouseWheel", function(_, d) setHours(hours() + d * 0.5) end)
-  MarginController.slider(s, function(d) setHours(hours() + d * 0.5) end)
+  ns.MarginController.slider(s, function(d) setHours(hours() + d * 0.5) end)
   return s
 end
 local function pickSpec(p, s)
@@ -693,7 +694,7 @@ HB.add("raid", { key = "raid", label = "Raid", feature = "raid", build = functio
   buildRows(p)
   p.new = HB.link(p.box, "+ Add an item", function() finish(p) HB.refresh() if p.spec then HR.openAdd(p.spec) end end)
   p.new:SetPoint("BOTTOMLEFT", 13, 5)
-  p.ask = HB.link(p.box, "Ask someone to craft", function() finish(p) HB.refresh() if p.spec then MarginRequests.openAsk(p.spec) end end)
+  p.ask = HB.link(p.box, "Ask someone to craft", function() finish(p) HB.refresh() if p.spec then ns.MarginRequests.openAsk(p.spec) end end)
   p.ask:SetPoint("BOTTOMRIGHT", -13, 5)
   -- another class: every class and its specs, in the same panel's place
   p.pick = HB.panel(p, 0, 94, PW, PH - 94 - 36, "Pick a class")
@@ -708,8 +709,8 @@ HB.add("raid", { key = "raid", label = "Raid", feature = "raid", build = functio
     if not p.spec then return end
     finish(p)
     local part, wants = "raid:" .. key(p.spec), HR.wants(p.spec, HR.lines(p.spec))
-    if p.added and MarginShop.partDone(part, wants) then HB.go("list") return end   -- (a number just typed goes on it first)
-    MarginShop.setPart(part, wants)
+    if p.added and ns.MarginShop.partDone(part, wants) then HB.go("list") return end   -- (a number just typed goes on it first)
+    ns.MarginShop.setPart(part, wants)
     HB.refresh()
   end, true)
   p.copy = HB.button(p, "Copy list", function() finish(p) HB.refresh() if p.spec then HR.openCopy(p.spec) end end)
@@ -750,20 +751,20 @@ end, refresh = function(p, _, fresh)
       local b = p.chips[x]
       if not b then
         b = HB.pick(p, nil, 26)
-        b:SetScript("OnClick", function(self) MarginUI.click() pickSpec(p, self.spec) end)
-        if x == 1 then b:SetPoint("TOPLEFT") else MarginUI.after(b, p.chips[x - 1]) end
+        b:SetScript("OnClick", function(self) ns.MarginUI.click() pickSpec(p, self.spec) end)
+        if x == 1 then b:SetPoint("TOPLEFT") else ns.MarginUI.after(b, p.chips[x - 1]) end
         p.chips[x] = b
       end
       b.spec = s
       set(b.text, s[2])
-      MarginUI.refit(b)
+      ns.MarginUI.refit(b)
       b.pick(s == spec)
       b:Show()
     end
   end
   for i = x + 1, #p.chips do p.chips[i]:Hide() end
   set(p.another.text, p.choosing and "Back" or "Another class")
-  MarginUI.refit(p.another)
+  ns.MarginUI.refit(p.another)
 
   local rows = HR.lines(spec)
   local any = false
@@ -785,12 +786,12 @@ end, refresh = function(p, _, fresh)
     ranks and "Click an item for ranks, a number to change it." or "", "Click a number to change it.", ""))
   local changed = saved().c[key(spec)] ~= nil
   local wants = HR.wants(spec, rows)
-  local list = MarginUI.on("ah")
-  p.added = MarginShop.partDone and MarginShop.partDone("raid:" .. key(spec), wants) or false
+  local list = ns.MarginUI.on("ah")
+  p.added = ns.MarginShop.partDone and ns.MarginShop.partDone("raid:" .. key(spec), wants) or false
   p.add:SetShown(list and not p.choosing and (rows.short > 0 or p.added))
   if p.add:IsShown() then
     set(p.add.text, p.added and "Open your shopping list" or "Add what's missing to shopping list")
-    MarginUI.refit(p.add)
+    ns.MarginUI.refit(p.add)
   end
   local any = false
   for _, e in ipairs(rows) do any = any or e.on end
@@ -801,7 +802,7 @@ end, refresh = function(p, _, fresh)
   for _, b in ipairs({ p.add, p.copy, p.reset, p.undo }) do
     b:ClearAllPoints()
     if b:IsShown() then
-      if last then MarginUI.after(b, last) else MarginUI.alone(b) b:SetPoint("BOTTOMLEFT", 0, 0) end
+      if last then ns.MarginUI.after(b, last) else ns.MarginUI.alone(b) b:SetPoint("BOTTOMLEFT", 0, 0) end
       last, used = b, used + b:GetWidth()
     end
   end
@@ -826,7 +827,7 @@ end, refresh = function(p, _, fresh)
   end
   local h = hours()
   p.slide.show(h)
-  p.ask:SetShown(MarginRequests ~= nil and MarginRequests.on())
+  p.ask:SetShown(ns.MarginRequests ~= nil and ns.MarginRequests.on())
   set(p.len, (h == math.floor(h) and string.format("%d", h) or string.format("%.1f", h)) .. (h == 1 and " hour" or " hours"))
   p.list = {}
   local from, to

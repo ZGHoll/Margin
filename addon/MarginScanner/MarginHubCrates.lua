@@ -1,20 +1,21 @@
 -- Margin Tools: Waylaid Crates, a tab beside Best crafts (Zach's pick, 12/29/2026). Each crate takes one bundle and gives
 -- Merchant's Favor: the cheapest bundle for it at today's prices, bought or made, and what a point of Favor costs that way.
 -- Click a line to pick it, then Add to shopping list. Nothing is bought from here.
-local HB, IT = MarginHub, MarginItems
-MarginCrates = MarginCrates or {}
-local MC = MarginCrates
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
+local HB, IT = ns.MarginHub, ns.MarginItems
+ns.MarginCrates = ns.MarginCrates or {}
+local MC = ns.MarginCrates
 local S, coins, text = HB.S, HB.coins, HB.text
 local PW, PH = HB.PW, HB.PH
 local function grey(t) return S("grey") .. t .. "|r" end
-local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
+local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
 
 local list, listOf
 -- { name, favor, { { id, n }, ... } } for every crate
 function MC.list()
-  if listOf == MarginCrateList and list then return list end
-  list, listOf = {}, MarginCrateList
-  for name, favor, fill in tostring(MarginCrateList or ""):gmatch("([^|:]+):(%d+):([%d%*%+]+)") do
+  if listOf == ns.MarginCrateList and list then return list end
+  list, listOf = {}, ns.MarginCrateList
+  for name, favor, fill in tostring(ns.MarginCrateList or ""):gmatch("([^|:]+):(%d+):([%d%*%+]+)") do
     local c = { name = name, favor = tonumber(favor), fill = {} }
     for id, n in fill:gmatch("(%d+)%*(%d+)") do c.fill[#c.fill + 1] = { tonumber(id), tonumber(n) } end
     list[#list + 1] = c
@@ -23,10 +24,10 @@ function MC.list()
 end
 -- What making one costs, when one of your characters knows it, or has the skill to learn it from a trainer.
 local function made(id)
-  local LV = MarginLevel
-  for prof in pairs(LV and type(MarginLevelRecipes) == "table" and MarginLevelRecipes or {}) do
+  local LV = ns.MarginLevel
+  for prof in pairs(LV and type(ns.MarginLevelRecipes) == "table" and ns.MarginLevelRecipes or {}) do
     local r = LV.recipes(prof).by[id]
-    if r and (r.from == 1 and LV.someone(prof, r.learn) or MarginRequests and MarginRequests.recipe and MarginRequests.recipe(id)) then
+    if r and (r.from == 1 and LV.someone(prof, r.learn) or ns.MarginRequests and ns.MarginRequests.recipe and ns.MarginRequests.recipe(id)) then
       local sum = 0
       for _, m in ipairs(r.mats) do
         local c = IT.cost(m[1])
@@ -66,7 +67,7 @@ end
 -- The crates in this character's bags and bank: name -> how many.
 function MC.mine()
   local d, out, n = gdb(), {}, 0
-  local e = d and type(d.inv) == "table" and MarginBags and d.inv[MarginBags.who()]
+  local e = d and type(d.inv) == "table" and ns.MarginBags and d.inv[ns.MarginBags.who()]
   for _, t in ipairs({ e and e.bags or false, e and e.bank or false }) do
     for id, k in pairs(type(t) == "table" and t or {}) do
       local name = tonumber(id) and (IT.name(tonumber(id))) or ""
@@ -104,13 +105,13 @@ HB.add("crafting", { key = "crates", label = "Crates", after = "level", build = 
     if not picks then return end
     local make, buy, k = MC.wants(picks)
     if #buy == 0 then return end
-    MarginShop.addTable({ make = make, buy = buy })
+    ns.MarginShop.addTable({ make = make, buy = buy })
     p.picked, p.done = {}, k
     HB.refresh()
   end, true)
   p.add:SetPoint("BOTTOMLEFT", 0, 0)
   p.mine = HB.button(p, "Only the crates I have", function() p.only = not p.only HB.refresh(true) end)
-  MarginUI.after(p.mine, p.add)
+  ns.MarginUI.after(p.mine, p.add)
   p.where = text(p, 12, "grey", "RIGHT")
   p.where:SetPoint("BOTTOMRIGHT", -3, 6)
   p.where:SetText("Hand in: " .. (UnitFactionGroup and UnitFactionGroup("player") == "Alliance" and "Three Corners, Redridge" or "west of the Crossroads"))
@@ -138,7 +139,7 @@ end, refresh = function(p, _, fresh)
   p.h.set("Waylaid Crates", "The cheapest way to fill each, and what one Favor costs you. Click the ones you want.", "", "")
   p.L.emptyText = "No prices for this market yet."
   p.L.set(rows, not fresh)
-  if #rows <= #p.L.rows then MarginUI.setText(p.box.note, "") end
+  if #rows <= #p.L.rows then ns.MarginUI.setText(p.box.note, "") end
   local k = 0
   for _ in pairs(p.picked) do k = k + 1 end
   p.add:SetLabel(p.done and "On your list" or k > 0 and "Add " .. k .. " to shopping list" or n > 0 and "Add what your crates need" or "Add to shopping list")

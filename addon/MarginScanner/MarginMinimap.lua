@@ -2,8 +2,9 @@
 -- the minimap's edge. /margin minimap off hides it (or the switch in the home screen's Settings). No libraries:
 -- minimap button collectors (MinimapButtonButton and the like) can still pick it up, as it's a named minimap child.
 
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
 local MM = {}
-MarginMinimap = MM
+ns.MarginMinimap = MM
 
 local ICON = "Interface\\AddOns\\MarginScanner\\Media\\Icon"
 local button
@@ -13,21 +14,21 @@ local function db() return MarginScannerDB and MarginScannerDB.gold end
 -- Right-click (1.9, 12/18/2026): a small menu of Margin's windows, in Margin's look, so everything is one click away
 -- instead of set up ahead (it replaces the two "Minimap right-click" settings). Shift+right-click opens the sticky
 -- note, as before. Left-click is always the home screen.
-local function home() if MarginHome and not (MarginToolsHome and MarginToolsHome:IsShown()) then MarginHome.toggle() end end
+local function home() if ns.MarginHome and not (MarginToolsHome and MarginToolsHome:IsShown()) then ns.MarginHome.toggle() end end
 MM.MENU = {
-  { "Home", function() if MarginHome then MarginHome.toggle() end end, "click" },
+  { "Home", function() if ns.MarginHome then ns.MarginHome.toggle() end end, "click" },
   { "Gold per hour", function() SlashCmdList.MARGINSCANNER("gold") end, nil, "gold" },
-  { "Routes", function() home() if MarginItems then MarginItems.showRoutes() end end, nil, "gather" },
-  { "Shopping list", function() if MarginShop then MarginShop.open() end end, nil, "ah" },
-  { "Disenchant", function() if MarginDEQueue then MarginDEQueue.toggle() end end, nil, "de" },
+  { "Routes", function() home() if ns.MarginItems then ns.MarginItems.showRoutes() end end, nil, "gather" },
+  { "Shopping list", function() if ns.MarginShop then ns.MarginShop.open() end end, nil, "ah" },
+  { "Disenchant", function() if ns.MarginDEQueue then ns.MarginDEQueue.toggle() end end, nil, "de" },
   false,   -- a line
-  { "Sync with the site", function() if MarginHome and MarginHome.sync then MarginHome.sync() end end, "reloads" },
-  { "Settings", function() if MarginSettings then MarginSettings.toggle() end end },
+  { "Sync with the site", function() if ns.MarginHome and ns.MarginHome.sync then ns.MarginHome.sync() end end, "reloads" },
+  { "Settings", function() if ns.MarginSettings then ns.MarginSettings.toggle() end end },
 }
 local menu
 local MW, IH = 190, 22
 local function buildMenu()
-  local UI = MarginUI
+  local UI = ns.MarginUI
   local f = CreateFrame("Frame", "MarginToolsMinimapMenu", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   f:SetFrameStrata("FULLSCREEN_DIALOG")
   f:SetClampedToScreen(true)
@@ -96,7 +97,7 @@ local function layMenu(f)
     if m then
       k = k + 1
       local b = f.items[k]
-      local on = not m[4] or MarginUI.on(m[4])
+      local on = not m[4] or ns.MarginUI.on(m[4])
       b:ClearAllPoints()
       if on then
         b:SetPoint("TOPLEFT", 5, y)
@@ -180,24 +181,24 @@ end
 function MM.click(which, anchor)
   if which == "RightButton" then
     if IsShiftKeyDown and IsShiftKeyDown() then
-      if MarginNote and MarginUI.on("note") then pcall(MarginNote.toggle) end
+      if ns.MarginNote and ns.MarginUI.on("note") then pcall(ns.MarginNote.toggle) end
     else
       MM.menu(anchor)
     end
-  elseif MarginHome then
-    MarginHome.toggle()
+  elseif ns.MarginHome then
+    ns.MarginHome.toggle()
   end
 end
 function MM.tip(owner, anchor, onMinimap)
   GameTooltip:SetOwner(owner, anchor or "ANCHOR_LEFT")
-  GameTooltip:AddLine("Margin Tools", MarginUI.rgb("gold"))
+  GameTooltip:AddLine("Margin Tools", ns.MarginUI.rgb("gold"))
   GameTooltip:AddLine("Left-click: home screen", 1, 1, 1)
   GameTooltip:AddLine("Right-click: Margin's windows", 1, 1, 1)
-  if MarginUI.on("note") then GameTooltip:AddLine("Shift+right-click: sticky note", 1, 1, 1) end
+  if ns.MarginUI.on("note") then GameTooltip:AddLine("Shift+right-click: sticky note", 1, 1, 1) end
   local n, w
-  if MarginMail and MarginMail.waiting then n, w = MarginMail.waiting() end
+  if ns.MarginMail and ns.MarginMail.waiting then n, w = ns.MarginMail.waiting() end
   if n and n > 0 then GameTooltip:AddLine(MM.mailText(n, w), 1, 1, 1) end
-  if onMinimap then GameTooltip:AddLine("Drag to move · /margin minimap off to hide", MarginUI.rgb("grey")) end
+  if onMinimap then GameTooltip:AddLine("Drag to move · /margin minimap off to hide", ns.MarginUI.rgb("grey")) end
   GameTooltip:Show()
 end
 -- The game's addon drawer by the minimap (the .toc names these three).
@@ -237,7 +238,7 @@ function MM.command(rest)
   local d = db()
   if d and (v == "on" or v == "off") then d.minimap = v == "on" end
   MM.refresh()
-  DEFAULT_CHAT_FRAME:AddMessage((MarginUI.S.gold .. "Margin Tools|r: minimap button ") ..
+  DEFAULT_CHAT_FRAME:AddMessage((ns.MarginUI.S.gold .. "Margin Tools|r: minimap button ") ..
     ((d and d.minimap == false) and "OFF" or "ON") .. ". /margin minimap on|off")
 end
 

@@ -6,16 +6,17 @@
 --  * A material you can make yourself for less is made: the list then has what goes into it.
 --  * Buy the first step / Add all of it: what's needed goes on the shopping list, which takes off what you own.
 --  * A step you've bought for stays, whatever prices do (gold.level), until you've outgrown it.
-MarginLevel = MarginLevel or {}
-local LV = MarginLevel
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
+ns.MarginLevel = ns.MarginLevel or {}
+local LV = ns.MarginLevel
 local BLOCK, TOP = 5, 300
-local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
-local function who() return (MarginBags and MarginBags.who and MarginBags.who()) or "?" end
+local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
+local function who() return (ns.MarginBags and ns.MarginBags.who and ns.MarginBags.who()) or "?" end
 
 -- ---------------------------------------------------------------- the recipes
 local parsed = {}
 function LV.recipes(prof)
-  local text = type(MarginLevelRecipes) == "table" and MarginLevelRecipes[prof]
+  local text = type(ns.MarginLevelRecipes) == "table" and ns.MarginLevelRecipes[prof]
   if type(text) ~= "string" then return nil end
   if parsed[prof] and parsed[prof].text == text then return parsed[prof] end
   local list = { text = text, by = {} }
@@ -32,7 +33,7 @@ end
 -- Your professions Margin can level: { { name, skill }, ... }, the ones with points to go first.
 function LV.mine()
   local out = {}
-  for name, skill in tostring(MarginHome and MarginHome.professions and MarginHome.professions() or ""):gmatch("([^,:]+):(%d+)") do
+  for name, skill in tostring(ns.MarginHome and ns.MarginHome.professions and ns.MarginHome.professions() or ""):gmatch("([^,:]+):(%d+)") do
     if LV.recipes(name) then out[#out + 1] = { name, tonumber(skill) } end
   end
   table.sort(out, function(a, b)
@@ -50,10 +51,10 @@ end
 local ANY, BLACK_FORGE = 1e9, { [11371] = true, [11370] = true }   -- (Dark Iron: made and used only inside Blackrock Depths)
 local function price(id)
   if BLACK_FORGE[id] then return nil end
-  local c, sure = MarginItems.cost(id)
+  local c, sure = ns.MarginItems.cost(id)
   if not c then return nil end
   if sure == "vendor" then return c, ANY end
-  local h = MarginItems.hist(id)
+  local h = ns.MarginItems.hist(id)
   if sure == "rough" and not (c < 200 and h) then return nil end   -- (under 2 silver every price is "rough": linen, silverleaf)
   return c, h and h.here and h.here > 0 and h.here or sure == "solid" and 80 or 30
 end
@@ -68,7 +69,7 @@ LV.chance = chance
 local function build(prof, skill)
   local list = LV.recipes(prof)
   local known = {}
-  for _, x in ipairs(MarginRequests and MarginRequests.all and MarginRequests.all() or {}) do if not x.char then known[x.id] = true end end
+  for _, x in ipairs(ns.MarginRequests and ns.MarginRequests.all and ns.MarginRequests.all() or {}) do if not x.char then known[x.id] = true end end
   local cost = {}   -- item -> { copper each, made from (a recipe) or nil, how many are for sale }
   local function one(id, learn, deep)
     if cost[id] then return cost[id] end
@@ -195,7 +196,7 @@ local function build(prof, skill)
   end
   local own, bought = {}, {}
   local function mine(id)
-    own[id] = own[id] or MarginShop and MarginShop.owned and MarginShop.owned(id) or 0
+    own[id] = own[id] or ns.MarginShop and ns.MarginShop.owned and ns.MarginShop.owned(id) or 0
     return own[id]
   end
   local function take(id, n, need, make)   -- what has to be bought for n of it, made ones taken apart
@@ -249,7 +250,7 @@ end
 function LV.plan(prof, skill)
   if not LV.recipes(prof) then return nil end
   local d, kept = gdb(), LV.kept(prof)
-  local sig = table.concat({ prof, skill, d and d.house or "", MarginHouse and MarginHouse.rev or 0, tostring(MarginPrices and MarginPrices.time),
+  local sig = table.concat({ prof, skill, d and d.house or "", ns.MarginHouse and ns.MarginHouse.rev or 0, tostring(ns.MarginPrices and ns.MarginPrices.time),
     LV.bags or 0, kept and tostring(kept[1]) .. kept[3] or "" }, "|")
   if madeFor ~= sig then made, madeFor = build(prof, skill), sig end
   return made
@@ -281,7 +282,7 @@ function LV.toList(plan, first)
   end
   local wants = {}
   for i, id in ipairs(order) do wants[i] = { id, by[id] } end
-  MarginShop.setPart("level:" .. plan.prof, wants)
+  ns.MarginShop.setPart("level:" .. plan.prof, wants)
   LV.reset()
   return #wants
 end
@@ -290,9 +291,9 @@ end
 local users, usersOf
 -- Every recipe with it among the materials: { { prof, r, takes }, ... }, nil for none.
 function LV.uses(id)
-  if usersOf ~= MarginLevelRecipes then
-    users, usersOf = {}, MarginLevelRecipes
-    for prof in pairs(type(MarginLevelRecipes) == "table" and MarginLevelRecipes or {}) do
+  if usersOf ~= ns.MarginLevelRecipes then
+    users, usersOf = {}, ns.MarginLevelRecipes
+    for prof in pairs(type(ns.MarginLevelRecipes) == "table" and ns.MarginLevelRecipes or {}) do
       for _, r in ipairs(LV.recipes(prof)) do
         for _, m in ipairs(r.item > 0 and r.mats or {}) do   -- (an enchant can't be sold)
           users[m[1]] = users[m[1]] or {}
@@ -313,21 +314,21 @@ end
 function LV.sums(r)
   local cost, missing, mats = 0, 0, {}
   for i, m in ipairs(r.mats) do
-    local c = MarginItems.cost(m[1])
+    local c = ns.MarginItems.cost(m[1])
     if c then cost = cost + c * m[2] else missing = missing + 1 end
     mats[i] = { m[1], m[2], c and c * m[2] }
   end
-  local usual, sure = MarginAuction.normal(r.item)
+  local usual, sure = ns.MarginAuction.normal(r.item)
   if not usual or sure == "rough" then return cost, nil, missing, mats end
   local d = gdb()
-  local cut = 1 - (MarginGold.cutFor and MarginGold.cutFor(d and d.house or "") or 0.05)
-  return cost, math.min(usual, MarginItems.today(r.item) or usual) * r.many * cut, missing, mats
+  local cut = 1 - (ns.MarginGold.cutFor and ns.MarginGold.cutFor(d and d.house or "") or 0.05)
+  return cost, math.min(usual, ns.MarginItems.today(r.item) or usual) * r.many * cut, missing, mats
 end
 -- The ones with a price for the result and everything in them, best profit first.
 function LV.usesPriced(id)
   local out = {}
   local mine = {}
-  for _, x in ipairs(MarginRequests and MarginRequests.all and MarginRequests.all() or {}) do mine[x.id] = x.char and x.char .. " knows it" or "you know it" end
+  for _, x in ipairs(ns.MarginRequests and ns.MarginRequests.all and ns.MarginRequests.all() or {}) do mine[x.id] = x.char and x.char .. " knows it" or "you know it" end
   for _, u in ipairs(LV.uses(id) or {}) do
     local profit = LV.profit(u.r)
     if profit then out[#out + 1] = { prof = u.prof, r = u.r, takes = u.takes, profit = profit, who = mine[u.r.item] } end
@@ -341,13 +342,13 @@ end
 -- Shift: every material with its price, and who of yours knows it or could learn it ("Same length", 12/30/2026).
 local taught, taughtOf, left = nil, nil, nil
 local function teachNext()   -- one profession; false when all are in
-  if taughtOf ~= MarginLevelRecipes then
-    taught, taughtOf, left = {}, MarginLevelRecipes, {}
-    for prof in pairs(type(MarginLevelRecipes) == "table" and MarginLevelRecipes or {}) do left[#left + 1] = prof end
+  if taughtOf ~= ns.MarginLevelRecipes then
+    taught, taughtOf, left = {}, ns.MarginLevelRecipes, {}
+    for prof in pairs(type(ns.MarginLevelRecipes) == "table" and ns.MarginLevelRecipes or {}) do left[#left + 1] = prof end
   end
   local prof = table.remove(left)
   if not prof then return false end
-  local by, more = {}, type(MarginRecipeItems) == "table" and MarginRecipeItems[prof]
+  local by, more = {}, type(ns.MarginRecipeItems) == "table" and ns.MarginRecipeItems[prof]
   for _, r in ipairs(LV.recipes(prof)) do
     if r.from > 1 and r.item > 0 then taught[r.from] = { prof = prof, r = r } end
     by[r.item] = r
@@ -382,7 +383,7 @@ function LV.someone(prof, skill)
 end
 -- Your characters and their professions, saved as each one plays (gold.skills: "Alchemy:300,Cooking:120").
 function LV.noteSkills()
-  local d, mine = gdb(), MarginHome and MarginHome.professions and MarginHome.professions() or ""
+  local d, mine = gdb(), ns.MarginHome and ns.MarginHome.professions and ns.MarginHome.professions() or ""
   if not d or mine == "" then return end
   d.skills = type(d.skills) == "table" and d.skills or {}
   d.skills[who()] = mine
@@ -433,23 +434,23 @@ local function sum(x, id)
   t.cost, get, t.missing, t.mats = LV.sums(x.r)
   t.get = get and math.floor(get + 0.5)
   t.made = get and t.missing == 0 and math.floor(get - t.cost + 0.5) or nil
-  t.price = MarginItems.cost(id)   -- the recipe's own
+  t.price = ns.MarginItems.cost(id)   -- the recipe's own
   table.sort(t.mats, function(a, b) if (a[3] or 0) ~= (b[3] or 0) then return (a[3] or 0) > (b[3] or 0) end return a[1] < b[1] end)
   return t
 end
 -- priced: Margin's price line for the recipe itself is already on the tooltip. Without it these start with Margin's name.
 function LV.tooltipLine(tt, priced)
-  if not tt.GetItem or not LV.tipOn() or not (MarginUI.on == nil or MarginUI.on("ah")) then return end
+  if not tt.GetItem or not LV.tipOn() or not (ns.MarginUI.on == nil or ns.MarginUI.on("ah")) then return end
   local _, link = tt:GetItem()
   if type(link) ~= "string" or issecretvalue and issecretvalue(link) then return end
   local id = tonumber(link:match("item:(%d+)"))
   local x = id and LV.teaches(id)
   if not x then return end
-  local t, S = sum(x, id), MarginUI.S
+  local t, S = sum(x, id), ns.MarginUI.S
   -- (silver above 100 gold too, unlike elsewhere: costs, what you get and what's left should add up)
-  local function coins(c) if c >= 10000 then return MarginGold.coins(math.floor(c / 100 + 0.5) * 100) end return MarginGold.coins(c, true) end
+  local function coins(c) if c >= 10000 then return ns.MarginGold.coins(math.floor(c / 100 + 0.5) * 100) end return ns.MarginGold.coins(c, true) end
   local function g(s) return S.grey .. s .. "|r" end
-  local more, any = MarginUI.more and MarginUI.more(), false
+  local more, any = ns.MarginUI.more and ns.MarginUI.more(), false
   local function row(a, b) tt:AddDoubleLine(a, b) any = true end
   local each = t.made and (t.made > 0 and g("makes ") .. "|cff72d68f+" .. coins(t.made) .. "|r" or g("loses ") .. coins(-t.made)) .. g(" each") or ""
   local gets = t.get and coins(t.get) .. (x.r.many > 1 and g(" for " .. x.r.many) or "")
@@ -472,7 +473,7 @@ function LV.tooltipLine(tt, priced)
   end
   if more then
     tt:AddLine(" ")
-    for _, m in ipairs(t.mats) do tt:AddDoubleLine("|cffffffff" .. m[2] .. "x " .. (MarginItems.name(m[1])) .. "|r", m[3] and coins(m[3]) or g("no price")) end
+    for _, m in ipairs(t.mats) do tt:AddDoubleLine("|cffffffff" .. m[2] .. "x " .. (ns.MarginItems.name(m[1])) .. "|r", m[3] and coins(m[3]) or g("no price")) end
     tt:AddLine(" ")
     tt:AddLine(g(t.who))
     any = true

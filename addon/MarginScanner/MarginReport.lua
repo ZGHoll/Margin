@@ -1,9 +1,10 @@
 -- Margin Tools: Report a bug (Zach, 12/23/2026). A small window with Margin's Discord to copy (addons can't open links)
 -- and a short summary for the post: version, prices, level, class, market, what's turned off, Margin's own errors.
 -- Never a character name or gold. Opened from the bottom of Settings, or /margin bug. And the auction house timer's times.
-MarginReport = MarginReport or {}
-local MR = MarginReport
-local HB, K = MarginHub, MarginHubRaid and MarginHubRaid.kit
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
+ns.MarginReport = ns.MarginReport or {}
+local MR = ns.MarginReport
+local HB, K = ns.MarginHub, ns.MarginHubRaid and ns.MarginHubRaid.kit
 MR.LINK = "margintools.app/discord"
 local ERRORS, PER_LINE, LINE_H = 3, 56, 16   -- the newest errors shown; letters that fit a line of the box, on the safe side
 
@@ -15,19 +16,19 @@ end
 function MR.summary()
   local out = {}
   local version = tostring(meta("Version"))
-  local y, m, d = tostring(MarginPrices and MarginPrices.date or ""):match("^(%d+)-(%d+)-(%d+)")
+  local y, m, d = tostring(ns.MarginPrices and ns.MarginPrices.date or ""):match("^(%d+)-(%d+)-(%d+)")
   out[1] = "Margin Tools " .. version .. (y and (" \194\183 prices " .. m .. "/" .. d .. "/" .. y) or "")
   local who = {}
   local level, class = UnitLevel and UnitLevel("player"), UnitClass and UnitClass("player")
   if level and class then who[1] = "Level " .. level .. " " .. class end
-  local label = MarginScannerDB and MarginScannerDB.gold and MarginScannerDB.gold.house and MarginGold.houseShort()
+  local label = MarginScannerDB and MarginScannerDB.gold and MarginScannerDB.gold.house and ns.MarginGold.houseShort()
   who[#who + 1] = label or "No auction house picked"
   out[2] = table.concat(who, " \194\183 ")
   local off = {}
-  for _, f in ipairs(MarginUI.FEATURES or {}) do if not MarginUI.on(f[1]) then off[#off + 1] = f[2] end end
+  for _, f in ipairs(ns.MarginUI.FEATURES or {}) do if not ns.MarginUI.on(f[1]) then off[#off + 1] = f[2] end end
   out[3] = "Turned off: " .. (#off > 0 and table.concat(off, ", ") or "nothing")
   local list, week = {}, time() - 7 * 86400
-  for _, e in ipairs(MarginErrors and MarginErrors.list() or {}) do if (e.t or 0) >= week then list[#list + 1] = e end end
+  for _, e in ipairs(ns.MarginErrors and ns.MarginErrors.list() or {}) do if (e.t or 0) >= week then list[#list + 1] = e end end
   table.sort(list, function(a, b) return a.t > b.t end)
   out[4] = "Margin errors: " .. (#list == 0 and "none" or #list .. " this week")
   for i = 1, math.min(ERRORS, #list) do
@@ -76,15 +77,15 @@ local function build()
   b.hole = b:CreateTexture(nil, "BORDER")
   b.hole:SetPoint("TOPLEFT", 1, -1)
   b.hole:SetPoint("BOTTOMRIGHT", -1, 1)
-  MarginUI.onTheme(function()
-    b.edge:SetColorTexture(MarginUI.rgb("btnHot", 1))
-    b.hole:SetColorTexture(MarginUI.rgb("navy", 1))
+  ns.MarginUI.onTheme(function()
+    b.edge:SetColorTexture(ns.MarginUI.rgb("btnHot", 1))
+    b.hole:SetColorTexture(ns.MarginUI.rgb("navy", 1))
   end)
   local e = CreateFrame("EditBox", nil, b)
   e:SetMultiLine(true)
   e:SetAutoFocus(false)
   e:SetFontObject(ChatFontNormal or GameFontHighlight)
-  if MARGIN_TEXT_FONT then e:SetFont(MARGIN_TEXT_FONT, 12, "") end
+  if ns.MARGIN_TEXT_FONT then e:SetFont(ns.MARGIN_TEXT_FONT, 12, "") end
   e:SetWidth(K.W - 24 - 16)
   e:SetPoint("TOPLEFT", 8, -8)
   copyOnly(e, function() return f.said end)
@@ -122,14 +123,14 @@ MR.window = function() return win end
 local KINDS = { { "Buy", "bought" }, { "Sell", "posted" }, { "Cancel", "canceled" } }
 local TIMESH = 12   -- lines the box shows; the rest scrolls
 local function saved()
-  local d = MarginGold and MarginGold.db and MarginGold.db()
+  local d = ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db()
   return d and type(d.ahTimes) == "table" and d.ahTimes or {}
 end
 function MR.times()
   local list, out = saved(), {}
   if #list == 0 then return nil end
   local head = { "Margin timer", tostring(meta("Version")) }
-  if MarginScannerDB and MarginScannerDB.gold and MarginScannerDB.gold.house then head[#head + 1] = MarginGold.houseShort() end
+  if MarginScannerDB and MarginScannerDB.gold and MarginScannerDB.gold.house then head[#head + 1] = ns.MarginGold.houseShort() end
   out[1] = table.concat(head, " \194\183 ")
   local _, home, world
   if GetNetStats then _, _, home, world = GetNetStats() end
@@ -170,9 +171,9 @@ local function buildTimes()
   b.hole = b:CreateTexture(nil, "BORDER")
   b.hole:SetPoint("TOPLEFT", 1, -1)
   b.hole:SetPoint("BOTTOMRIGHT", -1, 1)
-  MarginUI.onTheme(function()
-    b.edge:SetColorTexture(MarginUI.rgb("btnHot", 1))
-    b.hole:SetColorTexture(MarginUI.rgb("navy", 1))
+  ns.MarginUI.onTheme(function()
+    b.edge:SetColorTexture(ns.MarginUI.rgb("btnHot", 1))
+    b.hole:SetColorTexture(ns.MarginUI.rgb("navy", 1))
   end)
   local sf = CreateFrame("ScrollFrame", nil, b)
   sf:SetPoint("TOPLEFT", 8, -8)
@@ -181,7 +182,7 @@ local function buildTimes()
   e:SetMultiLine(true)
   e:SetAutoFocus(false)
   e:SetFontObject(ChatFontNormal or GameFontHighlight)
-  if MARGIN_TEXT_FONT then e:SetFont(MARGIN_TEXT_FONT, 12, "") end
+  if ns.MARGIN_TEXT_FONT then e:SetFont(ns.MARGIN_TEXT_FONT, 12, "") end
   e:SetWidth(K.W - 24 - 16)
   sf:SetScrollChild(e)
   copyOnly(e, function() return f.said end)
@@ -206,11 +207,11 @@ function MR.openTimes()
   if not (HB and K) then return end
   local t = MR.times()
   if not t then
-    DEFAULT_CHAT_FRAME:AddMessage(MarginUI.S.gold .. "Margin Tools|r: no times yet. Turn it on with /margin ah timer, then buy, post or cancel at the auction house.")
+    DEFAULT_CHAT_FRAME:AddMessage(ns.MarginUI.S.gold .. "Margin Tools|r: no times yet. Turn it on with /margin ah timer, then buy, post or cancel at the auction house.")
     return
   end
   slow = slow or buildTimes()
-  slow:SetScale(MarginGold.scale and MarginGold.scale() or 1)
+  slow:SetScale(ns.MarginGold.scale and ns.MarginGold.scale() or 1)
   slow.said = t
   slow.text:SetText(t)
   slow.text:SetCursorPosition(0)
@@ -223,4 +224,9 @@ function MR.openTimes()
   slow.text:SetFocus()
   slow.text:HighlightText()
   return slow
+end
+
+-- Margin Tools: Cultivate reads these by their old global names (it's its own download, so an older one can meet a newer Margin Tools). Only there with Cultivate installed.
+if C_AddOns and C_AddOns.DoesAddOnExist and C_AddOns.DoesAddOnExist("MarginCultivate") then
+  for _, name in ipairs({ "MarginCommands", "MarginGold", "MarginRoute", "MarginRouteNodes", "MarginRoutes", "MarginSettings", "MarginSparkle" }) do _G[name] = ns[name] end
 end

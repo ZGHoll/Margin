@@ -4,14 +4,15 @@
 -- red, then everything else. One Cancel button steps through the undercut ones; click any row to put that one on it, Keep
 -- or a right-click leaves one up. A canceled auction comes back by mail, and Sell posts it again at a fair price.
 -- Settings > Auction house, or /margin undercut on|off. The window is the one Sell and Buy use (MarginSellQueue.ui).
-MarginUndercut = MarginUndercut or {}
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
+ns.MarginUndercut = ns.MarginUndercut or {}
 -- Forever has only C_Item.GetItemInfo (the old global is gone); older clients and the tests the global.
 local function GetItemInfo(id) local f = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo if f then return f(id) end end
-local MU = MarginUndercut
+local MU = ns.MarginUndercut
 
 local AH = function() return C_AuctionHouse end
-local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
-function MU.on() if MarginUI and MarginUI.on and not MarginUI.on("ah") then return false end local d = gdb() return not (d and d.undercut == false) end
+local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
+function MU.on() if ns.MarginUI and ns.MarginUI.on and not ns.MarginUI.on("ah") then return false end local d = gdb() return not (d and d.undercut == false) end
 
 -- state.items: itemID -> { id, name, qty, mine (lowest copper each of yours), auctions = {{id, each, qty}...}, key, commodity,
 --   cheapest (copper each, from the latest search), mineFirst (true when the cheapest listing is yours) }
@@ -28,13 +29,13 @@ function MU.showing() return win ~= nil and win:IsShown() == true end
 local function redraw()
   S.dirty = true
   if MU.showing() then return end   -- its own tick draws it, a tenth of a second at most
-  if MarginAuction and MarginAuction.redrawSoon then MarginAuction.redrawSoon() end
+  if ns.MarginAuction and ns.MarginAuction.redrawSoon then ns.MarginAuction.redrawSoon() end
 end
 
 local function itemName(id)
-  local version = MarginVersions.is(id) and MarginVersions.name(id)
+  local version = ns.MarginVersions.is(id) and ns.MarginVersions.name(id)
   if version then return version end
-  id = MarginVersions.base(id)
+  id = ns.MarginVersions.base(id)
   local n = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)
   return n or (GetItemInfo and GetItemInfo(id)) or ("Item " .. id)
 end
@@ -51,10 +52,10 @@ function MU.readOwned()
         sold = sold + 1   -- sold, waiting in the mail
         -- (its amount is for the whole sale, stacks of commodities too, unlike a listed one's price each: 63 Runecloth
         -- sold read 2g 52s in the game's own list, 12/22/2026)
-        soldList[#soldList + 1] = { id = a.auctionID, item = a.itemKey.itemID, name = itemName(MarginVersions.of(a.itemLink) or a.itemKey.itemID),
+        soldList[#soldList + 1] = { id = a.auctionID, item = a.itemKey.itemID, name = itemName(ns.MarginVersions.of(a.itemLink) or a.itemKey.itemID),
           qty = math.max(a.quantity or 1, 1), buyout = a.buyoutAmount or a.bidAmount, left = a.timeLeftSeconds }
       elseif (a.buyoutAmount or 0) > 0 or (a.bidAmount or 0) > 0 then
-        local id = MarginVersions.of(a.itemLink) or a.itemKey.itemID   -- (each version of a piece on its own: "of the Bear")
+        local id = ns.MarginVersions.of(a.itemLink) or a.itemKey.itemID   -- (each version of a piece on its own: "of the Bear")
         local bidOnly = not ((a.buyoutAmount or 0) > 0)
         local price = bidOnly and a.bidAmount or a.buyoutAmount
         local qty = math.max(a.quantity or 1, 1)
@@ -64,7 +65,7 @@ function MU.readOwned()
           local okK, info = pcall(A.GetItemKeyInfo, a.itemKey)
           if okK and type(info) == "table" and info.isCommodity ~= nil then commodity = info.isCommodity == true end
         end
-        if commodity == nil and MarginShop and MarginShop.isCommodity then commodity = MarginShop.isCommodity(MarginVersions.base(id)) == true end
+        if commodity == nil and ns.MarginShop and ns.MarginShop.isCommodity then commodity = ns.MarginShop.isCommodity(ns.MarginVersions.base(id)) == true end
         local each = commodity and price or math.floor(price / qty)
         local k = bidOnly and "bid:" .. id or id
         local e = items[k]
@@ -86,7 +87,7 @@ function MU.readOwned()
   table.sort(soldList, function(a, b) return (a.left or 0) < (b.left or 0) end)
   S.soldList = soldList
   pcall(MU.saveSnapshot)
-  if MarginMail and MarginMail.noteOwned then pcall(MarginMail.noteOwned, order, soldList) end
+  if ns.MarginMail and ns.MarginMail.noteOwned then pcall(ns.MarginMail.noteOwned, order, soldList) end
 end
 
 -- The next item to look up, one search at a time.
@@ -102,13 +103,13 @@ end
 -- You're buying, posting or cancelling (a click in the last 3 seconds): the house is yours, nothing of this file's goes out.
 -- (12/23/2026, timed: on the Auctions tab it asked for your auctions between posts, and the next click found the house busy.)
 local function clicking()
-  local at = MarginHouse and rawget(MarginHouse, "clicked")
+  local at = ns.MarginHouse and rawget(ns.MarginHouse, "clicked")
   return at and now() - at < 3 or S.quiet and now() - S.quiet < 3 or false
 end
 -- Prices are looked up while you're on the Auctions tab: the game's own, or Margin's once you've picked it. When Margin's
 -- shows only because there's nothing to sell or buy, you may be about to search for something, so the house is yours.
 function MU.watching()
-  return MU.tabShown() or MU.showing() and MarginAuction.pickedTab() == "auctions"
+  return MU.tabShown() or MU.showing() and ns.MarginAuction.pickedTab() == "auctions"
 end
 function MU.step()
   if not (MU.on() and MU.watching()) or clicking() then return end
@@ -122,7 +123,7 @@ function MU.step()
   S.checking = { id = e.id, at = now() }
   local A = AH()
   local sorts = { { sortOrder = 0, reverseSort = false } }   -- cheapest first
-  MarginHouse.quiet()
+  ns.MarginHouse.quiet()
   pcall(A.SendSearchQuery, e.key, sorts, true)
   redraw()
 end
@@ -137,14 +138,14 @@ function MU.check(force)
   if clicking() or not ready() then S.checkedAt = 0 return end   -- it asks once you've stopped and the house is free
   S.checkedAt = now()
   local A = AH()
-  if A and A.QueryOwnedAuctions then MarginHouse.quiet() pcall(A.QueryOwnedAuctions, {}) end
+  if A and A.QueryOwnedAuctions then ns.MarginHouse.quiet() pcall(A.QueryOwnedAuctions, {}) end
 end
 
 -- You clicked Margin's Auctions tab: prices older than 2 minutes are looked up again. On their own they're only looked up
 -- again on the game's Auctions tab: with Margin's beside a page you're searching, that would hold your searches up.
 function MU.lookAgain()
   S.quiet = nil   -- (you came here from posting or buying: that's over, so nothing waits out its 3 seconds)
-  if MarginHouse then MarginHouse.clicked = nil end
+  if ns.MarginHouse then ns.MarginHouse.clicked = nil end
   for _, e in ipairs(S.order) do
     if e.lookedAt and now() - e.lookedAt >= RECHECK then e.lookedAt, S.checkedAt = nil, 0 end
   end
@@ -183,11 +184,11 @@ function MU.onItem(key)
   end
   -- yours that come in versions ("of the Bear"): each against the cheapest of its own kind
   local mine = {}
-  for k in pairs(S.items) do if type(k) == "number" and MarginVersions.is(k) and MarginVersions.base(k) == id then mine[k] = true end end
+  for k in pairs(S.items) do if type(k) == "number" and ns.MarginVersions.is(k) and ns.MarginVersions.base(k) == id then mine[k] = true end end
   if not next(mine) then return end
   for i = 1, math.min(A.GetNumItemSearchResults and A.GetNumItemSearchResults(key) or 1, 200) do
     local ok, r = pcall(A.GetItemSearchResultInfo, key, i)
-    local v = ok and type(r) == "table" and (r.buyoutAmount or 0) > 0 and MarginVersions.of(r.itemLink)
+    local v = ok and type(r) == "table" and (r.buyoutAmount or 0) > 0 and ns.MarginVersions.of(r.itemLink)
     if v and mine[v] then
       mine[v] = nil
       note(v, r)
@@ -230,9 +231,9 @@ function MU.saveSnapshot()
   local isUnder, list = {}, {}
   for _, e in ipairs(MU.undercuts()) do isUnder[e.id] = true end
   for _, e in ipairs(S.order) do
-    if #list < 60 then list[#list + 1] = { MarginVersions.base(e.id), e.qty, e.mine, isUnder[e.id] and 1 or e.cheapest and 0 or nil } end
+    if #list < 60 then list[#list + 1] = { ns.MarginVersions.base(e.id), e.qty, e.mine, isUnder[e.id] and 1 or e.cheapest and 0 or nil } end
   end
-  for _, e in ipairs(S.bids) do if #list < 60 then list[#list + 1] = { MarginVersions.base(e.id), e.qty, e.mine } end end
+  for _, e in ipairs(S.bids) do if #list < 60 then list[#list + 1] = { ns.MarginVersions.base(e.id), e.qty, e.mine } end end
   d.myAuctions[who()] = { list = list, listed = listed, sold = S.sold or 0, under = under, checked = checked, items = #S.order,
                           at = time(), mail = old.mail, mailAt = old.mailAt, mailCount = old.mailCount }
 end
@@ -241,7 +242,7 @@ end
 function MU.notePosted(id, qty, each, auctions)
   local s = MU.on() and MU.snapshot()
   if not (s and type(s.list) == "table" and id and (qty or 0) > 0) then return end
-  id = MarginVersions.base(id)
+  id = ns.MarginVersions.base(id)
   s.listed, s.at = (s.listed or 0) + (auctions or 1), time()
   for _, e in ipairs(s.list) do
     if e[1] == id then e[2], e[3] = (e[2] or 0) + qty, math.min(e[3] or each, each) return end
@@ -306,7 +307,7 @@ local canceling = nil   -- the item last canceled, for /margin ah timer
 function MU.cancelNext()
   local e = MU.next()
   if not e then   -- "Check prices"
-    if not MU.watching() and S.order[1] then MarginAuction.pickTab("auctions") end
+    if not MU.watching() and S.order[1] then ns.MarginAuction.pickTab("auctions") end
     return
   end
   if now() - lastCancel < 0.6 then return end   -- a double-click would cancel the next item's too
@@ -320,18 +321,18 @@ function MU.cancelNext()
   end
   -- a click that finds the house busy counts too: the lookups that keep it busy stop, so the next one goes through
   local free = ready()
-  if MarginHouse then
-    if not free and MarginHouse.looksFree() then S.early = now() end   -- (it looked free: say so)
-    MarginHouse.clicked = now()
-    if MarginHouse.time then MarginHouse.time("cancel", "click", e.id, not free and "the house was busy" or nil) end
+  if ns.MarginHouse then
+    if not free and ns.MarginHouse.looksFree() then S.early = now() end   -- (it looked free: say so)
+    ns.MarginHouse.clicked = now()
+    if ns.MarginHouse.time then ns.MarginHouse.time("cancel", "click", e.id, not free and "the house was busy" or nil) end
   end
   if not free then redraw() return end
   lastCancel, S.early = now(), nil
   table.remove(e.auctions, 1)
   pcall(A.CancelAuction, a.id)
-  if MarginMail and MarginMail.markAgain then MarginMail.markAgain(e.id) end   -- (first on Sell once it's back in your bags)
+  if ns.MarginMail and ns.MarginMail.markAgain then ns.MarginMail.markAgain(e.id) end   -- (first on Sell once it's back in your bags)
   canceling, S.sent, S.sure, S.gone = e.id, now(), nil, S.gone + 1
-  if MarginHouse and MarginHouse.time then MarginHouse.time("cancel", "sent", e.id, "one auction") end
+  if ns.MarginHouse and ns.MarginHouse.time then ns.MarginHouse.time("cancel", "sent", e.id, "one auction") end
   e.qty = math.max(0, e.qty - (a.qty or 1))
   e.mine = e.auctions[1] and e.auctions[1].each or e.mine
   for _, x in ipairs(e.auctions) do if x.each < e.mine then e.mine = x.each end end
@@ -358,9 +359,9 @@ end
 -- ---------------------------------------------------------------- the list
 local RED, REDC = "|cffe0806b", { 0.878, 0.502, 0.42 }
 local GREEN = "|cff5fd36f"
-local function grey(t) return MarginUI.S.grey .. t .. "|r" end
-local function full(c) return MarginGold.coins(c) end           -- with copper
-local function short(c) return MarginGold.coins(c, true) end    -- whole silver
+local function grey(t) return ns.MarginUI.S.grey .. t .. "|r" end
+local function full(c) return ns.MarginGold.coins(c) end           -- with copper
+local function short(c) return ns.MarginGold.coins(c, true) end    -- whole silver
 local function red(c) return RED .. (short(c):gsub("|r", "")) .. "|r" end
 local function many(n, one, more) return n .. " " .. (n == 1 and one or more) end
 
@@ -385,14 +386,14 @@ end
 local function cardInfo(x)
   local e = x.e
   if not e then   -- (sold, its gold on the way)
-    local cut = MarginAuction.cut and MarginAuction.cut() or 0.05
+    local cut = ns.MarginAuction.cut and ns.MarginAuction.cut() or 0.05
     return { id = x.id, rows = { { "Sold for", full(x.sale.buyout or 0) }, { "After the cut", full(math.floor((x.sale.buyout or 0) * (1 - cut))) }, { "Gold", (soon(x.sale.left):gsub("^gold ", "")) } } }
   end
   local rows = { { e.bidOnly and "Lowest bid" or e.qty > 1 and "Yours, each" or "Yours", full(e.mine) } }
   if e.bidOnly then rows[2] = { "Buyout price", "none" }
   else
     rows[2] = { "Cheapest now", e.cheapest and (e.mineFirst and "yours" or full(e.cheapest)) or "not checked" }
-    local usual, sure = MarginAuction.normal(e.id)
+    local usual, sure = ns.MarginAuction.normal(e.id)
     if usual then rows[3] = { "Usual price", (sure == "rough" and "~" or "") .. full(usual) } end
   end
   local left = timeLeft(e)
@@ -401,7 +402,7 @@ local function cardInfo(x)
 end
 MU.cardInfo = cardInfo   -- tests
 
-local U = function() return MarginSellQueue and MarginSellQueue.ui end
+local U = function() return ns.MarginSellQueue and ns.MarginSellQueue.ui end
 local HINT = "Click: pick it to cancel \194\183 Right-click: keep it"
 local TOP, ROW, NEXT = 3, 26, 34   -- the rows: where they start, one with its gap, the first one with its gap
 
@@ -410,16 +411,16 @@ function MU.make()
   if not B then return nil end
   local f = B.build({ name = "MarginToolsAuctionsList", title = "MARGIN", ahTab = "auctions", key = "auctionsList", wait = 1.2,
     hint = HINT, skipWord = "keep it", click = function() MU.cancelNext() MU.refresh() end,
-    rowClick = rowClick, rowEnter = function(self) if MarginItems then MarginItems.card(self, cardInfo) end end,
+    rowClick = rowClick, rowEnter = function(self) if ns.MarginItems then ns.MarginItems.card(self, cardInfo) end end,
     tick = function() MU.tick() end, refresh = function() MU.refresh() end })
-  local b, keep = f.button, MarginAuction.goldButton(f, "Keep", function() MU.skipNext() end)
+  local b, keep = f.button, ns.MarginAuction.goldButton(f, "Keep", function() MU.skipNext() end)
   -- Cancel where Sell and Buy have their button, Keep in front of it at the right edge; neither ever moves
   keep:SetHeight(24)
   keep:ClearAllPoints()
   keep:SetPoint("TOPRIGHT", -8, -50)
   b:ClearAllPoints()
   b:SetPoint("TOPLEFT", 8, -50)
-  MarginUI.before(b, keep)
+  ns.MarginUI.before(b, keep)
   b.text:SetWordWrap(false)
   b:SetScript("OnSizeChanged", function(self, w) self.text:SetWidth(math.max(1, (w or 0) - 14)) end)   -- a long name is cut short inside it
   f.keep = keep
@@ -427,8 +428,8 @@ function MU.make()
   function b:look(on)
     if self.lookReady == on then return end
     self.lookReady = on
-    MarginUI.paint(self.fill, "normal")
-    self.text:SetTextColor(MarginUI.rgb(on and "btnText" or "grey", 1))
+    ns.MarginUI.paint(self.fill, "normal")
+    self.text:SetTextColor(ns.MarginUI.rgb(on and "btnText" or "grey", 1))
   end
   b.lookReady = nil
   b:look(false)
@@ -444,15 +445,15 @@ function MU.make()
   f.track = f:CreateTexture(nil, "ARTWORK")
   f.track:SetWidth(3)
   f.track:SetPoint("TOPRIGHT", f.sep, "BOTTOMRIGHT", -3, -TOP)
-  f.track:SetColorTexture(MarginUI.rgb("bar", 1))
+  f.track:SetColorTexture(ns.MarginUI.rgb("bar", 1))
   f.thumb = f:CreateTexture(nil, "OVERLAY")
   f.thumb:SetWidth(3)
-  f.thumb:SetColorTexture(MarginUI.rgb("btnHot", 1))
+  f.thumb:SetColorTexture(ns.MarginUI.rgb("btnHot", 1))
   f.track:Hide() f.thumb:Hide()
   f.inset, f.idle, f.shownIds = 4, false, false
   f:EnableMouseWheel(true)
   f:SetScript("OnMouseWheel", function(_, d) MU.scroll(-d * 3) end)
-  MarginController.list(f.rows, function()
+  ns.MarginController.list(f.rows, function()
     local t = {}
     for _, x in ipairs(f.rows) do if x:IsShown() then t[#t + 1] = x end end
     return t
@@ -473,7 +474,7 @@ function MU.scroll(by)
   return S.off ~= was
 end
 
-function MU.shouldShow() return MU.on() and MarginAuction ~= nil and MarginAuction.listTab ~= nil and MarginAuction.listTab() end
+function MU.shouldShow() return MU.on() and ns.MarginAuction ~= nil and ns.MarginAuction.listTab ~= nil and ns.MarginAuction.listTab() end
 
 -- Undercut, but you chose to leave it up.
 local function isKept(e) return S.skipped[key(e)] and not e.bidOnly and e.cheapest and not e.mineFirst and e.cheapest < e.mine or false end
@@ -554,12 +555,12 @@ function MU.refresh()
   end
   win = win or MU.make()
   local f, setT = win, B.setT
-  local free = MarginHouse.looksFree()
+  local free = ns.MarginHouse.looksFree()
   S.dirty, S.free, S.drawnAt = false, free, now()
   B.place(f)
   local n, up = drawList(f, B)
   local items, checked, under, sold, left = MU.counts()
-  local watching = MU.watching() or not f:IsShown() and MarginAuction.pickedTab() == "auctions"
+  local watching = MU.watching() or not f:IsShown() and ns.MarginAuction.pickedTab() == "auctions"
 
   -- the line above the button: how it stands at the left, what's listed at the right
   local count, worth = 0, 0
@@ -594,14 +595,14 @@ function MU.refresh()
     label = S.sure == a.id and "Cancel anyway, " .. B.plain(cost) or labelFor(b, B.itemName(up.id))
     if S.early and now() - S.early < 1.5 then info = grey("The auction house was busy for a moment. Click again.")
     elseif cost > 0 then info = "|cffff9040It has a bid: canceling costs|r " .. full(cost)
-    elseif up.bidOnly then info = grey("Bids from|r " .. full(up.mine) .. MarginUI.S.grey .. " \194\183 no buyout price")
+    elseif up.bidOnly then info = grey("Bids from|r " .. full(up.mine) .. ns.MarginUI.S.grey .. " \194\183 no buyout price")
     else
       local each = up.qty > 1 and " each" or ""
       local function line(c, word)
-        return grey("Yours|r " .. c(up.mine) .. MarginUI.S.grey .. word .. " \194\183 " .. (not up.cheapest and "price not checked yet"
+        return grey("Yours|r " .. c(up.mine) .. ns.MarginUI.S.grey .. word .. " \194\183 " .. (not up.cheapest and "price not checked yet"
           or (up.mineFirst or up.cheapest >= up.mine) and "nobody's cheaper" or "cheapest|r " .. c(up.cheapest)))
       end
-      info = MarginSellQueue.fits(f, line(full, each), line(full, "")) or line(short, "")
+      info = ns.MarginSellQueue.fits(f, line(full, each), line(full, "")) or line(short, "")
     end
   elseif not S.read then label, info = "Checking...", grey("Reading your auctions...")
   elseif n == 0 then
@@ -621,9 +622,9 @@ function MU.refresh()
   if sent then b:wait(true) elseif on or not up then b:wait(false) else b:wait() end
   f.keep:SetAlpha(up and 1 or 0.45)
 
-  local deals = MarginAuction.dealsHere()
+  local deals = ns.MarginAuction.dealsHere()
   setT(f.hint, deals > 0 and (GREEN .. many(deals, "deal", "deals") .. " on this page, tagged green|r")
-    or n == 0 and "" or MarginController.hint(HINT, "keep it"))
+    or n == 0 and "" or ns.MarginController.hint(HINT, "keep it"))
   if not f:IsShown() then f:Show() end
 end
 
@@ -634,7 +635,7 @@ function MU.tick()
   if S.sent and now() - S.sent >= 4 then S.sent, S.dirty, S.checkedAt = nil, true, 0 end   -- (no answer: your auctions are read again)
   MU.check()
   local t = now()
-  if S.dirty or MarginHouse.looksFree() ~= S.free or t - (S.drawnAt or 0) >= 1 or t < (S.drawnAt or 0) then MU.refresh() end
+  if S.dirty or ns.MarginHouse.looksFree() ~= S.free or t - (S.drawnAt or 0) >= 1 or t < (S.drawnAt or 0) then MU.refresh() end
 end
 
 function MU.tabShown()
@@ -652,7 +653,7 @@ for _, e in ipairs({ "OWNED_AUCTIONS_UPDATED", "COMMODITY_SEARCH_RESULTS_UPDATED
 end
 ev:SetScript("OnEvent", function(_, event, a1)
   -- Settings > Features (1.9): off does nothing here, except tidy up when the auction house closes
-  if event ~= "AUCTION_HOUSE_CLOSED" and MarginUI.on and not MarginUI.on("ah") then return end
+  if event ~= "AUCTION_HOUSE_CLOSED" and ns.MarginUI.on and not ns.MarginUI.on("ah") then return end
   if event == "AUCTION_HOUSE_CLOSED" then   -- a fresh look next visit: listings change while you're away
     S.queue, S.checking, S.skipped, S.checkedAt = {}, nil, {}, 0
     S.items, S.order, S.bids, S.read, S.sold, S.soldList = {}, {}, {}, false, 0, nil
@@ -677,7 +678,7 @@ ev:SetScript("OnEvent", function(_, event, a1)
     local mine = S.sent ~= nil   -- (one you canceled here)
     S.sent = nil
     if mine then pcall(MU.saveSnapshot) end   -- (now, not after the next look: you may close the house before that)
-    if canceling and MarginHouse and MarginHouse.time then MarginHouse.time("cancel", "done", canceling) end
+    if canceling and ns.MarginHouse and ns.MarginHouse.time then ns.MarginHouse.time("cancel", "done", canceling) end
     -- (The game sends this after every purchase too: asking for your auctions then kept the house busy for over a second,
     -- right when you wanted to buy the next one. Timed 12/23/2026.) Away from the Auctions tab it waits until you're there.
     if MU.watching() or mine and MU.showing() then MU.check(true) elseif not MU.showing() then S.checkedAt = 0 end
@@ -698,7 +699,7 @@ function MU.command(rest)
   if not d then return end
   local a = ((rest or ""):match("^(%S*)") or ""):lower()
   if a == "on" then d.undercut = nil elseif a == "off" then d.undercut = false end
-  DEFAULT_CHAT_FRAME:AddMessage((MarginUI.S.gold .. "Margin Tools|r: undercut check on the Auctions tab is ") ..
+  DEFAULT_CHAT_FRAME:AddMessage((ns.MarginUI.S.gold .. "Margin Tools|r: undercut check on the Auctions tab is ") ..
     (d.undercut == false and "OFF" or "ON") .. ". /margin undercut on|off")
   redraw()
 end

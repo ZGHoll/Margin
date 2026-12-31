@@ -8,8 +8,25 @@
 --   MarginUI.fade(frame)          a 0.1 s fade-in when a window opens (Settings > General)
 --   MarginUI.timed(name, fn, ...) runs fn and adds its time to /margin perf
 --   MarginUI.C / MarginUI.S       the colour theme (Margin navy and gold, or Graphite); see "themes" below
-MarginUI = MarginUI or {}
-local UI = MarginUI
+-- Everything the files share is in the table the game hands each of them (ns), not in globals (12/31/2026). The one way in from outside is MarginTools: Bindings.xml and
+-- other addons use it (MarginTools.MarginGold...). Which globals there may be at all: tests/addon/lint.py.
+local ns = select(2, ...)
+MarginTools = ns
+ns.MarginUI = ns.MarginUI or {}
+local UI = ns.MarginUI
+
+-- The files made outside the addon (prices, routes, hunting grounds, cooldowns on other accounts) can only set plain globals: what they set is moved in here.
+function ns.takeIn(...)
+  for i = 1, select("#", ...) do
+    local name = select(i, ...)
+    local v = _G[name]
+    if v ~= nil then
+      _G[name] = nil
+      ns[name] = v
+    end
+  end
+end
+MarginUI = UI   -- PricesEU.lua asks it which side you play on; the first file after the prices takes it away again
 
 -- "eu" for a player on the European servers, "us" for everyone else. Europe has its own auction houses under the same
 -- numbers as the US ones (12/23/2026), so PricesEU.lua takes Prices.lua's place there, and what's sent says it.
@@ -61,7 +78,7 @@ end
 -- A section's label (1.9): small capitals in Inter, in the theme's muted gold-grey, as on margintools.app.
 function UI.sectionLabel(fs, size)
   if not fs then return end
-  if MARGIN_TEXT_FONT then fs:SetFont(MARGIN_TEXT_FONT, size or 10, "") end
+  if ns.MARGIN_TEXT_FONT then fs:SetFont(ns.MARGIN_TEXT_FONT, size or 10, "") end
   if fs.SetShadowOffset then fs:SetShadowOffset(0, 0) end
   fs:SetTextColor(UI.rgb("label", 1))
 end
@@ -74,7 +91,7 @@ function UI.titleBand(f, title, x, size)
   -- its x (made before or after the band): centred in the band, like every quick window (8 Dec)
   local c = rawget(f, "close")
   if type(c) == "table" and c.SetPoint then c:ClearAllPoints() c:SetPoint("TOPRIGHT", -4, -3) end
-  if MARGIN_TITLE_FONT then title:SetFont(MARGIN_TITLE_FONT, size or 10, "") end
+  if ns.MARGIN_TITLE_FONT then title:SetFont(ns.MARGIN_TITLE_FONT, size or 10, "") end
   title:SetTextColor(UI.rgb("goldHi"))   -- 1.9: the logo's light gold, not the deeper button gold
   title:ClearAllPoints()
   -- centred in the band, a pixel low: the heading font's capitals sat high (1.7.21)
@@ -189,7 +206,7 @@ themeEv:SetScript("OnEvent", function(self, _, addon)
 end)
 local GOLD = UI.C.gold
 
-local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
+local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
 
 -- ---------------------------------------------------------------- text only when it changes
 -- (compares with what the font string shows now, so it stays right even when other code sets the text directly)
@@ -206,8 +223,8 @@ end
 -- 1.7.21: buttons, chips and tabs in Inter (a size up from the number given, which was for the heading font), on
 -- hairline pills (MarginUI.pill). Titles and section headings stay in the heading font.
 function UI.buttonFont(fs, size)
-  if not (fs and MARGIN_TEXT_FONT) then return end
-  fs:SetFont(MARGIN_TEXT_FONT, (size or 10) + 1, "")
+  if not (fs and ns.MARGIN_TEXT_FONT) then return end
+  fs:SetFont(ns.MARGIN_TEXT_FONT, (size or 10) + 1, "")
   if fs.SetShadowOffset then fs:SetShadowOffset(0, 0) end
 end
 -- Buttons are flat (Zach, 12/21/2026): one solid colour, light text, no fade, no lit line, no outline. Gold words only
@@ -498,17 +515,17 @@ end
 function UI.goldShow(from, to, l, t)
   local target
   if to == "week" then
-    if not (MarginLedger and MarginLedger.show) then return end
-    if MarginLedger.on and not MarginLedger.on() then return end
-    MarginLedger.show()
+    if not (ns.MarginLedger and ns.MarginLedger.show) then return end
+    if ns.MarginLedger.on and not ns.MarginLedger.on() then return end
+    ns.MarginLedger.show()
     target = UI.goldTabsFrames.week
   elseif to == "runs" then
-    if not (MarginGold and MarginGold.showRuns) then return end
-    MarginGold.showRuns()
+    if not (ns.MarginGold and ns.MarginGold.showRuns) then return end
+    ns.MarginGold.showRuns()
     target = UI.goldTabsFrames.runs
   else
-    if not (MarginGold and MarginGold.show) then return end
-    MarginGold.show()
+    if not (ns.MarginGold and ns.MarginGold.show) then return end
+    ns.MarginGold.show()
     target = UI.goldTabsFrames.session
   end
   if target and l and t then
@@ -575,7 +592,7 @@ do
   warm:Hide()
   warm:RegisterEvent("PLAYER_LOGIN")
   warm:SetScript("OnEvent", function()
-    for _, path in ipairs({ MARGIN_TITLE_FONT, MARGIN_TEXT_FONT }) do
+    for _, path in ipairs({ ns.MARGIN_TITLE_FONT, ns.MARGIN_TEXT_FONT }) do
       if path then
         local t = warm:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         pcall(t.SetFont, t, path, 10, "")
@@ -589,8 +606,8 @@ do
   end)
 end
 function UI.menuFont(fs, size)
-  if not (fs and MARGIN_TEXT_FONT) then return end
-  fs:SetFont(MARGIN_TEXT_FONT, size or 11, "")
+  if not (fs and ns.MARGIN_TEXT_FONT) then return end
+  fs:SetFont(ns.MARGIN_TEXT_FONT, size or 11, "")
   if fs.SetShadowOffset then fs:SetShadowOffset(0, 0) end
 end
 
@@ -731,7 +748,7 @@ function UI.ahTabs(f, which, anchor)
     b.label:SetText(d[2])
     UI.tabText(b, b.label, b.active)
     UI.fit(b, b.label, 16, 30)
-    b:SetScript("OnClick", function() if MarginAuction and MarginAuction.pickTab then MarginAuction.pickTab(d[1]) end end)
+    b:SetScript("OnClick", function() if ns.MarginAuction and ns.MarginAuction.pickTab then ns.MarginAuction.pickTab(d[1]) end end)
     if not b.active then UI.press(b, b.label) end   -- the same press and click as every Margin button
     f.ahTabs[d[1]] = b
     f.ahTabs[#f.ahTabs + 1] = b
@@ -742,7 +759,7 @@ end
 -- Labels and which pills show (a tab whose part is off or empty is left out); laid out after the title.
 function UI.ahTabsUpdate(f, anchor)
   if not f.ahTabs then return end
-  local MA = MarginAuction
+  local MA = ns.MarginAuction
   local prev
   -- just one tab to show (only Auctions): no tabs at all
   local count = 0
@@ -1299,13 +1316,13 @@ function UI.reloadPrompt(title, text)
     end
     UI.round(f, 6)
     f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 12, "") end
+    if ns.MARGIN_TITLE_FONT then f.title:SetFont(ns.MARGIN_TITLE_FONT, 12, "") end
     f.title:SetTextColor(UI.rgb("gold"))
     f.title:SetPoint("TOP", 0, -14)
     f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     f.text:SetPoint("TOP", f.title, "BOTTOM", 0, -8)
     f.text:SetWidth(270)
-    local G = MarginAuction and MarginAuction.goldButton
+    local G = ns.MarginAuction and ns.MarginAuction.goldButton
     f.now = G and G(f, "Reload now", function() if ReloadUI then ReloadUI() end end) or CreateFrame("Button", nil, f)
     f.later = G and G(f, "Later", function() f:Hide() end, true) or CreateFrame("Button", nil, f)
     f.now:SetWidth(110)
@@ -1336,28 +1353,28 @@ local function itemTooltip(tt, building)
   builds = builds + 1
   if bare then return end
   local added, priced = false, false
-  if MarginAuction and MarginAuction.tooltipLine then
-    local ok, r = pcall(MarginAuction.tooltipLine, tt, true)
+  if ns.MarginAuction and ns.MarginAuction.tooltipLine then
+    local ok, r = pcall(ns.MarginAuction.tooltipLine, tt, true)
     priced = ok and r or false
     added = priced
   end
-  if MarginAuction and MarginAuction.crateLine then   -- Waylaid crates: cheapest bundle to fill it (1.7.5)
-    local ok, r = pcall(MarginAuction.crateLine, tt, true)
+  if ns.MarginAuction and ns.MarginAuction.crateLine then   -- Waylaid crates: cheapest bundle to fill it (1.7.5)
+    local ok, r = pcall(ns.MarginAuction.crateLine, tt, true)
     added = added or (ok and r)
   end
-  if MarginLevel and MarginLevel.tooltipLine then   -- a recipe: what it costs to make, after how many it pays for itself (12/29/2026)
-    local ok, r = pcall(MarginLevel.tooltipLine, tt, priced)
+  if ns.MarginLevel and ns.MarginLevel.tooltipLine then   -- a recipe: what it costs to make, after how many it pays for itself (12/29/2026)
+    local ok, r = pcall(ns.MarginLevel.tooltipLine, tt, priced)
     added = added or (ok and r)
   end
-  if MarginDisenchant and MarginDisenchant.addLines and UI.on("de") then
+  if ns.MarginDisenchant and ns.MarginDisenchant.addLines and UI.on("de") then
     local _, link = tt:GetItem()
     if link then
-      local ok, r = pcall(MarginDisenchant.addLines, tt, link, true, priced)
+      local ok, r = pcall(ns.MarginDisenchant.addLines, tt, link, true, priced)
       added = added or (ok and r)
     end
   end
-  if MarginBags and MarginBags.tooltipLine then   -- how many your characters have (1.7.0)
-    local ok, r = pcall(MarginBags.tooltipLine, tt, true)
+  if ns.MarginBags and ns.MarginBags.tooltipLine then   -- how many your characters have (1.7.0)
+    local ok, r = pcall(ns.MarginBags.tooltipLine, tt, true)
     added = added or (ok and r)
   end
   if added and not building then tt:Show() end

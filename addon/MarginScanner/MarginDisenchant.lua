@@ -4,10 +4,11 @@
 -- the auction house cut. Odds are WoW Classic's disenchanting tables (the same as margintools.app's Disenchant
 -- section), not yet confirmed for Forever. /margin de on|off|full, or the switch in Settings.
 
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
 local DE = {}
 -- Forever has only C_Item.GetItemInfo (the old global is gone); older clients and the tests the global.
 local function GetItemInfo(id) local f = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo if f then return f(id) end end
-MarginDisenchant = DE
+ns.MarginDisenchant = DE
 
 -- Materials: id -> { name, short name, quality }.
 local STRANGE, SOUL, VISION, DREAM, ILLUSION = 10940, 11083, 11137, 11176, 16204
@@ -98,7 +99,7 @@ function DE.value(link)
   if not quality or (classID ~= 2 and classID ~= 4) or NO_DE[slot or ""] or not level then return nil end
   local out = DE.outcomes(quality, level, classID == 2)
   if not out then return nil end
-  local G = MarginGold
+  local G = ns.MarginGold
   local total = 0
   for _, o in ipairs(out) do
     local each = G and G.valueOf and G.valueOf(o[1]) or 0
@@ -110,12 +111,12 @@ end
 -- ---------------------------------------------------------------- the tooltip
 local QUALITY = { [1] = "|cffffffff", [2] = "|cff1eff00", [3] = "|cff0070dd", [4] = "|cffa335ee" }
 local GOLDC, GREYC, GREENC = "|cffd6b26a", "|cff9ba2b8", "|cff6bd978"
-MarginUI.onTheme(function(S) GOLDC = S.gold GREYC = S.grey end)   -- colour theme
+ns.MarginUI.onTheme(function(S) GOLDC = S.gold GREYC = S.grey end)   -- colour theme
 
-local function db() return MarginGold and MarginGold.db and MarginGold.db() end
+local function db() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
 
 local function coins(c)
-  if MarginGold and MarginGold.coins then return MarginGold.coins(c, true) end
+  if ns.MarginGold and ns.MarginGold.coins then return ns.MarginGold.coins(c, true) end
   return tostring(c)
 end
 
@@ -159,7 +160,7 @@ DE.fromTooltip = fromTooltip   -- (the one tooltip hook for all of Margin's line
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("MODIFIER_STATE_CHANGED")
 ev:SetScript("OnEvent", function(_, _, key)
-  if MarginUI.on and not MarginUI.on("de") then return end   -- Settings > Features (1.9)
+  if ns.MarginUI.on and not ns.MarginUI.on("de") then return end   -- Settings > Features (1.9)
   if not (key == "LSHIFT" or key == "RSHIFT") then return end
   if GameTooltip and GameTooltip:IsShown() and GameTooltip.GetItem and select(2, GameTooltip:GetItem()) then
     if GameTooltip.RefreshData then pcall(GameTooltip.RefreshData, GameTooltip) end
@@ -172,7 +173,7 @@ function DE.command(rest)
   if not d then return end
   local a = ((rest or ""):match("^(%S*)") or ""):lower()
   if a == "" or a == "queue" then   -- /margin de: the disenchant queue
-    if MarginDEQueue then MarginDEQueue.toggle() end
+    if ns.MarginDEQueue then ns.MarginDEQueue.toggle() end
     return
   end
   if a == "on" then d.deTooltip = nil elseif a == "off" then d.deTooltip = false

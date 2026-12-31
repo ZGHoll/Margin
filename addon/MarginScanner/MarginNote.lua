@@ -2,11 +2,12 @@
 -- buy, a route, a reminder), drag it by its title, resize it from the corner. It stays up, across reloads and
 -- logins, until you close it with its x. Escape doesn't close it. /margin note opens it again with your text.
 -- /margin note <text> adds a line. The text, spot and size are kept for every character.
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
 local MN = {}
-MarginNote = MN
+ns.MarginNote = MN
 
 local W, H = 200, 140
-local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
+local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
 local function store()
   local d = gdb()
   if not d then return nil end
@@ -27,7 +28,7 @@ local function build()
   f:SetSize(tonumber(n.w) or W, tonumber(n.h) or H)
   f:SetPoint("CENTER", UIParent, "CENTER", 260, 120)
   f:SetFrameStrata("MEDIUM")
-  if MarginUI.overHome then MarginUI.overHome(f, "MEDIUM") end
+  if ns.MarginUI.overHome then ns.MarginUI.overHome(f, "MEDIUM") end
   f:SetToplevel(true)
   f:SetClampedToScreen(true)
   f:EnableMouse(true)
@@ -37,23 +38,23 @@ local function build()
   elseif f.SetMinResize then f:SetMinResize(140, 80) f:SetMaxResize(600, 600) end
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    f:SetBackdropColor(MarginUI.rgb("navy", 1))
-    f:SetBackdropBorderColor(MarginUI.rgb("line", 1))
+    f:SetBackdropColor(ns.MarginUI.rgb("navy", 1))
+    f:SetBackdropBorderColor(ns.MarginUI.rgb("line", 1))
   end
-  if MarginUI.round then MarginUI.round(f, 6) end
+  if ns.MarginUI.round then ns.MarginUI.round(f, 6) end
   f:RegisterForDrag("LeftButton")
   f:SetScript("OnDragStart", f.StartMoving)
   f:SetScript("OnDragStop", f.StopMovingOrSizing)
   f:HookScript("OnHide", f.StopMovingOrSizing)
-  if MarginUI.place then MarginUI.place(f, "note") end
+  if ns.MarginUI.place then ns.MarginUI.place(f, "note") end
 
   -- Margin's title style in the theme's gold; the note's colours all come from the theme (MarginUI), so it
   -- matches Margin, Graphite and the rest
   f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   f.title:SetText("STICKY NOTE")
-  if MarginUI.titleBand then f.band = MarginUI.titleBand(f, f.title, 10, 11) else f.title:SetPoint("TOPLEFT", 10, -7) end
-  f.title:SetTextColor(MarginUI.rgb("gold"))
-  f.close = MarginUI.close(f, function() MN.close() end)
+  if ns.MarginUI.titleBand then f.band = ns.MarginUI.titleBand(f, f.title, 10, 11) else f.title:SetPoint("TOPLEFT", 10, -7) end
+  f.title:SetTextColor(ns.MarginUI.rgb("gold"))
+  f.close = ns.MarginUI.close(f, function() MN.close() end)
   if f.close then f.close:ClearAllPoints() f.close:SetPoint("TOPRIGHT", -4, -3) end
 
   -- the text: scrolls when it's longer than the note; click anywhere in the note to type
@@ -101,15 +102,15 @@ local function build()
     local s = store()
     if s then s.w, s.h = math.floor((f:GetWidth() or W) + 0.5), math.floor((f:GetHeight() or H) + 0.5) end
   end
-  grip:SetScript("OnMouseDown", function() MarginUI.startSizing(f, "BOTTOMRIGHT", sized) end)
+  grip:SetScript("OnMouseDown", function() ns.MarginUI.startSizing(f, "BOTTOMRIGHT", sized) end)
   grip:SetScript("OnMouseUp", function() if f.stopSizing then f.stopSizing() end end)
   f:HookScript("OnSizeChanged", function(self, w)   -- (hooked: the light on its top edge follows the size too)
     local ew = math.floor(math.max(60, (w or W) - 20))
     if ew ~= self.editW then self.editW = ew self.edit:SetWidth(ew) end   -- re-wrap only when the width changes
   end)
   f.grip = grip
-  if MarginGold and MarginGold.scale then f:SetScale(MarginGold.scale()) end
-  if MarginUI.escapable then MarginUI.escapable(f) end   -- Esc closes it, like every Margin window you open
+  if ns.MarginGold and ns.MarginGold.scale then f:SetScale(ns.MarginGold.scale()) end
+  if ns.MarginUI.escapable then ns.MarginUI.escapable(f) end   -- Esc closes it, like every Margin window you open
   f:Hide()
   return f
 end
@@ -129,7 +130,7 @@ function MN.close()
   if win then win:Hide() end
 end
 
-function MN.toggle() if MarginUI and MarginUI.used then MarginUI.used("note") end if win and MarginUI and MarginUI.surface and MarginUI.surface(win) then return end if win and win:IsShown() then MN.close() else MN.open() end end
+function MN.toggle() if ns.MarginUI and ns.MarginUI.used then ns.MarginUI.used("note") end if win and ns.MarginUI and ns.MarginUI.surface and ns.MarginUI.surface(win) then return end if win and win:IsShown() then MN.close() else MN.open() end end
 
 -- /margin note: open (or close) it. /margin note <text>: add a line and open it.
 function MN.command(rest)
@@ -141,15 +142,15 @@ function MN.command(rest)
   save()
 end
 
-if MarginCommands then
-  MarginCommands.note = { run = MN.command, help = { "/margin note [text]", "a sticky note that stays on screen until you close it" } }
+if ns.MarginCommands then
+  ns.MarginCommands.note = { run = MN.command, help = { "/margin note [text]", "a sticky note that stays on screen until you close it" } }
 end
 
 -- Open again after a reload or login if it was up.
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_LOGIN")
 ev:SetScript("OnEvent", function()
-  if MarginUI.on and not MarginUI.on("note") then return end   -- Settings > Features (1.9)
+  if ns.MarginUI.on and not ns.MarginUI.on("note") then return end   -- Settings > Features (1.9)
   local n = store()
   if n and n.open then MN.open() end
 end)

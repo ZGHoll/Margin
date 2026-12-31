@@ -9,31 +9,32 @@
 --    3g 97s" and Sell. At most 12 stacks a click, so all of it can still be bought back. Its own switch, vendorSell.
 -- What vendors stock comes with the price file (MarginPrices.stock): a purchase price alone doesn't say it's sold
 -- (Silverleaf has one). What you see at vendors is remembered as well (gold.vendorSeen, kept on this PC).
-MarginVendor = MarginVendor or {}
-local MV = MarginVendor
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
+ns.MarginVendor = ns.MarginVendor or {}
+local MV = ns.MarginVendor
 
 local W, H, PAD, WAIT, MAX_CALLS = 330, 34, 10, 6, 40
 local GREYC, TEXTC = "|cff9ba2b8", "|cffebe8df"
-MarginUI.onTheme(function(S) GREYC = S.grey TEXTC = S.text end)
-local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
+ns.MarginUI.onTheme(function(S) GREYC = S.grey TEXTC = S.text end)
+local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
 local function now() return GetTime and GetTime() or 0 end
-local function coins(c) return MarginGold and MarginGold.coins and MarginGold.coins(c, true) or tostring(c) end
+local function coins(c) return ns.MarginGold and ns.MarginGold.coins and ns.MarginGold.coins(c, true) or tostring(c) end
 
 function MV.on()
   local d = gdb()
-  return not (d and d.vendorBuy == false) and not (MarginUI.on and not MarginUI.on("ah"))
+  return not (d and d.vendorBuy == false) and not (ns.MarginUI.on and not ns.MarginUI.on("ah"))
 end
 function MV.set(on)
   local d = gdb()
   if not d then return end
   if on then d.vendorBuy = nil else d.vendorBuy = false end
   MV.refresh()
-  if MarginAuction and MarginAuction.redrawSoon then MarginAuction.redrawSoon() end
+  if ns.MarginAuction and ns.MarginAuction.redrawSoon then ns.MarginAuction.redrawSoon() end
 end
 
 function MV.sells()
   local d = gdb()
-  return not (d and d.vendorSell == false) and not (MarginUI.on and not MarginUI.on("ah"))
+  return not (d and d.vendorSell == false) and not (ns.MarginUI.on and not ns.MarginUI.on("ah"))
 end
 function MV.setSells(on)
   local d = gdb()
@@ -45,7 +46,7 @@ end
 -- ---------------------------------------------------------------- what vendors sell
 local stock, stockFrom
 local function stocked(id)
-  local s = MarginPrices and MarginPrices.stock or ""
+  local s = ns.MarginPrices and ns.MarginPrices.stock or ""
   if stockFrom ~= s then
     stock, stockFrom = {}, s
     for i, c in tostring(s):gmatch("(%d+):(%d+)") do stock[tonumber(i)] = tonumber(c) end
@@ -58,7 +59,7 @@ function MV.from(id)
   local d = gdb()
   local each = d and type(d.vendorSeen) == "table" and d.vendorSeen[id] or stocked(id)
   if not each then return nil end
-  local ah = MarginAuction and MarginAuction.normal and MarginAuction.normal(id)
+  local ah = ns.MarginAuction and ns.MarginAuction.normal and ns.MarginAuction.normal(id)
   if ah and ah > 0 and ah < each then return nil end
   return each
 end
@@ -92,13 +93,13 @@ end
 -- What this vendor has of your list: { i, id, bundles, bundle, n, cost } each, and the total.
 function MV.offers()
   local out, total, seen = {}, 0, {}
-  local MS = MarginShop
+  local MS = ns.MarginShop
   if not (open and MS and MS.list and MS.list()) then return out, 0 end
   each(function(i, id, price, bundle, avail)
     if seen[id] then return end
     local need = MS.missing(id)
     if need <= 0 then return end
-    local ah = MarginAuction and MarginAuction.normal and MarginAuction.normal(id)
+    local ah = ns.MarginAuction and ns.MarginAuction.normal and ns.MarginAuction.normal(id)
     if ah and ah > 0 and ah < price / bundle then return end   -- (usually cheaper at the auction house)
     local bundles = math.ceil(need / bundle)
     if avail >= 0 then bundles = math.min(bundles, avail) end
@@ -123,7 +124,7 @@ local function learn()
 end
 
 local function arrived()
-  for id, want in pairs(sent.want) do if MarginShop.have(id) < want then return false end end
+  for id, want in pairs(sent.want) do if ns.MarginShop.have(id) < want then return false end end
   return true
 end
 -- One click: everything on the list from this vendor. A second click does nothing until it's in your bags (or it
@@ -150,7 +151,7 @@ function MV.buy()
       end
     end
     if got > 0 then
-      sent.want[x.id] = MarginShop.have(x.id) + got
+      sent.want[x.id] = ns.MarginShop.have(x.id) + got
       sent.cost, sent.n = sent.cost + x.cost * got / x.n, sent.n + got
     end
   end
@@ -165,8 +166,8 @@ end
 -- What a click sells: MarginBags has the rules (gray, or known to bring less at the auction house; never soulbound, never
 -- what you use yourself or always keep).
 function MV.toSell()
-  if not (open and MV.sells() and MarginBags and MarginBags.toVendor) then return {}, 0 end
-  return MarginBags.toVendor()
+  if not (open and MV.sells() and ns.MarginBags and ns.MarginBags.toVendor) then return {}, 0 end
+  return ns.MarginBags.toVendor()
 end
 function MV.sell()
   if sold or not (open and MV.sells()) then return false end
@@ -203,22 +204,22 @@ local function build()
   b:SetClampedToScreen(true)
   if b.SetBackdrop then
     b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    b:SetBackdropColor(MarginUI.rgb("navy", 1))
-    b:SetBackdropBorderColor(MarginUI.rgb("line", 1))
+    b:SetBackdropColor(ns.MarginUI.rgb("navy", 1))
+    b:SetBackdropBorderColor(ns.MarginUI.rgb("line", 1))
   end
-  MarginUI.round(b, 6)
+  ns.MarginUI.round(b, 6)
   b:EnableMouse(true)
-  b.btn = MarginAuction.goldButton(b, "Buy all", function() MV.buy() end, nil, true)
+  b.btn = ns.MarginAuction.goldButton(b, "Buy all", function() MV.buy() end, nil, true)
   b.btn:SetPoint("RIGHT", b, "TOPRIGHT", -PAD, -H / 2)
   b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  if MARGIN_TEXT_FONT then b.text:SetFont(MARGIN_TEXT_FONT, 12, "") end
+  if ns.MARGIN_TEXT_FONT then b.text:SetFont(ns.MARGIN_TEXT_FONT, 12, "") end
   b.text:SetJustifyH("LEFT")
   b.text:SetWordWrap(false)
   b.text:SetPoint("LEFT", b, "TOPLEFT", PAD, -H / 2)
   b.text:SetPoint("RIGHT", b.btn, "LEFT", -8, 0)
-  b.sell = MarginAuction.goldButton(b, "Sell", function() MV.sell() end, nil, true)
+  b.sell = ns.MarginAuction.goldButton(b, "Sell", function() MV.sell() end, nil, true)
   b.sellText = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  if MARGIN_TEXT_FONT then b.sellText:SetFont(MARGIN_TEXT_FONT, 12, "") end
+  if ns.MARGIN_TEXT_FONT then b.sellText:SetFont(ns.MARGIN_TEXT_FONT, 12, "") end
   b.sellText:SetJustifyH("LEFT")
   b.sellText:SetWordWrap(false)
   b:SetScript("OnEnter", function(self)
@@ -227,11 +228,11 @@ local function build()
     if #list + #sell == 0 then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     if #list > 0 then GameTooltip:AddLine("For your shopping list") end
-    for _, x in ipairs(list) do GameTooltip:AddDoubleLine(x.n .. " " .. MarginShop.name(x.id), coins(x.cost), 1, 1, 1, 1, 1, 1) end
+    for _, x in ipairs(list) do GameTooltip:AddDoubleLine(x.n .. " " .. ns.MarginShop.name(x.id), coins(x.cost), 1, 1, 1, 1, 1, 1) end
     if #sell > 0 then GameTooltip:AddLine("To sell here") end
-    for _, x in ipairs(sell) do GameTooltip:AddDoubleLine((x.n > 1 and x.n .. " " or "") .. MarginShop.name(x.id), coins(x.value), 1, 1, 1, 1, 1, 1) end
+    for _, x in ipairs(sell) do GameTooltip:AddDoubleLine((x.n > 1 and x.n .. " " or "") .. ns.MarginShop.name(x.id), coins(x.value), 1, 1, 1, 1, 1, 1) end
     if #sell > 0 then
-      local r, g, bl = MarginUI.rgb("grey")
+      local r, g, bl = ns.MarginUI.rgb("grey")
       GameTooltip:AddLine("You can still buy it back here. To keep something for good: Your bags, right-click it.", r, g, bl, true)
     end
     GameTooltip:Show()
@@ -267,9 +268,9 @@ function MV.refresh()
   if sent then line = "Buying..."
   elseif #list == 0 then line = note or ""
   elseif total > money then line = "Your list: " .. coins(total) .. " here, more than you have"
-  elseif #list == 1 then line = "Your list: " .. list[1].n .. " " .. MarginShop.name(list[1].id) .. ", " .. coins(total)
+  elseif #list == 1 then line = "Your list: " .. list[1].n .. " " .. ns.MarginShop.name(list[1].id) .. ", " .. coins(total)
   else line = "Your list: " .. #list .. " items here, " .. coins(total) end
-  MarginUI.setText(b.text, TEXTC .. line .. "|r")
+  ns.MarginUI.setText(b.text, TEXTC .. line .. "|r")
   b.btn:SetShown(not sent and #list > 0 and total <= money)
   b.btn:SetLabel(#list == 1 and "Buy" or "Buy all")
   b.text:SetShown(buying)
@@ -285,7 +286,7 @@ function MV.refresh()
   end
   b.sellText:SetShown(selling)
   b.sell:SetShown(#sell > 0)
-  MarginUI.setText(b.sellText, not selling and "" or TEXTC .. (sold and "Selling..." or #sell > 0 and (#sell == 1 and MarginShop.name(sell[1].id) or #sell .. " things to sell") ..
+  ns.MarginUI.setText(b.sellText, not selling and "" or TEXTC .. (sold and "Selling..." or #sell > 0 and (#sell == 1 and ns.MarginShop.name(sell[1].id) or #sell .. " things to sell") ..
     ", " .. coins(worth) or soldNote or "") .. "|r")
   if not b:IsShown() then place(b) end
   b:Show()
@@ -295,11 +296,11 @@ local ev, pending = CreateFrame("Frame"), false
 local function soon()   -- bag and vendor events come in bursts: one redraw after them
   if pending then return end
   pending = true
-  local function go() pending = false MarginUI.timed("vendor bar", MV.refresh) end
+  local function go() pending = false ns.MarginUI.timed("vendor bar", MV.refresh) end
   if C_Timer and C_Timer.After then C_Timer.After(0.15, go) else go() end
 end
 -- (Settings > Features, Auction house off: nothing is read or remembered, only whether a vendor is open)
-local function off() return MarginUI.on and not MarginUI.on("ah") end
+local function off() return ns.MarginUI.on and not ns.MarginUI.on("ah") end
 ev:SetScript("OnEvent", function(_, event)
   if event == "MERCHANT_SHOW" then
     open, sent, note, sold, soldNote = true, nil, nil, nil, nil
@@ -315,7 +316,7 @@ ev:SetScript("OnEvent", function(_, event)
   end
 end)
 for _, e in ipairs({ "MERCHANT_SHOW", "MERCHANT_CLOSED", "MERCHANT_UPDATE", "BAG_UPDATE_DELAYED" }) do ev:RegisterEvent(e) end
-if MarginUI.onFeature then MarginUI.onFeature(function(key)
+if ns.MarginUI.onFeature then ns.MarginUI.onFeature(function(key)
   if key ~= "ah" then return end
   if open and not off() then learn() end   -- turned on with a vendor open
   MV.refresh()

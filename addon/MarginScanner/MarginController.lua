@@ -7,8 +7,9 @@
 --     the face buttons, so they're all signed off as it begins; they're back the next time they open.
 --   * X on a row of Sell, Buy or Disenchant is the right-click there (skip it).
 --   * At the end of a list the D-pad scrolls it; on a slider left and right move it.
-MarginController = {}
-local C = MarginController
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
+ns.MarginController = {}
+local C = ns.MarginController
 
 local wins = {}       -- window -> { focus, close, rows, joined }
 local todo = {}       -- what the game still has to be told about (lists, sliders, things to pass over)

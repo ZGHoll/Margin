@@ -13,8 +13,9 @@
 -- MarginScannerDB.scan, never uploaded (guild and party get it). Prices are only kept for a house that was recognised, by
 -- its listings or by a scan's prices, so the goblins' prices never pass for your own house's.
 
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
 local SC = {}
-MarginScan = SC
+ns.MarginScan = SC
 SC.EVERY = 45          -- seconds between two small updates
 SC.CALM = 10           -- ... and this long without a click
 SC.KEYS = 80           -- items in one small update
@@ -30,14 +31,14 @@ SC.ENOUGH = 200        -- items to compare before a house is recognised by its p
 
 local function AH() return C_AuctionHouse end
 local function clock() return GetServerTime and GetServerTime() or time() end
-local function say(t) DEFAULT_CHAT_FRAME:AddMessage(MarginUI.S.gold .. "Margin Tools|r: " .. t) end
+local function say(t) DEFAULT_CHAT_FRAME:AddMessage(ns.MarginUI.S.gold .. "Margin Tools|r: " .. t) end
 local function commas(n)
   local s, k = tostring(math.floor(n + 0.5)), 1
   while k > 0 do s, k = s:gsub("^(%d+)(%d%d%d)", "%1,%2") end
   return s
 end
 local function open() return AuctionHouseFrame ~= nil and AuctionHouseFrame:IsShown() == true end
-local function featureOn() return not (MarginUI and MarginUI.on) or MarginUI.on("ah") end
+local function featureOn() return not (ns.MarginUI and ns.MarginUI.on) or ns.MarginUI.on("ah") end
 
 -- What the cheapest 20% of the units for sale cost each: the price file's own rule (update_data.py, market_snapshot).
 -- units: { [price each] = how many }. total: how many are for sale in all, when `units` is only the cheapest of them.
@@ -69,7 +70,7 @@ local function scanOf(house)
   for id, c in d.p:gmatch("(%d+):(%d+)") do
     map[tonumber(id)] = tonumber(c)
     n = n + 1
-    if n % 64 == 0 then MarginUI.breathe() end
+    if n % 64 == 0 then ns.MarginUI.breathe() end
   end
   if not read[house] then read[house] = { t = tonumber(d.t), map = map } end   -- (a new scan may have come in meanwhile)
   return read[house]
@@ -114,7 +115,7 @@ function SC.take(house, t, map, whole, here)
       local out = {}
       for id, c in pairs(map) do
         out[#out + 1] = id .. ":" .. c
-        if #out % 64 == 0 then MarginUI.breathe() end
+        if #out % 64 == 0 then ns.MarginUI.breathe() end
       end
       local d = MarginScannerDB
       d.scan = type(d.scan) == "table" and d.scan or {}
@@ -122,7 +123,7 @@ function SC.take(house, t, map, whole, here)
       d.scan[house] = { t = t, n = #out, p = table.concat(out, ",") }
       read[house] = { t = t, map = map }
     end
-    if here then keep() else MarginUI.quietly(keep) end
+    if here then keep() else ns.MarginUI.quietly(keep) end
   else
     live[house] = live[house] or {}
     for id, c in pairs(map) do
@@ -141,7 +142,7 @@ end
 -- An item's own search came in (MarginHouse): its exact price, when all of it is there, or the 20% can be told from how
 -- many the last browse search said are for sale.
 function SC.fromSearch(id)
-  local A, MH = AH(), MarginHouse
+  local A, MH = AH(), ns.MarginHouse
   local house = MH and MH.confirmed
   if not (house and id and A and A.GetNumCommoditySearchResults) then return end
   local full = A.HasFullCommoditySearchResults and A.HasFullCommoditySearchResults(id)
@@ -218,7 +219,7 @@ local found, foundSig = nil, nil
 function SC.deals(house)
   local all = type(MarginScannerDB) == "table" and type(MarginScannerDB.deals) == "table" and MarginScannerDB.deals[house or ""]
   if type(all) ~= "table" then return nil end
-  local MH, made, at, sig = MarginHouse, tonumber(MarginPrices and MarginPrices.time) or 0, nil, { house, MarginHouse.rev }
+  local MH, made, at, sig = ns.MarginHouse, tonumber(ns.MarginPrices and ns.MarginPrices.time) or 0, nil, { house, ns.MarginHouse.rev }
   for i = 1, #CLASSES do
     local c = all[i]
     local t = type(c) == "table" and type(c.p) == "string" and tonumber(c.t) or nil
@@ -227,7 +228,7 @@ function SC.deals(house)
   if not at then return nil end
   sig = table.concat(sig, " ")
   if sig == foundSig then return found, at end
-  local list, cut, off = {}, 1 - (MarginGold.cutFor and MarginGold.cutFor(house) or 0.05), time() - clock()   -- (off: this PC's clock)
+  local list, cut, off = {}, 1 - (ns.MarginGold.cutFor and ns.MarginGold.cutFor(house) or 0.05), time() - clock()   -- (off: this PC's clock)
   for i = 1, #CLASSES do
     local c = all[i]
     if sig:find(" " .. i .. "@", 1, true) then
@@ -236,7 +237,7 @@ function SC.deals(house)
         -- you've looked at it since: bought up, or not that cheap any more
         if low == 0 then low = nil   -- (several versions of it: the scan can't say which)
         elseif MH.sawIn(id, house) and MH.seenAt[id] - off >= c.t then low = MH.lowest[id] end
-        local usual, sure = MarginAuction.normal(id, house)
+        local usual, sure = ns.MarginAuction.normal(id, house)
         local gain = low and usual and math.floor(usual * cut) - low or 0
         if gain >= SC.LEAST and sure == "solid" and cheap(low, usual) then list[#list + 1] = { id = id, low = low, usual = usual, gain = gain } end
       end
@@ -252,8 +253,8 @@ end
 function SC.still(id, q, each, house)
   local all = type(MarginScannerDB) == "table" and type(MarginScannerDB.deals) == "table" and MarginScannerDB.deals[house or ""]
   if type(all) ~= "table" then return nil end
-  if gear(id) and MarginVersions.has(id, house) then return nil end   -- (a scan sees the gloves, not which version)
-  local MH, made, whole = MarginHouse, tonumber(MarginPrices and MarginPrices.time) or 0, true
+  if gear(id) and ns.MarginVersions.has(id, house) then return nil end   -- (a scan sees the gloves, not which version)
+  local MH, made, whole = ns.MarginHouse, tonumber(ns.MarginPrices and ns.MarginPrices.time) or 0, true
   for i = 1, #CLASSES do
     local c = all[i]
     if type(c) == "table" and type(c.p) == "string" and (tonumber(c.t) or 0) >= made then
@@ -288,7 +289,7 @@ local function stop(how, text)
   log(j, how)
   if text and not j.auto then say(text) end
   if how ~= "done" and j.auto then SC.quit = true end   -- not tried again until the house is opened again
-  if how == "done" and MarginScanShare then pcall(MarginScanShare.share, j.house) end
+  if how == "done" and ns.MarginScanShare then pcall(ns.MarginScanShare.share, j.house) end
   if SC.changed then pcall(SC.changed) end
 end
 
@@ -314,7 +315,7 @@ function SC.reading() return job ~= nil and job.sent ~= nil end
 -- instead of reading the same first pages every time.
 local lastRead = {}   -- house -> { [category] = when }, this session
 local function order()
-  local MH, d, list = MarginHouse, MarginGold and MarginGold.db and MarginGold.db(), {}
+  local MH, d, list = ns.MarginHouse, ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db(), {}
   local at = lastRead[MH.confirmed or d and d.house or MH.detected or ""] or {}
   for i = 1, #CLASSES do list[i] = i end
   table.sort(list, function(a, b)
@@ -333,10 +334,10 @@ local function begin(auto)
 end
 -- Mid-purchase: one that hangs (a price asked for and never confirmed) only counts for ten seconds.
 local function buying()
-  local p = MarginShop and MarginShop.pending
-  return p and GetTime() - (p.askedAt or p.buyAt or p.at or 0) < 10 or MarginShop ~= nil and MarginShop.queued ~= nil
+  local p = ns.MarginShop and ns.MarginShop.pending
+  return p and GetTime() - (p.askedAt or p.buyAt or p.at or 0) < 10 or ns.MarginShop ~= nil and ns.MarginShop.queued ~= nil
 end
-local function can() local A = AH() return A and A.SendBrowseQuery and A.GetBrowseResults and A.HasFullBrowseResults and MarginHouse end
+local function can() local A = AH() return A and A.SendBrowseQuery and A.GetBrowseResults and A.HasFullBrowseResults and ns.MarginHouse end
 
 function SC.start()
   if not can() then say("this version of the game can't scan the auction house.") return false end
@@ -350,10 +351,10 @@ end
 
 -- By itself, when the prices are old and the game's own search list isn't in use.
 function SC.auto()
-  local MH, d = MarginHouse, MarginGold and MarginGold.db and MarginGold.db()
+  local MH, d = ns.MarginHouse, ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db()
   if job or SC.quit or not (d and d.autoScan ~= false and featureOn() and open() and can()) or SC.inUse() then return false end
   local house = MH.confirmed or d.house or MH.detected
-  local at = house and MarginAuction.seenAt(house)
+  local at = house and ns.MarginAuction.seenAt(house)
   local old = SC.visited and SC.AGAIN or SC.FRESH
   SC.visited = true
   if at and clock() - at < old then return false end
@@ -365,7 +366,7 @@ end
 -- same (15%) here.
 local function score(house, low)
   local same, all = 0, 0
-  MarginAuction.eachFile(house, function(id, copper, was)
+  ns.MarginAuction.eachFile(house, function(id, copper, was)
     local m = low[id]
     if m and m[2] >= 5 then
       all = all + 1
@@ -375,10 +376,10 @@ local function score(house, low)
   return all >= SC.ENOUGH and same / all or 0
 end
 local function whichHouse(j)
-  local MH, d = MarginHouse, MarginGold and MarginGold.db and MarginGold.db()
+  local MH, d = ns.MarginHouse, ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db()
   if MH.confirmed then return MH.confirmed end   -- told by its listings this visit
   local mine = d and d.house or MH.detected
-  local points, bits, known = {}, {}, (MarginPrices and MarginPrices.houses) or {}
+  local points, bits, known = {}, {}, (ns.MarginPrices and ns.MarginPrices.houses) or {}
   if mine then points[1] = { mine, score(mine, j.low) } end
   if not (points[1] and points[1][2] >= 0.6) then   -- not clearly your own: look at all of them
     for _, h in ipairs(known) do if h.key ~= mine then points[#points + 1] = { h.key, score(h.key, j.low) } end end
@@ -395,7 +396,7 @@ end
 
 -- A category is in: its prices count at once. In pieces, a few milliseconds a frame.
 local function settle(j)
-  local MH, now = MarginHouse, time()
+  local MH, now = ns.MarginHouse, time()
   local low, n = {}, 0
   for _, r in ipairs(j.rows) do
     local id, each = r.itemKey and r.itemKey.itemID, r.minPrice
@@ -409,7 +410,7 @@ local function settle(j)
       low[id][5] = j.order[j.class]
     end
     n = n + 1
-    if n % 32 == 0 then MarginUI.breathe() end
+    if n % 32 == 0 then ns.MarginUI.breathe() end
   end
   j.rows, n = {}, 0
   for id, m in pairs(low) do
@@ -419,7 +420,7 @@ local function settle(j)
     -- price: the one Sell looked up stays, or it would change under your mouse)
     if not m[3] and not (m[4] and gear(id)) then MH.setLow(id, m[1], true) end
     n = n + 1
-    if n % 32 == 0 then MarginUI.breathe() end
+    if n % 32 == 0 then ns.MarginUI.breathe() end
   end
   MH.rev = MH.rev + 1
   j.count = j.count + n
@@ -428,15 +429,15 @@ local function settle(j)
   -- what each goes for, from the price file's own order; all the categories so far when the house was only told now
   local todo, map, deals = j.told and low or j.low, {}, {}
   for i = j.told and j.class or 1, j.class do deals[j.order[i]] = {} end
-  local best = MarginPrices and type(MarginPrices.best) == "table" and MarginPrices.best[j.house]
+  local best = ns.MarginPrices and type(ns.MarginPrices.best) == "table" and ns.MarginPrices.best[j.house]
   local flips = {}   -- the price file's own: what each costs now is kept either way, to tell whether it's still there
   for _, f in ipairs(type(best) == "table" and type(best.flips) == "table" and best.flips or {}) do flips[f[5] or 0] = true end
   j.told = true
-  local was = MarginAuction.fileOf(j.house)
+  local was = ns.MarginAuction.fileOf(j.house)
   n = 0
   for id, m in pairs(todo) do
     local w = was[id]
-    local usually, sure = MarginAuction.normal(id, j.house)
+    local usually, sure = ns.MarginAuction.normal(id, j.house)
     -- one to three for sale, at 8 times the usual price or more: someone moving gold, not a price (as the price file does it)
     if not (usually and sure ~= "rough" and m[2] <= 3 and m[1] >= usually * 8) then
       local each = math.max(1, math.floor(SC.guess(m[1], w and w[1], w and w[2]) + 0.5))
@@ -448,7 +449,7 @@ local function settle(j)
     elseif m[4] and flips[id] and gear(id) and deals[m[5]] then table.insert(deals[m[5]], id .. ":0")   -- (0: there, no telling which version)
     end
     n = n + 1
-    if n % 32 == 0 then MarginUI.breathe() end
+    if n % 32 == 0 then ns.MarginUI.breathe() end
   end
   local d = MarginScannerDB
   d.deals = type(d.deals) == "table" and d.deals or {}
@@ -464,7 +465,7 @@ local function finish(j)
   SC.take(house, t, j.made, true, true)
   SC.last = { house = house, n = j.count, at = GetTime() }
   MarginScannerDB.scanPages = j.took
-  local name = MarginAuction.houseName and MarginGold.houseShort(MarginAuction.houseName(house)) or house
+  local name = ns.MarginAuction.houseName and ns.MarginGold.houseShort(ns.MarginAuction.houseName(house)) or house
   return "done", string.format("prices for %s items at %s are live (%.0f seconds).", commas(j.count), name, GetTime() - j.at)
 end
 
@@ -480,9 +481,9 @@ local function watchMouse()
   end
 end
 local function yours()
-  if GetTime() - (MarginHouse.clicked or -1e9) < SC.HOLD then return true end
+  if GetTime() - (ns.MarginHouse.clicked or -1e9) < SC.HOLD then return true end
   if buying() then return true end
-  for _, q in ipairs({ MarginSellQueue, MarginBuyQueue, MarginUndercut }) do
+  for _, q in ipairs({ ns.MarginSellQueue, ns.MarginBuyQueue, ns.MarginUndercut }) do
     local w = q and q.window and q.window()
     local ago = GetTime() - moved
     if w and ago < 10 and w:IsShown() then
@@ -490,7 +491,7 @@ local function yours()
       if ago < 2 and w:IsMouseOver() == true or b and b:IsMouseOver() == true then return true end
     end
   end
-  if MarginSellQueue and MarginSellQueue.browsing and MarginSellQueue.browsing() then return true end   -- (its own search is out)
+  if ns.MarginSellQueue and ns.MarginSellQueue.browsing and ns.MarginSellQueue.browsing() then return true end   -- (its own search is out)
   return SC.inUse()
 end
 -- The game's Buy tab shows whatever the last search found, and it's the tab the auction house opens on. A scan's searches
@@ -508,8 +509,8 @@ local asking = false
 local function ask(j)
   hush(true)
   local A, sort = AH(), Enum and Enum.AuctionHouseSortOrder or {}
-  MarginHouse.own, asking = true, true   -- (Margin's search, not yours)
-  MarginHouse.quiet()
+  ns.MarginHouse.own, asking = true, true   -- (Margin's search, not yours)
+  ns.MarginHouse.quiet()
   local ok, err
   if j.page == 0 then
     local filters = {}
@@ -524,7 +525,7 @@ local function ask(j)
   else
     ok, err = pcall(A.RequestMoreBrowseResults)
   end
-  MarginHouse.own, asking = nil, false
+  ns.MarginHouse.own, asking = nil, false
   if not ok then stop("refused (" .. tostring(err) .. ")", "the game wouldn't start a scan.") return end
   j.sent, j.asked, SC.micro.list = GetTime(), true, true   -- (the game's list is a scan's now)
 end
@@ -561,7 +562,7 @@ end
 local function step(j, dt)
   watchMouse()
   if j.co then
-    local more, err = MarginUI.piece(j.co, SC.BUDGET)
+    local more, err = ns.MarginUI.piece(j.co, SC.BUDGET)
     if err then error(err, 0) end
     if more then return end
     j.co = nil
@@ -586,7 +587,7 @@ local function step(j, dt)
   if A.IsThrottledMessageSystemReady and A.IsThrottledMessageSystemReady() == false then j.gap = 0 return end
   -- Sell or Buy still has something without a price: half a second for it to ask first, each time the house is free
   -- (12/29/2026: a scan took every turn, and the end of a shopping list waited 13 seconds for its prices)
-  if (j.gap or 0) < 0.5 and (MarginBuyQueue and MarginBuyQueue.needsPrice() or MarginSellQueue and MarginSellQueue.needsPrice()) then
+  if (j.gap or 0) < 0.5 and (ns.MarginBuyQueue and ns.MarginBuyQueue.needsPrice() or ns.MarginSellQueue and ns.MarginSellQueue.needsPrice()) then
     j.gap = (j.gap or 0) + dt
     return
   end
@@ -610,18 +611,18 @@ SC.micro = micro
 -- The game's list is a scan's, up to thousands of items long: not to be gone through again each time it changes.
 function SC.scanList() return micro.list == true end
 local function mine()
-  local keys, seen, MH = {}, {}, MarginHouse
+  local keys, seen, MH = {}, {}, ns.MarginHouse
   local function take(list)
     for _, e in ipairs(type(list) == "table" and list or {}) do
       local id = type(e) == "table" and e.id
       -- (gear "of the Bear" is searched by its own version, one at a time: MarginSellQueue)
-      if id and not MarginVersions.is(id) and not seen[id] and #keys < SC.KEYS and time() - (MH.seenAt[id] or 0) >= SC.EVERY - 5 then
+      if id and not ns.MarginVersions.is(id) and not seen[id] and #keys < SC.KEYS and time() - (MH.seenAt[id] or 0) >= SC.EVERY - 5 then
         seen[id] = true
         keys[#keys + 1] = id
       end
     end
   end
-  for _, m in ipairs({ { MarginBuyQueue, "queue" }, { MarginSellQueue, "queue" }, { MarginUndercut, "rows" } }) do
+  for _, m in ipairs({ { ns.MarginBuyQueue, "queue" }, { ns.MarginSellQueue, "queue" }, { ns.MarginUndercut, "rows" } }) do
     if m[1] and m[1][m[2]] then
       local ok, list = pcall(m[1][m[2]])
       if ok then take(list) end
@@ -630,7 +631,7 @@ local function mine()
   return keys, seen
 end
 local function overButton()
-  for _, q in ipairs({ MarginBuyQueue, MarginSellQueue, MarginUndercut }) do
+  for _, q in ipairs({ ns.MarginBuyQueue, ns.MarginSellQueue, ns.MarginUndercut }) do
     local w = q and q.window and q.window()
     if w and w:IsShown() and w:IsMouseOver() then return true end
   end
@@ -647,8 +648,8 @@ function SC.inUse()
   return false
 end
 function SC.update()
-  local A, MH = AH(), MarginHouse
-  local d = MarginGold and MarginGold.db and MarginGold.db()
+  local A, MH = AH(), ns.MarginHouse
+  local d = ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db()
   if not (d and d.liveAH ~= false and featureOn() and open() and A and A.SearchForItemKeys and A.MakeItemKey and MH) then return false end
   if job or SC.inUse() or overButton() then return false end
   local t = GetTime()
@@ -682,7 +683,7 @@ local function answered()
     end
   end
   if not any then return end
-  for id in pairs(q.ids) do if not back[id] then MarginHouse.setLow(id, nil) end end
+  for id in pairs(q.ids) do if not back[id] then ns.MarginHouse.setLow(id, nil) end end
 end
 
 local function hook()
@@ -692,7 +693,7 @@ local function hook()
   for _, n in ipairs({ "SendBrowseQuery", "SearchForItemKeys", "SearchForFavorites" }) do
     if type(A[n]) == "function" then
       pcall(hooksecurefunc, A, n, function()
-        if not (MarginHouse and MarginHouse.own) then
+        if not (ns.MarginHouse and ns.MarginHouse.own) then
           micro.asked = nil
           hush(false)   -- (its answer is still to come)
           if n == "SearchForFavorites" then lost() return end   -- (the game does that by itself when the house opens)
@@ -721,21 +722,21 @@ end)
 -- ---------------------------------------------------------------- the slim bar
 -- Under the auction house window, the same on Sell, Buy and Auctions (Zach, 12/28/2026, "1 Slim bar" of two): how old the
 -- prices are, and Scan. One a window, hung off it, so it comes and goes with its tab.
-local GREY, WHITE = MarginUI.S.grey, "|cffffffff"
+local GREY, WHITE = ns.MarginUI.S.grey, "|cffffffff"
 local function fileDay()   -- a price file that only says its date
-  local y, m, d = tostring(MarginPrices and MarginPrices.date or ""):match("^(%d+)-(%d+)-(%d+)")
+  local y, m, d = tostring(ns.MarginPrices and ns.MarginPrices.date or ""):match("^(%d+)-(%d+)-(%d+)")
   return y and ("from " .. m .. "/" .. d .. "/" .. y) or "of today"
 end
 local function barText()
-  local MA, MH = MarginAuction, MarginHouse
+  local MA, MH = ns.MarginAuction, ns.MarginHouse
   local part = SC.state()
   -- (only once it has waited a while: the mouse passing by turned the words over and back)
   if part then return ((job.waited or 0) > 2 and job.asked and "Scan waits for you " or "Scanning ") .. WHITE .. math.floor(part * 100) .. "%|r", part end
-  local d = MarginGold and MarginGold.db and MarginGold.db()
+  local d = ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db()
   local mine = d and d.house or MH and MH.detected
   local house = MH and MH.confirmed or mine
   if not house then return "Pick your auction house to see its prices", nil end
-  local name = house == mine and "Prices" or MarginGold.houseShort(MA.houseName(house))
+  local name = house == mine and "Prices" or ns.MarginGold.houseShort(MA.houseName(house))
   local at = MA.seenAt(house)
   local text = name .. " " .. WHITE .. (MA.ago(at) or fileDay()) .. "|r"
   local l = SC.last
@@ -746,15 +747,15 @@ SC.barText = barText
 
 local function drawBar(bar)
   local text, part = barText()
-  local watch = part == nil and MarginWatch and MarginWatch.bar and MarginWatch.bar() or nil   -- "2 you watch are cheap now" [Show]
-  if watch then text = MarginUI.S.goldHi .. watch .. "|r" end
+  local watch = part == nil and ns.MarginWatch and ns.MarginWatch.bar and ns.MarginWatch.bar() or nil   -- "2 you watch are cheap now" [Show]
+  if watch then text = ns.MarginUI.S.goldHi .. watch .. "|r" end
   bar.show:SetShown(watch ~= nil)
   local side = watch and bar.show or bar.go
   if bar.side ~= side then
     bar.side = side
     bar.text:SetPoint("RIGHT", side, "LEFT", -6, 0)
   end
-  MarginUI.setText(bar.text, text)
+  ns.MarginUI.setText(bar.text, text)
   local idle = part == nil
   if bar.idle ~= idle then
     bar.idle = idle
@@ -778,21 +779,21 @@ end
 local bars = {}
 SC.bars = bars
 function SC.bar(host, over)
-  if not (host and MarginAuction and MarginAuction.goldButton) then return nil end
+  if not (host and ns.MarginAuction and ns.MarginAuction.goldButton) then return nil end
   local bar = CreateFrame("Frame", nil, host, BackdropTemplateMixin and "BackdropTemplate" or nil)
   bar.host, bar.over, bar.idle, bar.fillW, bar.under = host, over or false, false, 0, false
   bar:SetHeight(30)
   bar:EnableMouse(true)
   if bar.SetBackdrop then
     bar:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    bar:SetBackdropColor(MarginUI.rgb("navy", 1))
-    bar:SetBackdropBorderColor(MarginUI.rgb("line", 1))
+    bar:SetBackdropColor(ns.MarginUI.rgb("navy", 1))
+    bar:SetBackdropBorderColor(ns.MarginUI.rgb("line", 1))
   end
-  if MarginUI.round then MarginUI.round(bar, 6) end
-  bar.go = MarginAuction.goldButton(bar, "Scan", function() SC.start() end)
+  if ns.MarginUI.round then ns.MarginUI.round(bar, 6) end
+  bar.go = ns.MarginAuction.goldButton(bar, "Scan", function() SC.start() end)
   bar.go:SetPoint("RIGHT", -8, 0)
-  bar.show = MarginAuction.goldButton(bar, "Show", function() MarginWatch.show() end)
-  MarginUI.before(bar.show, bar.go)
+  bar.show = ns.MarginAuction.goldButton(bar, "Show", function() ns.MarginWatch.show() end)
+  ns.MarginUI.before(bar.show, bar.go)
   bar.show:Hide()
   bar.side = false
   bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -802,11 +803,11 @@ function SC.bar(host, over)
   bar.text:SetPoint("RIGHT", bar.go, "LEFT", -6, 0)
   bar.text:SetJustifyH("LEFT")
   bar.text:SetWordWrap(false)
-  bar.text:SetTextColor(MarginUI.rgb("grey"))
+  bar.text:SetTextColor(ns.MarginUI.rgb("grey"))
   bar.fill = bar:CreateTexture(nil, "OVERLAY")
   bar.fill:SetPoint("BOTTOMLEFT", 4, 1)
   bar.fill:SetHeight(2)
-  bar.fill:SetColorTexture(MarginUI.rgb("goldFill", 1))
+  bar.fill:SetColorTexture(ns.MarginUI.rgb("goldFill", 1))
   bar.fill:Hide()
   local wait = 0
   bar:SetScript("OnUpdate", function(_, dt)
@@ -843,7 +844,7 @@ ev:SetScript("OnEvent", function(_, event, added)
     ticker:Hide()
     hush(false)
     if job and not job.ending then stop("closed", "the auction house closed before the scan was done. What it had is kept.") end
-    MarginAuction.fileOf()   -- (not needed until the next visit)
+    ns.MarginAuction.fileOf()   -- (not needed until the next visit)
   elseif event == "AUCTION_HOUSE_BROWSE_RESULTS_ADDED" then
     if SC.reading() then page(type(added) == "table" and added or {}) else answered() end
   elseif event == "AUCTION_HOUSE_BROWSE_FAILURE" then

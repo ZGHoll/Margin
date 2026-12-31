@@ -10,8 +10,9 @@
 -- TomTom's arrow can be added as well (/margin route tomtom on), but isn't needed.
 -- Updates ten times a second only while a route is running.
 
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
 local MR = {}
-MarginRoute = MR
+ns.MarginRoute = MR
 
 local ARRIVE_YARDS = 45            -- standing in a stop: within 45 yards of its middle
 -- The arrow moves on before that, once your tracking shows what's there. How far tracking reaches isn't something the
@@ -26,12 +27,12 @@ local PASSED_YARDS = 20
 local closest                      -- your closest distance so far to the current point
 local TICK = 0.1
 local MEDIA = "Interface\\AddOns\\MarginScanner\\Media\\"
-local GREY = MarginUI.C.grey
-local GOLD_HI = MarginUI.C.goldHi
+local GREY = ns.MarginUI.C.grey
+local GOLD_HI = ns.MarginUI.C.goldHi
 local GOLDC = "|cffd6b26a"
-MarginUI.onTheme(function(S) GOLDC = S.gold end)   -- colour theme
+ns.MarginUI.onTheme(function(S) GOLDC = S.gold end)   -- colour theme
 local GREYC = "|cff9ba2b8"
-MarginUI.onTheme(function(S) GREYC = S.grey end)   -- colour theme
+ns.MarginUI.onTheme(function(S) GREYC = S.grey end)   -- colour theme
 local SECTION_HEIGHT = 58
 local atan2 = math.atan2 or math.atan
 local TWO_PI = 2 * math.pi
@@ -89,7 +90,7 @@ local function count() return math.floor(#route.pts / 2) end
 local function point(i) return route.pts[i * 2 - 1], route.pts[i * 2] end
 local function nodeName(i)
   local n = route.ni and route.ni[i]
-  return n and MarginRouteNodes and MarginRouteNodes[n] or nil
+  return n and ns.MarginRouteNodes and ns.MarginRouteNodes[n] or nil
 end
 
 -- Which gathering professions the character has ("Herbalism", "Mining").
@@ -107,7 +108,7 @@ end
 -- The route's estimated gold per hour at your auction house: nodes per hour x the usual value of a node.
 -- (2.0) For the loop you'd run: the Short one unless you picked something else for this route.
 local function loopInfo(r)   -- -> minutes, nodes an hour, mix
-  local L = MarginLoop
+  local L = ns.MarginLoop
   if L and r.st then
     if next(L.picks(r)) or #L.avoided(r.map) > 0 then
       local plan = L.plan(r)
@@ -120,9 +121,9 @@ end
 MR.info = loopInfo
 local function estimate(r)
   local _, nph, mix = loopInfo(r)
-  if not (mix and MarginGold and MarginGold.valueOf) then return nil end
+  if not (mix and ns.MarginGold and ns.MarginGold.valueOf) then return nil end
   local per = 0
-  for _, m in ipairs(mix) do per = per + MarginGold.valueOf(m[1]) * m[2] end
+  for _, m in ipairs(mix) do per = per + ns.MarginGold.valueOf(m[1]) * m[2] end
   return per * (nph or 0)
 end
 
@@ -368,18 +369,18 @@ local BACK_SECONDS = { Herbalism = 600, Mining = 1200 }
 local EMPTY_KEEP = 400
 local function cameBy(i)
   local d = db()
-  if fresh or not (d and MarginLoop and route.st) then fresh = nil return end
+  if fresh or not (d and ns.MarginLoop and route.st) then fresh = nil return end
   local x, y = point(i)
-  local key = MarginLoop.emptyKey(route, x, y)
+  local key = ns.MarginLoop.emptyKey(route, x, y)
   -- with a Focus, or mostly nodes above your skill there, gathering nothing says nothing about the stop
-  if next(MarginLoop.picks(route).focus or {}) then return end
-  local skill = MarginLoop.skill(route.prof)
+  if next(ns.MarginLoop.picks(route).focus or {}) then return end
+  local skill = ns.MarginLoop.skill(route.prof)
   if not skill then return end   -- (a character that can't gather it learns nothing for the ones that can)
-  for _, q in ipairs(MarginLoop.stops(route) or {}) do
+  for _, q in ipairs(ns.MarginLoop.stops(route) or {}) do
     if q[1] == x and q[2] == y then
       local can = 0
       for node, up in pairs(q[3]) do
-        local info = MarginRouteItems and MarginRouteItems[node]
+        local info = ns.MarginRouteItems and ns.MarginRouteItems[node]
         if not (info and (info[3] or 0) > skill) then can = can + up end
       end
       if can < q[4] * 0.6 then return end
@@ -457,7 +458,7 @@ end
 -- a dark rim of its own.)
 local function nextMark(parent)
   local parts = {}
-  for i, look in ipairs({ { 1, GOLD_HI }, { 0.5, { MarginUI.rgb("navy") } }, { 0.3, GOLD_HI } }) do
+  for i, look in ipairs({ { 1, GOLD_HI }, { 0.5, { ns.MarginUI.rgb("navy") } }, { 0.3, GOLD_HI } }) do
     local t = parent:CreateTexture(nil, "OVERLAY", nil, i)
     t:SetTexture(MEDIA .. "Dot")
     t:SetVertexColor(look[2][1], look[2][2], look[2][3], 1)
@@ -482,7 +483,7 @@ local menu
 local MENU_W, MENU_ROW = 214, 22
 -- What's in it now: { label, note, what it does }.
 function MR.menuItems()
-  local LP, r = MarginLoop, route
+  local LP, r = ns.MarginLoop, route
   if not r then return {} end
   local list = { { "Skip this stop", "", function() MR.advance(true) end } }
   if LP and LP.stops(r) then
@@ -499,7 +500,7 @@ function MR.menuItems()
       end }
     end
     list[#list + 1] = { "Focus", #names == 0 and "all" or #names == 1 and names[1] or #names .. " picked",
-      function() if MarginHub then MarginHub.open("route", r.id) end end }
+      function() if ns.MarginHub then ns.MarginHub.open("route", r.id) end end }
     local mins = picks.full and r.sm or r.fm
     list[#list + 1] = { picks.full and "Short loop" or "Full loop", mins and next(picks.focus or {}) == nil and math.floor(mins + 0.5) .. " min" or "",
       function() LP.pick(r, "full", not picks.full) MR.changed() end }
@@ -513,7 +514,7 @@ function MR.menuItems()
   return list
 end
 local function buildMenu()
-  local UI = MarginUI
+  local UI = ns.MarginUI
   local f = CreateFrame("Frame", "MarginToolsRouteMenu", UIParent)
   f:SetFrameStrata("FULLSCREEN_DIALOG")
   f:SetClampedToScreen(true)
@@ -546,20 +547,20 @@ local function menuRow(f, i)
   b:SetHeight(MENU_ROW)
   b.hot = b:CreateTexture(nil, "ARTWORK")
   b.hot:SetAllPoints()
-  b.hot:SetColorTexture(MarginUI.rgb("btnOn", 1))
+  b.hot:SetColorTexture(ns.MarginUI.rgb("btnOn", 1))
   b.hot:Hide()
   b.note = fontString(b, "GameFontHighlightSmall")
-  MarginUI.menuFont(b.note, 10)
-  b.note:SetTextColor(MarginUI.rgb("grey"))
+  ns.MarginUI.menuFont(b.note, 10)
+  b.note:SetTextColor(ns.MarginUI.rgb("grey"))
   b.note:SetPoint("RIGHT", -8, 0)
   b.text = fontString(b, "GameFontHighlightSmall")
-  MarginUI.menuFont(b.text, 12)
+  ns.MarginUI.menuFont(b.text, 12)
   b.text:SetPoint("LEFT", 9, 0)
   b:SetScript("OnEnter", function() b.hot:Show() end)
   b:SetScript("OnLeave", function() b.hot:Hide() end)
   b:SetScript("OnClick", function()
     f:Hide()
-    MarginUI.click()
+    ns.MarginUI.click()
     b.go()
   end)
   f.items[i] = b
@@ -590,7 +591,7 @@ function MR.menu(anchor)
   end
   for i = #list + 1, #menu.items do menu.items[i]:Hide() end
   menu:SetSize(MENU_W, 5 - y)
-  menu:SetScale(MarginGold and MarginGold.scale and MarginGold.scale() or 1)
+  menu:SetScale(ns.MarginGold and ns.MarginGold.scale and ns.MarginGold.scale() or 1)
   menu:ClearAllPoints()
   if anchor then menu:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -4) else menu:SetPoint("CENTER") end
   menu:Show()
@@ -606,7 +607,7 @@ local function buildSection(win)
   s:SetPoint("RIGHT")
   s:SetHeight(SECTION_HEIGHT)
   s.line = s:CreateTexture(nil, "ARTWORK")
-  s.line:SetColorTexture(MarginUI.rgb("line", 0.9))   -- 1.9: a hairline
+  s.line:SetColorTexture(ns.MarginUI.rgb("line", 0.9))   -- 1.9: a hairline
   s.line:SetPoint("TOPLEFT", 8, 0)
   s.line:SetPoint("TOPRIGHT", -8, 0)
   s.line:SetHeight(1)
@@ -620,11 +621,11 @@ local function buildSection(win)
   s.next:SetPoint("TOPRIGHT", s.dist, "TOPLEFT", -8, 0)
   s.next:SetWordWrap(false)
   s.barBg = s:CreateTexture(nil, "BORDER")
-  s.barBg:SetColorTexture(MarginUI.rgb("bar", 1))
+  s.barBg:SetColorTexture(ns.MarginUI.rgb("bar", 1))
   s.barBg:SetPoint("TOPLEFT", 48, -28)
   s.barBg:SetSize(BAR_W, 4)
   s.bar = s:CreateTexture(nil, "ARTWORK")
-  s.bar:SetColorTexture(MarginUI.rgb("goldFill", 1))
+  s.bar:SetColorTexture(ns.MarginUI.rgb("goldFill", 1))
   s.bar:SetPoint("TOPLEFT", s.barBg, "TOPLEFT")
   s.bar:SetHeight(4)
   s.lap = fontString(s, "GameFontHighlightSmall", nil, GREY)
@@ -633,19 +634,19 @@ local function buildSection(win)
   s.options:SetHeight(18)
   s.options:SetPoint("TOPRIGHT", -9, -36)
   s.options.text = fontString(s.options, "GameFontHighlightSmall")
-  MarginUI.buttonFont(s.options.text, 10)
-  s.options.text:SetTextColor(MarginUI.rgb("goldHi"))
+  ns.MarginUI.buttonFont(s.options.text, 10)
+  s.options.text:SetTextColor(ns.MarginUI.rgb("goldHi"))
   s.options.text:SetPoint("RIGHT", -11, 0)
   s.options.text:SetText("Options")
-  MarginUI.fit(s.options, s.options.text, 11, 10)
+  ns.MarginUI.fit(s.options, s.options.text, 11, 10)
   local down = arrowTexture(s.options, 9)   -- it opens a menu
   down:SetPoint("RIGHT", 0, 0)
   down:SetRotation(math.pi)
   s.options:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 1, 1) end)
-  s.options:SetScript("OnLeave", function(self) self.text:SetTextColor(MarginUI.rgb("goldHi")) end)
-  s.options:SetScript("OnClick", function(self) MarginUI.click() MR.menu(self) end)
-  MarginUI.press(s.options, s.options.text)
-  MarginUI.pad(s.options, 4)
+  s.options:SetScript("OnLeave", function(self) self.text:SetTextColor(ns.MarginUI.rgb("goldHi")) end)
+  s.options:SetScript("OnClick", function(self) ns.MarginUI.click() MR.menu(self) end)
+  ns.MarginUI.press(s.options, s.options.text)
+  ns.MarginUI.pad(s.options, 4)
   s:Hide()
   return s
 end
@@ -654,7 +655,7 @@ function MR.sectionHeight()
   if route and section and section:IsShown() then
     -- Sits under the gold window's top part, which grows by a line when prices are old.
     section:ClearAllPoints()
-    section:SetPoint("TOPLEFT", 0, -((MarginGold and MarginGold.headerHeight and MarginGold.headerHeight()) or 66))
+    section:SetPoint("TOPLEFT", 0, -((ns.MarginGold and ns.MarginGold.headerHeight and ns.MarginGold.headerHeight()) or 66))
     section:SetPoint("RIGHT")
     return SECTION_HEIGHT
   end
@@ -680,7 +681,7 @@ local function buildFloater()
   if p then f:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else f:SetPoint("TOP", UIParent, "TOP", 0, -150) end
   f.glow = f:CreateTexture(nil, "BACKGROUND")
   f.glow:SetTexture(MEDIA .. "Dot")
-  f.glow:SetVertexColor(MarginUI.rgb("navy", 0.45))
+  f.glow:SetVertexColor(ns.MarginUI.rgb("navy", 0.45))
   f.glow:SetSize(74, 74)
   f.glow:SetPoint("TOP", 0, 2)
   f.arrow = arrowTexture(f, 60)
@@ -696,14 +697,14 @@ local function buildFloater()
   f:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine("Right-click to skip this stop", 1, 1, 1)
-    GameTooltip:AddLine("Drag to move the arrow", MarginUI.rgb("grey"))
+    GameTooltip:AddLine("Drag to move the arrow", ns.MarginUI.rgb("grey"))
     GameTooltip:Show()
   end)
   f:SetScript("OnLeave", function() GameTooltip:Hide() end)
   f:SetScript("OnMouseUp", function(_, button)
     if button == "RightButton" then MR.advance(true) end
   end)
-  f:SetScale(MarginGold and MarginGold.scale and MarginGold.scale() or 1)
+  f:SetScale(ns.MarginGold and ns.MarginGold.scale and ns.MarginGold.scale() or 1)
   f:Hide()
   return f
 end
@@ -984,12 +985,12 @@ end
 
 -- ---------------------------------------------------------------- update
 local function showPieces()
-  local win = MarginGold and MarginGold.window and MarginGold.window()
+  local win = ns.MarginGold and ns.MarginGold.window and ns.MarginGold.window()
   if win then
     section = section or buildSection(win)
     section:Show()
-    if not win:IsShown() then MarginGold.show() end
-    MarginGold.layout()
+    if not win:IsShown() then ns.MarginGold.show() end
+    ns.MarginGold.layout()
   end
   floater = floater or buildFloater()
   floater:SetShown(not (db() and db().arrow == false))
@@ -998,10 +999,10 @@ local function showPieces()
   drawWorld()
 end
 
-local GOLDC_HERE = MarginUI.S.goldHi   -- the arrow's "Here" text
-MarginUI.onTheme(function(S) GOLDC_HERE = S.goldHi end)   -- colour theme
+local GOLDC_HERE = ns.MarginUI.S.goldHi   -- the arrow's "Here" text
+ns.MarginUI.onTheme(function(S) GOLDC_HERE = S.goldHi end)   -- colour theme
 local updating = false   -- MR.update can be reached again from inside itself (advance -> update): once at a time
-local function setT(fs, t) if MarginUI then MarginUI.setText(fs, t) else fs:SetText(t) end end
+local function setT(fs, t) if ns.MarginUI then ns.MarginUI.setText(fs, t) else fs:SetText(t) end end
 -- On a flight path or dead (a ghost running back): areas you pass over aren't gathered, so the route doesn't move on.
 local function paused()
   return ((UnitOnTaxi and UnitOnTaxi("player")) or (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player"))) and true or false
@@ -1031,7 +1032,7 @@ local function updateBody()
   local map, px, py = playerPos()
   local n = count()
   local node = nodeName(idx)
-  local here = MarginSparkle and MarginSparkle.here   -- the game has picked out a route node near you
+  local here = ns.MarginSparkle and ns.MarginSparkle.here   -- the game has picked out a route node near you
   -- close enough for tracking to show what's there: on to the next (but not away from a node you're standing by)
   if dist and dist <= MR.nearYards() and not here and not hold then MR.advance() return end
   if dist and not hold then
@@ -1115,7 +1116,7 @@ ticker:SetScript("OnUpdate", function(_, dt)
   elapsed = elapsed + dt
   if elapsed >= TICK then
     elapsed = 0
-    if MarginUI then MarginUI.timed("route (10 a second)", MR.update) else MR.update() end
+    if ns.MarginUI then ns.MarginUI.timed("route (10 a second)", MR.update) else MR.update() end
   else
     turnArrows()
   end
@@ -1145,7 +1146,7 @@ local counted = setmetatable({}, { __mode = "k" })   -- counted once per route (
 local function pointCount(r)
   if type(r.pts) == "table" then return math.floor(#r.pts / 2) end
   if counted[r] then return counted[r] end
-  if MarginLoop and r.st then   -- the loop it would run as it comes: the Short one, else every stop
+  if ns.MarginLoop and r.st then   -- the loop it would run as it comes: the Short one, else every stop
     counted[r] = select(2, tostring(r.sh or r.st):gsub(r.sh and "," or ";", "")) + 1
     return counted[r]
   end
@@ -1160,8 +1161,8 @@ MR.pointCount = pointCount
 local using                        -- the plan the route runs now, and how many empty stops it left out
 local usingGone = 0
 local function usePlan(r)
-  local plan = MarginLoop and MarginLoop.plan(r)
-  using, usingGone = plan, plan and select(2, MarginLoop.empties(r)) or 0
+  local plan = ns.MarginLoop and ns.MarginLoop.plan(r)
+  using, usingGone = plan, plan and select(2, ns.MarginLoop.empties(r)) or 0
   if not plan then unpackRoute(r) return true end
   if plan.only then return false end
   r.pts, r.ni = plan.pts, plan.ni
@@ -1169,7 +1170,7 @@ local function usePlan(r)
 end
 -- Which way round to start: the one that goes on the way you're facing. Not when you picked Reverse by hand.
 local function faceForward()
-  local LP = MarginLoop
+  local LP = ns.MarginLoop
   if not (LP and LP.stops(route)) or LP.turned[route.id] or count() < 3 then return end
   local map, px = playerPos()
   local size, facing = mapSize(route.map), GetPlayerFacing and GetPlayerFacing()
@@ -1194,10 +1195,10 @@ end
 -- Does this loop go round the other way than the one you're on? (A loop worked out again can come out either way.)
 local function otherWay(pts)
   local at = {}
-  for i = 1, count() do at[MarginLoop.spot(point(i))] = i end
+  for i = 1, count() do at[ns.MarginLoop.spot(point(i))] = i end
   local n, sum, last = count(), 0, nil
   for i = 1, #pts, 2 do
-    local here = at[MarginLoop.spot(pts[i], pts[i + 1])]
+    local here = at[ns.MarginLoop.spot(pts[i], pts[i + 1])]
     if here and last then sum = sum + ((here - last) % n <= n / 2 and 1 or -1) end
     last = here or last
   end
@@ -1208,14 +1209,14 @@ function lapDone()
   say("lap " .. loops .. ": " .. MR.lapClock() .. ", " .. MR.countText(lap.n) .. ".")
   loops = loops + 1
   newLap()
-  local plan = MarginLoop and MarginLoop.plan(route)
+  local plan = ns.MarginLoop and ns.MarginLoop.plan(route)
   if plan and not plan.only and plan ~= using then
     if otherWay(plan.pts) then
-      MarginLoop.pick(route, "reverse", not MarginLoop.picks(route).reverse)
-      plan = MarginLoop.plan(route)
+      ns.MarginLoop.pick(route, "reverse", not ns.MarginLoop.picks(route).reverse)
+      plan = ns.MarginLoop.plan(route)
     end
     local x, y = point(idx)
-    local gone = select(2, MarginLoop.empties(route)) - usingGone
+    local gone = select(2, ns.MarginLoop.empties(route)) - usingGone
     using, usingGone = plan, usingGone + gone
     route.pts, route.ni = plan.pts, plan.ni
     local best, bestD = 1, math.huge   -- carry on at the stop you were headed for, or the one nearest to it
@@ -1234,7 +1235,7 @@ end
 local lastNode                     -- { x, y, when }: a vein that takes several hits is one vein
 function MR.gathered(ids)
   if not route then return end
-  local LP, d = MarginLoop, db()
+  local LP, d = ns.MarginLoop, db()
   local map, px, py = playerPos()
   if MR.measuring and px and map == route.map then
     local yards = yardsApart(MR.measuring[1], MR.measuring[2], px * 100, py * 100)
@@ -1312,11 +1313,11 @@ function MR.start(r, quiet, resume)   -- resume: after a /reload, the way round 
     if not quiet then say("nothing to gather there yet at your skill, or with what you picked. The route's page shows it all.") end
     return
   end
-  if MarginUI and MarginUI.used then MarginUI.used("route") end
+  if ns.MarginUI and ns.MarginUI.used then ns.MarginUI.used("route") end
   route = r
   ticker:Show()
   recent = {}
-  if MarginSparkle and MarginSparkle.onRoute then pcall(MarginSparkle.onRoute, true) end
+  if ns.MarginSparkle and ns.MarginSparkle.onRoute then pcall(ns.MarginSparkle.onRoute, true) end
   idx = nearestPoint()
   away = playerPos() ~= r.map and (resume and "resume" or "start") or nil
   if not resume then faceForward() end
@@ -1359,19 +1360,19 @@ function MR.stop()
   route = nil
   leg, way, away, MR.measuring = nil, nil, nil, nil
   if menu then menu:Hide() end
-  if MarginSparkle and MarginSparkle.onRoute then pcall(MarginSparkle.onRoute, false) end
+  if ns.MarginSparkle and ns.MarginSparkle.onRoute then pcall(ns.MarginSparkle.onRoute, false) end
   if section then section:Hide() end
   if floater then floater:Hide() end
   if mini then mini:Hide() end
   if worldLayer then worldLayer:Hide() end
   if db() then db().route = nil end
-  if MarginGold and MarginGold.layout then MarginGold.layout() end
+  if ns.MarginGold and ns.MarginGold.layout then ns.MarginGold.layout() end
 end
 
 -- Routes for a zone (map id), the player's gathering professions first.
 local function routesFor(map)
   local list, have = {}, professions()
-  for _, r in ipairs(MarginRoutes or {}) do
+  for _, r in ipairs(ns.MarginRoutes or {}) do
     if r.map == map then list[#list + 1] = r end
   end
   table.sort(list, function(a, b)
@@ -1395,7 +1396,7 @@ function MR.running() return route end
 -- Every route, best gold per hour at your house first (routes without a price last): the home screen's All zones.
 function MR.allRanked()
   local list = {}
-  for _, r in ipairs(MarginRoutes or {}) do list[#list + 1] = { route = r, est = estimate(r) or 0 } end
+  for _, r in ipairs(ns.MarginRoutes or {}) do list[#list + 1] = { route = r, est = estimate(r) or 0 } end
   table.sort(list, function(a, b)
     if a.est ~= b.est then return a.est > b.est end
     return tostring(a.route.zone) < tostring(b.route.zone)
@@ -1480,14 +1481,14 @@ function MR.command(rest)
     if route then setTomTom() end
     return
   end
-  if not MarginRoutes or #MarginRoutes == 0 then say("this copy has no routes.") return end
-  for _, r in ipairs(MarginRoutes) do      -- a route code from the site, like 1411-h
+  if not ns.MarginRoutes or #ns.MarginRoutes == 0 then say("this copy has no routes.") return end
+  for _, r in ipairs(ns.MarginRoutes) do      -- a route code from the site, like 1411-h
     if r.id:lower() == a then MR.start(r) return end
   end
   local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
   local list = routesFor(map)
   if a == "list" or #list == 0 then
-    if #list == 0 then say("no route for this zone yet. See Farm routes on " .. (MARGIN_SITE or "margintools.app") .. " for the zones with routes.") end
+    if #list == 0 then say("no route for this zone yet. See Farm routes on " .. (ns.MARGIN_SITE or "margintools.app") .. " for the zones with routes.") end
     for _, r in ipairs(list) do
       local est = estimate(r)
       say(string.format("  %s %s: skill %d+, about %d min a loop%s  " .. GREYC .. "/margin route %s|r",
@@ -1507,10 +1508,10 @@ end
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_ENTERING_WORLD")
 ev:SetScript("OnEvent", function()
-  if MarginUI.on and not MarginUI.on("gather") then return end   -- Settings > Features (1.9)
+  if ns.MarginUI.on and not ns.MarginUI.on("gather") then return end   -- Settings > Features (1.9)
   local id = db() and db().route
   if id and not route then
-    for _, r in ipairs(MarginRoutes or {}) do
+    for _, r in ipairs(ns.MarginRoutes or {}) do
       if r.id == id then MR.start(r, true, true) return end
     end
   end

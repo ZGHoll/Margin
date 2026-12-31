@@ -8,8 +8,9 @@
 -- The party's addons tell each other when they zoned in, over the game's addon channel. The game may refuse that in
 -- a boss fight: it's sent again after, and without it the clock is your own.
 
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
 local MP = {}
-MarginParty = MP
+ns.MarginParty = MP
 
 local PREFIX, VERSION = "MarginTools", "P1"
 local COPY_KEPT = 86400      -- a dungeon copy's first zone-in is remembered for a day
@@ -17,7 +18,7 @@ local FULL = 5
 local enteredAt, inside       -- when you last went into an instance; whether you're in one
 local lastSent, lastResult = 0, nil
 
-local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
+local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
 local function run() local d = gdb() return d and d.run end
 local function now() return GetServerTime and GetServerTime() or time() end
 local function hidden(v) return issecretvalue and issecretvalue(v) end
@@ -160,10 +161,10 @@ end
 
 -- /margin party: what Margin knows about this run's party (to check it in the game).
 function MP.command()
-  local function say(t) DEFAULT_CHAT_FRAME:AddMessage(MarginUI.S.gold .. "Margin Tools|r: " .. t) end
+  local function say(t) DEFAULT_CHAT_FRAME:AddMessage(ns.MarginUI.S.gold .. "Margin Tools|r: " .. t) end
   local r, d = run(), gdb()
   if not (r and r.pin) then say("no dungeon run going. Go into a dungeon first.") return end
-  say(string.format("%s: the party's clock started %s ago.%s", r.i or "Dungeon", MarginGold.clock(math.max(0, (r.pend or now()) - r.pin)),
+  say(string.format("%s: the party's clock started %s ago.%s", r.i or "Dungeon", ns.MarginGold.clock(math.max(0, (r.pend or now()) - r.pin)),
     r.pend and " Stopped at the last boss." or ""))
   local list = roster()
   if not list then say("not a full party of five.") else
@@ -177,8 +178,8 @@ function MP.command()
   if not (d and d.boardOn) then say("\"Show me on the leaderboards\" is off, so this run won't be on the party boards.") end
   say("last message to the party: " .. (lastSent == 0 and "none yet" or tostring(lastResult)) .. ", this copy: " .. tostring(r.zu or "not known yet"))
 end
-if MarginCommands then
-  MarginCommands.party = { run = MP.command, help = { "/margin party", "your dungeon party and its clock, as the leaderboards will see them" } }
+if ns.MarginCommands then
+  ns.MarginCommands.party = { run = MP.command, help = { "/margin party", "your dungeon party and its clock, as the leaderboards will see them" } }
 end
 
 local ev = CreateFrame("Frame")
@@ -189,7 +190,7 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
     if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then pcall(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX) end
     return
   end
-  if MarginUI.on and not MarginUI.on("dungeons") then return end
+  if ns.MarginUI.on and not ns.MarginUI.on("dungeons") then return end
   local r = run()
   if not r then return end
   if event == "CHAT_MSG_ADDON" then pcall(MP.receive, a1, a2, a3)
