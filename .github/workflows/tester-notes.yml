@@ -11,6 +11,12 @@ on:
       lock:
         description: "The one-time public key, base64"
         default: ""
+      what:
+        description: "testing, idea (the newest post in the ideas forum) or everywhere"
+        default: "testing"
+      thanks:
+        description: "Only answer in this post of the ideas or bug reports forum (its id, once per post)"
+        default: ""
       notice:
         description: "Only post in the channel how this works (once per wording)"
         type: boolean
@@ -37,9 +43,11 @@ jobs:
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           LOCK: ${{ inputs.lock }}
+          WHAT: ${{ inputs.what }}
+          THANKS_IN: ${{ inputs.thanks }}
         run: python3 tools/tester_notes.py github
       - uses: actions/upload-artifact@v4
-        if: ${{ !inputs.notice }}
+        if: ${{ !inputs.notice && inputs.thanks == '' }}
         with:
           name: notes
           path: locked/

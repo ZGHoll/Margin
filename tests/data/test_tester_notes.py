@@ -60,6 +60,50 @@ with contextlib.redirect_stdout(log):
     out, _ = tn.collect()
 check("collects, and someone who left the server is no error", len(out) == 3, out)
 check("the log has counts only", "Tester" not in log.getvalue() and "newest" not in log.getvalue() and "2 from 1 testers" in log.getvalue(), log.getvalue())
+# the forums: posts and their threads, not the pinned examples; "idea" is the newest post alone
+G = f"/guilds/{tn.bot.GUILD}"
+answers[f"{G}/channels"] += [{"name": "ideas", "id": "70", "type": 15}, {"name": "bug-reports", "id": "80", "type": 15}, {"name": "ideas", "id": "71", "type": 0}]
+answers[f"{G}/threads/active"] = {"threads": [{"id": "200", "parent_id": "70", "name": "An older idea"}, {"id": "300", "parent_id": "70", "name": "A new idea"},
+    {"id": "90", "parent_id": "70", "name": "Example", "flags": 2}, {"id": "301", "parent_id": "55", "name": "elsewhere"}]}
+answers["/channels/70/threads/archived/public?limit=100"] = {"threads": []}
+answers["/channels/80/threads/archived/public?limit=100"] = {"threads": [{"id": "150", "parent_id": "80", "name": "A bug"}]}
+person = lambda id, who, text, **more: {**msg(id, who, text, **more), "author": {"id": who, "username": who + "name", "global_name": "Someone " + who}}
+answers["/channels/300/messages?limit=100"] = [person(302, "p2", "me too"), person(300, "p1", "the new idea", attachments=[shot])]
+answers["/channels/200/messages?limit=100"] = [person(200, "p1", "the older idea")]
+answers["/channels/150/messages?limit=100"] = [person(150, "p3", "the bug")]
+log = io.StringIO()
+with contextlib.redirect_stdout(log):
+    idea, shots = tn.gather("idea")
+    every, _ = tn.gather("everywhere")
+    only, _ = tn.gather("testing")
+check("idea: the newest post, with its thread, oldest first", [(n["id"], n["who"], n["title"], n["post"], n["forum"]) for n in idea] ==
+      [("300", "Someone p1", "A new idea", "300", "ideas"), ("302", "Someone p2", "A new idea", "300", "ideas")], idea)
+check("idea: its picture too", list(shots) == ["300-0.png"], list(shots))
+check("everywhere: the channel and both forums, in order, no pinned example", [n["id"] for n in every] == ["101", "102", "105", "150", "200", "300", "302"], [n["id"] for n in every])
+check("testing: the channel alone, as before", [n["id"] for n in only] == ["101", "102", "105"], only)
+check("the forums' log has counts only", not any(w in log.getvalue() for w in ("Someone", "idea ", "older", "bug")) and "1 posts from the forums, 2 messages" in log.getvalue(), log.getvalue())
+# the answer: in a forum's post, in Zach's words, once
+sent = []
+def talk(method, path, body=None):
+    if method == "POST":
+        sent.append((path, body))
+        return {}
+    return discord(method, path, body)
+tn.bot.discord = talk
+answers["/channels/300"], answers["/channels/55"] = {"id": "300", "parent_id": "70"}, {"id": "55", "parent_id": "9"}
+with contextlib.redirect_stdout(io.StringIO()):
+    tn.thanks("300")
+check("answers in the post, pinging nobody", sent == [("/channels/300/messages", {"content": "Idea taken down and logged. Thanks!", "allowed_mentions": {"parse": []}})], sent)
+answers["/channels/300/messages?limit=100"].insert(0, msg(303, "me", tn.THANKS))
+with contextlib.redirect_stdout(io.StringIO()):
+    tn.thanks("300")
+check("never twice", len(sent) == 1, sent)
+try:
+    tn.thanks("55")
+    check("nowhere but in the forums", False)
+except SystemExit:
+    check("nowhere but in the forums", len(sent) == 1)
+tn.bot.discord = discord
 answers["/applications/@me"]["flags"] = 0
 try:
     tn.collect()

@@ -6,6 +6,13 @@
 puts notes.json and the pictures in the folder: every Tester's message, only those after the message id when there's one, with the bot's
 own posts between them (what they were answering). Only reads, only that channel, only people with the Testers role.
 
+    python3 tools/tester_notes.py idea <folder>                      the newest post in #ideas, with its thread
+    python3 tools/tester_notes.py everywhere <folder> [<message id>] #general-testing, and every post in #ideas and #bug-reports
+    python3 tools/tester_notes.py thanks <post id>                   answers in that post's thread, once (THANKS)
+
+The two forums since 12/30/2026 (Zach: "I think it's reasonable to have the bot able to read the ideas and bug reports threads").
+"everywhere" only once NOTICE says so and is posted: until then people were told no other channels are collected.
+
 The bot's token is only on GitHub, and this repository is public. So this makes a key for one run, starts "Testers'
 notes" (tester-notes.yml) with its public half, waits, opens what comes back, and the key is gone with this program. The log there has
 counts only: no names, no words. Never put the notes, or a tester's name, in this repository.
@@ -21,6 +28,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import discord_bot as bot
 
 REPO, FLOW = "ZGHoll/Margin", "tester-notes.yml"
+FORUMS = ("ideas", "bug-reports")
+THANKS = "Idea taken down and logged. Thanks!"   # Zach's words, 12/30/2026
 MOST, PICTURE = 5000, 8_000_000   # messages looked through; bytes of one picture
 CONTENT = 1 << 18 | 1 << 19       # the app's flags for Message Content Intent
 
@@ -109,10 +118,65 @@ def notes(messages, testers, me, where, fetch=picture):
     return out, files
 
 
-def collect():
+def forum(name):
+    """A forum's posts, the newest first, without the pinned ones (Zach's examples)."""
+    where = next((c["id"] for c in get(f"/guilds/{bot.GUILD}/channels") if c["name"] == name and c["type"] == 15), None) or sys.exit(f"ERROR: no #{name} forum")
+    posts = {t["id"]: t for t in get(f"/guilds/{bot.GUILD}/threads/active")["threads"] + get(f"/channels/{where}/threads/archived/public?limit=100")["threads"]
+             if t.get("parent_id") == where and not t.get("flags", 0) & 2}
+    return sorted(posts.values(), key=lambda t: -int(t["id"]))
+
+
+def threads(names, me, newest=False, fetch=None):
+    """(notes, pictures) of the forums' posts: what people wrote in them, and what the bot answered. Webhooks are left out."""
+    out, files = [], {}
+    for name in names:
+        for t in forum(name)[:1 if newest else None]:
+            talk = [m for m in history(t["id"]) if not m.get("webhook_id")]
+            people = {m["author"]["id"]: m["author"].get("global_name") or m["author"]["username"] for m in talk if not m["author"].get("bot")}
+            found, theirs = notes(talk, people, me, t["id"], fetch or picture)
+            out += [{**n, "forum": name, "post": t["id"], "title": t["name"]} for n in found]
+            files.update(theirs)
+    return sorted(out, key=lambda n: int(n["id"])), files
+
+
+def ready():
     if not get("/applications/@me").get("flags", 0) & CONTENT:
         sys.exit("ERROR: Message Content Intent is off for the bot, so Discord hides what people write")
+    return get("/users/@me")["id"]
+
+
+def gather(what):
+    """what: testing, idea or everywhere."""
+    if what == "idea":
+        out, files = threads(("ideas",), ready(), newest=True)
+    else:
+        out, files = collect()
+        if what == "everywhere":
+            more, pictures = threads(FORUMS, ready())
+            out, files = sorted(out + more, key=lambda n: int(n["id"])), {**files, **pictures}
+    if what != "testing":
+        print(f"{len({n['post'] for n in out if 'post' in n})} posts from the forums, {len([n for n in out if 'post' in n and not n.get('bot')])} messages in them")
+    return out, files
+
+
+def thanks(post):
+    """Only in a post in one of the forums, and never twice in the same one."""
+    t, homes = get(f"/channels/{post}"), {c["id"] for c in get(f"/guilds/{bot.GUILD}/channels") if c["name"] in FORUMS and c["type"] == 15}
+    if t.get("parent_id") not in homes:
+        sys.exit("ERROR: that isn't a post in one of the forums")
     me = get("/users/@me")["id"]
+    if any(m["author"]["id"] == me and m.get("content") == THANKS for m in history(post)):
+        print("Already answered, nothing posted")
+        return
+    try:
+        bot.discord("POST", f"/channels/{post}/messages", {"content": THANKS, "allowed_mentions": {"parse": []}})
+    except SystemExit as e:
+        sys.exit("ERROR: Discord said no: " + ", ".join(re.findall(r"HTTP \d+", str(e.code)) + re.findall(r'"code": ?\d+', str(e.code))))
+    print("Answered in the post")
+
+
+def collect():
+    me = ready()
     role = next((r["id"] for r in get(f"/guilds/{bot.GUILD}/roles") if r["name"] == "Testers"), None) or sys.exit("ERROR: no Testers role")
     where, testers = bot.channel(bot.TESTING), {}
     messages = history(where)
@@ -194,30 +258,44 @@ def gh(*args, check=True):
     return r.stdout.strip()
 
 
-def fetch(folder, last=0):
-    run, name = None, "notes-" + secrets.token_hex(4)
+def wait(name):
+    """The run by that name, once it's done; its log."""
+    run = None
+    for _ in range(60):   # (about 5 minutes)
+        time.sleep(5)
+        r = subprocess.run(["gh", "api", f"repos/{REPO}/actions/workflows/{FLOW}/runs?per_page=10"], capture_output=True, text=True, encoding="utf-8")
+        found = json.loads(r.stdout) if r.returncode == 0 and r.stdout else {}   # (a hiccup: asked again in 5 seconds)
+        run = next((r for r in found.get("workflow_runs", []) if name in r["display_title"]), None)
+        if run and run["status"] == "completed":
+            break
+    if not run or run["status"] != "completed":
+        sys.exit("ERROR: the run isn't done after 5 minutes: look at it before trying again")
+    log = gh("run", "view", str(run["id"]), "--log", check=False)
+    if run["conclusion"] != "success":
+        sys.exit("\n".join(l.split("Z ", 1)[-1] for l in log.splitlines() if "ERROR" in l) or "ERROR: the run failed")
+    return run, log
+
+
+def answer(post):
+    name = "thanks-" + secrets.token_hex(4)
+    gh("workflow", "run", FLOW, "--ref", "main", "-f", "run=" + name, "-f", "thanks=" + post)
+    _, log = wait(name)
+    print("\n".join(l.split("Z ", 1)[-1] for l in log.splitlines() if re.search(r"Z (Answered in|Already answered)", l)) or "It ran, but didn't say what it did: look at the post")
+
+
+def fetch(folder, last=0, what="testing"):
+    name = "notes-" + secrets.token_hex(4)
     with tempfile.TemporaryDirectory() as d:
         private = Path(d, "private")
         ssl("genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:3072", "-out", str(private))
         public = ssl("pkey", "-in", str(private), "-pubout")
-        gh("workflow", "run", FLOW, "--ref", "main", "-f", "run=" + name, "-f", "lock=" + base64.b64encode(public).decode())
-        for _ in range(60):   # (about 5 minutes)
-            time.sleep(5)
-            r = subprocess.run(["gh", "api", f"repos/{REPO}/actions/workflows/{FLOW}/runs?per_page=10"], capture_output=True, text=True, encoding="utf-8")
-            found = json.loads(r.stdout) if r.returncode == 0 and r.stdout else {}   # (a hiccup: asked again in 5 seconds)
-            run = next((r for r in found.get("workflow_runs", []) if name in r["display_title"]), None)
-            if run and run["status"] == "completed":
-                break
-        if not run or run["status"] != "completed":
-            sys.exit("ERROR: the run isn't done after 5 minutes: look at it before trying again")
-        log = gh("run", "view", str(run["id"]), "--log", check=False)
-        if run["conclusion"] != "success":
-            sys.exit("\n".join(l.split("Z ", 1)[-1] for l in log.splitlines() if "ERROR" in l) or "ERROR: the run failed")
+        gh("workflow", "run", FLOW, "--ref", "main", "-f", "run=" + name, "-f", "lock=" + base64.b64encode(public).decode(), "-f", "what=" + what)
+        run, _ = wait(name)
         gh("run", "download", str(run["id"]), "-n", "notes", "-D", str(Path(d, "locked")))
         unlock(Path(d, "locked"), private, folder)
     new, newest = after(folder, last)
     theirs = [n for n in new if not n.get("bot")]
-    print(f"{len(theirs)} new from testers, in {folder}. Newest message in the channel: {newest}")
+    print(f"{len(theirs)} new{' from testers' if what == 'testing' else ''}, in {folder}. Newest message: {newest}")
 
 
 if __name__ == "__main__":
@@ -225,7 +303,16 @@ if __name__ == "__main__":
     if args == ["github"]:
         if not bot.TOKEN:
             sys.exit("ERROR: DISCORD_BOT_TOKEN isn't set")
-        lock(*collect(), base64.b64decode(os.environ["LOCK"]), "locked")
+        if os.environ.get("THANKS_IN"):
+            thanks(os.environ["THANKS_IN"]) if os.environ["THANKS_IN"].isdigit() else sys.exit("ERROR: a post's id is a number")
+        else:
+            lock(*gather(os.environ.get("WHAT") or "testing"), base64.b64decode(os.environ["LOCK"]), "locked")
+    elif len(args) == 2 and args[0] == "idea":
+        fetch(args[1], 0, "idea")
+    elif len(args) in (2, 3) and args[0] == "everywhere" and (len(args) == 2 or args[2].isdigit()):
+        fetch(args[1], args[2] if len(args) == 3 else 0, "everywhere")
+    elif len(args) == 2 and args[0] == "thanks" and args[1].isdigit():
+        answer(args[1])
     elif args == ["notice"]:
         notice() if bot.TOKEN else sys.exit("ERROR: DISCORD_BOT_TOKEN isn't set")
     elif len(args) in (1, 2) and (len(args) == 1 or args[1].isdigit()):
