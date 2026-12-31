@@ -111,6 +111,20 @@ do
   SlashCmdList.MARGINSCANNER("lag")
   check("lag: a game without it says so", CHAT[#CHAT]:find("can't measure", 1, true) ~= nil, CHAT[#CHAT])
 end
+-- a row of Margin's with lines of its own: it draws the tooltip itself, so they stay
+do
+  local times, asked = 0, 0
+  GameTooltip.RefreshDataNextUpdate = function() asked = asked + 1 end
+  local wasOwner, wasItem, wasShown = rawget(GameTooltip, "GetOwner"), rawget(GameTooltip, "GetItem"), rawget(GameTooltip, "IsShown")
+  local row = CreateFrame("Button") row.redrawTip = function(s) if s == row then times = times + 1 end end
+  GameTooltip.GetOwner = function() return row end GameTooltip.GetItem = function() return "x", "|Hitem:10620::|h" end GameTooltip.IsShown = function() return true end
+  UI.shiftWatch.scripts.OnEvent(UI.shiftWatch, "MODIFIER_STATE_CHANGED", "LSHIFT", 1)
+  check("Shift on a row with its own lines", times == 1 and asked == 0, times .. " " .. asked)
+  row.redrawTip = nil
+  UI.shiftWatch.scripts.OnEvent(UI.shiftWatch, "MODIFIER_STATE_CHANGED", "LSHIFT", 1)
+  check("Shift on anything else: the game's way", times == 1 and asked == 1)
+  GameTooltip.GetOwner, GameTooltip.GetItem, GameTooltip.IsShown = wasOwner, wasItem, wasShown
+end
 -- Shift: the game redraws the tooltip that's up, once a press; never in a fight, never for another key
 local again = 0
 GameTooltip.RefreshDataNextUpdate = function() again = again + 1 end

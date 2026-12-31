@@ -898,13 +898,15 @@ local function buildWindow()
     r.value:SetJustifyH("RIGHT")
     r.hint = text(r, "GameFontHighlightSmall", 9, 0.42, 0.85, 0.47)
     r:EnableMouse(true)
-    r:SetScript("OnEnter", function(self)
+    local function enter(self)
       if not self.id then return end
       GameTooltip:SetOwner(self, "ANCHOR_LEFT")
       GameTooltip:SetItemByID(self.id)
       if self.tip then GameTooltip:AddLine(self.tip, 0.42, 0.85, 0.47, true) end
       GameTooltip:Show()
-    end)
+    end
+    r:SetScript("OnEnter", enter)
+    r.redrawTip = enter   -- (Shift pressed: with that line again, MarginUI)
     r:SetScript("OnLeave", function() GameTooltip:Hide() end)
     d.rows[i] = r
   end

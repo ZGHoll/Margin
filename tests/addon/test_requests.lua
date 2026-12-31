@@ -351,4 +351,77 @@ d.req = nil pass(400)
 for i = 1, 9 do hear("1;A;" .. (800000 + i) .. ";h;4x1", nil, "Buyer " .. string.char(64 + i)) if A():IsShown() then A():Hide() end RQ.answer("Buyer " .. string.char(64 + i) .. "#" .. (800000 + i)) end
 SENT = {} for i = 1, 9 do hear("1;A;" .. (800000 + i) .. ";h;4x1", nil, "Buyer " .. string.char(64 + i)) end
 check("nine say theirs again at once: six yeses", #SENT == 6 and SENT[1][2]:find("^1;Y;"), #SENT)
+
+-- ---- the second reader's finds before 2.0.9 (12/29/2026)
+do
+  local MS = MarginShop
+  local function buys(id) for _, e in ipairs((MS.list() or { buy = {} }).buy) do if e[1] == id then return e[2] end end return 0 end
+  local function crafts() local n = 0 for _, c in ipairs(MS.crafts()) do if c.id == 4 then n = n + c.n end end return n end
+  local function yesAdd(who, id) if A():IsShown() then A():Hide() end RQ.answer(who .. "#" .. id) RQ.toCrafts(who .. "#" .. id) end
+  local function fresh() MS.clear() MS.undo = nil d.req = nil pass(400) if A():IsShown() then A():Hide() end end
+  RQ.learn("Alchemy", { [4] = { qty = 2, reagents = { { id = 11, qty = 3 }, { id = 12, qty = 1 } } } })
+  fresh()
+  hear("1;A;100001;p;4x10", nil, "Bob Reed") yesAdd("Bob Reed", 100001)
+  check("a request's crafts and materials go on the list", crafts() == 5 and buys(11) == 15 and buys(12) == 5, crafts() .. " " .. buys(11) .. " " .. buys(12))
+  MS.addTable({ make = {}, buy = { { 11, 7 } } })
+  pass(300) local c0 = #CHAT hear("1;A;100002;p;4x16", nil, "Bob Reed")
+  check("they changed it: the old one is off the list, yours stays", crafts() == 0 and buys(11) == 7 and buys(12) == 0, crafts() .. " " .. buys(11) .. " " .. buys(12))
+  local told = 0 for i = c0 + 1, #CHAT do if CHAT[i]:find("Bob Reed changed their request", 1, true) then told = told + 1 end end
+  check("...and it says so, once", told == 1, told)
+  yesAdd("Bob Reed", 100002)
+  check("the new one counts once", crafts() == 8 and buys(11) == 31, crafts() .. " " .. buys(11))
+  hear("1;X;100002", nil, "Bob Reed")
+  check("taken back: nothing of it left, yours stays", crafts() == 0 and buys(11) == 7 and count(d.req.inb) == 0 and CHAT[#CHAT]:find("took back their request", 1, true) ~= nil, CHAT[#CHAT])
+  -- Remove (or Done) by hand, and one that was never added
+  hear("1;A;100003;p;4x10", nil, "Ann Reed") yesAdd("Ann Reed", 100003)
+  hear("1;A;100004;p;4x2", nil, "Cid Reed") if A():IsShown() then A():Hide() end c0 = #CHAT
+  RQ.drop("Ann Reed#100003")
+  check("removed: its materials too", buys(11) == 7 and buys(12) == 0 and crafts() == 0)
+  hear("1;X;100004", nil, "Cid Reed")
+  check("one that wasn't on the list goes without a word", #CHAT == c0 and buys(11) == 7, CHAT[#CHAT])
+  -- a material taken off by hand and added again for yourself isn't the request's any more
+  hear("1;A;100005;p;4x10", nil, "Dot Reed") yesAdd("Dot Reed", 100005)
+  MS.dropBuy(11) MS.addTable({ make = {}, buy = { { 11, 4 } } }) RQ.drop("Dot Reed#100005")
+  check("taken off by hand, added again: yours", buys(11) == 4 and buys(12) == 0, buys(11))
+  -- cleared and undone: still knows what's whose
+  fresh()
+  hear("1;A;100006;p;4x10", nil, "Eve Reed") yesAdd("Eve Reed", 100006)
+  MS.clear() RQ.drop("nobody#1") check("cleared", buys(11) == 0) MS.undoClear() check("undone", buys(11) == 15)
+  RQ.drop("Eve Reed#100006")
+  check("after Clear and Undo: goes the same", buys(11) == 0 and MS.list() == nil and crafts() == 0)
+  -- a day later
+  hear("1;A;100007;p;4x10", nil, "Fay Reed") yesAdd("Fay Reed", 100007)
+  hear("1;A;100008;p;4x10", nil, "Gil Reed") if A():IsShown() then A():Hide() end
+  pass(90000) RQ.inbox()
+  check("a day later: the one you're making stays, the other goes", d.req.inb["Fay Reed#100007"] ~= nil and d.req.inb["Gil Reed#100008"] == nil)
+  for i = 1, 25 do pass(70) hear("1;A;" .. (200000 + i) .. ";p;4x1", nil, "Many " .. string.char(64 + i)) if A():IsShown() then A():Hide() end end
+  check("a full inbox never drops the one you're making", d.req.inb["Fay Reed#100007"] ~= nil and count(d.req.inb) == 20, count(d.req.inb))
+  pass(7 * 86400) RQ.inbox()
+  check("a week later it's gone, materials too", count(d.req.inb) == 0 and buys(11) == 0)
+
+  -- opening one low in the list keeps it in view; scrolling lets go of it
+  fresh()
+  RQ.learn("Alchemy", { [4] = { qty = 2, reagents = { { id = 11, qty = 3 }, { id = 12, qty = 1 } } }, [5] = { qty = 1, reagents = { { id = 13, qty = 1 } } }, [6] = { qty = 1, reagents = { { id = 14, qty = 1 } } },
+    [7] = { qty = 1, reagents = { { id = 15, qty = 1 } } }, [8] = { qty = 1, reagents = { { id = 16, qty = 1 } } } })
+  for i = 1, 6 do pass(100) hear("1;A;" .. (300000 + i) .. ";p;4x5,5x5,6x5,7x5,8x5", nil, "Buyer " .. string.char(64 + i)) if A():IsShown() then A():Hide() end end
+  HB.open("requests")
+  local q = HB.pages.requests.frame
+  local function lines() local n = 0 for _, l in ipairs(q.lines) do if l.shown then n = n + 1 end end return n end
+  local function drawn(key) for _, b in ipairs(q.rows) do if b.shown and b.key == key then return true end end return false end
+  local bad
+  for i = 1, 6 do
+    q.open, q.first = false, 1 HB.refresh()
+    local b = q.rows[i]
+    if b.key then local k = b.key b.scripts.OnClick(b) if not (q.open == k and drawn(k) and lines() > 4) then bad = (bad or "") .. i .. " " end end
+  end
+  check("whichever you click opens, in view", bad == nil, bad)
+  q.box.scripts.OnMouseWheel(q.box, 1) q.box.scripts.OnMouseWheel(q.box, 1) q.box.scripts.OnMouseWheel(q.box, 1) q.box.scripts.OnMouseWheel(q.box, 1)
+  q.box.scripts.OnMouseWheel(q.box, 1) q.box.scripts.OnMouseWheel(q.box, 1)
+  check("the wheel still scrolls the list", q.first == 1, q.first)
+  -- "See it all" with Margin's window closed: that request, opened
+  HB.toggle() check("closed", not HB.shown())
+  pass(100) hear("1;A;300010;p;4x5,5x5", nil, "Hal Reed") pass(100) hear("1;A;300011;p;4x5,5x5", nil, "Ida Reed")
+  A().see.scripts.OnClick(A().see)
+  check("See it all from a closed window opens the one on the alert", HB.shown() and q.open == "Hal Reed#300010" and drawn("Hal Reed#300010") and lines() > 1, tostring(q.open))
+end
 done()

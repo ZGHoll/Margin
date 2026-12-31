@@ -270,7 +270,9 @@ local function fromBrowse()
   for _, r in ipairs(AH.GetBrowseResults() or {}) do
     local id = r.itemKey and r.itemKey.itemID
     if id and r.totalQuantity then many[id] = (many[id] or 0) + r.totalQuantity end
-    if id and r.minPrice and not r.containsOwnerItem then low[id] = math.min(low[id] or r.minPrice, r.minPrice) end   -- (browse rows with yours in them: wait for that item's own search)
+    if id and r.minPrice and not r.containsOwnerItem and (r.minPrice > 0 or not low[id]) then   -- (0: a version with none listed)
+      low[id] = (low[id] or 0) > 0 and math.min(low[id], r.minPrice) or r.minPrice
+    end   -- (browse rows with yours in them: wait for that item's own search)
   end
   for id, n in pairs(many) do MH.total[id] = { n, time() } end
   for id, each in pairs(low) do setLow(id, each) end

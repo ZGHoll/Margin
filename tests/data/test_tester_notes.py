@@ -44,9 +44,18 @@ with tempfile.TemporaryDirectory() as d:
     new, newest = tn.after(d / "out", "105")
     check("nothing new: nothing, the place is kept, no pictures left", new == [] and newest == "105" and not (d / "out" / "105-0.png").exists(), (new, newest))
 
+    # the forums: from their beginning the first time, then like the rest
+    mixed = [{"id": str(tn.BEFORE_FORUMS - 5), "text": "an old idea", "forum": "ideas"}, {"id": str(tn.BEFORE_FORUMS - 3), "text": "an old note"}, {"id": str(tn.BEFORE_FORUMS + 9), "text": "a new one"}]
+    (d / "out" / "notes.json").write_text(json.dumps(mixed), encoding="utf-8")
+    new, newest = tn.after(d / "out", tn.BEFORE_FORUMS)
+    check("the first time, older posts in the forums count too", [n["text"] for n in new] == ["an old idea", "a new one"] and newest == str(tn.BEFORE_FORUMS + 9), (new, newest))
+    (d / "out" / "notes.json").write_text(json.dumps(mixed), encoding="utf-8")
+    check("after that they don't come back", tn.after(d / "out", newest)[0] == [])
+
 # the log is public: counts only
 answers = {"/applications/@me": {"flags": 1 << 19}, "/users/@me": {"id": "me"}, f"/guilds/{tn.bot.GUILD}/roles": [{"name": "Testers", "id": "r"}],
-           f"/guilds/{tn.bot.GUILD}/channels": [{"name": "general-testing", "id": "55", "type": 0}], "/channels/55/messages?limit=100": page,
+           f"/guilds/{tn.bot.GUILD}/channels": [{"name": "general-testing", "id": "55", "type": 0}, {"name": "mockups", "id": "56", "type": 0}], "/channels/55/messages?limit=100": page,
+           "/channels/56/messages?limit=100": [],
            f"/guilds/{tn.bot.GUILD}/members/t1": {"roles": ["r"], "nick": "Tester One", "user": {"username": "one"}},
            f"/guilds/{tn.bot.GUILD}/members/me": {"roles": [], "user": {"username": "margin"}}}
 def discord(method, path, body=None):
@@ -60,6 +69,15 @@ with contextlib.redirect_stdout(log):
     out, _ = tn.collect()
 check("collects, and someone who left the server is no error", len(out) == 3, out)
 check("the log has counts only", "Tester" not in log.getvalue() and "newest" not in log.getvalue() and "2 from 1 testers" in log.getvalue(), log.getvalue())
+# what testers say about a mockup, in its own channel: the same rules
+answers["/channels/56/messages?limit=100"] = [msg(104, "x9", "not a tester"), msg(103, "t1", "I like the first one"), msg(100, "me", "a mockup")]
+with contextlib.redirect_stdout(io.StringIO()) as log:
+    both, _ = tn.collect()
+check("both channels, in order, testers only, and which one", [(n["id"], n["channel"]) for n in both] ==
+      [("100", "mockups"), ("101", "general-testing"), ("102", "general-testing"), ("103", "mockups"), ("105", "general-testing")], both)
+check("a link to it where it was said", both[3]["link"].endswith("/56/103") and both[3]["who"] == "Tester One" and both[0].get("bot"), both[3])
+check("one count for both", "3 from 1 testers" in log.getvalue(), log.getvalue())
+answers["/channels/56/messages?limit=100"] = []
 # the forums: posts and their threads, not the pinned examples; "idea" is the newest post alone
 G = f"/guilds/{tn.bot.GUILD}"
 answers[f"{G}/channels"] += [{"name": "ideas", "id": "70", "type": 15}, {"name": "bug-reports", "id": "80", "type": 15}, {"name": "ideas", "id": "71", "type": 0}]
@@ -85,24 +103,52 @@ check("the forums' log has counts only", not any(w in log.getvalue() for w in ("
 # the answer: in a forum's post, in Zach's words, once
 sent = []
 def talk(method, path, body=None):
-    if method == "POST":
-        sent.append((path, body))
+    if method != "GET":
+        sent.append((path, body) if method == "POST" else (method, path))
         return {}
     return discord(method, path, body)
 tn.bot.discord = talk
-answers["/channels/300"], answers["/channels/55"] = {"id": "300", "parent_id": "70"}, {"id": "55", "parent_id": "9"}
+answers["/channels/300"], answers["/channels/55"] = {"id": "300", "parent_id": "70", "owner_id": "p1"}, {"id": "55", "parent_id": "9", "owner_id": "p1"}
 with contextlib.redirect_stdout(io.StringIO()):
     tn.thanks("300")
-check("answers in the post, pinging nobody", sent == [("/channels/300/messages", {"content": "Idea taken down and logged. Thanks!", "allowed_mentions": {"parse": []}})], sent)
-answers["/channels/300/messages?limit=100"].insert(0, msg(303, "me", tn.THANKS))
+tagged = ("/channels/300/messages", {"content": "<@p1> Idea taken down and logged. Thanks!", "allowed_mentions": {"users": ["p1"]}})
+check("answers in the post, tagging who started it and nobody else", sent == [tagged], sent)
+answers["/channels/300/messages?limit=100"].insert(0, msg(303, "me", "<@p1> " + tn.THANKS))
 with contextlib.redirect_stdout(io.StringIO()):
     tn.thanks("300")
 check("never twice", len(sent) == 1, sent)
+answers["/channels/300/messages?limit=100"][0:1] = [msg(305, "me", "something else"), person(304, "p2", tn.THANKS), msg(303, "me", tn.THANKS)]
+with contextlib.redirect_stdout(io.StringIO()):
+    tn.thanks("300")
+check("one without the tag: a new one first, then only that one goes", sent[1:] == [tagged, ("DELETE", "/channels/300/messages/303")], sent)
+del sent[1:]
 try:
     tn.thanks("55")
     check("nowhere but in the forums", False)
 except SystemExit:
     check("nowhere but in the forums", len(sent) == 1)
+# the notice: all three places, once per wording, the old one gone only after the new one is there
+sent.clear()
+old = msg(50, "me", "", components=[{"type": 17, "components": [{"type": 10, "content": "## How your feedback gets collected\nOld words. No other channels."}]}])
+answers["/channels/55/messages?limit=100"] = page + [msg(51, "t1", "## How your feedback gets collected, says a tester"), old]
+with contextlib.redirect_stdout(io.StringIO()):
+    tn.notice()
+check("posted in the channel, then the old one goes, then both forums", [x[0] if x[0] == "DELETE" else x[0] for x in sent] ==
+      ["/channels/55/messages", "DELETE", "/channels/70/threads", "/channels/80/threads"] and sent[1] == ("DELETE", "/channels/55/messages/50"), [x[0] for x in sent])
+check("a forum's post has the title and the words, and pings nobody", sent[2][1]["name"] == tn.TITLE and sent[2][1]["message"]["components"][0]["components"][0]["content"] == tn.NOTICE
+      and sent[2][1]["message"]["allowed_mentions"] == {"parse": []})
+box = lambda t: [{"type": 17, "components": [{"type": 10, "content": t}]}]
+answers["/channels/55/messages?limit=100"] = [msg(400, "me", "", components=box(tn.NOTICE))] + page
+answers[f"{G}/threads/active"]["threads"] += [{"id": "401", "parent_id": "70", "name": tn.TITLE, "owner_id": "me"}, {"id": "402", "parent_id": "80", "name": tn.TITLE, "owner_id": "me", "flags": 2}]
+answers["/channels/401/messages?limit=100"] = [msg(401, "me", "", components=box(tn.NOTICE))]
+answers["/channels/402/messages?limit=100"] = [msg(402, "me", "", components=box("## How your feedback gets collected\nolder"))]
+sent.clear()
+with contextlib.redirect_stdout(io.StringIO()):
+    tn.notice()
+    idea, _ = tn.gather("idea")
+check("again: only the forum's older wording is changed", [(x[0], x[1]) for x in sent] == [("PATCH", "/channels/402/messages/402")], sent)
+check("the notice isn't an idea", idea[0]["post"] == "300", idea[:1])
+check("it says what's collected, and where", all(w in tn.NOTICE for w in ("#general-testing", "#mockups", "four places", "#ideas", "#bug-reports", "no DMs", "before Monday")))
 tn.bot.discord = discord
 answers["/applications/@me"]["flags"] = 0
 try:

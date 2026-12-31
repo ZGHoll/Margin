@@ -1305,4 +1305,22 @@ do
   C_Item.GetItemInfoInstant = gear
   P.best, P.time, DB.deals, d.house = best, time0, deals, h
 end
+-- 12/30/2026: Sold lately stayed empty, because Forever's mail gives a name and every sale was saved by it
+do
+  local d = MarginGold.db()
+  local was, now = d.sales, time()
+  d.sales = { (now - 900) .. ",1,H,Peacebloom,5,1600", (now - 600) .. ",1,H,765,1,300", (now - 300) .. ",1,H,Nobody Knows This,1,300", "not a sale" }
+  HB.open("auctions") HB.refresh()
+  local got = {}
+  for i, r in ipairs(HB.pages.auctions.frame.D.data) do got[i] = r.item end
+  check("sold lately: by number and by name, newest first; an unknown name is left out", #got == 2 and tostring(got[1]):find("765") ~= nil and tostring(got[2]):find("2447") ~= nil, table.concat(got, " "))
+  local C = C_Item.GetItemInfoInstant
+  C_Item.GetItemInfoInstant = function(n) if n == "Seen In Your Bags" then return 4321 end end
+  check("a name: the game's answer, else the price file, else nothing", MarginItems.idOf("Seen In Your Bags") == 4321 and MarginItems.idOf("Silverleaf") == 765 and MarginItems.idOf("Nope") == nil and MarginItems.idOf(nil) == nil)
+  C_Item.GetItemInfoInstant = function() error("no") end
+  check("the game's function failing: still the price file", MarginItems.idOf("Silverleaf") == 765)
+  C_Item.GetItemInfoInstant = C
+  d.sales = was
+  errs("sold lately")
+end
 done()

@@ -98,7 +98,7 @@ local MAIL = {
 }
 GetInboxHeaderInfo = function(i) local m = MAIL[i] return nil, nil, m[1], m[2], m[3], 0, 29, 0 end
 GetInboxInvoiceInfo = function(i) local v = MAIL[i][4] if v then return v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10] end end
-GetItemInfoInstant = function(n) return n == "Wool Cloth" and 2592 or nil end
+C_Item.GetItemInfoInstant = function(n) return n == "Wool Cloth" and 2592 or nil end
 fireAll("MAIL_SHOW")
 LG.mailHint(1) LG.mailHint(2) gain(9500) gain(9500)   -- (Open All: the second is asked for before the first arrives)
 check("two sales taken quickly are both sales", line("sale", 2592) and line("sale", 2592).q == 40 and line("sale", 2592).n == 2 and line("sale", 2592).g == 19000, line("sale", 2592) and line("sale", 2592).g)

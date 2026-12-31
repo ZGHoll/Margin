@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Mockups into Discord's #general-testing, each with a note (Zach, 12/27/2026: "post mockups as they are created, with
-notes"). On this PC:
+"""Mockups into Discord's #mockups, each with a note (Zach, 12/27/2026: "post mockups as they are created, with notes"; a
+channel of their own, private like #general-testing, 12/30/2026). On this PC:
 
     python3 tools/post_mockups.py <folder>
 
 The folder has the pictures and a posts.json: [{"title": "...", "note": "...", "files": ["a.png"]}, ...], posted in that
-order. A test version's zip and its .txt go the same way (under the text, to download). The bot's token is only on GitHub, and this repository is public, so the pictures travel as a draft release (only
+order. One made from a suggestion has "from": "<link to the suggestion's message or post>" and gets a button to it (Zach: "link the
+suggestion with the mockup"). A test version's zip and its .txt go the same way (under the text, to download), into #general-testing. The bot's token is only on GitHub, and this repository is public, so the pictures travel as a draft release (only
 people who can write here see one): this makes it, starts "Post mockups in Discord" (post-mockups.yml), waits, and the draft
 is deleted again either way. The same title and note is never posted twice, so a run that broke halfway can run again.
 A post with "to": "<Discord username>" goes to that one member as a DM from the bot instead (12/29/2026, Zach: a test zip for a
@@ -20,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import discord_bot as bot
 
 REPO, FLOW = "ZGHoll/Margin", "post-mockups.yml"
+MOCKUPS = "mockups"   # Zach, Testers and the bot, like #general-testing
 PICTURES, FILES = (".png", ".jpg"), (".zip", ".txt")
 MOST = 9_500_000   # bytes in one post (Discord takes 10 MB from a bot)
 
@@ -32,6 +34,7 @@ def read(folder):
     for p in posts:
         assert p.get("title") and p.get("note") and p.get("files"), "a post needs a title, a note and files"
         assert "look" not in p or "to" in p, "\"look\" is for a DM"
+        assert "from" not in p or re.fullmatch(rf"https://discord\.com/channels/{bot.GUILD}/\d+(/\d+)?", str(p["from"])), "\"from\" is a link to a message or post in the Margin server"
         assert "to" not in p or re.fullmatch(r"[a-z0-9_.]{2,32}", str(p["to"])), "\"to\" is a Discord username (small letters, numbers, _ and .)"
         assert len(p["title"]) + len(p["note"]) < 3500 and len(p["files"]) <= 10, f"too long, or over 10 pictures: {p['title']}"
         for f in p["files"]:
@@ -40,6 +43,11 @@ def read(folder):
             assert (folder / f).is_file(), f"no such file: {f}"
         assert sum((folder / f).stat().st_size for f in p["files"]) < MOST, f"over 10 MB together: {p['title']}"
     return posts
+
+
+def room(post):
+    """The channel it goes to: a test version to try in #general-testing, everything else is a mockup."""
+    return bot.TESTING if any(f.lower().endswith(".zip") for f in post["files"]) else MOCKUPS
 
 
 def text(post):
@@ -52,6 +60,8 @@ def message(post):
     if shown:
         inside.append({"type": 12, "items": [{"media": {"url": "attachment://" + f}, "description": post["title"][:200]} for f in shown]})
     inside += [{"type": 13, "file": {"url": "attachment://" + f}} for f in post["files"] if f not in shown]
+    if post.get("from"):
+        inside.append({"type": 1, "components": [{"type": 2, "style": 5, "label": "See the suggestion", "url": post["from"]}]})
     return {"flags": 1 << 15, "allowed_mentions": {"parse": []}, "components": [{"type": 17, "accent_color": bot.GOLD, "components": inside}]}
 
 
@@ -104,26 +114,28 @@ def post(folder):
     posts = [p for p in posts if not p.get("look")]
     if not posts:
         return
-    rooms, done, dms = {}, 0, 0
+    rooms, done, dms = {}, {}, 0
     for p in posts:
         to = p.get("to")
         run = quietly if to else lambda step: step()
-        if to not in rooms:
-            where = run(lambda: direct(to)) if to else bot.channel(bot.TESTING)
+        place = to or "#" + room(p)
+        if place not in rooms:
+            where = run(lambda: direct(to)) if to else bot.channel(room(p))
             old = run(lambda: bot.discord("GET", f"/channels/{where}/messages?limit=100"))
-            rooms[to] = where, {t.strip() for m in old if m["author"]["id"] == me for t in texts(m)}
-        where, there = rooms[to]
+            rooms[place] = where, {t.strip() for m in old if m["author"]["id"] == me for t in texts(m)}
+        where, there = rooms[place]
         if text(p).strip() in there:
             continue
         run(lambda: bot.upload(where, message(p), {f: (Path(folder) / f).read_bytes() for f in p["files"]}))
         if to:
             dms += 1
         else:
-            done += 1
+            done[place] = done.get(place, 0) + 1
         time.sleep(1)
     channel = [p for p in posts if not p.get("to")]
-    if channel:
-        print(f"#{bot.TESTING}: {done} posted, {len(channel) - done} already there")
+    for place in dict.fromkeys("#" + room(p) for p in channel):
+        n = sum("#" + room(p) == place for p in channel)
+        print(f"{place}: {done.get(place, 0)} posted, {n - done.get(place, 0)} already there")
     if len(channel) < len(posts):
         print(f"DM: {dms} sent, {len(posts) - len(channel) - dms} already there")
 
@@ -152,7 +164,7 @@ def send(folder):
         if not run or run["status"] != "completed":
             sys.exit("ERROR: the run isn't done after 5 minutes: look at it before trying again")
         log = gh("run", "view", str(run["databaseId"]), "--log", check=False)
-        print("\n".join(l.split("Z ", 1)[-1] for l in log.splitlines() if "ERROR" in l or f"#{bot.TESTING}:" in l or "DM: " in l) or run["conclusion"])
+        print("\n".join(l.split("Z ", 1)[-1] for l in log.splitlines() if "ERROR" in l or f"#{bot.TESTING}:" in l or f"#{MOCKUPS}:" in l or "DM: " in l) or run["conclusion"])
         if run["conclusion"] != "success":
             sys.exit(1)
     finally:

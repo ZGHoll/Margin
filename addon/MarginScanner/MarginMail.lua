@@ -575,7 +575,7 @@ function MM.saleOf(i)
   qty = math.max(1, math.min(9999, math.floor(qty or 1)))
   local total = tonumber(bid) or tonumber(buyout) or 0
   local each = math.max(0, math.floor(total / qty))
-  local id = GetItemInfoInstant and tonumber((GetItemInfoInstant(name)))
+  local id = MarginItems and MarginItems.idOf and MarginItems.idOf(name)
   local item = id and tostring(id) or name:gsub("[^%w '%-:]", ""):sub(1, 60)
   if item == "" then return nil end
   local d = gdb()

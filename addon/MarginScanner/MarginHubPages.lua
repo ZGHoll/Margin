@@ -2779,9 +2779,10 @@ end, refresh = function(p, _, fresh)
   rows = {}
   local sales = (gdb() or {}).sales
   for i = #(type(sales) == "table" and sales or {}), 1, -1 do   -- "time,ruleset,market,item,qty,each"
-    local at, id, q, one = tostring(sales[i]):match("^(%d+),[^,]*,[^,]*,(%d+),(%d+),(%d+)")
-    if at and #rows < 30 then
-      id, q, one = tonumber(id), tonumber(q), tonumber(one)
+    local at, id, q, one = tostring(sales[i]):match("^(%d+),[^,]*,[^,]*,([^,]+),(%d+),(%d+)")
+    id = tonumber(id) or IT.idOf(id)   -- (until 2.0.9 they were saved by name)
+    if at and id and #rows < 30 then
+      q, one = tonumber(q), tonumber(one)
       rows[#rows + 1] = { icon = icon(id), item = itemId(id), name = IT.colored(id), sub = q > 1 and ("x" .. q) or nil, mid = grey(HOME.agoFull(tonumber(at))), value = coins(one * q),
         go = function() openItem(id, "market") end }
     end

@@ -1,6 +1,6 @@
 name: Testers' notes
 
-# Collects what the Testers wrote in Discord's #general-testing. Started by tools/tester_notes.py, which sends the lock
+# Collects what the Testers wrote in Discord's #general-testing and #mockups. Started by tools/tester_notes.py, which sends the lock
 # (a public key made for that one run): this repository's logs and files are public, so the notes only leave this job locked.
 on:
   workflow_dispatch:
