@@ -122,6 +122,12 @@ function MS.addTable(p)
   for _, e in ipairs(l.buy) do had[e[1]] = e[2] end
   merge(l.make, p.make)
   merge(l.buy, p.buy)
+  if type(p.ask) == "table" and p.ask.key then   -- what a craft request put here, so exactly that can go again (MS.dropAsk)
+    local mine = { make = {} }   -- (its materials: dues)
+    for _, e in ipairs(p.make) do mine.make[e[1]] = (mine.make[e[1]] or 0) + e[2] end
+    l.asks = type(l.asks) == "table" and l.asks or {}
+    l.asks[p.ask.key] = mine
+  end
   d.shop = #l.buy > 0 and l or nil   -- (crafts whose buyer brings everything: nothing to buy, they're in MS.crafts)
   MS.addCrafts(p.make)
   -- what the crafts need of it, all of them: some may be waiting for what's in your bags already (the list cleared itself
@@ -309,7 +315,7 @@ function MS.craftsLeft(c, perCraft)
   local more = fresh(c)   -- (first: it brings an older entry up to date)
   return math.max(0, c.n - math.floor(((tonumber(c.made) or 0) + more) / math.max(perCraft or 1, 1)))
 end
--- A request that's done (or no longer yours to do): its crafts go, and what you had made of them.
+-- A request that's done (or no longer yours to do): its crafts go, what you had made of them, and what it had you buy.
 function MS.dropAsk(key)
   local list, was = MS.crafts(), MS.list()
   if was then dues(was) end   -- (a list from before: what it asked for while the request still stood)
@@ -332,6 +338,18 @@ function MS.dropAsk(key)
     if c.n <= 0 then table.remove(list, i) end
   end
   takeOff()
+  -- and from what the list says it's for ("Flask x5")
+  local l = MS.list()
+  local mine = l and type(l.asks) == "table" and l.asks[key]
+  if type(mine) == "table" then
+    l.asks[key] = nil
+    for i = #l.make, 1, -1 do
+      local e = l.make[i]
+      if not e[3] then e[2] = e[2] - (type(mine.make) == "table" and tonumber(mine.make[e[1]]) or 0) end   -- (one with a name came from elsewhere)
+      if e[2] <= 0 then table.remove(l.make, i) end
+    end
+  end
+  if MarginAuction and MarginAuction.redraw then MarginAuction.redraw() end
   MS.forgetFor()
 end
 -- What's left to craft, a line per craft and buyer, with its materials (option 1 of Zach's mockup, 12/27/2026):
@@ -1089,6 +1107,8 @@ function MS.command(rest)
   MS.open()
 end
 
+-- Until a few seconds after login the counts can still be 0: nothing is counted as made.
+if IsLoggedIn and not IsLoggedIn() then MS.loading = true end
 -- Finished lists clear when you close the auction house.
 local ev = CreateFrame("Frame")
 pcall(ev.RegisterEvent, ev, "AUCTION_HOUSE_CLOSED")

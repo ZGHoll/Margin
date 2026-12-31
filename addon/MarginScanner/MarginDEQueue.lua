@@ -522,6 +522,7 @@ end
 local function rowEnter(self)
   local e = self.entry
   if not (e and GameTooltip) then return end
+  self.redrawTip = rowEnter   -- (Shift pressed: with these lines again, MarginUI)
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
   if GameTooltip.SetHyperlink and e.link then GameTooltip:SetHyperlink(e.link) end
   GameTooltip:AddLine(" ")

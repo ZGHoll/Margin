@@ -435,11 +435,19 @@ function RQ.answer(key)
   else say("the game didn't let that through. Whisper " .. e.who .. " instead, or try again outside a dungeon.") end
   redraw()
 end
+-- An ask that's over goes from the list, and with it the crafts and materials it put on your shopping list. why: said in
+-- chat when there were any, for something the buyer did.
+local function forget(key, why)
+  local e = store().inb[key]
+  store().inb[key] = nil
+  if type(e) ~= "table" or not e.added or not (MarginShop and MarginShop.dropAsk) then return end
+  MarginShop.dropAsk(key)
+  if why then say(tostring(e.who) .. " " .. why) end
+end
 -- Removed stays removed, however often they say it again (as long as an ask lasts).
 function RQ.drop(key)
   local st = store()
-  if st.inb[key] and st.inb[key].added and MarginShop and MarginShop.dropAsk then MarginShop.dropAsk(key) end   -- its crafts too
-  st.inb[key] = nil
+  forget(key)
   st.no = type(st.no) == "table" and st.no or {}
   for k, at in pairs(st.no) do if now() - at > KEPT then st.no[k] = nil end end
   st.no[key] = now()
@@ -469,7 +477,7 @@ function RQ.toCrafts(key)
     end
   end
   if #make == 0 then return end
-  MarginShop.addTable({ make = make, buy = buy })
+  MarginShop.addTable({ make = make, buy = buy, ask = ask })
   e.added = true
   redraw()
 end
@@ -507,7 +515,8 @@ RQ.matsWords = matsWords
 function RQ.inbox()
   local out, waiting, st = {}, 0, store()
   for k, e in pairs(st.inb) do
-    if type(e) ~= "table" or type(e.items) ~= "table" or now() - (e.at or 0) > KEPT then st.inb[k] = nil
+    -- (one on your shopping list stays as long as its crafts do there, so Done and Remove are still at hand)
+    if type(e) ~= "table" or type(e.items) ~= "table" or now() - (e.at or 0) > (e.added and 7 * 86400 or KEPT) then forget(k)
     else
       out[#out + 1] = { key = k, e = e }
       if not e.yes then waiting = waiting + 1 end
@@ -724,8 +733,10 @@ local function gotAsk(sender, channel, id, mats, list)
   local some = early[key]
   early[key] = nil
   for k, e in pairs(st.inb) do
-    if e.who == sender then if k == key then before = e else st.inb[k] = nil gone[k] = true end end
+    if e.who == sender then if k == key then before = e else gone[k] = true end end
   end
+  for k in pairs(gone) do forget(k, "changed their request. The old one is off your shopping list.") end
+  if next(gone) then redraw() end
   -- their old ask still on screen or waiting its turn: this one takes its place
   local up = alert and alert:IsShown() and gone[alert.key]
   for i = #queue, 1, -1 do if gone[queue[i].key] then up = true table.remove(queue, i) end end
@@ -741,7 +752,11 @@ local function gotAsk(sender, channel, id, mats, list)
     return
   end
   local all = RQ.inbox()
-  if #all >= INBOX then st.inb[all[#all].key] = nil end
+  if #all >= INBOX then   -- the oldest goes, but not one you're making things for
+    local last = all[#all].key
+    for i = #all, 1, -1 do if not all[i].e.added then last = all[i].key break end end
+    forget(last)
+  end
   st.inb[key] = { who = sender, id = id, at = now(), ch = channel, mats = some and mats == "p" and "s" or mats, items = items, me = me(), guild = channel == "GUILD" and guild() or nil,
     brings = some and mats == "p" and some.ids or nil, other = #other > 0 and other or nil }
   redraw()
@@ -786,7 +801,7 @@ function RQ.receive(prefix, msg, channel, sender)
   elseif kind == "X" then
     local key = sender .. "#" .. (rest:match("^%d+$") or "")
     if alert and alert:IsShown() and alert.key == key then alert.act = false alert.dismiss() end
-    if store().inb[key] then store().inb[key] = nil redraw() end
+    if store().inb[key] then forget(key, "took back their request. It's off your shopping list.") redraw() end
   elseif kind == "Y" then
     local id, list = rest:match("^(%d+);([%d,]+)$")
     if id then gotYes(sender, tonumber(id), list) end
@@ -1226,6 +1241,7 @@ end, build = function(p)
   p.mine:SetScript("OnMouseWheel", function(_, d) p.outFirst = p.outFirst - d HB.refresh() end)
   p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "For you to make")
   p.rows, p.first, p.open, p.lineFirst = {}, 1, false, 1
+  p.follow = true   -- the opened one is kept in view, until you scroll the list yourself
   -- the opened one: a shade behind it, and its lines (a click on a request opens it, or closes it)
   p.shade = p.box:CreateTexture(nil, "BORDER")
   p.split = p.box:CreateTexture(nil, "ARTWORK")
@@ -1256,7 +1272,7 @@ end, build = function(p)
     b:SetScript("OnClick", function(self)
       if not self.key then return end
       MarginUI.click()
-      p.open, p.lineFirst = p.open ~= self.key and self.key or false, 1
+      p.open, p.lineFirst, p.follow = p.open ~= self.key and self.key or false, 1, true
       HB.refresh()
     end)
     local function act(fn) return function() if b.key then MarginUI.click() fn(b.key) end end end
@@ -1283,7 +1299,7 @@ end, build = function(p)
       local to = math.max(1, math.min(p.lineMax, p.lineFirst - d))
       if to ~= p.lineFirst then p.lineFirst = to HB.refresh() return end
     end
-    p.first = math.max(1, p.first - d)
+    p.first, p.follow = math.max(1, p.first - d), false
     HB.refresh()
   end)
 end, refresh = function(p, key, fresh)
@@ -1321,6 +1337,7 @@ end, refresh = function(p, key, fresh)
   for i, x in ipairs(list) do there[x.key] = i end
   if fresh then p.open, p.first, p.lineFirst = key and there[key] and key or list[1] and list[1].key or false, 1, 1
   elseif p.open and not there[p.open] then p.open, p.lineFirst = list[1] and list[1].key or false, 1 end
+  if fresh then p.follow = true end
   if fresh and p.open and there[p.open] > 1 then p.first = there[p.open] end
   local L, R
   if p.open then L, R = details(list[there[p.open]].e) end
@@ -1345,6 +1362,11 @@ end, refresh = function(p, key, fresh)
   end
   p.first = math.max(1, math.min(p.first, #list))
   local out = place(p.first)
+  if p.follow and p.open then   -- its lines didn't fit where it was: down only as far as it takes
+    p.first = math.min(p.first, there[p.open])
+    out = place(p.first)
+    while p.first < there[p.open] and p.first + #out - 1 < there[p.open] do p.first = p.first + 1 out = place(p.first) end
+  end
   while p.first > 1 and p.first + #out - 1 == #list do   -- (never an empty end: start higher while everything still fits)
     local more = place(p.first - 1)
     if p.first - 1 + #more - 1 < #list then break end
