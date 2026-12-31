@@ -52,7 +52,7 @@ with sync_playwright() as p:
 
     # every theme and size shows them
     for w, h, theme, phone in ((1920, 1000, "graphite", False), (1280, 900, "light", False), (390, 844, "dark", True)):
-        for path, sel in (("/dungeons", ".k-hp"), ("/routes", ".k-ly.on .k-zone"), ("/", ".k-ly.on .k-pic")):
+        for path, sel in (("/dungeons", ".k-hp"), ("/routes", ".k-ly.on .k-zone"), ("/", ".k-ly.on :is(.k-pic, .k-zone)")):
             ctx, pg = visit(w, h, path, theme, phone)
             got = pg.evaluate("s => [...document.querySelectorAll('.k-page:not([hidden]) ' + s)].map(e => getComputedStyle(e).backgroundImage).filter(x => /art\\//.test(x)).length", sel)
             ok(f"{w} {theme} {path}: pictures", got >= (4 if path == "/dungeons" else 1), got)
