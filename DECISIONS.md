@@ -533,6 +533,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **margintools.app's DNS at Namecheap** (12/23/2026, Zach's OK): GitHub's four A and four AAAA records, `www` as a CNAME to zgholl.github.io, two TXT, and
   email forwarding. Never a "URL Redirect Record": it adds Namecheap's own address, which doesn't answer https, so about one IPv4 visit in five stalled
   20 seconds and https://www.margintools.app never loaded. GitHub sends www to the main address by itself.
+- **Margin's parts aren't globals any more** (12/31/2026, Zach: "Clean them up", for r/wowaddons' rules; from 2.1). They're in the table the game gives each addon; `MarginTools` is the one way in for other addons and
+  the key bindings. The price, route and cooldown files keep setting plain globals, because the Windows app and the hourly run write them for every version: Margin moves them in as it loads. Margin Tools: Cultivate is its
+  own download, so the names it reads are kept for whoever has it installed.
 - **Wago Addons too, never at CurseForge's expense** (12/18/2026): every release (code and daily prices) uploads the
   same zip, name and notes to Wago (`addon/wago.py`, game type `forever`) as its own step after CurseForge. A Wago
   failure is a warning and a Discord alert, never a failed run: a failed run would let the next automatic start upload

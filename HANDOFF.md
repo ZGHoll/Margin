@@ -57,8 +57,9 @@ something is done, take it out (git keeps it). The long version, with every fini
   - Never in the addon: Blizzard's addon policy bans ads and advertising goods or services, so no trade chat messages from Margin and no pushing the badge.
   - r/wowaddons (rules sent by Zach, 12/31/2026): a post needs an "AI Disclaimer:" that says what AI was used for, the right flair, real screenshots, and a description in Zach's own words (AI for grammar
     only, never a finished text from here). Downloads from CurseForge, Wago, WoWInterface or GitHub; no link shorteners; no donation link without asking the moderators. One release post and two
-    big updates a week. They check the code for needless globals and outdated functions: 2.0.9 sets 49 globals (about 40 are one table per file) and still asks `IsPlayerSpell` / `IsSpellKnown` first
-    (new: `C_SpellBook.IsSpellKnown`) in `MarginCooldowns.lua` and `MarginDEQueue.lua`.
+    big updates a week. They check the code for needless globals and outdated functions: 2.0.9 sets 49 globals and still asks `IsPlayerSpell` / `IsSpellKnown` first. **Done for 2.1 (12/31/2026, Zach: "Clean them up"), on `hub-ideas`, `certified`
+    (Zach's game, not tried in game yet) and `next-three`:** the parts are in Margin's own table (`ns`), only 7 names stay global, and `tests/addon/lint.py` fails on a new global or an outdated function. Cultivate's old names
+    are there while it's installed; Cultivate itself still uses `IsPlayerSpell`: look at that before its own next release. So the release post waits for 2.1.
   - r/wow: your own work at most once every 7 days. The rules of a WoW: Forever subreddit weren't found: read its sidebar first.
 
 ## Where things are
